@@ -35,4 +35,7 @@ internal enum MenuPage
 
     /// <summary>The pause page.</summary>
     Pause,
+
+    /// <summary>The shrine's offerings.</summary>
+    Shrine,
 }

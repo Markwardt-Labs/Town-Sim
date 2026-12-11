@@ -38,7 +38,7 @@ internal sealed class HostSession : IGameSession
     }
 
     /// <summary>Gets the version both sides must share.</summary>
-    public static string Version => "TownSim/4";
+    public static string Version => "TownSim/5";
 
     /// <inheritdoc />
     public GameState State => simulation.Context.State;
@@ -147,7 +147,7 @@ internal sealed class HostSession : IGameSession
             else if (message.Name is { } name)
             {
                 // A machine that dropped out and came back before it was missed takes up where it was.
-                if (simulation.Playing(name, message.Key) is { } held && peers.FirstOrDefault(peer => peer.Value == held) is { Value: not null } stale)
+                if (simulation.Playing(name, message.Key, peers.ContainsValue) is { } held && peers.FirstOrDefault(peer => peer.Value == held) is { Value: not null } stale)
                 {
                     peers.Remove(stale.Key);
                     simulation.Leave(held);
@@ -263,6 +263,8 @@ internal sealed class HostSession : IGameSession
             Drops = State.Drops,
             Animals = State.Animals,
             Pets = State.Pets,
+            Critters = State.Critters,
+            Arrows = State.Arrows,
             Bombs = State.Bombs,
         };
 }

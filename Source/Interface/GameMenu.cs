@@ -184,6 +184,9 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             case MenuPage.Mail:
                 Mail(page, state);
                 break;
+            case MenuPage.Shrine:
+                Offerings(page, state, self);
+                break;
             case MenuPage.Chest:
                 Chest(page, state, self);
                 break;
@@ -208,6 +211,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         now.AppendJoin(',', state.Pets.Select(pet => $"{pet.Id}:{pet.Affection}")).Append('|');
         now.AppendJoin(',', world.Wares.Select(ware => ware.Item)).Append('|');
         now.AppendJoin(',', self.Practice.Values.Select((_, index) => self.Level(self.Practice.Keys.ElementAt(index))));
+        now.Append('|').AppendJoin(',', self.Perks).Append('|').Append(world.Insects.Count).Append('|').Append(world.Boons.Count);
 
         // The map follows everyone as they walk.
         if (Page == MenuPage.Map)
@@ -220,6 +224,11 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         if (Page == MenuPage.Journal)
         {
             now.Append('|').AppendJoin(',', services.Catalog.Achievements.Select(goal => world.Total(goal.Total)));
+        }
+
+        if (Page == MenuPage.Shrine)
+        {
+            now.Append('|').AppendJoin(',', services.Catalog.Offerings.SelectMany(offering => offering.Needs.Keys.Select(item => services.Shrine.Given(world, offering.Id, item))));
         }
 
         if (Page == MenuPage.Chest && state.Maps[self.Map].ObjectAt(chest)?.Contents is { } contents)
@@ -424,8 +433,8 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             Note(page, "The settlement is complete. Enjoy it.");
         }
 
-        Note(page, "Skills", 8, new Color(1, 0.82f, 0.45f));
-        Note(page, string.Join("   ", Enum.GetValues<SkillKind>().Select(skill => $"{skill} {self.Level(skill)}")));
+        Skills(page, self);
+        FieldGuide(page, state);
         Note(page, $"Collection {state.World.Collection.Count}/{services.Catalog.Collectibles.Count}{(state.World.Collection.Count > 0 ? ": " + string.Join(", ", state.World.Collection.Select(item => services.Catalog.Items[item].Name)) : "")}");
 
         if (state.Animals.Count > 0)
@@ -482,6 +491,78 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         foreach (string entry in Enumerable.Reverse(state.World.Journal).Take(12))
         {
             Note(page, entry);
+        }
+    }
+
+    private void Skills(VBoxContainer page, PlayerState self)
+    {
+        Note(page, "Skills", 8, new Color(1, 0.82f, 0.45f));
+        Note(page, string.Join("   ", Enum.GetValues<SkillKind>().Select(skill => $"{skill} {self.Level(skill)}")));
+        Note(page, "At level 5 a skill offers one of two perks, for good.");
+
+        foreach (SkillKind skill in Enum.GetValues<SkillKind>().Where(skill => self.Level(skill) >= 5))
+        {
+            if (services.Catalog.Perks.FirstOrDefault(perk => perk.Skill == skill && self.Perks.Contains(perk.Id)) is { } taken)
+            {
+                Note(page, $"* {taken.Name}: {taken.Description}", 7, new Color(0.65f, 0.95f, 0.55f));
+                continue;
+            }
+
+            foreach (PerkInfo perk in services.Catalog.Perks.Where(perk => perk.Skill == skill))
+            {
+                HBoxContainer row = Entry(page, "item_" + Emblem(skill), $"{skill}: {perk.Name}. {perk.Description}");
+                row.AddChild(services.Ui.Button("Take", () => send(new PlayerCommand { Kind = CommandKind.ChoosePerk, Text = perk.Id })));
+            }
+        }
+    }
+
+    private string Emblem(SkillKind skill)
+        => skill switch { SkillKind.Farming => "hoe", SkillKind.Foraging => "axe", SkillKind.Mining => "pickaxe", SkillKind.Fishing => "rod", _ => "sword" };
+
+    private void FieldGuide(VBoxContainer page, GameState state)
+    {
+        Note(page, $"Insects {state.World.Insects.Count}/{services.Catalog.Critters.Count}", 8, new Color(1, 0.82f, 0.45f));
+        Note(page, "They take off when crowded, so swing a net from a step away. Marigold sells one.");
+
+        foreach (CritterInfo critter in services.Catalog.Critters)
+        {
+            bool caught = state.World.Insects.Contains(critter.Id);
+            string where = string.Join(", ", critter.Maps.Select(place => place == "settlement" ? "farm" : place));
+            string when = $"{string.Join("/", critter.Seasons)}, {Hour(critter.From)} to {Hour(critter.Until)}";
+            Entry(page, caught ? "item_" + critter.Id : "item_net", $"{(caught ? services.Catalog.Items[critter.Id].Name : "???")}: {where}; {when}");
+        }
+    }
+
+    private string Hour(int minutes)
+        => $"{(minutes / 60) % 24:00}:{minutes % 60:00}";
+
+    private void Offerings(VBoxContainer page, GameState state, PlayerState self)
+    {
+        Note(page, "Each offering, once filled by anyone's hand, blesses the whole valley for good.");
+
+        foreach (OfferingInfo offering in services.Catalog.Offerings)
+        {
+            bool done = state.World.Boons.Contains(offering.Id);
+            Note(page, offering.Name, 8, done ? new Color(0.65f, 0.95f, 0.55f) : new Color(1, 0.82f, 0.45f));
+            Note(page, offering.Boon);
+
+            if (done)
+            {
+                continue;
+            }
+
+            bool carried = false;
+
+            foreach ((string item, int needed) in offering.Needs)
+            {
+                int given = services.Shrine.Given(state.World, offering.Id, item);
+                carried |= given < needed && self.Inventory.CountOf(item) > 0;
+                Entry(page, "item_" + item, $"{services.Catalog.Items[item].Name} {given}/{needed}{(self.Inventory.CountOf(item) > 0 ? $" (you carry {self.Inventory.CountOf(item)})" : "")}");
+            }
+
+            Button offer = services.Ui.Button("Offer what you carry", () => send(new PlayerCommand { Kind = CommandKind.Offer, Text = offering.Id }));
+            offer.Disabled = !carried;
+            page.AddChild(offer);
         }
     }
 
@@ -563,7 +644,8 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         {
             ItemInfo info = services.Catalog.Items[offer.Item];
             string season = info.Kind == ItemKind.Seed ? $" ({string.Join("/", services.Catalog.Crops[offer.Item[..^6]].Seasons)})" : "";
-            HBoxContainer row = Entry(page, "item_" + offer.Item, $"{info.Name}{season}  {offer.Price}g");
+            string bundle = offer.Count > 1 ? $" x{offer.Count}" : "";
+            HBoxContainer row = Entry(page, "item_" + offer.Item, $"{info.Name}{bundle}{season}  {offer.Price}g");
             Button buy = services.Ui.Button("Buy", () => send(new PlayerCommand { Kind = CommandKind.Buy, Target = villager, Text = offer.Item }));
             buy.Disabled = state.World.Money < offer.Price;
             row.AddChild(buy);
@@ -635,7 +717,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
     private void Mail(VBoxContainer page, GameState state)
     {
-        foreach (Letter letter in Enumerable.Reverse(state.World.Letters).Take(10))
+        foreach (Letter letter in Enumerable.Reverse(state.World.Letters))
         {
             Note(page, $"From {letter.From}, {state.World.Date(letter.Day)}", 8, new Color(1, 0.82f, 0.45f));
             Note(page, letter.Text + (letter.Gift is null ? "" : $"  [Enclosed: {services.Catalog.Items[letter.Gift].Name}]"));
@@ -665,7 +747,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             Note(page, $"Friends on your network can join at: {addresses} (port 24680)");
         }
 
-        Note(page, "WASD move. Space or left click uses the held item. E or right click interacts. 1-9, 0, -, = or the wheel pick from the hotbar. I pack, R craft, B build, J journal, K calendar, M map, H horse, Enter chat.");
+        Note(page, "WASD move. Space or left click uses the held item (the bow shoots where you point). E or right click interacts. 1-9, 0, -, = or the wheel pick from the hotbar. I pack, R craft, B build, J journal, K calendar, M map, H horse, Enter chat.");
         page.AddChild(services.Ui.Button("Resume", Close));
         page.AddChild(services.Ui.Button(IsHost ? "Save and quit to the main menu" : "Leave for the main menu", () => Quit?.Invoke()));
     }

@@ -110,8 +110,9 @@ internal sealed class Ranch(IMovement movement, ISkills skills) : IRanch
             }
 
             animal.Ready = false;
-            context.Give(player, product);
-            context.State.World.Count("animal_goods");
+            int count = player.Perks.Contains("rancher") && context.Random.Next(4) == 0 ? 2 : 1;
+            context.Give(player, product, count);
+            context.State.World.Count("animal_goods", count);
             skills.Practice(context, player, SkillKind.Farming, 5);
             context.Toast(player.Id, $"{animal.Name} gave you {context.Catalog.Items[product].Name.ToLowerInvariant()}.");
             context.Sound("pick", player.Map, animal.X, animal.Y);

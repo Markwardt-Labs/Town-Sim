@@ -8,11 +8,11 @@ The script draws every sprite and packs them into `Assets/Atlas.png`, with `Asse
 
 ## Names are the contract
 
-Code finds a sprite by a name built from identifiers: `item_<item>`, `crop_<crop>_<stage 0-3>`, `char_<villager>`, `portrait_<villager>`, `house_<owner>_<tier>`, `obstacle_<obstacle>` (the bridge uses `bridge_broken`), `animal_<kind>` and `pet_<kind>` (two frames side by side), `item_pet_<kind>`, `tree_<fruit>` for a tree in fruit, `giant_<crop>`. Project buildings, the hot spring, the merchant's cart, the horse, bombs and calendar icons have fixed names. New content therefore needs a sprite of the matching name. A missing one shows as the cursor sprite instead of failing.
+Code finds a sprite by a name built from identifiers: `item_<item>`, `crop_<crop>_<stage 0-3>`, `char_<villager>`, `portrait_<villager>`, `house_<owner>_<tier>`, `obstacle_<obstacle>` (the bridge uses `bridge_broken`), `animal_<kind>` and `pet_<kind>` (two frames side by side), `critter_<insect>` (also two), `item_pet_<kind>`, `tree_<fruit>` for a tree in fruit, `giant_<crop>`. A placed thing uses its item identifier. Project buildings, the shrine, the arrow in flight, the hot spring, the merchant's cart, the horse, bombs and calendar icons have fixed names. New content therefore needs a sprite of the matching name. A missing one shows as the cursor sprite instead of failing.
 
 ## Drawing
 
-The ground is drawn as tiles, one pixel art tile being 16 units; seasons tint or replace the grass, and the highlands' thin grass turns to snow in winter. Standing things are separate sprites sorted by the position of their feet. Maps are rebuilt only when the session's map revision or the season changes, while actors, animals, pets, enemies, bombs and drops are updated every frame. Mine floors below the tenth use their own rock tiles. Festival decorations and the horse waiting at the stable are drawn from the state and are not map objects, so nothing collides with them. The map page of the menu draws the current area from the state in flat colors.
+The ground is drawn as tiles, one pixel art tile being 16 units; seasons tint or replace the grass, and the highlands' thin grass turns to snow in winter. Standing things are separate sprites sorted by the position of their feet. Maps are rebuilt only when the session's map revision or the season changes, while actors, animals, pets, enemies, insects, arrows, bombs and drops are updated every frame. Mine floors below the tenth use their own rock tiles. Festival decorations and the horse waiting at the stable are drawn from the state and are not map objects, so nothing collides with them. The map page of the menu draws the current area from the state in flat colors.
 
 ## Sound
 

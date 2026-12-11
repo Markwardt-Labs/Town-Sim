@@ -28,7 +28,7 @@ Each frame, the screen drives its session:
 
 ## Commands
 
-A `PlayerCommand` is a `CommandKind` with a few general fields (position or direction, two numbers, a text, a target) whose meaning depends on the kind. They cover walking, riding, wearing a ring, using and interacting with a tile, the inventory and chests, crafting, trading, upgrading, building, buying animals, adopting pets, giving to the collection, talking, reporting a catch, requests and bounties, mail, chat and whether a menu is open.
+A `PlayerCommand` is a `CommandKind` with a few general fields (position or direction, two numbers, a text, a target) whose meaning depends on the kind. They cover walking, riding, wearing a ring, using and interacting with a tile, the inventory and chests, crafting, trading, upgrading, building, buying animals, adopting pets, giving to the collection, making offerings, choosing perks, talking, reporting a catch, requests and bounties, mail, chat and whether a menu is open.
 
 Commands are requests, not changes. The simulation ignores one that its rules do not allow, and tells the player why with an event where that helps.
 

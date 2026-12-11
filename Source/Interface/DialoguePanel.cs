@@ -128,6 +128,8 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
                 offered.Add(choice);
                 Button button = services.Ui.Button($"{offered.Count}. {choice}", () => Say(choice));
                 button.Alignment = HorizontalAlignment.Left;
+                button.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+                button.CustomMinimumSize = new Vector2(310, 0);
                 choices.AddChild(button);
             }
 

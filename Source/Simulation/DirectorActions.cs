@@ -228,7 +228,7 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
     private int Worth(ISimContext context, ItemInfo info, int count)
     {
         int reward = Math.Max(60, info.Price * count * 2);
-        List<int> asked = [.. context.Catalog.Villagers.SelectMany(villager => villager.Stock).Where(offer => offer.Item == info.Id).Select(offer => offer.Price * count)];
+        List<int> asked = [.. context.Catalog.Villagers.SelectMany(villager => villager.Stock).Where(offer => offer.Item == info.Id).Select(offer => offer.Price * count / offer.Count)];
         if (merchant.PriceOf(info.Id) is { } carted)
         {
             asked.Add(carted * count);

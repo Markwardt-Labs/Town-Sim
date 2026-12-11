@@ -57,11 +57,25 @@ internal sealed partial class MainMenu(ScreenServices services, IReadOnlyList<st
         hosting.AddChild(ui.Text("Play (and host)", 8, new Color(1, 0.82f, 0.45f)));
         hosting.AddChild(ui.Button("New settlement", () => Hosting?.Invoke(null, Chosen())));
 
-        foreach (string save in saves.Take(3))
+        VBoxContainer list = ui.Column();
+        list.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+
+        foreach (string save in saves)
         {
-            hosting.AddChild(ui.Button("Continue " + save, () => Hosting?.Invoke(save, Chosen())));
+            list.AddChild(ui.Button("Continue " + save, () => Hosting?.Invoke(save, Chosen())));
         }
 
+        // Three fit on the screen; older settlements are a scroll away.
+        if (saves.Count > 3)
+        {
+            ScrollContainer older = new() { CustomMinimumSize = new Vector2(0, 62), HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, FollowFocus = true };
+            older.AddChild(list);
+            hosting.AddChild(older);
+        }
+        else
+        {
+            hosting.AddChild(list);
+        }
 
         VBoxContainer joining = ui.Column();
         joining.SizeFlagsHorizontal = SizeFlags.ExpandFill;

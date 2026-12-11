@@ -21,6 +21,12 @@ internal sealed record Snapshot
     /// <summary>Gets the pets.</summary>
     public required List<PetState> Pets { get; init; }
 
+    /// <summary>Gets the insects.</summary>
+    public required List<CritterState> Critters { get; init; }
+
+    /// <summary>Gets the arrows in flight.</summary>
+    public required List<ArrowState> Arrows { get; init; }
+
     /// <summary>Gets the items on the ground.</summary>
     public required List<DropState> Drops { get; init; }
 

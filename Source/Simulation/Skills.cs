@@ -17,6 +17,17 @@ internal interface ISkills
     /// <param name="percent">The chance each level adds.</param>
     /// <returns>True when luck was with them.</returns>
     bool Lucky(ISimContext context, PlayerState player, SkillKind skill, int percent);
+
+    /// <summary>Takes one of a skill's two perks, once the skill is far enough along.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="player">The farmer.</param>
+    /// <param name="perk">The perk's identifier.</param>
+    void Choose(ISimContext context, PlayerState player, string perk);
+
+    /// <summary>Sets a farmer's greatest health and energy to what their skills, perks and the shrine give.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="player">The farmer.</param>
+    void Refit(ISimContext context, PlayerState player);
 }
 
 /// <inheritdoc />
@@ -34,12 +45,7 @@ internal sealed class Skills : ISkills
             return;
         }
 
-        if (skill == SkillKind.Combat)
-        {
-            int health = 100 + (level * 5);
-            player.Health += health - player.MaxHealth;
-            player.MaxHealth = health;
-        }
+        Refit(context, player);
 
         context.Toast(player.Id, $"{skill} is now level {level}!");
         context.Sound("level", player.Map, player.X, player.Y);
@@ -50,5 +56,38 @@ internal sealed class Skills : ISkills
     {
         int chance = (player.Level(skill) * percent) + (player.Ring == "diamond_ring" ? 10 : 0);
         return chance > 0 && context.Random.Next(100) < chance;
+    }
+
+    /// <inheritdoc />
+    public void Choose(ISimContext context, PlayerState player, string perk)
+    {
+        if (context.Catalog.Perks.FirstOrDefault(known => known.Id == perk) is not { } info || player.Level(info.Skill) < 5
+            || context.Catalog.Perks.Any(other => other.Skill == info.Skill && player.Perks.Contains(other.Id)))
+        {
+            return;
+        }
+
+        player.Perks.Add(perk);
+        Refit(context, player);
+        context.Toast(player.Id, $"{info.Name}: {info.Description}");
+        context.Sound("level", player.Map, player.X, player.Y);
+    }
+
+    /// <inheritdoc />
+    public void Refit(ISimContext context, PlayerState player)
+    {
+        HashSet<string> boons = context.State.World.Boons;
+        int health = 100 + (player.Level(SkillKind.Combat) * 5) + (player.Perks.Contains("guardian") ? 30 : 0) + (boons.Contains("heart") ? 30 : 0);
+        int energy = 220 + (boons.Contains("sun") ? 30 : 0);
+
+        // What is gained is there to use at once, though not by someone who is down.
+        if (player.Activity != PlayerActivity.Downed)
+        {
+            player.Health = Math.Max(0, player.Health + health - player.MaxHealth);
+        }
+
+        player.MaxHealth = health;
+        player.Energy = Math.Max(0, player.Energy + energy - player.MaxEnergy);
+        player.MaxEnergy = energy;
     }
 }

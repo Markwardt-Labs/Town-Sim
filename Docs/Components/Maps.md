@@ -4,11 +4,11 @@
 
 ## Layers
 
-A map is a grid of ground bytes with sparse dictionaries of objects and tilled soil by tile index, plus buildings, warps and named places. A tile is blocked by water, walls and rock walls, by a building, or by most objects; weeds, forage, saplings, ladders, paths and torches can be walked over.
+A map is a grid of ground bytes with sparse dictionaries of objects and tilled soil by tile index, plus buildings, warps and named places. A tile is blocked by water, walls and rock walls, by a building, or by most objects; weeds, forage, saplings, ladders, dig spots, paths, torches and rugs can be walked over.
 
 ## Generation
 
-The settlement, forest, river, ruins, coast and highlands are made once, from the world seed, when a world is founded, and persist. The settlement reserves the farm plot, the paths, every house plot and the ground for projects, including the animal yard below the coop and barn, from scattered growth, so later buildings have room. The greenhouse and stable plots are not kept clear this way: building them sweeps away the wild growth, and none sprouts there afterwards. House doors are fixed per owner; a home's footprint is derived from its door and tier.
+The settlement, forest, river, ruins, coast and highlands are made once, from the world seed, when a world is founded, and persist. The settlement reserves the farm plot, the paths, every house plot and the ground for projects, including the animal yard below the coop and barn, from scattered growth, so later buildings have room. The forest keeps a clearing and a path for the shrine. The greenhouse and stable plots are not kept clear this way: building them sweeps away the wild growth, and none sprouts there afterwards. House doors are fixed per owner; a home's footprint is derived from its door and tier.
 
 ## Obstacles
 
@@ -16,7 +16,7 @@ Each gated way (out of the settlement, from the river to the coast, and from the
 
 ## Older saves
 
-`WorldUpgrade` generates the maps afresh to take what a save lacks: named places, villagers (clearing wild growth where they will camp), the coast and the highlands and the passages to them from the river and the forest. Anything players placed or planted in a new passage is moved beside it.
+`WorldUpgrade` generates the maps afresh to take what a save lacks: named places, villagers (clearing wild growth where they will camp), the coast and the highlands and the passages to them from the river and the forest, and the forest shrine with its path. Anything players placed or planted where these go is moved aside.
 
 ## Walking
 

@@ -80,4 +80,10 @@ internal enum CommandKind
 
     /// <summary>Takes in the kind of pet named in the text.</summary>
     AdoptPet,
+
+    /// <summary>Gives the shrine what is carried toward the offering named in the text.</summary>
+    Offer,
+
+    /// <summary>Takes the skill perk named in the text.</summary>
+    ChoosePerk,
 }

@@ -41,6 +41,8 @@ internal sealed class WorldUpgrade(ICatalog catalog, IMapGenerator generator) : 
             state.Maps["highlands"] = generator.Highlands(state.World.Seed);
             Climb(state);
         }
+
+        Consecrate(state);
     }
 
     // The way east from the river did not exist yet.
@@ -104,6 +106,33 @@ internal sealed class WorldUpgrade(ICatalog catalog, IMapGenerator generator) : 
                 forest.Objects[forest.Index(cell)] = barrier;
             }
         }
+    }
+
+    // The shrine and the way to it did not exist yet.
+    private void Consecrate(GameState state)
+    {
+        if (!state.Maps.TryGetValue("forest", out MapState? forest) || forest.Buildings.Any(building => building.Id == "shrine"))
+        {
+            return;
+        }
+
+        BuildingState shrine = generator.Forest(state.World.Seed).Buildings.Single(building => building.Id == "shrine");
+        List<Cell> path = [.. from y in Enumerable.Range(19, 2) from x in Enumerable.Range(10, 8) select new Cell(x, y), .. from y in Enumerable.Range(10, 9) from x in Enumerable.Range(10, 2) select new Cell(x, y)];
+        bool Taken(Cell cell) => shrine.Covers(cell) || path.Contains(cell);
+
+        foreach (Cell cell in path.Concat(from y in Enumerable.Range(shrine.Y, shrine.Height) from x in Enumerable.Range(shrine.X, shrine.Width) select new Cell(x, y)))
+        {
+            if (forest.ObjectAt(cell) is { Kind: ObjectKind.Placed or ObjectKind.FruitTree } kept)
+            {
+                forest.Objects.Remove(forest.Index(cell));
+                MoveAside(forest, kept, cell, free => !Taken(free));
+            }
+
+            forest.Objects.Remove(forest.Index(cell));
+            forest.SetGround(cell, shrine.Covers(cell) ? Ground.Grass : Ground.Path);
+        }
+
+        forest.Buildings.Add(shrine);
     }
 
     private void MoveAside(MapState map, MapObject placed, Cell near, Func<Cell, bool> allowed)

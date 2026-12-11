@@ -33,6 +33,9 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         corner.AddChild(calendar);
         Pin(corner, 1, 0, new Vector2(-104, 4), new Vector2(100, 40));
 
+        // A long festival name widens the panel into the screen rather than off its edge.
+        corner.GrowHorizontal = GrowDirection.Begin;
+
         goals = Outlined(ui.Text("", 6));
         goals.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         Pin(goals, 0, 0, new Vector2(5, 4), new Vector2(160, 60));

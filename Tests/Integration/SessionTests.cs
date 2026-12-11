@@ -353,6 +353,25 @@ internal sealed class SessionTests(Node testScene) : TestClass(testScene)
         client.State.World.Money.ShouldBe(600);
     }
 
+    /// <summary>The joined player sees the insects about and the arrows in flight, and may give to the shrine.</summary>
+    [Test]
+    public void InsectsArrowsAndOfferingsTravel()
+    {
+        host.State.Critters.Add(new CritterState { Id = 700, Kind = "ladybug", Map = "settlement", X = 20, Y = 34 });
+        host.State.Arrows.Add(new ArrowState { Id = 701, Map = "settlement", X = 20, Y = 34, Life = 100, Owner = "bo" });
+        Pump(4);
+
+        client.State!.Critters.ShouldContain(critter => critter.Id == 700 && critter.Kind == "ladybug");
+        client.State.Arrows.ShouldContain(arrow => arrow.Id == 701);
+
+        Stand("bo", new Cell(11, 10), "forest");
+        host.State.Players["bo"].Inventory[20] = new ItemStack { Item = "parsnip", Count = 5 };
+        client.Send(new PlayerCommand { Kind = CommandKind.Offer, Text = "verdant" });
+        Pump(10);
+
+        game.Services.Shrine.Given(client.State.World, "verdant", "parsnip").ShouldBe(5);
+    }
+
     private void Join()
     {
         clientEnd = network.Connect();

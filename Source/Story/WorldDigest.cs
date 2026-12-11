@@ -69,6 +69,7 @@ internal sealed class WorldDigest(ISettlement settlement) : IWorldDigest
             farmAnimals = state.Animals.Select(animal => new { kind = animal.Kind, name = animal.Name, fed = animal.Fed }),
             pets = state.Pets.Select(pet => new { kind = pet.Kind, name = pet.Name, with = pet.Follows is null ? null : state.Players.GetValueOrDefault(pet.Follows)?.Name }),
             projectsBuilt = world.Projects,
+            shrineBlessings = context.Catalog.Offerings.Where(offering => world.Boons.Contains(offering.Id)).Select(offering => offering.Boon),
             areasOpen = world.Cleared.Select(id => context.Catalog.Obstacles.First(obstacle => obstacle.Id == id).Area),
             recentEvents = world.Journal.TakeLast(10),
         });

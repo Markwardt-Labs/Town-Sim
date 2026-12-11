@@ -33,7 +33,8 @@ internal sealed class Quarry(ISkills skills) : IQuarry
         {
             string ore = rock.Item == "ore_crystal" ? "crystal" : rock.Item[4..] + "_ore";
             bool keen = player?.ActiveBuff(context.State.Minutes) == BuffKind.Miner;
-            int extra = (keen ? 1 : 0) + (player is not null && skills.Lucky(context, player, SkillKind.Mining, 3) ? 1 : 0);
+            int extra = (keen ? 1 : 0) + (player is not null && skills.Lucky(context, player, SkillKind.Mining, 3) ? 1 : 0)
+                + (player?.Perks.Contains("miner") == true ? 1 : 0) + (context.State.World.Boons.Contains("delver") ? 1 : 0);
             context.Drop(ore, (rock.Item == "ore_crystal" ? 1 : context.Random.Next(2, 5)) + extra, map.Id, x - 0.3f, y);
         }
 
@@ -42,7 +43,7 @@ internal sealed class Quarry(ISkills skills) : IQuarry
             skills.Practice(context, player, SkillKind.Mining, rock.Kind == ObjectKind.Ore ? 8 : 4);
         }
 
-        Glint(context, map, x, y);
+        Glint(context, map, x, y, player?.Perks.Contains("prospector") == true);
 
         // Geodes lie in the high country and well down the mine.
         if ((map.Id == "highlands" || (map.Id.StartsWith("mine", StringComparison.Ordinal) && int.Parse(map.Id[4..]) >= 6)) && context.Random.Next(14) == 0)
@@ -105,11 +106,11 @@ internal sealed class Quarry(ISkills skills) : IQuarry
     }
 
     // Now and then a rock hides a gem, rarer and finer the deeper it lies, or a relic.
-    private void Glint(ISimContext context, MapState map, float x, float y)
+    private void Glint(ISimContext context, MapState map, float x, float y, bool prospecting)
     {
         int floor = map.Id.StartsWith("mine", StringComparison.Ordinal) ? int.Parse(map.Id[4..]) : 0;
 
-        if (context.Random.Next(200) < (floor > 0 ? 12 + floor : 4))
+        if (context.Random.Next(200) < (floor > 0 ? 12 + floor : 4) * (prospecting ? 2 : 1))
         {
             List<string> gems = ["amethyst", "topaz"];
 

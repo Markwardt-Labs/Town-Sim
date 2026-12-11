@@ -42,6 +42,10 @@ internal sealed partial class Main : Node
     [Inject]
     public required IMerchant Merchant { get; init; }
 
+    /// <summary>Gets the shrine's rules.</summary>
+    [Inject]
+    public required IShrine Shrine { get; init; }
+
     /// <summary>Gets the progression.</summary>
     [Inject]
     public required ISettlement Settlement { get; init; }
@@ -58,7 +62,7 @@ internal sealed partial class Main : Node
     [Inject]
     public required ISettingsStore Preferences { get; init; }
 
-    private ScreenServices Screens => new() { Art = Art, Catalog = Catalog, Ui = Ui, Sounds = Sounds, Economy = Economy, Settlement = Settlement, Ranch = Ranch, Pets = Pets, Merchant = Merchant };
+    private ScreenServices Screens => new() { Art = Art, Catalog = Catalog, Ui = Ui, Sounds = Sounds, Economy = Economy, Settlement = Settlement, Ranch = Ranch, Pets = Pets, Merchant = Merchant, Shrine = Shrine };
 
     /// <inheritdoc />
     public override async void _Ready()

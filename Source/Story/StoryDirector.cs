@@ -76,7 +76,11 @@ internal sealed class StoryDirector(IScriptedStoryteller scripted, ISocial socia
             }
         }
 
+        Notice(context);
         world.Pump(context);
+
+        // What the AI just did is not news to it, or it would go on answering itself.
+        Acknowledge(context);
 
         foreach (TalkRequest request in context.Talks)
         {
@@ -84,7 +88,7 @@ internal sealed class StoryDirector(IScriptedStoryteller scripted, ISocial socia
         }
 
         context.Talks.Clear();
-        Watch(context);
+        React();
     }
 
     /// <inheritdoc />
@@ -98,7 +102,7 @@ internal sealed class StoryDirector(IScriptedStoryteller scripted, ISocial socia
         }
     }
 
-    private void Watch(ISimContext context)
+    private void Notice(ISimContext context)
     {
         // News written in the journal is what the director gets to react to.
         List<string> journal = context.State.World.Journal;
@@ -114,9 +118,18 @@ internal sealed class StoryDirector(IScriptedStoryteller scripted, ISocial socia
             }
         }
 
-        seenJournal = journal.Count;
-        lastEntry = newest;
+        Acknowledge(context);
+    }
 
+    private void Acknowledge(ISimContext context)
+    {
+        List<string> journal = context.State.World.Journal;
+        seenJournal = journal.Count;
+        lastEntry = journal.Count > 0 ? journal[^1] : "";
+    }
+
+    private void React()
+    {
         if (!Available || directing || quietSeconds > 0)
         {
             return;

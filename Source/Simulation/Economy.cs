@@ -111,6 +111,13 @@ internal sealed class Economy : IEconomy
             return;
         }
 
+        // Tools cannot be thrown away or sold, so a second one would only ever be in the way.
+        if (context.Catalog.Items[item].Kind == ItemKind.Tool && player.Inventory.CountOf(item) > 0)
+        {
+            context.Toast(player.Id, "You already carry one.");
+            return;
+        }
+
         if (context.State.World.Money < stock.Price || !player.Inventory.HasRoom(context.Catalog.Items[item]))
         {
             context.Toast(player.Id, context.State.World.Money < stock.Price ? "Not enough money." : "Your pack is full.");
@@ -118,7 +125,7 @@ internal sealed class Economy : IEconomy
         }
 
         context.State.World.Money -= stock.Price;
-        player.Inventory.Add(context.Catalog.Items[item]);
+        player.Inventory.Add(context.Catalog.Items[item], stock.Count);
         context.Sound("coin", player.Map, player.X, player.Y);
     }
 
@@ -204,7 +211,7 @@ internal sealed class Economy : IEconomy
 
     /// <inheritdoc />
     public int ValueOf(ISimContext context, string item)
-        => context.State.World.Projects.Contains("market") ? context.Catalog.Items[item].Price * 115 / 100 : context.Catalog.Items[item].Price;
+        => context.State.World.SaleOf(context.Catalog.Items[item].Price);
 
     private bool Near(MapState map, PlayerState player, Func<MapObject, bool> wanted)
         => map.Objects.Any(pair => wanted(pair.Value) && Math.Abs(map.CellAt(pair.Key).X - player.X) <= 3.5f && Math.Abs(map.CellAt(pair.Key).Y - player.Y) <= 3.5f);

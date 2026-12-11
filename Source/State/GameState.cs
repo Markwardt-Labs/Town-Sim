@@ -32,4 +32,13 @@ internal sealed class GameState
 
     /// <summary>Gets or sets the lit bombs.</summary>
     public List<BombState> Bombs { get; set; } = [];
+
+    /// <summary>Gets or sets the insects abroad.</summary>
+    public List<CritterState> Critters { get; set; } = [];
+
+    /// <summary>Gets or sets how many insects have been netted today, by place; the mine counts as one.</summary>
+    public Dictionary<string, int> Netted { get; set; } = [];
+
+    /// <summary>Gets or sets the arrows in flight.</summary>
+    public List<ArrowState> Arrows { get; set; } = [];
 }

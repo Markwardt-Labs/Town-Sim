@@ -24,6 +24,9 @@ internal sealed record ScreenServices
     /// <summary>Gets the pet rules, for their prices.</summary>
     public required IPets Pets { get; init; }
 
+    /// <summary>Gets the shrine's rules, for how far each offering has come.</summary>
+    public required IShrine Shrine { get; init; }
+
     /// <summary>Gets the merchant's calendar.</summary>
     public required IMerchant Merchant { get; init; }
 

@@ -29,7 +29,8 @@ internal sealed class MainTests(Node testScene) : TestClass(testScene)
         menu.Words().ShouldContain("Fernhollow");
         menu.Words().ShouldContain("Port in use.");
         menu.Buttons("Continue c").Count.ShouldBe(1);
-        menu.Buttons("Continue d").ShouldBeEmpty();
+        menu.Buttons("Continue d").Count.ShouldBe(1);
+        menu.All<ScrollContainer>().ShouldHaveSingleItem().IsAncestorOf(menu.Buttons("Continue d")[0]).ShouldBeTrue("older saves are a scroll away");
 
         menu.All<LineEdit>().First().Text = "  ";
         menu.Press("New settlement");
@@ -84,6 +85,7 @@ internal sealed class MainTests(Node testScene) : TestClass(testScene)
             Ranch = screens.Ranch,
             Pets = screens.Pets,
             Merchant = screens.Merchant,
+            Shrine = screens.Shrine,
             Launcher = launcher.Object,
             Saves = saves.Object,
             Preferences = preferences.Object,

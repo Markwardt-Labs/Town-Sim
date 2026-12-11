@@ -263,6 +263,21 @@ internal sealed class StoryDirectorTests(Node testScene) : TestClass(testScene)
         session.Prompts[2].Text.ShouldContain("Some hours have passed");
     }
 
+    /// <summary>What the AI writes in the journal itself is not news it answers.</summary>
+    [Test]
+    public async Task TheDirectorDoesNotAnswerItself()
+    {
+        await Planned();
+        FakePromptSession session = prompter.Sessions[0];
+
+        await Call(session.Transient.Tools, "remember", new { text = "The well is humming." });
+        director.Update(game.Simulation, 151);
+        director.Update(game.Simulation, 0);
+
+        game.World.Journal[^1].ShouldContain("The well is humming.");
+        session.Prompts.Count.ShouldBe(1);
+    }
+
     /// <summary>A failed plan is reported but does not stop the game.</summary>
     [Test]
     public async Task AFailedPlanIsReported()

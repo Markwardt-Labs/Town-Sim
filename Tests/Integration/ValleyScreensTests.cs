@@ -1,0 +1,300 @@
+namespace Markwardt.TownSim;
+
+/// <summary>Smoke tests of the screens of the shrine, the perks, the field guide, the bow and the insects.</summary>
+internal sealed class ValleyScreensTests(Node testScene) : TestClass(testScene)
+{
+    private readonly List<PlayerCommand> sent = [];
+    private ScreenServices screens = null!;
+    private TestGame game = null!;
+    private PlayerState player = null!;
+    private GameMenu menu = null!;
+    private FakeSession session = null!;
+    private GameScreen screen = null!;
+
+    /// <summary>Loads the art.</summary>
+    /// <returns>A task for the loading.</returns>
+    [SetupAll]
+    public async Task Load()
+        => screens = await TestScreens.Load();
+
+    /// <summary>Makes a town, its menu and its screen.</summary>
+    /// <returns>A task for the first frames.</returns>
+    [Setup]
+    public async Task Setup()
+    {
+        sent.Clear();
+        game = new TestGame();
+        player = game.Player;
+        menu = new GameMenu(screens, sent.Add) { IsHost = true };
+        TestScene.AddChild(menu);
+        session = new FakeSession { State = game.State, PlayerId = player.Id, IsHost = true };
+        screen = new GameScreen(screens, session, false);
+        TestScene.AddChild(screen);
+        screen.SetProcess(false);
+        await TestScene.Frames();
+    }
+
+    /// <summary>Removes them.</summary>
+    /// <returns>A task for their removal.</returns>
+    [Cleanup]
+    public async Task Cleanup()
+    {
+        Input.ActionRelease("use_tool");
+        menu.QueueFree();
+        screen.QueueFree();
+        await TestScene.Frames();
+    }
+
+    /// <summary>The shrine page shows what is still wanted and offers only when something carried helps.</summary>
+    [Test]
+    public void TheShrinePageTakesOfferings()
+    {
+        menu.Open(MenuPage.Shrine);
+        Refresh();
+
+        menu.Words().ShouldContain("Offering of Seeds");
+        menu.Words().ShouldContain("Parsnip 0/5");
+        menu.Words().ShouldNotContain("you carry");
+        menu.Buttons("Offer what you carry").Count.ShouldBe(6);
+        menu.Buttons("Offer what you carry").ShouldAllBe(button => button.Disabled);
+
+        player.Inventory[20] = new ItemStack { Item = "parsnip", Count = 3 };
+        Refresh();
+        menu.Words().ShouldContain("Parsnip 0/5 (you carry 3)");
+        menu.Buttons("Offer what you carry").Count(button => !button.Disabled).ShouldBe(1);
+        menu.Press("Offer what you carry");
+        sent.ShouldHaveSingleItem().ShouldBe(new PlayerCommand { Kind = CommandKind.Offer, Text = "verdant" });
+
+        game.World.Count("offer_verdant_parsnip", 5);
+        Refresh();
+        menu.Words().ShouldContain("Parsnip 5/5");
+        menu.Buttons("Offer what you carry").ShouldAllBe(button => button.Disabled, "what is full wants no more");
+
+        game.World.Boons.Add("verdant");
+        Refresh();
+        menu.Words().ShouldNotContain("Parsnip");
+        menu.Words().ShouldContain("Crops sometimes grow two days in one.");
+        menu.Buttons("Offer what you carry").Count.ShouldBe(5);
+    }
+
+    /// <summary>The journal offers both perks of a skill at level five, and then names the one taken.</summary>
+    [Test]
+    public void TheJournalOffersPerks()
+    {
+        menu.Open(MenuPage.Journal);
+        Refresh();
+        menu.Words().ShouldContain("At level 5 a skill offers one of two perks");
+        menu.Buttons("Take").ShouldBeEmpty();
+
+        foreach (SkillKind skill in Enum.GetValues<SkillKind>())
+        {
+            player.Practice[skill] = 750;
+        }
+
+        Refresh();
+        menu.Buttons("Take").Count.ShouldBe(10);
+        menu.Words().ShouldContain("Farming: Grower. Harvests double more often.");
+        menu.Press("Take");
+        sent.ShouldHaveSingleItem().ShouldBe(new PlayerCommand { Kind = CommandKind.ChoosePerk, Text = "grower" });
+
+        player.Perks.Add("grower");
+        Refresh();
+        menu.Buttons("Take").Count.ShouldBe(8);
+        menu.Words().ShouldContain("* Grower: Harvests double more often.");
+        menu.Words().ShouldNotContain("Farming: Rancher");
+    }
+
+    /// <summary>The field guide hides the names of insects not yet netted.</summary>
+    [Test]
+    public void TheJournalKeepsAFieldGuide()
+    {
+        menu.Open(MenuPage.Journal);
+        Refresh();
+        menu.Words().ShouldContain("Insects 0/12");
+        menu.Words().ShouldContain("???: farm, forest; Spring/Summer, 06:00 to 19:00");
+        menu.Words().ShouldContain("???: mine; Spring/Summer/Fall/Winter, 06:00 to 02:00");
+
+        game.World.Insects.Add("white_butterfly");
+        Refresh();
+
+        menu.Words().ShouldContain("Insects 1/12");
+        menu.Words().ShouldContain("White Butterfly: farm, forest");
+    }
+
+    /// <summary>A bundle in a shop says how many it is.</summary>
+    [Test]
+    public void ShopsShowBundles()
+    {
+        VillagerInfo seller = game.Services.Catalog.Villagers.Single(villager => villager.Stock.Any(offer => offer.Item == "arrow"));
+        game.Arrive(seller.Id);
+
+        menu.Open(MenuPage.Shop, seller.Id);
+        Refresh();
+
+        menu.Words().ShouldContain("Arrow x10  40g");
+        menu.Words().ShouldContain("Bow  600g");
+    }
+
+    /// <summary>The prompt before the shrine asks for an offering, and its page opens when the host says so.</summary>
+    [Test]
+    public void TheShrineIsOfferedOnScreen()
+    {
+        game.Stand(player, new Cell(11, 10), "forest");
+        player.Facing = Direction.Up;
+        game.Hold(player, null);
+        Tick();
+
+        screen.Words().ShouldContain("E: Make an offering");
+
+        session.Pending.Add(new SimEvent { Kind = SimEventKind.OpenShrine });
+        Tick();
+        screen.Menu.IsOpen.ShouldBeTrue();
+        screen.Menu.Page.ShouldBe(MenuPage.Shrine);
+        screen.Words().ShouldContain("Offering of Seeds");
+    }
+
+    /// <summary>A click with the bow aims at the mouse however far; a key or another tool stays close.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task TheBowAimsAtTheMouse()
+    {
+        game.Stand(player, new Cell(14, 34));
+        player.Facing = Direction.Right;
+        game.Hold(player, "bow");
+        await Settle();
+        WorldView view = screen.All<WorldView>().Single();
+        Cell pointed = view.MouseCell();
+        Cell ahead = new(15, 34);
+        (MathF.Abs(pointed.X - 14) + MathF.Abs(pointed.Y - 34)).ShouldBeGreaterThan(3, "the mouse is off in a corner");
+
+        Click(true);
+        session.Sent.Last(command => command.Kind == CommandKind.Use).Cell.ShouldBe(pointed);
+
+        // Holding the button looses again, still at the mouse.
+        session.Sent.Clear();
+
+        for (int frame = 0; frame < 5; frame++)
+        {
+            screen._Process(0.1);
+        }
+
+        session.Sent.Last(command => command.Kind == CommandKind.Use).Cell.ShouldBe(pointed);
+        Click(false);
+        Tick();
+
+        game.Hold(player, "hoe");
+        await Settle();
+        session.Sent.Clear();
+        Click(true);
+        Click(false);
+        Tick();
+        session.Sent.Last(command => command.Kind == CommandKind.Use).Cell.ShouldBe(ahead);
+
+        game.Hold(player, "bow");
+        await Settle();
+        session.Sent.Clear();
+        screen._UnhandledInput(new InputEventAction { Action = "use_tool", Pressed = true });
+        session.Sent.Last(command => command.Kind == CommandKind.Use).Cell.ShouldBe(ahead);
+
+        screen.Menu.Pad = true;
+        Tick();
+        screen.Menu.Pad = false;
+    }
+
+    /// <summary>Insects and arrows are drawn where they are, glow if they can, and go when they go.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task InsectsAndArrowsAreDrawn()
+    {
+        game.Stand(player, new Cell(14, 34));
+        await Settle();
+        int sprites = Sprites();
+        int lights = screen.All<PointLight2D>().Count();
+
+        CritterState firefly = new() { Id = 500, Kind = "firefly", Map = "settlement", X = 15, Y = 34, DriftX = -1 };
+        game.State.Critters.Add(firefly);
+        game.State.Critters.Add(new CritterState { Id = 501, Kind = "ladybug", Map = "settlement", X = 16, Y = 34 });
+        game.State.Critters.Add(new CritterState { Id = 502, Kind = "ladybug", Map = "forest", X = 16, Y = 34 });
+        game.State.Arrows.Add(new ArrowState { Id = 503, Map = "settlement", X = 15, Y = 33, DriftX = 0, DriftY = 13 });
+        game.State.Arrows.Add(new ArrowState { Id = 504, Map = "forest", X = 15, Y = 33 });
+        game.State.Minutes = 1300;
+        await Settle();
+
+        Sprites().ShouldBe(sprites + 3);
+        screen.All<PointLight2D>().Count().ShouldBe(lights + 1);
+        PointLight2D glow = screen.All<PointLight2D>().Single(light => light.TextureScale < 0.5f);
+        glow.Energy.ShouldBeGreaterThan(0);
+        glow.GetParent<Sprite2D>().FlipH.ShouldBeTrue();
+        Sprite2D arrow = screen.All<Sprite2D>().Single(sprite => MathF.Abs(sprite.Rotation - (MathF.PI / 2)) < 0.001f);
+        arrow.Position.ShouldBe(new Vector2(240, 528));
+
+        firefly.X = 17;
+        float before = glow.GetParent<Sprite2D>().Position.X;
+        game.State.Arrows[0].Y = 34;
+        Tick();
+        glow.GetParent<Sprite2D>().Position.X.ShouldBeGreaterThan(before);
+        arrow.Position.ShouldBe(new Vector2(240, 544));
+
+        game.State.Critters.Clear();
+        game.State.Arrows.Clear();
+        await Settle();
+        await Settle();
+        Sprites().ShouldBe(sprites);
+        screen.All<PointLight2D>().Count().ShouldBe(lights);
+    }
+
+    /// <summary>A rug lies on the ground and a floor lamp gives light.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task FurnitureIsDrawn()
+    {
+        game.Stand(player, new Cell(14, 34));
+        game.Clear(game.Farm, new Cell(17, 34), 1);
+        await Settle();
+        int sprites = Sprites();
+        int lights = screen.All<PointLight2D>().Count();
+
+        game.Farm.Objects[game.Farm.Index(new Cell(16, 34))] = new MapObject { Kind = ObjectKind.Placed, Item = "red_rug" };
+        game.Farm.Objects[game.Farm.Index(new Cell(17, 34))] = new MapObject { Kind = ObjectKind.Placed, Item = "floor_lamp" };
+        session.MapRevision++;
+        await Settle();
+
+        Sprites().ShouldBe(sprites + 1, "the rug is part of the ground");
+        screen.All<PointLight2D>().Count().ShouldBe(lights + 1);
+    }
+
+    private void Refresh()
+        => menu.Refresh(game.State, player, "A test status.");
+
+    private void Tick()
+        => screen._Process(0.05);
+
+    private async Task Settle()
+    {
+        player.Activity = PlayerActivity.Idle;
+        Tick();
+        await TestScene.Frames(3);
+        Tick();
+    }
+
+    // The press reaches both the screen and the engine's record of which buttons are down.
+    private void Click(bool down)
+    {
+        InputEventMouseButton click = new() { ButtonIndex = MouseButton.Left, Pressed = down };
+        Input.ParseInputEvent(click);
+        Input.FlushBufferedEvents();
+
+        if (down)
+        {
+            Input.ActionPress("use_tool");
+            screen._UnhandledInput(click);
+        }
+        else
+        {
+            Input.ActionRelease("use_tool");
+        }
+    }
+
+    private int Sprites()
+        => screen.All<Sprite2D>().Count(sprite => sprite.IsVisibleInTree());
+}

@@ -175,11 +175,14 @@ internal sealed class MapGenerator : IMapGenerator
         MapState map = Blank("forest", 48, 40, Ground.Grass);
         Fill(map, 18, 19, 30, 2, Ground.Path);
         Fill(map, 24, 0, 2, 19, Ground.Path);
+        Fill(map, 10, 19, 8, 2, Ground.Path);
+        Fill(map, 10, 10, 2, 11, Ground.Path);
         Pool(map, 12, 28, 6, 4);
         Border(map, "tree_pine");
         Exit(map, [new(47, 19), new(47, 20)], "settlement", new Cell(2, 23), [], null);
         Exit(map, [new(24, 0), new(25, 0)], "highlands", new Cell(21, 31), [new(24, 1), new(25, 1)], "rockfall");
-        bool Reserved(Cell cell) => map.GroundAt(cell) != Ground.Grass || (cell.X > 40 && cell.Y is >= 17 and <= 22);
+        map.Buildings.Add(new BuildingState { Id = "shrine", Sprite = "shrine", X = 9, Y = 7, Width = 4, Height = 3 });
+        bool Reserved(Cell cell) => map.GroundAt(cell) != Ground.Grass || (cell.X > 40 && cell.Y is >= 17 and <= 22) || (cell.X is >= 7 and <= 14 && cell.Y is >= 5 and <= 11);
         Scatter(map, random, 330, Reserved, () => new MapObject { Kind = ObjectKind.Tree, Item = random.Next(2) == 0 ? "tree_pine" : "tree_oak", Health = 6 });
         Scatter(map, random, 90, Reserved, () => new MapObject { Kind = ObjectKind.Weed, Item = "weed", Health = 1 });
         Scatter(map, random, 25, Reserved, () => new MapObject { Kind = ObjectKind.Bush, Item = "bush", Health = 4 });

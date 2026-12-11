@@ -47,4 +47,7 @@ internal enum ItemKind
 
     /// <summary>A ring, of which one can be worn.</summary>
     Ring,
+
+    /// <summary>A netted insect.</summary>
+    Bug,
 }

@@ -141,8 +141,8 @@ internal sealed class Social : ISocial
         }
 
         VillagerState state = context.State.Villagers[request.Villager];
-        talk.Line = reply.Line.Length > 400 ? reply.Line[..400] : reply.Line;
-        talk.Choices = [.. reply.Choices.Where(choice => choice.Length > 0).Take(3).Select(choice => choice.Length > 80 ? choice[..80] : choice)];
+        talk.Line = Tidy(reply.Line, 400);
+        talk.Choices = [.. reply.Choices.Select(choice => Tidy(choice, 80)).Where(choice => choice.Length > 0).Take(3)];
         talk.Thinking = false;
 
         // Only the first few answers of a day move the friendship, so chatting cannot be farmed.
@@ -219,5 +219,12 @@ internal sealed class Social : ISocial
         talk.Turns++;
         talk.Ticket = context.State.World.NextId++;
         context.Talks.Add(new TalkRequest { Player = player.Id, Villager = talk.Villager, Said = said, Gift = gift, Ticket = talk.Ticket });
+    }
+
+    // Line breaks in what the AI wrote would stretch the panel over the whole screen.
+    private string Tidy(string text, int longest)
+    {
+        string line = string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        return line.Length > longest ? line[..longest] : line;
     }
 }

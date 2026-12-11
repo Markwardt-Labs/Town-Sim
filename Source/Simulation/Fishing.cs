@@ -47,6 +47,11 @@ internal sealed class Fishing(ISkills skills, IFestivals festivals) : IFishing
             player.ActivitySeconds /= 2;
         }
 
+        if (player.Perks.Contains("patient"))
+        {
+            player.ActivitySeconds /= 2;
+        }
+
         context.Sound("splash", map.Id, water.X, water.Y);
         return true;
     }
@@ -77,7 +82,8 @@ internal sealed class Fishing(ISkills skills, IFestivals festivals) : IFishing
         // A better rod, and Finn's advice, make the fight easier.
         int tier = player.Held is "rod_1" ? 1 : player.Held is "rod_2" ? 2 : player.Held is "rod_3" ? 3 : 0;
         int calm = player.ActiveBuff(context.State.Minutes) == BuffKind.Angler ? 15 : 0;
-        int difficulty = Math.Max(5, fish.Difficulty - (tier * 12) - (context.State.Villagers["finn"].Arrived ? 8 : 0) - (player.Level(SkillKind.Fishing) * 3) - calm);
+        int tides = context.State.World.Boons.Contains("tides") ? 10 : 0;
+        int difficulty = Math.Max(5, fish.Difficulty - (tier * 12) - (context.State.Villagers["finn"].Arrived ? 8 : 0) - (player.Level(SkillKind.Fishing) * 3) - calm - tides);
         context.Sound("bite", player.Map, player.X, player.Y);
         context.Events.Add(new SimEvent { Kind = SimEventKind.FishBite, Player = player.Id, Text = fish.Id, Value = difficulty });
     }
@@ -99,8 +105,9 @@ internal sealed class Fishing(ISkills skills, IFestivals festivals) : IFishing
             return;
         }
 
-        context.Give(player, fish);
-        context.State.World.Count("fish");
+        bool pair = fish is not ("old_boot" or "legend_fish") && player.Perks.Contains("trawler") && context.Random.Next(4) == 0;
+        context.Give(player, fish, pair ? 2 : 1);
+        context.State.World.Count("fish", pair ? 2 : 1);
         context.Toast(player.Id, $"You caught: {context.Catalog.Items[fish].Name}!");
         context.Sound("catch", player.Map, player.X, player.Y);
 

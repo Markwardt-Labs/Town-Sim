@@ -41,9 +41,17 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
         world.Festival = "";
         world.Requests.RemoveAll(request => request.LastDay < world.Day);
 
-        if (world.Letters.Count > 20)
+        // Old mail is thrown out, though never while a present is still waiting in it.
+        for (int index = 0; world.Letters.Count > 20 && index < world.Letters.Count;)
         {
-            world.Letters.RemoveRange(0, world.Letters.Count - 20);
+            if (world.Letters[index].Read || world.Letters[index].Gift is null)
+            {
+                world.Letters.RemoveAt(index);
+            }
+            else
+            {
+                index++;
+            }
         }
 
         Water(context, farm, true);
@@ -118,6 +126,9 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
 
         state.Enemies.Clear();
         state.Bombs.Clear();
+        state.Critters.Clear();
+        state.Netted.Clear();
+        state.Arrows.Clear();
         // What was left lying (a full pack, mostly) waits for its owner; only the newest are kept, and the mines are lost.
         state.Drops.RemoveAll(drop => drop.Map.StartsWith("mine", StringComparison.Ordinal));
         state.Drops.RemoveRange(0, Math.Max(0, state.Drops.Count - 60));
@@ -173,7 +184,8 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
                 }
                 else if (soil.Watered)
                 {
-                    soil.Days += (blessed && context.Random.Next(8) == 0 ? 2 : 1) + (soil.Fertilized && context.Random.Next(3) == 0 ? 1 : 0);
+                    soil.Days += (blessed && context.Random.Next(8) == 0 ? 2 : 1) + (soil.Fertilized && context.Random.Next(3) == 0 ? 1 : 0)
+                        + (world.Boons.Contains("verdant") && context.Random.Next(6) == 0 ? 1 : 0);
                 }
             }
             else if (!indoors && context.Random.Next(4) == 0)

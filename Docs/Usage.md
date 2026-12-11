@@ -4,7 +4,7 @@ The player guide.
 
 ## Starting a settlement
 
-On the title screen, type your name, then choose **New settlement** or **Continue** one of your three most recent saves. **Let friends join** decides whether others can connect, **Music** turns the music on or off, and the **AI storyteller** button cycles through `Off`, `Claude`, `Codex` and `Local`.
+On the title screen, type your name, then choose **New settlement** or **Continue** a save (newest first, scroll for older ones). **Let friends join** decides whether others can connect, **Music** turns the music on or off, and the **AI storyteller** button cycles through `Off`, `Claude`, `Codex` and `Local`.
 
 You begin on day 1 of spring with a tent, 500g, a hoe, watering can, axe, pickaxe, sword and fishing rod, 15 parsnip seeds and 3 bread. A first-days routine:
 
@@ -20,7 +20,7 @@ The game saves when a day ends and when you leave through **Save and quit to the
 | Action | Keyboard and mouse | Gamepad |
 | --- | --- | --- |
 | Walk | WASD or arrow keys | Left stick or D-pad |
-| Use the held item (tool, seed, food, placeable) | Space, C or left click | X |
+| Use the held item (tool, bow, seed, food, placeable) | Space, C or left click | X |
 | Talk, give, harvest, open, enter, sleep | E, X or right click | A |
 | Pick a hotbar slot | 1-9, 0, -, = or mouse wheel | Shoulder buttons |
 | Pack | I or Tab | Y |
@@ -43,17 +43,21 @@ A day runs from 6:00 to 2:00, which takes 14 minutes. Ten game minutes pass ever
 
 The day ends when everyone is asleep (or knocked out, with at least one asleep). If it reaches 2:00 first, the settlement pays a tenth of its money, at most 500g, and those still up wake with half their energy. What was left on the ground outside the mine stays there (up to 60 stacks).
 
-Tools use energy. Restore energy and health by eating (use the item while holding it) or sleeping. With no energy left you walk slowly.
+The hoe, watering can, axe and pickaxe use energy. Restore energy and health by eating (use the item while holding it) or sleeping. With no energy left you walk slowly.
 
 ## Farming, gathering and fishing
 
 - Crops grow only on days they are watered, and die when a season begins that they do not grow in. Seasons last 28 days. Strawberries, tomatoes, peppers, blueberries, corn, eggplants, cranberries and grapes keep producing.
 - A three by three square of ripe, not yet picked cauliflowers, melons or pumpkins, all of one kind, has a one in ten chance each night of growing into one giant crop (one in four if all nine are fertilized), in the greenhouse too. Chop it down with an axe, a better one in fewer swings, for 15 to 21 of the crop. A building going up over one brings the whole of it up, leaving 15.
 - Fertilizer, used on tilled soil, gives a watered plant a one in three chance each night of an extra day's growth until the crop is gone. Marigold sells it and teaches the recipe.
-- Axe: trees give wood and sap, bushes give fiber and (outside winter) blackberries. Pickaxe: rocks give stone, ore and coal. Swinging any tool but the rod cuts weeds for fiber. The axe or pickaxe also picks placed things back up.
+- Axe: trees give wood and sap, bushes give fiber and (outside winter) blackberries. Pickaxe: rocks give stone, ore and coal. Swinging any tool but the rod, net and bow cuts weeds for fiber. The axe or pickaxe also picks placed things back up.
 - Patches of disturbed ground outdoors can be dug with the hoe, mostly for relics, otherwise amethyst, topaz, ore or coal.
 - Sell by holding an item at the shipping bin beside your home, which takes the whole stack, or through a villager's shop. Money is shared.
 - Fish by using the rod near water. When something bites, hold the reel button to raise the green bar and release to let it fall, keeping it over the fish until the gauge fills. Bait halves the wait and is used up only when something bites.
+
+## Insects
+
+Swing a bug net (Marigold sells it) at an insect to catch it. Walking close sends it flying, so swing from a step away. Which of the 12 kinds are out depends on the season, hour and area, and rain or storms keep them away outside the mine. Each area (the whole mine counting as one) gives at most 10 catches a day, and nobody is sold a second net or bow. The journal's field guide shows where and when each is found, naming those you have caught. Netting raises Foraging, and insects can be sold or given as gifts.
 
 ## Animals, machines and fruit trees
 
@@ -94,15 +98,15 @@ Wren keeps a dog (1500g) and a cat (1000g), one of each for the settlement. Pet 
 
 ## Skills and meals
 
-Each player has five skills, levels 0 to 10, raised by doing and listed in the journal.
+Each player has five skills, levels 0 to 10, raised by doing and listed in the journal. At level 5 each skill also offers one of two perks, taken in the journal and kept for good.
 
-| Skill | Raised by | Each level | At level 5 |
-| --- | --- | --- | --- |
-| Farming | Harvests, animal goods | 3% chance of a double harvest | Hoe and watering can cost less energy |
-| Foraging | Forage, trees, fruit, digging | 4% chance of double forage | Axe costs less energy |
-| Mining | Rocks and ore | 3% chance of extra ore | Pickaxe costs less energy |
-| Fishing | Fish landed | Fish fight less | |
-| Combat | Monsters defeated | +1 sword damage, +5 health | |
+| Skill | Raised by | Each level | At level 5 | Perk, one of |
+| --- | --- | --- | --- | --- |
+| Farming | Harvests, animal goods | 3% chance of a double harvest | Hoe and watering can cost less energy | **Grower** (harvests double more often) or **Rancher** (animals sometimes give two) |
+| Foraging | Forage, trees, fruit, digging, netting | 4% chance of double forage | Axe costs less energy | **Gatherer** (wild finds double more often) or **Lumberjack** (5 more wood from every tree) |
+| Mining | Rocks and ore | 3% chance of extra ore | Pickaxe costs less energy | **Miner** (one more from ore veins) or **Prospector** (gems twice as often) |
+| Fishing | Fish landed | Fish fight less | | **Trawler** (sometimes two fish, never the Moonfin) or **Patient** (fish bite twice as soon) |
+| Combat | Monsters defeated | +1 sword and bow damage, +5 health | | **Fighter** (sword and bow hit harder) or **Guardian** (+30 health) |
 
 Some meals also give a boost for three game hours, one at a time, shown under the clock.
 
@@ -115,7 +119,9 @@ Some meals also give a boost for three game hours, one at a time, shown under th
 
 ## Fighting and the mine
 
-Swing the sword at monsters. At zero health you are knocked down for 25 seconds, and another player can help you up by interacting beside you. Otherwise you wake at home and pay a tenth of the money, at most 300g. When everyone playing is down, which is at once when you play alone, there is no wait.
+Swing the sword at monsters, or shoot them with the bow. A shot uses one arrow and no energy, flies about eight tiles toward the mouse pointer (straight ahead with keys, a gamepad or a point right beside you) and is stopped by walls, buildings, trees and rock. Sable sells the bow and arrows, ten at a time, and teaches how to make ten from 2 wood and 1 stone.
+
+At zero health you are knocked down for 25 seconds, and another player can help you up by interacting beside you. Otherwise you wake at home and pay a tenth of the money, at most 300g. When everyone playing is down, which is at once when you play alone, there is no wait.
 
 The mine goes down floor by floor: breaking rocks uncovers ladders. Copper is found on every floor, iron from floor 4, gold from floor 8 and crystal from floor 10. Rocks sometimes hide gems, more often deeper down: emeralds from floor 4, rubies from 8, diamonds from 10. Entering again starts at the last multiple of five the settlement has reached. Floors 5, 10, 15 and so on hold a treasure chest, which is full again a week after it is opened. Below floor 10 the rock changes, gold and crystal are plentiful, and the monsters are ember slimes, deep shades, spiders and ghosts. A cave wyrm lairs on floor 15, 30 and every fifteenth floor, and returns a week after it falls.
 
@@ -128,6 +134,8 @@ Until a warden lives in the settlement, slimes creep in after 20:00 from the sec
 ## Crafting and upgrades
 
 Press R to craft. Bread, salad, other food and potions need a campfire or fireplace nearby (one stands beside your tent). Metal bars need a furnace nearby, and the bench, sprinkler, scarecrow, furnace, machines, rings and decorations (flower pot, flower bed, hay bale, garden gnome, lamp post, bird bath, signpost) need a workbench. Villagers teach further recipes. A lamp post lights up at night.
+
+There are 12 pieces of furniture to buy from villagers and place indoors or out: armchair, dining table, bookshelf, floor lamp, red rug, potted fern, painting on an easel, grandfather clock, piano, aquarium, globe and banner. The floor lamp lights up at night and the rug can be walked over.
 
 Once 12 or more planted crops stand unguarded, crows may eat one overnight. A scarecrow protects everything within four tiles.
 
@@ -149,18 +157,18 @@ A villager is noticed on the first morning after their condition is met and move
 
 | Villager | Birthday | Moves in when | Brings |
 | --- | --- | --- | --- |
-| Rowan, carpenter | Fall 6 | 20 wood has been chopped | Building projects, the broken bridge and the fallen log, bench and bird bath recipes, wood, stone and fences |
-| Marigold, seed merchant | Spring 8 | 4 crops have been harvested | Seeds, saplings, fertilizer, bouquets, the greenhouse, recipes for flower pots, flower beds, sprinklers and scarecrows |
+| Rowan, carpenter | Fall 6 | 20 wood has been chopped | Building projects, the broken bridge and the fallen log, bench and bird bath recipes, wood, stone, fences and furniture |
+| Marigold, seed merchant | Spring 8 | 4 crops have been harvested | Seeds, saplings, fertilizer, bouquets, the bug net, potted ferns, the greenhouse, recipes for flower pots, flower beds, sprinklers and scarecrows |
 | Bram, blacksmith | Winter 3 | Rowan lives here and 40 stone has been mined | Tool upgrades, furnace, bar, bomb, ring and lamp post recipes, the rockslide, coal, ore, torches and bombs |
-| Sable, warden | Fall 21 | The forest is open (fallen log cleared) | Swords, potions and bread, no more slimes at night |
-| Finn, fisher | Summer 5 | The broken bridge is repaired | Bait, easier fishing, crab pots and the fish smoker, chowder and fish taco, the causeway |
+| Sable, warden | Fall 21 | The forest is open (fallen log cleared) | Swords, the bow and arrows, potions and bread, no more slimes at night |
+| Finn, fisher | Summer 5 | The broken bridge is repaired | Bait, easier fishing, crab pots, aquariums and the fish smoker, chowder and fish taco, the causeway |
 | Elowen, herbalist | Spring 22 | The forest is open and 8 wild things have been foraged | Potion recipes, potions, sometimes double forage |
-| Juniper, innkeeper | Summer 19 | Four villagers live here and the well is built | Meal and garden gnome recipes, hot meals, lantern pendants, shop at the tavern door |
-| Cassius, scholar | Winter 24 | Floor 5 of the mine has been reached | The thorn ward, the collection, crops sometimes gaining an extra day of growth, lantern pendants |
+| Juniper, innkeeper | Summer 19 | Four villagers live here and the well is built | Meal and garden gnome recipes, hot meals, lantern pendants, easels and pianos, shop at the tavern door |
+| Cassius, scholar | Winter 24 | Floor 5 of the mine has been reached | The thorn ward, the collection, crops sometimes gaining an extra day of growth, lantern pendants, globes |
 | Hazel, rancher | Spring 17 | Marigold lives here and 12 crops have been harvested | Coop and barn, the stable, animals, hay and hay bales, omelet and cheesecake |
-| Tamsin, tinker | Summer 26 | Bram lives here and 3 metal bars have been smelted | Machines, copper bars, coal |
+| Tamsin, tinker | Summer 26 | Bram lives here and 3 metal bars have been smelted | Machines, copper bars, coal, grandfather clocks |
 | Wren, kennel keeper | Fall 11 | Hazel lives here and 5 animal goods have been collected | A dog and a cat, hay and hay bales, signposts, health potions, borscht |
-| Orrin, stonemason | Winter 16 | Bram lives here and floor 8 of the mine has been reached | The highlands, geode cracking and geodes, stone, iron ore, stone paths, bombs, kale soup and grilled char |
+| Orrin, stonemason | Winter 16 | Bram lives here and floor 8 of the mine has been reached | The highlands, geode cracking and geodes, stone, iron ore, stone paths, bombs, banners, kale soup and grilled char |
 
 Talk to a villager to chat, ask what they need, or type anything. **Browse wares** opens their shop. Some goods appear only in a village or town. You can walk into a villager's home before 21:00, or at any hour once they are a close friend.
 
@@ -180,6 +188,19 @@ Interact with an obstacle once its helper lives in the settlement. Materials com
 The golem returns a week after it falls.
 
 The highlands have edelweiss and cloudberries (snow flowers and holly in winter), iron and gold ore, mountain rams and crag hawks, arctic char, golden trout and sturgeon, and a treasure chest. Soaking in the hot spring, once a day for each player, restores all energy and health.
+
+## The forest shrine
+
+A path in the forest leads northwest to an old shrine. Interact with it to give what you carry toward an offering. Anyone can add to one over any number of visits, and each completed offering blesses the whole settlement for good. Completing all six also pays 10000g.
+
+| Offering | Wants | Boon |
+| --- | --- | --- |
+| Seeds | 5 parsnips, 2 cauliflowers, 3 daffodils | Watered crops sometimes grow an extra day |
+| Sun | 5 tomatoes, 5 blueberries, 1 monarch | +30 energy |
+| Plenty | 3 pumpkins, 5 apples, 2 honey | Everything sells for a tenth more |
+| Stone | 3 copper bars, 3 iron bars, 1 gold bar, 1 amethyst | One more from ore veins |
+| Water | 2 carp, 2 trout, 1 catfish, 3 sardines | Fish fight less |
+| the Wild | 5 wild mushrooms, 2 glowcaps, 2 edelweiss, 1 ladybug, 1 firefly | +30 health |
 
 ## Growing the settlement
 
@@ -212,11 +233,13 @@ Once anyone has moved in, a merchant sets up a cart on the plaza on the 5th and 
 
 The board by the plaza holds up to four notices, one per villager, each lasting six days, counting the day it is posted. Deliver the items a request asks for, or defeat the monsters of a bounty (anyone's kills count) and claim it there. Both pay money and friendship. Sable posts bounties, and with the AI on others may too.
 
+Opening the mailbox hands you the presents in new letters. Only about the 20 latest letters are kept, but never at the cost of an unread present.
+
 With Cassius here, his shop takes gems and relics for the settlement's collection, one of each of the 11. Every third piece earns a reward, and completing it earns 5000g.
 
 ## Achievements
 
-The settlement has 18 achievements for harvests, fishing, foraging, monsters, mine depth, the cave wyrm, machine goods, animal goods, fruit, requests, sales, giant crops, geodes and petting. Each pays 300g to 3000g once. The journal lists them with their progress.
+The settlement has 21 achievements for harvests, fishing, foraging, monsters, mine depth, the cave wyrm, machine goods, animal goods, fruit, requests, sales, giant crops, geodes, petting, insects and the shrine. Each pays 300g to 5000g once. The journal lists them with their progress.
 
 ## Festivals
 
@@ -238,7 +261,7 @@ With two villagers here, the AI may also declare festivals on other days. From 1
 Each player has their own hearts with each villager, from 0 to 10.
 
 - The first talk of the day counts, and more on festival days. When the AI is voicing a villager, your first three answers of the day can also raise or lower regard.
-- Hold an item and interact to give it: one gift a day, two a week, to each villager. Loved gifts count most and disliked ones hurt. The journal lists what each resident loves. Tools, seeds, saplings, placeable things, hay, fertilizer, bait and bombs are not gifts.
+- Hold an item and interact to give it: one gift a day, two a week, to each villager. Loved gifts count most and disliked ones hurt. The journal lists what each resident loves. Tools, seeds, saplings, placeable things, hay, fertilizer, bait, bombs and arrows are not gifts.
 - A gift on a villager's birthday counts three times over (a disliked one too) and does not use up one of the week's two.
 - At 3, 6 and 9 hearts a villager gives you a present, the next time you talk.
 
@@ -251,7 +274,7 @@ Any villager can be courted. A villager courts only one player, and a player mar
 
 ## Playing together
 
-The host runs and saves the game, and up to 7 friends join (8 players in all). Progress, money, the home, projects, pets and the mailbox are shared. Each player has their own inventory, energy, health and friendships.
+The host runs and saves the game, and up to 7 friends join (8 players in all). Progress, money, the home, projects, pets, shrine boons, the field guide and the mailbox are shared. Each player has their own inventory, energy, health, skills and friendships.
 
 1. The host starts or continues a settlement with **Let friends join** on. The pause screen (Esc) lists the host's network addresses.
 2. A friend enters an address under **Join a friend**, such as `192.168.1.20`, and presses **Join**.
@@ -301,4 +324,4 @@ Options go after `--` and start a game without the title screen.
 | --- | --- | --- |
 | Folder | `~/.local/share/godot/app_userdata/TownSim` | `%APPDATA%\Godot\app_userdata\TownSim` |
 
-A settlement saved by an earlier version gains the newer villagers and areas, the highlands among them, when continued. `saves/` holds one `.json` per settlement, `settings.json` the title screen choices and the secret that marks your characters as yours, and `ai/` the AI's conversations. A settings file that cannot be read is set aside as `settings.json.damaged` and defaults are used. Delete a save by deleting its file. To keep your characters on another computer or after reinstalling, copy `settings.json` along with the saves.
+A settlement saved by an earlier version gains the newer villagers, areas (the highlands among them) and the forest shrine when continued. `saves/` holds one `.json` per settlement, `settings.json` the title screen choices and the secret that marks your characters as yours, and `ai/` the AI's conversations. A settings file that cannot be read is set aside as `settings.json.damaged` and defaults are used. Delete a save by deleting its file. To keep your characters on another computer or after reinstalling, copy `settings.json` along with the saves.

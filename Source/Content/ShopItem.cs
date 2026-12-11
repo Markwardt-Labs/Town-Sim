@@ -11,4 +11,7 @@ internal sealed record ShopItem
 
     /// <summary>Gets the settlement tier from which it is on sale.</summary>
     public int Tier { get; init; }
+
+    /// <summary>Gets how many are handed over at once.</summary>
+    public int Count { get; init; } = 1;
 }

@@ -44,7 +44,7 @@ internal interface IActions
 /// <inheritdoc />
 internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing fishing, ISettlement settlement, ISocial social,
     ISkills skills, IRanch ranch, IMachines machines, IOrchard orchard, IFestivals festivals, IQuarry quarry, IBombs bombs,
-    IGiantCrops giants, IPets pets) : IActions
+    IGiantCrops giants, IPets pets, ICritters critters, IArchery archery) : IActions
 {
     /// <inheritdoc />
     public void Use(ISimContext context, PlayerState player, Cell target)
@@ -84,6 +84,12 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 fishing.Cast(context, player, cast);
             }
 
+            return;
+        }
+
+        if (item == "bow")
+        {
+            archery.Loose(context, player, target);
             return;
         }
 
@@ -190,7 +196,8 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             case ObjectKind.Forage:
                 map.Objects.Remove(map.Index(target));
                 context.Touch(map, target);
-                bool twice = (context.State.Villagers["elowen"].Arrived && context.Random.Next(3) == 0) || skills.Lucky(context, player, SkillKind.Foraging, 4);
+                bool twice = (context.State.Villagers["elowen"].Arrived && context.Random.Next(3) == 0) || skills.Lucky(context, player, SkillKind.Foraging, 4)
+                    || (player.Perks.Contains("gatherer") && context.Random.Next(4) == 0);
                 context.Give(player, found.Item, twice ? 2 : 1);
                 context.State.World.Count("forage");
                 skills.Practice(context, player, SkillKind.Foraging, 7);
@@ -421,6 +428,10 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         {
             Travel(context, player, "greenhouse", null);
         }
+        else if (building.Id == "shrine")
+        {
+            context.Events.Add(new SimEvent { Kind = SimEventKind.OpenShrine, Player = player.Id });
+        }
         else if (building.Id == "merchant")
         {
             context.Events.Add(new SimEvent { Kind = SimEventKind.OpenShop, Player = player.Id, Text = "merchant" });
@@ -488,7 +499,8 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             return;
         }
 
-        context.Give(player, crop, skills.Lucky(context, player, SkillKind.Farming, 3) ? 2 : 1);
+        bool twice = skills.Lucky(context, player, SkillKind.Farming, 3) || (player.Perks.Contains("grower") && context.Random.Next(100) < 15);
+        context.Give(player, crop, twice ? 2 : 1);
         context.State.World.Count("harvest");
         skills.Practice(context, player, SkillKind.Farming, 8);
         context.Sound("pick", map.Id, target.X, target.Y);
@@ -520,7 +532,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             return;
         }
 
-        int total = (context.State.World.Projects.Contains("market") ? price * 115 / 100 : price) * stack.Count;
+        int total = context.State.World.SaleOf(price) * stack.Count;
         context.State.World.Money += total;
         context.State.World.Count("sold", stack.Count);
         context.Toast(null, $"{player.Name} shipped {stack.Count} {context.Catalog.Items[stack.Item].Name} for {total}g.");
@@ -552,7 +564,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
     private void Swing(ISimContext context, PlayerState player, MapState map, Cell target, string tool, int tier)
     {
         SkillKind trade = tool switch { "axe" => SkillKind.Foraging, "pickaxe" => SkillKind.Mining, _ => SkillKind.Farming };
-        int cost = tool == "sword" ? 0 : Math.Max(1, (tool == "watering_can" ? 2 : 3) - tier - (player.Level(trade) >= 5 ? 1 : 0));
+        int cost = tool is "sword" or "net" ? 0 : Math.Max(1, (tool == "watering_can" ? 2 : 3) - tier - (player.Level(trade) >= 5 ? 1 : 0));
 
         if (player.Energy < cost)
         {
@@ -566,11 +578,19 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         player.Moving = false;
         MapObject? found = map.ObjectAt(target);
 
+        if (tool == "net")
+        {
+            critters.Net(context, player, target);
+            context.Sound("swing", map.Id, player.X, player.Y);
+            return;
+        }
+
         if (tool == "sword")
         {
             int might = player.ActiveBuff(context.State.Minutes) == BuffKind.Might ? 6 : 0;
             int ring = player.Ring == "ruby_ring" ? 5 : 0;
-            combat.Strike(context, player, 8 + (tier * 7) + player.Level(SkillKind.Combat) + might + ring);
+            int perk = player.Perks.Contains("fighter") ? 6 : 0;
+            combat.Strike(context, player, 8 + (tier * 7) + player.Level(SkillKind.Combat) + might + ring + perk);
             context.Sound("swing", map.Id, player.X, player.Y);
         }
 
@@ -699,7 +719,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         {
             case ObjectKind.Tree:
                 map.Objects[map.Index(target)] = new MapObject { Kind = ObjectKind.Stump, Item = "stump", Health = 3 };
-                Gather(context, "wood", context.Random.Next(8, 13), map, x, y);
+                Gather(context, "wood", context.Random.Next(8, 13) + (player.Perks.Contains("lumberjack") ? 5 : 0), map, x, y);
                 skills.Practice(context, player, SkillKind.Foraging, 12);
 
                 if (context.Random.Next(2) == 0)
@@ -844,7 +864,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
 
         bool occupied = (!pot && map.IsBlocked(target)) || map.ObjectAt(target) is not null || map.SoilAt(target) is not null
             || map.Warps.Any(warp => Math.Abs(warp.From.X - target.X) + Math.Abs(warp.From.Y - target.Y) < 2)
-            || (item is not ("path_stone" or "torch") && context.Active.Any(other => other.Map == map.Id && other.Stands(target)));
+            || (item is not ("path_stone" or "torch" or "red_rug") && context.Active.Any(other => other.Map == map.Id && other.Stands(target)));
 
         if (occupied || map.Id.StartsWith("mine", StringComparison.Ordinal))
         {

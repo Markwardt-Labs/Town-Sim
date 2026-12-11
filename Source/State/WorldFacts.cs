@@ -69,6 +69,12 @@ internal sealed class WorldFacts
     /// <summary>Gets or sets what the travelling merchant still has for sale.</summary>
     public List<ShopItem> Wares { get; set; } = [];
 
+    /// <summary>Gets or sets the kinds of insect netted at least once.</summary>
+    public HashSet<string> Insects { get; set; } = [];
+
+    /// <summary>Gets or sets the shrine's boons that have been won.</summary>
+    public HashSet<string> Boons { get; set; } = [];
+
     /// <summary>Gets or sets which AI the stored sessions belong to.</summary>
     public string AiSignature { get; set; } = "";
 
@@ -89,6 +95,12 @@ internal sealed class WorldFacts
     /// <summary>Gets the year, from 1.</summary>
     [JsonIgnore]
     public int Year => ((Day - 1) / 112) + 1;
+
+    /// <summary>Gets what something sells for, with the market and the shrine's favor.</summary>
+    /// <param name="price">The plain price.</param>
+    /// <returns>The price paid.</returns>
+    public int SaleOf(int price)
+        => price * (100 + (Projects.Contains("market") ? 15 : 0) + (Boons.Contains("plenty") ? 10 : 0)) / 100;
 
     /// <summary>Writes a day as the calendar shows it.</summary>
     /// <param name="day">The day, counted from 1.</param>

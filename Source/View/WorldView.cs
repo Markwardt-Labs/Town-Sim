@@ -16,6 +16,8 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
     private readonly Dictionary<int, (Sprite2D Body, Label Name)> animals = [];
     private readonly List<Sprite2D> decorations = [];
     private readonly Dictionary<int, Sprite2D> bombs = [];
+    private readonly Dictionary<int, Sprite2D> critters = [];
+    private readonly Dictionary<int, Sprite2D> arrows = [];
     private Sprite2D? idleHorse;
     private readonly List<PointLight2D> lamps = [];
     private GroundLayer ground = null!;
@@ -138,6 +140,8 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
         DrawDecorations(state);
         DrawIdleHorse(state);
         DrawBombs(state);
+        DrawCritters(state);
+        DrawArrows(state);
         DrawExtras(state, map);
         Frame(map, self);
         Shade(state, map);
@@ -158,6 +162,8 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
         extras.Clear();
         animals.Clear();
         bombs.Clear();
+        critters.Clear();
+        arrows.Clear();
         idleHorse = null;
         decorations.Clear();
         lamps.Clear();
@@ -205,7 +211,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
                 Sprite2D node = Standing(name, feet);
                 objects[index] = (name, node);
 
-                if (name is "torch" or "campfire" or "fireplace" or "lantern_post" or "lamp_post")
+                if (name is "torch" or "campfire" or "fireplace" or "lantern_post" or "lamp_post" or "floor_lamp")
                 {
                     PointLight2D lamp = new() { Texture = glow, Position = new Vector2(0, -10), Energy = 0 };
                     node.AddChild(lamp);
@@ -237,7 +243,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
             ObjectKind.LadderDown or ObjectKind.DigSpot => null,
             ObjectKind.GiantCrop => found.Health > 0 ? "giant_" + found.Item : null,
             ObjectKind.FruitTree => found.Age < catalog.Fruits[found.Item].Days ? "fruit_sapling" : found.Fruit > 0 ? "tree_" + found.Item : "tree_fruit",
-            ObjectKind.Placed when found.Item == "path_stone" => null,
+            ObjectKind.Placed when found.Item is "path_stone" or "red_rug" => null,
             _ => found.Item,
         };
 
@@ -471,6 +477,68 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
         {
             bombs[gone].QueueFree();
             bombs.Remove(gone);
+        }
+    }
+
+    private void DrawCritters(GameState state)
+    {
+        HashSet<int> seen = [];
+
+        foreach (CritterState critter in state.Critters.Where(critter => critter.Map == shownMap))
+        {
+            seen.Add(critter.Id);
+            Rect2 region = art.Region("critter_" + critter.Kind);
+            Vector2 frame = new(region.Size.X / 2, region.Size.Y);
+            Vector2 target = new(critter.X * 16, critter.Y * 16);
+
+            if (!critters.TryGetValue(critter.Id, out Sprite2D? node))
+            {
+                critters[critter.Id] = node = new Sprite2D { Texture = art.Sheet, RegionEnabled = true, Position = target };
+                sorted.AddChild(node);
+
+                // These two give themselves away in the dark.
+                if (critter.Kind is "firefly" or "glow_beetle")
+                {
+                    PointLight2D lamp = new() { Texture = glow, TextureScale = 0.3f, Color = new Color(0.8f, 1, 0.5f), Energy = 0 };
+                    node.AddChild(lamp);
+                    lamps.Add(lamp);
+                }
+            }
+
+            node.Position = node.Position.Lerp(target, 0.5f);
+            node.Offset = new Vector2(0, -4 + (MathF.Sin((clock * 5) + critter.Id) * 2));
+            node.FlipH = critter.DriftX < 0;
+            node.RegionRect = new Rect2(region.Position + new Vector2((int)((clock * 7) + critter.Id) % 2 * frame.X, 0), frame);
+        }
+
+        foreach (int gone in critters.Keys.Where(id => !seen.Contains(id)).ToList())
+        {
+            critters[gone].QueueFree();
+            critters.Remove(gone);
+        }
+    }
+
+    private void DrawArrows(GameState state)
+    {
+        HashSet<int> seen = [];
+
+        foreach (ArrowState arrow in state.Arrows.Where(arrow => arrow.Map == shownMap))
+        {
+            seen.Add(arrow.Id);
+
+            if (!arrows.TryGetValue(arrow.Id, out Sprite2D? node))
+            {
+                arrows[arrow.Id] = node = new Sprite2D { Texture = art.Get("fx_arrow"), ZIndex = 2, Rotation = MathF.Atan2(arrow.DriftY, arrow.DriftX) };
+                sorted.AddChild(node);
+            }
+
+            node.Position = new Vector2(arrow.X * 16, arrow.Y * 16);
+        }
+
+        foreach (int gone in arrows.Keys.Where(id => !seen.Contains(id)).ToList())
+        {
+            arrows[gone].QueueFree();
+            arrows.Remove(gone);
         }
     }
 

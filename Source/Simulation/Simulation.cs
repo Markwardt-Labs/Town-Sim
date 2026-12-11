@@ -18,8 +18,9 @@ internal interface ISimulation
     /// <summary>Finds the character this machine is already playing under a name, as when it comes back before it was missed.</summary>
     /// <param name="name">The name asked for.</param>
     /// <param name="key">The machine's secret.</param>
+    /// <param name="held">Which of several to choose, such as one with a connection behind it.</param>
     /// <returns>The character's identifier, or null when there is none.</returns>
-    string? Playing(string name, string? key);
+    string? Playing(string name, string? key, Func<string, bool>? held = null);
 
     /// <summary>Takes a player's character out of the world, keeping it for next time.</summary>
     /// <param name="player">The identifier.</param>
@@ -51,7 +52,8 @@ internal interface ISimulation
     /// <inheritdoc />
     internal sealed class Factory(ICatalog catalog, IMapGenerator generator, IMovement movement, IActions actions, ICombat combat, IFishing fishing,
         ISettlement settlement, ISocial social, IEconomy economy, IVillagerLife villagers, IDayCycle days,
-        IRanch ranch, IMuseum museum, IFestivals festivals, IWorldUpgrade upgrade, IBombs bombs, IAchievements achievements, IPets pets) : IFactory
+        IRanch ranch, IMuseum museum, IFestivals festivals, IWorldUpgrade upgrade, IBombs bombs, IAchievements achievements, IPets pets,
+        ICritters critters, IArchery archery, IShrine shrine, ISkills skills) : IFactory
     {
         /// <inheritdoc />
         public GameState NewWorld(int seed)
@@ -108,7 +110,7 @@ internal interface ISimulation
                 villagers.Plan(context);
             }
 
-            return new Simulation(context, movement, actions, combat, fishing, settlement, social, economy, villagers, days, ranch, museum, festivals, bombs, achievements, pets);
+            return new Simulation(context, movement, actions, combat, fishing, settlement, social, economy, villagers, days, ranch, museum, festivals, bombs, achievements, pets, critters, archery, shrine, skills);
         }
     }
 }
@@ -116,7 +118,8 @@ internal interface ISimulation
 /// <inheritdoc />
 internal sealed class Simulation(ISimContext context, IMovement movement, IActions actions, ICombat combat, IFishing fishing,
     ISettlement settlement, ISocial social, IEconomy economy, IVillagerLife villagers, IDayCycle days,
-    IRanch ranch, IMuseum museum, IFestivals festivals, IBombs bombs, IAchievements achievements, IPets pets) : ISimulation
+    IRanch ranch, IMuseum museum, IFestivals festivals, IBombs bombs, IAchievements achievements, IPets pets,
+    ICritters critters, IArchery archery, IShrine shrine, ISkills skills) : ISimulation
 {
     private readonly Dictionary<string, (float X, float Y)> headings = [];
     private readonly HashSet<string> knocked = [];
@@ -172,6 +175,8 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             actions.Travel(context, player, "home", null);
         }
 
+        // A boon won while they were away is theirs too.
+        skills.Refit(context, player);
         player.Key ??= claim;
         player.Mounted = false;
         player.Connected = true;
@@ -180,10 +185,22 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
     }
 
     /// <inheritdoc />
-    public string? Playing(string name, string? key)
+    public string? Playing(string name, string? key, Func<string, bool>? held = null)
     {
         string id = Clean(name).ToLowerInvariant();
-        return Claim(key) is { } claim && context.State.Players.TryGetValue(id, out PlayerState? player) && player.Connected && player.Key == claim ? id : null;
+
+        if (Claim(key) is not { } claim)
+        {
+            return null;
+        }
+
+        // A second farmer of the same name was given a number, as "farmer 2".
+        return context.State.Players.Values
+            .Where(player => player.Connected && player.Key == claim && (player.Id == id || (player.Id.StartsWith(id + " ", StringComparison.Ordinal) && int.TryParse(player.Id[(id.Length + 1)..], out int _))))
+            .Select(player => player.Id)
+            .OrderByDescending(found => held?.Invoke(found) ?? false)
+            .ThenBy(found => found.Length)
+            .FirstOrDefault();
     }
 
     /// <inheritdoc />
@@ -319,6 +336,12 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             case CommandKind.BuyAnimal:
                 ranch.Buy(context, actor, command.Text);
                 break;
+            case CommandKind.Offer:
+                shrine.Offer(context, actor, command.Text);
+                break;
+            case CommandKind.ChoosePerk:
+                skills.Choose(context, actor, command.Text);
+                break;
             case CommandKind.AdoptPet:
                 pets.Adopt(context, actor, command.Text);
                 break;
@@ -370,6 +393,8 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             festivals.Update(context);
             bombs.Update(context, seconds);
             pets.Update(context, seconds);
+            critters.Update(context, seconds);
+            archery.Update(context, seconds);
         }
 
         achievements.Check(context);

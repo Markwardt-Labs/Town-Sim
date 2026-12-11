@@ -98,7 +98,9 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         world.Refresh(state, session.PlayerId, session.MapRevision, seconds);
         bool busy = menu.IsOpen || self.Conversation is not null || fishing.IsPlaying;
         (Cell Cell, string Prompt) nearby = Pick(state, self, map);
-        world.Highlight(!busy && self.Held is { } held && (held is "fertilizer" or "bomb" || services.Catalog.Items[held].Kind is ItemKind.Tool or ItemKind.Seed or ItemKind.Placeable or ItemKind.Sapling) ? Ahead(self) : null);
+        world.Highlight(!busy && self.Held is { } held && (held is "fertilizer" or "bomb" || services.Catalog.Items[held].Kind is ItemKind.Tool or ItemKind.Seed or ItemKind.Placeable or ItemKind.Sapling)
+            ? held == "bow" && !menu.Pad ? world.MouseCell() : Ahead(self)
+            : null);
         hud.Refresh(state, self, busy ? "" : nearby.Prompt);
         dialogue.Refresh(state, self);
         menu.Refresh(state, self, session.Status);
@@ -304,7 +306,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
     private void Use(PlayerState self, bool mouse)
     {
         Cell pointed = world.MouseCell();
-        bool near = mouse && MathF.Abs(pointed.X + 0.5f - self.X) <= 1.6f && MathF.Abs(pointed.Y + 0.5f - self.Y) <= 1.8f;
+        bool near = mouse && (self.Held == "bow" || (MathF.Abs(pointed.X + 0.5f - self.X) <= 1.6f && MathF.Abs(pointed.Y + 0.5f - self.Y) <= 1.8f));
         Cell target = near ? pointed : Ahead(self);
         useSeconds = 0.38f;
         session.Send(new PlayerCommand { Kind = CommandKind.Use, X = target.X, Y = target.Y });
@@ -428,6 +430,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             {
                 "home" or "greenhouse" => "Enter",
                 "merchant" => "Browse the cart",
+                "shrine" => "Make an offering",
                 "hot_spring" => "Soak in the spring",
                 "tavern" => state.Villagers["juniper"].Arrived ? "Visit the tavern" : "",
                 "coop" or "barn" => "Hay store",
@@ -485,6 +488,9 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
                 break;
             case SimEventKind.OpenBoard:
                 menu.Open(MenuPage.Board);
+                break;
+            case SimEventKind.OpenShrine:
+                menu.Open(MenuPage.Shrine);
                 break;
             case SimEventKind.OpenMail:
                 menu.Open(MenuPage.Mail);

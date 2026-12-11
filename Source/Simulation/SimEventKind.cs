@@ -38,4 +38,7 @@ internal enum SimEventKind
 
     /// <summary>A new day began.</summary>
     DayStarted,
+
+    /// <summary>The player opens the shrine's offerings.</summary>
+    OpenShrine,
 }
