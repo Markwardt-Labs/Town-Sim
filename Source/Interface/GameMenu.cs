@@ -155,6 +155,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             MenuPage.Travel => "Waystones",
             MenuPage.Bottle => "A message in a bottle",
             MenuPage.Pause => "Paused",
+            MenuPage.Chest => state.Maps[self.Map].ObjectAt(chest)?.Item switch { "farm_stand" => "Farm stand", "harvest_golem" => "Golem", _ => "Chest" },
             MenuPage.Errand => services.Catalog.Villager(villager)!.Name + "'s errand",
             _ => Page.ToString(),
         };
@@ -738,7 +739,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         foreach (CritterInfo critter in services.Catalog.Critters)
         {
             bool caught = state.World.Insects.Contains(critter.Id);
-            string where = string.Join(", ", critter.Maps.Select(place => place switch { "settlement" => "farm", "isle" => "Gull Isle", _ => place }));
+            string where = string.Join(", ", critter.Maps.Select(place => place switch { "settlement" => "farm", "isle" => "Gull Isle", "frostpeak" => "Frostpeak", _ => place }));
             string when = $"{string.Join("/", critter.Seasons)}, {Hour(critter.From)} to {Hour(critter.Until)}";
             Entry(page, caught ? "item_" + critter.Id : "item_net", $"{(caught ? services.Catalog.Items[critter.Id].Name : "???")}: {where}; {when}");
         }
@@ -753,7 +754,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         foreach (FishInfo fish in kinds)
         {
             bool caught = state.World.Fish.Contains(fish.Id);
-            string where = string.Join(", ", fish.Waters.Select(place => place switch { "settlement" => "farm", "isle" => "Gull Isle", _ => place }));
+            string where = string.Join(", ", fish.Waters.Select(place => place switch { "settlement" => "farm", "isle" => "Gull Isle", "frostpeak" => "Frostpeak", _ => place }));
             string when = fish.Seasons.Count == 4 ? "any season" : string.Join("/", fish.Seasons);
             Entry(page, caught ? "item_" + fish.Id : "item_rod", $"{(caught ? services.Catalog.Items[fish.Id].Name : "???")}{(fish.Legendary ? " (a great fish)" : "")}: {where}; {when}");
         }
@@ -811,6 +812,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             "linen_boots" => "you walk faster and are hurt a fifth less",
             "ember_boots" => "monsters and bombs hurt you a quarter less",
             "wyrmscale_boots" => "monsters and bombs hurt you a third less and you walk faster",
+            "fur_boots" => "monsters and bombs hurt you nearly a third less and you walk a little faster",
             _ => "monsters and bombs hurt you a little less",
         };
 
@@ -1053,6 +1055,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
                 "settlement" => state.World.Name,
                 "home" => "Home",
                 "isle" => "Gull Isle",
+                "frostpeak" => "Frostpeak",
                 _ when place.Key.StartsWith("house_", StringComparison.Ordinal) => services.Catalog.Villager(place.Key["house_".Length..])!.Name + "'s home",
                 _ => "The " + place.Key,
             };
@@ -1121,13 +1124,18 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             return;
         }
 
-        Note(page, box.Item == "harvest_golem" ? "The golem's basket (click to take)" : "Chest (click to take)", 8);
+        Note(page, box.Item switch
+        {
+            "harvest_golem" => "The golem's basket (click to take)",
+            "farm_stand" => "Neighbors buy from 10:00 to 18:00 (click to take back)",
+            _ => "Chest (click to take)",
+        }, 8);
         Grid(page, contents, slot => send(new PlayerCommand { Kind = CommandKind.ChestTake, X = chest.X, Y = chest.Y, Number = slot }));
         Note(page, "Your pack (click to store)", 8);
         Grid(page, self.Inventory, slot => send(new PlayerCommand { Kind = CommandKind.ChestPut, X = chest.X, Y = chest.Y, Number = slot }));
         HBoxContainer tidying = services.Ui.Row();
         tidying.AddChild(services.Ui.Button("Add to stacks", () => send(new PlayerCommand { Kind = CommandKind.ChestStack, X = chest.X, Y = chest.Y })));
-        tidying.AddChild(services.Ui.Button("Sort chest", () => send(new PlayerCommand { Kind = CommandKind.Sort, X = chest.X, Y = chest.Y, Number = 1 })));
+        tidying.AddChild(services.Ui.Button(box.Item == "chest" ? "Sort chest" : "Sort", () => send(new PlayerCommand { Kind = CommandKind.Sort, X = chest.X, Y = chest.Y, Number = 1 })));
         page.AddChild(tidying);
     }
 

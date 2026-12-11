@@ -59,4 +59,13 @@ internal enum Ground : byte
 
     /// <summary>The barrow's walls, which block the way.</summary>
     SandWall,
+
+    /// <summary>The snow of Frostpeak, which no season melts.</summary>
+    Snow,
+
+    /// <summary>Thick ice on a frozen lake, which can be walked.</summary>
+    Ice,
+
+    /// <summary>The shallow warm water of a hot spring, which can be waded.</summary>
+    Spring,
 }

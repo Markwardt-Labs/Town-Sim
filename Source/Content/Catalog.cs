@@ -449,7 +449,7 @@ internal sealed class Catalog : ICatalog
             new() { Id = "firefly", Seasons = summer, Maps = ["settlement", "forest", "river", "marsh"], From = 1140, Weight = 14 },
             new() { Id = "grasshopper", Seasons = bright, Maps = ["settlement", "river", "coast"], Until = 1140, Weight = 12 },
             new() { Id = "stag_beetle", Seasons = bright, Maps = ["forest", "ruins"], Weight = 4 },
-            new() { Id = "snow_moth", Seasons = [Season.Winter], Maps = ["settlement", "forest", "highlands"], Weight = 10 },
+            new() { Id = "snow_moth", Seasons = [Season.Winter], Maps = ["settlement", "forest", "highlands", "frostpeak"], Weight = 10 },
             new() { Id = "glow_beetle", Seasons = all, Maps = ["mine"], Weight = 8 },
             new() { Id = "apollo", Seasons = [Season.Spring, Season.Summer], Maps = ["highlands"], Until = 1140, Weight = 5 },
             new() { Id = "damselfly", Seasons = [Season.Spring, Season.Summer], Maps = ["marsh"], Until = 1140, Weight = 12 },
@@ -542,10 +542,13 @@ internal sealed class Catalog : ICatalog
             new() { Id = "clownfish", Waters = ["isle"], Seasons = all, Difficulty = 38, Weight = 20 },
             new() { Id = "parrotfish", Waters = ["isle"], Seasons = [Season.Spring, Season.Summer], Difficulty = 58, Weight = 12 },
             new() { Id = "marlin", Waters = ["isle"], Seasons = [Season.Summer, Season.Fall, Season.Winter], Difficulty = 88, Weight = 6 },
+            new() { Id = "smelt", Waters = ["frostpeak"], Seasons = all, Difficulty = 40, Weight = 20 },
+            new() { Id = "burbot", Waters = ["frostpeak"], Seasons = [Season.Spring, Season.Fall, Season.Winter], Difficulty = 62, Weight = 10 },
+            new() { Id = "lake_trout", Waters = ["frostpeak"], Seasons = [Season.Spring, Season.Summer, Season.Winter], Difficulty = 84, Weight = 6 },
             new() { Id = "ironjaw", Waters = ["river"], Seasons = [Season.Winter], Difficulty = 95, Weight = 1, Legendary = true },
             new() { Id = "emperor_koi", Waters = ["marsh"], Seasons = summer, Difficulty = 92, Weight = 1, Legendary = true },
             new() { Id = "tidewarden", Waters = ["coast"], Seasons = fall, Difficulty = 96, Weight = 1, Legendary = true },
-            new() { Id = "old_boot", Waters = ["settlement", "river", "forest", "ruins", "mine", "coast", "highlands", "marsh", "dunes", "isle"], Seasons = all, Difficulty = 5, Weight = 3 },
+            new() { Id = "old_boot", Waters = ["settlement", "river", "forest", "ruins", "mine", "coast", "highlands", "marsh", "dunes", "isle", "frostpeak"], Seasons = all, Difficulty = 5, Weight = 3 },
         ];
 
         Add("ironjaw", "Old Ironjaw", ItemKind.Fish, 800, 40, 20);
@@ -579,6 +582,24 @@ internal sealed class Catalog : ICatalog
         Add("banana_bread", "Banana Bread", ItemKind.Food, 320, 130, 55);
         Add("pineapple_smoothie", "Pineapple Smoothie", ItemKind.Food, 400, 120, 50, BuffKind.Speed);
         Add("pineapple_rice", "Pineapple Rice", ItemKind.Food, 360, 160, 75, BuffKind.Might);
+
+        // What Frostpeak yields, and what is made of it.
+        Add("frost_ore", "Frostite", ItemKind.Resource, 45);
+        Add("frostberry", "Frostberry", ItemKind.Forage, 55, 25, 10);
+        Add("pine_nut", "Pine Nuts", ItemKind.Forage, 60, 25, 8);
+        Add("ice_bloom", "Ice Bloom", ItemKind.Forage, 150);
+        Add("wolf_pelt", "Wolf Pelt", ItemKind.Resource, 65);
+        Add("yeti_fur", "Yeti Fur", ItemKind.Resource, 110);
+        Add("smelt", "Ice Smelt", ItemKind.Fish, 75, 10, 5);
+        Add("burbot", "Burbot", ItemKind.Fish, 175, 15, 8);
+        Add("lake_trout", "Lake Trout", ItemKind.Fish, 300, 20, 10);
+        Add("frostberry_pie", "Frostberry Pie", ItemKind.Food, 320, 140, 60, BuffKind.Speed);
+        Add("smelt_fry", "Smelt Fry", ItemKind.Food, 280, 130, 60, BuffKind.Angler);
+        Add("burbot_chowder", "Burbot Chowder", ItemKind.Food, 420, 160, 75, BuffKind.Miner);
+        Add("winter_tonic", "Ice Bloom Tonic", ItemKind.Food, 120, 120, 75);
+        Add("fur_boots", "Fur Boots", ItemKind.Boots, 350);
+        Add("ice_lantern", "Ice Lantern", ItemKind.Placeable, 60);
+        Add("ice_sculpture", "Ice Sculpture", ItemKind.Placeable, 150);
 
         Add("goat_milk", "Goat Milk", ItemKind.AnimalGood, 190, 35, 15);
         Add("truffle", "Truffle", ItemKind.AnimalGood, 420, 30, 15);
@@ -633,6 +654,7 @@ internal sealed class Catalog : ICatalog
         Add("lightning_rod", "Lightning Rod", ItemKind.Placeable, 60);
         Add("great_sprinkler", "Great Sprinkler", ItemKind.Placeable, 120);
         Add("auto_petter", "Auto Petter", ItemKind.Placeable, 150);
+        Add("farm_stand", "Farm Stand", ItemKind.Placeable, 60);
         machines.Add(new MachineRecipe { Machine = "lightning_rod", Output = "battery", Days = 1 });
 
         Add("spear", "Spear", ItemKind.Tool);
@@ -696,6 +718,7 @@ internal sealed class Catalog : ICatalog
             new() { Output = "lightning_rod", NeedsWorkbench = true, Ingredients = Cost(("iron_bar", 2), ("copper_bar", 1)), Teacher = "tamsin" },
             new() { Output = "great_sprinkler", NeedsWorkbench = true, Ingredients = Cost(("battery", 1), ("iron_bar", 2), ("gold_bar", 1)), Teacher = "tamsin" },
             new() { Output = "auto_petter", NeedsWorkbench = true, Ingredients = Cost(("battery", 3), ("iron_bar", 2), ("cloth", 1)), Teacher = "tamsin" },
+            new() { Output = "farm_stand", NeedsWorkbench = true, Ingredients = Cost(("wood", 40), ("fiber", 12)), Teacher = "marigold" },
             new() { Output = "rice_pudding", Ingredients = Cost(("rice", 2), ("milk", 1)), Teacher = "juniper" },
             new() { Output = "truffle_pasta", Ingredients = Cost(("truffle", 1), ("wheat", 2)), Teacher = "hazel" },
             new() { Output = "cheese_salad", Ingredients = Cost(("goat_cheese", 1), ("salad", 1)), Teacher = "hazel" },
@@ -797,6 +820,13 @@ internal sealed class Catalog : ICatalog
             new() { Output = "scarab_ring", NeedsWorkbench = true, Ingredients = Cost(("scarab_shell", 10), ("gold_bar", 1)), Teacher = "cassius" },
             new() { Output = "linen_boots", NeedsWorkbench = true, Ingredients = Cost(("linen_wrap", 6), ("spirit_ash", 2)), Teacher = "elowen" },
             new() { Output = "sun_veil", NeedsWorkbench = true, Ingredients = Cost(("serpent_scale", 5), ("cloth", 1)), Teacher = "tamsin" },
+            new() { Output = "frostberry_pie", Ingredients = Cost(("frostberry", 3), ("wheat", 2)), Teacher = "juniper" },
+            new() { Output = "smelt_fry", Ingredients = Cost(("smelt", 2), ("pine_nut", 1)), Teacher = "finn" },
+            new() { Output = "burbot_chowder", Ingredients = Cost(("burbot", 1), ("milk", 1), ("pine_nut", 1)), Teacher = "juniper" },
+            new() { Output = "winter_tonic", Ingredients = Cost(("ice_bloom", 1), ("frostberry", 2)), Teacher = "elowen" },
+            new() { Output = "fur_boots", NeedsWorkbench = true, Ingredients = Cost(("yeti_fur", 5), ("wolf_pelt", 4), ("cloth", 1)), Teacher = "sable" },
+            new() { Output = "ice_lantern", NeedsWorkbench = true, Ingredients = Cost(("frost_ore", 4), ("sap", 4)), Teacher = "orrin" },
+            new() { Output = "ice_sculpture", NeedsWorkbench = true, Ingredients = Cost(("frost_ore", 12)), Teacher = "orrin" },
         ];
 
         Enemies = new EnemyInfo[]
@@ -820,6 +850,8 @@ internal sealed class Catalog : ICatalog
             new() { Id = "scorpion", Name = "Scorpion", Health = 110, Damage = 17, Speed = 2f, Drops = Loot(("chitin", 0.7f), ("geode", 0.2f)) },
             new() { Id = "serpent", Name = "Sand Serpent", Health = 85, Damage = 16, Speed = 2.8f, Drops = Loot(("serpent_scale", 0.7f), ("gold_ore", 0.25f)) },
             new() { Id = "monkey", Name = "Cheeky Monkey", Health = 105, Damage = 16, Speed = 3f, Drops = Loot(("tiki_charm", 0.5f), ("banana", 0.6f)) },
+            new() { Id = "frost_wolf", Name = "Frost Wolf", Health = 105, Damage = 18, Speed = 3f, Drops = Loot(("wolf_pelt", 0.6f), ("bone", 0.2f)) },
+            new() { Id = "yeti", Name = "Yeti", Health = 220, Damage = 23, Speed = 1.5f, Drops = Loot(("yeti_fur", 0.7f), ("frost_ore", 0.4f)) },
             new() { Id = "mummy", Name = "Barrow Mummy", Health = 130, Damage = 20, Speed = 1.3f, Drops = Loot(("linen_wrap", 0.7f), ("ancient_coin", 0.08f)) },
             new() { Id = "scarab_swarm", Name = "Scarab Swarm", Health = 40, Damage = 11, Speed = 3.2f, Drops = Loot(("scarab_shell", 0.6f)) },
             new() { Id = "urn_spirit", Name = "Urn Spirit", Health = 90, Damage = 18, Speed = 2.4f, Drops = Loot(("spirit_ash", 0.7f), ("topaz", 0.05f)) },
@@ -852,6 +884,7 @@ internal sealed class Catalog : ICatalog
             new() { Id = "boardwalk", Name = "Sunken Boardwalk", Area = "marsh", Helper = "elowen", Gold = 200, Materials = Cost(("wood", 60), ("fiber", 30)) },
             new() { Id = "dunegate", Name = "Buried Caravan Road", Area = "dunes", Helper = "orrin", Gold = 1500, Materials = Cost(("stone", 100), ("iron_bar", 5)) },
             new() { Id = "skiff", Name = "Holed Sailboat", Area = "isle", Helper = "finn", Gold = 2000, Materials = Cost(("wood", 80), ("iron_bar", 5), ("cloth", 2)) },
+            new() { Id = "icefall", Name = "Frozen Icefall", Area = "frostpeak", Helper = "bram", Gold = 2500, Materials = Cost(("coal", 40), ("wood", 80), ("gold_bar", 2)), After = "rockfall" },
             new() { Id = "barrowdoor", Name = "Sealed Barrow Door", Area = "barrow1", Helper = "cassius", Gold = 1200, Materials = Cost(("amethyst", 2), ("topaz", 2), ("ancient_coin", 1)), After = "dunegate" },
             new() { Id = "bramble", Name = "Thorn Ward", Area = "ruins", Helper = "cassius", Gold = 1000, Materials = Cost(("crystal", 5), ("gold_bar", 2)) },
         ];
@@ -948,6 +981,7 @@ internal sealed class Catalog : ICatalog
             Goal("depth", "Spelunker", "Reach mine floor 10", "depth", 10, 800),
             Goal("depth_big", "Into the Deep", "Reach mine floor 20", "depth", 20, 2500),
             Goal("wyrm", "Wyrmslayer", "Fell a cave wyrm", "slain_wyrm", 1, 2000),
+            Goal("yeti", "Snowbound", "Fell 10 yetis", "slain_yeti", 10, 2000),
             Goal("barrow_king", "Kingbreaker", "Lay the Barrow King to rest", "slain_barrow_king", 1, 2000),
             Goal("artisan", "Artisan", "Collect 50 goods from machines", "artisan", 50, 800),
             Goal("animals", "Farmhand", "Collect 40 animal goods", "animal_goods", 40, 600),
@@ -970,6 +1004,7 @@ internal sealed class Catalog : ICatalog
             Goal("orders", "Pillar of the Valley", "Fill 8 settlement orders", "orders", 8, 4000),
             Goal("hoards", "X Marks the Spot", "Unearth 5 buried treasures", "hoards", 5, 2500),
             Goal("meals", "A Full Table", "Cook 100 servings between you", "meals", 100, 2500),
+            Goal("stall", "Open for Business", "Sell 100 goods from a farm stand", "stand_sales", 100, 1500),
             Goal("company", "Good Company", "Spend a good while out with 5 different neighbors", "companions", 5, 1500),
             Goal("expeditions", "Trade Winds", "Welcome home 10 trade runs", "expeditions", 10, 3000),
             Goal("cleared", "Exterminator", "Clear 5 infested mine floors", "cleared_floors", 5, 2500),
@@ -1476,6 +1511,8 @@ internal sealed class Catalog : ICatalog
         new() { Enemy = "mummy", Goal = 20, Gift = "gold_bar" },
         new() { Enemy = "scarab_swarm", Goal = 40, Gift = "geode" },
         new() { Enemy = "urn_spirit", Goal = 20, Gift = "amethyst" },
+        new() { Enemy = "frost_wolf", Goal = 30, Gift = "gold_bar" },
+        new() { Enemy = "yeti", Goal = 15, Gift = "diamond" },
     ];
 
     /// <inheritdoc />

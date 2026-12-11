@@ -30,6 +30,7 @@ internal sealed class Wildlife(IArt art) : IWildlife
         ["dunes"] = ["lizard"],
         ["isle"] = ["parrot", "gull"],
         ["highlands"] = ["bird"],
+        ["frostpeak"] = ["bird"],
         ["ruins"] = ["lizard"],
     };
 

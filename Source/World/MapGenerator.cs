@@ -48,6 +48,11 @@ internal interface IMapGenerator
     /// <returns>The map.</returns>
     MapState Isle(int seed);
 
+    /// <summary>Lays out the frozen peak above the highlands.</summary>
+    /// <param name="seed">The world's seed.</param>
+    /// <returns>The map.</returns>
+    MapState Frostpeak(int seed);
+
     /// <summary>Builds one floor of the mine.</summary>
     /// <param name="floor">The depth, from 1.</param>
     /// <param name="seed">The seed of this visit.</param>
@@ -312,8 +317,10 @@ internal sealed class MapGenerator : IMapGenerator
         Fill(map, 21, 10, 2, 24, Ground.Path);
         Fill(map, 23, 10, 11, 2, Ground.Path);
         Fill(map, 19, 9, 2, 3, Ground.Path);
+        Fill(map, 21, 0, 2, 10, Ground.Path);
         Border(map, "tree_fir");
         Exit(map, [new(21, 33), new(22, 33)], "forest", new Cell(24, 2), [], null);
+        Exit(map, [new(21, 0), new(22, 0)], "frostpeak", new Cell(21, 31), [new(21, 1), new(22, 1)], "icefall");
         map.Buildings.Add(new BuildingState { Id = "hot_spring", Sprite = "hot_spring", X = 30, Y = 7, Width = 4, Height = 3 });
         bool Reserved(Cell cell) => map.GroundAt(cell) is not (Ground.Alpine or Ground.Scree) || (cell.X is >= 19 and <= 24 && cell.Y >= 26) || (cell.X is >= 28 and <= 35 && cell.Y is >= 5 and <= 11);
         Scatter(map, random, 110, Reserved, () => new MapObject { Kind = ObjectKind.Tree, Item = "tree_fir", Health = 6 });
@@ -437,6 +444,41 @@ internal sealed class MapGenerator : IMapGenerator
         Scatter(map, random, 8, cell => map.GroundAt(cell) != Ground.Sand || Landing(cell), () => new MapObject { Kind = ObjectKind.DigSpot, Item = "dig_spot", Health = 1 });
         Put(map, new Cell(38, 18), ObjectKind.Treasure, "chest");
         map.Places["spawn"] = new Cell(23, 3);
+        return map;
+    }
+
+    /// <inheritdoc />
+    public MapState Frostpeak(int seed)
+    {
+        Random random = new(seed + 9);
+        MapState map = Blank("frostpeak", 44, 34, Ground.Snow);
+
+        // A frozen lake with holes cut in it, and a warm pool that never freezes.
+        Oval(map, 11, 13, 9, 7, Ground.Ice);
+
+        foreach ((int x, int y) in (ReadOnlySpan<(int, int)>)[(6, 11), (12, 8), (15, 13), (9, 16)])
+        {
+            Fill(map, x, y, 2, 2, Ground.Water);
+        }
+
+        Oval(map, 32, 21, 4, 3, Ground.Spring);
+
+        // Trodden tracks, which nothing grows or stands on, lead to the lake, the spring and the far corner.
+        Fill(map, 21, 6, 2, 28, Ground.Path);
+        Fill(map, 19, 13, 2, 2, Ground.Path);
+        Fill(map, 23, 21, 5, 2, Ground.Path);
+        Fill(map, 23, 6, 17, 2, Ground.Path);
+        Border(map, "tree_snow");
+        Exit(map, [new(21, 33), new(22, 33)], "highlands", new Cell(21, 2), [], null);
+        bool Reserved(Cell cell) => map.GroundAt(cell) != Ground.Snow || (cell.X is >= 19 and <= 24 && cell.Y >= 26) || (cell.X is >= 26 and <= 38 && cell.Y is >= 16 and <= 26) || (cell.X is >= 36 and <= 41 && cell.Y <= 6);
+        Scatter(map, random, 80, Reserved, () => new MapObject { Kind = ObjectKind.Tree, Item = "tree_snow", Health = 6 });
+        Scatter(map, random, 45, Reserved, () => new MapObject { Kind = ObjectKind.Rock, Item = "rock", Health = 2 });
+        Scatter(map, random, 18, Reserved, () => new MapObject { Kind = ObjectKind.Ore, Item = "ore_frost", Health = 5 });
+        string[] finds = ["frostberry", "pine_nut", "frostberry", "pine_nut", "ice_bloom"];
+        Scatter(map, random, 10, Reserved, () => new MapObject { Kind = ObjectKind.Forage, Item = finds[random.Next(finds.Length)], Health = 1 });
+        Scatter(map, random, 2, Reserved, () => new MapObject { Kind = ObjectKind.DigSpot, Item = "dig_spot", Health = 1 });
+        Put(map, new Cell(39, 5), ObjectKind.Treasure, "chest");
+        map.Places["spawn"] = new Cell(21, 30);
         return map;
     }
 

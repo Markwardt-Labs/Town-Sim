@@ -8,6 +8,8 @@ A step with no connected players does nothing. While every connected player has 
 
 Walking is held state: a `Move` command sets a heading that applies every step until replaced, and is taken even from a downed player so that a key let go then is not missed. Moving cancels sleeping and casting. Headings are forgotten when the day turns, so the screen sends a held one again.
 
+The Frostpeak spring mends a farmer in whole three second helpings counted by the simulation, only while the clock runs, so that an open menu cannot be used to soak for free.
+
 ## Changes are recorded, not detected
 
 Rules call `SimContext.Touch` for a tile or a whole map, and add events for anything players should hear or see. The host sends what was marked. A change that is not marked stays invisible to joined players.
@@ -107,6 +109,10 @@ What each villager does for a friend is a row in the catalog, and `Neighbors` ca
 ## Companions
 
 A companion is a villager whose state names the player they follow, so it is saved and sent like any other part of them. While set, `VillagerLife` leaves their schedule alone and `Companions` walks them and does their chores; clearing it hands them back, and a villager left off the farm is brought home by the usual schedule. The day's end dismisses everyone before the clock turns back, so the time together still counts. When interacting, a companion comes after whatever else is on the tile, unlike other villagers. Chores act through the same services a player's own actions do. Knacks that only improve what the player does (wood, stone, bites, practice) are asked about where that rule runs, through `SimContext`'s `Accompanied`, which needs the friend to be on the same map.
+
+## Farm stand
+
+The stand is a placed object whose contents open like a chest. `FarmStand` sends at most one buyer per game hour, tracked with the day's buyers on `WorldFacts` so that saving and loading cannot bring them round again. Because it pays above the shipping price, `Offer` caps what it pays at the cheapest way of getting the item for money (villagers' shops, the caravan stall or the merchant's cart), directly or through one recipe made only of such goods; without that, buying and reselling would make money.
 
 ## Sunpetals
 

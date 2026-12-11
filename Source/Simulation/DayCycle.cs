@@ -82,6 +82,8 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
         settlement.Grow(context);
         orders.NewDay(context);
         expeditions.NewDay(context);
+        world.StandBuyers.Clear();
+        world.StandHour = 0;
 
         foreach (VillagerState villager in state.Villagers.Values)
         {
@@ -316,7 +318,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
             _ => ["snow_flower", "glowcap", "holly"],
         };
 
-        foreach (MapState map in context.State.Maps.Values.Where(map => map.Id is "settlement" or "forest" or "river" or "ruins" or "coast" or "highlands" or "marsh" or "dunes" or "isle"))
+        foreach (MapState map in context.State.Maps.Values.Where(map => map.Id is "settlement" or "forest" or "river" or "ruins" or "coast" or "highlands" or "marsh" or "dunes" or "isle" or "frostpeak"))
         {
             if (map.Id == "highlands")
             {
@@ -324,6 +326,16 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
                 Sprout(context, map, 4, () => new MapObject { Kind = ObjectKind.Forage, Item = alpine[context.Random.Next(alpine.Length)], Health = 1 }, 14);
                 Sprout(context, map, 3, () => new MapObject { Kind = ObjectKind.Rock, Item = "rock", Health = 2 }, 70);
                 Sprout(context, map, 2, () => new MapObject { Kind = ObjectKind.Ore, Item = context.Random.Next(3) == 0 ? "ore_gold" : "ore_iron", Health = 4 }, 16);
+                continue;
+            }
+
+            if (map.Id == "frostpeak")
+            {
+                string[] cold = ["frostberry", "pine_nut", "frostberry", "pine_nut", "ice_bloom"];
+                Sprout(context, map, 4, () => new MapObject { Kind = ObjectKind.Forage, Item = cold[context.Random.Next(cold.Length)], Health = 1 }, 14);
+                Sprout(context, map, 2, () => new MapObject { Kind = ObjectKind.Rock, Item = "rock", Health = 2 }, 55);
+                Sprout(context, map, 3, () => new MapObject { Kind = ObjectKind.Ore, Item = "ore_frost", Health = 5 }, 20);
+                Sprout(context, map, 1, () => new MapObject { Kind = ObjectKind.DigSpot, Item = "dig_spot", Health = 1 }, 3);
                 continue;
             }
 
@@ -406,7 +418,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
             // Nothing sprouts on the farm plot, the paths, the animal yard, beside anything else, at a door or on a way in.
             Ground ground = map.GroundAt(cell);
 
-            if ((ground is Ground.Grass or Ground.Alpine || (ground == Ground.Sand && map.Id is "coast" or "isle") || ground is Ground.Mud or Ground.Dune) && map.ObjectAt(cell) is null && map.SoilAt(cell) is null && map.BuildingAt(cell) is null
+            if ((ground is Ground.Grass or Ground.Alpine || (ground == Ground.Sand && map.Id is "coast" or "isle") || ground is Ground.Mud or Ground.Dune or Ground.Snow) && map.ObjectAt(cell) is null && map.SoilAt(cell) is null && map.BuildingAt(cell) is null
                 && !context.State.IsWayThrough(map, cell)
                 && !(map.Id == "settlement" && ((cell.X is >= 7 and <= 38 && cell.Y is >= 13 and <= 43) || (cell.X is >= 49 and <= 62 && cell.Y is >= 38 and <= 46)
                     || (cell.X is >= 1 and <= 8 && cell.Y is >= 28 and <= 33) || (cell.X is >= 1 and <= 8 && cell.Y is >= 35 and <= 40))))
@@ -435,6 +447,8 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
         combat.Scatter(context, "scorpion", maps["dunes"], 5);
         combat.Scatter(context, "serpent", maps["dunes"], 4);
         combat.Scatter(context, "monkey", maps["isle"], 6);
+        combat.Scatter(context, "frost_wolf", maps["frostpeak"], 5);
+        combat.Scatter(context, "yeti", maps["frostpeak"], 3);
 
         // The golem returns a week after it falls.
         if (context.State.World.Total("golem_day") == 0 || context.State.World.Day - context.State.World.Total("golem_day") >= 7)

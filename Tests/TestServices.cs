@@ -36,13 +36,14 @@ internal sealed class TestServices
         Farmhands = new Farmhands();
         Sky = new Sky();
         Companions = new Companions(Movement, Combat, Machines, Skills);
+        Stand = new FarmStand(Merchant);
         Days = new DayCycle(Settlement, Combat, Villagers, Actions, Ranch, Machines, Orchard, Festivals, Giants, Merchant, Pets, Family, Orders, Farmhands, Expeditions, Sky, Companions);
         Director = new DirectorActions(Settlement, Combat, Festivals, Merchant);
         Upgrade = new WorldUpgrade(Catalog, Generator);
         Scripted = new ScriptedStoryteller(Director);
         Digest = new WorldDigest(Settlement, Errands);
         Wire = new Wire(Json);
-        Simulations = new ISimulation.Factory(Catalog, Generator, Movement, Actions, Combat, Fishing, Settlement, Social, Economy, Villagers, Days, Ranch, Museum, Festivals, Upgrade, Bombs, Achievements, Pets, Critters, Archery, Shrine, Skills, Errands, Orders, Expeditions, Waystones, Neighbors, Sunpetals, Sky, Companions);
+        Simulations = new ISimulation.Factory(Catalog, Generator, Movement, Actions, Combat, Fishing, Settlement, Social, Economy, Villagers, Days, Ranch, Museum, Festivals, Upgrade, Bombs, Achievements, Pets, Critters, Archery, Shrine, Skills, Errands, Orders, Expeditions, Waystones, Neighbors, Sunpetals, Sky, Companions, Stand);
     }
 
     /// <summary>Gets the content.</summary>
@@ -50,6 +51,9 @@ internal sealed class TestServices
 
     /// <summary>Gets the messages in bottles.</summary>
     public Bottles Bottles { get; }
+
+    /// <summary>Gets the farm stand.</summary>
+    public FarmStand Stand { get; }
 
     /// <summary>Gets the friends who come along.</summary>
     public Companions Companions { get; }

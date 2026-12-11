@@ -71,6 +71,9 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
         // Past the tenth floor the rock itself changes.
         bool deep = map.Id.IsMine && map.Id.FloorNumber > 10;
 
+        // The tracks and banks of the peak are snow and ice, not earth.
+        bool frozen = map.Id == "frostpeak";
+
         for (int y = 0; y < map.Height; y++)
         {
             for (int x = 0; x < map.Width; x++)
@@ -87,7 +90,10 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
                     Ground.Dirt or Ground.Floor when floor.Length > 0 => floor,
                     Ground.Wall when wall.Length > 0 => wall,
                     Ground.Dirt => "dirt",
-                    Ground.Path => "path",
+                    Ground.Path => frozen ? "snow_path" : "path",
+                    Ground.Snow => "snow" + (hash % 2),
+                    Ground.Ice => "ice" + (hash % 2),
+                    Ground.Spring => "spring" + water,
                     Ground.Sand => "sand",
                     Ground.Water => "water" + water,
                     Ground.Stone => "stone_floor",
@@ -112,15 +118,16 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
                     Tile(tile, cell, ground == Ground.Grass && season != Season.Winter && map.Id is not ("dunes" or "isle") ? grass : Colors.White);
                 }
 
-                if (ground == Ground.Water)
+                if (ground is Ground.Water or Ground.Spring)
                 {
-                    foreach ((string shore, int dx, int dy) in (ReadOnlySpan<(string, int, int)>)[("shore_n", 0, -1), ("shore_s", 0, 1), ("shore_e", 1, 0), ("shore_w", -1, 0)])
+                    foreach ((string side, int dx, int dy) in (ReadOnlySpan<(string, int, int)>)[("n", 0, -1), ("s", 0, 1), ("e", 1, 0), ("w", -1, 0)])
                     {
                         Cell beside = new(x + dx, y + dy);
 
-                        if (map.Contains(beside) && map.GroundAt(beside) is not (Ground.Water or Ground.Bridge))
+                        if (map.Contains(beside) && map.GroundAt(beside) != ground && map.GroundAt(beside) != Ground.Bridge)
                         {
-                            Tile(shore, cell, Colors.White);
+                            string edge = ground == Ground.Spring ? "springlip_" : frozen ? "icelip_" : "shore_";
+                            Tile(edge + side, cell, Colors.White);
                         }
                     }
                 }

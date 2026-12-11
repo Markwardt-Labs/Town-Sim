@@ -96,6 +96,12 @@ internal sealed class WorldFacts
     /// <summary>Gets or sets what each neighbor in the latest Anglers' Cup finishes with.</summary>
     public Dictionary<string, int> CupRivals { get; set; } = [];
 
+    /// <summary>Gets or sets the neighbors who have already shopped at the farm stand today.</summary>
+    public HashSet<string> StandBuyers { get; set; } = [];
+
+    /// <summary>Gets or sets the hour of the latest visit to the farm stand today, or 0 before the first.</summary>
+    public int StandHour { get; set; }
+
     /// <summary>Gets or sets whether the latest Anglers' Cup has been judged.</summary>
     public bool CupJudged { get; set; }
 

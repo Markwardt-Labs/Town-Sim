@@ -98,6 +98,12 @@ internal sealed class MapState
             || BuildingAt(cell) is not null
             || (ObjectAt(cell) is { } found && Blocks(found));
 
+    /// <summary>Gets whether one standing on a tile is in or beside a hot spring.</summary>
+    /// <param name="cell">The tile stood on.</param>
+    /// <returns>True when warmed.</returns>
+    public bool Warms(Cell cell)
+        => Enumerable.Range(-1, 3).Any(y => Enumerable.Range(-1, 3).Any(x => GroundAt(new Cell(cell.X + x, cell.Y + y)) == Ground.Spring));
+
     /// <summary>Gets the tile to stand on when one is wanted: that one, or the open tile nearest it.</summary>
     /// <param name="wanted">The tile wanted.</param>
     /// <returns>The tile.</returns>

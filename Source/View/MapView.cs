@@ -34,6 +34,9 @@ internal sealed partial class MapView(GameState state, PlayerState self) : Contr
                 Ground.Sandstone => new Color(0.74f, 0.6f, 0.4f),
                 Ground.Wall or Ground.CaveWall => new Color(0.2f, 0.16f, 0.18f),
                 Ground.SandWall => new Color(0.28f, 0.19f, 0.14f),
+                Ground.Snow => new Color(0.9f, 0.93f, 0.97f),
+                Ground.Ice => new Color(0.65f, 0.82f, 0.92f),
+                Ground.Spring => new Color(0.3f, 0.75f, 0.75f),
                 _ => Colors.Transparent,
             };
 

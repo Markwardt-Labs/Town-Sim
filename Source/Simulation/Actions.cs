@@ -270,6 +270,11 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 context.Touch(map, target);
                 Open(context, player, SimEventKind.OpenChest, target);
                 break;
+            case ObjectKind.Placed when found.Item == "farm_stand":
+                found.Contents ??= [.. Enumerable.Repeat<ItemStack?>(null, 12)];
+                context.Touch(map, target);
+                Open(context, player, SimEventKind.OpenChest, target);
+                break;
             case ObjectKind.Placed when found.Item == "waystone":
                 Open(context, player, SimEventKind.OpenWaystone, target);
                 break;
@@ -1038,9 +1043,9 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 }
 
                 // Now and then there is something to sow from it.
-                if (found.Item is "tree_oak" or "tree_pine" && (context.Random.Next(100) < 20 || forester))
+                if (found.Item is "tree_oak" or "tree_pine" or "tree_snow" && (context.Random.Next(100) < 20 || forester))
                 {
-                    context.Drop(found.Item == "tree_pine" ? "pinecone" : "acorn", 1, map.Id, x - 0.4f, y);
+                    context.Drop(found.Item == "tree_oak" ? "acorn" : "pinecone", 1, map.Id, x - 0.4f, y);
                 }
 
                 break;
@@ -1120,7 +1125,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
 
         if (found.Contents is not null && found.Contents.Any(slot => slot is not null))
         {
-            context.Toast(null, found.Item == "harvest_golem" ? "Take what the golem has gathered first." : "Empty the chest first.");
+            context.Toast(null, found.Item switch { "harvest_golem" => "Take what the golem has gathered first.", "farm_stand" => "Take your goods off the stand first.", _ => "Empty the chest first." });
             return;
         }
 
@@ -1188,6 +1193,12 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         if (pot && (map.GroundAt(target) != Ground.Water || !((Cell[])[new(target.X - 1, target.Y), new(target.X + 1, target.Y), new(target.X, target.Y - 1), new(target.X, target.Y + 1)]).Any(cell => !map.IsBlocked(cell))))
         {
             context.Toast(player.Id, "A crab pot goes in the water beside the bank.");
+            return;
+        }
+
+        if (item == "farm_stand" && map.Id != "settlement")
+        {
+            context.Toast(player.Id, "Neighbors only shop at a stand on the farm.");
             return;
         }
 

@@ -448,6 +448,8 @@ static partial class Art
         Barrow();
         Stargazing();
         Kennelmates();
+        Stall();
+        Frostpeak();
         Directory.CreateDirectory(folder);
         Pack(folder);
         Png.Save(Path.Combine(folder, "Icon.png"), Icon());
@@ -16294,5 +16296,474 @@ static partial class Art
             "...XXXXx......",
             "....xxx.......",
             "..............");
+    }
+}
+
+// The stand at the edge of the farm where the neighbors buy.
+static partial class Art
+{
+    private static void Stall()
+    {
+        Ramp apples = new("8c2430", "d43c3c", "fc8c6c");
+        Ramp leaves = new("2c6430", "4c9c3c", "8ccc50");
+        Ramp squash = new("c8641c", "fcc41c", "fff078");
+
+        // A striped awning on two posts over a counter laid out with the day's goods.
+        Canvas stand = New(16, 32);
+        Part(stand, l => l.Rect(1, 15, 2, 16, Wood.Mid).Rect(13, 15, 2, 16, Wood.Dark), 0.65f);
+        Part(stand, l =>
+        {
+            l.Poly("d43c3c", (0, 14), (2, 8), (14, 8), (16, 14));
+
+            for (int x = 3; x < 14; x += 4)
+            {
+                l.Rect(x, 9, 2, 5, "f4ecd8");
+            }
+
+            for (int x = 0; x < 16; x += 4)
+            {
+                l.Rect(x, 14, 2, 2, "d43c3c").Rect(x + 2, 14, 2, 2, "f4ecd8");
+            }
+        }, 0.65f);
+        Part(stand, l => l.Ball(4, 21, 2, 2, apples).Ball(8, 21, 2.4f, 2.2f, squash).Ball(12, 21, 2, 2, leaves), 0.6f);
+        Part(stand, l => l.Box(0, 23, 16, 8, PaleWood).Rect(0, 23, 16, 2, Wood.Light).Rect(5, 26, 1, 4, PaleWood.Dark).Rect(10, 26, 1, 4, PaleWood.Dark), 0.65f);
+        Add("farm_stand", stand);
+
+        Drawn("farm_stand", c =>
+        {
+            Part(c, l => l.Rect(2, 5, 1, 9, Wood.Mid).Rect(13, 5, 1, 9, Wood.Dark), 0.65f);
+            Part(c, l => l.Poly("d43c3c", (1, 5), (3, 1), (13, 1), (15, 5)).Rect(4, 2, 2, 3, "f4ecd8").Rect(10, 2, 2, 3, "f4ecd8").Rect(1, 5, 14, 1, "f4ecd8"), 0.65f);
+            Part(c, l => l.Ball(5, 8.5f, 1.6f, 1.6f, apples).Ball(8, 8.5f, 1.8f, 1.7f, squash).Ball(11, 8.5f, 1.6f, 1.6f, leaves), 0.6f);
+            Part(c, l => l.Box(1, 10, 14, 5, PaleWood).Rect(1, 10, 14, 1, Wood.Light), 0.65f);
+        });
+    }
+}
+
+// Frostpeak: the snowbound tiles, the frozen lake and hot spring, and what lives and lies up there.
+static partial class Art
+{
+    private static Canvas SnowPath()
+    {
+        Random rng = Seeded("snow_path");
+        Canvas c = New(16, 16).Rect(0, 0, 16, 16, "ccd8e8");
+        Speckle(c, rng, "c0cede", 34);
+        Speckle(c, rng, "d8e2f0", 26);
+
+        // Boot prints trodden into it.
+        foreach ((int x, int y) in new[] { (3, 2), (5, 7), (11, 10), (13, 15) })
+        {
+            c.Wrap(x, y, "a8b8d0");
+            c.Wrap(x + 1, y, "a8b8d0");
+            c.Wrap(x, y + 1, "a8b8d0");
+            c.Wrap(x + 1, y + 1, "e4ecf6");
+        }
+
+        return c;
+    }
+
+    private static Canvas Ice(string name)
+    {
+        Random rng = Seeded(name);
+        Canvas c = New(16, 16).Rect(0, 0, 16, 16, "a8d4ec");
+        Speckle(c, rng, "a0cce8", 24);
+        Speckle(c, rng, "b4dcf0", 18);
+        int shift = rng.Next(5);
+        c.Wrap(2 + shift, 4, "e4f6ff");
+        c.Wrap(3 + shift, 3, "e4f6ff");
+        c.Wrap(4 + shift, 2, "cceaf8");
+        c.Wrap(9 + shift, 12, "e4f6ff");
+        c.Wrap(10 + shift, 11, "cceaf8");
+        c.Wrap(12, 5 + shift, "88bcdc");
+        c.Wrap(13, 6 + shift, "88bcdc");
+        c.Wrap(13, 7 + shift, "88bcdc");
+        return c;
+    }
+
+    private static Canvas SpringWater(int frame)
+    {
+        Random rng = Seeded("spring");
+        Canvas c = New(16, 16).Rect(0, 0, 16, 16, "48acb4");
+        Speckle(c, rng, "40a0ac", 28);
+        Speckle(c, rng, "6cccc8", 18);
+
+        // Bubbles and wisps of steam that change from one beat to the next.
+        foreach ((int x, int y) in frame == 0 ? new[] { (3, 4), (11, 11) } : [(8, 6), (13, 2)])
+        {
+            c.Wrap(x, y - 1, "e8fffc");
+            c.Wrap(x - 1, y, "e8fffc");
+            c.Wrap(x + 1, y, "e8fffc");
+            c.Wrap(x, y + 1, "9ce4d8");
+        }
+
+        foreach ((int x, int y) in new[] { (5, 12), (6, 11), (6, 10), (7, 9) })
+        {
+            c.Wrap(x + (frame * 6), y - (frame * 3), Rgba.Hex("f4fcff", 150));
+        }
+
+        return c;
+    }
+
+    // The rim of a hole cut through the ice, along its upper side.
+    private static Canvas IceLip()
+    {
+        Canvas c = New(16, 16);
+        for (int x = 0; x < 16; x++)
+        {
+            int d = x % 5 is 1 or 2 ? 1 : 0;
+            c.Px(x, 0, "e4f6ff");
+            c.Px(x, 1, "b4dcf0");
+            c.Rect(x, 2, 1, 1 + d, "6c9cc4");
+            c.Px(x, 3 + d, "2c5c8c");
+        }
+
+        return c;
+    }
+
+    // Wet dark stones around the warm pool, along its upper side.
+    private static Canvas SpringLip()
+    {
+        Canvas c = New(16, 16);
+        Ramp stone = new("4c4458", "7c7484", "a8a2ac");
+        Part(c, l => l.Ball(3, 1, 3.4f, 2.8f, stone));
+        Part(c, l => l.Ball(8.5f, 0.5f, 3, 2.4f, stone));
+        Part(c, l => l.Ball(13.5f, 1.5f, 3.2f, 2.8f, stone));
+        return c;
+    }
+
+    // A frozen fall, a wall of ice with hanging spikes.
+    private static Canvas Icefall()
+    {
+        Canvas c = New(48, 32);
+        Ramp ice = new("4c7cb4", "84bce4", "d4f0ff");
+        Part(c, l => l.Poly(ice.Mid, (2, 31), (4, 12), (10, 5), (16, 9), (23, 2), (30, 7), (36, 3), (43, 11), (46, 31)));
+        Part(c, l => l.Poly(ice.Dark, (27, 31), (30, 12), (36, 9), (43, 16), (45, 31)), 0.6f);
+        Part(c, l => l.Poly(ice.Mid, (6, 31), (9, 14), (15, 12), (20, 18), (22, 31)), 0.6f);
+        foreach ((int x, int top, int length) in new[] { (7, 9, 9), (13, 9, 14), (20, 6, 11), (25, 5, 18), (33, 8, 13), (39, 9, 10) })
+        {
+            Part(c, l => l.Poly(ice.Light, (x - 2, top), (x + 2, top), (x, top + length)), 0.55f);
+        }
+
+        c.Line(11, 18, 10, 27, ice.Light).Line(31, 16, 30, 28, ice.Light).Line(40, 18, 41, 26, ice.Light).Line(18, 22, 19, 28, ice.Light);
+        Part(c, l => l.Ellipse(8, 29, 7, 3, "eef5fb").Ellipse(24, 30, 9, 2.5f, "eef5fb").Ellipse(40, 29, 7, 3, "bfd2e6"), 0.5f);
+        return c;
+    }
+
+    private static void FrostWolf(Canvas c, int f)
+    {
+        Ramp coat = new("5c6c8c", "a8b8d0", "eef5fb");
+        int a = f;
+        foreach ((int x, int lean) in new[] { (5, -a), (8, a), (13, -a), (16, a) })
+        {
+            c.Line(x, 10, x + lean, 14, coat.Dark).Line(x + 1, 10, x + 1 + lean, 14, coat.Mid);
+        }
+
+        Part(c, l => l.Poly(coat.Mid, (5, 8), (1, 3 + a), (0, 5 + a), (3, 11)), 0.6f);
+        Part(c, l => l.Ball(10, 9, 6.5f, 3.6f, coat));
+        Part(c, l => l.Ball(17, 7 + a, 3.6f, 3.4f, coat).Rect(18, 8 + a, 5, 2, coat.Light).Px(22, 8 + a, "2b1a2c"), 0.6f);
+        Part(c, l => l.Poly(coat.Mid, (15, 5 + a), (15, 1 + a), (17, 4 + a)).Poly(coat.Mid, (18, 4 + a), (20, 1 + a), (20, 5 + a)), 0.55f);
+        c.Px(18, 6 + a, "40d0f0").Px(19, 6 + a, "40d0f0").Px(20, 10 + a, "eef5fb");
+        c.Outline();
+    }
+
+    private static void Yeti(Canvas c, int f)
+    {
+        Ramp fur = new("8c9cbc", "dce6f4", "ffffff");
+        int a = f;
+        Part(c, l => l.Rect(6, 18, 4, 5 - a, fur.Mid).Rect(5, 22 - a, 5, 2, fur.Dark));
+        Part(c, l => l.Rect(14, 18, 4, 4 + a, fur.Mid).Rect(14, 21 + a, 5, 2, fur.Dark));
+        Part(c, l => l.Ball(12, 14, 7.5f, 7, fur));
+        Part(c, l => l.Ball(12, 6 + a, 5.5f, 5, fur));
+        Part(c, l => l.Ellipse(12, 7 + a, 3.5f, 3, "8c94c8"), 0.5f);
+        c.Rect(10, 6 + a, 1, 2, "1c101c").Rect(14, 6 + a, 1, 2, "1c101c").Rect(11, 9 + a, 3, 1, "3a2434").Px(11, 10 + a, "ffffff").Px(13, 10 + a, "ffffff");
+        c.Line(9, 4 + a, 11, 5 + a, "4c5c80").Line(15, 4 + a, 13, 5 + a, "4c5c80");
+        Part(c, l => l.Ball(4, 14 + a, 3, 5, fur).Ellipse(4, 19 + a, 2.4f, 2, "8c94c8"), 0.6f);
+        Part(c, l => l.Ball(20, 14 - a, 3, 5, fur).Ellipse(20, 19 - a, 2.4f, 2, "8c94c8"), 0.6f);
+        c.Line(11, 13, 11, 15, fur.Dark).Line(13, 16, 13, 18, fur.Dark).Px(12, 1 + a, fur.Light);
+        c.Outline();
+    }
+
+    // A clear block on a stone foot with a light inside.
+    private static Canvas IceLantern()
+    {
+        Canvas c = New(16, 24);
+        Part(c, l => l.Rect(3, 20, 10, 3, "7c7484").Rect(3, 20, 10, 1, "a8a2ac"), 0.65f);
+        Part(c, l => l.Box(3, 8, 10, 12, new Ramp("4c7cb4", "84bce4", "d4f0ff")), 0.65f);
+        Part(c, l => l.Poly("eef5fb", (2, 8), (8, 3), (14, 8)), 0.65f);
+        c.Ellipse(8, 14, 3, 4, "fce678").Rect(7, 13, 2, 4, "fffbe0").Line(4, 10, 4, 17, "d4f0ff");
+        return c;
+    }
+
+    // A swan carved from clear ice.
+    private static Canvas IceSculpture()
+    {
+        Canvas c = New(16, 24);
+        Ramp ice = new("4c7cb4", "94c8ec", "e4f6ff");
+        Part(c, l => l.Rect(2, 19, 12, 4, "7c7484").Rect(2, 19, 12, 1, "a8a2ac"), 0.65f);
+        Part(c, l => l.Ball(8, 15, 6, 4, ice).Poly(ice.Mid, (11, 13), (15, 7), (14, 16)), 0.65f);
+        Part(c, l => l.Poly(ice.Mid, (3, 15), (2, 8), (3, 4), (6, 3), (7, 5), (5, 6), (5, 9), (7, 13)).Px(8, 6, "f4b830").Px(7, 6, "f4b830"), 0.65f);
+        c.Px(5, 4, "1c101c").Line(7, 14, 12, 12, ice.Light).Line(7, 16, 11, 15, ice.Light).Line(3, 7, 3, 11, ice.Light);
+        return c;
+    }
+
+    private static void FrostGoods()
+    {
+        Item("frost_ore", With(('1', "e4faff"), ('2', "7cd4f4"), ('3', "3c8cc8"), ('4', "55495c"), ('5', "7c7280")),
+            "..............",
+            "......1.......",
+            ".....123......",
+            ".....1223..1..",
+            "..1..1223.123.",
+            ".123.12231223.",
+            ".1223122312233",
+            ".1223122312233",
+            "..12231222233.",
+            "..55555555554.",
+            ".5555545555544",
+            ".4444444444444",
+            "..444444444...",
+            "..............");
+        Item("frostberry", With(('1', "e8f6ff"), ('2', "6c9ce8"), ('3', "34549c")),
+            "..............",
+            "......g.......",
+            "....GGg.gGG...",
+            "...GGGggGGG...",
+            ".....g.g......",
+            "...112..112...",
+            "..12223.12223.",
+            "..22223.22223.",
+            "...2233..2233.",
+            "......112.....",
+            ".....12223....",
+            ".....22223....",
+            "......2233....",
+            "..............");
+        Item("pine_nut",
+            "..............",
+            "..............",
+            "......lL......",
+            ".....lLLl.....",
+            "....llllll....",
+            "...lLvLLvLl...",
+            "...vllllllv...",
+            "..lLvLLvLLvl..",
+            "..vllllllllv..",
+            "...vvvvvvvv.AA",
+            ".AAvvvvvv..AAz",
+            "AAAz...AAAz...",
+            ".zz...AAAz....",
+            ".......zz.....");
+        Item("ice_bloom", With(('1', "ffffff"), ('2', "b8e8fc"), ('3', "5cacdc")),
+            "..............",
+            "......1.......",
+            ".....121......",
+            "..1..121..1...",
+            "..121.2.121...",
+            "...12131321...",
+            "....31y13.....",
+            "..1223yyy3221.",
+            "....31y13.....",
+            "...12131321...",
+            "..121.f.121...",
+            "..1...f...1...",
+            "....GGfgG.....",
+            "......f.......");
+        Item("wolf_pelt", With(('1', "eef5fb"), ('2', "a8b8d0"), ('3', "5c6c8c")),
+            "..............",
+            ".33........33.",
+            ".3223....3223.",
+            "..322333322...",
+            "...22222222...",
+            "...22211222...",
+            "...22111122...",
+            "...22111122...",
+            "..3221111223..",
+            ".322221122223.",
+            ".33..2222..33.",
+            "......22......",
+            "......33......",
+            "..............");
+        Item("yeti_fur", With(('1', "ffffff"), ('2', "dce6f4"), ('3', "8c9cbc")),
+            "..............",
+            "....1..1......",
+            "...121121.1...",
+            "..12222222121.",
+            ".122122212221.",
+            ".222222222222.",
+            "12221222122221",
+            ".222222222222.",
+            ".322212221223.",
+            "..3222222223..",
+            "..232232232...",
+            "...3..3..3....",
+            "..............",
+            "..............");
+        Item("smelt", With(('1', "ffffff"), ('2', "b8d8e8"), ('3', "5c8cac"), ('4', "8cb0c8")),
+            "..............",
+            "..............",
+            "..............",
+            "..............",
+            "4....3333.....",
+            "44.33333333...",
+            ".4422222222k3.",
+            "442111111112..",
+            "4....1111.....",
+            ".......4......",
+            "..............",
+            "..............",
+            "..............",
+            "..............");
+        Item("burbot", With(('1', "e8d8a8"), ('2', "9c8448"), ('3', "5c4c28"), ('4', "c4ac64"), ('5', "44341c")),
+            "..............",
+            "..............",
+            "..............",
+            "....333333....",
+            "44..32323233..",
+            "442252252222k.",
+            ".4222222522222",
+            "44221111111222",
+            "44..4444444.5.",
+            "............5.",
+            "..............",
+            "..............",
+            "..............",
+            "..............");
+        Item("lake_trout", With(('1', "e4ecf4"), ('2', "64808c"), ('3', "34485c"), ('4', "e8a05c"), ('5', "d8ecd8")),
+            "..............",
+            "..............",
+            ".......44.....",
+            "......3333....",
+            "4...33533533..",
+            "44.33252525233",
+            "4422522252252k",
+            ".4422222222222",
+            "442111111112..",
+            "44..1111111...",
+            "4....44..4....",
+            "..............",
+            "..............",
+            "..............");
+        foreach (string fish in new[] { "smelt", "burbot", "lake_trout" })
+        {
+            SmokedFish(fish);
+        }
+
+        Roe("smelt", "f8c850", "5c8cac");
+        Roe("burbot", "e8b860", "5c4c28");
+        Roe("lake_trout", "f4804c", "34485c");
+    }
+
+    private static void FrostDishes()
+    {
+        Item("frostberry_pie", With(('1', "6c9ce8"), ('2', "34549c")),
+            "..............",
+            "..............",
+            "..............",
+            "....AAAAAA....",
+            "..AA1A21A1AA..",
+            ".A1AAAAAAAA1A.",
+            ".A2A11A2A11AA.",
+            ".aAAAAAAAAAAa.",
+            ".aaaaaaaaaaaa.",
+            "..zaaaaaaaaz..",
+            "...zzzzzzzz...",
+            "..cccccccccc..",
+            "..............",
+            "..............");
+        Item("smelt_fry", With(('1', "f4c058"), ('2', "c4842c"), ('3', "8c541c")),
+            "..............",
+            "..............",
+            "...3.....3....",
+            "...32...322...",
+            "....222..2221.",
+            "..3..22113.2..",
+            "..322.2221....",
+            "...22211221...",
+            "....1.2.2211..",
+            ".EEEEEEEEEEEE.",
+            ".cEEEEEEEEEEc.",
+            "..ccccccccccc.",
+            "..............",
+            "..............");
+        Item("burbot_chowder", With(('1', "f8f0d8"), ('2', "e4d4a8")),
+            "....c...c.....",
+            ".....c...c....",
+            "....c...c.....",
+            "..............",
+            "...dddddddd...",
+            ".dd11AA11g1dd.",
+            ".b11g11AA111d.",
+            ".bBd222222dbb.",
+            ".bBBbbbbbbbbd.",
+            "..bBbbbbbbbd..",
+            "..bbbbbbbbdd..",
+            "...bbbbbbdd...",
+            "....dddddd....",
+            "..............");
+        Item("winter_tonic", With(('1', "e8fcff"), ('2', "7cd4f4"), ('3', "3c8cc8")),
+            "..............",
+            "......ll......",
+            "......lL......",
+            ".....cEEc.....",
+            "......EE......",
+            "......EE......",
+            ".....E22E.....",
+            "....E1222E....",
+            "...E1222223...",
+            "...E1221223...",
+            "...E2222223...",
+            "....E22233....",
+            ".....cccc.....",
+            "..............");
+        Pair("fur_boots", With(('1', "bc8c5c"), ('2', "8c5c34"), ('3', "5c3c24"), ('4', "ffffff"), ('5', "3a2434"), ('6', "dce6f4")),
+        [
+            "6446446.",
+            "4444444.",
+            "6666666.",
+            "12223...",
+            "12423...",
+            "1222233.",
+            "12222223",
+            "12222223",
+            "55555555",
+        ]);
+    }
+
+    private static void Frostpeak()
+    {
+        Add("snow_path", SnowPath());
+        Add("ice0", Ice("ice0"));
+        Add("ice1", Ice("ice1"));
+        Add("spring0", SpringWater(0));
+        Add("spring1", SpringWater(1));
+        foreach ((string name, Canvas north) in new[] { ("icelip", IceLip()), ("springlip", SpringLip()) })
+        {
+            Add($"{name}_n", north);
+            Add($"{name}_e", north.Rotate());
+            Add($"{name}_s", north.Rotate().Rotate());
+            Add($"{name}_w", north.Rotate().Rotate().Rotate());
+        }
+
+        Add("ore_frost", Ore("ore_frost", new Ramp("3c8cc8", "7cd4f4", "e4faff")));
+        Add("obstacle_icefall", Icefall());
+        Add("enemy_frost_wolf", Frames(24, 16, FrostWolf));
+        Add("enemy_yeti", Frames(24, 24, Yeti));
+        FrostGoods();
+        FrostDishes();
+
+        Add("ice_lantern", IceLantern());
+        Drawn("ice_lantern", c =>
+        {
+            Part(c, l => l.Box(3, 5, 10, 9, new Ramp("4c7cb4", "84bce4", "d4f0ff")).Poly("eef5fb", (2, 5), (8, 0), (14, 5)).Rect(3, 13, 10, 2, "7c7484"), 0.65f);
+            c.Ellipse(8, 9, 3, 3.5f, "fce678").Rect(7, 8, 2, 3, "fffbe0");
+        });
+
+        Add("ice_sculpture", IceSculpture());
+        Drawn("ice_sculpture", c =>
+        {
+            Ramp ice = new("4c7cb4", "94c8ec", "e4f6ff");
+            Part(c, l => l.Rect(2, 13, 12, 2, "7c7484"), 0.65f);
+            Part(c, l => l.Ball(8, 10, 6, 3.5f, ice).Poly(ice.Mid, (11, 9), (15, 3), (14, 11)).Poly(ice.Mid, (3, 10), (2, 5), (3, 2), (6, 1), (7, 3), (5, 4), (5, 7), (6, 9)), 0.65f);
+            c.Px(5, 2, "1c101c").Px(7, 3, "f4b830").Line(7, 10, 11, 9, ice.Light);
+        });
     }
 }

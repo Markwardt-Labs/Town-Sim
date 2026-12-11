@@ -77,7 +77,7 @@ Star shards sell, count in the collection and make fine presents. With Ione livi
 
 ## Wildlife
 
-Birds and rabbits on the farm and in the forest, frogs by the river and marsh, gulls on the coast, parrots and gulls on Gull Isle and lizards in the dry places go about their business and make off when you walk up. Birds roost after dark, and frogs and lizards sleep through winter. They are only to look at.
+Birds and rabbits on the farm and in the forest, birds on Frostpeak, frogs by the river and marsh, gulls on the coast, parrots and gulls on Gull Isle and lizards in the dry places go about their business and make off when you walk up. Birds roost after dark, and frogs and lizards sleep through winter. They are only to look at.
 
 ## Insects
 
@@ -127,6 +127,10 @@ Tamsin teaches most machines (the cask among them), Marigold the compost bin, El
 
 Marigold sells fruit saplings (orange, pomegranate, lemon and olive only in a hamlet or larger). Plant one on settlement grass or dirt with no tree on the eight tiles around it. It matures in 6 days, then bears a fruit a day, up to three, in its season: cherry and apricot in spring, peach, orange and plum in summer, apple, olive and pomegranate in fall, lemon in winter, and the tea bush in spring, summer and fall. Unpicked fruit is lost when the season ends. The axe fells it.
 
+## The farm stand
+
+Once Marigold has moved in, a farm stand can be crafted at a workbench (40 wood, 12 fiber). It can only be placed on the farm; interact to set out up to 12 stacks. From 10:00 to 18:00 one neighbor drops by each hour, each of them once a day, and buys up to three of one thing, paying into the shared money. They take something they like or love if there is one, and otherwise anything they do not dislike. They buy crops, fruit and other forage, fish, animal and artisan goods and food, for 130% of what shipping pays without your perks (150% for something they are fond of, which also warms the friendship a little). They never pay more than getting the same from a neighbor's shop, the caravan stall or the travelling merchant would cost. Nobody shops in a storm. More stands bring no more customers.
+
 ## The harvest golem
 
 Orrin teaches how to build a harvest golem at a workbench (50 stone, 5 chitin, 1 gold bar). Set it among your crops: each morning it picks whatever is ripe in the five by five square around it into a basket of 12 slots, which you open by interacting with it. What does not fit stays standing. It earns nobody any skill, and the axe or pickaxe takes it up again once its basket is empty.
@@ -160,7 +164,7 @@ Each player has six skills, levels 0 to 10, raised by doing and listed in the jo
 | Farming | Harvests, animal goods | 3% chance of a double harvest | Hoe and watering can cost less energy | **Grower** (harvests double more often) or **Rancher** (animals sometimes give two) |
 | Foraging | Forage, trees, fruit, digging, netting | 4% chance of double forage | Axe costs less energy | **Gatherer** (wild finds double more often) or **Lumberjack** (5 more wood from every tree) |
 | Mining | Rocks and ore | 3% chance of extra ore | Pickaxe costs less energy | **Miner** (one more from ore veins) or **Prospector** (gems twice as often) |
-| Fishing | Fish landed | Fish fight less | | **Trawler** (sometimes two fish, never the Moonfin) or **Patient** (fish bite twice as soon) |
+| Fishing | Fish landed | Fish fight less | | **Trawler** (sometimes two fish, never a great fish) or **Patient** (fish bite twice as soon) |
 | Combat | Monsters defeated | +1 weapon damage, +5 health | | **Fighter** (weapons hit harder) or **Guardian** (+30 health) |
 | Cooking | Food made at a fire, finer dishes more | 3% chance of an extra serving | | **Chef** (meals restore a quarter more) or **Caterer** (food sells for 20% more) |
 
@@ -196,7 +200,7 @@ At zero health you are knocked down for 25 seconds, and another player can help 
 
 The mine goes down floor by floor: breaking rocks uncovers ladders. Copper is found on every floor, iron from floor 4, gold from floor 8 and crystal from floor 10. Rocks sometimes hide gems, more often deeper down: emeralds from floor 4, rubies from 8, diamonds from 10. Entering again starts at the last multiple of five the settlement has reached. Floors 5, 10, 15 and so on hold a treasure chest, which is full again a week after it is opened. Below floor 10 the rock changes, gold and crystal are plentiful, and the monsters are ember slimes, deep shades, spiders and ghosts. A cave wyrm lairs on floor 15, 30 and every fifteenth floor, and returns a week after it falls.
 
-Geodes turn up when rocks and ore are broken in the highlands and from mine floor 6 down. Hold one and interact with Orrin to have it cracked for 25g: inside is a gem, ore, coal, crystal or a relic. Orrin takes a held geode to crack, never as a gift.
+Geodes turn up when rocks and ore are broken in the highlands, on Frostpeak and from mine floor 6 down. Hold one and interact with Orrin to have it cracked for 25g: inside is a gem, ore, coal, crystal or a relic. Orrin takes a held geode to crack, never as a gift.
 
 Some floors, from the second down and never a fifth one, are not like the others, and which they are changes with the day:
 
@@ -240,6 +244,8 @@ The journal keeps count of monsters seen off, by anyone. A full tally brings a p
 | Sand serpent | 20 | Diamond ring |
 | Cheeky monkey | 20 | Black pearl |
 | Barrow mummy | 20 | Gold bar |
+| Frost wolf | 30 | Gold bar |
+| Yeti | 15 | Diamond |
 | Scarab swarm | 40 | Geode |
 | Urn spirit | 20 | Amethyst |
 
@@ -253,7 +259,7 @@ Digging disturbed ground or hauling up a sunken chest sometimes brings up a trea
 
 ## Packs and chests
 
-**Sort pack** on the pack page joins like stacks and orders everything below the hotbar, which stays as you left it. A chest (or a golem's basket) has **Add to stacks**, which puts in whatever you carry that it already holds some of, and **Sort chest**.
+**Sort pack** on the pack page joins like stacks and orders everything below the hotbar, which stays as you left it. A chest, a golem's basket or a farm stand has **Add to stacks**, which puts in whatever you carry that it already holds some of, and a button to sort what is in it.
 
 ## Crafting and upgrades
 
@@ -288,6 +294,7 @@ Boots are made at a workbench, mostly from what monsters leave behind. Wear a pa
 | Ember | 6 ember shard, 3 iron bars | Bram | Hurt 25% less |
 | Wyrmscale | 1 wyrm scale, 1 golem core, 2 gold bars | Bram | Faster walking, hurt 35% less |
 | Linen | 6 old linen, 2 spirit ash | Elowen | Faster walking, hurt 20% less |
+| Fur | 5 yeti fur, 4 wolf pelts, 1 cloth | Sable | Slightly faster walking, hurt 30% less |
 
 ## Homing charms
 
@@ -316,8 +323,8 @@ A villager is noticed on the first morning after their condition is met and move
 | Villager | Birthday | Moves in when | Brings |
 | --- | --- | --- | --- |
 | Rowan, carpenter | Fall 6 | 20 wood has been chopped | Building projects, the broken bridge and the fallen log, bench and bird bath recipes, wood, stone, fences and furniture |
-| Marigold, seed merchant | Spring 8 | 4 crops have been harvested | Seeds, saplings, fertilizer, bouquets, the bug net, potted ferns, the greenhouse, recipes for compost bins, flower pots, flower beds, sprinklers and scarecrows |
-| Bram, blacksmith | Winter 3 | Rowan lives here and 40 stone has been mined | Tool upgrades, furnace, bar, bomb, ring and lamp post recipes, the rockslide, coal, ore, torches, bombs and the war hammer |
+| Marigold, seed merchant | Spring 8 | 4 crops have been harvested | Seeds, saplings, fertilizer, bouquets, the bug net, potted ferns, the greenhouse, recipes for compost bins, flower pots, flower beds, sprinklers, scarecrows and the farm stand |
+| Bram, blacksmith | Winter 3 | Rowan lives here and 40 stone has been mined | Tool upgrades, furnace, bar, bomb, ring and lamp post recipes, the rockslide and the icefall, coal, ore, torches, bombs and the war hammer |
 | Sable, warden | Fall 21 | The forest is open (fallen log cleared) | Swords, the spear, the bow and arrows, potions and bread, no more slimes at night |
 | Finn, fisher | Summer 5 | The broken bridge is repaired | Bait, easier fishing, crab pots, aquariums, the fish smoker and fish pond, chowder, fish taco and sushi, the causeway and the sailboat |
 | Elowen, herbalist | Spring 22 | The forest is open and 8 wild things have been foraged | Potion, mushroom log and linen boot recipes, potions, the sunken boardwalk, sometimes double forage |
@@ -389,6 +396,7 @@ Interact with an obstacle once its helper lives in the settlement. Materials com
 | Thorn ward | East | Cassius | 5 crystal, 2 gold bars, 1000g | The ruins, home of the Ruin Golem, treasure and the Moonfin |
 | Washed-out causeway | East end of the river | Finn | 60 wood, 30 stone, 2 copper bars, 300g | The coast, with sea fish, shells, coral, coconuts and crabs |
 | Mountain rockfall | North of the forest | Orrin | 80 stone, 3 iron bars, 500g | The highlands |
+| Frozen icefall (after the rockfall) | North of the highlands | Bram | 40 coal, 80 wood, 2 gold bars, 2500g | Frostpeak |
 | Sunken boardwalk | South of the forest | Elowen | 60 wood, 30 fiber, 200g | The marsh |
 | Buried caravan road | South end of the coast | Orrin | 100 stone, 5 iron bars, 1500g | The Dunes |
 | Sealed barrow door | Northeast of the Dunes | Cassius | 2 amethysts, 2 topazes, 1 ancient coin, 1200g | The Sunken Barrow |
@@ -397,6 +405,8 @@ Interact with an obstacle once its helper lives in the settlement. Materials com
 The golem returns a week after it falls.
 
 The highlands have edelweiss and cloudberries (snow flowers and holly in winter), iron and gold ore, mountain rams and crag hawks, arctic char, golden trout and sturgeon, and a treasure chest. Soaking in the hot spring, once a day for each player, restores all energy and health.
+
+Frostpeak, above the highlands, is under snow in every season, and whatever falls there falls as snow. Its forage is frostberries, pine nuts and ice blooms, and its blue-flecked veins give frostite (geodes turn up in its rocks too). The frozen lake can be walked, and holes cut in it are fished for ice smelt, burbot (not in summer) and lake trout (not in fall). Frost wolves (pelts) and yetis (fur) roam it, and it has a treasure chest. Standing in or beside its hot spring slowly restores energy and health (about 2 and 1 a second) for as long as you stay and the clock runs. Juniper teaches frostberry pie and burbot chowder, Finn smelt fry, Elowen the ice bloom tonic and Orrin two ornaments made of frostite at a workbench: an ice lantern, which lights up at night, and an ice sculpture.
 
 The marsh has reeds to cut for fiber, cattails and bog myrtle, lotus in summer (myrtle and glowcaps in winter), bog toads and marsh mosquitoes, mudfish, koi and snakehead, damselflies and water striders, and a treasure chest.
 
@@ -469,7 +479,7 @@ Once Samira lives here, talk to them and choose **Trade runs** to send the wagon
 
 ## Achievements
 
-The settlement has 37 achievements for harvests, fishing, foraging, monsters, mine depth, the cave wyrm, the Barrow King, machine goods, animal goods, fruit, requests, sales, giant crops, geodes, petting, insects, winning the Anglers' Cup, every message in a bottle, the shrine, errands, sunken chests, secrets heard, the founders' journal, every kind of fish, settlement orders, crawling floors cleared, festivals, skill mastery, cooking, trade runs, days spent with neighbors and buried treasure. Each pays 300g to 5000g once. The journal lists them with their progress.
+The settlement has 39 achievements for harvests, fishing, foraging, monsters, mine depth, the cave wyrm, yetis, the Barrow King, farm stand sales, machine goods, animal goods, fruit, requests, sales, giant crops, geodes, petting, insects, winning the Anglers' Cup, every message in a bottle, the shrine, errands, sunken chests, secrets heard, the founders' journal, every kind of fish, settlement orders, crawling floors cleared, festivals, skill mastery, cooking, trade runs, days spent with neighbors and buried treasure. Each pays 300g to 5000g once. The journal lists them with their progress.
 
 ## Festivals
 
@@ -581,4 +591,4 @@ Options go after `--` and start a game without the title screen.
 | --- | --- | --- |
 | Folder | `~/.local/share/godot/app_userdata/TownSim` | `%APPDATA%\Godot\app_userdata\TownSim` |
 
-A settlement saved by an earlier version gains the newer villagers, areas (the highlands, the marsh, the Dunes and Gull Isle among them) and the forest shrine when continued. `saves/` holds one `.json` per settlement, `settings.json` the title screen choices and the secret that marks your characters as yours, and `ai/` the AI's conversations. A settings file that cannot be read is set aside as `settings.json.damaged` and defaults are used. Delete a save by deleting its file. To keep your characters on another computer or after reinstalling, copy `settings.json` along with the saves.
+A settlement saved by an earlier version gains the newer villagers, areas (the highlands, Frostpeak, the marsh, the Dunes and Gull Isle among them) and the forest shrine when continued. `saves/` holds one `.json` per settlement, `settings.json` the title screen choices and the secret that marks your characters as yours, and `ai/` the AI's conversations. A settings file that cannot be read is set aside as `settings.json.damaged` and defaults are used. Delete a save by deleting its file. To keep your characters on another computer or after reinstalling, copy `settings.json` along with the saves.

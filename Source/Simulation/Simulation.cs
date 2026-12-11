@@ -53,7 +53,7 @@ internal interface ISimulation
     internal sealed class Factory(ICatalog catalog, IMapGenerator generator, IMovement movement, IActions actions, ICombat combat, IFishing fishing,
         ISettlement settlement, ISocial social, IEconomy economy, IVillagerLife villagers, IDayCycle days,
         IRanch ranch, IMuseum museum, IFestivals festivals, IWorldUpgrade upgrade, IBombs bombs, IAchievements achievements, IPets pets,
-        ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands, IOrders orders, IExpeditions expeditions, IWaystones waystones, INeighbors neighbors, ISunpetals sunpetals, ISky sky, ICompanions companions) : IFactory
+        ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands, IOrders orders, IExpeditions expeditions, IWaystones waystones, INeighbors neighbors, ISunpetals sunpetals, ISky sky, ICompanions companions, IFarmStand stand) : IFactory
     {
         /// <inheritdoc />
         public GameState NewWorld(int seed)
@@ -63,7 +63,7 @@ internal interface ISimulation
             // A new world has no overgrowth from before to cut back.
             state.World.Count("thinned");
 
-            foreach (MapState map in (MapState[])[generator.Settlement(seed), generator.Forest(seed), generator.River(seed), generator.Ruins(seed), generator.Coast(seed), generator.Highlands(seed), generator.Marsh(seed), generator.Dunes(seed), generator.Isle(seed)])
+            foreach (MapState map in (MapState[])[generator.Settlement(seed), generator.Forest(seed), generator.River(seed), generator.Ruins(seed), generator.Coast(seed), generator.Highlands(seed), generator.Marsh(seed), generator.Dunes(seed), generator.Isle(seed), generator.Frostpeak(seed)])
             {
                 state.Maps[map.Id] = map;
             }
@@ -91,6 +91,8 @@ internal interface ISimulation
             combat.Scatter(context, "scorpion", state.Maps["dunes"], 5);
             combat.Scatter(context, "serpent", state.Maps["dunes"], 4);
             combat.Scatter(context, "monkey", state.Maps["isle"], 6);
+            combat.Scatter(context, "frost_wolf", state.Maps["frostpeak"], 5);
+            combat.Scatter(context, "yeti", state.Maps["frostpeak"], 3);
             return state;
         }
 
@@ -118,7 +120,7 @@ internal interface ISimulation
                 villagers.Plan(context);
             }
 
-            return new Simulation(context, movement, actions, combat, fishing, settlement, social, economy, villagers, days, ranch, museum, festivals, bombs, achievements, pets, critters, archery, shrine, skills, errands, orders, expeditions, waystones, neighbors, sunpetals, sky, companions);
+            return new Simulation(context, movement, actions, combat, fishing, settlement, social, economy, villagers, days, ranch, museum, festivals, bombs, achievements, pets, critters, archery, shrine, skills, errands, orders, expeditions, waystones, neighbors, sunpetals, sky, companions, stand);
         }
     }
 }
@@ -127,10 +129,11 @@ internal interface ISimulation
 internal sealed class Simulation(ISimContext context, IMovement movement, IActions actions, ICombat combat, IFishing fishing,
     ISettlement settlement, ISocial social, IEconomy economy, IVillagerLife villagers, IDayCycle days,
     IRanch ranch, IMuseum museum, IFestivals festivals, IBombs bombs, IAchievements achievements, IPets pets,
-    ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands, IOrders orders, IExpeditions expeditions, IWaystones waystones, INeighbors neighbors, ISunpetals sunpetals, ISky sky, ICompanions companions) : ISimulation
+    ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands, IOrders orders, IExpeditions expeditions, IWaystones waystones, INeighbors neighbors, ISunpetals sunpetals, ISky sky, ICompanions companions, IFarmStand stand) : ISimulation
 {
     private readonly Dictionary<string, (float X, float Y)> headings = [];
     private readonly HashSet<string> knocked = [];
+    private readonly Dictionary<string, float> soaking = [];
     private float spawnSeconds = 20;
 
     /// <inheritdoc />
@@ -447,6 +450,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
         {
             villagers.Update(context, seconds);
             companions.Update(context, seconds);
+            stand.Update(context);
             combat.Update(context, seconds);
             ranch.Update(context, seconds);
             festivals.Update(context);
@@ -455,6 +459,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             critters.Update(context, seconds);
             archery.Update(context, seconds);
             sky.Update(context);
+            Soak(players, seconds);
         }
 
         achievements.Check(context);
@@ -623,6 +628,36 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
 
     private bool Slot(int slot)
         => slot is >= 0 and < 36;
+
+    // Warm water in or beside which a farmer lingers puts them right little by little, for as long as they stay.
+    private void Soak(IReadOnlyList<PlayerState> players, float seconds)
+    {
+        foreach (PlayerState player in players)
+        {
+            if (player.Activity == PlayerActivity.Downed || !context.State.Maps.TryGetValue(player.Map, out MapState? map)
+                || !map.Warms(new Cell((int)MathF.Floor(player.X), (int)MathF.Floor(player.Y - 0.1f))))
+            {
+                soaking.Remove(player.Id);
+                continue;
+            }
+
+            float soaked = soaking.GetValueOrDefault(player.Id) + seconds;
+
+            if (soaked >= 3)
+            {
+                soaked -= 3;
+
+                if (player.Energy < player.MaxEnergy || player.Health < player.MaxHealth)
+                {
+                    player.Energy = Math.Min(player.MaxEnergy, player.Energy + 6);
+                    player.Health = Math.Min(player.MaxHealth, player.Health + 3);
+                    context.Effect("heart", player.Map, player.X, player.Y - 1.4f);
+                }
+            }
+
+            soaking[player.Id] = soaked;
+        }
+    }
 
     private void Update(PlayerState player, float seconds, bool allDowned)
     {

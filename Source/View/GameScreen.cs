@@ -114,7 +114,10 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         hud.Refresh(state, self, busy ? "" : nearby.Prompt);
         dialogue.Refresh(state, self);
         menu.Refresh(state, self, session.Status);
-        weather.Falling = map.IsIndoors || (map.Id is "dunes" or "isle" && state.World.Weather == Weather.Snow) ? Weather.Sunny : state.World.Weather;
+        // On the peak whatever falls, falls as snow.
+        weather.Falling = map.IsIndoors || (map.Id is "dunes" or "isle" && state.World.Weather == Weather.Snow) ? Weather.Sunny
+            : map.Id == "frostpeak" && state.World.Weather is Weather.Rain or Weather.Storm ? Weather.Snow
+            : state.World.Weather;
         weather.Overhead = map.IsIndoors ? SkyEvent.None : state.Overhead;
         weather.Minutes = state.Minutes;
         services.Sounds.Music(music ? Mood(state, map) : "");
@@ -283,7 +286,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             : map.Id.IsBarrow ? "barrow"
             : state.World.Festival.Length > 0 && state.Minutes is >= 1020 and < 1380 && map.Id == "settlement" ? "festival"
             : state.Minutes >= 1170 ? "night"
-            : map.Id is "coast" or "marsh" or "dunes" or "isle" ? map.Id
+            : map.Id is "coast" or "marsh" or "dunes" or "isle" or "frostpeak" ? map.Id
             : state.World.Season.ToString().ToLowerInvariant();
 
     private void Leave(string reason)
@@ -506,6 +509,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             { Kind: ObjectKind.Scenery, Item: "mailbox" } => "Read mail",
             { Kind: ObjectKind.Placed, Item: "chest" } => "Open chest",
             { Kind: ObjectKind.Placed, Item: "harvest_golem" } => "See what it gathered",
+            { Kind: ObjectKind.Placed, Item: "farm_stand" } => "Stock the stand",
             { Kind: ObjectKind.Placed, Item: "weathervane" } => "Read the vane",
             { Kind: ObjectKind.Placed, Item: "telescope" } => "Look through the telescope",
             { Kind: ObjectKind.Placed, Item: "waystone" } => "Travel",

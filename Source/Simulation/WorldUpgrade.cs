@@ -70,6 +70,12 @@ internal sealed class WorldUpgrade(ICatalog catalog, IMapGenerator generator) : 
             Launch(state);
         }
 
+        if (!state.Maps.ContainsKey("frostpeak"))
+        {
+            state.Maps["frostpeak"] = generator.Frostpeak(state.World.Seed);
+            Ascend(state);
+        }
+
         Thin(state);
 
         // Skills mastered before masteries were tallied still count towards the achievement.
@@ -338,6 +344,46 @@ internal sealed class WorldUpgrade(ICatalog catalog, IMapGenerator generator) : 
             {
                 forest.Objects[forest.Index(cell)] = barrier;
             }
+        }
+    }
+
+    // The way up from the highlands did not exist yet.
+    private void Ascend(GameState state)
+    {
+        if (!state.Maps.TryGetValue("highlands", out MapState? highlands) || highlands.Warps.Any(warp => warp.Map == "frostpeak"))
+        {
+            return;
+        }
+
+        MapState fresh = generator.Highlands(state.World.Seed);
+        highlands.Warps.AddRange(fresh.Warps.Where(warp => warp.Map == "frostpeak"));
+        bool Road(Cell cell) => cell.X is 21 or 22 && cell.Y <= 9;
+
+        foreach (Cell cell in from y in Enumerable.Range(0, 10) from x in Enumerable.Range(21, 2) select new Cell(x, y))
+        {
+            // Whatever the players put or planted in the way is set down beside it.
+            if (highlands.ObjectAt(cell) is { Kind: ObjectKind.Placed or ObjectKind.FruitTree } kept)
+            {
+                MoveAside(highlands, kept, cell, free => !Road(free));
+            }
+
+            highlands.Objects.Remove(highlands.Index(cell));
+            highlands.SetGround(cell, Ground.Path);
+
+            if (fresh.ObjectAt(cell) is { Kind: ObjectKind.Obstacle } barrier)
+            {
+                highlands.Objects[highlands.Index(cell)] = barrier;
+            }
+        }
+
+        // A treasure marked where the ice now stands could never be dug up.
+        foreach (TreasureState hunt in state.Players.Values.Select(player => player.Treasure).OfType<TreasureState>().Where(hunt => hunt.Map == "highlands" && Road(new Cell(hunt.X, hunt.Y))))
+        {
+            Cell open = Enumerable.Range(0, highlands.Width * highlands.Height)
+                .Select(highlands.CellAt)
+                .Where(free => !Road(free) && highlands.GroundAt(free) == Ground.Alpine && highlands.ObjectAt(free) is null && highlands.BuildingAt(free) is null)
+                .MinBy(free => ((free.X - hunt.X) * (free.X - hunt.X)) + ((free.Y - hunt.Y) * (free.Y - hunt.Y)));
+            (hunt.X, hunt.Y) = (open.X, open.Y);
         }
     }
 
