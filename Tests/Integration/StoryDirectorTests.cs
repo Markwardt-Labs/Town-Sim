@@ -373,7 +373,7 @@ internal sealed class StoryDirectorTests(Node testScene) : TestClass(testScene)
         game.World.Count("depth", 20);
         string told = prompter.Sessions[0].Transient.Tools.Single(tool => tool.Name == "post_bounty").Description;
 
-        foreach (string prey in new DirectorActions(game.Services.Settlement, game.Services.Combat, game.Services.Festivals, new Merchant()).Prey(game.Context))
+        foreach (string prey in new DirectorActions(game.Services.Settlement, game.Services.Combat, game.Services.Festivals, game.Services.Merchant).Prey(game.Context))
         {
             told.ShouldContain(prey);
         }

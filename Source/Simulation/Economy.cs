@@ -57,7 +57,7 @@ internal sealed class Economy(ISkills skills) : IEconomy
     {
         RecipeInfo? recipe = context.Catalog.Recipes.FirstOrDefault(known => known.Output == item);
 
-        if (recipe is null || (recipe.Teacher is not null && !context.State.Villagers[recipe.Teacher].Arrived))
+        if (recipe is null || (recipe.Teacher is not null && !context.State.Villagers[recipe.Teacher].Arrived) || recipe.Renown > context.State.World.Total("supper_renown"))
         {
             return;
         }
@@ -283,7 +283,7 @@ internal sealed class Economy(ISkills skills) : IEconomy
     public int ValueOf(ISimContext context, PlayerState player, string item)
     {
         ItemInfo info = context.Catalog.Items[item];
-        return context.State.World.SaleOf(info.Price) * (100 + player.Premium(info.Kind)) / 100;
+        return info.IsAward ? 0 : context.State.World.SaleOf(info.Price) * (100 + player.Premium(info.Kind)) / 100;
     }
 
     private bool Near(MapState map, PlayerState player, Func<MapObject, bool> wanted)

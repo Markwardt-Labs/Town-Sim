@@ -341,7 +341,8 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
     private void Use(PlayerState self, bool mouse)
     {
         Cell pointed = world.MouseCell();
-        bool near = mouse && (self.Held == "bow" || (MathF.Abs(pointed.X + 0.5f - self.X) <= 1.6f && MathF.Abs(pointed.Y + 0.5f - self.Y) <= 1.8f));
+        // The bow and a thrown snowball go where the mouse points, however far.
+        bool near = mouse && (self.Held is "bow" or "snowball" || (MathF.Abs(pointed.X + 0.5f - self.X) <= 1.6f && MathF.Abs(pointed.Y + 0.5f - self.Y) <= 1.8f));
         Cell target = near ? pointed : Ahead(self);
         useSeconds = 0.38f;
         session.Send(new PlayerCommand { Kind = CommandKind.Use, X = target.X, Y = target.Y });
@@ -367,8 +368,14 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             return (new Cell((int)fallen.X, (int)fallen.Y), "E: Help " + fallen.Name + " up");
         }
 
+        if (Table(state, self, map) is { } table)
+        {
+            return table;
+        }
+
         VillagerState? near = state.Villagers.Values
-            .Where(villager => villager.Arrived && villager.Following is null && villager.Map == self.Map && MathF.Abs(villager.X - self.X) < 1.8f && MathF.Abs(villager.Y - self.Y) < 1.8f)
+            .Where(villager => villager.Arrived && villager.Following is null && villager.Map == self.Map && MathF.Abs(villager.X - self.X) < 1.8f && MathF.Abs(villager.Y - self.Y) < 1.8f
+                && state.Supper.Diners.All(diner => diner.Villager != villager.Id))
             .OrderBy(villager => MathF.Abs(villager.X - self.X) + MathF.Abs(villager.Y - self.Y))
             .FirstOrDefault();
 
@@ -448,7 +455,39 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             return (new Cell((int)MathF.Floor(pet.X), (int)MathF.Floor(pet.Y)), $"E: {deed}{pet.Name}");
         }
 
-        return (ahead, "");
+        return (ahead, Gathering(state, self, map, ahead));
+    }
+
+    // What can be taken up from clear ground, offered when there is nothing at all else to do.
+    private string Gathering(GameState state, PlayerState self, MapState map, Cell cell)
+    {
+        if (map.ObjectAt(cell) is not null || map.SoilAt(cell) is not null || map.BuildingAt(cell) is not null)
+        {
+            return "";
+        }
+
+        return map.SnowLies(cell, state.World.Season) && self.Held is null or "snowball" ? "E: Gather snow"
+            : map.SandLies(cell, state.World.Season) && self.Held is null or "wet_sand" ? "E: Gather wet sand"
+            : "";
+    }
+
+    // The diner within reach, one whose dish is carried first, as the host chooses among those at a seat.
+    private (Cell Cell, string Prompt)? Table(GameState state, PlayerState self, MapState map)
+    {
+        if (self.Map != "tavern_room" || !state.Supper.Running)
+        {
+            return null;
+        }
+
+        return state.Supper.Diners
+            .Select(diner => (Diner: diner, Seat: map.Places["seat_" + diner.Seat]))
+            .Where(pair => pair.Diner.Waiting && MathF.Abs(pair.Seat.X + 0.5f - self.X) <= 1.8f && MathF.Abs(pair.Seat.Y + 0.5f - self.Y) <= 1.8f)
+            .OrderByDescending(pair => self.Inventory.CountOf(pair.Diner.Dish) > 0)
+            .ThenBy(pair => MathF.Abs(pair.Seat.X + 0.5f - self.X) + MathF.Abs(pair.Seat.Y + 0.5f - self.Y))
+            .Select(pair => ((Cell, string)?)(pair.Seat, self.Inventory.CountOf(pair.Diner.Dish) > 0
+                ? $"E: Serve {services.Catalog.Items[pair.Diner.Dish].Name} to {pair.Diner.Name}"
+                : $"E: {pair.Diner.Name} wants {services.Catalog.Items[pair.Diner.Dish].Name}"))
+            .FirstOrDefault();
     }
 
     // What interacting with a villager would do, which a festival changes.
@@ -492,8 +531,13 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             }
         }
 
-        return held is { IsGift: true } ? $"Give to {name}" : $"Talk to {name}";
+        return held is { IsGift: true } && Accepts(world, self, villager, held.Id) ? $"Give to {name}" : $"Talk to {name}";
     }
+
+    // Past a neighbor's presents for the day or week, interacting only talks; courtship tokens are always answered.
+    private bool Accepts(WorldFacts world, PlayerState self, string villager, string item)
+        => item is "bouquet" or "lantern_pendant" || self.Relationships.GetValueOrDefault(villager) is not { } bond
+            || (!bond.GiftedToday && (bond.GiftsThisWeek < 2 || services.Catalog.Villager(villager)!.BornOn(world)));
 
     private string Machine(MapObject machine)
     {
@@ -522,7 +566,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
                 "barrow" => state.World.Cleared.Contains("barrowdoor") ? "Enter the barrow" : "",
                 "hot_spring" => "Soak in the spring",
                 "well" => "Make a wish (50g)",
-                "tavern" => state.Villagers["juniper"].Arrived ? "Visit the tavern" : "",
+                "tavern" => state.Supper.Running ? "Join the supper" : state.Villagers["juniper"].Arrived ? "Visit the tavern" : "",
                 "coop" or "barn" => "Hay store",
                 "hutch" => self.Held == "fiber" ? "Fill the trough" : self.Held?.StartsWith("jar_", StringComparison.Ordinal) == true ? "Let it in" : "Look in on the hutch",
                 _ => building.Id.StartsWith("house_", StringComparison.Ordinal) ? "Enter" : "",
@@ -535,6 +579,8 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             { Kind: ObjectKind.Bed } => "Sleep",
             { Kind: ObjectKind.ShippingBin } => "Sell what you hold",
             { Kind: ObjectKind.Board } => "Read requests",
+            { Kind: ObjectKind.Figure, Item: "snow_figure", Health: >= 3, Text: { } worn } => $"Take back the {services.Catalog.Items[worn].Name.ToLowerInvariant()}",
+            { Kind: ObjectKind.Figure, Item: "snow_figure", Health: >= 3 } => self.Held is { } hat && services.Catalog.Items[hat].Kind == ItemKind.Hat ? "Give it the hat" : "",
             { Kind: ObjectKind.Scenery, Item: "mailbox" } => "Read mail",
             { Kind: ObjectKind.Placed, Item: "chest" } => "Open chest",
             { Kind: ObjectKind.Placed, Item: "harvest_golem" } => "See what it gathered",
@@ -545,7 +591,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             { Kind: ObjectKind.Placed, Item: "race_post" } => self.Dash is null ? "Run the course" : "Give up the run",
             { Kind: ObjectKind.Placed, Item: "signpost" } => "Write on the sign",
             { Kind: ObjectKind.Placed, Item: "pedestal", Text: { } shown } => $"Take the {services.Catalog.Items[shown].Name.ToLowerInvariant()}",
-            { Kind: ObjectKind.Placed, Item: "pedestal" } => self.Held is { } held && services.Catalog.Items[held].Kind != ItemKind.Tool ? $"Show the {services.Catalog.Items[held].Name.ToLowerInvariant()}" : "",
+            { Kind: ObjectKind.Placed, Item: "pedestal" } => self.Held is { } held and not ("snowball" or "wet_sand") && services.Catalog.Items[held].Kind != ItemKind.Tool ? $"Show the {services.Catalog.Items[held].Name.ToLowerInvariant()}" : "",
             { Kind: ObjectKind.FruitTree, Fruit: > 0 } => "Pick fruit",
             { Kind: ObjectKind.FruitTree, Item: "tea" } => "Check the bush",
             { Kind: ObjectKind.FruitTree } => "Check the tree",
@@ -555,6 +601,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             { Kind: ObjectKind.Placed } machine when services.Catalog.Machines.Any(recipe => recipe.Machine == machine.Item) => Machine(machine),
             { Kind: ObjectKind.Placed, Item: "workbench" or "furnace" or "campfire" } => "Craft",
             { Kind: ObjectKind.Scenery, Item: "fireplace" } => "Craft",
+            { Kind: ObjectKind.Scenery, Item: "tavern_counter" } => "Visit the counter",
             { Kind: ObjectKind.Scenery, Item: "war_gong" } => !state.Arena.Running ? "Strike the gong to start a bout" : state.Arena.Fighting ? "" : $"Call the next wave now ({state.Arena.Pot}g stays at stake)",
             { Kind: ObjectKind.Scenery, Item: "prize_chest" } => !state.Arena.Running ? "Look in Sable's strongbox" : state.Arena.Fighting ? "" : state.Arena.Pot > 0 ? $"Take the pot ({state.Arena.Pot}g) and end the bout" : "Call the bout off",
             { Kind: ObjectKind.Obstacle } => "Clear the way",

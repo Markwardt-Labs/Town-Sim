@@ -459,9 +459,11 @@ static partial class Art
         Pedestal();
         Rosette();
         Books();
+        SnowAndSand();
         Fields();
         Slimekeeping();
         ArenaGrounds();
+        SupperService();
         Directory.CreateDirectory(folder);
         Pack(folder);
         Png.Save(Path.Combine(folder, "Icon.png"), Icon());
@@ -2595,6 +2597,11 @@ static partial class Art
         new("ione", "e0b090", "d4d8ec", "3c4c9c", "34347c", "3c3458", "2c2440", "bob"),
         new("lark", "c8905c", "40243c", "2c6c4c", "b83c7c", "34587c", "6c3c2c", "curly"),
         new("odile", "e8b088", "7c3c68", "3c7c3c", "749c2c", "4c4050", "3c2c24", "pony") { Woman = true },
+        // Travellers who stop for supper at the tavern.
+        new("pedlar", "d8a074", "5c4430", "3a2434", "9c7c44", "5c5448", "4c3428", "short") { Broad = true },
+        new("pilgrim", "f2c8a8", "b8b4bc", "385478", "8c8474", "6c6458", "50403c", "long") { Woman = true },
+        new("bargee", "b87c54", "2c2430", "2c4c38", "34607c", "3c3848", "3c2c2c", "cropped"),
+        new("courier", "f6cca4", "c8742c", "4c2c58", "a8444c", "485040", "5c3c28", "pony") { Woman = true },
     ];
 
     private static Dictionary<char, Rgba> PersonPalette(Person p)
@@ -18311,6 +18318,70 @@ static partial class Art
         return c.Px(window - 2, 9, "ffffff").Px(window - 1, 9, Rgba.Hex("ffffff", 150));
     }
 
+    private static void SnowAndSand()
+    {
+        Rgba snow = Rgba.Hex("f4f8fc");
+        Rgba shade = Rgba.Hex("c4d4e8");
+        Rgba coal = Rgba.Hex("3c3448");
+        Rgba carrot = Rgba.Hex("f08830");
+        Rgba twig = Rgba.Hex("7c5030");
+        Rgba sand = Rgba.Hex("e8c478");
+        Rgba damp = Rgba.Hex("c89c58");
+        Rgba grain = Rgba.Hex("a87c40");
+
+        // A snowman goes up a ball at a time.
+        Canvas Figure(int stage)
+        {
+            Canvas c = New(16, 24);
+            c.Ellipse(8, 18.5f, 6.2f, 5, shade).Ellipse(7.5f, 17.8f, 5.4f, 4.2f, snow);
+
+            if (stage >= 2)
+            {
+                c.Ellipse(8, 11.5f, 4.6f, 3.8f, shade).Ellipse(7.5f, 11, 3.8f, 3.1f, snow);
+            }
+
+            if (stage >= 3)
+            {
+                c.Ellipse(8, 6, 3.6f, 3.3f, shade).Ellipse(7.6f, 5.6f, 3, 2.7f, snow);
+                c.Px(6, 5, coal).Px(9, 5, coal).Rect(8, 6, 3, 1, carrot).Px(8, 11, coal).Px(8, 13, coal);
+                c.Line(3, 11, 0, 8, twig).Line(12, 11, 15, 8, twig);
+            }
+
+            return c.Outline(0.8f);
+        }
+
+        // A castle goes up from a heap to walls to towers with a flag.
+        Canvas Castle(int stage)
+        {
+            Canvas c = New(16, 24);
+            c.Ellipse(8, 21, 7, 2.6f, damp).Ellipse(8, 20.4f, 6, 2, sand);
+
+            if (stage >= 2)
+            {
+                c.Rect(3, 16, 10, 5, sand).Rect(3, 20, 10, 1, damp).Rect(3, 15, 2, 1, sand).Rect(7, 15, 2, 1, sand).Rect(11, 15, 2, 1, sand).Rect(7, 18, 2, 3, grain);
+            }
+
+            if (stage >= 3)
+            {
+                c.Rect(2, 11, 3, 10, sand).Rect(11, 11, 3, 10, sand).Rect(2, 10, 1, 1, sand).Rect(4, 10, 1, 1, sand).Rect(11, 10, 1, 1, sand).Rect(13, 10, 1, 1, sand);
+                c.Rect(4, 12, 1, 9, damp).Rect(13, 12, 1, 9, damp).Px(3, 14, grain).Px(12, 14, grain).Rect(7, 7, 1, 8, twig).Rect(8, 7, 4, 3, "e84850");
+            }
+
+            return c.Outline();
+        }
+
+        for (int stage = 1; stage <= 3; stage++)
+        {
+            Add("snow_figure_" + stage, Figure(stage));
+            Add("sand_castle_" + stage, Castle(stage));
+        }
+
+        Add("item_snowball", New(16, 16).Ellipse(8, 9, 5, 4.6f, shade).Ellipse(7.4f, 8.4f, 4, 3.6f, snow).Px(5, 7, "ffffff").Outline(0.8f));
+        Add("item_wet_sand", New(16, 16).Ellipse(8, 11, 6, 3.4f, damp).Ellipse(7.6f, 9.6f, 4, 3, sand).Px(5, 11, grain).Px(10, 10, grain).Px(8, 8, grain).Outline());
+        Add("fx_snow", New(6, 6).Ellipse(3, 3, 2.6f, 2.6f, shade).Ellipse(2.8f, 2.8f, 1.8f, 1.8f, snow));
+        Add("fx_sand", New(5, 5).Ellipse(2.5f, 2.5f, 2.2f, 2.2f, damp).Ellipse(2.3f, 2.3f, 1.3f, 1.3f, sand));
+    }
+
     private static void Books()
     {
         Canvas Volume(string cover, string spine, string pages, string mark)
@@ -19441,5 +19512,100 @@ static partial class Art
             "...3333333333...",
         ];
         Hat("champion_helm", Worn(brass, 1, front), Worn(brass, 1, side), Worn(brass, 1, back));
+    }
+}
+
+static partial class Art
+{
+    // The tavern's dining room, the card over a diner's head and what a good supper earns.
+    private static void SupperService()
+    {
+        Canvas table = New(16, 16);
+        Part(table, l => l.Rect(3, 11, 2, 4, Wood.Dark).Rect(11, 11, 2, 4, Wood.Dark));
+        Part(table, l => l.Rect(1, 4, 14, 8, "e8dcc0").Rect(1, 4, 14, 1, "fcf4e0").Rect(1, 11, 14, 1, "b8a88c")
+            .Rect(1, 6, 14, 1, "cc463c").Rect(1, 9, 14, 1, "cc463c").Rect(4, 4, 1, 8, "cc463c").Rect(11, 4, 1, 8, "cc463c"));
+        Part(table, l => l.Rect(7, 2, 2, 5, "f4ecd8").Px(7, 1, "fdea80").Px(8, 0, "f8b44a").Rect(6, 7, 4, 1, "bc8a28"));
+        Add("tavern_table", table);
+
+        Canvas stool = New(16, 16);
+        Part(stool, l => l.Rect(4, 12, 2, 3, Wood.Dark).Rect(10, 12, 2, 3, Wood.Dark));
+        Part(stool, l => l.Rect(3, 9, 10, 3, PaleWood.Mid).Rect(3, 9, 10, 1, PaleWood.Light).Rect(3, 11, 10, 1, Wood.Mid));
+        Add("tavern_chair", stool);
+
+        Canvas counter = New(16, 16);
+        counter.Rect(0, 5, 16, 10, Wood.Mid).Rect(0, 14, 16, 1, Wood.Dark).Rect(3, 8, 1, 6, Wood.Dark).Rect(8, 8, 1, 6, Wood.Dark).Rect(13, 8, 1, 6, Wood.Dark);
+        counter.Rect(0, 3, 16, 4, PaleWood.Mid).Rect(0, 3, 16, 1, PaleWood.Light).Rect(0, 7, 16, 1, "70422a");
+        Add("tavern_counter", counter.Outline());
+
+        foreach ((string name, Rgba frame) in new[] { ("order_card", Rgba.Hex("2b1a2c")), ("order_card_ready", Rgba.Hex("3c9c34")) })
+        {
+            Canvas card = New(20, 24);
+            card.Rect(2, 0, 16, 20, frame).Rect(1, 1, 18, 18, frame).Rect(0, 2, 20, 16, frame);
+            card.Rect(2, 1, 16, 18, "f8f0dc").Rect(1, 2, 18, 16, "f8f0dc");
+            card.Rect(7, 19, 6, 2, frame).Rect(8, 21, 4, 1, frame).Rect(9, 22, 2, 1, frame);
+            card.Rect(8, 18, 4, 2, "f8f0dc").Rect(9, 20, 2, 1, "f8f0dc");
+            if (name == "order_card_ready")
+            {
+                card.Rect(2, 1, 16, 1, "8ccc50").Rect(1, 2, 1, 15, "8ccc50").Rect(18, 2, 1, 15, "8ccc50");
+            }
+
+            Add(name, card);
+        }
+
+        Item("hearth_pie",
+            "..............",
+            "......ee......",
+            ".....e..e.....",
+            "......ee......",
+            "....AAAAAA....",
+            "..AAaAAAAaAA..",
+            ".AAAAaAAaAAAA.",
+            ".AAAaAAAAaAAA.",
+            "zaaaaaaaaaaaaz",
+            ".zlLLlLLlLLlz.",
+            "..zllllllllz..",
+            "...zzzzzzzz...",
+            "..............",
+            "..............");
+
+        Canvas board = New(16, 24);
+        Part(board, l => l.Line(3, 10, 2, 22, Wood.Mid).Line(12, 10, 13, 22, Wood.Dark));
+        Part(board, l => l.Rect(2, 4, 12, 14, PaleWood.Mid).Rect(2, 4, 12, 1, PaleWood.Light).Rect(4, 6, 8, 10, "3c4c48"));
+        board.Rect(5, 7, 6, 1, "f2ecdc").Rect(5, 9, 4, 1, "c2b8b4").Rect(5, 11, 5, 1, "c2b8b4").Rect(5, 13, 3, 1, "fdea80");
+        Add("supper_board", board);
+        Drawn("supper_board", c =>
+        {
+            c.Rect(2, 2, 12, 11, PaleWood.Mid).Rect(4, 4, 8, 7, "3c4c48").Rect(5, 5, 6, 1, "f2ecdc").Rect(5, 7, 4, 1, "c2b8b4").Rect(5, 9, 5, 1, "fdea80");
+            c.Rect(3, 13, 1, 2, Wood.Dark).Rect(12, 13, 1, 2, Wood.Dark);
+        });
+
+        Canvas candelabra = New(16, 24);
+        Part(candelabra, l => l.Rect(7, 10, 2, 11, "bc8a28").Rect(4, 21, 8, 2, "bc8a28").Rect(7, 10, 1, 11, "f0c638"));
+        Part(candelabra, l => l.Rect(3, 10, 10, 2, "bc8a28").Rect(2, 8, 2, 3, "f0c638").Rect(12, 8, 2, 3, "f0c638").Rect(3, 10, 10, 1, "f0c638"));
+        Part(candelabra, l => l.Rect(2, 4, 2, 4, "f4ecd8").Rect(7, 4, 2, 6, "f4ecd8").Rect(12, 4, 2, 4, "f4ecd8"));
+        foreach (int x in new[] { 2, 7, 12 })
+        {
+            candelabra.Rect(x, 2, 2, 2, "f8b44a").Px(x, 1, "fdea80").Px(x, 3, "fdea80");
+        }
+
+        Add("supper_candelabra", candelabra);
+        Drawn("supper_candelabra", c =>
+        {
+            c.Rect(7, 8, 2, 6, "bc8a28").Rect(5, 14, 6, 1, "f0c638").Rect(3, 8, 10, 2, "f0c638");
+            foreach (int x in new[] { 3, 7, 11 })
+            {
+                c.Rect(x, 4, 2, 4, "f4ecd8").Rect(x, 2, 2, 2, "f8b44a").Px(x, 1, "fdea80");
+            }
+        });
+
+        string[] crown =
+        [
+            ".....rrrrrr.....",
+            "....RRrrrrrq....",
+            "...RRrrrrrrqq...",
+            "...yyyyyyyyuu...",
+            "..kkkkkkkkkkkk..",
+        ];
+        Hat("maitre_cap", Worn(P, 2, crown), Worn(P, 2, [.. crown.Select(row => "." + row[..15])]), Worn(P, 2, crown));
     }
 }

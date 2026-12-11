@@ -190,6 +190,16 @@ internal sealed class ValleyScreensTests(Node testScene) : TestClass(testScene)
         Tick();
         session.Sent.Last(command => command.Kind == CommandKind.Use).Cell.ShouldBe(ahead);
 
+        // A snowball is thrown where the mouse points too.
+        game.Hold(player, "snowball");
+        await Settle();
+        session.Sent.Clear();
+        Click(true);
+        Click(false);
+        Tick();
+        session.Sent.Last(command => command.Kind == CommandKind.Use).Cell.ShouldBe(view.MouseCell());
+        view.MouseCell().ShouldNotBe(ahead);
+
         game.Hold(player, "bow");
         await Settle();
         session.Sent.Clear();

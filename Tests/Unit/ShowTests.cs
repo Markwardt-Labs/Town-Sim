@@ -34,6 +34,30 @@ internal sealed class ShowTests(Node testScene) : TestClass(testScene)
         player.Inventory.CountOf("show_rosette").ShouldBe(1);
     }
 
+    /// <summary>The rosette and the racing trophy are won only once, so neither the bin nor a shop takes them, and each still counts as fine on show.</summary>
+    [Test]
+    public void AwardsAreNeverBought()
+    {
+        game.Arrive("marigold");
+
+        foreach (string award in (string[])["show_rosette", "racing_trophy"])
+        {
+            game.Services.Economy.ValueOf(game.Context, player, award).ShouldBe(0);
+            game.Hold(player, award);
+            game.Send(player, CommandKind.Sell, number: 11, other: 1);
+            player.Inventory.CountOf(award).ShouldBe(1);
+
+            Cell bin = game.Farm.Objects.Where(pair => pair.Value.Kind == ObjectKind.ShippingBin).Select(pair => game.Farm.CellAt(pair.Key)).First();
+            game.Stand(player, new Cell(bin.X, bin.Y + 1));
+            game.Send(player, CommandKind.Interact, bin);
+
+            player.Inventory.CountOf(award).ShouldBe(1);
+            game.World.Money.ShouldBe(0);
+            game.Services.Catalog.Items[award].Price.ShouldBe(100);
+            player.Inventory[11] = null;
+        }
+    }
+
     /// <summary>The same things shown again score little, and copies score once.</summary>
     [Test]
     public void WhatWasSeenBeforeScoresLittle()

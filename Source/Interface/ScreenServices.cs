@@ -42,6 +42,9 @@ internal sealed record ScreenServices
     /// <summary>Gets the keeping of slimes, for the room in the hutch.</summary>
     public required IHutch Hutch { get; init; }
 
+    /// <summary>Gets the supper service, for its rank and whether it can open.</summary>
+    public required ISupper Supper { get; init; }
+
     /// <summary>Gets the progression, for goals.</summary>
     public required ISettlement Settlement { get; init; }
 }

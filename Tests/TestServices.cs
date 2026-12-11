@@ -7,10 +7,12 @@ internal sealed class TestServices
     public TestServices()
     {
         Library = new Library(Skills);
+        Pastimes = new Pastimes(Social);
         Machines = new Machines(Library);
         Combat = new Combat(Library, Movement, Skills);
         Quarry = new Quarry(Skills, Library);
-        Bombs = new Bombs(Quarry, Combat);
+        Bombs = new Bombs(Quarry, Combat, Pastimes);
+        Merchant = new Merchant(Pastimes);
         Settlement = new Settlement(Generator);
         Economy = new Economy(Skills);
         Ranch = new Ranch(Movement, Skills, Library);
@@ -36,7 +38,9 @@ internal sealed class TestServices
         Volcano = new Volcano(Combat);
         Hutch = new Hutch(Movement, Skills, Combat);
         Arena = new Arena(Combat, Skills);
-        Actions = new Actions(Generator, Combat, Fishing, Settlement, Social, Skills, Ranch, Machines, Orchard, Festivals, Quarry, Bombs, Giants, Pets, Critters, Archery, Family, Pages, Hoards, Bottles, Keepsakes, Dash, Volcano, Displays, Alchemy, Hutch, Library, Arena);
+        Stand = new FarmStand(Merchant);
+        Supper = new Supper(Social, Economy, Stand);
+        Actions = new Actions(Generator, Combat, Fishing, Settlement, Social, Skills, Ranch, Machines, Orchard, Festivals, Quarry, Bombs, Giants, Pets, Critters, Archery, Family, Pages, Hoards, Bottles, Keepsakes, Dash, Volcano, Displays, Alchemy, Hutch, Library, Arena, Pastimes, Supper);
         Waystones = new Waystones(Actions);
         Villagers = new VillagerLife(Pathfinder, Actions);
         Orders = new Orders(Social);
@@ -47,17 +51,19 @@ internal sealed class TestServices
         Crosses = new CrossBreeding();
         Sky = new Sky();
         Companions = new Companions(Movement, Combat, Machines, Skills);
-        Stand = new FarmStand(Merchant);
         Songs = new Songs(Actions);
         Diving = new Diving(Actions, Combat);
-        Days = new DayCycle(Settlement, Combat, Villagers, Actions, Ranch, Machines, Orchard, Festivals, Giants, Merchant, Pets, Family, Orders, Farmhands, Expeditions, Sky, Companions, Crosses, Keepsakes, Diving, Volcano, Show, Hutch, Arena);
+        Days = new DayCycle(Settlement, Combat, Villagers, Actions, Ranch, Machines, Orchard, Festivals, Giants, Merchant, Pets, Family, Orders, Farmhands, Expeditions, Sky, Companions, Crosses, Keepsakes, Diving, Volcano, Show, Hutch, Arena, Pastimes, Supper);
         Director = new DirectorActions(Settlement, Combat, Festivals, Merchant);
         Upgrade = new WorldUpgrade(Catalog, Generator);
         Scripted = new ScriptedStoryteller(Director);
         Digest = new WorldDigest(Settlement, Errands);
         Wire = new Wire(Json);
-        Simulations = new ISimulation.Factory(Catalog, Generator, Movement, Actions, Combat, Fishing, Settlement, Social, Economy, Villagers, Days, Ranch, Museum, Festivals, Upgrade, Bombs, Achievements, Pets, Critters, Archery, Shrine, Skills, Errands, Orders, Expeditions, Waystones, Neighbors, Sunpetals, Sky, Companions, Stand, Songs, Keepsakes, Diving, Dash, Volcano, Displays, Alchemy, Hutch, Arena);
+        Simulations = new ISimulation.Factory(Catalog, Generator, Movement, Actions, Combat, Fishing, Settlement, Social, Economy, Villagers, Days, Ranch, Museum, Festivals, Upgrade, Bombs, Achievements, Pets, Critters, Archery, Shrine, Skills, Errands, Orders, Expeditions, Waystones, Neighbors, Sunpetals, Sky, Companions, Stand, Songs, Keepsakes, Diving, Dash, Volcano, Displays, Alchemy, Hutch, Arena, Supper);
     }
+
+    /// <summary>Gets the tavern's supper service.</summary>
+    public Supper Supper { get; }
 
     /// <summary>Gets the warden's arena.</summary>
     public Arena Arena { get; }
@@ -73,6 +79,9 @@ internal sealed class TestServices
 
     /// <summary>Gets the runs against the clock.</summary>
     public Dash Dash { get; }
+
+    /// <summary>Gets the play with snow and sand.</summary>
+    public Pastimes Pastimes { get; }
 
     /// <summary>Gets the lost books.</summary>
     public Library Library { get; }
@@ -156,7 +165,7 @@ internal sealed class TestServices
     public GiantCrops Giants { get; }
 
     /// <summary>Gets the travelling merchant.</summary>
-    public Merchant Merchant { get; } = new();
+    public Merchant Merchant { get; }
 
     /// <summary>Gets the insects.</summary>
     public Critters Critters { get; }

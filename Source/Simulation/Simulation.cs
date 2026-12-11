@@ -53,7 +53,7 @@ internal interface ISimulation
     internal sealed class Factory(ICatalog catalog, IMapGenerator generator, IMovement movement, IActions actions, ICombat combat, IFishing fishing,
         ISettlement settlement, ISocial social, IEconomy economy, IVillagerLife villagers, IDayCycle days,
         IRanch ranch, IMuseum museum, IFestivals festivals, IWorldUpgrade upgrade, IBombs bombs, IAchievements achievements, IPets pets,
-        ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands, IOrders orders, IExpeditions expeditions, IWaystones waystones, INeighbors neighbors, ISunpetals sunpetals, ISky sky, ICompanions companions, IFarmStand stand, ISongs songs, IKeepsakes keepsakes, IDiving diving, IDash dash, IVolcano volcano, IDisplays displays, IAlchemy alchemy, IHutch hutch, IArena arena) : IFactory
+        ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands, IOrders orders, IExpeditions expeditions, IWaystones waystones, INeighbors neighbors, ISunpetals sunpetals, ISky sky, ICompanions companions, IFarmStand stand, ISongs songs, IKeepsakes keepsakes, IDiving diving, IDash dash, IVolcano volcano, IDisplays displays, IAlchemy alchemy, IHutch hutch, IArena arena, ISupper supper) : IFactory
     {
         /// <inheritdoc />
         public GameState NewWorld(int seed)
@@ -69,6 +69,7 @@ internal interface ISimulation
                 state.Maps[map.Id] = map;
             }
 
+            state.Maps["tavern_room"] = generator.TavernRoom(state.Maps["settlement"].Places["tavern"]);
             Cell door = generator.DoorOf("player");
             state.Maps["home"] = generator.Interior("home", 0, new Cell(door.X, door.Y + 1));
 
@@ -126,7 +127,7 @@ internal interface ISimulation
                 villagers.Plan(context);
             }
 
-            return new Simulation(context, movement, actions, combat, fishing, settlement, social, economy, villagers, days, ranch, museum, festivals, bombs, achievements, pets, critters, archery, shrine, skills, errands, orders, expeditions, waystones, neighbors, sunpetals, sky, companions, stand, songs, keepsakes, diving, dash, displays, alchemy, hutch, arena);
+            return new Simulation(context, movement, actions, combat, fishing, settlement, social, economy, villagers, days, ranch, museum, festivals, bombs, achievements, pets, critters, archery, shrine, skills, errands, orders, expeditions, waystones, neighbors, sunpetals, sky, companions, stand, songs, keepsakes, diving, dash, displays, alchemy, hutch, arena, supper);
         }
     }
 }
@@ -135,7 +136,7 @@ internal interface ISimulation
 internal sealed class Simulation(ISimContext context, IMovement movement, IActions actions, ICombat combat, IFishing fishing,
     ISettlement settlement, ISocial social, IEconomy economy, IVillagerLife villagers, IDayCycle days,
     IRanch ranch, IMuseum museum, IFestivals festivals, IBombs bombs, IAchievements achievements, IPets pets,
-    ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands, IOrders orders, IExpeditions expeditions, IWaystones waystones, INeighbors neighbors, ISunpetals sunpetals, ISky sky, ICompanions companions, IFarmStand stand, ISongs songs, IKeepsakes keepsakes, IDiving diving, IDash dash, IDisplays displays, IAlchemy alchemy, IHutch hutch, IArena arena) : ISimulation
+    ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands, IOrders orders, IExpeditions expeditions, IWaystones waystones, INeighbors neighbors, ISunpetals sunpetals, ISky sky, ICompanions companions, IFarmStand stand, ISongs songs, IKeepsakes keepsakes, IDiving diving, IDash dash, IDisplays displays, IAlchemy alchemy, IHutch hutch, IArena arena, ISupper supper) : ISimulation
 {
     private readonly Dictionary<string, (float X, float Y)> headings = [];
     private readonly HashSet<string> knocked = [];
@@ -348,6 +349,13 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
                 Stow(actor, store);
                 context.Touch(context.State.Maps[actor.Map], command.Cell);
                 break;
+            case CommandKind.Supper:
+                if (supper.Open(context, actor))
+                {
+                    actions.Travel(context, actor, "tavern_room", null);
+                }
+
+                break;
             case CommandKind.Kindness:
                 neighbors.Ask(context, actor, command.Text);
                 break;
@@ -502,6 +510,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             diving.Update(context, seconds);
             alchemy.Update(context);
             arena.Update(context, seconds);
+            supper.Update(context, seconds);
         }
 
         achievements.Check(context);

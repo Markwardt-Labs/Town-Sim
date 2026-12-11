@@ -191,6 +191,9 @@ internal sealed class PlayerState
     /// <summary>Gets or sets a value indicating whether the valley's crown was ever handed to them.</summary>
     public bool Crowned { get; set; }
 
+    /// <summary>Gets or sets the villagers they have hit with a snowball today, each of whom warms to it once.</summary>
+    public HashSet<string> Pelted { get; set; } = [];
+
     /// <summary>Gets or sets a value indicating whether the library's atlas quickens their walk.</summary>
     public bool Strider { get; set; }
 

@@ -68,4 +68,7 @@ internal enum ObjectKind
 
     /// <summary>Something a villager has lost, whose item names the villager.</summary>
     Keepsake,
+
+    /// <summary>A snowman or a sandcastle, whose item says which and whose health how far it has been built.</summary>
+    Figure,
 }

@@ -17,7 +17,7 @@ internal interface IBombs
 }
 
 /// <inheritdoc />
-internal sealed class Bombs(IQuarry quarry, ICombat combat) : IBombs
+internal sealed class Bombs(IQuarry quarry, ICombat combat, IPastimes pastimes) : IBombs
 {
     private readonly float radius = 2.3f;
 
@@ -88,6 +88,9 @@ internal sealed class Bombs(IQuarry quarry, ICombat combat) : IBombs
                 {
                     case ObjectKind.Rock or ObjectKind.Ore:
                         quarry.Break(context, owner, map, cell, found);
+                        break;
+                    case ObjectKind.Figure:
+                        pastimes.Topple(context, map, cell);
                         break;
                     case ObjectKind.Urn:
                         combat.Smash(context, owner, map, cell);

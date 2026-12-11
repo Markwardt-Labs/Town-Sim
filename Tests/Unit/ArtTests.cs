@@ -35,7 +35,7 @@ internal sealed class ArtTests(Node testScene) : TestClass(testScene)
     [Test]
     public void EveryObjectHasAPicture()
     {
-        List<MapState> maps = [services.Generator.Settlement(1), services.Generator.Forest(1), services.Generator.River(1), services.Generator.Ruins(1), services.Generator.Dunes(1), services.Generator.Isle(1), services.Generator.Frostpeak(1), services.Generator.Reef(1), services.Generator.Volcano(1), services.Generator.Arena()];
+        List<MapState> maps = [services.Generator.Settlement(1), services.Generator.Forest(1), services.Generator.River(1), services.Generator.Ruins(1), services.Generator.Dunes(1), services.Generator.Isle(1), services.Generator.Frostpeak(1), services.Generator.Reef(1), services.Generator.Volcano(1), services.Generator.Arena(), services.Generator.TavernRoom(default)];
         maps.AddRange(Enumerable.Range(1, 12).Select(floor => services.Generator.Mine(floor, floor)));
         maps.AddRange(Enumerable.Range(0, 4).SelectMany(tier => (MapState[])[services.Generator.Interior("home", tier, default), services.Generator.Interior("house_finn", tier, default)]));
         IEnumerable<string> onMaps = maps.SelectMany(map => map.Objects.Values)
@@ -63,6 +63,7 @@ internal sealed class ArtTests(Node testScene) : TestClass(testScene)
         Have(who.Select(id => "char_" + id));
         Have(who.Select(id => "portrait_" + id));
         who.ShouldAllBe(id => art.Region("char_" + id).Size == new Vector2(64, 96));
+        services.Catalog.SupperGuests.Select(guest => guest.Sprite).ShouldAllBe(sprite => art.Region(sprite).Size == new Vector2(64, 96));
     }
 
     /// <summary>Every enemy has two frames.</summary>

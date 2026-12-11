@@ -93,6 +93,18 @@ internal interface ICatalog
     /// <summary>Gets the mixes a cauldron makes something of.</summary>
     IReadOnlyList<BrewInfo> Brews { get; }
 
+    /// <summary>Gets how well known the tavern's supper can become, the lowest first.</summary>
+    IReadOnlyList<SupperRankInfo> SupperRanks { get; }
+
+    /// <summary>Gets the travellers who stop for supper.</summary>
+    IReadOnlyList<SupperGuestInfo> SupperGuests { get; }
+
+    /// <summary>Gets the food nobody orders at supper, being physic rather than a dish.</summary>
+    IReadOnlySet<string> NotSupper { get; }
+
+    /// <summary>Gets what can be picked up wild near home in each season, by the season's number.</summary>
+    IReadOnlyList<IReadOnlyList<string>> ForageFinds { get; }
+
     /// <summary>Gets the ways gems can be set into tools.</summary>
     IReadOnlyList<EnchantInfo> Enchants { get; }
 
@@ -181,8 +193,8 @@ internal sealed class Catalog : ICatalog
         }.ToDictionary(crop => crop.Id);
 
         List<ItemInfo> items = [];
-        void Add(string id, string name, ItemKind kind, int price = 0, int energy = 0, int health = 0, BuffKind buff = BuffKind.None, bool supply = false)
-            => items.Add(new ItemInfo { Id = id, Name = name, Kind = kind, Price = price, Energy = energy, Health = health, Buff = buff, IsSupply = supply });
+        void Add(string id, string name, ItemKind kind, int price = 0, int energy = 0, int health = 0, BuffKind buff = BuffKind.None, bool supply = false, bool award = false)
+            => items.Add(new ItemInfo { Id = id, Name = name, Kind = kind, Price = price, Energy = energy, Health = health, Buff = buff, IsSupply = supply, IsAward = award });
 
         (string Id, string Name)[] tools = [("hoe", "Hoe"), ("watering_can", "Watering Can"), ("axe", "Axe"), ("pickaxe", "Pickaxe"), ("rod", "Fishing Rod"), ("sword", "Sword")];
 
@@ -268,6 +280,8 @@ internal sealed class Catalog : ICatalog
         Add("bee_house", "Bee House", ItemKind.Placeable, 40);
         Add("hay", "Hay", ItemKind.Special, 3, supply: true);
         Add("fertilizer", "Fertilizer", ItemKind.Special, 5, supply: true);
+        Add("snowball", "Snowball", ItemKind.Special, supply: true);
+        Add("wet_sand", "Wet Sand", ItemKind.Special, supply: true);
 
         Add("egg", "Egg", ItemKind.AnimalGood, 50, 15, 5);
         Add("large_egg", "Large Egg", ItemKind.AnimalGood, 95, 25, 10);
@@ -424,8 +438,8 @@ internal sealed class Catalog : ICatalog
         Add("signpost", "Signpost", ItemKind.Placeable, 5);
         Add("race_post", "Starting Post", ItemKind.Placeable, 10);
         Add("pedestal", "Display Pedestal", ItemKind.Placeable, 20);
-        Add("show_rosette", "Show Rosette", ItemKind.Placeable, 100);
-        Add("racing_trophy", "Racing Trophy", ItemKind.Placeable, 100);
+        Add("show_rosette", "Show Rosette", ItemKind.Placeable, 100, award: true);
+        Add("racing_trophy", "Racing Trophy", ItemKind.Placeable, 100, award: true);
         Add("bomb", "Bomb", ItemKind.Special, 25, supply: true);
 
         Add("ruby_ring", "Ruby Ring", ItemKind.Ring, 420);
@@ -759,7 +773,7 @@ internal sealed class Catalog : ICatalog
             ("carpenters_cap", "Carpenter's Cap"), ("straw_hat", "Straw Hat"), ("forge_goggles", "Forge Goggles"), ("warden_hood", "Warden's Hood"), ("fishing_hat", "Fishing Hat"),
             ("flower_crown", "Flower Crown"), ("cook_toque", "Cook's Toque"), ("scholar_hat", "Scholar's Hat"), ("rancher_hat", "Rancher's Hat"), ("propeller_cap", "Propeller Cap"),
             ("ear_band", "Dog Ear Band"), ("lamp_helmet", "Lamp Helmet"), ("crown", "Valley Crown"), ("horned_helm", "Horned Helm"), ("pirate_hat", "Pirate Hat"),
-            ("bunny_ears", "Bunny Ears"), ("witch_hat", "Witch Hat"), ("party_hat", "Party Hat"), ("top_hat", "Top Hat"), ("bandana", "Bandana"), ("slime_cap", "Slime Cap"), ("bat_hood", "Bat Hood"), ("skull_mask", "Skull Mask"), ("frog_hat", "Frog Hat"), ("sun_veil", "Sun Veil"), ("silk_turban", "Silk Turban"), ("barrow_crown", "Barrow Crown"), ("stargazer_hat", "Stargazer's Hat"), ("minstrel_cap", "Minstrel's Cap"), ("singed_cap", "Singed Cap"), ("champion_helm", "Champion's Helm"),
+            ("bunny_ears", "Bunny Ears"), ("witch_hat", "Witch Hat"), ("party_hat", "Party Hat"), ("top_hat", "Top Hat"), ("bandana", "Bandana"), ("slime_cap", "Slime Cap"), ("bat_hood", "Bat Hood"), ("skull_mask", "Skull Mask"), ("frog_hat", "Frog Hat"), ("sun_veil", "Sun Veil"), ("silk_turban", "Silk Turban"), ("barrow_crown", "Barrow Crown"), ("stargazer_hat", "Stargazer's Hat"), ("minstrel_cap", "Minstrel's Cap"), ("singed_cap", "Singed Cap"), ("champion_helm", "Champion's Helm"), ("maitre_cap", "Maitre d's Cap"),
         ];
 
         // A hat is for wearing: it fetches nothing, so one given for a deed is never sold by mistake.
@@ -807,6 +821,11 @@ internal sealed class Catalog : ICatalog
         ];
 
         // A jar is never sold, so that catching cannot pay by itself.
+        // What the tavern's supper earns: its own pie, and keepsakes that fetch nothing.
+        Add("hearth_pie", "Hearth Pie", ItemKind.Food, 320, 170, 80, BuffKind.Might);
+        Add("supper_board", "Supper Board", ItemKind.Placeable);
+        Add("supper_candelabra", "Tavern Candelabra", ItemKind.Placeable);
+
         Add("slime_jar", "Slime Jar", ItemKind.Special, supply: true);
 
         foreach (SlimeInfo slime in Slimes)
@@ -830,6 +849,7 @@ internal sealed class Catalog : ICatalog
         Recipes =
         [
             new() { Output = "slime_jar", NeedsWorkbench = true, Ingredients = Cost(("stone", 5), ("sap", 3), ("copper_ore", 3)) },
+            new() { Output = "hearth_pie", Ingredients = Cost(("wheat", 2), ("wild_mushroom", 2), ("egg", 1)), Teacher = "juniper", Renown = 60 },
             new() { Output = "jelly_pudding", Ingredients = Cost(("dew_jelly", 1), ("milk", 1)), Teacher = "juniper" },
             new() { Output = "gel_boots", NeedsWorkbench = true, Ingredients = Cost(("amber_jelly", 2), ("violet_jelly", 2), ("cloth", 1)), Teacher = "odile" },
             new() { Output = "jelly_lantern", NeedsWorkbench = true, Ingredients = Cost(("ember_jelly", 2), ("iron_bar", 1)), Teacher = "odile" },
@@ -1208,6 +1228,10 @@ internal sealed class Catalog : ICatalog
             Goal("slimes", "Jelly Keeper", "Raise 4 colours of slime", "slime_kinds", 4, 800),
             Goal("slimes_all", "Full Spectrum", "Raise every colour of slime", "slime_kinds", Slimes.Count, 3000),
             Goal("books", "Well Read", "Find every lost book of the library", "books", Books.Count, 3000),
+            Goal("snowmen", "Frosty Company", "Build 10 snowmen between you", "snowmen", 10, 500),
+            Goal("castles", "King of the Beach", "Build 10 sandcastles between you", "castles", 10, 500),
+            Goal("supper", "Soup's On", "Feed 25 diners at the tavern's supper", "supper_served", 25, 600),
+            Goal("supper_flawless", "Not an Empty Plate", "Get through a supper with nobody leaving hungry", "supper_flawless", 1, 500),
             Goal("rosettes", "Best in Show", "Win 3 gold rosettes at the Valley Show", "show_golds", 3, 2000),
             Goal("gems", "Gem Setter", "Have Bram set gems 8 times between you", "enchants", 8, 1500),
             Goal("keepsakes", "Finder's Honor", "Bring back 10 lost keepsakes between you", "keepsakes", 10, 2000),
@@ -1303,6 +1327,36 @@ internal sealed class Catalog : ICatalog
         new() { Villager = "ione", Knack = CompanionKnack.Study, Help = "Ione teaches you to notice, and what you practice sticks better.", Joins = "By daylight? Well. For you.", Leaves = "The first stars are mine." },
         new() { Villager = "lark", Knack = CompanionKnack.Lull, Help = "Lark hums as you walk, and a monster that comes close nods off.", Joins = "A walking song, then!", Leaves = "The next verse is waiting for me." },
         new() { Villager = "odile", Knack = CompanionKnack.Distill, Help = "Odile tops up whatever you drink, so brews taken along the way last half as long again.", Joins = "A field trial! Wait, my spare flasks.", Leaves = "I left something on a low flame. Probably." },
+    ];
+
+    /// <inheritdoc />
+    public IReadOnlyList<SupperRankInfo> SupperRanks { get; } =
+    [
+        new() { Name = "Roadside Table", Renown = 0, Covers = 6, Dishes = 3, TipJar = 120 },
+        new() { Name = "Local Favorite", Renown = 20, Covers = 8, Dishes = 3, TipJar = 200, Gift = "supper_board" },
+        new() { Name = "Valley Table", Renown = 60, Covers = 10, Dishes = 4, TipJar = 300, Hat = "maitre_cap" },
+        new() { Name = "Famous Hearth", Renown = 140, Covers = 12, Dishes = 5, TipJar = 420, Gift = "supper_candelabra" },
+    ];
+
+    /// <inheritdoc />
+    public IReadOnlyList<SupperGuestInfo> SupperGuests { get; } =
+    [
+        new() { Name = "A pedlar", Sprite = "char_pedlar" },
+        new() { Name = "A pilgrim", Sprite = "char_pilgrim" },
+        new() { Name = "A bargee", Sprite = "char_bargee" },
+        new() { Name = "A courier", Sprite = "char_courier" },
+    ];
+
+    /// <inheritdoc />
+    public IReadOnlySet<string> NotSupper { get; } = new HashSet<string> { "health_potion", "energy_tonic", "winter_tonic" };
+
+    /// <inheritdoc />
+    public IReadOnlyList<IReadOnlyList<string>> ForageFinds { get; } =
+    [
+        ["daffodil", "mint_herb", "wild_mushroom"],
+        ["blackberry", "mint_herb", "shell"],
+        ["wild_mushroom", "blackberry", "glowcap", "hazelnut"],
+        ["snow_flower", "glowcap", "holly"],
     ];
 
     /// <inheritdoc />

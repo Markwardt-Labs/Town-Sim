@@ -17,7 +17,7 @@ internal interface IDayCycle
 
 /// <inheritdoc />
 internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillagerLife villagers, IActions actions,
-    IRanch ranch, IMachines machines, IOrchard orchard, IFestivals festivals, IGiantCrops giants, IMerchant merchant, IPets pets, IFamily family, IOrders orders, IFarmhands farmhands, IExpeditions expeditions, ISky sky, ICompanions companions, ICrossBreeding crosses, IKeepsakes keepsakes, IDiving diving, IVolcano volcano, IShow show, IHutch hutch, IArena arena) : IDayCycle
+    IRanch ranch, IMachines machines, IOrchard orchard, IFestivals festivals, IGiantCrops giants, IMerchant merchant, IPets pets, IFamily family, IOrders orders, IFarmhands farmhands, IExpeditions expeditions, ISky sky, ICompanions companions, ICrossBreeding crosses, IKeepsakes keepsakes, IDiving diving, IVolcano volcano, IShow show, IHutch hutch, IArena arena, IPastimes pastimes, ISupper supper) : IDayCycle
 {
     /// <inheritdoc />
     public void Advance(ISimContext context, bool exhausted)
@@ -27,6 +27,8 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
         MapState farm = state.Maps["settlement"];
         // Before the day turns, so that the pot counts against today's purse.
         arena.Close(context);
+        // The tables are cleared before anyone is sent home for the night.
+        supper.Close(context);
         festivals.Conclude(context);
         show.Judge(context);
         // Tomorrow's courses are laid anew.
@@ -190,6 +192,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
         family.NewDay(context, home);
         sky.NewDay(context, before);
         keepsakes.NewDay(context);
+        pastimes.NewDay(context);
         // Last, so that the reef draws on chance after everything else.
         diving.NewDay(context);
         show.Remind(context);
@@ -328,13 +331,19 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
     private void Wild(ISimContext context)
     {
         Season season = context.State.World.Season;
-        string[] finds = season switch
+        IReadOnlyList<string> finds = context.Catalog.ForageFinds[(int)season];
+
+        // What nobody picked goes over with its season, or it would take the room of what grows in the next.
+        if (context.State.World.DayOfSeason == 1)
         {
-            Season.Spring => ["daffodil", "mint_herb", "wild_mushroom"],
-            Season.Summer => ["blackberry", "mint_herb", "shell"],
-            Season.Fall => ["wild_mushroom", "blackberry", "glowcap", "hazelnut"],
-            _ => ["snow_flower", "glowcap", "holly"],
-        };
+            foreach (MapState map in context.State.Maps.Values)
+            {
+                foreach (int index in map.Objects.Where(pair => pair.Value.Kind == ObjectKind.Forage && pair.Value.Item != "black_pearl").Select(pair => pair.Key).ToList())
+                {
+                    map.Objects.Remove(index);
+                }
+            }
+        }
 
         foreach (MapState map in context.State.Maps.Values.Where(map => map.Id is "settlement" or "forest" or "river" or "ruins" or "coast" or "highlands" or "marsh" or "dunes" or "isle" or "frostpeak"))
         {
@@ -410,7 +419,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
             }
 
             bool wild = map.Id != "settlement";
-            Sprout(context, map, wild ? 5 : 3, () => new MapObject { Kind = ObjectKind.Forage, Item = finds[context.Random.Next(finds.Length)], Health = 1 }, 12);
+            Sprout(context, map, wild ? 5 : 3, () => new MapObject { Kind = ObjectKind.Forage, Item = finds[context.Random.Next(finds.Count)], Health = 1 }, 12);
             // Grown trees count against the room there is, or the woods would close over everything in a year.
             Sprout(context, map, Math.Min(wild ? 4 : 1, Math.Max(0, map.Woodland - map.Woods)), () => new MapObject { Kind = ObjectKind.Sapling, Item = "sapling", Health = 1 }, map.Woodland);
             Sprout(context, map, wild ? 3 : 2, () => new MapObject { Kind = ObjectKind.Weed, Item = "weed", Health = 1 }, 200);

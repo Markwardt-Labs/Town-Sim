@@ -62,6 +62,10 @@ internal sealed partial class Main : Node
     [Inject]
     public required IHutch Hutch { get; init; }
 
+    /// <summary>Gets the supper service.</summary>
+    [Inject]
+    public required ISupper Supper { get; init; }
+
     /// <summary>Gets the progression.</summary>
     [Inject]
     public required ISettlement Settlement { get; init; }
@@ -78,7 +82,7 @@ internal sealed partial class Main : Node
     [Inject]
     public required ISettingsStore Preferences { get; init; }
 
-    private ScreenServices Screens => new() { Art = Art, Catalog = Catalog, Ui = Ui, Sounds = Sounds, Economy = Economy, Settlement = Settlement, Ranch = Ranch, Pets = Pets, Merchant = Merchant, Shrine = Shrine, Errands = Errands, Neighbors = Neighbors, Alchemy = Alchemy, Hutch = Hutch };
+    private ScreenServices Screens => new() { Art = Art, Catalog = Catalog, Ui = Ui, Sounds = Sounds, Economy = Economy, Settlement = Settlement, Ranch = Ranch, Pets = Pets, Merchant = Merchant, Shrine = Shrine, Errands = Errands, Neighbors = Neighbors, Alchemy = Alchemy, Hutch = Hutch, Supper = Supper };
 
     /// <inheritdoc />
     public override async void _Ready()

@@ -213,6 +213,7 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         hint.Visible = !chat.Visible;
         string timing = self.Dash is { } run ? $"{(run.Next == run.Flags.Count - 1 ? "Back to the post" : $"Flag {run.Next + 1} of {run.Flags.Count - 1}")}   {self.DashSeconds:0.0}s   Gold {run.Gold:0.0}s"
             : self.Map == "arena" ? Bout(state)
+            : state.Supper.Running ? Service(state, self)
             : "";
         clock.Visible = timing.Length > 0;
         clock.Text = timing;
@@ -224,6 +225,21 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
             goals.Text = string.Join('\n', services.Settlement.Goals(reading).Take(3).Select(goal => "- " + goal));
             goals.Visible = !state.Maps[self.Map].IsIndoors;
         }
+    }
+
+    // How the supper is going, or that one is waiting for hands.
+    private string Service(GameState state, PlayerState self)
+    {
+        SupperState supper = state.Supper;
+        int waiting = supper.Diners.Count(diner => diner.Waiting);
+
+        if (self.Map != "tavern_room")
+        {
+            return $"Supper is on at the tavern: {waiting} waiting";
+        }
+
+        string streak = supper.Streak > 1 ? $"   Streak {supper.Streak}" : "";
+        return $"Supper {supper.Served}/{Math.Max(supper.Covers, supper.Arrived)} fed   Missed {supper.Walkouts}   Tips {supper.Tips}g{streak}";
     }
 
     // Where the bout stands, and what of it is still at risk.

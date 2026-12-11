@@ -15,7 +15,7 @@ AI work runs on other threads and reaches the game only through `StoryWorld.Run`
 
 ## Failure
 
-A talk waits at most 45 seconds before the authored line is used; planning and reactions are cancelled after 4 minutes. After 3 failures in a row the AI is left alone for 10 minutes. The reason shows on the pause screen. Closing a game cancels running work and disposes the sessions without waiting.
+A talk waits at most 45 seconds before the authored line is used; planning and reactions are cancelled after 4 minutes. A part of an answer the model sends as null reads as empty. After 3 failures in a row the AI is left alone for 10 minutes. The reason shows on the pause screen. Closing a game cancels running work and disposes the sessions without waiting.
 
 ## Sessions
 

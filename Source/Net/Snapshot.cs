@@ -9,6 +9,9 @@ internal sealed record Snapshot
     /// <summary>Gets the bout in the arena.</summary>
     public required ArenaState Arena { get; init; }
 
+    /// <summary>Gets the supper service.</summary>
+    public required SupperState Supper { get; init; }
+
     /// <summary>Gets the players being played.</summary>
     public required List<Mover> Players { get; init; }
 

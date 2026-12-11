@@ -18,6 +18,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
     private readonly Dictionary<string, ActorSprite> actors = [];
     private readonly Dictionary<string, (string Icon, float Seconds)> gestures = [];
     private readonly Dictionary<int, Sprite2D> cradles = [];
+    private readonly Dictionary<int, (Node2D Node, Sprite2D Card, Sprite2D Dish, ColorRect Track, ColorRect Left)> orders = [];
     private readonly Dictionary<int, Sprite2D> enemies = [];
     private readonly Dictionary<int, Sprite2D> drops = [];
     private readonly Dictionary<string, Sprite2D> extras = [];
@@ -109,6 +110,8 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
             "starfall" => ("fx_star", new Vector2(-70, 150), 0.6f, 1),
             "note" => ("fx_note", new Vector2(0, -12), 1f, 1),
             "steam" => ("fx_steam", new Vector2(0, -16), 0.9f, 3),
+            "flurry" => ("fx_snow", new Vector2(0, 10), 0.45f, 4),
+            "grit" => ("fx_sand", new Vector2(0, 10), 0.4f, 4),
             _ => ("fx_leaf", new Vector2(0, 8), 0.3f, 2),
         };
 
@@ -184,6 +187,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
         DrawMarks(state);
         DrawCourse(self);
         DrawShows(map, self);
+        DrawOrders(state, map, self);
         wildlife.Step(wild, state, map, delta);
         Frame(map, self);
         Shade(state, map);
@@ -200,6 +204,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
         buildings.Clear();
         actors.Clear();
         cradles.Clear();
+        orders.Clear();
         enemies.Clear();
         drops.Clear();
         extras.Clear();
@@ -240,6 +245,8 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
 
             if (name is not null)
             {
+                // A snowman's hat is part of how it looks, so that a change of hats draws it anew.
+                name += found is { Kind: ObjectKind.Figure, Text: { } worn } ? "|hat_" + worn : "";
                 wanted[index] = (name, new Vector2((cell.X * 16) + 8, (cell.Y + 1) * 16));
             }
         }
@@ -254,10 +261,16 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
         {
             if (!objects.ContainsKey(index))
             {
-                Sprite2D node = Standing(name, feet);
+                string[] parts = name.Split('|');
+                Sprite2D node = Standing(parts[0], feet);
                 objects[index] = (name, node);
 
-                if (name is "torch" or "campfire" or "fireplace" or "lantern_post" or "lamp_post" or "floor_lamp" or "brass_lamp" or "waystone" or "jack_o_lantern" or "brazier" or "star_lamp" or "ice_lantern" or "jelly_lamp" or "jelly_lantern" or "prism_lamp" or "lava_lamp" or "fumarole" or "item_star_shard")
+                if (parts.Length > 1)
+                {
+                    node.AddChild(new Sprite2D { Texture = art.Sheet, RegionEnabled = true, RegionRect = new Rect2(art.Region(parts[1]).Position, new Vector2(16, 20)), Centered = false, Offset = node.Offset + new Vector2(0, -8) });
+                }
+
+                if (name is "torch" or "campfire" or "fireplace" or "supper_candelabra" or "lantern_post" or "lamp_post" or "floor_lamp" or "brass_lamp" or "waystone" or "jack_o_lantern" or "brazier" or "star_lamp" or "ice_lantern" or "jelly_lamp" or "jelly_lantern" or "prism_lamp" or "lava_lamp" or "fumarole" or "item_star_shard")
                 {
                     // A fallen shard only glimmers.
                     PointLight2D lamp = new() { Texture = glow, TextureScale = name == "item_star_shard" ? 0.35f : 1, Position = new Vector2(0, -10), Energy = 0 };
@@ -288,6 +301,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
             ObjectKind.Bush => season is Season.Summer or Season.Fall ? "bush_berry" : "bush",
             ObjectKind.Forage => "item_" + found.Item,
             ObjectKind.Keepsake => "item_keepsake_" + found.Item,
+            ObjectKind.Figure => $"{found.Item}_{Math.Clamp(found.Health, 1, 3)}",
             ObjectKind.LadderDown or ObjectKind.DigSpot or ObjectKind.Trap => null,
             ObjectKind.GiantCrop => found.Health > 0 ? "giant_" + found.Item : null,
             ObjectKind.FruitTree => found.Age < catalog.Fruits[found.Item].Days ? "fruit_sapling" : found.Fruit > 0 ? "tree_" + found.Item : found.Item == "tea" ? "bush_tea" : "tree_fruit",
@@ -329,10 +343,13 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
         {
             ActorSprite actor = Actor("villager:" + villager.Id, "char_" + villager.Id, seen);
             bool near = MathF.Abs(villager.X - self.X) < 3 && MathF.Abs(villager.Y - self.Y) < 3;
-            actor.Pose(new Vector2(villager.X * 16, (villager.Y * 16) + 2), villager.Facing, villager.Moving, near && villager.Bubble.Length == 0 ? catalog.Villager(villager.Id)!.Name : "", villager.Bubble, delta);
+            // A diner's order hangs where the name would, so the name waits for the meal to be over.
+            bool seated = state.Supper.Diners.Any(diner => diner.Villager == villager.Id);
+            actor.Pose(new Vector2(villager.X * 16, (villager.Y * 16) + 2), villager.Facing, villager.Moving, near && !seated && villager.Bubble.Length == 0 ? catalog.Villager(villager.Id)!.Name : "", villager.Bubble, delta);
         }
 
         DrawChildren(state, self, seen, delta);
+        DrawGuests(state, seen, delta);
 
         foreach ((string id, (string icon, float seconds)) in gestures.ToList())
         {
@@ -350,6 +367,62 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
         {
             actors[gone].QueueFree();
             actors.Remove(gone);
+        }
+    }
+
+    // Travellers at supper are no villagers, so they are drawn from their seats alone.
+    private void DrawGuests(GameState state, HashSet<string> seen, float delta)
+    {
+        if (shownMap != "tavern_room" || !state.Maps.TryGetValue(shownMap, out MapState? room))
+        {
+            return;
+        }
+
+        foreach (DinerState diner in state.Supper.Diners.Where(diner => diner.Villager is null))
+        {
+            Cell seat = room.Places["seat_" + diner.Seat];
+            ActorSprite actor = Actor("diner:" + diner.Id, diner.Sprite, seen);
+            actor.Pose(new Vector2((seat.X * 16) + 8, (seat.Y * 16) + 15.6f), diner.Seat % 2 == 0 ? Direction.Right : Direction.Left, false, "", diner.Waiting ? "" : "Lovely!", delta);
+        }
+    }
+
+    // Over each diner: what they want and how long they will wait for it, framed green when this farmer carries it.
+    private void DrawOrders(GameState state, MapState map, PlayerState self)
+    {
+        HashSet<int> seen = [];
+
+        foreach (DinerState diner in shownMap == "tavern_room" ? state.Supper.Diners : [])
+        {
+            seen.Add(diner.Id);
+
+            if (!orders.TryGetValue(diner.Id, out (Node2D Node, Sprite2D Card, Sprite2D Dish, ColorRect Track, ColorRect Left) order))
+            {
+                Cell seat = map.Places["seat_" + diner.Seat];
+                Node2D node = new() { Position = new Vector2((seat.X * 16) + 8, (seat.Y * 16) - 7), ZIndex = 22 };
+                Sprite2D card = new() { Centered = false, Offset = new Vector2(-10, -24) };
+                Sprite2D dish = new() { Position = new Vector2(0, -15) };
+                ColorRect track = new() { Position = new Vector2(-7, -8), Size = new Vector2(14, 2), Color = new Color(0.2f, 0.14f, 0.16f), MouseFilter = Control.MouseFilterEnum.Ignore };
+                ColorRect left = new() { Position = track.Position, Size = track.Size, MouseFilter = Control.MouseFilterEnum.Ignore };
+                node.AddChild(card);
+                node.AddChild(dish);
+                node.AddChild(track);
+                node.AddChild(left);
+                sorted.AddChild(node);
+                orders[diner.Id] = order = (node, card, dish, track, left);
+            }
+
+            float share = Math.Clamp(diner.Patience / MathF.Max(1, diner.Limit), 0, 1);
+            order.Card.Texture = art.Get(diner.Waiting && self.Inventory.CountOf(diner.Dish) > 0 ? "order_card_ready" : "order_card");
+            order.Dish.Texture = art.Get(diner.Waiting ? "item_" + diner.Dish : "heart");
+            order.Track.Visible = order.Left.Visible = diner.Waiting;
+            order.Left.Size = new Vector2(MathF.Ceiling(14 * share), 2);
+            order.Left.Color = share > 0.5f ? new Color(0.35f, 0.75f, 0.3f) : share > 0.2f ? new Color(0.95f, 0.72f, 0.2f) : new Color(0.9f, 0.25f, 0.2f);
+        }
+
+        foreach (int gone in orders.Keys.Where(id => !seen.Contains(id)).ToList())
+        {
+            orders[gone].Node.QueueFree();
+            orders.Remove(gone);
         }
     }
 

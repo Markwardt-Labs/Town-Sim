@@ -256,6 +256,14 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         now.Append('|').Append(self.Boots).Append('|').Append(world.Fish.Count).Append('|').Append(world.Order?.Id).Append(world.Order?.Given);
         now.Append('|').Append(world.Expedition?.Route).Append('|').Append(world.Bottles).Append('|').Append(world.LostBy).Append(world.LostFound).Append('|').AppendJoin(',', self.Enchants.Values);
 
+        // The supper's page changes with the hour, where the farmer stands and what is on the board.
+        if (Page == MenuPage.Journal || (Page == MenuPage.Shop && villager == "juniper"))
+        {
+            SupperState supper = state.Supper;
+            now.Append('|').Append(supper.Running).Append(supper.Day).Append(':').Append(supper.Served).Append(':').Append(supper.Walkouts).Append(':').Append(supper.MenuDay == world.Day)
+                .AppendJoin(',', supper.Menu).Append(world.Total("supper_renown")).Append(services.Supper.Refusal(new SimContext(state, services.Catalog, Random.Shared), self));
+        }
+
         if (Page == MenuPage.Songs)
         {
             now.Append('|').AppendJoin(',', self.Songs).Append('|').AppendJoin(',', self.Sung.Select(song => $"{song.Key}{song.Value}"));
@@ -495,7 +503,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
                 Note(page, $"Worn, {Boon(info.Id)}.");
             }
 
-            Note(page, $"{info.Name}{(info.Price > 0 ? $"  (sells for {info.Price}g)" : "")}{(info.Energy + info.Health > 0 ? $"  +{info.Energy} energy, +{info.Health} health" : "")}", 8);
+            Note(page, $"{info.Name}{(info.Price > 0 && !info.IsAward ? $"  (sells for {info.Price}g)" : "")}{(info.Energy + info.Health > 0 ? $"  +{info.Energy} energy, +{info.Health} health" : "")}", 8);
             HBoxContainer row = services.Ui.Row();
             int slot = picked;
 
@@ -551,7 +559,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     {
         Note(page, "Bars need a furnace nearby, food a campfire or fireplace, finer work a workbench. Neighbors teach more.");
 
-        foreach (RecipeInfo recipe in services.Catalog.Recipes.Where(recipe => recipe.Teacher is null || state.Villagers[recipe.Teacher].Arrived))
+        foreach (RecipeInfo recipe in services.Catalog.Recipes.Where(recipe => (recipe.Teacher is null || state.Villagers[recipe.Teacher].Arrived) && recipe.Renown <= state.World.Total("supper_renown")))
         {
             string name = services.Catalog.Items[recipe.Output].Name + (recipe.Count > 1 ? " x" + recipe.Count : "");
             HBoxContainer row = Entry(page, "item_" + recipe.Output, $"{name}: {Costs(recipe.Ingredients)}{(recipe.NeedsWorkbench ? " (workbench)" : "")}");
@@ -596,6 +604,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         Household(page, state, self);
         Founders(page, state);
         Messages(page, state);
+        Tavern(page, state, self);
         Ledger(page, state);
         LostBooks(page, state);
         FieldGuide(page, state);
@@ -923,6 +932,45 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         }
     }
 
+    // The bill of fare, how well the supper is spoken of and what that will bring.
+    private void Tavern(VBoxContainer page, GameState state, PlayerState self)
+    {
+        if (!state.World.Projects.Contains("tavern") || !state.Villagers["juniper"].Arrived)
+        {
+            return;
+        }
+
+        SupperState supper = state.Supper;
+        int renown = state.World.Total("supper_renown");
+        SupperRankInfo rank = services.Catalog.SupperRanks.Last(known => renown >= known.Renown);
+        SupperRankInfo? next = services.Catalog.SupperRanks.FirstOrDefault(known => renown < known.Renown);
+        Note(page, $"Tavern supper: {rank.Name}", 8, new Color(1, 0.82f, 0.45f));
+        Note(page, $"Renown {renown}{(next is null ? ", the best there is" : $", {next.Name} at {next.Renown}")}. Tips up to {rank.TipJar}g a night, more with more hands. One service a day, 17:00 to 22:00.");
+
+        if (supper.MenuDay == state.World.Day && supper.Menu.Count > 0)
+        {
+            Note(page, "Tonight's bill of fare:");
+
+            foreach (string dish in supper.Menu)
+            {
+                RecipeInfo? recipe = services.Catalog.Recipes.FirstOrDefault(known => known.Output == dish);
+                string makings = recipe is null ? "" : $" ({Costs(recipe.Ingredients)})";
+                Entry(page, "item_" + dish, $"{services.Catalog.Items[dish].Name}{makings}, you carry {self.Inventory.CountOf(dish)}");
+            }
+        }
+
+        if (supper.Running)
+        {
+            Note(page, $"Service is on: {supper.Served} fed, {supper.Walkouts} missed.");
+        }
+        else if (supper.Day > 0)
+        {
+            Note(page, $"Last service, {state.World.Date(supper.Day)}: {supper.Served} fed, {supper.Walkouts} left hungry, {supper.Takings + supper.Tips}g.");
+        }
+
+        Note(page, "A dish pays what selling it would, plus a tip for quick service. What the shops sell ready never pays more than they ask.");
+    }
+
     private void Ledger(VBoxContainer page, GameState state)
     {
         if (state.World.Total("arena_best") is > 0 and int best)
@@ -1154,6 +1202,31 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     {
         Note(page, $"Shared purse: {state.World.Money:N0}g", 8);
 
+        if (villager == "juniper" && state.World.Projects.Contains("tavern"))
+        {
+            if (state.Supper.MenuDay == state.World.Day && state.Supper.Menu.Count > 0)
+            {
+                Note(page, $"Tonight's supper: {string.Join(", ", state.Supper.Menu.Select(dish => services.Catalog.Items[dish].Name))}.");
+            }
+
+            SimContext asked = new(state, services.Catalog, Random.Shared);
+            string? refusal = services.Supper.Refusal(asked, self);
+            Button open = services.Ui.Button("Open the supper service", () =>
+            {
+                send(new PlayerCommand { Kind = CommandKind.Supper });
+                Close();
+            });
+            open.Disabled = refusal is not null;
+            page.AddChild(open);
+
+            if (refusal is not null)
+            {
+                Note(page, refusal);
+            }
+
+            Note(page, "Counter", 8, new Color(1, 0.82f, 0.45f));
+        }
+
         IEnumerable<ShopItem> offers = villager switch
         {
             "merchant" => state.World.Wares,
@@ -1175,6 +1248,11 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             Button buy = services.Ui.Button("Buy", () => send(new PlayerCommand { Kind = CommandKind.Buy, Target = villager, Text = offer.Item }));
             buy.Disabled = state.World.Money < offer.Price;
             row.AddChild(buy);
+        }
+
+        if (villager == "juniper")
+        {
+            Tavern(page, state, self);
         }
 
         if (villager == "bram")
@@ -1215,7 +1293,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
         for (int slot = 0; slot < self.Inventory.Count; slot++)
         {
-            if (self.Inventory[slot] is { } stack && services.Catalog.Items[stack.Item] is { Price: > 0, Kind: not ItemKind.Tool } info)
+            if (self.Inventory[slot] is { } stack && services.Catalog.Items[stack.Item] is { Price: > 0, Kind: not ItemKind.Tool, IsAward: false } info)
             {
                 int index = slot;
                 int count = stack.Count;

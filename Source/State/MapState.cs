@@ -35,7 +35,7 @@ internal sealed class MapState
 
     /// <summary>Gets a value indicating whether it is under a roof, a hill or the sea.</summary>
     [JsonIgnore]
-    public bool IsIndoors => Id is "home" or "greenhouse" or "reef" or "arena" || Id.StartsWith("house_", StringComparison.Ordinal) || Id.IsUnderground;
+    public bool IsIndoors => Id is "home" or "greenhouse" or "reef" or "arena" or "tavern_room" || Id.StartsWith("house_", StringComparison.Ordinal) || Id.IsUnderground;
 
     /// <summary>Gets whether a tile is on the map.</summary>
     /// <param name="cell">The tile.</param>
@@ -98,6 +98,25 @@ internal sealed class MapState
             || BuildingAt(cell) is not null
             || (ObjectAt(cell) is { } found && Blocks(found));
 
+    /// <summary>Tells whether snow lies on a tile, to be gathered and built with.</summary>
+    /// <param name="cell">The tile.</param>
+    /// <param name="season">The season.</param>
+    /// <returns>Whether the ground there is under snow.</returns>
+    public bool SnowLies(Cell cell, Season season)
+        => !IsIndoors && Id is not ("dunes" or "isle") && GroundAt(cell) switch
+        {
+            Ground.Snow => true,
+            Ground.Grass or Ground.Alpine => season == Season.Winter,
+            _ => false,
+        };
+
+    /// <summary>Tells whether a tile is sand that can be built with: out of doors, and not frozen.</summary>
+    /// <param name="cell">The tile.</param>
+    /// <param name="season">The season.</param>
+    /// <returns>Whether a castle can be heaped there.</returns>
+    public bool SandLies(Cell cell, Season season)
+        => !IsIndoors && GroundAt(cell) == Ground.Sand && (season != Season.Winter || Id == "isle");
+
     /// <summary>Gets whether one standing on a tile is in or beside a hot spring.</summary>
     /// <param name="cell">The tile stood on.</param>
     /// <returns>True when warmed.</returns>
@@ -126,7 +145,7 @@ internal sealed class MapState
     private bool Blocks(MapObject found)
         => found.Kind switch
         {
-            ObjectKind.Weed or ObjectKind.Forage or ObjectKind.Sapling or ObjectKind.LadderDown or ObjectKind.DigSpot or ObjectKind.Trap or ObjectKind.Keepsake => false,
+            ObjectKind.Weed or ObjectKind.Forage or ObjectKind.Sapling or ObjectKind.LadderDown or ObjectKind.DigSpot or ObjectKind.Trap or ObjectKind.Keepsake or ObjectKind.Figure => false,
             ObjectKind.Placed => found.Item is not ("path_stone" or "torch" or "red_rug" or "silk_rug"),
             ObjectKind.Scenery => found.Item != "desert_bones",
             _ => true,

@@ -13,6 +13,12 @@ internal interface IFarmStand
     /// <param name="fond">Whether they are fond of it.</param>
     /// <returns>The money, never more than getting the same from a shop, the caravan or the merchant would cost.</returns>
     int Offer(ISimContext context, string item, bool fond);
+
+    /// <summary>Gets the least money that gets one of something: bought ready, or made only from what is bought.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="item">The item.</param>
+    /// <returns>The money, or null when money alone cannot get it.</returns>
+    int? Cost(ISimContext context, string item);
 }
 
 /// <inheritdoc />
@@ -126,10 +132,11 @@ internal sealed class FarmStand(IMerchant merchant) : IFarmStand
         int asking = context.State.World.SaleOf(context.Catalog.Items[item].Price) * (fond ? favorite : markup) / 100;
 
         // Without this, what is bought across the square, or made only from what is, could be sold back for more.
-        return Math.Min(asking, Elsewhere(context, item) ?? asking);
+        return Math.Min(asking, Cost(context, item) ?? asking);
     }
 
-    private int? Elsewhere(ISimContext context, string item)
+    /// <inheritdoc />
+    public int? Cost(ISimContext context, string item)
     {
         // What comes up in a crab pot is caught, not made out of the bait.
         IEnumerable<int?> processed = context.Catalog.Machines

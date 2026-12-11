@@ -1,0 +1,46 @@
+namespace Markwardt.TownSim;
+
+/// <summary>Tests of how snow play shows.</summary>
+internal sealed class PastimeScreensTests(Node testScene) : TestClass(testScene)
+{
+    private readonly Cell spot = new(40, 36);
+    private ScreenServices screens = null!;
+
+    /// <summary>Loads the art.</summary>
+    /// <returns>A task for the loading.</returns>
+    [SetupAll]
+    public async Task Load()
+        => screens = await TestScreens.Load();
+
+    /// <summary>Gathering is offered over snowy ground, and a snowman shows its hat and offers it back.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task SnowAndSnowmenShow()
+    {
+        TestGame game = new();
+        game.World.Day = 85;
+        game.Clear(game.Farm, spot, 4);
+        game.Stand(game.Player, new Cell(spot.X - 1, spot.Y));
+        game.Player.Facing = Direction.Right;
+        game.Hold(game.Player, null);
+        FakeSession session = new() { State = game.State, PlayerId = game.Player.Id, IsHost = true };
+        GameScreen screen = new(screens, session, false);
+        TestScene.AddChild(screen);
+        screen._Process(0.05);
+        await TestScene.Frames();
+        screen.Words().ShouldContain("E: Gather snow");
+
+        MapObject figure = new() { Kind = ObjectKind.Figure, Item = "snow_figure", Health = 3, Text = "straw_hat" };
+        game.Farm.Objects[game.Farm.Index(spot)] = figure;
+        game.Context.Touch(game.Farm, spot);
+        session.MapRevision++;
+        screen._Process(0.05);
+        await TestScene.Frames();
+
+        screen.Words().ShouldContain($"E: Take back the {game.Services.Catalog.Items["straw_hat"].Name.ToLowerInvariant()}");
+        screen.All<Sprite2D>().ShouldContain(sprite => sprite.RegionEnabled && sprite.RegionRect.Position == screens.Art.Region("hat_straw_hat").Position && sprite.Visible);
+
+        screen.QueueFree();
+        await TestScene.Frames();
+    }
+}

@@ -1,0 +1,297 @@
+namespace Markwardt.TownSim;
+
+/// <summary>Play with what lies underfoot: snow to throw and to build snowmen of, and wet sand for castles.</summary>
+internal interface IPastimes
+{
+    /// <summary>Gathers a handful of snow or wet sand from clear ground, with the hand empty or already holding some.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="player">The player.</param>
+    /// <param name="map">Their map.</param>
+    /// <param name="target">The tile, which is within reach.</param>
+    /// <returns>Whether there was anything to gather.</returns>
+    bool Gather(ISimContext context, PlayerState player, MapState map, Cell target);
+
+    /// <summary>Uses a handful: on a tile within reach it starts or heaps up a figure, and otherwise a snowball is thrown.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="player">The player, who holds it.</param>
+    /// <param name="map">Their map.</param>
+    /// <param name="target">The tile aimed at.</param>
+    /// <param name="material">The snowball or wet sand held.</param>
+    /// <param name="near">Whether the tile is within reach.</param>
+    void Use(ISimContext context, PlayerState player, MapState map, Cell target, string material, bool near);
+
+    /// <summary>Puts the hat held on a finished snowman, or takes back the one it wears.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="player">The player.</param>
+    /// <param name="map">Their map.</param>
+    /// <param name="target">The tile of the figure.</param>
+    /// <param name="figure">The figure.</param>
+    /// <returns>Whether a hat changed hands; when none did, interacting goes on to whatever else is there.</returns>
+    bool Dress(ISimContext context, PlayerState player, MapState map, Cell target, MapObject figure);
+
+    /// <summary>Knocks a figure down, leaving any hat it wore lying there.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="map">The map.</param>
+    /// <param name="target">The tile of the figure.</param>
+    void Topple(ISimContext context, MapState map, Cell target);
+
+    /// <summary>Melts and washes away what does not last the night, once the day has turned.</summary>
+    /// <param name="context">The game.</param>
+    void NewDay(ISimContext context);
+}
+
+/// <inheritdoc />
+internal sealed class Pastimes(ISocial social) : IPastimes
+{
+    private readonly int finished = 3;
+    private readonly int armful = 20;
+
+    /// <inheritdoc />
+    public bool Gather(ISimContext context, PlayerState player, MapState map, Cell target)
+    {
+        Season season = context.State.World.Season;
+        string? material = map.SnowLies(target, season) ? "snowball" : map.SandLies(target, season) ? "wet_sand" : null;
+
+        if (material is null || (player.Held is not null && player.Held != material) || !Clear(map, target))
+        {
+            return false;
+        }
+
+        if (player.Inventory.CountOf(material) >= armful)
+        {
+            context.Toast(player.Id, "Your arms are full.");
+            return true;
+        }
+
+        context.Give(player, material);
+        context.Sound("pick", map.Id, target.X, target.Y);
+        context.Effect(material == "snowball" ? "flurry" : "grit", map.Id, target.X + 0.5f, target.Y + 0.5f);
+        return true;
+    }
+
+    /// <inheritdoc />
+    public void Use(ISimContext context, PlayerState player, MapState map, Cell target, string material, bool near)
+    {
+        bool snow = material == "snowball";
+        string kind = snow ? "snow_figure" : "sand_castle";
+        Season season = context.State.World.Season;
+
+        // Someone standing there is thrown at, rather than built on.
+        if (near && !Peopled(context, map, target))
+        {
+            if (map.ObjectAt(target) is { Kind: ObjectKind.Figure } figure && figure.Item == kind)
+            {
+                Heap(context, player, map, target, figure, material);
+                return;
+            }
+
+            if ((snow ? map.SnowLies(target, season) : map.SandLies(target, season)) && Clear(map, target)
+                && !context.State.IsDoorway(map, target)
+                && !map.Warps.Any(warp => Math.Abs(warp.From.X - target.X) + Math.Abs(warp.From.Y - target.Y) < 2))
+            {
+                MapObject started = new() { Kind = ObjectKind.Figure, Item = kind };
+                map.Objects[map.Index(target)] = started;
+                Heap(context, player, map, target, started, material);
+                return;
+            }
+        }
+
+        if (snow)
+        {
+            Throw(context, player, map, target);
+        }
+    }
+
+    /// <inheritdoc />
+    public bool Dress(ISimContext context, PlayerState player, MapState map, Cell target, MapObject figure)
+    {
+        if (figure.Item != "snow_figure" || figure.Health < finished)
+        {
+            return false;
+        }
+
+        if (figure.Text is { } worn)
+        {
+            figure.Text = null;
+            context.Give(player, worn);
+        }
+        else if (player.Held is { } held && context.Catalog.Items[held].Kind == ItemKind.Hat)
+        {
+            player.Inventory.Remove(held);
+            figure.Text = held;
+        }
+        else
+        {
+            context.Toast(player.Id, "A hat would suit it.");
+            return false;
+        }
+
+        context.Touch(map, target);
+        context.Sound("pick", map.Id, target.X, target.Y);
+        return true;
+    }
+
+    /// <inheritdoc />
+    public void Topple(ISimContext context, MapState map, Cell target)
+    {
+        if (map.ObjectAt(target) is not { Kind: ObjectKind.Figure } figure)
+        {
+            return;
+        }
+
+        if (figure.Text is { } worn)
+        {
+            context.Drop(worn, 1, map.Id, target.X + 0.5f, target.Y + 0.7f);
+        }
+
+        map.Objects.Remove(map.Index(target));
+        context.Touch(map, target);
+        context.Sound("chop", map.Id, target.X, target.Y);
+        context.Effect(figure.Item == "snow_figure" ? "flurry" : "grit", map.Id, target.X + 0.5f, target.Y + 0.4f);
+    }
+
+    /// <inheritdoc />
+    public void NewDay(ISimContext context)
+    {
+        Season season = context.State.World.Season;
+
+        foreach (MapState map in context.State.Maps.Values)
+        {
+            // The tide takes every castle, and a snowman stands for as long as snow lies where it was built.
+            foreach (Cell cell in map.Objects.Where(pair => pair.Value.Kind == ObjectKind.Figure
+                && (pair.Value.Item == "sand_castle" || !map.SnowLies(map.CellAt(pair.Key), season))).Select(pair => map.CellAt(pair.Key)).ToList())
+            {
+                Topple(context, map, cell);
+            }
+
+            foreach (MapObject store in map.Objects.Values.Where(found => found.Contents is not null))
+            {
+                for (int slot = 0; slot < store.Contents!.Count; slot++)
+                {
+                    if (store.Contents[slot]?.Item is "snowball" or "wet_sand")
+                    {
+                        store.Contents[slot] = null;
+                        context.Touch(map);
+                    }
+                }
+            }
+        }
+
+        context.State.Drops.RemoveAll(drop => drop.Item is "snowball" or "wet_sand");
+
+        foreach (PlayerState player in context.State.Players.Values)
+        {
+            player.Pelted.Clear();
+
+            for (int slot = 0; slot < player.Inventory.Count; slot++)
+            {
+                if (player.Inventory[slot]?.Item is "snowball" or "wet_sand")
+                {
+                    player.Inventory[slot] = null;
+                }
+            }
+        }
+    }
+
+    private bool Clear(MapState map, Cell target)
+        => map.ObjectAt(target) is null && map.SoilAt(target) is null && map.BuildingAt(target) is null;
+
+    private bool Peopled(ISimContext context, MapState map, Cell target)
+        => context.Active.Any(other => other.Map == map.Id && other.Stands(target))
+            || context.State.Villagers.Values.Any(villager => villager.Arrived && villager.Map == map.Id && new Cell((int)villager.X, (int)villager.Y) == target);
+
+    private void Heap(ISimContext context, PlayerState player, MapState map, Cell target, MapObject figure, string material)
+    {
+        if (figure.Health >= finished)
+        {
+            context.Toast(player.Id, "That one is finished.");
+            return;
+        }
+
+        player.Inventory.Remove(material);
+        figure.Health++;
+        context.Touch(map, target);
+        context.Sound("build", map.Id, target.X, target.Y);
+        context.Effect(material == "snowball" ? "flurry" : "grit", map.Id, target.X + 0.5f, target.Y + 0.5f);
+
+        if (figure.Health < finished)
+        {
+            return;
+        }
+
+        context.State.World.Count(figure.Item == "snow_figure" ? "snowmen" : "castles");
+        context.Toast(null, $"{player.Name} finished a {(figure.Item == "snow_figure" ? "snowman" : "sandcastle")}.");
+        context.Effect("heart", map.Id, target.X + 0.5f, target.Y - 0.5f);
+    }
+
+    private void Throw(ISimContext context, PlayerState player, MapState map, Cell target)
+    {
+        float fromX = player.X;
+        float fromY = player.Y - 0.2f;
+        float acrossX = target.X + 0.5f - fromX;
+        float acrossY = target.Y + 0.5f - fromY;
+        float length = MathF.Sqrt((acrossX * acrossX) + (acrossY * acrossY));
+
+        if (length < 0.01f)
+        {
+            return;
+        }
+
+        player.Inventory.Remove("snowball");
+        player.Activity = PlayerActivity.Swinging;
+        player.ActivitySeconds = 0.3f;
+        player.Moving = false;
+        context.Sound("swing", map.Id, player.X, player.Y);
+        Cell own = new((int)player.X, (int)player.Y);
+        float x = fromX;
+        float y = fromY;
+
+        for (int step = 2; step <= 24; step++)
+        {
+            x = fromX + (acrossX / length * step * 0.25f);
+            y = fromY + (acrossY / length * step * 0.25f);
+            Cell passed = new((int)MathF.Floor(x), (int)MathF.Floor(y));
+
+            if (Struck(context, player, map, x, y) || (passed != own && map.IsBlocked(passed) && map.GroundAt(passed) != Ground.Water))
+            {
+                break;
+            }
+        }
+
+        context.Effect("flurry", map.Id, x, y);
+    }
+
+    private bool Struck(ISimContext context, PlayerState thrower, MapState map, float x, float y)
+    {
+        PlayerState? friend = context.Active.FirstOrDefault(other => other != thrower && other.Map == map.Id
+            && other.Activity is not (PlayerActivity.Downed or PlayerActivity.Sleeping) && Touches(x, y, other.X, other.Y));
+
+        if (friend is not null)
+        {
+            context.Toast(thrower.Id, $"You got {friend.Name}!");
+            context.Toast(friend.Id, $"{thrower.Name} got you with a snowball!");
+            return true;
+        }
+
+        VillagerState? villager = context.State.Villagers.Values.FirstOrDefault(other => other.Arrived && other.Map == map.Id && Touches(x, y, other.X, other.Y));
+
+        if (villager is null)
+        {
+            return false;
+        }
+
+        villager.Bubble = "Ha! I'll get you for that!";
+        villager.BubbleSeconds = 4;
+
+        // A game of it warms a friendship a little, once a day.
+        if (thrower.Pelted.Add(villager.Id))
+        {
+            social.Befriend(thrower, villager.Id, 5);
+        }
+
+        return true;
+    }
+
+    private bool Touches(float x, float y, float atX, float atY)
+        => MathF.Abs(x - atX) < 0.55f && MathF.Abs(y - atY + 0.3f) < 0.7f;
+}

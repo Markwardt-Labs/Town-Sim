@@ -78,6 +78,7 @@ Star shards sell, count in the collection and make fine presents. With Ione livi
 - Two more things work on tilled soil, also sold and taught by Marigold. Mulch leaves ground that was damp one day still damp the next as often as not. Bone meal brings an unripe crop a day further on, once for each planting.
 - A felled oak or pine sometimes drops an acorn or a pinecone. Use it on settlement grass or dirt to sow that tree, which comes up in four days, ready for a tapper or the axe.
 - Axe: trees give wood and sap, bushes give fiber and (outside winter) blackberries. Pickaxe: rocks give stone, ore and coal. Swinging any tool but the rod, net and bow cuts weeds for fiber. The axe or pickaxe also picks placed things back up.
+- Wild finds left unpicked go over when the season changes, apart from black pearls, and the new season's begin to come up.
 - Patches of disturbed ground outdoors can be dug with the hoe, mostly for relics, otherwise amethyst, topaz, ore or coal.
 - Sell by holding an item at the shipping bin beside your home, which takes the whole stack, or through a villager's shop. Money is shared.
 - Fish by using the rod near water. When something bites, hold the reel button to raise the green bar and release to let it fall, keeping it over the fish until the gauge fills. Bait halves the wait and is used up only when something bites.
@@ -93,6 +94,16 @@ Birds and rabbits on the farm and in the forest, birds on Frostpeak, frogs by th
 ## Insects
 
 Swing a bug net (Marigold sells it) at an insect to catch it. Walking close sends it flying, so swing from a step away. Which of the 18 kinds are out depends on the season, hour and area, and rain or storms keep them away outside the mine. Each area (the whole mine counting as one) gives at most 10 catches a day, and nobody is sold a second net or bow. The journal's field guide shows where and when each is found, naming those you have caught. Netting raises Foraging, and insects can be sold or given as gifts.
+
+## Snow and sand
+
+With an empty hand, interact with clear ground to take up a handful: a **snowball** where snow lies (grass in winter, and the snows of Frostpeak in any season), or **wet sand** on a beach (not in winter, except on Gull Isle). Twenty is as many as you can carry, and nothing of either lasts the night.
+
+- Use a snowball on clear snow beside you (not in a doorway or beside an exit) to start a **snowman**, and twice more on it to finish. Anyone may add to anyone's. Interact with a finished one while holding a hat to dress it, and empty handed to take the hat back.
+- Use a snowball farther off, or on someone, to **throw** it, at the mouse pointer however far (straight ahead with keys or a gamepad). Friends are told who got them. A villager takes it in good part, and warms to you a little the first time each day.
+- Wet sand heaps into a **sandcastle** the same way, in three goes.
+
+A snowman stands as long as snow lies under it, so one on grass melts when winter ends and one on Frostpeak's snow stays; the tide takes every sandcastle overnight. An axe, pickaxe or bomb knocks either down sooner, and a snowman makes way for a new building, the merchant's cart or the town's new decorations. A hat is always left lying. Pedestals take neither snow nor sand. Ten finished snowmen and ten sandcastles are achievements.
 
 ## Animals, machines and fruit trees
 
@@ -220,6 +231,28 @@ Some meals also give a boost for three game hours, one at a time, shown under th
 | Might | Pumpkin pie, stuffed pepper, cheesecake, lobster dinner, garlic bread, borscht, sushi, truffle pasta, bruschetta, beet salad, rye bread, yam pie, sunfruit tart, pineapple rice, urchin roll | Stronger weapons |
 | Angler | Fish stew, fish taco, mussel soup, grilled char, caviar toast, quail nest noodles, lemon tart, seafood paella, poppy seed cake, smelt fry | Easier fishing |
 | Miner | Mushroom soup, chowder, cranberry sauce, oyster stew, kale soup, rice pudding, mushroom risotto, cornbread, burbot chowder | Rocks break faster, extra ore |
+
+## The supper service
+
+Once the tavern stands and Juniper lives there, anyone can open a supper once a day between 17:00 and 22:00, with the button at the top of Juniper's counter (interact with the tavern door). Friends join through the same door while it runs, and nothing can be placed or swung inside, though the hearth cooks like any fireplace. There is no supper on a festival day.
+
+Diners take seats, each with a card over their head showing the dish they want and a bar for their patience. Cook, carry the dishes in your pack and interact with a diner to serve; the card turns green when you hold what they want. The board of fare is chalked up each morning from food the settlement can come by, shown at the counter and in the journal, so there is time to cook ahead. Residents (but not one walking with you) and passing travellers dine, and a resident you serve warms to you. While they are at table they can only be served, not chatted to.
+
+- A dish pays what selling it would, plus a tip: more for a finer dish, for quick service and for a streak with nobody walking out.
+- Tips come from a jar that fills once a night (120g at first, 420g at the best, plus 40g for each extra player in the room). A dish that a shop or cart sells ready, or the makings of, never pays more than that costs.
+- A first supper has six diners and each rank adds two; every extra player in the room adds three, brings them in faster and shortens their patience a little.
+- Nobody comes in after 1:00. With no player in the room for half a minute, Juniper calls last orders, and the day's end closes up too.
+
+Each diner fed earns the tavern renown, two if served while more than half their patience is left.
+
+| Rank | Renown | Reward |
+| --- | --- | --- |
+| Roadside Table | 0 | Three dishes on the board |
+| Local Favorite | 20 | A supper board to put up |
+| Valley Table | 60 | A fourth dish, a maitre d's cap for each player who serves, and Juniper's hearth pie |
+| Famous Hearth | 140 | A fifth dish and a candelabra that lights the night |
+
+A reward you have no room for is handed over the next time you serve with a slot free.
 
 ## Sunpetals
 
@@ -389,6 +422,7 @@ Wear a hat from the pack and take it off there. It is worn alongside a ring, and
 - The Barrow King leaves a barrow crown the same way.
 - A sunken chest can hold a pirate hat.
 - Juniper sells a party hat, and the travelling merchant sometimes has a top hat or a bandana.
+- The supper service earns a maitre d's cap once the tavern is a Valley Table.
 - Tamsin teaches the sun veil, sewn at a workbench from 5 serpent scales and 1 cloth.
 - The wardens' tallies send a slime cap, bat hood, skull mask and frog hat.
 
@@ -408,7 +442,7 @@ A villager is noticed on the first morning after their condition is met and move
 | Sable, warden | Fall 21 | The forest is open (fallen log cleared) | Swords, the spear, the bow and arrows, potions and bread, the warden's arena, no more slimes at night |
 | Finn, fisher | Summer 5 | The broken bridge is repaired | Bait, easier fishing, crab pots, aquariums, the fish smoker and fish pond, chowder, fish taco and sushi, the causeway and the sailboat |
 | Elowen, herbalist | Spring 22 | The forest is open and 8 wild things have been foraged | Potion, mushroom log and linen boot recipes, potions, the sunken boardwalk, sometimes double forage |
-| Juniper, innkeeper | Summer 19 | Four villagers live here and the well is built | Meal (caviar toast among them) and garden gnome recipes, hot meals, party hats, lantern pendants, easels and pianos, shop at the tavern door |
+| Juniper, innkeeper | Summer 19 | Four villagers live here and the well is built | Meal (caviar toast among them) and garden gnome recipes, hot meals, party hats, lantern pendants, easels and pianos, shop at the tavern door and the evening supper service |
 | Cassius, scholar | Winter 24 | Floor 5 of the mine has been reached | The thorn ward, the barrow door, scarab ring and khopesh, the collection, crops sometimes gaining an extra day of growth, lantern pendants, globes |
 | Hazel, rancher | Spring 17 | Marigold lives here and 12 crops have been harvested | Coop and barn, the stable, animals, hay and hay bales, omelet and cheesecake |
 | Tamsin, tinker | Summer 26 | Bram lives here and 3 metal bars have been smelted | Machines, copper bars, coal, grandfather clocks |
@@ -587,7 +621,7 @@ Every seventh day (the 7th, 14th, 21st and 28th of a season) a judge scores the 
 
 - The five best different things on show count. Each earns 1 to 4 points by what it is worth (under 100g, under 300g, under 1000g, or more), and each different sort among them (gem, fish, food, artisan good and so on) adds 1.
 - Anything that stood on show at the last one, counted or not, earns only 1 point and no sort, so change the display to keep winning.
-- 10 points win a bronze rosette and 100g, 15 silver and 250g, 20 gold and 500g. The first gold also brings a show rosette to put up (by mail if your pack is full), and three golds are an achievement.
+- 10 points win a bronze rosette and 100g, 15 silver and 250g, 20 gold and 500g. The first gold also brings a show rosette to put up (by mail if your pack is full), which cannot be sold, and three golds are an achievement.
 - Showing costs nothing and what is on a pedestal stays yours.
 
 ## Timed runs
@@ -597,7 +631,7 @@ Craft a starting post at a workbench and set it down anywhere outdoors but the v
 - Everyone running from the same post that day runs the same course, and the day's best time and its holder are shown at the start, runs and rides ranked apart. Each post has its own course, laid again the next day.
 - On foot or on horseback, each with its own medal times. Changing between the two ends the run, as do touching the post again, picking the post up, leaving the map (by any shortcut too), being knocked down, going to bed or taking far too long.
 - A bronze medal pays 40g, silver 80g and gold 150g into the shared money. Each player is paid once a day for their best medal, so a better one later pays the difference; farmers joining from the same computer count as one.
-- Your first gold brings a racing trophy to set wherever you like.
+- Your first gold brings a racing trophy to set wherever you like. It cannot be sold.
 - A post boxed in too tightly for a course says so.
 
 ## The forest shrine
@@ -641,7 +675,7 @@ The camp becomes a **hamlet** with two villagers and a cabin, a **village** with
 
 ## The travelling merchant
 
-Once anyone has moved in, a merchant sets up a cart on the plaza on the 5th and 6th day of every week, shown in the calendar. Each visit offers six things, one of each for the whole settlement, including some no shop sells. The merchant stays away if there is no clear room for the cart.
+Once anyone has moved in, a merchant sets up a cart on the plaza on the 5th and 6th day of every week, shown in the calendar. Each visit offers six things, one of each for the whole settlement, including some no shop sells. The merchant stays away if there is no clear room for the cart, though a snowman gives way to it.
 
 ## Requests, bounties and the collection
 
@@ -687,7 +721,7 @@ Twelve books of the valley's old library are scattered through its work, and eac
 
 ## Achievements
 
-The settlement has 56 achievements for harvests, fishing, foraging, monsters, mine depth, the cave wyrm, yetis, reef sharks, sea pearls, gem settings, the Barrow King, farm stand sales, machine goods, animal goods, fruit, requests, sales, giant crops, geodes, petting, insects, winning the Anglers' Cup, every message in a bottle, the shrine, errands, sunken chests, secrets heard, the founders' journal, every kind of fish, settlement orders, crawling floors cleared, festivals, skill mastery, cooking, trade runs, wishes, lost property returned, days spent with neighbors, cross-bred flowers, buried treasure, gold medals at starting posts, lava quenched, lava salamanders felled, good brews bottled, filling the brew book, finding every lost book, gold rosettes at the Valley Show, colours of slime raised and waves won in the arena. Each pays 300g to 5000g once. The journal lists them with their progress.
+The settlement has 60 achievements for harvests, fishing, foraging, monsters, mine depth, the cave wyrm, yetis, reef sharks, sea pearls, gem settings, the Barrow King, farm stand sales, machine goods, animal goods, fruit, requests, sales, giant crops, geodes, petting, insects, winning the Anglers' Cup, every message in a bottle, the shrine, errands, sunken chests, secrets heard, the founders' journal, every kind of fish, settlement orders, crawling floors cleared, festivals, skill mastery, cooking, trade runs, wishes, lost property returned, days spent with neighbors, cross-bred flowers, buried treasure, gold medals at starting posts, lava quenched, lava salamanders felled, good brews bottled, filling the brew book, finding every lost book, building snowmen and sandcastles, gold rosettes at the Valley Show, diners fed and a supper with nobody turned away hungry, colours of slime raised and waves won in the arena. Each pays 300g to 5000g once. The journal lists them with their progress.
 
 ## Festivals
 

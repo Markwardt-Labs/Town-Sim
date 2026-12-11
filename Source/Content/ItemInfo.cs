@@ -15,6 +15,9 @@ internal sealed record ItemInfo
     /// <summary>Gets the money paid when sold; zero cannot be sold.</summary>
     public int Price { get; init; }
 
+    /// <summary>Gets a value indicating whether it is an award won only once, which is never bought whatever its worth.</summary>
+    public bool IsAward { get; init; }
+
     /// <summary>Gets the energy restored when eaten.</summary>
     public int Energy { get; init; }
 

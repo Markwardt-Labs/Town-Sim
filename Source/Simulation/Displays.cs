@@ -37,6 +37,11 @@ internal sealed class Displays : IDisplays
 
             pedestal.Text = null;
         }
+        else if (player.Held is "snowball" or "wet_sand")
+        {
+            context.Toast(player.Id, "That would not last on show.");
+            return;
+        }
         else if (player.Held is { } held && context.Catalog.Items[held].Kind != ItemKind.Tool)
         {
             pedestal.Text = held;

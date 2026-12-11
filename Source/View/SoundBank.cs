@@ -84,6 +84,8 @@ internal sealed class SoundBank : ISoundBank
                 "horse" => (520, 240, 0.4f, 0.3f),
                 "starfall" => (1800, 400, 0.45f, 0.15f),
                 "gong" => (190, 150, 0.9f, 0.12f),
+                "bell" => (1320, 1300, 0.28f, 0),
+                "huff" => (320, 110, 0.3f, 0.55f),
                 _ => (400, 400, 0.06f, 0),
             };
             effects[name] = sound = name.StartsWith("song_", StringComparison.Ordinal)

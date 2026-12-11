@@ -32,6 +32,10 @@ Lava only ever gives way during the day, so ground once walked stays open, and i
 
 The arena is a walled yard of sand entered through a gate building at the east end of the forest road, which only opens once Sable has arrived. It counts as indoors (`MapState.IsIndoors`) for the same reasons as the reef, and nothing can be placed on it. Its enemy gates, gong and strongbox are fixed, so a bout never finds them built over.
 
+## The dining room
+
+The tavern's supper has an indoor map of its own with fixed tables, entered by the tavern door only while a service runs (the door opens the shop otherwise). Nothing can be placed or swung there, so a seat is never built over.
+
 ## Obstacles
 
 Each gated way (out of the settlement, from the river to the coast, from the coast to the dunes and to the isle, from the forest to the highlands and the marsh, from the highlands up to Frostpeak and from the isle up the volcano) is two warp tiles with two obstacle objects in front, the border or the sea making them the only way through. The dunes' cacti block, so their buried road, bare of everything, keeps the way to the caravan stall and the far chest open on every seed; the isle's winding sand tracks do the same from its landing to every shore, and Frostpeak's trodden tracks to its lake, spring and chest. One of the pair draws the picture. Clearing removes both, and mending the sailboat also leaves it moored beside the jetty.
@@ -42,7 +46,7 @@ The home's floor and walls are not part of its map: `WorldFacts` holds the chose
 
 ## Older saves
 
-`WorldUpgrade` generates the maps afresh to take what a save lacks: named places, villagers (clearing wild growth where they will camp), the coast, highlands, marsh, dunes, isle, Frostpeak, reef and volcano, the isle's dive raft, pier and causeway, the passages to them from the river, the forest, the coast, the highlands and the isle, and the barrow's doorway in the dunes (crab pots in the way of the caravan road or the longer jetty stay in the water), the forest shrine with its path, and the arena with its gate. Anything players placed or planted where these go is moved aside, as is a farmer saved where the boulders before the volcano now lie. Woods that earlier versions let grow without end are cut back to the room the map has, sparing trees with something set beside them.
+`WorldUpgrade` generates the maps afresh to take what a save lacks: named places, villagers (clearing wild growth where they will camp), the coast, highlands, marsh, dunes, isle, Frostpeak, reef and volcano, the isle's dive raft, pier and causeway, the passages to them from the river, the forest, the coast, the highlands and the isle, and the barrow's doorway in the dunes (crab pots in the way of the caravan road or the longer jetty stay in the water), the forest shrine with its path, the arena with its gate, and the tavern's dining room. Anything players placed or planted where these go is moved aside, as is a farmer saved where the boulders before the volcano now lie. Woods that earlier versions let grow without end are cut back to the room the map has, sparing trees with something set beside them.
 
 ## Walking
 

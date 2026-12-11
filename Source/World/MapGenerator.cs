@@ -71,6 +71,11 @@ internal interface IMapGenerator
     /// <returns>The map.</returns>
     MapState Arena();
 
+    /// <summary>Lays out the tavern's dining room, with its stove, counter and tables.</summary>
+    /// <param name="outside">Where its door leads.</param>
+    /// <returns>The map.</returns>
+    MapState TavernRoom(Cell outside);
+
     /// <summary>Builds one floor of the mine.</summary>
     /// <param name="floor">The depth, from 1.</param>
     /// <param name="seed">The seed of this visit.</param>
@@ -501,6 +506,51 @@ internal sealed class MapGenerator : IMapGenerator
 
         Exit(map, [new(45, 18), new(45, 19)], "volcano", new Cell(2, 16), [new(42, 18), new(42, 19)], "craterpath");
         Unwall(map);
+        return map;
+    }
+
+    /// <inheritdoc />
+    public MapState TavernRoom(Cell outside)
+    {
+        MapState map = Blank("tavern_room", 20, 13, Ground.Void);
+        Fill(map, 1, 0, 18, 2, Ground.Wall);
+        Fill(map, 1, 2, 18, 10, Ground.Floor);
+        Fill(map, 9, 12, 2, 1, Ground.Floor);
+        map.Warps.Add(new Warp { From = new Cell(9, 12), Map = "settlement", To = outside });
+        map.Warps.Add(new Warp { From = new Cell(10, 12), Map = "settlement", To = outside });
+        map.Places["spawn"] = new Cell(9, 11);
+        map.Places["middle"] = new Cell(9, 7);
+        map.Places["host"] = new Cell(8, 2);
+
+        Put(map, new Cell(2, 2), ObjectKind.Scenery, "fireplace");
+
+        foreach (int column in (int[])[6, 7, 8, 9, 10])
+        {
+            Put(map, new Cell(column, 3), ObjectKind.Scenery, "tavern_counter");
+        }
+
+        Put(map, new Cell(13, 2), ObjectKind.Scenery, "shelf");
+        Put(map, new Cell(16, 2), ObjectKind.Scenery, "barrel");
+        Put(map, new Cell(17, 2), ObjectKind.Scenery, "barrel");
+
+        // Two chairs to a table, numbered across and then down: the even seat of a pair is on the left.
+        int seat = 0;
+
+        foreach (int row in (int[])[5, 9])
+        {
+            foreach (int column in (int[])[4, 9, 14])
+            {
+                Put(map, new Cell(column, row), ObjectKind.Scenery, "tavern_table");
+
+                foreach (int side in (int[])[-1, 1])
+                {
+                    Cell chair = new(column + side, row);
+                    Put(map, chair, ObjectKind.Scenery, "tavern_chair");
+                    map.Places["seat_" + seat++] = chair;
+                }
+            }
+        }
+
         return map;
     }
 

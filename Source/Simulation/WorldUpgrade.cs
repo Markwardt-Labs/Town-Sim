@@ -24,6 +24,12 @@ internal sealed class WorldUpgrade(ICatalog catalog, IMapGenerator generator) : 
             farm.Places.TryAdd(name, cell);
         }
 
+        // The tavern's dining room came with its supper service.
+        if (!state.Maps.ContainsKey("tavern_room"))
+        {
+            state.Maps["tavern_room"] = generator.TavernRoom(farm.Places["tavern"]);
+        }
+
         // The star shard joined the collection with Ione: a save from before them that holds all the rest has had its reward.
         if (!state.Villagers.ContainsKey("ione") && catalog.Collectibles.All(item => item is "star_shard" or "pearl" or "doubloon" || state.World.Collection.Contains(item)))
         {

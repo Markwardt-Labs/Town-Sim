@@ -1,0 +1,11 @@
+namespace Markwardt.TownSim;
+
+/// <summary>A traveller who stops at the tavern for supper.</summary>
+internal sealed record SupperGuestInfo
+{
+    /// <summary>Gets the display name.</summary>
+    public required string Name { get; init; }
+
+    /// <summary>Gets the walk sheet they are drawn with.</summary>
+    public required string Sprite { get; init; }
+}

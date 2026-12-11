@@ -18,7 +18,7 @@ Rules call `SimContext.Touch` for a tile or a whole map, and add events for anyt
 
 ## Turning the day
 
-`DayCycle.Advance` runs in an order that matters: crops on the farm and in the greenhouse grow from yesterday's watering (and, outdoors, die if tomorrow's season does not suit them) before the date moves; then old mail is thrown out (never an unread letter with a gift), the weather chosen, then watering by rain, sprinklers and spouses, crows, giant crops, flower crosses and harvest golems; then new wild growth, arrivals, home upgrades, villagers sent home (a husband or wife into the players' home), players woken at home, enemies, bombs, insects and arrows cleared, dungeon floors discarded (with what lay in them; other drops stay, newest 60; a hat left lying is never thrown out, and one underground is carried to the doorstep), villagers' schedules planned, and festivals, birthdays, animals, machines, fruit trees, the merchant, pets, children, the sky, the reef and the volcano (whose lava flows back) given their new day. The last come after the date and weather move, because they depend on today's.
+`DayCycle.Advance` runs in an order that matters: crops on the farm and in the greenhouse grow from yesterday's watering (and, outdoors, die if tomorrow's season does not suit them) before the date moves; then old mail is thrown out (never an unread letter with a gift), the weather chosen, then watering by rain, sprinklers and spouses, crows, giant crops, flower crosses and harvest golems; then new wild growth (on a season's first morning the old season's unpicked finds are cleared first, since they count against the room each map has), arrivals, home upgrades, villagers sent home (a husband or wife into the players' home), players woken at home, enemies, bombs, insects and arrows cleared, dungeon floors discarded (with what lay in them; other drops stay, newest 60; a hat left lying is never thrown out, and one underground is carried to the doorstep), villagers' schedules planned, and festivals, birthdays, animals, machines, fruit trees, the merchant, pets, children, the sky, the reef and the volcano (whose lava flows back) given their new day. The last come after the date and weather move, because they depend on today's.
 
 ## Arrivals
 
@@ -92,7 +92,7 @@ Bottle notes are read in a fixed order and counted in `WorldFacts`. No bottle co
 
 ## The merchant and pets
 
-The merchant's cart is a building added to the settlement for the day, placed only on clear ground so nothing of a player's is moved. What it still sells is in `WorldFacts.Wares`, one of each, and is bought through the same command as a shop's goods.
+The merchant's cart is a building added to the settlement for the day, placed only on ground clear of everything but snowmen, so nothing of a player's is moved. What it still sells is in `WorldFacts.Wares`, one of each, and is bought through the same command as a shop's goods.
 
 What differs between kinds of pet (price, name, where it walks and waits, doorstep presents) is a row in the catalog; each knack is applied by the rule it changes (`Pets`, the crows in `DayCycle`, `Fishing`). Pets walk with the same `Movement` as players. One following a player is set down beside them when they change map or get far away; one whose leader leaves the game goes home. A pet is tended only when the tile interacted with holds nothing else that answers, so paths and lamps do not hide it.
 
@@ -164,6 +164,10 @@ Each is a goal on one of the world's running totals. Every step checks them, so 
 
 `Library.Seek` is called by whatever rule does a kind of work, and counts it on a running total until the book it leads to is found. The count wanted is worked out from the world's seed rather than rolled, so finding a book is certain and seeking one never shifts the chance that other rules draw. Found books live in `WorldFacts.Books`; rules ask it directly, and the few effects that change a character's limits or pace go through `Skills.Refit`, for every character at the moment of finding.
 
+## Snow and sand
+
+`Pastimes` handles both, as one mechanic with two materials. A figure is an object of its own kind (`ObjectKind.Figure`) whose item says which it is and whose health how far it has been built, so no rule that treats placed things as property (reclaiming, moving when a room grows) takes it for one: it gives nothing back when knocked down, and only a hat on it has to be kept. It does not block, so it can never wall anyone in, and whatever needs its tile (a building, the merchant's cart, a town's new decorations) takes it, setting any hat down. Whether snow or sand lies on a tile is asked of `MapState`, which the screen's prompt asks too.
+
 ## The sky
 
 `Sky` decides what happens overhead a day ahead, like the weather, so that it can be foretold: `WorldFacts` holds today's and tomorrow's. The day turn checks the foreseen one against the weather that came (and a forecast changed by the director clears one it has no room for). Each event has fixed hours, and `GameState.Overhead` answers what shows right now, which rules and screens both read so they cannot disagree.
@@ -173,6 +177,12 @@ What the evening does happens once per ten minute span after eight, counted in `
 ## Money that cannot be farmed
 
 Players share the purse, so what would otherwise pay out again for no work is limited: a request pays no more than a shop or the merchant's cart charges for the goods or for what goes into them, an order no more than a shop does, a computer's later characters get no starting seeds and bread, its characters share a day's flag-run prizes and one racing trophy, a festival prize goes once per character and per machine, the Valley Show pays little for what stood on show the week before, and the chests of the mine and the barrow refill weekly.
+
+## The supper
+
+`Supper` runs the tavern's evening from `GameState.Supper`, so a service saved or joined part way carries on as it was. The board of fare is drawn once a day from its own seeded chance and kept to dishes whose makings the settlement can come by (`Obtainable` follows recipes and machines a few steps), falling back on crops that could be sown only when fewer than two qualify. Seated villagers are held out of `VillagerLife` (`SupperState.Holds`) and out of reach of talk until they leave. Rewards go straight into a pack or wait for a later dish: nothing given once is dropped in a room that is shut when the service ends. Crowd size and patience follow the players in the room at each step, never those merely connected.
+
+Money is bounded three ways: the day of the last service is saved, so reloading or rejoining cannot bring a second; a dish pays no more than shipping would, and where it can be had for money (`FarmStand.Cost`) pay and tip together stop at that price; and tips share one nightly jar.
 
 ## Shared costs
 

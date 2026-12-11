@@ -44,7 +44,7 @@ internal interface IActions
 /// <inheritdoc />
 internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing fishing, ISettlement settlement, ISocial social,
     ISkills skills, IRanch ranch, IMachines machines, IOrchard orchard, IFestivals festivals, IQuarry quarry, IBombs bombs,
-    IGiantCrops giants, IPets pets, ICritters critters, IArchery archery, IFamily family, IPages pages, IHoards hoards, IBottles bottles, IKeepsakes keepsakes, IDash dash, IVolcano volcano, IDisplays displays, IAlchemy alchemy, IHutch hutch, ILibrary library, IArena arena) : IActions
+    IGiantCrops giants, IPets pets, ICritters critters, IArchery archery, IFamily family, IPages pages, IHoards hoards, IBottles bottles, IKeepsakes keepsakes, IDash dash, IVolcano volcano, IDisplays displays, IAlchemy alchemy, IHutch hutch, ILibrary library, IArena arena, IPastimes pastimes, ISupper supper) : IActions
 {
     /// <inheritdoc />
     public void Use(ISimContext context, PlayerState player, Cell target)
@@ -121,6 +121,19 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             return;
         }
 
+        // Nothing is swung, sown or set down among the tables.
+        if (map.Id == "tavern_room")
+        {
+            return;
+        }
+
+        // A snowball is thrown at whatever is aimed at, however far.
+        if (item is "snowball" or "wet_sand")
+        {
+            pastimes.Use(context, player, map, target, item, near);
+            return;
+        }
+
         if (!near)
         {
             return;
@@ -184,6 +197,12 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             return;
         }
 
+        // A seat at supper is served before whoever sits in it is talked to.
+        if (supper.Serve(context, player, target))
+        {
+            return;
+        }
+
         if (Greet(context, player, Neighbor(context, player, target, false)))
         {
             return;
@@ -217,9 +236,9 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
 
         if (map.ObjectAt(target) is not { } found)
         {
-            if (!Share(context, player, target) && !Greet(context, player, along))
+            if (!Share(context, player, target) && !Greet(context, player, along) && !pets.Tend(context, player, target))
             {
-                pets.Tend(context, player, target);
+                pastimes.Gather(context, player, map, target);
             }
 
             return;
@@ -274,6 +293,16 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 break;
             case ObjectKind.Board:
                 Open(context, player, SimEventKind.OpenBoard, target);
+                break;
+            case ObjectKind.Figure:
+                if (!pastimes.Dress(context, player, map, target, found) && !Share(context, player, target) && !Greet(context, player, along))
+                {
+                    pets.Tend(context, player, target);
+                }
+
+                break;
+            case ObjectKind.Scenery when found.Item == "tavern_counter":
+                context.Events.Add(new SimEvent { Kind = SimEventKind.OpenShop, Player = player.Id, Text = "juniper" });
                 break;
             case ObjectKind.Scenery when found.Item == "war_gong":
                 arena.Ring(context, player);
@@ -686,6 +715,10 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         {
             hutch.Visit(context, player);
         }
+        else if (building.Id == "tavern" && context.State.Supper.Running)
+        {
+            Travel(context, player, "tavern_room", null);
+        }
         else if (building.Id == "tavern" && context.State.Villagers["juniper"].Arrived)
         {
             context.Events.Add(new SimEvent { Kind = SimEventKind.OpenShop, Player = player.Id, Text = "juniper" });
@@ -880,7 +913,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
     private void Ship(ISimContext context, PlayerState player)
     {
         ItemStack stack = player.Inventory[player.Selected]!;
-        int price = context.Catalog.Items[stack.Item].Price;
+        int price = context.Catalog.Items[stack.Item].IsAward ? 0 : context.Catalog.Items[stack.Item].Price;
 
         if (price <= 0)
         {
@@ -990,6 +1023,12 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             context.Sound("swing", map.Id, player.X, player.Y);
         }
 
+        if (found is { Kind: ObjectKind.Figure } && tool is "axe" or "pickaxe")
+        {
+            pastimes.Topple(context, map, target);
+            return;
+        }
+
         if (found is { Kind: ObjectKind.Weed })
         {
             Break(context, map, target, "weed_cut");
@@ -1094,9 +1133,11 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         }
     }
 
-    // The villager at a tile and in reach, either one about their own day or one out with a farmer.
+    // The villager at a tile and in reach, either one about their own day or one out with a farmer. A diner is only
+    // served, so that none is talked into leaving their seat to come along.
     private VillagerState? Neighbor(ISimContext context, PlayerState player, Cell target, bool following)
         => context.State.Villagers.Values.FirstOrDefault(other => other.Arrived && other.Map == player.Map && (other.Following is not null) == following
+            && context.State.Supper.Diners.All(diner => diner.Villager != other.Id)
             && MathF.Abs(other.X - target.X - 0.5f) < 0.9f && MathF.Abs(other.Y - target.Y - 0.7f) < 1.3f
             && MathF.Abs(other.X - player.X) < 2.2f && MathF.Abs(other.Y - player.Y) < 2.2f);
 

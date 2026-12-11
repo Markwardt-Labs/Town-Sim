@@ -19,7 +19,7 @@ internal interface IMerchant
 }
 
 /// <inheritdoc />
-internal sealed class Merchant : IMerchant
+internal sealed class Merchant(IPastimes pastimes) : IMerchant
 {
     private readonly (string Item, int Price)[] goods =
     [
@@ -66,6 +66,21 @@ internal sealed class Merchant : IMerchant
             return;
         }
 
+        // Snowmen make way for the cart, their hats left in front of it where they can be reached.
+        foreach (Cell cell in Footprint(at))
+        {
+            if (farm.ObjectAt(cell) is { Kind: ObjectKind.Figure } figure)
+            {
+                if (figure.Text is { } worn)
+                {
+                    context.Drop(worn, 1, farm.Id, cell.X + 0.5f, at.Y + 2.5f);
+                    figure.Text = null;
+                }
+
+                pastimes.Topple(context, farm, cell);
+            }
+        }
+
         farm.Buildings.Add(new BuildingState { Id = "merchant", Sprite = "merchant_cart", X = at.X, Y = at.Y, Width = 3, Height = 2 });
         context.Touch(farm);
         List<(string Item, int Price)> left = [.. goods];
@@ -82,6 +97,9 @@ internal sealed class Merchant : IMerchant
 
     // The cart and the step in front of it must be free.
     private bool Clear(MapState farm, Cell corner)
-        => (from y in Enumerable.Range(corner.Y, 3) from x in Enumerable.Range(corner.X, 3) select new Cell(x, y))
-            .All(cell => farm.ObjectAt(cell) is null && farm.SoilAt(cell) is null && farm.BuildingAt(cell) is null && farm.GroundAt(cell) != Ground.Water);
+        => Footprint(corner)
+            .All(cell => farm.ObjectAt(cell) is null or { Kind: ObjectKind.Figure } && farm.SoilAt(cell) is null && farm.BuildingAt(cell) is null && farm.GroundAt(cell) != Ground.Water);
+
+    private IEnumerable<Cell> Footprint(Cell corner)
+        => from y in Enumerable.Range(corner.Y, 3) from x in Enumerable.Range(corner.X, 3) select new Cell(x, y);
 }

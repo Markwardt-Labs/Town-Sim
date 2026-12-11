@@ -452,6 +452,12 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
                 {
                     map.Objects.Remove(map.Index(cell));
 
+                    // A snowman is built over, but its hat is not lost with it.
+                    if (found is { Kind: ObjectKind.Figure, Text: { } worn })
+                    {
+                        context.Drop(worn, 1, map.Id, front.X + 0.5f, front.Y + 0.5f);
+                    }
+
                     if (found.Kind is ObjectKind.Placed or ObjectKind.FruitTree)
                     {
                         Settle(context, map, new Cell(building.X - 1, building.Y + building.Height), found);
@@ -561,8 +567,14 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
 
         foreach ((string item, Cell[] cells) in sets)
         {
-            foreach (Cell cell in cells.Where(cell => map.ObjectAt(cell) is null && map.BuildingAt(cell) is null && map.SoilAt(cell) is null))
+            // A snowman is no reason to go without, though its hat is left where it stood.
+            foreach (Cell cell in cells.Where(cell => map.ObjectAt(cell) is null or { Kind: ObjectKind.Figure } && map.BuildingAt(cell) is null && map.SoilAt(cell) is null))
             {
+                if (map.ObjectAt(cell) is { Text: { } worn })
+                {
+                    context.Drop(worn, 1, map.Id, cell.X + 0.5f, cell.Y + 0.7f);
+                }
+
                 map.Objects[map.Index(cell)] = new MapObject { Kind = ObjectKind.Placed, Item = item, Health = 1 };
             }
         }

@@ -465,6 +465,32 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         screen.All<WorldView>().Single().Map.ShouldBe("mine3");
     }
 
+    /// <summary>Once a neighbor has had the day's or the week's presents, the prompt offers the talk that interacting would bring.</summary>
+    [Test]
+    public void NoGiftIsOfferedToOneWhoHasHadEnough()
+    {
+        Cell cell = game.Meet(player, "rowan");
+        game.Hold(player, "daffodil", 3);
+        player.Facing = Direction.Right;
+        Relationship bond = player.Relationship("rowan");
+
+        bond.GiftedToday = true;
+        Tick();
+        screen.Words().ShouldContain("E: Talk to Rowan");
+
+        (bond.GiftedToday, bond.GiftsThisWeek) = (false, 2);
+        game.World.Day = Enumerable.Range(1, 112).First(day => !game.Services.Catalog.Villager("rowan")!.BornOn(new WorldFacts { Day = day }));
+        Tick();
+        screen.Words().ShouldContain("E: Talk to Rowan");
+
+        // A birthday present is taken whatever the week has already brought.
+        game.World.Day = Enumerable.Range(1, 112).First(day => game.Services.Catalog.Villager("rowan")!.BornOn(new WorldFacts { Day = day }));
+        Tick();
+        screen.Words().ShouldContain("E: Give to Rowan");
+        game.Send(player, CommandKind.Interact, cell);
+        player.Inventory.CountOf("daffodil").ShouldBe(2);
+    }
+
     /// <summary>A real hosted game with the AI off runs on screen and closes cleanly.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]

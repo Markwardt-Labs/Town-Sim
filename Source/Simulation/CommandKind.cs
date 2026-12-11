@@ -137,4 +137,7 @@ internal enum CommandKind
 
     /// <summary>Brew the items named in the text, with commas between, in the cauldron at X, Y.</summary>
     Brew,
+
+    /// <summary>Open the supper service at the tavern.</summary>
+    Supper,
 }

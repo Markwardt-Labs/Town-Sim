@@ -12,6 +12,9 @@ internal sealed class GameState
     /// <summary>Gets or sets the bout in the warden's arena.</summary>
     public ArenaState Arena { get; set; } = new();
 
+    /// <summary>Gets or sets the tavern's bill of fare and supper service.</summary>
+    public SupperState Supper { get; set; } = new();
+
     /// <summary>Gets or sets every player character by identifier.</summary>
     public Dictionary<string, PlayerState> Players { get; set; } = [];
 
