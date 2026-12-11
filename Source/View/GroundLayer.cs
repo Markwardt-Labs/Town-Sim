@@ -98,6 +98,11 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
                     Ground.Seabed => "seabed" + (hash < 30 ? 1 : 0),
                     Ground.Chasm => "chasm",
                     Ground.Vent => "vent" + water,
+                    Ground.Ash => "ash" + (hash < 20 ? 1 : 0),
+                    // A cliff seen from the ground below it shows its face.
+                    Ground.Crag => map.GroundAt(new Cell(x, y + 1)) is Ground.Crag or Ground.Void ? "crag" : "crag_face",
+                    Ground.Lava => "lava" + ((hash + water) % 2),
+                    Ground.Basalt => "basalt" + (hash % 2),
                     Ground.Water => "water" + water,
                     Ground.Stone => "stone_floor",
                     Ground.Floor => "wood_floor",
@@ -131,6 +136,20 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
                         {
                             string edge = ground == Ground.Spring ? "springlip_" : frozen ? "icelip_" : "shore_";
                             Tile(edge + side, cell, Colors.White);
+                        }
+                    }
+                }
+
+                // Lava lies a step down, inside a crust where it meets the ground.
+                if (ground == Ground.Lava)
+                {
+                    foreach ((string side, int dx, int dy) in (ReadOnlySpan<(string, int, int)>)[("n", 0, -1), ("s", 0, 1), ("e", 1, 0), ("w", -1, 0)])
+                    {
+                        Cell beside = new(x + dx, y + dy);
+
+                        if (map.Contains(beside) && map.GroundAt(beside) != Ground.Lava)
+                        {
+                            Tile("lavalip_" + side, cell, Colors.White);
                         }
                     }
                 }

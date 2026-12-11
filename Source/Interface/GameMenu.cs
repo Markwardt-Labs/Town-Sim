@@ -739,7 +739,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
         string thing = services.Catalog.Keepsakes.First(keepsake => keepsake.Villager == owner).Name;
         string where = state.World.LostFound ? "found, and waiting to be given back"
-            : "lost " + (state.World.LostMap switch { "settlement" => "around the farm", "isle" => "on Gull Isle", "coast" => "on the coast", "river" => "by the river", "frostpeak" => "on Frostpeak", "reef" => "on the sunken reef", _ => "in the " + state.World.LostMap });
+            : "lost " + (state.World.LostMap switch { "settlement" => "around the farm", "isle" => "on Gull Isle", "coast" => "on the coast", "river" => "by the river", "frostpeak" => "on Frostpeak", "reef" => "on the sunken reef", "volcano" => "on the volcano", _ => "in the " + state.World.LostMap });
         Note(page, "Lost property", 8, new Color(1, 0.82f, 0.45f));
         Entry(page, "item_keepsake_" + owner, $"{services.Catalog.Villager(owner)!.Name}'s {thing}, {where}");
     }
@@ -877,6 +877,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             "emerald_ring" => "you walk faster",
             "scarab_ring" => "the barrow's traps cannot hurt you",
             "pearl_ring" => "your air lasts half as long again under the sea",
+            "fire_opal_ring" => "quenching lava with your can costs no energy",
             "star_ring" => "your energy slowly returns after eight in the evening",
             _ => "you are luckier at harvest, forage, ore and cooking",
         };
@@ -889,6 +890,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             "ember_boots" => "monsters and bombs hurt you a quarter less",
             "wyrmscale_boots" => "monsters and bombs hurt you a third less and you walk faster",
             "flippers" => "you swim faster and are hurt a little less",
+            "salamander_boots" => "monsters and bombs hurt you nearly a third less and you walk faster",
             "fur_boots" => "monsters and bombs hurt you nearly a third less and you walk a little faster",
             _ => "monsters and bombs hurt you a little less",
         };
@@ -910,6 +912,11 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         // The cart calls too often to be listed day by day without burying everything else.
         int market = Enumerable.Range(world.Day, 7).First(services.Merchant.Calls);
         Entry(page, "merchant_cart", $"The travelling merchant calls two days a week, next {(market == world.Day ? "today" : "on " + world.Date(market))}.");
+
+        if (!state.Villagers.Values.Any(villager => villager.Arrived))
+        {
+            Note(page, "Festivals are held once a neighbor has moved in.");
+        }
 
         for (int day = world.Day; day < world.Day + 28; day++)
         {

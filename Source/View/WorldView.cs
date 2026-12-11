@@ -9,6 +9,9 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
     private readonly Node2D marks = new() { Name = "Marks" };
     private readonly Dictionary<string, Sprite2D> crosses = [];
     private readonly Sprite2D cursor = new() { Centered = false, ZIndex = 1 };
+    private readonly Sprite2D flag = new() { Centered = false, Offset = new Vector2(-7, -22), ZIndex = 1, Visible = false };
+    private readonly Sprite2D following = new() { Centered = false, Offset = new Vector2(-7, -22), ZIndex = 1, Visible = false, Modulate = new Color(1, 1, 1, 0.45f) };
+    private readonly Sprite2D pointer = new() { ZIndex = 2, Visible = false };
     private readonly Dictionary<int, (string Sprite, Sprite2D Node)> objects = [];
     private readonly Dictionary<string, Sprite2D> buildings = [];
     private readonly Dictionary<string, ActorSprite> actors = [];
@@ -57,6 +60,11 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
         AddChild(cursor);
         AddChild(sorted);
         sorted.AddChild(wild);
+        flag.Texture = following.Texture = art.Get("race_flag");
+        pointer.Texture = art.Get("dash_arrow");
+        sorted.AddChild(flag);
+        sorted.AddChild(following);
+        AddChild(pointer);
         AddChild(light);
         AddChild(camera);
         camera.MakeCurrent();
@@ -98,6 +106,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
             "blast" => ("fx_blast", Vector2.Zero, 0.35f, 1),
             "starfall" => ("fx_star", new Vector2(-70, 150), 0.6f, 1),
             "note" => ("fx_note", new Vector2(0, -12), 1f, 1),
+            "steam" => ("fx_steam", new Vector2(0, -16), 0.9f, 3),
             _ => ("fx_leaf", new Vector2(0, 8), 0.3f, 2),
         };
 
@@ -170,6 +179,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
         DrawArrows(state);
         DrawExtras(state, map);
         DrawMarks(state);
+        DrawCourse(self);
         wildlife.Step(wild, state, map, delta);
         Frame(map, self);
         Shade(state, map);
@@ -177,7 +187,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
 
     private void Clear()
     {
-        foreach (Node child in sorted.GetChildren().Where(child => child != wild))
+        foreach (Node child in sorted.GetChildren().Where(child => child != wild && child != flag && child != following))
         {
             child.QueueFree();
         }
@@ -241,7 +251,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
                 Sprite2D node = Standing(name, feet);
                 objects[index] = (name, node);
 
-                if (name is "torch" or "campfire" or "fireplace" or "lantern_post" or "lamp_post" or "floor_lamp" or "brass_lamp" or "waystone" or "jack_o_lantern" or "brazier" or "star_lamp" or "ice_lantern" or "jelly_lamp" or "item_star_shard")
+                if (name is "torch" or "campfire" or "fireplace" or "lantern_post" or "lamp_post" or "floor_lamp" or "brass_lamp" or "waystone" or "jack_o_lantern" or "brazier" or "star_lamp" or "ice_lantern" or "jelly_lamp" or "lava_lamp" or "fumarole" or "item_star_shard")
                 {
                     // A fallen shard only glimmers.
                     PointLight2D lamp = new() { Texture = glow, TextureScale = name == "item_star_shard" ? 0.35f : 1, Position = new Vector2(0, -10), Energy = 0 };
@@ -587,6 +597,29 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
         }
     }
 
+    // The flag to make for stands bright, the one after it faintly, and an arrow shows the way from the runner.
+    private void DrawCourse(PlayerState self)
+    {
+        DashState? run = self.Dash?.Map == shownMap ? self.Dash : null;
+        flag.Visible = run is not null && run.Next < run.Flags.Count - 1;
+        following.Visible = run is not null && run.Next < run.Flags.Count - 2;
+        pointer.Visible = false;
+
+        if (run is null || run.Next >= run.Flags.Count)
+        {
+            return;
+        }
+
+        Vector2 At(Cell cell) => new((cell.X * 16) + 8, (cell.Y * 16) + 13);
+        flag.Position = At(run.Flags[run.Next]);
+        following.Position = At(run.Flags[Math.Min(run.Next + 1, run.Flags.Count - 1)]);
+        Vector2 feet = new(self.X * 16, (self.Y * 16) - 6);
+        Vector2 way = At(run.Flags[run.Next]) - new Vector2(0, 8) - feet;
+        pointer.Visible = way.Length() > 40;
+        pointer.Rotation = way.Angle();
+        pointer.Position = feet + (way.Normalized() * 22);
+    }
+
     private void DrawCritters(GameState state)
     {
         HashSet<int> seen = [];
@@ -744,6 +777,12 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
             if (state.World.Weather is Weather.Rain or Weather.Storm)
             {
                 color *= new Color(0.72f, 0.76f, 0.9f);
+            }
+
+            // The glow of the lava keeps the volcano warm, and never quite dark.
+            if (map.Id == "volcano")
+            {
+                color = color.Lerp(new Color(1, 0.7f, 0.55f), 0.35f);
             }
 
             // The northern lights wash the night with green.

@@ -77,4 +77,16 @@ internal enum Ground : byte
 
     /// <summary>A crack in the sea floor that gives off bubbles of air.</summary>
     Vent,
+
+    /// <summary>The warm ash of the volcano's slopes.</summary>
+    Ash,
+
+    /// <summary>The volcano's bare cliffs, which block the way.</summary>
+    Crag,
+
+    /// <summary>Molten rock, which blocks the way until it is quenched with a watering can.</summary>
+    Lava,
+
+    /// <summary>Lava that has been cooled to black stone, which can be walked.</summary>
+    Basalt,
 }

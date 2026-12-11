@@ -88,6 +88,13 @@ internal sealed class WorldUpgrade(ICatalog catalog, IMapGenerator generator) : 
         }
 
         Moor(state);
+
+        if (!state.Maps.ContainsKey("volcano"))
+        {
+            state.Maps["volcano"] = generator.Volcano(state.World.Seed);
+        }
+
+        Pave(state);
         Thin(state);
 
         // Skills mastered before masteries were tallied still count towards the achievement.
@@ -335,6 +342,62 @@ internal sealed class WorldUpgrade(ICatalog catalog, IMapGenerator generator) : 
         isle.Buildings.Add(raft);
         isle.Places["pier"] = fresh.Places["pier"];
         isle.Places["surface"] = fresh.Places["surface"];
+    }
+
+    // The causeway to the volcano had not been found off the island's east shore yet.
+    private void Pave(GameState state)
+    {
+        if (!state.Maps.TryGetValue("isle", out MapState? isle) || isle.Warps.Any(warp => warp.Map == "volcano"))
+        {
+            return;
+        }
+
+        MapState fresh = generator.Isle(state.World.Seed);
+        isle.Warps.AddRange(fresh.Warps.Where(warp => warp.Map == "volcano"));
+        bool Road(Cell cell) => cell.X is >= 39 and <= 45 && cell.Y is 18 or 19;
+
+        foreach (Cell cell in from y in Enumerable.Range(18, 2) from x in Enumerable.Range(39, 7) select new Cell(x, y))
+        {
+            // Whatever the players put, planted or were sent in the way is set down elsewhere, and a crab pot stays in the water.
+            if (isle.ObjectAt(cell) is { Kind: ObjectKind.Placed, Item: "crab_pot" } pot)
+            {
+                Refloat(isle, pot, cell, Road);
+            }
+            else if (isle.ObjectAt(cell) is { Kind: ObjectKind.Placed or ObjectKind.FruitTree or ObjectKind.Sapling or ObjectKind.Treasure or ObjectKind.Keepsake or ObjectKind.Forage } kept)
+            {
+                MoveAside(isle, kept, cell, free => !Road(free));
+            }
+
+            isle.Objects.Remove(isle.Index(cell));
+            isle.SetGround(cell, Ground.Basalt);
+
+            if (fresh.ObjectAt(cell) is { Kind: ObjectKind.Obstacle } barrier)
+            {
+                isle.Objects[isle.Index(cell)] = barrier;
+            }
+        }
+
+        // Anyone saved on the east edge of the beach would wake inside the boulders, or be set down past them.
+        foreach (PlayerState player in state.Players.Values.Where(player => player.Map == isle.Id && (player.Stands(new Cell(42, 18)) || player.Stands(new Cell(42, 19)))))
+        {
+            (player.X, player.Y) = (41.5f, player.Y < 19 ? 18.6f : 19.6f);
+        }
+
+        // A lost keepsake is looked for where it is noted to lie.
+        if (state.World.LostMap == isle.Id && isle.Objects.Where(pair => pair.Value.Kind == ObjectKind.Keepsake).Select(pair => (int?)pair.Key).FirstOrDefault() is { } lost)
+        {
+            state.World.LostCell = lost;
+        }
+
+        // A treasure marked where the boulders now stand could never be dug up.
+        foreach (TreasureState hunt in state.Players.Values.Select(player => player.Treasure).OfType<TreasureState>().Where(hunt => hunt.Map == "isle" && Road(new Cell(hunt.X, hunt.Y))))
+        {
+            Cell open = Enumerable.Range(0, isle.Width * isle.Height)
+                .Select(isle.CellAt)
+                .Where(free => !Road(free) && isle.GroundAt(free) == Ground.Sand && isle.ObjectAt(free) is null && isle.BuildingAt(free) is null)
+                .MinBy(free => ((free.X - hunt.X) * (free.X - hunt.X)) + ((free.Y - hunt.Y) * (free.Y - hunt.Y)));
+            (hunt.X, hunt.Y) = (open.X, open.Y);
+        }
     }
 
     private void Refloat(MapState map, MapObject pot, Cell near, Func<Cell, bool> taken)

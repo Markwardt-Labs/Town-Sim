@@ -9,6 +9,9 @@ internal sealed record CellUpdate
     /// <summary>Gets the tile index.</summary>
     public required int Index { get; init; }
 
+    /// <summary>Gets what the tile is now made of.</summary>
+    public required Ground Ground { get; init; }
+
     /// <summary>Gets the object now there, or null.</summary>
     public MapObject? Object { get; init; }
 

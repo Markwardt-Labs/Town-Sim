@@ -88,7 +88,7 @@ Star shards sell, count in the collection and make fine presents. With Ione livi
 
 ## Wildlife
 
-Birds and rabbits on the farm and in the forest, birds on Frostpeak, frogs by the river and marsh, gulls on the coast, parrots and gulls on Gull Isle and lizards in the dry places go about their business and make off when you walk up. Birds roost after dark, and frogs and lizards sleep through winter. They are only to look at.
+Birds and rabbits on the farm and in the forest, birds on Frostpeak, frogs by the river and marsh, gulls on the coast, parrots and gulls on Gull Isle and lizards in the dry places go about their business and make off when you walk up. Birds roost after dark, and frogs and lizards sleep through winter, except the volcano's lizards. They are only to look at.
 
 ## Insects
 
@@ -195,10 +195,10 @@ Some meals also give a boost for three game hours, one at a time, shown under th
 
 | Boost | Meals | Effect |
 | --- | --- | --- |
-| Speed | Berry tart, honey pancakes, fruit salad, maple candy, carrot cake, goat cheese salad, deviled quail eggs, a cup of coffee, green tea, blueberry muffin, oat cookies, honey rice cakes | Walk faster |
-| Might | Pumpkin pie, stuffed pepper, cheesecake, lobster dinner, garlic bread, borscht, sushi, truffle pasta, bruschetta, beet salad, rye bread, yam pie | Stronger weapons |
-| Angler | Fish stew, fish taco, mussel soup, grilled char, caviar toast, quail nest noodles, lemon tart, seafood paella, poppy seed cake | Easier fishing |
-| Miner | Mushroom soup, chowder, cranberry sauce, oyster stew, kale soup, rice pudding, mushroom risotto, cornbread | Rocks break faster, extra ore |
+| Speed | Berry tart, honey pancakes, fruit salad, maple candy, carrot cake, goat cheese salad, deviled quail eggs, a cup of coffee, green tea, blueberry muffin, oat cookies, honey rice cakes, cactus salad, pineapple smoothie, frostberry pie, pumpkin candy | Walk faster |
+| Might | Pumpkin pie, stuffed pepper, cheesecake, lobster dinner, garlic bread, borscht, sushi, truffle pasta, bruschetta, beet salad, rye bread, yam pie, sunfruit tart, pineapple rice, urchin roll | Stronger weapons |
+| Angler | Fish stew, fish taco, mussel soup, grilled char, caviar toast, quail nest noodles, lemon tart, seafood paella, poppy seed cake, smelt fry | Easier fishing |
+| Miner | Mushroom soup, chowder, cranberry sauce, oyster stew, kale soup, rice pudding, mushroom risotto, cornbread, burbot chowder | Rocks break faster, extra ore |
 
 ## Sunpetals
 
@@ -212,7 +212,7 @@ At zero health you are knocked down for 25 seconds, and another player can help 
 
 The mine goes down floor by floor: breaking rocks uncovers ladders. Copper is found on every floor, iron from floor 4, gold from floor 8 and crystal from floor 10. Rocks sometimes hide gems, more often deeper down: emeralds from floor 4, rubies from 8, diamonds from 10. Entering again starts at the last multiple of five the settlement has reached. Floors 5, 10, 15 and so on hold a treasure chest, which is full again a week after it is opened. Below floor 10 the rock changes, gold and crystal are plentiful, and the monsters are ember slimes, deep shades, spiders and ghosts. A cave wyrm lairs on floor 15, 30 and every fifteenth floor, and returns a week after it falls.
 
-Geodes turn up when rocks and ore are broken in the highlands, on Frostpeak and from mine floor 6 down. Hold one and interact with Orrin to have it cracked for 25g: inside is a gem, ore, coal, crystal or a relic. Orrin takes a held geode to crack, never as a gift.
+Geodes turn up when rocks and ore are broken in the highlands, on Frostpeak, on the volcano and from mine floor 6 down. Hold one and interact with Orrin to have it cracked for 25g: inside is a gem, ore, coal, crystal or a relic. Orrin takes a held geode to crack, never as a gift.
 
 Some floors, from the second down and never a fifth one, are not like the others, and which they are changes with the day:
 
@@ -258,6 +258,9 @@ The journal keeps count of monsters seen off, by anyone. A full tally brings a p
 | Jellyfish | 25 | Amethyst ring |
 | Moray eel | 15 | Gold bar |
 | Reef shark | 10 | Diamond |
+| Magma slime | 25 | Fire opal |
+| Cinder bat | 25 | Ruby |
+| Lava salamander | 15 | Diamond |
 | Barrow mummy | 20 | Gold bar |
 | Frost wolf | 30 | Gold bar |
 | Yeti | 15 | Diamond |
@@ -266,7 +269,7 @@ The journal keeps count of monsters seen off, by anyone. A full tally brings a p
 
 ## Waystones
 
-Cassius teaches how to carve a waystone at a workbench (30 stone, 2 iron bars, 1 amethyst). Stand one anywhere outside the mine, the barrow and the sea, indoors too, and a second somewhere else: interact with either to step to the other, or to any further one you have raised. They are shared by everyone, and the axe or pickaxe takes one up again.
+Cassius teaches how to carve a waystone at a workbench (30 stone, 2 iron bars, 1 amethyst). Stand one anywhere outside the mine, the barrow, the sea and the volcano, indoors too, and a second somewhere else: interact with either to step to the other, or to any further one you have raised. They are shared by everyone, and the axe or pickaxe takes one up again.
 
 ## Treasure maps
 
@@ -278,7 +281,7 @@ Digging disturbed ground or hauling up a sunken chest sometimes brings up a trea
 
 ## Crafting and upgrades
 
-Press R to craft, with **x5** to make up to five batches at once. Bread, salad, other food and potions need a campfire or fireplace nearby (one stands beside your tent). Metal bars need a furnace nearby, and the bench, sprinkler, scarecrow, furnace, machines, great sprinkler, auto petter, rings and decorations (flower pot, flower bed, hay bale, garden gnome, lamp post, bird bath, signpost) need a workbench. Villagers teach further recipes. A lamp post lights up at night.
+Press R to craft, with **x5** to make up to five batches at once. Bread, salad, other food and potions need a campfire or fireplace nearby (one stands beside your tent). Metal bars need a furnace nearby, and the bench, sprinkler, scarecrow, furnace, machines, great sprinkler, auto petter, rings and decorations (flower pot, flower bed, hay bale, garden gnome, lamp post, bird bath, signpost, starting post) need a workbench. Villagers teach further recipes. A lamp post lights up at night.
 
 There are 12 pieces of furniture to buy from villagers and place indoors or out: armchair, dining table, bookshelf, floor lamp, red rug, potted fern, painting on an easel, grandfather clock, piano, aquarium, globe and banner. The floor lamp lights up at night and the rug can be walked over; anything solid needs a spot nobody is standing on. Nothing solid, trees included, can go right in front of a door or where a way from another area comes out. Trade runs bring home three rarer pieces: a silk rug, a brass lamp and a carved screen. Samira teaches how to hang a woven tapestry from alpaca cloth and wood at a workbench. Lark sells a music stand, a lute, a music box and a harp, and teaches a hand drum (15 wood, 2 boar hide) and a wind chime (1 copper bar, 3 shells), both made at a workbench.
 
@@ -298,8 +301,9 @@ Bram teaches rings, each a gem set in a metal bar. Wear one from the pack; only 
 | Scarab | Barrow traps cannot hurt you |
 | Star | 2 energy comes back every ten minutes after 20:00 |
 | Pearl | Air under the sea lasts half as long again |
+| Fire opal | Quenching lava costs no extra energy |
 
-Ione teaches the star ring, made from fallen stars. Cassius teaches the scarab ring (10 scarab shells, 1 gold bar) and the khopesh (1 king's seal, 2 gold bars, 3 spirit ash), both made at a workbench.
+Ione teaches the star ring, made from fallen stars. Cassius teaches the scarab ring (10 scarab shells, 1 gold bar) and the khopesh (1 king's seal, 2 gold bars, 3 spirit ash), both made at a workbench. Bram also teaches the fire opal ring (2 fire opals, 1 gold bar).
 
 Boots are made at a workbench, mostly from what monsters leave behind. Wear a pair from the pack beside a ring and a hat; what they turn aside adds to a topaz ring.
 
@@ -311,6 +315,7 @@ Boots are made at a workbench, mostly from what monsters leave behind. Wear a pa
 | Wyrmscale | 1 wyrm scale, 1 golem core, 2 gold bars | Bram | Faster walking, hurt 35% less |
 | Linen | 6 old linen, 2 spirit ash | Elowen | Faster walking, hurt 20% less |
 | Fur | 5 yeti fur, 4 wolf pelts, 1 cloth | Sable | Slightly faster walking, hurt 30% less |
+| Salamander | 6 salamander hides, 5 sulfur, 2 iron bars | Sable | Faster walking, hurt 30% less |
 
 ## Gem settings
 
@@ -455,6 +460,7 @@ Interact with an obstacle once its helper lives in the settlement. Materials com
 | Buried caravan road | South end of the coast | Orrin | 100 stone, 5 iron bars, 1500g | The Dunes |
 | Sealed barrow door | Northeast of the Dunes | Cassius | 2 amethysts, 2 topazes, 1 ancient coin, 1200g | The Sunken Barrow |
 | Holed sailboat | End of the coast's jetty | Finn | 80 wood, 5 iron bars, 2 cloth, 2000g | Gull Isle |
+| Choked crater path (after the sailboat) | Causeway off the east side of Gull Isle | Orrin | 100 stone, 5 iron bars, 6 bombs, 3000g | The volcano |
 
 The golem returns a week after it falls.
 
@@ -486,6 +492,34 @@ Sea urchins, starfish and now and then a pearl (one at a time) lie on the sea fl
 | Diving flippers (faster swimming, guard) | 4 shark teeth, 4 glow jelly | Finn |
 | Jelly lamp, lights up at night | 4 glow jelly, 1 copper bar | Tamsin |
 | Ship's wheel | 20 wood, 2 shark teeth, 1 iron bar | Rowan |
+
+## The volcano
+
+With the sailboat mended and Orrin living here, the choked path on the causeway east of Gull Isle can be cleared. It leads up a mountain of ash and cliffs where lava bars the way: a river from wall to wall, pools, and a moat round the summit and its chest.
+
+**Water quenches lava.** Use the watering can on lava beside you to turn it into basalt you can walk on. A better can quenches a longer row (1, 2, 3 or 4 tiles in a line away from you), and the gold can crosses the river in one pour. The can never runs dry, but each tile of lava takes 4 energy on top of the usual cost of using the can. A wellspring setting spares only that usual cost, a fire opal ring only the 4 a tile. Too tired, you quench only as far as your strength goes.
+
+**The lava flows back overnight.** Anything lying where it returns is washed down to the way in, and everyone wakes at home as usual, so nobody is ever shut in. Nothing can be placed on the volcano, though bombs work there.
+
+Rocks and veins of **obsidian** are broken with a pickaxe, **sulfur** is picked up, a few gold veins lie before the river and rare **fire opal** veins beyond it, one on an island in the largest pool. There are spots to dig, and the summit's chest (a pair of fire opals, diamonds or gold bars, and money) fills again each week. Magma slimes and cinder bats roam the slopes, and lava salamanders, which swim through lava, guard the far side. Lizards bask there all year. Fire opal is not one of the pieces of the scholar's collection.
+
+| Made from the mountain | Of | Taught by |
+| --- | --- | --- |
+| Obsidian blade, hits harder than a gold sword and costs no energy | 15 obsidian, 1 fire opal, 3 gold bars | Bram |
+| Fire opal ring | 2 fire opals, 1 gold bar | Bram |
+| Salamander boots | 6 salamander hides, 5 sulfur, 2 iron bars | Sable |
+| Lava lamp, lights up at night | 3 obsidian, 3 sulfur, 1 iron bar | Tamsin |
+| Obsidian obelisk | 20 obsidian, 20 stone | Orrin |
+
+## Timed runs
+
+Craft a starting post at a workbench and set it down anywhere outdoors but the volcano. Interact with it to take on the day's course: five flags to touch in turn, then back to the post. The clock starts with your first step. The next flag stands bright with the one after it faint, an arrow points the way, and the bottom of the screen shows the flag, your time and the time that wins gold.
+
+- Everyone running from the same post that day runs the same course, and the day's best time and its holder are shown at the start, runs and rides ranked apart. Each post has its own course, laid again the next day.
+- On foot or on horseback, each with its own medal times. Changing between the two ends the run, as do touching the post again, picking the post up, leaving the map (by any shortcut too), being knocked down, going to bed or taking far too long.
+- A bronze medal pays 40g, silver 80g and gold 150g into the shared money. Each player is paid once a day for their best medal, so a better one later pays the difference; farmers joining from the same computer count as one.
+- Your first gold brings a racing trophy to set wherever you like.
+- A post boxed in too tightly for a course says so.
 
 ## The forest shrine
 
@@ -554,7 +588,7 @@ Once Samira lives here, talk to them and choose **Trade runs** to send the wagon
 
 ## Achievements
 
-The settlement has 45 achievements for harvests, fishing, foraging, monsters, mine depth, the cave wyrm, yetis, reef sharks, sea pearls, gem settings, the Barrow King, farm stand sales, machine goods, animal goods, fruit, requests, sales, giant crops, geodes, petting, insects, winning the Anglers' Cup, every message in a bottle, the shrine, errands, sunken chests, secrets heard, the founders' journal, every kind of fish, settlement orders, crawling floors cleared, festivals, skill mastery, cooking, trade runs, wishes, lost property returned, days spent with neighbors, cross-bred flowers and buried treasure. Each pays 300g to 5000g once. The journal lists them with their progress.
+The settlement has 48 achievements for harvests, fishing, foraging, monsters, mine depth, the cave wyrm, yetis, reef sharks, sea pearls, gem settings, the Barrow King, farm stand sales, machine goods, animal goods, fruit, requests, sales, giant crops, geodes, petting, insects, winning the Anglers' Cup, every message in a bottle, the shrine, errands, sunken chests, secrets heard, the founders' journal, every kind of fish, settlement orders, crawling floors cleared, festivals, skill mastery, cooking, trade runs, wishes, lost property returned, days spent with neighbors, cross-bred flowers, buried treasure, gold medals at starting posts, lava quenched and lava salamanders felled. Each pays 300g to 5000g once. The journal lists them with their progress.
 
 ## Festivals
 
@@ -684,4 +718,4 @@ Options go after `--` and start a game without the title screen.
 | --- | --- | --- |
 | Folder | `~/.local/share/godot/app_userdata/TownSim` | `%APPDATA%\Godot\app_userdata\TownSim` |
 
-A settlement saved by an earlier version gains the newer villagers, areas (the highlands, Frostpeak, the marsh, the Dunes, Gull Isle and the sunken reef among them) and the forest shrine when continued. `saves/` holds one `.json` per settlement, `settings.json` the title screen choices and the secret that marks your characters as yours, and `ai/` the AI's conversations. A settings file that cannot be read is set aside as `settings.json.damaged` and defaults are used. Delete a save by deleting its file. To keep your characters on another computer or after reinstalling, copy `settings.json` along with the saves.
+A settlement saved by an earlier version gains the newer villagers, areas (the highlands, Frostpeak, the marsh, the Dunes, Gull Isle, the sunken reef and the volcano among them) and the forest shrine when continued. `saves/` holds one `.json` per settlement, `settings.json` the title screen choices and the secret that marks your characters as yours, and `ai/` the AI's conversations. A settings file that cannot be read is set aside as `settings.json.damaged` and defaults are used. Delete a save by deleting its file. To keep your characters on another computer or after reinstalling, copy `settings.json` along with the saves.

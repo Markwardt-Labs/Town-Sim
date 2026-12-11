@@ -12,7 +12,7 @@ internal interface ISoundBank
     void Play(string name);
 
     /// <summary>Changes the tune.</summary>
-    /// <param name="mood">"spring", "summer", "fall", "winter", "coast", "marsh", "dunes", "isle", "frostpeak", "reef", "festival", "night", "mine", "barrow" or empty for none.</param>
+    /// <param name="mood">"spring", "summer", "fall", "winter", "coast", "marsh", "dunes", "isle", "frostpeak", "reef", "volcano", "festival", "night", "mine", "barrow" or empty for none.</param>
     void Music(string mood);
 }
 
@@ -60,6 +60,7 @@ internal sealed class SoundBank : ISoundBank
                 "smash" => (520, 140, 0.22f, 0.75f),
                 "dig" => (140, 80, 0.16f, 0.8f),
                 "water" or "splash" => (600, 300, 0.28f, 0.9f),
+                "sizzle" => (2400, 700, 0.5f, 0.96f),
                 "swing" => (500, 150, 0.12f, 0.7f),
                 "hit" => (300, 100, 0.1f, 0.4f),
                 "hurt" => (260, 60, 0.28f, 0.3f),
@@ -179,10 +180,11 @@ internal sealed class SoundBank : ISoundBank
             "isle" => [261.6f, 329.6f, 392, 440, 523.3f, 659.3f],
             "frostpeak" => [392, 466.2f, 523.3f, 587.3f, 698.5f, 784],
             "reef" => [164.8f, 207.7f, 246.9f, 311.1f, 329.6f, 415.3f],
+            "volcano" => [98, 116.5f, 146.8f, 155.6f, 196, 233.1f],
             "festival" => [329.6f, 392, 440, 523.3f, 587.3f, 659.3f],
             _ => [261.6f, 293.7f, 329.6f, 392, 440, 523.3f],
         };
-        float beat = mood switch { "spring" => 0.42f, "summer" => 0.38f, "fall" => 0.52f, "winter" => 0.62f, "festival" => 0.28f, "coast" => 0.55f, "marsh" => 0.66f, "dunes" => 0.48f, "isle" => 0.36f, "barrow" => 0.6f, "frostpeak" => 0.72f, "reef" => 0.8f, _ => 0.7f };
+        float beat = mood switch { "spring" => 0.42f, "summer" => 0.38f, "fall" => 0.52f, "winter" => 0.62f, "festival" => 0.28f, "coast" => 0.55f, "marsh" => 0.66f, "dunes" => 0.48f, "isle" => 0.36f, "barrow" => 0.6f, "frostpeak" => 0.72f, "reef" => 0.8f, "volcano" => 0.56f, _ => 0.7f };
         float[] samples = new float[(int)(rate * beat * 64)];
         int note = 2;
 

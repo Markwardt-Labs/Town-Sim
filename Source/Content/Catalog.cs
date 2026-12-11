@@ -413,6 +413,8 @@ internal sealed class Catalog : ICatalog
         Add("lamp_post", "Lamp Post", ItemKind.Placeable, 60);
         Add("bird_bath", "Bird Bath", ItemKind.Placeable, 30);
         Add("signpost", "Signpost", ItemKind.Placeable, 5);
+        Add("race_post", "Starting Post", ItemKind.Placeable, 10);
+        Add("racing_trophy", "Racing Trophy", ItemKind.Placeable, 100);
         Add("bomb", "Bomb", ItemKind.Special, 25, supply: true);
 
         Add("ruby_ring", "Ruby Ring", ItemKind.Ring, 420);
@@ -645,6 +647,17 @@ internal sealed class Catalog : ICatalog
         Add("jelly_lamp", "Jelly Lamp", ItemKind.Placeable, 60);
         Add("ships_wheel", "Ship's Wheel", ItemKind.Placeable, 80);
 
+        // What the volcano yields, and what is made of it. The opal comes after the collection, which it is no part of.
+        Add("obsidian", "Obsidian", ItemKind.Resource, 70);
+        Add("sulfur", "Sulfur", ItemKind.Resource, 40);
+        Add("salamander_hide", "Salamander Hide", ItemKind.Resource, 90);
+        Add("fire_opal", "Fire Opal", ItemKind.Gem, 600);
+        Add("obsidian_blade", "Obsidian Blade", ItemKind.Tool);
+        Add("fire_opal_ring", "Fire Opal Ring", ItemKind.Ring, 750);
+        Add("salamander_boots", "Salamander Boots", ItemKind.Boots, 600);
+        Add("lava_lamp", "Lava Lamp", ItemKind.Placeable, 90);
+        Add("obsidian_obelisk", "Obsidian Obelisk", ItemKind.Placeable, 400);
+
         Add("goat_milk", "Goat Milk", ItemKind.AnimalGood, 190, 35, 15);
         Add("truffle", "Truffle", ItemKind.AnimalGood, 420, 30, 15);
         Add("angora", "Angora Wool", ItemKind.AnimalGood, 300);
@@ -856,6 +869,7 @@ internal sealed class Catalog : ICatalog
             new() { Output = "emerald_ring", NeedsWorkbench = true, Ingredients = Cost(("emerald", 1), ("iron_bar", 1)), Teacher = "bram" },
             new() { Output = "diamond_ring", NeedsWorkbench = true, Ingredients = Cost(("diamond", 1), ("gold_bar", 1)), Teacher = "bram" },
             new() { Output = "signpost", NeedsWorkbench = true, Ingredients = Cost(("wood", 10)) },
+            new() { Output = "race_post", NeedsWorkbench = true, Ingredients = Cost(("wood", 20), ("fiber", 10)) },
             new() { Output = "bird_bath", NeedsWorkbench = true, Ingredients = Cost(("stone", 25)), Teacher = "rowan" },
             new() { Output = "flower_bed", NeedsWorkbench = true, Ingredients = Cost(("fiber", 5), ("daffodil", 2)), Teacher = "marigold" },
             new() { Output = "hay_bale", NeedsWorkbench = true, Ingredients = Cost(("hay", 5)), Teacher = "hazel" },
@@ -905,6 +919,11 @@ internal sealed class Catalog : ICatalog
             new() { Output = "flippers", NeedsWorkbench = true, Ingredients = Cost(("shark_tooth", 4), ("glow_jelly", 4)), Teacher = "finn" },
             new() { Output = "jelly_lamp", NeedsWorkbench = true, Ingredients = Cost(("glow_jelly", 4), ("copper_bar", 1)), Teacher = "tamsin" },
             new() { Output = "ships_wheel", NeedsWorkbench = true, Ingredients = Cost(("wood", 20), ("shark_tooth", 2), ("iron_bar", 1)), Teacher = "rowan" },
+            new() { Output = "obsidian_blade", NeedsWorkbench = true, Ingredients = Cost(("obsidian", 15), ("fire_opal", 1), ("gold_bar", 3)), Teacher = "bram" },
+            new() { Output = "fire_opal_ring", NeedsWorkbench = true, Ingredients = Cost(("fire_opal", 2), ("gold_bar", 1)), Teacher = "bram" },
+            new() { Output = "salamander_boots", NeedsWorkbench = true, Ingredients = Cost(("salamander_hide", 6), ("sulfur", 5), ("iron_bar", 2)), Teacher = "sable" },
+            new() { Output = "lava_lamp", NeedsWorkbench = true, Ingredients = Cost(("obsidian", 3), ("sulfur", 3), ("iron_bar", 1)), Teacher = "tamsin" },
+            new() { Output = "obsidian_obelisk", NeedsWorkbench = true, Ingredients = Cost(("obsidian", 20), ("stone", 20)), Teacher = "orrin" },
         ];
 
         Enemies = new EnemyInfo[]
@@ -933,6 +952,9 @@ internal sealed class Catalog : ICatalog
             new() { Id = "jellyfish", Name = "Jellyfish", Health = 50, Damage = 14, Speed = 1.2f, Drops = Loot(("glow_jelly", 0.7f)) },
             new() { Id = "moray", Name = "Moray Eel", Health = 90, Damage = 17, Speed = 2.2f, Drops = Loot(("sea_urchin", 0.4f), ("pearl", 0.05f)) },
             new() { Id = "shark", Name = "Reef Shark", Health = 200, Damage = 24, Speed = 2.7f, Drops = Loot(("shark_tooth", 0.8f)) },
+            new() { Id = "magma_slime", Name = "Magma Slime", Health = 130, Damage = 21, Speed = 1.5f, Drops = Loot(("sulfur", 0.5f), ("ember_shard", 0.3f), ("coal", 0.4f)) },
+            new() { Id = "cinder_bat", Name = "Cinder Bat", Health = 80, Damage = 19, Speed = 3.1f, Drops = Loot(("sulfur", 0.5f), ("bat_wing", 0.4f)) },
+            new() { Id = "salamander", Name = "Lava Salamander", Health = 180, Damage = 25, Speed = 2.3f, Drops = Loot(("salamander_hide", 0.8f), ("obsidian", 0.4f), ("fire_opal", 0.03f)) },
             new() { Id = "mummy", Name = "Barrow Mummy", Health = 130, Damage = 20, Speed = 1.3f, Drops = Loot(("linen_wrap", 0.7f), ("ancient_coin", 0.08f)) },
             new() { Id = "scarab_swarm", Name = "Scarab Swarm", Health = 40, Damage = 11, Speed = 3.2f, Drops = Loot(("scarab_shell", 0.6f)) },
             new() { Id = "urn_spirit", Name = "Urn Spirit", Health = 90, Damage = 18, Speed = 2.4f, Drops = Loot(("spirit_ash", 0.7f), ("topaz", 0.05f)) },
@@ -965,6 +987,7 @@ internal sealed class Catalog : ICatalog
             new() { Id = "boardwalk", Name = "Sunken Boardwalk", Area = "marsh", Helper = "elowen", Gold = 200, Materials = Cost(("wood", 60), ("fiber", 30)) },
             new() { Id = "dunegate", Name = "Buried Caravan Road", Area = "dunes", Helper = "orrin", Gold = 1500, Materials = Cost(("stone", 100), ("iron_bar", 5)) },
             new() { Id = "skiff", Name = "Holed Sailboat", Area = "isle", Helper = "finn", Gold = 2000, Materials = Cost(("wood", 80), ("iron_bar", 5), ("cloth", 2)) },
+            new() { Id = "craterpath", Name = "Choked Crater Path", Area = "volcano", Helper = "orrin", Gold = 3000, Materials = Cost(("stone", 100), ("iron_bar", 5), ("bomb", 6)), After = "skiff" },
             new() { Id = "icefall", Name = "Frozen Icefall", Area = "frostpeak", Helper = "bram", Gold = 2500, Materials = Cost(("coal", 40), ("wood", 80), ("gold_bar", 2)), After = "rockfall" },
             new() { Id = "barrowdoor", Name = "Sealed Barrow Door", Area = "barrow1", Helper = "cassius", Gold = 1200, Materials = Cost(("amethyst", 2), ("topaz", 2), ("ancient_coin", 1)), After = "dunegate" },
             new() { Id = "bramble", Name = "Thorn Ward", Area = "ruins", Helper = "cassius", Gold = 1000, Materials = Cost(("crystal", 5), ("gold_bar", 2)) },
@@ -1076,6 +1099,8 @@ internal sealed class Catalog : ICatalog
             Goal("yeti", "Snowbound", "Fell 10 yetis", "slain_yeti", 10, 2000),
             Goal("pearls", "Pearl Diver", "Bring up 10 sea pearls between you", "pearls", 10, 2000),
             Goal("shark", "Shark Wrangler", "Fell 10 reef sharks", "slain_shark", 10, 2000),
+            Goal("lava", "Lava Walker", "Quench 100 tiles of lava between you", "quenched", 100, 1500),
+            Goal("salamander", "Fire Tamer", "Fell 10 lava salamanders", "slain_salamander", 10, 2000),
             Goal("barrow_king", "Kingbreaker", "Lay the Barrow King to rest", "slain_barrow_king", 1, 2000),
             Goal("artisan", "Artisan", "Collect 50 goods from machines", "artisan", 50, 800),
             Goal("animals", "Farmhand", "Collect 40 animal goods", "animal_goods", 40, 600),
@@ -1099,6 +1124,7 @@ internal sealed class Catalog : ICatalog
             Goal("hoards", "X Marks the Spot", "Unearth 5 buried treasures", "hoards", 5, 2500),
             Goal("meals", "A Full Table", "Cook 100 servings between you", "meals", 100, 2500),
             Goal("stall", "Open for Business", "Sell 100 goods from a farm stand", "stand_sales", 100, 1500),
+            Goal("dash", "Fleet of Foot", "Win 10 gold medals at starting posts between you", "golds", 10, 1500),
             Goal("gems", "Gem Setter", "Have Bram set gems 8 times between you", "enchants", 8, 1500),
             Goal("keepsakes", "Finder's Honor", "Bring back 10 lost keepsakes between you", "keepsakes", 10, 2000),
             Goal("wishes", "Wishful Thinking", "Make 20 wishes at the well between you", "wishes", 20, 800),
@@ -1702,6 +1728,9 @@ internal sealed class Catalog : ICatalog
         new() { Enemy = "jellyfish", Goal = 25, Gift = "amethyst_ring" },
         new() { Enemy = "moray", Goal = 15, Gift = "gold_bar" },
         new() { Enemy = "shark", Goal = 10, Gift = "diamond" },
+        new() { Enemy = "magma_slime", Goal = 25, Gift = "fire_opal" },
+        new() { Enemy = "cinder_bat", Goal = 25, Gift = "ruby" },
+        new() { Enemy = "salamander", Goal = 15, Gift = "diamond" },
     ];
 
     /// <inheritdoc />
@@ -1769,7 +1798,7 @@ internal sealed class Catalog : ICatalog
                 Backstory = "Forged weapons for a war he stopped believing in. Now he only makes tools, and means to keep it that way.",
                 Offers = "Tool upgrades, smelting, and clearing the rockslide to the mine.",
                 ArrivalHint = "After Rowan arrives, gather 40 stone.",
-                Loved = ["gold_bar", "crystal", "fish_stew"], Liked = ["copper_bar", "iron_bar", "coal", "bread", "ale", "amethyst", "topaz", "geode", "onion", "pale_ale"], Disliked = ["daffodil", "salad", "flower_pot"],
+                Loved = ["gold_bar", "crystal", "fish_stew"], Liked = ["copper_bar", "iron_bar", "coal", "bread", "ale", "amethyst", "topaz", "geode", "onion", "pale_ale", "obsidian"], Disliked = ["daffodil", "salad", "flower_pot"],
                 Stock = [Sells("coal", 40), Sells("copper_ore", 25), Sells("iron_ore", 60, 3), Sells("torch", 15), Sells("bomb", 60), Sells("war_hammer", 1500)],
                 Lines = ["Hm. You again. Good.", "A dull tool is an insult to the arm that swings it.", "The forge is hot. State your business.", "Stone does not lie. People could learn from stone."],
                 BirthSeason = Season.Winter,
@@ -1839,7 +1868,7 @@ internal sealed class Catalog : ICatalog
                 Backstory = "Expelled from an academy for insisting the valley's ruins are still awake.",
                 Offers = "Lore of the ruins, the thorn ward, growth blessings and a collection of gems and relics to add to.",
                 ArrivalHint = "Reach the fifth floor of the mine.",
-                Loved = ["crystal", "golem_core", "legend_fish"], Liked = ["gold_bar", "energy_tonic", "glowcap", "salad", "fossil", "rune_tablet", "diamond", "geode", "star_shard", "stag_beetle", "coffee_cup", "tiki_charm", "atlas_moth", "green_tea"], Disliked = ["fiber", "old_boot", "boar_hide"],
+                Loved = ["crystal", "golem_core", "legend_fish"], Liked = ["gold_bar", "energy_tonic", "glowcap", "salad", "fossil", "rune_tablet", "diamond", "geode", "star_shard", "stag_beetle", "coffee_cup", "tiki_charm", "atlas_moth", "green_tea", "fire_opal"], Disliked = ["fiber", "old_boot", "boar_hide"],
                 Stock = [Sells("crystal", 400, 4), Sells("energy_tonic", 140), Sells("lantern_pendant", 2000), Sells("globe", 500)],
                 Lines = ["Extraordinary! A completely ordinary pebble. Look at it.", "The ruins hummed in B flat at midnight. Troubling.", "I have been rude to the academy in a very long letter.", "Do you ever feel the ground is remembering something?"],
                 BirthSeason = Season.Winter,
@@ -1895,7 +1924,7 @@ internal sealed class Catalog : ICatalog
                 Backstory = "Built the pass road over the highlands forty years ago, and watched the rockfall close it. He wants to walk it once more.",
                 Offers = "The way up to the highlands, digging out the caravan road to the desert, geode cracking and hearty mountain cooking.",
                 ArrivalHint = "With a blacksmith here, reach mine floor 8.",
-                Loved = ["grilled_char", "emerald", "gold_bar"], Liked = ["stone", "iron_bar", "kale_soup", "ale", "onion", "edelweiss", "cloudberry_jam", "rye_bread", "yam"], Disliked = ["daffodil", "jam_strawberry", "bat_wing"],
+                Loved = ["grilled_char", "emerald", "gold_bar"], Liked = ["stone", "iron_bar", "kale_soup", "ale", "onion", "edelweiss", "cloudberry_jam", "rye_bread", "yam", "obsidian"], Disliked = ["daffodil", "jam_strawberry", "bat_wing"],
                 Stock = [Sells("stone", 18), Sells("geode", 150), Sells("iron_ore", 55), Sells("path_stone", 6), Sells("bomb", 55), Sells("banner", 150)],
                 Lines = ["Stone remembers every boot. Mind yours.", "Weather coming. My knee has opinions.", "Hand me a geode and twenty-five coins, and we shall see what the mountain hid.", "Forty years ago I laid that road. Badly, in places."],
                 BirthSeason = Season.Winter,

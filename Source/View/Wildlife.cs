@@ -33,6 +33,7 @@ internal sealed class Wildlife(IArt art) : IWildlife
         ["frostpeak"] = ["bird"],
         ["ruins"] = ["lizard"],
         ["reef"] = ["angelfish", "bluetang", "seahorse", "turtle"],
+        ["volcano"] = ["lizard"],
     };
 
     private readonly List<Creature> creatures = [];
@@ -60,7 +61,7 @@ internal sealed class Wildlife(IArt art) : IWildlife
     public void Step(Node2D layer, GameState state, MapState map, float delta)
     {
         List<Vector2> people = [.. state.Players.Values.Where(player => player.Connected && player.Map == map.Id).Select(player => new Vector2(player.X * 16, player.Y * 16))];
-        string[] kinds = homes.TryGetValue(map.Id, out string[]? found) ? [.. found.Where(kind => IsOut(kind, state))] : [];
+        string[] kinds = homes.TryGetValue(map.Id, out string[]? found) ? [.. found.Where(kind => IsOut(kind, state, map.Id == "volcano"))] : [];
         wait -= delta;
 
         // The sea is fuller of life than any field.
@@ -92,11 +93,13 @@ internal sealed class Wildlife(IArt art) : IWildlife
     }
 
     // Birds roost after dark, and cold-blooded things sleep the winter through.
-    private bool IsOut(string kind, GameState state)
+    private bool IsOut(string kind, GameState state, bool volcanic)
         => kind switch
         {
             "bird" or "gull" or "parrot" => state.Minutes < 19 * 60,
-            "frog" or "lizard" => state.World.Season != Season.Winter,
+            "frog" => state.World.Season != Season.Winter,
+            // The volcano stays warm enough for lizards all year.
+            "lizard" => state.World.Season != Season.Winter || volcanic,
             _ => true,
         };
 

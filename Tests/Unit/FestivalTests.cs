@@ -163,6 +163,17 @@ internal sealed class FestivalTests(Node testScene) : TestClass(testScene)
         game.Messages.ShouldContain("Bo wins the Fishing Derby with 2 fish: 600g and fresh bait!");
     }
 
+    /// <summary>Two fish on one line count as two in the derby, as they do in the anglers' cup.</summary>
+    [Test]
+    public void ADoubleCatchCountsTwiceInTheDerby()
+    {
+        Hold(42, "Fishing Derby", 900);
+
+        game.Services.Festivals.Caught(game.Context, player, "carp", 2);
+
+        game.World.Derby[player.Id].ShouldBe(2);
+    }
+
     /// <summary>A derby nobody fishes in ends quietly.</summary>
     [Test]
     public void AnEmptyDerby()

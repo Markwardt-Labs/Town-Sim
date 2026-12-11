@@ -39,7 +39,7 @@ internal sealed class HostSession : IGameSession
     }
 
     /// <summary>Gets the version both sides must share.</summary>
-    public static string Version => "TownSim/21";
+    public static string Version => "TownSim/22";
 
     /// <inheritdoc />
     public GameState State => simulation.Context.State;
@@ -218,7 +218,7 @@ internal sealed class HostSession : IGameSession
 
         List<CellUpdate> cells = [.. context.ChangedCells
             .Where(cell => !context.ChangedMaps.Contains(cell.Map) && State.Maps.ContainsKey(cell.Map))
-            .Select(cell => new CellUpdate { Map = cell.Map, Index = cell.Index, Object = State.Maps[cell.Map].Objects.GetValueOrDefault(cell.Index), Soil = State.Maps[cell.Map].Soil.GetValueOrDefault(cell.Index) })];
+            .Select(cell => new CellUpdate { Map = cell.Map, Index = cell.Index, Ground = (Ground)State.Maps[cell.Map].Tiles[cell.Index], Object = State.Maps[cell.Map].Objects.GetValueOrDefault(cell.Index), Soil = State.Maps[cell.Map].Soil.GetValueOrDefault(cell.Index) })];
 
         if (cells.Count > 0)
         {
@@ -295,7 +295,7 @@ internal sealed class HostSession : IGameSession
             Players = [.. State.Players.Values.Where(player => player.Connected).Select(player => new Mover
             {
                 Id = player.Id, Map = player.Map, X = player.X, Y = player.Y, Facing = player.Facing, Moving = player.Moving,
-                Activity = player.Activity, Seconds = player.ActivitySeconds, Invulnerable = player.Invulnerable, Health = player.Health, Energy = player.Energy, Mounted = player.Mounted, AirUsed = player.AirUsed,
+                Activity = player.Activity, Seconds = player.ActivitySeconds, Invulnerable = player.Invulnerable, Health = player.Health, Energy = player.Energy, Mounted = player.Mounted, AirUsed = player.AirUsed, DashSeconds = player.DashSeconds,
             })],
             Villagers = [.. State.Villagers.Values.Where(villager => villager.Arrived).Select(villager => new Mover
             {

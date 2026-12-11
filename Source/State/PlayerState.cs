@@ -116,7 +116,7 @@ internal sealed class PlayerState
 
     /// <summary>Gets how much of every hurt the boots turn aside, in hundredths.</summary>
     [JsonIgnore]
-    public int Guard => Boots switch { "leather_boots" => 15, "springheel_boots" => 10, "ember_boots" => 25, "wyrmscale_boots" => 35, "linen_boots" => 20, "fur_boots" => 30, "flippers" => 15, _ => 0 };
+    public int Guard => Boots switch { "leather_boots" => 15, "springheel_boots" => 10, "ember_boots" => 25, "wyrmscale_boots" => 35, "linen_boots" => 20, "fur_boots" => 30, "flippers" => 15, "salamander_boots" => 30, _ => 0 };
 
     /// <summary>Gets or sets the seconds until they can wave again.</summary>
     [JsonIgnore]
@@ -151,12 +151,27 @@ internal sealed class PlayerState
             return null;
         }
 
-        string tool = item.Split('_')[0] switch { "watering" => "watering_can", "war" or "sword" or "spear" or "bow" or "khopesh" => "weapon", string first => first };
+        string tool = item.Split('_')[0] switch { "watering" => "watering_can", "war" or "sword" or "spear" or "bow" or "khopesh" or "obsidian" => "weapon", string first => first };
         return Enchants.TryGetValue(tool, out string? set) ? catalog.Enchants.FirstOrDefault(known => known.Id == set) : null;
     }
 
     /// <summary>Gets or sets the seconds of the dive's air already breathed; none out of the water.</summary>
     public float AirUsed { get; set; }
+
+    /// <summary>Gets or sets the run being made against the clock, if any.</summary>
+    public DashState? Dash { get; set; }
+
+    /// <summary>Gets or sets the time on the clock of the run being made, in seconds.</summary>
+    public float DashSeconds { get; set; }
+
+    /// <summary>Gets or sets the day a run was last paid for.</summary>
+    public int DashDay { get; set; }
+
+    /// <summary>Gets or sets the best medal paid for on that day, from bronze as one to gold as three.</summary>
+    public int DashMedal { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether the trophy for a first gold medal was handed over.</summary>
+    public bool Trophied { get; set; }
 
     /// <summary>Gets how many seconds a full breath of air lasts under the sea.</summary>
     [JsonIgnore]
@@ -210,7 +225,7 @@ internal sealed class PlayerState
     public float Speed(float minutes)
         // Water drags at every step, which only flippers make up for.
         => (Mounted ? 8f : Energy <= 0 ? 2.6f : Map == "reef" ? Boots == "flippers" ? 5.5f : 4f : 5f) + (ActiveBuff(minutes) == BuffKind.Speed || minutes < StrideUntil ? 1.5f : 0) + (Ring == "emerald_ring" ? 0.8f : 0)
-            + Boots switch { "springheel_boots" => 0.7f, "wyrmscale_boots" => 0.5f, "linen_boots" => 0.6f, "fur_boots" => 0.4f, _ => 0f };
+            + Boots switch { "springheel_boots" => 0.7f, "wyrmscale_boots" => 0.5f, "linen_boots" => 0.6f, "fur_boots" => 0.4f, "salamander_boots" => 0.5f, _ => 0f };
 
     /// <summary>Tells whether any of their feet are on a tile, so that nothing solid may be put there.</summary>
     /// <param name="cell">The tile.</param>

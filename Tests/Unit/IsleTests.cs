@@ -44,7 +44,8 @@ internal sealed class IsleTests(Node testScene) : TestClass(testScene)
             reached.ShouldContain(new Cell(37, 18), $"seed {seed}");
             reached.ShouldContain(new Cell(8, 19), $"seed {seed}");
             reached.ShouldContain(new Cell(24, 30), $"seed {seed}");
-            isle.Warps.ShouldAllBe(warp => warp.Map == "coast" && reached.Contains(warp.From), $"seed {seed}");
+            // The way on to the volcano is choked until it is cleared.
+            isle.Warps.Where(warp => warp.Map != "volcano").ShouldAllBe(warp => warp.Map == "coast" && reached.Contains(warp.From), $"seed {seed}");
         }
     }
 

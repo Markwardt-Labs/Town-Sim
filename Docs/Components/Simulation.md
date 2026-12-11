@@ -18,7 +18,7 @@ Rules call `SimContext.Touch` for a tile or a whole map, and add events for anyt
 
 ## Turning the day
 
-`DayCycle.Advance` runs in an order that matters: crops on the farm and in the greenhouse grow from yesterday's watering (and, outdoors, die if tomorrow's season does not suit them) before the date moves; then old mail is thrown out (never an unread letter with a gift), the weather chosen, then watering by rain, sprinklers and spouses, crows, giant crops, flower crosses and harvest golems; then new wild growth, arrivals, home upgrades, villagers sent home (a husband or wife into the players' home), players woken at home, enemies, bombs, insects and arrows cleared, dungeon floors discarded (with what lay in them; other drops stay, newest 60; a hat left lying is never thrown out, and one underground is carried to the doorstep), villagers' schedules planned, and festivals, birthdays, animals, machines, fruit trees, the merchant, pets, children and the sky given their new day. The last come after the date and weather move, because they depend on today's.
+`DayCycle.Advance` runs in an order that matters: crops on the farm and in the greenhouse grow from yesterday's watering (and, outdoors, die if tomorrow's season does not suit them) before the date moves; then old mail is thrown out (never an unread letter with a gift), the weather chosen, then watering by rain, sprinklers and spouses, crows, giant crops, flower crosses and harvest golems; then new wild growth, arrivals, home upgrades, villagers sent home (a husband or wife into the players' home), players woken at home, enemies, bombs, insects and arrows cleared, dungeon floors discarded (with what lay in them; other drops stay, newest 60; a hat left lying is never thrown out, and one underground is carried to the doorstep), villagers' schedules planned, and festivals, birthdays, animals, machines, fruit trees, the merchant, pets, children, the sky, the reef and the volcano (whose lava flows back) given their new day. The last come after the date and weather move, because they depend on today's.
 
 ## Arrivals
 
@@ -132,6 +132,10 @@ At most one keepsake is missing at a time, recorded on `WorldFacts` with where i
 
 The stand is a placed object whose contents open like a chest. `FarmStand` sends at most one buyer per game hour, tracked with the day's buyers on `WorldFacts` so that saving and loading cannot bring them round again. Because it pays above the shipping price, `Offer` caps what it pays at the cheapest way of getting the item for money (villagers' shops, the caravan stall or the merchant's cart), directly or through one recipe made only of such goods; without that, buying and reselling would make money.
 
+## Timed runs
+
+A course is laid the first time a post is used in a day and kept in `WorldFacts` until the day turns, so everyone runs the same one even after a tree on the way is felled. Flags are picked from tiles reachable from the one before, measured going straight or slantwise without cutting corners, and the medal times come from that length at plain walking or riding speed, so gear and buffs help win them. Ways off the map are left out of the measure. A runner's clock ticks as motion rather than as part of the character, and any travel ends the run, so no shortcut counts.
+
 ## Sunpetals
 
 The deeds are listed in the catalog and tested every step like achievements, but per player. `Skills.Refit` works out health and energy from the petals held along with everything else, so nothing is added up twice.
@@ -152,7 +156,7 @@ What the evening does happens once per ten minute span after eight, counted in `
 
 ## Money that cannot be farmed
 
-Players share the purse, so what would otherwise pay out again for no work is limited: a request pays no more than a shop or the merchant's cart charges for the goods or for what goes into them, an order no more than a shop does, a computer's later characters get no starting seeds and bread, a festival prize goes once per character and per machine, and the chests of the mine and the barrow refill weekly.
+Players share the purse, so what would otherwise pay out again for no work is limited: a request pays no more than a shop or the merchant's cart charges for the goods or for what goes into them, an order no more than a shop does, a computer's later characters get no starting seeds and bread, its characters share a day's flag-run prizes and one racing trophy, a festival prize goes once per character and per machine, and the chests of the mine and the barrow refill weekly.
 
 ## Shared costs
 

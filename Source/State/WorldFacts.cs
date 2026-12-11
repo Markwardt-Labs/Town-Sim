@@ -51,6 +51,9 @@ internal sealed class WorldFacts
     /// <summary>Gets or sets running totals, such as wood gathered.</summary>
     public Dictionary<string, int> Totals { get; set; } = [];
 
+    /// <summary>Gets or sets the day's courses laid from starting posts, each under its map and tile.</summary>
+    public Dictionary<string, CourseState> Courses { get; set; } = [];
+
     /// <summary>Gets or sets the open requests.</summary>
     public List<RequestState> Requests { get; set; } = [];
 

@@ -475,6 +475,30 @@ internal sealed class SessionTests(Node testScene) : TestClass(testScene)
         game.Services.Json.Fingerprint(bo).ShouldBe(before);
     }
 
+    /// <summary>A joined runner sees their course and clock, which does not have the whole character sent again.</summary>
+    [Test]
+    public void ARunnersClockTravelsWithTheirPosition()
+    {
+        Cell post = new(32, 24);
+        game.Clear(host.State.Maps["settlement"], post);
+        host.State.Maps["settlement"].Objects[host.State.Maps["settlement"].Index(post)] = new MapObject { Kind = ObjectKind.Placed, Item = "race_post" };
+        Stand("bo", new Cell(post.X - 1, post.Y));
+        Pump();
+        client.Send(new PlayerCommand { Kind = CommandKind.Interact, X = post.X, Y = post.Y });
+        Pump();
+        PlayerState bo = host.State.Players["bo"];
+        client.State!.Players["bo"].Dash!.Flags.ShouldBe(bo.Dash!.Flags);
+
+        bo.Dash.Running = true;
+        Pump();
+        string before = game.Services.Json.Fingerprint(bo);
+        Pump(10);
+
+        client.State.Players["bo"].DashSeconds.ShouldBe(bo.DashSeconds, 0.2f);
+        bo.DashSeconds.ShouldBeGreaterThan(1);
+        game.Services.Json.Fingerprint(bo).ShouldBe(before);
+    }
+
     private void Join()
     {
         clientEnd = network.Connect();

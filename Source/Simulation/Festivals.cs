@@ -188,7 +188,7 @@ internal sealed class Festivals(ISocial social, ICombat combat, IAnglersCup cup)
 
         if (world.Holiday == "Fishing Derby" && !world.FestivalClosed && context.State.Minutes < 1320)
         {
-            world.Derby[player.Id] = world.Derby.GetValueOrDefault(player.Id) + 1;
+            world.Derby[player.Id] = world.Derby.GetValueOrDefault(player.Id) + count;
             context.Toast(player.Id, $"Derby catch: {world.Derby[player.Id]}");
         }
     }

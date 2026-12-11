@@ -134,6 +134,8 @@ internal sealed class ClientSession(ITransport transport, IWire wire, IMovement 
             {
                 if (State.Maps.TryGetValue(cell.Map, out MapState? target))
                 {
+                    target.Tiles[cell.Index] = (byte)cell.Ground;
+
                     if (cell.Object is null)
                     {
                         target.Objects.Remove(cell.Index);
@@ -244,6 +246,7 @@ internal sealed class ClientSession(ITransport transport, IWire wire, IMovement 
             (player.Activity, player.ActivitySeconds, player.Invulnerable, player.Health, player.Energy) = (mover.Activity, mover.Seconds, mover.Invulnerable, mover.Health, mover.Energy);
             player.Mounted = mover.Mounted;
             player.AirUsed = mover.AirUsed;
+            player.DashSeconds = mover.DashSeconds;
         }
 
         foreach (Mover mover in snapshot.Villagers)

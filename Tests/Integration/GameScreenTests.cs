@@ -65,6 +65,23 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         screen.Words().ShouldContain("06:00");
     }
 
+    /// <summary>A run's flags outlast the view clearing itself for another map, and the clock is shown.</summary>
+    [Test]
+    public void ARunIsDrawnAcrossMaps()
+    {
+        player.Dash = new DashState { Course = "none", Map = "settlement", Flags = [new Cell(20, 30), new Cell(30, 30)], Mounted = false, Gold = 12 };
+        Tick();
+        screen.Words().ShouldContain("Flag 1 of 1");
+
+        game.Stand(player, new Cell(24, 20), "forest");
+        Tick();
+        game.Stand(player, new Cell(32, 24));
+        Tick();
+        player.Dash = null;
+        Tick();
+        screen.Words().ShouldNotContain("Flag 1 of 1");
+    }
+
     /// <summary>The menu keys open and close their pages, and the host is told while a menu is open.</summary>
     [Test]
     public void MenuKeysOpenPages()
@@ -379,7 +396,7 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         game.State.World.Festival = "Fair";
         int number = 0;
 
-        foreach (string map in (string[])["settlement", "forest", "river", "ruins", "mine1", "mine7", "mine12", "home", "house_rowan"])
+        foreach (string map in (string[])["settlement", "forest", "river", "ruins", "volcano", "mine1", "mine7", "mine12", "home", "house_rowan"])
         {
             game.Services.Actions.Map(game.Context, map);
 

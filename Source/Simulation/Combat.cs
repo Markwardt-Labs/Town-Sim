@@ -316,15 +316,34 @@ internal sealed class Combat(IMovement movement, ISkills skills) : ICombat
     private void Step(MapState map, EnemyState enemy, float dx, float dy)
     {
         // Flying things cross water and rocks.
-        if (enemy.Kind is "bat" or "wisp" or "ghost" or "shade" or "hawk" or "mosquito" or "urn_spirit")
+        if (enemy.Kind is "cinder_bat" or "bat" or "wisp" or "ghost" or "shade" or "hawk" or "mosquito" or "urn_spirit")
         {
             enemy.X = Math.Clamp(enemy.X + dx, 1, map.Width - 1);
             enemy.Y = Math.Clamp(enemy.Y + dy, 1, map.Height - 1);
+        }
+        // A salamander is as much at home in lava as out of it.
+        else if (enemy.Kind == "salamander")
+        {
+            if (Swims(map, enemy.X + dx, enemy.Y))
+            {
+                enemy.X += dx;
+            }
+
+            if (Swims(map, enemy.X, enemy.Y + dy))
+            {
+                enemy.Y += dy;
+            }
         }
         else
         {
             (enemy.X, enemy.Y) = movement.Move(map, enemy.X, enemy.Y, dx, dy);
         }
+    }
+
+    private bool Swims(MapState map, float x, float y)
+    {
+        Cell cell = new((int)MathF.Floor(x), (int)MathF.Floor(y));
+        return map.GroundAt(cell) == Ground.Lava || !map.IsBlocked(cell);
     }
 
     // A cleared floor opens the way down and gives up what the monsters sat on, both beside the way in.
@@ -370,6 +389,25 @@ internal sealed class Combat(IMovement movement, ISkills skills) : ICombat
         }
     }
 
+    // What would fall into lava or water comes to the feet of whoever felled it, or else to the nearest open tile.
+    private (float X, float Y) Landing(ISimContext context, PlayerState? player, EnemyState enemy, float x)
+    {
+        Cell cell = new((int)MathF.Floor(x), (int)MathF.Floor(enemy.Y));
+
+        if (!context.State.Maps.TryGetValue(enemy.Map, out MapState? map) || !map.IsBlocked(cell))
+        {
+            return (x, enemy.Y);
+        }
+
+        if (player?.Map == enemy.Map)
+        {
+            return (player.X, player.Y);
+        }
+
+        Cell open = map.OpenNear(cell);
+        return (open.X + 0.5f, open.Y + 0.5f);
+    }
+
     private void Defeat(ISimContext context, PlayerState? player, EnemyState enemy)
     {
         context.State.Enemies.Remove(enemy);
@@ -403,7 +441,8 @@ internal sealed class Combat(IMovement movement, ISkills skills) : ICombat
         {
             if (context.Random.NextSingle() < chance)
             {
-                context.Drop(item, share, enemy.Map, enemy.X + context.Random.NextSingle() - 0.5f, enemy.Y);
+                (float x, float y) = Landing(context, player, enemy, enemy.X + context.Random.NextSingle() - 0.5f);
+                context.Drop(item, share, enemy.Map, x, y);
 
                 if (item == "pearl")
                 {

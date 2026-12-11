@@ -120,7 +120,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         dialogue.Refresh(state, self);
         menu.Refresh(state, self, session.Status);
         // On the peak whatever falls, falls as snow.
-        weather.Falling = map.IsIndoors || (map.Id is "dunes" or "isle" && state.World.Weather == Weather.Snow) ? Weather.Sunny
+        weather.Falling = map.IsIndoors || (map.Id is "dunes" or "isle" or "volcano" && state.World.Weather == Weather.Snow) ? Weather.Sunny
             : map.Id == "frostpeak" && state.World.Weather is Weather.Rain or Weather.Storm ? Weather.Snow
             : state.World.Weather;
         weather.Overhead = map.IsIndoors ? SkyEvent.None : state.Overhead;
@@ -290,7 +290,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         => map.Id.IsMine ? "mine"
             : map.Id.IsBarrow ? "barrow"
             : state.World.Festival.Length > 0 && state.Minutes is >= 1020 and < 1380 && map.Id == "settlement" ? "festival"
-            : map.Id == "reef" ? map.Id
+            : map.Id is "reef" or "volcano" ? map.Id
             : state.Minutes >= 1170 ? "night"
             : map.Id is "coast" or "marsh" or "dunes" or "isle" or "frostpeak" ? map.Id
             : state.World.Season.ToString().ToLowerInvariant();
@@ -395,7 +395,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
 
         foreach (Cell cell in (Cell[])[ahead, under, new(under.X, under.Y - 1), new(under.X - 1, under.Y), new(under.X + 1, under.Y), new(under.X, under.Y + 1)])
         {
-            if (Prompt(state, map, cell) is { Length: > 0 } prompt)
+            if (Prompt(state, self, map, cell) is { Length: > 0 } prompt)
             {
                 return (cell, "E: " + prompt);
             }
@@ -416,7 +416,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
 
         // So is a friend tagging along, where nothing on their own tile would answer first.
         if (state.Villagers.Values.FirstOrDefault(villager => villager.Arrived && villager.Following is not null && villager.Map == self.Map && MathF.Abs(villager.X - self.X) < 1.8f && MathF.Abs(villager.Y - self.Y) < 1.8f) is { } along
-            && Prompt(state, map, new Cell((int)MathF.Floor(along.X), (int)MathF.Floor(along.Y))).Length == 0)
+            && Prompt(state, self, map, new Cell((int)MathF.Floor(along.X), (int)MathF.Floor(along.Y))).Length == 0)
         {
             string name = services.Catalog.Villager(along.Id)!.Name;
             return (new Cell((int)MathF.Floor(along.X), (int)MathF.Floor(along.Y)), $"E: {Approach(state, self, along.Id, name)}");
@@ -483,7 +483,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         return machine.Making is null ? $"{(takes ? "Load" : "Check")} the {name}" : machine.Age <= 0 ? $"Collect from the {name}" : $"Check the {name}";
     }
 
-    private string Prompt(GameState state, MapState map, Cell cell)
+    private string Prompt(GameState state, PlayerState self, MapState map, Cell cell)
     {
         if (map.SoilAt(cell) is { Crop: { } crop } soil && soil.Days >= (soil.Harvested ? services.Catalog.Crops[crop].Regrow : services.Catalog.Crops[crop].Days))
         {
@@ -521,6 +521,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             { Kind: ObjectKind.Placed, Item: "weathervane" } => "Read the vane",
             { Kind: ObjectKind.Placed, Item: "telescope" } => "Look through the telescope",
             { Kind: ObjectKind.Placed, Item: "waystone" } => "Travel",
+            { Kind: ObjectKind.Placed, Item: "race_post" } => self.Dash is null ? "Run the course" : "Give up the run",
             { Kind: ObjectKind.FruitTree, Fruit: > 0 } => "Pick fruit",
             { Kind: ObjectKind.FruitTree, Item: "tea" } => "Check the bush",
             { Kind: ObjectKind.FruitTree } => "Check the tree",

@@ -64,7 +64,7 @@ internal sealed class ContentIntegrityTests(Node testScene) : TestClass(testScen
     [Test]
     public void AchievementsCountKeptTotals()
     {
-        string[] kept = ["harvest", "fish", "forage", "slain", "slain_wyrm", "depth", "artisan", "animal_goods", "fruit", "requests", "sold", "giant", "geodes", "pet_days", "bugs", "insect_kinds", "offerings", "errands", "treasures", "scenes", "pages", "fish_kinds", "orders", "cleared_floors", "festivals", "masteries", "expeditions", "meals", "hoards", "slain_barrow_king", "cups", "bottles", "companions", "stand_sales", "wishes", "keepsakes", "enchants", "slain_yeti", "hybrids", "pearls", "slain_shark"];
+        string[] kept = ["harvest", "fish", "forage", "slain", "slain_wyrm", "depth", "artisan", "animal_goods", "fruit", "requests", "sold", "giant", "geodes", "pet_days", "bugs", "insect_kinds", "offerings", "errands", "treasures", "scenes", "pages", "fish_kinds", "orders", "cleared_floors", "festivals", "masteries", "expeditions", "meals", "hoards", "slain_barrow_king", "cups", "bottles", "companions", "stand_sales", "wishes", "keepsakes", "enchants", "golds", "slain_yeti", "hybrids", "pearls", "slain_shark", "quenched", "slain_salamander"];
 
         catalog.Achievements.Select(goal => goal.Id).ShouldBeUnique();
         catalog.Achievements.ShouldAllBe(goal => goal.Goal > 0 && goal.Reward > 0);
@@ -77,7 +77,7 @@ internal sealed class ContentIntegrityTests(Node testScene) : TestClass(testScen
     {
         IEnumerable<string> rings = catalog.Items.Values.Where(item => item.Kind == ItemKind.Ring).Select(item => item.Id);
 
-        rings.Count().ShouldBe(8);
+        rings.Count().ShouldBe(9);
         rings.Except(catalog.Recipes.Select(recipe => recipe.Output)).ShouldBeEmpty();
         catalog.Fish.Where(fish => fish.Id != "old_boot").ShouldAllBe(fish => catalog.Machines.Any(recipe => recipe.Machine == "fish_smoker" && recipe.Input == fish.Id));
         catalog.Crops.Values.Where(crop => !crop.IsHybrid).Select(crop => crop.Id).ShouldAllBe(crop => catalog.Machines.Any(recipe => recipe.Machine == "seed_maker" && recipe.Output == crop + "_seeds"));

@@ -17,7 +17,7 @@ internal interface IDayCycle
 
 /// <inheritdoc />
 internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillagerLife villagers, IActions actions,
-    IRanch ranch, IMachines machines, IOrchard orchard, IFestivals festivals, IGiantCrops giants, IMerchant merchant, IPets pets, IFamily family, IOrders orders, IFarmhands farmhands, IExpeditions expeditions, ISky sky, ICompanions companions, ICrossBreeding crosses, IKeepsakes keepsakes, IDiving diving) : IDayCycle
+    IRanch ranch, IMachines machines, IOrchard orchard, IFestivals festivals, IGiantCrops giants, IMerchant merchant, IPets pets, IFamily family, IOrders orders, IFarmhands farmhands, IExpeditions expeditions, ISky sky, ICompanions companions, ICrossBreeding crosses, IKeepsakes keepsakes, IDiving diving, IVolcano volcano) : IDayCycle
 {
     /// <inheritdoc />
     public void Advance(ISimContext context, bool exhausted)
@@ -26,6 +26,8 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
         WorldFacts world = state.World;
         MapState farm = state.Maps["settlement"];
         festivals.Conclude(context);
+        // Tomorrow's courses are laid anew.
+        world.Courses.Clear();
         // Before the clock turns back, so that the day spent together is still counted.
         companions.Dismiss(context);
         MapState? glass = state.Maps.GetValueOrDefault("greenhouse");
@@ -135,6 +137,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
             player.StrideUntil = 0;
             player.Mounted = false;
             player.AirUsed = 0;
+            player.Dash = null;
             player.Map = "home";
             // The first wakes right above the door, the others beside them.
             Cell spawn = home.Places["spawn"];
@@ -184,6 +187,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
         keepsakes.NewDay(context);
         // Last, so that the reef draws on chance after everything else.
         diving.NewDay(context);
+        volcano.NewDay(context);
 
         foreach (MapState map in state.Maps.Values)
         {

@@ -453,6 +453,8 @@ static partial class Art
         Minstrelsy();
         Frostpeak();
         Reef();
+        Volcano();
+        Racing();
         Fields();
         Directory.CreateDirectory(folder);
         Pack(folder);
@@ -18080,6 +18082,51 @@ static partial class Art
         return c.Px(window - 2, 9, "ffffff").Px(window - 1, 9, Rgba.Hex("ffffff", 150));
     }
 
+    private static void Racing()
+    {
+        Canvas post = New(16, 24);
+        Part(post, l => l.Rect(7, 4, 2, 19, Wood.Mid).Rect(7, 4, 1, 19, Wood.Light).Rect(5, 21, 6, 2, Stone.Mid));
+        Part(post, l =>
+        {
+            l.Rect(9, 4, 6, 6, "f4ecd8");
+            for (int cell = 0; cell < 9; cell += 2)
+            {
+                l.Rect(9 + (cell % 3 * 2), 4 + (cell / 3 * 2), 2, 2, "2c2430");
+            }
+        });
+        Part(post, l => l.Ellipse(8, 3, 2, 2, Gold.Mid).Px(7, 2, Gold.Light));
+        post.Px(4, 22, "6aaa45").Px(12, 22, "6aaa45");
+        Add("race_post", post);
+        Drawn("race_post", c =>
+        {
+            c.Rect(4, 2, 2, 12, Wood.Mid).Rect(4, 2, 1, 12, Wood.Light).Rect(2, 13, 6, 2, Stone.Mid);
+            c.Rect(6, 3, 8, 6, "f4ecd8").Rect(6, 3, 2, 2, "2c2430").Rect(10, 3, 2, 2, "2c2430").Rect(8, 5, 2, 2, "2c2430").Rect(12, 5, 2, 2, "2c2430").Rect(6, 7, 2, 2, "2c2430").Rect(10, 7, 2, 2, "2c2430");
+        });
+
+        Canvas flag = New(16, 24);
+        flag.Ellipse(8, 22, 5, 1.5f, Rgba.Hex("000000", 60));
+        Part(flag, l => l.Rect(6, 5, 2, 17, PaleWood.Mid).Rect(6, 5, 1, 17, PaleWood.Light));
+        Part(flag, l => l.Poly("cc463c", (8, 5), (15, 8), (8, 12)).Line(8, 6, 13, 8, "ee7a60").Line(8, 11, 12, 10, "98202c"));
+        Part(flag, l => l.Ellipse(7, 4, 1.5f, 1.5f, Gold.Mid));
+        Add("race_flag", flag);
+
+        Canvas Cup()
+        {
+            Canvas c = New(16, 16);
+            c.Poly(Gold.Mid, (4, 2), (12, 2), (11, 7), (9, 9), (7, 9), (5, 7)).Rect(4, 2, 8, 1, Gold.Light).Rect(5, 3, 1, 4, Gold.Light);
+            c.Line(4, 3, 2, 4, Gold.Mid).Line(2, 4, 4, 6, Gold.Mid).Line(11, 3, 13, 4, Gold.Dark).Line(13, 4, 11, 6, Gold.Dark);
+            c.Rect(7, 9, 2, 2, Gold.Dark).Rect(5, 11, 6, 1, Gold.Mid).Rect(4, 12, 8, 3, Wood.Mid).Rect(4, 12, 8, 1, Wood.Light).Rect(6, 13, 4, 1, Gold.Light);
+            return c.Outline();
+        }
+
+        Add("racing_trophy", Cup());
+        Add("item_racing_trophy", Cup());
+
+        Canvas arrow = New(11, 11);
+        arrow.Rect(1, 4, 5, 3, Gold.Mid).Poly(Gold.Mid, (5, 1), (10, 5), (5, 10)).Rect(1, 4, 5, 1, Gold.Light);
+        Add("dash_arrow", arrow.Outline());
+    }
+
     private static void Reef()
     {
         Add("seabed0", Seabed("seabed0", "8cb8a0", "76a494", "a8cca8", false));
@@ -18249,5 +18296,369 @@ static partial class Art
         }
 
         c.Rect(x - 1, y - 1, 3, 3, Gold.Mid).Px(x - 1, y - 1, Gold.Light);
+    }
+}
+
+// The volcano east of Gull Isle: its ash, cliffs and lava, what stands and prowls there and what is made of it.
+static partial class Art
+{
+    private static Canvas Ash(string name, bool strewn)
+    {
+        Random rng = Seeded(name);
+        Canvas c = New(16, 16).Rect(0, 0, 16, 16, "6e5c5e");
+        Speckle(c, rng, "625054", 26);
+        Speckle(c, rng, "7c6a68", 18);
+        Speckle(c, rng, "52424a", 5);
+
+        if (strewn)
+        {
+            c.Wrap(4, 5, "403440");
+            c.Wrap(5, 5, "544650");
+            c.Wrap(11, 11, "403440");
+            c.Wrap(11, 10, "968280");
+            c.Wrap(8, 13, "d8c45c");
+        }
+
+        return c;
+    }
+
+    // Seen from above, a cliff is a jumble of dark facets.
+    private static Canvas Cliff()
+    {
+        Random rng = Seeded("crag");
+        Canvas c = New(16, 16).Rect(0, 0, 16, 16, "3a262e");
+        Speckle(c, rng, "301e28", 30);
+
+        foreach ((int x, int y) in new[] { (2, 3), (10, 2), (6, 9), (13, 12), (1, 13) })
+        {
+            c.Wrap(x, y, "5c404a");
+            c.Wrap(x + 1, y, "5c404a");
+            c.Wrap(x + 2, y + 1, "4c3440");
+            c.Wrap(x, y + 1, "281822");
+            c.Wrap(x + 1, y + 2, "281822");
+        }
+
+        return c;
+    }
+
+    private static Canvas CliffFace()
+    {
+        Canvas c = Cliff();
+        c.Rect(0, 5, 16, 11, "2e1c26").Rect(0, 4, 16, 1, "6c4c54");
+
+        foreach ((int x, int top, int height) in new[] { (1, 6, 8), (5, 5, 10), (9, 7, 7), (13, 5, 9) })
+        {
+            c.Rect(x, top, 2, height, "442c36").Rect(x, top, 1, height, "5c404a").Px(x + 2, top + 1, "1c1018");
+        }
+
+        c.Rect(0, 15, 16, 1, "1c1018");
+        return c;
+    }
+
+    // Slow bright rivers under a skin of darker crust.
+    private static Canvas Molten(string name, int frame)
+    {
+        Random rng = Seeded(name);
+        Canvas c = New(16, 16).Rect(0, 0, 16, 16, "e4581c");
+        Speckle(c, rng, "d04414", 24);
+        Speckle(c, rng, "f47824", 20);
+
+        foreach ((int x, int y) in new[] { (2, 2), (10, 6), (4, 11) })
+        {
+            c.Wrap(x + frame, y, "a82c14");
+            c.Wrap(x + frame + 1, y, "8c2414");
+            c.Wrap(x + frame + 2, y, "a82c14");
+            c.Wrap(x + frame + 1, y + 1, "a82c14");
+        }
+
+        foreach ((int x, int y) in new[] { (7, 3), (13, 12), (1, 8), (8, 14) })
+        {
+            c.Wrap(x - frame, y, "fcc030");
+            c.Wrap(x - frame + 1, y, "fcec80");
+            c.Wrap(x - frame + 2, y, "fcc030");
+            c.Wrap(x - frame + 3, y - 1, "fc9c28");
+        }
+
+        return c;
+    }
+
+    // The crust where the ground drops to the lava, along the upper side of it.
+    private static Canvas LavaLip()
+    {
+        Canvas c = New(16, 16);
+
+        for (int x = 0; x < 16; x++)
+        {
+            int d = x % 6 is 2 or 3 ? 1 : 0;
+            c.Px(x, 0, "8c746c");
+            c.Rect(x, 1, 1, 1 + d, "3c2830");
+            c.Px(x, 2 + d, "6c2418");
+            c.Px(x, 3 + d, Rgba.Hex("fcc030", 200));
+        }
+
+        return c;
+    }
+
+    private static Canvas Cooled(string name, bool glowing)
+    {
+        Random rng = Seeded(name);
+        Canvas c = New(16, 16).Rect(0, 0, 16, 16, "3c3648");
+        Speckle(c, rng, "342e40", 24);
+        Speckle(c, rng, "484256", 14);
+
+        foreach ((int x0, int y0, int x1, int y1) in new[] { (0, 5, 5, 4), (5, 4, 8, 0), (5, 4, 7, 10), (7, 10, 15, 9), (7, 10, 4, 15), (11, 0, 12, 9) })
+        {
+            c.Line(x0, y0, x1, y1, "221c2c");
+            c.Line(x0, y0 + 1, x1, y1 + 1, "5c5468");
+        }
+
+        if (glowing)
+        {
+            c.Px(6, 7, "c85420").Px(6, 8, "a83c18").Px(13, 9, "c85420");
+        }
+
+        return c;
+    }
+
+    // Boulders and a toppled column heaped across the causeway.
+    private static Canvas CraterPath()
+    {
+        Canvas c = New(32, 44);
+        Ramp rock = new("2c2030", "524050", "7c6870");
+        Part(c, l => l.Ball(15, 12, 9, 8, rock), 0.65f);
+        Part(c, l => l.Ball(9, 23, 8, 8, rock), 0.65f);
+        Part(c, l => l.Ball(22, 24, 9, 9, rock), 0.65f);
+        Part(c, l => l.Poly("443442", (3, 30), (26, 20), (30, 27), (7, 38)).Line(4, 31, 26, 21, "7c6870"), 0.65f);
+        Part(c, l => l.Ball(11, 35, 8, 7.5f, rock), 0.65f);
+        Part(c, l => l.Ball(23, 37, 6.5f, 6, rock), 0.65f);
+
+        foreach ((int x, int y) in new[] { (13, 9), (21, 21), (8, 33), (24, 36), (7, 21) })
+        {
+            c.Px(x, y, "fc9c28").Px(x + 1, y + 1, "e4581c");
+        }
+
+        return c;
+    }
+
+    // A vent in the ground that smokes and glows.
+    private static Canvas Fumarole()
+    {
+        Canvas c = New(16, 24);
+        Ramp rock = new("2c2030", "524050", "7c6870");
+        Part(c, l => l.Poly(rock.Mid, (1, 22), (5, 13), (11, 13), (15, 22), (12, 23), (4, 23)).Line(5, 14, 2, 21, rock.Light).Line(11, 14, 14, 21, rock.Dark), 0.65f);
+        c.Ellipse(8, 13.5f, 3.2f, 1.6f, "fc9c28").Ellipse(8, 13.5f, 1.8f, 0.9f, "fcec80").Px(6, 18, "d8c45c").Px(11, 20, "d8c45c");
+        c.Ellipse(8, 9, 2.6f, 2.2f, Rgba.Hex("d8d0d8", 170)).Ellipse(10, 5, 3, 2.6f, Rgba.Hex("c4bcc8", 130)).Ellipse(7, 2.5f, 2.4f, 2, Rgba.Hex("b4acbc", 90));
+        return c;
+    }
+
+    // A cluster of the six-sided pillars that slow lava leaves behind.
+    private static Canvas Columns()
+    {
+        Canvas c = New(16, 24);
+        Ramp stone = new("28222e", "48404e", "726878");
+
+        foreach ((int x, int top) in new[] { (5, 3), (1, 11), (10, 8), (6, 14) })
+        {
+            Part(c, l => l.Rect(x, top + 1, 5, 22 - top, stone.Mid).Rect(x, top + 1, 2, 22 - top, stone.Light).Rect(x + 4, top + 1, 1, 22 - top, stone.Dark).Rect(x + 1, top, 3, 2, stone.Light), 0.65f);
+        }
+
+        return c;
+    }
+
+    private static Canvas ObsidianOre()
+    {
+        Canvas c = Boulder("ore_obsidian", new Ramp("4c3c48", "6c5864", "907c84"));
+        Part(c, l => l.Poly("1c1428", (3, 12), (5, 3), (8, 10), (7, 13)).Line(5, 4, 4, 11, "8c74d0"), 0.6f);
+        Part(c, l => l.Poly("1c1428", (8, 12), (11, 1), (13, 12), (11, 14)).Line(11, 3, 10, 10, "8c74d0").Px(11, 4, "e8dcff"), 0.6f);
+        return c;
+    }
+
+    private static Canvas OpalOre()
+    {
+        Canvas c = Boulder("ore_opal", new Ramp("4c3c48", "6c5864", "907c84"));
+
+        foreach ((int x, int y) in new[] { (5, 8), (10, 6), (9, 11) })
+        {
+            Part(c, l => l.Ellipse(x, y, 2.4f, 2.2f, "f4642c"), 0.6f);
+            c.Px(x - 1, y - 1, "fcec80").Px(x, y, "fcc030").Px(x + 1, y, "46c4c0");
+        }
+
+        return c;
+    }
+
+    private static void MagmaSlime(Canvas c, int f)
+    {
+        Ramp goo = new("8c2414", "e4581c", "fcc030");
+        float rx = f == 0 ? 6 : 7;
+        float ry = f == 0 ? 6 : 4.8f;
+        float cy = 15 - ry;
+        c.Ball(8, cy, rx, ry, goo).Rect((int)(8 - rx), (int)cy, (int)(rx * 2), (int)ry - 1, goo.Mid).Rect((int)(8 - rx) + 1, 13, (int)(rx * 2) - 2, 2, goo.Dark);
+        int top = (int)(cy - ry);
+        c.Rect(4, top + 1, 4, 2, "3c2830").Px(10, top + 2, "3c2830").Px(11, top + 3, "3c2830").Px(3, 12, "3c2830").Px(12, 11, "3c2830");
+        int eye = (int)cy;
+        c.Rect(5, eye, 2, 3, "2c1014").Rect(10, eye, 2, 3, "2c1014").Px(5, eye, "fcec80").Px(10, eye, "fcec80");
+        c.Outline();
+    }
+
+    private static void CinderBat(Canvas c, int f)
+    {
+        Ramp fur = new("241620", "443040", "6c4c58");
+        int tip = f == 0 ? 2 : 10;
+        Part(c, l => l.Poly("a83818", (6, 7), (0, tip), (1, tip + 4), (3, tip + 2), (4, tip + 5), (6, 10)), 0.6f);
+        Part(c, l => l.Poly("a83818", (10, 7), (15, tip), (14, tip + 4), (12, tip + 2), (11, tip + 5), (10, 10)), 0.6f);
+        Part(c, l => l.Ball(8, 8, 3.6f, 4, fur).Poly(fur.Mid, (5, 5), (5, 1), (7, 4)).Poly(fur.Mid, (11, 5), (11, 1), (9, 4)), 0.6f);
+        c.Px(6, 7, "fcec80").Px(9, 7, "fcec80").Px(7, 10, "fc9c28").Px(8, 10, "fc9c28").Px(7, 12, "fc9c28");
+    }
+
+    private static void Salamander(Canvas c, int f)
+    {
+        Ramp skin = new("7c1c20", "c83c24", "f47c34");
+        int a = f;
+        Part(c, l => l.Poly(skin.Mid, (16, 8), (23, 3 + (a * 2)), (22, 7 + a), (17, 12)), 0.6f);
+
+        foreach ((int x, int lean) in new[] { (8, -1), (16, 1) })
+        {
+            Part(c, l => l.Line(x, 11, x + (lean * (a == 0 ? 2 : -1)), 14, skin.Dark).Line(x + 1, 11, x + 1 + (lean * (a == 0 ? 2 : -1)), 14, skin.Dark), 0.6f);
+        }
+
+        Part(c, l => l.Ball(13, 10, 6, 3.6f, skin), 0.65f);
+        Part(c, l => l.Ball(5.5f, 8.5f, 4.4f, 3.8f, skin), 0.65f);
+        c.Px(3, 7, "fcec80").Px(3, 8, "2b1a2c").Px(6, 6, "fcec80").Rect(2, 10, 4, 1, "5c1418");
+
+        foreach ((int x, int y) in new[] { (9, 6), (12, 6), (15, 7) })
+        {
+            c.Px(x, y + a, "fcc030").Px(x + 1, y + 1, "fcec80");
+        }
+
+        c.Px(11, 10, "fcc030").Px(14, 11, "fcc030").Px(17, 10, "fcc030");
+        c.Outline();
+    }
+
+    private static void Obelisk(Canvas c, int x, int foot, int height)
+    {
+        Ramp glass = new("100c1c", "2c2440", "6c5898");
+        Part(c, l => l.Poly(glass.Mid, (x - 3, foot - 2), (x - 2, foot - height + 4), (x, foot - height), (x + 2, foot - height + 4), (x + 3, foot - 2)).Poly(glass.Dark, (x, foot - height), (x + 2, foot - height + 4), (x + 3, foot - 2), (x, foot - 2)), 0.65f);
+        c.Line(x - 1, foot - height + 4, x - 2, foot - 4, glass.Light).Px(x - 1, foot - height + 5, "e8dcff").Px(x, foot - (height / 2), "fc9c28");
+        Part(c, l => l.Rect(x - 5, foot - 2, 11, 3, Stone.Mid).Rect(x - 5, foot - 2, 11, 1, Stone.Light), 0.65f);
+    }
+
+    private static void LavaGlass(Canvas c, int x, int top)
+    {
+        Part(c, l => l.Rect(x - 3, top, 7, 2, Iron.Mid), 0.65f);
+        Part(c, l => l.Poly("46304c", (x - 2, top + 2), (x + 3, top + 2), (x + 4, top + 11), (x - 3, top + 11)), 0.65f);
+        c.Ellipse(x + 0.5f, top + 9, 2.6f, 2, "fc7c24").Ellipse(x, top + 5, 1.4f, 1.6f, "fcc030").Px(x + 1, top + 3, "fc9c28").Px(x - 1, top + 3, "a8cce8").Px(x - 2, top + 6, "a8cce8");
+        Part(c, l => l.Rect(x - 4, top + 11, 9, 3, Iron.Mid).Rect(x - 4, top + 11, 9, 1, Iron.Light), 0.65f);
+    }
+
+    private static void VolcanoGoods()
+    {
+        Drawn("obsidian", c =>
+        {
+            Part(c, l => l.Poly("2c2440", (3, 11), (6, 2), (11, 4), (14, 9), (9, 14), (5, 14)).Poly("100c1c", (11, 4), (14, 9), (9, 14), (8, 9)), 0.6f);
+            c.Line(6, 3, 4, 10, "8c74d0").Line(7, 4, 10, 5, "6c5898").Px(6, 4, "e8dcff");
+        });
+        Drawn("sulfur", c =>
+        {
+            Part(c, l => l.Ball(6, 11, 4, 3.4f, new Ramp("b89420", "ecd03c", "fcf490")), 0.65f);
+            Part(c, l => l.Poly("ecd03c", (8, 12), (9, 4), (12, 3), (14, 11), (12, 14)).Line(9, 5, 9, 11, "fcf490").Line(12, 5, 13, 11, "b89420"), 0.65f);
+            c.Px(5, 9, "fcf490").Px(10, 5, "ffffff");
+        });
+        Drawn("fire_opal", c =>
+        {
+            Part(c, l => l.Ellipse(8, 8, 5.5f, 6, "f4642c"), 0.6f);
+            c.Ellipse(7, 9, 3, 3.4f, "fc9c28").Ellipse(10, 6, 1.6f, 2, "e8446c").Px(6, 5, "ffffff").Px(5, 6, "fcec80").Px(9, 11, "46c4c0").Px(10, 10, "aef4e4").Px(7, 7, "fcec80");
+        });
+        Drawn("salamander_hide", c =>
+        {
+            Part(c, l => l.Poly("c83c24", (3, 2), (6, 4), (10, 4), (13, 2), (12, 7), (14, 13), (10, 12), (8, 14), (6, 12), (2, 13), (4, 7)), 0.6f);
+
+            foreach ((int x, int y) in new[] { (6, 6), (9, 7), (7, 9), (10, 10), (5, 10) })
+            {
+                c.Px(x, y, "fcc030").Px(x + 1, y, "f47c34");
+            }
+        });
+        Drawn("obsidian_blade", c =>
+        {
+            Part(c, l => l.Poly("2c2440", (5, 9), (12, 1), (15, 1), (14, 5), (8, 12)).Line(6, 9, 13, 2, "8c74d0").Px(12, 3, "e8dcff"), 0.6f);
+            Part(c, l => l.Line(3, 8, 9, 14, Gold.Mid).Line(4, 8, 9, 13, Gold.Light), 0.6f);
+            Part(c, l => l.Line(2, 13, 5, 11, Wood.Mid).Line(3, 14, 5, 12, Wood.Dark).Rect(1, 13, 2, 2, Gold.Mid), 0.6f);
+        });
+        Drawn("fire_opal_ring", c =>
+        {
+            Part(c, l => l.Ellipse(8, 10, 5, 4.5f, Gold.Mid), 0.65f);
+            c.Ellipse(8, 10.5f, 2.8f, 2.4f, default);
+
+            for (int y = 8; y < 13; y++)
+            {
+                for (int x = 5; x < 11; x++)
+                {
+                    float dx = x + 0.5f - 8;
+                    float dy = y + 0.5f - 10.5f;
+
+                    if ((dx * dx / 7.8f) + (dy * dy / 5.8f) <= 1)
+                    {
+                        c.Clear(x, y);
+                    }
+                }
+            }
+
+            Part(c, l => l.Ellipse(8, 5, 2.8f, 2.6f, "f4642c"), 0.6f);
+            c.Px(7, 4, "ffffff").Px(8, 5, "fcec80").Px(9, 6, "46c4c0");
+        });
+        Pair("salamander_boots", With(('1', "f47c34"), ('2', "c83c24"), ('3', "7c1c20"), ('4', "fcc030"), ('5', "3a2434")),
+        [
+            "444444..",
+            "333333..",
+            "12223...",
+            "12423...",
+            "12223...",
+            "1242233.",
+            "12242223",
+            "12222423",
+            "55555555",
+        ]);
+
+        Canvas lamp = New(16, 24);
+        LavaGlass(lamp, 7, 8);
+        Add("lava_lamp", lamp);
+        Drawn("lava_lamp", c => LavaGlass(c, 7, 1));
+
+        Canvas obelisk = New(16, 24);
+        Obelisk(obelisk, 8, 22, 21);
+        Add("obsidian_obelisk", obelisk);
+        Drawn("obsidian_obelisk", c => Obelisk(c, 8, 14, 13));
+    }
+
+    private static void Volcano()
+    {
+        Add("ash0", Ash("ash0", false));
+        Add("ash1", Ash("ash1", true));
+        Add("crag", Cliff());
+        Add("crag_face", CliffFace());
+        Add("lava0", Molten("lava", 0));
+        Add("lava1", Molten("lava", 1));
+        Canvas lip = LavaLip();
+        Add("lavalip_n", lip);
+        Add("lavalip_e", lip.Rotate());
+        Add("lavalip_s", lip.Rotate().Rotate());
+        Add("lavalip_w", lip.Rotate().Rotate().Rotate());
+        Add("basalt0", Cooled("basalt0", false));
+        Add("basalt1", Cooled("basalt1", true));
+
+        Add("obstacle_craterpath", CraterPath());
+        Add("fumarole", Fumarole());
+        Add("basalt_columns", Columns());
+        Add("ore_obsidian", ObsidianOre());
+        Add("ore_opal", OpalOre());
+
+        Add("enemy_magma_slime", Frames(16, 16, MagmaSlime));
+        Add("enemy_cinder_bat", Frames(16, 16, CinderBat));
+        Add("enemy_salamander", Frames(24, 16, Salamander));
+
+        Canvas steam = New(16, 16);
+        steam.Ellipse(6, 11, 4, 3.4f, Rgba.Hex("e8e4ec", 190)).Ellipse(10, 8, 4.4f, 3.8f, Rgba.Hex("ffffff", 170)).Ellipse(7, 4.5f, 3.2f, 2.8f, Rgba.Hex("e8e4ec", 130));
+        Add("fx_steam", steam);
+
+        VolcanoGoods();
     }
 }

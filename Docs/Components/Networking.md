@@ -13,15 +13,15 @@ The identifier is the lower-cased name, cut to 16 characters. A saved character 
 | Message | When | Delivery |
 | --- | --- | --- |
 | Whole maps | Marked as changed as a whole | Reliable |
-| Changed tiles | Marked, and the map was not sent whole | Reliable |
+| Changed tiles, each with its ground, object and soil | Marked, and the map was not sent whole | Reliable |
 | World facts, players, villagers | Every 0.1s, or at once with an event other than a sound or effect, and only those that differ from what was last sent | Reliable |
 | A thrown-away map's name | A map marked as changed no longer exists (a neighbor's room outgrown), after the players who were moved out of it | Reliable |
 | Events | Each step, to the players they concern | Reliable |
-| Snapshot of positions, activity, riding, health, energy, a diver's air, enemies, farm animals, pets, insects, arrows, lit bombs and drops | Every 0.05s | Unreliable, ordered |
+| Snapshot of positions, activity, riding, health, energy, a diver's air, a runner's clock, enemies, farm animals, pets, insects, arrows, lit bombs and drops | Every 0.05s | Unreliable, ordered |
 
 State is sent before events, so an event that opens a menu finds its data in place.
 
-"Differs" is decided by a fingerprint: the JSON of the object without positions, timers and a diver's air (`IGameJson.Fingerprint`). Without that, anyone walking would resend their whole inventory ten times a second. The fingerprints last sent are forgotten whenever someone joins: the game they were handed may differ from them, and a change back would otherwise never reach them.
+"Differs" is decided by a fingerprint: the JSON of the object without positions, timers, a diver's air and a runner's clock (`IGameJson.Fingerprint`). Without that, anyone walking would resend their whole inventory ten times a second. The fingerprints last sent are forgotten whenever someone joins: the game they were handed may differ from them, and a change back would otherwise never reach them.
 
 ## Prediction
 

@@ -35,12 +35,13 @@ internal sealed class Quarry(ISkills skills) : IQuarry
 
         if (rock.Kind == ObjectKind.Ore)
         {
-            string ore = rock.Item == "ore_crystal" ? "crystal" : rock.Item[4..] + "_ore";
+            string ore = rock.Item switch { "ore_crystal" => "crystal", "ore_obsidian" => "obsidian", "ore_opal" => "fire_opal", _ => rock.Item[4..] + "_ore" };
             bool keen = player?.ActiveBuff(context.State.Minutes) == BuffKind.Miner;
             int extra = (keen ? 1 : 0) + (player is not null && skills.Lucky(context, player, SkillKind.Mining, 3) ? 1 : 0)
                 + (player?.Perks.Contains("miner") == true ? 1 : 0) + (context.State.World.Boons.Contains("delver") ? 1 : 0)
                 + (guided ? 1 : 0) + gleam;
-            context.Drop(ore, (rock.Item == "ore_crystal" ? 1 : context.Random.Next(2, 5)) + extra, map.Id, x - 0.3f, y);
+            // A fire opal is too fine a thing for any amount of skill to get more than one more out of a seam.
+            context.Drop(ore, rock.Item == "ore_opal" ? 1 + Math.Min(1, extra) : (rock.Item == "ore_crystal" ? 1 : context.Random.Next(2, 5)) + extra, map.Id, x - 0.3f, y);
         }
 
         if (player is not null)
@@ -51,7 +52,7 @@ internal sealed class Quarry(ISkills skills) : IQuarry
         Glint(context, map, x, y, player?.Perks.Contains("prospector") == true);
 
         // Geodes lie in the high country, under the sea and well down the mine.
-        if ((map.Id is "highlands" or "frostpeak" or "reef" || (map.Id.StartsWith("mine", StringComparison.Ordinal) && int.Parse(map.Id[4..]) >= 6)) && context.Random.Next(14) == 0)
+        if ((map.Id is "highlands" or "frostpeak" or "reef" or "volcano" || (map.Id.StartsWith("mine", StringComparison.Ordinal) && int.Parse(map.Id[4..]) >= 6)) && context.Random.Next(14) == 0)
         {
             context.Drop("geode", 1, map.Id, x, y + 0.2f);
         }

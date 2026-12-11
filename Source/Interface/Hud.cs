@@ -12,6 +12,7 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
     private Label calendar = null!;
     private Label goals = null!;
     private Label hint = null!;
+    private Label clock = null!;
     private Label banner = null!;
     private PanelContainer corner = null!;
     private LineEdit chat = null!;
@@ -74,6 +75,10 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         hint = Outlined(ui.Text("", 7, new Color(1, 0.95f, 0.7f)));
         hint.HorizontalAlignment = HorizontalAlignment.Center;
         Pin(hint, 0.5f, 1, new Vector2(-120, -48), new Vector2(240, 12));
+
+        clock = Outlined(ui.Text("", 8, new Color(1, 0.9f, 0.5f)));
+        clock.HorizontalAlignment = HorizontalAlignment.Center;
+        Pin(clock, 0.5f, 1, new Vector2(-120, -62), new Vector2(240, 12));
 
         chat = new LineEdit { Visible = false, PlaceholderText = "Say something to the others...", MaxLength = 120 };
         chat.TextSubmitted += text =>
@@ -195,6 +200,8 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         air.MaxValue = self.AirLimit;
         air.Value = self.Air;
         hint.Text = prompt;
+        clock.Visible = self.Dash is not null;
+        clock.Text = self.Dash is { } run ? $"{(run.Next == run.Flags.Count - 1 ? "Back to the post" : $"Flag {run.Next + 1} of {run.Flags.Count - 1}")}   {self.DashSeconds:0.0}s   Gold {run.Gold:0.0}s" : "";
 
         if (goalSeconds <= 0)
         {

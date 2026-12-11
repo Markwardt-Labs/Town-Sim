@@ -44,7 +44,7 @@ internal interface IActions
 /// <inheritdoc />
 internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing fishing, ISettlement settlement, ISocial social,
     ISkills skills, IRanch ranch, IMachines machines, IOrchard orchard, IFestivals festivals, IQuarry quarry, IBombs bombs,
-    IGiantCrops giants, IPets pets, ICritters critters, IArchery archery, IFamily family, IPages pages, IHoards hoards, IBottles bottles, IKeepsakes keepsakes) : IActions
+    IGiantCrops giants, IPets pets, ICritters critters, IArchery archery, IFamily family, IPages pages, IHoards hoards, IBottles bottles, IKeepsakes keepsakes, IDash dash, IVolcano volcano) : IActions
 {
     /// <inheritdoc />
     public void Use(ISimContext context, PlayerState player, Cell target)
@@ -74,7 +74,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         }
 
         // Two names have an underscore of their own; the rest add one only for a better make.
-        string tool = item.Split('_')[0] switch { "watering" => "watering_can", "war" => "war_hammer", string first => first };
+        string tool = item.Split('_')[0] switch { "watering" => "watering_can", "war" => "war_hammer", "obsidian" => "obsidian_blade", string first => first };
         int tier = item.Length > 2 && item[^2] == '_' && char.IsDigit(item[^1]) ? item[^1] - '0' : 0;
 
         if (info.Kind == ItemKind.Tool && tool == "rod")
@@ -290,6 +290,9 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 context.Touch(map, target);
                 Open(context, player, SimEventKind.OpenChest, target);
                 break;
+            case ObjectKind.Placed when found.Item == "race_post":
+                dash.Start(context, player, map, target);
+                break;
             case ObjectKind.Placed when found.Item == "waystone":
                 Open(context, player, SimEventKind.OpenWaystone, target);
                 break;
@@ -379,6 +382,13 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
     /// <inheritdoc />
     public void Travel(ISimContext context, PlayerState player, string map, Cell? cell)
     {
+        // A shortcut would make nothing of a course, even one that ends on the same map.
+        if (player.Dash is not null)
+        {
+            player.Dash = null;
+            context.Toast(player.Id, "The run is off.");
+        }
+
         if (map == "mine")
         {
             int checkpoint = context.State.World.Total("depth") / 5 * 5;
@@ -433,6 +443,10 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 _ => "",
             };
             context.Toast(player.Id, $"Mine floor {floor}{sight}");
+        }
+        else if (map == "volcano")
+        {
+            context.Toast(player.Id, "Lava bars the way. A watering can will quench it to stone until it flows back overnight.");
         }
     }
 
@@ -842,7 +856,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         }
 
         // The barrow's chests hold what was buried with its dead, and the king's is the richest.
-        string[] finds = kings ? ["diamond"] : map.Id.IsBarrow ? ["gold_bar", "emerald", "ruby", "spirit_ash", "energy_tonic"] : map.Id == "reef" ? ["pearl", "doubloon", "gold_bar"] : ["gold_bar", "crystal", "iron_bar", "pumpkin_pie", "energy_tonic"];
+        string[] finds = kings ? ["diamond"] : map.Id.IsBarrow ? ["gold_bar", "emerald", "ruby", "spirit_ash", "energy_tonic"] : map.Id == "reef" && !stray ? ["pearl", "doubloon", "gold_bar"] : map.Id == "volcano" && !stray ? ["fire_opal", "diamond", "gold_bar"] : ["gold_bar", "crystal", "iron_bar", "pumpkin_pie", "energy_tonic"];
         string item = finds[context.Random.Next(finds.Length)];
         int money = kings ? context.Random.Next(600, 1000) : context.Random.Next(100, 400);
         context.State.World.Money += money;
@@ -871,6 +885,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             "spear" => (14 + skill, 2.9f, 0.85f),
             "war_hammer" => (30 + skill, 2.1f, -1f),
             "khopesh" => (34 + skill, 2.1f, 0f),
+            "obsidian_blade" => (44 + skill, 2f, 0.2f),
             _ => (8 + (tier * 7) + skill, 1.8f, 0.35f),
         };
         combat.Strike(context, player, player.Enchanted("keen") ? power * 6 / 5 : power, reach, spread);
@@ -879,7 +894,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
     private void Swing(ISimContext context, PlayerState player, MapState map, Cell target, string tool, int tier)
     {
         SkillKind trade = tool switch { "axe" => SkillKind.Foraging, "pickaxe" => SkillKind.Mining, _ => SkillKind.Farming };
-        int cost = tool is "sword" or "spear" or "khopesh" or "net" ? 0 : tool == "war_hammer" ? 4 : Math.Max(1, (tool == "watering_can" ? 2 : 3) - tier - (player.Level(trade) >= 5 ? 1 : 0));
+        int cost = tool is "sword" or "spear" or "khopesh" or "obsidian_blade" or "net" ? 0 : tool == "war_hammer" ? 4 : Math.Max(1, (tool == "watering_can" ? 2 : 3) - tier - (player.Level(trade) >= 5 ? 1 : 0));
 
         // A light setting takes the weight out of the tool it is in.
         if (tool switch { "hoe" => player.Enchanted("light_hoe"), "watering_can" => player.Enchanted("wellspring"), "axe" => player.Enchanted("light_axe"), "pickaxe" => player.Enchanted("light_pick"), _ => false })
@@ -906,12 +921,12 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             return;
         }
 
-        if (found is { Kind: ObjectKind.Urn } && tool is "sword" or "spear" or "war_hammer" or "khopesh" or "axe" or "pickaxe")
+        if (found is { Kind: ObjectKind.Urn } && tool is "sword" or "spear" or "war_hammer" or "khopesh" or "obsidian_blade" or "axe" or "pickaxe")
         {
             combat.Smash(context, player, map, target);
         }
 
-        if (tool is "sword" or "spear" or "war_hammer" or "khopesh")
+        if (tool is "sword" or "spear" or "war_hammer" or "khopesh" or "obsidian_blade")
         {
             Fight(context, player, tool, tier);
             context.Sound("swing", map.Id, player.X, player.Y);
@@ -935,10 +950,13 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 Till(context, player, map, target, tier);
                 break;
             case "watering_can":
+                List<Cell> reached = [];
+
                 for (int step = 0; step <= tier; step++)
                 {
                     (int faceX, int faceY) = Ahead(player);
                     Cell cell = new(target.X + (faceX * step), target.Y + (faceY * step));
+                    reached.Add(cell);
 
                     if (map.SoilAt(cell) is { } soil)
                     {
@@ -950,6 +968,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 }
 
                 context.Sound("water", map.Id, target.X, target.Y);
+                volcano.Quench(context, player, map, reached);
                 break;
             case "axe":
                 Chop(context, player, map, target, found, tier);
@@ -1283,6 +1302,12 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         if (map.Id == "reef")
         {
             context.Toast(player.Id, "Nothing stays put down here.");
+            return;
+        }
+
+        if (map.Id == "volcano")
+        {
+            context.Toast(player.Id, "The ground here is too hot and restless to build on.");
             return;
         }
 

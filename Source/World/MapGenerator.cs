@@ -58,6 +58,11 @@ internal interface IMapGenerator
     /// <returns>The map.</returns>
     MapState Reef(int seed);
 
+    /// <summary>Lays out the volcano that rises east of Gull Isle.</summary>
+    /// <param name="seed">The seed of what lies about.</param>
+    /// <returns>The map.</returns>
+    MapState Volcano(int seed);
+
     /// <summary>Builds one floor of the mine.</summary>
     /// <param name="floor">The depth, from 1.</param>
     /// <param name="seed">The seed of this visit.</param>
@@ -466,6 +471,69 @@ internal sealed class MapGenerator : IMapGenerator
 
         map.Places["pier"] = new Cell(5, 19);
         map.Places["surface"] = new Cell(3, 20);
+
+        // A causeway of old basalt runs east off the beach to the volcano. Laid after the scatter too.
+        foreach (Cell cell in from y in Enumerable.Range(18, 2) from x in Enumerable.Range(39, 7) select new Cell(x, y))
+        {
+            map.Objects.Remove(map.Index(cell));
+            map.SetGround(cell, Ground.Basalt);
+        }
+
+        Exit(map, [new(45, 18), new(45, 19)], "volcano", new Cell(2, 16), [new(42, 18), new(42, 19)], "craterpath");
+        return map;
+    }
+
+    /// <inheritdoc />
+    public MapState Volcano(int seed)
+    {
+        Random random = new(seed + 11);
+        MapState map = Blank("volcano", 44, 34, Ground.Ash);
+        Fill(map, 0, 0, 44, 2, Ground.Crag);
+        Fill(map, 0, 32, 44, 2, Ground.Crag);
+        Fill(map, 0, 0, 2, 34, Ground.Crag);
+        Fill(map, 42, 0, 2, 34, Ground.Crag);
+
+        // Pools of lava lie about the slopes, the largest round an island with a fire opal on it.
+        Oval(map, 7, 7, 2, 2, Ground.Lava);
+        Oval(map, 7, 27, 3, 2, Ground.Lava);
+        Oval(map, 22, 6, 3, 2, Ground.Lava);
+        Oval(map, 21, 26, 4, 3, Ground.Lava);
+        Fill(map, 21, 26, 2, 1, Ground.Ash);
+
+        // A river of lava runs from cliff to cliff, so there is no way past it but across.
+        for (int row = 2; row < 32; row++)
+        {
+            Fill(map, 13 + (int)MathF.Round(MathF.Sin(row / 4f)), row, 3, 1, Ground.Lava);
+        }
+
+        // The summit stands inside a moat of lava, with the open crater in the middle of it.
+        Oval(map, 33, 16, 8, 9, Ground.Lava);
+        Oval(map, 33, 16, 5, 6, Ground.Ash);
+        Oval(map, 33, 16, 2, 2, Ground.Lava);
+
+        // A trail of loose rock, which nothing grows or stands on, leads from the causeway toward the top.
+        Fill(map, 0, 16, 12, 2, Ground.Scree);
+        Fill(map, 15, 16, 10, 2, Ground.Scree);
+        Exit(map, [new(0, 16), new(0, 17)], "isle", new Cell(44, 18), [], null);
+        map.Places["summit"] = new Cell(37, 16);
+
+        foreach (Cell vent in (Cell[])[new(5, 11), new(10, 23), new(19, 12), new(24, 22), new(30, 12), new(36, 20)])
+        {
+            Put(map, vent, ObjectKind.Scenery, "fumarole");
+        }
+
+        bool Reserved(Cell cell) => map.GroundAt(cell) != Ground.Ash || (cell.X <= 6 && cell.Y is >= 12 and <= 21) || (cell.Y is >= 15 and <= 18)
+            || (cell.X is >= 36 and <= 38 && cell.Y is >= 14 and <= 18);
+        Scatter(map, random, 14, Reserved, () => new MapObject { Kind = ObjectKind.Scenery, Item = "basalt_columns", Health = 1 });
+        Scatter(map, random, 34, Reserved, () => new MapObject { Kind = ObjectKind.Rock, Item = "rock", Health = 2 });
+        Scatter(map, random, 10, cell => Reserved(cell) || cell.X <= 16, () => new MapObject { Kind = ObjectKind.Ore, Item = "ore_obsidian", Health = 6 });
+        Scatter(map, random, 4, cell => Reserved(cell) || cell.X >= 12, () => new MapObject { Kind = ObjectKind.Ore, Item = "ore_gold", Health = 5 });
+        Scatter(map, random, 2, cell => Reserved(cell) || cell.X <= 27, () => new MapObject { Kind = ObjectKind.Ore, Item = "ore_opal", Health = 8 });
+        Scatter(map, random, 8, Reserved, () => new MapObject { Kind = ObjectKind.Forage, Item = "sulfur", Health = 1 });
+        Scatter(map, random, 3, Reserved, () => new MapObject { Kind = ObjectKind.DigSpot, Item = "dig_spot", Health = 1 });
+        map.Objects[map.Index(new Cell(21, 26))] = new MapObject { Kind = ObjectKind.Ore, Item = "ore_opal", Health = 8 };
+        Put(map, map.Places["summit"], ObjectKind.Treasure, "chest");
+        map.Places["spawn"] = new Cell(3, 16);
         return map;
     }
 
