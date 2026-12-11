@@ -27,6 +27,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
     private readonly List<Sprite2D> penPosts = [];
     private readonly Dictionary<int, Sprite2D> bombs = [];
     private readonly Dictionary<int, Sprite2D> critters = [];
+    private readonly Dictionary<int, Sprite2D> birds = [];
     private readonly Dictionary<int, Sprite2D> arrows = [];
     private readonly Wildlife wildlife = new(art);
     private readonly Node2D wild = new() { YSortEnabled = true, Name = "Wildlife" };
@@ -182,6 +183,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
         DrawPen(state);
         DrawBombs(state);
         DrawCritters(state);
+        DrawBirds(state);
         DrawArrows(state);
         DrawExtras(state, map);
         DrawMarks(state);
@@ -211,6 +213,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
         animals.Clear();
         bombs.Clear();
         critters.Clear();
+        birds.Clear();
         arrows.Clear();
         shows.Clear();
         wildlife.Clear();
@@ -247,6 +250,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
             {
                 // A snowman's hat is part of how it looks, so that a change of hats draws it anew.
                 name += found is { Kind: ObjectKind.Figure, Text: { } worn } ? "|hat_" + worn : "";
+                name += found is { Kind: ObjectKind.Placed, Dye: { } dyed } ? "|dye:" + dyed : "";
                 wanted[index] = (name, new Vector2((cell.X * 16) + 8, (cell.Y + 1) * 16));
             }
         }
@@ -265,7 +269,11 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
                 Sprite2D node = Standing(parts[0], feet);
                 objects[index] = (name, node);
 
-                if (parts.Length > 1)
+                if (parts.Length > 1 && parts[1].StartsWith("dye:", StringComparison.Ordinal))
+                {
+                    node.Modulate = Dyed(parts[1]["dye:".Length..]) ?? Colors.White;
+                }
+                else if (parts.Length > 1)
                 {
                     node.AddChild(new Sprite2D { Texture = art.Sheet, RegionEnabled = true, RegionRect = new Rect2(art.Region(parts[1]).Position, new Vector2(16, 20)), Centered = false, Offset = node.Offset + new Vector2(0, -8) });
                 }
@@ -293,6 +301,9 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
         }
     }
 
+    private Color? Dyed(string? dye)
+        => dye is not null && catalog.Dyes.FirstOrDefault(known => known.Id == dye) is { } found ? Color.FromHtml(found.Color) : null;
+
     private string? SpriteOf(MapObject found, Season season)
         => found.Kind switch
         {
@@ -305,7 +316,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
             ObjectKind.LadderDown or ObjectKind.DigSpot or ObjectKind.Trap => null,
             ObjectKind.GiantCrop => found.Health > 0 ? "giant_" + found.Item : null,
             ObjectKind.FruitTree => found.Age < catalog.Fruits[found.Item].Days ? "fruit_sapling" : found.Fruit > 0 ? "tree_" + found.Item : found.Item == "tea" ? "bush_tea" : "tree_fruit",
-            ObjectKind.Placed when found.Item is "path_stone" or "red_rug" or "silk_rug" => null,
+            ObjectKind.Placed when found.Item is "path_stone" or "red_rug" or "silk_rug" or "woven_rug" => null,
             ObjectKind.Placed when found.Item == "cauldron" && found.Making is not null => "cauldron_brewing",
             _ => found.Item,
         };
@@ -335,6 +346,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
             actor.Ride(player.Mounted, player.Facing);
             // Under the sea every farmer wears the helmet, whatever hat they chose above.
             actor.Wear(shownMap == "reef" ? "diving_helmet" : player.Hat);
+            actor.Dress(Dyed(player.Outfit));
             actor.Gesture(gestures.TryGetValue(player.Id, out (string Icon, float Seconds) shown) ? art.Get(shown.Icon) : null);
             actor.Look(player.Activity == PlayerActivity.Downed, player.Invulnerable > 0 && (int)(clock * 12) % 2 == 0 ? new Color(1.6f, 0.7f, 0.7f) : Colors.White);
         }
@@ -808,6 +820,31 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
         {
             critters[gone].QueueFree();
             critters.Remove(gone);
+        }
+    }
+
+    private void DrawBirds(GameState state)
+    {
+        HashSet<int> seen = [];
+
+        foreach (BirdState bird in state.Birds.Where(bird => bird.Map == shownMap))
+        {
+            seen.Add(bird.Id);
+
+            if (!birds.TryGetValue(bird.Id, out Sprite2D? node))
+            {
+                // It sits on the tray, in front of the feeder, and faces a way of its own.
+                birds[bird.Id] = node = new Sprite2D { Texture = art.Get("bird_" + bird.Kind), Position = new Vector2((bird.X * 16) + 8, (bird.Y * 16) - 4), ZIndex = 1, FlipH = bird.Id % 2 == 0 };
+                sorted.AddChild(node);
+            }
+
+            node.Offset = new Vector2(0, MathF.Sin((clock * 4) + bird.Id) > 0.92f ? -1 : 0);
+        }
+
+        foreach (int gone in birds.Keys.Where(id => !seen.Contains(id)).ToList())
+        {
+            birds[gone].QueueFree();
+            birds.Remove(gone);
         }
     }
 

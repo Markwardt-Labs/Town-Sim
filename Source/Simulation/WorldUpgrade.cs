@@ -142,7 +142,7 @@ internal sealed class WorldUpgrade(ICatalog catalog, IMapGenerator generator) : 
         foreach (PlayerState player in state.Players.Values)
         {
             player.Crowned |= player.Hat == "crown" || player.Inventory.CountOf("crown") > 0
-                || (stored && catalog.Errands.All(errand => errand.Villager == "odile" || player.Errands.Contains(errand.Villager)));
+                || (stored && catalog.Errands.All(errand => errand.Villager is "odile" or "teasel" || player.Errands.Contains(errand.Villager)));
         }
     }
 

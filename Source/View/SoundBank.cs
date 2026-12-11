@@ -72,6 +72,7 @@ internal sealed class SoundBank : ISoundBank
                 "gift" => (700, 1400, 0.35f, 0),
                 "bite" => (1000, 1000, 0.2f, 0),
                 "catch" => (500, 1500, 0.4f, 0),
+                "chirp" => (2600, 3600, 0.12f, 0),
                 "weed_cut" => (700, 500, 0.08f, 0.9f),
                 "talk" => (440, 520, 0.05f, 0),
                 "level" => (600, 1600, 0.5f, 0),

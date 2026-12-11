@@ -44,7 +44,7 @@ internal interface IActions
 /// <inheritdoc />
 internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing fishing, ISettlement settlement, ISocial social,
     ISkills skills, IRanch ranch, IMachines machines, IOrchard orchard, IFestivals festivals, IQuarry quarry, IBombs bombs,
-    IGiantCrops giants, IPets pets, ICritters critters, IArchery archery, IFamily family, IPages pages, IHoards hoards, IBottles bottles, IKeepsakes keepsakes, IDash dash, IVolcano volcano, IDisplays displays, IAlchemy alchemy, IHutch hutch, ILibrary library, IArena arena, IPastimes pastimes, ISupper supper) : IActions
+    IGiantCrops giants, IPets pets, ICritters critters, IArchery archery, IFamily family, IPages pages, IHoards hoards, IBottles bottles, IKeepsakes keepsakes, IDash dash, IVolcano volcano, IDisplays displays, IAlchemy alchemy, IHutch hutch, ILibrary library, IArena arena, IPastimes pastimes, IBirds birds, ISupper supper, IWeaving weaving) : IActions
 {
     /// <inheritdoc />
     public void Use(ISimContext context, PlayerState player, Cell target)
@@ -313,6 +313,9 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             case ObjectKind.Scenery when found.Item == "mailbox":
                 Open(context, player, SimEventKind.OpenMail, target);
                 break;
+            case ObjectKind.Placed when found.Item == "bird_feeder":
+                birds.Tend(context, player, map, target, found);
+                break;
             case ObjectKind.Placed when found.Item == "chest":
                 found.Contents ??= [.. Enumerable.Repeat<ItemStack?>(null, 36)];
                 context.Touch(map, target);
@@ -352,6 +355,9 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 break;
             case ObjectKind.Placed when found.Item == "cauldron":
                 alchemy.Tend(context, player, map, target, found);
+                break;
+            case ObjectKind.Placed when context.Catalog.Woven.Contains(found.Item):
+                weaving.Colour(context, player, map, target, found);
                 break;
             case ObjectKind.Placed when machines.IsMachine(context, found.Item):
                 machines.Tend(context, player, map, target, found);
@@ -1363,6 +1369,12 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             context.Drop(roe["roe_".Length..], 1, map.Id, target.X + 0.5f, target.Y + 0.7f);
         }
 
+        // What was in a feeder comes back out with it.
+        if (found is { Item: "bird_feeder", Yield: > 0, Text: { } fed })
+        {
+            context.Drop(fed, found.Yield, map.Id, target.X + 0.5f, target.Y + 0.7f);
+        }
+
         // Something taken out of the water is landed at the taker's feet.
         bool afloat = map.GroundAt(target) == Ground.Water;
         context.Drop(found.Item, 1, map.Id, afloat ? player.X : target.X + 0.5f, afloat ? player.Y : target.Y + 0.7f);
@@ -1447,14 +1459,14 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
 
         bool occupied = (!pot && map.IsBlocked(target)) || map.ObjectAt(target) is not null || map.SoilAt(target) is not null
             || map.Warps.Any(warp => Math.Abs(warp.From.X - target.X) + Math.Abs(warp.From.Y - target.Y) < 2)
-            || (item is not ("path_stone" or "torch" or "red_rug" or "silk_rug") && Taken(context, map, target));
+            || (item is not ("path_stone" or "torch" or "red_rug" or "silk_rug" or "woven_rug") && Taken(context, map, target));
 
         if (occupied || map.Id.IsUnderground)
         {
             return;
         }
 
-        if (item is not ("path_stone" or "torch" or "red_rug" or "silk_rug") && context.State.IsDoorway(map, target))
+        if (item is not ("path_stone" or "torch" or "red_rug" or "silk_rug" or "woven_rug") && context.State.IsDoorway(map, target))
         {
             context.Toast(player.Id, "That would block the way.");
             return;

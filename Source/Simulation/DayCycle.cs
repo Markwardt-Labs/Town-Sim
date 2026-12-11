@@ -157,6 +157,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
         state.Enemies.Clear();
         state.Bombs.Clear();
         state.Critters.Clear();
+        state.Birds.Clear();
         state.Netted.Clear();
         state.Arrows.Clear();
         // A full pack leaves things lying: only the newest are kept and the dungeons are lost, but hats and the arena's standard are only given once.

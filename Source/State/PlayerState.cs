@@ -12,6 +12,9 @@ internal sealed class PlayerState
     /// <summary>Gets or sets which of the player looks is worn.</summary>
     public int Look { get; set; }
 
+    /// <summary>Gets or sets the colour of dye the outfit is tinted with, or null for the clothes as they came.</summary>
+    public string? Outfit { get; set; }
+
     /// <summary>Gets or sets a value indicating whether someone is playing the character now.</summary>
     public bool Connected { get; set; }
 

@@ -337,7 +337,7 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
 
     private void BuildEverything()
     {
-        game.Arrive("rowan", "marigold", "bram", "sable", "finn", "elowen", "juniper", "cassius", "hazel", "tamsin", "wren", "orrin", "samira", "ione", "lark", "odile");
+        game.Arrive("rowan", "marigold", "bram", "sable", "finn", "elowen", "juniper", "cassius", "hazel", "tamsin", "wren", "orrin", "samira", "ione", "lark", "odile", "teasel");
 
         foreach (VillagerState villager in game.State.Villagers.Values)
         {

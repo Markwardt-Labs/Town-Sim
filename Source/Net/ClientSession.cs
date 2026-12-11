@@ -214,6 +214,7 @@ internal sealed class ClientSession(ITransport transport, IWire wire, IMovement 
         State.Slimes = snapshot.Slimes;
         State.Pets = snapshot.Pets;
         State.Critters = snapshot.Critters;
+        State.Birds = snapshot.Birds;
         State.Arrows = snapshot.Arrows;
         State.Bombs = snapshot.Bombs;
 

@@ -48,6 +48,26 @@ internal sealed class ContentIntegrityTests(Node testScene) : TestClass(testScen
         catalog.Recipes.Select(recipe => recipe.Output).ShouldBeUnique();
     }
 
+    /// <summary>Every bird eats things that exist, comes in a real season at a real hour, and none is listed twice.</summary>
+    [Test]
+    public void BirdsAreWellFormed()
+    {
+        catalog.Birds.Select(bird => bird.Id).Distinct().Count().ShouldBe(catalog.Birds.Count);
+
+        foreach (BirdInfo bird in catalog.Birds)
+        {
+            bird.Diet.ShouldNotBeEmpty();
+            bird.Diet.ShouldAllBe(food => catalog.Items.ContainsKey(food), bird.Id);
+            bird.Seasons.ShouldNotBeEmpty();
+            bird.Maps.ShouldNotBeEmpty();
+            bird.From.ShouldBeInRange(360, 1559);
+            bird.Until.ShouldBeInRange(bird.From + 1, 1560);
+            bird.Weight.ShouldBeGreaterThan(0);
+        }
+
+        catalog.Items["bird_feeder"].Kind.ShouldBe(ItemKind.Placeable);
+    }
+
     /// <summary>Whatever a villager is said to care about can be given to them.</summary>
     [Test]
     public void EveryTasteCanBeGiven()
@@ -77,7 +97,7 @@ internal sealed class ContentIntegrityTests(Node testScene) : TestClass(testScen
     [Test]
     public void AchievementsCountKeptTotals()
     {
-        string[] kept = ["harvest", "fish", "forage", "slain", "slain_wyrm", "depth", "artisan", "animal_goods", "fruit", "requests", "sold", "giant", "geodes", "pet_days", "bugs", "insect_kinds", "offerings", "errands", "treasures", "scenes", "pages", "fish_kinds", "orders", "cleared_floors", "festivals", "masteries", "expeditions", "meals", "hoards", "slain_barrow_king", "cups", "bottles", "companions", "stand_sales", "wishes", "keepsakes", "enchants", "golds", "show_golds", "books", "slime_kinds", "slain_yeti", "hybrids", "pearls", "slain_shark", "quenched", "slain_salamander", "brewed", "brews_found", "arena_best", "snowmen", "castles", "supper_served", "supper_flawless"];
+        string[] kept = ["harvest", "fish", "forage", "slain", "slain_wyrm", "depth", "artisan", "animal_goods", "fruit", "requests", "sold", "giant", "geodes", "pet_days", "bugs", "insect_kinds", "offerings", "errands", "treasures", "scenes", "pages", "fish_kinds", "orders", "cleared_floors", "festivals", "masteries", "expeditions", "meals", "hoards", "slain_barrow_king", "cups", "bottles", "companions", "stand_sales", "wishes", "keepsakes", "enchants", "golds", "show_golds", "books", "slime_kinds", "slain_yeti", "hybrids", "pearls", "slain_shark", "quenched", "slain_salamander", "brewed", "brews_found", "arena_best", "snowmen", "castles", "bird_kinds", "birds_watched", "supper_served", "supper_flawless", "dyes_found", "commissions"];
 
         catalog.Achievements.Select(goal => goal.Id).ShouldBeUnique();
         catalog.Achievements.ShouldAllBe(goal => goal.Goal > 0 && goal.Reward > 0);

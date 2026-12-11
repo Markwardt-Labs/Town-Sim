@@ -250,9 +250,9 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         now.AppendJoin(',', state.Pets.Select(pet => $"{pet.Id}:{pet.Affection}")).Append('|');
         now.AppendJoin(',', world.Wares.Select(ware => ware.Item)).Append('|');
         now.AppendJoin(',', self.Practice.Values.Select((_, index) => self.Level(self.Practice.Keys.ElementAt(index))));
-        now.Append('|').Append(self.Petals.Count).Append('|').AppendJoin(',', self.Perks).Append('|').Append(world.Insects.Count).Append('|').Append(world.Boons.Count);
+        now.Append('|').Append(self.Petals.Count).Append('|').AppendJoin(',', self.Perks).Append('|').Append(world.Insects.Count).Append('|').Append(world.Birds.Count).Append('|').Append(world.Boons.Count);
         now.Append('|').Append(self.Hat).Append('|').Append(self.Errands.Count).Append('|').Append(state.World.Books.Count);
-        now.Append('|').Append(self.Tackle).Append('|').Append(self.Look).Append('|').Append(world.FloorStyle).Append(world.WallStyle).Append('|').Append(self.Map == "home").Append('|').Append(world.Children.Count).Append('|').Append(world.Pages);
+        now.Append('|').Append(self.Outfit).Append(world.Dyes.Count).Append(world.Commission?.Given).Append('|').Append(self.Tackle).Append('|').Append(self.Look).Append('|').Append(world.FloorStyle).Append(world.WallStyle).Append('|').Append(self.Map == "home").Append('|').Append(world.Children.Count).Append('|').Append(world.Pages);
         now.Append('|').Append(self.Boots).Append('|').Append(world.Fish.Count).Append('|').Append(world.Order?.Id).Append(world.Order?.Given);
         now.Append('|').Append(world.Expedition?.Route).Append('|').Append(world.Bottles).Append('|').Append(world.LostBy).Append(world.LostFound).Append('|').AppendJoin(',', self.Enchants.Values);
 
@@ -307,7 +307,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             now.Append('|').AppendJoin(',', services.Catalog.Achievements.Select(goal => world.Total(goal.Total)));
             now.Append('|').AppendJoin(',', services.Catalog.Hunts.Select(hunt => world.Total("slain_" + hunt.Enemy)));
             now.Append('|').Append(state.Arena.PaidDay).Append(':').Append(state.Arena.Paid).Append(':').Append(world.Total("arena_best"));
-            now.Append('|').Append(world.Brews.Count);
+            now.Append('|').Append(world.Brews.Count).Append(world.Dyes.Count).Append(world.Commission?.Count).Append(world.Commission?.Dye);
             now.Append('|').Append(world.SlimeColours.Count).Append(world.Total("slime_feed")).AppendJoin(',', state.Slimes.Select(slime => slime.Colour));
         }
 
@@ -460,6 +460,16 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             Entry(page, "item_" + setting.Gem, $"Set in your {(setting.Tool == "weapon" ? "weapons" : setting.Tool.Replace('_', ' '))}, {setting.Name}: {setting.Description}");
         }
 
+        // The settlement's dye book is what is on the rail, so the choice is open once a colour has been made.
+        if (state.World.Dyes.Count > 0 || self.Outfit is not null)
+        {
+            List<string?> rail = [null, .. services.Catalog.Dyes.Where(dye => state.World.Dyes.Contains(dye.Id)).Select(dye => dye.Id)];
+            string? next = rail[(Math.Max(0, rail.IndexOf(self.Outfit)) + 1) % rail.Count];
+            DyeInfo? tinted = services.Catalog.Dyes.FirstOrDefault(dye => dye.Id == self.Outfit);
+            HBoxContainer outfit = Entry(page, tinted is null ? "item_linen_bolt" : "item_" + tinted.Item, tinted is null ? "Your clothes are as they came." : $"Your outfit is dyed {tinted.Name.ToLowerInvariant()}.");
+            outfit.AddChild(services.Ui.Button("Change outfit", () => send(new PlayerCommand { Kind = CommandKind.Outfit, Text = next ?? "" })));
+        }
+
         // The wardrobe is at home.
         if (self.Map == "home")
         {
@@ -608,10 +618,12 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         Ledger(page, state);
         LostBooks(page, state);
         FieldGuide(page, state);
+        Birdwatching(page, state);
         Flowers(page, state);
         Slimes(page, state, self);
         Angling(page, state);
         BrewBook(page, state, self);
+        DyeBook(page, state);
         Note(page, $"Collection {state.World.Collection.Count}/{services.Catalog.Collectibles.Count}{(state.World.Collection.Count > 0 ? ": " + string.Join(", ", state.World.Collection.Select(item => services.Catalog.Items[item].Name)) : "")}");
 
         if (state.Animals.Count > 0)
@@ -779,6 +791,33 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
                 ? $"{services.Catalog.Villager(brew.Teacher)!.Name} says one part is {services.Catalog.Items[brew.Ingredients[0]].Name}."
                 : $"({brew.Hearts} hearts with {services.Catalog.Villager(brew.Teacher)!.Name} would tell you more.)";
             Entry(page, "item_murky_draught", $"???: {brew.Riddle} {clue}");
+        }
+    }
+
+    private void DyeBook(VBoxContainer page, GameState state)
+    {
+        if (!state.Villagers["teasel"].Arrived && state.World.Dyes.Count == 0)
+        {
+            return;
+        }
+
+        Note(page, $"Dye book {state.World.Dyes.Count}/{services.Catalog.Dyes.Count}", 8, new Color(1, 0.82f, 0.45f));
+        Note(page, "A dye vat presses a flower, crop or wild plant into dye. Hold a dye and interact with a woven rug, flag garland, pennant or dress form to colour it, and every colour made is open to every outfit on the pack page.");
+
+        foreach (DyeInfo dye in services.Catalog.Dyes)
+        {
+            if (state.World.Dyes.Contains(dye.Id))
+            {
+                Entry(page, "item_" + dye.Item, $"{dye.Name}: from {string.Join(", ", dye.Sources.Select(source => $"{source.Value} {services.Catalog.Items[source.Key].Name.ToLowerInvariant()}"))}.");
+                continue;
+            }
+
+            Entry(page, "item_linen_bolt", $"???: {dye.Hint}");
+        }
+
+        if (state.World.Commission is { } order && services.Catalog.Dyes.FirstOrDefault(dye => dye.Id == order.Dye) is { } wanted)
+        {
+            Entry(page, "item_" + wanted.Item, $"The sewing circle wants {order.Count} {wanted.Name} dye ({order.Given}/{order.Count}) by {state.World.Date(order.LastDay)}. Bring it to Teasel in a talk.");
         }
     }
 
@@ -1002,6 +1041,23 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             string where = string.Join(", ", critter.Maps.Select(place => place switch { "settlement" => "farm", "isle" => "Gull Isle", "frostpeak" => "Frostpeak", _ => place }));
             string when = $"{string.Join("/", critter.Seasons)}, {Hour(critter.From)} to {Hour(critter.Until)}";
             Entry(page, caught ? "item_" + critter.Id : "item_net", $"{(caught ? services.Catalog.Items[critter.Id].Name : "???")}: {where}; {when}");
+        }
+    }
+
+    private void Birdwatching(VBoxContainer page, GameState state)
+    {
+        Note(page, $"Birds {state.World.Birds.Count}/{services.Catalog.Birds.Count}", 8, new Color(1, 0.82f, 0.45f));
+        Note(page, "Fill a bird feeder (workbench: 10 wood, 5 fiber) with what birds eat, such as birdseed from Marigold, and watch whoever comes. A bird bath near by draws shy ones.");
+
+        foreach (BirdInfo bird in services.Catalog.Birds)
+        {
+            bool seen = state.World.Birds.Contains(bird.Id);
+            string where = string.Join(", ", bird.Maps.Select(place => place switch { "settlement" => "farm", "isle" => "Gull Isle", "frostpeak" => "Frostpeak", _ => place }));
+            string eats = string.Join(", ", bird.Diet.Select(food => services.Catalog.Items[food].Name.ToLowerInvariant()));
+            string when = bird.Seasons.Count == 4 ? "all year" : string.Join("/", bird.Seasons);
+            Entry(page, seen ? "bird_" + bird.Id : "item_feather", seen
+                ? $"{bird.Name}: {where}; {when}, {Hour(bird.From)} to {Hour(bird.Until)}; eats {eats}{(bird.Bath ? ", with a bird bath near" : "")}"
+                : $"???: {bird.Hint}");
         }
     }
 

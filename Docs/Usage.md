@@ -93,7 +93,7 @@ Birds and rabbits on the farm and in the forest, birds on Frostpeak, frogs by th
 
 ## Insects
 
-Swing a bug net (Marigold sells it) at an insect to catch it. Walking close sends it flying, so swing from a step away. Which of the 18 kinds are out depends on the season, hour and area, and rain or storms keep them away outside the mine. Each area (the whole mine counting as one) gives at most 10 catches a day, and nobody is sold a second net or bow. The journal's field guide shows where and when each is found, naming those you have caught. Netting raises Foraging, and insects can be sold or given as gifts.
+Swing a bug net (Marigold sells it) at an insect to catch it. Walking close sends it flying, so swing from a step away. Which of the 18 kinds are out depends on the season, hour and area, and rain or storms keep them away outside the mine. Each area (the whole mine counting as one) gives about ten catches' worth a day (a ladybug uses one share and every 50g of an insect's worth another, so the dearest are few), and nobody is sold a second net or bow. The journal's field guide shows where and when each is found, naming those you have caught. Netting raises Foraging, and insects can be sold or given as gifts.
 
 ## Snow and sand
 
@@ -104,6 +104,24 @@ With an empty hand, interact with clear ground to take up a handful: a **snowbal
 - Wet sand heaps into a **sandcastle** the same way, in three goes.
 
 A snowman stands as long as snow lies under it, so one on grass melts when winter ends and one on Frostpeak's snow stays; the tide takes every sandcastle overnight. An axe, pickaxe or bomb knocks either down sooner, and a snowman makes way for a new building, the merchant's cart or the town's new decorations. A hat is always left lying. Pedestals take neither snow nor sand. Ten finished snowmen and ten sandcastles are achievements.
+
+## Birdwatching
+
+Anyone can make a **bird feeder** at a workbench (10 wood, 5 fiber). Put one down anywhere out of doors and fill it by holding food and interacting: up to 10 of one kind at a time, with birdseed (Marigold sells it, 8g) or whatever else birds eat, such as sunflowers, corn, wheat, oats, berries, honey, nuts, fruit, shells, or eggs for the owl. Interacting with an empty hand tells what is left, and taking the feeder up gives its food back.
+
+While a farmer is on the map, every so often a bird that fits the place, season, hour and food comes to a feeder with food in it, using up one helping, and stays about an hour and a half. Interact to **watch** it, once each, to get a feather (three from the rarer kinds) and a little foraging practice. The first watch of each kind is announced, and the journal lists all 16, with where, when and what each eats once seen and a hint until then. Shy birds (the robin and bluebird) only come when a bird bath stands within 5 tiles of the feeder. Only 12 visit between you in a day, and the night sends them all off.
+
+There are birds for the farm and forest (sparrow, robin, chickadee, goldfinch, cardinal, blue jay, bluebird, hummingbird, oriole, waxwing and woodpecker), the highlands and Frostpeak (snow bunting), the coast and Gull Isle (gull), Gull Isle (parrot), the Dunes (roadrunner) and, after dark, the barn owl. Watching every kind and 60 visitors are achievements. 12 feathers and 10 fiber make a **feathered cap** at a workbench.
+
+## Dyes and weaving
+
+A **loom** turns 10 fiber into a bolt of linen (a day), beside its cloth from wool. Teasel the tailor moves in once Tamsin lives here and three lengths of cloth or linen have been woven.
+
+A **dye vat** (20 wood, 10 stone, 2 copper bars, taught by Teasel, who also sells it) presses what is held into one dye in a day. Common dyes (red, yellow, blue, green, purple, orange) come from several flowers, crops and wild plants, 2 or 3 of a kind. The rarest four (crimson, indigo, gold, silver) take one cross-bred flower each. The journal's dye book lists what is made and gives a hint for what is not; making every colour is an achievement. A dye sells for less than what goes into it.
+
+Teasel teaches, at a workbench, four decorations made of linen: a **woven rug** (4 bolts, walkable), a **flag garland** (2 bolts, 5 fiber), a **pennant** (2 bolts, 6 wood) and a **dress form** (1 cloth, 2 bolts, 10 wood). They are cream as made. Hold a dye and interact to colour one, using up the dye; anyone can recolour it. The same dyes colour clothes: once a colour has been made, **Change outfit** on the pack page steps through it and back to the clothes as they came, for that player alone, and everyone sees it.
+
+Each 4th day of a week (the 4th, 11th and so on) the **sewing circle** may post a commission once Teasel lives here: dye for the whole settlement to bring, in a talk with Teasel (**Sewing circle** button), within seven days. It asks for 4 plus 2 for each farmer playing, or, for a rare colour, 2 plus 1 for each; a rare colour is asked only after its flower has been cross-bred. When it is full the settlement is paid twice the dye's price for each, everyone playing warms to Teasel, and a decoration comes by mail. If time runs out, what was brought is paid for at its sale price.
 
 ## Animals, machines and fruit trees
 
@@ -134,7 +152,8 @@ Tamsin teaches most machines (the cask among them), Marigold the compost bin, El
 | Preserves jar | Fruit or cloudberries into jam, vegetables into pickles, sturgeon roe into caviar | 2 |
 | Cheese press | Milk into cheese (large milk makes two), goat milk into goat cheese | 1 |
 | Mayonnaise churn | Eggs into mayonnaise (large eggs make two, duck eggs a finer kind, quail eggs the plain one) | 1 |
-| Loom | Wool into cloth, angora wool into angora cloth, alpaca fleece into alpaca cloth | 1 / 2 / 2 |
+| Loom | Wool into cloth, angora wool into angora cloth, alpaca fleece into alpaca cloth, 10 fiber into a bolt of linen | 1 / 2 / 2 / 1 |
+| Dye vat | A flower, crop or wild plant into a dye (see Dyes and weaving) | 1 |
 | Mill | 3 wheat, corn, rice, oats or rye into 3 flour, cornmeal, rice flour, rolled oats or rye flour | 1 |
 | Bee house | Nothing into honey, by itself, not started in winter. Twice as much if a flower bed, flower pot or any planted flower is within two tiles when it starts, and with a sunflower, tulip or lavender it is that flower's own honey, worth more but no use where plain honey is asked for (pancakes, the shrine) | 3 |
 | Tapper | Maple syrup, by itself, with a tree (not a fruit tree) directly beside it | 4 |
@@ -228,7 +247,7 @@ Some meals also give a boost for three game hours, one at a time, shown under th
 | Boost | Meals | Effect |
 | --- | --- | --- |
 | Speed | Berry tart, honey pancakes, fruit salad, maple candy, carrot cake, goat cheese salad, deviled quail eggs, a cup of coffee, green tea, blueberry muffin, oat cookies, honey rice cakes, cactus salad, pineapple smoothie, frostberry pie, pumpkin candy | Walk faster |
-| Might | Pumpkin pie, stuffed pepper, cheesecake, lobster dinner, garlic bread, borscht, sushi, truffle pasta, bruschetta, beet salad, rye bread, yam pie, sunfruit tart, pineapple rice, urchin roll | Stronger weapons |
+| Might | Pumpkin pie, stuffed pepper, cheesecake, lobster dinner, garlic bread, borscht, sushi, truffle pasta, bruschetta, beet salad, rye bread, yam pie, sunfruit tart, pineapple rice, urchin roll, hearth pie | Stronger weapons |
 | Angler | Fish stew, fish taco, mussel soup, grilled char, caviar toast, quail nest noodles, lemon tart, seafood paella, poppy seed cake, smelt fry | Easier fishing |
 | Miner | Mushroom soup, chowder, cranberry sauce, oyster stew, kale soup, rice pudding, mushroom risotto, cornbread, burbot chowder | Rocks break faster, extra ore |
 
@@ -417,7 +436,7 @@ Elowen teaches how to make homing charms (two from 8 fiber, 4 sap and 1 copper b
 
 Wear a hat from the pack and take it off there. It is worn alongside a ring, and everyone sees it. Hats cannot be sold or given as gifts.
 
-- Villagers' errands give 16, and running all of them adds the valley crown.
+- Villagers' errands give 17, and running all of them adds the valley crown.
 - Felling a cave wyrm gives a horned helm to everyone on its floor who has none.
 - The Barrow King leaves a barrow crown the same way.
 - A sunken chest can hold a pirate hat.
@@ -425,6 +444,7 @@ Wear a hat from the pack and take it off there. It is worn alongside a ring, and
 - The supper service earns a maitre d's cap once the tavern is a Valley Table.
 - Tamsin teaches the sun veil, sewn at a workbench from 5 serpent scales and 1 cloth.
 - The wardens' tallies send a slime cap, bat hood, skull mask and frog hat.
+- Teasel teaches the linen sun hat (3 bolts of linen, 5 fiber) and the woolly cap (1 cloth, 5 fiber), sewn at a workbench.
 
 Each new farmer arrives with one of eight looks that nobody else wears. At home, **Change look** on the pack page tries the next one.
 
@@ -437,7 +457,7 @@ A villager is noticed on the first morning after their condition is met and move
 | Villager | Birthday | Moves in when | Brings |
 | --- | --- | --- | --- |
 | Rowan, carpenter | Fall 6 | 20 wood has been chopped | Building projects, the broken bridge and the fallen log, bench and bird bath recipes, wood, stone, fences and furniture |
-| Marigold, seed merchant | Spring 8 | 4 crops have been harvested | Seeds, saplings, fertilizer, bouquets, the bug net, potted ferns, the greenhouse, recipes for compost bins, flower pots, flower beds, sprinklers, scarecrows and the farm stand |
+| Marigold, seed merchant | Spring 8 | 4 crops have been harvested | Seeds, saplings, fertilizer, birdseed, bouquets, the bug net, potted ferns, the greenhouse, recipes for compost bins, flower pots, flower beds, sprinklers, scarecrows and the farm stand |
 | Bram, blacksmith | Winter 3 | Rowan lives here and 40 stone has been mined | Tool upgrades, gem settings, furnace, bar, bomb, ring and lamp post recipes, the rockslide and the icefall, coal, ore, torches, bombs and the war hammer |
 | Sable, warden | Fall 21 | The forest is open (fallen log cleared) | Swords, the spear, the bow and arrows, potions and bread, the warden's arena, no more slimes at night |
 | Finn, fisher | Summer 5 | The broken bridge is repaired | Bait, easier fishing, crab pots, aquariums, the fish smoker and fish pond, chowder, fish taco and sushi, the causeway and the sailboat |
@@ -451,6 +471,7 @@ A villager is noticed on the first morning after their condition is met and move
 | Samira, caravan master | Summer 12 | The buried caravan road to the desert has been cleared | Cups of coffee, desert roses, coconuts, cloth and trade runs |
 | Ione, astronomer | Winter 9 | The settlement is a village and Cassius lives here | Word of the sky to come, star shards, star lamps, telescopes, and star lamp and star ring recipes |
 | Lark, minstrel | Fall 18 | The tavern is built and Juniper lives here | Songs to learn, instruments and music boxes for the home, and hand drum and wind chime recipes |
+| Teasel, tailor | Fall 2 | Tamsin lives here and 3 lengths of cloth or linen have been woven | Linen, the dye vat, woven decorations, a dress form, and the sewing circle |
 | Odile, alchemist | Spring 13 | Elowen lives here and floor 6 of the mine has been reached | The cauldron and its recipe, slime jars, slime gel, bat wings, bones and clues to unfound brews |
 
 At 2 and at 7 hearts a villager has something to tell you that they only tell friends, the next time you talk. Of the two answers offered, one means more to them than the other; typing something else just carries on the talk. The journal counts what each has told you.
@@ -513,6 +534,7 @@ A villager at 6 hearts or more will do you a favor. Talk to them and choose **As
 | Ione | Gives 2 star shards |
 | Lark | Lets you play again the songs you have played today |
 | Odile | Gives 2 wellspring cordials |
+| Teasel | Gives 6 bolts of linen |
 
 ## Companions
 
@@ -522,7 +544,7 @@ A villager at 5 hearts or more will come out with you for the day. Talk to them 
 | --- | --- |
 | Bram, Sable, Samira | Strike enemies that come close |
 | Marigold, Hazel | Water dry crops they pass |
-| Elowen, Wren | Gather wild things into your pack |
+| Elowen, Wren, Teasel | Gather wild things into your pack |
 | Tamsin | Empties finished machines into your pack |
 | Juniper | Gives back 70 energy when you drop below a quarter, twice a day |
 | Rowan | 4 more wood from each tree you fell |
@@ -540,7 +562,7 @@ From the third day, now and then a villager loses something they treasure, and e
 
 ## Errands
 
-At 4 hearts a villager trusts you with one errand. Talk to them and choose **Errand** to see what they want and hand it over from your pack. It pays 300g to the shared money, a heart of friendship and their hat. Each player runs their own, listed in the journal, and one who has run all 16 is given the valley crown, unless they have it already.
+At 4 hearts a villager trusts you with one errand. Talk to them and choose **Errand** to see what they want and hand it over from your pack. It pays 300g to the shared money, a heart of friendship and their hat. Each player runs their own, listed in the journal, and one who has run all 17 is given the valley crown, unless they have it already.
 
 ## Obstacles
 
@@ -698,7 +720,7 @@ Once Samira lives here, talk to them and choose **Trade runs** to send the wagon
 | River barges | 5 smoked carp, 3 maple syrup | 1000g | 2 | Brass lamp, ancient coin, cup of coffee |
 | Market round | 20 potatoes | 2600g | 2 | Silk rug, bone meal, energy tonic |
 | Salt road | 4 honey, 3 cheese | 1700g | 3 | Silk rug, desert rose, carved screen |
-| Far cities | 3 cloth, 1 truffle oil, 3 wine grapes | 4800g | 5 | Carved screen, diamond, brass lamp |
+| Far cities | 3 cloth, 1 truffle oil, 3 grape wine | 4800g | 5 | Carved screen, diamond, brass lamp |
 
 ## Lost books
 
@@ -721,7 +743,7 @@ Twelve books of the valley's old library are scattered through its work, and eac
 
 ## Achievements
 
-The settlement has 60 achievements for harvests, fishing, foraging, monsters, mine depth, the cave wyrm, yetis, reef sharks, sea pearls, gem settings, the Barrow King, farm stand sales, machine goods, animal goods, fruit, requests, sales, giant crops, geodes, petting, insects, winning the Anglers' Cup, every message in a bottle, the shrine, errands, sunken chests, secrets heard, the founders' journal, every kind of fish, settlement orders, crawling floors cleared, festivals, skill mastery, cooking, trade runs, wishes, lost property returned, days spent with neighbors, cross-bred flowers, buried treasure, gold medals at starting posts, lava quenched, lava salamanders felled, good brews bottled, filling the brew book, finding every lost book, building snowmen and sandcastles, gold rosettes at the Valley Show, diners fed and a supper with nobody turned away hungry, colours of slime raised and waves won in the arena. Each pays 300g to 5000g once. The journal lists them with their progress.
+The settlement has 64 achievements for harvests, fishing, foraging, monsters, mine depth, the cave wyrm, yetis, reef sharks, sea pearls, gem settings, the Barrow King, farm stand sales, machine goods, animal goods, fruit, requests, sales, giant crops, geodes, petting, insects, winning the Anglers' Cup, every message in a bottle, the shrine, errands, sunken chests, secrets heard, the founders' journal, every kind of fish, settlement orders, crawling floors cleared, festivals, skill mastery, cooking, trade runs, wishes, lost property returned, days spent with neighbors, cross-bred flowers, buried treasure, gold medals at starting posts, lava quenched, lava salamanders felled, good brews bottled, filling the brew book, finding every lost book, building snowmen and sandcastles, watching every bird, making every dye, filling sewing circle commissions, gold rosettes at the Valley Show, diners fed and a supper with nobody turned away hungry, colours of slime raised and waves won in the arena. Each pays 300g to 5000g once. The journal lists them with their progress.
 
 ## Festivals
 

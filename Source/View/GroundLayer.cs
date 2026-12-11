@@ -188,9 +188,9 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
                     }
                 }
 
-                if (map.ObjectAt(cell) is { } found && (found.Kind is ObjectKind.LadderDown or ObjectKind.DigSpot || found.Item is "path_stone" or "red_rug" or "silk_rug"))
+                if (map.ObjectAt(cell) is { } found && (found.Kind is ObjectKind.LadderDown or ObjectKind.DigSpot || found.Item is "path_stone" or "red_rug" or "silk_rug" or "woven_rug"))
                 {
-                    Tile(found.Item, cell, Colors.White);
+                    Tile(found.Item, cell, found.Dye is { } dyed && catalog.Dyes.FirstOrDefault(known => known.Id == dyed) is { } dye ? Color.FromHtml(dye.Color) : Colors.White);
                 }
 
                 if (map.ObjectAt(cell) is { Kind: ObjectKind.Trap } trap)

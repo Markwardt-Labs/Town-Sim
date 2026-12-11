@@ -452,6 +452,7 @@ static partial class Art
         LostProperty();
         Minstrelsy();
         Alchemist();
+        Tailor();
         Frostpeak();
         Reef();
         Volcano();
@@ -460,6 +461,7 @@ static partial class Art
         Rosette();
         Books();
         SnowAndSand();
+        Birdlife();
         Fields();
         Slimekeeping();
         ArenaGrounds();
@@ -2040,7 +2042,7 @@ static partial class Art
         ("player", "d86438"), ("rowan", "8c5a38"), ("marigold", "e8b030"), ("bram", "62606e"), ("sable", "3e6e44"),
         ("finn", "3c78b4"), ("elowen", "5ca894"), ("juniper", "c0405c"), ("cassius", "5c4c9c"),
         ("hazel", "8a8a38"), ("tamsin", "944a8c"),
-        ("wren", "a8483c"), ("orrin", "54787c"), ("samira", "227478"), ("ione", "3c3c88"), ("lark", "b83c7c"), ("odile", "749c2c"),
+        ("wren", "a8483c"), ("orrin", "54787c"), ("samira", "227478"), ("ione", "3c3c88"), ("lark", "b83c7c"), ("odile", "749c2c"), ("teasel", "c0743c"),
     ];
 
     // Overlapping rows of shingles clipped to the roof polygon.
@@ -2245,6 +2247,10 @@ static partial class Art
         else if (owner == "odile")
         {
             wall = tier == 1 ? new Ramp("6c4c54", "94707c", "bc9ca4") : new Ramp("ac8494", "d8b4c0", "f4dce0");
+        }
+        else if (owner == "teasel")
+        {
+            wall = tier == 1 ? new Ramp("5c4c6c", "7c6c90", "a498b4") : new Ramp("a498b8", "d0c4dc", "f0e8f4");
         }
 
         Canvas c;
@@ -2488,6 +2494,9 @@ static partial class Art
             case "odile":
                 AlchemistDetail(c, tier);
                 break;
+            case "teasel":
+                TailorDetail(c, tier);
+                break;
         }
     }
 
@@ -2597,6 +2606,7 @@ static partial class Art
         new("ione", "e0b090", "d4d8ec", "3c4c9c", "34347c", "3c3458", "2c2440", "bob"),
         new("lark", "c8905c", "40243c", "2c6c4c", "b83c7c", "34587c", "6c3c2c", "curly"),
         new("odile", "e8b088", "7c3c68", "3c7c3c", "749c2c", "4c4050", "3c2c24", "pony") { Woman = true },
+        new("teasel", "e8c4a0", "b4b0c0", "3c3450", "6c5c8c", "4c4854", "4c3c34", "short"),
         // Travellers who stop for supper at the tavern.
         new("pedlar", "d8a074", "5c4430", "3a2434", "9c7c44", "5c5448", "4c3428", "short") { Broad = true },
         new("pilgrim", "f2c8a8", "b8b4bc", "385478", "8c8474", "6c6458", "50403c", "long") { Woman = true },
@@ -2976,6 +2986,9 @@ static partial class Art
             case "odile":
                 AlchemistOutfit(c, view, top);
                 break;
+            case "teasel":
+                TailorOutfit(c, view, top);
+                break;
             case "player0":
             case "player1":
             case "player2":
@@ -3114,6 +3127,9 @@ static partial class Art
             case "odile":
                 AlchemistHead(c, view, top);
                 break;
+            case "teasel":
+                TailorHead(c, view, top);
+                break;
             case "player4":
             case "player7":
                 NewcomerHead(c, p, pal, view, top);
@@ -3141,6 +3157,11 @@ static partial class Art
         foreach (Person p in People)
         {
             Add($"char_{p.Id}", WalkSheet(p));
+
+            if (p.Id.StartsWith("player", StringComparison.Ordinal))
+            {
+                Add($"outfit_{p.Id}", OutfitSheet(p));
+            }
         }
     }
 }
@@ -3320,6 +3341,9 @@ static partial class Art
                 break;
             case "odile":
                 AlchemistShoulders(c);
+                break;
+            case "teasel":
+                TailorShoulders(c);
                 break;
             case "player4":
             case "player5":
@@ -3588,6 +3612,9 @@ static partial class Art
                 break;
             case "odile":
                 AlchemistPortrait(c);
+                break;
+            case "teasel":
+                TailorPortrait(c);
                 break;
             case "player4":
             case "player7":
@@ -18318,6 +18345,92 @@ static partial class Art
         return c.Px(window - 2, 9, "ffffff").Px(window - 1, 9, Rgba.Hex("ffffff", 150));
     }
 
+    private static void Birdlife()
+    {
+        string[] plain =
+        [
+            "................", "................", "................", "................",
+            "......HHHH......", ".....HHHHHH.....", ".....HHHEHHKK...", ".....HHHHHHK....",
+            "....BBHHHbbb....", "...BBBBBBbbbb...", "..WWWBBBBbbbb...", ".TWWWWWBBbbb....",
+            "TTTWWWWBbbb.....", ".TT..WWbbb......", ".....L..L.......", ".....L..L.......",
+        ];
+        string[] crested =
+        [
+            "................", "......H.........", ".....HH.........", ".....HHHH.......",
+            "......HHHH......", ".....HHHHHH.....", ".....HHHEHHKK...", ".....HHHHHHK....",
+            "....BBHHHbbb....", "...BBBBBBbbbb...", "..WWWBBBBbbbb...", ".TWWWWWBBbbb....",
+            "TTTWWWWBbbb.....", ".TT..WWbbb......", ".....L..L.......", ".....L..L.......",
+        ];
+        string[] hover =
+        [
+            "................", "................", "................", "................",
+            "................", ".....HHH........", "....HHHEKKKKK...", "....HHHH........",
+            "..WW.BBBb.......", ".WWWWBBBbb......", "..WWWBBbbb......", "...WBBBbb.......",
+            "....TBBb........", ".....TT.........", "................", "................",
+        ];
+        string[] upright =
+        [
+            "................", "....H......H....", "....HH....HH....", "...HHHHHHHHHH...",
+            "...HHFFHHFFHH...", "...HHFEHHEFHH...", "....HHHKKHHH....", "...WWHbbbbHWW...",
+            "..WWBBbbbbBBWW..", "..WWBBbBbBBBWW..", "..WWBBbbbbBBWW..", "...WBBBBBBBBW...",
+            "....BBBBBBBB....", ".....TT..TT.....", ".....LL..LL.....", "................",
+        ];
+        string[] runner =
+        [
+            "................", ".....H..........", "....HHH.........", "....HHHHH.......",
+            "....HHHEHKKK....", ".....HHHHK......", "...BBBHHb.......", "..WBBBBBbbb.....",
+            ".TWWWBBBbbb.....", "TTWWWWBBbb......", "TT...WBbb.......", ".......L.L......",
+            ".......L.L......", ".......L.L......", "......LL.LL.....", "................",
+        ];
+
+        // Head, back, belly, wing, tail, beak, legs and a dark eye.
+        void Bird(string id, string[] shape, string head, string back, string belly, string wing, string tail, string beak, string legs = "7c6c5c")
+        {
+            Dictionary<char, Rgba> palette = new() { ['H'] = head, ['B'] = back, ['b'] = belly, ['W'] = wing, ['T'] = tail, ['K'] = beak, ['L'] = legs, ['E'] = "1c1820", ['F'] = "f0e0c0" };
+            Add("bird_" + id, New(16, 16).Stamp(0, 0, palette, shape).Outline(0.8f));
+        }
+
+        Bird("sparrow", plain, "8c5c34", "9c6c3c", "e8dcc0", "6c4424", "6c4424", "d8a860");
+        Bird("robin", plain, "5c4c44", "7c6c5c", "e8783c", "5c4c44", "5c4c44", "e8c040");
+        Bird("chickadee", plain, "2c2c34", "8c9098", "f0ece0", "6c7078", "6c7078", "2c2c34", "3c3c44");
+        Bird("goldfinch", plain, "f8d838", "f0cc30", "f8e060", "2c2c2c", "2c2c2c", "e89060");
+        Bird("cardinal", crested, "d82c34", "c8242c", "e04048", "a01c24", "a01c24", "f09838");
+        Bird("blue_jay", crested, "4c7cd8", "3c68c0", "e8ecf4", "2c58a8", "2c58a8", "2c2c34", "3c3c44");
+        Bird("bluebird", plain, "3c7ce0", "3c7ce0", "e8884c", "2c64c4", "2c64c4", "2c2c34", "3c3c44");
+        Bird("hummingbird", hover, "2c9c58", "3cb060", "e8f0e0", "2c8048", "2c8048", "2c2c34");
+        Bird("oriole", plain, "f89c1c", "f89c1c", "ffc44c", "2c2c2c", "f8a020", "8c8c94");
+        Bird("waxwing", crested, "b08860", "a07c54", "c8a878", "8c8c98", "f0d030", "2c2c34", "3c3c44");
+        Bird("woodpecker", crested, "e83c3c", "2c2c34", "e8e4d8", "2c2c34", "2c2c34", "6c6c6c", "5c5c64");
+        Bird("snow_bunting", plain, "f4f4f4", "d8d0c0", "ffffff", "3c3c44", "3c3c44", "e8c060", "3c3c44");
+        Bird("gull", plain, "f4f4f4", "f4f4f4", "ffffff", "9cacbc", "ffffff", "f0b830", "f08848");
+        Bird("parrot", crested, "e83030", "e83030", "e8483c", "3c78e8", "3c78e8", "f0e0c0", "7c7c7c");
+        Bird("roadrunner", runner, "7c5c3c", "6c5030", "d8c8a0", "5c4428", "5c4428", "d8a050", "d8a050");
+        Bird("owl", upright, "8c6c44", "a07c4c", "e8dcc0", "7c5c3c", "7c5c3c", "e8b040", "d8a050");
+
+        Add("item_feather", New(16, 16).Stamp(0, 0, With(('a', "e8ecf4"), ('c', "9cb4d0"), ('d', "5c7494")),
+            "................", ".............aa.", "...........aaac.", "..........aaacc.", ".........aaacc..", "........aaacc...",
+            ".......aaacc....", "......aaacc.....", ".....aaacc......", "....adcc........", "...d.d..........", "..d.............", "................", "................", "................", "................").Outline());
+        Add("item_birdseed", New(16, 16).Rect(3, 6, 10, 8, "c89c58").Rect(3, 6, 10, 2, "e0b870").Rect(5, 3, 6, 3, "e0b870").Px(5, 9, "f4e4b0").Px(8, 10, "5c3c24").Px(10, 9, "f4e4b0").Px(7, 12, "5c3c24").Outline());
+
+        Drawn("bird_feeder", c =>
+        {
+            c.Rect(7, 9, 2, 6, Wood.Mid).Rect(2, 8, 12, 2, PaleWood.Mid).Rect(2, 8, 12, 1, PaleWood.Light);
+            c.Poly("c84c3c", (1, 5), (8, 1), (15, 5)).Rect(3, 5, 1, 3, Wood.Dark).Rect(12, 5, 1, 3, Wood.Dark).Px(5, 7, "f4e4b0").Px(9, 7, "f4e4b0");
+        });
+        Canvas feeder = New(16, 24);
+        Part(feeder, l => l.Rect(7, 14, 2, 9, Wood.Mid).Rect(7, 14, 1, 9, Wood.Light).Rect(5, 22, 6, 1, Wood.Dark));
+        Part(feeder, l => l.Rect(2, 12, 12, 2, PaleWood.Mid).Rect(2, 12, 12, 1, PaleWood.Light).Rect(4, 11, 1, 1, "f4e4b0").Rect(8, 11, 2, 1, "f4e4b0").Rect(11, 11, 1, 1, "5c3c24"));
+        Part(feeder, l => l.Poly("c84c3c", (1, 8), (8, 3), (15, 8)).Rect(3, 8, 1, 4, Wood.Dark).Rect(12, 8, 1, 4, Wood.Dark).Line(2, 8, 8, 4, "e8705c"));
+        Add("bird_feeder", feeder);
+
+        string[] plume =
+        [
+            "..........gG....", ".........gGg....", "....wwwwwwGg....", "...wwwwwwwwG....", "..wwwwwwwwww....", "..vvvvvvvvvv....",
+        ];
+        Dictionary<char, Rgba> plumed = With(('g', "78d890"), ('G', "2c9c58"));
+        Hat("feathered_cap", Worn(plumed, 2, plume), Worn(plumed, 2, [.. plume.Select(row => "." + row[..15])]), Worn(plumed, 2, plume));
+    }
+
     private static void SnowAndSand()
     {
         Rgba snow = Rgba.Hex("f4f8fc");
@@ -19607,5 +19720,281 @@ static partial class Art
             "..kkkkkkkkkkkk..",
         ];
         Hat("maitre_cap", Worn(P, 2, crown), Worn(P, 2, [.. crown.Select(row => "." + row[..15])]), Worn(P, 2, crown));
+    }
+}
+
+// The tailor, their house, the dye vat and the cloth, rugs and hats that come of the dyes.
+static partial class Art
+{
+    private static readonly (string Id, string Color)[] DyeColors =
+    [
+        ("red", "d8483c"), ("yellow", "f2d03c"), ("blue", "4a88d8"), ("green", "56ac48"), ("purple", "9456c4"),
+        ("orange", "ee8a2c"), ("crimson", "b8203c"), ("indigo", "3c3c9c"), ("gold", "e8b82c"), ("silver", "bcc8e0"),
+    ];
+
+    private static void Tailor()
+    {
+        Add("dye_vat", DyeVat());
+        Drawn("dye_vat", c =>
+        {
+            Part(c, l => l.Ellipse(8, 10, 6.5f, 3.5f, Wood.Mid).Rect(2, 10, 12, 4, Wood.Mid).Rect(2, 13, 12, 1, Wood.Dark).Rect(2, 10, 2, 4, Wood.Light), 0.65f);
+            c.Ellipse(8, 9, 5, 2, "7c4c9c").Ellipse(6, 8.5f, 2, 1, "b48ce0");
+            c.Line(12, 2, 9, 9, Wood.Mid).Line(13, 2, 10, 9, Wood.Light);
+        });
+
+        foreach ((string id, string color) in DyeColors)
+        {
+            Drawn($"dye_{id}", c =>
+            {
+                Ramp liquid = Ramp.Of(color);
+                c.Rect(6, 1, 4, 2, "8c5a38").Rect(5, 3, 6, 2, "d8ecf4");
+                Part(c, l => l.Rect(3, 5, 10, 9, "d8ecf4"), 0.65f);
+                c.Rect(4, 7, 8, 6, liquid.Mid).Rect(4, 7, 8, 1, liquid.Light).Rect(4, 12, 8, 1, liquid.Dark).Px(4, 5, "ffffff").Px(4, 6, "ffffff");
+            });
+        }
+
+        Drawn("linen_bolt", c =>
+        {
+            Part(c, l => l.Rect(3, 4, 11, 9, "efe6d0").Ellipse(4, 8.5f, 2.6f, 4.5f, "d8cdb0"), 0.65f);
+            c.Rect(7, 4, 1, 9, "cbb998").Rect(11, 4, 1, 9, "cbb998").Rect(3, 8, 11, 1, "e2d6bc").Ellipse(4, 8.5f, 1, 1.5f, "8c6a48");
+        });
+
+        Add("woven_rug", WovenRug());
+        Drawn("woven_rug", c =>
+        {
+            Part(c, l => l.Rect(1, 5, 14, 8, "f4eedc"), 0.65f);
+            c.Rect(2, 6, 12, 6, "efe6d0").Rect(2, 8, 12, 1, "d8cdb0").Rect(2, 10, 12, 1, "d8cdb0").Rect(1, 5, 14, 1, "d8cdb0");
+
+            foreach (int y in new[] { 6, 8, 10, 12 })
+            {
+                c.Px(0, y, "c8bca0").Px(15, y, "c8bca0");
+            }
+        });
+
+        Add("flag_garland", Garland());
+        Drawn("flag_garland", c =>
+        {
+            c.Rect(1, 3, 1, 11, Wood.Mid).Rect(14, 3, 1, 11, Wood.Mid).Line(2, 4, 8, 7, "8c7c68").Line(8, 7, 14, 4, "8c7c68");
+            c.Poly("f6f0e0", (3, 5), (6, 6), (4, 10)).Poly("efe6d0", (7, 7), (10, 7), (8, 12)).Poly("f6f0e0", (10, 6), (13, 5), (12, 10));
+        });
+
+        Add("pennant", Pennant());
+        Drawn("pennant", c =>
+        {
+            Part(c, l => l.Rect(7, 2, 2, 13, Wood.Mid), 0.6f);
+            c.Poly("f6f0e0", (9, 2), (15, 2), (13, 5), (15, 8), (9, 8)).Rect(9, 2, 6, 1, "d8cdb0").Rect(5, 14, 6, 1, Stone.Mid);
+        });
+
+        Add("dress_form", DressForm());
+        Drawn("dress_form", c =>
+        {
+            c.Rect(7, 9, 2, 5, Wood.Mid).Rect(4, 14, 8, 1, Wood.Dark).Ellipse(8, 2, 1.4f, 1.4f, Wood.Mid);
+            Part(c, l => l.Poly("f6f0e0", (4, 3), (12, 3), (13, 6), (11, 10), (5, 10), (3, 6)), 0.65f);
+            c.Line(8, 4, 8, 9, "d8cdb0").Px(6, 6, "d86450");
+        });
+
+        Drawn("keepsake_teasel", c =>
+        {
+            Part(c, l => l.Poly("d8dce8", (4, 13), (5, 5), (8, 3), (11, 5), (12, 13)).Rect(3, 12, 10, 2, "b4b8c8"), 0.65f);
+            foreach ((int x, int y) in new[] { (6, 6), (9, 6), (7, 8), (10, 8), (6, 10), (9, 10) })
+            {
+                c.Px(x, y, "8c90a4");
+            }
+
+            c.Px(6, 5, "ffffff").Px(5, 8, "ffffff");
+        });
+
+        Dictionary<char, Rgba> plum = With(('1', "6c5c8c"), ('2', "4c3c68"), ('3', "9c8cbc"), ('4', "e8d878"), ('5', "3c2c58"));
+        string[] cap =
+        [
+            ".....333333.....",
+            "...33111111122..",
+            "..3111141111112.",
+            "..1111111111112.",
+            "..5555555555555.",
+            "..2222.....2222.",
+        ];
+        Hat("tailor_cap",
+            Worn(plum, 3, cap),
+            Worn(plum, 3, ["....333333......", "..33111111122...", ".3111111111112..", ".1141111111112..", ".5555555555555..", ".2222....22222.."]),
+            Worn(plum, 3, ["....333333......", "..33111111122...", ".3111111111112..", ".1111111111112..", ".5555555555555..", ".2222222222222.."]));
+
+        Dictionary<char, Rgba> straw = With(('1', "e8d8a0"), ('2', "b89c60"), ('3', "f8f0d0"), ('4', "d8483c"));
+        Hat("sun_hat",
+            Worn(straw, 3, ["......3333......", ".....311111.....", "....31111111....", "...3111111111...", "..444444444444..", ".22222222222222."]),
+            Worn(straw, 3, ["......3333......", ".....311111.....", "....31111111....", "...3111111111...", "..444444444444..", ".2222222222222.."]),
+            Worn(straw, 3, ["......3333......", ".....311111.....", "....31111111....", "...3111111111...", "..444444444444..", ".22222222222222."]));
+
+        Dictionary<char, Rgba> wool = With(('1', "d8783c"), ('2', "a8502c"), ('3', "f0a868"), ('4', "f4f0e0"), ('5', "e8d8b0"));
+        Hat("knit_cap",
+            Worn(wool, 2, ["......444.......", ".....44444......", "....333333......", "...3111111122...", "..31151115112...", "..2222222222222."]),
+            Worn(wool, 2, ["....444.........", "...44444........", "....333333......", "...3111111122...", "..3115111511122.", "..2222222222222."]),
+            Worn(wool, 2, ["......444.......", ".....44444......", "....333333......", "...3111111122...", "..31151115112...", "..2222222222222."]));
+    }
+
+    // Cream cloth that a dye multiplies, so that every colour comes from one drawing.
+    private static Canvas WovenRug()
+    {
+        Canvas c = New(16, 16).Rect(0, 0, 16, 16, "f4eedc");
+        c.Rect(1, 1, 14, 14, "efe6d0").Rect(2, 2, 12, 12, "f8f4ea").Rect(0, 0, 16, 1, "d8cdb0").Rect(0, 15, 16, 1, "d8cdb0");
+
+        foreach (int y in new[] { 5, 8, 11 })
+        {
+            c.Rect(2, y, 12, 1, "e2d6bc");
+        }
+
+        foreach (int y in new[] { 1, 3, 5, 7, 9, 11, 13 })
+        {
+            c.Px(0, y, "c8bca0").Px(15, y, "c8bca0");
+        }
+
+        return c;
+    }
+
+    private static Canvas Garland()
+    {
+        Canvas c = New(16, 24);
+        Part(c, l => l.Rect(0, 4, 2, 19, Wood.Mid).Rect(14, 4, 2, 19, Wood.Mid), 0.6f);
+        c.Line(1, 5, 8, 9, "8c7c68").Line(8, 9, 15, 5, "8c7c68");
+        c.Poly("f6f0e0", (2, 6), (6, 8), (3, 13)).Poly("efe6d0", (6, 9), (10, 9), (8, 15)).Poly("f6f0e0", (10, 8), (14, 6), (12, 13));
+        c.Px(3, 7, "ffffff").Px(7, 10, "ffffff").Px(11, 8, "ffffff");
+        return c;
+    }
+
+    private static Canvas Pennant()
+    {
+        Canvas c = New(16, 32);
+        Part(c, l => l.Rect(7, 2, 2, 28, Wood.Mid).Rect(5, 29, 6, 2, Stone.Mid), 0.6f);
+        c.Poly("f6f0e0", (9, 3), (15, 3), (12, 8), (15, 13), (9, 13)).Rect(9, 3, 6, 1, "d8cdb0").Rect(9, 12, 6, 1, "d8cdb0").Px(10, 4, "ffffff");
+        return c;
+    }
+
+    private static Canvas DressForm()
+    {
+        Canvas c = New(16, 32);
+        Part(c, l => l.Rect(7, 22, 2, 8, Wood.Mid).Rect(3, 29, 10, 2, Wood.Dark).Rect(5, 28, 6, 1, Wood.Mid), 0.6f);
+        Part(c, l => l.Poly("f6f0e0", (4, 8), (12, 8), (13, 13), (11, 22), (5, 22), (3, 13)), 0.65f);
+        c.Rect(6, 5, 4, 3, "efe6d0").Ellipse(8, 4, 1.5f, 1.5f, Wood.Mid).Line(8, 9, 8, 21, "d8cdb0").Px(6, 12, "d86450").Px(10, 15, "d86450").Px(5, 9, "ffffff");
+        return c;
+    }
+
+    private static Canvas DyeVat()
+    {
+        Canvas c = New(16, 24);
+        Part(c, l => l.Rect(2, 21, 3, 2, Wood.Dark).Rect(11, 21, 3, 2, Wood.Dark), 0.6f);
+        Part(c, l => l.Rect(1, 11, 14, 10, Wood.Mid).Rect(1, 11, 3, 10, Wood.Light).Rect(12, 11, 3, 10, Wood.Dark).Rect(1, 14, 14, 1, Iron.Mid).Rect(1, 19, 14, 1, Iron.Mid), 0.65f);
+        Part(c, l => l.Ellipse(8, 11, 7, 3, Wood.Dark), 0.6f);
+        c.Ellipse(8, 11, 5.5f, 2, "7c4c9c").Ellipse(6, 10.5f, 2.5f, 1, "b48ce0");
+        Part(c, l => l.Line(11, 1, 8, 10, Wood.Mid).Line(12, 1, 9, 10, Wood.Light), 0.55f);
+        return c;
+    }
+
+    // The tailor's house has a spool for a sign, bolts of dyed cloth drying on a frame and a tub of dye by the step.
+    private static void TailorDetail(Canvas c, int tier)
+    {
+        int w = c.W;
+        int bottom = c.H - 1;
+        int center = w / 2;
+        int doorTop = tier switch { 1 => 39, 2 => 54, _ => 69 };
+        Part(c, l => l.Box(center - 6, doorTop - 9, 12, 9, PaleWood), 0.65f);
+        c.Rect(center - 3, doorTop - 8, 6, 1, "e8e0d0").Rect(center - 3, doorTop - 2, 6, 1, "e8e0d0").Rect(center - 2, doorTop - 7, 4, 5, "c8483c").Line(center - 2, doorTop - 6, center + 1, doorTop - 3, "f0d0c0");
+
+        Part(c, l => l.Rect(w - 14, bottom - 20, 2, 21, Wood.Mid).Rect(w - 3, bottom - 20, 2, 21, Wood.Mid).Rect(w - 14, bottom - 20, 12, 2, Wood.Dark), 0.65f);
+        c.Rect(w - 12, bottom - 18, 3, 9, "d8483c").Rect(w - 9, bottom - 18, 3, 11, "4a88d8").Rect(w - 6, bottom - 18, 3, 8, "f2d03c");
+        c.Rect(w - 12, bottom - 18, 1, 9, "f08c78").Rect(w - 9, bottom - 18, 1, 11, "8cc0f4").Rect(w - 6, bottom - 18, 1, 8, "fcee90");
+
+        Part(c, l => l.Rect(1, bottom - 8, 11, 9, Wood.Mid).Rect(1, bottom - 8, 2, 9, Wood.Light).Rect(1, bottom - 5, 11, 1, Iron.Mid), 0.65f);
+        c.Rect(2, bottom - 8, 9, 2, "7c4c9c").Rect(3, bottom - 8, 3, 1, "b48ce0");
+
+        if (tier > 1)
+        {
+            Lantern(c, center - 15, tier == 2 ? 55 : 70);
+            Lantern(c, center + 15, tier == 2 ? 55 : 70);
+        }
+    }
+
+    private static void TailorOutfit(Canvas c, int view, int top)
+    {
+        Rgba tape = "f0d878";
+        Rgba mark = "7c5c28";
+        Rgba collar = "f4f0e8";
+
+        if (view == 0)
+        {
+            // A white collar, a waistcoat and a tape measure hung round the neck.
+            c.Px(7, 13 + top, collar).Px(8, 13 + top, collar).Px(6, 14 + top, collar).Px(9, 14 + top, collar);
+            c.Line(6, 15 + top, 6, 19 + top, tape).Line(9, 15 + top, 9, 19 + top, tape).Px(6, 17 + top, mark).Px(9, 18 + top, mark).Px(7, 14 + top, tape).Px(8, 14 + top, tape);
+        }
+        else if (view == 1)
+        {
+            c.Px(6, 13 + top, collar).Line(7, 14 + top, 7, 19 + top, tape).Px(7, 16 + top, mark).Px(7, 18 + top, mark);
+        }
+        else
+        {
+            c.Rect(5, 14 + top, 6, 1, tape).Px(7, 14 + top, mark).Line(8, 15 + top, 8, 18 + top, tape);
+        }
+    }
+
+    private static void TailorHead(Canvas c, int view, int top)
+    {
+        Rgba frame = "8c6c34";
+        Rgba moustache = "a4a0b0";
+
+        if (view == 0)
+        {
+            c.Rect(4, 7 + top, 3, 1, frame).Rect(9, 7 + top, 3, 1, frame).Px(4, 8 + top, frame).Px(6, 8 + top, frame).Px(4, 9 + top, frame).Px(6, 9 + top, frame).Px(9, 8 + top, frame).Px(11, 8 + top, frame).Px(9, 9 + top, frame).Px(11, 9 + top, frame);
+            c.Px(7, 8 + top, frame).Px(8, 8 + top, frame).Rect(6, 10 + top, 4, 1, moustache);
+        }
+        else if (view == 1)
+        {
+            c.Rect(3, 7 + top, 3, 1, frame).Px(3, 8 + top, frame).Px(5, 8 + top, frame).Px(3, 9 + top, frame).Px(5, 9 + top, frame).Rect(6, 8 + top, 5, 1, frame).Rect(3, 10 + top, 2, 1, moustache);
+        }
+    }
+
+    private static void TailorShoulders(Canvas c)
+    {
+        Part(c, l => l.Poly("f4f0e8", (18, 36), (30, 36), (26, 41), (24, 38), (22, 41)), 0.55f);
+        Part(c, l => l.Rect(17, 37, 2, 11, "f0d878").Rect(29, 37, 2, 11, "f0d878"), 0.55f);
+        c.Px(17, 41, "7c5c28").Px(17, 45, "7c5c28").Px(30, 43, "7c5c28");
+    }
+
+    private static void TailorPortrait(Canvas c)
+    {
+        // Round spectacles on a chain, and a neat grey moustache.
+        Rgba frame = "8c6c34";
+        c.Rect(14, 16, 8, 1, frame).Rect(14, 23, 8, 1, frame).Rect(14, 17, 1, 6, frame).Rect(21, 17, 1, 6, frame);
+        c.Rect(26, 16, 8, 1, frame).Rect(26, 23, 8, 1, frame).Rect(26, 17, 1, 6, frame).Rect(33, 17, 1, 6, frame).Rect(22, 18, 4, 1, frame);
+        Part(c, l => l.Poly("a4a0b0", (18, 31), (24, 29), (30, 31), (27, 34), (24, 33), (21, 34)), 0.6f);
+    }
+
+    // One of the farmers' shirts and nothing else, in greys that a dye multiplies, found by looking for the shirt's own three tones.
+    private static Canvas OutfitSheet(Person p)
+    {
+        Canvas worn = WalkSheet(p);
+        Ramp shirt = Ramp.Of(p.Shirt);
+        Canvas sheet = New(64, 96);
+
+        for (int y = 0; y < 96; y++)
+        {
+            for (int x = 0; x < 64; x++)
+            {
+                Rgba found = worn.Get(x, y);
+
+                if (found == shirt.Light)
+                {
+                    sheet.Px(x, y, "ffffff");
+                }
+                else if (found == shirt.Mid)
+                {
+                    sheet.Px(x, y, "f2f2f2");
+                }
+                else if (found == shirt.Dark)
+                {
+                    sheet.Px(x, y, "bcbcbc");
+                }
+            }
+        }
+
+        return sheet;
     }
 }

@@ -141,6 +141,15 @@ internal sealed class WorldFacts
     /// <summary>Gets or sets what the travelling merchant still has for sale.</summary>
     public List<ShopItem> Wares { get; set; } = [];
 
+    /// <summary>Gets or sets the kinds of bird watched at least once.</summary>
+    public HashSet<string> Birds { get; set; } = [];
+
+    /// <summary>Gets or sets the day on which birds have been coming to feeders, counted in <see cref="BirdVisits" />.</summary>
+    public int BirdDay { get; set; }
+
+    /// <summary>Gets or sets how many birds have come to feeders on <see cref="BirdDay" />.</summary>
+    public int BirdVisits { get; set; }
+
     /// <summary>Gets or sets the kinds of insect netted at least once.</summary>
     public HashSet<string> Insects { get; set; } = [];
 
@@ -158,6 +167,12 @@ internal sealed class WorldFacts
 
     /// <summary>Gets or sets the brews discovered, which the whole settlement's brew book shows.</summary>
     public HashSet<string> Brews { get; set; } = [];
+
+    /// <summary>Gets or sets the colours of dye made at least once, which every farmer may then wear.</summary>
+    public HashSet<string> Dyes { get; set; } = [];
+
+    /// <summary>Gets or sets the tailor's commission pinned up for the sewing circle, or null.</summary>
+    public CommissionState? Commission { get; set; }
 
     /// <summary>Gets or sets the mixes that have been tried and made only murk.</summary>
     public HashSet<string> Murk { get; set; } = [];

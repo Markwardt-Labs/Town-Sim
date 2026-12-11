@@ -140,4 +140,10 @@ internal enum CommandKind
 
     /// <summary>Open the supper service at the tavern.</summary>
     Supper,
+
+    /// <summary>Tint the outfit with the dye named in the text, which must be a colour the settlement has made, or with none when the text is empty.</summary>
+    Outfit,
+
+    /// <summary>Hand the tailor, who is being talked to, the dye carried for the sewing circle's commission.</summary>
+    Sew,
 }

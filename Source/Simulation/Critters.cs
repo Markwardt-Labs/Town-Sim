@@ -20,14 +20,17 @@ internal sealed class Critters(ISkills skills) : ICritters
 {
     private readonly int room = 4;
 
-    // Each place only has so many to give in a day, or netting would be money for nothing.
+    // Each place only has so many to give in a day, or netting would be money for nothing; a dear insect uses up more of it.
     private readonly int daily = 10;
+
+    private readonly int shareWorth = 50;
 
     /// <inheritdoc />
     public void Update(ISimContext context, float seconds)
     {
         List<PlayerState> players = [.. context.Active];
-        context.State.Critters.RemoveAll(critter => !players.Any(player => player.Map == critter.Map) || !Abroad(context, context.Catalog.Critters.First(known => known.Id == critter.Kind), critter.Map));
+        context.State.Critters.RemoveAll(critter => !players.Any(player => player.Map == critter.Map) || !Abroad(context, context.Catalog.Critters.First(known => known.Id == critter.Kind), critter.Map)
+            || context.State.Netted.GetValueOrDefault(Place(critter.Map)) >= daily);
 
         foreach (string map in players.Select(player => player.Map).Distinct())
         {
@@ -60,6 +63,12 @@ internal sealed class Critters(ISkills skills) : ICritters
 
         ItemInfo info = context.Catalog.Items[caught.Kind];
 
+        // Several dear insects can be out at once, so what is left of the day is checked at the net as well as when they come.
+        if (context.State.Netted.GetValueOrDefault(Place(player.Map)) >= daily)
+        {
+            return;
+        }
+
         if (!player.Inventory.HasRoom(info))
         {
             context.Toast(player.Id, "Your pack is full.");
@@ -67,7 +76,7 @@ internal sealed class Critters(ISkills skills) : ICritters
         }
 
         context.State.Critters.Remove(caught);
-        context.State.Netted[Place(player.Map)] = context.State.Netted.GetValueOrDefault(Place(player.Map)) + 1;
+        context.State.Netted[Place(player.Map)] = context.State.Netted.GetValueOrDefault(Place(player.Map)) + Math.Max(1, (info.Price + shareWorth - 1) / shareWorth);
         context.Give(player, caught.Kind);
         context.State.World.Count("bugs");
         skills.Practice(context, player, SkillKind.Foraging, 5);

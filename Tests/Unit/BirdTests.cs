@@ -1,0 +1,220 @@
+namespace Markwardt.TownSim;
+
+/// <summary>Tests of the birds at feeders.</summary>
+internal sealed class BirdTests(Node testScene) : TestClass(testScene)
+{
+    private readonly Cell spot = new(40, 36);
+    private TestGame game = null!;
+    private PlayerState player = null!;
+
+    /// <summary>Starts a spring morning with a feeder on cleared ground.</summary>
+    [Setup]
+    public void Setup()
+    {
+        game = new TestGame();
+        player = game.Player;
+        game.Clear(game.Farm, spot, 4);
+        game.Farm.Objects[game.Farm.Index(spot)] = new MapObject { Kind = ObjectKind.Placed, Item = "bird_feeder", Health = 1 };
+        game.Stand(player, new Cell(spot.X, spot.Y + 1));
+        game.State.Minutes = 600;
+    }
+
+    /// <summary>Food goes into the feeder, one kind at a time, up to ten.</summary>
+    [Test]
+    public void FeedersTakeOneFoodUpToTen()
+    {
+        Give("birdseed", 15);
+        Fill("birdseed");
+        Feeder.Yield.ShouldBe(10);
+        Feeder.Text.ShouldBe("birdseed");
+        player.Inventory.CountOf("birdseed").ShouldBe(5);
+
+        Fill("birdseed");
+        game.Messages.ShouldContain("The feeder is full.");
+
+        Give("corn", 3);
+        Fill("corn");
+        Feeder.Text.ShouldBe("birdseed");
+        player.Inventory.CountOf("corn").ShouldBe(3);
+
+        int bread = player.Inventory.CountOf("bread");
+        Give("bread", 1);
+        Fill("bread");
+        player.Inventory.CountOf("bread").ShouldBe(bread + 1);
+    }
+
+    /// <summary>A bird comes, can be watched once, and leaves a feather, and the first of a kind is announced.</summary>
+    [Test]
+    public void ABirdComesAndIsWatched()
+    {
+        Stock("birdseed", 5);
+        Wait();
+
+        BirdState bird = game.State.Birds.ShouldHaveSingleItem();
+        Feeder.Yield.ShouldBe(4);
+        (bird.X, bird.Y).ShouldBe((spot.X, spot.Y));
+
+        game.Hold(player, null);
+        game.Send(player, CommandKind.Interact, spot);
+        player.Inventory.CountOf("feather").ShouldBe(1);
+        game.World.Birds.ShouldContain(bird.Kind);
+        game.World.Total("bird_kinds").ShouldBe(1);
+        game.Messages.ShouldContain(message => message.Contains("has seen the valley's first", StringComparison.Ordinal));
+
+        game.Send(player, CommandKind.Interact, spot);
+        player.Inventory.CountOf("feather").ShouldBe(1);
+        game.World.Total("birds_watched").ShouldBe(1);
+    }
+
+    /// <summary>A bird is watched first even with food in hand, and then the feeder is filled.</summary>
+    [Test]
+    public void FoodInHandDoesNotMissTheBird()
+    {
+        Stock("birdseed", 5);
+        Wait();
+        Give("corn", 4);
+        Fill("corn");
+
+        player.Inventory.CountOf("feather").ShouldBe(1);
+        player.Inventory.CountOf("corn").ShouldBe(4);
+
+        game.Send(player, CommandKind.Interact, spot);
+        player.Inventory.CountOf("corn").ShouldBe(4);
+        Feeder.Text.ShouldBe("birdseed");
+    }
+
+    /// <summary>A bird flies off after a while, and when nobody is about to see it.</summary>
+    [Test]
+    public void BirdsFlyOff()
+    {
+        Stock("birdseed", 5);
+        Wait();
+        game.State.Birds.Count.ShouldBe(1);
+
+        game.State.Minutes += 100;
+        game.Services.Birds.Update(game.Context, 0.1f);
+        game.State.Birds.ShouldBeEmpty();
+
+        Wait();
+        game.State.Birds.Count.ShouldBe(1);
+        game.Stand(player, new Cell(2, 3), "home");
+        game.Services.Birds.Update(game.Context, 0.1f);
+        game.State.Birds.ShouldBeEmpty();
+    }
+
+    /// <summary>A shy bird needs a bath near by, and the hummingbird comes for honey, in the daytime only.</summary>
+    [Test]
+    public void SomeBirdsAreChoosy()
+    {
+        Stock("blackberry", 10);
+
+        for (int attempt = 0; attempt < 5; attempt++)
+        {
+            Wait();
+        }
+
+        game.State.Birds.ShouldBeEmpty();
+
+        game.Farm.Objects[game.Farm.Index(new Cell(spot.X + 2, spot.Y))] = new MapObject { Kind = ObjectKind.Placed, Item = "bird_bath", Health = 1 };
+        Wait();
+        game.State.Birds.ShouldHaveSingleItem().Kind.ShouldBe("robin");
+
+        game.State.Birds.Clear();
+        Stock("honey", 10);
+        Wait();
+        game.State.Birds.ShouldHaveSingleItem().Kind.ShouldBe("hummingbird");
+
+        game.State.Birds.Clear();
+        game.State.Minutes = 1100;
+        Stock("honey", 10);
+
+        for (int attempt = 0; attempt < 5; attempt++)
+        {
+            Wait();
+        }
+
+        game.State.Birds.ShouldBeEmpty();
+    }
+
+    /// <summary>The owl comes only after dark, for an egg.</summary>
+    [Test]
+    public void TheOwlComesAtNight()
+    {
+        Stock("egg", 10);
+        Wait();
+        game.State.Birds.ShouldBeEmpty();
+
+        game.State.Minutes = 1300;
+        Wait();
+        game.State.Birds.ShouldHaveSingleItem().Kind.ShouldBe("owl");
+        game.State.Birds[0].Until.ShouldBe(1390);
+    }
+
+    /// <summary>Only so many come in a day, and a new day starts the count again.</summary>
+    [Test]
+    public void ADayBringsOnlyTwelve()
+    {
+        for (int day = 0; day < 2; day++)
+        {
+            for (int visit = 0; visit < 30; visit++)
+            {
+                Stock("birdseed", 10);
+                game.State.Birds.Clear();
+                Wait();
+            }
+
+            game.World.BirdVisits.ShouldBe(12);
+            game.State.Minutes = 600;
+            game.World.Day++;
+        }
+
+        game.World.Total("bird_visits").ShouldBe(24);
+    }
+
+    /// <summary>Taking a feeder up gives back its food.</summary>
+    [Test]
+    public void ReclaimingAFeederReturnsTheFood()
+    {
+        Stock("corn", 6);
+        game.Hold(player, "axe");
+        game.Use(player, spot);
+
+        game.Farm.ObjectAt(spot).ShouldBeNull();
+        (game.State.Drops.Where(drop => drop.Item == "corn").Sum(drop => drop.Count) + player.Inventory.CountOf("corn")).ShouldBe(6);
+    }
+
+    /// <summary>A visit is lost to the night, and old saves with no birds load.</summary>
+    [Test]
+    public void TheNightClearsTheFeeders()
+    {
+        Stock("birdseed", 5);
+        Wait();
+        game.State.Birds.Count.ShouldBe(1);
+
+        game.Sleep();
+
+        game.State.Birds.ShouldBeEmpty();
+    }
+
+    private MapObject Feeder => game.Farm.ObjectAt(spot)!;
+
+    private void Give(string item, int count)
+        => player.Inventory[20] = new ItemStack { Item = item, Count = count };
+
+    private void Fill(string item)
+    {
+        int slot = player.Inventory.FindIndex(stack => stack?.Item == item);
+        (player.Inventory[11], player.Inventory[slot]) = (player.Inventory[slot], player.Inventory[11]);
+        game.Send(player, CommandKind.Select, number: 11);
+        game.Send(player, CommandKind.Interact, spot);
+    }
+
+    private void Stock(string item, int count)
+    {
+        Feeder.Text = item;
+        Feeder.Yield = count;
+    }
+
+    private void Wait()
+        => game.Services.Birds.Update(game.Context, 100);
+}

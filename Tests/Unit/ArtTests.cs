@@ -17,6 +17,11 @@ internal sealed class ArtTests(Node testScene) : TestClass(testScene)
     public void EveryItemHasAnIcon()
         => Have(services.Catalog.Items.Keys.Select(item => "item_" + item));
 
+    /// <summary>Every bird has its picture.</summary>
+    [Test]
+    public void EveryBirdHasAPicture()
+        => Have(services.Catalog.Birds.Select(bird => "bird_" + bird.Id));
+
     /// <summary>Every crop has its four stages.</summary>
     [Test]
     public void EveryCropHasItsStages()

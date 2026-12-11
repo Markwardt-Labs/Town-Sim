@@ -136,6 +136,7 @@ internal sealed class MapGenerator : IMapGenerator
         ["ione"] = new(36, 9),
         ["lark"] = new(27, 45),
         ["odile"] = new(18, 45),
+        ["teasel"] = new(9, 45),
     };
 
     /// <inheritdoc />

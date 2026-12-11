@@ -45,7 +45,10 @@ internal sealed class GameState
     /// <summary>Gets or sets the insects abroad.</summary>
     public List<CritterState> Critters { get; set; } = [];
 
-    /// <summary>Gets or sets how many insects have been netted today, by place; the mine counts as one.</summary>
+    /// <summary>Gets or sets the birds at feeders.</summary>
+    public List<BirdState> Birds { get; set; } = [];
+
+    /// <summary>Gets or sets how much of each place's daily share of insects has been netted today, a share to every 50g of an insect's worth; the mine counts as one place.</summary>
     public Dictionary<string, int> Netted { get; set; } = [];
 
     /// <summary>Gets or sets the arrows in flight.</summary>

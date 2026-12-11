@@ -7,6 +7,8 @@ internal sealed partial class ActorSprite : Node2D
     private readonly Sprite2D body;
     private readonly Sprite2D horse;
     private readonly Sprite2D hat;
+    private readonly Sprite2D outfit;
+    private readonly Rect2 overlay;
     private readonly Sprite2D gesture;
     private readonly IArt art;
     private readonly Rect2 mount;
@@ -28,6 +30,11 @@ internal sealed partial class ActorSprite : Node2D
         AddChild(new Sprite2D { Texture = art.Get("shadow"), Position = new Vector2(0, -1) });
         AddChild(horse);
         AddChild(body);
+
+        // Only a farmer's clothes can be dyed: the overlay holds just their shirt, in shades of grey that the dye multiplies.
+        overlay = sprite.StartsWith("char_player", StringComparison.Ordinal) ? art.Region("outfit_" + sprite["char_".Length..]) : default;
+        outfit = new Sprite2D { Texture = art.Sheet, RegionEnabled = true, Centered = false, Visible = false };
+        body.AddChild(outfit);
 
         // A child of the body, so it tips over and flashes along with it.
         hat = new Sprite2D { Texture = art.Sheet, RegionEnabled = true, Centered = false, Visible = false };
@@ -61,6 +68,8 @@ internal sealed partial class ActorSprite : Node2D
         walked = moving ? walked + (delta * 7) : 0;
         body.RegionRect = new Rect2(sheet.Position + new Vector2((int)walked % 4 * 16, (int)facing * 24), new Vector2(16, 24));
 
+        Fit();
+
         if (label.Text != name)
         {
             label.Text = name;
@@ -87,6 +96,21 @@ internal sealed partial class ActorSprite : Node2D
             // The rider sits still while the horse steps.
             horse.RegionRect = new Rect2(mount.Position + new Vector2((int)walked % 2 * 32, (int)facing * 32), new Vector2(32, 32));
             body.RegionRect = new Rect2(sheet.Position + new Vector2(0, (int)facing * 24), new Vector2(16, 24));
+        }
+
+        Fit();
+    }
+
+    /// <summary>Dyes their clothes, or gives them back as they came; call after posing and riding.</summary>
+    /// <param name="tint">The colour, or null for none.</param>
+    public void Dress(Color? tint)
+    {
+        outfit.Visible = tint is not null && overlay.Size != default;
+
+        if (tint is { } colour)
+        {
+            outfit.Modulate = colour;
+            Fit();
         }
     }
 
@@ -125,6 +149,12 @@ internal sealed partial class ActorSprite : Node2D
         int facing = (int)(body.RegionRect.Position.Y - sheet.Position.Y) / 24;
         hat.RegionRect = new Rect2(art.Region("hat_" + worn).Position + new Vector2(facing * 16, 0), new Vector2(16, 20));
         hat.Offset = body.Offset + new Vector2(0, -4 + (frame % 2));
+    }
+
+    private void Fit()
+    {
+        outfit.Offset = body.Offset;
+        outfit.RegionRect = new Rect2(overlay.Position + (body.RegionRect.Position - sheet.Position), body.RegionRect.Size);
     }
 
     private void Style(Label text, int size, Color color)

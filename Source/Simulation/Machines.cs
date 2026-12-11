@@ -62,6 +62,19 @@ internal sealed class Machines(ILibrary library) : IMachines
             int yielded = machine.Yield + (machine.Item != "fish_pond" && context.State.World.Books.Contains("manual") && context.Random.Next(10) == 0 ? 1 : 0);
             context.Give(player, making, yielded);
             context.State.World.Count("artisan", yielded);
+
+            if (making is "cloth" or "angora_cloth" or "alpaca_cloth" or "linen_bolt")
+            {
+                context.State.World.Count("woven", yielded);
+            }
+
+            // The first of each colour goes into the settlement's dye book, which unlocks it for every outfit.
+            if (context.Catalog.Dyes.FirstOrDefault(known => known.Item == making) is { } dye && context.State.World.Dyes.Add(dye.Id))
+            {
+                context.State.World.Count("dyes_found");
+                context.Announce($"{player.Name} has made a new colour: {dye.Name}!");
+            }
+
             library.Seek(context, player, "manual");
             context.Sound("pick", map.Id, target.X, target.Y);
 
@@ -216,6 +229,8 @@ internal sealed class Machines(ILibrary library) : IMachines
             "fish_smoker" or "fish_pond" => "a fish",
             "cask" => "a wine, ale or cheese",
             "mayo_maker" => "an egg",
+            "loom" => "wool, fleece or fiber",
+            "dye_vat" => "a flower, crop or wild plant",
             _ => "a fruit, vegetable or other ingredient",
         };
 

@@ -83,6 +83,9 @@ internal sealed class WorldDigest(ISettlement settlement, IErrands errands) : IW
             areasOpen = world.Cleared.Select(id => context.Catalog.Obstacles.First(obstacle => obstacle.Id == id).Area).Concat(state.CanDive ? ["reef"] : []),
             // The players cook and carry for it; nothing but they can open it.
             tavernSupper = world.Projects.Contains("tavern") ? new { renown = context.Catalog.SupperRanks.Last(rank => world.Total("supper_renown") >= rank.Renown).Name, dinersFed = world.Total("supper_served"), onNow = state.Supper.Running } : null,
+            // The tailor's weekly sewing circle, which only the players fill.
+            sewingCircle = world.Commission is { } circle ? new { dye = context.Catalog.Dyes.FirstOrDefault(dye => dye.Id == circle.Dye)?.Name, circle.Count, given = circle.Given, lastDay = circle.LastDay } : null,
+            dyesMade = context.Catalog.Dyes.Where(dye => world.Dyes.Contains(dye.Id)).Select(dye => dye.Name),
             // Sable's pit in the forest, which only the players set going.
             arenaBestWave = world.Total("arena_best"),
             // Dungeon floors only exist once someone has been down to them that day.

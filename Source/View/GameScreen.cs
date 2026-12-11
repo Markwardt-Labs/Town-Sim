@@ -458,6 +458,23 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         return (ahead, Gathering(state, self, map, ahead));
     }
 
+    private string Feeder(GameState state, PlayerState self, Cell cell)
+    {
+        BirdState? bird = state.Birds.FirstOrDefault(perched => perched.Map == self.Map && perched.X == cell.X && perched.Y == cell.Y);
+
+        if (bird is { Watched: false })
+        {
+            return $"Watch the {services.Catalog.Birds.First(known => known.Id == bird.Kind).Name.ToLowerInvariant()}";
+        }
+
+        if (self.Held is { } held && services.Catalog.Birds.Any(known => known.Diet.Contains(held)))
+        {
+            return $"Fill the feeder with {services.Catalog.Items[held].Name.ToLowerInvariant()}";
+        }
+
+        return bird is null ? "Check the feeder" : bird.Watched ? "" : $"Watch the {services.Catalog.Birds.First(known => known.Id == bird.Kind).Name.ToLowerInvariant()}";
+    }
+
     // What can be taken up from clear ground, offered when there is nothing at all else to do.
     private string Gathering(GameState state, PlayerState self, MapState map, Cell cell)
     {
@@ -585,11 +602,13 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             { Kind: ObjectKind.Placed, Item: "chest" } => "Open chest",
             { Kind: ObjectKind.Placed, Item: "harvest_golem" } => "See what it gathered",
             { Kind: ObjectKind.Placed, Item: "farm_stand" } => "Stock the stand",
+            { Kind: ObjectKind.Placed, Item: "bird_feeder" } => Feeder(state, self, cell),
             { Kind: ObjectKind.Placed, Item: "weathervane" } => "Read the vane",
             { Kind: ObjectKind.Placed, Item: "telescope" } => "Look through the telescope",
             { Kind: ObjectKind.Placed, Item: "waystone" } => "Travel",
             { Kind: ObjectKind.Placed, Item: "race_post" } => self.Dash is null ? "Run the course" : "Give up the run",
             { Kind: ObjectKind.Placed, Item: "signpost" } => "Write on the sign",
+            { Kind: ObjectKind.Placed } woven when services.Catalog.Woven.Contains(woven.Item) => services.Catalog.Dyes.Any(dye => dye.Item == self.Held) ? $"Dye the {services.Catalog.Items[woven.Item].Name.ToLowerInvariant()}" : "",
             { Kind: ObjectKind.Placed, Item: "pedestal", Text: { } shown } => $"Take the {services.Catalog.Items[shown].Name.ToLowerInvariant()}",
             { Kind: ObjectKind.Placed, Item: "pedestal" } => self.Held is { } held and not ("snowball" or "wet_sand") && services.Catalog.Items[held].Kind != ItemKind.Tool ? $"Show the {services.Catalog.Items[held].Name.ToLowerInvariant()}" : "",
             { Kind: ObjectKind.FruitTree, Fruit: > 0 } => "Pick fruit",

@@ -76,7 +76,7 @@ Errands are one per villager per player, recorded on the player, while the achie
 
 Greatest health and energy come from level, perk and boons together, so `Skills.Refit` recomputes them on a level, a perk, a completed offering and a join, the last for boons won while the player was away. What an offering has been given is kept in the world totals.
 
-Insects exist only on maps with players, up to four each, and are let go when their season, hour or weather passes. Netting is capped per place per day (`GameState.Netted`), since an unlimited supply would be free money.
+Insects exist only on maps with players, up to four each, and are let go when their season, hour or weather passes. Netting is capped per place per day (`GameState.Netted`), counted in shares of 50g of an insect's worth (ten a day; a net is refused and the insects out are let go once the shares are spent, since several dear ones can be out together), since an unlimited supply would be free money and the rarest insects sell for as much as a good crop.
 
 A seasonal festival is set up at the day turn and uses the same `Festival` name and villager schedules as one the director declares; `WorldFacts.Holiday` tells the two apart by name and date. Each has its own activity, and a declared festival has a shared bite with a villager. Interacting with a villager offers the activity first, then a gift, then talk. The egg hunt and the spirits also open during steps, once, marked by `FestivalOpened`. Timed endings (derby, feast, hunt, potluck, spirits) run during steps, or at the day turn when everyone sleeps first, and are marked closed so they happen once.
 
@@ -164,6 +164,10 @@ Each is a goal on one of the world's running totals. Every step checks them, so 
 
 `Library.Seek` is called by whatever rule does a kind of work, and counts it on a running total until the book it leads to is found. The count wanted is worked out from the world's seed rather than rolled, so finding a book is certain and seeking one never shifts the chance that other rules draw. Found books live in `WorldFacts.Books`; rules ask it directly, and the few effects that change a character's limits or pace go through `Skills.Refit`, for every character at the moment of finding.
 
+## Birds
+
+A visit is real state (`GameState.Birds`) and sent in snapshots, so every screen draws the same bird on the same feeder. Birds only come, and only stay, while a farmer is on the map, so nothing runs for feeders nobody is near, and the day turn clears them. What a feeder holds is kept on its object (the food in `Text`, the helpings in `Yield`). The day's count lives in `WorldFacts` and restarts itself on the first update of a new day, so no day turn rule has to know about it.
+
 ## Snow and sand
 
 `Pastimes` handles both, as one mechanic with two materials. A figure is an object of its own kind (`ObjectKind.Figure`) whose item says which it is and whose health how far it has been built, so no rule that treats placed things as property (reclaiming, moving when a room grows) takes it for one: it gives nothing back when knocked down, and only a hat on it has to be kept. It does not block, so it can never wall anyone in, and whatever needs its tile (a building, the merchant's cart, a town's new decorations) takes it, setting any hat down. Whether snow or sand lies on a tile is asked of `MapState`, which the screen's prompt asks too.
@@ -174,9 +178,15 @@ Each is a goal on one of the world's running totals. Every step checks them, so 
 
 What the evening does happens once per ten minute span after eight, counted in `WorldFacts.SkyBeats` so that loading a save does not repeat it. Star shards are forage objects, so they are saved, sent and picked up like any wild find. Each dawn removes them before leaving a few from a shower slept through, and only six can lie in a place, so they cannot be stockpiled by staying up.
 
+## Dyes and weaving
+
+A dye is an ordinary artisan item made by generic dye vat `MachineRecipe`s, one per source plant, so the machine code needs nothing special; the rare four name cross-bred flowers as their only source. `WorldFacts.Dyes` is the settlement's dye book, filled when a dye is first collected, and it alone decides which colours a player may choose. `Weaving` holds the two things a player does with colour. `PlayerState.Outfit` is only a dye identifier, so `Dress` accepts it only for a dye that exists in the catalog and is in the book. `MapObject.Dye` colours a woven decoration, and the change is marked with `Touch` because `CellUpdate` carries the whole object. Both are plain strings in the state, so save, wire and older saves need nothing more than the version bump.
+
+The sewing circle's commission is `WorldFacts.Commission`, posted by `Orders` on day 4 of each week when Teasel lives here and none is open. Its size grows with the farmers connected and a rare dye is drawn only once its flower is in `WorldFacts.Hybrids`, so the ask can be met. It pays twice the dye's price, never more than the plants behind it were worth, and a lapsed one pays what was brought at the sale price.
+
 ## Money that cannot be farmed
 
-Players share the purse, so what would otherwise pay out again for no work is limited: a request pays no more than a shop or the merchant's cart charges for the goods or for what goes into them, an order no more than a shop does, a computer's later characters get no starting seeds and bread, its characters share a day's flag-run prizes and one racing trophy, a festival prize goes once per character and per machine, the Valley Show pays little for what stood on show the week before, and the chests of the mine and the barrow refill weekly.
+Players share the purse, so what would otherwise pay out again for no work is limited: a request pays no more than a shop or the merchant's cart charges for the goods or for what goes into them, an order no more than a shop does, a computer's later characters get no starting seeds and bread, its characters share a day's flag-run prizes and one racing trophy, a festival prize goes once per character and per machine, the Valley Show pays little for what stood on show the week before, a dye sells for less than the plants that made it, and the chests of the mine and the barrow refill weekly.
 
 ## The supper
 

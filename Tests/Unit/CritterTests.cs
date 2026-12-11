@@ -232,6 +232,56 @@ internal sealed class CritterTests(Node testScene) : TestClass(testScene)
         game.Messages.ShouldContain("Your pack is full.");
     }
 
+    /// <summary>A dear insect uses up more of a place's day than a plain one, so the rarest cannot be netted ten at a time for a fortune.</summary>
+    [Test]
+    public void DearInsectsUseUpMoreOfTheDay()
+    {
+        Cell target = new(here.X + 1, here.Y);
+        Add("ladybug", target.X + 0.5f, target.Y + 0.5f);
+        game.Services.Critters.Net(game.Context, player, target);
+
+        game.State.Netted["settlement"].ShouldBe(1);
+
+        for (int caught = 0; caught < 3; caught++)
+        {
+            Add("snow_moth", target.X + 0.5f, target.Y + 0.5f);
+            game.Services.Critters.Net(game.Context, player, target);
+        }
+
+        game.State.Netted["settlement"].ShouldBe(10);
+        game.World.Total("bugs").ShouldBe(4);
+
+        Update(200);
+
+        game.State.Critters.ShouldBeEmpty();
+    }
+
+    /// <summary>Dear insects that are out together cannot be netted past the day's share, and are let go once it is spent.</summary>
+    [Test]
+    public void TheDaysShareHoldsEvenWithSeveralDearOnesOut()
+    {
+        Cell target = new(here.X + 1, here.Y);
+        game.State.Netted["settlement"] = 6;
+
+        for (int shown = 0; shown < 4; shown++)
+        {
+            Add("atlas_moth", target.X + 0.5f, target.Y + 0.5f);
+        }
+
+        for (int swing = 0; swing < 4; swing++)
+        {
+            game.Services.Critters.Net(game.Context, player, target);
+        }
+
+        game.World.Total("bugs").ShouldBe(1);
+        game.State.Netted["settlement"].ShouldBe(11);
+        game.State.Critters.Count.ShouldBe(3);
+
+        Update(1);
+
+        game.State.Critters.ShouldBeEmpty();
+    }
+
     /// <summary>Time brings them out through the running game, and the night takes them in.</summary>
     [Test]
     public void TheyLiveWithTheClockAndSleepAtNight()

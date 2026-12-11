@@ -29,4 +29,7 @@ internal sealed class MapObject
 
     /// <summary>Gets or sets the words written on a signpost, or the item set on show on a pedestal.</summary>
     public string? Text { get; set; }
+
+    /// <summary>Gets or sets the colour of dye a woven decoration has been given, or null for the plain cloth.</summary>
+    public string? Dye { get; set; }
 }

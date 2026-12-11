@@ -35,12 +35,14 @@ internal sealed class TestServices
         Show = new Show();
         Displays = new Displays();
         Alchemy = new Alchemy();
+        Weaving = new Weaving();
         Volcano = new Volcano(Combat);
         Hutch = new Hutch(Movement, Skills, Combat);
         Arena = new Arena(Combat, Skills);
         Stand = new FarmStand(Merchant);
         Supper = new Supper(Social, Economy, Stand);
-        Actions = new Actions(Generator, Combat, Fishing, Settlement, Social, Skills, Ranch, Machines, Orchard, Festivals, Quarry, Bombs, Giants, Pets, Critters, Archery, Family, Pages, Hoards, Bottles, Keepsakes, Dash, Volcano, Displays, Alchemy, Hutch, Library, Arena, Pastimes, Supper);
+        Birds = new Birds(Skills);
+        Actions = new Actions(Generator, Combat, Fishing, Settlement, Social, Skills, Ranch, Machines, Orchard, Festivals, Quarry, Bombs, Giants, Pets, Critters, Archery, Family, Pages, Hoards, Bottles, Keepsakes, Dash, Volcano, Displays, Alchemy, Hutch, Library, Arena, Pastimes, Birds, Supper, Weaving);
         Waystones = new Waystones(Actions);
         Villagers = new VillagerLife(Pathfinder, Actions);
         Orders = new Orders(Social);
@@ -59,8 +61,11 @@ internal sealed class TestServices
         Scripted = new ScriptedStoryteller(Director);
         Digest = new WorldDigest(Settlement, Errands);
         Wire = new Wire(Json);
-        Simulations = new ISimulation.Factory(Catalog, Generator, Movement, Actions, Combat, Fishing, Settlement, Social, Economy, Villagers, Days, Ranch, Museum, Festivals, Upgrade, Bombs, Achievements, Pets, Critters, Archery, Shrine, Skills, Errands, Orders, Expeditions, Waystones, Neighbors, Sunpetals, Sky, Companions, Stand, Songs, Keepsakes, Diving, Dash, Volcano, Displays, Alchemy, Hutch, Arena, Supper);
+        Simulations = new ISimulation.Factory(Catalog, Generator, Movement, Actions, Combat, Fishing, Settlement, Social, Economy, Villagers, Days, Ranch, Museum, Festivals, Upgrade, Bombs, Achievements, Pets, Critters, Archery, Shrine, Skills, Errands, Orders, Expeditions, Waystones, Neighbors, Sunpetals, Sky, Companions, Stand, Songs, Keepsakes, Diving, Dash, Volcano, Displays, Alchemy, Hutch, Arena, Supper, Birds, Weaving);
     }
+
+    /// <summary>Gets the birds at feeders.</summary>
+    public Birds Birds { get; }
 
     /// <summary>Gets the tavern's supper service.</summary>
     public Supper Supper { get; }
@@ -88,6 +93,9 @@ internal sealed class TestServices
 
     /// <summary>Gets the Valley Show.</summary>
     public Show Show { get; }
+
+    /// <summary>Gets the dyeing of woven decorations and outfits.</summary>
+    public Weaving Weaving { get; }
 
     /// <summary>Gets the cauldrons and their brews.</summary>
     public Alchemy Alchemy { get; }
