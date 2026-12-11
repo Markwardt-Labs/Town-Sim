@@ -30,6 +30,9 @@ internal sealed record ScreenServices
     /// <summary>Gets the errand rules, for which are open.</summary>
     public required IErrands Errands { get; init; }
 
+    /// <summary>Gets the rules of favors, for which may be asked.</summary>
+    public required INeighbors Neighbors { get; init; }
+
     /// <summary>Gets the merchant's calendar.</summary>
     public required IMerchant Merchant { get; init; }
 

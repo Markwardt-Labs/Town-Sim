@@ -27,6 +27,12 @@ internal sealed class WorldFacts
     /// <summary>Gets or sets how grand the players' home is, from 0 (tent) to 3.</summary>
     public int HomeTier { get; set; }
 
+    /// <summary>Gets or sets which of the catalog's floors the players' home is laid with.</summary>
+    public int FloorStyle { get; set; }
+
+    /// <summary>Gets or sets which of the catalog's walls the players' home has.</summary>
+    public int WallStyle { get; set; }
+
     /// <summary>Gets or sets the projects built.</summary>
     public HashSet<string> Projects { get; set; } = [];
 

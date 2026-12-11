@@ -48,6 +48,15 @@ internal static class GameStateExtensions
 {
     extension(GameState state)
     {
+        /// <summary>Tells whether a tile is a way in or out, or lies before a door, where nothing may come up of itself.</summary>
+        /// <param name="map">The map.</param>
+        /// <param name="cell">The tile.</param>
+        /// <returns>Whether it is to be left clear.</returns>
+        public bool IsWayThrough(MapState map, Cell cell)
+            => map.BuildingAt(new Cell(cell.X, cell.Y - 1)) is not null
+                || map.Warps.Any(warp => warp.From == cell)
+                || state.Maps.Values.Any(from => from.Warps.Any(warp => warp.Map == map.Id && warp.To == cell));
+
         /// <summary>Finds every waystone that has been raised.</summary>
         /// <returns>Where each stands, in a steady order.</returns>
         public IEnumerable<(string Map, Cell Cell)> Waystones()

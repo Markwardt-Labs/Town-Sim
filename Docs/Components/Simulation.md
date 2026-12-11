@@ -92,6 +92,10 @@ Waystones are ordinary placed objects, so there is no list to keep in step: `Gam
 
 A hunted treasure is a map and tile on the player who read the map. `Hoards` picks the tile by flooding from the ways into an area, so it is never behind water, walls or scenery that cannot be removed.
 
+## Kindnesses
+
+What each villager does for a friend is a row in the catalog, and `Neighbors` carries it out. The day each was asked is kept on the player. The host only grants one to a player who is in a talk with that villager.
+
 ## Harvest golems
 
 `Farmhands` runs at the day turn after growth, watering and the giant crop roll, so a ripe patch still has its chance to become one. A golem's basket is the same `Contents` a chest has, and is opened and emptied through the chest commands.

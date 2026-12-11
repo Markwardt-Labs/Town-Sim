@@ -512,15 +512,14 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
         // Whoever else is indoors is not left standing in the new furniture.
         foreach (VillagerState villager in context.State.Villagers.Values.Where(villager => villager.Map == "home"))
         {
-            villager.X = fresh.Places["middle"].X + 0.5f;
-            villager.Y = fresh.Places["middle"].Y + 0.6f;
+            Cell stand = fresh.OpenNear(fresh.Places["middle"]);
+            villager.X = stand.X + 0.5f;
+            villager.Y = stand.Y + 0.6f;
         }
 
         foreach (ChildState child in context.State.World.Children.Where(child => fresh.IsBlocked(new Cell((int)child.X, (int)child.Y))))
         {
-            Cell was = new((int)child.X, (int)child.Y);
-            Cell open = Enumerable.Range(0, fresh.Width * fresh.Height).Select(fresh.CellAt).Where(cell => !fresh.IsBlocked(cell))
-                .OrderBy(cell => Math.Abs(cell.X - was.X) + Math.Abs(cell.Y - was.Y)).First();
+            Cell open = fresh.OpenNear(new Cell((int)child.X, (int)child.Y));
             child.X = open.X + 0.5f;
             child.Y = open.Y + 0.6f;
         }

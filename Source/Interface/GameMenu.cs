@@ -225,7 +225,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         now.AppendJoin(',', self.Practice.Values.Select((_, index) => self.Level(self.Practice.Keys.ElementAt(index))));
         now.Append('|').AppendJoin(',', self.Perks).Append('|').Append(world.Insects.Count).Append('|').Append(world.Boons.Count);
         now.Append('|').Append(self.Hat).Append('|').Append(self.Errands.Count);
-        now.Append('|').Append(self.Tackle).Append('|').Append(self.Look).Append('|').Append(self.Map == "home").Append('|').Append(world.Children.Count).Append('|').Append(world.Pages);
+        now.Append('|').Append(self.Tackle).Append('|').Append(self.Look).Append('|').Append(world.FloorStyle).Append(world.WallStyle).Append('|').Append(self.Map == "home").Append('|').Append(world.Children.Count).Append('|').Append(world.Pages);
         now.Append('|').Append(self.Boots).Append('|').Append(world.Fish.Count).Append('|').Append(world.Order?.Id).Append(world.Order?.Given);
         now.Append('|').Append(world.Expedition?.Route);
 
@@ -406,6 +406,12 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         {
             HBoxContainer wardrobe = Entry(page, "portrait_player" + self.Look, "Your wardrobe has other clothes in it.");
             wardrobe.AddChild(services.Ui.Button("Change look", () => send(new PlayerCommand { Kind = CommandKind.Dress, Number = (self.Look + 1) % 8 })));
+            // A tent has no boards until some are laid: its first floor is the earth it stands on.
+            IReadOnlyList<StyleInfo> floors = state.World.HomeTier == 0
+                ? [new() { Id = "dirt", Name = "Bare earth" }, .. services.Catalog.Floors.Skip(1)]
+                : services.Catalog.Floors;
+            Decor(page, "floor", "Floor", "Change floor", floors, state.World.FloorStyle);
+            Decor(page, "wall", "Walls", "Change walls", services.Catalog.Walls, state.World.WallStyle);
         }
 
         // Sorting moves things about, so anything picked up is put down first.
@@ -475,6 +481,14 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         }
 
         Note(page, "Sell things by holding them at the shipping bin beside your home, or in a villager's shop.");
+    }
+
+    // The home is everyone's, so what is chosen here shows to all.
+    private void Decor(VBoxContainer page, string part, string label, string press, IReadOnlyList<StyleInfo> styles, int chosen)
+    {
+        int now = Math.Clamp(chosen, 0, styles.Count - 1);
+        HBoxContainer row = Entry(page, styles[now].Id, $"{label}: {styles[now].Name.ToLowerInvariant()} ({now + 1} of {styles.Count}).");
+        row.AddChild(services.Ui.Button(press, () => send(new PlayerCommand { Kind = CommandKind.Decorate, Text = part, Number = (now + 1) % styles.Count })));
     }
 
     private void Craft(VBoxContainer page, GameState state, PlayerState self)

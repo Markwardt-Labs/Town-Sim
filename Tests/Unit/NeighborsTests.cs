@@ -1,0 +1,138 @@
+namespace Markwardt.TownSim;
+
+/// <summary>Tests of the favors close friends do.</summary>
+internal sealed class NeighborsTests(Node testScene) : TestClass(testScene)
+{
+    private TestGame game = null!;
+    private PlayerState player = null!;
+
+    /// <summary>Starts a world.</summary>
+    [Setup]
+    public void Setup()
+    {
+        game = new TestGame();
+        player = game.Player;
+    }
+
+    /// <summary>Every villager has one favor, with things that exist.</summary>
+    [Test]
+    public void EveryVillagerHasAFavor()
+    {
+        ICatalog catalog = game.Services.Catalog;
+
+        foreach (VillagerInfo villager in catalog.Villagers)
+        {
+            KindnessInfo kindness = catalog.Kindnesses.Single(known => known.Villager == villager.Id);
+
+            if (kindness.Kind == KindnessKind.Gift)
+            {
+                catalog.Items.ShouldContainKey(kindness.Item.ShouldNotBeNull());
+                kindness.Count.ShouldBeGreaterThan(0);
+            }
+        }
+
+        catalog.Kindnesses.Count.ShouldBe(catalog.Villagers.Count);
+    }
+
+    /// <summary>A favor takes friendship, a talk and a week between.</summary>
+    [Test]
+    public void ComesOnceAWeekToFriends()
+    {
+        Talk("rowan", 1499);
+        Ask("rowan");
+        player.Inventory.CountOf("wood").ShouldBe(0);
+
+        Talk("rowan", 1500);
+        player.Conversation = null;
+        Ask("rowan");
+        player.Inventory.CountOf("wood").ShouldBe(0);
+
+        Talk("rowan", 1500);
+        Ask("rowan");
+        Ask("rowan");
+        player.Inventory.CountOf("wood").ShouldBe(40);
+
+        game.World.Day += 6;
+        Ask("rowan");
+        player.Inventory.CountOf("wood").ShouldBe(40);
+
+        game.World.Day++;
+        Ask("rowan");
+        player.Inventory.CountOf("wood").ShouldBe(80);
+    }
+
+    /// <summary>Marigold waters what is dry, and keeps the favor when nothing is.</summary>
+    [Test]
+    public void WateringWaitsForSomethingDry()
+    {
+        Talk("marigold", 2500);
+        Ask("marigold");
+        player.Kindnesses.ShouldBeEmpty();
+        game.Messages.ShouldContain("Marigold finds nothing that wants doing today.");
+
+        SoilState soil = new();
+        game.Farm.Soil[game.Farm.Index(new Cell(14, 34))] = soil;
+        Ask("marigold");
+
+        soil.Watered.ShouldBeTrue();
+        player.Kindnesses.ShouldContainKey("marigold");
+    }
+
+    /// <summary>Elowen heals, Hazel fills the hay store and Sable's drill lasts the day.</summary>
+    [Test]
+    public void HealingHayAndTheDrill()
+    {
+        player.Health = 1;
+        player.Energy = 1;
+        Talk("elowen", 1500);
+        Ask("elowen");
+        player.Health.ShouldBe(player.MaxHealth);
+        player.Energy.ShouldBe(player.MaxEnergy);
+
+        int hay = game.World.Total("hay");
+        Talk("hazel", 1500);
+        Ask("hazel");
+        game.World.Total("hay").ShouldBe(hay + 20);
+
+        Talk("sable", 1500);
+        Ask("sable");
+        player.ActiveBuff(25 * 60).ShouldBe(BuffKind.Might);
+        player.Conversation = null;
+        game.Sleep();
+        player.ActiveBuff(game.State.Minutes).ShouldBe(BuffKind.None);
+    }
+
+    /// <summary>Tamsin brings machines on and Wren sees to the animals.</summary>
+    [Test]
+    public void MachinesAndAnimals()
+    {
+        Talk("tamsin", 1500);
+        Ask("tamsin");
+        player.Kindnesses.ShouldBeEmpty();
+
+        MapObject keg = new() { Kind = ObjectKind.Placed, Item = "keg", Making = "ale", Age = 2 };
+        game.Farm.Objects[game.Farm.Index(new Cell(14, 34))] = keg;
+        Ask("tamsin");
+        keg.Age.ShouldBe(1);
+
+        AnimalState hen = new() { Id = 900, Kind = "chicken" };
+        PetState dog = new() { Id = 901, Kind = "dog" };
+        game.State.Animals.Add(hen);
+        game.State.Pets.Add(dog);
+        Talk("wren", 1500);
+        Ask("wren");
+
+        hen.Petted.ShouldBeTrue();
+        hen.Affection.ShouldBe(10);
+        dog.Affection.ShouldBe(10);
+    }
+
+    private void Talk(string villager, int points)
+    {
+        player.Relationship(villager).Points = points;
+        player.Conversation = new Conversation { Villager = villager, Line = "Hello.", Ticket = 1 };
+    }
+
+    private void Ask(string villager)
+        => game.Send(player, CommandKind.Kindness, text: villager);
+}

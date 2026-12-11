@@ -50,6 +50,10 @@ internal sealed partial class Main : Node
     [Inject]
     public required IErrands Errands { get; init; }
 
+    /// <summary>Gets the rules of favors.</summary>
+    [Inject]
+    public required INeighbors Neighbors { get; init; }
+
     /// <summary>Gets the progression.</summary>
     [Inject]
     public required ISettlement Settlement { get; init; }
@@ -66,7 +70,7 @@ internal sealed partial class Main : Node
     [Inject]
     public required ISettingsStore Preferences { get; init; }
 
-    private ScreenServices Screens => new() { Art = Art, Catalog = Catalog, Ui = Ui, Sounds = Sounds, Economy = Economy, Settlement = Settlement, Ranch = Ranch, Pets = Pets, Merchant = Merchant, Shrine = Shrine, Errands = Errands };
+    private ScreenServices Screens => new() { Art = Art, Catalog = Catalog, Ui = Ui, Sounds = Sounds, Economy = Economy, Settlement = Settlement, Ranch = Ranch, Pets = Pets, Merchant = Merchant, Shrine = Shrine, Errands = Errands, Neighbors = Neighbors };
 
     /// <inheritdoc />
     public override async void _Ready()

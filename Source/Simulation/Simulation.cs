@@ -53,7 +53,7 @@ internal interface ISimulation
     internal sealed class Factory(ICatalog catalog, IMapGenerator generator, IMovement movement, IActions actions, ICombat combat, IFishing fishing,
         ISettlement settlement, ISocial social, IEconomy economy, IVillagerLife villagers, IDayCycle days,
         IRanch ranch, IMuseum museum, IFestivals festivals, IWorldUpgrade upgrade, IBombs bombs, IAchievements achievements, IPets pets,
-        ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands, IOrders orders, IExpeditions expeditions, IWaystones waystones) : IFactory
+        ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands, IOrders orders, IExpeditions expeditions, IWaystones waystones, INeighbors neighbors) : IFactory
     {
         /// <inheritdoc />
         public GameState NewWorld(int seed)
@@ -118,7 +118,7 @@ internal interface ISimulation
                 villagers.Plan(context);
             }
 
-            return new Simulation(context, movement, actions, combat, fishing, settlement, social, economy, villagers, days, ranch, museum, festivals, bombs, achievements, pets, critters, archery, shrine, skills, errands, orders, expeditions, waystones);
+            return new Simulation(context, movement, actions, combat, fishing, settlement, social, economy, villagers, days, ranch, museum, festivals, bombs, achievements, pets, critters, archery, shrine, skills, errands, orders, expeditions, waystones, neighbors);
         }
     }
 }
@@ -127,7 +127,7 @@ internal interface ISimulation
 internal sealed class Simulation(ISimContext context, IMovement movement, IActions actions, ICombat combat, IFishing fishing,
     ISettlement settlement, ISocial social, IEconomy economy, IVillagerLife villagers, IDayCycle days,
     IRanch ranch, IMuseum museum, IFestivals festivals, IBombs bombs, IAchievements achievements, IPets pets,
-    ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands, IOrders orders, IExpeditions expeditions, IWaystones waystones) : ISimulation
+    ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands, IOrders orders, IExpeditions expeditions, IWaystones waystones, INeighbors neighbors) : ISimulation
 {
     private readonly Dictionary<string, (float X, float Y)> headings = [];
     private readonly HashSet<string> knocked = [];
@@ -328,6 +328,9 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
                 Stow(actor, store);
                 context.Touch(context.State.Maps[actor.Map], command.Cell);
                 break;
+            case CommandKind.Kindness:
+                neighbors.Ask(context, actor, command.Text);
+                break;
             case CommandKind.Waystone:
                 waystones.Travel(context, actor, command.Text, command.Cell);
                 break;
@@ -342,6 +345,9 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
                 break;
             case CommandKind.Dress when command.Number is >= 0 and < 8 && actor.Map == "home":
                 actor.Look = command.Number;
+                break;
+            case CommandKind.Decorate when actor.Map == "home":
+                Decorate(command.Text, command.Number);
                 break;
             case CommandKind.Eat:
                 actions.Eat(context, actor, command.Number);
@@ -779,6 +785,18 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             : $"{actor.Name} brought the {request.Count} {context.Catalog.Items[request.Item].Name} I asked for.";
         context.Announce(request.Enemy is null ? $"{actor.Name} delivered {name}'s request ({request.Reward}g)." : $"{actor.Name} claimed {name}'s bounty ({request.Reward}g).");
         context.State.Villagers[request.Villager].Remember($"Day {context.State.World.Day}: {done}");
+    }
+
+    private void Decorate(string part, int style)
+    {
+        if (part == "floor" && style >= 0 && style < context.Catalog.Floors.Count)
+        {
+            context.State.World.FloorStyle = style;
+        }
+        else if (part == "wall" && style >= 0 && style < context.Catalog.Walls.Count)
+        {
+            context.State.World.WallStyle = style;
+        }
     }
 
     private void ReadMail(PlayerState actor)

@@ -93,6 +93,9 @@ internal enum CommandKind
     /// <summary>Change to the look numbered, which is done at home.</summary>
     Dress,
 
+    /// <summary>Give the home the floor or wall (named in the text) numbered, which is done at home.</summary>
+    Decorate,
+
     /// <summary>Show the gesture numbered over their head.</summary>
     Emote,
 
@@ -110,4 +113,7 @@ internal enum CommandKind
 
     /// <summary>Travel to the waystone at X, Y of the map named in the text.</summary>
     Waystone,
+
+    /// <summary>Ask the villager named in the text, who is being talked to, for their kindness.</summary>
+    Kindness,
 }

@@ -6,13 +6,19 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
     private MapState? map;
     private Season season;
     private int water;
+    private string floor = "";
+    private string wall = "";
     private float waterSeconds;
 
     /// <summary>Shows a map.</summary>
     /// <param name="shown">The map.</param>
     /// <param name="time">The season.</param>
-    public void Show(MapState shown, Season time)
+    /// <param name="decor">The floor and walls chosen for the players' home.</param>
+    public void Show(MapState shown, Season time, (int Floor, int Wall) decor)
     {
+        bool home = shown.Id == "home";
+        floor = home && decor.Floor > 0 && decor.Floor < catalog.Floors.Count ? catalog.Floors[decor.Floor].Id : "";
+        wall = home && decor.Wall > 0 && decor.Wall < catalog.Walls.Count ? catalog.Walls[decor.Wall].Id : "";
         map = shown;
         season = time;
         QueueRedraw();
@@ -61,6 +67,9 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
                     // No snow falls on the oasis or the island.
                     Ground.Grass when season == Season.Winter && !map.IsIndoors && map.Id is not ("dunes" or "isle") => "snow" + (hash % 2),
                     Ground.Grass => hash < 3 && season != Season.Fall ? "grass_flowers" : "grass" + (hash % 4),
+                    // A floor of one's choosing goes down over the bare earth of the tent too.
+                    Ground.Dirt or Ground.Floor when floor.Length > 0 => floor,
+                    Ground.Wall when wall.Length > 0 => wall,
                     Ground.Dirt => "dirt",
                     Ground.Path => "path",
                     Ground.Sand => "sand",

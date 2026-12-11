@@ -82,6 +82,8 @@ Once Hazel lives here, Rowan can build a coop and a barn, each holding six anima
 | Rabbit | Coop | 900g | Angora wool every 3 days |
 | Goat | Barn | 1500g | Goat milk every 2 days |
 | Pig | Barn | 3200g | A truffle every 2 days it can graze |
+| Quail | Coop | 600g | A quail egg a day |
+| Alpaca | Barn | 2600g | Alpaca fleece every 3 days |
 
 - On sunny days outside winter they graze. Otherwise each eats one hay from the store, which coop and barn share: hold hay and interact with either door (interact empty handed to see the count). Hazel sells hay and teaches the recipe.
 - A pig roots its truffles out of doors, so a day it eats hay brings no truffle closer.
@@ -95,8 +97,8 @@ Tamsin teaches most machines (the cask among them), Marigold the compost bin, El
 | Keg | Fruit into wine / vegetables into juice / wheat into ale / hops into pale ale / 5 coffee into a cup of coffee | 3 / 2 / 2 / 2 / 1 |
 | Preserves jar | Fruit or cloudberries into jam, vegetables into pickles, sturgeon roe into caviar | 2 |
 | Cheese press | Milk into cheese (large milk makes two), goat milk into goat cheese | 1 |
-| Mayonnaise churn | Eggs into mayonnaise (large eggs make two, duck eggs a finer kind) | 1 |
-| Loom | Wool into cloth, angora wool into angora cloth | 1 / 2 |
+| Mayonnaise churn | Eggs into mayonnaise (large eggs make two, duck eggs a finer kind, quail eggs the plain one) | 1 |
+| Loom | Wool into cloth, angora wool into angora cloth, alpaca fleece into alpaca cloth | 1 / 2 / 2 |
 | Bee house | Nothing into honey, by itself, not started in winter. Twice as much if a flower bed, flower pot or planted sunflower, tulip or lavender is within two tiles when it starts, and with one of those three flowers it is that flower's own honey, worth more but no use where plain honey is asked for (pancakes, the shrine) | 3 |
 | Tapper | Maple syrup, by itself, with a tree (not a fruit tree) directly beside it | 4 |
 | Seed maker | A crop into two of its seeds | 1 |
@@ -151,9 +153,9 @@ Some meals also give a boost for three game hours, one at a time, shown under th
 
 | Boost | Meals | Effect |
 | --- | --- | --- |
-| Speed | Berry tart, honey pancakes, fruit salad, maple candy, carrot cake, goat cheese salad, a cup of coffee | Walk faster |
+| Speed | Berry tart, honey pancakes, fruit salad, maple candy, carrot cake, goat cheese salad, deviled quail eggs, a cup of coffee | Walk faster |
 | Might | Pumpkin pie, stuffed pepper, cheesecake, lobster dinner, garlic bread, borscht, sushi, truffle pasta | Stronger weapons |
-| Angler | Fish stew, fish taco, mussel soup, grilled char, caviar toast | Easier fishing |
+| Angler | Fish stew, fish taco, mussel soup, grilled char, caviar toast, quail nest noodles | Easier fishing |
 | Miner | Mushroom soup, chowder, cranberry sauce, oyster stew, kale soup, rice pudding | Rocks break faster, extra ore |
 
 ## Fighting and the mine
@@ -212,7 +214,7 @@ Digging disturbed ground or hauling up a sunken chest sometimes brings up a trea
 
 Press R to craft, with **x5** to make up to five batches at once. Bread, salad, other food and potions need a campfire or fireplace nearby (one stands beside your tent). Metal bars need a furnace nearby, and the bench, sprinkler, scarecrow, furnace, machines, great sprinkler, auto petter, rings and decorations (flower pot, flower bed, hay bale, garden gnome, lamp post, bird bath, signpost) need a workbench. Villagers teach further recipes. A lamp post lights up at night.
 
-There are 12 pieces of furniture to buy from villagers and place indoors or out: armchair, dining table, bookshelf, floor lamp, red rug, potted fern, painting on an easel, grandfather clock, piano, aquarium, globe and banner. The floor lamp lights up at night and the rug can be walked over. Trade runs bring home three rarer pieces: a silk rug, a brass lamp and a carved screen.
+There are 12 pieces of furniture to buy from villagers and place indoors or out: armchair, dining table, bookshelf, floor lamp, red rug, potted fern, painting on an easel, grandfather clock, piano, aquarium, globe and banner. The floor lamp lights up at night and the rug can be walked over; anything solid needs a spot nobody is standing on. Trade runs bring home three rarer pieces: a silk rug, a brass lamp and a carved screen. Samira teaches how to hang a woven tapestry from alpaca cloth and wood at a workbench.
 
 Once 12 or more planted crops stand unguarded, crows may eat one overnight. A scarecrow protects everything within four tiles.
 
@@ -254,6 +256,8 @@ Wear a hat from the pack and take it off there. It is worn alongside a ring, and
 
 Each new farmer arrives with one of eight looks that nobody else wears. At home, **Change look** on the pack page tries the next one.
 
+Beside it, **Change floor** and **Change walls** step through six floors and six walls for the home, tent included (where the first floor is the bare earth), at no cost. The choice is shared by everyone and stays as the home grows.
+
 ## Villagers
 
 A villager is noticed on the first morning after their condition is met and moves in the morning after that, one a day at most. With the AI on, it may welcome them sooner. The journal shows a hint for each one still to come.
@@ -277,6 +281,26 @@ A villager is noticed on the first morning after their condition is met and move
 At 2 and at 7 hearts a villager has something to tell you that they only tell friends, the next time you talk. Of the two answers offered, one means more to them than the other; typing something else just carries on the talk. The journal counts what each has told you.
 
 Talk to a villager to chat, ask what they need, or type anything. **Browse wares** opens their shop. Some goods appear only in a village or town. You can walk into a villager's home before 21:00, or at any hour once they are a close friend.
+
+## Kindnesses
+
+A villager at 6 hearts or more will do you a favor. Talk to them and choose **Ask a kindness**; the same one can be asked again after seven days, and each player has their own. A favor with nothing to work on (no dry soil to water, no machine running) is not used up.
+
+| Villager | Does |
+| --- | --- |
+| Rowan | Gives 40 wood |
+| Marigold | Waters all tilled soil on the farm and in the greenhouse |
+| Bram | Gives 3 iron bars |
+| Sable | Makes your weapons hit harder until the day ends |
+| Finn | Gives 25 bait |
+| Elowen | Restores your health and energy |
+| Juniper | Gives 2 pizzas |
+| Cassius | Gives 3 geodes |
+| Hazel | Adds 20 hay to the store |
+| Tamsin | Brings every working machine a day further on |
+| Wren | Pets every farm animal and pet |
+| Orrin | Gives 60 stone |
+| Samira | Gives 3 cups of coffee |
 
 ## Errands
 
@@ -330,8 +354,8 @@ Once Rowan has arrived, press B to build.
 | Cabin | 500g, 60 wood, 20 stone | | A bigger home, which allows marriage |
 | Farmhouse | 3000g, 150 wood, 100 stone | Cabin | A bigger home with a fireplace |
 | Manor | 12000g, 300 wood, 200 stone, 5 gold bars | Farmhouse | The finest home |
-| Coop | 800g, 80 wood, 40 stone | Hazel | Keeps chickens, ducks and rabbits |
-| Barn | 2500g, 150 wood, 80 stone | Coop, Hazel | Keeps cows, sheep, goats and pigs |
+| Coop | 800g, 80 wood, 40 stone | Hazel | Keeps chickens, ducks, rabbits and quails |
+| Barn | 2500g, 150 wood, 80 stone | Coop, Hazel | Keeps cows, sheep, goats, pigs and alpacas |
 | Village well | 600g, 60 stone, 20 wood | | Needed for a village |
 | Tavern | 2000g, 160 wood, 80 stone | Well | Where villagers spend evenings and festivals |
 | Market square | 4000g, 100 wood, 100 stone, 5 iron bars | Tavern | Everything you sell is worth 15% more |

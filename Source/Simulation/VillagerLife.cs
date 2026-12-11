@@ -136,8 +136,9 @@ internal sealed class VillagerLife(IPathfinder pathfinder, IActions actions) : I
             {
                 MapState room = actions.Map(context, indoors);
                 villager.Map = indoors;
-                villager.X = room.Places["middle"].X + 0.5f;
-                villager.Y = room.Places["middle"].Y + 0.6f;
+                Cell stand = room.OpenNear(room.Places["middle"]);
+                villager.X = stand.X + 0.5f;
+                villager.Y = stand.Y + 0.6f;
                 villager.Facing = Direction.Down;
             }
 

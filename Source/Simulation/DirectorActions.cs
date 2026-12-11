@@ -458,7 +458,8 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
         {
             Cell cell = new(context.Random.Next(2, map.Width - 2), context.Random.Next(2, map.Height - 2));
 
-            if (map.GroundAt(cell) is Ground.Grass or Ground.Alpine or Ground.Cave or Ground.Mud or Ground.Dune && map.ObjectAt(cell) is null && map.SoilAt(cell) is null && map.BuildingAt(cell) is null)
+            if (map.GroundAt(cell) is Ground.Grass or Ground.Alpine or Ground.Cave or Ground.Mud or Ground.Dune && map.ObjectAt(cell) is null && map.SoilAt(cell) is null && map.BuildingAt(cell) is null
+                && !context.State.IsWayThrough(map, cell))
             {
                 map.Objects[map.Index(cell)] = make();
                 context.Touch(map, cell);

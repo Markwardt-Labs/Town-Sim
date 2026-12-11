@@ -1066,6 +1066,12 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         context.Sound("pick", map.Id, target.X, target.Y);
     }
 
+    // Whether someone stands on a tile, so that nothing solid may be put there.
+    private bool Taken(ISimContext context, MapState map, Cell target)
+        => context.Active.Any(other => other.Map == map.Id && other.Stands(target))
+            || context.State.Villagers.Values.Any(villager => villager.Arrived && villager.Map == map.Id && new Cell((int)villager.X, (int)villager.Y) == target)
+            || (map.Id == "home" && context.State.World.Children.Any(child => new Cell((int)child.X, (int)child.Y) == target));
+
     private void Place(ISimContext context, PlayerState player, MapState map, Cell target, string item)
     {
         // A crab pot goes in water that can be reached from the bank, and everything else on open ground.
@@ -1079,7 +1085,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
 
         bool occupied = (!pot && map.IsBlocked(target)) || map.ObjectAt(target) is not null || map.SoilAt(target) is not null
             || map.Warps.Any(warp => Math.Abs(warp.From.X - target.X) + Math.Abs(warp.From.Y - target.Y) < 2)
-            || (item is not ("path_stone" or "torch" or "red_rug" or "silk_rug") && context.Active.Any(other => other.Map == map.Id && other.Stands(target)));
+            || (item is not ("path_stone" or "torch" or "red_rug" or "silk_rug") && Taken(context, map, target));
 
         if (occupied || map.Id.StartsWith("mine", StringComparison.Ordinal))
         {

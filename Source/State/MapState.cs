@@ -98,6 +98,19 @@ internal sealed class MapState
             || BuildingAt(cell) is not null
             || (ObjectAt(cell) is { } found && Blocks(found));
 
+    /// <summary>Gets the tile to stand on when one is wanted: that one, or the open tile nearest it.</summary>
+    /// <param name="wanted">The tile wanted.</param>
+    /// <returns>The tile.</returns>
+    public Cell OpenNear(Cell wanted)
+        => !IsBlocked(wanted)
+            ? wanted
+            : Enumerable.Range(0, Width * Height)
+                .Select(CellAt)
+                .Where(cell => !IsBlocked(cell))
+                .OrderBy(cell => Math.Abs(cell.X - wanted.X) + Math.Abs(cell.Y - wanted.Y))
+                .DefaultIfEmpty(wanted)
+                .First();
+
     private bool Blocks(MapObject found)
         => found.Kind switch
         {

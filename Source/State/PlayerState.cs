@@ -54,6 +54,9 @@ internal sealed class PlayerState
     /// <summary>Gets or sets the treasure being hunted, or null.</summary>
     public TreasureState? Treasure { get; set; }
 
+    /// <summary>Gets or sets the day each villager last did them a kindness.</summary>
+    public Dictionary<string, int> Kindnesses { get; set; } = [];
+
     /// <summary>Gets or sets the held slot.</summary>
     public int Selected { get; set; }
 

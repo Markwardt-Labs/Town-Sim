@@ -32,6 +32,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
     private int shownRevision = -1;
     private int shownWidth;
     private Season shownSeason;
+    private (int Floor, int Wall) shownDecor;
     private float clock;
 
     /// <summary>Gets the map being shown.</summary>
@@ -143,10 +144,14 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
             shownRevision = -1;
         }
 
-        if (revision != shownRevision || state.World.Season != shownSeason)
+        // The home's decor comes with the shared facts, which leave the map revision as it was.
+        (int Floor, int Wall) decor = (state.World.FloorStyle, state.World.WallStyle);
+
+        if (revision != shownRevision || state.World.Season != shownSeason || decor != shownDecor)
         {
             shownRevision = revision;
             shownSeason = state.World.Season;
+            shownDecor = decor;
             Rebuild(map, state.World.Season);
         }
 
@@ -192,7 +197,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
 
     private void Rebuild(MapState map, Season season)
     {
-        ground.Show(map, season);
+        ground.Show(map, season, shownDecor);
         Dictionary<int, (string Sprite, Vector2 Feet)> wanted = [];
 
         foreach ((int index, MapObject found) in map.Objects)

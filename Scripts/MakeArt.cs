@@ -443,6 +443,7 @@ static partial class Art
         Travellers();
         Charting();
         Isle();
+        Homestead();
         Directory.CreateDirectory(folder);
         Pack(folder);
         Png.Save(Path.Combine(folder, "Icon.png"), Icon());
@@ -15117,5 +15118,284 @@ static partial class Art
                 "................",
                 "................",
             ]);
+    }
+}
+
+// The alpaca and the quail, what comes of them, and the floors and walls a home can be given.
+static partial class Art
+{
+    private static void Alpaca(Canvas c, int f)
+    {
+        Ramp coat = new("a87850", "d8ac78", "f4d4a4");
+        Ramp muzzle = new("c4a890", "f0dcc0", "fff4e0");
+        Rgba hoof = "4c3030";
+        int a = f;
+        foreach ((int x, int lean, Rgba tone) in new[] { (4, -a, coat.Dark), (12, -a, coat.Dark), (7, a, coat.Mid), (15, a, coat.Mid) })
+        {
+            c.Line(x, 16, x + lean, 22, tone).Line(x + 1, 16, x + 1 + lean, 22, tone).Rect(x + lean, 22, 2, 1, hoof);
+        }
+
+        Part(c, l => l.Ball(2.5f, 13, 2, 2.4f, coat));
+        Part(c, l =>
+        {
+            foreach ((float x, float y, float r) in new[] { (5f, 14f, 3.8f), (9f, 13f, 4.2f), (13f, 14f, 4f), (10f, 16f, 3.5f), (6f, 16f, 3f) })
+            {
+                l.Ball(x, y, r, r, coat);
+            }
+
+            foreach ((int x, int y) in new[] { (5, 13), (8, 15), (10, 11), (12, 16) })
+            {
+                l.Px(x, y, coat.Dark).Px(x + 1, y + 1, coat.Dark).Px(x, y - 1, coat.Light);
+            }
+        });
+        Part(c, l =>
+        {
+            l.Rect(14, 6 + a, 4, 9 - a, coat.Mid).Rect(14, 6 + a, 1, 9 - a, coat.Light);
+            l.Ball(16.5f, 6 + a, 3.2f, 3, coat);
+        });
+        Part(c, l => l.Poly(coat.Mid, (14, 4 + a), (14, a), (16, 3 + a)).Poly(coat.Dark, (17, 3 + a), (19, a), (19, 4 + a)), 0.6f);
+        Part(c, l => l.Ball(19, 7.5f + a, 2.6f, 2.2f, muzzle), 0.55f);
+        c.Ball(15.5f, 3.5f + a, 2.4f, 1.8f, muzzle);
+        c.Rect(17, 5 + a, 1, 2, "1c101c").Px(21, 7 + a, "6c3c44").Px(20, 9 + a, "8c5c50");
+        c.Outline();
+    }
+
+    private static void Quail(Canvas c, int f)
+    {
+        Ramp back = new("5c4034", "8c6448", "b89068");
+        Ramp breast = new("8c6c70", "b4949c", "d8c0c0");
+        Rgba leg = "d89048";
+        int a = f;
+        c.Line(7, 12, 7 - a, 14, leg).Line(9, 12, 9 + a, 14, leg).Px(8 - a, 14, leg).Px(10 + a, 14, leg);
+        Part(c, l => l.Poly(back.Dark, (3, 10), (1, 8), (5, 8)).Ball(7.5f, 10, 4.6f, 3.4f, back));
+        Part(c, l => l.Ball(10, 10.5f, 2.6f, 2.4f, breast), 0.4f);
+        Part(c, l => l.Ball(10.5f, 6.5f + a, 2.6f, 2.6f, back), 0.55f);
+        c.Px(10, 3 + a, "2b1a2c").Px(11, 2 + a, "2b1a2c").Px(12, 2 + a, "2b1a2c").Px(12, 3 + a, "2b1a2c");
+        c.Line(9, 5 + a, 12, 5 + a, "f4e4c8").Px(11, 6 + a, "140c18").Rect(13, 7 + a, 2, 1, "6c5450").Line(9, 8 + a, 12, 8 + a, "f4e4c8");
+        c.Px(5, 9, "f4e4c8").Px(7, 10, "f4e4c8").Px(6, 11, back.Dark).Px(4, 10, back.Light).Px(8, 8, back.Light);
+        c.Outline();
+    }
+
+    // A home's floor of tiles four to the square, in one or two colors.
+    private static Canvas FloorTiles(string name, Rgba first, Rgba second, Rgba grout)
+    {
+        Random rng = Seeded(name);
+        Canvas c = New(16, 16);
+        for (int y = 0; y < 16; y += 8)
+        {
+            for (int x = 0; x < 16; x += 8)
+            {
+                Rgba tone = (x + y) % 16 == 0 ? first : second;
+                c.Rect(x, y, 8, 8, tone).Rect(x, y, 8, 1, tone.Mix("fff1bd", 0.22f)).Rect(x, y, 1, 8, tone.Mix("fff1bd", 0.12f));
+                c.Rect(x + 7, y, 1, 8, grout).Rect(x, y + 7, 8, 1, grout);
+                for (int i = 0; i < 3; i++)
+                {
+                    c.Px(x + 1 + rng.Next(5), y + 1 + rng.Next(5), tone.Mix("3b2149", 0.1f));
+                }
+            }
+        }
+
+        return c;
+    }
+
+    // Short pale boards laid in squares that turn about.
+    private static Canvas Parquet()
+    {
+        Rgba wood = "e4bc80";
+        Rgba seam = "b08054";
+        Canvas c = New(16, 16);
+        for (int y = 0; y < 16; y += 8)
+        {
+            for (int x = 0; x < 16; x += 8)
+            {
+                bool across = (x + y) % 16 == 0;
+                Rgba tone = across ? wood : wood.Mix("a86c40", 0.16f);
+                c.Rect(x, y, 8, 8, tone);
+                for (int board = 3; board < 8; board += 4)
+                {
+                    if (across)
+                    {
+                        c.Rect(x, y + board, 8, 1, seam).Rect(x, y + board - 3, 8, 1, tone.Mix("fff4d0", 0.35f));
+                    }
+                    else
+                    {
+                        c.Rect(x + board, y, 1, 8, seam).Rect(x + board - 3, y, 1, 8, tone.Mix("fff4d0", 0.35f));
+                    }
+                }
+            }
+        }
+
+        return c;
+    }
+
+    private static Canvas Flagstones()
+    {
+        Random rng = Seeded("floor_slate");
+        Rgba grout = "3c4050";
+        Canvas c = New(16, 16).Rect(0, 0, 16, 16, grout);
+        foreach ((int x, int y, int w, int h) in new[] { (0, 0, 7, 9), (7, 0, 9, 5), (7, 5, 9, 7), (0, 9, 7, 7), (7, 12, 9, 4) })
+        {
+            Rgba tone = rng.Next(2) == 0 ? "6c7488" : "7c8294";
+            c.Rect(x, y, w - 1, h - 1, tone).Rect(x, y, w - 1, 1, tone.Mix("ffffff", 0.16f));
+            c.Px(x + 1 + rng.Next(w - 3), y + 1 + rng.Next(h - 3), tone.Mix("2b1a2c", 0.18f));
+        }
+
+        return c;
+    }
+
+    private static Canvas Plaster()
+    {
+        Canvas c = New(16, 16).Rect(0, 0, 16, 16, "e8dcc4");
+        Speckle(c, Seeded("wall_plaster"), "ded0b6", 30);
+        Speckle(c, Seeded("wall_plaster2"), "f4ead6", 24);
+        c.Rect(0, 0, 2, 16, "7c5038").Rect(0, 0, 1, 16, "a2704a");
+        return c;
+    }
+
+    private static Canvas Stripes()
+    {
+        Canvas c = New(16, 16);
+        for (int x = 0; x < 16; x++)
+        {
+            c.Rect(x, 0, 1, 16, (x % 8) switch { < 4 => "7c9cc4", 4 or 7 => "f4ead8", _ => "dcd8d0" });
+        }
+
+        return c;
+    }
+
+    private static Canvas Roses()
+    {
+        Canvas c = New(16, 16).Rect(0, 0, 16, 16, "ecc4bc");
+        foreach ((int x, int y) in new[] { (3, 3), (11, 11) })
+        {
+            c.Rect(x - 1, y - 1, 3, 3, "c4546c").Px(x, y, "f4a0ac").Px(x - 1, y - 1, "ecc4bc").Px(x + 1, y + 1, "9c3454");
+            c.Px(x - 2, y + 2, "6c9c58").Px(x - 1, y + 2, "6c9c58").Px(x + 2, y - 1, "6c9c58");
+        }
+
+        foreach ((int x, int y) in new[] { (11, 3), (3, 11) })
+        {
+            c.Px(x, y, "fcf0e4").Px(x - 1, y + 1, "fcf0e4").Px(x + 1, y + 1, "fcf0e4").Px(x, y + 2, "fcf0e4");
+        }
+
+        return c;
+    }
+
+    private static Canvas Panels()
+    {
+        Canvas c = New(16, 16).Rect(0, 0, 16, 16, "5c8464");
+        c.Rect(0, 0, 1, 16, "3c5c48").Rect(1, 0, 1, 16, "7ca880");
+        c.Rect(4, 2, 9, 12, "4c7054").Rect(4, 2, 9, 1, "3c5c48").Rect(4, 2, 1, 12, "3c5c48").Rect(5, 13, 8, 1, "8cb890").Rect(12, 3, 1, 11, "8cb890");
+        return c;
+    }
+
+    private static Canvas Bricks()
+    {
+        Random rng = Seeded("wall_brick");
+        Canvas c = New(16, 16).Rect(0, 0, 16, 16, "d4bca8");
+        for (int row = 0; row < 4; row++)
+        {
+            for (int brick = -1; brick < 2; brick++)
+            {
+                int x = (brick * 8) + (row % 2 * 4);
+                Rgba tone = rng.Next(3) == 0 ? "a04c3c" : "b45c44";
+                for (int i = 0; i < 7; i++)
+                {
+                    c.Wrap(x + i + 16, row * 4, tone.Mix("fff1bd", 0.18f));
+                    c.Wrap(x + i + 16, (row * 4) + 1, tone);
+                    c.Wrap(x + i + 16, (row * 4) + 2, tone.Mix("3b2149", 0.14f));
+                }
+            }
+        }
+
+        return c;
+    }
+
+    // A weaving hung from a pole on two posts.
+    private static Canvas Tapestry()
+    {
+        Canvas c = New(16, 32);
+        Part(c, l => l.Rect(1, 8, 2, 23, Wood.Mid).Rect(13, 8, 2, 23, Wood.Dark).Rect(0, 30, 4, 2, Wood.Dark).Rect(12, 30, 4, 2, Wood.Dark));
+        Part(c, l =>
+        {
+            l.Rect(3, 10, 10, 17, "f0dcc0").Rect(3, 12, 10, 2, "b8485c").Rect(3, 23, 10, 2, "b8485c").Rect(3, 15, 10, 1, "2c8c8c").Rect(3, 21, 10, 1, "2c8c8c");
+            l.Poly("e0a040", (8, 15), (11, 19), (8, 22), (5, 19)).Rect(7, 18, 2, 2, "7c2c48");
+            for (int x = 3; x < 13; x += 2)
+            {
+                l.Rect(x, 27, 1, 2, "d8ac78");
+            }
+        });
+        Part(c, l => l.Rect(0, 8, 16, 2, Wood.Light));
+        return c;
+    }
+
+    private static void Homestead()
+    {
+        Add("animal_alpaca", Frames(24, 24, Alpaca));
+        Add("animal_quail", Frames(16, 16, Quail));
+
+        Drawn("quail_egg", c =>
+        {
+            Ramp shell = new("b4a488", "e8dcc0", "fff8e4");
+            c.Ball(8, 9, 4, 5, shell);
+            foreach ((int x, int y) in new[] { (7, 6), (9, 8), (6, 10), (8, 12), (10, 11), (7, 8) })
+            {
+                c.Px(x, y, "5c4030").Px(x + 1, y, "8c6c50");
+            }
+        });
+        Drawn("fleece", c =>
+        {
+            Ramp wool = new("b08058", "dcb484", "f8dcb0");
+            foreach ((float x, float y, float r) in new[] { (5f, 7f, 3.2f), (9f, 5.5f, 3.2f), (11.5f, 9f, 3.2f), (8f, 11f, 3.5f), (4.5f, 11f, 3f) })
+            {
+                c.Ball(x, y, r, r, wool);
+            }
+
+            c.Ellipse(8, 9, 3, 2.6f, wool.Mid).Line(6, 8, 8, 10, wool.Dark).Line(9, 7, 11, 9, wool.Dark).Line(6, 12, 9, 12, wool.Dark).Px(7, 6, wool.Light);
+        });
+        Drawn("alpaca_cloth", c =>
+        {
+            Ramp weave = new("c09468", "e8c89c", "fff0d4");
+            c.Box(2, 3, 12, 9, weave).Rect(3, 5, 10, 1, "b8485c").Rect(3, 9, 10, 1, "b8485c");
+            for (int x = 3; x < 13; x += 2)
+            {
+                c.Px(x, 7, "2c8c8c").Px(x + 1, 6, "2c8c8c").Px(x, 12, weave.Mid).Px(x, 13, weave.Dark);
+            }
+        });
+        Drawn("deviled_eggs", c =>
+        {
+            c.Ellipse(8, 11, 7, 3.5f, "b8c0d4").Ellipse(8, 10.5f, 6, 2.8f, "eef2f8");
+            foreach ((float x, float y) in new[] { (5f, 8.5f), (11f, 8.5f), (8f, 11f) })
+            {
+                c.Ellipse(x, y, 2.6f, 2.2f, "fffcf0").Ellipse(x, y - 0.5f, 1.3f, 1.2f, "f8c030").Px((int)x, (int)y - 2, "d84830");
+            }
+        });
+        Drawn("nest_noodles", c =>
+        {
+            c.Poly("c86c44", (2, 8), (14, 8), (12, 14), (4, 14)).Rect(2, 8, 12, 1, "f0a070");
+            c.Ellipse(8, 7.5f, 5.5f, 2.8f, "f8d878").Line(4, 7, 7, 6, "d8a840").Line(9, 9, 12, 7, "d8a840").Line(5, 9, 8, 8, "fff0b0");
+            c.Ellipse(6, 7, 1.8f, 1.5f, "fffcf0").Px(6, 7, "f8a020").Ellipse(10, 7, 1.8f, 1.5f, "fffcf0").Px(10, 7, "f8a020").Px(8, 5, "8c6048").Px(9, 5, "b4886c");
+        });
+
+        Add("tapestry", Tapestry());
+        Drawn("tapestry", c =>
+        {
+            c.Rect(3, 3, 10, 10, "f0dcc0").Rect(3, 4, 10, 1, "b8485c").Rect(3, 11, 10, 1, "b8485c").Rect(1, 1, 14, 2, Wood.Light);
+            c.Poly("e0a040", (8, 5), (11, 8), (8, 11), (5, 8)).Rect(7, 7, 2, 2, "7c2c48");
+            for (int x = 3; x < 13; x += 2)
+            {
+                c.Rect(x, 13, 1, 2, "d8ac78");
+            }
+        });
+
+        Add("floor_walnut", Planks("floor_walnut", "7c4a34", 4, false, "482a22"));
+        Add("floor_birch", Parquet());
+        Add("floor_check", FloorTiles("floor_check", "ece4d4", "4c4458", "6c6474"));
+        Add("floor_terracotta", FloorTiles("floor_terracotta", "c46c48", "b86040", "e0bc98"));
+        Add("floor_slate", Flagstones());
+        Add("wall_plaster", Plaster());
+        Add("wall_stripes", Stripes());
+        Add("wall_roses", Roses());
+        Add("wall_panels", Panels());
+        Add("wall_brick", Bricks());
     }
 }

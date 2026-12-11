@@ -109,7 +109,7 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
             services.Ui.Navigate(this, Pad);
         }
 
-        string now = $"{talk.Villager}:{talk.Ticket}:{talk.Thinking}";
+        string now = $"{talk.Villager}:{talk.Ticket}:{talk.Thinking}:{self.Kindnesses.GetValueOrDefault(talk.Villager)}";
 
         if (now == shown)
         {
@@ -148,6 +148,11 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
             if (services.Errands.Open(services.Catalog, self, talk.Villager) is { } errand)
             {
                 choices.AddChild(services.Ui.Button($"Errand: {errand.Title}", () => Errand?.Invoke(talk.Villager)));
+            }
+
+            if (services.Neighbors.Open(services.Catalog, self, talk.Villager, state.World.Day) is { } kindness)
+            {
+                choices.AddChild(services.Ui.Button($"Ask a kindness: {kindness.Title}", () => send(new PlayerCommand { Kind = CommandKind.Kindness, Text = talk.Villager })));
             }
 
             if (services.Catalog.Villager(talk.Villager)!.Stock.Count > 0)

@@ -29,6 +29,7 @@ internal sealed class TestServices
         Villagers = new VillagerLife(Pathfinder, Actions);
         Orders = new Orders(Social);
         Expeditions = new Expeditions();
+        Neighbors = new Neighbors();
         Farmhands = new Farmhands();
         Days = new DayCycle(Settlement, Combat, Villagers, Actions, Ranch, Machines, Orchard, Festivals, Giants, Merchant, Pets, Family, Orders, Farmhands, Expeditions);
         Director = new DirectorActions(Settlement, Combat, Festivals, Merchant);
@@ -36,7 +37,7 @@ internal sealed class TestServices
         Scripted = new ScriptedStoryteller(Director);
         Digest = new WorldDigest(Settlement, Errands);
         Wire = new Wire(Json);
-        Simulations = new ISimulation.Factory(Catalog, Generator, Movement, Actions, Combat, Fishing, Settlement, Social, Economy, Villagers, Days, Ranch, Museum, Festivals, Upgrade, Bombs, Achievements, Pets, Critters, Archery, Shrine, Skills, Errands, Orders, Expeditions, Waystones);
+        Simulations = new ISimulation.Factory(Catalog, Generator, Movement, Actions, Combat, Fishing, Settlement, Social, Economy, Villagers, Days, Ranch, Museum, Festivals, Upgrade, Bombs, Achievements, Pets, Critters, Archery, Shrine, Skills, Errands, Orders, Expeditions, Waystones, Neighbors);
     }
 
     /// <summary>Gets the content.</summary>
@@ -50,6 +51,9 @@ internal sealed class TestServices
 
     /// <summary>Gets the trade runs.</summary>
     public Expeditions Expeditions { get; }
+
+    /// <summary>Gets the favors of friends.</summary>
+    public Neighbors Neighbors { get; }
 
     /// <summary>Gets the buried treasures.</summary>
     public Hoards Hoards { get; }

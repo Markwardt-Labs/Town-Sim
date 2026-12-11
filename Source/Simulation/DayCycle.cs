@@ -125,8 +125,10 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
             player.Mounted = false;
             player.Map = "home";
             // The first wakes right above the door, the others beside them.
-            player.X = home.Places["spawn"].X + 0.5f + ((bed % 3) switch { 0 => 0, 1 => -1, _ => 1 });
-            player.Y = home.Places["spawn"].Y + 0.5f;
+            Cell spawn = home.Places["spawn"];
+            Cell woken = home.OpenNear(new Cell(spawn.X + ((bed % 3) switch { 0 => 0, 1 => -1, _ => 1 }), spawn.Y));
+            player.X = woken.X + 0.5f;
+            player.Y = woken.Y + 0.5f;
             player.Facing = Direction.Down;
             bed++;
         }
@@ -150,6 +152,8 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
 
         foreach (string floor in state.Maps.Keys.Where(id => id.StartsWith("mine", StringComparison.Ordinal)).ToList())
         {
+            // Marked though it is gone, so that other players drop their copy of it.
+            context.Touch(state.Maps[floor]);
             state.Maps.Remove(floor);
         }
 
@@ -187,9 +191,10 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
     {
         foreach (VillagerState villager in context.State.Villagers.Values.Where(villager => villager.Schedule.FirstOrDefault()?.Place == "player_home"))
         {
+            Cell stand = home.OpenNear(home.Places["middle"]);
             villager.Map = "home";
-            villager.X = home.Places["middle"].X + 0.5f;
-            villager.Y = home.Places["middle"].Y + 0.6f;
+            villager.X = stand.X + 0.5f;
+            villager.Y = stand.Y + 0.6f;
             villager.Facing = Direction.Down;
         }
     }
@@ -391,11 +396,11 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
         {
             Cell cell = new(context.Random.Next(2, map.Width - 2), context.Random.Next(2, map.Height - 2));
 
-            // Nothing sprouts on the farm plot, the paths, the animal yard, beside anything else or at a door.
+            // Nothing sprouts on the farm plot, the paths, the animal yard, beside anything else, at a door or on a way in.
             Ground ground = map.GroundAt(cell);
 
             if ((ground is Ground.Grass or Ground.Alpine || (ground == Ground.Sand && map.Id is "coast" or "isle") || ground is Ground.Mud or Ground.Dune) && map.ObjectAt(cell) is null && map.SoilAt(cell) is null && map.BuildingAt(cell) is null
-                && map.BuildingAt(new Cell(cell.X, cell.Y - 1)) is null
+                && !context.State.IsWayThrough(map, cell)
                 && !(map.Id == "settlement" && ((cell.X is >= 7 and <= 38 && cell.Y is >= 13 and <= 43) || (cell.X is >= 49 and <= 62 && cell.Y is >= 38 and <= 46)
                     || (cell.X is >= 1 and <= 8 && cell.Y is >= 28 and <= 33) || (cell.X is >= 1 and <= 8 && cell.Y is >= 35 and <= 40))))
             {

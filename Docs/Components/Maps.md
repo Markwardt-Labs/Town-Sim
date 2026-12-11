@@ -8,11 +8,15 @@ A map is a grid of ground bytes with sparse dictionaries of objects and tilled s
 
 ## Generation
 
-The settlement, forest, river, ruins, coast, highlands, marsh, dunes and isle are made once, from the world seed, when a world is founded, and persist. The settlement reserves the farm plot, the paths, every house plot and the ground for projects, including the animal yard below the coop and barn, from scattered growth, so later buildings have room. The forest keeps a clearing and a path for the shrine. The greenhouse and stable plots are not kept clear this way: building them sweeps away the wild growth, and none sprouts there afterwards. House doors are fixed per owner; a home's footprint is derived from its door and tier.
+The settlement, forest, river, ruins, coast, highlands, marsh, dunes and isle are made once, from the world seed, when a world is founded, and persist. The settlement reserves the farm plot, the paths, every house plot and the ground for projects, including the animal yard below the coop and barn, from scattered growth, so later buildings have room. The forest keeps a clearing and a path for the shrine. The greenhouse and stable plots are not kept clear this way: building them sweeps away the wild growth, and none sprouts there afterwards. Nothing comes up of itself, overnight or by the storyteller, on a way into or out of a map or before a door. House doors are fixed per owner; a home's footprint is derived from its door and tier.
 
 ## Obstacles
 
 Each gated way (out of the settlement, from the river to the coast, from the coast to the dunes and to the isle, and from the forest to the highlands and the marsh) is two warp tiles with two obstacle objects in front, the border or the sea making them the only way through. The dunes' cacti block, so their buried road, bare of everything, keeps the way to the caravan stall and the far chest open on every seed; the isle's winding sand tracks do the same from its landing to every shore. One of the pair draws the picture. Clearing removes both, and mending the sailboat also leaves it moored beside the jetty.
+
+## Home decor
+
+The home's floor and walls are not part of its map: `WorldFacts` holds the chosen styles and the ground is drawn with their tiles. They therefore survive the map being made anew when the home grows. The first style of each is the plain look, which in the tent means bare earth, so older saves look as they did.
 
 ## Older saves
 
@@ -24,4 +28,4 @@ Positions are in tiles, at the character's feet, and collision tests a small box
 
 ## Villager paths
 
-Villagers use A* over the settlement with a cap on tiles explored. With no way found, they appear at the goal rather than stand stuck behind a player's fences. Indoors is not walked: at the door they appear in the middle of the room, and leaving puts them outside it. Each takes an offset from a shared spot so they do not stand on one another; if both that tile and the spot are blocked, they head for an open tile nearby.
+Villagers use A* over the settlement with a cap on tiles explored. With no way found, they appear at the goal rather than stand stuck behind a player's fences. Indoors is not walked: at the door they appear in the middle of the room, or the open tile nearest it, and leaving puts them outside it. Nothing solid can be set down on a villager or a child. Each takes an offset from a shared spot so they do not stand on one another; if both that tile and the spot are blocked, they head for an open tile nearby.
