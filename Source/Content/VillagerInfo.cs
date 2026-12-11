@@ -12,6 +12,9 @@ internal sealed record VillagerInfo
     /// <summary>Gets the job in the settlement.</summary>
     public required string Role { get; init; }
 
+    /// <summary>Gets how they look, from their build and hair to what they wear.</summary>
+    public required Appearance Look { get; init; }
+
     /// <summary>Gets the personality, as told to the AI that voices them.</summary>
     public required string Personality { get; init; }
 

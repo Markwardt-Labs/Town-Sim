@@ -1,0 +1,54 @@
+namespace Markwardt.TownSim;
+
+/// <summary>The colour ramps an appearance is painted with, derived once per character from the wardrobe's base colours.</summary>
+internal sealed class Palette
+{
+    /// <summary>Builds the ramps for an appearance.</summary>
+    /// <param name="a">The appearance.</param>
+    /// <param name="dye">A hex colour that replaces the top's own, or null.</param>
+    public Palette(Appearance a, string? dye = null)
+    {
+        Rgba skin = Rgba.Parse(Wardrobe.SkinTones[a.Skin]);
+        Skin = Ramp.From(skin);
+        Blush = Ramp.From(Rgba.Mix(skin, Rgba.Parse("d8505c"), 0.32f));
+        Lip = Ramp.From(Rgba.Mix(skin, Rgba.Parse("9c3c4c"), 0.55f));
+        Hair = Ramp.From(Wardrobe.HairColors[a.HairColor]);
+        Eye = Ramp.From(Wardrobe.EyeColors[a.Eyes]);
+        Rgba top = Rgba.Parse(dye ?? Wardrobe.ClothColors[a.TopColor]);
+        Top = Ramp.From(top);
+        Under = Ramp.From(Rgba.Mix(top, Rgba.Parse("f4efe0"), 0.6f));
+        Bottom = Ramp.From(Wardrobe.ClothColors[a.BottomColor]);
+        Shoe = Ramp.From(Wardrobe.ClothColors[a.ShoeColor]);
+        White = Ramp.From("f4f0e4");
+    }
+
+    /// <summary>Gets the skin.</summary>
+    public Ramp Skin { get; }
+
+    /// <summary>Gets the pink of cheeks.</summary>
+    public Ramp Blush { get; }
+
+    /// <summary>Gets the colour of the mouth.</summary>
+    public Ramp Lip { get; }
+
+    /// <summary>Gets the hair, beard and eyebrows.</summary>
+    public Ramp Hair { get; }
+
+    /// <summary>Gets the eyes.</summary>
+    public Ramp Eye { get; }
+
+    /// <summary>Gets the top.</summary>
+    public Ramp Top { get; }
+
+    /// <summary>Gets a paler tone of the top's colour, for what is worn under or over it.</summary>
+    public Ramp Under { get; }
+
+    /// <summary>Gets the bottom.</summary>
+    public Ramp Bottom { get; }
+
+    /// <summary>Gets the footwear.</summary>
+    public Ramp Shoe { get; }
+
+    /// <summary>Gets off-white, for eye highlights and trim.</summary>
+    public Ramp White { get; }
+}

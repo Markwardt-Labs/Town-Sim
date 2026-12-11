@@ -19,7 +19,7 @@ internal interface IGameLauncher
 
     /// <summary>Joins a friend's game.</summary>
     /// <param name="address">The host's address, optionally with ":port".</param>
-    /// <param name="settings">The joiner's settings: their name and the secret that keeps their character theirs.</param>
+    /// <param name="settings">The joiner's settings: their name, how they look and the secret that keeps their character theirs.</param>
     /// <returns>The session, or why there is none.</returns>
     (IGameSession? Session, string Problem) Join(string address, Settings settings);
 }
@@ -56,7 +56,7 @@ internal sealed class GameLauncher(ISimulation.IFactory simulations, IStoryDirec
         }
 
         IStoryDirector director = directors.Create(settings.Ai, Path.Combine(folder.Root, "ai", save));
-        return (new HostSession(simulations.Create(state), director, transport, wire, json, saves, save, settings.Name, settings.Key), "");
+        return (new HostSession(simulations.Create(state), director, transport, wire, json, saves, save, settings.Name, settings.Key, settings.Look), "");
     }
 
     /// <inheritdoc />
@@ -70,6 +70,6 @@ internal sealed class GameLauncher(ISimulation.IFactory simulations, IStoryDirec
         }
 
         ITransport? transport = transports.Join(parts[0], parts.Length == 2 ? int.Parse(parts[1]) : Port);
-        return transport is null ? (null, "That address cannot be reached.") : (new ClientSession(transport, wire, movement, settings.Name, settings.Key), "");
+        return transport is null ? (null, "That address cannot be reached.") : (new ClientSession(transport, wire, movement, settings.Name, settings.Key, settings.Look), "");
     }
 }

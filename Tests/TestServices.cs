@@ -21,6 +21,7 @@ internal sealed class TestServices
         Festivals = new Festivals(Social, Combat, new AnglersCup(Social), LanternNight);
         Museum = new Museum(Social);
         Pages = new Pages();
+        Painter = new CharacterPainter();
         Bottles = new Bottles();
         Lighthouse = new Lighthouse(Bottles);
         Bathhouse = new Bathhouse();
@@ -66,6 +67,9 @@ internal sealed class TestServices
         Wire = new Wire(Json);
         Simulations = new ISimulation.Factory(Catalog, Generator, Movement, Actions, Combat, Fishing, Settlement, Social, Economy, Villagers, Days, Ranch, Museum, Festivals, Upgrade, Bombs, Achievements, Pets, Critters, Archery, Shrine, Skills, Errands, Orders, Expeditions, Waystones, Neighbors, Sunpetals, Sky, Companions, Stand, Songs, Keepsakes, Diving, Dash, Volcano, Displays, Alchemy, Hutch, Arena, Supper, Birds, Weaving, Bathhouse);
     }
+
+    /// <summary>Gets the character painter.</summary>
+    public CharacterPainter Painter { get; }
 
     /// <summary>Gets the birds at feeders.</summary>
     public Birds Birds { get; }

@@ -208,14 +208,17 @@ internal sealed class Family : IFamily
         }
 
         List<string> free = [.. names.Where(name => world.Children.All(child => child.Name != name))];
+        int id = world.NextId++;
+        int look = context.Random.Next(2);
         ChildState born = new()
         {
-            Id = world.NextId++,
+            Id = id,
             Name = free.Count > 0 ? free[context.Random.Next(free.Count)] : "Pip",
             Player = player.Id,
             Villager = villager,
             Born = world.Day,
-            Look = context.Random.Next(2),
+            Look = look,
+            Appearance = Appearances.Child(look == 1, player.Appearance, context.Catalog.Villager(villager)?.Look, id),
         };
         world.Children.Add(born);
         string other = context.Catalog.Villager(villager)!.Name;

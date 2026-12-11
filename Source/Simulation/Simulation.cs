@@ -12,8 +12,9 @@ internal interface ISimulation
     /// <summary>Brings a player's character into the world, making it the first time the name is seen.</summary>
     /// <param name="name">The player's name.</param>
     /// <param name="key">The secret of the joiner's machine; a character claimed with another is not handed over.</param>
+    /// <param name="look">How a character made now looks, or null to give them a pleasant look at random; a character already in the game keeps theirs.</param>
     /// <returns>The character.</returns>
-    PlayerState Join(string name, string? key = null);
+    PlayerState Join(string name, string? key = null, Appearance? look = null);
 
     /// <summary>Finds the character this machine is already playing under a name, as when it comes back before it was missed.</summary>
     /// <param name="name">The name asked for.</param>
@@ -148,6 +149,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
     private readonly Dictionary<string, (float X, float Y)> headings = [];
     private readonly HashSet<string> knocked = [];
     private readonly Dictionary<string, float> soaking = [];
+    private readonly Dictionary<string, float> restyled = [];
     private float spawnSeconds = 20;
     private int slimeDay;
     private int slimeVisits;
@@ -159,7 +161,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
     public bool DayEnded { get; private set; }
 
     /// <inheritdoc />
-    public PlayerState Join(string name, string? key = null)
+    public PlayerState Join(string name, string? key = null, Appearance? look = null)
     {
         string clean = Clean(name);
         string id = clean.ToLowerInvariant();
@@ -173,7 +175,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
 
         if (!context.State.Players.TryGetValue(id, out PlayerState? player))
         {
-            player = new PlayerState { Id = id, Name = id == clean.ToLowerInvariant() ? clean : $"{clean} {id.Split(' ')[^1]}", Look = Unworn() };
+            player = new PlayerState { Id = id, Name = id == clean.ToLowerInvariant() ? clean : $"{clean} {id.Split(' ')[^1]}", Appearance = look is null ? Appearances.Pleasant(context.Random, context.State.Players.Values.Select(other => other.Appearance)) : Appearances.Grown(look) };
             // Seeds and bread can be sold, so each machine brings them only once, and a world only so often.
             bool supplied = context.State.Players.Count < 8 && (claim is null || context.State.Players.Values.All(other => other.Key != claim));
             string[] kit = ["hoe", "watering_can", "axe", "pickaxe", "sword", "rod"];
@@ -408,8 +410,10 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             case CommandKind.Equip:
                 Equip(actor, command.Number);
                 break;
-            case CommandKind.Dress when command.Number is >= 0 and < 8 && actor.Map == "home":
-                actor.Look = command.Number;
+            case CommandKind.Dress:
+                break;
+            case CommandKind.Customize:
+                Customize(actor, command.Text);
                 break;
             case CommandKind.Decorate when actor.Map == "home":
                 Decorate(command.Text, command.Number);
@@ -485,6 +489,15 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
     public void Step(float seconds)
     {
         DayEnded = false;
+
+        foreach (string id in restyled.Keys.ToList())
+        {
+            if ((restyled[id] -= seconds) <= 0)
+            {
+                restyled.Remove(id);
+            }
+        }
+
         List<PlayerState> players = [.. context.Active];
 
         if (players.Count == 0)
@@ -605,9 +618,22 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
 
     // Puts on the ring in a slot, handing back the one worn, or takes it off for a slot of -1.
     // A ring and a hat can each be worn; -1 takes off the ring and -2 the hat.
-    // A new farmer gets a look nobody else wears, while there is one.
-    private int Unworn()
-        => Enumerable.Range(0, 8).Cast<int?>().FirstOrDefault(look => context.State.Players.Values.All(other => other.Look != look)) ?? context.State.Players.Count % 8;
+    // Clothes and hair can be changed anywhere, but not faster than a person could, and only into a grown-up look the wardrobe has.
+    private void Customize(PlayerState actor, string code)
+    {
+        if (code.Length > 64 || restyled.ContainsKey(actor.Id) || Appearance.Parse(code) is not { } asked)
+        {
+            return;
+        }
+
+        Appearance chosen = Appearances.Grown(asked);
+
+        if (chosen != actor.Appearance)
+        {
+            actor.Appearance = chosen;
+            restyled[actor.Id] = 1;
+        }
+    }
 
     private string? Worn(PlayerState actor, ItemKind kind)
         => kind switch { ItemKind.Ring => actor.Ring, ItemKind.Hat => actor.Hat, ItemKind.Boots => actor.Boots, _ => actor.Tackle };
@@ -728,6 +754,12 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
         player.Invulnerable = MathF.Max(0, player.Invulnerable - seconds);
         player.Hushed = MathF.Max(0, player.Hushed - seconds);
         player.Moving = false;
+        player.ActSeconds = MathF.Max(0, player.ActSeconds - seconds);
+
+        if (player.ActSeconds <= 0)
+        {
+            player.Act = PlayerAct.None;
+        }
 
         switch (player.Activity)
         {

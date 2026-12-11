@@ -14,6 +14,10 @@ internal sealed partial class Main : Node
     [Inject]
     public required IArt Art { get; init; }
 
+    /// <summary>Gets the pictures of characters.</summary>
+    [Inject]
+    public required ICharacterArt Characters { get; init; }
+
     /// <summary>Gets the content.</summary>
     [Inject]
     public required ICatalog Catalog { get; init; }
@@ -82,7 +86,7 @@ internal sealed partial class Main : Node
     [Inject]
     public required ISettingsStore Preferences { get; init; }
 
-    private ScreenServices Screens => new() { Art = Art, Catalog = Catalog, Ui = Ui, Sounds = Sounds, Economy = Economy, Settlement = Settlement, Ranch = Ranch, Pets = Pets, Merchant = Merchant, Shrine = Shrine, Errands = Errands, Neighbors = Neighbors, Alchemy = Alchemy, Hutch = Hutch, Supper = Supper };
+    private ScreenServices Screens => new() { Art = Art, Characters = Characters, Catalog = Catalog, Ui = Ui, Sounds = Sounds, Economy = Economy, Settlement = Settlement, Ranch = Ranch, Pets = Pets, Merchant = Merchant, Shrine = Shrine, Errands = Errands, Neighbors = Neighbors, Alchemy = Alchemy, Hutch = Hutch, Supper = Supper };
 
     /// <inheritdoc />
     public override async void _Ready()
@@ -155,17 +159,49 @@ internal sealed partial class Main : Node
     private void ShowMenu(string problem)
     {
         MainMenu menu = new(Screens, Saves.List(), Preferences.Load(), problem);
-        menu.Hosting = (save, chosen) =>
+        menu.Hosting = (save, chosen) => Prepare(chosen, ready =>
         {
-            Preferences.Save(chosen);
-            Begin(Launcher.Host(save ?? Launcher.FreshName(), save is null, chosen), chosen);
-        };
-        menu.Joining = chosen =>
+            Preferences.Save(ready);
+            Begin(Launcher.Host(save ?? Launcher.FreshName(), save is null, ready), ready);
+        });
+        menu.Joining = chosen => Prepare(chosen, ready =>
         {
-            Preferences.Save(chosen);
-            Begin(Launcher.Join(chosen.Address, chosen), chosen);
-        };
+            Preferences.Save(ready);
+            Begin(Launcher.Join(ready.Address, ready), ready);
+        });
+        menu.Customizing = chosen => Create(chosen, ready =>
+        {
+            Preferences.Save(ready);
+            ShowMenu("");
+        });
         Show(menu);
+    }
+
+    // A machine that has never made a character is asked to before its first game.
+    private void Prepare(Settings chosen, Action<Settings> ready)
+    {
+        if (chosen.Look is null)
+        {
+            Create(chosen, ready);
+        }
+        else
+        {
+            ready(chosen);
+        }
+    }
+
+    private void Create(Settings chosen, Action<Settings> made)
+    {
+        CharacterCreator creator = new(Screens, chosen.Name, chosen.Look ?? Appearances.Pleasant(Random.Shared, []))
+        {
+            Done = look => made(chosen with { Look = look }),
+            Back = () =>
+            {
+                Preferences.Save(chosen);
+                ShowMenu("");
+            },
+        };
+        Show(creator);
     }
 
     private void Begin((IGameSession? Session, string Problem) started, Settings settings)

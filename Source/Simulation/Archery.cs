@@ -49,6 +49,7 @@ internal sealed class Archery(ICombat combat) : IArchery
         context.State.Arrows.Add(new ArrowState { Id = context.State.World.NextId++, Map = player.Map, X = player.X, Y = player.Y - 0.3f, DriftX = dx / length * pace, DriftY = dy / length * pace, Life = 0.65f, Power = power, Owner = player.Id });
         player.Activity = PlayerActivity.Swinging;
         player.ActivitySeconds = 0.45f;
+        player.Swings++;
         player.Moving = false;
         context.Sound("swing", player.Map, player.X, player.Y);
     }

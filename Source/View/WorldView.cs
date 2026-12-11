@@ -1,7 +1,7 @@
 namespace Markwardt.TownSim;
 
 /// <summary>The world as this player sees it: their map, everyone on it, the light and the camera.</summary>
-internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
+internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterArt characters) : Node2D
 {
     private readonly CanvasModulate light = new();
     private readonly Camera2D camera = new();
@@ -55,6 +55,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
     private (int Floor, int Wall) shownDecor;
     private float clock;
     private float mistSeconds;
+    private int spawned;
 
     /// <summary>Gets the map being shown.</summary>
     public string Map => shownMap;
@@ -471,30 +472,40 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
     {
         HashSet<string> seen = [];
         PlayerState self = state.Players[playerId];
+        spawned = 0;
 
         foreach (PlayerState player in state.Players.Values.Where(player => player.Connected && player.Map == shownMap))
         {
-            // The look is part of the name, so that a change of clothes makes the character anew.
-            ActorSprite actor = Actor($"player:{player.Id}:{player.Look}", "char_player" + player.Look, seen);
+            // The appearance is part of the name, so that a change of clothes makes the character anew.
+            if (Actor($"player:{player.Id}:{player.Appearance.Code}", player.Appearance, seen) is not { } actor)
+            {
+                continue;
+            }
+
             string name = state.Players.Values.Count(other => other.Connected) > 1 ? player.Name : "";
             string status = player.Activity == PlayerActivity.Sleeping ? "Zzz" : player.Activity == PlayerActivity.Soaking ? "Ahh..." : player.Activity == PlayerActivity.Downed ? "Help!" : "";
-            actor.Pose(new Vector2(player.X * 16, (player.Y * 16) + 2), player.Facing, player.Moving, name, status, player.Id == playerId ? 1 : delta);
-            actor.Ride(player.Mounted, player.Facing);
-            actor.Soak(player.Activity == PlayerActivity.Soaking);
+            actor.Pose(new Vector2(player.X * 16, (player.Y * 16) + 2), player.Facing, name, status, player.Id == playerId ? 1 : delta);
             // Under the sea every farmer wears the helmet, whatever hat they chose above.
             actor.Wear(shownMap == "reef" ? "diving_helmet" : player.Hat);
             actor.Dress(Dyed(player.Outfit));
-            actor.Gesture(gestures.TryGetValue(player.Id, out (string Icon, float Seconds) shown) ? art.Get(shown.Icon) : null);
-            actor.Look(player.Activity == PlayerActivity.Downed, player.Invulnerable > 0 && (int)(clock * 12) % 2 == 0 ? new Color(1.6f, 0.7f, 0.7f) : Colors.White);
+            bool gesturing = gestures.TryGetValue(player.Id, out (string Icon, float Seconds) shown);
+            actor.Gesture(gesturing ? art.Get(shown.Icon) : null);
+            actor.Tint(player.Invulnerable > 0 && (int)(clock * 12) % 2 == 0 ? new Color(1.6f, 0.7f, 0.7f) : Colors.White);
+            actor.Animate(StatusOf(player, gesturing ? shown : null), player.Invulnerable, delta);
         }
 
         foreach (VillagerState villager in state.Villagers.Values.Where(villager => villager.Arrived && villager.Map == shownMap))
         {
-            ActorSprite actor = Actor("villager:" + villager.Id, "char_" + villager.Id, seen);
+            if (Actor("villager:" + villager.Id, catalog.Villager(villager.Id)!.Look, seen) is not { } actor)
+            {
+                continue;
+            }
+
             bool near = MathF.Abs(villager.X - self.X) < 3 && MathF.Abs(villager.Y - self.Y) < 3;
             // A diner's order hangs where the name would, so the name waits for the meal to be over.
             bool seated = state.Supper.Diners.Any(diner => diner.Villager == villager.Id);
-            actor.Pose(new Vector2(villager.X * 16, (villager.Y * 16) + 2), villager.Facing, villager.Moving, near && !seated && villager.Bubble.Length == 0 ? catalog.Villager(villager.Id)!.Name : "", villager.Bubble, delta);
+            actor.Pose(new Vector2(villager.X * 16, (villager.Y * 16) + 2), villager.Facing, near && !seated && villager.Bubble.Length == 0 ? catalog.Villager(villager.Id)!.Name : "", villager.Bubble, delta);
+            actor.Animate(new ActorStatus { Moving = villager.Moving, Map = villager.Map }, 0, delta);
         }
 
         DrawChildren(state, self, seen, delta);
@@ -530,8 +541,13 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
         foreach (DinerState diner in state.Supper.Diners.Where(diner => diner.Villager is null))
         {
             Cell seat = room.Places["seat_" + diner.Seat];
-            ActorSprite actor = Actor("diner:" + diner.Id, diner.Sprite, seen);
-            actor.Pose(new Vector2((seat.X * 16) + 8, (seat.Y * 16) + 15.6f), diner.Seat % 2 == 0 ? Direction.Right : Direction.Left, false, "", diner.Waiting ? "" : "Lovely!", delta);
+            if (Actor("diner:" + diner.Id, diner.Appearance, seen) is not { } actor)
+            {
+                continue;
+            }
+
+            actor.Pose(new Vector2((seat.X * 16) + 8, (seat.Y * 16) + 15.6f), diner.Seat % 2 == 0 ? Direction.Right : Direction.Left, "", diner.Waiting ? "" : "Lovely!", delta);
+            actor.Animate(new ActorStatus(), 0, delta);
         }
     }
 
@@ -587,9 +603,14 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
                 continue;
             }
 
-            ActorSprite actor = Actor("child:" + child.Id, "char_child" + child.Look, seen);
+            if (Actor("child:" + child.Id, child.Appearance, seen) is not { } actor)
+            {
+                continue;
+            }
+
             bool near = MathF.Abs(child.X - self.X) < 3 && MathF.Abs(child.Y - self.Y) < 3;
-            actor.Pose(new Vector2(child.X * 16, (child.Y * 16) + 2), Direction.Down, false, near ? child.Name : "", "", delta);
+            actor.Pose(new Vector2(child.X * 16, (child.Y * 16) + 2), Direction.Down, near ? child.Name : "", "", delta);
+            actor.Animate(new ActorStatus(), 0, delta);
         }
 
         foreach (int gone in cradles.Keys.Where(id => !lying.Contains(id)).ToList())
@@ -599,18 +620,39 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
         }
     }
 
-    private ActorSprite Actor(string id, string sprite, HashSet<string> seen)
+    // A few new characters a frame, since each one's first picture is painted when it first shows; the rest come in on the next frames.
+    private ActorSprite? Actor(string id, Appearance look, HashSet<string> seen)
     {
         seen.Add(id);
 
         if (!actors.TryGetValue(id, out ActorSprite? actor))
         {
-            actors[id] = actor = new ActorSprite(art, sprite);
+            if (spawned++ >= 4)
+            {
+                return null;
+            }
+
+            actors[id] = actor = new ActorSprite(art, characters, look);
             sorted.AddChild(actor);
         }
 
         return actor;
     }
+
+    // Waving and cheering last a little over a second of the gesture's two and a half.
+    private ActorStatus StatusOf(PlayerState player, (string Icon, float Seconds)? shown)
+        => new()
+        {
+            Activity = player.Activity,
+            Held = player.Held,
+            Moving = player.Moving,
+            Map = shownMap,
+            Mounted = player.Mounted,
+            Act = player.Act,
+            Swings = player.Swings,
+            Gesture = shown is { Seconds: > 1.3f } now ? now.Icon switch { "emote_wave" => "wave", "emote_heart" or "emote_laugh" => "cheer", _ => null } : null,
+            Seconds = player.Activity == PlayerActivity.Swinging || player.Activity == PlayerActivity.Soaking ? player.ActivitySeconds : player.ActSeconds,
+        };
 
     private void DrawEnemies(GameState state)
     {
@@ -1008,7 +1050,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
         }
     }
 
-    // Held tools mid-swing, the floats of anglers, and what is waiting to be collected.
+    // The floats of anglers and what is waiting to be collected.
     private void DrawExtras(GameState state, MapState map)
     {
         HashSet<string> seen = [];
@@ -1031,17 +1073,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
 
         foreach (PlayerState player in state.Players.Values.Where(player => player.Connected && player.Map == shownMap))
         {
-            if (player.Activity == PlayerActivity.Swinging && player.Held is { } held)
-            {
-                Sprite2D tool = Extra("swing:" + player.Id, "item_" + held, seen);
-                (float x, float y) = player.Facing switch { Direction.Left => (-11f, -8f), Direction.Right => (11f, -8f), Direction.Up => (4f, -20f), _ => (4f, 1f) };
-                // The hammer's swing is the slow one.
-                float turn = (1 - Math.Clamp(player.ActivitySeconds / (held == "war_hammer" ? 0.7f : 0.32f), 0, 1)) * 1.8f;
-                tool.Position = new Vector2((player.X * 16) + x, (player.Y * 16) + y);
-                tool.Rotation = player.Facing == Direction.Left ? 0.6f - turn : turn - 0.6f;
-                tool.FlipH = player.Facing == Direction.Left;
-            }
-            else if (player.Activity is PlayerActivity.Casting or PlayerActivity.Reeling)
+            if (player.Activity is PlayerActivity.Casting or PlayerActivity.Reeling)
             {
                 Sprite2D bobber = Extra("bobber:" + player.Id, "bobber", seen);
                 bool biting = player.Activity == PlayerActivity.Reeling;

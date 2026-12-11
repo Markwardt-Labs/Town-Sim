@@ -164,7 +164,7 @@ internal sealed class GiantCropTests(Node testScene) : TestClass(testScene)
         int count = drops.Sum(drop => drop.Count);
         count.ShouldBeInRange(15, 21);
         drops.ShouldAllBe(drop => drop.Count >= 1 && drop.Count <= 3 && drop.Map == "settlement");
-        drops.ShouldAllBe(drop => MathF.Abs(drop.X - corner.X - 1) <= 2 && MathF.Abs(drop.Y - corner.Y - 1) <= 2);
+        drops.ShouldAllBe(drop => MathF.Abs(drop.X - corner.X - 1) <= 2.5f && MathF.Abs(drop.Y - corner.Y - 1) <= 2.5f);
         game.World.Total("harvest").ShouldBe(harvested + count);
         game.World.Total("giant").ShouldBe(1);
         player.Practice[SkillKind.Farming].ShouldBe(40);

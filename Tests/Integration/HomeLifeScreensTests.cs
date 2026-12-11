@@ -99,21 +99,22 @@ internal sealed class HomeLifeScreensTests(Node testScene) : TestClass(testScene
         menu.Words().ShouldContain($"Wardens' tallies 1/{game.Services.Catalog.Hunts.Count}");
     }
 
-    /// <summary>The wardrobe is offered only at home and steps through the eight looks.</summary>
+    /// <summary>The wardrobe is offered only at home and opens the page for choosing how the farmer looks.</summary>
     [Test]
     public void TheWardrobeIsAtHome()
     {
         game.Stand(player, new Cell(14, 34));
         menu.Open(MenuPage.Pack);
         Refresh();
-        menu.Buttons("Change look").ShouldBeEmpty();
+        menu.Buttons("Change appearance").ShouldBeEmpty();
 
         game.Stand(player, new Cell(5, 5), "home");
-        player.Look = 7;
         Refresh();
-        menu.Press("Change look");
+        menu.Press("Change appearance");
+        Refresh();
 
-        sent.ShouldHaveSingleItem().ShouldBe(new PlayerCommand { Kind = CommandKind.Dress, Number = 0 });
+        menu.Page.ShouldBe(MenuPage.Wardrobe);
+        sent.ShouldBeEmpty();
     }
 
     /// <summary>A change of look redraws the farmer.</summary>
@@ -126,7 +127,7 @@ internal sealed class HomeLifeScreensTests(Node testScene) : TestClass(testScene
         int actors = screen.All<ActorSprite>().Count();
         ActorSprite before = screen.All<ActorSprite>().Single(actor => actor.Position.DistanceTo(new Vector2(player.X * 16, (player.Y * 16) + 2)) < 1);
 
-        player.Look = 5;
+        player.Appearance = Appearances.Farmer(5);
         await Settle();
 
         screen.All<ActorSprite>().Count().ShouldBe(actors);

@@ -33,7 +33,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
     /// <inheritdoc />
     public override void _Ready()
     {
-        world = new WorldView(services.Art, services.Catalog) { Sounded = services.Sounds.Play };
+        world = new WorldView(services.Art, services.Catalog, services.Characters) { Sounded = services.Sounds.Play };
         AddChild(world);
         AddChild(layer);
         weather = new WeatherOverlay();

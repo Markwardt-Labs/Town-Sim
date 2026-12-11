@@ -1,0 +1,74 @@
+namespace Markwardt.TownSim;
+
+/// <summary>The posture of the body in one frame, described on the body itself so that one pose serves every view.</summary>
+internal sealed record Pose
+{
+    /// <summary>Gets the layout of the body.</summary>
+    public BodyMode Mode { get; init; }
+
+    /// <summary>Gets where the right hand is, from the right shoulder.</summary>
+    public Vec3 HandR { get; init; } = new(0f, -5f);
+
+    /// <summary>Gets where the left hand is, from the left shoulder.</summary>
+    public Vec3 HandL { get; init; } = new(0f, -5f);
+
+    /// <summary>Gets where the right hand is in profile when that differs from <see cref="HandR" />, as a raised arm that is out to the side from the front must be forward from the side.</summary>
+    public Vec3? ProfileR { get; init; }
+
+    /// <summary>Gets where the left hand is in profile when that differs from <see cref="HandL" />.</summary>
+    public Vec3? ProfileL { get; init; }
+
+    /// <summary>Gets where the right foot is, from where it stands at rest: forward, how far lifted, outward.</summary>
+    public Vec3 FootR { get; init; }
+
+    /// <summary>Gets where the left foot is, from where it stands at rest.</summary>
+    public Vec3 FootL { get; init; }
+
+    /// <summary>Gets how far the hips and everything above them are lowered.</summary>
+    public float Crouch { get; init; }
+
+    /// <summary>Gets how far the shoulders are ahead of the hips.</summary>
+    public float Lean { get; init; }
+
+    /// <summary>Gets how far forward the head is from the shoulders.</summary>
+    public float HeadF { get; init; }
+
+    /// <summary>Gets how far the head is raised from rest.</summary>
+    public float HeadU { get; init; }
+
+    /// <summary>Gets the eyes.</summary>
+    public EyeState Eyes { get; init; }
+
+    /// <summary>Gets the mouth.</summary>
+    public MouthState Mouth { get; init; }
+
+    /// <summary>Gets the direction the held tool's business end points.</summary>
+    public Vec3 ToolDir { get; init; } = new(1f, 1f);
+
+    /// <summary>Gets a value indicating whether a held tool is shown.</summary>
+    public bool ToolVisible { get; init; }
+
+    /// <summary>Gets a value indicating whether the tool is drawn behind the body.</summary>
+    public bool ToolBehind { get; init; }
+
+    /// <summary>Gets a value indicating whether the tool is held out in front of the body, so that seen from behind the body hides it.</summary>
+    public bool Ahead { get; init; }
+
+    /// <summary>Gets a value indicating whether the arms are drawn over the head, as in a wave or a cheer, instead of behind it.</summary>
+    public bool ArmOver { get; init; }
+
+    /// <summary>Gets how far the bowstring is drawn back, in pixels.</summary>
+    public float Draw { get; init; }
+
+    /// <summary>Gets a value indicating whether an arrow lies on the bowstring.</summary>
+    public bool Arrow { get; init; }
+
+    /// <summary>Gets the object drawn as part of the pose.</summary>
+    public Prop Prop { get; init; }
+
+    /// <summary>Gets how far loose hair swings back or forward, in pixels.</summary>
+    public float Sway { get; init; }
+
+    /// <summary>Gets a free number for modes that need one, such as the stroke of a swimmer.</summary>
+    public float Phase { get; init; }
+}

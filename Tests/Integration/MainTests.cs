@@ -64,10 +64,11 @@ internal sealed class MainTests(Node testScene) : TestClass(testScene)
     [Test]
     public async Task TheMainSceneStartsAndEndsGames()
     {
+        Settings seeded = new() { Look = Appearances.Farmer(4) };
         Mock<IGameLauncher> launcher = new Mock<IGameLauncher>();
         Mock<ISaveStore> saves = new Mock<ISaveStore>();
         Mock<ISettingsStore> preferences = new Mock<ISettingsStore>();
-        preferences.Setup(store => store.Load()).Returns(new Settings());
+        preferences.Setup(store => store.Load()).Returns(seeded);
         saves.Setup(store => store.List()).Returns(["old"]);
         FakeSession joined = new();
         launcher.Setup(starter => starter.Join("host", The<Settings>.IsAnyValue)).Returns((joined, ""));
@@ -77,6 +78,7 @@ internal sealed class MainTests(Node testScene) : TestClass(testScene)
         Main main = new()
         {
             Art = screens.Art,
+            Characters = screens.Characters,
             Catalog = screens.Catalog,
             Ui = screens.Ui,
             Sounds = screens.Sounds,
@@ -102,9 +104,9 @@ internal sealed class MainTests(Node testScene) : TestClass(testScene)
 
         Start("--new", "--name=Zed", "--ai=off", "--closed");
         main.Words().ShouldContain("Port in use.");
-        launcher.Assert(starter => starter.Host("fresh", true, new Settings { Name = "Zed", Open = false, Ai = new AiSettings { Provider = AiProvider.Off } }), Invoked.Once);
+        launcher.Assert(starter => starter.Host("fresh", true, new Settings { Look = seeded.Look, Name = "Zed", Open = false, Ai = new AiSettings { Provider = AiProvider.Off } }), Invoked.Once);
         Start("--continue=old");
-        launcher.Assert(starter => starter.Host("old", false, new Settings()), Invoked.Once);
+        launcher.Assert(starter => starter.Host("old", false, seeded), Invoked.Once);
 
         Start();
         await TestScene.Frames();
@@ -112,11 +114,11 @@ internal sealed class MainTests(Node testScene) : TestClass(testScene)
         title.Press("Join");
         await TestScene.Frames();
         main.Words().ShouldContain("No answer.");
-        preferences.Assert(store => store.Save(new Settings()), Invoked.Once);
+        preferences.Assert(store => store.Save(seeded), Invoked.Once);
         main.All<MainMenu>().Single().Press("New settlement");
         main.All<MainMenu>().Single().Press("Continue old");
-        launcher.Assert(starter => starter.Host("fresh", true, new Settings()), Invoked.Once);
-        launcher.Assert(starter => starter.Host("old", false, new Settings()), Invoked.Exactly(2));
+        launcher.Assert(starter => starter.Host("fresh", true, seeded), Invoked.Once);
+        launcher.Assert(starter => starter.Host("old", false, seeded), Invoked.Exactly(2));
 
         Start("--join=host");
         await TestScene.Frames();
@@ -127,6 +129,76 @@ internal sealed class MainTests(Node testScene) : TestClass(testScene)
         joined.Disposed.ShouldBeTrue();
         main.All<GameScreen>().ShouldBeEmpty();
         main.Words().ShouldContain("The connection to the host was lost.");
+        main.QueueFree();
+        await TestScene.Frames();
+    }
+
+    /// <summary>A machine that has never made a character is asked to before its first game, and can make or change one from the title screen.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task TheCreatorComesBeforeTheFirstGame()
+    {
+        Mock<IGameLauncher> launcher = new Mock<IGameLauncher>();
+        Mock<ISaveStore> saves = new Mock<ISaveStore>();
+        Mock<ISettingsStore> preferences = new Mock<ISettingsStore>();
+        preferences.Setup(store => store.Load()).Returns(new Settings());
+        saves.Setup(store => store.List()).Returns([]);
+        launcher.Setup(starter => starter.Host(The<string>.IsAnyValue, The<bool>.IsAnyValue, The<Settings>.IsAnyValue)).Returns((null, "Port in use."));
+        launcher.Setup(starter => starter.Join(The<string>.IsAnyValue, The<Settings>.IsAnyValue)).Returns((null, "No answer."));
+        launcher.Setup(starter => starter.FreshName()).Returns("fresh");
+        Main main = new()
+        {
+            Art = screens.Art,
+            Characters = screens.Characters,
+            Catalog = screens.Catalog,
+            Ui = screens.Ui,
+            Sounds = screens.Sounds,
+            Economy = screens.Economy,
+            Settlement = screens.Settlement,
+            Ranch = screens.Ranch,
+            Pets = screens.Pets,
+            Merchant = screens.Merchant,
+            Alchemy = screens.Alchemy,
+            Hutch = screens.Hutch,
+            Supper = screens.Supper,
+            Shrine = screens.Shrine,
+            Errands = screens.Errands,
+            Neighbors = screens.Neighbors,
+            Launcher = launcher.Object,
+            Saves = saves.Object,
+            Preferences = preferences.Object,
+        };
+        TestScene.AddChild(main);
+        await TestScene.Frames();
+        typeof(Main).GetMethod("Start", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(main, [Array.Empty<string>()]);
+        await TestScene.Frames();
+
+        main.All<MainMenu>().Single().Buttons("Make character").ShouldHaveSingleItem();
+        main.All<MainMenu>().Single().Press("New settlement");
+        await TestScene.Frames();
+
+        CharacterCreator creator = main.All<CharacterCreator>().ShouldHaveSingleItem();
+        main.All<MainMenu>().ShouldBeEmpty();
+        launcher.Assert(starter => starter.Host(The<string>.IsAnyValue, The<bool>.IsAnyValue, The<Settings>.IsAnyValue), Invoked.Never);
+
+        creator.Press("Back");
+        await TestScene.Frames();
+        main.All<CharacterCreator>().ShouldBeEmpty();
+        main.All<MainMenu>().ShouldHaveSingleItem();
+
+        main.All<MainMenu>().Single().Press("Join");
+        await TestScene.Frames();
+        creator = main.All<CharacterCreator>().ShouldHaveSingleItem();
+        launcher.Assert(starter => starter.Join(The<string>.IsAnyValue, The<Settings>.IsAnyValue), Invoked.Never);
+
+        creator.Editor.Update(Appearances.Farmer(6));
+        creator.Press("Done");
+        await TestScene.Frames();
+
+        launcher.Assert(starter => starter.Join("127.0.0.1", new Settings { Look = Appearances.Farmer(6) }), Invoked.Once);
+        preferences.Assert(store => store.Save(new Settings { Look = Appearances.Farmer(6) }), Invoked.Once);
+        main.Words().ShouldContain("No answer.");
+
         main.QueueFree();
         await TestScene.Frames();
     }

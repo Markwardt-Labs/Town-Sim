@@ -420,6 +420,7 @@ internal sealed class Supper(ISocial social, IEconomy economy, IFarmStand stand,
             SupperGuestInfo guest = context.Catalog.SupperGuests[random.Next(context.Catalog.SupperGuests.Count)];
             diner.Name = guest.Name;
             diner.Sprite = guest.Sprite;
+            diner.Appearance = Appearances.Diner(guest.Look, diner.Id);
             diner.Dish = supper.Menu[random.Next(supper.Menu.Count)];
         }
 

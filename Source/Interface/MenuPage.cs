@@ -59,4 +59,7 @@ internal enum MenuPage
 
     /// <summary>Filling a cauldron.</summary>
     Cauldron,
+
+    /// <summary>Choosing how the character looks.</summary>
+    Wardrobe,
 }

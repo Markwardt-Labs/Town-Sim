@@ -1,0 +1,14 @@
+namespace Markwardt.TownSim;
+
+/// <summary>An object drawn as part of a pose rather than held as an item.</summary>
+internal enum Prop
+{
+    /// <summary>Nothing.</summary>
+    None,
+
+    /// <summary>A lute held across the body.</summary>
+    Lute,
+
+    /// <summary>A bow held out at arm's length, with its string and an arrow.</summary>
+    Bow,
+}

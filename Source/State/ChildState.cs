@@ -3,6 +3,8 @@ namespace Markwardt.TownSim;
 /// <summary>A child of a farmer and the villager they married, who lives in the players' home.</summary>
 internal sealed class ChildState
 {
+    private Appearance? appearance;
+
     /// <summary>Gets or sets the identifier.</summary>
     public int Id { get; set; }
 
@@ -18,8 +20,19 @@ internal sealed class ChildState
     /// <summary>Gets or sets the day they joined the family.</summary>
     public int Born { get; set; }
 
-    /// <summary>Gets or sets which of the two looks they have.</summary>
+    /// <summary>Gets or sets which of the two looks of earlier versions they had; only read to dress a child from an old save.</summary>
     public int Look { get; set; }
+
+    /// <summary>Gets or sets how they look, which is drawn as a child.</summary>
+    public Appearance Appearance
+    {
+        get => appearance ?? Appearances.Plain with { Child = true };
+        set => appearance = value;
+    }
+
+    /// <summary>Gets a value indicating whether they have an appearance of their own, which a save from before them lacks.</summary>
+    [JsonIgnore]
+    public bool Dressed => appearance is not null;
 
     /// <summary>Gets or sets the column in the home, at the feet.</summary>
     public float X { get; set; }

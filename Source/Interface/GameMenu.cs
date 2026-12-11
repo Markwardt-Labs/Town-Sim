@@ -151,6 +151,8 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         page.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         scroll.AddChild(page);
         tabs.Visible = Page <= MenuPage.Map;
+        bool wide = Page == MenuPage.Wardrobe;
+        (panel.OffsetLeft, panel.OffsetRight, panel.OffsetTop, panel.OffsetBottom) = wide ? (-232, 232, -130, 130) : (-160, 160, -112, 100);
         heading.Text = Page switch
         {
             MenuPage.Shop => villager == "merchant" ? "Travelling merchant" : villager == "caravan" ? "Caravan stall" : services.Catalog.Villager(villager)!.Name + "'s wares",
@@ -226,14 +228,36 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             case MenuPage.Pause:
                 Pause(page, status);
                 break;
+            case MenuPage.Wardrobe:
+                Dressing(page, self);
+                break;
         }
 
         services.Ui.Navigate(panel, Pad, Math.Max(0, focus));
         scroll.SetDeferred(ScrollContainer.PropertyName.ScrollVertical, position);
     }
 
+    private void Dressing(VBoxContainer page, PlayerState self)
+    {
+        AppearanceEditor editor = new(services, self.Appearance, "Apply")
+        {
+            Accepted = look =>
+            {
+                send(new PlayerCommand { Kind = CommandKind.Customize, Text = look.Code });
+                Open(MenuPage.Pack);
+            },
+        };
+        page.AddChild(editor);
+    }
+
     private string Signature(GameState state, PlayerState self, string status)
     {
+        // Redrawing would take the choices away from whoever is making them, so only the page itself is watched.
+        if (Page == MenuPage.Wardrobe)
+        {
+            return $"{Page}|{Pad}";
+        }
+
         // Redrawing would take the typing away from whoever is at the keys, so only the post itself is watched.
         if (Page == MenuPage.Sign)
         {
@@ -252,7 +276,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         now.AppendJoin(',', self.Practice.Values.Select((_, index) => self.Level(self.Practice.Keys.ElementAt(index))));
         now.Append('|').Append(self.Petals.Count).Append('|').AppendJoin(',', self.Perks).Append('|').Append(world.Insects.Count).Append('|').Append(world.Birds.Count).Append('|').Append(world.Boons.Count);
         now.Append('|').Append(self.Hat).Append('|').Append(self.Errands.Count).Append('|').Append(state.World.Books.Count);
-        now.Append('|').Append(self.Outfit).Append(world.Dyes.Count).Append(world.Commission?.Given).Append('|').Append(self.Tackle).Append('|').Append(self.Look).Append('|').Append(world.FloorStyle).Append(world.WallStyle).Append('|').Append(self.Map == "home").Append('|').Append(world.Children.Count).Append('|').Append(world.Pages);
+        now.Append('|').Append(self.Outfit).Append(world.Dyes.Count).Append(world.Commission?.Given).Append('|').Append(self.Tackle).Append('|').Append(self.Appearance.Code).Append('|').Append(world.FloorStyle).Append(world.WallStyle).Append('|').Append(self.Map == "home").Append('|').Append(world.Children.Count).Append('|').Append(world.Pages);
         now.Append('|').Append(self.Boots).Append('|').Append(world.Fish.Count).Append('|').Append(world.Order?.Id).Append(world.Order?.Given);
         now.Append('|').Append(state.Phase).Append(self.ReadyToMoveOn).Append(state.Players.Values.Count(other => other.ReadyToMoveOn));
         now.Append('|').Append(world.Expedition?.Route).Append('|').Append(world.Bottles).Append('|').Append(world.LostBy).Append(world.LostFound).Append('|').AppendJoin(',', self.Enchants.Values);
@@ -395,9 +419,12 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     }
 
     private HBoxContainer Entry(VBoxContainer page, string icon, string text)
+        => Entry(page, services.Art.Get(icon), text, 18);
+
+    private HBoxContainer Entry(VBoxContainer page, Texture2D icon, string text, int size)
     {
         HBoxContainer row = services.Ui.Row(5);
-        row.AddChild(services.Ui.Picture(services.Art.Get(icon), new Vector2(18, 18)));
+        row.AddChild(services.Ui.Picture(icon, new Vector2(size, size)));
         Label label = services.Ui.Text(text, 7);
         label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         label.SizeFlagsHorizontal = SizeFlags.ExpandFill;
@@ -477,8 +504,8 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         // The wardrobe is at home.
         if (self.Map == "home")
         {
-            HBoxContainer wardrobe = Entry(page, "portrait_player" + self.Look, "Your wardrobe has other clothes in it.");
-            wardrobe.AddChild(services.Ui.Button("Change look", () => send(new PlayerCommand { Kind = CommandKind.Dress, Number = (self.Look + 1) % 8 })));
+            HBoxContainer wardrobe = Entry(page, services.Characters.Portrait(self.Appearance), "Your wardrobe has other clothes in it.", 24);
+            wardrobe.AddChild(services.Ui.Button("Change appearance", () => Open(MenuPage.Wardrobe)));
             // A tent has no boards until some are laid: its first floor is the earth it stands on.
             IReadOnlyList<StyleInfo> floors = state.World.HomeTier == 0
                 ? [new() { Id = "dirt", Name = "Bare earth" }, .. services.Catalog.Floors.Skip(1)]
@@ -957,7 +984,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             int days = state.World.Day - child.Born;
             string age = child.IsBaby(state.World.Day) ? "a baby in the cradle" : $"{days} days old";
             string helping = child.IsHelper(state.World.Day) ? ". Helps with a chore the morning after anyone plays with them" : "";
-            Note(page, $"{child.Name}, your child with {services.Catalog.Villager(child.Villager)!.Name}, {age}{helping}");
+            Entry(page, services.Characters.Portrait(child.Appearance), $"{child.Name}, your child with {services.Catalog.Villager(child.Villager)!.Name}, {age}{helping}", 24);
         }
     }
 

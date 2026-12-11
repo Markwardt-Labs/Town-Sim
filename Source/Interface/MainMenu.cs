@@ -19,6 +19,9 @@ internal sealed partial class MainMenu(ScreenServices services, IReadOnlyList<st
     /// <summary>Gets or sets what joins a game with the settings chosen.</summary>
     public Action<Settings>? Joining { get; set; }
 
+    /// <summary>Gets or sets what opens the character creator with the settings chosen.</summary>
+    public Action<Settings>? Customizing { get; set; }
+
     /// <inheritdoc />
     public override void _Ready()
     {
@@ -48,6 +51,13 @@ internal sealed partial class MainMenu(ScreenServices services, IReadOnlyList<st
         who.AddChild(ui.Text("Your name"));
         name = Field(settings.Name, 16);
         who.AddChild(name);
+
+        if (settings.Look is { } look)
+        {
+            who.AddChild(ui.Picture(services.Characters.Portrait(look), new Vector2(20, 20)));
+        }
+
+        who.AddChild(ui.Button(settings.Look is null ? "Make character" : "Character", () => Customizing?.Invoke(Chosen())));
 
         HBoxContainer columns = ui.Row(12);
         column.AddChild(columns);

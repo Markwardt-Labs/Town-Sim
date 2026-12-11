@@ -4,9 +4,9 @@
 
 ## Joining
 
-A client greets with `HostSession.Version`, a name and its machine's secret (`Settings.Key`). The host refuses another version, and anyone it refuses is told why and then disconnected, so as not to hold one of the places; otherwise it joins the character and replies with its identifier and the whole `GameState`. If a character of that name, numbered or not, with that secret is still being played by another connection, one that dropped and has not timed out yet, that peer is rejected and removed first, so the machine gets its character back. A client that has no state after 15 seconds gives up.
+A client greets with `HostSession.Version`, a name, its machine's secret (`Settings.Key`) and the look it chose in the creator (`Settings.Look`, null before the creator was used). The host refuses another version, and anyone it refuses is told why and then disconnected, so as not to hold one of the places; otherwise it joins the character and replies with its identifier and the whole `GameState`. If a character of that name, numbered or not, with that secret is still being played by another connection, one that dropped and has not timed out yet, that peer is rejected and removed first, so the machine gets its character back. A client that has no state after 15 seconds gives up.
 
-The identifier is the lower-cased name, cut to 16 characters. A saved character is handed over if it is not being played and was claimed with the same secret, or never claimed (the first to join with its name then claims it). Otherwise the joiner gets the name with a number. The character stores only a hash of the secret, because the whole state, players included, goes to everyone. The secret itself crosses the network unencrypted, and there is no other authentication.
+The identifier is the lower-cased name, cut to 16 characters. A saved character is handed over if it is not being played and was claimed with the same secret, or never claimed (the first to join with its name then claims it). Otherwise the joiner gets the name with a number. The look matters only to a character the save does not know yet: it is made with that look, or with a pleasant random one when none was sent, and a character already in the game keeps the look it has. The character stores only a hash of the secret, because the whole state, players included, goes to everyone. The secret itself crosses the network unencrypted, and there is no other authentication.
 
 ## What the host sends
 
@@ -17,7 +17,7 @@ The identifier is the lower-cased name, cut to 16 characters. A saved character 
 | World facts, players, villagers | Every 0.1s, or at once with an event other than a sound or effect, and only those that differ from what was last sent | Reliable |
 | A thrown-away map's name | A map marked as changed no longer exists (a neighbor's room outgrown), after the players who were moved out of it | Reliable |
 | Events | Each step, to the players they concern | Reliable |
-| Snapshot of positions, activity, riding, health, energy, a runner's clock, the trap clock, the minute standing for the part of the day, enemies, farm animals, hutch slimes, pets, insects, arrows, lit bombs, drops, the arena bout and the supper service | Every 0.05s | Unreliable, ordered |
+| Snapshot of positions, activity, drawn gestures and swings, riding, health, energy, a runner's clock, the trap clock, the minute standing for the part of the day, enemies, farm animals, hutch slimes, pets, insects, arrows, lit bombs, drops, the arena bout and the supper service | Every 0.05s | Unreliable, ordered |
 
 State is sent before events, so an event that opens a menu finds its data in place.
 

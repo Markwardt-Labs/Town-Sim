@@ -129,7 +129,7 @@ internal sealed class TailorScreensTests(Node testScene) : TestClass(testScene)
         await TestScene.Frames();
 
         screen.All<Node2D>().ShouldContain(node => node.Modulate == blue);
-        screen.All<Sprite2D>().ShouldContain(sprite => sprite.Visible && sprite.Modulate == red && sprite.GetParent() is Sprite2D);
+        Body(screen).Texture.ShouldBeSameAs(screens.Characters.Strip(game.Player.Appearance, "idle", out CharacterStrip _, red.ToHtml(false)), "a dyed outfit is painted into the clothes");
 
         game.Farm.ObjectAt(spot)!.Dye = "green";
         game.Player.Outfit = null;
@@ -139,7 +139,7 @@ internal sealed class TailorScreensTests(Node testScene) : TestClass(testScene)
 
         screen.All<Node2D>().ShouldNotContain(node => node.Modulate == blue);
         screen.All<Node2D>().ShouldContain(node => node.Modulate == Color.FromHtml(game.Services.Catalog.Dyes.Single(dye => dye.Id == "green").Color));
-        screen.All<Sprite2D>().ShouldNotContain(sprite => sprite.Visible && sprite.Modulate == red && sprite.GetParent() is Sprite2D);
+        Body(screen).Texture.ShouldBeSameAs(screens.Characters.Strip(game.Player.Appearance, "idle", out CharacterStrip _));
 
         screen.QueueFree();
         await TestScene.Frames();
@@ -167,4 +167,7 @@ internal sealed class TailorScreensTests(Node testScene) : TestClass(testScene)
         screen.QueueFree();
         await TestScene.Frames();
     }
+
+    private Sprite2D Body(GameScreen screen)
+        => screen.All<ActorSprite>().First().GetChildren().OfType<Sprite2D>().First(sprite => sprite.RegionEnabled && sprite.Texture != screens.Art.Sheet);
 }

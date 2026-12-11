@@ -12,6 +12,9 @@ internal sealed record NetMessage
     /// <summary>Gets the secret of the joiner's machine, which keeps their character theirs.</summary>
     public string? Key { get; init; }
 
+    /// <summary>Gets how a joining player wants a character they have not made in this game to look.</summary>
+    public Appearance? Look { get; init; }
+
     /// <summary>Gets why a player was turned away.</summary>
     public string? Rejected { get; init; }
 

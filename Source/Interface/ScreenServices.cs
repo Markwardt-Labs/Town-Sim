@@ -6,6 +6,9 @@ internal sealed record ScreenServices
     /// <summary>Gets the sprites.</summary>
     public required IArt Art { get; init; }
 
+    /// <summary>Gets the pictures of characters.</summary>
+    public required ICharacterArt Characters { get; init; }
+
     /// <summary>Gets the content.</summary>
     public required ICatalog Catalog { get; init; }
 

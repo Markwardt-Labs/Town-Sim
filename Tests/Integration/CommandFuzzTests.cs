@@ -322,9 +322,9 @@ internal sealed class CommandFuzzTests(Node testScene) : TestClass(testScene)
                 }
             }
 
-            if (player.Look is < 0 or >= 8)
+            if (!Appearances.Valid(player.Appearance) || player.Appearance.Child)
             {
-                yield return $"{player.Id} look {player.Look}";
+                yield return $"{player.Id} looks like {player.Appearance.Code}";
             }
 
             foreach ((string villager, Relationship relationship) in player.Relationships)

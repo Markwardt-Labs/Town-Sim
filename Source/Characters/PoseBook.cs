@@ -1,0 +1,360 @@
+namespace Markwardt.TownSim;
+
+/// <summary>The postures of every frame of every animation, written once on the body so each view is derived from them: hands are given from the shoulder as forward, up and outward, and a tool by the direction its business end points.</summary>
+internal sealed class PoseBook
+{
+    private readonly Dictionary<string, Func<IReadOnlyList<Pose>>> books;
+
+    /// <summary>Prepares the book.</summary>
+    public PoseBook()
+        => books = new()
+        {
+            ["idle"] = Idle,
+            ["walk"] = Walk,
+            ["hoe"] = Hoe,
+            ["water"] = Water,
+            ["axe"] = Axe,
+            ["pickaxe"] = Pickaxe,
+            ["slash_a"] = SlashA,
+            ["slash_b"] = SlashB,
+            ["thrust"] = Thrust,
+            ["hammer"] = Hammer,
+            ["bow"] = Bow,
+            ["net"] = Net,
+            ["cast"] = Cast,
+            ["wait"] = Wait,
+            ["reel"] = Reel,
+            ["catch"] = Catch,
+            ["eat"] = Eat,
+            ["use"] = Use,
+            ["pickup"] = Pickup,
+            ["play"] = Play,
+            ["gift"] = Gift,
+            ["hurt"] = Hurt,
+            ["down"] = Down,
+            ["sleep"] = Sleep,
+            ["swim"] = Swim,
+            ["soak"] = Soak,
+            ["ride"] = Ride,
+            ["wave"] = Wave,
+            ["cheer"] = Cheer,
+        };
+
+    /// <summary>Gets the postures of an animation.</summary>
+    /// <param name="name">The animation's name.</param>
+    /// <returns>One pose per frame, or null when the animation has not been drawn.</returns>
+    public IReadOnlyList<Pose>? Frames(string name)
+        => books.TryGetValue(name, out Func<IReadOnlyList<Pose>>? make) ? make() : null;
+
+    private static Vec3 V(float f, float u, float s = 0f)
+        => new(f, u, s);
+
+    private static Pose Swing(float lean, float crouch, Vec3 hand, Vec3 tool, Vec3? other = null, bool behind = false, Vec3? footR = null, Vec3? footL = null, EyeState eyes = EyeState.Open, MouthState mouth = MouthState.Closed, bool ahead = false, bool visible = true, bool over = false)
+        => new()
+        {
+            Lean = lean,
+            Crouch = crouch,
+            HandR = hand,
+            HandL = other ?? V(0f, -4.5f, 0.5f),
+            ToolDir = tool,
+            ToolVisible = visible,
+            ToolBehind = behind,
+            Ahead = ahead,
+            ArmOver = over,
+            FootR = footR ?? V(1f, 0f),
+            FootL = footL ?? V(-1f, 0f),
+            Eyes = eyes,
+            Mouth = mouth,
+            HeadF = lean * 0.3f,
+        };
+
+    private Pose[] Idle()
+        => [new Pose(), new Pose { HeadU = -1f, HandR = V(0f, -4.5f), HandL = V(0f, -4.5f) }];
+
+    private Pose[] Walk()
+    {
+        Pose[] frames = new Pose[6];
+
+        for (int i = 0; i < 6; i++)
+        {
+            float phi = i * MathF.PI / 3f;
+            float c = MathF.Cos(phi);
+            float sn = MathF.Sin(phi);
+
+            frames[i] = new Pose
+            {
+                FootR = V(3f * c, 2f * MathF.Max(0f, -sn)),
+                FootL = V(-3f * c, 2f * MathF.Max(0f, sn)),
+                HandR = V(-3.2f * c, -5f + (0.5f * MathF.Abs(c)), 0.3f * MathF.Abs(c)),
+                HandL = V(3.2f * c, -5f + (0.5f * MathF.Abs(c)), 0.3f * MathF.Abs(c)),
+                Crouch = i % 3 == 0 ? 1f : 0f,
+                Sway = 1.2f * MathF.Cos(phi - 0.8f),
+            };
+        }
+
+        return frames;
+    }
+
+    private Pose[] Hoe()
+        =>
+        [
+            Swing(-1f, 0f, V(-0.5f, 4.5f), V(-0.3f, 1f), V(0.5f, 3.5f, 0.5f), true),
+            Swing(0f, 0f, V(1.5f, 3.5f), V(0.6f, 1f), V(1.5f, 2.5f, 0.5f)),
+            Swing(1.5f, 0f, V(3.2f, 0.5f), V(1f, 0.1f), V(3f, -0.5f, 0.5f)),
+            Swing(2f, 1f, V(3.8f, -2f), V(1f, -1f), V(3.5f, -2.5f, 0.5f)) with { HeadU = -1f },
+            Swing(1f, 0f, V(2.5f, -1f), V(1f, 0.2f), V(2.5f, -1.5f, 0.5f)),
+        ];
+
+    private Pose[] Axe()
+        =>
+        [
+            Swing(-1f, 0f, V(-1f, 4.5f), V(-1f, 0.8f), V(0f, 3f, 0.5f), true),
+            Swing(-1.5f, 0f, V(-2f, 3.5f), V(-1f, 0.2f), V(-0.5f, 2.5f, 0.5f), true),
+            Swing(1f, 0f, V(2f, 3f), V(0.9f, 0.7f), V(2.5f, 2f, 0.5f)),
+            Swing(2f, 1f, V(3.5f, -1f), V(1f, -0.8f), V(3.5f, -1.5f, 0.5f)) with { HeadU = -1f },
+            Swing(1f, 0f, V(2f, -0.5f), V(1f, 0f), V(2f, -1.5f, 0.5f)),
+        ];
+
+    private Pose[] Pickaxe()
+        =>
+        [
+            Swing(0f, 0f, V(0f, 4.5f), V(0.3f, 1f), V(0.5f, 3.5f, 0.5f)),
+            Swing(-1f, 0f, V(-1f, 5.2f), V(-0.8f, 1f), V(-0.5f, 4.2f, 0.5f), true),
+            Swing(1f, 0f, V(2f, 3.5f), V(1f, 0.6f), V(2.5f, 2.5f, 0.5f)),
+            Swing(2f, 1f, V(3.5f, -1.5f), V(1f, -1f), V(3.5f, -2f, 0.5f)) with { HeadU = -1f },
+            Swing(1f, 0f, V(2.5f, 0f), V(1f, 0.5f), V(2.5f, -1f, 0.5f)),
+        ];
+
+    private Pose[] Water()
+        =>
+        [
+            Swing(0.5f, 0f, V(3f, -1f), V(1f, 0.2f)),
+            Swing(1f, 0f, V(3.5f, -0.5f), V(1f, -0.6f)),
+            Swing(1f, 0f, V(3.5f, 0f), V(0.8f, -1.4f)),
+            Swing(0.5f, 0f, V(3f, -1f), V(1f, -0.5f)),
+        ];
+
+    private Pose[] SlashA()
+        =>
+        [
+            Swing(-1f, 0f, V(-1f, 3.5f, 1f), V(-0.5f, 1f, 0.3f), behind: true),
+            Swing(0f, 0f, V(2f, 2.5f, 1.5f), V(1f, 0.8f, 0.3f)),
+            Swing(2f, 0f, V(4f, 0.5f, -1f), V(1f, 0f, -0.6f), footR: V(2f, 0f), footL: V(-2f, 0f)),
+            Swing(1.5f, 0f, V(3.5f, -1f, -2.5f), V(0.8f, -0.5f, -1f), footR: V(2f, 0f), footL: V(-2f, 0f)),
+            Swing(0.5f, 0f, V(2f, -2.5f, 0f), V(0.5f, -1f, 0f)),
+        ];
+
+    private Pose[] SlashB()
+        =>
+        [
+            Swing(0.5f, 0f, V(2f, 0.5f, -2.5f), V(0.8f, 0.2f, -1f)),
+            Swing(1f, 0f, V(3f, 1f, -1f), V(1f, 0.4f, -0.5f)),
+            Swing(2f, 0f, V(4f, 0.5f, 1.5f), V(1f, 0.2f, 0.8f), footR: V(2f, 0f), footL: V(-2f, 0f)),
+            Swing(1.5f, 0f, V(2.5f, 0.5f, 3.5f), V(0.3f, 0.5f, 1f), footR: V(2f, 0f), footL: V(-2f, 0f)),
+            Swing(0.5f, 0f, V(1.5f, -2f, 1f), V(0.5f, -0.5f, 0.5f)),
+        ];
+
+    private Pose[] Thrust()
+        =>
+        [
+            Swing(-1f, 0f, V(-1.5f, -0.5f, 0.5f), V(1f, 0.1f), V(1.5f, -0.5f, -1f), footR: V(1.5f, 0f), footL: V(-2f, 0f)),
+            Swing(1f, 0f, V(2f, -0.5f, 0.5f), V(1f, 0.1f), V(3f, -0.5f, -1f), footR: V(2f, 0f), footL: V(-2f, 0f)),
+            Swing(2.5f, 0f, V(4.5f, -0.5f, 0.5f), V(1f, 0.1f), V(4.5f, -0.5f, -1f), footR: V(2.5f, 0f), footL: V(-2.5f, 0f)),
+            Swing(1f, 0f, V(2f, -0.5f, 0.5f), V(1f, 0.1f), V(3f, -0.5f, -1f), footR: V(1.5f, 0f), footL: V(-1.5f, 0f)),
+        ];
+
+    private Pose[] Hammer()
+        =>
+        [
+            Swing(-0.5f, 1f, V(-0.5f, 3.5f), V(-0.3f, 1f), V(0.5f, 3f, 0.5f), true),
+            Swing(-1.5f, 0f, V(-0.5f, 5f), V(-0.2f, 1f), V(0f, 4.5f, 0.5f), true),
+            Swing(1.5f, 0f, V(3f, 2f), V(1f, 0.5f), V(3f, 1f, 0.5f)),
+            Swing(3f, 2f, V(4f, -2f), V(1f, -1f), V(4f, -2.5f, 0.5f), footR: V(1.5f, 0f), footL: V(-1.5f, 0f)) with { HeadU = -1f },
+            Swing(2.5f, 1f, V(4f, -2f), V(1f, -1f), V(4f, -2.5f, 0.5f), footR: V(1.5f, 0f), footL: V(-1.5f, 0f)),
+        ];
+
+    private Pose[] Bow()
+        =>
+        [
+            Archer(1f, true, 0f, V(5f, 1.5f, 2.2f), V(4.5f, 1.5f, 0.5f)),
+            Archer(4f, true, 0.5f, V(5f, 1.5f, 2.2f), V(1.5f, 2f, 0.5f)),
+            Archer(0f, false, -0.5f, V(5f, 1.8f, 2.2f), V(0.5f, 2.5f, 2f)),
+            Archer(0f, false, 0f, V(3.5f, -0.5f, 1.5f), V(2f, -3f, 0.5f)),
+        ];
+
+    private Pose Archer(float draw, bool arrow, float lean, Vec3 bow, Vec3 cord)
+        => new()
+        {
+            Lean = lean,
+            HandR = bow,
+            HandL = cord,
+            Prop = Prop.Bow,
+            Draw = draw,
+            Arrow = arrow,
+            FootR = V(1f, 0f),
+            FootL = V(-1f, 0f),
+            HeadF = lean * 0.3f,
+            Eyes = draw > 2f ? EyeState.Closed : EyeState.Open,
+        };
+
+    private Pose[] Net()
+        =>
+        [
+            Swing(-0.5f, 0f, V(-1f, 3f, 1.5f), V(-0.5f, 1f, 0.5f), behind: true),
+            Swing(1f, 0f, V(3f, 1.5f, 0f), V(1f, 0.8f, 0f)),
+            Swing(2f, 1f, V(4f, -2f, -1f), V(1f, -0.8f, -0.2f)),
+            Swing(1f, 0f, V(2.5f, 0f, 0.5f), V(1f, 0.4f, 0.2f)),
+        ];
+
+    private Pose[] Cast()
+        =>
+        [
+            Swing(-1f, 0f, V(-1.5f, 3.5f), V(-0.8f, 1f), V(-0.5f, 2.5f, 0.5f), true),
+            Swing(0f, 0f, V(1f, 4f), V(0.8f, 1f), V(1.5f, 3f, 0.5f)),
+            Swing(1.5f, 0f, V(3f, 2.5f), V(1f, 0.7f), V(3f, 1.5f, 0.5f)),
+            Swing(1f, 0f, V(3f, 1f), V(1f, 0.8f), V(2.5f, -0.5f, 0.5f)),
+        ];
+
+    private Pose[] Wait()
+        =>
+        [
+            Swing(0.5f, 0f, V(3f, 0.5f), V(1f, 0.9f), V(2f, -1f, 0.5f)),
+            Swing(0.5f, 0f, V(3f, 1.4f), V(1f, 1.2f), V(2f, -1f, 0.5f), eyes: EyeState.Closed),
+        ];
+
+    private Pose[] Reel()
+    {
+        Vec3[] crank = [V(2.5f, 0.5f), V(3.5f, -0.5f), V(2.5f, -1.5f), V(1.5f, -0.5f)];
+        Vec3[] rod = [V(1f, 0.9f), V(1f, 0.7f), V(1f, 0.8f), V(1f, 1f)];
+
+        return [.. Enumerable.Range(0, 4).Select(i => Swing(1f, 0f, crank[i], rod[i], V(3.5f, 0.5f, 0.5f)))];
+    }
+
+    private Pose[] Catch()
+        =>
+        [
+            Swing(0.5f, 0f, V(2f, 1.5f), V(0.15f, 1f), V(2f, 1f, 0.5f), mouth: MouthState.Open),
+            Swing(0f, 0f, V(1f, 5f, 0.5f), V(0.15f, 1f), V(1f, 4.5f, 0.5f), eyes: EyeState.Happy, mouth: MouthState.Smile),
+            Swing(0f, 0f, V(1.5f, 4.2f, 0.5f), V(0.15f, 1f), V(1.5f, 3.7f, 0.5f), eyes: EyeState.Happy, mouth: MouthState.Smile),
+        ];
+
+    private Pose[] Eat()
+        =>
+        [
+            Swing(0f, 0f, V(1.5f, -5f, -0.5f), V(0.15f, 1f), V(1.5f, -4.5f, 0f), ahead: true),
+            Swing(0f, 0f, V(1f, 3.8f, -3.5f), V(0.15f, 1f), V(0f, -4.5f, 0.5f), mouth: MouthState.Open, visible: false, over: true),
+            Swing(0f, 0f, V(1f, 3.6f, -3.5f), V(0.15f, 1f), V(0f, -4.5f, 0.5f), eyes: EyeState.Happy, visible: false, over: true),
+            Swing(0f, 0f, V(1.5f, -5f, -0.5f), V(0.15f, 1f), V(1.5f, -4.5f, 0f), eyes: EyeState.Happy, mouth: MouthState.Smile, ahead: true),
+        ];
+
+    private Pose[] Use()
+        =>
+        [
+            Swing(0.5f, 0f, V(1.5f, -5f, 1f), V(0.15f, 1f), ahead: true),
+            Swing(1f, 0f, V(2.5f, -4.8f, 1.5f), V(0.15f, 1f), ahead: true),
+            Swing(0.5f, 0f, V(2f, -5f, 1f), V(0.15f, 1f), ahead: true),
+        ];
+
+    private Pose[] Pickup()
+        =>
+        [
+            new Pose { Lean = 2f, Crouch = 2f, HandR = V(3f, -3.5f), HandL = V(2.5f, -3f, 0.5f), FootR = V(1.5f, 0f, 0.5f), FootL = V(-1.5f, 0f, 0.5f), HeadF = 0.5f },
+            new Pose { Lean = 2.5f, Crouch = 3f, HandR = V(3.5f, -5f), HandL = V(3f, -5f, 0.5f), FootR = V(1.5f, 0f, 1f), FootL = V(-1.5f, 0f, 1f), HeadF = 0.5f },
+            new Pose { Lean = 1f, Crouch = 1f, HandR = V(2f, -2f), HandL = V(1f, -3f, 0.5f), FootR = V(1f, 0f), FootL = V(-1f, 0f) },
+        ];
+
+    private Pose[] Play()
+    {
+        Vec3[] strum = [V(1f, -3.5f, -2f), V(1f, -2f, -2f), V(1f, -3.5f, -2f), V(1f, -2.5f, -2f)];
+
+        return
+        [
+            .. Enumerable.Range(0, 4).Select(i => new Pose
+            {
+                Prop = Prop.Lute,
+                HandR = strum[i],
+                HandL = V(2f, 0.5f, 2.5f),
+                HeadU = i % 2 == 0 ? 0f : -0.5f,
+                Eyes = i % 2 == 0 ? EyeState.Open : EyeState.Happy,
+                Mouth = MouthState.Smile,
+                Crouch = i % 2 == 0 ? 0f : 0.5f,
+            }),
+        ];
+    }
+
+    private Pose[] Gift()
+        =>
+        [
+            Swing(0f, 0f, V(1.5f, -5f, -2f), V(0.15f, 1f), V(1.5f, -5f, -2f), mouth: MouthState.Smile, ahead: true),
+            Swing(0.5f, 0f, V(3f, -4.5f, -3f), V(0.15f, 1f), V(3f, -4.5f, -3f), mouth: MouthState.Smile, ahead: true),
+            Swing(0.5f, 0f, V(3.5f, -4.2f, -3.6f), V(0.15f, 1f), V(3.5f, -4.2f, -3.6f), eyes: EyeState.Happy, mouth: MouthState.Smile, ahead: true),
+        ];
+
+    private Pose[] Hurt()
+        =>
+        [
+            new Pose { Lean = -2f, HeadF = -1.5f, HandR = V(-0.5f, -3.5f, 2.5f), HandL = V(-0.5f, -3.5f, 2.5f), FootR = V(-1.5f, 1f), FootL = V(1f, 0f), Eyes = EyeState.Closed, Mouth = MouthState.Open },
+            new Pose { Lean = -1f, HeadF = -0.5f, HandR = V(0f, -4f, 1.5f), HandL = V(0f, -4f, 1.5f), FootR = V(-1f, 0f), FootL = V(0.5f, 0f), Eyes = EyeState.Closed, Mouth = MouthState.Open },
+        ];
+
+    private Pose[] Down()
+        =>
+        [
+            new Pose { Crouch = 1f, HeadU = -1f, Eyes = EyeState.Dazed, Mouth = MouthState.Open, HandR = V(-0.5f, -5f, 1f), HandL = V(-0.5f, -5f, 1f), FootR = V(0f, 0f, 0.5f), FootL = V(0f, 0f, 0.5f) },
+            new Pose { Crouch = 1f, HeadU = -2f, Eyes = EyeState.Dazed, Mouth = MouthState.Closed, HandR = V(-0.5f, -5f, 1.4f), HandL = V(-0.5f, -5f, 1.4f), FootR = V(0f, 0f, 0.5f), FootL = V(0f, 0f, 0.5f) },
+        ];
+
+    private Pose[] Sleep()
+        =>
+        [
+            new Pose { Crouch = 1f, HeadU = -1f, Eyes = EyeState.Closed, Mouth = MouthState.Closed, HandR = V(0f, -5f, 0.8f), HandL = V(0f, -5f, 0.8f), FootR = V(0f, 0f, 0.5f), FootL = V(0f, 0f, 0.5f) },
+            new Pose { Crouch = 1f, HeadU = -1.5f, Eyes = EyeState.Closed, Mouth = MouthState.Smile, HandR = V(0f, -5f, 1.1f), HandL = V(0f, -5f, 1.1f), FootR = V(0f, 0f, 0.5f), FootL = V(0f, 0f, 0.5f) },
+        ];
+
+    private Pose[] Swim()
+    {
+        Vec3[] reach = [V(3f, 1f, 0.5f), V(1f, 2.5f, 1.5f), V(-2f, -1f, 0.5f), V(0f, -0.5f, 1f)];
+        Vec3[] other = [V(-2f, -1f, 0.5f), V(0f, -0.5f, 1f), V(3f, 1f, 0.5f), V(1f, 2.5f, 1.5f)];
+
+        return [.. Enumerable.Range(0, 4).Select(i => new Pose { Mode = BodyMode.Swimming, Crouch = 4f + (i % 2), HandR = reach[i], HandL = other[i], Lean = 1f, Mouth = i == 1 ? MouthState.Open : MouthState.Closed, Phase = i })];
+    }
+
+    private Pose[] Soak()
+        =>
+        [
+            new Pose { Mode = BodyMode.Soaking, Crouch = 5f, HandR = V(0.5f, -1f, 3f), HandL = V(0.5f, -1f, 3f), Eyes = EyeState.Closed, Mouth = MouthState.Smile },
+            new Pose { Mode = BodyMode.Soaking, Crouch = 6f, HandR = V(0.5f, -1.5f, 3.5f), HandL = V(0.5f, -1.5f, 3.5f), Eyes = EyeState.Closed, Mouth = MouthState.Smile },
+        ];
+
+    private Pose[] Ride()
+        => [.. Enumerable.Range(0, 4).Select(i => new Pose
+        {
+            Crouch = i % 2 == 0 ? 4f : 3f,
+            FootR = V(4f, 1f, 3f),
+            FootL = V(3.5f, 1f, 3f),
+            HandR = V(2f, -2.5f, 0f),
+            HandL = V(2f, -2.5f, 0f),
+            Sway = i < 2 ? 1f : -1f,
+            Lean = 0.5f,
+        })];
+
+    private Pose[] Wave()
+    {
+        Vec3[] arm = [V(0.5f, 4.6f, 1f), V(0.5f, 4f, 2.2f), V(0.5f, 3.2f, 3.4f), V(0.5f, 4f, 2.2f)];
+        Vec3[] profile = [V(4.6f, 3f), V(4.9f, 2.2f), V(5.2f, 1.4f), V(4.9f, 2.2f)];
+
+        return [.. Enumerable.Range(0, 4).Select(i => new Pose { HandR = arm[i], ProfileR = profile[i], ArmOver = true, Eyes = EyeState.Open, Mouth = MouthState.Smile, HeadU = i % 2 == 0 ? 0f : -0.5f, Lean = i == 2 ? 0.5f : 0f })];
+    }
+
+    private Pose[] Cheer()
+        =>
+        [
+            Cheering(V(0f, 4.4f, 3f), V(4.6f, 3f), 1f, MouthState.Open, V(0f, 0f, 0.5f), V(0f, 0f, 0.5f)),
+            Cheering(V(0f, 5.2f, 3.2f), V(5.2f, 1.4f), -2f, MouthState.Open, V(0.5f, 2f, 0.5f), V(-0.5f, 2f, 0.5f)),
+            Cheering(V(0f, 4.4f, 3f), V(4.6f, 3f), 1f, MouthState.Smile, V(0f, 0f, 0.5f), V(0f, 0f, 0.5f)),
+            Cheering(V(0f, 5.2f, 3.2f), V(5.2f, 1.4f), -2f, MouthState.Open, V(-0.5f, 2f, 0.5f), V(0.5f, 2f, 0.5f)),
+        ];
+
+    private Pose Cheering(Vec3 hand, Vec3 profile, float crouch, MouthState mouth, Vec3 footR, Vec3 footL)
+        => new() { HandR = hand, HandL = hand, ProfileR = profile, ProfileL = profile, ArmOver = true, Mouth = mouth, Eyes = EyeState.Happy, Crouch = crouch, FootR = footR, FootL = footL };
+}

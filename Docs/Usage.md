@@ -4,7 +4,7 @@ The player guide.
 
 ## Starting a settlement
 
-On the title screen, type your name, then choose **New settlement** or **Continue** a save (newest first, scroll for older ones). **Let friends join** decides whether others can connect, **Music** turns the music on or off, and the **AI storyteller** button cycles through `Off`, `Claude`, `Codex` and `Local`.
+On the title screen, type your name, make your character (the first game on a computer asks for one), then choose **New settlement** or **Continue** a save (newest first, scroll for older ones). **Let friends join** decides whether others can connect, **Music** turns the music on or off, and the **AI storyteller** button cycles through `Off`, `Claude`, `Codex` and `Local`.
 
 You begin on day 1 of spring with a tent, 500g, a hoe, watering can, axe, pickaxe, sword and fishing rod, 15 parsnip seeds and 3 bread. A first-days routine:
 
@@ -14,6 +14,12 @@ You begin on day 1 of spring with a tent, 500g, a hoe, watering can, axe, pickax
 4. Sleep in your bed to end the day.
 
 The game saves when a day ends and when you leave through **Save and quit to the main menu** or close the window. Closing it any other way loses the current day. If a save cannot be written (a full disk, a folder without write access), the game says so and carries on.
+
+## Your character
+
+The creator opens before the first game on a computer, and again whenever you press **Character** beside your name on the title screen. A preview turns through the four ways to face while you choose gender (feminine, masculine or neutral), build (slim, average or broad), skin tone, hairstyle and colour, eye colour, facial hair, top and its colour, bottom and its colour, shoes and their colour, and an accessory (glasses, freckles, a headband, a scarf or an eye patch). The `<` and `>` buttons step through a style's names and a swatch picks a colour. **Randomize** makes a new pleasant look (never clothes in the colour of the skin, hair in the colour of the top, or a top and bottom of one colour), the buttons under the preview (idle, walk, hoe, axe, pickaxe, sword, bow, fishing, wave) play how the look moves, and **Done** keeps it. The arrow keys and Enter, or a gamepad's stick and A, walk the buttons; the mouse takes them back. A dress covers the legs, so the bottom is not seen with it.
+
+The look is kept with the computer's settings and goes into every game that does not know your character yet. A character already in a game keeps the look they have there. At home, **Change appearance** on the pack page opens the same controls as a wardrobe; **Apply** changes how you look for everyone at once, and can be done again after a moment. A dyed outfit still tints the top, and children take their colouring from their parents.
 
 ## Controls
 
@@ -39,6 +45,8 @@ The game saves when a day ends and when you leave through **Save and quit to the
 | Reel in a fish | Hold Space, C, E, X, left or right button | Hold X or A |
 
 On the title screen and in a game's menus and talks, a gamepad moves with the D-pad or left stick and presses with A; typing needs a keyboard. In a game, B closes, the shoulder buttons switch between Pack, Craft, Journal, Calendar, Build and Map, and the right stick scrolls a page. Holding the use button keeps swinging a tool. The map shows the area you are in, with players, villagers, animals and the ways out.
+
+Everyone is drawn doing what they do: each tool has its own swing, swords alternate two strokes, spears thrust and hammers smash, the bow is drawn and loosed, a cast, a wait and a reel are different poses, and eating, picking, gifts and songs, being hit, lying down, soaking, swimming in the reef and riding all have their own movement. The wave and cheer gestures are acted out too.
 
 ## A day
 
@@ -485,8 +493,6 @@ Wear a hat from the pack and take it off there. It is worn alongside a ring, and
 - The wardens' tallies send a slime cap, bat hood, skull mask and frog hat.
 - Teasel teaches the linen sun hat (3 bolts of linen, 5 fiber) and the woolly cap (1 cloth, 5 fiber), sewn at a workbench.
 - Halvard teaches the oilskin hat (1 cloth, 3 lamp oil, 5 fiber), sewn at a workbench, and his errand gives a keeper's cap.
-
-Each new farmer arrives with one of eight looks that nobody else wears. At home, **Change look** on the pack page tries the next one.
 
 Beside it, **Change floor** and **Change walls** step through six floors and six walls for the home, tent included (where the first floor is the bare earth), at no cost. The choice is shared by everyone and stays as the home grows.
 
@@ -942,7 +948,7 @@ To hand something to a friend, hold it and interact with them where there is not
 2. A friend enters an address under **Join a friend**, such as `192.168.1.20`, and presses **Join**.
 3. Across the internet, forward UDP port 24680 to the host, or use a VPN that puts everyone on one network. Allow the port through the host's firewall.
 
-A character belongs to its name and the computer it was made on: join from there with the same name to get it back. Coming back after a dropped connection takes the character straight back, even before the host has noticed. Someone else using that name gets a new character with a number after the name. A new character always has the tools, but the seeds and bread come only with a computer's first character in a settlement, and only to its first eight characters.
+A character belongs to its name and the computer it was made on, and a friend joining sees the look they chose in their own creator: join from there with the same name to get it back. Coming back after a dropped connection takes the character straight back, even before the host has noticed. Someone else using that name gets a new character with a number after the name. A new character always has the tools, but the seeds and bread come only with a computer's first character in a settlement, and only to its first eight characters.
 
 There are no passwords and the connection is not encrypted, so only let people you trust reach the port. Everyone needs the same version of the game.
 

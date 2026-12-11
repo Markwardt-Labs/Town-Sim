@@ -1,0 +1,524 @@
+namespace Markwardt.TownSim;
+
+/// <summary>Tests that the character painter makes complete, deterministic strips for every animation.</summary>
+internal sealed class CharactersPainterTests(Node testScene) : TestClass(testScene)
+{
+    private readonly CharacterPainter painter = new();
+    private readonly Appearance appearance = new();
+
+    /// <summary>The catalog has every animation with the frame count, rate and looping it was specified with.</summary>
+    [Test]
+    public void CatalogMatchesTheSpecification()
+    {
+        (string Name, int Frames, float Fps, bool Loops)[] expected =
+        [
+            ("idle", 2, 2f, true), ("walk", 6, 11f, true), ("hoe", 5, 0f, false), ("water", 4, 0f, false), ("axe", 5, 0f, false), ("pickaxe", 5, 0f, false),
+            ("slash_a", 5, 0f, false), ("slash_b", 5, 0f, false), ("thrust", 4, 0f, false), ("hammer", 5, 0f, false), ("bow", 4, 0f, false), ("net", 4, 0f, false),
+            ("cast", 4, 0f, false), ("wait", 2, 2f, true), ("reel", 4, 8f, true), ("catch", 3, 0f, false), ("eat", 4, 0f, false), ("use", 3, 0f, false),
+            ("pickup", 3, 0f, false), ("play", 4, 6f, true), ("gift", 3, 0f, false), ("hurt", 2, 0f, false), ("down", 2, 2f, true), ("sleep", 2, 1f, true),
+            ("swim", 4, 6f, true), ("soak", 2, 1f, true), ("ride", 4, 8f, true), ("wave", 4, 6f, true), ("cheer", 4, 6f, true),
+        ];
+
+        painter.Animations.Count.ShouldBe(expected.Length);
+
+        foreach ((string name, int frames, float fps, bool loops) in expected)
+        {
+            AnimationInfo info = painter.Find(name).ShouldNotBeNull();
+            info.Frames.ShouldBe(frames);
+            info.Loops.ShouldBe(loops);
+            info.Fps.ShouldBeGreaterThan(0f);
+
+            if (loops)
+            {
+                info.Fps.ShouldBe(fps);
+            }
+        }
+    }
+
+    /// <summary>An unknown name has no animation, and painting it gives idle.</summary>
+    [Test]
+    public void UnknownAnimationFallsBackToIdle()
+    {
+        painter.Find("nonsense").ShouldBeNull();
+        CharacterStrip strip = painter.Paint(appearance, "nonsense");
+        strip.Info.Name.ShouldBe("idle");
+        strip.Pixels.ShouldBe(painter.Paint(appearance, "idle").Pixels);
+    }
+
+    /// <summary>Every strip is the right size and has an anchor for every direction and frame.</summary>
+    [Test]
+    public void EveryStripHasTheRightShape()
+    {
+        foreach (AnimationInfo info in painter.Animations)
+        {
+            CharacterStrip strip = painter.Paint(appearance, info.Name);
+            strip.Info.Name.ShouldBe(info.Name);
+            strip.Frames.ShouldBe(info.Frames);
+            strip.Pixels.Length.ShouldBe(info.Frames * 16 * 4 * 32 * 4);
+            strip.Anchors.Length.ShouldBe(4 * info.Frames);
+        }
+    }
+
+    /// <summary>Painting the same thing twice gives the same pixels.</summary>
+    [Test]
+    public void PaintingIsDeterministic()
+    {
+        Appearance other = new() { Gender = Gender.Feminine, Hair = 14, HairColor = 9, Top = 11, Accessory = 4 };
+
+        foreach (AnimationInfo info in painter.Animations)
+        {
+            CharacterStrip a = painter.Paint(other, info.Name);
+            CharacterStrip b = new CharacterPainter().Paint(other, info.Name);
+            a.Pixels.ShouldBe(b.Pixels);
+            a.Anchors.ShouldBe(b.Anchors);
+        }
+    }
+
+    /// <summary>Every pixel is either clear or solid, the figure is there in every cell, and the bottom row of the cell stays free for a shadow.</summary>
+    [Test]
+    public void CellsAreCleanAndFilled()
+    {
+        foreach (AnimationInfo info in painter.Animations)
+        {
+            CharacterStrip strip = painter.Paint(appearance, info.Name);
+            int width = strip.Frames * 16;
+
+            for (int dir = 0; dir < 4; dir++)
+            {
+                for (int frame = 0; frame < strip.Frames; frame++)
+                {
+                    int solid = 0;
+
+                    for (int y = 0; y < 32; y++)
+                    {
+                        for (int x = 0; x < 16; x++)
+                        {
+                            byte alpha = strip.Pixels[((((dir * 32) + y) * width) + (frame * 16) + x) * 4 + 3];
+                            (alpha is 0 or 255).ShouldBeTrue($"{info.Name} has a half transparent pixel");
+                            solid += alpha == 255 ? 1 : 0;
+
+                            if (y == 31)
+                            {
+                                alpha.ShouldBe((byte)0, $"{info.Name} draws on the slack row");
+                            }
+                        }
+                    }
+
+                    solid.ShouldBeGreaterThan(60, $"{info.Name} direction {dir} frame {frame} is nearly empty");
+                }
+            }
+        }
+    }
+
+    /// <summary>The left strip is the right strip turned around, cell for cell.</summary>
+    [Test]
+    public void LeftIsTheMirrorOfRight()
+    {
+        foreach (AnimationInfo info in painter.Animations)
+        {
+            CharacterStrip strip = painter.Paint(new Appearance { Hair = 13, Accessory = 6 }, info.Name);
+            int width = strip.Frames * 16;
+
+            for (int frame = 0; frame < strip.Frames; frame++)
+            {
+                for (int y = 0; y < 32; y++)
+                {
+                    for (int x = 0; x < 16; x++)
+                    {
+                        int left = ((((((int)Direction.Left * 32) + y) * width) + (frame * 16) + x) * 4);
+                        int right = ((((((int)Direction.Right * 32) + y) * width) + (frame * 16) + (15 - x)) * 4);
+                        strip.Pixels.AsSpan(left, 4).SequenceEqual(strip.Pixels.AsSpan(right, 4)).ShouldBeTrue($"{info.Name} frame {frame} is not mirrored at {x},{y}");
+                    }
+                }
+
+                FrameAnchors l = strip.Anchors[((int)Direction.Left * strip.Frames) + frame];
+                FrameAnchors r = strip.Anchors[((int)Direction.Right * strip.Frames) + frame];
+                l.HeadX.ShouldBe(15 - r.HeadX);
+                l.HandX.ShouldBe(15 - r.HandX);
+                l.HandY.ShouldBe(r.HandY);
+                l.ToolVisible.ShouldBe(r.ToolVisible);
+                l.ToolBehind.ShouldBe(r.ToolBehind);
+            }
+        }
+    }
+
+    /// <summary>Anchors lie inside the cell and angles are in a sane range.</summary>
+    [Test]
+    public void AnchorsAreInsideTheCell()
+    {
+        foreach (AnimationInfo info in painter.Animations)
+        {
+            foreach (Appearance who in new[] { appearance, new Appearance { Child = true }, new Appearance { Gender = Gender.Masculine, Build = Build.Broad } })
+            {
+                foreach (FrameAnchors a in painter.Paint(who, info.Name).Anchors)
+                {
+                    a.HeadX.ShouldBeInRange(0, 15);
+                    a.HeadY.ShouldBeInRange(0, 31);
+                    a.HandX.ShouldBeInRange(0, 15);
+                    a.HandY.ShouldBeInRange(0, 31);
+                    a.ToolAngle.ShouldBeInRange(-180f, 180f);
+                }
+            }
+        }
+    }
+
+    /// <summary>The hat anchor sits on the head and the child's head is lower than an adult's.</summary>
+    [Test]
+    public void HeadAnchorFollowsTheBody()
+    {
+        FrameAnchors adult = painter.Paint(appearance, "idle").Anchors[0];
+        FrameAnchors child = painter.Paint(new Appearance { Child = true }, "idle").Anchors[0];
+        adult.HeadX.ShouldBe(8);
+        child.HeadY.ShouldBeGreaterThan(adult.HeadY);
+        painter.Paint(appearance, "soak").Anchors[0].HeadY.ShouldBeGreaterThan(adult.HeadY);
+    }
+
+    /// <summary>Tool animations show the held tool and sweep it through a believable arc; idle shows none.</summary>
+    [Test]
+    public void ToolAnimationsSweepTheTool()
+    {
+        painter.Paint(appearance, "idle").Anchors.ShouldAllBe(a => !a.ToolVisible);
+        painter.Paint(appearance, "walk").Anchors.ShouldAllBe(a => !a.ToolVisible);
+
+        foreach (string name in new[] { "hoe", "water", "axe", "pickaxe", "slash_a", "slash_b", "thrust", "hammer", "net", "cast", "wait", "reel" })
+        {
+            CharacterStrip strip = painter.Paint(appearance, name);
+            FrameAnchors[] side = [.. strip.Anchors.Skip((int)Direction.Right * strip.Frames).Take(strip.Frames)];
+            side.ShouldAllBe(a => a.ToolVisible, name);
+            (side.Max(a => a.ToolAngle) - side.Min(a => a.ToolAngle) > 5f || side.Max(a => a.HandX) - side.Min(a => a.HandX) >= 1 || side.Max(a => a.HandY) - side.Min(a => a.HandY) >= 1).ShouldBeTrue(name + " never moves its tool");
+        }
+
+        FrameAnchors[] axe = [.. painter.Paint(appearance, "axe").Anchors.Skip((int)Direction.Right * 5).Take(5)];
+        axe[0].ToolBehind.ShouldBeTrue();
+        axe[3].ToolBehind.ShouldBeFalse();
+        axe[3].HandX.ShouldBeGreaterThan(axe[0].HandX);
+    }
+
+    /// <summary>Held items in use, gift and eat hang at the hip, out of the face in the front view, and the bow is a drawn prop, never an icon over the face.</summary>
+    [Test]
+    public void HeldItemsStayOffTheFace()
+    {
+        ToolGrip held = painter.Grip("parsnip");
+        int mouthRow = 4 + 9;
+
+        foreach (string name in new[] { "use", "gift", "eat" })
+        {
+            CharacterStrip strip = painter.Paint(appearance, name);
+
+            for (int direction = 0; direction < 4; direction++)
+            {
+                for (int frame = 0; frame < strip.Frames; frame++)
+                {
+                    FrameAnchors anchor = strip.Anchors[(direction * strip.Frames) + frame];
+
+                    if (anchor.ToolVisible && (Direction)direction != Direction.Up)
+                    {
+                        (anchor.HandY - held.Y).ShouldBeGreaterThanOrEqualTo(mouthRow, $"{name} direction {direction} frame {frame} holds the item over the face");
+                    }
+                }
+            }
+        }
+
+        CharacterStrip bow = painter.Paint(appearance, "bow");
+        bow.Anchors.ShouldAllBe(a => !a.ToolVisible);
+        painter.Paint(appearance, "gift").Anchors.Count(a => a.ToolVisible).ShouldBe(12);
+        painter.Paint(appearance, "use").Anchors.Skip((int)Direction.Up * 3).Take(3).ShouldAllBe(a => a.ToolBehind);
+    }
+
+    /// <summary>The bow draws back and lets go, so every frame of its side view is a different picture.</summary>
+    [Test]
+    public void TheBowDrawsAndReleases()
+    {
+        CharacterStrip bow = painter.Paint(appearance, "bow");
+        byte[][] side = [.. Enumerable.Range(0, 4).Select(f => Cell(bow, (int)Direction.Right, f))];
+
+        side.Select(Convert.ToBase64String).Distinct().Count().ShouldBe(4);
+    }
+
+    /// <summary>A wave moves the raised hand a clear distance from side to side while the arm stays out of the face, and a cheer raises both arms.</summary>
+    [Test]
+    public void WavingSweepsTheHand()
+    {
+        CharacterStrip wave = painter.Paint(appearance, "wave");
+        int[] xs = [.. Enumerable.Range(0, 4).Select(f => wave.Anchors[((int)Direction.Down * 4) + f].HandX)];
+        int[] ys = [.. Enumerable.Range(0, 4).Select(f => wave.Anchors[((int)Direction.Down * 4) + f].HandY)];
+
+        (xs.Max() - xs.Min()).ShouldBeGreaterThanOrEqualTo(2);
+        ys.Max().ShouldBeLessThan(20);
+        wave.Anchors.ShouldAllBe(a => !a.ToolVisible);
+
+        CharacterStrip cheer = painter.Paint(appearance, "cheer");
+        cheer.Anchors.Skip((int)Direction.Down * 4).Take(4).ShouldAllBe(a => a.HandY < 17);
+    }
+
+    /// <summary>The darkest skin tones keep their eyes: the lit eye pixels stand out against the skin around them.</summary>
+    [Test]
+    public void DeepSkinKeepsReadableEyes()
+    {
+        foreach (int skin in new[] { 7, 8, 9 })
+        {
+            CharacterStrip strip = painter.Paint(new Appearance { Skin = skin }, "idle");
+            int bright = 0;
+
+            for (int y = 8; y < 16; y++)
+            {
+                for (int x = 2; x < 14; x++)
+                {
+                    int i = ((y * strip.Frames * 16) + x) * 4;
+
+                    if (strip.Pixels[i + 3] > 0 && (0.299f * strip.Pixels[i]) + (0.587f * strip.Pixels[i + 1]) + (0.114f * strip.Pixels[i + 2]) > 200f)
+                    {
+                        bright++;
+                    }
+                }
+            }
+
+            bright.ShouldBeGreaterThanOrEqualTo(4, $"skin {skin}");
+        }
+    }
+
+    /// <summary>Walking has six different frames and each drawn animation differs from idle.</summary>
+    [Test]
+    public void AnimationsActuallyAnimate()
+    {
+        CharacterStrip walk = painter.Paint(appearance, "walk");
+        HashSet<string> frames = [];
+
+        for (int frame = 0; frame < 6; frame++)
+        {
+            byte[] cell = new byte[16 * 32 * 4];
+
+            for (int y = 0; y < 32; y++)
+            {
+                Array.Copy(walk.Pixels, (((((int)Direction.Right * 32) + y) * 96) + (frame * 16)) * 4, cell, y * 16 * 4, 16 * 4);
+            }
+
+            frames.Add(Convert.ToBase64String(cell));
+        }
+
+        frames.Count.ShouldBeGreaterThan(3);
+        byte[] idle = painter.Paint(appearance, "idle").Pixels;
+
+        foreach (AnimationInfo info in painter.Animations.Where(a => a.Name != "idle"))
+        {
+            CharacterStrip strip = painter.Paint(appearance, info.Name);
+            (strip.Pixels.Length != idle.Length || !strip.Pixels.AsSpan().SequenceEqual(idle)).ShouldBeTrue(info.Name + " is just idle");
+        }
+    }
+
+    /// <summary>Different appearances give different pixels, and a dye changes the top.</summary>
+    [Test]
+    public void AppearancesDiffer()
+    {
+        byte[] baseline = painter.Paint(appearance, "idle").Pixels;
+        painter.Paint(appearance with { Skin = 6 }, "idle").Pixels.ShouldNotBe(baseline);
+        painter.Paint(appearance with { HairColor = 9 }, "idle").Pixels.ShouldNotBe(baseline);
+        painter.Paint(appearance with { Child = true }, "idle").Pixels.ShouldNotBe(baseline);
+        painter.Paint(appearance, "idle", "3c78c8").Pixels.ShouldNotBe(baseline);
+        painter.Paint(appearance, "idle", null).Pixels.ShouldBe(baseline);
+    }
+
+    /// <summary>All nine builds and genders look different, share a head size and put the hat anchor in the same place.</summary>
+    [Test]
+    public void BodiesAreDistinctYetShareASkeleton()
+    {
+        List<byte[]> looks = [];
+
+        foreach (Gender gender in Enum.GetValues<Gender>())
+        {
+            foreach (Build build in Enum.GetValues<Build>())
+            {
+                CharacterStrip strip = painter.Paint(appearance with { Gender = gender, Build = build }, "idle");
+                looks.Add(strip.Pixels);
+                strip.Anchors[0].HeadX.ShouldBe(8);
+                strip.Anchors[0].HeadY.ShouldBe(painter.Paint(appearance, "idle").Anchors[0].HeadY);
+            }
+        }
+
+        looks.Select(Convert.ToBase64String).Distinct().Count().ShouldBe(9);
+    }
+
+    /// <summary>A child is drawn shorter than an adult.</summary>
+    [Test]
+    public void ChildIsShorter()
+    {
+        (int top, int _) = Extent(painter.Paint(appearance, "idle"));
+        (int childTop, int _) = Extent(painter.Paint(appearance with { Child = true }, "idle"));
+        childTop.ShouldBeGreaterThan(top + 1);
+    }
+
+    /// <summary>Painting every animation of a character is quick.</summary>
+    [Test]
+    public void PaintingIsFast()
+    {
+        painter.Paint(appearance, "walk");
+        System.Diagnostics.Stopwatch watch = System.Diagnostics.Stopwatch.StartNew();
+
+        foreach (AnimationInfo info in painter.Animations)
+        {
+            painter.Paint(appearance with { Hair = 12 }, info.Name);
+        }
+
+        watch.ElapsedMilliseconds.ShouldBeLessThan(2500);
+    }
+
+    /// <summary>Every tool and weapon has its own grip inside its icon, and anything else is held upright.</summary>
+    [Test]
+    public void GripsFitTheIcons()
+    {
+        foreach (string item in new[] { "hoe", "axe", "pickaxe", "rod", "sword", "hoe_1", "axe_3", "pickaxe_2", "rod_2", "sword_3", "watering_can", "watering_can_2", "net", "bow", "spear", "war_hammer", "khopesh", "gladius", "obsidian_blade" })
+        {
+            ToolGrip grip = painter.Grip(item);
+            grip.X.ShouldBeInRange(0, 15);
+            grip.Y.ShouldBeInRange(0, 15);
+            grip.BaseAngle.ShouldNotBe(0f, item);
+        }
+
+        painter.Grip("sword_2").ShouldBe(painter.Grip("sword"));
+        painter.Grip("parsnip").BaseAngle.ShouldBe(0f);
+        painter.Grip("bow").ShouldNotBe(painter.Grip("sword"));
+    }
+
+    /// <summary>Knocked out and asleep are standing figures the game lays down, with no tool, closed or crossed eyes and the feet where they stand.</summary>
+    [Test]
+    public void LyingAnimationsAreStandingFigures()
+    {
+        (int top, int bottom) = Extent(painter.Paint(appearance, "idle"));
+
+        foreach (string name in new[] { "down", "sleep" })
+        {
+            CharacterStrip strip = painter.Paint(appearance, name);
+            strip.Anchors.ShouldAllBe(a => !a.ToolVisible, name);
+            (int lyingTop, int lyingBottom) = Extent(strip);
+            lyingBottom.ShouldBe(bottom, name);
+            lyingTop.ShouldBeInRange(top, top + 3);
+            Cell(strip, 0, 0).ShouldNotBe(Cell(painter.Paint(appearance, "idle"), 0, 0));
+        }
+    }
+
+    /// <summary>The walk shows its steps from the front and the back as well as the side: the legs differ from frame to frame in every view.</summary>
+    [Test]
+    public void WalkShowsLegMotionFromEveryView()
+    {
+        CharacterStrip walk = painter.Paint(appearance, "walk");
+
+        foreach (Direction direction in new[] { Direction.Down, Direction.Right, Direction.Up })
+        {
+            HashSet<string> legs = [];
+
+            for (int frame = 0; frame < 6; frame++)
+            {
+                legs.Add(Convert.ToBase64String(Cell(walk, (int)direction, frame)[(24 * 16 * 4)..]));
+            }
+
+            legs.Count.ShouldBeGreaterThanOrEqualTo(4, direction.ToString());
+        }
+    }
+
+    /// <summary>Every beard changes the lower face, none of them hides more than the jaw and neck, and the heavy ones leave the mouth to show.</summary>
+    [Test]
+    public void BeardsShadeTheJawAndLeaveTheMouth()
+    {
+        Appearance bare = appearance with { Gender = Gender.Masculine };
+        byte[] none = Cell(painter.Paint(bare, "idle"), 0, 0);
+
+        for (int beard = 1; beard < Wardrobe.Beards.Count; beard++)
+        {
+            byte[] cell = Cell(painter.Paint(bare with { Beard = beard }, "idle"), 0, 0);
+            int changed = 0;
+
+            for (int i = 0; i < cell.Length; i += 4)
+            {
+                changed += cell.AsSpan(i, 4).SequenceEqual(none.AsSpan(i, 4)) ? 0 : 1;
+            }
+
+            changed.ShouldBeGreaterThan(4, "beard " + beard);
+            changed.ShouldBeLessThan(80, "beard " + beard);
+        }
+    }
+
+    /// <summary>The outline of every hairstyle fits in the cell: nothing but outline is ever drawn on the top row, even when a jump lifts the head.</summary>
+    [Test]
+    public void HairNeverRunsOffTheTop()
+    {
+        for (int hair = 0; hair < Wardrobe.HairStyles.Count; hair++)
+        {
+            foreach (string name in new[] { "idle", "cheer", "walk" })
+            {
+                CharacterStrip strip = painter.Paint(appearance with { Hair = hair }, name);
+
+                for (int dir = 0; dir < 4; dir++)
+                {
+                    for (int frame = 0; frame < strip.Frames; frame++)
+                    {
+                        byte[] cell = Cell(strip, dir, frame);
+
+                        for (int x = 0; x < 16; x++)
+                        {
+                            if (cell[(x * 4) + 3] != 0)
+                            {
+                                new Rgba(cell[x * 4], cell[(x * 4) + 1], cell[(x * 4) + 2]).Luma.ShouldBeLessThanOrEqualTo(Ramp.Outline.Luma + 1f, $"hair {hair} {name} {dir} {frame}");
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// <summary>Long hair falls to the shoulder blades and no further, so the shirt still shows from behind.</summary>
+    [Test]
+    public void LongHairLeavesTheShirtVisible()
+    {
+        Rgba shirt = Ramp.From(Wardrobe.ClothColors[appearance.TopColor]).Mid;
+
+        foreach (int hair in new[] { 11, 12 })
+        {
+            byte[] cell = Cell(painter.Paint(appearance with { Hair = hair }, "idle"), (int)Direction.Up, 0);
+            int visible = 0;
+
+            for (int y = 20; y < 24; y++)
+            {
+                for (int x = 0; x < 16; x++)
+                {
+                    int i = ((y * 16) + x) * 4;
+                    visible += cell[i] == shirt.R && cell[i + 1] == shirt.G && cell[i + 2] == shirt.B ? 1 : 0;
+                }
+            }
+
+            visible.ShouldBeGreaterThan(3, "hair " + hair);
+        }
+    }
+
+    private static byte[] Cell(CharacterStrip strip, int direction, int frame)
+    {
+        byte[] cell = new byte[16 * 32 * 4];
+
+        for (int y = 0; y < 32; y++)
+        {
+            Array.Copy(strip.Pixels, ((((direction * 32) + y) * strip.Frames * 16) + (frame * 16)) * 4, cell, y * 16 * 4, 16 * 4);
+        }
+
+        return cell;
+    }
+
+    private static (int Top, int Bottom) Extent(CharacterStrip strip)
+    {
+        int top = 32;
+        int bottom = -1;
+
+        for (int y = 0; y < 32; y++)
+        {
+            for (int x = 0; x < 16; x++)
+            {
+                if (strip.Pixels[((y * strip.Frames * 16) + x) * 4 + 3] != 0)
+                {
+                    top = Math.Min(top, y);
+                    bottom = Math.Max(bottom, y);
+                }
+            }
+        }
+
+        return (top, bottom);
+    }
+}

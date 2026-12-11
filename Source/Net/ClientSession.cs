@@ -1,7 +1,7 @@
 namespace Markwardt.TownSim;
 
 /// <summary>The session of a player who joined: a copy of the game kept up to date by the host.</summary>
-internal sealed class ClientSession(ITransport transport, IWire wire, IMovement movement, string name, string key) : IGameSession
+internal sealed class ClientSession(ITransport transport, IWire wire, IMovement movement, string name, string key, Appearance? look = null) : IGameSession
 {
     private (float X, float Y) heading;
     private float waited;
@@ -51,7 +51,7 @@ internal sealed class ClientSession(ITransport transport, IWire wire, IMovement 
             switch (happened.Kind)
             {
                 case TransportEventKind.Connected:
-                    transport.Send(1, wire.Pack(new NetMessage { Version = HostSession.Version, Name = name, Key = key }));
+                    transport.Send(1, wire.Pack(new NetMessage { Version = HostSession.Version, Name = name, Key = key, Look = look }));
                     break;
                 case TransportEventKind.Disconnected:
                     Failure ??= State is null ? "Could not reach the host." : "The connection to the host was lost.";
@@ -249,6 +249,7 @@ internal sealed class ClientSession(ITransport transport, IWire wire, IMovement 
             }
 
             (player.Activity, player.ActivitySeconds, player.Invulnerable, player.Health, player.Energy) = (mover.Activity, mover.Seconds, mover.Invulnerable, mover.Health, mover.Energy);
+            (player.Act, player.ActSeconds, player.Swings) = (mover.Act, mover.ActSeconds, mover.Swings);
             player.Mounted = mover.Mounted;
             player.DashSeconds = mover.DashSeconds;
         }

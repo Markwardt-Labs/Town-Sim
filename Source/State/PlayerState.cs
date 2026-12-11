@@ -3,14 +3,27 @@ namespace Markwardt.TownSim;
 /// <summary>One player's character, which is kept with the save also while they are away.</summary>
 internal sealed class PlayerState
 {
+    private Appearance? appearance;
+
     /// <summary>Gets or sets the identifier, which is the lower-case name.</summary>
     public string Id { get; set; } = "";
 
     /// <summary>Gets or sets the display name.</summary>
     public string Name { get; set; } = "";
 
-    /// <summary>Gets or sets which of the player looks is worn.</summary>
+    /// <summary>Gets or sets which of the eight looks of earlier versions was worn; only read to dress a character from an old save.</summary>
     public int Look { get; set; }
+
+    /// <summary>Gets or sets how the character looks.</summary>
+    public Appearance Appearance
+    {
+        get => appearance ?? Appearances.Plain;
+        set => appearance = value;
+    }
+
+    /// <summary>Gets a value indicating whether the character has an appearance of their own, which a save from before them lacks.</summary>
+    [JsonIgnore]
+    public bool Dressed => appearance is not null;
 
     /// <summary>Gets or sets the colour of dye the outfit is tinted with, or null for the clothes as they came.</summary>
     public string? Outfit { get; set; }
@@ -38,6 +51,18 @@ internal sealed class PlayerState
 
     /// <summary>Gets or sets the seconds left of the activity.</summary>
     public float ActivitySeconds { get; set; }
+
+    /// <summary>Gets or sets the gesture being made while carrying on as usual; it is only drawn, so it is not kept.</summary>
+    [JsonIgnore]
+    public PlayerAct Act { get; set; }
+
+    /// <summary>Gets or sets the seconds left of the gesture.</summary>
+    [JsonIgnore]
+    public float ActSeconds { get; set; }
+
+    /// <summary>Gets or sets how many swings they have made, whose odd and even turns are the two strokes of a sword; it is only drawn, so it is not kept.</summary>
+    [JsonIgnore]
+    public int Swings { get; set; }
 
     /// <summary>Gets or sets the health.</summary>
     public int Health { get; set; } = 100;
@@ -113,6 +138,12 @@ internal sealed class PlayerState
 
     /// <summary>Gets or sets the minute up to which a trickling brew has given what it owes.</summary>
     public int BrewSip { get; set; }
+
+    /// <summary>Starts a gesture that is only drawn and holds nothing else up.</summary>
+    /// <param name="act">The gesture.</param>
+    /// <param name="seconds">How long it lasts.</param>
+    public void Do(PlayerAct act, float seconds)
+        => (Act, ActSeconds) = (act, seconds);
 
     /// <summary>Gets the effect of a brew still at work.</summary>
     /// <param name="minutes">The minute of the day.</param>

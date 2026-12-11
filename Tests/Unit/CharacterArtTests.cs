@@ -1,0 +1,94 @@
+namespace Markwardt.TownSim;
+
+/// <summary>Tests of the pictures made from the painter's strips.</summary>
+internal sealed class CharacterArtTests(Node testScene) : TestClass(testScene)
+{
+    private CharacterArt art = null!;
+    private Appearance look = null!;
+
+    /// <summary>Makes the art over a real painter.</summary>
+    [Setup]
+    public void Setup()
+    {
+        art = new CharacterArt(new CharacterPainter());
+        look = new Appearance();
+    }
+
+    /// <summary>A strip is painted once and kept, per appearance, animation and dye.</summary>
+    [Test]
+    public void StripsAreCached()
+    {
+        Texture2D first = art.Strip(look, "walk", out CharacterStrip data);
+
+        art.Strip(look, "walk", out CharacterStrip again).ShouldBeSameAs(first);
+        again.ShouldBeSameAs(data);
+        art.Strip(look, "idle", out _).ShouldNotBeSameAs(first);
+        art.Strip(look with { Hair = 5 }, "walk", out _).ShouldNotBeSameAs(first);
+        art.Strip(look, "walk", out _, "ff0000").ShouldNotBeSameAs(first);
+        art.Strip(look, "walk", out _, "ff0000").ShouldBeSameAs(art.Strip(look, "walk", out _, "ff0000"));
+    }
+
+    /// <summary>A strip is as wide as its frames and four directions high.</summary>
+    [Test]
+    public void StripsHaveTheirFramesAndFourRows()
+    {
+        Texture2D strip = art.Strip(look, "walk", out CharacterStrip data);
+
+        strip.GetWidth().ShouldBe(data.Frames * 16);
+        strip.GetHeight().ShouldBe(128);
+        data.Anchors.Length.ShouldBe(data.Frames * 4);
+    }
+
+    /// <summary>An animation that does not exist is shown as idle.</summary>
+    [Test]
+    public void UnknownAnimationsAreIdle()
+    {
+        art.Strip(look, "backflip", out CharacterStrip data);
+
+        data.Info.Name.ShouldBe("idle");
+        art.Strip(look, "backflip", out _).ShouldBeSameAs(art.Strip(look, "idle", out _));
+    }
+
+    /// <summary>A dyed top is painted another colour than the same top undyed.</summary>
+    [Test]
+    public void ADyeChangesThePicture()
+    {
+        art.Strip(look, "idle", out _);
+        byte[] plain = art.Strip(look, "idle", out _).GetImage().GetData();
+        byte[] dyed = art.Strip(look, "idle", out _, "20c0f0").GetImage().GetData();
+
+        dyed.SequenceEqual(plain).ShouldBeFalse();
+    }
+
+    /// <summary>A portrait is a square bust three times the size, kept for next time.</summary>
+    [Test]
+    public void PortraitsAreBustsOfFortyEightPixels()
+    {
+        Texture2D portrait = art.Portrait(look);
+
+        portrait.GetWidth().ShouldBe(48);
+        portrait.GetHeight().ShouldBe(48);
+        art.Portrait(look).ShouldBeSameAs(portrait);
+        art.Portrait(look with { Skin = 5 }).ShouldNotBeSameAs(portrait);
+        portrait.GetImage().GetData().Any(value => value != 0).ShouldBeTrue();
+    }
+
+    /// <summary>A grip is passed through from the painter.</summary>
+    [Test]
+    public void GripsComeFromThePainter()
+        => art.Grip("hoe").ShouldBe(new CharacterPainter().Grip("hoe"));
+
+    /// <summary>The placement of a held item turns it by the angle, plus 45 degrees, less the icon's own angle, about the grip pixel, the one way every screen draws it.</summary>
+    [Test]
+    public void AHeldItemIsPlacedByOneFormula()
+    {
+        FrameAnchors anchors = new(8, 4, 11, 17, 30f, true, false);
+        ToolGrip grip = art.Grip("watering_can");
+
+        ToolPlacement placement = art.Place(anchors, "watering_can");
+
+        placement.Hand.ShouldBe(new Vector2(11, 17));
+        placement.Offset.ShouldBe(new Vector2(-grip.X, -grip.Y));
+        placement.Degrees.ShouldBe(30f + 45f - grip.BaseAngle);
+    }
+}

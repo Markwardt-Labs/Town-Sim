@@ -17,6 +17,7 @@ internal sealed class Songs(IActions actions) : ISongs
     private readonly float lullReach = 6;
     private readonly float lull = 8;
     private readonly float heavyLull = 3;
+    private readonly Dictionary<string, float> lengths = new() { ["homeward"] = 1.8f, ["strider"] = 1.3f, ["furrow"] = 1.6f, ["lullaby"] = 3.1f, ["herding"] = 1.7f, ["rain"] = 2.2f };
 
     /// <inheritdoc />
     public void Play(ISimContext context, PlayerState player, string song)
@@ -50,6 +51,7 @@ internal sealed class Songs(IActions actions) : ISongs
         }
 
         player.Sung[info.Id] = context.State.World.Day;
+        player.Do(PlayerAct.Playing, lengths.GetValueOrDefault(info.Id, 1.5f));
         context.Toast(player.Id, $"You play the {info.Name}.");
         context.Sound("song_" + info.Id, map, x, y);
         context.Effect("note", map, x, y - 1.4f);

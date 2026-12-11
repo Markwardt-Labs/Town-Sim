@@ -1,0 +1,125 @@
+namespace Markwardt.TownSim;
+
+/// <summary>Paints the objects that are part of a pose, such as the lute of a musician or the bow of an archer.</summary>
+internal sealed class PropPainter(ArmPainter arms)
+{
+    private readonly ArmPainter arms = arms;
+
+    /// <summary>Paints the prop of a pose, which sits over the torso and under the arms.</summary>
+    /// <param name="s">The scene.</param>
+    /// <returns>The layer, or null when the pose has no prop in this view.</returns>
+    public Layer? Paint(Scene s)
+        => s.Pose.Prop == Prop.Lute && s.View != Facing.Back ? Lute(s) : null;
+
+    /// <summary>Paints the part of a prop that lies over the arms, which is the bow an archer holds out, with a gap where the hand grips it.</summary>
+    /// <param name="s">The scene.</param>
+    /// <returns>The layer, or null when there is none.</returns>
+    public Layer? Over(Scene s)
+        => s.Pose.Prop == Prop.Bow && s.View != Facing.Back ? Bow(s) : null;
+
+    /// <summary>Paints the part of a prop that lies behind the body, which is the bow an archer aims away from the viewer.</summary>
+    /// <param name="s">The scene.</param>
+    /// <returns>The layer, or null when there is none.</returns>
+    public Layer? Behind(Scene s)
+        => s.Pose.Prop == Prop.Bow && s.View == Facing.Back ? Bow(s) : null;
+
+    private static Layer Lute(Scene s)
+    {
+        Layer l = new(16, 32);
+        int wood = l.Register(Ramp.From("b0743c"));
+        int neck = l.Register(Ramp.From("6c4428"));
+        int hole = l.Register(Ramp.Flat(Rgba.Parse("3a2018")));
+        int y = s.TorsoTop;
+
+        if (s.View == Facing.Front)
+        {
+            l.Stroke(11f, y + 3.5f, 14.5f, y - 1.5f, 1, (d, e) => neck);
+            l.Ellipse(9.5f, y + 5f, 3.6f, 2.9f, wood);
+            l.Set(9, y + 5, hole, Tone.Mid);
+            l.Set(10, y + 5, hole, Tone.Mid);
+        }
+        else
+        {
+            l.Stroke(12f, y + 3.5f, 15f, y - 0.5f, 1, (d, e) => neck);
+            l.Ellipse(11f, y + 5f, 2.8f, 2.9f, wood);
+            l.Set(11, y + 5, hole, Tone.Mid);
+        }
+
+        return l;
+    }
+
+    private static void Line(Layer l, int x0, int y0, int x1, int y1, int mat)
+    {
+        int steps = Math.Max(Math.Abs(x1 - x0), Math.Abs(y1 - y0));
+
+        for (int i = 0; i <= steps; i++)
+        {
+            float t = steps == 0 ? 0f : i / (float)steps;
+            l.Set((int)MathF.Round(x0 + ((x1 - x0) * t)), (int)MathF.Round(y0 + ((y1 - y0) * t)), mat, Tone.Mid);
+        }
+    }
+
+    private Layer Bow(Scene s)
+    {
+        Layer l = new(16, 32);
+        int wood = l.Register(Ramp.Flat(Rgba.Parse("c87a2c")));
+        int rim = l.Register(Ramp.Flat(Rgba.Parse("6a3c24")));
+        int cord = l.Register(Ramp.Flat(Rgba.Parse("fff6e0")));
+        int shaft = l.Register(Ramp.Flat(Rgba.Parse("8a5c30")));
+        int head = l.Register(Ramp.Flat(Rgba.Parse("c4c8d4")));
+        int fletch = l.Register(Ramp.Flat(Rgba.Parse("d8505c")));
+        (_, (float hx, float hy)) = arms.Points(s, true);
+        int ix = (int)MathF.Round(hx);
+        int iy = (int)MathF.Round(hy);
+        int half = s.Rig.Child ? 3 : 4;
+        int draw = (int)MathF.Round(s.Pose.Draw);
+        bool gripped = s.View != Facing.Back;
+
+        if (s.View == Facing.Side)
+        {
+            int bx = Math.Min(15, ix + 3);
+
+            for (int dy = -half; dy <= half; dy++)
+            {
+                int x = bx - (Math.Abs(dy) <= 1 ? 0 : Math.Abs(dy) < half ? 1 : 2);
+
+                if (dy != 0 || !gripped)
+                {
+                    l.Set(x, iy + dy, Math.Abs(dy) == half ? rim : wood, Tone.Mid);
+                }
+            }
+
+            int nock = ix - draw;
+            Line(l, bx - 2, iy - half, nock, iy, cord);
+            Line(l, nock, iy, bx - 2, iy + half, cord);
+
+            if (s.Pose.Arrow)
+            {
+                l.Row(iy, nock, bx - 1, shaft, Tone.Mid);
+                l.Set(bx, iy, head, Tone.Mid);
+                l.Set(nock, iy, fletch, Tone.Mid);
+                l.Set(nock + 1, iy, fletch, Tone.Mid);
+            }
+
+            return l;
+        }
+
+        bool back = s.View == Facing.Back;
+        int outward = back ? 1 : -1;
+
+        for (int dy = -half; dy <= half; dy++)
+        {
+            l.Set(ix + outward, iy + dy, Math.Abs(dy) == half ? rim : wood, Tone.Mid);
+            l.Set(ix + (outward * 2), iy + dy, rim, Tone.Mid);
+        }
+
+        l.Column(ix, iy - half + 1, iy + half - 1, cord, Tone.Mid);
+
+        if (s.Pose.Arrow)
+        {
+            l.Set(ix, iy, back ? fletch : head, Tone.Mid);
+        }
+
+        return l;
+    }
+}

@@ -1,0 +1,209 @@
+namespace Markwardt.TownSim;
+
+/// <summary>Paints the twelve tops in the wardrobe: the torso with its collar, trim and hem, and how far its sleeves reach down the arm.</summary>
+internal sealed class TopPainter
+{
+    private readonly float[] sleeves = [2f, 5.5f, 0f, 5.5f, 5.5f, 0f, 5.5f, 2f, 2.5f, 2f, 5.5f, 1.5f];
+    private readonly bool[] paleSleeves = [false, false, true, false, false, false, false, true, false, true, false, false];
+    private readonly int[] hems = [0, 0, 0, 1, 0, 0, 1, 0, 2, 0, 1, 3];
+
+    /// <summary>Gets how far down the arm the sleeve reaches, in pixels from the shoulder.</summary>
+    /// <param name="a">The appearance.</param>
+    /// <returns>The length, 0 for bare arms.</returns>
+    public float SleeveLength(Appearance a)
+        => sleeves[a.Top];
+
+    /// <summary>Gets the colours the sleeves are made of.</summary>
+    /// <param name="s">The scene.</param>
+    /// <returns>The sleeve ramp.</returns>
+    public Ramp SleeveRamp(Scene s)
+        => paleSleeves[s.Appearance.Top] ? s.Palette.Under : s.Palette.Top;
+
+    /// <summary>Gets how many rows the top hangs below the pelvis.</summary>
+    /// <param name="a">The appearance.</param>
+    /// <returns>The number of rows.</returns>
+    public int HemRows(Appearance a)
+        => hems[a.Top];
+
+    /// <summary>Paints the torso with the neck, the top and the pelvis row in the bottom's colour.</summary>
+    /// <param name="s">The scene.</param>
+    /// <returns>The torso layer.</returns>
+    public Layer Torso(Scene s)
+    {
+        Layer l = new(16, 32);
+        Palette p = s.Palette;
+        int top = s.Appearance.Top;
+        int skin = l.Register(p.Skin);
+        int main = l.Register(p.Top);
+        int pale = l.Register(p.Under);
+        int bottom = l.Register(p.Bottom);
+        int rows = s.Rig.TorsoRows;
+        int hem = hems[top];
+        bool dress = top == 11;
+        int baseMat = top is 2 or 7 or 9 ? pale : main;
+        int pelvis = dress || hem > 0 ? baseMat : bottom;
+
+        for (int r = 0; r < rows; r++)
+        {
+            (int x, int w) = s.TorsoSpan(r);
+            l.Row(s.TorsoTop + r, x, x + w - 1, r == rows - 1 ? pelvis : baseMat);
+        }
+
+        for (int h = 1; h <= hem; h++)
+        {
+            (int x, int w) = s.TorsoSpan(rows - 1);
+            int flare = dress ? h : 0;
+            int extra = s.View == Facing.Side ? flare : flare * 2 / 2;
+            int xx = x - (s.View == Facing.Side ? 0 : extra);
+            int ww = w + (s.View == Facing.Side ? extra : extra * 2);
+            l.Row(s.HipRow + h, xx, xx + ww - 1, baseMat);
+        }
+
+        NeckAndDetail(l, s, top, skin, main, pale, bottom);
+
+        return l;
+    }
+
+    private void NeckAndDetail(Layer l, Scene s, int top, int skin, int main, int pale, int bottom)
+    {
+        int y0 = s.TorsoTop;
+        int rows = s.Rig.TorsoRows;
+        (int x1, int w1) = s.TorsoSpan(1);
+        int left = x1;
+        int right = x1 + w1 - 1;
+
+        if (s.View == Facing.Side)
+        {
+            (int fx, int fw) = s.TorsoSpan(1);
+            int front = fx + fw - 1;
+            l.Row(y0, fx + (fw / 2) - 1, fx + (fw / 2), skin);
+
+            switch (top)
+            {
+                case 3:
+                    l.Row(y0, fx - 1, fx + 1, main, Tone.Dark);
+                    l.Row(y0 + 1, fx, fx + 1, main, Tone.Dark);
+                    break;
+                case 7:
+                case 9:
+                    l.Column(front, y0 + 2, y0 + rows - 2, main);
+                    break;
+                case 10:
+                    l.Column(front, y0 + 1, y0 + rows - 2, pale);
+                    break;
+            }
+
+            if (top is 8 or 11)
+            {
+                (int bx, int bw) = s.TorsoSpan(5);
+                l.Row(y0 + 5, bx, bx + bw - 1, top == 11 ? main : bottom, Tone.Dark);
+            }
+
+            return;
+        }
+
+        l.Row(y0, 6, 9, skin);
+
+        if (s.View == Facing.Back)
+        {
+            if (top == 3)
+            {
+                l.Row(y0, 5, 10, main, Tone.Dark);
+                l.Row(y0 + 1, 5, 10, main, Tone.Dark);
+            }
+            else if (top is 4 or 10 or 6)
+            {
+                l.Row(y0 + 1, 5, 10, main, Tone.Light);
+            }
+            else if (top is 7 or 9)
+            {
+                l.Set(7, y0 + 5, main, Tone.Light);
+                l.Set(8, y0 + 5, main, Tone.Light);
+                l.Set(6, y0 + 6, main, Tone.Dark);
+                l.Set(9, y0 + 6, main, Tone.Dark);
+            }
+
+            return;
+        }
+
+        switch (top)
+        {
+            case 0:
+                l.Row(y0 + 1, 7, 8, skin);
+                l.Set(6, y0 + 1, main, Tone.Light);
+                l.Set(9, y0 + 1, main, Tone.Light);
+                break;
+            case 1:
+                l.Row(y0 + 1, 6, 9, skin);
+                l.Row(y0 + 2, 7, 8, skin);
+                break;
+            case 2:
+                l.Rect(left + 2, y0 + 1, w1 - 4, rows - 2, pale);
+                l.Row(y0 + 1, 7, 8, skin);
+                l.Column(7, y0 + 3, y0 + rows - 2, main, Tone.Dark);
+                break;
+            case 3:
+                l.Row(y0 + 1, 5, 10, main, Tone.Dark);
+                l.Row(y0 + 1, 7, 8, skin);
+                l.Set(6, y0 + 2, pale, Tone.Light);
+                l.Set(9, y0 + 2, pale, Tone.Light);
+                l.Set(6, y0 + 3, pale, Tone.Light);
+                l.Set(9, y0 + 3, pale, Tone.Light);
+                l.Row(y0 + 5, 5, 10, main, Tone.Dark);
+                l.Column(7, y0 + 6, y0 + 7, main, Tone.Dark);
+                break;
+            case 4:
+                l.Row(y0 + 1, 6, 9, pale, Tone.Light);
+                l.Row(y0 + 1, 7, 8, skin);
+                l.Column(7, y0 + 2, y0 + rows - 2, main, Tone.Dark);
+                l.Set(8, y0 + 3, pale, Tone.Light);
+                l.Set(8, y0 + 5, pale, Tone.Light);
+                break;
+            case 5:
+                l.Row(y0 + 1, left, right, skin);
+                l.Row(y0 + 1, 5, 6, main);
+                l.Row(y0 + 1, 9, 10, main);
+                l.Row(y0 + 2, 7, 8, skin);
+                break;
+            case 6:
+                l.Row(y0 + 1, 5, 10, pale, Tone.Mid);
+                l.Row(y0 + 1, 7, 8, skin);
+                l.Row(y0 + 3, left + 1, right - 1, main, Tone.Light);
+                l.Row(y0 + rows - 2, left, right, pale, Tone.Mid);
+                break;
+            case 7:
+                l.Rect(left + 1, y0 + 2, w1 - 2, rows - 2, main);
+                l.Row(y0 + 1, left + 1, left + 1, main);
+                l.Row(y0 + 1, right - 1, right - 1, main);
+                l.Row(y0 + 1, 7, 8, skin);
+                l.Row(y0 + 5, 6, 9, main, Tone.Dark);
+                break;
+            case 8:
+                l.Row(y0 + 1, 7, 8, skin);
+                l.Column(7, y0 + 2, y0 + 3, pale, Tone.Light);
+                l.Row(y0 + 5, left, right, bottom, Tone.Dark);
+                l.Set(8, y0 + 5, pale, Tone.Light);
+                break;
+            case 9:
+                l.Rect(left + 1, y0 + 3, w1 - 2, rows - 3, main);
+                l.Column(left + 1, y0 + 1, y0 + 2, main);
+                l.Column(right - 1, y0 + 1, y0 + 2, main);
+                l.Row(y0 + 1, 7, 8, skin);
+                l.Set(left + 1, y0 + 3, pale, Tone.Light);
+                l.Set(right - 1, y0 + 3, pale, Tone.Light);
+                break;
+            case 10:
+                l.Row(y0 + 1, 7, 8, pale);
+                l.Rect(7, y0 + 2, 2, rows - 3, pale, Tone.Mid);
+                l.Set(5, y0 + 1, main, Tone.Light);
+                l.Set(10, y0 + 1, main, Tone.Light);
+                l.Column(6, y0 + 2, y0 + rows - 2, main, Tone.Dark);
+                l.Column(9, y0 + 2, y0 + rows - 2, main, Tone.Dark);
+                break;
+            case 11:
+                l.Row(y0 + 1, 6, 9, skin);
+                l.Row(y0 + 5, left, right, main, Tone.Dark);
+                break;
+        }
+    }
+}

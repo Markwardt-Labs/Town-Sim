@@ -1,0 +1,48 @@
+namespace Markwardt.TownSim;
+
+/// <summary>The fixed list of animations every character has.</summary>
+internal sealed class AnimationTable
+{
+    /// <summary>Gets the animations, in catalog order. One-shot animations are stretched by the game to the time an action takes, so their rate only says how brisk the motion is meant to be.</summary>
+    public IReadOnlyList<AnimationInfo> All { get; } =
+    [
+        Make("idle", 2, 2f, true),
+        Make("walk", 6, 11f, true),
+        Make("hoe", 5, 10f, false),
+        Make("water", 4, 8f, false),
+        Make("axe", 5, 10f, false),
+        Make("pickaxe", 5, 10f, false),
+        Make("slash_a", 5, 12f, false),
+        Make("slash_b", 5, 12f, false),
+        Make("thrust", 4, 12f, false),
+        Make("hammer", 5, 8f, false),
+        Make("bow", 4, 8f, false),
+        Make("net", 4, 10f, false),
+        Make("cast", 4, 8f, false),
+        Make("wait", 2, 2f, true),
+        Make("reel", 4, 8f, true),
+        Make("catch", 3, 6f, false),
+        Make("eat", 4, 6f, false),
+        Make("use", 3, 10f, false),
+        Make("pickup", 3, 8f, false),
+        Make("play", 4, 6f, true),
+        Make("gift", 3, 6f, false),
+        Make("hurt", 2, 8f, false),
+        Make("down", 2, 2f, true),
+        Make("sleep", 2, 1f, true),
+        Make("swim", 4, 6f, true),
+        Make("soak", 2, 1f, true),
+        Make("ride", 4, 8f, true),
+        Make("wave", 4, 6f, true),
+        Make("cheer", 4, 6f, true),
+    ];
+
+    /// <summary>Finds an animation by name.</summary>
+    /// <param name="name">The name.</param>
+    /// <returns>The animation, or null when there is none of that name.</returns>
+    public AnimationInfo? Find(string name)
+        => All.FirstOrDefault(a => a.Name == name);
+
+    private static AnimationInfo Make(string name, int frames, float fps, bool loops)
+        => new() { Name = name, Frames = frames, Fps = fps, Loops = loops };
+}

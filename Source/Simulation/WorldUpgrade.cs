@@ -54,6 +54,7 @@ internal sealed class WorldUpgrade(ICatalog catalog, IMapGenerator generator) : 
             Climb(state);
         }
 
+        Dress(state);
         Consecrate(state);
 
         if (!state.Maps.ContainsKey("marsh"))
@@ -125,6 +126,26 @@ internal sealed class WorldUpgrade(ICatalog catalog, IMapGenerator generator) : 
         foreach (MapObject reeds in state.Maps["marsh"].Objects.Values.Where(found => found is { Kind: ObjectKind.Scenery, Item: "reeds" }))
         {
             reeds.Kind = ObjectKind.Weed;
+        }
+    }
+
+    // Characters made before appearances took the look nearest to the one they wore, and a child the looks of their parents.
+    private void Dress(GameState state)
+    {
+        foreach (PlayerState player in state.Players.Values.Where(player => !player.Dressed))
+        {
+            player.Appearance = Appearances.Farmer(player.Look);
+        }
+
+        foreach (ChildState child in state.World.Children.Where(child => !child.Dressed))
+        {
+            Appearance parent = state.Players.TryGetValue(child.Player, out PlayerState? raiser) ? raiser.Appearance : Appearances.Farmer(child.Look);
+            child.Appearance = Appearances.Child(child.Look == 1, parent, catalog.Villager(child.Villager)?.Look, child.Id);
+        }
+
+        foreach (DinerState diner in state.Supper.Diners.Where(diner => diner.Villager is null && !diner.Dressed))
+        {
+            diner.Appearance = Appearances.Diner(catalog.SupperGuests.FirstOrDefault(guest => guest.Sprite == diner.Sprite)?.Look ?? Appearances.Plain, diner.Id);
         }
     }
 

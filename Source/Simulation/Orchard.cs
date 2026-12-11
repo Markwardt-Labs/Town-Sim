@@ -117,6 +117,7 @@ internal sealed class Orchard(ISkills skills) : IOrchard
         {
             int picked = tree.Fruit + (player.Perks.Contains("orchardist") && context.Random.Next(2) == 0 ? 1 : 0);
             context.Give(player, tree.Item, picked);
+            player.Do(PlayerAct.Gathering, 0.5f);
             context.State.World.Count("fruit", picked);
             skills.Practice(context, player, SkillKind.Foraging, 3 * tree.Fruit);
             tree.Fruit = 0;

@@ -64,6 +64,7 @@ internal sealed class Pastimes(ISocial social) : IPastimes
         }
 
         context.Give(player, material);
+        player.Do(PlayerAct.Gathering, 0.5f);
         context.Sound("pick", map.Id, target.X, target.Y);
         context.Effect(material == "snowball" ? "flurry" : "grit", map.Id, target.X + 0.5f, target.Y + 0.5f);
         return true;
@@ -240,6 +241,7 @@ internal sealed class Pastimes(ISocial social) : IPastimes
         player.Inventory.Remove("snowball");
         player.Activity = PlayerActivity.Swinging;
         player.ActivitySeconds = 0.3f;
+        player.Swings++;
         player.Moving = false;
         context.Sound("swing", map.Id, player.X, player.Y);
         Cell own = new((int)player.X, (int)player.Y);

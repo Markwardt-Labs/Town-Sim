@@ -90,7 +90,7 @@ internal enum CommandKind
     /// <summary>Hand over what the errand of the villager in Text asked for.</summary>
     Errand,
 
-    /// <summary>Change to the look numbered, which is done at home.</summary>
+    /// <summary>Once changed to the look numbered; the look is now an appearance, so this does nothing and only stays for the wire.</summary>
     Dress,
 
     /// <summary>Give the home the floor or wall (named in the text) numbered, which is done at home.</summary>
@@ -149,4 +149,7 @@ internal enum CommandKind
 
     /// <summary>Say whether they are ready to move on to the next part of the day: Number is 1 when ready and 0 when not. In the evening it means going to bed.</summary>
     MoveOn,
+
+    /// <summary>Change how the character looks to the appearance whose code is the text.</summary>
+    Customize,
 }

@@ -148,6 +148,7 @@ internal sealed class Fishing(ISkills skills, IFestivals festivals, IPages pages
         bool pair = fish != "old_boot" && !legend
             && ((player.Perks.Contains("trawler") && context.Random.Next(4) == 0) || (player.Enchanted("twin") && context.Random.Next(8) == 0));
         context.Give(player, fish, pair ? 2 : 1);
+        player.Do(PlayerAct.Catching, 0.9f);
         context.Toast(player.Id, $"You caught: {context.Catalog.Items[fish].Name}!");
         context.Sound("catch", player.Map, player.X, player.Y);
 

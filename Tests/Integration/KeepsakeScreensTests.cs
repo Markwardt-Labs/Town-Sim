@@ -163,48 +163,6 @@ internal sealed class KeepsakeScreensTests(Node testScene) : TestClass(testScene
         screen.Words().ShouldContain("Rowan's errand");
     }
 
-    /// <summary>A worn hat is drawn on the head, turns with the wearer and rides with them.</summary>
-    /// <returns>A task for the frames.</returns>
-    [Test]
-    public async Task AHatIsDrawnOnTheHead()
-    {
-        ActorSprite actor = new(screens.Art, "char_player0");
-        TestScene.AddChild(actor);
-        Sprite2D body = actor.All<Sprite2D>().Single(sprite => sprite.GetChildCount() == 3);
-        Sprite2D hat = body.GetChild<Sprite2D>(1);
-        Rect2 region = screens.Art.Region("hat_crown");
-
-        actor.Pose(Vector2.Zero, Direction.Down, false, "", "", 1);
-        actor.Wear(null);
-        hat.Visible.ShouldBeFalse();
-
-        foreach (Direction facing in Enum.GetValues<Direction>())
-        {
-            actor.Pose(Vector2.Zero, facing, false, "", "", 1);
-            actor.Wear("crown");
-
-            hat.Visible.ShouldBeTrue();
-            hat.RegionRect.ShouldBe(new Rect2(region.Position + new Vector2((int)facing * 16, 0), new Vector2(16, 20)));
-            hat.Offset.ShouldBe(body.Offset + new Vector2(0, -4));
-        }
-
-        // Every other step the head dips.
-        actor.Pose(Vector2.Zero, Direction.Down, true, "", "", 0.15f);
-        actor.Wear("crown");
-        hat.Offset.ShouldBe(body.Offset + new Vector2(0, -3));
-
-        actor.Ride(true, Direction.Left);
-        actor.Wear("crown");
-        hat.Offset.ShouldBe(new Vector2(-8, -36));
-        hat.RegionRect.Position.ShouldBe(region.Position + new Vector2((int)Direction.Left * 16, 0));
-
-        actor.Wear(null);
-        hat.Visible.ShouldBeFalse();
-
-        actor.QueueFree();
-        await TestScene.Frames();
-    }
-
     private void Refresh()
         => menu.Refresh(game.State, player, "A test status.");
 

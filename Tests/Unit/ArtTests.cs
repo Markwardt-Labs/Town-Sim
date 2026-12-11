@@ -61,16 +61,13 @@ internal sealed class ArtTests(Node testScene) : TestClass(testScene)
             .SelectMany(house => Enumerable.Range(0, 4).Select(tier => services.Generator.House("x", house, tier, default).Sprite))
             .Concat(["well", "tavern", "market_stall", "caravan", "dive_raft", "wreck", "hat_diving_helmet", "wild_angelfish", "wild_bluetang", "wild_seahorse", "wild_turtle"]));
 
-    /// <summary>Villagers and players have walk sheets of four frames by four directions, and portraits.</summary>
+    /// <summary>Villagers have portraits, and the old walk sheets and outfit overlays are gone since characters are painted at run time.</summary>
     [Test]
-    public void EveryCharacterHasASheetAndPortrait()
+    public void EveryVillagerHasAPortraitAndNoSheet()
     {
-        List<string> who = [.. services.Catalog.Villagers.Select(villager => villager.Id).Concat(Enumerable.Range(0, 4).Select(look => "player" + look))];
-
-        Have(who.Select(id => "char_" + id));
-        Have(who.Select(id => "portrait_" + id));
-        who.ShouldAllBe(id => art.Region("char_" + id).Size == new Vector2(64, 96));
-        services.Catalog.SupperGuests.Select(guest => guest.Sprite).ShouldAllBe(sprite => art.Region(sprite).Size == new Vector2(64, 96));
+        Have(services.Catalog.Villagers.Select(villager => "portrait_" + villager.Id));
+        services.Catalog.Villagers.ShouldAllBe(villager => !art.Has("char_" + villager.Id));
+        Enumerable.Range(0, 8).ShouldAllBe(look => !art.Has("char_player" + look) && !art.Has("outfit_player" + look) && !art.Has("portrait_player" + look));
     }
 
     /// <summary>Every enemy has two frames.</summary>

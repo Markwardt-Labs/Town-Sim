@@ -27,6 +27,15 @@ internal sealed record Mover
     /// <summary>Gets the seconds left of it.</summary>
     public float Seconds { get; init; }
 
+    /// <summary>Gets the gesture a player is making.</summary>
+    public PlayerAct Act { get; init; }
+
+    /// <summary>Gets the seconds left of the gesture.</summary>
+    public float ActSeconds { get; init; }
+
+    /// <summary>Gets how many swings a player has made.</summary>
+    public int Swings { get; init; }
+
     /// <summary>Gets the seconds a player still cannot be hurt.</summary>
     public float Invulnerable { get; init; }
 

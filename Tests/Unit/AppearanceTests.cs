@@ -1,0 +1,178 @@
+namespace Markwardt.TownSim;
+
+/// <summary>Tests of the appearance model: its code, how it is saved and sent, and the looks the game makes for newcomers, children and travellers.</summary>
+internal sealed class AppearanceTests(Node testScene) : TestClass(testScene)
+{
+    private readonly TestServices services = new();
+
+    /// <summary>An appearance is read back from its code, whatever it is.</summary>
+    [Test]
+    public void TheCodeRoundTrips()
+    {
+        Random random = new(5);
+        List<Appearance> looks = [.. Appearances.Farmers, .. Enumerable.Range(0, 60).Select(_ => Appearances.Pleasant(random, [])), new Appearance { Child = true }];
+
+        foreach (Appearance look in looks)
+        {
+            Appearance.Parse(look.Code).ShouldBe(look);
+        }
+    }
+
+    /// <summary>A code that is not one is refused, and one that is out of range is brought inside the wardrobe.</summary>
+    [Test]
+    public void ACodeIsClamped()
+    {
+        Appearance.Parse(null).ShouldBeNull();
+        Appearance.Parse("").ShouldBeNull();
+        Appearance.Parse("hello").ShouldBeNull();
+        Appearance.Parse("1.2.3").ShouldBeNull();
+        Appearance.Parse(string.Join('.', Enumerable.Repeat("x", 15))).ShouldBeNull();
+        Appearance.Parse(string.Join('.', Enumerable.Repeat("9999999999999", 15))).ShouldBeNull();
+
+        Appearance huge = Appearance.Parse(string.Join('.', Enumerable.Repeat("999", 15)))!;
+        Appearance negative = Appearance.Parse(string.Join('.', Enumerable.Repeat("-5", 15)))!;
+
+        Appearances.Valid(huge).ShouldBeTrue();
+        Appearances.Valid(negative).ShouldBeTrue();
+        huge.Top.ShouldBe(Wardrobe.Tops.Count - 1);
+        negative.Skin.ShouldBe(0);
+    }
+
+    /// <summary>An appearance is a short string in a save and in every message.</summary>
+    [Test]
+    public void ItIsWrittenAsItsCode()
+    {
+        Appearance look = Appearances.Farmer(3);
+        PlayerState player = new() { Id = "ada", Appearance = look };
+
+        string written = services.Json.Write(player);
+        PlayerState read = services.Json.Read<PlayerState>(written);
+
+        written.ShouldContain($"\"Appearance\":\"{look.Code}\"");
+        read.Appearance.ShouldBe(look);
+        read.Dressed.ShouldBeTrue();
+        services.Json.Read<PlayerState>("{\"Id\":\"ada\"}").Dressed.ShouldBeFalse();
+        services.Json.Read<PlayerState>("{\"Id\":\"ada\",\"Appearance\":{\"Skin\":3}}").Appearance.ShouldBe(new Appearance());
+        services.Json.Read<PlayerState>("{\"Id\":\"ada\",\"Appearance\":\"nonsense\"}").Appearance.ShouldBe(new Appearance());
+    }
+
+    /// <summary>A look travels with a traveller at the supper, in the greeting and in a player's update.</summary>
+    [Test]
+    public void ItSurvivesTheWire()
+    {
+        Appearance look = Appearances.Farmer(6);
+        DinerState diner = new() { Id = 2, Sprite = "char_pilgrim", Appearance = look };
+        NetMessage joining = new() { Version = "v", Name = "Bo", Key = "k", Look = look };
+        NetMessage update = new() { Player = new PlayerState { Id = "bo", Appearance = look } };
+        GameState table = new();
+        table.Supper.Diners.Add(diner);
+        NetMessage whole = new() { State = table };
+
+        services.Wire.Unpack(services.Wire.Pack(joining), 16384)!.Look.ShouldBe(look);
+        services.Wire.Unpack(services.Wire.Pack(update), 16384)!.Player!.Appearance.ShouldBe(look);
+        services.Wire.Unpack(services.Wire.Pack(whole), 1_000_000)!.State!.Supper.Diners.Single().Appearance.ShouldBe(look);
+    }
+
+    /// <summary>The eight looks of old are eight different valid appearances.</summary>
+    [Test]
+    public void TheOldLooksAreKept()
+    {
+        Appearances.Farmers.Count.ShouldBe(8);
+        Appearances.Farmers.ShouldAllBe(look => Appearances.Valid(look) && !look.Child);
+        Appearances.Farmers.Select(look => look.Code).Distinct().Count().ShouldBe(8);
+        Appearances.Farmer(-4).ShouldBe(Appearances.Farmers[0]);
+        Appearances.Farmer(99).ShouldBe(Appearances.Farmers[7]);
+    }
+
+    /// <summary>A newcomer is given something valid and grown that the others do not already wear.</summary>
+    [Test]
+    public void ANewcomerIsGivenAPleasantLook()
+    {
+        Random random = new(11);
+        List<Appearance> worn = [];
+
+        for (int number = 0; number < 40; number++)
+        {
+            Appearance made = Appearances.Pleasant(random, worn);
+
+            Appearances.Valid(made).ShouldBeTrue();
+            made.Child.ShouldBeFalse();
+            made.Beard.ShouldBe(made.Gender == Gender.Feminine ? 0 : made.Beard);
+            (made.Top == 11 ? made.Gender != Gender.Masculine : true).ShouldBeTrue();
+            worn.Any(other => other.Skin == made.Skin && other.Hair == made.Hair && other.HairColor == made.HairColor && other.Top == made.Top && other.TopColor == made.TopColor).ShouldBeFalse();
+            worn.Add(made);
+        }
+
+        worn.Select(look => look.Skin).Distinct().Count().ShouldBeGreaterThan(5);
+        worn.Select(look => look.Gender).Distinct().Count().ShouldBe(3);
+    }
+
+    /// <summary>A newcomer's look is the same for the same chance, so a game can be played again.</summary>
+    [Test]
+    public void ALookIsDeterministicForAChance()
+    {
+        Appearances.Pleasant(new Random(3), []).ShouldBe(Appearances.Pleasant(new Random(3), []));
+    }
+
+    /// <summary>A child looks like the two they came from, small and in a child's clothes.</summary>
+    [Test]
+    public void AChildTakesAfterTheirParents()
+    {
+        Appearance mother = new() { Skin = 6, HairColor = 1, Eyes = 4 };
+        Appearance father = new() { Skin = 2, HairColor = 9, Eyes = 3 };
+
+        foreach (int id in Enumerable.Range(0, 24))
+        {
+            Appearance child = Appearances.Child(id % 2 == 1, mother, father, id);
+
+            Appearances.Valid(child).ShouldBeTrue();
+            child.Child.ShouldBeTrue();
+            child.Gender.ShouldBe(id % 2 == 1 ? Gender.Feminine : Gender.Masculine);
+            child.Skin.ShouldBeInRange(2, 6);
+            new[] { 1, 9 }.ShouldContain(child.HairColor);
+            new[] { 4, 3 }.ShouldContain(child.Eyes);
+            Appearances.Child(id % 2 == 1, mother, father, id).ShouldBe(child);
+        }
+
+        Appearances.Child(false, mother, null, 3).Skin.ShouldBeInRange(6, 7);
+        Enumerable.Range(0, 24).Select(id => Appearances.Child(false, mother, father, id).Code).Distinct().Count().ShouldBeGreaterThan(6);
+    }
+
+    /// <summary>Two travellers of a kind are not dressed alike, and the same one always is.</summary>
+    [Test]
+    public void TravellersVary()
+    {
+        Appearance pedlar = services.Catalog.SupperGuests[0].Look;
+
+        Appearances.Diner(pedlar, 4).ShouldBe(Appearances.Diner(pedlar, 4));
+        Enumerable.Range(0, 12).Select(id => Appearances.Diner(pedlar, id).Code).Distinct().Count().ShouldBeGreaterThan(3);
+        Enumerable.Range(0, 12).ShouldAllBe(id => Appearances.Valid(Appearances.Diner(pedlar, id)) && Appearances.Diner(pedlar, id).Skin == pedlar.Skin && Appearances.Diner(pedlar, id).Hair == pedlar.Hair);
+    }
+
+    /// <summary>A child asked to be a grown-up is one, and a look that is out of range is not valid.</summary>
+    [Test]
+    public void ValidMeansInsideTheWardrobe()
+    {
+        Appearances.Grown(new Appearance { Child = true }).Child.ShouldBeFalse();
+        Appearances.Valid(new Appearance { Top = 12 }).ShouldBeFalse();
+        Appearances.Valid(new Appearance { Skin = -1 }).ShouldBeFalse();
+        Appearances.Valid(new Appearance { Gender = (Gender)7 }).ShouldBeFalse();
+        Appearances.Valid(new Appearance { Accessory = Wardrobe.Accessories.Count - 1 }).ShouldBeTrue();
+    }
+
+    /// <summary>A random look never dresses someone in the colour of their skin or hair, nor makes the top and bottom one blur.</summary>
+    [Test]
+    public void ARandomLookIsReadable()
+    {
+        Random random = new(11);
+
+        for (int count = 0; count < 600; count++)
+        {
+            Appearances.Clashes(Appearances.Pleasant(random, [])).ShouldBeFalse();
+        }
+
+        Appearances.Clashes(new Appearance { Skin = 4, TopColor = 19 }).ShouldBeTrue();
+        Appearances.Clashes(new Appearance { Skin = 0, TopColor = 3, BottomColor = 3 }).ShouldBeTrue();
+        Appearances.Clashes(new Appearance { Skin = 0, Hair = 3, HairColor = 4, TopColor = 12, Bottom = 3, BottomColor = 3 }).ShouldBeFalse();
+    }
+}

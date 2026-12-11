@@ -1,0 +1,87 @@
+namespace Markwardt.TownSim;
+
+/// <summary>The pictures of characters, painted from their appearance the first time they are wanted and kept.</summary>
+internal interface ICharacterArt
+{
+    /// <summary>Gets the strip of an animation: its frames side by side and a row for each way faced.</summary>
+    /// <param name="appearance">How the character looks.</param>
+    /// <param name="animation">The animation; an unknown one gives the idle strip.</param>
+    /// <param name="data">The strip's frame count and where the hand and head are in each frame.</param>
+    /// <param name="dye">The colour the top is dyed, as hex, or null for the colour it was made with.</param>
+    /// <returns>The picture.</returns>
+    Texture2D Strip(Appearance appearance, string animation, out CharacterStrip data, string? dye = null);
+
+    /// <summary>Gets how an item is held in the hand.</summary>
+    /// <param name="item">The item.</param>
+    /// <returns>Which pixel of its picture is held and how it is turned when held.</returns>
+    ToolGrip Grip(string item);
+
+    /// <summary>Gets where and how a held item's picture goes in one frame, which every screen that draws a held item uses so that none turns it differently; the painter has already mirrored the angle for facing left.</summary>
+    /// <param name="anchors">The frame's anchors.</param>
+    /// <param name="item">The item held.</param>
+    /// <returns>The placement.</returns>
+    ToolPlacement Place(FrameAnchors anchors, string item);
+
+    /// <summary>Gets a character's head and shoulders, three times as large, for a screen to show.</summary>
+    /// <param name="appearance">How the character looks.</param>
+    /// <returns>A square of 48 pixels.</returns>
+    Texture2D Portrait(Appearance appearance);
+}
+
+/// <inheritdoc />
+internal sealed class CharacterArt(ICharacterPainter painter) : ICharacterArt
+{
+    private readonly Dictionary<string, (ImageTexture Texture, CharacterStrip Data)> strips = [];
+    private readonly Dictionary<string, ImageTexture> portraits = [];
+
+    /// <inheritdoc />
+    public Texture2D Strip(Appearance appearance, string animation, out CharacterStrip data, string? dye = null)
+    {
+        string name = painter.Find(animation)?.Name ?? "idle";
+        string key = $"{appearance.Code}|{name}|{dye}";
+
+        if (!strips.TryGetValue(key, out (ImageTexture Texture, CharacterStrip Data) made))
+        {
+            CharacterStrip strip = painter.Paint(appearance, name, dye);
+            Image image = Image.CreateFromData(strip.Frames * 16, 4 * 32, false, Image.Format.Rgba8, strip.Pixels);
+            strips[key] = made = (ImageTexture.CreateFromImage(image), strip);
+        }
+
+        data = made.Data;
+        return made.Texture;
+    }
+
+    /// <inheritdoc />
+    public ToolGrip Grip(string item)
+        => painter.Grip(item);
+
+    /// <inheritdoc />
+    public ToolPlacement Place(FrameAnchors anchors, string item)
+    {
+        ToolGrip grip = painter.Grip(item);
+
+        // The anchor's angle turns an icon whose business end points at 45 degrees.
+        return new ToolPlacement(new Vector2(anchors.HandX, anchors.HandY), new Vector2(-grip.X, -grip.Y), anchors.ToolAngle + 45 - grip.BaseAngle);
+    }
+
+    /// <inheritdoc />
+    public Texture2D Portrait(Appearance appearance)
+    {
+        if (!portraits.TryGetValue(appearance.Code, out ImageTexture? portrait))
+        {
+            Strip(appearance, "idle", out CharacterStrip idle);
+            byte[] bust = new byte[16 * 16 * 4];
+
+            for (int row = 0; row < 16; row++)
+            {
+                Array.Copy(idle.Pixels, row * idle.Frames * 16 * 4, bust, row * 16 * 4, 16 * 4);
+            }
+
+            Image image = Image.CreateFromData(16, 16, false, Image.Format.Rgba8, bust);
+            image.Resize(48, 48, Image.Interpolation.Nearest);
+            portraits[appearance.Code] = portrait = ImageTexture.CreateFromImage(image);
+        }
+
+        return portrait;
+    }
+}

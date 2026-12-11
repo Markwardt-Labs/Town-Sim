@@ -1,0 +1,154 @@
+namespace Markwardt.TownSim;
+
+/// <summary>Tests that how a character looks is sent when joining, kept with the character and kept current for everyone.</summary>
+internal sealed class CharacterSessionTests(Node testScene) : TestClass(testScene)
+{
+    private readonly Appearance wanted = new() { Gender = Gender.Feminine, Build = Build.Slim, Skin = 8, Hair = 14, HairColor = 13, Eyes = 5, Top = 11, TopColor = 15, Bottom = 3, BottomColor = 2, Shoes = 2, ShoeColor = 19, Accessory = 4 };
+    private TestGame game = null!;
+    private TempFolder folder = null!;
+    private FakeNetwork network = null!;
+    private HostSession host = null!;
+    private ClientSession client = null!;
+
+    /// <summary>Hosts a game, which the host's own character joins with a look of their own.</summary>
+    [Setup]
+    public void Setup()
+    {
+        game = new TestGame(7, "Zed");
+        game.Simulation.Leave("zed");
+        folder = new TempFolder();
+        network = new FakeNetwork();
+        IStoryDirector director = new IStoryDirector.Factory(game.Services.Scripted, game.Services.Social, new IAiStoryteller.Factory(new FakePrompter(), game.Services.Director, game.Services.Digest)).Create(new AiSettings { Provider = AiProvider.Off }, folder.Root);
+        host = new HostSession(game.Simulation, director, network.Host, game.Services.Wire, game.Services.Json, new SaveStore(game.Services.Json, folder.Data), "coop", "Ada", "ada-key", Appearances.Farmer(2));
+    }
+
+    /// <summary>Closes both.</summary>
+    /// <returns>A task for the end.</returns>
+    [Cleanup]
+    public async Task Cleanup()
+    {
+        if (client is not null)
+        {
+            await client.DisposeAsync();
+        }
+
+        await host.DisposeAsync();
+        folder.Dispose();
+    }
+
+    /// <summary>The host's character looks as the host chose.</summary>
+    [Test]
+    public void TheHostIsDressedAsChosen()
+        => host.State.Players["ada"].Appearance.ShouldBe(Appearances.Farmer(2));
+
+    /// <summary>A player who joins brings their look in the greeting, and both sides see it.</summary>
+    [Test]
+    public void AJoinerBringsTheirLook()
+    {
+        Join(wanted with { Child = true });
+
+        host.State.Players["bo"].Appearance.ShouldBe(wanted);
+        client.State!.Players["bo"].Appearance.ShouldBe(wanted);
+        client.State.Players["ada"].Appearance.ShouldBe(Appearances.Farmer(2));
+    }
+
+    /// <summary>A joiner who has made none is given a pleasant one that the others can see.</summary>
+    [Test]
+    public void AJoinerWithNoLookIsGivenOne()
+    {
+        Join(null);
+
+        Appearance given = host.State.Players["bo"].Appearance;
+        Appearances.Valid(given).ShouldBeTrue();
+        host.State.Players["bo"].Dressed.ShouldBeTrue();
+        given.ShouldNotBe(host.State.Players["ada"].Appearance);
+        client.State!.Players["bo"].Appearance.ShouldBe(given);
+    }
+
+    /// <summary>A change made by a joined player reaches the host and everyone else.</summary>
+    [Test]
+    public void AChangeReachesEveryone()
+    {
+        Join(wanted);
+        Appearance next = wanted with { Hair = 2, Beard = 0, Top = 1 };
+
+        client.Send(new PlayerCommand { Kind = CommandKind.Customize, Text = next.Code });
+        Pump(8);
+
+        host.State.Players["bo"].Appearance.ShouldBe(next);
+        client.State!.Players["bo"].Appearance.ShouldBe(next);
+    }
+
+    /// <summary>A joined player cannot become a child, and what is not a look is ignored.</summary>
+    [Test]
+    public void AJoinerCannotBeAChild()
+    {
+        Join(wanted);
+
+        client.Send(new PlayerCommand { Kind = CommandKind.Customize, Text = (wanted with { Child = true, Hair = 1 }).Code });
+        Pump(8);
+        client.Send(new PlayerCommand { Kind = CommandKind.Customize, Text = "nonsense" });
+        Pump(8);
+
+        host.State.Players["bo"].Appearance.Child.ShouldBeFalse();
+        host.State.Players["bo"].Appearance.Hair.ShouldBe(1);
+        client.State!.Players["bo"].Appearance.ShouldBe(host.State.Players["bo"].Appearance);
+    }
+
+    /// <summary>A look is kept in the save, and a player who comes back to the game does not lose it.</summary>
+    /// <returns>A task for the end of the session.</returns>
+    [Test]
+    public async Task ALookIsKeptForNextTime()
+    {
+        Join(wanted);
+        ClientSession leaving = client;
+        client = null!;
+        await leaving.DisposeAsync();
+        Pump(3);
+        host.State.Players["bo"].Connected.ShouldBeFalse();
+
+        GameState saved = game.Services.Json.Read<GameState>(game.Services.Json.Write(host.State));
+        saved.Players["bo"].Appearance.ShouldBe(wanted);
+
+        ISimulation resumed = game.Services.Simulations.Create(saved);
+        resumed.Join("Bo", "bo-key", Appearances.Farmer(0)).Appearance.ShouldBe(wanted);
+    }
+
+    /// <summary>What another player is doing, and the tool they hold, reaches a joined player in time to be drawn.</summary>
+    [Test]
+    public void WhatTheHostDoesIsSeenByTheJoiner()
+    {
+        Join(wanted);
+        PlayerState ada = host.State.Players["ada"];
+        ada.Inventory[3] = new ItemStack { Item = "axe", Count = 1 };
+        ada.Selected = 3;
+        ada.Activity = PlayerActivity.Swinging;
+        ada.ActivitySeconds = 0.8f;
+        ada.Swings = 5;
+        ada.Do(PlayerAct.Eating, 0.9f);
+        Pump(1);
+
+        PlayerState seen = client.State!.Players["ada"];
+        seen.Held.ShouldBe("axe");
+        seen.Activity.ShouldBe(PlayerActivity.Swinging);
+        seen.Swings.ShouldBe(5);
+        seen.Act.ShouldBe(PlayerAct.Eating);
+        seen.ActivitySeconds.ShouldBeGreaterThan(0);
+        new ActorStatus { Activity = seen.Activity, Held = seen.Held, Swings = seen.Swings, Act = seen.Act }.Animation.ShouldBe("axe");
+    }
+
+    private void Join(Appearance? look)
+    {
+        client = new ClientSession(network.Connect(), game.Services.Wire, game.Services.Movement, "Bo", "bo-key", look);
+        Pump(8);
+    }
+
+    private void Pump(int steps)
+    {
+        for (int step = 0; step < steps; step++)
+        {
+            host.Update(0.1f);
+            client?.Update(0.1f);
+        }
+    }
+}

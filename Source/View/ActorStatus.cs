@@ -1,0 +1,82 @@
+namespace Markwardt.TownSim;
+
+/// <summary>What a character is doing as far as how it is drawn goes, from which the animation to play follows.</summary>
+internal readonly record struct ActorStatus
+{
+    /// <summary>Gets what they are busy with.</summary>
+    public PlayerActivity Activity { get; init; }
+
+    /// <summary>Gets the item in their hand, or null.</summary>
+    public string? Held { get; init; }
+
+    /// <summary>Gets a value indicating whether they walk.</summary>
+    public bool Moving { get; init; }
+
+    /// <summary>Gets the map they are on.</summary>
+    public string Map { get; init; }
+
+    /// <summary>Gets a value indicating whether they are on horseback.</summary>
+    public bool Mounted { get; init; }
+
+    /// <summary>Gets a value indicating whether they have just been hit.</summary>
+    public bool Hurt { get; init; }
+
+    /// <summary>Gets the gesture they are making while carrying on as usual.</summary>
+    public PlayerAct Act { get; init; }
+
+    /// <summary>Gets how many swings they have made, which tells one stroke of a sword from the next.</summary>
+    public int Swings { get; init; }
+
+    /// <summary>Gets the waving or cheering they were asked for, or null.</summary>
+    public string? Gesture { get; init; }
+
+    /// <summary>Gets the seconds left of what they are doing, which a movement played once is stretched over.</summary>
+    public float Seconds { get; init; }
+
+    /// <summary>Gets the kind of tool or weapon held, which is the start of its name.</summary>
+    public string Tool => Held is null ? "" : Held.Split('_')[0] switch { "watering" => "watering_can", "war" => "war_hammer", "obsidian" => "obsidian_blade", string first => first };
+
+    /// <summary>Gets the name of the animation that shows all of this.</summary>
+    public string Animation
+        => Activity switch
+        {
+            PlayerActivity.Downed => "down",
+            PlayerActivity.Soaking => "soak",
+            PlayerActivity.Sleeping => "sleep",
+            _ when Hurt => "hurt",
+            _ when Mounted => "ride",
+            PlayerActivity.Swinging => Swing,
+            PlayerActivity.Casting => "wait",
+            PlayerActivity.Reeling => "reel",
+            _ when Act != PlayerAct.None => Acting,
+            _ when Gesture is not null => Gesture,
+            _ when Moving => Map == "reef" ? "swim" : "walk",
+            _ => "idle",
+        };
+
+    private string Swing
+        => Tool switch
+        {
+            "hoe" => "hoe",
+            "watering_can" => "water",
+            "axe" => "axe",
+            "pickaxe" => "pickaxe",
+            "sword" or "gladius" or "khopesh" or "obsidian_blade" => Swings % 2 == 0 ? "slash_b" : "slash_a",
+            "spear" => "thrust",
+            "war_hammer" => "hammer",
+            "net" => "net",
+            "bow" => "bow",
+            _ => "use",
+        };
+
+    private string Acting
+        => Act switch
+        {
+            PlayerAct.Eating => "eat",
+            PlayerAct.Gathering => "pickup",
+            PlayerAct.Playing => "play",
+            PlayerAct.Gifting => "gift",
+            PlayerAct.Catching => "catch",
+            _ => "use",
+        };
+}

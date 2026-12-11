@@ -144,6 +144,16 @@ A song is a row in the catalog naming its teacher and the hearts it takes, and `
 
 A dozing monster is skipped by `Combat` until its time runs out. The heaviest doze only briefly, so that the lullaby is no free kill on a boss, and the minstrel as a companion cannot lull them at all.
 
+## Gestures that are only drawn
+
+Some things a player does hold nothing else up and only change how they are drawn: eating, gathering or harvesting, playing a song for as long as its tune lasts, handing over a gift, lifting a landed fish and putting something to use (planting, placing, throwing). `PlayerState.Do` sets the gesture and its seconds, `Simulation.Update` counts them down, and neither is kept in a save. They are not `PlayerActivity` values because those stop walking and other actions until they end. `PlayerState.Swings` counts every swing, which is how a client tells a sword's two strokes apart, and the snapshot carries all three. Waving and cheering are not state at all: the clients draw them from the gesture event.
+
+## Appearance
+
+How a character looks is an `Appearance` of indexes into `Wardrobe`, written as its short code (`AppearanceConverter`) in the save, in every message and in the cache key of the art. `PlayerState`, `ChildState` and the traveller `DinerState` each keep one, and `Dressed` tells a save from before appearances apart, which `WorldUpgrade` dresses: a farmer from the old look they wore (`Appearances.Farmer`), a child as their parents' child, a diner as their kind of traveller. `Appearances` makes the rest: a pleasant random look that differs from the other players' while it can (a joiner who sent none), a child's colouring from both parents, and a traveller varied by the diner's identifier. Villagers and the travellers' kinds carry theirs in the catalog.
+
+A character is made with the look the joiner sent, grown, and a character already in the save keeps theirs. `Customize` carries a code in its text: the host refuses anything that is not a code of the right shape or is over 64 characters, brings every index inside the wardrobe, never keeps a child's look on a player, and allows one change a second for each player, since a change is sent to everyone. It works anywhere, only the screens limit the wardrobe to home. `Dress` is a no-op kept for the wire. A dye still tints the top at drawing time and is untouched by a change.
+
 ## Children
 
 `Family` gives children their new day. Chores are decided there from who was played with the day before, so they run before that record is cleared, and after the farm has had its night, so that what is watered counts for the new day. Each villager's child does the one chore the catalog gives them.

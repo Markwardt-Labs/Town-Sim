@@ -90,6 +90,7 @@ internal sealed class BannerAndTroubleTests(Node testScene) : TestClass(testScen
         Main main = new()
         {
             Art = screens.Art,
+            Characters = screens.Characters,
             Catalog = screens.Catalog,
             Ui = screens.Ui,
             Sounds = screens.Sounds,

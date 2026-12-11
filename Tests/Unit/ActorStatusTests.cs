@@ -1,0 +1,98 @@
+namespace Markwardt.TownSim;
+
+/// <summary>Tests of which animation a character plays for what it is doing.</summary>
+internal sealed class ActorStatusTests(Node testScene) : TestClass(testScene)
+{
+    /// <summary>Standing still idles and walking walks.</summary>
+    [Test]
+    public void StandingAndWalking()
+    {
+        new ActorStatus().Animation.ShouldBe("idle");
+        new ActorStatus { Moving = true }.Animation.ShouldBe("walk");
+    }
+
+    /// <summary>Walking in the reef is swimming, and only there.</summary>
+    [Test]
+    public void TheReefIsSwum()
+    {
+        new ActorStatus { Moving = true, Map = "reef" }.Animation.ShouldBe("swim");
+        new ActorStatus { Moving = false, Map = "reef" }.Animation.ShouldBe("idle");
+        new ActorStatus { Moving = true, Map = "settlement" }.Animation.ShouldBe("walk");
+    }
+
+    /// <summary>Each tool has its own swing.</summary>
+    [Test]
+    public void EachToolSwingsItsOwnWay()
+    {
+        (string Held, string Animation)[] swings =
+        [
+            ("hoe", "hoe"), ("hoe_2", "hoe"), ("watering_can", "water"), ("watering_can_1", "water"), ("axe", "axe"), ("axe_3", "axe"), ("pickaxe", "pickaxe"), ("pickaxe_1", "pickaxe"),
+            ("spear", "thrust"), ("war_hammer", "hammer"), ("net", "net"), ("bow", "bow"), ("snowball", "use"), ("wet_sand", "use"), ("firework", "use"),
+        ];
+
+        foreach ((string held, string animation) in swings)
+        {
+            new ActorStatus { Activity = PlayerActivity.Swinging, Held = held }.Animation.ShouldBe(animation, held);
+        }
+
+        new ActorStatus { Activity = PlayerActivity.Swinging }.Animation.ShouldBe("use");
+    }
+
+    /// <summary>Swords alternate between the forehand and the backhand with each swing.</summary>
+    [Test]
+    public void SwordsAlternate()
+    {
+        foreach (string sword in new[] { "sword", "sword_1", "sword_2", "gladius", "khopesh", "obsidian_blade" })
+        {
+            new ActorStatus { Activity = PlayerActivity.Swinging, Held = sword, Swings = 1 }.Animation.ShouldBe("slash_a", sword);
+            new ActorStatus { Activity = PlayerActivity.Swinging, Held = sword, Swings = 2 }.Animation.ShouldBe("slash_b", sword);
+            new ActorStatus { Activity = PlayerActivity.Swinging, Held = sword, Swings = 3 }.Animation.ShouldBe("slash_a", sword);
+        }
+    }
+
+    /// <summary>The other activities each show their own animation.</summary>
+    [Test]
+    public void ActivitiesHaveAnimations()
+    {
+        new ActorStatus { Activity = PlayerActivity.Casting }.Animation.ShouldBe("wait");
+        new ActorStatus { Activity = PlayerActivity.Reeling }.Animation.ShouldBe("reel");
+        new ActorStatus { Activity = PlayerActivity.Sleeping }.Animation.ShouldBe("sleep");
+        new ActorStatus { Activity = PlayerActivity.Downed }.Animation.ShouldBe("down");
+        new ActorStatus { Activity = PlayerActivity.Soaking }.Animation.ShouldBe("soak");
+        new ActorStatus { Mounted = true }.Animation.ShouldBe("ride");
+        new ActorStatus { Mounted = true, Moving = true }.Animation.ShouldBe("ride");
+    }
+
+    /// <summary>The gestures made while carrying on as usual each have an animation.</summary>
+    [Test]
+    public void ActsHaveAnimations()
+    {
+        new ActorStatus { Act = PlayerAct.Eating }.Animation.ShouldBe("eat");
+        new ActorStatus { Act = PlayerAct.Gathering }.Animation.ShouldBe("pickup");
+        new ActorStatus { Act = PlayerAct.Playing }.Animation.ShouldBe("play");
+        new ActorStatus { Act = PlayerAct.Gifting }.Animation.ShouldBe("gift");
+        new ActorStatus { Act = PlayerAct.Catching }.Animation.ShouldBe("catch");
+        new ActorStatus { Act = PlayerAct.Using }.Animation.ShouldBe("use");
+        new ActorStatus { Gesture = "wave" }.Animation.ShouldBe("wave");
+        new ActorStatus { Gesture = "cheer" }.Animation.ShouldBe("cheer");
+    }
+
+    /// <summary>Being hit interrupts walking and swinging but not being down or asleep.</summary>
+    [Test]
+    public void AHitInterruptsMost()
+    {
+        new ActorStatus { Hurt = true, Moving = true }.Animation.ShouldBe("hurt");
+        new ActorStatus { Hurt = true, Activity = PlayerActivity.Swinging, Held = "sword" }.Animation.ShouldBe("hurt");
+        new ActorStatus { Hurt = true, Activity = PlayerActivity.Downed }.Animation.ShouldBe("down");
+        new ActorStatus { Hurt = true, Activity = PlayerActivity.Sleeping }.Animation.ShouldBe("sleep");
+    }
+
+    /// <summary>A swing wins over a walk, and a gesture over a stroll.</summary>
+    [Test]
+    public void BusyBeatsWalking()
+    {
+        new ActorStatus { Activity = PlayerActivity.Swinging, Held = "hoe", Moving = true }.Animation.ShouldBe("hoe");
+        new ActorStatus { Act = PlayerAct.Eating, Moving = true }.Animation.ShouldBe("eat");
+        new ActorStatus { Gesture = "wave", Moving = true }.Animation.ShouldBe("wave");
+    }
+}

@@ -1,0 +1,118 @@
+namespace Markwardt.TownSim;
+
+/// <summary>A character shown large and animated, turning about on the spot, for a screen where someone chooses how they look.</summary>
+internal sealed partial class CharacterPreview(ScreenServices services) : Control
+{
+    private readonly int[] order = [(int)Direction.Down, (int)Direction.Right, (int)Direction.Up, (int)Direction.Left];
+    private float time;
+    private float turned;
+    private string animation = "idle";
+
+    /// <summary>Gets or sets how the character looks.</summary>
+    public Appearance Look { get; set; } = Appearances.Plain;
+
+    /// <summary>Gets or sets the animation played; one the painter does not know shows the character standing.</summary>
+    public string Animation
+    {
+        get => animation;
+        set
+        {
+            animation = value;
+            time = 0;
+        }
+    }
+
+    /// <summary>Gets or sets the way they face.</summary>
+    public Direction Facing { get; set; } = Direction.Down;
+
+    /// <summary>Gets or sets a value indicating whether they turn through the four directions by themselves.</summary>
+    public bool Turning { get; set; } = true;
+
+    /// <summary>Gets the frame of the animation being shown.</summary>
+    public int Frame { get; private set; }
+
+    /// <summary>Gets how many frames the animation being shown has.</summary>
+    public int Frames { get; private set; }
+
+    /// <inheritdoc />
+    public override void _Ready()
+    {
+        CustomMinimumSize = new Vector2(80, 106);
+        TextureFilter = TextureFilterEnum.Nearest;
+        MouseFilter = MouseFilterEnum.Ignore;
+    }
+
+    /// <inheritdoc />
+    public override void _Process(double delta)
+    {
+        time += (float)delta;
+
+        if (Turning)
+        {
+            turned += (float)delta;
+            Facing = (Direction)order[(int)(turned / 1.6f) % order.Length];
+        }
+
+        QueueRedraw();
+    }
+
+    /// <inheritdoc />
+    public override void _Draw()
+    {
+        Texture2D strip = services.Characters.Strip(Look, Animation, out CharacterStrip data);
+        Frames = data.Frames;
+        float cycle = data.Info.Loops ? data.Frames : data.Frames + MathF.Max(1, data.Info.Fps * 0.7f);
+        int step = (int)(time * data.Info.Fps % cycle);
+        Frame = Math.Min(step, data.Frames - 1);
+
+        float scale = 3;
+        Vector2 origin = new((Size.X - (16 * scale)) / 2, 4);
+        DrawSetTransform(origin + new Vector2(8 * scale, 30.5f * scale), 0, new Vector2(1, 0.3f));
+        DrawCircle(Vector2.Zero, 6.5f * scale, new Color(0, 0, 0, 0.28f));
+        DrawSetTransform(Vector2.Zero, 0, Vector2.One);
+
+        FrameAnchors anchors = data.Anchors[((int)Facing * data.Frames) + Frame];
+        string? tool = Tool(Animation);
+
+        if (tool is not null && anchors is { ToolVisible: true, ToolBehind: true })
+        {
+            Held(tool, anchors, origin, scale);
+        }
+
+        DrawTextureRectRegion(strip, new Rect2(origin, new Vector2(16 * scale, 32 * scale)), new Rect2(Frame * 16, (int)Facing * 32, 16, 32));
+
+        if (tool is not null && anchors is { ToolVisible: true, ToolBehind: false })
+        {
+            Held(tool, anchors, origin, scale);
+        }
+    }
+
+    private string? Tool(string name)
+        => name switch
+        {
+            "hoe" => "hoe",
+            "water" => "watering_can",
+            "axe" => "axe",
+            "pickaxe" => "pickaxe",
+            "slash_a" or "slash_b" => "sword",
+            "thrust" => "spear",
+            "hammer" => "war_hammer",
+            "bow" => "bow",
+            "net" => "net",
+            "cast" or "wait" or "reel" => "rod",
+            _ => null,
+        };
+
+    private void Held(string item, FrameAnchors anchors, Vector2 origin, float scale)
+    {
+        if (!services.Art.Has("item_" + item))
+        {
+            return;
+        }
+
+        ToolPlacement placement = services.Characters.Place(anchors, item);
+        DrawSetTransform(origin + (placement.Hand * scale), Mathf.DegToRad(placement.Degrees), new Vector2(scale, scale));
+        DrawTexture(services.Art.Get("item_" + item), placement.Offset);
+        DrawSetTransform(Vector2.Zero, 0, Vector2.One);
+    }
+}
