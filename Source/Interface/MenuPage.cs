@@ -47,4 +47,7 @@ internal enum MenuPage
 
     /// <summary>Where a waystone can carry you.</summary>
     Travel,
+
+    /// <summary>The note out of a bottle.</summary>
+    Bottle,
 }

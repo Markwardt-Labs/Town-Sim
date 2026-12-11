@@ -350,7 +350,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         }
 
         VillagerState? near = state.Villagers.Values
-            .Where(villager => villager.Arrived && villager.Map == self.Map && MathF.Abs(villager.X - self.X) < 1.8f && MathF.Abs(villager.Y - self.Y) < 1.8f)
+            .Where(villager => villager.Arrived && villager.Following is null && villager.Map == self.Map && MathF.Abs(villager.X - self.X) < 1.8f && MathF.Abs(villager.Y - self.Y) < 1.8f)
             .OrderBy(villager => MathF.Abs(villager.X - self.X) + MathF.Abs(villager.Y - self.Y))
             .FirstOrDefault();
 
@@ -403,6 +403,14 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
                     return (cell, $"E: Give {services.Catalog.Items[handful].Name.ToLowerInvariant()} to {friend.Name}");
                 }
             }
+        }
+
+        // So is a friend tagging along, where nothing on their own tile would answer first.
+        if (state.Villagers.Values.FirstOrDefault(villager => villager.Arrived && villager.Following is not null && villager.Map == self.Map && MathF.Abs(villager.X - self.X) < 1.8f && MathF.Abs(villager.Y - self.Y) < 1.8f) is { } along
+            && Prompt(state, map, new Cell((int)MathF.Floor(along.X), (int)MathF.Floor(along.Y))).Length == 0)
+        {
+            string name = services.Catalog.Villager(along.Id)!.Name;
+            return (new Cell((int)MathF.Floor(along.X), (int)MathF.Floor(along.Y)), $"E: {Approach(state, self, along.Id, name)}");
         }
 
         // A pet is offered only where there is nothing else to do, as it is forever underfoot.
@@ -557,6 +565,9 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
                 break;
             case SimEventKind.OpenCrafting:
                 menu.Open(MenuPage.Craft);
+                break;
+            case SimEventKind.OpenBottle:
+                menu.Open(MenuPage.Bottle, "", new Cell((int)happened.X, 0));
                 break;
             case SimEventKind.OpenWaystone:
                 menu.Open(MenuPage.Travel, "", new Cell((int)happened.X, (int)happened.Y));

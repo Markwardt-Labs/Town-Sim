@@ -33,6 +33,12 @@ internal sealed class VillagerLife(IPathfinder pathfinder, IActions actions) : I
                 }
             }
 
+            // Someone out with a farmer keeps to the farmer instead of their own plans.
+            if (villager.Following is not null)
+            {
+                continue;
+            }
+
             if (context.Active.Any(player => player.Conversation?.Villager == villager.Id))
             {
                 continue;

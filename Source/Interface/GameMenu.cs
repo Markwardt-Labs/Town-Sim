@@ -153,6 +153,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             MenuPage.Board => "Requests",
             MenuPage.Expedition => "Trade runs",
             MenuPage.Travel => "Waystones",
+            MenuPage.Bottle => "A message in a bottle",
             MenuPage.Pause => "Paused",
             MenuPage.Errand => services.Catalog.Villager(villager)!.Name + "'s errand",
             _ => Page.ToString(),
@@ -202,6 +203,9 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             case MenuPage.Travel:
                 Waystones(page, state, self);
                 break;
+            case MenuPage.Bottle:
+                Bottle(page);
+                break;
             case MenuPage.Pause:
                 Pause(page, status);
                 break;
@@ -227,7 +231,13 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         now.Append('|').Append(self.Hat).Append('|').Append(self.Errands.Count);
         now.Append('|').Append(self.Tackle).Append('|').Append(self.Look).Append('|').Append(world.FloorStyle).Append(world.WallStyle).Append('|').Append(self.Map == "home").Append('|').Append(world.Children.Count).Append('|').Append(world.Pages);
         now.Append('|').Append(self.Boots).Append('|').Append(world.Fish.Count).Append('|').Append(world.Order?.Id).Append(world.Order?.Given);
-        now.Append('|').Append(world.Expedition?.Route);
+        now.Append('|').Append(world.Expedition?.Route).Append('|').Append(world.Bottles);
+
+        if (Page == MenuPage.Board)
+        {
+            now.Append('|').Append(world.CupDay).Append(world.CupJudged).AppendJoin(',', state.CupStandings());
+        }
+
 
         if (Page == MenuPage.Travel)
         {
@@ -298,9 +308,9 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
         foreach ((string kind, int price) in services.Pets.Prices)
         {
+            string knack = services.Catalog.Pets.First(pet => pet.Kind == kind).Knack;
             bool kept = state.Pets.Any(pet => pet.Kind == kind);
-            string about = kind == "dog" ? "guards you once fond of you" : "keeps the crows off once fond of you";
-            HBoxContainer row = Entry(page, "item_pet_" + kind, $"A {kind}  {price}g, {about}{(kept ? " (yours already)" : "")}");
+            HBoxContainer row = Entry(page, "item_pet_" + kind, $"A {kind}  {price}g, {knack} once fond of you{(kept ? " (yours already)" : "")}");
             Button take = services.Ui.Button("Adopt", () => send(new PlayerCommand { Kind = CommandKind.AdoptPet, Text = kind }));
             take.Disabled = kept || state.World.Money < price;
             row.AddChild(take);
@@ -533,6 +543,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         Petals(page, self);
         Household(page, state, self);
         Founders(page, state);
+        Messages(page, state);
         Ledger(page, state);
         FieldGuide(page, state);
         Angling(page, state);
@@ -784,7 +795,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     private string Boon(string ring)
         => ring switch
         {
-            "ruby_ring" => "your sword hits harder",
+            "ruby_ring" => "your weapons hit harder",
             "topaz_ring" => "monsters hurt you less",
             "amethyst_ring" => "things on the ground come to you from further off",
             "emerald_ring" => "you walk faster",
@@ -825,6 +836,11 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         {
             WorldFacts on = new() { Day = day };
             string when = day == world.Day ? "Today" : day == world.Day + 1 ? "Tomorrow" : world.Date(day);
+
+            if (on.IsCupDay && services.Catalog.Anglers.Any(angler => state.Villagers[angler.Villager].Arrived))
+            {
+                Entry(page, "item_rod", $"{when}: the Anglers' Cup");
+            }
 
             if (on.Season.FestivalOn(on.DayOfSeason) is { } festival)
             {
@@ -952,8 +968,59 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         Note(page, "Anyone may add to it. Should the week run out, what was brought is still paid for.");
     }
 
+    private void Cup(VBoxContainer page, GameState state, PlayerState self)
+    {
+        WorldFacts world = state.World;
+
+        if (world.CupDay == 0)
+        {
+            return;
+        }
+
+        bool today = world.CupDay == world.Day;
+        string when = !today ? world.Date(world.CupDay) : world.CupJudged ? "judged" : "judging at 19:00";
+        Note(page, $"Anglers' Cup, {when}", 8, new Color(1, 0.82f, 0.45f));
+        IReadOnlyList<(string Id, bool Villager, int Points)> standings = state.CupStandings();
+
+        for (int place = 0; place < standings.Count; place++)
+        {
+            (string id, bool villager, int points) = standings[place];
+            string name = villager ? services.Catalog.Villager(id)!.Name : state.Players.GetValueOrDefault(id)?.Name ?? id;
+            Note(page, $"{place + 1}. {name}  {points}", 7, !villager && id == self.Id ? new Color(0.65f, 0.95f, 0.55f) : null);
+        }
+    }
+
+    private void Messages(VBoxContainer page, GameState state)
+    {
+        Note(page, $"Messages in bottles {state.World.Bottles}/{services.Catalog.Bottles.Count}", 8, new Color(1, 0.82f, 0.45f));
+
+        if (state.World.Bottles == 0)
+        {
+            Note(page, "Now and then a bottle comes up with a catch.");
+        }
+
+        foreach (BottleInfo note in services.Catalog.Bottles.Take(state.World.Bottles))
+        {
+            Entry(page, "item_message_bottle", note.Text);
+        }
+    }
+
+    private void Bottle(VBoxContainer page)
+    {
+        BottleInfo note = services.Catalog.Bottles[Math.Clamp(chest.X, 0, services.Catalog.Bottles.Count - 1)];
+        Entry(page, "item_message_bottle", $"\"{note.Text}\"");
+
+        if (note.Gift is not null)
+        {
+            Entry(page, "item_" + note.Gift, $"Rolled up with it: {services.Catalog.Items[note.Gift].Name}{(note.Count > 1 ? $" x{note.Count}" : "")}.");
+        }
+
+        Note(page, "The journal keeps every note you have found.");
+    }
+
     private void Board(VBoxContainer page, GameState state, PlayerState self)
     {
+        Cup(page, state, self);
         Order(page, state, self);
 
         if (state.World.Requests.Count == 0)

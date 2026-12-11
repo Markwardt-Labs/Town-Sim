@@ -78,11 +78,23 @@ internal interface ICatalog
     /// <summary>Gets the walls the players' home can be given, the one it starts with first.</summary>
     IReadOnlyList<StyleInfo> Walls { get; }
 
+    /// <summary>Gets what each villager is like to have along for a day.</summary>
+    IReadOnlyList<CompanionInfo> Companions { get; }
+
     /// <summary>Gets the favors close friends do.</summary>
     IReadOnlyList<KindnessInfo> Kindnesses { get; }
 
     /// <summary>Gets the deeds that earn a sunpetal.</summary>
     IReadOnlyList<PetalInfo> Petals { get; }
+
+    /// <summary>Gets the kinds of pet, in the order the kennel offers them.</summary>
+    IReadOnlyList<PetInfo> Pets { get; }
+
+    /// <summary>Gets the neighbors who fish in the Anglers' Cup.</summary>
+    IReadOnlyList<AnglerInfo> Anglers { get; }
+
+    /// <summary>Gets the notes that come up in bottles, in the order they are read.</summary>
+    IReadOnlyList<BottleInfo> Bottles { get; }
 
     /// <summary>Finds a villager.</summary>
     /// <param name="id">The identifier.</param>
@@ -468,7 +480,7 @@ internal sealed class Catalog : ICatalog
             new() { Id = "prospector", Skill = SkillKind.Mining, Name = "Prospector", Description = "Gems turn up twice as often." },
             new() { Id = "trawler", Skill = SkillKind.Fishing, Name = "Trawler", Description = "Sometimes two fish on one line." },
             new() { Id = "patient", Skill = SkillKind.Fishing, Name = "Patient", Description = "Fish bite twice as soon." },
-            new() { Id = "fighter", Skill = SkillKind.Combat, Name = "Fighter", Description = "Sword and bow hit harder." },
+            new() { Id = "fighter", Skill = SkillKind.Combat, Name = "Fighter", Description = "Weapons hit harder." },
             new() { Id = "guardian", Skill = SkillKind.Combat, Name = "Guardian", Description = "30 more health." },
             new() { Id = "seedsaver", Skill = SkillKind.Farming, Level = 10, Name = "Seed Saver", Description = "Harvests sometimes give a seed back." },
             new() { Id = "orchardist", Skill = SkillKind.Farming, Level = 10, Name = "Orchardist", Description = "Fruit trees sometimes give one more." },
@@ -613,6 +625,7 @@ internal sealed class Catalog : ICatalog
         Add("acorn", "Acorn", ItemKind.Special, 4, supply: true);
         Add("pinecone", "Pinecone", ItemKind.Special, 4, supply: true);
 
+        Add("message_bottle", "Message in a Bottle", ItemKind.Special, supply: true);
         Add("spinner", "Spinner", ItemKind.Tackle, 150);
         Add("cork_bobber", "Cork Bobber", ItemKind.Tackle, 200);
         Add("treasure_hook", "Treasure Hook", ItemKind.Tackle, 300);
@@ -822,8 +835,8 @@ internal sealed class Catalog : ICatalog
             new() { Id = "home_3", Name = "Manor", Description = "The finest home in the valley.", Gold = 12000, Materials = Cost(("wood", 300), ("stone", 200), ("gold_bar", 5)), Requires = "home_2" },
             new() { Id = "well", Name = "Village Well", Description = "Clean water in the square. A village needs one.", Gold = 600, Materials = Cost(("stone", 60), ("wood", 20)) },
             new() { Id = "tavern", Name = "Tavern", Description = "A place to gather in the evenings and hold festivals.", Gold = 2000, Materials = Cost(("wood", 160), ("stone", 80)), Requires = "well" },
-            new() { Id = "coop", Name = "Coop", Description = "Room for six hens and ducks.", Gold = 800, Materials = Cost(("wood", 80), ("stone", 40)), Needs = "hazel" },
-            new() { Id = "barn", Name = "Barn", Description = "Room for six cows and sheep.", Gold = 2500, Materials = Cost(("wood", 150), ("stone", 80)), Requires = "coop", Needs = "hazel" },
+            new() { Id = "coop", Name = "Coop", Description = "Room for six birds and rabbits.", Gold = 800, Materials = Cost(("wood", 80), ("stone", 40)), Needs = "hazel" },
+            new() { Id = "barn", Name = "Barn", Description = "Room for six larger beasts, from cows to alpacas.", Gold = 2500, Materials = Cost(("wood", 150), ("stone", 80)), Requires = "coop", Needs = "hazel" },
             new() { Id = "market", Name = "Market Square", Description = "Stalls that raise the price of everything you sell.", Gold = 4000, Materials = Cost(("wood", 100), ("stone", 100), ("iron_bar", 5)), Requires = "tavern" },
             new() { Id = "greenhouse", Name = "Greenhouse", Description = "Grows crops of any season, out of reach of the weather and the crows.", Gold = 3000, Materials = Cost(("wood", 120), ("stone", 100)), Needs = "marigold" },
             new() { Id = "stable", Name = "Stable", Description = "A horse for everyone: whistle for it outdoors to ride.", Gold = 4000, Materials = Cost(("wood", 100), ("iron_bar", 5)), Needs = "hazel" },
@@ -943,7 +956,9 @@ internal sealed class Catalog : ICatalog
             Goal("sold", "Merchant", "Sell 1000 items", "sold", 1000, 3000),
             Goal("giant", "Colossus", "Grow and fell a giant crop", "giant", 1, 1000),
             Goal("geodes", "Rockhound", "Crack 15 geodes", "geodes", 15, 800),
-            Goal("pets", "Best Friends", "Pet your dog or cat 30 times", "pet_days", 30, 800),
+            Goal("pets", "Best Friends", "Pet your pets 30 times", "pet_days", 30, 800),
+            Goal("cup", "Champion Angler", "Win the Anglers' Cup", "cups", 1, 1500),
+            Goal("bottles", "Message Received", "Read every message in a bottle", "bottles", Bottles.Count, 3000),
             Goal("bugs", "Naturalist", "Net 60 insects", "bugs", 60, 800),
             Goal("guide", "Field Guide", "Net every kind of insect", "insect_kinds", Critters.Count, 3000),
             Goal("shrine", "Devoted", "Complete every offering at the shrine", "offerings", 6, 5000),
@@ -955,6 +970,7 @@ internal sealed class Catalog : ICatalog
             Goal("orders", "Pillar of the Valley", "Fill 8 settlement orders", "orders", 8, 4000),
             Goal("hoards", "X Marks the Spot", "Unearth 5 buried treasures", "hoards", 5, 2500),
             Goal("meals", "A Full Table", "Cook 100 servings between you", "meals", 100, 2500),
+            Goal("company", "Good Company", "Spend a good while out with 5 different neighbors", "companions", 5, 1500),
             Goal("expeditions", "Trade Winds", "Welcome home 10 trade runs", "expeditions", 10, 3000),
             Goal("cleared", "Exterminator", "Clear 5 infested mine floors", "cleared_floors", 5, 2500),
             Goal("festivals", "Life of the Party", "Take part in festivals 12 times", "festivals", 12, 2000),
@@ -967,6 +983,48 @@ internal sealed class Catalog : ICatalog
 
     /// <inheritdoc />
     public IReadOnlyList<OrderInfo> Orders { get; }
+
+    /// <inheritdoc />
+    public IReadOnlyList<PetInfo> Pets { get; } =
+    [
+        new() { Kind = "dog", Name = "Bracken", Price = 1500, Knack = "guards you", HeelX = -1.2f, PorchX = -0.5f, Presents = ["geode", "ancient_coin", "bone", "clay_idol", "wild_mushroom"] },
+        new() { Kind = "cat", Name = "Soot", Price = 1000, Knack = "keeps the crows off", HeelX = 1.2f, PorchX = 1.5f, Presents = ["sardine", "carp", "perch", "shell", "mint_herb"] },
+        new() { Kind = "rabbit", Name = "Thistle", Price = 800, Knack = "noses out wild food on your walks", HeelX = -2.1f, HeelY = 0.9f, PorchX = -0.5f, PorchY = 2.6f, Presents = ["daffodil", "mint_herb", "blackberry", "hazelnut"] },
+        new() { Kind = "parrot", Name = "Mango", Price = 2000, Knack = "wins over the neighbors", HeelX = 2.1f, HeelY = -0.8f, PorchX = 1.5f, PorchY = 2.6f, Presents = ["hazelnut", "coconut", "banana", "blackberry"] },
+        new() { Kind = "turtle", Name = "Pebble", Price = 1200, Knack = "calms the fish on your line", HeelX = 0, HeelY = 1.1f, PorchX = 0.5f, PorchY = 3.5f, Presents = ["shell", "snail", "mussel", "crayfish"] },
+    ];
+
+    /// <inheritdoc />
+    public IReadOnlyList<AnglerInfo> Anglers { get; } =
+    [
+        new() { Villager = "finn", Points = [380, 460, 520, 420] },
+        new() { Villager = "orrin", Points = [290, 330, 300, 340] },
+        new() { Villager = "sable", Points = [250, 300, 270, 230] },
+        new() { Villager = "wren", Points = [200, 240, 260, 180] },
+        new() { Villager = "bram", Points = [180, 200, 230, 210] },
+        new() { Villager = "juniper", Points = [160, 220, 190, 150] },
+        new() { Villager = "rowan", Points = [150, 170, 200, 160] },
+        new() { Villager = "hazel", Points = [120, 160, 140, 130] },
+        new() { Villager = "marigold", Points = [140, 110, 130, 100] },
+        new() { Villager = "cassius", Points = [60, 80, 70, 90] },
+    ];
+
+    /// <inheritdoc />
+    public IReadOnlyList<BottleInfo> Bottles { get; } =
+    [
+        new() { Text = "To whoever fishes this out: we came into the valley with one tent and a sack of seed. It was enough. I hope it still is." },
+        new() { Text = "My last tin of bait. I have given up. The carp have won, and I wish you better luck against them.", Gift = "bait", Count = 10 },
+        new() { Text = "Crows only trouble a field of twelve plants or more, and a scarecrow guards four tiles each way. I learned this one beak at a time." },
+        new() { Text = "Fish bite sooner in a morning mist. Do not tell Finn I told you. Finn thinks it is a secret of the trade." },
+        new() { Text = "I found this in the old ruins and could not say whose face is on it. Perhaps you can.", Gift = "ancient_coin" },
+        new() { Text = "The Moonfin lives only in the water of the old ruins. I had it on my line for the length of a song. I still hum the song." },
+        new() { Text = "Mulch your beds. Damp earth under mulch is as often as not damp still the next morning, and your back will thank you.", Gift = "mulch", Count = 10 },
+        new() { Text = "When a rainbow stands over the valley, cast. The fish forget to fight, and the wild turns generous." },
+        new() { Text = "From a castaway on a very small rock: the isle's tide sometimes leaves a black pearl in the sand. I left mine behind for the next soul.", Gift = "black_pearl" },
+        new() { Text = "The old road over the highlands was good road. Someone ought to clear it and walk it again, for those of us who laid it." },
+        new() { Text = "I buried something and my knees will not take me back to it. The map is yours. Dig kindly.", Gift = "treasure_map" },
+        new() { Text = "If you have read all of ours, write one of your own and give it to the water. Someone will be glad of it.", Gift = "diamond" },
+    ];
 
     /// <inheritdoc />
     public IReadOnlyList<PetalInfo> Petals { get; } =
@@ -982,12 +1040,31 @@ internal sealed class Catalog : ICatalog
     ];
 
     /// <inheritdoc />
+    public IReadOnlyList<CompanionInfo> Companions { get; } =
+    [
+        new() { Villager = "rowan", Knack = CompanionKnack.Timber, Help = "Rowan reads the grain: every tree you fell gives more wood.", Joins = "Lead on. I'll bring the good saw.", Leaves = "Back to the bench for me." },
+        new() { Villager = "marigold", Knack = CompanionKnack.Water, Help = "Marigold waters any thirsty crop she passes.", Joins = "Ooh, an outing! I'll bring the little can.", Leaves = "Tell the sprouts I said goodnight." },
+        new() { Villager = "bram", Knack = CompanionKnack.Guard, Help = "Bram swings the hammer at anything that comes close.", Joins = "Fine. Someone has to keep you in one piece.", Leaves = "Forge is getting cold." },
+        new() { Villager = "sable", Knack = CompanionKnack.Guard, Help = "Sable keeps watch and cuts down what comes close.", Joins = "Stay where I can see you.", Leaves = "You did fine. Get home safe." },
+        new() { Villager = "finn", Knack = CompanionKnack.Angler, Help = "Finn knows where they lie: fish bite sooner.", Joins = "Is there water where we're going? There's always water.", Leaves = "Off to dream about the big one." },
+        new() { Villager = "elowen", Knack = CompanionKnack.Forage, Help = "Elowen gathers the wild things you walk past into your pack.", Joins = "The valley has something for us today.", Leaves = "My kettle is calling." },
+        new() { Villager = "juniper", Knack = CompanionKnack.Cook, Help = "Juniper brought a basket, and feeds you when you flag.", Joins = "Let me just pack a few things. All right, a lot of things.", Leaves = "The inn won't run itself, love." },
+        new() { Villager = "cassius", Knack = CompanionKnack.Study, Help = "Cassius explains everything, and what you practice sticks better.", Joins = "Field work! I have missed field work.", Leaves = "I must write this down before it fades." },
+        new() { Villager = "hazel", Knack = CompanionKnack.Water, Help = "Hazel waters any thirsty crop she passes.", Joins = "Chores go quicker with two. Snort.", Leaves = "Evening feed won't wait." },
+        new() { Villager = "tamsin", Knack = CompanionKnack.Tinker, Help = "Tamsin empties finished machines into your pack as you pass.", Joins = "Yes! I want to hear how everything is running.", Leaves = "I just had an idea. Bye!" },
+        new() { Villager = "wren", Knack = CompanionKnack.Forage, Help = "Wren has sharp eyes, and gathers wild things into your pack.", Joins = "A long walk. Good. I need one.", Leaves = "The dogs will want their supper." },
+        new() { Villager = "orrin", Knack = CompanionKnack.Stone, Help = "Orrin shows you where to strike: rocks give up more.", Joins = "Slow and steady. Mind you keep up with slow.", Leaves = "These old knees say that will do." },
+        new() { Villager = "samira", Knack = CompanionKnack.Guard, Help = "Samira has guarded caravans, and sees off what comes close.", Joins = "A road and good company. What more is there?", Leaves = "Until the next road." },
+        new() { Villager = "ione", Knack = CompanionKnack.Study, Help = "Ione teaches you to notice, and what you practice sticks better.", Joins = "By daylight? Well. For you.", Leaves = "The first stars are mine." },
+    ];
+
+    /// <inheritdoc />
     public IReadOnlyList<KindnessInfo> Kindnesses { get; } =
     [
         new() { Villager = "rowan", Title = "Spare lumber", Words = "Offcuts, I call them. Do not look too closely at the size of them.", Kind = KindnessKind.Gift, Item = "wood", Count = 40 },
         new() { Villager = "marigold", Title = "Water my beds", Words = "Every bed has had a drink. Go and put your feet up.", Kind = KindnessKind.Water },
         new() { Villager = "bram", Title = "Bars off the anvil", Words = "Had the forge hot anyway. Take them before they find another use.", Kind = KindnessKind.Gift, Item = "iron_bar", Count = 3 },
-        new() { Villager = "sable", Title = "A warden's drill", Words = "Feet apart, weight low. There. You will hit harder until nightfall.", Kind = KindnessKind.Drill },
+        new() { Villager = "sable", Title = "A warden's drill", Words = "Feet apart, weight low. There. You will hit harder for the rest of the day.", Kind = KindnessKind.Drill },
         new() { Villager = "finn", Title = "A tin of bait", Words = "Dug at dawn. They are still very surprised about it.", Kind = KindnessKind.Gift, Item = "bait", Count = 25 },
         new() { Villager = "elowen", Title = "A restoring brew", Words = "Drink all of it, even the part that moves. Better?", Kind = KindnessKind.Heal },
         new() { Villager = "juniper", Title = "A packed lunch", Words = "Nobody leaves my kitchen on an empty stomach. Nobody.", Kind = KindnessKind.Gift, Item = "pizza", Count = 2 },
@@ -1576,7 +1653,7 @@ internal sealed class Catalog : ICatalog
                 Id = "wren", Name = "Wren", Role = "Kennel Keeper",
                 Personality = "Calm, frank, better with animals than people, keeps treats in every pocket, laughs suddenly and loudly.",
                 Backstory = "Trained messenger dogs for the post until the post stopped using them, and brought the last litter along.",
-                Offers = "A dog and a cat for the farm, and everything a good friend with four legs needs.",
+                Offers = "Dogs, cats, rabbits, a parrot and a turtle for the farm, and everything they need.",
                 ArrivalHint = "With a rancher here, collect 5 animal goods.",
                 Loved = ["borscht", "large_egg", "edelweiss"], Liked = ["egg", "milk", "bone", "bread", "carrot_cake", "maple_syrup", "quail_egg", "lemon_tart"], Disliked = ["bomb", "coal", "pufferfish"],
                 Stock = [Sells("hay", 12), Sells("signpost", 30), Sells("hay_bale", 55), Sells("health_potion", 140)],

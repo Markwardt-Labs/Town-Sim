@@ -44,7 +44,7 @@ internal interface IActions
 /// <inheritdoc />
 internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing fishing, ISettlement settlement, ISocial social,
     ISkills skills, IRanch ranch, IMachines machines, IOrchard orchard, IFestivals festivals, IQuarry quarry, IBombs bombs,
-    IGiantCrops giants, IPets pets, ICritters critters, IArchery archery, IFamily family, IPages pages, IHoards hoards) : IActions
+    IGiantCrops giants, IPets pets, ICritters critters, IArchery archery, IFamily family, IPages pages, IHoards hoards, IBottles bottles) : IActions
 {
     /// <inheritdoc />
     public void Use(ISimContext context, PlayerState player, Cell target)
@@ -98,6 +98,12 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         if (item == "homing_charm")
         {
             GoHome(context, player);
+            return;
+        }
+
+        if (item == "message_bottle")
+        {
+            bottles.Open(context, player);
             return;
         }
 
@@ -168,22 +174,8 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             return;
         }
 
-        VillagerState? villager = context.State.Villagers.Values.FirstOrDefault(other => other.Arrived && other.Map == player.Map
-            && MathF.Abs(other.X - target.X - 0.5f) < 0.9f && MathF.Abs(other.Y - target.Y - 0.7f) < 1.3f
-            && MathF.Abs(other.X - player.X) < 2.2f && MathF.Abs(other.Y - player.Y) < 2.2f);
-
-        if (villager is not null)
+        if (Greet(context, player, Neighbor(context, player, target, false)))
         {
-            // The stonemason takes a geode to split, not as a present.
-            if (villager.Id == "orrin" && player.Held == "geode")
-            {
-                quarry.Crack(context, player);
-            }
-            else if (!festivals.Join(context, player, villager.Id) && !social.Give(context, player, villager.Id))
-            {
-                social.Talk(context, player, villager.Id);
-            }
-
             return;
         }
 
@@ -192,8 +184,12 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             return;
         }
 
+        // A friend tagging along comes after everything on the tile, so as never to get in the way.
+        VillagerState? along = Neighbor(context, player, target, true);
+
         if (MathF.Abs(target.X + 0.5f - player.X) > 2f || MathF.Abs(target.Y + 0.5f - player.Y) > 2.2f)
         {
+            Greet(context, player, along);
             return;
         }
 
@@ -211,7 +207,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
 
         if (map.ObjectAt(target) is not { } found)
         {
-            if (!Share(context, player, target))
+            if (!Share(context, player, target) && !Greet(context, player, along))
             {
                 pets.Tend(context, player, target);
             }
@@ -305,7 +301,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 break;
             default:
                 // A pet or a friend standing on a path or beside a lamp is still there to be reached.
-                if (!Share(context, player, target))
+                if (!Share(context, player, target) && !Greet(context, player, along))
                 {
                     pets.Tend(context, player, target);
                 }
@@ -924,6 +920,32 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         }
     }
 
+    // The villager at a tile and in reach, either one about their own day or one out with a farmer.
+    private VillagerState? Neighbor(ISimContext context, PlayerState player, Cell target, bool following)
+        => context.State.Villagers.Values.FirstOrDefault(other => other.Arrived && other.Map == player.Map && (other.Following is not null) == following
+            && MathF.Abs(other.X - target.X - 0.5f) < 0.9f && MathF.Abs(other.Y - target.Y - 0.7f) < 1.3f
+            && MathF.Abs(other.X - player.X) < 2.2f && MathF.Abs(other.Y - player.Y) < 2.2f);
+
+    private bool Greet(ISimContext context, PlayerState player, VillagerState? villager)
+    {
+        if (villager is null)
+        {
+            return false;
+        }
+
+        // The stonemason takes a geode to split, not as a present.
+        if (villager.Id == "orrin" && player.Held == "geode")
+        {
+            quarry.Crack(context, player);
+        }
+        else if (!festivals.Join(context, player, villager.Id) && !social.Give(context, player, villager.Id))
+        {
+            social.Talk(context, player, villager.Id);
+        }
+
+        return true;
+    }
+
     // Whoever stands on an otherwise empty tile can be handed the stack held.
     private bool Share(ISimContext context, PlayerState player, Cell target)
     {
@@ -1005,7 +1027,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         {
             case ObjectKind.Tree:
                 map.Objects[map.Index(target)] = new MapObject { Kind = ObjectKind.Stump, Item = "stump", Health = 3 };
-                Gather(context, "wood", context.Random.Next(8, 13) + (player.Perks.Contains("lumberjack") ? 5 : 0), map, x, y);
+                Gather(context, "wood", context.Random.Next(8, 13) + (player.Perks.Contains("lumberjack") ? 5 : 0) + (context.Accompanied(player, CompanionKnack.Timber) ? 4 : 0), map, x, y);
                 skills.Practice(context, player, SkillKind.Foraging, 12);
 
                 bool forester = player.Perks.Contains("forester");
@@ -1155,7 +1177,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
     // Whether someone stands on a tile, so that nothing solid may be put there.
     private bool Taken(ISimContext context, MapState map, Cell target)
         => context.Active.Any(other => other.Map == map.Id && other.Stands(target))
-            || context.State.Villagers.Values.Any(villager => villager.Arrived && villager.Map == map.Id && new Cell((int)villager.X, (int)villager.Y) == target)
+            || context.State.Villagers.Values.Any(villager => villager.Arrived && villager.Following is null && villager.Map == map.Id && new Cell((int)villager.X, (int)villager.Y) == target)
             || (map.Id == "home" && context.State.World.Children.Any(child => new Cell((int)child.X, (int)child.Y) == target));
 
     private void Place(ISimContext context, PlayerState player, MapState map, Cell target, string item)

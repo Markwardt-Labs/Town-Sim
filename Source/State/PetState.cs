@@ -1,12 +1,12 @@
 namespace Markwardt.TownSim;
 
-/// <summary>A dog or cat that lives with the players.</summary>
+/// <summary>An animal that lives with the players.</summary>
 internal sealed class PetState
 {
     /// <summary>Gets or sets the identifier.</summary>
     public int Id { get; set; }
 
-    /// <summary>Gets or sets the kind, "dog" or "cat".</summary>
+    /// <summary>Gets or sets the kind, as the catalog names it.</summary>
     public string Kind { get; set; } = "";
 
     /// <summary>Gets or sets its name.</summary>
@@ -35,6 +35,16 @@ internal sealed class PetState
 
     /// <summary>Gets or sets whether it has been petted today.</summary>
     public bool Petted { get; set; }
+
+    /// <summary>Gets or sets how many wild things a rabbit has nosed out today.</summary>
+    public int Found { get; set; }
+
+    /// <summary>Gets or sets the neighbors a parrot has greeted today.</summary>
+    public HashSet<string> Greeted { get; set; } = [];
+
+    /// <summary>Gets or sets how long a rabbit has been out walking since its last find.</summary>
+    [JsonIgnore]
+    public float Sniffed { get; set; }
 
     /// <summary>Gets or sets the seconds until it can bite again.</summary>
     [JsonIgnore]

@@ -70,7 +70,7 @@ internal sealed class DeclaredFestivalTests(Node testScene) : TestClass(testScen
     public void NoDerbyOrFeastFollows()
     {
         game.World.Day = 30;
-        game.Services.Festivals.Caught(game.Context, player);
+        game.Services.Festivals.Caught(game.Context, player, "carp", 1);
         game.State.Minutes = 1320;
         game.Services.Festivals.Update(game.Context);
 

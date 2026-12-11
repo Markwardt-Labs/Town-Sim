@@ -1,0 +1,326 @@
+namespace Markwardt.TownSim;
+
+/// <summary>Tests of villagers coming out with a farmer for the day.</summary>
+internal sealed class CompanionTests(Node testScene) : TestClass(testScene)
+{
+    private readonly Cell field = new(14, 34);
+    private TestGame game = null!;
+    private PlayerState player = null!;
+
+    /// <summary>Starts a world with one farmer.</summary>
+    [Setup]
+    public void Setup()
+    {
+        game = new TestGame();
+        player = game.Player;
+    }
+
+    /// <summary>Only a good friend gives up a day.</summary>
+    [Test]
+    public void OnlyACloseFriendComesAlong()
+    {
+        Befriend("rowan", 4);
+        Ask("rowan");
+        game.State.Villagers["rowan"].Following.ShouldBeNull();
+
+        Befriend("rowan", 5);
+        Ask("rowan");
+        game.State.Villagers["rowan"].Following.ShouldBe(player.Id);
+        game.State.Villagers["rowan"].Bubble.ShouldNotBeEmpty();
+    }
+
+    /// <summary>Asking does nothing without being in talk with them, or late at night.</summary>
+    [Test]
+    public void AskingNeedsATalkAndDaylight()
+    {
+        Befriend("rowan", 6);
+        game.Send(player, CommandKind.Companion, text: "rowan");
+        game.State.Villagers["rowan"].Following.ShouldBeNull();
+
+        game.State.Minutes = 1330;
+        Ask("rowan");
+        game.State.Villagers["rowan"].Following.ShouldBeNull();
+        game.Messages.ShouldContain("It is too late in the day for Rowan to set out.");
+    }
+
+    /// <summary>Only one comes at a time, and asking the one along again sends them home.</summary>
+    [Test]
+    public void OneAtATimeAndSentHomeByAskingAgain()
+    {
+        Befriend("rowan", 5);
+        Befriend("bram", 5);
+        Ask("rowan");
+        Ask("bram");
+        game.State.Villagers["rowan"].Following.ShouldBeNull();
+        game.State.Villagers["bram"].Following.ShouldBe(player.Id);
+
+        Ask("bram");
+        game.State.Villagers["bram"].Following.ShouldBeNull();
+        game.Messages.ShouldContain("Bram heads home.");
+    }
+
+    /// <summary>A companion keeps up, even into another place.</summary>
+    [Test]
+    public void ACompanionFollows()
+    {
+        Join("rowan");
+        VillagerState rowan = game.State.Villagers["rowan"];
+        game.Stand(player, new Cell(10, 30));
+        game.Run(0.2f);
+        MathF.Abs(rowan.X - player.X).ShouldBeLessThan(3);
+        MathF.Abs(rowan.Y - player.Y).ShouldBeLessThan(3);
+
+        game.Stand(player, new Cell(5, 5), "home");
+        game.Run(0.2f);
+        rowan.Map.ShouldBe("home");
+    }
+
+    /// <summary>A good spell together counts once a day, and toward the deed for the first time with each.</summary>
+    [Test]
+    public void TimeTogetherCountsOnceADay()
+    {
+        Join("rowan");
+        int before = player.Relationship("rowan").Points;
+        game.State.Minutes += 130;
+        Ask("rowan");
+        player.Relationship("rowan").Points.ShouldBeGreaterThanOrEqualTo(before + 40);
+        game.World.Total("companions").ShouldBe(1);
+
+        int after = player.Relationship("rowan").Points;
+        Ask("rowan");
+        game.State.Minutes += 130;
+        Ask("rowan");
+        player.Relationship("rowan").Points.ShouldBeLessThan(after + 40);
+        game.World.Total("companions").ShouldBe(1);
+    }
+
+    /// <summary>Everyone goes home when their farmer goes to bed, leaves, or the evening gets late.</summary>
+    [Test]
+    public void CompanionsGoHome()
+    {
+        Join("rowan");
+        game.Sleep();
+        game.State.Villagers["rowan"].Following.ShouldBeNull();
+
+        Join("rowan");
+        game.State.Minutes = 1385;
+        game.Run(0.1f);
+        game.State.Villagers["rowan"].Following.ShouldBeNull();
+
+        game.State.Minutes = 600;
+        Join("rowan");
+        game.Simulation.Leave(player.Id);
+        game.Simulation.Join("Bo");
+        game.Run(0.1f);
+        game.State.Villagers["rowan"].Following.ShouldBeNull();
+    }
+
+    /// <summary>A gardener waters the dry crops they pass.</summary>
+    [Test]
+    public void AGardenerWatersNearby()
+    {
+        Join("marigold");
+        game.Clear(game.Farm, field);
+        game.Farm.Soil[game.Farm.Index(field)] = new SoilState { Crop = "parsnip" };
+        game.Stand(player, new Cell(field.X - 1, field.Y));
+        game.Run(3);
+
+        game.Farm.SoilAt(field)!.Watered.ShouldBeTrue();
+    }
+
+    /// <summary>A forager picks wild things up into the farmer's pack, but leaves the eggs of the hunt.</summary>
+    [Test]
+    public void AForagerGathersNearby()
+    {
+        Join("elowen");
+        game.Clear(game.Farm, field);
+        Cell beside = new(field.X + 1, field.Y);
+        game.Farm.Objects[game.Farm.Index(field)] = new MapObject { Kind = ObjectKind.Forage, Item = "daffodil" };
+        game.Farm.Objects[game.Farm.Index(beside)] = new MapObject { Kind = ObjectKind.Forage, Item = "painted_egg" };
+        game.Stand(player, new Cell(field.X - 2, field.Y));
+        game.Run(5);
+
+        player.Inventory.CountOf("daffodil").ShouldBe(1);
+        game.Farm.ObjectAt(beside).ShouldNotBeNull();
+    }
+
+    /// <summary>A fighter strikes what comes close.</summary>
+    [Test]
+    public void AGuardStrikesFoes()
+    {
+        Join("sable");
+        game.Clear(game.Farm, field);
+        game.Stand(player, field);
+        EnemyState slime = new() { Id = 9001, Kind = "slime", Map = "settlement", X = player.X + 2, Y = player.Y, Health = 100 };
+        game.State.Enemies.Add(slime);
+        game.Run(0.5f);
+
+        slime.Health.ShouldBeLessThan(100);
+    }
+
+    /// <summary>A tinker empties finished machines into the pack.</summary>
+    [Test]
+    public void ATinkerEmptiesMachines()
+    {
+        Join("tamsin");
+        game.Clear(game.Farm, field);
+        game.Farm.Objects[game.Farm.Index(field)] = new MapObject { Kind = ObjectKind.Placed, Item = "keg", Making = "ale", Age = 0, Yield = 1 };
+        game.Stand(player, new Cell(field.X - 1, field.Y));
+        game.Run(2);
+
+        player.Inventory.CountOf("ale").ShouldBe(1);
+    }
+
+    /// <summary>A cook feeds a flagging farmer, twice an outing at most.</summary>
+    [Test]
+    public void ACookFeedsTheWeary()
+    {
+        Join("juniper");
+        player.Energy = 10;
+        game.Run(2);
+        player.Energy.ShouldBe(80);
+
+        for (int round = 0; round < 3; round++)
+        {
+            player.Energy = 10;
+            game.Run(7);
+        }
+
+        player.Relationship("juniper").Servings.ShouldBe(2);
+        player.Energy.ShouldBeLessThan(80);
+
+        // Sending them home and asking again does not fill the basket.
+        Ask("juniper");
+        Join("juniper");
+        player.Energy = 10;
+        game.Run(7);
+        player.Energy.ShouldBeLessThan(80);
+
+        game.Sleep();
+        player.Relationship("juniper").Servings.ShouldBe(0);
+    }
+
+    /// <summary>A day that ends with the farmer knocked down still counts the time spent together.</summary>
+    [Test]
+    public void ADayEndingOutTogetherStillCounts()
+    {
+        Join("rowan");
+        game.State.Minutes += 130;
+        game.Services.Days.Advance(game.Context, false);
+
+        game.State.Villagers["rowan"].Following.ShouldBeNull();
+        game.World.Total("companions").ShouldBe(1);
+        game.State.Villagers["rowan"].Memories.ShouldContain($"Day 1: spent a good while out with {player.Name}.");
+    }
+
+    /// <summary>A companion on a rug or a path is still there to be talked to.</summary>
+    [Test]
+    public void ACompanionOnARugCanBeReached()
+    {
+        Join("rowan");
+        Cell spot = Beside("rowan");
+        game.Farm.Objects[game.Farm.Index(spot)] = new MapObject { Kind = ObjectKind.Placed, Item = "red_rug" };
+
+        game.Send(player, CommandKind.Interact, spot);
+
+        player.Conversation!.Villager.ShouldBe("rowan");
+    }
+
+    /// <summary>A companion standing over an animal or a ripe crop is not talked to in its place.</summary>
+    [Test]
+    public void ACompanionDoesNotGetInTheWay()
+    {
+        Join("rowan");
+        Cell spot = Beside("rowan");
+        AnimalState hen = new() { Id = 9100, Kind = "chicken", Name = "Hen", X = spot.X + 0.5f, Y = spot.Y + 0.6f };
+        game.State.Animals.Add(hen);
+
+        game.Send(player, CommandKind.Interact, spot);
+
+        player.Conversation.ShouldBeNull();
+        hen.Petted.ShouldBeTrue();
+
+        game.State.Animals.Remove(hen);
+        game.Farm.Soil[game.Farm.Index(spot)] = new SoilState { Crop = "parsnip", Days = 30 };
+        game.Send(player, CommandKind.Interact, spot);
+
+        player.Conversation.ShouldBeNull();
+        player.Inventory.CountOf("parsnip").ShouldBeGreaterThan(0);
+    }
+
+    /// <summary>A scholar makes practice stick, and the knack counts only where they are.</summary>
+    [Test]
+    public void AScholarAddsToPractice()
+    {
+        Join("cassius");
+        game.Run(0.2f);
+        game.Services.Skills.Practice(game.Context, player, SkillKind.Mining, 8);
+        player.Practice[SkillKind.Mining].ShouldBe(10);
+
+        game.Context.Accompanied(player, CompanionKnack.Study).ShouldBeTrue();
+        game.State.Villagers["cassius"].Map = "river";
+        game.Context.Accompanied(player, CompanionKnack.Study).ShouldBeFalse();
+    }
+
+    /// <summary>Everyone who can live here has a way of helping, and says something on the way out and back.</summary>
+    [Test]
+    public void EveryVillagerCanComeAlong()
+    {
+        game.Services.Catalog.Companions.Select(companion => companion.Villager).ShouldBe(game.Services.Catalog.Villagers.Select(villager => villager.Id), ignoreOrder: true);
+        game.Services.Catalog.Companions.ShouldAllBe(companion => companion.Help.Length > 0 && companion.Joins.Length > 0 && companion.Leaves.Length > 0);
+    }
+
+    /// <summary>A friend tagging along never stops something being put down where they stand.</summary>
+    [Test]
+    public void ACompanionIsNotInTheWayOfPlacing()
+    {
+        Join("rowan");
+        game.Clear(game.Farm, field);
+        game.Stand(player, new Cell(field.X - 1, field.Y));
+        VillagerState rowan = game.State.Villagers["rowan"];
+        rowan.Map = "settlement";
+        rowan.X = field.X + 0.5f;
+        rowan.Y = field.Y + 0.6f;
+        game.Hold(player, "fence");
+        game.Send(player, CommandKind.Use, field);
+
+        game.Farm.ObjectAt(field).ShouldNotBeNull();
+    }
+
+    private void Befriend(string villager, int hearts)
+    {
+        if (!game.State.Villagers[villager].Arrived)
+        {
+            game.Arrive(villager);
+        }
+
+        player.Relationship(villager).Points = hearts * 250;
+    }
+
+    private void Ask(string villager)
+    {
+        game.Meet(player, villager);
+        player.Conversation = new Conversation { Villager = villager };
+        game.Send(player, CommandKind.Companion, text: villager);
+        player.Conversation = null;
+    }
+
+    // Puts a companion on the open tile to the farmer's right, and gives that tile.
+    private Cell Beside(string villager)
+    {
+        game.Clear(game.Farm, field);
+        game.Stand(player, new Cell(field.X - 1, field.Y));
+        VillagerState friend = game.State.Villagers[villager];
+        friend.Map = "settlement";
+        friend.X = field.X + 0.5f;
+        friend.Y = field.Y + 0.6f;
+        return field;
+    }
+
+    private void Join(string villager)
+    {
+        Befriend(villager, 6);
+        Ask(villager);
+        game.State.Villagers[villager].Following.ShouldBe(player.Id);
+    }
+}

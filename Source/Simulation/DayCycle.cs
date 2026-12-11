@@ -17,7 +17,7 @@ internal interface IDayCycle
 
 /// <inheritdoc />
 internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillagerLife villagers, IActions actions,
-    IRanch ranch, IMachines machines, IOrchard orchard, IFestivals festivals, IGiantCrops giants, IMerchant merchant, IPets pets, IFamily family, IOrders orders, IFarmhands farmhands, IExpeditions expeditions, ISky sky) : IDayCycle
+    IRanch ranch, IMachines machines, IOrchard orchard, IFestivals festivals, IGiantCrops giants, IMerchant merchant, IPets pets, IFamily family, IOrders orders, IFarmhands farmhands, IExpeditions expeditions, ISky sky, ICompanions companions) : IDayCycle
 {
     /// <inheritdoc />
     public void Advance(ISimContext context, bool exhausted)
@@ -26,6 +26,8 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
         WorldFacts world = state.World;
         MapState farm = state.Maps["settlement"];
         festivals.Conclude(context);
+        // Before the clock turns back, so that the day spent together is still counted.
+        companions.Dismiss(context);
         MapState? glass = state.Maps.GetValueOrDefault("greenhouse");
         Grow(context, farm, false);
 
@@ -106,6 +108,8 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
             {
                 bond.TalkedToday = false;
                 bond.GiftedToday = false;
+                bond.WalkedToday = false;
+                bond.Servings = 0;
                 bond.Chats = 0;
 
                 if (world.Day % 7 == 1)

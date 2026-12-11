@@ -47,4 +47,7 @@ internal enum SimEventKind
 
     /// <summary>Choose where the waystone at (X, Y) leads.</summary>
     OpenWaystone,
+
+    /// <summary>Show a player the note from a bottle; X is which of the catalog's notes it is.</summary>
+    OpenBottle,
 }

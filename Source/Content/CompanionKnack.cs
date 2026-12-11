@@ -1,0 +1,32 @@
+namespace Markwardt.TownSim;
+
+/// <summary>How a villager helps the farmer they are out with.</summary>
+internal enum CompanionKnack
+{
+    /// <summary>Fights what comes close.</summary>
+    Guard,
+
+    /// <summary>Waters dry crops nearby.</summary>
+    Water,
+
+    /// <summary>Picks up wild things growing nearby.</summary>
+    Forage,
+
+    /// <summary>Gets more wood out of every tree felled.</summary>
+    Timber,
+
+    /// <summary>Gets more out of every rock broken.</summary>
+    Stone,
+
+    /// <summary>Brings the fish to the line sooner.</summary>
+    Angler,
+
+    /// <summary>Hands out food when strength runs low.</summary>
+    Cook,
+
+    /// <summary>Makes everything practiced stick better.</summary>
+    Study,
+
+    /// <summary>Empties the machines nearby that have finished.</summary>
+    Tinker,
+}

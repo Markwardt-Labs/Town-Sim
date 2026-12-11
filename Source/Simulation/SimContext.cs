@@ -142,3 +142,18 @@ internal sealed class SimContext(GameState state, ICatalog catalog, Random rando
         }
     }
 }
+
+/// <summary>Questions about a game that many rules ask.</summary>
+internal static class SimContextExtensions
+{
+    extension(ISimContext context)
+    {
+        /// <summary>Gets whether a farmer has beside them a friend who helps in a certain way.</summary>
+        /// <param name="player">The farmer.</param>
+        /// <param name="knack">The way of helping.</param>
+        /// <returns>True when such a friend is out with them, in the same place.</returns>
+        public bool Accompanied(PlayerState player, CompanionKnack knack)
+            => context.Catalog.Companions.Any(companion => companion.Knack == knack
+                && context.State.Villagers.TryGetValue(companion.Villager, out VillagerState? friend) && friend.Following == player.Id && friend.Map == player.Map);
+    }
+}

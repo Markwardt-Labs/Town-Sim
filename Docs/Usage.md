@@ -72,6 +72,7 @@ Star shards sell, count in the collection and make fine presents. With Ione livi
 - Fish by using the rod near water. When something bites, hold the reel button to raise the green bar and release to let it fall, keeping it over the fish until the gauge fills. Bait halves the wait and is used up only when something bites.
 - Landing a fish sometimes brings up a sunken chest too, holding bait, ore, a geode, gems, bombs, an old trinket, a treasure map or, rarely, a pirate hat.
 - Three great fish bite very seldom and fight hard, never two at a time: Old Ironjaw (the river in winter), the Emperor Koi (the marsh in summer) and the Tidewarden (the coast in fall), besides the Moonfin of the ruins. The journal lists where and when every fish bites, naming those anyone has landed.
+- Now and then a catch brings up a message in a bottle. Hold it and use it to read a short note, sometimes with a present rolled up inside. There are 12, shared by everyone and listed in the journal.
 - Finn sells tackle, one piece fitted to your rod at a time from the pack: a spinner (600g, fish bite sooner), a cork bobber (800g, fish fight less) or a treasure hook (1500g, sunken chests three times as often). It does not wear out.
 
 ## Wildlife
@@ -140,7 +141,15 @@ Tamsin teaches three more things to build at a workbench.
 
 ## Pets
 
-Wren keeps a dog (1500g) and a cat (1000g), one of each for the settlement. Pet each once a day to make it fonder; interact again to have it follow you or run home. A very fond dog goes for monsters near whoever it follows. A friendly cat keeps the crows off the farm. A very fond pet sometimes leaves a present on the doorstep.
+Wren keeps five pets, one of each for the settlement. Pet each once a day to make it fonder; interact again to have it follow you or run home. A very fond pet sometimes leaves a present on the doorstep.
+
+| Pet | Price | What it does |
+| --- | --- | --- |
+| Dog | 1500g | Once very fond, goes for monsters near whoever it follows |
+| Cat | 1000g | Once friendly, keeps the crows off the farm |
+| Rabbit | 800g | Once very fond, noses out wild food while you walk outdoors with it, up to three times a day |
+| Parrot | 2000g | Once very fond, greets each neighbor you bring it to once a day, who warms to you |
+| Turtle | 1200g | Once very fond, makes fish fight less for whoever it follows |
 
 ## Skills and meals
 
@@ -316,7 +325,7 @@ A villager is noticed on the first morning after their condition is met and move
 | Cassius, scholar | Winter 24 | Floor 5 of the mine has been reached | The thorn ward, the barrow door, scarab ring and khopesh, the collection, crops sometimes gaining an extra day of growth, lantern pendants, globes |
 | Hazel, rancher | Spring 17 | Marigold lives here and 12 crops have been harvested | Coop and barn, the stable, animals, hay and hay bales, omelet and cheesecake |
 | Tamsin, tinker | Summer 26 | Bram lives here and 3 metal bars have been smelted | Machines, copper bars, coal, grandfather clocks |
-| Wren, kennel keeper | Fall 11 | Hazel lives here and 5 animal goods have been collected | A dog and a cat, hay and hay bales, signposts, health potions, borscht |
+| Wren, kennel keeper | Fall 11 | Hazel lives here and 5 animal goods have been collected | Five kinds of pet, hay and hay bales, signposts, health potions, borscht |
 | Orrin, stonemason | Winter 16 | Bram lives here and floor 8 of the mine has been reached | The highlands, geode cracking and geodes, stone, iron ore, stone paths, bombs, banners, kale soup and grilled char |
 | Samira, caravan master | Summer 12 | The buried caravan road to the desert has been cleared | Cups of coffee, desert roses, coconuts, cloth and trade runs |
 | Ione, astronomer | Winter 9 | The settlement is a village and Cassius lives here | Word of the sky to come, star shards, star lamps, telescopes, and star lamp and star ring recipes |
@@ -345,6 +354,24 @@ A villager at 6 hearts or more will do you a favor. Talk to them and choose **As
 | Orrin | Gives 60 stone |
 | Samira | Gives 3 cups of coffee |
 | Ione | Gives 2 star shards |
+
+## Companions
+
+A villager at 5 hearts or more will come out with you for the day. Talk to them and choose **Come along with me**. They walk with you wherever you go until you ask them to **Head on home**, you go to bed or leave the game, or it reaches 23:00; they will not set out after 22:00. Each player can have one companion, and each villager can be out with one player.
+
+| Companion | How they help |
+| --- | --- |
+| Bram, Sable, Samira | Strike enemies that come close |
+| Marigold, Hazel | Water dry crops they pass |
+| Elowen, Wren | Gather wild things into your pack |
+| Tamsin | Empties finished machines into your pack |
+| Juniper | Gives back 70 energy when you drop below a quarter, twice a day |
+| Rowan | 4 more wood from each tree you fell |
+| Orrin | 1 more from each rock you break |
+| Finn | Fish bite sooner |
+| Cassius, Ione | Practice counts for a quarter more |
+
+Two game hours or more together warms the friendship, once a day, and doing so with five different neighbors is an achievement. Interacting reaches a companion only when nothing else on the tile answers, so they never get in the way.
 
 ## Errands
 
@@ -442,11 +469,11 @@ Once Samira lives here, talk to them and choose **Trade runs** to send the wagon
 
 ## Achievements
 
-The settlement has 34 achievements for harvests, fishing, foraging, monsters, mine depth, the cave wyrm, the Barrow King, machine goods, animal goods, fruit, requests, sales, giant crops, geodes, petting, insects, the shrine, errands, sunken chests, secrets heard, the founders' journal, every kind of fish, settlement orders, crawling floors cleared, festivals, skill mastery, cooking, trade runs and buried treasure. Each pays 300g to 5000g once. The journal lists them with their progress.
+The settlement has 37 achievements for harvests, fishing, foraging, monsters, mine depth, the cave wyrm, the Barrow King, machine goods, animal goods, fruit, requests, sales, giant crops, geodes, petting, insects, winning the Anglers' Cup, every message in a bottle, the shrine, errands, sunken chests, secrets heard, the founders' journal, every kind of fish, settlement orders, crawling floors cleared, festivals, skill mastery, cooking, trade runs, days spent with neighbors and buried treasure. Each pays 300g to 5000g once. The journal lists them with their progress.
 
 ## Festivals
 
-The calendar (K) shows the festivals and the residents' birthdays of the next four weeks. Everyone's part in them counts toward an achievement.
+The calendar (K) shows the festivals, the Anglers' Cups (once a neighbor who fishes has moved in) and the residents' birthdays of the next four weeks. Everyone's part in them counts toward an achievement.
 
 Once anyone has moved in, each season's day 14 and day 24 are festivals, announced the day before. Villagers gather on the plaza at 17:00. Each player takes part in a dance, fair, potluck or exchange once.
 
@@ -462,6 +489,19 @@ Once anyone has moved in, each season's day 14 and day 24 are festivals, announc
 | Winter, day 24 | Gift Exchange | From 17:00, hold a present and interact with a villager. It counts three times over, and they give you something back, sometimes a snowman. Bouquets and pendants are given as usual |
 
 With two villagers here, the AI may also declare festivals on other days. From 17:00 each player can interact once with a villager, without a gift in hand, to share a bite: some food and warmer friendship.
+
+## The Anglers' Cup
+
+Each season's day 7 is a fishing contest, announced the day before, whenever a neighbor who fishes lives here. Every fish landed before 19:00 scores points equal to how hard it fights (a double catch scores twice). Neighbors compete with their own tallies, which mount through the day and are highest for Finn. The request board shows the standings, during the day and until the next cup. The cup is judged at 19:00, or before everyone is asleep, and a player ahead of or level with a neighbor takes the higher place.
+
+| Place | Prize |
+| --- | --- |
+| First | 800g, 15 bait and a treasure hook |
+| Second | 400g and 10 bait |
+| Third | 200g and 5 bait |
+| Any other catch | 3 bait |
+
+Money goes to the shared purse. Taking part warms the neighbors who competed.
 
 ## Friendship and courtship
 
@@ -489,7 +529,7 @@ Those who first settled the valley left 12 pages behind, found in order: sometim
 
 ## Playing together
 
-The host runs and saves the game, and up to 7 friends join (8 players in all). Progress, money, the home, projects, pets, shrine boons, the field guide, the wardens' tallies and the mailbox are shared. Each player has their own inventory, energy, health, skills, friendships and errands.
+The host runs and saves the game, and up to 7 friends join (8 players in all). Progress, money, the home, projects, pets, shrine boons, the field guide, the notes from bottles, the wardens' tallies and the mailbox are shared. Each player has their own inventory, energy, health, skills, friendships and errands.
 
 To hand something to a friend, hold it and interact with them where there is nothing else to do. The whole stack goes to them; tools and hats cannot be passed this way.
 

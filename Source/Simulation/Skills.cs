@@ -36,6 +36,12 @@ internal sealed class Skills : ISkills
     /// <inheritdoc />
     public void Practice(ISimContext context, PlayerState player, SkillKind skill, int points)
     {
+        // A studious friend makes it stick.
+        if (points > 0 && context.Accompanied(player, CompanionKnack.Study))
+        {
+            points += Math.Max(1, points / 4);
+        }
+
         int before = player.Level(skill);
         player.Practice[skill] = player.Practice.GetValueOrDefault(skill) + Math.Max(0, points);
         int level = player.Level(skill);

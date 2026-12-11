@@ -34,7 +34,8 @@ internal sealed class Quarry(ISkills skills) : IQuarry
             string ore = rock.Item == "ore_crystal" ? "crystal" : rock.Item[4..] + "_ore";
             bool keen = player?.ActiveBuff(context.State.Minutes) == BuffKind.Miner;
             int extra = (keen ? 1 : 0) + (player is not null && skills.Lucky(context, player, SkillKind.Mining, 3) ? 1 : 0)
-                + (player?.Perks.Contains("miner") == true ? 1 : 0) + (context.State.World.Boons.Contains("delver") ? 1 : 0);
+                + (player?.Perks.Contains("miner") == true ? 1 : 0) + (context.State.World.Boons.Contains("delver") ? 1 : 0)
+                + (player is not null && context.Accompanied(player, CompanionKnack.Stone) ? 1 : 0);
             context.Drop(ore, (rock.Item == "ore_crystal" ? 1 : context.Random.Next(2, 5)) + extra, map.Id, x - 0.3f, y);
         }
 

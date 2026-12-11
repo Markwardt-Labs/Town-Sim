@@ -87,6 +87,21 @@ internal sealed class WorldFacts
     /// <summary>Gets or sets whether today's contest has begun: the eggs hidden or the spirits let loose.</summary>
     public bool FestivalOpened { get; set; }
 
+    /// <summary>Gets or sets the day of the latest Anglers' Cup, or 0 before the first.</summary>
+    public int CupDay { get; set; }
+
+    /// <summary>Gets or sets each player's points in the latest Anglers' Cup.</summary>
+    public Dictionary<string, int> CupScores { get; set; } = [];
+
+    /// <summary>Gets or sets what each neighbor in the latest Anglers' Cup finishes with.</summary>
+    public Dictionary<string, int> CupRivals { get; set; } = [];
+
+    /// <summary>Gets or sets whether the latest Anglers' Cup has been judged.</summary>
+    public bool CupJudged { get; set; }
+
+    /// <summary>Gets or sets how many notes from bottles have been read.</summary>
+    public int Bottles { get; set; }
+
     /// <summary>Gets or sets how many letters the storyteller has sent today.</summary>
     public int LettersToday { get; set; }
 
@@ -139,6 +154,10 @@ internal sealed class WorldFacts
     /// <summary>Gets the day within the season, from 1.</summary>
     [JsonIgnore]
     public int DayOfSeason => ((Day - 1) % 28) + 1;
+
+    /// <summary>Gets a value indicating whether the day is the season's Anglers' Cup.</summary>
+    [JsonIgnore]
+    public bool IsCupDay => DayOfSeason == 7;
 
     /// <summary>Gets today's festival when it is one the calendar holds, rather than one the storyteller declared.</summary>
     [JsonIgnore]

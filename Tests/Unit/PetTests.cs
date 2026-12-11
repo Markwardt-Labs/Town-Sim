@@ -1,6 +1,6 @@
 namespace Markwardt.TownSim;
 
-/// <summary>Tests of the dog and the cat.</summary>
+/// <summary>Tests of the pets.</summary>
 internal sealed class PetTests(Node testScene) : TestClass(testScene)
 {
     private readonly Cell field = new(14, 34);
@@ -297,6 +297,85 @@ internal sealed class PetTests(Node testScene) : TestClass(testScene)
         game.State.Drops.ShouldContain(drop => catFinds.Contains(drop.Item));
         game.State.Drops.ShouldAllBe(drop => game.Services.Catalog.Items.ContainsKey(drop.Item));
         game.Messages.ShouldContain(message => message.StartsWith("Soot left ", StringComparison.Ordinal) && message.EndsWith(" on the doorstep.", StringComparison.Ordinal));
+    }
+
+    /// <summary>Every kind of pet can be taken in, each waiting at its own spot.</summary>
+    [Test]
+    public void EveryKindCanBeTakenIn()
+    {
+        foreach (PetInfo info in game.Services.Catalog.Pets)
+        {
+            Beside(info.Kind);
+        }
+
+        game.State.Pets.Select(pet => pet.Name).ShouldBe(["Bracken", "Soot", "Thistle", "Mango", "Pebble"]);
+        game.State.Pets.Select(pet => (pet.X, pet.Y)).ShouldBeUnique();
+    }
+
+    /// <summary>A fond rabbit out walking noses out wild food, a few times a day at most.</summary>
+    [Test]
+    public void AFondRabbitFindsForage()
+    {
+        PetState rabbit = Beside("rabbit");
+        rabbit.Follows = player.Id;
+        rabbit.Affection = 60;
+        player.Map = "settlement";
+        player.Moving = true;
+
+        for (int step = 0; step < 100; step++)
+        {
+            game.Services.Pets.Update(game.Context, 1);
+        }
+
+        rabbit.Found.ShouldBe(3);
+        game.State.Drops.Count.ShouldBe(3);
+        game.Services.Pets.NewDay(game.Context);
+        rabbit.Found.ShouldBe(0);
+    }
+
+    /// <summary>A fond parrot greets each neighbor once a day, who warms to its owner.</summary>
+    [Test]
+    public void AFondParrotGreetsNeighbors()
+    {
+        game.Meet(player, "rowan");
+        PetState parrot = Beside("parrot");
+        game.Meet(player, "rowan");
+        parrot.Map = "settlement";
+        parrot.Follows = player.Id;
+        parrot.Affection = 60;
+        parrot.X = player.X;
+        parrot.Y = player.Y;
+
+        game.Services.Pets.Update(game.Context, 0.1f);
+        game.Services.Pets.Update(game.Context, 0.1f);
+
+        player.Relationship("rowan").Points.ShouldBe(20);
+        game.State.Villagers["rowan"].Bubble.ShouldBe("Hello to you too, Mango!");
+    }
+
+    /// <summary>A fond turtle beside the angler takes some of the fight out of a fish.</summary>
+    [Test]
+    public void AFondTurtleCalmsTheFish()
+    {
+        PetState turtle = Beside("turtle");
+        turtle.Follows = player.Id;
+        int wild = Difficulty();
+        turtle.Affection = 60;
+
+        Difficulty().ShouldBe(wild - 10);
+    }
+
+    // The same cast every time, so only the helpers differ.
+    private int Difficulty()
+    {
+        game.Context.Events.Clear();
+        player.Map = "coast";
+        player.Activity = PlayerActivity.Casting;
+        player.ActivitySeconds = 0;
+        Fishing fishing = new(game.Services.Skills, game.Services.Festivals, game.Services.Pages, game.Services.Bottles);
+        SimContext context = new(game.State, game.Services.Catalog, new Random(3));
+        fishing.Update(context, player, 0.1f);
+        return context.Events.Single(happened => happened.Kind == SimEventKind.FishBite).Value;
     }
 
     /// <summary>A cat that has grown to like the place keeps the crows off the field.</summary>

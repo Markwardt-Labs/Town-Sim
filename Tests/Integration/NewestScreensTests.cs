@@ -103,6 +103,32 @@ internal sealed class NewestScreensTests(Node testScene) : TestClass(testScene)
         screen.Words().ShouldNotContain("E: Give");
     }
 
+    /// <summary>A companion is offered only where their own tile has nothing that would answer first.</summary>
+    [Test]
+    public void ThePromptPutsAChestBeforeACompanion()
+    {
+        Cell spot = new(14, 34);
+        game.Clear(game.Farm, spot);
+        game.State.Pets.Clear();
+        game.Stand(player, new Cell(spot.X - 1, spot.Y));
+        game.Stand(friend, new Cell(2, 3), "home");
+        player.Facing = Direction.Up;
+        VillagerState rowan = game.State.Villagers["rowan"];
+        rowan.Following = player.Id;
+        rowan.Map = "settlement";
+        rowan.X = spot.X + 0.5f;
+        rowan.Y = spot.Y + 1.6f;
+        Tick();
+        screen.Words().ShouldContain("E: Talk to Rowan");
+
+        // Off to a corner, out of the tiles beside the farmer, but standing on a chest.
+        rowan.X = spot.X + 0.5f;
+        game.Farm.Objects[game.Farm.Index(new Cell(spot.X, spot.Y + 1))] = new MapObject { Kind = ObjectKind.Placed, Item = "chest" };
+        rowan.Y = spot.Y + 1.6f;
+        Tick();
+        screen.Words().ShouldNotContain("E: Talk to Rowan");
+    }
+
     private void Refresh()
         => menu.Refresh(game.State, player, "A test status.");
 

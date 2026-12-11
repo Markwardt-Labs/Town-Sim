@@ -76,11 +76,15 @@ A mine floor's theme is drawn when it is made, apart from its layout, which depe
 
 The storyteller's limits for a day are kept in `WorldFacts`, so loading a save does not renew them.
 
+The Anglers' Cup is separate from the festivals, so it never takes the `Festival` name or the villagers' evening. `Festivals` passes it the day turn, the steps and each catch. A neighbor's finishing points are authored per season and fixed when the cup opens, so arrivals during the day do not change the field; the shown tally is derived from the clock (`GameState.CupStandings`), which lets every screen draw the same board with nothing more sent.
+
+Bottle notes are read in a fixed order and counted in `WorldFacts`. No bottle comes up once the unread notes are all spoken for by bottles in players' packs.
+
 ## The merchant and pets
 
 The merchant's cart is a building added to the settlement for the day, placed only on clear ground so nothing of a player's is moved. What it still sells is in `WorldFacts.Wares`, one of each, and is bought through the same command as a shop's goods.
 
-Pets walk with the same `Movement` as players. One following a player is set down beside them when they change map or get far away; one whose leader leaves the game goes home. A pet is tended only when the tile interacted with holds nothing else that answers, so paths and lamps do not hide it.
+What differs between kinds of pet (price, name, where it walks and waits, doorstep presents) is a row in the catalog; each knack is applied by the rule it changes (`Pets`, the crows in `DayCycle`, `Fishing`). Pets walk with the same `Movement` as players. One following a player is set down beside them when they change map or get far away; one whose leader leaves the game goes home. A pet is tended only when the tile interacted with holds nothing else that answers, so paths and lamps do not hide it.
 
 ## Settlement orders
 
@@ -99,6 +103,10 @@ A hunted treasure is a map and tile on the player who read the map. `Hoards` pic
 ## Kindnesses
 
 What each villager does for a friend is a row in the catalog, and `Neighbors` carries it out. The day each was asked is kept on the player. The host only grants one to a player who is in a talk with that villager.
+
+## Companions
+
+A companion is a villager whose state names the player they follow, so it is saved and sent like any other part of them. While set, `VillagerLife` leaves their schedule alone and `Companions` walks them and does their chores; clearing it hands them back, and a villager left off the farm is brought home by the usual schedule. The day's end dismisses everyone before the clock turns back, so the time together still counts. When interacting, a companion comes after whatever else is on the tile, unlike other villagers. Chores act through the same services a player's own actions do. Knacks that only improve what the player does (wood, stone, bites, practice) are asked about where that rule runs, through `SimContext`'s `Accompanied`, which needs the friend to be on the same map.
 
 ## Sunpetals
 

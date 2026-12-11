@@ -13,19 +13,20 @@ internal sealed class TestServices
         Economy = new Economy(Skills);
         Ranch = new Ranch(Movement, Skills);
         Orchard = new Orchard(Skills);
-        Festivals = new Festivals(Social, Combat);
+        Festivals = new Festivals(Social, Combat, new AnglersCup(Social));
         Museum = new Museum(Social);
         Pages = new Pages();
-        Fishing = new Fishing(Skills, Festivals, Pages);
+        Bottles = new Bottles();
+        Fishing = new Fishing(Skills, Festivals, Pages, Bottles);
         Giants = new GiantCrops(Skills);
-        Pets = new Pets(Movement, Combat, Generator);
+        Pets = new Pets(Movement, Combat, Generator, Social, Catalog);
         Critters = new Critters(Skills);
         Archery = new Archery(Combat);
         Shrine = new Shrine(Skills);
         Errands = new Errands(Social);
         Family = new Family();
         Hoards = new Hoards();
-        Actions = new Actions(Generator, Combat, Fishing, Settlement, Social, Skills, Ranch, Machines, Orchard, Festivals, Quarry, Bombs, Giants, Pets, Critters, Archery, Family, Pages, Hoards);
+        Actions = new Actions(Generator, Combat, Fishing, Settlement, Social, Skills, Ranch, Machines, Orchard, Festivals, Quarry, Bombs, Giants, Pets, Critters, Archery, Family, Pages, Hoards, Bottles);
         Waystones = new Waystones(Actions);
         Villagers = new VillagerLife(Pathfinder, Actions);
         Orders = new Orders(Social);
@@ -34,17 +35,24 @@ internal sealed class TestServices
         Sunpetals = new Sunpetals(Skills);
         Farmhands = new Farmhands();
         Sky = new Sky();
-        Days = new DayCycle(Settlement, Combat, Villagers, Actions, Ranch, Machines, Orchard, Festivals, Giants, Merchant, Pets, Family, Orders, Farmhands, Expeditions, Sky);
+        Companions = new Companions(Movement, Combat, Machines, Skills);
+        Days = new DayCycle(Settlement, Combat, Villagers, Actions, Ranch, Machines, Orchard, Festivals, Giants, Merchant, Pets, Family, Orders, Farmhands, Expeditions, Sky, Companions);
         Director = new DirectorActions(Settlement, Combat, Festivals, Merchant);
         Upgrade = new WorldUpgrade(Catalog, Generator);
         Scripted = new ScriptedStoryteller(Director);
         Digest = new WorldDigest(Settlement, Errands);
         Wire = new Wire(Json);
-        Simulations = new ISimulation.Factory(Catalog, Generator, Movement, Actions, Combat, Fishing, Settlement, Social, Economy, Villagers, Days, Ranch, Museum, Festivals, Upgrade, Bombs, Achievements, Pets, Critters, Archery, Shrine, Skills, Errands, Orders, Expeditions, Waystones, Neighbors, Sunpetals, Sky);
+        Simulations = new ISimulation.Factory(Catalog, Generator, Movement, Actions, Combat, Fishing, Settlement, Social, Economy, Villagers, Days, Ranch, Museum, Festivals, Upgrade, Bombs, Achievements, Pets, Critters, Archery, Shrine, Skills, Errands, Orders, Expeditions, Waystones, Neighbors, Sunpetals, Sky, Companions);
     }
 
     /// <summary>Gets the content.</summary>
     public Catalog Catalog { get; } = new();
+
+    /// <summary>Gets the messages in bottles.</summary>
+    public Bottles Bottles { get; }
+
+    /// <summary>Gets the friends who come along.</summary>
+    public Companions Companions { get; }
 
     /// <summary>Gets what happens overhead.</summary>
     public Sky Sky { get; }
@@ -91,7 +99,7 @@ internal sealed class TestServices
     /// <summary>Gets the milestones.</summary>
     public Achievements Achievements { get; } = new();
 
-    /// <summary>Gets the dog and cat.</summary>
+    /// <summary>Gets the pets.</summary>
     public Pets Pets { get; }
 
     /// <summary>Gets the giant crops.</summary>

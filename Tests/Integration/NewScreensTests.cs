@@ -73,7 +73,7 @@ internal sealed class NewScreensTests(Node testScene) : TestClass(testScene)
 
         menu.All<SlotButton>().ElementAt(20).EmitSignal(BaseButton.SignalName.Pressed);
         Refresh();
-        menu.Words().ShouldContain("Worn, your sword hits harder.");
+        menu.Words().ShouldContain("Worn, your weapons hit harder.");
         menu.Press("Wear");
 
         sent.ShouldContain(command => command.Kind == CommandKind.Equip && command.Number == 20);

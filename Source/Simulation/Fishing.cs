@@ -24,7 +24,7 @@ internal interface IFishing
 }
 
 /// <inheritdoc />
-internal sealed class Fishing(ISkills skills, IFestivals festivals, IPages pages) : IFishing
+internal sealed class Fishing(ISkills skills, IFestivals festivals, IPages pages, IBottles bottles) : IFishing
 {
     /// <inheritdoc />
     public bool Cast(ISimContext context, PlayerState player, Cell water)
@@ -55,6 +55,11 @@ internal sealed class Fishing(ISkills skills, IFestivals festivals, IPages pages
         if (player.Tackle == "spinner")
         {
             player.ActivitySeconds *= 0.7f;
+        }
+
+        if (context.Accompanied(player, CompanionKnack.Angler))
+        {
+            player.ActivitySeconds *= 0.6f;
         }
 
         if (context.State.Overhead == SkyEvent.Fog)
@@ -95,7 +100,8 @@ internal sealed class Fishing(ISkills skills, IFestivals festivals, IPages pages
         int tides = context.State.World.Boons.Contains("tides") ? 10 : 0;
         int steadied = player.Tackle == "cork_bobber" ? 12 : 0;
         int bright = context.State.Overhead == SkyEvent.Rainbow ? 8 : 0;
-        int difficulty = Math.Max(5, fish.Difficulty - (tier * 12) - (context.State.Villagers["finn"].Arrived ? 8 : 0) - (player.Level(SkillKind.Fishing) * 3) - calm - tides - steadied - bright);
+        int turtle = context.State.Pets.Any(pet => pet.Kind == "turtle" && pet.Follows == player.Id && pet.Affection >= 60) ? 10 : 0;
+        int difficulty = Math.Max(5, fish.Difficulty - turtle - (tier * 12) - (context.State.Villagers["finn"].Arrived ? 8 : 0) - (player.Level(SkillKind.Fishing) * 3) - calm - tides - steadied - bright);
         context.Sound("bite", player.Map, player.X, player.Y);
         context.Events.Add(new SimEvent { Kind = SimEventKind.FishBite, Player = player.Id, Text = fish.Id, Value = difficulty });
     }
@@ -132,7 +138,8 @@ internal sealed class Fishing(ISkills skills, IFestivals festivals, IPages pages
             }
 
             skills.Practice(context, player, SkillKind.Fishing, (context.Catalog.Fish.First(known => known.Id == fish).Difficulty / 3) + 3);
-            festivals.Caught(context, player);
+            festivals.Caught(context, player, fish, pair ? 2 : 1);
+            bottles.Find(context, player);
         }
 
         if (fish != "old_boot" && context.Random.Next(100) < (player.Tackle == "treasure_hook" ? 18 : 6) * (player.Perks.Contains("salvager") ? 2 : 1))

@@ -27,6 +27,16 @@ internal sealed class VillagerState
     /// <summary>Gets or sets the position in tiles, at the feet.</summary>
     public float Y { get; set; }
 
+    /// <summary>Gets or sets the farmer they are out with for the day, if anyone.</summary>
+    public string? Following { get; set; }
+
+    /// <summary>Gets or sets the time of day they set out with that farmer.</summary>
+    public int FollowingSince { get; set; }
+
+    /// <summary>Gets or sets how long until they next look for a way to help.</summary>
+    [JsonIgnore]
+    public float Chore { get; set; }
+
     /// <summary>Gets or sets the way they face.</summary>
     public Direction Facing { get; set; }
 

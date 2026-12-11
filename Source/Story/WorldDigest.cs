@@ -46,6 +46,7 @@ internal sealed class WorldDigest(ISettlement settlement, IErrands errands) : IW
             skyTomorrow = world.SkyTomorrow.ToString(),
             money = world.Money,
             festivalToday = world.Festival,
+            anglersCup = Cup(context),
             birthdaysToday = context.Catalog.Villagers.Where(info => state.Villagers[info.Id].Arrived && info.BornOn(world)).Select(info => info.Name),
             players = context.Active.Select(player => new
             {
@@ -62,6 +63,7 @@ internal sealed class WorldDigest(ISettlement settlement, IErrands errands) : IW
                 role = context.Catalog.Villager(villager.Id)!.Role,
                 mood = villager.Mood,
                 daysHere = world.Day - villager.ArrivalDay,
+                outWith = villager.Following is null ? null : state.Players.GetValueOrDefault(villager.Following)?.Name,
                 partner = villager.Partner,
                 memories = villager.Memories.TakeLast(3),
             }),
@@ -102,12 +104,13 @@ internal sealed class WorldDigest(ISettlement settlement, IErrands errands) : IW
             YouFeelAbout = gift is null ? null : info.Loved.Contains(request.Gift!) ? "you love it" : info.Liked.Contains(request.Gift!) ? "you like it" : info.Disliked.Contains(request.Gift!) ? "you dislike it" : "you appreciate it",
             Day = $"day {state.World.DayOfSeason} of {state.World.Season}, {Clock(state.Minutes)}, {state.World.Weather}",
             Festival = state.World.Festival,
+            AnglersCup = Cup(context),
             SkyToday = state.World.Sky.Omen,
             // Only the astronomer reads ahead.
             SkyTomorrow = request.Villager == "ione" ? state.World.SkyTomorrow.Omen : null,
             FarmAnimals = state.Animals.Select(animal => $"{animal.Name} the {animal.Kind}").Concat(state.Pets.Select(pet => $"{pet.Name} the {pet.Kind}")),
             YourMood = villager.Mood,
-            YourActivity = villager.Schedule.LastOrDefault(entry => entry.Minute <= state.Minutes)?.Activity,
+            YourActivity = villager.Following is null ? villager.Schedule.LastOrDefault(entry => entry.Minute <= state.Minutes)?.Activity : $"out for the day with {state.Players.GetValueOrDefault(villager.Following)?.Name}",
             Friendship = $"{bond.Hearts} of 10 hearts with {player.Name}, {(bond.Status == RelationshipStatus.None ? "not courting" : bond.Status.ToString().ToLowerInvariant())}",
             Partner = villager.Partner is null ? null : state.Players.GetValueOrDefault(villager.Partner)?.Name,
             Neighbors = state.Villagers.Values.Where(other => other.Arrived && other.Id != villager.Id).Select(other => context.Catalog.Villager(other.Id)!.Name + " the " + context.Catalog.Villager(other.Id)!.Role),
@@ -118,5 +121,23 @@ internal sealed class WorldDigest(ISettlement settlement, IErrands errands) : IW
             // A favor only a good friend is asked; the game shows its own button for handing it over.
             YourErrandForThem = errands.Open(context.Catalog, player, request.Villager)?.Ask,
         };
+    }
+
+    // The season's fishing contest, on the day and the day before, in words.
+    private string? Cup(ISimContext context)
+    {
+        GameState state = context.State;
+        WorldFacts world = state.World;
+
+        if (world.CupDay == world.Day)
+        {
+            (string id, bool villager, int points) = state.CupStandings()[0];
+            string first = villager ? context.Catalog.Villager(id)!.Name : state.Players[id].Name;
+            return world.CupJudged ? $"The Anglers' Cup was judged today: {first} won with {points} points." : $"The Anglers' Cup is being fished today, judged at 19:00. {first} leads with {points} points.";
+        }
+
+        return new WorldFacts { Day = world.Day + 1 }.IsCupDay && context.Catalog.Anglers.Any(angler => state.Villagers[angler.Villager].Arrived)
+            ? "The Anglers' Cup, a day of competitive fishing, is tomorrow."
+            : null;
     }
 }

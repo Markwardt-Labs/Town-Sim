@@ -447,6 +447,7 @@ static partial class Art
         Grove();
         Barrow();
         Stargazing();
+        Kennelmates();
         Directory.CreateDirectory(folder);
         Pack(folder);
         Png.Save(Path.Combine(folder, "Icon.png"), Icon());
@@ -16187,5 +16188,111 @@ static partial class Art
                 "..555555555555..",
                 ".33111111111122.",
             ]));
+    }
+}
+
+// The rabbit, parrot and turtle, and the bottle that comes up on a line.
+static partial class Art
+{
+    private static void PetRabbit(Canvas c, int f)
+    {
+        Ramp coat = new("8a6a54", "c4a488", "ecd8bc");
+        Rgba white = "fcf6ec";
+        Part(c, l => l.Ellipse(3, 9 - f, 2, 2, white), 0.55f);
+        Part(c, l => l.Ball(7, 10 - f, 4.5f, 3.4f, coat).Ellipse(5, 11 - f, 2.6f, 2.4f, coat.Mid));
+        Part(c, l => l.Line(8 - f, 1 + f, 10, 6, coat.Mid).Line(9 - f, 1 + f, 11, 6, coat.Mid), 0.55f);
+        Part(c, l => l.Line(11 + f, 1 + f, 11, 6, coat.Light).Line(12 + f, 1 + f, 12, 6, coat.Mid), 0.55f);
+        Part(c, l => l.Ball(11, 8 - f, 3.2f, 2.8f, coat).Rect(12, 9 - f, 2, 2, white), 0.55f);
+        c.Px(11 + f, 3 + f, "e8869c").Px(11, 4, "e8869c");
+        c.Px(12, 7 - f, "2b1a2c").Px(14, 8 - f, "e8869c");
+        c.Rect(f == 0 ? 3 : 1, 13, 4, 2, coat.Dark).Rect(f == 0 ? 10 : 11, 13, 2, 2, coat.Mid);
+        c.Outline();
+    }
+
+    private static void PetParrot(Canvas c, int f)
+    {
+        Ramp body = new("a82830", "dc4038", "f47860");
+        Ramp wing = new("24489c", "3e7ac2", "78b8ea");
+        Part(c, l => l.Poly(wing.Mid, (6, 8), (1, 14), (3, 14), (8, 10)).Line(2, 13, 6, 9, "f0c638"), 0.55f);
+        Part(c, l => l.Ball(8, 7, 3.4f, 3.6f, body));
+        Part(c, l => l.Ball(10.5f, 4, 2.8f, 2.6f, body).Ellipse(11.5f, 4, 1.5f, 1.4f, "fcf6ec"), 0.55f);
+        Part(c, l => l.Poly("f4c040", (12, 3), (15, 4), (14, 7), (12, 5)).Px(14, 6, "5c3c24"), 0.55f);
+        c.Px(11, 3, "2b1a2c");
+
+        // The wing is up on one beat and down on the next.
+        if (f == 0)
+        {
+            Part(c, l => l.Poly(wing.Mid, (6, 6), (2, 1), (6, 2), (10, 6)).Line(3, 2, 8, 6, "4c9c3e").Line(2, 1, 5, 2, wing.Light), 0.6f);
+        }
+        else
+        {
+            Part(c, l => l.Poly(wing.Mid, (6, 6), (10, 7), (8, 12), (4, 13)).Line(7, 7, 6, 10, "4c9c3e").Line(8, 8, 6, 12, wing.Light), 0.6f);
+        }
+
+        c.Outline();
+    }
+
+    private static void PetTurtle(Canvas c, int f)
+    {
+        Ramp skin = new("3c7434", "64a444", "9cd064");
+        Ramp shell = new("5c3c24", "8c6434", "bc9450");
+        foreach ((int x, int lean) in new[] { (3, -f), (9, f) })
+        {
+            Part(c, l => l.Rect(x + lean, 11, 2, 3, skin.Mid).Px(x + lean + 1, 13, skin.Light), 0.55f);
+        }
+
+        c.Px(1, 11, skin.Mid).Px(2, 11, skin.Mid);
+        Part(c, l => l.Ball(12.5f, 9 - f, 2.6f, 2.3f, skin), 0.55f);
+        Part(c, l => l.Ball(7, 8.5f, 5.5f, 4, shell).Rect(1, 11, 13, 1, "d8b46c"), 0.65f);
+        c.Line(4, 7, 6, 5, shell.Dark).Line(6, 5, 9, 5, shell.Dark).Line(9, 5, 11, 7, shell.Dark).Line(4, 7, 6, 10, shell.Dark).Line(11, 7, 9, 10, shell.Dark).Line(4, 7, 11, 7, shell.Dark);
+        c.Px(13, 8 - f, "2b1a2c");
+        c.Outline();
+    }
+
+    private static void Kennelmates()
+    {
+        Add("pet_rabbit", Frames(16, 16, PetRabbit));
+        Add("pet_parrot", Frames(16, 16, PetParrot));
+        Add("pet_turtle", Frames(16, 16, PetTurtle));
+        Drawn("pet_rabbit", c =>
+        {
+            Ramp coat = new("8a6a54", "c4a488", "ecd8bc");
+            Part(c, l => l.Ellipse(5, 4, 2, 4, coat.Mid).Ellipse(5, 4, 0.8f, 2.8f, "e8869c"), 0.6f);
+            Part(c, l => l.Ellipse(11, 4, 2, 4, coat.Mid).Ellipse(11, 4, 0.8f, 2.8f, "e8869c"), 0.6f);
+            Part(c, l => l.Ball(8, 10, 5.5f, 4.8f, coat), 0.6f);
+            c.Ellipse(8, 12, 3, 2.2f, "fcf6ec").Rect(5, 9, 1, 2, "2b1a2c").Rect(10, 9, 1, 2, "2b1a2c").Rect(7, 11, 2, 1, "e8869c").Px(7, 13, "5c4858").Px(8, 12, "5c4858").Px(9, 13, "5c4858");
+        });
+        Drawn("pet_parrot", c =>
+        {
+            Ramp body = new("a82830", "dc4038", "f47860");
+            c.Ball(8, 8, 5.8f, 6, body);
+            c.Ellipse(8, 7, 5, 2.6f, "fcf6ec").Rect(7, 4, 2, 5, body.Mid);
+            c.Rect(5, 6, 2, 2, "2b1a2c").Rect(10, 6, 2, 2, "2b1a2c").Px(5, 6, "ffffff").Px(10, 6, "ffffff");
+            Part(c, l => l.Poly("f4c040", (6, 9), (10, 9), (9, 13), (7, 14), (7, 12)).Line(7, 11, 9, 11, "5c3c24"), 0.6f);
+            c.Line(5, 2, 8, 1, "4c9c3e").Line(8, 1, 10, 2, "f0c638");
+        });
+        Drawn("pet_turtle", c =>
+        {
+            Ramp skin = new("3c7434", "64a444", "9cd064");
+            c.Ball(8, 9, 6, 5, skin);
+            Part(c, l => l.Ellipse(8, 3.5f, 4.5f, 2.2f, "8c6434").Line(5, 3, 11, 3, "5c3c24"), 0.6f);
+            c.Rect(4, 7, 2, 3, "2b1a2c").Rect(10, 7, 2, 3, "2b1a2c").Px(4, 7, "ffffff").Px(10, 7, "ffffff");
+            c.Line(6, 11, 7, 12, "2c5a28").Line(7, 12, 9, 12, "2c5a28").Line(9, 12, 10, 11, "2c5a28").Px(3, 10, "e8a070").Px(12, 10, "e8a070");
+        });
+        Item("message_bottle",
+            "..........ll..",
+            ".........lLl..",
+            "........XXX...",
+            ".......XEEX...",
+            "......XEEXx...",
+            ".....XEXXXx...",
+            "....XEAAAXx...",
+            "...XEAArAXx...",
+            "..XEAArAXx....",
+            "..XXArAXXx....",
+            "..XXXXXXx.....",
+            "...XXXXx......",
+            "....xxx.......",
+            "..............");
     }
 }

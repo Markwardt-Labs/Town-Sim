@@ -27,7 +27,7 @@ internal sealed class GameState
     /// <summary>Gets or sets the farm animals.</summary>
     public List<AnimalState> Animals { get; set; } = [];
 
-    /// <summary>Gets or sets the dog and cat that have been taken in.</summary>
+    /// <summary>Gets or sets the pets that have been taken in.</summary>
     public List<PetState> Pets { get; set; } = [];
 
     /// <summary>Gets or sets the lit bombs.</summary>
@@ -56,6 +56,19 @@ internal static class GameStateExtensions
             => map.BuildingAt(new Cell(cell.X, cell.Y - 1)) is not null
                 || map.Warps.Any(warp => warp.From == cell)
                 || state.Maps.Values.Any(from => from.Warps.Any(warp => warp.Map == map.Id && warp.To == cell));
+
+        /// <summary>Ranks everyone in the latest Anglers' Cup, a player ahead of a neighbor with as many points.</summary>
+        /// <returns>Who stands where, best first; a neighbor's points mount through the day until the judging.</returns>
+        public IReadOnlyList<(string Id, bool Villager, int Points)> CupStandings()
+        {
+            WorldFacts world = state.World;
+            float through = world.CupJudged || world.Day != world.CupDay ? 1 : Math.Clamp((state.Minutes - 360) / 720, 0, 1);
+            return [.. world.CupScores.Select(score => (score.Key, false, score.Value))
+                .Concat(world.CupRivals.Select(rival => (rival.Key, true, (int)(rival.Value * through))))
+                .OrderByDescending(entry => entry.Item3)
+                .ThenBy(entry => entry.Item2)
+                .ThenBy(entry => entry.Item1, StringComparer.Ordinal)];
+        }
 
         /// <summary>Finds every waystone that has been raised.</summary>
         /// <returns>Where each stands, in a steady order.</returns>

@@ -19,10 +19,12 @@ internal interface IFestivals
     /// <returns>False when there is nothing festive to do, so the villager is talked to as usual.</returns>
     bool Join(ISimContext context, PlayerState player, string villager);
 
-    /// <summary>Counts a fish for the derby.</summary>
+    /// <summary>Counts a catch for the derby and the Anglers' Cup.</summary>
     /// <param name="context">The game.</param>
     /// <param name="player">The angler.</param>
-    void Caught(ISimContext context, PlayerState player);
+    /// <param name="fish">What was landed.</param>
+    /// <param name="count">How many.</param>
+    void Caught(ISimContext context, PlayerState player, string fish, int count);
 
     /// <summary>Counts a painted egg for the hunt.</summary>
     /// <param name="context">The game.</param>
@@ -39,7 +41,7 @@ internal interface IFestivals
 }
 
 /// <inheritdoc />
-internal sealed class Festivals(ISocial social, ICombat combat) : IFestivals
+internal sealed class Festivals(ISocial social, ICombat combat, IAnglersCup cup) : IFestivals
 {
     /// <inheritdoc />
     public void NewDay(ISimContext context)
@@ -50,6 +52,7 @@ internal sealed class Festivals(ISocial social, ICombat combat) : IFestivals
         world.FestivalClosed = false;
         world.FestivalOpened = false;
         world.Pot = 0;
+        cup.NewDay(context);
         bool eve = world.Season.FestivalOn(world.DayOfSeason + 1) is not null;
 
         if ((world.Season.FestivalOn(world.DayOfSeason + (eve ? 1 : 0)) is not { } name) || !context.State.Villagers.Values.Any(villager => villager.Arrived))
@@ -178,9 +181,10 @@ internal sealed class Festivals(ISocial social, ICombat combat) : IFestivals
     }
 
     /// <inheritdoc />
-    public void Caught(ISimContext context, PlayerState player)
+    public void Caught(ISimContext context, PlayerState player, string fish, int count)
     {
         WorldFacts world = context.State.World;
+        cup.Caught(context, player, fish, count);
 
         if (world.Holiday == "Fishing Derby" && !world.FestivalClosed && context.State.Minutes < 1320)
         {
@@ -204,6 +208,7 @@ internal sealed class Festivals(ISocial social, ICombat combat) : IFestivals
     /// <inheritdoc />
     public void Update(ISimContext context)
     {
+        cup.Update(context);
         WorldFacts world = context.State.World;
         float minutes = context.State.Minutes;
         string? holiday = world.Holiday;
@@ -223,12 +228,18 @@ internal sealed class Festivals(ISocial social, ICombat combat) : IFestivals
 
         if (closing is { } time && minutes >= time)
         {
-            Conclude(context);
+            Close(context);
         }
     }
 
     /// <inheritdoc />
     public void Conclude(ISimContext context)
+    {
+        cup.Judge(context);
+        Close(context);
+    }
+
+    private void Close(ISimContext context)
     {
         WorldFacts world = context.State.World;
 

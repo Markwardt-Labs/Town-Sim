@@ -1,15 +1,15 @@
 namespace Markwardt.TownSim;
 
-/// <summary>The dog and the cat: taking them in, petting them, and what they do about the place.</summary>
+/// <summary>The pets: taking them in, petting them, and what they do about the place.</summary>
 internal interface IPets
 {
     /// <summary>Gets what each kind of pet costs to take in.</summary>
     IReadOnlyDictionary<string, int> Prices { get; }
 
-    /// <summary>Takes in a dog or a cat from the kennel keeper.</summary>
+    /// <summary>Takes in a pet from the kennel keeper.</summary>
     /// <param name="context">The game.</param>
     /// <param name="player">Who takes it in.</param>
-    /// <param name="kind">"dog" or "cat".</param>
+    /// <param name="kind">The kind, as the catalog names it.</param>
     void Adopt(ISimContext context, PlayerState player, string kind);
 
     /// <summary>Pets the animal on a tile, or on a second visit tells it to come along or stay home.</summary>
@@ -30,12 +30,12 @@ internal interface IPets
 }
 
 /// <inheritdoc />
-internal sealed class Pets(IMovement movement, ICombat combat, IMapGenerator generator) : IPets
+internal sealed class Pets(IMovement movement, ICombat combat, IMapGenerator generator, ISocial social, ICatalog catalog) : IPets
 {
     private readonly float pace = 5.5f;
 
     /// <inheritdoc />
-    public IReadOnlyDictionary<string, int> Prices { get; } = new Dictionary<string, int> { ["dog"] = 1500, ["cat"] = 1000 };
+    public IReadOnlyDictionary<string, int> Prices { get; } = catalog.Pets.ToDictionary(pet => pet.Kind, pet => pet.Price);
 
     /// <inheritdoc />
     public void Adopt(ISimContext context, PlayerState player, string kind)
@@ -58,7 +58,7 @@ internal sealed class Pets(IMovement movement, ICombat combat, IMapGenerator gen
         }
 
         context.State.World.Money -= price;
-        PetState adopted = new() { Id = context.State.World.NextId++, Kind = kind, Name = kind == "dog" ? "Bracken" : "Soot" };
+        PetState adopted = new() { Id = context.State.World.NextId++, Kind = kind, Name = Info(kind).Name };
         Home(context, adopted);
         context.State.Pets.Add(adopted);
         context.Announce($"{adopted.Name} the {kind} has come to live on the farm.");
@@ -155,9 +155,23 @@ internal sealed class Pets(IMovement movement, ICombat combat, IMapGenerator gen
                     combat.Wound(context, leader, quarry, 8 + (pet.Affection / 20));
                 }
             }
-            else if (Distance(pet.X, pet.Y, leader.X + Heel(pet), leader.Y) > 0.15f)
+            else
             {
-                Walk(map, pet, leader.X + Heel(pet), leader.Y, seconds);
+                PetInfo info = Info(pet.Kind);
+
+                if (Distance(pet.X, pet.Y, leader.X + info.HeelX, leader.Y + info.HeelY) > 0.15f)
+                {
+                    Walk(map, pet, leader.X + info.HeelX, leader.Y + info.HeelY, seconds);
+                }
+            }
+
+            if (pet.Affection >= 60 && pet.Kind == "rabbit")
+            {
+                Sniff(context, map, pet, leader, seconds);
+            }
+            else if (pet.Affection >= 60 && pet.Kind == "parrot")
+            {
+                Greet(context, pet, leader);
             }
         }
     }
@@ -168,6 +182,9 @@ internal sealed class Pets(IMovement movement, ICombat combat, IMapGenerator gen
         foreach (PetState pet in context.State.Pets)
         {
             pet.Petted = false;
+            pet.Found = 0;
+            pet.Sniffed = 0;
+            pet.Greeted.Clear();
             PlayerState? leader = pet.Follows is { } id ? context.State.Players.GetValueOrDefault(id) : null;
 
             if (leader is { Connected: true })
@@ -183,11 +200,60 @@ internal sealed class Pets(IMovement movement, ICombat combat, IMapGenerator gen
             // Now and then a fond one leaves something on the doorstep.
             if (pet.Affection >= 60 && context.Random.Next(4) == 0)
             {
-                string[] finds = pet.Kind == "dog" ? ["geode", "ancient_coin", "bone", "clay_idol", "wild_mushroom"] : ["sardine", "carp", "perch", "shell", "mint_herb"];
-                string find = finds[context.Random.Next(finds.Length)];
+                PetInfo info = Info(pet.Kind);
+                string find = info.Presents[context.Random.Next(info.Presents.Count)];
                 Cell door = context.State.Maps["settlement"].Places["home"];
-                context.Drop(find, 1, "settlement", door.X + (pet.Kind == "dog" ? -0.5f : 1.5f), door.Y + 0.7f);
+                context.Drop(find, 1, "settlement", door.X + info.PorchX, door.Y + 0.7f);
                 context.Toast(null, $"{pet.Name} left {context.Catalog.Items[find].Name.ToLowerInvariant()} on the doorstep.");
+            }
+        }
+    }
+
+    private PetInfo Info(string kind)
+        => catalog.Pets.First(pet => pet.Kind == kind);
+
+    // Out walking under the sky, a fond rabbit turns up something wild a few times a day.
+    private void Sniff(ISimContext context, MapState map, PetState pet, PlayerState leader, float seconds)
+    {
+        if (!leader.Moving || map.IsIndoors || map.Id.IsUnderground || pet.Found >= 3)
+        {
+            return;
+        }
+
+        pet.Sniffed += seconds;
+
+        if (pet.Sniffed < 20)
+        {
+            return;
+        }
+
+        pet.Sniffed = 0;
+        pet.Found++;
+        string[] finds = context.State.World.Season switch
+        {
+            Season.Spring => ["daffodil", "mint_herb", "wild_mushroom"],
+            Season.Summer => ["blackberry", "mint_herb", "shell"],
+            Season.Fall => ["wild_mushroom", "blackberry", "hazelnut"],
+            _ => ["snow_flower", "glowcap", "holly"],
+        };
+        string find = finds[context.Random.Next(finds.Length)];
+        context.Drop(find, 1, pet.Map, pet.X, pet.Y);
+        context.Effect("heart", pet.Map, pet.X, pet.Y - 1);
+        context.Toast(leader.Id, $"{pet.Name} nosed out {context.Catalog.Items[find].Name.ToLowerInvariant()}.");
+    }
+
+    // A fond parrot says hello to each neighbor once a day, for whoever it rides with.
+    private void Greet(ISimContext context, PetState pet, PlayerState leader)
+    {
+        foreach (VillagerState villager in context.State.Villagers.Values)
+        {
+            if (villager.Arrived && villager.Map == pet.Map && Distance(villager.X, villager.Y, leader.X, leader.Y) < 2.5f && pet.Greeted.Add(villager.Id))
+            {
+                social.Befriend(leader, villager.Id, 20);
+                villager.Bubble = $"Hello to you too, {pet.Name}!";
+                villager.BubbleSeconds = 4;
+                context.Effect("heart", villager.Map, villager.X, villager.Y - 1.4f);
+                context.Sound("pick", pet.Map, pet.X, pet.Y);
             }
         }
     }
@@ -208,10 +274,6 @@ internal sealed class Pets(IMovement movement, ICombat combat, IMapGenerator gen
         pet.Y = nextY;
     }
 
-    // The dog keeps to the left of whoever it follows and the cat to the right, so neither hides the other.
-    private float Heel(PetState pet)
-        => pet.Kind == "dog" ? -1.2f : 1.2f;
-
     // Set down on the leader's own spot, which is sure to be open ground, to walk out to its side from there.
     private void Join(PetState pet, PlayerState leader)
     {
@@ -220,13 +282,14 @@ internal sealed class Pets(IMovement movement, ICombat combat, IMapGenerator gen
         pet.Y = leader.Y;
     }
 
-    // Each waits at its own side of the front door.
+    // Each waits at its own spot by the front door, so none hides another.
     private void Home(ISimContext context, PetState pet)
     {
         Cell door = generator.DoorOf("player");
+        PetInfo info = Info(pet.Kind);
         pet.Map = "settlement";
-        pet.X = door.X + (pet.Kind == "dog" ? -0.5f : 1.5f);
-        pet.Y = door.Y + 1.6f;
+        pet.X = door.X + info.PorchX;
+        pet.Y = door.Y + info.PorchY;
         pet.Moving = false;
     }
 }

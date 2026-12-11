@@ -119,4 +119,7 @@ internal enum CommandKind
 
     /// <summary>Ask the astronomer, who is being talked to, what is coming in the sky.</summary>
     Stargaze,
+
+    /// <summary>Ask the villager named in the text, who is being talked to, to come along, or to head home.</summary>
+    Companion,
 }

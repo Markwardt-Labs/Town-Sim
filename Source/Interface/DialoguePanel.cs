@@ -109,7 +109,7 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
             services.Ui.Navigate(this, Pad);
         }
 
-        string now = $"{talk.Villager}:{talk.Ticket}:{talk.Thinking}:{self.Kindnesses.GetValueOrDefault(talk.Villager)}";
+        string now = $"{talk.Villager}:{talk.Ticket}:{talk.Thinking}:{self.Kindnesses.GetValueOrDefault(talk.Villager)}:{state.Villagers.GetValueOrDefault(talk.Villager)?.Following}";
 
         if (now == shown)
         {
@@ -153,6 +153,11 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
             if (services.Neighbors.Open(services.Catalog, self, talk.Villager, state.World.Day) is { } kindness)
             {
                 choices.AddChild(services.Ui.Button($"Ask a kindness: {kindness.Title}", () => send(new PlayerCommand { Kind = CommandKind.Kindness, Text = talk.Villager })));
+            }
+
+            if (state.Villagers.GetValueOrDefault(talk.Villager) is { } friend && (friend.Following == self.Id || (friend.Following is null && bond is { Companionable: true })))
+            {
+                choices.AddChild(services.Ui.Button(friend.Following == self.Id ? "Head on home" : "Come along with me", () => send(new PlayerCommand { Kind = CommandKind.Companion, Text = talk.Villager })));
             }
 
             if (services.Catalog.Villager(talk.Villager)!.Stock.Count > 0)
