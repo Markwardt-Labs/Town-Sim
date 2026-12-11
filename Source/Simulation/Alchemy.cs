@@ -54,7 +54,7 @@ internal sealed class Alchemy : IAlchemy
     private readonly string[] gems = ["amethyst", "topaz", "emerald", "ruby"];
 
     // What monsters leave behind, which is as good in a pot as anything that grows.
-    private readonly string[] remains = ["slime_gel", "bat_wing", "bone", "wisp_dust", "boar_hide", "toad_skin", "chitin", "serpent_scale", "tiki_charm", "wolf_pelt", "yeti_fur", "shark_tooth", "glow_jelly", "salamander_hide", "sulfur", "ember_shard", "scarab_shell", "linen_wrap", "spirit_ash"];
+    private readonly string[] remains = ["slime_gel", "bat_wing", "bone", "wisp_dust", "boar_hide", "toad_skin", "chitin", "serpent_scale", "tiki_charm", "wolf_pelt", "yeti_fur", "shark_tooth", "glow_jelly", "salamander_hide", "sulfur", "ember_shard", "scarab_shell", "linen_wrap", "spirit_ash", "dew_jelly", "ember_jelly", "magma_jelly", "amber_jelly", "violet_jelly", "pearl_jelly", "prism_jelly"];
 
     private readonly int precious = 250;
 

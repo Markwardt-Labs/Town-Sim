@@ -74,6 +74,7 @@ internal sealed class WorldDigest(ISettlement settlement, IErrands errands) : IW
             settlementOrder = context.Catalog.Orders.Where(order => order.Id == world.Order?.Id).Select(order => new { order.Title, item = order.Item, order.Count, given = world.Order!.Given }).FirstOrDefault(),
             openRequests = world.Requests.Select(request => new { request.Villager, item = request.Enemy is null ? request.Item : null, bountyOn = request.Enemy, request.Count, request.Progress }),
             farmAnimals = state.Animals.Select(animal => new { kind = animal.Kind, name = animal.Name, fed = animal.Fed }),
+            hutchSlimes = state.Slimes.Select(slime => new { kind = Kind(context, slime), fed = slime.Fed }),
             pets = state.Pets.Select(pet => new { kind = pet.Kind, name = pet.Name, with = pet.Follows is null ? null : state.Players.GetValueOrDefault(pet.Follows)?.Name }),
             projectsBuilt = world.Projects,
             brewsDiscovered = context.Catalog.Brews.Where(brew => world.Brews.Contains(brew.Id)).Select(brew => context.Catalog.Items[brew.Id].Name),
@@ -117,7 +118,7 @@ internal sealed class WorldDigest(ISettlement settlement, IErrands errands) : IW
             SongsStillToTeach = context.Catalog.Songs.Where(song => song.Teacher == request.Villager && !player.Songs.Contains(song.Id)).Select(song => $"{song.Name} at {song.Hearts} hearts"),
             // Only who knows brewing is told the mixes still unfound, and only as riddles, so none is given away.
             RiddlesYouMayDrop = context.Catalog.Brews.Any(brew => brew.Teacher == request.Villager) ? context.Catalog.Brews.Where(brew => brew.Teacher == request.Villager && !state.World.Brews.Contains(brew.Id)).Select(brew => brew.Riddle) : null,
-            FarmAnimals = state.Animals.Select(animal => $"{animal.Name} the {animal.Kind}").Concat(state.Pets.Select(pet => $"{pet.Name} the {pet.Kind}")),
+            FarmAnimals = state.Animals.Select(animal => $"{animal.Name} the {animal.Kind}").Concat(state.Pets.Select(pet => $"{pet.Name} the {pet.Kind}")).Concat(state.Slimes.Select(slime => "a " + Kind(context, slime))),
             YourMood = villager.Mood,
             YourActivity = villager.Following is null ? villager.Schedule.LastOrDefault(entry => entry.Minute <= state.Minutes)?.Activity : $"out for the day with {state.Players.GetValueOrDefault(villager.Following)?.Name}",
             Friendship = $"{bond.Hearts} of 10 hearts with {player.Name}, {(bond.Status == RelationshipStatus.None ? "not courting" : bond.Status.ToString().ToLowerInvariant())}",
@@ -131,6 +132,9 @@ internal sealed class WorldDigest(ISettlement settlement, IErrands errands) : IW
             YourErrandForThem = errands.Open(context.Catalog, player, request.Villager)?.Ask,
         };
     }
+
+    private string Kind(ISimContext context, SlimeState slime)
+        => context.Catalog.Slimes.First(known => known.Id == slime.Colour).Name.ToLowerInvariant();
 
     // The season's fishing contest, on the day and the day before, in words.
     private string? Cup(ISimContext context)

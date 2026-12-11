@@ -1,0 +1,395 @@
+namespace Markwardt.TownSim;
+
+/// <summary>Keeping slimes: jarring them, housing them in the hutch, feeding them and breeding new colours.</summary>
+internal interface IHutch
+{
+    /// <summary>Gets how many slimes the hutch holds.</summary>
+    int Room { get; }
+
+    /// <summary>Uses an empty jar to catch or take up a slime, or lets a jarred one go.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="player">The player, who holds the jar.</param>
+    /// <param name="target">The tile.</param>
+    void Use(ISimContext context, PlayerState player, Cell target);
+
+    /// <summary>Collects from or greets the hutch slime at a tile.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="player">The player.</param>
+    /// <param name="target">The tile.</param>
+    /// <returns>False when no hutch slime sits there.</returns>
+    bool Tend(ISimContext context, PlayerState player, Cell target);
+
+    /// <summary>At the hutch door: stores the held fiber, lets a held slime in, or says how things stand.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="player">The player.</param>
+    void Visit(ISimContext context, PlayerState player);
+
+    /// <summary>Feeds the slimes at the start of a day, readies what they give and sees whether a young one was born.</summary>
+    /// <param name="context">The game.</param>
+    void NewDay(ISimContext context);
+
+    /// <summary>Lets the slimes hop about their pen.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="seconds">The time passed.</param>
+    void Update(ISimContext context, float seconds);
+}
+
+/// <inheritdoc />
+internal sealed class Hutch(IMovement movement, ISkills skills, ICombat combat) : IHutch
+{
+    private readonly string jar = "slime_jar";
+    private readonly string filled = "jar_";
+    private readonly string feed = "slime_feed";
+
+    // The pen below the hutch, as its corners in tiles.
+    private readonly Cell first = new(33, 34);
+    private readonly Cell last = new(40, 37);
+
+    /// <inheritdoc />
+    public int Room => 8;
+
+    /// <inheritdoc />
+    public void Use(ISimContext context, PlayerState player, Cell target)
+    {
+        if (player.Held == jar)
+        {
+            if (!CatchWild(context, player, target) && !TakeUp(context, player, target))
+            {
+                context.Toast(player.Id, "There is no slime there to jar.");
+            }
+
+            return;
+        }
+
+        if (player.Held?.StartsWith(filled, StringComparison.Ordinal) != true)
+        {
+            return;
+        }
+
+        if (player.Map != "settlement" || !context.State.World.Projects.Contains("hutch")
+            || (!InPen(target) && context.State.Maps["settlement"].BuildingAt(target)?.Id != "hutch"))
+        {
+            context.Toast(player.Id, context.State.World.Projects.Contains("hutch") ? "Let it go in the pen by the slime hutch." : "A slime needs a hutch to live in.");
+            return;
+        }
+
+        Release(context, player, InPen(target) ? target : null);
+    }
+
+    /// <inheritdoc />
+    public bool Tend(ISimContext context, PlayerState player, Cell target)
+    {
+        // The door is the door, however close a slime is sitting to it.
+        if (IsDoor(context, target) || At(context, player, target) is not { } slime)
+        {
+            return false;
+        }
+
+        SlimeInfo info = Info(context, slime.Colour);
+
+        if (slime.Ready)
+        {
+            ItemInfo product = context.Catalog.Items[info.Product];
+
+            if (!player.Inventory.HasRoom(product))
+            {
+                context.Toast(player.Id, "Your pack is full.");
+                return true;
+            }
+
+            slime.Ready = false;
+            context.Give(player, info.Product, info.Count);
+            context.State.World.Count("slime_goods", info.Count);
+            skills.Practice(context, player, SkillKind.Farming, 3);
+            context.Toast(player.Id, $"The {info.Name.ToLowerInvariant()} left you {product.Name.ToLowerInvariant()}{(info.Count > 1 ? $" x{info.Count}" : "")}.");
+            context.Sound("pick", player.Map, slime.X, slime.Y);
+        }
+        else if (!slime.Fed)
+        {
+            context.Toast(player.Id, $"The {info.Name.ToLowerInvariant()} looks flat and hungry. Put fiber in the hutch.");
+        }
+        else
+        {
+            context.Effect("heart", player.Map, slime.X, slime.Y - 1);
+            context.Sound("splash", player.Map, slime.X, slime.Y);
+        }
+
+        return true;
+    }
+
+    /// <inheritdoc />
+    public void Visit(ISimContext context, PlayerState player)
+    {
+        if (!context.State.World.Projects.Contains("hutch"))
+        {
+            return;
+        }
+
+        if (player.Held?.StartsWith(filled, StringComparison.Ordinal) == true)
+        {
+            Release(context, player, null);
+            return;
+        }
+
+        if (player.Held == "fiber" && player.Inventory[player.Selected] is { } stack)
+        {
+            context.State.World.Count(feed, stack.Count);
+            player.Inventory[player.Selected] = null;
+            context.Sound("pick", player.Map, player.X, player.Y);
+        }
+
+        context.Toast(player.Id, $"The hutch has {context.State.Slimes.Count} of {Room} slimes and {context.State.World.Total(feed)} fiber in the trough.");
+    }
+
+    /// <inheritdoc />
+    public void NewDay(ISimContext context)
+    {
+        WorldFacts world = context.State.World;
+        int hungry = 0;
+
+        foreach (SlimeState slime in context.State.Slimes)
+        {
+            SlimeInfo info = Info(context, slime.Colour);
+            slime.Fed = world.Total(feed) > 0;
+
+            if (!slime.Fed)
+            {
+                hungry++;
+            }
+            else
+            {
+                world.Count(feed, -1);
+
+                if (!slime.Ready && ++slime.Days >= info.Days)
+                {
+                    slime.Ready = true;
+                    slime.Days = 0;
+                }
+            }
+
+            Settle(context, slime, null);
+        }
+
+        if (hungry > 0)
+        {
+            context.Toast(null, $"{hungry} of your slimes went hungry. Put fiber in the hutch.");
+        }
+
+        Breed(context);
+    }
+
+    /// <inheritdoc />
+    public void Update(ISimContext context, float seconds)
+    {
+        if (context.State.Slimes.Count == 0)
+        {
+            return;
+        }
+
+        MapState map = context.State.Maps["settlement"];
+
+        foreach (SlimeState slime in context.State.Slimes)
+        {
+            slime.Moving = false;
+            slime.StrollSeconds -= seconds;
+
+            if (slime.StrollSeconds <= 0)
+            {
+                slime.StrollSeconds = 0.8f + (context.Random.NextSingle() * 2);
+                bool pause = context.Random.Next(2) == 0;
+                slime.DriftX = pause ? 0 : context.Random.Next(-1, 2) * 0.7f;
+                slime.DriftY = pause ? 0 : context.Random.Next(-1, 2) * 0.7f;
+            }
+
+            if (slime.DriftX == 0 && slime.DriftY == 0)
+            {
+                continue;
+            }
+
+            (float x, float y) = movement.Move(map, slime.X, slime.Y, slime.DriftX * seconds, slime.DriftY * seconds);
+            x = Math.Clamp(x, first.X + 0.4f, last.X + 0.6f);
+            y = Math.Clamp(y, first.Y + 0.5f, last.Y + 0.8f);
+            slime.Moving = x != slime.X || y != slime.Y;
+            slime.FacingLeft = slime.DriftX == 0 ? slime.FacingLeft : slime.DriftX < 0;
+            (slime.X, slime.Y) = (x, y);
+        }
+    }
+
+    // A wild slime goes in the jar once it is worn down to half, or while a song has it dozing.
+    private bool CatchWild(ISimContext context, PlayerState player, Cell target)
+    {
+        EnemyState? wild = context.State.Enemies
+            .Where(enemy => enemy.Map == player.Map && context.Catalog.Slimes.Any(slime => slime.Wild == enemy.Kind)
+                && MathF.Abs(enemy.X - target.X - 0.5f) < 1.2f && MathF.Abs(enemy.Y - target.Y - 0.6f) < 1.2f
+                && MathF.Abs(enemy.X - player.X) < 2.5f && MathF.Abs(enemy.Y - player.Y) < 2.5f)
+            .OrderBy(enemy => MathF.Abs(enemy.X - target.X - 0.5f) + MathF.Abs(enemy.Y - target.Y - 0.6f))
+            .FirstOrDefault();
+
+        if (wild is null)
+        {
+            return false;
+        }
+
+        EnemyInfo foe = context.Catalog.Enemies[wild.Kind];
+
+        if (wild.Health * 2 > foe.Health && wild.Dozing <= 0)
+        {
+            context.Toast(player.Id, $"The {foe.Name.ToLowerInvariant()} is too lively. Weaken it first.");
+            return true;
+        }
+
+        SlimeInfo caught = context.Catalog.Slimes.First(slime => slime.Wild == wild.Kind && (slime.Underground is null || slime.Underground == player.Map.IsMine));
+
+        if (Exchange(context, player, filled + caught.Id))
+        {
+            combat.Capture(context, wild);
+            skills.Practice(context, player, SkillKind.Combat, 3);
+            context.Toast(player.Id, $"Got it! A {caught.Name.ToLowerInvariant()} sits in your jar.");
+            context.Sound("splash", player.Map, wild.X, wild.Y);
+            context.Effect("heart", player.Map, wild.X, wild.Y - 1);
+        }
+
+        return true;
+    }
+
+    private bool TakeUp(ISimContext context, PlayerState player, Cell target)
+    {
+        if (At(context, player, target) is not { } slime)
+        {
+            return false;
+        }
+
+        // Whatever it had ready would be lost in the jar.
+        if (slime.Ready)
+        {
+            context.Toast(player.Id, "Collect what it has for you first.");
+            return true;
+        }
+
+        if (Exchange(context, player, filled + slime.Colour))
+        {
+            context.State.Slimes.Remove(slime);
+            context.Sound("splash", player.Map, slime.X, slime.Y);
+        }
+
+        return true;
+    }
+
+    private void Release(ISimContext context, PlayerState player, Cell? spot)
+    {
+        if (context.Catalog.Slimes.FirstOrDefault(slime => filled + slime.Id == player.Held) is not { } info)
+        {
+            return;
+        }
+
+        if (context.State.Slimes.Count >= Room)
+        {
+            context.Toast(player.Id, "The hutch is full.");
+            return;
+        }
+
+        if (!Exchange(context, player, jar))
+        {
+            return;
+        }
+
+        // A slime fresh out of its jar waits out its first full days like a newly fed one.
+        SlimeState slime = new() { Id = context.State.World.NextId++, Colour = info.Id };
+        Settle(context, slime, spot);
+        context.State.Slimes.Add(slime);
+        context.Announce($"A {info.Name.ToLowerInvariant()} has moved into the hutch.");
+        context.Sound("splash", "settlement", slime.X, slime.Y);
+        Record(context, info);
+    }
+
+    // Turns one of what is held into one of something else, if there is somewhere to put it.
+    private bool Exchange(ISimContext context, PlayerState player, string into)
+    {
+        ItemStack held = player.Inventory[player.Selected]!;
+        ItemInfo made = context.Catalog.Items[into];
+
+        if (held.Count > 1 && !player.Inventory.HasRoom(made))
+        {
+            context.Toast(player.Id, "Your pack is full.");
+            return false;
+        }
+
+        if (--held.Count == 0)
+        {
+            player.Inventory[player.Selected] = new ItemStack { Item = into, Count = 1 };
+        }
+        else
+        {
+            player.Inventory.Add(made);
+        }
+
+        return true;
+    }
+
+    private void Breed(ISimContext context)
+    {
+        if (context.State.Slimes.Count >= Room || !context.State.World.Projects.Contains("hutch"))
+        {
+            return;
+        }
+
+        bool Fed(string colour) => context.State.Slimes.Any(slime => slime.Colour == colour && slime.Fed);
+
+        // A pair has no young of a colour already about, so the pen never fills with one kind unasked.
+        foreach (SlimeInfo young in context.Catalog.Slimes
+            .Where(young => young.Parents.Count == 2 && context.State.Slimes.All(slime => slime.Colour != young.Id) && young.Parents.All(Fed))
+            .OrderBy(young => context.State.World.SlimeColours.Contains(young.Id))
+            .ThenBy(young => young.Chance)
+            .ToList())
+        {
+            if (context.Random.Next(100) >= young.Chance)
+            {
+                continue;
+            }
+
+            SlimeState born = new() { Id = context.State.World.NextId++, Colour = young.Id };
+            Settle(context, born, null);
+            context.State.Slimes.Add(born);
+            context.Announce($"A little {young.Name.ToLowerInvariant()} was born in the hutch overnight!");
+            Record(context, young);
+            return;
+        }
+    }
+
+    private void Record(ISimContext context, SlimeInfo info)
+    {
+        if (context.State.World.SlimeColours.Add(info.Id))
+        {
+            context.State.World.Count("slime_kinds");
+            context.Announce($"The hutch record has a new colour: {info.Name}!");
+        }
+    }
+
+    private SlimeState? At(ISimContext context, PlayerState player, Cell target)
+        => player.Map != "settlement" ? null : context.State.Slimes
+            .Where(slime => MathF.Abs(slime.X - target.X - 0.5f) < 0.9f && MathF.Abs(slime.Y - target.Y - 0.6f) < 1f
+                && MathF.Abs(slime.X - player.X) < 2.2f && MathF.Abs(slime.Y - player.Y) < 2.2f)
+            .OrderBy(slime => MathF.Abs(slime.X - target.X - 0.5f) + MathF.Abs(slime.Y - target.Y - 0.6f))
+            .FirstOrDefault();
+
+    private SlimeInfo Info(ISimContext context, string colour)
+        => context.Catalog.Slimes.First(slime => slime.Id == colour);
+
+    private bool IsDoor(ISimContext context, Cell cell)
+        => context.State.Maps["settlement"].Buildings.Any(building => building.Id == "hutch" && building.Door == cell);
+
+    private bool InPen(Cell cell)
+        => cell.X >= first.X && cell.X <= last.X && cell.Y >= first.Y && cell.Y <= last.Y;
+
+    // Where it was let go if that is free, and otherwise somewhere free in the pen.
+    private void Settle(ISimContext context, SlimeState slime, Cell? wanted)
+    {
+        MapState map = context.State.Maps["settlement"];
+        List<Cell> free = [.. from y in Enumerable.Range(first.Y, last.Y - first.Y + 1) from x in Enumerable.Range(first.X, last.X - first.X + 1) let cell = new Cell(x, y) where !map.IsBlocked(cell) select cell];
+        Cell spot = wanted is { } chosen && !map.IsBlocked(chosen) ? chosen : free.Count > 0 ? free[context.Random.Next(free.Count)] : first;
+        slime.X = spot.X + 0.5f;
+        slime.Y = spot.Y + 0.6f;
+        slime.Moving = false;
+        slime.StrollSeconds = 0;
+    }
+}

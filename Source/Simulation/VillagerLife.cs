@@ -145,7 +145,7 @@ internal sealed class VillagerLife(IPathfinder pathfinder, IActions actions) : I
             {
                 MapState room = actions.Map(context, indoors);
                 villager.Map = indoors;
-                Cell stand = room.OpenNear(room.Places["middle"]);
+                Cell stand = context.State.StandingRoom(room, villager.Id);
                 villager.X = stand.X + 0.5f;
                 villager.Y = stand.Y + 0.6f;
                 villager.Facing = Direction.Down;
@@ -186,27 +186,25 @@ internal sealed class VillagerLife(IPathfinder pathfinder, IActions actions) : I
         int index = context.Catalog.Villagers.Select((info, order) => (info, order)).First(pair => pair.info.Id == villager).order;
 
         // Everyone keeps a place of their own around a shared spot, with elbow room on the open plaza.
-        Cell offset = place == "plaza"
-            ? new Cell(spot.X + ((index % 5) * 2) - 4, spot.Y + ((index / 5) * 2) - 1)
-            : new Cell(spot.X + (index % 4) - 1, spot.Y + (index / 4));
-        Cell wanted = outside.IsBlocked(offset) ? spot : offset;
-        return outside.IsBlocked(wanted) ? Beside(outside, wanted) : wanted;
+        Cell Offset(int order)
+            => place == "plaza"
+                ? new Cell(spot.X + ((order % 5) * 2) - 4, spot.Y + ((order / 5) * 2) - 1)
+                : new Cell(spot.X + (order % 4) - 1, spot.Y + (order / 4));
+
+        Cell offset = Offset(index);
+        return outside.IsBlocked(offset) ? Spare(outside, spot, [.. Enumerable.Range(0, context.Catalog.Villagers.Count).Select(Offset)], Enumerable.Range(0, index).Count(order => outside.IsBlocked(Offset(order)))) : offset;
     }
 
-    // The nearest open tile to a spot something has grown on, looking only a few tiles out.
-    private Cell Beside(MapState outside, Cell spot)
+    // Whoever's own tile is built on or under water takes an open one near the shared spot that is nobody else's.
+    private Cell Spare(MapState outside, Cell spot, IReadOnlyList<Cell> taken, int turn)
     {
-        for (int reach = 1; reach <= 4; reach++)
-        {
-            foreach (Cell cell in from y in Enumerable.Range(spot.Y - reach, (reach * 2) + 1) from x in Enumerable.Range(spot.X - reach, (reach * 2) + 1) select new Cell(x, y))
-            {
-                if (!outside.IsBlocked(cell))
-                {
-                    return cell;
-                }
-            }
-        }
+        int reach = 5;
 
-        return spot;
+        return (from y in Enumerable.Range(spot.Y - reach, (reach * 2) + 1)
+                from x in Enumerable.Range(spot.X - reach, (reach * 2) + 1)
+                let cell = new Cell(x, y)
+                where !outside.IsBlocked(cell) && !taken.Contains(cell)
+                orderby Math.Abs(x - spot.X) + Math.Abs(y - spot.Y), y, x
+                select cell).Skip(turn).DefaultIfEmpty(spot).First();
     }
 }

@@ -62,6 +62,30 @@ internal sealed class StandingRoomTests(Node testScene) : TestClass(testScene)
         room.IsBlocked(new Cell((int)rowan.X, (int)rowan.Y)).ShouldBeFalse();
     }
 
+    /// <summary>Two spouses sharing one home do not stand on one another.</summary>
+    [Test]
+    public void TwoSpousesWakeApart()
+    {
+        game.Arrive("rowan", "marigold");
+        game.Simulation.Join("Bo");
+        MapState home = game.Services.Actions.Map(game.Context, "home");
+
+        foreach ((PlayerState player, string villager) in game.State.Players.Values.Zip(["rowan", "marigold"]))
+        {
+            player.Relationship(villager).Status = RelationshipStatus.Married;
+            game.State.Villagers[villager].Partner = player.Id;
+        }
+
+        game.Services.Days.Advance(game.Context, false);
+
+        VillagerState rowan = game.State.Villagers["rowan"];
+        VillagerState marigold = game.State.Villagers["marigold"];
+        rowan.Map.ShouldBe("home");
+        marigold.Map.ShouldBe("home");
+        new Cell((int)rowan.X, (int)rowan.Y).ShouldNotBe(new Cell((int)marigold.X, (int)marigold.Y));
+        home.IsBlocked(new Cell((int)marigold.X, (int)marigold.Y)).ShouldBeFalse();
+    }
+
     /// <summary>A spouse and two farmers wake on open floor in a crowded home.</summary>
     [Test]
     public void ACrowdedHomeIsWokenInClear()

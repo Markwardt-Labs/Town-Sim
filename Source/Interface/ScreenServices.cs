@@ -39,6 +39,9 @@ internal sealed record ScreenServices
     /// <summary>Gets the rules of brewing, for what may go in a cauldron.</summary>
     public required IAlchemy Alchemy { get; init; }
 
+    /// <summary>Gets the keeping of slimes, for the room in the hutch.</summary>
+    public required IHutch Hutch { get; init; }
+
     /// <summary>Gets the progression, for goals.</summary>
     public required ISettlement Settlement { get; init; }
 }

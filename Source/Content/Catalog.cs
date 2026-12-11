@@ -30,6 +30,9 @@ internal interface ICatalog
     /// <summary>Gets every kind of farm animal by identifier.</summary>
     IReadOnlyDictionary<string, AnimalInfo> Animals { get; }
 
+    /// <summary>Gets the colours of slime the hutch can keep, the wild ones first.</summary>
+    IReadOnlyList<SlimeInfo> Slimes { get; }
+
     /// <summary>Gets what machines make.</summary>
     IReadOnlyList<MachineRecipe> Machines { get; }
 
@@ -418,6 +421,7 @@ internal sealed class Catalog : ICatalog
         Add("signpost", "Signpost", ItemKind.Placeable, 5);
         Add("race_post", "Starting Post", ItemKind.Placeable, 10);
         Add("pedestal", "Display Pedestal", ItemKind.Placeable, 20);
+        Add("show_rosette", "Show Rosette", ItemKind.Placeable, 100);
         Add("racing_trophy", "Racing Trophy", ItemKind.Placeable, 100);
         Add("bomb", "Bomb", ItemKind.Special, 25, supply: true);
 
@@ -783,8 +787,47 @@ internal sealed class Catalog : ICatalog
 
         Machines = machines;
 
+        Slimes =
+        [
+            new() { Id = "green", Name = "Meadow Slime", Product = "slime_gel", Count = 2, Days = 1, Wild = "slime", Underground = false, Hint = "Wild above ground: the forest, the river and, after dark, the farm." },
+            new() { Id = "blue", Name = "Cave Slime", Product = "dew_jelly", Days = 2, Wild = "slime", Underground = true, Hint = "The slimes of the mine's upper floors are not quite what they seem." },
+            new() { Id = "ember", Name = "Ember Slime", Product = "ember_jelly", Days = 2, Wild = "ember", Hint = "Glowing far down the mine, below the tenth floor." },
+            new() { Id = "magma", Name = "Magma Slime", Product = "magma_jelly", Days = 3, Wild = "magma_slime", Hint = "At home on the slopes of the volcano." },
+            new() { Id = "amber", Name = "Amber Slime", Product = "amber_jelly", Days = 2, Parents = ["green", "ember"], Chance = 50, Hint = "Something leafy and something fiery, left together overnight." },
+            new() { Id = "violet", Name = "Violet Slime", Product = "violet_jelly", Days = 2, Parents = ["blue", "ember"], Chance = 50, Hint = "A cold cave dweller that has taken to a warm friend." },
+            new() { Id = "pearl", Name = "Pearl Slime", Product = "pearl_jelly", Days = 3, Parents = ["magma", "blue"], Chance = 30, Hint = "Where the volcano's own meets the cave's, the steam makes something shine." },
+            new() { Id = "prism", Name = "Prism Slime", Product = "prism_jelly", Days = 3, Parents = ["amber", "violet"], Chance = 20, Hint = "Rarest of all: two young of sunset colours, brought together." },
+        ];
+
+        // A jar is never sold, so that catching cannot pay by itself.
+        Add("slime_jar", "Slime Jar", ItemKind.Special, supply: true);
+
+        foreach (SlimeInfo slime in Slimes)
+        {
+            Add("jar_" + slime.Id, "Jarred " + slime.Name, ItemKind.Special, supply: true);
+        }
+
+        Add("dew_jelly", "Dew Jelly", ItemKind.Resource, 60);
+        Add("ember_jelly", "Ember Jelly", ItemKind.Resource, 90);
+        Add("magma_jelly", "Magma Jelly", ItemKind.Resource, 180);
+        Add("amber_jelly", "Amber Jelly", ItemKind.Resource, 110);
+        Add("violet_jelly", "Violet Jelly", ItemKind.Resource, 130);
+        Add("pearl_jelly", "Pearl Jelly", ItemKind.Resource, 270);
+        Add("prism_jelly", "Prism Jelly", ItemKind.Resource, 420);
+        Add("jelly_pudding", "Jelly Pudding", ItemKind.Food, 150, 110, 45);
+        Add("gel_boots", "Gel Soles", ItemKind.Boots, 150);
+        Add("jelly_lantern", "Jelly Lantern", ItemKind.Placeable, 60);
+        Add("slime_statue", "Slime Statue", ItemKind.Placeable, 40);
+        Add("prism_lamp", "Prism Lamp", ItemKind.Placeable, 100);
+
         Recipes =
         [
+            new() { Output = "slime_jar", NeedsWorkbench = true, Ingredients = Cost(("stone", 5), ("sap", 3), ("copper_ore", 3)) },
+            new() { Output = "jelly_pudding", Ingredients = Cost(("dew_jelly", 1), ("milk", 1)), Teacher = "juniper" },
+            new() { Output = "gel_boots", NeedsWorkbench = true, Ingredients = Cost(("amber_jelly", 2), ("violet_jelly", 2), ("cloth", 1)), Teacher = "odile" },
+            new() { Output = "jelly_lantern", NeedsWorkbench = true, Ingredients = Cost(("ember_jelly", 2), ("iron_bar", 1)), Teacher = "odile" },
+            new() { Output = "slime_statue", NeedsWorkbench = true, Ingredients = Cost(("slime_gel", 20), ("stone", 20)), Teacher = "odile" },
+            new() { Output = "prism_lamp", NeedsWorkbench = true, Ingredients = Cost(("prism_jelly", 2), ("gold_bar", 1)), Teacher = "odile" },
             new() { Output = "chest", Ingredients = Cost(("wood", 30)) },
             new() { Output = "mill", NeedsWorkbench = true, Ingredients = Cost(("wood", 30), ("stone", 20), ("copper_bar", 1)), Teacher = "tamsin" },
             new() { Output = "oat_cookies", Ingredients = Cost(("rolled_oats", 1), ("honey", 1), ("egg", 1)), Teacher = "marigold" },
@@ -981,6 +1024,7 @@ internal sealed class Catalog : ICatalog
             new() { Id = "market", Name = "Market Square", Description = "Stalls that raise the price of everything you sell.", Gold = 4000, Materials = Cost(("wood", 100), ("stone", 100), ("iron_bar", 5)), Requires = "tavern" },
             new() { Id = "greenhouse", Name = "Greenhouse", Description = "Grows crops of any season, out of reach of the weather and the crows.", Gold = 3000, Materials = Cost(("wood", 120), ("stone", 100)), Needs = "marigold" },
             new() { Id = "stable", Name = "Stable", Description = "A horse for everyone: whistle for it outdoors to ride.", Gold = 4000, Materials = Cost(("wood", 100), ("iron_bar", 5)), Needs = "hazel" },
+            new() { Id = "hutch", Name = "Slime Hutch", Description = "A damp little house and pen for eight slimes, caught alive with a slime jar.", Gold = 1500, Materials = Cost(("wood", 100), ("stone", 80), ("slime_gel", 10)), Needs = "hazel" },
         ];
 
         Obstacles =
@@ -1146,6 +1190,9 @@ internal sealed class Catalog : ICatalog
             Goal("meals", "A Full Table", "Cook 100 servings between you", "meals", 100, 2500),
             Goal("stall", "Open for Business", "Sell 100 goods from a farm stand", "stand_sales", 100, 1500),
             Goal("dash", "Fleet of Foot", "Win 10 gold medals at starting posts between you", "golds", 10, 1500),
+            Goal("slimes", "Jelly Keeper", "Raise 4 colours of slime", "slime_kinds", 4, 800),
+            Goal("slimes_all", "Full Spectrum", "Raise every colour of slime", "slime_kinds", Slimes.Count, 3000),
+            Goal("rosettes", "Best in Show", "Win 3 gold rosettes at the Valley Show", "show_golds", 3, 2000),
             Goal("gems", "Gem Setter", "Have Bram set gems 8 times between you", "enchants", 8, 1500),
             Goal("keepsakes", "Finder's Honor", "Bring back 10 lost keepsakes between you", "keepsakes", 10, 2000),
             Goal("wishes", "Wishful Thinking", "Make 20 wishes at the well between you", "wishes", 20, 800),
@@ -1156,6 +1203,9 @@ internal sealed class Catalog : ICatalog
             Goal("mastery", "Old Hand", "Raise a skill to level 10", "masteries", 1, 2000),
         ];
     }
+
+    /// <inheritdoc />
+    public IReadOnlyList<SlimeInfo> Slimes { get; }
 
     /// <inheritdoc />
     public IReadOnlyDictionary<string, ItemInfo> Items { get; }
@@ -2038,8 +2088,8 @@ internal sealed class Catalog : ICatalog
                 Backstory = "Studied at a great apothecary's until a third small fire ended it, then wrote to Elowen for years about the valley's odd growths. Came to find out what happens when they are boiled together.",
                 Offers = "The cauldron, in which two or three things from field, wood and monster become brews with strange gifts, and clues to the mixes nobody has found yet.",
                 ArrivalHint = "With a herbalist here, reach floor 6 of the mine: she has a correspondent who longs to boil what lives down there.",
-                Loved = ["wisp_dust", "toad_skin", "ruby"], Liked = ["slime_gel", "bat_wing", "bone", "glowcap", "amethyst", "topaz", "emerald", "sulfur", "glow_jelly", "coffee_cup", "lotus", "geode"], Disliked = ["bread", "salad", "old_boot"],
-                Stock = [Sells("cauldron", 700), Sells("slime_gel", 40), Sells("bat_wing", 70), Sells("bone", 80)],
+                Loved = ["wisp_dust", "toad_skin", "ruby", "prism_jelly"], Liked = ["slime_gel", "dew_jelly", "ember_jelly", "magma_jelly", "amber_jelly", "violet_jelly", "pearl_jelly", "bat_wing", "bone", "glowcap", "amethyst", "topaz", "emerald", "sulfur", "glow_jelly", "coffee_cup", "lotus", "geode"], Disliked = ["bread", "salad", "old_boot"],
+                Stock = [Sells("cauldron", 700), Sells("slime_jar", 120), Sells("slime_gel", 40), Sells("bat_wing", 70), Sells("bone", 80)],
                 Lines = ["Don't be alarmed, that colour is intentional.", "Three hundred and eleven drops. I lost count at three hundred and twelve.", "Never taste anything of mine that is still moving.", "Two ordinary things in one pot can be something else entirely. Try it!"],
                 BirthSeason = Season.Spring,
                 BirthDay = 13,

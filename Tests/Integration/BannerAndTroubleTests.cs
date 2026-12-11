@@ -42,6 +42,39 @@ internal sealed class BannerAndTroubleTests(Node testScene) : TestClass(testScen
         await TestScene.Frames();
     }
 
+    /// <summary>The banner keeps below the goals when their words take many lines, and a race's clock stays clear of messages.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task TheBannerAndTheClockKeepClear()
+    {
+        TestGame game = new();
+        PlayerState player = game.Player;
+        FakeSession session = new() { State = game.State, PlayerId = player.Id, IsHost = true };
+        GameScreen screen = new(screens, session, false);
+        TestScene.AddChild(screen);
+        screen.SetProcess(false);
+        await TestScene.Frames();
+        player.Dash = new DashState { Course = "none", Map = "settlement", Flags = [new Cell(20, 30), new Cell(30, 30)], Mounted = false, Gold = 12 };
+        session.Pending.Add(new SimEvent { Kind = SimEventKind.Announce, Text = "The Anglers' Cup is on today: land the best catch before 19:00!" });
+        screen._Process(0.05);
+        screen.All<Label>().Single(label => label.Text.StartsWith('-')).Text = string.Join('\n', Enumerable.Repeat("- A goal with words enough to be wrapped on to a second line.", 3));
+        await TestScene.Frames(5);
+        screen.All<Hud>().Single()._Process(0.05);
+        await TestScene.Frames();
+
+        Label[] labels = [.. screen.All<Hud>().Single().GetChildren().OfType<Label>()];
+        Label goals = labels.Single(label => label.Text.StartsWith('-'));
+        Label banner = labels.Single(label => label.Text.StartsWith("The Anglers", StringComparison.Ordinal));
+        Label clock = labels.Single(label => label.Text.StartsWith("Flag", StringComparison.Ordinal));
+        VBoxContainer messages = screen.All<Hud>().Single().GetChildren().OfType<VBoxContainer>().Single();
+
+        goals.Size.Y.ShouldBeGreaterThan(60f, "the goals are long enough to matter");
+        banner.Position.Y.ShouldBeGreaterThanOrEqualTo(goals.Position.Y + goals.GetMinimumSize().Y);
+        (messages.Position.Y + messages.Size.Y).ShouldBeLessThanOrEqualTo(clock.Position.Y);
+        screen.QueueFree();
+        await TestScene.Frames();
+    }
+
     /// <summary>Leaving a game whose save failed says so on the title screen.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]
@@ -66,6 +99,7 @@ internal sealed class BannerAndTroubleTests(Node testScene) : TestClass(testScen
             Pets = screens.Pets,
             Merchant = screens.Merchant,
             Alchemy = screens.Alchemy,
+            Hutch = screens.Hutch,
             Shrine = screens.Shrine,
             Errands = screens.Errands,
             Neighbors = screens.Neighbors,

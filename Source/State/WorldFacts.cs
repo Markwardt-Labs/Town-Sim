@@ -72,6 +72,9 @@ internal sealed class WorldFacts
     /// <summary>Gets or sets the gems and artifacts given to the collection.</summary>
     public HashSet<string> Collection { get; set; } = [];
 
+    /// <summary>Gets or sets the colours of slime that have been raised in the hutch.</summary>
+    public HashSet<string> SlimeColours { get; set; } = [];
+
     /// <summary>Gets or sets the achievements reached.</summary>
     public HashSet<string> Achievements { get; set; } = [];
 
@@ -194,6 +197,13 @@ internal sealed class WorldFacts
     /// <summary>Gets a value indicating whether the day is the season's Anglers' Cup.</summary>
     [JsonIgnore]
     public bool IsCupDay => DayOfSeason == 7;
+
+    /// <summary>Gets a value indicating whether the Valley Show judges the pedestals tonight.</summary>
+    [JsonIgnore]
+    public bool IsShowDay => DayOfSeason % 7 == 0;
+
+    /// <summary>Gets or sets what stood on show when the Valley Show last judged.</summary>
+    public List<string> Shown { get; set; } = [];
 
     /// <summary>Gets today's festival when it is one the calendar holds, rather than one the storyteller declared.</summary>
     [JsonIgnore]

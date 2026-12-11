@@ -44,7 +44,7 @@ internal interface IActions
 /// <inheritdoc />
 internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing fishing, ISettlement settlement, ISocial social,
     ISkills skills, IRanch ranch, IMachines machines, IOrchard orchard, IFestivals festivals, IQuarry quarry, IBombs bombs,
-    IGiantCrops giants, IPets pets, ICritters critters, IArchery archery, IFamily family, IPages pages, IHoards hoards, IBottles bottles, IKeepsakes keepsakes, IDash dash, IVolcano volcano, IDisplays displays, IAlchemy alchemy) : IActions
+    IGiantCrops giants, IPets pets, ICritters critters, IArchery archery, IFamily family, IPages pages, IHoards hoards, IBottles bottles, IKeepsakes keepsakes, IDash dash, IVolcano volcano, IDisplays displays, IAlchemy alchemy, IHutch hutch) : IActions
 {
     /// <inheritdoc />
     public void Use(ISimContext context, PlayerState player, Cell target)
@@ -152,6 +152,9 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             case ItemKind.Special when item is "acorn" or "pinecone":
                 orchard.Sow(context, player, map, target, item);
                 break;
+            case ItemKind.Special when item == "slime_jar" || item.StartsWith("jar_", StringComparison.Ordinal):
+                hutch.Use(context, player, target);
+                break;
             case ItemKind.Special when item == "bomb":
                 bombs.Light(context, player, map, target);
                 break;
@@ -186,7 +189,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             return;
         }
 
-        if (family.Play(context, player, target) || ranch.Tend(context, player, target))
+        if (family.Play(context, player, target) || ranch.Tend(context, player, target) || hutch.Tend(context, player, target))
         {
             return;
         }
@@ -652,6 +655,10 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         else if (building.Id is "coop" or "barn")
         {
             ranch.Store(context, player, building.Id);
+        }
+        else if (building.Id == "hutch")
+        {
+            hutch.Visit(context, player);
         }
         else if (building.Id == "tavern" && context.State.Villagers["juniper"].Arrived)
         {

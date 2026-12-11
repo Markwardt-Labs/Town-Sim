@@ -88,6 +88,7 @@ internal sealed class WorldUpgrade(ICatalog catalog, IMapGenerator generator) : 
         }
 
         Moor(state);
+        Remember(state);
 
         if (!state.Maps.ContainsKey("volcano"))
         {
@@ -109,6 +110,26 @@ internal sealed class WorldUpgrade(ICatalog catalog, IMapGenerator generator) : 
         foreach (MapObject reeds in state.Maps["marsh"].Objects.Values.Where(found => found is { Kind: ObjectKind.Scenery, Item: "reeds" }))
         {
             reeds.Kind = ObjectKind.Weed;
+        }
+    }
+
+    // The crown handed out before it was noted is noted from where it can still be found.
+    private void Remember(GameState state)
+    {
+        // Done once: a crown stored from now on says nothing about whom else one was ever handed to.
+        if (state.World.Total("crowns_noted") > 0)
+        {
+            return;
+        }
+
+        state.World.Count("crowns_noted");
+        bool stored = state.Maps.Values.SelectMany(map => map.Objects.Values)
+            .Any(found => (found.Contents?.CountOf("crown") ?? 0) > 0 || found is { Item: "pedestal", Text: "crown" });
+
+        foreach (PlayerState player in state.Players.Values)
+        {
+            player.Crowned |= player.Hat == "crown" || player.Inventory.CountOf("crown") > 0
+                || (stored && catalog.Errands.All(errand => errand.Villager == "odile" || player.Errands.Contains(errand.Villager)));
         }
     }
 

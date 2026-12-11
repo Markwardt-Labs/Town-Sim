@@ -92,6 +92,11 @@ internal sealed partial class MapView(GameState state, PlayerState self) : Contr
             {
                 DrawCircle(At(animal.X, animal.Y), 1.5f, new Color(0.95f, 0.95f, 0.9f));
             }
+
+            foreach (SlimeState slime in state.Slimes)
+            {
+                DrawCircle(At(slime.X, slime.Y), 1.5f, new Color(0.55f, 0.95f, 0.55f));
+            }
         }
 
         foreach (TreasureState hunt in state.Players.Values.Where(player => player.Connected).Select(player => player.Treasure).OfType<TreasureState>().Where(hunt => hunt.Map == map.Id))

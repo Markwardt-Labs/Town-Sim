@@ -173,6 +173,25 @@ internal sealed class SessionTests(Node testScene) : TestClass(testScene)
         client.State.World.Money.ShouldBe(300);
     }
 
+    /// <summary>A joined player lets a jarred slime into the hutch, and both see it and the record.</summary>
+    [Test]
+    public void TheClientKeepsASlime()
+    {
+        host.State.World.Projects.Add("hutch");
+        game.Clear(game.Farm, new Cell(36, 35), 5);
+        Stand("bo", new Cell(35, 35));
+        host.State.Players["bo"].Inventory[11] = new ItemStack { Item = "jar_green", Count = 1 };
+        client.Send(new PlayerCommand { Kind = CommandKind.Select, Number = 11 });
+        client.Send(new PlayerCommand { Kind = CommandKind.Use, X = 36, Y = 35 });
+        Pump(10);
+
+        host.State.Slimes.Count.ShouldBe(1);
+        SlimeState seen = client.State!.Slimes.ShouldHaveSingleItem();
+        seen.Colour.ShouldBe("green");
+        client.State.World.SlimeColours.ShouldContain("green");
+        client.State.Players["bo"].Inventory.CountOf("slime_jar").ShouldBe(1);
+    }
+
     /// <summary>The purse is shared: what one earns or spends both see.</summary>
     [Test]
     public void MoneyIsShared()

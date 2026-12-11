@@ -96,9 +96,12 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         goalSeconds -= (float)delta;
         banner.Visible = bannerSeconds > 0;
 
-        // The corner grows with a festival's name or a meal's hour, and the banner keeps below it.
-        banner.OffsetTop = Math.Max(44, corner.Position.Y + corner.Size.Y + 2);
+        // The corner grows with a festival's name or a meal's hour and the goals with their words, and the banner
+        // keeps below both. A race's clock takes the line the newest messages would be on.
+        float under = Math.Max(corner.Position.Y + corner.Size.Y, goals.Visible ? goals.Position.Y + goals.GetMinimumSize().Y : 0);
+        banner.OffsetTop = Math.Max(44, under + 2);
         banner.OffsetBottom = banner.OffsetTop + 40;
+        messages.OffsetBottom = clock.Visible ? -63 : -50;
 
         for (int index = toasts.Count - 1; index >= 0; index--)
         {
@@ -206,6 +209,8 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         air.MaxValue = self.AirLimit;
         air.Value = self.Air;
         hint.Text = prompt;
+        // The prompt would peek out from behind what is being typed.
+        hint.Visible = !chat.Visible;
         clock.Visible = self.Dash is not null;
         clock.Text = self.Dash is { } run ? $"{(run.Next == run.Flags.Count - 1 ? "Back to the post" : $"Flag {run.Next + 1} of {run.Flags.Count - 1}")}   {self.DashSeconds:0.0}s   Gold {run.Gold:0.0}s" : "";
 

@@ -27,6 +27,9 @@ internal sealed class GameState
     /// <summary>Gets or sets the farm animals.</summary>
     public List<AnimalState> Animals { get; set; } = [];
 
+    /// <summary>Gets or sets the slimes kept in the hutch.</summary>
+    public List<SlimeState> Slimes { get; set; } = [];
+
     /// <summary>Gets or sets the pets that have been taken in.</summary>
     public List<PetState> Pets { get; set; } = [];
 
@@ -84,6 +87,19 @@ internal static class GameStateExtensions
                 .OrderByDescending(entry => entry.Item3)
                 .ThenBy(entry => entry.Item2)
                 .ThenBy(entry => entry.Item1, StringComparer.Ordinal)];
+        }
+
+        /// <summary>Finds where a villager in a room stands: its middle, or open floor near by that no other villager or child has.</summary>
+        /// <param name="room">The room.</param>
+        /// <param name="villager">The villager.</param>
+        /// <returns>The tile.</returns>
+        public Cell StandingRoom(MapState room, string villager)
+        {
+            Cell middle = room.Places["middle"];
+            List<Cell> taken = [.. state.Villagers.Values.Where(other => other.Id != villager && other.Map == room.Id).Select(other => new Cell((int)other.X, (int)other.Y))
+                .Concat(room.Id == "home" ? state.World.Children.Select(child => new Cell((int)child.X, (int)child.Y)) : [])];
+            IEnumerable<Cell> near = from y in (int[])[0, 2, -1] from x in (int[])[0, -2, 2, -4, 4] select new Cell(middle.X + x, middle.Y + y);
+            return near.Where(cell => !room.IsBlocked(cell) && !taken.Contains(cell)).DefaultIfEmpty(room.OpenNear(middle)).First();
         }
 
         /// <summary>Finds every waystone that has been raised.</summary>

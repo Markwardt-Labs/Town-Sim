@@ -80,7 +80,8 @@ internal sealed class Ranch(IMovement movement, ISkills skills) : IRanch
     /// <inheritdoc />
     public bool Tend(ISimContext context, PlayerState player, Cell target)
     {
-        if (player.Map != "settlement")
+        // The door is the door, however close an animal is standing to it.
+        if (player.Map != "settlement" || context.State.Maps["settlement"].Buildings.Any(building => building.Id is "coop" or "barn" && building.Door == target))
         {
             return false;
         }

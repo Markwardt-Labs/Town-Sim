@@ -60,6 +60,28 @@ internal sealed class FixTests(Node testScene) : TestClass(testScene)
         Math.Max(Math.Abs(rowan.Goal.X - well.X), Math.Abs(rowan.Goal.Y - well.Y)).ShouldBeInRange(1, 5);
     }
 
+    /// <summary>Villagers whose own tiles at a shared spot are built over or under water do not end up on one another.</summary>
+    [Test]
+    public void NoTwoGatherOnOneTile()
+    {
+        game.Arrive([.. game.State.Villagers.Keys]);
+        game.Farm.Buildings.Add(new BuildingState { Id = "market35", Sprite = "market_stall", X = 35, Y = 28, Width = 3, Height = 2 });
+        game.Farm.Buildings.Add(new BuildingState { Id = "market38", Sprite = "market_stall", X = 38, Y = 28, Width = 3, Height = 2 });
+
+        foreach (string place in (string[])["plaza", "market", "pond", "well", "mine_entrance"])
+        {
+            foreach (VillagerState villager in game.State.Villagers.Values)
+            {
+                villager.Schedule = [new ScheduleEntry { Minute = 360, Place = place }];
+            }
+
+            game.Services.Villagers.Update(game.Context, 0.1f);
+
+            game.State.Villagers.Values.ShouldAllBe(villager => !game.Farm.IsBlocked(villager.Goal), place);
+            game.State.Villagers.Values.Select(villager => villager.Goal).Distinct().Count().ShouldBe(game.State.Villagers.Count, place);
+        }
+    }
+
     /// <summary>Nothing solid or growing is put where any part of a player's feet are.</summary>
     [Test]
     public void NothingIsPutUnderFoot()

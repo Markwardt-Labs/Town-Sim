@@ -23,6 +23,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
     private readonly Dictionary<string, Sprite2D> extras = [];
     private readonly Dictionary<int, (Sprite2D Body, Label Name)> animals = [];
     private readonly List<Sprite2D> decorations = [];
+    private readonly List<Sprite2D> penPosts = [];
     private readonly Dictionary<int, Sprite2D> bombs = [];
     private readonly Dictionary<int, Sprite2D> critters = [];
     private readonly Dictionary<int, Sprite2D> arrows = [];
@@ -175,6 +176,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
         DrawDrops(state);
         DrawDecorations(state);
         DrawIdleHorse(state);
+        DrawPen(state);
         DrawBombs(state);
         DrawCritters(state);
         DrawArrows(state);
@@ -209,6 +211,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
         wildlife.Clear();
         idleHorse = null;
         decorations.Clear();
+        penPosts.Clear();
         lamps.Clear();
     }
 
@@ -254,7 +257,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
                 Sprite2D node = Standing(name, feet);
                 objects[index] = (name, node);
 
-                if (name is "torch" or "campfire" or "fireplace" or "lantern_post" or "lamp_post" or "floor_lamp" or "brass_lamp" or "waystone" or "jack_o_lantern" or "brazier" or "star_lamp" or "ice_lantern" or "jelly_lamp" or "lava_lamp" or "fumarole" or "item_star_shard")
+                if (name is "torch" or "campfire" or "fireplace" or "lantern_post" or "lamp_post" or "floor_lamp" or "brass_lamp" or "waystone" or "jack_o_lantern" or "brazier" or "star_lamp" or "ice_lantern" or "jelly_lamp" or "jelly_lantern" or "prism_lamp" or "lava_lamp" or "fumarole" or "item_star_shard")
                 {
                     // A fallen shard only glimmers.
                     PointLight2D lamp = new() { Texture = glow, TextureScale = name == "item_star_shard" ? 0.35f : 1, Position = new Vector2(0, -10), Energy = 0 };
@@ -402,7 +405,8 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
         foreach (EnemyState enemy in state.Enemies.Where(enemy => enemy.Map == shownMap))
         {
             seen.Add(enemy.Id);
-            Rect2 region = art.Region("enemy_" + enemy.Kind);
+            // The cave dwellers among the slimes show their own colour, which is what a jar will hold.
+            Rect2 region = art.Region(enemy.Kind == "slime" && shownMap.IsMine ? "enemy_slime_blue" : "enemy_" + enemy.Kind);
             Vector2 frame = new(region.Size.X / 2, region.Size.Y);
 
             if (!enemies.TryGetValue(enemy.Id, out Sprite2D? node))
@@ -459,7 +463,8 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
 
         if (shownMap == "settlement")
         {
-            shown = shown.Concat(state.Animals.Select(animal => (animal.Id, "animal_" + animal.Kind, animal.Name, animal.X, animal.Y, animal.FacingLeft, animal.Moving)));
+            shown = shown.Concat(state.Animals.Select(animal => (animal.Id, "animal_" + animal.Kind, animal.Name, animal.X, animal.Y, animal.FacingLeft, animal.Moving)))
+                .Concat(state.Slimes.Select(slime => (slime.Id, "slime_" + slime.Colour, "", slime.X, slime.Y, slime.FacingLeft, slime.Moving)));
         }
 
         foreach ((int Id, string Sprite, string Name, float X, float Y, bool Left, bool Moving) animal in shown)
@@ -530,6 +535,20 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
             }
 
             decorations.Clear();
+        }
+    }
+
+    // Low posts mark out where the slimes are kept, without standing in anyone's way.
+    private void DrawPen(GameState state)
+    {
+        if (shownMap != "settlement" || !state.World.Projects.Contains("hutch") || penPosts.Count > 0)
+        {
+            return;
+        }
+
+        foreach ((float x, float y) in (ReadOnlySpan<(float, float)>)[(33, 34.4f), (35, 34.4f), (38, 34.4f), (41, 34.4f), (33, 36), (41, 36), (33, 38), (35, 38), (37, 38), (39, 38), (41, 38)])
+        {
+            penPosts.Add(Standing("slime_post", new Vector2(x * 16, y * 16)));
         }
     }
 
@@ -757,6 +776,11 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
         foreach (AnimalState animal in shownMap == "settlement" ? state.Animals.Where(animal => animal.Ready) : [])
         {
             Waiting("given:" + animal.Id, "item_" + catalog.Animals[animal.Kind].Product, new Vector2(animal.X * 16, (animal.Y * 16) - 24), animal.Id, seen);
+        }
+
+        foreach (SlimeState slime in shownMap == "settlement" ? state.Slimes.Where(slime => slime.Ready) : [])
+        {
+            Waiting("given:" + slime.Id, "item_" + catalog.Slimes.First(known => known.Id == slime.Colour).Product, new Vector2(slime.X * 16, (slime.Y * 16) - 20), slime.Id, seen);
         }
 
         foreach (PlayerState player in state.Players.Values.Where(player => player.Connected && player.Map == shownMap))

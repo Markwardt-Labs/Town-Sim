@@ -41,6 +41,11 @@ internal interface ICombat
     /// <param name="power">The damage.</param>
     void Wound(ISimContext context, PlayerState owner, EnemyState enemy, int power);
 
+    /// <summary>Takes an enemy off the field alive, which clears a floor as felling it would but counts as no kill.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="enemy">The enemy.</param>
+    void Capture(ISimContext context, EnemyState enemy);
+
     /// <summary>Breaks an urn, which may hold a find, nothing or a spirit.</summary>
     /// <param name="context">The game.</param>
     /// <param name="owner">Who broke it, or null if they have left.</param>
@@ -104,7 +109,7 @@ internal sealed class Combat(IMovement movement, ISkills skills) : ICombat
                 continue;
             }
 
-            enemy.Health -= power;
+            enemy.Health -= Pulled(context, player, enemy, power);
             enemy.Hurt = 0.25f;
             enemy.PushX = distance > 0 ? dx / distance * 7 : faceX * 7;
             enemy.PushY = distance > 0 ? dy / distance * 7 : faceY * 7;
@@ -170,6 +175,13 @@ internal sealed class Combat(IMovement movement, ISkills skills) : ICombat
         {
             Defeat(context, owner, enemy);
         }
+    }
+
+    /// <inheritdoc />
+    public void Capture(ISimContext context, EnemyState enemy)
+    {
+        context.State.Enemies.Remove(enemy);
+        Cleared(context, enemy.Map);
     }
 
     /// <inheritdoc />
@@ -346,6 +358,14 @@ internal sealed class Combat(IMovement movement, ISkills skills) : ICombat
         return map.GroundAt(cell) == Ground.Lava || !map.IsBlocked(cell);
     }
 
+    private void Cleared(ISimContext context, string map)
+    {
+        if (context.State.Maps.GetValueOrDefault(map) is { Theme: "infested" } floor && !context.State.Enemies.Any(other => other.Map == map))
+        {
+            Reward(context, floor);
+        }
+    }
+
     // A cleared floor opens the way down and gives up what the monsters sat on, both beside the way in.
     private void Reward(ISimContext context, MapState floor)
     {
@@ -366,6 +386,13 @@ internal sealed class Combat(IMovement movement, ISkills skills) : ICombat
         context.State.World.Count("cleared_floors");
         context.Toast(null, "The floor is clear! A chest and a ladder wait by the way in.");
     }
+
+    // A farmer with an empty jar pulls their blows, so that a lively slime is left weak rather than felled.
+    private int Pulled(ISimContext context, PlayerState player, EnemyState enemy, int power)
+        => power >= enemy.Health && enemy.Health > 1 && enemy.Health * 2 > context.Catalog.Enemies[enemy.Kind].Health
+            && player.Inventory.CountOf("slime_jar") > 0 && context.Catalog.Slimes.Any(slime => slime.Wild == enemy.Kind)
+            ? enemy.Health - 1
+            : power;
 
     private float Distance(EnemyState enemy, PlayerState player)
         => MathF.Sqrt(((enemy.X - player.X) * (enemy.X - player.X)) + ((enemy.Y - player.Y) * (enemy.Y - player.Y)));
@@ -458,10 +485,7 @@ internal sealed class Combat(IMovement movement, ISkills skills) : ICombat
             player.Health = Math.Min(player.MaxHealth, player.Health + 5);
         }
 
-        if (context.State.Maps.GetValueOrDefault(enemy.Map) is { Theme: "infested" } floor && !context.State.Enemies.Any(other => other.Map == enemy.Map))
-        {
-            Reward(context, floor);
-        }
+        Cleared(context, enemy.Map);
 
         if (enemy.Kind == "golem")
         {

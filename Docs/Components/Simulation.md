@@ -54,6 +54,8 @@ Points are per player and villager, 250 to a heart, up to 2500. Talk replies car
 
 Machines, animals and fruit trees all work in whole days: state records progress, the day turn advances it, and interacting collects. Machines and trees are map objects. Animals and pets are lists in `GameState` that move about, so they travel in snapshots like other moving things. A giant crop is nine objects pointing to one that holds its health.
 
+The Valley Show is judged as a day ends, from what stands on the farm's pedestals. Everything that stood there, counted or not, is remembered so that the next judging gives it next to nothing, which is why a display set up once is not a weekly income.
+
 Skills are practice points per player; the level is derived, and each rule that benefits reads it. A meal's boost is a kind and an end minute, cleared overnight.
 
 What a villager tells only friends is authored, and takes the place of the storyteller's turn in that talk: the relationship counts how many have been told, so each is heard once, and the villager is given a memory of having told it so that later talk can build on it.
@@ -114,6 +116,10 @@ What each villager does for a friend is a row in the catalog, and `Neighbors` ca
 
 A companion is a villager whose state names the player they follow, so it is saved and sent like any other part of them. While set, `VillagerLife` leaves their schedule alone and `Companions` walks them and does their chores; clearing it hands them back, and a villager left off the farm is brought home by the usual schedule. The day's end dismisses everyone before the clock turns back, so the time together still counts. When interacting, a companion comes after whatever else is on the tile, unlike other villagers. Chores act through the same services a player's own actions do. Knacks that only improve what the player does (wood, stone, bites, practice) are asked about where that rule runs, through `SimContext`'s `Accompanied`, which needs the friend to be on the same map.
 
+## Slimes
+
+`Hutch` carries out the slime jar and the hutch; the colours are rows in the catalog, saying which wild monster or which two parents each comes from. Jarring goes through `Combat.Capture`, which clears an infested floor as a kill would but counts none, and `Combat.Strike` holds back a blow that would fell an unweakened slime of someone carrying an empty jar, since a strong sword would otherwise make catching impossible. Kept slimes are a list in `GameState` beside the animals and travel in snapshots. What bounds their income is the room, the nightly fiber and the slow gifts; breeding skips a colour already in the hutch so that the pen does not fill unasked. Jars are priced at nothing, so catching pays only through the hutch.
+
 ## Brewing
 
 A recipe is a row in the catalog, matched on the set of things put in, and `Alchemy` carries it out. The cauldron is a placed object that borrows a machine's `Making` and `Age` but counts ten minute spans of the clock rather than days, so it is not one of `Machines`; a night finishes it. The host checks reach, that the things are carried and that each may go in. A found brew and a tried dud are recorded on `WorldFacts`, so the whole settlement learns from both. Every brew is priced at nothing, which every buyer refuses, so no mix can be turned into money; gems come back from a failed mix, which is why a mix of gems alone is refused. A drinker holds one brew, apart from the meal buff, and each rule it touches asks the player for it.
@@ -160,7 +166,7 @@ What the evening does happens once per ten minute span after eight, counted in `
 
 ## Money that cannot be farmed
 
-Players share the purse, so what would otherwise pay out again for no work is limited: a request pays no more than a shop or the merchant's cart charges for the goods or for what goes into them, an order no more than a shop does, a computer's later characters get no starting seeds and bread, its characters share a day's flag-run prizes and one racing trophy, a festival prize goes once per character and per machine, and the chests of the mine and the barrow refill weekly.
+Players share the purse, so what would otherwise pay out again for no work is limited: a request pays no more than a shop or the merchant's cart charges for the goods or for what goes into them, an order no more than a shop does, a computer's later characters get no starting seeds and bread, its characters share a day's flag-run prizes and one racing trophy, a festival prize goes once per character and per machine, the Valley Show pays little for what stood on show the week before, and the chests of the mine and the barrow refill weekly.
 
 ## Shared costs
 

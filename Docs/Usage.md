@@ -139,6 +139,27 @@ Tamsin teaches most machines (the cask among them), Marigold the compost bin, El
 
 Marigold sells fruit saplings (orange, pomegranate, lemon and olive only in a hamlet or larger). Plant one on settlement grass or dirt with no tree on the eight tiles around it. It matures in 6 days, then bears a fruit a day, up to three, in its season: cherry and apricot in spring, peach, orange and plum in summer, apple, olive and pomegranate in fall, lemon in winter, and the tea bush in spring, summer and fall. Unpicked fruit is lost when the season ends. The axe fells it.
 
+## Slimes
+
+Slimes can be caught alive and kept. A **slime jar** is made at a workbench (5 stone, 3 sap, 3 copper ore), and Odile sells them. Hold it and use it on a wild slime that is worn down to half its health, or dozing from a song. While you carry an empty jar you pull your sword, spear or hammer blows: a lively slime is left on its last drop instead of falling to one stroke (arrows, bombs, pets and friends do not hold back). A jarred slime is never sold or given as a present, and counts as no kill.
+
+Once Hazel lives here, Rowan can build the **slime hutch** west of the tavern, with room for eight slimes in the pen below it. Let a jarred slime go there (use the jar in the pen, or interact with the door while holding it); you get your jar back. Using an empty jar on a kept slime takes it up again, once you have collected what it has ready. Each slime eats one fiber a night from the trough: hold fiber and interact with the door to fill it (interact empty handed to see how things stand). A fed slime leaves its jelly for you to collect by interacting with it; a hungry one makes no progress.
+
+| Slime | Comes from | Gives |
+| --- | --- | --- |
+| Meadow (green) | Wild slimes above ground | 2 slime gel a day |
+| Cave (blue) | Wild slimes of the mine | Dew jelly every 2 days |
+| Ember | Ember slimes below mine floor 10 | Ember jelly every 2 days |
+| Magma | Magma slimes on the volcano | Magma jelly every 3 days |
+| Amber | Bred: meadow and ember, 1 night in 2 | Amber jelly every 2 days |
+| Violet | Bred: cave and ember, 1 night in 2 | Violet jelly every 2 days |
+| Pearl | Bred: magma and cave, 3 nights in 10 | Pearl jelly every 3 days |
+| Prism | Bred: amber and violet, 1 night in 5 | Prism jelly every 3 days |
+
+Two parents of the right colours that both ate may have a young one overnight, if there is room and no slime of that colour is already in the hutch (jar it away to breed another). At most one is born a night. The journal's slime record lists the colours raised, with a hint for each of the rest.
+
+Jellies can be sold, given as presents and tried in the cauldron (pearl and prism jelly are too precious for it). Juniper teaches a jelly pudding (dew jelly, milk). Odile teaches, all made at a workbench: a jelly lantern (2 ember jelly, 1 iron bar), a slime statue (20 slime gel, 20 stone), a prism lamp (2 prism jelly, 1 gold bar) and gel soles (2 amber jelly, 2 violet jelly, 1 cloth).
+
 ## The farm stand
 
 Once Marigold has moved in, a farm stand can be crafted at a workbench (40 wood, 12 fiber). It can only be placed on the farm; interact to set out up to 12 stacks. From 10:00 to 18:00 one neighbor drops by each hour, each of them once a day, and buys up to three of one thing, paying into the shared money. They take something they like or love if there is one, and otherwise anything they do not dislike. They buy crops, fruit and other forage, fish, animal and artisan goods and food, for 130% of what shipping pays without your perks (150% for something they are fond of, which also warms the friendship a little). They never pay more than getting the same from a neighbor's shop, the caravan stall or the travelling merchant would cost. Nobody shops in a storm. More stands bring no more customers.
@@ -316,6 +337,7 @@ Boots are made at a workbench, mostly from what monsters leave behind. Wear a pa
 | Linen | 6 old linen, 2 spirit ash | Elowen | Faster walking, hurt 20% less |
 | Fur | 5 yeti fur, 4 wolf pelts, 1 cloth | Sable | Slightly faster walking, hurt 30% less |
 | Salamander | 6 salamander hides, 5 sulfur, 2 iron bars | Sable | Faster walking, hurt 30% less |
+| Gel soles | 2 amber jelly, 2 violet jelly, 1 cloth | Odile | Faster walking, hurt 15% less |
 
 ## Gem settings
 
@@ -376,7 +398,7 @@ A villager is noticed on the first morning after their condition is met and move
 | Samira, caravan master | Summer 12 | The buried caravan road to the desert has been cleared | Cups of coffee, desert roses, coconuts, cloth and trade runs |
 | Ione, astronomer | Winter 9 | The settlement is a village and Cassius lives here | Word of the sky to come, star shards, star lamps, telescopes, and star lamp and star ring recipes |
 | Lark, minstrel | Fall 18 | The tavern is built and Juniper lives here | Songs to learn, instruments and music boxes for the home, and hand drum and wind chime recipes |
-| Odile, alchemist | Spring 13 | Elowen lives here and floor 6 of the mine has been reached | The cauldron and its recipe, slime gel, bat wings, bones and clues to unfound brews |
+| Odile, alchemist | Spring 13 | Elowen lives here and floor 6 of the mine has been reached | The cauldron and its recipe, slime jars, slime gel, bat wings, bones and clues to unfound brews |
 
 At 2 and at 7 hearts a villager has something to tell you that they only tell friends, the next time you talk. Of the two answers offered, one means more to them than the other; typing something else just carries on the talk. The journal counts what each has told you.
 
@@ -540,6 +562,15 @@ Rocks and veins of **obsidian** are broken with a pickaxe, **sulfur** is picked 
 - Interact with a placed signpost to write up to 60 letters on it, or pick one of the ready sayings if you play with a gamepad. Anyone standing near reads it. Anyone may change or wipe it, and taking the post up loses the words.
 - A display pedestal shows off one of whatever you hold, other than a tool. Interact again to take it back, which needs room in your pack. A pedestal with something on it cannot be picked up.
 
+## The Valley Show
+
+Every seventh day (the 7th, 14th, 21st and 28th of a season) a judge scores the pedestals on the farm overnight. The morning reminds you, and the calendar lists the dates.
+
+- The five best different things on show count. Each earns 1 to 4 points by what it is worth (under 100g, under 300g, under 1000g, or more), and each different sort among them (gem, fish, food, artisan good and so on) adds 1.
+- Anything that stood on show at the last one, counted or not, earns only 1 point and no sort, so change the display to keep winning.
+- 10 points win a bronze rosette and 100g, 15 silver and 250g, 20 gold and 500g. The first gold also brings a show rosette to put up (by mail if your pack is full), and three golds are an achievement.
+- Showing costs nothing and what is on a pedestal stays yours.
+
 ## Timed runs
 
 Craft a starting post at a workbench and set it down anywhere outdoors but the volcano. Interact with it to take on the day's course: five flags to touch in turn, then back to the post. The clock starts with your first step. The next flag stands bright with the one after it faint, an arrow points the way, and the bottom of the screen shows the flag, your time and the time that wins gold.
@@ -574,6 +605,7 @@ Once Rowan has arrived, press B to build.
 | Manor | 12000g, 300 wood, 200 stone, 5 gold bars | Farmhouse | The finest home |
 | Coop | 800g, 80 wood, 40 stone | Hazel | Keeps chickens, ducks, rabbits and quails |
 | Barn | 2500g, 150 wood, 80 stone | Coop, Hazel | Keeps cows, sheep, goats, pigs and alpacas |
+| Slime hutch | 1500g, 100 wood, 80 stone, 10 slime gel | Hazel | Keeps eight slimes |
 | Village well | 600g, 60 stone, 20 wood | | Needed for a village; takes wishes |
 | Tavern | 2000g, 160 wood, 80 stone | Well | Where villagers spend evenings and festivals |
 | Market square | 4000g, 100 wood, 100 stone, 5 iron bars | Tavern | Everything you sell is worth 15% more |
@@ -617,7 +649,7 @@ Once Samira lives here, talk to them and choose **Trade runs** to send the wagon
 
 ## Achievements
 
-The settlement has 50 achievements for harvests, fishing, foraging, monsters, mine depth, the cave wyrm, yetis, reef sharks, sea pearls, gem settings, the Barrow King, farm stand sales, machine goods, animal goods, fruit, requests, sales, giant crops, geodes, petting, insects, winning the Anglers' Cup, every message in a bottle, the shrine, errands, sunken chests, secrets heard, the founders' journal, every kind of fish, settlement orders, crawling floors cleared, festivals, skill mastery, cooking, trade runs, wishes, lost property returned, days spent with neighbors, cross-bred flowers, buried treasure, gold medals at starting posts, lava quenched, lava salamanders felled, good brews bottled and filling the brew book. Each pays 300g to 5000g once. The journal lists them with their progress.
+The settlement has 53 achievements for harvests, fishing, foraging, monsters, mine depth, the cave wyrm, yetis, reef sharks, sea pearls, gem settings, the Barrow King, farm stand sales, machine goods, animal goods, fruit, requests, sales, giant crops, geodes, petting, insects, winning the Anglers' Cup, every message in a bottle, the shrine, errands, sunken chests, secrets heard, the founders' journal, every kind of fish, settlement orders, crawling floors cleared, festivals, skill mastery, cooking, trade runs, wishes, lost property returned, days spent with neighbors, cross-bred flowers, buried treasure, gold medals at starting posts, lava quenched, lava salamanders felled, good brews bottled, filling the brew book, gold rosettes at the Valley Show and colours of slime raised. Each pays 300g to 5000g once. The journal lists them with their progress.
 
 ## Festivals
 

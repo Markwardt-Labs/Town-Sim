@@ -299,6 +299,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             now.Append('|').AppendJoin(',', services.Catalog.Achievements.Select(goal => world.Total(goal.Total)));
             now.Append('|').AppendJoin(',', services.Catalog.Hunts.Select(hunt => world.Total("slain_" + hunt.Enemy)));
             now.Append('|').Append(world.Brews.Count);
+            now.Append('|').Append(world.SlimeColours.Count).Append(world.Total("slime_feed")).AppendJoin(',', state.Slimes.Select(slime => slime.Colour));
         }
 
         if (Page == MenuPage.Shrine)
@@ -597,6 +598,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         Ledger(page, state);
         FieldGuide(page, state);
         Flowers(page, state);
+        Slimes(page, state, self);
         Angling(page, state);
         BrewBook(page, state, self);
         Note(page, $"Collection {state.World.Collection.Count}/{services.Catalog.Collectibles.Count}{(state.World.Collection.Count > 0 ? ": " + string.Join(", ", state.World.Collection.Select(item => services.Catalog.Items[item].Name)) : "")}");
@@ -934,6 +936,34 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         }
     }
 
+    // The hutch and the record of colours, shown once there is anything to do with slimes.
+    private void Slimes(VBoxContainer page, GameState state, PlayerState self)
+    {
+        bool built = state.World.Projects.Contains("hutch");
+
+        if (!built && state.World.SlimeColours.Count == 0 && !self.Inventory.Any(slot => slot is not null && (slot.Item == "slime_jar" || slot.Item.StartsWith("jar_", StringComparison.Ordinal))))
+        {
+            return;
+        }
+
+        Note(page, $"Slime record {state.World.SlimeColours.Count}/{services.Catalog.Slimes.Count}", 8, new Color(1, 0.82f, 0.45f));
+        Note(page, built
+            ? $"{state.Slimes.Count}/{services.Hutch.Room} in the hutch, {state.World.Total("slime_feed")} fiber in the trough. Each eats one a night."
+            : "Slimes need a hutch to live in. The carpenter can build one.");
+
+        foreach (SlimeInfo slime in services.Catalog.Slimes)
+        {
+            bool raised = state.World.SlimeColours.Contains(slime.Id);
+            int kept = state.Slimes.Count(other => other.Colour == slime.Id);
+            string product = services.Catalog.Items[slime.Product].Name.ToLowerInvariant();
+            string every = slime.Days == 1 ? "daily" : $"every {slime.Days} days";
+            string bred = slime.Parents.Count == 2 ? $", young of the {string.Join(" and ", slime.Parents.Select(parent => services.Catalog.Slimes.First(other => other.Id == parent).Name.Split(' ')[0].ToLowerInvariant()))} slimes" : "";
+            Entry(page, raised ? "item_jar_" + slime.Id : "item_slime_jar", raised
+                ? $"{slime.Name}: {(slime.Count > 1 ? $"{slime.Count} " : "")}{product} {every}{bred}{(kept > 0 ? $" ({kept} in the hutch)" : "")}"
+                : $"???: {slime.Hint}");
+        }
+    }
+
     private void Flowers(VBoxContainer page, GameState state)
     {
         List<CropInfo> hybrids = [.. services.Catalog.Crops.Values.Where(crop => crop.IsHybrid)];
@@ -1054,6 +1084,11 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             if (on.IsCupDay && services.Catalog.Anglers.Any(angler => state.Villagers[angler.Villager].Arrived))
             {
                 Entry(page, "item_rod", $"{when}: the Anglers' Cup");
+            }
+
+            if (on.IsShowDay)
+            {
+                Entry(page, "item_show_rosette", $"{when}: the Valley Show judges the farm's pedestals");
             }
 
             if (on.Season.FestivalOn(on.DayOfSeason) is { } festival)

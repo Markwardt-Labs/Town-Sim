@@ -457,7 +457,9 @@ static partial class Art
         Volcano();
         Racing();
         Pedestal();
+        Rosette();
         Fields();
+        Slimekeeping();
         Directory.CreateDirectory(folder);
         Pack(folder);
         Png.Save(Path.Combine(folder, "Icon.png"), Icon());
@@ -18307,6 +18309,21 @@ static partial class Art
         return c.Px(window - 2, 9, "ffffff").Px(window - 1, 9, Rgba.Hex("ffffff", 150));
     }
 
+    private static void Rosette()
+    {
+        Canvas Ribbon()
+        {
+            Canvas c = New(16, 16);
+            c.Poly("2c4a8a", (5, 8), (3, 15), (6, 13), (8, 15), (8, 9)).Poly("3e7ac2", (11, 8), (13, 15), (10, 13), (8, 15), (8, 9));
+            c.Ellipse(8, 6, 5.5f, 5.5f, "cc463c");
+            c.Ellipse(8, 6, 3.5f, 3.5f, Gold.Mid).Px(7, 5, Gold.Light).Px(8, 5, Gold.Light).Px(9, 8, Gold.Dark);
+            return c.Outline();
+        }
+
+        Add("show_rosette", Ribbon());
+        Add("item_show_rosette", Ribbon());
+    }
+
     private static void Pedestal()
     {
         Canvas stand = New(16, 24);
@@ -18901,5 +18918,262 @@ static partial class Art
         Add("fx_steam", steam);
 
         VolcanoGoods();
+    }
+}
+
+// Slime keeping: the colours that are kept, the jars, their jellies, what is made of them and the hutch.
+static partial class Art
+{
+    private static void Slimekeeping()
+    {
+        (string Id, Ramp Goo, Rgba Shine, Rgba Ink)[] colours =
+        [
+            ("green", new("2c8c54", "52c45c", "a4ec78"), "d8fcb0", "1c3430"),
+            ("blue", new("2c5ca4", "4c94dc", "94d0fc"), "d4f0ff", "14284c"),
+            ("ember", new("a42c2c", "e05038", "fc9460"), "ffd0a4", "4c141c"),
+            ("magma", new("3c2434", "6c3844", "a45850"), "fcb040", "180c14"),
+            ("amber", new("b4701c", "e8a830", "fcd870"), "fff0b4", "4c2c0c"),
+            ("violet", new("5c3488", "8c58bc", "c494ec"), "ecd4ff", "24103c"),
+            ("pearl", new("a89cb8", "e0d8e8", "ffffff"), "ffffff", "3c3054"),
+            ("prism", new("3c8cb4", "70d4c0", "fcf0a0"), "ffffff", "2c1c4c"),
+        ];
+
+        foreach ((string id, Ramp goo, Rgba shine, Rgba ink) in colours)
+        {
+            Add("slime_" + id, Frames(16, 16, (c, f) => Tame(c, f, id, goo, shine, ink)));
+            Add("item_jar_" + id, Jar(id, goo, shine, ink));
+        }
+
+        // The wild ones of the mine scowl like their cousins above, in their own colour.
+        Add("enemy_slime_blue", Frames(16, 16, (c, f) =>
+        {
+            Slime(c, f);
+            for (int y = 0; y < c.H; y++)
+            {
+                for (int x = 0; x < c.W; x++)
+                {
+                    Rgba at = c.Get(x, y);
+                    if (at.A > 0 && at.G > at.R + 30 && at.G > at.B)
+                    {
+                        c.Clear(x, y);
+                        c.Px(x, y, new Rgba((byte)(at.R * 2 / 3), (byte)(at.B + 40), (byte)Math.Min(255, at.G + 30), at.A));
+                    }
+                }
+            }
+        }));
+        Add("item_slime_jar", Jar(null, default, default, default));
+
+        Jelly("dew_jelly", new("2c5ca4", "4c94dc", "94d0fc"), "d4f0ff");
+        Jelly("ember_jelly", new("a42c2c", "e05038", "fc9460"), "ffd0a4");
+        Jelly("magma_jelly", new("3c2434", "7c3c40", "c86040"), "fcc040");
+        Jelly("amber_jelly", new("b4701c", "e8a830", "fcd870"), "fff0b4");
+        Jelly("violet_jelly", new("5c3488", "8c58bc", "c494ec"), "ecd4ff");
+        Jelly("pearl_jelly", new("a89cb8", "e0d8e8", "ffffff"), "ffffff");
+        Jelly("prism_jelly", new("3c8cb4", "70d4c0", "fcf0a0"), "ffffff");
+
+        Drawn("jelly_pudding", c =>
+        {
+            Part(c, l => l.Ellipse(8, 13, 7, 2.5f, "e0d8e8"), 0.6f);
+            Part(c, l => l.Ball(8, 9, 5, 4.5f, new("2c5ca4", "4c94dc", "94d0fc")).Rect(3, 9, 10, 4, "4c94dc").Rect(4, 11, 8, 2, "2c5ca4"), 0.65f);
+            Part(c, l => l.Ellipse(8, 4, 2, 1.8f, "cc463c"), 0.65f);
+            c.Px(6, 7, "d4f0ff").Px(7, 6, "d4f0ff").Px(8, 2, "4c9c3e");
+        });
+
+        Drawn("gel_boots", c =>
+        {
+            foreach (int x in new[] { 1, 8 })
+            {
+                Part(c, l => l.Rect(x + 2, 3, 4, 8, "8c4c34").Rect(x + 2, 9, 5, 3, "8c4c34").Rect(x + 2, 3, 4, 1, "c89458"), 0.65f);
+                Part(c, l => l.Rect(x + 1, 12, 7, 2, "e8a830").Rect(x + 1, 12, 7, 1, "c494ec"), 0.65f);
+            }
+        });
+
+        Canvas lantern = New(16, 24);
+        Part(lantern, l => l.Rect(7, 11, 2, 11, Iron.Mid).Rect(4, 21, 8, 2, Iron.Dark), 0.65f);
+        Part(lantern, l => l.Ball(8, 8, 5, 5, new("a42c2c", "e05038", "fc9460")).Ellipse(8, 8, 2, 2.5f, "ffd0a4"), 0.6f);
+        Part(lantern, l => l.Rect(5, 2, 6, 2, Iron.Mid).Rect(7, 0, 2, 2, Iron.Light), 0.65f);
+        Add("jelly_lantern", lantern);
+        Drawn("jelly_lantern", c =>
+        {
+            Part(c, l => l.Rect(7, 11, 2, 3, Iron.Mid).Rect(5, 13, 6, 2, Iron.Dark).Rect(5, 2, 6, 2, Iron.Mid), 0.65f);
+            Part(c, l => l.Ball(8, 8, 4.5f, 4.5f, new("a42c2c", "e05038", "fc9460")).Ellipse(8, 8, 1.8f, 2.2f, "ffd0a4"), 0.6f);
+        });
+
+        Canvas statue = New(16, 24);
+        statue.Ellipse(8, 22, 7, 1.5f, Rgba.Hex("000000", 60));
+        Part(statue, l => l.Box(2, 17, 12, 6, Stone));
+        Part(statue, l => l.Ball(8, 12, 6, 6, new("2c8c54", "52c45c", "a4ec78")).Rect(2, 12, 12, 5, "52c45c").Rect(3, 15, 10, 2, "2c8c54"), 0.65f);
+        statue.Rect(5, 11, 2, 3, "1c3430").Rect(10, 11, 2, 3, "1c3430").Px(5, 11, "ffffff").Px(10, 11, "ffffff").Rect(7, 15, 3, 1, "1c3430").Px(5, 8, "d8fcb0").Px(6, 7, "d8fcb0");
+        Add("slime_statue", statue);
+        Drawn("slime_statue", c =>
+        {
+            Part(c, l => l.Box(3, 11, 10, 4, Stone));
+            Part(c, l => l.Ball(8, 7, 5, 5, new("2c8c54", "52c45c", "a4ec78")).Rect(3, 7, 10, 4, "52c45c").Rect(4, 9, 8, 2, "2c8c54"), 0.65f);
+            c.Rect(5, 6, 2, 2, "1c3430").Rect(9, 6, 2, 2, "1c3430").Px(5, 4, "d8fcb0");
+        });
+
+        Canvas prismLamp = New(16, 24);
+        Part(prismLamp, l => l.Rect(4, 19, 8, 4, Gold.Mid).Rect(4, 19, 8, 1, Gold.Light).Rect(6, 16, 4, 3, Gold.Dark), 0.65f);
+        Orb(prismLamp, 8, 10, 6.5f);
+        Add("prism_lamp", prismLamp);
+        Drawn("prism_lamp", c =>
+        {
+            Part(c, l => l.Rect(4, 12, 8, 3, Gold.Mid).Rect(4, 12, 8, 1, Gold.Light), 0.65f);
+            Orb(c, 8, 7, 5.5f);
+        });
+
+        Canvas post = New(16, 16);
+        post.Ellipse(8, 14, 4, 1.2f, Rgba.Hex("000000", 60));
+        Part(post, l => l.Rect(7, 7, 3, 7, Wood.Mid).Rect(7, 7, 1, 7, Wood.Light), 0.65f);
+        Part(post, l => l.Ball(8.5f, 6, 2.5f, 2.5f, new("2c8c54", "52c45c", "a4ec78")), 0.65f);
+        Add("slime_post", post);
+
+        Add("hutch", SlimeHutch());
+    }
+
+    // A kept slime: rounder than a wild one and smiling; the second frame is mid hop.
+    private static void Tame(Canvas c, int f, string id, Ramp goo, Rgba shine, Rgba ink)
+    {
+        float rx = f == 0 ? 6 : 5;
+        float ry = f == 0 ? 5 : 5.8f;
+        float cy = (f == 0 ? 15 : 13) - ry;
+        if (f == 1)
+        {
+            c.Ellipse(8, 15, 4, 1, Rgba.Hex("000000", 60));
+        }
+
+        Part(c, l => l.Ball(8, cy, rx, ry, goo).Rect((int)(8 - rx), (int)cy, (int)(rx * 2), (int)ry - 1, goo.Mid).Rect((int)(8 - rx) + 1, (int)(cy + ry) - 2, (int)(rx * 2) - 2, 1, goo.Dark));
+        int eye = (int)cy;
+        c.Rect(5, eye, 2, 2, ink).Rect(10, eye, 2, 2, ink).Px(5, eye, "ffffff").Px(10, eye, "ffffff");
+        c.Px(7, eye + 3, ink).Px(8, eye + 4, ink).Px(9, eye + 3, ink);
+        int top = (int)(cy - ry);
+        c.Rect(5, top + 2, 2, 1, shine).Px(7, top + 1, shine);
+
+        if (id == "magma")
+        {
+            c.Line(4, eye + 3, 6, eye + 2, "fc7c28").Line(11, eye - 2, 12, eye + 2, "fc7c28").Px(9, top + 2, "fcd040");
+        }
+        else if (id == "ember")
+        {
+            c.Px(8, top - 1, "fcd040").Px(9, top, "fc9460");
+        }
+        else if (id == "pearl")
+        {
+            c.Px(11, eye - 1, "f8c2ca").Px(4, eye + 2, "aee4f4").Px(10, top + 2, "aee4f4");
+        }
+        else if (id == "prism")
+        {
+            c.Px(4, eye, "ec7c98").Px(4, eye + 2, "bd8ade").Px(11, eye + 2, "ec7c98").Px(10, top + 2, "fcb4ec").Px(8, top, "ffffff");
+        }
+    }
+
+    // A stoppered glass jar, empty or with a small slime sitting in it.
+    private static Canvas Jar(string? id, Ramp goo, Rgba shine, Rgba ink)
+    {
+        Canvas c = New(16, 16);
+        Part(c, l => l.Rect(5, 1, 6, 3, "a2683a").Rect(5, 1, 6, 1, "cc9456"), 0.65f);
+        Part(c, l => l.Rect(3, 5, 10, 10, Rgba.Hex("b8e4f4", 120)).Rect(4, 4, 8, 1, Rgba.Hex("e4f8ff", 200)), 0.65f);
+
+        if (id is not null)
+        {
+            c.Ball(8, 11.5f, 4, 3.5f, goo).Rect(4, 12, 8, 2, goo.Mid).Rect(5, 13, 6, 1, goo.Dark);
+            c.Rect(6, 10, 1, 2, ink).Rect(9, 10, 1, 2, ink).Px(6, 9, shine).Px(7, 8, shine);
+
+            if (id == "magma")
+            {
+                c.Line(5, 13, 7, 12, "fc7c28").Px(10, 9, "fc7c28");
+            }
+            else if (id == "prism")
+            {
+                c.Px(5, 11, "ec7c98").Px(11, 11, "bd8ade").Px(8, 13, "fcb4ec");
+            }
+        }
+
+        c.Line(4, 6, 4, 12, Rgba.Hex("ffffff", 190));
+        return c;
+    }
+
+    private static void Jelly(string name, Ramp goo, Rgba shine) => Drawn(name, c =>
+    {
+        Part(c, l => l.Ball(8, 10, 6, 5, goo).Rect(2, 10, 12, 3, goo.Mid).Rect(3, 13, 10, 1, goo.Dark), 0.65f);
+        Part(c, l => l.Ball(8, 5, 3, 3, goo), 0.65f);
+        c.Px(6, 4, shine).Rect(4, 8, 2, 2, shine).Px(6, 7, shine).Px(11, 11, shine);
+    });
+
+    // An orb banded in many colours.
+    private static void Orb(Canvas c, int x, int y, float radius)
+    {
+        Rgba[] bands = ["ec7c98", "fcb040", "fcf0a0", "70d4c0", "4c94dc", "bd8ade"];
+        Part(c, l =>
+        {
+            l.Ellipse(x, y, radius, radius, bands[0]);
+
+            for (int row = 0; row < l.H; row++)
+            {
+                for (int column = 0; column < l.W; column++)
+                {
+                    if (l.Solid(column, row))
+                    {
+                        l.Px(column, row, bands[Math.Clamp((int)((column + row - x - y + (radius * 1.6f)) / (radius * 3.2f) * bands.Length), 0, bands.Length - 1)]);
+                    }
+                }
+            }
+        }, 0.65f);
+        c.Px(x - 3, y - 2, "ffffff").Px(x - 2, y - 3, "ffffff").Px(x - 2, y - 2, "ffffff");
+    }
+
+    // A low stone house under a mossy dome, with a round window and a slime on the sign.
+    private static Canvas SlimeHutch()
+    {
+        Canvas c = New(80, 64);
+        Ramp moss = new("2c6a48", "4c9c60", "8cd084");
+        Part(c, l =>
+        {
+            l.Rect(7, 30, 66, 32, Stone.Mid);
+            for (int row = 0; row < 8; row++)
+            {
+                l.Rect(7, 33 + (row * 4), 66, 1, Stone.Dark);
+                for (int x = 10 + (row % 2 * 5); x < 72; x += 11)
+                {
+                    l.Rect(x, 30 + (row * 4), 1, 3, Stone.Dark);
+                }
+            }
+
+            l.Rect(7, 58, 66, 4, Wood.Mid).Rect(7, 58, 66, 1, Wood.Light);
+        });
+        Part(c, l =>
+        {
+            l.Ball(40, 32, 38, 26, moss);
+            for (int y = 33; y < l.H; y++)
+            {
+                for (int x = 0; x < l.W; x++)
+                {
+                    l.Clear(x, y);
+                }
+            }
+
+            l.Rect(3, 31, 74, 3, moss.Dark);
+            for (int x = 8; x < 74; x += 7)
+            {
+                l.Ellipse(x, 34, 2.5f, 2.5f, moss.Mid).Px(x - 1, 33, moss.Light);
+            }
+        });
+        Part(c, l => l.Ellipse(40, 6, 7, 3, Iron.Mid).Rect(37, 3, 6, 3, "aee4f4").Rect(37, 3, 6, 1, "ffffff"), 0.65f);
+
+        // The door, with a flap at its foot for the dwellers.
+        Part(c, l => l.Ellipse(40, 45, 9, 8, Wood.Light).Rect(31, 45, 18, 17, Wood.Light).Ellipse(40, 46, 7, 6, Wood.Dark).Rect(33, 46, 14, 16, Wood.Dark));
+        Part(c, l => l.Rect(35, 52, 10, 10, "2b1a2c").Ellipse(40, 52, 5, 3, "2b1a2c"), 0.6f);
+        c.Px(45, 50, Gold.Light).Px(45, 51, Gold.Dark);
+
+        foreach (int x in new[] { 19, 61 })
+        {
+            Part(c, l => l.Ellipse(x, 46, 7, 7, Wood.Mid).Ellipse(x, 46, 5, 5, "4c9cc4").Rect(x - 5, 46, 10, 1, Wood.Mid).Rect(x, 41, 1, 10, Wood.Mid));
+            c.Px(x - 3, 43, "ffffff").Px(x - 2, 42, "ffffff");
+        }
+
+        Part(c, l => l.Rect(30, 17, 20, 13, PaleWood.Mid).Rect(30, 17, 20, 1, PaleWood.Light).Rect(30, 29, 20, 1, PaleWood.Dark));
+        Part(c, l => l.Ball(40, 24, 5, 4.5f, new("2c8c54", "52c45c", "a4ec78")).Rect(35, 24, 10, 3, "52c45c"), 0.65f);
+        c.Rect(37, 23, 2, 2, "1c3430").Rect(42, 23, 2, 2, "1c3430").Px(37, 20, "d8fcb0");
+        return c;
     }
 }

@@ -58,8 +58,9 @@ internal sealed class Errands(ISocial social) : IErrands
         context.Announce($"{player.Name} finished {name}'s errand and was given the {context.Catalog.Items[errand.Hat].Name.ToLowerInvariant()}.");
 
         // Everyone has trusted them with something now. One crowned before a newcomer moved in keeps the one they have.
-        if (player.Errands.Count == context.Catalog.Errands.Count && player.Hat != "crown" && player.Inventory.CountOf("crown") == 0)
+        if (player.Errands.Count == context.Catalog.Errands.Count && !player.Crowned && player.Hat != "crown" && player.Inventory.CountOf("crown") == 0)
         {
+            player.Crowned = true;
             context.Give(player, "crown");
             context.Announce($"Every neighbor has had help from {player.Name}, who is given the valley's crown.");
         }

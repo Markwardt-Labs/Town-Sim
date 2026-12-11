@@ -122,7 +122,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         world.Refresh(state, session.PlayerId, session.MapRevision, seconds);
         bool busy = menu.IsOpen || self.Conversation is not null || fishing.IsPlaying;
         (Cell Cell, string Prompt) nearby = Pick(state, self, map);
-        world.Highlight(!busy && self.Held is { } held && (held is "fertilizer" or "mulch" or "bone_meal" or "acorn" or "pinecone" or "bomb" || services.Catalog.Items[held].Kind is ItemKind.Tool or ItemKind.Seed or ItemKind.Placeable or ItemKind.Sapling)
+        world.Highlight(!busy && self.Held is { } held && (held is "fertilizer" or "mulch" or "bone_meal" or "acorn" or "pinecone" or "bomb" or "slime_jar" || held.StartsWith("jar_", StringComparison.Ordinal) || services.Catalog.Items[held].Kind is ItemKind.Tool or ItemKind.Seed or ItemKind.Placeable or ItemKind.Sapling)
             ? held == "bow" && !menu.Pad ? world.MouseCell() : Ahead(self)
             : null);
         hud.Refresh(state, self, busy ? "" : nearby.Prompt);
@@ -386,13 +386,23 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             return (new Cell((int)little.X, (int)little.Y), little.IsBaby(state.World.Day) ? $"E: Rock {little.Name}" : $"E: Play with {little.Name}");
         }
 
-        if (self.Map == "settlement" && state.Animals
+        if (self.Map == "settlement" && !map.Buildings.Any(building => building.Id is "coop" or "barn" && building.Door == Ahead(self)) && state.Animals
             .Where(animal => MathF.Abs(animal.X - self.X) < 1.8f && MathF.Abs(animal.Y - self.Y) < 1.8f)
             .OrderBy(animal => MathF.Abs(animal.X - self.X) + MathF.Abs(animal.Y - self.Y))
             .FirstOrDefault() is { } beast)
         {
             string deed = beast.Ready ? "Collect from " : beast.Petted ? "" : "Pet ";
             return (new Cell((int)MathF.Floor(beast.X), (int)MathF.Floor(beast.Y)), $"E: {deed}{beast.Name}");
+        }
+
+        // Whoever faces the hutch door is offered the door, however many slimes crowd it.
+        if (self.Map == "settlement" && !map.Buildings.Any(building => building.Id == "hutch" && building.Door == Ahead(self)) && state.Slimes
+            .Where(slime => MathF.Abs(slime.X - self.X) < 1.8f && MathF.Abs(slime.Y - self.Y) < 1.8f)
+            .OrderBy(slime => MathF.Abs(slime.X - self.X) + MathF.Abs(slime.Y - self.Y))
+            .FirstOrDefault() is { } blob)
+        {
+            string deed = blob.Ready ? "Collect from the " : "Greet the ";
+            return (new Cell((int)MathF.Floor(blob.X), (int)MathF.Floor(blob.Y)), $"E: {deed}{services.Catalog.Slimes.First(known => known.Id == blob.Colour).Name.ToLowerInvariant()}");
         }
 
         Cell ahead = Ahead(self);
@@ -513,6 +523,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
                 "well" => "Make a wish (50g)",
                 "tavern" => state.Villagers["juniper"].Arrived ? "Visit the tavern" : "",
                 "coop" or "barn" => "Hay store",
+                "hutch" => self.Held == "fiber" ? "Fill the trough" : self.Held?.StartsWith("jar_", StringComparison.Ordinal) == true ? "Let it in" : "Look in on the hutch",
                 _ => building.Id.StartsWith("house_", StringComparison.Ordinal) ? "Enter" : "",
             };
         }

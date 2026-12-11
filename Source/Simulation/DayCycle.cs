@@ -17,7 +17,7 @@ internal interface IDayCycle
 
 /// <inheritdoc />
 internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillagerLife villagers, IActions actions,
-    IRanch ranch, IMachines machines, IOrchard orchard, IFestivals festivals, IGiantCrops giants, IMerchant merchant, IPets pets, IFamily family, IOrders orders, IFarmhands farmhands, IExpeditions expeditions, ISky sky, ICompanions companions, ICrossBreeding crosses, IKeepsakes keepsakes, IDiving diving, IVolcano volcano) : IDayCycle
+    IRanch ranch, IMachines machines, IOrchard orchard, IFestivals festivals, IGiantCrops giants, IMerchant merchant, IPets pets, IFamily family, IOrders orders, IFarmhands farmhands, IExpeditions expeditions, ISky sky, ICompanions companions, ICrossBreeding crosses, IKeepsakes keepsakes, IDiving diving, IVolcano volcano, IShow show, IHutch hutch) : IDayCycle
 {
     /// <inheritdoc />
     public void Advance(ISimContext context, bool exhausted)
@@ -26,6 +26,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
         WorldFacts world = state.World;
         MapState farm = state.Maps["settlement"];
         festivals.Conclude(context);
+        show.Judge(context);
         // Tomorrow's courses are laid anew.
         world.Courses.Clear();
         // Before the clock turns back, so that the day spent together is still counted.
@@ -179,6 +180,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
         festivals.NewDay(context);
         Birthdays(context);
         ranch.NewDay(context);
+        hutch.NewDay(context);
         machines.NewDay(context);
         orchard.NewDay(context);
         merchant.NewDay(context);
@@ -188,6 +190,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
         keepsakes.NewDay(context);
         // Last, so that the reef draws on chance after everything else.
         diving.NewDay(context);
+        show.Remind(context);
         volcano.NewDay(context);
 
         foreach (MapState map in state.Maps.Values)
@@ -212,7 +215,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
     {
         foreach (VillagerState villager in context.State.Villagers.Values.Where(villager => villager.Schedule.FirstOrDefault()?.Place == "player_home"))
         {
-            Cell stand = home.OpenNear(home.Places["middle"]);
+            Cell stand = context.State.StandingRoom(home, villager.Id);
             villager.Map = "home";
             villager.X = stand.X + 0.5f;
             villager.Y = stand.Y + 0.6f;
@@ -428,13 +431,13 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
         {
             Cell cell = new(context.Random.Next(2, map.Width - 2), context.Random.Next(2, map.Height - 2));
 
-            // Nothing sprouts on the farm plot, the paths, the animal yard, beside anything else, at a door or on a way in.
+            // Nothing sprouts on the farm plot, the paths, the animal yards, beside anything else, at a door or on a way in.
             Ground ground = map.GroundAt(cell);
 
             if ((ground is Ground.Grass or Ground.Alpine || (ground == Ground.Sand && map.Id is "coast" or "isle") || ground is Ground.Mud or Ground.Dune or Ground.Snow) && map.ObjectAt(cell) is null && map.SoilAt(cell) is null && map.BuildingAt(cell) is null
                 && !context.State.IsWayThrough(map, cell)
                 && !(map.Id == "settlement" && ((cell.X is >= 7 and <= 38 && cell.Y is >= 13 and <= 43) || (cell.X is >= 49 and <= 62 && cell.Y is >= 38 and <= 46)
-                    || (cell.X is >= 1 and <= 8 && cell.Y is >= 28 and <= 33) || (cell.X is >= 1 and <= 8 && cell.Y is >= 35 and <= 40))))
+                    || (cell.X is >= 1 and <= 8 && cell.Y is >= 28 and <= 33) || (cell.X is >= 1 and <= 8 && cell.Y is >= 35 and <= 40) || (cell.X is >= 33 and <= 40 && cell.Y is >= 31 and <= 39))))
             {
                 map.Objects[map.Index(cell)] = make();
                 count--;

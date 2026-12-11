@@ -18,6 +18,9 @@ internal sealed record Snapshot
     /// <summary>Gets the farm animals.</summary>
     public required List<AnimalState> Animals { get; init; }
 
+    /// <summary>Gets the hutch slimes.</summary>
+    public required List<SlimeState> Slimes { get; init; }
+
     /// <summary>Gets the pets.</summary>
     public required List<PetState> Pets { get; init; }
 

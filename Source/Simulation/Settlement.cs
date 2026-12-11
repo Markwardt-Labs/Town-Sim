@@ -221,6 +221,10 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
                 Raise(context, map, new BuildingState { Id = "barn", Sprite = "barn", X = 56, Y = 39, Width = 5, Height = 3 });
                 Sweep(context, map, 50, 42, 13, 5);
                 break;
+            case "hutch":
+                Raise(context, map, new BuildingState { Id = "hutch", Sprite = "hutch", X = 34, Y = 31, Width = 5, Height = 3 });
+                Sweep(context, map, 33, 34, 8, 6);
+                break;
             case "greenhouse":
                 Raise(context, map, new BuildingState { Id = "greenhouse", Sprite = "greenhouse", X = 2, Y = 28, Width = 5, Height = 3 });
                 Sweep(context, map, 1, 28, 8, 5);
@@ -533,7 +537,7 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
         // Whoever else is indoors is not left standing in the new furniture.
         foreach (VillagerState villager in context.State.Villagers.Values.Where(villager => villager.Map == "home"))
         {
-            Cell stand = fresh.OpenNear(fresh.Places["middle"]);
+            Cell stand = context.State.StandingRoom(fresh, villager.Id);
             villager.X = stand.X + 0.5f;
             villager.Y = stand.Y + 0.6f;
         }

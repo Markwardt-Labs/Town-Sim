@@ -28,10 +28,12 @@ internal sealed class TestServices
         Hoards = new Hoards();
         Keepsakes = new Keepsakes(Pathfinder);
         Dash = new Dash();
+        Show = new Show();
         Displays = new Displays();
         Alchemy = new Alchemy();
         Volcano = new Volcano(Combat);
-        Actions = new Actions(Generator, Combat, Fishing, Settlement, Social, Skills, Ranch, Machines, Orchard, Festivals, Quarry, Bombs, Giants, Pets, Critters, Archery, Family, Pages, Hoards, Bottles, Keepsakes, Dash, Volcano, Displays, Alchemy);
+        Hutch = new Hutch(Movement, Skills, Combat);
+        Actions = new Actions(Generator, Combat, Fishing, Settlement, Social, Skills, Ranch, Machines, Orchard, Festivals, Quarry, Bombs, Giants, Pets, Critters, Archery, Family, Pages, Hoards, Bottles, Keepsakes, Dash, Volcano, Displays, Alchemy, Hutch);
         Waystones = new Waystones(Actions);
         Villagers = new VillagerLife(Pathfinder, Actions);
         Orders = new Orders(Social);
@@ -45,23 +47,29 @@ internal sealed class TestServices
         Stand = new FarmStand(Merchant);
         Songs = new Songs(Actions);
         Diving = new Diving(Actions, Combat);
-        Days = new DayCycle(Settlement, Combat, Villagers, Actions, Ranch, Machines, Orchard, Festivals, Giants, Merchant, Pets, Family, Orders, Farmhands, Expeditions, Sky, Companions, Crosses, Keepsakes, Diving, Volcano);
+        Days = new DayCycle(Settlement, Combat, Villagers, Actions, Ranch, Machines, Orchard, Festivals, Giants, Merchant, Pets, Family, Orders, Farmhands, Expeditions, Sky, Companions, Crosses, Keepsakes, Diving, Volcano, Show, Hutch);
         Director = new DirectorActions(Settlement, Combat, Festivals, Merchant);
         Upgrade = new WorldUpgrade(Catalog, Generator);
         Scripted = new ScriptedStoryteller(Director);
         Digest = new WorldDigest(Settlement, Errands);
         Wire = new Wire(Json);
-        Simulations = new ISimulation.Factory(Catalog, Generator, Movement, Actions, Combat, Fishing, Settlement, Social, Economy, Villagers, Days, Ranch, Museum, Festivals, Upgrade, Bombs, Achievements, Pets, Critters, Archery, Shrine, Skills, Errands, Orders, Expeditions, Waystones, Neighbors, Sunpetals, Sky, Companions, Stand, Songs, Keepsakes, Diving, Dash, Volcano, Displays, Alchemy);
+        Simulations = new ISimulation.Factory(Catalog, Generator, Movement, Actions, Combat, Fishing, Settlement, Social, Economy, Villagers, Days, Ranch, Museum, Festivals, Upgrade, Bombs, Achievements, Pets, Critters, Archery, Shrine, Skills, Errands, Orders, Expeditions, Waystones, Neighbors, Sunpetals, Sky, Companions, Stand, Songs, Keepsakes, Diving, Dash, Volcano, Displays, Alchemy, Hutch);
     }
 
     /// <summary>Gets the air and the reef.</summary>
     public Diving Diving { get; }
+
+    /// <summary>Gets the slimes' keeping.</summary>
+    public Hutch Hutch { get; }
 
     /// <summary>Gets the lava and the volcano.</summary>
     public Volcano Volcano { get; }
 
     /// <summary>Gets the runs against the clock.</summary>
     public Dash Dash { get; }
+
+    /// <summary>Gets the Valley Show.</summary>
+    public Show Show { get; }
 
     /// <summary>Gets the cauldrons and their brews.</summary>
     public Alchemy Alchemy { get; }

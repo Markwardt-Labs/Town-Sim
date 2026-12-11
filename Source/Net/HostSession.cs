@@ -39,7 +39,7 @@ internal sealed class HostSession : IGameSession
     }
 
     /// <summary>Gets the version both sides must share.</summary>
-    public static string Version => "TownSim/23";
+    public static string Version => "TownSim/24";
 
     /// <inheritdoc />
     public GameState State => simulation.Context.State;
@@ -304,6 +304,7 @@ internal sealed class HostSession : IGameSession
             Enemies = State.Enemies,
             Drops = State.Drops,
             Animals = State.Animals,
+            Slimes = State.Slimes,
             Pets = State.Pets,
             Critters = State.Critters,
             Arrows = State.Arrows,

@@ -585,6 +585,36 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         screen.Words().ShouldNotContain("E: Pet Clover");
     }
 
+    /// <summary>Facing the hutch door offers the door past any slime, and a held jar shows the tile it would be used on.</summary>
+    [Test]
+    public void SlimesDoNotHideTheHutchDoor()
+    {
+        game.World.Projects.Add("hutch");
+        game.Farm.Buildings.Add(new BuildingState { Id = "hutch", Sprite = "hutch", X = 34, Y = 31, Width = 5, Height = 3 });
+        game.State.Slimes.Add(new SlimeState { Id = 900, Colour = "green", X = 37.4f, Y = 34.6f });
+        game.Hold(player, "fiber", 3);
+        game.Stand(player, new Cell(36, 34));
+        player.Facing = Direction.Up;
+        Tick();
+
+        screen.Words().ShouldContain("E: Fill the trough");
+        Press("interact");
+        session.Sent.Last().Cell.ShouldBe(new Cell(36, 33));
+
+        player.Facing = Direction.Right;
+        Tick();
+
+        screen.Words().ShouldContain("E: Greet the meadow slime");
+
+        foreach (string jar in (string[])["slime_jar", "jar_green"])
+        {
+            game.Hold(player, jar);
+            Tick();
+
+            screen.All<Sprite2D>().ShouldContain(sprite => sprite.Visible && sprite.ZIndex == 1 && sprite.Texture == screens.Art.Get("cursor"), jar);
+        }
+    }
+
     /// <summary>The prompt names machines, fruit trees and the hay store.</summary>
     [Test]
     public void PromptsNameMachinesTreesAndTheHayStore()
