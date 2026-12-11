@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>The birds that come to feeders, to be watched.</summary>
 internal interface IBirds
 {
-    /// <summary>Lets birds come and go at the feeders where farmers are.</summary>
+    /// <summary>Lets birds come to the feeders where farmers are; they stay until the day moves on.</summary>
     /// <param name="context">The game.</param>
     /// <param name="seconds">How long has passed.</param>
     void Update(ISimContext context, float seconds);
@@ -31,16 +31,13 @@ internal sealed class Birds(ISkills skills) : IBirds
     // A day only brings so many, so that a row of feeders is no business.
     private readonly int daily = 12;
 
-    // A visit is about an hour and a half of game time.
-    private readonly int stay = 90;
-
     private readonly int bathReach = 5;
 
     /// <inheritdoc />
     public void Update(ISimContext context, float seconds)
     {
         GameState state = context.State;
-        state.Birds.RemoveAll(bird => bird.Until <= state.Minutes
+        state.Birds.RemoveAll(bird => bird.Phase != state.Phase
             || !context.Active.Any(player => player.Map == bird.Map)
             || state.Maps[bird.Map].ObjectAt(new Cell(bird.X, bird.Y)) is not { Item: "bird_feeder" });
 
@@ -52,7 +49,7 @@ internal sealed class Birds(ISkills skills) : IBirds
 
         foreach (string map in context.Active.Select(player => player.Map).Distinct())
         {
-            if (state.World.BirdVisits >= daily || context.Random.NextSingle() >= seconds * 0.05f)
+            if (state.World.BirdVisits >= daily || context.Random.NextSingle() >= seconds * 0.5f)
             {
                 continue;
             }
@@ -67,7 +64,7 @@ internal sealed class Birds(ISkills skills) : IBirds
         BirdState? bird = context.State.Birds.FirstOrDefault(perched => perched.Map == map.Id && perched.X == target.X && perched.Y == target.Y);
         string? held = player.Held;
 
-        // A bird that has not been watched comes first, since it will not stay, and food in hand is no reason to miss it.
+        // A bird that has not been watched comes first, and food in hand is no reason to miss it.
         if (bird is { Watched: false })
         {
             Watch(context, player, bird);
@@ -122,7 +119,6 @@ internal sealed class Birds(ISkills skills) : IBirds
     private void Visit(ISimContext context, MapState map)
     {
         GameState state = context.State;
-        int minute = (int)state.Minutes;
         List<(Cell Cell, MapObject Feeder)> free = [.. map.Objects
             .Where(pair => pair.Value is { Kind: ObjectKind.Placed, Item: "bird_feeder", Yield: > 0 } && !state.Birds.Any(bird => bird.Map == map.Id && bird.X == map.CellAt(pair.Key).X && bird.Y == map.CellAt(pair.Key).Y))
             .Select(pair => (map.CellAt(pair.Key), pair.Value))];
@@ -136,7 +132,7 @@ internal sealed class Birds(ISkills skills) : IBirds
         bool bath = map.Objects.Any(pair => pair.Value is { Kind: ObjectKind.Placed, Item: "bird_bath" }
             && Math.Abs(map.CellAt(pair.Key).X - cell.X) <= bathReach && Math.Abs(map.CellAt(pair.Key).Y - cell.Y) <= bathReach);
         List<BirdInfo> coming = [.. context.Catalog.Birds.Where(bird => bird.Seasons.Contains(state.World.Season) && bird.Maps.Contains(map.Id)
-            && minute >= bird.From && minute < bird.Until && bird.Diet.Contains(feeder.Text ?? "") && (!bird.Bath || bath))];
+            && bird.Phases.Contains(state.Phase) && bird.Diet.Contains(feeder.Text ?? "") && (!bird.Bath || bath))];
 
         if (coming.Count == 0)
         {
@@ -148,7 +144,7 @@ internal sealed class Birds(ISkills skills) : IBirds
         feeder.Yield--;
         state.World.BirdVisits++;
         state.World.Count("bird_visits");
-        state.Birds.Add(new BirdState { Id = state.World.Total("bird_visits"), Kind = chosen.Id, Map = map.Id, X = cell.X, Y = cell.Y, Until = state.Minutes + stay });
+        state.Birds.Add(new BirdState { Id = state.World.Total("bird_visits"), Kind = chosen.Id, Map = map.Id, X = cell.X, Y = cell.Y, Phase = state.Phase });
         context.Touch(map, cell);
         context.Sound("chirp", map.Id, cell.X, cell.Y);
     }

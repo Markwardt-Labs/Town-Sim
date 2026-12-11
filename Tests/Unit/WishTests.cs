@@ -63,7 +63,7 @@ internal sealed class WishTests(Node testScene) : TestClass(testScene)
 
         game.Send(player, CommandKind.Eat, number: 21);
         player.Buff.ShouldBe(BuffKind.Miner);
-        player.BuffUntil.ShouldBe(game.State.Minutes + 180);
+        player.BuffUntil.ShouldBe(DayPhase.Evening.Begins);
     }
 
     /// <summary>An empty purse buys no wish.</summary>

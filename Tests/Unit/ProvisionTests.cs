@@ -17,7 +17,7 @@ internal sealed class ProvisionTests(Node testScene) : TestClass(testScene)
         game.Stand(player, new Cell(spot.X - 1, spot.Y));
     }
 
-    /// <summary>A good meal lasts three hours, and is worth eating even when full.</summary>
+    /// <summary>A good meal lasts the rest of the part of the day and the next, and is worth eating even when full.</summary>
     [Test]
     public void AMealLingers()
     {
@@ -30,11 +30,11 @@ internal sealed class ProvisionTests(Node testScene) : TestClass(testScene)
         game.Send(player, CommandKind.Use, spot);
 
         player.Buff.ShouldBe(BuffKind.Speed);
-        player.BuffUntil.ShouldBe(game.State.Minutes + 180);
+        player.BuffUntil.ShouldBe(DayPhase.Evening.Begins);
         player.Speed(game.State.Minutes).ShouldBe(6.5f);
         player.Speed(player.BuffUntil).ShouldBe(5f);
         player.Energy = 0;
-        player.Speed(game.State.Minutes).ShouldBe(4.1f, 0.001f);
+        player.Speed(game.State.Minutes).ShouldBe(6.5f, 0.001f);
         game.Messages.ShouldContain("You feel light on your feet.");
     }
 
@@ -109,8 +109,8 @@ internal sealed class ProvisionTests(Node testScene) : TestClass(testScene)
         soil.Crop = "parsnip";
         game.World.Day = 28;
         game.Sleep();
-        soil.Crop.ShouldBeNull();
-        soil.Fertilized.ShouldBeFalse();
+        soil.Crop.ShouldBe("parsnip", "a plant out of season rests where it stands");
+        soil.Fertilized.ShouldBeTrue();
     }
 
     /// <summary>A hoe turns up relics, gems and ore where the ground is disturbed.</summary>

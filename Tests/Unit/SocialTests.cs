@@ -104,7 +104,7 @@ internal sealed class SocialTests(Node testScene) : TestClass(testScene)
 
         player.Relationship("rowan").GiftedToday = false;
         Gift("slime_gel");
-        player.Relationship("rowan").Points.ShouldBe(50);
+        player.Relationship("rowan").Points.ShouldBe(80, "a disliked gift earns nothing and takes nothing away");
         game.Send(player, CommandKind.EndTalk);
 
         player.Relationship("rowan").GiftedToday = false;

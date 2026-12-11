@@ -62,7 +62,7 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         waiting.QueueFree();
 
         screen.Words().ShouldContain("500g");
-        screen.Words().ShouldContain("06:00");
+        screen.Words().ShouldContain("Morning");
     }
 
     /// <summary>A run's flags outlast the view clearing itself for another map, and the clock is shown.</summary>
@@ -434,7 +434,7 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
 
             game.World.Day = 1 + (number % 4 * 28);
             game.World.Weather = (Weather)(number % Enum.GetValues<Weather>().Length);
-            game.State.Minutes = 360 + (number * 135);
+            game.State.Phase = (DayPhase)(number % 3);
             player.Activity = (PlayerActivity)(number % 6);
             player.Facing = (Direction)(number % 4);
             player.Invulnerable = 1;
@@ -674,7 +674,7 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         game.Meet(player, "rowan");
         game.World.Day = 14;
         game.World.Festival = "Blossom Dance";
-        game.State.Minutes = 1100;
+        game.State.Phase = DayPhase.Evening;
         player.Relationship("rowan").Points = 1000;
         game.Hold(player, null);
         Tick();

@@ -42,7 +42,7 @@ internal sealed class SeedTreeTests(Node testScene) : TestClass(testScene)
             for (int night = 0; night < 4; night++)
             {
                 sapling.Kind.ShouldBe(ObjectKind.Sapling);
-                game.Services.Days.Advance(new SimContext(game.State, game.Services.Catalog, new RiggedRandom(roll)), false);
+                game.Services.Days.Advance(new SimContext(game.State, game.Services.Catalog, new RiggedRandom(roll)));
             }
 
             sapling.Kind.ShouldBe(ObjectKind.Tree);

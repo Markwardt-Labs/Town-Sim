@@ -1,6 +1,6 @@
 namespace Markwardt.TownSim;
 
-/// <summary>The steaming hollow's bathing pools and the bathhouse that keeps them: soaking puts a farmer right by degrees, and a long one leaves a glow that lasts the day.</summary>
+/// <summary>The steaming hollow's bathing pools and the bathhouse that keeps them: soaking puts a farmer right by degrees, and a long one leaves a glow that lasts a while.</summary>
 internal interface IBathhouse
 {
     /// <summary>Gets how many seconds a full soak takes.</summary>
@@ -153,8 +153,8 @@ internal sealed class Bathhouse : IBathhouse
         }
 
         player.Soaked = world.Day;
-        player.MellowUntil = context.State.Minutes + world.Glow;
+        player.MellowUntil = world.GlowEnds(context.State.Phase);
         world.Count("soaks");
-        context.Toast(player.Id, "You step out glowing and loose in every joint. You walk lighter and tools feel lighter, for the rest of the day.");
+        context.Toast(player.Id, "You step out glowing and loose in every joint. You walk lighter and tools feel lighter, for a good while.");
     }
 }

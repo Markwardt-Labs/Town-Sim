@@ -167,7 +167,6 @@ internal sealed class Ranch(IMovement movement, ISkills skills, ILibrary library
             if (!animal.Fed)
             {
                 hungry++;
-                animal.Affection = Math.Max(0, animal.Affection - 15);
             }
             else if (!animal.Ready && (graze || !context.Catalog.Animals[animal.Kind].Roots) && ++animal.Days >= context.Catalog.Animals[animal.Kind].Days)
             {
@@ -187,7 +186,7 @@ internal sealed class Ranch(IMovement movement, ISkills skills, ILibrary library
 
         if (hungry > 0)
         {
-            context.Toast(null, $"{hungry} of your animals went hungry. Put hay in the coop or barn.");
+            context.Toast(null, $"{hungry} of your animals are waiting for hay. They carry on once there is some in the coop or barn.");
         }
     }
 
@@ -200,7 +199,7 @@ internal sealed class Ranch(IMovement movement, ISkills skills, ILibrary library
         }
 
         MapState map = context.State.Maps["settlement"];
-        bool resting = context.State.Minutes >= 1200 || context.State.World.Weather != Weather.Sunny;
+        bool resting = context.State.Phase == DayPhase.Evening || context.State.World.Weather != Weather.Sunny;
 
         foreach (AnimalState animal in context.State.Animals)
         {

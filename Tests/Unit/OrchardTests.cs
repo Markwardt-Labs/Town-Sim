@@ -97,7 +97,7 @@ internal sealed class OrchardTests(Node testScene) : TestClass(testScene)
         game.World.Day = 29;
         tree.Fruit = 2;
         game.Services.Orchard.NewDay(game.Context);
-        tree.Fruit.ShouldBe(0);
+        tree.Fruit.ShouldBe(2, "fruit waits on the tree after its season ends");
 
         tree.Age = 100;
         game.Services.Orchard.NewDay(game.Context);

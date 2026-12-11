@@ -171,7 +171,8 @@ internal sealed class VolcanoTests(Node testScene) : TestClass(testScene)
         Mountain.SetGround(apart, Ground.Basalt);
         game.State.Drops.Add(new DropState { Id = 900, Item = "obsidian", Count = 1, Map = "volcano", X = apart.X + 0.5f, Y = apart.Y + 0.5f });
 
-        game.State.Minutes = 1559.9f;
+        game.State.Phase = DayPhase.Evening;
+        game.Send(ada, CommandKind.MoveOn, number: 1);
         game.Run(0.5f);
 
         Cells().ShouldNotContain(cell => Mountain.GroundAt(cell) == Ground.Basalt);

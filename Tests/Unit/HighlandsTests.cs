@@ -114,7 +114,7 @@ internal sealed class HighlandsTests(Node testScene) : TestClass(testScene)
         {
             highlands.Objects.Clear();
             game.World.Day = day;
-            game.Services.Days.Advance(game.Context, false);
+            game.Services.Days.Advance(game.Context);
 
             List<MapObject> forage = [.. highlands.Objects.Values.Where(found => found.Kind == ObjectKind.Forage)];
             forage.Count.ShouldBe(4);
@@ -126,7 +126,7 @@ internal sealed class HighlandsTests(Node testScene) : TestClass(testScene)
 
         for (int night = 0; night < 30; night++)
         {
-            game.Services.Days.Advance(game.Context, false);
+            game.Services.Days.Advance(game.Context);
         }
 
         highlands.Objects.Values.Count(found => found.Kind == ObjectKind.Forage).ShouldBeLessThanOrEqualTo(17);

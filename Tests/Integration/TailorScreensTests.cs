@@ -67,13 +67,13 @@ internal sealed class TailorScreensTests(Node testScene) : TestClass(testScene)
 
         game.Arrive("teasel");
         game.World.Dyes.Add("red");
-        game.World.Commission = new CommissionState { Dye = "indigo", Count = 4, Given = 1, LastDay = 10 };
+        game.World.Commission = new CommissionState { Dye = "indigo", Count = 4, Given = 1 };
         menu.Refresh(game.State, game.Player, "A test status.");
 
         menu.Words().ShouldContain($"Dye book 1/{game.Services.Catalog.Dyes.Count}");
         menu.Words().ShouldContain("Poppy Red: from 2 poppy, 3 cranberry, 3 tomato.");
         menu.Words().ShouldContain("???: Blue blooms and dark berries.");
-        menu.Words().ShouldContain("The sewing circle wants 4 Dusk Indigo dye (1/4) by Spring 10. Bring it to Teasel in a talk.");
+        menu.Words().ShouldContain("The sewing circle wants 4 Dusk Indigo dye (1/4). Bring it to Teasel in a talk.");
 
         menu.QueueFree();
         await TestScene.Frames();
@@ -95,7 +95,7 @@ internal sealed class TailorScreensTests(Node testScene) : TestClass(testScene)
         await TestScene.Frames();
         panel.All<Button>().ShouldNotContain(button => button.Text.StartsWith("Sewing circle", StringComparison.Ordinal));
 
-        game.World.Commission = new CommissionState { Dye = "crimson", Count = 3, Given = 1, LastDay = 10 };
+        game.World.Commission = new CommissionState { Dye = "crimson", Count = 3, Given = 1 };
         panel.Refresh(game.State, player);
         await TestScene.Frames();
         panel.Buttons("Sewing circle: 1/3 Flame Crimson dye").Single().EmitSignal(BaseButton.SignalName.Pressed);

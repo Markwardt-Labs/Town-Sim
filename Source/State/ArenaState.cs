@@ -12,7 +12,7 @@ internal sealed class ArenaState
     /// <summary>Gets or sets a value indicating whether a wave's foes are on the sand.</summary>
     public bool Fighting { get; set; }
 
-    /// <summary>Gets or sets the seconds of breather left before the next wave.</summary>
+    /// <summary>Gets or sets the seconds left before a wave that has been called comes out, or 0 while the next wave waits for the gong.</summary>
     public float Countdown { get; set; }
 
     /// <summary>Gets or sets the money won this bout and not yet taken.</summary>

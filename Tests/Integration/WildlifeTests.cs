@@ -26,13 +26,13 @@ internal sealed class WildlifeTests(Node testScene) : TestClass(testScene)
     public void Setup()
         => game = new TestGame();
 
-    /// <summary>Animals come out by day, and the birds are gone after dark.</summary>
+    /// <summary>Animals come out all day, and the birds are gone in the evening.</summary>
     [Test]
-    public void BirdsRoostAtNight()
+    public void BirdsRoostInTheEvening()
     {
         MapState map = game.Farm;
         Wildlife wildlife = new(art);
-        game.State.Minutes = 12 * 60;
+        game.State.Phase = DayPhase.Afternoon;
         wildlife.Step(layer, game.State, map, 0.1f);
         wildlife.Count.ShouldBeGreaterThan(0);
 
@@ -41,7 +41,7 @@ internal sealed class WildlifeTests(Node testScene) : TestClass(testScene)
             wildlife.Step(layer, game.State, map, 0.1f);
         }
 
-        game.State.Minutes = 22 * 60;
+        game.State.Phase = DayPhase.Evening;
         wildlife.Step(layer, game.State, map, 0.1f);
         wildlife.Count.ShouldBeLessThanOrEqualTo(5);
         wildlife.Clear();
@@ -54,7 +54,7 @@ internal sealed class WildlifeTests(Node testScene) : TestClass(testScene)
     {
         MapState map = game.Farm;
         Wildlife wildlife = new(art);
-        game.State.Minutes = 12 * 60;
+        game.State.Phase = DayPhase.Afternoon;
         int before = layer.GetChildCount();
         wildlife.Step(layer, game.State, map, 0.1f);
         Sprite2D first = layer.GetChild<Sprite2D>(before);

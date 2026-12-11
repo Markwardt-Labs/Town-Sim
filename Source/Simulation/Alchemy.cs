@@ -58,15 +58,12 @@ internal sealed class Alchemy : IAlchemy
 
     private readonly int precious = 250;
 
-    // Ten minute spans of the clock a mix boils for.
-    private readonly int boil = 3;
+    // Parts of the day a mix boils for.
+    private readonly int boil = 1;
 
-    private readonly int lasts = 360;
+    private readonly int sip = 40;
 
-    private readonly int sip = 3;
-
-    // More spans than any day has, so that a span names its day as well.
-    private readonly int spans = 200;
+    private readonly int spans = 3;
 
     /// <inheritdoc />
     public string? Refusal(ICatalog catalog, string item)
@@ -218,6 +215,7 @@ internal sealed class Alchemy : IAlchemy
 
         float now = context.State.Minutes;
         BrewKind before = player.ActiveBrew(now);
+        DayPhase phase = context.State.Phase;
 
         // Only one brew holds at a time, so the drinker is told what they have washed away.
         if (before != BrewKind.None && before != drunk.Effect && context.Catalog.Brews.FirstOrDefault(brew => brew.Effect == before) is { } washed)
@@ -226,7 +224,7 @@ internal sealed class Alchemy : IAlchemy
         }
 
         player.Brew = drunk.Effect;
-        player.BrewUntil = now + (context.Accompanied(player, CompanionKnack.Distill) ? lasts * 3 / 2 : lasts);
+        player.BrewUntil = context.Accompanied(player, CompanionKnack.Distill) ? 1560 : phase.BoostEnds;
         player.BrewSip = (int)now;
         context.Toast(player.Id, drunk.Description);
     }
@@ -235,7 +233,7 @@ internal sealed class Alchemy : IAlchemy
     public void Update(ISimContext context)
     {
         WorldFacts world = context.State.World;
-        int span = (world.Day * spans) + ((int)context.State.Minutes / 10);
+        int span = (world.Day * spans) + (int)context.State.Phase;
 
         if (span != world.BrewSpan)
         {
@@ -247,9 +245,9 @@ internal sealed class Alchemy : IAlchemy
 
         foreach (PlayerState player in context.Active.Where(player => player.Brew == BrewKind.Wellspring))
         {
-            while (player.BrewSip + 10 <= context.State.Minutes && player.BrewSip + 10 <= player.BrewUntil)
+            if (player.BrewSip < context.State.Minutes && context.State.Minutes < player.BrewUntil)
             {
-                player.BrewSip += 10;
+                player.BrewSip = (int)context.State.Minutes;
                 player.Energy = Math.Min(player.MaxEnergy, player.Energy + sip);
             }
         }

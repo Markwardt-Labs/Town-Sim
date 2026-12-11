@@ -29,18 +29,17 @@ internal sealed class CompanionTests(Node testScene) : TestClass(testScene)
         game.State.Villagers["rowan"].Bubble.ShouldNotBeEmpty();
     }
 
-    /// <summary>Asking does nothing without being in talk with them, or late at night.</summary>
+    /// <summary>Asking does nothing without being in talk with them, and works in every part of the day.</summary>
     [Test]
-    public void AskingNeedsATalkAndDaylight()
+    public void AskingNeedsATalk()
     {
         Befriend("rowan", 6);
         game.Send(player, CommandKind.Companion, text: "rowan");
         game.State.Villagers["rowan"].Following.ShouldBeNull();
 
-        game.State.Minutes = 1330;
+        game.State.Phase = DayPhase.Evening;
         Ask("rowan");
-        game.State.Villagers["rowan"].Following.ShouldBeNull();
-        game.Messages.ShouldContain("It is too late in the day for Rowan to set out.");
+        game.State.Villagers["rowan"].Following.ShouldBe(player.Id);
     }
 
     /// <summary>Only one comes at a time, and asking the one along again sends them home.</summary>
@@ -81,20 +80,48 @@ internal sealed class CompanionTests(Node testScene) : TestClass(testScene)
     {
         Join("rowan");
         int before = player.Relationship("rowan").Points;
-        game.State.Minutes += 130;
+        game.State.Phase = DayPhase.Afternoon;
         Ask("rowan");
         player.Relationship("rowan").Points.ShouldBeGreaterThanOrEqualTo(before + 40);
         game.World.Total("companions").ShouldBe(1);
 
         int after = player.Relationship("rowan").Points;
         Ask("rowan");
-        game.State.Minutes += 130;
+        game.State.Phase = DayPhase.Evening;
         Ask("rowan");
         player.Relationship("rowan").Points.ShouldBeLessThan(after + 40);
         game.World.Total("companions").ShouldBe(1);
     }
 
-    /// <summary>Everyone goes home when their farmer goes to bed, leaves, or the evening gets late.</summary>
+    /// <summary>An outing sent home in the very part of the day it began in has not been a proper spell together.</summary>
+    [Test]
+    public void AnInstantGoodbyeCountsForNothing()
+    {
+        Join("rowan");
+        int before = player.Relationship("rowan").Points;
+
+        Ask("rowan");
+
+        game.State.Villagers["rowan"].Following.ShouldBeNull();
+        player.Relationship("rowan").Points.ShouldBe(before);
+        game.World.Total("companions").ShouldBe(0);
+    }
+
+    /// <summary>An outing has no hour limit: a friend stays along through every part of the day until sent home or the day ends.</summary>
+    [Test]
+    public void AnOutingLastsTheDay()
+    {
+        Join("rowan");
+
+        foreach (DayPhase phase in (ReadOnlySpan<DayPhase>)[DayPhase.Afternoon, DayPhase.Evening])
+        {
+            game.State.Phase = phase;
+            game.Run(0.5f);
+            game.State.Villagers["rowan"].Following.ShouldBe(player.Id, phase.Label);
+        }
+    }
+
+    /// <summary>Everyone goes home when their farmer goes to bed or leaves.</summary>
     [Test]
     public void CompanionsGoHome()
     {
@@ -102,12 +129,7 @@ internal sealed class CompanionTests(Node testScene) : TestClass(testScene)
         game.Sleep();
         game.State.Villagers["rowan"].Following.ShouldBeNull();
 
-        Join("rowan");
-        game.State.Minutes = 1385;
-        game.Run(0.1f);
-        game.State.Villagers["rowan"].Following.ShouldBeNull();
-
-        game.State.Minutes = 600;
+        game.State.Phase = DayPhase.Morning;
         Join("rowan");
         game.Simulation.Leave(player.Id);
         game.Simulation.Join("Bo");
@@ -205,8 +227,8 @@ internal sealed class CompanionTests(Node testScene) : TestClass(testScene)
     public void ADayEndingOutTogetherStillCounts()
     {
         Join("rowan");
-        game.State.Minutes += 130;
-        game.Services.Days.Advance(game.Context, false);
+        game.State.Phase = DayPhase.Evening;
+        game.Services.Days.Advance(game.Context);
 
         game.State.Villagers["rowan"].Following.ShouldBeNull();
         game.World.Total("companions").ShouldBe(1);

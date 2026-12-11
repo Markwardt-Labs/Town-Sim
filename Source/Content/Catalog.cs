@@ -129,6 +129,9 @@ internal interface ICatalog
     /// <summary>Gets what the headland's beacon can burn, and how much of each a night takes.</summary>
     IReadOnlyDictionary<string, int> Fuels { get; }
 
+    /// <summary>Gets what anyone might say about the weather, while it lasts.</summary>
+    IReadOnlyList<WeatherLine> WeatherLines { get; }
+
     /// <summary>Gets what neighbors say over a lantern on Lantern Night, and over a wish made on the water.</summary>
     IReadOnlyList<string> LanternLines { get; }
 
@@ -540,26 +543,28 @@ internal sealed class Catalog : ICatalog
 
         Season[] bright = [Season.Summer, Season.Fall];
         string[] meadows = ["settlement", "forest"];
+        DayPhase[] daytime = [DayPhase.Morning, DayPhase.Afternoon];
+        DayPhase[] evening = [DayPhase.Evening];
         Critters =
         [
-            new() { Id = "white_butterfly", Seasons = [Season.Spring, Season.Summer], Maps = meadows, Until = 1140, Weight = 20 },
-            new() { Id = "ladybug", Seasons = warm, Maps = ["settlement", "river", "forest"], Until = 1140, Weight = 15 },
-            new() { Id = "bumblebee", Seasons = [Season.Spring, Season.Summer], Maps = ["settlement", "highlands"], Until = 1140, Weight = 12 },
-            new() { Id = "monarch", Seasons = bright, Maps = ["forest", "river", "highlands"], Until = 1140, Weight = 8 },
-            new() { Id = "dragonfly", Seasons = summer, Maps = ["river", "forest", "coast", "marsh"], Until = 1140, Weight = 10 },
-            new() { Id = "cricket", Seasons = bright, Maps = ["settlement", "forest", "ruins"], From = 1080, Weight = 12 },
-            new() { Id = "firefly", Seasons = summer, Maps = ["settlement", "forest", "river", "marsh"], From = 1140, Weight = 14 },
-            new() { Id = "grasshopper", Seasons = bright, Maps = ["settlement", "river", "coast"], Until = 1140, Weight = 12 },
+            new() { Id = "white_butterfly", Seasons = [Season.Spring, Season.Summer], Maps = meadows, Phases = daytime, Weight = 20 },
+            new() { Id = "ladybug", Seasons = warm, Maps = ["settlement", "river", "forest"], Phases = daytime, Weight = 15 },
+            new() { Id = "bumblebee", Seasons = [Season.Spring, Season.Summer], Maps = ["settlement", "highlands"], Phases = daytime, Weight = 12 },
+            new() { Id = "monarch", Seasons = bright, Maps = ["forest", "river", "highlands"], Phases = daytime, Weight = 8 },
+            new() { Id = "dragonfly", Seasons = summer, Maps = ["river", "forest", "coast", "marsh"], Phases = daytime, Weight = 10 },
+            new() { Id = "cricket", Seasons = bright, Maps = ["settlement", "forest", "ruins"], Phases = evening, Weight = 12 },
+            new() { Id = "firefly", Seasons = summer, Maps = ["settlement", "forest", "river", "marsh"], Phases = evening, Weight = 14 },
+            new() { Id = "grasshopper", Seasons = bright, Maps = ["settlement", "river", "coast"], Phases = daytime, Weight = 12 },
             new() { Id = "stag_beetle", Seasons = bright, Maps = ["forest", "ruins"], Weight = 4 },
             new() { Id = "snow_moth", Seasons = [Season.Winter], Maps = ["settlement", "forest", "highlands", "frostpeak"], Weight = 10 },
             new() { Id = "glow_beetle", Seasons = all, Maps = ["mine"], Weight = 8 },
-            new() { Id = "apollo", Seasons = [Season.Spring, Season.Summer], Maps = ["highlands"], Until = 1140, Weight = 5 },
-            new() { Id = "damselfly", Seasons = [Season.Spring, Season.Summer], Maps = ["marsh"], Until = 1140, Weight = 12 },
+            new() { Id = "apollo", Seasons = [Season.Spring, Season.Summer], Maps = ["highlands"], Phases = daytime, Weight = 5 },
+            new() { Id = "damselfly", Seasons = [Season.Spring, Season.Summer], Maps = ["marsh"], Phases = daytime, Weight = 12 },
             new() { Id = "water_strider", Seasons = warm, Maps = ["marsh"], Weight = 10 },
-            new() { Id = "scarab", Seasons = all, Maps = ["dunes"], Until = 1140, Weight = 10 },
-            new() { Id = "desert_moth", Seasons = all, Maps = ["dunes"], From = 1080, Weight = 10 },
-            new() { Id = "blue_morpho", Seasons = all, Maps = ["isle"], Until = 1140, Weight = 10 },
-            new() { Id = "atlas_moth", Seasons = all, Maps = ["isle"], From = 1080, Weight = 10 },
+            new() { Id = "scarab", Seasons = all, Maps = ["dunes"], Phases = daytime, Weight = 10 },
+            new() { Id = "desert_moth", Seasons = all, Maps = ["dunes"], Phases = evening, Weight = 10 },
+            new() { Id = "blue_morpho", Seasons = all, Maps = ["isle"], Phases = daytime, Weight = 10 },
+            new() { Id = "atlas_moth", Seasons = all, Maps = ["isle"], Phases = evening, Weight = 10 },
         ];
 
         Offerings =
@@ -596,7 +601,7 @@ internal sealed class Catalog : ICatalog
             new() { Id = "scavenger", Skill = SkillKind.Combat, Level = 10, Name = "Scavenger", Description = "Monsters sometimes drop twice as much." },
             new() { Id = "chef", Skill = SkillKind.Cooking, Level = 5, Name = "Chef", Description = "Meals you eat restore a quarter more." },
             new() { Id = "caterer", Skill = SkillKind.Cooking, Level = 5, Name = "Caterer", Description = "Food you sell fetches 20% more." },
-            new() { Id = "gourmet", Skill = SkillKind.Cooking, Level = 10, Name = "Gourmet", Description = "Boosts from what you eat last twice as long." },
+            new() { Id = "gourmet", Skill = SkillKind.Cooking, Level = 10, Name = "Gourmet", Description = "Boosts from what you eat last until the day ends." },
             new() { Id = "thrifty", Skill = SkillKind.Cooking, Level = 10, Name = "Thrifty", Description = "Cooking sometimes uses up nothing." },
         ];
 
@@ -1200,7 +1205,7 @@ internal sealed class Catalog : ICatalog
             new() { Id = "coop", Name = "Coop", Description = "Room for six birds and rabbits.", Gold = 800, Materials = Cost(("wood", 80), ("stone", 40)), Needs = "hazel" },
             new() { Id = "barn", Name = "Barn", Description = "Room for six larger beasts, from cows to alpacas.", Gold = 2500, Materials = Cost(("wood", 150), ("stone", 80)), Requires = "coop", Needs = "hazel" },
             new() { Id = "market", Name = "Market Square", Description = "Stalls that raise the price of everything you sell.", Gold = 4000, Materials = Cost(("wood", 100), ("stone", 100), ("iron_bar", 5)), Requires = "tavern" },
-            new() { Id = "greenhouse", Name = "Greenhouse", Description = "Grows crops of any season, out of reach of the weather and the crows.", Gold = 3000, Materials = Cost(("wood", 120), ("stone", 100)), Needs = "marigold" },
+            new() { Id = "greenhouse", Name = "Greenhouse", Description = "Grows crops of any season, out of reach of the weather.", Gold = 3000, Materials = Cost(("wood", 120), ("stone", 100)), Needs = "marigold" },
             new() { Id = "stable", Name = "Stable", Description = "A horse for everyone: whistle for it outdoors to ride.", Gold = 4000, Materials = Cost(("wood", 100), ("iron_bar", 5)), Needs = "hazel" },
             new() { Id = "hutch", Name = "Slime Hutch", Description = "A damp little house and pen for eight slimes, caught alive with a slime jar.", Gold = 1500, Materials = Cost(("wood", 100), ("stone", 80), ("slime_gel", 10)), Needs = "hazel" },
         ];
@@ -1341,7 +1346,7 @@ internal sealed class Catalog : ICatalog
             new() { Villager = "sable", Title = "The Night Watch", Hat = "warden_hood", Ask = "The palisade has gaps. I need iron, stakes and something that goes bang.", Thanks = "That will hold. Wear this on the late walk home.", Needs = Cost(("iron_bar", 2), ("wood", 40), ("bomb", 3)) },
             new() { Villager = "finn", Title = "Supper for the Dock", Hat = "fishing_hat", Ask = "Promised the dock a fish supper and the fish had other plans. Help a fisher save face?", Thanks = "You saved my good name, what there is of it. My lucky hat. Mostly lucky.", Needs = Cost(("carp", 3), ("perch", 3)) },
             new() { Villager = "elowen", Title = "The Green Remedy", Hat = "flower_crown", Ask = "A tonic I am brewing wants what the woods give freely, if you know where to look.", Thanks = "The woods like you. I wove this while it steeped.", Needs = Cost(("wild_mushroom", 3), ("mint_herb", 3), ("glowcap", 1)) },
-            new() { Villager = "juniper", Title = "A Full Table", Hat = "cook_toque", Ask = "A whole party is due and my larder is empty. Bread and greens, quick as you like!", Thanks = "Nobody left hungry! You have earned a place in my kitchen.", Needs = Cost(("bread", 5), ("salad", 2)) },
+            new() { Villager = "juniper", Title = "A Full Table", Hat = "cook_toque", Ask = "A whole party is coming and my larder is empty. Bread and greens, whenever you have a moment!", Thanks = "Nobody left hungry! You have earned a place in my kitchen.", Needs = Cost(("bread", 5), ("salad", 2)) },
             new() { Villager = "cassius", Title = "A Footnote in Stone", Hat = "scholar_hat", Ask = "My account of the ruins lacks evidence. An amethyst and an old coin would settle two arguments.", Thanks = "Splendid. I shall cite you. Also, have my second best hat.", Needs = Cost(("amethyst", 1), ("ancient_coin", 1)) },
             new() { Villager = "hazel", Title = "Lean Pickings", Hat = "rancher_hat", Ask = "The herd is eating me out of house and home. Wheat and hay would see us through.", Thanks = "Fat and happy, the lot of them. You look like you ride, so here.", Needs = Cost(("wheat", 10), ("hay", 10)) },
             new() { Villager = "tamsin", Title = "Perpetual Something", Hat = "propeller_cap", Ask = "I am THIS close to a machine that does... something. Metal and sap, please!", Thanks = "It spins! I built a smaller one for your head. Do not stand in a strong wind.", Needs = Cost(("iron_bar", 2), ("gold_bar", 1), ("sap", 15)) },
@@ -1351,7 +1356,7 @@ internal sealed class Catalog : ICatalog
             new() { Villager = "ione", Title = "A New Lens", Hat = "stargazer_hat", Ask = "My great glass cracked on the road, and the sky does not wait. Crystal for the lens, copper for the tube and a piece of a star to set it true?", Thanks = "Oh, that is sharp. I can count the rings on things. Take my spare hat, so you remember to look up.", Needs = Cost(("crystal", 2), ("copper_bar", 4), ("star_shard", 2)) },
             new() { Villager = "lark", Title = "A New Set of Strings", Hat = "minstrel_cap", Ask = "Three strings gone and the fourth is thinking about it. Wool to wind them, copper to draw them and sap to hold the bridge. Would you?", Thanks = "Listen to that. Listen! Here, my second cap. Wear it and people will expect a song, so be warned.", Needs = Cost(("wool", 2), ("copper_bar", 3), ("sap", 10)) },
             new() { Villager = "odile", Title = "A Steadier Flame", Hat = "singed_cap", Ask = "My burner has one temperature, which is 'oh no'. Copper for a new throat, a crystal to see the flame through and some wisp dust to coax it blue?", Thanks = "Look. LOOK. It is holding. I have not smelled hair once. Have my spare cap, it has seen things.", Needs = Cost(("copper_bar", 3), ("crystal", 1), ("wisp_dust", 3)) },
-            new() { Villager = "teasel", Title = "Six Dresses by Friday", Hat = "tailor_cap", Ask = "A wedding party has ordered six dresses, and I am out of thread, cloth and any good sense. Cloth to cut, linen to line it and a few poppies to make the ribbon blush?", Thanks = "Oh, that will hang beautifully. Here, my second cap. A tailor should never go out with a bare head and an uneven hem.", Needs = Cost(("cloth", 2), ("linen_bolt", 6), ("poppy", 3)) },
+            new() { Villager = "teasel", Title = "Six Dresses for a Wedding", Hat = "tailor_cap", Ask = "A wedding party has ordered six dresses, and I am out of thread, cloth and any good sense. Cloth to cut, linen to line it and a few poppies to make the ribbon blush?", Thanks = "Oh, that will hang beautifully. Here, my second cap. A tailor should never go out with a bare head and an uneven hem.", Needs = Cost(("cloth", 2), ("linen_bolt", 6), ("poppy", 3)) },
             new() { Villager = "halvard", Title = "Wicks and Brass", Hat = "keeper_cap", Ask = "The old lamp wants new wicks and a good deal of polish. Copper bars for the fittings, fiber for the wicks and sea salt to scour the glass. Would you see to it?", Thanks = "Look at that glass. You could shave in it. Here, my second cap. It has been through a few storms and kept its shape.", Needs = Cost(("copper_bar", 2), ("fiber", 20), ("sea_salt", 3)) },
             new() { Villager = "yarrow", Title = "A Boiler and Clean Linen", Hat = "bath_towel", Ask = "The boiler eats wood by the cartload and the linen cupboard is bare as a bone. Wood for the fire, fiber to weave new towels and a few mineral salts for the water. Could you?", Thanks = "Hot water and clean linen: the whole of my trade, and you have just handed it to me. Take this towel. Everyone should own one good towel.", Needs = Cost(("wood", 40), ("fiber", 20), ("mineral_salts", 3)) },
         ];
@@ -1463,11 +1468,11 @@ internal sealed class Catalog : ICatalog
     /// <inheritdoc />
     public IReadOnlyList<PetInfo> Pets { get; } =
     [
-        new() { Kind = "dog", Name = "Bracken", Price = 1500, Knack = "guards you", HeelX = -1.2f, PorchX = -0.5f, Presents = ["geode", "ancient_coin", "bone", "clay_idol", "wild_mushroom"] },
-        new() { Kind = "cat", Name = "Soot", Price = 1000, Knack = "keeps the crows off", HeelX = 1.2f, PorchX = 1.5f, Presents = ["sardine", "carp", "perch", "shell", "mint_herb"] },
-        new() { Kind = "rabbit", Name = "Thistle", Price = 800, Knack = "noses out wild food on your walks", HeelX = -2.1f, HeelY = 0.9f, PorchX = -0.5f, PorchY = 2.6f, Presents = ["daffodil", "mint_herb", "blackberry", "hazelnut"] },
-        new() { Kind = "parrot", Name = "Mango", Price = 2000, Knack = "wins over the neighbors", HeelX = 2.1f, HeelY = -0.8f, PorchX = 1.5f, PorchY = 2.6f, Presents = ["hazelnut", "coconut", "banana", "blackberry"] },
-        new() { Kind = "turtle", Name = "Pebble", Price = 1200, Knack = "calms the fish on your line", HeelX = 0, HeelY = 1.1f, PorchX = 0.5f, PorchY = 3.5f, Presents = ["shell", "snail", "mussel", "crayfish"] },
+        new() { Kind = "dog", Name = "Bracken", Price = 1500, Knack = "guards you", HeelX = -1.2f, PorchX = -0.5f, Haunts = ["home", "farm", "home"], Presents = ["geode", "ancient_coin", "bone", "clay_idol", "wild_mushroom"] },
+        new() { Kind = "cat", Name = "Soot", Price = 1000, Knack = "leaves fish on the doorstep", HeelX = 1.2f, PorchX = 1.5f, Haunts = ["home", "well", "home"], Presents = ["sardine", "carp", "perch", "shell", "mint_herb"] },
+        new() { Kind = "rabbit", Name = "Thistle", Price = 800, Knack = "noses out wild food on your walks", HeelX = -2.1f, HeelY = 0.9f, PorchX = -0.5f, PorchY = 2.6f, Haunts = ["home", "farm", "home"], Presents = ["daffodil", "mint_herb", "blackberry", "hazelnut"] },
+        new() { Kind = "parrot", Name = "Mango", Price = 2000, Knack = "wins over the neighbors", HeelX = 2.1f, HeelY = -0.8f, PorchX = 1.5f, PorchY = 2.6f, Haunts = ["home", "plaza", "home"], Presents = ["hazelnut", "coconut", "banana", "blackberry"] },
+        new() { Kind = "turtle", Name = "Pebble", Price = 1200, Knack = "calms the fish on your line", HeelX = 0, HeelY = 1.1f, PorchX = 0.5f, PorchY = 3.5f, Haunts = ["home", "pond", "home"], Presents = ["shell", "snail", "mussel", "crayfish"] },
     ];
 
     /// <inheritdoc />
@@ -1490,7 +1495,7 @@ internal sealed class Catalog : ICatalog
     [
         new() { Text = "To whoever fishes this out: we came into the valley with one tent and a sack of seed. It was enough. I hope it still is." },
         new() { Text = "My last tin of bait. I have given up. The carp have won, and I wish you better luck against them.", Gift = "bait", Count = 10 },
-        new() { Text = "Crows only trouble a field of twelve plants or more, and a scarecrow guards four tiles each way. I learned this one beak at a time." },
+        new() { Text = "A field looks lonely without a scarecrow at the end of the rows. Mine has a hat, and a name, and opinions about the weather." },
         new() { Text = "Fish bite sooner in a morning mist. Do not tell Finn I told you. Finn thinks it is a secret of the trade." },
         new() { Text = "I found this in the old ruins and could not say whose face is on it. Perhaps you can.", Gift = "ancient_coin" },
         new() { Text = "The Moonfin lives only in the water of the old ruins. I had it on my line for the length of a song. I still hum the song." },
@@ -1531,11 +1536,11 @@ internal sealed class Catalog : ICatalog
         new() { Villager = "wren", Knack = CompanionKnack.Forage, Help = "Wren has sharp eyes, and gathers wild things into your pack.", Joins = "A long walk. Good. I need one.", Leaves = "The dogs will want their supper." },
         new() { Villager = "orrin", Knack = CompanionKnack.Stone, Help = "Orrin shows you where to strike: rocks give up more.", Joins = "Slow and steady. Mind you keep up with slow.", Leaves = "These old knees say that will do." },
         new() { Villager = "samira", Knack = CompanionKnack.Guard, Help = "Samira has guarded caravans, and sees off what comes close.", Joins = "A road and good company. What more is there?", Leaves = "Until the next road." },
-        new() { Villager = "ione", Knack = CompanionKnack.Study, Help = "Ione teaches you to notice, and what you practice sticks better.", Joins = "By daylight? Well. For you.", Leaves = "The first stars are mine." },
+        new() { Villager = "ione", Knack = CompanionKnack.Study, Help = "Ione teaches you to notice, and what you practice sticks better.", Joins = "Out in the open air? Well. For you.", Leaves = "The first stars are mine." },
         new() { Villager = "lark", Knack = CompanionKnack.Lull, Help = "Lark hums as you walk, and a monster that comes close nods off.", Joins = "A walking song, then!", Leaves = "The next verse is waiting for me." },
         new() { Villager = "odile", Knack = CompanionKnack.Distill, Help = "Odile tops up whatever you drink, so brews taken along the way last half as long again.", Joins = "A field trial! Wait, my spare flasks.", Leaves = "I left something on a low flame. Probably." },
         new() { Villager = "teasel", Knack = CompanionKnack.Forage, Help = "Teasel has an eye for anything that might take a dye, and gathers wild things into your pack.", Joins = "Out of doors? In these shoes? ...Give me a moment to change them.", Leaves = "My thread is tangled. It is always tangled." },
-        new() { Villager = "halvard", Knack = CompanionKnack.Lantern, Help = "Halvard walks with his lantern lit: monsters hurt you a fifth less after dark and underground.", Joins = "Dusk is my hour. Let me fetch the lantern.", Leaves = "Tonight's lamp will not trim itself." },
+        new() { Villager = "halvard", Knack = CompanionKnack.Lantern, Help = "Halvard walks with his lantern lit: monsters hurt you a fifth less in the evening and underground.", Joins = "Let me fetch the lantern. Somewhere it is always wanted.", Leaves = "Tonight's lamp will not trim itself." },
         new() { Villager = "yarrow", Knack = CompanionKnack.Kettle, Help = "Yarrow carries a kettle of barley tea and pours you a cup when you are worn out or hurt: up to twice a day.", Joins = "Fresh air! Let me fill the flask first.", Leaves = "The boiler will not stoke itself. Mind how you go." },
     ];
 
@@ -1578,11 +1583,11 @@ internal sealed class Catalog : ICatalog
     /// <inheritdoc />
     public IReadOnlyList<BrewInfo> Brews { get; } =
     [
-        new() { Id = "wellspring_cordial", Effect = BrewKind.Wellspring, Ingredients = ["wild_mushroom", "mint_herb"], Description = "Energy trickles back to you, 3 every ten minutes.", Teacher = "odile", Hearts = 2, Riddle = "Something that comes up in the dark and something that cools the tongue. Tiredness cannot stand the pair." },
+        new() { Id = "wellspring_cordial", Effect = BrewKind.Wellspring, Ingredients = ["wild_mushroom", "mint_herb"], Description = "A good dose of energy comes back to you each time the day moves on.", Teacher = "odile", Hearts = 2, Riddle = "Something that comes up in the dark and something that cools the tongue. Tiredness cannot stand the pair." },
         new() { Id = "quicksilver_tonic", Effect = BrewKind.Quicksilver, Ingredients = ["coffee", "bat_wing"], Description = "Your feet hardly touch the ground.", Teacher = "odile", Hearts = 3, Riddle = "What keeps a farmer awake, shaken up with something that never flies in a straight line." },
         new() { Id = "stoneskin_brew", Effect = BrewKind.Stoneskin, Ingredients = ["bone", "boar_hide"], Description = "Blows hurt you a third less.", Teacher = "odile", Hearts = 3, Riddle = "What holds a body up and what keeps the weather off it, both off something that meant you harm." },
         new() { Id = "lure_philtre", Effect = BrewKind.Lure, Ingredients = ["slime_gel", "shell"], Description = "Fish bite twice as soon.", Teacher = "odile", Hearts = 4, Riddle = "Fish are fools for a thing that wobbles. Give it the empty house of somebody from the water." },
-        new() { Id = "gillwater", Effect = BrewKind.Gills, Ingredients = ["toad_skin", "seaweed"], Description = "A breath lasts you twice as long under the sea.", Teacher = "odile", Hearts = 4, Riddle = "One who breathes through their coat, and a green thing that went under the sea and did not mind." },
+        new() { Id = "gillwater", Effect = BrewKind.Gills, Ingredients = ["toad_skin", "seaweed"], Description = "You swim almost as fast as you walk under the sea.", Teacher = "odile", Hearts = 4, Riddle = "One who breathes through their coat, and a green thing that went under the sea and did not mind." },
         new() { Id = "fortune_draught", Effect = BrewKind.Fortune, Ingredients = ["glowcap", "topaz", "blackberry"], Description = "Luck is with you: monsters, ore veins and wild finds often give extra.", Teacher = "odile", Hearts = 5, Riddle = "Three: a light that grows, a yellow stone, and the sweetest thing a thorn guards." },
         new() { Id = "coldfire_tonic", Effect = BrewKind.Coldfire, Ingredients = ["snow_flower", "wisp_dust"], Description = "Quenching lava takes next to no effort.", Teacher = "odile", Hearts = 6, Riddle = "A bloom that opens in the cold, and what is left of a light that gives no heat." },
         new() { Id = "ogre_brew", Effect = BrewKind.Ogre, Ingredients = ["garlic", "boar_hide", "ruby"], Description = "Your blows and arrows land much harder.", Teacher = "odile", Hearts = 8, Riddle = "Three: breath that clears a room, the coat off something that charges, and a red stone." },
@@ -1592,7 +1597,7 @@ internal sealed class Catalog : ICatalog
     public IReadOnlyList<SongInfo> Songs { get; } =
     [
         new() { Id = "homeward", Name = "Homeward Tune", Teacher = "lark", Hearts = 1, Effect = "Carries you home." },
-        new() { Id = "strider", Name = "Strider's Reel", Teacher = "lark", Hearts = 2, Effect = "You walk faster for three hours." },
+        new() { Id = "strider", Name = "Strider's Reel", Teacher = "lark", Hearts = 2, Effect = "You walk faster for the rest of this part of the day and the next." },
         new() { Id = "furrow", Name = "Furrow Song", Teacher = "lark", Hearts = 3, Effect = "Waters every thirsty crop around you." },
         new() { Id = "lullaby", Name = "Cradle Lullaby", Teacher = "lark", Hearts = 4, Effect = "Monsters nearby fall asleep for a while, the great ones only briefly." },
         new() { Id = "herding", Name = "Herding Call", Teacher = "lark", Hearts = 6, Effect = "On the farm, every animal feels petted, and so do the pets there." },
@@ -1665,6 +1670,18 @@ internal sealed class Catalog : ICatalog
 
     /// <inheritdoc />
     public IReadOnlyDictionary<string, int> Fuels { get; } = new Dictionary<string, int> { ["lamp_oil"] = 1, ["coal"] = 2, ["sap"] = 10 };
+
+    /// <inheritdoc />
+    public IReadOnlyList<WeatherLine> WeatherLines { get; } =
+    [
+        new(Weather.Rain, "Wet one today. Good for the fields, at least."),
+        new(Weather.Rain, "Mind the puddles. They are deeper than they look."),
+        new(Weather.Rain, "Nothing smells like the valley after rain."),
+        new(Weather.Storm, "That thunder rattled my teacups. Stay near a roof."),
+        new(Weather.Storm, "A proper storm. Best watched from indoors, I think."),
+        new(Weather.Snow, "Snow! The whole valley sounds hushed."),
+        new(Weather.Snow, "Cold enough to see my breath. Keep your hands warm."),
+    ];
 
     /// <inheritdoc />
     public IReadOnlyList<string> LanternLines { get; } =
@@ -1783,22 +1800,22 @@ internal sealed class Catalog : ICatalog
     /// <inheritdoc />
     public IReadOnlyList<BirdInfo> Birds { get; } =
     [
-        new() { Id = "sparrow", Name = "Sparrow", Seasons = [Season.Spring, Season.Summer, Season.Fall, Season.Winter], Maps = ["settlement", "forest", "river", "highlands", "marsh", "coast"], Diet = ["birdseed", "wheat", "oats", "corn"], Hint = "Any seed will do for the commonest of them.", Until = 1200, Weight = 30 },
+        new() { Id = "sparrow", Name = "Sparrow", Seasons = [Season.Spring, Season.Summer, Season.Fall, Season.Winter], Maps = ["settlement", "forest", "river", "highlands", "marsh", "coast"], Diet = ["birdseed", "wheat", "oats", "corn"], Hint = "Any seed will do for the commonest of them.", Phases = [DayPhase.Morning, DayPhase.Afternoon, DayPhase.Evening], Weight = 30 },
         new() { Id = "robin", Name = "Robin", Seasons = [Season.Spring, Season.Summer, Season.Fall], Maps = ["settlement", "forest", "river"], Diet = ["birdseed", "blackberry", "blueberry"], Hint = "It likes a splash with its berries.", Bath = true, Weight = 20 },
         new() { Id = "chickadee", Name = "Chickadee", Seasons = [Season.Winter, Season.Spring], Maps = ["settlement", "forest", "highlands"], Diet = ["birdseed", "sunflower", "pine_nut"], Hint = "A small cheerful bird of the cold months.", Weight = 20 },
         new() { Id = "goldfinch", Name = "Goldfinch", Seasons = [Season.Summer, Season.Fall], Maps = ["settlement", "forest", "highlands"], Diet = ["sunflower", "birdseed"], Hint = "Yellow as the flower it comes for.", Weight = 15 },
         new() { Id = "cardinal", Name = "Cardinal", Seasons = [Season.Fall, Season.Winter], Maps = ["settlement", "forest"], Diet = ["sunflower", "corn"], Hint = "A bright red flash against the snow.", Weight = 12 },
         new() { Id = "blue_jay", Name = "Blue Jay", Seasons = [Season.Spring, Season.Summer, Season.Fall, Season.Winter], Maps = ["settlement", "forest", "highlands"], Diet = ["corn", "wheat", "hazelnut"], Hint = "Loud, and fond of the bigger grains and nuts.", Weight = 10 },
         new() { Id = "bluebird", Name = "Bluebird", Seasons = [Season.Spring, Season.Summer], Maps = ["settlement", "forest", "highlands"], Diet = ["blueberry", "birdseed"], Hint = "Shy, and only where there is water to bathe in.", Bath = true, Weight = 8 },
-        new() { Id = "hummingbird", Name = "Hummingbird", Seasons = [Season.Spring, Season.Summer], Maps = ["settlement", "forest", "river"], Diet = ["honey"], Hint = "Something sweet, and a quiet part of the day.", From = 480, Until = 1020, Weight = 6 },
+        new() { Id = "hummingbird", Name = "Hummingbird", Seasons = [Season.Spring, Season.Summer], Maps = ["settlement", "forest", "river"], Diet = ["honey"], Hint = "Something sweet, and a quiet part of the day.", Weight = 6 },
         new() { Id = "oriole", Name = "Oriole", Seasons = [Season.Summer], Maps = ["settlement", "forest"], Diet = ["blueberry", "melon", "grape"], Hint = "A summer visitor with a taste for soft fruit.", Weight = 6 },
         new() { Id = "waxwing", Name = "Waxwing", Seasons = [Season.Fall, Season.Winter], Maps = ["settlement", "forest", "highlands"], Diet = ["cranberry", "blueberry", "holly"], Hint = "Comes for berries once the cold sets in.", Weight = 6 },
         new() { Id = "woodpecker", Name = "Woodpecker", Seasons = [Season.Spring, Season.Summer, Season.Fall, Season.Winter], Maps = ["forest", "river", "ruins"], Diet = ["birdseed", "hazelnut", "sap"], Hint = "Only where the trees stand thick.", Weight = 10 },
         new() { Id = "snow_bunting", Name = "Snow Bunting", Seasons = [Season.Winter], Maps = ["highlands", "frostpeak"], Diet = ["birdseed", "pine_nut", "oats"], Hint = "White on white, high where the snow lies.", Weight = 15 },
         new() { Id = "gull", Name = "Gull", Seasons = [Season.Spring, Season.Summer, Season.Fall, Season.Winter], Maps = ["coast", "isle"], Diet = ["shell", "seaweed", "birdseed"], Hint = "It keeps to the shore and eats what the tide leaves.", Weight = 20 },
         new() { Id = "parrot", Name = "Parrot", Seasons = [Season.Spring, Season.Summer, Season.Fall, Season.Winter], Maps = ["isle"], Diet = ["banana", "pineapple"], Hint = "A loud one, from somewhere warm and far.", Weight = 20 },
-        new() { Id = "roadrunner", Name = "Roadrunner", Seasons = [Season.Spring, Season.Summer, Season.Fall, Season.Winter], Maps = ["dunes"], Diet = ["cactus_fruit", "birdseed"], Hint = "It never lands for long, out in the sand.", Until = 1080, Weight = 15 },
-        new() { Id = "owl", Name = "Barn Owl", Seasons = [Season.Spring, Season.Summer, Season.Fall, Season.Winter], Maps = ["settlement", "forest"], Diet = ["egg"], Hint = "Only after dark, and for something from the henhouse.", From = 1200, Until = 1560, Weight = 4 },
+        new() { Id = "roadrunner", Name = "Roadrunner", Seasons = [Season.Spring, Season.Summer, Season.Fall, Season.Winter], Maps = ["dunes"], Diet = ["cactus_fruit", "birdseed"], Hint = "It never lands for long, out in the sand.", Weight = 15 },
+        new() { Id = "owl", Name = "Barn Owl", Seasons = [Season.Spring, Season.Summer, Season.Fall, Season.Winter], Maps = ["settlement", "forest"], Diet = ["egg"], Hint = "Only in the evening, and for something from the henhouse.", Phases = [DayPhase.Evening], Weight = 4 },
     ];
 
     /// <inheritdoc />
@@ -2096,7 +2113,7 @@ internal sealed class Catalog : ICatalog
             Hearts = 2,
             Line = "I named a star once. A very small one. I put my sister's name on the chart in ink and never told her, because by then we weren't speaking.",
             Warm = "Show me which one, tonight.",
-            WarmReply = "Low in the east, after eight. You'll need patience. It isn't showy. Neither was she, until she was cross.",
+            WarmReply = "Low in the east, once the evening comes on. You'll need patience. It isn't showy. Neither was she, until she was cross.",
             Plain = "Can you just name them like that?",
             PlainReply = "Officially? Not in the slightest. The sky has never once complained.",
         },
@@ -2302,6 +2319,20 @@ internal sealed class Catalog : ICatalog
                 Loved = ["pumpkin_pie", "iron_bar", "berry_tart"], Liked = ["wood", "bread", "sap", "salad", "ale", "omelet", "apple"], Disliked = ["slime_gel", "old_boot", "bat_wing"],
                 Stock = [Sells("wood", 10), Sells("stone", 20), Sells("fence", 12), Sells("red_rug", 100), Sells("armchair", 150), Sells("floor_lamp", 180), Sells("dining_table", 220), Sells("bookshelf", 260)],
                 Lines = ["Measure twice, cut once. Then measure again, because I never trust myself.", "That tent of yours has character. A roof would have more.", "Good timber out here. I could live in a place like this.", "If you hear hammering at dawn, that is me. Sorry in advance."],
+                Routine =
+                [
+                    new(DayPhase.Morning, "work", "sawing and sanding at the workshop"),
+                    new(DayPhase.Afternoon, "plaza", "measuring up the benches on the plaza"),
+                    new(DayPhase.Afternoon, "forest_edge", "choosing timber at the forest edge"),
+                    new(DayPhase.Evening, "tavern", "sketching plans over a cider"),
+                    new(DayPhase.Evening, "home", "whittling by the window"),
+                ],
+                Greetings =
+                [
+                    new(DayPhase.Morning, "Morning. The sawdust is still settling, so mind where you stand."),
+                    new(DayPhase.Afternoon, "Afternoon already? The planks and I have been getting along."),
+                    new(DayPhase.Evening, "Evening, friend. Tools down, cider up. That is my rule."),
+                ],
                 BirthSeason = Season.Fall,
                 BirthDay = 6,
                 Presents = [new("wood", 50), new("bench", 2), new("lamp_post", 2)],
@@ -2316,6 +2347,20 @@ internal sealed class Catalog : ICatalog
                 Loved = ["cauliflower", "strawberry", "pumpkin", "melon"], Liked = ["daffodil", "parsnip", "blueberry", "salad", "cherry", "ladybug", "jam_strawberry", "honey", "sunflower", "carrot", "tulip", "sunflower_honey", "tulip_honey", "pineapple", "lemonade", "cucumber", "poppy", "pansy", "flame_tulip", "dusk_sunflower", "oat_cookies"], Disliked = ["stone", "coal", "bone"],
                 Stock = [Sells("parsnip_seeds", 20), Sells("potato_seeds", 45), Sells("cauliflower_seeds", 80), Sells("strawberry_seeds", 100), Sells("tomato_seeds", 60), Sells("blueberry_seeds", 90), Sells("wheat_seeds", 15), Sells("corn_seeds", 100), Sells("pumpkin_seeds", 100), Sells("winterroot_seeds", 40), Sells("radish_seeds", 30), Sells("garlic_seeds", 40), Sells("carrot_seeds", 25), Sells("sunflower_seeds", 110), Sells("onion_seeds", 40), Sells("beet_seeds", 55), Sells("kale_seeds", 60), Sells("melon_seeds", 90), Sells("pepper_seeds", 50), Sells("eggplant_seeds", 45), Sells("cranberry_seeds", 120), Sells("grape_seeds", 90), Sells("frost_cabbage_seeds", 70), Sells("fertilizer", 20), Sells("birdseed", 8), Sells("cherry_sapling", 800), Sells("peach_sapling", 1100), Sells("orange_sapling", 900, 2), Sells("apple_sapling", 900), Sells("apricot_sapling", 850), Sells("plum_sapling", 900), Sells("pomegranate_sapling", 1400, 2), Sells("lemon_sapling", 1000, 2), Sells("olive_sapling", 950, 2), Sells("tea_sapling", 900), Sells("bouquet", 200), Sells("net", 150), Sells("potted_fern", 90), Sells("coffee_seeds", 150), Sells("hops_seeds", 80), Sells("tulip_seeds", 30), Sells("rice_seeds", 35), Sells("lavender_seeds", 90), Sells("mulch", 15), Sells("bone_meal", 60), Sells("oats_seeds", 20), Sells("cucumber_seeds", 55), Sells("yam_seeds", 65), Sells("rye_seeds", 35), Sells("poppy_seeds", 40), Sells("aster_seeds", 50), Sells("pansy_seeds", 45)],
                 Lines = ["Did you water them today? They can tell, you know.", "I named your parsnips. I hope that is all right.", "Rain is just the sky doing my chores for me.", "One day this whole valley will smell like strawberries."],
+                Routine =
+                [
+                    new(DayPhase.Morning, "farm", "talking encouragingly to the crops"),
+                    new(DayPhase.Morning, "work", "sorting seed packets"),
+                    new(DayPhase.Afternoon, "market", "selling seeds at the market"),
+                    new(DayPhase.Evening, "well", "swapping gossip at the well"),
+                    new(DayPhase.Evening, "home", "potting seedlings on the sill"),
+                ],
+                Greetings =
+                [
+                    new(DayPhase.Morning, "Good morning! The sprouts say hello. I told them you would come."),
+                    new(DayPhase.Afternoon, "Afternoon! Have you seen the sunflowers lean toward the road? They are showing off."),
+                    new(DayPhase.Evening, "Evening! Everything is tucked in except me. Sit a moment."),
+                ],
                 BirthSeason = Season.Spring,
                 BirthDay = 8,
                 Presents = [new("fertilizer", 10), new("peach_sapling", 1), new("sprinkler", 3)],
@@ -2330,6 +2375,20 @@ internal sealed class Catalog : ICatalog
                 Loved = ["gold_bar", "crystal", "fish_stew"], Liked = ["copper_bar", "iron_bar", "coal", "bread", "ale", "amethyst", "topaz", "geode", "onion", "pale_ale", "obsidian"], Disliked = ["daffodil", "salad"],
                 Stock = [Sells("coal", 40), Sells("copper_ore", 25), Sells("iron_ore", 60, 3), Sells("torch", 15), Sells("bomb", 60), Sells("firework", 50), Sells("war_hammer", 1500)],
                 Lines = ["Hm. You again. Good.", "A dull tool is an insult to the arm that swings it.", "The forge is hot. State your business.", "Stone does not lie. People could learn from stone."],
+                Routine =
+                [
+                    new(DayPhase.Morning, "work", "hammering at the forge"),
+                    new(DayPhase.Afternoon, "work", "working iron at the forge"),
+                    new(DayPhase.Afternoon, "mine_entrance", "picking over ore by the mine entrance"),
+                    new(DayPhase.Evening, "tavern", "cooling off with an ale"),
+                    new(DayPhase.Evening, "home", "scribbling a poem nobody will see"),
+                ],
+                Greetings =
+                [
+                    new(DayPhase.Morning, "Morning. The forge is warming and so am I. Slowly."),
+                    new(DayPhase.Afternoon, "Afternoon. Iron is honest work. Say what you need."),
+                    new(DayPhase.Evening, "Evening. The fire is low and so is my temper. Pleasant, then."),
+                ],
                 BirthSeason = Season.Winter,
                 BirthDay = 3,
                 Presents = [new("coal", 10), new("bomb", 5), new("gold_bar", 2)],
@@ -2344,6 +2403,20 @@ internal sealed class Catalog : ICatalog
                 Loved = ["boar_hide", "pumpkin_pie", "golem_core"], Liked = ["bread", "health_potion", "bone", "blackberry", "cheese", "emerald", "silver_ring", "borscht", "deviled_eggs"], Disliked = ["bouquet", "daffodil", "berry_tart"],
                 Stock = [Sells("sword", 150), Sells("bow", 600), Sells("arrow", 40, count: 10), Sells("health_potion", 150), Sells("bread", 60), Sells("spear", 900)],
                 Lines = ["Keep your sword where you can reach it.", "Forest was quiet last night. I do not like quiet.", "You fight like someone who has only fought slimes.", "I checked the perimeter. Twice."],
+                Routine =
+                [
+                    new(DayPhase.Morning, "forest_edge", "walking the perimeter"),
+                    new(DayPhase.Afternoon, "ruins_gate", "watching the ruins gate"),
+                    new(DayPhase.Afternoon, "plaza", "keeping an eye on the plaza"),
+                    new(DayPhase.Evening, "board", "reading the board for trouble"),
+                    new(DayPhase.Evening, "home", "oiling a bowstring"),
+                ],
+                Greetings =
+                [
+                    new(DayPhase.Morning, "Morning. Nothing came through the night. That is the best report there is."),
+                    new(DayPhase.Afternoon, "Afternoon. Quiet watch so far. I intend to keep it so."),
+                    new(DayPhase.Evening, "Evening. Lamps lit, gate watched. Walk safe."),
+                ],
                 BirthSeason = Season.Fall,
                 BirthDay = 21,
                 Presents = [new("health_potion", 3), new("bomb", 5), new("ruby_ring", 1)],
@@ -2358,6 +2431,20 @@ internal sealed class Catalog : ICatalog
                 Loved = ["legend_fish", "catfish", "mushroom_soup"], Liked = ["carp", "trout", "salmon", "bass", "shell", "tuna", "coconut", "old_compass", "cricket", "dragonfly", "koi", "water_strider", "clownfish", "parrotfish", "marlin"], Disliked = ["iron_bar", "bone"],
                 Stock = [Sells("spinner", 600), Sells("cork_bobber", 800), Sells("treasure_hook", 1500), Sells("bait", 5), Sells("fish_stew", 300, 3), Sells("crab_pot", 250), Sells("aquarium", 600)],
                 Lines = ["The river was talking this morning. Mostly about carp.", "I once caught a trout so big it caught me back.", "No rush. The fish are not in one.", "Patience is just napping with a purpose."],
+                Routine =
+                [
+                    new(DayPhase.Morning, "pond", "fishing the pond at first light"),
+                    new(DayPhase.Afternoon, "river_path", "trying his luck along the river"),
+                    new(DayPhase.Afternoon, "pond", "dozing over a fishing line"),
+                    new(DayPhase.Evening, "pond", "making one last cast"),
+                    new(DayPhase.Evening, "home", "mending a net"),
+                ],
+                Greetings =
+                [
+                    new(DayPhase.Morning, "Morning! The water was like glass at first light. Perfect for a lie about fish."),
+                    new(DayPhase.Afternoon, "Afternoon. The fish are napping, which means I should be too."),
+                    new(DayPhase.Evening, "Evening. Last cast of the day, and it is always the big one. Always in my head."),
+                ],
                 BirthSeason = Season.Summer,
                 BirthDay = 5,
                 Presents = [new("bait", 20), new("crab_pot", 2), new("fish_smoker", 1)],
@@ -2372,6 +2459,20 @@ internal sealed class Catalog : ICatalog
                 Loved = ["glowcap", "snow_flower", "wisp_dust"], Liked = ["mint_herb", "wild_mushroom", "daffodil", "blackberry", "honey", "hazelnut", "star_shard", "coral", "edelweiss", "tea_set", "garlic", "firefly", "lotus", "bog_myrtle", "damselfly", "lavender", "lavender_honey", "green_tea", "poppy", "aster", "star_poppy", "moon_aster"], Disliked = ["boar_hide", "coal", "bat_wing"],
                 Stock = [Sells("health_potion", 120), Sells("energy_tonic", 120), Sells("mint_herb", 70)],
                 Lines = ["You smell of mine dust. Chew some mint.", "The forest gives to those who do not grab.", "I was just listening to the moss.", "Rest is also medicine. I prescribe it."],
+                Routine =
+                [
+                    new(DayPhase.Morning, "forest_edge", "gathering herbs at the forest edge"),
+                    new(DayPhase.Morning, "work", "hanging bundles to dry at her door"),
+                    new(DayPhase.Afternoon, "work", "grinding a tonic"),
+                    new(DayPhase.Evening, "well", "watching the dusk from the well"),
+                    new(DayPhase.Evening, "home", "brewing tea and saying little"),
+                ],
+                Greetings =
+                [
+                    new(DayPhase.Morning, "Morning. The dew is still on the sage. It is best before anyone steps in it."),
+                    new(DayPhase.Afternoon, "Afternoon. Everything is open now: flowers, leaves, secrets."),
+                    new(DayPhase.Evening, "Evening. The night-bloomers are waking. Listen. You can almost hear them."),
+                ],
                 BirthSeason = Season.Spring,
                 BirthDay = 22,
                 Presents = [new("energy_tonic", 3), new("glowcap", 3), new("amethyst_ring", 1)],
@@ -2386,6 +2487,20 @@ internal sealed class Catalog : ICatalog
                 Loved = ["pumpkin_pie", "legend_fish", "cauliflower"], Liked = ["blackberry", "tomato", "wild_mushroom", "eel", "wheat", "cheese", "wine_grape", "pizza", "garlic_bread", "cloudberry_jam", "rice_pudding", "truffle_pasta", "pineapple", "banana_bread", "pineapple_smoothie", "nest_noodles", "lemon", "olive_oil", "flour", "yam_pie", "poppy_cake", "cucumber_sandwich"], Disliked = ["slime_gel", "old_boot", "sap"],
                 Stock = [Sells("bread", 50), Sells("mushroom_soup", 220), Sells("berry_tart", 260), Sells("lantern_pendant", 2500), Sells("easel", 400), Sells("piano", 1500), Sells("party_hat", 300)],
                 Lines = ["Sit! Eat! Tell me everything.", "I heard something about you. All good. Mostly.", "A town is not a town until someone burns a pie in it.", "You look thin. That is an emergency."],
+                Routine =
+                [
+                    new(DayPhase.Morning, "work", "airing the inn and starting the bread"),
+                    new(DayPhase.Afternoon, "market", "choosing provisions at the market"),
+                    new(DayPhase.Afternoon, "work", "stirring the supper pot"),
+                    new(DayPhase.Evening, "tavern", "running the supper room"),
+                    new(DayPhase.Evening, "home", "counting the tips"),
+                ],
+                Greetings =
+                [
+                    new(DayPhase.Morning, "Morning, dear! The bread is rising and so is my curiosity. What is your news?"),
+                    new(DayPhase.Afternoon, "Afternoon! Someone told me something about you. No, I will not say who."),
+                    new(DayPhase.Evening, "Evening! Pull up a chair, the stove is on and the gossip is hot."),
+                ],
                 BirthSeason = Season.Summer,
                 BirthDay = 19,
                 Presents = [new("bread", 5), new("pizza", 3), new("cheesecake", 2)],
@@ -2399,7 +2514,21 @@ internal sealed class Catalog : ICatalog
                 ArrivalHint = "Reach the fifth floor of the mine.",
                 Loved = ["crystal", "golem_core", "legend_fish"], Liked = ["gold_bar", "energy_tonic", "glowcap", "salad", "fossil", "rune_tablet", "diamond", "geode", "star_shard", "stag_beetle", "coffee_cup", "tiki_charm", "atlas_moth", "green_tea", "fire_opal"], Disliked = ["fiber", "old_boot", "boar_hide"],
                 Stock = [Sells("crystal", 400, 4), Sells("energy_tonic", 140), Sells("lantern_pendant", 2000), Sells("globe", 500)],
-                Lines = ["Extraordinary! A completely ordinary pebble. Look at it.", "The ruins hummed in B flat at midnight. Troubling.", "I have been rude to the academy in a very long letter.", "Do you ever feel the ground is remembering something?"],
+                Lines = ["Extraordinary! A completely ordinary pebble. Look at it.", "The ruins hummed in B flat last night. Troubling.", "I have been rude to the academy in a very long letter.", "Do you ever feel the ground is remembering something?"],
+                Routine =
+                [
+                    new(DayPhase.Morning, "work", "copying notes in his best handwriting"),
+                    new(DayPhase.Afternoon, "ruins_gate", "sketching the ruins gate"),
+                    new(DayPhase.Afternoon, "plaza", "lecturing a patient bench"),
+                    new(DayPhase.Evening, "tavern", "debating anyone who will listen"),
+                    new(DayPhase.Evening, "home", "reading by lamplight"),
+                ],
+                Greetings =
+                [
+                    new(DayPhase.Morning, "Good morning. My handwriting is at its best early. Observe."),
+                    new(DayPhase.Afternoon, "Good afternoon. I have been staring at a pebble, which is not as dull as it sounds."),
+                    new(DayPhase.Evening, "Good evening. Lamplight makes every page look like treasure."),
+                ],
                 BirthSeason = Season.Winter,
                 BirthDay = 24,
                 Presents = [new("amethyst", 2), new("topaz_ring", 1), new("diamond", 1)],
@@ -2414,6 +2543,20 @@ internal sealed class Catalog : ICatalog
                 Loved = ["cheesecake", "large_milk", "apple"], Liked = ["egg", "milk", "cheese", "omelet", "mayonnaise", "wheat", "kale", "carrot", "goat_cheese", "goat_milk", "banana", "quail_egg", "fleece", "oats", "cornbread"], Disliked = ["bat_wing", "slime_gel", "bone"],
                 Stock = [Sells("hay", 10), Sells("milk", 600), Sells("egg", 200), Sells("hay_bale", 60)],
                 Lines = ["The hens were up before me. Show-offs.", "A cow remembers who was kind to her. So do I.", "Smell that? No, the grass. Mostly the grass.", "If the sun is out they will feed themselves. Rain, you bring the hay."],
+                Routine =
+                [
+                    new(DayPhase.Morning, "ranch", "feeding the animals at the ranch"),
+                    new(DayPhase.Afternoon, "ranch", "milking and mucking out"),
+                    new(DayPhase.Afternoon, "market", "selling eggs at the market"),
+                    new(DayPhase.Evening, "ranch", "doing the evening feed"),
+                    new(DayPhase.Evening, "home", "turning in early"),
+                ],
+                Greetings =
+                [
+                    new(DayPhase.Morning, "Morning! Up with the hens, as ever. Well, before the hens."),
+                    new(DayPhase.Afternoon, "Afternoon. The herd is grazing and I am leaning on a fence. Best part of the job."),
+                    new(DayPhase.Evening, "Evening. Last feed done. My boots and I are about to be useless."),
+                ],
                 BirthSeason = Season.Spring,
                 BirthDay = 17,
                 Presents = [new("hay", 20), new("cheese", 3), new("hay_bale", 4)],
@@ -2428,6 +2571,20 @@ internal sealed class Catalog : ICatalog
                 Loved = ["old_compass", "cloth", "iron_bar"], Liked = ["copper_bar", "honey", "topaz", "ale", "fossil", "star_shard", "coal", "angora_cloth", "truffle_oil", "alpaca_cloth"], Disliked = ["fiber", "old_boot", "seaweed"],
                 Stock = [Sells("copper_bar", 150), Sells("coal", 45), Sells("preserves_jar", 900), Sells("keg", 1200, 3), Sells("grandfather_clock", 900)],
                 Lines = ["Do not touch the lever. Any of the levers.", "Fermentation is just machinery that is very small.", "I slept! On a chair, but I slept.", "Everything is a prototype if you are brave enough."],
+                Routine =
+                [
+                    new(DayPhase.Morning, "work", "taking a clock apart"),
+                    new(DayPhase.Afternoon, "market", "hunting for spare parts at the market"),
+                    new(DayPhase.Afternoon, "well", "testing a pump at the well"),
+                    new(DayPhase.Evening, "plaza", "showing off an invention"),
+                    new(DayPhase.Evening, "home", "tinkering and forgetting dinner"),
+                ],
+                Greetings =
+                [
+                    new(DayPhase.Morning, "Morning! I may have forgotten breakfast. Again. Do you have a biscuit?"),
+                    new(DayPhase.Afternoon, "Afternoon! Only one small explosion so far. That counts as a quiet day."),
+                    new(DayPhase.Evening, "Evening! Is it evening? I have been so busy. Oh, good, it is."),
+                ],
                 BirthSeason = Season.Summer,
                 BirthDay = 26,
                 Presents = [new("keg", 1), new("tapper", 2), new("seed_maker", 2)],
@@ -2442,6 +2599,20 @@ internal sealed class Catalog : ICatalog
                 Loved = ["borscht", "large_egg", "edelweiss"], Liked = ["egg", "milk", "bone", "bread", "carrot_cake", "maple_syrup", "quail_egg", "lemon_tart"], Disliked = ["coal", "pufferfish"],
                 Stock = [Sells("hay", 12), Sells("signpost", 30), Sells("hay_bale", 55), Sells("health_potion", 140)],
                 Lines = ["Sit. Not you. Well, you can too.", "A dog knows who is lonely. Pay attention to where it lies down.", "The cat says you are acceptable. High praise.", "Pet them every day. They count."],
+                Routine =
+                [
+                    new(DayPhase.Morning, "ranch", "walking the dogs at the ranch"),
+                    new(DayPhase.Afternoon, "farm", "exercising the dogs along the farm path"),
+                    new(DayPhase.Afternoon, "forest_edge", "letting the dogs run at the forest edge"),
+                    new(DayPhase.Evening, "pond", "sitting by the pond with a sleepy dog"),
+                    new(DayPhase.Evening, "home", "brushing a drowsy dog"),
+                ],
+                Greetings =
+                [
+                    new(DayPhase.Morning, "Morning. The dogs have been up for hours. I envy them."),
+                    new(DayPhase.Afternoon, "Afternoon. Everyone is fed and brushed. Stay and watch them be adorable."),
+                    new(DayPhase.Evening, "Evening. They settle fast after dusk. I wish I did."),
+                ],
                 BirthSeason = Season.Fall,
                 BirthDay = 11,
                 Presents = [new("hay", 15), new("health_potion", 3), new("carrot_cake", 3)],
@@ -2456,6 +2627,20 @@ internal sealed class Catalog : ICatalog
                 Loved = ["grilled_char", "emerald", "gold_bar"], Liked = ["stone", "iron_bar", "kale_soup", "ale", "onion", "edelweiss", "cloudberry_jam", "rye_bread", "yam", "obsidian"], Disliked = ["daffodil", "jam_strawberry", "bat_wing"],
                 Stock = [Sells("stone", 18), Sells("geode", 150), Sells("iron_ore", 55), Sells("path_stone", 6), Sells("gravel_path", 6), Sells("stone_wall", 12), Sells("bomb", 55), Sells("banner", 150)],
                 Lines = ["Stone remembers every boot. Mind yours.", "Weather coming. My knee has opinions.", "Hand me a geode and twenty-five coins, and we shall see what the mountain hid.", "Forty years ago I laid that road. Badly, in places."],
+                Routine =
+                [
+                    new(DayPhase.Morning, "mine_entrance", "tapping the stone at the mine entrance"),
+                    new(DayPhase.Afternoon, "work", "dressing stone in his yard"),
+                    new(DayPhase.Afternoon, "plaza", "tapping the paving on the plaza"),
+                    new(DayPhase.Evening, "tavern", "grumbling cheerfully about roads"),
+                    new(DayPhase.Evening, "home", "dozing in his chair"),
+                ],
+                Greetings =
+                [
+                    new(DayPhase.Morning, "Morning. Stone is coldest at first light. So am I, until the tea."),
+                    new(DayPhase.Afternoon, "Afternoon. The sun is on the rocks. A good time to be old."),
+                    new(DayPhase.Evening, "Evening. A day's work, a rock well placed. That is plenty."),
+                ],
                 BirthSeason = Season.Winter,
                 BirthDay = 16,
                 Presents = [new("geode", 3), new("bomb", 5), new("emerald", 2)],
@@ -2470,6 +2655,20 @@ internal sealed class Catalog : ICatalog
                 Loved = ["desert_rose", "sunfruit", "coffee_cup", "black_pearl"], Liked = ["cactus_fruit", "cactus_salad", "coconut", "coffee", "cloth", "maple_syrup", "honey", "silver_ring", "ancient_coin", "old_compass", "sunfruit_tart", "banana", "pineapple_rice", "blue_morpho", "alpaca_cloth", "olive", "green_tea", "rice_cakes"], Disliked = ["old_boot", "slime_gel", "seaweed"],
                 Stock = [Sells("coffee_cup", 320), Sells("coconut", 140), Sells("desert_rose", 280), Sells("cloth", 750)],
                 Lines = ["I've counted your parsnips. Professionally. You're welcome.", "The wind's from the south. Somewhere down there a camel is complaining.", "Never buy the first price. Except mine. Mine is lovely.", "Sit still long enough and you start naming the hills. Dreadful habit."],
+                Routine =
+                [
+                    new(DayPhase.Morning, "market", "setting out the caravan stalls"),
+                    new(DayPhase.Afternoon, "work", "keeping the accounts"),
+                    new(DayPhase.Afternoon, "market", "haggling for sport"),
+                    new(DayPhase.Evening, "river_path", "looking down the road"),
+                    new(DayPhase.Evening, "plaza", "telling road stories"),
+                ],
+                Greetings =
+                [
+                    new(DayPhase.Morning, "Morning! Early buyers get the early prices. Which are the same. But you feel better."),
+                    new(DayPhase.Afternoon, "Afternoon! The road is quiet, which means someone is about to need something."),
+                    new(DayPhase.Evening, "Evening. Lamplight makes my wares look twice as costly. Nice trick."),
+                ],
                 BirthSeason = Season.Summer,
                 BirthDay = 12,
                 Presents = [new("coffee_cup", 3), new("sunfruit_seeds", 6), new("diamond", 1)],
@@ -2483,7 +2682,21 @@ internal sealed class Catalog : ICatalog
                 ArrivalHint = "Grow to a village with a scholar in it, who will write to an old colleague.",
                 Loved = ["star_shard", "rune_tablet", "green_tea", "tea_set"], Liked = ["crystal", "coffee_cup", "lavender", "lavender_honey", "glowcap", "snow_flower", "firefly", "atlas_moth", "star_ring", "pansy", "moon_aster"], Disliked = ["old_boot", "slime_gel", "coal"],
                 Stock = [Sells("star_shard", 450), Sells("star_lamp", 900), Sells("telescope", 1200), Sells("kite", 90)],
-                Lines = ["You're up early. Or I am up late. One of those.", "Look up tonight. Nobody does, and it's free.", "The moon is three days from full. Plan your arguments accordingly.", "I charted a new smudge. It was on the lens."],
+                Lines = ["I keep strange hours. Either you are on time or I am off it. One of those.", "Look up tonight. Nobody does, and it's free.", "The moon is three days from full. Plan your arguments accordingly.", "I charted a new smudge. It was on the lens."],
+                Routine =
+                [
+                    new(DayPhase.Morning, "home", "sleeping in"),
+                    new(DayPhase.Afternoon, "work", "charting the day's sky"),
+                    new(DayPhase.Afternoon, "well", "squinting at the sun"),
+                    new(DayPhase.Evening, "mine_entrance", "stargazing from the north rise"),
+                    new(DayPhase.Evening, "home", "logging the night's charts"),
+                ],
+                Greetings =
+                [
+                    new(DayPhase.Morning, "Morning? Hm. Is it? Do not tell the stars, they will think I am being conventional."),
+                    new(DayPhase.Afternoon, "Good afternoon. The sun is up, and so am I. Do not make a fuss."),
+                    new(DayPhase.Evening, "Evening at last. Come, the sky is about to start."),
+                ],
                 BirthSeason = Season.Winter,
                 BirthDay = 9,
                 Presents = [new("star_shard", 2), new("star_lamp", 1), new("star_ring", 1)],
@@ -2497,7 +2710,21 @@ internal sealed class Catalog : ICatalog
                 ArrivalHint = "With an innkeeper here, build the tavern, so there is a room to sing in.",
                 Loved = ["maple_candy", "peach", "lavender_honey"], Liked = ["honey", "cherry", "apple", "lemonade", "green_tea", "berry_tart", "cricket", "shell", "tulip", "firefly", "maple_syrup", "wool"], Disliked = ["coal", "old_boot", "slime_gel"],
                 Stock = [Sells("music_stand", 150), Sells("lute", 600), Sells("music_box", 900), Sells("harp", 1800)],
-                Lines = ["There's a song in that watering can. A short one. Mostly drips.", "Good morning, you. Tum-ti-tum. No, it's gone. Good morning anyway.", "I've been trying to rhyme Fernhollow all week. Swallow is the best I have, and it is not very good.", "Hum with me. Nobody's listening. Well, the hens."],
+                Lines = ["There's a song in that watering can. A short one. Mostly drips.", "There is a tune in that gate hinge. A short one. Mostly squeak.", "I've been trying to rhyme Fernhollow all week. Swallow is the best I have, and it is not very good.", "Hum with me. Nobody's listening. Well, the hens."],
+                Routine =
+                [
+                    new(DayPhase.Morning, "plaza", "practising scales on the plaza"),
+                    new(DayPhase.Afternoon, "market", "busking at the market"),
+                    new(DayPhase.Afternoon, "pond", "composing by the pond"),
+                    new(DayPhase.Evening, "tavern", "playing for the supper crowd"),
+                    new(DayPhase.Evening, "home", "humming a half-finished tune"),
+                ],
+                Greetings =
+                [
+                    new(DayPhase.Morning, "Good morning, you! Tum-ti-tum. No, it's gone. Good morning anyway."),
+                    new(DayPhase.Afternoon, "Afternoon! I have a verse about it, but it only rhymes with brown."),
+                    new(DayPhase.Evening, "Evening! A song for the dusk, if you can wait while I find the first line."),
+                ],
                 BirthSeason = Season.Fall,
                 BirthDay = 18,
                 Presents = [new("maple_candy", 3), new("wind_chime", 1), new("harp", 1)],
@@ -2512,6 +2739,20 @@ internal sealed class Catalog : ICatalog
                 Loved = ["wisp_dust", "toad_skin", "ruby", "prism_jelly"], Liked = ["slime_gel", "dew_jelly", "ember_jelly", "magma_jelly", "amber_jelly", "violet_jelly", "pearl_jelly", "bat_wing", "bone", "glowcap", "amethyst", "topaz", "emerald", "sulfur", "glow_jelly", "coffee_cup", "lotus", "geode"], Disliked = ["bread", "salad", "old_boot"],
                 Stock = [Sells("cauldron", 700), Sells("slime_jar", 120), Sells("slime_gel", 40), Sells("bat_wing", 70), Sells("bone", 80)],
                 Lines = ["Don't be alarmed, that colour is intentional.", "Three hundred and eleven drops. I lost count at three hundred and twelve.", "Never taste anything of mine that is still moving.", "Two ordinary things in one pot can be something else entirely. Try it!"],
+                Routine =
+                [
+                    new(DayPhase.Morning, "river_path", "collecting river clay and reeds"),
+                    new(DayPhase.Afternoon, "work", "boiling something that should not be boiled"),
+                    new(DayPhase.Afternoon, "forest_edge", "scraping moss off an old log"),
+                    new(DayPhase.Evening, "well", "washing flasks at the well"),
+                    new(DayPhase.Evening, "home", "labelling results in tiny writing"),
+                ],
+                Greetings =
+                [
+                    new(DayPhase.Morning, "Morning! Nothing has exploded yet. That is a data point."),
+                    new(DayPhase.Afternoon, "Afternoon! Three results so far. None of them failures, only results."),
+                    new(DayPhase.Evening, "Evening! The last flask is bubbling. Stand back a little. A little more."),
+                ],
                 BirthSeason = Season.Spring,
                 BirthDay = 13,
                 Presents = [new("wellspring_cordial", 2), new("fortune_draught", 2), new("diamond", 1)],
@@ -2526,6 +2767,20 @@ internal sealed class Catalog : ICatalog
                 Loved = ["dye_crimson", "alpaca_cloth", "angora_cloth"], Liked = ["cloth", "wool", "fleece", "angora", "linen_bolt", "dye_indigo", "dye_gold", "dye_silver", "poppy", "aster", "pansy", "tulip", "green_tea", "carrot_cake"], Disliked = ["slime_gel", "old_boot", "coal"],
                 Stock = [Sells("dye_vat", 700), Sells("linen_bolt", 90), Sells("woven_rug", 160), Sells("flag_garland", 140), Sells("pennant", 150), Sells("dress_form", 380)],
                 Lines = ["Hold still. No, do not hold still on my account. I am only looking.", "That hem has been bothering me since Tuesday. Not yours. Somebody's.", "Grey is not a colour. It is a shrug.", "I apologize to every length of cloth before I cut it. It is the least I can do."],
+                Routine =
+                [
+                    new(DayPhase.Morning, "work", "cutting cloth"),
+                    new(DayPhase.Afternoon, "market", "matching thread at the market"),
+                    new(DayPhase.Afternoon, "plaza", "measuring passers-by with a glance"),
+                    new(DayPhase.Evening, "well", "taking the air with a tape round his neck"),
+                    new(DayPhase.Evening, "home", "sewing by lamplight"),
+                ],
+                Greetings =
+                [
+                    new(DayPhase.Morning, "Morning. Your collar has been bothering me since you walked up."),
+                    new(DayPhase.Afternoon, "Afternoon. The light is excellent for judging a seam. Hold still."),
+                    new(DayPhase.Evening, "Evening. In this light even grey looks forgivable. Almost."),
+                ],
                 BirthSeason = Season.Fall,
                 BirthDay = 2,
                 Presents = [new("linen_bolt", 10), new("dye_indigo", 2), new("flag_garland", 2)],
@@ -2539,7 +2794,21 @@ internal sealed class Catalog : ICatalog
                 ArrivalHint = "With a carpenter here, mend the washed-out sea stair on the coast: a keeper will hear that the old light can be reached.",
                 Loved = ["cod_stew", "moonstone", "lodestone"], Liked = ["cod", "wrasse", "blenny", "samphire_salad", "samphire", "limpet", "gannet_egg", "sea_salt", "coal", "coffee_cup", "pearl", "shell", "smoked_cod"], Disliked = ["slime_gel", "old_boot", "sap"],
                 Stock = [Sells("lamp_oil", 30), Sells("sea_salt", 40), Sells("buoy", 80), Sells("anchor", 140), Sells("harbor_lamp", 220), Sells("paper_lantern", 40)],
-                Lines = ["Fog by morning. Feel it in the left knee. The knee has never once been wrong.", "A lamp that is not lit is only a very expensive lump of brass.", "Somewhere out there is a ship that is glad of the light and will never know whose.", "Two hundred and eleven steps. Do not ask me why I know."],
+                Lines = ["Fog before the next dawn. Feel it in the left knee. The knee has never once been wrong.", "A lamp that is not lit is only a very expensive lump of brass.", "Somewhere out there is a ship that is glad of the light and will never know whose.", "Two hundred and eleven steps. Do not ask me why I know."],
+                Routine =
+                [
+                    new(DayPhase.Morning, "pond", "reading the weather in the water"),
+                    new(DayPhase.Afternoon, "plaza", "trading short sentences"),
+                    new(DayPhase.Afternoon, "river_path", "walking the river path"),
+                    new(DayPhase.Evening, "work", "trimming wicks"),
+                    new(DayPhase.Evening, "home", "listening to the dark"),
+                ],
+                Greetings =
+                [
+                    new(DayPhase.Morning, "Morning. Tide is turning. So is my tea."),
+                    new(DayPhase.Afternoon, "Afternoon. Wind is backing round. Ships will be glad of it."),
+                    new(DayPhase.Evening, "Evening. Wick is trimmed. Lamp is ready. Let the dark come."),
+                ],
                 BirthSeason = Season.Winter,
                 BirthDay = 20,
                 Presents = [new("lamp_oil", 5), new("harbor_lamp", 1), new("moonstone", 1)],
@@ -2554,6 +2823,20 @@ internal sealed class Catalog : ICatalog
                 Loved = ["onsen_egg", "yuzu", "steam_fern"], Liked = ["steamed_bun", "yuzu_tea", "onsen_cress", "mineral_salts", "sulfur", "steam_loach", "copper_koi", "green_tea", "tea_set", "honey", "egg", "mint_herb"], Disliked = ["slime_gel", "old_boot", "coal"],
                 Stock = [Sells("wooden_bucket", 20), Sells("bamboo_screen", 50), Sells("bath_tub", 200), Sells("steam_cooker", 420), Sells("mineral_salts", 50), Sells("onsen_egg", 120), Sells("steamed_bun", 150)],
                 Lines = ["Shoulders down. There. That is where they live.", "The water is ready when you are. It is always ready when you are.", "A hot egg and a cold sky. That is all the philosophy I have ever needed.", "Mind the east pool. It is hotter than it looks, and so is the gossip."],
+                Routine =
+                [
+                    new(DayPhase.Morning, "work", "heating the bath water"),
+                    new(DayPhase.Afternoon, "plaza", "folding towels on a plaza bench"),
+                    new(DayPhase.Afternoon, "well", "drawing fresh water at the well"),
+                    new(DayPhase.Evening, "pond", "resting her feet by the pond"),
+                    new(DayPhase.Evening, "home", "soaking her own feet"),
+                ],
+                Greetings =
+                [
+                    new(DayPhase.Morning, "Morning. The first water of the day is always the softest."),
+                    new(DayPhase.Afternoon, "Afternoon. Warm enough to rest, quiet enough to hear yourself think."),
+                    new(DayPhase.Evening, "Evening. The steam is lovely this time of day. Sit. Breathe."),
+                ],
                 BirthSeason = Season.Winter,
                 BirthDay = 12,
                 Presents = [new("onsen_egg", 6), new("mineral_salts", 8), new("bath_tub", 1)],

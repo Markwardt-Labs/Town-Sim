@@ -61,7 +61,7 @@ internal sealed class StoryDirectorTests(Node testScene) : TestClass(testScene)
         IList<PromptTool> tools = prompter.Sessions[0].Transient.Tools;
 
         (await Call(tools, "get_world", new { })).ShouldContain("Fernhollow");
-        (await Call(tools, "set_schedule", new { villager = "rowan", entries = (object[])[new { time = "10:30", place = "pond", activity = "fishing" }, new { time = "noon", place = "plaza", activity = "x" }] })).ShouldStartWith("Planned");
+        (await Call(tools, "set_schedule", new { villager = "rowan", entries = (object[])[new { phase = "Morning", place = "pond", activity = "fishing" }, new { phase = "noon", place = "plaza", activity = "x" }] })).ShouldBe("Planned 1 entries.");
         (await Call(tools, "say", new { villager = "rowan", text = "Fine day." })).ShouldBe("Said.");
         (await Call(tools, "send_letter", new { from = "Rowan", text = "For you.", gift = "bread" })).ShouldBe("Sent.");
         (await Call(tools, "post_request", new { villager = "rowan", item = "wood", count = 4, text = "Wood please." })).ShouldBe("Posted.");
@@ -75,7 +75,7 @@ internal sealed class StoryDirectorTests(Node testScene) : TestClass(testScene)
         (await Call(tools, "announce", new { text = "Hear ye." })).ShouldBe("Announced.");
         (await Call(tools, "remember", new { text = "A thread to follow." })).ShouldBe("Noted.");
 
-        game.State.Villagers["rowan"].Schedule.ShouldContain(entry => entry.Minute == 630 && entry.Place == "pond");
+        game.State.Villagers["rowan"].Schedule.ShouldContain(entry => entry.Phase == DayPhase.Morning && entry.Place == "pond");
         game.State.Villagers["rowan"].Bubble.ShouldBe("Fine day.");
         game.World.Forecast.ShouldBe(Weather.Rain);
         game.World.Requests.ShouldHaveSingleItem().Item.ShouldBe("wood");
@@ -301,7 +301,7 @@ internal sealed class StoryDirectorTests(Node testScene) : TestClass(testScene)
 
         director.Update(game.Simulation, 121);
         await Until(() => session.Prompts.Count == 3 && director.Status == "AI ready");
-        session.Prompts[2].Text.ShouldContain("Some hours have passed");
+        session.Prompts[2].Text.ShouldContain("The players are still going about their day");
     }
 
     /// <summary>What the AI writes in the journal itself is not news it answers.</summary>

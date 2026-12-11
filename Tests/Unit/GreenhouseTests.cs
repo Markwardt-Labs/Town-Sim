@@ -92,14 +92,14 @@ internal sealed class GreenhouseTests(Node testScene) : TestClass(testScene)
 
         game.World.Day = 112;
         glass.SoilAt(bed)!.Watered = true;
-        game.Services.Days.Advance(game.Context, false);
+        game.Services.Days.Advance(game.Context);
 
         game.World.Season.ShouldBe(Season.Spring);
         glass.SoilAt(bed)!.Crop.ShouldBe("melon");
         glass.SoilAt(bed)!.Days.ShouldBeGreaterThan(0);
     }
 
-    /// <summary>Rain does not reach inside, a sprinkler does, and crows never come.</summary>
+    /// <summary>Rain does not reach inside, and a sprinkler does.</summary>
     [Test]
     public void OnlySprinklersWaterInside()
     {
@@ -125,14 +125,13 @@ internal sealed class GreenhouseTests(Node testScene) : TestClass(testScene)
         for (int night = 0; night < 12; night++)
         {
             game.World.Forecast = Weather.Rain;
-            game.Services.Days.Advance(game.Context, false);
+            game.Services.Days.Advance(game.Context);
         }
 
         game.World.Weather.ShouldBe(Weather.Rain);
         glass.SoilAt(bed)!.Watered.ShouldBeTrue();
         glass.SoilAt(dry)!.Watered.ShouldBeFalse();
         glass.Soil.Values.Count(soil => soil.Crop == "parsnip").ShouldBe(22);
-        game.Messages.ShouldNotContain(message => message.StartsWith("Crows", StringComparison.Ordinal));
     }
 
     /// <summary>The greenhouse of an unbuilt yard is cleared of wild growth but keeps what was placed.</summary>

@@ -27,7 +27,6 @@ internal interface ILighthouse
 /// <inheritdoc />
 internal sealed class Lighthouse(IBottles bottles) : ILighthouse
 {
-    private readonly int dusk = 1020;
     private readonly int shipOdds = 3;
     private readonly float crateX = 22.5f;
     private readonly float crateY = 17.5f;
@@ -43,9 +42,9 @@ internal sealed class Lighthouse(IBottles bottles) : ILighthouse
             return;
         }
 
-        if (context.State.Minutes < dusk)
+        if (context.State.Phase != DayPhase.Evening)
         {
-            context.Toast(player.Id, "The lamp is lit at dusk, after five in the evening.");
+            context.Toast(player.Id, "The lamp is lit in the evening.");
             return;
         }
 

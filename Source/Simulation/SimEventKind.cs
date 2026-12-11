@@ -56,4 +56,7 @@ internal enum SimEventKind
 
     /// <summary>Choose what goes into the cauldron at (X, Y).</summary>
     OpenCauldron,
+
+    /// <summary>The day moved on to another part: Value is the phase and Text its name.</summary>
+    PhaseChanged,
 }

@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>The stand on the farm where neighbors drop by to buy what has been set out.</summary>
 internal interface IFarmStand
 {
-    /// <summary>Sends a neighbor to the stand when the hour for one has come.</summary>
+    /// <summary>Sends a neighbor to the stand when the afternoon and then the evening begin.</summary>
     /// <param name="context">The game.</param>
     void Update(ISimContext context);
 
@@ -24,10 +24,6 @@ internal interface IFarmStand
 /// <inheritdoc />
 internal sealed class FarmStand(IMerchant merchant) : IFarmStand
 {
-    private readonly int opens = 10;
-
-    private readonly int closes = 17;
-
     private readonly int most = 3;
 
     private readonly int markup = 130;
@@ -40,15 +36,15 @@ internal sealed class FarmStand(IMerchant merchant) : IFarmStand
     public void Update(ISimContext context)
     {
         WorldFacts world = context.State.World;
-        int hour = (int)context.State.Minutes / 60;
+        int visit = (int)context.State.Phase;
 
-        // One neighbor an hour at most, and nobody ventures out to shop in a storm.
-        if (hour < opens || hour > closes || hour <= world.StandHour)
+        // One neighbor each afternoon and evening at most, and nobody ventures out to shop in a storm.
+        if (visit == 0 || visit <= world.StandVisit)
         {
             return;
         }
 
-        world.StandHour = hour;
+        world.StandVisit = visit;
 
         if (world.Weather == Weather.Storm)
         {

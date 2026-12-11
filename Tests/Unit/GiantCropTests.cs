@@ -86,7 +86,7 @@ internal sealed class GiantCropTests(Node testScene) : TestClass(testScene)
             game.World.Forecast = Weather.Sunny;
             game.Farm.Soil.Clear();
             Patch("pumpkin");
-            game.Services.Days.Advance(game.Context, false);
+            game.Services.Days.Advance(game.Context);
         }
 
         Parts().Count.ShouldBe(9);

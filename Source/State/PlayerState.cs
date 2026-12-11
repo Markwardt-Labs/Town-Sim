@@ -90,8 +90,11 @@ internal sealed class PlayerState
     /// <summary>Gets or sets the seconds they cannot be hurt again.</summary>
     public float Invulnerable { get; set; }
 
-    /// <summary>Gets or sets a value indicating whether a menu is open, which stops the clock when everyone has one.</summary>
+    /// <summary>Gets or sets a value indicating whether a menu is open, which holds the world still when everyone has one.</summary>
     public bool InMenu { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether they are ready for the day to move on; it moves on when everyone playing is.</summary>
+    public bool ReadyToMoveOn { get; set; }
 
     /// <summary>Gets or sets the practice gained in each skill.</summary>
     public Dictionary<SkillKind, int> Practice { get; set; } = [];
@@ -173,9 +176,6 @@ internal sealed class PlayerState
         return Enchants.TryGetValue(tool, out string? set) ? catalog.Enchants.FirstOrDefault(known => known.Id == set) : null;
     }
 
-    /// <summary>Gets or sets the seconds of the dive's air already breathed; none out of the water.</summary>
-    public float AirUsed { get; set; }
-
     /// <summary>Gets or sets the run being made against the clock, if any.</summary>
     public DashState? Dash { get; set; }
 
@@ -203,13 +203,8 @@ internal sealed class PlayerState
     /// <summary>Gets or sets the arena rewards already handed to them, each of which is given once.</summary>
     public HashSet<string> Honors { get; set; } = [];
 
-    /// <summary>Gets how many seconds a full breath of air lasts under the sea.</summary>
-    [JsonIgnore]
-    public float AirLimit => Ring == "pearl_ring" ? 68 : 45;
-
-    /// <summary>Gets the seconds of air left.</summary>
-    [JsonIgnore]
-    public float Air => MathF.Max(0, AirLimit - AirUsed);
+    /// <summary>Gets or sets the day the northern lights last rested them.</summary>
+    public int AuroraDay { get; set; }
 
     /// <summary>Gets or sets the day of the last wish made at the well.</summary>
     public int Wished { get; set; }
@@ -271,8 +266,8 @@ internal sealed class PlayerState
     /// <param name="minutes">The minute of the day.</param>
     /// <returns>Tiles a second.</returns>
     public float Speed(float minutes)
-        // Water drags at every step, which only flippers make up for.
-        => (Mounted ? 8f : Energy <= 0 ? 2.6f : Map == "reef" ? Boots == "flippers" ? 5.5f : 4f : 5f) + (ActiveBrew(minutes) == BrewKind.Quicksilver ? 2.3f : ActiveBuff(minutes) == BuffKind.Speed || minutes < StrideUntil ? 1.5f : 0) + (Ring == "emerald_ring" ? 0.8f : 0) + (Strider ? 0.3f : 0) + (Mellow(minutes) ? 0.6f : 0)
+        // Water drags at every step, which flippers more than make up for, and a pearl ring or gillwater makes up for in part.
+        => (Mounted ? 8f : Map == "reef" ? Boots == "flippers" ? 5.5f : Ring == "pearl_ring" || ActiveBrew(minutes) == BrewKind.Gills ? 5f : 4f : 5f) + (ActiveBrew(minutes) == BrewKind.Quicksilver ? 2.3f : ActiveBuff(minutes) == BuffKind.Speed || minutes < StrideUntil ? 1.5f : 0) + (Ring == "emerald_ring" ? 0.8f : 0) + (Strider ? 0.3f : 0) + (Mellow(minutes) ? 0.6f : 0)
             + Boots switch { "springheel_boots" => 0.7f, "wyrmscale_boots" => 0.5f, "linen_boots" => 0.6f, "fur_boots" => 0.4f, "salamander_boots" => 0.5f, "gel_boots" => 0.6f, "sea_boots" => 0.5f, _ => 0f };
 
     /// <summary>Tells whether any of their feet are on a tile, so that nothing solid may be put there.</summary>

@@ -1,6 +1,6 @@
 namespace Markwardt.TownSim;
 
-/// <summary>Lantern Night and its pleasures: paper lanterns on the water, fireworks and the evening show, and kites on breezy days.</summary>
+/// <summary>Lantern Night and its pleasures: paper lanterns on the water, fireworks and the show the evening's rockets bring, and kites on breezy days.</summary>
 internal interface ILanternNight
 {
     /// <summary>Uses a lantern, a firework or a kite held in the hand.</summary>
@@ -31,17 +31,13 @@ internal interface ILanternNight
 internal sealed class LanternNight(ISocial social) : ILanternNight
 {
     private readonly string festival = "Lantern Night";
-    private readonly int dusk = 1080;
-    private readonly int closing = 1350;
     private readonly int needed = 4;
-    private readonly int together = 45;
     private readonly int mostKept = 24;
     private readonly int wishPoints = 60;
     private readonly int releasePoints = 120;
     private readonly int showPoints = 50;
     private readonly int partingPoints = 30;
     private readonly int kitePoints = 50;
-    private readonly int strideMinutes = 120;
     private readonly int clearRadius = 2;
     private readonly string[] colours = ["gold", "red", "blue", "green", "pink"];
 
@@ -151,7 +147,7 @@ internal sealed class LanternNight(ISocial social) : ILanternNight
     private void Launch(ISimContext context, PlayerState player, MapState map, Cell target, bool near)
     {
         WorldFacts world = context.State.World;
-        bool evening = world.Festival.Length > 0 && context.State.Minutes >= 1020;
+        bool evening = world.Festival.Length > 0 && context.State.Phase == DayPhase.Evening;
 
         if (!near || map.IsBlocked(target) || context.State.IsDoorway(map, target))
         {
@@ -173,22 +169,21 @@ internal sealed class LanternNight(ISocial social) : ILanternNight
         context.Effect($"firework_{colours[context.Random.Next(colours.Length)]}", map.Id, target.X + 0.5f, target.Y + 0.5f);
         context.Sound("rocket", map.Id, target.X, target.Y);
 
-        if (world.Holiday != festival || world.FestivalOpened || map.Id != "settlement" || context.State.Minutes < dusk || context.State.Minutes >= closing)
+        if (world.Holiday != festival || world.FestivalOpened || map.Id != "settlement" || context.State.Phase != DayPhase.Evening)
         {
             return;
         }
 
         world.Derby[player.Id] = world.Derby.GetValueOrDefault(player.Id) + 1;
-        world.Launches.Add((int)context.State.Minutes);
+        world.Launches.Add(context.State.Phase.Minute);
 
         if (world.Launches.Count > mostKept)
         {
             world.Launches.RemoveAt(0);
         }
 
-        int now = (int)context.State.Minutes;
-        int count = world.Launches.Count(minute => now - minute <= together);
-        context.Toast(player.Id, count >= needed ? "The sky is ready!" : $"Fireworks together: {count} of {needed} for the show.");
+        int count = world.Launches.Count;
+        context.Toast(player.Id, count >= needed ? "The sky is ready!" : $"Fireworks this evening: {count} of {needed} for the show.");
 
         if (count >= needed)
         {
@@ -213,7 +208,7 @@ internal sealed class LanternNight(ISocial social) : ILanternNight
         }
 
         player.Flown = world.Day;
-        player.StrideUntil = MathF.Max(player.StrideUntil, context.State.Minutes + strideMinutes);
+        player.StrideUntil = MathF.Max(player.StrideUntil, context.State.Phase.BoostEnds);
         world.Count("kites");
         context.Effect("kite", map.Id, player.X, player.Y - 3.4f);
         context.Sound("gust", map.Id, player.X, player.Y);

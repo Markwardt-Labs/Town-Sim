@@ -44,7 +44,7 @@ internal sealed class FestivalScreensTests(Node testScene) : TestClass(testScene
     [Test]
     public void PromptsFollowTheFestival()
     {
-        game.State.Minutes = 1020;
+        game.State.Phase = DayPhase.Evening;
         game.World.Day = 52;
         game.World.Festival = "Potluck";
         game.Hold(player, "bread");
@@ -81,7 +81,7 @@ internal sealed class FestivalScreensTests(Node testScene) : TestClass(testScene
     [Test]
     public void LanternNightIsOfferedAndListed()
     {
-        game.State.Minutes = 1100;
+        game.State.Phase = DayPhase.Evening;
         game.World.Day = 47;
         game.World.Festival = "Lantern Night";
         game.Hold(player, "paper_lantern");

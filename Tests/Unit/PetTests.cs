@@ -137,7 +137,7 @@ internal sealed class PetTests(Node testScene) : TestClass(testScene)
         dog.Petted.ShouldBeTrue();
     }
 
-    /// <summary>A pet left at home stays put, and one following walks after its owner.</summary>
+    /// <summary>A pet left alone heads for its place at home, and one following walks after its owner.</summary>
     [Test]
     public void AFollowingPetWalksAfterItsOwner()
     {
@@ -148,7 +148,10 @@ internal sealed class PetTests(Node testScene) : TestClass(testScene)
         game.Stand(player, new Cell(field.X + 4, field.Y));
 
         Step(1);
-        dog.X.ShouldBe(field.X + 0.5f);
+        dog.X.ShouldBeGreaterThan(field.X + 1.5f);
+        dog.Y.ShouldBeLessThan(field.Y + 0.6f);
+        dog.X = field.X + 0.5f;
+        dog.Y = field.Y + 0.6f;
 
         dog.Follows = player.Id;
         Step(0.2f);
@@ -376,39 +379,6 @@ internal sealed class PetTests(Node testScene) : TestClass(testScene)
         SimContext context = new(game.State, game.Services.Catalog, new Random(3));
         fishing.Update(context, player, 0.1f);
         return context.Events.Single(happened => happened.Kind == SimEventKind.FishBite).Value;
-    }
-
-    /// <summary>A cat that has grown to like the place keeps the crows off the field.</summary>
-    [Test]
-    public void ACatStopsTheCrows()
-    {
-        PetState cat = Beside("cat");
-        cat.Affection = 29;
-        CrowNights().ShouldBeGreaterThan(0);
-
-        cat.Affection = 30;
-        CrowNights().ShouldBe(0);
-    }
-
-    private int CrowNights()
-    {
-        game.Context.Events.Clear();
-
-        for (int night = 0; night < 40; night++)
-        {
-            game.World.Day = 1;
-            game.World.Forecast = Weather.Sunny;
-            game.Farm.Soil.Clear();
-
-            for (int x = 10; x < 24; x++)
-            {
-                game.Farm.Soil[game.Farm.Index(new Cell(x, 34))] = new SoilState { Crop = "parsnip" };
-            }
-
-            game.Services.Days.Advance(game.Context, false);
-        }
-
-        return game.Messages.Count(message => message.StartsWith("Crows ate", StringComparison.Ordinal));
     }
 
     private void Adopt(string kind)

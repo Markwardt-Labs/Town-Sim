@@ -192,7 +192,7 @@ internal sealed class ShrineTests(Node testScene) : TestClass(testScene)
             night.World.Boons.Add("verdant");
         }
 
-        night.Services.Days.Advance(new SimContext(night.State, night.Services.Catalog, new RiggedRandom(roll)), false);
+        night.Services.Days.Advance(new SimContext(night.State, night.Services.Catalog, new RiggedRandom(roll)));
         return soil.Days;
     }
 

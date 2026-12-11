@@ -73,7 +73,7 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
             Map = map.Id,
             X = cell.X + 0.5f,
             Y = cell.Y + 0.6f,
-            Health = context.Catalog.Enemies[kind].Health * (2 + others) / 2,
+            Health = context.Catalog.Enemies[kind].Health * (4 + (3 * others)) / 4,
         });
     }
 
@@ -109,10 +109,13 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
                 continue;
             }
 
+            // A great beast is barely moved by a blow and does not flinch, so a boss cannot be held off by swinging alone.
+            bool heavy = context.Catalog.Enemies[enemy.Kind].IsHeavy;
+            float push = heavy ? 2.5f : 7;
             enemy.Health -= Pulled(context, player, enemy, power);
             enemy.Hurt = 0.25f;
-            enemy.PushX = distance > 0 ? dx / distance * 7 : faceX * 7;
-            enemy.PushY = distance > 0 ? dy / distance * 7 : faceY * 7;
+            enemy.PushX = distance > 0 ? dx / distance * push : faceX * push;
+            enemy.PushY = distance > 0 ? dy / distance * push : faceY * push;
             context.Effect("hit", enemy.Map, enemy.X, enemy.Y - 0.4f);
             context.Sound("hit", enemy.Map, enemy.X, enemy.Y);
 
@@ -227,6 +230,7 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
     public void Update(ISimContext context, float seconds)
     {
         List<PlayerState> players = [.. context.Active];
+        context.State.TrapSeconds += seconds;
 
         foreach (EnemyState enemy in context.State.Enemies)
         {
@@ -252,7 +256,8 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
                 continue;
             }
 
-            if (enemy.Hurt > 0)
+            // A great beast does not flinch, so a crowd swinging at it cannot hold it still.
+            if (enemy.Hurt > 0 && !info.IsHeavy)
             {
                 continue;
             }
@@ -309,7 +314,7 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
 
         Cell under = new((int)MathF.Floor(player.X), (int)MathF.Floor(player.Y - 0.1f));
 
-        if (map.ObjectAt(under) is { Kind: ObjectKind.Trap } trap && under.TrapPhaseAt(context.State.Minutes) == TrapPhase.Sprung)
+        if (map.ObjectAt(under) is { Kind: ObjectKind.Trap } trap && under.TrapPhaseAt(context.State.TrapSeconds) == TrapPhase.Sprung)
         {
             Hurt(context, player, trap.Item == "flame_trap" ? 16 : 12);
         }
@@ -404,7 +409,7 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
     {
         int dulled = player.Ring == "topaz_ring" ? damage * 7 / 10 : damage;
         dulled = player.ActiveBrew(context.State.Minutes) == BrewKind.Stoneskin ? dulled * 7 / 10 : dulled;
-        int lamplit = context.Accompanied(player, CompanionKnack.Lantern) && (context.State.Minutes >= 1140 || player.Map.IsUnderground || player.Map == "seacave") ? 20 : 0;
+        int lamplit = context.Accompanied(player, CompanionKnack.Lantern) && (context.State.Phase == DayPhase.Evening || player.Map.IsUnderground || player.Map == "seacave") ? 20 : 0;
         player.Health = Math.Max(0, player.Health - (dulled * (100 - player.Guard - learned - lamplit) / 100));
         player.Invulnerable = 1;
 

@@ -111,8 +111,8 @@ internal sealed class ValleyScreensTests(Node testScene) : TestClass(testScene)
         menu.Open(MenuPage.Journal);
         Refresh();
         menu.Words().ShouldContain("Insects 0/18");
-        menu.Words().ShouldContain("???: farm, forest; Spring/Summer, 06:00 to 19:00");
-        menu.Words().ShouldContain("???: mine; Spring/Summer/Fall/Winter, 06:00 to 02:00");
+        menu.Words().ShouldContain("???: farm, forest; Spring/Summer, morning and afternoon");
+        menu.Words().ShouldContain("???: mine; Spring/Summer/Fall/Winter, all day");
 
         game.World.Insects.Add("white_butterfly");
         Refresh();
@@ -229,7 +229,7 @@ internal sealed class ValleyScreensTests(Node testScene) : TestClass(testScene)
         game.State.Critters.Add(new CritterState { Id = 502, Kind = "ladybug", Map = "forest", X = 16, Y = 34 });
         game.State.Arrows.Add(new ArrowState { Id = 503, Map = "settlement", X = 15, Y = 33, DriftX = 0, DriftY = 13 });
         game.State.Arrows.Add(new ArrowState { Id = 504, Map = "forest", X = 15, Y = 33 });
-        game.State.Minutes = 1300;
+        game.State.Phase = DayPhase.Evening;
         await Settle();
 
         Sprites().ShouldBe(sprites + 3);

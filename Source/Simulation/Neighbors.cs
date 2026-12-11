@@ -95,7 +95,7 @@ internal sealed class Neighbors : INeighbors
                 }
 
                 player.Soaked = context.State.World.Day;
-                player.MellowUntil = context.State.Minutes + context.State.World.Glow;
+                player.MellowUntil = context.State.World.GlowEnds(context.State.Phase);
                 return true;
             case KindnessKind.Drill:
                 player.Buff = BuffKind.Might;

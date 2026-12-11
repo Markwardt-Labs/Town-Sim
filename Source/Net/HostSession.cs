@@ -39,7 +39,7 @@ internal sealed class HostSession : IGameSession
     }
 
     /// <summary>Gets the version both sides must share.</summary>
-    public static string Version => "TownSim/31";
+    public static string Version => "TownSim/32";
 
     /// <inheritdoc />
     public GameState State => simulation.Context.State;
@@ -292,10 +292,11 @@ internal sealed class HostSession : IGameSession
         => new()
         {
             Minutes = State.Minutes,
+            TrapSeconds = State.TrapSeconds,
             Players = [.. State.Players.Values.Where(player => player.Connected).Select(player => new Mover
             {
                 Id = player.Id, Map = player.Map, X = player.X, Y = player.Y, Facing = player.Facing, Moving = player.Moving,
-                Activity = player.Activity, Seconds = player.ActivitySeconds, Invulnerable = player.Invulnerable, Health = player.Health, Energy = player.Energy, Mounted = player.Mounted, AirUsed = player.AirUsed, DashSeconds = player.DashSeconds,
+                Activity = player.Activity, Seconds = player.ActivitySeconds, Invulnerable = player.Invulnerable, Health = player.Health, Energy = player.Energy, Mounted = player.Mounted, DashSeconds = player.DashSeconds,
             })],
             Villagers = [.. State.Villagers.Values.Where(villager => villager.Arrived).Select(villager => new Mover
             {

@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Neighbors losing what they treasure, for the farmers to find and bring back.</summary>
 internal interface IKeepsakes
 {
-    /// <summary>Lets someone lose their keepsake, or one long missing turn up again.</summary>
+    /// <summary>Lets someone lose their keepsake, which stays lost until it is found.</summary>
     /// <param name="context">The game.</param>
     void NewDay(ISimContext context);
 
@@ -24,8 +24,6 @@ internal interface IKeepsakes
 /// <inheritdoc />
 internal sealed class Keepsakes(IPathfinder pathfinder) : IKeepsakes
 {
-    private readonly int patience = 7;
-
     private readonly int reward = 150;
 
     /// <inheritdoc />
@@ -35,19 +33,8 @@ internal sealed class Keepsakes(IPathfinder pathfinder) : IKeepsakes
 
         if (world.LostBy is { } owner)
         {
-            // One already picked up is no longer missing, so it waits for its finder however long they take.
-            if (world.LostFound)
-            {
-                return;
-            }
-
-            if (world.Day - world.LostDay >= patience)
-            {
-                Remove(context);
-                world.LostBy = null;
-                context.Toast(null, $"{context.Catalog.Villager(owner)!.Name} turned up their {Thing(context, owner)} after all.");
-            }
-            else if (Lying(context) is null)
+            // One already picked up waits for its finder however long they take, and one still lying stays put until it is found.
+            if (!world.LostFound && Lying(context) is null)
             {
                 // Something has since been built or put where it lay, so it has been kicked elsewhere.
                 Drop(context, owner);
@@ -71,7 +58,6 @@ internal sealed class Keepsakes(IPathfinder pathfinder) : IKeepsakes
         }
 
         world.LostBy = loser;
-        world.LostDay = world.Day;
         world.LostFound = false;
         context.Announce($"{context.Catalog.Villager(loser)!.Name} has lost their {Thing(context, loser)} somewhere {Where(world.LostMap)}.");
     }
@@ -142,16 +128,6 @@ internal sealed class Keepsakes(IPathfinder pathfinder) : IKeepsakes
 
     private MapObject? Lying(ISimContext context)
         => context.State.Maps.TryGetValue(context.State.World.LostMap, out MapState? map) && map.ObjectAt(map.CellAt(context.State.World.LostCell)) is { Kind: ObjectKind.Keepsake } found ? found : null;
-
-    private void Remove(ISimContext context)
-    {
-        if (Lying(context) is not null)
-        {
-            MapState map = context.State.Maps[context.State.World.LostMap];
-            map.Objects.Remove(context.State.World.LostCell);
-            context.Touch(map, map.CellAt(context.State.World.LostCell));
-        }
-    }
 
     // Somewhere out of doors that the farmers have opened up and can walk to.
     private bool Drop(ISimContext context, string owner)

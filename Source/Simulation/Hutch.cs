@@ -106,7 +106,7 @@ internal sealed class Hutch(IMovement movement, ISkills skills, ICombat combat) 
         }
         else if (!slime.Fed)
         {
-            context.Toast(player.Id, $"The {info.Name.ToLowerInvariant()} looks flat and hungry. Put fiber in the hutch.");
+            context.Toast(player.Id, $"The {info.Name.ToLowerInvariant()} is waiting for fiber. Put some in the hutch.");
         }
         else
         {
@@ -172,7 +172,7 @@ internal sealed class Hutch(IMovement movement, ISkills skills, ICombat combat) 
 
         if (hungry > 0)
         {
-            context.Toast(null, $"{hungry} of your slimes went hungry. Put fiber in the hutch.");
+            context.Toast(null, $"{hungry} of your slimes are waiting for fiber. They carry on once there is some in the hutch.");
         }
 
         Breed(context);

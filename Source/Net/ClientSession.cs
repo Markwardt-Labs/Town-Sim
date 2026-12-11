@@ -206,6 +206,7 @@ internal sealed class ClientSession(ITransport transport, IWire wire, IMovement 
     private void Move(Snapshot snapshot)
     {
         State!.Minutes = snapshot.Minutes;
+        State.TrapSeconds = snapshot.TrapSeconds;
         State.Arena = snapshot.Arena;
         State.Supper = snapshot.Supper;
         State.Enemies = snapshot.Enemies;
@@ -249,7 +250,6 @@ internal sealed class ClientSession(ITransport transport, IWire wire, IMovement 
 
             (player.Activity, player.ActivitySeconds, player.Invulnerable, player.Health, player.Energy) = (mover.Activity, mover.Seconds, mover.Invulnerable, mover.Health, mover.Energy);
             player.Mounted = mover.Mounted;
-            player.AirUsed = mover.AirUsed;
             player.DashSeconds = mover.DashSeconds;
         }
 

@@ -54,7 +54,7 @@ internal sealed class AiStoryteller(IPrompter prompter, IDirectorActions actions
 
     /// <inheritdoc />
     public Task PlanDay(CancellationToken cancellation = default)
-        => Ask(state => "A new day begins. Here is the world: " + state + "\nPlan it with your tools: give every resident a schedule that fits their character, the weather, their mood and recent events; "
+        => Ask(state => "A new day begins. Here is the world: " + state + "\nPlan it with your tools: decide where each resident spends the morning, the afternoon and the evening, in places that fit their character, the weather, their mood and recent events (the day stands still in each phase until the players move on, so each place is where they will be for a good while); "
             + "add one or two bits of life (a speech bubble, a letter, a request on the board, an encounter, tomorrow's weather, rarely a festival); and welcome a newcomer if one can arrive and the moment feels right. "
             + "Finish with one sentence on what you did.", cancellation);
 
@@ -73,7 +73,7 @@ internal sealed class AiStoryteller(IPrompter prompter, IDirectorActions actions
                 + $"You love: {string.Join(", ", info.Loved)}. You dislike: {string.Join(", ", info.Disliked)}. "
                 + "Stay in character always and never mention being an AI or a game. Speak in one to three short sentences, under 220 characters, in plain words without emoji or long dashes. "
                 + "Offer two or three short, different things the player might say back (none if the talk has run its course). "
-                + "Affinity is how the exchange changed your regard, from -10 (hurtful) to 15 (touching); ordinary chat is 0 to 5. Be reserved with strangers and warmer as hearts grow; romance only grows slowly and only if the player is kind. "
+                + "Affinity is how the exchange warmed your regard, from 0 (cool) to 15 (touching); ordinary chat is 0 to 5, and no talk ever lowers it. Be reserved with strangers and warmer as hearts grow; romance only grows slowly and only if the player is kind. "
                 + "Put anything worth recalling later in memory, otherwise leave it empty. Do not use tools.";
             return (digest.Talk(context, request), text, context.State.Villagers[request.Villager].SessionId);
         }, cancellation);
@@ -196,6 +196,7 @@ internal sealed class AiStoryteller(IPrompter prompter, IDirectorActions actions
             session.Configuration.Instructions =
                 "You are the unseen director of a cozy, cooperative farming village game in the style of Stardew Valley. Players farm, keep animals, craft, mine, fish, fight and befriend villagers as their settlement grows. "
                 + "You shape its life: villager schedules, small events, requests, letters, encounters and weather. You act only through your tools, which enforce the rules; read their answers. "
+                + "The day has three still parts, morning, afternoon and evening, and the world holds each one until the players choose to move on; there is no clock and you cannot move time on or hurry it, so describe things as happening in the morning, the afternoon or the evening, never at an hour. "
                 + "Some things only the players set going and run themselves: the tavern supper, the warden's arena, the sewing circle's dyes, the Valley Show, the birds at feeders, the lost books, and Lantern Night with its fireworks and kites. The world describes how they stand; you may mention them in a letter or a bubble, but you cannot start or change them. "
                 + "The world lists its whole cast: keep their names and trades straight, and do not invent other named villagers. Keep it warm, surprising and coherent: build on past events and relationships, vary your ideas, never overwhelm the players. Write in plain words without emoji or long dashes.";
 
@@ -307,9 +308,9 @@ internal sealed class AiStoryteller(IPrompter prompter, IDirectorActions actions
         yield return PromptTool.Create<NoInput, string>("get_world", "Reads the current state of the world.",
             (_, cancellation) => world.Run(digest.World, cancellation));
         yield return PromptTool.Create<ScheduleInput, string>("set_schedule",
-            "Sets a resident's plan for today. Places: home, work, plaza, pond, farm, tavern, well, market, board, forest_edge, mine_entrance, river_path, ruins_gate, ranch, player_home (spouses only). Times are 06:00 to 23:00.",
+            "Sets where a resident spends the phases of today: each entry names a phase (morning, afternoon or evening), a place and what they do there. Give up to two entries for a phase and the resident drifts between its places; a phase you leave out keeps its plan. Places: home, work, plaza, pond, farm, tavern, well, market, board, forest_edge, mine_entrance, river_path, ruins_gate, ranch, player_home (spouses only).",
             (input, cancellation) => Act(context => actions.SetSchedule(context, input.Villager,
-                [.. input.Entries.Select(entry => new ScheduleEntry { Minute = Minute(entry.Time), Place = entry.Place, Activity = entry.Activity })]), cancellation));
+                [.. input.Entries.Where(entry => Enum.TryParse(entry.Phase, true, out DayPhase _)).Select(entry => new ScheduleEntry { Phase = Enum.Parse<DayPhase>(entry.Phase, true), Place = entry.Place, Activity = entry.Activity })]), cancellation));
         yield return PromptTool.Create<SayInput, string>("say", "Shows a short speech bubble over a resident (under 70 characters).",
             (input, cancellation) => Act(context => actions.Say(context, input.Villager, input.Text), cancellation));
         yield return PromptTool.Create<LetterInput, string>("send_letter", "Mails the players a letter, optionally with a small gift item id such as bread, blackberry or parsnip_seeds.",
@@ -332,11 +333,5 @@ internal sealed class AiStoryteller(IPrompter prompter, IDirectorActions actions
             (input, cancellation) => Act(context => actions.Announce(context, input.Text), cancellation));
         yield return PromptTool.Create<TextInput, string>("remember", "Writes a story note in the journal so later days can build on it. The day is added for you.",
             (input, cancellation) => Act(context => actions.Remember(context, input.Text), cancellation));
-    }
-
-    private int Minute(string time)
-    {
-        string[] parts = time.Split(':');
-        return int.TryParse(parts[0], out int hour) ? (hour * 60) + (parts.Length > 1 && int.TryParse(parts[1], out int minute) ? minute : 0) : -1;
     }
 }

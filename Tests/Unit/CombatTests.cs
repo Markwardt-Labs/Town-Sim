@@ -57,13 +57,13 @@ internal sealed class CombatTests(Node testScene) : TestClass(testScene)
         ahead.X.ShouldBeGreaterThan(x);
     }
 
-    /// <summary>Enemies are sturdier with more players about.</summary>
+    /// <summary>Enemies are sturdier with more players about, by three quarters for each one more.</summary>
     [Test]
     public void EnemiesGrowWithThePlayers()
     {
         game.Simulation.Join("Bo");
 
-        Spawn("slime", here).Health.ShouldBe(36);
+        Spawn("slime", here).Health.ShouldBe(42);
     }
 
     /// <summary>Enemies near a player chase them.</summary>
@@ -81,7 +81,7 @@ internal sealed class CombatTests(Node testScene) : TestClass(testScene)
         bat.X.ShouldBeGreaterThan(batX);
     }
 
-    /// <summary>Alone, falling means waking at home for a fee.</summary>
+    /// <summary>Alone, falling means waking at home, a little sore and with nothing lost.</summary>
     [Test]
     public void ALonePlayerWakesAtHome()
     {
@@ -96,7 +96,8 @@ internal sealed class CombatTests(Node testScene) : TestClass(testScene)
         player.Activity.ShouldBe(PlayerActivity.Idle);
         player.Map.ShouldBe("home");
         player.Health.ShouldBe(50);
-        game.World.Money.ShouldBe(450);
+        game.World.Money.ShouldBe(500);
+        game.Messages.ShouldContain("You woke up at home, a little sore and none the poorer. Nothing was lost.");
     }
 
     /// <summary>With a friend near, the fallen are helped up where they lie.</summary>
@@ -168,18 +169,41 @@ internal sealed class CombatTests(Node testScene) : TestClass(testScene)
         game.State.Enemies.ShouldContain(enemy => enemy.Kind == "golem");
     }
 
-    /// <summary>Without a warden slimes creep in after dark, and with one they stay away.</summary>
+    /// <summary>Without a warden a slime or two creep in of an evening, never more than two in a night, and with one they stay away.</summary>
     [Test]
-    public void NightsAreDangerousWithoutAWarden()
+    public void EveningsBringAFewSlimesWithoutAWarden()
     {
         game.World.Day = 2;
-        game.State.Minutes = 1210;
+        game.State.Phase = DayPhase.Evening;
         game.Run(100);
-        game.State.Enemies.Count(enemy => enemy.Map == "settlement").ShouldBeInRange(1, 3);
+        game.State.Enemies.Count(enemy => enemy.Map == "settlement").ShouldBe(2);
+
+        game.State.Enemies.Clear();
+        game.Run(100);
+        game.State.Enemies.ShouldNotContain(enemy => enemy.Map == "settlement");
 
         game.State.Enemies.Clear();
         game.Arrive("sable");
-        game.State.Minutes = 1210;
+        game.World.Day = 3;
+        game.Run(60);
+        game.State.Enemies.ShouldNotContain(enemy => enemy.Map == "settlement");
+    }
+
+    /// <summary>The morning and afternoon, and any festival day, are free of slimes.</summary>
+    [Test]
+    public void OtherTimesAreSafe()
+    {
+        game.World.Day = 2;
+
+        foreach (DayPhase phase in (DayPhase[])[DayPhase.Morning, DayPhase.Afternoon])
+        {
+            game.State.Phase = phase;
+            game.Run(60);
+            game.State.Enemies.ShouldNotContain(enemy => enemy.Map == "settlement");
+        }
+
+        game.State.Phase = DayPhase.Evening;
+        game.World.Festival = "Harvest Fair";
         game.Run(60);
         game.State.Enemies.ShouldNotContain(enemy => enemy.Map == "settlement");
     }

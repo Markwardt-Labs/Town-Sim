@@ -43,13 +43,13 @@ The AI changes a game only through these tools. Each answers in words, saying wh
 | Tool | Effect and limits |
 | --- | --- |
 | `get_world` | Describes the settlement, players, residents, goals and recent events. |
-| `set_schedule` | A resident's day: up to 10 entries at named places, from 06:00 on. A festival's evening (17:00 on) cannot be planned over. |
+| `set_schedule` | Where a resident spends the parts of the day: up to two named places for each of the morning, afternoon and evening, and a part left out keeps its plan. A festival's evening cannot be planned over. |
 | `say` | A speech bubble of up to 70 characters. |
 | `send_letter` | Up to 3 a day, with an optional gift worth at most 160g, never a treasure map, a prize or a rare dye whose flower the settlement has not bred. |
 | `post_request` | The board holds 4 notices, one per resident, bounties included; the reward and the most that can be asked follow from the item's price, and the reward never exceeds what a shop charges for the goods; hybrids, legendary fish, prizes and unbred rare dyes cannot be asked for. |
 | `post_bounty` | Up to 8 of one kind of monster the players can reach, never the golem or those of the deep mine; the reward follows from its health. |
-| `start_encounter` | `monsters`, `treasure`, `forage` or `meteor` on an outdoor map, up to 3 a day; areas behind an obstacle only once it is cleared, and monsters reach the settlement only after 19:00. |
-| `start_festival` | One a day, seasonal festivals included, before 17:00, with at least two residents. |
+| `start_encounter` | `monsters`, `treasure`, `forage` or `meteor` on an outdoor map, up to 3 a day; areas behind an obstacle only once it is cleared, and monsters reach the settlement only in the evening, and not on a festival day. |
+| `start_festival` | One a day, seasonal festivals included, before the evening, with at least two residents. |
 | `set_forecast` | Tomorrow's weather, within what the season allows. |
 | `welcome_villager` | Moves in an eligible newcomer, one a day. |
 | `announce` | News to all players, up to 4 a day. |

@@ -53,7 +53,7 @@ internal sealed class FixTests(Node testScene) : TestClass(testScene)
             game.Farm.Objects[game.Farm.Index(cell)] = new MapObject { Kind = ObjectKind.Rock, Item = "rock" };
         }
 
-        rowan.Schedule = [new ScheduleEntry { Minute = 360, Place = "well" }];
+        rowan.Schedule = [new ScheduleEntry { Phase = DayPhase.Morning, Place = "well" }];
         game.Services.Villagers.Update(game.Context, 0.1f);
 
         game.Farm.IsBlocked(rowan.Goal).ShouldBeFalse();
@@ -72,7 +72,7 @@ internal sealed class FixTests(Node testScene) : TestClass(testScene)
         {
             foreach (VillagerState villager in game.State.Villagers.Values)
             {
-                villager.Schedule = [new ScheduleEntry { Minute = 360, Place = place }];
+                villager.Schedule = [new ScheduleEntry { Phase = DayPhase.Morning, Place = place }];
             }
 
             game.Services.Villagers.Update(game.Context, 0.1f);
@@ -149,7 +149,7 @@ internal sealed class FixTests(Node testScene) : TestClass(testScene)
     public void NoNightVisitorsWhilePaused()
     {
         game.World.Day = 3;
-        game.State.Minutes = 1300;
+        game.State.Phase = DayPhase.Evening;
         game.State.Enemies.Clear();
         player.InMenu = true;
 

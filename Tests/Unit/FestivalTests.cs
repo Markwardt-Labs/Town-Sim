@@ -32,7 +32,7 @@ internal sealed class FestivalTests(Node testScene) : TestClass(testScene)
         game.Sleep();
         game.World.Festival.ShouldBe("Blossom Dance");
         List<ScheduleEntry> plan = game.State.Villagers["rowan"].Schedule;
-        plan.Where(entry => entry.Minute >= 1020).Select(entry => (entry.Minute, entry.Place)).ShouldBe([(1020, "plaza"), (1380, "home")]);
+        plan.Where(entry => entry.Phase == DayPhase.Evening).Select(entry => entry.Place).ShouldBe(["plaza"]);
 
         game.Sleep();
         game.World.Festival.ShouldBeEmpty();
@@ -57,40 +57,36 @@ internal sealed class FestivalTests(Node testScene) : TestClass(testScene)
         game.World.Festival.ShouldBeEmpty();
     }
 
-    /// <summary>A spouse goes back to the players' home when the festival is over.</summary>
+    /// <summary>A spouse spends the festival evening on the plaza with everyone, and the day still starts at the players' home.</summary>
     [Test]
-    public void SpousesReturnToThePlayersHome()
+    public void SpousesJoinTheGathering()
     {
         game.Arrive("marigold");
         game.State.Villagers["marigold"].Partner = player.Id;
         player.Relationship("marigold").Status = RelationshipStatus.Married;
         game.World.Day = 14;
+        game.Services.Villagers.Plan(game.Context);
 
         game.Services.Festivals.NewDay(game.Context);
 
-        game.State.Villagers["marigold"].Schedule[^1].Place.ShouldBe("player_home");
-        game.State.Villagers["rowan"].Schedule[^1].Place.ShouldBe("home");
-
-        game.State.Minutes = 1380;
-
-        for (int step = 0; step < 600; step++)
+        foreach (string id in (ReadOnlySpan<string>)["marigold", "rowan"])
         {
-            game.Services.Villagers.Update(game.Context, 0.1f);
+            game.State.Villagers[id].Schedule.Where(entry => entry.Phase == DayPhase.Evening).Select(entry => entry.Place).ShouldBe(["plaza"]);
         }
 
-        game.State.Villagers["marigold"].Map.ShouldBe("home");
-        game.State.Villagers["rowan"].Map.ShouldBe("house_rowan");
+        game.State.Villagers["marigold"].Schedule[0].Place.ShouldBe("player_home");
+        game.State.Villagers["marigold"].Schedule.Max(entry => entry.Phase).ShouldBe(DayPhase.Evening);
     }
 
     /// <summary>A dance is had in the evening by those close enough, once.</summary>
     [Test]
     public void TheSpringDance()
     {
-        Hold(14, "Blossom Dance", 1050);
+        Hold(14, "Blossom Dance", DayPhase.Afternoon);
         player.Relationship("rowan").Points = 1000;
-        Join().ShouldBeFalse("the dancing starts at six");
+        Join().ShouldBeFalse("the dancing waits for the evening");
 
-        game.State.Minutes = 1080;
+        game.State.Phase = DayPhase.Evening;
         player.Relationship("rowan").Points = 999;
         Join().ShouldBeFalse();
         player.Relationship("rowan").Points = 1000;
@@ -114,10 +110,10 @@ internal sealed class FestivalTests(Node testScene) : TestClass(testScene)
     [Test]
     public void TheHarvestFair()
     {
-        Hold(70, "Harvest Fair", 1019);
+        Hold(70, "Harvest Fair", DayPhase.Afternoon);
         game.Hold(player, "pumpkin");
         Join().ShouldBeFalse();
-        game.State.Minutes = 1020;
+        game.State.Phase = DayPhase.Evening;
         game.Hold(player, "wood");
         Join().ShouldBeFalse();
         game.Hold(player, null);
@@ -134,40 +130,42 @@ internal sealed class FestivalTests(Node testScene) : TestClass(testScene)
         Join().ShouldBeFalse();
     }
 
-    /// <summary>The derby counts catches until ten and rewards the best angler.</summary>
+    /// <summary>The derby counts catches all day and rewards the best angler when the day ends.</summary>
     [Test]
     public void TheFishingDerby()
     {
         game.Simulation.Join("Bo");
         PlayerState bo = game.State.Players["bo"];
-        Hold(42, "Fishing Derby", 900);
+        Hold(42, "Fishing Derby", DayPhase.Morning);
         Catch(player);
         Catch(bo);
         Catch(bo);
         game.World.Derby["bo"].ShouldBe(2);
         game.Messages.ShouldContain("Derby catch: 2");
 
+        game.State.Phase = DayPhase.Evening;
         game.Services.Festivals.Update(game.Context);
-        game.World.FestivalClosed.ShouldBeFalse();
-        game.State.Minutes = 1320;
+        game.World.FestivalClosed.ShouldBeFalse("nothing closes the derby but the end of the day");
         Catch(player);
-        game.World.Derby[player.Id].ShouldBe(1);
+        game.World.Derby[player.Id].ShouldBe(2);
+        game.World.Derby["bo"] = 3;
         int money = game.World.Money;
         int bait = bo.Inventory.CountOf("bait");
 
-        game.Services.Festivals.Update(game.Context);
-        game.Services.Festivals.Update(game.Context);
+        game.Services.Festivals.Conclude(game.Context);
+        Catch(player);
 
+        game.World.Derby[player.Id].ShouldBe(2, "a catch after the judging does not count");
         game.World.Money.ShouldBe(money + 600);
         bo.Inventory.CountOf("bait").ShouldBe(bait + 10);
-        game.Messages.ShouldContain("Bo wins the Fishing Derby with 2 fish: 600g and fresh bait!");
+        game.Messages.ShouldContain("Bo wins the Fishing Derby with 3 fish: 600g and fresh bait!");
     }
 
     /// <summary>Two fish on one line count as two in the derby, as they do in the anglers' cup.</summary>
     [Test]
     public void ADoubleCatchCountsTwiceInTheDerby()
     {
-        Hold(42, "Fishing Derby", 900);
+        Hold(42, "Fishing Derby", DayPhase.Afternoon);
 
         game.Services.Festivals.Caught(game.Context, player, "carp", 2);
 
@@ -178,27 +176,26 @@ internal sealed class FestivalTests(Node testScene) : TestClass(testScene)
     [Test]
     public void AnEmptyDerby()
     {
-        Hold(42, "Fishing Derby", 1320);
+        Hold(42, "Fishing Derby", DayPhase.Evening);
         int money = game.World.Money;
 
-        game.Run(0.1f);
+        game.Services.Festivals.Conclude(game.Context);
 
         game.World.Money.ShouldBe(money);
         game.Messages.ShouldContain("The Fishing Derby ends without a single catch.");
     }
 
-    /// <summary>The winter feast gives everyone a present and warms every neighbor, once.</summary>
+    /// <summary>The winter feast gives everyone a present and warms every neighbor, once, as the day ends.</summary>
     [Test]
     public void TheStarlightFeast()
     {
-        Hold(98, "Starlight Feast", 1139);
+        Hold(98, "Starlight Feast", DayPhase.Evening);
         game.Services.Festivals.Update(game.Context);
-        game.World.FestivalClosed.ShouldBeFalse();
-        game.State.Minutes = 1140;
+        game.World.FestivalClosed.ShouldBeFalse("the table is served when the day ends");
         int pack = player.Inventory.Count(slot => slot is not null);
 
-        game.Services.Festivals.Update(game.Context);
-        game.Services.Festivals.Update(game.Context);
+        game.Services.Festivals.Conclude(game.Context);
+        game.Services.Festivals.Conclude(game.Context);
 
         game.World.FestivalClosed.ShouldBeTrue();
         player.Relationship("rowan").Points.ShouldBe(60);
@@ -221,11 +218,11 @@ internal sealed class FestivalTests(Node testScene) : TestClass(testScene)
         game.World.FestivalClosed.ShouldBeFalse();
     }
 
-    private void Hold(int day, string festival, int minute)
+    private void Hold(int day, string festival, DayPhase phase)
     {
         game.World.Day = day;
         game.World.Festival = festival;
-        game.State.Minutes = minute;
+        game.State.Phase = phase;
     }
 
     private bool Join()

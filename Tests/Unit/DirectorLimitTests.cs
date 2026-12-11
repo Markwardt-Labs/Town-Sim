@@ -20,7 +20,7 @@ internal sealed class DirectorLimitTests(Node testScene) : TestClass(testScene)
         game.Services.Director.Announce(new SimContext(loaded, game.Services.Catalog, new Random(1)), "More.").ShouldNotBe("Announced.");
         game.Services.Director.Announce(new TestGame().Context, "More.").ShouldBe("Announced.");
 
-        game.Services.Days.Advance(game.Context, false);
+        game.Services.Days.Advance(game.Context);
         game.Services.Director.Announce(game.Context, "More.").ShouldBe("Announced.");
     }
 }

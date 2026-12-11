@@ -122,7 +122,8 @@ internal sealed class ArenaTests(Node testScene) : TestClass(testScene)
         Ring();
         Fight();
         Win();
-        Pass(20.2f);
+        Ring();
+        Pass(1.2f);
         Knock(player);
         game.Run(0.2f);
 
@@ -177,7 +178,8 @@ internal sealed class ArenaTests(Node testScene) : TestClass(testScene)
         Ring();
         Fight();
         Win();
-        Pass(20.2f);
+        Ring();
+        Pass(1.2f);
         game.Stand(player, new Cell(3, 3), "forest");
         game.Run(0.2f);
         game.World.Money.ShouldBe(540);
@@ -208,9 +210,9 @@ internal sealed class ArenaTests(Node testScene) : TestClass(testScene)
         Ring();
         Fight();
         Win();
-        Pass(20.2f);
-        game.State.Minutes = 1559.9f;
-        Pass(0.5f);
+        Ring();
+        Pass(1.2f);
+        EndDay();
 
         game.World.Day.ShouldBe(2);
         Bout.Running.ShouldBeFalse();
@@ -220,14 +222,40 @@ internal sealed class ArenaTests(Node testScene) : TestClass(testScene)
         player.Map.ShouldBe("home");
     }
 
-    /// <summary>No bout starts in the small hours.</summary>
+    /// <summary>The gong answers in every part of the day.</summary>
     [Test]
-    public void TheBeastsArePennedAtNight()
+    public void TheGongAnswersAtAnyPartOfTheDay()
     {
-        game.State.Minutes = 1450;
-        Ring();
+        foreach (DayPhase phase in Enum.GetValues<DayPhase>())
+        {
+            game.State.Phase = phase;
+            Ring();
 
-        Bout.Running.ShouldBeFalse();
+            Bout.Running.ShouldBeTrue(phase.Label);
+            Take();
+            Bout.Running.ShouldBeFalse(phase.Label);
+        }
+    }
+
+    /// <summary>Nothing hurries a wave: the next one waits for the gong however long the pot is left, and the gong calls it at once.</summary>
+    [Test]
+    public void TheNextWaveWaitsForTheGong()
+    {
+        Ring();
+        Fight();
+        Win();
+
+        Pass(120);
+        Bout.Wave.ShouldBe(1);
+        Bout.Fighting.ShouldBeFalse();
+        Bout.Running.ShouldBeTrue();
+        Foes.ShouldBeEmpty();
+        Bout.Pot.ShouldBe(40);
+
+        Ring();
+        Pass(1.2f);
+        Bout.Wave.ShouldBe(2);
+        Bout.Fighting.ShouldBeTrue();
     }
 
     /// <summary>A game saved between waves pays out on loading, and one saved mid-wave does not.</summary>
@@ -242,7 +270,8 @@ internal sealed class ArenaTests(Node testScene) : TestClass(testScene)
         between.Arena.Running.ShouldBeFalse();
         between.Players["ada"].Map.ShouldBe("forest");
 
-        Pass(20.2f);
+        Ring();
+        Pass(1.2f);
         GameState during = Reload();
         during.World.Money.ShouldBe(500);
         during.Arena.Running.ShouldBeFalse();
@@ -279,8 +308,7 @@ internal sealed class ArenaTests(Node testScene) : TestClass(testScene)
         game.World.Money.ShouldBe(money);
         player.Practice.GetValueOrDefault(SkillKind.Combat).ShouldBe(practice);
 
-        game.State.Minutes = 1559.9f;
-        Pass(0.5f);
+        EndDay();
         game.Stand(other, new Cell(gong.X, gong.Y + 1), "arena");
         other.Invulnerable = 0;
         game.Send(other, CommandKind.Interact, gong);
@@ -293,7 +321,7 @@ internal sealed class ArenaTests(Node testScene) : TestClass(testScene)
     [Test]
     public void TheBeastsCannotBeFarmed()
     {
-        game.World.Requests.Add(new RequestState { Id = 1, Villager = "sable", Enemy = "slime", Count = 3, LastDay = 99 });
+        game.World.Requests.Add(new RequestState { Id = 1, Villager = "sable", Enemy = "slime", Count = 3 });
         game.Hold(player, "slime_jar");
         Ring();
 
@@ -443,7 +471,8 @@ internal sealed class ArenaTests(Node testScene) : TestClass(testScene)
             Win();
         }
 
-        Pass(20.2f);
+        Ring();
+        Pass(1.2f);
         Knock(player);
         game.Run(0.2f);
         Bout.Running.ShouldBeFalse();
@@ -458,8 +487,7 @@ internal sealed class ArenaTests(Node testScene) : TestClass(testScene)
         Bout.Pot.ShouldBe(40);
         player.Practice.GetValueOrDefault(SkillKind.Combat).ShouldBe(practice);
 
-        game.State.Minutes = 1559.9f;
-        Pass(0.5f);
+        EndDay();
         game.Stand(player, new Cell(gong.X, gong.Y + 1), "arena");
         Ring();
         Fight();
@@ -496,8 +524,7 @@ internal sealed class ArenaTests(Node testScene) : TestClass(testScene)
             game.Context.Drop("stone", 1, "settlement", 20, 20);
         }
 
-        game.State.Minutes = 1559.9f;
-        Pass(0.5f);
+        EndDay();
 
         game.State.Drops.ShouldContain(drop => drop.Item == "champion_standard");
     }
@@ -518,6 +545,18 @@ internal sealed class ArenaTests(Node testScene) : TestClass(testScene)
 
         game.World.Day.ShouldBe(2);
         game.World.Money.ShouldBe(500);
+    }
+
+    private void EndDay()
+    {
+        game.State.Phase = DayPhase.Evening;
+
+        foreach (PlayerState one in game.Context.Active)
+        {
+            game.Send(one, CommandKind.MoveOn, number: 1);
+        }
+
+        Pass(0.5f);
     }
 
     private void Fill(PlayerState farmer)
@@ -559,6 +598,11 @@ internal sealed class ArenaTests(Node testScene) : TestClass(testScene)
 
     private void Fight()
     {
+        if (Bout.Running && !Bout.Fighting && Bout.Countdown <= 0)
+        {
+            Ring();
+        }
+
         for (int step = 0; step < 400 && !Bout.Fighting; step++)
         {
             Pass(0.1f);

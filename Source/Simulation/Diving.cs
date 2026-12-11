@@ -1,13 +1,8 @@
 namespace Markwardt.TownSim;
 
-/// <summary>Life under the sea: each diver's air, and what a night brings to the reef.</summary>
+/// <summary>Life under the sea: what a new day brings to the reef, which can be explored at leisure.</summary>
 internal interface IDiving
 {
-    /// <summary>Spends the air of everyone below, tops it up at the vents and hauls up whoever runs out.</summary>
-    /// <param name="context">The game.</param>
-    /// <param name="seconds">The time passed.</param>
-    void Update(ISimContext context, float seconds);
-
     /// <summary>Brings the reef's creatures back, with what washes in overnight.</summary>
     /// <param name="context">The game.</param>
     void NewDay(ISimContext context);
@@ -18,48 +13,8 @@ internal interface IDiving
 }
 
 /// <inheritdoc />
-internal sealed class Diving(IActions actions, ICombat combat) : IDiving
+internal sealed class Diving(ICombat combat) : IDiving
 {
-    private readonly float refill = 15;
-    private readonly float low = 15;
-    private readonly float desperate = 5;
-    private readonly int toll = 25;
-
-    /// <inheritdoc />
-    public void Update(ISimContext context, float seconds)
-    {
-        foreach (PlayerState player in context.Active.ToList())
-        {
-            // Someone knocked down holds their breath until helped up or carried home.
-            if (player.Map != "reef" || player.Activity == PlayerActivity.Downed || !context.State.Maps.TryGetValue(player.Map, out MapState? map))
-            {
-                continue;
-            }
-
-            if (map.Breathes(new Cell((int)MathF.Floor(player.X), (int)MathF.Floor(player.Y - 0.1f))))
-            {
-                player.AirUsed = MathF.Max(0, player.AirUsed - (refill * seconds));
-                continue;
-            }
-
-            float before = player.Air;
-            player.AirUsed += player.ActiveBrew(context.State.Minutes) == BrewKind.Gills ? seconds / 2 : seconds;
-
-            if (player.Air <= 0)
-            {
-                HaulUp(context, player);
-            }
-            else if (before > low && player.Air <= low)
-            {
-                Warn(context, player, "Your air is running low. Find the bubbles or head for the anchor line.");
-            }
-            else if (before > desperate && player.Air <= desperate)
-            {
-                Warn(context, player, "You are nearly out of air!");
-            }
-        }
-    }
-
     /// <inheritdoc />
     public void NewDay(ISimContext context)
     {
@@ -104,22 +59,6 @@ internal sealed class Diving(IActions actions, ICombat combat) : IDiving
         }
     }
 
-    private void Warn(ISimContext context, PlayerState player, string words)
-    {
-        context.Toast(player.Id, words);
-        context.Sound("hurt", player.Map, player.X, player.Y);
-    }
-
-    // Nothing is lost but a little health, and never so much as to knock anyone down.
-    private void HaulUp(ISimContext context, PlayerState player)
-    {
-        actions.Travel(context, player, "isle", context.State.Maps["isle"].Places["surface"]);
-        player.Health = Math.Max(1, player.Health - toll);
-        player.Facing = Direction.Right;
-        context.Toast(player.Id, "Your air ran out! You kicked for the surface and came up gasping.");
-        context.Sound("splash", player.Map, player.X, player.Y);
-    }
-
     private void Sprout(ISimContext context, MapState map, int count, Func<MapObject> make, int limit)
     {
         MapObject sample = make();
@@ -133,7 +72,7 @@ internal sealed class Diving(IActions actions, ICombat combat) : IDiving
         {
             Cell cell = new(context.Random.Next(2, map.Width - 2), context.Random.Next(2, map.Height - 2));
 
-            if (map.GroundAt(cell) == Ground.Seabed && !map.Breathes(cell) && map.ObjectAt(cell) is null && map.BuildingAt(cell) is null
+            if (map.GroundAt(cell) == Ground.Seabed && !map.BesideVent(cell) && map.ObjectAt(cell) is null && map.BuildingAt(cell) is null
                 // The currents' chest comes back to its own spot, which nothing else may take.
                 && cell != map.Places["wreck"] && !context.State.IsWayThrough(map, cell))
             {

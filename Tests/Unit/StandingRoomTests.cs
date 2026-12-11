@@ -51,7 +51,7 @@ internal sealed class StandingRoomTests(Node testScene) : TestClass(testScene)
         MapState room = game.Services.Actions.Map(game.Context, "house_rowan");
         Fill(room, room.Places["middle"]);
         VillagerState rowan = game.State.Villagers["rowan"];
-        rowan.Schedule = [new() { Minute = 360, Place = "home", Activity = "at home" }];
+        rowan.Schedule = [new() { Phase = DayPhase.Morning, Place = "home", Activity = "at home" }];
 
         for (int step = 0; step < 100 && rowan.Map != "house_rowan"; step++)
         {
@@ -76,7 +76,7 @@ internal sealed class StandingRoomTests(Node testScene) : TestClass(testScene)
             game.State.Villagers[villager].Partner = player.Id;
         }
 
-        game.Services.Days.Advance(game.Context, false);
+        game.Services.Days.Advance(game.Context);
 
         VillagerState rowan = game.State.Villagers["rowan"];
         VillagerState marigold = game.State.Villagers["marigold"];
@@ -99,7 +99,7 @@ internal sealed class StandingRoomTests(Node testScene) : TestClass(testScene)
         Fill(home, home.Places["middle"]);
         Fill(home, new Cell(spawn.X - 1, spawn.Y));
 
-        game.Services.Days.Advance(game.Context, false);
+        game.Services.Days.Advance(game.Context);
 
         VillagerState rowan = game.State.Villagers["rowan"];
         rowan.Map.ShouldBe("home");

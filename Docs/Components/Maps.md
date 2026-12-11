@@ -20,7 +20,7 @@ Snow, ice and spring water are grounds of their own, all walkable. Ice fishing n
 
 ## The reef
 
-The reef has no walkable way in: its dive raft on the isle moves a diver, and its warps (the anchor line) only lead back to the pier. It counts as indoors (`MapState.IsIndoors`), which is what keeps weather, sky events, horses and bombs out of it, so code that means "has a roof" must allow for it. Chasms block, and vents are a ground of their own that breathes (`MapState.Breathes`) in the eight tiles around too. Its sand channels are kept bare, so the anchor line always connects to the wreck.
+The reef has no walkable way in: its dive raft on the isle moves a diver, and its warps (the anchor line) only lead back to the pier. It counts as indoors (`MapState.IsIndoors`), which is what keeps weather, sky events, horses and bombs out of it, so code that means "has a roof" must allow for it. Chasms block, and vents are a ground of their own whose bubbles are only to look at, and nothing is set on them or the eight tiles around (`MapState.BesideVent`). Its sand channels are kept bare, so the anchor line always connects to the wreck.
 
 ## The volcano
 

@@ -12,7 +12,7 @@ internal sealed class SupperTests(Node testScene) : TestClass(testScene)
 
     private Cell Door => game.Farm.Places["tavern"];
 
-    /// <summary>Starts a world with the tavern standing, salad on the board and a farmer at its door at five.</summary>
+    /// <summary>Starts a world with the tavern standing, salad on the board and a farmer at its door in the evening.</summary>
     [Setup]
     public void Start()
         => Open("Ada");
@@ -21,16 +21,12 @@ internal sealed class SupperTests(Node testScene) : TestClass(testScene)
     [Test]
     public void ItOpensOnlyWhenAndWhereItShould()
     {
-        game.State.Minutes = 1000;
+        game.State.Phase = DayPhase.Afternoon;
         Ring();
         Supper.Running.ShouldBeFalse();
-        game.Messages.ShouldContain("Supper is served between 17:00 and 22:00.");
+        game.Messages.ShouldContain("Supper is served in the evening.");
 
-        game.State.Minutes = 1320;
-        Ring();
-        Supper.Running.ShouldBeFalse();
-
-        game.State.Minutes = 1020;
+        game.State.Phase = DayPhase.Evening;
         game.Stand(player, new Cell(Door.X + 10, Door.Y));
         Ring();
         Supper.Running.ShouldBeFalse();
@@ -70,7 +66,7 @@ internal sealed class SupperTests(Node testScene) : TestClass(testScene)
         loaded.Supper.Menu.ShouldBe(["salad"]);
 
         game.Sleep();
-        game.State.Minutes = 1020;
+        game.State.Phase = DayPhase.Evening;
         game.Stand(player, Door);
         Ring();
         Supper.Running.ShouldBeTrue();
@@ -123,20 +119,75 @@ internal sealed class SupperTests(Node testScene) : TestClass(testScene)
         Supper.Diners.ShouldNotContain(diner);
     }
 
-    /// <summary>A diner who is not served in time leaves, which ends the streak and costs nothing else.</summary>
+    /// <summary>A diner waits as long as it takes: nobody leaves unserved, however slow the service.</summary>
     [Test]
-    public void PatienceRunsOut()
+    public void DinersWaitComfortably()
     {
         DinerState diner = FirstDiner();
-        Supper.Streak = 5;
         int money = game.World.Money;
-        diner.Patience = 0.2f;
-        game.Run(0.5f);
 
-        Supper.Diners.ShouldNotContain(diner);
-        Supper.Walkouts.ShouldBe(1);
-        Supper.Streak.ShouldBe(0);
+        game.Run(300);
+
+        Supper.Diners.ShouldContain(diner);
+        diner.Waiting.ShouldBeTrue();
+        Supper.Missed.ShouldBe(0);
         game.World.Money.ShouldBe(money);
+        game.Messages.ShouldNotContain(message => message.Contains("gave up", StringComparison.Ordinal));
+    }
+
+    /// <summary>Diners may be served in any order, and the dish that is not the first asked for waits its turn.</summary>
+    [Test]
+    public void OrdersCanBeServedInAnyOrder()
+    {
+        FirstDiner();
+        game.Run(12);
+        List<DinerState> diners = [.. Supper.Diners];
+        diners.Count.ShouldBeGreaterThan(1);
+        player.Inventory.Add(game.Services.Catalog.Items["salad"], 3);
+
+        foreach (DinerState diner in Enumerable.Reverse(diners))
+        {
+            Beside(diner);
+            game.Send(player, CommandKind.Interact, Seat(diner));
+            diner.Waiting.ShouldBeFalse();
+        }
+
+        Supper.Served.ShouldBe(diners.Count);
+    }
+
+    /// <summary>A dish a neighbor dislikes counts as a missed supper, and a service with one missed is not flawless.</summary>
+    [Test]
+    public void ADislikedDishIsAMiss()
+    {
+        DinerState diner = FirstDiner();
+        diner.Villager.ShouldNotBeNull();
+        string disliked = game.Services.Catalog.Villager(diner.Villager!)!.Disliked.First();
+        diner.Dish = disliked;
+        player.Inventory.Add(game.Services.Catalog.Items[disliked]);
+        Beside(diner);
+
+        game.Send(player, CommandKind.Interact, Seat(diner));
+
+        Supper.Missed.ShouldBe(1);
+        Supper.Served.ShouldBe(1);
+        game.State.Villagers[diner.Villager!].Bubble.ShouldBe("Oh. Well. Thank you.");
+    }
+
+    /// <summary>Closing the service early sends the waiting home without harm, but is not a flawless night.</summary>
+    [Test]
+    public void ClosingEarlyIsNotFlawless()
+    {
+        DinerState diner = FirstDiner();
+        int money = game.World.Money;
+
+        game.Services.Supper.Close(game.Context);
+
+        Supper.Running.ShouldBeFalse();
+        Supper.Diners.ShouldBeEmpty();
+        Supper.Missed.ShouldBe(1);
+        game.World.Money.ShouldBe(money);
+        game.World.Total("supper_flawless").ShouldBe(0);
+        game.Messages.ShouldContain(message => message.StartsWith("Supper is over: 0 fed, 1 missed out", StringComparison.Ordinal));
     }
 
     /// <summary>Whatever money alone can get, serving it never pays more than it costs.</summary>
@@ -161,7 +212,6 @@ internal sealed class SupperTests(Node testScene) : TestClass(testScene)
 
             diner.Dish = recipe.Output;
             diner.Eating = 0;
-            diner.Patience = diner.Limit;
             Supper.Tips = 0;
             player.Inventory.Add(game.Services.Catalog.Items[recipe.Output]);
             int money = game.World.Money;
@@ -186,7 +236,6 @@ internal sealed class SupperTests(Node testScene) : TestClass(testScene)
         for (int round = 0; round < 9; round++)
         {
             diner.Eating = 0;
-            diner.Patience = diner.Limit;
             game.Send(player, CommandKind.Interact, Seat(diner));
         }
 
@@ -239,7 +288,7 @@ internal sealed class SupperTests(Node testScene) : TestClass(testScene)
 
         Supper.Running.ShouldBeFalse();
         Supper.Served.ShouldBe(6);
-        Supper.Walkouts.ShouldBe(0);
+        Supper.Missed.ShouldBe(0);
         game.World.Total("supper_flawless").ShouldBe(1);
         game.World.Achievements.ShouldContain("supper_flawless");
         game.State.Villagers["juniper"].Map.ShouldBe("settlement");
@@ -256,8 +305,8 @@ internal sealed class SupperTests(Node testScene) : TestClass(testScene)
         game.Send(player, CommandKind.Interact, Seat(diner));
         int money = game.World.Money;
 
-        game.State.Minutes = 1559.9f;
-        game.Run(1);
+        game.Send(player, CommandKind.MoveOn, number: 1);
+        game.Run(0.2f);
 
         Supper.Running.ShouldBeFalse();
         Supper.Diners.ShouldBeEmpty();
@@ -265,19 +314,23 @@ internal sealed class SupperTests(Node testScene) : TestClass(testScene)
         game.State.Villagers.Values.ShouldAllBe(villager => villager.Map != "tavern_room");
     }
 
-    /// <summary>With nobody in the room Juniper calls last orders, and the day's service is spent.</summary>
+    /// <summary>With nobody in the room the service holds still, and carries on when somebody is back.</summary>
     [Test]
-    public void AnEmptyRoomClosesTheKitchen()
+    public void AnEmptyRoomHoldsTheServiceStill()
     {
-        FirstDiner();
+        DinerState diner = FirstDiner();
         game.Stand(player, Door);
-        game.Run(20);
-        Supper.Running.ShouldBeTrue();
+        game.Run(60);
 
+        Supper.Running.ShouldBeTrue();
+        Supper.Diners.ShouldHaveSingleItem().ShouldBe(diner);
+        Supper.Arrived.ShouldBe(1);
+
+        Beside(diner);
         game.Run(12);
-        Supper.Running.ShouldBeFalse();
-        Ring();
-        Supper.Running.ShouldBeFalse();
+
+        Supper.Arrived.ShouldBeGreaterThan(1);
+        Supper.Running.ShouldBeTrue();
     }
 
     /// <summary>The door leads to the tables while a service is on, and to the counter otherwise.</summary>
@@ -479,7 +532,7 @@ internal sealed class SupperTests(Node testScene) : TestClass(testScene)
         player.Inventory.Add(game.Services.Catalog.Items["stone"], 80);
         game.Send(player, CommandKind.Build, text: "tavern");
         game.World.Projects.ShouldContain("tavern");
-        game.State.Minutes = 1020;
+        game.State.Phase = DayPhase.Evening;
         game.State.Enemies.Clear();
         Supper.MenuDay = game.World.Day;
         Supper.Menu = ["salad"];
@@ -506,7 +559,6 @@ internal sealed class SupperTests(Node testScene) : TestClass(testScene)
     private void Serve(DinerState diner)
     {
         diner.Eating = 0;
-        diner.Patience = diner.Limit;
         game.Send(player, CommandKind.Interact, Seat(diner));
     }
 }

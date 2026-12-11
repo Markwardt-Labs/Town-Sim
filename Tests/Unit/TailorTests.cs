@@ -281,7 +281,7 @@ internal sealed class TailorTests(Node testScene) : TestClass(testScene)
     {
         player.Outfit = "gold";
         game.World.Dyes.Add("gold");
-        game.World.Commission = new CommissionState { Dye = "gold", Count = 3, Given = 1, LastDay = 11 };
+        game.World.Commission = new CommissionState { Dye = "gold", Count = 3, Given = 1 };
 
         GameState copy = JsonSerializer.Deserialize<GameState>(JsonSerializer.Serialize(game.State))!;
 
@@ -290,8 +290,7 @@ internal sealed class TailorTests(Node testScene) : TestClass(testScene)
         copy.World.Commission.ShouldNotBeNull().ShouldSatisfyAllConditions(
             order => order.Dye.ShouldBe("gold"),
             order => order.Count.ShouldBe(3),
-            order => order.Given.ShouldBe(1),
-            order => order.LastDay.ShouldBe(11));
+            order => order.Given.ShouldBe(1));
     }
 
     /// <summary>A commission goes up midweek once Teasel lives here, only one at a time, and never before.</summary>
@@ -310,11 +309,14 @@ internal sealed class TailorTests(Node testScene) : TestClass(testScene)
         game.World.Day = 4;
         game.Services.Orders.NewDay(game.Context);
         CommissionState posted = game.World.Commission.ShouldNotBeNull();
-        posted.LastDay.ShouldBe(10);
         posted.Given.ShouldBe(0);
         game.Services.Catalog.Dyes.Single(dye => dye.Id == posted.Dye).Rare.ShouldBeFalse();
 
         game.World.Day = 11;
+        game.Services.Orders.NewDay(game.Context);
+        game.World.Commission.ShouldBeSameAs(posted);
+
+        game.World.Commission = null;
         game.Services.Orders.NewDay(game.Context);
         game.World.Commission.ShouldNotBeNull();
         game.World.Commission.ShouldNotBeSameAs(posted);
@@ -372,7 +374,7 @@ internal sealed class TailorTests(Node testScene) : TestClass(testScene)
     public void DyeIsBroughtInATalk()
     {
         game.Arrive("teasel");
-        game.World.Commission = new CommissionState { Dye = "red", Count = 8, LastDay = 10 };
+        game.World.Commission = new CommissionState { Dye = "red", Count = 8 };
         game.Hold(player, "dye_red", 5);
 
         game.Services.Orders.Sew(game.Context, player);
@@ -396,7 +398,7 @@ internal sealed class TailorTests(Node testScene) : TestClass(testScene)
         PlayerState first = pair.Player;
         PlayerState second = pair.State.Players.Values.Last();
         pair.Arrive("teasel");
-        pair.World.Commission = new CommissionState { Dye = "blue", Count = 4, Given = 1, LastDay = 10 };
+        pair.World.Commission = new CommissionState { Dye = "blue", Count = 4, Given = 1 };
         first.Conversation = new Conversation { Villager = "teasel" };
         pair.Hold(first, "dye_blue", 3);
         int money = pair.World.Money;
@@ -416,19 +418,24 @@ internal sealed class TailorTests(Node testScene) : TestClass(testScene)
         pair.World.Money.ShouldBe(money + (4 * 40 * 2));
     }
 
-    /// <summary>A commission nobody finished lapses and pays what the dye brought would have fetched, no more.</summary>
+    /// <summary>A commission nobody has finished stays up however many weeks pass, and what was brought stays counted.</summary>
     [Test]
-    public void ALapsedCommissionPaysForWhatCame()
+    public void ACommissionNeverLapses()
     {
         game.Arrive("teasel");
-        game.World.Day = 12;
-        game.World.Commission = new CommissionState { Dye = "red", Count = 6, Given = 2, LastDay = 10 };
+        CommissionState open = new() { Dye = "red", Count = 6, Given = 2 };
+        game.World.Commission = open;
         int money = game.World.Money;
 
-        game.Services.Orders.NewDay(game.Context);
+        foreach (int day in (int[])[12, 25, 60])
+        {
+            game.World.Day = day;
+            game.Services.Orders.NewDay(game.Context);
+        }
 
-        game.World.Commission.ShouldBeNull();
-        game.World.Money.ShouldBe(money + (game.World.SaleOf(40) * 2));
+        game.World.Commission.ShouldBeSameAs(open);
+        open.Given.ShouldBe(2);
+        game.World.Money.ShouldBe(money);
         game.World.Total("commissions").ShouldBe(0);
     }
 

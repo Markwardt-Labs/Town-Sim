@@ -18,7 +18,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
     private readonly Dictionary<string, ActorSprite> actors = [];
     private readonly Dictionary<string, (string Icon, float Seconds)> gestures = [];
     private readonly Dictionary<int, Sprite2D> cradles = [];
-    private readonly Dictionary<int, (Node2D Node, Sprite2D Card, Sprite2D Dish, ColorRect Track, ColorRect Left)> orders = [];
+    private readonly Dictionary<int, (Node2D Node, Sprite2D Card, Sprite2D Dish)> orders = [];
     private readonly Dictionary<int, Sprite2D> enemies = [];
     private readonly Dictionary<int, Sprite2D> drops = [];
     private readonly Dictionary<string, Sprite2D> extras = [];
@@ -44,6 +44,8 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
     private Sprite2D? idleHorse;
     private readonly List<PointLight2D> lamps = [];
     private PointLight2D? beacon;
+    private Color outdoors = Colors.White;
+    private bool shaded;
     private GroundLayer ground = null!;
     private Texture2D glow = null!;
     private string shownMap = "";
@@ -275,7 +277,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
             Rebuild(map, state.World.Season);
         }
 
-        ground.Tick(state.Minutes);
+        ground.Tick(state.TrapSeconds);
         DrawActors(state, playerId, delta);
         DrawAnimals(state, self);
         DrawEnemies(state);
@@ -295,7 +297,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
         wildlife.Step(wild, state, map, delta);
         Mist(map, delta);
         Frame(map, self);
-        Shade(state, map);
+        Shade(state, map, delta);
     }
 
     // The hot pools of the hollow breathe steam all day.
@@ -533,7 +535,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
         }
     }
 
-    // Over each diner: what they want and how long they will wait for it, framed green when this farmer carries it.
+    // Over each diner: what they want, framed green when this farmer carries it.
     private void DrawOrders(GameState state, MapState map, PlayerState self)
     {
         HashSet<int> seen = [];
@@ -542,28 +544,20 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
         {
             seen.Add(diner.Id);
 
-            if (!orders.TryGetValue(diner.Id, out (Node2D Node, Sprite2D Card, Sprite2D Dish, ColorRect Track, ColorRect Left) order))
+            if (!orders.TryGetValue(diner.Id, out (Node2D Node, Sprite2D Card, Sprite2D Dish) order))
             {
                 Cell seat = map.Places["seat_" + diner.Seat];
                 Node2D node = new() { Position = new Vector2((seat.X * 16) + 8, (seat.Y * 16) - 7), ZIndex = 22 };
                 Sprite2D card = new() { Centered = false, Offset = new Vector2(-10, -24) };
                 Sprite2D dish = new() { Position = new Vector2(0, -15) };
-                ColorRect track = new() { Position = new Vector2(-7, -8), Size = new Vector2(14, 2), Color = new Color(0.2f, 0.14f, 0.16f), MouseFilter = Control.MouseFilterEnum.Ignore };
-                ColorRect left = new() { Position = track.Position, Size = track.Size, MouseFilter = Control.MouseFilterEnum.Ignore };
                 node.AddChild(card);
                 node.AddChild(dish);
-                node.AddChild(track);
-                node.AddChild(left);
                 sorted.AddChild(node);
-                orders[diner.Id] = order = (node, card, dish, track, left);
+                orders[diner.Id] = order = (node, card, dish);
             }
 
-            float share = Math.Clamp(diner.Patience / MathF.Max(1, diner.Limit), 0, 1);
             order.Card.Texture = art.Get(diner.Waiting && self.Inventory.CountOf(diner.Dish) > 0 ? "order_card_ready" : "order_card");
             order.Dish.Texture = art.Get(diner.Waiting ? "item_" + diner.Dish : "heart");
-            order.Track.Visible = order.Left.Visible = diner.Waiting;
-            order.Left.Size = new Vector2(MathF.Ceiling(14 * share), 2);
-            order.Left.Color = share > 0.5f ? new Color(0.35f, 0.75f, 0.3f) : share > 0.2f ? new Color(0.95f, 0.72f, 0.2f) : new Color(0.9f, 0.25f, 0.2f);
         }
 
         foreach (int gone in orders.Keys.Where(id => !seen.Contains(id)).ToList())
@@ -1093,10 +1087,22 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
             size.Y <= view.Y ? size.Y / 2 : Math.Clamp(wanted.Y, view.Y / 2, size.Y - (view.Y / 2))).Round();
     }
 
-    private void Shade(GameState state, MapState map)
+    private Color Look(DayPhase phase)
+        => phase switch
+        {
+            DayPhase.Morning => Colors.White,
+            DayPhase.Afternoon => new Color(1, 0.92f, 0.78f),
+            _ => new Color(0.52f, 0.5f, 0.76f),
+        };
+
+    private void Shade(GameState state, MapState map, float delta)
     {
-        float hour = state.Minutes / 60;
         Color color;
+        Color wanted = Look(state.Phase);
+
+        // Each part of the day has its own still light, which the view fades into over about a second when the day moves on.
+        outdoors = shaded ? outdoors.Lerp(wanted, Math.Min(1, delta * 3)) : wanted;
+        shaded = true;
 
         if (map.IsIndoors)
         {
@@ -1106,10 +1112,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
         }
         else
         {
-            color = hour < 17 ? Colors.White
-                : hour < 19 ? Colors.White.Lerp(new Color(1, 0.76f, 0.56f), (hour - 17) / 2)
-                : hour < 21 ? new Color(1, 0.76f, 0.56f).Lerp(new Color(0.42f, 0.46f, 0.72f), (hour - 19) / 2)
-                : new Color(0.42f, 0.46f, 0.72f);
+            color = outdoors;
 
             if (state.World.Weather is Weather.Rain or Weather.Storm)
             {
@@ -1131,10 +1134,10 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
 
         light.Color = color;
 
-        // The beacon burns from dusk once it has been lit.
+        // The beacon burns through the evening once it has been lit.
         if (buildings.TryGetValue("lighthouse", out Sprite2D? tower) && IsInstanceValid(tower))
         {
-            bool burning = state.World.BeaconLit && state.Minutes >= 1020;
+            bool burning = state.World.BeaconLit && state.Phase == DayPhase.Evening;
             tower.Texture = art.Get(burning ? "lighthouse_lit" : "lighthouse");
 
             if (beacon is not null && IsInstanceValid(beacon))
@@ -1143,7 +1146,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
             }
         }
 
-        // Lamps only show once the day dims.
+        // Lamps only show once the light dims, which it does for the evening.
         float dark = 1 - color.Luminance;
         lamps.RemoveAll(lamp => !IsInstanceValid(lamp));
 

@@ -443,7 +443,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         if (info.Buff != BuffKind.None)
         {
             // More of the boost already running never cuts it short, as one wished for lasts all day.
-            float lasts = context.State.Minutes + (player.Perks.Contains("gourmet") ? 360 : 180);
+            float lasts = player.Perks.Contains("gourmet") ? 1560 : context.State.Phase.BoostEnds;
             player.BuffUntil = player.ActiveBuff(context.State.Minutes) == info.Buff ? MathF.Max(player.BuffUntil, lasts) : lasts;
             player.Buff = info.Buff;
             string effect = info.Buff switch
@@ -489,7 +489,6 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
 
         // The horse waits outside.
         player.Mounted &= !target.IsIndoors;
-        player.AirUsed = 0;
 
         if (map.IsBarrow)
         {
@@ -547,13 +546,16 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             int floor = int.Parse(id[4..]);
             // The same world lays out the same floor on the same day, however often the game is restarted.
             made = generator.Mine(floor, unchecked((context.State.World.Seed * 7919) + (context.State.World.Day * 104729) + (floor * 1299709)));
-            string[] kinds = floor < 4 ? ["slime", "bat"]
+            string[] kinds = floor < 3 ? ["slime", "bat"]
+                : floor < 6 ? ["bat", "slime", "skeleton"]
                 : floor < 8 ? ["bat", "skeleton", "slime", "spider"]
                 : floor < 10 ? ["skeleton", "bat", "wisp", "spider"]
                 : floor < 11 ? ["skeleton", "wisp", "spider", "ghost"]
-                : ["ember", "shade", "spider", "ghost"];
+                : floor < 13 ? ["skeleton", "ember", "spider", "ghost"]
+                : floor < 20 ? ["ember", "shade", "spider", "ghost"]
+                : ["ember", "shade", "ghost", "magma_slime", "cinder_bat"];
 
-            int monsters = Math.Min(8, 2 + (floor / 2));
+            int monsters = Math.Min(floor < 20 ? 8 : 10, 2 + (floor / 2));
 
             if (made.Theme == "infested")
             {
@@ -583,6 +585,15 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             if (floor % 15 == 0 && (felled == 0 || context.State.World.Day - felled >= 7))
             {
                 combat.Spawn(context, "wyrm", made, new Cell(15, 7));
+            }
+
+            // Below floor 10 everything there grows a little tougher and hits a little harder with each floor, so the depths keep their teeth.
+            int depth = Math.Max(0, floor - 10);
+
+            foreach (EnemyState native in context.State.Enemies.Where(enemy => enemy.Map == made.Id))
+            {
+                native.Health = native.Health * (100 + (3 * depth)) / 100;
+                native.Fierce += 2 * depth;
             }
         }
         else if (id == "greenhouse")
@@ -658,8 +669,8 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         {
             string owner = building.Id["house_".Length..];
 
-            // A villager's door is open to friends, and to anyone while they are out and about in daylight.
-            if (context.State.Minutes < 1260 || player.Relationship(owner).Hearts >= 4)
+            // A villager's door is open to friends, and to anyone before the evening.
+            if (context.State.Phase != DayPhase.Evening || player.Relationship(owner).Hearts >= 4)
             {
                 Travel(context, player, building.Id, null);
             }
@@ -1029,7 +1040,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
 
         if (player.Energy < cost)
         {
-            context.Toast(player.Id, "You are too tired. Eat something or sleep.");
+            context.Toast(player.Id, "You are too tired just now. Rest, eat something, or let the day move on.");
             return;
         }
 

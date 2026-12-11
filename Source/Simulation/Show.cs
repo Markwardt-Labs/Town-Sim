@@ -1,13 +1,13 @@
 namespace Markwardt.TownSim;
 
-/// <summary>The Valley Show, which every seventh night judges what stands on the pedestals of the farm.</summary>
+/// <summary>The Valley Show, which judges, as every seventh day ends, what stands on the pedestals of the farm.</summary>
 internal interface IShow
 {
     /// <summary>Scores the five best things on show and pays for the rosette they earn.</summary>
     /// <param name="context">The game.</param>
     void Judge(ISimContext context);
 
-    /// <summary>Says on the morning of a show that it is judged tonight, if anything stands on a pedestal.</summary>
+    /// <summary>Says on the morning of a show that it is judged when the day ends, if anything stands on a pedestal.</summary>
     /// <param name="context">The game.</param>
     void Remind(ISimContext context);
 }
@@ -71,7 +71,7 @@ internal sealed class Show : IShow
     {
         if (context.State.World.IsShowDay && Entries(context).Any())
         {
-            context.Toast(null, "The Valley Show judges your pedestals tonight.");
+            context.Toast(null, "The Valley Show judges your pedestals when the day ends.");
         }
     }
 

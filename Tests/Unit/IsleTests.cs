@@ -153,7 +153,7 @@ internal sealed class IsleTests(Node testScene) : TestClass(testScene)
         MapState isle = game.State.Maps["isle"];
         isle.Objects.Clear();
 
-        game.Services.Days.Advance(game.Context, false);
+        game.Services.Days.Advance(game.Context);
 
         List<MapObject> fruit = [.. isle.Objects.Values.Where(found => found.Item is "pineapple" or "banana")];
         fruit.Count.ShouldBe(6);
@@ -161,7 +161,7 @@ internal sealed class IsleTests(Node testScene) : TestClass(testScene)
 
         for (int day = 0; day < 60; day++)
         {
-            game.Services.Days.Advance(game.Context, false);
+            game.Services.Days.Advance(game.Context);
         }
 
         isle.Objects.Values.Count(found => found.Item == "black_pearl").ShouldBe(1);

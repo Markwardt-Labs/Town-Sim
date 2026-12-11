@@ -131,7 +131,7 @@ internal sealed class HollowTests(Node testScene) : TestClass(testScene)
         player.Activity.ShouldBe(PlayerActivity.Idle);
         player.Soaked.ShouldBe(game.World.Day);
         player.Mellow(game.State.Minutes).ShouldBeTrue();
-        player.MellowUntil.ShouldBe(game.State.Minutes + game.World.Glow, 20);
+        player.MellowUntil.ShouldBe(game.World.GlowEnds(game.State.Phase));
         game.World.Total("soaks").ShouldBe(1);
     }
 
@@ -219,7 +219,6 @@ internal sealed class HollowTests(Node testScene) : TestClass(testScene)
         game.Send(player, CommandKind.Interact, pool);
         game.Run(game.Services.Bathhouse.SoakSeconds + 1);
         float until = player.MellowUntil;
-        game.State.Minutes += 100;
 
         game.Send(player, CommandKind.Interact, pool);
         game.Run(game.Services.Bathhouse.SoakSeconds + 1);
@@ -245,13 +244,26 @@ internal sealed class HollowTests(Node testScene) : TestClass(testScene)
         quick.ShouldBe(plain + 0.6f, 0.001f);
     }
 
-    /// <summary>A soaking farmer is not hit by the glow's end twice: it ends on its own with the timer.</summary>
+    /// <summary>The glow ends on its own once the part of the day it lasted to comes.</summary>
     [Test]
     public void TheGlowRunsOut()
     {
-        player.MellowUntil = game.State.Minutes + 240;
-        player.Mellow(game.State.Minutes + 239).ShouldBeTrue();
-        player.Mellow(game.State.Minutes + 241).ShouldBeFalse();
+        player.MellowUntil = DayPhase.Evening.Begins;
+        player.Mellow(DayPhase.Afternoon.Minute).ShouldBeTrue();
+        player.Mellow(DayPhase.Evening.Minute).ShouldBeFalse();
+    }
+
+    /// <summary>A summer glow lasts the rest of the part of the day and the next, and a winter one the rest of the day.</summary>
+    [Test]
+    public void TheGlowLastsAPartOrTwoOfTheDay()
+    {
+        WorldFacts summer = new() { Day = 29 };
+        WorldFacts winter = new() { Day = 85 };
+
+        summer.GlowEnds(DayPhase.Morning).ShouldBe(DayPhase.Evening.Begins);
+        summer.GlowEnds(DayPhase.Afternoon).ShouldBe(1560);
+        summer.GlowEnds(DayPhase.Evening).ShouldBe(1560);
+        winter.GlowEnds(DayPhase.Morning).ShouldBe(1560);
     }
 
     /// <summary>A winter soak mends faster and its glow lasts longer.</summary>
@@ -274,7 +286,7 @@ internal sealed class HollowTests(Node testScene) : TestClass(testScene)
         int winter = Mended(Season.Winter);
 
         winter.ShouldBeGreaterThan(summer);
-        new WorldFacts { Day = 85 }.Glow.ShouldBeGreaterThan(new WorldFacts { Day = 29 }.Glow);
+        new WorldFacts { Day = 85 }.GlowEnds(DayPhase.Morning).ShouldBeGreaterThan(new WorldFacts { Day = 29 }.GlowEnds(DayPhase.Morning));
     }
 
     /// <summary>Each farmer soaks and glows on their own.</summary>

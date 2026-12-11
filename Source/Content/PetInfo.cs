@@ -27,6 +27,9 @@ internal sealed record PetInfo
     /// <summary>Gets how far below the front door it waits, in tiles.</summary>
     public float PorchY { get; init; } = 1.6f;
 
+    /// <summary>Gets where it spends the morning, the afternoon and the evening when it stays home, as a named place on the settlement or "home" for the porch.</summary>
+    public IReadOnlyList<string> Haunts { get; init; } = ["home", "home", "home"];
+
     /// <summary>Gets what it may leave on the doorstep.</summary>
     public required IReadOnlyList<string> Presents { get; init; }
 }

@@ -29,22 +29,41 @@ internal sealed class FarmStandTests(Node testScene) : TestClass(testScene)
         int price = game.Services.Catalog.Items["parsnip"].Price;
         int money = game.World.Money;
 
-        Pass(9);
+        Pass(DayPhase.Morning);
         stand.Contents[0]!.Count.ShouldBe(5);
 
-        Pass(10);
+        Pass(DayPhase.Afternoon);
         stand.Contents[0]!.Count.ShouldBe(2);
         game.World.Money.ShouldBe(money + (price * 130 / 100 * 3));
         game.World.Total("stand_sales").ShouldBe(3);
         game.Messages.ShouldContain($"Rowan bought 3 Parsnip from the farm stand for {price * 130 / 100 * 3}g.");
 
-        Pass(11);
+        Pass(DayPhase.Evening);
         stand.Contents[0]!.Count.ShouldBe(2);
 
         game.Sleep();
         game.World.Weather = Weather.Sunny;
-        Pass(10);
+        Pass(DayPhase.Afternoon);
         stand.Contents[0].ShouldBeNull();
+    }
+
+    /// <summary>One neighbor drops by each afternoon and each evening, so a second neighbor shops in the evening.</summary>
+    [Test]
+    public void AnotherNeighborShopsInTheEvening()
+    {
+        game.Arrive("bram");
+        stand.Contents![0] = new ItemStack { Item = "parsnip", Count = 9 };
+
+        Pass(DayPhase.Afternoon);
+        stand.Contents[0]!.Count.ShouldBe(6);
+        game.World.StandBuyers.Count.ShouldBe(1);
+
+        Pass(DayPhase.Afternoon);
+        stand.Contents[0]!.Count.ShouldBe(6);
+
+        Pass(DayPhase.Evening);
+        stand.Contents[0]!.Count.ShouldBe(3);
+        game.World.StandBuyers.Count.ShouldBe(2);
     }
 
     /// <summary>What a neighbor is fond of is picked first, pays better and warms the friendship.</summary>
@@ -55,7 +74,7 @@ internal sealed class FarmStandTests(Node testScene) : TestClass(testScene)
         stand.Contents[1] = new ItemStack { Item = "apple", Count = 1 };
         int money = game.World.Money;
 
-        Pass(12);
+        Pass(DayPhase.Afternoon);
 
         stand.Contents[1].ShouldBeNull();
         game.World.Money.ShouldBe(money + (game.Services.Catalog.Items["apple"].Price * 150 / 100));
@@ -71,20 +90,20 @@ internal sealed class FarmStandTests(Node testScene) : TestClass(testScene)
         stand.Contents[1] = new ItemStack { Item = "stone", Count = 9 };
         int money = game.World.Money;
 
-        Pass(10);
+        Pass(DayPhase.Afternoon);
 
         game.World.Money.ShouldBe(money);
         stand.Contents[1]!.Count.ShouldBe(9);
     }
 
-    /// <summary>Nobody shops in a storm, and a storm passed over is not made up later in the same hour.</summary>
+    /// <summary>Nobody shops in a storm, and a storm passed over is not made up later in the same part of the day.</summary>
     [Test]
     public void NobodyShopsInAStorm()
     {
         stand.Contents![0] = new ItemStack { Item = "parsnip", Count = 1 };
         game.World.Weather = Weather.Storm;
 
-        Pass(10);
+        Pass(DayPhase.Afternoon);
 
         stand.Contents[0].ShouldNotBeNull();
     }
@@ -97,7 +116,7 @@ internal sealed class FarmStandTests(Node testScene) : TestClass(testScene)
         game.State.Supper.Running = true;
         game.State.Supper.Diners.Add(new DinerState { Villager = "rowan", Name = "Rowan", Dish = "salad" });
 
-        Pass(10);
+        Pass(DayPhase.Afternoon);
 
         stand.Contents[0].ShouldNotBeNull();
         game.State.Villagers["rowan"].Bubble.ShouldBeEmpty();
@@ -192,9 +211,9 @@ internal sealed class FarmStandTests(Node testScene) : TestClass(testScene)
         }
     }
 
-    private void Pass(int hour)
+    private void Pass(DayPhase phase)
     {
-        game.State.Minutes = hour * 60;
+        game.State.Phase = phase;
         game.Services.Stand.Update(game.Context);
     }
 }

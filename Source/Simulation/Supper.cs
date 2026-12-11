@@ -1,9 +1,9 @@
 namespace Markwardt.TownSim;
 
-/// <summary>The supper service at the tavern: diners take seats and farmers carry them their dishes before patience runs out.</summary>
+/// <summary>The supper service at the tavern: diners take seats and wait as long as it takes for farmers to carry them their dishes.</summary>
 internal interface ISupper
 {
-    /// <summary>Opens tonight's service when the rules allow it, saying why when they do not.</summary>
+    /// <summary>Opens this evening's service when the rules allow it, saying why when they do not.</summary>
     /// <param name="context">The game.</param>
     /// <param name="player">Who opens it, who has to be at the tavern.</param>
     /// <returns>True when it opened, and the opener is to be shown in.</returns>
@@ -27,7 +27,7 @@ internal interface ISupper
     /// <param name="seconds">The time passed.</param>
     void Update(ISimContext context, float seconds);
 
-    /// <summary>Ends a service under way, sending everyone home with no harm to the streak.</summary>
+    /// <summary>Ends a service under way, sending everyone home.</summary>
     /// <param name="context">The game.</param>
     void Close(ISimContext context);
 
@@ -46,18 +46,13 @@ internal interface ISupper
 /// <inheritdoc />
 internal sealed class Supper(ISocial social, IEconomy economy, IFarmStand stand, ICompanions companions) : ISupper
 {
-    private readonly int opens = 1020;
-    private readonly int lastOpening = 1320;
-    private readonly int lastSeating = 1500;
     private readonly int seats = 12;
     private readonly int coversPerHelper = 3;
     private readonly int jarPerHelper = 40;
-    private readonly int quickRenown = 2;
+    private readonly int renownPerDish = 2;
+    private readonly int lovedTip = 6;
     private readonly float firstGuest = 3;
     private readonly float meal = 4;
-    private readonly float patience = 90;
-    private readonly float leastPatience = 55;
-    private readonly float lull = 30;
     private readonly string room = "tavern_room";
     private readonly string host = "juniper";
 
@@ -84,10 +79,9 @@ internal sealed class Supper(ISocial social, IEconomy economy, IFarmStand stand,
         supper.Day = context.State.World.Day;
         supper.Diners.Clear();
         supper.Dined.Clear();
-        (supper.Arrived, supper.Served, supper.Walkouts, supper.Streak, supper.Takings, supper.Tips) = (0, 0, 0, 0, 0, 0);
+        (supper.Arrived, supper.Served, supper.Missed, supper.Takings, supper.Tips) = (0, 0, 0, 0, 0);
         supper.Covers = Info(context).Covers;
         supper.Next = firstGuest;
-        supper.Unattended = 0;
 
         MapState inside = context.State.Maps[room];
         VillagerState innkeeper = context.State.Villagers[host];
@@ -123,18 +117,18 @@ internal sealed class Supper(ISocial social, IEconomy economy, IFarmStand stand,
 
         if (world.Festival.Length > 0)
         {
-            return "Everyone is out at the festival tonight.";
+            return "Everyone is out at the festival this evening.";
         }
 
-        if (state.Minutes < opens || state.Minutes >= lastOpening)
+        if (state.Phase != DayPhase.Evening)
         {
-            return "Supper is served between 17:00 and 22:00.";
+            return "Supper is served in the evening.";
         }
 
         // A bare board is chalked up again on opening, so only a larder that is still bare refuses.
         if (state.Supper.MenuDay == world.Day && state.Supper.Menu.Count == 0 && Choices(context, true).Count == 0)
         {
-            return "There is nothing to cook with tonight. Stock your packs or chests, or sow something.";
+            return "There is nothing to cook with this evening. Stock your packs or chests, or sow something.";
         }
 
         return AtTavern(context, player) ? null : "Go to the tavern to open the supper.";
@@ -206,41 +200,23 @@ internal sealed class Supper(ISocial social, IEconomy economy, IFarmStand stand,
         }
 
         int here = context.Active.Count(player => player.Map == room);
-        supper.Unattended = here == 0 ? supper.Unattended + seconds : 0;
 
-        if (supper.Unattended >= lull)
+        // With nobody to wait on them the room holds still, and the service picks up where it was when someone is back.
+        if (here == 0)
         {
-            context.Toast(null, "With nobody to wait on them, Juniper calls last orders.");
-            Finish(context, false);
             return;
         }
 
-        int hands = Math.Max(1, here);
+        int hands = here;
         SupperRankInfo info = Info(context);
-        supper.Covers = context.State.Minutes >= lastSeating ? supper.Arrived : Math.Max(supper.Arrived, info.Covers + (coversPerHelper * (hands - 1)));
+        supper.Covers = Math.Max(supper.Arrived, info.Covers + (coversPerHelper * (hands - 1)));
 
-        foreach (DinerState diner in supper.Diners.ToList())
+        foreach (DinerState diner in supper.Diners.Where(diner => !diner.Waiting).ToList())
         {
-            if (!diner.Waiting)
+            diner.Eating -= seconds;
+
+            if (diner.Eating <= 0)
             {
-                diner.Eating -= seconds;
-
-                if (diner.Eating <= 0)
-                {
-                    Leave(context, diner);
-                }
-
-                continue;
-            }
-
-            diner.Patience -= seconds;
-
-            if (diner.Patience <= 0)
-            {
-                supper.Walkouts++;
-                supper.Streak = 0;
-                context.Sound("huff", room, context.State.Maps[room].Places["seat_" + diner.Seat].X, context.State.Maps[room].Places["seat_" + diner.Seat].Y);
-                context.Toast(null, $"{diner.Name} gave up waiting for {context.Catalog.Items[diner.Dish].Name.ToLowerInvariant()} and left.");
                 Leave(context, diner);
             }
         }
@@ -249,13 +225,13 @@ internal sealed class Supper(ISocial social, IEconomy economy, IFarmStand stand,
 
         if (supper.Next <= 0 && supper.Arrived < supper.Covers && supper.Diners.Count < Math.Min(seats, Rank(context) + hands + 1))
         {
-            Seat(context, hands);
+            Seat(context);
             supper.Next = 11 / (1 + (0.4f * (hands - 1)));
         }
 
         if (supper.Arrived >= supper.Covers && supper.Diners.Count == 0)
         {
-            Finish(context, context.State.Minutes < lastSeating);
+            Finish(context, true);
         }
     }
 
@@ -412,7 +388,7 @@ internal sealed class Supper(ISocial social, IEconomy economy, IFarmStand stand,
         villager.Bubble = "";
     }
 
-    private void Seat(ISimContext context, int hands)
+    private void Seat(ISimContext context)
     {
         SupperState supper = context.State.Supper;
         WorldFacts world = context.State.World;
@@ -423,8 +399,7 @@ internal sealed class Supper(ISocial social, IEconomy economy, IFarmStand stand,
             .Where(villager => villager.Arrived && villager.Id != host && villager.Following is null && !supper.Dined.Contains(villager.Id)
                 && !context.Active.Any(player => player.Conversation?.Villager == villager.Id))
             .OrderBy(villager => villager.Id, StringComparer.Ordinal)];
-        float limit = MathF.Max(leastPatience, patience - (5 * (hands - 1)));
-        DinerState diner = new() { Id = (world.Day * 1000) + supper.Arrived, Seat = free[random.Next(free.Count)], Patience = limit, Limit = limit };
+        DinerState diner = new() { Id = (world.Day * 1000) + supper.Arrived, Seat = free[random.Next(free.Count)] };
 
         // Two neighbors for each traveller, while there are neighbors who have not been.
         if (neighbors.Count > 0 && supper.Arrived % 3 != 2)
@@ -472,11 +447,10 @@ internal sealed class Supper(ISocial social, IEconomy economy, IFarmStand stand,
         WorldFacts world = context.State.World;
         int hands = Math.Max(1, context.Active.Count(other => other.Map == room));
         int before = Rank(context);
-        float left = diner.Patience / diner.Limit;
         int value = economy.ValueOf(context, player, diner.Dish);
-        supper.Streak++;
-        int praise = 8 + (value / 10);
-        praise = (left > 0.5f ? praise : left > 0.2f ? praise * 2 / 3 : praise / 3) + (Math.Min(supper.Streak - 1, 10) * 2);
+        VillagerInfo? taste = diner.Villager is { } neighbor ? context.Catalog.Villager(neighbor) : null;
+        bool loved = taste?.Loved.Contains(diner.Dish) == true;
+        int praise = 8 + (value / 10) + (loved ? lovedTip : 0) + (Math.Min(supper.Served, 10) * 2);
         int jar = Info(context).TipJar + (jarPerHelper * (hands - 1));
         int tip = Math.Clamp(praise, 0, Math.Max(0, jar - supper.Tips));
         int pay = value;
@@ -493,17 +467,23 @@ internal sealed class Supper(ISocial social, IEconomy economy, IFarmStand stand,
         supper.Tips += tip;
         world.Money += pay + tip;
         world.Count("supper_served");
-        world.Count("supper_renown", left > 0.5f ? quickRenown : 1);
+        world.Count("supper_renown", renownPerDish);
         context.Sound("coin", room, seat.X, seat.Y);
         context.Effect("heart", room, seat.X + 0.5f, seat.Y - 0.8f);
-        context.Toast(null, $"{player.Name} served {diner.Name}: {pay}g{(tip > 0 ? $" and a {tip}g tip" : "")}.{(supper.Streak >= 3 ? $" Streak {supper.Streak}!" : "")}");
+        context.Toast(null, $"{player.Name} served {diner.Name}: {pay}g{(tip > 0 ? $" and a {tip}g tip" : "")}.");
 
         if (diner.Villager is { } id)
         {
             VillagerState villager = context.State.Villagers[id];
-            VillagerInfo taste = context.Catalog.Villager(id)!;
-            social.Befriend(player, id, taste.Loved.Contains(diner.Dish) ? 45 : 30);
-            villager.Bubble = taste.Loved.Contains(diner.Dish) ? "My favourite!" : "Delicious!";
+            social.Befriend(player, id, loved ? 45 : 30);
+            villager.Bubble = loved ? "My favourite!" : "Delicious!";
+
+            if (taste!.Disliked.Contains(diner.Dish))
+            {
+                supper.Missed++;
+                villager.Bubble = "Oh. Well. Thank you.";
+            }
+
             villager.BubbleSeconds = meal;
             villager.Remember($"Day {world.Day}: {player.Name} served me {context.Catalog.Items[diner.Dish].Name} at the tavern supper.");
         }
@@ -562,17 +542,18 @@ internal sealed class Supper(ISocial social, IEconomy economy, IFarmStand stand,
 
         foreach (DinerState diner in supper.Diners.ToList())
         {
+            supper.Missed += diner.Waiting ? 1 : 0;
             Leave(context, diner);
         }
 
         SendOut(context, context.State.Villagers[host]);
         supper.Running = false;
 
-        if (completed && supper.Walkouts == 0 && supper.Served >= context.Catalog.SupperRanks[0].Covers)
+        if (completed && supper.Missed == 0 && supper.Served >= context.Catalog.SupperRanks[0].Covers)
         {
             context.State.World.Count("supper_flawless");
         }
 
-        context.Announce($"Supper is over: {supper.Served} fed, {supper.Walkouts} left hungry, {supper.Takings}g for dishes and {supper.Tips}g in tips.");
+        context.Announce($"Supper is over: {supper.Served} fed{(supper.Missed > 0 ? $", {supper.Missed} missed out" : "")}, {supper.Takings}g for dishes and {supper.Tips}g in tips.");
     }
 }

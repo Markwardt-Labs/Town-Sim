@@ -16,10 +16,10 @@ internal sealed class CritterTests(Node testScene) : TestClass(testScene)
         game.Clear(game.Farm, here, 6);
         game.Stand(player, here);
         game.World.Weather = Weather.Sunny;
-        game.State.Minutes = 600;
+        game.State.Phase = DayPhase.Morning;
     }
 
-    /// <summary>A map with someone on it fills with its share of insects of the season and hour.</summary>
+    /// <summary>A map with someone on it fills with its share of insects of the season and part of the day.</summary>
     [Test]
     public void InsectsComeOutUpToTheirShare()
     {
@@ -32,12 +32,26 @@ internal sealed class CritterTests(Node testScene) : TestClass(testScene)
         game.State.Critters.Select(critter => critter.Id).ShouldBeUnique();
     }
 
-    /// <summary>Summer nights bring out others, and a heavier weight is picked more readily.</summary>
+    /// <summary>They are out as soon as the part of the day begins, and stay until it ends, with no one coming or going meanwhile.</summary>
     [Test]
-    public void TheHourAndSeasonDecideWhichAreAbout()
+    public void TheyAppearAtOnceAndStayThroughThePhase()
+    {
+        Update(4);
+
+        game.State.Critters.Count.ShouldBe(4);
+        int[] ids = [.. game.State.Critters.Select(critter => critter.Id)];
+
+        Update(400);
+
+        game.State.Critters.Select(critter => critter.Id).ShouldBe(ids, ignoreOrder: true);
+    }
+
+    /// <summary>Summer evenings bring out others, and a heavier weight is picked more readily.</summary>
+    [Test]
+    public void ThePhaseAndSeasonDecideWhichAreAbout()
     {
         game.World.Day = 29;
-        game.State.Minutes = 1200;
+        game.State.Phase = DayPhase.Evening;
 
         Update(400);
 
@@ -56,7 +70,7 @@ internal sealed class CritterTests(Node testScene) : TestClass(testScene)
         game.State.Critters.ShouldHaveSingleItem().Kind.ShouldBe("firefly");
     }
 
-    /// <summary>Rain and storm send them under cover, as does the end of their day.</summary>
+    /// <summary>Rain and storm send them under cover, as does the day moving on past their part of it.</summary>
     [Test]
     public void BadWeatherAndNightClearThem()
     {
@@ -73,7 +87,7 @@ internal sealed class CritterTests(Node testScene) : TestClass(testScene)
 
         game.World.Weather = Weather.Sunny;
         Add("ladybug", 20, 34);
-        game.State.Minutes = 1200;
+        game.State.Phase = DayPhase.Evening;
         game.Services.Critters.Update(game.Context, 0);
         game.State.Critters.ShouldBeEmpty();
     }
@@ -290,7 +304,7 @@ internal sealed class CritterTests(Node testScene) : TestClass(testScene)
         game.State.Critters.ShouldNotBeEmpty();
 
         game.State.Arrows.Add(new ArrowState { Id = 1, Map = "settlement", Life = 100 });
-        game.Services.Days.Advance(game.Context, false);
+        game.Services.Days.Advance(game.Context);
 
         game.State.Critters.ShouldBeEmpty();
         game.State.Arrows.ShouldBeEmpty();

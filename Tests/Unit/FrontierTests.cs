@@ -27,7 +27,6 @@ internal sealed class FrontierTests(Node testScene) : TestClass(testScene)
         RequestState bounty = game.World.Requests.ShouldHaveSingleItem();
         bounty.Count.ShouldBe(8);
         bounty.Reward.ShouldBe(24 * 8 * 2);
-        bounty.LastDay.ShouldBe(game.World.Day + 5);
         actions.PostBounty(game.Context, "sable", "slime", 1, "x").ShouldStartWith("The board is full");
 
         foreach (string villager in (string[])["rowan", "marigold", "bram"])

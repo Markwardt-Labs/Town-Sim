@@ -133,7 +133,6 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             : map.Id == "frostpeak" && state.World.Weather is Weather.Rain or Weather.Storm ? Weather.Snow
             : state.World.Weather;
         weather.Overhead = map.IsIndoors ? SkyEvent.None : state.Overhead;
-        weather.Minutes = state.Minutes;
         services.Sounds.Music(music ? Mood(state, map) : "");
 
         if (fishing.IsPlaying && self.Activity != PlayerActivity.Reeling && self.Activity != PlayerActivity.Casting)
@@ -250,7 +249,12 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             return;
         }
 
-        if (@event.IsActionPressed("mount"))
+        if (@event.IsActionPressed("move_on"))
+        {
+            session.Send(new PlayerCommand { Kind = CommandKind.MoveOn, Number = self.ReadyToMoveOn ? 0 : 1 });
+            GetViewport().SetInputAsHandled();
+        }
+        else if (@event.IsActionPressed("mount"))
         {
             session.Send(new PlayerCommand { Kind = CommandKind.Mount });
             GetViewport().SetInputAsHandled();
@@ -298,10 +302,10 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
     private string Mood(GameState state, MapState map)
         => map.Id.IsMine ? "mine"
             : map.Id.IsBarrow ? "barrow"
-            : state.World.Festival.Length > 0 && state.Minutes is >= 1020 and < 1380 && map.Id == "settlement" ? "festival"
+            : state.World.Festival.Length > 0 && state.Phase == DayPhase.Evening && map.Id == "settlement" ? "festival"
             : map.Id is "reef" or "volcano" or "arena" ? map.Id
             : map.Id == "seacave" ? "mine"
-            : state.Minutes >= 1170 ? "night"
+            : state.Phase == DayPhase.Evening ? "night"
             : map.Id is "coast" or "marsh" or "dunes" or "isle" or "frostpeak" or "headland" or "hollow" ? map.Id
             : state.World.Season.ToString().ToLowerInvariant();
 
@@ -527,7 +531,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             return "Crack the geode (25g)";
         }
 
-        if (world.Festival.Length > 0 && state.Minutes >= 1020 && !world.Attended.Contains(self.Id) && !(self.Key is { } key && world.Attended.Contains(key)))
+        if (world.Festival.Length > 0 && state.Phase == DayPhase.Evening && !world.Attended.Contains(self.Id) && !(self.Key is { } key && world.Attended.Contains(key)))
         {
             if (world.Holiday is null)
             {
@@ -536,7 +540,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
                     return $"Celebrate with {name}";
                 }
             }
-            else if (world.Holiday == "Blossom Dance" && state.Minutes >= 1080 && held is not { IsGift: true } && self.Relationships.GetValueOrDefault(villager)?.Hearts >= 4)
+            else if (world.Holiday == "Blossom Dance" && held is not { IsGift: true } && self.Relationships.GetValueOrDefault(villager)?.Hearts >= 4)
             {
                 return $"Dance with {name}";
             }
@@ -597,7 +601,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
                 "barrow" => state.World.Cleared.Contains("barrowdoor") ? "Enter the barrow" : "",
                 "hot_spring" => "Soak in the spring",
                 "bathhouse" => state.Villagers["yarrow"].Arrived ? "Visit the bathhouse" : "",
-                "lighthouse" => state.World.BeaconLit ? "The beacon is lit" : state.Minutes < 1020 ? "Light the beacon at dusk" : "Light the beacon",
+                "lighthouse" => state.World.BeaconLit ? "The beacon is lit" : state.Phase != DayPhase.Evening ? "Light the beacon in the evening" : "Light the beacon",
                 "well" => "Make a wish (50g)",
                 "tavern" => state.Supper.Running ? "Join the supper" : state.Villagers["juniper"].Arrived ? "Visit the tavern" : "",
                 "coop" or "barn" => "Hay store",
@@ -676,6 +680,9 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
                 // The host forgets who was walking overnight, so a key still held is told again.
                 forgotten = true;
                 menu.Close();
+                hud.Announce(happened.Text);
+                break;
+            case SimEventKind.PhaseChanged:
                 hud.Announce(happened.Text);
                 break;
             case SimEventKind.OpenShop:

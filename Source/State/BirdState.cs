@@ -18,8 +18,8 @@ internal sealed class BirdState
     /// <summary>Gets or sets the row of the feeder it is on.</summary>
     public int Y { get; set; }
 
-    /// <summary>Gets or sets the minute of the game at which it flies off.</summary>
-    public float Until { get; set; }
+    /// <summary>Gets or sets the part of the day it came in, which it stays through.</summary>
+    public DayPhase Phase { get; set; }
 
     /// <summary>Gets or sets a value indicating whether somebody has watched it, which they can only do once.</summary>
     public bool Watched { get; set; }

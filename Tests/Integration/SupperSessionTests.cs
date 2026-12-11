@@ -15,7 +15,7 @@ internal sealed class SupperSessionTests(Node testScene) : TestClass(testScene)
         game = new TestGame();
         game.Arrive("rowan", "juniper");
         game.World.Projects.Add("tavern");
-        game.State.Minutes = 1030;
+        game.State.Phase = DayPhase.Evening;
         game.State.Supper.MenuDay = game.World.Day;
         game.State.Supper.Menu = ["salad"];
         game.Simulation.Leave("ada");
@@ -58,7 +58,6 @@ internal sealed class SupperSessionTests(Node testScene) : TestClass(testScene)
         client.State.Supper.Menu.ShouldBe(["salad"]);
         DinerState diner = client.State.Supper.Diners.ShouldHaveSingleItem();
         diner.Dish.ShouldBe("salad");
-        diner.Patience.ShouldBeGreaterThan(0);
         client.State.Maps["tavern_room"].Places.ShouldContainKey("seat_" + diner.Seat);
 
         Cell seat = room.Places["seat_" + diner.Seat];
@@ -71,7 +70,6 @@ internal sealed class SupperSessionTests(Node testScene) : TestClass(testScene)
         host.State.World.Money.ShouldBeGreaterThan(money);
         client.State.World.Money.ShouldBe(host.State.World.Money);
         client.State.Supper.Served.ShouldBe(1);
-        client.State.Supper.Streak.ShouldBe(1);
         client.State.Players["bo"].Inventory.CountOf("salad").ShouldBe(0);
     }
 

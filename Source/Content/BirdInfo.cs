@@ -21,11 +21,8 @@ internal sealed record BirdInfo
     /// <summary>Gets what is said of it while it has not been seen.</summary>
     public required string Hint { get; init; }
 
-    /// <summary>Gets the minute of the day from which it comes.</summary>
-    public int From { get; init; } = 360;
-
-    /// <summary>Gets the minute of the day by which it has gone.</summary>
-    public int Until { get; init; } = 1140;
+    /// <summary>Gets the parts of the day it comes in; once perched it stays until the day moves on.</summary>
+    public IReadOnlyList<DayPhase> Phases { get; init; } = [DayPhase.Morning, DayPhase.Afternoon];
 
     /// <summary>Gets a value indicating whether it only comes where there is a bird bath near the feeder.</summary>
     public bool Bath { get; init; }

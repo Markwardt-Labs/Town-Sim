@@ -26,7 +26,7 @@ internal sealed class RegressionTests(Node testScene) : TestClass(testScene)
         Cell door = game.Services.Generator.DoorOf("rowan");
         game.Stand(ada, new Cell(door.X, door.Y + 1));
         ada.Y = door.Y + 1.35f;
-        game.State.Minutes = 1300;
+        game.State.Phase = DayPhase.Evening;
         game.Context.Events.Clear();
 
         game.Walk(ada, 0, -1);
@@ -55,19 +55,24 @@ internal sealed class RegressionTests(Node testScene) : TestClass(testScene)
         bo.Map.ShouldBe("home");
     }
 
-    /// <summary>When the day runs out only those still up wake tired.</summary>
+    /// <summary>A friend already asleep counts as ready, so the last one up ending the evening ends the day, and everyone wakes rested.</summary>
     [Test]
-    public void OnlyThoseStillUpAreTired()
+    public void AFriendAsleepCountsAsReadyForBed()
     {
         game.Stand(bo, new Cell(2, 3), "home");
         game.Send(bo, CommandKind.Interact, new Cell(2, 2));
         bo.Activity.ShouldBe(PlayerActivity.Sleeping);
-        game.State.Minutes = 1559.9f;
+        game.State.Phase = DayPhase.Evening;
+        ada.Energy = 10;
 
+        game.Run(0.2f);
+        game.World.Day.ShouldBe(1);
+
+        game.Send(ada, CommandKind.MoveOn, number: 1);
         game.Run(0.2f);
 
         game.World.Day.ShouldBe(2);
-        ada.Energy.ShouldBe(ada.MaxEnergy / 2);
+        ada.Energy.ShouldBe(ada.MaxEnergy);
         bo.Energy.ShouldBe(bo.MaxEnergy);
     }
 
@@ -83,13 +88,14 @@ internal sealed class RegressionTests(Node testScene) : TestClass(testScene)
         }
 
         game.Context.Drop("stone", 1, "mine1", 5, 5);
-        int newest = game.State.Drops[^2].Id;
+        int newest = game.State.Drops[^1].Id;
 
         game.Sleep();
 
         game.State.Drops.Count.ShouldBe(60);
-        game.State.Drops.ShouldAllBe(drop => drop.Map == "forest");
+        game.State.Drops.Count(drop => drop.Map == "forest").ShouldBe(59);
         game.State.Drops[^1].Id.ShouldBe(newest);
+        game.State.Drops[^1].Map.ShouldBe("settlement", "what lay in the mine is carried out");
     }
 
     /// <summary>Only three answers a day move a friendship, however often a talk is begun anew.</summary>
@@ -146,7 +152,7 @@ internal sealed class RegressionTests(Node testScene) : TestClass(testScene)
         game.World.Derby["bo"] = 2;
         int money = game.World.Money;
 
-        game.Services.Days.Advance(game.Context, false);
+        game.Services.Days.Advance(game.Context);
 
         game.World.Money.ShouldBe(money + 600);
         bo.Inventory.CountOf("bait").ShouldBe(10);

@@ -118,7 +118,7 @@ internal sealed class MinstrelTests(Node testScene) : TestClass(testScene)
         player.Sung.ShouldBeEmpty();
     }
 
-    /// <summary>The reel quickens the step for three hours, once a day, and is over by morning.</summary>
+    /// <summary>The reel quickens the step for the rest of the part of the day and the next, once a day, and is over by morning.</summary>
     [Test]
     public void TheReelQuickensTheStep()
     {
@@ -128,16 +128,16 @@ internal sealed class MinstrelTests(Node testScene) : TestClass(testScene)
         Play("strider");
 
         player.Speed(game.State.Minutes).ShouldBe(before + 1.5f);
-        player.Speed(game.State.Minutes + 181).ShouldBe(before);
+        player.Speed(DayPhase.Afternoon.Minute).ShouldBe(before + 1.5f);
+        player.Speed(DayPhase.Evening.Minute).ShouldBe(before);
         player.Sung["strider"].ShouldBe(game.World.Day);
         game.Context.Events.ShouldContain(happened => happened.Kind == SimEventKind.Sound && happened.Text == "song_strider");
 
         float until = player.StrideUntil;
-        game.State.Minutes += 100;
         Play("strider");
         player.StrideUntil.ShouldBe(until);
 
-        game.Services.Days.Advance(game.Context, false);
+        game.Services.Days.Advance(game.Context);
         player.StrideUntil.ShouldBe(0);
         Play("strider");
         player.StrideUntil.ShouldBeGreaterThan(0);

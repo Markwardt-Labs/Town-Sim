@@ -146,4 +146,7 @@ internal enum CommandKind
 
     /// <summary>Hand the tailor, who is being talked to, the dye carried for the sewing circle's commission.</summary>
     Sew,
+
+    /// <summary>Say whether they are ready to move on to the next part of the day: Number is 1 when ready and 0 when not. In the evening it means going to bed.</summary>
+    MoveOn,
 }

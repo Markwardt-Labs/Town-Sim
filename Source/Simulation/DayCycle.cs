@@ -5,8 +5,11 @@ internal interface IDayCycle
 {
     /// <summary>Ends the day and starts the next.</summary>
     /// <param name="context">The game.</param>
-    /// <param name="exhausted">Whether the players stayed up too late.</param>
-    void Advance(ISimContext context, bool exhausted);
+    void Advance(ISimContext context);
+
+    /// <summary>Moves a day on from morning to afternoon, or from afternoon to evening.</summary>
+    /// <param name="context">The game.</param>
+    void NextPhase(ISimContext context);
 
     /// <summary>Gets a likely weather for a day.</summary>
     /// <param name="context">The game.</param>
@@ -20,7 +23,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
     IRanch ranch, IMachines machines, IOrchard orchard, IFestivals festivals, IGiantCrops giants, IMerchant merchant, IPets pets, IFamily family, IOrders orders, IFarmhands farmhands, IExpeditions expeditions, ISky sky, ICompanions companions, ICrossBreeding crosses, IKeepsakes keepsakes, IDiving diving, IVolcano volcano, IShow show, IHutch hutch, IArena arena, IPastimes pastimes, ISupper supper, ILighthouse lighthouse) : IDayCycle
 {
     /// <inheritdoc />
-    public void Advance(ISimContext context, bool exhausted)
+    public void Advance(ISimContext context)
     {
         GameState state = context.State;
         WorldFacts world = state.World;
@@ -33,7 +36,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
         show.Judge(context);
         // Tomorrow's courses are laid anew.
         world.Courses.Clear();
-        // Before the clock turns back, so that the day spent together is still counted.
+        // Before the day turns back to morning, so that the day spent together is still counted.
         companions.Dismiss(context);
         MapState? glass = state.Maps.GetValueOrDefault("greenhouse");
         Grow(context, farm, false);
@@ -45,14 +48,13 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
 
         Weather before = world.Weather;
         world.Day++;
-        state.Minutes = 360;
+        state.Phase = DayPhase.Morning;
         world.Weather = world.Forecast;
         world.Forecast = Roll(context, (Season)(world.Day / 28 % 4));
         world.Festival = "";
         world.LettersToday = 0;
         world.EncountersToday = 0;
         world.AnnouncementsToday = 0;
-        world.Requests.RemoveAll(request => request.LastDay < world.Day);
 
         // Old mail is thrown out, though never while a present is still waiting in it.
         for (int index = 0; world.Letters.Count > 20 && index < world.Letters.Count;)
@@ -74,7 +76,6 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
             Water(context, glass, false);
         }
 
-        Crows(context, farm);
         giants.Sprout(context, farm);
 
         if (glass is not null)
@@ -82,8 +83,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
             giants.Sprout(context, glass);
         }
 
-        // After the crows, so that a new flower has a day before they can find it, and before the golems, which would
-        // otherwise carry off the blooms that were to seed it.
+        // Before the golems, which would otherwise carry off the blooms that were to seed it.
         crosses.NewDay(context);
         // After the giants, so that a ripe patch has had its night to grow into one.
         farmhands.NewDay(context);
@@ -93,7 +93,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
         orders.NewDay(context);
         expeditions.NewDay(context);
         world.StandBuyers.Clear();
-        world.StandHour = 0;
+        world.StandVisit = 0;
 
         foreach (VillagerState villager in state.Villagers.Values)
         {
@@ -130,20 +130,18 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
                 }
             }
 
-            // Only those still up when the day ran out wake tired.
-            bool tired = exhausted && player.Connected && player.Activity != PlayerActivity.Sleeping;
             player.Conversation = null;
+            player.ReadyToMoveOn = false;
             player.Hooked = null;
             player.Activity = PlayerActivity.Idle;
             player.Moving = false;
             player.Health = player.MaxHealth;
-            player.Energy = tired ? player.MaxEnergy / 2 : player.MaxEnergy;
+            player.Energy = player.MaxEnergy;
             player.BuffUntil = 0;
             player.MellowUntil = 0;
             player.BrewUntil = 0;
             player.StrideUntil = 0;
             player.Mounted = false;
-            player.AirUsed = 0;
             player.Dash = null;
             player.Map = "home";
             // The first wakes right above the door, the others beside them.
@@ -161,15 +159,14 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
         state.Birds.Clear();
         state.Netted.Clear();
         state.Arrows.Clear();
-        // A full pack leaves things lying: only the newest are kept and the dungeons are lost, but hats and the arena's standard are only given once.
+        // A full pack leaves things lying: what lay on a floor that is about to be lost is carried up to the doorstep, and only the newest of the rest are kept.
         Cell doorstep = state.Maps["settlement"].Places["door_player"];
 
-        foreach (DropState hat in state.Drops.Where(drop => !context.Catalog.Items[drop.Item].Stacks && drop.Map.IsUnderground))
+        foreach (DropState left in state.Drops.Where(drop => drop.Map.IsUnderground))
         {
-            (hat.Map, hat.X, hat.Y) = ("settlement", doorstep.X + 0.5f, doorstep.Y + 0.5f);
+            (left.Map, left.X, left.Y) = ("settlement", doorstep.X + 0.5f, doorstep.Y + 0.5f);
         }
 
-        state.Drops.RemoveAll(drop => drop.Map.IsUnderground);
         HashSet<DropState> stale = [.. state.Drops.Where(drop => context.Catalog.Items[drop.Item].Stacks && drop.Item != "champion_standard").SkipLast(60)];
         state.Drops.RemoveAll(stale.Contains);
 
@@ -210,6 +207,32 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
     }
 
     /// <inheritdoc />
+    public void NextPhase(ISimContext context)
+    {
+        GameState state = context.State;
+
+        if (state.Phase.Following is not { } next)
+        {
+            return;
+        }
+
+        state.Phase = next;
+
+        foreach (PlayerState player in state.Players.Values)
+        {
+            player.ReadyToMoveOn = false;
+            player.Energy = Math.Min(player.MaxEnergy, player.Energy + (player.MaxEnergy / 3));
+            player.Health = Math.Min(player.MaxHealth, player.Health + (player.MaxHealth / 3));
+        }
+
+        state.Critters.Clear();
+        state.Birds.Clear();
+        family.NextPhase(context, actions.Map(context, "home"));
+        context.Toast(null, next == DayPhase.Afternoon ? "The day settles into the afternoon." : "Evening comes on, and the lamps are lit.");
+        context.Events.Add(new SimEvent { Kind = SimEventKind.PhaseChanged, Value = (int)next, Text = next.Label });
+    }
+
+    /// <inheritdoc />
     public Weather Roll(ISimContext context, Season season)
     {
         int roll = context.Random.Next(100);
@@ -231,35 +254,35 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
         }
     }
 
-    // Indoors every crop is in season, and empty beds stay tilled.
+    // Indoors every crop is in season. Outdoors one out of season only rests where it stands, and picks up when its season returns; empty beds stay tilled.
     private void Grow(ISimContext context, MapState farm, bool indoors)
     {
         WorldFacts world = context.State.World;
         Season next = (Season)(world.Day / 28 % 4);
         bool blessed = context.State.Villagers["cassius"].Arrived;
+        int resting = 0;
 
-        foreach ((int index, SoilState soil) in farm.Soil.ToList())
+        foreach (SoilState soil in farm.Soil.Values)
         {
-            if (soil.Crop is { } crop)
+            if (soil.Crop is not { } crop)
             {
-                if (!indoors && !context.Catalog.Crops[crop].Seasons.Contains(next))
-                {
-                    soil.Crop = null;
-                    soil.Days = 0;
-                    soil.Fertilized = false;
-                    soil.Mulched = false;
-                    soil.Fed = false;
-                }
-                else if (soil.Watered)
-                {
-                    soil.Days += (blessed && context.Random.Next(8) == 0 ? 2 : 1) + (soil.Fertilized && context.Random.Next(3) == 0 ? 1 : 0)
-                        + (world.Boons.Contains("verdant") && context.Random.Next(6) == 0 ? 1 : 0);
-                }
+                continue;
             }
-            else if (!indoors && context.Random.Next(4) == 0)
+
+            if (!indoors && !context.Catalog.Crops[crop].Seasons.Contains(next))
             {
-                farm.Soil.Remove(index);
+                resting++;
             }
+            else if (soil.Watered)
+            {
+                soil.Days += (blessed && context.Random.Next(8) == 0 ? 2 : 1) + (soil.Fertilized && context.Random.Next(3) == 0 ? 1 : 0)
+                    + (world.Boons.Contains("verdant") && context.Random.Next(6) == 0 ? 1 : 0);
+            }
+        }
+
+        if (resting > 0 && next != world.Season)
+        {
+            context.Toast(null, $"{resting} of your plants are resting out of season. They carry on when their season comes round again.");
         }
     }
 
@@ -297,30 +320,6 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
         {
             soil.Watered = true;
         }
-    }
-
-    // Crows find a big enough field; anything within four tiles of a scarecrow is safe from them.
-    private void Crows(ISimContext context, MapState farm)
-    {
-        List<Cell> guards = [.. farm.Objects.Where(pair => pair.Value.Item == "scarecrow").Select(pair => farm.CellAt(pair.Key))];
-        List<SoilState> exposed = [.. farm.Soil
-            .Where(pair => pair.Value.Crop is not null && !guards.Any(guard => Math.Abs(guard.X - farm.CellAt(pair.Key).X) <= 4 && Math.Abs(guard.Y - farm.CellAt(pair.Key).Y) <= 4))
-            .Select(pair => pair.Value)];
-
-        // A cat about the place sees the crows off.
-        if (exposed.Count < 12 || context.State.Pets.Any(pet => pet.Kind == "cat" && pet.Affection >= 30) || context.Random.Next(4) != 0)
-        {
-            return;
-        }
-
-        SoilState eaten = exposed[context.Random.Next(exposed.Count)];
-        context.Toast(null, $"Crows ate a {context.Catalog.Items[eaten.Crop!].Name.ToLowerInvariant()} plant in the night. A scarecrow would keep them off.");
-        eaten.Crop = null;
-        eaten.Days = 0;
-        eaten.Harvested = false;
-        eaten.Fertilized = false;
-        eaten.Mulched = false;
-        eaten.Fed = false;
     }
 
     private void Birthdays(ISimContext context)

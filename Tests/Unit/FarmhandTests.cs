@@ -135,7 +135,7 @@ internal sealed class FarmhandTests(Node testScene) : TestClass(testScene)
         glass.Objects[glass.Index(stand)] = new MapObject { Kind = ObjectKind.Placed, Item = "harvest_golem", Health = 1 };
         glass.Soil[glass.Index(crop)] = new SoilState { Crop = "parsnip", Days = 30 };
 
-        game.Services.Days.Advance(game.Context, false);
+        game.Services.Days.Advance(game.Context);
 
         glass.ObjectAt(stand)!.Contents!.CountOf("parsnip").ShouldBe(1);
         glass.SoilAt(crop)!.Crop.ShouldBeNull();
@@ -149,23 +149,23 @@ internal sealed class FarmhandTests(Node testScene) : TestClass(testScene)
         Plant(cell, "parsnip", game.Services.Catalog.Crops["parsnip"].Days - 1);
         Soil(cell).Watered = true;
 
-        game.Services.Days.Advance(game.Context, false);
+        game.Services.Days.Advance(game.Context);
 
         game.Farm.ObjectAt(post)!.Contents!.CountOf("parsnip").ShouldBeGreaterThan(0);
     }
 
-    /// <summary>A crop whose season is over withers and is not picked.</summary>
+    /// <summary>A ripe crop whose season is over still stands, and is picked like any other.</summary>
     [Test]
-    public void DeadSeasonCropsAreNotPicked()
+    public void RestingCropsAreStillPickedWhenRipe()
     {
         game.World.Day = 28;
         Cell cell = new(post.X + 1, post.Y);
         Plant(cell, "parsnip", 30);
 
-        game.Services.Days.Advance(game.Context, false);
+        game.Services.Days.Advance(game.Context);
 
         game.World.Season.ShouldBe(Season.Summer);
-        game.Farm.ObjectAt(post)!.Contents!.CountOf("parsnip").ShouldBe(0);
+        game.Farm.ObjectAt(post)!.Contents!.CountOf("parsnip").ShouldBe(1);
     }
 
     /// <summary>A ripe patch has its chance to run to giant size before the golem picks it.</summary>
@@ -187,7 +187,7 @@ internal sealed class FarmhandTests(Node testScene) : TestClass(testScene)
             }
 
             game.World.Day = 29;
-            game.Services.Days.Advance(game.Context, false);
+            game.Services.Days.Advance(game.Context);
         }
 
         game.Farm.Objects.Values.Count(found => found.Kind == ObjectKind.GiantCrop).ShouldBe(9);

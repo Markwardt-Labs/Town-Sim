@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>The warden's arena: waves of monsters that fill a pot, which is only safe once it is taken.</summary>
 internal interface IArena
 {
-    /// <summary>Strikes the gong, which starts a bout or calls the next wave early.</summary>
+    /// <summary>Strikes the gong, which starts a bout or calls the next wave.</summary>
     /// <param name="context">The game.</param>
     /// <param name="player">Who struck it.</param>
     void Ring(ISimContext context, PlayerState player);
@@ -13,7 +13,7 @@ internal interface IArena
     /// <param name="player">Who opened it.</param>
     void Claim(ISimContext context, PlayerState player);
 
-    /// <summary>Moves a bout on: its breather, its next wave, a wave won, or nobody left standing.</summary>
+    /// <summary>Moves a bout on: its readying, a wave won, or nobody left standing.</summary>
     /// <param name="context">The game.</param>
     /// <param name="seconds">The time passed.</param>
     void Update(ISimContext context, float seconds);
@@ -41,9 +41,7 @@ internal interface IArena
 internal sealed class Arena(ICombat combat, ISkills skills) : IArena
 {
     private readonly int purse = 1500;
-    private readonly int lastBell = 1440;
     private readonly float readying = 5;
-    private readonly float breather = 20;
     private readonly int water = 15;
 
     private readonly string[][] bands =
@@ -67,15 +65,9 @@ internal sealed class Arena(ICombat combat, ISkills skills) : IArena
 
         if (bout.Running)
         {
-            bout.Countdown = MathF.Min(bout.Countdown, 1);
+            bout.Countdown = bout.Countdown > 0 ? MathF.Min(bout.Countdown, 1) : 1;
             context.Sound("gong", player.Map, player.X, player.Y);
             context.Toast(null, $"{player.Name} calls the next wave!");
-            return;
-        }
-
-        if (context.State.Minutes >= lastBell)
-        {
-            context.Toast(player.Id, "Sable has penned the beasts for the night. Come back tomorrow.");
             return;
         }
 
@@ -87,7 +79,7 @@ internal sealed class Arena(ICombat combat, ISkills skills) : IArena
         bout.Countdown = readying;
         context.Sound("gong", player.Map, player.X, player.Y);
         context.Toast(null, $"{player.Name} struck the gong. Wave 1 in {readying:0} seconds!");
-        context.Toast(null, "Each wave won fills the pot: take it at the strongbox between waves. If nobody is left standing mid-wave, it is lost.");
+        context.Toast(null, "Each wave won fills the pot: take it at the strongbox between waves, and strike the gong when you are ready for the next. If nobody is left standing mid-wave, it is lost.");
 
         if (Room(context) == 0)
         {
@@ -136,6 +128,11 @@ internal sealed class Arena(ICombat combat, ISkills skills) : IArena
         }
         else if (!bout.Fighting)
         {
+            if (bout.Countdown <= 0)
+            {
+                return;
+            }
+
             bout.Countdown -= seconds;
 
             if (bout.Countdown <= 0)
@@ -315,13 +312,13 @@ internal sealed class Arena(ICombat combat, ISkills skills) : IArena
         {
             // The hounds are kept back until the farmers have found their feet.
             string kind = band[context.Random.Next(bout.Wave < 3 ? band.Length - 1 : band.Length)];
-            Loose(context, sand, kind, gate++, toughness * (3 + fighters) / 4);
+            Loose(context, sand, kind, gate++, toughness * (1 + (3 * fighters)) / 4);
         }
 
         if (championed)
         {
             string champion = bout.Wave % 10 == 0 ? "iron_champion" : "pit_brute";
-            EnemyState great = Loose(context, sand, champion, gate, toughness * (1 + fighters) / 2);
+            EnemyState great = Loose(context, sand, champion, gate, toughness * (1 + (3 * fighters)) / 4);
             bout.Champion = great.Id;
             bout.ChampionHealth = great.Health;
             context.Announce($"Wave {bout.Wave}: the {context.Catalog.Enemies[champion].Name} steps onto the sand!");
@@ -358,7 +355,7 @@ internal sealed class Arena(ICombat combat, ISkills skills) : IArena
         bout.Pot += gain;
         bout.Fighting = false;
         bout.Champion = 0;
-        bout.Countdown = breather;
+        bout.Countdown = 0;
 
         if (bout.TrainedDay != world.Day)
         {
@@ -371,7 +368,7 @@ internal sealed class Arena(ICombat combat, ISkills skills) : IArena
         bout.Trained += gain;
         context.Sound("fanfare", "arena", standing[0].X, standing[0].Y);
         string won = gain > 0 ? $"+{gain}g, the pot holds {bout.Pot}g." : bout.Pot > 0 ? $"The pot is as full as Sable's purse allows: {bout.Pot}g." : "Sable's purse is spent for today.";
-        context.Toast(null, $"Wave {bout.Wave} won! {won} Next in {breather:0}s.");
+        context.Toast(null, $"Wave {bout.Wave} won! {won} Strike the gong for the next wave when you are ready.");
 
         foreach (PlayerState player in standing)
         {

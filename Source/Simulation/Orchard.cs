@@ -137,7 +137,7 @@ internal sealed class Orchard(ISkills skills) : IOrchard
             {
                 tree.Age = Math.Min(tree.Age + 1, 100);
                 FruitInfo info = context.Catalog.Fruits[tree.Item];
-                tree.Fruit = tree.Age >= info.Days && info.Seasons.Contains(season) ? Math.Min(3, tree.Fruit + 1) : 0;
+                tree.Fruit = tree.Age >= info.Days && info.Seasons.Contains(season) ? Math.Min(3, tree.Fruit + 1) : tree.Fruit;
                 context.Touch(map, map.CellAt(index));
             }
         }

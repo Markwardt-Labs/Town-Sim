@@ -130,7 +130,7 @@ internal sealed class ContraptionTests(Node testScene) : TestClass(testScene)
         game.World.Weather = Weather.Rain;
         game.World.Totals.Remove("hay");
         game.Services.Ranch.NewDay(game.Context);
-        hen.Affection.ShouldBe(35, "a hungry animal is not consoled");
+        hen.Affection.ShouldBe(50, "an animal waiting for hay neither gains nor loses trust");
     }
 
     /// <summary>The three are crafted at the workbench once taught by the smith.</summary>

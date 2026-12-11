@@ -193,7 +193,7 @@ internal sealed class FrostpeakTests(Node testScene) : TestClass(testScene)
         MapState peak = game.State.Maps["frostpeak"];
         peak.Objects.Clear();
 
-        game.Services.Days.Advance(game.Context, false);
+        game.Services.Days.Advance(game.Context);
 
         peak.Objects.Values.Count(found => found.Item is "frostberry" or "pine_nut" or "ice_bloom").ShouldBe(4);
         peak.Objects.Values.Count(found => found.Item == "ore_frost").ShouldBe(3);
@@ -201,7 +201,7 @@ internal sealed class FrostpeakTests(Node testScene) : TestClass(testScene)
 
         for (int day = 0; day < 40; day++)
         {
-            game.Services.Days.Advance(game.Context, false);
+            game.Services.Days.Advance(game.Context);
         }
 
         peak.Objects.Values.Count(found => found.Kind == ObjectKind.Ore).ShouldBeLessThanOrEqualTo(22);

@@ -86,19 +86,19 @@ internal sealed class HeadlandTests(Node testScene) : TestClass(testScene)
         game.Services.Generator.DoorOf("halvard").ShouldBe(new Cell(58, 9));
     }
 
-    /// <summary>The beacon wants dusk and fuel, burns once a night and takes only what it needs.</summary>
+    /// <summary>The beacon wants the evening and fuel, burns once a night and takes only what it needs.</summary>
     [Test]
-    public void TheBeaconNeedsDuskAndFuel()
+    public void TheBeaconNeedsTheEveningAndFuel()
     {
         Cell door = AtTheLighthouse();
-        game.State.Minutes = 900;
+        game.State.Phase = DayPhase.Afternoon;
         player.Inventory.Add(game.Services.Catalog.Items["lamp_oil"], 5);
 
         game.Send(player, CommandKind.Interact, door);
         game.World.BeaconLit.ShouldBeFalse();
-        game.Messages.ShouldContain(message => message.Contains("at dusk"));
+        game.Messages.ShouldContain(message => message.Contains("in the evening"));
 
-        game.State.Minutes = 1100;
+        game.State.Phase = DayPhase.Evening;
         player.Inventory.Remove("lamp_oil", 5);
         game.Send(player, CommandKind.Interact, door);
         game.World.BeaconLit.ShouldBeFalse();
@@ -121,7 +121,7 @@ internal sealed class HeadlandTests(Node testScene) : TestClass(testScene)
     public void OtherFuelsBurnToo()
     {
         Cell door = AtTheLighthouse();
-        game.State.Minutes = 1100;
+        game.State.Phase = DayPhase.Evening;
         player.Inventory.Add(game.Services.Catalog.Items["coal"], 3);
 
         game.Send(player, CommandKind.Interact, door);
@@ -433,7 +433,7 @@ internal sealed class HeadlandTests(Node testScene) : TestClass(testScene)
     [Test]
     public void TendingNeedsTheDoor()
     {
-        game.State.Minutes = 1100;
+        game.State.Phase = DayPhase.Evening;
         game.Stand(player, new Cell(5, 5), "headland");
         player.Inventory.Add(game.Services.Catalog.Items["lamp_oil"], 2);
 

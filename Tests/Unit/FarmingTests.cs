@@ -92,18 +92,46 @@ internal sealed class FarmingTests(Node testScene) : TestClass(testScene)
         game.Messages.ShouldContain(message => message.Contains("will not grow in spring"));
     }
 
-    /// <summary>A change of season withers what cannot live through it.</summary>
+    /// <summary>A change of season does not kill what cannot grow through it: the crop rests where it stands, and carries on when its season returns.</summary>
     [Test]
-    public void CropsDieWhenTheirSeasonEnds()
+    public void CropsRestWhenTheirSeasonEnds()
     {
         Till();
         Plant("parsnip");
+        game.Farm.SoilAt(plot)!.Days = 1;
         game.World.Day = 28;
 
         Night();
 
         game.World.Season.ShouldBe(Season.Summer);
-        game.Farm.SoilAt(plot)!.Crop.ShouldBeNull();
+        game.Messages.ShouldContain(message => message.Contains("resting out of season"));
+        game.Farm.SoilAt(plot)!.Crop.ShouldBe("parsnip");
+        game.Farm.SoilAt(plot)!.Days.ShouldBe(1);
+
+        game.Farm.SoilAt(plot)!.Watered = true;
+        game.Services.Days.Advance(game.Context);
+        game.Farm.SoilAt(plot)!.Crop.ShouldBe("parsnip");
+        game.Farm.SoilAt(plot)!.Days.ShouldBe(1, "nothing grows out of season");
+
+        game.World.Day = 112;
+        game.Farm.SoilAt(plot)!.Watered = true;
+        game.Services.Days.Advance(game.Context);
+        game.World.Season.ShouldBe(Season.Spring);
+        game.Farm.SoilAt(plot)!.Days.ShouldBe(2, "it grows again once its season is back");
+    }
+
+    /// <summary>Tilled soil stays tilled however long it lies empty.</summary>
+    [Test]
+    public void EmptyBedsStayTilled()
+    {
+        Till();
+
+        for (int night = 0; night < 12; night++)
+        {
+            Night();
+        }
+
+        game.Farm.SoilAt(plot).ShouldNotBeNull();
     }
 
     /// <summary>Rain waters the fields in the morning, and tilling in the rain leaves wet soil.</summary>

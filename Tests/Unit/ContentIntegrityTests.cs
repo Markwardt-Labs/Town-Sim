@@ -60,8 +60,8 @@ internal sealed class ContentIntegrityTests(Node testScene) : TestClass(testScen
             bird.Diet.ShouldAllBe(food => catalog.Items.ContainsKey(food), bird.Id);
             bird.Seasons.ShouldNotBeEmpty();
             bird.Maps.ShouldNotBeEmpty();
-            bird.From.ShouldBeInRange(360, 1559);
-            bird.Until.ShouldBeInRange(bird.From + 1, 1560);
+            bird.Phases.ShouldNotBeEmpty();
+            bird.Phases.Distinct().Count().ShouldBe(bird.Phases.Count);
             bird.Weight.ShouldBeGreaterThan(0);
         }
 

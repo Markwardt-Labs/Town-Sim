@@ -39,6 +39,12 @@ internal sealed record VillagerInfo
     /// <summary>Gets the lines they greet with when the AI is not available.</summary>
     public required IReadOnlyList<string> Lines { get; init; }
 
+    /// <summary>Gets where they spend each phase of the day when the weather is fair, one or two places for each, in the order of the day.</summary>
+    public required IReadOnlyList<RoutineStop> Routine { get; init; }
+
+    /// <summary>Gets the greetings that fit one phase of the day.</summary>
+    public required IReadOnlyList<PhaseLine> Greetings { get; init; }
+
     /// <summary>Gets the season of the birthday.</summary>
     public required Season BirthSeason { get; init; }
 

@@ -188,7 +188,7 @@ internal sealed class DunesTests(Node testScene) : TestClass(testScene)
         MapState dunes = game.State.Maps["dunes"];
         dunes.Objects.Clear();
 
-        game.Services.Days.Advance(game.Context, false);
+        game.Services.Days.Advance(game.Context);
 
         List<MapObject> forage = [.. dunes.Objects.Values.Where(found => found.Kind == ObjectKind.Forage)];
         forage.Count.ShouldBe(4);

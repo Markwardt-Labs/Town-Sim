@@ -31,7 +31,7 @@ internal sealed class WoodlandTests(Node testScene) : TestClass(testScene)
 
         for (int night = 0; night < 10; night++)
         {
-            game.Services.Days.Advance(game.Context, false);
+            game.Services.Days.Advance(game.Context);
             forest.Woods.ShouldBeLessThanOrEqualTo(forest.Woodland);
         }
 

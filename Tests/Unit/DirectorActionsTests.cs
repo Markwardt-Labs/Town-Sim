@@ -30,21 +30,44 @@ internal sealed class DirectorActionsTests(Node testScene) : TestClass(testScene
         actions.Encounter(game.Context, "meteor", "settlement", 5, "").ShouldBe("There is already plenty lying about there.");
     }
 
-    /// <summary>Only residents get schedules, of real places and sane times.</summary>
+    /// <summary>Only residents get schedules, of real places and real phases of the day, with two places for a phase at most.</summary>
     [Test]
     public void SchedulesAreChecked()
     {
         VillagerState rowan = game.State.Villagers["rowan"];
-        actions.SetSchedule(game.Context, "finn", [Entry(600, "plaza")]).ShouldBe("No such villager lives here.");
-        actions.SetSchedule(game.Context, "nobody", [Entry(600, "plaza")]).ShouldBe("No such villager lives here.");
-        actions.SetSchedule(game.Context, "rowan", [Entry(100, "plaza"), Entry(600, "moon")]).ShouldStartWith("No entry was valid.");
+        actions.SetSchedule(game.Context, "finn", [Entry(DayPhase.Morning, "plaza")]).ShouldBe("No such villager lives here.");
+        actions.SetSchedule(game.Context, "nobody", [Entry(DayPhase.Morning, "plaza")]).ShouldBe("No such villager lives here.");
+        actions.SetSchedule(game.Context, "rowan", [Entry(DayPhase.Morning, "moon"), Entry((DayPhase)9, "plaza"), Entry(DayPhase.Evening, "player_home")]).ShouldStartWith("No entry was valid.");
 
-        actions.SetSchedule(game.Context, "rowan", [Entry(900, "pond"), Entry(600, "plaza", new string('a', 200)), Entry(2000, "well")]).ShouldBe("Planned 3 entries.");
-        rowan.Schedule.Select(entry => entry.Minute).ShouldBe([360, 600, 900]);
-        rowan.Schedule[1].Activity.Length.ShouldBe(60);
+        actions.SetSchedule(game.Context, "rowan", [Entry(DayPhase.Afternoon, "pond"), Entry(DayPhase.Morning, "plaza", new string('a', 200)), Entry(DayPhase.Afternoon, "well"), Entry(DayPhase.Afternoon, "market")]).ShouldBe("Planned 3 entries.");
+        rowan.Schedule.Where(entry => entry.Phase != DayPhase.Evening).Select(entry => (entry.Phase, entry.Place)).ShouldBe([(DayPhase.Morning, "plaza"), (DayPhase.Afternoon, "pond"), (DayPhase.Afternoon, "well")]);
+        rowan.Schedule.First().Activity.Length.ShouldBe(60);
+        rowan.Schedule.Select(entry => entry.Phase).ShouldBeInOrder();
+        rowan.Schedule.Count(entry => entry.Phase == DayPhase.Evening).ShouldBeGreaterThan(0);
 
-        actions.SetSchedule(game.Context, "rowan", [.. Enumerable.Range(0, 30).Select(index => Entry(360 + index, "well"))]);
-        rowan.Schedule.Count.ShouldBe(10);
+        actions.SetSchedule(game.Context, "rowan", [.. Enumerable.Range(0, 30).Select(index => Entry((DayPhase)(index % 3), "well"))]).ShouldBe("Planned 6 entries.");
+        rowan.Schedule.Count.ShouldBe(6);
+    }
+
+    /// <summary>A phase left out keeps its plan, the villager sets out for a changed phase at once, and the home of a spouse is for spouses.</summary>
+    [Test]
+    public void ASchedulePlansOnlyThePhasesItNames()
+    {
+        VillagerState rowan = game.State.Villagers["rowan"];
+        List<ScheduleEntry> evening = [.. rowan.Schedule.Where(entry => entry.Phase == DayPhase.Evening)];
+        rowan.Turn = 1;
+        rowan.Settled = DayPhase.Morning;
+
+        actions.SetSchedule(game.Context, "rowan", [Entry(DayPhase.Morning, "pond")]).ShouldBe("Planned 1 entries.");
+
+        rowan.Schedule.Where(entry => entry.Phase == DayPhase.Evening).ShouldBe(evening);
+        rowan.Schedule.Single(entry => entry.Phase == DayPhase.Morning).Place.ShouldBe("pond");
+        rowan.Settled.ShouldBeNull();
+
+        actions.SetSchedule(game.Context, "rowan", [Entry(DayPhase.Afternoon, "player_home")]).ShouldStartWith("No entry was valid.");
+        rowan.Partner = game.Player.Id;
+        game.Player.Relationship("rowan").Status = RelationshipStatus.Married;
+        actions.SetSchedule(game.Context, "rowan", [Entry(DayPhase.Afternoon, "player_home")]).ShouldBe("Planned 1 entries.");
     }
 
     /// <summary>The forecast cannot rain in winter or snow otherwise.</summary>
@@ -126,7 +149,6 @@ internal sealed class DirectorActionsTests(Node testScene) : TestClass(testScene
         RequestState request = game.World.Requests[0];
         request.Count.ShouldBe(15);
         request.Reward.ShouldBe(60);
-        request.LastDay.ShouldBe(6);
 
         game.Arrive("marigold", "bram", "sable", "finn");
         actions.PostRequest(game.Context, "marigold", "golem_core", 9, "x").ShouldBe("Posted.");
@@ -144,7 +166,7 @@ internal sealed class DirectorActionsTests(Node testScene) : TestClass(testScene
         game.World.Cleared.UnionWith(["log", "bridge", "bramble"]);
         actions.Encounter(game.Context, "monsters", "home", 1, "").ShouldStartWith("Unknown outdoor map");
         actions.Encounter(game.Context, "monsters", "nowhere", 1, "").ShouldStartWith("Unknown outdoor map");
-        actions.Encounter(game.Context, "monsters", "settlement", 1, "").ShouldBe("Monsters only come to the settlement after 19:00.");
+        actions.Encounter(game.Context, "monsters", "settlement", 1, "").ShouldBe("Monsters only come to the settlement in the evening, and never on a festival day.");
         actions.Encounter(game.Context, "dragons", "forest", 1, "").ShouldStartWith("Unknown kind");
 
         int boars = Count("boar", "forest");
@@ -177,18 +199,18 @@ internal sealed class DirectorActionsTests(Node testScene) : TestClass(testScene
     {
         actions.Festival(game.Context, "Fair", "Come").ShouldStartWith("A festival needs");
         game.Arrive("finn");
-        game.State.Minutes = 1100;
+        game.State.Phase = DayPhase.Evening;
         actions.Festival(game.Context, "Fair", "Come").ShouldStartWith("A festival needs");
-        game.State.Minutes = 600;
+        game.State.Phase = DayPhase.Morning;
         actions.Festival(game.Context, "  ", "Come").ShouldStartWith("There is already");
         game.Player.Energy = 10;
 
-        actions.Festival(game.Context, "Fair", "Come").ShouldBe("Declared. Everyone gathers at the plaza at 17:00.");
+        actions.Festival(game.Context, "Fair", "Come").ShouldBe("Declared. Everyone gathers at the plaza in the evening.");
 
         game.World.Festival.ShouldBe("Fair");
         game.Player.Energy.ShouldBe(70);
-        game.State.Villagers["rowan"].Schedule.ShouldContain(entry => entry.Minute == 1020 && entry.Place == "plaza");
-        game.State.Villagers["rowan"].Schedule.Select(entry => entry.Minute).ShouldBeInOrder();
+        game.State.Villagers["rowan"].Schedule.ShouldContain(entry => entry.Phase == DayPhase.Evening && entry.Place == "plaza");
+        game.State.Villagers["rowan"].Schedule.Select(entry => entry.Phase).ShouldBeInOrder();
         actions.Festival(game.Context, "Again", "Come").ShouldStartWith("There is already");
     }
 
@@ -246,6 +268,6 @@ internal sealed class DirectorActionsTests(Node testScene) : TestClass(testScene
     private int Count(string kind, string map)
         => game.State.Enemies.Count(enemy => enemy.Kind == kind && enemy.Map == map);
 
-    private ScheduleEntry Entry(int minute, string place, string activity = "doing")
-        => new() { Minute = minute, Place = place, Activity = activity };
+    private ScheduleEntry Entry(DayPhase phase, string place, string activity = "doing")
+        => new() { Phase = phase, Place = place, Activity = activity };
 }

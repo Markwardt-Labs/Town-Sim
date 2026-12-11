@@ -13,7 +13,6 @@ internal interface ISongs
 /// <inheritdoc />
 internal sealed class Songs(IActions actions) : ISongs
 {
-    private readonly float stride = 180;
     private readonly int furrowReach = 5;
     private readonly float lullReach = 6;
     private readonly float lull = 8;
@@ -84,7 +83,7 @@ internal sealed class Songs(IActions actions) : ISongs
 
     private string? Stride(ISimContext context, PlayerState player)
     {
-        player.StrideUntil = context.State.Minutes + stride;
+        player.StrideUntil = context.State.Phase.BoostEnds;
         return null;
     }
 

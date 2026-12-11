@@ -152,29 +152,61 @@ internal sealed class BarrowTests(Node testScene) : TestClass(testScene)
         Cell trap = map.CellAt(map.Objects.First(pair => pair.Value.Item == "spike_trap").Key);
         game.State.Enemies.Clear();
         game.Stand(player, trap, "barrow1");
-        float sprung = (4 - ((trap.X + trap.Y) % 4)) % 4;
 
-        game.State.Minutes = 600 + sprung + 2;
-        trap.TrapPhaseAt(game.State.Minutes).ShouldBe(TrapPhase.Resting);
+        game.State.TrapSeconds = Clock(trap, 1);
+        trap.TrapPhaseAt(game.State.TrapSeconds).ShouldBe(TrapPhase.Resting);
         game.Run(0.1f);
         player.Health.ShouldBe(player.MaxHealth);
 
-        game.State.Minutes = 600 + sprung + 3.2f;
-        trap.TrapPhaseAt(game.State.Minutes).ShouldBe(TrapPhase.Warning);
+        game.State.TrapSeconds = Clock(trap, 3);
+        trap.TrapPhaseAt(game.State.TrapSeconds).ShouldBe(TrapPhase.Warning);
         game.Run(0.1f);
         player.Health.ShouldBe(player.MaxHealth);
 
-        game.State.Minutes = 600 + sprung;
-        trap.TrapPhaseAt(game.State.Minutes).ShouldBe(TrapPhase.Sprung);
+        game.State.TrapSeconds = Clock(trap, 5);
+        trap.TrapPhaseAt(game.State.TrapSeconds).ShouldBe(TrapPhase.Sprung);
         game.Run(0.1f);
         player.Health.ShouldBe(player.MaxHealth - 12);
 
         player.Health = player.MaxHealth;
         player.Invulnerable = 0;
         player.Ring = "scarab_ring";
-        game.State.Minutes = 600 + sprung;
+        game.State.TrapSeconds = Clock(trap, 5);
         game.Run(0.1f);
         player.Health.ShouldBe(player.MaxHealth);
+    }
+
+    /// <summary>Traps cycle by real seconds, with a long rest and a plain warning before each spring, and the game clock has no say in it.</summary>
+    [Test]
+    public void TrapsKeepToRealSecondsAndWarnGenerously()
+    {
+        MapState map = game.Services.Actions.Map(game.Context, "barrow1");
+        Cell trap = map.CellAt(map.Objects.First(pair => pair.Value.Item == "spike_trap").Key);
+        float resting = 0;
+        float warning = 0;
+        float sprung = 0;
+
+        for (float second = 0; second < 6; second += 0.05f)
+        {
+            TrapPhase phase = trap.TrapPhaseAt(second);
+            resting += phase == TrapPhase.Resting ? 0.05f : 0;
+            warning += phase == TrapPhase.Warning ? 0.05f : 0;
+            sprung += phase == TrapPhase.Sprung ? 0.05f : 0;
+        }
+
+        resting.ShouldBeGreaterThan(2.3f);
+        warning.ShouldBeGreaterThan(1.8f);
+        sprung.ShouldBeLessThan(1.7f);
+        trap.TrapPhaseAt(0).ShouldBe(trap.TrapPhaseAt(6));
+
+        game.State.Enemies.Clear();
+        game.Stand(player, new Cell(2, 3), "home");
+        game.State.TrapSeconds = 0;
+        game.Run(2);
+        game.State.TrapSeconds.ShouldBe(2, 0.2f);
+
+        game.State.Phase = DayPhase.Afternoon;
+        game.State.TrapSeconds.ShouldBe(2, 0.2f);
     }
 
     /// <summary>Urns break to a blow, a hand or a bomb, and between them give finds and the odd spirit.</summary>
@@ -355,6 +387,10 @@ internal sealed class BarrowTests(Node testScene) : TestClass(testScene)
         game.Services.Director.Encounter(game.Context, "treasure", "barrow2", 1, "").ShouldBe("It happened.");
         map.Objects.Values.Count(found => found.Kind == ObjectKind.Treasure).ShouldBe(chests + 1);
     }
+
+    // The trap clock at which a trap is a given number of seconds into its turn of six.
+    private float Clock(Cell trap, float turn)
+        => (((turn - ((trap.X + trap.Y) % 4 * 1.5f)) % 6) + 6) % 6;
 
     private string Layout(MapState map)
         => Convert.ToBase64String(map.Tiles) + string.Join(',', map.Objects.OrderBy(pair => pair.Key).Select(pair => pair.Key + pair.Value.Item));

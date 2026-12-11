@@ -118,6 +118,7 @@ internal interface ISimulation
                 player.Conversation = null;
                 player.Hooked = null;
                 player.InMenu = false;
+                player.ReadyToMoveOn = false;
                 player.Dash = null;
 
                 if (player.Activity != PlayerActivity.Downed)
@@ -133,7 +134,7 @@ internal interface ISimulation
                 villagers.Plan(context);
             }
 
-            return new Simulation(context, movement, actions, combat, fishing, settlement, social, economy, villagers, days, ranch, museum, festivals, bombs, achievements, pets, critters, archery, shrine, skills, errands, orders, expeditions, waystones, neighbors, sunpetals, sky, companions, stand, songs, keepsakes, diving, dash, displays, alchemy, hutch, arena, supper, birds, weaving, bathhouse);
+            return new Simulation(context, movement, actions, combat, fishing, settlement, social, economy, villagers, days, ranch, museum, festivals, bombs, achievements, pets, critters, archery, shrine, skills, errands, orders, expeditions, waystones, neighbors, sunpetals, sky, companions, stand, songs, keepsakes, dash, displays, alchemy, hutch, arena, supper, birds, weaving, bathhouse);
         }
     }
 }
@@ -142,12 +143,14 @@ internal interface ISimulation
 internal sealed class Simulation(ISimContext context, IMovement movement, IActions actions, ICombat combat, IFishing fishing,
     ISettlement settlement, ISocial social, IEconomy economy, IVillagerLife villagers, IDayCycle days,
     IRanch ranch, IMuseum museum, IFestivals festivals, IBombs bombs, IAchievements achievements, IPets pets,
-    ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands, IOrders orders, IExpeditions expeditions, IWaystones waystones, INeighbors neighbors, ISunpetals sunpetals, ISky sky, ICompanions companions, IFarmStand stand, ISongs songs, IKeepsakes keepsakes, IDiving diving, IDash dash, IDisplays displays, IAlchemy alchemy, IHutch hutch, IArena arena, ISupper supper, IBirds birds, IWeaving weaving, IBathhouse bathhouse) : ISimulation
+    ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands, IOrders orders, IExpeditions expeditions, IWaystones waystones, INeighbors neighbors, ISunpetals sunpetals, ISky sky, ICompanions companions, IFarmStand stand, ISongs songs, IKeepsakes keepsakes, IDash dash, IDisplays displays, IAlchemy alchemy, IHutch hutch, IArena arena, ISupper supper, IBirds birds, IWeaving weaving, IBathhouse bathhouse) : ISimulation
 {
     private readonly Dictionary<string, (float X, float Y)> headings = [];
     private readonly HashSet<string> knocked = [];
     private readonly Dictionary<string, float> soaking = [];
     private float spawnSeconds = 20;
+    private int slimeDay;
+    private int slimeVisits;
 
     /// <inheritdoc />
     public ISimContext Context => context;
@@ -203,6 +206,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
         skills.Refit(context, player);
         player.Key ??= claim;
         player.Mounted = false;
+        player.ReadyToMoveOn = false;
         player.Connected = true;
         context.Toast(null, $"{player.Name} is here.");
         return player;
@@ -235,6 +239,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             leaving.Connected = false;
             leaving.Conversation = null;
             leaving.InMenu = false;
+            leaving.ReadyToMoveOn = false;
             leaving.Moving = false;
             leaving.Mounted = false;
             leaving.Dash = null;
@@ -344,6 +349,10 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
                 break;
             case CommandKind.Trash when Slot(command.Number) && actor.Inventory[command.Number] is { } waste && context.Catalog.Items[waste.Item].Stacks:
                 actor.Inventory[command.Number] = null;
+                break;
+            case CommandKind.MoveOn:
+                actor.ReadyToMoveOn = command.Number != 0;
+                context.Toast(null, actor.ReadyToMoveOn ? $"{actor.Name} is ready for {(context.State.Phase == DayPhase.Evening ? "bed" : "the day to move on")}." : $"{actor.Name} would like a little longer.");
                 break;
             case CommandKind.Sort when command.Number == 0:
                 actor.Inventory.Tidy(context.Catalog.Items, 12);
@@ -486,11 +495,6 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
         // The world only holds still when nobody is out in it: everyone is in a menu or a conversation.
         bool paused = players.All(player => player.InMenu || player.Conversation is not null);
 
-        if (!paused)
-        {
-            context.State.Minutes += seconds * 10 / 7;
-        }
-
         // Decided before anyone wakes, so that with everyone down they all get up together.
         bool allDowned = players.All(player => player.Activity == PlayerActivity.Downed);
 
@@ -521,7 +525,6 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             archery.Update(context, seconds);
             sky.Update(context);
             Soak(players, seconds);
-            diving.Update(context, seconds);
             alchemy.Update(context);
             arena.Update(context, seconds);
             supper.Update(context, seconds);
@@ -539,23 +542,18 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
 
         bool allAsleep = players.All(player => player.Activity is PlayerActivity.Sleeping or PlayerActivity.Downed) && players.Any(player => player.Activity == PlayerActivity.Sleeping);
 
-        if (allAsleep || context.State.Minutes >= 1560)
+        List<PlayerState> standing = [.. players.Where(player => player.Activity != PlayerActivity.Downed)];
+        bool allReady = standing.Count > 0 && standing.All(player => player.ReadyToMoveOn || player.Activity == PlayerActivity.Sleeping);
+
+        if (allAsleep || (allReady && context.State.Phase == DayPhase.Evening))
         {
-            // Going to bed does not get a fallen friend out of the cost of their care.
-            foreach (PlayerState fallen in allAsleep ? players.Where(player => player.Activity == PlayerActivity.Downed && player.Map != "arena") : [])
-            {
-                Charge(fallen);
-            }
-
-            if (!allAsleep)
-            {
-                context.State.World.Money -= Math.Min(context.State.World.Money / 10, 500);
-                context.Toast(null, "You stayed up too late and collapsed. Someone carried you home, for a fee.");
-            }
-
-            days.Advance(context, !allAsleep);
+            days.Advance(context);
             headings.Clear();
             DayEnded = true;
+        }
+        else if (allReady)
+        {
+            days.NextPhase(context);
         }
     }
 
@@ -692,13 +690,6 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
         return heading;
     }
 
-    private void Charge(PlayerState player)
-    {
-        int fee = Math.Min(context.State.World.Money / 10, 300);
-        context.State.World.Money -= fee;
-        context.Toast(player.Id, $"You woke up at home. The care cost {fee}g.");
-    }
-
     private bool Slot(int slot)
         => slot is >= 0 and < 36;
 
@@ -745,14 +736,14 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
 
                 if (player.ActivitySeconds <= 0 || allDowned)
                 {
-                    // Being knocked down in the arena costs nothing.
+                    // The arena's own lads carry a fallen farmer out to the gate rather than home.
                     if (player.Map == "arena")
                     {
                         arena.CarryOut(context, player);
                         return;
                     }
 
-                    Charge(player);
+                    context.Toast(player.Id, "You woke up at home, a little sore and none the poorer. Nothing was lost.");
                     player.Activity = PlayerActivity.Idle;
                     player.Health = player.MaxHealth / 2;
                     player.Invulnerable = 3;
@@ -855,10 +846,16 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
 
     private void Night(float seconds)
     {
-        // Without a warden, slimes creep into the settlement after dark.
-        if (context.State.Minutes < 1200 || context.State.Villagers["sable"].Arrived || context.State.World.Day < 2)
+        // Without a warden, a slime or two wander into the settlement of an evening, never through a festival.
+        if (context.State.Phase != DayPhase.Evening || context.State.World.Festival.Length > 0 || context.State.Villagers["sable"].Arrived || context.State.World.Day < 2)
         {
             return;
+        }
+
+        if (slimeDay != context.State.World.Day)
+        {
+            slimeDay = context.State.World.Day;
+            slimeVisits = 0;
         }
 
         spawnSeconds -= seconds;
@@ -867,8 +864,9 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
         {
             spawnSeconds = 25;
 
-            if (context.State.Enemies.Count(enemy => enemy.Map == "settlement") < 3 && context.Active.Any(player => player.Map == "settlement"))
+            if (slimeVisits < 2 && context.State.Enemies.Count(enemy => enemy.Map == "settlement") < 2 && context.Active.Any(player => player.Map == "settlement"))
             {
+                slimeVisits++;
                 combat.Scatter(context, "slime", context.State.Maps["settlement"], 1);
             }
         }

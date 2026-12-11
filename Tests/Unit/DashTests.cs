@@ -76,18 +76,18 @@ internal sealed class DashTests(Node testScene) : TestClass(testScene)
         player.Inventory.CountOf("racing_trophy").ShouldBe(1);
     }
 
-    /// <summary>Bettering a medal pays the difference, and a slow run takes none.</summary>
+    /// <summary>Bettering a medal pays the difference, and a slow run takes none, and no run is ever cut short for being slow.</summary>
     [Test]
     public void ABetterMedalPaysTheDifference()
     {
         int money = game.World.Money;
-        Finish(player, run => player.DashSeconds = (run.Gold / 1.08f * 1.5f) - 1);
+        Finish(player, run => player.DashSeconds = (run.Gold / 1.3f * 2f) - 1);
         game.World.Money.ShouldBe(money + 40);
 
-        Finish(player, run => player.DashSeconds = (run.Gold / 1.08f * 1.2f) - 1);
+        Finish(player, run => player.DashSeconds = (run.Gold / 1.3f * 1.5f) - 1);
         game.World.Money.ShouldBe(money + 80);
 
-        Finish(player, run => player.DashSeconds = run.Gold / 1.08f * 2);
+        Finish(player, run => player.DashSeconds = run.Gold / 1.3f * 2.5f);
         game.World.Money.ShouldBe(money + 80);
         game.World.Total("golds").ShouldBe(0);
     }
@@ -109,7 +109,7 @@ internal sealed class DashTests(Node testScene) : TestClass(testScene)
         course.Rider.ShouldBe("Ada");
     }
 
-    /// <summary>A flag out of turn does nothing, and a run that drags on is over.</summary>
+    /// <summary>A flag out of turn does nothing, and a run that drags on is never cut short.</summary>
     [Test]
     public void FlagsAreTakenInTurn()
     {
@@ -122,7 +122,8 @@ internal sealed class DashTests(Node testScene) : TestClass(testScene)
 
         player.DashSeconds = 500;
         game.Run(0.2f);
-        player.Dash.ShouldBeNull();
+        player.Dash.ShouldNotBeNull();
+        run.Next.ShouldBe(0);
     }
 
     /// <summary>Giving up, riding off, taking up the post, going elsewhere and leaving all end a run.</summary>

@@ -34,9 +34,9 @@ internal sealed class FriendshipTests(Node testScene) : TestClass(testScene)
         Give().ShouldBeFalse("one gift a day still holds");
     }
 
-    /// <summary>Something disliked on a birthday hurts three times over.</summary>
+    /// <summary>Something disliked on a birthday earns nothing, but takes nothing away either.</summary>
     [Test]
-    public void ABadBirthdayGiftStings()
+    public void ABadBirthdayGiftIsPolitelyAccepted()
     {
         Birthday(game.Services.Catalog.Villager("rowan")!);
         player.Relationship("rowan").Points = 500;
@@ -44,7 +44,7 @@ internal sealed class FriendshipTests(Node testScene) : TestClass(testScene)
 
         Give().ShouldBeTrue();
 
-        player.Relationship("rowan").Points.ShouldBe(410);
+        player.Relationship("rowan").Points.ShouldBe(500);
     }
 
     /// <summary>On other days the week's two gifts are the limit.</summary>
@@ -65,14 +65,14 @@ internal sealed class FriendshipTests(Node testScene) : TestClass(testScene)
         Birthday(info);
         game.World.Day--;
 
-        game.Services.Days.Advance(game.Context, false);
+        game.Services.Days.Advance(game.Context);
 
         game.Messages.ShouldContain("It is Rowan's birthday. A gift would mean a lot today.");
         game.Context.Events.Clear();
 
         game.State.Villagers["rowan"].Arrived = false;
         game.World.Day--;
-        game.Services.Days.Advance(game.Context, false);
+        game.Services.Days.Advance(game.Context);
         game.Messages.ShouldNotContain(message => message.Contains("birthday"));
     }
 

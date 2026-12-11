@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>The insects that come and go about the valley, and the netting of them.</summary>
 internal interface ICritters
 {
-    /// <summary>Brings insects out, moves them about and lets them go.</summary>
+    /// <summary>Brings insects out as a part of the day begins, moves them about and lets them stay until it ends.</summary>
     /// <param name="context">The game.</param>
     /// <param name="seconds">The time passed.</param>
     void Update(ISimContext context, float seconds);
@@ -34,8 +34,8 @@ internal sealed class Critters(ISkills skills) : ICritters
 
         foreach (string map in players.Select(player => player.Map).Distinct())
         {
-            // On average one more turns up every few seconds, until a map has its share.
-            if (context.State.Critters.Count(critter => critter.Map == map) < Math.Min(room, daily - context.State.Netted.GetValueOrDefault(Place(map))) && context.Random.NextSingle() < seconds * 0.4f)
+            // They turn up one a moment, until a map has its share.
+            if (context.State.Critters.Count(critter => critter.Map == map) < Math.Min(room, daily - context.State.Netted.GetValueOrDefault(Place(map))))
             {
                 Release(context, map);
             }
@@ -99,7 +99,7 @@ internal sealed class Critters(ISkills skills) : ICritters
 
         // Rain sends everything under a leaf, though it is always dry down the mine.
         return info.Maps.Contains(Place(map)) && info.Seasons.Contains(context.State.World.Season)
-            && context.State.Minutes >= info.From && context.State.Minutes < info.Until
+            && info.Phases.Contains(context.State.Phase)
             && (mine || context.State.World.Weather is not (Weather.Rain or Weather.Storm));
     }
 

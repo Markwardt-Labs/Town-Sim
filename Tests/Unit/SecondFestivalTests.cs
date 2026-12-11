@@ -55,17 +55,17 @@ internal sealed class SecondFestivalTests(Node testScene) : TestClass(testScene)
         }
     }
 
-    /// <summary>Thirty eggs appear at five, are counted as they are picked up, and the best wins ears once the leftovers are gone.</summary>
+    /// <summary>Thirty eggs appear when the evening comes, are counted as they are picked up, and the best wins ears as the day ends.</summary>
     [Test]
     public void TheEggHunt()
     {
         game.Simulation.Join("Bo");
         PlayerState bo = game.State.Players["bo"];
-        Begin(24, 1019);
+        Begin(24, DayPhase.Afternoon);
         game.Services.Festivals.Update(game.Context);
         Eggs().ShouldBeEmpty();
 
-        game.State.Minutes = 1020;
+        game.State.Phase = DayPhase.Evening;
         game.Services.Festivals.Update(game.Context);
         game.Services.Festivals.Update(game.Context);
 
@@ -80,9 +80,11 @@ internal sealed class SecondFestivalTests(Node testScene) : TestClass(testScene)
         game.World.Derby[bo.Id].ShouldBe(1);
         game.Messages.ShouldContain("Eggs found: 2");
 
-        game.State.Minutes = 1260;
         game.Services.Festivals.Update(game.Context);
-        game.Services.Festivals.Update(game.Context);
+        Eggs().Count.ShouldBe(27, "the hunt goes on until the day ends");
+        game.World.FestivalClosed.ShouldBeFalse();
+
+        game.Services.Festivals.Conclude(game.Context);
 
         Eggs().ShouldBeEmpty();
         game.World.FestivalClosed.ShouldBeTrue();
@@ -94,12 +96,12 @@ internal sealed class SecondFestivalTests(Node testScene) : TestClass(testScene)
         game.World.Derby[player.Id].ShouldBe(2);
     }
 
-    /// <summary>One who already has the ears is paid instead, and a day ending early closes the hunt.</summary>
+    /// <summary>One who already has the ears is paid instead.</summary>
     [Test]
     public void TheEggHuntPaysTheOwnerOfTheHat()
     {
         player.Hat = "bunny_ears";
-        Begin(24, 1020);
+        Begin(24, DayPhase.Evening);
         game.Services.Festivals.Update(game.Context);
         Pick(player, Eggs()[0]);
         int money = game.World.Money;
@@ -115,7 +117,7 @@ internal sealed class SecondFestivalTests(Node testScene) : TestClass(testScene)
     [Test]
     public void LeftoverEggsGoAtDayEnd()
     {
-        Begin(24, 1100);
+        Begin(24, DayPhase.Evening);
         game.Services.Festivals.Update(game.Context);
         Eggs().Count.ShouldBe(30);
 
@@ -127,15 +129,15 @@ internal sealed class SecondFestivalTests(Node testScene) : TestClass(testScene)
         game.World.Journal.ShouldContain(entry => entry.EndsWith("The Egg Hunt ends with nothing to show for it.", StringComparison.Ordinal));
     }
 
-    /// <summary>A dish goes into the pot once, and supper at eight warms everyone and thanks the cook.</summary>
+    /// <summary>A dish goes into the pot once, and the supper served as the day ends warms everyone and thanks the cook.</summary>
     [Test]
     public void ThePotluck()
     {
         game.Arrive("finn");
-        Begin(52, 1019);
+        Begin(52, DayPhase.Afternoon);
         game.Hold(player, "bread", 2);
-        Join().ShouldBeFalse("the pot is out from five");
-        game.State.Minutes = 1020;
+        Join().ShouldBeFalse("the pot is out in the evening");
+        game.State.Phase = DayPhase.Evening;
         game.Hold(player, "wood");
         Join().ShouldBeFalse();
         game.Hold(player, "bread", 2);
@@ -153,12 +155,10 @@ internal sealed class SecondFestivalTests(Node testScene) : TestClass(testScene)
         int points = player.Relationship("rowan").Points;
         int tonic = player.Inventory.CountOf("energy_tonic");
 
-        game.State.Minutes = 1199;
         game.Services.Festivals.Update(game.Context);
-        game.World.FestivalClosed.ShouldBeFalse();
-        game.State.Minutes = 1200;
-        game.Services.Festivals.Update(game.Context);
-        game.Services.Festivals.Update(game.Context);
+        game.World.FestivalClosed.ShouldBeFalse("the pot is served when the day ends");
+        game.Services.Festivals.Conclude(game.Context);
+        game.Services.Festivals.Conclude(game.Context);
 
         player.Relationship("rowan").Points.ShouldBe(points + 26);
         player.Relationship("finn").Points.ShouldBe(26);
@@ -167,11 +167,11 @@ internal sealed class SecondFestivalTests(Node testScene) : TestClass(testScene)
         game.Messages.ShouldContain("The potluck is served, and nobody goes home hungry.");
     }
 
-    /// <summary>A day that ends before supper still serves it, and an empty pot gives nothing.</summary>
+    /// <summary>The day ending serves the supper, and an empty pot gives nothing.</summary>
     [Test]
     public void ThePotluckAtDayEnd()
     {
-        Begin(52, 1030);
+        Begin(52, DayPhase.Evening);
         game.Hold(player, "bread");
         Join().ShouldBeTrue();
 
@@ -187,17 +187,17 @@ internal sealed class SecondFestivalTests(Node testScene) : TestClass(testScene)
         game.Messages.ShouldContain("The potluck pot is empty. Everyone goes home hungry.");
     }
 
-    /// <summary>Spirits come at seven, each seen off is tallied and leaves candy, and midnight hands out the hat and lanterns.</summary>
+    /// <summary>Spirits come in the evening, each seen off is tallied and leaves candy, and the day ending hands out the hat and lanterns.</summary>
     [Test]
     public void SpiritNight()
     {
         game.Simulation.Join("Bo");
         PlayerState bo = game.State.Players["bo"];
-        Begin(80, 1139);
+        Begin(80, DayPhase.Afternoon);
         game.Services.Festivals.Update(game.Context);
         Spirits().ShouldBeEmpty();
 
-        game.State.Minutes = 1140;
+        game.State.Phase = DayPhase.Evening;
         game.Services.Festivals.Update(game.Context);
         game.Services.Festivals.Update(game.Context);
 
@@ -211,12 +211,10 @@ internal sealed class SecondFestivalTests(Node testScene) : TestClass(testScene)
         game.World.Derby[player.Id].ShouldBe(2);
         game.World.Derby[bo.Id].ShouldBe(1);
 
-        game.State.Minutes = 1439;
         game.Services.Festivals.Update(game.Context);
         game.World.FestivalClosed.ShouldBeFalse();
-        game.State.Minutes = 1440;
-        game.Services.Festivals.Update(game.Context);
-        game.Services.Festivals.Update(game.Context);
+        game.Services.Festivals.Conclude(game.Context);
+        game.Services.Festivals.Conclude(game.Context);
 
         Spirits().ShouldBeEmpty();
         player.Inventory.CountOf("witch_hat").ShouldBe(1);
@@ -233,7 +231,7 @@ internal sealed class SecondFestivalTests(Node testScene) : TestClass(testScene)
     {
         game.Simulation.Join("Bo");
         PlayerState bo = game.State.Players["bo"];
-        Begin(80, 1140);
+        Begin(80, DayPhase.Evening);
         game.Services.Festivals.Update(game.Context);
         game.Services.Combat.Wound(game.Context, bo, Spirits()[0], 1000);
 
@@ -247,10 +245,10 @@ internal sealed class SecondFestivalTests(Node testScene) : TestClass(testScene)
     [Test]
     public void TheGiftExchange()
     {
-        Begin(108, 1019);
+        Begin(108, DayPhase.Afternoon);
         game.Hold(player, "wood", 3);
         Join().ShouldBeFalse();
-        game.State.Minutes = 1020;
+        game.State.Phase = DayPhase.Evening;
         game.Hold(player, "hoe");
         Join().ShouldBeFalse();
         game.Hold(player, "wood", 3);
@@ -272,7 +270,7 @@ internal sealed class SecondFestivalTests(Node testScene) : TestClass(testScene)
     [Test]
     public void CourtshipTokensAreNotTradedAway()
     {
-        Begin(108, 1030);
+        Begin(108, DayPhase.Evening);
         player.Relationship("rowan").Points = 2000;
         game.Hold(player, "bouquet");
 
@@ -295,14 +293,13 @@ internal sealed class SecondFestivalTests(Node testScene) : TestClass(testScene)
             game.World.Day = 5;
             game.World.Festival = name;
             game.World.Attended.Clear();
-            game.State.Minutes = 1200;
+            game.State.Phase = DayPhase.Evening;
             game.World.Holiday.ShouldBeNull();
 
             game.Services.Festivals.Update(game.Context);
             game.Services.Festivals.Found(game.Context, player);
             game.Hold(player, "hoe");
             Join().ShouldBeTrue();
-            game.State.Minutes = 1500;
             game.Services.Festivals.Update(game.Context);
             game.Services.Festivals.Conclude(game.Context);
 
@@ -360,11 +357,11 @@ internal sealed class SecondFestivalTests(Node testScene) : TestClass(testScene)
         game.World.Achievements.ShouldContain("festivals");
     }
 
-    private void Begin(int day, int minute)
+    private void Begin(int day, DayPhase phase)
     {
         game.World.Day = day;
         game.World.Festival = game.World.Season.FestivalOn(game.World.DayOfSeason)!;
-        game.State.Minutes = minute;
+        game.State.Phase = phase;
     }
 
     private bool Join()

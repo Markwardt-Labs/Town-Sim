@@ -6,10 +6,10 @@ namespace Markwardt.TownSim;
 /// </summary>
 internal interface IDirectorActions
 {
-    /// <summary>Sets a villager's plan for the day.</summary>
+    /// <summary>Sets where a villager spends the phases of the day: up to two places for each phase the entries name, while a phase they leave out keeps its plan.</summary>
     /// <param name="context">The game.</param>
     /// <param name="villager">The villager.</param>
-    /// <param name="plan">The entries.</param>
+    /// <param name="plan">The entries, each for a phase.</param>
     /// <returns>What happened.</returns>
     string SetSchedule(ISimContext context, string villager, IReadOnlyList<ScheduleEntry> plan);
 
@@ -103,12 +103,13 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
             return "No such villager lives here.";
         }
 
-        string[] places = ["home", "work", "plaza", "pond", "farm", "tavern", "well", "market", "board", "forest_edge", "mine_entrance", "river_path", "ruins_gate", "ranch", "player_home"];
-        List<ScheduleEntry> valid = [.. plan.Where(entry => places.Contains(entry.Place) && entry.Minute is >= 360 and <= 1560).OrderBy(entry => entry.Minute).Take(10)];
+        bool married = state.Partner is { } partner && context.State.Players.TryGetValue(partner, out PlayerState? spouse) && spouse.Relationship(villager).Status == RelationshipStatus.Married;
+        string[] places = ["home", "work", "plaza", "pond", "farm", "tavern", "well", "market", "board", "forest_edge", "mine_entrance", "river_path", "ruins_gate", "ranch", .. married ? (string[])["player_home"] : []];
+        List<ScheduleEntry> valid = [.. plan.Where(entry => places.Contains(entry.Place) && Enum.IsDefined(entry.Phase)).Take(12).GroupBy(entry => entry.Phase).OrderBy(group => group.Key).SelectMany(group => group.Take(2))];
 
         if (valid.Count == 0)
         {
-            return "No entry was valid. Places: " + string.Join(", ", places);
+            return "No entry was valid. Phases: morning, afternoon, evening. Places: " + string.Join(", ", places);
         }
 
         foreach (ScheduleEntry entry in valid)
@@ -119,8 +120,7 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
         // Nobody is planned away from a festival.
         if (context.State.World.Festival.Length > 0)
         {
-            valid.RemoveAll(entry => entry.Minute >= 1020);
-            valid.AddRange(state.Schedule.Where(entry => entry.Minute >= 1020));
+            valid.RemoveAll(entry => entry.Phase == DayPhase.Evening);
 
             if (valid.Count == 0)
             {
@@ -128,13 +128,14 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
             }
         }
 
-        // Keep the villager where the current plan has them until the first new entry starts.
-        if (valid[0].Minute > context.State.Minutes && state.Schedule.LastOrDefault(entry => entry.Minute <= context.State.Minutes) is { } current)
+        // A phase that is not mentioned keeps the plan it had.
+        state.Schedule = [.. state.Schedule.Where(entry => valid.All(set => set.Phase != entry.Phase)).Concat(valid).OrderBy(entry => entry.Phase)];
+
+        if (valid.Any(entry => entry.Phase == context.State.Phase))
         {
-            valid.Insert(0, current);
+            state.Settled = null;
         }
 
-        state.Schedule = valid;
         return $"Planned {valid.Count} entries.";
     }
 
@@ -222,7 +223,6 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
             Count = wanted,
             Reward = Worth(context, info, wanted),
             Text = Trim(text, 200),
-            LastDay = context.State.World.Day + 5,
         });
         context.Toast(null, $"{context.Catalog.Villager(villager)!.Name} posted a request on the board.");
         return "Posted.";
@@ -315,7 +315,6 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
             Count = wanted,
             Reward = Math.Max(100, info.Health * wanted * 2),
             Text = Trim(text, 200),
-            LastDay = context.State.World.Day + 5,
         });
         context.Toast(null, $"{context.Catalog.Villager(villager)!.Name} posted a bounty on the board.");
         return "Posted.";
@@ -404,11 +403,11 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
 
         switch (kind)
         {
-            case "monsters" when map != "settlement" || context.State.Minutes >= 1140:
+            case "monsters" when map != "settlement" || (context.State.Phase == DayPhase.Evening && context.State.World.Festival.Length == 0):
                 combat.Scatter(context, map.IsBarrow ? "scarab_swarm" : map == "ruins" ? "wisp" : map == "coast" ? "crab" : map == "highlands" ? "ram" : map == "marsh" ? "toad" : map == "dunes" ? "scorpion" : map == "isle" ? "monkey" : map == "frostpeak" ? "frost_wolf" : map == "headland" ? "petrel" : map == "hollow" ? "vapor_wisp" : map == "reef" ? "jellyfish" : map == "volcano" ? "magma_slime" : map == "forest" && amount > 2 ? "boar" : "slime", area, amount);
                 break;
             case "monsters":
-                return "Monsters only come to the settlement after 19:00.";
+                return "Monsters only come to the settlement in the evening, and never on a festival day.";
             // What lies uncollected would otherwise pile up year on year.
             case "forage" or "meteor" when area.Objects.Values.Count(found => found.Kind == (kind == "forage" ? ObjectKind.Forage : ObjectKind.Ore)) >= 40:
                 return "There is already plenty lying about there.";
@@ -445,9 +444,9 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
             return "There is already a festival today, or it has no name.";
         }
 
-        if (context.State.Villagers.Values.Count(villager => villager.Arrived) < 2 || context.State.Minutes >= 1020)
+        if (context.State.Villagers.Values.Count(villager => villager.Arrived) < 2 || context.State.Phase == DayPhase.Evening)
         {
-            return "A festival needs at least two villagers and must be declared before 17:00.";
+            return "A festival needs at least two villagers and must be declared before the evening.";
         }
 
         context.State.World.Festival = Trim(name, 40);
@@ -460,7 +459,7 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
         }
 
         context.Announce($"{context.State.World.Festival}: {Trim(text, 140)}");
-        return $"Declared. Everyone gathers at the {place} at 17:00.";
+        return $"Declared. Everyone gathers at the {place} in the evening.";
     }
 
     /// <inheritdoc />

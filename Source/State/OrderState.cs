@@ -8,7 +8,4 @@ internal sealed class OrderState
 
     /// <summary>Gets or sets how many have been brought.</summary>
     public int Given { get; set; }
-
-    /// <summary>Gets or sets the last day it can be filled.</summary>
-    public int LastDay { get; set; }
 }

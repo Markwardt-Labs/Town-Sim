@@ -23,7 +23,7 @@ internal sealed class BirdScreensTests(Node testScene) : TestClass(testScene)
         game.Stand(game.Player, new Cell(spot.X, spot.Y + 1));
         game.Player.Facing = Direction.Up;
         game.Hold(game.Player, null);
-        game.State.Birds.Add(new BirdState { Id = 1, Kind = "sparrow", Map = "settlement", X = spot.X, Y = spot.Y, Until = 900 });
+        game.State.Birds.Add(new BirdState { Id = 1, Kind = "sparrow", Map = "settlement", X = spot.X, Y = spot.Y, Phase = DayPhase.Morning });
         game.World.Birds.Add("robin");
         FakeSession session = new() { State = game.State, PlayerId = game.Player.Id, IsHost = true };
         GameScreen screen = new(screens, session, false);

@@ -117,7 +117,8 @@ internal sealed class FurnishingTests(Node testScene) : TestClass(testScene)
             catalog.Items[critter.Id].Price.ShouldBeGreaterThan(0);
             critter.Seasons.ShouldNotBeEmpty();
             critter.Maps.ShouldNotBeEmpty();
-            critter.From.ShouldBeLessThan(critter.Until);
+            critter.Phases.ShouldNotBeEmpty();
+            critter.Phases.Distinct().Count().ShouldBe(critter.Phases.Count);
             screens.Art.Has("critter_" + critter.Id).ShouldBeTrue(critter.Id);
         }
 

@@ -16,7 +16,7 @@ internal sealed class BirdTests(Node testScene) : TestClass(testScene)
         game.Clear(game.Farm, spot, 4);
         game.Farm.Objects[game.Farm.Index(spot)] = new MapObject { Kind = ObjectKind.Placed, Item = "bird_feeder", Health = 1 };
         game.Stand(player, new Cell(spot.X, spot.Y + 1));
-        game.State.Minutes = 600;
+        game.State.Phase = DayPhase.Morning;
     }
 
     /// <summary>Food goes into the feeder, one kind at a time, up to ten.</summary>
@@ -83,15 +83,18 @@ internal sealed class BirdTests(Node testScene) : TestClass(testScene)
         Feeder.Text.ShouldBe("birdseed");
     }
 
-    /// <summary>A bird flies off after a while, and when nobody is about to see it.</summary>
+    /// <summary>A bird stays for the whole of the part of the day it came in, goes when the day moves on, and goes when nobody is about to see it.</summary>
     [Test]
-    public void BirdsFlyOff()
+    public void BirdsStayThroughThePhase()
     {
         Stock("birdseed", 5);
         Wait();
         game.State.Birds.Count.ShouldBe(1);
 
-        game.State.Minutes += 100;
+        game.Run(120);
+        game.State.Birds.Count.ShouldBe(1);
+
+        game.State.Phase = DayPhase.Afternoon;
         game.Services.Birds.Update(game.Context, 0.1f);
         game.State.Birds.ShouldBeEmpty();
 
@@ -102,7 +105,7 @@ internal sealed class BirdTests(Node testScene) : TestClass(testScene)
         game.State.Birds.ShouldBeEmpty();
     }
 
-    /// <summary>A shy bird needs a bath near by, and the hummingbird comes for honey, in the daytime only.</summary>
+    /// <summary>A shy bird needs a bath near by, and the hummingbird comes for honey, in the morning and afternoon only.</summary>
     [Test]
     public void SomeBirdsAreChoosy()
     {
@@ -125,7 +128,7 @@ internal sealed class BirdTests(Node testScene) : TestClass(testScene)
         game.State.Birds.ShouldHaveSingleItem().Kind.ShouldBe("hummingbird");
 
         game.State.Birds.Clear();
-        game.State.Minutes = 1100;
+        game.State.Phase = DayPhase.Evening;
         Stock("honey", 10);
 
         for (int attempt = 0; attempt < 5; attempt++)
@@ -136,18 +139,18 @@ internal sealed class BirdTests(Node testScene) : TestClass(testScene)
         game.State.Birds.ShouldBeEmpty();
     }
 
-    /// <summary>The owl comes only after dark, for an egg.</summary>
+    /// <summary>The owl comes only in the evening, for an egg, and stays until bed.</summary>
     [Test]
-    public void TheOwlComesAtNight()
+    public void TheOwlComesInTheEvening()
     {
         Stock("egg", 10);
         Wait();
         game.State.Birds.ShouldBeEmpty();
 
-        game.State.Minutes = 1300;
+        game.State.Phase = DayPhase.Evening;
         Wait();
         game.State.Birds.ShouldHaveSingleItem().Kind.ShouldBe("owl");
-        game.State.Birds[0].Until.ShouldBe(1390);
+        game.State.Birds[0].Phase.ShouldBe(DayPhase.Evening);
     }
 
     /// <summary>Only so many come in a day, and a new day starts the count again.</summary>
@@ -164,7 +167,7 @@ internal sealed class BirdTests(Node testScene) : TestClass(testScene)
             }
 
             game.World.BirdVisits.ShouldBe(12);
-            game.State.Minutes = 600;
+            game.State.Phase = DayPhase.Morning;
             game.World.Day++;
         }
 

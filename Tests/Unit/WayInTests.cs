@@ -23,7 +23,7 @@ internal sealed class WayInTests(Node testScene) : TestClass(testScene)
 
         for (int day = 0; day < 120; day++)
         {
-            game.Services.Days.Advance(game.Context, false);
+            game.Services.Days.Advance(game.Context);
 
             foreach ((string map, Cell cell) in arrivals)
             {
@@ -63,7 +63,7 @@ internal sealed class WayInTests(Node testScene) : TestClass(testScene)
         game.Services.Actions.Map(game.Context, "mine1");
         game.Context.ChangedMaps.Clear();
 
-        game.Services.Days.Advance(game.Context, false);
+        game.Services.Days.Advance(game.Context);
 
         game.State.Maps.ShouldNotContainKey("mine1");
         game.Context.ChangedMaps.ShouldContain("mine1");

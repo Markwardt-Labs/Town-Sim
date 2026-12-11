@@ -63,6 +63,9 @@ internal sealed class VillagerLifeTests(Node testScene) : TestClass(testScene)
 
         Plan("plaza");
         Update(0.1f);
+        MathF.Abs(rowan.Y - game.Farm.Places["plaza"].Y).ShouldBeGreaterThan(3);
+
+        Update(10);
 
         MathF.Abs(rowan.Y - game.Farm.Places["plaza"].Y).ShouldBeLessThan(3);
     }
@@ -92,14 +95,16 @@ internal sealed class VillagerLifeTests(Node testScene) : TestClass(testScene)
         game.Services.Villagers.Plan(game.Context);
         rowan.Schedule.ShouldContain(entry => entry.Place == "forest_edge");
         rowan.Schedule.ShouldContain(entry => entry.Place == "plaza");
+        rowan.Schedule.First(entry => entry.Phase == DayPhase.Evening).Place.ShouldBe("plaza");
 
         game.World.Projects.Add("tavern");
         game.Services.Villagers.Plan(game.Context);
-        rowan.Schedule.Single(entry => entry.Minute == 1080).Place.ShouldBe("tavern");
+        rowan.Schedule.First(entry => entry.Phase == DayPhase.Evening).Place.ShouldBe("tavern");
 
         game.World.Weather = Weather.Rain;
         game.Services.Villagers.Plan(game.Context);
-        rowan.Schedule.Single(entry => entry.Minute == 540).Place.ShouldBe("home");
+        rowan.Schedule.Where(entry => entry.Phase != DayPhase.Evening).Select(entry => entry.Place).ShouldBe(["home", "home"]);
+        rowan.Schedule.Where(entry => entry.Phase == DayPhase.Evening).Select(entry => entry.Place).ShouldBe(["tavern", "home"]);
     }
 
     /// <summary>A spouse starts and ends the day in the player's home.</summary>
@@ -112,13 +117,13 @@ internal sealed class VillagerLifeTests(Node testScene) : TestClass(testScene)
         rowan.Schedule[0].Place.ShouldBe("player_home");
         rowan.Schedule[^1].Place.ShouldBe("player_home");
 
-        Update(600);
+        Update(60);
 
         rowan.Map.ShouldBe("home");
     }
 
     private void Plan(string place)
-        => rowan.Schedule = [new ScheduleEntry { Minute = 360, Place = place }];
+        => rowan.Schedule = [new ScheduleEntry { Phase = DayPhase.Morning, Place = place }];
 
     private void Update(float seconds)
     {

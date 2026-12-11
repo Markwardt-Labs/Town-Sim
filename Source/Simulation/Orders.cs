@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>The weekly orders that everyone fills together.</summary>
 internal interface IOrders
 {
-    /// <summary>Closes an order that has run out, and posts the next when a week begins.</summary>
+    /// <summary>Posts the next order when a week begins and none is still open, and the tailor's commission on its day.</summary>
     /// <param name="context">The game, on the morning of the new day.</param>
     void NewDay(ISimContext context);
 
@@ -33,9 +33,10 @@ internal sealed class Orders(ISocial social) : IOrders
         WorldFacts world = context.State.World;
         Stitch(context);
 
-        if (world.Order is { } old && world.Day > old.LastDay)
+        // An order the game no longer knows is dropped without a fuss.
+        if (world.Order is { } pinned && context.Catalog.Orders.All(known => known.Id != pinned.Id))
         {
-            Lapse(context, old);
+            world.Order = null;
         }
 
         // Notices go up with the start of a week, once there are neighbors enough to need things.
@@ -54,7 +55,7 @@ internal sealed class Orders(ISocial social) : IOrders
         }
 
         OrderInfo next = open[context.Random.Next(open.Count)];
-        world.Order = new OrderState { Id = next.Id, LastDay = world.Day + 6 };
+        world.Order = new OrderState { Id = next.Id };
         context.Announce($"A settlement order is on the board: {next.Title}.");
     }
 
@@ -159,22 +160,10 @@ internal sealed class Orders(ISocial social) : IOrders
         context.Announce($"The sewing circle finished its {dye.Name.ToLowerInvariant()} commission ({reward}g). Check the mail.");
     }
 
-    // A commission goes up on the fourth day of each week, sized to the company, and one that runs out is paid for at its ordinary price.
+    // A commission goes up on the fourth day of each week, sized to the company, and stays up until it is filled.
     private void Stitch(ISimContext context)
     {
         WorldFacts world = context.State.World;
-
-        if (world.Commission is { } old && world.Day > old.LastDay)
-        {
-            world.Commission = null;
-
-            if (context.Catalog.Dyes.FirstOrDefault(known => known.Id == old.Dye) is { } stale)
-            {
-                int paid = world.SaleOf(stale.Price) * old.Given;
-                world.Money += paid;
-                context.Toast(null, paid > 0 ? $"The sewing circle's commission ran out of time. The dye brought fetched {paid}g." : "The sewing circle's commission ran out of time.");
-            }
-        }
 
         if (world.Commission is not null || world.Day % 7 != 4 || context.State.Villagers.GetValueOrDefault(tailor) is not { Arrived: true })
         {
@@ -186,23 +175,7 @@ internal sealed class Orders(ISocial social) : IOrders
         DyeInfo next = open[context.Random.Next(open.Count)];
         int company = Math.Max(1, context.Active.Count());
         int wanted = next.Rare ? 2 + company : 4 + (2 * company);
-        world.Commission = new CommissionState { Dye = next.Id, Count = wanted, LastDay = world.Day + 6 };
+        world.Commission = new CommissionState { Dye = next.Id, Count = wanted };
         context.Announce($"The sewing circle has a commission: {wanted} {next.Name} dye, which Teasel will take in a talk.");
-    }
-
-    // Nothing brought is lost: what came in is paid for at its ordinary price.
-    private void Lapse(ISimContext context, OrderState order)
-    {
-        WorldFacts world = context.State.World;
-        world.Order = null;
-
-        if (context.Catalog.Orders.FirstOrDefault(known => known.Id == order.Id) is not { } info)
-        {
-            return;
-        }
-
-        int paid = world.SaleOf(context.Catalog.Items[info.Item].Price) * order.Given;
-        world.Money += paid;
-        context.Toast(null, paid > 0 ? $"{info.Title} ran out of time. What was brought fetched {paid}g." : $"{info.Title} ran out of time.");
     }
 }

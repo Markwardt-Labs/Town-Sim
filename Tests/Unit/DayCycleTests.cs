@@ -30,26 +30,39 @@ internal sealed class DayCycleTests(Node testScene) : TestClass(testScene)
         player.Energy = 4;
         game.Sleep();
         game.World.Day.ShouldBe(2);
-        game.State.Minutes.ShouldBe(360);
+        game.State.Phase.ShouldBe(DayPhase.Morning);
         player.Energy.ShouldBe(player.MaxEnergy);
         player.Activity.ShouldBe(PlayerActivity.Idle);
         player.Map.ShouldBe("home");
         game.Context.Events.ShouldContain(happened => happened.Kind == SimEventKind.DayStarted && happened.Value == 2);
     }
 
-    /// <summary>Staying up past two costs a fee and leaves everyone tired.</summary>
+    /// <summary>Staying up costs nothing: the evening holds until the players are ready for bed, and the day never ends by itself.</summary>
     [Test]
-    public void StayingUpTooLateCosts()
+    public void StayingUpCostsNothing()
     {
         game.World.Money = 20000;
-        game.State.Minutes = 1559.9f;
+        game.State.Phase = DayPhase.Evening;
+        game.State.Enemies.Clear();
+        player.Energy = 100;
+
+        game.Run(600);
+
+        game.World.Day.ShouldBe(1);
+        game.State.Phase.ShouldBe(DayPhase.Evening);
+        game.World.Money.ShouldBe(20000);
+        player.Energy.ShouldBe(100);
+
+        foreach (PlayerState each in game.State.Players.Values)
+        {
+            game.Send(each, CommandKind.MoveOn, number: 1);
+        }
 
         game.Run(0.2f);
 
         game.World.Day.ShouldBe(2);
-        game.World.Money.ShouldBe(19500);
-        player.Energy.ShouldBe(player.MaxEnergy / 2);
-        game.Messages.ShouldContain(message => message.StartsWith("You stayed up too late", StringComparison.Ordinal));
+        game.World.Money.ShouldBe(20000);
+        player.Energy.ShouldBe(player.MaxEnergy);
     }
 
     /// <summary>The forecast becomes the weather, and passing things are cleared away.</summary>
@@ -58,8 +71,8 @@ internal sealed class DayCycleTests(Node testScene) : TestClass(testScene)
     {
         game.World.Forecast = Weather.Storm;
         game.World.Festival = "x";
-        game.World.Requests.Add(new RequestState { Id = 1, Villager = "rowan", LastDay = 1 });
-        game.World.Requests.Add(new RequestState { Id = 2, Villager = "finn", LastDay = 9 });
+        game.World.Requests.Add(new RequestState { Id = 1, Villager = "rowan" });
+        game.World.Requests.Add(new RequestState { Id = 2, Villager = "finn" });
 
         for (int letter = 0; letter < 30; letter++)
         {
@@ -74,11 +87,11 @@ internal sealed class DayCycleTests(Node testScene) : TestClass(testScene)
 
         game.World.Weather.ShouldBe(Weather.Storm);
         game.World.Festival.ShouldBeEmpty();
-        game.World.Requests.ShouldHaveSingleItem().Id.ShouldBe(2);
+        game.World.Requests.Select(request => request.Id).ShouldBe([1, 2], "a request stays posted until it is fulfilled");
         game.World.Letters.Count.ShouldBe(20);
         game.World.Letters[^1].Id.ShouldBe(129);
         game.State.Maps.Keys.ShouldNotContain("mine1");
-        game.State.Drops.ShouldAllBe(drop => !drop.Map.StartsWith("mine", StringComparison.Ordinal), "only what lay in the mines is lost");
+        game.State.Drops.ShouldAllBe(drop => !drop.Map.StartsWith("mine", StringComparison.Ordinal), "what lay in the mines is carried up, not left in a floor that is lost");
         game.State.Enemies.ShouldNotContain(enemy => enemy.Id == 9999);
         game.State.Enemies.ShouldContain(enemy => enemy.Map == "forest");
     }
@@ -128,6 +141,6 @@ internal sealed class DayCycleTests(Node testScene) : TestClass(testScene)
         rowan.Map.ShouldBe("settlement");
         rowan.Mood.ShouldBe("content");
         rowan.Y.ShouldBeGreaterThan(game.Services.Generator.DoorOf("rowan").Y);
-        rowan.Schedule.Count.ShouldBe(6);
+        rowan.Schedule.Select(entry => entry.Phase).Distinct().ShouldBe([DayPhase.Morning, DayPhase.Afternoon, DayPhase.Evening]);
     }
 }

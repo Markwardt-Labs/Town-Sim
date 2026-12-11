@@ -1,6 +1,6 @@
 namespace Markwardt.TownSim;
 
-/// <summary>Villagers walking through their day.</summary>
+/// <summary>Villagers walking through their day, which is a place or two for each phase of it.</summary>
 internal interface IVillagerLife
 {
     /// <summary>Advances the villagers.</summary>
@@ -16,9 +16,16 @@ internal interface IVillagerLife
 /// <inheritdoc />
 internal sealed class VillagerLife(IPathfinder pathfinder, IActions actions) : IVillagerLife
 {
+    private readonly float blockedSeconds = 8;
+
+    private readonly float journeySeconds = 75;
+
     /// <inheritdoc />
     public void Update(ISimContext context, float seconds)
     {
+        DayPhase phase = context.State.Phase;
+        bool watched = context.Active.Any(player => player.Map == "settlement");
+
         foreach (VillagerState villager in context.State.Villagers.Values.Where(villager => villager.Arrived))
         {
             villager.Moving = false;
@@ -44,11 +51,23 @@ internal sealed class VillagerLife(IPathfinder pathfinder, IActions actions) : I
                 continue;
             }
 
-            ScheduleEntry? entry = villager.Schedule.LastOrDefault(planned => planned.Minute <= context.State.Minutes);
-
-            if (entry is not null)
+            // A new phase sends them to the first place planned for it.
+            if (villager.Settled != phase)
             {
-                Follow(context, villager, entry.Place, seconds);
+                (villager.Settled, villager.Turn, villager.Stay) = (phase, 0, 0);
+            }
+
+            IReadOnlyList<ScheduleEntry> stops = villager.Stops(phase);
+
+            if (stops.Count > 0 && Follow(context, villager, stops[villager.Turn % stops.Count].Place, seconds, watched) && stops.Count > 1)
+            {
+                villager.Stay += seconds;
+
+                if (villager.Stay >= villager.Dwell(phase))
+                {
+                    villager.Turn++;
+                    villager.Stay = 0;
+                }
             }
         }
     }
@@ -56,54 +75,106 @@ internal sealed class VillagerLife(IPathfinder pathfinder, IActions actions) : I
     /// <inheritdoc />
     public void Plan(ISimContext context)
     {
-        bool wet = context.State.World.Weather is not Weather.Sunny;
-        string evening = context.State.World.Projects.Contains("tavern") ? "tavern" : "plaza";
+        Weather weather = context.State.World.Weather;
+        bool tavern = context.State.World.Projects.Contains("tavern");
 
         foreach (VillagerState villager in context.State.Villagers.Values)
         {
-            (string morning, string midday, string afternoon) = villager.Id switch
-            {
-                "rowan" => ("work", "plaza", "forest_edge"),
-                "marigold" => ("farm", "market", "work"),
-                "bram" => ("work", "work", "mine_entrance"),
-                "sable" => ("forest_edge", "plaza", "ruins_gate"),
-                "finn" => ("pond", "river_path", "pond"),
-                "elowen" => ("forest_edge", "well", "work"),
-                "juniper" => ("work", "market", "well"),
-                "hazel" => ("ranch", "farm", "ranch"),
-                "tamsin" => ("work", "market", "well"),
-                "wren" => ("ranch", "farm", "forest_edge"),
-                "orrin" => ("mine_entrance", "work", "plaza"),
-                "samira" => ("market", "work", "river_path"),
-                "ione" => ("work", "well", "mine_entrance"),
-                "lark" => ("plaza", "market", "pond"),
-                "odile" => ("river_path", "work", "forest_edge"),
-                "teasel" => ("work", "market", "plaza"),
-                "halvard" => ("pond", "plaza", "river_path"),
-                "yarrow" => ("plaza", "pond", "market"),
-                _ => ("board", "work", "ruins_gate"),
-            };
-
-            villager.Schedule =
-            [
-                new() { Minute = 360, Place = wet ? "home" : "work", Activity = "starting the day" },
-                new() { Minute = 540, Place = wet ? "home" : morning, Activity = "working" },
-                new() { Minute = 720, Place = wet ? evening : midday, Activity = "taking a break" },
-                new() { Minute = 900, Place = wet ? "home" : afternoon, Activity = "busy" },
-                new() { Minute = 1080, Place = wet ? "home" : evening, Activity = "unwinding" },
-                new() { Minute = 1260, Place = "home", Activity = "at home" },
-            ];
+            VillagerInfo info = context.Catalog.Villager(villager.Id)!;
+            List<ScheduleEntry> plan = weather is Weather.Sunny ? Fair(info, tavern) : Sheltered(info, weather, tavern);
 
             // A spouse's day starts and ends in the players' home.
             if (villager.Partner is { } partner && context.State.Players.TryGetValue(partner, out PlayerState? player) && player.Relationship(villager.Id).Status == RelationshipStatus.Married)
             {
-                villager.Schedule[0].Place = "player_home";
-                villager.Schedule[^1].Place = "player_home";
+                Home(plan, player.Name);
             }
+
+            villager.Schedule = plan;
+            (villager.Settled, villager.Turn, villager.Stay) = (null, 0, 0);
         }
     }
 
-    private void Follow(ISimContext context, VillagerState villager, string place, float seconds)
+    private List<ScheduleEntry> Fair(VillagerInfo info, bool tavern)
+    {
+        List<ScheduleEntry> plan = [];
+
+        foreach (RoutineStop stop in info.Routine)
+        {
+            bool closed = stop.Place == "tavern" && !tavern;
+            ScheduleEntry entry = new() { Phase = stop.Phase, Place = closed ? "plaza" : stop.Place, Activity = closed ? "relaxing on the plaza" : stop.Activity };
+
+            if (!plan.Any(planned => planned.Phase == entry.Phase && planned.Place == entry.Place))
+            {
+                plan.Add(entry);
+            }
+        }
+
+        return plan;
+    }
+
+    // Rain, storms and snow keep everyone in, with the evening spent at the tavern once there is one.
+    private List<ScheduleEntry> Sheltered(VillagerInfo info, Weather weather, bool tavern)
+    {
+        string cover = weather switch { Weather.Snow => "watching the snow fall", Weather.Storm => "sheltering from the storm", _ => "waiting out the rain" };
+        string indoors = info.Routine.LastOrDefault(stop => stop.Phase == DayPhase.Evening && stop.Place == "home")?.Activity ?? "keeping warm";
+        List<ScheduleEntry> plan =
+        [
+            new() { Phase = DayPhase.Morning, Place = "home", Activity = $"{cover}, {indoors}" },
+            new() { Phase = DayPhase.Afternoon, Place = "home", Activity = $"{cover}, {indoors}" },
+        ];
+
+        if (tavern)
+        {
+            plan.Add(new() { Phase = DayPhase.Evening, Place = "tavern", Activity = $"{cover} at the tavern" });
+        }
+
+        plan.Add(new() { Phase = DayPhase.Evening, Place = "home", Activity = $"{cover}, {indoors}" });
+        return plan;
+    }
+
+    // The morning begins at the players' door and the evening ends at it.
+    private void Home(List<ScheduleEntry> plan, string player)
+    {
+        List<ScheduleEntry> morning = [.. plan.Where(entry => entry.Phase == DayPhase.Morning)];
+        List<ScheduleEntry> evening = [.. plan.Where(entry => entry.Phase == DayPhase.Evening)];
+
+        if (morning[0].Place == "home")
+        {
+            morning[0].Place = "player_home";
+            morning[0].Activity = $"having breakfast with {player}";
+        }
+        else
+        {
+            morning.Insert(0, new ScheduleEntry { Phase = DayPhase.Morning, Place = "player_home", Activity = $"having breakfast with {player}" });
+
+            if (morning.Count > 2)
+            {
+                morning.RemoveAt(morning.Count - 1);
+            }
+        }
+
+        if (evening[^1].Place == "home")
+        {
+            evening[^1].Place = "player_home";
+            evening[^1].Activity = $"settling in at home with {player}";
+        }
+        else
+        {
+            evening.Add(new ScheduleEntry { Phase = DayPhase.Evening, Place = "player_home", Activity = $"settling in at home with {player}" });
+
+            if (evening.Count > 2)
+            {
+                evening.RemoveAt(0);
+            }
+        }
+
+        plan.RemoveAll(entry => entry.Phase != DayPhase.Afternoon);
+        plan.InsertRange(0, morning);
+        plan.AddRange(evening);
+    }
+
+    // Returns whether they are where they are meant to be.
+    private bool Follow(ISimContext context, VillagerState villager, string place, float seconds, bool watched)
     {
         MapState outside = context.State.Maps["settlement"];
         bool married = villager.Partner is not null && context.State.Players.TryGetValue(villager.Partner, out PlayerState? partner) && partner.Relationship(villager.Id).Status == RelationshipStatus.Married;
@@ -111,12 +182,12 @@ internal sealed class VillagerLife(IPathfinder pathfinder, IActions actions) : I
 
         if (indoors.Length > 0 && villager.Map == indoors)
         {
-            return;
+            return true;
         }
 
         if (villager.Map != "settlement")
         {
-            Cell door = outside.Places["door_" + (villager.Map == "home" ? "player" : villager.Id)];
+            Cell door = Anchor(outside, "door_" + (villager.Map == "home" ? "player" : villager.Id));
             villager.Map = "settlement";
             villager.X = door.X + 0.5f;
             villager.Y = door.Y + 0.6f;
@@ -125,25 +196,54 @@ internal sealed class VillagerLife(IPathfinder pathfinder, IActions actions) : I
         }
 
         Cell goal = indoors.Length > 0
-            ? outside.Places["door_" + (indoors == "home" ? "player" : villager.Id)]
+            ? Anchor(outside, "door_" + (indoors == "home" ? "player" : villager.Id))
             : Spot(context, outside, villager.Id, place);
         Cell here = new((int)villager.X, (int)villager.Y);
 
-        if (goal != villager.Goal || (villager.Path.Count == 0 && here != goal))
+        // Nobody is there to see them walk, so they are simply where they should be.
+        if (!watched && here != goal)
+        {
+            Put(villager, goal);
+            here = goal;
+        }
+
+        if (goal != villager.Goal)
         {
             villager.Goal = goal;
+            villager.Journey = 0;
+            villager.Retry = 1;
             villager.Path = here == goal ? [] : pathfinder.Find(outside, here, goal);
+        }
+        else if (villager.Path.Count == 0 && here != goal)
+        {
+            villager.Retry -= seconds;
 
-            // Walls and fences must never strand a villager, so with no way through they simply turn up.
-            if (villager.Path.Count == 0 && here != goal)
+            if (villager.Retry <= 0)
             {
-                villager.X = goal.X + 0.5f;
-                villager.Y = goal.Y + 0.6f;
+                villager.Retry = 1;
+                villager.Path = pathfinder.Find(outside, here, goal);
+            }
+        }
+
+        // Walls and fences must never strand a villager, so after a while with no way through, or a journey that will not end, they are set down at the spot.
+        if (here != goal)
+        {
+            villager.Journey += seconds;
+
+            if (villager.Journey >= (villager.Path.Count == 0 ? blockedSeconds : journeySeconds))
+            {
+                Put(villager, goal);
+                here = goal;
             }
         }
 
         if (villager.Path.Count == 0)
         {
+            if (here != goal)
+            {
+                return false;
+            }
+
             if (indoors.Length > 0)
             {
                 MapState room = actions.Map(context, indoors);
@@ -154,7 +254,7 @@ internal sealed class VillagerLife(IPathfinder pathfinder, IActions actions) : I
                 villager.Facing = Direction.Down;
             }
 
-            return;
+            return true;
         }
 
         Cell next = villager.Path[0];
@@ -176,21 +276,36 @@ internal sealed class VillagerLife(IPathfinder pathfinder, IActions actions) : I
             villager.X += dx / distance * step;
             villager.Y += dy / distance * step;
         }
+
+        return false;
     }
+
+    private void Put(VillagerState villager, Cell cell)
+    {
+        villager.X = cell.X + 0.5f;
+        villager.Y = cell.Y + 0.6f;
+        villager.Path = [];
+        villager.Journey = 0;
+    }
+
+    // A map without the named place sends them to the plaza, or the middle of the map when it has no plaza either.
+    private Cell Anchor(MapState outside, string place)
+        => outside.Places.TryGetValue(place, out Cell known) ? known : outside.Places.TryGetValue("plaza", out Cell plaza) ? plaza : new Cell(outside.Width / 2, outside.Height / 2);
 
     private Cell Spot(ISimContext context, MapState outside, string villager, string place)
     {
         if (place == "work")
         {
-            return outside.Places["work_" + villager];
+            return Anchor(outside, "work_" + villager);
         }
 
-        Cell spot = outside.Places.TryGetValue(place, out Cell known) ? known : outside.Places["plaza"];
-        int index = context.Catalog.Villagers.Select((info, order) => (info, order)).First(pair => pair.info.Id == villager).order;
+        string named = place == "tavern" && !context.State.World.Projects.Contains("tavern") ? "plaza" : place;
+        Cell spot = Anchor(outside, named);
+        int index = Math.Max(0, context.Catalog.Villagers.Select((info, order) => (info, order)).FirstOrDefault(pair => pair.info.Id == villager).order);
 
         // Everyone keeps a place of their own around a shared spot, with elbow room on the open plaza.
         Cell Offset(int order)
-            => place == "plaza"
+            => named == "plaza"
                 ? new Cell(spot.X + ((order % 5) * 2) - 4, spot.Y + ((order / 5) * 2) - 1)
                 : new Cell(spot.X + (order % 4) - 1, spot.Y + (order / 4));
 

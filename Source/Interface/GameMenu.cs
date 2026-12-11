@@ -254,13 +254,14 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         now.Append('|').Append(self.Hat).Append('|').Append(self.Errands.Count).Append('|').Append(state.World.Books.Count);
         now.Append('|').Append(self.Outfit).Append(world.Dyes.Count).Append(world.Commission?.Given).Append('|').Append(self.Tackle).Append('|').Append(self.Look).Append('|').Append(world.FloorStyle).Append(world.WallStyle).Append('|').Append(self.Map == "home").Append('|').Append(world.Children.Count).Append('|').Append(world.Pages);
         now.Append('|').Append(self.Boots).Append('|').Append(world.Fish.Count).Append('|').Append(world.Order?.Id).Append(world.Order?.Given);
+        now.Append('|').Append(state.Phase).Append(self.ReadyToMoveOn).Append(state.Players.Values.Count(other => other.ReadyToMoveOn));
         now.Append('|').Append(world.Expedition?.Route).Append('|').Append(world.Bottles).Append('|').Append(world.LostBy).Append(world.LostFound).Append('|').AppendJoin(',', self.Enchants.Values);
 
-        // The supper's page changes with the hour, where the farmer stands and what is on the board.
+        // The supper's page changes with the part of the day, where the farmer stands and what is on the board.
         if (Page == MenuPage.Journal || (Page == MenuPage.Shop && villager == "juniper"))
         {
             SupperState supper = state.Supper;
-            now.Append('|').Append(supper.Running).Append(supper.Day).Append(':').Append(supper.Served).Append(':').Append(supper.Walkouts).Append(':').Append(supper.MenuDay == world.Day)
+            now.Append('|').Append(supper.Running).Append(supper.Day).Append(':').Append(supper.Served).Append(':').Append(supper.Missed).Append(':').Append(supper.MenuDay == world.Day)
                 .AppendJoin(',', supper.Menu).Append(world.Total("supper_renown")).Append(services.Supper.Refusal(new SimContext(state, services.Catalog, Random.Shared), self));
         }
 
@@ -430,6 +431,9 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     private void Pack(VBoxContainer page, GameState state, PlayerState self)
     {
         Note(page, "Click an item, then another slot to move it. The top row is your hotbar.");
+        string phase = state.Phase == DayPhase.Evening ? "bed" : $"the {state.Phase.Following?.Label.ToLowerInvariant()}";
+        HBoxContainer clock = Entry(page, "item_sundial", $"It is the {state.Phase.Label.ToLowerInvariant()}, and it stays so until everyone is ready for {phase}.");
+        clock.AddChild(services.Ui.Button(self.ReadyToMoveOn ? "Wait a little longer" : state.Phase == DayPhase.Evening ? "Go to bed" : "Move on", () => send(new PlayerCommand { Kind = CommandKind.MoveOn, Number = self.ReadyToMoveOn ? 0 : 1 })));
 
         if (self.Ring is { } worn)
         {
@@ -538,7 +542,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
             if (services.Catalog.Brews.FirstOrDefault(brew => brew.Id == info.Id) is { } drink)
             {
-                Note(page, $"Drunk: {drink.Description} Lasts six hours, in place of any other brew.");
+                Note(page, $"Drunk: {drink.Description} Lasts the rest of this part of the day and the next, in place of any other brew.");
             }
 
             if (info.IsEdible)
@@ -633,7 +637,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
             foreach (AnimalState animal in state.Animals)
             {
-                Note(page, $"{animal.Name} the {services.Catalog.Animals[animal.Kind].Name.ToLowerInvariant()}, {(animal.Affection >= 100 ? "very fond of you" : animal.Affection >= 40 ? "friendly" : "still shy")}{(animal.Fed ? "" : ", hungry")}");
+                Note(page, $"{animal.Name} the {services.Catalog.Animals[animal.Kind].Name.ToLowerInvariant()}, {(animal.Affection >= 100 ? "very fond of you" : animal.Affection >= 40 ? "friendly" : "still shy")}{(animal.Fed ? "" : ", waiting for hay")}");
             }
 
             Note(page, $"Hay in store: {state.World.Total("hay")}");
@@ -776,7 +780,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         }
 
         Note(page, $"Brew book {services.Catalog.Brews.Count(brew => state.World.Brews.Contains(brew.Id))}/{services.Catalog.Brews.Count}", 8, new Color(1, 0.82f, 0.45f));
-        Note(page, "A brew lasts six hours or until bed, and only one holds at a time.");
+        Note(page, "A brew lasts the rest of this part of the day and the next, or until bed, and only one holds at a time.");
 
         foreach (BrewInfo brew in services.Catalog.Brews)
         {
@@ -818,7 +822,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
         if (state.World.Commission is { } order && services.Catalog.Dyes.FirstOrDefault(dye => dye.Id == order.Dye) is { } wanted)
         {
-            Entry(page, "item_" + wanted.Item, $"The sewing circle wants {order.Count} {wanted.Name} dye ({order.Given}/{order.Count}) by {state.World.Date(order.LastDay)}. Bring it to Teasel in a talk.");
+            Entry(page, "item_" + wanted.Item, $"The sewing circle wants {order.Count} {wanted.Name} dye ({order.Given}/{order.Count}). Bring it to Teasel in a talk.");
         }
     }
 
@@ -985,11 +989,11 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         SupperRankInfo rank = services.Catalog.SupperRanks.Last(known => renown >= known.Renown);
         SupperRankInfo? next = services.Catalog.SupperRanks.FirstOrDefault(known => renown < known.Renown);
         Note(page, $"Tavern supper: {rank.Name}", 8, new Color(1, 0.82f, 0.45f));
-        Note(page, $"Renown {renown}{(next is null ? ", the best there is" : $", {next.Name} at {next.Renown}")}. Tips up to {rank.TipJar}g a night, more with more hands. One service a day, 17:00 to 22:00.");
+        Note(page, $"Renown {renown}{(next is null ? ", the best there is" : $", {next.Name} at {next.Renown}")}. Tips up to {rank.TipJar}g a night, more with more hands. One service each evening, at your own pace.");
 
         if (supper.MenuDay == state.World.Day && supper.Menu.Count > 0)
         {
-            Note(page, "Tonight's bill of fare:");
+            Note(page, "This evening's bill of fare:");
 
             foreach (string dish in supper.Menu)
             {
@@ -1001,14 +1005,14 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
         if (supper.Running)
         {
-            Note(page, $"Service is on: {supper.Served} fed, {supper.Walkouts} missed.");
+            Note(page, $"Service is on: {supper.Served} fed.");
         }
         else if (supper.Day > 0)
         {
-            Note(page, $"Last service, {state.World.Date(supper.Day)}: {supper.Served} fed, {supper.Walkouts} left hungry, {supper.Takings + supper.Tips}g.");
+            Note(page, $"Last service, {state.World.Date(supper.Day)}: {supper.Served} fed, {supper.Takings + supper.Tips}g.");
         }
 
-        Note(page, "A dish pays what selling it would, plus a tip for quick service. What the shops sell ready never pays more than they ask.");
+        Note(page, "A dish pays what selling it would, plus a tip, a bigger one for a dish they love. What the shops sell ready never pays more than they ask.");
     }
 
     private void Ledger(VBoxContainer page, GameState state)
@@ -1040,7 +1044,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         {
             bool caught = state.World.Insects.Contains(critter.Id);
             string where = string.Join(", ", critter.Maps.Select(place => place switch { "settlement" => "farm", "isle" => "Gull Isle", "frostpeak" => "Frostpeak", "headland" => "Gannet Head", "seacave" => "the sea cave", "hollow" => "the steaming hollow", _ => place }));
-            string when = $"{string.Join("/", critter.Seasons)}, {Hour(critter.From)} to {Hour(critter.Until)}";
+            string when = $"{string.Join("/", critter.Seasons)}, {Parts(critter.Phases)}";
             Entry(page, caught ? "item_" + critter.Id : "item_net", $"{(caught ? services.Catalog.Items[critter.Id].Name : "???")}: {where}; {when}");
         }
     }
@@ -1057,7 +1061,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             string eats = string.Join(", ", bird.Diet.Select(food => services.Catalog.Items[food].Name.ToLowerInvariant()));
             string when = bird.Seasons.Count == 4 ? "all year" : string.Join("/", bird.Seasons);
             Entry(page, seen ? "bird_" + bird.Id : "item_feather", seen
-                ? $"{bird.Name}: {where}; {when}, {Hour(bird.From)} to {Hour(bird.Until)}; eats {eats}{(bird.Bath ? ", with a bird bath near" : "")}"
+                ? $"{bird.Name}: {where}; {when}, {Parts(bird.Phases)}; eats {eats}{(bird.Bath ? ", with a bird bath near" : "")}"
                 : $"???: {bird.Hint}");
         }
     }
@@ -1127,13 +1131,13 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         }
 
         Note(page, "The Beacon", 8, new Color(1, 0.82f, 0.45f));
-        Note(page, state.World.BeaconLit ? "The lamp in the lighthouse burns tonight." : "The lamp in the lighthouse is dark. Feed it fuel after dusk.");
+        Note(page, state.World.BeaconLit ? "The lamp in the lighthouse burns tonight." : "The lamp in the lighthouse is dark. Feed it fuel in the evening.");
         Note(page, state.World.Guided ? "Guided by last night's light: the fish bite sooner today." : "A lit beacon makes tomorrow's fishing easier, and a ship may leave a gift.");
         Note(page, $"Nights lit {state.World.Total("beacons")}, ships met {state.World.Total("ships")}");
     }
 
-    private string Hour(int minutes)
-        => $"{(minutes / 60) % 24:00}:{minutes % 60:00}";
+    private string Parts(IReadOnlyList<DayPhase> phases)
+        => phases.Count == 3 ? "all day" : string.Join(" and ", phases.Select(phase => phase.Label.ToLowerInvariant()));
 
     private void Offerings(VBoxContainer page, GameState state, PlayerState self)
     {
@@ -1173,9 +1177,9 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             "amethyst_ring" => "things on the ground come to you from further off",
             "emerald_ring" => "you walk faster",
             "scarab_ring" => "the barrow's traps cannot hurt you",
-            "pearl_ring" => "your air lasts half as long again under the sea",
+            "pearl_ring" => "you swim almost as fast as you walk under the sea",
             "fire_opal_ring" => "quenching lava with your can costs no energy",
-            "star_ring" => "your energy slowly returns after eight in the evening",
+            "star_ring" => "you are rested a little as the evening begins",
             _ => "you are luckier at harvest, forage, ore and cooking",
         };
 
@@ -1403,11 +1407,11 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         VillagerInfo asker = services.Catalog.Villager(info.Villager)!;
         Note(page, $"Settlement order: {info.Title}", 8, new Color(1, 0.82f, 0.45f));
         Note(page, $"{asker.Name}: \"{info.Text}\"");
-        HBoxContainer row = Entry(page, "item_" + info.Item, $"{services.Catalog.Items[info.Item].Name} {order.Given}/{info.Count} for {info.Reward}g and a prize, until {state.World.Date(order.LastDay)}.");
+        HBoxContainer row = Entry(page, "item_" + info.Item, $"{services.Catalog.Items[info.Item].Name} {order.Given}/{info.Count} for {info.Reward}g and a prize.");
         Button bring = services.Ui.Button("Bring", () => send(new PlayerCommand { Kind = CommandKind.GiveOrder }));
         bring.Disabled = self.Inventory.CountOf(info.Item) == 0;
         row.AddChild(bring);
-        Note(page, "Anyone may add to it. Should the week run out, what was brought is still paid for.");
+        Note(page, "Anyone may add to it, whenever suits. It stays pinned up until it is filled.");
     }
 
     private void Cup(VBoxContainer page, GameState state, PlayerState self)
@@ -1420,7 +1424,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         }
 
         bool today = world.CupDay == world.Day;
-        string when = !today ? world.Date(world.CupDay) : world.CupJudged ? "judged" : "judging at 19:00";
+        string when = !today ? world.Date(world.CupDay) : world.CupJudged ? "judged" : "judged when the day ends";
         Note(page, $"Anglers' Cup, {when}", 8, new Color(1, 0.82f, 0.45f));
         IReadOnlyList<(string Id, bool Villager, int Points)> standings = state.CupStandings();
 
@@ -1476,7 +1480,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             string wanted = request.Enemy is { } enemy
                 ? $"Bounty on {services.Catalog.Enemies[enemy].Name} ({request.Progress}/{request.Count})"
                 : $"{services.Catalog.Items[request.Item].Name} x{request.Count}";
-            HBoxContainer row = Entry(page, request.Enemy is null ? "item_" + request.Item : "item_sword", $"{info.Name}: \"{request.Text}\"\n{wanted} for {request.Reward}g, until {state.World.Date(request.LastDay)}.");
+            HBoxContainer row = Entry(page, request.Enemy is null ? "item_" + request.Item : "item_sword", $"{info.Name}: \"{request.Text}\"\n{wanted} for {request.Reward}g.");
             Button deliver = services.Ui.Button(request.Enemy is null ? "Deliver" : "Claim", () => send(new PlayerCommand { Kind = CommandKind.Fulfill, Number = request.Id }));
             deliver.Disabled = request.Enemy is null ? self.Inventory.CountOf(request.Item) < request.Count : request.Progress < request.Count;
             row.AddChild(deliver);
@@ -1599,7 +1603,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         Note(page, box.Item switch
         {
             "harvest_golem" => "The golem's basket (click to take)",
-            "farm_stand" => "Neighbors buy from 10:00 to 18:00 (click to take back)",
+            "farm_stand" => "Neighbors buy in the afternoon and the evening (click to take back)",
             _ => "Chest (click to take)",
         }, 8);
         Grid(page, contents, slot => send(new PlayerCommand { Kind = CommandKind.ChestTake, X = chest.X, Y = chest.Y, Number = slot }));

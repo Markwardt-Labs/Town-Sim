@@ -143,7 +143,7 @@ internal sealed class StableTests(Node testScene) : TestClass(testScene)
 
         game.Stand(player, spot);
         Mount();
-        game.Services.Days.Advance(game.Context, false);
+        game.Services.Days.Advance(game.Context);
         player.Mounted.ShouldBeFalse();
     }
 

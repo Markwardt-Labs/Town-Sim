@@ -9,7 +9,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
     private string floor = "";
     private string wall = "";
     private float waterSeconds;
-    private float minutes;
+    private float trapSeconds;
     private readonly SearchValues<byte> moving = SearchValues.Create([(byte)Ground.Water, (byte)Ground.Spring, (byte)Ground.Vent, (byte)Ground.Lava, (byte)Ground.Onsen]);
     private bool trapped;
     private bool animated;
@@ -40,12 +40,12 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
         return !same;
     }
 
-    /// <summary>Follows the clock, which the floor traps spring by.</summary>
-    /// <param name="now">The minute of the day.</param>
+    /// <summary>Follows the trap clock, which the floor traps spring by.</summary>
+    /// <param name="now">The trap clock, in seconds.</param>
     public void Tick(float now)
     {
-        bool moved = trapped && (int)(now * 5) != (int)(minutes * 5);
-        minutes = now;
+        bool moved = trapped && (int)(now * 5) != (int)(trapSeconds * 5);
+        trapSeconds = now;
 
         if (moved)
         {
@@ -222,7 +222,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
 
                 if (map.ObjectAt(cell) is { Kind: ObjectKind.Trap } trap)
                 {
-                    string state = cell.TrapPhaseAt(minutes) switch { TrapPhase.Sprung => "_up", TrapPhase.Warning => "_warn", _ => "" };
+                    string state = cell.TrapPhaseAt(trapSeconds) switch { TrapPhase.Sprung => "_up", TrapPhase.Warning => "_warn", _ => "" };
                     Tile(trap.Item + state, cell, Colors.White);
                 }
             }

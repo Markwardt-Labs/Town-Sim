@@ -24,8 +24,8 @@ internal sealed class WorldFacts
     /// <summary>Gets or sets what the sky will hold tomorrow.</summary>
     public SkyEvent SkyTomorrow { get; set; }
 
-    /// <summary>Gets or sets how many ten minute spans of tonight's sky have passed since eight.</summary>
-    public int SkyBeats { get; set; }
+    /// <summary>Gets or sets the phase whose sky has been brought in today, so that each is only welcomed once.</summary>
+    public DayPhase? SkyShown { get; set; }
 
     /// <summary>Gets or sets the shared money.</summary>
     public int Money { get; set; } = 500;
@@ -105,9 +105,6 @@ internal sealed class WorldFacts
     /// <summary>Gets or sets the villager whose keepsake is missing, if any.</summary>
     public string? LostBy { get; set; }
 
-    /// <summary>Gets or sets the day it went missing.</summary>
-    public int LostDay { get; set; }
-
     /// <summary>Gets or sets the map it was lost on.</summary>
     public string LostMap { get; set; } = "";
 
@@ -120,12 +117,14 @@ internal sealed class WorldFacts
     /// <summary>Gets or sets the neighbors who have already shopped at the farm stand today.</summary>
     public HashSet<string> StandBuyers { get; set; } = [];
 
-    /// <summary>Gets or sets the hour of the latest visit to the farm stand today, or 0 before the first.</summary>
-    public int StandHour { get; set; }
+    /// <summary>Gets or sets the part of the day (as its number) of the latest visit to the farm stand today, or 0 before the first.</summary>
+    public int StandVisit { get; set; }
 
-    /// <summary>Gets how many minutes the glow of a long soak lasts: the cold air of winter makes it last half as long again.</summary>
-    [JsonIgnore]
-    public int Glow => Season == Season.Winter ? 360 : 240;
+    /// <summary>Gets the minute the glow of a long soak wears off: the rest of the phase and the next one, or in the cold air of winter the rest of the day.</summary>
+    /// <param name="phase">The phase the soak ended in.</param>
+    /// <returns>The minute of the day.</returns>
+    public int GlowEnds(DayPhase phase)
+        => Season == Season.Winter ? 1560 : phase.BoostEnds;
 
     /// <summary>Gets or sets the day the headland's beacon was last lit for, or 0 before the first.</summary>
     public int BeaconDay { get; set; }
@@ -138,7 +137,7 @@ internal sealed class WorldFacts
     [JsonIgnore]
     public bool Guided => BeaconDay > 0 && BeaconDay == Day - 1;
 
-    /// <summary>Gets or sets the minutes of the day at which fireworks were launched, newest last, which the evening's show counts.</summary>
+    /// <summary>Gets or sets the fireworks launched in the festival's evening, newest last, which the evening's show counts.</summary>
     public List<int> Launches { get; set; } = [];
 
     /// <summary>Gets how hard the wind blows today.</summary>

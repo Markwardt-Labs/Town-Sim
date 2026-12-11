@@ -60,7 +60,7 @@ internal sealed class ScriptedStoryteller(IDirectorActions actions) : IScriptedS
                 break;
         }
 
-        actions.Say(context, someone.Id, info.Lines[context.Random.Next(info.Lines.Count)]);
+        actions.Say(context, someone.Id, Line(context, info));
     }
 
     /// <inheritdoc />
@@ -95,16 +95,32 @@ internal sealed class ScriptedStoryteller(IDirectorActions actions) : IScriptedS
         }
         else if (bond.Status == RelationshipStatus.Married)
         {
-            line = $"Good to see you, love. {info.Lines[context.Random.Next(info.Lines.Count)]}";
+            line = $"Good to see you, love. {Line(context, info)}";
         }
         else
         {
-            line = context.State.World.Weather is Weather.Rain or Weather.Storm && context.Random.Next(2) == 0
-                ? "Wet one today. Good for the fields, at least."
-                : info.Lines[context.Random.Next(info.Lines.Count)];
+            line = Line(context, info);
         }
 
         bool first = request.Gift is null && request.Said.Length == 0;
         return new DialogueReply { Line = line, Choices = first ? ["How are you settling in?", "Do you need anything?", "See you around."] : [] };
+    }
+
+    // What they say when nobody asks them anything: their own words, what suits this part of the day, and the weather when it is worth a remark.
+    private string Line(ISimContext context, VillagerInfo info)
+    {
+        List<string> words = [.. info.Lines];
+
+        foreach (PhaseLine greeting in info.Greetings.Where(known => known.Phase == context.State.Phase))
+        {
+            words.AddRange(Enumerable.Repeat(greeting.Text, 3));
+        }
+
+        foreach (WeatherLine remark in context.Catalog.WeatherLines.Where(known => known.Weather == context.State.World.Weather))
+        {
+            words.AddRange(Enumerable.Repeat(remark.Text, 2));
+        }
+
+        return words[context.Random.Next(words.Count)];
     }
 }

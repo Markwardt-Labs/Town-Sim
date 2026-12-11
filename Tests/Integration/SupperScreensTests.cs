@@ -28,7 +28,7 @@ internal sealed class SupperScreensTests(Node testScene) : TestClass(testScene)
         player = game.Player;
         game.Arrive("rowan", "juniper");
         game.World.Projects.Add("tavern");
-        game.State.Minutes = 1030;
+        game.State.Phase = DayPhase.Evening;
         game.State.Supper.MenuDay = game.World.Day;
         game.State.Supper.Menu = ["salad"];
         game.Stand(player, new Cell(9, 11), "tavern_room");
@@ -81,10 +81,10 @@ internal sealed class SupperScreensTests(Node testScene) : TestClass(testScene)
         menu.Press("Open the supper service");
         sent.ShouldHaveSingleItem().Kind.ShouldBe(CommandKind.Supper);
 
-        game.State.Minutes = 600;
+        game.State.Phase = DayPhase.Morning;
         menu.Open(MenuPage.Shop, "juniper");
         Refresh();
-        menu.Words().ShouldContain("Supper is served between 17:00 and 22:00.");
+        menu.Words().ShouldContain("Supper is served in the evening.");
         menu.Buttons("Open the supper service").ShouldHaveSingleItem().Disabled.ShouldBeTrue();
     }
 

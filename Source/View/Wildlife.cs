@@ -94,11 +94,11 @@ internal sealed class Wildlife(IArt art) : IWildlife
         }
     }
 
-    // Birds roost after dark, and cold-blooded things sleep the winter through.
+    // Birds roost in the evening, and cold-blooded things sleep the winter through.
     private bool IsOut(string kind, GameState state, bool volcanic)
         => kind switch
         {
-            "bird" or "gull" or "parrot" => state.Minutes < 19 * 60,
+            "bird" or "gull" or "parrot" => state.Phase != DayPhase.Evening,
             "frog" => state.World.Season != Season.Winter,
             // The volcano stays warm enough for lizards all year.
             "lizard" => state.World.Season != Season.Winter || volcanic,

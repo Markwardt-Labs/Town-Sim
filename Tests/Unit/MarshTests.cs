@@ -80,7 +80,7 @@ internal sealed class MarshTests(Node testScene) : TestClass(testScene)
         {
             marsh.Objects.Clear();
             game.World.Day = day;
-            game.Services.Days.Advance(game.Context, false);
+            game.Services.Days.Advance(game.Context);
 
             List<MapObject> forage = [.. marsh.Objects.Values.Where(found => found.Kind == ObjectKind.Forage)];
             forage.Count.ShouldBe(4);
@@ -92,7 +92,7 @@ internal sealed class MarshTests(Node testScene) : TestClass(testScene)
 
         for (int night = 0; night < 30; night++)
         {
-            game.Services.Days.Advance(game.Context, false);
+            game.Services.Days.Advance(game.Context);
         }
 
         marsh.Objects.Values.Count(found => found.Kind == ObjectKind.Forage).ShouldBeLessThanOrEqualTo(17);

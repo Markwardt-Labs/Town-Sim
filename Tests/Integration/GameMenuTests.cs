@@ -26,7 +26,7 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         game.Arrive("rowan", "marigold", "bram");
         game.World.Money = 100_000;
         game.World.Tier = 3;
-        game.World.Requests.Add(new RequestState { Id = 4, Villager = "rowan", Item = "wood", Count = 5, Reward = 60, Text = "Planks, please.", LastDay = 3 });
+        game.World.Requests.Add(new RequestState { Id = 4, Villager = "rowan", Item = "wood", Count = 5, Reward = 60, Text = "Planks, please." });
         game.World.Letters.Add(new Letter { Id = 9, From = "Marigold", Text = "A little something.", Gift = "bread", Day = 1 });
         game.World.Record("Something happened.");
         player.Relationship("rowan").Points = 600;
@@ -115,6 +115,46 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         sent.ShouldBeEmpty("empty slots cannot be picked");
     }
 
+    /// <summary>The pack page asks to move the day on, and then to wait a little longer, with the words following the part of the day and the vote.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task ThePackMovesTheDayOn()
+    {
+        menu.Open(MenuPage.Pack);
+        Refresh();
+        await TestScene.Frames(1);
+        menu.All<Button>().ShouldContain(button => button.Text == "Move on");
+        menu.Words().ShouldContain("until everyone is ready for the afternoon");
+        menu.Press("Move on");
+        sent.Last().ShouldBeEquivalentTo(new PlayerCommand { Kind = CommandKind.MoveOn, Number = 1 });
+
+        player.ReadyToMoveOn = true;
+        Refresh();
+        await TestScene.Frames(1);
+        menu.All<Button>().ShouldContain(button => button.Text == "Wait a little longer");
+        menu.Press("Wait a little longer");
+        sent.Last().Number.ShouldBe(0);
+
+        player.ReadyToMoveOn = false;
+        game.State.Phase = DayPhase.Evening;
+        Refresh();
+        await TestScene.Frames(1);
+        menu.All<Button>().ShouldContain(button => button.Text == "Go to bed");
+        menu.Words().ShouldContain("until everyone is ready for bed");
+    }
+
+    /// <summary>With a gamepad the move on button can be focused like any other.</summary>
+    [Test]
+    public void AGamepadReachesTheMoveOnButton()
+    {
+        menu.Pad = true;
+        menu.Open(MenuPage.Pack);
+        Refresh();
+
+        menu.All<Button>().Where(button => button.Text == "Move on").ShouldAllBe(button => button.FocusMode == Control.FocusModeEnum.All);
+        menu.All<Button>().Count(button => button.Text == "Move on").ShouldBe(1);
+    }
+
     /// <summary>Bram's upgrade header shows only while something in the pack can be upgraded.</summary>
     [Test]
     public void BramHeadsTheUpgradesOnlyWhenThereAreSome()
@@ -190,7 +230,7 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         Refresh();
         menu.Words().ShouldContain("Nothing pinned up today.");
 
-        game.World.Requests.Add(new RequestState { Id = 8, Villager = "bram", Item = "coal", Count = 2, Text = "Coal!", LastDay = 2 });
+        game.World.Requests.Add(new RequestState { Id = 8, Villager = "bram", Item = "coal", Count = 2, Text = "Coal!" });
         Refresh();
 
         menu.Words().ShouldContain("Coal!");
@@ -347,7 +387,7 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
     public void ABountyIsClaimedOnTheBoard()
     {
         game.World.Requests.Clear();
-        RequestState bounty = new() { Id = 12, Villager = "rowan", Enemy = "slime", Count = 3, Reward = 144, Text = "Slimes!", LastDay = 6 };
+        RequestState bounty = new() { Id = 12, Villager = "rowan", Enemy = "slime", Count = 3, Reward = 144, Text = "Slimes!" };
         game.World.Requests.Add(bounty);
         menu.Open(MenuPage.Board);
         Refresh();
@@ -378,7 +418,7 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         words.ShouldContain("Mining 2");
         words.ShouldContain("Maple the cow, very fond of you");
         words.ShouldContain("Poppy the chicken, friendly");
-        words.ShouldContain("Olive the duck, still shy, hungry");
+        words.ShouldContain("Olive the duck, still shy, waiting for hay");
         words.ShouldContain("Hay in store: 0");
     }
 

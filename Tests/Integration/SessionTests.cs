@@ -476,24 +476,6 @@ internal sealed class SessionTests(Node testScene) : TestClass(testScene)
         client.State!.Villagers["rowan"].Bubble.ShouldBe("");
     }
 
-    /// <summary>A joined diver sees their air run down, which does not have the whole character sent again.</summary>
-    [Test]
-    public void ADiversAirTravelsWithTheirPosition()
-    {
-        Cell spot = new(21, 10);
-        Stand("bo", spot);
-        PlayerState bo = host.State.Players["bo"];
-        bo.Map = "reef";
-        host.State.Enemies.Clear();
-        Pump();
-        string before = game.Services.Json.Fingerprint(bo);
-        Pump(20);
-
-        bo.AirUsed.ShouldBeGreaterThan(1);
-        client.State!.Players["bo"].AirUsed.ShouldBe(bo.AirUsed, 0.2f);
-        game.Services.Json.Fingerprint(bo).ShouldBe(before);
-    }
-
     /// <summary>A joined runner sees their course and clock, which does not have the whole character sent again.</summary>
     [Test]
     public void ARunnersClockTravelsWithTheirPosition()
@@ -540,6 +522,39 @@ internal sealed class SessionTests(Node testScene) : TestClass(testScene)
     {
         clientEnd = network.Connect();
         client = new ClientSession(clientEnd, game.Services.Wire, game.Services.Movement, "Bo", "bo-key");
+    }
+
+    /// <summary>A joined player is sent each villager's plan and where they are in it, and sees them walk on when the day moves to its next part.</summary>
+    [Test]
+    public void AJoinedPlayerSeesTheVillagersDay()
+    {
+        game.Arrive("rowan");
+        VillagerState rowan = host.State.Villagers["rowan"];
+        rowan.Schedule =
+        [
+            new() { Phase = DayPhase.Morning, Place = "plaza", Activity = "a" },
+            new() { Phase = DayPhase.Morning, Place = "pond", Activity = "b" },
+            new() { Phase = DayPhase.Afternoon, Place = "well", Activity = "c" },
+        ];
+        Pump(5);
+
+        client.State!.Villagers["rowan"].Schedule.Select(entry => (entry.Phase, entry.Place)).ShouldBe([(DayPhase.Morning, "plaza"), (DayPhase.Morning, "pond"), (DayPhase.Afternoon, "well")]);
+
+        Pump(1500);
+
+        rowan.Turn.ShouldBeGreaterThan(0);
+        client.State.Villagers["rowan"].Turn.ShouldBe(rowan.Turn);
+        client.State.Villagers["rowan"].Stop(client.State.Phase)!.Place.ShouldBe(rowan.Stop(host.State.Phase)!.Place);
+
+        host.State.Phase = DayPhase.Afternoon;
+        Pump(800);
+
+        client.State.Phase.ShouldBe(DayPhase.Afternoon);
+        client.State.Villagers["rowan"].Stop(client.State.Phase)!.Place.ShouldBe("well");
+        Cell well = host.State.Maps["settlement"].Places["well"];
+        MathF.Abs(rowan.X - well.X).ShouldBeLessThan(5);
+        MathF.Abs(client.State.Villagers["rowan"].X - rowan.X).ShouldBeLessThan(0.5f);
+        MathF.Abs(client.State.Villagers["rowan"].Y - rowan.Y).ShouldBeLessThan(0.5f);
     }
 
     private void Pump(int steps = 3)

@@ -57,7 +57,7 @@ internal sealed class TestServices
         Crosses = new CrossBreeding();
         Sky = new Sky();
         Songs = new Songs(Actions);
-        Diving = new Diving(Actions, Combat);
+        Diving = new Diving(Combat);
         Days = new DayCycle(Settlement, Combat, Villagers, Actions, Ranch, Machines, Orchard, Festivals, Giants, Merchant, Pets, Family, Orders, Farmhands, Expeditions, Sky, Companions, Crosses, Keepsakes, Diving, Volcano, Show, Hutch, Arena, Pastimes, Supper, Lighthouse);
         Director = new DirectorActions(Settlement, Combat, Festivals, Merchant);
         Upgrade = new WorldUpgrade(Catalog, Generator);

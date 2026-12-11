@@ -390,7 +390,7 @@ internal sealed class SlimeTests(Node testScene) : TestClass(testScene)
 
         for (int night = 0; night < 60; night++)
         {
-            game.Services.Days.Advance(game.Context, false);
+            game.Services.Days.Advance(game.Context);
         }
 
         ground.Where(cell => game.Farm.ObjectAt(cell) is { Kind: not ObjectKind.GiantCrop }).ShouldBeEmpty();

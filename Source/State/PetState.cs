@@ -46,6 +46,14 @@ internal sealed class PetState
     [JsonIgnore]
     public float Sniffed { get; set; }
 
+    /// <summary>Gets or sets the phase of the day it last set out for.</summary>
+    [JsonIgnore]
+    public DayPhase? Settled { get; set; }
+
+    /// <summary>Gets or sets the seconds it has been making its way to its place for the phase.</summary>
+    [JsonIgnore]
+    public float Stalled { get; set; }
+
     /// <summary>Gets or sets the seconds until it can bite again.</summary>
     [JsonIgnore]
     public float Bite { get; set; }

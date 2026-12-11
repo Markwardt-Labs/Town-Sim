@@ -21,12 +21,6 @@ internal sealed class DinerState
     /// <summary>Gets or sets the dish wanted.</summary>
     public string Dish { get; set; } = "";
 
-    /// <summary>Gets or sets the seconds of patience left.</summary>
-    public float Patience { get; set; }
-
-    /// <summary>Gets or sets the seconds of patience they sat down with.</summary>
-    public float Limit { get; set; }
-
     /// <summary>Gets or sets the seconds left of the meal once served; none while still waiting.</summary>
     public float Eating { get; set; }
 

@@ -97,19 +97,19 @@ internal sealed class ScriptedStorytellerTests(Node testScene) : TestClass(testS
         player.Relationship("rowan").Points = 500;
         player.Relationship("finn").Points = 500;
         game.World.Cleared.Add("log");
-        game.State.Minutes = 1110;
+        game.State.Phase = DayPhase.Evening;
 
         using JsonDocument read = JsonDocument.Parse(game.Services.Digest.World(game.Context));
         JsonElement root = read.RootElement;
 
         root.GetProperty("settlement").GetString().ShouldBe("Fernhollow");
-        root.GetProperty("time").GetString().ShouldBe("18:30");
+        root.GetProperty("phase").GetString().ShouldBe("Evening");
+        root.TryGetProperty("time", out _).ShouldBeFalse();
         root.GetProperty("residents")[0].GetProperty("id").GetString().ShouldBe("rowan");
         root.GetProperty("players")[0].GetProperty("hearts").EnumerateObject().Select(pair => pair.Name).ShouldBe(["rowan"]);
         root.GetProperty("cast").EnumerateArray().Select(entry => entry.GetProperty("id").GetString()).ShouldContain("rowan");
         root.GetProperty("canArriveToday").EnumerateArray().Select(entry => entry.GetString()).ShouldBe(["sable"]);
         root.GetProperty("areasOpen")[0].GetString().ShouldBe("forest");
-        game.Services.Digest.Clock(1500).ShouldBe("01:00");
     }
 
     /// <summary>A villager is told who is talking, what they gave and how they feel about it.</summary>

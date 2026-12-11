@@ -46,33 +46,48 @@ internal sealed class SkyTests(Node testScene) : TestClass(testScene)
         game.World.Sky.ShouldBe(SkyEvent.None);
     }
 
-    /// <summary>Each event shows only at its own hours.</summary>
+    /// <summary>Each event shows only in its own part of the day: mist in the morning, a rainbow in the afternoon, and stars and lights in the evening.</summary>
     [Test]
-    public void EventsShowAtTheirHours()
+    public void EventsShowInTheirPartOfTheDay()
     {
-        Shown(SkyEvent.Fog, 659).ShouldBe(SkyEvent.Fog);
-        Shown(SkyEvent.Fog, 660).ShouldBe(SkyEvent.None);
-        Shown(SkyEvent.Rainbow, 1079).ShouldBe(SkyEvent.Rainbow);
-        Shown(SkyEvent.Rainbow, 1080).ShouldBe(SkyEvent.None);
-        Shown(SkyEvent.Aurora, 1199).ShouldBe(SkyEvent.None);
-        Shown(SkyEvent.Aurora, 1200).ShouldBe(SkyEvent.Aurora);
-        Shown(SkyEvent.MeteorShower, 1300).ShouldBe(SkyEvent.MeteorShower);
+        Shown(SkyEvent.Fog, DayPhase.Morning).ShouldBe(SkyEvent.Fog);
+        Shown(SkyEvent.Fog, DayPhase.Afternoon).ShouldBe(SkyEvent.None);
+        Shown(SkyEvent.Rainbow, DayPhase.Morning).ShouldBe(SkyEvent.None);
+        Shown(SkyEvent.Rainbow, DayPhase.Afternoon).ShouldBe(SkyEvent.Rainbow);
+        Shown(SkyEvent.Rainbow, DayPhase.Evening).ShouldBe(SkyEvent.None);
+        Shown(SkyEvent.Aurora, DayPhase.Afternoon).ShouldBe(SkyEvent.None);
+        Shown(SkyEvent.Aurora, DayPhase.Evening).ShouldBe(SkyEvent.Aurora);
+        Shown(SkyEvent.MeteorShower, DayPhase.Evening).ShouldBe(SkyEvent.MeteorShower);
     }
 
-    /// <summary>Stars fall near whoever is out, no more than six at once, and a shard is picked up like any find.</summary>
+    /// <summary>A rainbow is welcomed once as the afternoon begins.</summary>
+    [Test]
+    public void ARainbowIsWelcomedInTheAfternoon()
+    {
+        game.World.Sky = SkyEvent.Rainbow;
+        game.State.Phase = DayPhase.Afternoon;
+
+        game.Services.Sky.Update(game.Context);
+        game.Services.Sky.Update(game.Context);
+
+        game.Messages.Count(message => message == "A rainbow stands over the valley!").ShouldBe(1);
+    }
+
+    /// <summary>A fixed handful of stars fall once as the evening begins, near whoever is out, and a shard is picked up like any find.</summary>
     [Test]
     public void ShardsFallAndArePickedUp()
     {
         game.World.Sky = SkyEvent.MeteorShower;
+        game.State.Phase = DayPhase.Afternoon;
+        game.Services.Sky.Update(game.Context);
+        Shards(game.Farm).ShouldBeEmpty();
 
-        for (int minute = 1200; minute <= 1550; minute += 10)
-        {
-            game.State.Minutes = minute;
-            game.Services.Sky.Update(game.Context);
-        }
+        game.State.Phase = DayPhase.Evening;
+        game.Services.Sky.Update(game.Context);
+        game.Services.Sky.Update(game.Context);
 
         List<Cell> shards = Shards(game.Farm);
-        shards.Count.ShouldBe(6);
+        shards.Count.ShouldBe(5);
         game.Messages.ShouldContain("Stars are falling! Look for their shards on the ground.");
         game.Context.Events.ShouldContain(happened => happened.Kind == SimEventKind.Effect && happened.Text == "starfall");
 
@@ -80,7 +95,7 @@ internal sealed class SkyTests(Node testScene) : TestClass(testScene)
         game.Send(player, CommandKind.Interact, shards[0]);
 
         player.Inventory.CountOf("star_shard").ShouldBeGreaterThan(0);
-        Shards(game.Farm).Count.ShouldBe(5);
+        Shards(game.Farm).Count.ShouldBe(4);
     }
 
     /// <summary>A few shards are left by dawn for those who slept, and are gone the dawn after.</summary>
@@ -98,42 +113,42 @@ internal sealed class SkyTests(Node testScene) : TestClass(testScene)
         Shards(game.Farm).ShouldBeEmpty();
     }
 
-    /// <summary>Under the northern lights, farmers out of doors recover and those indoors do not.</summary>
+    /// <summary>Under the northern lights a farmer out of doors is rested once, and one indoors is not, until they step out.</summary>
     [Test]
-    public void TheAuroraRestoresThoseOutside()
+    public void TheAuroraRestsThoseOutsideOnce()
     {
         game.World.Sky = SkyEvent.Aurora;
-        game.State.Minutes = 1200;
-        player.Energy = 50;
-
-        game.Services.Sky.Update(game.Context);
-        game.Services.Sky.Update(game.Context);
-
-        player.Energy.ShouldBe(53, "once for each ten minutes");
-
+        game.State.Phase = DayPhase.Evening;
         game.Stand(player, new Cell(3, 3), "home");
-        game.State.Minutes = 1210;
-        game.Services.Sky.Update(game.Context);
-
-        player.Energy.ShouldBe(53);
-    }
-
-    /// <summary>The star ring restores a little after eight, whatever the sky, and never past the greatest energy.</summary>
-    [Test]
-    public void TheStarRingRestoresAfterDark()
-    {
-        player.Ring = "star_ring";
         player.Energy = 50;
-        game.State.Minutes = 1190;
+
         game.Services.Sky.Update(game.Context);
         player.Energy.ShouldBe(50);
 
-        game.State.Minutes = 1200;
+        game.Stand(player, new Cell(40, 36));
         game.Services.Sky.Update(game.Context);
-        player.Energy.ShouldBe(52);
+        game.Services.Sky.Update(game.Context);
 
+        player.Energy.ShouldBe(50 + 20, "once");
+    }
+
+    /// <summary>The star ring restores a little as the evening begins, whatever the sky, and never past the greatest energy.</summary>
+    [Test]
+    public void TheStarRingRestoresAsEveningBegins()
+    {
+        player.Ring = "star_ring";
+        player.Energy = 50;
+        game.Services.Sky.Update(game.Context);
+        player.Energy.ShouldBe(50);
+
+        game.State.Phase = DayPhase.Evening;
+        game.Services.Sky.Update(game.Context);
+        game.Services.Sky.Update(game.Context);
+        player.Energy.ShouldBe(60);
+
+        game.Sleep();
         player.Energy = player.MaxEnergy;
-        game.State.Minutes = 1210;
+        game.State.Phase = DayPhase.Evening;
         game.Services.Sky.Update(game.Context);
         player.Energy.ShouldBe(player.MaxEnergy);
     }
@@ -201,10 +216,10 @@ internal sealed class SkyTests(Node testScene) : TestClass(testScene)
     private HashSet<SkyEvent> Rolled(Season season, Weather before, Weather weather)
         => [.. Enumerable.Range(0, 600).Select(_ => game.Services.Sky.Roll(game.Context, season, before, weather))];
 
-    private SkyEvent Shown(SkyEvent sky, float minutes)
+    private SkyEvent Shown(SkyEvent sky, DayPhase phase)
     {
         game.World.Sky = sky;
-        game.State.Minutes = minutes;
+        game.State.Phase = phase;
         return game.State.Overhead;
     }
 

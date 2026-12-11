@@ -13,20 +13,11 @@ internal interface IWorldDigest
     /// <param name="request">The talk.</param>
     /// <returns>The description, with the instruction to answer.</returns>
     object Talk(ISimContext context, TalkRequest request);
-
-    /// <summary>Writes a minute of the day as a clock reading.</summary>
-    /// <param name="minutes">The minute.</param>
-    /// <returns>Such as "18:30".</returns>
-    string Clock(float minutes);
 }
 
 /// <inheritdoc />
 internal sealed class WorldDigest(ISettlement settlement, IErrands errands) : IWorldDigest
 {
-    /// <inheritdoc />
-    public string Clock(float minutes)
-        => $"{(int)minutes / 60 % 24:00}:{(int)minutes % 60:00}";
-
     /// <inheritdoc />
     public string World(ISimContext context)
     {
@@ -39,7 +30,7 @@ internal sealed class WorldDigest(ISettlement settlement, IErrands errands) : IW
             day = world.DayOfSeason,
             season = world.Season.ToString(),
             year = world.Year,
-            time = Clock(state.Minutes),
+            phase = state.Phase.Label,
             weather = world.Weather.ToString(),
             tomorrow = world.Forecast.ToString(),
             sky = world.Sky.ToString(),
@@ -64,6 +55,8 @@ internal sealed class WorldDigest(ISettlement settlement, IErrands errands) : IW
                 id = villager.Id,
                 role = context.Catalog.Villager(villager.Id)!.Role,
                 mood = villager.Mood,
+                now = villager.Following is null ? Stop(villager, state.Phase) : $"out for the day with {state.Players.GetValueOrDefault(villager.Following)?.Name}",
+                later = Ahead(villager, state.Phase),
                 daysHere = world.Day - villager.ArrivalDay,
                 outWith = villager.Following is null ? null : state.Players.GetValueOrDefault(villager.Following)?.Name,
                 partner = villager.Partner,
@@ -93,20 +86,20 @@ internal sealed class WorldDigest(ISettlement settlement, IErrands errands) : IW
                 }
                 : null,
             // The tailor's weekly sewing circle, which only the players fill.
-            sewingCircle = world.Commission is { } circle ? new { dye = context.Catalog.Dyes.FirstOrDefault(dye => dye.Id == circle.Dye)?.Name, circle.Count, given = circle.Given, lastDay = circle.LastDay } : null,
+            sewingCircle = world.Commission is { } circle ? new { dye = context.Catalog.Dyes.FirstOrDefault(dye => dye.Id == circle.Dye)?.Name, circle.Count, given = circle.Given } : null,
             dyesMade = context.Catalog.Dyes.Where(dye => world.Dyes.Contains(dye.Id)).Select(dye => dye.Name),
             // Sable's pit in the forest, which only the players set going.
             arenaBestWave = world.Total("arena_best"),
             arenaBoutOn = state.Arena.Running,
             // The Valley Show judges the pedestals by itself every seventh night, and the lost books turn up on their own as the players work.
-            valleyShowTonight = world.IsShowDay,
+            valleyShowToday = world.IsShowDay,
             lostBooks = new { found = context.Catalog.Books.Where(book => world.Books.Contains(book.Id)).Select(book => book.Title), stillLost = context.Catalog.Books.Count(book => !world.Books.Contains(book.Id)) },
             birdsWatched = new { kinds = world.Total("bird_kinds"), of = context.Catalog.Birds.Count },
             snowAndSandPlay = new { snowmen = world.Total("snowmen"), sandcastles = world.Total("castles") },
             // The beacon on Gannet Head, which only the players light.
             beacon = new { litTonight = world.BeaconLit, fishingGuidedToday = world.Guided, nightsLit = world.Total("beacons") },
             // The hot pools of the steaming hollow, which only the players soak in: the glow is once a day each and winter makes it last longer.
-            steamingHollow = new { longSoaksToday = state.Players.Values.Count(player => player.Soaked == world.Day), glowingNow = state.Players.Values.Count(player => player.Connected && player.Mellow(state.Minutes)), longSoaksEver = world.Total("soaks"), fishLanded = world.Total("hollow_fish"), glowMinutes = world.Glow },
+            steamingHollow = new { longSoaksToday = state.Players.Values.Count(player => player.Soaked == world.Day), glowingNow = state.Players.Values.Count(player => player.Connected && player.Mellow(state.Minutes)), longSoaksEver = world.Total("soaks"), fishLanded = world.Total("hollow_fish"), glowLasts = world.Season == Season.Winter ? "the rest of the day" : "the rest of this part of the day and the next" },
             // Lantern Night is held on the 19th of summer, and its lanterns, fireworks and kites are only for the players to enjoy.
             lanternNight = new { tonight = world.Holiday == "Lantern Night", showHeld = world.Holiday == "Lantern Night" && world.FestivalOpened, firesLaunchedTonight = world.Launches.Count, lanternsFloated = world.Total("lanterns"), showsHeld = world.Total("firework_shows") },
             wind = new { today = world.Wind.ToString(), tomorrow = world.WindTomorrow.ToString(), kitesFlown = world.Total("kites") },
@@ -135,7 +128,7 @@ internal sealed class WorldDigest(ISettlement settlement, IErrands errands) : IW
         {
             Task = task + " Reply in character as JSON.",
             YouFeelAbout = gift is null ? null : info.Loved.Contains(request.Gift!) ? "you love it" : info.Liked.Contains(request.Gift!) ? "you like it" : info.Disliked.Contains(request.Gift!) ? "you dislike it" : "you appreciate it",
-            Day = $"day {state.World.DayOfSeason} of {state.World.Season}, {Clock(state.Minutes)}, {state.World.Weather}",
+            Day = $"day {state.World.DayOfSeason} of {state.World.Season}, the {state.Phase.Label.ToLowerInvariant()}, {state.World.Weather}",
             Festival = state.World.Festival,
             AnglersCup = Cup(context),
             YouHaveLost = state.World.LostBy == request.Villager ? "your " + context.Catalog.Keepsakes.First(keepsake => keepsake.Villager == request.Villager).Name : null,
@@ -144,7 +137,7 @@ internal sealed class WorldDigest(ISettlement settlement, IErrands errands) : IW
             Beacon = request.Villager == "halvard" ? (state.World.BeaconLit ? "lit for tonight" : "not lit yet tonight") : null,
             // Only the innkeeper knows how the supper stands, the tailor what the sewing circle asks and the warden how the pit has gone.
             Supper = request.Villager == "juniper" && state.World.Projects.Contains("tavern") ? SupperNote(context) : null,
-            SewingCircle = request.Villager == "teasel" && state.World.Commission is { } circle ? $"The sewing circle wants {circle.Count} {context.Catalog.Dyes.FirstOrDefault(dye => dye.Id == circle.Dye)?.Name ?? circle.Dye} dye, {circle.Given} brought so far, by day {circle.LastDay}." : null,
+            SewingCircle = request.Villager == "teasel" && state.World.Commission is { } circle ? $"The sewing circle wants {circle.Count} {context.Catalog.Dyes.FirstOrDefault(dye => dye.Id == circle.Dye)?.Name ?? circle.Dye} dye, {circle.Given} brought so far." : null,
             Arena = request.Villager == "sable" ? $"The pit's best wave so far is {state.World.Total("arena_best")}.{(state.Arena.Running ? " A bout is on now." : "")}" : null,
             // Only the bathhouse keeper knows how this farmer has taken to the water.
             Bathhouse = request.Villager == "yarrow" ? $"{player.Name} {(player.Soaked == state.World.Day ? "has had a long soak today and is glowing from it" : "has not had a long soak today")}." : null,
@@ -157,7 +150,8 @@ internal sealed class WorldDigest(ISettlement settlement, IErrands errands) : IW
             RiddlesYouMayDrop = context.Catalog.Brews.Any(brew => brew.Teacher == request.Villager) ? context.Catalog.Brews.Where(brew => brew.Teacher == request.Villager && !state.World.Brews.Contains(brew.Id)).Select(brew => brew.Riddle) : null,
             FarmAnimals = state.Animals.Select(animal => $"{animal.Name} the {animal.Kind}").Concat(state.Pets.Select(pet => $"{pet.Name} the {pet.Kind}")).Concat(state.Slimes.Select(slime => "a " + Kind(context, slime))),
             YourMood = villager.Mood,
-            YourActivity = villager.Following is null ? villager.Schedule.LastOrDefault(entry => entry.Minute <= state.Minutes)?.Activity : $"out for the day with {state.Players.GetValueOrDefault(villager.Following)?.Name}",
+            YourActivity = villager.Following is null ? villager.Stop(state.Phase)?.Activity : $"out for the day with {state.Players.GetValueOrDefault(villager.Following)?.Name}",
+            YourDayAhead = Ahead(villager, state.Phase),
             Friendship = $"{bond.Hearts} of 10 hearts with {player.Name}, {(bond.Status == RelationshipStatus.None ? "not courting" : bond.Status.ToString().ToLowerInvariant())}",
             Partner = villager.Partner is null ? null : state.Players.GetValueOrDefault(villager.Partner)?.Name,
             Neighbors = state.Villagers.Values.Where(other => other.Arrived && other.Id != villager.Id).Select(other => context.Catalog.Villager(other.Id)!.Name + " the " + context.Catalog.Villager(other.Id)!.Role),
@@ -169,6 +163,13 @@ internal sealed class WorldDigest(ISettlement settlement, IErrands errands) : IW
             YourErrandForThem = errands.Open(context.Catalog, player, request.Villager)?.Ask,
         };
     }
+
+    private string? Stop(VillagerState villager, DayPhase phase)
+        => villager.Stop(phase) is { } stop ? $"{stop.Activity} ({stop.Place})" : null;
+
+    // What they will do in the phases still to come, for planning around.
+    private IEnumerable<string> Ahead(VillagerState villager, DayPhase phase)
+        => Enum.GetValues<DayPhase>().Where(later => later > phase).Select(later => $"{later.Label.ToLowerInvariant()}: " + string.Join(", then ", villager.Stops(later).Select(stop => $"{stop.Activity} ({stop.Place})")));
 
     private string SupperNote(ISimContext context)
     {
@@ -192,7 +193,7 @@ internal sealed class WorldDigest(ISettlement settlement, IErrands errands) : IW
         {
             (string id, bool villager, int points) = state.CupStandings()[0];
             string first = villager ? context.Catalog.Villager(id)!.Name : state.Players[id].Name;
-            return world.CupJudged ? $"The Anglers' Cup was judged today: {first} won with {points} points." : $"The Anglers' Cup is being fished today, judged at 19:00. {first} leads with {points} points.";
+            return world.CupJudged ? $"The Anglers' Cup was judged today: {first} won with {points} points." : $"The Anglers' Cup is being fished today, judged when the day ends. {first} leads with {points} points.";
         }
 
         return new WorldFacts { Day = world.Day + 1 }.IsCupDay && context.Catalog.Anglers.Any(angler => state.Villagers[angler.Villager].Arrived)

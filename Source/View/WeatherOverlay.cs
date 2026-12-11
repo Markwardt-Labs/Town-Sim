@@ -6,6 +6,8 @@ internal sealed partial class WeatherOverlay : Control
     private readonly Color[] bows = [new(0.95f, 0.3f, 0.3f), new(0.98f, 0.6f, 0.2f), new(0.98f, 0.9f, 0.3f), new(0.35f, 0.85f, 0.4f), new(0.3f, 0.65f, 0.98f), new(0.4f, 0.4f, 0.9f), new(0.7f, 0.45f, 0.9f)];
     private Weather weather;
     private SkyEvent overhead;
+    private SkyEvent shown;
+    private float fade;
     private float time;
 
     /// <summary>Gets or sets what is falling.</summary>
@@ -30,9 +32,6 @@ internal sealed partial class WeatherOverlay : Control
         }
     }
 
-    /// <summary>Gets or sets the minute of the day, by which the mist thins.</summary>
-    public float Minutes { get; set; }
-
     /// <inheritdoc />
     public override void _Ready()
     {
@@ -45,7 +44,16 @@ internal sealed partial class WeatherOverlay : Control
     {
         time += (float)delta;
 
-        if (weather != Weather.Sunny || overhead != SkyEvent.None)
+        // A sky event fades in and out over about a second as the day moves on, instead of switching on.
+        if (overhead != SkyEvent.None)
+        {
+            shown = overhead;
+        }
+
+        fade = overhead == SkyEvent.None ? MathF.Max(0, fade - ((float)delta * 1.2f)) : MathF.Min(1, fade + ((float)delta * 1.2f));
+        SelfModulate = new Color(1, 1, 1, weather == Weather.Sunny ? fade : 1);
+
+        if (weather != Weather.Sunny || fade > 0)
         {
             QueueRedraw();
         }
@@ -54,7 +62,7 @@ internal sealed partial class WeatherOverlay : Control
     /// <inheritdoc />
     public override void _Draw()
     {
-        switch (overhead)
+        switch (shown)
         {
             case SkyEvent.MeteorShower:
                 Stars();
@@ -157,11 +165,10 @@ internal sealed partial class WeatherOverlay : Control
         }
     }
 
-    // A pale veil with thicker patches drifting through it, thinning from nine until eleven.
+    // A pale veil with thicker patches drifting through it, which holds all the morning.
     private void Mist()
     {
-        float thick = Math.Clamp((660 - Minutes) / 120, 0, 1);
-        DrawRect(new Rect2(Vector2.Zero, Size), new Color(0.88f, 0.91f, 0.95f, 0.28f * thick));
+        DrawRect(new Rect2(Vector2.Zero, Size), new Color(0.88f, 0.91f, 0.95f, 0.28f));
 
         for (int patch = 0; patch < 18; patch++)
         {
@@ -172,7 +179,7 @@ internal sealed partial class WeatherOverlay : Control
 
             for (int ring = 3; ring > 0; ring--)
             {
-                DrawCircle(Vector2.Zero, ring * 10, new Color(0.92f, 0.94f, 0.97f, 0.07f * thick));
+                DrawCircle(Vector2.Zero, ring * 10, new Color(0.92f, 0.94f, 0.97f, 0.07f));
             }
         }
 

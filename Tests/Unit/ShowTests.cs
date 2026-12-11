@@ -152,7 +152,7 @@ internal sealed class ShowTests(Node testScene) : TestClass(testScene)
         Stand("diamond", "truffle_oil", "tidewarden", "cheesecake", "truffle");
 
         game.Sleep();
-        game.Messages.ShouldContain("The Valley Show judges your pedestals tonight.");
+        game.Messages.ShouldContain("The Valley Show judges your pedestals when the day ends.");
         game.World.Money.ShouldBe(0);
 
         game.Sleep();

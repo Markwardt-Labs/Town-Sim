@@ -17,11 +17,11 @@ The identifier is the lower-cased name, cut to 16 characters. A saved character 
 | World facts, players, villagers | Every 0.1s, or at once with an event other than a sound or effect, and only those that differ from what was last sent | Reliable |
 | A thrown-away map's name | A map marked as changed no longer exists (a neighbor's room outgrown), after the players who were moved out of it | Reliable |
 | Events | Each step, to the players they concern | Reliable |
-| Snapshot of positions, activity, riding, health, energy, a diver's air, a runner's clock, enemies, farm animals, hutch slimes, pets, insects, arrows, lit bombs, drops, the arena bout and the supper service | Every 0.05s | Unreliable, ordered |
+| Snapshot of positions, activity, riding, health, energy, a runner's clock, the trap clock, the minute standing for the part of the day, enemies, farm animals, hutch slimes, pets, insects, arrows, lit bombs, drops, the arena bout and the supper service | Every 0.05s | Unreliable, ordered |
 
 State is sent before events, so an event that opens a menu finds its data in place.
 
-"Differs" is decided by a fingerprint: the JSON of the object without positions, timers, a diver's air and a runner's clock (`IGameJson.Fingerprint`). Without that, anyone walking would resend their whole inventory ten times a second. The fingerprints last sent are forgotten whenever someone joins: the game they were handed may differ from them, and a change back would otherwise never reach them.
+"Differs" is decided by a fingerprint: the JSON of the object without positions, timers and a runner's clock (`IGameJson.Fingerprint`). Without that, anyone walking would resend their whole inventory ten times a second. The fingerprints last sent are forgotten whenever someone joins: the game they were handed may differ from them, and a change back would otherwise never reach them.
 
 ## Prediction
 

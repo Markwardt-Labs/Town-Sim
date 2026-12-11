@@ -74,7 +74,7 @@ internal sealed class KeepsakeTests(Node testScene) : TestClass(testScene)
         game.World.Money.ShouldBe(money + 150);
     }
 
-    /// <summary>Built over, it turns up elsewhere; missing for a week, its owner finds it.</summary>
+    /// <summary>Built over, it turns up elsewhere, and it is never given up on however long it lies.</summary>
     [Test]
     public void NeverLostForGood()
     {
@@ -85,11 +85,11 @@ internal sealed class KeepsakeTests(Node testScene) : TestClass(testScene)
         game.Farm.ObjectAt(game.Farm.CellAt(game.World.LostCell))!.Kind.ShouldBe(ObjectKind.Keepsake);
 
         int cell = game.World.LostCell;
-        game.World.Day += 6;
+        game.World.Day += 60;
         game.Services.Keepsakes.NewDay(game.Context);
-        game.World.LostBy.ShouldBeNull();
-        game.Farm.ObjectAt(game.Farm.CellAt(cell)).ShouldBeNull();
-        game.Messages.ShouldContain("Rowan turned up their carpenter's pencil after all.");
+        game.World.LostBy.ShouldBe("rowan");
+        game.Farm.ObjectAt(game.Farm.CellAt(cell))!.Kind.ShouldBe(ObjectKind.Keepsake);
+        game.Messages.ShouldNotContain("Rowan turned up their carpenter's pencil after all.");
     }
 
     /// <summary>One already picked up stays with its finder, however long the walk back takes.</summary>

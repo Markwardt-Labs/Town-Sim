@@ -16,7 +16,7 @@ internal interface ISky
     /// <param name="before">The weather of the day that ended.</param>
     void NewDay(ISimContext context, Weather before);
 
-    /// <summary>Does what the evening sky does, once every ten minutes after eight.</summary>
+    /// <summary>Welcomes the sky of the phase the day has reached, once: a rainbow in the afternoon, and in the evening falling stars and a rest under the lights.</summary>
     /// <param name="context">The game.</param>
     void Update(ISimContext context);
 
@@ -31,11 +31,11 @@ internal sealed class Sky : ISky
 {
     private readonly string astronomer = "ione";
     private readonly string shard = "star_shard";
-    private readonly int nightfall = 1200;
     private readonly int mostLying = 6;
+    private readonly int fallen = 5;
     private readonly int leftByDawn = 3;
-    private readonly int auroraEnergy = 3;
-    private readonly int ringEnergy = 2;
+    private readonly int auroraEnergy = 20;
+    private readonly int ringEnergy = 10;
 
     /// <inheritdoc />
     public SkyEvent Roll(ISimContext context, Season season, Weather before, Weather weather)
@@ -67,11 +67,11 @@ internal sealed class Sky : ISky
         world.Sky = world.SkyTomorrow.Suits(world.Season, before, world.Weather) ? world.SkyTomorrow : SkyEvent.None;
         // The day was already advanced, so this is the season of the day after it.
         world.SkyTomorrow = Roll(context, (Season)(world.Day / 28 % 4), world.Weather, world.Forecast);
-        world.SkyBeats = 0;
+        world.SkyShown = null;
         Gather(context);
 
         // Some of what fell is still lying about for those who slept through it.
-        for (int fallen = 0; starlit && fallen < leftByDawn; fallen++)
+        for (int left = 0; starlit && left < leftByDawn; left++)
         {
             Fall(context, context.State.Maps["settlement"], null);
         }
@@ -80,54 +80,52 @@ internal sealed class Sky : ISky
         {
             context.Announce("Mist lies over the valley this morning.");
         }
-        else if (world.Sky == SkyEvent.Rainbow)
-        {
-            context.Announce("A rainbow stands over the valley!");
-        }
     }
 
     /// <inheritdoc />
     public void Update(ISimContext context)
     {
         GameState state = context.State;
-        int due = state.Minutes < nightfall ? 0 : ((int)(state.Minutes - nightfall) / 10) + 1;
+        WorldFacts world = state.World;
+        SkyEvent overhead = state.Overhead;
 
-        if (due <= state.World.SkyBeats)
+        if (world.SkyShown != state.Phase)
+        {
+            world.SkyShown = state.Phase;
+
+            if (overhead == SkyEvent.Rainbow)
+            {
+                context.Announce("A rainbow stands over the valley!");
+            }
+            else if (overhead == SkyEvent.MeteorShower)
+            {
+                context.Announce("Stars are falling! Look for their shards on the ground.");
+                Shower(context);
+            }
+            else if (overhead == SkyEvent.Aurora)
+            {
+                context.Announce("The northern lights are out. Stand under them a while.");
+            }
+
+            if (state.Phase == DayPhase.Evening)
+            {
+                foreach (PlayerState player in context.Active.Where(player => player.Ring == "star_ring"))
+                {
+                    player.Energy = Math.Min(player.MaxEnergy, player.Energy + ringEnergy);
+                }
+            }
+        }
+
+        if (overhead != SkyEvent.Aurora)
         {
             return;
         }
 
-        bool first = state.World.SkyBeats == 0;
-        state.World.SkyBeats = due;
-        SkyEvent overhead = state.Overhead;
-
-        if (first && overhead == SkyEvent.MeteorShower)
+        foreach (PlayerState player in context.Active.Where(player => player.AuroraDay != world.Day && !state.Maps[player.Map].IsIndoors))
         {
-            context.Announce("Stars are falling! Look for their shards on the ground.");
-        }
-        else if (first && overhead == SkyEvent.Aurora)
-        {
-            context.Announce("The northern lights are out. Stand under them a while.");
-        }
-
-        foreach (PlayerState player in context.Active)
-        {
-            int gained = (overhead == SkyEvent.Aurora && !state.Maps[player.Map].IsIndoors ? auroraEnergy : 0) + (player.Ring == "star_ring" ? ringEnergy : 0);
-            player.Energy = Math.Min(player.MaxEnergy, player.Energy + gained);
-        }
-
-        if (overhead == SkyEvent.MeteorShower && due % 2 == 1)
-        {
-            // A star comes down near somebody who is out to see it, or else on the farm.
-            List<PlayerState> outside = [.. context.Active.Where(player => !state.Maps[player.Map].IsIndoors)];
-            PlayerState? watcher = outside.Count > 0 ? outside[context.Random.Next(outside.Count)] : null;
-            MapState map = state.Maps[watcher?.Map ?? "settlement"];
-
-            if (Fall(context, map, watcher) is { } landed)
-            {
-                context.Effect("starfall", map.Id, landed.X + 0.5f, landed.Y + 0.5f);
-                context.Sound("starfall", map.Id, landed.X, landed.Y);
-            }
+            player.AuroraDay = world.Day;
+            player.Energy = Math.Min(player.MaxEnergy, player.Energy + auroraEnergy);
+            context.Toast(player.Id, "The northern lights wash over you, and you feel rested.");
         }
     }
 
@@ -140,8 +138,27 @@ internal sealed class Sky : ISky
         }
 
         WorldFacts world = context.State.World;
-        string tonight = world.Sky.IsNightly && context.State.Minutes < nightfall ? $"Tonight, {world.Sky.Omen}. " : "";
+        string tonight = world.Sky.IsNightly && context.State.Phase != DayPhase.Evening ? $"Tonight, {world.Sky.Omen}. " : "";
         context.Toast(player.Id, $"{context.Catalog.Villager(astronomer)!.Name}: \"{tonight}Tomorrow, {world.SkyTomorrow.Omen}.\"");
+    }
+
+    // A star comes down near somebody who is out to see it, or else on the farm.
+    private void Shower(ISimContext context)
+    {
+        GameState state = context.State;
+        List<PlayerState> outside = [.. context.Active.Where(player => !state.Maps[player.Map].IsIndoors)];
+
+        for (int star = 0; star < fallen; star++)
+        {
+            PlayerState? watcher = outside.Count > 0 ? outside[context.Random.Next(outside.Count)] : null;
+            MapState map = state.Maps[watcher?.Map ?? "settlement"];
+
+            if (Fall(context, map, watcher) is { } landed)
+            {
+                context.Effect("starfall", map.Id, landed.X + 0.5f, landed.Y + 0.5f);
+                context.Sound("starfall", map.Id, landed.X, landed.Y);
+            }
+        }
     }
 
     // Shards burn out with the next dawn, so they never pile up.

@@ -39,7 +39,7 @@ internal sealed class HeadlandSessionTests(Node testScene) : TestClass(testScene
         PlayerState bo = host.State.Players["bo"];
         game.State.Enemies.Clear();
         game.Stand(bo, new Cell(lighthouse.Door.X, lighthouse.Door.Y + 1), "headland");
-        host.State.Minutes = 1100;
+        host.State.Phase = DayPhase.Evening;
         bo.Inventory.Add(game.Services.Catalog.Items["lamp_oil"], 2);
         Pump(4);
 

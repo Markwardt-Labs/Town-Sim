@@ -32,91 +32,60 @@ internal sealed class ReefTests(Node testScene) : TestClass(testScene)
         game.State.CanDive.ShouldBeTrue();
     }
 
-    /// <summary>Air runs down on the sea floor and comes back beside a vent.</summary>
+    /// <summary>A diver can stay below as long as they like: nothing counts down, and nothing is lost.</summary>
     [Test]
-    public void VentsTopUpTheAir()
-    {
-        PlayerState player = game.Player;
-        Dive(player);
-        game.State.Enemies.Clear();
-        game.Stand(player, new Cell(21, 10), "reef");
-
-        game.Run(20);
-        player.Air.ShouldBe(player.AirLimit - 20, 0.5f);
-
-        game.Stand(player, new Cell(18, 7), "reef");
-        game.Run(2);
-
-        player.AirUsed.ShouldBe(0);
-    }
-
-    /// <summary>Running out of air costs some health and nothing else, and never knocks anyone down.</summary>
-    [Test]
-    public void RunningOutHaulsTheDiverUp()
+    public void DiversMayStayBelowAsLongAsTheyLike()
     {
         PlayerState player = game.Player;
         Dive(player);
         game.State.Enemies.Clear();
         game.Context.Give(player, "pearl", 3);
         game.Stand(player, new Cell(21, 10), "reef");
-        player.Health = 10;
+        int health = player.Health;
 
-        game.Run(player.AirLimit + 1);
+        game.Run(120);
 
-        player.Map.ShouldBe("isle");
-        new Cell((int)player.X, (int)(player.Y - 0.1f)).ShouldBe(game.State.Maps["isle"].Places["surface"]);
-        player.Health.ShouldBe(1);
-        player.Activity.ShouldNotBe(PlayerActivity.Downed);
-        player.AirUsed.ShouldBe(0);
+        player.Map.ShouldBe("reef");
+        player.Health.ShouldBe(health);
         player.Inventory.CountOf("pearl").ShouldBe(3);
-        player.Inventory.CountOf("diving_helmet").ShouldBe(1);
     }
 
-    /// <summary>A pearl ring gives a longer breath.</summary>
+    /// <summary>A pearl ring and a draught of gillwater each ease the drag of the water, and flippers do more.</summary>
     [Test]
-    public void ThePearlRingStretchesTheAir()
+    public void TheDragOfTheWaterCanBeEased()
     {
         PlayerState player = game.Player;
-        float bare = player.AirLimit;
+        player.Map = "reef";
+        float bare = player.Speed(game.State.Minutes);
+
         player.Ring = "pearl_ring";
+        player.Speed(game.State.Minutes).ShouldBeGreaterThan(bare);
 
-        player.AirLimit.ShouldBeGreaterThan(bare * 1.4f);
+        player.Ring = null;
+        player.Brew = BrewKind.Gills;
+        player.BrewUntil = game.State.Minutes + 1;
+        player.Speed(game.State.Minutes).ShouldBeGreaterThan(bare);
+
+        player.Brew = BrewKind.None;
+        player.Boots = "flippers";
+        player.Speed(game.State.Minutes).ShouldBeGreaterThan(bare + 1);
     }
 
-    /// <summary>Each diver breathes their own air, and one up on the island loses none.</summary>
+    /// <summary>Going to bed from the reef brings a diver home.</summary>
     [Test]
-    public void EachDiverHasTheirOwnAir()
-    {
-        game = new TestGame(7, "Ada", "Ben");
-        game.World.Cleared.Add("skiff");
-        game.State.Enemies.Clear();
-        PlayerState ada = game.State.Players["ada"];
-        PlayerState ben = game.State.Players["ben"];
-        Dive(ada);
-        game.Stand(ada, new Cell(21, 10), "reef");
-        game.Stand(ben, new Cell(10, 19), "isle");
-        game.State.Enemies.Clear();
-
-        game.Run(10);
-
-        ada.AirUsed.ShouldBe(10, 0.5f);
-        ben.AirUsed.ShouldBe(0);
-    }
-
-    /// <summary>A night's sleep brings a diver home with a full breath.</summary>
-    [Test]
-    public void TheDayEndsWithFullAir()
+    public void BedtimeBringsADiverHome()
     {
         PlayerState player = game.Player;
         Dive(player);
         game.State.Enemies.Clear();
-        player.AirUsed = 30;
+        game.State.Phase = DayPhase.Evening;
+        game.Stand(player, new Cell(21, 10), "reef");
 
-        game.State.Minutes = 1559.9f;
-        game.Run(2);
+        game.Send(player, CommandKind.MoveOn, number: 1);
+        game.Run(0.5f);
 
         player.Map.ShouldBe("home");
-        player.AirUsed.ShouldBe(0);
+        game.State.Phase.ShouldBe(DayPhase.Morning);
     }
 
     /// <summary>Nothing is set down, set off or played under the sea.</summary>
@@ -313,6 +282,7 @@ internal sealed class ReefTests(Node testScene) : TestClass(testScene)
         Cell ahead = new(21, 11);
         game.World.Sky = SkyEvent.Rainbow;
         game.World.Weather = Weather.Sunny;
+        game.State.Phase = DayPhase.Afternoon;
         game.State.Overhead.ShouldBe(SkyEvent.Rainbow);
 
         for (int picked = 0; picked < 30; picked++)

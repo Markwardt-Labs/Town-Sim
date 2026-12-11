@@ -129,10 +129,10 @@ internal sealed class MapState
     public bool BesidePool(Cell cell)
         => Enumerable.Range(-1, 3).Any(y => Enumerable.Range(-1, 3).Any(x => GroundAt(new Cell(cell.X + x, cell.Y + y)) == Ground.Onsen));
 
-    /// <summary>Gets whether one standing on a tile is in or beside the bubbles of a vent.</summary>
-    /// <param name="cell">The tile stood on.</param>
-    /// <returns>True when there is air to be had.</returns>
-    public bool Breathes(Cell cell)
+    /// <summary>Gets whether a tile is in or beside the bubbles of a vent.</summary>
+    /// <param name="cell">The tile.</param>
+    /// <returns>True when it is by a vent.</returns>
+    public bool BesideVent(Cell cell)
         => Enumerable.Range(-1, 3).Any(y => Enumerable.Range(-1, 3).Any(x => GroundAt(new Cell(cell.X + x, cell.Y + y)) == Ground.Vent));
 
     /// <summary>Gets the tile to stand on when one is wanted: that one, or the open tile nearest it.</summary>

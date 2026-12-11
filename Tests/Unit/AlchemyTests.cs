@@ -102,7 +102,7 @@ internal sealed class AlchemyTests(Node testScene) : TestClass(testScene)
         }
     }
 
-    /// <summary>A true mix boils for a while, is bottled, and enters the brew book once.</summary>
+    /// <summary>A true mix boils until the day moves on, is bottled, and enters the brew book once.</summary>
     [Test]
     public void ATrueMixIsBottledAndDiscoveredOnce()
     {
@@ -208,7 +208,7 @@ internal sealed class AlchemyTests(Node testScene) : TestClass(testScene)
         Pot().Age.ShouldBe(0);
     }
 
-    /// <summary>One brew holds at a time, for six hours or until bed.</summary>
+    /// <summary>One brew holds at a time, for the rest of its part of the day and the next, or until bed.</summary>
     [Test]
     public void OnlyOneBrewHoldsAndSleepEndsIt()
     {
@@ -217,7 +217,8 @@ internal sealed class AlchemyTests(Node testScene) : TestClass(testScene)
 
         player.ActiveBrew(game.State.Minutes).ShouldBe(BrewKind.Quicksilver);
         player.Speed(game.State.Minutes).ShouldBeGreaterThan(speed);
-        player.ActiveBrew(game.State.Minutes + 361).ShouldBe(BrewKind.None);
+        player.ActiveBrew(DayPhase.Afternoon.Minute).ShouldBe(BrewKind.Quicksilver);
+        player.ActiveBrew(DayPhase.Evening.Minute).ShouldBe(BrewKind.None);
 
         Drink("stoneskin_brew");
         player.ActiveBrew(game.State.Minutes).ShouldBe(BrewKind.Stoneskin);
@@ -227,7 +228,7 @@ internal sealed class AlchemyTests(Node testScene) : TestClass(testScene)
         player.ActiveBrew(game.State.Minutes).ShouldBe(BrewKind.None);
     }
 
-    /// <summary>Odile out with the drinker makes a brew last half as long again.</summary>
+    /// <summary>Odile out with the drinker makes a brew last the rest of the day.</summary>
     [Test]
     public void TheAlchemistsCompanyMakesBrewsLast()
     {
@@ -236,22 +237,41 @@ internal sealed class AlchemyTests(Node testScene) : TestClass(testScene)
 
         Drink("quicksilver_tonic");
 
-        player.BrewUntil.ShouldBe(game.State.Minutes + 540, 1);
+        player.BrewUntil.ShouldBe(1560);
+        player.ActiveBrew(DayPhase.Evening.Minute).ShouldBe(BrewKind.Quicksilver);
     }
 
-    /// <summary>The cordial gives energy back as time passes, and no longer once it has worn off.</summary>
+    /// <summary>The cordial gives energy back each time the day moves on, and no longer once it has worn off.</summary>
     [Test]
     public void EnergyTricklesBack()
     {
         Drink("wellspring_cordial");
         player.Energy = 10;
 
-        game.Run(21.5f);
-        player.Energy.ShouldBe(19);
+        game.Run(30);
+        player.Energy.ShouldBe(10);
 
-        player.BrewUntil = game.State.Minutes;
-        game.Run(21);
-        player.Energy.ShouldBe(19);
+        game.State.Phase = DayPhase.Afternoon;
+        game.Run(0.1f);
+        player.Energy.ShouldBe(50);
+
+        game.State.Phase = DayPhase.Evening;
+        game.Run(0.1f);
+        player.Energy.ShouldBe(50);
+    }
+
+    /// <summary>A cordial drunk in the afternoon is still working when the evening comes.</summary>
+    [Test]
+    public void AnAfternoonCordialLastsIntoTheEvening()
+    {
+        game.State.Phase = DayPhase.Afternoon;
+        Drink("wellspring_cordial");
+        player.Energy = 10;
+
+        game.State.Phase = DayPhase.Evening;
+        game.Run(0.1f);
+
+        player.Energy.ShouldBe(50);
     }
 
     /// <summary>Luck turns up two where there was one.</summary>
@@ -269,15 +289,15 @@ internal sealed class AlchemyTests(Node testScene) : TestClass(testScene)
         player.Inventory.CountOf("daffodil").ShouldBeGreaterThan(40);
     }
 
-    /// <summary>Breath, lava, bites and arrows each answer to their own brew.</summary>
+    /// <summary>Swimming, lava, bites and arrows each answer to their own brew.</summary>
     [Test]
     public void TheOtherBrewsDoWhatTheySay()
     {
         game.Stand(player, new Cell(21, 10), "reef");
         game.State.Enemies.Clear();
+        float bare = player.Speed(game.State.Minutes);
         Drink("gillwater");
-        game.Services.Diving.Update(game.Context, 10);
-        player.AirUsed.ShouldBe(5, 0.1f);
+        player.Speed(game.State.Minutes).ShouldBeGreaterThan(bare);
 
         game.World.Cleared.Add("skiff");
         game.World.Cleared.Add("craterpath");
@@ -381,11 +401,8 @@ internal sealed class AlchemyTests(Node testScene) : TestClass(testScene)
 
     private void Boil()
     {
-        for (int span = 0; span < 4; span++)
-        {
-            game.State.Minutes += 10;
-            game.Run(0.1f);
-        }
+        game.State.Phase = game.State.Phase.Following ?? DayPhase.Morning;
+        game.Run(0.1f);
     }
 
     private void Drink(string brew)

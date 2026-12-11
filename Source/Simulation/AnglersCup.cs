@@ -1,6 +1,6 @@
 namespace Markwardt.TownSim;
 
-/// <summary>The fishing contest on each season's seventh day, judged in the evening against the neighbors who fish.</summary>
+/// <summary>The fishing contest on each season's seventh day, which runs the whole day and is judged as the day ends against the neighbors who fish.</summary>
 internal interface IAnglersCup
 {
     /// <summary>Announces the cup the day before, and opens it on the day.</summary>
@@ -14,10 +14,6 @@ internal interface IAnglersCup
     /// <param name="count">How many.</param>
     void Caught(ISimContext context, PlayerState player, string fish, int count);
 
-    /// <summary>Judges the cup once the evening has come.</summary>
-    /// <param name="context">The game.</param>
-    void Update(ISimContext context);
-
     /// <summary>Judges today's cup, if there is one still open.</summary>
     /// <param name="context">The game.</param>
     void Judge(ISimContext context);
@@ -26,8 +22,6 @@ internal interface IAnglersCup
 /// <inheritdoc />
 internal sealed class AnglersCup(ISocial social) : IAnglersCup
 {
-    private readonly float judging = 1140;
-
     /// <inheritdoc />
     public void NewDay(ISimContext context)
     {
@@ -40,7 +34,7 @@ internal sealed class AnglersCup(ISocial social) : IAnglersCup
             return;
         }
 
-        string rules = "Every fish landed before 19:00 scores, the harder the fight the more. The board shows who leads.";
+        string rules = "Every fish landed during the day scores, the harder the fight the more. The board shows who leads, and the cup is judged when the day ends.";
 
         if (eve)
         {
@@ -61,7 +55,7 @@ internal sealed class AnglersCup(ISocial social) : IAnglersCup
     {
         WorldFacts world = context.State.World;
 
-        if (!Open(world) || context.State.Minutes >= judging)
+        if (!Open(world))
         {
             return;
         }
@@ -69,15 +63,6 @@ internal sealed class AnglersCup(ISocial social) : IAnglersCup
         world.CupScores[player.Id] = world.CupScores.GetValueOrDefault(player.Id) + (context.Catalog.Fish.First(known => known.Id == fish).Difficulty * count);
         int place = context.State.CupStandings().TakeWhile(entry => entry.Villager || entry.Id != player.Id).Count() + 1;
         context.Toast(player.Id, $"Cup points: {world.CupScores[player.Id]} (place {place}).");
-    }
-
-    /// <inheritdoc />
-    public void Update(ISimContext context)
-    {
-        if (context.State.Minutes >= judging)
-        {
-            Judge(context);
-        }
     }
 
     /// <inheritdoc />

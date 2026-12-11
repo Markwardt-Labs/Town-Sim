@@ -6,7 +6,6 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
     private readonly List<SlotButton> slots = [];
     private readonly ProgressBar health = new();
     private readonly ProgressBar energy = new();
-    private readonly ProgressBar air = new();
     private readonly List<(Label Label, float Left)> toasts = [];
     private VBoxContainer messages = null!;
     private Label calendar = null!;
@@ -70,7 +69,6 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
 
         Bar(health, new Color(0.85f, 0.25f, 0.25f), new Vector2(-24, -86), "HP");
         Bar(energy, new Color(0.5f, 0.8f, 0.3f), new Vector2(-12, -86), "EN");
-        Bar(air, new Color(0.45f, 0.8f, 1f), new Vector2(-36, -86), "Air");
 
         hint = Outlined(ui.Text("", 7, new Color(1, 0.95f, 0.7f)));
         hint.HorizontalAlignment = HorizontalAlignment.Center;
@@ -166,8 +164,13 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
     public void Refresh(GameState state, PlayerState self, string prompt)
     {
         WorldFacts world = state.World;
-        int minutes = (int)state.Minutes / 10 * 10;
-        string date = $"{world.Season} {world.DayOfSeason}, Year {world.Year}\n{minutes / 60 % 24:00}:{minutes % 60:00}  {world.Weather}\n{world.Money:N0}g";
+        string date = $"{world.Season} {world.DayOfSeason}, Year {world.Year}\n{state.Phase.Label}  {world.Weather}\n{world.Money:N0}g";
+        List<PlayerState> here = [.. state.Players.Values.Where(player => player.Connected && player.Activity != PlayerActivity.Downed)];
+
+        if (here.Any(player => player.ReadyToMoveOn))
+        {
+            date += $"\n{(state.Phase == DayPhase.Evening ? "Ready for bed" : "Ready to move on")}: {here.Count(player => player.ReadyToMoveOn)}/{here.Count}";
+        }
 
         if (state.Overhead != SkyEvent.None)
         {
@@ -181,14 +184,12 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
 
         if (self.ActiveBuff(state.Minutes) is not BuffKind.None and BuffKind buff)
         {
-            int ends = (int)self.BuffUntil / 10 * 10;
-            date += $"\n{buff} until {ends / 60 % 24:00}:{ends % 60:00}";
+            date += $"\n{buff} until {Until(self.BuffUntil)}";
         }
 
         if (services.Catalog.Brews.FirstOrDefault(brew => brew.Effect == self.ActiveBrew(state.Minutes)) is { } drunk)
         {
-            int worn = (int)self.BrewUntil / 10 * 10;
-            date += $"\n{services.Catalog.Items[drunk.Id].Name} until {worn / 60 % 24:00}:{worn % 60:00}";
+            date += $"\n{services.Catalog.Items[drunk.Id].Name} until {Until(self.BrewUntil)}";
         }
 
         if (calendar.Text != date)
@@ -205,9 +206,6 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         health.Value = self.Health;
         energy.MaxValue = self.MaxEnergy;
         energy.Value = self.Energy;
-        air.Visible = self.Map == "reef";
-        air.MaxValue = self.AirLimit;
-        air.Value = self.Air;
         hint.Text = prompt;
         // The prompt would peek out from behind what is being typed.
         hint.Visible = !chat.Visible;
@@ -228,6 +226,10 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
     }
 
     // How the supper is going, or that one is waiting for hands.
+    // An effect lasts while the day's minute, which only the phase sets, is before its end.
+    private string Until(float ends)
+        => Enum.GetValues<DayPhase>().Cast<DayPhase?>().FirstOrDefault(phase => phase!.Value.Minute >= ends) is { } over ? $"the {over.Label.ToLowerInvariant()}" : "bed";
+
     private string Service(GameState state, PlayerState self)
     {
         SupperState supper = state.Supper;
@@ -238,8 +240,7 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
             return $"Supper is on at the tavern: {waiting} waiting";
         }
 
-        string streak = supper.Streak > 1 ? $"   Streak {supper.Streak}" : "";
-        return $"Supper {supper.Served}/{Math.Max(supper.Covers, supper.Arrived)} fed   Missed {supper.Walkouts}   Tips {supper.Tips}g{streak}";
+        return $"Supper {supper.Served}/{Math.Max(supper.Covers, supper.Arrived)} fed   Tips {supper.Tips}g";
     }
 
     // Where the bout stands, and what of it is still at risk.
@@ -254,7 +255,7 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
 
         if (!bout.Fighting)
         {
-            return $"Wave {bout.Wave + 1} in {MathF.Ceiling(bout.Countdown):0}s   Pot {bout.Pot}g";
+            return bout.Countdown > 0 ? $"Wave {bout.Wave + 1} is coming   Pot {bout.Pot}g" : $"Strike the gong for wave {bout.Wave + 1}   Pot {bout.Pot}g";
         }
 
         string great = state.Enemies.FirstOrDefault(enemy => enemy.Id == bout.Champion) is { } champion

@@ -69,8 +69,7 @@ internal sealed class OrderTests(Node testScene) : TestClass(testScene)
         game.Arrive("tamsin");
         Morning(8);
         game.World.Order.ShouldNotBeNull();
-        game.World.Order!.LastDay.ShouldBe(14);
-        game.World.Order.Given.ShouldBe(0);
+        game.World.Order!.Given.ShouldBe(0);
         game.Messages.ShouldContain(message => message.StartsWith("A settlement order is on the board:", StringComparison.Ordinal));
     }
 
@@ -107,17 +106,22 @@ internal sealed class OrderTests(Node testScene) : TestClass(testScene)
         Posted(92).ShouldBe(["cellar", "eggs", "dairy"], ignoreOrder: true);
     }
 
-    /// <summary>An open order is left alone until its week is over.</summary>
+    /// <summary>An open order is left alone, however many weeks pass, until it is filled.</summary>
     [Test]
-    public void AnOrderLastsItsWeek()
+    public void AnOrderStaysUntilFilled()
     {
         game.Arrive("rowan", "tamsin");
         OrderState order = Open("beams");
         order.Given = 10;
 
         Morning(14);
-
         game.World.Order.ShouldBeSameAs(order);
+
+        Morning(15);
+        game.World.Order.ShouldBeSameAs(order);
+        Morning(50);
+        game.World.Order.ShouldBeSameAs(order);
+        order.Given.ShouldBe(10);
     }
 
     /// <summary>Several players bring parts of it, each only as much as is still wanted.</summary>
@@ -204,42 +208,6 @@ internal sealed class OrderTests(Node testScene) : TestClass(testScene)
         game.Messages.ShouldContain("You are carrying no sap.");
     }
 
-    /// <summary>An order that runs out pays the ordinary price of what was brought, market and all.</summary>
-    [Test]
-    public void ALapsedOrderPaysForWhatCame()
-    {
-        game.Arrive("rowan");
-        game.World.Projects.Add("market");
-        Open("beams").Given = 40;
-        int money = game.World.Money;
-        int price = game.Services.Catalog.Items["wood"].Price;
-
-        Morning(15);
-
-        game.World.Order.ShouldBeNull();
-        game.World.Money.ShouldBe(money + (game.World.SaleOf(price) * 40));
-        game.World.Total("orders").ShouldBe(0);
-        game.World.Letters.ShouldNotContain(letter => letter.Gift == "fountain");
-        game.Messages.ShouldContain($"Beams for the Valley ran out of time. What was brought fetched {game.World.SaleOf(price) * 40}g.");
-    }
-
-    /// <summary>A lapsed order with nothing brought pays nothing, and the next goes up the same morning.</summary>
-    [Test]
-    public void TheNextFollowsALapse()
-    {
-        game.Arrive("rowan", "tamsin");
-        OrderState old = Open("beams");
-        int money = game.World.Money;
-
-        Morning(15);
-
-        game.World.Money.ShouldBe(money);
-        game.World.Order.ShouldNotBeNull();
-        game.World.Order.ShouldNotBeSameAs(old);
-        game.World.Order!.LastDay.ShouldBe(21);
-        game.Messages.ShouldContain("Beams for the Valley ran out of time.");
-    }
-
     /// <summary>An order the game no longer knows is dropped without a fuss.</summary>
     [Test]
     public void AnUnknownOrderIsDropped()
@@ -281,7 +249,6 @@ internal sealed class OrderTests(Node testScene) : TestClass(testScene)
         read.World.Order.ShouldNotBeNull();
         read.World.Order!.Id.ShouldBe("beams");
         read.World.Order.Given.ShouldBe(55);
-        read.World.Order.LastDay.ShouldBe(14);
         read.World.Total("orders").ShouldBe(3);
         read.World.Fish.ShouldBe(["tidewarden"]);
         read.Players[player.Id].Boots.ShouldBe("ember_boots");
@@ -330,7 +297,7 @@ internal sealed class OrderTests(Node testScene) : TestClass(testScene)
     }
 
     private OrderState Open(string id)
-        => game.World.Order = new OrderState { Id = id, LastDay = 14 };
+        => game.World.Order = new OrderState { Id = id };
 
     private void Carry(PlayerState who, string item, int count)
         => who.Inventory[15] = new ItemStack { Item = item, Count = count };

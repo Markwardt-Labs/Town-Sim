@@ -15,7 +15,7 @@ internal enum BrewKind
     /// <summary>Energy trickles back.</summary>
     Wellspring,
 
-    /// <summary>A breath lasts longer under the sea.</summary>
+    /// <summary>Swimming under the sea is almost as quick as walking.</summary>
     Gills,
 
     /// <summary>Quenching lava takes next to no effort.</summary>

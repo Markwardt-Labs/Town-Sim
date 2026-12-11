@@ -55,7 +55,7 @@ internal sealed class BannerAndTroubleTests(Node testScene) : TestClass(testScen
         screen.SetProcess(false);
         await TestScene.Frames();
         player.Dash = new DashState { Course = "none", Map = "settlement", Flags = [new Cell(20, 30), new Cell(30, 30)], Mounted = false, Gold = 12 };
-        session.Pending.Add(new SimEvent { Kind = SimEventKind.Announce, Text = "The Anglers' Cup is on today: land the best catch before 19:00!" });
+        session.Pending.Add(new SimEvent { Kind = SimEventKind.Announce, Text = "The Anglers' Cup is on today: land the best catch today!" });
         screen._Process(0.05);
         screen.All<Label>().Single(label => label.Text.StartsWith('-')).Text = string.Join('\n', Enumerable.Repeat("- A goal with words enough to be wrapped on to a second line.", 3));
         await TestScene.Frames(5);

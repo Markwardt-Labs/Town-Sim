@@ -6,6 +6,9 @@ internal sealed record Snapshot
     /// <summary>Gets the minute of the day.</summary>
     public float Minutes { get; init; }
 
+    /// <summary>Gets the seconds the floor traps have been running.</summary>
+    public float TrapSeconds { get; init; }
+
     /// <summary>Gets the bout in the arena.</summary>
     public required ArenaState Arena { get; init; }
 

@@ -120,6 +120,10 @@ internal sealed class Pets(IMovement movement, ICombat combat, IMapGenerator gen
                 {
                     Home(context, pet);
                 }
+                else
+                {
+                    Roam(context, pet, seconds);
+                }
 
                 continue;
             }
@@ -215,6 +219,44 @@ internal sealed class Pets(IMovement movement, ICombat combat, IMapGenerator gen
                 context.Toast(null, $"{pet.Name} left {context.Catalog.Items[find].Name.ToLowerInvariant()} on the doorstep.");
             }
         }
+    }
+
+    // A pet at home spends the morning on the porch and the afternoon out and about where it likes best, then comes back for the evening.
+    private void Roam(ISimContext context, PetState pet, float seconds)
+    {
+        DayPhase phase = context.State.Phase;
+
+        if (pet.Settled != phase)
+        {
+            (pet.Settled, pet.Stalled) = (phase, 0);
+        }
+
+        PetInfo info = Info(pet.Kind);
+        MapState map = context.State.Maps["settlement"];
+        Cell door = generator.DoorOf("player");
+        string haunt = info.Haunts[(int)phase];
+        (float x, float y) = haunt != "home" && map.Places.TryGetValue(haunt, out Cell spot) ? Open(map, spot.X + 0.5f + info.PorchX, spot.Y + 0.6f) : (door.X + info.PorchX, door.Y + info.PorchY);
+
+        // One that cannot get through stops trying, and nobody is shown a pet walking when no one is there to see.
+        if (Distance(pet.X, pet.Y, x, y) < 0.3f || pet.Stalled > 20)
+        {
+            return;
+        }
+
+        if (!context.Active.Any(player => player.Map == "settlement"))
+        {
+            (pet.X, pet.Y) = (x, y);
+            return;
+        }
+
+        pet.Stalled += seconds;
+        Walk(map, pet, x, y, seconds);
+    }
+
+    private (float X, float Y) Open(MapState map, float x, float y)
+    {
+        Cell cell = map.OpenNear(new Cell((int)x, (int)y));
+        return cell == new Cell((int)x, (int)y) ? (x, y) : (cell.X + 0.5f, cell.Y + 0.6f);
     }
 
     private PetInfo Info(string kind)

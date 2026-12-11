@@ -8,6 +8,11 @@ internal interface IFamily
     /// <param name="home">The players' home.</param>
     void NewDay(ISimContext context, MapState home);
 
+    /// <summary>Sends the children who have left the cradle off to play somewhere else in the home, as the day moves on to its next phase.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="home">The players' home.</param>
+    void NextPhase(ISimContext context, MapState home);
+
     /// <summary>Plays with a child at the tile, if one is there.</summary>
     /// <param name="context">The game.</param>
     /// <param name="player">The player.</param>
@@ -56,20 +61,14 @@ internal sealed class Family : IFamily
             }
         }
 
-        List<Cell> floor = [.. from y in Enumerable.Range(0, home.Height)
-            from x in Enumerable.Range(0, home.Width)
-            let cell = new Cell(x, y)
-            where Open(home, cell)
-            select cell];
+        Scatter(context, home, world.Children);
+    }
 
-        foreach (ChildState child in world.Children)
-        {
-            Cell spot = floor.Count > 0 ? floor[context.Random.Next(floor.Count)] : home.Places["middle"];
-            // Each keeps a little apart, so that their names can be read.
-            floor.RemoveAll(cell => Apart(cell, spot) <= 1);
-            child.X = spot.X + 0.5f;
-            child.Y = spot.Y + 0.6f;
-        }
+    /// <inheritdoc />
+    public void NextPhase(ISimContext context, MapState home)
+    {
+        List<ChildState> playing = [.. context.State.World.Children.Where(child => !child.IsBaby(context.State.World.Day))];
+        Scatter(context, home, playing, context.State.World.Children.Where(child => !playing.Contains(child)));
     }
 
     /// <inheritdoc />
@@ -160,6 +159,24 @@ internal sealed class Family : IFamily
         if (dry.Count > 0)
         {
             context.Toast(child.Player, $"{child.Name} {chore.Deed}.");
+        }
+    }
+
+    // Each keeps a little apart, so that their names can be read, and clear of those who stay where they are.
+    private void Scatter(ISimContext context, MapState home, IEnumerable<ChildState> children, IEnumerable<ChildState>? staying = null)
+    {
+        List<Cell> floor = [.. from y in Enumerable.Range(0, home.Height)
+            from x in Enumerable.Range(0, home.Width)
+            let cell = new Cell(x, y)
+            where Open(home, cell) && (staying ?? []).All(child => Apart(cell, new Cell((int)child.X, (int)child.Y)) > 1)
+            select cell];
+
+        foreach (ChildState child in children)
+        {
+            Cell spot = floor.Count > 0 ? floor[context.Random.Next(floor.Count)] : home.Places["middle"];
+            floor.RemoveAll(cell => Apart(cell, spot) <= 1);
+            child.X = spot.X + 0.5f;
+            child.Y = spot.Y + 0.6f;
         }
     }
 

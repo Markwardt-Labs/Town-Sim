@@ -21,7 +21,7 @@ internal interface IDash
 internal sealed class Dash : IDash
 {
     private readonly int[] prizes = [0, 40, 80, 150];
-    private readonly string[] medals = ["no medal", "a bronze medal", "a silver medal", "a gold medal"];
+    private readonly string[] medals = ["a calm finish, no medal", "a bronze medal", "a silver medal", "a gold medal"];
     private readonly (int X, int Y)[] steps = [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)];
 
     /// <inheritdoc />
@@ -52,13 +52,13 @@ internal sealed class Dash : IDash
             context.State.World.Courses[key] = course = laid;
         }
 
-        float gold = Par(course, player.Mounted) * 1.08f;
+        float gold = Par(course, player.Mounted) * 1.3f;
         player.Dash = new DashState { Course = key, Map = map.Id, Flags = [.. course.Flags], Mounted = player.Mounted, Gold = gold };
         player.DashSeconds = 0;
         context.Sound("chime", map.Id, player.X, player.Y);
         (float time, string holder) = player.Mounted ? (course.Ridden, course.Rider) : (course.Best, course.Leader);
         string best = time > 0 ? $" Today's best {(player.Mounted ? "ride" : "run")} is {time:0.0}s by {holder}." : "";
-        context.Toast(player.Id, $"Touch the {course.Flags.Count - 1} flags in turn and come back: {gold:0.0}s for gold.{best} The clock starts with your first step.");
+        context.Toast(player.Id, $"Touch the {course.Flags.Count - 1} flags in turn and come back: {gold:0.0}s for gold.{best} The clock starts with your first step. There is no hurry: it is only a game, and a run can be left any time.");
     }
 
     /// <inheritdoc />
@@ -91,12 +91,6 @@ internal sealed class Dash : IDash
         }
 
         player.DashSeconds += seconds;
-
-        if (player.DashSeconds > (Par(course, run.Mounted) * 3) + 10)
-        {
-            End(context, player, "That took too long. Try again from the post.");
-            return;
-        }
 
         Cell flag = run.Flags[run.Next];
         float x = flag.X + 0.5f - player.X;
@@ -132,7 +126,7 @@ internal sealed class Dash : IDash
     {
         float time = player.DashSeconds;
         float par = Par(course, run.Mounted);
-        int medal = time <= run.Gold ? 3 : time <= par * 1.3f ? 2 : time <= par * 1.7f ? 1 : 0;
+        int medal = time <= run.Gold ? 3 : time <= par * 1.7f ? 2 : time <= par * 2.3f ? 1 : 0;
         int today = context.State.World.Day;
         // Names are free to make up, so all of one computer's farmers share a day's pay and a single trophy.
         List<PlayerState> same = [.. context.State.Players.Values.Where(other => other == player || (player.Key is not null && other.Key == player.Key))];

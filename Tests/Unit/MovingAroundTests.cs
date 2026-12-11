@@ -68,7 +68,7 @@ internal sealed class MovingAroundTests(Node testScene) : TestClass(testScene)
         x = player.X;
         game.Walk(player, -1, 0);
         game.Run(1);
-        player.X.ShouldBe(x - 2.6f, 0.01f);
+        player.X.ShouldBe(x - 5f, 0.01f, "running out of energy does not slow anyone down");
         player.Facing.ShouldBe(Direction.Left);
     }
 
@@ -150,23 +150,25 @@ internal sealed class MovingAroundTests(Node testScene) : TestClass(testScene)
         game.Simulation.Join("Ada").Map.ShouldBe("home");
     }
 
-    /// <summary>The clock stops while everyone is in a menu, and runs when anyone is not.</summary>
+    /// <summary>Menus hold the world's own movement still only when everyone has one open, and never move the day on.</summary>
     [Test]
-    public void MenusStopTheClockOnlyWhenEveryoneHasOne()
+    public void MenusHoldTheWorldStillOnlyWhenEveryoneHasOne()
     {
         PlayerState second = game.Simulation.Join("Bo");
         game.Send(player, CommandKind.Menu, number: 1);
         game.Run(1);
-        game.State.Minutes.ShouldBeGreaterThan(360);
+        game.State.TrapSeconds.ShouldBeGreaterThan(0.9f);
 
-        float before = game.State.Minutes;
+        float before = game.State.TrapSeconds;
         game.Send(second, CommandKind.Menu, number: 1);
         game.Run(1);
-        game.State.Minutes.ShouldBe(before);
+        game.State.TrapSeconds.ShouldBe(before);
 
         game.Send(second, CommandKind.Menu, number: 0);
         game.Run(0.7f);
-        game.State.Minutes.ShouldBe(before + 1, 0.01f);
+        game.State.TrapSeconds.ShouldBe(before + 0.7f, 0.01f);
+        game.State.Phase.ShouldBe(DayPhase.Morning);
+        game.State.Minutes.ShouldBe(DayPhase.Morning.Minute);
     }
 
     /// <summary>Nothing happens in a world with nobody in it.</summary>
@@ -176,7 +178,8 @@ internal sealed class MovingAroundTests(Node testScene) : TestClass(testScene)
         game.Simulation.Leave(player.Id);
         game.Run(100);
 
-        game.State.Minutes.ShouldBe(360);
+        game.State.Phase.ShouldBe(DayPhase.Morning);
+        game.State.TrapSeconds.ShouldBe(0);
         game.Send(player, CommandKind.Chat, text: "hello");
         game.Context.Events.ShouldNotContain(happened => happened.Kind == SimEventKind.Chat);
     }

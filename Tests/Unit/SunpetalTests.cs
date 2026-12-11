@@ -63,7 +63,7 @@ internal sealed class SunpetalTests(Node testScene) : TestClass(testScene)
         player.Petals.ShouldBe(catalog.Petals.Select(petal => petal.Id), true);
     }
 
-    /// <summary>A tea bush bears through three seasons and rests in winter, and a lemon bears only then.</summary>
+    /// <summary>A tea bush bears through three seasons and rests in winter keeping what is unpicked, and a lemon bears only then.</summary>
     [Test]
     public void BushesAndTreesKeepTheirSeasons()
     {
@@ -76,7 +76,7 @@ internal sealed class SunpetalTests(Node testScene) : TestClass(testScene)
 
         game.World.Day = 85;
         game.Services.Orchard.NewDay(game.Context);
-        bush.Fruit.ShouldBe(0);
+        bush.Fruit.ShouldBe(1, "fruit not yet picked waits on the bush");
         lemon.Fruit.ShouldBe(1);
     }
 

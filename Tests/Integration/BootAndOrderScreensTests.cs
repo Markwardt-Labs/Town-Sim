@@ -46,11 +46,11 @@ internal sealed class BootAndOrderScreensTests(Node testScene) : TestClass(testS
         Refresh();
         menu.Words().ShouldNotContain("Settlement order");
 
-        game.World.Order = new OrderState { Id = "beams", LastDay = 14 };
+        game.World.Order = new OrderState { Id = "beams" };
         Refresh();
 
         menu.Words().ShouldContain("Settlement order: Beams for the Valley");
-        menu.Words().ShouldContain($"Wood 0/150 for 1000g and a prize, until {game.World.Date(14)}.");
+        menu.Words().ShouldContain("Wood 0/150 for 1000g and a prize.");
         menu.Buttons("Bring").ShouldHaveSingleItem().Disabled.ShouldBeTrue();
 
         player.Inventory[15] = new ItemStack { Item = "wood", Count = 5 };

@@ -6,8 +6,19 @@ internal sealed class GameState
     /// <summary>Gets or sets the shared facts.</summary>
     public WorldFacts World { get; set; } = new();
 
-    /// <summary>Gets or sets the minute of the day, from 360 (6 am) to 1560 (2 am).</summary>
-    public float Minutes { get; set; } = 360;
+    /// <summary>Gets or sets the part of the day, which only changes when the players move on.</summary>
+    public DayPhase Phase { get; set; }
+
+    /// <summary>Gets or sets the minute of the day that stands for the phase (8 am, 2 pm or 8 pm); a minute set is taken as the phase it falls in, which is how older saves told the time.</summary>
+    public float Minutes
+    {
+        get => Phase.Minute;
+        set => Phase = DayPhase.At(value);
+    }
+
+    /// <summary>Gets or sets the seconds the floor traps have been running, which is not worth saving: they start again from rest.</summary>
+    [JsonIgnore]
+    public float TrapSeconds { get; set; }
 
     /// <summary>Gets or sets the bout in the warden's arena.</summary>
     public ArenaState Arena { get; set; } = new();
@@ -86,11 +97,11 @@ internal static class GameStateExtensions
                 || (map.Id == "dunes" && cell == new Cell(35, 6));
 
         /// <summary>Ranks everyone in the latest Anglers' Cup, a player ahead of a neighbor with as many points.</summary>
-        /// <returns>Who stands where, best first; a neighbor's points mount through the day until the judging.</returns>
+        /// <returns>Who stands where, best first; a neighbor's points mount by half with each part of the day until the judging.</returns>
         public IReadOnlyList<(string Id, bool Villager, int Points)> CupStandings()
         {
             WorldFacts world = state.World;
-            float through = world.CupJudged || world.Day != world.CupDay ? 1 : Math.Clamp((state.Minutes - 360) / 720, 0, 1);
+            float through = world.CupJudged || world.Day != world.CupDay ? 1 : (int)state.Phase / 2f;
             return [.. world.CupScores.Select(score => (score.Key, false, score.Value))
                 .Concat(world.CupRivals.Select(rival => (rival.Key, true, (int)(rival.Value * through))))
                 .OrderByDescending(entry => entry.Item3)

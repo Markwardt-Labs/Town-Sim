@@ -51,7 +51,7 @@ internal sealed class BarrowSessionTests(Node testScene) : TestClass(testScene)
         Pump();
         client.State.Maps["barrow1"].ObjectAt(urn).ShouldBeNull();
 
-        game.Services.Days.Advance(game.Context, false);
+        game.Services.Days.Advance(game.Context);
         Pump();
         client.State.Maps.ShouldNotContainKey("barrow1");
     }

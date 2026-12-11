@@ -31,11 +31,11 @@ internal interface IFestivals
     /// <param name="player">Who found it.</param>
     void Found(ISimContext context, PlayerState player);
 
-    /// <summary>Opens a contest, or holds the festival's closing event, once its time has come.</summary>
+    /// <summary>Opens the evening's egg hunt or the pumpkin spirits once the evening has come.</summary>
     /// <param name="context">The game.</param>
     void Update(ISimContext context);
 
-    /// <summary>Holds a closing event still to come, because the day is ending first.</summary>
+    /// <summary>Closes the festival and judges the day's contests as the day ends.</summary>
     /// <param name="context">The game.</param>
     void Conclude(ISimContext context);
 }
@@ -63,15 +63,15 @@ internal sealed class Festivals(ISocial social, ICombat combat, IAnglersCup cup,
 
         string invitation = name switch
         {
-            "Blossom Dance" => "From 18:00, dance with a neighbor who has at least four hearts for you.",
-            "Fishing Derby" => "Land as many fish as you can before 22:00. The best angler wins a prize.",
-            "Harvest Fair" => "From 17:00, hold your finest produce, artisan good or animal good and show it to a neighbor.",
-            "Starlight Feast" => "At 19:00 there is a present for everyone at the table.",
-            "Egg Hunt" => "At 17:00 painted eggs are hidden around the plaza. Whoever finds the most by 21:00 wins.",
-            "Potluck" => "From 17:00, hold a dish and show it to a neighbor to add it to the pot, which is served at 20:00.",
-            "Spirit Night" => "From 19:00 pumpkin spirits come out to play. Whoever sees off the most by midnight wins.",
-            "Lantern Night" => "From 17:00, hold a paper lantern and send it up with a neighbor. After dark, light fireworks on the plaza: with enough together the sky puts on a show.",
-            _ => "From 17:00, hold a present and hand it to a neighbor, and take one home.",
+            "Blossom Dance" => "In the evening, dance with a neighbor who has at least four hearts for you.",
+            "Fishing Derby" => "Land as many fish as you can during the day. The best angler wins a prize when the day ends.",
+            "Harvest Fair" => "In the evening, hold your finest produce, artisan good or animal good and show it to a neighbor.",
+            "Starlight Feast" => "In the evening, everyone at the table gets a present when the day ends.",
+            "Egg Hunt" => "In the evening painted eggs are hidden around the plaza. Whoever finds the most wins when the day ends.",
+            "Potluck" => "In the evening, hold a dish and show it to a neighbor to add it to the pot, which is served when the day ends.",
+            "Spirit Night" => "In the evening pumpkin spirits come out to play. Whoever sees off the most wins when the day ends.",
+            "Lantern Night" => "In the evening, hold a paper lantern and send it up with a neighbor. Light fireworks on the plaza: with enough together the sky puts on a show.",
+            _ => "In the evening, hold a present and hand it to a neighbor, and take one home.",
         };
 
         if (eve)
@@ -91,10 +91,8 @@ internal sealed class Festivals(ISocial social, ICombat combat, IAnglersCup cup,
     {
         foreach (VillagerState villager in context.State.Villagers.Values)
         {
-            bool married = villager.Partner is { } partner && context.State.Players.TryGetValue(partner, out PlayerState? spouse) && spouse.Relationship(villager.Id).Status == RelationshipStatus.Married;
-            villager.Schedule.RemoveAll(entry => entry.Minute >= 1020);
-            villager.Schedule.Add(new ScheduleEntry { Minute = 1020, Place = place, Activity = "celebrating " + context.State.World.Festival });
-            villager.Schedule.Add(new ScheduleEntry { Minute = 1380, Place = married ? "player_home" : "home", Activity = "heading home" });
+            villager.Schedule.RemoveAll(entry => entry.Phase == DayPhase.Evening);
+            villager.Schedule.Add(new ScheduleEntry { Phase = DayPhase.Evening, Place = place, Activity = "celebrating " + context.State.World.Festival });
         }
     }
 
@@ -103,7 +101,7 @@ internal sealed class Festivals(ISocial social, ICombat combat, IAnglersCup cup,
     {
         WorldFacts world = context.State.World;
 
-        if (world.Festival.Length == 0 || world.Attended.Contains(player.Id) || (player.Key is not null && world.Attended.Contains(player.Key)) || context.State.Minutes < 1020)
+        if (world.Festival.Length == 0 || world.Attended.Contains(player.Id) || (player.Key is not null && world.Attended.Contains(player.Key)) || context.State.Phase != DayPhase.Evening)
         {
             return false;
         }
@@ -127,7 +125,7 @@ internal sealed class Festivals(ISocial social, ICombat combat, IAnglersCup cup,
             state.Bubble = "Come, have a bite!";
             context.Announce($"{player.Name} celebrated {world.Festival} with {context.Catalog.Villager(villager)!.Name}.");
         }
-        else if (holiday == "Blossom Dance" && context.State.Minutes >= 1080 && held is not { IsGift: true } && player.Relationship(villager).Hearts >= 4)
+        else if (holiday == "Blossom Dance" && held is not { IsGift: true } && player.Relationship(villager).Hearts >= 4)
         {
             social.Befriend(player, villager, 150);
             state.Bubble = "What a lovely dance!";
@@ -192,7 +190,7 @@ internal sealed class Festivals(ISocial social, ICombat combat, IAnglersCup cup,
         WorldFacts world = context.State.World;
         cup.Caught(context, player, fish, count);
 
-        if (world.Holiday == "Fishing Derby" && !world.FestivalClosed && context.State.Minutes < 1320)
+        if (world.Holiday == "Fishing Derby" && !world.FestivalClosed)
         {
             world.Derby[player.Id] = world.Derby.GetValueOrDefault(player.Id) + count;
             context.Toast(player.Id, $"Derby catch: {world.Derby[player.Id]}");
@@ -214,27 +212,23 @@ internal sealed class Festivals(ISocial social, ICombat combat, IAnglersCup cup,
     /// <inheritdoc />
     public void Update(ISimContext context)
     {
-        cup.Update(context);
         WorldFacts world = context.State.World;
-        float minutes = context.State.Minutes;
         string? holiday = world.Holiday;
 
-        if (!world.FestivalOpened && holiday == "Egg Hunt" && minutes >= 1020)
+        if (world.FestivalOpened || context.State.Phase != DayPhase.Evening)
+        {
+            return;
+        }
+
+        if (holiday == "Egg Hunt")
         {
             world.FestivalOpened = true;
             Hide(context);
         }
-        else if (!world.FestivalOpened && holiday == "Spirit Night" && minutes >= 1140)
+        else if (holiday == "Spirit Night")
         {
             world.FestivalOpened = true;
             Loose(context);
-        }
-
-        int? closing = holiday switch { "Fishing Derby" => 1320, "Starlight Feast" => 1140, "Egg Hunt" => 1260, "Potluck" => 1200, "Spirit Night" => 1440, "Lantern Night" => 1350, _ => null };
-
-        if (closing is { } time && minutes >= time)
-        {
-            Close(context);
         }
     }
 

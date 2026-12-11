@@ -24,6 +24,7 @@ The game saves when a day ends and when you leave through **Save and quit to the
 | Talk, give, harvest, open, enter, sleep | E, X or right click | A |
 | Pick a hotbar slot | 1-9, 0, -, = or mouse wheel | Shoulder buttons |
 | Pack | I or Tab | Y |
+| Move on to the next part of the day (go to bed in the evening), or ask for a little longer | T, or the button on the Pack page | The button on the Pack page |
 | Crafting | R | A at a campfire, furnace or workbench |
 | Build projects | B | Back |
 | Journal | J | Start |
@@ -41,28 +42,26 @@ On the title screen and in a game's menus and talks, a gamepad moves with the D-
 
 ## A day
 
-A day runs from 6:00 to 2:00, which takes 14 minutes. Ten game minutes pass every seven seconds. The world holds still only while every player has a menu or a talk open.
+A day has three parts, morning, afternoon and evening, named in the corner of the screen. There is no clock: a part of the day holds for as long as the players like, until everyone playing is ready to **move on** (T, or the button on the Pack page, which can be pressed again to ask for a little longer). Then the day moves to the next part and everyone gets back a third of their energy and health. In the evening, being ready means going to bed: the day ends and a new morning begins. A bed also works at any time, and the day ends when everyone is asleep (or knocked out, with at least one asleep). Staying up costs nothing. The world's own movement holds still only while every player has a menu or a talk open. What was left on the ground outside the mine and the barrow stays there (up to 60 stacks); a hat left lying is never lost, and one down either turns up on your doorstep.
 
-The day ends when everyone is asleep (or knocked out, with at least one asleep). If it reaches 2:00 first, the settlement pays a tenth of its money, at most 500g, and those still up wake with half their energy. What was left on the ground outside the mine and the barrow stays there (up to 60 stacks); a hat left lying is never lost, and one down either turns up on your doorstep.
-
-The hoe, watering can, axe, pickaxe and war hammer use energy. Restore energy and health by eating (use the item while holding it) or sleeping. With no energy left you walk slowly.
+The hoe, watering can, axe, pickaxe and war hammer use energy. Restore energy and health by eating (use the item while holding it) or sleeping. Running out of energy never slows you down or costs you anything: the tools just wait, and each part of the day that passes gives back a third of your energy and health, while a night's sleep gives back all of it.
 
 ## The sky
 
-Some days or nights something happens overhead, by chance on a clear day, and the clock names it while it shows. It is seen only out of doors.
+Some days something happens overhead, by chance on a clear day, in the part of the day that suits it, and the corner of the screen names it while it shows. It is seen only out of doors, and fades in and out as the day moves on.
 
 | Sky | When | What it does |
 | --- | --- | --- |
-| Falling stars | From 20:00, any season, most often in summer | Star shards land near whoever is out, up to six lying in a place, to be picked up. A few are left on the farm the next morning, and all are gone the morning after |
-| Aurora | From 20:00 on some winter nights | Farmers out of doors regain 3 energy every ten minutes |
-| Rainbow | Until 18:00, on a clear day after rain or a storm, never in winter | Fish fight less, and wild finds sometimes come double |
-| Morning mist | Until 11:00 on some spring and fall days | Fish bite sooner |
+| Falling stars | The evening, any season, most often in summer | Five star shards land near whoever is out as the evening begins, up to six lying in a place, to be picked up. A few are left on the farm the next morning, and all are gone the morning after |
+| Aurora | The evening of some winter days | Each farmer who is out of doors under it is rested once, with 20 energy |
+| Rainbow | The afternoon of a clear day after rain or a storm, never in winter | Fish fight less, and wild finds sometimes come double |
+| Morning mist | The morning of some spring and fall days | Fish bite sooner |
 
-Star shards sell, count in the collection and make fine presents. With Ione living here, a workbench can turn them into a **star lamp** (2 shards, 1 iron bar, 10 wood), which lights up at night, or a **star ring** (3 shards, 1 gold bar). Ask Ione in a talk what the sky holds tonight and tomorrow, or look through a placed **telescope** to learn about tomorrow.
+Star shards sell, count in the collection and make fine presents. With Ione living here, a workbench can turn them into a **star lamp** (2 shards, 1 iron bar, 10 wood), which lights up in the evening, or a **star ring** (3 shards, 1 gold bar). Ask Ione in a talk what the sky holds this evening and tomorrow, or look through a placed **telescope** to learn about tomorrow.
 
 ## Farming, gathering and fishing
 
-- Crops grow only on days they are watered, and die when a season begins that they do not grow in. Seasons last 28 days. Sunfruit, a summer crop of 12 days whose seeds only the caravan stall sells, makes the dearest wine and jam. Strawberries, tomatoes, peppers, blueberries, corn, eggplants, cranberries, grapes, coffee, hops, lavender and cucumbers keep producing. Wheat, corn, rice, oats (spring) and rye (winter) are the grains a mill grinds.
+- Crops grow only on days they are watered, and rest, without growing or dying, once a season begins that they do not grow in. Seasons last 28 days. Sunfruit, a summer crop of 12 days whose seeds only the caravan stall sells, makes the dearest wine and jam. Strawberries, tomatoes, peppers, blueberries, corn, eggplants, cranberries, grapes, coffee, hops, lavender and cucumbers keep producing. Wheat, corn, rice, oats (spring) and rye (winter) are the grains a mill grinds.
 - A three by three square of ripe, not yet picked cauliflowers, melons or pumpkins, all of one kind, has a one in ten chance each night of growing into one giant crop (one in four if all nine are fertilized), in the greenhouse too. Chop it down with an axe, a better one in fewer swings, for 15 to 21 of the crop. A building going up over one brings the whole of it up, leaving 15.
 - Flowers cross. When two certain kinds are both in bloom on tiles that share a side, there is a one in five chance each night that a rarer flower comes up, ripe, on a bare tilled tile beside either of them, one a night on the farm and one in the greenhouse at most. It has no seed, so growing the pair is the only way to get it. The journal lists those raised and the season of the rest.
 
@@ -73,7 +72,7 @@ Star shards sell, count in the collection and make fine presents. With Ione livi
 | Starburst Poppy | Poppy and aster | Summer | 260g |
 | Moonlit Aster | Aster and pansy | Fall | 300g |
 
-- Crossing needs room, so leave some tilled soil bare beside the pair (outside, an empty bed may grass over overnight) and let the blooms stand: a harvest golem gathers them only after their night. Sprinklers keep the beds growing but cannot stand on the bare tile. The greenhouse crosses any pair in any season and keeps its bare beds. Crows can eat a new flower like any plant, and flowers never grow giant.
+- Crossing needs room, so leave some tilled soil bare beside the pair and let the blooms stand: a harvest golem gathers them only after their night. Sprinklers keep the beds growing but cannot stand on the bare tile. The greenhouse crosses any pair in any season and keeps its bare beds. Flowers never grow giant.
 - Fertilizer, used on tilled soil, gives a watered plant a one in three chance each night of an extra day's growth until the crop is gone. Marigold sells it and teaches the recipe.
 - Two more things work on tilled soil, also sold and taught by Marigold. Mulch leaves ground that was damp one day still damp the next as often as not. Bone meal brings an unripe crop a day further on, once for each planting.
 - A felled oak or pine sometimes drops an acorn or a pinecone. Use it on settlement grass or dirt to sow that tree, which comes up in four days, ready for a tapper or the axe.
@@ -89,11 +88,11 @@ Star shards sell, count in the collection and make fine presents. With Ione livi
 
 ## Wildlife
 
-Birds and rabbits on the farm and in the forest, birds on Frostpeak, frogs by the river and marsh, gulls on the coast, parrots and gulls on Gull Isle and lizards in the dry places go about their business and make off when you walk up. Birds roost after dark, and frogs and lizards sleep through winter, except the volcano's lizards. They are only to look at.
+Birds and rabbits on the farm and in the forest, birds on Frostpeak, frogs by the river and marsh, gulls on the coast, parrots and gulls on Gull Isle and lizards in the dry places go about their business and make off when you walk up. Birds roost in the evening, and frogs and lizards sleep through winter, except the volcano's lizards. They are only to look at.
 
 ## Insects
 
-Swing a bug net (Marigold sells it) at an insect to catch it. Walking close sends it flying, so swing from a step away. Which of the 18 kinds are out depends on the season, hour and area, and rain or storms keep them away outside the mine. Each area (the whole mine counting as one) gives about ten catches' worth a day (a ladybug uses one share and every 50g of an insect's worth another, so the dearest are few), and nobody is sold a second net or bow. The journal's field guide shows where and when each is found, naming those you have caught. Netting raises Foraging, and insects can be sold or given as gifts.
+Swing a bug net (Marigold sells it) at an insect to catch it. Walking close sends it flying, so swing from a step away. Which of the 18 kinds are out depends on the season, the part of the day and the area, and rain or storms keep them away outside the mine. They are out as soon as a part of the day begins and stay until it ends. Each area (the whole mine counting as one) gives about ten catches' worth a day (a ladybug uses one share and every 50g of an insect's worth another, so the dearest are few), and nobody is sold a second net or bow. The journal's field guide shows where and when each is found, naming those you have caught. Netting raises Foraging, and insects can be sold or given as gifts.
 
 ## Snow and sand
 
@@ -109,9 +108,9 @@ A snowman stands as long as snow lies under it, so one on grass melts when winte
 
 Anyone can make a **bird feeder** at a workbench (10 wood, 5 fiber). Put one down anywhere out of doors and fill it by holding food and interacting: up to 10 of one kind at a time, with birdseed (Marigold sells it, 8g) or whatever else birds eat, such as sunflowers, corn, wheat, oats, berries, honey, nuts, fruit, shells, or eggs for the owl. Interacting with an empty hand tells what is left, and taking the feeder up gives its food back.
 
-While a farmer is on the map, every so often a bird that fits the place, season, hour and food comes to a feeder with food in it, using up one helping, and stays about an hour and a half. Interact to **watch** it, once each, to get a feather (three from the rarer kinds) and a little foraging practice. The first watch of each kind is announced, and the journal lists all 16, with where, when and what each eats once seen and a hint until then. Shy birds (the robin and bluebird) only come when a bird bath stands within 5 tiles of the feeder. Only 12 visit between you in a day, and the night sends them all off.
+While a farmer is on the map, every so often a bird that fits the place, season, part of the day and food comes to a feeder with food in it, using up one helping, and stays until the day moves on. Interact to **watch** it, once each, to get a feather (three from the rarer kinds) and a little foraging practice. The first watch of each kind is announced, and the journal lists all 16, with where, when and what each eats once seen and a hint until then. Shy birds (the robin and bluebird) only come when a bird bath stands within 5 tiles of the feeder. Only 12 visit between you in a day, and the day moving on sends them all off.
 
-There are birds for the farm and forest (sparrow, robin, chickadee, goldfinch, cardinal, blue jay, bluebird, hummingbird, oriole, waxwing and woodpecker), the highlands and Frostpeak (snow bunting), the coast and Gull Isle (gull), Gull Isle (parrot), the Dunes (roadrunner) and, after dark, the barn owl. Watching every kind and 60 visitors are achievements. 12 feathers and 10 fiber make a **feathered cap** at a workbench.
+There are birds for the farm and forest (sparrow, robin, chickadee, goldfinch, cardinal, blue jay, bluebird, hummingbird, oriole, waxwing and woodpecker), the highlands and Frostpeak (snow bunting), the coast and Gull Isle (gull), Gull Isle (parrot), the Dunes (roadrunner) and, in the evening, the barn owl. Watching every kind and 60 visitors are achievements. 12 feathers and 10 fiber make a **feathered cap** at a workbench.
 
 ## Dyes and weaving
 
@@ -121,7 +120,7 @@ A **dye vat** (20 wood, 10 stone, 2 copper bars, taught by Teasel, who also sell
 
 Teasel teaches, at a workbench, four decorations made of linen: a **woven rug** (4 bolts, walkable), a **flag garland** (2 bolts, 5 fiber), a **pennant** (2 bolts, 6 wood) and a **dress form** (1 cloth, 2 bolts, 10 wood). They are cream as made. Hold a dye and interact to colour one, using up the dye; anyone can recolour it, and taking a dyed one up gives its dye back. The same dyes colour clothes: once a colour has been made, **Change outfit** on the pack page steps through it and back to the clothes as they came, for that player alone, and everyone sees it.
 
-Each 4th day of a week (the 4th, 11th and so on) the **sewing circle** may post a commission once Teasel lives here: dye for the whole settlement to bring, in a talk with Teasel (**Sewing circle** button), within seven days. It asks for 4 plus 2 for each farmer playing, or, for a rare colour, 2 plus 1 for each; a rare colour is asked only after its flower has been cross-bred. When it is full the settlement is paid twice the dye's price for each, everyone playing warms to Teasel, and a decoration comes by mail. If time runs out, what was brought is paid for at its sale price.
+Each 4th day of a week (the 4th, 11th and so on) the **sewing circle** may post a commission once Teasel lives here: dye for the whole settlement to bring, in a talk with Teasel (**Sewing circle** button), whenever suits, since it stays up until it is filled. It asks for 4 plus 2 for each farmer playing, or, for a rare colour, 2 plus 1 for each; a rare colour is asked only after its flower has been cross-bred. When it is full the settlement is paid twice the dye's price for each, everyone playing warms to Teasel, and a decoration comes by mail.
 
 ## Landscaping
 
@@ -144,7 +143,7 @@ Fourteen pieces dress a farm, all placed like other decorations (an axe or picka
 | Sundial | 15 stone, 1 iron bar, at a workbench | Ione |
 | String lights (4) | 1 copper bar, 4 fiber, at a workbench | Tamsin |
 
-Orrin also sells gravel paths and stone walls. The stone lantern and string lights glow at night. Nothing here sells for more than its materials.
+Orrin also sells gravel paths and stone walls. The stone lantern and string lights glow in the evening. Nothing here sells for more than its materials.
 
 ## Pottery
 
@@ -168,7 +167,7 @@ Once Hazel lives here, Rowan can build a coop and a barn, each holding six anima
 
 - On sunny days outside winter they graze. Otherwise each eats one hay from the store, which coop and barn share: hold hay and interact with either door (interact empty handed to see the count). Hazel sells hay and teaches the recipe.
 - A pig roots its truffles out of doors, so a day it eats hay brings no truffle closer.
-- A hungry animal makes no progress and trusts you less. Petting once a day builds trust, and a very fond chicken or cow gives large eggs or milk half the time.
+- An animal with nothing to eat simply waits and makes no progress; it never loses trust or goes without its goods, which stay ready until you collect them. Petting once a day builds trust, and a very fond chicken or cow gives large eggs or milk half the time.
 - Interact with an animal to collect what it has ready, or to pet it.
 
 Tamsin teaches most machines (the cask among them), Marigold the compost bin, Elowen the mushroom log and Finn the crab pot, fish smoker and fish pond, all built at a workbench. Tamsin also sells preserves jars, and kegs once the settlement is a village; Finn sells crab pots. Hold an ingredient and interact to load one, then interact again when its product floats above it. A loaded machine cannot be picked up, but a bee house, tapper, mushroom log or fish pond can once anything it has ready is collected.
@@ -195,13 +194,13 @@ Tamsin teaches most machines (the cask among them), Marigold the compost bin, El
 | Fish pond | A fish, put in once, into its roe again and again; it stays until the pond is picked up. Set it on open ground | 2, or 3 for harder fish |
 | Cask | Wine, cheese, goat cheese, ale or pale ale into an aged one worth twice as much | 7 |
 
-Marigold sells fruit saplings (orange, pomegranate, lemon and olive only in a hamlet or larger). Plant one on settlement grass or dirt with no tree on the eight tiles around it. It matures in 6 days, then bears a fruit a day, up to three, in its season: cherry and apricot in spring, peach, orange and plum in summer, apple, olive and pomegranate in fall, lemon in winter, and the tea bush in spring, summer and fall. Unpicked fruit is lost when the season ends. The axe fells it.
+Marigold sells fruit saplings (orange, pomegranate, lemon and olive only in a hamlet or larger). Plant one on settlement grass or dirt with no tree on the eight tiles around it. It matures in 6 days, then bears a fruit a day, up to three, in its season: cherry and apricot in spring, peach, orange and plum in summer, apple, olive and pomegranate in fall, lemon in winter, and the tea bush in spring, summer and fall. Unpicked fruit stays on the tree until it is picked, even after the season ends. The axe fells it.
 
 ## Slimes
 
 Slimes can be caught alive and kept. A **slime jar** is made at a workbench (5 stone, 3 sap, 3 copper ore), and Odile sells them. Hold it and use it on a wild slime that is worn down to half its health, or dozing from a song. While you carry an empty jar you pull your sword, spear or hammer blows: a lively slime is left on its last drop instead of falling to one stroke (arrows, bombs, pets and friends do not hold back). A jarred slime is never sold or given as a present, and counts as no kill.
 
-Once Hazel lives here, Rowan can build the **slime hutch** west of the tavern, with room for eight slimes in the pen below it. Let a jarred slime go there (use the jar in the pen, or interact with the door while holding it); you get your jar back. Using an empty jar on a kept slime takes it up again, once you have collected what it has ready. Each slime eats one fiber a night from the trough: hold fiber and interact with the door to fill it (interact empty handed to see how things stand). A fed slime leaves its jelly for you to collect by interacting with it; a hungry one makes no progress.
+Once Hazel lives here, Rowan can build the **slime hutch** west of the tavern, with room for eight slimes in the pen below it. Let a jarred slime go there (use the jar in the pen, or interact with the door while holding it); you get your jar back. Using an empty jar on a kept slime takes it up again, once you have collected what it has ready. Each slime eats one fiber a night from the trough: hold fiber and interact with the door to fill it (interact empty handed to see how things stand). A fed slime leaves its jelly for you to collect by interacting with it; one with no fiber waits, losing nothing, until the trough is filled.
 
 | Slime | Comes from | Gives |
 | --- | --- | --- |
@@ -220,7 +219,7 @@ Jellies can be sold, given as presents and tried in the cauldron (pearl and pris
 
 ## The farm stand
 
-Once Marigold has moved in, a farm stand can be crafted at a workbench (40 wood, 12 fiber). It can only be placed on the farm; interact to set out up to 12 stacks. From 10:00 to 18:00 one neighbor drops by each hour, each of them once a day, and buys up to three of one thing, paying into the shared money. They take something they like or love if there is one, and otherwise anything they do not dislike. They buy crops, fruit and other forage, fish, animal and artisan goods and food, for 130% of what shipping pays without your perks (150% for something they are fond of, which also warms the friendship a little). They never pay more than getting the same from a neighbor's shop, the caravan stall or the travelling merchant would cost. Nobody shops in a storm, and neither does a neighbor sitting at the supper. More stands bring no more customers.
+Once Marigold has moved in, a farm stand can be crafted at a workbench (40 wood, 12 fiber). It can only be placed on the farm; interact to set out up to 12 stacks. In the afternoon and again in the evening one neighbor drops by, each of them once a day, and buys up to three of one thing, paying into the shared money. They take something they like or love if there is one, and otherwise anything they do not dislike. They buy crops, fruit and other forage, fish, animal and artisan goods and food, for 130% of what shipping pays without your perks (150% for something they are fond of, which also warms the friendship a little). They never pay more than getting the same from a neighbor's shop, the caravan stall or the travelling merchant would cost. Nobody shops in a storm, and neither does a neighbor sitting at the supper. More stands bring no more customers.
 
 ## The harvest golem
 
@@ -236,12 +235,12 @@ Tamsin teaches three more things to build at a workbench.
 
 ## Pets
 
-Wren keeps five pets, one of each for the settlement. Pet each once a day to make it fonder; interact again to have it follow you or run home. A very fond pet sometimes leaves a present on the doorstep.
+Wren keeps five pets, one of each for the settlement. Pet each once a day to make it fonder; interact again to have it follow you or run home. One that stays home waits on the porch in the morning, spends the afternoon at a place it likes (the farm, the well, the plaza or the pond) and is back on the porch for the evening. A very fond pet sometimes leaves a present on the doorstep.
 
 | Pet | Price | What it does |
 | --- | --- | --- |
 | Dog | 1500g | Once very fond, goes for monsters near whoever it follows |
-| Cat | 1000g | Once friendly, keeps the crows off the farm |
+| Cat | 1000g | Once friendly, leaves fish on the doorstep |
 | Rabbit | 800g | Once very fond, noses out wild food while you walk outdoors with it, up to three times a day |
 | Parrot | 2000g | Once very fond, greets each neighbor you bring it to once a day, who warms to you |
 | Turtle | 1200g | Once very fond, makes fish fight less for whoever it follows |
@@ -270,7 +269,7 @@ Each player has six skills, levels 0 to 10, raised by doing and listed in the jo
 
 Juniper, Finn, Marigold and Hazel teach more dishes, among them ratatouille, melon sorbet and the four newest in the table below. What the mill grinds is baked into oat cookies (Marigold), cornbread (Hazel), rye bread (Orrin) and poppy seed cake, honey rice cakes and yam pie (Juniper, who also teaches the cucumber sandwich).
 
-Some meals also give a boost for three game hours, one at a time, shown under the clock. More of a boost already running never cuts it short.
+Some meals also give a boost that lasts the rest of the current part of the day and the next (to the end of the day when taken after the morning), one at a time, shown under the date. More of a boost already running never cuts it short.
 
 | Boost | Meals | Effect |
 | --- | --- | --- |
@@ -281,16 +280,16 @@ Some meals also give a boost for three game hours, one at a time, shown under th
 
 ## The supper service
 
-Once the tavern stands and Juniper lives there, anyone can open a supper once a day between 17:00 and 22:00, with the button at the top of Juniper's counter (interact with the tavern door). Friends join through the same door while it runs, and nothing can be placed or swung inside, though the hearth cooks like any fireplace. There is no supper on a festival day. If Juniper is out walking with someone, opening the supper sends her home to cook.
+Once the tavern stands and Juniper lives there, anyone can open a supper once a day, in the evening, with the button at the top of Juniper's counter (interact with the tavern door). Friends join through the same door while it runs, and nothing can be placed or swung inside, though the hearth cooks like any fireplace. There is no supper on a festival day. If Juniper is out walking with someone, opening the supper sends her home to cook.
 
-Diners take seats, each with a card over their head showing the dish they want and a bar for their patience. Cook, carry the dishes in your pack and interact with a diner to serve; the card turns green when you hold what they want. The board of fare is chalked up each morning from food the settlement can come by, shown at the counter and in the journal, so there is time to cook ahead. Residents (but not one walking with you) and passing travellers dine, and a resident you serve warms to you. While they are at table they can only be served, not chatted to.
+Diners take seats, each with a card over their head showing the dish they want. They wait as long as it takes, nobody leaves unserved or cross, and dishes can be served in any order and at your own pace. Cook, carry the dishes in your pack and interact with a diner to serve; the card turns green when you hold what they want. The board of fare is chalked up each morning from food the settlement can come by, shown at the counter and in the journal, so there is time to cook ahead. Residents (but not one walking with you) and passing travellers dine, and a resident you serve warms to you. While they are at table they can only be served, not chatted to.
 
-- A dish pays what selling it would, plus a tip: more for a finer dish, for quick service and for a streak with nobody walking out.
+- A dish pays what selling it would, plus a tip: more for a finer dish, for a dish the diner loves and for each dish served earlier in the night.
 - Tips come from a jar that fills once a night (120g at first, 420g at the best, plus 40g for each extra player in the room). A dish that a shop or cart sells ready, or the makings of, never pays more than that costs.
-- A first supper has six diners and each rank adds two; every extra player in the room adds three, brings them in faster and shortens their patience a little.
-- Nobody comes in after 1:00. With no player in the room for half a minute, Juniper calls last orders, and the day's end closes up too.
+- A first supper has six diners and each rank adds two; every extra player in the room adds three and brings them in faster.
+- With no player in the room the service simply holds still and carries on when someone is back; the day's end closes up, and anyone not yet fed goes home.
 
-Each diner fed earns the tavern renown, two if served while more than half their patience is left.
+Each diner fed earns the tavern renown, two a dish. A night is flawless, and counts for the achievement, when every diner who came was fed and none was given a dish they dislike (a diner is never asked to wait for it).
 
 | Rank | Renown | Reward |
 | --- | --- | --- |
@@ -309,9 +308,18 @@ Great deeds earn each farmer sunpetals, and each is 12 more energy and 5 more he
 
 Swing a sword, spear or war hammer at monsters, or shoot them with the bow. Sable's spear reaches farther but only straight ahead. Bram's war hammer hits hard all around, but slowly and for energy. Neither can be upgraded. The khopesh, made from what the barrow's king leaves, hits harder than any of them in a wide sweep. A shot uses one arrow and no energy, flies about eight tiles toward the mouse pointer (straight ahead with keys, a gamepad or a point right beside you) and is stopped by walls, buildings, trees and rock. Sable sells the bow and arrows, ten at a time, and teaches how to make ten from 2 wood and 1 stone.
 
-At zero health you are knocked down for 25 seconds, and another player can help you up by interacting beside you. Otherwise you wake at home and pay a tenth of the money, at most 300g, also when the day ends with the others asleep. When everyone playing is down, which is at once when you play alone, there is no wait.
+At zero health you are knocked down for 25 seconds, and another player can help you up by interacting beside you, which puts you back on your feet with half your health. Otherwise you wake at home with half your health and nothing lost: no fee, no dropped items, no undone progress. When everyone playing is down, which is at once when you play alone, there is no wait.
 
-The mine goes down floor by floor: breaking rocks uncovers ladders. Copper is found on every floor, iron from floor 4, gold from floor 8 and crystal from floor 10. Rocks sometimes hide gems, more often deeper down: emeralds from floor 4, rubies from 8, diamonds from 10. Entering again starts at the last multiple of five the settlement has reached. Floors 5, 10, 15 and so on hold a treasure chest, which is full again a week after it is opened. Below floor 10 the rock changes, gold and crystal are plentiful, and the monsters are ember slimes, deep shades, spiders and ghosts. A cave wyrm lairs on floor 15, 30 and every fifteenth floor, and returns a week after it falls.
+Fighting is meant to be neither a chore nor a test of nerves: nothing is timed against you, and losing a fight only sends you home. A few rules keep it fair:
+
+- Every monster is slower than you (up to 3.2 tiles a second against your 5), so walking away always works. A hit also protects you for one second, so a monster can hurt you at most once a second however many there are.
+- A blow staggers and pushes back an ordinary monster, so careful swinging keeps most single fights short and cheap. The great beasts (the golem, yeti, reef shark, cave wyrm, Barrow King, and the arena's brutes and champions) are neither pushed far nor staggered, so those fights are won with food in the pack and a little stepping back.
+- Health comes back in plenty: a third of it each time the day moves on, all of it from a night's sleep, 20 to 100 from a meal, soaking in warm water, and a friend's hand when you fall. Health itself grows with combat level, sunpetals, the guardian perk and the heart boon, and boots, rings, brews and companions turn blows aside.
+- Each other player present makes every monster three quarters sturdier but not harder hitting, so a group shares the blows and the fights stay about as long as when alone.
+- Played with scripted fighters against the real rules (the balance tests keep this true), the feel is: with the starting sword a slime, bat or crab costs a little health and a boar a good deal, while three boars at once knock a careless player down but not one who eats or backs away; with an iron sword, combat level 5 and leather boots ordinary monsters cost a few per cent of your health and groups still bite; in the best gear ordinary monsters fall in one to three blows, and only groups of the tougher kinds, deep mine floors and the great bosses still hurt. A boss wants preparation, not just courage: a farmer in iron gear with food beats the golem, yeti, reef shark and lava salamander alone, and the cave wyrm and the Barrow King want better.
+
+
+The mine goes down floor by floor: breaking rocks uncovers ladders. Copper is found on every floor, iron from floor 4, gold from floor 8 and crystal from floor 10. Rocks sometimes hide gems, more often deeper down: emeralds from floor 4, rubies from 8, diamonds from 10. Entering again starts at the last multiple of five the settlement has reached. Floors 5, 10, 15 and so on hold a treasure chest, which is full again a week after it is opened. Skeletons first appear on floor 3, ember slimes join them on floor 11 and, with deep shades, take over from floor 13; from floor 20 magma slimes and cinder bats come too and a floor holds ten monsters instead of eight. Below floor 10 the rock changes and gold and crystal are plentiful, and every monster grows 3% sturdier and hits 2% harder for each floor below the tenth, so a floor 30 monster has 60% more health and hits 40% harder than its kin on floor 10, and one on floor 60 has 150% more and hits twice as hard. The harder floors are a slope, not a wall. A cave wyrm lairs on floor 15, 30 and every fifteenth floor, and returns a week after it falls.
 
 Geodes turn up when rocks and ore are broken in the highlands, on Frostpeak, on the volcano and from mine floor 6 down. Hold one and interact with Orrin to have it cracked for 25g: inside is a gem, ore, coal, crystal or a relic. Orrin takes a held geode to crack, never as a gift.
 
@@ -324,17 +332,17 @@ Some floors, from the second down and never a fifth one, are not like the others
 
 Bombs (made from Bram's recipe, or bought from him) are set down by using one, outdoors, in the mine or in the barrow, and go off two seconds later. The blast breaks rocks, ore, weeds, bushes and urns, hurts monsters badly and also hurts players who stand close. Nothing built or planted is damaged.
 
-Until a warden lives in the settlement, slimes creep in after 20:00 from the second day.
+Until a warden lives in the settlement, a slime or two (never more than two a night) wander in during the evening from the second day, except on a festival day.
 
 ## The warden's arena
 
 Once Sable lives here, the gate by the forest road lets you onto her sand. The way back out is at the bottom.
 
-- **Strike the gong** to start a bout. Waves come out of the gates, each harder than the last and bigger the more of you there are, and every fifth is led by a champion. A wave won gives everyone still standing a little health back, and 20 seconds to breathe; the gong calls the next one early.
+- **Strike the gong** to start a bout. Waves come out of the gates, each harder than the last and bigger the more of you there are (each fighter beyond the first brings two more beasts, each three quarters sturdier), and every fifth is led by a champion. A wave won gives everyone still standing a little health back, and the next wave waits for as long as you like: strike the gong when you are ready.
 - **The pot** grows with each wave won (40g, 60g, 80g and so on, more for a champion's). Open the strongbox between waves to pay it into the shared money and end the bout. It is at risk only while a wave is on: **if nobody is left standing mid-wave, the whole pot is lost**.
 - **Being knocked down costs nothing here.** A friend can help you up; otherwise Sable's lads carry you out to the gate after the usual 25 seconds, or at once if everyone is down, with half your health and no fee.
 - If the last farmer walks out or disconnects between waves, the pot is paid. Mid-wave that counts as falling: the pot survives only while someone fights on. A day that ends during a bout pays it, mid-wave or not, and a saved game loads with the bout over, paid only if it was saved between waves.
-- Sable's purse holds **1500g a day** for the whole settlement. Once it is spent, bouts are for the record and give no money or combat practice. Practice also stops once 1500g of prizes has been won in a day, taken or lost. No bout starts after midnight.
+- Sable's purse holds **1500g a day** for the whole settlement. Once it is spent, bouts are for the record and give no money or combat practice. Practice also stops once 1500g of prizes has been won in a day, taken or lost.
 - Her beasts leave no drops and count toward no tally or bounty, they cannot be jarred, and nothing can be placed on the sand.
 
 | Reached | Reward |
@@ -351,7 +359,7 @@ Once the buried caravan road is open and Cassius lives here, Cassius can unseal 
 
 The barrow is ten floors of sandstone rooms and passages, laid out afresh each day, all but the last with a stair down in a far room. Entering again starts at floor 5 once anyone has reached it. The stair up beside where you arrive leads back to the Dunes.
 
-- **Traps**: spikes, and from floor 3 flame vents, rise and fall in turn and show themselves a moment before. They hurt only while up, and never the wearer of a scarab ring.
+- **Traps**: spikes, and from floor 3 flame vents, rise and fall in turn by the second, and show themselves for a couple of seconds before they spring, so a crossing is easy to time. They hurt only while up, and never the wearer of a scarab ring.
 - **Urns** break to any blade, axe or pickaxe, a blast, or just interacting. They hold coal, bone, shells, linen, a gem, an ancient coin or nothing, and now and then a spirit.
 - **The dead**: barrow mummies (old linen), scarab swarms (scarab shells) and, from floor 4, urn spirits (spirit ash).
 - **Chests**: floor 5 holds one, full again a week after it is opened.
@@ -404,11 +412,11 @@ Digging disturbed ground or hauling up a sunken chest sometimes brings up a trea
 
 ## Crafting and upgrades
 
-Press R to craft, with **x5** to make up to five batches at once. Bread, salad, other food and potions need a campfire or fireplace nearby (one stands beside your tent). Metal bars need a furnace nearby, and the bench, sprinkler, scarecrow, furnace, machines, great sprinkler, auto petter, rings and decorations (flower pot, flower bed, hay bale, garden gnome, lamp post, bird bath, signpost, starting post, display pedestal) need a workbench. Villagers teach further recipes. A lamp post lights up at night.
+Press R to craft, with **x5** to make up to five batches at once. Bread, salad, other food and potions need a campfire or fireplace nearby (one stands beside your tent). Metal bars need a furnace nearby, and the bench, sprinkler, scarecrow, furnace, machines, great sprinkler, auto petter, rings and decorations (flower pot, flower bed, hay bale, garden gnome, lamp post, bird bath, signpost, starting post, display pedestal) need a workbench. Villagers teach further recipes. A lamp post lights up in the evening.
 
-There are 12 pieces of furniture to buy from villagers and place indoors or out: armchair, dining table, bookshelf, floor lamp, red rug, potted fern, painting on an easel, grandfather clock, piano, aquarium, globe and banner. The floor lamp lights up at night and the rug can be walked over; anything solid needs a spot nobody is standing on. Nothing solid, trees included, can go right in front of a door or where a way from another area comes out. Trade runs bring home three rarer pieces: a silk rug, a brass lamp and a carved screen. Samira teaches how to hang a woven tapestry from alpaca cloth and wood at a workbench. Lark sells a music stand, a lute, a music box and a harp, and teaches a hand drum (15 wood, 2 boar hide) and a wind chime (1 copper bar, 3 shells), both made at a workbench.
+There are 12 pieces of furniture to buy from villagers and place indoors or out: armchair, dining table, bookshelf, floor lamp, red rug, potted fern, painting on an easel, grandfather clock, piano, aquarium, globe and banner. The floor lamp lights up in the evening and the rug can be walked over; anything solid needs a spot nobody is standing on. Nothing solid, trees included, can go right in front of a door or where a way from another area comes out. Trade runs bring home three rarer pieces: a silk rug, a brass lamp and a carved screen. Samira teaches how to hang a woven tapestry from alpaca cloth and wood at a workbench. Lark sells a music stand, a lute, a music box and a harp, and teaches a hand drum (15 wood, 2 boar hide) and a wind chime (1 copper bar, 3 shells), both made at a workbench.
 
-Once 12 or more planted crops stand unguarded, crows may eat one overnight. A scarecrow protects everything within four tiles.
+Nothing eats or spoils a planted crop, and an empty bed stays tilled. A scarecrow is a decoration to stand at the end of the rows. A crop outside its season simply rests where it stands, without growing, and carries on when its season returns (indoors every crop is in season).
 
 The blacksmith's shop upgrades tools: copper for 5 copper bars and 500g, then iron for 5 iron bars and 2000g, then gold for 5 gold bars and 5000g. Better tools cost less energy, the axe, pickaxe and sword hit harder, the hoe and watering can work a longer row and the rod makes fish easier. Nobody is sold a tool they already carry, upgraded or not.
 
@@ -422,8 +430,8 @@ Bram teaches rings, each a gem set in a metal bar. Wear one from the pack; only 
 | Emerald | You walk faster |
 | Diamond | 10% better chance of a double harvest, double forage, extra ore and an extra serving |
 | Scarab | Barrow traps cannot hurt you |
-| Star | 2 energy comes back every ten minutes after 20:00 |
-| Pearl | Air under the sea lasts half as long again |
+| Star | 10 energy comes back as each evening begins |
+| Pearl | Swimming under the sea is almost as quick as walking |
 | Fire opal | Quenching lava costs no extra energy |
 
 Ione teaches the star ring, made from fallen stars. Cassius teaches the scarab ring (10 scarab shells, 1 gold bar) and the khopesh (1 king's seal, 2 gold bars, 3 spirit ash), both made at a workbench. Bram also teaches the fire opal ring (2 fire opals, 1 gold bar).
@@ -486,6 +494,8 @@ Beside it, **Change floor** and **Change walls** step through six floors and six
 
 A villager is noticed on the first morning after their condition is met and moves in the morning after that, one a day at most. With the AI on, it may welcome them sooner. The journal shows a hint for each one still to come.
 
+Villagers live by the parts of the day. Each has a place or two for the morning, the afternoon and the evening, suited to who they are: the carpenter is at the workshop, then measuring up on the plaza or choosing timber at the forest edge, then at the tavern or at home; the rancher is with her animals from the first feed to the last; the astronomer sleeps in and is up for the stars. A villager with two places for a part of the day drifts from one to the other every 40 to 90 seconds, in the same order on every screen. When the day moves on they walk to their next place. Rain, storms and snow keep everyone home, with the evening at the tavern once it is built; on a festival the whole village spends the evening on the plaza. A spouse spends the morning and the end of the evening in your home. Shops are open in every part of the day, and what a villager says to you depends on the part of the day and the weather.
+
 | Villager | Birthday | Moves in when | Brings |
 | --- | --- | --- | --- |
 | Rowan, carpenter | Fall 6 | 20 wood has been chopped | Building projects, the broken bridge and the fallen log, bench and bird bath recipes, wood, stone, fences and furniture |
@@ -510,7 +520,7 @@ A villager is noticed on the first morning after their condition is met and move
 
 At 2 and at 7 hearts a villager has something to tell you that they only tell friends, the next time you talk. Of the two answers offered, one means more to them than the other; typing something else just carries on the talk. The journal counts what each has told you.
 
-Talk to a villager to chat, ask what they need, or type anything. **Browse wares** opens their shop. Some goods appear only once the settlement has grown. You can walk into a villager's home before 21:00, or at any hour once they are a close friend.
+Talk to a villager to chat, ask what they need, or type anything. **Browse wares** opens their shop. Some goods appear only once the settlement has grown. You can walk into a villager's home in the morning or the afternoon, or at any time once they are a close friend.
 
 ## Songs
 
@@ -519,7 +529,7 @@ Lark teaches songs to friends, one a talk, as each farmer's own hearts allow. Pl
 | Song | Hearts | What it does |
 | --- | --- | --- |
 | Homeward Tune | 1 | Carries you home |
-| Strider's Reel | 2 | You walk faster for three game hours, without adding to a meal's quicker feet |
+| Strider's Reel | 2 | You walk faster for the rest of this part of the day and the next, without adding to a meal's quicker feet |
 | Furrow Song | 3 | Waters the thirsty crops up to five tiles around you |
 | Cradle Lullaby | 4 | Monsters within six tiles doze for 8 seconds, the great ones for 3 |
 | Herding Call | 6 | On the farm, pets every animal not yet petted, and the pets there |
@@ -531,15 +541,15 @@ Odile sells a **cauldron**, and teaches how to make one (2 iron bars and 20 ston
 
 A true mix makes a brew, and the first bottling of each enters the settlement's **brew book** in the journal, which everyone shares. Any other mix makes only a murky draught, good for a little energy: its gems come back, and the cauldron remembers it and warns you next time. The book gives a riddle for each brew still unfound, and Odile names one part of it once you are close enough to them.
 
-Drink a brew from your pack. It lasts six game hours or until bed, only one holds at a time, and none can be sold.
+Drink a brew from your pack. It lasts the rest of this part of the day and the next (to the end of the day, in the evening or with Odile along), only one holds at a time, and none can be sold.
 
 | Brew | While it lasts |
 | --- | --- |
-| Wellspring Cordial | 3 energy back every ten game minutes |
+| Wellspring Cordial | 40 energy back each time the day moves on while it lasts |
 | Quicksilver Tonic | You walk much faster, without adding to a meal's or song's quicker feet |
 | Stoneskin Brew | Blows hurt 30% less |
 | Lure Philtre | Fish bite twice as soon |
-| Gillwater | A breath lasts twice as long under the sea |
+| Gillwater | Swimming under the sea is almost as quick as walking |
 | Fortune Draught | About one time in three, monsters leave double and wild finds come in twos; ore veins give one more |
 | Coldfire Tonic | Quenching lava costs 1 energy a tile instead of 4 |
 | Ogre's Brew | Weapons and arrows hit harder than after a strengthening meal, which it does not add to |
@@ -573,7 +583,7 @@ A villager at 6 hearts or more will do you a favor. Talk to them and choose **As
 
 ## Companions
 
-A villager at 5 hearts or more will come out with you for the day. Talk to them and choose **Come along with me**. They walk with you wherever you go until you ask them to **Head on home**, you go to bed or leave the game, or it reaches 23:00; they will not set out after 22:00. Each player can have one companion, and each villager can be out with one player.
+A villager at 5 hearts or more will come out with you for the day. Talk to them and choose **Come along with me**. They walk with you wherever you go until you ask them to **Head on home**, or you go to bed or leave the game; there is no time limit. Each player can have one companion, and each villager can be out with one player.
 
 | Companion | How they help |
 | --- | --- |
@@ -588,14 +598,14 @@ A villager at 5 hearts or more will come out with you for the day. Talk to them 
 | Cassius, Ione | Practice counts for a quarter more |
 | Lark | Hums a nearby monster to sleep for a moment, now and then, though not a great one |
 | Odile | Brews you drink last half as long again |
-| Halvard | Hurt a fifth less by monsters after dark and underground |
+| Halvard | Hurt a fifth less by monsters in the evening and underground |
 | Yarrow | Pours a cup of hot tea when you are worn out or hurt, twice a day |
 
-Two game hours or more together warms the friendship, once a day, and doing so with five different neighbors is an achievement. Interacting reaches a companion only when nothing else on the tile answers, so they never get in the way.
+A spell together that sees the day move on (or lasts until bed) warms the friendship, once a day, and doing so with five different neighbors is an achievement. Interacting reaches a companion only when nothing else on the tile answers, so they never get in the way.
 
 ## Lost property
 
-From the third day, now and then a villager loses something they treasure, and everyone is told roughly where. It lies somewhere out of doors, on the farm or in any area you have opened. Pick it up, talk to its owner and choose **Return the ...** to be paid 150g into the shared money and warm that friendship by half a heart. Only one thing is missing at a time, the journal says whose, and one that nobody has picked up after seven days is turned up by its owner. Bringing back 10 is an achievement.
+From the third day, now and then a villager loses something they treasure, and everyone is told roughly where. It lies somewhere out of doors, on the farm or in any area you have opened. Pick it up, talk to its owner and choose **Return the ...** to be paid 150g into the shared money and warm that friendship by half a heart. Only one thing is missing at a time, the journal says whose, and one that nobody has found stays lost until someone does, however long that takes. Bringing back 10 is an achievement.
 
 ## Errands
 
@@ -626,7 +636,7 @@ The golem returns a week after it falls.
 
 The highlands have edelweiss and cloudberries (snow flowers and holly in winter), iron and gold ore, mountain rams and crag hawks, arctic char, golden trout and sturgeon, and a treasure chest. Soaking in the hot spring, once a day for each player, restores all energy and health.
 
-Frostpeak, above the highlands, is under snow in every season, and whatever falls there falls as snow. Its forage is frostberries, pine nuts and ice blooms, and its blue-flecked veins give frostite (geodes turn up in its rocks too). The frozen lake can be walked, and holes cut in it are fished for ice smelt, burbot (not in summer) and lake trout (not in fall). Frost wolves (pelts) and yetis (fur) roam it, and it has a treasure chest. Standing in or beside its hot spring slowly restores energy and health (about 2 and 1 a second) for as long as you stay and the clock runs. Juniper teaches frostberry pie and burbot chowder, Finn smelt fry, Elowen the ice bloom tonic and Orrin two ornaments made of frostite at a workbench: an ice lantern, which lights up at night, and an ice sculpture.
+Frostpeak, above the highlands, is under snow in every season, and whatever falls there falls as snow. Its forage is frostberries, pine nuts and ice blooms, and its blue-flecked veins give frostite (geodes turn up in its rocks too). The frozen lake can be walked, and holes cut in it are fished for ice smelt, burbot (not in summer) and lake trout (not in fall). Frost wolves (pelts) and yetis (fur) roam it, and it has a treasure chest. Standing in or beside its hot spring slowly restores energy and health (about 2 and 1 a second) for as long as you stay and the clock runs. Juniper teaches frostberry pie and burbot chowder, Finn smelt fry, Elowen the ice bloom tonic and Orrin two ornaments made of frostite at a workbench: an ice lantern, which lights up in the evening, and an ice sculpture.
 
 The marsh has reeds to cut for fiber, cattails and bog myrtle, lotus in summer (myrtle and glowcaps in winter), bog toads and marsh mosquitoes, mudfish, koi and snakehead, damselflies and water striders, and a treasure chest.
 
@@ -638,9 +648,9 @@ Gull Isle is a tropical island reached by the mended sailboat, where no snow fal
 
 Once the sailboat is mended, a dive raft is moored at a short pier off the west side of Gull Isle. With Finn living here, a workbench turns 5 copper bars, 2 iron bars, 1 cloth and 10 sap into a **diving helmet**. Carry it and interact with the raft to dive; swim into the anchor line at the top of the reef to come back up.
 
-Air shows as a third bar while you are below and lasts 45 seconds (68 with a pearl ring). It fills quickly in or beside the bubbles of a vent, and you are warned at 15 and 5 seconds. Run out and you surface on the pier with 25 less health, never below 1, and everything you carried. Each diver has their own air, which stops running while they are knocked down.
+There is no air to run out of: stay below as long as you like, and head for the anchor line when you want to come up.
 
-Swimming is slower than walking. Horses, pets and companions wait above (the pets and companions on the pier), nothing can be placed, bombs will not light and no song carries. Weather and the hour make no difference down there.
+Swimming is slower than walking, which flippers more than make up for and a pearl ring or gillwater makes up for in part. Horses, pets and companions wait above (the pets and companions on the pier), nothing can be placed, bombs will not light and no song carries. Weather and the part of the day make no difference down there.
 
 Sea urchins, starfish and now and then a pearl (one at a time) lie on the sea floor, kelp is cut like a weed, the rocks and veins give stone, iron, gold and geodes, disturbed sand can be dug (sometimes for a sunken doubloon), and the chest by the wreck fills again each week. Each night brings back some of what was taken, veins included. Jellyfish (glow jelly), moray eels and reef sharks (shark teeth) hunt there; angelfish, blue tangs, seahorses and turtles are only to look at. Pearls and doubloons join the scholar's collection.
 
@@ -650,7 +660,7 @@ Sea urchins, starfish and now and then a pearl (one at a time) lie on the sea fl
 | Urchin roll (Might) | 2 sea urchins, 1 rice, 1 kelp | Juniper |
 | Pearl ring | 2 pearls, 1 gold bar | Bram |
 | Diving flippers (faster swimming, guard) | 4 shark teeth, 4 glow jelly | Finn |
-| Jelly lamp, lights up at night | 4 glow jelly, 1 copper bar | Tamsin |
+| Jelly lamp, lights up in the evening | 4 glow jelly, 1 copper bar | Tamsin |
 | Ship's wheel | 20 wood, 2 shark teeth, 1 iron bar | Rowan |
 
 ## The volcano
@@ -668,16 +678,16 @@ Rocks and veins of **obsidian** are broken with a pickaxe, **sulfur** is picked 
 | Obsidian blade, hits harder than a gold sword and costs no energy | 15 obsidian, 1 fire opal, 3 gold bars | Bram |
 | Fire opal ring | 2 fire opals, 1 gold bar | Bram |
 | Salamander boots | 6 salamander hides, 5 sulfur, 2 iron bars | Sable |
-| Lava lamp, lights up at night | 3 obsidian, 3 sulfur, 1 iron bar | Tamsin |
+| Lava lamp, lights up in the evening | 3 obsidian, 3 sulfur, 1 iron bar | Tamsin |
 | Obsidian obelisk | 20 obsidian, 20 stone | Orrin |
 
 ## Gannet Head
 
 With the causeway mended and Rowan living here, the washed-out sea stair at the north end of the coast's track can be rebuilt. It leads up to a cliff-top headland of heath and shingle with an old lighthouse, a looking glass, a chest and, in the cliff at the west end, a sea cave. Halvard, a retired lighthouse keeper, moves into the valley once the stair is mended. Nothing about the headland is farmable: it only gives what it gives.
 
-**The beacon.** From five in the evening, interact with the lighthouse door and the lamp is lit for the night, using 1 lamp oil, 2 coal or 10 sap from your pack (the held one first). It can be lit once a night, by anyone, and it costs the same however many are present. A lit beacon guides the next day: fish bite a fifth sooner and are a little easier to land, wherever you cast. And in the night after, a ship may come by: about one night in three, fixed by the world's seed, a ship that was guided in leaves a crate on the coast with ship's biscuit, bait or lamp oil (more of it for a bigger company, up to double) and sometimes a bottle with a message in it, though never more bottles than there are notes left. Nothing in a crate sells for more than a coin, so the beacon is for the fishing and the notes. The lighthouse glows at night while the lamp burns.
+**The beacon.** In the evening, interact with the lighthouse door and the lamp is lit for the night, using 1 lamp oil, 2 coal or 10 sap from your pack (the held one first). It can be lit once a night, by anyone, and it costs the same however many are present. A lit beacon guides the next day: fish bite a fifth sooner and are a little easier to land, wherever you cast. And in the night after, a ship may come by: about one night in three, fixed by the world's seed, a ship that was guided in leaves a crate on the coast with ship's biscuit, bait or lamp oil (more of it for a bigger company, up to double) and sometimes a bottle with a message in it, though never more bottles than there are notes left. Nothing in a crate sells for more than a coin, so the beacon is for the fishing and the notes. The lighthouse glows at night while the lamp burns.
 
-**The looking glass** beside the lighthouse tells tomorrow's weather and sky, and whether a ship is due tonight and the night after.
+**The looking glass** beside the lighthouse tells tomorrow's weather and sky, and whether a ship is due this evening and the evening after.
 
 **What is found there.** Samphire, sea thrift, limpets and gannet eggs are foraged, rocks and lodestone veins are broken with a pickaxe, and there are spots to dig. The cave has rocks, limpets, lodestone and the occasional moonstone vein, which gives a moonstone or two and is not one of the pieces of the scholar's collection. Petrels fly the cliffs, drowned sailors walk both the headland and the cave and wracklings crawl the cave. Four fish bite only here (tide pool blenny, ballan wrasse, cod and conger eel), and all of them can be smoked and raised in a pond.
 
@@ -686,7 +696,7 @@ With the causeway mended and Rowan living here, the washed-out sea stair at the 
 | Lamp oil (2) | 3 tide pool blennies, 1 sea salt | Halvard, who sells it too |
 | Oilskin hat | 1 cloth, 3 lamp oil, 5 fiber | Halvard |
 | Sea boots (a little faster, hurt 20% less) | 8 barnacle clusters, 6 petrel feathers, 1 cloth | Halvard |
-| Harbor lamp, lights up at night | 2 lodestone, 1 iron bar, 1 lamp oil | Halvard |
+| Harbor lamp, lights up in the evening | 2 lodestone, 1 iron bar, 1 lamp oil | Halvard |
 | Buoy | 20 wood, 6 fiber, 2 barnacle clusters | Halvard |
 | Old anchor | 3 iron bars, 4 barnacle clusters | Halvard |
 | Samphire salad (a speed buff) | 3 samphire, 1 sea salt | Juniper |
@@ -696,7 +706,7 @@ With the causeway mended and Rowan living here, the washed-out sea stair at the 
 
 With the highlands opened and Orrin living here, the steaming rockfall at the east end of the highlands' road can be cleared. Beyond it a road runs into a walled hollow of warm tuff rock with three hot pools, a small cold tarn and the bathhouse at the head of the valley. Yarrow, a bathhouse keeper, moves into the settlement once the rockfall is cleared. Until then the bathhouse door shows a sign, and the pools are free to anyone.
 
-**Soaking.** Interact with a pool from beside it. You settle into the water, only your head showing, and stay for about 34 game minutes (24 seconds) with "Ahh..." over you. The water mends energy and health bit by bit; moving, a blow, or an enemy within six tiles (which also refuses a new soak) ends it early. A soak that lasts to the end leaves a **glow** for the rest of the day, 4 game hours (6 in winter): you walk a little faster and tools cost 1 less energy to swing, never below 1. The glow comes once a day for each player and is gone after sleep; a second soak the same day still mends but gives nothing more. In winter the pools are surrounded by snow, with bare wet stone at the water's edge, and a soak mends half as fast again. Nothing can be set down in a pool.
+**Soaking.** Interact with a pool from beside it. You settle into the water, only your head showing, and stay for 24 seconds with "Ahh..." over you. The water mends energy and health bit by bit; moving, a blow, or an enemy within six tiles (which also refuses a new soak) ends it early. A soak that lasts to the end leaves a **glow** for the rest of this part of the day and the next (the rest of the day in winter): you walk a little faster and tools cost 1 less energy to swing, never below 1. The glow comes once a day for each player and is gone after sleep; a second soak the same day still mends but gives nothing more. In winter the pools are surrounded by snow, with bare wet stone at the water's edge, and a soak mends half as fast again. Nothing can be set down in a pool.
 
 **The bathhouse.** Knock at its door once Yarrow has arrived to buy what a soak is better for: wooden buckets, bamboo screens, bath tubs, steam cookers, mineral salts, onsen eggs and steamed buns. Yarrow's favor draws you a bath (the same once-a-day glow), and as a companion Yarrow pours hot tea for a flagging farmer, up to twice a day.
 
@@ -720,7 +730,7 @@ A steam cooker, placed anywhere, makes an onsen egg from an egg in a day, or a s
 
 ## The Valley Show
 
-Every seventh day (the 7th, 14th, 21st and 28th of a season) a judge scores the pedestals on the farm overnight. The morning reminds you, and the calendar lists the dates.
+Every seventh day (the 7th, 14th, 21st and 28th of a season) a judge scores the pedestals on the farm as the day ends. The morning reminds you, and the calendar lists the dates.
 
 - The five best different things on show count. Each earns 1 to 4 points by what it is worth (under 100g, under 300g, under 1000g, or more), and each different sort among them (gem, fish, food, artisan good and so on) adds 1.
 - Anything that stood on show at the last one, counted or not, earns only 1 point and no sort, so change the display to keep winning.
@@ -729,12 +739,12 @@ Every seventh day (the 7th, 14th, 21st and 28th of a season) a judge scores the 
 
 ## Timed runs
 
-Craft a starting post at a workbench and set it down anywhere outdoors but the volcano and the arena. Interact with it to take on the day's course: five flags to touch in turn, then back to the post. The clock starts with your first step. The next flag stands bright with the one after it faint, an arrow points the way, and the bottom of the screen shows the flag, your time and the time that wins gold.
+Craft a starting post at a workbench and set it down anywhere outdoors but the volcano and the arena. Interact with it to take on the day's course: five flags to touch in turn, then back to the post. The clock starts with your first step. It is an optional pastime for a personal best: there is no failure, no hurry and no time limit, and a run can be left whenever you like. The next flag stands bright with the one after it faint, an arrow points the way, and the bottom of the screen shows the flag, your time and the time that wins gold.
 
 - Everyone running from the same post that day runs the same course, and the day's best time and its holder are shown at the start, runs and rides ranked apart. Each post has its own course, laid again the next day.
-- On foot or on horseback, each with its own medal times. Changing between the two ends the run, as do touching the post again, picking the post up, leaving the map (by any shortcut too), being knocked down, going to bed or taking far too long.
-- A bronze medal pays 40g, silver 80g and gold 150g into the shared money. Each player is paid once a day for their best medal, so a better one later pays the difference; farmers joining from the same computer count as one.
-- Your first gold brings a racing trophy to set wherever you like. It cannot be sold.
+- On foot or on horseback, each with its own medal times. Changing between the two ends the run, as do touching the post again, picking the post up, leaving the map (by any shortcut too), being knocked down or going to bed.
+- A bronze medal pays 40g, silver 80g and gold 150g into the shared money. Gold needs a run only 30% slower than the shortest way at plain walking speed (or riding speed), silver 70% and bronze 130% slower, so calm play with a straight route wins a medal, and boots and buffs help. Each player is paid once a day for their best medal, so a better one later pays the difference; farmers joining from the same computer count as one.
+- Your first gold brings a racing trophy to set wherever you like. It cannot be sold. Ten golds are an achievement (Fleet of Foot), which calm play along the shortest route can earn, with no time pressure beyond your own wish to beat a time.
 - A post boxed in too tightly for a course says so.
 
 ## The forest shrine
@@ -768,11 +778,11 @@ Once Rowan has arrived, press B to build.
 | Greenhouse | 3000g, 120 wood, 100 stone | Marigold | Beds under glass for crops of any season |
 | Stable | 4000g, 100 wood, 5 iron bars | Hazel | A horse for every player |
 
-The greenhouse stands at the west side of the settlement. Till and water its beds as outside: rain and spouses do not reach them (sprinklers work), crows never come and tilled beds stay tilled.
+The greenhouse stands at the west side of the settlement. Till and water its beds as outside: rain and spouses do not reach them (sprinklers work), and tilled beds stay tilled.
 
 Once the well is dug, interact with its front to toss in 50g from the shared money and make a wish, once a day each. More often than not something good lasts the rest of the day (quicker feet, stronger blows, easier fish or softer rock, in place of any food buff), now and then a gem or nothing at all comes of it, and 20 wishes between you is an achievement.
 
-With the stable built, press H outdoors to ride, which is faster than walking, even with no energy left. You get off by pressing H again, using the held item, going indoors or to bed, or being knocked down.
+With the stable built, press H outdoors to ride, which is faster than walking. You get off by pressing H again, using the held item, going indoors or to bed, or being knocked down.
 
 The camp becomes a **hamlet** with two villagers and a cabin, a **village** with four villagers and the well, and a **town** with six villagers and the market. Villagers start in tents and, after two days, improve their homes to match the settlement. Whatever is planted where a building goes up is dug up and left by it: the produce of a ripe plant, the seed of a young one.
 
@@ -782,7 +792,7 @@ Once anyone has moved in, a merchant sets up a cart on the plaza on the 5th and 
 
 ## Requests, bounties and the collection
 
-The board by the plaza holds up to four notices, one per villager, each lasting six days, counting the day it is posted. Deliver the items a request asks for, or defeat the monsters of a bounty (anyone's kills count) and claim it there. Both pay money and friendship. Sable posts bounties, and with the AI on others may too.
+The board by the plaza holds up to four notices, one per villager. A notice stays posted until it is fulfilled, and a new one only goes up when there is room. Deliver the items a request asks for, or defeat the monsters of a bounty (anyone's kills count) and claim it there. Both pay money and friendship. Sable posts bounties, and with the AI on others may too.
 
 Opening the mailbox hands you the presents in new letters. Only about the 20 latest letters are kept, but never at the cost of an unread present.
 
@@ -790,7 +800,7 @@ With Cassius here, his shop takes gems and relics for the settlement's collectio
 
 ## Settlement orders
 
-Once two villagers live here, the first day of a week (the 8th, 15th and so on) may bring a settlement order to the board: a great deal of one thing, wanted by one neighbor within seven days. It is shared. Anyone can bring part of it from the board, and when it is full the settlement is paid well, everyone playing warms to whoever asked, and a prize comes by mail: a fountain, a weathervane or a founder's statue, in turn. These decorations are not sold anywhere, and interacting with a placed weathervane tells tomorrow's weather. If the week runs out, what was brought is still paid for at its ordinary price.
+Once two villagers live here, the first day of a week (the 8th, 15th and so on) may bring a settlement order to the board: a great deal of one thing, wanted by one neighbor, which stays pinned up until it is filled. It is shared. Anyone can bring part of it from the board, and when it is full the settlement is paid well, everyone playing warms to whoever asked, and a prize comes by mail: a fountain, a weathervane or a founder's statue, in turn. These decorations are not sold anywhere, and interacting with a placed weathervane tells tomorrow's weather. A new order is only pinned up once the last is filled.
 
 ## Trade runs
 
@@ -830,21 +840,21 @@ The settlement has 72 achievements for harvests, fishing, foraging, monsters, mi
 
 The calendar (K) shows the festivals, the Anglers' Cups (once a neighbor who fishes has moved in) and the residents' birthdays of the next four weeks. Everyone's part in them counts toward an achievement.
 
-Once anyone has moved in, each season's day 14 and day 24 are festivals, and so is summer's day 19 (Lantern Night), each announced the day before. Villagers gather on the plaza at 17:00. Each player takes part in a dance, fair, potluck or exchange once.
+Once anyone has moved in, each season's day 14 and day 24 are festivals, and so is summer's day 19 (Lantern Night), each announced the day before. Villagers gather on the plaza in the evening, which is when everything below can be done, and each festival closes, rewards and thanks as the day ends. Each player takes part in a dance, fair, potluck or exchange once.
 
 | When | Festival | What to do |
 | --- | --- | --- |
-| Spring, day 14 | Blossom Dance | From 18:00, interact with a villager at 4 hearts or more, without a gift in hand, to dance |
-| Summer, day 14 | Fishing Derby | Land the most fish before 22:00, or before everyone is asleep, to win 600g and bait |
-| Fall, day 14 | Harvest Fair | From 17:00, hold produce, an artisan good or an animal good and show it to a villager to win twice its price (you keep it) |
-| Winter, day 14 | Starlight Feast | At 19:00 everyone gets a dish and warmer friendships |
-| Spring, day 24 | Egg Hunt | At 17:00 30 painted eggs are hidden around the plaza. Whoever has found the most by 21:00 wins the bunny ears (500g if they have them) |
-| Summer, day 19 | Lantern Night | From 17:00, hold a paper lantern and interact with a villager to send it up together. After 18:00, light fireworks with others for the evening show (see below). At 22:30 everyone who took part is thanked with warmer friendships |
-| Summer, day 24 | Potluck | From 17:00, hold a meal and interact with a villager to add it to the pot. At 20:00 friendships warm, the more the pot is worth, and every cook gets an energy tonic |
-| Fall, day 24 | Spirit Night | Pumpkin spirits come out at 19:00 and leave candy. Whoever has seen off the most by midnight wins the witch hat (500g if they have it), and everyone who got one takes home a jack-o'-lantern |
-| Winter, day 24 | Gift Exchange | From 17:00, hold a present and interact with a villager. It counts three times over, and they give you something back, sometimes a snowman. Bouquets and pendants are given as usual |
+| Spring, day 14 | Blossom Dance | In the evening, interact with a villager at 4 hearts or more, without a gift in hand, to dance |
+| Summer, day 14 | Fishing Derby | Land the most fish during the day to win 600g and bait when the day ends |
+| Fall, day 14 | Harvest Fair | In the evening, hold produce, an artisan good or an animal good and show it to a villager to win twice its price (you keep it) |
+| Winter, day 14 | Starlight Feast | When the day ends everyone gets a dish and warmer friendships |
+| Spring, day 24 | Egg Hunt | In the evening 30 painted eggs are hidden around the plaza. Whoever has found the most when the day ends wins the bunny ears (500g if they have them) |
+| Summer, day 19 | Lantern Night | In the evening, hold a paper lantern and interact with a villager to send it up together, and light fireworks with others for the evening show (see below). When the day ends everyone who took part is thanked with warmer friendships |
+| Summer, day 24 | Potluck | In the evening, hold a meal and interact with a villager to add it to the pot. When the day ends friendships warm, the more the pot is worth, and every cook gets an energy tonic |
+| Fall, day 24 | Spirit Night | Pumpkin spirits come out in the evening and leave candy. Whoever has seen off the most when the day ends wins the witch hat (500g if they have it), and everyone who got one takes home a jack-o'-lantern |
+| Winter, day 24 | Gift Exchange | In the evening, hold a present and interact with a villager. It counts three times over, and they give you something back, sometimes a snowman. Bouquets and pendants are given as usual |
 
-With two villagers here, the AI may also declare festivals on other days. From 17:00 each player can interact once with a villager, without a gift in hand, to share a bite: some food and warmer friendship.
+With two villagers here, the AI may also declare festivals on other days. In the evening each player can interact once with a villager, without a gift in hand, to share a bite: some food and warmer friendship.
 
 ## Lantern Night, lanterns, fireworks and kites
 
@@ -857,17 +867,17 @@ Lanterns, fireworks and kites are made for Lantern Night but can be used on any 
 | Firework (3) | 2 coal, 2 copper ore, 4 fiber | Bram | Bram, 50g |
 | Kite | 4 wood, 15 fiber, at a workbench | Ione | Ione, 90g |
 
-**Paper lanterns.** Hold one and aim at water within reach, a river or a pond, to float it: it drifts away glowing. The first lantern each day also carries a wish, which warms one neighbor who lives here by a quarter of a heart. More lanterns the same day only look pretty. On Lantern Night, from 17:00, hand one to a villager instead and the two of you send it up into the night, for half a heart and a line from them. That counts as your part in the festival, once.
+**Paper lanterns.** Hold one and aim at water within reach, a river or a pond, to float it: it drifts away glowing. The first lantern each day also carries a wish, which warms one neighbor who lives here by a quarter of a heart. More lanterns the same day only look pretty. On Lantern Night, in the evening, hand one to a villager instead and the two of you send it up into the night, for half a heart and a line from them. That counts as your part in the festival, once.
 
-**Fireworks.** Aim one at open ground within reach. On an ordinary day, the five by five tiles around the spot must hold no buildings, soil, crops or placed things (paths and rugs do not count); on any festival evening from 17:00 they can go off anywhere outside. Never indoors or underground. A rocket climbs, bursts into colour and bangs. On Lantern Night on the settlement, from 18:00 to 22:30, when 4 rockets have been lit within about 30 seconds of each other (by one player or by all eight; the need does not grow), the sky puts on the show: a dozen bursts over the plaza, a fifth of a heart with every neighbor for every player, and a star lantern (a placeable that glows at night and cannot be sold) for each player who lit one before the show. Anyone who lit one and has no Lantern Bearer's hat yet is given that too. There is one show a night, and it pays no money.
+**Fireworks.** Aim one at open ground within reach. On an ordinary day, the five by five tiles around the spot must hold no buildings, soil, crops or placed things (paths and rugs do not count); on any festival evening they can go off anywhere outside. Never indoors or underground. A rocket climbs, bursts into colour and bangs. On Lantern Night on the settlement, in the evening, when 4 rockets have been lit (by one player or by all eight; the need does not grow), the sky puts on the show: a dozen bursts over the plaza, a fifth of a heart with every neighbor for every player, and a star lantern (a placeable that glows at night and cannot be sold) for each player who lit one before the show. Anyone who lit one and has no Lantern Bearer's hat yet is given that too. There is one show a night, and it pays no money.
 
-**Kites.** The weathervane now tells tomorrow's wind as well as tomorrow's weather. Storms blow a gale, wet and snowy days are calm, and about two clear days in five are breezy. Hold a kite outdoors on a breezy day to fly it for a few seconds above you. The first flight each day puts the wind at your back, a quicker step for two game hours, and if a neighbor is near they run over to watch for another bit of friendship. Calm days and gales refuse it.
+**Kites.** The weathervane now tells tomorrow's wind as well as tomorrow's weather. Storms blow a gale, wet and snowy days are calm, and about two clear days in five are breezy. Hold a kite outdoors on a breezy day to fly it for a few seconds above you. The first flight each day puts the wind at your back, a quicker step for the rest of this part of the day and the next, and if a neighbor is near they run over to watch for another bit of friendship. Calm days and gales refuse it.
 
 Three achievements follow: floating 25 lanterns between you, lighting up a Lantern Night show and flying a kite on 10 breezy days.
 
 ## The Anglers' Cup
 
-Each season's day 7 is a fishing contest, announced the day before, whenever a neighbor who fishes lives here. Every fish landed before 19:00 scores points equal to how hard it fights (a double catch scores twice). Neighbors compete with their own tallies, which mount through the day and are highest for Finn. The request board shows the standings, during the day and until the next cup. The cup is judged at 19:00, or before everyone is asleep, and a player ahead of or level with a neighbor takes the higher place.
+Each season's day 7 is a fishing contest, announced the day before, whenever a neighbor who fishes lives here. Every fish landed during the day scores points equal to how hard it fights (a double catch scores twice). Neighbors compete with their own tallies, which mount with each part of the day and are highest for Finn. The request board shows the standings, during the day and until the next cup. The cup runs the whole day and is judged when the day ends, and a player ahead of or level with a neighbor takes the higher place.
 
 | Place | Prize |
 | --- | --- |
@@ -883,8 +893,8 @@ Money goes to the shared purse. Taking part warms the neighbors who competed.
 Each player has their own hearts with each villager, from 0 to 10.
 
 - The first talk of the day counts, and more on festival days. When the AI is voicing a villager, your first three answers of the day can also raise or lower regard.
-- Hold an item and interact to give it: one gift a day, two a week, to each villager. Loved gifts count most and disliked ones hurt. The journal lists what each resident loves. Tools, seeds, saplings, placeable things, hats and supplies (hay, fertilizer, bait, bombs, arrows, treasure maps and the like) are not gifts.
-- A gift on a villager's birthday counts three times over (a disliked one too) and does not use up one of the week's two.
+- Hold an item and interact to give it: one gift a day, two a week, to each villager. Loved gifts count most and disliked ones earn nothing, though no one minds. The journal lists what each resident loves. Tools, seeds, saplings, placeable things, hats and supplies (hay, fertilizer, bait, bombs, arrows, treasure maps and the like) are not gifts.
+- A gift on a villager's birthday counts three times over and does not use up one of the week's two.
 - At 3, 6 and 9 hearts a villager gives you a present, the next time you talk.
 
 To marry:
@@ -896,7 +906,7 @@ Any villager can be courted. A villager courts only one player, and a player mar
 
 ## Children
 
-A married couple with a farmhouse or manor may wake to a new baby, from a week after the wedding. Each couple has at most two, the second no sooner than 28 days after the first. A baby lies in a cradle for two weeks, then stands about the home, somewhere new each day. Interact to rock or play with one, once a day for each player; the child's own parent also grows closer to their spouse by it.
+A married couple with a farmhouse or manor may wake to a new baby, from a week after the wedding. Each couple has at most two, the second no sooner than 28 days after the first. A baby lies in a cradle for two weeks, then stands about the home, somewhere new each day and each time the day moves on. Interact to rock or play with one, once a day for each player; the child's own parent also grows closer to their spouse by it.
 
 From 28 days old a child helps out: the morning after anyone has played with them, they do a chore that takes after their villager parent, and what they bring goes to their farmer parent's pack.
 

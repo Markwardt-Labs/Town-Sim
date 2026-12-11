@@ -68,7 +68,7 @@ internal sealed class DirectorNewerSystemsTests(Node testScene) : TestClass(test
 
         digest.ShouldContain("\"board\":[\"Spring Salad\"]");
         digest.ShouldContain("\"servedToday\":false");
-        digest.ShouldContain("\"valleyShowTonight\":true");
+        digest.ShouldContain("\"valleyShowToday\":true");
         digest.ShouldContain("\"stillLost\":" + (game.Services.Catalog.Books.Count - 1));
         digest.ShouldContain(JsonSerializer.Serialize(game.Services.Catalog.Books[0].Title).Trim('"'));
         digest.ShouldContain("\"birdsWatched\":{\"kinds\":2");
@@ -83,7 +83,7 @@ internal sealed class DirectorNewerSystemsTests(Node testScene) : TestClass(test
         game.Arrive("juniper", "teasel", "sable");
         game.World.Projects.Add("tavern");
         game.State.Supper.Running = true;
-        game.World.Commission = new CommissionState { Dye = "red", Count = 5, Given = 2, LastDay = game.World.Day + 3 };
+        game.World.Commission = new CommissionState { Dye = "red", Count = 5, Given = 2 };
         game.World.Count("arena_best", 4);
 
         string Told(string villager)

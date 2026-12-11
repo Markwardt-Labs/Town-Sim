@@ -18,16 +18,16 @@ internal sealed class DeclaredFestivalTests(Node testScene) : TestClass(testScen
         game.Arrive("finn");
         game.Hold(player, null);
         game.Services.Director.Festival(game.Context, "Lantern Night", "Come").ShouldStartWith("Declared.");
-        game.State.Minutes = 1020;
+        game.State.Phase = DayPhase.Evening;
     }
 
     /// <summary>Joining in the evening shares a bite and warms the friendship, once.</summary>
     [Test]
     public void ABiteIsSharedWithANeighbor()
     {
-        game.State.Minutes = 1019;
-        Join().ShouldBeFalse("it starts at five");
-        game.State.Minutes = 1020;
+        game.State.Phase = DayPhase.Afternoon;
+        Join().ShouldBeFalse("it starts in the evening");
+        game.State.Phase = DayPhase.Evening;
         int carried = favors.Sum(player.Inventory.CountOf);
 
         game.Send(player, CommandKind.Interact, rowan);
@@ -71,8 +71,8 @@ internal sealed class DeclaredFestivalTests(Node testScene) : TestClass(testScen
     {
         game.World.Day = 30;
         game.Services.Festivals.Caught(game.Context, player, "carp", 1);
-        game.State.Minutes = 1320;
         game.Services.Festivals.Update(game.Context);
+        game.Services.Festivals.Conclude(game.Context);
 
         game.World.Derby.ShouldBeEmpty();
         game.World.FestivalClosed.ShouldBeFalse();

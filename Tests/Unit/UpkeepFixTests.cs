@@ -14,9 +14,9 @@ internal sealed class UpkeepFixTests(Node testScene) : TestClass(testScene)
         player = game.Player;
     }
 
-    /// <summary>A friend going to bed does not spare a fallen one the cost of their care.</summary>
+    /// <summary>A friend going to bed leaves a fallen one to wake at home, and it costs nothing.</summary>
     [Test]
-    public void TheFallenPayWhenTheDayEnds()
+    public void TheFallenWakeAtHomeForNothing()
     {
         PlayerState friend = game.Simulation.Join("Friend");
         game.World.Money = 1000;
@@ -27,7 +27,7 @@ internal sealed class UpkeepFixTests(Node testScene) : TestClass(testScene)
         game.Run(0.1f);
 
         game.World.Day.ShouldBe(2);
-        game.World.Money.ShouldBe(900);
+        game.World.Money.ShouldBe(1000);
     }
 
     /// <summary>Someone with a better sword is not sold a plain one to carry about for good.</summary>

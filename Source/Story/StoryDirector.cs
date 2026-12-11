@@ -145,7 +145,7 @@ internal sealed class StoryDirector(IScriptedStoryteller scripted, ISocial socia
         {
             pulseSeconds = 300;
             quietSeconds = 120;
-            Direct(token => ai!.React("Some hours have passed and the day goes on.", token));
+            Direct(token => ai!.React("The players are still going about their day.", token));
         }
     }
 

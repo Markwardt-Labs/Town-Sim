@@ -9,7 +9,7 @@ internal interface ICompanions
     /// <param name="villager">The villager.</param>
     void Ask(ISimContext context, PlayerState player, string villager);
 
-    /// <summary>Sends every companion home, as when the day ends.</summary>
+    /// <summary>Sends every companion home as the day ends.</summary>
     /// <param name="context">The game.</param>
     void Dismiss(ISimContext context);
 
@@ -18,7 +18,7 @@ internal interface ICompanions
     /// <param name="villager">The villager, who may or may not be out with a farmer.</param>
     void Recall(ISimContext context, VillagerState villager);
 
-    /// <summary>Keeps each companion at their farmer's side and at work, and sends home those whose day is done.</summary>
+    /// <summary>Keeps each companion at their farmer's side and at work, and sends home those whose farmer has gone to bed.</summary>
     /// <param name="context">The game.</param>
     /// <param name="seconds">The time passed.</param>
     void Update(ISimContext context, float seconds);
@@ -27,10 +27,6 @@ internal interface ICompanions
 /// <inheritdoc />
 internal sealed class Companions(IMovement movement, ICombat combat, IMachines machines, ISkills skills) : ICompanions
 {
-    private readonly int latest = 1320;
-
-    private readonly int bedtime = 1380;
-
     private readonly float pace = 4.8f;
 
     /// <inheritdoc />
@@ -55,12 +51,6 @@ internal sealed class Companions(IMovement movement, ICombat combat, IMachines m
 
         string name = context.Catalog.Villager(villager)!.Name;
 
-        if (context.State.Minutes >= latest)
-        {
-            context.Toast(player.Id, $"It is too late in the day for {name} to set out.");
-            return;
-        }
-
         // Only one at a time, so asking another sends the first home.
         foreach (VillagerState other in context.State.Villagers.Values.Where(other => other.Following == player.Id).ToList())
         {
@@ -80,7 +70,7 @@ internal sealed class Companions(IMovement movement, ICombat combat, IMachines m
     {
         foreach (VillagerState villager in context.State.Villagers.Values.Where(villager => villager.Following is not null).ToList())
         {
-            Release(context, villager);
+            Release(context, villager, true);
         }
     }
 
@@ -100,9 +90,9 @@ internal sealed class Companions(IMovement movement, ICombat combat, IMachines m
         {
             PlayerState? leader = context.Active.FirstOrDefault(player => player.Id == villager.Following);
 
-            if (leader is null || leader.Activity == PlayerActivity.Sleeping || context.State.Minutes >= bedtime || context.Catalog.Companions.FirstOrDefault(known => known.Villager == villager.Id) is not { } info)
+            if (leader is null || leader.Activity == PlayerActivity.Sleeping || context.Catalog.Companions.FirstOrDefault(known => known.Villager == villager.Id) is not { } info)
             {
-                Release(context, villager);
+                Release(context, villager, leader?.Activity == PlayerActivity.Sleeping);
                 continue;
             }
 
@@ -305,7 +295,7 @@ internal sealed class Companions(IMovement movement, ICombat combat, IMachines m
         villager.BubbleSeconds = 4;
     }
 
-    private void Release(ISimContext context, VillagerState villager)
+    private void Release(ISimContext context, VillagerState villager, bool dayEnds = false)
     {
         string? id = villager.Following;
         villager.Following = null;
@@ -320,8 +310,8 @@ internal sealed class Companions(IMovement movement, ICombat combat, IMachines m
 
         string name = context.Catalog.Villager(villager.Id)!.Name;
 
-        // A proper spell together counts for something, once a day.
-        if (context.State.Minutes - villager.FollowingSince >= 120 && player.Relationships.GetValueOrDefault(villager.Id) is { WalkedToday: false } bond)
+        // A proper spell together counts for something, once a day: one that saw the day move on, or that lasted to its end.
+        if ((dayEnds || context.State.Minutes > villager.FollowingSince) && player.Relationships.GetValueOrDefault(villager.Id) is { WalkedToday: false } bond)
         {
             bond.WalkedToday = true;
             bond.Points = Math.Min(2500, bond.Points + 40);

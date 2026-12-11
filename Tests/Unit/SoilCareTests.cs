@@ -105,18 +105,18 @@ internal sealed class SoilCareTests(Node testScene) : TestClass(testScene)
         soil.Fed.ShouldBeTrue();
     }
 
-    /// <summary>A plant lost to the turn of the season takes them with it.</summary>
+    /// <summary>A plant resting out of season keeps them until its own season comes round.</summary>
     [Test]
-    public void TheSeasonEndsThem()
+    public void TheSeasonLeavesThemBe()
     {
         game.World.Day = 28;
         Dress("parsnip", 1);
 
         Night(1);
 
-        soil.Crop.ShouldBeNull();
-        soil.Mulched.ShouldBeFalse();
-        soil.Fed.ShouldBeFalse();
+        soil.Crop.ShouldBe("parsnip");
+        soil.Mulched.ShouldBeTrue();
+        soil.Fed.ShouldBeTrue();
     }
 
     /// <summary>The shop sells both and both can be made.</summary>
@@ -156,6 +156,6 @@ internal sealed class SoilCareTests(Node testScene) : TestClass(testScene)
     private void Night(int roll)
     {
         game.World.Forecast = Weather.Sunny;
-        game.Services.Days.Advance(new SimContext(game.State, game.Services.Catalog, new RiggedRandom(roll)), false);
+        game.Services.Days.Advance(new SimContext(game.State, game.Services.Catalog, new RiggedRandom(roll)));
     }
 }

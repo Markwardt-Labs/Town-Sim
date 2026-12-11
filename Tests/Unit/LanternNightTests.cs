@@ -16,7 +16,7 @@ internal sealed class LanternNightTests(Node testScene) : TestClass(testScene)
         player = game.Player;
         rowan = game.Meet(player, "rowan");
         game.Hold(player, null);
-        game.State.Minutes = 600;
+        game.State.Phase = DayPhase.Morning;
     }
 
     /// <summary>The nineteenth of summer is a festival, clear of the other festivals, the cup and the show.</summary>
@@ -54,7 +54,7 @@ internal sealed class LanternNightTests(Node testScene) : TestClass(testScene)
         game.World.Festival.ShouldBe("Lantern Night");
         game.World.Holiday.ShouldBe("Lantern Night");
         game.Messages.ShouldContain(message => message.StartsWith("Today is the Lantern Night!", StringComparison.Ordinal) && message.Contains("fireworks", StringComparison.Ordinal));
-        game.State.Villagers["rowan"].Schedule.Where(entry => entry.Minute >= 1020).Select(entry => (entry.Minute, entry.Place)).ShouldBe([(1020, "plaza"), (1380, "home")]);
+        game.State.Villagers["rowan"].Schedule.Where(entry => entry.Phase == DayPhase.Evening).Select(entry => entry.Place).ShouldBe(["plaza"]);
     }
 
     /// <summary>The director cannot start the festival: the calendar already did, and nothing else can be called on the day.</summary>
@@ -71,7 +71,7 @@ internal sealed class LanternNightTests(Node testScene) : TestClass(testScene)
     [Test]
     public void ALanternIsSentUpWithANeighbor()
     {
-        Begin(1100);
+        Begin(DayPhase.Evening);
         game.Hold(player, "paper_lantern", 2);
 
         game.Services.Festivals.Join(game.Context, player, "rowan").ShouldBeTrue();
@@ -87,16 +87,16 @@ internal sealed class LanternNightTests(Node testScene) : TestClass(testScene)
         player.Inventory.CountOf("paper_lantern").ShouldBe(1);
     }
 
-    /// <summary>Without a lantern in hand there is nothing to send up, and before five nobody has gathered.</summary>
+    /// <summary>Without a lantern in hand there is nothing to send up, and before the evening nobody has gathered.</summary>
     [Test]
     public void ALanternWantsTheEvening()
     {
-        Begin(1100);
+        Begin(DayPhase.Evening);
         game.Hold(player, "hoe");
         game.Services.Festivals.Join(game.Context, player, "rowan").ShouldBeFalse();
 
         game.Hold(player, "paper_lantern");
-        game.State.Minutes = 1000;
+        game.State.Phase = DayPhase.Afternoon;
         game.Services.Festivals.Join(game.Context, player, "rowan").ShouldBeFalse();
         player.Inventory.CountOf("paper_lantern").ShouldBe(1);
     }
@@ -184,7 +184,7 @@ internal sealed class LanternNightTests(Node testScene) : TestClass(testScene)
         player.Inventory.CountOf("firework").ShouldBe(4);
 
         game.World.Festival = "Fair";
-        game.State.Minutes = 1100;
+        game.State.Phase = DayPhase.Evening;
         game.Use(player, new Cell(spot.X + 1, spot.Y));
         player.Inventory.CountOf("firework").ShouldBe(3);
     }
@@ -208,7 +208,7 @@ internal sealed class LanternNightTests(Node testScene) : TestClass(testScene)
     {
         game.Simulation.Join("Bo");
         PlayerState bo = game.State.Players["bo"];
-        Begin(1100);
+        Begin(DayPhase.Evening);
         game.Clear(game.Farm, spot, 5);
         game.Stand(player, spot);
         game.Hold(player, "firework", 5);
@@ -220,7 +220,7 @@ internal sealed class LanternNightTests(Node testScene) : TestClass(testScene)
             game.World.FestivalOpened.ShouldBeFalse();
         }
 
-        game.Messages.ShouldContain("Fireworks together: 3 of 4 for the show.");
+        game.Messages.ShouldContain("Fireworks this evening: 3 of 4 for the show.");
         Launch();
 
         game.World.FestivalOpened.ShouldBeTrue();
@@ -242,33 +242,6 @@ internal sealed class LanternNightTests(Node testScene) : TestClass(testScene)
         player.Inventory.CountOf("star_lantern").ShouldBe(1);
     }
 
-    /// <summary>Rockets spread over the evening are not together, so one farmer cannot be rewarded for dribbling them out.</summary>
-    [Test]
-    public void RocketsFarApartDoNotMakeAShow()
-    {
-        Begin(1100);
-        game.Clear(game.Farm, spot, 5);
-        game.Stand(player, spot);
-        game.Hold(player, "firework", 8);
-
-        foreach (int minute in (ReadOnlySpan<int>)[1090, 1150, 1210, 1270])
-        {
-            game.State.Minutes = minute;
-            Launch();
-        }
-
-        game.World.FestivalOpened.ShouldBeFalse();
-        game.World.Total("firework_shows").ShouldBe(0);
-
-        foreach (int minute in (ReadOnlySpan<int>)[1280, 1285, 1290])
-        {
-            game.State.Minutes = minute;
-            Launch();
-        }
-
-        game.World.FestivalOpened.ShouldBeTrue();
-    }
-
     /// <summary>The need is the same however many play, so one farmer can light it and eight can share the lighting.</summary>
     [Test]
     public void TheShowNeedsTheSameForOneOrEight()
@@ -279,7 +252,7 @@ internal sealed class LanternNightTests(Node testScene) : TestClass(testScene)
         }
 
         game.Context.Active.Count().ShouldBe(8);
-        Begin(1100);
+        Begin(DayPhase.Evening);
         game.Clear(game.Farm, spot, 5);
         List<PlayerState> everyone = [.. game.Context.Active];
 
@@ -296,14 +269,14 @@ internal sealed class LanternNightTests(Node testScene) : TestClass(testScene)
         game.World.Launches.Count.ShouldBe(4);
     }
 
-    /// <summary>Rockets before dusk, off the plaza's map or on a declared festival make no show.</summary>
+    /// <summary>Rockets before the evening, off the plaza's map or on a declared festival make no show, and those of the afternoon are not counted in the evening.</summary>
     [Test]
     public void OnlyTheEveningOnTheSettlementCounts()
     {
-        Begin(1050);
+        Begin(DayPhase.Afternoon);
         game.Clear(game.Farm, spot, 5);
         game.Stand(player, spot);
-        game.Hold(player, "firework", 12);
+        game.Hold(player, "firework", 14);
 
         for (int shot = 0; shot < 5; shot++)
         {
@@ -312,9 +285,19 @@ internal sealed class LanternNightTests(Node testScene) : TestClass(testScene)
 
         game.World.Launches.ShouldBeEmpty();
 
+        game.State.Phase = DayPhase.Evening;
+
+        for (int shot = 0; shot < 3; shot++)
+        {
+            Launch();
+        }
+
+        game.World.Launches.Count.ShouldBe(3);
+        game.World.FestivalOpened.ShouldBeFalse();
+
         game.World.Day = 5;
         game.World.Festival = "Lantern Night";
-        game.State.Minutes = 1200;
+        game.State.Phase = DayPhase.Evening;
 
         for (int shot = 0; shot < 5; shot++)
         {
@@ -325,17 +308,16 @@ internal sealed class LanternNightTests(Node testScene) : TestClass(testScene)
         game.World.Total("firework_shows").ShouldBe(0);
     }
 
-    /// <summary>The evening ends warmly for whoever took part, and quietly for nobody.</summary>
+    /// <summary>The night ends warmly as the day does for whoever took part, and quietly for nobody.</summary>
     [Test]
-    public void TheEveningEndsWarmly()
+    public void TheNightEndsWarmly()
     {
-        Begin(1349);
+        Begin(DayPhase.Evening);
         game.World.Attended.Add(player.Id);
         game.Services.Festivals.Update(game.Context);
-        game.World.FestivalClosed.ShouldBeFalse();
+        game.World.FestivalClosed.ShouldBeFalse("the evening goes on until the day ends");
 
-        game.State.Minutes = 1350;
-        game.Services.Festivals.Update(game.Context);
+        game.Services.Festivals.Conclude(game.Context);
 
         game.World.FestivalClosed.ShouldBeTrue();
         player.Relationship("rowan").Points.ShouldBe(30);
@@ -344,7 +326,7 @@ internal sealed class LanternNightTests(Node testScene) : TestClass(testScene)
         game.World.FestivalClosed = false;
         game.World.Attended.Clear();
         game.World.Derby.Clear();
-        game.Services.Festivals.Update(game.Context);
+        game.Services.Festivals.Conclude(game.Context);
         game.Messages.ShouldContain("Lantern Night ends quietly, with the lanterns still in their boxes.");
         player.Relationship("rowan").Points.ShouldBe(30);
     }
@@ -383,7 +365,7 @@ internal sealed class LanternNightTests(Node testScene) : TestClass(testScene)
         game.Messages.ShouldContain("The gale would tear it out of your hands.");
 
         BreezyDay();
-        game.State.Minutes = 600;
+        game.State.Phase = DayPhase.Morning;
         VillagerState neighbor = game.State.Villagers["rowan"];
         neighbor.X = player.X + 2;
         neighbor.Y = player.Y;
@@ -391,7 +373,7 @@ internal sealed class LanternNightTests(Node testScene) : TestClass(testScene)
         game.Use(player, spot);
 
         player.Flown.ShouldBe(game.World.Day);
-        player.StrideUntil.ShouldBe(720);
+        player.StrideUntil.ShouldBe(DayPhase.Evening.Begins, "the wind lasts the rest of the morning and the afternoon");
         game.World.Total("kites").ShouldBe(1);
         player.Relationship("rowan").Points.ShouldBe(50);
         neighbor.Bubble.ShouldBe("Higher! Let me hold the string a moment!");
@@ -427,6 +409,21 @@ internal sealed class LanternNightTests(Node testScene) : TestClass(testScene)
         game.Stand(player, new Cell(2, 3), "home");
         game.Use(player, new Cell(3, 3));
         game.Messages.ShouldContain("A kite wants open sky.");
+    }
+
+    /// <summary>A kite flown in the afternoon has the wind behind it for the rest of the day.</summary>
+    [Test]
+    public void AnAfternoonKiteLastsToTheEnd()
+    {
+        game.Clear(game.Farm, spot, 5);
+        game.Stand(player, spot);
+        game.Hold(player, "kite");
+        BreezyDay();
+        game.State.Phase = DayPhase.Afternoon;
+
+        game.Use(player, spot);
+
+        player.StrideUntil.ShouldBe(1560);
     }
 
     /// <summary>The wind at a kite's back ends with the day.</summary>
@@ -520,13 +517,13 @@ internal sealed class LanternNightTests(Node testScene) : TestClass(testScene)
     [Test]
     public void StateSurvivesASave()
     {
-        game.World.Launches.AddRange([1100, 1110]);
+        game.World.Launches.AddRange([1200, 1200]);
         player.Floated = 12;
         player.Flown = 13;
 
         GameState read = game.Services.Json.Read<GameState>(game.Services.Json.Write(game.State));
 
-        read.World.Launches.ShouldBe([1100, 1110]);
+        read.World.Launches.ShouldBe([1200, 1200]);
         read.Players[player.Id].Floated.ShouldBe(12);
         read.Players[player.Id].Flown.ShouldBe(13);
     }
@@ -535,8 +532,8 @@ internal sealed class LanternNightTests(Node testScene) : TestClass(testScene)
     [Test]
     public void TheStorytellerKnowsHowItStands()
     {
-        Begin(1100);
-        game.World.Launches.Add(1100);
+        Begin(DayPhase.Evening);
+        game.World.Launches.Add(1200);
         game.World.Count("lanterns", 3);
 
         string digest = game.Services.Digest.World(game.Context);
@@ -548,11 +545,11 @@ internal sealed class LanternNightTests(Node testScene) : TestClass(testScene)
         game.World.Launches.ShouldBeEmpty();
     }
 
-    private void Begin(int minute)
+    private void Begin(DayPhase phase)
     {
         game.World.Day = 47;
         game.World.Festival = "Lantern Night";
-        game.State.Minutes = minute;
+        game.State.Phase = phase;
     }
 
     private void BreezyDay()

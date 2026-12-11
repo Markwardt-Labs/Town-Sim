@@ -29,11 +29,11 @@ internal sealed class CupTests(Node testScene) : TestClass(testScene)
         game.State.CupStandings().ShouldAllBe(entry => entry.Villager && entry.Points == 0);
     }
 
-    /// <summary>Catches score by how hard the fish fought, and a neighbor's tally mounts through the day.</summary>
+    /// <summary>Catches score by how hard the fish fought, and a neighbor's tally mounts with each part of the day.</summary>
     [Test]
     public void CatchesScoreByDifficulty()
     {
-        game.State.Minutes = 720;
+        game.State.Phase = DayPhase.Afternoon;
         game.Services.Festivals.Caught(game.Context, player, "carp", 2);
 
         game.World.CupScores[player.Id].ShouldBe(50);
@@ -41,16 +41,20 @@ internal sealed class CupTests(Node testScene) : TestClass(testScene)
         game.Messages.ShouldContain("Cup points: 50 (place 3).");
     }
 
-    /// <summary>The evening's judging pays the winner and takes no more catches.</summary>
+    /// <summary>The cup runs the whole day, and the judging as the day ends pays the winner and takes no more catches.</summary>
     [Test]
-    public void TheEveningPaysThePlaces()
+    public void TheDayEndPaysThePlaces()
     {
-        game.State.Minutes = 600;
         game.Services.Festivals.Caught(game.Context, player, "legend_fish", 5);
+        game.State.Phase = DayPhase.Evening;
+        game.Services.Festivals.Update(game.Context);
+        game.World.CupJudged.ShouldBeFalse("nothing judges the cup before the day ends");
+        game.Services.Festivals.Caught(game.Context, player, "carp", 1);
+        game.World.CupScores[player.Id].ShouldBe(475);
+        game.World.CupScores[player.Id] = 450;
         int money = game.World.Money;
-        game.State.Minutes = 1140;
-        game.Services.Festivals.Update(game.Context);
-        game.Services.Festivals.Update(game.Context);
+
+        game.Services.Festivals.Conclude(game.Context);
         game.Services.Festivals.Caught(game.Context, player, "carp", 1);
 
         game.World.Money.ShouldBe(money + 800);
@@ -76,11 +80,10 @@ internal sealed class CupTests(Node testScene) : TestClass(testScene)
     [Test]
     public void TheStorytellerHearsOfTheCup()
     {
-        game.State.Minutes = 1080;
+        game.State.Phase = DayPhase.Evening;
         game.Services.Digest.World(game.Context).ShouldContain("Finn leads with 380 points.");
         game.Services.Festivals.Caught(game.Context, player, "legend_fish", 5);
-        game.State.Minutes = 1140;
-        game.Services.Festivals.Update(game.Context);
+        game.Services.Festivals.Conclude(game.Context);
         game.Services.Digest.World(game.Context).ShouldContain($"{player.Name} won with 450 points.");
 
         game.World.Day = 33;

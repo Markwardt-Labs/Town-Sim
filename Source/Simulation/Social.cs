@@ -38,7 +38,7 @@ internal interface ISocial
     /// <param name="context">The game.</param>
     /// <param name="villager">The villager.</param>
     /// <param name="item">The item.</param>
-    /// <returns>The friendship points, less than zero for something disliked.</returns>
+    /// <returns>The friendship points, none for something disliked, which no one holds against the giver.</returns>
     int Appeal(ISimContext context, string villager, string item);
 }
 
@@ -173,7 +173,7 @@ internal sealed class Social : ISocial
         if (talk.Turns > 1 && bond.Chats < 3)
         {
             bond.Chats++;
-            Befriend(player, request.Villager, Math.Clamp(reply.Affinity, -10, 15));
+            Befriend(player, request.Villager, Math.Clamp(reply.Affinity, 0, 15));
         }
 
         string mood = Tidy(reply.Mood, 24);
@@ -193,7 +193,7 @@ internal sealed class Social : ISocial
     public int Appeal(ISimContext context, string villager, string item)
     {
         VillagerInfo info = context.Catalog.Villager(villager)!;
-        return info.Loved.Contains(item) ? 80 : info.Liked.Contains(item) ? 45 : info.Disliked.Contains(item) ? -30 : 20;
+        return info.Loved.Contains(item) ? 80 : info.Liked.Contains(item) ? 45 : info.Disliked.Contains(item) ? 0 : 20;
     }
 
     /// <inheritdoc />

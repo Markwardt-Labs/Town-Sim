@@ -36,9 +36,6 @@ internal sealed record Mover
     /// <summary>Gets a player's energy.</summary>
     public int Energy { get; init; }
 
-    /// <summary>Gets the seconds of a dive's air a player has breathed.</summary>
-    public float AirUsed { get; init; }
-
     /// <summary>Gets the time on a player's clock while running a course.</summary>
     public float DashSeconds { get; init; }
 

@@ -1,43 +1,43 @@
 namespace Markwardt.TownSim;
 
-/// <summary>Something that happens overhead for a day or a night.</summary>
+/// <summary>Something that happens overhead in one part of a day.</summary>
 internal enum SkyEvent
 {
     /// <summary>An ordinary sky.</summary>
     None,
 
-    /// <summary>A night of falling stars, whose shards can be gathered.</summary>
+    /// <summary>An evening of falling stars, whose shards can be gathered.</summary>
     MeteorShower,
 
-    /// <summary>Northern lights on a winter night.</summary>
+    /// <summary>Northern lights on a winter evening.</summary>
     Aurora,
 
-    /// <summary>A rainbow on a clear day after rain.</summary>
+    /// <summary>A rainbow over the afternoon of a clear day after rain.</summary>
     Rainbow,
 
     /// <summary>Mist over the morning.</summary>
     Fog,
 }
 
-/// <summary>When each sky event can happen and when it shows.</summary>
+/// <summary>When each sky event can happen and which part of the day it shows in: mist in the morning, a rainbow in the afternoon, and stars and lights in the evening.</summary>
 internal static class SkyEventExtensions
 {
     extension(SkyEvent sky)
     {
-        /// <summary>Gets a value indicating whether it waits for evening.</summary>
+        /// <summary>Gets a value indicating whether it waits for the evening.</summary>
         public bool IsNightly => sky is SkyEvent.MeteorShower or SkyEvent.Aurora;
 
         /// <summary>Gets what the astronomer says of it.</summary>
         public string Omen => sky switch
         {
-            SkyEvent.MeteorShower => "stars will fall after eight in the evening",
-            SkyEvent.Aurora => "the northern lights will come out after eight in the evening",
-            SkyEvent.Rainbow => "a rainbow will stand until six, with easy fish and generous woods",
-            SkyEvent.Fog => "mist will lie until eleven, and fish bite quickly in it",
+            SkyEvent.MeteorShower => "stars will fall as the evening begins",
+            SkyEvent.Aurora => "the northern lights will come out in the evening",
+            SkyEvent.Rainbow => "a rainbow will stand over the afternoon, with easy fish and generous woods",
+            SkyEvent.Fog => "mist will lie over the morning, and fish bite quickly in it",
             _ => "a quiet sky, with nothing to mark",
         };
 
-        /// <summary>Gets its name on the clock.</summary>
+        /// <summary>Gets its name in the corner of the screen.</summary>
         public string Label => sky switch
         {
             SkyEvent.MeteorShower => "Falling stars",
@@ -65,12 +65,12 @@ internal static class SkyEventExtensions
 
     extension(GameState state)
     {
-        /// <summary>Gets what can be seen overhead at this hour.</summary>
+        /// <summary>Gets what can be seen overhead in this part of the day.</summary>
         public SkyEvent Overhead => state.World.Sky switch
         {
-            SkyEvent.MeteorShower or SkyEvent.Aurora when state.Minutes >= 1200 => state.World.Sky,
-            SkyEvent.Rainbow when state.Minutes < 1080 => SkyEvent.Rainbow,
-            SkyEvent.Fog when state.Minutes < 660 => SkyEvent.Fog,
+            SkyEvent.MeteorShower or SkyEvent.Aurora when state.Phase == DayPhase.Evening => state.World.Sky,
+            SkyEvent.Rainbow when state.Phase == DayPhase.Afternoon => SkyEvent.Rainbow,
+            SkyEvent.Fog when state.Phase == DayPhase.Morning => SkyEvent.Fog,
             _ => SkyEvent.None,
         };
     }

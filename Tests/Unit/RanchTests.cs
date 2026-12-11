@@ -150,7 +150,7 @@ internal sealed class RanchTests(Node testScene) : TestClass(testScene)
         player.Map.ShouldBe("settlement");
     }
 
-    /// <summary>Animals graze on sunny days outside winter, and otherwise eat stored hay or go hungry.</summary>
+    /// <summary>Animals graze on sunny days outside winter, and otherwise eat stored hay or wait for some.</summary>
     [Test]
     public void AnimalsGrazeOrEatHay()
     {
@@ -175,7 +175,7 @@ internal sealed class RanchTests(Node testScene) : TestClass(testScene)
         game.Services.Ranch.NewDay(game.Context);
         game.World.Total("hay").ShouldBe(0);
         game.State.Animals.Count(animal => animal.Fed).ShouldBe(1);
-        game.Messages.ShouldContain("1 of your animals went hungry. Put hay in the coop or barn.");
+        game.Messages.ShouldContain("1 of your animals are waiting for hay. They carry on once there is some in the coop or barn.");
 
         hen.Affection = 20;
         hen.Ready = false;
@@ -185,9 +185,10 @@ internal sealed class RanchTests(Node testScene) : TestClass(testScene)
         game.Services.Ranch.NewDay(game.Context);
         hen.Fed.ShouldBeFalse("nothing grows in winter");
         hen.Ready.ShouldBeFalse();
-        hen.Affection.ShouldBe(5);
+        hen.Affection.ShouldBe(20, "waiting for hay costs no trust");
         game.Services.Ranch.NewDay(game.Context);
-        hen.Affection.ShouldBe(0);
+        hen.Affection.ShouldBe(20);
+        hen.Ready.ShouldBeFalse();
     }
 
     /// <summary>The day rollover feeds the animals.</summary>
@@ -230,10 +231,10 @@ internal sealed class RanchTests(Node testScene) : TestClass(testScene)
         left.ShouldBeTrue();
 
         float x = hen.X;
-        game.State.Minutes = 1200;
+        game.State.Phase = DayPhase.Evening;
         game.Services.Ranch.Update(game.Context, 5);
         hen.Moving.ShouldBeFalse();
-        game.State.Minutes = 600;
+        game.State.Phase = DayPhase.Morning;
         game.World.Weather = Weather.Rain;
         game.Services.Ranch.Update(game.Context, 5);
         hen.X.ShouldBe(x);

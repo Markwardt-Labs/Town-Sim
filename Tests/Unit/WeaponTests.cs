@@ -66,7 +66,7 @@ internal sealed class WeaponTests(Node testScene) : TestClass(testScene)
 
         ahead.Health.ShouldBe(360);
         player.Energy.ShouldBe(3);
-        game.Messages.ShouldContain("You are too tired. Eat something or sleep.");
+        game.Messages.ShouldContain("You are too tired just now. Rest, eat something, or let the day move on.");
     }
 
     /// <summary>Combat level, a ruby ring, the fighter's perk and might all add to every weapon.</summary>

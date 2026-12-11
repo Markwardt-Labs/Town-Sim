@@ -18,20 +18,17 @@ internal sealed class SupperState
     /// <summary>Gets or sets who is at the tables.</summary>
     public List<DinerState> Diners { get; set; } = [];
 
-    /// <summary>Gets or sets how many diners have sat down tonight.</summary>
+    /// <summary>Gets or sets how many diners have sat down this evening.</summary>
     public int Arrived { get; set; }
 
-    /// <summary>Gets or sets how many diners tonight is to bring, as things stand.</summary>
+    /// <summary>Gets or sets how many diners this evening is to bring, as things stand.</summary>
     public int Covers { get; set; }
 
     /// <summary>Gets or sets how many have been served.</summary>
     public int Served { get; set; }
 
-    /// <summary>Gets or sets how many left without their supper.</summary>
-    public int Walkouts { get; set; }
-
-    /// <summary>Gets or sets how many have been served since anyone last left hungry.</summary>
-    public int Streak { get; set; }
+    /// <summary>Gets or sets how many diners missed out: sent home when the service ended before they were fed, or given a dish they dislike.</summary>
+    public int Missed { get; set; }
 
     /// <summary>Gets or sets the money paid for dishes.</summary>
     public int Takings { get; set; }
@@ -42,10 +39,7 @@ internal sealed class SupperState
     /// <summary>Gets or sets the seconds until the next diner comes in.</summary>
     public float Next { get; set; }
 
-    /// <summary>Gets or sets how long the room has been without a farmer, in seconds.</summary>
-    public float Unattended { get; set; }
-
-    /// <summary>Gets or sets the villagers who have sat down tonight.</summary>
+    /// <summary>Gets or sets the villagers who have sat down this evening.</summary>
     public HashSet<string> Dined { get; set; } = [];
 
     /// <summary>Gets whether a villager is at the supper, so their own plans wait: a diner, or the innkeeper hosting.</summary>
