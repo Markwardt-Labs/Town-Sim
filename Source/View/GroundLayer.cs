@@ -10,7 +10,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
     private string wall = "";
     private float waterSeconds;
     private float minutes;
-    private readonly SearchValues<byte> moving = SearchValues.Create([(byte)Ground.Water, (byte)Ground.Spring, (byte)Ground.Vent, (byte)Ground.Lava]);
+    private readonly SearchValues<byte> moving = SearchValues.Create([(byte)Ground.Water, (byte)Ground.Spring, (byte)Ground.Vent, (byte)Ground.Lava, (byte)Ground.Onsen]);
     private bool trapped;
     private bool animated;
     private int signature;
@@ -127,6 +127,11 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
                     // A sea cliff seen from the ground below it shows its face.
                     Ground.Cliff => map.GroundAt(new Cell(x, y + 1)) is Ground.Cliff or Ground.Void ? "cliff" : "cliff_face",
                     Ground.Brine => "brine" + (hash < 20 ? 1 : 0),
+                    // Snow lies thick round the steaming hollow in winter, but the stone beside a pool stays bare and wet.
+                    Ground.Tuff => season == Season.Winter ? (map.BesidePool(cell) ? "tuff_wet" + (hash % 2) : "tuff_snow" + (hash % 2)) : "tuff" + (hash % 2),
+                    Ground.Onsen => "onsen" + water,
+                    // The bluff seen from the floor below it shows its face.
+                    Ground.Bluff => map.GroundAt(new Cell(x, y + 1)) is Ground.Bluff or Ground.Void ? "bluff" : "bluff_face",
                     Ground.Water => "water" + water,
                     Ground.Stone => "stone_floor",
                     Ground.Floor => "wood_floor",
@@ -150,7 +155,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
                     Tile(tile, cell, ground == Ground.Grass && season != Season.Winter && map.Id is not ("dunes" or "isle") ? grass : Colors.White);
                 }
 
-                if (ground is Ground.Water or Ground.Spring)
+                if (ground is Ground.Water or Ground.Spring or Ground.Onsen)
                 {
                     foreach ((string side, int dx, int dy) in (ReadOnlySpan<(string, int, int)>)[("n", 0, -1), ("s", 0, 1), ("e", 1, 0), ("w", -1, 0)])
                     {
@@ -158,7 +163,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
 
                         if (map.Contains(beside) && map.GroundAt(beside) != ground && map.GroundAt(beside) != Ground.Bridge)
                         {
-                            string edge = ground == Ground.Spring ? "springlip_" : frozen ? "icelip_" : "shore_";
+                            string edge = ground == Ground.Onsen ? (season == Season.Winter ? "onsenlipsnow_" : "onsenlip_") : ground == Ground.Spring ? "springlip_" : frozen ? "icelip_" : "shore_";
                             Tile(edge + side, cell, Colors.White);
                         }
                     }

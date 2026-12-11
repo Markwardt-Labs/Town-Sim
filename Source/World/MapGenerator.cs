@@ -63,6 +63,11 @@ internal interface IMapGenerator
     /// <returns>The map.</returns>
     MapState SeaCave(int seed);
 
+    /// <summary>Lays out the steaming hollow, a sunken bowl of warm rock with bathing pools and a bathhouse, which lies east of the highlands.</summary>
+    /// <param name="seed">The world's seed.</param>
+    /// <returns>The map.</returns>
+    MapState Hollow(int seed);
+
     /// <summary>Lays out the sunken reef that lies off Gull Isle.</summary>
     /// <param name="seed">The world's seed.</param>
     /// <returns>The map.</returns>
@@ -148,6 +153,7 @@ internal sealed class MapGenerator : IMapGenerator
         ["odile"] = new(18, 45),
         ["teasel"] = new(9, 45),
         ["halvard"] = new(58, 9),
+        ["yarrow"] = new(4, 9),
     };
 
     /// <inheritdoc />
@@ -372,6 +378,8 @@ internal sealed class MapGenerator : IMapGenerator
         Border(map, "tree_fir");
         Exit(map, [new(21, 33), new(22, 33)], "forest", new Cell(24, 2), [], null);
         Exit(map, [new(21, 0), new(22, 0)], "frostpeak", new Cell(21, 31), [new(21, 1), new(22, 1)], "icefall");
+        Fill(map, 23, 20, 21, 2, Ground.Path);
+        Exit(map, [new(43, 20), new(43, 21)], "hollow", new Cell(2, 14), [new(42, 20), new(42, 21)], "hollowfall");
         map.Buildings.Add(new BuildingState { Id = "hot_spring", Sprite = "hot_spring", X = 30, Y = 7, Width = 4, Height = 3 });
         bool Reserved(Cell cell) => map.GroundAt(cell) is not (Ground.Alpine or Ground.Scree) || (cell.X is >= 19 and <= 24 && cell.Y >= 26) || (cell.X is >= 28 and <= 35 && cell.Y is >= 5 and <= 11);
         Scatter(map, random, 110, Reserved, () => new MapObject { Kind = ObjectKind.Tree, Item = "tree_fir", Health = 6 });
@@ -892,6 +900,50 @@ internal sealed class MapGenerator : IMapGenerator
         Scatter(map, random, 2, Reserved, () => new MapObject { Kind = ObjectKind.DigSpot, Item = "dig_spot", Health = 1 });
         Put(map, new Cell(31, 4), ObjectKind.Treasure, "chest");
         map.Places["spawn"] = new Cell(15, 20);
+        return map;
+    }
+
+    /// <inheritdoc />
+    public MapState Hollow(int seed)
+    {
+        Random random = new(seed + 14);
+        MapState map = Blank("hollow", 42, 32, Ground.Bluff);
+
+        // A bowl of warm rock, with a cold tarn at its southeast and three hot pools, the largest to the northeast.
+        Oval(map, 21, 16, 19, 12, Ground.Tuff);
+        Fill(map, 0, 14, 6, 2, Ground.Tuff);
+        Oval(map, 11, 9, 4, 3, Ground.Onsen);
+        Oval(map, 31, 9, 5, 3, Ground.Onsen);
+        Oval(map, 14, 22, 5, 3, Ground.Onsen);
+        Oval(map, 31, 23, 4, 2, Ground.Water);
+
+        // A trodden road runs in from the highlands with a spur to each pool, the tarn and the chest, and a way up to the bathhouse.
+        Fill(map, 0, 14, 38, 2, Ground.Path);
+        Fill(map, 21, 7, 2, 7, Ground.Path);
+        Fill(map, 13, 14, 2, 5, Ground.Path);
+        Fill(map, 28, 14, 2, 7, Ground.Path);
+        Fill(map, 36, 14, 2, 6, Ground.Path);
+
+        map.Buildings.Add(new BuildingState { Id = "bathhouse", Sprite = "bathhouse", X = 19, Y = 3, Width = 7, Height = 4 });
+        Exit(map, [new(0, 14), new(0, 15)], "highlands", new Cell(41, 20), [], null);
+        Put(map, new Cell(38, 19), ObjectKind.Treasure, "chest");
+
+        bool Onsen(Cell cell) => Enumerable.Range(-1, 3).Any(y => Enumerable.Range(-1, 3).Any(x => map.GroundAt(new Cell(cell.X + x, cell.Y + y)) is Ground.Onsen or Ground.Water));
+        bool Reserved(Cell cell) => map.GroundAt(cell) != Ground.Tuff || Onsen(cell) || map.BuildingAt(cell) is not null || (cell.X is >= 17 and <= 26 && cell.Y <= 8);
+        bool Edge(Cell cell) => Reserved(cell) || !Enumerable.Range(-1, 3).Any(y => Enumerable.Range(-1, 3).Any(x => map.GroundAt(new Cell(cell.X + x, cell.Y + y)) == Ground.Bluff));
+
+        // Bamboo grows thick along the foot of the bluff.
+        Scatter(map, random, 34, Edge, () => new MapObject { Kind = ObjectKind.Scenery, Item = "bamboo", Health = 1 });
+        Scatter(map, random, 12, Reserved, () => new MapObject { Kind = ObjectKind.Rock, Item = "rock", Health = 2 });
+        Scatter(map, random, 5, Reserved, () => new MapObject { Kind = ObjectKind.Ore, Item = "ore_sulphur", Health = 4 });
+        Scatter(map, random, 4, Reserved, () => new MapObject { Kind = ObjectKind.Ore, Item = "ore_saltcrust", Health = 4 });
+        Scatter(map, random, 8, Reserved, () => new MapObject { Kind = ObjectKind.Bush, Item = "bush", Health = 4 });
+        Scatter(map, random, 24, Reserved, () => new MapObject { Kind = ObjectKind.Weed, Item = "weed", Health = 1 });
+        string[] wild = ["steam_fern", "yuzu", "steam_fern", "onsen_cress"];
+        Scatter(map, random, 12, Reserved, () => new MapObject { Kind = ObjectKind.Forage, Item = wild[random.Next(wild.Length)], Health = 1 });
+        Scatter(map, random, 3, Reserved, () => new MapObject { Kind = ObjectKind.DigSpot, Item = "dig_spot", Health = 1 });
+        map.Places["spawn"] = new Cell(3, 14);
+        map.Places["bathhouse"] = new Cell(map.Buildings[0].Door.X, map.Buildings[0].Door.Y + 1);
         return map;
     }
 

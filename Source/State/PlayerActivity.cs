@@ -20,4 +20,7 @@ internal enum PlayerActivity
 
     /// <summary>Knocked out, waiting to be helped up.</summary>
     Downed,
+
+    /// <summary>Sitting in a hot pool, getting better by the minute.</summary>
+    Soaking,
 }

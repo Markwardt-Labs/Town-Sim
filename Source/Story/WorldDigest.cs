@@ -105,6 +105,11 @@ internal sealed class WorldDigest(ISettlement settlement, IErrands errands) : IW
             snowAndSandPlay = new { snowmen = world.Total("snowmen"), sandcastles = world.Total("castles") },
             // The beacon on Gannet Head, which only the players light.
             beacon = new { litTonight = world.BeaconLit, fishingGuidedToday = world.Guided, nightsLit = world.Total("beacons") },
+            // The hot pools of the steaming hollow, which only the players soak in: the glow is once a day each and winter makes it last longer.
+            steamingHollow = new { longSoaksToday = state.Players.Values.Count(player => player.Soaked == world.Day), glowingNow = state.Players.Values.Count(player => player.Connected && player.Mellow(state.Minutes)), longSoaksEver = world.Total("soaks"), fishLanded = world.Total("hollow_fish"), glowMinutes = world.Glow },
+            // Lantern Night is held on the 19th of summer, and its lanterns, fireworks and kites are only for the players to enjoy.
+            lanternNight = new { tonight = world.Holiday == "Lantern Night", showHeld = world.Holiday == "Lantern Night" && world.FestivalOpened, firesLaunchedTonight = world.Launches.Count, lanternsFloated = world.Total("lanterns"), showsHeld = world.Total("firework_shows") },
+            wind = new { today = world.Wind.ToString(), tomorrow = world.WindTomorrow.ToString(), kitesFlown = world.Total("kites") },
             // Dungeon floors only exist once someone has been down to them that day.
             floorsToday = state.Maps.Keys.Where(id => id.IsUnderground).Order(StringComparer.Ordinal),
             recentEvents = world.Journal.TakeLast(10),
@@ -141,6 +146,8 @@ internal sealed class WorldDigest(ISettlement settlement, IErrands errands) : IW
             Supper = request.Villager == "juniper" && state.World.Projects.Contains("tavern") ? SupperNote(context) : null,
             SewingCircle = request.Villager == "teasel" && state.World.Commission is { } circle ? $"The sewing circle wants {circle.Count} {context.Catalog.Dyes.FirstOrDefault(dye => dye.Id == circle.Dye)?.Name ?? circle.Dye} dye, {circle.Given} brought so far, by day {circle.LastDay}." : null,
             Arena = request.Villager == "sable" ? $"The pit's best wave so far is {state.World.Total("arena_best")}.{(state.Arena.Running ? " A bout is on now." : "")}" : null,
+            // Only the bathhouse keeper knows how this farmer has taken to the water.
+            Bathhouse = request.Villager == "yarrow" ? $"{player.Name} {(player.Soaked == state.World.Day ? "has had a long soak today and is glowing from it" : "has not had a long soak today")}." : null,
             // Only the astronomer reads ahead.
             SkyTomorrow = request.Villager == "ione" ? state.World.SkyTomorrow.Omen : null,
             // Only who teaches songs knows which ones this farmer has.

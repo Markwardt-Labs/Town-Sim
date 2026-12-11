@@ -58,7 +58,7 @@ internal sealed class HighlandsTests(Node testScene) : TestClass(testScene)
         player.Map.ShouldBe("highlands");
         game.Walk(player, 0, 0);
 
-        game.State.Maps["highlands"].Warps.ShouldAllBe(warp => warp.Map == "forest" || warp.Map == "frostpeak");
+        game.State.Maps["highlands"].Warps.ShouldAllBe(warp => warp.Map == "forest" || warp.Map == "frostpeak" || warp.Map == "hollow");
         player.X.ShouldBeInRange(21, 23);
         game.State.Enemies.Clear();
         game.Walk(player, 0, 1);

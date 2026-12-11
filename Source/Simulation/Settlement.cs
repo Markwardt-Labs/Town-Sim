@@ -70,6 +70,7 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
             "odile" => Here("elowen") && world.Total("depth") >= 6,
             "teasel" => Here("tamsin") && world.Total("woven") >= 3,
             "halvard" => world.Cleared.Contains("seastair"),
+            "yarrow" => world.Cleared.Contains("hollowfall"),
             _ => false,
         };
     }

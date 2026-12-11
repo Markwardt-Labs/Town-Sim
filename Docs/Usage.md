@@ -146,6 +146,10 @@ Fourteen pieces dress a farm, all placed like other decorations (an axe or picka
 
 Orrin also sells gravel paths and stone walls. The stone lantern and string lights glow at night. Nothing here sells for more than its materials.
 
+## Pottery
+
+A hoe on mud (the marsh) or on sand beside water now and then turns up **clay**, one in three swings; by the sea, on the coast and Gull Isle, it turns up **kaolin**, a white clay, instead. Each swing costs the usual energy. Elowen teaches the **potter's wheel** (20 wood, 10 stone, 1 iron bar, at a workbench). It throws a **clay pot** from 3 clay in a day or a **tea set** from 3 kaolin in two. A charcoal kiln fires 4 clay into 4 **terracotta tiles**, a floor that is walked over. Elowen also teaches the **garden urn** (3 clay pots, 4 stone). A pot or urn is cream as made and takes a dye held against it, as woven decorations do, giving the dye back when taken up. A tea set is a gift Ione loves and Elowen likes. Taking 30 pieces from wheels and kilns is an achievement.
+
 ## Animals, machines and fruit trees
 
 Once Hazel lives here, Rowan can build a coop and a barn, each holding six animals. Buy animals in Hazel's shop.
@@ -184,7 +188,8 @@ Tamsin teaches most machines (the cask among them), Marigold the compost bin, El
 | Oil press | A truffle into truffle oil, 2 olives into olive oil | 2 |
 | Compost bin | 10 fiber into 3 fertilizer | 2 |
 | Mushroom log | Nothing into 2 wild mushrooms or (less often) a glowcap, by itself, not started in winter | 3 |
-| Charcoal kiln | 10 wood into a coal | 1 |
+| Charcoal kiln | 10 wood into a coal, or 4 clay into 4 terracotta tiles | 1 |
+| Potter's wheel | 3 clay into a clay pot, 3 kaolin into a tea set | 1, or 2 for the tea set |
 | Fish smoker | A fish into a smoked fish, worth twice as much | 1 |
 | Crab pot | Bait into a crayfish, mussel, pond snail, oyster or (rarely) lobster. Set it in water beside the bank | 1 |
 | Fish pond | A fish, put in once, into its roe again and again; it stays until the pond is picked up. Set it on open ground | 2, or 3 for harder fish |
@@ -462,7 +467,7 @@ Elowen teaches how to make homing charms (two from 8 fiber, 4 sap and 1 copper b
 
 Wear a hat from the pack and take it off there. It is worn alongside a ring, and everyone sees it. Hats cannot be sold or given as gifts.
 
-- Villagers' errands give 18, and running all of them adds the valley crown.
+- Villagers' errands give 19, and running all of them adds the valley crown.
 - Felling a cave wyrm gives a horned helm to everyone on its floor who has none.
 - The Barrow King leaves a barrow crown the same way.
 - A sunken chest can hold a pirate hat.
@@ -501,6 +506,7 @@ A villager is noticed on the first morning after their condition is met and move
 | Teasel, tailor | Fall 2 | Tamsin lives here and 3 lengths of cloth or linen have been woven | Linen, the dye vat, woven decorations, a dress form, and the sewing circle |
 | Odile, alchemist | Spring 13 | Elowen lives here and floor 6 of the mine has been reached | The cauldron and its recipe, slime jars, slime gel, bat wings, bones and clues to unfound brews |
 | Halvard, lighthouse keeper | Winter 20 | The washed-out sea stair is mended | Lamp oil, the beacon and the looking glass on Gannet Head, sea boots, the oilskin hat, harbor lamps, buoys and anchors |
+| Yarrow, bathhouse keeper | Winter 12 | The steaming rockfall is cleared | The bathhouse shop in the Steaming Hollow, steam cookers, bath tubs, bamboo screens, wooden buckets, the bamboo hat and yuzu tea |
 
 At 2 and at 7 hearts a villager has something to tell you that they only tell friends, the next time you talk. Of the two answers offered, one means more to them than the other; typing something else just carries on the talk. The journal counts what each has told you.
 
@@ -583,6 +589,7 @@ A villager at 5 hearts or more will come out with you for the day. Talk to them 
 | Lark | Hums a nearby monster to sleep for a moment, now and then, though not a great one |
 | Odile | Brews you drink last half as long again |
 | Halvard | Hurt a fifth less by monsters after dark and underground |
+| Yarrow | Pours a cup of hot tea when you are worn out or hurt, twice a day |
 
 Two game hours or more together warms the friendship, once a day, and doing so with five different neighbors is an achievement. Interacting reaches a companion only when nothing else on the tile answers, so they never get in the way.
 
@@ -592,7 +599,7 @@ From the third day, now and then a villager loses something they treasure, and e
 
 ## Errands
 
-At 4 hearts a villager trusts you with one errand. Talk to them and choose **Errand** to see what they want and hand it over from your pack. It pays 300g to the shared money, a heart of friendship and their hat. Each player runs their own, listed in the journal, and one who has run all 17 is given the valley crown, unless they have it already.
+At 4 hearts a villager trusts you with one errand. Talk to them and choose **Errand** to see what they want and hand it over from your pack. It pays 300g to the shared money, a heart of friendship and their hat. Each player runs their own, listed in the journal, and one who has run all 18 is given the valley crown, unless they have it already.
 
 ## Obstacles
 
@@ -613,6 +620,7 @@ Interact with an obstacle once its helper lives in the settlement. Materials com
 | Holed sailboat | End of the coast's jetty | Finn | 80 wood, 5 iron bars, 2 cloth, 2000g | Gull Isle |
 | Choked crater path (after the sailboat) | Causeway off the east side of Gull Isle | Orrin | 100 stone, 5 iron bars, 6 bombs, 3000g | The volcano |
 | Washed-out sea stair (after the causeway) | North end of the coast's track | Rowan | 100 wood, 120 stone, 4 iron bars, 1800g | Gannet Head |
+| Steaming rockfall (after the highlands' rockfall) | East end of the highlands' road | Orrin | 100 stone, 40 wood, 2 iron bars, 900g | The Steaming Hollow |
 
 The golem returns a week after it falls.
 
@@ -683,6 +691,27 @@ With the causeway mended and Rowan living here, the washed-out sea stair at the 
 | Old anchor | 3 iron bars, 4 barnacle clusters | Halvard |
 | Samphire salad (a speed buff) | 3 samphire, 1 sea salt | Juniper |
 | Cod stew (an angler's buff) | 1 cod, 2 limpets, 1 potato | Juniper |
+
+## The Steaming Hollow
+
+With the highlands opened and Orrin living here, the steaming rockfall at the east end of the highlands' road can be cleared. Beyond it a road runs into a walled hollow of warm tuff rock with three hot pools, a small cold tarn and the bathhouse at the head of the valley. Yarrow, a bathhouse keeper, moves into the settlement once the rockfall is cleared. Until then the bathhouse door shows a sign, and the pools are free to anyone.
+
+**Soaking.** Interact with a pool from beside it. You settle into the water, only your head showing, and stay for about 34 game minutes (24 seconds) with "Ahh..." over you. The water mends energy and health bit by bit; moving, a blow, or an enemy within six tiles (which also refuses a new soak) ends it early. A soak that lasts to the end leaves a **glow** for the rest of the day, 4 game hours (6 in winter): you walk a little faster and tools cost 1 less energy to swing, never below 1. The glow comes once a day for each player and is gone after sleep; a second soak the same day still mends but gives nothing more. In winter the pools are surrounded by snow, with bare wet stone at the water's edge, and a soak mends half as fast again. Nothing can be set down in a pool.
+
+**The bathhouse.** Knock at its door once Yarrow has arrived to buy what a soak is better for: wooden buckets, bamboo screens, bath tubs, steam cookers, mineral salts, onsen eggs and steamed buns. Yarrow's favor draws you a bath (the same once-a-day glow), and as a companion Yarrow pours hot tea for a flagging farmer, up to twice a day.
+
+**What is found there.** Steam ferns, yuzu and onsen cress are foraged; sulphur and salt crust veins are broken with a pickaxe (sulfur and mineral salts); bamboo grows in clumps, and there are rocks and spots to dig. Vapor wisps drift over the pools and tuskhogs root about the rock. Three fish bite only in the hollow (steam loach, copper koi and hollow catfish, the last not in spring), and all of them can be smoked and raised in a pond. Landing 20 here is an achievement, as is soaking to the end on 14 days.
+
+| Made from the hollow | Of | Taught by |
+| --- | --- | --- |
+| Wooden bucket | 4 wood, 6 fiber | Yarrow |
+| Bamboo screen (2) | 12 wood, 14 fiber | Yarrow |
+| Bath tub | 30 wood, 1 copper bar, 3 mineral salts, at a workbench | Yarrow |
+| Bamboo hat | 24 fiber, 2 sap, at a workbench | Yarrow |
+| Steam cooker | 2 iron bars, 25 stone, 4 mineral salts, at a workbench | Yarrow |
+| Yuzu tea (a speed buff) | 2 yuzu, 1 honey | Yarrow |
+
+A steam cooker, placed anywhere, makes an onsen egg from an egg in a day, or a steamed bun from 2 flour. A bath towel hat is the reward for Yarrow's errand.
 
 ## Signposts and pedestals
 
@@ -795,13 +824,13 @@ Twelve books of the valley's old library are scattered through its work, and eac
 
 ## Achievements
 
-The settlement has 66 achievements for harvests, fishing, foraging, monsters, mine depth, the cave wyrm, yetis, reef sharks, sea pearls, gem settings, the Barrow King, farm stand sales, machine goods, animal goods, fruit, requests, sales, giant crops, geodes, petting, insects, winning the Anglers' Cup, every message in a bottle, the shrine, errands, sunken chests, secrets heard, the founders' journal, every kind of fish, settlement orders, crawling floors cleared, festivals, skill mastery, cooking, trade runs, wishes, lost property returned, days spent with neighbors, cross-bred flowers, buried treasure, gold medals at starting posts, lava quenched, lava salamanders felled, nights the lighthouse beacon was lit, fish landed at Gannet Head, good brews bottled, filling the brew book, finding every lost book, building snowmen and sandcastles, watching every bird, making every dye, filling sewing circle commissions, gold rosettes at the Valley Show, diners fed and a supper with nobody turned away hungry, colours of slime raised and waves won in the arena. Each pays 300g to 5000g once. The journal lists them with their progress.
+The settlement has 72 achievements for harvests, fishing, foraging, monsters, mine depth, the cave wyrm, yetis, reef sharks, sea pearls, gem settings, the Barrow King, farm stand sales, machine goods, animal goods, fruit, requests, sales, giant crops, geodes, petting, insects, winning the Anglers' Cup, every message in a bottle, the shrine, errands, sunken chests, secrets heard, the founders' journal, every kind of fish, settlement orders, crawling floors cleared, festivals, skill mastery, cooking, trade runs, wishes, lost property returned, days spent with neighbors, cross-bred flowers, buried treasure, gold medals at starting posts, lava quenched, lava salamanders felled, nights the lighthouse beacon was lit, fish landed at Gannet Head, good brews bottled, filling the brew book, finding every lost book, building snowmen and sandcastles, watching every bird, making every dye, filling sewing circle commissions, gold rosettes at the Valley Show, diners fed and a supper with nobody turned away hungry, colours of slime raised, waves won in the arena, pieces fired on potter's wheels and in kilns, lanterns floated, Lantern Night shows, breezy days spent flying kites, days spent soaking in the Steaming Hollow and fish landed there. Each pays 300g to 5000g once. The journal lists them with their progress.
 
 ## Festivals
 
 The calendar (K) shows the festivals, the Anglers' Cups (once a neighbor who fishes has moved in) and the residents' birthdays of the next four weeks. Everyone's part in them counts toward an achievement.
 
-Once anyone has moved in, each season's day 14 and day 24 are festivals, announced the day before. Villagers gather on the plaza at 17:00. Each player takes part in a dance, fair, potluck or exchange once.
+Once anyone has moved in, each season's day 14 and day 24 are festivals, and so is summer's day 19 (Lantern Night), each announced the day before. Villagers gather on the plaza at 17:00. Each player takes part in a dance, fair, potluck or exchange once.
 
 | When | Festival | What to do |
 | --- | --- | --- |
@@ -810,11 +839,31 @@ Once anyone has moved in, each season's day 14 and day 24 are festivals, announc
 | Fall, day 14 | Harvest Fair | From 17:00, hold produce, an artisan good or an animal good and show it to a villager to win twice its price (you keep it) |
 | Winter, day 14 | Starlight Feast | At 19:00 everyone gets a dish and warmer friendships |
 | Spring, day 24 | Egg Hunt | At 17:00 30 painted eggs are hidden around the plaza. Whoever has found the most by 21:00 wins the bunny ears (500g if they have them) |
+| Summer, day 19 | Lantern Night | From 17:00, hold a paper lantern and interact with a villager to send it up together. After 18:00, light fireworks with others for the evening show (see below). At 22:30 everyone who took part is thanked with warmer friendships |
 | Summer, day 24 | Potluck | From 17:00, hold a meal and interact with a villager to add it to the pot. At 20:00 friendships warm, the more the pot is worth, and every cook gets an energy tonic |
 | Fall, day 24 | Spirit Night | Pumpkin spirits come out at 19:00 and leave candy. Whoever has seen off the most by midnight wins the witch hat (500g if they have it), and everyone who got one takes home a jack-o'-lantern |
 | Winter, day 24 | Gift Exchange | From 17:00, hold a present and interact with a villager. It counts three times over, and they give you something back, sometimes a snowman. Bouquets and pendants are given as usual |
 
 With two villagers here, the AI may also declare festivals on other days. From 17:00 each player can interact once with a villager, without a gift in hand, to share a bite: some food and warmer friendship.
+
+## Lantern Night, lanterns, fireworks and kites
+
+Lanterns, fireworks and kites are made for Lantern Night but can be used on any day. Each is taught by a neighbor who lives here, and each sells for less than it costs to make:
+
+| Item | Made from | Taught by | Sold by |
+| --- | --- | --- | --- |
+| Paper lantern (2) | 6 fiber, 2 sap, 1 coal | Halvard | Halvard, 40g |
+| Lantern line, set out like string lights and walked through | 3 paper lanterns, 6 fiber, at a workbench | Teasel | |
+| Firework (3) | 2 coal, 2 copper ore, 4 fiber | Bram | Bram, 50g |
+| Kite | 4 wood, 15 fiber, at a workbench | Ione | Ione, 90g |
+
+**Paper lanterns.** Hold one and aim at water within reach, a river or a pond, to float it: it drifts away glowing. The first lantern each day also carries a wish, which warms one neighbor who lives here by a quarter of a heart. More lanterns the same day only look pretty. On Lantern Night, from 17:00, hand one to a villager instead and the two of you send it up into the night, for half a heart and a line from them. That counts as your part in the festival, once.
+
+**Fireworks.** Aim one at open ground within reach. On an ordinary day, the five by five tiles around the spot must hold no buildings, soil, crops or placed things (paths and rugs do not count); on any festival evening from 17:00 they can go off anywhere outside. Never indoors or underground. A rocket climbs, bursts into colour and bangs. On Lantern Night on the settlement, from 18:00 to 22:30, when 4 rockets have been lit within about 30 seconds of each other (by one player or by all eight; the need does not grow), the sky puts on the show: a dozen bursts over the plaza, a fifth of a heart with every neighbor for every player, and a star lantern (a placeable that glows at night and cannot be sold) for each player who lit one before the show. Anyone who lit one and has no Lantern Bearer's hat yet is given that too. There is one show a night, and it pays no money.
+
+**Kites.** The weathervane now tells tomorrow's wind as well as tomorrow's weather. Storms blow a gale, wet and snowy days are calm, and about two clear days in five are breezy. Hold a kite outdoors on a breezy day to fly it for a few seconds above you. The first flight each day puts the wind at your back, a quicker step for two game hours, and if a neighbor is near they run over to watch for another bit of friendship. Calm days and gales refuse it.
+
+Three achievements follow: floating 25 lanterns between you, lighting up a Lantern Night show and flying a kite on 10 breezy days.
 
 ## The Anglers' Cup
 
@@ -927,4 +976,4 @@ Options go after `--` and start a game without the title screen.
 | --- | --- | --- |
 | Folder | `~/.local/share/godot/app_userdata/TownSim` | `%APPDATA%\Godot\app_userdata\TownSim` |
 
-A settlement saved by an earlier version gains the newer villagers, areas (the highlands, Frostpeak, the marsh, the Dunes, Gull Isle, the sunken reef, the volcano and Gannet Head among them) and the forest shrine when continued. `saves/` holds one `.json` per settlement, `settings.json` the title screen choices and the secret that marks your characters as yours, and `ai/` the AI's conversations. A settings file that cannot be read is set aside as `settings.json.damaged` and defaults are used. Delete a save by deleting its file. To keep your characters on another computer or after reinstalling, copy `settings.json` along with the saves.
+A settlement saved by an earlier version gains the newer villagers, areas (the highlands, Frostpeak, the marsh, the Dunes, Gull Isle, the sunken reef, the volcano and Gannet Head and the Steaming Hollow among them) and the forest shrine when continued. `saves/` holds one `.json` per settlement, `settings.json` the title screen choices and the secret that marks your characters as yours, and `ai/` the AI's conversations. A settings file that cannot be read is set aside as `settings.json.damaged` and defaults are used. Delete a save by deleting its file. To keep your characters on another computer or after reinstalling, copy `settings.json` along with the saves.

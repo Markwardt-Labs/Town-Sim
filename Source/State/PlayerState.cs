@@ -214,6 +214,24 @@ internal sealed class PlayerState
     /// <summary>Gets or sets the day of the last wish made at the well.</summary>
     public int Wished { get; set; }
 
+    /// <summary>Gets or sets the day of the last soak long enough to leave them mellow.</summary>
+    public int Soaked { get; set; }
+
+    /// <summary>Gets or sets the minute of the day the mellow glow of a long soak ends.</summary>
+    public float MellowUntil { get; set; }
+
+    /// <summary>Gets whether the glow of a long soak is still on them: they walk lighter and every tool swing costs a little less.</summary>
+    /// <param name="minutes">The minute of the day.</param>
+    /// <returns>True while it lasts.</returns>
+    public bool Mellow(float minutes)
+        => minutes < MellowUntil;
+
+    /// <summary>Gets or sets the day of the last wish made over a floating lantern.</summary>
+    public int Floated { get; set; }
+
+    /// <summary>Gets or sets the day a kite last brought its good fortune.</summary>
+    public int Flown { get; set; }
+
     /// <summary>Gets or sets the skill perks chosen.</summary>
     public HashSet<string> Perks { get; set; } = [];
 
@@ -254,7 +272,7 @@ internal sealed class PlayerState
     /// <returns>Tiles a second.</returns>
     public float Speed(float minutes)
         // Water drags at every step, which only flippers make up for.
-        => (Mounted ? 8f : Energy <= 0 ? 2.6f : Map == "reef" ? Boots == "flippers" ? 5.5f : 4f : 5f) + (ActiveBrew(minutes) == BrewKind.Quicksilver ? 2.3f : ActiveBuff(minutes) == BuffKind.Speed || minutes < StrideUntil ? 1.5f : 0) + (Ring == "emerald_ring" ? 0.8f : 0) + (Strider ? 0.3f : 0)
+        => (Mounted ? 8f : Energy <= 0 ? 2.6f : Map == "reef" ? Boots == "flippers" ? 5.5f : 4f : 5f) + (ActiveBrew(minutes) == BrewKind.Quicksilver ? 2.3f : ActiveBuff(minutes) == BuffKind.Speed || minutes < StrideUntil ? 1.5f : 0) + (Ring == "emerald_ring" ? 0.8f : 0) + (Strider ? 0.3f : 0) + (Mellow(minutes) ? 0.6f : 0)
             + Boots switch { "springheel_boots" => 0.7f, "wyrmscale_boots" => 0.5f, "linen_boots" => 0.6f, "fur_boots" => 0.4f, "salamander_boots" => 0.5f, "gel_boots" => 0.6f, "sea_boots" => 0.5f, _ => 0f };
 
     /// <summary>Tells whether any of their feet are on a tile, so that nothing solid may be put there.</summary>

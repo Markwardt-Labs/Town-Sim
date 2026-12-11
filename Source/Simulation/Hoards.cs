@@ -27,7 +27,7 @@ internal interface IHoards
 /// <inheritdoc />
 internal sealed class Hoards : IHoards
 {
-    private readonly string[] places = ["forest", "river", "coast", "highlands", "marsh", "dunes", "isle", "ruins", "frostpeak", "volcano", "headland"];
+    private readonly string[] places = ["forest", "river", "coast", "highlands", "marsh", "dunes", "isle", "ruins", "frostpeak", "volcano", "headland", "hollow"];
     private readonly (string Item, int Count)[] spoils = [("diamond", 1), ("ruby", 2), ("emerald", 2), ("gold_bar", 3), ("battery", 2), ("ancient_coin", 4), ("geode", 5), ("silver_ring", 1)];
 
     /// <inheritdoc />
@@ -63,7 +63,7 @@ internal sealed class Hoards : IHoards
 
         Cell spot = spots[context.Random.Next(spots.Count)];
         player.Treasure = new TreasureState { Map = map.Id, X = spot.X, Y = spot.Y };
-        string where = map.Id switch { "isle" => "on Gull Isle", "coast" => "on the coast", "river" => "by the river", "frostpeak" => "on Frostpeak", "reef" => "on the sunken reef", "volcano" => "on the volcano", "headland" => "on Gannet Head", _ => $"in the {map.Id}" };
+        string where = map.Id switch { "isle" => "on Gull Isle", "coast" => "on the coast", "river" => "by the river", "frostpeak" => "on Frostpeak", "reef" => "on the sunken reef", "volcano" => "on the volcano", "headland" => "on Gannet Head", "hollow" => "in the steaming hollow", _ => $"in the {map.Id}" };
         context.Toast(player.Id, $"An X {where}. Open the map (M) there and bring a hoe.");
         context.Sound("pick", player.Map, player.X, player.Y);
     }
@@ -107,7 +107,7 @@ internal sealed class Hoards : IHoards
 
         while (frontier.TryDequeue(out Cell cell))
         {
-            if (map.GroundAt(cell) is Ground.Grass or Ground.Dirt or Ground.Sand or Ground.Dune or Ground.Mud or Ground.Alpine or Ground.Snow or Ground.Seabed or Ground.Ash or Ground.Heath or Ground.Shingle
+            if (map.GroundAt(cell) is Ground.Grass or Ground.Dirt or Ground.Sand or Ground.Dune or Ground.Mud or Ground.Alpine or Ground.Snow or Ground.Seabed or Ground.Ash or Ground.Heath or Ground.Shingle or Ground.Tuff
                 && map.ObjectAt(cell) is null && map.BuildingAt(cell) is null && map.SoilAt(cell) is null
                 && !map.Warps.Any(warp => Math.Abs(warp.From.X - cell.X) + Math.Abs(warp.From.Y - cell.Y) < 3))
             {

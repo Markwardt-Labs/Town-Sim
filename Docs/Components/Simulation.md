@@ -166,6 +166,8 @@ Each is a goal on one of the world's running totals. Every step checks them, so 
 
 ## Decorations
 
+Which placed pieces take a dye is the catalog's `Dyeable` set (woven pieces, clay pots and urns). Clay comes from the hoe (`Actions.Dredge`) on mud and wet sand before tilling is considered.
+
 What a placed decoration does to movement and drawing comes from its item name alone (`IsFlooring`, `IsWalkThrough`), so that the map's blocking rule, placing rules and the ground layer cannot disagree about which pieces lie flat or let people through.
 
 ## Birds
@@ -191,6 +193,20 @@ The sewing circle's commission is `WorldFacts.Commission`, posted by `Orders` on
 ## The beacon
 
 `Lighthouse` keeps the beacon in one number, `WorldFacts.BeaconDay`, the day it was last lit: `BeaconLit` and `Guided` (lit the night before) are derived from it and the date, so saving, loading and joining need nothing more. Lighting needs dusk, a fuel from `Catalog.Fuels` and the lamp not already lit, and is shared by everyone. `Fishing` reads `Guided` for a shorter wait and an easier fight. `DayCycle` calls `Lighthouse.NewDay` after the date moves: if the night just ended was lit and `ShipDue` (a chance derived from the world seed and the night, so the looking glass can foretell it, one night in three) says a ship passed, a crate from `Catalog.ShipGifts` is dropped on the coast, scaled up to double with the players present, and `Bottles.Leave` adds a message bottle only while unread notes remain. The gifts sell for at most a coin, the beacon is lit at most once a night and a ship comes at most one night in three, so none of it can be farmed for money. The keeper's kindness calls the same `Kindle` as the door does.
+
+## The Steaming Hollow
+
+`Bathhouse` runs soaking as a player activity (`PlayerActivity.Soaking`, which `Simulation.Update` hands to `Bathhouse.Update`). Interacting with a `Ground.Onsen` tile from within reach and with no enemy within six tiles puts the player in the pool; each update restores energy and health only while they stand on pool ground, carrying fractions between ticks, with winter mending half as fast again. A Move command, a hit from `Combat` or a full soak (`SoakSeconds`) ends it through `Rise`. Only a soak run to the end grants the glow: `PlayerState.Soaked` (the day) makes it once a day per player, and `MellowUntil` (in game minutes, `WorldFacts.Glow` long, longer in winter) is cleared by `DayCycle`, so nothing needs saving beyond those two numbers. While the glow lasts `PlayerState.Speed` adds a little and a tool swing costs 1 less (never below 1), and the Towel kindness grants the same glow through the same fields. Nothing is bought or sold by soaking, so the only limits are the time it takes, the enemy check and the once-a-day glow, and a bigger company changes none of them. `Settlement` brings Yarrow in when the rockfall is cleared; `Bathhouse.Visit` opens the shop only once they have arrived. The steam cooker is an ordinary machine in `Catalog.Machines`. `WorldUpgrade.Unwind` adds the map and the highlands road, warps and rockfall to older saves.
+
+## Lantern Night
+
+`LanternNight` handles the lantern, the firework and the kite, and `Festivals` hands it the festival's own parts (sending a lantern up with a neighbor, the evening's end). The festival uses the calendar's day and the usual `Festival` name, so only the calendar can start it: the director's tool refuses once a festival is set, and a declared festival of the same name has no show because `Holiday` tells them apart.
+
+The show is counted from `WorldFacts.Launches`, the minutes at which rockets went up on the settlement between dusk and the closing, and one player's rockets count the same as eight players': it takes 4 within 45 game minutes whatever the number playing, so it is neither easier nor harder with company. Each player's own count is kept in `Derby`, which the day turn clears, and decides who gets the star lantern and the hat; a show happens once a night (`FestivalOpened`), and rockets after it are only for looking at. Nothing pays money, and the items made for it sell for less than their makings.
+
+On an ordinary day a rocket needs an open spot, so that no one lights one among crops and buildings; on a festival evening the plaza is made ready and the rule is dropped. A lantern's wish and a kite's good fortune are each kept per player as the day they were last had (`PlayerState.Floated` and `Flown`), so they cannot be had twice in a day. The kite's quickened step is the same `StrideUntil` as a marching song's, so it ends with the night's sleep.
+
+The wind is derived, not stored: `WorldFacts.WindOn` makes a storm a gale, wet days calm and clear days breezy about two in five from the world's seed and the day, so tomorrow's wind can be told from the forecast and the weathervane, the digest and the kite all read the same answer.
 
 ## Money that cannot be farmed
 

@@ -32,6 +32,7 @@ internal sealed class Wildlife(IArt art) : IWildlife
         ["highlands"] = ["bird"],
         ["frostpeak"] = ["bird"],
         ["headland"] = ["gull"],
+        ["hollow"] = ["bird"],
         ["ruins"] = ["lizard"],
         ["reef"] = ["angelfish", "bluetang", "seahorse", "turtle"],
         ["volcano"] = ["lizard"],

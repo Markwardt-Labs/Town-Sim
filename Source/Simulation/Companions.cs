@@ -269,6 +269,22 @@ internal sealed class Companions(IMovement movement, ICombat combat, IMachines m
                 context.Sound("eat", map.Id, leader.X, leader.Y);
                 context.Toast(leader.Id, $"{context.Catalog.Villager(villager.Id)!.Name} presses something warm into your hands.");
                 return 5;
+            case CompanionKnack.Kettle:
+                Relationship poured = leader.Relationship(villager.Id);
+
+                if (poured.Servings >= 2 || leader.Activity == PlayerActivity.Downed || (leader.Energy >= leader.MaxEnergy / 4 && leader.Health >= leader.MaxHealth * 2 / 5))
+                {
+                    return 1;
+                }
+
+                poured.Servings++;
+                leader.Energy = Math.Min(leader.MaxEnergy, leader.Energy + 30);
+                leader.Health = Math.Min(leader.MaxHealth, leader.Health + 20);
+                Say(villager, "Drink. It is still hot.");
+                context.Effect("steam", map.Id, leader.X, leader.Y);
+                context.Sound("eat", map.Id, leader.X, leader.Y);
+                context.Toast(leader.Id, $"{context.Catalog.Villager(villager.Id)!.Name} pours you a cup of hot barley tea.");
+                return 5;
             default:
                 return 5;
         }

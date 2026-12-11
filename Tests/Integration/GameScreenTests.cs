@@ -423,7 +423,7 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         game.State.World.Festival = "Fair";
         int number = 0;
 
-        foreach (string map in (string[])["settlement", "forest", "river", "ruins", "volcano", "arena", "mine1", "mine7", "mine12", "home", "house_rowan"])
+        foreach (string map in (string[])["settlement", "forest", "river", "ruins", "volcano", "arena", "mine1", "mine7", "mine12", "home", "house_rowan", "hollow"])
         {
             game.Services.Actions.Map(game.Context, map);
 

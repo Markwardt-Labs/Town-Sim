@@ -123,6 +123,10 @@ internal sealed class WorldFacts
     /// <summary>Gets or sets the hour of the latest visit to the farm stand today, or 0 before the first.</summary>
     public int StandHour { get; set; }
 
+    /// <summary>Gets how many minutes the glow of a long soak lasts: the cold air of winter makes it last half as long again.</summary>
+    [JsonIgnore]
+    public int Glow => Season == Season.Winter ? 360 : 240;
+
     /// <summary>Gets or sets the day the headland's beacon was last lit for, or 0 before the first.</summary>
     public int BeaconDay { get; set; }
 
@@ -133,6 +137,17 @@ internal sealed class WorldFacts
     /// <summary>Gets a value indicating whether the beacon was lit last night, so that the day's fishing is guided.</summary>
     [JsonIgnore]
     public bool Guided => BeaconDay > 0 && BeaconDay == Day - 1;
+
+    /// <summary>Gets or sets the minutes of the day at which fireworks were launched, newest last, which the evening's show counts.</summary>
+    public List<int> Launches { get; set; } = [];
+
+    /// <summary>Gets how hard the wind blows today.</summary>
+    [JsonIgnore]
+    public Wind Wind => WindOn(Day, Weather);
+
+    /// <summary>Gets how hard the wind will blow tomorrow, as far as the forecast goes.</summary>
+    [JsonIgnore]
+    public Wind WindTomorrow => WindOn(Day + 1, Forecast);
 
     /// <summary>Lights the beacon for tonight and counts the night.</summary>
     /// <returns>False when it was already lit.</returns>
@@ -255,6 +270,18 @@ internal sealed class WorldFacts
     /// <summary>Gets the year, from 1.</summary>
     [JsonIgnore]
     public int Year => ((Day - 1) / 112) + 1;
+
+    /// <summary>Works out the wind of a day from its weather: storms blow a gale, wet and snowy days are calm, and a clear day is breezy about two times in five, fixed by the world's seed.</summary>
+    /// <param name="day">The day.</param>
+    /// <param name="weather">Its weather.</param>
+    /// <returns>The wind.</returns>
+    public Wind WindOn(int day, Weather weather)
+        => weather switch
+        {
+            Weather.Storm => Wind.Gale,
+            Weather.Sunny => new Random(unchecked((Seed * 104729) + (day * 7919) + 61)).Next(5) < 2 ? Wind.Breezy : Wind.Calm,
+            _ => Wind.Calm,
+        };
 
     /// <summary>Gets what something sells for, with the market and the shrine's favor.</summary>
     /// <param name="price">The plain price.</param>

@@ -90,7 +90,7 @@ internal sealed class KeepsakeScreensTests(Node testScene) : TestClass(testScene
     {
         menu.Open(MenuPage.Journal);
         Refresh();
-        menu.Words().ShouldContain("Errands 0/18");
+        menu.Words().ShouldContain($"Errands 0/{game.Services.Catalog.Errands.Count}");
         menu.Words().ShouldContain("A neighbor at 4 hearts will trust you with one.");
 
         player.Relationship("rowan").Points = 1000;
@@ -100,7 +100,7 @@ internal sealed class KeepsakeScreensTests(Node testScene) : TestClass(testScene
 
         player.Errands.UnionWith(screens.Catalog.Errands.Select(errand => errand.Villager));
         Refresh();
-        menu.Words().ShouldContain("Errands 18/18");
+        menu.Words().ShouldContain($"Errands {screens.Catalog.Errands.Count}/{screens.Catalog.Errands.Count}");
         menu.Words().ShouldNotContain("A neighbor at 4 hearts");
         menu.Words().ShouldNotContain("A Proper Frame");
     }
@@ -170,7 +170,7 @@ internal sealed class KeepsakeScreensTests(Node testScene) : TestClass(testScene
     {
         ActorSprite actor = new(screens.Art, "char_player0");
         TestScene.AddChild(actor);
-        Sprite2D body = actor.All<Sprite2D>().Single(sprite => sprite.GetChildCount() == 2);
+        Sprite2D body = actor.All<Sprite2D>().Single(sprite => sprite.GetChildCount() == 3);
         Sprite2D hat = body.GetChild<Sprite2D>(1);
         Rect2 region = screens.Art.Region("hat_crown");
 

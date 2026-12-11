@@ -4,6 +4,7 @@ namespace Markwardt.TownSim;
 internal sealed partial class Effect : Sprite2D
 {
     private float age;
+    private float fallen;
 
     /// <summary>Gets or sets the drift in pixels per second.</summary>
     public Vector2 Drift { get; set; }
@@ -11,15 +12,41 @@ internal sealed partial class Effect : Sprite2D
     /// <summary>Gets or sets the seconds it lasts.</summary>
     public float Life { get; set; } = 0.4f;
 
+    /// <summary>Gets or sets the seconds it waits, unseen, before it begins.</summary>
+    public float Delay { get; set; }
+
+    /// <summary>Gets or sets the seconds it stays fully clear before it starts to fade.</summary>
+    public float Linger { get; set; }
+
+    /// <summary>Gets or sets the pixels per second its drift gains downwards every second, as of a spark falling.</summary>
+    public float Gravity { get; set; }
+
+    /// <summary>Gets or sets how many pixels it sways up and down while it lasts.</summary>
+    public float Sway { get; set; }
+
+    /// <summary>Gets or sets what is done when it has run its course.</summary>
+    public Action<Vector2>? Ended { get; set; }
+
     /// <inheritdoc />
     public override void _Process(double delta)
     {
-        age += (float)delta;
-        Position += Drift * (float)delta;
-        Modulate = Modulate with { A = 1 - (age / Life) };
+        if (Delay > 0)
+        {
+            Delay -= (float)delta;
+            Visible = Delay <= 0;
+            return;
+        }
+
+        float step = (float)delta;
+        age += step;
+        fallen += Gravity * step;
+        Position += (Drift + new Vector2(0, fallen)) * step;
+        Offset = new Vector2(Offset.X, Sway * MathF.Sin(age * 2.4f));
+        Modulate = Modulate with { A = age <= Linger ? 1 : 1 - ((age - Linger) / MathF.Max(0.01f, Life - Linger)) };
 
         if (age >= Life)
         {
+            Ended?.Invoke(Position);
             QueueFree();
         }
     }

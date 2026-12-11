@@ -17,11 +17,13 @@ internal sealed class TestServices
         Economy = new Economy(Skills);
         Ranch = new Ranch(Movement, Skills, Library);
         Orchard = new Orchard(Skills);
-        Festivals = new Festivals(Social, Combat, new AnglersCup(Social));
+        LanternNight = new LanternNight(Social);
+        Festivals = new Festivals(Social, Combat, new AnglersCup(Social), LanternNight);
         Museum = new Museum(Social);
         Pages = new Pages();
         Bottles = new Bottles();
         Lighthouse = new Lighthouse(Bottles);
+        Bathhouse = new Bathhouse();
         Fishing = new Fishing(Skills, Festivals, Pages, Bottles, Library);
         Giants = new GiantCrops(Skills);
         Pets = new Pets(Movement, Combat, Generator, Social, Catalog);
@@ -44,7 +46,7 @@ internal sealed class TestServices
         Companions = new Companions(Movement, Combat, Machines, Skills);
         Supper = new Supper(Social, Economy, Stand, Companions);
         Birds = new Birds(Skills);
-        Actions = new Actions(Generator, Combat, Fishing, Settlement, Social, Skills, Ranch, Machines, Orchard, Festivals, Quarry, Bombs, Giants, Pets, Critters, Archery, Family, Pages, Hoards, Bottles, Keepsakes, Dash, Volcano, Displays, Alchemy, Hutch, Library, Arena, Pastimes, Birds, Supper, Weaving, Lighthouse);
+        Actions = new Actions(Generator, Combat, Fishing, Settlement, Social, Skills, Ranch, Machines, Orchard, Festivals, Quarry, Bombs, Giants, Pets, Critters, Archery, Family, Pages, Hoards, Bottles, Keepsakes, Dash, Volcano, Displays, Alchemy, Hutch, Library, Arena, Pastimes, Birds, Supper, Weaving, Lighthouse, LanternNight, Bathhouse);
         Waystones = new Waystones(Actions);
         Villagers = new VillagerLife(Pathfinder, Actions);
         Orders = new Orders(Social);
@@ -62,7 +64,7 @@ internal sealed class TestServices
         Scripted = new ScriptedStoryteller(Director);
         Digest = new WorldDigest(Settlement, Errands);
         Wire = new Wire(Json);
-        Simulations = new ISimulation.Factory(Catalog, Generator, Movement, Actions, Combat, Fishing, Settlement, Social, Economy, Villagers, Days, Ranch, Museum, Festivals, Upgrade, Bombs, Achievements, Pets, Critters, Archery, Shrine, Skills, Errands, Orders, Expeditions, Waystones, Neighbors, Sunpetals, Sky, Companions, Stand, Songs, Keepsakes, Diving, Dash, Volcano, Displays, Alchemy, Hutch, Arena, Supper, Birds, Weaving);
+        Simulations = new ISimulation.Factory(Catalog, Generator, Movement, Actions, Combat, Fishing, Settlement, Social, Economy, Villagers, Days, Ranch, Museum, Festivals, Upgrade, Bombs, Achievements, Pets, Critters, Archery, Shrine, Skills, Errands, Orders, Expeditions, Waystones, Neighbors, Sunpetals, Sky, Companions, Stand, Songs, Keepsakes, Diving, Dash, Volcano, Displays, Alchemy, Hutch, Arena, Supper, Birds, Weaving, Bathhouse);
     }
 
     /// <summary>Gets the birds at feeders.</summary>
@@ -98,6 +100,9 @@ internal sealed class TestServices
     /// <summary>Gets the dyeing of woven decorations and outfits.</summary>
     public Weaving Weaving { get; }
 
+    /// <summary>Gets the steaming hollow's bathing pools.</summary>
+    public Bathhouse Bathhouse { get; }
+
     /// <summary>Gets the cauldrons and their brews.</summary>
     public Alchemy Alchemy { get; }
 
@@ -112,6 +117,9 @@ internal sealed class TestServices
 
     /// <summary>Gets the headland's lighthouse.</summary>
     public Lighthouse Lighthouse { get; }
+
+    /// <summary>Gets the rules of Lantern Night.</summary>
+    public LanternNight LanternNight { get; }
 
     /// <summary>Gets the lost keepsakes.</summary>
     public Keepsakes Keepsakes { get; }

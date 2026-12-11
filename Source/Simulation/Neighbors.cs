@@ -88,6 +88,15 @@ internal sealed class Neighbors : INeighbors
                 return Encore(context, player);
             case KindnessKind.Beacon:
                 return context.State.World.Kindle();
+            case KindnessKind.Towel:
+                if (player.Soaked == context.State.World.Day)
+                {
+                    return false;
+                }
+
+                player.Soaked = context.State.World.Day;
+                player.MellowUntil = context.State.Minutes + context.State.World.Glow;
+                return true;
             case KindnessKind.Drill:
                 player.Buff = BuffKind.Might;
                 player.BuffUntil = 26 * 60;

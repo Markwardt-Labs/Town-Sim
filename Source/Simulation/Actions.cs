@@ -44,7 +44,7 @@ internal interface IActions
 /// <inheritdoc />
 internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing fishing, ISettlement settlement, ISocial social,
     ISkills skills, IRanch ranch, IMachines machines, IOrchard orchard, IFestivals festivals, IQuarry quarry, IBombs bombs,
-    IGiantCrops giants, IPets pets, ICritters critters, IArchery archery, IFamily family, IPages pages, IHoards hoards, IBottles bottles, IKeepsakes keepsakes, IDash dash, IVolcano volcano, IDisplays displays, IAlchemy alchemy, IHutch hutch, ILibrary library, IArena arena, IPastimes pastimes, IBirds birds, ISupper supper, IWeaving weaving, ILighthouse lighthouse) : IActions
+    IGiantCrops giants, IPets pets, ICritters critters, IArchery archery, IFamily family, IPages pages, IHoards hoards, IBottles bottles, IKeepsakes keepsakes, IDash dash, IVolcano volcano, IDisplays displays, IAlchemy alchemy, IHutch hutch, ILibrary library, IArena arena, IPastimes pastimes, IBirds birds, ISupper supper, IWeaving weaving, ILighthouse lighthouse, ILanternNight night, IBathhouse bathhouse) : IActions
 {
     /// <inheritdoc />
     public void Use(ISimContext context, PlayerState player, Cell target)
@@ -131,6 +131,12 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         if (item is "snowball" or "wet_sand")
         {
             pastimes.Use(context, player, map, target, item, near);
+            return;
+        }
+
+        if (item is "paper_lantern" or "firework" or "kite")
+        {
+            night.Use(context, player, map, target, item, near);
             return;
         }
 
@@ -225,6 +231,11 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         if (map.SoilAt(target) is { Crop: { } crop } soil && IsRipe(context, soil))
         {
             Harvest(context, player, map, target, soil, crop);
+            return;
+        }
+
+        if (bathhouse.Soak(context, player, target))
+        {
             return;
         }
 
@@ -351,7 +362,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 break;
             case ObjectKind.Placed when found.Item == "weathervane":
                 string coming = context.State.World.Forecast switch { Weather.Rain => "rain", Weather.Storm => "a storm", Weather.Snow => "snow", _ => "a clear sky" };
-                context.Toast(player.Id, $"The vane swings round: {coming} tomorrow.");
+                context.Toast(player.Id, $"The vane swings round: {coming} tomorrow. It points to {context.State.World.WindTomorrow.Omen}.");
                 break;
             case ObjectKind.Placed when found.Item == "telescope":
                 context.Toast(player.Id, $"Through the glass you read the sky. Tomorrow, {context.State.World.SkyTomorrow.Omen}.");
@@ -359,7 +370,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             case ObjectKind.Placed when found.Item == "cauldron":
                 alchemy.Tend(context, player, map, target, found);
                 break;
-            case ObjectKind.Placed when context.Catalog.Woven.Contains(found.Item):
+            case ObjectKind.Placed when context.Catalog.Dyeable.Contains(found.Item):
                 weaving.Colour(context, player, map, target, found);
                 break;
             case ObjectKind.Placed when machines.IsMachine(context, found.Item):
@@ -696,6 +707,10 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 context.Toast(player.Id, "The gate is barred. A warden living here would know how to open it.");
             }
         }
+        else if (building.Id == "bathhouse")
+        {
+            bathhouse.Visit(context, player);
+        }
         else if (building.Id == "lighthouse")
         {
             lighthouse.Tend(context, player);
@@ -1000,6 +1015,12 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         SkillKind trade = tool switch { "axe" => SkillKind.Foraging, "pickaxe" => SkillKind.Mining, _ => SkillKind.Farming };
         int cost = tool is "sword" or "spear" or "khopesh" or "obsidian_blade" or "gladius" or "net" ? 0 : tool == "war_hammer" ? 4 : Math.Max(1, (tool == "watering_can" ? 2 : 3) - tier - (player.Level(trade) >= 5 ? 1 : 0));
 
+        // The glow of a long soak takes a little of the weight out of every swing.
+        if (cost > 1 && player.Mellow(context.State.Minutes))
+        {
+            cost--;
+        }
+
         // A light setting takes the weight out of the tool it is in.
         if (tool switch { "hoe" => player.Enchanted("light_hoe"), "watering_can" => player.Enchanted("wellspring"), "axe" => player.Enchanted("light_axe"), "pickaxe" => player.Enchanted("light_pick"), _ => false })
         {
@@ -1064,6 +1085,8 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 Dig(context, player, map, target);
                 library.Seek(context, player, "atlas");
                 break;
+            case "hoe" when found is null && Dredge(context, map, target):
+                break;
             case "hoe":
                 Till(context, player, map, target, tier);
                 break;
@@ -1095,6 +1118,26 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 Mine(context, player, map, target, found, tier);
                 break;
         }
+    }
+
+    // Mud and wet sand along a bank give up clay now and then, and kaolin by the sea.
+    private bool Dredge(ISimContext context, MapState map, Cell target)
+    {
+        bool bank = map.GroundAt(target) == Ground.Sand && ((Cell[])[new(target.X - 1, target.Y), new(target.X + 1, target.Y), new(target.X, target.Y - 1), new(target.X, target.Y + 1)]).Any(cell => map.GroundAt(cell) == Ground.Water);
+
+        if (!bank && map.GroundAt(target) != Ground.Mud)
+        {
+            return false;
+        }
+
+        context.Sound("dig", map.Id, target.X, target.Y);
+
+        if (context.Random.Next(3) == 0)
+        {
+            context.Drop(map.Id is "coast" or "isle" ? "kaolin" : "clay", 1, map.Id, target.X + 0.5f, target.Y + 0.7f);
+        }
+
+        return true;
     }
 
     // A better hoe turns a longer furrow, as a better can waters a longer row.
@@ -1469,6 +1512,12 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         if (pot && (map.GroundAt(target) != Ground.Water || !((Cell[])[new(target.X - 1, target.Y), new(target.X + 1, target.Y), new(target.X, target.Y - 1), new(target.X, target.Y + 1)]).Any(cell => !map.IsBlocked(cell))))
         {
             context.Toast(player.Id, "A crab pot goes in the water beside the bank.");
+            return;
+        }
+
+        if (map.GroundAt(target) == Ground.Onsen)
+        {
+            context.Toast(player.Id, "Nothing is set down in the pool.");
             return;
         }
 

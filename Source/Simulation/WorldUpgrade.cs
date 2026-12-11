@@ -103,6 +103,7 @@ internal sealed class WorldUpgrade(ICatalog catalog, IMapGenerator generator) : 
 
         Pave(state);
         Overlook(state);
+        Unwind(state);
         Thin(state);
         Muster(state);
 
@@ -551,6 +552,65 @@ internal sealed class WorldUpgrade(ICatalog catalog, IMapGenerator generator) : 
             Cell open = Enumerable.Range(0, coast.Width * coast.Height)
                 .Select(coast.CellAt)
                 .Where(free => !Road(free) && coast.GroundAt(free) == Ground.Sand && coast.ObjectAt(free) is null && coast.BuildingAt(free) is null)
+                .MinBy(free => ((free.X - hunt.X) * (free.X - hunt.X)) + ((free.Y - hunt.Y) * (free.Y - hunt.Y)));
+            (hunt.X, hunt.Y) = (open.X, open.Y);
+        }
+    }
+
+    // The steaming hollow and the road to it from the highlands had not been found yet.
+    private void Unwind(GameState state)
+    {
+        if (!state.Maps.ContainsKey("hollow"))
+        {
+            state.Maps["hollow"] = generator.Hollow(state.World.Seed);
+        }
+
+        if (!state.Maps.TryGetValue("highlands", out MapState? highlands) || highlands.Warps.Any(warp => warp.Map == "hollow"))
+        {
+            return;
+        }
+
+        MapState fresh = generator.Highlands(state.World.Seed);
+        highlands.Warps.AddRange(fresh.Warps.Where(warp => warp.Map == "hollow"));
+        List<Cell> road = [.. from y in Enumerable.Range(20, 2) from x in Enumerable.Range(23, 21) select new Cell(x, y)];
+        bool Road(Cell cell) => road.Contains(cell);
+
+        foreach (Cell cell in road)
+        {
+            // Whatever the players put, planted or were sent in the way is set down beside it.
+            if (highlands.ObjectAt(cell) is { Kind: ObjectKind.Placed or ObjectKind.FruitTree or ObjectKind.Sapling or ObjectKind.Treasure or ObjectKind.Keepsake or ObjectKind.Forage } kept)
+            {
+                highlands.Objects.Remove(highlands.Index(cell));
+                MoveAside(highlands, kept, cell, free => !Road(free));
+            }
+
+            highlands.Objects.Remove(highlands.Index(cell));
+            highlands.SetGround(cell, Ground.Path);
+
+            if (!state.World.Cleared.Contains("hollowfall") && fresh.ObjectAt(cell) is { Kind: ObjectKind.Obstacle } barrier)
+            {
+                highlands.Objects[highlands.Index(cell)] = barrier;
+            }
+        }
+
+        // Anyone saved where the rockfall now lies would wake inside it.
+        foreach (PlayerState player in state.Players.Values.Where(player => player.Map == highlands.Id && (player.Stands(new Cell(42, 20)) || player.Stands(new Cell(42, 21)))))
+        {
+            player.X = 41.5f;
+        }
+
+        // A lost keepsake is looked for where it is noted to lie.
+        if (state.World.LostMap == highlands.Id && highlands.Objects.Where(pair => pair.Value.Kind == ObjectKind.Keepsake).Select(pair => (int?)pair.Key).FirstOrDefault() is { } lost)
+        {
+            state.World.LostCell = lost;
+        }
+
+        // A treasure marked on the road could never be dug up.
+        foreach (TreasureState hunt in state.Players.Values.Select(player => player.Treasure).OfType<TreasureState>().Where(hunt => hunt.Map == highlands.Id && Road(new Cell(hunt.X, hunt.Y))))
+        {
+            Cell open = Enumerable.Range(0, highlands.Width * highlands.Height)
+                .Select(highlands.CellAt)
+                .Where(free => !Road(free) && highlands.GroundAt(free) is Ground.Alpine or Ground.Scree && highlands.ObjectAt(free) is null && highlands.BuildingAt(free) is null)
                 .MinBy(free => ((free.X - hunt.X) * (free.X - hunt.X)) + ((free.Y - hunt.Y) * (free.Y - hunt.Y)));
             (hunt.X, hunt.Y) = (open.X, open.Y);
         }

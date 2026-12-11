@@ -10,6 +10,7 @@ internal sealed partial class ActorSprite : Node2D
     private readonly Sprite2D outfit;
     private readonly Rect2 overlay;
     private readonly Sprite2D gesture;
+    private readonly Sprite2D ripple;
     private readonly IArt art;
     private readonly Rect2 mount;
     private readonly Label label = new();
@@ -51,6 +52,8 @@ internal sealed partial class ActorSprite : Node2D
         AddChild(bubble);
         gesture = new Sprite2D { ZIndex = 21, Visible = false };
         AddChild(gesture);
+        ripple = new Sprite2D { Texture = art.Get("soak_ripple"), Position = new Vector2(0, -3), ZIndex = 1, Visible = false };
+        body.AddChild(ripple);
     }
 
     /// <summary>Shows the character as it is now.</summary>
@@ -98,6 +101,25 @@ internal sealed partial class ActorSprite : Node2D
             body.RegionRect = new Rect2(sheet.Position + new Vector2(0, (int)facing * 24), new Vector2(16, 24));
         }
 
+        Fit();
+    }
+
+    /// <summary>Sinks them to the shoulders in the water of a pool, or lifts them out; call after riding.</summary>
+    /// <param name="soaking">Whether they are in a pool.</param>
+    public void Soak(bool soaking)
+    {
+        ripple.Visible = soaking;
+
+        if (!soaking)
+        {
+            return;
+        }
+
+        // Only head and shoulders show above the water, and a ripple covers where the body ends.
+        body.RegionRect = new Rect2(body.RegionRect.Position, new Vector2(16, 15));
+        body.Offset = new Vector2(-8, -14);
+        label.Position = new Vector2(-40, -25);
+        bubble.Position = new Vector2(-48, -43);
         Fit();
     }
 

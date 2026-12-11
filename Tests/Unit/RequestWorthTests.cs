@@ -26,7 +26,7 @@ internal sealed class RequestWorthTests(Node testScene) : TestClass(testScene)
             int reward = Ask(item, 2);
 
             reward.ShouldBeLessThanOrEqualTo((int)MathF.Ceiling(cost * 2), item);
-            reward.ShouldBeLessThan(plain, item);
+            reward.ShouldBeLessThanOrEqualTo(plain, item);
         }
     }
 

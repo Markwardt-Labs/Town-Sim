@@ -94,7 +94,7 @@ internal sealed class MapState
     /// <param name="cell">The tile.</param>
     /// <returns>True when blocked.</returns>
     public bool IsBlocked(Cell cell)
-        => GroundAt(cell) is Ground.Water or Ground.Wall or Ground.Void or Ground.CaveWall or Ground.SandWall or Ground.Chasm or Ground.Crag or Ground.Lava or Ground.Cliff
+        => GroundAt(cell) is Ground.Water or Ground.Wall or Ground.Void or Ground.CaveWall or Ground.SandWall or Ground.Chasm or Ground.Crag or Ground.Lava or Ground.Cliff or Ground.Bluff
             || BuildingAt(cell) is not null
             || (ObjectAt(cell) is { } found && Blocks(found));
 
@@ -122,6 +122,12 @@ internal sealed class MapState
     /// <returns>True when warmed.</returns>
     public bool Warms(Cell cell)
         => Enumerable.Range(-1, 3).Any(y => Enumerable.Range(-1, 3).Any(x => GroundAt(new Cell(cell.X + x, cell.Y + y)) == Ground.Spring));
+
+    /// <summary>Gets whether a tile is in or beside a bathing pool, where nothing is left standing so that the water can always be reached.</summary>
+    /// <param name="cell">The tile.</param>
+    /// <returns>True when it touches a pool.</returns>
+    public bool BesidePool(Cell cell)
+        => Enumerable.Range(-1, 3).Any(y => Enumerable.Range(-1, 3).Any(x => GroundAt(new Cell(cell.X + x, cell.Y + y)) == Ground.Onsen));
 
     /// <summary>Gets whether one standing on a tile is in or beside the bubbles of a vent.</summary>
     /// <param name="cell">The tile stood on.</param>

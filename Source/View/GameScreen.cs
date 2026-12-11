@@ -33,7 +33,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
     /// <inheritdoc />
     public override void _Ready()
     {
-        world = new WorldView(services.Art, services.Catalog);
+        world = new WorldView(services.Art, services.Catalog) { Sounded = services.Sounds.Play };
         AddChild(world);
         AddChild(layer);
         weather = new WeatherOverlay();
@@ -302,7 +302,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             : map.Id is "reef" or "volcano" or "arena" ? map.Id
             : map.Id == "seacave" ? "mine"
             : state.Minutes >= 1170 ? "night"
-            : map.Id is "coast" or "marsh" or "dunes" or "isle" or "frostpeak" or "headland" ? map.Id
+            : map.Id is "coast" or "marsh" or "dunes" or "isle" or "frostpeak" or "headland" or "hollow" ? map.Id
             : state.World.Season.ToString().ToLowerInvariant();
 
     private void Leave(string reason)
@@ -546,6 +546,11 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
                 return $"Show it to {name}";
             }
 
+            if (world.Holiday == "Lantern Night" && held is { Id: "paper_lantern" })
+            {
+                return $"Send a lantern up with {name}";
+            }
+
             if (world.Holiday == "Potluck" && held is { Kind: ItemKind.Food } && !world.FestivalClosed)
             {
                 return "Add it to the pot";
@@ -591,6 +596,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
                 "shrine" => "Make an offering",
                 "barrow" => state.World.Cleared.Contains("barrowdoor") ? "Enter the barrow" : "",
                 "hot_spring" => "Soak in the spring",
+                "bathhouse" => state.Villagers["yarrow"].Arrived ? "Visit the bathhouse" : "",
                 "lighthouse" => state.World.BeaconLit ? "The beacon is lit" : state.Minutes < 1020 ? "Light the beacon at dusk" : "Light the beacon",
                 "well" => "Make a wish (50g)",
                 "tavern" => state.Supper.Running ? "Join the supper" : state.Villagers["juniper"].Arrived ? "Visit the tavern" : "",
@@ -598,6 +604,11 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
                 "hutch" => self.Held == "fiber" ? "Fill the trough" : self.Held?.StartsWith("jar_", StringComparison.Ordinal) == true ? "Let it in" : "Look in on the hutch",
                 _ => building.Id.StartsWith("house_", StringComparison.Ordinal) ? "Enter" : "",
             };
+        }
+
+        if (map.GroundAt(cell) == Ground.Onsen && map.ObjectAt(cell) is null)
+        {
+            return "Soak in the pool";
         }
 
         return map.ObjectAt(cell) switch
@@ -618,7 +629,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             { Kind: ObjectKind.Placed, Item: "waystone" } => "Travel",
             { Kind: ObjectKind.Placed, Item: "race_post" } => self.Dash is null ? "Run the course" : "Give up the run",
             { Kind: ObjectKind.Placed, Item: "signpost" } => "Write on the sign",
-            { Kind: ObjectKind.Placed } woven when services.Catalog.Woven.Contains(woven.Item) => services.Catalog.Dyes.Any(dye => dye.Item == self.Held) ? $"Dye the {services.Catalog.Items[woven.Item].Name.ToLowerInvariant()}" : "",
+            { Kind: ObjectKind.Placed } woven when services.Catalog.Dyeable.Contains(woven.Item) => services.Catalog.Dyes.Any(dye => dye.Item == self.Held) ? $"Dye the {services.Catalog.Items[woven.Item].Name.ToLowerInvariant()}" : "",
             { Kind: ObjectKind.Placed, Item: "pedestal", Text: { } shown } => $"Take the {services.Catalog.Items[shown].Name.ToLowerInvariant()}",
             { Kind: ObjectKind.Placed, Item: "pedestal" } => self.Held is { } held and not ("snowball" or "wet_sand") && services.Catalog.Items[held].Kind != ItemKind.Tool ? $"Show the {services.Catalog.Items[held].Name.ToLowerInvariant()}" : "",
             { Kind: ObjectKind.FruitTree, Fruit: > 0 } => "Pick fruit",
@@ -652,7 +663,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
                 services.Sounds.Play(happened.Text);
                 break;
             case SimEventKind.Effect when here && happened.Map == world.Map:
-                world.Spark(happened.Text, happened.X, happened.Y);
+                world.Spark(happened.Text, happened.X, happened.Y, happened.Value);
                 break;
             case SimEventKind.Toast:
             case SimEventKind.Chat:

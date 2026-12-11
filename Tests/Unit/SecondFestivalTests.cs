@@ -17,7 +17,7 @@ internal sealed class SecondFestivalTests(Node testScene) : TestClass(testScene)
         game.Hold(player, null);
     }
 
-    /// <summary>The calendar holds two festivals a season and nothing else.</summary>
+    /// <summary>The calendar holds two festivals a season, and Lantern Night as a third in summer, and nothing else.</summary>
     [Test]
     public void TheCalendarHoldsTwoASeason()
     {
@@ -28,7 +28,7 @@ internal sealed class SecondFestivalTests(Node testScene) : TestClass(testScene)
             season.Fair.ShouldBe(second);
             season.FestivalOn(14).ShouldBe(first);
             season.FestivalOn(24).ShouldBe(second);
-            Enumerable.Range(1, 28).Count(day => season.FestivalOn(day) is not null).ShouldBe(2);
+            Enumerable.Range(1, 28).Count(day => season.FestivalOn(day) is not null).ShouldBe(season == Season.Summer ? 3 : 2);
         }
     }
 

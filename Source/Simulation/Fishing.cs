@@ -160,6 +160,11 @@ internal sealed class Fishing(ISkills skills, IFestivals festivals, IPages pages
                 context.State.World.Count("headland_fish", pair ? 2 : 1);
             }
 
+            if (player.Map == "hollow")
+            {
+                context.State.World.Count("hollow_fish", pair ? 2 : 1);
+            }
+
             if (context.State.World.Fish.Add(fish))
             {
                 context.State.World.Count("fish_kinds");

@@ -61,6 +61,9 @@ internal sealed partial class MapView(GameState state, PlayerState self) : Contr
                 Ground.Shingle => new Color(0.68f, 0.66f, 0.62f),
                 Ground.Cliff => new Color(0.3f, 0.28f, 0.3f),
                 Ground.Brine => new Color(0.32f, 0.42f, 0.5f),
+                Ground.Tuff => new Color(0.74f, 0.66f, 0.6f),
+                Ground.Onsen => new Color(0.4f, 0.8f, 0.82f),
+                Ground.Bluff => new Color(0.34f, 0.24f, 0.22f),
                 _ => Colors.Transparent,
             };
 
@@ -99,7 +102,7 @@ internal sealed partial class MapView(GameState state, PlayerState self) : Contr
         foreach (IGrouping<string, Warp> way in map.Warps.GroupBy(warp => warp.Map))
         {
             Cell from = way.First().From;
-            string name = map.Id == "reef" ? "Surface" : way.Key.IsMine ? "Mine" : way.Key.IsBarrow ? "Barrow" : way.Key == "settlement" ? state.World.Name : way.Key == "isle" ? "Gull Isle" : way.Key == "headland" ? "Gannet Head" : way.Key == "seacave" ? "Sea cave" : char.ToUpperInvariant(way.Key[0]) + way.Key[1..];
+            string name = map.Id == "reef" ? "Surface" : way.Key.IsMine ? "Mine" : way.Key.IsBarrow ? "Barrow" : way.Key == "settlement" ? state.World.Name : way.Key == "isle" ? "Gull Isle" : way.Key == "headland" ? "Gannet Head" : way.Key == "seacave" ? "Sea cave" : way.Key == "hollow" ? "Steaming Hollow" : char.ToUpperInvariant(way.Key[0]) + way.Key[1..];
             Vector2 spot = At(from.X + 0.5f, from.Y + 0.5f);
             DrawCircle(spot, 2.5f, new Color(1, 0.9f, 0.4f));
             Font font = ThemeDB.FallbackFont;

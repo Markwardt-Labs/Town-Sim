@@ -29,4 +29,7 @@ internal enum KindnessKind
 
     /// <summary>Lights the headland's beacon for tonight, if it is not lit already.</summary>
     Beacon,
+
+    /// <summary>Draws a hot bath that leaves the glow of a long soak, if it has not been had today.</summary>
+    Towel,
 }

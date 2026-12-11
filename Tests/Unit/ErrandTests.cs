@@ -152,10 +152,10 @@ internal sealed class ErrandTests(Node testScene) : TestClass(testScene)
             Deliver(villager);
         }
 
-        player.Errands.Count.ShouldBe(18);
+        player.Errands.Count.ShouldBe(19);
         player.Inventory.CountOf("crown").ShouldBe(1);
         game.Messages.ShouldContain("Every neighbor has had help from Ada, who is given the valley's crown.");
-        game.World.Total("errands").ShouldBe(18);
+        game.World.Total("errands").ShouldBe(19);
 
         game.Services.Achievements.Check(game.Context);
         game.World.Achievements.ShouldContain("errands");

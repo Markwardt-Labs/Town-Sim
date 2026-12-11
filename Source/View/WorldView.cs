@@ -30,6 +30,16 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
     private readonly Dictionary<int, Sprite2D> birds = [];
     private readonly Dictionary<int, Sprite2D> arrows = [];
     private readonly Wildlife wildlife = new(art);
+    private readonly CanvasItemMaterial radiant = new() { BlendMode = CanvasItemMaterial.BlendModeEnum.Add, LightMode = CanvasItemMaterial.LightModeEnum.Unshaded };
+    private readonly Random sparks = new();
+    private readonly Dictionary<string, Color> fireworks = new()
+    {
+        ["gold"] = new Color(1, 0.82f, 0.3f),
+        ["red"] = new Color(1, 0.28f, 0.28f),
+        ["blue"] = new Color(0.4f, 0.62f, 1),
+        ["green"] = new Color(0.4f, 1, 0.52f),
+        ["pink"] = new Color(1, 0.55f, 0.86f),
+    };
     private readonly Node2D wild = new() { YSortEnabled = true, Name = "Wildlife" };
     private Sprite2D? idleHorse;
     private readonly List<PointLight2D> lamps = [];
@@ -42,12 +52,16 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
     private Season shownSeason;
     private (int Floor, int Wall) shownDecor;
     private float clock;
+    private float mistSeconds;
 
     /// <summary>Gets the map being shown.</summary>
     public string Map => shownMap;
 
     /// <summary>Gets or sets where the mouse is in the world, for when it is not the real one, as in a test.</summary>
     public Func<Vector2>? Mouse { get; set; }
+
+    /// <summary>Gets or sets what is played when a firework bursts, which is up to the screen that owns the sounds.</summary>
+    public Action<string>? Sounded { get; set; }
 
     /// <inheritdoc />
     public override void _Ready()
@@ -102,8 +116,21 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
     /// <param name="name">The effect.</param>
     /// <param name="x">The column.</param>
     /// <param name="y">The row.</param>
-    public void Spark(string name, float x, float y)
+    /// <param name="delay">The tenths of a second to wait before it begins.</param>
+    public void Spark(string name, float x, float y, int delay = 0)
     {
+        if (name.StartsWith("firework_", StringComparison.Ordinal))
+        {
+            Rocket(name["firework_".Length..], x, y, delay / 10f);
+            return;
+        }
+
+        if (name is "water_lantern" or "sky_lantern" or "kite")
+        {
+            Hang(name, x, y);
+            return;
+        }
+
         (string sprite, Vector2 drift, float life, int count) = name switch
         {
             "slash" => ("fx_slash", Vector2.Zero, 0.18f, 1),
@@ -142,6 +169,77 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
     /// <param name="index">Which gesture, from 0.</param>
     public void Gesture(string player, int index)
         => gestures[player] = (new[] { "emote_wave", "emote_heart", "emote_laugh", "emote_alarm" }[Math.Clamp(index, 0, 3)], 2.5f);
+
+    // A rocket climbs a few tiles and bursts into sparks that spread, glow and fall.
+    private void Rocket(string colour, float x, float y, float delay)
+    {
+        Color tint = fireworks.GetValueOrDefault(colour, fireworks["gold"]);
+        sorted.AddChild(new Effect
+        {
+            Texture = art.Get("fx_rocket"),
+            Position = new Vector2(x * 16, y * 16),
+            Drift = new Vector2(0, -110),
+            Life = 0.8f,
+            Delay = delay,
+            Visible = delay <= 0,
+            ZIndex = 6,
+            Material = radiant,
+            Ended = at => Burst(tint, at),
+        });
+    }
+
+    private void Burst(Color tint, Vector2 at)
+    {
+        int count = 26;
+        float turn = sparks.NextSingle() * MathF.Tau;
+
+        for (int index = 0; index < count; index++)
+        {
+            float angle = turn + (MathF.Tau * index / count);
+            float speed = index % 2 == 0 ? 62 : 38;
+            sorted.AddChild(new Effect
+            {
+                Texture = art.Get("fx_spark"),
+                Position = at,
+                Drift = Vector2.FromAngle(angle) * (speed + (sparks.NextSingle() * 10)),
+                Gravity = 34,
+                Life = 1.3f + (sparks.NextSingle() * 0.4f),
+                Linger = 0.5f,
+                ZIndex = 6,
+                Material = radiant,
+                Modulate = tint with { A = 1 },
+            });
+        }
+
+        sorted.AddChild(new Effect { Texture = art.Get("fx_flash"), Position = at, Life = 0.3f, ZIndex = 6, Material = radiant, Modulate = tint, Scale = new Vector2(1.6f, 1.6f) });
+        Sounded?.Invoke("burst");
+    }
+
+    // Lanterns and kites stay a good while: a lantern rides the water or climbs the dark, and a kite hangs on its string.
+    private void Hang(string name, float x, float y)
+    {
+        Effect hung = new()
+        {
+            Texture = art.Get(name == "kite" ? "fx_kite" : "fx_lantern"),
+            Position = new Vector2(x * 16, y * 16),
+            ZIndex = 6,
+            Drift = name switch { "water_lantern" => new Vector2(5, 2), "sky_lantern" => new Vector2(3, -13), _ => Vector2.Zero },
+            Life = name switch { "water_lantern" => 20, "sky_lantern" => 12, _ => 10 },
+            Linger = name switch { "water_lantern" => 14, "sky_lantern" => 7, _ => 8 },
+            Sway = name switch { "water_lantern" => 1.2f, "sky_lantern" => 1.8f, _ => 5 },
+        };
+
+        if (name == "kite")
+        {
+            hung.AddChild(new Line2D { Points = [new Vector2(0, 9), new Vector2(0, 54)], Width = 1, DefaultColor = new Color(0.95f, 0.92f, 0.8f, 0.9f), ShowBehindParent = true });
+        }
+        else
+        {
+            hung.AddChild(new Sprite2D { Texture = glow, Scale = new Vector2(0.22f, 0.22f), Modulate = new Color(1, 0.72f, 0.35f, 0.75f), Material = radiant, ShowBehindParent = true });
+        }
+
+        sorted.AddChild(hung);
+    }
 
     /// <summary>Brings the picture up to date.</summary>
     /// <param name="state">The game.</param>
@@ -195,8 +293,33 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
         DrawShows(map, self);
         DrawOrders(state, map, self);
         wildlife.Step(wild, state, map, delta);
+        Mist(map, delta);
         Frame(map, self);
         Shade(state, map);
+    }
+
+    // The hot pools of the hollow breathe steam all day.
+    private void Mist(MapState map, float delta)
+    {
+        mistSeconds -= delta;
+
+        if (map.Id != "hollow" || mistSeconds > 0)
+        {
+            return;
+        }
+
+        mistSeconds = 0.4f;
+
+        for (int attempt = 0; attempt < 12; attempt++)
+        {
+            Cell cell = new(Random.Shared.Next(map.Width), Random.Shared.Next(map.Height));
+
+            if (map.GroundAt(cell) == Ground.Onsen)
+            {
+                Spark("steam", cell.X + 0.5f, cell.Y + 0.5f);
+                return;
+            }
+        }
     }
 
     private void Clear()
@@ -282,7 +405,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
                     node.AddChild(new Sprite2D { Texture = art.Sheet, RegionEnabled = true, RegionRect = new Rect2(art.Region(parts[1]).Position, new Vector2(16, 20)), Centered = false, Offset = node.Offset + new Vector2(0, -8) });
                 }
 
-                if (name is "torch" or "campfire" or "fireplace" or "supper_candelabra" or "lantern_post" or "lamp_post" or "floor_lamp" or "brass_lamp" or "waystone" or "jack_o_lantern" or "brazier" or "star_lamp" or "ice_lantern" or "stone_lantern" or "harbor_lamp" or "string_lights" or "jelly_lamp" or "jelly_lantern" or "prism_lamp" or "lava_lamp" or "fumarole" or "item_star_shard")
+                if (name is "torch" or "campfire" or "fireplace" or "supper_candelabra" or "lantern_post" or "lamp_post" or "floor_lamp" or "brass_lamp" or "waystone" or "jack_o_lantern" or "brazier" or "star_lamp" or "ice_lantern" or "stone_lantern" or "harbor_lamp" or "string_lights" or "lantern_line" or "star_lantern" or "jelly_lamp" or "jelly_lantern" or "prism_lamp" or "lava_lamp" or "fumarole" or "item_star_shard")
                 {
                     // A fallen shard only glimmers.
                     PointLight2D lamp = new() { Texture = glow, TextureScale = name == "item_star_shard" ? 0.35f : 1, Position = new Vector2(0, -10), Energy = 0 };
@@ -352,9 +475,10 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
             // The look is part of the name, so that a change of clothes makes the character anew.
             ActorSprite actor = Actor($"player:{player.Id}:{player.Look}", "char_player" + player.Look, seen);
             string name = state.Players.Values.Count(other => other.Connected) > 1 ? player.Name : "";
-            string status = player.Activity == PlayerActivity.Sleeping ? "Zzz" : player.Activity == PlayerActivity.Downed ? "Help!" : "";
+            string status = player.Activity == PlayerActivity.Sleeping ? "Zzz" : player.Activity == PlayerActivity.Soaking ? "Ahh..." : player.Activity == PlayerActivity.Downed ? "Help!" : "";
             actor.Pose(new Vector2(player.X * 16, (player.Y * 16) + 2), player.Facing, player.Moving, name, status, player.Id == playerId ? 1 : delta);
             actor.Ride(player.Mounted, player.Facing);
+            actor.Soak(player.Activity == PlayerActivity.Soaking);
             // Under the sea every farmer wears the helmet, whatever hat they chose above.
             actor.Wear(shownMap == "reef" ? "diving_helmet" : player.Hat);
             actor.Dress(Dyed(player.Outfit));
@@ -606,7 +730,14 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
 
         if (festive && decorations.Count == 0)
         {
-            foreach ((string name, float x, float y) in (ReadOnlySpan<(string, float, float)>)[("bunting", 29.5f, 22), ("bunting", 32.5f, 22), ("bunting", 35.5f, 22), ("lantern_post", 28.5f, 25), ("lantern_post", 36.5f, 25), ("banquet_table", 32, 29)])
+            (string, float, float)[] pieces = [("bunting", 29.5f, 22), ("bunting", 32.5f, 22), ("bunting", 35.5f, 22), ("lantern_post", 28.5f, 25), ("lantern_post", 36.5f, 25), ("banquet_table", 32, 29)];
+
+            if (state.World.Festival == "Lantern Night")
+            {
+                pieces = [.. pieces, ("lantern_line", 30.5f, 26), ("lantern_line", 32.5f, 26), ("lantern_line", 34.5f, 26)];
+            }
+
+            foreach ((string name, float x, float y) in pieces)
             {
                 Sprite2D node = Standing(name, new Vector2(x * 16, y * 16));
                 decorations.Add(node);
@@ -615,7 +746,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
                 {
                     node.Offset -= new Vector2(0, 24);
                 }
-                else if (name == "lantern_post")
+                else if (name is "lantern_post" or "lantern_line")
                 {
                     PointLight2D lamp = new() { Texture = glow, Position = new Vector2(3, -18), Energy = 0 };
                     node.AddChild(lamp);

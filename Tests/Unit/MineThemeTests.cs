@@ -209,7 +209,7 @@ internal sealed class MineThemeTests(Node testScene) : TestClass(testScene)
 
             game.Send(player, CommandKind.Interact, cell);
 
-            game.Messages.ShouldContain($"The vane swings round: {words} tomorrow.");
+            game.Messages.ShouldContain(message => message.StartsWith($"The vane swings round: {words} tomorrow.", StringComparison.Ordinal));
         }
 
         game.Farm.ObjectAt(cell).ShouldNotBeNull();

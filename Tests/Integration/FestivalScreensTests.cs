@@ -77,6 +77,25 @@ internal sealed class FestivalScreensTests(Node testScene) : TestClass(testScene
         words.ShouldContain("the Egg Hunt");
     }
 
+    /// <summary>Lantern Night offers to send a held lantern up with a neighbor, and is listed in the calendar from before the day.</summary>
+    [Test]
+    public void LanternNightIsOfferedAndListed()
+    {
+        game.State.Minutes = 1100;
+        game.World.Day = 47;
+        game.World.Festival = "Lantern Night";
+        game.Hold(player, "paper_lantern");
+        Words().ShouldContain("E: Send a lantern up with Rowan");
+
+        game.World.Attended.Add(player.Id);
+        Words().ShouldContain("E: Talk to Rowan");
+
+        game.World.Day = 40;
+        game.World.Festival = "";
+        screen.Menu.Open(MenuPage.Calendar);
+        Words().ShouldContain("the Lantern Night");
+    }
+
     private string Words()
     {
         screen._Process(0.02);

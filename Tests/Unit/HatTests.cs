@@ -147,10 +147,10 @@ internal sealed class HatTests(Node testScene) : TestClass(testScene)
             .. catalog.Hunts.Select(hunt => hunt.Gift).Where(hats.Contains),
             .. catalog.Recipes.Select(recipe => recipe.Output).Where(hats.Contains),
             .. catalog.SupperRanks.Select(rank => rank.Hat ?? "").Where(hats.Contains),
-            "crown", "horned_helm", "barrow_crown", "pirate_hat", "bunny_ears", "witch_hat", "champion_helm",
+            "crown", "horned_helm", "barrow_crown", "pirate_hat", "bunny_ears", "witch_hat", "champion_helm", "lantern_hat",
         ];
 
-        hats.Count.ShouldBe(38);
+        hats.Count.ShouldBe(41);
         sources.ShouldBe(hats, ignoreOrder: true);
     }
 

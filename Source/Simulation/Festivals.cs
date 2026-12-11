@@ -41,7 +41,7 @@ internal interface IFestivals
 }
 
 /// <inheritdoc />
-internal sealed class Festivals(ISocial social, ICombat combat, IAnglersCup cup) : IFestivals
+internal sealed class Festivals(ISocial social, ICombat combat, IAnglersCup cup, ILanternNight night) : IFestivals
 {
     /// <inheritdoc />
     public void NewDay(ISimContext context)
@@ -53,6 +53,7 @@ internal sealed class Festivals(ISocial social, ICombat combat, IAnglersCup cup)
         world.FestivalOpened = false;
         world.Pot = 0;
         cup.NewDay(context);
+        night.NewDay(context);
         bool eve = world.Season.FestivalOn(world.DayOfSeason + 1) is not null;
 
         if ((world.Season.FestivalOn(world.DayOfSeason + (eve ? 1 : 0)) is not { } name) || !context.State.Villagers.Values.Any(villager => villager.Arrived))
@@ -69,6 +70,7 @@ internal sealed class Festivals(ISocial social, ICombat combat, IAnglersCup cup)
             "Egg Hunt" => "At 17:00 painted eggs are hidden around the plaza. Whoever finds the most by 21:00 wins.",
             "Potluck" => "From 17:00, hold a dish and show it to a neighbor to add it to the pot, which is served at 20:00.",
             "Spirit Night" => "From 19:00 pumpkin spirits come out to play. Whoever sees off the most by midnight wins.",
+            "Lantern Night" => "From 17:00, hold a paper lantern and send it up with a neighbor. After dark, light fireworks on the plaza: with enough together the sky puts on a show.",
             _ => "From 17:00, hold a present and hand it to a neighbor, and take one home.",
         };
 
@@ -152,6 +154,10 @@ internal sealed class Festivals(ISocial social, ICombat combat, IAnglersCup cup)
             state.Bubble = "For me? And this is for you!";
             context.Announce($"{player.Name} traded presents with {context.Catalog.Villager(villager)!.Name} and got {context.Catalog.Items[present].Name.ToLowerInvariant()}.");
         }
+        else if (holiday == "Lantern Night" && held is { Id: "paper_lantern" })
+        {
+            night.Release(context, player, villager);
+        }
         else if (holiday == "Harvest Fair" && held is { Kind: ItemKind.Produce or ItemKind.Artisan or ItemKind.AnimalGood, Price: > 0 })
         {
             int prize = held.Price * 2;
@@ -224,7 +230,7 @@ internal sealed class Festivals(ISocial social, ICombat combat, IAnglersCup cup)
             Loose(context);
         }
 
-        int? closing = holiday switch { "Fishing Derby" => 1320, "Starlight Feast" => 1140, "Egg Hunt" => 1260, "Potluck" => 1200, "Spirit Night" => 1440, _ => null };
+        int? closing = holiday switch { "Fishing Derby" => 1320, "Starlight Feast" => 1140, "Egg Hunt" => 1260, "Potluck" => 1200, "Spirit Night" => 1440, "Lantern Night" => 1350, _ => null };
 
         if (closing is { } time && minutes >= time)
         {
@@ -264,6 +270,11 @@ internal sealed class Festivals(ISocial social, ICombat combat, IAnglersCup cup)
         {
             world.FestivalClosed = true;
             Serve(context);
+        }
+        else if (holiday == "Lantern Night")
+        {
+            world.FestivalClosed = true;
+            night.Conclude(context);
         }
         else if (holiday == "Fishing Derby")
         {

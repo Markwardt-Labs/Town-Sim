@@ -68,6 +68,11 @@ internal sealed class Machines(ILibrary library) : IMachines
                 context.State.World.Count("woven", yielded);
             }
 
+            if (making is "clay_pot" or "tea_set" or "terracotta_tile")
+            {
+                context.State.World.Count("fired", yielded);
+            }
+
             // The first of each colour goes into the settlement's dye book, which unlocks it for every outfit.
             if (context.Catalog.Dyes.FirstOrDefault(known => known.Item == making) is { } dye && context.State.World.Dyes.Add(dye.Id))
             {

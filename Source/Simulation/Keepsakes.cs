@@ -136,6 +136,7 @@ internal sealed class Keepsakes(IPathfinder pathfinder) : IKeepsakes
             "volcano" => "on the volcano",
             "headland" => "on Gannet Head",
             "seacave" => "in the sea cave",
+            "hollow" => "in the steaming hollow",
             _ => $"in the {map}",
         };
 
@@ -167,7 +168,7 @@ internal sealed class Keepsakes(IPathfinder pathfinder) : IKeepsakes
         {
             Cell cell = new(context.Random.Next(1, map.Width - 1), context.Random.Next(1, map.Height - 1));
 
-            if (map.IsBlocked(cell) || map.GroundAt(cell) is Ground.Ice or Ground.Spring or Ground.Basalt || map.ObjectAt(cell) is not null || map.BuildingAt(cell) is not null
+            if (map.IsBlocked(cell) || map.GroundAt(cell) is Ground.Ice or Ground.Spring or Ground.Basalt or Ground.Onsen || map.ObjectAt(cell) is not null || map.BuildingAt(cell) is not null
                 || map.SoilAt(cell) is not null || pathfinder.Find(map, start, cell).Count == 0)
             {
                 continue;

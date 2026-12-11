@@ -101,4 +101,13 @@ internal enum Ground : byte
 
     /// <summary>The wet rock floor of a sea cave, which can be walked.</summary>
     Brine,
+
+    /// <summary>The pale, warm rock and turf of the steaming hollow, which can be walked.</summary>
+    Tuff,
+
+    /// <summary>The hot water of a bathing pool in the steaming hollow, which can be waded and soaked in.</summary>
+    Onsen,
+
+    /// <summary>The rust-stained rock wall round the steaming hollow, which blocks the way.</summary>
+    Bluff,
 }
