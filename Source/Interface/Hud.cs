@@ -159,6 +159,11 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         int minutes = (int)state.Minutes / 10 * 10;
         string date = $"{world.Season} {world.DayOfSeason}, Year {world.Year}\n{minutes / 60 % 24:00}:{minutes % 60:00}  {world.Weather}\n{world.Money:N0}g";
 
+        if (state.Overhead != SkyEvent.None)
+        {
+            date += $"\n{state.Overhead.Label}";
+        }
+
         if (world.Festival.Length > 0)
         {
             date += $"\n{world.Festival}";

@@ -116,4 +116,7 @@ internal enum CommandKind
 
     /// <summary>Ask the villager named in the text, who is being talked to, for their kindness.</summary>
     Kindness,
+
+    /// <summary>Ask the astronomer, who is being talked to, what is coming in the sky.</summary>
+    Stargaze,
 }

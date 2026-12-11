@@ -42,6 +42,8 @@ internal sealed class WorldDigest(ISettlement settlement, IErrands errands) : IW
             time = Clock(state.Minutes),
             weather = world.Weather.ToString(),
             tomorrow = world.Forecast.ToString(),
+            sky = world.Sky.ToString(),
+            skyTomorrow = world.SkyTomorrow.ToString(),
             money = world.Money,
             festivalToday = world.Festival,
             birthdaysToday = context.Catalog.Villagers.Where(info => state.Villagers[info.Id].Arrived && info.BornOn(world)).Select(info => info.Name),
@@ -100,6 +102,9 @@ internal sealed class WorldDigest(ISettlement settlement, IErrands errands) : IW
             YouFeelAbout = gift is null ? null : info.Loved.Contains(request.Gift!) ? "you love it" : info.Liked.Contains(request.Gift!) ? "you like it" : info.Disliked.Contains(request.Gift!) ? "you dislike it" : "you appreciate it",
             Day = $"day {state.World.DayOfSeason} of {state.World.Season}, {Clock(state.Minutes)}, {state.World.Weather}",
             Festival = state.World.Festival,
+            SkyToday = state.World.Sky.Omen,
+            // Only the astronomer reads ahead.
+            SkyTomorrow = request.Villager == "ione" ? state.World.SkyTomorrow.Omen : null,
             FarmAnimals = state.Animals.Select(animal => $"{animal.Name} the {animal.Kind}").Concat(state.Pets.Select(pet => $"{pet.Name} the {pet.Kind}")),
             YourMood = villager.Mood,
             YourActivity = villager.Schedule.LastOrDefault(entry => entry.Minute <= state.Minutes)?.Activity,

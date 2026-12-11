@@ -115,6 +115,8 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         dialogue.Refresh(state, self);
         menu.Refresh(state, self, session.Status);
         weather.Falling = map.IsIndoors || (map.Id is "dunes" or "isle" && state.World.Weather == Weather.Snow) ? Weather.Sunny : state.World.Weather;
+        weather.Overhead = map.IsIndoors ? SkyEvent.None : state.Overhead;
+        weather.Minutes = state.Minutes;
         services.Sounds.Music(music ? Mood(state, map) : "");
 
         if (fishing.IsPlaying && self.Activity != PlayerActivity.Reeling && self.Activity != PlayerActivity.Casting)
@@ -497,6 +499,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             { Kind: ObjectKind.Placed, Item: "chest" } => "Open chest",
             { Kind: ObjectKind.Placed, Item: "harvest_golem" } => "See what it gathered",
             { Kind: ObjectKind.Placed, Item: "weathervane" } => "Read the vane",
+            { Kind: ObjectKind.Placed, Item: "telescope" } => "Look through the telescope",
             { Kind: ObjectKind.Placed, Item: "waystone" } => "Travel",
             { Kind: ObjectKind.FruitTree, Fruit: > 0 } => "Pick fruit",
             { Kind: ObjectKind.FruitTree, Item: "tea" } => "Check the bush",

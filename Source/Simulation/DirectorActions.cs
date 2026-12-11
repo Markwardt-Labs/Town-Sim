@@ -148,7 +148,15 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
             return "That weather does not happen in that season.";
         }
 
-        context.State.World.Forecast = weather;
+        WorldFacts world = context.State.World;
+        world.Forecast = weather;
+
+        // What the new weather has no room for will not happen after all.
+        if (!world.SkyTomorrow.Suits((Season)(world.Day / 28 % 4), world.Weather, weather))
+        {
+            world.SkyTomorrow = SkyEvent.None;
+        }
+
         return $"Tomorrow will be {weather}.";
     }
 

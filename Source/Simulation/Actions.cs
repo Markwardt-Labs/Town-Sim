@@ -225,7 +225,8 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 map.Objects.Remove(map.Index(target));
                 context.Touch(map, target);
                 bool twice = (context.State.Villagers["elowen"].Arrived && context.Random.Next(3) == 0) || skills.Lucky(context, player, SkillKind.Foraging, 4)
-                    || (player.Perks.Contains("gatherer") && context.Random.Next(4) == 0);
+                    || (player.Perks.Contains("gatherer") && context.Random.Next(4) == 0)
+                    || (context.State.Overhead == SkyEvent.Rainbow && context.Random.Next(3) == 0);
                 context.Give(player, found.Item, twice ? 2 : 1);
                 context.State.World.Count("forage");
                 skills.Practice(context, player, SkillKind.Foraging, 7);
@@ -280,6 +281,9 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 string coming = context.State.World.Forecast switch { Weather.Rain => "rain", Weather.Storm => "a storm", Weather.Snow => "snow", _ => "a clear sky" };
                 context.Toast(player.Id, $"The vane swings round: {coming} tomorrow.");
                 break;
+            case ObjectKind.Placed when found.Item == "telescope":
+                context.Toast(player.Id, $"Through the glass you read the sky. Tomorrow, {context.State.World.SkyTomorrow.Omen}.");
+                break;
             case ObjectKind.Placed when machines.IsMachine(context, found.Item):
                 machines.Tend(context, player, map, target, found);
                 break;
@@ -326,9 +330,10 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             return;
         }
 
-        int wild = info.Kind == ItemKind.Forage && player.Perks.Contains("botanist") ? 2 : 1;
-        player.Energy = Math.Min(player.MaxEnergy, player.Energy + (info.Energy * wild));
-        player.Health = Math.Min(player.MaxHealth, player.Health + (info.Health * wild));
+        // A botanist gets twice the good of wild food, and a chef a quarter more of any meal.
+        int percent = info.Kind == ItemKind.Forage && player.Perks.Contains("botanist") ? 200 : info.Kind == ItemKind.Food && player.Perks.Contains("chef") ? 125 : 100;
+        player.Energy = Math.Min(player.MaxEnergy, player.Energy + (info.Energy * percent / 100));
+        player.Health = Math.Min(player.MaxHealth, player.Health + (info.Health * percent / 100));
         stack.Count--;
 
         if (stack.Count == 0)
@@ -341,7 +346,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         if (info.Buff != BuffKind.None)
         {
             player.Buff = info.Buff;
-            player.BuffUntil = context.State.Minutes + 180;
+            player.BuffUntil = context.State.Minutes + (player.Perks.Contains("gourmet") ? 360 : 180);
             string effect = info.Buff switch
             {
                 BuffKind.Speed => "You feel light on your feet.",

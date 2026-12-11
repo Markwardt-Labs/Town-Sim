@@ -10,6 +10,7 @@ internal sealed class TestServices
         Quarry = new Quarry(Skills);
         Bombs = new Bombs(Quarry, Combat);
         Settlement = new Settlement(Generator);
+        Economy = new Economy(Skills);
         Ranch = new Ranch(Movement, Skills);
         Orchard = new Orchard(Skills);
         Festivals = new Festivals(Social, Combat);
@@ -32,17 +33,21 @@ internal sealed class TestServices
         Neighbors = new Neighbors();
         Sunpetals = new Sunpetals(Skills);
         Farmhands = new Farmhands();
-        Days = new DayCycle(Settlement, Combat, Villagers, Actions, Ranch, Machines, Orchard, Festivals, Giants, Merchant, Pets, Family, Orders, Farmhands, Expeditions);
+        Sky = new Sky();
+        Days = new DayCycle(Settlement, Combat, Villagers, Actions, Ranch, Machines, Orchard, Festivals, Giants, Merchant, Pets, Family, Orders, Farmhands, Expeditions, Sky);
         Director = new DirectorActions(Settlement, Combat, Festivals, Merchant);
         Upgrade = new WorldUpgrade(Catalog, Generator);
         Scripted = new ScriptedStoryteller(Director);
         Digest = new WorldDigest(Settlement, Errands);
         Wire = new Wire(Json);
-        Simulations = new ISimulation.Factory(Catalog, Generator, Movement, Actions, Combat, Fishing, Settlement, Social, Economy, Villagers, Days, Ranch, Museum, Festivals, Upgrade, Bombs, Achievements, Pets, Critters, Archery, Shrine, Skills, Errands, Orders, Expeditions, Waystones, Neighbors, Sunpetals);
+        Simulations = new ISimulation.Factory(Catalog, Generator, Movement, Actions, Combat, Fishing, Settlement, Social, Economy, Villagers, Days, Ranch, Museum, Festivals, Upgrade, Bombs, Achievements, Pets, Critters, Archery, Shrine, Skills, Errands, Orders, Expeditions, Waystones, Neighbors, Sunpetals, Sky);
     }
 
     /// <summary>Gets the content.</summary>
     public Catalog Catalog { get; } = new();
+
+    /// <summary>Gets what happens overhead.</summary>
+    public Sky Sky { get; }
 
     /// <summary>Gets the harvest golems.</summary>
     public Farmhands Farmhands { get; }
@@ -132,7 +137,7 @@ internal sealed class TestServices
     public Social Social { get; } = new();
 
     /// <summary>Gets trade.</summary>
-    public Economy Economy { get; } = new();
+    public Economy Economy { get; }
 
     /// <summary>Gets the writing of state.</summary>
     public GameJson Json { get; } = new();

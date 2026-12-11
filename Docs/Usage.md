@@ -46,6 +46,19 @@ The day ends when everyone is asleep (or knocked out, with at least one asleep).
 
 The hoe, watering can, axe, pickaxe and war hammer use energy. Restore energy and health by eating (use the item while holding it) or sleeping. With no energy left you walk slowly.
 
+## The sky
+
+Some days or nights something happens overhead, by chance on a clear day, and the clock names it while it shows. It is seen only out of doors.
+
+| Sky | When | What it does |
+| --- | --- | --- |
+| Falling stars | From 20:00, any season, most often in summer | Star shards land near whoever is out, up to six lying in a place, to be picked up. A few are left on the farm the next morning, and all are gone the morning after |
+| Aurora | From 20:00 on some winter nights | Farmers out of doors regain 3 energy every ten minutes |
+| Rainbow | Until 18:00, on a clear day after rain or a storm, never in winter | Fish fight less, and wild finds sometimes come double |
+| Morning mist | Until 11:00 on some spring and fall days | Fish bite sooner |
+
+Star shards sell, count in the collection and make fine presents. With Ione living here, a workbench can turn them into a **star lamp** (2 shards, 1 iron bar, 10 wood), which lights up at night, or a **star ring** (3 shards, 1 gold bar). Ask Ione in a talk what the sky holds tonight and tomorrow, or look through a placed **telescope** to learn about tomorrow.
+
 ## Farming, gathering and fishing
 
 - Crops grow only on days they are watered, and die when a season begins that they do not grow in. Seasons last 28 days. Sunfruit, a summer crop of 12 days whose seeds only the caravan stall sells, makes the dearest wine and jam. Strawberries, tomatoes, peppers, blueberries, corn, eggplants, cranberries, grapes, coffee, hops and lavender keep producing.
@@ -131,7 +144,7 @@ Wren keeps a dog (1500g) and a cat (1000g), one of each for the settlement. Pet 
 
 ## Skills and meals
 
-Each player has five skills, levels 0 to 10, raised by doing and listed in the journal. At level 5, and again at level 10, each skill offers one of two perks, taken in the journal and kept for good.
+Each player has six skills, levels 0 to 10, raised by doing and listed in the journal. At level 5, and again at level 10, each skill offers one of two perks, taken in the journal and kept for good.
 
 | Skill | Raised by | Each level | At level 5 | Perk, one of |
 | --- | --- | --- | --- | --- |
@@ -140,6 +153,7 @@ Each player has five skills, levels 0 to 10, raised by doing and listed in the j
 | Mining | Rocks and ore | 3% chance of extra ore | Pickaxe costs less energy | **Miner** (one more from ore veins) or **Prospector** (gems twice as often) |
 | Fishing | Fish landed | Fish fight less | | **Trawler** (sometimes two fish, never the Moonfin) or **Patient** (fish bite twice as soon) |
 | Combat | Monsters defeated | +1 weapon damage, +5 health | | **Fighter** (weapons hit harder) or **Guardian** (+30 health) |
+| Cooking | Food made at a fire, finer dishes more | 3% chance of an extra serving | | **Chef** (meals restore a quarter more) or **Caterer** (food sells for 20% more) |
 
 | Skill | Perk at level 10, one of |
 | --- | --- |
@@ -148,15 +162,18 @@ Each player has five skills, levels 0 to 10, raised by doing and listed in the j
 | Mining | **Demolitionist** (your bombs reach a tile further, so stand back) or **Gemologist** (gems and relics you sell fetch 20% more) |
 | Fishing | **Fishmonger** (fish you sell fetch 25% more) or **Salvager** (sunken chests twice as often) |
 | Combat | **Lifedrinker** (each monster you fell restores 5 health) or **Scavenger** (monsters sometimes drop twice as much) |
+| Cooking | **Gourmet** (boosts from what you eat last twice as long) or **Thrifty** (one batch in five uses up nothing) |
+
+Juniper, Finn, Marigold and Hazel teach more dishes, among them ratatouille, melon sorbet and the four newest in the table below.
 
 Some meals also give a boost for three game hours, one at a time, shown under the clock.
 
 | Boost | Meals | Effect |
 | --- | --- | --- |
-| Speed | Berry tart, honey pancakes, fruit salad, maple candy, carrot cake, goat cheese salad, deviled quail eggs, a cup of coffee, green tea | Walk faster |
-| Might | Pumpkin pie, stuffed pepper, cheesecake, lobster dinner, garlic bread, borscht, sushi, truffle pasta, bruschetta | Stronger weapons |
-| Angler | Fish stew, fish taco, mussel soup, grilled char, caviar toast, quail nest noodles, lemon tart | Easier fishing |
-| Miner | Mushroom soup, chowder, cranberry sauce, oyster stew, kale soup, rice pudding | Rocks break faster, extra ore |
+| Speed | Berry tart, honey pancakes, fruit salad, maple candy, carrot cake, goat cheese salad, deviled quail eggs, a cup of coffee, green tea, blueberry muffin | Walk faster |
+| Might | Pumpkin pie, stuffed pepper, cheesecake, lobster dinner, garlic bread, borscht, sushi, truffle pasta, bruschetta, beet salad | Stronger weapons |
+| Angler | Fish stew, fish taco, mussel soup, grilled char, caviar toast, quail nest noodles, lemon tart, seafood paella | Easier fishing |
+| Miner | Mushroom soup, chowder, cranberry sauce, oyster stew, kale soup, rice pudding, mushroom risotto | Rocks break faster, extra ore |
 
 ## Sunpetals
 
@@ -247,10 +264,11 @@ Bram teaches rings, each a gem set in a metal bar. Wear one from the pack; only 
 | Topaz | Monsters and bombs hurt 30% less |
 | Amethyst | Things on the ground come to you from twice as far |
 | Emerald | You walk faster |
-| Diamond | 10% better chance of a double harvest, double forage and extra ore |
+| Diamond | 10% better chance of a double harvest, double forage, extra ore and an extra serving |
 | Scarab | Barrow traps cannot hurt you |
+| Star | 2 energy comes back every ten minutes after 20:00 |
 
-Cassius teaches the scarab ring (10 scarab shells, 1 gold bar) and the khopesh (1 king's seal, 2 gold bars, 3 spirit ash), both made at a workbench.
+Ione teaches the star ring, made from fallen stars. Cassius teaches the scarab ring (10 scarab shells, 1 gold bar) and the khopesh (1 king's seal, 2 gold bars, 3 spirit ash), both made at a workbench.
 
 Boots are made at a workbench, mostly from what monsters leave behind. Wear a pair from the pack beside a ring and a hat; what they turn aside adds to a topaz ring.
 
@@ -270,7 +288,7 @@ Elowen teaches how to make homing charms (two from 8 fiber, 4 sap and 1 copper b
 
 Wear a hat from the pack and take it off there. It is worn alongside a ring, and everyone sees it. Hats cannot be sold or given as gifts.
 
-- Villagers' errands give 13, and running all of them adds the valley crown.
+- Villagers' errands give 14, and running all of them adds the valley crown.
 - Felling a cave wyrm gives a horned helm to everyone on its floor who has none.
 - The Barrow King leaves a barrow crown the same way.
 - A sunken chest can hold a pirate hat.
@@ -301,6 +319,7 @@ A villager is noticed on the first morning after their condition is met and move
 | Wren, kennel keeper | Fall 11 | Hazel lives here and 5 animal goods have been collected | A dog and a cat, hay and hay bales, signposts, health potions, borscht |
 | Orrin, stonemason | Winter 16 | Bram lives here and floor 8 of the mine has been reached | The highlands, geode cracking and geodes, stone, iron ore, stone paths, bombs, banners, kale soup and grilled char |
 | Samira, caravan master | Summer 12 | The buried caravan road to the desert has been cleared | Cups of coffee, desert roses, coconuts, cloth and trade runs |
+| Ione, astronomer | Winter 9 | The settlement is a village and Cassius lives here | Word of the sky to come, star shards, star lamps, telescopes, and star lamp and star ring recipes |
 
 At 2 and at 7 hearts a villager has something to tell you that they only tell friends, the next time you talk. Of the two answers offered, one means more to them than the other; typing something else just carries on the talk. The journal counts what each has told you.
 
@@ -325,10 +344,11 @@ A villager at 6 hearts or more will do you a favor. Talk to them and choose **As
 | Wren | Pets every farm animal and pet |
 | Orrin | Gives 60 stone |
 | Samira | Gives 3 cups of coffee |
+| Ione | Gives 2 star shards |
 
 ## Errands
 
-At 4 hearts a villager trusts you with one errand. Talk to them and choose **Errand** to see what they want and hand it over from your pack. It pays 300g to the shared money, a heart of friendship and their hat. Each player runs their own, listed in the journal, and one who has run all 13 is given the valley crown, unless they have it already.
+At 4 hearts a villager trusts you with one errand. Talk to them and choose **Errand** to see what they want and hand it over from your pack. It pays 300g to the shared money, a heart of friendship and their hat. Each player runs their own, listed in the journal, and one who has run all 14 is given the valley crown, unless they have it already.
 
 ## Obstacles
 
@@ -403,7 +423,7 @@ The board by the plaza holds up to four notices, one per villager, each lasting 
 
 Opening the mailbox hands you the presents in new letters. Only about the 20 latest letters are kept, but never at the cost of an unread present.
 
-With Cassius here, his shop takes gems and relics for the settlement's collection, one of each of the 11. Every third piece earns a reward, and completing it earns 5000g.
+With Cassius here, his shop takes gems and relics for the settlement's collection, one of each of the 12. Every third piece earns a reward, and completing it earns 5000g.
 
 ## Settlement orders
 
@@ -422,7 +442,7 @@ Once Samira lives here, talk to them and choose **Trade runs** to send the wagon
 
 ## Achievements
 
-The settlement has 33 achievements for harvests, fishing, foraging, monsters, mine depth, the cave wyrm, the Barrow King, machine goods, animal goods, fruit, requests, sales, giant crops, geodes, petting, insects, the shrine, errands, sunken chests, secrets heard, the founders' journal, every kind of fish, settlement orders, crawling floors cleared, festivals, skill mastery, trade runs and buried treasure. Each pays 300g to 5000g once. The journal lists them with their progress.
+The settlement has 34 achievements for harvests, fishing, foraging, monsters, mine depth, the cave wyrm, the Barrow King, machine goods, animal goods, fruit, requests, sales, giant crops, geodes, petting, insects, the shrine, errands, sunken chests, secrets heard, the founders' journal, every kind of fish, settlement orders, crawling floors cleared, festivals, skill mastery, cooking, trade runs and buried treasure. Each pays 300g to 5000g once. The journal lists them with their progress.
 
 ## Festivals
 

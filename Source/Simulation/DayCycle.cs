@@ -17,7 +17,7 @@ internal interface IDayCycle
 
 /// <inheritdoc />
 internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillagerLife villagers, IActions actions,
-    IRanch ranch, IMachines machines, IOrchard orchard, IFestivals festivals, IGiantCrops giants, IMerchant merchant, IPets pets, IFamily family, IOrders orders, IFarmhands farmhands, IExpeditions expeditions) : IDayCycle
+    IRanch ranch, IMachines machines, IOrchard orchard, IFestivals festivals, IGiantCrops giants, IMerchant merchant, IPets pets, IFamily family, IOrders orders, IFarmhands farmhands, IExpeditions expeditions, ISky sky) : IDayCycle
 {
     /// <inheritdoc />
     public void Advance(ISimContext context, bool exhausted)
@@ -34,6 +34,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
             Grow(context, glass, true);
         }
 
+        Weather before = world.Weather;
         world.Day++;
         state.Minutes = 360;
         world.Weather = world.Forecast;
@@ -168,6 +169,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
         merchant.NewDay(context);
         pets.NewDay(context);
         family.NewDay(context, home);
+        sky.NewDay(context, before);
 
         foreach (MapState map in state.Maps.Values)
         {
@@ -387,7 +389,8 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
     {
         ObjectKind kind = make().Kind;
 
-        if (map.Objects.Values.Count(found => found.Kind == kind) >= limit)
+        // Fallen star shards are gone before the day starts, so they take no room.
+        if (map.Objects.Values.Count(found => found.Kind == kind && found.Item != "star_shard") >= limit)
         {
             return;
         }

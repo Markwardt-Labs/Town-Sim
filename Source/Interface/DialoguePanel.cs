@@ -165,6 +165,12 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
             {
                 choices.AddChild(services.Ui.Button("Trade runs", () => Expedition?.Invoke(talk.Villager)));
             }
+
+            // The astronomer is the one to ask what is coming overhead.
+            if (talk.Villager == "ione")
+            {
+                choices.AddChild(services.Ui.Button("Ask about the sky", () => send(new PlayerCommand { Kind = CommandKind.Stargaze })));
+            }
         }
 
         services.Ui.Navigate(this, Pad);

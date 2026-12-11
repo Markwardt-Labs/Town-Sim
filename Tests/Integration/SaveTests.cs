@@ -107,7 +107,7 @@ internal sealed class SaveTests(Node testScene) : TestClass(testScene)
         GameState state = services.Simulations.NewWorld(3);
 
         state.Maps.Keys.ShouldBe(["settlement", "forest", "river", "ruins", "coast", "highlands", "marsh", "dunes", "isle", "home"], true);
-        state.Villagers.Count.ShouldBe(13);
+        state.Villagers.Count.ShouldBe(14);
         state.World.Seed.ShouldBe(3);
         state.World.Money.ShouldBe(500);
         state.World.Letters.ShouldHaveSingleItem();

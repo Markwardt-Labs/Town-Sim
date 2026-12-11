@@ -18,6 +18,15 @@ internal sealed class WorldFacts
     /// <summary>Gets or sets the weather tomorrow.</summary>
     public Weather Forecast { get; set; }
 
+    /// <summary>Gets or sets what the sky holds today.</summary>
+    public SkyEvent Sky { get; set; }
+
+    /// <summary>Gets or sets what the sky will hold tomorrow.</summary>
+    public SkyEvent SkyTomorrow { get; set; }
+
+    /// <summary>Gets or sets how many ten minute spans of tonight's sky have passed since eight.</summary>
+    public int SkyBeats { get; set; }
+
     /// <summary>Gets or sets the shared money.</summary>
     public int Money { get; set; } = 500;
 

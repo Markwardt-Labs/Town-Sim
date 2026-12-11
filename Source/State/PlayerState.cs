@@ -137,6 +137,7 @@ internal sealed class PlayerState
         {
             ItemKind.Fish when Perks.Contains("fishmonger") => 25,
             ItemKind.Gem or ItemKind.Artifact when Perks.Contains("gemologist") => 20,
+            ItemKind.Food when Perks.Contains("caterer") => 20,
             _ => 0,
         };
 

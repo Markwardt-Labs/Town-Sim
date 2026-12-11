@@ -44,7 +44,7 @@ internal interface IEconomy
 }
 
 /// <inheritdoc />
-internal sealed class Economy : IEconomy
+internal sealed class Economy(ISkills skills) : IEconomy
 {
     /// <inheritdoc />
     public void Craft(ISimContext context, PlayerState player, string item, int times = 1)
@@ -83,12 +83,28 @@ internal sealed class Economy : IEconomy
         }
 
         int made = 0;
+        int served = 0;
+        bool cooked = context.Catalog.Items[item].Kind == ItemKind.Food;
 
         while (made < times && player.Inventory.Covers(recipe.Ingredients) && player.Inventory.HasRoom(context.Catalog.Items[item]))
         {
-            player.Inventory.Pay(recipe.Ingredients);
-            player.Inventory.Add(context.Catalog.Items[item], recipe.Count);
+            // A thrifty cook now and then manages without using anything up.
+            if (!(cooked && player.Perks.Contains("thrifty") && context.Random.Next(5) == 0))
+            {
+                player.Inventory.Pay(recipe.Ingredients);
+            }
+
+            int servings = recipe.Count + (cooked && skills.Lucky(context, player, SkillKind.Cooking, 3) ? 1 : 0);
+            player.Inventory.Add(context.Catalog.Items[item], servings);
+            served += servings;
             made++;
+        }
+
+        if (cooked)
+        {
+            // A finer dish teaches more than a loaf does.
+            skills.Practice(context, player, SkillKind.Cooking, made * (8 + (context.Catalog.Items[item].Price / 40)));
+            context.State.World.Count("meals", served);
         }
 
         context.Sound("craft", player.Map, player.X, player.Y);

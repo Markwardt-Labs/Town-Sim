@@ -632,7 +632,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     }
 
     private string Emblem(SkillKind skill)
-        => skill switch { SkillKind.Farming => "hoe", SkillKind.Foraging => "axe", SkillKind.Mining => "pickaxe", SkillKind.Fishing => "rod", _ => "sword" };
+        => skill switch { SkillKind.Farming => "hoe", SkillKind.Foraging => "axe", SkillKind.Mining => "pickaxe", SkillKind.Fishing => "rod", SkillKind.Cooking => "bread", _ => "sword" };
 
     private void Errands(VBoxContainer page, PlayerState self)
     {
@@ -789,7 +789,8 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             "amethyst_ring" => "things on the ground come to you from further off",
             "emerald_ring" => "you walk faster",
             "scarab_ring" => "the barrow's traps cannot hurt you",
-            _ => "you are luckier at harvest, forage and ore",
+            "star_ring" => "your energy slowly returns after eight in the evening",
+            _ => "you are luckier at harvest, forage, ore and cooking",
         };
 
     private string Tread(string boots)

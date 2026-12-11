@@ -17,4 +17,7 @@ internal enum SkillKind
 
     /// <summary>Fighting.</summary>
     Combat,
+
+    /// <summary>Making food at a fire.</summary>
+    Cooking,
 }

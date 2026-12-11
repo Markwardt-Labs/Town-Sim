@@ -96,6 +96,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
             "chip" => ("fx_chip", new Vector2(0, 18), 0.4f, 4),
             "heart" => ("heart", new Vector2(0, -14), 1.2f, 1),
             "blast" => ("fx_blast", Vector2.Zero, 0.35f, 1),
+            "starfall" => ("fx_star", new Vector2(-70, 150), 0.6f, 1),
             _ => ("fx_leaf", new Vector2(0, 8), 0.3f, 2),
         };
 
@@ -105,7 +106,8 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
             sorted.AddChild(new Effect
             {
                 Texture = art.Get(sprite),
-                Position = new Vector2(x * 16, y * 16) + spread,
+                // A falling star begins up in the sky and ends where its shard lies.
+                Position = new Vector2(x * 16, y * 16) + spread + (name == "starfall" ? new Vector2(42, -90) : Vector2.Zero),
                 Drift = drift + (spread * 2),
                 Life = life,
                 ZIndex = 5,
@@ -238,9 +240,10 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
                 Sprite2D node = Standing(name, feet);
                 objects[index] = (name, node);
 
-                if (name is "torch" or "campfire" or "fireplace" or "lantern_post" or "lamp_post" or "floor_lamp" or "brass_lamp" or "waystone" or "jack_o_lantern" or "brazier")
+                if (name is "torch" or "campfire" or "fireplace" or "lantern_post" or "lamp_post" or "floor_lamp" or "brass_lamp" or "waystone" or "jack_o_lantern" or "brazier" or "star_lamp" or "item_star_shard")
                 {
-                    PointLight2D lamp = new() { Texture = glow, Position = new Vector2(0, -10), Energy = 0 };
+                    // A fallen shard only glimmers.
+                    PointLight2D lamp = new() { Texture = glow, TextureScale = name == "item_star_shard" ? 0.35f : 1, Position = new Vector2(0, -10), Energy = 0 };
                     node.AddChild(lamp);
                     lamps.Add(lamp);
                 }
@@ -736,6 +739,12 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
             if (state.World.Weather is Weather.Rain or Weather.Storm)
             {
                 color *= new Color(0.72f, 0.76f, 0.9f);
+            }
+
+            // The northern lights wash the night with green.
+            if (state.Overhead == SkyEvent.Aurora)
+            {
+                color = color.Lerp(new Color(0.4f, 0.74f, 0.66f), 0.55f);
             }
         }
 

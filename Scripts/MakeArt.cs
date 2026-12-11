@@ -446,6 +446,7 @@ static partial class Art
         Homestead();
         Grove();
         Barrow();
+        Stargazing();
         Directory.CreateDirectory(folder);
         Pack(folder);
         Png.Save(Path.Combine(folder, "Icon.png"), Icon());
@@ -2022,7 +2023,7 @@ static partial class Art
         ("player", "d86438"), ("rowan", "8c5a38"), ("marigold", "e8b030"), ("bram", "62606e"), ("sable", "3e6e44"),
         ("finn", "3c78b4"), ("elowen", "5ca894"), ("juniper", "c0405c"), ("cassius", "5c4c9c"),
         ("hazel", "8a8a38"), ("tamsin", "944a8c"),
-        ("wren", "a8483c"), ("orrin", "54787c"), ("samira", "227478"),
+        ("wren", "a8483c"), ("orrin", "54787c"), ("samira", "227478"), ("ione", "3c3c88"),
     ];
 
     // Overlapping rows of shingles clipped to the roof polygon.
@@ -2215,6 +2216,10 @@ static partial class Art
         else if (owner == "samira")
         {
             wall = tier == 1 ? new Ramp("94603c", "c48c58", "e4b478") : new Ramp("b88c68", "e4bc8c", "f8dcac");
+        }
+        else if (owner == "ione")
+        {
+            wall = tier == 1 ? new Ramp("48466c", "686890", "9090b4") : new Ramp("8484a8", "b4b4d0", "dcdcec");
         }
 
         Canvas c;
@@ -2449,6 +2454,9 @@ static partial class Art
             case "samira":
                 CaravanDetail(c, tier);
                 break;
+            case "ione":
+                ObservatoryDetail(c, tier);
+                break;
         }
     }
 
@@ -2555,6 +2563,7 @@ static partial class Art
         new("wren", "dc9c70", "5c3020", "34584a", "8c9450", "5c4c44", "4c3028", "pony") { Woman = true },
         new("orrin", "d89c78", "c8c0c4", "3c5070", "746450", "4c4c5c", "5c3c28", "short") { Broad = true },
         new("samira", "ac704c", "2c1c28", "4c3020", "1c747c", "5c4050", "74442c", "scarf") { Woman = true },
+        new("ione", "e0b090", "d4d8ec", "3c4c9c", "34347c", "3c3458", "2c2440", "bob"),
     ];
 
     private static Dictionary<char, Rgba> PersonPalette(Person p)
@@ -2920,6 +2929,9 @@ static partial class Art
             case "samira":
                 CaravanOutfit(c, view, top);
                 break;
+            case "ione":
+                AstronomerOutfit(c, view, top);
+                break;
             case "player0":
             case "player1":
             case "player2":
@@ -3048,6 +3060,9 @@ static partial class Art
                 break;
             case "samira":
                 CaravanHead(c, view, top);
+                break;
+            case "ione":
+                AstronomerHead(c, view, top);
                 break;
             case "player4":
             case "player7":
@@ -3246,6 +3261,9 @@ static partial class Art
                 break;
             case "samira":
                 CaravanShoulders(c);
+                break;
+            case "ione":
+                AstronomerShoulders(c);
                 break;
             case "player4":
             case "player5":
@@ -3504,6 +3522,9 @@ static partial class Art
                 break;
             case "samira":
                 CaravanPortrait(c);
+                break;
+            case "ione":
+                AstronomerPortrait(c);
                 break;
             case "player4":
             case "player7":
@@ -4798,6 +4819,7 @@ static partial class Art
         SeaFish();
         WildGoods();
         Dishes();
+        KitchenDishes();
     }
 
     // A tent and a sprout on a grassy rounded tile, drawn at half size and doubled.
@@ -15858,5 +15880,312 @@ static partial class Art
             "...3333333333...",
         ];
         Hat("barrow_crown", Worn(gold, 1, front), Worn(gold, 1, side), Worn(gold, 1, back));
+    }
+}
+
+static partial class Art
+{
+    // The dishes a practiced cook turns out.
+    private static void KitchenDishes()
+    {
+        Item("ratatouille",
+            "..............",
+            "....c...c.....",
+            ".....c...c....",
+            "....c...c.....",
+            "..............",
+            "...GyrhhrGy...",
+            ".rrYYrGGhhrrr.",
+            ".rhHrrYyrrGgr.",
+            ".WrrrGgrrhhrv.",
+            ".WWWWWWWWWWvv.",
+            "..wWwwwwwwwv..",
+            "...wwwwwwvv...",
+            "....vvvvvv....",
+            "..............");
+        Item("mushroom_risotto",
+            "..............",
+            "..............",
+            "......lLl.....",
+            "..lL.lLLLl....",
+            ".lLLl.eAeELl..",
+            ".AeAEeEAeLLLl.",
+            "AEeAELlEeEeAAA",
+            "AEEAEEAGEEAEAa",
+            ".bBBBBBBBBBBd.",
+            ".bBbbbbbbbbbd.",
+            "..bbbbbbbbbd..",
+            "....dddddd....",
+            "..............",
+            "..............");
+        Item("seafood_paella",
+            "..............",
+            "..............",
+            ".....jJ.......",
+            "....jJ.j.kt...",
+            "..yYjyYyktyy..",
+            ".tYYyGyyYykkt.",
+            "ttyktYoRyjjyst",
+            "sSkkyYyyyjyJSs",
+            ".tsyyyGyyyyst.",
+            "..tssssssssst.",
+            "...tttttttt...",
+            "..............",
+            "..............",
+            "..............");
+        Item("blueberry_muffin",
+            "..............",
+            "..............",
+            ".....OOOOo....",
+            "...OObBOOOoo..",
+            "..OOOddOObBoo.",
+            ".OObBOOOOddop.",
+            ".OOddOOObBoopp",
+            ".ppppppppppppp",
+            "..eceeceeceec.",
+            "..eceeceecee..",
+            "...ceeceecec..",
+            "...cccccccc...",
+            "..............",
+            "..............");
+        Item("beet_salad",
+            "..............",
+            "..............",
+            "......G.......",
+            "...G.gGG.hG...",
+            "..GhhGeEhHhg..",
+            ".GhHhiGghhiGG.",
+            ".ghhiiGeEiGgg.",
+            ".EEEEEEEEEEEc.",
+            ".eEEEEEEEEeec.",
+            "..eEEEeeeeec..",
+            "...eeeeeeec...",
+            "....cccccc....",
+            "..............",
+            "..............");
+        Item("melon_sorbet",
+            "........Gg....",
+            ".....JJJg.....",
+            "....JjjjJ.....",
+            "..JJJjjjjAAa..",
+            ".JjjjjJAOOOOa.",
+            ".XXXXXXXXXXXx.",
+            "..XeXXXXXXXx..",
+            "...XeXXXXXx...",
+            "....XXXXXx....",
+            "......Xx......",
+            "......Xx......",
+            "....XXXXxx....",
+            "..............",
+            "..............");
+    }
+}
+
+// The astronomer, the observatory they build, and what comes down from the sky.
+static partial class Art
+{
+    // A long night blue cloak scattered with gold, clasped with a crescent.
+    private static void AstronomerOutfit(Canvas c, int view, int top)
+    {
+        Ramp cloak = Ramp.Of("2c2c6c");
+        Rgba star = "fce678";
+        if (view == 0)
+        {
+            c.Rect(3, 14 + top, 2, 7, cloak.Mid).Rect(11, 14 + top, 2, 7, cloak.Dark).Px(3, 14 + top, cloak.Light);
+            c.Px(7, 14 + top, "dcdcec").Px(8, 14 + top, "a8a8c8").Px(4, 17 + top, star).Px(11, 19 + top, star).Px(3, 20 + top, star);
+            c.Rect(5, 18 + top, 6, 1, "e8b434");
+        }
+        else if (view == 1)
+        {
+            c.Rect(8, 14 + top, 3, 7, cloak.Mid).Rect(10, 15 + top, 1, 6, cloak.Dark).Px(9, 16 + top, star).Px(8, 19 + top, star).Px(10, 18 + top, star);
+            c.Px(6, 14 + top, "dcdcec").Rect(5, 18 + top, 3, 1, "e8b434");
+        }
+        else
+        {
+            c.Rect(3, 14 + top, 10, 7, cloak.Mid).Rect(3, 14 + top, 10, 1, cloak.Light).Rect(12, 15 + top, 1, 6, cloak.Dark);
+            c.Px(5, 16 + top, star).Px(9, 17 + top, star).Px(7, 19 + top, star).Px(11, 15 + top, star).Px(4, 20 + top, star);
+        }
+    }
+
+    // A silver crescent pinned in the hair.
+    private static void AstronomerHead(Canvas c, int view, int top)
+    {
+        int x = view == 0 ? 3 : view == 1 ? 7 : 10;
+        c.Px(x + 1, 3 + top, "fce678").Px(x, 4 + top, "fce678").Px(x, 5 + top, "e8b434").Px(x + 1, 6 + top, "e8b434");
+    }
+
+    private static void AstronomerShoulders(Canvas c)
+    {
+        Part(c, l => l.Poly("e8b434", (18, 37), (24, 43), (30, 37), (28, 36), (24, 40), (20, 36)), 0.55f);
+        Part(c, l => l.Ellipse(24, 44, 3, 3, "dcdcec").Ellipse(25.5f, 43, 2.4f, 2.4f, "2c2c6c"), 0.55f);
+        foreach ((int x, int y) in new[] { (11, 43), (15, 46), (34, 42), (38, 46), (31, 45) })
+        {
+            c.Px(x, y, "fce678").Px(x - 1, y, "a86c20").Px(x + 1, y, "a86c20").Px(x, y - 1, "a86c20").Px(x, y + 1, "a86c20");
+        }
+    }
+
+    private static void AstronomerPortrait(Canvas c)
+    {
+        // A crescent pin and round lenses on a cord.
+        Part(c, l => l.Ellipse(14, 11, 3.5f, 3.5f, "fce678").Ellipse(16, 10, 2.8f, 2.8f, "9090b4"), 0.5f);
+        foreach (int x in new[] { 15, 26 })
+        {
+            c.Rect(x + 1, 19, 5, 1, "d8d8f0").Rect(x + 1, 26, 5, 1, "8c8cb0").Rect(x, 20, 1, 6, "d8d8f0").Rect(x + 6, 20, 1, 6, "8c8cb0");
+        }
+
+        c.Rect(22, 21, 4, 1, "b0b0d0").Line(14, 22, 11, 28, "e8b434");
+    }
+
+    // A copper dome with a spyglass poking out, a star over the door and star charts beside it.
+    private static void ObservatoryDetail(Canvas c, int tier)
+    {
+        int w = c.W;
+        int bottom = c.H - 1;
+        int center = w / 2;
+        (int domeY, int radius) = tier switch { 1 => (14, 9), 2 => (17, 12), _ => (13, 13) };
+        int starY = tier switch { 1 => 31, 2 => 35, _ => 22 };
+        Ramp copper = new("2c6c68", "48a490", "98dcc0");
+        Part(c, l =>
+        {
+            for (int y = domeY - radius; y <= domeY; y++)
+            {
+                int half = (int)MathF.Round(MathF.Sqrt(Math.Max(0, (radius * radius) - ((y - domeY) * (y - domeY)))));
+                l.Rect(center - half, y, half * 2, 1, copper.Mid).Rect(center - half, y, Math.Max(1, half / 2), 1, copper.Light).Rect(center + (half / 2), y, Math.Max(1, half - (half / 2)), 1, copper.Dark);
+            }
+
+            l.Rect(center - radius - 2, domeY, (radius * 2) + 4, 3, Gold.Mid).Rect(center - radius - 2, domeY, (radius * 2) + 4, 1, Gold.Light);
+            l.Rect(center - 2, domeY - radius + 1, 4, radius - 1, "1c1c3c");
+        });
+        Part(c, l => l.Poly(Iron.Mid, (center - 1, domeY - 3), (center + radius, domeY - radius - 3), (center + radius + 3, domeY - radius + 1), (center + 1, domeY)).Line(center, domeY - 3, center + radius, domeY - radius - 2, Iron.Light).Rect(center + radius, domeY - radius - 3, 3, 4, Gold.Mid), 0.65f);
+        Part(c, l => l.Ellipse(center, starY, 5, 5, "1c1c54"), 0.65f);
+        c.Stamp(center - 3, starY - 3, With(('1', "fce678"), ('2', "fffbe0")),
+            "..11..",
+            "..11..",
+            "112211",
+            "112211",
+            "..11..",
+            "..11..");
+
+        // A chart pinned up and a brass sphere on a stand.
+        Part(c, l => l.Box(3, bottom - 14, 10, 12, new Ramp("a87c48", "ecd49c", "fff0c8")), 0.65f);
+        c.Px(5, bottom - 11, "34347c").Px(9, bottom - 9, "34347c").Px(7, bottom - 6, "34347c").Px(10, bottom - 5, "34347c").Line(5, bottom - 11, 9, bottom - 9, "8c8cc0").Line(9, bottom - 9, 7, bottom - 6, "8c8cc0");
+        Part(c, l => l.Rect(w - 10, bottom - 7, 2, 8, Wood.Mid).Rect(w - 13, bottom - 1, 8, 2, Wood.Dark).Ellipse(w - 9, bottom - 11, 5, 5, Gold.Dark).Ellipse(w - 9, bottom - 11, 3.5f, 3.5f, "34347c").Line(w - 14, bottom - 9, w - 4, bottom - 13, Gold.Light), 0.65f);
+        if (tier > 1)
+        {
+            Lantern(c, center - 16, tier == 2 ? 55 : 70);
+            Lantern(c, center + 16, tier == 2 ? 55 : 70);
+        }
+    }
+
+    // A splinter of a star, pale gold at its heart and blue at its edges.
+    private static void StarShard(Canvas c)
+    {
+        Part(c, l => l.Poly("5cb4fc", (8, 1), (10, 6), (15, 8), (10, 10), (8, 15), (6, 10), (1, 8), (6, 6)), 0.65f);
+        c.Poly("fce678", (8, 4), (10, 7), (12, 8), (10, 9), (8, 12), (6, 9), (4, 8), (6, 7));
+        c.Rect(7, 7, 2, 2, "fffbe0").Px(8, 2, "d8f0ff").Px(2, 8, "d8f0ff").Px(12, 3, "d8f0ff").Px(3, 12, "d8f0ff");
+    }
+
+    // A shard held in a glass lantern on a tall iron foot.
+    private static Canvas StarLamp()
+    {
+        Canvas c = New(16, 32);
+        c.Ellipse(8, 11, 7.5f, 9, Rgba.Hex("fce678", 50));
+        Part(c, l => l.Rect(7, 17, 2, 12, Iron.Mid).Rect(7, 17, 1, 12, Iron.Light).Rect(4, 29, 8, 2, Iron.Mid).Rect(4, 29, 8, 1, Iron.Light), 0.65f);
+        Part(c, l => l.Poly("34347c", (8, 2), (13, 7), (3, 7)).Rect(4, 7, 8, 10, "a8dcfc").Rect(3, 16, 10, 2, Gold.Mid).Rect(4, 7, 8, 1, Gold.Light), 0.65f);
+        c.Poly("fce678", (8, 8), (9, 11), (11, 12), (9, 13), (8, 15), (7, 13), (5, 12), (7, 11)).Rect(7, 11, 2, 2, "fffbe0");
+        c.Rect(4, 8, 1, 8, Gold.Dark).Rect(11, 8, 1, 8, Gold.Dark);
+        return c;
+    }
+
+    // A brass tube on three legs, tipped up at the sky.
+    private static Canvas Telescope()
+    {
+        Canvas c = New(16, 32);
+        Part(c, l => l.Line(8, 18, 3, 30, Wood.Mid).Line(7, 18, 2, 30, Wood.Mid).Line(8, 18, 13, 30, Wood.Dark).Line(9, 18, 14, 30, Wood.Dark).Line(8, 18, 8, 30, Wood.Light), 0.65f);
+        Part(c, l => l.Poly(Gold.Mid, (1, 18), (11, 5), (15, 9), (4, 21)).Line(2, 18, 11, 6, Gold.Light).Line(5, 20, 14, 10, Gold.Dark).Poly(Gold.Dark, (10, 4), (13, 2), (16, 7), (14, 9)), 0.65f);
+        c.Line(6, 12, 9, 15, "34347c").Px(14, 4, "a8dcfc").Px(13, 3, "d8f0ff");
+        Part(c, l => l.Ellipse(8, 17, 2, 2, Iron.Mid), 0.65f);
+        return c;
+    }
+
+    private static void Stargazing()
+    {
+        Drawn("star_shard", StarShard);
+        Drawn("star_ring", c =>
+        {
+            Part(c, l => l.Ellipse(8, 10, 5.5f, 5, Gold.Mid), 0.65f);
+            for (int y = 7; y <= 13; y++)
+            {
+                for (int x = 5; x <= 10; x++)
+                {
+                    if (((x - 7.5f) * (x - 7.5f)) + ((y - 10) * (y - 10)) < 9)
+                    {
+                        c.Clear(x, y);
+                    }
+                }
+            }
+
+            c.Px(4, 8, Gold.Light).Px(3, 10, Gold.Light);
+            Part(c, l => l.Poly("5cb4fc", (8, 1), (10, 4), (12, 5), (10, 6), (8, 9), (6, 6), (4, 5), (6, 4)), 0.65f);
+            c.Rect(7, 4, 2, 2, "fffbe0");
+        });
+
+        Add("star_lamp", StarLamp());
+        Drawn("star_lamp", c =>
+        {
+            Part(c, l => l.Poly("34347c", (8, 0), (13, 4), (3, 4)).Rect(4, 4, 8, 8, "a8dcfc").Rect(3, 11, 10, 2, Gold.Mid).Rect(7, 13, 2, 2, Iron.Mid).Rect(4, 14, 8, 2, Iron.Mid), 0.65f);
+            c.Poly("fce678", (8, 5), (9, 7), (11, 8), (9, 9), (8, 11), (7, 9), (5, 8), (7, 7)).Rect(7, 7, 2, 2, "fffbe0");
+        });
+
+        Add("telescope", Telescope());
+        Drawn("telescope", c =>
+        {
+            Part(c, l => l.Line(8, 9, 4, 15, Wood.Mid).Line(8, 9, 12, 15, Wood.Dark).Line(8, 9, 8, 15, Wood.Light), 0.65f);
+            Part(c, l => l.Poly(Gold.Mid, (1, 9), (11, 1), (14, 5), (4, 12)).Line(2, 9, 11, 2, Gold.Light).Poly(Gold.Dark, (10, 1), (13, 0), (15, 4), (13, 6)), 0.65f);
+            c.Px(13, 1, "d8f0ff").Line(6, 6, 8, 9, "34347c");
+        });
+
+        // The one that is seen coming down.
+        Canvas falling = New(16, 16);
+        falling.Line(15, 0, 6, 9, Rgba.Hex("a8dcfc", 150)).Line(14, 0, 6, 8, Rgba.Hex("d8f0ff", 110)).Line(15, 1, 7, 9, Rgba.Hex("d8f0ff", 110));
+        falling.Poly("fce678", (5, 7), (6, 9), (9, 10), (6, 11), (5, 14), (4, 11), (1, 10), (4, 9)).Rect(4, 9, 2, 2, "fffbe0");
+        Add("fx_star", falling);
+
+        // A soft cap with a brim and a gold star.
+        Dictionary<char, Rgba> felt = With(('1', "34347c"), ('2', "22224c"), ('3', "5c5cac"), ('4', "fce678"), ('5', "e8b434"));
+        Hat("stargazer_hat",
+            Worn(felt, 3,
+            [
+                "........33......",
+                ".......3112.....",
+                ".....331112.....",
+                "....33114112....",
+                "...3311444112...",
+                "...3111141112...",
+                "..555555555555..",
+                ".33111111111122.",
+            ]),
+            Worn(felt, 3,
+            [
+                ".........33.....",
+                "........3112....",
+                "......331112....",
+                ".....33141112...",
+                "....3314441112..",
+                "....3111411112..",
+                "...555555555555.",
+                ".33111111111122.",
+            ]),
+            Worn(felt, 3,
+            [
+                "........33......",
+                ".......3112.....",
+                ".....331112.....",
+                "....33111112....",
+                "...3311111112...",
+                "...3111111112...",
+                "..555555555555..",
+                ".33111111111122.",
+            ]));
     }
 }

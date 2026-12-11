@@ -57,6 +57,11 @@ internal sealed class Fishing(ISkills skills, IFestivals festivals, IPages pages
             player.ActivitySeconds *= 0.7f;
         }
 
+        if (context.State.Overhead == SkyEvent.Fog)
+        {
+            player.ActivitySeconds *= 0.6f;
+        }
+
         context.Sound("splash", map.Id, water.X, water.Y);
         return true;
     }
@@ -89,7 +94,8 @@ internal sealed class Fishing(ISkills skills, IFestivals festivals, IPages pages
         int calm = player.ActiveBuff(context.State.Minutes) == BuffKind.Angler ? 15 : 0;
         int tides = context.State.World.Boons.Contains("tides") ? 10 : 0;
         int steadied = player.Tackle == "cork_bobber" ? 12 : 0;
-        int difficulty = Math.Max(5, fish.Difficulty - (tier * 12) - (context.State.Villagers["finn"].Arrived ? 8 : 0) - (player.Level(SkillKind.Fishing) * 3) - calm - tides - steadied);
+        int bright = context.State.Overhead == SkyEvent.Rainbow ? 8 : 0;
+        int difficulty = Math.Max(5, fish.Difficulty - (tier * 12) - (context.State.Villagers["finn"].Arrived ? 8 : 0) - (player.Level(SkillKind.Fishing) * 3) - calm - tides - steadied - bright);
         context.Sound("bite", player.Map, player.X, player.Y);
         context.Events.Add(new SimEvent { Kind = SimEventKind.FishBite, Player = player.Id, Text = fish.Id, Value = difficulty });
     }

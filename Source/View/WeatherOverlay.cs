@@ -1,9 +1,11 @@
 namespace Markwardt.TownSim;
 
-/// <summary>Rain and snow falling over the view.</summary>
+/// <summary>Rain, snow and the day's sky events drawn over the view.</summary>
 internal sealed partial class WeatherOverlay : Control
 {
+    private readonly Color[] bows = [new(0.95f, 0.3f, 0.3f), new(0.98f, 0.6f, 0.2f), new(0.98f, 0.9f, 0.3f), new(0.35f, 0.85f, 0.4f), new(0.3f, 0.65f, 0.98f), new(0.4f, 0.4f, 0.9f), new(0.7f, 0.45f, 0.9f)];
     private Weather weather;
+    private SkyEvent overhead;
     private float time;
 
     /// <summary>Gets or sets what is falling.</summary>
@@ -17,6 +19,20 @@ internal sealed partial class WeatherOverlay : Control
         }
     }
 
+    /// <summary>Gets or sets what is to be seen in the sky.</summary>
+    public SkyEvent Overhead
+    {
+        get => overhead;
+        set
+        {
+            overhead = value;
+            QueueRedraw();
+        }
+    }
+
+    /// <summary>Gets or sets the minute of the day, by which the mist thins.</summary>
+    public float Minutes { get; set; }
+
     /// <inheritdoc />
     public override void _Ready()
     {
@@ -29,7 +45,7 @@ internal sealed partial class WeatherOverlay : Control
     {
         time += (float)delta;
 
-        if (weather != Weather.Sunny)
+        if (weather != Weather.Sunny || overhead != SkyEvent.None)
         {
             QueueRedraw();
         }
@@ -38,6 +54,22 @@ internal sealed partial class WeatherOverlay : Control
     /// <inheritdoc />
     public override void _Draw()
     {
+        switch (overhead)
+        {
+            case SkyEvent.MeteorShower:
+                Stars();
+                break;
+            case SkyEvent.Aurora:
+                Lights();
+                break;
+            case SkyEvent.Rainbow:
+                Bow();
+                break;
+            case SkyEvent.Fog:
+                Mist();
+                break;
+        }
+
         if (weather == Weather.Sunny)
         {
             return;
@@ -60,5 +92,90 @@ internal sealed partial class WeatherOverlay : Control
                 DrawLine(new Vector2(x, y), new Vector2(x - 2, y + 7), new Color(0.7f, 0.8f, 1, 0.5f), 0.7f);
             }
         }
+    }
+
+    // Twinkles all over, and streaks that cross at their own pace.
+    private void Stars()
+    {
+        for (int star = 0; star < 40; star++)
+        {
+            float shine = 0.3f + (0.3f * MathF.Sin((time * 2) + (star * 1.7f)));
+            DrawRect(new Rect2((star * 163.7f) % Size.X, (star * 71.3f) % Size.Y, 1, 1), new Color(1, 1, 0.9f, shine));
+        }
+
+        for (int streak = 0; streak < 6; streak++)
+        {
+            float cycle = 1.7f + (streak * 0.45f);
+            float turn = (time + (streak * 0.9f)) / cycle;
+            float along = (turn % 1) * 2.2f;
+
+            if (along > 1)
+            {
+                continue;
+            }
+
+            // Each pass starts somewhere new.
+            float start = ((MathF.Floor(turn) * 217.9f) + (streak * 131.3f)) % Size.X;
+            Vector2 head = new Vector2(start + (Size.X * 0.15f), (streak * 29) % (Size.Y * 0.4f)) + (new Vector2(-150, 105) * along);
+            float fade = MathF.Sin(along * MathF.PI);
+            DrawLine(head, head + new Vector2(30, -21), new Color(0.65f, 0.85f, 1, 0.45f * fade), 1);
+            DrawLine(head, head + new Vector2(12, -8.4f), new Color(1, 0.98f, 0.85f, fade), 1.5f);
+            DrawRect(new Rect2(head - Vector2.One, new Vector2(2, 2)), new Color(1, 1, 0.9f, fade));
+        }
+    }
+
+    // Two slow curtains of color hanging from the top of the screen.
+    private void Lights()
+    {
+        for (int curtain = 0; curtain < 2; curtain++)
+        {
+            Color color = curtain == 0 ? new Color(0.3f, 1, 0.6f) : new Color(0.6f, 0.45f, 1);
+
+            for (float x = 0; x < Size.X; x += 8)
+            {
+                float Hem(float at)
+                    => (Size.Y * (0.26f + (curtain * 0.1f))) + (MathF.Sin((at * 0.021f) + (time * 0.6f) + (curtain * 2)) * 22) + (MathF.Sin((at * 0.057f) - (time * 0.9f)) * 9);
+
+                float strength = 0.2f + (0.12f * MathF.Sin((x * 0.09f) + (time * 1.3f) + curtain));
+                DrawPolygon(
+                    [new(x, 0), new(x + 8, 0), new(x + 8, Hem(x + 8)), new(x, Hem(x))],
+                    [color with { A = 0 }, color with { A = 0 }, color with { A = strength }, color with { A = strength }]);
+                DrawPolygon(
+                    [new(x, Hem(x)), new(x + 8, Hem(x + 8)), new(x + 8, Hem(x + 8) + 18), new(x, Hem(x) + 18)],
+                    [color with { A = strength }, color with { A = strength }, color with { A = 0 }, color with { A = 0 }]);
+            }
+        }
+    }
+
+    private void Bow()
+    {
+        Vector2 center = new(Size.X * 0.62f, Size.Y * 0.82f);
+
+        for (int band = 0; band < bows.Length; band++)
+        {
+            DrawArc(center, (Size.Y * 0.72f) - (band * 4), MathF.PI * 1.04f, MathF.PI * 1.96f, 96, bows[band] with { A = 0.3f }, 4, true);
+        }
+    }
+
+    // A pale veil with thicker patches drifting through it, thinning from nine until eleven.
+    private void Mist()
+    {
+        float thick = Math.Clamp((660 - Minutes) / 120, 0, 1);
+        DrawRect(new Rect2(Vector2.Zero, Size), new Color(0.88f, 0.91f, 0.95f, 0.28f * thick));
+
+        for (int patch = 0; patch < 18; patch++)
+        {
+            float span = Size.X + 160;
+            float x = (((patch * 137.9f) + (time * (4 + (patch % 4 * 2)))) % span) - 80;
+            float y = (patch * 83.1f) % Size.Y;
+            DrawSetTransform(new Vector2(x, y), 0, new Vector2(2.4f, 1));
+
+            for (int ring = 3; ring > 0; ring--)
+            {
+                DrawCircle(Vector2.Zero, ring * 10, new Color(0.92f, 0.94f, 0.97f, 0.07f * thick));
+            }
+        }
+
+        DrawSetTransform(Vector2.Zero);
     }
 }

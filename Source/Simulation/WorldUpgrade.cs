@@ -24,6 +24,12 @@ internal sealed class WorldUpgrade(ICatalog catalog, IMapGenerator generator) : 
             farm.Places.TryAdd(name, cell);
         }
 
+        // The star shard joined the collection with Ione: a save from before them that holds all the rest has had its reward.
+        if (!state.Villagers.ContainsKey("ione") && catalog.Collectibles.All(item => item == "star_shard" || state.World.Collection.Contains(item)))
+        {
+            state.World.Count("collection_paid");
+        }
+
         foreach (VillagerInfo info in catalog.Villagers.Where(info => !state.Villagers.ContainsKey(info.Id)))
         {
             state.Villagers[info.Id] = new VillagerState { Id = info.Id, Map = "settlement" };

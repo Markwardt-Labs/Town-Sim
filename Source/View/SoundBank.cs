@@ -81,6 +81,7 @@ internal sealed class SoundBank : ISoundBank
                 "fuse" => (900, 1400, 0.5f, 0.75f),
                 "blast" => (160, 35, 0.6f, 0.85f),
                 "horse" => (520, 240, 0.4f, 0.3f),
+                "starfall" => (1800, 400, 0.45f, 0.15f),
                 _ => (400, 400, 0.06f, 0),
             };
             effects[name] = sound = Synthesize(shape.From, shape.To, shape.Seconds, shape.Noise, name.Length);

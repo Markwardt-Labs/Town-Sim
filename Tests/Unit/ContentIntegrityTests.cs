@@ -64,7 +64,7 @@ internal sealed class ContentIntegrityTests(Node testScene) : TestClass(testScen
     [Test]
     public void AchievementsCountKeptTotals()
     {
-        string[] kept = ["harvest", "fish", "forage", "slain", "slain_wyrm", "depth", "artisan", "animal_goods", "fruit", "requests", "sold", "giant", "geodes", "pet_days", "bugs", "insect_kinds", "offerings", "errands", "treasures", "scenes", "pages", "fish_kinds", "orders", "cleared_floors", "festivals", "masteries", "expeditions", "hoards", "slain_barrow_king"];
+        string[] kept = ["harvest", "fish", "forage", "slain", "slain_wyrm", "depth", "artisan", "animal_goods", "fruit", "requests", "sold", "giant", "geodes", "pet_days", "bugs", "insect_kinds", "offerings", "errands", "treasures", "scenes", "pages", "fish_kinds", "orders", "cleared_floors", "festivals", "masteries", "expeditions", "meals", "hoards", "slain_barrow_king"];
 
         catalog.Achievements.Select(goal => goal.Id).ShouldBeUnique();
         catalog.Achievements.ShouldAllBe(goal => goal.Goal > 0 && goal.Reward > 0);
@@ -77,7 +77,7 @@ internal sealed class ContentIntegrityTests(Node testScene) : TestClass(testScen
     {
         IEnumerable<string> rings = catalog.Items.Values.Where(item => item.Kind == ItemKind.Ring).Select(item => item.Id);
 
-        rings.Count().ShouldBe(6);
+        rings.Count().ShouldBe(7);
         rings.Except(catalog.Recipes.Select(recipe => recipe.Output)).ShouldBeEmpty();
         catalog.Fish.Where(fish => fish.Id != "old_boot").ShouldAllBe(fish => catalog.Machines.Any(recipe => recipe.Machine == "fish_smoker" && recipe.Input == fish.Id));
         catalog.Crops.Keys.ShouldAllBe(crop => catalog.Machines.Any(recipe => recipe.Machine == "seed_maker" && recipe.Output == crop + "_seeds"));

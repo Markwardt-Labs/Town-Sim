@@ -14,11 +14,11 @@ Rules call `SimContext.Touch` for a tile or a whole map, and add events for anyt
 
 ## Turning the day
 
-`DayCycle.Advance` runs in an order that matters: crops on the farm and in the greenhouse grow from yesterday's watering (and, outdoors, die if tomorrow's season does not suit them) before the date moves; then old mail is thrown out (never an unread letter with a gift), the weather chosen, then watering by rain, sprinklers and spouses, crows and giant crops; then new wild growth, arrivals, home upgrades, villagers sent home (a husband or wife into the players' home), players woken at home, enemies, bombs, insects and arrows cleared, dungeon floors discarded (with what lay in them; other drops stay, newest 60; a hat left lying is never thrown out, and one underground is carried to the doorstep), villagers' schedules planned, and festivals, birthdays, animals, machines, fruit trees, the merchant, pets and children given their new day. The last come after the date and weather move, because they depend on today's.
+`DayCycle.Advance` runs in an order that matters: crops on the farm and in the greenhouse grow from yesterday's watering (and, outdoors, die if tomorrow's season does not suit them) before the date moves; then old mail is thrown out (never an unread letter with a gift), the weather chosen, then watering by rain, sprinklers and spouses, crows and giant crops; then new wild growth, arrivals, home upgrades, villagers sent home (a husband or wife into the players' home), players woken at home, enemies, bombs, insects and arrows cleared, dungeon floors discarded (with what lay in them; other drops stay, newest 60; a hat left lying is never thrown out, and one underground is carried to the doorstep), villagers' schedules planned, and festivals, birthdays, animals, machines, fruit trees, the merchant, pets, children and the sky given their new day. The last come after the date and weather move, because they depend on today's.
 
 ## Arrivals
 
-`Settlement.IsEligible` holds each villager's condition, read from running totals (`WorldFacts.Totals`), projects, cleared obstacles and who already lives there. `CheckArrivals` notes at a day's start who has become eligible and moves in the first one noted on an earlier day, never two in a day. `Welcome` is also open to the director, which needs only eligibility.
+`Settlement.IsEligible` holds each villager's condition, read from running totals (`WorldFacts.Totals`), projects, cleared obstacles, the settlement's tier and who already lives there. `CheckArrivals` notes at a day's start who has become eligible and moves in the first one noted on an earlier day, never two in a day. `Welcome` is also open to the director, which needs only eligibility.
 
 Conditions never become false again, so an eligible villager is never lost.
 
@@ -111,6 +111,12 @@ The deeds are listed in the catalog and tested every step like achievements, but
 ## Achievements
 
 Each is a goal on one of the world's running totals. Every step checks them, so the rules that count a total need not know which achievements watch it.
+
+## The sky
+
+`Sky` decides what happens overhead a day ahead, like the weather, so that it can be foretold: `WorldFacts` holds today's and tomorrow's. The day turn checks the foreseen one against the weather that came (and a forecast changed by the director clears one it has no room for). Each event has fixed hours, and `GameState.Overhead` answers what shows right now, which rules and screens both read so they cannot disagree.
+
+What the evening does happens once per ten minute span after eight, counted in `WorldFacts.SkyBeats` so that loading a save does not repeat it. Star shards are forage objects, so they are saved, sent and picked up like any wild find. Each dawn removes them before leaving a few from a shower slept through, and only six can lie in a place, so they cannot be stockpiled by staying up.
 
 ## Money that cannot be farmed
 

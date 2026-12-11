@@ -35,7 +35,15 @@ internal sealed class Museum(ISocial social) : IMuseum
         social.Befriend(player, "cassius", 100);
         context.Sound("gift", player.Map, player.X, player.Y);
         context.Announce($"{player.Name} added the {name.ToLowerInvariant()} to the collection ({world.Collection.Count}/{context.Catalog.Collectibles.Count}).");
-        int reward = world.Collection.Count == context.Catalog.Collectibles.Count ? 5000 : world.Collection.Count % 3 == 0 ? world.Collection.Count * 250 : 0;
+        bool complete = world.Collection.Count == context.Catalog.Collectibles.Count;
+
+        // The academy pays for a whole collection once, however it may grow afterwards.
+        int reward = complete ? world.Total("collection_paid") > 0 ? 0 : 5000 : world.Collection.Count % 3 == 0 ? world.Collection.Count * 250 : 0;
+
+        if (complete && reward > 0)
+        {
+            world.Count("collection_paid");
+        }
 
         if (reward > 0)
         {
