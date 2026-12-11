@@ -535,7 +535,7 @@ internal sealed class Catalog : ICatalog
             ("carpenters_cap", "Carpenter's Cap"), ("straw_hat", "Straw Hat"), ("forge_goggles", "Forge Goggles"), ("warden_hood", "Warden's Hood"), ("fishing_hat", "Fishing Hat"),
             ("flower_crown", "Flower Crown"), ("cook_toque", "Cook's Toque"), ("scholar_hat", "Scholar's Hat"), ("rancher_hat", "Rancher's Hat"), ("propeller_cap", "Propeller Cap"),
             ("ear_band", "Dog Ear Band"), ("lamp_helmet", "Lamp Helmet"), ("crown", "Valley Crown"), ("horned_helm", "Horned Helm"), ("pirate_hat", "Pirate Hat"),
-            ("party_hat", "Party Hat"), ("top_hat", "Top Hat"), ("bandana", "Bandana"), ("slime_cap", "Slime Cap"), ("bat_hood", "Bat Hood"), ("skull_mask", "Skull Mask"), ("frog_hat", "Frog Hat"),
+            ("bunny_ears", "Bunny Ears"), ("witch_hat", "Witch Hat"), ("party_hat", "Party Hat"), ("top_hat", "Top Hat"), ("bandana", "Bandana"), ("slime_cap", "Slime Cap"), ("bat_hood", "Bat Hood"), ("skull_mask", "Skull Mask"), ("frog_hat", "Frog Hat"),
         ];
 
         // A hat is for wearing: it fetches nothing, so one given for a deed is never sold by mistake.
@@ -679,6 +679,7 @@ internal sealed class Catalog : ICatalog
             new() { Id = "hawk", Name = "Crag Hawk", Health = 55, Damage = 12, Speed = 3f, Drops = Loot(("geode", 0.15f), ("cloudberry", 0.4f)) },
             new() { Id = "toad", Name = "Bog Toad", Health = 75, Damage = 13, Speed = 1.7f, Drops = Loot(("toad_skin", 0.7f), ("cattail", 0.3f)) },
             new() { Id = "mosquito", Name = "Marsh Mosquito", Health = 32, Damage = 10, Speed = 3.1f, Drops = Loot(("sap", 0.4f), ("bog_myrtle", 0.2f)) },
+            new() { Id = "spirit", Name = "Pumpkin Spirit", Health = 20, Damage = 5, Speed = 2f, Drops = Loot(("pumpkin_candy", 1f)) },
             new() { Id = "wyrm", Name = "Cave Wyrm", Health = 650, Damage = 28, Speed = 1.5f, Drops = Loot(("wyrm_scale", 1f), ("diamond", 1f), ("ember_shard", 1f)) },
         }.ToDictionary(enemy => enemy.Id);
 
@@ -718,6 +719,12 @@ internal sealed class Catalog : ICatalog
         Add("weathervane", "Weathervane", ItemKind.Placeable);
         Add("founder_statue", "Founder's Statue", ItemKind.Placeable);
 
+        // What the second festival of each season hands out.
+        Add("painted_egg", "Painted Egg", ItemKind.Forage, 20, 10, 4);
+        Add("pumpkin_candy", "Pumpkin Candy", ItemKind.Food, 30, 60, 10, BuffKind.Speed);
+        Add("jack_o_lantern", "Jack-o'-Lantern", ItemKind.Placeable);
+        Add("snowman", "Snowman", ItemKind.Placeable);
+
         // A cask makes the same drink or cheese worth twice as much, for those who can wait a week.
         foreach (string young in items.Where(item => item.Id.StartsWith("wine_", StringComparison.Ordinal) || item.Id is "cheese" or "goat_cheese" or "ale" or "pale_ale").Select(item => item.Id).ToList())
         {
@@ -750,7 +757,7 @@ internal sealed class Catalog : ICatalog
             new() { Id = "sap", Villager = "tamsin", Title = "A Barrel of Glue", Text = "I have a great many things to stick to other things. Sap. All of the sap.", Item = "sap", Count = 40, Reward = 700, Seasons = all },
             new() { Id = "bedding", Villager = "wren", Title = "Fresh Bedding", Text = "Every animal in the valley wants a clean bed before the weather turns.", Item = "fiber", Count = 100, Reward = 700, Seasons = all },
             new() { Id = "walls", Villager = "bram", Title = "Stone for the Walls", Text = "The old walls are more gap than wall. Stone, and plenty of it.", Item = "stone", Count = 150, Reward = 1000, Seasons = all },
-            new() { Id = "pipes", Villager = "bram", Title = "Copper for the Pipes", Text = "The water runs brown. New pipes will see to that, if you bring me the copper.", Item = "copper_bar", Count = 10, Reward = 1800, Seasons = all },
+            new() { Id = "pipes", Villager = "bram", Title = "Copper for the Pipes", Text = "The water runs brown. New pipes will see to that, if you bring me the copper.", Item = "copper_bar", Count = 10, Reward = 1500, Seasons = all },
             new() { Id = "smokehouse", Villager = "finn", Title = "A Full Smokehouse", Text = "A dock with an empty smokehouse is a sorry sight. Carp will do nicely.", Item = "carp", Count = 10, Reward = 900, Seasons = all },
             new() { Id = "remedies", Villager = "elowen", Title = "Remedies for the Cold", Text = "Coughs are going round. I need mushrooms, more than I can gather alone.", Item = "wild_mushroom", Count = 20, Reward = 2000, Seasons = all },
             new() { Id = "market", Villager = "marigold", Title = "The Spring Market", Text = "The first market of the year, and our table should groan under it.", Item = "parsnip", Count = 40, Reward = 3200, Seasons = spring },
@@ -760,7 +767,7 @@ internal sealed class Catalog : ICatalog
             new() { Id = "pies", Villager = "juniper", Title = "Pies for Everyone", Text = "A pie on every sill! I only need the small matter of the pumpkins.", Item = "pumpkin", Count = 12, Reward = 7000, Seasons = fall },
             new() { Id = "cellar", Villager = "marigold", Title = "The Root Cellar", Text = "Fill the cellar and nobody goes short before the thaw.", Item = "winterroot", Count = 20, Reward = 4200, Seasons = [Season.Winter] },
             new() { Id = "eggs", Villager = "hazel", Title = "Eggs by the Basket", Text = "There are bakers in three towns asking after our eggs.", Item = "egg", Count = 20, Reward = 2400, Seasons = all, Project = "coop" },
-            new() { Id = "dairy", Villager = "hazel", Title = "The Milk Run", Text = "The cart leaves with milk or it leaves empty. Let us make it milk.", Item = "milk", Count = 15, Reward = 4500, Seasons = all, Project = "barn" },
+            new() { Id = "dairy", Villager = "hazel", Title = "The Milk Run", Text = "The cart leaves with milk or it leaves empty. Let us make it milk.", Item = "milk", Count = 15, Reward = 4200, Seasons = all, Project = "barn" },
         ];
         Achievements =
         [
@@ -791,6 +798,8 @@ internal sealed class Catalog : ICatalog
             Goal("founders", "Keeper of the Story", "Find every page of the founders' journal", "pages", 12, 3000),
             Goal("fish_kinds", "Master Angler", "Catch every kind of fish", "fish_kinds", Fish.Count - 1, 5000),
             Goal("orders", "Pillar of the Valley", "Fill 8 settlement orders", "orders", 8, 4000),
+            Goal("cleared", "Exterminator", "Clear 5 infested mine floors", "cleared_floors", 5, 2500),
+            Goal("festivals", "Life of the Party", "Take part in festivals 12 times", "festivals", 12, 2000),
         ];
     }
 

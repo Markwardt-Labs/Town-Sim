@@ -33,6 +33,13 @@ internal interface ISocial
     /// <param name="villager">The villager.</param>
     /// <param name="points">The change.</param>
     void Befriend(PlayerState player, string villager, int points);
+
+    /// <summary>Gets what an item would be worth to a villager as a present.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="villager">The villager.</param>
+    /// <param name="item">The item.</param>
+    /// <returns>The friendship points, less than zero for something disliked.</returns>
+    int Appeal(ISimContext context, string villager, string item);
 }
 
 /// <inheritdoc />
@@ -139,7 +146,7 @@ internal sealed class Social : ISocial
 
         bond.GiftedToday = true;
         bond.GiftsThisWeek += birthday ? 0 : 1;
-        int worth = info.Loved.Contains(item) ? 80 : info.Liked.Contains(item) ? 45 : info.Disliked.Contains(item) ? -30 : 20;
+        int worth = Appeal(context, villager, item);
         Befriend(player, villager, birthday ? worth * 3 : worth);
         Hand(context, player, state, item);
         return true;
@@ -176,6 +183,13 @@ internal sealed class Social : ISocial
         {
             state.Remember($"Day {context.State.World.Day}: {(reply.Memory.Length > 160 ? reply.Memory[..160] : reply.Memory)}");
         }
+    }
+
+    /// <inheritdoc />
+    public int Appeal(ISimContext context, string villager, string item)
+    {
+        VillagerInfo info = context.Catalog.Villager(villager)!;
+        return info.Loved.Contains(item) ? 80 : info.Liked.Contains(item) ? 45 : info.Disliked.Contains(item) ? -30 : 20;
     }
 
     /// <inheritdoc />

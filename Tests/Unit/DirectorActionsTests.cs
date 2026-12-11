@@ -59,7 +59,7 @@ internal sealed class DirectorActionsTests(Node testScene) : TestClass(testScene
         actions.Announce(game.Context, "more").ShouldStartWith("Not announced");
         game.World.Journal[^1].Length.ShouldBeLessThan(175);
 
-        actions.NewDay();
+        game.NewsDay();
         actions.Announce(game.Context, "more").ShouldBe("Announced.");
     }
 
@@ -127,7 +127,7 @@ internal sealed class DirectorActionsTests(Node testScene) : TestClass(testScene
         actions.Encounter(game.Context, "forage", "river", 2, "").ShouldBe("It happened.");
         actions.Encounter(game.Context, "meteor", "river", 2, "").ShouldBe("Enough has happened today.");
 
-        actions.NewDay();
+        game.NewsDay();
         int ores = game.Farm.Objects.Values.Count(found => found.Kind == ObjectKind.Ore);
         actions.Encounter(game.Context, "meteor", "settlement", 2, "").ShouldBe("It happened.");
         game.Farm.Objects.Values.Count(found => found.Kind == ObjectKind.Ore).ShouldBe(ores + 2);

@@ -60,11 +60,26 @@ internal sealed class WorldFacts
     /// <summary>Gets or sets who has taken part in today's festival.</summary>
     public HashSet<string> Attended { get; set; } = [];
 
-    /// <summary>Gets or sets each player's catch in today's fishing derby.</summary>
+    /// <summary>Gets or sets each player's score in today's contest: fish caught, eggs found or spirits seen off.</summary>
     public Dictionary<string, int> Derby { get; set; } = [];
 
     /// <summary>Gets or sets whether today's festival has had its closing event.</summary>
     public bool FestivalClosed { get; set; }
+
+    /// <summary>Gets or sets what today's potluck pot is worth.</summary>
+    public int Pot { get; set; }
+
+    /// <summary>Gets or sets whether today's contest has begun: the eggs hidden or the spirits let loose.</summary>
+    public bool FestivalOpened { get; set; }
+
+    /// <summary>Gets or sets how many letters the storyteller has sent today.</summary>
+    public int LettersToday { get; set; }
+
+    /// <summary>Gets or sets how many things the storyteller has made happen today.</summary>
+    public int EncountersToday { get; set; }
+
+    /// <summary>Gets or sets how much news the storyteller has announced today.</summary>
+    public int AnnouncementsToday { get; set; }
 
     /// <summary>Gets or sets what the travelling merchant still has for sale.</summary>
     public List<ShopItem> Wares { get; set; } = [];
@@ -106,6 +121,10 @@ internal sealed class WorldFacts
     /// <summary>Gets the day within the season, from 1.</summary>
     [JsonIgnore]
     public int DayOfSeason => ((Day - 1) % 28) + 1;
+
+    /// <summary>Gets today's festival when it is one the calendar holds, rather than one the storyteller declared.</summary>
+    [JsonIgnore]
+    public string? Holiday => Festival.Length > 0 && Festival == Season.FestivalOn(DayOfSeason) ? Festival : null;
 
     /// <summary>Gets the year, from 1.</summary>
     [JsonIgnore]

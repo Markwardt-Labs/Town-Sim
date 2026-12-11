@@ -14,7 +14,7 @@ Rules call `SimContext.Touch` for a tile or a whole map, and add events for anyt
 
 ## Turning the day
 
-`DayCycle.Advance` runs in an order that matters: crops on the farm and in the greenhouse grow from yesterday's watering (and, outdoors, die if tomorrow's season does not suit them) before the date moves; then old mail is thrown out (never an unread letter with a gift), the weather chosen, then watering by rain, sprinklers and spouses, crows and giant crops; then new wild growth, arrivals, home upgrades, villagers sent home (a husband or wife into the players' home), players woken at home, enemies, bombs, insects and arrows cleared, mine floors discarded (with what lay in them; other drops stay, newest 60), villagers' schedules planned, and festivals, birthdays, animals, machines, fruit trees, the merchant, pets and children given their new day. The last come after the date and weather move, because they depend on today's.
+`DayCycle.Advance` runs in an order that matters: crops on the farm and in the greenhouse grow from yesterday's watering (and, outdoors, die if tomorrow's season does not suit them) before the date moves; then old mail is thrown out (never an unread letter with a gift), the weather chosen, then watering by rain, sprinklers and spouses, crows and giant crops; then new wild growth, arrivals, home upgrades, villagers sent home (a husband or wife into the players' home), players woken at home, enemies, bombs, insects and arrows cleared, mine floors discarded (with what lay in them; other drops stay, newest 60; a hat left lying is never thrown out, and one in the mine is carried to the doorstep), villagers' schedules planned, and festivals, birthdays, animals, machines, fruit trees, the merchant, pets and children given their new day. The last come after the date and weather move, because they depend on today's.
 
 ## Arrivals
 
@@ -64,9 +64,13 @@ Greatest health and energy come from level, perk and boons together, so `Skills.
 
 Insects exist only on maps with players, up to four each, and are let go when their season, hour or weather passes. Netting is capped per place per day (`GameState.Netted`), since an unlimited supply would be free money.
 
-A seasonal festival is set up at the day turn and uses the same `Festival` name and villager schedules as one the director declares. Each season has its own activity, and a declared festival has a shared bite with a villager. Interacting with a villager offers the activity first, then a gift, then talk. Timed endings (derby, feast) run during steps, or at the day turn when everyone sleeps first, and are marked closed so they happen once.
+A seasonal festival is set up at the day turn and uses the same `Festival` name and villager schedules as one the director declares; `WorldFacts.Holiday` tells the two apart by name and date. Each has its own activity, and a declared festival has a shared bite with a villager. Interacting with a villager offers the activity first, then a gift, then talk. The egg hunt and the spirits also open during steps, once, marked by `FestivalOpened`. Timed endings (derby, feast, hunt, potluck, spirits) run during steps, or at the day turn when everyone sleeps first, and are marked closed so they happen once.
 
 Bounty progress lives on the board notice and counts kills by anyone; only monsters the players can reach are asked for.
+
+A mine floor's theme is drawn when it is made, apart from its layout, which depends only on the world, day and floor. On an infested floor monsters are placed only where a farmer can walk or dig to, since the way down waits for the last of them.
+
+The storyteller's limits for a day are kept in `WorldFacts`, so loading a save does not renew them.
 
 ## The merchant and pets
 
@@ -84,7 +88,7 @@ Each is a goal on one of the world's running totals. Every step checks them, so 
 
 ## Money that cannot be farmed
 
-Players share the purse, so what would otherwise pay out again for no work is limited: a request pays no more than a shop charges for the goods or for what goes into them, a computer's later characters get no starting seeds and bread, a festival prize goes once per character and per machine, and mine chests refill weekly.
+Players share the purse, so what would otherwise pay out again for no work is limited: a request pays no more than a shop or the merchant's cart charges for the goods or for what goes into them, an order no more than a shop does, a computer's later characters get no starting seeds and bread, a festival prize goes once per character and per machine, and mine chests refill weekly.
 
 ## Shared costs
 

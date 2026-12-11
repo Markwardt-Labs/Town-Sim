@@ -12,7 +12,7 @@ internal sealed class TestServices
         Settlement = new Settlement(Generator);
         Ranch = new Ranch(Movement, Skills);
         Orchard = new Orchard(Skills);
-        Festivals = new Festivals(Social);
+        Festivals = new Festivals(Social, Combat);
         Museum = new Museum(Social);
         Pages = new Pages();
         Fishing = new Fishing(Skills, Festivals, Pages);

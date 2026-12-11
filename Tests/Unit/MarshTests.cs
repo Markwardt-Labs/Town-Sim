@@ -146,7 +146,7 @@ internal sealed class MarshTests(Node testScene) : TestClass(testScene)
     [Test]
     public void TheMarshStartsCutOff()
     {
-        game.Services.Director.NewDay();
+        game.NewsDay();
 
         Encounter("monsters").ShouldBe("The marsh is still cut off.");
 
@@ -160,7 +160,7 @@ internal sealed class MarshTests(Node testScene) : TestClass(testScene)
     {
         MapState marsh = game.State.Maps["marsh"];
         game.World.Cleared.Add("boardwalk");
-        game.Services.Director.NewDay();
+        game.NewsDay();
         marsh.Objects.Clear();
         int toads = Count("toad");
 

@@ -42,7 +42,7 @@ On the title screen and in a game's menus and talks, a gamepad moves with the D-
 
 A day runs from 6:00 to 2:00, which takes 14 minutes. Ten game minutes pass every seven seconds. The world holds still only while every player has a menu or a talk open.
 
-The day ends when everyone is asleep (or knocked out, with at least one asleep). If it reaches 2:00 first, the settlement pays a tenth of its money, at most 500g, and those still up wake with half their energy. What was left on the ground outside the mine stays there (up to 60 stacks).
+The day ends when everyone is asleep (or knocked out, with at least one asleep). If it reaches 2:00 first, the settlement pays a tenth of its money, at most 500g, and those still up wake with half their energy. What was left on the ground outside the mine stays there (up to 60 stacks); a hat left lying is never lost, and one in the mine turns up on your doorstep.
 
 The hoe, watering can, axe, pickaxe and war hammer use energy. Restore energy and health by eating (use the item while holding it) or sleeping. With no energy left you walk slowly.
 
@@ -149,6 +149,13 @@ At zero health you are knocked down for 25 seconds, and another player can help 
 The mine goes down floor by floor: breaking rocks uncovers ladders. Copper is found on every floor, iron from floor 4, gold from floor 8 and crystal from floor 10. Rocks sometimes hide gems, more often deeper down: emeralds from floor 4, rubies from 8, diamonds from 10. Entering again starts at the last multiple of five the settlement has reached. Floors 5, 10, 15 and so on hold a treasure chest, which is full again a week after it is opened. Below floor 10 the rock changes, gold and crystal are plentiful, and the monsters are ember slimes, deep shades, spiders and ghosts. A cave wyrm lairs on floor 15, 30 and every fifteenth floor, and returns a week after it falls.
 
 Geodes turn up when rocks and ore are broken in the highlands and from mine floor 6 down. Hold one and interact with Orrin to have it cracked for 25g: inside is a gem, ore, coal, crystal or a relic. Orrin takes a held geode to crack, never as a gift.
+
+Some floors, from the second down and never a fifth one, are not like the others, and which they are changes with the day:
+
+- A **mushroom grotto** is thick with wild mushrooms and glowcaps, with less rock.
+- An **old fossil bed** has patches to dig with the hoe.
+- A **crawling floor** (from floor 3) is full of monsters. No rock hides its ladder until all of them are gone, and then a chest and a ladder appear by the way in.
+- A **crystal hollow** (from floor 6) is full of crystal.
 
 Bombs (made from Bram's recipe, or bought from him) are set down by using one, outdoors or in the mine, and go off two seconds later. The blast breaks rocks, ore, weeds and bushes, hurts monsters badly and also hurts players who stand close. Nothing built or planted is damaged.
 
@@ -312,24 +319,28 @@ With Cassius here, his shop takes gems and relics for the settlement's collectio
 
 ## Settlement orders
 
-Once two villagers live here, the first day of a week (the 8th, 15th and so on) may bring a settlement order to the board: a great deal of one thing, wanted by one neighbor within seven days. It is shared. Anyone can bring part of it from the board, and when it is full the settlement is paid well, everyone playing warms to whoever asked, and a prize comes by mail: a fountain, a weathervane or a founder's statue, in turn. These decorations are not sold anywhere. If the week runs out, what was brought is still paid for at its ordinary price.
+Once two villagers live here, the first day of a week (the 8th, 15th and so on) may bring a settlement order to the board: a great deal of one thing, wanted by one neighbor within seven days. It is shared. Anyone can bring part of it from the board, and when it is full the settlement is paid well, everyone playing warms to whoever asked, and a prize comes by mail: a fountain, a weathervane or a founder's statue, in turn. These decorations are not sold anywhere, and interacting with a placed weathervane tells tomorrow's weather. If the week runs out, what was brought is still paid for at its ordinary price.
 
 ## Achievements
 
-The settlement has 27 achievements for harvests, fishing, foraging, monsters, mine depth, the cave wyrm, machine goods, animal goods, fruit, requests, sales, giant crops, geodes, petting, insects, the shrine, errands, sunken chests, secrets heard, the founders' journal, every kind of fish and settlement orders. Each pays 300g to 5000g once. The journal lists them with their progress.
+The settlement has 29 achievements for harvests, fishing, foraging, monsters, mine depth, the cave wyrm, machine goods, animal goods, fruit, requests, sales, giant crops, geodes, petting, insects, the shrine, errands, sunken chests, secrets heard, the founders' journal, every kind of fish, settlement orders, crawling floors cleared and festivals. Each pays 300g to 5000g once. The journal lists them with their progress.
 
 ## Festivals
 
-The calendar (K) shows the festivals and the residents' birthdays of the next four weeks.
+The calendar (K) shows the festivals and the residents' birthdays of the next four weeks. Everyone's part in them counts toward an achievement.
 
-Once anyone has moved in, each season's day 14 is a festival, announced the day before. Villagers gather on the plaza at 17:00. Each player takes part in the dance or fair once.
+Once anyone has moved in, each season's day 14 and day 24 are festivals, announced the day before. Villagers gather on the plaza at 17:00. Each player takes part in a dance, fair, potluck or exchange once.
 
-| Season | Festival | What to do |
+| When | Festival | What to do |
 | --- | --- | --- |
-| Spring | Blossom Dance | From 18:00, interact with a villager at 4 hearts or more, without a gift in hand, to dance |
-| Summer | Fishing Derby | Land the most fish before 22:00, or before everyone is asleep, to win 600g and bait |
-| Fall | Harvest Fair | From 17:00, hold produce, an artisan good or an animal good and show it to a villager to win twice its price (you keep it) |
-| Winter | Starlight Feast | At 19:00 everyone gets a dish and warmer friendships |
+| Spring, day 14 | Blossom Dance | From 18:00, interact with a villager at 4 hearts or more, without a gift in hand, to dance |
+| Summer, day 14 | Fishing Derby | Land the most fish before 22:00, or before everyone is asleep, to win 600g and bait |
+| Fall, day 14 | Harvest Fair | From 17:00, hold produce, an artisan good or an animal good and show it to a villager to win twice its price (you keep it) |
+| Winter, day 14 | Starlight Feast | At 19:00 everyone gets a dish and warmer friendships |
+| Spring, day 24 | Egg Hunt | At 17:00 30 painted eggs are hidden around the plaza. Whoever has found the most by 21:00 wins the bunny ears (500g if they have them) |
+| Summer, day 24 | Potluck | From 17:00, hold a meal and interact with a villager to add it to the pot. At 20:00 friendships warm, the more the pot is worth, and every cook gets an energy tonic |
+| Fall, day 24 | Spirit Night | Pumpkin spirits come out at 19:00 and leave candy. Whoever has seen off the most by midnight wins the witch hat (500g if they have it), and everyone who got one takes home a jack-o'-lantern |
+| Winter, day 24 | Gift Exchange | From 17:00, hold a present and interact with a villager. It counts three times over, and they give you something back, sometimes a snowman. Bouquets and pendants are given as usual |
 
 With two villagers here, the AI may also declare festivals on other days. From 17:00 each player can interact once with a villager, without a gift in hand, to share a bite: some food and warmer friendship.
 

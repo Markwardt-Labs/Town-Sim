@@ -23,8 +23,7 @@ internal sealed class SessionTests(Node testScene) : TestClass(testScene)
         folder = new TempFolder();
         saves = new SaveStore(game.Services.Json, folder.Data);
         network = new FakeNetwork();
-        IStoryDirector director = new IStoryDirector.Factory(game.Services.Scripted, game.Services.Social, game.Services.Director,
-            new IAiStoryteller.Factory(new FakePrompter(), game.Services.Director, game.Services.Digest)).Create(new AiSettings { Provider = AiProvider.Off }, folder.Root);
+        IStoryDirector director = new IStoryDirector.Factory(game.Services.Scripted, game.Services.Social, new IAiStoryteller.Factory(new FakePrompter(), game.Services.Director, game.Services.Digest)).Create(new AiSettings { Provider = AiProvider.Off }, folder.Root);
         host = new HostSession(game.Simulation, director, network.Host, game.Services.Wire, game.Services.Json, saves, "coop", "Ada", "ada-key");
         hostEvents = [];
         clientEvents = [];

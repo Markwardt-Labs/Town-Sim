@@ -758,9 +758,9 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             WorldFacts on = new() { Day = day };
             string when = day == world.Day ? "Today" : day == world.Day + 1 ? "Tomorrow" : world.Date(day);
 
-            if (on.DayOfSeason == 14)
+            if (on.Season.FestivalOn(on.DayOfSeason) is { } festival)
             {
-                Entry(page, "icon_festival", $"{when}: the {on.Season.Festival}");
+                Entry(page, "icon_festival", $"{when}: the {festival}");
             }
 
             foreach (VillagerInfo info in services.Catalog.Villagers.Where(info => state.Villagers[info.Id].Arrived && info.BornOn(on)))

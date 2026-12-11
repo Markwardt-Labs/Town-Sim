@@ -359,8 +359,23 @@ internal sealed class MapGenerator : IMapGenerator
         map.Warps.Add(new Warp { From = new Cell(16, 23), Map = "settlement", To = new Cell(31, 3) });
 
         bool Reserved(Cell cell) => map.GroundAt(cell) != Ground.Cave || (cell.X is >= 13 and <= 17 && cell.Y >= 17);
-        Scatter(map, random, 70, Reserved, () => new MapObject { Kind = ObjectKind.Rock, Item = "rock", Health = 2 });
-        Scatter(map, random, 14, Reserved, () => Ore(floor, random));
+        // Drawn apart from the layout, so that what sets a floor apart does not move its walls.
+        map.Theme = Theme(floor, new Random(unchecked(seed * 31 + 17)));
+        Scatter(map, random, map.Theme == "grotto" ? 35 : 70, Reserved, () => new MapObject { Kind = ObjectKind.Rock, Item = "rock", Health = 2 });
+        Scatter(map, random, map.Theme == "grotto" ? 7 : 14, Reserved, () => Ore(floor, random));
+
+        if (map.Theme == "grotto")
+        {
+            Scatter(map, random, 12, Reserved, () => new MapObject { Kind = ObjectKind.Forage, Item = random.Next(4) == 0 ? "glowcap" : "wild_mushroom", Health = 1 });
+        }
+        else if (map.Theme == "crystal")
+        {
+            Scatter(map, random, 12, Reserved, () => new MapObject { Kind = ObjectKind.Ore, Item = "ore_crystal", Health = 5 });
+        }
+        else if (map.Theme == "fossil")
+        {
+            Scatter(map, random, 7, Reserved, () => new MapObject { Kind = ObjectKind.DigSpot, Item = "dig_spot", Health = 1 });
+        }
 
         if (floor % 5 == 0)
         {
@@ -524,6 +539,29 @@ internal sealed class MapGenerator : IMapGenerator
     {
         string[] finds = ["daffodil", "wild_mushroom", "blackberry", "mint_herb"];
         Scatter(map, random, 6, cell => map.GroundAt(cell) != Ground.Grass, () => new MapObject { Kind = ObjectKind.Forage, Item = finds[random.Next(finds.Length)], Health = 1 });
+    }
+
+    // Floors with a landing chest, and the way in, are always plain.
+    private string Theme(int floor, Random random)
+    {
+        if (floor < 2 || floor % 5 == 0 || random.Next(100) >= 24)
+        {
+            return "";
+        }
+
+        List<string> themes = ["grotto", "fossil"];
+
+        if (floor >= 3)
+        {
+            themes.Add("infested");
+        }
+
+        if (floor >= 6)
+        {
+            themes.Add("crystal");
+        }
+
+        return themes[random.Next(themes.Count)];
     }
 
     private MapObject Ore(int floor, Random random)

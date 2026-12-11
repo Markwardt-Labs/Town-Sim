@@ -23,6 +23,10 @@ internal sealed class TestGame
         Context.Events.Clear();
     }
 
+    /// <summary>Forgets what the director has done today, as a new day would.</summary>
+    public void NewsDay()
+        => World.LettersToday = World.EncountersToday = World.AnnouncementsToday = 0;
+
     /// <summary>Gets the rules.</summary>
     public TestServices Services { get; }
 

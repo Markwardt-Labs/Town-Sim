@@ -223,7 +223,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
                 Sprite2D node = Standing(name, feet);
                 objects[index] = (name, node);
 
-                if (name is "torch" or "campfire" or "fireplace" or "lantern_post" or "lamp_post" or "floor_lamp")
+                if (name is "torch" or "campfire" or "fireplace" or "lantern_post" or "lamp_post" or "floor_lamp" or "jack_o_lantern")
                 {
                     PointLight2D lamp = new() { Texture = glow, Position = new Vector2(0, -10), Energy = 0 };
                     node.AddChild(lamp);

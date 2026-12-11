@@ -288,7 +288,7 @@ internal sealed class AiStoryteller(IPrompter prompter, IDirectorActions actions
         yield return PromptTool.Create<EncounterInput, string>("start_encounter",
             "Makes something happen on a map: the settlement, or an area already opened (forest, river, ruins, coast, highlands or marsh, as listed in areasOpen). Kinds: monsters, treasure, forage, meteor. Count 1 to 5. The text is announced to the players.",
             (input, cancellation) => Act(context => actions.Encounter(context, input.Kind, input.Map, input.Count, input.Text), cancellation));
-        yield return PromptTool.Create<FestivalInput, string>("start_festival", "Declares an evening festival today. Rare and special; the 14th of each season already has one.",
+        yield return PromptTool.Create<FestivalInput, string>("start_festival", "Declares an evening festival today. Rare and special; the 14th and 24th of each season already have one.",
             (input, cancellation) => Act(context => actions.Festival(context, input.Name, input.Invitation), cancellation));
         yield return PromptTool.Create<ForecastInput, string>("set_forecast", "Chooses tomorrow's weather: Sunny, Rain, Storm or Snow.",
             (input, cancellation) => Act(context => Enum.TryParse(input.Weather, true, out Weather weather) && Enum.IsDefined(weather) ? actions.SetForecast(context, weather) : "Unknown weather.", cancellation));

@@ -36,7 +36,7 @@ internal sealed class ScriptedStorytellerTests(Node testScene) : TestClass(testS
 
         for (int day = 0; day < 60; day++)
         {
-            game.Services.Director.NewDay();
+            game.NewsDay();
             game.World.Requests.Clear();
             game.Services.Scripted.PlanDay(game.Context);
         }

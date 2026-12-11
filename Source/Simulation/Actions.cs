@@ -222,6 +222,12 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 context.Give(player, found.Item, twice ? 2 : 1);
                 context.State.World.Count("forage");
                 skills.Practice(context, player, SkillKind.Foraging, 7);
+
+                if (found.Item == "painted_egg")
+                {
+                    festivals.Found(context, player);
+                }
+
                 context.Sound("pick", map.Id, target.X, target.Y);
                 break;
             case ObjectKind.Bed:
@@ -254,6 +260,10 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 break;
             case ObjectKind.FruitTree:
                 orchard.Pick(context, player, map, target, found);
+                break;
+            case ObjectKind.Placed when found.Item == "weathervane":
+                string coming = context.State.World.Forecast switch { Weather.Rain => "rain", Weather.Storm => "a storm", Weather.Snow => "snow", _ => "a clear sky" };
+                context.Toast(player.Id, $"The vane swings round: {coming} tomorrow.");
                 break;
             case ObjectKind.Placed when machines.IsMachine(context, found.Item):
                 machines.Tend(context, player, map, target, found);
@@ -354,7 +364,15 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 context.State.World.Count("depth", floor - context.State.World.Total("depth"));
             }
 
-            context.Toast(player.Id, $"Mine floor {floor}");
+            string sight = target.Theme switch
+            {
+                "grotto" => ": a mushroom grotto",
+                "crystal" => ": a crystal hollow",
+                "fossil" => ": an old fossil bed",
+                "infested" when context.State.Enemies.Any(enemy => enemy.Map == map) => ": it is crawling! Clear it out",
+                _ => "",
+            };
+            context.Toast(player.Id, $"Mine floor {floor}{sight}");
         }
     }
 
@@ -371,16 +389,26 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         if (id.StartsWith("mine", StringComparison.Ordinal))
         {
             int floor = int.Parse(id[4..]);
-            made = generator.Mine(floor, HashCode.Combine(context.State.World.Seed, context.State.World.Day, floor));
+            // The same world lays out the same floor on the same day, however often the game is restarted.
+            made = generator.Mine(floor, unchecked((context.State.World.Seed * 7919) + (context.State.World.Day * 104729) + (floor * 1299709)));
             string[] kinds = floor < 4 ? ["slime", "bat"]
                 : floor < 8 ? ["bat", "skeleton", "slime", "spider"]
                 : floor < 10 ? ["skeleton", "bat", "wisp", "spider"]
                 : floor < 11 ? ["skeleton", "wisp", "spider", "ghost"]
                 : ["ember", "shade", "spider", "ghost"];
 
-            for (int count = 0; count < Math.Min(8, 2 + (floor / 2)); count++)
+            int monsters = Math.Min(8, 2 + (floor / 2));
+
+            if (made.Theme == "infested")
             {
-                combat.Scatter(context, kinds[context.Random.Next(kinds.Length)], made, 1);
+                Infest(context, made, kinds, monsters + 5);
+            }
+            else
+            {
+                for (int count = 0; count < monsters; count++)
+                {
+                    combat.Scatter(context, kinds[context.Random.Next(kinds.Length)], made, 1);
+                }
             }
 
             int looted = context.State.World.Total($"looted_{floor}");
@@ -491,6 +519,34 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         context.Toast(player.Id, "The hot water soaks every ache away.");
         context.Sound("splash", player.Map, player.X, player.Y);
         context.Effect("heart", player.Map, player.X, player.Y - 1.4f);
+    }
+
+    // Monsters are only put where a farmer can get to them, or the floor could never be cleared.
+    private void Infest(ISimContext context, MapState map, IReadOnlyList<string> kinds, int count)
+    {
+        Cell entrance = map.Places["spawn"];
+        HashSet<Cell> reached = [entrance];
+        Queue<Cell> next = new([entrance]);
+
+        while (next.TryDequeue(out Cell cell))
+        {
+            foreach (Cell side in (Cell[])[new(cell.X - 1, cell.Y), new(cell.X + 1, cell.Y), new(cell.X, cell.Y - 1), new(cell.X, cell.Y + 1)])
+            {
+                if (map.GroundAt(side) == Ground.Cave && reached.Add(side))
+                {
+                    next.Enqueue(side);
+                }
+            }
+        }
+
+        List<Cell> open = [.. reached.Where(cell => !map.IsBlocked(cell) && Math.Abs(cell.X - entrance.X) + Math.Abs(cell.Y - entrance.Y) >= 8).OrderBy(cell => map.Index(cell))];
+
+        for (; count > 0 && open.Count > 0; count--)
+        {
+            int pick = context.Random.Next(open.Count);
+            combat.Spawn(context, kinds[context.Random.Next(kinds.Count)], map, open[pick]);
+            open.RemoveAt(pick);
+        }
     }
 
     private void GoHome(ISimContext context, PlayerState player)

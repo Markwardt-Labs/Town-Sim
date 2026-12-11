@@ -90,22 +90,11 @@ internal interface IDirectorActions
     /// <param name="note">The note.</param>
     /// <returns>What happened.</returns>
     string Remember(ISimContext context, string note);
-
-    /// <summary>Forgets the limits counted for the day that ended.</summary>
-    void NewDay();
 }
 
 /// <inheritdoc />
 internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IFestivals festivals, IMerchant merchant) : IDirectorActions
 {
-    private int letters;
-    private int encounters;
-    private int announcements;
-
-    /// <inheritdoc />
-    public void NewDay()
-        => letters = encounters = announcements = 0;
-
     /// <inheritdoc />
     public string SetSchedule(ISimContext context, string villager, IReadOnlyList<ScheduleEntry> plan)
     {
@@ -166,12 +155,12 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
     /// <inheritdoc />
     public string Announce(ISimContext context, string text)
     {
-        if (text.Trim().Length == 0 || announcements >= 4)
+        if (text.Trim().Length == 0 || context.State.World.AnnouncementsToday >= 4)
         {
             return "Not announced: empty, or too many today.";
         }
 
-        announcements++;
+        context.State.World.AnnouncementsToday++;
         context.Announce(Trim(text, 160));
         return "Announced.";
     }
@@ -179,13 +168,13 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
     /// <inheritdoc />
     public string SendLetter(ISimContext context, string from, string text, string? gift)
     {
-        if (text.Trim().Length == 0 || letters >= 3)
+        if (text.Trim().Length == 0 || context.State.World.LettersToday >= 3)
         {
             return "Not sent: empty, or enough letters today.";
         }
 
         bool allowed = gift is { Length: > 0 } && context.Catalog.Items.TryGetValue(gift, out ItemInfo? info) && info.Kind != ItemKind.Tool && info.Price is > 0 and <= 160;
-        letters++;
+        context.State.World.LettersToday++;
         context.State.World.Letters.Add(new Letter { Id = context.State.World.NextId++, From = Trim(from, 30), Text = Trim(text, 500), Gift = allowed ? gift : null, Day = context.State.World.Day });
         context.Toast(null, "You have mail.");
         return gift is { Length: > 0 } && !allowed ? "Sent without the gift, which is too valuable or unknown." : "Sent.";
@@ -251,6 +240,12 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
         float? Cost(string part)
         {
             List<float> shelves = [.. context.Catalog.Villagers.SelectMany(villager => villager.Stock).Where(offer => offer.Item == part).Select(offer => (float)offer.Price / offer.Count)];
+
+            if (merchant.PriceOf(part) is { } carted)
+            {
+                shelves.Add(carted);
+            }
+
             float? made = depth > 1 ? Makings(context, part, depth - 1) : null;
             return made is { } crafted ? shelves.Append(crafted).Min() : shelves.Count > 0 ? shelves.Min() : null;
         }
@@ -344,7 +339,7 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
     /// <inheritdoc />
     public string Encounter(ISimContext context, string kind, string map, int count, string text)
     {
-        if (encounters >= 3)
+        if (context.State.World.EncountersToday >= 3)
         {
             return "Enough has happened today.";
         }
@@ -383,7 +378,7 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
                 return "Unknown kind. Use monsters, treasure, forage or meteor.";
         }
 
-        encounters++;
+        context.State.World.EncountersToday++;
 
         if (text.Trim().Length > 0)
         {

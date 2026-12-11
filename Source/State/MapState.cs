@@ -6,6 +6,9 @@ internal sealed class MapState
     /// <summary>Gets or sets the identifier.</summary>
     public string Id { get; set; } = "";
 
+    /// <summary>Gets or sets what sets a mine floor apart: "grotto", "crystal", "fossil", "infested", or empty.</summary>
+    public string Theme { get; set; } = "";
+
     /// <summary>Gets or sets the width in tiles.</summary>
     public int Width { get; set; }
 

@@ -41,7 +41,7 @@ internal sealed class RequestWorthTests(Node testScene) : TestClass(testScene)
     private int Ask(string item, int count)
     {
         game.World.Requests.Clear();
-        game.Services.Director.NewDay();
+        game.NewsDay();
         game.Services.Director.PostRequest(game.Context, "rowan", item, count, "x").ShouldBe("Posted.");
         return game.World.Requests.Single().Reward;
     }

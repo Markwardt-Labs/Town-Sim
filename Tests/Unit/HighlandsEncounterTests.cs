@@ -12,7 +12,7 @@ internal sealed class HighlandsEncounterTests(Node testScene) : TestClass(testSc
     {
         game = new TestGame();
         highlands = game.State.Maps["highlands"];
-        game.Services.Director.NewDay();
+        game.NewsDay();
     }
 
     /// <summary>Nothing happens up there before the rockfall is cleared.</summary>

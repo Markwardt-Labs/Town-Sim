@@ -438,6 +438,7 @@ static partial class Art
         Newcomers();
         Pantry();
         Triumphs();
+        Seasonal();
         Directory.CreateDirectory(folder);
         Pack(folder);
         Png.Save(Path.Combine(folder, "Icon.png"), Icon());
@@ -13335,5 +13336,201 @@ static partial class Art
         AgedGoods();
         HomingCharm();
         Prizes();
+    }
+}
+
+// Festival treats, dress-up hats, seasonal decorations and the pumpkin spirit.
+static partial class Art
+{
+    private static readonly Ramp Pumpkin = new("b0501c", "ec8428", "ffb84c");
+    private static readonly Ramp SnowBall = new("a4b4d4", "e4ecf8", "ffffff");
+
+    private static void Gourd(Canvas c, float cx, float cy, float rx, float ry)
+    {
+        Part(c, l => l.Ball(cx - (rx * 0.45f), cy, rx * 0.6f, ry * 0.94f, Pumpkin).Ball(cx + (rx * 0.45f), cy, rx * 0.6f, ry * 0.94f, Pumpkin), 0.5f);
+        Part(c, l => l.Ball(cx, cy, rx * 0.64f, ry, Pumpkin), 0.35f);
+    }
+
+    private static Canvas JackOLantern()
+    {
+        Canvas c = New(16, 16);
+        Gourd(c, 8, 9.5f, 7.4f, 5.4f);
+        Part(c, l => l.Rect(7, 2, 2, 3, "5c7c30").Px(9, 2, "5c7c30").Px(7, 2, "8cac48"), 0.6f);
+        c.Outline();
+
+        Rgba glow = "fde45c";
+        Rgba core = "fffcc8";
+        Rgba cut = "6c2410";
+        foreach (int x in new[] { 4, 9 })
+        {
+            c.Px(x + 1, 6, glow).Rect(x, 7, 3, 2, glow).Px(x, 6, cut).Px(x + 2, 6, cut).Px(x + 1, 7, core);
+        }
+
+        c.Px(3, 10, glow).Rect(4, 11, 8, 1, glow).Px(12, 10, glow).Rect(5, 12, 6, 1, glow).Rect(6, 11, 4, 1, core);
+        c.Px(6, 11, cut).Px(9, 11, cut).Px(8, 12, cut).Rect(5, 13, 6, 1, cut);
+        return c;
+    }
+
+    private static Canvas Snowman()
+    {
+        Canvas c = New(16, 24);
+        Part(c, l => l.Ball(8, 19, 6.4f, 4.4f, SnowBall), 0.55f);
+        Part(c, l => l.Line(4, 15, 1, 12, "70422a").Px(1, 14, "70422a").Line(11, 15, 14, 12, "70422a").Px(14, 14, "70422a"), 0.4f);
+        Part(c, l => l.Ball(8, 15, 4.6f, 3.4f, SnowBall), 0.55f);
+        Part(c, l => l.Ball(8, 8.5f, 4.4f, 4, SnowBall), 0.55f);
+        Part(c, l => l.Rect(4, 12, 8, 1, "cc463c").Rect(10, 13, 2, 3, "cc463c").Px(10, 15, "8e2c38"), 0.55f);
+        Part(c, l => l.Rect(5, 1, 6, 4, "3c3448").Rect(5, 1, 1, 4, "645878").Rect(5, 3, 6, 1, "cc463c").Rect(3, 5, 10, 1, "3c3448"), 0.6f);
+        c.Rect(6, 7, 1, 2, "2b1a2c").Rect(9, 7, 1, 2, "2b1a2c");
+        c.Rect(8, 9, 3, 1, "f08c28").Px(11, 9, "c05814").Px(8, 10, "c05814");
+        c.Px(8, 15, "3a2434").Px(8, 17, "3a2434").Px(8, 19, "3a2434");
+        return c;
+    }
+
+    private static void PumpkinSpirit(Canvas c, int f)
+    {
+        Ramp mist = new(Rgba.Hex("7c68b8", 220), Rgba.Hex("ac9ce0", 225), Rgba.Hex("e4dcff", 235));
+        int bob = f;
+        int sway = f == 0 ? 1 : -1;
+        Part(c, l =>
+        {
+            l.Poly(mist.Mid, (4, 13 + bob), (12, 13 + bob), (11, 18 + bob), (6, 18 + bob));
+            l.Line(5, 14 + bob, 6, 17 + bob, mist.Light).Line(11, 14 + bob, 10, 17 + bob, mist.Dark);
+            l.Rect(7 + sway, 18 + bob, 3, 1, mist.Mid).Rect(8 + (sway * 2), 19 + bob, 2, 1, mist.Mid).Px(8 + (sway * 3), 20 + bob, mist.Light);
+        }, 0.5f);
+        Gourd(c, 8, 9 + bob, 7, 5.4f);
+        Part(c, l => l.Rect(7, 2 + bob, 2, 2, "5c7c30").Px(9, 2 + bob - f, "5c7c30").Px(7, 2 + bob, "8cac48"), 0.6f);
+        Part(c, l => l.Rect(1, 14 + bob - f, 2, 2, mist.Light), 0.5f);
+        Part(c, l => l.Rect(13, 14 + bob - f, 2, 2, mist.Mid), 0.5f);
+
+        Rgba glow = "fff47c";
+        Rgba cut = "5c200c";
+        c.Rect(4, 7 + bob, 3, 3, cut).Rect(9, 7 + bob, 3, 3, cut).Rect(5, 7 + bob, 2, 2, glow).Rect(9, 7 + bob, 2, 2, glow).Px(5, 7 + bob, "ffffff").Px(9, 7 + bob, "ffffff");
+        c.Px(5, 11 + bob, cut).Rect(6, 12 + bob, 4, 1, cut).Px(10, 11 + bob, cut).Rect(7, 11 + bob, 2, 1, glow);
+        c.Px(1, 5 + (f * 2), "c8f4ff").Px(14, 18 - (f * 2), "c8f4ff");
+    }
+
+    private static Canvas PaintedEgg()
+    {
+        Canvas egg = New(16, 16);
+        for (int y = 1; y < 15; y++)
+        {
+            float t = (y + 0.5f - 8.2f) / 6.8f;
+            float half = 5.8f * MathF.Sqrt(Math.Max(0, 1 - (t * t))) * (t < 0 ? 1 + (t * 0.24f) : 1);
+            for (int x = 0; x < 16; x++)
+            {
+                float dx = x + 0.5f - 8;
+                if (MathF.Abs(dx) > half)
+                {
+                    continue;
+                }
+
+                int wave = (x % 4) is 1 or 2 ? 0 : 1;
+                Rgba paint = y < 4 ? "e8708c"
+                    : y == 4 + wave ? "fffcf0"
+                    : y < 7 ? "46b4d8"
+                    : y < 10 ? (y == 8 && x % 3 == 1 ? "d8344c" : "fcd438")
+                    : y == 10 + wave ? "fffcf0"
+                    : y < 13 ? "58ac48"
+                    : "9460c4";
+                float lit = ((-dx / 5.8f) - t) * 0.707f;
+                egg.Px(x, y, lit > 0.38f ? paint.Mix("fff1bd", 0.34f) : lit < -0.32f ? paint.Mix("3b2149", 0.3f) : paint);
+            }
+        }
+
+        return egg.Px(5, 3, "ffffff").Px(6, 2, "ffffff");
+    }
+
+    private static void BunnyEars()
+    {
+        Dictionary<char, Rgba> fur = With(('1', "f8f4ec"), ('2', "c8bcc4"), ('3', "ffffff"), ('4', "f4a0b8"), ('5', "e8708c"));
+        string[] front =
+        [
+            "...31......31...",
+            "..3112....3112..",
+            "..3412....3142..",
+            "..3412....3142..",
+            "..3452....3542..",
+            "...3452..3542...",
+            "...3452..3542...",
+            "....312..312....",
+            "...5555555555...",
+            "..55........55..",
+        ];
+        Hat("bunny_ears", Worn(fur, 1, front), Worn(fur, 1,
+        [
+            "........31......",
+            ".......3112.....",
+            ".....31.3112....",
+            "....3112.3112...",
+            "....3452.3112...",
+            ".....3452.312...",
+            "......34523112..",
+            ".......3112112..",
+            ".....55555555...",
+            "....55......55..",
+        ]), Worn(fur, 1, [.. front.Select(row => row.Replace('4', '1').Replace("35", "31").Replace("52", "12"))]));
+    }
+
+    private static void WitchHat()
+    {
+        Dictionary<char, Rgba> cloth = With(('1', "3c2c54"), ('2', "261a3a"), ('3', "644c88"));
+        string[] pointed =
+        [
+            "..........3112..",
+            ".........31.....",
+            "........3112....",
+            ".......31112....",
+            "......3111112...",
+            ".....311111112..",
+            ".....hhhyYyhh...",
+            "....iiiiyuyiii..",
+            ".33311111111122.",
+            "3111111111111112",
+        ];
+        Hat("witch_hat", Worn(cloth, 1, pointed), Worn(cloth, 1,
+        [
+            "...........3112.",
+            "..........31....",
+            ".........3112...",
+            "........31112...",
+            ".......3111112..",
+            "......311111112.",
+            "......yhhhhhhh..",
+            ".....uyiiiiiiii.",
+            ".33311111111122.",
+            "3111111111111112",
+        ]), Worn(cloth, 1, [.. pointed.Select(row => row.Replace('y', 'h').Replace('Y', 'H').Replace('u', 'i'))]));
+    }
+
+    private static void Seasonal()
+    {
+        Add("item_painted_egg", PaintedEgg().Outline());
+        Drawn("pumpkin_candy", c =>
+        {
+            Ramp foil = new("c05c14", "f8941c", "ffcc58");
+            c.Poly("fcd870", (4, 8), (0, 4), (0, 12)).Line(1, 6, 3, 8, "e8a83c").Line(1, 10, 3, 8, "fff4b8");
+            c.Poly("fcd870", (12, 8), (16, 4), (16, 12)).Line(14, 6, 12, 8, "fff4b8").Line(14, 10, 12, 8, "e8a83c");
+            Part(c, l =>
+            {
+                l.Ball(8, 8, 4.4f, 4.6f, foil);
+                l.Line(7, 4, 6, 6, "5c2c6c").Line(6, 6, 6, 9, "5c2c6c").Line(6, 9, 7, 11, "5c2c6c").Line(9, 4, 10, 6, "5c2c6c").Line(10, 6, 10, 9, "5c2c6c").Line(10, 9, 9, 11, "5c2c6c");
+            });
+            c.Px(5, 6, "ffffff");
+        });
+        BunnyEars();
+        WitchHat();
+        Add("jack_o_lantern", JackOLantern());
+        Add("item_jack_o_lantern", JackOLantern());
+        Add("snowman", Snowman());
+        Drawn("snowman", c =>
+        {
+            Part(c, l => l.Ball(8, 11.5f, 5, 3.8f, SnowBall), 0.55f);
+            Part(c, l => l.Ball(8, 6.5f, 3.6f, 3.2f, SnowBall), 0.55f);
+            Part(c, l => l.Rect(5, 1, 6, 3, "3c3448").Rect(5, 3, 6, 1, "cc463c").Rect(4, 4, 8, 1, "3c3448"), 0.6f);
+            c.Rect(5, 9, 6, 1, "cc463c").Rect(10, 10, 1, 2, "cc463c");
+            c.Px(6, 6, "2b1a2c").Px(9, 6, "2b1a2c").Rect(8, 7, 3, 1, "f08c28").Px(11, 7, "c05814");
+            c.Px(7, 11, "3a2434").Px(7, 13, "3a2434").Line(3, 10, 1, 8, "70422a").Line(12, 10, 14, 8, "70422a");
+        });
+        Add("enemy_spirit", Frames(16, 24, PumpkinSpirit));
     }
 }

@@ -57,7 +57,7 @@ internal sealed class StoryDirectorTests(Node testScene) : TestClass(testScene)
         game.Arrive("rowan", "marigold");
         await Planned();
         game.World.Day = 2;
-        game.Services.Director.NewDay();
+        game.NewsDay();
         IList<PromptTool> tools = prompter.Sessions[0].Transient.Tools;
 
         (await Call(tools, "get_world", new { })).ShouldContain("Fernhollow");
@@ -333,8 +333,7 @@ internal sealed class StoryDirectorTests(Node testScene) : TestClass(testScene)
         broken.Setup(known => known.Create(The<PromptSetup>.IsAnyValue, The<CancellationToken>.IsAnyValue))
             .Returns<PromptSetup, CancellationToken>((setup, cancellation) => prompter.Create(setup, cancellation));
         await director.DisposeAsync();
-        IStoryDirector.Factory factory = new(game.Services.Scripted, game.Services.Social, game.Services.Director,
-            new IAiStoryteller.Factory(broken.Object, game.Services.Director, game.Services.Digest));
+        IStoryDirector.Factory factory = new(game.Services.Scripted, game.Services.Social, new IAiStoryteller.Factory(broken.Object, game.Services.Director, game.Services.Digest));
         director = (StoryDirector)factory.Create(new AiSettings(), folder.Root);
         game.World.AiSignature = "Claude";
         game.World.DirectorSessionId = "gone";
@@ -348,8 +347,7 @@ internal sealed class StoryDirectorTests(Node testScene) : TestClass(testScene)
 
     private StoryDirector Make(AiSettings settings)
     {
-        IStoryDirector.Factory factory = new(game.Services.Scripted, game.Services.Social, game.Services.Director,
-            new IAiStoryteller.Factory(prompter, game.Services.Director, game.Services.Digest));
+        IStoryDirector.Factory factory = new(game.Services.Scripted, game.Services.Social, new IAiStoryteller.Factory(prompter, game.Services.Director, game.Services.Digest));
         return (StoryDirector)factory.Create(settings, folder.Root);
     }
 

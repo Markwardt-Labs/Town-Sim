@@ -412,8 +412,7 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         TestGame world = new();
         world.Simulation.Leave("ada");
         SaveStore saves = new(world.Services.Json, folder.Data);
-        IStoryDirector director = new IStoryDirector.Factory(world.Services.Scripted, world.Services.Social, world.Services.Director,
-            new IAiStoryteller.Factory(new FakePrompter(), world.Services.Director, world.Services.Digest)).Create(new AiSettings { Provider = AiProvider.Off }, folder.Root);
+        IStoryDirector director = new IStoryDirector.Factory(world.Services.Scripted, world.Services.Social, new IAiStoryteller.Factory(new FakePrompter(), world.Services.Director, world.Services.Digest)).Create(new AiSettings { Provider = AiProvider.Off }, folder.Root);
         HostSession host = new(world.Simulation, director, null, world.Services.Wire, world.Services.Json, saves, "screen", "Ada", "ada-key");
         GameScreen hosted = new(screens, host, true);
         TestScene.AddChild(hosted);
@@ -564,6 +563,7 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         screen.Words().ShouldContain("E: Dance with Rowan");
 
         game.World.Day = 70;
+        game.World.Festival = "Harvest Fair";
         game.Hold(player, "pumpkin");
         Tick();
         screen.Words().ShouldContain("E: Show it to Rowan");

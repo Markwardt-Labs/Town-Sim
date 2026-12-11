@@ -56,7 +56,10 @@ internal sealed class Quarry(ISkills skills) : IQuarry
             context.Drop("coal", 1, map.Id, x + 0.3f, y);
         }
 
-        if (map.Id.StartsWith("mine", StringComparison.Ordinal) && !map.Objects.Values.Any(other => other.Kind == ObjectKind.LadderDown))
+        // An infested floor keeps its way down until the last thing on it is gone.
+        bool held = map.Theme == "infested" && context.State.Enemies.Any(enemy => enemy.Map == map.Id);
+
+        if (!held && map.Id.StartsWith("mine", StringComparison.Ordinal) && !map.Objects.Values.Any(other => other.Kind == ObjectKind.LadderDown))
         {
             int remaining = map.Objects.Values.Count(other => other.Kind is ObjectKind.Rock or ObjectKind.Ore);
 

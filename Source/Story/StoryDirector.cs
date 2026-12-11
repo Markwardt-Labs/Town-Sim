@@ -22,22 +22,19 @@ internal interface IStoryDirector : IAsyncDisposable
     }
 
     /// <inheritdoc />
-    internal sealed class Factory(IScriptedStoryteller scripted, ISocial social, IDirectorActions actions, IAiStoryteller.IFactory storytellers) : IFactory
+    internal sealed class Factory(IScriptedStoryteller scripted, ISocial social, IAiStoryteller.IFactory storytellers) : IFactory
     {
         /// <inheritdoc />
         public IStoryDirector Create(AiSettings settings, string folder)
         {
             StoryWorld world = new();
-
-            // The day's limits belong to the game being played, not to one left earlier in the same sitting.
-            actions.NewDay();
-            return new StoryDirector(scripted, social, actions, world, storytellers.Create(world, settings, folder));
+            return new StoryDirector(scripted, social, world, storytellers.Create(world, settings, folder));
         }
     }
 }
 
 /// <inheritdoc />
-internal sealed class StoryDirector(IScriptedStoryteller scripted, ISocial social, IDirectorActions actions, IStoryWorld world, IAiStoryteller? ai) : IStoryDirector
+internal sealed class StoryDirector(IScriptedStoryteller scripted, ISocial social, IStoryWorld world, IAiStoryteller? ai) : IStoryDirector
 {
     private readonly CancellationTokenSource closing = new();
     private readonly Queue<string> happenings = new();
@@ -70,7 +67,6 @@ internal sealed class StoryDirector(IScriptedStoryteller scripted, ISocial socia
         if (context.State.World.Day != context.State.World.PlannedDay)
         {
             context.State.World.PlannedDay = context.State.World.Day;
-            actions.NewDay();
             scripted.PlanDay(context);
 
             if (Available)

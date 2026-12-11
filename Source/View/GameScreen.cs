@@ -420,21 +420,31 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
 
         if (world.Festival.Length > 0 && state.Minutes >= 1020 && !world.Attended.Contains(self.Id) && !(self.Key is { } key && world.Attended.Contains(key)))
         {
-            if (world.DayOfSeason != 14 || world.Festival != world.Season.Festival)
+            if (world.Holiday is null)
             {
                 if (held is not { IsGift: true })
                 {
                     return $"Celebrate with {name}";
                 }
             }
-            else if (world.Season == Season.Spring && state.Minutes >= 1080 && held is not { IsGift: true } && self.Relationships.GetValueOrDefault(villager)?.Hearts >= 4)
+            else if (world.Holiday == "Blossom Dance" && state.Minutes >= 1080 && held is not { IsGift: true } && self.Relationships.GetValueOrDefault(villager)?.Hearts >= 4)
             {
                 return $"Dance with {name}";
             }
 
-            if (world.Season == Season.Fall && held is { Kind: ItemKind.Produce or ItemKind.Artisan or ItemKind.AnimalGood, Price: > 0 })
+            if (world.Holiday == "Harvest Fair" && held is { Kind: ItemKind.Produce or ItemKind.Artisan or ItemKind.AnimalGood, Price: > 0 })
             {
                 return $"Show it to {name}";
+            }
+
+            if (world.Holiday == "Potluck" && held is { Kind: ItemKind.Food } && !world.FestivalClosed)
+            {
+                return "Add it to the pot";
+            }
+
+            if (world.Holiday == "Gift Exchange" && held is { IsGift: true, Id: not ("bouquet" or "lantern_pendant") })
+            {
+                return $"Trade presents with {name}";
             }
         }
 
@@ -476,6 +486,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             { Kind: ObjectKind.Board } => "Read requests",
             { Kind: ObjectKind.Scenery, Item: "mailbox" } => "Read mail",
             { Kind: ObjectKind.Placed, Item: "chest" } => "Open chest",
+            { Kind: ObjectKind.Placed, Item: "weathervane" } => "Read the vane",
             { Kind: ObjectKind.FruitTree, Fruit: > 0 } => "Pick fruit",
             { Kind: ObjectKind.FruitTree } => "Check the tree",
             { Kind: ObjectKind.Placed } machine when services.Catalog.Machines.Any(recipe => recipe.Machine == machine.Item) => Machine(machine),

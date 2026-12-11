@@ -39,6 +39,9 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
         world.Weather = world.Forecast;
         world.Forecast = Roll(context, (Season)(world.Day / 28 % 4));
         world.Festival = "";
+        world.LettersToday = 0;
+        world.EncountersToday = 0;
+        world.AnnouncementsToday = 0;
         world.Requests.RemoveAll(request => request.LastDay < world.Day);
 
         // Old mail is thrown out, though never while a present is still waiting in it.
@@ -130,9 +133,17 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
         state.Critters.Clear();
         state.Netted.Clear();
         state.Arrows.Clear();
-        // What was left lying (a full pack, mostly) waits for its owner; only the newest are kept, and the mines are lost.
+        // A full pack leaves things lying: only the newest are kept and the mines are lost, but hats are only given once.
+        Cell doorstep = state.Maps["settlement"].Places["door_player"];
+
+        foreach (DropState hat in state.Drops.Where(drop => !context.Catalog.Items[drop.Item].Stacks && drop.Map.StartsWith("mine", StringComparison.Ordinal)))
+        {
+            (hat.Map, hat.X, hat.Y) = ("settlement", doorstep.X + 0.5f, doorstep.Y + 0.5f);
+        }
+
         state.Drops.RemoveAll(drop => drop.Map.StartsWith("mine", StringComparison.Ordinal));
-        state.Drops.RemoveRange(0, Math.Max(0, state.Drops.Count - 60));
+        HashSet<DropState> stale = [.. state.Drops.Where(drop => context.Catalog.Items[drop.Item].Stacks).SkipLast(60)];
+        state.Drops.RemoveAll(stale.Contains);
 
         foreach (string floor in state.Maps.Keys.Where(id => id.StartsWith("mine", StringComparison.Ordinal)).ToList())
         {

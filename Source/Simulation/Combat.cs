@@ -235,6 +235,27 @@ internal sealed class Combat(IMovement movement, ISkills skills) : ICombat
         }
     }
 
+    // A cleared floor opens the way down and gives up what the monsters sat on, both beside the way in.
+    private void Reward(ISimContext context, MapState floor)
+    {
+        Cell entrance = floor.Places["spawn"];
+        Cell chest = new(entrance.X - 1, entrance.Y - 2);
+        Cell ladder = new(entrance.X + 1, entrance.Y - 2);
+
+        // The storyteller can set more monsters on a floor already cleared, which must not pay again.
+        if (floor.ObjectAt(ladder)?.Kind == ObjectKind.LadderDown)
+        {
+            return;
+        }
+
+        floor.Objects[floor.Index(chest)] = new MapObject { Kind = ObjectKind.Treasure, Item = "chest", Health = 1 };
+        floor.Objects[floor.Index(ladder)] = new MapObject { Kind = ObjectKind.LadderDown, Item = "ladder_down", Health = 1 };
+        context.Touch(floor, chest);
+        context.Touch(floor, ladder);
+        context.State.World.Count("cleared_floors");
+        context.Toast(null, "The floor is clear! A chest and a ladder wait by the way in.");
+    }
+
     private float Distance(EnemyState enemy, PlayerState player)
         => MathF.Sqrt(((enemy.X - player.X) * (enemy.X - player.X)) + ((enemy.Y - player.Y) * (enemy.Y - player.Y)));
 
@@ -278,12 +299,22 @@ internal sealed class Combat(IMovement movement, ISkills skills) : ICombat
         context.State.World.Count("slain");
         context.State.World.Count("slain_" + enemy.Kind);
 
+        if (enemy.Kind == "spirit" && player is not null && context.State.World.Holiday == "Spirit Night" && !context.State.World.FestivalClosed)
+        {
+            context.State.World.Derby[player.Id] = context.State.World.Derby.GetValueOrDefault(player.Id) + 1;
+        }
+
         foreach ((string item, float chance) in context.Catalog.Enemies[enemy.Kind].Drops)
         {
             if (context.Random.NextSingle() < chance)
             {
                 context.Drop(item, 1, enemy.Map, enemy.X + context.Random.NextSingle() - 0.5f, enemy.Y);
             }
+        }
+
+        if (context.State.Maps.GetValueOrDefault(enemy.Map) is { Theme: "infested" } floor && !context.State.Enemies.Any(other => other.Map == enemy.Map))
+        {
+            Reward(context, floor);
         }
 
         if (enemy.Kind == "golem")

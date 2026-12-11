@@ -1,0 +1,85 @@
+namespace Markwardt.TownSim;
+
+/// <summary>Tests of what the screen says about the second festivals and lists in the calendar.</summary>
+internal sealed class FestivalScreensTests(Node testScene) : TestClass(testScene)
+{
+    private ScreenServices screens = null!;
+    private TestGame game = null!;
+    private PlayerState player = null!;
+    private GameScreen screen = null!;
+
+    /// <summary>Loads the art.</summary>
+    /// <returns>A task for the loading.</returns>
+    [SetupAll]
+    public async Task Load()
+        => screens = await TestScreens.Load();
+
+    /// <summary>Shows a game with a player beside the carpenter.</summary>
+    /// <returns>A task for the first frames.</returns>
+    [Setup]
+    public async Task Setup()
+    {
+        game = new TestGame();
+        player = game.Player;
+        game.Meet(player, "rowan");
+        game.Hold(player, null);
+        FakeSession session = new() { State = game.State, PlayerId = player.Id, IsHost = true };
+        screen = new GameScreen(screens, session, false);
+        TestScene.AddChild(screen);
+        screen.SetProcess(false);
+        await TestScene.Frames();
+        screen._Process(0.02);
+    }
+
+    /// <summary>Removes the screen.</summary>
+    /// <returns>A task for its removal.</returns>
+    [Cleanup]
+    public async Task Cleanup()
+    {
+        screen.QueueFree();
+        await TestScene.Frames();
+    }
+
+    /// <summary>The potluck offers to take a dish, and the exchange to trade a present, but not a bouquet.</summary>
+    [Test]
+    public void PromptsFollowTheFestival()
+    {
+        game.State.Minutes = 1020;
+        game.World.Day = 52;
+        game.World.Festival = "Potluck";
+        game.Hold(player, "bread");
+        Words().ShouldContain("E: Add it to the pot");
+
+        game.World.FestivalClosed = true;
+        Words().ShouldContain("E: Give to Rowan");
+
+        game.World.Day = 108;
+        game.World.Festival = "Gift Exchange";
+        game.World.FestivalClosed = false;
+        Words().ShouldContain("E: Trade presents with Rowan");
+
+        game.Hold(player, "bouquet");
+        Words().ShouldContain("E: Give to Rowan");
+
+        game.World.Day = 5;
+        game.Hold(player, "hoe");
+        Words().ShouldContain("E: Celebrate with Rowan");
+    }
+
+    /// <summary>The calendar lists both festivals of the season.</summary>
+    [Test]
+    public void TheCalendarListsBothFestivals()
+    {
+        screen.Menu.Open(MenuPage.Calendar);
+        string words = Words();
+
+        words.ShouldContain("the Blossom Dance");
+        words.ShouldContain("the Egg Hunt");
+    }
+
+    private string Words()
+    {
+        screen._Process(0.02);
+        return screen.Words();
+    }
+}
