@@ -12,7 +12,7 @@ internal interface ISoundBank
     void Play(string name);
 
     /// <summary>Changes the tune.</summary>
-    /// <param name="mood">"spring", "summer", "fall", "winter", "coast", "festival", "night", "mine" or empty for none.</param>
+    /// <param name="mood">"spring", "summer", "fall", "winter", "coast", "marsh", "festival", "night", "mine" or empty for none.</param>
     void Music(string mood);
 }
 
@@ -145,10 +145,11 @@ internal sealed class SoundBank : ISoundBank
             "fall" => [220, 246.9f, 261.6f, 329.6f, 370, 440],
             "winter" => [329.6f, 392, 440, 493.9f, 587.3f, 659.3f],
             "coast" => [196, 246.9f, 293.7f, 329.6f, 392, 493.9f],
+            "marsh" => [174.6f, 207.7f, 233.1f, 261.6f, 311.1f, 349.2f],
             "festival" => [329.6f, 392, 440, 523.3f, 587.3f, 659.3f],
             _ => [261.6f, 293.7f, 329.6f, 392, 440, 523.3f],
         };
-        float beat = mood switch { "spring" => 0.42f, "summer" => 0.38f, "fall" => 0.52f, "winter" => 0.62f, "festival" => 0.28f, "coast" => 0.55f, _ => 0.7f };
+        float beat = mood switch { "spring" => 0.42f, "summer" => 0.38f, "fall" => 0.52f, "winter" => 0.62f, "festival" => 0.28f, "coast" => 0.55f, "marsh" => 0.66f, _ => 0.7f };
         float[] samples = new float[(int)(rate * beat * 64)];
         int note = 2;
 

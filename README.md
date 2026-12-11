@@ -5,7 +5,7 @@
 
 # Town Sim
 
-A fully cooperative farming and village life game in top-down pixel art, built with Godot 4.7.2 and C#. You start with a tent in the valley of Fernhollow, then farm, keep animals, grow fruit, make artisan goods, fish, set crab pots, net insects, mine, crack geodes, chop, forage, dig, fight with sword or bow, cook, furnish and build, getting better at each and choosing perks. Villagers with their own trades move in as the settlement meets their conditions, unlocking new things to do, and you can befriend, court and marry them while the camp grows into a town, with a festival every season, birthdays to remember, a collection of gems and relics to fill and achievements to earn. Later come a greenhouse, horses, a dog and a cat, giant crops, a travelling merchant, bombs, rings, a wyrm deep in the mine and the highlands above the forest, and an old forest shrine grants lasting boons for offerings. Up to 8 players share one settlement, and an AI agent (Claude Code, Codex or a local model, or none at all) can direct events and speak for the villagers.
+A fully cooperative farming and village life game in top-down pixel art, built with Godot 4.7.2 and C#. You start with a tent in the valley of Fernhollow, then farm, keep animals, grow fruit, make artisan goods, fish, set crab pots, net insects, mine, crack geodes, chop, forage, dig, fight with sword, spear, war hammer or bow, cook, furnish and build, getting better at each and choosing perks. Villagers with their own trades move in as the settlement meets their conditions, unlocking new things to do, and you can befriend them, run their errands, court and marry them while the camp grows into a town, with a festival every season, birthdays to remember, a collection of gems and relics to fill, hats to wear and achievements to earn. Later come fish ponds, a greenhouse, horses, a dog and a cat, giant crops, a travelling merchant, bombs, rings, a wyrm deep in the mine the highlands above the forest and the marsh below it, and an old forest shrine grants lasting boons for offerings. Up to 8 players share one settlement, and an AI agent (Claude Code, Codex or a local model, or none at all) can direct events and speak for the villagers.
 
 ## Requirements
 
@@ -26,7 +26,7 @@ The AI storyteller is set to Claude until you change it on the title screen. Cho
 
 | File | Covers |
 | --- | --- |
-| [Docs/Usage.md](Docs/Usage.md) | Player guide: starting, controls, farm, skills, villagers, obstacles, festivals, courtship, co-op, AI setup |
+| [Docs/Usage.md](Docs/Usage.md) | Player guide: starting, controls, farm, skills, villagers, hats, errands, obstacles, festivals, courtship, co-op, AI setup |
 | [Docs/Api.md](Docs/Api.md) | The game's internal interfaces: launch options, sessions, commands, events, the director's tools |
 | [Docs/Architecture.md](Docs/Architecture.md) | Design decisions and their reasons |
 | [Docs/Project.md](Docs/Project.md) | Repository tooling: scripts, running from source, publishing, CI |

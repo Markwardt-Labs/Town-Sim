@@ -38,7 +38,7 @@ internal sealed class HostSession : IGameSession
     }
 
     /// <summary>Gets the version both sides must share.</summary>
-    public static string Version => "TownSim/5";
+    public static string Version => "TownSim/6";
 
     /// <inheritdoc />
     public GameState State => simulation.Context.State;
@@ -61,9 +61,24 @@ internal sealed class HostSession : IGameSession
     /// <inheritdoc />
     public int MapRevision { get; private set; }
 
+    /// <inheritdoc />
+    public string Trouble { get; private set; } = "";
+
     /// <summary>Saves the game now.</summary>
-    public void Save()
-        => saves.Save(save, State);
+    /// <returns>False when it could not be written.</returns>
+    public bool Save()
+    {
+        try
+        {
+            saves.Save(save, State);
+            return true;
+        }
+        catch (Exception failure) when (failure is IOException or UnauthorizedAccessException)
+        {
+            GD.PushWarning($"The game could not be saved: {failure.Message}");
+            return false;
+        }
+    }
 
     /// <inheritdoc />
     public void Send(PlayerCommand command)
@@ -88,9 +103,10 @@ internal sealed class HostSession : IGameSession
         context.ChangedCells.Clear();
         context.ChangedMaps.Clear();
 
-        if (simulation.DayEnded)
+        if (simulation.DayEnded && !Save())
         {
-            Save();
+            // Said with the next update, so that the players can see to it while the game still runs.
+            context.Toast(null, "The game could not be saved. Check the disk and the saves folder.");
         }
 
         return [.. events.Where(happened => happened.Player is null || happened.Player == PlayerId)];
@@ -104,7 +120,11 @@ internal sealed class HostSession : IGameSession
             simulation.Leave(player);
         }
 
-        Save();
+        if (!Save())
+        {
+            Trouble = "The game could not be saved. Check the disk and the saves folder.";
+        }
+
         transport?.Dispose();
         await director.DisposeAsync();
     }

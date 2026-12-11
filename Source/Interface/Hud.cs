@@ -12,6 +12,7 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
     private Label goals = null!;
     private Label hint = null!;
     private Label banner = null!;
+    private PanelContainer corner = null!;
     private LineEdit chat = null!;
     private float bannerSeconds;
     private float goalSeconds;
@@ -27,7 +28,7 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         MouseFilter = MouseFilterEnum.Ignore;
         Theme = ui.Theme;
 
-        PanelContainer corner = ui.Panel();
+        corner = ui.Panel();
         calendar = ui.Text("", 8);
         calendar.HorizontalAlignment = HorizontalAlignment.Right;
         corner.AddChild(calendar);
@@ -87,6 +88,10 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         bannerSeconds -= (float)delta;
         goalSeconds -= (float)delta;
         banner.Visible = bannerSeconds > 0;
+
+        // The corner grows with a festival's name or a meal's hour, and the banner keeps below it.
+        banner.OffsetTop = Math.Max(44, corner.Position.Y + corner.Size.Y + 2);
+        banner.OffsetBottom = banner.OffsetTop + 40;
 
         for (int index = toasts.Count - 1; index >= 0; index--)
         {

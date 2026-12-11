@@ -13,7 +13,7 @@ internal sealed class TestGame
         Context = new SimContext(state, Services.Catalog, new Random(seed));
         Services.Villagers.Plan(Context);
         Simulation = new Simulation(Context, Services.Movement, Services.Actions, Services.Combat, Services.Fishing, Services.Settlement,
-            Services.Social, Services.Economy, Services.Villagers, Services.Days, Services.Ranch, Services.Museum, Services.Festivals, Services.Bombs, Services.Achievements, Services.Pets, Services.Critters, Services.Archery, Services.Shrine, Services.Skills);
+            Services.Social, Services.Economy, Services.Villagers, Services.Days, Services.Ranch, Services.Museum, Services.Festivals, Services.Bombs, Services.Achievements, Services.Pets, Services.Critters, Services.Archery, Services.Shrine, Services.Skills, Services.Errands);
 
         foreach (string name in players.Length == 0 ? ["Ada"] : players)
         {

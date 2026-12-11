@@ -73,6 +73,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
                     Ground.Bridge => "bridge",
                     Ground.Alpine => season == Season.Winter ? "snow" + (hash % 2) : "alpine_grass" + (hash % 2),
                     Ground.Scree => "scree",
+                    Ground.Mud => "mud" + (hash % 2),
                     _ => "",
                 };
 

@@ -152,6 +152,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             MenuPage.Shop => villager == "merchant" ? "Travelling merchant" : services.Catalog.Villager(villager)!.Name + "'s wares",
             MenuPage.Board => "Requests",
             MenuPage.Pause => "Paused",
+            MenuPage.Errand => services.Catalog.Villager(villager)!.Name + "'s errand",
             _ => Page.ToString(),
         };
 
@@ -187,6 +188,9 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             case MenuPage.Shrine:
                 Offerings(page, state, self);
                 break;
+            case MenuPage.Errand:
+                Errand(page, self);
+                break;
             case MenuPage.Chest:
                 Chest(page, state, self);
                 break;
@@ -212,6 +216,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         now.AppendJoin(',', world.Wares.Select(ware => ware.Item)).Append('|');
         now.AppendJoin(',', self.Practice.Values.Select((_, index) => self.Level(self.Practice.Keys.ElementAt(index))));
         now.Append('|').AppendJoin(',', self.Perks).Append('|').Append(world.Insects.Count).Append('|').Append(world.Boons.Count);
+        now.Append('|').Append(self.Hat).Append('|').Append(self.Errands.Count);
 
         // The map follows everyone as they walk.
         if (Page == MenuPage.Map)
@@ -352,6 +357,12 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             wearing.AddChild(services.Ui.Button("Take off", () => send(new PlayerCommand { Kind = CommandKind.Equip, Number = -1 })));
         }
 
+        if (self.Hat is { } hat)
+        {
+            HBoxContainer wearing = Entry(page, "item_" + hat, $"Wearing the {services.Catalog.Items[hat].Name.ToLowerInvariant()}.");
+            wearing.AddChild(services.Ui.Button("Take off", () => send(new PlayerCommand { Kind = CommandKind.Equip, Number = -2 })));
+        }
+
         Grid(page, self.Inventory, slot =>
         {
             if (picked >= 0 && picked != slot)
@@ -377,7 +388,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             HBoxContainer row = services.Ui.Row();
             int slot = picked;
 
-            if (info.Kind == ItemKind.Ring)
+            if (info.Kind is ItemKind.Ring or ItemKind.Hat)
             {
                 row.AddChild(services.Ui.Button("Wear", () =>
                 {
@@ -434,6 +445,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         }
 
         Skills(page, self);
+        Errands(page, self);
         FieldGuide(page, state);
         Note(page, $"Collection {state.World.Collection.Count}/{services.Catalog.Collectibles.Count}{(state.World.Collection.Count > 0 ? ": " + string.Join(", ", state.World.Collection.Select(item => services.Catalog.Items[item].Name)) : "")}");
 
@@ -518,6 +530,44 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
     private string Emblem(SkillKind skill)
         => skill switch { SkillKind.Farming => "hoe", SkillKind.Foraging => "axe", SkillKind.Mining => "pickaxe", SkillKind.Fishing => "rod", _ => "sword" };
+
+    private void Errands(VBoxContainer page, PlayerState self)
+    {
+        Note(page, $"Errands {self.Errands.Count}/{services.Catalog.Errands.Count}", 8, new Color(1, 0.82f, 0.45f));
+        List<ErrandInfo> open = [.. services.Catalog.Villagers.Select(info => services.Errands.Open(services.Catalog, self, info.Id)).OfType<ErrandInfo>()];
+
+        if (open.Count == 0 && self.Errands.Count < services.Catalog.Errands.Count)
+        {
+            Note(page, "A neighbor at 4 hearts will trust you with one. Talk to them to hand it over.");
+        }
+
+        foreach (ErrandInfo errand in open)
+        {
+            Note(page, $"- {services.Catalog.Villager(errand.Villager)!.Name}, {errand.Title}: {Costs(errand.Needs)}");
+        }
+    }
+
+    private void Errand(VBoxContainer page, PlayerState self)
+    {
+        if (services.Errands.Open(services.Catalog, self, villager) is not { } errand)
+        {
+            Note(page, services.Catalog.Errands.FirstOrDefault(known => known.Villager == villager) is { } done && self.Errands.Contains(villager) ? $"\"{done.Thanks}\"" : "Nothing is asked of you.", 8);
+            return;
+        }
+
+        Note(page, errand.Title, 8, new Color(1, 0.82f, 0.45f));
+        Note(page, $"\"{errand.Ask}\"");
+
+        foreach ((string item, int needed) in errand.Needs)
+        {
+            Entry(page, "item_" + item, $"{services.Catalog.Items[item].Name} {Math.Min(self.Inventory.CountOf(item), needed)}/{needed}");
+        }
+
+        Entry(page, "item_" + errand.Hat, $"For it: the {services.Catalog.Items[errand.Hat].Name.ToLowerInvariant()}, {errand.Reward}g and their friendship.");
+        Button hand = services.Ui.Button("Hand it over", () => send(new PlayerCommand { Kind = CommandKind.Errand, Text = villager }));
+        hand.Disabled = !self.Inventory.Covers(errand.Needs);
+        page.AddChild(hand);
+    }
 
     private void FieldGuide(VBoxContainer page, GameState state)
     {

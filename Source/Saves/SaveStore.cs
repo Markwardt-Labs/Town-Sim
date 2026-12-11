@@ -43,7 +43,16 @@ internal sealed class SaveStore(IGameJson json, DataFolder folder) : ISaveStore
     {
         try
         {
-            return json.Read<GameState>(System.IO.File.ReadAllText(PathOf(name)));
+            GameState? state = json.Read<GameState>(System.IO.File.ReadAllText(PathOf(name)));
+
+            // A file can parse and still be no game: whatever has no farm cannot be played.
+            if (state is { World: not null, Players: not null, Villagers: not null, Maps: not null } && state.Maps.ContainsKey("settlement"))
+            {
+                return state;
+            }
+
+            GD.PushWarning($"The save '{name}' holds no game.");
+            return null;
         }
         catch (Exception failure) when (failure is IOException or JsonException or UnauthorizedAccessException)
         {

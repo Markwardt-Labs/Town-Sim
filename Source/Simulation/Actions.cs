@@ -66,7 +66,8 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             return;
         }
 
-        string tool = item.Split('_')[0] == "watering" ? "watering_can" : item.Split('_')[0];
+        // Two names have an underscore of their own; the rest add one only for a better make.
+        string tool = item.Split('_')[0] switch { "watering" => "watering_can", "war" => "war_hammer", string first => first };
         int tier = item.Length > 2 && item[^2] == '_' && char.IsDigit(item[^1]) ? item[^1] - '0' : 0;
 
         if (info.Kind == ItemKind.Tool && tool == "rod")
@@ -561,10 +562,32 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         context.Sound("catch", map.Id, target.X, target.Y);
     }
 
+    // The spear reaches far in a line; the hammer hits everything around, slowly and at a cost.
+    private void Fight(ISimContext context, PlayerState player, string weapon, int tier)
+    {
+        int might = player.ActiveBuff(context.State.Minutes) == BuffKind.Might ? 6 : 0;
+        int ring = player.Ring == "ruby_ring" ? 5 : 0;
+        int perk = player.Perks.Contains("fighter") ? 6 : 0;
+        int skill = player.Level(SkillKind.Combat) + might + ring + perk;
+
+        switch (weapon)
+        {
+            case "spear":
+                combat.Strike(context, player, 14 + skill, 2.9f, 0.85f);
+                break;
+            case "war_hammer":
+                combat.Strike(context, player, 30 + skill, 2.1f, -1);
+                break;
+            default:
+                combat.Strike(context, player, 8 + (tier * 7) + skill);
+                break;
+        }
+    }
+
     private void Swing(ISimContext context, PlayerState player, MapState map, Cell target, string tool, int tier)
     {
         SkillKind trade = tool switch { "axe" => SkillKind.Foraging, "pickaxe" => SkillKind.Mining, _ => SkillKind.Farming };
-        int cost = tool is "sword" or "net" ? 0 : Math.Max(1, (tool == "watering_can" ? 2 : 3) - tier - (player.Level(trade) >= 5 ? 1 : 0));
+        int cost = tool is "sword" or "spear" or "net" ? 0 : tool == "war_hammer" ? 4 : Math.Max(1, (tool == "watering_can" ? 2 : 3) - tier - (player.Level(trade) >= 5 ? 1 : 0));
 
         if (player.Energy < cost)
         {
@@ -574,7 +597,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
 
         player.Energy -= cost;
         player.Activity = PlayerActivity.Swinging;
-        player.ActivitySeconds = 0.32f;
+        player.ActivitySeconds = tool == "war_hammer" ? 0.7f : 0.32f;
         player.Moving = false;
         MapObject? found = map.ObjectAt(target);
 
@@ -585,12 +608,9 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             return;
         }
 
-        if (tool == "sword")
+        if (tool is "sword" or "spear" or "war_hammer")
         {
-            int might = player.ActiveBuff(context.State.Minutes) == BuffKind.Might ? 6 : 0;
-            int ring = player.Ring == "ruby_ring" ? 5 : 0;
-            int perk = player.Perks.Contains("fighter") ? 6 : 0;
-            combat.Strike(context, player, 8 + (tier * 7) + player.Level(SkillKind.Combat) + might + ring + perk);
+            Fight(context, player, tool, tier);
             context.Sound("swing", map.Id, player.X, player.Y);
         }
 
@@ -810,6 +830,13 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
 
         map.Objects.Remove(map.Index(target));
         context.Touch(map, target);
+
+        // The fish in a pond comes back out with it.
+        if (found is { Item: "fish_pond", Making: { } roe })
+        {
+            context.Drop(roe["roe_".Length..], 1, map.Id, target.X + 0.5f, target.Y + 0.7f);
+        }
+
         // Something taken out of the water is landed at the taker's feet.
         bool afloat = map.GroundAt(target) == Ground.Water;
         context.Drop(found.Item, 1, map.Id, afloat ? player.X : target.X + 0.5f, afloat ? player.Y : target.Y + 0.7f);

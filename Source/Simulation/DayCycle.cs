@@ -140,6 +140,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
 
         Populate(context);
         villagers.Plan(context);
+        Wake(context, home);
         festivals.NewDay(context);
         Birthdays(context);
         ranch.NewDay(context);
@@ -163,6 +164,18 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
         return season == Season.Winter
             ? (roll < 40 ? Weather.Snow : Weather.Sunny)
             : roll < 4 ? Weather.Storm : roll < 22 ? Weather.Rain : Weather.Sunny;
+    }
+
+    // Husbands and wives start the day indoors with their families, not out at their old doors.
+    private void Wake(ISimContext context, MapState home)
+    {
+        foreach (VillagerState villager in context.State.Villagers.Values.Where(villager => villager.Schedule.FirstOrDefault()?.Place == "player_home"))
+        {
+            villager.Map = "home";
+            villager.X = home.Places["middle"].X + 0.5f;
+            villager.Y = home.Places["middle"].Y + 0.6f;
+            villager.Facing = Direction.Down;
+        }
     }
 
     // Indoors every crop is in season, and empty beds stay tilled.
@@ -270,7 +283,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
             _ => ["snow_flower", "glowcap", "holly"],
         };
 
-        foreach (MapState map in context.State.Maps.Values.Where(map => map.Id is "settlement" or "forest" or "river" or "ruins" or "coast" or "highlands"))
+        foreach (MapState map in context.State.Maps.Values.Where(map => map.Id is "settlement" or "forest" or "river" or "ruins" or "coast" or "highlands" or "marsh"))
         {
             if (map.Id == "highlands")
             {
@@ -278,6 +291,15 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
                 Sprout(context, map, 4, () => new MapObject { Kind = ObjectKind.Forage, Item = alpine[context.Random.Next(alpine.Length)], Health = 1 }, 14);
                 Sprout(context, map, 3, () => new MapObject { Kind = ObjectKind.Rock, Item = "rock", Health = 2 }, 70);
                 Sprout(context, map, 2, () => new MapObject { Kind = ObjectKind.Ore, Item = context.Random.Next(3) == 0 ? "ore_gold" : "ore_iron", Health = 4 }, 16);
+                continue;
+            }
+
+            if (map.Id == "marsh")
+            {
+                string[] bog = season == Season.Winter ? ["bog_myrtle", "glowcap"] : season == Season.Summer ? ["cattail", "lotus", "bog_myrtle"] : ["cattail", "bog_myrtle", "wild_mushroom"];
+                Sprout(context, map, 4, () => new MapObject { Kind = ObjectKind.Forage, Item = bog[context.Random.Next(bog.Length)], Health = 1 }, 14);
+                Sprout(context, map, 3, () => new MapObject { Kind = ObjectKind.Weed, Item = "weed", Health = 1 }, 120);
+                Sprout(context, map, 1, () => new MapObject { Kind = ObjectKind.DigSpot, Item = "dig_spot", Health = 1 }, 3);
                 continue;
             }
 
@@ -324,7 +346,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
             // Nothing sprouts on the farm plot, the paths, the animal yard, beside anything else or at a door.
             Ground ground = map.GroundAt(cell);
 
-            if ((ground is Ground.Grass or Ground.Alpine || (ground == Ground.Sand && map.Id == "coast")) && map.ObjectAt(cell) is null && map.SoilAt(cell) is null && map.BuildingAt(cell) is null
+            if ((ground is Ground.Grass or Ground.Alpine || (ground == Ground.Sand && map.Id == "coast") || ground == Ground.Mud) && map.ObjectAt(cell) is null && map.SoilAt(cell) is null && map.BuildingAt(cell) is null
                 && map.BuildingAt(new Cell(cell.X, cell.Y - 1)) is null
                 && !(map.Id == "settlement" && ((cell.X is >= 7 and <= 38 && cell.Y is >= 13 and <= 43) || (cell.X is >= 49 and <= 62 && cell.Y is >= 38 and <= 46)
                     || (cell.X is >= 1 and <= 8 && cell.Y is >= 28 and <= 33) || (cell.X is >= 1 and <= 8 && cell.Y is >= 35 and <= 40))))
@@ -348,6 +370,8 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
         combat.Scatter(context, "skeleton", maps["ruins"], 3);
         combat.Scatter(context, "ram", maps["highlands"], 5);
         combat.Scatter(context, "hawk", maps["highlands"], 4);
+        combat.Scatter(context, "toad", maps["marsh"], 5);
+        combat.Scatter(context, "mosquito", maps["marsh"], 4);
 
         // The golem returns a week after it falls.
         if (context.State.World.Total("golem_day") == 0 || context.State.World.Day - context.State.World.Total("golem_day") >= 7)

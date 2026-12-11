@@ -47,4 +47,7 @@ internal enum Ground : byte
 
     /// <summary>Loose rock on a slope.</summary>
     Scree,
+
+    /// <summary>The soft black ground of the marsh.</summary>
+    Mud,
 }

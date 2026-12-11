@@ -19,6 +19,9 @@ internal sealed class FakeSession : IGameSession
     public string? Failure { get; set; }
 
     /// <inheritdoc />
+    public string Trouble { get; set; } = "";
+
+    /// <inheritdoc />
     public string Status { get; set; } = "A test game.";
 
     /// <inheritdoc />

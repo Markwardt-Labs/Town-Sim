@@ -38,4 +38,7 @@ internal enum MenuPage
 
     /// <summary>The shrine's offerings.</summary>
     Shrine,
+
+    /// <summary>A villager's errand.</summary>
+    Errand,
 }

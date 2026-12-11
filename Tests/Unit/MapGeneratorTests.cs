@@ -71,14 +71,18 @@ internal sealed class MapGeneratorTests(Node testScene) : TestClass(testScene)
     {
         foreach (int seed in seeds)
         {
-            foreach (MapState map in (MapState[])[generator.Forest(seed), generator.River(seed), generator.Ruins(seed), generator.Coast(seed)])
+            foreach (MapState map in (MapState[])[generator.Forest(seed), generator.River(seed), generator.Ruins(seed), generator.Coast(seed), generator.Highlands(seed), generator.Marsh(seed)])
             {
                 map.IsBlocked(map.Places["spawn"]).ShouldBeFalse();
                 HashSet<Cell> reached = Reach(map, map.Places["spawn"]);
                 map.Warps.ShouldNotBeEmpty();
                 // The ways to the coast and the highlands are shut until cleared; every other way out is open.
-                map.Warps.Where(warp => warp.Map is not ("coast" or "highlands")).ShouldAllBe(warp => reached.Contains(warp.From), $"{map.Id} seed {seed}");
+                map.Warps.Where(warp => warp.Map is not ("coast" or "highlands" or "marsh")).ShouldAllBe(warp => reached.Contains(warp.From), $"{map.Id} seed {seed}");
             }
+
+            MapState marsh = generator.Marsh(seed);
+            HashSet<Cell> waded = Reach(marsh, marsh.Places["spawn"]);
+            waded.ShouldContain(new Cell(40, 31), $"the far chest can be reached, seed {seed}");
 
             MapState river = generator.River(seed);
             Reach(river, river.Places["spawn"]).ShouldContain(new Cell(23, 15), "the bridge crosses the river");
@@ -91,7 +95,7 @@ internal sealed class MapGeneratorTests(Node testScene) : TestClass(testScene)
     {
         foreach (int seed in seeds)
         {
-            Dictionary<string, MapState> maps = new MapState[] { generator.Settlement(seed), generator.Forest(seed), generator.River(seed), generator.Ruins(seed), generator.Coast(seed) }.ToDictionary(map => map.Id);
+            Dictionary<string, MapState> maps = new MapState[] { generator.Settlement(seed), generator.Forest(seed), generator.River(seed), generator.Ruins(seed), generator.Coast(seed), generator.Highlands(seed), generator.Marsh(seed) }.ToDictionary(map => map.Id);
 
             foreach (Warp warp in maps.Values.SelectMany(map => map.Warps).Where(warp => maps.ContainsKey(warp.Map)))
             {

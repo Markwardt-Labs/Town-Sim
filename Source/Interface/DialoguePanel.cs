@@ -133,6 +133,11 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
                 choices.AddChild(button);
             }
 
+            if (services.Errands.Open(services.Catalog, self, talk.Villager) is { } errand)
+            {
+                choices.AddChild(services.Ui.Button($"Errand: {errand.Title}", () => Errand?.Invoke(talk.Villager)));
+            }
+
             if (services.Catalog.Villager(talk.Villager)!.Stock.Count > 0)
             {
                 choices.AddChild(services.Ui.Button("Browse wares", () => Shop?.Invoke(talk.Villager)));
@@ -150,6 +155,9 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
 
     /// <summary>Gets or sets what opens a villager's shop.</summary>
     public Action<string>? Shop { get; set; }
+
+    /// <summary>Gets or sets what opens a villager's errand.</summary>
+    public Action<string>? Errand { get; set; }
 
     /// <summary>Picks an offered answer by its number.</summary>
     /// <param name="number">The number, from 0.</param>

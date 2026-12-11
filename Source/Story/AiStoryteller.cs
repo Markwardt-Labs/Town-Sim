@@ -286,7 +286,7 @@ internal sealed class AiStoryteller(IPrompter prompter, IDirectorActions actions
             "Pins a resident's bounty on monsters to the board (enemy: slime, bat, boar, sporeling, spider, skeleton, wisp, ghost, crab, ram or hawk; count 1 to 8), with the words they wrote. Choose monsters the players can reach.",
             (input, cancellation) => Act(context => actions.PostBounty(context, input.Villager, input.Enemy, input.Count, input.Text), cancellation));
         yield return PromptTool.Create<EncounterInput, string>("start_encounter",
-            "Makes something happen on a map (settlement, forest, river, ruins, coast once the causeway is cleared, or highlands once the rockfall is). Kinds: monsters, treasure, forage, meteor. Count 1 to 5. The text is announced to the players.",
+            "Makes something happen on a map: the settlement, or an area already opened (forest, river, ruins, coast, highlands or marsh, as listed in areasOpen). Kinds: monsters, treasure, forage, meteor. Count 1 to 5. The text is announced to the players.",
             (input, cancellation) => Act(context => actions.Encounter(context, input.Kind, input.Map, input.Count, input.Text), cancellation));
         yield return PromptTool.Create<FestivalInput, string>("start_festival", "Declares an evening festival today. Rare and special; the 14th of each season already has one.",
             (input, cancellation) => Act(context => actions.Festival(context, input.Name, input.Invitation), cancellation));

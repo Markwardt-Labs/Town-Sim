@@ -86,4 +86,7 @@ internal enum CommandKind
 
     /// <summary>Takes the skill perk named in the text.</summary>
     ChoosePerk,
+
+    /// <summary>Hand over what the errand of the villager in Text asked for.</summary>
+    Errand,
 }

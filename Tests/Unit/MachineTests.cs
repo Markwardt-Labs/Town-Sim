@@ -90,9 +90,9 @@ internal sealed class MachineTests(Node testScene) : TestClass(testScene)
         (string Machine, string Message)[] cases =
         [
             ("keg", "Hold a fruit, vegetable or other ingredient to put in the keg."),
-            ("loom", "Hold wool to put in the loom."),
-            ("cheese_press", "Hold milk or large milk to put in the cheese press."),
-            ("mayo_maker", "Hold egg or large egg or duck egg to put in the mayonnaise churn."),
+            ("loom", "Hold wool or angora wool to put in the loom."),
+            ("cheese_press", "Hold milk, large milk or goat milk to put in the cheese press."),
+            ("mayo_maker", "Hold egg, large egg or duck egg to put in the mayonnaise churn."),
         ];
 
         foreach ((string machine, string message) in cases)

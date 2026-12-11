@@ -27,6 +27,9 @@ internal sealed record ScreenServices
     /// <summary>Gets the shrine's rules, for how far each offering has come.</summary>
     public required IShrine Shrine { get; init; }
 
+    /// <summary>Gets the errand rules, for which are open.</summary>
+    public required IErrands Errands { get; init; }
+
     /// <summary>Gets the merchant's calendar.</summary>
     public required IMerchant Merchant { get; init; }
 

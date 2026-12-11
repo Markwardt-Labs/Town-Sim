@@ -43,6 +43,41 @@ internal sealed class WorldUpgrade(ICatalog catalog, IMapGenerator generator) : 
         }
 
         Consecrate(state);
+
+        if (!state.Maps.ContainsKey("marsh"))
+        {
+            state.Maps["marsh"] = generator.Marsh(state.World.Seed);
+            Drain(state);
+        }
+    }
+
+    // The way south from the forest did not exist yet.
+    private void Drain(GameState state)
+    {
+        if (!state.Maps.TryGetValue("forest", out MapState? forest) || forest.Warps.Any(warp => warp.Map == "marsh"))
+        {
+            return;
+        }
+
+        MapState fresh = generator.Forest(state.World.Seed);
+        forest.Warps.AddRange(fresh.Warps.Where(warp => warp.Map == "marsh"));
+
+        foreach (Cell cell in from y in Enumerable.Range(21, 19) from x in Enumerable.Range(34, 2) select new Cell(x, y))
+        {
+            // Whatever the players put or planted in the way is set down beside it.
+            if (forest.ObjectAt(cell) is { Kind: ObjectKind.Placed or ObjectKind.FruitTree } kept)
+            {
+                MoveAside(forest, kept, cell, free => free.X is < 34 or > 35);
+            }
+
+            forest.Objects.Remove(forest.Index(cell));
+            forest.SetGround(cell, Ground.Path);
+
+            if (fresh.ObjectAt(cell) is { Kind: ObjectKind.Obstacle } barrier)
+            {
+                forest.Objects[forest.Index(cell)] = barrier;
+            }
+        }
     }
 
     // The way east from the river did not exist yet.

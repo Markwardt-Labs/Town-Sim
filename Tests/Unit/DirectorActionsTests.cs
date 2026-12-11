@@ -108,6 +108,8 @@ internal sealed class DirectorActionsTests(Node testScene) : TestClass(testScene
     [Test]
     public void EncountersAreBounded()
     {
+        actions.Encounter(game.Context, "forage", "forest", 1, "").ShouldBe("The forest is still cut off.");
+        game.World.Cleared.UnionWith(["log", "bridge", "bramble"]);
         actions.Encounter(game.Context, "monsters", "home", 1, "").ShouldStartWith("Unknown outdoor map");
         actions.Encounter(game.Context, "monsters", "nowhere", 1, "").ShouldStartWith("Unknown outdoor map");
         actions.Encounter(game.Context, "monsters", "settlement", 1, "").ShouldBe("Monsters only come to the settlement after 19:00.");

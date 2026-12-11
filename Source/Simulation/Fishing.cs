@@ -117,10 +117,26 @@ internal sealed class Fishing(ISkills skills, IFestivals festivals) : IFishing
             festivals.Caught(context, player);
         }
 
+        if (fish != "old_boot" && context.Random.Next(100) < 6)
+        {
+            Salvage(context, player);
+        }
+
         if (fish == "legend_fish")
         {
             context.Announce($"{player.Name} landed the legendary Moonfin!");
         }
+    }
+
+    // Now and then the line snags something that sank long ago.
+    private void Salvage(ISimContext context, PlayerState player)
+    {
+        (string Item, int Count)[] hoard = [("bait", 10), ("geode", 1), ("gold_ore", 4), ("ancient_coin", 1), ("silver_ring", 1), ("amethyst", 1), ("bomb", 3), ("ruby", 1), ("diamond", 1)];
+        bool hatless = player.Hat != "pirate_hat" && player.Inventory.CountOf("pirate_hat") == 0;
+        (string item, int count) = hatless && context.Random.Next(8) == 0 ? ("pirate_hat", 1) : hoard[context.Random.Next(hoard.Length)];
+        context.Give(player, item, count);
+        context.State.World.Count("treasures");
+        context.Toast(player.Id, $"A sunken chest came up too: {context.Catalog.Items[item].Name}{(count > 1 ? $" x{count}" : "")}!");
     }
 
     private FishInfo Choose(ISimContext context, string map)

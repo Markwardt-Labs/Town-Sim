@@ -14,7 +14,7 @@ Rules call `SimContext.Touch` for a tile or a whole map, and add events for anyt
 
 ## Turning the day
 
-`DayCycle.Advance` runs in an order that matters: crops on the farm and in the greenhouse grow from yesterday's watering (and, outdoors, die if tomorrow's season does not suit them) before the date moves; then old mail is thrown out (never an unread letter with a gift), the weather chosen, then watering by rain, sprinklers and spouses, crows and giant crops; then new wild growth, arrivals, home upgrades, villagers sent home, players woken at home, enemies, bombs, insects and arrows cleared, mine floors discarded (with what lay in them; other drops stay, newest 60), villagers' schedules planned, and festivals, birthdays, animals, machines, fruit trees, the merchant and pets given their new day. The last come after the date and weather move, because they depend on today's.
+`DayCycle.Advance` runs in an order that matters: crops on the farm and in the greenhouse grow from yesterday's watering (and, outdoors, die if tomorrow's season does not suit them) before the date moves; then old mail is thrown out (never an unread letter with a gift), the weather chosen, then watering by rain, sprinklers and spouses, crows and giant crops; then new wild growth, arrivals, home upgrades, villagers sent home (a husband or wife into the players' home), players woken at home, enemies, bombs, insects and arrows cleared, mine floors discarded (with what lay in them; other drops stay, newest 60), villagers' schedules planned, and festivals, birthdays, animals, machines, fruit trees, the merchant and pets given their new day. The last come after the date and weather move, because they depend on today's.
 
 ## Arrivals
 
@@ -24,9 +24,9 @@ Conditions never become false again, so an eligible villager is never lost.
 
 ## Growth
 
-The settlement's tier (camp, hamlet, village, town) only rises. Each new tier places its decorations on free tiles. A villager lives in a tent for two days, then has a home one step below the tier; raising it discards their interior map, which is made again on the next visit.
+The settlement's tier (camp, hamlet, village, town) only rises. Each new tier places its decorations on free, untilled tiles. A villager lives in a tent for two days, then has a home one step below the tier; raising it discards their interior map, which is made again on the next visit.
 
-Raising a building clears growth and soil under it and in a margin beside and below it. Growing never destroys what players placed: a thing or fruit tree under the footprint, with its contents, moves to the nearest free tile, as does everything placed in a villager's home when it is rebuilt (whoever is inside steps out).
+Raising a building clears growth and soil under it and in a margin beside and below it, but never the map's treeline; what was growing there is dropped beside it, since an upgrade can come overnight without anyone choosing it. Growing never destroys what players placed: a thing or fruit tree under the footprint, with its contents, moves to the nearest free tile, as does everything placed in a villager's home when it is rebuilt (whoever is inside steps out).
 
 ## Interiors and mine floors
 
@@ -34,7 +34,7 @@ Maps for homes, the greenhouse and mine floors are made when first entered (`Act
 
 ## Combat
 
-Enemy health grows by half for each additional connected player, fixed when the enemy appears. Enemies on a map with no players are frozen. Bats, wisps, ghosts, shades and hawks ignore terrain. A dog's bite and an arrow go through `Combat.Wound` and count for the player followed or shooting. Arrows move in short hops so that a fast one cannot pass through anything between steps. The day each wyrm floor was cleared is kept in the world totals, since floors are made afresh.
+Enemy health grows by half for each additional connected player, fixed when the enemy appears. Enemies on a map with no players are frozen. Bats, wisps, ghosts, shades, hawks and mosquitoes ignore terrain. A dog's bite and an arrow go through `Combat.Wound` and count for the player followed or shooting. Arrows move in short hops so that a fast one cannot pass through anything between steps. Melee weapons differ in damage, reach and arc. The day each wyrm floor was cleared is kept in the world totals, since floors are made afresh.
 
 A broken rock gives the same through `Quarry` whether a pickaxe or a bomb broke it, and `Quarry` also cracks geodes. A blast touches only rock, ore, weeds and bushes among map objects, so it cannot undo what players built or planted.
 
@@ -48,7 +48,11 @@ Machines, animals and fruit trees all work in whole days: state records progress
 
 Skills are practice points per player; the level is derived, and each rule that benefits reads it. A meal's boost is a kind and an end minute, cleared overnight.
 
-Perks are kept per player and the shrine's boons per world. Greatest health and energy come from level, perk and boons together, so `Skills.Refit` recomputes them on a level, a perk, a completed offering and a join, the last for boons won while the player was away. What an offering has been given is kept in the world totals.
+Perks are kept per player and the shrine's boons per world. A fish pond is a machine that reloads itself with the same fish when its roe is taken, and gives the fish back when picked up.
+
+Errands are one per villager per player, recorded on the player, while the achievement counts them for the whole world. Hats are items with no price, so one given for a deed cannot be sold by mistake.
+
+Greatest health and energy come from level, perk and boons together, so `Skills.Refit` recomputes them on a level, a perk, a completed offering and a join, the last for boons won while the player was away. What an offering has been given is kept in the world totals.
 
 Insects exist only on maps with players, up to four each, and are let go when their season, hour or weather passes. Netting is capped per place per day (`GameState.Netted`), since an unlimited supply would be free money.
 

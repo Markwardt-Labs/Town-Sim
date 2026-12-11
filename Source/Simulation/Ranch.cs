@@ -166,7 +166,7 @@ internal sealed class Ranch(IMovement movement, ISkills skills) : IRanch
                 hungry++;
                 animal.Affection = Math.Max(0, animal.Affection - 15);
             }
-            else if (!animal.Ready && ++animal.Days >= context.Catalog.Animals[animal.Kind].Days)
+            else if (!animal.Ready && (graze || !context.Catalog.Animals[animal.Kind].Roots) && ++animal.Days >= context.Catalog.Animals[animal.Kind].Days)
             {
                 animal.Ready = true;
                 animal.Days = 0;

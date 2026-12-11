@@ -6,6 +6,8 @@ internal sealed partial class ActorSprite : Node2D
     private readonly Rect2 sheet;
     private readonly Sprite2D body;
     private readonly Sprite2D horse;
+    private readonly Sprite2D hat;
+    private readonly IArt art;
     private readonly Rect2 mount;
     private readonly Label label = new();
     private readonly Label bubble = new();
@@ -17,6 +19,7 @@ internal sealed partial class ActorSprite : Node2D
     /// <param name="sprite">The walk sheet.</param>
     public ActorSprite(IArt art, string sprite)
     {
+        this.art = art;
         sheet = art.Region(sprite);
         mount = art.Region("horse");
         horse = new Sprite2D { Texture = art.Sheet, RegionEnabled = true, Centered = false, Offset = new Vector2(-16, -31), Visible = false };
@@ -24,6 +27,10 @@ internal sealed partial class ActorSprite : Node2D
         AddChild(new Sprite2D { Texture = art.Get("shadow"), Position = new Vector2(0, -1) });
         AddChild(horse);
         AddChild(body);
+
+        // A child of the body, so it tips over and flashes along with it.
+        hat = new Sprite2D { Texture = art.Sheet, RegionEnabled = true, Centered = false, Visible = false };
+        body.AddChild(hat);
         Style(label, 6, Colors.White);
         label.Position = new Vector2(-40, -34);
         Style(bubble, 6, new Color(1, 0.97f, 0.8f));
@@ -88,6 +95,24 @@ internal sealed partial class ActorSprite : Node2D
         body.Rotation = down ? MathF.PI / 2 : 0;
         body.Position = down ? new Vector2(-12, -6) : Vector2.Zero;
         body.Modulate = tint;
+    }
+
+    /// <summary>Puts a hat on them or takes it off; call after posing and riding.</summary>
+    /// <param name="worn">The hat's item, or null for none.</param>
+    public void Wear(string? worn)
+    {
+        hat.Visible = worn is not null;
+
+        if (worn is null)
+        {
+            return;
+        }
+
+        // The hat has a frame for each way faced, and dips with the head on every other step.
+        int frame = (int)(body.RegionRect.Position.X - sheet.Position.X) / 16;
+        int facing = (int)(body.RegionRect.Position.Y - sheet.Position.Y) / 24;
+        hat.RegionRect = new Rect2(art.Region("hat_" + worn).Position + new Vector2(facing * 16, 0), new Vector2(16, 20));
+        hat.Offset = body.Offset + new Vector2(0, -4 + (frame % 2));
     }
 
     private void Style(Label text, int size, Color color)

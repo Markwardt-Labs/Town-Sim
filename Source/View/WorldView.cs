@@ -24,6 +24,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
     private Texture2D glow = null!;
     private string shownMap = "";
     private int shownRevision = -1;
+    private int shownWidth;
     private Season shownSeason;
     private float clock;
 
@@ -119,9 +120,11 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
 
         clock += delta;
 
-        if (self.Map != shownMap)
+        // A home that has been enlarged numbers its tiles anew, so nothing drawn by number can be kept.
+        if (self.Map != shownMap || map.Width != shownWidth)
         {
             Clear();
+            shownWidth = map.Width;
             shownMap = self.Map;
             shownRevision = -1;
         }
@@ -269,6 +272,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
             string status = player.Activity == PlayerActivity.Sleeping ? "Zzz" : player.Activity == PlayerActivity.Downed ? "Help!" : "";
             actor.Pose(new Vector2(player.X * 16, (player.Y * 16) + 2), player.Facing, player.Moving, name, status, player.Id == playerId ? 1 : delta);
             actor.Ride(player.Mounted, player.Facing);
+            actor.Wear(player.Hat);
             actor.Look(player.Activity == PlayerActivity.Downed, player.Invulnerable > 0 && (int)(clock * 12) % 2 == 0 ? new Color(1.6f, 0.7f, 0.7f) : Colors.White);
         }
 
@@ -564,7 +568,8 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
             {
                 Sprite2D tool = Extra("swing:" + player.Id, "item_" + held, seen);
                 (float x, float y) = player.Facing switch { Direction.Left => (-11f, -8f), Direction.Right => (11f, -8f), Direction.Up => (4f, -20f), _ => (4f, 1f) };
-                float turn = (1 - Math.Clamp(player.ActivitySeconds / 0.32f, 0, 1)) * 1.8f;
+                // The hammer's swing is the slow one.
+                float turn = (1 - Math.Clamp(player.ActivitySeconds / (held == "war_hammer" ? 0.7f : 0.32f), 0, 1)) * 1.8f;
                 tool.Position = new Vector2((player.X * 16) + x, (player.Y * 16) + y);
                 tool.Rotation = player.Facing == Direction.Left ? 0.6f - turn : turn - 0.6f;
                 tool.FlipH = player.Facing == Direction.Left;

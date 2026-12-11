@@ -28,11 +28,11 @@ internal sealed record ItemInfo
     public bool IsSupply { get; init; }
 
     /// <summary>Gets a value indicating whether it can be given to a villager.</summary>
-    public bool IsGift => !IsSupply && Kind is not (ItemKind.Tool or ItemKind.Seed or ItemKind.Placeable or ItemKind.Sapling);
+    public bool IsGift => !IsSupply && Kind is not (ItemKind.Tool or ItemKind.Seed or ItemKind.Placeable or ItemKind.Sapling or ItemKind.Hat);
 
     /// <summary>Gets a value indicating whether eating or using it consumes it for a restore.</summary>
     public bool IsEdible => Energy > 0 || Health > 0;
 
     /// <summary>Gets a value indicating whether several share one inventory slot.</summary>
-    public bool Stacks => Kind != ItemKind.Tool;
+    public bool Stacks => Kind is not (ItemKind.Tool or ItemKind.Hat);
 }

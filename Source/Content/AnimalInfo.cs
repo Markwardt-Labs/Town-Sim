@@ -24,6 +24,9 @@ internal sealed record AnimalInfo
     /// <summary>Gets the fed days between products.</summary>
     public required int Days { get; init; }
 
+    /// <summary>Gets a value indicating whether it finds what it gives out of doors, so only on a day it can graze.</summary>
+    public bool Roots { get; init; }
+
     /// <summary>Gets the sound it makes.</summary>
     public required string Call { get; init; }
 }

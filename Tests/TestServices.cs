@@ -20,15 +20,16 @@ internal sealed class TestServices
         Critters = new Critters(Skills);
         Archery = new Archery(Combat);
         Shrine = new Shrine(Skills);
+        Errands = new Errands(Social);
         Actions = new Actions(Generator, Combat, Fishing, Settlement, Social, Skills, Ranch, Machines, Orchard, Festivals, Quarry, Bombs, Giants, Pets, Critters, Archery);
         Villagers = new VillagerLife(Pathfinder, Actions);
         Days = new DayCycle(Settlement, Combat, Villagers, Actions, Ranch, Machines, Orchard, Festivals, Giants, Merchant, Pets);
         Director = new DirectorActions(Settlement, Combat, Festivals, Merchant);
         Upgrade = new WorldUpgrade(Catalog, Generator);
         Scripted = new ScriptedStoryteller(Director);
-        Digest = new WorldDigest(Settlement);
+        Digest = new WorldDigest(Settlement, Errands);
         Wire = new Wire(Json);
-        Simulations = new ISimulation.Factory(Catalog, Generator, Movement, Actions, Combat, Fishing, Settlement, Social, Economy, Villagers, Days, Ranch, Museum, Festivals, Upgrade, Bombs, Achievements, Pets, Critters, Archery, Shrine, Skills);
+        Simulations = new ISimulation.Factory(Catalog, Generator, Movement, Actions, Combat, Fishing, Settlement, Social, Economy, Villagers, Days, Ranch, Museum, Festivals, Upgrade, Bombs, Achievements, Pets, Critters, Archery, Shrine, Skills, Errands);
     }
 
     /// <summary>Gets the content.</summary>
@@ -72,6 +73,9 @@ internal sealed class TestServices
 
     /// <summary>Gets the forest shrine.</summary>
     public Shrine Shrine { get; }
+
+    /// <summary>Gets the villagers' errands.</summary>
+    public Errands Errands { get; }
 
     /// <summary>Gets practice.</summary>
     public Skills Skills { get; } = new();

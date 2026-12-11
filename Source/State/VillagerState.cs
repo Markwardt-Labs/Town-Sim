@@ -61,4 +61,16 @@ internal sealed class VillagerState
 
     /// <summary>Gets or sets the AI session that voices them.</summary>
     public string? SessionId { get; set; }
+
+    /// <summary>Keeps something that happened, letting the oldest fade past fourteen.</summary>
+    /// <param name="memory">What happened.</param>
+    public void Remember(string memory)
+    {
+        Memories.Add(memory);
+
+        if (Memories.Count > 14)
+        {
+            Memories.RemoveRange(0, Memories.Count - 14);
+        }
+    }
 }

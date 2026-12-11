@@ -65,6 +65,7 @@ internal sealed class StoryDirectorTests(Node testScene) : TestClass(testScene)
         (await Call(tools, "say", new { villager = "rowan", text = "Fine day." })).ShouldBe("Said.");
         (await Call(tools, "send_letter", new { from = "Rowan", text = "For you.", gift = "bread" })).ShouldBe("Sent.");
         (await Call(tools, "post_request", new { villager = "rowan", item = "wood", count = 4, text = "Wood please." })).ShouldBe("Posted.");
+        game.World.Cleared.Add("log");
         (await Call(tools, "start_encounter", new { kind = "forage", map = "forest", count = 2, text = "Look!" })).ShouldBe("It happened.");
         (await Call(tools, "start_festival", new { name = "Fair", invitation = "Come!" })).ShouldStartWith("Declared.");
         (await Call(tools, "set_forecast", new { weather = "rain" })).ShouldBe("Tomorrow will be Rain.");

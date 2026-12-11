@@ -86,6 +86,7 @@ internal sealed class MainTests(Node testScene) : TestClass(testScene)
             Pets = screens.Pets,
             Merchant = screens.Merchant,
             Shrine = screens.Shrine,
+            Errands = screens.Errands,
             Launcher = launcher.Object,
             Saves = saves.Object,
             Preferences = preferences.Object,

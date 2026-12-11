@@ -21,7 +21,7 @@ internal interface IWorldDigest
 }
 
 /// <inheritdoc />
-internal sealed class WorldDigest(ISettlement settlement) : IWorldDigest
+internal sealed class WorldDigest(ISettlement settlement, IErrands errands) : IWorldDigest
 {
     /// <inheritdoc />
     public string Clock(float minutes)
@@ -106,6 +106,8 @@ internal sealed class WorldDigest(ISettlement settlement) : IWorldDigest
             YourMemories = villager.Memories,
             RecentNews = state.World.Journal.TakeLast(5),
             Needs = settlement.Goals(context),
+            // A favor only a good friend is asked; the game shows its own button for handing it over.
+            YourErrandForThem = errands.Open(context.Catalog, player, request.Villager)?.Ask,
         };
     }
 }

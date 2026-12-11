@@ -21,7 +21,9 @@ internal interface ICombat
     /// <param name="context">The game.</param>
     /// <param name="player">The player.</param>
     /// <param name="power">The damage.</param>
-    void Strike(ISimContext context, PlayerState player, int power);
+    /// <param name="reach">How far it hits, in tiles.</param>
+    /// <param name="spread">How narrow it is: -1 hits all around, nearer 1 only straight ahead.</param>
+    void Strike(ISimContext context, PlayerState player, int power, float reach = 1.8f, float spread = 0.35f);
 
     /// <summary>Hurts everything near an explosion, players included.</summary>
     /// <param name="context">The game.</param>
@@ -79,7 +81,7 @@ internal sealed class Combat(IMovement movement, ISkills skills) : ICombat
     }
 
     /// <inheritdoc />
-    public void Strike(ISimContext context, PlayerState player, int power)
+    public void Strike(ISimContext context, PlayerState player, int power, float reach = 1.8f, float spread = 0.35f)
     {
         (float faceX, float faceY) = player.Facing switch { Direction.Left => (-1f, 0f), Direction.Right => (1f, 0f), Direction.Up => (0f, -1f), _ => (0f, 1f) };
         context.Effect("slash", player.Map, player.X + (faceX * 0.8f), player.Y - 0.5f + (faceY * 0.8f));
@@ -90,7 +92,7 @@ internal sealed class Combat(IMovement movement, ISkills skills) : ICombat
             float dy = enemy.Y - player.Y;
             float distance = MathF.Sqrt((dx * dx) + (dy * dy));
 
-            if (distance > 1.8f || (distance > 0.7f && (dx * faceX) + (dy * faceY) < distance * 0.35f))
+            if (distance > reach || (distance > 0.7f && (dx * faceX) + (dy * faceY) < distance * spread))
             {
                 continue;
             }
@@ -222,7 +224,7 @@ internal sealed class Combat(IMovement movement, ISkills skills) : ICombat
     private void Step(MapState map, EnemyState enemy, float dx, float dy)
     {
         // Flying things cross water and rocks.
-        if (enemy.Kind is "bat" or "wisp" or "ghost" or "shade" or "hawk")
+        if (enemy.Kind is "bat" or "wisp" or "ghost" or "shade" or "hawk" or "mosquito")
         {
             enemy.X = Math.Clamp(enemy.X + dx, 1, map.Width - 1);
             enemy.Y = Math.Clamp(enemy.Y + dy, 1, map.Height - 1);
@@ -293,6 +295,12 @@ internal sealed class Combat(IMovement movement, ISkills skills) : ICombat
             string slain = "wyrm_day_" + enemy.Map[4..];
             context.State.World.Count(slain, context.State.World.Day - context.State.World.Total(slain));
             context.Announce("A cave wyrm has fallen!");
+
+            // Everyone who stood against it gets a trophy, once.
+            foreach (PlayerState slayer in context.Active.Where(other => other.Map == enemy.Map && other.Hat != "horned_helm" && other.Inventory.CountOf("horned_helm") == 0))
+            {
+                context.Give(slayer, "horned_helm");
+            }
         }
     }
 }

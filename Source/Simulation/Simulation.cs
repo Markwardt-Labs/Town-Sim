@@ -53,14 +53,14 @@ internal interface ISimulation
     internal sealed class Factory(ICatalog catalog, IMapGenerator generator, IMovement movement, IActions actions, ICombat combat, IFishing fishing,
         ISettlement settlement, ISocial social, IEconomy economy, IVillagerLife villagers, IDayCycle days,
         IRanch ranch, IMuseum museum, IFestivals festivals, IWorldUpgrade upgrade, IBombs bombs, IAchievements achievements, IPets pets,
-        ICritters critters, IArchery archery, IShrine shrine, ISkills skills) : IFactory
+        ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands) : IFactory
     {
         /// <inheritdoc />
         public GameState NewWorld(int seed)
         {
             GameState state = new() { World = new WorldFacts { Seed = seed, Forecast = Weather.Sunny } };
 
-            foreach (MapState map in (MapState[])[generator.Settlement(seed), generator.Forest(seed), generator.River(seed), generator.Ruins(seed), generator.Coast(seed), generator.Highlands(seed)])
+            foreach (MapState map in (MapState[])[generator.Settlement(seed), generator.Forest(seed), generator.River(seed), generator.Ruins(seed), generator.Coast(seed), generator.Highlands(seed), generator.Marsh(seed)])
             {
                 state.Maps[map.Id] = map;
             }
@@ -83,6 +83,8 @@ internal interface ISimulation
             combat.Scatter(context, "crab", state.Maps["coast"], 5);
             combat.Scatter(context, "ram", state.Maps["highlands"], 5);
             combat.Scatter(context, "hawk", state.Maps["highlands"], 4);
+            combat.Scatter(context, "toad", state.Maps["marsh"], 5);
+            combat.Scatter(context, "mosquito", state.Maps["marsh"], 4);
             return state;
         }
 
@@ -110,7 +112,7 @@ internal interface ISimulation
                 villagers.Plan(context);
             }
 
-            return new Simulation(context, movement, actions, combat, fishing, settlement, social, economy, villagers, days, ranch, museum, festivals, bombs, achievements, pets, critters, archery, shrine, skills);
+            return new Simulation(context, movement, actions, combat, fishing, settlement, social, economy, villagers, days, ranch, museum, festivals, bombs, achievements, pets, critters, archery, shrine, skills, errands);
         }
     }
 }
@@ -119,7 +121,7 @@ internal interface ISimulation
 internal sealed class Simulation(ISimContext context, IMovement movement, IActions actions, ICombat combat, IFishing fishing,
     ISettlement settlement, ISocial social, IEconomy economy, IVillagerLife villagers, IDayCycle days,
     IRanch ranch, IMuseum museum, IFestivals festivals, IBombs bombs, IAchievements achievements, IPets pets,
-    ICritters critters, IArchery archery, IShrine shrine, ISkills skills) : ISimulation
+    ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands) : ISimulation
 {
     private readonly Dictionary<string, (float X, float Y)> headings = [];
     private readonly HashSet<string> knocked = [];
@@ -339,6 +341,9 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             case CommandKind.Offer:
                 shrine.Offer(context, actor, command.Text);
                 break;
+            case CommandKind.Errand:
+                errands.Deliver(context, actor, command.Text);
+                break;
             case CommandKind.ChoosePerk:
                 skills.Choose(context, actor, command.Text);
                 break;
@@ -410,6 +415,12 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
 
         if (allAsleep || context.State.Minutes >= 1560)
         {
+            // Going to bed does not get a fallen friend out of the cost of their care.
+            foreach (PlayerState fallen in allAsleep ? players.Where(player => player.Activity == PlayerActivity.Downed) : [])
+            {
+                Charge(fallen);
+            }
+
             if (!allAsleep)
             {
                 context.State.World.Money -= Math.Min(context.State.World.Money / 10, 500);
@@ -450,30 +461,37 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
     }
 
     // Puts on the ring in a slot, handing back the one worn, or takes it off for a slot of -1.
+    // A ring and a hat can each be worn; -1 takes off the ring and -2 the hat.
     private void Equip(PlayerState actor, int slot)
     {
-        string? worn = actor.Ring;
-
-        if (slot == -1)
+        if (slot is -1 or -2)
         {
-            if (worn is not null && actor.Inventory.Add(context.Catalog.Items[worn]))
+            string? taken = slot == -1 ? actor.Ring : actor.Hat;
+
+            if (taken is null)
             {
-                actor.Ring = null;
+                return;
             }
-            else if (worn is not null)
+
+            if (!actor.Inventory.Add(context.Catalog.Items[taken]))
             {
                 context.Toast(actor.Id, "Your pack is full.");
+                return;
             }
 
+            Wear(actor, slot == -1 ? ItemKind.Ring : ItemKind.Hat, null);
             return;
         }
 
-        if (!Slot(slot) || actor.Inventory[slot] is not { } stack || context.Catalog.Items[stack.Item].Kind != ItemKind.Ring)
+        if (!Slot(slot) || actor.Inventory[slot] is not { } stack || context.Catalog.Items[stack.Item].Kind is not (ItemKind.Ring or ItemKind.Hat))
         {
             return;
         }
 
-        // The last of a stack leaves its slot free for the old ring; otherwise the old one needs room of its own.
+        ItemKind kind = context.Catalog.Items[stack.Item].Kind;
+        string? worn = kind == ItemKind.Ring ? actor.Ring : actor.Hat;
+
+        // The last of a stack leaves its slot free for what was worn; otherwise that needs room of its own.
         if (stack.Count == 1)
         {
             actor.Inventory[slot] = worn is null ? null : new ItemStack { Item = worn, Count = 1 };
@@ -488,8 +506,20 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             return;
         }
 
-        actor.Ring = stack.Item;
+        Wear(actor, kind, stack.Item);
         context.Sound("craft", actor.Map, actor.X, actor.Y);
+    }
+
+    private void Wear(PlayerState actor, ItemKind kind, string? item)
+    {
+        if (kind == ItemKind.Ring)
+        {
+            actor.Ring = item;
+        }
+        else
+        {
+            actor.Hat = item;
+        }
     }
 
     // Takes in which way a player is holding, whatever they are doing.
@@ -499,6 +529,13 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
         headings[player] = heading;
         knocked.Remove(player);
         return heading;
+    }
+
+    private void Charge(PlayerState player)
+    {
+        int fee = Math.Min(context.State.World.Money / 10, 300);
+        context.State.World.Money -= fee;
+        context.Toast(player.Id, $"You woke up at home. The care cost {fee}g.");
     }
 
     private bool Slot(int slot)
@@ -516,13 +553,11 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
 
                 if (player.ActivitySeconds <= 0 || allDowned)
                 {
-                    int fee = Math.Min(context.State.World.Money / 10, 300);
-                    context.State.World.Money -= fee;
+                    Charge(player);
                     player.Activity = PlayerActivity.Idle;
                     player.Health = player.MaxHealth / 2;
                     player.Invulnerable = 3;
                     actions.Travel(context, player, "home", null);
-                    context.Toast(player.Id, $"You woke up at home. The care cost {fee}g.");
                 }
 
                 return;
@@ -674,7 +709,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             ? $"{actor.Name} claimed my bounty on {context.Catalog.Enemies[felled].Name.ToLowerInvariant()}s."
             : $"{actor.Name} brought the {request.Count} {context.Catalog.Items[request.Item].Name} I asked for.";
         context.Announce(request.Enemy is null ? $"{actor.Name} delivered {name}'s request ({request.Reward}g)." : $"{actor.Name} claimed {name}'s bounty ({request.Reward}g).");
-        context.State.Villagers[request.Villager].Memories.Add($"Day {context.State.World.Day}: {done}");
+        context.State.Villagers[request.Villager].Remember($"Day {context.State.World.Day}: {done}");
     }
 
     private void ReadMail(PlayerState actor)

@@ -401,6 +401,8 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
         map.Buildings.RemoveAll(other => other.Id == building.Id);
         map.Buildings.Add(building);
 
+        Dictionary<string, int> saved = [];
+
         for (int row = building.Y; row <= building.Y + building.Height; row++)
         {
             for (int column = building.X - 1; column <= building.X + building.Width; column++)
@@ -412,7 +414,10 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
                     Uproot(context, map, giant, new Cell(column, building.Y + building.Height + 1));
                 }
 
-                if (map.ObjectAt(cell) is { Kind: not (ObjectKind.ShippingBin or ObjectKind.Board or ObjectKind.Obstacle) } found && found.Item != "mailbox"
+                // The treeline around the map is its wall, and stays whole.
+                bool border = column <= 0 || row <= 0 || column >= map.Width - 1 || row >= map.Height - 1;
+
+                if (!border && map.ObjectAt(cell) is { Kind: not (ObjectKind.ShippingBin or ObjectKind.Board or ObjectKind.Obstacle) } found && found.Item != "mailbox"
                     && (found.Kind is not (ObjectKind.Placed or ObjectKind.FruitTree) || building.Covers(cell)))
                 {
                     map.Objects.Remove(map.Index(cell));
@@ -423,11 +428,32 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
                     }
                 }
 
+                Rescue(context, map, cell, saved);
                 map.Soil.Remove(map.Index(cell));
             }
         }
 
+        foreach ((string item, int count) in saved)
+        {
+            context.Drop(item, count, map.Id, building.X + 0.5f, building.Y + building.Height + 0.5f);
+        }
+
+        if (saved.Count > 0)
+        {
+            context.Toast(null, "The builders dug up what was planted in their way and left it by the door.");
+        }
+
         context.Touch(map);
+    }
+
+    // What the builders find growing is not thrown away: a ripe plant is picked, a young one gives back its seed.
+    private void Rescue(ISimContext context, MapState map, Cell cell, Dictionary<string, int> saved)
+    {
+        if (map.SoilAt(cell) is { Crop: { } crop } soil)
+        {
+            string item = soil.Days >= context.Catalog.Crops[crop].Days ? crop : crop + "_seeds";
+            saved[item] = saved.GetValueOrDefault(item) + 1;
+        }
     }
 
     // A giant crop the builders cut into comes up whole, and what it was is left in front of the new walls.
@@ -483,7 +509,7 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
 
         foreach ((string item, Cell[] cells) in sets)
         {
-            foreach (Cell cell in cells.Where(cell => map.ObjectAt(cell) is null && map.BuildingAt(cell) is null))
+            foreach (Cell cell in cells.Where(cell => map.ObjectAt(cell) is null && map.BuildingAt(cell) is null && map.SoilAt(cell) is null))
             {
                 map.Objects[map.Index(cell)] = new MapObject { Kind = ObjectKind.Placed, Item = item, Health = 1 };
             }

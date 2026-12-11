@@ -50,4 +50,7 @@ internal enum ItemKind
 
     /// <summary>A netted insect.</summary>
     Bug,
+
+    /// <summary>A hat, of which one can be worn.</summary>
+    Hat,
 }

@@ -161,12 +161,7 @@ internal sealed class Social : ISocial
 
         if (reply.Memory.Length > 0)
         {
-            state.Memories.Add($"Day {context.State.World.Day}: {(reply.Memory.Length > 160 ? reply.Memory[..160] : reply.Memory)}");
-
-            if (state.Memories.Count > 14)
-            {
-                state.Memories.RemoveAt(0);
-            }
+            state.Remember($"Day {context.State.World.Day}: {(reply.Memory.Length > 160 ? reply.Memory[..160] : reply.Memory)}");
         }
     }
 

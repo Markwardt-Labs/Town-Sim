@@ -55,6 +55,11 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             session.Send(new PlayerCommand { Kind = CommandKind.EndTalk });
             menu.Open(MenuPage.Shop, villager);
         };
+        dialogue.Errand = villager =>
+        {
+            session.Send(new PlayerCommand { Kind = CommandKind.EndTalk });
+            menu.Open(MenuPage.Errand, villager);
+        };
         services.Sounds.Attach(this);
     }
 
@@ -266,7 +271,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         => map.Id.StartsWith("mine", StringComparison.Ordinal) ? "mine"
             : state.World.Festival.Length > 0 && state.Minutes is >= 1020 and < 1380 && map.Id == "settlement" ? "festival"
             : state.Minutes >= 1170 ? "night"
-            : map.Id == "coast" ? "coast"
+            : map.Id is "coast" or "marsh" ? map.Id
             : state.World.Season.ToString().ToLowerInvariant();
 
     private void Leave(string reason)

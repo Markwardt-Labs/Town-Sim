@@ -22,6 +22,9 @@ internal sealed class ClientSession(ITransport transport, IWire wire, IMovement 
     public string? Failure { get; private set; }
 
     /// <inheritdoc />
+    public string Trouble => "";
+
+    /// <inheritdoc />
     public string Status => State is null ? "Connecting to the host..." : "Joined a friend's game.";
 
     /// <inheritdoc />

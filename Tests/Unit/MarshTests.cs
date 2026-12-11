@@ -1,0 +1,207 @@
+namespace Markwardt.TownSim;
+
+/// <summary>Tests of the marsh below the forest: the way in, what grows and roams there and what the storyteller may do.</summary>
+internal sealed class MarshTests(Node testScene) : TestClass(testScene)
+{
+    private TestGame game = null!;
+    private PlayerState player = null!;
+
+    /// <summary>Starts a world.</summary>
+    [Setup]
+    public void Setup()
+    {
+        game = new TestGame();
+        player = game.Player;
+    }
+
+    /// <summary>The marsh is mud and tussocks with water, a way back north and things to find.</summary>
+    [Test]
+    public void TheMarshIsLaidOut()
+    {
+        MapState marsh = game.State.Maps["marsh"];
+        Cell[] cells = [.. Enumerable.Range(0, marsh.Width * marsh.Height).Select(marsh.CellAt)];
+
+        cells.ShouldContain(cell => marsh.GroundAt(cell) == Ground.Mud);
+        cells.ShouldContain(cell => marsh.GroundAt(cell) == Ground.Water);
+        marsh.Warps.ShouldNotBeEmpty();
+        marsh.Warps.ShouldAllBe(warp => warp.Map == "forest");
+        marsh.IsBlocked(marsh.Places["spawn"]).ShouldBeFalse();
+        marsh.Objects.Values.ShouldContain(found => found.Kind == ObjectKind.Treasure);
+        marsh.Objects.Values.Where(found => found.Kind == ObjectKind.Forage).ShouldAllBe(found => found.Item == "cattail" || found.Item == "lotus" || found.Item == "bog_myrtle");
+    }
+
+    /// <summary>The boardwalk is mended with the herbalist's help, and the way south leads there and back.</summary>
+    [Test]
+    public void TheBoardwalkOpensTheMarsh()
+    {
+        MapState forest = game.State.Maps["forest"];
+        Cell planks = new(34, 38);
+        forest.ObjectAt(planks)!.Item.ShouldBe("boardwalk");
+        forest.ObjectAt(new Cell(35, 38))!.Item.ShouldBe("boardwalk");
+        game.Stand(player, new Cell(34, 37), "forest");
+
+        game.Send(player, CommandKind.Interact, planks);
+        game.Messages.ShouldContain(message => message.Contains("You will need"));
+
+        game.Arrive("elowen");
+        game.World.Money = 200;
+        player.Inventory.Add(game.Services.Catalog.Items["wood"], 60);
+        game.Send(player, CommandKind.Interact, planks);
+        game.World.Cleared.ShouldNotContain("boardwalk");
+
+        player.Inventory.Add(game.Services.Catalog.Items["fiber"], 30);
+        game.Send(player, CommandKind.Interact, planks);
+
+        game.World.Cleared.ShouldContain("boardwalk");
+        game.World.Money.ShouldBe(0);
+        player.Inventory.CountOf("wood").ShouldBe(0);
+        player.Inventory.CountOf("fiber").ShouldBe(0);
+        forest.ObjectAt(planks).ShouldBeNull();
+        forest.ObjectAt(new Cell(35, 38)).ShouldBeNull();
+
+        game.State.Enemies.Clear();
+        game.Walk(player, 0, 1);
+        game.Run(0.8f);
+        player.Map.ShouldBe("marsh");
+        game.Walk(player, 0, 0);
+        game.State.Enemies.Clear();
+        game.Walk(player, 0, -1);
+        game.Run(1.2f);
+        player.Map.ShouldBe("forest");
+    }
+
+    /// <summary>Marsh plants, weeds and dig spots come up overnight on open mud and grass, within their limits.</summary>
+    [Test]
+    public void TheMarshSproutsOvernight()
+    {
+        MapState marsh = game.State.Maps["marsh"];
+
+        foreach ((int day, string[] expected) in (ReadOnlySpan<(int, string[])>)[(1, ["cattail", "bog_myrtle", "wild_mushroom"]), (29, ["cattail", "lotus", "bog_myrtle"]), (85, ["bog_myrtle", "glowcap"])])
+        {
+            marsh.Objects.Clear();
+            game.World.Day = day;
+            game.Services.Days.Advance(game.Context, false);
+
+            List<MapObject> forage = [.. marsh.Objects.Values.Where(found => found.Kind == ObjectKind.Forage)];
+            forage.Count.ShouldBe(4);
+            forage.ShouldAllBe(found => expected.Contains(found.Item));
+            marsh.Objects.Values.Count(found => found.Kind == ObjectKind.Weed).ShouldBe(3);
+            marsh.Objects.Values.Count(found => found.Kind == ObjectKind.DigSpot).ShouldBe(1);
+            marsh.Objects.Keys.ShouldAllBe(index => marsh.GroundAt(marsh.CellAt(index)) == Ground.Mud || marsh.GroundAt(marsh.CellAt(index)) == Ground.Grass);
+        }
+
+        for (int night = 0; night < 30; night++)
+        {
+            game.Services.Days.Advance(game.Context, false);
+        }
+
+        marsh.Objects.Values.Count(found => found.Kind == ObjectKind.Forage).ShouldBeLessThanOrEqualTo(17);
+        marsh.Objects.Values.Count(found => found.Kind == ObjectKind.DigSpot).ShouldBeLessThanOrEqualTo(3);
+    }
+
+    /// <summary>Toads and mosquitoes roam there from the start and again each morning.</summary>
+    [Test]
+    public void ToadsAndMosquitoesRoam()
+    {
+        Count("toad").ShouldBe(5);
+        Count("mosquito").ShouldBe(4);
+
+        game.State.Enemies.Clear();
+        game.Sleep();
+
+        Count("toad").ShouldBe(5);
+        Count("mosquito").ShouldBe(4);
+    }
+
+    /// <summary>A mosquito flies over water to reach someone, which a toad cannot.</summary>
+    [Test]
+    public void OnlyTheMosquitoCrossesWater()
+    {
+        MapState marsh = game.State.Maps["marsh"];
+
+        for (int y = 3; y <= 9; y++)
+        {
+            for (int x = 3; x <= 12; x++)
+            {
+                marsh.Objects.Remove(marsh.Index(new Cell(x, y)));
+                marsh.SetGround(new Cell(x, y), x is 7 or 8 ? Ground.Water : Ground.Mud);
+            }
+        }
+
+        game.State.Enemies.Clear();
+        game.Stand(player, new Cell(10, 6), "marsh");
+        EnemyState toad = Foe("toad", new Cell(5, 5));
+        EnemyState mosquito = Foe("mosquito", new Cell(5, 7));
+
+        for (int step = 0; step < 15; step++)
+        {
+            game.Services.Combat.Update(game.Context, 0.1f);
+        }
+
+        toad.X.ShouldBeLessThan(7.5f);
+        mosquito.X.ShouldBeGreaterThan(8f);
+    }
+
+    /// <summary>The storyteller can make nothing happen in the marsh while it is cut off.</summary>
+    [Test]
+    public void TheMarshStartsCutOff()
+    {
+        game.Services.Director.NewDay();
+
+        Encounter("monsters").ShouldBe("The marsh is still cut off.");
+
+        game.Arrive("rowan");
+        game.Services.Director.PostBounty(game.Context, "rowan", "toad", 2, "x").ShouldNotBe("Posted.");
+    }
+
+    /// <summary>Once open, monsters there are toads, forage is marsh forage and bounties may ask for its enemies.</summary>
+    [Test]
+    public void TheStorytellerActsInAnOpenMarsh()
+    {
+        MapState marsh = game.State.Maps["marsh"];
+        game.World.Cleared.Add("boardwalk");
+        game.Services.Director.NewDay();
+        marsh.Objects.Clear();
+        int toads = Count("toad");
+
+        Encounter("monsters").ShouldBe("It happened.");
+        Encounter("forage").ShouldBe("It happened.");
+
+        Count("toad").ShouldBe(toads + 2);
+        marsh.Objects.Count.ShouldBe(4);
+        marsh.Objects.Values.ShouldAllBe(found => found.Item == "cattail" || found.Item == "lotus" || found.Item == "bog_myrtle");
+        game.Arrive("rowan");
+        game.Services.Director.PostBounty(game.Context, "rowan", "mosquito", 2, "x").ShouldBe("Posted.");
+    }
+
+    /// <summary>The marsh has its own fish and insects.</summary>
+    [Test]
+    public void TheMarshHasItsOwnFishAndInsects()
+    {
+        Catalog catalog = game.Services.Catalog;
+
+        foreach (string fish in (string[])["mudfish", "koi", "snakehead"])
+        {
+            catalog.Fish.Single(known => known.Id == fish).Waters.ShouldBe(["marsh"]);
+            catalog.Items[fish].Kind.ShouldBe(ItemKind.Fish);
+        }
+
+        foreach (string bug in (string[])["damselfly", "water_strider"])
+        {
+            catalog.Items[bug].Kind.ShouldBe(ItemKind.Bug);
+        }
+    }
+
+    private int Count(string kind)
+        => game.State.Enemies.Count(enemy => enemy.Map == "marsh" && enemy.Kind == kind);
+
+    private EnemyState Foe(string kind, Cell cell)
+    {
+        EnemyState enemy = new() { Id = game.World.NextId++, Kind = kind, Map = "marsh", X = cell.X + 0.5f, Y = cell.Y + 0.6f, Health = 50 };
+        game.State.Enemies.Add(enemy);
+        return enemy;
+    }
+
+    private string Encounter(string kind)
+        => game.Services.Director.Encounter(game.Context, kind, "marsh", 2, "");
+}

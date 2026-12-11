@@ -37,7 +37,7 @@ internal sealed class Machines : IMachines
 
     /// <inheritdoc />
     public bool IsBusy(ISimContext context, MapObject machine)
-        => machine.Making is not null && context.Catalog.Machines.Any(recipe => recipe.Machine == machine.Item && recipe.Input is not null);
+        => machine.Making is not null && machine.Item != "fish_pond" && context.Catalog.Machines.Any(recipe => recipe.Machine == machine.Item && recipe.Input is not null);
 
     /// <inheritdoc />
     public void Tend(ISimContext context, PlayerState player, MapState map, Cell target, MapObject machine)
@@ -61,8 +61,18 @@ internal sealed class Machines : IMachines
             context.Give(player, making, machine.Yield);
             context.State.World.Count("artisan", machine.Yield);
             context.Sound("pick", map.Id, target.X, target.Y);
-            machine.Making = null;
-            Restart(context, map, target, machine);
+
+            // A fish stays in its pond and goes on spawning.
+            if (machine.Item == "fish_pond")
+            {
+                Load(machine, context.Catalog.Machines.First(known => known.Machine == machine.Item && known.Output == making));
+            }
+            else
+            {
+                machine.Making = null;
+                Restart(context, map, target, machine);
+            }
+
             context.Touch(map, target);
             return;
         }
@@ -74,10 +84,20 @@ internal sealed class Machines : IMachines
             Restart(context, map, target, machine);
             context.Touch(map, target);
             List<string> takes = [.. context.Catalog.Machines.Where(known => known.Machine == machine.Item && known.Input is not null).Select(known => context.Catalog.Items[known.Input!].Name.ToLowerInvariant()).Distinct()];
-            string idle = machine.Item == "tapper" ? "The tapper needs a tree beside it."
-                : machine.Making is null ? "The bees are resting."
-                : "The bees get to work.";
-            string wanted = takes.Count > 3 ? Many(machine.Item) : string.Join(" or ", takes);
+            string idle = (machine.Item, machine.Making) switch
+            {
+                ("tapper", _) => "The tapper needs a tree beside it.",
+                ("mushroom_log", null) => "Nothing grows on the log in this cold.",
+                ("mushroom_log", _) => "Something stirs under the bark.",
+                (_, null) => "The bees are resting.",
+                _ => "The bees get to work.",
+            };
+            string wanted = takes.Count switch
+            {
+                > 3 => Many(machine.Item),
+                3 => $"{takes[0]}, {takes[1]} or {takes[2]}",
+                _ => string.Join(" or ", takes),
+            };
             context.Toast(player.Id, takes.Count == 0 ? (machine.Item == "tapper" && machine.Making is not null ? "The sap begins to drip." : idle) : $"Hold {wanted} to put in the {name}.");
             return;
         }
@@ -123,7 +143,7 @@ internal sealed class Machines : IMachines
 
         if (able && context.Catalog.Machines.FirstOrDefault(known => known.Machine == machine.Item && known.Input is null) is { } recipe)
         {
-            Load(machine, recipe);
+            Load(machine, Pick(context, recipe));
 
             // Bees with flowers close by fill the comb twice as fast.
             if (machine.Item == "bee_house" && Flowery(map, at))
@@ -166,7 +186,7 @@ internal sealed class Machines : IMachines
         => machine switch
         {
             "seed_maker" => "a crop",
-            "fish_smoker" => "a fish",
+            "fish_smoker" or "fish_pond" => "a fish",
             _ => "a fruit, vegetable or other ingredient",
         };
 

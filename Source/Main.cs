@@ -46,6 +46,10 @@ internal sealed partial class Main : Node
     [Inject]
     public required IShrine Shrine { get; init; }
 
+    /// <summary>Gets the errand rules.</summary>
+    [Inject]
+    public required IErrands Errands { get; init; }
+
     /// <summary>Gets the progression.</summary>
     [Inject]
     public required ISettlement Settlement { get; init; }
@@ -62,7 +66,7 @@ internal sealed partial class Main : Node
     [Inject]
     public required ISettingsStore Preferences { get; init; }
 
-    private ScreenServices Screens => new() { Art = Art, Catalog = Catalog, Ui = Ui, Sounds = Sounds, Economy = Economy, Settlement = Settlement, Ranch = Ranch, Pets = Pets, Merchant = Merchant, Shrine = Shrine };
+    private ScreenServices Screens => new() { Art = Art, Catalog = Catalog, Ui = Ui, Sounds = Sounds, Economy = Economy, Settlement = Settlement, Ranch = Ranch, Pets = Pets, Merchant = Merchant, Shrine = Shrine, Errands = Errands };
 
     /// <inheritdoc />
     public override async void _Ready()
@@ -85,8 +89,15 @@ internal sealed partial class Main : Node
         if (what == NotificationWMCloseRequest && !closing)
         {
             closing = true;
-            await End();
-            GetTree().Quit();
+
+            try
+            {
+                await End();
+            }
+            finally
+            {
+                GetTree().Quit();
+            }
         }
     }
 
@@ -152,20 +163,30 @@ internal sealed partial class Main : Node
         GameScreen screen = new(Screens, started.Session, settings.Music);
         screen.Left = async reason =>
         {
-            await End();
-            ShowMenu(reason);
+            string trouble = await End();
+            ShowMenu(trouble.Length > 0 ? trouble : reason);
         };
         Show(screen);
     }
 
     // Ends the game being played, which saves it when this machine hosts.
-    private async Task End()
+    private async Task<string> End()
     {
-        if (shown is GameScreen screen)
+        if (shown is not GameScreen screen)
         {
-            shown = null;
-            screen.ProcessMode = ProcessModeEnum.Disabled;
+            return "";
+        }
+
+        shown = null;
+        screen.ProcessMode = ProcessModeEnum.Disabled;
+
+        try
+        {
             await screen.Session.DisposeAsync();
+            return screen.Session.Trouble;
+        }
+        finally
+        {
             screen.QueueFree();
         }
     }

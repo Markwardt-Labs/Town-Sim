@@ -24,11 +24,11 @@ Each frame, the screen drives its session:
 1. Input becomes a `PlayerCommand` given to `IGameSession.Send`. The host applies it at once; a joined player's session sends it to the host.
 2. `IGameSession.Update` advances the session and returns the `SimEvent`s meant for this player: sounds, effects, messages, which menu to open, a fish biting, a new day.
 3. The screen draws `State`, redrawing a map only when `MapRevision` has grown, and handles the events.
-4. A `Failure` ends the game and returns to the title screen with that message. Disposing the session leaves the game, and saves it when this machine hosts.
+4. A `Failure` ends the game and returns to the title screen with that message. Disposing the session leaves the game, and saves it when this machine hosts; a save that fails there is reported by `Trouble`, which the title screen shows.
 
 ## Commands
 
-A `PlayerCommand` is a `CommandKind` with a few general fields (position or direction, two numbers, a text, a target) whose meaning depends on the kind. They cover walking, riding, wearing a ring, using and interacting with a tile, the inventory and chests, crafting, trading, upgrading, building, buying animals, adopting pets, giving to the collection, making offerings, choosing perks, talking, reporting a catch, requests and bounties, mail, chat and whether a menu is open.
+A `PlayerCommand` is a `CommandKind` with a few general fields (position or direction, two numbers, a text, a target) whose meaning depends on the kind. They cover walking, riding, wearing a ring or hat, using and interacting with a tile, the inventory and chests, crafting, trading, upgrading, building, buying animals, adopting pets, giving to the collection, making offerings, choosing perks, running errands, talking, reporting a catch, requests and bounties, mail, chat and whether a menu is open.
 
 Commands are requests, not changes. The simulation ignores one that its rules do not allow, and tells the player why with an event where that helps.
 
@@ -48,7 +48,7 @@ The AI changes a game only through these tools. Each answers in words, saying wh
 | `send_letter` | Up to 3 a day, with an optional gift worth at most 160g. |
 | `post_request` | The board holds 4 notices, one per resident, bounties included; the reward and the most that can be asked follow from the item's price, and the reward never exceeds what a shop charges for the goods. |
 | `post_bounty` | Up to 8 of one kind of monster the players can reach, never the golem or those of the deep mine; the reward follows from its health. |
-| `start_encounter` | `monsters`, `treasure`, `forage` or `meteor` on an outdoor map, up to 3 a day; monsters reach the settlement only after 19:00, and the coast and highlands only once the way there is cleared. |
+| `start_encounter` | `monsters`, `treasure`, `forage` or `meteor` on an outdoor map, up to 3 a day; areas behind an obstacle only once it is cleared, and monsters reach the settlement only after 19:00. |
 | `start_festival` | One a day, seasonal festivals included, before 17:00, with at least two residents. |
 | `set_forecast` | Tomorrow's weather, within what the season allows. |
 | `welcome_villager` | Moves in an eligible newcomer, one a day. |
@@ -59,4 +59,4 @@ Talking is separate: the AI is asked for a `DialogueReply` (a line, up to three 
 
 ## Saves
 
-A save is the `GameState` as JSON in `user://saves/<name>.json`. Older saves are upgraded when loaded. Settings are in `user://settings.json`, with the machine's secret, which is made on first run. They are written to a temporary file and moved into place, and a file that cannot be parsed is renamed to `settings.json.damaged`, not overwritten.
+A save is the `GameState` as JSON in `user://saves/<name>.json`. Older saves are upgraded when loaded, and a file that holds no game is reported as unreadable. Settings are in `user://settings.json`, with the machine's secret, which is made on first run. They are written to a temporary file and moved into place, and a file that cannot be parsed is renamed to `settings.json.damaged`, not overwritten.

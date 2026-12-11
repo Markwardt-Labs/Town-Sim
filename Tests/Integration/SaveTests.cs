@@ -83,7 +83,7 @@ internal sealed class SaveTests(Node testScene) : TestClass(testScene)
 
         GameState state = services.Simulations.NewWorld(3);
 
-        state.Maps.Keys.ShouldBe(["settlement", "forest", "river", "ruins", "coast", "highlands", "home"], true);
+        state.Maps.Keys.ShouldBe(["settlement", "forest", "river", "ruins", "coast", "highlands", "marsh", "home"], true);
         state.Villagers.Count.ShouldBe(12);
         state.World.Seed.ShouldBe(3);
         state.World.Money.ShouldBe(500);
@@ -101,8 +101,9 @@ internal sealed class SaveTests(Node testScene) : TestClass(testScene)
     public void SavesAreListedByAge()
     {
         saves.List().ShouldBeEmpty();
-        saves.Save("old", new GameState());
-        saves.Save("new/../er", new GameState());
+        GameState state = new() { Maps = { ["settlement"] = new MapState { Id = "settlement", Width = 1, Height = 1, Tiles = new byte[1] } } };
+        saves.Save("old", state);
+        saves.Save("new/../er", state);
         File.SetLastWriteTimeUtc(Path.Combine(folder.Root, "saves", "old.json"), DateTime.UtcNow.AddDays(-1));
 
         saves.List().ShouldBe(["new..er", "old"]);
@@ -117,6 +118,12 @@ internal sealed class SaveTests(Node testScene) : TestClass(testScene)
         Directory.CreateDirectory(Path.Combine(folder.Root, "saves"));
         File.WriteAllText(Path.Combine(folder.Root, "saves", "bad.json"), "{ \"World\": ");
         saves.Load("bad").ShouldBeNull();
+
+        foreach (string hollow in (string[])["{}", "{ \"World\": null }", "{ \"Maps\": null }", "null"])
+        {
+            File.WriteAllText(Path.Combine(folder.Root, "saves", "bad.json"), hollow);
+            saves.Load("bad").ShouldBeNull(hollow);
+        }
     }
 
     /// <summary>Settings are kept, and defaults are given when there are none or they are damaged.</summary>

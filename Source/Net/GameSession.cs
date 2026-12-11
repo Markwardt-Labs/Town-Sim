@@ -18,6 +18,9 @@ internal interface IGameSession : IAsyncDisposable
     /// <summary>Gets why the game cannot go on, or null.</summary>
     string? Failure { get; }
 
+    /// <summary>Gets what went wrong as the game was left, such as a save that failed, or empty.</summary>
+    string Trouble { get; }
+
     /// <summary>Gets a line about the connection and the storyteller.</summary>
     string Status { get; }
 

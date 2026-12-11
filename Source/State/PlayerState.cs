@@ -87,6 +87,12 @@ internal sealed class PlayerState
     /// <summary>Gets or sets the ring worn.</summary>
     public string? Ring { get; set; }
 
+    /// <summary>Gets or sets the hat worn.</summary>
+    public string? Hat { get; set; }
+
+    /// <summary>Gets or sets the villagers whose errands they have run.</summary>
+    public HashSet<string> Errands { get; set; } = [];
+
     /// <summary>Gets or sets a value indicating whether they are on horseback.</summary>
     public bool Mounted { get; set; }
 

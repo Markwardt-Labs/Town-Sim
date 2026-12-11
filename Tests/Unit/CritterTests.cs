@@ -193,7 +193,7 @@ internal sealed class CritterTests(Node testScene) : TestClass(testScene)
         game.World.Total("bugs").ShouldBe(1);
         game.World.Total("insect_kinds").ShouldBe(1);
         game.World.Insects.ShouldBe(["ladybug"]);
-        game.Context.Events.ShouldContain(happened => happened.Kind == SimEventKind.Announce && happened.Text == "Ada netted the valley's first ladybug! (1/12)");
+        game.Context.Events.ShouldContain(happened => happened.Kind == SimEventKind.Announce && happened.Text == "Ada netted the valley's first ladybug! (1/14)");
 
         game.Context.Events.Clear();
         Add("ladybug", target.X + 0.5f, target.Y + 0.5f);
@@ -251,7 +251,7 @@ internal sealed class CritterTests(Node testScene) : TestClass(testScene)
     public void CollectingEarnsAchievements()
     {
         game.World.Count("bugs", 60);
-        game.World.Count("insect_kinds", 12);
+        game.World.Count("insect_kinds", 14);
 
         game.Services.Achievements.Check(game.Context);
 

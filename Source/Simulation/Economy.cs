@@ -112,7 +112,7 @@ internal sealed class Economy : IEconomy
         }
 
         // Tools cannot be thrown away or sold, so a second one would only ever be in the way.
-        if (context.Catalog.Items[item].Kind == ItemKind.Tool && player.Inventory.CountOf(item) > 0)
+        if (context.Catalog.Items[item].Kind == ItemKind.Tool && player.Inventory.Any(slot => slot is not null && (slot.Item == item || slot.Item.StartsWith(item + "_", StringComparison.Ordinal))))
         {
             context.Toast(player.Id, "You already carry one.");
             return;
