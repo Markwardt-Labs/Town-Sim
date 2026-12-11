@@ -81,6 +81,9 @@ internal interface ICatalog
     /// <summary>Gets what each villager is like to have along for a day.</summary>
     IReadOnlyList<CompanionInfo> Companions { get; }
 
+    /// <summary>Gets what each villager's child does to help once old enough.</summary>
+    IReadOnlyList<ChoreInfo> Chores { get; }
+
     /// <summary>Gets the favors close friends do.</summary>
     IReadOnlyList<KindnessInfo> Kindnesses { get; }
 
@@ -145,6 +148,18 @@ internal sealed class Catalog : ICatalog
             new() { Id = "lavender", Name = "Lavender", Days = 7, Regrow = 4, Seasons = summer, SeedPrice = 90, Price = 55 },
             new() { Id = "rice", Name = "Rice", Days = 5, Seasons = [Season.Spring, Season.Summer], SeedPrice = 35, Price = 60 },
             new() { Id = "sunfruit", Name = "Sunfruit", Days = 12, Seasons = summer, SeedPrice = 200, Price = 450 },
+            new() { Id = "oats", Name = "Oats", Days = 4, Seasons = spring, SeedPrice = 20, Price = 40 },
+            new() { Id = "cucumber", Name = "Cucumber", Days = 6, Regrow = 3, Seasons = summer, SeedPrice = 55, Price = 55 },
+            new() { Id = "yam", Name = "Yam", Days = 7, Seasons = fall, SeedPrice = 65, Price = 145 },
+            new() { Id = "rye", Name = "Rye", Days = 6, Seasons = [Season.Winter], SeedPrice = 35, Price = 70 },
+            new() { Id = "poppy", Name = "Poppy", Days = 5, Seasons = [Season.Spring, Season.Summer], SeedPrice = 40, Price = 75 },
+            new() { Id = "aster", Name = "Aster", Days = 6, Seasons = [Season.Summer, Season.Fall], SeedPrice = 50, Price = 95 },
+            new() { Id = "pansy", Name = "Pansy", Days = 5, Seasons = [Season.Fall, Season.Winter], SeedPrice = 45, Price = 80 },
+            // Cross-bred flowers come up ripe where two others bloom side by side, and have no seed.
+            new() { Id = "flame_tulip", Name = "Flame Tulip", Days = 5, Seasons = spring, SeedPrice = 0, Price = 220, Parents = ["tulip", "poppy"] },
+            new() { Id = "dusk_sunflower", Name = "Dusk Sunflower", Days = 8, Seasons = summer, SeedPrice = 0, Price = 380, Parents = ["sunflower", "lavender"] },
+            new() { Id = "star_poppy", Name = "Starburst Poppy", Days = 6, Seasons = summer, SeedPrice = 0, Price = 260, Parents = ["poppy", "aster"] },
+            new() { Id = "moon_aster", Name = "Moonlit Aster", Days = 6, Seasons = fall, SeedPrice = 0, Price = 300, Parents = ["aster", "pansy"] },
         }.ToDictionary(crop => crop.Id);
 
         List<ItemInfo> items = [];
@@ -163,7 +178,11 @@ internal sealed class Catalog : ICatalog
 
         foreach (CropInfo crop in Crops.Values)
         {
-            Add(crop.Id + "_seeds", crop.Name + " Seeds", ItemKind.Seed, crop.SeedPrice / 2);
+            if (!crop.IsHybrid)
+            {
+                Add(crop.Id + "_seeds", crop.Name + " Seeds", ItemKind.Seed, crop.SeedPrice / 2);
+            }
+
             Add(crop.Id, crop.Name, ItemKind.Produce, crop.Price, 15, 6);
         }
 
@@ -335,7 +354,7 @@ internal sealed class Catalog : ICatalog
             Preserve(fruit, "jam", "Jam", "preserves_jar", 200, 50, 2, 40);
         }
 
-        foreach (string vegetable in (string[])["parsnip", "potato", "cauliflower", "tomato", "corn", "pumpkin", "radish", "pepper", "eggplant", "frost_cabbage", "winterroot", "garlic", "carrot", "onion", "beet", "kale"])
+        foreach (string vegetable in (string[])["parsnip", "potato", "cauliflower", "tomato", "corn", "pumpkin", "radish", "pepper", "eggplant", "frost_cabbage", "winterroot", "garlic", "carrot", "onion", "beet", "kale", "cucumber", "yam"])
         {
             Preserve(vegetable, "juice", "Juice", "keg", 225, 0, 2, 45);
             Preserve(vegetable, "pickles", "Pickles", "preserves_jar", 200, 50, 2, 30);
@@ -657,6 +676,23 @@ internal sealed class Catalog : ICatalog
         Add("farm_stand", "Farm Stand", ItemKind.Placeable, 60);
         machines.Add(new MachineRecipe { Machine = "lightning_rod", Output = "battery", Days = 1 });
 
+        // The mill grinds three of a grain at a time, and what it makes is for baking.
+        Add("mill", "Mill", ItemKind.Placeable, 50);
+
+        foreach ((string grain, string ground, string name, int price) in (ReadOnlySpan<(string, string, string, int)>)[("wheat", "flour", "Flour", 55), ("corn", "cornmeal", "Cornmeal", 105), ("rice", "rice_flour", "Rice Flour", 85), ("oats", "rolled_oats", "Rolled Oats", 60), ("rye", "rye_flour", "Rye Flour", 100)])
+        {
+            Add(ground, name, ItemKind.Artisan, price);
+            machines.Add(new MachineRecipe { Machine = "mill", Input = grain, InputCount = 3, Output = ground, Count = 3, Days = 1 });
+        }
+
+        Add("oat_cookies", "Oat Cookies", ItemKind.Food, 260, 100, 40, BuffKind.Speed);
+        Add("cornbread", "Cornbread", ItemKind.Food, 340, 130, 55, BuffKind.Miner);
+        Add("rye_bread", "Rye Bread", ItemKind.Food, 270, 120, 55, BuffKind.Might);
+        Add("poppy_cake", "Poppy Seed Cake", ItemKind.Food, 250, 110, 45, BuffKind.Angler);
+        Add("rice_cakes", "Honey Rice Cakes", ItemKind.Food, 240, 110, 40, BuffKind.Speed);
+        Add("yam_pie", "Yam Pie", ItemKind.Food, 330, 140, 60, BuffKind.Might);
+        Add("cucumber_sandwich", "Cucumber Sandwich", ItemKind.Food, 190, 80, 35);
+
         Add("spear", "Spear", ItemKind.Tool);
         Add("war_hammer", "War Hammer", ItemKind.Tool);
         Add("fish_pond", "Fish Pond", ItemKind.Placeable, 40);
@@ -693,7 +729,7 @@ internal sealed class Catalog : ICatalog
             machines.Add(new MachineRecipe { Machine = "fish_smoker", Input = fish.Id, Output = "smoked_" + fish.Id, Days = 1 });
         }
 
-        foreach (CropInfo crop in Crops.Values)
+        foreach (CropInfo crop in Crops.Values.Where(crop => !crop.IsHybrid))
         {
             machines.Add(new MachineRecipe { Machine = "seed_maker", Input = crop.Id, Output = crop.Id + "_seeds", Count = 2, Days = 1 });
         }
@@ -708,6 +744,14 @@ internal sealed class Catalog : ICatalog
         Recipes =
         [
             new() { Output = "chest", Ingredients = Cost(("wood", 30)) },
+            new() { Output = "mill", NeedsWorkbench = true, Ingredients = Cost(("wood", 30), ("stone", 20), ("copper_bar", 1)), Teacher = "tamsin" },
+            new() { Output = "oat_cookies", Ingredients = Cost(("rolled_oats", 1), ("honey", 1), ("egg", 1)), Teacher = "marigold" },
+            new() { Output = "cornbread", Ingredients = Cost(("cornmeal", 1), ("egg", 1), ("milk", 1)), Teacher = "hazel" },
+            new() { Output = "rye_bread", Ingredients = Cost(("rye_flour", 2)), Teacher = "orrin" },
+            new() { Output = "poppy_cake", Ingredients = Cost(("flour", 1), ("poppy", 1), ("egg", 1)), Teacher = "juniper" },
+            new() { Output = "rice_cakes", Ingredients = Cost(("rice_flour", 1), ("honey", 1)), Teacher = "juniper" },
+            new() { Output = "yam_pie", Ingredients = Cost(("yam", 1), ("flour", 1), ("egg", 1)), Teacher = "juniper" },
+            new() { Output = "cucumber_sandwich", Ingredients = Cost(("cucumber", 2), ("bread", 1)), Teacher = "juniper" },
             new() { Output = "fish_pond", NeedsWorkbench = true, Ingredients = Cost(("stone", 30), ("wood", 20)), Teacher = "finn" },
             new() { Output = "compost_bin", NeedsWorkbench = true, Ingredients = Cost(("wood", 20), ("stone", 5)), Teacher = "marigold" },
             new() { Output = "mushroom_log", NeedsWorkbench = true, Ingredients = Cost(("wood", 30), ("sap", 10)), Teacher = "elowen" },
@@ -966,12 +1010,14 @@ internal sealed class Catalog : ICatalog
             new() { Id = "flour", Villager = "juniper", Title = "Flour for the Ovens", Text = "The ovens are never cold and the sacks are never full. Wheat, please!", Item = "wheat", Count = 40, Reward = 3000, Seasons = [Season.Summer, Season.Fall] },
             new() { Id = "pies", Villager = "juniper", Title = "Pies for Everyone", Text = "A pie on every sill! I only need the small matter of the pumpkins.", Item = "pumpkin", Count = 12, Reward = 7000, Seasons = fall },
             new() { Id = "cellar", Villager = "marigold", Title = "The Root Cellar", Text = "Fill the cellar and nobody goes short before the thaw.", Item = "winterroot", Count = 20, Reward = 4200, Seasons = [Season.Winter] },
+            new() { Id = "rye", Villager = "orrin", Title = "Rye for the Long Nights", Text = "A mountain winter is got through on dark bread. Bring me rye while the snow holds.", Item = "rye", Count = 24, Reward = 3600, Seasons = [Season.Winter] },
             new() { Id = "eggs", Villager = "hazel", Title = "Eggs by the Basket", Text = "There are bakers in three towns asking after our eggs.", Item = "egg", Count = 20, Reward = 2400, Seasons = all, Project = "coop" },
             new() { Id = "dairy", Villager = "hazel", Title = "The Milk Run", Text = "The cart leaves with milk or it leaves empty. Let us make it milk.", Item = "milk", Count = 15, Reward = 4200, Seasons = all, Project = "barn" },
         ];
         Achievements =
         [
             Goal("harvest", "Green Thumb", "Harvest 50 crops", "harvest", 50, 300),
+            Goal("hybrids", "Flower Breeder", "Raise every cross-bred flower", "hybrids", Crops.Values.Count(crop => crop.IsHybrid), 3000),
             Goal("harvest_big", "Breadbasket", "Harvest 500 crops", "harvest", 500, 2000),
             Goal("fish", "Angler", "Catch 25 fish", "fish", 25, 300),
             Goal("fish_big", "Old Salt", "Catch 150 fish", "fish", 150, 1500),
@@ -1005,6 +1051,7 @@ internal sealed class Catalog : ICatalog
             Goal("hoards", "X Marks the Spot", "Unearth 5 buried treasures", "hoards", 5, 2500),
             Goal("meals", "A Full Table", "Cook 100 servings between you", "meals", 100, 2500),
             Goal("stall", "Open for Business", "Sell 100 goods from a farm stand", "stand_sales", 100, 1500),
+            Goal("wishes", "Wishful Thinking", "Make 20 wishes at the well between you", "wishes", 20, 800),
             Goal("company", "Good Company", "Spend a good while out with 5 different neighbors", "companions", 5, 1500),
             Goal("expeditions", "Trade Winds", "Welcome home 10 trade runs", "expeditions", 10, 3000),
             Goal("cleared", "Exterminator", "Clear 5 infested mine floors", "cleared_floors", 5, 2500),
@@ -1091,6 +1138,25 @@ internal sealed class Catalog : ICatalog
         new() { Villager = "orrin", Knack = CompanionKnack.Stone, Help = "Orrin shows you where to strike: rocks give up more.", Joins = "Slow and steady. Mind you keep up with slow.", Leaves = "These old knees say that will do." },
         new() { Villager = "samira", Knack = CompanionKnack.Guard, Help = "Samira has guarded caravans, and sees off what comes close.", Joins = "A road and good company. What more is there?", Leaves = "Until the next road." },
         new() { Villager = "ione", Knack = CompanionKnack.Study, Help = "Ione teaches you to notice, and what you practice sticks better.", Joins = "By daylight? Well. For you.", Leaves = "The first stars are mine." },
+    ];
+
+    /// <inheritdoc />
+    public IReadOnlyList<ChoreInfo> Chores { get; } =
+    [
+        new() { Villager = "rowan", Kind = ChoreKind.Fetch, Deed = "stacked offcuts from the workshop", Finds = ["wood"], Count = 8 },
+        new() { Villager = "marigold", Kind = ChoreKind.Water, Deed = "went round with the little can", Count = 10 },
+        new() { Villager = "bram", Kind = ChoreKind.Fetch, Deed = "swept up behind the forge", Finds = ["coal"], Count = 3 },
+        new() { Villager = "sable", Kind = ChoreKind.Fetch, Deed = "fletched arrows at the table", Finds = ["arrow"], Count = 8 },
+        new() { Villager = "finn", Kind = ChoreKind.Fetch, Deed = "was up early with a hand line", Finds = ["carp", "perch", "sunfish"] },
+        new() { Villager = "elowen", Kind = ChoreKind.Fetch, Deed = "picked what grows by the door", Finds = ["mint_herb", "wild_mushroom", "daffodil"], Count = 2 },
+        new() { Villager = "juniper", Kind = ChoreKind.Fetch, Deed = "baked something, mostly alone", Finds = ["bread"] },
+        new() { Villager = "cassius", Kind = ChoreKind.Fetch, Deed = "turned something up while \"researching\"", Finds = ["amethyst", "topaz", "ancient_coin"], Chance = 25 },
+        new() { Villager = "hazel", Kind = ChoreKind.Tend, Deed = "said good morning to every animal by name" },
+        new() { Villager = "tamsin", Kind = ChoreKind.Fetch, Deed = "took something apart and saved the good bit", Finds = ["copper_bar"], Chance = 50 },
+        new() { Villager = "wren", Kind = ChoreKind.Tend, Deed = "did the morning round of the animals" },
+        new() { Villager = "orrin", Kind = ChoreKind.Fetch, Deed = "sorted good stones from the rubble", Finds = ["stone"], Count = 10 },
+        new() { Villager = "samira", Kind = ChoreKind.Fetch, Deed = "traded buttons at a very good rate", Money = 60 },
+        new() { Villager = "ione", Kind = ChoreKind.Fetch, Deed = "found something that fell in the night", Finds = ["star_shard"], Chance = 15 },
     ];
 
     /// <inheritdoc />
@@ -1566,8 +1632,8 @@ internal sealed class Catalog : ICatalog
                 Backstory = "Youngest of nine from an orchard family, travelling with a cart of seeds to find soil of her own.",
                 Offers = "Seeds, farming know-how, bouquets, sprinklers and scarecrows.",
                 ArrivalHint = "Harvest 4 crops to show the soil here is good.",
-                Loved = ["cauliflower", "strawberry", "pumpkin", "melon"], Liked = ["daffodil", "parsnip", "blueberry", "salad", "cherry", "ladybug", "jam_strawberry", "honey", "sunflower", "carrot", "tulip", "sunflower_honey", "tulip_honey", "pineapple", "lemonade"], Disliked = ["stone", "coal", "bone"],
-                Stock = [Sells("parsnip_seeds", 20), Sells("potato_seeds", 45), Sells("cauliflower_seeds", 80), Sells("strawberry_seeds", 100), Sells("tomato_seeds", 60), Sells("blueberry_seeds", 90), Sells("wheat_seeds", 15), Sells("corn_seeds", 100), Sells("pumpkin_seeds", 100), Sells("winterroot_seeds", 40), Sells("radish_seeds", 30), Sells("garlic_seeds", 40), Sells("carrot_seeds", 25), Sells("sunflower_seeds", 110), Sells("onion_seeds", 40), Sells("beet_seeds", 55), Sells("kale_seeds", 60), Sells("melon_seeds", 90), Sells("pepper_seeds", 50), Sells("eggplant_seeds", 45), Sells("cranberry_seeds", 120), Sells("grape_seeds", 90), Sells("frost_cabbage_seeds", 70), Sells("fertilizer", 20), Sells("cherry_sapling", 800), Sells("peach_sapling", 1100), Sells("orange_sapling", 900, 2), Sells("apple_sapling", 900), Sells("apricot_sapling", 850), Sells("plum_sapling", 900), Sells("pomegranate_sapling", 1400, 2), Sells("lemon_sapling", 1000, 2), Sells("olive_sapling", 950, 2), Sells("tea_sapling", 900), Sells("bouquet", 200), Sells("net", 150), Sells("potted_fern", 90), Sells("coffee_seeds", 150), Sells("hops_seeds", 80), Sells("tulip_seeds", 30), Sells("rice_seeds", 35), Sells("lavender_seeds", 90), Sells("mulch", 15), Sells("bone_meal", 60)],
+                Loved = ["cauliflower", "strawberry", "pumpkin", "melon"], Liked = ["daffodil", "parsnip", "blueberry", "salad", "cherry", "ladybug", "jam_strawberry", "honey", "sunflower", "carrot", "tulip", "sunflower_honey", "tulip_honey", "pineapple", "lemonade", "cucumber", "poppy", "pansy", "flame_tulip", "dusk_sunflower", "oat_cookies"], Disliked = ["stone", "coal", "bone"],
+                Stock = [Sells("parsnip_seeds", 20), Sells("potato_seeds", 45), Sells("cauliflower_seeds", 80), Sells("strawberry_seeds", 100), Sells("tomato_seeds", 60), Sells("blueberry_seeds", 90), Sells("wheat_seeds", 15), Sells("corn_seeds", 100), Sells("pumpkin_seeds", 100), Sells("winterroot_seeds", 40), Sells("radish_seeds", 30), Sells("garlic_seeds", 40), Sells("carrot_seeds", 25), Sells("sunflower_seeds", 110), Sells("onion_seeds", 40), Sells("beet_seeds", 55), Sells("kale_seeds", 60), Sells("melon_seeds", 90), Sells("pepper_seeds", 50), Sells("eggplant_seeds", 45), Sells("cranberry_seeds", 120), Sells("grape_seeds", 90), Sells("frost_cabbage_seeds", 70), Sells("fertilizer", 20), Sells("cherry_sapling", 800), Sells("peach_sapling", 1100), Sells("orange_sapling", 900, 2), Sells("apple_sapling", 900), Sells("apricot_sapling", 850), Sells("plum_sapling", 900), Sells("pomegranate_sapling", 1400, 2), Sells("lemon_sapling", 1000, 2), Sells("olive_sapling", 950, 2), Sells("tea_sapling", 900), Sells("bouquet", 200), Sells("net", 150), Sells("potted_fern", 90), Sells("coffee_seeds", 150), Sells("hops_seeds", 80), Sells("tulip_seeds", 30), Sells("rice_seeds", 35), Sells("lavender_seeds", 90), Sells("mulch", 15), Sells("bone_meal", 60), Sells("oats_seeds", 20), Sells("cucumber_seeds", 55), Sells("yam_seeds", 65), Sells("rye_seeds", 35), Sells("poppy_seeds", 40), Sells("aster_seeds", 50), Sells("pansy_seeds", 45)],
                 Lines = ["Did you water them today? They can tell, you know.", "I named your parsnips. I hope that is all right.", "Rain is just the sky doing my chores for me.", "One day this whole valley will smell like strawberries."],
                 BirthSeason = Season.Spring,
                 BirthDay = 8,
@@ -1622,7 +1688,7 @@ internal sealed class Catalog : ICatalog
                 Backstory = "Raised by a hermit healer, she is searching for the glowcap grove her teacher spoke of while dying.",
                 Offers = "Potions, healing and foraging wisdom.",
                 ArrivalHint = "With the forest open, forage 8 wild things.",
-                Loved = ["glowcap", "snow_flower", "wisp_dust"], Liked = ["mint_herb", "wild_mushroom", "daffodil", "blackberry", "honey", "hazelnut", "star_shard", "coral", "edelweiss", "garlic", "firefly", "lotus", "bog_myrtle", "damselfly", "lavender", "lavender_honey", "green_tea"], Disliked = ["boar_hide", "coal", "bat_wing"],
+                Loved = ["glowcap", "snow_flower", "wisp_dust"], Liked = ["mint_herb", "wild_mushroom", "daffodil", "blackberry", "honey", "hazelnut", "star_shard", "coral", "edelweiss", "garlic", "firefly", "lotus", "bog_myrtle", "damselfly", "lavender", "lavender_honey", "green_tea", "poppy", "aster", "star_poppy", "moon_aster"], Disliked = ["boar_hide", "coal", "bat_wing"],
                 Stock = [Sells("health_potion", 120), Sells("energy_tonic", 120), Sells("mint_herb", 70)],
                 Lines = ["You smell of mine dust. Chew some mint.", "The forest gives to those who do not grab.", "I was just listening to the moss.", "Rest is also medicine. I prescribe it."],
                 BirthSeason = Season.Spring,
@@ -1636,7 +1702,7 @@ internal sealed class Catalog : ICatalog
                 Backstory = "Ran a roadside inn until the road moved. She has been looking for a crowd ever since.",
                 Offers = "Hot meals, recipes and festivals.",
                 ArrivalHint = "Grow the settlement to a village: four neighbors and the well.",
-                Loved = ["pumpkin_pie", "legend_fish", "cauliflower"], Liked = ["blackberry", "tomato", "wild_mushroom", "eel", "wheat", "cheese", "wine_grape", "pizza", "garlic_bread", "cloudberry_jam", "rice_pudding", "truffle_pasta", "pineapple", "banana_bread", "pineapple_smoothie", "nest_noodles", "lemon", "olive_oil"], Disliked = ["slime_gel", "old_boot", "sap"],
+                Loved = ["pumpkin_pie", "legend_fish", "cauliflower"], Liked = ["blackberry", "tomato", "wild_mushroom", "eel", "wheat", "cheese", "wine_grape", "pizza", "garlic_bread", "cloudberry_jam", "rice_pudding", "truffle_pasta", "pineapple", "banana_bread", "pineapple_smoothie", "nest_noodles", "lemon", "olive_oil", "flour", "yam_pie", "poppy_cake", "cucumber_sandwich"], Disliked = ["slime_gel", "old_boot", "sap"],
                 Stock = [Sells("bread", 50), Sells("mushroom_soup", 220), Sells("berry_tart", 260), Sells("lantern_pendant", 2500), Sells("easel", 400), Sells("piano", 1500), Sells("party_hat", 300)],
                 Lines = ["Sit! Eat! Tell me everything.", "I heard something about you. All good. Mostly.", "A town is not a town until someone burns a pie in it.", "You look thin. That is an emergency."],
                 BirthSeason = Season.Summer,
@@ -1664,7 +1730,7 @@ internal sealed class Catalog : ICatalog
                 Backstory = "Sold the family dairy to pay a brother's debts and kept only the milking stool. Means to start again.",
                 Offers = "Coops, barns, farm animals, hay and farmhouse cooking.",
                 ArrivalHint = "With a seed merchant here, harvest 12 crops.",
-                Loved = ["cheesecake", "large_milk", "apple"], Liked = ["egg", "milk", "cheese", "hay", "omelet", "mayonnaise", "wheat", "kale", "carrot", "goat_cheese", "goat_milk", "banana", "quail_egg", "fleece"], Disliked = ["bat_wing", "slime_gel", "bone"],
+                Loved = ["cheesecake", "large_milk", "apple"], Liked = ["egg", "milk", "cheese", "hay", "omelet", "mayonnaise", "wheat", "kale", "carrot", "goat_cheese", "goat_milk", "banana", "quail_egg", "fleece", "oats", "cornbread"], Disliked = ["bat_wing", "slime_gel", "bone"],
                 Stock = [Sells("hay", 10), Sells("milk", 280), Sells("egg", 180), Sells("hay_bale", 60)],
                 Lines = ["The hens were up before me. Show-offs.", "A cow remembers who was kind to her. So do I.", "Smell that? No, the grass. Mostly the grass.", "If the sun is out they will feed themselves. Rain, you bring the hay."],
                 BirthSeason = Season.Spring,
@@ -1706,7 +1772,7 @@ internal sealed class Catalog : ICatalog
                 Backstory = "Built the pass road over the highlands forty years ago, and watched the rockfall close it. He wants to walk it once more.",
                 Offers = "The way up to the highlands, digging out the caravan road to the desert, geode cracking and hearty mountain cooking.",
                 ArrivalHint = "With a blacksmith here, reach mine floor 8.",
-                Loved = ["grilled_char", "emerald", "gold_bar"], Liked = ["stone", "iron_bar", "kale_soup", "ale", "onion", "edelweiss", "cloudberry_jam"], Disliked = ["daffodil", "jam_strawberry", "bat_wing"],
+                Loved = ["grilled_char", "emerald", "gold_bar"], Liked = ["stone", "iron_bar", "kale_soup", "ale", "onion", "edelweiss", "cloudberry_jam", "rye_bread", "yam"], Disliked = ["daffodil", "jam_strawberry", "bat_wing"],
                 Stock = [Sells("stone", 18), Sells("geode", 150), Sells("iron_ore", 55), Sells("path_stone", 6), Sells("bomb", 55), Sells("banner", 150)],
                 Lines = ["Stone remembers every boot. Mind yours.", "Weather coming. My knee has opinions.", "Hand me a geode and twenty-five coins, and we shall see what the mountain hid.", "Forty years ago I laid that road. Badly, in places."],
                 BirthSeason = Season.Winter,
@@ -1720,7 +1786,7 @@ internal sealed class Catalog : ICatalog
                 Backstory = "Led caravans across the dunes for twenty years until the sand buried the road. With it open again she has halted here, and is not sure for how long.",
                 Offers = "Desert coffee, roses, coconuts and cloth, and caravans sent out to trade far places.",
                 ArrivalHint = "Dig out the buried caravan road to the desert.",
-                Loved = ["desert_rose", "sunfruit", "coffee_cup", "black_pearl"], Liked = ["cactus_fruit", "cactus_salad", "coconut", "coffee", "cloth", "maple_syrup", "honey", "silver_ring", "ancient_coin", "old_compass", "sunfruit_tart", "banana", "pineapple_rice", "blue_morpho", "alpaca_cloth", "olive", "green_tea"], Disliked = ["old_boot", "slime_gel", "seaweed"],
+                Loved = ["desert_rose", "sunfruit", "coffee_cup", "black_pearl"], Liked = ["cactus_fruit", "cactus_salad", "coconut", "coffee", "cloth", "maple_syrup", "honey", "silver_ring", "ancient_coin", "old_compass", "sunfruit_tart", "banana", "pineapple_rice", "blue_morpho", "alpaca_cloth", "olive", "green_tea", "rice_cakes"], Disliked = ["old_boot", "slime_gel", "seaweed"],
                 Stock = [Sells("coffee_cup", 320), Sells("coconut", 140), Sells("desert_rose", 280), Sells("cloth", 750)],
                 Lines = ["I've counted your parsnips. Professionally. You're welcome.", "The wind's from the south. Somewhere down there a camel is complaining.", "Never buy the first price. Except mine. Mine is lovely.", "Sit still long enough and you start naming the hills. Dreadful habit."],
                 BirthSeason = Season.Summer,
@@ -1734,7 +1800,7 @@ internal sealed class Catalog : ICatalog
                 Backstory = "Read the sky for a city court until its lamps drowned the stars. A letter from Cassius said the valley's nights are still dark, and that was enough.",
                 Offers = "Word of what the sky will bring tomorrow, star shards, telescopes and lamps and rings made from fallen stars.",
                 ArrivalHint = "Grow to a village with a scholar in it, who will write to an old colleague.",
-                Loved = ["star_shard", "rune_tablet", "green_tea"], Liked = ["crystal", "coffee_cup", "lavender", "lavender_honey", "glowcap", "snow_flower", "firefly", "atlas_moth", "star_ring"], Disliked = ["old_boot", "slime_gel", "coal"],
+                Loved = ["star_shard", "rune_tablet", "green_tea"], Liked = ["crystal", "coffee_cup", "lavender", "lavender_honey", "glowcap", "snow_flower", "firefly", "atlas_moth", "star_ring", "pansy", "moon_aster"], Disliked = ["old_boot", "slime_gel", "coal"],
                 Stock = [Sells("star_shard", 450), Sells("star_lamp", 900), Sells("telescope", 1200)],
                 Lines = ["You're up early. Or I am up late. One of those.", "Look up tonight. Nobody does, and it's free.", "The moon is three days from full. Plan your arguments accordingly.", "I charted a new smudge. It was on the lens."],
                 BirthSeason = Season.Winter,

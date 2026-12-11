@@ -346,8 +346,10 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
 
         if (info.Buff != BuffKind.None)
         {
+            // More of the boost already running never cuts it short, as one wished for lasts all day.
+            float lasts = context.State.Minutes + (player.Perks.Contains("gourmet") ? 360 : 180);
+            player.BuffUntil = player.ActiveBuff(context.State.Minutes) == info.Buff ? MathF.Max(player.BuffUntil, lasts) : lasts;
             player.Buff = info.Buff;
-            player.BuffUntil = context.State.Minutes + (player.Perks.Contains("gourmet") ? 360 : 180);
             string effect = info.Buff switch
             {
                 BuffKind.Speed => "You feel light on your feet.",
@@ -584,6 +586,10 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         {
             context.Events.Add(new SimEvent { Kind = SimEventKind.OpenShop, Player = player.Id, Text = "caravan" });
         }
+        else if (building.Id == "well")
+        {
+            Wish(context, player);
+        }
         else if (building.Id == "hot_spring")
         {
             Bathe(context, player);
@@ -595,6 +601,56 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         else if (building.Id == "tavern" && context.State.Villagers["juniper"].Arrived)
         {
             context.Events.Add(new SimEvent { Kind = SimEventKind.OpenShop, Player = player.Id, Text = "juniper" });
+        }
+    }
+
+    // A coin in the well, once a day: mostly it brings a little luck that lasts until bed.
+    private void Wish(ISimContext context, PlayerState player)
+    {
+        WorldFacts world = context.State.World;
+        int toll = 50;
+
+        if (player.Wished == world.Day)
+        {
+            context.Toast(player.Id, "One wish a day is all the well will hear.");
+            return;
+        }
+
+        if (world.Money < toll)
+        {
+            context.Toast(player.Id, $"A wish costs {toll}g.");
+            return;
+        }
+
+        world.Money -= toll;
+        player.Wished = world.Day;
+        world.Count("wishes");
+        context.Sound("water", player.Map, player.X, player.Y);
+        context.Effect("splash", player.Map, player.X, player.Y - 1.2f);
+        int roll = context.Random.Next(20);
+
+        if (roll < 12)
+        {
+            (BuffKind buff, string words) = (roll % 4) switch
+            {
+                0 => (BuffKind.Speed, "Your feet feel light."),
+                1 => (BuffKind.Might, "Your arms feel strong."),
+                2 => (BuffKind.Angler, "You feel the fish will be kind."),
+                _ => (BuffKind.Miner, "You feel the rocks will be soft."),
+            };
+            player.Buff = buff;
+            player.BuffUntil = 1560;
+            context.Toast(player.Id, words);
+        }
+        else if (roll < 14)
+        {
+            string gem = context.Random.Next(2) == 0 ? "amethyst" : "topaz";
+            context.Give(player, gem);
+            context.Toast(player.Id, $"Something glints in the bucket: {context.Catalog.Items[gem].Name}.");
+        }
+        else
+        {
+            context.Toast(player.Id, "The coin sinks without a word.");
         }
     }
 
@@ -696,7 +752,8 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         context.State.World.Count("harvest");
         skills.Practice(context, player, SkillKind.Farming, 8);
 
-        if (player.Perks.Contains("seedsaver") && context.Random.Next(100) < 20)
+        // A cross-bred flower has no seed to save.
+        if (player.Perks.Contains("seedsaver") && !context.Catalog.Crops[crop].IsHybrid && context.Random.Next(100) < 20)
         {
             context.Give(player, crop + "_seeds");
         }

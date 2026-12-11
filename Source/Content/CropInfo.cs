@@ -23,4 +23,10 @@ internal sealed record CropInfo
 
     /// <summary>Gets the sale price of the produce.</summary>
     public required int Price { get; init; }
+
+    /// <summary>Gets the two flowers that must bloom side by side to bring this one up, or none for a crop grown from seed.</summary>
+    public IReadOnlyList<string> Parents { get; init; } = [];
+
+    /// <summary>Gets a value indicating whether it only comes of cross-breeding, and so has no seed.</summary>
+    public bool IsHybrid => Parents.Count > 0;
 }

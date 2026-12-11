@@ -450,6 +450,7 @@ static partial class Art
         Kennelmates();
         Stall();
         Frostpeak();
+        Fields();
         Directory.CreateDirectory(folder);
         Pack(folder);
         Png.Save(Path.Combine(folder, "Icon.png"), Icon());
@@ -6663,6 +6664,7 @@ static partial class Art
             ("parsnip", "e8d090"), ("potato", "c08850"), ("cauliflower", "f4f0dc"), ("tomato", "e4402c"), ("corn", "f8cc20"), ("pumpkin", "ec7c1c"),
             ("radish", "e8488c"), ("pepper", "68b428"), ("eggplant", "7c3c9c"), ("frost_cabbage", "98dcc8"), ("winterroot", "6898e0"),
             ("garlic", "e4dcc0"), ("carrot", "f8841c"), ("onion", "d89c40"), ("beet", "a01c54"), ("kale", "3c8840"),
+            ("cucumber", "5c9c34"), ("yam", "c4603c"),
         })
         {
             Dictionary<char, Rgba> tint = Tinted(color);
@@ -16764,6 +16766,439 @@ static partial class Art
             Part(c, l => l.Rect(2, 13, 12, 2, "7c7484"), 0.65f);
             Part(c, l => l.Ball(8, 10, 6, 3.5f, ice).Poly(ice.Mid, (11, 9), (15, 3), (14, 11)).Poly(ice.Mid, (3, 10), (2, 5), (3, 2), (6, 1), (7, 3), (5, 4), (5, 7), (6, 9)), 0.65f);
             c.Px(5, 2, "1c101c").Px(7, 3, "f4b830").Line(7, 10, 11, 9, ice.Light);
+        });
+    }
+}
+
+// Farming variety: more crops, the mill and what is baked from it, and the flowers that only cross-breeding brings.
+static partial class Art
+{
+    // A bloom seen from above or in profile, a few pixels across.
+    private static void PoppyHead(Canvas c, int x, int y, Ramp petal, Rgba heart) => Part(c, l => l.Rect(x - 2, y - 1, 5, 3, petal.Mid).Rect(x - 1, y - 2, 3, 1, petal.Light).Rect(x - 1, y + 2, 3, 1, petal.Dark).Px(x - 2, y - 1, petal.Light).Px(x + 2, y + 1, petal.Dark).Px(x, y, heart).Px(x - 1, y, heart.Mix(petal.Mid, 0.4f)).Px(x + 1, y, heart.Mix(petal.Mid, 0.4f)), 0.55f);
+
+    private static void AsterHead(Canvas c, int x, int y, Ramp petal, Rgba heart) => Part(c, l => l.Line(x - 2, y - 2, x + 2, y + 2, petal.Mid).Line(x + 2, y - 2, x - 2, y + 2, petal.Mid).Line(x - 2, y, x + 2, y, petal.Light).Line(x, y - 2, x, y + 2, petal.Light).Rect(x - 1, y - 1, 3, 3, petal.Mid).Px(x, y, heart).Px(x - 1, y - 1, petal.Light).Px(x + 1, y + 1, petal.Dark), 0.5f);
+
+    private static void PansyHead(Canvas c, int x, int y, Ramp upper, Ramp lower) => Part(c, l => l.Rect(x - 2, y - 2, 2, 3, upper.Mid).Rect(x + 1, y - 2, 2, 3, upper.Mid).Px(x - 2, y - 2, upper.Light).Px(x + 1, y - 2, upper.Light).Rect(x - 2, y, 5, 2, lower.Mid).Rect(x - 1, y + 2, 3, 1, lower.Dark).Px(x - 2, y, lower.Light).Px(x, y, "fdea80").Px(x - 1, y + 1, "3a2434").Px(x + 1, y + 1, "3a2434"), 0.55f);
+
+    private static void SunHead(Canvas c, float x, float y, float r, Ramp petal, Rgba heart)
+    {
+        int cx = (int)x;
+        int cy = (int)y;
+        int reach = (int)r;
+        Part(c, l => l.Ball(x, y, r, r, petal).Px(cx, cy - reach - 1, petal.Light).Px(cx, cy + reach + 1, petal.Dark).Px(cx - reach - 1, cy, petal.Light).Px(cx + reach + 1, cy, petal.Dark), 0.55f);
+        c.Ellipse(x, y, r * 0.5f, r * 0.5f, heart).Px(cx - 1, cy - 1, heart.Mix("ffffff", 0.45f));
+    }
+
+    private static Canvas FieldCrop(string id, int stage)
+    {
+        if (stage == 0)
+        {
+            return Crop(id, 0);
+        }
+
+        Canvas c = New(16, 16);
+        bool ripe = stage == 3;
+        Ramp green = new("2e6c34", "4a9c38", "86cc4c");
+        Ramp blue = new("2c5c5c", "48888c", "84c0b4");
+        switch (id)
+        {
+            case "oats":
+            case "rye":
+                Ramp stalk = ripe ? (id == "oats" ? new Ramp("b8984c", "e4cc7c", "fff0b4") : new Ramp("7c6c4c", "b8a474", "e4d8a8")) : id == "oats" ? green : blue;
+                (int X, int Top)[] stalks = stage == 1 ? [(5, 10), (8, 9), (11, 10)] : [(3, 6), (6, 3), (10, 3), (13, 6)];
+                foreach ((int x, int top) in stalks)
+                {
+                    int foot = 8 + ((x - 8) / 2);
+                    c.Line(foot, 14, x, top, stalk.Mid).Px(x, top, stalk.Light);
+                    if (stage == 1)
+                    {
+                        continue;
+                    }
+
+                    if (id == "oats")
+                    {
+                        // Loose heads that hang their grains on little stems.
+                        foreach ((int dx, int dy) in new[] { (-2, 2), (2, 1), (-1, 4), (1, 5) })
+                        {
+                            c.Px(x + (dx / 2), top + dy - 1, stalk.Dark).Rect(x + dx, top + dy, 1, 2, stalk.Light);
+                        }
+                    }
+                    else
+                    {
+                        // Long bearded ears.
+                        c.Rect(x - 1, top, 2, 6, stalk.Mid).Px(x - 1, top + 1, stalk.Light).Px(x, top + 2, stalk.Dark).Px(x - 1, top + 3, stalk.Light).Px(x, top + 4, stalk.Dark);
+                        c.Line(x - 1, top + 1, x - 3, top - 2, stalk.Light).Line(x, top + 1, x + 2, top - 2, stalk.Mid);
+                    }
+                }
+
+                Leaf(c, 8, 14, 3, 11, id == "oats" ? green : blue);
+                Leaf(c, 8, 14, 13, 11, id == "oats" ? green : blue);
+                break;
+            case "cucumber":
+                c.Rect(3, 2, 1, 13, Wood.Mid).Rect(12, 2, 1, 13, Wood.Mid).Rect(3, 4, 10, 1, Wood.Light);
+                if (stage == 1)
+                {
+                    Leaf(c, 7, 13, 3, 10, green);
+                    Leaf(c, 9, 13, 13, 10, green);
+                    c.Line(8, 9, 8, 14, green.Dark).Px(8, 8, green.Light);
+                    break;
+                }
+
+                c.Line(8, 14, 6, 9, green.Dark).Line(6, 9, 10, 5, green.Dark);
+                c.Ball(5, 6, 3, 2.6f, green).Ball(11, 5, 3, 2.6f, green).Ball(8, 10, 3.5f, 3, green).Ball(4.5f, 12, 2.5f, 2.2f, green).Ball(11.5f, 12, 2.5f, 2.2f, green);
+                foreach ((int x, int y) in new[] { (4, 8), (10, 8), (7, 5) })
+                {
+                    if (ripe)
+                    {
+                        Part(c, l => l.Rect(x, y, 3, 6, "4c8c2c").Rect(x, y, 1, 6, "94c85c").Rect(x + 2, y + 1, 1, 5, "2c5c24").Px(x + 1, y + 2, "cce490").Px(x + 1, y + 4, "cce490"), 0.65f);
+                    }
+                    else
+                    {
+                        c.Px(x + 1, y, "f8d830").Px(x, y + 1, "f8d830").Px(x + 2, y + 1, "d8a820").Px(x + 1, y + 1, "fdea80");
+                    }
+                }
+
+                break;
+            case "yam":
+                Ramp vine = new("24583c", "388454", "70b870");
+                if (stage == 1)
+                {
+                    c.Line(8, 10, 8, 14, "8c3c4c").Ball(6, 10, 2.5f, 2, vine).Ball(11, 9, 2.5f, 2, vine);
+                    break;
+                }
+
+                c.Line(8, 6, 8, 14, "8c3c4c");
+                c.Ball(5, 8, 3.2f, 2.8f, vine).Ball(11, 8, 3.2f, 2.8f, vine).Ball(8, 4.5f, 3, 2.8f, vine).Ball(8, 10, 3, 2.4f, vine);
+                c.Px(5, 8, "8c3c4c").Px(11, 8, "8c3c4c").Px(8, 4, "8c3c4c");
+                if (ripe)
+                {
+                    Ramp skin = new("782c34", "b8503c", "e48c5c");
+                    Part(c, l => l.Ball(4.5f, 13, 3.5f, 2.4f, skin), 0.65f);
+                    Part(c, l => l.Ball(11, 13.2f, 3.8f, 2.2f, skin), 0.65f);
+                    c.Px(3, 12, skin.Light).Px(10, 12, skin.Light);
+                }
+
+                break;
+            case "pansy":
+                Leaf(c, 7, 14, 2, 11, green);
+                Leaf(c, 9, 14, 14, 11, green);
+                c.Ball(8, 12, 4.5f, 2.5f, green);
+                if (stage == 1)
+                {
+                    c.Px(8, 9, green.Light).Px(7, 10, green.Light);
+                    break;
+                }
+
+                foreach ((int x, int y) in new[] { (4, 8), (11, 7), (8, 11) })
+                {
+                    c.Line(8, 14, x, y + 1, green.Mid);
+                    if (ripe)
+                    {
+                        PansyHead(c, x, y, new("4c2c8c", "7c4cc4", "b48cec"), new("b88420", "f4c830", "fdea80"));
+                    }
+                    else
+                    {
+                        c.Rect(x - 1, y, 2, 2, "7c4cc4").Px(x - 1, y, "b48cec");
+                    }
+                }
+
+                break;
+            default:
+                // Flowers on upright stems: poppies and asters, and what they and others cross into.
+                (int X, int Y)[] heads = stage == 1 ? [(6, 10), (10, 9)] : [(4, 7), (8, 3), (12, 6)];
+                Ramp stem = id == "dusk_sunflower" ? new("24543c", "387c4c", "6cac60") : green;
+                Leaf(c, 8, 14, 3, 11, stem);
+                Leaf(c, 8, 14, 13, 11, stem);
+                Leaf(c, 8, 12, 5, 9, stem);
+                foreach ((int x, int y) in heads)
+                {
+                    c.Line(8 + ((x - 8) / 3), 14, x, y, stem.Mid);
+                    if (stage == 1)
+                    {
+                        c.Px(x, y - 1, stem.Light);
+                        continue;
+                    }
+
+                    if (stage == 2)
+                    {
+                        Rgba bud = id switch { "poppy" or "star_poppy" => "d8543c", "aster" or "moon_aster" => "8c6cc8", "flame_tulip" => "e87430", _ => "6c8c30" };
+                        c.Rect(x - 1, y - 1, 2, 3, bud).Px(x - 1, y - 1, bud.Mix("ffffff", 0.35f)).Px(x - 1, y + 2, stem.Light).Px(x, y + 2, stem.Dark);
+                        continue;
+                    }
+
+                    switch (id)
+                    {
+                        case "poppy":
+                            PoppyHead(c, x, y, new("982430", "e43c30", "ff8460"), "2c1c2c");
+                            break;
+                        case "aster":
+                            AsterHead(c, x, y, new("5c3c9c", "9464d4", "c8a4f4"), "f8d030");
+                            break;
+                        case "flame_tulip":
+                            Part(c, l => l.Rect(x - 2, y - 1, 5, 3, "e42c2c").Rect(x - 1, y + 2, 3, 1, "b01c34").Px(x - 2, y - 2, "ffd830").Px(x, y - 3, "ffd830").Px(x + 2, y - 2, "ffd830").Px(x, y - 2, "fc8c24").Line(x - 1, y - 1, x - 1, y, "ffd830").Line(x + 1, y, x + 1, y + 1, "fc8c24"), 0.55f);
+                            break;
+                        case "star_poppy":
+                            PoppyHead(c, x, y, new("c83c74", "fc7ca0", "ffd0d8"), "fff4a8");
+                            c.Px(x, y - 3, "ffffff").Px(x - 3, y, "ffffff").Px(x + 3, y, "ffffff");
+                            break;
+                        case "moon_aster":
+                            AsterHead(c, x, y, new("6c8cc4", "b4d4f4", "f4fcff"), "7c9cdc");
+                            c.Px(x - 3, y - 3, "e8f8ff").Px(x + 3, y + 2, "e8f8ff");
+                            break;
+                    }
+                }
+
+                if (id == "dusk_sunflower" && stage > 1)
+                {
+                    c.Rect(8, 5, 1, 9, stem.Mid);
+                    if (ripe)
+                    {
+                        SunHead(c, 8, 6, 4.5f, new("4c1c6c", "8c3c9c", "e884a8"), "3c2430");
+                    }
+                    else
+                    {
+                        c.Ball(8, 5, 3, 3, stem).Px(8, 3, "8c3c9c").Px(7, 4, "e884a8");
+                    }
+                }
+
+                break;
+        }
+
+        return c.Outline(0.6f);
+    }
+
+    // A tied cloth sack with a heap of what was ground showing, and the grain it came from on its label.
+    private static void Meal(string name, string color, string mark) => Drawn(name, c =>
+    {
+        Ramp cloth = new("a8845c", "d8b884", "f4dcac");
+        Ramp meal = Ramp.Of(Rgba.Hex(color));
+        Part(c, l => l.Ball(8, 10, 6, 5.3f, cloth), 0.65f);
+        Part(c, l => l.Rect(3, 4, 10, 3, cloth.Mid).Rect(3, 4, 10, 1, cloth.Light), 0.55f);
+        Part(c, l => l.Ball(8, 3.5f, 4, 2.2f, meal), 0.5f);
+        c.Rect(5, 8, 6, 5, "fff4d8").Line(8, 9, 8, 12, mark).Px(7, 9, mark).Px(9, 9, mark).Px(6, 10, mark).Px(10, 10, mark).Px(7, 11, mark).Px(9, 11, mark);
+    });
+
+    // A rounded loaf seen from the side, with cuts across the top.
+    private static void Loaf(Canvas c, Ramp crust, Rgba cut)
+    {
+        Part(c, l => l.Ball(8, 9, 6.5f, 4.5f, crust).Rect(2, 9, 12, 4, crust.Mid).Rect(2, 12, 12, 1, crust.Dark).Rect(2, 9, 1, 3, crust.Light), 0.65f);
+        foreach (int x in new[] { 5, 8, 11 })
+        {
+            c.Line(x - 1, 8, x + 1, 6, cut);
+        }
+    }
+
+    private static void FieldProduce()
+    {
+        Drawn("oats", c =>
+        {
+            Ramp straw = new("b8984c", "e4cc7c", "fff0b4");
+            c.Line(7, 14, 4, 4, straw.Dark).Line(8, 14, 8, 2, straw.Mid).Line(9, 14, 12, 5, straw.Mid);
+            foreach ((int x, int y) in new[] { (2, 5), (5, 3), (3, 8), (7, 2), (10, 4), (6, 6), (10, 8), (13, 6), (12, 3) })
+            {
+                c.Rect(x, y, 2, 3, straw.Mid).Px(x, y, straw.Light).Px(x + 1, y + 2, straw.Dark);
+            }
+
+            c.Rect(6, 11, 4, 2, "c8483c");
+        });
+        Drawn("rye", c =>
+        {
+            Ramp straw = new("7c6c4c", "b8a474", "e4d8a8");
+            foreach ((int x, int lean) in new[] { (4, -1), (8, 0), (12, 1) })
+            {
+                c.Line(8 + ((x - 8) / 4), 14, x, 8, straw.Mid);
+                c.Rect(x - 1, 3, 2, 6, straw.Mid).Px(x - 1, 4, straw.Light).Px(x, 5, straw.Dark).Px(x - 1, 6, straw.Light).Px(x, 7, straw.Dark);
+                c.Line(x - 1, 3, x - 2 + lean, 1, straw.Light).Line(x, 3, x + 1 + lean, 1, straw.Light);
+            }
+
+            c.Rect(6, 11, 4, 2, "4c74b4");
+        });
+        Drawn("cucumber", c =>
+        {
+            Ramp skin = new("2c6024", "4c8c2c", "94c85c");
+            Part(c, l => l.Ball(5.5f, 10.5f, 3, 3, skin).Ball(10.5f, 5.5f, 3, 3, skin).Poly(skin.Mid, (3, 9), (9, 3), (13, 7), (7, 13)).Line(4, 9, 9, 4, skin.Light).Line(8, 12, 12, 8, skin.Dark), 0.7f);
+            c.Px(6, 9, "cce490").Px(8, 7, "cce490").Px(10, 5, "cce490").Px(8, 10, "cce490").Rect(12, 3, 2, 2, "8c6c30").Px(3, 12, "f8d830");
+        });
+        Drawn("yam", c =>
+        {
+            Ramp skin = new("782c34", "b8503c", "e48c5c");
+            Part(c, l => l.Ball(6, 10, 4.5f, 3.8f, skin).Ball(10, 7, 4, 3.5f, skin), 0.7f);
+            c.Line(12, 5, 14, 2, "a86c48").Line(3, 12, 1, 14, "a86c48").Px(6, 11, skin.Dark).Px(10, 8, skin.Dark).Px(8, 7, skin.Light).Px(5, 8, skin.Light);
+        });
+        Drawn("poppy", c =>
+        {
+            c.Line(8, 8, 7, 14, "3c8838").Line(7, 12, 4, 10, "4a9c38").Px(10, 12, "86cc4c").Px(9, 13, "4a9c38");
+            Ramp petal = new("982430", "e43c30", "ff8460");
+            Part(c, l => l.Ball(5, 5, 3.2f, 3, petal).Ball(11, 5, 3.2f, 3, petal).Ball(8, 7, 4.2f, 3, petal).Ball(8, 3.5f, 3, 2.5f, petal), 0.55f);
+            c.Rect(7, 4, 3, 3, "2c1c2c").Px(8, 5, "6c8c4c").Px(6, 6, "2c1c2c").Px(10, 4, "2c1c2c");
+        });
+        Drawn("aster", c =>
+        {
+            c.Line(8, 8, 8, 14, "3c8838").Line(8, 12, 5, 10, "4a9c38").Line(8, 13, 11, 11, "4a9c38");
+            Ramp petal = new("5c3c9c", "9464d4", "c8a4f4");
+            foreach ((int x, int y) in new[] { (8, 1), (4, 3), (12, 3), (2, 6), (14, 6), (4, 9), (12, 9), (8, 11) })
+            {
+                c.Line(8, 6, x, y, petal.Mid).Px(x, y, petal.Light);
+            }
+
+            Part(c, l => l.Ball(8, 6, 4, 4, petal), 0.4f);
+            c.Ellipse(8, 6, 2, 2, "f8d030").Px(7, 5, "fff4a8").Px(9, 7, "bc8a28");
+        });
+        Drawn("pansy", c =>
+        {
+            c.Line(8, 11, 8, 14, "3c8838").Line(8, 14, 5, 12, "4a9c38").Line(8, 14, 11, 12, "4a9c38");
+            Ramp upper = new("4c2c8c", "7c4cc4", "b48cec");
+            Ramp lower = new("b88420", "f4c830", "fdea80");
+            Part(c, l => l.Ball(5, 5, 3.5f, 3.5f, upper).Ball(11, 5, 3.5f, 3.5f, upper), 0.55f);
+            Part(c, l => l.Ball(4.5f, 9, 3, 2.8f, lower).Ball(11.5f, 9, 3, 2.8f, lower).Ball(8, 10, 3.5f, 3, lower), 0.5f);
+            c.Rect(7, 7, 2, 2, "3a2434").Line(8, 9, 8, 11, "3a2434").Px(6, 8, "3a2434").Px(10, 8, "3a2434").Px(8, 7, "fdea80");
+        });
+        Drawn("flame_tulip", c =>
+        {
+            c.Line(8, 9, 8, 14, "3c8838").Line(8, 14, 4, 9, "489860").Line(8, 14, 12, 10, "489860");
+            Part(c, l => l.Poly("e42c2c", (4, 3), (6, 5), (8, 1), (10, 5), (12, 3), (12, 8), (10, 10), (6, 10), (4, 8)), 0.65f);
+            c.Line(5, 4, 5, 8, "ffd830").Line(8, 3, 8, 6, "ffd830").Line(11, 5, 11, 8, "fc8c24").Px(7, 7, "fc8c24").Px(9, 8, "fc8c24").Px(8, 9, "b01c34");
+        });
+        Drawn("dusk_sunflower", c =>
+        {
+            c.Line(8, 10, 8, 14, "387c4c").Line(8, 13, 4, 11, "387c4c").Line(8, 13, 12, 11, "6cac60");
+            SunHead(c, 8, 6.5f, 5, new("4c1c6c", "8c3c9c", "e884a8"), "3c2430");
+            c.Px(7, 6, "fcc450").Px(9, 8, "fcc450").Px(9, 5, "fcc450");
+        });
+        Drawn("star_poppy", c =>
+        {
+            c.Line(8, 9, 7, 14, "3c8838").Line(7, 12, 4, 10, "4a9c38");
+            Part(c, l => l.Poly("fc7ca0", (8, 0), (10, 4), (15, 5), (11, 8), (12, 12), (8, 10), (4, 12), (5, 8), (1, 5), (6, 4)), 0.6f);
+            c.Line(8, 2, 8, 5, "ffd0d8").Line(3, 5, 6, 6, "ffd0d8").Line(13, 5, 10, 6, "c83c74").Line(5, 10, 7, 8, "c83c74");
+            c.Ellipse(8, 6.5f, 2, 2, "fff4a8").Px(8, 6, "d8883c");
+        });
+        Drawn("moon_aster", c =>
+        {
+            c.Line(8, 8, 8, 14, "387c4c").Line(8, 12, 5, 10, "6cac60").Line(8, 13, 11, 11, "6cac60");
+            Ramp petal = new("6c8cc4", "b4d4f4", "f4fcff");
+            foreach ((int x, int y) in new[] { (8, 1), (4, 3), (12, 3), (2, 6), (14, 6), (4, 9), (12, 9), (8, 11) })
+            {
+                c.Line(8, 6, x, y, petal.Mid).Px(x, y, petal.Light);
+            }
+
+            Part(c, l => l.Ball(8, 6, 3.8f, 3.8f, petal), 0.45f);
+            c.Ellipse(8, 6, 2, 2, "5c74c4").Px(7, 5, "e8f8ff").Px(2, 2, "e8f8ff").Px(14, 11, "e8f8ff");
+        });
+    }
+
+    private static void BakedGoods()
+    {
+        Meal("flour", "f8f4e8", "c89c34");
+        Meal("cornmeal", "f8cc40", "d88c1c");
+        Meal("rice_flour", "ffffff", "4c9c3e");
+        Meal("rolled_oats", "e4cc90", "c8483c");
+        Meal("rye_flour", "b49c7c", "4c74b4");
+
+        Drawn("oat_cookies", c =>
+        {
+            Ramp dough = new("9c6430", "d09850", "f0c880");
+            foreach ((float x, float y) in new[] { (5.5f, 6f), (10.5f, 7f), (7.5f, 11f) })
+            {
+                Part(c, l => l.Ball(x, y, 3.8f, 3.2f, dough), 0.65f);
+            }
+
+            c.Px(4, 5, "f8e0a8").Px(6, 7, "6c3c24").Px(10, 6, "f8e0a8").Px(12, 8, "6c3c24").Px(7, 10, "f8e0a8").Px(9, 12, "6c3c24").Px(5, 11, "f8e0a8");
+        });
+        Drawn("cornbread", c =>
+        {
+            Part(c, l => l.Rect(2, 11, 12, 3, "48465c").Rect(1, 10, 14, 2, "6c6c80"), 0.6f);
+            Part(c, l => l.Rect(3, 4, 10, 7, "f0bc38").Rect(3, 4, 10, 2, "c8842c").Rect(3, 6, 1, 5, "fce478"), 0.65f);
+            c.Line(8, 5, 8, 10, "b87420").Line(4, 8, 12, 8, "b87420").Px(5, 7, "fce478").Px(10, 7, "fce478").Px(6, 9, "fce478").Px(11, 10, "fce478");
+        });
+        Drawn("rye_bread", c =>
+        {
+            Loaf(c, new("4c2c24", "7c4c30", "b07c4c"), "d8ac74");
+            c.Px(4, 10, "e4c890").Px(9, 11, "e4c890").Px(12, 9, "e4c890").Px(7, 9, "e4c890");
+        });
+        Drawn("poppy_cake", c =>
+        {
+            Part(c, l => l.Poly("f4d890", (2, 6), (11, 3), (14, 6), (14, 12), (2, 12)).Rect(2, 12, 13, 1, "b87c34").Poly("c8843c", (2, 6), (11, 3), (14, 6), (5, 8)), 0.65f);
+            c.Line(3, 6, 10, 4, "e8ac5c");
+            foreach ((int x, int y) in new[] { (4, 9), (6, 11), (8, 8), (9, 10), (11, 9), (12, 11), (5, 7), (10, 5), (7, 10) })
+            {
+                c.Px(x, y, "3c2c44");
+            }
+        });
+        Drawn("rice_cakes", c =>
+        {
+            Part(c, l => l.Ellipse(8, 12, 7, 2.5f, "5c9cb0"), 0.6f);
+            Ramp rice = new("c8bca8", "f4ecdc", "ffffff");
+            foreach ((float x, float y) in new[] { (5f, 9f), (11f, 9f), (8f, 6f) })
+            {
+                Part(c, l => l.Ball(x, y, 3.2f, 2.8f, rice), 0.6f);
+            }
+
+            c.Rect(6, 4, 4, 2, "f4a824").Px(6, 6, "f4a824").Px(9, 6, "d8841c").Px(7, 4, "fce478");
+        });
+        Drawn("yam_pie", c =>
+        {
+            Part(c, l => l.Poly("c8843c", (1, 8), (15, 8), (12, 13), (4, 13)).Rect(1, 8, 14, 1, "e8ac5c"), 0.65f);
+            Part(c, l => l.Ellipse(8, 7.5f, 6.5f, 2.8f, "d86438").Ellipse(7, 7, 4, 1.4f, "f08c4c"), 0.6f);
+            foreach (int x in new[] { 2, 5, 8, 11, 13 })
+            {
+                c.Px(x, 9, "f4cc84");
+            }
+
+            c.Px(6, 7, "fff4d8").Px(7, 6, "fff4d8").Px(10, 7, "a8442c");
+        });
+        Drawn("cucumber_sandwich", c =>
+        {
+            Part(c, l => l.Poly("f8ecc8", (2, 5), (8, 2), (14, 5), (8, 8)).Line(2, 5, 8, 8, "c89458").Line(8, 8, 14, 5, "c89458"), 0.6f);
+            Part(c, l => l.Poly("5c9c34", (2, 7), (8, 10), (14, 7), (14, 8), (8, 11), (2, 8)), 0.5f);
+            Part(c, l => l.Poly("f4e0b0", (2, 9), (8, 12), (14, 9), (14, 11), (8, 14), (2, 11)).Line(2, 11, 8, 14, "c89458").Line(8, 14, 14, 11, "c89458"), 0.6f);
+            c.Px(4, 8, "cce490").Px(11, 9, "cce490");
+        });
+    }
+
+    // A pair of millstones in a frame, fed from a hopper and turned by a crank.
+    private static Canvas Mill()
+    {
+        Canvas c = New(16, 32);
+        Part(c, l => l.Rect(2, 25, 3, 7, Wood.Dark).Rect(11, 25, 3, 7, Wood.Dark).Rect(1, 24, 14, 3, Wood.Mid).Rect(1, 24, 14, 1, Wood.Light));
+        Part(c, l => l.Rect(2, 20, 12, 4, Stone.Mid).Rect(2, 20, 12, 1, Stone.Light).Rect(2, 23, 12, 1, Stone.Dark));
+        Part(c, l => l.Rect(3, 16, 10, 4, Stone.Mid).Rect(3, 16, 10, 1, Stone.Light).Rect(3, 19, 10, 1, Stone.Dark));
+        Part(c, l => l.Poly(PaleWood.Mid, (3, 7), (13, 7), (10, 15), (6, 15)).Rect(3, 7, 10, 1, PaleWood.Light).Line(11, 9, 9, 14, PaleWood.Dark));
+        Part(c, l => l.Ellipse(8, 7, 4, 1.5f, "e8b434").Rect(6, 6, 4, 1, "fce478"));
+        c.Rect(13, 14, 1, 6, Iron.Mid).Rect(13, 13, 3, 2, Wood.Light).Rect(3, 22, 2, 1, "f8f4e8").Rect(12, 22, 1, 1, "f8f4e8");
+        Part(c, l => l.Ball(8, 29, 3.5f, 2.8f, new Ramp("a8845c", "d8b884", "f4dcac")).Rect(6, 26, 4, 1, "f8f4e8"), 0.6f);
+        return c;
+    }
+
+    private static void Fields()
+    {
+        foreach (string id in new[] { "oats", "cucumber", "yam", "rye", "poppy", "aster", "pansy", "flame_tulip", "dusk_sunflower", "star_poppy", "moon_aster" })
+        {
+            for (int stage = 0; stage < 4; stage++)
+            {
+                Add($"crop_{id}_{stage}", FieldCrop(id, stage));
+            }
+        }
+
+        SeedPacket("oats", ["..z...", ".zAzz.", "zAzzA.", ".zzAz.", "..z...", "..z..."]);
+        SeedPacket("cucumber", ["....gf", "...GGf", "..GGf.", ".GGf..", "GGf...", ".f...."]);
+        SeedPacket("yam", ["...g..", "..oOo.", ".oOOop", "oOOopp", ".oopp.", "..p..."]);
+        SeedPacket("rye", [".z..z.", "zazzaz", ".azza.", "..zz..", ".azza.", "..zz.."]);
+        SeedPacket("poppy", [".rRRr.", "rRttRr", "rrttrr", ".rrrr.", "..g...", "..g..."]);
+        SeedPacket("aster", ["h.hh.h", ".hHHh.", "hHyyHh", ".hHHh.", "h.hh.h", "..g..."]);
+        SeedPacket("pansy", [".hh.hh", "hHhhHh", ".hkkh.", "yykkyy", "yYyyYy", ".yyyy."]);
+
+        FieldProduce();
+        BakedGoods();
+        Add("mill", Mill());
+
+        // The icon is a squatter mill, so that the grain, the hopper and both stones fit.
+        Drawn("mill", c =>
+        {
+            Part(c, l => l.Rect(2, 13, 2, 3, Wood.Dark).Rect(12, 13, 2, 3, Wood.Dark).Rect(1, 12, 14, 2, Wood.Mid).Rect(1, 12, 14, 1, Wood.Light));
+            Part(c, l => l.Rect(2, 9, 12, 3, Stone.Mid).Rect(2, 9, 12, 1, Stone.Light));
+            Part(c, l => l.Rect(3, 7, 10, 2, Stone.Mid).Rect(3, 7, 10, 1, Stone.Light));
+            Part(c, l => l.Poly(PaleWood.Mid, (4, 3), (12, 3), (10, 6), (6, 6)).Rect(4, 3, 8, 1, PaleWood.Light));
+            c.Rect(5, 1, 6, 2, "e8b434").Rect(6, 1, 3, 1, "fce478").Rect(13, 5, 1, 3, Iron.Mid).Rect(13, 4, 2, 2, Wood.Light);
         });
     }
 }

@@ -494,6 +494,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
                 "shrine" => "Make an offering",
                 "barrow" => state.World.Cleared.Contains("barrowdoor") ? "Enter the barrow" : "",
                 "hot_spring" => "Soak in the spring",
+                "well" => "Make a wish (50g)",
                 "tavern" => state.Villagers["juniper"].Arrived ? "Visit the tavern" : "",
                 "coop" or "barn" => "Hay store",
                 _ => building.Id.StartsWith("house_", StringComparison.Ordinal) ? "Enter" : "",

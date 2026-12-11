@@ -122,6 +122,9 @@ internal sealed class PlayerState
     /// <summary>Gets or sets the day of the last soak in the hot spring.</summary>
     public int Bathed { get; set; }
 
+    /// <summary>Gets or sets the day of the last wish made at the well.</summary>
+    public int Wished { get; set; }
+
     /// <summary>Gets or sets the skill perks chosen.</summary>
     public HashSet<string> Perks { get; set; } = [];
 

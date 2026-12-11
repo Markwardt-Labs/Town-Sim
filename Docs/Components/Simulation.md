@@ -16,7 +16,7 @@ Rules call `SimContext.Touch` for a tile or a whole map, and add events for anyt
 
 ## Turning the day
 
-`DayCycle.Advance` runs in an order that matters: crops on the farm and in the greenhouse grow from yesterday's watering (and, outdoors, die if tomorrow's season does not suit them) before the date moves; then old mail is thrown out (never an unread letter with a gift), the weather chosen, then watering by rain, sprinklers and spouses, crows and giant crops; then new wild growth, arrivals, home upgrades, villagers sent home (a husband or wife into the players' home), players woken at home, enemies, bombs, insects and arrows cleared, dungeon floors discarded (with what lay in them; other drops stay, newest 60; a hat left lying is never thrown out, and one underground is carried to the doorstep), villagers' schedules planned, and festivals, birthdays, animals, machines, fruit trees, the merchant, pets, children and the sky given their new day. The last come after the date and weather move, because they depend on today's.
+`DayCycle.Advance` runs in an order that matters: crops on the farm and in the greenhouse grow from yesterday's watering (and, outdoors, die if tomorrow's season does not suit them) before the date moves; then old mail is thrown out (never an unread letter with a gift), the weather chosen, then watering by rain, sprinklers and spouses, crows, giant crops, flower crosses and harvest golems; then new wild growth, arrivals, home upgrades, villagers sent home (a husband or wife into the players' home), players woken at home, enemies, bombs, insects and arrows cleared, dungeon floors discarded (with what lay in them; other drops stay, newest 60; a hat left lying is never thrown out, and one underground is carried to the doorstep), villagers' schedules planned, and festivals, birthdays, animals, machines, fruit trees, the merchant, pets, children and the sky given their new day. The last come after the date and weather move, because they depend on today's.
 
 ## Arrivals
 
@@ -59,6 +59,8 @@ What a villager tells only friends is authored, and takes the place of the story
 Saplings come up on the settlement, forest, river and ruins only while the map has room: grown trees count against that room along with saplings (`MapState.Woodland`), since capping saplings alone let the woods close over every path within a year.
 
 Children are kept with the world, not the couple's relationship, because everyone in the home sees them. The day a couple wed is a world total, and a marriage older than that record counts from the next dawn. Their places in the home are chosen at each day turn and do not move in between, so they cost nothing to keep in step.
+
+A cross-bred flower is an ordinary crop whose `CropInfo` names two parents instead of having a seed, so harvesting, crows, golems and the screen need no special case; only what would hand out a seed skips it, and no request is posted for one, since it cannot be had to order. Crossing comes after the crows, giving a new flower a day before they can find it, and before the golems, which would otherwise carry off the blooms first. It draws chance only when some pair has room, and raises at most one per map a night, so that a large flower field is not a mint.
 
 A lightning rod is a machine that only a dawn can start: emptying it during a storm must not fill it again.
 
@@ -109,6 +111,10 @@ What each villager does for a friend is a row in the catalog, and `Neighbors` ca
 ## Companions
 
 A companion is a villager whose state names the player they follow, so it is saved and sent like any other part of them. While set, `VillagerLife` leaves their schedule alone and `Companions` walks them and does their chores; clearing it hands them back, and a villager left off the farm is brought home by the usual schedule. The day's end dismisses everyone before the clock turns back, so the time together still counts. When interacting, a companion comes after whatever else is on the tile, unlike other villagers. Chores act through the same services a player's own actions do. Knacks that only improve what the player does (wood, stone, bites, practice) are asked about where that rule runs, through `SimContext`'s `Accompanied`, which needs the friend to be on the same map.
+
+## Children
+
+`Family` gives children their new day. Chores are decided there from who was played with the day before, so they run before that record is cleared, and after the farm has had its night, so that what is watered counts for the new day. Each villager's child does the one chore the catalog gives them.
 
 ## Farm stand
 

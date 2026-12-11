@@ -86,11 +86,11 @@ internal sealed class MasteryTests(Node testScene) : TestClass(testScene)
         game.World.Total("masteries").ShouldBe(2);
     }
 
-    /// <summary>Every crop has the seed a seed saver can get back.</summary>
+    /// <summary>Every crop grown from seed has the seed a seed saver can get back.</summary>
     [Test]
     public void EveryCropHasSeeds()
     {
-        foreach (string crop in game.Services.Catalog.Crops.Keys)
+        foreach (string crop in game.Services.Catalog.Crops.Values.Where(crop => !crop.IsHybrid).Select(crop => crop.Id))
         {
             game.Services.Catalog.Items.ShouldContainKey(crop + "_seeds");
         }

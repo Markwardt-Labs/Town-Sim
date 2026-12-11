@@ -710,8 +710,8 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
         (float x, float y) = movement.Move(map, player.X, player.Y, heading.X / length * speed * seconds, dy);
         player.Moving = x != player.X || y != player.Y;
 
-        // Walking up into a door goes in.
-        if (!player.Moving && heading.Y < 0 && map.BuildingAt(new Cell((int)player.X, (int)MathF.Floor(player.Y - 0.3f + dy))) is { } building && MathF.Abs(player.X - building.Door.X - 0.5f) < 0.6f)
+        // Walking up into a door goes in. The well is no door: a coin is only tossed in on purpose.
+        if (!player.Moving && heading.Y < 0 && map.BuildingAt(new Cell((int)player.X, (int)MathF.Floor(player.Y - 0.3f + dy))) is { Id: not "well" } building && MathF.Abs(player.X - building.Door.X - 0.5f) < 0.6f)
         {
             // Once for each push, so a shut door is not tried every step.
             if (knocked.Add(player.Id))

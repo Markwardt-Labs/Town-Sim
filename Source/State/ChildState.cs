@@ -35,4 +35,14 @@ internal sealed class ChildState
     /// <returns>True for the first two weeks.</returns>
     public bool IsBaby(int day)
         => day - Born < 14;
+
+    /// <summary>Gets the age in days from which a child helps with chores.</summary>
+    [JsonIgnore]
+    public int HelpingAge => 28;
+
+    /// <summary>Gets whether they are old enough to help with chores.</summary>
+    /// <param name="day">The day today.</param>
+    /// <returns>True from <see cref="HelpingAge"/> days on.</returns>
+    public bool IsHelper(int day)
+        => day - Born >= HelpingAge;
 }

@@ -547,6 +547,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         Messages(page, state);
         Ledger(page, state);
         FieldGuide(page, state);
+        Flowers(page, state);
         Angling(page, state);
         Note(page, $"Collection {state.World.Collection.Count}/{services.Catalog.Collectibles.Count}{(state.World.Collection.Count > 0 ? ": " + string.Join(", ", state.World.Collection.Select(item => services.Catalog.Items[item].Name)) : "")}");
 
@@ -699,7 +700,8 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         {
             int days = state.World.Day - child.Born;
             string age = child.IsBaby(state.World.Day) ? "a baby in the cradle" : $"{days} days old";
-            Note(page, $"{child.Name}, your child with {services.Catalog.Villager(child.Villager)!.Name}, {age}");
+            string helping = child.IsHelper(state.World.Day) ? ". Helps with a chore the morning after anyone plays with them" : "";
+            Note(page, $"{child.Name}, your child with {services.Catalog.Villager(child.Villager)!.Name}, {age}{helping}");
         }
     }
 
@@ -742,6 +744,20 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             string where = string.Join(", ", critter.Maps.Select(place => place switch { "settlement" => "farm", "isle" => "Gull Isle", "frostpeak" => "Frostpeak", _ => place }));
             string when = $"{string.Join("/", critter.Seasons)}, {Hour(critter.From)} to {Hour(critter.Until)}";
             Entry(page, caught ? "item_" + critter.Id : "item_net", $"{(caught ? services.Catalog.Items[critter.Id].Name : "???")}: {where}; {when}");
+        }
+    }
+
+    private void Flowers(VBoxContainer page, GameState state)
+    {
+        List<CropInfo> hybrids = [.. services.Catalog.Crops.Values.Where(crop => crop.IsHybrid)];
+        Note(page, $"Cross-bred flowers {state.World.Hybrids.Count}/{hybrids.Count}", 8, new Color(1, 0.82f, 0.45f));
+        Note(page, "Two kinds of flower in bloom side by side may, overnight, bring a rarer one up on bare tilled soil beside them.");
+
+        foreach (CropInfo flower in hybrids)
+        {
+            bool raised = state.World.Hybrids.Contains(flower.Id);
+            string parents = string.Join(" beside ", flower.Parents.Select(parent => services.Catalog.Crops[parent].Name.ToLowerInvariant()));
+            Entry(page, raised ? "item_" + flower.Id : "item_flower_pot", $"{(raised ? $"{flower.Name}: {parents}" : "???")}; {string.Join("/", flower.Seasons)}");
         }
     }
 

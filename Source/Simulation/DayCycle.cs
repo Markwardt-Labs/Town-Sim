@@ -17,7 +17,7 @@ internal interface IDayCycle
 
 /// <inheritdoc />
 internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillagerLife villagers, IActions actions,
-    IRanch ranch, IMachines machines, IOrchard orchard, IFestivals festivals, IGiantCrops giants, IMerchant merchant, IPets pets, IFamily family, IOrders orders, IFarmhands farmhands, IExpeditions expeditions, ISky sky, ICompanions companions) : IDayCycle
+    IRanch ranch, IMachines machines, IOrchard orchard, IFestivals festivals, IGiantCrops giants, IMerchant merchant, IPets pets, IFamily family, IOrders orders, IFarmhands farmhands, IExpeditions expeditions, ISky sky, ICompanions companions, ICrossBreeding crosses) : IDayCycle
 {
     /// <inheritdoc />
     public void Advance(ISimContext context, bool exhausted)
@@ -75,6 +75,9 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
             giants.Sprout(context, glass);
         }
 
+        // After the crows, so that a new flower has a day before they can find it, and before the golems, which would
+        // otherwise carry off the blooms that were to seed it.
+        crosses.NewDay(context);
         // After the giants, so that a ripe patch has had its night to grow into one.
         farmhands.NewDay(context);
         Wild(context);

@@ -64,7 +64,7 @@ internal sealed class ContentIntegrityTests(Node testScene) : TestClass(testScen
     [Test]
     public void AchievementsCountKeptTotals()
     {
-        string[] kept = ["harvest", "fish", "forage", "slain", "slain_wyrm", "depth", "artisan", "animal_goods", "fruit", "requests", "sold", "giant", "geodes", "pet_days", "bugs", "insect_kinds", "offerings", "errands", "treasures", "scenes", "pages", "fish_kinds", "orders", "cleared_floors", "festivals", "masteries", "expeditions", "meals", "hoards", "slain_barrow_king", "cups", "bottles", "companions", "stand_sales", "slain_yeti"];
+        string[] kept = ["harvest", "fish", "forage", "slain", "slain_wyrm", "depth", "artisan", "animal_goods", "fruit", "requests", "sold", "giant", "geodes", "pet_days", "bugs", "insect_kinds", "offerings", "errands", "treasures", "scenes", "pages", "fish_kinds", "orders", "cleared_floors", "festivals", "masteries", "expeditions", "meals", "hoards", "slain_barrow_king", "cups", "bottles", "companions", "stand_sales", "wishes", "slain_yeti", "hybrids"];
 
         catalog.Achievements.Select(goal => goal.Id).ShouldBeUnique();
         catalog.Achievements.ShouldAllBe(goal => goal.Goal > 0 && goal.Reward > 0);
@@ -80,7 +80,7 @@ internal sealed class ContentIntegrityTests(Node testScene) : TestClass(testScen
         rings.Count().ShouldBe(7);
         rings.Except(catalog.Recipes.Select(recipe => recipe.Output)).ShouldBeEmpty();
         catalog.Fish.Where(fish => fish.Id != "old_boot").ShouldAllBe(fish => catalog.Machines.Any(recipe => recipe.Machine == "fish_smoker" && recipe.Input == fish.Id));
-        catalog.Crops.Keys.ShouldAllBe(crop => catalog.Machines.Any(recipe => recipe.Machine == "seed_maker" && recipe.Output == crop + "_seeds"));
+        catalog.Crops.Values.Where(crop => !crop.IsHybrid).Select(crop => crop.Id).ShouldAllBe(crop => catalog.Machines.Any(recipe => recipe.Machine == "seed_maker" && recipe.Output == crop + "_seeds"));
     }
 
     /// <summary>The newer projects need villagers who exist.</summary>

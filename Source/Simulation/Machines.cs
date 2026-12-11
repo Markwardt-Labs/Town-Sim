@@ -99,6 +99,13 @@ internal sealed class Machines : IMachines
                 3 => $"{takes[0]}, {takes[1]} or {takes[2]}",
                 _ => string.Join(" or ", takes),
             };
+            // A cross-bred flower is a crop all the same, so being asked to hold one would only puzzle.
+            if (machine.Item == "seed_maker" && player.Held is { } held && context.Catalog.Crops.TryGetValue(held, out CropInfo? crop) && crop.IsHybrid)
+            {
+                context.Toast(player.Id, $"A {crop.Name} gives no seed.");
+                return;
+            }
+
             context.Toast(player.Id, takes.Count == 0 ? (machine.Item == "tapper" && machine.Making is not null ? "The sap begins to drip." : idle) : $"Hold {wanted} to put in the {name}.");
             return;
         }
@@ -166,7 +173,8 @@ internal sealed class Machines : IMachines
 
     private bool Flowery(MapState map, Cell at)
         => (from y in Enumerable.Range(at.Y - 2, 5) from x in Enumerable.Range(at.X - 2, 5) select new Cell(x, y))
-            .Any(cell => map.ObjectAt(cell)?.Item is "flower_bed" or "flower_pot") || Bloom(map, at) is not null;
+            .Any(cell => map.ObjectAt(cell)?.Item is "flower_bed" or "flower_pot"
+                || map.SoilAt(cell)?.Crop is "poppy" or "aster" or "pansy" or "flame_tulip" or "dusk_sunflower" or "star_poppy" or "moon_aster") || Bloom(map, at) is not null;
 
     private string? Bloom(MapState map, Cell at)
         => (from y in Enumerable.Range(at.Y - 2, 5) from x in Enumerable.Range(at.X - 2, 5) select map.SoilAt(new Cell(x, y))?.Crop)
@@ -201,6 +209,7 @@ internal sealed class Machines : IMachines
         => machine switch
         {
             "seed_maker" => "a crop",
+            "mill" => "a grain",
             "fish_smoker" or "fish_pond" => "a fish",
             "cask" => "a wine, ale or cheese",
             "mayo_maker" => "an egg",

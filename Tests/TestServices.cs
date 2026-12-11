@@ -34,10 +34,11 @@ internal sealed class TestServices
         Neighbors = new Neighbors();
         Sunpetals = new Sunpetals(Skills);
         Farmhands = new Farmhands();
+        Crosses = new CrossBreeding();
         Sky = new Sky();
         Companions = new Companions(Movement, Combat, Machines, Skills);
         Stand = new FarmStand(Merchant);
-        Days = new DayCycle(Settlement, Combat, Villagers, Actions, Ranch, Machines, Orchard, Festivals, Giants, Merchant, Pets, Family, Orders, Farmhands, Expeditions, Sky, Companions);
+        Days = new DayCycle(Settlement, Combat, Villagers, Actions, Ranch, Machines, Orchard, Festivals, Giants, Merchant, Pets, Family, Orders, Farmhands, Expeditions, Sky, Companions, Crosses);
         Director = new DirectorActions(Settlement, Combat, Festivals, Merchant);
         Upgrade = new WorldUpgrade(Catalog, Generator);
         Scripted = new ScriptedStoryteller(Director);
@@ -63,6 +64,9 @@ internal sealed class TestServices
 
     /// <summary>Gets the harvest golems.</summary>
     public Farmhands Farmhands { get; }
+
+    /// <summary>Gets the cross-breeding of flowers.</summary>
+    public CrossBreeding Crosses { get; }
 
     /// <summary>Gets the settlement orders.</summary>
     public Orders Orders { get; }

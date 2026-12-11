@@ -26,8 +26,22 @@ internal sealed class Family : IFamily
     {
         WorldFacts world = context.State.World;
 
+        // A child who had some of a parent's time yesterday is eager to help this morning.
         foreach (ChildState child in world.Children)
         {
+            if (child.IsHelper(world.Day))
+            {
+                if (world.Day - child.Born == child.HelpingAge)
+                {
+                    context.Toast(null, $"{child.Name} is old enough to help out now.");
+                }
+
+                if (child.Played.Count > 0)
+                {
+                    Help(context, child);
+                }
+            }
+
             child.Played.Clear();
         }
 
@@ -84,6 +98,69 @@ internal sealed class Family : IFamily
         context.Toast(player.Id, child.IsBaby(context.State.World.Day) ? $"You rock {child.Name}'s cradle." : $"You play with {child.Name}.");
         context.Effect("heart", "home", child.X, child.Y - 1.2f);
         return true;
+    }
+
+    private void Help(ISimContext context, ChildState child)
+    {
+        if (!context.State.Players.TryGetValue(child.Player, out PlayerState? parent)
+            || context.Catalog.Chores.FirstOrDefault(known => known.Villager == child.Villager) is not { } chore
+            || context.Random.Next(100) >= chore.Chance)
+        {
+            return;
+        }
+
+        switch (chore.Kind)
+        {
+            case ChoreKind.Water:
+                Water(context, child, chore);
+                break;
+            case ChoreKind.Tend:
+                List<AnimalState> waiting = [.. context.State.Animals.Where(animal => !animal.Petted)];
+
+                foreach (AnimalState animal in waiting)
+                {
+                    animal.Petted = true;
+                    animal.Affection = Math.Min(200, animal.Affection + 10);
+                }
+
+                if (waiting.Count > 0)
+                {
+                    context.Toast(parent.Id, $"{child.Name} {chore.Deed}.");
+                }
+
+                break;
+            default:
+                if (chore.Money > 0)
+                {
+                    context.State.World.Money += chore.Money;
+                    context.Toast(parent.Id, $"{child.Name} {chore.Deed}: {chore.Money}g.");
+                    break;
+                }
+
+                string item = chore.Finds[context.Random.Next(chore.Finds.Count)];
+                context.Give(parent, item, chore.Count);
+                context.Toast(parent.Id, $"{child.Name} {chore.Deed}: {chore.Count} {context.Catalog.Items[item].Name}.");
+                break;
+        }
+    }
+
+    private void Water(ISimContext context, ChildState child, ChoreInfo chore)
+    {
+        List<(MapState Map, int Index)> dry = [.. context.State.Maps.Values
+            .Where(map => map.Id is "settlement" or "greenhouse")
+            .SelectMany(map => map.Soil.Where(pair => pair.Value is { Crop: not null, Watered: false }).OrderBy(pair => pair.Key).Select(pair => (map, pair.Key)))
+            .Take(chore.Count)];
+
+        foreach ((MapState map, int index) in dry)
+        {
+            map.Soil[index].Watered = true;
+            context.Touch(map, map.CellAt(index));
+        }
+
+        if (dry.Count > 0)
+        {
+            context.Toast(child.Player, $"{child.Name} {chore.Deed}.");
+        }
     }
 
     // The way in and the middle of the room, where a spouse stands, are left clear.

@@ -61,8 +61,18 @@ Star shards sell, count in the collection and make fine presents. With Ione livi
 
 ## Farming, gathering and fishing
 
-- Crops grow only on days they are watered, and die when a season begins that they do not grow in. Seasons last 28 days. Sunfruit, a summer crop of 12 days whose seeds only the caravan stall sells, makes the dearest wine and jam. Strawberries, tomatoes, peppers, blueberries, corn, eggplants, cranberries, grapes, coffee, hops and lavender keep producing.
+- Crops grow only on days they are watered, and die when a season begins that they do not grow in. Seasons last 28 days. Sunfruit, a summer crop of 12 days whose seeds only the caravan stall sells, makes the dearest wine and jam. Strawberries, tomatoes, peppers, blueberries, corn, eggplants, cranberries, grapes, coffee, hops, lavender and cucumbers keep producing. Wheat, corn, rice, oats (spring) and rye (winter) are the grains a mill grinds.
 - A three by three square of ripe, not yet picked cauliflowers, melons or pumpkins, all of one kind, has a one in ten chance each night of growing into one giant crop (one in four if all nine are fertilized), in the greenhouse too. Chop it down with an axe, a better one in fewer swings, for 15 to 21 of the crop. A building going up over one brings the whole of it up, leaving 15.
+- Flowers cross. When two certain kinds are both in bloom on tiles that share a side, there is a one in five chance each night that a rarer flower comes up, ripe, on a bare tilled tile beside either of them, one a night on the farm and one in the greenhouse at most. It has no seed, so growing the pair is the only way to get it. The journal lists those raised and the season of the rest.
+
+| Cross | Parents | Season outdoors | Sells for |
+| --- | --- | --- | --- |
+| Flame Tulip | Tulip and poppy | Spring | 220g |
+| Dusk Sunflower | Sunflower and lavender | Summer | 380g |
+| Starburst Poppy | Poppy and aster | Summer | 260g |
+| Moonlit Aster | Aster and pansy | Fall | 300g |
+
+- Crossing needs room, so leave some tilled soil bare beside the pair (outside, an empty bed may grass over overnight) and let the blooms stand: a harvest golem gathers them only after their night. Sprinklers keep the beds growing but cannot stand on the bare tile. The greenhouse crosses any pair in any season and keeps its bare beds. Crows can eat a new flower like any plant, and flowers never grow giant.
 - Fertilizer, used on tilled soil, gives a watered plant a one in three chance each night of an extra day's growth until the crop is gone. Marigold sells it and teaches the recipe.
 - Two more things work on tilled soil, also sold and taught by Marigold. Mulch leaves ground that was damp one day still damp the next as often as not. Bone meal brings an unripe crop a day further on, once for each planting.
 - A felled oak or pine sometimes drops an acorn or a pinecone. Use it on settlement grass or dirt to sow that tree, which comes up in four days, ready for a tapper or the axe.
@@ -113,7 +123,8 @@ Tamsin teaches most machines (the cask among them), Marigold the compost bin, El
 | Cheese press | Milk into cheese (large milk makes two), goat milk into goat cheese | 1 |
 | Mayonnaise churn | Eggs into mayonnaise (large eggs make two, duck eggs a finer kind, quail eggs the plain one) | 1 |
 | Loom | Wool into cloth, angora wool into angora cloth, alpaca fleece into alpaca cloth | 1 / 2 / 2 |
-| Bee house | Nothing into honey, by itself, not started in winter. Twice as much if a flower bed, flower pot or planted sunflower, tulip or lavender is within two tiles when it starts, and with one of those three flowers it is that flower's own honey, worth more but no use where plain honey is asked for (pancakes, the shrine) | 3 |
+| Mill | 3 wheat, corn, rice, oats or rye into 3 flour, cornmeal, rice flour, rolled oats or rye flour | 1 |
+| Bee house | Nothing into honey, by itself, not started in winter. Twice as much if a flower bed, flower pot or any planted flower is within two tiles when it starts, and with a sunflower, tulip or lavender it is that flower's own honey, worth more but no use where plain honey is asked for (pancakes, the shrine) | 3 |
 | Tapper | Maple syrup, by itself, with a tree (not a fruit tree) directly beside it | 4 |
 | Seed maker | A crop into two of its seeds | 1 |
 | Oil press | A truffle into truffle oil, 2 olives into olive oil | 2 |
@@ -177,16 +188,16 @@ Each player has six skills, levels 0 to 10, raised by doing and listed in the jo
 | Combat | **Lifedrinker** (each monster you fell restores 5 health) or **Scavenger** (monsters sometimes drop twice as much) |
 | Cooking | **Gourmet** (boosts from what you eat last twice as long) or **Thrifty** (one batch in five uses up nothing) |
 
-Juniper, Finn, Marigold and Hazel teach more dishes, among them ratatouille, melon sorbet and the four newest in the table below.
+Juniper, Finn, Marigold and Hazel teach more dishes, among them ratatouille, melon sorbet and the four newest in the table below. What the mill grinds is baked into oat cookies (Marigold), cornbread (Hazel), rye bread (Orrin) and poppy seed cake, honey rice cakes and yam pie (Juniper, who also teaches the cucumber sandwich).
 
-Some meals also give a boost for three game hours, one at a time, shown under the clock.
+Some meals also give a boost for three game hours, one at a time, shown under the clock. More of a boost already running never cuts it short.
 
 | Boost | Meals | Effect |
 | --- | --- | --- |
-| Speed | Berry tart, honey pancakes, fruit salad, maple candy, carrot cake, goat cheese salad, deviled quail eggs, a cup of coffee, green tea, blueberry muffin | Walk faster |
-| Might | Pumpkin pie, stuffed pepper, cheesecake, lobster dinner, garlic bread, borscht, sushi, truffle pasta, bruschetta, beet salad | Stronger weapons |
-| Angler | Fish stew, fish taco, mussel soup, grilled char, caviar toast, quail nest noodles, lemon tart, seafood paella | Easier fishing |
-| Miner | Mushroom soup, chowder, cranberry sauce, oyster stew, kale soup, rice pudding, mushroom risotto | Rocks break faster, extra ore |
+| Speed | Berry tart, honey pancakes, fruit salad, maple candy, carrot cake, goat cheese salad, deviled quail eggs, a cup of coffee, green tea, blueberry muffin, oat cookies, honey rice cakes | Walk faster |
+| Might | Pumpkin pie, stuffed pepper, cheesecake, lobster dinner, garlic bread, borscht, sushi, truffle pasta, bruschetta, beet salad, rye bread, yam pie | Stronger weapons |
+| Angler | Fish stew, fish taco, mussel soup, grilled char, caviar toast, quail nest noodles, lemon tart, seafood paella, poppy seed cake | Easier fishing |
+| Miner | Mushroom soup, chowder, cranberry sauce, oyster stew, kale soup, rice pudding, mushroom risotto, cornbread | Rocks break faster, extra ore |
 
 ## Sunpetals
 
@@ -438,13 +449,15 @@ Once Rowan has arrived, press B to build.
 | Manor | 12000g, 300 wood, 200 stone, 5 gold bars | Farmhouse | The finest home |
 | Coop | 800g, 80 wood, 40 stone | Hazel | Keeps chickens, ducks, rabbits and quails |
 | Barn | 2500g, 150 wood, 80 stone | Coop, Hazel | Keeps cows, sheep, goats, pigs and alpacas |
-| Village well | 600g, 60 stone, 20 wood | | Needed for a village |
+| Village well | 600g, 60 stone, 20 wood | | Needed for a village; takes wishes |
 | Tavern | 2000g, 160 wood, 80 stone | Well | Where villagers spend evenings and festivals |
 | Market square | 4000g, 100 wood, 100 stone, 5 iron bars | Tavern | Everything you sell is worth 15% more |
 | Greenhouse | 3000g, 120 wood, 100 stone | Marigold | Beds under glass for crops of any season |
 | Stable | 4000g, 100 wood, 5 iron bars | Hazel | A horse for every player |
 
 The greenhouse stands at the west side of the settlement. Till and water its beds as outside: rain and spouses do not reach them (sprinklers work), crows never come and tilled beds stay tilled.
+
+Once the well is dug, interact with its front to toss in 50g from the shared money and make a wish, once a day each. More often than not something good lasts the rest of the day (quicker feet, stronger blows, easier fish or softer rock, in place of any food buff), now and then a gem or nothing at all comes of it, and 20 wishes between you is an achievement.
 
 With the stable built, press H outdoors to ride, which is faster than walking, even with no energy left. You get off by pressing H again, using the held item, going indoors or to bed, or being knocked down.
 
@@ -479,7 +492,7 @@ Once Samira lives here, talk to them and choose **Trade runs** to send the wagon
 
 ## Achievements
 
-The settlement has 39 achievements for harvests, fishing, foraging, monsters, mine depth, the cave wyrm, yetis, the Barrow King, farm stand sales, machine goods, animal goods, fruit, requests, sales, giant crops, geodes, petting, insects, winning the Anglers' Cup, every message in a bottle, the shrine, errands, sunken chests, secrets heard, the founders' journal, every kind of fish, settlement orders, crawling floors cleared, festivals, skill mastery, cooking, trade runs, days spent with neighbors and buried treasure. Each pays 300g to 5000g once. The journal lists them with their progress.
+The settlement has 41 achievements for harvests, fishing, foraging, monsters, mine depth, the cave wyrm, yetis, the Barrow King, farm stand sales, machine goods, animal goods, fruit, requests, sales, giant crops, geodes, petting, insects, winning the Anglers' Cup, every message in a bottle, the shrine, errands, sunken chests, secrets heard, the founders' journal, every kind of fish, settlement orders, crawling floors cleared, festivals, skill mastery, cooking, trade runs, wishes, days spent with neighbors, cross-bred flowers and buried treasure. Each pays 300g to 5000g once. The journal lists them with their progress.
 
 ## Festivals
 
@@ -532,6 +545,24 @@ Any villager can be courted. A villager courts only one player, and a player mar
 ## Children
 
 A married couple with a farmhouse or manor may wake to a new baby, from a week after the wedding. Each couple has at most two, the second no sooner than 28 days after the first. A baby lies in a cradle for two weeks, then stands about the home, somewhere new each day. Interact to rock or play with one, once a day for each player; the child's own parent also grows closer to their spouse by it.
+
+From 28 days old a child helps out: the morning after anyone has played with them, they do a chore that takes after their villager parent, and what they bring goes to their farmer parent's pack.
+
+| Parent | Chore |
+| --- | --- |
+| Marigold | Waters up to 10 dry crops |
+| Hazel, Wren | Pets the farm animals |
+| Rowan | 8 wood |
+| Bram | 3 coal |
+| Orrin | 10 stone |
+| Sable | 8 arrows |
+| Finn | A small fish |
+| Elowen | 2 wild plants |
+| Juniper | A loaf of bread |
+| Samira | 60g to the shared money |
+| Tamsin | A copper bar, every other morning or so |
+| Cassius | A gem or old coin, one morning in four |
+| Ione | A star shard, now and then |
 
 ## The founders' journal
 

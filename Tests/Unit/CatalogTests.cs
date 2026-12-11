@@ -15,7 +15,8 @@ internal sealed class CatalogTests(Node testScene) : TestClass(testScene)
             .Concat(catalog.Enemies.Values.SelectMany(enemy => enemy.Drops.Keys))
             .Concat(catalog.Projects.SelectMany(project => project.Materials.Keys))
             .Concat(catalog.Obstacles.SelectMany(obstacle => obstacle.Materials.Keys))
-            .Concat(catalog.Crops.Keys.SelectMany(crop => (string[])[crop, crop + "_seeds"]));
+            .Concat(catalog.Crops.Keys)
+            .Concat(catalog.Crops.Values.Where(crop => !crop.IsHybrid).Select(crop => crop.Id + "_seeds"));
 
         referenced.Where(item => !catalog.Items.ContainsKey(item)).ShouldBeEmpty();
     }

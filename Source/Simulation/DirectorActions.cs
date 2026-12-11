@@ -202,6 +202,12 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
             return "That item cannot be requested.";
         }
 
+        // What only comes up by chance cannot be had to order.
+        if (context.Catalog.Crops.TryGetValue(item, out CropInfo? crop) && crop.IsHybrid)
+        {
+            return "That item cannot be requested.";
+        }
+
         if (context.State.World.Requests.Count >= 4 || context.State.World.Requests.Any(request => request.Villager == villager))
         {
             return "The board is full, or they already have a request up.";

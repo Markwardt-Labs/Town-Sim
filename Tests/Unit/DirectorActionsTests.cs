@@ -103,6 +103,7 @@ internal sealed class DirectorActionsTests(Node testScene) : TestClass(testScene
         actions.PostRequest(game.Context, "finn", "wood", 1, "x").ShouldBe("No such villager lives here.");
         actions.PostRequest(game.Context, "rowan", "hoe", 1, "x").ShouldBe("That item cannot be requested.");
         actions.PostRequest(game.Context, "rowan", "unicorn", 1, "x").ShouldBe("That item cannot be requested.");
+        actions.PostRequest(game.Context, "rowan", "moon_aster", 1, "x").ShouldBe("That item cannot be requested.");
         actions.PostRequest(game.Context, "rowan", "wood", 500, "x").ShouldBe("Posted.");
         actions.PostRequest(game.Context, "rowan", "stone", 1, "x").ShouldStartWith("The board is full");
 
