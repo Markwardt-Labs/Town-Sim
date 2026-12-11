@@ -103,7 +103,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         world.Refresh(state, session.PlayerId, session.MapRevision, seconds);
         bool busy = menu.IsOpen || self.Conversation is not null || fishing.IsPlaying;
         (Cell Cell, string Prompt) nearby = Pick(state, self, map);
-        world.Highlight(!busy && self.Held is { } held && (held is "fertilizer" or "bomb" || services.Catalog.Items[held].Kind is ItemKind.Tool or ItemKind.Seed or ItemKind.Placeable or ItemKind.Sapling)
+        world.Highlight(!busy && self.Held is { } held && (held is "fertilizer" or "mulch" or "bone_meal" or "acorn" or "pinecone" or "bomb" || services.Catalog.Items[held].Kind is ItemKind.Tool or ItemKind.Seed or ItemKind.Placeable or ItemKind.Sapling)
             ? held == "bow" && !menu.Pad ? world.MouseCell() : Ahead(self)
             : null);
         hud.Refresh(state, self, busy ? "" : nearby.Prompt);
@@ -381,6 +381,19 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             if (Prompt(state, map, cell) is { Length: > 0 } prompt)
             {
                 return (cell, "E: " + prompt);
+            }
+        }
+
+        // What is held can be handed to a friend standing where there is nothing else.
+        if (self.Held is { } handful && services.Catalog.Items[handful].Stacks)
+        {
+            foreach (Cell cell in (Cell[])[ahead, under])
+            {
+                if (state.Players.Values.FirstOrDefault(other => other != self && other.Connected && other.Map == self.Map && other.Activity != PlayerActivity.Downed
+                    && (int)MathF.Floor(other.X) == cell.X && (int)MathF.Floor(other.Y - 0.1f) == cell.Y) is { } friend)
+                {
+                    return (cell, $"E: Give {services.Catalog.Items[handful].Name.ToLowerInvariant()} to {friend.Name}");
+                }
             }
         }
 

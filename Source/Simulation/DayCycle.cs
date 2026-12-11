@@ -195,6 +195,8 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
                     soil.Crop = null;
                     soil.Days = 0;
                     soil.Fertilized = false;
+                    soil.Mulched = false;
+                    soil.Fed = false;
                 }
                 else if (soil.Watered)
                 {
@@ -215,7 +217,8 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
 
         foreach (SoilState soil in farm.Soil.Values)
         {
-            soil.Watered = rain;
+            // Mulched ground that was damp yesterday is as often as not damp still.
+            soil.Watered = rain || (soil.Mulched && soil.Watered && context.Random.Next(2) == 0);
         }
 
         foreach ((int index, MapObject sprinkler) in farm.Objects.Where(pair => pair.Value.Item is "sprinkler" or "great_sprinkler"))
@@ -264,6 +267,8 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
         eaten.Days = 0;
         eaten.Harvested = false;
         eaten.Fertilized = false;
+        eaten.Mulched = false;
+        eaten.Fed = false;
     }
 
     private void Birthdays(ISimContext context)
@@ -318,14 +323,17 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
                 if (++sapling.Age >= 4)
                 {
                     sapling.Kind = ObjectKind.Tree;
-                    sapling.Item = context.Random.Next(3) == 0 ? "tree_pine" : "tree_oak";
+                    // A sown one grows true to its seed; one that came up by itself may be either.
+                    sapling.Item = sapling.Yield == 2 || (sapling.Yield == 0 && context.Random.Next(3) == 0) ? "tree_pine" : "tree_oak";
+                    sapling.Yield = 0;
                     sapling.Health = 6;
                 }
             }
 
             bool wild = map.Id != "settlement";
             Sprout(context, map, wild ? 5 : 3, () => new MapObject { Kind = ObjectKind.Forage, Item = finds[context.Random.Next(finds.Length)], Health = 1 }, 12);
-            Sprout(context, map, wild ? 4 : 1, () => new MapObject { Kind = ObjectKind.Sapling, Item = "sapling", Health = 1 }, wild ? 400 : 200);
+            // Grown trees count against the room there is, or the woods would close over everything in a year.
+            Sprout(context, map, Math.Min(wild ? 4 : 1, Math.Max(0, map.Woodland - map.Woods)), () => new MapObject { Kind = ObjectKind.Sapling, Item = "sapling", Health = 1 }, map.Woodland);
             Sprout(context, map, wild ? 3 : 2, () => new MapObject { Kind = ObjectKind.Weed, Item = "weed", Health = 1 }, 200);
             Sprout(context, map, wild ? 3 : 2, () => new MapObject { Kind = ObjectKind.Rock, Item = "rock", Health = 2 }, 100);
             Sprout(context, map, 1, () => new MapObject { Kind = ObjectKind.DigSpot, Item = "dig_spot", Health = 1 }, 2);

@@ -75,6 +75,9 @@ internal sealed class WorldFacts
     /// <summary>Gets or sets the shrine's boons that have been won.</summary>
     public HashSet<string> Boons { get; set; } = [];
 
+    /// <summary>Gets or sets how many pages of the founders' journal have been found.</summary>
+    public int Pages { get; set; }
+
     /// <summary>Gets or sets the children of the married farmers.</summary>
     public List<ChildState> Children { get; set; } = [];
 

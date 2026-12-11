@@ -28,6 +28,9 @@ internal interface IStoryDirector : IAsyncDisposable
         public IStoryDirector Create(AiSettings settings, string folder)
         {
             StoryWorld world = new();
+
+            // The day's limits belong to the game being played, not to one left earlier in the same sitting.
+            actions.NewDay();
             return new StoryDirector(scripted, social, actions, world, storytellers.Create(world, settings, folder));
         }
     }

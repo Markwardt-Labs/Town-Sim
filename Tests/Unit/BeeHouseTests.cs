@@ -37,7 +37,10 @@ internal sealed class BeeHouseTests(Node testScene) : TestClass(testScene)
         }
 
         game.Farm.Soil[game.Farm.Index(new Cell(hive.X - 2, hive.Y + 2))] = new SoilState { Crop = "sunflower" };
-        Fill().ShouldBe(Usual() * 2);
+        Fill("sunflower_honey").ShouldBe(Usual() * 2);
+
+        game.Farm.Soil[game.Farm.Index(new Cell(hive.X - 2, hive.Y + 2))] = new SoilState { Crop = "lavender" };
+        Fill("lavender_honey").ShouldBe(Usual() * 2);
     }
 
     /// <summary>Flowers three tiles off are too far.</summary>
@@ -70,12 +73,12 @@ internal sealed class BeeHouseTests(Node testScene) : TestClass(testScene)
     private int Usual()
         => game.Services.Catalog.Machines.First(recipe => recipe.Machine == "bee_house").Count;
 
-    private int Fill()
+    private int Fill(string honey = "honey")
     {
         MapObject bees = game.Farm.ObjectAt(hive)!;
         bees.Making = null;
         game.Services.Machines.NewDay(game.Context);
-        bees.Making.ShouldBe("honey");
+        bees.Making.ShouldBe(honey);
         return bees.Yield;
     }
 }

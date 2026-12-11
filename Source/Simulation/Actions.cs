@@ -44,7 +44,7 @@ internal interface IActions
 /// <inheritdoc />
 internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing fishing, ISettlement settlement, ISocial social,
     ISkills skills, IRanch ranch, IMachines machines, IOrchard orchard, IFestivals festivals, IQuarry quarry, IBombs bombs,
-    IGiantCrops giants, IPets pets, ICritters critters, IArchery archery, IFamily family) : IActions
+    IGiantCrops giants, IPets pets, ICritters critters, IArchery archery, IFamily family, IPages pages) : IActions
 {
     /// <inheritdoc />
     public void Use(ISimContext context, PlayerState player, Cell target)
@@ -115,6 +115,15 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 break;
             case ItemKind.Special when item == "fertilizer":
                 Fertilize(context, player, map, target);
+                break;
+            case ItemKind.Special when item == "mulch":
+                Mulch(context, player, map, target);
+                break;
+            case ItemKind.Special when item == "bone_meal":
+                Nourish(context, player, map, target);
+                break;
+            case ItemKind.Special when item is "acorn" or "pinecone":
+                orchard.Sow(context, player, map, target, item);
                 break;
             case ItemKind.Special when item == "bomb":
                 bombs.Light(context, player, map, target);
@@ -188,7 +197,11 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
 
         if (map.ObjectAt(target) is not { } found)
         {
-            pets.Tend(context, player, target);
+            if (!Share(context, player, target))
+            {
+                pets.Tend(context, player, target);
+            }
+
             return;
         }
 
@@ -252,8 +265,12 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 Loot(context, player, map, target);
                 break;
             default:
-                // A pet standing on a path or beside a lamp is still there to be petted.
-                pets.Tend(context, player, target);
+                // A pet or a friend standing on a path or beside a lamp is still there to be reached.
+                if (!Share(context, player, target))
+                {
+                    pets.Tend(context, player, target);
+                }
+
                 break;
         }
     }
@@ -517,6 +534,8 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             soil.Crop = null;
             soil.Days = 0;
             soil.Fertilized = false;
+            soil.Mulched = false;
+            soil.Fed = false;
         }
 
         context.Touch(map, target);
@@ -560,6 +579,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         context.Give(player, item, 2);
         context.Toast(null, $"{player.Name} opened a chest: {money}g and {context.Catalog.Items[item].Name}!");
         context.Sound("catch", map.Id, target.X, target.Y);
+        pages.Find(context, player, 100);
     }
 
     // The spear reaches far in a line; the hammer hits everything around, slowly and at a cost.
@@ -688,6 +708,55 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         }
     }
 
+    private void Mulch(ISimContext context, PlayerState player, MapState map, Cell target)
+    {
+        if (map.SoilAt(target) is { Mulched: false } soil && player.Inventory.Remove("mulch"))
+        {
+            soil.Mulched = true;
+            context.Touch(map, target);
+            context.Sound("dig", map.Id, target.X, target.Y);
+        }
+    }
+
+    // One meal brings a planting a day on, and only one does any good.
+    private void Nourish(ISimContext context, PlayerState player, MapState map, Cell target)
+    {
+        if (map.SoilAt(target) is { Crop: not null, Fed: false } soil && !IsRipe(context, soil) && player.Inventory.Remove("bone_meal"))
+        {
+            soil.Fed = true;
+            soil.Days++;
+            context.Touch(map, target);
+            context.Sound("dig", map.Id, target.X, target.Y);
+            context.Effect("leaf", map.Id, target.X + 0.5f, target.Y + 0.4f);
+        }
+    }
+
+    // Whoever stands on an otherwise empty tile can be handed the stack held.
+    private bool Share(ISimContext context, PlayerState player, Cell target)
+    {
+        if (player.Inventory[player.Selected] is not { } stack || !context.Catalog.Items[stack.Item].Stacks
+            || context.Active.FirstOrDefault(other => other != player && other.Map == player.Map && other.Activity != PlayerActivity.Downed
+                && (int)MathF.Floor(other.X) == target.X && (int)MathF.Floor(other.Y - 0.1f) == target.Y) is not { } friend)
+        {
+            return false;
+        }
+
+        ItemInfo item = context.Catalog.Items[stack.Item];
+
+        if (!friend.Inventory.Add(item, stack.Count))
+        {
+            context.Toast(player.Id, $"{friend.Name}'s pack is full.");
+            return true;
+        }
+
+        string given = $"{item.Name}{(stack.Count > 1 ? $" x{stack.Count}" : "")}";
+        player.Inventory[player.Selected] = null;
+        context.Toast(player.Id, $"You gave {friend.Name} {given}.");
+        context.Toast(friend.Id, $"{player.Name} gave you {given}.");
+        context.Sound("gift", player.Map, friend.X, friend.Y);
+        return true;
+    }
+
     private void Dig(ISimContext context, PlayerState player, MapState map, Cell target)
     {
         map.Objects.Remove(map.Index(target));
@@ -701,6 +770,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         skills.Practice(context, player, SkillKind.Foraging, 10);
         context.Toast(player.Id, $"You dug up {context.Catalog.Items[find].Name.ToLowerInvariant()}.");
         context.Sound("dig", map.Id, target.X, target.Y);
+        pages.Find(context, player, 30);
     }
 
     private void Chop(ISimContext context, PlayerState player, MapState map, Cell target, MapObject? found, int tier)
@@ -745,6 +815,12 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 if (context.Random.Next(2) == 0)
                 {
                     context.Drop("sap", 2, map.Id, x + 0.4f, y);
+                }
+
+                // Now and then there is something to sow from it.
+                if (found.Item is "tree_oak" or "tree_pine" && context.Random.Next(100) < 20)
+                {
+                    context.Drop(found.Item == "tree_pine" ? "pinecone" : "acorn", 1, map.Id, x - 0.4f, y);
                 }
 
                 break;

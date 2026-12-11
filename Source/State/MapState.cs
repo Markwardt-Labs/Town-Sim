@@ -102,4 +102,12 @@ internal sealed class MapState
             ObjectKind.Placed => found.Item is not ("path_stone" or "torch" or "red_rug"),
             _ => true,
         };
+
+    /// <summary>Gets how many trees a map has room for before it stops seeding itself, or 0 where none come up.</summary>
+    [JsonIgnore]
+    public int Woodland => Id switch { "settlement" => 200, "forest" => 340, "river" => 100, "ruins" => 90, _ => 0 };
+
+    /// <summary>Gets how many trees and saplings stand on the map.</summary>
+    [JsonIgnore]
+    public int Woods => Objects.Values.Count(found => found.Kind is ObjectKind.Tree or ObjectKind.Sapling);
 }

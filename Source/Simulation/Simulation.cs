@@ -60,6 +60,9 @@ internal interface ISimulation
         {
             GameState state = new() { World = new WorldFacts { Seed = seed, Forecast = Weather.Sunny } };
 
+            // A new world has no overgrowth from before to cut back.
+            state.World.Count("thinned");
+
             foreach (MapState map in (MapState[])[generator.Settlement(seed), generator.Forest(seed), generator.River(seed), generator.Ruins(seed), generator.Coast(seed), generator.Highlands(seed), generator.Marsh(seed)])
             {
                 state.Maps[map.Id] = map;

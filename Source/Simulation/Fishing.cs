@@ -24,7 +24,7 @@ internal interface IFishing
 }
 
 /// <inheritdoc />
-internal sealed class Fishing(ISkills skills, IFestivals festivals) : IFishing
+internal sealed class Fishing(ISkills skills, IFestivals festivals, IPages pages) : IFishing
 {
     /// <inheritdoc />
     public bool Cast(ISimContext context, PlayerState player, Cell water)
@@ -143,6 +143,7 @@ internal sealed class Fishing(ISkills skills, IFestivals festivals) : IFishing
         context.Give(player, item, count);
         context.State.World.Count("treasures");
         context.Toast(player.Id, $"A sunken chest came up too: {context.Catalog.Items[item].Name}{(count > 1 ? $" x{count}" : "")}!");
+        pages.Find(context, player, 50);
     }
 
     private FishInfo Choose(ISimContext context, string map)

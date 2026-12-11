@@ -16,7 +16,7 @@ Each gated way (out of the settlement, from the river to the coast, and from the
 
 ## Older saves
 
-`WorldUpgrade` generates the maps afresh to take what a save lacks: named places, villagers (clearing wild growth where they will camp), the coast, highlands and marsh and the passages to them from the river and the forest, and the forest shrine with its path. Anything players placed or planted where these go is moved aside.
+`WorldUpgrade` generates the maps afresh to take what a save lacks: named places, villagers (clearing wild growth where they will camp), the coast, highlands and marsh and the passages to them from the river and the forest, and the forest shrine with its path. Anything players placed or planted where these go is moved aside. Woods that earlier versions let grow without end are cut back to the room the map has, sparing trees with something set beside them.
 
 ## Walking
 

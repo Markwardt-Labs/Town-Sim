@@ -217,7 +217,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         now.AppendJoin(',', self.Practice.Values.Select((_, index) => self.Level(self.Practice.Keys.ElementAt(index))));
         now.Append('|').AppendJoin(',', self.Perks).Append('|').Append(world.Insects.Count).Append('|').Append(world.Boons.Count);
         now.Append('|').Append(self.Hat).Append('|').Append(self.Errands.Count);
-        now.Append('|').Append(self.Tackle).Append('|').Append(self.Look).Append('|').Append(self.Map == "home").Append('|').Append(world.Children.Count);
+        now.Append('|').Append(self.Tackle).Append('|').Append(self.Look).Append('|').Append(self.Map == "home").Append('|').Append(world.Children.Count).Append('|').Append(world.Pages);
 
         // The map follows everyone as they walk.
         if (Page == MenuPage.Map)
@@ -467,6 +467,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         Skills(page, self);
         Errands(page, self);
         Household(page, state, self);
+        Founders(page, state);
         Ledger(page, state);
         FieldGuide(page, state);
         Note(page, $"Collection {state.World.Collection.Count}/{services.Catalog.Collectibles.Count}{(state.World.Collection.Count > 0 ? ": " + string.Join(", ", state.World.Collection.Select(item => services.Catalog.Items[item].Name)) : "")}");
@@ -515,7 +516,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
             Relationship? bond = self.Relationships.GetValueOrDefault(info.Id);
             string love = bond?.Status switch { RelationshipStatus.Dating => ", courting you", RelationshipStatus.Married => ", married to you", _ => other.Partner is null ? "" : ", spoken for" };
-            Entry(page, "portrait_" + info.Id, $"{info.Name} the {info.Role}: {bond?.Hearts ?? 0}/10 hearts{love}. Feeling {other.Mood}. Loves {string.Join(", ", info.Loved.Select(item => services.Catalog.Items[item].Name))}.");
+            Entry(page, "portrait_" + info.Id, $"{info.Name} the {info.Role}: {bond?.Hearts ?? 0}/10 hearts{love}{(bond?.Heard > 0 ? $", has told you {bond.Heard} of {services.Catalog.Scenes.Count(scene => scene.Villager == info.Id)} secrets" : "")}. Feeling {other.Mood}. Loves {string.Join(", ", info.Loved.Select(item => services.Catalog.Items[item].Name))}.");
         }
 
         Note(page, "Friends hand over presents at 3, 6 and 9 hearts, the next time you talk.");
@@ -607,6 +608,21 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             int days = state.World.Day - child.Born;
             string age = child.IsBaby(state.World.Day) ? "a baby in the cradle" : $"{days} days old";
             Note(page, $"{child.Name}, your child with {services.Catalog.Villager(child.Villager)!.Name}, {age}");
+        }
+    }
+
+    private void Founders(VBoxContainer page, GameState state)
+    {
+        Note(page, $"Founders' journal {state.World.Pages}/{services.Catalog.Pages.Count}", 8, new Color(1, 0.82f, 0.45f));
+
+        if (state.World.Pages == 0)
+        {
+            Note(page, "Those who came before left pages behind. Dig, open chests and fish things up to find them.");
+        }
+
+        foreach (string words in services.Catalog.Pages.Take(state.World.Pages))
+        {
+            Entry(page, "item_journal_page", words);
         }
     }
 

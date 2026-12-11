@@ -54,6 +54,12 @@ internal interface ICatalog
     /// <summary>Gets the favors villagers ask of friends.</summary>
     IReadOnlyList<ErrandInfo> Errands { get; }
 
+    /// <summary>Gets what villagers tell their friends, the lower hearts first for each.</summary>
+    IReadOnlyList<SceneInfo> Scenes { get; }
+
+    /// <summary>Gets the pages of the founders' journal, in order.</summary>
+    IReadOnlyList<string> Pages { get; }
+
     /// <summary>Gets the monster tallies that earn a present.</summary>
     IReadOnlyList<HuntInfo> Hunts { get; }
 
@@ -103,6 +109,7 @@ internal sealed class Catalog : ICatalog
             new() { Id = "coffee", Name = "Coffee", Days = 8, Regrow = 3, Seasons = [Season.Spring, Season.Summer], SeedPrice = 150, Price = 30 },
             new() { Id = "hops", Name = "Hops", Days = 8, Regrow = 2, Seasons = summer, SeedPrice = 80, Price = 40 },
             new() { Id = "tulip", Name = "Tulip", Days = 4, Seasons = spring, SeedPrice = 30, Price = 65 },
+            new() { Id = "lavender", Name = "Lavender", Days = 7, Regrow = 4, Seasons = summer, SeedPrice = 90, Price = 55 },
             new() { Id = "rice", Name = "Rice", Days = 5, Seasons = [Season.Spring, Season.Summer], SeedPrice = 35, Price = 60 },
         }.ToDictionary(crop => crop.Id);
 
@@ -489,6 +496,14 @@ internal sealed class Catalog : ICatalog
             new() { Machine = "mushroom_log", Output = "glowcap", Weight = 1, Days = 3 },
         ]);
 
+        Add("sunflower_honey", "Sunflower Honey", ItemKind.Artisan, 125, 35, 12);
+        Add("tulip_honey", "Tulip Honey", ItemKind.Artisan, 120, 35, 12);
+        Add("lavender_honey", "Lavender Honey", ItemKind.Artisan, 160, 45, 18);
+        Add("mulch", "Mulch", ItemKind.Special, 3, supply: true);
+        Add("bone_meal", "Bone Meal", ItemKind.Special, 8, supply: true);
+        Add("acorn", "Acorn", ItemKind.Special, 4, supply: true);
+        Add("pinecone", "Pinecone", ItemKind.Special, 4, supply: true);
+
         Add("spinner", "Spinner", ItemKind.Tackle, 150);
         Add("cork_bobber", "Cork Bobber", ItemKind.Tackle, 200);
         Add("treasure_hook", "Treasure Hook", ItemKind.Tackle, 300);
@@ -554,6 +569,8 @@ internal sealed class Catalog : ICatalog
             new() { Output = "compost_bin", NeedsWorkbench = true, Ingredients = Cost(("wood", 20), ("stone", 5)), Teacher = "marigold" },
             new() { Output = "mushroom_log", NeedsWorkbench = true, Ingredients = Cost(("wood", 30), ("sap", 10)), Teacher = "elowen" },
             new() { Output = "oil_press", NeedsWorkbench = true, Ingredients = Cost(("wood", 30), ("stone", 10), ("iron_bar", 1)), Teacher = "tamsin" },
+            new() { Output = "mulch", Count = 3, Ingredients = Cost(("wood", 4), ("fiber", 6)), Teacher = "marigold" },
+            new() { Output = "bone_meal", Count = 2, Ingredients = Cost(("bone", 1), ("fiber", 4)), Teacher = "marigold" },
             new() { Output = "lightning_rod", NeedsWorkbench = true, Ingredients = Cost(("iron_bar", 2), ("copper_bar", 1)), Teacher = "tamsin" },
             new() { Output = "great_sprinkler", NeedsWorkbench = true, Ingredients = Cost(("battery", 1), ("iron_bar", 2), ("gold_bar", 1)), Teacher = "tamsin" },
             new() { Output = "auto_petter", NeedsWorkbench = true, Ingredients = Cost(("battery", 3), ("iron_bar", 2), ("cloth", 1)), Teacher = "tamsin" },
@@ -717,6 +734,8 @@ internal sealed class Catalog : ICatalog
             Goal("shrine", "Devoted", "Complete every offering at the shrine", "offerings", 6, 5000),
             Goal("errands", "Trusted Friend", "Run 12 errands for neighbors", "errands", 12, 3000),
             Goal("treasure", "Treasure Hunter", "Haul up 10 sunken chests", "treasures", 10, 1000),
+            Goal("confidant", "Confidant", "Hear 12 things neighbors only tell friends", "scenes", 12, 1500),
+            Goal("founders", "Keeper of the Story", "Find every page of the founders' journal", "pages", 12, 3000),
         ];
     }
 
@@ -772,6 +791,268 @@ internal sealed class Catalog : ICatalog
     public IReadOnlyList<ErrandInfo> Errands { get; }
 
     /// <inheritdoc />
+    public IReadOnlyList<SceneInfo> Scenes { get; } =
+    [
+        new()
+        {
+            Villager = "rowan",
+            Hearts = 2,
+            Line = "You know why I carry this pencil? My mother marked my height on a doorframe with it. When we moved, I couldn't take the doorframe.",
+            Warm = "Mark the new doorframes. Start with this house.",
+            WarmReply = "...Start with this one. All right. Stand up straight, then, and don't tell anyone I got misty.",
+            Plain = "It's a good, sturdy pencil.",
+            PlainReply = "Ha. It is. Knot-free cedar. Not that anyone asked about the cedar.",
+        },
+        new()
+        {
+            Villager = "rowan",
+            Hearts = 7,
+            Line = "I built a bridge once that fell. Nobody was hurt, but I stopped building for a year. This valley is the first place that asked and didn't ask about before.",
+            Warm = "Everything you've built here is still standing.",
+            WarmReply = "So it is. I check, you know. At night. Thank you for noticing it from the other side.",
+            Plain = "What made it fall?",
+            PlainReply = "I trusted a rotten footing because I was in a hurry to be thanked. I measure twice for that now.",
+        },
+        new()
+        {
+            Villager = "marigold",
+            Hearts = 2,
+            Line = "I'll tell you a secret. I talk to the seedlings because the first ones I ever grew all died, and I thought it was because I was too quiet.",
+            Warm = "They look like they're listening now.",
+            WarmReply = "They do, don't they? The beans especially. Gossips, the lot of them.",
+            Plain = "It was probably the frost.",
+            PlainReply = "Oh, it was absolutely the frost. But you can't argue with frost, and you can talk to a bean.",
+        },
+        new()
+        {
+            Villager = "marigold",
+            Hearts = 7,
+            Line = "My family sells seed in the city by the sackload. They think this stall is a phase. Some mornings I wonder whether they're right.",
+            Warm = "A phase doesn't feed a whole valley.",
+            WarmReply = "No. No, it does not. I may write and tell them that, with a pressed leaf, to be smug.",
+            Plain = "Would you go back?",
+            PlainReply = "To a counting desk? I'd wilt in a week. I think I just wanted to hear myself say no.",
+        },
+        new()
+        {
+            Villager = "bram",
+            Hearts = 2,
+            Line = "You saw nothing. That notebook is for orders. Horseshoes. Nails. If a line in it happens to rhyme, that's coincidence.",
+            Warm = "I'd like to hear one, when you're ready.",
+            WarmReply = "...Hm. 'The iron does not love the fire, but it does not leave.' That's all you get. Get out of the heat.",
+            Plain = "Nails rhymes with pails.",
+            PlainReply = "So it does. Genius. Take your horseshoes and your wit elsewhere.",
+        },
+        new()
+        {
+            Villager = "bram",
+            Hearts = 7,
+            Line = "My teacher said a smith who writes is a smith with burnt work. I kept the writing to nights. Thirty years of nights. Nobody's read a page.",
+            Warm = "Read one at the next festival.",
+            WarmReply = "In front of people? I'd sooner shoe a boar. ...A short one, maybe. If you stand where I can see you.",
+            Plain = "Your work was never burnt.",
+            PlainReply = "No. It never was. The old goat was wrong, and it's taken me this long to say so aloud.",
+        },
+        new()
+        {
+            Villager = "sable",
+            Hearts = 2,
+            Line = "There's a fox that follows my rounds. I don't feed it. I leave things where a fox might happen to find them.",
+            Warm = "That's a kind way of not feeding it.",
+            WarmReply = "Don't put it about. A warden who coddles foxes gets asked to coddle everything.",
+            Plain = "Doesn't it go after the chickens?",
+            PlainReply = "Not these. We've an understanding, the fox and I. It's better kept than most.",
+        },
+        new()
+        {
+            Villager = "sable",
+            Hearts = 7,
+            Line = "I was a warden somewhere else before. I rang the bell late one night. I've slept lightly ever since, and I watch the treeline longer than I need to.",
+            Warm = "Let someone else watch some nights.",
+            WarmReply = "Someone else. You'd do it, wouldn't you? All right. Tuesdays. I'll try shutting my eyes on Tuesdays.",
+            Plain = "No one got past you here.",
+            PlainReply = "Not one. I count it every morning. It helps more than you'd think to hear another person count it.",
+        },
+        new()
+        {
+            Villager = "finn",
+            Hearts = 2,
+            Line = "The big one that got away? Fine. True story. There wasn't one. I was eight, I came home with nothing, and the story got my dad laughing.",
+            Warm = "Tell me the one that made him laugh.",
+            WarmReply = "So the pike was wearing a hat, right, and it had opinions about my knots. He wheezed. I've been chasing that wheeze ever since.",
+            Plain = "So they're all lies?",
+            PlainReply = "Lies! They're fish stories. Completely different thing. A lie wants something off you.",
+        },
+        new()
+        {
+            Villager = "finn",
+            Hearts = 7,
+            Line = "I hum so nobody asks what I'm thinking. Mostly it's whether I've wasted the lot of it, sitting on a bank while other people built things.",
+            Warm = "The bank is better with you on it.",
+            WarmReply = "...Huh. Nobody's ever put it that way. Sit down, then. No talking. This is the good bit.",
+            Plain = "You built the way to the coast.",
+            PlainReply = "I stood about pointing at it while you hauled the timber. Still. I did point very well.",
+        },
+        new()
+        {
+            Villager = "elowen",
+            Hearts = 2,
+            Line = "People ask where I learned the herbs. I say my grandmother. I had no grandmother. I had a long winter and a book with half its pages.",
+            Warm = "Then you wrote the other half.",
+            WarmReply = "I did. Badly, then less badly. You may be the first to guess that there is a second half and that it's mine.",
+            Plain = "Is the half a book safe to use?",
+            PlainReply = "Safer than the whole one was. The missing pages saved me from several of its worse ideas.",
+        },
+        new()
+        {
+            Villager = "elowen",
+            Hearts = 7,
+            Line = "I do not stay in places. I stayed three winters once and they began to leave things at my door and expect me to be there. It frightened me.",
+            Warm = "I'll leave things at your door anyway.",
+            WarmReply = "Will you. Then I suppose I shall have to be there to trip over them. How very inconvenient.",
+            Plain = "You're free to go whenever you like.",
+            PlainReply = "I know. It's the strangest thing: being told so, I find I would rather not.",
+        },
+        new()
+        {
+            Villager = "juniper",
+            Hearts = 2,
+            Line = "I remember everybody's order because I can't remember my own father's face. So I hang on to faces now. All of them. With soup.",
+            Warm = "Hang on to mine, then.",
+            WarmReply = "Oh, don't. Don't, I've onions on and I'll blame them. Two eggs, soft, extra bread. Got you.",
+            Plain = "Did you keep a picture of him?",
+            PlainReply = "One, and he's squinting. I talk to the squint. It's better than nothing and it never sends anything back to the kitchen.",
+        },
+        new()
+        {
+            Villager = "juniper",
+            Hearts = 7,
+            Line = "The first tavern I ran went under. I fed too many people for nothing. I tell myself I've learned, and then I look at my slate.",
+            Warm = "A full room is worth some bad debts.",
+            WarmReply = "Isn't it? Isn't it just? I'm having that painted over the door. In small letters, or they'll all take advantage.",
+            Plain = "Let me look at the slate with you.",
+            PlainReply = "You'd do sums for me? Nobody's offered sums. I may cry. I'm going to cry. Bring a pencil.",
+        },
+        new()
+        {
+            Villager = "cassius",
+            Hearts = 2,
+            Line = "I have written to the academy forty one times about this valley. They have replied once, to ask me to stop.",
+            Warm = "Read the next one to me instead.",
+            WarmReply = "To you? You would sit through it? There is a preamble. There are, I should warn you, footnotes to the preamble.",
+            Plain = "Maybe forty one is plenty.",
+            PlainReply = "Perhaps. But the shrine alone merits a forty second. I shall make it very short. Nine pages.",
+        },
+        new()
+        {
+            Villager = "cassius",
+            Hearts = 7,
+            Line = "I came here because there was nobody left in the city who would notice I had gone. I have been proven correct. That is the one theory I regret.",
+            Warm = "Someone here would notice within the hour.",
+            WarmReply = "Within the hour. I should like that to be true. I find I cannot immediately think of a way to disprove it.",
+            Plain = "Their loss, then.",
+            PlainReply = "A generous reading of the evidence. I shall accept it, and cite you.",
+        },
+        new()
+        {
+            Villager = "hazel",
+            Hearts = 2,
+            Line = "Don't laugh. The first hen I ever named, I named Supper, because my uncle said I mustn't get attached. She died of old age at nine.",
+            Warm = "Supper had a very good life.",
+            WarmReply = "She had the best! Slept in a boot. Oh no, I've snorted. You made me snort.",
+            Plain = "Your uncle must have been cross.",
+            PlainReply = "Furious. He ate beans for a month to make a point. The point was lost on Supper.",
+        },
+        new()
+        {
+            Villager = "hazel",
+            Hearts = 7,
+            Line = "I act like losing one doesn't sink me. It does. Every time. I get up before dawn after because if I lie there I won't get up at all.",
+            Warm = "Wake me too, next time.",
+            WarmReply = "You'd come out in the dark to look at an empty straw bed with me? ...All right. Bring something hot.",
+            Plain = "That's why they're all so well kept.",
+            PlainReply = "I suppose it is. You can't keep them forever. You can keep them well. That bit I can do.",
+        },
+        new()
+        {
+            Villager = "tamsin",
+            Hearts = 2,
+            Line = "So the workshop that exploded. Technically two workshops. The second was somebody else's, and they were very understanding for people with no eyebrows.",
+            Warm = "What were you trying to make?",
+            WarmReply = "A clock that wound itself! It did! Once! For about four seconds, and then very enthusiastically outwards.",
+            Plain = "Should I stand further back?",
+            PlainReply = "Yes. Always. Good instinct. Most people only learn it the once.",
+        },
+        new()
+        {
+            Villager = "tamsin",
+            Hearts = 7,
+            Line = "My guild took my mark away. Said I was careless. I check every seam three times now and I still hear them when something hisses.",
+            Warm = "I'd trust your machines in my own house.",
+            WarmReply = "You do, though. You actually do, there's a keg of mine by your door. I hadn't, hm. Excuse me. Dust. Very large dust.",
+            Plain = "Was it careless?",
+            PlainReply = "Once. Yes. It's the honest answer and it's why there are three checks. Four on Sundays.",
+        },
+        new()
+        {
+            Villager = "wren",
+            Hearts = 2,
+            Line = "Treats in every pocket, you noticed. Started as a bribe. I was scared stiff of dogs until I was twelve.",
+            Warm = "And now they follow you everywhere.",
+            WarmReply = "Everywhere. Into the bath. HA! It turns out most things that bark are only asking.",
+            Plain = "What changed?",
+            PlainReply = "An old hound sat on my foot for an hour and wouldn't shift. Hard to stay frightened of something that heavy and that bored.",
+        },
+        new()
+        {
+            Villager = "wren",
+            Hearts = 7,
+            Line = "People are harder for me. A dog tells you where you stand. With people I laugh loud so nobody sees I haven't worked it out.",
+            Warm = "You stand well with me. There, told you.",
+            WarmReply = "Plainly said, like a good dog. HA! No, that was nice. I'm going to keep that one.",
+            Plain = "Most of us haven't worked it out either.",
+            PlainReply = "Is that so? Look at everyone, bluffing. That's a great comfort. Biscuit? No, it's a people biscuit.",
+        },
+        new()
+        {
+            Villager = "orrin",
+            Hearts = 2,
+            Line = "Why do I tap them? A wall told me it would fall, once. I was too busy to listen. So now I ask every stone how it's keeping.",
+            Warm = "What does this one say?",
+            WarmReply = "This one? Says it's been here ten thousand years and you're standing on its good side. Sensible rock.",
+            Plain = "Stones don't talk.",
+            PlainReply = "Course not. Neither does a sick cow, and you'd still do well to hear it.",
+        },
+        new()
+        {
+            Villager = "orrin",
+            Hearts = 7,
+            Line = "Old mountain saying: a man who cuts stone all his life builds everybody's house but one. Made that one up this morning. It's still true.",
+            Warm = "Then let's build you one worth the name.",
+            WarmReply = "Let's, is it? Been a long time since anybody said let's to me. I've a stone put by. A good one.",
+            Plain = "You have a house here.",
+            PlainReply = "So I do. Four walls and people who knock. Hm. I'll have to make up a new saying.",
+        },
+    ];
+
+    /// <inheritdoc />
+    public IReadOnlyList<string> Pages { get; } =
+    [
+        "Day the first. Eight of us, two carts and a goat. The river is clean and the soil is black. We have agreed to call it Fernhollow, over the goat's objections.",
+        "The first roof is up. Ours is a poor roof. It rained indoors tonight and we sang about it.",
+        "We have found an old shrine in the forest, older than any of us have names for. We left it bread. In the morning the beans had doubled.",
+        "The bridge is finished. The carpenter wept and says it was sawdust.",
+        "The stone folk of the eastern ruins had a guardian, and it still walks. We have grown thorns across the way and agreed never to be curious.",
+        "There is a boardwalk laid through the marsh now. Mind the toads. Mind them very much.",
+        "The mine goes deeper than we meant it to. Something large turns over down there at night, below the fifteenth ladder.",
+        "A white fish as long as an oar lives in the ruin pools. Three of us have seen it. None of us has been believed.",
+        "The rockfall took the way to the highlands. Old Ness says the hot spring up there cured her knees. Her knees disagree.",
+        "A hard winter. The mill failed. Two families have gone back down the road and taken the goat.",
+        "There are three of us left. We are too few to hold the paths, and the paths are closing over.",
+        "I am the last, and I am going in spring. Whoever reads this: the soil is good, the river is clean. Please stay.",
+    ];
+
+    /// <inheritdoc />
     public IReadOnlyList<HuntInfo> Hunts { get; } =
     [
         new() { Enemy = "slime", Goal = 40, Gift = "slime_cap" },
@@ -825,8 +1106,8 @@ internal sealed class Catalog : ICatalog
                 Backstory = "Youngest of nine from an orchard family, travelling with a cart of seeds to find soil of her own.",
                 Offers = "Seeds, farming know-how, bouquets, sprinklers and scarecrows.",
                 ArrivalHint = "Harvest 4 crops to show the soil here is good.",
-                Loved = ["cauliflower", "strawberry", "pumpkin", "melon"], Liked = ["daffodil", "parsnip", "blueberry", "salad", "cherry", "ladybug", "jam_strawberry", "honey", "sunflower", "carrot", "tulip"], Disliked = ["stone", "coal", "bone"],
-                Stock = [Sells("parsnip_seeds", 20), Sells("potato_seeds", 45), Sells("cauliflower_seeds", 80), Sells("strawberry_seeds", 100), Sells("tomato_seeds", 60), Sells("blueberry_seeds", 90), Sells("wheat_seeds", 15), Sells("corn_seeds", 100), Sells("pumpkin_seeds", 100), Sells("winterroot_seeds", 40), Sells("radish_seeds", 30), Sells("garlic_seeds", 40), Sells("carrot_seeds", 25), Sells("sunflower_seeds", 110), Sells("onion_seeds", 40), Sells("beet_seeds", 55), Sells("kale_seeds", 60), Sells("melon_seeds", 90), Sells("pepper_seeds", 50), Sells("eggplant_seeds", 45), Sells("cranberry_seeds", 120), Sells("grape_seeds", 90), Sells("frost_cabbage_seeds", 70), Sells("fertilizer", 20), Sells("cherry_sapling", 800), Sells("peach_sapling", 1100), Sells("orange_sapling", 900, 2), Sells("apple_sapling", 900), Sells("apricot_sapling", 850), Sells("plum_sapling", 900), Sells("pomegranate_sapling", 1400, 2), Sells("bouquet", 200), Sells("net", 150), Sells("potted_fern", 90), Sells("coffee_seeds", 150), Sells("hops_seeds", 80), Sells("tulip_seeds", 30), Sells("rice_seeds", 35)],
+                Loved = ["cauliflower", "strawberry", "pumpkin", "melon"], Liked = ["daffodil", "parsnip", "blueberry", "salad", "cherry", "ladybug", "jam_strawberry", "honey", "sunflower", "carrot", "tulip", "sunflower_honey", "tulip_honey"], Disliked = ["stone", "coal", "bone"],
+                Stock = [Sells("parsnip_seeds", 20), Sells("potato_seeds", 45), Sells("cauliflower_seeds", 80), Sells("strawberry_seeds", 100), Sells("tomato_seeds", 60), Sells("blueberry_seeds", 90), Sells("wheat_seeds", 15), Sells("corn_seeds", 100), Sells("pumpkin_seeds", 100), Sells("winterroot_seeds", 40), Sells("radish_seeds", 30), Sells("garlic_seeds", 40), Sells("carrot_seeds", 25), Sells("sunflower_seeds", 110), Sells("onion_seeds", 40), Sells("beet_seeds", 55), Sells("kale_seeds", 60), Sells("melon_seeds", 90), Sells("pepper_seeds", 50), Sells("eggplant_seeds", 45), Sells("cranberry_seeds", 120), Sells("grape_seeds", 90), Sells("frost_cabbage_seeds", 70), Sells("fertilizer", 20), Sells("cherry_sapling", 800), Sells("peach_sapling", 1100), Sells("orange_sapling", 900, 2), Sells("apple_sapling", 900), Sells("apricot_sapling", 850), Sells("plum_sapling", 900), Sells("pomegranate_sapling", 1400, 2), Sells("bouquet", 200), Sells("net", 150), Sells("potted_fern", 90), Sells("coffee_seeds", 150), Sells("hops_seeds", 80), Sells("tulip_seeds", 30), Sells("rice_seeds", 35), Sells("lavender_seeds", 90), Sells("mulch", 15), Sells("bone_meal", 60)],
                 Lines = ["Did you water them today? They can tell, you know.", "I named your parsnips. I hope that is all right.", "Rain is just the sky doing my chores for me.", "One day this whole valley will smell like strawberries."],
                 BirthSeason = Season.Spring,
                 BirthDay = 8,
@@ -881,7 +1162,7 @@ internal sealed class Catalog : ICatalog
                 Backstory = "Raised by a hermit healer, she is searching for the glowcap grove her teacher spoke of while dying.",
                 Offers = "Potions, healing and foraging wisdom.",
                 ArrivalHint = "With the forest open, forage 8 wild things.",
-                Loved = ["glowcap", "snow_flower", "wisp_dust"], Liked = ["mint_herb", "wild_mushroom", "daffodil", "blackberry", "honey", "hazelnut", "coral", "edelweiss", "garlic", "firefly", "lotus", "bog_myrtle", "damselfly"], Disliked = ["boar_hide", "coal", "bat_wing"],
+                Loved = ["glowcap", "snow_flower", "wisp_dust"], Liked = ["mint_herb", "wild_mushroom", "daffodil", "blackberry", "honey", "hazelnut", "coral", "edelweiss", "garlic", "firefly", "lotus", "bog_myrtle", "damselfly", "lavender", "lavender_honey"], Disliked = ["boar_hide", "coal", "bat_wing"],
                 Stock = [Sells("health_potion", 120), Sells("energy_tonic", 120), Sells("mint_herb", 70)],
                 Lines = ["You smell of mine dust. Chew some mint.", "The forest gives to those who do not grab.", "I was just listening to the moss.", "Rest is also medicine. I prescribe it."],
                 BirthSeason = Season.Spring,

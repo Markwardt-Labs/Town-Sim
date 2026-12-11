@@ -52,6 +52,12 @@ internal sealed class Social : ISocial
         }
 
         Present(context, player, villager);
+
+        if (Confide(context, player, villager))
+        {
+            return;
+        }
+
         player.Conversation = new Conversation { Villager = villager };
         Ask(context, player, "", null);
     }
@@ -61,6 +67,11 @@ internal sealed class Social : ISocial
     {
         if (player.Conversation is { Thinking: false } && said.Trim().Length > 0)
         {
+            if (Answer(context, player, said.Trim()))
+            {
+                return;
+            }
+
             Ask(context, player, said.Trim()[..Math.Min(said.Trim().Length, 200)], null);
         }
     }
@@ -207,6 +218,56 @@ internal sealed class Social : ISocial
         context.Effect("heart", player.Map, state.X, state.Y - 1.4f);
         player.Conversation = new Conversation { Villager = state.Id };
         Ask(context, player, "", item);
+    }
+
+    // Something a friend has been waiting to say comes before any small talk, one at a time and each only once.
+    private bool Confide(ISimContext context, PlayerState player, string villager)
+    {
+        Relationship bond = player.Relationship(villager);
+
+        if (context.Catalog.Scenes.Where(scene => scene.Villager == villager).ElementAtOrDefault(bond.Heard) is not { } scene || bond.Hearts < scene.Hearts)
+        {
+            return false;
+        }
+
+        bond.Heard++;
+        context.State.World.Count("scenes");
+        context.State.Villagers[villager].Remember($"Day {context.State.World.Day}: told {player.Name} something private: \"{(scene.Line.Length > 100 ? scene.Line[..100] : scene.Line)}\"");
+        player.Conversation = new Conversation { Villager = villager, Line = scene.Line, Choices = [scene.Warm, scene.Plain], Scene = scene.Hearts, Turns = 1, Ticket = context.State.World.NextId++ };
+        return true;
+    }
+
+    // The two answers to a confidence have their own replies; anything else typed is ordinary talk.
+    private bool Answer(ISimContext context, PlayerState player, string said)
+    {
+        Conversation talk = player.Conversation!;
+
+        if (talk.Scene == 0)
+        {
+            return false;
+        }
+
+        SceneInfo scene = context.Catalog.Scenes.First(known => known.Villager == talk.Villager && known.Hearts == talk.Scene);
+        talk.Scene = 0;
+
+        if (said != scene.Warm && said != scene.Plain)
+        {
+            return false;
+        }
+
+        bool warm = said == scene.Warm;
+        talk.Line = warm ? scene.WarmReply : scene.PlainReply;
+        talk.Choices = [];
+        talk.Turns++;
+        talk.Ticket = context.State.World.NextId++;
+        Befriend(player, talk.Villager, warm ? 60 : 20);
+
+        if (warm)
+        {
+            context.Effect("heart", player.Map, player.X, player.Y - 1.4f);
+        }
+
+        return true;
     }
 
     private void Ask(ISimContext context, PlayerState player, string said, string? gift)

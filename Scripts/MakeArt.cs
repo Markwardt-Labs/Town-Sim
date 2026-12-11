@@ -436,6 +436,7 @@ static partial class Art
         Wardrobe();
         Marsh();
         Newcomers();
+        Pantry();
         Directory.CreateDirectory(folder);
         Pack(folder);
         Png.Save(Path.Combine(folder, "Icon.png"), Icon());
@@ -12803,5 +12804,214 @@ static partial class Art
         StoneFruit();
         Gadgets();
         MonsterHats();
+    }
+}
+
+static partial class Art
+{
+    private static Canvas LavenderCrop(int stage)
+    {
+        if (stage == 0)
+        {
+            return Crop("lavender", 0);
+        }
+
+        Canvas c = New(16, 16);
+        Ramp sage = new("3c6450", "649474", "a0c498");
+        if (stage == 1)
+        {
+            c.Line(8, 10, 8, 14, sage.Mid).Line(7, 14, 5, 10, sage.Mid).Line(9, 14, 11, 10, sage.Mid);
+            c.Line(7, 14, 3, 12, sage.Dark).Line(9, 14, 13, 12, sage.Dark);
+            c.Px(8, 9, sage.Light).Px(5, 9, sage.Light).Px(11, 9, sage.Light).Px(3, 11, sage.Light);
+            return c.Outline(0.6f);
+        }
+
+        bool ripe = stage == 3;
+        (int X, int Y)[] spikes = [(3, 6), (6, 3), (9, 2), (12, 4), (14, 8)];
+        foreach ((int x, int y) in spikes)
+        {
+            c.Line(8 + ((x - 8) / 3), 13, x, y + 2, sage.Mid);
+        }
+
+        c.Ball(5, 12.5f, 3.5f, 2.5f, sage).Ball(11, 12.5f, 3.5f, 2.5f, sage).Ball(8, 12, 3.5f, 3, sage);
+        c.Line(4, 13, 6, 10, sage.Light).Line(12, 13, 10, 10, sage.Dark).Line(8, 13, 8, 10, sage.Light);
+        foreach ((int x, int y) in spikes)
+        {
+            if (ripe)
+            {
+                c.Px(x, y - 1, "d8bcf4").Px(x, y, "a878dc").Px(x - 1, y + 1, "bd8ade").Px(x, y + 1, "8c54b6");
+                c.Px(x, y + 2, "a878dc").Px(x + 1, y + 2, "5a3280").Px(x - 1, y + 3, "8c54b6").Px(x, y + 3, "5a3280");
+            }
+            else
+            {
+                c.Px(x, y, "c8d8b0").Px(x, y + 1, "a898bc").Px(x, y + 2, sage.Light);
+            }
+        }
+
+        return c.Outline(0.6f);
+    }
+
+    private static void FlowerHoneys()
+    {
+        // A tall straight jar with a leaf green lid and a sunflower label.
+        Item("sunflower_honey", With(('1', "ffd838"), ('2', "f0a814"), ('3', "b86c10")),
+            "..............",
+            "....GGGGGg....",
+            "....gggggf....",
+            "...cEEEEEEc...",
+            "...E111122c...",
+            "...E1yYy22c...",
+            "...EyYlYy2c...",
+            "...EYlllY2c...",
+            "...EyYlYy3c...",
+            "...E1yYy23c...",
+            "...E122223c...",
+            "...E223333c...",
+            "....cccccc....",
+            "..............");
+
+        // A squat round pot of rosy honey under a pink cloth cover tied with twine.
+        Item("tulip_honey", With(('1', "f8908c"), ('2', "dc5468"), ('3', "a03054")),
+            "..............",
+            "....JJJJJj....",
+            "...JJEJJJJj...",
+            "..JjJjJjJjJj..",
+            "....aaaaaz....",
+            "...cE1111ec...",
+            "..eE111112ec..",
+            ".eE11eeee22ec.",
+            ".eE1erereee3c.",
+            ".eE1errree23c.",
+            ".ee12ergee33c.",
+            "..ee222333ec..",
+            "...cccccccc...",
+            "..............");
+
+        // A narrow necked flask of violet honey, corked, with a sprig of lavender on its label.
+        Item("lavender_honey", With(('1', "c498e8"), ('2', "9460c4"), ('3', "603890")),
+            "......Ww......",
+            "......wv......",
+            ".....eEEc.....",
+            "......E1c.....",
+            ".....hhhhi....",
+            "....E1112c....",
+            "...E111112c...",
+            "..E11eeee22c..",
+            "..E1eeHheee2c.",
+            "..E1eehHeee3c.",
+            "..E12eegee33c.",
+            "...E22ege33c..",
+            "....cccccc....",
+            "..............");
+    }
+
+    private static void SoilFeed()
+    {
+        // A burlap sack, rolled open at the top and heaped with bark chips.
+        Drawn("mulch", c =>
+        {
+            Ramp burlap = new("8c6c44", "bc9860", "dcc088");
+            Ramp bark = new("4c2c24", "7c4a2c", "ac744c");
+            Part(c, l => l.Poly(burlap.Mid, (3, 6), (13, 6), (15, 12), (14, 15), (2, 15), (1, 12)).Line(3, 7, 2, 13, burlap.Light).Line(13, 8, 13, 14, burlap.Dark).Rect(3, 14, 11, 1, burlap.Dark), 0.6f);
+            foreach ((float x, float y) in new[] { (5.5f, 4.5f), (10.5f, 4.5f), (8f, 3f), (8f, 5.5f) })
+            {
+                Part(c, l => l.Ball(x, y, 2.6f, 2, bark), 0.5f);
+            }
+
+            Part(c, l => l.Rect(2, 6, 12, 2, burlap.Light).Rect(2, 7, 12, 1, burlap.Mid), 0.55f);
+            c.Rect(5, 9, 6, 5, "f2e4c0").Line(6, 12, 8, 10, bark.Mid).Line(8, 12, 9, 11, bark.Dark).Px(7, 12, bark.Light).Px(9, 10, bark.Light);
+        });
+
+        // A drawstring pouch of pale cloth marked with a bone.
+        Drawn("bone_meal", c =>
+        {
+            Ramp cloth = new("a8907c", "d8c4a4", "f4e8cc");
+            Part(c, l => l.Poly(cloth.Mid, (4, 2), (12, 2), (10, 5), (6, 5)).Line(5, 2, 7, 4, cloth.Light).Line(11, 2, 9, 4, cloth.Dark), 0.6f);
+            Part(c, l => l.Ball(8, 10, 6.5f, 5.3f, cloth), 0.65f);
+            Part(c, l => l.Rect(5, 4, 6, 2, "a85c38").Px(11, 6, "a85c38").Px(12, 7, "a85c38"), 0.5f);
+            c.Stamp(4, 7, With(('1', "6c4448")),
+                ".....11.",
+                ".....111",
+                "....11..",
+                "...11...",
+                "..11....",
+                "111.....",
+                ".11.....");
+        });
+    }
+
+    private static void TreeLitter()
+    {
+        Drawn("acorn", c =>
+        {
+            Ramp nut = new("8c5424", "c8843c", "f0b868");
+            Ramp cap = new("503024", "845434", "b48454");
+            Part(c, l => l.Ball(8, 9.5f, 4.5f, 5, nut).Rect(7, 14, 2, 1, nut.Dark), 0.65f);
+            Part(c, l =>
+            {
+                l.Ellipse(8, 6, 5.5f, 3.2f, cap.Mid).Line(4, 5, 7, 3, cap.Light).Rect(3, 7, 10, 1, cap.Dark);
+                foreach ((int x, int y) in new[] { (6, 5), (9, 4), (11, 6), (8, 6), (4, 6) })
+                {
+                    l.Px(x, y, cap.Dark).Px(x + 1, y - 1, cap.Light);
+                }
+            }, 0.65f);
+            c.Line(8, 2, 9, 1, "6c4424").Px(8, 3, "6c4424");
+        });
+
+        // Rows of pale tipped scales, narrowing toward the top.
+        Drawn("pinecone", c =>
+        {
+            Ramp core = new("3c2018", "6c4028", "94603a");
+            c.Rect(7, 1, 2, 2, "6c4424").Ellipse(8, 9, 5, 6.5f, core.Dark);
+            foreach ((int y, int[] xs) in new (int, int[])[] { (3, [7]), (5, [5, 9]), (7, [3, 7, 11]), (9, [4, 8, 10]), (11, [4, 7, 10]), (13, [6, 8]) })
+            {
+                foreach (int x in xs)
+                {
+                    c.Px(x, y, "e8bc84").Px(x + 1, y, "cc9c64").Px(x, y + 1, core.Light).Px(x + 1, y + 1, core.Mid);
+                }
+            }
+        });
+    }
+
+    private static void JournalPage()
+        => Drawn("journal_page", c =>
+        {
+            Ramp parchment = new("b89460", "e4cc94", "f8ecc4");
+            c.Poly(parchment.Mid, (3, 2), (5, 1), (7, 2), (10, 1), (13, 3), (12, 6), (14, 8), (13, 12), (14, 14), (11, 13), (9, 15), (6, 14), (3, 15), (3, 11), (2, 9), (3, 6));
+            c.Line(4, 3, 4, 12, parchment.Light).Line(5, 2, 6, 2, parchment.Light).Line(12, 9, 12, 12, parchment.Dark).Line(5, 13, 10, 13, parchment.Dark);
+            Rgba ink = "6c4c3c";
+            c.Rect(5, 4, 3, 1, ink).Rect(9, 4, 2, 1, ink).Rect(5, 6, 5, 1, ink).Rect(5, 8, 2, 1, ink).Rect(8, 8, 3, 1, ink).Rect(5, 10, 4, 1, ink);
+            c.Px(10, 11, "a8483c").Px(11, 11, "a8483c").Px(10, 12, "a8483c");
+            c.Px(11, 2, parchment.Dark).Px(11, 3, parchment.Light).Px(12, 3, parchment.Light);
+        });
+
+    private static void Pantry()
+    {
+        for (int stage = 0; stage < 4; stage++)
+        {
+            Add($"crop_lavender_{stage}", LavenderCrop(stage));
+        }
+
+        Drawn("lavender", c =>
+        {
+            Ramp stem = new("3c6450", "649474", "a0c498");
+            c.Line(4, 14, 11, 7, stem.Mid).Line(7, 14, 8, 7, stem.Light).Line(10, 14, 5, 8, stem.Dark);
+            foreach ((int x, int y, int lean) in new[] { (3, 2, 1), (8, 1, 0), (13, 3, -1) })
+            {
+                // Separate florets climbing each stalk.
+                for (int k = 0; k < 4; k++)
+                {
+                    int fx = x + (lean * k / 2);
+                    c.Px(fx, y + (k * 2), "d8bcf4").Px(fx - 1, y + (k * 2) + 1, "a878dc").Px(fx, y + (k * 2) + 1, "8c54b6").Px(fx + 1, y + (k * 2), "5a3280");
+                }
+            }
+
+            c.Rect(6, 11, 4, 2, "d8ae74").Px(6, 11, "f2d6a2").Px(10, 13, "a67a4e");
+        });
+        SeedPacket("lavender", ["H..H..", "hH.hH.", "ih.ih.", ".g.g..", "..gg..", "..g..."]);
+        FlowerHoneys();
+        SoilFeed();
+        TreeLitter();
+        JournalPage();
     }
 }

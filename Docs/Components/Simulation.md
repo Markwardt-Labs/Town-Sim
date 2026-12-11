@@ -48,6 +48,10 @@ Machines, animals and fruit trees all work in whole days: state records progress
 
 Skills are practice points per player; the level is derived, and each rule that benefits reads it. A meal's boost is a kind and an end minute, cleared overnight.
 
+What a villager tells only friends is authored, and takes the place of the storyteller's turn in that talk: the relationship counts how many have been told, so each is heard once, and the villager is given a memory of having told it so that later talk can build on it.
+
+Saplings come up on the settlement, forest, river and ruins only while the map has room: grown trees count against that room along with saplings (`MapState.Woodland`), since capping saplings alone let the woods close over every path within a year.
+
 Children are kept with the world, not the couple's relationship, because everyone in the home sees them. The day a couple wed is a world total, and a marriage older than that record counts from the next dawn. Their places in the home are chosen at each day turn and do not move in between, so they cost nothing to keep in step.
 
 A lightning rod is a machine that only a dawn can start: emptying it during a storm must not fill it again.

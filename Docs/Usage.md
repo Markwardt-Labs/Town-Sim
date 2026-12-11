@@ -48,9 +48,11 @@ The hoe, watering can, axe, pickaxe and war hammer use energy. Restore energy an
 
 ## Farming, gathering and fishing
 
-- Crops grow only on days they are watered, and die when a season begins that they do not grow in. Seasons last 28 days. Strawberries, tomatoes, peppers, blueberries, corn, eggplants, cranberries, grapes, coffee and hops keep producing.
+- Crops grow only on days they are watered, and die when a season begins that they do not grow in. Seasons last 28 days. Strawberries, tomatoes, peppers, blueberries, corn, eggplants, cranberries, grapes, coffee, hops and lavender keep producing.
 - A three by three square of ripe, not yet picked cauliflowers, melons or pumpkins, all of one kind, has a one in ten chance each night of growing into one giant crop (one in four if all nine are fertilized), in the greenhouse too. Chop it down with an axe, a better one in fewer swings, for 15 to 21 of the crop. A building going up over one brings the whole of it up, leaving 15.
 - Fertilizer, used on tilled soil, gives a watered plant a one in three chance each night of an extra day's growth until the crop is gone. Marigold sells it and teaches the recipe.
+- Two more things work on tilled soil, also sold and taught by Marigold. Mulch leaves ground that was damp one day still damp the next as often as not. Bone meal brings an unripe crop a day further on, once for each planting.
+- A felled oak or pine sometimes drops an acorn or a pinecone. Use it on settlement grass or dirt to sow that tree, which comes up in four days, ready for a tapper or the axe.
 - Axe: trees give wood and sap, bushes give fiber and (outside winter) blackberries. Pickaxe: rocks give stone, ore and coal. Swinging any tool but the rod, net and bow cuts weeds for fiber. The axe or pickaxe also picks placed things back up.
 - Patches of disturbed ground outdoors can be dug with the hoe, mostly for relics, otherwise amethyst, topaz, ore or coal.
 - Sell by holding an item at the shipping bin beside your home, which takes the whole stack, or through a villager's shop. Money is shared.
@@ -90,7 +92,7 @@ Tamsin teaches most machines, Marigold the compost bin, Elowen the mushroom log 
 | Cheese press | Milk into cheese (large milk makes two), goat milk into goat cheese | 1 |
 | Mayonnaise churn | Eggs into mayonnaise (large eggs make two, duck eggs a finer kind) | 1 |
 | Loom | Wool into cloth, angora wool into angora cloth | 1 / 2 |
-| Bee house | Nothing into honey, by itself, not started in winter. Twice as much if a flower bed, flower pot or growing sunflower is within two tiles when it starts | 3 |
+| Bee house | Nothing into honey, by itself, not started in winter. Twice as much if a flower bed, flower pot or planted sunflower, tulip or lavender is within two tiles when it starts, and with one of those three flowers it is that flower's own honey, worth more but no use where plain honey is asked for (pancakes, the shrine) | 3 |
 | Tapper | Maple syrup, by itself, with a tree (not a fruit tree) directly beside it | 4 |
 | Seed maker | A crop into two of its seeds | 1 |
 | Oil press | A truffle into truffle oil | 2 |
@@ -217,6 +219,8 @@ A villager is noticed on the first morning after their condition is met and move
 | Wren, kennel keeper | Fall 11 | Hazel lives here and 5 animal goods have been collected | A dog and a cat, hay and hay bales, signposts, health potions, borscht |
 | Orrin, stonemason | Winter 16 | Bram lives here and floor 8 of the mine has been reached | The highlands, geode cracking and geodes, stone, iron ore, stone paths, bombs, banners, kale soup and grilled char |
 
+At 2 and at 7 hearts a villager has something to tell you that they only tell friends, the next time you talk. Of the two answers offered, one means more to them than the other; typing something else just carries on the talk. The journal counts what each has told you.
+
 Talk to a villager to chat, ask what they need, or type anything. **Browse wares** opens their shop. Some goods appear only in a village or town. You can walk into a villager's home before 21:00, or at any hour once they are a close friend.
 
 ## Errands
@@ -293,7 +297,7 @@ With Cassius here, his shop takes gems and relics for the settlement's collectio
 
 ## Achievements
 
-The settlement has 23 achievements for harvests, fishing, foraging, monsters, mine depth, the cave wyrm, machine goods, animal goods, fruit, requests, sales, giant crops, geodes, petting, insects, the shrine, errands and sunken chests. Each pays 300g to 5000g once. The journal lists them with their progress.
+The settlement has 25 achievements for harvests, fishing, foraging, monsters, mine depth, the cave wyrm, machine goods, animal goods, fruit, requests, sales, giant crops, geodes, petting, insects, the shrine, errands, sunken chests, secrets heard and the founders' journal. Each pays 300g to 5000g once. The journal lists them with their progress.
 
 ## Festivals
 
@@ -330,9 +334,15 @@ Any villager can be courted. A villager courts only one player, and a player mar
 
 A married couple with a farmhouse or manor may wake to a new baby, from a week after the wedding. Each couple has at most two, the second no sooner than 28 days after the first. A baby lies in a cradle for two weeks, then stands about the home, somewhere new each day. Interact to rock or play with one, once a day for each player; the child's own parent also grows closer to their spouse by it.
 
+## The founders' journal
+
+Those who first settled the valley left 12 pages behind, found in order: sometimes when digging disturbed ground or hauling up a sunken chest, and always in a treasure chest. They are shared, and read in the journal.
+
 ## Playing together
 
 The host runs and saves the game, and up to 7 friends join (8 players in all). Progress, money, the home, projects, pets, shrine boons, the field guide, the wardens' tallies and the mailbox are shared. Each player has their own inventory, energy, health, skills, friendships and errands.
+
+To hand something to a friend, hold it and interact with them where there is nothing else to do. The whole stack goes to them; tools and hats cannot be passed this way.
 
 1. The host starts or continues a settlement with **Let friends join** on. The pause screen (Esc) lists the host's network addresses.
 2. A friend enters an address under **Join a friend**, such as `192.168.1.20`, and presses **Join**.

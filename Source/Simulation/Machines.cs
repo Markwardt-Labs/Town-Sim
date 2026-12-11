@@ -155,12 +155,22 @@ internal sealed class Machines : IMachines
             {
                 machine.Yield *= 2;
             }
+
+            // And a field of one flower gives the honey its own taste.
+            if (machine.Item == "bee_house" && Bloom(map, at) is { } flower)
+            {
+                machine.Making = flower + "_honey";
+            }
         }
     }
 
     private bool Flowery(MapState map, Cell at)
         => (from y in Enumerable.Range(at.Y - 2, 5) from x in Enumerable.Range(at.X - 2, 5) select new Cell(x, y))
-            .Any(cell => map.ObjectAt(cell)?.Item is "flower_bed" or "flower_pot" || map.SoilAt(cell)?.Crop == "sunflower");
+            .Any(cell => map.ObjectAt(cell)?.Item is "flower_bed" or "flower_pot") || Bloom(map, at) is not null;
+
+    private string? Bloom(MapState map, Cell at)
+        => (from y in Enumerable.Range(at.Y - 2, 5) from x in Enumerable.Range(at.X - 2, 5) select map.SoilAt(new Cell(x, y))?.Crop)
+            .FirstOrDefault(crop => crop is "sunflower" or "tulip" or "lavender");
 
     // Where one input can give several things, as a pot's bait does, one is drawn by weight.
     private MachineRecipe Pick(ISimContext context, MachineRecipe first)

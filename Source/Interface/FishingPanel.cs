@@ -83,7 +83,7 @@ internal sealed partial class FishingPanel : Control
         DrawColoredPolygon([new Vector2(origin.X + 11, fish), new Vector2(origin.X + 17, fish - 4), new Vector2(origin.X + 17, fish + 4)], new Color(1, 0.65f, 0.25f));
         DrawRect(new Rect2(origin + new Vector2(22, 0), new Vector2(6, height)), new Color(0.1f, 0.07f, 0.07f));
         DrawRect(new Rect2(origin + new Vector2(22, height * (1 - game.Progress)), new Vector2(6, height * game.Progress)), Colors.Gold);
-        DrawString(GetThemeDefaultFont(), origin + new Vector2(-30, height + 12), "Hold Space to reel", HorizontalAlignment.Center, 80, 7);
+        DrawString(GetThemeDefaultFont(), origin + new Vector2(-30, height + 12), "Hold Space or X to reel", HorizontalAlignment.Center, 80, 7);
         DrawString(GetThemeDefaultFont(), origin + new Vector2(-30, -5), grace > 0 ? "A bite!" : "", HorizontalAlignment.Center, 80, 8, Colors.Yellow);
     }
 }

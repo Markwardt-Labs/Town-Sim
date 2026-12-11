@@ -11,6 +11,14 @@ internal interface IOrchard
     /// <param name="sapling">The sapling item.</param>
     void Plant(ISimContext context, PlayerState player, MapState map, Cell target, string sapling);
 
+    /// <summary>Sows the seed of a wild tree, which comes up where fiber and sap are close to hand.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="player">The sower.</param>
+    /// <param name="map">The map.</param>
+    /// <param name="target">The tile.</param>
+    /// <param name="seed">An acorn or a pinecone.</param>
+    void Sow(ISimContext context, PlayerState player, MapState map, Cell target, string seed);
+
     /// <summary>Picks the fruit hanging on a tree.</summary>
     /// <param name="context">The game.</param>
     /// <param name="player">The player.</param>
@@ -50,6 +58,21 @@ internal sealed class Orchard(ISkills skills) : IOrchard
 
         player.Inventory.Remove(sapling);
         map.Objects[map.Index(target)] = new MapObject { Kind = ObjectKind.FruitTree, Item = sapling[..^"_sapling".Length], Health = 6 };
+        context.Touch(map, target);
+        context.Sound("dig", map.Id, target.X, target.Y);
+    }
+
+    /// <inheritdoc />
+    public void Sow(ISimContext context, PlayerState player, MapState map, Cell target, string seed)
+    {
+        if (map.Id != "settlement" || map.GroundAt(target) is not (Ground.Grass or Ground.Dirt) || map.ObjectAt(target) is not null || map.SoilAt(target) is not null || map.BuildingAt(target) is not null
+            || context.Active.Any(other => other.Map == map.Id && other.Stands(target)) || !player.Inventory.Remove(seed))
+        {
+            return;
+        }
+
+        // What it will grow into is kept on the sapling until it does.
+        map.Objects[map.Index(target)] = new MapObject { Kind = ObjectKind.Sapling, Item = "sapling", Health = 1, Yield = seed == "pinecone" ? 2 : 1 };
         context.Touch(map, target);
         context.Sound("dig", map.Id, target.X, target.Y);
     }

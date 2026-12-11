@@ -17,4 +17,10 @@ internal sealed class SoilState
 
     /// <summary>Gets or sets whether fertilizer was worked in.</summary>
     public bool Fertilized { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether mulch holds the water in.</summary>
+    public bool Mulched { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether this planting has had its bone meal.</summary>
+    public bool Fed { get; set; }
 }

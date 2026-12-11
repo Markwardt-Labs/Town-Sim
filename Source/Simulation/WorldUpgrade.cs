@@ -50,12 +50,42 @@ internal sealed class WorldUpgrade(ICatalog catalog, IMapGenerator generator) : 
             Drain(state);
         }
 
+        Thin(state);
+
         // Reeds once stood solid, and could seal a corner of the marsh off for good.
         foreach (MapObject reeds in state.Maps["marsh"].Objects.Values.Where(found => found is { Kind: ObjectKind.Scenery, Item: "reeds" }))
         {
             reeds.Kind = ObjectKind.Weed;
         }
     }
+
+    // Woods that were left to seed themselves without end are cut back, sparing any tree something was put beside.
+    private void Thin(GameState state)
+    {
+        // Done once, so that trees the players sow afterwards are theirs to keep.
+        if (state.World.Total("thinned") > 0)
+        {
+            return;
+        }
+
+        state.World.Count("thinned");
+
+        foreach (MapState map in state.Maps.Values.Where(map => map.Woodland > 0 && map.Woods > map.Woodland + 60))
+        {
+            Random random = new(state.World.Seed);
+            List<int> wild = [.. map.Objects.Where(pair => pair.Value.Kind == ObjectKind.Tree && !Tended(map, map.CellAt(pair.Key))).Select(pair => pair.Key).Order()];
+
+            for (int excess = map.Woods - map.Woodland; excess > 0 && wild.Count > 0; excess--)
+            {
+                int chosen = random.Next(wild.Count);
+                map.Objects.Remove(wild[chosen]);
+                wild.RemoveAt(chosen);
+            }
+        }
+    }
+
+    private bool Tended(MapState map, Cell at)
+        => ((Cell[])[new(at.X - 1, at.Y), new(at.X + 1, at.Y), new(at.X, at.Y - 1), new(at.X, at.Y + 1)]).Any(cell => map.ObjectAt(cell)?.Kind == ObjectKind.Placed);
 
     // The way south from the forest did not exist yet.
     private void Drain(GameState state)

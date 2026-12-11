@@ -15,6 +15,9 @@ internal sealed class Conversation
     /// <summary>Gets or sets a value indicating whether the villager is still thinking.</summary>
     public bool Thinking { get; set; }
 
+    /// <summary>Gets or sets the hearts of the confidence being told and waiting for an answer, or 0.</summary>
+    public int Scene { get; set; }
+
     /// <summary>Gets or sets the exchanges so far.</summary>
     public int Turns { get; set; }
 

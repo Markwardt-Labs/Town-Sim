@@ -14,7 +14,8 @@ internal sealed class TestServices
         Orchard = new Orchard(Skills);
         Festivals = new Festivals(Social);
         Museum = new Museum(Social);
-        Fishing = new Fishing(Skills, Festivals);
+        Pages = new Pages();
+        Fishing = new Fishing(Skills, Festivals, Pages);
         Giants = new GiantCrops(Skills);
         Pets = new Pets(Movement, Combat, Generator);
         Critters = new Critters(Skills);
@@ -22,7 +23,7 @@ internal sealed class TestServices
         Shrine = new Shrine(Skills);
         Errands = new Errands(Social);
         Family = new Family();
-        Actions = new Actions(Generator, Combat, Fishing, Settlement, Social, Skills, Ranch, Machines, Orchard, Festivals, Quarry, Bombs, Giants, Pets, Critters, Archery, Family);
+        Actions = new Actions(Generator, Combat, Fishing, Settlement, Social, Skills, Ranch, Machines, Orchard, Festivals, Quarry, Bombs, Giants, Pets, Critters, Archery, Family, Pages);
         Villagers = new VillagerLife(Pathfinder, Actions);
         Days = new DayCycle(Settlement, Combat, Villagers, Actions, Ranch, Machines, Orchard, Festivals, Giants, Merchant, Pets, Family);
         Director = new DirectorActions(Settlement, Combat, Festivals, Merchant);
@@ -113,6 +114,9 @@ internal sealed class TestServices
 
     /// <summary>Gets progression.</summary>
     public Settlement Settlement { get; }
+
+    /// <summary>Gets the founders' pages.</summary>
+    public Pages Pages { get; }
 
     /// <summary>Gets the children.</summary>
     public Family Family { get; }
