@@ -41,4 +41,7 @@ internal enum SimEventKind
 
     /// <summary>The player opens the shrine's offerings.</summary>
     OpenShrine,
+
+    /// <summary>A gesture over a player's head: Text is the player and Value which gesture.</summary>
+    Emote,
 }

@@ -435,6 +435,7 @@ static partial class Art
         Keepsakes();
         Wardrobe();
         Marsh();
+        Newcomers();
         Directory.CreateDirectory(folder);
         Pack(folder);
         Png.Save(Path.Combine(folder, "Icon.png"), Icon());
@@ -2520,6 +2521,10 @@ static partial class Art
         new("player1", "f6cca4", "e8b440", "2c5878", "3c78c8", "5c4c48", "4c3438", "spiky"),
         new("player2", "c88c60", "362430", "3a2434", "4c9c48", "7c6444", "50343c", "pony") { Woman = true },
         new("player3", "f6cca8", "c46048", "4c2c58", "8c58b4", "3c3c60", "5c3c48", "bob") { Woman = true },
+        new("player4", "945c3c", "2c2028", "30202c", "e8842c", "44604c", "4c342c", "cropped"),
+        new("player5", "e8b484", "dcd8ec", "30584c", "ece4d4", "74404c", "38283c", "swept"),
+        new("player6", "fad8bc", "34346c", "385478", "e45c8c", "584878", "703848", "long") { Woman = true },
+        new("player7", "b47850", "482820", "38241c", "f0cc40", "3c6c94", "644030", "curly") { Woman = true },
         new("rowan", "e8ac80", "6c4028", "3a2434", "b8483c", "4c5878", "5c3828", "rowan") { Broad = true },
         new("marigold", "f6c49c", "e2742c", "2c6038", "f2d884", "4c8c4c", "7c4c30", "marigold") { Woman = true },
         new("bram", "d8966c", "2c222c", "2c1c28", "8c8490", "4c4450", "3c2c34", "bald") { Broad = true },
@@ -2908,6 +2913,12 @@ static partial class Art
                 }
 
                 break;
+            case "player4":
+            case "player5":
+            case "player6":
+            case "player7":
+                NewcomerOutfit(c, p, pal, view, top);
+                break;
         }
     }
 
@@ -3013,6 +3024,10 @@ static partial class Art
                 break;
             case "orrin":
                 MasonHead(c, pal, view, top);
+                break;
+            case "player4":
+            case "player7":
+                NewcomerHead(c, p, pal, view, top);
                 break;
         }
     }
@@ -3202,6 +3217,12 @@ static partial class Art
             case "orrin":
                 MasonShoulders(c);
                 break;
+            case "player4":
+            case "player5":
+            case "player6":
+            case "player7":
+                NewcomerShoulders(c, p, shirt);
+                break;
         }
     }
 
@@ -3264,6 +3285,8 @@ static partial class Art
             case "player1":
             case "tamsin":
             case "wren":
+            case "player5":
+            case "player7":
                 c.Rect(20, 29, 9, 1, ink).Rect(21, 30, 7, 2, "8c3044").Rect(22, 30, 5, 1, "fbf6ee").Rect(22, 31, 5, 1, "e8707c");
                 break;
             case "marigold":
@@ -3271,6 +3294,7 @@ static partial class Art
             case "hazel":
             case "player2":
             case "player0":
+            case "player6":
                 c.Px(20, 29, lip).Rect(21, 30, 7, 1, lip).Px(28, 29, lip).Rect(23, 31, 3, 1, skin.Dark);
                 break;
             case "player3":
@@ -3442,6 +3466,10 @@ static partial class Art
                 break;
             case "orrin":
                 MasonPortrait(c);
+                break;
+            case "player4":
+            case "player7":
+                NewcomerPortrait(c, p, hair);
                 break;
         }
     }
@@ -6263,7 +6291,7 @@ static partial class Art
             ".....ppppp....",
             "..............");
 
-        foreach ((string fruit, string color) in new[] { ("apple", "dc3834"), ("cherry", "d01c48"), ("peach", "f89878"), ("orange", "f8941c") })
+        foreach ((string fruit, string color) in new[] { ("apple", "dc3834"), ("cherry", "d01c48"), ("peach", "f89878"), ("orange", "f8941c"), ("apricot", "f8a838"), ("plum", "7c48b0"), ("pomegranate", "b81c34") })
         {
             Item($"{fruit}_sapling", Tinted(color),
                 "......GG......",
@@ -6526,6 +6554,7 @@ static partial class Art
         {
             ("apple", "e09c2c"), ("cherry", "a81438"), ("peach", "f8906c"), ("orange", "f87c14"), ("strawberry", "f04470"),
             ("blueberry", "4c64cc"), ("cranberry", "d42c2c"), ("grape", "8038a8"), ("melon", "8cc840"), ("blackberry", "4c2860"),
+            ("apricot", "f4a434"), ("plum", "6c3494"), ("pomegranate", "8c1430"),
         })
         {
             Item($"wine_{fruit}", Tinted(color), wine);
@@ -12043,5 +12072,736 @@ static partial class Art
         MarshCrops();
         MarshDishes();
         MarshMachines();
+    }
+}
+
+// Newer player looks, the children, emotes, fishing tackle, stone fruit, farm gadgets and monster hats.
+static partial class Art
+{
+    private static void NewcomerOutfit(Canvas c, Person p, Dictionary<char, Rgba> pal, int view, int top)
+    {
+        switch (p.Id)
+        {
+            case "player4":
+                // A cream chest stripe and a canvas belt.
+                c.Rect(view == 1 ? 5 : 4, 16 + top, view == 1 ? 6 : 8, 1, "f8e4b4");
+                c.Rect(view == 1 ? 5 : 4, 18 + top, view == 1 ? 6 : 8, 1, "7c5434");
+                break;
+            case "player5":
+                // An open navy vest.
+                Ramp vest = Ramp.Of("3c4878");
+                if (view == 0)
+                {
+                    c.Rect(4, 14 + top, 2, 4, vest.Mid).Rect(10, 14 + top, 2, 4, vest.Mid).Rect(4, 14 + top, 1, 4, vest.Light).Px(6, 17 + top, vest.Mid).Px(9, 17 + top, vest.Mid);
+                }
+                else if (view == 1)
+                {
+                    c.Rect(6, 14 + top, 4, 4, vest.Mid).Rect(9, 14 + top, 1, 4, vest.Dark);
+                    c.Line(7, 14 + top, 7, 17 + top, pal['T']).Rect(7, 17 + top, 2, 2, pal['S']);
+                }
+                else
+                {
+                    c.Rect(4, 14 + top, 8, 4, vest.Mid).Rect(4, 14 + top, 1, 4, vest.Light).Rect(11, 14 + top, 1, 4, vest.Dark);
+                }
+
+                break;
+            case "player6":
+                // A flared skirt in the shirt's color with a pale hem.
+                for (int y = 18 + top; y <= 20; y++)
+                {
+                    int flare = y >= 20 ? 1 : 0;
+                    int left = view == 1 ? 5 - flare : 4 - flare;
+                    int right = view == 1 ? 10 + flare : 11 + flare;
+                    for (int x = left; x <= right; x++)
+                    {
+                        c.Px(x, y, y == 20 ? "f8d8e4" : x == left ? pal['U'] : x >= right - 1 ? pal['t'] : pal['T']);
+                    }
+                }
+
+                c.Rect(view == 1 ? 5 : 4, 17 + top, view == 1 ? 6 : 8, 1, "7c3458");
+                if (view != 1)
+                {
+                    c.Rect(2, 17 + top, 2, 1, pal['S']).Rect(12, 17 + top, 2, 1, pal['S']);
+                }
+                else
+                {
+                    c.Rect(7, 17 + top, 2, 1, pal['S']);
+                }
+
+                break;
+            case "player7":
+                // A red sash and denim bib straps.
+                c.Rect(view == 1 ? 5 : 4, 18 + top, view == 1 ? 6 : 8, 1, "d83c48");
+                if (view == 0)
+                {
+                    c.Rect(5, 14 + top, 1, 4, pal['P']).Rect(10, 14 + top, 1, 4, pal['P']).Rect(6, 16 + top, 4, 2, pal['P']);
+                }
+                else if (view == 2)
+                {
+                    c.Line(5, 14 + top, 10, 17 + top, pal['P']).Line(10, 14 + top, 5, 17 + top, pal['P']);
+                }
+
+                break;
+        }
+    }
+
+    private static void NewcomerHead(Canvas c, Person p, Dictionary<char, Rgba> pal, int view, int top)
+    {
+        if (p.Id == "player4")
+        {
+            // A short boxed beard.
+            Rgba beard = "2c2028";
+            if (view == 0)
+            {
+                c.Px(3, 10 + top, beard).Px(12, 10 + top, beard).Rect(4, 11 + top, 3, 1, beard).Rect(9, 11 + top, 3, 1, beard).Rect(5, 12 + top, 6, 1, beard);
+            }
+            else if (view == 1)
+            {
+                c.Px(8, 10 + top, beard).Rect(5, 11 + top, 4, 1, beard).Rect(5, 12 + top, 5, 1, beard);
+            }
+
+            return;
+        }
+
+        // A red hair band across the curls.
+        for (int x = 0; x < 16; x++)
+        {
+            if (c.Solid(x, 6 + top))
+            {
+                c.Px(x, 6 + top, x < 6 ? "f4706c" : "d83c48");
+            }
+        }
+    }
+
+    private static void NewcomerShoulders(Canvas c, Person p, Ramp shirt)
+    {
+        switch (p.Id)
+        {
+            case "player4":
+                Part(c, l => l.Rect(9, 43, 30, 3, "f8e4b4").Rect(9, 45, 30, 1, "d8bc88"), 0.4f);
+                break;
+            case "player5":
+                Part(c, l => l.Poly("3c4878", (10, 40), (19, 36), (22, 48), (6, 48)).Poly("3c4878", (38, 40), (29, 36), (26, 48), (42, 48)).Line(19, 37, 22, 47, "6874ac").Line(29, 37, 26, 47, "242c54").Px(22, 44, "e8c860"), 0.6f);
+                break;
+            case "player6":
+                Part(c, l => l.Line(17, 37, 24, 43, "f8d8e4").Line(31, 37, 24, 43, "f8d8e4").Line(17, 38, 24, 44, "f8d8e4").Line(31, 38, 24, 44, "f8d8e4").Ball(24, 45, 2.2f, 2.2f, "f0c040"), 0.55f);
+                break;
+            case "player7":
+                Part(c, l => l.Rect(15, 38, 3, 10, "3c6c94").Rect(30, 38, 3, 10, "3c6c94").Rect(15, 43, 18, 5, "3c6c94").Rect(15, 43, 18, 1, "6c9cc4").Px(16, 43, "fce478").Px(31, 43, "fce478"), 0.6f);
+                break;
+        }
+    }
+
+    private static void NewcomerPortrait(Canvas c, Person p, Ramp hair)
+    {
+        if (p.Id == "player4")
+        {
+            Ramp beard = new("1c1420", "2c2028", "54404c");
+            Part(c, l => l.Poly(beard.Mid, (13, 24), (16, 30), (20, 28), (24, 27), (28, 28), (32, 30), (35, 24), (35, 31), (31, 35), (27, 37), (21, 37), (17, 35), (13, 31)).Rect(20, 30, 8, 1, "7c3438").Rect(22, 31, 4, 1, "b86068").Line(18, 33, 19, 34, beard.Light), 0.5f);
+            return;
+        }
+
+        Part(c, l => l.Poly("d83c48", (9, 15), (14, 10), (24, 8), (34, 10), (39, 15), (38, 18), (33, 14), (24, 12), (15, 14), (10, 18)).Line(13, 12, 24, 9, "f4706c"), 0.6f);
+        Part(c, l => l.Ellipse(11, 30, 1.8f, 2.2f, "f0c040").Ellipse(37, 30, 1.8f, 2.2f, "f0c040"), 0.6f);
+    }
+
+    // The same sheet as an adult's, with a smaller body standing on the same baseline (about 15px tall).
+    private static Canvas ChildFrame(Person p, int view, int frame)
+    {
+        Dictionary<char, Rgba> pal = PersonPalette(p);
+        Canvas c = New(16, 24);
+        bool step = frame is 1 or 3;
+        int top = step ? 9 : 8;
+        bool girl = p.Woman;
+
+        // Legs.
+        if (view != 1)
+        {
+            if (!step)
+            {
+                c.Stamp(0, 20, pal, "....PPP..PPp....", "....BBB..BBb....", "...bBBB..BBBb...");
+            }
+            else
+            {
+                Canvas legs = New(16, 24).Stamp(0, 21, pal, "....BBB..PPP....", "...bBBB..BBBb...");
+                c.Blit(frame == 1 ? legs : legs.Flip(), 0, 0);
+                if (frame == 1)
+                {
+                    c.Clear(10, 22);
+                    c.Clear(11, 22);
+                    c.Clear(12, 22);
+                    c.Clear(13, 22);
+                }
+                else
+                {
+                    c.Clear(2, 22);
+                    c.Clear(3, 22);
+                    c.Clear(4, 22);
+                    c.Clear(5, 22);
+                }
+            }
+        }
+        else if (!step)
+        {
+            c.Stamp(0, 20, pal, "......PPPp......", "......BBBb......", ".....BBBBb......");
+        }
+        else if (frame == 1)
+        {
+            c.Stamp(0, 21, pal, "....PPP..pp.....", "...BBB....bb....");
+        }
+        else
+        {
+            c.Stamp(0, 21, pal, "....ppp..PP.....", "...bbb....BB....");
+        }
+
+        // Torso and arms.
+        int torso = top + 8;
+        if (view != 1)
+        {
+            c.Stamp(0, torso, pal, "....UTTssTTt....", "...UtTTTTTTtt...", "...StTTTTTTtS...", "....PPPPPPPP....");
+            if (step)
+            {
+                int x = frame == 1 ? 12 : 3;
+                c.Px(x, torso + 2, pal['t']).Px(x, torso + 1, pal['S']);
+            }
+        }
+        else
+        {
+            c.Stamp(0, torso, pal, "......TTTt......", ".....UTTTTt.....", ".....UTTTTt.....", ".....PPPPPP.....");
+            int swing = frame == 1 ? 1 : frame == 3 ? -1 : 0;
+            c.Line(7, torso + 1, 7 + swing, torso + 2, pal['t']).Px(7 + swing, torso + 2, pal['S']);
+        }
+
+        if (girl)
+        {
+            // A little dress over bare knees.
+            for (int y = torso + 3; y <= 20; y++)
+            {
+                int flare = y == 20 ? 1 : 0;
+                int left = view == 1 ? 5 - flare : 4 - flare;
+                int right = view == 1 ? 10 + flare : 11 + flare;
+                for (int x = left; x <= right; x++)
+                {
+                    c.Px(x, y, x == left ? pal['U'] : x >= right - 1 ? pal['t'] : pal['T']);
+                }
+            }
+
+            if (view == 0)
+            {
+                c.Rect(6, torso + 1, 4, 1, "fff4e4");
+            }
+        }
+
+        // Head, large for the body.
+        string[] head = view switch
+        {
+            0 => girl
+                ?
+                [
+                    "......HHHH......", "....HHhhHHHH....", "...HHhHHHHHHH...", "...HHHHHSHHHH...",
+                    "...HSSSSSSSSH...", "...HSESSSSESH...", "...SrESSSSErS...", "....SSSmmSSS....",
+                ]
+                :
+                [
+                    "......HHHH.H....", "....HHhhHHHH....", "...HHhHHHHHHH...", "...HHSHHSSHHH...",
+                    "...HSSSSSSSSH...", "...sSESSSSESs...", "...SrESSSSErS...", "....SSSmmSSS....",
+                ],
+            1 =>
+            [
+                "......HHHH......", "....HHhhHHHH....", "...HhhHHHHHHH...", "...HHSSHHHHHH...",
+                "...SSSSSSHHHH...", "...SESSSSsHHH...", "..SSESSSSsHH....", "....mSSSSSS.....",
+            ],
+            _ =>
+            [
+                "......HHHH......", "....HHhhHHHH....", "...HHhHHHHHHH...", "...HHHHHHHHHH...",
+                "...HHHHHHHHHH...", "...dHHHHHHHHd...", "...SdHHHHHHdS...", "....SSddddSS....",
+            ],
+        };
+        c.Stamp(0, top, pal, head);
+        if (girl)
+        {
+            // Pigtails tied with yellow ribbons.
+            Dictionary<char, Rgba> tails = With(('H', pal['H']), ('d', pal['d']), ('y', "fcd848"));
+            if (view == 1)
+            {
+                c.Stamp(11, top + 3, tails, "y..", "HH.", "HHH", ".HH", ".d.");
+            }
+            else
+            {
+                c.Stamp(1, top + 3, tails, ".y", "HH", "HH", "Hd", "d.");
+                c.Stamp(13, top + 3, tails, "y.", "HH", "HH", "dH", ".d");
+            }
+        }
+
+        return c.Outline(0.76f);
+    }
+
+    private static void Children()
+    {
+        Person boy = new("child0", "f4c096", "9c5c2c", "3a2434", "4c9c48", "4c5878", "5c3828", "child");
+        Person girl = new("child1", "d89c74", "5c3024", "30202c", "e0545c", "d89c74", "7c3c40", "child") { Woman = true };
+        foreach (Person p in new[] { boy, girl })
+        {
+            Canvas sheet = New(64, 96);
+            for (int frame = 0; frame < 4; frame++)
+            {
+                Canvas side = ChildFrame(p, 1, frame);
+                sheet.Blit(ChildFrame(p, 0, frame), frame * 16, 0);
+                sheet.Blit(side, frame * 16, 24);
+                sheet.Blit(side.Flip(), frame * 16, 48);
+                sheet.Blit(ChildFrame(p, 2, frame), frame * 16, 72);
+            }
+
+            Add($"char_{p.Id}", sheet);
+        }
+
+        Canvas cradle = New(16, 16);
+
+        // Rockers, then the hooded box with the baby tucked in.
+        Part(cradle, l => l.Rect(2, 14, 12, 1, Wood.Mid).Px(1, 13, Wood.Light).Px(14, 13, Wood.Mid).Rect(3, 12, 2, 2, Wood.Dark).Rect(11, 12, 2, 2, Wood.Dark));
+        Part(cradle, l => l.Rect(2, 4, 3, 5, Wood.Mid).Rect(3, 2, 3, 2, Wood.Mid).Rect(2, 4, 1, 5, Wood.Light).Rect(3, 2, 3, 1, Wood.Light));
+        Part(cradle, l => l.Ellipse(10, 8, 4, 2.6f, "8cc4ec").Line(8, 7, 11, 9, "d8f0fc").Px(12, 7, "5c94c4"));
+        Part(cradle, l => l.Ball(5.5f, 7, 2.5f, 2.5f, new Ramp("d89478", "f6c4a0", "ffe4cc")));
+        cradle.Px(5, 7, "3a2434").Px(6, 5, "a86434").Px(5, 5, "a86434");
+        Part(cradle, l => l.Box(2, 9, 12, 4, PaleWood).Rect(2, 8, 2, 1, PaleWood.Light).Rect(12, 8, 2, 1, PaleWood.Mid));
+        cradle.Rect(5, 10, 1, 2, Wood.Mid).Rect(8, 10, 1, 2, Wood.Mid).Rect(11, 10, 1, 2, Wood.Mid);
+        Add("child_baby", cradle);
+    }
+
+    // A speech bubble with a tail at the bottom; the picture sits inside the 10 by 8 white area.
+    private static void Emote(string name, Dictionary<char, Rgba> palette, params string[] rows)
+    {
+        Canvas c = New(14, 14);
+        c.Rect(2, 1, 10, 10, "fcf8f0").Rect(1, 2, 12, 8, "fcf8f0").Rect(5, 11, 3, 1, "fcf8f0").Px(5, 12, "fcf8f0");
+        c.Rect(2, 10, 10, 1, "dcd0d8").Px(12, 9, "dcd0d8");
+        c.Outline(0.85f);
+        c.Stamp(2, 2, palette, rows);
+        Add($"emote_{name}", c);
+    }
+
+    private static void Emotes()
+    {
+        Dictionary<char, Rgba> hand = With(('1', "f6c098"), ('2', "d88c68"), ('3', "5c2c34"), ('4', "5090d0"));
+        Emote("wave", hand,
+            "....3.3...",
+            ".4.313133.",
+            "4..3131313",
+            ".4.3111113",
+            "..33111113",
+            "..31111123",
+            "...311123.",
+            "....3333..");
+        Emote("heart", With(('1', "7c1c34"), ('2', "e83c54"), ('3', "ffb4bc")),
+            "..........",
+            ".11...11..",
+            "1321.1221.",
+            "1322122221",
+            "1222222221",
+            ".12222221.",
+            "..122221..",
+            "....11....");
+        Emote("laugh", With(('1', "3a2434"), ('2', "f8cc38"), ('3', "d89420"), ('4', "e8586c"), ('5', "fff0a0")),
+            "..333333..",
+            ".35522222.",
+            "3512222123",
+            "3121221213",
+            "3222222223",
+            "3211111123",
+            ".32144123.",
+            "..333333..");
+        Emote("alarm", With(('1', "8c1c28"), ('2', "e83c3c"), ('3', "ff9c80")),
+            "....11....",
+            "...1321...",
+            "...1321...",
+            "...1221...",
+            "....11....",
+            "..........",
+            "....32....",
+            "....22....");
+    }
+
+    private static void Tackle()
+    {
+        Drawn("spinner", c =>
+        {
+            c.Line(3, 2, 5, 4, "bcbac4").Px(2, 1, Iron.Light).Px(3, 1, Iron.Light).Px(2, 2, Iron.Light);
+            Part(c, l => l.Ellipse(7.5f, 6.5f, 2.4f, 3.6f, "d4dce8").Line(6, 5, 7, 4, "ffffff").Line(8, 8, 9, 8, "8c94ac"), 0.5f);
+            c.Px(10, 4, "d83c48").Px(10, 5, "f4706c").Line(8, 6, 10, 9, Iron.Light);
+            c.Rect(9, 9, 2, 2, "f0c638").Px(9, 9, "fff0a0");
+            c.Line(11, 11, 11, 13, "d4dce8").Line(8, 13, 10, 13, "d4dce8").Px(8, 12, "d4dce8").Px(13, 12, "d4dce8").Px(12, 13, "bcbac4").Px(13, 11, "bcbac4");
+        });
+        Drawn("cork_bobber", c =>
+        {
+            // A float on its line: red above the water mark, white below.
+            c.Rect(7, 1, 1, 4, "d49c60").Px(7, 0, "f4706c");
+            c.Ball(7.5f, 9, 4.4f, 4.4f, new Ramp("8c94ac", "e8ecf4", "ffffff"));
+            c.Rect(5, 5, 6, 1, "d83c48").Rect(4, 6, 8, 3, "d83c48").Rect(5, 6, 2, 1, "f4706c").Rect(10, 7, 2, 2, "a42434");
+            c.Rect(4, 9, 8, 1, "3c2c34");
+            c.Rect(7, 14, 1, 2, "bcbac4");
+        });
+        Drawn("treasure_hook", c =>
+        {
+            Ramp gold = new("b07420", "f0c038", "fff0a0");
+            c.Rect(8, 1, 3, 1, gold.Light).Px(8, 2, gold.Mid).Px(10, 2, gold.Mid).Rect(8, 3, 3, 1, gold.Mid);
+            c.Rect(9, 4, 2, 6, gold.Mid).Rect(9, 4, 1, 6, gold.Light);
+            c.Poly(gold.Mid, (11, 9), (11, 12), (9, 14), (6, 14), (3, 11), (3, 7), (5, 9), (6, 12), (8, 12), (9, 10), (9, 9));
+            c.Line(4, 8, 4, 11, gold.Light).Line(6, 13, 8, 13, gold.Dark);
+            c.Rect(2, 2, 3, 3, "38c8b0").Px(2, 2, "d0fcf0").Px(4, 4, "1c7c74").Px(13, 6, "ffffff").Px(13, 5, gold.Light).Px(13, 7, gold.Light).Px(12, 6, gold.Light).Px(14, 6, gold.Light);
+        });
+    }
+
+    private static void StoneFruit()
+    {
+        Add("tree_apricot", OrchardTree((c, x, y) =>
+        {
+            Part(c, l => l.Ball(x + 0.5f, y + 0.5f, 2.3f, 2.3f, new Ramp("c86c1c", "f8a830", "ffe078")), 0.55f);
+            c.Px(x + 1, y + 1, "ec6c34").Px(x + 1, y, "ec6c34").Px(x, y - 2, "b4e060").Px(x - 1, y - 1, "fff0b0");
+        }));
+        Add("tree_plum", OrchardTree((c, x, y) =>
+        {
+            Part(c, l => l.Ball(x + 0.5f, y + 1, 2.2f, 2.8f, new Ramp("3c1c64", "7c3ca8", "b478e0")), 0.55f);
+            c.Px(x - 1, y - 1, "dcc4f8").Px(x, y - 2, "5a3428").Px(x + 1, y - 3, "8ccc50");
+        }));
+        Add("tree_pomegranate", OrchardTree((c, x, y) =>
+        {
+            Part(c, l => l.Ball(x + 0.5f, y + 1, 2.9f, 2.8f, new Ramp("7c1028", "c42438", "f46458")).Px(x - 1, y - 3, "c42438").Px(x + 1, y - 3, "c42438").Rect(x - 1, y - 2, 3, 1, "c42438"), 0.55f);
+            c.Px(x - 1, y, "ffa08c");
+        }));
+
+        Item("apricot", With(('1', "ffe078"), ('2', "f8a830"), ('3', "c86c1c"), ('4', "ec6c34")),
+            "..............",
+            "........GGg...",
+            "......vGGgg...",
+            "......v.......",
+            "...222v2222...",
+            "..2112232222..",
+            ".211222322442.",
+            ".212222324443.",
+            ".222222322443.",
+            ".222222322433.",
+            "..22222322333.",
+            "...222232333..",
+            ".....33.33....",
+            "..............");
+        Item("plum", With(('1', "b478e0"), ('2', "7c3ca8"), ('3', "4c2478"), ('4', "dcc4f8")),
+            "..............",
+            ".........GGg..",
+            ".......vGGg...",
+            "......v.......",
+            "....222v22....",
+            "...21122322...",
+            "..2141223222..",
+            "..2112223223..",
+            "..2122223223..",
+            "..2222223233..",
+            "..2222223233..",
+            "...22223333...",
+            ".....3333.....",
+            "..............");
+        Item("pomegranate", With(('1', "f46458"), ('2', "c42438"), ('3', "7c1028"), ('4', "ffb0a0")),
+            "..............",
+            "....2..2..2...",
+            "....22.2.22...",
+            ".....22222....",
+            "...222333222..",
+            "..2114222222..",
+            ".214122222223.",
+            ".211222222223.",
+            ".212222222233.",
+            ".222222222233.",
+            "..2222222333..",
+            "...22223333...",
+            ".....3333.....",
+            "..............");
+    }
+
+    private static Canvas LightningRod()
+    {
+        Canvas c = New(16, 32);
+        Ramp copper = new("8c4428", "d87c40", "ffbc78");
+        Part(c, l => l.Box(3, 27, 10, 4, Stone).Box(5, 24, 6, 3, Stone));
+        Part(c, l => l.Rect(7, 6, 2, 18, Iron.Mid).Rect(7, 6, 1, 18, Iron.Light));
+        Part(c, l => l.Line(4, 27, 7, 19, Iron.Dark).Line(11, 27, 8, 19, Iron.Dark), 0.4f);
+        for (int y = 12; y <= 18; y += 3)
+        {
+            int row = y;
+            Part(c, l => l.Rect(5, row, 6, 2, copper.Mid).Rect(5, row, 3, 1, copper.Light).Px(10, row + 1, copper.Dark), 0.6f);
+        }
+
+        Part(c, l => l.Ball(8, 6.5f, 2.8f, 2.8f, copper).Rect(7, 1, 2, 4, Gold.Mid).Px(7, 1, Gold.Light).Px(7, 2, Gold.Light), 0.7f);
+        foreach ((int x, int y) in new[] { (3, 3), (4, 4), (3, 5), (12, 2), (11, 3), (12, 4) })
+        {
+            c.Px(x, y, "fcf080");
+        }
+
+        return c;
+    }
+
+    private static Canvas GreatSprinkler()
+    {
+        Canvas c = New(16, 24);
+        Part(c, l => l.Box(2, 20, 12, 3, Gold).Rect(4, 19, 8, 1, Gold.Dark));
+        Part(c, l => l.Rect(6, 11, 4, 9, Gold.Mid).Rect(6, 11, 1, 9, Gold.Light).Rect(9, 11, 1, 9, Gold.Dark).Rect(5, 15, 6, 2, Iron.Mid).Rect(5, 15, 6, 1, Iron.Light));
+        Part(c, l => l.Box(1, 8, 14, 3, Gold).Rect(1, 7, 2, 5, Gold.Mid).Rect(13, 7, 2, 5, Gold.Mid).Px(1, 7, Gold.Light).Px(13, 7, Gold.Light));
+        Part(c, l => l.Ball(8, 6, 3.5f, 3, Gold));
+        c.Rect(7, 5, 2, 2, "58b8f0").Px(7, 5, "d0f0ff");
+        foreach ((int x, int y) in new[] { (1, 4), (0, 2), (3, 2), (5, 1), (10, 1), (12, 2), (14, 4), (15, 2), (7, 0), (0, 13), (15, 13), (2, 14), (13, 14) })
+        {
+            c.Px(x, y, "9cdcf8");
+        }
+
+        return c;
+    }
+
+    private static Canvas AutoPetter()
+    {
+        Canvas c = New(16, 24);
+        Part(c, l => l.Box(2, 18, 12, 5, Wood).Rect(3, 22, 2, 1, Wood.Dark).Rect(11, 22, 2, 1, Wood.Dark));
+        Part(c, l => l.Rect(3, 8, 3, 10, Iron.Mid).Rect(3, 8, 1, 10, Iron.Light));
+
+        // The arm reaches over from the post and holds a padded glove.
+        Part(c, l => l.Rect(4, 6, 7, 2, Iron.Mid).Rect(4, 6, 7, 1, Iron.Light).Rect(10, 8, 2, 3, Iron.Mid));
+        Part(c, l => l.Ball(4.5f, 7.5f, 2.6f, 2.6f, Gold));
+        c.Px(4, 7, "3a2434").Px(5, 8, "3a2434");
+        // A padded glove, fingers hanging down.
+        Part(c, l => l.Stamp(7, 9, PetterGlove(),
+            ".wwwww..",
+            "LLPPPPP.",
+            "LPPPPPPd",
+            "PPPPPPPd",
+            "PP.PP.Pd",
+            "PP.PP.Pd",
+            "...PP..."), 0.7f);
+        c.Rect(7, 19, 2, 2, "e83c54").Px(9, 19, "e83c54").Px(10, 19, "e83c54").Rect(8, 20, 2, 2, "e83c54").Px(7, 19, "ffb4bc");
+        return c;
+    }
+
+    private static Dictionary<char, Rgba> PetterGlove() => With(('w', "fcf8f0"), ('L', "ffc0cc"), ('P', "ec7c98"), ('d', "b8486c"));
+
+    private static void Gadgets()
+    {
+        Add("lightning_rod", LightningRod());
+        Add("great_sprinkler", GreatSprinkler());
+        Add("auto_petter", AutoPetter());
+        Drawn("lightning_rod", c =>
+        {
+            Ramp copper = new("8c4428", "d87c40", "ffbc78");
+            c.Box(4, 12, 8, 3, Stone).Rect(7, 4, 2, 8, Iron.Mid).Rect(7, 4, 1, 8, Iron.Light);
+            c.Rect(5, 7, 6, 1, copper.Mid).Rect(5, 9, 6, 1, copper.Mid).Px(5, 7, copper.Light).Px(5, 9, copper.Light);
+            c.Ball(8, 4, 2.2f, 2.2f, copper).Rect(7, 1, 2, 1, Gold.Light);
+            c.Px(3, 2, "fcf080").Px(4, 3, "fcf080").Px(3, 4, "fcf080").Px(12, 2, "fcf080").Px(11, 3, "fcf080").Px(12, 4, "fcf080");
+        });
+        Drawn("great_sprinkler", c =>
+        {
+            c.Box(3, 13, 10, 2, Gold).Rect(6, 8, 4, 5, Gold.Mid).Rect(6, 8, 1, 5, Gold.Light).Rect(9, 8, 1, 5, Gold.Dark).Rect(5, 10, 6, 1, Iron.Light);
+            c.Box(1, 6, 14, 3, Gold).Rect(1, 5, 2, 5, Gold.Mid).Rect(13, 5, 2, 5, Gold.Mid).Px(1, 5, Gold.Light).Px(13, 5, Gold.Light);
+            c.Ball(8, 4.5f, 3, 2.6f, Gold).Rect(7, 4, 2, 2, "58b8f0").Px(7, 4, "d0f0ff");
+        });
+        Drawn("auto_petter", c =>
+        {
+            c.Box(2, 11, 12, 4, Wood).Rect(3, 4, 2, 7, Iron.Mid).Rect(3, 4, 1, 7, Iron.Light);
+            c.Rect(4, 2, 7, 2, Iron.Light).Rect(9, 4, 2, 2, Iron.Mid).Ball(4, 3, 2, 2, Gold);
+            c.Stamp(7, 5, PetterGlove(), ".wwww..", "LPPPPd.", "PPPPPPd", "PP.P.Pd", "PP.P.Pd");
+        });
+        Drawn("battery", c =>
+        {
+            Ramp casing = new("2c6c4c", "44a468", "8cdc90");
+            c.Rect(6, 1, 4, 2, Iron.Light).Rect(9, 1, 1, 2, Iron.Dark);
+            c.Box(4, 3, 8, 12, casing).Box(4, 3, 8, 2, Iron).Box(4, 13, 8, 2, Iron);
+            c.Rect(5, 5, 1, 8, "c0f4b8");
+            c.Poly("fce050", (9, 5), (6, 10), (8, 10), (7, 13), (11, 8), (9, 8), (10, 5));
+        });
+    }
+
+    private static void MonsterHats()
+    {
+        // Green goo that drips over the ears and brow, with a bubble on top.
+        Dictionary<char, Rgba> goo = With(('1', "52c45c"), ('2', "2c8c54"), ('3', "a4ec78"), ('4', "e4fcc4"));
+        Hat("slime_cap",
+            Worn(goo, 3,
+            [
+                "........33......",
+                ".......3412.....",
+                ".....33311111...",
+                "...3344111111...",
+                "..334111111111..",
+                "..311111111112..",
+                "..111111111112..",
+                "..122122112212..",
+                "..12..12....12..",
+                "..2..........2..",
+            ]),
+            Worn(goo, 3,
+            [
+                ".........33.....",
+                "........3412....",
+                "......33311111..",
+                "....3344111111..",
+                "...334111111111.",
+                "...311111111112.",
+                "..1111111111112.",
+                "..12212111111122",
+                "..2...2..111112.",
+                ".........12.12..",
+                ".............2..",
+            ]),
+            Worn(goo, 3,
+            [
+                "........33......",
+                ".......3412.....",
+                ".....33311111...",
+                "...3344111111...",
+                "..334111111111..",
+                "..311111111112..",
+                "..311111111112..",
+                "..111111111112..",
+                "..111111111122..",
+                "..122111221122..",
+                "...2..12..2.2...",
+                "......2.........",
+            ]));
+
+        // A dark hood with two tall bat ears and a pair of tiny fangs on its brim.
+        Dictionary<char, Rgba> bat = With(('1', "4c3468"), ('2', "30204c"), ('3', "74549c"), ('4', "e08cb0"), ('5', "f8f4ec"));
+        string[] ears =
+        [
+            "..3..........3..",
+            "..33........31..",
+            "..343......3421.",
+            "..3441....14421.",
+            "..3441333311421.",
+            "..3311111111112.",
+            "..3111111111112.",
+        ];
+        Hat("bat_hood",
+            Worn(bat, 2,
+            [
+                .. ears,
+                ".31112222221112.",
+                ".311.5....5.112.",
+                ".31..........12.",
+                ".31..........12.",
+                ".311........112.",
+                ".3111......1112.",
+                "..2211....1122..",
+            ]),
+            Worn(bat, 2,
+            [
+                "....3......3....",
+                "....33.....31...",
+                "....343...3421..",
+                "....3441.31421..",
+                "....3441331142..",
+                "...33111111111..",
+                "..3111111111112.",
+                "..22221111111112",
+                "..5...2111111112",
+                ".......211111112",
+                ".......211111112",
+                ".......21111112.",
+                "......2111111122",
+                "......22111122..",
+            ]),
+            Worn(bat, 2,
+            [
+                .. ears,
+                ".31111111111112.",
+                ".31111111111112.",
+                ".31111111111112.",
+                ".31111111111112.",
+                ".31111111111112.",
+                ".31111111111112.",
+                "..311112211112..",
+                "..221111211122..",
+                "....22221222....",
+            ]));
+
+        // A bone mask pushed up on top of the head, tied on with a leather cord.
+        Dictionary<char, Rgba> bone = With(('1', "f4ecd8"), ('2', "c4ac88"), ('3', "fffcf0"), ('k', "3a2434"), ('l', "7c4c34"));
+        Hat("skull_mask",
+            Worn(bone, 3,
+            [
+                ".....333333.....",
+                "....33111111....",
+                "....31111112....",
+                "....1kk11kk1....",
+                "....1kk11kk2....",
+                "....211kk112....",
+                "..lll212121lll..",
+                "..l..........l..",
+            ]),
+            Worn(bone, 3,
+            [
+                "....3333........",
+                "...331111.......",
+                "...3111112......",
+                "...1kk1112......",
+                "...1kk1112......",
+                "...k111122......",
+                "...212122lllll..",
+                ".............l..",
+            ]),
+            Worn(bone, 3,
+            [
+                "................",
+                "......3333......",
+                ".....222222.....",
+                "................",
+                "................",
+                "................",
+                "..llllllllllll..",
+                "......l..l......",
+                "......l...l.....",
+            ]));
+
+        Dictionary<char, Rgba> frog = With(('1', "6cbc40"), ('2', "3c8438"), ('3', "a8e060"), ('w', "fcf8e8"), ('k', "2c1c2c"), ('r', "f08090"), ('y', "e8e49c"));
+        string[] crown =
+        [
+            "...333....333...",
+            "..3www3..3www3..",
+            "..3wkk1..1kkw1..",
+            "..3wkk1111kkw1..",
+            "...1111111111...",
+        ];
+        Hat("frog_hat",
+            Worn(frog, 3,
+            [
+                .. crown,
+                "..311111111112..",
+                "..1r12222221r1..",
+                "..yyyyyyyyyyyy..",
+            ]),
+            Worn(frog, 3,
+            [
+                "...333..33......",
+                "..3www3.3w3.....",
+                "..3kkw1.1k1.....",
+                "..3kkw11111.....",
+                "...111111111....",
+                "..31111111111...",
+                "..222221r11112..",
+                "..yyyyyyyyyyyy..",
+            ]),
+            Worn(frog, 3,
+            [
+                "...333....333...",
+                "..31111..31111..",
+                "..31111..11112..",
+                "..311111111112..",
+                "...1111111111...",
+                "..311111111112..",
+                "..111122221112..",
+                "..222222222222..",
+            ]));
+    }
+
+    private static void Newcomers()
+    {
+        Children();
+        Emotes();
+        Tackle();
+        StoneFruit();
+        Gadgets();
+        MonsterHats();
     }
 }

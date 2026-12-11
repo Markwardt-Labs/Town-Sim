@@ -256,6 +256,10 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         {
             session.Send(new PlayerCommand { Kind = CommandKind.Select, Number = (self.Selected + 11) % 12 });
         }
+        else if (@event is InputEventKey { Pressed: true, Echo: false, Keycode: >= Key.F1 and <= Key.F4 } wave)
+        {
+            session.Send(new PlayerCommand { Kind = CommandKind.Emote, Number = (int)(wave.Keycode - Key.F1) });
+        }
         else if (@event is InputEventKey { Pressed: true } key)
         {
             int slot = key.Keycode switch { >= Key.Key1 and <= Key.Key9 => (int)(key.Keycode - Key.Key1), Key.Key0 => 9, Key.Minus => 10, Key.Equal => 11, _ => -1 };
@@ -346,6 +350,14 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         {
             string name = services.Catalog.Villager(near.Id)!.Name;
             return (new Cell((int)MathF.Floor(near.X), (int)MathF.Floor(near.Y)), $"E: {Approach(state, self, near.Id, name)}");
+        }
+
+        if (self.Map == "home" && state.World.Children
+            .Where(child => !child.Played.Contains(self.Id) && MathF.Abs(child.X - self.X) < 1.8f && MathF.Abs(child.Y - self.Y) < 1.8f)
+            .OrderBy(child => MathF.Abs(child.X - self.X) + MathF.Abs(child.Y - self.Y))
+            .FirstOrDefault() is { } little)
+        {
+            return (new Cell((int)little.X, (int)little.Y), little.IsBaby(state.World.Day) ? $"E: Rock {little.Name}" : $"E: Play with {little.Name}");
         }
 
         if (self.Map == "settlement" && state.Animals
@@ -505,6 +517,9 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
                 break;
             case SimEventKind.OpenCrafting:
                 menu.Open(MenuPage.Craft);
+                break;
+            case SimEventKind.Emote:
+                world.Gesture(happened.Text, happened.Value);
                 break;
             case SimEventKind.FishBite:
                 menu.Close();

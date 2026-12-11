@@ -14,7 +14,7 @@ Rules call `SimContext.Touch` for a tile or a whole map, and add events for anyt
 
 ## Turning the day
 
-`DayCycle.Advance` runs in an order that matters: crops on the farm and in the greenhouse grow from yesterday's watering (and, outdoors, die if tomorrow's season does not suit them) before the date moves; then old mail is thrown out (never an unread letter with a gift), the weather chosen, then watering by rain, sprinklers and spouses, crows and giant crops; then new wild growth, arrivals, home upgrades, villagers sent home (a husband or wife into the players' home), players woken at home, enemies, bombs, insects and arrows cleared, mine floors discarded (with what lay in them; other drops stay, newest 60), villagers' schedules planned, and festivals, birthdays, animals, machines, fruit trees, the merchant and pets given their new day. The last come after the date and weather move, because they depend on today's.
+`DayCycle.Advance` runs in an order that matters: crops on the farm and in the greenhouse grow from yesterday's watering (and, outdoors, die if tomorrow's season does not suit them) before the date moves; then old mail is thrown out (never an unread letter with a gift), the weather chosen, then watering by rain, sprinklers and spouses, crows and giant crops; then new wild growth, arrivals, home upgrades, villagers sent home (a husband or wife into the players' home), players woken at home, enemies, bombs, insects and arrows cleared, mine floors discarded (with what lay in them; other drops stay, newest 60), villagers' schedules planned, and festivals, birthdays, animals, machines, fruit trees, the merchant, pets and children given their new day. The last come after the date and weather move, because they depend on today's.
 
 ## Arrivals
 
@@ -48,6 +48,10 @@ Machines, animals and fruit trees all work in whole days: state records progress
 
 Skills are practice points per player; the level is derived, and each rule that benefits reads it. A meal's boost is a kind and an end minute, cleared overnight.
 
+Children are kept with the world, not the couple's relationship, because everyone in the home sees them. The day a couple wed is a world total, and a marriage older than that record counts from the next dawn. Their places in the home are chosen at each day turn and do not move in between, so they cost nothing to keep in step.
+
+A lightning rod is a machine that only a dawn can start: emptying it during a storm must not fill it again.
+
 Perks are kept per player and the shrine's boons per world. A fish pond is a machine that reloads itself with the same fish when its roe is taken, and gives the fish back when picked up.
 
 Errands are one per villager per player, recorded on the player, while the achievement counts them for the whole world. Hats are items with no price, so one given for a deed cannot be sold by mistake.
@@ -72,7 +76,7 @@ Each is a goal on one of the world's running totals. Every step checks them, so 
 
 ## Money that cannot be farmed
 
-Players share the purse, so what would otherwise pay out again for no work is limited: a request pays no more than a shop charges for the goods, a computer's later characters get no starting seeds and bread, a festival prize goes once per character and per machine, and mine chests refill weekly.
+Players share the purse, so what would otherwise pay out again for no work is limited: a request pays no more than a shop charges for the goods or for what goes into them, a computer's later characters get no starting seeds and bread, a festival prize goes once per character and per machine, and mine chests refill weekly.
 
 ## Shared costs
 

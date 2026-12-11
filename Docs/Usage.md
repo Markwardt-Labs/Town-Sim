@@ -31,6 +31,7 @@ The game saves when a day ends and when you leave through **Save and quit to the
 | Get on or off your horse | H | Press the left stick |
 | Map | M | Press the right stick |
 | Chat | Enter | none |
+| Gesture: wave, heart, laugh, look out | F1 to F4, or the pause screen | the pause screen |
 | Close, end a talk, pause | Esc | B |
 | Choose a reply in a talk | 1, 2, 3 or click | click |
 | Reel in a fish | Hold Space, C, E, X, left or right button | Hold X or A |
@@ -55,6 +56,7 @@ The hoe, watering can, axe, pickaxe and war hammer use energy. Restore energy an
 - Sell by holding an item at the shipping bin beside your home, which takes the whole stack, or through a villager's shop. Money is shared.
 - Fish by using the rod near water. When something bites, hold the reel button to raise the green bar and release to let it fall, keeping it over the fish until the gauge fills. Bait halves the wait and is used up only when something bites.
 - Landing a fish sometimes brings up a sunken chest too, holding bait, ore, a geode, gems, bombs, an old trinket or, rarely, a pirate hat.
+- Finn sells tackle, one piece fitted to your rod at a time from the pack: a spinner (600g, fish bite sooner), a cork bobber (800g, fish fight less) or a treasure hook (1500g, sunken chests three times as often). It does not wear out.
 
 ## Insects
 
@@ -99,7 +101,15 @@ Tamsin teaches most machines, Marigold the compost bin, Elowen the mushroom log 
 | Crab pot | Bait into a crayfish, mussel, pond snail, oyster or (rarely) lobster. Set it in water beside the bank | 1 |
 | Fish pond | A fish, put in once, into its roe again and again; it stays until the pond is picked up. Set it on open ground | 2, or 3 for harder fish |
 
-Marigold sells fruit saplings (orange only in a hamlet or larger). Plant one on settlement grass or dirt with no tree on the eight tiles around it. It matures in 6 days, then bears a fruit a day, up to three, in its season: cherry in spring, peach and orange in summer, apple in fall. Unpicked fruit is lost when the season ends. The axe fells it.
+Marigold sells fruit saplings (orange and pomegranate only in a hamlet or larger). Plant one on settlement grass or dirt with no tree on the eight tiles around it. It matures in 6 days, then bears a fruit a day, up to three, in its season: cherry and apricot in spring, peach, orange and plum in summer, apple and pomegranate in fall. Unpicked fruit is lost when the season ends. The axe fells it.
+
+## Storms and contraptions
+
+Tamsin teaches three more things to build at a workbench.
+
+- A **lightning rod** left outdoors is struck by a storm and holds a battery the next morning. It takes one charge at a time, so build several.
+- A **great sprinkler** (1 battery, 2 iron bars, 1 gold bar) waters the five by five square around it.
+- An **auto petter** (3 batteries, 2 iron bars, 1 cloth), set down anywhere, makes every fed animal a little fonder each morning. One is enough, and petting by hand counts for more.
 
 ## Pets
 
@@ -140,9 +150,25 @@ Bombs (made from Bram's recipe, or bought from him) are set down by using one, o
 
 Until a warden lives in the settlement, slimes creep in after 20:00 from the second day.
 
+## The wardens' tallies
+
+The journal keeps count of monsters seen off, by anyone. A full tally brings a present by mail, once.
+
+| Monster | Defeat | Present |
+| --- | --- | --- |
+| Slime | 40 | Slime cap |
+| Boar | 20 | Topaz ring |
+| Bat | 25 | Bat hood |
+| Crab | 25 | Emerald ring |
+| Skeleton | 20 | Skull mask |
+| Ghost | 20 | Ruby |
+| Wisp | 25 | Amethyst ring |
+| Mountain ram | 20 | Diamond |
+| Bog toad | 20 | Frog hat |
+
 ## Crafting and upgrades
 
-Press R to craft. Bread, salad, other food and potions need a campfire or fireplace nearby (one stands beside your tent). Metal bars need a furnace nearby, and the bench, sprinkler, scarecrow, furnace, machines, rings and decorations (flower pot, flower bed, hay bale, garden gnome, lamp post, bird bath, signpost) need a workbench. Villagers teach further recipes. A lamp post lights up at night.
+Press R to craft. Bread, salad, other food and potions need a campfire or fireplace nearby (one stands beside your tent). Metal bars need a furnace nearby, and the bench, sprinkler, scarecrow, furnace, machines, great sprinkler, auto petter, rings and decorations (flower pot, flower bed, hay bale, garden gnome, lamp post, bird bath, signpost) need a workbench. Villagers teach further recipes. A lamp post lights up at night.
 
 There are 12 pieces of furniture to buy from villagers and place indoors or out: armchair, dining table, bookshelf, floor lamp, red rug, potted fern, painting on an easel, grandfather clock, piano, aquarium, globe and banner. The floor lamp lights up at night and the rug can be walked over.
 
@@ -168,6 +194,9 @@ Wear a hat from the pack and take it off there. It is worn alongside a ring, and
 - Felling a cave wyrm gives a horned helm to everyone on its floor who has none.
 - A sunken chest can hold a pirate hat.
 - Juniper sells a party hat, and the travelling merchant sometimes has a top hat or a bandana.
+- The wardens' tallies send a slime cap, bat hood, skull mask and frog hat.
+
+Each new farmer arrives with one of eight looks that nobody else wears. At home, **Change look** on the pack page tries the next one.
 
 ## Villagers
 
@@ -212,7 +241,7 @@ The golem returns a week after it falls.
 
 The highlands have edelweiss and cloudberries (snow flowers and holly in winter), iron and gold ore, mountain rams and crag hawks, arctic char, golden trout and sturgeon, and a treasure chest. Soaking in the hot spring, once a day for each player, restores all energy and health.
 
-The marsh has cattails, lotus and bog myrtle (myrtle and glowcaps in winter), bog toads and marsh mosquitoes, mudfish, koi and snakehead, damselflies and water striders, and a treasure chest.
+The marsh has reeds to cut for fiber, cattails and bog myrtle, lotus in summer (myrtle and glowcaps in winter), bog toads and marsh mosquitoes, mudfish, koi and snakehead, damselflies and water striders, and a treasure chest.
 
 ## The forest shrine
 
@@ -297,9 +326,13 @@ To marry:
 
 Any villager can be courted. A villager courts only one player, and a player marries only one villager. A spouse starts and ends the day in your home, and each marriage waters up to 8 thirsty plants every morning.
 
+## Children
+
+A married couple with a farmhouse or manor may wake to a new baby, from a week after the wedding. Each couple has at most two, the second no sooner than 28 days after the first. A baby lies in a cradle for two weeks, then stands about the home, somewhere new each day. Interact to rock or play with one, once a day for each player; the child's own parent also grows closer to their spouse by it.
+
 ## Playing together
 
-The host runs and saves the game, and up to 7 friends join (8 players in all). Progress, money, the home, projects, pets, shrine boons, the field guide and the mailbox are shared. Each player has their own inventory, energy, health, skills, friendships and errands.
+The host runs and saves the game, and up to 7 friends join (8 players in all). Progress, money, the home, projects, pets, shrine boons, the field guide, the wardens' tallies and the mailbox are shared. Each player has their own inventory, energy, health, skills, friendships and errands.
 
 1. The host starts or continues a settlement with **Let friends join** on. The pause screen (Esc) lists the host's network addresses.
 2. A friend enters an address under **Join a friend**, such as `192.168.1.20`, and presses **Join**.

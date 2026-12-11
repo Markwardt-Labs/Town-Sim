@@ -75,7 +75,7 @@ internal enum CommandKind
     /// <summary>Get on or off the horse.</summary>
     Mount,
 
-    /// <summary>Wear the ring in the slot numbered, or take it off for -1.</summary>
+    /// <summary>Wear the ring, hat or tackle in the slot numbered; -1, -2 and -3 take them off in that order.</summary>
     Equip,
 
     /// <summary>Takes in the kind of pet named in the text.</summary>
@@ -89,4 +89,10 @@ internal enum CommandKind
 
     /// <summary>Hand over what the errand of the villager in Text asked for.</summary>
     Errand,
+
+    /// <summary>Change to the look numbered, which is done at home.</summary>
+    Dress,
+
+    /// <summary>Show the gesture numbered over their head.</summary>
+    Emote,
 }

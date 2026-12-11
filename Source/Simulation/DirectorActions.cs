@@ -234,7 +234,46 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
             asked.Add(carted * count);
         }
 
+        // Nor more than buying what goes into it, or a shop's milk would come back as dear cheese.
+        if (Makings(context, info.Id, 2) is { } made)
+        {
+            asked.Add((int)MathF.Ceiling(made * count));
+        }
+
         return asked.Count > 0 ? Math.Min(reward, asked.Min()) : reward;
+    }
+
+    // What one of a thing costs to make from what shops sell, or null when it cannot all be bought.
+    private float? Makings(ISimContext context, string item, int depth)
+    {
+        List<float> ways = [];
+
+        float? Cost(string part)
+        {
+            List<float> shelves = [.. context.Catalog.Villagers.SelectMany(villager => villager.Stock).Where(offer => offer.Item == part).Select(offer => (float)offer.Price / offer.Count)];
+            float? made = depth > 1 ? Makings(context, part, depth - 1) : null;
+            return made is { } crafted ? shelves.Append(crafted).Min() : shelves.Count > 0 ? shelves.Min() : null;
+        }
+
+        foreach (MachineRecipe recipe in context.Catalog.Machines.Where(recipe => recipe.Output == item && recipe.Input is not null))
+        {
+            if (Cost(recipe.Input!) is { } each)
+            {
+                ways.Add(each * recipe.InputCount / recipe.Count);
+            }
+        }
+
+        foreach (RecipeInfo recipe in context.Catalog.Recipes.Where(recipe => recipe.Output == item))
+        {
+            List<(float? Each, int Count)> parts = [.. recipe.Ingredients.Select(part => (Cost(part.Key), part.Value))];
+
+            if (parts.All(part => part.Each is not null))
+            {
+                ways.Add(parts.Sum(part => part.Each!.Value * part.Count) / recipe.Count);
+            }
+        }
+
+        return ways.Count > 0 ? ways.Min() : null;
     }
 
     /// <inheritdoc />

@@ -17,7 +17,7 @@ internal interface IDayCycle
 
 /// <inheritdoc />
 internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillagerLife villagers, IActions actions,
-    IRanch ranch, IMachines machines, IOrchard orchard, IFestivals festivals, IGiantCrops giants, IMerchant merchant, IPets pets) : IDayCycle
+    IRanch ranch, IMachines machines, IOrchard orchard, IFestivals festivals, IGiantCrops giants, IMerchant merchant, IPets pets, IFamily family) : IDayCycle
 {
     /// <inheritdoc />
     public void Advance(ISimContext context, bool exhausted)
@@ -148,6 +148,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
         orchard.NewDay(context);
         merchant.NewDay(context);
         pets.NewDay(context);
+        family.NewDay(context, home);
 
         foreach (MapState map in state.Maps.Values)
         {
@@ -217,13 +218,14 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
             soil.Watered = rain;
         }
 
-        foreach ((int index, MapObject sprinkler) in farm.Objects.Where(pair => pair.Value.Item == "sprinkler"))
+        foreach ((int index, MapObject sprinkler) in farm.Objects.Where(pair => pair.Value.Item is "sprinkler" or "great_sprinkler"))
         {
             Cell at = farm.CellAt(index);
+            int reach = sprinkler.Item == "great_sprinkler" ? 2 : 1;
 
-            for (int dy = -1; dy <= 1; dy++)
+            for (int dy = -reach; dy <= reach; dy++)
             {
-                for (int dx = -1; dx <= 1; dx++)
+                for (int dx = -reach; dx <= reach; dx++)
                 {
                     if (farm.SoilAt(new Cell(at.X + dx, at.Y + dy)) is { } soil)
                     {
@@ -298,7 +300,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
             {
                 string[] bog = season == Season.Winter ? ["bog_myrtle", "glowcap"] : season == Season.Summer ? ["cattail", "lotus", "bog_myrtle"] : ["cattail", "bog_myrtle", "wild_mushroom"];
                 Sprout(context, map, 4, () => new MapObject { Kind = ObjectKind.Forage, Item = bog[context.Random.Next(bog.Length)], Health = 1 }, 14);
-                Sprout(context, map, 3, () => new MapObject { Kind = ObjectKind.Weed, Item = "weed", Health = 1 }, 120);
+                Sprout(context, map, 3, () => new MapObject { Kind = ObjectKind.Weed, Item = context.Random.Next(2) == 0 ? "reeds" : "weed", Health = 1 }, 120);
                 Sprout(context, map, 1, () => new MapObject { Kind = ObjectKind.DigSpot, Item = "dig_spot", Health = 1 }, 3);
                 continue;
             }

@@ -217,6 +217,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         now.AppendJoin(',', self.Practice.Values.Select((_, index) => self.Level(self.Practice.Keys.ElementAt(index))));
         now.Append('|').AppendJoin(',', self.Perks).Append('|').Append(world.Insects.Count).Append('|').Append(world.Boons.Count);
         now.Append('|').Append(self.Hat).Append('|').Append(self.Errands.Count);
+        now.Append('|').Append(self.Tackle).Append('|').Append(self.Look).Append('|').Append(self.Map == "home").Append('|').Append(world.Children.Count);
 
         // The map follows everyone as they walk.
         if (Page == MenuPage.Map)
@@ -229,6 +230,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         if (Page == MenuPage.Journal)
         {
             now.Append('|').AppendJoin(',', services.Catalog.Achievements.Select(goal => world.Total(goal.Total)));
+            now.Append('|').AppendJoin(',', services.Catalog.Hunts.Select(hunt => world.Total("slain_" + hunt.Enemy)));
         }
 
         if (Page == MenuPage.Shrine)
@@ -363,6 +365,19 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             wearing.AddChild(services.Ui.Button("Take off", () => send(new PlayerCommand { Kind = CommandKind.Equip, Number = -2 })));
         }
 
+        if (self.Tackle is { } tackle)
+        {
+            HBoxContainer fitted = Entry(page, "item_" + tackle, $"On your line, the {services.Catalog.Items[tackle].Name.ToLowerInvariant()}: {Knack(tackle)}.");
+            fitted.AddChild(services.Ui.Button("Take off", () => send(new PlayerCommand { Kind = CommandKind.Equip, Number = -3 })));
+        }
+
+        // The wardrobe is at home.
+        if (self.Map == "home")
+        {
+            HBoxContainer wardrobe = Entry(page, "portrait_player" + self.Look, "Your wardrobe has other clothes in it.");
+            wardrobe.AddChild(services.Ui.Button("Change look", () => send(new PlayerCommand { Kind = CommandKind.Dress, Number = (self.Look + 1) % 8 })));
+        }
+
         Grid(page, self.Inventory, slot =>
         {
             if (picked >= 0 && picked != slot)
@@ -388,9 +403,14 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             HBoxContainer row = services.Ui.Row();
             int slot = picked;
 
-            if (info.Kind is ItemKind.Ring or ItemKind.Hat)
+            if (info.Kind == ItemKind.Tackle)
             {
-                row.AddChild(services.Ui.Button("Wear", () =>
+                Note(page, $"On the line, {Knack(info.Id)}.");
+            }
+
+            if (info.Kind is ItemKind.Ring or ItemKind.Hat or ItemKind.Tackle)
+            {
+                row.AddChild(services.Ui.Button(info.Kind == ItemKind.Tackle ? "Fit to rod" : "Wear", () =>
                 {
                     send(new PlayerCommand { Kind = CommandKind.Equip, Number = slot });
                     picked = -1;
@@ -446,6 +466,8 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
         Skills(page, self);
         Errands(page, self);
+        Household(page, state, self);
+        Ledger(page, state);
         FieldGuide(page, state);
         Note(page, $"Collection {state.World.Collection.Count}/{services.Catalog.Collectibles.Count}{(state.World.Collection.Count > 0 ? ": " + string.Join(", ", state.World.Collection.Select(item => services.Catalog.Items[item].Name)) : "")}");
 
@@ -569,6 +591,38 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         page.AddChild(hand);
     }
 
+    private void Household(VBoxContainer page, GameState state, PlayerState self)
+    {
+        List<ChildState> children = [.. state.World.Children.Where(child => child.Player == self.Id)];
+
+        if (children.Count == 0)
+        {
+            return;
+        }
+
+        Note(page, "Family", 8, new Color(1, 0.82f, 0.45f));
+
+        foreach (ChildState child in children)
+        {
+            int days = state.World.Day - child.Born;
+            string age = child.IsBaby(state.World.Day) ? "a baby in the cradle" : $"{days} days old";
+            Note(page, $"{child.Name}, your child with {services.Catalog.Villager(child.Villager)!.Name}, {age}");
+        }
+    }
+
+    private void Ledger(VBoxContainer page, GameState state)
+    {
+        Note(page, $"Wardens' tallies {state.World.Hunted.Count}/{services.Catalog.Hunts.Count}", 8, new Color(1, 0.82f, 0.45f));
+        Note(page, "Everyone's kills count, and a present comes by mail when a tally is full.");
+
+        foreach (HuntInfo hunt in services.Catalog.Hunts)
+        {
+            bool done = state.World.Hunted.Contains(hunt.Enemy);
+            string progress = done ? "done" : $"{Math.Min(state.World.Total("slain_" + hunt.Enemy), hunt.Goal)}/{hunt.Goal}";
+            Note(page, $"{(done ? "*" : "-")} {services.Catalog.Enemies[hunt.Enemy].Name}: {progress}, {services.Catalog.Items[hunt.Gift].Name.ToLowerInvariant()}", 7, done ? new Color(0.65f, 0.95f, 0.55f) : null);
+        }
+    }
+
     private void FieldGuide(VBoxContainer page, GameState state)
     {
         Note(page, $"Insects {state.World.Insects.Count}/{services.Catalog.Critters.Count}", 8, new Color(1, 0.82f, 0.45f));
@@ -624,6 +678,14 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             "amethyst_ring" => "things on the ground come to you from further off",
             "emerald_ring" => "you walk faster",
             _ => "you are luckier at harvest, forage and ore",
+        };
+
+    private string Knack(string tackle)
+        => tackle switch
+        {
+            "spinner" => "fish bite sooner",
+            "cork_bobber" => "fish fight less",
+            _ => "sunken chests come up far more often",
         };
 
     // Four weeks ahead: the festivals and the birthdays of the neighbors who live here.
@@ -797,7 +859,19 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             Note(page, $"Friends on your network can join at: {addresses} (port 24680)");
         }
 
-        Note(page, "WASD move. Space or left click uses the held item (the bow shoots where you point). E or right click interacts. 1-9, 0, -, = or the wheel pick from the hotbar. I pack, R craft, B build, J journal, K calendar, M map, H horse, Enter chat.");
+        Note(page, "WASD move. Space or left click uses the held item (the bow shoots where you point). E or right click interacts. 1-9, 0, -, = or the wheel pick from the hotbar. I pack, R craft, B build, J journal, K calendar, M map, H horse, Enter chat, F1 to F4 gestures.");
+        HBoxContainer gestures = services.Ui.Row();
+
+        foreach ((string label, int number) in (ReadOnlySpan<(string, int)>)[("Wave", 0), ("Heart", 1), ("Laugh", 2), ("Look out!", 3)])
+        {
+            gestures.AddChild(services.Ui.Button(label, () =>
+            {
+                send(new PlayerCommand { Kind = CommandKind.Emote, Number = number });
+                Close();
+            }));
+        }
+
+        page.AddChild(gestures);
         page.AddChild(services.Ui.Button("Resume", Close));
         page.AddChild(services.Ui.Button(IsHost ? "Save and quit to the main menu" : "Leave for the main menu", () => Quit?.Invoke()));
     }

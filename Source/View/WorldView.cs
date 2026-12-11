@@ -10,6 +10,8 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
     private readonly Dictionary<int, (string Sprite, Sprite2D Node)> objects = [];
     private readonly Dictionary<string, Sprite2D> buildings = [];
     private readonly Dictionary<string, ActorSprite> actors = [];
+    private readonly Dictionary<string, (string Icon, float Seconds)> gestures = [];
+    private readonly Dictionary<int, Sprite2D> cradles = [];
     private readonly Dictionary<int, Sprite2D> enemies = [];
     private readonly Dictionary<int, Sprite2D> drops = [];
     private readonly Dictionary<string, Sprite2D> extras = [];
@@ -106,6 +108,12 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
         }
     }
 
+    /// <summary>Shows a player's gesture for a moment.</summary>
+    /// <param name="player">The player.</param>
+    /// <param name="index">Which gesture, from 0.</param>
+    public void Gesture(string player, int index)
+        => gestures[player] = (new[] { "emote_wave", "emote_heart", "emote_laugh", "emote_alarm" }[Math.Clamp(index, 0, 3)], 2.5f);
+
     /// <summary>Brings the picture up to date.</summary>
     /// <param name="state">The game.</param>
     /// <param name="playerId">This machine's player.</param>
@@ -160,6 +168,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
         objects.Clear();
         buildings.Clear();
         actors.Clear();
+        cradles.Clear();
         enemies.Clear();
         drops.Clear();
         extras.Clear();
@@ -267,12 +276,14 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
 
         foreach (PlayerState player in state.Players.Values.Where(player => player.Connected && player.Map == shownMap))
         {
-            ActorSprite actor = Actor("player:" + player.Id, "char_player" + player.Look, seen);
+            // The look is part of the name, so that a change of clothes makes the character anew.
+            ActorSprite actor = Actor($"player:{player.Id}:{player.Look}", "char_player" + player.Look, seen);
             string name = state.Players.Values.Count(other => other.Connected) > 1 ? player.Name : "";
             string status = player.Activity == PlayerActivity.Sleeping ? "Zzz" : player.Activity == PlayerActivity.Downed ? "Help!" : "";
             actor.Pose(new Vector2(player.X * 16, (player.Y * 16) + 2), player.Facing, player.Moving, name, status, player.Id == playerId ? 1 : delta);
             actor.Ride(player.Mounted, player.Facing);
             actor.Wear(player.Hat);
+            actor.Gesture(gestures.TryGetValue(player.Id, out (string Icon, float Seconds) shown) ? art.Get(shown.Icon) : null);
             actor.Look(player.Activity == PlayerActivity.Downed, player.Invulnerable > 0 && (int)(clock * 12) % 2 == 0 ? new Color(1.6f, 0.7f, 0.7f) : Colors.White);
         }
 
@@ -283,10 +294,56 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
             actor.Pose(new Vector2(villager.X * 16, (villager.Y * 16) + 2), villager.Facing, villager.Moving, near && villager.Bubble.Length == 0 ? catalog.Villager(villager.Id)!.Name : "", villager.Bubble, delta);
         }
 
+        DrawChildren(state, self, seen, delta);
+
+        foreach ((string id, (string icon, float seconds)) in gestures.ToList())
+        {
+            if (seconds <= delta)
+            {
+                gestures.Remove(id);
+            }
+            else
+            {
+                gestures[id] = (icon, seconds - delta);
+            }
+        }
+
         foreach (string gone in actors.Keys.Where(id => !seen.Contains(id)).ToList())
         {
             actors[gone].QueueFree();
             actors.Remove(gone);
+        }
+    }
+
+    // Babies lie in their cradles; older children stand about the home.
+    private void DrawChildren(GameState state, PlayerState self, HashSet<string> seen, float delta)
+    {
+        HashSet<int> lying = [];
+
+        foreach (ChildState child in state.World.Children.Where(_ => shownMap == "home"))
+        {
+            if (child.IsBaby(state.World.Day))
+            {
+                lying.Add(child.Id);
+
+                if (!cradles.TryGetValue(child.Id, out Sprite2D? cradle))
+                {
+                    cradles[child.Id] = cradle = Standing("child_baby", Vector2.Zero);
+                }
+
+                cradle.Position = new Vector2(child.X * 16, (child.Y * 16) - 3);
+                continue;
+            }
+
+            ActorSprite actor = Actor("child:" + child.Id, "char_child" + child.Look, seen);
+            bool near = MathF.Abs(child.X - self.X) < 3 && MathF.Abs(child.Y - self.Y) < 3;
+            actor.Pose(new Vector2(child.X * 16, (child.Y * 16) + 2), Direction.Down, false, near ? child.Name : "", "", delta);
+        }
+
+        foreach (int gone in cradles.Keys.Where(id => !lying.Contains(id)).ToList())
+        {
+            cradles[gone].QueueFree();
+            cradles.Remove(gone);
         }
     }
 

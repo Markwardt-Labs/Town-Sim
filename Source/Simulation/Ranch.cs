@@ -151,6 +151,7 @@ internal sealed class Ranch(IMovement movement, ISkills skills) : IRanch
         WorldFacts world = context.State.World;
         bool graze = world.Weather == Weather.Sunny && world.Season != Season.Winter;
         int hungry = 0;
+        bool petted = context.State.Maps.Values.Any(map => map.Objects.Values.Any(placed => placed.Item == "auto_petter"));
 
         foreach (AnimalState animal in context.State.Animals)
         {
@@ -170,6 +171,12 @@ internal sealed class Ranch(IMovement movement, ISkills skills) : IRanch
             {
                 animal.Ready = true;
                 animal.Days = 0;
+            }
+
+            // The contraption keeps them content, though it is no match for a farmer's hand.
+            if (petted && animal.Fed)
+            {
+                animal.Affection = Math.Min(200, animal.Affection + 4);
             }
 
             animal.Petted = false;

@@ -7,6 +7,7 @@ internal sealed partial class ActorSprite : Node2D
     private readonly Sprite2D body;
     private readonly Sprite2D horse;
     private readonly Sprite2D hat;
+    private readonly Sprite2D gesture;
     private readonly IArt art;
     private readonly Rect2 mount;
     private readonly Label label = new();
@@ -41,6 +42,8 @@ internal sealed partial class ActorSprite : Node2D
         bubble.GrowVertical = Control.GrowDirection.Begin;
         AddChild(label);
         AddChild(bubble);
+        gesture = new Sprite2D { ZIndex = 21, Visible = false };
+        AddChild(gesture);
     }
 
     /// <summary>Shows the character as it is now.</summary>
@@ -95,6 +98,15 @@ internal sealed partial class ActorSprite : Node2D
         body.Rotation = down ? MathF.PI / 2 : 0;
         body.Position = down ? new Vector2(-12, -6) : Vector2.Zero;
         body.Modulate = tint;
+    }
+
+    /// <summary>Shows a gesture over their head or takes it away; call after riding.</summary>
+    /// <param name="icon">The gesture's picture, or null for none.</param>
+    public void Gesture(Texture2D? icon)
+    {
+        gesture.Visible = icon is not null;
+        gesture.Texture = icon;
+        gesture.Position = new Vector2(0, label.Position.Y - 6);
     }
 
     /// <summary>Puts a hat on them or takes it off; call after posing and riding.</summary>

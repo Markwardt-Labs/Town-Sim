@@ -325,7 +325,7 @@ internal sealed class MapGenerator : IMapGenerator
         Exit(map, [new(21, 0), new(22, 0)], "forest", new Cell(34, 37), [], null);
         bool Reserved(Cell cell) => map.GroundAt(cell) is not (Ground.Mud or Ground.Grass) || (cell.X is >= 19 and <= 24 && cell.Y <= 6);
         Scatter(map, random, 55, Reserved, () => new MapObject { Kind = ObjectKind.Tree, Item = "tree_willow", Health = 6 });
-        Scatter(map, random, 70, Reserved, () => new MapObject { Kind = ObjectKind.Scenery, Item = "reeds", Health = 1 });
+        Scatter(map, random, 70, Reserved, () => new MapObject { Kind = ObjectKind.Weed, Item = "reeds", Health = 1 });
         Scatter(map, random, 40, Reserved, () => new MapObject { Kind = ObjectKind.Weed, Item = "weed", Health = 1 });
         Scatter(map, random, 8, Reserved, () => new MapObject { Kind = ObjectKind.Rock, Item = "rock", Health = 2 });
         string[] finds = ["cattail", "lotus", "bog_myrtle"];

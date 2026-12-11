@@ -70,7 +70,7 @@ internal sealed class Machines : IMachines
             else
             {
                 machine.Making = null;
-                Restart(context, map, target, machine);
+                Restart(context, map, target, machine, false);
             }
 
             context.Touch(map, target);
@@ -81,12 +81,13 @@ internal sealed class Machines : IMachines
 
         if (recipe is null)
         {
-            Restart(context, map, target, machine);
+            Restart(context, map, target, machine, false);
             context.Touch(map, target);
             List<string> takes = [.. context.Catalog.Machines.Where(known => known.Machine == machine.Item && known.Input is not null).Select(known => context.Catalog.Items[known.Input!].Name.ToLowerInvariant()).Distinct()];
             string idle = (machine.Item, machine.Making) switch
             {
                 ("tapper", _) => "The tapper needs a tree beside it.",
+                ("lightning_rod", _) => "The rod is waiting for a storm.",
                 ("mushroom_log", null) => "Nothing grows on the log in this cold.",
                 ("mushroom_log", _) => "Something stirs under the bark.",
                 (_, null) => "The bees are resting.",
@@ -122,7 +123,7 @@ internal sealed class Machines : IMachines
             {
                 if (machine.Making is null)
                 {
-                    Restart(context, map, map.CellAt(index), machine);
+                    Restart(context, map, map.CellAt(index), machine, true);
                 }
                 else if (machine.Age > 0)
                 {
@@ -134,12 +135,16 @@ internal sealed class Machines : IMachines
         }
     }
 
-    // A machine that takes nothing starts over by itself: bees need flowers, and a tapper needs a tree.
-    private void Restart(ISimContext context, MapState map, Cell at, MapObject machine)
+    // A machine that takes nothing starts over by itself: bees need flowers, a tapper needs a tree, and a rod is
+    // only struck in the night of a storm, so it never fills again by being emptied.
+    private void Restart(ISimContext context, MapState map, Cell at, MapObject machine, bool dawn)
     {
-        bool able = machine.Item == "tapper"
-            ? ((Cell[])[new(at.X - 1, at.Y), new(at.X + 1, at.Y), new(at.X, at.Y - 1), new(at.X, at.Y + 1)]).Any(cell => map.ObjectAt(cell)?.Kind == ObjectKind.Tree)
-            : context.State.World.Season != Season.Winter;
+        bool able = machine.Item switch
+        {
+            "tapper" => ((Cell[])[new(at.X - 1, at.Y), new(at.X + 1, at.Y), new(at.X, at.Y - 1), new(at.X, at.Y + 1)]).Any(cell => map.ObjectAt(cell)?.Kind == ObjectKind.Tree),
+            "lightning_rod" => dawn && !map.IsIndoors && context.State.World.Weather == Weather.Storm,
+            _ => context.State.World.Season != Season.Winter,
+        };
 
         if (able && context.Catalog.Machines.FirstOrDefault(known => known.Machine == machine.Item && known.Input is null) is { } recipe)
         {

@@ -1,6 +1,6 @@
 namespace Markwardt.TownSim;
 
-/// <summary>The settlement's milestones.</summary>
+/// <summary>The settlement's milestones and the wardens' monster tallies.</summary>
 internal interface IAchievements
 {
     /// <summary>Rewards every milestone newly reached.</summary>
@@ -22,6 +22,16 @@ internal sealed class Achievements : IAchievements
             {
                 world.Money += goal.Reward;
                 context.Announce($"Achievement: {goal.Name}! {goal.Description}. ({goal.Reward}g)");
+            }
+        }
+
+        foreach (HuntInfo hunt in context.Catalog.Hunts)
+        {
+            if (world.Total("slain_" + hunt.Enemy) >= hunt.Goal && world.Hunted.Add(hunt.Enemy))
+            {
+                string enemy = context.Catalog.Enemies[hunt.Enemy].Name.ToLowerInvariant();
+                world.Letters.Add(new Letter { Id = world.NextId++, From = "The valley wardens", Text = $"{hunt.Goal} times a {enemy} has troubled the valley and been seen off. With our thanks, something for your trouble.", Gift = hunt.Gift, Day = world.Day });
+                context.Toast(null, "The wardens have sent something. Check the mailbox.");
             }
         }
     }

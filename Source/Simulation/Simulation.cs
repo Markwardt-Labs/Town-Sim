@@ -148,7 +148,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
 
         if (!context.State.Players.TryGetValue(id, out PlayerState? player))
         {
-            player = new PlayerState { Id = id, Name = id == clean.ToLowerInvariant() ? clean : $"{clean} {id.Split(' ')[^1]}", Look = context.State.Players.Count % 4 };
+            player = new PlayerState { Id = id, Name = id == clean.ToLowerInvariant() ? clean : $"{clean} {id.Split(' ')[^1]}", Look = Unworn() };
             // Seeds and bread can be sold, so each machine brings them only once, and a world only so often.
             bool supplied = context.State.Players.Count < 8 && (claim is null || context.State.Players.Values.All(other => other.Key != claim));
             string[] kit = ["hoe", "watering_can", "axe", "pickaxe", "sword", "rod"];
@@ -250,6 +250,18 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             return;
         }
 
+        // A gesture is as good as a word, so even someone knocked down can make one.
+        if (command.Kind == CommandKind.Emote)
+        {
+            if (command.Number is >= 0 and < 4 && actor.Hushed <= 0)
+            {
+                actor.Hushed = 1;
+                context.Events.Add(new SimEvent { Kind = SimEventKind.Emote, Text = actor.Id, Value = command.Number, Map = actor.Map, X = actor.X, Y = actor.Y });
+            }
+
+            return;
+        }
+
         if (actor.Activity == PlayerActivity.Downed)
         {
             // What they hold is still heard, or a key let go while down would leave them walking once helped up.
@@ -304,6 +316,9 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
                 break;
             case CommandKind.Equip:
                 Equip(actor, command.Number);
+                break;
+            case CommandKind.Dress when command.Number is >= 0 and < 8 && actor.Map == "home":
+                actor.Look = command.Number;
                 break;
             case CommandKind.Eat:
                 actions.Eat(context, actor, command.Number);
@@ -462,11 +477,19 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
 
     // Puts on the ring in a slot, handing back the one worn, or takes it off for a slot of -1.
     // A ring and a hat can each be worn; -1 takes off the ring and -2 the hat.
+    // A new farmer gets a look nobody else wears, while there is one.
+    private int Unworn()
+        => Enumerable.Range(0, 8).Cast<int?>().FirstOrDefault(look => context.State.Players.Values.All(other => other.Look != look)) ?? context.State.Players.Count % 8;
+
+    private string? Worn(PlayerState actor, ItemKind kind)
+        => kind switch { ItemKind.Ring => actor.Ring, ItemKind.Hat => actor.Hat, _ => actor.Tackle };
+
     private void Equip(PlayerState actor, int slot)
     {
-        if (slot is -1 or -2)
+        if (slot is -1 or -2 or -3)
         {
-            string? taken = slot == -1 ? actor.Ring : actor.Hat;
+            ItemKind off = slot == -1 ? ItemKind.Ring : slot == -2 ? ItemKind.Hat : ItemKind.Tackle;
+            string? taken = Worn(actor, off);
 
             if (taken is null)
             {
@@ -479,17 +502,17 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
                 return;
             }
 
-            Wear(actor, slot == -1 ? ItemKind.Ring : ItemKind.Hat, null);
+            Wear(actor, off, null);
             return;
         }
 
-        if (!Slot(slot) || actor.Inventory[slot] is not { } stack || context.Catalog.Items[stack.Item].Kind is not (ItemKind.Ring or ItemKind.Hat))
+        if (!Slot(slot) || actor.Inventory[slot] is not { } stack || context.Catalog.Items[stack.Item].Kind is not (ItemKind.Ring or ItemKind.Hat or ItemKind.Tackle))
         {
             return;
         }
 
         ItemKind kind = context.Catalog.Items[stack.Item].Kind;
-        string? worn = kind == ItemKind.Ring ? actor.Ring : actor.Hat;
+        string? worn = Worn(actor, kind);
 
         // The last of a stack leaves its slot free for what was worn; otherwise that needs room of its own.
         if (stack.Count == 1)
@@ -516,9 +539,13 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
         {
             actor.Ring = item;
         }
-        else
+        else if (kind == ItemKind.Hat)
         {
             actor.Hat = item;
+        }
+        else
+        {
+            actor.Tackle = item;
         }
     }
 
@@ -544,6 +571,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
     private void Update(PlayerState player, float seconds, bool allDowned)
     {
         player.Invulnerable = MathF.Max(0, player.Invulnerable - seconds);
+        player.Hushed = MathF.Max(0, player.Hushed - seconds);
         player.Moving = false;
 
         switch (player.Activity)

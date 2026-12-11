@@ -21,9 +21,10 @@ internal sealed class TestServices
         Archery = new Archery(Combat);
         Shrine = new Shrine(Skills);
         Errands = new Errands(Social);
-        Actions = new Actions(Generator, Combat, Fishing, Settlement, Social, Skills, Ranch, Machines, Orchard, Festivals, Quarry, Bombs, Giants, Pets, Critters, Archery);
+        Family = new Family();
+        Actions = new Actions(Generator, Combat, Fishing, Settlement, Social, Skills, Ranch, Machines, Orchard, Festivals, Quarry, Bombs, Giants, Pets, Critters, Archery, Family);
         Villagers = new VillagerLife(Pathfinder, Actions);
-        Days = new DayCycle(Settlement, Combat, Villagers, Actions, Ranch, Machines, Orchard, Festivals, Giants, Merchant, Pets);
+        Days = new DayCycle(Settlement, Combat, Villagers, Actions, Ranch, Machines, Orchard, Festivals, Giants, Merchant, Pets, Family);
         Director = new DirectorActions(Settlement, Combat, Festivals, Merchant);
         Upgrade = new WorldUpgrade(Catalog, Generator);
         Scripted = new ScriptedStoryteller(Director);
@@ -112,6 +113,9 @@ internal sealed class TestServices
 
     /// <summary>Gets progression.</summary>
     public Settlement Settlement { get; }
+
+    /// <summary>Gets the children.</summary>
+    public Family Family { get; }
 
     /// <summary>Gets tools and interaction.</summary>
     public Actions Actions { get; }

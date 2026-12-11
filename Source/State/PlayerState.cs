@@ -90,6 +90,13 @@ internal sealed class PlayerState
     /// <summary>Gets or sets the hat worn.</summary>
     public string? Hat { get; set; }
 
+    /// <summary>Gets or sets the tackle on the line.</summary>
+    public string? Tackle { get; set; }
+
+    /// <summary>Gets or sets the seconds until they can wave again.</summary>
+    [JsonIgnore]
+    public float Hushed { get; set; }
+
     /// <summary>Gets or sets the villagers whose errands they have run.</summary>
     public HashSet<string> Errands { get; set; } = [];
 

@@ -54,6 +54,9 @@ internal interface ICatalog
     /// <summary>Gets the favors villagers ask of friends.</summary>
     IReadOnlyList<ErrandInfo> Errands { get; }
 
+    /// <summary>Gets the monster tallies that earn a present.</summary>
+    IReadOnlyList<HuntInfo> Hunts { get; }
+
     /// <summary>Finds a villager.</summary>
     /// <param name="id">The identifier.</param>
     /// <returns>The villager, or null.</returns>
@@ -246,9 +249,12 @@ internal sealed class Catalog : ICatalog
             new() { Id = "peach", Season = Season.Summer },
             new() { Id = "orange", Season = Season.Summer },
             new() { Id = "apple", Season = Season.Fall },
+            new() { Id = "apricot", Season = Season.Spring },
+            new() { Id = "plum", Season = Season.Summer },
+            new() { Id = "pomegranate", Season = Season.Fall },
         }.ToDictionary(fruit => fruit.Id);
 
-        foreach ((string id, string name, int price) in (ReadOnlySpan<(string, string, int)>)[("cherry", "Cherry", 80), ("peach", "Peach", 120), ("orange", "Orange", 100), ("apple", "Apple", 100)])
+        foreach ((string id, string name, int price) in (ReadOnlySpan<(string, string, int)>)[("cherry", "Cherry", 80), ("peach", "Peach", 120), ("orange", "Orange", 100), ("apple", "Apple", 100), ("apricot", "Apricot", 90), ("plum", "Plum", 95), ("pomegranate", "Pomegranate", 140)])
         {
             Add(id, name, ItemKind.Produce, price, 25, 10);
             Add(id + "_sapling", name + " Sapling", ItemKind.Sapling, price * 3);
@@ -263,7 +269,7 @@ internal sealed class Catalog : ICatalog
             machines.Add(new MachineRecipe { Machine = machine, Input = input, Output = $"{prefix}_{input}", Days = days });
         }
 
-        foreach (string fruit in (string[])["apple", "cherry", "peach", "orange", "strawberry", "blueberry", "cranberry", "grape", "melon", "blackberry"])
+        foreach (string fruit in (string[])["apple", "cherry", "peach", "orange", "strawberry", "blueberry", "cranberry", "grape", "melon", "blackberry", "apricot", "plum", "pomegranate"])
         {
             Preserve(fruit, "wine", "Wine", "keg", 300, 0, 3, 30);
             Preserve(fruit, "jam", "Jam", "preserves_jar", 200, 50, 2, 40);
@@ -483,6 +489,15 @@ internal sealed class Catalog : ICatalog
             new() { Machine = "mushroom_log", Output = "glowcap", Weight = 1, Days = 3 },
         ]);
 
+        Add("spinner", "Spinner", ItemKind.Tackle, 150);
+        Add("cork_bobber", "Cork Bobber", ItemKind.Tackle, 200);
+        Add("treasure_hook", "Treasure Hook", ItemKind.Tackle, 300);
+        Add("battery", "Battery", ItemKind.Resource, 150);
+        Add("lightning_rod", "Lightning Rod", ItemKind.Placeable, 60);
+        Add("great_sprinkler", "Great Sprinkler", ItemKind.Placeable, 120);
+        Add("auto_petter", "Auto Petter", ItemKind.Placeable, 150);
+        machines.Add(new MachineRecipe { Machine = "lightning_rod", Output = "battery", Days = 1 });
+
         Add("spear", "Spear", ItemKind.Tool);
         Add("war_hammer", "War Hammer", ItemKind.Tool);
         Add("fish_pond", "Fish Pond", ItemKind.Placeable, 40);
@@ -496,7 +511,7 @@ internal sealed class Catalog : ICatalog
             ("carpenters_cap", "Carpenter's Cap"), ("straw_hat", "Straw Hat"), ("forge_goggles", "Forge Goggles"), ("warden_hood", "Warden's Hood"), ("fishing_hat", "Fishing Hat"),
             ("flower_crown", "Flower Crown"), ("cook_toque", "Cook's Toque"), ("scholar_hat", "Scholar's Hat"), ("rancher_hat", "Rancher's Hat"), ("propeller_cap", "Propeller Cap"),
             ("ear_band", "Dog Ear Band"), ("lamp_helmet", "Lamp Helmet"), ("crown", "Valley Crown"), ("horned_helm", "Horned Helm"), ("pirate_hat", "Pirate Hat"),
-            ("party_hat", "Party Hat"), ("top_hat", "Top Hat"), ("bandana", "Bandana"),
+            ("party_hat", "Party Hat"), ("top_hat", "Top Hat"), ("bandana", "Bandana"), ("slime_cap", "Slime Cap"), ("bat_hood", "Bat Hood"), ("skull_mask", "Skull Mask"), ("frog_hat", "Frog Hat"),
         ];
 
         // A hat is for wearing: it fetches nothing, so one given for a deed is never sold by mistake.
@@ -539,6 +554,9 @@ internal sealed class Catalog : ICatalog
             new() { Output = "compost_bin", NeedsWorkbench = true, Ingredients = Cost(("wood", 20), ("stone", 5)), Teacher = "marigold" },
             new() { Output = "mushroom_log", NeedsWorkbench = true, Ingredients = Cost(("wood", 30), ("sap", 10)), Teacher = "elowen" },
             new() { Output = "oil_press", NeedsWorkbench = true, Ingredients = Cost(("wood", 30), ("stone", 10), ("iron_bar", 1)), Teacher = "tamsin" },
+            new() { Output = "lightning_rod", NeedsWorkbench = true, Ingredients = Cost(("iron_bar", 2), ("copper_bar", 1)), Teacher = "tamsin" },
+            new() { Output = "great_sprinkler", NeedsWorkbench = true, Ingredients = Cost(("battery", 1), ("iron_bar", 2), ("gold_bar", 1)), Teacher = "tamsin" },
+            new() { Output = "auto_petter", NeedsWorkbench = true, Ingredients = Cost(("battery", 3), ("iron_bar", 2), ("cloth", 1)), Teacher = "tamsin" },
             new() { Output = "rice_pudding", Ingredients = Cost(("rice", 2), ("milk", 1)), Teacher = "juniper" },
             new() { Output = "truffle_pasta", Ingredients = Cost(("truffle", 1), ("wheat", 2)), Teacher = "hazel" },
             new() { Output = "cheese_salad", Ingredients = Cost(("goat_cheese", 1), ("salad", 1)), Teacher = "hazel" },
@@ -754,6 +772,20 @@ internal sealed class Catalog : ICatalog
     public IReadOnlyList<ErrandInfo> Errands { get; }
 
     /// <inheritdoc />
+    public IReadOnlyList<HuntInfo> Hunts { get; } =
+    [
+        new() { Enemy = "slime", Goal = 40, Gift = "slime_cap" },
+        new() { Enemy = "boar", Goal = 20, Gift = "topaz_ring" },
+        new() { Enemy = "bat", Goal = 25, Gift = "bat_hood" },
+        new() { Enemy = "crab", Goal = 25, Gift = "emerald_ring" },
+        new() { Enemy = "skeleton", Goal = 20, Gift = "skull_mask" },
+        new() { Enemy = "ghost", Goal = 20, Gift = "ruby" },
+        new() { Enemy = "wisp", Goal = 25, Gift = "amethyst_ring" },
+        new() { Enemy = "ram", Goal = 20, Gift = "diamond" },
+        new() { Enemy = "toad", Goal = 20, Gift = "frog_hat" },
+    ];
+
+    /// <inheritdoc />
     public VillagerInfo? Villager(string id)
         => Villagers.FirstOrDefault(villager => villager.Id == id);
 
@@ -794,7 +826,7 @@ internal sealed class Catalog : ICatalog
                 Offers = "Seeds, farming know-how, bouquets, sprinklers and scarecrows.",
                 ArrivalHint = "Harvest 4 crops to show the soil here is good.",
                 Loved = ["cauliflower", "strawberry", "pumpkin", "melon"], Liked = ["daffodil", "parsnip", "blueberry", "salad", "cherry", "ladybug", "jam_strawberry", "honey", "sunflower", "carrot", "tulip"], Disliked = ["stone", "coal", "bone"],
-                Stock = [Sells("parsnip_seeds", 20), Sells("potato_seeds", 45), Sells("cauliflower_seeds", 80), Sells("strawberry_seeds", 100), Sells("tomato_seeds", 60), Sells("blueberry_seeds", 90), Sells("wheat_seeds", 15), Sells("corn_seeds", 100), Sells("pumpkin_seeds", 100), Sells("winterroot_seeds", 40), Sells("radish_seeds", 30), Sells("garlic_seeds", 40), Sells("carrot_seeds", 25), Sells("sunflower_seeds", 110), Sells("onion_seeds", 40), Sells("beet_seeds", 55), Sells("kale_seeds", 60), Sells("melon_seeds", 90), Sells("pepper_seeds", 50), Sells("eggplant_seeds", 45), Sells("cranberry_seeds", 120), Sells("grape_seeds", 90), Sells("frost_cabbage_seeds", 70), Sells("fertilizer", 20), Sells("cherry_sapling", 800), Sells("peach_sapling", 1100), Sells("orange_sapling", 900, 2), Sells("apple_sapling", 900), Sells("bouquet", 200), Sells("net", 150), Sells("potted_fern", 90), Sells("coffee_seeds", 150), Sells("hops_seeds", 80), Sells("tulip_seeds", 30), Sells("rice_seeds", 35)],
+                Stock = [Sells("parsnip_seeds", 20), Sells("potato_seeds", 45), Sells("cauliflower_seeds", 80), Sells("strawberry_seeds", 100), Sells("tomato_seeds", 60), Sells("blueberry_seeds", 90), Sells("wheat_seeds", 15), Sells("corn_seeds", 100), Sells("pumpkin_seeds", 100), Sells("winterroot_seeds", 40), Sells("radish_seeds", 30), Sells("garlic_seeds", 40), Sells("carrot_seeds", 25), Sells("sunflower_seeds", 110), Sells("onion_seeds", 40), Sells("beet_seeds", 55), Sells("kale_seeds", 60), Sells("melon_seeds", 90), Sells("pepper_seeds", 50), Sells("eggplant_seeds", 45), Sells("cranberry_seeds", 120), Sells("grape_seeds", 90), Sells("frost_cabbage_seeds", 70), Sells("fertilizer", 20), Sells("cherry_sapling", 800), Sells("peach_sapling", 1100), Sells("orange_sapling", 900, 2), Sells("apple_sapling", 900), Sells("apricot_sapling", 850), Sells("plum_sapling", 900), Sells("pomegranate_sapling", 1400, 2), Sells("bouquet", 200), Sells("net", 150), Sells("potted_fern", 90), Sells("coffee_seeds", 150), Sells("hops_seeds", 80), Sells("tulip_seeds", 30), Sells("rice_seeds", 35)],
                 Lines = ["Did you water them today? They can tell, you know.", "I named your parsnips. I hope that is all right.", "Rain is just the sky doing my chores for me.", "One day this whole valley will smell like strawberries."],
                 BirthSeason = Season.Spring,
                 BirthDay = 8,
@@ -836,7 +868,7 @@ internal sealed class Catalog : ICatalog
                 Offers = "Bait and fishing lore that makes every catch easier.",
                 ArrivalHint = "Repair the broken bridge to the river.",
                 Loved = ["legend_fish", "catfish", "mushroom_soup"], Liked = ["carp", "trout", "salmon", "bass", "shell", "tuna", "coconut", "old_compass", "cricket", "dragonfly", "koi", "water_strider"], Disliked = ["iron_bar", "bone", "torch"],
-                Stock = [Sells("bait", 5), Sells("fish_stew", 300, 3), Sells("crab_pot", 250), Sells("aquarium", 600)],
+                Stock = [Sells("spinner", 600), Sells("cork_bobber", 800), Sells("treasure_hook", 1500), Sells("bait", 5), Sells("fish_stew", 300, 3), Sells("crab_pot", 250), Sells("aquarium", 600)],
                 Lines = ["The river was talking this morning. Mostly about carp.", "I once caught a trout so big it caught me back.", "No rush. The fish are not in one.", "Patience is just napping with a purpose."],
                 BirthSeason = Season.Summer,
                 BirthDay = 5,

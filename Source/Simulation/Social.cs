@@ -109,6 +109,8 @@ internal sealed class Social : ISocial
             else
             {
                 bond.Status = RelationshipStatus.Married;
+                string wed = $"wed_{player.Id}_{villager}";
+                context.State.World.Count(wed, context.State.World.Day - context.State.World.Total(wed));
                 Hand(context, player, state, item);
                 context.Announce($"{player.Name} and {info.Name} are married! Congratulations!");
             }

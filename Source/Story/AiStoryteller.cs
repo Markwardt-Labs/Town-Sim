@@ -283,7 +283,7 @@ internal sealed class AiStoryteller(IPrompter prompter, IDirectorActions actions
         yield return PromptTool.Create<RequestInput, string>("post_request", "Pins a resident's request for items (an item id such as wood, parsnip, carp or copper_ore) to the board, with the words they wrote.",
             (input, cancellation) => Act(context => actions.PostRequest(context, input.Villager, input.Item, input.Count, input.Text), cancellation));
         yield return PromptTool.Create<BountyInput, string>("post_bounty",
-            "Pins a resident's bounty on monsters to the board (enemy: slime, bat, boar, sporeling, spider, skeleton, wisp, ghost, crab, ram or hawk; count 1 to 8), with the words they wrote. Choose monsters the players can reach.",
+            "Pins a resident's bounty on monsters to the board (enemy: slime, bat, boar, sporeling, spider, skeleton, wisp, ghost, crab, ram, hawk, toad or mosquito; count 1 to 8), with the words they wrote. Choose monsters the players can reach.",
             (input, cancellation) => Act(context => actions.PostBounty(context, input.Villager, input.Enemy, input.Count, input.Text), cancellation));
         yield return PromptTool.Create<EncounterInput, string>("start_encounter",
             "Makes something happen on a map: the settlement, or an area already opened (forest, river, ruins, coast, highlands or marsh, as listed in areasOpen). Kinds: monsters, treasure, forage, meteor. Count 1 to 5. The text is announced to the players.",

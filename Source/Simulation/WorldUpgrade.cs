@@ -49,6 +49,12 @@ internal sealed class WorldUpgrade(ICatalog catalog, IMapGenerator generator) : 
             state.Maps["marsh"] = generator.Marsh(state.World.Seed);
             Drain(state);
         }
+
+        // Reeds once stood solid, and could seal a corner of the marsh off for good.
+        foreach (MapObject reeds in state.Maps["marsh"].Objects.Values.Where(found => found is { Kind: ObjectKind.Scenery, Item: "reeds" }))
+        {
+            reeds.Kind = ObjectKind.Weed;
+        }
     }
 
     // The way south from the forest did not exist yet.

@@ -7,6 +7,8 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
     private Label title = null!;
     private Label words = null!;
     private VBoxContainer choices = null!;
+    private ScrollContainer scroll = null!;
+    private VBoxContainer talked = null!;
     private LineEdit line = null!;
     private readonly List<string> offered = [];
     private string shown = "";
@@ -46,12 +48,18 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
         row.AddChild(column);
         title = ui.Text("", 8, new Color(1, 0.82f, 0.45f));
         column.AddChild(title);
+        // What is said and the answers scroll, so that a long talk never pushes the panel off the screen.
+        scroll = new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, FollowFocus = true };
+        column.AddChild(scroll);
+        talked = ui.Column(3);
+        talked.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        scroll.AddChild(talked);
         words = ui.Text("", 8);
         words.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         words.CustomMinimumSize = new Vector2(310, 22);
-        column.AddChild(words);
+        talked.AddChild(words);
         choices = ui.Column(1);
-        column.AddChild(choices);
+        talked.AddChild(choices);
 
         HBoxContainer input = ui.Row();
         column.AddChild(input);
@@ -65,6 +73,9 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
     /// <inheritdoc />
     public override void _Process(double delta)
     {
+        // As tall as what is in it, up to what the screen has room for; wrapped text settles a frame late.
+        scroll.CustomMinimumSize = new Vector2(310, MathF.Min(talked.GetCombinedMinimumSize().Y, 180));
+
         if (thinking && Visible)
         {
             dots += (float)delta * 3;
@@ -106,6 +117,7 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
         }
 
         shown = now;
+        scroll.ScrollVertical = 0;
         thinking = talk.Thinking;
         VillagerInfo info = services.Catalog.Villager(talk.Villager)!;
         Relationship? bond = self.Relationships.GetValueOrDefault(talk.Villager);

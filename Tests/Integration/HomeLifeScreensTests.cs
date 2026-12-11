@@ -1,0 +1,259 @@
+namespace Markwardt.TownSim;
+
+/// <summary>Smoke tests of the screens of the family, the wardrobe, gestures, tallies, tackle and long talks.</summary>
+internal sealed class HomeLifeScreensTests(Node testScene) : TestClass(testScene)
+{
+    private readonly List<PlayerCommand> sent = [];
+    private ScreenServices screens = null!;
+    private TestGame game = null!;
+    private PlayerState player = null!;
+    private GameMenu menu = null!;
+    private FakeSession session = null!;
+    private GameScreen screen = null!;
+
+    /// <summary>Loads the art.</summary>
+    /// <returns>A task for the loading.</returns>
+    [SetupAll]
+    public async Task Load()
+        => screens = await TestScreens.Load();
+
+    /// <summary>Makes a town, its menu and its screen.</summary>
+    /// <returns>A task for the first frames.</returns>
+    [Setup]
+    public async Task Setup()
+    {
+        sent.Clear();
+        game = new TestGame();
+        player = game.Player;
+        menu = new GameMenu(screens, sent.Add) { IsHost = true };
+        TestScene.AddChild(menu);
+        session = new FakeSession { State = game.State, PlayerId = player.Id, IsHost = true };
+        screen = new GameScreen(screens, session, false);
+        TestScene.AddChild(screen);
+        screen.SetProcess(false);
+        await TestScene.Frames();
+    }
+
+    /// <summary>Removes them.</summary>
+    /// <returns>A task for their removal.</returns>
+    [Cleanup]
+    public async Task Cleanup()
+    {
+        menu.QueueFree();
+        screen.QueueFree();
+        await TestScene.Frames();
+    }
+
+    /// <summary>A baby lies in a cradle; once older they stand about the home, named when near.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task ChildrenAreDrawnAtHome()
+    {
+        game.Stand(player, new Cell(5, 5), "home");
+        await Settle();
+        int sprites = Sprites();
+        int actors = screen.All<ActorSprite>().Count();
+        ChildState child = new() { Id = 900, Name = "Fern", Player = player.Id, Villager = "rowan", Born = game.World.Day, X = 6.5f, Y = 5.6f };
+        game.World.Children.Add(child);
+
+        await Settle();
+        Sprites().ShouldBe(sprites + 1);
+        screen.All<ActorSprite>().Count().ShouldBe(actors);
+        screen.All<Sprite2D>().ShouldContain(sprite => sprite.Texture == screens.Art.Get("child_baby"));
+
+        game.World.Day += 14;
+        await Settle();
+        screen.All<Sprite2D>().ShouldNotContain(sprite => sprite.Texture == screens.Art.Get("child_baby"));
+        screen.All<ActorSprite>().Count().ShouldBe(actors + 1);
+        screen.Words().ShouldContain("Fern");
+
+        game.Stand(player, new Cell(14, 34));
+        await Settle();
+        screen.Words().ShouldNotContain("Fern");
+    }
+
+    /// <summary>The journal lists a farmer's own children and the wardens' tallies.</summary>
+    [Test]
+    public void TheJournalShowsFamilyAndTallies()
+    {
+        menu.Open(MenuPage.Journal);
+        Refresh();
+        menu.Words().ShouldNotContain("Family");
+        menu.Words().ShouldContain("Wardens' tallies 0/9");
+        menu.Words().ShouldContain("0/40, slime cap");
+
+        game.World.Count("slain_slime", 12);
+        game.World.Children.Add(new ChildState { Id = 900, Name = "Fern", Player = player.Id, Villager = "rowan", Born = game.World.Day });
+        game.World.Children.Add(new ChildState { Id = 901, Name = "Sage", Player = "someone else", Villager = "finn", Born = game.World.Day });
+        Refresh();
+        menu.Words().ShouldContain("Fern, your child with Rowan, a baby in the cradle");
+        menu.Words().ShouldNotContain("Sage, your child");
+        menu.Words().ShouldContain("12/40, slime cap");
+
+        game.World.Day += 20;
+        game.World.Count("slain_slime", 40);
+        game.World.Hunted.Add("slime");
+        Refresh();
+        menu.Words().ShouldContain("20 days old");
+        menu.Words().ShouldContain("done, slime cap");
+        menu.Words().ShouldContain("Wardens' tallies 1/9");
+    }
+
+    /// <summary>The wardrobe is offered only at home and steps through the eight looks.</summary>
+    [Test]
+    public void TheWardrobeIsAtHome()
+    {
+        game.Stand(player, new Cell(14, 34));
+        menu.Open(MenuPage.Pack);
+        Refresh();
+        menu.Buttons("Change look").ShouldBeEmpty();
+
+        game.Stand(player, new Cell(5, 5), "home");
+        player.Look = 7;
+        Refresh();
+        menu.Press("Change look");
+
+        sent.ShouldHaveSingleItem().ShouldBe(new PlayerCommand { Kind = CommandKind.Dress, Number = 0 });
+    }
+
+    /// <summary>A change of look redraws the farmer.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task ANewLookIsDrawn()
+    {
+        game.Stand(player, new Cell(5, 5), "home");
+        await Settle();
+        int actors = screen.All<ActorSprite>().Count();
+        ActorSprite before = screen.All<ActorSprite>().Single(actor => actor.Position.DistanceTo(new Vector2(player.X * 16, (player.Y * 16) + 2)) < 1);
+
+        player.Look = 5;
+        await Settle();
+
+        screen.All<ActorSprite>().Count().ShouldBe(actors);
+        screen.All<ActorSprite>().ShouldNotContain(before);
+    }
+
+    /// <summary>The pack fits tackle to the rod and takes it off again.</summary>
+    [Test]
+    public void ThePackFitsTackle()
+    {
+        player.Inventory[20] = new ItemStack { Item = "spinner", Count = 1 };
+        menu.Open(MenuPage.Pack);
+        Refresh();
+        menu.All<SlotButton>().ElementAt(20).EmitSignal(BaseButton.SignalName.Pressed);
+        Refresh();
+        menu.Words().ShouldContain("On the line, fish bite sooner.");
+        menu.Press("Fit to rod");
+        sent.ShouldHaveSingleItem().ShouldBe(new PlayerCommand { Kind = CommandKind.Equip, Number = 20 });
+
+        sent.Clear();
+        player.Tackle = "cork_bobber";
+        Refresh();
+        menu.Words().ShouldContain("On your line, the cork bobber: fish fight less.");
+        menu.Press("Take off");
+        sent.ShouldHaveSingleItem().ShouldBe(new PlayerCommand { Kind = CommandKind.Equip, Number = -3 });
+
+        player.Tackle = "treasure_hook";
+        Refresh();
+        menu.Words().ShouldContain("sunken chests come up far more often");
+    }
+
+    /// <summary>F1 to F4 and the pause page's buttons make the four gestures.</summary>
+    [Test]
+    public void GesturesAreAskedForByKeyAndButton()
+    {
+        foreach (Key key in (Key[])[Key.F1, Key.F2, Key.F3, Key.F4])
+        {
+            screen._UnhandledInput(new InputEventKey { Pressed = true, Keycode = key });
+        }
+
+        screen._UnhandledInput(new InputEventKey { Pressed = true, Echo = true, Keycode = Key.F1 });
+        session.Sent.Where(command => command.Kind == CommandKind.Emote).Select(command => command.Number).ShouldBe([0, 1, 2, 3]);
+
+        foreach ((string label, int number) in (ReadOnlySpan<(string, int)>)[("Wave", 0), ("Heart", 1), ("Laugh", 2), ("Look out!", 3)])
+        {
+            sent.Clear();
+            menu.Open(MenuPage.Pause);
+            Refresh();
+            menu.Press(label);
+            sent.ShouldHaveSingleItem().ShouldBe(new PlayerCommand { Kind = CommandKind.Emote, Number = number });
+            menu.IsOpen.ShouldBeFalse();
+        }
+    }
+
+    /// <summary>A gesture shows over the farmer for a moment and then goes.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task AGestureShowsForAMoment()
+    {
+        game.Stand(player, new Cell(14, 34));
+        await Settle();
+        session.Pending.Add(new SimEvent { Kind = SimEventKind.Emote, Text = player.Id, Value = 1 });
+        Tick();
+
+        Shown("emote_heart").ShouldBe(1);
+
+        Pass(2);
+        Shown("emote_heart").ShouldBe(1);
+        Pass(1);
+        Shown("emote_heart").ShouldBe(0);
+    }
+
+    /// <summary>The longest talk, with every button, stays on a small screen.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task ALongTalkStaysOnScreen()
+    {
+        VillagerInfo info = screens.Catalog.Villagers.First(villager => villager.Stock.Count > 0 && screens.Catalog.Errands.Any(errand => errand.Villager == villager.Id));
+        game.Arrive(info.Id);
+        player.Relationship(info.Id).Points = 2500;
+        SubViewport small = new() { Size = new Vector2I(480, 270) };
+        TestScene.AddChild(small);
+        DialoguePanel panel = new(screens, sent.Add);
+        small.AddChild(panel);
+        player.Conversation = new Conversation { Villager = info.Id, Line = Wordy(400), Choices = [Wordy(80), Wordy(80), Wordy(80)], Ticket = 1 };
+
+        panel.Refresh(game.State, player);
+        await TestScene.Frames(8);
+
+        PanelContainer box = panel.All<PanelContainer>().First();
+        box.GetGlobalRect().Position.Y.ShouldBeGreaterThanOrEqualTo(0);
+        box.GetGlobalRect().End.Y.ShouldBeLessThanOrEqualTo(270);
+        panel.Buttons("Browse wares").ShouldHaveSingleItem();
+        panel.All<Button>().Count(button => button.Text.StartsWith("Errand: ", StringComparison.Ordinal)).ShouldBe(1);
+        panel.Buttons("Goodbye (Esc)").Single().GetGlobalRect().End.Y.ShouldBeLessThanOrEqualTo(270);
+
+        small.QueueFree();
+        await TestScene.Frames();
+    }
+
+    private string Wordy(int length)
+        => string.Concat(Enumerable.Repeat("some words ", (length / 11) + 1))[..length];
+
+    private int Shown(string icon)
+        => screen.All<Sprite2D>().Count(sprite => sprite.Visible && sprite.Texture == screens.Art.Get(icon));
+
+    private void Refresh()
+        => menu.Refresh(game.State, player, "A test status.");
+
+    private void Tick()
+        => screen._Process(0.05);
+
+    private void Pass(float seconds)
+    {
+        for (float left = seconds; left > 0.001f; left -= 0.05f)
+        {
+            Tick();
+        }
+    }
+
+    private async Task Settle()
+    {
+        Tick();
+        await TestScene.Frames(3);
+        Tick();
+    }
+
+    private int Sprites()
+        => screen.All<Sprite2D>().Count(sprite => sprite.IsVisibleInTree());
+}
