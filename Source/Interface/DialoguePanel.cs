@@ -1,0 +1,152 @@
+namespace Markwardt.TownSim;
+
+/// <summary>The talk with a villager: their face and words, answers to pick, and a line to say anything.</summary>
+internal sealed partial class DialoguePanel(ScreenServices services, Action<PlayerCommand> send) : Control
+{
+    private TextureRect face = null!;
+    private Label title = null!;
+    private Label words = null!;
+    private VBoxContainer choices = null!;
+    private LineEdit line = null!;
+    private readonly List<string> offered = [];
+    private string shown = "";
+    private bool thinking;
+    private float dots;
+
+    /// <inheritdoc />
+    public override void _Ready()
+    {
+        IUiKit ui = services.Ui;
+        SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        MouseFilter = MouseFilterEnum.Ignore;
+        Visible = false;
+
+        PanelContainer panel = ui.Panel();
+        AddChild(panel);
+        panel.AnchorLeft = panel.AnchorRight = 0.5f;
+        panel.AnchorTop = panel.AnchorBottom = 1;
+        panel.OffsetLeft = -200;
+        panel.OffsetRight = 200;
+        panel.OffsetTop = -142;
+        panel.OffsetBottom = -38;
+        panel.GrowVertical = GrowDirection.Begin;
+
+        HBoxContainer row = ui.Row(6);
+        panel.AddChild(row);
+        face = ui.Picture(services.Art.Get("portrait_rowan"), new Vector2(64, 64));
+        face.SizeFlagsVertical = SizeFlags.ShrinkBegin;
+        row.AddChild(face);
+
+        VBoxContainer column = ui.Column(3);
+        column.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        row.AddChild(column);
+        title = ui.Text("", 8, new Color(1, 0.82f, 0.45f));
+        column.AddChild(title);
+        words = ui.Text("", 8);
+        words.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        words.CustomMinimumSize = new Vector2(310, 22);
+        column.AddChild(words);
+        choices = ui.Column(1);
+        column.AddChild(choices);
+
+        HBoxContainer input = ui.Row();
+        column.AddChild(input);
+        line = new LineEdit { PlaceholderText = "Say anything...", MaxLength = 200, SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        line.TextSubmitted += Say;
+        input.AddChild(line);
+        input.AddChild(ui.Button("Say", () => Say(line.Text)));
+        input.AddChild(ui.Button("Goodbye (Esc)", () => send(new PlayerCommand { Kind = CommandKind.EndTalk })));
+    }
+
+    /// <inheritdoc />
+    public override void _Process(double delta)
+    {
+        if (thinking && Visible)
+        {
+            dots += (float)delta * 3;
+            words.Text = new string('.', 1 + ((int)dots % 3));
+        }
+    }
+
+    /// <summary>Brings the panel up to date with the player's conversation.</summary>
+    /// <param name="state">The game.</param>
+    /// <param name="self">This machine's player.</param>
+    public void Refresh(GameState state, PlayerState self)
+    {
+        if (self.Conversation is not { } talk)
+        {
+            if (Visible)
+            {
+                Visible = false;
+                shown = "";
+                line.Clear();
+                line.ReleaseFocus();
+            }
+
+            return;
+        }
+
+        Visible = true;
+        string now = $"{talk.Villager}:{talk.Ticket}:{talk.Thinking}";
+
+        if (now == shown)
+        {
+            return;
+        }
+
+        shown = now;
+        thinking = talk.Thinking;
+        VillagerInfo info = services.Catalog.Villager(talk.Villager)!;
+        Relationship? bond = self.Relationships.GetValueOrDefault(talk.Villager);
+        face.Texture = services.Art.Get("portrait_" + talk.Villager);
+        title.Text = $"{info.Name}, {info.Role}   {bond?.Hearts ?? 0}/10 hearts{(bond?.Status is RelationshipStatus.Dating ? " (courting)" : bond?.Status is RelationshipStatus.Married ? " (married)" : "")}";
+        words.Text = thinking ? "..." : talk.Line;
+        offered.Clear();
+
+        foreach (Node child in choices.GetChildren())
+        {
+            child.QueueFree();
+        }
+
+        if (!thinking)
+        {
+            services.Sounds.Play("talk");
+
+            foreach (string choice in talk.Choices)
+            {
+                offered.Add(choice);
+                Button button = services.Ui.Button($"{offered.Count}. {choice}", () => Say(choice));
+                button.Alignment = HorizontalAlignment.Left;
+                choices.AddChild(button);
+            }
+
+            if (services.Catalog.Villager(talk.Villager)!.Stock.Count > 0)
+            {
+                choices.AddChild(services.Ui.Button("Browse wares", () => Shop?.Invoke(talk.Villager)));
+            }
+        }
+    }
+
+    /// <summary>Gets or sets what opens a villager's shop.</summary>
+    public Action<string>? Shop { get; set; }
+
+    /// <summary>Picks an offered answer by its number.</summary>
+    /// <param name="number">The number, from 0.</param>
+    public void Choose(int number)
+    {
+        if (number < offered.Count)
+        {
+            Say(offered[number]);
+        }
+    }
+
+    private void Say(string text)
+    {
+        if (!thinking && text.Trim().Length > 0)
+        {
+            send(new PlayerCommand { Kind = CommandKind.Reply, Text = text });
+            line.Clear();
+            line.ReleaseFocus();
+        }
+    }
+}

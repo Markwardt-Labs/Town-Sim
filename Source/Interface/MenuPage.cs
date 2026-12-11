@@ -1,0 +1,32 @@
+namespace Markwardt.TownSim;
+
+/// <summary>The pages of the game menu.</summary>
+internal enum MenuPage
+{
+    /// <summary>The inventory.</summary>
+    Pack,
+
+    /// <summary>Crafting recipes.</summary>
+    Craft,
+
+    /// <summary>Neighbors, goals and mail.</summary>
+    Journal,
+
+    /// <summary>Shared building projects.</summary>
+    Build,
+
+    /// <summary>A villager's shop.</summary>
+    Shop,
+
+    /// <summary>The request board.</summary>
+    Board,
+
+    /// <summary>The mailbox.</summary>
+    Mail,
+
+    /// <summary>A chest.</summary>
+    Chest,
+
+    /// <summary>The pause page.</summary>
+    Pause,
+}

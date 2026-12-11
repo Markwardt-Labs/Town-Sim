@@ -1,0 +1,61 @@
+# API
+
+The game publishes no library. This document covers the surfaces its parts and its players' tools meet it through: how it is launched, how a screen plays a game, and how the AI acts on one.
+
+## Shape
+
+`Main` is the main scene. It shows the title screen, or starts a game straight from the command line, and runs one `GameScreen` over one `IGameSession`.
+
+`IGameLauncher` makes the session: `Host` for a new or saved settlement, `Join` for a friend's. Both return either a session or a message fit to show the player. The two kinds of session look the same to the screen, which is the central asymmetry of the design: the host's session runs an `ISimulation` and an `IStoryDirector`, and a joined player's session only holds a mirror of the `GameState` that the host keeps current.
+
+`GameServices`, an autoload, is the composition root. Services follow the `IThing`/`Thing` convention and are registered by `Markwardt.GodotServices`; the data folder, the AI prompter and the art assets are registered by hand. In a Debug build, `--run-tests` runs the test suite in place of the game.
+
+## Launch options
+
+Read from the user arguments, those after `--`:
+
+- `--new`, `--continue=SAVE`, `--join=ADDRESS` start a game without the title screen.
+- `--name=NAME`, `--ai=off|claude|codex|local`, `--closed` override the saved settings for that run.
+
+## Flow
+
+Each frame, the screen drives its session:
+
+1. Input becomes a `PlayerCommand` given to `IGameSession.Send`. The host applies it at once; a joined player's session sends it to the host.
+2. `IGameSession.Update` advances the session and returns the `SimEvent`s meant for this player: sounds, effects, messages, which menu to open, a fish biting, a new day.
+3. The screen draws `State`, redrawing a map only when `MapRevision` has grown, and handles the events.
+4. A `Failure` ends the game and returns to the title screen with that message. Disposing the session leaves the game, and saves it when this machine hosts.
+
+## Commands
+
+A `PlayerCommand` is a `CommandKind` with a few general fields (position or direction, two numbers, a text, a target) whose meaning depends on the kind. They cover walking, using and interacting with a tile, the inventory and chests, crafting, trading, upgrading, building, talking, reporting a catch, requests, mail, chat and whether a menu is open.
+
+Commands are requests, not changes. The simulation ignores one that its rules do not allow, and tells the player why with an event where that helps.
+
+## Simulation
+
+`ISimulation.IFactory` makes a new world from a seed and runs a world from its state. The host calls `Join` and `Leave` for characters, `Apply` for commands and `Step` for time. Afterwards, `Context` holds what happened since last asked (events, talks awaiting an answer, changed tiles and maps), and `DayEnded` says that the day turned over.
+
+## Director tools
+
+The AI changes a game only through these tools. Each answers in words, saying what was done or why not.
+
+| Tool | Effect and limits |
+| --- | --- |
+| `get_world` | Describes the settlement, players, residents, goals and recent events. |
+| `set_schedule` | A resident's day: up to 10 entries at named places, from 06:00 on. |
+| `say` | A speech bubble of up to 70 characters. |
+| `send_letter` | Up to 3 a day, with an optional gift worth at most 160g. |
+| `post_request` | One per resident and 4 open at once; the reward and the most that can be asked follow from the item's price. |
+| `start_encounter` | `monsters`, `treasure`, `forage` or `meteor` on an outdoor map, up to 3 a day; monsters reach the settlement only after 19:00. |
+| `start_festival` | One a day, before 17:00, with at least two residents. |
+| `set_forecast` | Tomorrow's weather, within what the season allows. |
+| `welcome_villager` | Moves in an eligible newcomer, one a day. |
+| `announce` | News to all players, up to 4 a day. |
+| `remember` | A note in the journal. |
+
+Talking is separate: the AI is asked for a `DialogueReply` (a line, up to three choices, a change in regard, a mood and a memory), which the rules clip and bound before applying.
+
+## Saves
+
+A save is the `GameState` as JSON in `user://saves/<name>.json`. Settings are in `user://settings.json`.

@@ -1,0 +1,253 @@
+namespace Markwardt.TownSim;
+
+/// <summary>The session that runs the game, saves it, and keeps the other players up to date.</summary>
+internal sealed class HostSession : IGameSession
+{
+    private readonly ISimulation simulation;
+    private readonly IStoryDirector director;
+    private readonly ITransport? transport;
+    private readonly IWire wire;
+    private readonly IGameJson json;
+    private readonly ISaveStore saves;
+    private readonly string save;
+    private readonly Dictionary<int, string> peers = [];
+    private readonly Dictionary<string, string> sent = [];
+    private float snapshotSeconds;
+    private float syncSeconds;
+
+    /// <summary>Starts hosting.</summary>
+    /// <param name="simulation">The game.</param>
+    /// <param name="director">Its storyteller.</param>
+    /// <param name="transport">The connection for other players, or null to play alone.</param>
+    /// <param name="wire">The packing of messages.</param>
+    /// <param name="json">The writing of state.</param>
+    /// <param name="saves">Where the game is saved.</param>
+    /// <param name="save">The name of the save.</param>
+    /// <param name="player">The host player's name.</param>
+    public HostSession(ISimulation simulation, IStoryDirector director, ITransport? transport, IWire wire, IGameJson json, ISaveStore saves, string save, string player)
+    {
+        this.simulation = simulation;
+        this.director = director;
+        this.transport = transport;
+        this.wire = wire;
+        this.json = json;
+        this.saves = saves;
+        this.save = save;
+        PlayerId = simulation.Join(player).Id;
+    }
+
+    /// <summary>Gets the version both sides must share.</summary>
+    public static string Version => "TownSim/1";
+
+    /// <inheritdoc />
+    public GameState State => simulation.Context.State;
+
+    /// <inheritdoc />
+    public string PlayerId { get; }
+
+    /// <inheritdoc />
+    public bool IsHost => true;
+
+    /// <inheritdoc />
+    public string? Failure => null;
+
+    /// <inheritdoc />
+    public string Status => $"{(transport is null ? "Playing alone" : $"Hosting, {peers.Count} joined")}. {director.Status}";
+
+    /// <inheritdoc />
+    public int MapRevision { get; private set; }
+
+    /// <summary>Saves the game now.</summary>
+    public void Save()
+        => saves.Save(save, State);
+
+    /// <inheritdoc />
+    public void Send(PlayerCommand command)
+        => simulation.Apply(PlayerId, command);
+
+    /// <inheritdoc />
+    public IReadOnlyList<SimEvent> Update(float seconds)
+    {
+        Receive();
+        simulation.Step(seconds);
+        director.Update(simulation, seconds);
+        ISimContext context = simulation.Context;
+        List<SimEvent> events = [.. context.Events];
+        context.Events.Clear();
+
+        if (context.ChangedCells.Count > 0 || context.ChangedMaps.Count > 0)
+        {
+            MapRevision++;
+        }
+
+        Publish(events, seconds);
+        context.ChangedCells.Clear();
+        context.ChangedMaps.Clear();
+
+        if (simulation.DayEnded)
+        {
+            Save();
+        }
+
+        return [.. events.Where(happened => happened.Player is null || happened.Player == PlayerId)];
+    }
+
+    /// <inheritdoc />
+    public async ValueTask DisposeAsync()
+    {
+        foreach (string player in peers.Values)
+        {
+            simulation.Leave(player);
+        }
+
+        Save();
+        transport?.Dispose();
+        await director.DisposeAsync();
+    }
+
+    private void Receive()
+    {
+        if (transport is null)
+        {
+            return;
+        }
+
+        foreach (TransportEvent happened in transport.Poll())
+        {
+            if (happened.Kind == TransportEventKind.Disconnected)
+            {
+                if (peers.Remove(happened.Peer, out string? gone))
+                {
+                    simulation.Leave(gone);
+                }
+
+                continue;
+            }
+
+            if (happened.Kind != TransportEventKind.Data || wire.Unpack(happened.Data, 16384) is not { } message)
+            {
+                continue;
+            }
+
+            if (peers.TryGetValue(happened.Peer, out string? player))
+            {
+                if (message.Command is { } command)
+                {
+                    simulation.Apply(player, command);
+                }
+            }
+            else if (message.Version != Version)
+            {
+                transport.Send(happened.Peer, wire.Pack(new NetMessage { Rejected = "The host runs a different version of the game." }));
+            }
+            else if (message.Name is { } name)
+            {
+                PlayerState joined = simulation.Join(name);
+                peers[happened.Peer] = joined.Id;
+                MapRevision++;
+                transport.Send(happened.Peer, wire.Pack(new NetMessage { PlayerId = joined.Id, State = State }));
+            }
+        }
+    }
+
+    private void Publish(List<SimEvent> events, float seconds)
+    {
+        snapshotSeconds -= seconds;
+        syncSeconds -= seconds;
+
+        if (transport is null || peers.Count == 0)
+        {
+            return;
+        }
+
+        ISimContext context = simulation.Context;
+
+        foreach (string id in context.ChangedMaps)
+        {
+            if (State.Maps.TryGetValue(id, out MapState? map))
+            {
+                Broadcast(new NetMessage { Map = map });
+            }
+        }
+
+        List<CellUpdate> cells = [.. context.ChangedCells
+            .Where(cell => !context.ChangedMaps.Contains(cell.Map) && State.Maps.ContainsKey(cell.Map))
+            .Select(cell => new CellUpdate { Map = cell.Map, Index = cell.Index, Object = State.Maps[cell.Map].Objects.GetValueOrDefault(cell.Index), Soil = State.Maps[cell.Map].Soil.GetValueOrDefault(cell.Index) })];
+
+        if (cells.Count > 0)
+        {
+            Broadcast(new NetMessage { Cells = cells });
+        }
+
+        // Changes of state go out first, so an event that opens something finds it already there.
+        if (syncSeconds <= 0 || events.Any(happened => happened.Kind is not (SimEventKind.Sound or SimEventKind.Effect)))
+        {
+            syncSeconds = 0.1f;
+            Sync("world", State.World, new NetMessage { World = State.World });
+
+            foreach (PlayerState player in State.Players.Values)
+            {
+                Sync("p:" + player.Id, player, new NetMessage { Player = player });
+            }
+
+            foreach (VillagerState villager in State.Villagers.Values)
+            {
+                Sync("v:" + villager.Id, villager, new NetMessage { Villager = villager });
+            }
+        }
+
+        foreach ((int peer, string player) in peers)
+        {
+            List<SimEvent> theirs = [.. events.Where(happened => happened.Player is null || happened.Player == player)];
+
+            if (theirs.Count > 0)
+            {
+                transport.Send(peer, wire.Pack(new NetMessage { Events = theirs }));
+            }
+        }
+
+        if (snapshotSeconds <= 0)
+        {
+            snapshotSeconds = 0.05f;
+            Broadcast(new NetMessage { Snapshot = Capture() }, false);
+        }
+    }
+
+    private void Sync<T>(string key, T value, NetMessage message)
+    {
+        string now = json.Fingerprint(value);
+
+        if (sent.GetValueOrDefault(key) != now)
+        {
+            sent[key] = now;
+            Broadcast(message);
+        }
+    }
+
+    private void Broadcast(NetMessage message, bool reliable = true)
+    {
+        byte[] packet = wire.Pack(message);
+
+        foreach (int peer in peers.Keys)
+        {
+            transport!.Send(peer, packet, reliable);
+        }
+    }
+
+    private Snapshot Capture()
+        => new()
+        {
+            Minutes = State.Minutes,
+            Players = [.. State.Players.Values.Where(player => player.Connected).Select(player => new Mover
+            {
+                Id = player.Id, Map = player.Map, X = player.X, Y = player.Y, Facing = player.Facing, Moving = player.Moving,
+                Activity = player.Activity, Seconds = player.ActivitySeconds, Health = player.Health, Energy = player.Energy,
+            })],
+            Villagers = [.. State.Villagers.Values.Where(villager => villager.Arrived).Select(villager => new Mover
+            {
+                Id = villager.Id, Map = villager.Map, X = villager.X, Y = villager.Y, Facing = villager.Facing, Moving = villager.Moving,
+            })],
+            Enemies = State.Enemies,
+            Drops = State.Drops,
+        };
+}

@@ -1,0 +1,163 @@
+namespace Markwardt.TownSim;
+
+/// <summary>Tests of casting, bites and landing.</summary>
+internal sealed class FishingTests(Node testScene) : TestClass(testScene)
+{
+    private readonly Cell water = new(38, 41);
+    private TestGame game = null!;
+    private PlayerState player = null!;
+
+    /// <summary>Stands a player at the settlement's pond with a rod.</summary>
+    [Setup]
+    public void Setup()
+    {
+        game = new TestGame();
+        player = game.Player;
+        game.Farm.GroundAt(water).ShouldBe(Ground.Water);
+        game.Clear(game.Farm, new Cell(34, 41), 2);
+        game.Stand(player, new Cell(35, 41));
+        game.Hold(player, "rod");
+    }
+
+    /// <summary>A cast waits for a bite, and landing the fish puts it in the pack.</summary>
+    [Test]
+    public void ACastFishCanBeLanded()
+    {
+        Cast();
+        player.Activity.ShouldBe(PlayerActivity.Casting);
+        player.Bobber.Y.ShouldBe(41);
+
+        SimEvent bite = Bite();
+        player.Activity.ShouldBe(PlayerActivity.Reeling);
+        bite.Player.ShouldBe(player.Id);
+        bite.Value.ShouldBeGreaterThanOrEqualTo(5);
+
+        game.Send(player, CommandKind.FishDone, number: 1);
+
+        player.Activity.ShouldBe(PlayerActivity.Idle);
+        player.Inventory.CountOf(bite.Text).ShouldBe(1);
+        game.World.Total("fish").ShouldBe(1);
+    }
+
+    /// <summary>A lost fight, or one that goes on too long, loses the fish.</summary>
+    [Test]
+    public void AFishCanGetAway()
+    {
+        Cast();
+        string fish = Bite().Text;
+        game.Send(player, CommandKind.FishDone, number: 0);
+        player.Inventory.CountOf(fish).ShouldBe(0);
+        game.Messages.ShouldContain("It got away.");
+
+        Cast();
+        Bite();
+        game.Context.Events.Clear();
+        game.Run(41);
+        player.Activity.ShouldBe(PlayerActivity.Idle);
+        game.Messages.ShouldContain("It got away.");
+
+        game.Send(player, CommandKind.FishDone, number: 1);
+        game.World.Total("fish").ShouldBe(0);
+    }
+
+    /// <summary>Walking, changing tools or using again draws the line back in.</summary>
+    [Test]
+    public void TheLineIsDrawnIn()
+    {
+        Cast();
+        game.Walk(player, 0, 1);
+        player.Activity.ShouldBe(PlayerActivity.Idle);
+        game.Walk(player, 0, 0);
+
+        Cast();
+        game.Send(player, CommandKind.Select, number: 0);
+        player.Activity.ShouldBe(PlayerActivity.Idle);
+
+        game.Hold(player, "rod");
+        Cast();
+        Cast();
+        player.Activity.ShouldBe(PlayerActivity.Idle);
+    }
+
+    /// <summary>Bait is used up and halves the wait.</summary>
+    [Test]
+    public void BaitMakesFishBiteSooner()
+    {
+        player.Inventory.Add(game.Services.Catalog.Items["bait"], 1);
+        TestGame without = new();
+        without.Stand(without.Player, new Cell(35, 41));
+        without.Hold(without.Player, "rod");
+        without.Send(without.Player, CommandKind.Use, water);
+
+        Cast();
+
+        player.ActivitySeconds.ShouldBe(without.Player.ActivitySeconds / 2, 0.001f);
+        player.Inventory.CountOf("bait").ShouldBe(0);
+    }
+
+    /// <summary>A better rod and the fisher's advice make fish easier to fight.</summary>
+    [Test]
+    public void RodAndFisherEaseTheFight()
+    {
+        int Difficulty(string rod, bool finn)
+        {
+            TestGame other = new();
+            other.Stand(other.Player, new Cell(35, 41));
+
+            if (finn)
+            {
+                other.Arrive("finn");
+            }
+
+            other.Hold(other.Player, rod);
+            other.Send(other.Player, CommandKind.Use, water);
+            other.Run(6);
+            return other.Context.Events.Single(happened => happened.Kind == SimEventKind.FishBite).Value;
+        }
+
+        int plain = Difficulty("rod", false);
+
+        Difficulty("rod_1", false).ShouldBe(Math.Max(5, plain - 12));
+        Difficulty("rod", true).ShouldBe(Math.Max(5, plain - 8));
+    }
+
+    /// <summary>Only water in front of the player takes a line.</summary>
+    [Test]
+    public void ThereIsNoFishingOnLand()
+    {
+        game.Stand(player, new Cell(14, 34));
+        game.Send(player, CommandKind.Use, new Cell(15, 34));
+
+        player.Activity.ShouldBe(PlayerActivity.Idle);
+    }
+
+    /// <summary>Every season and water has something to catch, and the legend is announced.</summary>
+    [Test]
+    public void TheMoonfinIsNews()
+    {
+        player.Activity = PlayerActivity.Reeling;
+        player.Hooked = "legend_fish";
+
+        game.Send(player, CommandKind.FishDone, number: 1);
+
+        game.Messages.ShouldContain(message => message.Contains("Moonfin"));
+
+        foreach (string map in (string[])["settlement", "river", "forest", "ruins", "mine"])
+        {
+            foreach (Season season in Enum.GetValues<Season>())
+            {
+                game.Services.Catalog.Fish.ShouldContain(fish => fish.Waters.Contains(map) && fish.Seasons.Contains(season) && fish.Id != "old_boot", $"{map} in {season}");
+            }
+        }
+    }
+
+    private void Cast()
+        => game.Send(player, CommandKind.Use, water);
+
+    private SimEvent Bite()
+    {
+        game.Context.Events.Clear();
+        game.Run(6);
+        return game.Context.Events.Single(happened => happened.Kind == SimEventKind.FishBite);
+    }
+}

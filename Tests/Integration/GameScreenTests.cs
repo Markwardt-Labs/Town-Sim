@@ -1,0 +1,442 @@
+namespace Markwardt.TownSim;
+
+/// <summary>Smoke tests of the screen of a running game, driven with input the way a player drives it.</summary>
+internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
+{
+    private readonly List<string> left = [];
+    private ScreenServices screens = null!;
+    private TestGame game = null!;
+    private FakeSession session = null!;
+    private PlayerState player = null!;
+    private GameScreen screen = null!;
+
+    /// <summary>Loads the art.</summary>
+    /// <returns>A task for the loading.</returns>
+    [SetupAll]
+    public async Task Load()
+        => screens = await TestScreens.Load();
+
+    /// <summary>Shows a game whose session the test controls.</summary>
+    /// <returns>A task for the first frames.</returns>
+    [Setup]
+    public async Task Setup()
+    {
+        left.Clear();
+        game = new TestGame();
+        player = game.Player;
+        session = new FakeSession { State = game.State, PlayerId = player.Id };
+        screen = new GameScreen(screens, session, true) { Left = left.Add };
+        TestScene.AddChild(screen);
+        screen.SetProcess(false);
+        await TestScene.Frames();
+        Tick();
+        session.Sent.Clear();
+    }
+
+    /// <summary>Removes the screen.</summary>
+    /// <returns>A task for its removal.</returns>
+    [Cleanup]
+    public async Task Cleanup()
+    {
+        foreach (string action in (string[])["move_right", "use_tool"])
+        {
+            Input.ActionRelease(action);
+        }
+
+        screen.QueueFree();
+        await TestScene.Frames();
+    }
+
+    /// <summary>Until the game arrives the screen says it is connecting; then it shows the calendar and purse.</summary>
+    /// <returns>A task for the test.</returns>
+    [Test]
+    public async Task TheScreenWaitsForTheGame()
+    {
+        FakeSession empty = new();
+        GameScreen waiting = new(screens, empty, false);
+        TestScene.AddChild(waiting);
+        await TestScene.Frames();
+
+        waiting.Words().ShouldContain("Connecting to the host...");
+        waiting.Session.ShouldBeSameAs(empty);
+        waiting.QueueFree();
+
+        screen.Words().ShouldContain("500g");
+        screen.Words().ShouldContain("06:00");
+    }
+
+    /// <summary>The menu keys open and close their pages, and the host is told while a menu is open.</summary>
+    [Test]
+    public void MenuKeysOpenPages()
+    {
+        foreach ((string action, MenuPage page) in (ReadOnlySpan<(string, MenuPage)>)[("inventory", MenuPage.Pack), ("crafting", MenuPage.Craft), ("build_menu", MenuPage.Build), ("journal", MenuPage.Journal)])
+        {
+            Press(action);
+            Tick();
+            screen.Menu.IsOpen.ShouldBeTrue();
+            screen.Menu.Page.ShouldBe(page);
+            Press(action);
+            Tick();
+            screen.Menu.IsOpen.ShouldBeFalse();
+        }
+
+        session.Sent.Count(command => command is { Kind: CommandKind.Menu, Number: 1 }).ShouldBe(4);
+        session.Sent.Count(command => command is { Kind: CommandKind.Menu, Number: 0 }).ShouldBe(4);
+
+        Press("menu_close");
+        screen.Menu.Page.ShouldBe(MenuPage.Pause);
+        Press("interact");
+        session.Sent.ShouldNotContain(command => command.Kind == CommandKind.Interact);
+        Press("menu_close");
+        screen.Menu.IsOpen.ShouldBeFalse();
+    }
+
+    /// <summary>Quitting from the pause menu returns to the title once.</summary>
+    [Test]
+    public void QuittingLeavesTheGame()
+    {
+        Press("menu_close");
+        Tick();
+
+        screen.Menu.Press("Save and quit to the main menu");
+        screen.Menu.Press("Save and quit to the main menu");
+        Tick();
+        Press("inventory");
+
+        left.ShouldBe([""]);
+    }
+
+    /// <summary>A failed session returns to the title with why.</summary>
+    [Test]
+    public void AFailureLeavesTheGame()
+    {
+        session.Failure = "The connection to the host was lost.";
+
+        Tick();
+        Tick();
+
+        left.ShouldBe(["The connection to the host was lost."]);
+    }
+
+    /// <summary>Walking, using, interacting and choosing slots are sent to the host.</summary>
+    [Test]
+    public void ControlsAreSent()
+    {
+        game.Hold(player, "hoe");
+        player.Facing = Direction.Right;
+
+        Input.ActionPress("move_right");
+        Tick();
+        Tick();
+        session.Sent.Count(command => command is { Kind: CommandKind.Move, X: 1 }).ShouldBe(1);
+        Input.ActionRelease("move_right");
+        Tick();
+        session.Sent.ShouldContain(command => command.Kind == CommandKind.Move && command.X == 0);
+
+        Press("use_tool");
+        session.Sent.Last().Kind.ShouldBe(CommandKind.Use);
+        session.Sent.Last().X.ShouldBe((int)player.X + 1);
+
+        session.Sent.Clear();
+        Input.ActionPress("use_tool");
+
+        for (int frame = 0; frame < 10; frame++)
+        {
+            screen._Process(0.1);
+        }
+
+        session.Sent.Count(command => command.Kind == CommandKind.Use).ShouldBeGreaterThan(1, "holding keeps swinging");
+        Input.ActionRelease("use_tool");
+
+        Press("interact");
+        session.Sent.Last().Kind.ShouldBe(CommandKind.Interact);
+        Press("next_item");
+        session.Sent.Last().Number.ShouldBe(0);
+        Press("previous_item");
+        session.Sent.Last().Number.ShouldBe(10);
+
+        foreach ((Key key, int slot) in (ReadOnlySpan<(Key, int)>)[(Key.Key1, 0), (Key.Key9, 8), (Key.Key0, 9), (Key.Minus, 10), (Key.Equal, 11)])
+        {
+            screen._UnhandledInput(new InputEventKey { Pressed = true, Keycode = key });
+            session.Sent.Last().Kind.ShouldBe(CommandKind.Select);
+            session.Sent.Last().Number.ShouldBe(slot);
+        }
+    }
+
+    /// <summary>Chat is typed, sent and closed, and typing does not walk.</summary>
+    [Test]
+    public void ChatIsTypedAndSent()
+    {
+        Press("chat");
+        LineEdit chat = screen.All<LineEdit>().Single(line => line.PlaceholderText.StartsWith("Say something", StringComparison.Ordinal));
+        chat.Visible.ShouldBeTrue();
+        Input.ActionPress("move_right");
+        Tick();
+        session.Sent.ShouldNotContain(command => command.Kind == CommandKind.Move);
+        Input.ActionRelease("move_right");
+
+        chat.EmitSignal(LineEdit.SignalName.TextSubmitted, "hello");
+
+        session.Sent.ShouldContain(command => command.Kind == CommandKind.Chat && command.Text == "hello");
+        chat.Visible.ShouldBeFalse();
+        Press("chat");
+        Press("menu_close");
+        chat.Visible.ShouldBeFalse();
+        screen.Menu.IsOpen.ShouldBeFalse();
+    }
+
+    /// <summary>The prompt names what is in front of the player.</summary>
+    [Test]
+    public void PromptsSayWhatCanBeDone()
+    {
+        game.Hold(player, null);
+        Prompt(new Cell(26, 17), "E: Sell what you hold", new Cell(26, 16));
+        Prompt(new Cell(2, 3), "E: Sleep", new Cell(2, 2), "home");
+        Prompt(new Cell(35, 22), "E: Read requests", new Cell(35, 21));
+        Prompt(new Cell(18, 17), "E: Read mail", new Cell(18, 16));
+
+        Cell door = game.Farm.Buildings.Single(building => building.Id == "home").Door;
+        Prompt(new Cell(door.X, door.Y + 1), "E: Enter", door);
+
+        Cell villager = game.Meet(player, "rowan");
+        Tick();
+        screen.Words().ShouldContain("E: Talk to Rowan");
+        game.Hold(player, "wood");
+        Tick();
+        screen.Words().ShouldContain("E: Give to Rowan");
+        Press("interact");
+        session.Sent.Last().Cell.ShouldBe(villager);
+
+        game.State.Villagers["rowan"].Arrived = false;
+        game.Simulation.Join("Bo");
+        PlayerState friend = game.State.Players["bo"];
+        game.Stand(friend, new Cell(30, 26));
+        friend.Activity = PlayerActivity.Downed;
+        game.Stand(player, new Cell(29, 26));
+        Tick();
+        screen.Words().ShouldContain("E: Help Bo up");
+    }
+
+    /// <summary>Every kind of happening is shown without error.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task HappeningsAreShown()
+    {
+        string map = player.Map;
+        Happen(new SimEvent { Kind = SimEventKind.Sound, Text = "chop" });
+        Happen(new SimEvent { Kind = SimEventKind.Toast, Text = "A toast." });
+        Happen(new SimEvent { Kind = SimEventKind.Chat, Text = "Bo: hi" });
+        Happen(new SimEvent { Kind = SimEventKind.Announce, Text = "Big news!" });
+
+        foreach (string effect in (string[])["slash", "hit", "leaf", "chip", "heart", "splash"])
+        {
+            Happen(new SimEvent { Kind = SimEventKind.Effect, Text = effect, Map = map, X = player.X, Y = player.Y });
+        }
+
+        screen.Words().ShouldContain("A toast.");
+        screen.Words().ShouldContain("Bo: hi");
+        screen.Words().ShouldContain("Big news!");
+
+        game.Arrive("marigold");
+        Happen(new SimEvent { Kind = SimEventKind.OpenShop, Text = "marigold" });
+        screen.Menu.Page.ShouldBe(MenuPage.Shop);
+        screen.Words().ShouldContain("Marigold's wares");
+        Happen(new SimEvent { Kind = SimEventKind.OpenBoard });
+        screen.Menu.Page.ShouldBe(MenuPage.Board);
+        Happen(new SimEvent { Kind = SimEventKind.OpenMail });
+        screen.Menu.Page.ShouldBe(MenuPage.Mail);
+        session.Sent.ShouldContain(command => command.Kind == CommandKind.ReadMail);
+        MapState home = game.State.Maps["home"];
+        (int index, _) = home.Objects.First(pair => pair.Value.Contents is not null);
+        game.Stand(player, new Cell(3, 4), "home");
+        Happen(new SimEvent { Kind = SimEventKind.OpenChest, X = home.CellAt(index).X, Y = home.CellAt(index).Y });
+        screen.Menu.Page.ShouldBe(MenuPage.Chest);
+        screen.Menu.IsOpen.ShouldBeTrue();
+        Happen(new SimEvent { Kind = SimEventKind.OpenCrafting });
+        screen.Menu.Page.ShouldBe(MenuPage.Craft);
+        Happen(new SimEvent { Kind = SimEventKind.DayStarted, Text = "Day 2" });
+        screen.Menu.IsOpen.ShouldBeFalse();
+        await TestScene.Frames(3);
+    }
+
+    /// <summary>A bite opens the reeling contest, whose outcome is sent, and which is dropped when the line is.</summary>
+    /// <returns>A task for the contest.</returns>
+    [Test]
+    public async Task ABiteStartsTheContest()
+    {
+        FishingPanel fishing = screen.All<FishingPanel>().Single();
+        player.Activity = PlayerActivity.Reeling;
+        Happen(new SimEvent { Kind = SimEventKind.FishBite, Text = "carp", Value = 95 });
+        fishing.IsPlaying.ShouldBeTrue();
+        Press("inventory");
+        screen.Menu.IsOpen.ShouldBeFalse();
+        await TestScene.Frames(3);
+
+        for (int frame = 0; frame < 2000 && fishing.IsPlaying; frame++)
+        {
+            fishing._Process(0.05);
+        }
+
+        fishing.IsPlaying.ShouldBeFalse();
+        session.Sent.Count(command => command.Kind == CommandKind.FishDone).ShouldBe(1, "the outcome is told once; chance decides which");
+
+        Happen(new SimEvent { Kind = SimEventKind.FishBite, Text = "carp", Value = 20 });
+        fishing.IsPlaying.ShouldBeTrue();
+        player.Activity = PlayerActivity.Idle;
+        Tick();
+        fishing.IsPlaying.ShouldBeFalse();
+        fishing.Game.ShouldBeNull();
+    }
+
+    /// <summary>A talk shows the villager's words and answers, which can be picked by number or typed.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task ATalkIsShownAndAnswered()
+    {
+        game.Arrive("marigold");
+        player.Relationship("marigold").Status = RelationshipStatus.Dating;
+        player.Conversation = new Conversation { Villager = "marigold", Thinking = true, Ticket = 1 };
+        Tick();
+        DialoguePanel panel = screen.All<DialoguePanel>().Single();
+        panel.Visible.ShouldBeTrue();
+        panel._Process(0.5);
+        panel.Words().ShouldContain("..");
+
+        player.Conversation = new Conversation { Villager = "marigold", Line = "Seeds today?", Choices = ["Yes", "No"], Ticket = 2 };
+        Tick();
+        await TestScene.Frames();
+
+        panel.Words().ShouldContain("Seeds today?");
+        panel.Words().ShouldContain("courting");
+        screen._UnhandledInput(new InputEventKey { Pressed = true, Keycode = Key.Key2 });
+        screen._UnhandledInput(new InputEventKey { Pressed = true, Keycode = Key.Key3 });
+        panel.Press("1. Yes");
+        LineEdit line = panel.All<LineEdit>().Single();
+        line.Text = "How are you?";
+        panel.Press("Say");
+        line.Text = "  ";
+        line.EmitSignal(LineEdit.SignalName.TextSubmitted, line.Text);
+        session.Sent.Where(command => command.Kind == CommandKind.Reply).Select(command => command.Text).ShouldBe(["No", "Yes", "How are you?"]);
+
+        Press("menu_close");
+        panel.Press("Goodbye (Esc)");
+        session.Sent.Count(command => command.Kind == CommandKind.EndTalk).ShouldBe(2);
+
+        panel.Press("Browse wares");
+        screen.Menu.Page.ShouldBe(MenuPage.Shop);
+
+        player.Conversation = null;
+        Tick();
+        panel.Visible.ShouldBeFalse();
+    }
+
+    /// <summary>The view follows the player through every area, season, weather and hour.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task EveryPlaceAndSeasonCanBeDrawn()
+    {
+        game.Arrive([.. game.Services.Catalog.Villagers.Select(villager => villager.Id)]);
+        game.Simulation.Join("Bo");
+        player.Inventory[0] = new ItemStack { Item = "axe", Count = 1 };
+        player.Selected = 0;
+        MapState farm = game.Farm;
+        farm.Soil[farm.Index(new Cell(14, 34))] = new SoilState { Crop = "parsnip", Days = 9, Watered = true };
+        farm.Objects[farm.Index(new Cell(15, 34))] = new MapObject { Kind = ObjectKind.Placed, Item = "torch" };
+        game.Context.Drop("wood", 1, "settlement", player.X + 1, player.Y);
+        game.State.Enemies.Add(new EnemyState { Id = 900, Kind = "slime", Map = "settlement", X = 5, Y = 5, Health = 3, Hurt = 1 });
+        game.State.World.Festival = "Fair";
+        int number = 0;
+
+        foreach (string map in (string[])["settlement", "forest", "river", "ruins", "mine1", "mine7", "mine12", "home", "house_rowan"])
+        {
+            game.Services.Actions.Map(game.Context, map);
+
+            foreach (PlayerState someone in game.State.Players.Values)
+            {
+                game.Stand(someone, new Cell(5, 6), map);
+            }
+
+            game.World.Day = 1 + (number % 4 * 28);
+            game.World.Weather = (Weather)(number % Enum.GetValues<Weather>().Length);
+            game.State.Minutes = 360 + (number * 135);
+            player.Activity = (PlayerActivity)(number % 6);
+            player.Facing = (Direction)(number % 4);
+            player.Invulnerable = 1;
+            session.MapRevision++;
+
+            for (int frame = 0; frame < 3; frame++)
+            {
+                Should.NotThrow(() => screen._Process(0.1), map);
+            }
+
+            screen.All<WorldView>().Single().Map.ShouldBe(map);
+            await TestScene.Frames(1);
+            number++;
+        }
+    }
+
+    /// <summary>A position on a map that has not arrived yet is waited out.</summary>
+    [Test]
+    public void AMapNotYetReceivedIsWaitedFor()
+    {
+        player.Map = "mine3";
+
+        Should.NotThrow(Tick);
+
+        game.Services.Actions.Map(game.Context, "mine3");
+        session.MapRevision++;
+        Tick();
+        screen.All<WorldView>().Single().Map.ShouldBe("mine3");
+    }
+
+    /// <summary>A real hosted game with the AI off runs on screen and closes cleanly.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task AHostedGameRunsOnScreen()
+    {
+        using TempFolder folder = new();
+        TestGame world = new();
+        world.Simulation.Leave("ada");
+        SaveStore saves = new(world.Services.Json, folder.Data);
+        IStoryDirector director = new IStoryDirector.Factory(world.Services.Scripted, world.Services.Social, world.Services.Director,
+            new IAiStoryteller.Factory(new FakePrompter(), world.Services.Director, world.Services.Digest)).Create(new AiSettings { Provider = AiProvider.Off }, folder.Root);
+        HostSession host = new(world.Simulation, director, null, world.Services.Wire, world.Services.Json, saves, "screen", "Ada");
+        GameScreen hosted = new(screens, host, true);
+        TestScene.AddChild(hosted);
+        await TestScene.Frames(10);
+
+        hosted.Words().ShouldContain("500g");
+        Input.ActionPress("move_right");
+        float start = host.State.Players["ada"].X;
+        await TestScene.Frames(20);
+        Input.ActionRelease("move_right");
+        host.State.Players["ada"].X.ShouldBeGreaterThan(start);
+
+        hosted.QueueFree();
+        await TestScene.Frames();
+        await host.DisposeAsync();
+        saves.List().ShouldBe(["screen"]);
+    }
+
+    private void Tick()
+        => screen._Process(0.05);
+
+    private void Press(string action)
+        => screen._UnhandledInput(new InputEventAction { Action = action, Pressed = true });
+
+    private void Happen(SimEvent happened)
+    {
+        session.Pending.Add(happened);
+        Tick();
+    }
+
+    private void Prompt(Cell stand, string expected, Cell target, string map = "settlement")
+    {
+        game.Stand(player, stand, map);
+        player.Facing = Direction.Up;
+        Tick();
+        screen.Words().ShouldContain(expected);
+        Press("interact");
+        session.Sent.Last().Cell.ShouldBe(target);
+    }
+}

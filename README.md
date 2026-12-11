@@ -1,0 +1,37 @@
+[![Release](https://img.shields.io/github/v/release/Markwardt-Labs/Town-Sim?label=Release)](https://github.com/Markwardt-Labs/Town-Sim/releases/latest)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Build](https://github.com/Markwardt-Labs/Town-Sim/actions/workflows/build.yml/badge.svg)](https://github.com/Markwardt-Labs/Town-Sim/actions/workflows/build.yml)
+![Coverage](.github/badges/badge_linecoverage.svg)
+
+# Town Sim
+
+A fully cooperative farming and village life game in top-down pixel art, built with Godot 4.7.2 and C#. You start with a tent in the valley of Fernhollow, then farm, fish, mine, chop, forage, fight, craft and build. Villagers with their own trades move in as the settlement meets their conditions, unlocking new things to do, and you can befriend, court and marry them while the camp grows into a town. Up to 8 players share one settlement, and an AI agent (Claude Code, Codex or a local model, or none at all) can direct events and speak for the villagers.
+
+## Requirements
+
+- Windows 10 or 11, 64-bit, or Linux, x86-64 (glibc-based distro), with graphics that support OpenGL 3.3. No separate .NET runtime install is needed.
+- To play with friends: UDP port 24680 reachable on the host.
+- Optional, on the host only, for the AI storyteller: the `claude` or `codex` command line tool signed in, or `opencode` with a model server such as Ollama. The game plays without any of them.
+
+## Installing
+
+Download the `.zip` for your platform from the latest [Release](https://github.com/Markwardt-Labs/Town-Sim/releases/latest) and extract the whole of it. The executable needs the files and folders beside it.
+
+- **Windows** - extract `Markwardt.TownSim-windows.zip` and run `Markwardt.TownSim.exe`.
+- **Linux** - extract `Markwardt.TownSim-linux.zip`, mark the program executable if needed (`chmod +x Markwardt.TownSim.x86_64`), and run it.
+
+The AI storyteller is set to Claude until you change it on the title screen. Choose `Off` if you do not want the game to use an AI tool.
+
+## Documentation
+
+| File | Covers |
+| --- | --- |
+| [Docs/Usage.md](Docs/Usage.md) | Player guide: starting, controls, villagers, obstacles, courtship, co-op, AI setup |
+| [Docs/Api.md](Docs/Api.md) | The game's internal interfaces: launch options, sessions, commands, events, the director's tools |
+| [Docs/Architecture.md](Docs/Architecture.md) | Design decisions and their reasons |
+| [Docs/Project.md](Docs/Project.md) | Repository tooling: scripts, running from source, publishing, CI |
+| [Docs/Components/](Docs/Components) | One file per complex internal component |
+
+## License
+
+[MIT](LICENSE). Released builds include third-party software listed in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).

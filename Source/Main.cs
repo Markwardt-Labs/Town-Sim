@@ -1,0 +1,163 @@
+namespace Markwardt.TownSim;
+
+/// <summary>
+/// The main scene: shows the title screen and runs the games started from it. The command line after
+/// <c>--</c> can start one at once: <c>--new</c>, <c>--continue=SAVE</c> or <c>--join=ADDRESS</c>, with
+/// <c>--name=NAME</c>, <c>--ai=off|claude|codex|local</c> and <c>--closed</c>.
+/// </summary>
+internal sealed partial class Main : Node
+{
+    private Node? shown;
+    private bool closing;
+
+    /// <summary>Gets the sprites.</summary>
+    [Inject]
+    public required IArt Art { get; init; }
+
+    /// <summary>Gets the content.</summary>
+    [Inject]
+    public required ICatalog Catalog { get; init; }
+
+    /// <summary>Gets the widgets.</summary>
+    [Inject]
+    public required IUiKit Ui { get; init; }
+
+    /// <summary>Gets the sound.</summary>
+    [Inject]
+    public required ISoundBank Sounds { get; init; }
+
+    /// <summary>Gets the prices.</summary>
+    [Inject]
+    public required IEconomy Economy { get; init; }
+
+    /// <summary>Gets the progression.</summary>
+    [Inject]
+    public required ISettlement Settlement { get; init; }
+
+    /// <summary>Gets what starts games.</summary>
+    [Inject]
+    public required IGameLauncher Launcher { get; init; }
+
+    /// <summary>Gets the saved games.</summary>
+    [Inject]
+    public required ISaveStore Saves { get; init; }
+
+    /// <summary>Gets this machine's settings.</summary>
+    [Inject]
+    public required ISettingsStore Preferences { get; init; }
+
+    private ScreenServices Screens => new() { Art = Art, Catalog = Catalog, Ui = Ui, Sounds = Sounds, Economy = Economy, Settlement = Settlement };
+
+    /// <inheritdoc />
+    public override async void _Ready()
+    {
+#if DEBUG
+        if (TestEnvironment.From(OS.GetCmdlineArgs()).ShouldRunTests)
+        {
+            return;
+        }
+#endif
+
+        GetTree().AutoAcceptQuit = false;
+        await Art.Load();
+        Start(OS.GetCmdlineUserArgs());
+    }
+
+    /// <inheritdoc />
+    public override async void _Notification(int what)
+    {
+        if (what == NotificationWMCloseRequest && !closing)
+        {
+            closing = true;
+            await End();
+            GetTree().Quit();
+        }
+    }
+
+    private void Start(IReadOnlyList<string> args)
+    {
+        Settings settings = Preferences.Load();
+        string? Value(string key) => args.FirstOrDefault(arg => arg.StartsWith(key + "=", StringComparison.Ordinal))?[(key.Length + 1)..];
+
+        settings = settings with { Name = Value("--name") ?? settings.Name };
+
+        if (Enum.TryParse(Value("--ai"), true, out AiProvider provider))
+        {
+            settings = settings with { Ai = settings.Ai with { Provider = provider } };
+        }
+
+        if (args.Contains("--closed"))
+        {
+            settings = settings with { Open = false };
+        }
+
+        if (Value("--join") is { } address)
+        {
+            Begin(Launcher.Join(address, settings.Name), settings);
+        }
+        else if (Value("--continue") is { } save)
+        {
+            Begin(Launcher.Host(save, false, settings), settings);
+        }
+        else if (args.Contains("--new"))
+        {
+            Begin(Launcher.Host(Launcher.FreshName(), true, settings), settings);
+        }
+        else
+        {
+            ShowMenu("");
+        }
+    }
+
+    private void ShowMenu(string problem)
+    {
+        MainMenu menu = new(Screens, Saves.List(), Preferences.Load(), problem);
+        menu.Hosting = (save, chosen) =>
+        {
+            Preferences.Save(chosen);
+            Begin(Launcher.Host(save ?? Launcher.FreshName(), save is null, chosen), chosen);
+        };
+        menu.Joining = chosen =>
+        {
+            Preferences.Save(chosen);
+            Begin(Launcher.Join(chosen.Address, chosen.Name), chosen);
+        };
+        Show(menu);
+    }
+
+    private void Begin((IGameSession? Session, string Problem) started, Settings settings)
+    {
+        if (started.Session is null)
+        {
+            ShowMenu(started.Problem);
+            return;
+        }
+
+        GameScreen screen = new(Screens, started.Session, settings.Music);
+        screen.Left = async reason =>
+        {
+            await End();
+            ShowMenu(reason);
+        };
+        Show(screen);
+    }
+
+    // Ends the game being played, which saves it when this machine hosts.
+    private async Task End()
+    {
+        if (shown is GameScreen screen)
+        {
+            shown = null;
+            screen.ProcessMode = ProcessModeEnum.Disabled;
+            await screen.Session.DisposeAsync();
+            screen.QueueFree();
+        }
+    }
+
+    private void Show(Node next)
+    {
+        shown?.QueueFree();
+        shown = next;
+        AddChild(next);
+    }
+}

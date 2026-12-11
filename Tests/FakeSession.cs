@@ -1,0 +1,51 @@
+namespace Markwardt.TownSim;
+
+/// <summary>A session whose state and happenings a test decides, which records what is asked of it.</summary>
+internal sealed class FakeSession : IGameSession
+{
+    /// <inheritdoc />
+    public GameState? State { get; set; }
+
+    /// <inheritdoc />
+    public string PlayerId { get; set; } = "";
+
+    /// <inheritdoc />
+    public bool IsHost { get; set; }
+
+    /// <inheritdoc />
+    public string? Failure { get; set; }
+
+    /// <inheritdoc />
+    public string Status { get; set; } = "A test game.";
+
+    /// <inheritdoc />
+    public int MapRevision { get; set; } = 1;
+
+    /// <summary>Gets what was asked.</summary>
+    public List<PlayerCommand> Sent { get; } = [];
+
+    /// <summary>Gets what happens at the next update.</summary>
+    public List<SimEvent> Pending { get; } = [];
+
+    /// <summary>Gets a value indicating whether the session was closed.</summary>
+    public bool Disposed { get; private set; }
+
+    /// <inheritdoc />
+    public void Send(PlayerCommand command)
+        => Sent.Add(command);
+
+    /// <inheritdoc />
+    public IReadOnlyList<SimEvent> Update(float seconds)
+    {
+        List<SimEvent> events = [.. Pending];
+        Pending.Clear();
+        return events;
+    }
+
+    /// <inheritdoc />
+    public ValueTask DisposeAsync()
+    {
+        Disposed = true;
+        return ValueTask.CompletedTask;
+    }
+}

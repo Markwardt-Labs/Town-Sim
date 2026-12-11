@@ -1,0 +1,207 @@
+namespace Markwardt.TownSim;
+
+/// <summary>What is always on screen: the calendar and purse, goals, hotbar, bars, messages and chat.</summary>
+internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand> send) : Control
+{
+    private readonly List<SlotButton> slots = [];
+    private readonly ProgressBar health = new();
+    private readonly ProgressBar energy = new();
+    private readonly List<(Label Label, float Left)> toasts = [];
+    private VBoxContainer messages = null!;
+    private Label calendar = null!;
+    private Label goals = null!;
+    private Label hint = null!;
+    private Label banner = null!;
+    private LineEdit chat = null!;
+    private float bannerSeconds;
+    private float goalSeconds;
+
+    /// <summary>Gets a value indicating whether a chat line is being typed.</summary>
+    public bool IsTyping => chat.Visible;
+
+    /// <inheritdoc />
+    public override void _Ready()
+    {
+        IUiKit ui = services.Ui;
+        SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        MouseFilter = MouseFilterEnum.Ignore;
+        Theme = ui.Theme;
+
+        PanelContainer corner = ui.Panel();
+        calendar = ui.Text("", 8);
+        calendar.HorizontalAlignment = HorizontalAlignment.Right;
+        corner.AddChild(calendar);
+        Pin(corner, 1, 0, new Vector2(-104, 4), new Vector2(100, 40));
+
+        goals = Outlined(ui.Text("", 6));
+        goals.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        Pin(goals, 0, 0, new Vector2(5, 4), new Vector2(160, 60));
+
+        banner = Outlined(ui.Text("", 10, new Color(1, 0.9f, 0.5f)));
+        banner.HorizontalAlignment = HorizontalAlignment.Center;
+        banner.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        Pin(banner, 0.5f, 0, new Vector2(-130, 44), new Vector2(260, 40));
+
+        messages = ui.Column(1);
+        messages.Alignment = BoxContainer.AlignmentMode.End;
+        messages.MouseFilter = MouseFilterEnum.Ignore;
+        Pin(messages, 0, 1, new Vector2(5, -150), new Vector2(260, 100));
+
+        PanelContainer bar = ui.Panel();
+        HBoxContainer row = ui.Row(0);
+        bar.AddChild(row);
+
+        for (int index = 0; index < 12; index++)
+        {
+            int slot = index;
+            SlotButton button = new();
+            button.Pressed += () => send(new PlayerCommand { Kind = CommandKind.Select, Number = slot });
+            slots.Add(button);
+            row.AddChild(button);
+        }
+
+        Pin(bar, 0.5f, 1, new Vector2(-126, -35), new Vector2(252, 32));
+
+        Bar(health, new Color(0.85f, 0.25f, 0.25f), new Vector2(-24, -86), "HP");
+        Bar(energy, new Color(0.5f, 0.8f, 0.3f), new Vector2(-12, -86), "EN");
+
+        hint = Outlined(ui.Text("", 7, new Color(1, 0.95f, 0.7f)));
+        hint.HorizontalAlignment = HorizontalAlignment.Center;
+        Pin(hint, 0.5f, 1, new Vector2(-120, -48), new Vector2(240, 12));
+
+        chat = new LineEdit { Visible = false, PlaceholderText = "Say something to the others...", MaxLength = 120 };
+        chat.TextSubmitted += text =>
+        {
+            send(new PlayerCommand { Kind = CommandKind.Chat, Text = text });
+            CloseChat();
+        };
+        Pin(chat, 0, 1, new Vector2(5, -50), new Vector2(220, 14));
+    }
+
+    /// <inheritdoc />
+    public override void _Process(double delta)
+    {
+        bannerSeconds -= (float)delta;
+        goalSeconds -= (float)delta;
+        banner.Visible = bannerSeconds > 0;
+
+        for (int index = toasts.Count - 1; index >= 0; index--)
+        {
+            (Label label, float left) = toasts[index];
+            left -= (float)delta;
+            toasts[index] = (label, left);
+            label.Modulate = Colors.White with { A = Math.Clamp(left, 0, 1) };
+
+            if (left <= 0)
+            {
+                label.QueueFree();
+                toasts.RemoveAt(index);
+            }
+        }
+    }
+
+    /// <summary>Starts typing a chat line.</summary>
+    public void OpenChat()
+    {
+        chat.Visible = true;
+        chat.GrabFocus();
+    }
+
+    /// <summary>Stops typing.</summary>
+    public void CloseChat()
+    {
+        chat.Clear();
+        chat.ReleaseFocus();
+        chat.Visible = false;
+    }
+
+    /// <summary>Shows a short message.</summary>
+    /// <param name="text">The message.</param>
+    public void Toast(string text)
+    {
+        Label label = Outlined(services.Ui.Text(text, 7));
+        label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        label.CustomMinimumSize = new Vector2(260, 0);
+        messages.AddChild(label);
+        toasts.Add((label, 6));
+
+        while (toasts.Count > 7)
+        {
+            toasts[0].Label.QueueFree();
+            toasts.RemoveAt(0);
+        }
+    }
+
+    /// <summary>Shows a banner.</summary>
+    /// <param name="text">The news.</param>
+    public void Announce(string text)
+    {
+        banner.Text = text;
+        bannerSeconds = 6;
+        Toast(text);
+    }
+
+    /// <summary>Brings everything up to date.</summary>
+    /// <param name="state">The game.</param>
+    /// <param name="self">This machine's player.</param>
+    /// <param name="prompt">What can be done here, or empty.</param>
+    public void Refresh(GameState state, PlayerState self, string prompt)
+    {
+        WorldFacts world = state.World;
+        int minutes = (int)state.Minutes / 10 * 10;
+        string date = $"{world.Season} {world.DayOfSeason}, Year {world.Year}\n{minutes / 60 % 24:00}:{minutes % 60:00}  {world.Weather}\n{world.Money:N0}g";
+
+        if (calendar.Text != date)
+        {
+            calendar.Text = date;
+        }
+
+        for (int index = 0; index < slots.Count; index++)
+        {
+            slots[index].Show(self.Inventory[index], services.Catalog, services.Art, self.Selected == index);
+        }
+
+        health.MaxValue = self.MaxHealth;
+        health.Value = self.Health;
+        energy.MaxValue = self.MaxEnergy;
+        energy.Value = self.Energy;
+        hint.Text = prompt;
+
+        if (goalSeconds <= 0)
+        {
+            goalSeconds = 1;
+            SimContext reading = new(state, services.Catalog, Random.Shared);
+            goals.Text = string.Join('\n', services.Settlement.Goals(reading).Take(3).Select(goal => "- " + goal));
+            goals.Visible = !state.Maps[self.Map].IsIndoors;
+        }
+    }
+
+    private Label Outlined(Label label)
+    {
+        label.AddThemeColorOverride("font_outline_color", new Color(0.08f, 0.05f, 0.08f));
+        label.AddThemeConstantOverride("outline_size", 3);
+        label.MouseFilter = MouseFilterEnum.Ignore;
+        return label;
+    }
+
+    private void Pin(Control control, float anchorX, float anchorY, Vector2 offset, Vector2 size)
+    {
+        AddChild(control);
+        control.AnchorLeft = control.AnchorRight = anchorX;
+        control.AnchorTop = control.AnchorBottom = anchorY;
+        control.OffsetLeft = offset.X;
+        control.OffsetTop = offset.Y;
+        control.OffsetRight = offset.X + size.X;
+        control.OffsetBottom = offset.Y + size.Y;
+    }
+
+    private void Bar(ProgressBar bar, Color color, Vector2 offset, string tooltip)
+    {
+        bar.ShowPercentage = false;
+        bar.FillMode = (int)ProgressBar.FillModeEnum.BottomToTop;
+        bar.TooltipText = tooltip;
+        bar.AddThemeStyleboxOverride("background", new StyleBoxFlat { BgColor = new Color(0.1f, 0.07f, 0.07f, 0.8f), BorderColor = new Color(0.72f, 0.52f, 0.28f), BorderWidthBottom = 1, BorderWidthLeft = 1, BorderWidthRight = 1, BorderWidthTop = 1 });
+        bar.AddThemeStyleboxOverride("fill", new StyleBoxFlat { BgColor = color });
+        Pin(bar, 1, 1, offset, new Vector2(9, 80));
+    }
+}

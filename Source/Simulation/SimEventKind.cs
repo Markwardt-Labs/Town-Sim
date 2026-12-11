@@ -1,0 +1,41 @@
+namespace Markwardt.TownSim;
+
+/// <summary>What happened that players should see or hear.</summary>
+internal enum SimEventKind
+{
+    /// <summary>A sound, named by Text.</summary>
+    Sound,
+
+    /// <summary>A short message for one player or all.</summary>
+    Toast,
+
+    /// <summary>A banner for everyone.</summary>
+    Announce,
+
+    /// <summary>What a player said.</summary>
+    Chat,
+
+    /// <summary>A visual effect, named by Text, at (X, Y).</summary>
+    Effect,
+
+    /// <summary>Open the shop of the villager in Text.</summary>
+    OpenShop,
+
+    /// <summary>Open the request board.</summary>
+    OpenBoard,
+
+    /// <summary>Open the mailbox.</summary>
+    OpenMail,
+
+    /// <summary>Open the chest at (X, Y).</summary>
+    OpenChest,
+
+    /// <summary>Open crafting.</summary>
+    OpenCrafting,
+
+    /// <summary>A fish bit: Text is the fish and Value its difficulty.</summary>
+    FishBite,
+
+    /// <summary>A new day began.</summary>
+    DayStarted,
+}

@@ -1,0 +1,41 @@
+namespace Markwardt.TownSim;
+
+/// <summary>A living enemy.</summary>
+internal sealed class EnemyState
+{
+    /// <summary>Gets or sets the identifier.</summary>
+    public int Id { get; set; }
+
+    /// <summary>Gets or sets the kind.</summary>
+    public string Kind { get; set; } = "";
+
+    /// <summary>Gets or sets the map.</summary>
+    public string Map { get; set; } = "";
+
+    /// <summary>Gets or sets the position in tiles.</summary>
+    public float X { get; set; }
+
+    /// <summary>Gets or sets the position in tiles.</summary>
+    public float Y { get; set; }
+
+    /// <summary>Gets or sets the health.</summary>
+    public int Health { get; set; }
+
+    /// <summary>Gets or sets the seconds it is still flinching.</summary>
+    public float Hurt { get; set; }
+
+    /// <summary>Gets or sets the knockback, in tiles per second.</summary>
+    public float PushX { get; set; }
+
+    /// <summary>Gets or sets the knockback, in tiles per second.</summary>
+    public float PushY { get; set; }
+
+    /// <summary>Gets or sets the wandering direction.</summary>
+    public float DriftX { get; set; }
+
+    /// <summary>Gets or sets the wandering direction.</summary>
+    public float DriftY { get; set; }
+
+    /// <summary>Gets or sets the seconds until it chooses a new wandering direction.</summary>
+    public float DriftSeconds { get; set; }
+}

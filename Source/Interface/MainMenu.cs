@@ -1,0 +1,148 @@
+namespace Markwardt.TownSim;
+
+/// <summary>The title screen: start, continue or join a game and choose the storyteller.</summary>
+internal sealed partial class MainMenu(ScreenServices services, IReadOnlyList<string> saves, Settings settings, string problem) : Control
+{
+    private AiProvider provider = settings.Ai.Provider;
+    private LineEdit name = null!;
+    private LineEdit address = null!;
+    private LineEdit model = null!;
+    private LineEdit server = null!;
+    private CheckBox open = null!;
+    private CheckBox music = null!;
+    private HBoxContainer local = null!;
+    private Label about = null!;
+
+    /// <summary>Gets or sets what hosts a game: the save to continue (null for a new one) and the settings chosen.</summary>
+    public Action<string?, Settings>? Hosting { get; set; }
+
+    /// <summary>Gets or sets what joins a game with the settings chosen.</summary>
+    public Action<Settings>? Joining { get; set; }
+
+    /// <inheritdoc />
+    public override void _Ready()
+    {
+        IUiKit ui = services.Ui;
+        SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        Theme = ui.Theme;
+        Backdrop();
+
+        CenterContainer center = new();
+        center.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        AddChild(center);
+        PanelContainer panel = ui.Panel();
+        center.AddChild(panel);
+        VBoxContainer column = ui.Column(4);
+        column.CustomMinimumSize = new Vector2(360, 0);
+        panel.AddChild(column);
+
+        Label title = ui.Text("Fernhollow", 22, new Color(1, 0.82f, 0.45f));
+        title.HorizontalAlignment = HorizontalAlignment.Center;
+        column.AddChild(title);
+        Label subtitle = ui.Text("A tent, a patch of ground, and whoever turns up.", 7);
+        subtitle.HorizontalAlignment = HorizontalAlignment.Center;
+        column.AddChild(subtitle);
+
+        HBoxContainer who = ui.Row();
+        column.AddChild(who);
+        who.AddChild(ui.Text("Your name"));
+        name = Field(settings.Name, 16);
+        who.AddChild(name);
+
+        HBoxContainer columns = ui.Row(12);
+        column.AddChild(columns);
+        VBoxContainer hosting = ui.Column();
+        hosting.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        columns.AddChild(hosting);
+        hosting.AddChild(ui.Text("Play (and host)", 8, new Color(1, 0.82f, 0.45f)));
+        hosting.AddChild(ui.Button("New settlement", () => Hosting?.Invoke(null, Chosen())));
+
+        foreach (string save in saves.Take(3))
+        {
+            hosting.AddChild(ui.Button("Continue " + save, () => Hosting?.Invoke(save, Chosen())));
+        }
+
+        open = Toggle("Let friends join", settings.Open);
+        hosting.AddChild(open);
+
+        VBoxContainer joining = ui.Column();
+        joining.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        columns.AddChild(joining);
+        joining.AddChild(ui.Text("Join a friend", 8, new Color(1, 0.82f, 0.45f)));
+        address = Field(settings.Address, 64);
+        joining.AddChild(address);
+        joining.AddChild(ui.Button("Join", () => Joining?.Invoke(Chosen())));
+        music = Toggle("Music", settings.Music);
+        joining.AddChild(music);
+
+        Button storyteller = null!;
+        storyteller = ui.Button("", () =>
+        {
+            provider = (AiProvider)(((int)provider + 1) % Enum.GetValues<AiProvider>().Length);
+            Describe(storyteller);
+        });
+        column.AddChild(storyteller);
+        local = ui.Row();
+        column.AddChild(local);
+        local.AddChild(ui.Text("Model", 7));
+        model = Field(settings.Ai.LocalModel, 64);
+        local.AddChild(model);
+        local.AddChild(ui.Text("Server", 7));
+        server = Field(settings.Ai.LocalServer, 128);
+        local.AddChild(server);
+        about = ui.Text("", 6);
+        about.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        column.AddChild(about);
+        Describe(storyteller);
+
+        if (problem.Length > 0)
+        {
+            Label error = ui.Text(problem, 7, new Color(1, 0.55f, 0.45f));
+            error.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            column.AddChild(error);
+        }
+
+        column.AddChild(ui.Button("Quit", () => GetTree().Root.PropagateNotification((int)NotificationWMCloseRequest)));
+    }
+
+    private Settings Chosen()
+        => settings with
+        {
+            Name = name.Text.Trim().Length > 0 ? name.Text.Trim() : "Farmer",
+            Address = address.Text.Trim(),
+            Open = open.ButtonPressed,
+            Music = music.ButtonPressed,
+            Ai = new AiSettings { Provider = provider, LocalModel = model.Text.Trim(), LocalServer = server.Text.Trim() },
+        };
+
+    private void Describe(Button storyteller)
+    {
+        storyteller.Text = "AI storyteller: " + provider;
+        local.Visible = provider == AiProvider.Local;
+        about.Text = provider switch
+        {
+            AiProvider.Off => "Villagers follow their routines and say authored lines.",
+            AiProvider.Claude => "Claude Code directs events and voices villagers. Needs the claude CLI signed in on the host; play counts against its usage.",
+            AiProvider.Codex => "Codex directs events and voices villagers. Needs the codex CLI signed in on the host; play counts against its usage.",
+            _ => "A local model through OpenCode. Needs the opencode CLI and a running model server on the host.",
+        };
+    }
+
+    private LineEdit Field(string text, int length)
+        => new() { Text = text, MaxLength = length, SizeFlagsHorizontal = SizeFlags.ExpandFill };
+
+    private CheckBox Toggle(string text, bool on)
+        => new() { Text = text, ButtonPressed = on, FocusMode = FocusModeEnum.None };
+
+    private void Backdrop()
+    {
+        TextureRect ground = new() { Texture = ImageTexture.CreateFromImage(services.Art.Get("grass0").GetImage()), StretchMode = TextureRect.StretchModeEnum.Tile };
+        ground.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        AddChild(ground);
+
+        foreach ((string sprite, float x, float y) in (ReadOnlySpan<(string, float, float)>)[("house_player_0", 12, 200), ("tree_oak", 8, 24), ("tree_pine", 440, 20), ("tree_oak", 434, 186), ("campfire", 52, 236)])
+        {
+            AddChild(new TextureRect { Texture = services.Art.Get(sprite), Position = new Vector2(x, y) });
+        }
+    }
+}

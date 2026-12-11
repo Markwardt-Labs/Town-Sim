@@ -1,0 +1,20 @@
+namespace Markwardt.TownSim;
+
+/// <summary>Everything that moves, sent many times a second.</summary>
+internal sealed record Snapshot
+{
+    /// <summary>Gets the minute of the day.</summary>
+    public float Minutes { get; init; }
+
+    /// <summary>Gets the players being played.</summary>
+    public required List<Mover> Players { get; init; }
+
+    /// <summary>Gets the villagers who live here.</summary>
+    public required List<Mover> Villagers { get; init; }
+
+    /// <summary>Gets the enemies.</summary>
+    public required List<EnemyState> Enemies { get; init; }
+
+    /// <summary>Gets the items on the ground.</summary>
+    public required List<DropState> Drops { get; init; }
+}

@@ -1,0 +1,175 @@
+namespace Markwardt.TownSim;
+
+/// <summary>Crafting, buying, selling and upgrading tools.</summary>
+internal interface IEconomy
+{
+    /// <summary>Makes an item from its recipe.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="player">The player.</param>
+    /// <param name="item">What to make.</param>
+    void Craft(ISimContext context, PlayerState player, string item);
+
+    /// <summary>Buys from a villager.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="player">The player.</param>
+    /// <param name="villager">The seller.</param>
+    /// <param name="item">What to buy.</param>
+    void Buy(ISimContext context, PlayerState player, string villager, string item);
+
+    /// <summary>Sells from an inventory slot.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="player">The player.</param>
+    /// <param name="slot">The slot.</param>
+    /// <param name="count">How many.</param>
+    void Sell(ISimContext context, PlayerState player, int slot, int count);
+
+    /// <summary>Upgrades a tool, which needs the blacksmith.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="player">The player.</param>
+    /// <param name="slot">The tool's slot.</param>
+    void Upgrade(ISimContext context, PlayerState player, int slot);
+
+    /// <summary>Gets what the next upgrade of a tool costs.</summary>
+    /// <param name="item">The tool.</param>
+    /// <returns>The result, bars and money, or null when it cannot be improved.</returns>
+    (string Result, string Bar, int Gold)? UpgradeOf(string item);
+
+    /// <summary>Gets what the settlement pays for an item.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="item">The item.</param>
+    /// <returns>The price of one.</returns>
+    int ValueOf(ISimContext context, string item);
+}
+
+/// <inheritdoc />
+internal sealed class Economy : IEconomy
+{
+    /// <inheritdoc />
+    public void Craft(ISimContext context, PlayerState player, string item)
+    {
+        RecipeInfo? recipe = context.Catalog.Recipes.FirstOrDefault(known => known.Output == item);
+
+        if (recipe is null || (recipe.Teacher is not null && !context.State.Villagers[recipe.Teacher].Arrived))
+        {
+            return;
+        }
+
+        MapState map = context.State.Maps[player.Map];
+
+        if (item.EndsWith("_bar", StringComparison.Ordinal) && !Near(map, player, found => found.Item == "furnace"))
+        {
+            context.Toast(player.Id, "Stand by a furnace to smelt.");
+            return;
+        }
+
+        if (recipe.NeedsWorkbench && !Near(map, player, found => found.Item == "workbench"))
+        {
+            context.Toast(player.Id, "Stand by a workbench to make that.");
+            return;
+        }
+
+        if (context.Catalog.Items[item].Kind == ItemKind.Food && !Near(map, player, found => found.Item is "campfire" or "fireplace"))
+        {
+            context.Toast(player.Id, "Stand by a campfire or fireplace to cook.");
+            return;
+        }
+
+        if (!player.Inventory.Covers(recipe.Ingredients) || !player.Inventory.HasRoom(context.Catalog.Items[item]))
+        {
+            context.Toast(player.Id, "You cannot make that yet.");
+            return;
+        }
+
+        player.Inventory.Pay(recipe.Ingredients);
+        player.Inventory.Add(context.Catalog.Items[item], recipe.Count);
+        context.Sound("craft", player.Map, player.X, player.Y);
+    }
+
+    /// <inheritdoc />
+    public void Buy(ISimContext context, PlayerState player, string villager, string item)
+    {
+        if (context.Catalog.Villager(villager) is not { } info || !context.State.Villagers[villager].Arrived)
+        {
+            return;
+        }
+
+        ShopItem? stock = info.Stock.FirstOrDefault(offer => offer.Item == item && offer.Tier <= context.State.World.Tier);
+
+        if (stock is null)
+        {
+            return;
+        }
+
+        if (context.State.World.Money < stock.Price || !player.Inventory.HasRoom(context.Catalog.Items[item]))
+        {
+            context.Toast(player.Id, context.State.World.Money < stock.Price ? "Not enough money." : "Your pack is full.");
+            return;
+        }
+
+        context.State.World.Money -= stock.Price;
+        player.Inventory.Add(context.Catalog.Items[item]);
+        context.Sound("coin", player.Map, player.X, player.Y);
+    }
+
+    /// <inheritdoc />
+    public void Sell(ISimContext context, PlayerState player, int slot, int count)
+    {
+        if (slot < 0 || slot >= player.Inventory.Count || player.Inventory[slot] is not { } stack || ValueOf(context, stack.Item) <= 0)
+        {
+            return;
+        }
+
+        int sold = Math.Clamp(count, 1, stack.Count);
+        context.State.World.Money += ValueOf(context, stack.Item) * sold;
+        context.State.World.Count("sold", sold);
+        stack.Count -= sold;
+
+        if (stack.Count == 0)
+        {
+            player.Inventory[slot] = null;
+        }
+
+        context.Sound("coin", player.Map, player.X, player.Y);
+    }
+
+    /// <inheritdoc />
+    public void Upgrade(ISimContext context, PlayerState player, int slot)
+    {
+        if (!context.State.Villagers["bram"].Arrived || slot < 0 || slot >= player.Inventory.Count || player.Inventory[slot] is not { } stack || UpgradeOf(stack.Item) is not { } upgrade)
+        {
+            return;
+        }
+
+        if (context.State.World.Money < upgrade.Gold || player.Inventory.CountOf(upgrade.Bar) < 5)
+        {
+            context.Toast(player.Id, $"Bram needs 5 {context.Catalog.Items[upgrade.Bar].Name.ToLowerInvariant()} and {upgrade.Gold}g.");
+            return;
+        }
+
+        context.State.World.Money -= upgrade.Gold;
+        player.Inventory.Remove(upgrade.Bar, 5);
+        stack.Item = upgrade.Result;
+        context.Sound("craft", player.Map, player.X, player.Y);
+        context.Toast(player.Id, $"You received the {context.Catalog.Items[upgrade.Result].Name}.");
+    }
+
+    /// <inheritdoc />
+    public (string Result, string Bar, int Gold)? UpgradeOf(string item)
+    {
+        string[] tools = ["hoe", "watering_can", "axe", "pickaxe", "rod", "sword"];
+
+        if (tools.Contains(item))
+        {
+            return (item + "_1", "copper_bar", 500);
+        }
+
+        return item.EndsWith("_1", StringComparison.Ordinal) && tools.Contains(item[..^2]) ? (item[..^2] + "_2", "iron_bar", 2000) : null;
+    }
+
+    /// <inheritdoc />
+    public int ValueOf(ISimContext context, string item)
+        => context.State.World.Projects.Contains("market") ? context.Catalog.Items[item].Price * 115 / 100 : context.Catalog.Items[item].Price;
+
+    private bool Near(MapState map, PlayerState player, Func<MapObject, bool> wanted)
+        => map.Objects.Any(pair => wanted(pair.Value) && Math.Abs(map.CellAt(pair.Key).X - player.X) <= 3.5f && Math.Abs(map.CellAt(pair.Key).Y - player.Y) <= 3.5f);
+}

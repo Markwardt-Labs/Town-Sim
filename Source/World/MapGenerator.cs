@@ -1,0 +1,405 @@
+namespace Markwardt.TownSim;
+
+/// <summary>Builds the areas of the world.</summary>
+internal interface IMapGenerator
+{
+    /// <summary>Builds the settlement where players start.</summary>
+    /// <param name="seed">The world seed.</param>
+    /// <returns>The map.</returns>
+    MapState Settlement(int seed);
+
+    /// <summary>Builds the forest.</summary>
+    /// <param name="seed">The world seed.</param>
+    /// <returns>The map.</returns>
+    MapState Forest(int seed);
+
+    /// <summary>Builds the river.</summary>
+    /// <param name="seed">The world seed.</param>
+    /// <returns>The map.</returns>
+    MapState River(int seed);
+
+    /// <summary>Builds the ruins.</summary>
+    /// <param name="seed">The world seed.</param>
+    /// <returns>The map.</returns>
+    MapState Ruins(int seed);
+
+    /// <summary>Builds one floor of the mine.</summary>
+    /// <param name="floor">The depth, from 1.</param>
+    /// <param name="seed">The seed of this visit.</param>
+    /// <returns>The map.</returns>
+    MapState Mine(int floor, int seed);
+
+    /// <summary>Builds the inside of a house.</summary>
+    /// <param name="id">The map identifier.</param>
+    /// <param name="tier">How grand it is, from 0 to 3.</param>
+    /// <param name="outside">Where its door leads.</param>
+    /// <returns>The map.</returns>
+    MapState Interior(string id, int tier, Cell outside);
+
+    /// <summary>Gets the footprint of a house, standing on its door tile.</summary>
+    /// <param name="id">The building identifier.</param>
+    /// <param name="sprite">The sprite without the tier.</param>
+    /// <param name="tier">How grand it is.</param>
+    /// <param name="door">The door tile.</param>
+    /// <returns>The building.</returns>
+    BuildingState House(string id, string sprite, int tier, Cell door);
+
+    /// <summary>Gets the door tile of a house in the settlement.</summary>
+    /// <param name="owner">"player" or a villager.</param>
+    /// <returns>The tile.</returns>
+    Cell DoorOf(string owner);
+}
+
+/// <inheritdoc />
+internal sealed class MapGenerator : IMapGenerator
+{
+    private readonly Dictionary<string, Cell> doors = new()
+    {
+        ["player"] = new(22, 16),
+        ["rowan"] = new(40, 18),
+        ["marigold"] = new(12, 20),
+        ["bram"] = new(42, 9),
+        ["sable"] = new(52, 9),
+        ["finn"] = new(10, 9),
+        ["elowen"] = new(19, 9),
+        ["juniper"] = new(52, 19),
+        ["cassius"] = new(55, 34),
+    };
+
+    /// <inheritdoc />
+    public Cell DoorOf(string owner)
+        => doors[owner];
+
+    /// <inheritdoc />
+    public BuildingState House(string id, string sprite, int tier, Cell door)
+    {
+        (int width, int height) = tier switch
+        {
+            0 => (3, 2),
+            1 => (4, 3),
+            2 => (5, 3),
+            _ => (6, 4),
+        };
+
+        return new BuildingState { Id = id, Sprite = $"{sprite}_{tier}", X = door.X - (width / 2), Y = door.Y - height + 1, Width = width, Height = height };
+    }
+
+    /// <inheritdoc />
+    public MapState Settlement(int seed)
+    {
+        Random random = new(seed);
+        MapState map = Blank("settlement", 64, 48, Ground.Grass);
+        Fill(map, 27, 21, 11, 7, Ground.Path);
+        Fill(map, 0, 23, 64, 2, Ground.Path);
+        Fill(map, 31, 0, 2, 48, Ground.Path);
+        Fill(map, 21, 17, 3, 7, Ground.Path);
+        Pool(map, 43, 41, 6, 3);
+        Fill(map, 8, 29, 20, 13, Ground.Dirt);
+
+        map.Buildings.Add(House("home", "house_player", 0, DoorOf("player")));
+
+        Put(map, new Cell(26, 16), ObjectKind.ShippingBin, "shipping_bin");
+        Put(map, new Cell(18, 16), ObjectKind.Scenery, "mailbox");
+        Put(map, new Cell(35, 21), ObjectKind.Board, "quest_board");
+        Put(map, new Cell(25, 18), ObjectKind.Placed, "campfire");
+
+        foreach ((string owner, Cell door) in doors)
+        {
+            map.Places["door_" + owner] = new Cell(door.X, door.Y + 1);
+            map.Places["work_" + owner] = new Cell(door.X + 3, door.Y + 1);
+        }
+
+        map.Places["home"] = new Cell(22, 17);
+        map.Places["plaza"] = new Cell(32, 25);
+        map.Places["board"] = new Cell(35, 22);
+        map.Places["well"] = new Cell(28, 28);
+        map.Places["pond"] = new Cell(41, 37);
+        map.Places["farm"] = new Cell(29, 34);
+        map.Places["market"] = new Cell(36, 27);
+        map.Places["tavern"] = new Cell(44, 33);
+        map.Places["forest_edge"] = new Cell(4, 24);
+        map.Places["mine_entrance"] = new Cell(32, 4);
+        map.Places["river_path"] = new Cell(32, 43);
+        map.Places["ruins_gate"] = new Cell(59, 24);
+
+        Border(map, "tree_pine");
+        Exit(map, [new(31, 0), new(32, 0)], "mine", new Cell(15, 20), [new(31, 1), new(32, 1)], "rockslide");
+        Exit(map, [new(0, 23), new(0, 24)], "forest", new Cell(45, 20), [new(1, 23), new(1, 24)], "log");
+        Exit(map, [new(31, 47), new(32, 47)], "river", new Cell(23, 2), [new(31, 46), new(32, 46)], "bridge");
+        Exit(map, [new(63, 23), new(63, 24)], "ruins", new Cell(3, 16), [new(62, 23), new(62, 24)], "bramble");
+
+        // Clear ground is kept for the farm, the paths, every house plot and the shared projects.
+        bool Reserved(Cell cell)
+            => map.GroundAt(cell) != Ground.Grass
+                || doors.Values.Any(door => cell.X >= door.X - 4 && cell.X <= door.X + 4 && cell.Y >= door.Y - 4 && cell.Y <= door.Y + 2)
+                || (cell.X is >= 38 and <= 47 && cell.Y is >= 26 and <= 34)
+                || (cell.X is >= 24 and <= 38 && cell.Y is >= 18 and <= 30)
+                || (cell.X is <= 3 or >= 60 && cell.Y is >= 21 and <= 26)
+                || (cell.X is >= 29 and <= 34 && cell.Y is <= 4 or >= 43);
+
+        Scatter(map, random, 190, Reserved, () => new MapObject { Kind = ObjectKind.Tree, Item = random.Next(3) == 0 ? "tree_pine" : "tree_oak", Health = 6 });
+        Scatter(map, random, 80, Reserved, () => new MapObject { Kind = ObjectKind.Rock, Item = "rock", Health = 2 });
+        Scatter(map, random, 130, Reserved, () => new MapObject { Kind = ObjectKind.Weed, Item = "weed", Health = 1 });
+        Scatter(map, random, 14, Reserved, () => new MapObject { Kind = ObjectKind.Bush, Item = "bush", Health = 4 });
+        Scatter(map, random, 40, cell => map.GroundAt(cell) != Ground.Dirt, () => new MapObject { Kind = ObjectKind.Weed, Item = "weed", Health = 1 });
+        Scatter(map, random, 14, cell => map.GroundAt(cell) != Ground.Dirt, () => new MapObject { Kind = ObjectKind.Rock, Item = "rock", Health = 2 });
+        Flowers(map, random);
+        return map;
+    }
+
+    /// <inheritdoc />
+    public MapState Forest(int seed)
+    {
+        Random random = new(seed + 1);
+        MapState map = Blank("forest", 48, 40, Ground.Grass);
+        Fill(map, 18, 19, 30, 2, Ground.Path);
+        Pool(map, 12, 28, 6, 4);
+        Border(map, "tree_pine");
+        Exit(map, [new(47, 19), new(47, 20)], "settlement", new Cell(2, 23), [], null);
+        bool Reserved(Cell cell) => map.GroundAt(cell) != Ground.Grass || (cell.X > 40 && cell.Y is >= 17 and <= 22);
+        Scatter(map, random, 330, Reserved, () => new MapObject { Kind = ObjectKind.Tree, Item = random.Next(2) == 0 ? "tree_pine" : "tree_oak", Health = 6 });
+        Scatter(map, random, 90, Reserved, () => new MapObject { Kind = ObjectKind.Weed, Item = "weed", Health = 1 });
+        Scatter(map, random, 25, Reserved, () => new MapObject { Kind = ObjectKind.Bush, Item = "bush", Health = 4 });
+        Scatter(map, random, 15, Reserved, () => new MapObject { Kind = ObjectKind.Rock, Item = "rock", Health = 2 });
+        map.Places["spawn"] = new Cell(24, 20);
+        map.Places["grove"] = new Cell(10, 10);
+        Flowers(map, random);
+        return map;
+    }
+
+    /// <inheritdoc />
+    public MapState River(int seed)
+    {
+        Random random = new(seed + 2);
+        MapState map = Blank("river", 48, 32, Ground.Grass);
+        Fill(map, 0, 11, 48, 2, Ground.Sand);
+        Fill(map, 0, 13, 48, 7, Ground.Water);
+        Fill(map, 0, 20, 48, 2, Ground.Sand);
+        Fill(map, 23, 0, 2, 12, Ground.Path);
+        Fill(map, 23, 11, 2, 11, Ground.Bridge);
+        Pool(map, 38, 26, 5, 3);
+        Border(map, "tree_oak");
+        Exit(map, [new(23, 0), new(24, 0)], "settlement", new Cell(31, 45), [], null);
+        bool Reserved(Cell cell) => map.GroundAt(cell) != Ground.Grass || (cell.X is >= 21 and <= 26);
+        Scatter(map, random, 80, Reserved, () => new MapObject { Kind = ObjectKind.Tree, Item = "tree_oak", Health = 6 });
+        Scatter(map, random, 60, Reserved, () => new MapObject { Kind = ObjectKind.Weed, Item = "weed", Health = 1 });
+        Scatter(map, random, 20, Reserved, () => new MapObject { Kind = ObjectKind.Rock, Item = "rock", Health = 2 });
+        map.Places["spawn"] = new Cell(24, 26);
+        map.Places["dock"] = new Cell(18, 11);
+        Flowers(map, random);
+        return map;
+    }
+
+    /// <inheritdoc />
+    public MapState Ruins(int seed)
+    {
+        Random random = new(seed + 3);
+        MapState map = Blank("ruins", 40, 32, Ground.Grass);
+        Fill(map, 0, 15, 20, 2, Ground.Path);
+        Fill(map, 20, 6, 17, 20, Ground.Stone);
+        Pool(map, 12, 25, 5, 3);
+        Border(map, "tree_pine");
+        Exit(map, [new(0, 15), new(0, 16)], "settlement", new Cell(61, 23), [], null);
+        bool Reserved(Cell cell) => map.GroundAt(cell) != Ground.Grass || (cell.X < 8 && cell.Y is >= 13 and <= 18);
+        Scatter(map, random, 70, Reserved, () => new MapObject { Kind = ObjectKind.Tree, Item = "tree_pine", Health = 6 });
+        Scatter(map, random, 50, Reserved, () => new MapObject { Kind = ObjectKind.Weed, Item = "weed", Health = 1 });
+        Scatter(map, random, 18, cell => map.GroundAt(cell) != Ground.Stone, () => new MapObject { Kind = ObjectKind.Rock, Item = "rock", Health = 2 });
+        Scatter(map, random, 10, cell => map.GroundAt(cell) != Ground.Stone, () => new MapObject { Kind = ObjectKind.Ore, Item = random.Next(2) == 0 ? "ore_gold" : "ore_crystal", Health = 5 });
+        Put(map, new Cell(35, 8), ObjectKind.Treasure, "chest");
+        Put(map, new Cell(35, 23), ObjectKind.Treasure, "chest");
+        map.Places["spawn"] = new Cell(10, 16);
+        map.Places["boss"] = new Cell(30, 15);
+        return map;
+    }
+
+    /// <inheritdoc />
+    public MapState Mine(int floor, int seed)
+    {
+        Random random = new(seed);
+        MapState map = Blank($"mine{floor}", 32, 24, Ground.Cave);
+        Fill(map, 0, 0, 32, 2, Ground.CaveWall);
+        Fill(map, 0, 23, 32, 1, Ground.CaveWall);
+        Fill(map, 0, 0, 1, 24, Ground.CaveWall);
+        Fill(map, 31, 0, 1, 24, Ground.CaveWall);
+
+        for (int blob = 0; blob < 7; blob++)
+        {
+            Fill(map, random.Next(2, 27), random.Next(3, 16), random.Next(2, 5), random.Next(1, 3), Ground.CaveWall);
+        }
+
+        // The way in and out, and a corridor up from it, so no blob can seal the floor off.
+        Fill(map, 14, 18, 3, 5, Ground.Cave);
+        Fill(map, 15, 6, 1, 14, Ground.Cave);
+        Fill(map, 15, 23, 2, 1, Ground.Cave);
+        map.Warps.Add(new Warp { From = new Cell(15, 23), Map = "settlement", To = new Cell(31, 3) });
+        map.Warps.Add(new Warp { From = new Cell(16, 23), Map = "settlement", To = new Cell(31, 3) });
+
+        bool Reserved(Cell cell) => map.GroundAt(cell) != Ground.Cave || (cell.X is >= 13 and <= 17 && cell.Y >= 17);
+        Scatter(map, random, 70, Reserved, () => new MapObject { Kind = ObjectKind.Rock, Item = "rock", Health = 2 });
+        Scatter(map, random, 14, Reserved, () => Ore(floor, random));
+
+        if (floor % 5 == 0)
+        {
+            Put(map, new Cell(15, 5), ObjectKind.Treasure, "chest");
+        }
+
+        if (floor >= 3)
+        {
+            Pool(map, 25, 18, 3, 2);
+        }
+
+        map.Places["spawn"] = new Cell(15, 20);
+        return map;
+    }
+
+    /// <inheritdoc />
+    public MapState Interior(string id, int tier, Cell outside)
+    {
+        (int width, int height) = tier switch
+        {
+            0 => (9, 8),
+            1 => (12, 9),
+            2 => (15, 11),
+            _ => (19, 13),
+        };
+
+        MapState map = Blank(id, width, height, Ground.Void);
+        Fill(map, 1, 0, width - 2, 2, Ground.Wall);
+        Fill(map, 1, 2, width - 2, height - 3, tier == 0 ? Ground.Dirt : Ground.Floor);
+        int door = width / 2;
+        map.SetGround(new Cell(door, height - 1), tier == 0 ? Ground.Dirt : Ground.Floor);
+        map.Warps.Add(new Warp { From = new Cell(door, height - 1), Map = "settlement", To = outside });
+        map.Places["spawn"] = new Cell(door, height - 2);
+        map.Places["middle"] = new Cell(door, height / 2);
+
+        Put(map, new Cell(1, 2), ObjectKind.Bed, "bed");
+
+        if (id == "home")
+        {
+            Put(map, new Cell(2, 2), ObjectKind.Bed, "bed");
+            map.Objects[map.Index(new Cell(width - 2, 2))] = new MapObject { Kind = ObjectKind.Placed, Item = "chest", Health = 1, Contents = [.. Enumerable.Repeat<ItemStack?>(null, 36)] };
+        }
+
+        if (tier >= 1)
+        {
+            Fill(map, door - 2, height / 2, 5, 2, Ground.Rug);
+            Put(map, new Cell(door - 1, 2), ObjectKind.Scenery, "shelf");
+            Put(map, new Cell(width - 3, height - 4), ObjectKind.Scenery, "table");
+            Put(map, new Cell(width - 4, height - 4), ObjectKind.Scenery, "chair");
+        }
+
+        if (tier >= 2)
+        {
+            Put(map, new Cell(door + 2, 2), ObjectKind.Scenery, "fireplace");
+            Put(map, new Cell(1, height - 2), ObjectKind.Scenery, "barrel");
+            Put(map, new Cell(width - 2, height - 2), ObjectKind.Scenery, "flower_pot");
+        }
+
+        if (tier >= 3)
+        {
+            Put(map, new Cell(1, height - 3), ObjectKind.Scenery, "crate");
+            Put(map, new Cell(width - 5, 2), ObjectKind.Scenery, "shelf");
+        }
+
+        return map;
+    }
+
+    private MapState Blank(string id, int width, int height, Ground ground)
+        => new() { Id = id, Width = width, Height = height, Tiles = [.. Enumerable.Repeat((byte)ground, width * height)] };
+
+    private void Fill(MapState map, int x, int y, int width, int height, Ground ground)
+    {
+        for (int row = y; row < y + height; row++)
+        {
+            for (int column = x; column < x + width; column++)
+            {
+                map.SetGround(new Cell(column, row), ground);
+            }
+        }
+    }
+
+    private void Pool(MapState map, int centerX, int centerY, int radiusX, int radiusY)
+    {
+        for (int row = centerY - radiusY; row <= centerY + radiusY; row++)
+        {
+            for (int column = centerX - radiusX; column <= centerX + radiusX; column++)
+            {
+                float dx = (column - centerX) / (radiusX + 0.3f);
+                float dy = (row - centerY) / (radiusY + 0.3f);
+
+                if ((dx * dx) + (dy * dy) <= 1)
+                {
+                    map.SetGround(new Cell(column, row), Ground.Water);
+                }
+            }
+        }
+    }
+
+    private void Put(MapState map, Cell cell, ObjectKind kind, string item)
+        => map.Objects[map.Index(cell)] = new MapObject { Kind = kind, Item = item, Health = 1 };
+
+    private void Border(MapState map, string sprite)
+    {
+        for (int row = 0; row < map.Height; row++)
+        {
+            for (int column = 0; column < map.Width; column++)
+            {
+                Cell cell = new(column, row);
+
+                if ((row == 0 || column == 0 || row == map.Height - 1 || column == map.Width - 1) && map.GroundAt(cell) != Ground.Water)
+                {
+                    Put(map, cell, ObjectKind.Scenery, sprite);
+                }
+            }
+        }
+    }
+
+    private void Exit(MapState map, Cell[] exits, string target, Cell arrive, Cell[] blocked, string? obstacle)
+    {
+        for (int index = 0; index < exits.Length; index++)
+        {
+            map.Objects.Remove(map.Index(exits[index]));
+            bool vertical = exits.Length > 1 && exits[0].Y == exits[1].Y;
+            map.Warps.Add(new Warp { From = exits[index], Map = target, To = vertical ? new Cell(arrive.X + index, arrive.Y) : new Cell(arrive.X, arrive.Y + index) });
+        }
+
+        for (int index = 0; index < blocked.Length; index++)
+        {
+            map.Objects[map.Index(blocked[index])] = new MapObject { Kind = ObjectKind.Obstacle, Item = obstacle!, Health = index == 0 ? 1 : 0 };
+        }
+    }
+
+    private void Scatter(MapState map, Random random, int count, Func<Cell, bool> reserved, Func<MapObject> make)
+    {
+        for (int attempt = 0; attempt < count * 20 && count > 0; attempt++)
+        {
+            Cell cell = new(random.Next(1, map.Width - 1), random.Next(1, map.Height - 1));
+
+            if (!reserved(cell) && map.ObjectAt(cell) is null && map.BuildingAt(cell) is null && map.GroundAt(cell) != Ground.Water && !map.Warps.Any(warp => Math.Abs(warp.From.X - cell.X) + Math.Abs(warp.From.Y - cell.Y) < 4))
+            {
+                map.Objects[map.Index(cell)] = make();
+                count--;
+            }
+        }
+    }
+
+    private void Flowers(MapState map, Random random)
+    {
+        string[] finds = ["daffodil", "wild_mushroom", "blackberry", "mint_herb"];
+        Scatter(map, random, 6, cell => map.GroundAt(cell) != Ground.Grass, () => new MapObject { Kind = ObjectKind.Forage, Item = finds[random.Next(finds.Length)], Health = 1 });
+    }
+
+    private MapObject Ore(int floor, Random random)
+    {
+        int roll = random.Next(100);
+        string ore = floor switch
+        {
+            >= 10 when roll < 15 => "ore_crystal",
+            >= 8 when roll < 45 => "ore_gold",
+            >= 4 when roll < 70 => "ore_iron",
+            _ => "ore_copper",
+        };
+
+        return new MapObject { Kind = ObjectKind.Ore, Item = ore, Health = ore == "ore_copper" ? 3 : ore == "ore_iron" ? 4 : 5 };
+    }
+}

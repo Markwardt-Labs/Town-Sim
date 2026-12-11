@@ -1,0 +1,144 @@
+namespace Markwardt.TownSim;
+
+/// <summary>One running game: its state, what changed since players were last told, and the shared helpers of the rules.</summary>
+internal interface ISimContext
+{
+    /// <summary>Gets the state.</summary>
+    GameState State { get; }
+
+    /// <summary>Gets the content.</summary>
+    ICatalog Catalog { get; }
+
+    /// <summary>Gets the source of chance.</summary>
+    Random Random { get; }
+
+    /// <summary>Gets the events not yet sent.</summary>
+    List<SimEvent> Events { get; }
+
+    /// <summary>Gets the answers villagers owe.</summary>
+    List<TalkRequest> Talks { get; }
+
+    /// <summary>Gets the changed tiles not yet sent.</summary>
+    HashSet<(string Map, int Index)> ChangedCells { get; }
+
+    /// <summary>Gets the maps that changed as a whole and are not yet sent.</summary>
+    HashSet<string> ChangedMaps { get; }
+
+    /// <summary>Gets the players being played now.</summary>
+    IEnumerable<PlayerState> Active { get; }
+
+    /// <summary>Marks a tile as changed.</summary>
+    /// <param name="map">The map.</param>
+    /// <param name="cell">The tile.</param>
+    void Touch(MapState map, Cell cell);
+
+    /// <summary>Marks a whole map as changed.</summary>
+    /// <param name="map">The map.</param>
+    void Touch(MapState map);
+
+    /// <summary>Shows a short message.</summary>
+    /// <param name="player">The only player to tell, or null for everyone.</param>
+    /// <param name="text">The message.</param>
+    void Toast(string? player, string text);
+
+    /// <summary>Shows a banner to everyone and writes it in the journal.</summary>
+    /// <param name="text">The news.</param>
+    void Announce(string text);
+
+    /// <summary>Plays a sound at a place.</summary>
+    /// <param name="name">The sound.</param>
+    /// <param name="map">The map.</param>
+    /// <param name="x">The column.</param>
+    /// <param name="y">The row.</param>
+    void Sound(string name, string map, float x, float y);
+
+    /// <summary>Shows an effect at a place.</summary>
+    /// <param name="name">The effect.</param>
+    /// <param name="map">The map.</param>
+    /// <param name="x">The column.</param>
+    /// <param name="y">The row.</param>
+    void Effect(string name, string map, float x, float y);
+
+    /// <summary>Leaves an item on the ground.</summary>
+    /// <param name="item">The item.</param>
+    /// <param name="count">How many.</param>
+    /// <param name="map">The map.</param>
+    /// <param name="x">The column.</param>
+    /// <param name="y">The row.</param>
+    void Drop(string item, int count, string map, float x, float y);
+
+    /// <summary>Puts an item in a player's inventory, or at their feet when it is full.</summary>
+    /// <param name="player">The player.</param>
+    /// <param name="item">The item.</param>
+    /// <param name="count">How many.</param>
+    void Give(PlayerState player, string item, int count = 1);
+}
+
+/// <inheritdoc />
+internal sealed class SimContext(GameState state, ICatalog catalog, Random random) : ISimContext
+{
+    /// <inheritdoc />
+    public GameState State { get; } = state;
+
+    /// <inheritdoc />
+    public ICatalog Catalog { get; } = catalog;
+
+    /// <inheritdoc />
+    public Random Random { get; } = random;
+
+    /// <inheritdoc />
+    public List<SimEvent> Events { get; } = [];
+
+    /// <inheritdoc />
+    public List<TalkRequest> Talks { get; } = [];
+
+    /// <inheritdoc />
+    public HashSet<(string Map, int Index)> ChangedCells { get; } = [];
+
+    /// <inheritdoc />
+    public HashSet<string> ChangedMaps { get; } = [];
+
+    /// <inheritdoc />
+    public IEnumerable<PlayerState> Active => State.Players.Values.Where(player => player.Connected);
+
+    /// <inheritdoc />
+    public void Touch(MapState map, Cell cell)
+        => ChangedCells.Add((map.Id, map.Index(cell)));
+
+    /// <inheritdoc />
+    public void Touch(MapState map)
+        => ChangedMaps.Add(map.Id);
+
+    /// <inheritdoc />
+    public void Toast(string? player, string text)
+        => Events.Add(new SimEvent { Kind = SimEventKind.Toast, Player = player, Text = text });
+
+    /// <inheritdoc />
+    public void Announce(string text)
+    {
+        State.World.Record(text);
+        Events.Add(new SimEvent { Kind = SimEventKind.Announce, Text = text });
+    }
+
+    /// <inheritdoc />
+    public void Sound(string name, string map, float x, float y)
+        => Events.Add(new SimEvent { Kind = SimEventKind.Sound, Text = name, Map = map, X = x, Y = y });
+
+    /// <inheritdoc />
+    public void Effect(string name, string map, float x, float y)
+        => Events.Add(new SimEvent { Kind = SimEventKind.Effect, Text = name, Map = map, X = x, Y = y });
+
+    /// <inheritdoc />
+    public void Drop(string item, int count, string map, float x, float y)
+        => State.Drops.Add(new DropState { Id = State.World.NextId++, Item = item, Count = count, Map = map, X = x, Y = y });
+
+    /// <inheritdoc />
+    public void Give(PlayerState player, string item, int count = 1)
+    {
+        if (!player.Inventory.Add(Catalog.Items[item], count))
+        {
+            Drop(item, count, player.Map, player.X, player.Y + 1.2f);
+            Toast(player.Id, "Your pack is full.");
+        }
+    }
+}

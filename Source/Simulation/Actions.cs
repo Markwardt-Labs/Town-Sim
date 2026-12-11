@@ -1,0 +1,667 @@
+namespace Markwardt.TownSim;
+
+/// <summary>What using the held item or interacting does to the world.</summary>
+internal interface IActions
+{
+    /// <summary>Uses the held item on a tile.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="player">The player.</param>
+    /// <param name="target">The tile.</param>
+    void Use(ISimContext context, PlayerState player, Cell target);
+
+    /// <summary>Interacts with whatever is at a tile.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="player">The player.</param>
+    /// <param name="target">The tile.</param>
+    void Interact(ISimContext context, PlayerState player, Cell target);
+
+    /// <summary>Eats from a slot.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="player">The player.</param>
+    /// <param name="slot">The slot.</param>
+    void Eat(ISimContext context, PlayerState player, int slot);
+
+    /// <summary>Moves a player to another map.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="player">The player.</param>
+    /// <param name="map">The map; "mine" is the entrance, at the deepest checkpoint.</param>
+    /// <param name="cell">The tile, or null for the map's own entrance.</param>
+    void Travel(ISimContext context, PlayerState player, string map, Cell? cell);
+
+    /// <summary>Gets a map, building a mine floor or an interior the first time it is needed.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="id">The map.</param>
+    /// <returns>The map.</returns>
+    MapState Map(ISimContext context, string id);
+}
+
+/// <inheritdoc />
+internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing fishing, ISettlement settlement, ISocial social) : IActions
+{
+    /// <inheritdoc />
+    public void Use(ISimContext context, PlayerState player, Cell target)
+    {
+        if (player.Activity != PlayerActivity.Idle || player.Conversation is not null || player.Held is not { } item)
+        {
+            return;
+        }
+
+        ItemInfo info = context.Catalog.Items[item];
+        Face(player, target);
+        MapState map = context.State.Maps[player.Map];
+        bool near = MathF.Abs(target.X + 0.5f - player.X) <= 1.7f && MathF.Abs(target.Y + 0.5f - player.Y) <= 1.9f;
+
+        if (info.IsEdible)
+        {
+            Eat(context, player, player.Selected);
+            return;
+        }
+
+        string tool = item.Split('_')[0] == "watering" ? "watering_can" : item.Split('_')[0];
+        int tier = item.EndsWith("_1", StringComparison.Ordinal) ? 1 : item.EndsWith("_2", StringComparison.Ordinal) ? 2 : 0;
+
+        if (info.Kind == ItemKind.Tool && tool == "rod")
+        {
+            (int faceX, int faceY) = Ahead(player);
+            Cell here = new((int)player.X, (int)player.Y);
+
+            // A cast reaches a few tiles ahead, over the bank.
+            Cell water = near && map.GroundAt(target) == Ground.Water
+                ? target
+                : Enumerable.Range(1, 4).Select(step => new Cell(here.X + (faceX * step), here.Y + (faceY * step))).FirstOrDefault(cell => map.GroundAt(cell) == Ground.Water, target);
+            fishing.Cast(context, player, water);
+            return;
+        }
+
+        if (!near)
+        {
+            return;
+        }
+
+        switch (info.Kind)
+        {
+            case ItemKind.Tool:
+                Swing(context, player, map, target, tool, tier);
+                break;
+            case ItemKind.Seed:
+                Plant(context, player, map, target, item[..^6]);
+                break;
+            case ItemKind.Placeable:
+                Place(context, player, map, target, item);
+                break;
+        }
+    }
+
+    /// <inheritdoc />
+    public void Interact(ISimContext context, PlayerState player, Cell target)
+    {
+        if (player.Activity != PlayerActivity.Idle || player.Conversation is not null)
+        {
+            return;
+        }
+
+        MapState map = context.State.Maps[player.Map];
+        Face(player, target);
+
+        PlayerState? fallen = context.Active.FirstOrDefault(other => other != player && other.Map == player.Map && other.Activity == PlayerActivity.Downed && MathF.Abs(other.X - player.X) < 2 && MathF.Abs(other.Y - player.Y) < 2);
+
+        if (fallen is not null)
+        {
+            fallen.Activity = PlayerActivity.Idle;
+            fallen.Health = fallen.MaxHealth / 2;
+            fallen.Invulnerable = 3;
+            context.Toast(null, $"{player.Name} helped {fallen.Name} up.");
+            context.Effect("heart", fallen.Map, fallen.X, fallen.Y - 1.4f);
+            return;
+        }
+
+        VillagerState? villager = context.State.Villagers.Values.FirstOrDefault(other => other.Arrived && other.Map == player.Map
+            && MathF.Abs(other.X - target.X - 0.5f) < 0.9f && MathF.Abs(other.Y - target.Y - 0.7f) < 1.3f
+            && MathF.Abs(other.X - player.X) < 2.2f && MathF.Abs(other.Y - player.Y) < 2.2f);
+
+        if (villager is not null)
+        {
+            if (!social.Give(context, player, villager.Id))
+            {
+                social.Talk(context, player, villager.Id);
+            }
+
+            return;
+        }
+
+        if (MathF.Abs(target.X + 0.5f - player.X) > 2f || MathF.Abs(target.Y + 0.5f - player.Y) > 2.2f)
+        {
+            return;
+        }
+
+        if (map.SoilAt(target) is { Crop: { } crop } soil && IsRipe(context, soil))
+        {
+            Harvest(context, player, map, target, soil, crop);
+            return;
+        }
+
+        if (map.BuildingAt(target) is { } building)
+        {
+            Enter(context, player, building, target);
+            return;
+        }
+
+        if (map.ObjectAt(target) is not { } found)
+        {
+            return;
+        }
+
+        switch (found.Kind)
+        {
+            case ObjectKind.Forage:
+                map.Objects.Remove(map.Index(target));
+                context.Touch(map, target);
+                context.Give(player, found.Item, context.State.Villagers["elowen"].Arrived && context.Random.Next(3) == 0 ? 2 : 1);
+                context.State.World.Count("forage");
+                context.Sound("pick", map.Id, target.X, target.Y);
+                break;
+            case ObjectKind.Bed:
+                player.Activity = PlayerActivity.Sleeping;
+                player.Moving = false;
+                context.Toast(null, $"{player.Name} is ready to sleep.");
+                break;
+            case ObjectKind.ShippingBin:
+                if (player.Held is not null && context.Catalog.Items[player.Held].Kind != ItemKind.Tool)
+                {
+                    Ship(context, player);
+                }
+                else
+                {
+                    context.Toast(player.Id, "Hold something you want to sell.");
+                }
+
+                break;
+            case ObjectKind.Board:
+                Open(context, player, SimEventKind.OpenBoard, target);
+                break;
+            case ObjectKind.Scenery when found.Item == "mailbox":
+                Open(context, player, SimEventKind.OpenMail, target);
+                break;
+            case ObjectKind.Placed when found.Item == "chest":
+                found.Contents ??= [.. Enumerable.Repeat<ItemStack?>(null, 36)];
+                context.Touch(map, target);
+                Open(context, player, SimEventKind.OpenChest, target);
+                break;
+            case ObjectKind.Placed when found.Item is "workbench" or "furnace" or "campfire":
+            case ObjectKind.Scenery when found.Item == "fireplace":
+                Open(context, player, SimEventKind.OpenCrafting, target);
+                break;
+            case ObjectKind.Obstacle:
+                settlement.Clear(context, player, found.Item);
+                break;
+            case ObjectKind.LadderDown:
+                Travel(context, player, $"mine{int.Parse(map.Id[4..]) + 1}", null);
+                break;
+            case ObjectKind.Treasure:
+                Loot(context, player, map, target);
+                break;
+        }
+    }
+
+    /// <inheritdoc />
+    public void Eat(ISimContext context, PlayerState player, int slot)
+    {
+        if (slot < 0 || slot >= player.Inventory.Count || player.Inventory[slot] is not { } stack || !context.Catalog.Items[stack.Item].IsEdible)
+        {
+            return;
+        }
+
+        ItemInfo info = context.Catalog.Items[stack.Item];
+
+        if (player.Energy >= player.MaxEnergy && player.Health >= player.MaxHealth)
+        {
+            context.Toast(player.Id, "You are already full.");
+            return;
+        }
+
+        player.Energy = Math.Min(player.MaxEnergy, player.Energy + info.Energy);
+        player.Health = Math.Min(player.MaxHealth, player.Health + info.Health);
+        stack.Count--;
+
+        if (stack.Count == 0)
+        {
+            player.Inventory[slot] = null;
+        }
+
+        context.Sound("eat", player.Map, player.X, player.Y);
+    }
+
+    /// <inheritdoc />
+    public void Travel(ISimContext context, PlayerState player, string map, Cell? cell)
+    {
+        if (map == "mine")
+        {
+            int checkpoint = context.State.World.Total("depth") / 5 * 5;
+            map = $"mine{Math.Max(1, checkpoint)}";
+            cell = null;
+        }
+
+        MapState target = Map(context, map);
+        Cell arrive = cell ?? target.Places["spawn"];
+        player.Map = map;
+        player.X = arrive.X + 0.5f;
+        player.Y = arrive.Y + 0.6f;
+        player.Moving = false;
+        context.Sound("door", map, player.X, player.Y);
+
+        if (map.StartsWith("mine", StringComparison.Ordinal))
+        {
+            int floor = int.Parse(map[4..]);
+
+            if (floor > context.State.World.Total("depth"))
+            {
+                context.State.World.Count("depth", floor - context.State.World.Total("depth"));
+            }
+
+            context.Toast(player.Id, $"Mine floor {floor}");
+        }
+    }
+
+    /// <inheritdoc />
+    public MapState Map(ISimContext context, string id)
+    {
+        if (context.State.Maps.TryGetValue(id, out MapState? known))
+        {
+            return known;
+        }
+
+        MapState made;
+
+        if (id.StartsWith("mine", StringComparison.Ordinal))
+        {
+            int floor = int.Parse(id[4..]);
+            made = generator.Mine(floor, HashCode.Combine(context.State.World.Seed, context.State.World.Day, floor));
+            string[] kinds = floor < 4 ? ["slime", "bat"] : floor < 8 ? ["bat", "skeleton", "slime"] : ["skeleton", "bat", "wisp"];
+
+            for (int count = 0; count < Math.Min(8, 2 + (floor / 2)); count++)
+            {
+                combat.Scatter(context, kinds[context.Random.Next(kinds.Length)], made, 1);
+            }
+        }
+        else if (id == "home")
+        {
+            Cell door = generator.DoorOf("player");
+            made = generator.Interior(id, context.State.World.HomeTier, new Cell(door.X, door.Y + 1));
+        }
+        else
+        {
+            string owner = id["house_".Length..];
+            Cell door = generator.DoorOf(owner);
+            made = generator.Interior(id, context.State.Villagers[owner].HomeTier, new Cell(door.X, door.Y + 1));
+        }
+
+        context.State.Maps[id] = made;
+        context.Touch(made);
+        return made;
+    }
+
+    private void Enter(ISimContext context, PlayerState player, BuildingState building, Cell target)
+    {
+        if (target.Y < building.Y + building.Height - 1)
+        {
+            return;
+        }
+
+        if (building.Id == "home")
+        {
+            Travel(context, player, "home", null);
+        }
+        else if (building.Id.StartsWith("house_", StringComparison.Ordinal))
+        {
+            string owner = building.Id["house_".Length..];
+
+            // A villager's door is open to friends, and to anyone while they are out and about in daylight.
+            if (context.State.Minutes < 1260 || player.Relationship(owner).Hearts >= 4)
+            {
+                Travel(context, player, building.Id, null);
+            }
+            else
+            {
+                context.Toast(player.Id, $"{context.Catalog.Villager(owner)!.Name}'s door is shut for the night.");
+            }
+        }
+        else if (building.Id == "tavern" && context.State.Villagers["juniper"].Arrived)
+        {
+            context.Events.Add(new SimEvent { Kind = SimEventKind.OpenShop, Player = player.Id, Text = "juniper" });
+        }
+    }
+
+    private (int X, int Y) Ahead(PlayerState player)
+        => player.Facing switch { Direction.Left => (-1, 0), Direction.Right => (1, 0), Direction.Up => (0, -1), _ => (0, 1) };
+
+    private void Face(PlayerState player, Cell target)
+    {
+        float dx = target.X + 0.5f - player.X;
+        float dy = target.Y + 0.5f - (player.Y - 0.2f);
+
+        if (MathF.Abs(dx) > 0.4f || MathF.Abs(dy) > 0.4f)
+        {
+            player.Facing = MathF.Abs(dx) > MathF.Abs(dy) ? (dx < 0 ? Direction.Left : Direction.Right) : (dy < 0 ? Direction.Up : Direction.Down);
+        }
+    }
+
+    private void Open(ISimContext context, PlayerState player, SimEventKind kind, Cell cell)
+        => context.Events.Add(new SimEvent { Kind = kind, Player = player.Id, Map = player.Map, X = cell.X, Y = cell.Y });
+
+    private bool IsRipe(ISimContext context, SoilState soil)
+    {
+        CropInfo crop = context.Catalog.Crops[soil.Crop!];
+        return soil.Days >= (soil.Harvested ? crop.Regrow : crop.Days);
+    }
+
+    private void Harvest(ISimContext context, PlayerState player, MapState map, Cell target, SoilState soil, string crop)
+    {
+        if (!player.Inventory.HasRoom(context.Catalog.Items[crop]))
+        {
+            context.Toast(player.Id, "Your pack is full.");
+            return;
+        }
+
+        context.Give(player, crop);
+        context.State.World.Count("harvest");
+        context.Sound("pick", map.Id, target.X, target.Y);
+        context.Effect("leaf", map.Id, target.X + 0.5f, target.Y + 0.4f);
+
+        if (context.Catalog.Crops[crop].Regrow > 0)
+        {
+            soil.Harvested = true;
+            soil.Days = 0;
+        }
+        else
+        {
+            soil.Crop = null;
+            soil.Days = 0;
+        }
+
+        context.Touch(map, target);
+    }
+
+    private void Ship(ISimContext context, PlayerState player)
+    {
+        ItemStack stack = player.Inventory[player.Selected]!;
+        int price = context.Catalog.Items[stack.Item].Price;
+
+        if (price <= 0)
+        {
+            context.Toast(player.Id, "Nobody will buy that.");
+            return;
+        }
+
+        int total = (context.State.World.Projects.Contains("market") ? price * 115 / 100 : price) * stack.Count;
+        context.State.World.Money += total;
+        context.State.World.Count("sold", stack.Count);
+        context.Toast(null, $"{player.Name} shipped {stack.Count} {context.Catalog.Items[stack.Item].Name} for {total}g.");
+        context.Sound("coin", player.Map, player.X, player.Y);
+        player.Inventory[player.Selected] = null;
+    }
+
+    private void Loot(ISimContext context, PlayerState player, MapState map, Cell target)
+    {
+        map.Objects.Remove(map.Index(target));
+        context.Touch(map, target);
+        string[] finds = ["gold_bar", "crystal", "iron_bar", "pumpkin_pie", "energy_tonic"];
+        string item = finds[context.Random.Next(finds.Length)];
+        int money = context.Random.Next(100, 400);
+        context.State.World.Money += money;
+        context.Give(player, item, 2);
+        context.Toast(null, $"{player.Name} opened a chest: {money}g and {context.Catalog.Items[item].Name}!");
+        context.Sound("catch", map.Id, target.X, target.Y);
+    }
+
+    private void Swing(ISimContext context, PlayerState player, MapState map, Cell target, string tool, int tier)
+    {
+        int cost = tool == "sword" ? 0 : Math.Max(1, (tool == "watering_can" ? 2 : 3) - tier);
+
+        if (player.Energy < cost)
+        {
+            context.Toast(player.Id, "You are too tired. Eat something or sleep.");
+            return;
+        }
+
+        player.Energy -= cost;
+        player.Activity = PlayerActivity.Swinging;
+        player.ActivitySeconds = 0.32f;
+        player.Moving = false;
+        MapObject? found = map.ObjectAt(target);
+
+        if (tool == "sword")
+        {
+            combat.Strike(context, player, 8 + (tier * 7));
+            context.Sound("swing", map.Id, player.X, player.Y);
+        }
+
+        if (found is { Kind: ObjectKind.Weed })
+        {
+            Break(context, map, target, "weed_cut");
+            context.Drop("fiber", 1, map.Id, target.X + 0.5f, target.Y + 0.7f);
+            return;
+        }
+
+        switch (tool)
+        {
+            case "hoe":
+                if (map.Id == "settlement" && found is null && map.BuildingAt(target) is null && map.SoilAt(target) is null && map.GroundAt(target) is Ground.Grass or Ground.Dirt)
+                {
+                    map.Soil[map.Index(target)] = new SoilState { Watered = context.State.World.Weather is Weather.Rain or Weather.Storm };
+                    context.Touch(map, target);
+                    context.Sound("dig", map.Id, target.X, target.Y);
+                }
+
+                break;
+            case "watering_can":
+                for (int step = 0; step <= tier; step++)
+                {
+                    (int faceX, int faceY) = Ahead(player);
+                    Cell cell = new(target.X + (faceX * step), target.Y + (faceY * step));
+
+                    if (map.SoilAt(cell) is { } soil)
+                    {
+                        soil.Watered = true;
+                        context.Touch(map, cell);
+                    }
+
+                    context.Effect("splash", map.Id, cell.X + 0.5f, cell.Y + 0.5f);
+                }
+
+                context.Sound("water", map.Id, target.X, target.Y);
+                break;
+            case "axe":
+                Chop(context, map, target, found, tier);
+                break;
+            case "pickaxe":
+                Mine(context, map, target, found, tier);
+                break;
+        }
+    }
+
+    private void Chop(ISimContext context, MapState map, Cell target, MapObject? found, int tier)
+    {
+        if (found is null || found.Kind is not (ObjectKind.Tree or ObjectKind.Stump or ObjectKind.Bush or ObjectKind.Sapling or ObjectKind.Placed))
+        {
+            return;
+        }
+
+        if (found.Kind == ObjectKind.Placed)
+        {
+            Reclaim(context, map, target, found);
+            return;
+        }
+
+        context.Sound("chop", map.Id, target.X, target.Y);
+        context.Effect("leaf", map.Id, target.X + 0.5f, target.Y - 0.5f);
+        found.Health -= 1 + tier;
+        context.Touch(map, target);
+
+        if (found.Health > 0)
+        {
+            return;
+        }
+
+        float x = target.X + 0.5f;
+        float y = target.Y + 0.8f;
+
+        switch (found.Kind)
+        {
+            case ObjectKind.Tree:
+                map.Objects[map.Index(target)] = new MapObject { Kind = ObjectKind.Stump, Item = "stump", Health = 3 };
+                Gather(context, "wood", context.Random.Next(8, 13), map, x, y);
+
+                if (context.Random.Next(2) == 0)
+                {
+                    context.Drop("sap", 2, map.Id, x + 0.4f, y);
+                }
+
+                break;
+            case ObjectKind.Stump:
+                map.Objects.Remove(map.Index(target));
+                Gather(context, "wood", 3, map, x, y);
+                break;
+            case ObjectKind.Bush:
+                map.Objects.Remove(map.Index(target));
+                context.Drop("fiber", 3, map.Id, x, y);
+
+                if (context.State.World.Season != Season.Winter)
+                {
+                    context.Drop("blackberry", 2, map.Id, x - 0.4f, y);
+                }
+
+                break;
+            default:
+                map.Objects.Remove(map.Index(target));
+                break;
+        }
+    }
+
+    private void Mine(ISimContext context, MapState map, Cell target, MapObject? found, int tier)
+    {
+        if (found is null)
+        {
+            if (map.SoilAt(target) is { Crop: null })
+            {
+                map.Soil.Remove(map.Index(target));
+                context.Touch(map, target);
+            }
+
+            return;
+        }
+
+        if (found.Kind == ObjectKind.Placed)
+        {
+            Reclaim(context, map, target, found);
+            return;
+        }
+
+        if (found.Kind is not (ObjectKind.Rock or ObjectKind.Ore))
+        {
+            return;
+        }
+
+        context.Sound("mine", map.Id, target.X, target.Y);
+        context.Effect("chip", map.Id, target.X + 0.5f, target.Y + 0.3f);
+        found.Health -= 1 + tier;
+        context.Touch(map, target);
+
+        if (found.Health > 0)
+        {
+            return;
+        }
+
+        map.Objects.Remove(map.Index(target));
+        float x = target.X + 0.5f;
+        float y = target.Y + 0.7f;
+        Gather(context, "stone", context.Random.Next(1, 4), map, x, y);
+
+        if (found.Kind == ObjectKind.Ore)
+        {
+            string ore = found.Item == "ore_crystal" ? "crystal" : found.Item[4..] + "_ore";
+            context.Drop(ore, found.Item == "ore_crystal" ? 1 : context.Random.Next(2, 5), map.Id, x - 0.3f, y);
+        }
+
+        if (context.Random.Next(8) == 0 || (found.Kind == ObjectKind.Ore && context.Random.Next(3) == 0))
+        {
+            context.Drop("coal", 1, map.Id, x + 0.3f, y);
+        }
+
+        if (map.Id.StartsWith("mine", StringComparison.Ordinal) && !map.Objects.Values.Any(other => other.Kind == ObjectKind.LadderDown))
+        {
+            int remaining = map.Objects.Values.Count(other => other.Kind is ObjectKind.Rock or ObjectKind.Ore);
+
+            if (remaining == 0 || context.Random.Next(9) == 0)
+            {
+                map.Objects[map.Index(target)] = new MapObject { Kind = ObjectKind.LadderDown, Item = "ladder_down", Health = 1 };
+                context.Toast(null, "A ladder down!");
+            }
+        }
+    }
+
+    private void Reclaim(ISimContext context, MapState map, Cell target, MapObject found)
+    {
+        if (found.Contents is not null && found.Contents.Any(slot => slot is not null))
+        {
+            context.Toast(null, "Empty the chest first.");
+            return;
+        }
+
+        map.Objects.Remove(map.Index(target));
+        context.Touch(map, target);
+        context.Drop(found.Item, 1, map.Id, target.X + 0.5f, target.Y + 0.7f);
+        context.Sound("chop", map.Id, target.X, target.Y);
+    }
+
+    private void Gather(ISimContext context, string item, int count, MapState map, float x, float y)
+    {
+        context.State.World.Count(item, count);
+        context.Drop(item, count, map.Id, x, y);
+    }
+
+    private void Break(ISimContext context, MapState map, Cell target, string sound)
+    {
+        map.Objects.Remove(map.Index(target));
+        context.Touch(map, target);
+        context.Sound(sound, map.Id, target.X, target.Y);
+        context.Effect("leaf", map.Id, target.X + 0.5f, target.Y + 0.4f);
+    }
+
+    private void Plant(ISimContext context, PlayerState player, MapState map, Cell target, string crop)
+    {
+        if (map.SoilAt(target) is not { Crop: null } soil || map.ObjectAt(target) is not null)
+        {
+            return;
+        }
+
+        if (!context.Catalog.Crops[crop].Seasons.Contains(context.State.World.Season))
+        {
+            context.Toast(player.Id, $"{context.Catalog.Crops[crop].Name} will not grow in {context.State.World.Season.ToString().ToLowerInvariant()}.");
+            return;
+        }
+
+        player.Inventory.Remove(crop + "_seeds");
+        soil.Crop = crop;
+        soil.Days = 0;
+        soil.Harvested = false;
+        context.Touch(map, target);
+        context.Sound("pick", map.Id, target.X, target.Y);
+    }
+
+    private void Place(ISimContext context, PlayerState player, MapState map, Cell target, string item)
+    {
+        bool occupied = map.IsBlocked(target) || map.ObjectAt(target) is not null || map.SoilAt(target) is not null
+            || map.Warps.Any(warp => Math.Abs(warp.From.X - target.X) + Math.Abs(warp.From.Y - target.Y) < 2)
+            || context.Active.Any(other => other.Map == map.Id && (int)other.X == target.X && (int)other.Y == target.Y && item != "path_stone");
+
+        if (occupied || map.Id.StartsWith("mine", StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        player.Inventory.Remove(item);
+        map.Objects[map.Index(target)] = new MapObject { Kind = ObjectKind.Placed, Item = item, Health = 1 };
+        context.Touch(map, target);
+        context.Sound("build", map.Id, target.X, target.Y);
+    }
+}

@@ -1,0 +1,288 @@
+namespace Markwardt.TownSim;
+
+/// <summary>The AI agent that directs the world and speaks for its people.</summary>
+internal interface IAiStoryteller : IAsyncDisposable
+{
+    /// <summary>Lets the director plan a day, acting through its tools.</summary>
+    /// <param name="cancellation">Gives up.</param>
+    /// <returns>A task for the end of the planning.</returns>
+    Task PlanDay(CancellationToken cancellation = default);
+
+    /// <summary>Lets the director answer something that happened.</summary>
+    /// <param name="happening">What happened.</param>
+    /// <param name="cancellation">Gives up.</param>
+    /// <returns>A task for the end of the reaction.</returns>
+    Task React(string happening, CancellationToken cancellation = default);
+
+    /// <summary>Speaks for a villager.</summary>
+    /// <param name="request">The talk.</param>
+    /// <param name="cancellation">Gives up.</param>
+    /// <returns>The answer.</returns>
+    Task<DialogueReply> Talk(TalkRequest request, CancellationToken cancellation = default);
+
+    /// <summary>Makes storytellers.</summary>
+    internal interface IFactory
+    {
+        /// <summary>Makes the storyteller of one game.</summary>
+        /// <param name="world">The way into the game.</param>
+        /// <param name="settings">The host's choice of AI.</param>
+        /// <param name="folder">Where the AI keeps this game's files.</param>
+        /// <returns>The storyteller, or null when the AI is off.</returns>
+        IAiStoryteller? Create(IStoryWorld world, AiSettings settings, string folder);
+    }
+
+    /// <inheritdoc />
+    internal sealed class Factory(IPrompter prompter, IDirectorActions actions, IWorldDigest digest) : IFactory
+    {
+        /// <inheritdoc />
+        public IAiStoryteller? Create(IStoryWorld world, AiSettings settings, string folder)
+            => settings.Provider == AiProvider.Off ? null : new AiStoryteller(prompter, actions, digest, world, settings, folder);
+    }
+}
+
+/// <inheritdoc />
+internal sealed class AiStoryteller(IPrompter prompter, IDirectorActions actions, IWorldDigest digest, IStoryWorld world, AiSettings settings, string folder) : IAiStoryteller
+{
+    private readonly SemaphoreSlim gate = new(1, 1);
+    private readonly SemaphoreSlim turn = new(1, 1);
+    private readonly Dictionary<string, IPromptSession> voices = [];
+    private readonly List<string> recent = [];
+    private IPromptSession? director;
+
+    /// <inheritdoc />
+    public Task PlanDay(CancellationToken cancellation = default)
+        => Ask(state => "A new day begins. Here is the world: " + state + "\nPlan it with your tools: give every resident a schedule that fits their character, the weather, their mood and recent events; "
+            + "add one or two bits of life (a speech bubble, a letter, a request on the board, an encounter, tomorrow's weather, rarely a festival); and welcome a newcomer if one can arrive and the moment feels right. "
+            + "Finish with one sentence on what you did.", cancellation);
+
+    /// <inheritdoc />
+    public Task React(string happening, CancellationToken cancellation = default)
+        => Ask(state => "This just happened: " + happening + "\nThe world now: " + state + "\nIf it deserves a response, make a small one with your tools (a bubble, a changed schedule, a letter). If not, do nothing. Be brief.", cancellation);
+
+    /// <inheritdoc />
+    public async Task<DialogueReply> Talk(TalkRequest request, CancellationToken cancellation = default)
+    {
+        (object input, string persona, string? stored) = await world.Run(context =>
+        {
+            Claim(context);
+            VillagerInfo info = context.Catalog.Villager(request.Villager)!;
+            string text = $"You are {info.Name}, the {info.Role.ToLowerInvariant()} in a cozy farming village game. Personality: {info.Personality} History: {info.Backstory} What you offer: {info.Offers} "
+                + $"You love: {string.Join(", ", info.Loved)}. You dislike: {string.Join(", ", info.Disliked)}. "
+                + "Stay in character always and never mention being an AI or a game. Speak in one to three short sentences, under 220 characters, in plain words without emoji or long dashes. "
+                + "Offer two or three short, different things the player might say back (none if the talk has run its course). "
+                + "Affinity is how the exchange changed your regard, from -10 (hurtful) to 15 (touching); ordinary chat is 0 to 5. Be reserved with strangers and warmer as hearts grow; romance only grows slowly and only if the player is kind. "
+                + "Put anything worth recalling later in memory, otherwise leave it empty. Do not use tools.";
+            return (digest.Talk(context, request), text, context.State.Villagers[request.Villager].SessionId);
+        }, cancellation);
+
+        IPromptSession session = await Voice(request.Villager, persona, stored, cancellation);
+
+#pragma warning disable IL2026, IL3050
+        return await session.Request<DialogueReply>(input, cancellation: cancellation);
+#pragma warning restore IL2026, IL3050
+    }
+
+    /// <inheritdoc />
+    public async ValueTask DisposeAsync()
+    {
+        // Disposed at once: a game that is closing must not wait for the AI to finish a thought.
+        director?.Dispose();
+
+        foreach (IPromptSession voice in voices.Values)
+        {
+            voice.Dispose();
+        }
+
+        voices.Clear();
+        director = null;
+        await Task.CompletedTask;
+    }
+
+    // A conversation stays with the tool and model it began with, so after a change of AI the stored ones are dropped.
+    private void Claim(ISimContext context)
+    {
+        string signature = settings.Provider == AiProvider.Local ? $"{settings.Provider}|{settings.LocalServer}|{settings.LocalModel}" : settings.Provider.ToString();
+
+        if (context.State.World.AiSignature == signature)
+        {
+            return;
+        }
+
+        context.State.World.AiSignature = signature;
+        context.State.World.DirectorSessionId = null;
+
+        foreach (VillagerState villager in context.State.Villagers.Values)
+        {
+            villager.SessionId = null;
+        }
+    }
+
+    // The director is one conversation, so a new day waits for a reaction still being made.
+    private async Task Ask(Func<string, string> prompt, CancellationToken cancellation)
+    {
+        await turn.WaitAsync(cancellation);
+
+        try
+        {
+            IPromptSession session = await Director(cancellation);
+            string state = await world.Run(digest.World, cancellation);
+            await session.Request(prompt(state), cancellation: cancellation);
+        }
+        finally
+        {
+            turn.Release();
+        }
+    }
+
+    private async Task<IPromptSession> Director(CancellationToken cancellation)
+    {
+        await gate.WaitAsync(cancellation);
+
+        try
+        {
+            if (director is not null)
+            {
+                return director;
+            }
+
+            string? stored = await world.Run(context =>
+            {
+                Claim(context);
+                return context.State.World.DirectorSessionId;
+            }, cancellation);
+            director = await Open(stored, "director", cancellation);
+            director.Configuration.Capability = PromptCapability.Balanced;
+            director.Configuration.Effort = PromptEffort.Low;
+            director.Configuration.Instructions =
+                "You are the unseen director of a cozy, cooperative farming village game in the style of Stardew Valley. Players farm, mine, fish, fight and befriend villagers as their settlement grows. "
+                + "You shape its life: villager schedules, small events, requests, letters, encounters and weather. You act only through your tools, which enforce the rules; read their answers. "
+                + "The world lists its whole cast: keep their names and trades straight, and do not invent other named villagers. Keep it warm, surprising and coherent: build on past events and relationships, vary your ideas, never overwhelm the players. Write in plain words without emoji or long dashes.";
+
+            foreach (PromptTool tool in Tools())
+            {
+                director.Transient.Tools.Add(tool);
+            }
+
+            string id = director.Id;
+            await world.Run(context => context.State.World.DirectorSessionId = id, cancellation);
+            return director;
+        }
+        finally
+        {
+            gate.Release();
+        }
+    }
+
+    private async Task<IPromptSession> Voice(string villager, string persona, string? stored, CancellationToken cancellation)
+    {
+        await gate.WaitAsync(cancellation);
+
+        try
+        {
+            if (!voices.TryGetValue(villager, out IPromptSession? session))
+            {
+                // Each session keeps a process running, so only the few talked to lately stay open.
+                while (voices.Count >= 3)
+                {
+                    string oldest = recent[0];
+                    recent.RemoveAt(0);
+
+                    if (voices.Remove(oldest, out IPromptSession? closing))
+                    {
+                        closing.Dispose();
+                    }
+                }
+
+                session = await Open(stored, villager, cancellation);
+                session.Configuration.Capability = PromptCapability.Fast;
+                session.Configuration.Effort = PromptEffort.Low;
+                voices[villager] = session;
+                string id = session.Id;
+                await world.Run(context => context.State.Villagers[villager].SessionId = id, cancellation);
+            }
+
+            session.Configuration.Instructions = persona;
+            recent.Remove(villager);
+            recent.Add(villager);
+            return session;
+        }
+        finally
+        {
+            gate.Release();
+        }
+    }
+
+    private async Task<IPromptSession> Open(string? stored, string role, CancellationToken cancellation)
+    {
+        if (stored is not null)
+        {
+            try
+            {
+                return await prompter.Load(stored, cancellation);
+            }
+            catch (Exception failure) when (failure is PromptSessionException or PromptSessionNotFoundException)
+            {
+                // The stored conversation is gone, so a new one starts; the villager's memories live in the save.
+            }
+        }
+
+        string workspace = Path.Combine(folder, role);
+        Directory.CreateDirectory(workspace);
+        PromptSetup setup = settings.Provider switch
+        {
+            AiProvider.Codex => new CodexSetup { WorkspacePath = workspace },
+            AiProvider.Local => new LocalSetup
+            {
+                WorkspacePath = workspace,
+                Overrides = new PromptServerSettings
+                {
+                    Server = new Uri(settings.LocalServer),
+                    Models = PromptCapabilityModels.All(settings.LocalModel),
+                },
+            },
+            _ => new ClaudeSetup { WorkspacePath = workspace },
+        };
+
+        return await prompter.Create(setup, cancellation);
+    }
+
+    private Task<string> Act(Func<ISimContext, string> action, CancellationToken cancellation)
+        => world.Run(action, cancellation);
+
+    [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "The game is not trimmed.")]
+    [UnconditionalSuppressMessage("AOT", "IL3050", Justification = "The game is not compiled ahead of time.")]
+    private IEnumerable<PromptTool> Tools()
+    {
+        yield return PromptTool.Create<NoInput, string>("get_world", "Reads the current state of the world.",
+            (_, cancellation) => world.Run(digest.World, cancellation));
+        yield return PromptTool.Create<ScheduleInput, string>("set_schedule",
+            "Sets a resident's plan for today. Places: home, work, plaza, pond, farm, tavern, well, market, board, forest_edge, mine_entrance, river_path, ruins_gate, player_home (spouses only). Times are 06:00 to 23:00.",
+            (input, cancellation) => Act(context => actions.SetSchedule(context, input.Villager,
+                [.. input.Entries.Select(entry => new ScheduleEntry { Minute = Minute(entry.Time), Place = entry.Place, Activity = entry.Activity })]), cancellation));
+        yield return PromptTool.Create<SayInput, string>("say", "Shows a short speech bubble over a resident (under 70 characters).",
+            (input, cancellation) => Act(context => actions.Say(context, input.Villager, input.Text), cancellation));
+        yield return PromptTool.Create<LetterInput, string>("send_letter", "Mails the players a letter, optionally with a small gift item id such as bread, blackberry or parsnip_seeds.",
+            (input, cancellation) => Act(context => actions.SendLetter(context, input.From, input.Text, input.Gift), cancellation));
+        yield return PromptTool.Create<RequestInput, string>("post_request", "Pins a resident's request for items (an item id such as wood, parsnip, carp or copper_ore) to the board, with the words they wrote.",
+            (input, cancellation) => Act(context => actions.PostRequest(context, input.Villager, input.Item, input.Count, input.Text), cancellation));
+        yield return PromptTool.Create<EncounterInput, string>("start_encounter",
+            "Makes something happen on a map (settlement, forest, river or ruins). Kinds: monsters, treasure, forage, meteor. Count 1 to 5. The text is announced to the players.",
+            (input, cancellation) => Act(context => actions.Encounter(context, input.Kind, input.Map, input.Count, input.Text), cancellation));
+        yield return PromptTool.Create<FestivalInput, string>("start_festival", "Declares an evening festival today. Rare and special.",
+            (input, cancellation) => Act(context => actions.Festival(context, input.Name, input.Invitation), cancellation));
+        yield return PromptTool.Create<ForecastInput, string>("set_forecast", "Chooses tomorrow's weather: Sunny, Rain, Storm or Snow.",
+            (input, cancellation) => Act(context => Enum.TryParse(input.Weather, true, out Weather weather) && Enum.IsDefined(weather) ? actions.SetForecast(context, weather) : "Unknown weather.", cancellation));
+        yield return PromptTool.Create<VillagerInput, string>("welcome_villager", "Moves in a newcomer listed in canArriveToday.",
+            (input, cancellation) => Act(context => actions.Welcome(context, input.Villager), cancellation));
+        yield return PromptTool.Create<TextInput, string>("announce", "Shows a short piece of news to the players.",
+            (input, cancellation) => Act(context => actions.Announce(context, input.Text), cancellation));
+        yield return PromptTool.Create<TextInput, string>("remember", "Writes a story note in the journal so later days can build on it. The day is added for you.",
+            (input, cancellation) => Act(context => actions.Remember(context, input.Text), cancellation));
+    }
+
+    private int Minute(string time)
+    {
+        string[] parts = time.Split(':');
+        return int.TryParse(parts[0], out int hour) ? (hour * 60) + (parts.Length > 1 && int.TryParse(parts[1], out int minute) ? minute : 0) : -1;
+    }
+}

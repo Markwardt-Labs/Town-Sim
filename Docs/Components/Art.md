@@ -1,0 +1,19 @@
+# Art
+
+`Scripts/MakeArt.cs`, `Art`, `GroundLayer`, `WorldView` and `SoundBank`: how the pictures and sounds are made and shown.
+
+## Atlas
+
+The script draws every sprite and packs them into `Assets/Atlas.png`, with `Assets/Atlas.json` mapping each name to its rectangle. It uses no packages and seeded randomness, so unchanged code produces unchanged files. The JSON is listed in the export presets' include filter, without which an exported game would lack it.
+
+## Names are the contract
+
+Code finds a sprite by a name built from identifiers: `item_<item>`, `crop_<crop>_<stage 0-3>`, `char_<villager>`, `portrait_<villager>`, `house_<owner>_<tier>`, `obstacle_<obstacle>` (the bridge uses `bridge_broken`). New content therefore needs a sprite of the matching name. A missing one shows as the cursor sprite instead of failing.
+
+## Drawing
+
+The ground is drawn as tiles, one pixel art tile being 16 units; seasons tint or replace the grass. Standing things are separate sprites sorted by the position of their feet. Maps are rebuilt only when the session's map revision or the season changes, while actors, enemies and drops are updated every frame.
+
+## Sound
+
+There are no audio files. Effects are synthesized from a pitch sweep and noise per name, and each music mood (day, night, mine) is a looped tune composed from a fixed seed.

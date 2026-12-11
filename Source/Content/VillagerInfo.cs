@@ -1,0 +1,41 @@
+namespace Markwardt.TownSim;
+
+/// <summary>The fixed character of a villager.</summary>
+internal sealed record VillagerInfo
+{
+    /// <summary>Gets the identifier.</summary>
+    public required string Id { get; init; }
+
+    /// <summary>Gets the display name.</summary>
+    public required string Name { get; init; }
+
+    /// <summary>Gets the job in the settlement.</summary>
+    public required string Role { get; init; }
+
+    /// <summary>Gets the personality, as told to the AI that voices them.</summary>
+    public required string Personality { get; init; }
+
+    /// <summary>Gets the history, as told to the AI that voices them.</summary>
+    public required string Backstory { get; init; }
+
+    /// <summary>Gets what the settlement gains from them.</summary>
+    public required string Offers { get; init; }
+
+    /// <summary>Gets what has to happen before they can arrive, for the journal.</summary>
+    public required string ArrivalHint { get; init; }
+
+    /// <summary>Gets the items they love as gifts.</summary>
+    public required IReadOnlyList<string> Loved { get; init; }
+
+    /// <summary>Gets the items they like as gifts.</summary>
+    public required IReadOnlyList<string> Liked { get; init; }
+
+    /// <summary>Gets the items they dislike as gifts.</summary>
+    public required IReadOnlyList<string> Disliked { get; init; }
+
+    /// <summary>Gets what they sell.</summary>
+    public IReadOnlyList<ShopItem> Stock { get; init; } = [];
+
+    /// <summary>Gets the lines they greet with when the AI is not available.</summary>
+    public required IReadOnlyList<string> Lines { get; init; }
+}

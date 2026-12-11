@@ -1,0 +1,105 @@
+namespace Markwardt.TownSim;
+
+/// <summary>One area: its ground and everything on it.</summary>
+internal sealed class MapState
+{
+    /// <summary>Gets or sets the identifier.</summary>
+    public string Id { get; set; } = "";
+
+    /// <summary>Gets or sets the width in tiles.</summary>
+    public int Width { get; set; }
+
+    /// <summary>Gets or sets the height in tiles.</summary>
+    public int Height { get; set; }
+
+    /// <summary>Gets or sets the ground, row by row.</summary>
+    public byte[] Tiles { get; set; } = [];
+
+    /// <summary>Gets or sets the objects by tile index.</summary>
+    public Dictionary<int, MapObject> Objects { get; set; } = [];
+
+    /// <summary>Gets or sets the tilled soil by tile index.</summary>
+    public Dictionary<int, SoilState> Soil { get; set; } = [];
+
+    /// <summary>Gets or sets the buildings.</summary>
+    public List<BuildingState> Buildings { get; set; } = [];
+
+    /// <summary>Gets or sets the ways out.</summary>
+    public List<Warp> Warps { get; set; } = [];
+
+    /// <summary>Gets or sets the named places villagers and events use.</summary>
+    public Dictionary<string, Cell> Places { get; set; } = [];
+
+    /// <summary>Gets a value indicating whether it is under a roof or a hill.</summary>
+    [JsonIgnore]
+    public bool IsIndoors => Id == "home" || Id.StartsWith("house_", StringComparison.Ordinal) || Id.StartsWith("mine", StringComparison.Ordinal);
+
+    /// <summary>Gets whether a tile is on the map.</summary>
+    /// <param name="cell">The tile.</param>
+    /// <returns>True when inside.</returns>
+    public bool Contains(Cell cell)
+        => cell.X >= 0 && cell.Y >= 0 && cell.X < Width && cell.Y < Height;
+
+    /// <summary>Gets the index of a tile.</summary>
+    /// <param name="cell">The tile.</param>
+    /// <returns>The index.</returns>
+    public int Index(Cell cell)
+        => (cell.Y * Width) + cell.X;
+
+    /// <summary>Gets the tile of an index.</summary>
+    /// <param name="index">The index.</param>
+    /// <returns>The tile.</returns>
+    public Cell CellAt(int index)
+        => new(index % Width, index / Width);
+
+    /// <summary>Gets the ground of a tile; outside the map it is the void.</summary>
+    /// <param name="cell">The tile.</param>
+    /// <returns>The ground.</returns>
+    public Ground GroundAt(Cell cell)
+        => Contains(cell) ? (Ground)Tiles[Index(cell)] : Ground.Void;
+
+    /// <summary>Changes the ground of a tile.</summary>
+    /// <param name="cell">The tile.</param>
+    /// <param name="ground">The ground.</param>
+    public void SetGround(Cell cell, Ground ground)
+    {
+        if (Contains(cell))
+        {
+            Tiles[Index(cell)] = (byte)ground;
+        }
+    }
+
+    /// <summary>Gets the object on a tile.</summary>
+    /// <param name="cell">The tile.</param>
+    /// <returns>The object, or null.</returns>
+    public MapObject? ObjectAt(Cell cell)
+        => Contains(cell) && Objects.TryGetValue(Index(cell), out MapObject? found) ? found : null;
+
+    /// <summary>Gets the tilled soil of a tile.</summary>
+    /// <param name="cell">The tile.</param>
+    /// <returns>The soil, or null.</returns>
+    public SoilState? SoilAt(Cell cell)
+        => Contains(cell) && Soil.TryGetValue(Index(cell), out SoilState? found) ? found : null;
+
+    /// <summary>Gets the building on a tile.</summary>
+    /// <param name="cell">The tile.</param>
+    /// <returns>The building, or null.</returns>
+    public BuildingState? BuildingAt(Cell cell)
+        => Buildings.FirstOrDefault(building => building.Covers(cell));
+
+    /// <summary>Gets whether characters cannot walk on a tile.</summary>
+    /// <param name="cell">The tile.</param>
+    /// <returns>True when blocked.</returns>
+    public bool IsBlocked(Cell cell)
+        => GroundAt(cell) is Ground.Water or Ground.Wall or Ground.Void or Ground.CaveWall
+            || BuildingAt(cell) is not null
+            || (ObjectAt(cell) is { } found && Blocks(found));
+
+    private bool Blocks(MapObject found)
+        => found.Kind switch
+        {
+            ObjectKind.Weed or ObjectKind.Forage or ObjectKind.Sapling or ObjectKind.LadderDown => false,
+            ObjectKind.Placed => found.Item is not ("path_stone" or "torch"),
+            _ => true,
+        };
+}

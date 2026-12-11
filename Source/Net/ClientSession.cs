@@ -1,0 +1,234 @@
+namespace Markwardt.TownSim;
+
+/// <summary>The session of a player who joined: a copy of the game kept up to date by the host.</summary>
+internal sealed class ClientSession(ITransport transport, IWire wire, IMovement movement, string name) : IGameSession
+{
+    private (float X, float Y) heading;
+    private float waited;
+
+    /// <inheritdoc />
+    public GameState? State { get; private set; }
+
+    /// <inheritdoc />
+    public string PlayerId { get; private set; } = "";
+
+    /// <inheritdoc />
+    public bool IsHost => false;
+
+    /// <inheritdoc />
+    public string? Failure { get; private set; }
+
+    /// <inheritdoc />
+    public string Status => State is null ? "Connecting to the host..." : "Joined a friend's game.";
+
+    /// <inheritdoc />
+    public int MapRevision { get; private set; }
+
+    /// <inheritdoc />
+    public void Send(PlayerCommand command)
+    {
+        if (command.Kind == CommandKind.Move)
+        {
+            heading = (command.X, command.Y);
+        }
+
+        transport.Send(1, wire.Pack(new NetMessage { Command = command }));
+    }
+
+    /// <inheritdoc />
+    public IReadOnlyList<SimEvent> Update(float seconds)
+    {
+        List<SimEvent> events = [];
+
+        foreach (TransportEvent happened in transport.Poll())
+        {
+            switch (happened.Kind)
+            {
+                case TransportEventKind.Connected:
+                    transport.Send(1, wire.Pack(new NetMessage { Version = HostSession.Version, Name = name }));
+                    break;
+                case TransportEventKind.Disconnected:
+                    Failure ??= State is null ? "Could not reach the host." : "The connection to the host was lost.";
+                    break;
+                case TransportEventKind.Data when wire.Unpack(happened.Data, 8_000_000) is { } message:
+                    Apply(message, events);
+                    break;
+            }
+        }
+
+        if (State is null)
+        {
+            waited += seconds;
+
+            if (waited > 15)
+            {
+                Failure ??= "The host did not answer.";
+            }
+
+            return events;
+        }
+
+        Predict(seconds);
+        return events;
+    }
+
+    /// <inheritdoc />
+    public ValueTask DisposeAsync()
+    {
+        transport.Dispose();
+        return ValueTask.CompletedTask;
+    }
+
+    private void Predict(float seconds)
+    {
+        // The player's own steps are taken at once and corrected by the host, so walking never feels delayed.
+        if (!State!.Players.TryGetValue(PlayerId, out PlayerState? self) || self.Activity != PlayerActivity.Idle || self.Conversation is not null
+            || (heading.X == 0 && heading.Y == 0) || !State.Maps.TryGetValue(self.Map, out MapState? map))
+        {
+            return;
+        }
+
+        float length = MathF.Max(1, MathF.Sqrt((heading.X * heading.X) + (heading.Y * heading.Y)));
+        float speed = self.Energy <= 0 ? 2.6f : 5f;
+        self.Facing = MathF.Abs(heading.X) > MathF.Abs(heading.Y) ? (heading.X < 0 ? Direction.Left : Direction.Right) : (heading.Y < 0 ? Direction.Up : Direction.Down);
+        (float x, float y) = movement.Move(map, self.X, self.Y, heading.X / length * speed * seconds, heading.Y / length * speed * seconds);
+        self.Moving = x != self.X || y != self.Y;
+        (self.X, self.Y) = (x, y);
+    }
+
+    private void Apply(NetMessage message, List<SimEvent> events)
+    {
+        if (message.Rejected is not null)
+        {
+            Failure = message.Rejected;
+        }
+
+        if (message.State is not null)
+        {
+            State = message.State;
+            PlayerId = message.PlayerId ?? "";
+            MapRevision++;
+            return;
+        }
+
+        if (State is null)
+        {
+            return;
+        }
+
+        if (message.Map is { } map)
+        {
+            State.Maps[map.Id] = map;
+            MapRevision++;
+        }
+
+        if (message.Cells is { } cells)
+        {
+            foreach (CellUpdate cell in cells)
+            {
+                if (State.Maps.TryGetValue(cell.Map, out MapState? target))
+                {
+                    if (cell.Object is null)
+                    {
+                        target.Objects.Remove(cell.Index);
+                    }
+                    else
+                    {
+                        target.Objects[cell.Index] = cell.Object;
+                    }
+
+                    if (cell.Soil is null)
+                    {
+                        target.Soil.Remove(cell.Index);
+                    }
+                    else
+                    {
+                        target.Soil[cell.Index] = cell.Soil;
+                    }
+                }
+            }
+
+            MapRevision++;
+        }
+
+        if (message.World is { } world)
+        {
+            State.World = world;
+        }
+
+        if (message.Player is { } player)
+        {
+            if (player.Id == PlayerId && State.Players.TryGetValue(PlayerId, out PlayerState? self) && self.Map == player.Map && Close(self, player.X, player.Y))
+            {
+                (player.X, player.Y, player.Facing) = (self.X, self.Y, self.Facing);
+            }
+
+            State.Players[player.Id] = player;
+        }
+
+        if (message.Villager is { } villager)
+        {
+            State.Villagers[villager.Id] = villager;
+        }
+
+        if (message.Snapshot is { } snapshot)
+        {
+            Move(snapshot);
+        }
+
+        if (message.Events is not null)
+        {
+            events.AddRange(message.Events);
+        }
+    }
+
+    private bool Close(PlayerState self, float x, float y)
+        => MathF.Abs(self.X - x) < 1.3f && MathF.Abs(self.Y - y) < 1.3f;
+
+    private void Move(Snapshot snapshot)
+    {
+        State!.Minutes = snapshot.Minutes;
+        State.Enemies = snapshot.Enemies;
+        State.Drops = snapshot.Drops;
+
+        foreach (PlayerState player in State.Players.Values)
+        {
+            player.Connected = snapshot.Players.Any(mover => mover.Id == player.Id);
+        }
+
+        foreach (Mover mover in snapshot.Players)
+        {
+            if (!State.Players.TryGetValue(mover.Id, out PlayerState? player))
+            {
+                continue;
+            }
+
+            if (mover.Id == PlayerId && player.Map == mover.Map && Close(player, mover.X, mover.Y) && mover.Activity == PlayerActivity.Idle)
+            {
+                // Drift gently toward the host's position; more firmly once standing still.
+                float pull = heading.X == 0 && heading.Y == 0 ? 0.35f : 0.04f;
+                player.X += (mover.X - player.X) * pull;
+                player.Y += (mover.Y - player.Y) * pull;
+
+                if (heading.X == 0 && heading.Y == 0)
+                {
+                    (player.Facing, player.Moving) = (mover.Facing, false);
+                }
+            }
+            else
+            {
+                (player.Map, player.X, player.Y, player.Facing, player.Moving) = (mover.Map, mover.X, mover.Y, mover.Facing, mover.Moving);
+            }
+
+            (player.Activity, player.ActivitySeconds, player.Health, player.Energy) = (mover.Activity, mover.Seconds, mover.Health, mover.Energy);
+        }
+
+        foreach (Mover mover in snapshot.Villagers)
+        {
+            if (State.Villagers.TryGetValue(mover.Id, out VillagerState? villager))
+            {
+                (villager.Map, villager.X, villager.Y, villager.Facing, villager.Moving) = (mover.Map, mover.X, mover.Y, mover.Facing, mover.Moving);
+            }
+        }
+    }
+}

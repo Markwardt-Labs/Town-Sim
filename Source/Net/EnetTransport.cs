@@ -1,0 +1,84 @@
+namespace Markwardt.TownSim;
+
+/// <summary>Packets over ENet, which Godot carries.</summary>
+internal sealed class EnetTransport : ITransport
+{
+    private readonly ENetMultiplayerPeer peer;
+    private readonly List<TransportEvent> pending = [];
+    private readonly HashSet<int> connected = [];
+    private MultiplayerPeer.ConnectionStatus status = MultiplayerPeer.ConnectionStatus.Connecting;
+    private bool closed;
+
+    /// <summary>Takes over an opened ENet peer.</summary>
+    /// <param name="peer">The peer.</param>
+    public EnetTransport(ENetMultiplayerPeer peer)
+    {
+        this.peer = peer;
+        peer.PeerConnected += id => pending.Add(new TransportEvent(TransportEventKind.Connected, Joined((int)id), []));
+        peer.PeerDisconnected += id =>
+        {
+            connected.Remove((int)id);
+            pending.Add(new TransportEvent(TransportEventKind.Disconnected, (int)id, []));
+        };
+    }
+
+    /// <inheritdoc />
+    public IReadOnlyList<TransportEvent> Poll()
+    {
+        if (closed)
+        {
+            return [];
+        }
+
+        peer.Poll();
+
+        while (peer.GetAvailablePacketCount() > 0)
+        {
+            int from = peer.GetPacketPeer();
+            pending.Add(new TransportEvent(TransportEventKind.Data, from, peer.GetPacket()));
+        }
+
+        MultiplayerPeer.ConnectionStatus now = peer.GetConnectionStatus();
+
+        // A client that never reached the host gets no disconnect signal of its own.
+        if (now == MultiplayerPeer.ConnectionStatus.Disconnected && status != now && !pending.Any(happened => happened.Kind == TransportEventKind.Disconnected))
+        {
+            pending.Add(new TransportEvent(TransportEventKind.Disconnected, 1, []));
+        }
+
+        status = now;
+        List<TransportEvent> happened = [.. pending];
+        pending.Clear();
+        return happened;
+    }
+
+    /// <inheritdoc />
+    public void Send(int peer, byte[] data, bool reliable = true)
+    {
+        if (closed || !connected.Contains(peer))
+        {
+            return;
+        }
+
+        this.peer.SetTargetPeer(peer);
+        this.peer.TransferMode = reliable ? MultiplayerPeer.TransferModeEnum.Reliable : MultiplayerPeer.TransferModeEnum.UnreliableOrdered;
+        this.peer.PutPacket(data);
+    }
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        if (!closed)
+        {
+            closed = true;
+            peer.Close();
+            peer.Dispose();
+        }
+    }
+
+    private int Joined(int id)
+    {
+        connected.Add(id);
+        return id;
+    }
+}

@@ -1,0 +1,108 @@
+namespace Markwardt.TownSim;
+
+/// <summary>The authored storyteller, which carries the game when there is no AI or it does not answer.</summary>
+internal interface IScriptedStoryteller
+{
+    /// <summary>Adds a little life to a new day.</summary>
+    /// <param name="context">The game.</param>
+    void PlanDay(ISimContext context);
+
+    /// <summary>Answers for a villager.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="request">The talk.</param>
+    /// <returns>The answer.</returns>
+    DialogueReply Talk(ISimContext context, TalkRequest request);
+}
+
+/// <inheritdoc />
+internal sealed class ScriptedStoryteller(IDirectorActions actions) : IScriptedStoryteller
+{
+    /// <inheritdoc />
+    public void PlanDay(ISimContext context)
+    {
+        List<VillagerState> residents = [.. context.State.Villagers.Values.Where(villager => villager.Arrived)];
+
+        if (residents.Count == 0)
+        {
+            return;
+        }
+
+        VillagerState someone = residents[context.Random.Next(residents.Count)];
+        VillagerInfo info = context.Catalog.Villager(someone.Id)!;
+
+        if (context.State.World.DayOfSeason == 14 && residents.Count >= 2)
+        {
+            actions.Festival(context, $"{context.State.World.Season} Gathering", "Food, music and company this evening.");
+        }
+
+        if (context.State.World.Requests.Count == 0 && context.Random.Next(3) == 0)
+        {
+            string item = info.Liked[context.Random.Next(info.Liked.Count)];
+
+            if (context.Catalog.Items[item].Price > 0)
+            {
+                actions.PostRequest(context, someone.Id, item, context.Random.Next(2, 8), $"Could someone bring me some {context.Catalog.Items[item].Name.ToLowerInvariant()}? I would be grateful.");
+            }
+        }
+
+        switch (context.Random.Next(12))
+        {
+            case 0:
+                actions.Encounter(context, "meteor", "settlement", 3, "A falling star landed somewhere near the settlement!");
+                break;
+            case 1:
+                actions.Encounter(context, "forage", context.State.World.Cleared.Contains("log") ? "forest" : "settlement", 3, "The morning dew brought up a crop of wild things.");
+                break;
+            case 2:
+                actions.SendLetter(context, info.Name, "I found a spare one of these. Thought of you.", info.Stock.FirstOrDefault(offer => context.Catalog.Items[offer.Item].Price <= 100)?.Item ?? "bread");
+                break;
+        }
+
+        actions.Say(context, someone.Id, info.Lines[context.Random.Next(info.Lines.Count)]);
+    }
+
+    /// <inheritdoc />
+    public DialogueReply Talk(ISimContext context, TalkRequest request)
+    {
+        VillagerInfo info = context.Catalog.Villager(request.Villager)!;
+        PlayerState player = context.State.Players[request.Player];
+        Relationship bond = player.Relationship(request.Villager);
+        string line;
+
+        if (request.Gift is { } gift)
+        {
+            line = gift is "bouquet" ? "For me? Yes. Oh, yes."
+                : gift is "lantern_pendant" ? "A lantern pendant... then my light is yours. I will!"
+                : info.Loved.Contains(gift) ? "This is my absolute favorite. How did you know?"
+                : info.Liked.Contains(gift) ? "Oh, I like this very much. Thank you."
+                : info.Disliked.Contains(gift) ? "Ah. Well. It is the thought, I suppose."
+                : "That is kind of you. Thank you.";
+        }
+        else if (request.Said.Contains("need", StringComparison.OrdinalIgnoreCase))
+        {
+            RequestState? open = context.State.World.Requests.FirstOrDefault(wanted => wanted.Villager == request.Villager);
+            line = open?.Text ?? $"Nothing pressing. I am glad to offer what I can: {info.Offers.ToLowerInvariant()}";
+        }
+        else if (request.Said.Contains("settling", StringComparison.OrdinalIgnoreCase))
+        {
+            line = bond.Hearts >= 4 ? $"Honestly? It is starting to feel like home. {info.Backstory}" : "One day at a time. Ask me again when we know each other better.";
+        }
+        else if (request.Said.Length > 0)
+        {
+            line = "Take care out there.";
+        }
+        else if (bond.Status == RelationshipStatus.Married)
+        {
+            line = $"Good to see you, love. {info.Lines[context.Random.Next(info.Lines.Count)]}";
+        }
+        else
+        {
+            line = context.State.World.Weather is Weather.Rain or Weather.Storm && context.Random.Next(2) == 0
+                ? "Wet one today. Good for the fields, at least."
+                : info.Lines[context.Random.Next(info.Lines.Count)];
+        }
+
+        bool first = request.Gift is null && request.Said.Length == 0;
+        return new DialogueReply { Line = line, Choices = first ? ["How are you settling in?", "Do you need anything?", "See you around."] : [] };
+    }
+}

@@ -1,0 +1,20 @@
+namespace Markwardt.TownSim;
+
+/// <summary>What this machine remembers between games.</summary>
+internal sealed record Settings
+{
+    /// <summary>Gets the player's name.</summary>
+    public string Name { get; init; } = "Farmer";
+
+    /// <summary>Gets the storyteller used when hosting.</summary>
+    public AiSettings Ai { get; init; } = new();
+
+    /// <summary>Gets the last address joined.</summary>
+    public string Address { get; init; } = "127.0.0.1";
+
+    /// <summary>Gets whether friends can join games hosted here.</summary>
+    public bool Open { get; init; } = true;
+
+    /// <summary>Gets whether music plays.</summary>
+    public bool Music { get; init; } = true;
+}

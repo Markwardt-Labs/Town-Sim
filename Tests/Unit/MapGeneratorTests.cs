@@ -1,0 +1,192 @@
+namespace Markwardt.TownSim;
+
+/// <summary>Tests of world generation.</summary>
+internal sealed class MapGeneratorTests(Node testScene) : TestClass(testScene)
+{
+    private static readonly int[] seeds = [1, 7, 42, 1234, 99999];
+    private readonly MapGenerator generator = new();
+    private readonly Pathfinder pathfinder = new();
+
+    /// <summary>The same seed always makes the same world, and another seed another.</summary>
+    [Test]
+    public void WorldsAreDeterminedByTheSeed()
+    {
+        GameJson json = new();
+
+        json.Write(generator.Settlement(5)).ShouldBe(json.Write(generator.Settlement(5)));
+        json.Write(generator.Forest(5)).ShouldBe(json.Write(generator.Forest(5)));
+        json.Write(generator.River(5)).ShouldBe(json.Write(generator.River(5)));
+        json.Write(generator.Ruins(5)).ShouldBe(json.Write(generator.Ruins(5)));
+        json.Write(generator.Mine(3, 5)).ShouldBe(json.Write(generator.Mine(3, 5)));
+        json.Write(generator.Settlement(5)).ShouldNotBe(json.Write(generator.Settlement(6)));
+    }
+
+    /// <summary>Obstacles close the four ways out until their tiles are cleared.</summary>
+    [Test]
+    public void ObstaclesBlockEveryExitUntilCleared()
+    {
+        foreach (int seed in seeds)
+        {
+            MapState map = generator.Settlement(seed);
+            Cell home = map.Places["home"];
+            HashSet<Cell> before = Reach(map, home);
+            map.Warps.Select(warp => warp.Map).Distinct().Count().ShouldBe(4);
+            map.Warps.ShouldAllBe(warp => !before.Contains(warp.From));
+
+            foreach (int index in map.Objects.Where(pair => pair.Value.Kind == ObjectKind.Obstacle).Select(pair => pair.Key).ToList())
+            {
+                map.Objects.Remove(index);
+            }
+
+            HashSet<Cell> after = Reach(map, home);
+            map.Warps.ShouldAllBe(warp => after.Contains(warp.From), $"seed {seed}");
+        }
+    }
+
+    /// <summary>Every door and shared place can be walked to once trees, rocks and weeds are cleared away.</summary>
+    [Test]
+    public void DoorsAndPlacesAreReachable()
+    {
+        foreach (int seed in seeds)
+        {
+            MapState map = generator.Settlement(seed);
+
+            foreach (int index in map.Objects.Where(pair => pair.Value.Kind is ObjectKind.Tree or ObjectKind.Rock or ObjectKind.Bush or ObjectKind.Weed).Select(pair => pair.Key).ToList())
+            {
+                map.Objects.Remove(index);
+            }
+
+            HashSet<Cell> reached = Reach(map, map.Places["home"]);
+
+            foreach ((string name, Cell place) in map.Places)
+            {
+                reached.ShouldContain(place, $"{name} with seed {seed}");
+            }
+        }
+    }
+
+    /// <summary>The wild areas are walkable from their entrance and lead back to the settlement.</summary>
+    [Test]
+    public void WildMapsAreConnectedToTheirExits()
+    {
+        foreach (int seed in seeds)
+        {
+            foreach (MapState map in (MapState[])[generator.Forest(seed), generator.River(seed), generator.Ruins(seed)])
+            {
+                map.IsBlocked(map.Places["spawn"]).ShouldBeFalse();
+                HashSet<Cell> reached = Reach(map, map.Places["spawn"]);
+                map.Warps.ShouldNotBeEmpty();
+                map.Warps.ShouldAllBe(warp => warp.Map == "settlement" && reached.Contains(warp.From), $"{map.Id} seed {seed}");
+            }
+
+            MapState river = generator.River(seed);
+            Reach(river, river.Places["spawn"]).ShouldContain(new Cell(23, 15), "the bridge crosses the river");
+        }
+    }
+
+    /// <summary>Every warp arrives on a tile one can stand on, and not on another warp.</summary>
+    [Test]
+    public void WarpsArriveOnFreeGround()
+    {
+        foreach (int seed in seeds)
+        {
+            Dictionary<string, MapState> maps = new MapState[] { generator.Settlement(seed), generator.Forest(seed), generator.River(seed), generator.Ruins(seed) }.ToDictionary(map => map.Id);
+
+            foreach (Warp warp in maps.Values.SelectMany(map => map.Warps).Where(warp => maps.ContainsKey(warp.Map)))
+            {
+                MapState target = maps[warp.Map];
+                target.IsBlocked(warp.To).ShouldBeFalse($"{warp.Map} {warp.To}");
+                target.Warps.ShouldNotContain(other => other.From == warp.To);
+            }
+        }
+    }
+
+    /// <summary>Every mine floor has a way from the entrance to the way out, whatever the seed.</summary>
+    [Test]
+    public void MineFloorsAreNeverSealed()
+    {
+        for (int floor = 1; floor <= 12; floor++)
+        {
+            foreach (int seed in seeds)
+            {
+                MapState map = generator.Mine(floor, seed);
+                HashSet<Cell> reached = Reach(map, map.Places["spawn"]);
+                map.Warps.ShouldAllBe(warp => reached.Contains(warp.From));
+                pathfinder.Find(map, map.Places["spawn"], map.Warps[0].From).ShouldNotBeEmpty();
+                map.Objects.Values.ShouldContain(found => found.Kind == ObjectKind.Rock);
+                map.Objects.Values.Any(found => found.Kind == ObjectKind.Treasure).ShouldBe(floor % 5 == 0);
+            }
+        }
+    }
+
+    /// <summary>Deeper floors hold richer ore.</summary>
+    [Test]
+    public void OreGetsRicherWithDepth()
+    {
+        List<string> Ores(int floor) => [.. Enumerable.Range(0, 20).SelectMany(seed => generator.Mine(floor, seed).Objects.Values)
+            .Where(found => found.Kind == ObjectKind.Ore).Select(found => found.Item).Distinct().Order()];
+
+        Ores(1).ShouldBe(["ore_copper"]);
+        Ores(5).ShouldBe(["ore_copper", "ore_iron"]);
+        Ores(10).ShouldContain("ore_crystal");
+        Ores(10).ShouldContain("ore_gold");
+    }
+
+    /// <summary>Homes grow with their tier and keep a bed and a way out that can be walked to.</summary>
+    [Test]
+    public void InteriorsGrowWithTheTier()
+    {
+        int width = 0;
+
+        for (int tier = 0; tier <= 3; tier++)
+        {
+            MapState home = generator.Interior("home", tier, new Cell(22, 17));
+            home.Width.ShouldBeGreaterThan(width);
+            width = home.Width;
+            home.IsIndoors.ShouldBeTrue();
+            home.Objects.Values.Count(found => found.Kind == ObjectKind.Bed).ShouldBe(2);
+            home.Objects.Values.Count(found => found.Contents is not null).ShouldBe(1);
+            HashSet<Cell> reached = Reach(home, home.Places["spawn"]);
+            reached.ShouldContain(home.Warps.ShouldHaveSingleItem().From);
+            reached.ShouldContain(new Cell(1, 3), "there is room beside the bed");
+
+            MapState house = generator.Interior("house_finn", tier, new Cell(10, 10));
+            house.Objects.Values.Count(found => found.Kind == ObjectKind.Bed).ShouldBe(1);
+            house.Objects.Values.ShouldNotContain(found => found.Contents != null);
+        }
+    }
+
+    /// <summary>A house stands on its door tile whatever its size.</summary>
+    [Test]
+    public void HousesStandOnTheirDoor()
+    {
+        for (int tier = 0; tier <= 3; tier++)
+        {
+            Cell door = generator.DoorOf("rowan");
+            BuildingState house = generator.House("house_rowan", "house_rowan", tier, door);
+
+            house.Sprite.ShouldBe($"house_rowan_{tier}");
+            house.Door.ShouldBe(door);
+            house.Covers(door).ShouldBeTrue();
+        }
+    }
+
+    private static HashSet<Cell> Reach(MapState map, Cell start)
+    {
+        HashSet<Cell> seen = [start];
+        Queue<Cell> open = new([start]);
+
+        while (open.TryDequeue(out Cell at))
+        {
+            foreach (Cell next in (Cell[])[new(at.X + 1, at.Y), new(at.X - 1, at.Y), new(at.X, at.Y + 1), new(at.X, at.Y - 1)])
+            {
+                if (map.Contains(next) && !map.IsBlocked(next) && seen.Add(next))
+                {
+                    open.Enqueue(next);
+                }
+            }
+        }
+
+        return seen;
+    }
+}

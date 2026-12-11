@@ -1,0 +1,29 @@
+namespace Markwardt.TownSim;
+
+/// <summary>The fixed description of one kind of item.</summary>
+internal sealed record ItemInfo
+{
+    /// <summary>Gets the identifier, which also names the icon.</summary>
+    public required string Id { get; init; }
+
+    /// <summary>Gets the display name.</summary>
+    public required string Name { get; init; }
+
+    /// <summary>Gets the category.</summary>
+    public required ItemKind Kind { get; init; }
+
+    /// <summary>Gets the money paid when sold; zero cannot be sold.</summary>
+    public int Price { get; init; }
+
+    /// <summary>Gets the energy restored when eaten.</summary>
+    public int Energy { get; init; }
+
+    /// <summary>Gets the health restored when eaten.</summary>
+    public int Health { get; init; }
+
+    /// <summary>Gets a value indicating whether eating or using it consumes it for a restore.</summary>
+    public bool IsEdible => Energy > 0 || Health > 0;
+
+    /// <summary>Gets a value indicating whether several share one inventory slot.</summary>
+    public bool Stacks => Kind != ItemKind.Tool;
+}

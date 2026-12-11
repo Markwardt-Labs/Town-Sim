@@ -1,0 +1,23 @@
+# Maps
+
+`MapState`, `MapGenerator`, `Movement` and `Pathfinder`: the tile areas, how they are made and how characters cross them.
+
+## Layers
+
+A map is a grid of ground bytes with sparse dictionaries of objects and tilled soil by tile index, plus buildings, warps and named places. A tile is blocked by water, walls and rock walls, by a building, or by most objects; weeds, forage, saplings, ladders, paths and torches can be walked over.
+
+## Generation
+
+The settlement, forest, river and ruins are made once, from the world seed, when a world is founded, and persist. The settlement reserves the farm plot, the paths, every house plot and the ground for projects from scattered growth, so later buildings have room. House doors are fixed per owner; a home's footprint is derived from its door and tier.
+
+## Obstacles
+
+Each way out of the settlement is two warp tiles with two obstacle objects in front, the border making them the only way through. One of the pair draws the picture. Clearing removes both.
+
+## Walking
+
+Positions are in tiles, at the character's feet, and collision tests a small box there, one axis at a time, so characters slide along walls. A character already overlapping something blocked (a sapling that grew, a thing placed) may walk out of it.
+
+## Villager paths
+
+Villagers use A* over the settlement with a cap on tiles explored. With no way found, they appear at the goal rather than stand stuck behind a player's fences. Indoors is not walked: at the door they appear in the middle of the room, and leaving puts them outside it. Each takes an offset from a shared spot so they do not stand on one another.

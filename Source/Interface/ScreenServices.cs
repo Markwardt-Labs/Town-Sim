@@ -1,0 +1,23 @@
+namespace Markwardt.TownSim;
+
+/// <summary>What the screens of a running game draw on.</summary>
+internal sealed record ScreenServices
+{
+    /// <summary>Gets the sprites.</summary>
+    public required IArt Art { get; init; }
+
+    /// <summary>Gets the content.</summary>
+    public required ICatalog Catalog { get; init; }
+
+    /// <summary>Gets the widgets.</summary>
+    public required IUiKit Ui { get; init; }
+
+    /// <summary>Gets the sound.</summary>
+    public required ISoundBank Sounds { get; init; }
+
+    /// <summary>Gets the prices.</summary>
+    public required IEconomy Economy { get; init; }
+
+    /// <summary>Gets the progression, for goals.</summary>
+    public required ISettlement Settlement { get; init; }
+}

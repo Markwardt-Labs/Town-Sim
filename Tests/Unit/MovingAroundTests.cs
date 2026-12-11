@@ -1,0 +1,270 @@
+namespace Markwardt.TownSim;
+
+/// <summary>Tests of walking through doors, exits and ladders, of joining and leaving, and of the clock.</summary>
+internal sealed class MovingAroundTests(Node testScene) : TestClass(testScene)
+{
+    private TestGame game = null!;
+    private PlayerState player = null!;
+
+    /// <summary>Starts a world.</summary>
+    [Setup]
+    public void Setup()
+    {
+        game = new TestGame();
+        player = game.Player;
+    }
+
+    /// <summary>A new player starts with tools, seeds and bread beside the tent.</summary>
+    [Test]
+    public void ANewPlayerGetsAStartingKit()
+    {
+        player.Id.ShouldBe("ada");
+        player.Name.ShouldBe("Ada");
+        player.Inventory.Take(6).Select(slot => slot!.Item).ShouldBe(["hoe", "watering_can", "axe", "pickaxe", "sword", "rod"]);
+        player.Inventory.CountOf("parsnip_seeds").ShouldBe(15);
+        player.Map.ShouldBe("settlement");
+        game.Services.Movement.Fits(game.Farm, player.X, player.Y).ShouldBeTrue();
+    }
+
+    /// <summary>The same name while connected gets a number, and after leaving gets the old character.</summary>
+    [Test]
+    public void NamesKeepTheirCharacters()
+    {
+        PlayerState second = game.Simulation.Join(" Ada ");
+        second.Id.ShouldBe("ada 2");
+        second.Name.ShouldBe("Ada 2");
+
+        player.Energy = 3;
+        game.Simulation.Leave(player.Id);
+        game.Simulation.Leave("nobody");
+        player.Connected.ShouldBeFalse();
+        game.Simulation.Join("ada").ShouldBeSameAs(player);
+        player.Energy.ShouldBe(3);
+        player.Connected.ShouldBeTrue();
+
+        game.Simulation.Join("").Id.ShouldBe("farmer");
+        game.Simulation.Join("A very long name indeed").Name.Length.ShouldBe(16);
+    }
+
+    /// <summary>Walking moves and faces the player, and walls of the world stop them.</summary>
+    [Test]
+    public void WalkingMovesThePlayer()
+    {
+        game.Clear(game.Farm, new Cell(14, 34), 6);
+        game.Stand(player, new Cell(14, 34));
+        float x = player.X;
+
+        game.Walk(player, 1, 0);
+        game.Run(0.5f);
+        player.X.ShouldBe(x + 2.5f, 0.01f);
+        player.Facing.ShouldBe(Direction.Right);
+        player.Moving.ShouldBeTrue();
+
+        game.Walk(player, 0, 0);
+        game.Run(0.2f);
+        player.Moving.ShouldBeFalse();
+
+        player.Energy = 0;
+        x = player.X;
+        game.Walk(player, -1, 0);
+        game.Run(1);
+        player.X.ShouldBe(x - 2.6f, 0.01f);
+        player.Facing.ShouldBe(Direction.Left);
+    }
+
+    /// <summary>A hostile direction is clamped to a walking pace.</summary>
+    [Test]
+    public void WildHeadingsAreClamped()
+    {
+        game.Clear(game.Farm, new Cell(14, 34), 6);
+        game.Stand(player, new Cell(14, 34));
+        float x = player.X;
+
+        game.Walk(player, 1000, float.NaN);
+        game.Run(0.2f);
+
+        player.X.ShouldBe(x + 1, 0.01f);
+        float.IsFinite(player.Y).ShouldBeTrue();
+    }
+
+    /// <summary>Walking up into the door of home goes inside, and the doorway leads back out.</summary>
+    [Test]
+    public void WalkingIntoADoorEntersTheHouse()
+    {
+        game.Stand(player, new Cell(22, 17));
+        game.Walk(player, 0, -1);
+        WalkUntil("home");
+        player.Map.ShouldBe("home");
+
+        game.Walk(player, 0, 1);
+        WalkUntil("settlement");
+
+        player.Map.ShouldBe("settlement");
+        player.Y.ShouldBeGreaterThan(17);
+    }
+
+    /// <summary>The mine opens once the rockslide is gone and resumes at the deepest checkpoint.</summary>
+    [Test]
+    public void ExitsLeadToOtherMaps()
+    {
+        foreach (int index in game.Farm.Objects.Where(pair => pair.Value.Kind == ObjectKind.Obstacle).Select(pair => pair.Key).ToList())
+        {
+            game.Farm.Objects.Remove(index);
+        }
+
+        game.Stand(player, new Cell(31, 1));
+        game.Walk(player, 0, -1);
+        game.Run(0.4f);
+        player.Map.ShouldBe("mine1");
+        game.State.Enemies.ShouldContain(enemy => enemy.Map == "mine1");
+
+        game.World.Count("depth", 11);
+        game.Services.Actions.Travel(game.Context, player, "mine", null);
+        player.Map.ShouldBe("mine10");
+    }
+
+    /// <summary>Stepping onto a ladder goes a floor deeper.</summary>
+    [Test]
+    public void LaddersLeadDown()
+    {
+        game.Services.Actions.Map(game.Context, "mine1");
+        MapState mine = game.State.Maps["mine1"];
+        game.State.Enemies.Clear();
+        mine.Objects.Clear();
+        mine.Objects[mine.Index(new Cell(15, 18))] = new MapObject { Kind = ObjectKind.LadderDown, Item = "ladder_down" };
+        game.Stand(player, new Cell(15, 19), "mine1");
+
+        game.Walk(player, 0, -1);
+        game.Run(0.2f);
+
+        player.Map.ShouldBe("mine2");
+    }
+
+    /// <summary>A player whose mine floor is gone wakes at home when they rejoin.</summary>
+    [Test]
+    public void RejoiningFromAGoneFloorGoesHome()
+    {
+        player.Map = "mine7";
+        game.Simulation.Leave(player.Id);
+
+        game.Simulation.Join("Ada").Map.ShouldBe("home");
+    }
+
+    /// <summary>The clock stops while everyone is in a menu, and runs when anyone is not.</summary>
+    [Test]
+    public void MenusStopTheClockOnlyWhenEveryoneHasOne()
+    {
+        PlayerState second = game.Simulation.Join("Bo");
+        game.Send(player, CommandKind.Menu, number: 1);
+        game.Run(1);
+        game.State.Minutes.ShouldBeGreaterThan(360);
+
+        float before = game.State.Minutes;
+        game.Send(second, CommandKind.Menu, number: 1);
+        game.Run(1);
+        game.State.Minutes.ShouldBe(before);
+
+        game.Send(second, CommandKind.Menu, number: 0);
+        game.Run(0.7f);
+        game.State.Minutes.ShouldBe(before + 1, 0.01f);
+    }
+
+    /// <summary>Nothing happens in a world with nobody in it.</summary>
+    [Test]
+    public void AnEmptyWorldStandsStill()
+    {
+        game.Simulation.Leave(player.Id);
+        game.Run(100);
+
+        game.State.Minutes.ShouldBe(360);
+        game.Send(player, CommandKind.Chat, text: "hello");
+        game.Context.Events.ShouldNotContain(happened => happened.Kind == SimEventKind.Chat);
+    }
+
+    /// <summary>Chat is trimmed, limited and signed.</summary>
+    [Test]
+    public void ChatIsPassedOn()
+    {
+        game.Send(player, CommandKind.Chat, text: "  hello  ");
+        game.Send(player, CommandKind.Chat, text: "   ");
+        game.Send(player, CommandKind.Chat, text: new string('x', 500));
+
+        List<string> said = [.. game.Context.Events.Where(happened => happened.Kind == SimEventKind.Chat).Select(happened => happened.Text)];
+        said.Count.ShouldBe(2);
+        said[0].ShouldBe("Ada: hello");
+        said[1].Length.ShouldBe(125);
+    }
+
+    /// <summary>Slots can be swapped, thrown away and selected within bounds, and tools are kept.</summary>
+    [Test]
+    public void TheInventoryIsArrangedByCommand()
+    {
+        game.Send(player, CommandKind.Swap, number: 0, other: 30);
+        player.Inventory[30]!.Item.ShouldBe("hoe");
+        player.Inventory[0].ShouldBeNull();
+        game.Send(player, CommandKind.Swap, number: -1, other: 30);
+        game.Send(player, CommandKind.Trash, number: 30);
+        player.Inventory[30].ShouldNotBeNull();
+        game.Send(player, CommandKind.Trash, number: 6);
+        player.Inventory[6].ShouldBeNull();
+        game.Send(player, CommandKind.Select, number: 3);
+        game.Send(player, CommandKind.Select, number: 30);
+        player.Held.ShouldBe("pickaxe");
+    }
+
+    /// <summary>Eating restores energy and health, but not when already full.</summary>
+    [Test]
+    public void FoodIsEaten()
+    {
+        game.Send(player, CommandKind.Eat, number: 7);
+        player.Inventory.CountOf("bread").ShouldBe(3);
+        game.Messages.ShouldContain("You are already full.");
+
+        player.Energy = 10;
+        player.Health = 10;
+        game.Send(player, CommandKind.Eat, number: 7);
+        player.Energy.ShouldBe(55);
+        player.Health.ShouldBe(30);
+
+        game.Send(player, CommandKind.Eat, number: 0);
+        game.Send(player, CommandKind.Eat, number: 99);
+        game.Hold(player, "bread");
+        game.Use(player, new Cell(0, 0));
+        player.Energy.ShouldBe(100);
+        player.Inventory[11].ShouldBeNull();
+    }
+
+    /// <summary>Drops drift to the nearest player with room and are picked up.</summary>
+    [Test]
+    public void DropsAreCollected()
+    {
+        game.Context.Drop("wood", 4, "settlement", player.X + 2, player.Y);
+        game.Context.Drop("stone", 1, "forest", player.X, player.Y);
+
+        game.Run(1);
+
+        player.Inventory.CountOf("wood").ShouldBe(4);
+        game.State.Drops.ShouldHaveSingleItem().Item.ShouldBe("stone");
+    }
+
+    /// <summary>What does not fit in a pack falls at the owner's feet.</summary>
+    [Test]
+    public void GiftsToAFullPackFallToTheGround()
+    {
+        player.Inventory = [.. Enumerable.Range(0, 36).Select(_ => new ItemStack { Item = "hoe", Count = 1 })];
+
+        game.Context.Give(player, "wood", 2);
+        game.Run(1);
+
+        game.State.Drops.ShouldHaveSingleItem().Count.ShouldBe(2);
+        game.Messages.ShouldContain("Your pack is full.");
+    }
+
+    private void WalkUntil(string map)
+    {
+        for (int frame = 0; frame < 120 && player.Map != map; frame++)
+        {
+            game.Simulation.Step(1f / 60);
+        }
+    }
+}

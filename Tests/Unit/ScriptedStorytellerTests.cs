@@ -1,0 +1,166 @@
+namespace Markwardt.TownSim;
+
+/// <summary>Tests of the authored storyteller, the world digest and the door between threads.</summary>
+internal sealed class ScriptedStorytellerTests(Node testScene) : TestClass(testScene)
+{
+    private TestGame game = null!;
+    private PlayerState player = null!;
+
+    /// <summary>Starts a world.</summary>
+    [Setup]
+    public void Setup()
+    {
+        game = new TestGame();
+        player = game.Player;
+    }
+
+    /// <summary>With nobody living here there is nothing to plan.</summary>
+    [Test]
+    public void AnEmptyTownGetsNoPlan()
+    {
+        int letters = game.World.Letters.Count;
+
+        game.Services.Scripted.PlanDay(game.Context);
+
+        game.World.Letters.Count.ShouldBe(letters);
+        game.Context.Events.ShouldBeEmpty();
+    }
+
+    /// <summary>Over many days neighbors speak, ask, write and things happen, all within the limits.</summary>
+    [Test]
+    public void ResidentsBringTheDayToLife()
+    {
+        game.Arrive("rowan", "marigold");
+        VillagerState[] residents = [game.State.Villagers["rowan"], game.State.Villagers["marigold"]];
+        int letters = game.World.Letters.Count;
+
+        for (int day = 0; day < 60; day++)
+        {
+            game.Services.Director.NewDay();
+            game.World.Requests.Clear();
+            game.Services.Scripted.PlanDay(game.Context);
+        }
+
+        residents.ShouldContain(villager => villager.Bubble.Length > 0);
+        game.World.Letters.Count.ShouldBeGreaterThan(letters);
+        game.World.Journal.ShouldContain(entry => entry.Contains("falling star") || entry.Contains("morning dew"));
+    }
+
+    /// <summary>The middle of a season holds a gathering.</summary>
+    [Test]
+    public void TheFourteenthIsAFestival()
+    {
+        game.Arrive("rowan", "marigold");
+        game.World.Day = 14;
+
+        game.Services.Scripted.PlanDay(game.Context);
+
+        game.World.Festival.ShouldBe("Spring Gathering");
+    }
+
+    /// <summary>A gift is answered by how it is liked, and questions by what was asked.</summary>
+    [Test]
+    public void LinesFitWhatWasSaid()
+    {
+        game.Arrive("rowan");
+        string Say(string said = "", string? gift = null)
+            => game.Services.Scripted.Talk(game.Context, new TalkRequest { Player = player.Id, Villager = "rowan", Said = said, Gift = gift, Ticket = 1 }).Line;
+
+        Say(gift: "bouquet").ShouldContain("Yes");
+        Say(gift: "lantern_pendant").ShouldContain("I will");
+        Say(gift: "iron_bar").ShouldContain("favorite");
+        Say(gift: "wood").ShouldContain("like this very much");
+        Say(gift: "old_boot").ShouldContain("thought");
+        Say(gift: "carp").ShouldContain("kind of you");
+        Say("Do you need anything?").ShouldContain("home upgrades");
+        game.World.Requests.Add(new RequestState { Villager = "rowan", Text = "Bring wood." });
+        Say("What do you need?").ShouldBe("Bring wood.");
+        Say("How are you settling in?").ShouldStartWith("One day at a time");
+        player.Relationship("rowan").Points = 1000;
+        Say("How are you settling in?").ShouldStartWith("Honestly?");
+        Say("bye").ShouldBe("Take care out there.");
+        player.Relationship("rowan").Status = RelationshipStatus.Married;
+        Say().ShouldStartWith("Good to see you, love.");
+    }
+
+    /// <summary>A greeting offers answers; an answer ends the talk.</summary>
+    [Test]
+    public void OnlyGreetingsOfferChoices()
+    {
+        game.World.Weather = Weather.Rain;
+        List<string> lines = [];
+
+        for (int index = 0; index < 30; index++)
+        {
+            DialogueReply reply = game.Services.Scripted.Talk(game.Context, new TalkRequest { Player = player.Id, Villager = "finn", Ticket = 1 });
+            reply.Choices.Count.ShouldBe(3);
+            lines.Add(reply.Line);
+        }
+
+        lines.ShouldContain("Wet one today. Good for the fields, at least.");
+        game.Services.Scripted.Talk(game.Context, new TalkRequest { Player = player.Id, Villager = "finn", Said = "ok", Ticket = 1 }).Choices.ShouldBeEmpty();
+    }
+
+    /// <summary>The digest tells the director the state of the town.</summary>
+    [Test]
+    public void TheWorldIsDescribed()
+    {
+        game.Arrive("rowan");
+        player.Relationship("rowan").Points = 500;
+        player.Relationship("finn").Points = 500;
+        game.World.Cleared.Add("log");
+        game.State.Minutes = 1110;
+
+        using JsonDocument read = JsonDocument.Parse(game.Services.Digest.World(game.Context));
+        JsonElement root = read.RootElement;
+
+        root.GetProperty("settlement").GetString().ShouldBe("Fernhollow");
+        root.GetProperty("time").GetString().ShouldBe("18:30");
+        root.GetProperty("residents")[0].GetProperty("id").GetString().ShouldBe("rowan");
+        root.GetProperty("players")[0].GetProperty("hearts").EnumerateObject().Select(pair => pair.Name).ShouldBe(["rowan"]);
+        root.GetProperty("cast").EnumerateArray().Select(entry => entry.GetProperty("id").GetString()).ShouldContain("rowan");
+        root.GetProperty("canArriveToday").EnumerateArray().Select(entry => entry.GetString()).ShouldBe(["sable"]);
+        root.GetProperty("areasOpen")[0].GetString().ShouldBe("forest");
+        game.Services.Digest.Clock(1500).ShouldBe("01:00");
+    }
+
+    /// <summary>A villager is told who is talking, what they gave and how they feel about it.</summary>
+    [Test]
+    public void ATalkIsDescribed()
+    {
+        game.Arrive("rowan", "finn");
+        game.State.Villagers["rowan"].Partner = player.Id;
+        string Describe(string said = "", string? gift = null)
+            => JsonSerializer.Serialize(game.Services.Digest.Talk(game.Context, new TalkRequest { Player = player.Id, Villager = "rowan", Said = said, Gift = gift, Ticket = 1 }));
+
+        Describe().ShouldContain("walks up to you");
+        Describe("Nice day").ShouldContain("says to you");
+        Describe(gift: "iron_bar").ShouldContain("you love it");
+        Describe(gift: "wood").ShouldContain("you like it");
+        Describe(gift: "old_boot").ShouldContain("you dislike it");
+        Describe(gift: "carp").ShouldContain("you appreciate it");
+        Describe().ShouldContain("Finn the Fisher");
+        Describe().ShouldContain("\"Partner\":\"Ada\"");
+    }
+
+    /// <summary>Work from other threads waits for the game's thread, and errors and giving up come back.</summary>
+    [Test]
+    public async Task WorkWaitsForTheGameThread()
+    {
+        StoryWorld world = new();
+        Task<int> work = world.Run(context => context.State.World.Day);
+        Task<int> failing = world.Run<int>(_ => throw new InvalidOperationException("no"));
+        using CancellationTokenSource giveUp = new();
+        bool ran = false;
+        Task<bool> dropped = world.Run(_ => ran = true, giveUp.Token);
+        await giveUp.CancelAsync();
+        work.IsCompleted.ShouldBeFalse();
+
+        world.Pump(game.Context);
+
+        (await work).ShouldBe(1);
+        await Should.ThrowAsync<InvalidOperationException>(async () => await failing);
+        await Should.ThrowAsync<OperationCanceledException>(async () => await dropped);
+        ran.ShouldBeFalse();
+    }
+}

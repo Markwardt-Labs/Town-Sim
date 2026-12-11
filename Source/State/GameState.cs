@@ -1,0 +1,26 @@
+namespace Markwardt.TownSim;
+
+/// <summary>Everything in a game, which the host owns, saves and mirrors to the other players.</summary>
+internal sealed class GameState
+{
+    /// <summary>Gets or sets the shared facts.</summary>
+    public WorldFacts World { get; set; } = new();
+
+    /// <summary>Gets or sets the minute of the day, from 360 (6 am) to 1560 (2 am).</summary>
+    public float Minutes { get; set; } = 360;
+
+    /// <summary>Gets or sets every player character by identifier.</summary>
+    public Dictionary<string, PlayerState> Players { get; set; } = [];
+
+    /// <summary>Gets or sets every villager by identifier.</summary>
+    public Dictionary<string, VillagerState> Villagers { get; set; } = [];
+
+    /// <summary>Gets or sets every area by identifier.</summary>
+    public Dictionary<string, MapState> Maps { get; set; } = [];
+
+    /// <summary>Gets or sets the living enemies.</summary>
+    public List<EnemyState> Enemies { get; set; } = [];
+
+    /// <summary>Gets or sets the items on the ground.</summary>
+    public List<DropState> Drops { get; set; } = [];
+}

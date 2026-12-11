@@ -1,0 +1,299 @@
+namespace Markwardt.TownSim;
+
+/// <summary>Tests of a host and a joined player over a connection held in memory.</summary>
+internal sealed class SessionTests(Node testScene) : TestClass(testScene)
+{
+    private readonly Cell plot = new(14, 34);
+    private TestGame game = null!;
+    private TempFolder folder = null!;
+    private SaveStore saves = null!;
+    private FakeNetwork network = null!;
+    private HostSession host = null!;
+    private ClientSession client = null!;
+    private FakeTransport clientEnd = null!;
+    private List<SimEvent> hostEvents = null!;
+    private List<SimEvent> clientEvents = null!;
+
+    /// <summary>Hosts a game and joins it.</summary>
+    [Setup]
+    public void Setup()
+    {
+        game = new TestGame();
+        game.Simulation.Leave("ada");
+        folder = new TempFolder();
+        saves = new SaveStore(game.Services.Json, folder.Data);
+        network = new FakeNetwork();
+        IStoryDirector director = new IStoryDirector.Factory(game.Services.Scripted, game.Services.Social, game.Services.Director,
+            new IAiStoryteller.Factory(new FakePrompter(), game.Services.Director, game.Services.Digest)).Create(new AiSettings { Provider = AiProvider.Off }, folder.Root);
+        host = new HostSession(game.Simulation, director, network.Host, game.Services.Wire, game.Services.Json, saves, "coop", "Ada");
+        hostEvents = [];
+        clientEvents = [];
+        game.Clear(game.Farm, plot, 4);
+        Join();
+        Pump();
+    }
+
+    /// <summary>Closes both.</summary>
+    [Cleanup]
+    public async Task Cleanup()
+    {
+        await client.DisposeAsync();
+        await host.DisposeAsync();
+        folder.Dispose();
+    }
+
+    /// <summary>The joined player is given the whole game and a character the host sees.</summary>
+    [Test]
+    public void JoiningGivesTheWholeGame()
+    {
+        client.PlayerId.ShouldBe("bo");
+        client.IsHost.ShouldBeFalse();
+        client.Failure.ShouldBeNull();
+        client.Status.ShouldBe("Joined a friend's game.");
+        client.State!.Maps.Keys.ShouldBe(host.State.Maps.Keys, true);
+        client.MapRevision.ShouldBeGreaterThan(0);
+        host.IsHost.ShouldBeTrue();
+        host.Failure.ShouldBeNull();
+        host.PlayerId.ShouldBe("ada");
+        host.State.Players["bo"].Connected.ShouldBeTrue();
+        host.Status.ShouldStartWith("Hosting, 1 joined.");
+        clientEvents.ShouldContain(happened => happened.Kind == SimEventKind.Toast || happened.Kind == SimEventKind.Announce);
+    }
+
+    /// <summary>Each sees the other walk, and the walker is predicted on their own screen.</summary>
+    [Test]
+    public void WalkingIsSeenOnBothSides()
+    {
+        Stand("bo", plot);
+        float start = host.State.Players["bo"].X;
+        client.Send(new PlayerCommand { Kind = CommandKind.Move, X = 1 });
+        client.Update(0.1f);
+        client.State!.Players["bo"].X.ShouldBeGreaterThan(start, "predicted before the host answers");
+        Pump(5);
+        client.Send(new PlayerCommand { Kind = CommandKind.Move });
+        Pump(30);
+
+        host.State.Players["bo"].X.ShouldBeGreaterThan(start + 1);
+        client.State!.Players["bo"].X.ShouldBe(host.State.Players["bo"].X, 0.1f);
+        client.State.Players["bo"].Facing.ShouldBe(Direction.Right);
+        client.State.Players["bo"].Moving.ShouldBeFalse();
+
+        Stand("ada", new Cell(16, 36));
+        host.Send(new PlayerCommand { Kind = CommandKind.Move, X = -1 });
+        Pump(5);
+        client.State.Players["ada"].X.ShouldBeLessThan(16.4f);
+        client.State.Players["ada"].Moving.ShouldBeTrue();
+    }
+
+    /// <summary>The client's work changes the host's world, and the client sees what the host did.</summary>
+    [Test]
+    public void ChangesTravelBothWays()
+    {
+        Stand("bo", new Cell(plot.X - 1, plot.Y));
+        client.Send(new PlayerCommand { Kind = CommandKind.Use, X = plot.X, Y = plot.Y });
+        Pump(10);
+        host.State.Maps["settlement"].SoilAt(plot).ShouldNotBeNull();
+        client.State!.Maps["settlement"].SoilAt(plot).ShouldNotBeNull();
+
+        Stand("ada", new Cell(plot.X - 1, plot.Y + 1));
+        host.Send(new PlayerCommand { Kind = CommandKind.Use, X = plot.X, Y = plot.Y + 1 });
+        int revision = client.MapRevision;
+        Pump(10);
+        client.State.Maps["settlement"].SoilAt(new Cell(plot.X, plot.Y + 1)).ShouldNotBeNull();
+        client.MapRevision.ShouldBeGreaterThan(revision);
+
+        host.State.Maps["settlement"].Soil.Remove(host.State.Maps["settlement"].Index(plot));
+        host.State.Maps["settlement"].Objects[host.State.Maps["settlement"].Index(plot)] = new MapObject { Kind = ObjectKind.Rock, Item = "rock" };
+        game.Context.Touch(game.Farm, plot);
+        Pump();
+        client.State.Maps["settlement"].SoilAt(plot).ShouldBeNull();
+        client.State.Maps["settlement"].ObjectAt(plot)!.Kind.ShouldBe(ObjectKind.Rock);
+    }
+
+    /// <summary>The purse is shared: what one earns or spends both see.</summary>
+    [Test]
+    public void MoneyIsShared()
+    {
+        Stand("bo", new Cell(26, 17));
+        host.State.Players["bo"].Inventory[11] = new ItemStack { Item = "wood", Count = 10 };
+        client.Send(new PlayerCommand { Kind = CommandKind.Select, Number = 11 });
+        client.Send(new PlayerCommand { Kind = CommandKind.Interact, X = 26, Y = 16 });
+        Pump(5);
+        host.State.World.Money.ShouldBe(520);
+        client.State!.World.Money.ShouldBe(520);
+
+        game.Arrive("rowan");
+        host.Send(new PlayerCommand { Kind = CommandKind.Buy, Target = "rowan", Text = "wood" });
+        Pump(5);
+        client.State.World.Money.ShouldBe(510);
+        client.State.Players["ada"].Inventory.CountOf("wood").ShouldBe(1);
+        client.State.Villagers["rowan"].Arrived.ShouldBeTrue();
+    }
+
+    /// <summary>Messages for one player reach only them, and chat reaches both.</summary>
+    [Test]
+    public void EventsGoWhereTheyBelong()
+    {
+        hostEvents.Clear();
+        clientEvents.Clear();
+        Stand("bo", new Cell(35, 22));
+        client.Send(new PlayerCommand { Kind = CommandKind.Interact, X = 35, Y = 21 });
+        client.Send(new PlayerCommand { Kind = CommandKind.Chat, Text = "hi" });
+        Pump(5);
+
+        clientEvents.ShouldContain(happened => happened.Kind == SimEventKind.OpenBoard);
+        hostEvents.ShouldNotContain(happened => happened.Kind == SimEventKind.OpenBoard);
+        clientEvents.ShouldContain(happened => happened.Text == "Bo: hi");
+        hostEvents.ShouldContain(happened => happened.Text == "Bo: hi");
+    }
+
+    /// <summary>A new building and the enemies and drops about reach the client.</summary>
+    [Test]
+    public void TheClientSeesBuildingsAndCreatures()
+    {
+        game.Context.Drop("wood", 1, "forest", 5, 5);
+        game.State.Enemies.Add(new EnemyState { Id = 4242, Kind = "slime", Map = "river", X = 3, Y = 3, Health = 5 });
+        game.Arrive("rowan");
+        host.State.Players["ada"].Inventory.Add(game.Services.Catalog.Items["stone"], 60);
+        host.State.Players["ada"].Inventory.Add(game.Services.Catalog.Items["wood"], 20);
+        game.World.Money = 1000;
+        host.Send(new PlayerCommand { Kind = CommandKind.Build, Text = "well" });
+        Pump(10);
+
+        client.State!.Maps["settlement"].Buildings.ShouldContain(building => building.Id == "well");
+        client.State.World.Projects.ShouldContain("well");
+        client.State.Enemies.ShouldContain(enemy => enemy.Id == 4242);
+        client.State.Drops.ShouldContain(drop => drop.Item == "wood" && drop.Map == "forest");
+    }
+
+    /// <summary>Both sleeping turns the day, which is saved and seen by the client.</summary>
+    [Test]
+    public void BothSleepingEndsTheDayAndSaves()
+    {
+        saves.List().ShouldBeEmpty();
+        Stand("ada", new Cell(2, 3), "home");
+        Stand("bo", new Cell(2, 3), "home");
+        host.Send(new PlayerCommand { Kind = CommandKind.Interact, X = 2, Y = 2 });
+        client.Send(new PlayerCommand { Kind = CommandKind.Interact, X = 1, Y = 2 });
+        Pump(10);
+
+        host.State.World.Day.ShouldBe(2);
+        client.State!.World.Day.ShouldBe(2);
+        client.State.Players["bo"].Map.ShouldBe("home");
+        clientEvents.ShouldContain(happened => happened.Kind == SimEventKind.DayStarted);
+        saves.Load("coop")!.World.Day.ShouldBe(2);
+    }
+
+    /// <summary>Leaving keeps the character, and coming back with the name returns it.</summary>
+    [Test]
+    public async Task RejoiningKeepsTheCharacter()
+    {
+        host.State.Players["bo"].Inventory.Add(game.Services.Catalog.Items["crystal"], 3);
+        await client.DisposeAsync();
+        Pump();
+        host.State.Players["bo"].Connected.ShouldBeFalse();
+        host.Status.ShouldStartWith("Hosting, 0 joined.");
+
+        Join();
+        Pump();
+
+        client.PlayerId.ShouldBe("bo");
+        client.State!.Players["bo"].Inventory.CountOf("crystal").ShouldBe(3);
+        client.State.Players["bo"].Connected.ShouldBeTrue();
+        host.State.Players.Count.ShouldBe(2);
+    }
+
+    /// <summary>A second machine with a taken name gets a character of its own and sees the first.</summary>
+    [Test]
+    public async Task TwoOfTheSameNameAreToldApart()
+    {
+        ClientSession other = new(network.Connect(), game.Services.Wire, game.Services.Movement, "Bo");
+
+        for (int step = 0; step < 5; step++)
+        {
+            host.Update(0.1f);
+            client.Update(0.1f);
+            other.Update(0.1f);
+        }
+
+        other.PlayerId.ShouldBe("bo 2");
+        client.State!.Players.ShouldContainKey("bo 2");
+        await other.DisposeAsync();
+        Pump();
+        client.State.Players["bo 2"].Connected.ShouldBeFalse();
+    }
+
+    /// <summary>Hostile requests neither stop the host nor change what they should not.</summary>
+    [Test]
+    public void HostileRequestsDoNotBreakTheHost()
+    {
+        byte[] Raw(string text) => [0, .. Encoding.UTF8.GetBytes(text)];
+
+        clientEnd.Send(1, Raw("{\"Command\":{\"Kind\":\"Chat\",\"Text\":null}}"));
+        clientEnd.Send(1, Raw("{\"Command\":{\"Kind\":\"Reply\",\"Text\":null}}"));
+        clientEnd.Send(1, Raw("{\"Command\":{\"Kind\":\"Craft\",\"Text\":null}}"));
+        clientEnd.Send(1, Raw("{\"Command\":{\"Kind\":\"Buy\",\"Target\":null,\"Text\":null}}"));
+        clientEnd.Send(1, Raw("{\"Command\":{\"Kind\":\"Build\",\"Text\":null}}"));
+        clientEnd.Send(1, Raw("{\"Command\":{\"Kind\":\"Use\",\"X\":1e38,\"Y\":-1e38}}"));
+        clientEnd.Send(1, Raw("{\"Command\":{\"Kind\":\"Interact\",\"X\":1e38,\"Y\":1e38}}"));
+        clientEnd.Send(1, Raw("{\"Command\":{\"Kind\":\"ChestTake\",\"X\":1e38,\"Number\":-5}}"));
+        clientEnd.Send(1, Raw("{\"Command\":{\"Kind\":999}}"));
+        clientEnd.Send(1, Raw("{\"Command\":{\"Kind\":\"Swap\",\"Number\":-1,\"Other\":999}}"));
+        clientEnd.Send(1, Raw("{\"Command\":{\"Kind\":\"Move\",\"X\":1e39,\"Y\":-1e39}}"));
+        clientEnd.Send(1, Raw("garbage"));
+        clientEnd.Send(1, new byte[100_000]);
+
+        Should.NotThrow(() => Pump());
+
+        host.State.World.Money.ShouldBe(500);
+        host.State.Players["bo"].Connected.ShouldBeTrue();
+        float.IsFinite(host.State.Players["bo"].X).ShouldBeTrue();
+    }
+
+    /// <summary>A different version is turned away with the reason.</summary>
+    [Test]
+    public void OtherVersionsAreRejected()
+    {
+        FakeTransport stranger = network.Connect();
+        stranger.Send(1, game.Services.Wire.Pack(new NetMessage { Version = "TownSim/0", Name = "Old" }));
+        stranger.Send(1, game.Services.Wire.Pack(new NetMessage { Command = new PlayerCommand { Kind = CommandKind.Chat, Text = "hi" } }));
+        Pump();
+
+        host.State.Players.ShouldNotContainKey("old");
+        NetMessage answer = game.Services.Wire.Unpack(stranger.Poll().First(happened => happened.Kind == TransportEventKind.Data).Data, 1000)!;
+        answer.Rejected.ShouldNotBeNull().ShouldContain("different version");
+    }
+
+    /// <summary>Closing the host saves the game and tells the joined player.</summary>
+    [Test]
+    public async Task ClosingTheHostSavesAndDisconnects()
+    {
+        await host.DisposeAsync();
+        client.Update(0.1f);
+
+        client.Failure.ShouldBe("The connection to the host was lost.");
+        network.Host.Closed.ShouldBeTrue();
+        saves.Load("coop")!.Players["bo"].Connected.ShouldBeFalse();
+    }
+
+    private void Join()
+    {
+        clientEnd = network.Connect();
+        client = new ClientSession(clientEnd, game.Services.Wire, game.Services.Movement, "Bo");
+    }
+
+    private void Pump(int steps = 3)
+    {
+        for (int step = 0; step < steps; step++)
+        {
+            hostEvents.AddRange(host.Update(0.1f));
+            clientEvents.AddRange(client.Update(0.1f));
+        }
+    }
+
+    private void Stand(string player, Cell cell, string map = "settlement")
+    {
+        game.Stand(host.State.Players[player], cell, map);
+        Pump(4);
+    }
+}

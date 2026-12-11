@@ -1,0 +1,194 @@
+namespace Markwardt.TownSim;
+
+/// <summary>Sound effects and music, synthesized when the game starts.</summary>
+internal interface ISoundBank
+{
+    /// <summary>Starts playing through players added under a node.</summary>
+    /// <param name="parent">The node, which lives as long as the sound should.</param>
+    void Attach(Node parent);
+
+    /// <summary>Plays an effect; unknown names are silent.</summary>
+    /// <param name="name">The effect.</param>
+    void Play(string name);
+
+    /// <summary>Changes the tune.</summary>
+    /// <param name="mood">"day", "night", "mine" or empty for none.</param>
+    void Music(string mood);
+}
+
+/// <inheritdoc />
+internal sealed class SoundBank : ISoundBank
+{
+    private readonly Dictionary<string, AudioStreamWav> effects = [];
+    private readonly Dictionary<string, AudioStreamWav> tunes = [];
+    private readonly List<AudioStreamPlayer> players = [];
+    private AudioStreamPlayer? music;
+    private string mood = "";
+    private int next;
+
+    /// <inheritdoc />
+    public void Attach(Node parent)
+    {
+        players.Clear();
+        mood = "";
+
+        for (int index = 0; index < 8; index++)
+        {
+            AudioStreamPlayer player = new() { VolumeDb = -8 };
+            parent.AddChild(player);
+            players.Add(player);
+        }
+
+        music = new AudioStreamPlayer { VolumeDb = -18 };
+        parent.AddChild(music);
+    }
+
+    /// <inheritdoc />
+    public void Play(string name)
+    {
+        if (players.Count == 0 || !GodotObject.IsInstanceValid(players[0]))
+        {
+            return;
+        }
+
+        if (!effects.TryGetValue(name, out AudioStreamWav? sound))
+        {
+            (float From, float To, float Seconds, float Noise) shape = name switch
+            {
+                "chop" => (180, 90, 0.14f, 0.6f),
+                "mine" => (900, 400, 0.1f, 0.5f),
+                "dig" => (140, 80, 0.16f, 0.8f),
+                "water" or "splash" => (600, 300, 0.28f, 0.9f),
+                "swing" => (500, 150, 0.12f, 0.7f),
+                "hit" => (300, 100, 0.1f, 0.4f),
+                "hurt" => (260, 60, 0.28f, 0.3f),
+                "pick" or "pickup" => (500, 1000, 0.09f, 0),
+                "coin" => (1200, 1800, 0.18f, 0),
+                "craft" or "build" => (220, 440, 0.3f, 0.2f),
+                "eat" => (200, 320, 0.2f, 0.4f),
+                "door" => (160, 120, 0.18f, 0.2f),
+                "gift" => (700, 1400, 0.35f, 0),
+                "bite" => (1000, 1000, 0.2f, 0),
+                "catch" => (500, 1500, 0.4f, 0),
+                "weed_cut" => (700, 500, 0.08f, 0.9f),
+                "talk" => (440, 520, 0.05f, 0),
+                _ => (400, 400, 0.06f, 0),
+            };
+            effects[name] = sound = Synthesize(shape.From, shape.To, shape.Seconds, shape.Noise, name.Length);
+        }
+
+        players[next].Stream = sound;
+        players[next].Play();
+        next = (next + 1) % players.Count;
+    }
+
+    /// <inheritdoc />
+    public void Music(string mood)
+    {
+        if (music is null || !GodotObject.IsInstanceValid(music) || mood == this.mood)
+        {
+            return;
+        }
+
+        this.mood = mood;
+
+        if (mood.Length == 0)
+        {
+            music.Stop();
+            return;
+        }
+
+        if (!tunes.TryGetValue(mood, out AudioStreamWav? tune))
+        {
+            tunes[mood] = tune = Compose(mood);
+        }
+
+        music.Stream = tune;
+        music.Play();
+    }
+
+    private AudioStreamWav Synthesize(float from, float to, float seconds, float noise, int seed)
+    {
+        int rate = 22050;
+        Random random = new(seed);
+        float[] samples = new float[(int)(rate * seconds)];
+        float phase = 0;
+
+        for (int index = 0; index < samples.Length; index++)
+        {
+            float at = (float)index / samples.Length;
+            phase += float.Lerp(from, to, at) / rate;
+            float wave = phase % 1 < 0.5f ? 0.35f : -0.35f;
+            samples[index] = float.Lerp(wave, (random.NextSingle() - 0.5f) * 0.9f, noise) * (1 - at) * MathF.Min(1, index / 80f);
+        }
+
+        return Wave(samples, rate, false);
+    }
+
+    private AudioStreamWav Compose(string mood)
+    {
+        int rate = 11025;
+        Random random = new(mood.Length * 31);
+        float[] scale = mood switch
+        {
+            "mine" => [110, 130.8f, 146.8f, 164.8f, 196, 220],
+            "night" => [220, 261.6f, 293.7f, 329.6f, 392, 440],
+            _ => [261.6f, 293.7f, 329.6f, 392, 440, 523.3f],
+        };
+        float beat = mood == "day" ? 0.42f : 0.7f;
+        float[] samples = new float[(int)(rate * beat * 64)];
+        int note = 2;
+
+        for (int step = 0; step < 64; step++)
+        {
+            // The melody wanders by small steps and rests now and then; a low note holds each bar.
+            note = Math.Clamp(note + random.Next(-2, 3), 0, scale.Length - 1);
+
+            if (random.Next(4) != 0)
+            {
+                Pluck(samples, rate, (int)(step * beat * rate), scale[note], beat * 2.2f, 0.22f);
+            }
+
+            if (step % 8 == 0)
+            {
+                Pluck(samples, rate, (int)(step * beat * rate), scale[(step / 8 * 3) % 4] / 2, beat * 8, 0.2f);
+            }
+        }
+
+        return Wave(samples, rate, true);
+    }
+
+    private void Pluck(float[] samples, int rate, int start, float pitch, float seconds, float volume)
+    {
+        int length = (int)(seconds * rate);
+
+        for (int index = 0; index < length; index++)
+        {
+            float at = (float)index / length;
+            float time = (float)index / rate;
+            float tone = MathF.Sin(MathF.Tau * pitch * time) + (0.25f * MathF.Sin(MathF.Tau * pitch * 2 * time));
+            samples[(start + index) % samples.Length] += tone * volume * MathF.Pow(1 - at, 2) * MathF.Min(1, index / 120f);
+        }
+    }
+
+    private AudioStreamWav Wave(float[] samples, int rate, bool loop)
+    {
+        byte[] data = new byte[samples.Length * 2];
+
+        for (int index = 0; index < samples.Length; index++)
+        {
+            short value = (short)(Math.Clamp(samples[index], -1, 1) * 30000);
+            data[index * 2] = (byte)value;
+            data[(index * 2) + 1] = (byte)(value >> 8);
+        }
+
+        return new AudioStreamWav
+        {
+            Format = AudioStreamWav.FormatEnum.Format16Bits,
+            MixRate = rate,
+            Data = data,
+            LoopMode = loop ? AudioStreamWav.LoopModeEnum.Forward : AudioStreamWav.LoopModeEnum.Disabled,
+            LoopEnd = samples.Length,
+        };
+    }
+}

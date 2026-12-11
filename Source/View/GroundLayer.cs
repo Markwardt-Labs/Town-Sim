@@ -1,0 +1,123 @@
+namespace Markwardt.TownSim;
+
+/// <summary>Draws the ground, tilled soil, crops and flat things of the map in view.</summary>
+internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
+{
+    private MapState? map;
+    private Season season;
+    private int water;
+    private float waterSeconds;
+
+    /// <summary>Shows a map.</summary>
+    /// <param name="shown">The map.</param>
+    /// <param name="time">The season.</param>
+    public void Show(MapState shown, Season time)
+    {
+        map = shown;
+        season = time;
+        QueueRedraw();
+    }
+
+    /// <inheritdoc />
+    public override void _Process(double delta)
+    {
+        waterSeconds += (float)delta;
+
+        if (waterSeconds > 0.7f && map is not null)
+        {
+            waterSeconds = 0;
+            water = 1 - water;
+            QueueRedraw();
+        }
+    }
+
+    /// <inheritdoc />
+    public override void _Draw()
+    {
+        if (map is null)
+        {
+            return;
+        }
+
+        Color grass = season switch
+        {
+            Season.Summer => new Color(1.05f, 1.02f, 0.82f),
+            Season.Fall => new Color(1.28f, 0.95f, 0.62f),
+            _ => Colors.White,
+        };
+
+        for (int y = 0; y < map.Height; y++)
+        {
+            for (int x = 0; x < map.Width; x++)
+            {
+                Cell cell = new(x, y);
+                Ground ground = map.GroundAt(cell);
+                int hash = (((x * 73856093) ^ (y * 19349663)) & 0x7fffffff) % 100;
+                string tile = ground switch
+                {
+                    Ground.Grass when season == Season.Winter && !map.IsIndoors => "snow" + (hash % 2),
+                    Ground.Grass => hash < 3 && season != Season.Fall ? "grass_flowers" : "grass" + (hash % 4),
+                    Ground.Dirt => "dirt",
+                    Ground.Path => "path",
+                    Ground.Sand => "sand",
+                    Ground.Water => "water" + water,
+                    Ground.Stone => "stone_floor",
+                    Ground.Floor => "wood_floor",
+                    Ground.Rug => "rug",
+                    Ground.Wall => "wall",
+                    Ground.Cave => "cave_floor" + (hash < 15 ? 1 : 0),
+                    Ground.CaveWall => "cave_wall",
+                    Ground.Bridge => "bridge",
+                    _ => "",
+                };
+
+                if (tile.Length > 0)
+                {
+                    Tile(tile, cell, ground == Ground.Grass && season != Season.Winter ? grass : Colors.White);
+                }
+
+                if (ground == Ground.Water)
+                {
+                    foreach ((string shore, int dx, int dy) in (ReadOnlySpan<(string, int, int)>)[("shore_n", 0, -1), ("shore_s", 0, 1), ("shore_e", 1, 0), ("shore_w", -1, 0)])
+                    {
+                        Cell beside = new(x + dx, y + dy);
+
+                        if (map.Contains(beside) && map.GroundAt(beside) is not (Ground.Water or Ground.Bridge))
+                        {
+                            Tile(shore, cell, Colors.White);
+                        }
+                    }
+                }
+
+                if (map.SoilAt(cell) is { } soil)
+                {
+                    Tile(soil.Watered ? "tilled_wet" : "tilled", cell, Colors.White);
+
+                    if (soil.Crop is { } crop)
+                    {
+                        CropInfo info = catalog.Crops[crop];
+                        int needed = soil.Harvested ? info.Regrow : info.Days;
+                        int stage = soil.Days >= needed ? 3 : soil.Harvested ? 2 : soil.Days == 0 ? 0 : soil.Days * 2 < needed ? 1 : 2;
+                        Tile($"crop_{crop}_{stage}", cell, Colors.White);
+                    }
+                }
+
+                if (map.ObjectAt(cell) is { } found && (found.Kind == ObjectKind.LadderDown || found.Item == "path_stone"))
+                {
+                    Tile(found.Item, cell, Colors.White);
+                }
+            }
+        }
+
+        if (map.Id.StartsWith("mine", StringComparison.Ordinal))
+        {
+            foreach (Warp exit in map.Warps)
+            {
+                Tile("ladder_up", new Cell(exit.From.X, exit.From.Y - 1), Colors.White);
+            }
+        }
+    }
+
+    private void Tile(string name, Cell cell, Color tint)
+        => DrawTextureRectRegion(art.Sheet, new Rect2(cell.X * 16, cell.Y * 16, 16, 16), art.Region(name), tint);
+}

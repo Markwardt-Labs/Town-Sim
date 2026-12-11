@@ -1,0 +1,23 @@
+namespace Markwardt.TownSim;
+
+/// <summary>The fixed description of a kind of enemy.</summary>
+internal sealed record EnemyInfo
+{
+    /// <summary>Gets the identifier.</summary>
+    public required string Id { get; init; }
+
+    /// <summary>Gets the display name.</summary>
+    public required string Name { get; init; }
+
+    /// <summary>Gets the health with one player present.</summary>
+    public required int Health { get; init; }
+
+    /// <summary>Gets the damage of a touch.</summary>
+    public required int Damage { get; init; }
+
+    /// <summary>Gets the speed in tiles per second.</summary>
+    public required float Speed { get; init; }
+
+    /// <summary>Gets the items it can leave behind, with the chance of each.</summary>
+    public required IReadOnlyDictionary<string, float> Drops { get; init; }
+}

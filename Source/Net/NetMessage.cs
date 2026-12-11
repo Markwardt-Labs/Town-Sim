@@ -1,0 +1,44 @@
+namespace Markwardt.TownSim;
+
+/// <summary>One message between the host and another player; only the members it is about are set.</summary>
+internal sealed record NetMessage
+{
+    /// <summary>Gets the protocol version, sent with the greeting.</summary>
+    public string? Version { get; init; }
+
+    /// <summary>Gets a joining player's name.</summary>
+    public string? Name { get; init; }
+
+    /// <summary>Gets why a player was turned away.</summary>
+    public string? Rejected { get; init; }
+
+    /// <summary>Gets the identifier the player was given, sent with the whole game.</summary>
+    public string? PlayerId { get; init; }
+
+    /// <summary>Gets the whole game.</summary>
+    public GameState? State { get; init; }
+
+    /// <summary>Gets a player's request.</summary>
+    public PlayerCommand? Command { get; init; }
+
+    /// <summary>Gets what happened.</summary>
+    public List<SimEvent>? Events { get; init; }
+
+    /// <summary>Gets what moves.</summary>
+    public Snapshot? Snapshot { get; init; }
+
+    /// <summary>Gets the shared facts.</summary>
+    public WorldFacts? World { get; init; }
+
+    /// <summary>Gets a player character that changed.</summary>
+    public PlayerState? Player { get; init; }
+
+    /// <summary>Gets a villager that changed.</summary>
+    public VillagerState? Villager { get; init; }
+
+    /// <summary>Gets a map that changed as a whole.</summary>
+    public MapState? Map { get; init; }
+
+    /// <summary>Gets tiles that changed.</summary>
+    public List<CellUpdate>? Cells { get; init; }
+}

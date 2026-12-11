@@ -1,0 +1,272 @@
+namespace Markwardt.TownSim;
+
+/// <summary>What happens between going to bed and waking up.</summary>
+internal interface IDayCycle
+{
+    /// <summary>Ends the day and starts the next.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="exhausted">Whether the players stayed up too late.</param>
+    void Advance(ISimContext context, bool exhausted);
+
+    /// <summary>Gets a likely weather for a day.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="season">The season.</param>
+    /// <returns>The weather.</returns>
+    Weather Roll(ISimContext context, Season season);
+}
+
+/// <inheritdoc />
+internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillagerLife villagers, IActions actions) : IDayCycle
+{
+    /// <inheritdoc />
+    public void Advance(ISimContext context, bool exhausted)
+    {
+        GameState state = context.State;
+        WorldFacts world = state.World;
+        MapState farm = state.Maps["settlement"];
+        Grow(context, farm);
+
+        world.Day++;
+        state.Minutes = 360;
+        world.Weather = world.Forecast;
+        world.Forecast = Roll(context, (Season)(world.Day / 28 % 4));
+        world.Festival = "";
+        world.Requests.RemoveAll(request => request.LastDay < world.Day);
+
+        if (world.Letters.Count > 20)
+        {
+            world.Letters.RemoveRange(0, world.Letters.Count - 20);
+        }
+
+        Water(context, farm);
+        Crows(context, farm);
+        Wild(context);
+        settlement.CheckArrivals(context);
+        settlement.Grow(context);
+
+        foreach (VillagerState villager in state.Villagers.Values)
+        {
+            villager.Map = "settlement";
+            villager.Path = [];
+            villager.Goal = default;
+            villager.Bubble = "";
+            villager.Mood = "content";
+
+            if (villager.Arrived)
+            {
+                Cell door = farm.Places["door_" + villager.Id];
+                villager.X = door.X + 0.5f;
+                villager.Y = door.Y + 0.6f;
+            }
+        }
+
+        MapState home = actions.Map(context, "home");
+        int bed = 0;
+
+        foreach (PlayerState player in state.Players.Values)
+        {
+            foreach (Relationship bond in player.Relationships.Values)
+            {
+                bond.TalkedToday = false;
+                bond.GiftedToday = false;
+
+                if (world.Day % 7 == 1)
+                {
+                    bond.GiftsThisWeek = 0;
+                }
+            }
+
+            player.Conversation = null;
+            player.Hooked = null;
+            player.Activity = PlayerActivity.Idle;
+            player.Moving = false;
+            player.Health = player.MaxHealth;
+            player.Energy = exhausted ? player.MaxEnergy / 2 : player.MaxEnergy;
+            player.Map = "home";
+            // The first wakes right above the door, the others beside them.
+            player.X = home.Places["spawn"].X + 0.5f + ((bed % 3) switch { 0 => 0, 1 => -1, _ => 1 });
+            player.Y = home.Places["spawn"].Y + 0.5f;
+            player.Facing = Direction.Down;
+            bed++;
+        }
+
+        state.Enemies.Clear();
+        state.Drops.Clear();
+
+        foreach (string floor in state.Maps.Keys.Where(id => id.StartsWith("mine", StringComparison.Ordinal)).ToList())
+        {
+            state.Maps.Remove(floor);
+        }
+
+        Populate(context);
+        villagers.Plan(context);
+
+        foreach (MapState map in state.Maps.Values)
+        {
+            context.Touch(map);
+        }
+
+        context.Events.Add(new SimEvent { Kind = SimEventKind.DayStarted, Value = world.Day, Text = $"Day {world.DayOfSeason} of {world.Season}" });
+    }
+
+    /// <inheritdoc />
+    public Weather Roll(ISimContext context, Season season)
+    {
+        int roll = context.Random.Next(100);
+        return season == Season.Winter
+            ? (roll < 40 ? Weather.Snow : Weather.Sunny)
+            : roll < 4 ? Weather.Storm : roll < 22 ? Weather.Rain : Weather.Sunny;
+    }
+
+    private void Grow(ISimContext context, MapState farm)
+    {
+        WorldFacts world = context.State.World;
+        Season next = (Season)(world.Day / 28 % 4);
+        bool blessed = context.State.Villagers["cassius"].Arrived;
+
+        foreach ((int index, SoilState soil) in farm.Soil.ToList())
+        {
+            if (soil.Crop is { } crop)
+            {
+                if (!context.Catalog.Crops[crop].Seasons.Contains(next))
+                {
+                    soil.Crop = null;
+                    soil.Days = 0;
+                }
+                else if (soil.Watered)
+                {
+                    soil.Days += blessed && context.Random.Next(8) == 0 ? 2 : 1;
+                }
+            }
+            else if (context.Random.Next(4) == 0)
+            {
+                farm.Soil.Remove(index);
+            }
+        }
+    }
+
+    private void Water(ISimContext context, MapState farm)
+    {
+        bool rain = context.State.World.Weather is Weather.Rain or Weather.Storm;
+
+        foreach (SoilState soil in farm.Soil.Values)
+        {
+            soil.Watered = rain;
+        }
+
+        foreach ((int index, MapObject sprinkler) in farm.Objects.Where(pair => pair.Value.Item == "sprinkler"))
+        {
+            Cell at = farm.CellAt(index);
+
+            for (int dy = -1; dy <= 1; dy++)
+            {
+                for (int dx = -1; dx <= 1; dx++)
+                {
+                    if (farm.SoilAt(new Cell(at.X + dx, at.Y + dy)) is { } soil)
+                    {
+                        soil.Watered = true;
+                    }
+                }
+            }
+        }
+
+        // Each husband or wife helps with a few of the thirsty plants.
+        int helpers = context.State.Players.Values.Sum(player => player.Relationships.Values.Count(bond => bond.Status == RelationshipStatus.Married));
+
+        foreach (SoilState soil in farm.Soil.Values.Where(soil => soil.Crop is not null && !soil.Watered).Take(helpers * 8))
+        {
+            soil.Watered = true;
+        }
+    }
+
+    // Crows find a big enough field; anything within four tiles of a scarecrow is safe from them.
+    private void Crows(ISimContext context, MapState farm)
+    {
+        List<Cell> guards = [.. farm.Objects.Where(pair => pair.Value.Item == "scarecrow").Select(pair => farm.CellAt(pair.Key))];
+        List<SoilState> exposed = [.. farm.Soil
+            .Where(pair => pair.Value.Crop is not null && !guards.Any(guard => Math.Abs(guard.X - farm.CellAt(pair.Key).X) <= 4 && Math.Abs(guard.Y - farm.CellAt(pair.Key).Y) <= 4))
+            .Select(pair => pair.Value)];
+
+        if (exposed.Count < 12 || context.Random.Next(4) != 0)
+        {
+            return;
+        }
+
+        SoilState eaten = exposed[context.Random.Next(exposed.Count)];
+        context.Toast(null, $"Crows ate a {context.Catalog.Items[eaten.Crop!].Name.ToLowerInvariant()} plant in the night. A scarecrow would keep them off.");
+        eaten.Crop = null;
+        eaten.Days = 0;
+        eaten.Harvested = false;
+    }
+
+    private void Wild(ISimContext context)
+    {
+        Season season = context.State.World.Season;
+        string[] finds = season switch
+        {
+            Season.Spring => ["daffodil", "mint_herb", "wild_mushroom"],
+            Season.Summer => ["blackberry", "mint_herb", "shell"],
+            Season.Fall => ["wild_mushroom", "blackberry", "glowcap"],
+            _ => ["snow_flower", "glowcap"],
+        };
+
+        foreach (MapState map in context.State.Maps.Values.Where(map => map.Id is "settlement" or "forest" or "river" or "ruins"))
+        {
+            foreach ((int _, MapObject sapling) in map.Objects.Where(pair => pair.Value.Kind == ObjectKind.Sapling).ToList())
+            {
+                if (++sapling.Age >= 4)
+                {
+                    sapling.Kind = ObjectKind.Tree;
+                    sapling.Item = context.Random.Next(3) == 0 ? "tree_pine" : "tree_oak";
+                    sapling.Health = 6;
+                }
+            }
+
+            bool wild = map.Id != "settlement";
+            Sprout(context, map, wild ? 5 : 3, () => new MapObject { Kind = ObjectKind.Forage, Item = finds[context.Random.Next(finds.Length)], Health = 1 }, 12);
+            Sprout(context, map, wild ? 4 : 1, () => new MapObject { Kind = ObjectKind.Sapling, Item = "sapling", Health = 1 }, wild ? 400 : 200);
+            Sprout(context, map, wild ? 3 : 2, () => new MapObject { Kind = ObjectKind.Weed, Item = "weed", Health = 1 }, 200);
+            Sprout(context, map, wild ? 3 : 2, () => new MapObject { Kind = ObjectKind.Rock, Item = "rock", Health = 2 }, 100);
+        }
+    }
+
+    private void Sprout(ISimContext context, MapState map, int count, Func<MapObject> make, int limit)
+    {
+        ObjectKind kind = make().Kind;
+
+        if (map.Objects.Values.Count(found => found.Kind == kind) >= limit)
+        {
+            return;
+        }
+
+        for (int attempt = 0; attempt < count * 30 && count > 0; attempt++)
+        {
+            Cell cell = new(context.Random.Next(2, map.Width - 2), context.Random.Next(2, map.Height - 2));
+
+            // Nothing sprouts on the farm plot, the paths, beside anything else or at a door.
+            if (map.GroundAt(cell) == Ground.Grass && map.ObjectAt(cell) is null && map.SoilAt(cell) is null && map.BuildingAt(cell) is null
+                && map.BuildingAt(new Cell(cell.X, cell.Y - 1)) is null
+                && !(map.Id == "settlement" && cell.X is >= 7 and <= 38 && cell.Y is >= 13 and <= 43))
+            {
+                map.Objects[map.Index(cell)] = make();
+                count--;
+            }
+        }
+    }
+
+    private void Populate(ISimContext context)
+    {
+        Dictionary<string, MapState> maps = context.State.Maps;
+        combat.Scatter(context, "slime", maps["forest"], 6);
+        combat.Scatter(context, "boar", maps["forest"], 3);
+        combat.Scatter(context, "slime", maps["river"], 3);
+        combat.Scatter(context, "wisp", maps["ruins"], 6);
+        combat.Scatter(context, "skeleton", maps["ruins"], 3);
+
+        // The golem returns a week after it falls.
+        if (context.State.World.Total("golem_day") == 0 || context.State.World.Day - context.State.World.Total("golem_day") >= 7)
+        {
+            combat.Spawn(context, "golem", maps["ruins"], maps["ruins"].Places["boss"]);
+        }
+    }
+}

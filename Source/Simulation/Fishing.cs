@@ -1,0 +1,128 @@
+namespace Markwardt.TownSim;
+
+/// <summary>Casting, bites and landing; the reeling itself is played on the angler's own screen.</summary>
+internal interface IFishing
+{
+    /// <summary>Casts at water ahead of the player.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="player">The player.</param>
+    /// <param name="water">The tile aimed at.</param>
+    /// <returns>False when there is no water there.</returns>
+    bool Cast(ISimContext context, PlayerState player, Cell water);
+
+    /// <summary>Advances a line in the water.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="player">The angler.</param>
+    /// <param name="seconds">The time passed.</param>
+    void Update(ISimContext context, PlayerState player, float seconds);
+
+    /// <summary>Ends the reeling.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="player">The angler.</param>
+    /// <param name="landed">Whether the fish was landed.</param>
+    void Finish(ISimContext context, PlayerState player, bool landed);
+}
+
+/// <inheritdoc />
+internal sealed class Fishing : IFishing
+{
+    /// <inheritdoc />
+    public bool Cast(ISimContext context, PlayerState player, Cell water)
+    {
+        MapState map = context.State.Maps[player.Map];
+
+        if (map.GroundAt(water) != Ground.Water)
+        {
+            return false;
+        }
+
+        player.Bobber = water;
+        player.Activity = PlayerActivity.Casting;
+        player.Hooked = null;
+        player.Moving = false;
+        player.ActivitySeconds = 1.5f + (context.Random.NextSingle() * 4);
+
+        if (player.Inventory.Remove("bait"))
+        {
+            player.ActivitySeconds /= 2;
+        }
+
+        context.Sound("splash", map.Id, water.X, water.Y);
+        return true;
+    }
+
+    /// <inheritdoc />
+    public void Update(ISimContext context, PlayerState player, float seconds)
+    {
+        player.ActivitySeconds -= seconds;
+
+        if (player.ActivitySeconds > 0)
+        {
+            return;
+        }
+
+        if (player.Activity == PlayerActivity.Reeling)
+        {
+            Finish(context, player, false);
+            return;
+        }
+
+        FishInfo fish = Choose(context, player.Map);
+        player.Hooked = fish.Id;
+        player.Activity = PlayerActivity.Reeling;
+        player.ActivitySeconds = 40;
+
+        // A better rod, and Finn's advice, make the fight easier.
+        int tier = player.Held is "rod_1" ? 1 : player.Held is "rod_2" ? 2 : 0;
+        int difficulty = Math.Max(5, fish.Difficulty - (tier * 12) - (context.State.Villagers["finn"].Arrived ? 8 : 0));
+        context.Sound("bite", player.Map, player.X, player.Y);
+        context.Events.Add(new SimEvent { Kind = SimEventKind.FishBite, Player = player.Id, Text = fish.Id, Value = difficulty });
+    }
+
+    /// <inheritdoc />
+    public void Finish(ISimContext context, PlayerState player, bool landed)
+    {
+        if (player.Activity != PlayerActivity.Reeling || player.Hooked is not { } fish)
+        {
+            return;
+        }
+
+        player.Activity = PlayerActivity.Idle;
+        player.Hooked = null;
+
+        if (!landed)
+        {
+            context.Toast(player.Id, "It got away.");
+            return;
+        }
+
+        context.Give(player, fish);
+        context.State.World.Count("fish");
+        context.Toast(player.Id, $"You caught: {context.Catalog.Items[fish].Name}!");
+        context.Sound("catch", player.Map, player.X, player.Y);
+
+        if (fish == "legend_fish")
+        {
+            context.Announce($"{player.Name} landed the legendary Moonfin!");
+        }
+    }
+
+    private FishInfo Choose(ISimContext context, string map)
+    {
+        string water = map.StartsWith("mine", StringComparison.Ordinal) ? "mine" : map;
+        List<FishInfo> biting = [.. context.Catalog.Fish.Where(fish => fish.Waters.Contains(water) && fish.Seasons.Contains(context.State.World.Season))];
+        int roll = context.Random.Next(biting.Sum(fish => fish.Weight));
+
+        foreach (FishInfo fish in biting)
+        {
+            roll -= fish.Weight;
+
+            if (roll < 0)
+            {
+                return fish;
+            }
+        }
+
+        return context.Catalog.Fish.First(fish => fish.Id == "old_boot");
+    }
+}

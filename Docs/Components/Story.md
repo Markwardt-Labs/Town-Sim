@@ -1,0 +1,28 @@
+# Story
+
+`StoryDirector`, `AiStoryteller`, `ScriptedStoryteller`, `StoryWorld` and `WorldDigest` in `Source/Story/`: when the AI is asked, what it is told, and what happens when it does not answer.
+
+## Threads
+
+AI work runs on other threads and reaches the game only through `StoryWorld.Run`, which queues a function for the director's next update on the game's thread. Nothing else on those threads may read or write the state.
+
+## When the AI is asked
+
+- A new day: the authored storyteller adds its bit of life, then the AI plans. `WorldFacts.PlannedDay` is saved, so loading does not plan a day twice.
+- News in the journal: after a quiet spell (at least 120 seconds between reactions), the newest entries, at most four, are sent together.
+- Time passing: every 300 seconds (first after 240), when there is no news.
+- A talk: at once, one request per exchange.
+
+## Failure
+
+A talk waits at most 45 seconds before the authored line is used; planning and reactions are cancelled after 4 minutes. After 3 failures in a row the AI is left alone for 10 minutes. The reason shows on the pause screen. Closing a game cancels running work and disposes the sessions without waiting.
+
+## Sessions
+
+`Markwardt.LiveAi` runs the chosen command line tool. One director session (balanced model, low effort) and one voice session per villager (fast model, low effort) are used, each in its own folder under `user://ai/<save>/`, with the session records in `user://ai/sessions/`. Their identifiers are kept in the save and resumed later. A session that cannot be loaded is replaced; what a villager remembers is also in the save, so little is lost. At most 3 voice sessions stay open, closing the longest unused.
+
+A resumed session keeps the tool and model server it was made with, so the save records which AI its sessions belong to (`WorldFacts.AiSignature`) and drops them when the host chooses another.
+
+## What the AI knows
+
+The director gets a JSON digest of the settlement. A voice gets the villager's character as instructions and, with each request, the day, mood, hearts, partner, neighbors, its memories (the newest 14 are kept), recent news and the settlement's goals.

@@ -1,0 +1,237 @@
+namespace Markwardt.TownSim;
+
+/// <summary>Tests of tilling, planting, watering, growth and harvest through player commands.</summary>
+internal sealed class FarmingTests(Node testScene) : TestClass(testScene)
+{
+    private readonly Cell plot = new(14, 34);
+    private TestGame game = null!;
+    private PlayerState player = null!;
+
+    /// <summary>Stands a player beside a clear patch of the farm.</summary>
+    [Setup]
+    public void Setup()
+    {
+        game = new TestGame();
+        player = game.Player;
+        game.Clear(game.Farm, plot);
+        game.Stand(player, new Cell(plot.X - 1, plot.Y));
+    }
+
+    /// <summary>A parsnip is tilled, planted, watered for three days and picked.</summary>
+    [Test]
+    public void ACropGrowsOnlyWhenWateredAndCanBeHarvested()
+    {
+        Till();
+        Plant("parsnip");
+        game.Farm.SoilAt(plot)!.Crop.ShouldBe("parsnip");
+        player.Inventory.CountOf("parsnip_seeds").ShouldBe(15);
+
+        // A dry day adds nothing.
+        Night();
+        game.Farm.SoilAt(plot)!.Days.ShouldBe(0);
+
+        for (int day = 1; day <= 3; day++)
+        {
+            game.Stand(player, new Cell(plot.X - 1, plot.Y));
+            Water();
+            game.Farm.SoilAt(plot)!.Watered.ShouldBeTrue();
+            Night();
+            game.Farm.SoilAt(plot)!.Days.ShouldBe(day);
+            game.Farm.SoilAt(plot)!.Watered.ShouldBeFalse();
+        }
+
+        game.Stand(player, new Cell(plot.X - 1, plot.Y));
+        game.Send(player, CommandKind.Interact, plot);
+
+        player.Inventory.CountOf("parsnip").ShouldBe(1);
+        game.Farm.SoilAt(plot)!.Crop.ShouldBeNull();
+        game.World.Total("harvest").ShouldBe(1);
+    }
+
+    /// <summary>A crop that is not ripe cannot be picked.</summary>
+    [Test]
+    public void AnUnripeCropStays()
+    {
+        Till();
+        Plant("parsnip");
+
+        game.Send(player, CommandKind.Interact, plot);
+
+        game.Farm.SoilAt(plot)!.Crop.ShouldBe("parsnip");
+        player.Inventory.CountOf("parsnip").ShouldBe(0);
+    }
+
+    /// <summary>A strawberry plant stays and bears again after its regrow days.</summary>
+    [Test]
+    public void ARegrowingCropBearsAgain()
+    {
+        Till();
+        Plant("strawberry");
+        game.Farm.SoilAt(plot)!.Days = 6;
+        game.Send(player, CommandKind.Interact, plot);
+
+        SoilState soil = game.Farm.SoilAt(plot)!;
+        soil.Crop.ShouldBe("strawberry");
+        soil.Harvested.ShouldBeTrue();
+        soil.Days.ShouldBe(0);
+
+        soil.Days = 3;
+        game.Send(player, CommandKind.Interact, plot);
+        player.Inventory.CountOf("strawberry").ShouldBe(2);
+    }
+
+    /// <summary>Seeds out of season are refused and not used up.</summary>
+    [Test]
+    public void SeedsOnlyGrowInTheirSeason()
+    {
+        Till();
+        Plant("pumpkin");
+
+        game.Farm.SoilAt(plot)!.Crop.ShouldBeNull();
+        player.Held.ShouldBe("pumpkin_seeds");
+        game.Messages.ShouldContain(message => message.Contains("will not grow in spring"));
+    }
+
+    /// <summary>A change of season withers what cannot live through it.</summary>
+    [Test]
+    public void CropsDieWhenTheirSeasonEnds()
+    {
+        Till();
+        Plant("parsnip");
+        game.World.Day = 28;
+
+        Night();
+
+        game.World.Season.ShouldBe(Season.Summer);
+        game.Farm.SoilAt(plot)!.Crop.ShouldBeNull();
+    }
+
+    /// <summary>Rain waters the fields in the morning, and tilling in the rain leaves wet soil.</summary>
+    [Test]
+    public void RainWatersTheFields()
+    {
+        Till();
+        Plant("parsnip");
+        game.World.Forecast = Weather.Rain;
+        game.Sleep();
+
+        game.Farm.SoilAt(plot)!.Watered.ShouldBeTrue();
+
+        game.Farm.Soil.Remove(game.Farm.Index(plot));
+        game.Stand(player, new Cell(plot.X - 1, plot.Y));
+        Till();
+        game.Farm.SoilAt(plot)!.Watered.ShouldBeTrue();
+    }
+
+    /// <summary>A sprinkler waters the soil around it every morning.</summary>
+    [Test]
+    public void SprinklersWaterTheirNeighbors()
+    {
+        Till();
+        Plant("parsnip");
+        game.Hold(player, "sprinkler");
+        game.Stand(player, new Cell(plot.X, plot.Y + 2));
+        game.Use(player, new Cell(plot.X, plot.Y + 1));
+        game.Farm.ObjectAt(new Cell(plot.X, plot.Y + 1))!.Item.ShouldBe("sprinkler");
+
+        Night();
+
+        game.Farm.SoilAt(plot)!.Watered.ShouldBeTrue();
+    }
+
+    /// <summary>Married players get help watering.</summary>
+    [Test]
+    public void ASpouseWatersSomePlants()
+    {
+        Till();
+        Plant("parsnip");
+        player.Relationship("rowan").Status = RelationshipStatus.Married;
+
+        Night();
+
+        game.Farm.SoilAt(plot)!.Watered.ShouldBeTrue();
+    }
+
+    /// <summary>An iron can waters a line of three tiles.</summary>
+    [Test]
+    public void ABetterCanReachesFarther()
+    {
+        for (int step = 0; step < 3; step++)
+        {
+            game.Farm.Soil[game.Farm.Index(new Cell(plot.X + step, plot.Y))] = new SoilState();
+        }
+
+        game.Hold(player, "watering_can_2");
+        game.Use(player, plot);
+
+        game.Farm.Soil.Values.ShouldAllBe(soil => soil.Watered);
+        player.Energy.ShouldBe(player.MaxEnergy - 1);
+    }
+
+    /// <summary>The pickaxe removes empty tilled soil but never a crop.</summary>
+    [Test]
+    public void ThePickaxeFillsEmptySoil()
+    {
+        Till();
+        game.Hold(player, "pickaxe");
+        game.Use(player, plot);
+        game.Farm.SoilAt(plot).ShouldBeNull();
+
+        Till();
+        Plant("parsnip");
+        game.Hold(player, "pickaxe");
+        game.Use(player, plot);
+        game.Farm.SoilAt(plot)!.Crop.ShouldBe("parsnip");
+    }
+
+    /// <summary>A harvest waits when there is no room for it.</summary>
+    [Test]
+    public void AFullPackKeepsTheCropInTheGround()
+    {
+        Till();
+        Plant("parsnip");
+        game.Farm.SoilAt(plot)!.Days = 3;
+        player.Inventory = [.. Enumerable.Range(0, 36).Select(_ => new ItemStack { Item = "hoe", Count = 1 })];
+
+        game.Send(player, CommandKind.Interact, plot);
+
+        game.Farm.SoilAt(plot)!.Crop.ShouldBe("parsnip");
+        game.Messages.ShouldContain("Your pack is full.");
+    }
+
+    /// <summary>A tired farmer cannot work.</summary>
+    [Test]
+    public void NoEnergyNoWork()
+    {
+        player.Energy = 1;
+        Till();
+
+        game.Farm.SoilAt(plot).ShouldBeNull();
+        game.Messages.ShouldContain(message => message.Contains("too tired"));
+    }
+
+    private void Till()
+    {
+        game.Hold(player, "hoe");
+        game.Use(player, plot);
+    }
+
+    private void Plant(string crop)
+    {
+        game.Hold(player, crop + "_seeds");
+        player.Inventory.Add(game.Services.Catalog.Items[crop + "_seeds"], 0);
+        game.Use(player, plot);
+    }
+
+    private void Water()
+    {
+        game.Hold(player, "watering_can");
+        game.Use(player, plot);
+    }
+
+    private void Night()
+    {
+        game.World.Forecast = Weather.Sunny;
+        game.Sleep();
+    }
+}

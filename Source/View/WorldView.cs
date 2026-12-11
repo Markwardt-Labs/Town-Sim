@@ -1,0 +1,420 @@
+namespace Markwardt.TownSim;
+
+/// <summary>The world as this player sees it: their map, everyone on it, the light and the camera.</summary>
+internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
+{
+    private readonly CanvasModulate light = new();
+    private readonly Camera2D camera = new();
+    private readonly Node2D sorted = new() { YSortEnabled = true };
+    private readonly Sprite2D cursor = new() { Centered = false, ZIndex = 1 };
+    private readonly Dictionary<int, (string Sprite, Sprite2D Node)> objects = [];
+    private readonly Dictionary<string, Sprite2D> buildings = [];
+    private readonly Dictionary<string, ActorSprite> actors = [];
+    private readonly Dictionary<int, Sprite2D> enemies = [];
+    private readonly Dictionary<int, Sprite2D> drops = [];
+    private readonly Dictionary<string, Sprite2D> extras = [];
+    private readonly List<PointLight2D> lamps = [];
+    private GroundLayer ground = null!;
+    private Texture2D glow = null!;
+    private string shownMap = "";
+    private int shownRevision = -1;
+    private Season shownSeason;
+    private float clock;
+
+    /// <summary>Gets the map being shown.</summary>
+    public string Map => shownMap;
+
+    /// <inheritdoc />
+    public override void _Ready()
+    {
+        ground = new GroundLayer(art, catalog);
+        glow = new GradientTexture2D
+        {
+            Width = 128,
+            Height = 128,
+            Fill = GradientTexture2D.FillEnum.Radial,
+            FillFrom = new Vector2(0.5f, 0.5f),
+            FillTo = new Vector2(1, 0.5f),
+            Gradient = new Gradient { Colors = [new Color(1, 0.85f, 0.6f, 0.85f), new Color(1, 0.7f, 0.4f, 0)], Offsets = [0, 1] },
+        };
+        cursor.Texture = art.Get("cursor");
+        AddChild(ground);
+        AddChild(cursor);
+        AddChild(sorted);
+        AddChild(light);
+        AddChild(camera);
+        camera.MakeCurrent();
+    }
+
+    /// <summary>Gets the tile under the mouse.</summary>
+    /// <returns>The tile.</returns>
+    public Cell MouseCell()
+    {
+        Vector2 mouse = GetGlobalMousePosition();
+        return new Cell((int)MathF.Floor(mouse.X / 16), (int)MathF.Floor(mouse.Y / 16));
+    }
+
+    /// <summary>Marks the tile an action would affect.</summary>
+    /// <param name="cell">The tile, or null for none.</param>
+    public void Highlight(Cell? cell)
+    {
+        cursor.Visible = cell is not null;
+
+        if (cell is { } at)
+        {
+            cursor.Position = new Vector2(at.X * 16, at.Y * 16);
+        }
+    }
+
+    /// <summary>Shows a short effect.</summary>
+    /// <param name="name">The effect.</param>
+    /// <param name="x">The column.</param>
+    /// <param name="y">The row.</param>
+    public void Spark(string name, float x, float y)
+    {
+        (string sprite, Vector2 drift, float life, int count) = name switch
+        {
+            "slash" => ("fx_slash", Vector2.Zero, 0.18f, 1),
+            "hit" => ("fx_hit", Vector2.Zero, 0.2f, 1),
+            "leaf" => ("fx_leaf", new Vector2(0, 14), 0.6f, 4),
+            "chip" => ("fx_chip", new Vector2(0, 18), 0.4f, 4),
+            "heart" => ("heart", new Vector2(0, -14), 1.2f, 1),
+            _ => ("fx_leaf", new Vector2(0, 8), 0.3f, 2),
+        };
+
+        for (int index = 0; index < count; index++)
+        {
+            Vector2 spread = count > 1 ? new Vector2((index - 1.5f) * 6, index % 2 * 4) : Vector2.Zero;
+            sorted.AddChild(new Effect
+            {
+                Texture = art.Get(sprite),
+                Position = new Vector2(x * 16, y * 16) + spread,
+                Drift = drift + (spread * 2),
+                Life = life,
+                ZIndex = 5,
+                Modulate = name == "splash" ? new Color(0.5f, 0.7f, 1.6f) : Colors.White,
+            });
+        }
+    }
+
+    /// <summary>Brings the picture up to date.</summary>
+    /// <param name="state">The game.</param>
+    /// <param name="playerId">This machine's player.</param>
+    /// <param name="revision">The number that grows when maps change.</param>
+    /// <param name="delta">The time passed.</param>
+    public void Refresh(GameState state, string playerId, int revision, float delta)
+    {
+        if (!state.Players.TryGetValue(playerId, out PlayerState? self) || !state.Maps.TryGetValue(self.Map, out MapState? map))
+        {
+            return;
+        }
+
+        clock += delta;
+
+        if (self.Map != shownMap)
+        {
+            Clear();
+            shownMap = self.Map;
+            shownRevision = -1;
+        }
+
+        if (revision != shownRevision || state.World.Season != shownSeason)
+        {
+            shownRevision = revision;
+            shownSeason = state.World.Season;
+            Rebuild(map, state.World.Season);
+        }
+
+        DrawActors(state, playerId, delta);
+        DrawEnemies(state);
+        DrawDrops(state);
+        DrawExtras(state);
+        Frame(map, self);
+        Shade(state, map);
+    }
+
+    private void Clear()
+    {
+        foreach (Node child in sorted.GetChildren())
+        {
+            child.QueueFree();
+        }
+
+        objects.Clear();
+        buildings.Clear();
+        actors.Clear();
+        enemies.Clear();
+        drops.Clear();
+        extras.Clear();
+        lamps.Clear();
+    }
+
+    private void Rebuild(MapState map, Season season)
+    {
+        ground.Show(map, season);
+        Dictionary<int, (string Sprite, Vector2 Feet)> wanted = [];
+
+        foreach ((int index, MapObject found) in map.Objects)
+        {
+            Cell cell = map.CellAt(index);
+
+            if (found.Kind == ObjectKind.Obstacle)
+            {
+                if (found.Health == 1)
+                {
+                    List<Cell> cells = [.. map.Objects.Where(pair => pair.Value.Kind == ObjectKind.Obstacle && pair.Value.Item == found.Item).Select(pair => map.CellAt(pair.Key))];
+                    string sprite = found.Item == "bridge" ? "bridge_broken" : "obstacle_" + found.Item;
+                    wanted[index] = (sprite, new Vector2((cells.Min(c => c.X) + cells.Max(c => c.X) + 1) * 8, (cells.Max(c => c.Y) + 1) * 16));
+                }
+
+                continue;
+            }
+
+            string? name = SpriteOf(found, season);
+
+            if (name is not null)
+            {
+                wanted[index] = (name, new Vector2((cell.X * 16) + 8, (cell.Y + 1) * 16));
+            }
+        }
+
+        foreach (int index in objects.Keys.Where(index => !wanted.TryGetValue(index, out (string Sprite, Vector2 Feet) now) || now.Sprite != objects[index].Sprite).ToList())
+        {
+            objects[index].Node.QueueFree();
+            objects.Remove(index);
+        }
+
+        foreach ((int index, (string name, Vector2 feet)) in wanted)
+        {
+            if (!objects.ContainsKey(index))
+            {
+                Sprite2D node = Standing(name, feet);
+                objects[index] = (name, node);
+
+                if (name is "torch" or "campfire" or "fireplace")
+                {
+                    PointLight2D lamp = new() { Texture = glow, Position = new Vector2(0, -10), Energy = 0 };
+                    node.AddChild(lamp);
+                    lamps.Add(lamp);
+                }
+            }
+        }
+
+        foreach (Sprite2D node in buildings.Values)
+        {
+            node.QueueFree();
+        }
+
+        buildings.Clear();
+
+        foreach (BuildingState building in map.Buildings)
+        {
+            buildings[building.Id] = Standing(building.Sprite, new Vector2((building.X + (building.Width / 2f)) * 16, (building.Y + building.Height) * 16));
+        }
+    }
+
+    private string? SpriteOf(MapObject found, Season season)
+        => found.Kind switch
+        {
+            ObjectKind.Tree => season == Season.Winter ? "tree_snow" : season == Season.Fall && found.Item == "tree_oak" ? "tree_oak_fall" : found.Item,
+            ObjectKind.Bush => season is Season.Summer or Season.Fall ? "bush_berry" : "bush",
+            ObjectKind.Forage => "item_" + found.Item,
+            ObjectKind.LadderDown => null,
+            ObjectKind.Placed when found.Item == "path_stone" => null,
+            _ => found.Item,
+        };
+
+    private Sprite2D Standing(string name, Vector2 feet)
+    {
+        Rect2 region = art.Region(name);
+
+        // Sorting is by the node's position, so the picture hangs upward from the feet.
+        Sprite2D node = new() { Texture = art.Get(name), Centered = false, Position = feet - new Vector2(0, 3), Offset = new Vector2(-region.Size.X / 2, -region.Size.Y + 3) };
+        sorted.AddChild(node);
+        return node;
+    }
+
+    private void DrawActors(GameState state, string playerId, float delta)
+    {
+        HashSet<string> seen = [];
+        PlayerState self = state.Players[playerId];
+
+        foreach (PlayerState player in state.Players.Values.Where(player => player.Connected && player.Map == shownMap))
+        {
+            ActorSprite actor = Actor("player:" + player.Id, "char_player" + player.Look, seen);
+            string name = state.Players.Values.Count(other => other.Connected) > 1 ? player.Name : "";
+            string status = player.Activity == PlayerActivity.Sleeping ? "Zzz" : player.Activity == PlayerActivity.Downed ? "Help!" : "";
+            actor.Pose(new Vector2(player.X * 16, (player.Y * 16) + 2), player.Facing, player.Moving, name, status, player.Id == playerId ? 1 : delta);
+            actor.Look(player.Activity == PlayerActivity.Downed, player.Invulnerable > 0 && (int)(clock * 12) % 2 == 0 ? new Color(1.6f, 0.7f, 0.7f) : Colors.White);
+        }
+
+        foreach (VillagerState villager in state.Villagers.Values.Where(villager => villager.Arrived && villager.Map == shownMap))
+        {
+            ActorSprite actor = Actor("villager:" + villager.Id, "char_" + villager.Id, seen);
+            bool near = MathF.Abs(villager.X - self.X) < 3 && MathF.Abs(villager.Y - self.Y) < 3;
+            actor.Pose(new Vector2(villager.X * 16, (villager.Y * 16) + 2), villager.Facing, villager.Moving, near && villager.Bubble.Length == 0 ? catalog.Villager(villager.Id)!.Name : "", villager.Bubble, delta);
+        }
+
+        foreach (string gone in actors.Keys.Where(id => !seen.Contains(id)).ToList())
+        {
+            actors[gone].QueueFree();
+            actors.Remove(gone);
+        }
+    }
+
+    private ActorSprite Actor(string id, string sprite, HashSet<string> seen)
+    {
+        seen.Add(id);
+
+        if (!actors.TryGetValue(id, out ActorSprite? actor))
+        {
+            actors[id] = actor = new ActorSprite(art, sprite);
+            sorted.AddChild(actor);
+        }
+
+        return actor;
+    }
+
+    private void DrawEnemies(GameState state)
+    {
+        HashSet<int> seen = [];
+
+        foreach (EnemyState enemy in state.Enemies.Where(enemy => enemy.Map == shownMap))
+        {
+            seen.Add(enemy.Id);
+            Rect2 region = art.Region("enemy_" + enemy.Kind);
+            Vector2 frame = new(region.Size.X / 2, region.Size.Y);
+
+            if (!enemies.TryGetValue(enemy.Id, out Sprite2D? node))
+            {
+                enemies[enemy.Id] = node = new Sprite2D { Texture = art.Sheet, RegionEnabled = true, Centered = false, Offset = new Vector2(-frame.X / 2, -frame.Y + 3) };
+                node.Position = new Vector2(enemy.X * 16, enemy.Y * 16);
+                sorted.AddChild(node);
+            }
+
+            node.Position = node.Position.Lerp(new Vector2(enemy.X * 16, enemy.Y * 16), 0.5f);
+            node.RegionRect = new Rect2(region.Position + new Vector2((int)((clock * 4) + enemy.Id) % 2 * frame.X, 0), frame);
+            node.Modulate = enemy.Hurt > 0 ? new Color(2, 0.8f, 0.8f) : Colors.White;
+        }
+
+        foreach (int gone in enemies.Keys.Where(id => !seen.Contains(id)).ToList())
+        {
+            enemies[gone].QueueFree();
+            enemies.Remove(gone);
+        }
+    }
+
+    private void DrawDrops(GameState state)
+    {
+        HashSet<int> seen = [];
+
+        foreach (DropState drop in state.Drops.Where(drop => drop.Map == shownMap))
+        {
+            seen.Add(drop.Id);
+
+            if (!drops.TryGetValue(drop.Id, out Sprite2D? node))
+            {
+                drops[drop.Id] = node = new Sprite2D { Texture = art.Get("item_" + drop.Item), Scale = new Vector2(0.7f, 0.7f) };
+                sorted.AddChild(node);
+            }
+
+            node.Position = new Vector2(drop.X * 16, drop.Y * 16);
+            node.Offset = new Vector2(0, -3 + MathF.Sin((clock * 4) + drop.Id));
+        }
+
+        foreach (int gone in drops.Keys.Where(id => !seen.Contains(id)).ToList())
+        {
+            drops[gone].QueueFree();
+            drops.Remove(gone);
+        }
+    }
+
+    // Held tools mid-swing and the floats of anglers.
+    private void DrawExtras(GameState state)
+    {
+        HashSet<string> seen = [];
+
+        foreach (PlayerState player in state.Players.Values.Where(player => player.Connected && player.Map == shownMap))
+        {
+            if (player.Activity == PlayerActivity.Swinging && player.Held is { } held)
+            {
+                Sprite2D tool = Extra("swing:" + player.Id, "item_" + held, seen);
+                (float x, float y) = player.Facing switch { Direction.Left => (-11f, -8f), Direction.Right => (11f, -8f), Direction.Up => (4f, -20f), _ => (4f, 1f) };
+                float turn = (1 - Math.Clamp(player.ActivitySeconds / 0.32f, 0, 1)) * 1.8f;
+                tool.Position = new Vector2((player.X * 16) + x, (player.Y * 16) + y);
+                tool.Rotation = player.Facing == Direction.Left ? 0.6f - turn : turn - 0.6f;
+                tool.FlipH = player.Facing == Direction.Left;
+            }
+            else if (player.Activity is PlayerActivity.Casting or PlayerActivity.Reeling)
+            {
+                Sprite2D bobber = Extra("bobber:" + player.Id, "bobber", seen);
+                bool biting = player.Activity == PlayerActivity.Reeling;
+                bobber.Position = new Vector2((player.Bobber.X * 16) + 8, (player.Bobber.Y * 16) + 8 + MathF.Sin(clock * (biting ? 18 : 3)));
+            }
+        }
+
+        foreach (string gone in extras.Keys.Where(id => !seen.Contains(id)).ToList())
+        {
+            extras[gone].QueueFree();
+            extras.Remove(gone);
+        }
+    }
+
+    private Sprite2D Extra(string id, string sprite, HashSet<string> seen)
+    {
+        seen.Add(id);
+
+        if (!extras.TryGetValue(id, out Sprite2D? node))
+        {
+            extras[id] = node = new Sprite2D { ZIndex = 2 };
+            sorted.AddChild(node);
+        }
+
+        node.Texture = art.Get(sprite);
+        return node;
+    }
+
+    private void Frame(MapState map, PlayerState self)
+    {
+        Vector2 view = GetViewportRect().Size;
+        Vector2 size = new(map.Width * 16, map.Height * 16);
+        Vector2 wanted = new(self.X * 16, (self.Y * 16) - 8);
+        camera.Position = new Vector2(
+            size.X <= view.X ? size.X / 2 : Math.Clamp(wanted.X, view.X / 2, size.X - (view.X / 2)),
+            size.Y <= view.Y ? size.Y / 2 : Math.Clamp(wanted.Y, view.Y / 2, size.Y - (view.Y / 2))).Round();
+    }
+
+    private void Shade(GameState state, MapState map)
+    {
+        float hour = state.Minutes / 60;
+        Color color;
+
+        if (map.IsIndoors)
+        {
+            color = map.Id.StartsWith("mine", StringComparison.Ordinal) ? new Color(0.62f, 0.58f, 0.74f) : new Color(1, 0.95f, 0.87f);
+        }
+        else
+        {
+            color = hour < 17 ? Colors.White
+                : hour < 19 ? Colors.White.Lerp(new Color(1, 0.76f, 0.56f), (hour - 17) / 2)
+                : hour < 21 ? new Color(1, 0.76f, 0.56f).Lerp(new Color(0.42f, 0.46f, 0.72f), (hour - 19) / 2)
+                : new Color(0.42f, 0.46f, 0.72f);
+
+            if (state.World.Weather is Weather.Rain or Weather.Storm)
+            {
+                color *= new Color(0.72f, 0.76f, 0.9f);
+            }
+        }
+
+        light.Color = color;
+
+        // Lamps only show once the day dims.
+        float dark = 1 - color.Luminance;
+        lamps.RemoveAll(lamp => !IsInstanceValid(lamp));
+
+        foreach (PointLight2D lamp in lamps)
+        {
+            lamp.Energy = Math.Clamp(dark * 1.8f, 0, 0.9f);
+        }
+    }
+}

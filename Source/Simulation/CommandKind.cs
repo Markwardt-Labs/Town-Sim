@@ -1,0 +1,68 @@
+namespace Markwardt.TownSim;
+
+/// <summary>What a player asks the host to do.</summary>
+internal enum CommandKind
+{
+    /// <summary>Walk in a direction (X, Y), or stop.</summary>
+    Move,
+
+    /// <summary>Use the held item on a tile (X, Y).</summary>
+    Use,
+
+    /// <summary>Interact with a tile (X, Y).</summary>
+    Interact,
+
+    /// <summary>Hold the slot in Number.</summary>
+    Select,
+
+    /// <summary>Swap the slots in Number and Other.</summary>
+    Swap,
+
+    /// <summary>Throw away the slot in Number.</summary>
+    Trash,
+
+    /// <summary>Eat the slot in Number.</summary>
+    Eat,
+
+    /// <summary>Craft the item in Text.</summary>
+    Craft,
+
+    /// <summary>Buy the item in Text from the villager in Target.</summary>
+    Buy,
+
+    /// <summary>Sell Other of the slot in Number.</summary>
+    Sell,
+
+    /// <summary>Upgrade the tool in the slot in Number.</summary>
+    Upgrade,
+
+    /// <summary>Build the project in Text.</summary>
+    Build,
+
+    /// <summary>Answer the villager with Text.</summary>
+    Reply,
+
+    /// <summary>End the talk.</summary>
+    EndTalk,
+
+    /// <summary>Report the catch: Number is 1 when the fish was landed.</summary>
+    FishDone,
+
+    /// <summary>Say whether a menu is open: Number is 1 when it is.</summary>
+    Menu,
+
+    /// <summary>Say Text to the other players.</summary>
+    Chat,
+
+    /// <summary>Fill the request with the identifier in Number.</summary>
+    Fulfill,
+
+    /// <summary>Mark the mail as read and take what came with it.</summary>
+    ReadMail,
+
+    /// <summary>Take slot Number of the chest at (X, Y).</summary>
+    ChestTake,
+
+    /// <summary>Put inventory slot Number into the chest at (X, Y).</summary>
+    ChestPut,
+}

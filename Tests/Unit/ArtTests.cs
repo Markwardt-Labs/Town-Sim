@@ -1,0 +1,105 @@
+namespace Markwardt.TownSim;
+
+/// <summary>Tests that every sprite the code can ask for is on the sheet.</summary>
+internal sealed class ArtTests(Node testScene) : TestClass(testScene)
+{
+    private readonly TestServices services = new();
+    private IArt art = null!;
+
+    /// <summary>Loads the sheet.</summary>
+    /// <returns>A task for the loading.</returns>
+    [SetupAll]
+    public async Task Load()
+        => art = (await TestScreens.Load()).Art;
+
+    /// <summary>Every item has an icon.</summary>
+    [Test]
+    public void EveryItemHasAnIcon()
+        => Have(services.Catalog.Items.Keys.Select(item => "item_" + item));
+
+    /// <summary>Every crop has its four stages.</summary>
+    [Test]
+    public void EveryCropHasItsStages()
+        => Have(services.Catalog.Crops.Keys.SelectMany(crop => Enumerable.Range(0, 4).Select(stage => $"crop_{crop}_{stage}")));
+
+    /// <summary>Every ground tile, shore and soil exists.</summary>
+    [Test]
+    public void EveryGroundTileExists()
+        => Have(["grass0", "grass1", "grass2", "grass3", "grass_flowers", "snow0", "snow1", "dirt", "path", "sand", "water0", "water1", "stone_floor", "wood_floor",
+            "rug", "wall", "cave_floor0", "cave_floor1", "cave_wall", "bridge", "shore_n", "shore_e", "shore_s", "shore_w", "tilled", "tilled_wet", "ladder_up", "ladder_down", "path_stone"]);
+
+    /// <summary>Every object the generator, director and players can put on a map has a picture.</summary>
+    [Test]
+    public void EveryObjectHasAPicture()
+    {
+        List<MapState> maps = [services.Generator.Settlement(1), services.Generator.Forest(1), services.Generator.River(1), services.Generator.Ruins(1)];
+        maps.AddRange(Enumerable.Range(1, 12).Select(floor => services.Generator.Mine(floor, floor)));
+        maps.AddRange(Enumerable.Range(0, 4).SelectMany(tier => (MapState[])[services.Generator.Interior("home", tier, default), services.Generator.Interior("house_finn", tier, default)]));
+        IEnumerable<string> onMaps = maps.SelectMany(map => map.Objects.Values)
+            .Where(found => found.Kind != ObjectKind.Obstacle)
+            .Select(found => found.Kind == ObjectKind.Forage ? "item_" + found.Item : found.Item);
+        IEnumerable<string> placeable = services.Catalog.Items.Values.Where(item => item.Kind == ItemKind.Placeable).Select(item => item.Id);
+
+        Have(onMaps.Concat(placeable).Concat(["tree_oak", "tree_pine", "tree_oak_fall", "tree_snow", "sapling", "stump", "bush", "bush_berry", "rock", "weed", "ore_copper", "ore_iron", "ore_gold", "ore_crystal", "chest", "ladder_down"]));
+        Have(services.Catalog.Obstacles.Select(obstacle => obstacle.Id == "bridge" ? "bridge_broken" : "obstacle_" + obstacle.Id));
+    }
+
+    /// <summary>Every building at every tier exists.</summary>
+    [Test]
+    public void EveryBuildingExistsAtEveryTier()
+        => Have(services.Catalog.Villagers.Select(villager => "house_" + villager.Id).Append("house_player")
+            .SelectMany(house => Enumerable.Range(0, 4).Select(tier => services.Generator.House("x", house, tier, default).Sprite))
+            .Concat(["well", "tavern", "market_stall"]));
+
+    /// <summary>Villagers and players have walk sheets of four frames by four directions, and portraits.</summary>
+    [Test]
+    public void EveryCharacterHasASheetAndPortrait()
+    {
+        List<string> who = [.. services.Catalog.Villagers.Select(villager => villager.Id).Concat(Enumerable.Range(0, 4).Select(look => "player" + look))];
+
+        Have(who.Select(id => "char_" + id));
+        Have(who.Select(id => "portrait_" + id));
+        who.ShouldAllBe(id => art.Region("char_" + id).Size == new Vector2(64, 96));
+    }
+
+    /// <summary>Every enemy has two frames.</summary>
+    [Test]
+    public void EveryEnemyExists()
+    {
+        Have(services.Catalog.Enemies.Keys.Select(enemy => "enemy_" + enemy));
+        services.Catalog.Enemies.Keys.ShouldAllBe(enemy => art.Region("enemy_" + enemy).Size.X % 2 == 0);
+    }
+
+    /// <summary>The cursor, effects and other small things exist, every region lies on the sheet, and unknown names fall back.</summary>
+    [Test]
+    public void EverythingElseExists()
+    {
+        Have(["cursor", "shadow", "bobber", "heart", "fx_slash", "fx_hit", "fx_leaf", "fx_chip", "mailbox", "quest_board", "shipping_bin", "campfire", "bed", "shelf", "table", "chair", "fireplace", "barrel", "flower_pot", "crate"]);
+
+        using Godot.FileAccess file = Godot.FileAccess.Open("res://Assets/Atlas.json", Godot.FileAccess.ModeFlags.Read);
+        Rect2 sheet = new(Vector2.Zero, art.Sheet.GetSize());
+
+        foreach (string name in JsonSerializer.Deserialize<Dictionary<string, float[]>>(file.GetAsText())!.Keys)
+        {
+            sheet.Encloses(art.Region(name)).ShouldBeTrue(name);
+        }
+
+        art.Has("unicorn").ShouldBeFalse();
+        art.Region("unicorn").ShouldBe(art.Region("cursor"));
+        art.Get("cursor").ShouldBeSameAs(art.Get("cursor"));
+    }
+
+    /// <summary>The art cannot be used before it is loaded, and loading twice is harmless.</summary>
+    [Test]
+    public async Task TheSheetIsLoadedOnce()
+    {
+        Art fresh = new(new FileAsset<Texture2D>("res://Assets/Atlas.png"), new FileAsset<Json>("res://Assets/Atlas.json"));
+        Should.Throw<InvalidOperationException>(() => fresh.Sheet);
+        await fresh.Load();
+        await fresh.Load();
+        fresh.Sheet.ShouldNotBeNull();
+    }
+
+    private void Have(IEnumerable<string> names)
+        => names.Distinct().Where(name => !art.Has(name)).ShouldBeEmpty();
+}

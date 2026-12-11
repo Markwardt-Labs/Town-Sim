@@ -1,0 +1,44 @@
+namespace Markwardt.TownSim;
+
+/// <summary>What a tile is made of.</summary>
+internal enum Ground : byte
+{
+    /// <summary>Grass, which can be tilled.</summary>
+    Grass,
+
+    /// <summary>Bare dirt, which can be tilled.</summary>
+    Dirt,
+
+    /// <summary>A trodden path.</summary>
+    Path,
+
+    /// <summary>Sand.</summary>
+    Sand,
+
+    /// <summary>Water, which blocks the way and holds fish.</summary>
+    Water,
+
+    /// <summary>A stone floor.</summary>
+    Stone,
+
+    /// <summary>A wooden floor.</summary>
+    Floor,
+
+    /// <summary>A rug.</summary>
+    Rug,
+
+    /// <summary>An interior wall, which blocks the way.</summary>
+    Wall,
+
+    /// <summary>The dark outside a room, which blocks the way.</summary>
+    Void,
+
+    /// <summary>Cave floor.</summary>
+    Cave,
+
+    /// <summary>Cave rock, which blocks the way.</summary>
+    CaveWall,
+
+    /// <summary>Bridge planks.</summary>
+    Bridge,
+}

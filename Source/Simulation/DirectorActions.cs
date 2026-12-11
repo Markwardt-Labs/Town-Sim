@@ -1,0 +1,326 @@
+namespace Markwardt.TownSim;
+
+/// <summary>
+/// Everything the storyteller, AI or not, may change in the world. Each action checks and limits what it is given
+/// and answers with what happened, so a poor choice by the AI can never break a game.
+/// </summary>
+internal interface IDirectorActions
+{
+    /// <summary>Sets a villager's plan for the day.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="villager">The villager.</param>
+    /// <param name="plan">The entries.</param>
+    /// <returns>What happened.</returns>
+    string SetSchedule(ISimContext context, string villager, IReadOnlyList<ScheduleEntry> plan);
+
+    /// <summary>Sets tomorrow's weather.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="weather">The weather.</param>
+    /// <returns>What happened.</returns>
+    string SetForecast(ISimContext context, Weather weather);
+
+    /// <summary>Shows a piece of news to everyone.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="text">The news.</param>
+    /// <returns>What happened.</returns>
+    string Announce(ISimContext context, string text);
+
+    /// <summary>Puts a letter in the mailbox.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="from">The writer.</param>
+    /// <param name="text">The words.</param>
+    /// <param name="gift">An enclosed item, or null.</param>
+    /// <returns>What happened.</returns>
+    string SendLetter(ISimContext context, string from, string text, string? gift);
+
+    /// <summary>Pins a villager's request to the board.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="villager">Who asks.</param>
+    /// <param name="item">What for.</param>
+    /// <param name="count">How many.</param>
+    /// <param name="text">The words.</param>
+    /// <returns>What happened.</returns>
+    string PostRequest(ISimContext context, string villager, string item, int count, string text);
+
+    /// <summary>Makes something happen out in the world.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="kind">"monsters", "treasure", "forage" or "meteor".</param>
+    /// <param name="map">The map.</param>
+    /// <param name="count">How much.</param>
+    /// <param name="text">The news players see.</param>
+    /// <returns>What happened.</returns>
+    string Encounter(ISimContext context, string kind, string map, int count, string text);
+
+    /// <summary>Declares a festival for the evening.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="name">The name.</param>
+    /// <param name="text">The invitation.</param>
+    /// <returns>What happened.</returns>
+    string Festival(ISimContext context, string name, string text);
+
+    /// <summary>Moves in an eligible villager today.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="villager">The villager.</param>
+    /// <returns>What happened.</returns>
+    string Welcome(ISimContext context, string villager);
+
+    /// <summary>Makes a villager say something aloud.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="villager">The villager.</param>
+    /// <param name="text">The words.</param>
+    /// <returns>What happened.</returns>
+    string Say(ISimContext context, string villager, string text);
+
+    /// <summary>Writes a story note in the journal.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="note">The note.</param>
+    /// <returns>What happened.</returns>
+    string Remember(ISimContext context, string note);
+
+    /// <summary>Forgets the limits counted for the day that ended.</summary>
+    void NewDay();
+}
+
+/// <inheritdoc />
+internal sealed class DirectorActions(ISettlement settlement, ICombat combat) : IDirectorActions
+{
+    private int letters;
+    private int encounters;
+    private int announcements;
+
+    /// <inheritdoc />
+    public void NewDay()
+        => letters = encounters = announcements = 0;
+
+    /// <inheritdoc />
+    public string SetSchedule(ISimContext context, string villager, IReadOnlyList<ScheduleEntry> plan)
+    {
+        if (!Lives(context, villager, out VillagerState? state))
+        {
+            return "No such villager lives here.";
+        }
+
+        string[] places = ["home", "work", "plaza", "pond", "farm", "tavern", "well", "market", "board", "forest_edge", "mine_entrance", "river_path", "ruins_gate", "player_home"];
+        List<ScheduleEntry> valid = [.. plan.Where(entry => places.Contains(entry.Place) && entry.Minute is >= 360 and <= 1560).OrderBy(entry => entry.Minute).Take(10)];
+
+        if (valid.Count == 0)
+        {
+            return "No entry was valid. Places: " + string.Join(", ", places);
+        }
+
+        foreach (ScheduleEntry entry in valid)
+        {
+            entry.Activity = Trim(entry.Activity, 60);
+        }
+
+        // Keep the villager where the current plan has them until the first new entry starts.
+        if (valid[0].Minute > context.State.Minutes && state.Schedule.LastOrDefault(entry => entry.Minute <= context.State.Minutes) is { } current)
+        {
+            valid.Insert(0, current);
+        }
+
+        state.Schedule = valid;
+        return $"Planned {valid.Count} entries.";
+    }
+
+    /// <inheritdoc />
+    public string SetForecast(ISimContext context, Weather weather)
+    {
+        bool winter = (Season)(context.State.World.Day / 28 % 4) == Season.Winter;
+
+        if (winter ? weather is Weather.Rain or Weather.Storm : weather == Weather.Snow)
+        {
+            return "That weather does not happen in that season.";
+        }
+
+        context.State.World.Forecast = weather;
+        return $"Tomorrow will be {weather}.";
+    }
+
+    /// <inheritdoc />
+    public string Announce(ISimContext context, string text)
+    {
+        if (text.Trim().Length == 0 || announcements >= 4)
+        {
+            return "Not announced: empty, or too many today.";
+        }
+
+        announcements++;
+        context.Announce(Trim(text, 160));
+        return "Announced.";
+    }
+
+    /// <inheritdoc />
+    public string SendLetter(ISimContext context, string from, string text, string? gift)
+    {
+        if (text.Trim().Length == 0 || letters >= 3)
+        {
+            return "Not sent: empty, or enough letters today.";
+        }
+
+        bool allowed = gift is { Length: > 0 } && context.Catalog.Items.TryGetValue(gift, out ItemInfo? info) && info.Kind != ItemKind.Tool && info.Price is > 0 and <= 160;
+        letters++;
+        context.State.World.Letters.Add(new Letter { Id = context.State.World.NextId++, From = Trim(from, 30), Text = Trim(text, 500), Gift = allowed ? gift : null, Day = context.State.World.Day });
+        context.Toast(null, "You have mail.");
+        return gift is { Length: > 0 } && !allowed ? "Sent without the gift, which is too valuable or unknown." : "Sent.";
+    }
+
+    /// <inheritdoc />
+    public string PostRequest(ISimContext context, string villager, string item, int count, string text)
+    {
+        if (!Lives(context, villager, out _))
+        {
+            return "No such villager lives here.";
+        }
+
+        if (!context.Catalog.Items.TryGetValue(item, out ItemInfo? info) || info.Price <= 0 || info.Kind == ItemKind.Tool)
+        {
+            return "That item cannot be requested.";
+        }
+
+        if (context.State.World.Requests.Count >= 4 || context.State.World.Requests.Any(request => request.Villager == villager))
+        {
+            return "The board is full, or they already have a request up.";
+        }
+
+        int wanted = Math.Clamp(count, 1, info.Price > 100 ? 2 : 15);
+        context.State.World.Requests.Add(new RequestState
+        {
+            Id = context.State.World.NextId++,
+            Villager = villager,
+            Item = item,
+            Count = wanted,
+            Reward = Math.Max(60, info.Price * wanted * 2),
+            Text = Trim(text, 200),
+            LastDay = context.State.World.Day + 5,
+        });
+        context.Toast(null, $"{context.Catalog.Villager(villager)!.Name} posted a request on the board.");
+        return "Posted.";
+    }
+
+    /// <inheritdoc />
+    public string Encounter(ISimContext context, string kind, string map, int count, string text)
+    {
+        if (encounters >= 3)
+        {
+            return "Enough has happened today.";
+        }
+
+        if (!context.State.Maps.TryGetValue(map, out MapState? area) || area.IsIndoors && !map.StartsWith("mine", StringComparison.Ordinal))
+        {
+            return "Unknown outdoor map. Use settlement, forest, river or ruins.";
+        }
+
+        int amount = Math.Clamp(count, 1, 5);
+
+        switch (kind)
+        {
+            case "monsters" when map != "settlement" || context.State.Minutes >= 1140:
+                combat.Scatter(context, map == "ruins" ? "wisp" : map == "forest" && amount > 2 ? "boar" : "slime", area, amount);
+                break;
+            case "monsters":
+                return "Monsters only come to the settlement after 19:00.";
+            case "treasure":
+                Place(context, area, 1, () => new MapObject { Kind = ObjectKind.Treasure, Item = "chest", Health = 1 });
+                break;
+            case "forage":
+                string[] finds = ["daffodil", "wild_mushroom", "blackberry", "mint_herb"];
+                Place(context, area, amount * 2, () => new MapObject { Kind = ObjectKind.Forage, Item = finds[context.Random.Next(finds.Length)], Health = 1 });
+                break;
+            case "meteor":
+                Place(context, area, amount, () => new MapObject { Kind = ObjectKind.Ore, Item = context.Random.Next(3) == 0 ? "ore_crystal" : "ore_iron", Health = 4 });
+                break;
+            default:
+                return "Unknown kind. Use monsters, treasure, forage or meteor.";
+        }
+
+        encounters++;
+
+        if (text.Trim().Length > 0)
+        {
+            context.Announce(Trim(text, 160));
+        }
+
+        return "It happened.";
+    }
+
+    /// <inheritdoc />
+    public string Festival(ISimContext context, string name, string text)
+    {
+        if (context.State.World.Festival.Length > 0 || name.Trim().Length == 0)
+        {
+            return "There is already a festival today, or it has no name.";
+        }
+
+        if (context.State.Villagers.Values.Count(villager => villager.Arrived) < 2 || context.State.Minutes >= 1020)
+        {
+            return "A festival needs at least two villagers and must be declared before 17:00.";
+        }
+
+        context.State.World.Festival = Trim(name, 40);
+        string place = context.State.World.Projects.Contains("tavern") ? "tavern" : "plaza";
+
+        foreach (VillagerState villager in context.State.Villagers.Values)
+        {
+            villager.Schedule.RemoveAll(entry => entry.Minute >= 1020 && entry.Minute < 1320);
+            villager.Schedule.Add(new ScheduleEntry { Minute = 1020, Place = place, Activity = "celebrating " + context.State.World.Festival });
+            villager.Schedule.Add(new ScheduleEntry { Minute = 1320, Place = "home", Activity = "heading home" });
+            villager.Schedule.Sort((first, second) => first.Minute.CompareTo(second.Minute));
+        }
+
+        foreach (PlayerState player in context.Active)
+        {
+            player.Energy = Math.Min(player.MaxEnergy, player.Energy + 60);
+        }
+
+        context.Announce($"{context.State.World.Festival}: {Trim(text, 140)}");
+        return $"Declared. Everyone gathers at the {place} at 17:00.";
+    }
+
+    /// <inheritdoc />
+    public string Welcome(ISimContext context, string villager)
+        => context.State.Villagers.Values.Any(state => state.Arrived && state.ArrivalDay == context.State.World.Day)
+            ? "Someone already arrived today."
+            : settlement.Welcome(context, villager) ? "They have arrived." : "They are not eligible yet, or already live here.";
+
+    /// <inheritdoc />
+    public string Say(ISimContext context, string villager, string text)
+    {
+        if (!Lives(context, villager, out VillagerState? state))
+        {
+            return "No such villager lives here.";
+        }
+
+        state.Bubble = Trim(text, 70);
+        state.BubbleSeconds = 8;
+        return "Said.";
+    }
+
+    /// <inheritdoc />
+    public string Remember(ISimContext context, string note)
+    {
+        context.State.World.Record(Trim(note, 200));
+        return "Noted.";
+    }
+
+    private bool Lives(ISimContext context, string villager, [NotNullWhen(true)] out VillagerState? state)
+        => context.State.Villagers.TryGetValue(villager, out state) && state.Arrived;
+
+    private string Trim(string text, int length)
+        => text.Trim().Length > length ? text.Trim()[..length] : text.Trim();
+
+    private void Place(ISimContext context, MapState map, int count, Func<MapObject> make)
+    {
+        for (int attempt = 0; attempt < count * 40 && count > 0; attempt++)
+        {
+            Cell cell = new(context.Random.Next(2, map.Width - 2), context.Random.Next(2, map.Height - 2));
+
+            if (map.GroundAt(cell) == Ground.Grass && map.ObjectAt(cell) is null && map.SoilAt(cell) is null && map.BuildingAt(cell) is null)
+            {
+                map.Objects[map.Index(cell)] = make();
+                context.Touch(map, cell);
+                count--;
+            }
+        }
+    }
+}

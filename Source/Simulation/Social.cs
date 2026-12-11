@@ -1,0 +1,189 @@
+namespace Markwardt.TownSim;
+
+/// <summary>Talk, gifts, friendship and courtship between players and villagers.</summary>
+internal interface ISocial
+{
+    /// <summary>Starts a talk.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="player">The player.</param>
+    /// <param name="villager">The villager.</param>
+    void Talk(ISimContext context, PlayerState player, string villager);
+
+    /// <summary>Answers the villager.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="player">The player.</param>
+    /// <param name="said">The words.</param>
+    void Reply(ISimContext context, PlayerState player, string said);
+
+    /// <summary>Hands the held item over.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="player">The player.</param>
+    /// <param name="villager">The villager.</param>
+    /// <returns>False when the item is not something to give, so the player talks instead.</returns>
+    bool Give(ISimContext context, PlayerState player, string villager);
+
+    /// <summary>Puts a villager's answer into the talk waiting for it.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="request">What was asked.</param>
+    /// <param name="reply">The answer.</param>
+    void Deliver(ISimContext context, TalkRequest request, DialogueReply reply);
+
+    /// <summary>Changes a friendship, kept between nothing and ten hearts.</summary>
+    /// <param name="player">The player.</param>
+    /// <param name="villager">The villager.</param>
+    /// <param name="points">The change.</param>
+    void Befriend(PlayerState player, string villager, int points);
+}
+
+/// <inheritdoc />
+internal sealed class Social : ISocial
+{
+    /// <inheritdoc />
+    public void Talk(ISimContext context, PlayerState player, string villager)
+    {
+        VillagerState state = context.State.Villagers[villager];
+        Relationship bond = player.Relationship(villager);
+        state.Facing = player.Facing switch { Direction.Left => Direction.Right, Direction.Right => Direction.Left, Direction.Up => Direction.Down, _ => Direction.Up };
+
+        if (!bond.TalkedToday)
+        {
+            bond.TalkedToday = true;
+            Befriend(player, villager, context.State.World.Festival.Length > 0 ? 50 : 20);
+        }
+
+        player.Conversation = new Conversation { Villager = villager };
+        Ask(context, player, "", null);
+    }
+
+    /// <inheritdoc />
+    public void Reply(ISimContext context, PlayerState player, string said)
+    {
+        if (player.Conversation is { Thinking: false } && said.Trim().Length > 0)
+        {
+            Ask(context, player, said.Trim()[..Math.Min(said.Trim().Length, 200)], null);
+        }
+    }
+
+    /// <inheritdoc />
+    public bool Give(ISimContext context, PlayerState player, string villager)
+    {
+        if (player.Held is not { } item || context.Catalog.Items[item].Kind is ItemKind.Tool or ItemKind.Seed or ItemKind.Placeable)
+        {
+            return false;
+        }
+
+        VillagerState state = context.State.Villagers[villager];
+        VillagerInfo info = context.Catalog.Villager(villager)!;
+        Relationship bond = player.Relationship(villager);
+
+        if (item == "bouquet")
+        {
+            if (state.Partner is not null && state.Partner != player.Id)
+            {
+                context.Toast(player.Id, $"{info.Name}'s heart is already spoken for.");
+            }
+            else if (bond.Status != RelationshipStatus.None || bond.Hearts < 8)
+            {
+                context.Toast(player.Id, bond.Status != RelationshipStatus.None ? "You are already courting." : $"{info.Name} is not ready for that yet (8 hearts).");
+            }
+            else
+            {
+                bond.Status = RelationshipStatus.Dating;
+                state.Partner = player.Id;
+                Hand(context, player, state, item);
+                context.Announce($"{player.Name} and {info.Name} are now courting!");
+            }
+
+            return true;
+        }
+
+        if (item == "lantern_pendant")
+        {
+            bool married = context.State.Villagers.Values.Any(other => other.Partner == player.Id && player.Relationship(other.Id).Status == RelationshipStatus.Married);
+
+            if (bond.Status != RelationshipStatus.Dating || bond.Hearts < 10 || context.State.World.HomeTier < 1 || married)
+            {
+                context.Toast(player.Id, married ? "You are already married." : $"A proposal needs courtship, 10 hearts and at least a cabin.");
+            }
+            else
+            {
+                bond.Status = RelationshipStatus.Married;
+                Hand(context, player, state, item);
+                context.Announce($"{player.Name} and {info.Name} are married! Congratulations!");
+            }
+
+            return true;
+        }
+
+        if (bond.GiftedToday || bond.GiftsThisWeek >= 2)
+        {
+            return false;
+        }
+
+        bond.GiftedToday = true;
+        bond.GiftsThisWeek++;
+        Befriend(player, villager, info.Loved.Contains(item) ? 80 : info.Liked.Contains(item) ? 45 : info.Disliked.Contains(item) ? -30 : 20);
+        Hand(context, player, state, item);
+        return true;
+    }
+
+    /// <inheritdoc />
+    public void Deliver(ISimContext context, TalkRequest request, DialogueReply reply)
+    {
+        if (!context.State.Players.TryGetValue(request.Player, out PlayerState? player) || player.Conversation is not { } talk || talk.Ticket != request.Ticket)
+        {
+            return;
+        }
+
+        VillagerState state = context.State.Villagers[request.Villager];
+        talk.Line = reply.Line.Length > 400 ? reply.Line[..400] : reply.Line;
+        talk.Choices = [.. reply.Choices.Where(choice => choice.Length > 0).Take(3).Select(choice => choice.Length > 80 ? choice[..80] : choice)];
+        talk.Thinking = false;
+
+        // Only the first few exchanges move the friendship, so chatting cannot be farmed.
+        if (talk.Turns is > 1 and <= 4)
+        {
+            Befriend(player, request.Villager, Math.Clamp(reply.Affinity, -10, 15));
+        }
+
+        if (reply.Mood.Length > 0)
+        {
+            state.Mood = reply.Mood.Length > 24 ? reply.Mood[..24] : reply.Mood;
+        }
+
+        if (reply.Memory.Length > 0)
+        {
+            state.Memories.Add($"Day {context.State.World.Day}: {(reply.Memory.Length > 160 ? reply.Memory[..160] : reply.Memory)}");
+
+            if (state.Memories.Count > 14)
+            {
+                state.Memories.RemoveAt(0);
+            }
+        }
+    }
+
+    /// <inheritdoc />
+    public void Befriend(PlayerState player, string villager, int points)
+    {
+        Relationship bond = player.Relationship(villager);
+        bond.Points = Math.Clamp(bond.Points + points, 0, 2500);
+    }
+
+    private void Hand(ISimContext context, PlayerState player, VillagerState state, string item)
+    {
+        player.Inventory.Remove(item);
+        context.Sound("gift", player.Map, player.X, player.Y);
+        context.Effect("heart", player.Map, state.X, state.Y - 1.4f);
+        player.Conversation = new Conversation { Villager = state.Id };
+        Ask(context, player, "", item);
+    }
+
+    private void Ask(ISimContext context, PlayerState player, string said, string? gift)
+    {
+        Conversation talk = player.Conversation!;
+        talk.Thinking = true;
+        talk.Turns++;
+        talk.Ticket = context.State.World.NextId++;
+        context.Talks.Add(new TalkRequest { Player = player.Id, Villager = talk.Villager, Said = said, Gift = gift, Ticket = talk.Ticket });
+    }
+}

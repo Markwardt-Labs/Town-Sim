@@ -1,0 +1,35 @@
+namespace Markwardt.TownSim;
+
+/// <summary>Where a player or villager is right now.</summary>
+internal sealed record Mover
+{
+    /// <summary>Gets who.</summary>
+    public required string Id { get; init; }
+
+    /// <summary>Gets the map.</summary>
+    public required string Map { get; init; }
+
+    /// <summary>Gets the column.</summary>
+    public float X { get; init; }
+
+    /// <summary>Gets the row.</summary>
+    public float Y { get; init; }
+
+    /// <summary>Gets the way they face.</summary>
+    public Direction Facing { get; init; }
+
+    /// <summary>Gets whether they are walking.</summary>
+    public bool Moving { get; init; }
+
+    /// <summary>Gets a player's activity.</summary>
+    public PlayerActivity Activity { get; init; }
+
+    /// <summary>Gets the seconds left of it.</summary>
+    public float Seconds { get; init; }
+
+    /// <summary>Gets a player's health.</summary>
+    public int Health { get; init; }
+
+    /// <summary>Gets a player's energy.</summary>
+    public int Energy { get; init; }
+}

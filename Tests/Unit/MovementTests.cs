@@ -1,0 +1,116 @@
+namespace Markwardt.TownSim;
+
+/// <summary>Tests of walking and way finding.</summary>
+internal sealed class MovementTests(Node testScene) : TestClass(testScene)
+{
+    private readonly Movement movement = new();
+    private readonly Pathfinder pathfinder = new();
+    private MapState map = null!;
+
+    /// <summary>Makes an open field.</summary>
+    [Setup]
+    public void Setup()
+        => map = new MapState { Id = "test", Width = 10, Height = 10, Tiles = new byte[100] };
+
+    /// <summary>Open ground is walked freely, water and walls are not.</summary>
+    [Test]
+    public void BlockedTilesStopMovement()
+    {
+        movement.Move(map, 4.5f, 4.5f, 0.5f, 0).ShouldBe((5f, 4.5f));
+
+        foreach (Ground ground in (Ground[])[Ground.Water, Ground.Wall, Ground.Void, Ground.CaveWall])
+        {
+            map.SetGround(new Cell(6, 4), ground);
+            movement.Move(map, 5.5f, 4.5f, 0.5f, 0).ShouldBe((5.5f, 4.5f), ground.ToString());
+        }
+    }
+
+    /// <summary>Walking diagonally into a wall slides along it.</summary>
+    [Test]
+    public void MovementSlidesAlongWhatBlocksOneAxis()
+    {
+        for (int y = 0; y < 10; y++)
+        {
+            map.SetGround(new Cell(6, y), Ground.Water);
+        }
+
+        (float x, float y2) = movement.Move(map, 5.6f, 4.5f, 0.3f, 0.3f);
+
+        x.ShouldBe(5.6f);
+        y2.ShouldBe(4.8f, 0.001f);
+    }
+
+    /// <summary>A character something grew on top of can still walk off, but not off the map.</summary>
+    [Test]
+    public void TheStuckCanWalkOut()
+    {
+        map.Objects[map.Index(new Cell(4, 4))] = new MapObject { Kind = ObjectKind.Rock };
+
+        movement.Fits(map, 4.5f, 4.6f).ShouldBeFalse();
+        movement.Move(map, 4.5f, 4.6f, 0.4f, 0.4f).ShouldBe((4.9f, 5f));
+
+        map.Objects[map.Index(new Cell(0, 0))] = new MapObject { Kind = ObjectKind.Rock };
+        movement.Move(map, 0.5f, 0.6f, -1, -1).ShouldBe((0.5f, 0.6f));
+    }
+
+    /// <summary>Small things on the ground do not block, others do.</summary>
+    [Test]
+    public void OnlyBulkyObjectsBlock()
+    {
+        Cell cell = new(2, 2);
+
+        foreach (ObjectKind kind in Enum.GetValues<ObjectKind>())
+        {
+            map.Objects[map.Index(cell)] = new MapObject { Kind = kind, Item = "x" };
+            map.IsBlocked(cell).ShouldBe(kind is not (ObjectKind.Weed or ObjectKind.Forage or ObjectKind.Sapling or ObjectKind.LadderDown), kind.ToString());
+        }
+
+        map.Objects[map.Index(cell)] = new MapObject { Kind = ObjectKind.Placed, Item = "torch" };
+        map.IsBlocked(cell).ShouldBeFalse();
+        map.Buildings.Add(new BuildingState { X = 2, Y = 2, Width = 1, Height = 1 });
+        map.IsBlocked(cell).ShouldBeTrue();
+        map.BuildingAt(cell).ShouldNotBeNull();
+        map.ObjectAt(new Cell(-1, 0)).ShouldBeNull();
+        map.GroundAt(new Cell(50, 0)).ShouldBe(Ground.Void);
+        map.CellAt(map.Index(new Cell(3, 7))).ShouldBe(new Cell(3, 7));
+    }
+
+    /// <summary>The way found is the shortest one around a wall.</summary>
+    [Test]
+    public void PathsGoAroundWalls()
+    {
+        for (int y = 0; y < 9; y++)
+        {
+            map.SetGround(new Cell(5, y), Ground.Wall);
+        }
+
+        List<Cell> path = pathfinder.Find(map, new Cell(3, 0), new Cell(7, 0));
+
+        path.Count.ShouldBe(22);
+        path[^1].ShouldBe(new Cell(7, 0));
+        path.ShouldNotContain(cell => map.IsBlocked(cell));
+        Cell previous = new(3, 0);
+
+        foreach (Cell step in path)
+        {
+            (Math.Abs(step.X - previous.X) + Math.Abs(step.Y - previous.Y)).ShouldBe(1);
+            previous = step;
+        }
+    }
+
+    /// <summary>With no way there is no path, and a blocked goal itself can still be walked to.</summary>
+    [Test]
+    public void PathsEndWhereTheyCan()
+    {
+        map.Objects[map.Index(new Cell(7, 0))] = new MapObject { Kind = ObjectKind.Rock };
+        pathfinder.Find(map, new Cell(0, 0), new Cell(7, 0)).Count.ShouldBe(7);
+        pathfinder.Find(map, new Cell(0, 0), new Cell(0, 0)).ShouldBeEmpty();
+
+        for (int y = 0; y < 10; y++)
+        {
+            map.SetGround(new Cell(5, y), Ground.Wall);
+        }
+
+        pathfinder.Find(map, new Cell(0, 0), new Cell(9, 9)).ShouldBeEmpty();
+    }
+}

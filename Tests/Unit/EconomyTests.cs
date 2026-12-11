@@ -1,0 +1,208 @@
+namespace Markwardt.TownSim;
+
+/// <summary>Tests of crafting, buying, selling, shipping, upgrades and requests.</summary>
+internal sealed class EconomyTests(Node testScene) : TestClass(testScene)
+{
+    private TestGame game = null!;
+    private PlayerState player = null!;
+
+    /// <summary>Starts a world.</summary>
+    [Setup]
+    public void Setup()
+    {
+        game = new TestGame();
+        player = game.Player;
+    }
+
+    /// <summary>Recipes turn ingredients into things.</summary>
+    [Test]
+    public void CraftingUsesIngredients()
+    {
+        game.Send(player, CommandKind.Craft, text: "chest");
+        player.Inventory.CountOf("chest").ShouldBe(0);
+        game.Messages.ShouldContain("You cannot make that yet.");
+
+        Give("wood", 38);
+        game.Send(player, CommandKind.Craft, text: "chest");
+        game.Send(player, CommandKind.Craft, text: "fence");
+        game.Send(player, CommandKind.Craft, text: "nothing");
+
+        player.Inventory.CountOf("chest").ShouldBe(1);
+        player.Inventory.CountOf("fence").ShouldBe(4);
+        player.Inventory.CountOf("wood").ShouldBe(0);
+    }
+
+    /// <summary>Taught recipes need their teacher, bars a furnace and food a fire.</summary>
+    [Test]
+    public void SomeRecipesNeedATeacherOrAStation()
+    {
+        Give("copper_ore", 5);
+        Give("coal", 1);
+        game.Send(player, CommandKind.Craft, text: "copper_bar");
+        player.Inventory.CountOf("copper_bar").ShouldBe(0);
+
+        game.Arrive("bram");
+        game.Send(player, CommandKind.Craft, text: "copper_bar");
+        game.Messages.ShouldContain("Stand by a furnace to smelt.");
+        game.Farm.Objects[game.Farm.Index(new Cell((int)player.X + 1, (int)player.Y + 2))] = new MapObject { Kind = ObjectKind.Placed, Item = "furnace" };
+        game.Send(player, CommandKind.Craft, text: "copper_bar");
+        player.Inventory.CountOf("copper_bar").ShouldBe(1);
+
+        Give("wheat", 2);
+        game.Stand(player, new Cell(14, 34));
+        game.Send(player, CommandKind.Craft, text: "bread");
+        game.Messages.ShouldContain("Stand by a campfire or fireplace to cook.");
+        game.Stand(player, new Cell(25, 19));
+        game.Send(player, CommandKind.Craft, text: "bread");
+        player.Inventory.CountOf("bread").ShouldBe(4);
+    }
+
+    /// <summary>Villagers sell what the settlement's size allows, from the shared purse.</summary>
+    [Test]
+    public void BuyingSpendsTheSharedPurse()
+    {
+        game.Send(player, CommandKind.Buy, text: "wood", target: "rowan");
+        game.World.Money.ShouldBe(500);
+
+        game.Arrive("rowan", "bram");
+        game.Send(player, CommandKind.Buy, text: "wood", target: "rowan");
+        game.World.Money.ShouldBe(490);
+        player.Inventory.CountOf("wood").ShouldBe(1);
+
+        game.Send(player, CommandKind.Buy, text: "iron_ore", target: "bram");
+        game.Send(player, CommandKind.Buy, text: "gold_bar", target: "bram");
+        game.Send(player, CommandKind.Buy, text: "wood", target: "nobody");
+        game.World.Money.ShouldBe(490);
+
+        game.World.Tier = 3;
+        game.Send(player, CommandKind.Buy, text: "iron_ore", target: "bram");
+        game.World.Money.ShouldBe(430);
+
+        game.World.Money = 3;
+        game.Send(player, CommandKind.Buy, text: "wood", target: "rowan");
+        game.Messages.ShouldContain("Not enough money.");
+
+        game.World.Money = 100;
+        player.Inventory = [.. Enumerable.Range(0, 36).Select(_ => new ItemStack { Item = "hoe", Count = 1 })];
+        game.Send(player, CommandKind.Buy, text: "wood", target: "rowan");
+        game.Messages.ShouldContain("Your pack is full.");
+        game.World.Money.ShouldBe(100);
+    }
+
+    /// <summary>Selling pays by the piece, more once the market stands, and never for tools.</summary>
+    [Test]
+    public void SellingPaysForGoods()
+    {
+        player.Inventory[20] = new ItemStack { Item = "parsnip", Count = 5 };
+
+        game.Send(player, CommandKind.Sell, number: 20, other: 2);
+        game.World.Money.ShouldBe(580);
+        game.World.Projects.Add("market");
+        game.Send(player, CommandKind.Sell, number: 20, other: 99);
+
+        game.World.Money.ShouldBe(580 + (46 * 3));
+        player.Inventory[20].ShouldBeNull();
+        game.World.Total("sold").ShouldBe(5);
+
+        game.Send(player, CommandKind.Sell, number: 0, other: 1);
+        game.Send(player, CommandKind.Sell, number: -4, other: 1);
+        player.Inventory[0].ShouldNotBeNull();
+    }
+
+    /// <summary>The shipping bin buys the whole held stack.</summary>
+    [Test]
+    public void TheShippingBinBuysWhatIsHeld()
+    {
+        Cell bin = new(26, 16);
+        game.Stand(player, new Cell(26, 17));
+        game.Hold(player, "wood", 10);
+
+        game.Send(player, CommandKind.Interact, bin);
+        game.World.Money.ShouldBe(520);
+        player.Held.ShouldBeNull();
+
+        game.Send(player, CommandKind.Interact, bin);
+        game.Messages.ShouldContain("Hold something you want to sell.");
+
+        game.Hold(player, "hoe");
+        game.Send(player, CommandKind.Interact, bin);
+        player.Held.ShouldBe("hoe");
+    }
+
+    /// <summary>The blacksmith turns a tool into a better one for bars and money.</summary>
+    [Test]
+    public void ToolsAreUpgraded()
+    {
+        Give("copper_bar", 5);
+        game.Send(player, CommandKind.Upgrade, number: 2);
+        player.Inventory[2]!.Item.ShouldBe("axe");
+
+        game.Arrive("bram");
+        game.World.Money = 100;
+        game.Send(player, CommandKind.Upgrade, number: 2);
+        game.Messages.ShouldContain(message => message.StartsWith("Bram needs", StringComparison.Ordinal));
+
+        game.World.Money = 3000;
+        game.Send(player, CommandKind.Upgrade, number: 2);
+        player.Inventory[2]!.Item.ShouldBe("axe_1");
+        game.World.Money.ShouldBe(2500);
+        Give("iron_bar", 5);
+        game.Send(player, CommandKind.Upgrade, number: 2);
+        player.Inventory[2]!.Item.ShouldBe("axe_2");
+        game.World.Money.ShouldBe(500);
+
+        game.Services.Economy.UpgradeOf("axe_2").ShouldBeNull();
+        game.Services.Economy.UpgradeOf("wood").ShouldBeNull();
+    }
+
+    /// <summary>A request pays out, pleases the villager and is gone.</summary>
+    [Test]
+    public void RequestsAreFulfilled()
+    {
+        game.Arrive("rowan");
+        PlayerState friend = game.Simulation.Join("Bo");
+        game.World.Requests.Add(new RequestState { Id = 50, Villager = "rowan", Item = "wood", Count = 8, Reward = 90, LastDay = 9 });
+
+        game.Send(player, CommandKind.Fulfill, number: 50);
+        game.Messages.ShouldContain("You need 8 Wood.");
+        Give("wood", 8);
+        game.Send(player, CommandKind.Fulfill, number: 50);
+        game.Send(player, CommandKind.Fulfill, number: 50);
+
+        game.World.Money.ShouldBe(590);
+        game.World.Requests.ShouldBeEmpty();
+        player.Relationship("rowan").Points.ShouldBe(150);
+        friend.Relationship("rowan").Points.ShouldBe(60);
+        game.State.Villagers["rowan"].Memories.ShouldHaveSingleItem();
+    }
+
+    /// <summary>Reading the mail takes what came with it, once.</summary>
+    [Test]
+    public void MailGiftsAreTakenOnce()
+    {
+        game.World.Letters.Add(new Letter { Id = 90, From = "A", Text = "t", Gift = "salad" });
+
+        game.Send(player, CommandKind.ReadMail);
+        game.Send(player, CommandKind.ReadMail);
+
+        player.Inventory.CountOf("salad").ShouldBe(1);
+        game.World.Letters.ShouldAllBe(letter => letter.Read);
+    }
+
+    /// <summary>Boards, mailboxes and fires open their menus.</summary>
+    [Test]
+    public void FurnitureOpensMenus()
+    {
+        foreach ((Cell stand, Cell target, SimEventKind kind) in (ReadOnlySpan<(Cell, Cell, SimEventKind)>)
+            [(new(35, 22), new(35, 21), SimEventKind.OpenBoard), (new(18, 17), new(18, 16), SimEventKind.OpenMail), (new(25, 19), new(25, 18), SimEventKind.OpenCrafting)])
+        {
+            game.Context.Events.Clear();
+            game.Stand(player, stand);
+            game.Send(player, CommandKind.Interact, target);
+            game.Context.Events.ShouldContain(happened => happened.Kind == kind);
+        }
+    }
+
+    private void Give(string item, int count)
+        => player.Inventory.Add(game.Services.Catalog.Items[item], count).ShouldBeTrue();
+}

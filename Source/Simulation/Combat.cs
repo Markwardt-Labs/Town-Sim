@@ -1,0 +1,211 @@
+namespace Markwardt.TownSim;
+
+/// <summary>Enemies: where they appear, how they chase, and how blows land both ways.</summary>
+internal interface ICombat
+{
+    /// <summary>Adds an enemy.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="kind">The kind.</param>
+    /// <param name="map">The map.</param>
+    /// <param name="cell">The tile.</param>
+    void Spawn(ISimContext context, string kind, MapState map, Cell cell);
+
+    /// <summary>Adds several enemies on free tiles away from the players.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="kind">The kind.</param>
+    /// <param name="map">The map.</param>
+    /// <param name="count">How many.</param>
+    void Scatter(ISimContext context, string kind, MapState map, int count);
+
+    /// <summary>Swings a sword in the direction the player faces.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="player">The player.</param>
+    /// <param name="power">The damage.</param>
+    void Strike(ISimContext context, PlayerState player, int power);
+
+    /// <summary>Moves the enemies and lets them hit.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="seconds">The time passed.</param>
+    void Update(ISimContext context, float seconds);
+}
+
+/// <inheritdoc />
+internal sealed class Combat(IMovement movement) : ICombat
+{
+    /// <inheritdoc />
+    public void Spawn(ISimContext context, string kind, MapState map, Cell cell)
+    {
+        int others = Math.Max(0, context.Active.Count() - 1);
+        context.State.Enemies.Add(new EnemyState
+        {
+            Id = context.State.World.NextId++,
+            Kind = kind,
+            Map = map.Id,
+            X = cell.X + 0.5f,
+            Y = cell.Y + 0.6f,
+            Health = context.Catalog.Enemies[kind].Health * (2 + others) / 2,
+        });
+    }
+
+    /// <inheritdoc />
+    public void Scatter(ISimContext context, string kind, MapState map, int count)
+    {
+        for (int attempt = 0; attempt < count * 40 && count > 0; attempt++)
+        {
+            Cell cell = new(context.Random.Next(1, map.Width - 1), context.Random.Next(1, map.Height - 1));
+
+            if (!map.IsBlocked(cell) && !context.Active.Any(player => player.Map == map.Id && MathF.Abs(player.X - cell.X) + MathF.Abs(player.Y - cell.Y) < 9))
+            {
+                Spawn(context, kind, map, cell);
+                count--;
+            }
+        }
+    }
+
+    /// <inheritdoc />
+    public void Strike(ISimContext context, PlayerState player, int power)
+    {
+        (float faceX, float faceY) = player.Facing switch { Direction.Left => (-1f, 0f), Direction.Right => (1f, 0f), Direction.Up => (0f, -1f), _ => (0f, 1f) };
+        context.Effect("slash", player.Map, player.X + (faceX * 0.8f), player.Y - 0.5f + (faceY * 0.8f));
+
+        foreach (EnemyState enemy in context.State.Enemies.Where(enemy => enemy.Map == player.Map).ToList())
+        {
+            float dx = enemy.X - player.X;
+            float dy = enemy.Y - player.Y;
+            float distance = MathF.Sqrt((dx * dx) + (dy * dy));
+
+            if (distance > 1.8f || (distance > 0.7f && (dx * faceX) + (dy * faceY) < distance * 0.35f))
+            {
+                continue;
+            }
+
+            enemy.Health -= power;
+            enemy.Hurt = 0.25f;
+            enemy.PushX = distance > 0 ? dx / distance * 7 : faceX * 7;
+            enemy.PushY = distance > 0 ? dy / distance * 7 : faceY * 7;
+            context.Effect("hit", enemy.Map, enemy.X, enemy.Y - 0.4f);
+            context.Sound("hit", enemy.Map, enemy.X, enemy.Y);
+
+            if (enemy.Health <= 0)
+            {
+                Defeat(context, enemy);
+            }
+        }
+    }
+
+    /// <inheritdoc />
+    public void Update(ISimContext context, float seconds)
+    {
+        List<PlayerState> players = [.. context.Active];
+
+        foreach (EnemyState enemy in context.State.Enemies)
+        {
+            if (!context.State.Maps.TryGetValue(enemy.Map, out MapState? map) || !players.Any(player => player.Map == enemy.Map))
+            {
+                continue;
+            }
+
+            EnemyInfo info = context.Catalog.Enemies[enemy.Kind];
+            enemy.Hurt = MathF.Max(0, enemy.Hurt - seconds);
+
+            if (enemy.PushX != 0 || enemy.PushY != 0)
+            {
+                (enemy.X, enemy.Y) = movement.Move(map, enemy.X, enemy.Y, enemy.PushX * seconds, enemy.PushY * seconds);
+                float decay = MathF.Max(0, 1 - (seconds * 9));
+                enemy.PushX = MathF.Abs(enemy.PushX * decay) < 0.2f ? 0 : enemy.PushX * decay;
+                enemy.PushY = MathF.Abs(enemy.PushY * decay) < 0.2f ? 0 : enemy.PushY * decay;
+            }
+
+            if (enemy.Hurt > 0)
+            {
+                continue;
+            }
+
+            PlayerState? target = players
+                .Where(player => player.Map == enemy.Map && player.Activity != PlayerActivity.Downed && player.Activity != PlayerActivity.Sleeping)
+                .OrderBy(player => Distance(enemy, player))
+                .FirstOrDefault();
+
+            if (target is not null && Distance(enemy, target) < 7)
+            {
+                float dx = target.X - enemy.X;
+                float dy = target.Y - enemy.Y;
+                float length = MathF.Max(0.01f, MathF.Sqrt((dx * dx) + (dy * dy)));
+                Step(map, enemy, dx / length * info.Speed * seconds, dy / length * info.Speed * seconds);
+
+                if (length < 0.75f && target.Invulnerable <= 0)
+                {
+                    Hurt(context, target, info.Damage);
+                }
+
+                continue;
+            }
+
+            enemy.DriftSeconds -= seconds;
+
+            if (enemy.DriftSeconds <= 0)
+            {
+                enemy.DriftSeconds = 1 + (context.Random.NextSingle() * 2);
+                enemy.DriftX = context.Random.Next(-1, 2) * info.Speed * 0.35f;
+                enemy.DriftY = context.Random.Next(-1, 2) * info.Speed * 0.35f;
+            }
+
+            Step(map, enemy, enemy.DriftX * seconds, enemy.DriftY * seconds);
+        }
+    }
+
+    private void Step(MapState map, EnemyState enemy, float dx, float dy)
+    {
+        // Flying things cross water and rocks.
+        if (enemy.Kind is "bat" or "wisp")
+        {
+            enemy.X = Math.Clamp(enemy.X + dx, 1, map.Width - 1);
+            enemy.Y = Math.Clamp(enemy.Y + dy, 1, map.Height - 1);
+        }
+        else
+        {
+            (enemy.X, enemy.Y) = movement.Move(map, enemy.X, enemy.Y, dx, dy);
+        }
+    }
+
+    private float Distance(EnemyState enemy, PlayerState player)
+        => MathF.Sqrt(((enemy.X - player.X) * (enemy.X - player.X)) + ((enemy.Y - player.Y) * (enemy.Y - player.Y)));
+
+    private void Hurt(ISimContext context, PlayerState player, int damage)
+    {
+        player.Health = Math.Max(0, player.Health - damage);
+        player.Invulnerable = 1;
+        context.Sound("hurt", player.Map, player.X, player.Y);
+        context.Effect("hit", player.Map, player.X, player.Y - 0.7f);
+
+        if (player.Health == 0)
+        {
+            player.Activity = PlayerActivity.Downed;
+            player.ActivitySeconds = 25;
+            player.Moving = false;
+            player.Conversation = null;
+            context.Toast(null, $"{player.Name} is down! Reach them to help them up.");
+        }
+    }
+
+    private void Defeat(ISimContext context, EnemyState enemy)
+    {
+        context.State.Enemies.Remove(enemy);
+        context.State.World.Count("slain");
+        context.State.World.Count("slain_" + enemy.Kind);
+
+        foreach ((string item, float chance) in context.Catalog.Enemies[enemy.Kind].Drops)
+        {
+            if (context.Random.NextSingle() < chance)
+            {
+                context.Drop(item, 1, enemy.Map, enemy.X + context.Random.NextSingle() - 0.5f, enemy.Y);
+            }
+        }
+
+        if (enemy.Kind == "golem")
+        {
+            context.State.World.Count("golem_day", context.State.World.Day - context.State.World.Total("golem_day"));
+            context.Announce("The Ruin Golem has fallen!");
+        }
+    }
+}

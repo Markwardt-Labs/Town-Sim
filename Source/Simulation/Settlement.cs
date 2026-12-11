@@ -1,0 +1,431 @@
+namespace Markwardt.TownSim;
+
+/// <summary>How the settlement grows: newcomers, obstacles, shared projects and homes.</summary>
+internal interface ISettlement
+{
+    /// <summary>Gets whether what a villager is waiting for has happened.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="villager">The villager.</param>
+    /// <returns>True when they could move in.</returns>
+    bool IsEligible(ISimContext context, string villager);
+
+    /// <summary>Moves a villager in.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="villager">The villager.</param>
+    /// <returns>False when they are not eligible or already live here.</returns>
+    bool Welcome(ISimContext context, string villager);
+
+    /// <summary>Moves in at most one villager who has waited since an earlier day.</summary>
+    /// <param name="context">The game.</param>
+    void CheckArrivals(ISimContext context);
+
+    /// <summary>Clears an obstacle, paid for from what the players on hand carry.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="player">Who asked.</param>
+    /// <param name="obstacle">The obstacle.</param>
+    void Clear(ISimContext context, PlayerState player, string obstacle);
+
+    /// <summary>Builds a shared project.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="player">Who asked.</param>
+    /// <param name="project">The project.</param>
+    void Build(ISimContext context, PlayerState player, string project);
+
+    /// <summary>Raises the settlement and the homes to match what has been achieved.</summary>
+    /// <param name="context">The game.</param>
+    void Grow(ISimContext context);
+
+    /// <summary>Gets what players can do next, for the journal and the director.</summary>
+    /// <param name="context">The game.</param>
+    /// <returns>One line per open goal.</returns>
+    IReadOnlyList<string> Goals(ISimContext context);
+}
+
+/// <inheritdoc />
+internal sealed class Settlement(IMapGenerator generator) : ISettlement
+{
+    /// <inheritdoc />
+    public bool IsEligible(ISimContext context, string villager)
+    {
+        WorldFacts world = context.State.World;
+        bool Here(string id) => context.State.Villagers[id].Arrived;
+
+        return villager switch
+        {
+            "rowan" => world.Total("wood") >= 20,
+            "marigold" => world.Total("harvest") >= 4,
+            "bram" => Here("rowan") && world.Total("stone") >= 40,
+            "sable" => world.Cleared.Contains("log"),
+            "finn" => world.Cleared.Contains("bridge"),
+            "elowen" => world.Cleared.Contains("log") && world.Total("forage") >= 8,
+            "juniper" => context.State.Villagers.Values.Count(other => other.Arrived) >= 4 && world.Projects.Contains("well"),
+            "cassius" => world.Total("depth") >= 5,
+            _ => false,
+        };
+    }
+
+    /// <inheritdoc />
+    public bool Welcome(ISimContext context, string villager)
+    {
+        if (!context.State.Villagers.TryGetValue(villager, out VillagerState? state) || state.Arrived || !IsEligible(context, villager))
+        {
+            return false;
+        }
+
+        VillagerInfo info = context.Catalog.Villager(villager)!;
+        Cell door = generator.DoorOf(villager);
+        state.Arrived = true;
+        state.ArrivalDay = context.State.World.Day;
+        state.HomeTier = 0;
+        state.Map = "settlement";
+        state.X = door.X + 0.5f;
+        state.Y = door.Y + 1.5f;
+        MapState map = context.State.Maps["settlement"];
+        Raise(context, map, generator.House("house_" + villager, "house_" + villager, 0, door));
+        context.Announce($"{info.Name} the {info.Role.ToLowerInvariant()} has moved to {context.State.World.Name}!");
+        Mail(context, info.Name, $"I have pitched my tent. Come and say hello. {info.Offers}");
+        Grow(context);
+        return true;
+    }
+
+    /// <inheritdoc />
+    public void CheckArrivals(ISimContext context)
+    {
+        WorldFacts world = context.State.World;
+
+        foreach (VillagerInfo info in context.Catalog.Villagers)
+        {
+            VillagerState state = context.State.Villagers[info.Id];
+
+            if (!state.Arrived && state.EligibleDay == 0 && IsEligible(context, info.Id))
+            {
+                state.EligibleDay = world.Day;
+            }
+        }
+
+        if (context.State.Villagers.Values.Any(state => state.Arrived && state.ArrivalDay == world.Day))
+        {
+            return;
+        }
+
+        VillagerInfo? waiting = context.Catalog.Villagers.FirstOrDefault(info => context.State.Villagers[info.Id] is { Arrived: false, EligibleDay: > 0 } state && state.EligibleDay < world.Day);
+
+        if (waiting is not null)
+        {
+            Welcome(context, waiting.Id);
+        }
+    }
+
+    /// <inheritdoc />
+    public void Clear(ISimContext context, PlayerState player, string obstacle)
+    {
+        ObstacleInfo info = context.Catalog.Obstacles.First(known => known.Id == obstacle);
+        VillagerInfo helper = context.Catalog.Villager(info.Helper)!;
+
+        if (!context.State.Villagers[info.Helper].Arrived)
+        {
+            context.Toast(player.Id, $"{info.Name}. You will need a {helper.Role.ToLowerInvariant()} for this.");
+            return;
+        }
+
+        if (!Pay(context, player, info.Materials, info.Gold))
+        {
+            context.Toast(player.Id, $"{helper.Name} needs {Price(context, info.Materials, info.Gold)}.");
+            return;
+        }
+
+        context.State.World.Cleared.Add(obstacle);
+        MapState map = context.State.Maps["settlement"];
+
+        foreach (int index in map.Objects.Where(pair => pair.Value.Kind == ObjectKind.Obstacle && pair.Value.Item == obstacle).Select(pair => pair.Key).ToList())
+        {
+            map.Objects.Remove(index);
+        }
+
+        context.Touch(map);
+        context.Sound("build", map.Id, player.X, player.Y);
+        context.Announce($"{helper.Name} helped clear the {info.Name.ToLowerInvariant()}. A new area is open!");
+    }
+
+    /// <inheritdoc />
+    public void Build(ISimContext context, PlayerState player, string project)
+    {
+        WorldFacts world = context.State.World;
+        ProjectInfo? info = context.Catalog.Projects.FirstOrDefault(known => known.Id == project);
+
+        if (info is null || world.Projects.Contains(project) || !context.State.Villagers["rowan"].Arrived)
+        {
+            return;
+        }
+
+        if (info.Requires is not null && !world.Projects.Contains(info.Requires))
+        {
+            context.Toast(player.Id, $"Build the {context.Catalog.Projects.First(known => known.Id == info.Requires).Name.ToLowerInvariant()} first.");
+            return;
+        }
+
+        if (!Pay(context, player, info.Materials, info.Gold))
+        {
+            context.Toast(player.Id, $"You need {Price(context, info.Materials, info.Gold)}.");
+            return;
+        }
+
+        world.Projects.Add(project);
+        MapState map = context.State.Maps["settlement"];
+
+        switch (project)
+        {
+            case "home_1" or "home_2" or "home_3":
+                world.HomeTier = project[^1] - '0';
+                Raise(context, map, generator.House("home", "house_player", world.HomeTier, generator.DoorOf("player")));
+                Remodel(context);
+                break;
+            case "well":
+                Raise(context, map, new BuildingState { Id = "well", Sprite = "well", X = 27, Y = 26, Width = 2, Height = 2 });
+                break;
+            case "tavern":
+                Raise(context, map, new BuildingState { Id = "tavern", Sprite = "tavern", X = 41, Y = 29, Width = 7, Height = 4 });
+                break;
+            case "market":
+                foreach (int column in (int[])[35, 38])
+                {
+                    Raise(context, map, new BuildingState { Id = "market" + column, Sprite = "market_stall", X = column, Y = 28, Width = 3, Height = 2 });
+                }
+
+                break;
+        }
+
+        context.Sound("build", map.Id, player.X, player.Y);
+        context.Announce($"The {info.Name.ToLowerInvariant()} is built!");
+        Grow(context);
+    }
+
+    /// <inheritdoc />
+    public void Grow(ISimContext context)
+    {
+        WorldFacts world = context.State.World;
+        int here = context.State.Villagers.Values.Count(villager => villager.Arrived);
+        int tier = here >= 6 && world.Projects.Contains("market") ? 4
+            : here >= 4 && world.Projects.Contains("well") ? 3
+            : here >= 2 && world.HomeTier >= 1 ? 2
+            : 1;
+        MapState map = context.State.Maps["settlement"];
+
+        if (tier > world.Tier)
+        {
+            for (int reached = world.Tier + 1; reached <= tier; reached++)
+            {
+                Decorate(context, map, reached);
+            }
+
+            world.Tier = tier;
+            context.Announce($"{world.Name} has grown into a {(tier == 2 ? "hamlet" : tier == 3 ? "village" : "town")}!");
+        }
+
+        foreach (VillagerState villager in context.State.Villagers.Values.Where(villager => villager.Arrived))
+        {
+            // A newcomer lives in a tent for a couple of days before building up to the settlement's standard.
+            int home = world.Day - villager.ArrivalDay >= 2 ? world.Tier - 1 : 0;
+
+            if (home > villager.HomeTier)
+            {
+                villager.HomeTier = home;
+                Raise(context, map, generator.House("house_" + villager.Id, "house_" + villager.Id, home, generator.DoorOf(villager.Id)));
+                Vacate(context, map, villager.Id);
+            }
+        }
+    }
+
+    /// <inheritdoc />
+    public IReadOnlyList<string> Goals(ISimContext context)
+    {
+        WorldFacts world = context.State.World;
+        List<string> goals = [];
+
+        foreach (VillagerInfo info in context.Catalog.Villagers)
+        {
+            VillagerState state = context.State.Villagers[info.Id];
+
+            if (!state.Arrived)
+            {
+                goals.Add(state.EligibleDay > 0 || IsEligible(context, info.Id) ? $"A {info.Role.ToLowerInvariant()} is on the way." : $"{info.Role}: {info.ArrivalHint}");
+
+                if (goals.Count == 3)
+                {
+                    break;
+                }
+            }
+        }
+
+        foreach (ObstacleInfo obstacle in context.Catalog.Obstacles)
+        {
+            if (!world.Cleared.Contains(obstacle.Id) && context.State.Villagers[obstacle.Helper].Arrived)
+            {
+                goals.Add($"Clear the {obstacle.Name.ToLowerInvariant()}: {Price(context, obstacle.Materials, obstacle.Gold)}.");
+            }
+        }
+
+        if (context.State.Villagers["rowan"].Arrived && context.Catalog.Projects.FirstOrDefault(project => !world.Projects.Contains(project.Id)) is { } next)
+        {
+            goals.Add($"Build the {next.Name.ToLowerInvariant()}: {Price(context, next.Materials, next.Gold)}.");
+        }
+
+        return goals;
+    }
+
+    private string Price(ISimContext context, IReadOnlyDictionary<string, int> materials, int gold)
+        => string.Join(", ", materials.Select(cost => $"{cost.Value} {context.Catalog.Items[cost.Key].Name.ToLowerInvariant()}").Concat(gold > 0 ? [$"{gold}g"] : []));
+
+    private bool Pay(ISimContext context, PlayerState player, IReadOnlyDictionary<string, int> materials, int gold)
+    {
+        List<PlayerState> givers = [player, .. context.Active.Where(other => other != player)];
+
+        if (context.State.World.Money < gold || materials.Any(cost => givers.Sum(giver => giver.Inventory.CountOf(cost.Key)) < cost.Value))
+        {
+            return false;
+        }
+
+        foreach ((string item, int count) in materials)
+        {
+            int left = count;
+
+            foreach (PlayerState giver in givers)
+            {
+                int share = Math.Min(left, giver.Inventory.CountOf(item));
+                giver.Inventory.Remove(item, share);
+                left -= share;
+            }
+        }
+
+        context.State.World.Money -= gold;
+        return true;
+    }
+
+    // The old room is thrown away, to be laid out anew on the next visit, so whoever and whatever was put in it moves outside.
+    private void Vacate(ISimContext context, MapState outside, string owner)
+    {
+        string room = "house_" + owner;
+        Cell door = outside.Places["door_" + owner];
+
+        foreach (PlayerState player in context.State.Players.Values.Where(player => player.Map == room))
+        {
+            player.Map = outside.Id;
+            player.X = door.X + 0.5f;
+            player.Y = door.Y + 0.6f;
+        }
+
+        foreach (VillagerState villager in context.State.Villagers.Values.Where(villager => villager.Map == room))
+        {
+            villager.Map = outside.Id;
+            villager.X = door.X + 0.5f;
+            villager.Y = door.Y + 0.6f;
+            villager.Path = [];
+            villager.Goal = default;
+        }
+
+        if (context.State.Maps.TryGetValue(room, out MapState? inside))
+        {
+            foreach (MapObject placed in inside.Objects.Values.Where(found => found.Kind == ObjectKind.Placed))
+            {
+                Settle(outside, door, placed);
+            }
+
+            context.State.Maps.Remove(room);
+            context.Touch(outside);
+        }
+    }
+
+    // Puts a placed thing, and anything in it, on the free tile nearest the one wanted, so growing never destroys it.
+    private void Settle(MapState map, Cell wanted, MapObject placed)
+    {
+        Cell free = Enumerable.Range(0, map.Width * map.Height)
+            .Select(map.CellAt)
+            .Where(cell => !map.IsBlocked(cell) && map.ObjectAt(cell) is null && map.BuildingAt(cell) is null && map.SoilAt(cell) is null
+                && !map.Warps.Any(warp => Math.Abs(warp.From.X - cell.X) + Math.Abs(warp.From.Y - cell.Y) < 2)
+                && !map.Buildings.Any(building => building.Door.X == cell.X && building.Door.Y + 1 == cell.Y))
+            .MinBy(cell => ((cell.X - wanted.X) * (cell.X - wanted.X)) + ((cell.Y - wanted.Y) * (cell.Y - wanted.Y)));
+        map.Objects[map.Index(free)] = placed;
+    }
+
+    private void Raise(ISimContext context, MapState map, BuildingState building)
+    {
+        map.Buildings.RemoveAll(other => other.Id == building.Id);
+        map.Buildings.Add(building);
+
+        for (int row = building.Y; row <= building.Y + building.Height; row++)
+        {
+            for (int column = building.X - 1; column <= building.X + building.Width; column++)
+            {
+                Cell cell = new(column, row);
+
+                if (map.ObjectAt(cell) is { Kind: not (ObjectKind.ShippingBin or ObjectKind.Board or ObjectKind.Obstacle) } found && found.Item != "mailbox"
+                    && (found.Kind != ObjectKind.Placed || building.Covers(cell)))
+                {
+                    map.Objects.Remove(map.Index(cell));
+
+                    if (found.Kind == ObjectKind.Placed)
+                    {
+                        Settle(map, new Cell(building.X - 1, building.Y + building.Height), found);
+                    }
+                }
+
+                map.Soil.Remove(map.Index(cell));
+            }
+        }
+
+        context.Touch(map);
+    }
+
+    private void Remodel(ISimContext context)
+    {
+        if (!context.State.Maps.TryGetValue("home", out MapState? old))
+        {
+            return;
+        }
+
+        Cell door = generator.DoorOf("player");
+        MapState fresh = generator.Interior("home", context.State.World.HomeTier, new Cell(door.X, door.Y + 1));
+
+        // The new room's empty chest makes way for what the old room held; the old starting chest takes its place.
+        int spot = fresh.Objects.First(pair => pair.Value.Contents is not null).Key;
+        int start = old.Index(new Cell(old.Width - 2, 2));
+        fresh.Objects.Remove(spot);
+
+        foreach ((int index, MapObject placed) in old.Objects.Where(pair => pair.Value.Kind == ObjectKind.Placed).OrderByDescending(pair => pair.Key == start))
+        {
+            Settle(fresh, index == start ? fresh.CellAt(spot) : old.CellAt(index), placed);
+        }
+
+        context.State.Maps["home"] = fresh;
+        context.Touch(fresh);
+
+        foreach (PlayerState player in context.State.Players.Values.Where(player => player.Map == "home"))
+        {
+            player.X = fresh.Places["spawn"].X + 0.5f;
+            player.Y = fresh.Places["spawn"].Y + 0.5f;
+        }
+    }
+
+    private void Decorate(ISimContext context, MapState map, int tier)
+    {
+        (string Item, Cell[] Cells)[] sets = tier switch
+        {
+            2 => [("torch", [new(30, 20), new(33, 20), new(30, 28), new(33, 28)])],
+            3 => [("flower_pot", [new(27, 21), new(37, 21)]), ("bench", [new(29, 21), new(35, 27)]), ("torch", [new(15, 22), new(48, 22), new(30, 38), new(33, 10)])],
+            _ => [("flower_pot", [new(27, 27), new(37, 27)]), ("torch", [new(6, 22), new(57, 22), new(30, 44), new(33, 4)])],
+        };
+
+        foreach ((string item, Cell[] cells) in sets)
+        {
+            foreach (Cell cell in cells.Where(cell => map.ObjectAt(cell) is null && map.BuildingAt(cell) is null))
+            {
+                map.Objects[map.Index(cell)] = new MapObject { Kind = ObjectKind.Placed, Item = item, Health = 1 };
+            }
+        }
+
+        context.Touch(map);
+    }
+
+    private void Mail(ISimContext context, string from, string text)
+        => context.State.World.Letters.Add(new Letter { Id = context.State.World.NextId++, From = from, Text = text, Day = context.State.World.Day });
+}

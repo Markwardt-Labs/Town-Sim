@@ -1,0 +1,24 @@
+namespace Markwardt.TownSim;
+
+/// <summary>What one villager thinks of one player.</summary>
+internal sealed class Relationship
+{
+    /// <summary>Gets or sets the friendship, 250 to a heart.</summary>
+    public int Points { get; set; }
+
+    /// <summary>Gets or sets the courtship.</summary>
+    public RelationshipStatus Status { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether they have talked today.</summary>
+    public bool TalkedToday { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether a gift was given today.</summary>
+    public bool GiftedToday { get; set; }
+
+    /// <summary>Gets or sets the gifts given this week.</summary>
+    public int GiftsThisWeek { get; set; }
+
+    /// <summary>Gets the whole hearts, from 0 to 10.</summary>
+    [JsonIgnore]
+    public int Hearts => Math.Clamp(Points / 250, 0, 10);
+}

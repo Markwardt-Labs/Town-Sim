@@ -1,0 +1,426 @@
+namespace Markwardt.TownSim;
+
+/// <summary>Every menu of a running game, one page at a time.</summary>
+internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCommand> send) : Control
+{
+    private PanelContainer panel = null!;
+    private Label heading = null!;
+    private HBoxContainer tabs = null!;
+    private ScrollContainer scroll = null!;
+    private string villager = "";
+    private Cell chest;
+    private int picked = -1;
+    private string shown = "";
+
+    /// <summary>Gets a value indicating whether a menu is open.</summary>
+    public bool IsOpen => Visible;
+
+    /// <summary>Gets the page being shown.</summary>
+    public MenuPage Page { get; private set; }
+
+    /// <summary>Gets or sets what leaves the game for the main menu.</summary>
+    public Action? Quit { get; set; }
+
+    /// <inheritdoc />
+    public override void _Ready()
+    {
+        IUiKit ui = services.Ui;
+        SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        MouseFilter = MouseFilterEnum.Ignore;
+        Visible = false;
+
+        panel = ui.Panel();
+        AddChild(panel);
+        panel.AnchorLeft = panel.AnchorRight = panel.AnchorTop = panel.AnchorBottom = 0.5f;
+        panel.OffsetLeft = -160;
+        panel.OffsetRight = 160;
+        panel.OffsetTop = -112;
+        panel.OffsetBottom = 100;
+
+        VBoxContainer column = ui.Column(4);
+        panel.AddChild(column);
+        HBoxContainer top = ui.Row();
+        column.AddChild(top);
+        heading = ui.Text("", 9, new Color(1, 0.82f, 0.45f));
+        heading.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        top.AddChild(heading);
+        top.AddChild(ui.Button("X", Close));
+        tabs = ui.Row(2);
+        column.AddChild(tabs);
+
+        foreach (MenuPage page in (MenuPage[])[MenuPage.Pack, MenuPage.Craft, MenuPage.Journal, MenuPage.Build])
+        {
+            tabs.AddChild(ui.Button(page.ToString(), () => Open(page)));
+        }
+
+        scroll = new ScrollContainer { SizeFlagsVertical = SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+        column.AddChild(scroll);
+    }
+
+    /// <summary>Opens a page.</summary>
+    /// <param name="page">The page.</param>
+    /// <param name="subject">The villager of a shop.</param>
+    /// <param name="cell">The tile of a chest.</param>
+    public void Open(MenuPage page, string subject = "", Cell cell = default)
+    {
+        Page = page;
+        villager = subject;
+        chest = cell;
+        picked = -1;
+        shown = "";
+        Visible = true;
+        scroll.ScrollVertical = 0;
+
+        if (page == MenuPage.Mail)
+        {
+            send(new PlayerCommand { Kind = CommandKind.ReadMail });
+        }
+    }
+
+    /// <summary>Closes the menu.</summary>
+    public void Close()
+        => Visible = false;
+
+    /// <summary>Redraws the page when what it shows has changed.</summary>
+    /// <param name="state">The game.</param>
+    /// <param name="self">This machine's player.</param>
+    /// <param name="status">A line about the connection and the storyteller.</param>
+    public void Refresh(GameState state, PlayerState self, string status)
+    {
+        if (!Visible)
+        {
+            return;
+        }
+
+        string now = Signature(state, self, status);
+
+        if (now == shown)
+        {
+            return;
+        }
+
+        shown = now;
+        int position = scroll.ScrollVertical;
+
+        foreach (Node child in scroll.GetChildren())
+        {
+            scroll.RemoveChild(child);
+            child.QueueFree();
+        }
+
+        VBoxContainer page = services.Ui.Column(3);
+        page.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        scroll.AddChild(page);
+        tabs.Visible = Page <= MenuPage.Build;
+        heading.Text = Page switch
+        {
+            MenuPage.Shop => services.Catalog.Villager(villager)!.Name + "'s wares",
+            MenuPage.Board => "Requests",
+            MenuPage.Pause => "Paused",
+            _ => Page.ToString(),
+        };
+
+        switch (Page)
+        {
+            case MenuPage.Pack:
+                Pack(page, state, self);
+                break;
+            case MenuPage.Craft:
+                Craft(page, state, self);
+                break;
+            case MenuPage.Journal:
+                Journal(page, state, self);
+                break;
+            case MenuPage.Build:
+                Build(page, state);
+                break;
+            case MenuPage.Shop:
+                Shop(page, state, self);
+                break;
+            case MenuPage.Board:
+                Board(page, state, self);
+                break;
+            case MenuPage.Mail:
+                Mail(page, state);
+                break;
+            case MenuPage.Chest:
+                Chest(page, state, self);
+                break;
+            case MenuPage.Pause:
+                Pause(page, status);
+                break;
+        }
+
+        scroll.SetDeferred(ScrollContainer.PropertyName.ScrollVertical, position);
+    }
+
+    private string Signature(GameState state, PlayerState self, string status)
+    {
+        WorldFacts world = state.World;
+        StringBuilder now = new($"{Page}|{villager}|{picked}|{world.Money}|{world.Day}|{world.Tier}|{world.HomeTier}|{world.Projects.Count}|{world.Cleared.Count}|");
+        now.AppendJoin(',', self.Inventory.Select(slot => slot is null ? "" : slot.Item + slot.Count));
+        now.Append('|').AppendJoin(',', state.Villagers.Values.Select(other => $"{other.Arrived}{other.Mood}{self.Relationships.GetValueOrDefault(other.Id)?.Points}"));
+        now.Append('|').AppendJoin(',', world.Requests.Select(request => request.Id));
+        now.Append('|').AppendJoin(',', world.Letters.Select(letter => letter.Id));
+
+        if (Page == MenuPage.Chest && state.Maps[self.Map].ObjectAt(chest)?.Contents is { } contents)
+        {
+            now.Append('|').AppendJoin(',', contents.Select(slot => slot is null ? "" : slot.Item + slot.Count));
+        }
+
+        return Page == MenuPage.Pause ? now.Append(status).ToString() : now.ToString();
+    }
+
+    private Label Note(VBoxContainer page, string text, int size = 7, Color? color = null)
+    {
+        Label label = services.Ui.Text(text, size, color);
+        label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        label.CustomMinimumSize = new Vector2(290, 0);
+        page.AddChild(label);
+        return label;
+    }
+
+    private HBoxContainer Entry(VBoxContainer page, string icon, string text)
+    {
+        HBoxContainer row = services.Ui.Row(5);
+        row.AddChild(services.Ui.Picture(services.Art.Get(icon), new Vector2(18, 18)));
+        Label label = services.Ui.Text(text, 7);
+        label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        label.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        row.AddChild(label);
+        page.AddChild(row);
+        return row;
+    }
+
+    private string Costs(IReadOnlyDictionary<string, int> costs, int gold = 0)
+        => string.Join(", ", costs.Select(cost => $"{cost.Value} {services.Catalog.Items[cost.Key].Name}").Concat(gold > 0 ? [$"{gold}g"] : []));
+
+    private GridContainer Grid(VBoxContainer page, IReadOnlyList<ItemStack?> slots, Action<int> pressed)
+    {
+        GridContainer grid = new() { Columns = 12 };
+        grid.AddThemeConstantOverride("h_separation", 1);
+        grid.AddThemeConstantOverride("v_separation", 1);
+
+        for (int index = 0; index < slots.Count; index++)
+        {
+            int slot = index;
+            SlotButton button = new();
+            button.Show(slots[index], services.Catalog, services.Art, slot == picked);
+            button.Pressed += () => pressed(slot);
+            grid.AddChild(button);
+        }
+
+        page.AddChild(grid);
+        return grid;
+    }
+
+    private void Pack(VBoxContainer page, GameState state, PlayerState self)
+    {
+        Note(page, "Click an item, then another slot to move it. The top row is your hotbar.");
+        Grid(page, self.Inventory, slot =>
+        {
+            if (picked >= 0 && picked != slot)
+            {
+                send(new PlayerCommand { Kind = CommandKind.Swap, Number = picked, Other = slot });
+                picked = -1;
+            }
+            else
+            {
+                picked = picked == slot || self.Inventory[slot] is null ? -1 : slot;
+            }
+        });
+
+        if (picked >= 0 && self.Inventory[picked] is { } stack)
+        {
+            ItemInfo info = services.Catalog.Items[stack.Item];
+            Note(page, $"{info.Name}{(info.Price > 0 ? $"  (sells for {info.Price}g)" : "")}{(info.IsEdible ? $"  +{info.Energy} energy, +{info.Health} health" : "")}", 8);
+            HBoxContainer row = services.Ui.Row();
+            int slot = picked;
+
+            if (info.IsEdible)
+            {
+                row.AddChild(services.Ui.Button("Eat", () => send(new PlayerCommand { Kind = CommandKind.Eat, Number = slot })));
+            }
+
+            if (info.Stacks)
+            {
+                row.AddChild(services.Ui.Button("Throw away", () => send(new PlayerCommand { Kind = CommandKind.Trash, Number = slot })));
+            }
+
+            page.AddChild(row);
+        }
+
+        Note(page, "Sell things by holding them at the shipping bin beside your home, or in a villager's shop.");
+    }
+
+    private void Craft(VBoxContainer page, GameState state, PlayerState self)
+    {
+        Note(page, "Bars need a furnace nearby, food a campfire or fireplace, finer work a workbench. Neighbors teach more.");
+
+        foreach (RecipeInfo recipe in services.Catalog.Recipes.Where(recipe => recipe.Teacher is null || state.Villagers[recipe.Teacher].Arrived))
+        {
+            string name = services.Catalog.Items[recipe.Output].Name + (recipe.Count > 1 ? " x" + recipe.Count : "");
+            HBoxContainer row = Entry(page, "item_" + recipe.Output, $"{name}: {Costs(recipe.Ingredients)}{(recipe.NeedsWorkbench ? " (workbench)" : "")}");
+            Button make = services.Ui.Button("Make", () => send(new PlayerCommand { Kind = CommandKind.Craft, Text = recipe.Output }));
+            make.Disabled = !self.Inventory.Covers(recipe.Ingredients);
+            row.AddChild(make);
+        }
+    }
+
+    private void Journal(VBoxContainer page, GameState state, PlayerState self)
+    {
+        SimContext reading = new(state, services.Catalog, Random.Shared);
+        Note(page, "Goals", 8, new Color(1, 0.82f, 0.45f));
+
+        foreach (string goal in services.Settlement.Goals(reading))
+        {
+            Note(page, "- " + goal);
+        }
+
+        Note(page, "Neighbors", 8, new Color(1, 0.82f, 0.45f));
+
+        foreach (VillagerInfo info in services.Catalog.Villagers)
+        {
+            VillagerState other = state.Villagers[info.Id];
+
+            if (!other.Arrived)
+            {
+                Note(page, $"??? the {info.Role}: {info.ArrivalHint}");
+                continue;
+            }
+
+            Relationship? bond = self.Relationships.GetValueOrDefault(info.Id);
+            string love = bond?.Status switch { RelationshipStatus.Dating => ", courting you", RelationshipStatus.Married => ", married to you", _ => other.Partner is null ? "" : ", spoken for" };
+            Entry(page, "portrait_" + info.Id, $"{info.Name} the {info.Role}: {bond?.Hearts ?? 0}/10 hearts{love}. Feeling {other.Mood}. Loves {string.Join(", ", info.Loved.Select(item => services.Catalog.Items[item].Name))}.");
+        }
+
+        Note(page, "Courtship: a bouquet at 8 hearts, then a lantern pendant at 10 hearts once you have a cabin.");
+        Note(page, "Chronicle", 8, new Color(1, 0.82f, 0.45f));
+
+        foreach (string entry in Enumerable.Reverse(state.World.Journal).Take(12))
+        {
+            Note(page, entry);
+        }
+    }
+
+    private void Build(VBoxContainer page, GameState state)
+    {
+        if (!state.Villagers["rowan"].Arrived)
+        {
+            Note(page, "You need a carpenter before anything bigger can be built.");
+            return;
+        }
+
+        Note(page, "Materials come from the packs of everyone playing, money from the shared purse.");
+
+        foreach (ProjectInfo project in services.Catalog.Projects)
+        {
+            bool built = state.World.Projects.Contains(project.Id);
+            HBoxContainer row = Entry(page, project.Id.StartsWith("home", StringComparison.Ordinal) ? "item_chest" : "item_workbench",
+                $"{project.Name}: {project.Description}\n{(built ? "Built." : Costs(project.Materials, project.Gold))}");
+
+            if (!built)
+            {
+                Button build = services.Ui.Button("Build", () => send(new PlayerCommand { Kind = CommandKind.Build, Text = project.Id }));
+                build.Disabled = project.Requires is not null && !state.World.Projects.Contains(project.Requires);
+                row.AddChild(build);
+            }
+        }
+    }
+
+    private void Shop(VBoxContainer page, GameState state, PlayerState self)
+    {
+        Note(page, $"Shared purse: {state.World.Money:N0}g", 8);
+
+        foreach (ShopItem offer in services.Catalog.Villager(villager)!.Stock.Where(offer => offer.Tier <= state.World.Tier))
+        {
+            ItemInfo info = services.Catalog.Items[offer.Item];
+            string season = info.Kind == ItemKind.Seed ? $" ({string.Join("/", services.Catalog.Crops[offer.Item[..^6]].Seasons)})" : "";
+            HBoxContainer row = Entry(page, "item_" + offer.Item, $"{info.Name}{season}  {offer.Price}g");
+            Button buy = services.Ui.Button("Buy", () => send(new PlayerCommand { Kind = CommandKind.Buy, Target = villager, Text = offer.Item }));
+            buy.Disabled = state.World.Money < offer.Price;
+            row.AddChild(buy);
+        }
+
+        if (villager == "bram")
+        {
+            Note(page, "Tool upgrades (5 bars each)", 8, new Color(1, 0.82f, 0.45f));
+
+            for (int slot = 0; slot < self.Inventory.Count; slot++)
+            {
+                if (self.Inventory[slot] is { } stack && services.Economy.UpgradeOf(stack.Item) is { } upgrade)
+                {
+                    int index = slot;
+                    HBoxContainer row = Entry(page, "item_" + upgrade.Result, $"{services.Catalog.Items[upgrade.Result].Name}: 5 {services.Catalog.Items[upgrade.Bar].Name}, {upgrade.Gold}g");
+                    row.AddChild(services.Ui.Button("Upgrade", () => send(new PlayerCommand { Kind = CommandKind.Upgrade, Number = index })));
+                }
+            }
+        }
+
+        Note(page, "Sell from your pack", 8, new Color(1, 0.82f, 0.45f));
+        SimContext reading = new(state, services.Catalog, Random.Shared);
+
+        for (int slot = 0; slot < self.Inventory.Count; slot++)
+        {
+            if (self.Inventory[slot] is { } stack && services.Catalog.Items[stack.Item] is { Price: > 0, Kind: not ItemKind.Tool } info)
+            {
+                int index = slot;
+                int count = stack.Count;
+                HBoxContainer row = Entry(page, "item_" + stack.Item, $"{info.Name} x{count}  ({services.Economy.ValueOf(reading, stack.Item)}g each)");
+                row.AddChild(services.Ui.Button("1", () => send(new PlayerCommand { Kind = CommandKind.Sell, Number = index, Other = 1 })));
+                row.AddChild(services.Ui.Button("All", () => send(new PlayerCommand { Kind = CommandKind.Sell, Number = index, Other = count })));
+            }
+        }
+    }
+
+    private void Board(VBoxContainer page, GameState state, PlayerState self)
+    {
+        if (state.World.Requests.Count == 0)
+        {
+            Note(page, "Nothing pinned up today.");
+        }
+
+        foreach (RequestState request in state.World.Requests)
+        {
+            VillagerInfo info = services.Catalog.Villager(request.Villager)!;
+            string item = services.Catalog.Items[request.Item].Name;
+            HBoxContainer row = Entry(page, "item_" + request.Item, $"{info.Name}: \"{request.Text}\"\n{request.Count} {item} for {request.Reward}g, until day {request.LastDay}.");
+            Button deliver = services.Ui.Button("Deliver", () => send(new PlayerCommand { Kind = CommandKind.Fulfill, Number = request.Id }));
+            deliver.Disabled = self.Inventory.CountOf(request.Item) < request.Count;
+            row.AddChild(deliver);
+        }
+    }
+
+    private void Mail(VBoxContainer page, GameState state)
+    {
+        foreach (Letter letter in Enumerable.Reverse(state.World.Letters).Take(10))
+        {
+            Note(page, $"From {letter.From}, day {letter.Day}", 8, new Color(1, 0.82f, 0.45f));
+            Note(page, letter.Text + (letter.Gift is null ? "" : $"  [Enclosed: {services.Catalog.Items[letter.Gift].Name}]"));
+        }
+    }
+
+    private void Chest(VBoxContainer page, GameState state, PlayerState self)
+    {
+        if (state.Maps[self.Map].ObjectAt(chest)?.Contents is not { } contents)
+        {
+            Close();
+            return;
+        }
+
+        Note(page, "Chest (click to take)", 8);
+        Grid(page, contents, slot => send(new PlayerCommand { Kind = CommandKind.ChestTake, X = chest.X, Y = chest.Y, Number = slot }));
+        Note(page, "Your pack (click to store)", 8);
+        Grid(page, self.Inventory, slot => send(new PlayerCommand { Kind = CommandKind.ChestPut, X = chest.X, Y = chest.Y, Number = slot }));
+    }
+
+    private void Pause(VBoxContainer page, string status)
+    {
+        Note(page, status, 8);
+        string addresses = string.Join(", ", IP.GetLocalAddresses().Where(address => address.Contains('.') && !address.StartsWith("127.", StringComparison.Ordinal)));
+        Note(page, $"Friends on your network can join at: {addresses} (port 24680)");
+        Note(page, "WASD move. Space or left click uses the held item. E or right click interacts. 1-9, 0, -, = or the wheel pick from the hotbar. I pack, R craft, B build, J journal, Enter chat.");
+        page.AddChild(services.Ui.Button("Resume", Close));
+        page.AddChild(services.Ui.Button("Save and quit to the main menu", () => Quit?.Invoke()));
+    }
+}

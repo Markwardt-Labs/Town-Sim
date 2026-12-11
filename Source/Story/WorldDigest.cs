@@ -1,0 +1,105 @@
+namespace Markwardt.TownSim;
+
+/// <summary>Describes a game to the AI.</summary>
+internal interface IWorldDigest
+{
+    /// <summary>Describes the whole settlement.</summary>
+    /// <param name="context">The game.</param>
+    /// <returns>The description as JSON.</returns>
+    string World(ISimContext context);
+
+    /// <summary>Describes what a villager knows as a talk goes on.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="request">The talk.</param>
+    /// <returns>The description, with the instruction to answer.</returns>
+    object Talk(ISimContext context, TalkRequest request);
+
+    /// <summary>Writes a minute of the day as a clock reading.</summary>
+    /// <param name="minutes">The minute.</param>
+    /// <returns>Such as "18:30".</returns>
+    string Clock(float minutes);
+}
+
+/// <inheritdoc />
+internal sealed class WorldDigest(ISettlement settlement) : IWorldDigest
+{
+    /// <inheritdoc />
+    public string Clock(float minutes)
+        => $"{(int)minutes / 60 % 24:00}:{(int)minutes % 60:00}";
+
+    /// <inheritdoc />
+    public string World(ISimContext context)
+    {
+        GameState state = context.State;
+        WorldFacts world = state.World;
+        return JsonSerializer.Serialize(new
+        {
+            settlement = world.Name,
+            tier = world.Tier,
+            day = world.DayOfSeason,
+            season = world.Season.ToString(),
+            year = world.Year,
+            time = Clock(state.Minutes),
+            weather = world.Weather.ToString(),
+            tomorrow = world.Forecast.ToString(),
+            money = world.Money,
+            festivalToday = world.Festival,
+            players = context.Active.Select(player => new
+            {
+                name = player.Name,
+                where = player.Map,
+                health = player.Health,
+                hearts = player.Relationships.Where(pair => state.Villagers[pair.Key].Arrived).ToDictionary(pair => pair.Key, pair => pair.Value.Hearts),
+            }),
+            // Everyone who lives here or ever will, so that nobody is invented or given the wrong trade.
+            cast = context.Catalog.Villagers.Select(info => new { id = info.Id, name = info.Name, role = info.Role, livesHere = state.Villagers[info.Id].Arrived }),
+            residents = state.Villagers.Values.Where(villager => villager.Arrived).Select(villager => new
+            {
+                id = villager.Id,
+                role = context.Catalog.Villager(villager.Id)!.Role,
+                mood = villager.Mood,
+                daysHere = world.Day - villager.ArrivalDay,
+                partner = villager.Partner,
+                memories = villager.Memories.TakeLast(3),
+            }),
+            canArriveToday = state.Villagers.Values.Where(villager => !villager.Arrived && settlement.IsEligible(context, villager.Id)).Select(villager => villager.Id),
+            goals = settlement.Goals(context),
+            openRequests = world.Requests.Select(request => new { request.Villager, request.Item, request.Count }),
+            areasOpen = world.Cleared.Select(id => context.Catalog.Obstacles.First(obstacle => obstacle.Id == id).Area),
+            recentEvents = world.Journal.TakeLast(10),
+        });
+    }
+
+    /// <inheritdoc />
+    public object Talk(ISimContext context, TalkRequest request)
+    {
+        GameState state = context.State;
+        VillagerState villager = state.Villagers[request.Villager];
+        VillagerInfo info = context.Catalog.Villager(request.Villager)!;
+        PlayerState player = state.Players[request.Player];
+        Relationship bond = player.Relationship(request.Villager);
+        string? gift = request.Gift is null ? null : context.Catalog.Items[request.Gift].Name;
+        string task = gift is not null
+            ? $"{player.Name} just gave you a {gift}. React to the gift."
+            : request.Said.Length > 0
+                ? $"{player.Name} says to you: \"{request.Said}\". Answer them."
+                : $"{player.Name} walks up to you. Greet them or bring something up.";
+
+        return new
+        {
+            Task = task + " Reply in character as JSON.",
+            YouFeelAbout = gift is null ? null : info.Loved.Contains(request.Gift!) ? "you love it" : info.Liked.Contains(request.Gift!) ? "you like it" : info.Disliked.Contains(request.Gift!) ? "you dislike it" : "you appreciate it",
+            Day = $"day {state.World.DayOfSeason} of {state.World.Season}, {Clock(state.Minutes)}, {state.World.Weather}",
+            Festival = state.World.Festival,
+            YourMood = villager.Mood,
+            YourActivity = villager.Schedule.LastOrDefault(entry => entry.Minute <= state.Minutes)?.Activity,
+            Friendship = $"{bond.Hearts} of 10 hearts with {player.Name}, {(bond.Status == RelationshipStatus.None ? "not courting" : bond.Status.ToString().ToLowerInvariant())}",
+            Partner = villager.Partner is null ? null : state.Players.GetValueOrDefault(villager.Partner)?.Name,
+            Neighbors = state.Villagers.Values.Where(other => other.Arrived && other.Id != villager.Id).Select(other => context.Catalog.Villager(other.Id)!.Name + " the " + context.Catalog.Villager(other.Id)!.Role),
+            Settlement = $"{state.World.Name}, size {state.World.Tier} of 4",
+            YourMemories = villager.Memories,
+            RecentNews = state.World.Journal.TakeLast(5),
+            Needs = settlement.Goals(context),
+        };
+    }
+}

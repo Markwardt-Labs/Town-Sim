@@ -1,0 +1,191 @@
+namespace Markwardt.TownSim;
+
+/// <summary>Tests of the limits on everything the storyteller may change.</summary>
+internal sealed class DirectorActionsTests(Node testScene) : TestClass(testScene)
+{
+    private TestGame game = null!;
+    private DirectorActions actions = null!;
+
+    /// <summary>Builds the actions over the real rules.</summary>
+    [Setup]
+    public void Setup()
+    {
+        game = new TestGame();
+        game.Arrive("rowan");
+        actions = game.Services.Director;
+    }
+
+    /// <summary>Only residents get schedules, of real places and sane times.</summary>
+    [Test]
+    public void SchedulesAreChecked()
+    {
+        VillagerState rowan = game.State.Villagers["rowan"];
+        actions.SetSchedule(game.Context, "finn", [Entry(600, "plaza")]).ShouldBe("No such villager lives here.");
+        actions.SetSchedule(game.Context, "nobody", [Entry(600, "plaza")]).ShouldBe("No such villager lives here.");
+        actions.SetSchedule(game.Context, "rowan", [Entry(100, "plaza"), Entry(600, "moon")]).ShouldStartWith("No entry was valid.");
+
+        actions.SetSchedule(game.Context, "rowan", [Entry(900, "pond"), Entry(600, "plaza", new string('a', 200)), Entry(2000, "well")]).ShouldBe("Planned 3 entries.");
+        rowan.Schedule.Select(entry => entry.Minute).ShouldBe([360, 600, 900]);
+        rowan.Schedule[1].Activity.Length.ShouldBe(60);
+
+        actions.SetSchedule(game.Context, "rowan", [.. Enumerable.Range(0, 30).Select(index => Entry(360 + index, "well"))]);
+        rowan.Schedule.Count.ShouldBe(10);
+    }
+
+    /// <summary>The forecast cannot rain in winter or snow otherwise.</summary>
+    [Test]
+    public void ForecastsSuitTheSeason()
+    {
+        actions.SetForecast(game.Context, Weather.Snow).ShouldBe("That weather does not happen in that season.");
+        actions.SetForecast(game.Context, Weather.Storm).ShouldBe("Tomorrow will be Storm.");
+        game.World.Forecast.ShouldBe(Weather.Storm);
+
+        game.World.Day = 84;
+        actions.SetForecast(game.Context, Weather.Rain).ShouldBe("That weather does not happen in that season.");
+        actions.SetForecast(game.Context, Weather.Snow).ShouldBe("Tomorrow will be Snow.");
+    }
+
+    /// <summary>News is limited to four a day.</summary>
+    [Test]
+    public void AnnouncementsAreLimitedPerDay()
+    {
+        actions.Announce(game.Context, "  ").ShouldStartWith("Not announced");
+
+        for (int index = 0; index < 4; index++)
+        {
+            actions.Announce(game.Context, new string('n', 400)).ShouldBe("Announced.");
+        }
+
+        actions.Announce(game.Context, "more").ShouldStartWith("Not announced");
+        game.World.Journal[^1].Length.ShouldBeLessThan(175);
+
+        actions.NewDay();
+        actions.Announce(game.Context, "more").ShouldBe("Announced.");
+    }
+
+    /// <summary>Letters are limited and gifts must be cheap and real.</summary>
+    [Test]
+    public void LettersAndTheirGiftsAreLimited()
+    {
+        actions.SendLetter(game.Context, "A", " ", null).ShouldStartWith("Not sent");
+        actions.SendLetter(game.Context, "A", "hello", "golem_core").ShouldStartWith("Sent without the gift");
+        actions.SendLetter(game.Context, "A", "hello", "hoe").ShouldStartWith("Sent without the gift");
+        actions.SendLetter(game.Context, new string('a', 90), new string('t', 900), "bread").ShouldBe("Sent.");
+        actions.SendLetter(game.Context, "A", "hello", null).ShouldStartWith("Not sent");
+
+        List<Letter> sent = [.. game.World.Letters.TakeLast(3)];
+        sent[0].Gift.ShouldBeNull();
+        sent[2].Gift.ShouldBe("bread");
+        sent[2].From.Length.ShouldBe(30);
+        sent[2].Text.Length.ShouldBe(500);
+        sent.Select(letter => letter.Id).Distinct().Count().ShouldBe(3);
+    }
+
+    /// <summary>Requests need a resident and a sellable item, one each and four in all.</summary>
+    [Test]
+    public void RequestsAreBounded()
+    {
+        actions.PostRequest(game.Context, "finn", "wood", 1, "x").ShouldBe("No such villager lives here.");
+        actions.PostRequest(game.Context, "rowan", "hoe", 1, "x").ShouldBe("That item cannot be requested.");
+        actions.PostRequest(game.Context, "rowan", "unicorn", 1, "x").ShouldBe("That item cannot be requested.");
+        actions.PostRequest(game.Context, "rowan", "wood", 500, "x").ShouldBe("Posted.");
+        actions.PostRequest(game.Context, "rowan", "stone", 1, "x").ShouldStartWith("The board is full");
+
+        RequestState request = game.World.Requests[0];
+        request.Count.ShouldBe(15);
+        request.Reward.ShouldBe(60);
+        request.LastDay.ShouldBe(6);
+
+        game.Arrive("marigold", "bram", "sable", "finn");
+        actions.PostRequest(game.Context, "marigold", "golem_core", 9, "x").ShouldBe("Posted.");
+        game.World.Requests[1].Count.ShouldBe(2);
+        actions.PostRequest(game.Context, "bram", "coal", 0, "x");
+        actions.PostRequest(game.Context, "sable", "bone", 1, "x");
+        actions.PostRequest(game.Context, "finn", "carp", 1, "x").ShouldStartWith("The board is full");
+    }
+
+    /// <summary>Encounters do what their kind says, only outdoors, and monsters spare the daytime town.</summary>
+    [Test]
+    public void EncountersAreBounded()
+    {
+        actions.Encounter(game.Context, "monsters", "home", 1, "").ShouldStartWith("Unknown outdoor map");
+        actions.Encounter(game.Context, "monsters", "nowhere", 1, "").ShouldStartWith("Unknown outdoor map");
+        actions.Encounter(game.Context, "monsters", "settlement", 1, "").ShouldBe("Monsters only come to the settlement after 19:00.");
+        actions.Encounter(game.Context, "dragons", "forest", 1, "").ShouldStartWith("Unknown kind");
+
+        int boars = Count("boar", "forest");
+        actions.Encounter(game.Context, "monsters", "forest", 99, "Boars!").ShouldBe("It happened.");
+        Count("boar", "forest").ShouldBe(boars + 5);
+        game.Messages.ShouldContain("Boars!");
+
+        int treasures = game.State.Maps["forest"].Objects.Values.Count(found => found.Kind == ObjectKind.Treasure);
+        actions.Encounter(game.Context, "treasure", "forest", 5, "").ShouldBe("It happened.");
+        game.State.Maps["forest"].Objects.Values.Count(found => found.Kind == ObjectKind.Treasure).ShouldBe(treasures + 1);
+
+        actions.Encounter(game.Context, "forage", "river", 2, "").ShouldBe("It happened.");
+        actions.Encounter(game.Context, "meteor", "river", 2, "").ShouldBe("Enough has happened today.");
+
+        actions.NewDay();
+        int ores = game.Farm.Objects.Values.Count(found => found.Kind == ObjectKind.Ore);
+        actions.Encounter(game.Context, "meteor", "settlement", 2, "").ShouldBe("It happened.");
+        game.Farm.Objects.Values.Count(found => found.Kind == ObjectKind.Ore).ShouldBe(ores + 2);
+        game.State.Minutes = 1200;
+        int wisps = Count("wisp", "ruins");
+        actions.Encounter(game.Context, "monsters", "settlement", 3, "").ShouldBe("It happened.");
+        actions.Encounter(game.Context, "monsters", "ruins", 3, "").ShouldBe("It happened.");
+        Count("slime", "settlement").ShouldBe(3);
+        Count("wisp", "ruins").ShouldBe(wisps + 3);
+    }
+
+    /// <summary>A festival needs two neighbors, early notice and happens once a day.</summary>
+    [Test]
+    public void FestivalsGatherTheNeighbors()
+    {
+        actions.Festival(game.Context, "Fair", "Come").ShouldStartWith("A festival needs");
+        game.Arrive("finn");
+        game.State.Minutes = 1100;
+        actions.Festival(game.Context, "Fair", "Come").ShouldStartWith("A festival needs");
+        game.State.Minutes = 600;
+        actions.Festival(game.Context, "  ", "Come").ShouldStartWith("There is already");
+        game.Player.Energy = 10;
+
+        actions.Festival(game.Context, "Fair", "Come").ShouldBe("Declared. Everyone gathers at the plaza at 17:00.");
+
+        game.World.Festival.ShouldBe("Fair");
+        game.Player.Energy.ShouldBe(70);
+        game.State.Villagers["rowan"].Schedule.ShouldContain(entry => entry.Minute == 1020 && entry.Place == "plaza");
+        game.State.Villagers["rowan"].Schedule.Select(entry => entry.Minute).ShouldBeInOrder();
+        actions.Festival(game.Context, "Again", "Come").ShouldStartWith("There is already");
+    }
+
+    /// <summary>One newcomer a day, and only through the settlement's rules.</summary>
+    [Test]
+    public void WelcomingGoesThroughTheRules()
+    {
+        actions.Welcome(game.Context, "finn").ShouldBe("Someone already arrived today.");
+        game.State.Villagers["finn"].Arrived.ShouldBeFalse();
+
+        game.World.Day = 2;
+        actions.Welcome(game.Context, "finn").ShouldStartWith("They are not eligible");
+        game.World.Cleared.Add("bridge");
+        actions.Welcome(game.Context, "finn").ShouldBe("They have arrived.");
+        game.State.Villagers["finn"].Arrived.ShouldBeTrue();
+    }
+
+    /// <summary>Speech is short, and notes go to the journal.</summary>
+    [Test]
+    public void SpeechAndNotes()
+    {
+        actions.Say(game.Context, "finn", "x").ShouldBe("No such villager lives here.");
+        actions.Say(game.Context, "rowan", new string('s', 200)).ShouldBe("Said.");
+        game.State.Villagers["rowan"].Bubble.Length.ShouldBe(70);
+        actions.Remember(game.Context, "a note").ShouldBe("Noted.");
+        game.World.Journal[^1].ShouldBe("Day 1: a note");
+    }
+
+    private int Count(string kind, string map)
+        => game.State.Enemies.Count(enemy => enemy.Kind == kind && enemy.Map == map);
+
+    private ScheduleEntry Entry(int minute, string place, string activity = "doing")
+        => new() { Minute = minute, Place = place, Activity = activity };
+}

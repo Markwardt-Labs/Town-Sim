@@ -1,0 +1,526 @@
+namespace Markwardt.TownSim;
+
+/// <summary>The one authority over a game: it takes what players ask, runs the clock and the world, and says what happened.</summary>
+internal interface ISimulation
+{
+    /// <summary>Gets the game being run.</summary>
+    ISimContext Context { get; }
+
+    /// <summary>Gets a value indicating whether a day ended in the last step.</summary>
+    bool DayEnded { get; }
+
+    /// <summary>Brings a player's character into the world, making it the first time the name is seen.</summary>
+    /// <param name="name">The player's name.</param>
+    /// <returns>The character.</returns>
+    PlayerState Join(string name);
+
+    /// <summary>Takes a player's character out of the world, keeping it for next time.</summary>
+    /// <param name="player">The identifier.</param>
+    void Leave(string player);
+
+    /// <summary>Does what a player asked, if the rules allow it.</summary>
+    /// <param name="player">The identifier.</param>
+    /// <param name="command">The request.</param>
+    void Apply(string player, PlayerCommand command);
+
+    /// <summary>Advances the world.</summary>
+    /// <param name="seconds">The time passed.</param>
+    void Step(float seconds);
+
+    /// <summary>Makes simulations.</summary>
+    internal interface IFactory
+    {
+        /// <summary>Starts a new world.</summary>
+        /// <param name="seed">The seed.</param>
+        /// <returns>The state.</returns>
+        GameState NewWorld(int seed);
+
+        /// <summary>Runs a world.</summary>
+        /// <param name="state">The state, new or loaded.</param>
+        /// <returns>The simulation.</returns>
+        ISimulation Create(GameState state);
+    }
+
+    /// <inheritdoc />
+    internal sealed class Factory(ICatalog catalog, IMapGenerator generator, IMovement movement, IActions actions, ICombat combat, IFishing fishing,
+        ISettlement settlement, ISocial social, IEconomy economy, IVillagerLife villagers, IDayCycle days) : IFactory
+    {
+        /// <inheritdoc />
+        public GameState NewWorld(int seed)
+        {
+            GameState state = new() { World = new WorldFacts { Seed = seed, Forecast = Weather.Sunny } };
+
+            foreach (MapState map in (MapState[])[generator.Settlement(seed), generator.Forest(seed), generator.River(seed), generator.Ruins(seed)])
+            {
+                state.Maps[map.Id] = map;
+            }
+
+            Cell door = generator.DoorOf("player");
+            state.Maps["home"] = generator.Interior("home", 0, new Cell(door.X, door.Y + 1));
+
+            foreach (VillagerInfo info in catalog.Villagers)
+            {
+                state.Villagers[info.Id] = new VillagerState { Id = info.Id, Map = "settlement" };
+            }
+
+            state.World.Letters.Add(new Letter { Id = state.World.NextId++, From = "The land office", Day = 1, Text = "The valley of Fernhollow is yours to settle. There is a tent, a field and a little money. Clear some wood, plant what you can, and others may follow." });
+            state.World.Record("The settlement of Fernhollow was founded with a single tent.");
+            SimContext context = new(state, catalog, new Random(seed));
+            combat.Scatter(context, "slime", state.Maps["forest"], 6);
+            combat.Scatter(context, "boar", state.Maps["forest"], 3);
+            combat.Scatter(context, "wisp", state.Maps["ruins"], 6);
+            combat.Spawn(context, "golem", state.Maps["ruins"], state.Maps["ruins"].Places["boss"]);
+            return state;
+        }
+
+        /// <inheritdoc />
+        public ISimulation Create(GameState state)
+        {
+            SimContext context = new(state, catalog, new Random(HashCode.Combine(state.World.Seed, state.World.Day)));
+
+            foreach (PlayerState player in state.Players.Values)
+            {
+                player.Connected = false;
+                player.Conversation = null;
+                player.Hooked = null;
+                player.InMenu = false;
+
+                if (player.Activity != PlayerActivity.Downed)
+                {
+                    player.Activity = PlayerActivity.Idle;
+                }
+            }
+
+            if (state.Villagers.Values.All(villager => villager.Schedule.Count == 0))
+            {
+                villagers.Plan(context);
+            }
+
+            return new Simulation(context, movement, actions, combat, fishing, settlement, social, economy, villagers, days);
+        }
+    }
+}
+
+/// <inheritdoc />
+internal sealed class Simulation(ISimContext context, IMovement movement, IActions actions, ICombat combat, IFishing fishing,
+    ISettlement settlement, ISocial social, IEconomy economy, IVillagerLife villagers, IDayCycle days) : ISimulation
+{
+    private readonly Dictionary<string, (float X, float Y)> headings = [];
+    private float spawnSeconds = 20;
+
+    /// <inheritdoc />
+    public ISimContext Context => context;
+
+    /// <inheritdoc />
+    public bool DayEnded { get; private set; }
+
+    /// <inheritdoc />
+    public PlayerState Join(string name)
+    {
+        string clean = name.Trim().Length == 0 ? "Farmer" : name.Trim()[..Math.Min(16, name.Trim().Length)];
+        string id = clean.ToLowerInvariant();
+
+        for (int number = 2; context.State.Players.TryGetValue(id, out PlayerState? taken) && taken.Connected; number++)
+        {
+            id = $"{clean.ToLowerInvariant()} {number}";
+        }
+
+        if (!context.State.Players.TryGetValue(id, out PlayerState? player))
+        {
+            player = new PlayerState { Id = id, Name = id == clean.ToLowerInvariant() ? clean : $"{clean} {id.Split(' ')[^1]}", Look = context.State.Players.Count % 4 };
+            string[] kit = ["hoe", "watering_can", "axe", "pickaxe", "sword", "rod"];
+
+            foreach (string tool in kit)
+            {
+                context.Give(player, tool);
+            }
+
+            context.Give(player, "parsnip_seeds", 15);
+            context.Give(player, "bread", 3);
+            context.State.Players[id] = player;
+            player.Map = "settlement";
+            MapState farm = context.State.Maps["settlement"];
+            player.X = farm.Places["home"].X + 0.5f + (context.State.Players.Count % 3);
+            player.Y = farm.Places["home"].Y + 1.5f;
+        }
+
+        // A mine floor of an earlier day no longer exists.
+        if (!context.State.Maps.ContainsKey(player.Map) && player.Map != "home")
+        {
+            actions.Travel(context, player, "home", null);
+        }
+
+        player.Connected = true;
+        context.Toast(null, $"{player.Name} is here.");
+        return player;
+    }
+
+    /// <inheritdoc />
+    public void Leave(string player)
+    {
+        if (context.State.Players.TryGetValue(player, out PlayerState? leaving) && leaving.Connected)
+        {
+            leaving.Connected = false;
+            leaving.Conversation = null;
+            leaving.InMenu = false;
+            leaving.Moving = false;
+            headings.Remove(player);
+
+            if (leaving.Activity != PlayerActivity.Downed)
+            {
+                leaving.Activity = PlayerActivity.Idle;
+            }
+
+            context.Toast(null, $"{leaving.Name} left.");
+        }
+    }
+
+    /// <inheritdoc />
+    public void Apply(string player, PlayerCommand command)
+    {
+        if (!context.State.Players.TryGetValue(player, out PlayerState? actor) || !actor.Connected)
+        {
+            return;
+        }
+
+        if (command.Kind == CommandKind.Menu)
+        {
+            actor.InMenu = command.Number == 1;
+            return;
+        }
+
+        if (command.Kind == CommandKind.Chat)
+        {
+            if (command.Text.Trim().Length > 0)
+            {
+                context.Events.Add(new SimEvent { Kind = SimEventKind.Chat, Text = $"{actor.Name}: {command.Text.Trim()[..Math.Min(120, command.Text.Trim().Length)]}" });
+            }
+
+            return;
+        }
+
+        if (actor.Activity == PlayerActivity.Downed)
+        {
+            return;
+        }
+
+        switch (command.Kind)
+        {
+            case CommandKind.Move:
+                float x = Math.Clamp(float.IsFinite(command.X) ? command.X : 0, -1, 1);
+                float y = Math.Clamp(float.IsFinite(command.Y) ? command.Y : 0, -1, 1);
+                headings[player] = (x, y);
+
+                if ((x != 0 || y != 0) && actor.Activity is PlayerActivity.Sleeping or PlayerActivity.Casting)
+                {
+                    actor.Activity = PlayerActivity.Idle;
+                }
+
+                break;
+            case CommandKind.Use:
+                if (actor.Activity == PlayerActivity.Casting)
+                {
+                    actor.Activity = PlayerActivity.Idle;
+                    break;
+                }
+
+                actions.Use(context, actor, command.Cell);
+                break;
+            case CommandKind.Interact:
+                actions.Interact(context, actor, command.Cell);
+                break;
+            case CommandKind.Select when command.Number is >= 0 and < 12 && actor.Activity != PlayerActivity.Reeling:
+                actor.Selected = command.Number;
+
+                if (actor.Activity == PlayerActivity.Casting)
+                {
+                    actor.Activity = PlayerActivity.Idle;
+                }
+
+                break;
+            case CommandKind.Swap when Slot(command.Number) && Slot(command.Other):
+                (actor.Inventory[command.Number], actor.Inventory[command.Other]) = (actor.Inventory[command.Other], actor.Inventory[command.Number]);
+                break;
+            case CommandKind.Trash when Slot(command.Number) && actor.Inventory[command.Number] is { } waste && context.Catalog.Items[waste.Item].Stacks:
+                actor.Inventory[command.Number] = null;
+                break;
+            case CommandKind.Eat:
+                actions.Eat(context, actor, command.Number);
+                break;
+            case CommandKind.Craft:
+                economy.Craft(context, actor, command.Text);
+                break;
+            case CommandKind.Buy:
+                economy.Buy(context, actor, command.Target, command.Text);
+                break;
+            case CommandKind.Sell:
+                economy.Sell(context, actor, command.Number, command.Other);
+                break;
+            case CommandKind.Upgrade:
+                economy.Upgrade(context, actor, command.Number);
+                break;
+            case CommandKind.Build:
+                settlement.Build(context, actor, command.Text);
+                break;
+            case CommandKind.Reply:
+                social.Reply(context, actor, command.Text);
+                break;
+            case CommandKind.EndTalk:
+                actor.Conversation = null;
+                break;
+            case CommandKind.FishDone:
+                fishing.Finish(context, actor, command.Number == 1);
+                break;
+            case CommandKind.Fulfill:
+                Fulfill(actor, command.Number);
+                break;
+            case CommandKind.ReadMail:
+                ReadMail(actor);
+                break;
+            case CommandKind.ChestTake:
+            case CommandKind.ChestPut:
+                Chest(actor, command);
+                break;
+        }
+    }
+
+    /// <inheritdoc />
+    public void Step(float seconds)
+    {
+        DayEnded = false;
+        List<PlayerState> players = [.. context.Active];
+
+        if (players.Count == 0)
+        {
+            return;
+        }
+
+        // The world only holds still when nobody is out in it: everyone is in a menu or a conversation.
+        bool paused = players.All(player => player.InMenu || player.Conversation is not null);
+
+        if (!paused)
+        {
+            context.State.Minutes += seconds * 10 / 7;
+        }
+
+        foreach (PlayerState player in players)
+        {
+            Update(player, seconds);
+        }
+
+        if (!paused)
+        {
+            villagers.Update(context, seconds);
+            combat.Update(context, seconds);
+        }
+
+        Collect(players, seconds);
+        Night(seconds);
+
+        bool allAsleep = players.All(player => player.Activity is PlayerActivity.Sleeping or PlayerActivity.Downed) && players.Any(player => player.Activity == PlayerActivity.Sleeping);
+
+        if (allAsleep || context.State.Minutes >= 1560)
+        {
+            if (!allAsleep)
+            {
+                context.State.World.Money -= Math.Min(context.State.World.Money / 10, 500);
+                context.Toast(null, "You stayed up too late and collapsed. Someone carried you home, for a fee.");
+            }
+
+            days.Advance(context, !allAsleep);
+            headings.Clear();
+            DayEnded = true;
+        }
+    }
+
+    private bool Slot(int slot)
+        => slot is >= 0 and < 36;
+
+    private void Update(PlayerState player, float seconds)
+    {
+        player.Invulnerable = MathF.Max(0, player.Invulnerable - seconds);
+        player.Moving = false;
+
+        switch (player.Activity)
+        {
+            case PlayerActivity.Downed:
+                player.ActivitySeconds -= seconds;
+
+                if (player.ActivitySeconds <= 0 || context.Active.All(other => other.Activity == PlayerActivity.Downed))
+                {
+                    int fee = Math.Min(context.State.World.Money / 10, 300);
+                    context.State.World.Money -= fee;
+                    player.Activity = PlayerActivity.Idle;
+                    player.Health = player.MaxHealth / 2;
+                    player.Invulnerable = 3;
+                    actions.Travel(context, player, "home", null);
+                    context.Toast(player.Id, $"You woke up at home. The care cost {fee}g.");
+                }
+
+                return;
+            case PlayerActivity.Swinging:
+                player.ActivitySeconds -= seconds;
+
+                if (player.ActivitySeconds <= 0)
+                {
+                    player.Activity = PlayerActivity.Idle;
+                }
+
+                return;
+            case PlayerActivity.Casting:
+            case PlayerActivity.Reeling:
+                fishing.Update(context, player, seconds);
+                return;
+            case PlayerActivity.Sleeping:
+                return;
+        }
+
+        if (player.Conversation is not null || !headings.TryGetValue(player.Id, out (float X, float Y) heading) || (heading.X == 0 && heading.Y == 0))
+        {
+            return;
+        }
+
+        float length = MathF.Max(1, MathF.Sqrt((heading.X * heading.X) + (heading.Y * heading.Y)));
+        float speed = player.Energy <= 0 ? 2.6f : 5f;
+        MapState map = context.State.Maps[player.Map];
+        player.Facing = MathF.Abs(heading.X) > MathF.Abs(heading.Y) ? (heading.X < 0 ? Direction.Left : Direction.Right) : (heading.Y < 0 ? Direction.Up : Direction.Down);
+        (float x, float y) = movement.Move(map, player.X, player.Y, heading.X / length * speed * seconds, heading.Y / length * speed * seconds);
+        player.Moving = x != player.X || y != player.Y;
+
+        // Walking up into a door goes in.
+        if (!player.Moving && heading.Y < 0 && map.BuildingAt(new Cell((int)player.X, (int)(player.Y - 0.6f))) is { } building && MathF.Abs(player.X - building.Door.X - 0.5f) < 0.6f)
+        {
+            actions.Interact(context, player, building.Door);
+            return;
+        }
+
+        player.X = x;
+        player.Y = y;
+        Cell here = new((int)MathF.Floor(x), (int)MathF.Floor(y));
+
+        if (map.Warps.FirstOrDefault(warp => warp.From == here) is { } exit)
+        {
+            actions.Travel(context, player, exit.Map, exit.To);
+        }
+        else if (map.ObjectAt(here)?.Kind == ObjectKind.LadderDown)
+        {
+            actions.Travel(context, player, $"mine{int.Parse(map.Id[4..]) + 1}", null);
+        }
+    }
+
+    private void Collect(List<PlayerState> players, float seconds)
+    {
+        foreach (DropState drop in context.State.Drops.ToList())
+        {
+            ItemInfo info = context.Catalog.Items[drop.Item];
+            PlayerState? taker = players
+                .Where(player => player.Map == drop.Map && player.Activity != PlayerActivity.Downed && player.Inventory.HasRoom(info))
+                .OrderBy(player => ((player.X - drop.X) * (player.X - drop.X)) + ((player.Y - drop.Y) * (player.Y - drop.Y)))
+                .FirstOrDefault();
+
+            if (taker is null)
+            {
+                continue;
+            }
+
+            float dx = taker.X - drop.X;
+            float dy = taker.Y - drop.Y;
+            float distance = MathF.Sqrt((dx * dx) + (dy * dy));
+
+            if (distance < 0.8f)
+            {
+                taker.Inventory.Add(info, drop.Count);
+                context.State.Drops.Remove(drop);
+                context.Events.Add(new SimEvent { Kind = SimEventKind.Sound, Player = taker.Id, Text = "pickup", Map = taker.Map, X = taker.X, Y = taker.Y });
+            }
+            else if (distance < 2.5f)
+            {
+                float step = MathF.Min(distance, seconds * 8);
+                drop.X += dx / distance * step;
+                drop.Y += dy / distance * step;
+            }
+        }
+    }
+
+    private void Night(float seconds)
+    {
+        // Without a warden, slimes creep into the settlement after dark.
+        if (context.State.Minutes < 1200 || context.State.Villagers["sable"].Arrived || context.State.World.Day < 2)
+        {
+            return;
+        }
+
+        spawnSeconds -= seconds;
+
+        if (spawnSeconds <= 0)
+        {
+            spawnSeconds = 25;
+
+            if (context.State.Enemies.Count(enemy => enemy.Map == "settlement") < 3 && context.Active.Any(player => player.Map == "settlement"))
+            {
+                combat.Scatter(context, "slime", context.State.Maps["settlement"], 1);
+            }
+        }
+    }
+
+    private void Fulfill(PlayerState actor, int id)
+    {
+        RequestState? request = context.State.World.Requests.FirstOrDefault(open => open.Id == id);
+
+        if (request is null)
+        {
+            return;
+        }
+
+        if (!actor.Inventory.Remove(request.Item, request.Count))
+        {
+            context.Toast(actor.Id, $"You need {request.Count} {context.Catalog.Items[request.Item].Name}.");
+            return;
+        }
+
+        context.State.World.Requests.Remove(request);
+        context.State.World.Money += request.Reward;
+        context.State.World.Count("requests");
+
+        foreach (PlayerState player in context.Active)
+        {
+            social.Befriend(player, request.Villager, player == actor ? 150 : 60);
+        }
+
+        string name = context.Catalog.Villager(request.Villager)!.Name;
+        context.Announce($"{actor.Name} delivered {name}'s request ({request.Reward}g).");
+        context.State.Villagers[request.Villager].Memories.Add($"Day {context.State.World.Day}: {actor.Name} brought the {request.Count} {context.Catalog.Items[request.Item].Name} I asked for.");
+    }
+
+    private void ReadMail(PlayerState actor)
+    {
+        foreach (Letter letter in context.State.World.Letters.Where(letter => !letter.Read))
+        {
+            letter.Read = true;
+
+            if (letter.Gift is not null)
+            {
+                context.Give(actor, letter.Gift);
+            }
+        }
+    }
+
+    private void Chest(PlayerState actor, PlayerCommand command)
+    {
+        MapState map = context.State.Maps[actor.Map];
+
+        if (map.ObjectAt(command.Cell) is not { Contents: { } contents } || MathF.Abs(command.Cell.X - actor.X) > 3 || MathF.Abs(command.Cell.Y - actor.Y) > 3 || !Slot(command.Number))
+        {
+            return;
+        }
+
+        List<ItemStack?> source = command.Kind == CommandKind.ChestTake ? contents : actor.Inventory;
+        List<ItemStack?> destination = command.Kind == CommandKind.ChestTake ? actor.Inventory : contents;
+
+        if (source[command.Number] is { } stack && destination.Add(context.Catalog.Items[stack.Item], stack.Count))
+        {
+            source[command.Number] = null;
+            context.Touch(map, command.Cell);
+        }
+    }
+}

@@ -1,0 +1,133 @@
+namespace Markwardt.TownSim;
+
+/// <summary>Tests of sleeping and the turn of the day.</summary>
+internal sealed class DayCycleTests(Node testScene) : TestClass(testScene)
+{
+    private TestGame game = null!;
+    private PlayerState player = null!;
+
+    /// <summary>Starts a world with two players.</summary>
+    [Setup]
+    public void Setup()
+    {
+        game = new TestGame(7, "Ada", "Bo");
+        player = game.Player;
+    }
+
+    /// <summary>The day only ends when everyone playing is in bed.</summary>
+    [Test]
+    public void EveryoneMustSleep()
+    {
+        game.Stand(player, new Cell(2, 3), "home");
+        game.Send(player, CommandKind.Interact, new Cell(2, 2));
+        player.Activity.ShouldBe(PlayerActivity.Sleeping);
+        game.Run(1);
+        game.World.Day.ShouldBe(1);
+
+        game.Walk(player, 1, 0);
+        player.Activity.ShouldBe(PlayerActivity.Idle);
+
+        player.Energy = 4;
+        game.Sleep();
+        game.World.Day.ShouldBe(2);
+        game.State.Minutes.ShouldBe(360);
+        player.Energy.ShouldBe(player.MaxEnergy);
+        player.Activity.ShouldBe(PlayerActivity.Idle);
+        player.Map.ShouldBe("home");
+        game.Context.Events.ShouldContain(happened => happened.Kind == SimEventKind.DayStarted && happened.Value == 2);
+    }
+
+    /// <summary>Staying up past two costs a fee and leaves everyone tired.</summary>
+    [Test]
+    public void StayingUpTooLateCosts()
+    {
+        game.World.Money = 20000;
+        game.State.Minutes = 1559.9f;
+
+        game.Run(0.2f);
+
+        game.World.Day.ShouldBe(2);
+        game.World.Money.ShouldBe(19500);
+        player.Energy.ShouldBe(player.MaxEnergy / 2);
+        game.Messages.ShouldContain(message => message.StartsWith("You stayed up too late", StringComparison.Ordinal));
+    }
+
+    /// <summary>The forecast becomes the weather, and passing things are cleared away.</summary>
+    [Test]
+    public void ANewDayTidiesTheWorld()
+    {
+        game.World.Forecast = Weather.Storm;
+        game.World.Festival = "x";
+        game.World.Requests.Add(new RequestState { Id = 1, Villager = "rowan", LastDay = 1 });
+        game.World.Requests.Add(new RequestState { Id = 2, Villager = "finn", LastDay = 9 });
+
+        for (int letter = 0; letter < 30; letter++)
+        {
+            game.World.Letters.Add(new Letter { Id = 100 + letter });
+        }
+
+        game.Services.Actions.Map(game.Context, "mine1");
+        game.Context.Drop("wood", 1, "forest", 5, 5);
+        game.State.Enemies.Add(new EnemyState { Id = 9999, Kind = "slime", Map = "settlement" });
+
+        game.Sleep();
+
+        game.World.Weather.ShouldBe(Weather.Storm);
+        game.World.Festival.ShouldBeEmpty();
+        game.World.Requests.ShouldHaveSingleItem().Id.ShouldBe(2);
+        game.World.Letters.Count.ShouldBe(20);
+        game.World.Letters[^1].Id.ShouldBe(129);
+        game.State.Maps.Keys.ShouldNotContain("mine1");
+        game.State.Drops.ShouldBeEmpty();
+        game.State.Enemies.ShouldNotContain(enemy => enemy.Id == 9999);
+        game.State.Enemies.ShouldContain(enemy => enemy.Map == "forest");
+    }
+
+    /// <summary>Saplings become trees and wild things sprout, though never on the farm.</summary>
+    [Test]
+    public void TheWildGrowsBack()
+    {
+        MapState forest = game.State.Maps["forest"];
+        forest.Objects.Clear();
+        forest.Objects[forest.Index(new Cell(5, 5))] = new MapObject { Kind = ObjectKind.Sapling, Item = "sapling" };
+        List<int> farmPlot = [.. game.Farm.Objects.Keys.Where(index => game.Farm.CellAt(index) is { X: >= 7 and <= 38, Y: >= 13 and <= 43 })];
+
+        for (int day = 0; day < 4; day++)
+        {
+            game.Sleep();
+        }
+
+        forest.ObjectAt(new Cell(5, 5))!.Kind.ShouldBe(ObjectKind.Tree);
+        forest.Objects.Values.ShouldContain(found => found.Kind == ObjectKind.Forage);
+        forest.Objects.Values.ShouldContain(found => found.Kind == ObjectKind.Rock);
+        game.Farm.Objects.Keys.Where(index => game.Farm.CellAt(index) is { X: >= 7 and <= 38, Y: >= 13 and <= 43 })
+            .Except(farmPlot).Count(index => game.Farm.Objects[index].Kind != ObjectKind.Placed).ShouldBe(0);
+    }
+
+    /// <summary>Snow only falls in winter, rain never does.</summary>
+    [Test]
+    public void WeatherSuitsTheSeason()
+    {
+        List<Weather> Rolls(Season season) => [.. Enumerable.Range(0, 400).Select(_ => game.Services.Days.Roll(game.Context, season)).Distinct()];
+
+        Rolls(Season.Winter).ShouldBe([Weather.Snow, Weather.Sunny], true);
+        Rolls(Season.Spring).ShouldBe([Weather.Sunny, Weather.Rain, Weather.Storm], true);
+    }
+
+    /// <summary>Villagers wake at their doors with a plan for the day.</summary>
+    [Test]
+    public void VillagersStartTheDayAtHome()
+    {
+        game.Arrive("rowan");
+        game.State.Villagers["rowan"].Map = "house_rowan";
+        game.State.Villagers["rowan"].Mood = "grumpy";
+
+        game.Sleep();
+
+        VillagerState rowan = game.State.Villagers["rowan"];
+        rowan.Map.ShouldBe("settlement");
+        rowan.Mood.ShouldBe("content");
+        rowan.Y.ShouldBeGreaterThan(game.Services.Generator.DoorOf("rowan").Y);
+        rowan.Schedule.Count.ShouldBe(6);
+    }
+}
