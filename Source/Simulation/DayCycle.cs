@@ -134,6 +134,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
             player.Health = player.MaxHealth;
             player.Energy = tired ? player.MaxEnergy / 2 : player.MaxEnergy;
             player.BuffUntil = 0;
+            player.BrewUntil = 0;
             player.StrideUntil = 0;
             player.Mounted = false;
             player.AirUsed = 0;

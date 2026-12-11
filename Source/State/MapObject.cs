@@ -26,4 +26,7 @@ internal sealed class MapObject
 
     /// <summary>Gets or sets the fruit hanging on a fruit tree.</summary>
     public int Fruit { get; set; }
+
+    /// <summary>Gets or sets the words written on a signpost, or the item set on show on a pedestal.</summary>
+    public string? Text { get; set; }
 }

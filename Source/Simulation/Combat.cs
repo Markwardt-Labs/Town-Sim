@@ -373,6 +373,7 @@ internal sealed class Combat(IMovement movement, ISkills skills) : ICombat
     private void Hurt(ISimContext context, PlayerState player, int damage)
     {
         int dulled = player.Ring == "topaz_ring" ? damage * 7 / 10 : damage;
+        dulled = player.ActiveBrew(context.State.Minutes) == BrewKind.Stoneskin ? dulled * 7 / 10 : dulled;
         player.Health = Math.Max(0, player.Health - (dulled * (100 - player.Guard) / 100));
         player.Invulnerable = 1;
         context.Sound("hurt", player.Map, player.X, player.Y);
@@ -434,8 +435,9 @@ internal sealed class Combat(IMovement movement, ISkills skills) : ICombat
             context.State.World.Derby[player.Id] = context.State.World.Derby.GetValueOrDefault(player.Id) + 1;
         }
 
-        // A scavenger now and then finds there is more to take than there seemed.
-        int share = player?.Perks.Contains("scavenger") == true && context.Random.Next(4) == 0 ? 2 : 1;
+        // A scavenger now and then finds there is more to take than there seemed, and so does the lucky.
+        int share = (player?.Perks.Contains("scavenger") == true && context.Random.Next(4) == 0)
+            || (player?.ActiveBrew(context.State.Minutes) == BrewKind.Fortune && context.Random.Next(100) < 30) ? 2 : 1;
 
         foreach ((string item, float chance) in context.Catalog.Enemies[enemy.Kind].Drops)
         {

@@ -281,7 +281,7 @@ Digging disturbed ground or hauling up a sunken chest sometimes brings up a trea
 
 ## Crafting and upgrades
 
-Press R to craft, with **x5** to make up to five batches at once. Bread, salad, other food and potions need a campfire or fireplace nearby (one stands beside your tent). Metal bars need a furnace nearby, and the bench, sprinkler, scarecrow, furnace, machines, great sprinkler, auto petter, rings and decorations (flower pot, flower bed, hay bale, garden gnome, lamp post, bird bath, signpost, starting post) need a workbench. Villagers teach further recipes. A lamp post lights up at night.
+Press R to craft, with **x5** to make up to five batches at once. Bread, salad, other food and potions need a campfire or fireplace nearby (one stands beside your tent). Metal bars need a furnace nearby, and the bench, sprinkler, scarecrow, furnace, machines, great sprinkler, auto petter, rings and decorations (flower pot, flower bed, hay bale, garden gnome, lamp post, bird bath, signpost, starting post, display pedestal) need a workbench. Villagers teach further recipes. A lamp post lights up at night.
 
 There are 12 pieces of furniture to buy from villagers and place indoors or out: armchair, dining table, bookshelf, floor lamp, red rug, potted fern, painting on an easel, grandfather clock, piano, aquarium, globe and banner. The floor lamp lights up at night and the rug can be walked over; anything solid needs a spot nobody is standing on. Nothing solid, trees included, can go right in front of a door or where a way from another area comes out. Trade runs bring home three rarer pieces: a silk rug, a brass lamp and a carved screen. Samira teaches how to hang a woven tapestry from alpaca cloth and wood at a workbench. Lark sells a music stand, a lute, a music box and a harp, and teaches a hand drum (15 wood, 2 boar hide) and a wind chime (1 copper bar, 3 shells), both made at a workbench.
 
@@ -343,7 +343,7 @@ Elowen teaches how to make homing charms (two from 8 fiber, 4 sap and 1 copper b
 
 Wear a hat from the pack and take it off there. It is worn alongside a ring, and everyone sees it. Hats cannot be sold or given as gifts.
 
-- Villagers' errands give 15, and running all of them adds the valley crown.
+- Villagers' errands give 16, and running all of them adds the valley crown.
 - Felling a cave wyrm gives a horned helm to everyone on its floor who has none.
 - The Barrow King leaves a barrow crown the same way.
 - A sunken chest can hold a pirate hat.
@@ -376,6 +376,7 @@ A villager is noticed on the first morning after their condition is met and move
 | Samira, caravan master | Summer 12 | The buried caravan road to the desert has been cleared | Cups of coffee, desert roses, coconuts, cloth and trade runs |
 | Ione, astronomer | Winter 9 | The settlement is a village and Cassius lives here | Word of the sky to come, star shards, star lamps, telescopes, and star lamp and star ring recipes |
 | Lark, minstrel | Fall 18 | The tavern is built and Juniper lives here | Songs to learn, instruments and music boxes for the home, and hand drum and wind chime recipes |
+| Odile, alchemist | Spring 13 | Elowen lives here and floor 6 of the mine has been reached | The cauldron and its recipe, slime gel, bat wings, bones and clues to unfound brews |
 
 At 2 and at 7 hearts a villager has something to tell you that they only tell friends, the next time you talk. Of the two answers offered, one means more to them than the other; typing something else just carries on the talk. The journal counts what each has told you.
 
@@ -393,6 +394,27 @@ Lark teaches songs to friends, one a talk, as each farmer's own hearts allow. Pl
 | Cradle Lullaby | 4 | Monsters within six tiles doze for 8 seconds, the great ones for 3 |
 | Herding Call | 6 | On the farm, pets every animal not yet petted, and the pets there |
 | Rain Song | 8 | Brings rain tomorrow, unless tomorrow is in winter |
+
+## Brewing
+
+Odile sells a **cauldron**, and teaches how to make one (2 iron bars and 20 stone at a workbench). Set it down, interact with it and choose two or three different things from your pack: wild finds, crops, fruit, monster remains, and amethyst, topaz, emerald or ruby. Tools, meals, bars, diamonds, relics and other treasures are never taken, and stones will not brew on their own. After about half a game hour, interact again to bottle it.
+
+A true mix makes a brew, and the first bottling of each enters the settlement's **brew book** in the journal, which everyone shares. Any other mix makes only a murky draught, good for a little energy: its gems come back, and the cauldron remembers it and warns you next time. The book gives a riddle for each brew still unfound, and Odile names one part of it once you are close enough to them.
+
+Drink a brew from your pack. It lasts six game hours or until bed, only one holds at a time, and none can be sold.
+
+| Brew | While it lasts |
+| --- | --- |
+| Wellspring Cordial | 3 energy back every ten game minutes |
+| Quicksilver Tonic | You walk much faster, without adding to a meal's or song's quicker feet |
+| Stoneskin Brew | Blows hurt 30% less |
+| Lure Philtre | Fish bite twice as soon |
+| Gillwater | A breath lasts twice as long under the sea |
+| Fortune Draught | About one time in three, monsters leave double and wild finds come in twos; ore veins give one more |
+| Coldfire Tonic | Quenching lava costs 1 energy a tile instead of 4 |
+| Ogre's Brew | Weapons and arrows hit harder than after a strengthening meal, which it does not add to |
+
+Discovering every brew, and bottling 20 that work, are achievements.
 
 ## Kindnesses
 
@@ -415,6 +437,7 @@ A villager at 6 hearts or more will do you a favor. Talk to them and choose **As
 | Samira | Gives 3 cups of coffee |
 | Ione | Gives 2 star shards |
 | Lark | Lets you play again the songs you have played today |
+| Odile | Gives 2 wellspring cordials |
 
 ## Companions
 
@@ -432,6 +455,7 @@ A villager at 5 hearts or more will come out with you for the day. Talk to them 
 | Finn | Fish bite sooner |
 | Cassius, Ione | Practice counts for a quarter more |
 | Lark | Hums a nearby monster to sleep for a moment, now and then, though not a great one |
+| Odile | Brews you drink last half as long again |
 
 Two game hours or more together warms the friendship, once a day, and doing so with five different neighbors is an achievement. Interacting reaches a companion only when nothing else on the tile answers, so they never get in the way.
 
@@ -441,7 +465,7 @@ From the third day, now and then a villager loses something they treasure, and e
 
 ## Errands
 
-At 4 hearts a villager trusts you with one errand. Talk to them and choose **Errand** to see what they want and hand it over from your pack. It pays 300g to the shared money, a heart of friendship and their hat. Each player runs their own, listed in the journal, and one who has run all 15 is given the valley crown, unless they have it already.
+At 4 hearts a villager trusts you with one errand. Talk to them and choose **Errand** to see what they want and hand it over from your pack. It pays 300g to the shared money, a heart of friendship and their hat. Each player runs their own, listed in the journal, and one who has run all 16 is given the valley crown, unless they have it already.
 
 ## Obstacles
 
@@ -510,6 +534,11 @@ Rocks and veins of **obsidian** are broken with a pickaxe, **sulfur** is picked 
 | Salamander boots | 6 salamander hides, 5 sulfur, 2 iron bars | Sable |
 | Lava lamp, lights up at night | 3 obsidian, 3 sulfur, 1 iron bar | Tamsin |
 | Obsidian obelisk | 20 obsidian, 20 stone | Orrin |
+
+## Signposts and pedestals
+
+- Interact with a placed signpost to write up to 60 letters on it, or pick one of the ready sayings if you play with a gamepad. Anyone standing near reads it. Anyone may change or wipe it, and taking the post up loses the words.
+- A display pedestal shows off one of whatever you hold, other than a tool. Interact again to take it back, which needs room in your pack. A pedestal with something on it cannot be picked up.
 
 ## Timed runs
 
@@ -588,7 +617,7 @@ Once Samira lives here, talk to them and choose **Trade runs** to send the wagon
 
 ## Achievements
 
-The settlement has 48 achievements for harvests, fishing, foraging, monsters, mine depth, the cave wyrm, yetis, reef sharks, sea pearls, gem settings, the Barrow King, farm stand sales, machine goods, animal goods, fruit, requests, sales, giant crops, geodes, petting, insects, winning the Anglers' Cup, every message in a bottle, the shrine, errands, sunken chests, secrets heard, the founders' journal, every kind of fish, settlement orders, crawling floors cleared, festivals, skill mastery, cooking, trade runs, wishes, lost property returned, days spent with neighbors, cross-bred flowers, buried treasure, gold medals at starting posts, lava quenched and lava salamanders felled. Each pays 300g to 5000g once. The journal lists them with their progress.
+The settlement has 50 achievements for harvests, fishing, foraging, monsters, mine depth, the cave wyrm, yetis, reef sharks, sea pearls, gem settings, the Barrow King, farm stand sales, machine goods, animal goods, fruit, requests, sales, giant crops, geodes, petting, insects, winning the Anglers' Cup, every message in a bottle, the shrine, errands, sunken chests, secrets heard, the founders' journal, every kind of fish, settlement orders, crawling floors cleared, festivals, skill mastery, cooking, trade runs, wishes, lost property returned, days spent with neighbors, cross-bred flowers, buried treasure, gold medals at starting posts, lava quenched, lava salamanders felled, good brews bottled and filling the brew book. Each pays 300g to 5000g once. The journal lists them with their progress.
 
 ## Festivals
 
@@ -659,6 +688,7 @@ From 28 days old a child helps out: the morning after anyone has played with the
 | Tamsin | A copper bar, every other morning or so |
 | Cassius | A gem or old coin, one morning in four |
 | Ione | A star shard, now and then |
+| Odile | 2 slime gels or 2 bat wings |
 
 ## The founders' journal
 

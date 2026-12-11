@@ -64,7 +64,7 @@ internal sealed class ContentIntegrityTests(Node testScene) : TestClass(testScen
     [Test]
     public void AchievementsCountKeptTotals()
     {
-        string[] kept = ["harvest", "fish", "forage", "slain", "slain_wyrm", "depth", "artisan", "animal_goods", "fruit", "requests", "sold", "giant", "geodes", "pet_days", "bugs", "insect_kinds", "offerings", "errands", "treasures", "scenes", "pages", "fish_kinds", "orders", "cleared_floors", "festivals", "masteries", "expeditions", "meals", "hoards", "slain_barrow_king", "cups", "bottles", "companions", "stand_sales", "wishes", "keepsakes", "enchants", "golds", "slain_yeti", "hybrids", "pearls", "slain_shark", "quenched", "slain_salamander"];
+        string[] kept = ["harvest", "fish", "forage", "slain", "slain_wyrm", "depth", "artisan", "animal_goods", "fruit", "requests", "sold", "giant", "geodes", "pet_days", "bugs", "insect_kinds", "offerings", "errands", "treasures", "scenes", "pages", "fish_kinds", "orders", "cleared_floors", "festivals", "masteries", "expeditions", "meals", "hoards", "slain_barrow_king", "cups", "bottles", "companions", "stand_sales", "wishes", "keepsakes", "enchants", "golds", "slain_yeti", "hybrids", "pearls", "slain_shark", "quenched", "slain_salamander", "brewed", "brews_found"];
 
         catalog.Achievements.Select(goal => goal.Id).ShouldBeUnique();
         catalog.Achievements.ShouldAllBe(goal => goal.Goal > 0 && goal.Reward > 0);

@@ -44,7 +44,7 @@ internal interface IActions
 /// <inheritdoc />
 internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing fishing, ISettlement settlement, ISocial social,
     ISkills skills, IRanch ranch, IMachines machines, IOrchard orchard, IFestivals festivals, IQuarry quarry, IBombs bombs,
-    IGiantCrops giants, IPets pets, ICritters critters, IArchery archery, IFamily family, IPages pages, IHoards hoards, IBottles bottles, IKeepsakes keepsakes, IDash dash, IVolcano volcano) : IActions
+    IGiantCrops giants, IPets pets, ICritters critters, IArchery archery, IFamily family, IPages pages, IHoards hoards, IBottles bottles, IKeepsakes keepsakes, IDash dash, IVolcano volcano, IDisplays displays, IAlchemy alchemy) : IActions
 {
     /// <inheritdoc />
     public void Use(ISimContext context, PlayerState player, Cell target)
@@ -232,6 +232,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 context.Touch(map, target);
                 bool twice = (context.State.Villagers["elowen"].Arrived && context.Random.Next(3) == 0) || skills.Lucky(context, player, SkillKind.Foraging, 4)
                     || (player.Perks.Contains("gatherer") && context.Random.Next(4) == 0)
+                    || (player.ActiveBrew(context.State.Minutes) == BrewKind.Fortune && context.Random.Next(100) < 30)
                     || (map.Id != "reef" && context.State.Overhead == SkyEvent.Rainbow && context.Random.Next(3) == 0);
                 context.Give(player, found.Item, twice ? 2 : 1);
                 context.State.World.Count("forage");
@@ -290,6 +291,12 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 context.Touch(map, target);
                 Open(context, player, SimEventKind.OpenChest, target);
                 break;
+            case ObjectKind.Placed when found.Item == "pedestal":
+                displays.Show(context, player, map, target, found);
+                break;
+            case ObjectKind.Placed when found.Item == "signpost":
+                Open(context, player, SimEventKind.OpenSign, target);
+                break;
             case ObjectKind.Placed when found.Item == "race_post":
                 dash.Start(context, player, map, target);
                 break;
@@ -302,6 +309,9 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 break;
             case ObjectKind.Placed when found.Item == "telescope":
                 context.Toast(player.Id, $"Through the glass you read the sky. Tomorrow, {context.State.World.SkyTomorrow.Omen}.");
+                break;
+            case ObjectKind.Placed when found.Item == "cauldron":
+                alchemy.Tend(context, player, map, target, found);
                 break;
             case ObjectKind.Placed when machines.IsMachine(context, found.Item):
                 machines.Tend(context, player, map, target, found);
@@ -343,7 +353,8 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
 
         ItemInfo info = context.Catalog.Items[stack.Item];
 
-        if (info.Buff == BuffKind.None && player.Energy >= player.MaxEnergy && player.Health >= player.MaxHealth)
+        // A brew that only works its effect is worth drinking on a full stomach.
+        if (info.Buff == BuffKind.None && (info.Kind != ItemKind.Brew || info.Energy > 0) && player.Energy >= player.MaxEnergy && player.Health >= player.MaxHealth)
         {
             context.Toast(player.Id, "You are already full.");
             return;
@@ -361,6 +372,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         }
 
         context.Sound("eat", player.Map, player.X, player.Y);
+        alchemy.Drink(context, player, stack.Item);
 
         if (info.Buff != BuffKind.None)
         {
@@ -875,7 +887,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
     // The spear reaches far in a line; the hammer hits everything around, slowly and at a cost.
     private void Fight(ISimContext context, PlayerState player, string weapon, int tier)
     {
-        int might = player.ActiveBuff(context.State.Minutes) == BuffKind.Might ? 6 : 0;
+        int might = player.ActiveBrew(context.State.Minutes) == BrewKind.Ogre ? 12 : player.ActiveBuff(context.State.Minutes) == BuffKind.Might ? 6 : 0;
         int ring = player.Ring == "ruby_ring" ? 5 : 0;
         int perk = player.Perks.Contains("fighter") ? 6 : 0;
         int skill = player.Level(SkillKind.Combat) + might + ring + perk;
@@ -1235,9 +1247,21 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             return;
         }
 
+        if (found is { Item: "cauldron", Making: not null })
+        {
+            context.Toast(null, "It is still bubbling.");
+            return;
+        }
+
         if (found.Contents is not null && found.Contents.Any(slot => slot is not null))
         {
             context.Toast(null, found.Item switch { "harvest_golem" => "Take what the golem has gathered first.", "farm_stand" => "Take your goods off the stand first.", _ => "Empty the chest first." });
+            return;
+        }
+
+        if (found is { Item: "pedestal", Text: not null })
+        {
+            context.Toast(null, "Take what is on show first.");
             return;
         }
 

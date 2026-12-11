@@ -20,8 +20,10 @@ internal sealed class Bottles : IBottles
     /// <inheritdoc />
     public void Find(ISimContext context, PlayerState player)
     {
-        // Bottles still unopened in someone's pack hold notes already spoken for.
-        int found = context.State.World.Bottles + context.State.Players.Values.Sum(other => other.Inventory.CountOf("message_bottle"));
+        // Bottles still unopened, wherever they are kept, hold notes already spoken for.
+        int found = context.State.World.Bottles + context.State.Players.Values.Sum(other => other.Inventory.CountOf("message_bottle"))
+            + context.State.Drops.Where(drop => drop.Item == "message_bottle").Sum(drop => drop.Count)
+            + context.State.Maps.Values.SelectMany(map => map.Objects.Values).Sum(kept => (kept.Contents?.CountOf("message_bottle") ?? 0) + (kept is { Item: "pedestal", Text: "message_bottle" } ? 1 : 0));
 
         if (found < context.Catalog.Bottles.Count && context.Random.Next(100) < 7)
         {

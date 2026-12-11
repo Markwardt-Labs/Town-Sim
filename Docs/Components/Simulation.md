@@ -114,6 +114,10 @@ What each villager does for a friend is a row in the catalog, and `Neighbors` ca
 
 A companion is a villager whose state names the player they follow, so it is saved and sent like any other part of them. While set, `VillagerLife` leaves their schedule alone and `Companions` walks them and does their chores; clearing it hands them back, and a villager left off the farm is brought home by the usual schedule. The day's end dismisses everyone before the clock turns back, so the time together still counts. When interacting, a companion comes after whatever else is on the tile, unlike other villagers. Chores act through the same services a player's own actions do. Knacks that only improve what the player does (wood, stone, bites, practice) are asked about where that rule runs, through `SimContext`'s `Accompanied`, which needs the friend to be on the same map.
 
+## Brewing
+
+A recipe is a row in the catalog, matched on the set of things put in, and `Alchemy` carries it out. The cauldron is a placed object that borrows a machine's `Making` and `Age` but counts ten minute spans of the clock rather than days, so it is not one of `Machines`; a night finishes it. The host checks reach, that the things are carried and that each may go in. A found brew and a tried dud are recorded on `WorldFacts`, so the whole settlement learns from both. Every brew is priced at nothing, which every buyer refuses, so no mix can be turned into money; gems come back from a failed mix, which is why a mix of gems alone is refused. A drinker holds one brew, apart from the meal buff, and each rule it touches asks the player for it.
+
 ## Songs
 
 A song is a row in the catalog naming its teacher and the hearts it takes, and `Songs` carries it out. What a player has learned and the day each was last played are kept on the player, so co-op farmers learn and play their own. The host refuses a song not learned, one already played that day, and one asked for while busy or talking; one that would change nothing is not used up. None makes goods or money, so they cannot be farmed.

@@ -499,6 +499,24 @@ internal sealed class SessionTests(Node testScene) : TestClass(testScene)
         game.Services.Json.Fingerprint(bo).ShouldBe(before);
     }
 
+    /// <summary>What a joined player writes on a signpost is read by both sides.</summary>
+    [Test]
+    public void AJoinedPlayerWritesOnASignpost()
+    {
+        Cell post = new(32, 24);
+        MapState farm = host.State.Maps["settlement"];
+        game.Clear(farm, post);
+        farm.Objects[farm.Index(post)] = new MapObject { Kind = ObjectKind.Placed, Item = "signpost" };
+        Stand("bo", new Cell(post.X - 1, post.Y));
+        Pump();
+
+        client.Send(new PlayerCommand { Kind = CommandKind.Write, X = post.X, Y = post.Y, Text = "Back at noon" });
+        Pump();
+
+        farm.ObjectAt(post)!.Text.ShouldBe("Back at noon");
+        client.State!.Maps["settlement"].ObjectAt(post)!.Text.ShouldBe("Back at noon");
+    }
+
     private void Join()
     {
         clientEnd = network.Connect();

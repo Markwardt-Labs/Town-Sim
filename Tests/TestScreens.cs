@@ -10,6 +10,6 @@ internal static class TestScreens
         TestServices services = new();
         Art art = new(new FileAsset<Texture2D>("res://Assets/Atlas.png"), new FileAsset<Json>("res://Assets/Atlas.json"));
         await art.Load();
-        return new ScreenServices { Art = art, Catalog = services.Catalog, Ui = new UiKit(), Sounds = new SoundBank(), Economy = services.Economy, Settlement = services.Settlement, Ranch = services.Ranch, Pets = services.Pets, Merchant = services.Merchant, Shrine = services.Shrine, Errands = services.Errands, Neighbors = services.Neighbors };
+        return new ScreenServices { Art = art, Catalog = services.Catalog, Ui = new UiKit(), Sounds = new SoundBank(), Economy = services.Economy, Settlement = services.Settlement, Ranch = services.Ranch, Pets = services.Pets, Merchant = services.Merchant, Shrine = services.Shrine, Errands = services.Errands, Neighbors = services.Neighbors, Alchemy = services.Alchemy };
     }
 }

@@ -85,6 +85,7 @@ internal sealed class MainTests(Node testScene) : TestClass(testScene)
             Ranch = screens.Ranch,
             Pets = screens.Pets,
             Merchant = screens.Merchant,
+            Alchemy = screens.Alchemy,
             Shrine = screens.Shrine,
             Errands = screens.Errands,
             Neighbors = screens.Neighbors,

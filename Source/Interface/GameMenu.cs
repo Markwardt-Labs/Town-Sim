@@ -9,6 +9,8 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     private ScrollContainer scroll = null!;
     private string villager = "";
     private Cell chest;
+    private readonly List<string> pot = [];
+    private string? draft;
     private int picked = -1;
     private string shown = "";
 
@@ -87,6 +89,8 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         Page = page;
         villager = subject;
         chest = cell;
+        draft = null;
+        pot.Clear();
         picked = -1;
         shown = "";
         Visible = true;
@@ -155,6 +159,8 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             MenuPage.Travel => "Waystones",
             MenuPage.Bottle => "A message in a bottle",
             MenuPage.Songs => "Songs",
+            MenuPage.Sign => "Signpost",
+            MenuPage.Cauldron => "Cauldron",
             MenuPage.Pause => "Paused",
             MenuPage.Chest => state.Maps[self.Map].ObjectAt(chest)?.Item switch { "farm_stand" => "Farm stand", "harvest_golem" => "Golem", _ => "Chest" },
             MenuPage.Errand => services.Catalog.Villager(villager)!.Name + "'s errand",
@@ -211,6 +217,12 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             case MenuPage.Songs:
                 Songbook(page, state, self);
                 break;
+            case MenuPage.Sign:
+                Sign(page, state, self);
+                break;
+            case MenuPage.Cauldron:
+                Cauldron(page, state, self);
+                break;
             case MenuPage.Pause:
                 Pause(page, status);
                 break;
@@ -222,6 +234,12 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
     private string Signature(GameState state, PlayerState self, string status)
     {
+        // Redrawing would take the typing away from whoever is at the keys, so only the post itself is watched.
+        if (Page == MenuPage.Sign)
+        {
+            return $"{Page}|{Pad}|{state.Maps[self.Map].ObjectAt(chest)?.Item}";
+        }
+
         WorldFacts world = state.World;
         StringBuilder now = new($"{Page}|{villager}|{picked}|{world.Money}|{world.Day}|{world.Tier}|{world.HomeTier}|{world.Projects.Count}|{world.Cleared.Count}|");
         now.AppendJoin(',', self.Inventory.Select(slot => slot is null ? "" : slot.Item + slot.Count));
@@ -241,6 +259,11 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         if (Page == MenuPage.Songs)
         {
             now.Append('|').AppendJoin(',', self.Songs).Append('|').AppendJoin(',', self.Sung.Select(song => $"{song.Key}{song.Value}"));
+        }
+
+        if (Page == MenuPage.Cauldron)
+        {
+            now.Append('|').AppendJoin(',', pot).Append('|').Append(state.Maps[self.Map].ObjectAt(chest)?.Item).Append(state.Maps[self.Map].ObjectAt(chest)?.Making).Append(world.Brews.Count).Append(world.Murk.Count);
         }
 
         if (Page == MenuPage.Board)
@@ -275,6 +298,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             now.Append('|').Append(world.Journal.LastOrDefault()).Append('|').AppendJoin(',', state.Villagers.Values.Select(other => other.Partner));
             now.Append('|').AppendJoin(',', services.Catalog.Achievements.Select(goal => world.Total(goal.Total)));
             now.Append('|').AppendJoin(',', services.Catalog.Hunts.Select(hunt => world.Total("slain_" + hunt.Enemy)));
+            now.Append('|').Append(world.Brews.Count);
         }
 
         if (Page == MenuPage.Shrine)
@@ -469,7 +493,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
                 Note(page, $"Worn, {Boon(info.Id)}.");
             }
 
-            Note(page, $"{info.Name}{(info.Price > 0 ? $"  (sells for {info.Price}g)" : "")}{(info.IsEdible ? $"  +{info.Energy} energy, +{info.Health} health" : "")}", 8);
+            Note(page, $"{info.Name}{(info.Price > 0 ? $"  (sells for {info.Price}g)" : "")}{(info.Energy + info.Health > 0 ? $"  +{info.Energy} energy, +{info.Health} health" : "")}", 8);
             HBoxContainer row = services.Ui.Row();
             int slot = picked;
 
@@ -492,9 +516,14 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
                 }));
             }
 
+            if (services.Catalog.Brews.FirstOrDefault(brew => brew.Id == info.Id) is { } drink)
+            {
+                Note(page, $"Drunk: {drink.Description} Lasts six hours, in place of any other brew.");
+            }
+
             if (info.IsEdible)
             {
-                row.AddChild(services.Ui.Button("Eat", () => send(new PlayerCommand { Kind = CommandKind.Eat, Number = slot })));
+                row.AddChild(services.Ui.Button(info.Kind == ItemKind.Brew ? "Drink" : "Eat", () => send(new PlayerCommand { Kind = CommandKind.Eat, Number = slot })));
             }
 
             if (info.Stacks)
@@ -569,6 +598,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         FieldGuide(page, state);
         Flowers(page, state);
         Angling(page, state);
+        BrewBook(page, state, self);
         Note(page, $"Collection {state.World.Collection.Count}/{services.Catalog.Collectibles.Count}{(state.World.Collection.Count > 0 ? ": " + string.Join(", ", state.World.Collection.Select(item => services.Catalog.Items[item].Name)) : "")}");
 
         if (state.Animals.Count > 0)
@@ -629,6 +659,104 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     }
 
     // Playing one closes the book, so that what it does can be seen.
+    // What is chosen stays here until the fire is lit, so a pack is never emptied by browsing.
+    private void Cauldron(VBoxContainer page, GameState state, PlayerState self)
+    {
+        if (state.Maps[self.Map].ObjectAt(chest) is not { Item: "cauldron", Making: null })
+        {
+            Close();
+            return;
+        }
+
+        pot.RemoveAll(item => self.Inventory.CountOf(item) == 0);
+        Note(page, "Pick two or three different things and light the fire. Wild finds, crops, fruit, monster remains and lesser gems go in; tools, meals and treasures stay out.");
+
+        foreach (string item in pot)
+        {
+            HBoxContainer row = Entry(page, "item_" + item, $"In the pot: {services.Catalog.Items[item].Name}");
+            row.AddChild(services.Ui.Button("Take out", () => pot.Remove(item)));
+        }
+
+        if (pot.Count >= 2)
+        {
+            BrewInfo? match = services.Alchemy.Match(services.Catalog, pot);
+            string? verdict = match is not null && state.World.Brews.Contains(match.Id) ? $"This makes {services.Catalog.Items[match.Id].Name}."
+                : match is null && state.World.Murk.Contains(services.Alchemy.Mix(pot)) ? "Tried before: it only makes murk."
+                : null;
+
+            if (verdict is not null)
+            {
+                Note(page, verdict, 8);
+            }
+        }
+
+        Button light = services.Ui.Button("Light the fire", () =>
+        {
+            send(new PlayerCommand { Kind = CommandKind.Brew, X = chest.X, Y = chest.Y, Text = string.Join(',', pot) });
+            Close();
+        });
+        light.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+        light.Disabled = pot.Count < 2 || pot.All(item => services.Catalog.Items[item].Kind == ItemKind.Gem);
+        page.AddChild(light);
+
+        if (state.World.Brews.Count > 0)
+        {
+            Note(page, "Brews you know", 8, new Color(1, 0.82f, 0.45f));
+        }
+
+        foreach (BrewInfo brew in services.Catalog.Brews.Where(brew => state.World.Brews.Contains(brew.Id)))
+        {
+            HBoxContainer row = Entry(page, "item_" + brew.Id, $"{services.Catalog.Items[brew.Id].Name}: {Parts(brew)}");
+            Button fill = services.Ui.Button("Fill", () =>
+            {
+                pot.Clear();
+                pot.AddRange(brew.Ingredients);
+            });
+            fill.Disabled = brew.Ingredients.Any(item => self.Inventory.CountOf(item) == 0);
+            row.AddChild(fill);
+        }
+
+        Note(page, "From your pack", 8, new Color(1, 0.82f, 0.45f));
+
+        foreach (string item in self.Inventory.OfType<ItemStack>().Select(stack => stack.Item).Distinct().Where(item => !pot.Contains(item) && services.Alchemy.Refusal(services.Catalog, item) is null))
+        {
+            HBoxContainer row = Entry(page, "item_" + item, $"{services.Catalog.Items[item].Name} ({self.Inventory.CountOf(item)})");
+            Button add = services.Ui.Button("Add", () => pot.Add(item));
+            add.Disabled = pot.Count >= 3;
+            row.AddChild(add);
+        }
+    }
+
+    private string Parts(BrewInfo brew)
+        => string.Join(" + ", brew.Ingredients.Select(item => services.Catalog.Items[item].Name));
+
+    private void BrewBook(VBoxContainer page, GameState state, PlayerState self)
+    {
+        if (!services.Catalog.Brews.Any(brew => state.Villagers[brew.Teacher].Arrived || state.World.Brews.Contains(brew.Id)))
+        {
+            return;
+        }
+
+        Note(page, $"Brew book {services.Catalog.Brews.Count(brew => state.World.Brews.Contains(brew.Id))}/{services.Catalog.Brews.Count}", 8, new Color(1, 0.82f, 0.45f));
+        Note(page, "A brew lasts six hours or until bed, and only one holds at a time.");
+
+        foreach (BrewInfo brew in services.Catalog.Brews)
+        {
+            if (state.World.Brews.Contains(brew.Id))
+            {
+                Entry(page, "item_" + brew.Id, $"{services.Catalog.Items[brew.Id].Name}: {brew.Description} {Parts(brew)}.");
+                continue;
+            }
+
+            // A good friend of the alchemist is let in on one part of the mix.
+            bool trusted = (self.Relationships.GetValueOrDefault(brew.Teacher)?.Hearts ?? 0) >= brew.Hearts;
+            string clue = trusted
+                ? $"{services.Catalog.Villager(brew.Teacher)!.Name} says one part is {services.Catalog.Items[brew.Ingredients[0]].Name}."
+                : $"({brew.Hearts} hearts with {services.Catalog.Villager(brew.Teacher)!.Name} would tell you more.)";
+            Entry(page, "item_murky_draught", $"???: {brew.Riddle} {clue}");
+        }
+    }
+
     private void Songbook(VBoxContainer page, GameState state, PlayerState self)
     {
         Note(page, "Each song may be played once a day. A friend of the minstrel is taught one at a time, by talking.");
@@ -1218,6 +1346,35 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             Note(page, $"From {letter.From}, {state.World.Date(letter.Day)}", 8, new Color(1, 0.82f, 0.45f));
             Note(page, letter.Text + (letter.Gift is null ? "" : $"  [Enclosed: {services.Catalog.Items[letter.Gift].Name}]"));
         }
+    }
+
+    // Typing needs a keyboard, so the likeliest words are also a press away.
+    private void Sign(VBoxContainer page, GameState state, PlayerState self)
+    {
+        if (state.Maps[self.Map].ObjectAt(chest) is not { Item: "signpost" } post)
+        {
+            Close();
+            return;
+        }
+
+        LineEdit words = new() { Text = draft ?? post.Text ?? "", MaxLength = 60, PlaceholderText = "What should it say?" };
+        words.TextChanged += text => draft = text;
+        words.TextSubmitted += Write;
+        page.AddChild(words);
+        page.AddChild(services.Ui.Button("Write it", () => Write(words.Text)));
+
+        foreach (string saying in (ReadOnlySpan<string>)["Home sweet home", "This way", "Keep off my crops!", "Seeds and tools", "Gone fishing", "Help yourself"])
+        {
+            page.AddChild(services.Ui.Button(saying, () => Write(saying)));
+        }
+
+        page.AddChild(services.Ui.Button("Wipe it clean", () => Write("")));
+    }
+
+    private void Write(string words)
+    {
+        send(new PlayerCommand { Kind = CommandKind.Write, X = chest.X, Y = chest.Y, Text = words });
+        Close();
     }
 
     private void Chest(VBoxContainer page, GameState state, PlayerState self)

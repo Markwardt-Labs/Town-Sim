@@ -72,6 +72,11 @@ internal sealed class Fishing(ISkills skills, IFestivals festivals, IPages pages
             player.ActivitySeconds *= 0.6f;
         }
 
+        if (player.ActiveBrew(context.State.Minutes) == BrewKind.Lure)
+        {
+            player.ActivitySeconds /= 2;
+        }
+
         context.Sound("splash", map.Id, water.X, water.Y);
         return true;
     }

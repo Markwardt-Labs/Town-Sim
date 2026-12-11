@@ -25,4 +25,8 @@ A resumed session keeps the tool and model server it was made with, so the save 
 
 ## What the AI knows
 
-The director gets a JSON digest of the settlement. A voice gets the villager's character as instructions and, with each request, the day, today's sky (and tomorrow's, for the astronomer), mood, hearts, partner, neighbors, its memories (the newest 14 are kept), the songs it has taught and has still to teach, recent news, the settlement's goals and any errand it is waiting on the player for.
+The director gets a JSON digest of the settlement. A voice gets the villager's character as instructions and, with each request, the day, today's sky (and tomorrow's, for the astronomer), mood, hearts, partner, neighbors, its memories (the newest 14 are kept), the songs it has taught and has still to teach, the riddles of brews still unfound (for the alchemist), recent news, the settlement's goals and any errand it is waiting on the player for.
+
+## What it writes
+
+What the AI writes lands in labels that grow with their text, so it is cut to length and its line breaks are flattened (a letter keeps its lines, without the empty ones) before it enters the state.

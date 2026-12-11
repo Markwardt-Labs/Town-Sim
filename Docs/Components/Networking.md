@@ -31,7 +31,7 @@ A client moves its own character at once with the same `IMovement` the host uses
 
 Packets are a flag byte and JSON, deflated from 1000 bytes up. `Unpack` takes a size limit that applies both before and after inflating (16 KiB at the host, 8 MB at a client) and returns nothing for anything unreadable. The host accepts only commands from a joined peer, and the simulation checks them against the sender's own character.
 
-The rules check money, items and ownership, but not where the player stands for shopping (selling and buying animals included), upgrading, building, adopting pets, donating, answering requests, running errands or reading mail: those are limited by the game's own screens only. Chests, tile actions and shrine offerings are checked for distance.
+The rules check money, items and ownership, but not where the player stands for shopping (selling and buying animals included), upgrading, building, adopting pets, donating, answering requests, running errands or reading mail: those are limited by the game's own screens only. Chests, tile actions, signposts and shrine offerings are checked for distance. Words written on a signpost are cut to one short line of plain text before anyone is sent them.
 
 ## Leaving
 

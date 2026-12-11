@@ -182,6 +182,12 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
             date += $"\n{buff} until {ends / 60 % 24:00}:{ends % 60:00}";
         }
 
+        if (services.Catalog.Brews.FirstOrDefault(brew => brew.Effect == self.ActiveBrew(state.Minutes)) is { } drunk)
+        {
+            int worn = (int)self.BrewUntil / 10 * 10;
+            date += $"\n{services.Catalog.Items[drunk.Id].Name} until {worn / 60 % 24:00}:{worn % 60:00}";
+        }
+
         if (calendar.Text != date)
         {
             calendar.Text = date;

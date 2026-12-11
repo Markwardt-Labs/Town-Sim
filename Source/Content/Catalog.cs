@@ -84,6 +84,9 @@ internal interface ICatalog
     /// <summary>Gets the songs villagers teach, in the order they are learned.</summary>
     IReadOnlyList<SongInfo> Songs { get; }
 
+    /// <summary>Gets the mixes a cauldron makes something of.</summary>
+    IReadOnlyList<BrewInfo> Brews { get; }
+
     /// <summary>Gets the ways gems can be set into tools.</summary>
     IReadOnlyList<EnchantInfo> Enchants { get; }
 
@@ -414,6 +417,7 @@ internal sealed class Catalog : ICatalog
         Add("bird_bath", "Bird Bath", ItemKind.Placeable, 30);
         Add("signpost", "Signpost", ItemKind.Placeable, 5);
         Add("race_post", "Starting Post", ItemKind.Placeable, 10);
+        Add("pedestal", "Display Pedestal", ItemKind.Placeable, 20);
         Add("racing_trophy", "Racing Trophy", ItemKind.Placeable, 100);
         Add("bomb", "Bomb", ItemKind.Special, 25, supply: true);
 
@@ -744,7 +748,7 @@ internal sealed class Catalog : ICatalog
             ("carpenters_cap", "Carpenter's Cap"), ("straw_hat", "Straw Hat"), ("forge_goggles", "Forge Goggles"), ("warden_hood", "Warden's Hood"), ("fishing_hat", "Fishing Hat"),
             ("flower_crown", "Flower Crown"), ("cook_toque", "Cook's Toque"), ("scholar_hat", "Scholar's Hat"), ("rancher_hat", "Rancher's Hat"), ("propeller_cap", "Propeller Cap"),
             ("ear_band", "Dog Ear Band"), ("lamp_helmet", "Lamp Helmet"), ("crown", "Valley Crown"), ("horned_helm", "Horned Helm"), ("pirate_hat", "Pirate Hat"),
-            ("bunny_ears", "Bunny Ears"), ("witch_hat", "Witch Hat"), ("party_hat", "Party Hat"), ("top_hat", "Top Hat"), ("bandana", "Bandana"), ("slime_cap", "Slime Cap"), ("bat_hood", "Bat Hood"), ("skull_mask", "Skull Mask"), ("frog_hat", "Frog Hat"), ("sun_veil", "Sun Veil"), ("silk_turban", "Silk Turban"), ("barrow_crown", "Barrow Crown"), ("stargazer_hat", "Stargazer's Hat"), ("minstrel_cap", "Minstrel's Cap"),
+            ("bunny_ears", "Bunny Ears"), ("witch_hat", "Witch Hat"), ("party_hat", "Party Hat"), ("top_hat", "Top Hat"), ("bandana", "Bandana"), ("slime_cap", "Slime Cap"), ("bat_hood", "Bat Hood"), ("skull_mask", "Skull Mask"), ("frog_hat", "Frog Hat"), ("sun_veil", "Sun Veil"), ("silk_turban", "Silk Turban"), ("barrow_crown", "Barrow Crown"), ("stargazer_hat", "Stargazer's Hat"), ("minstrel_cap", "Minstrel's Cap"), ("singed_cap", "Singed Cap"),
         ];
 
         // A hat is for wearing: it fetches nothing, so one given for a deed is never sold by mistake.
@@ -869,6 +873,7 @@ internal sealed class Catalog : ICatalog
             new() { Output = "emerald_ring", NeedsWorkbench = true, Ingredients = Cost(("emerald", 1), ("iron_bar", 1)), Teacher = "bram" },
             new() { Output = "diamond_ring", NeedsWorkbench = true, Ingredients = Cost(("diamond", 1), ("gold_bar", 1)), Teacher = "bram" },
             new() { Output = "signpost", NeedsWorkbench = true, Ingredients = Cost(("wood", 10)) },
+            new() { Output = "pedestal", NeedsWorkbench = true, Ingredients = Cost(("stone", 20), ("wood", 5)) },
             new() { Output = "race_post", NeedsWorkbench = true, Ingredients = Cost(("wood", 20), ("fiber", 10)) },
             new() { Output = "bird_bath", NeedsWorkbench = true, Ingredients = Cost(("stone", 25)), Teacher = "rowan" },
             new() { Output = "flower_bed", NeedsWorkbench = true, Ingredients = Cost(("fiber", 5), ("daffodil", 2)), Teacher = "marigold" },
@@ -901,6 +906,7 @@ internal sealed class Catalog : ICatalog
             new() { Output = "star_ring", NeedsWorkbench = true, Ingredients = Cost(("star_shard", 3), ("gold_bar", 1)), Teacher = "ione" },
             new() { Output = "hand_drum", NeedsWorkbench = true, Ingredients = Cost(("wood", 15), ("boar_hide", 2)), Teacher = "lark" },
             new() { Output = "wind_chime", NeedsWorkbench = true, Ingredients = Cost(("copper_bar", 1), ("shell", 3)), Teacher = "lark" },
+            new() { Output = "cauldron", NeedsWorkbench = true, Ingredients = Cost(("iron_bar", 2), ("stone", 20)), Teacher = "odile" },
             new() { Output = "khopesh", NeedsWorkbench = true, Ingredients = Cost(("king_seal", 1), ("gold_bar", 2), ("spirit_ash", 3)), Teacher = "cassius" },
             new() { Output = "scarab_ring", NeedsWorkbench = true, Ingredients = Cost(("scarab_shell", 10), ("gold_bar", 1)), Teacher = "cassius" },
             new() { Output = "linen_boots", NeedsWorkbench = true, Ingredients = Cost(("linen_wrap", 6), ("spirit_ash", 2)), Teacher = "elowen" },
@@ -1035,6 +1041,18 @@ internal sealed class Catalog : ICatalog
         Add("hand_drum", "Hand Drum", ItemKind.Placeable, 20);
         Add("wind_chime", "Wind Chime", ItemKind.Placeable, 20);
 
+        // The alchemist's cauldron and what comes out of it. A brew fetches nothing, so that no mix can be turned into money.
+        Add("cauldron", "Cauldron", ItemKind.Placeable, 60);
+        Add("wellspring_cordial", "Wellspring Cordial", ItemKind.Brew);
+        Add("quicksilver_tonic", "Quicksilver Tonic", ItemKind.Brew);
+        Add("stoneskin_brew", "Stoneskin Brew", ItemKind.Brew);
+        Add("lure_philtre", "Lure Philtre", ItemKind.Brew);
+        Add("gillwater", "Gillwater", ItemKind.Brew);
+        Add("fortune_draught", "Fortune Draught", ItemKind.Brew);
+        Add("coldfire_tonic", "Coldfire Tonic", ItemKind.Brew);
+        Add("ogre_brew", "Ogre's Brew", ItemKind.Brew);
+        Add("murky_draught", "Murky Draught", ItemKind.Brew, energy: 10, supply: true);
+
         // A cask makes the same drink or cheese worth twice as much, for those who can wait a week.
         foreach (string young in items.Where(item => item.Id.StartsWith("wine_", StringComparison.Ordinal) || item.Id is "cheese" or "goat_cheese" or "ale" or "pale_ale").Select(item => item.Id).ToList())
         {
@@ -1063,6 +1081,7 @@ internal sealed class Catalog : ICatalog
             new() { Villager = "samira", Title = "Packed for the Road", Hat = "silk_turban", Ask = "My old road kit is more moth than kit. Cloth for the awnings, cactus fruit for the water skins and chitin to patch the saddlebags?", Thanks = "Look at that. I could leave tomorrow, and I find I'm not in a hurry. Here, the sun shows no mercy to a bare head.", Needs = Cost(("cloth", 1), ("cactus_fruit", 8), ("chitin", 4)) },
             new() { Villager = "ione", Title = "A New Lens", Hat = "stargazer_hat", Ask = "My great glass cracked on the road, and the sky does not wait. Crystal for the lens, copper for the tube and a piece of a star to set it true?", Thanks = "Oh, that is sharp. I can count the rings on things. Take my spare hat, so you remember to look up.", Needs = Cost(("crystal", 2), ("copper_bar", 4), ("star_shard", 2)) },
             new() { Villager = "lark", Title = "A New Set of Strings", Hat = "minstrel_cap", Ask = "Three strings gone and the fourth is thinking about it. Wool to wind them, copper to draw them and sap to hold the bridge. Would you?", Thanks = "Listen to that. Listen! Here, my second cap. Wear it and people will expect a song, so be warned.", Needs = Cost(("wool", 2), ("copper_bar", 3), ("sap", 10)) },
+            new() { Villager = "odile", Title = "A Steadier Flame", Hat = "singed_cap", Ask = "My burner has one temperature, which is 'oh no'. Copper for a new throat, a crystal to see the flame through and some wisp dust to coax it blue?", Thanks = "Look. LOOK. It is holding. I have not smelled hair once. Have my spare cap, it has seen things.", Needs = Cost(("copper_bar", 3), ("crystal", 1), ("wisp_dust", 3)) },
         ];
         Orders =
         [
@@ -1085,6 +1104,8 @@ internal sealed class Catalog : ICatalog
         ];
         Achievements =
         [
+            Goal("brewed", "Bubbling Over", "Bottle 20 brews that work between you", "brewed", 20, 800),
+            Goal("brews", "Great Work", "Discover every brew", "brews_found", Brews.Count, 3000),
             Goal("harvest", "Green Thumb", "Harvest 50 crops", "harvest", 50, 300),
             Goal("hybrids", "Flower Breeder", "Raise every cross-bred flower", "hybrids", Crops.Values.Count(crop => crop.IsHybrid), 3000),
             Goal("harvest_big", "Breadbasket", "Harvest 500 crops", "harvest", 500, 2000),
@@ -1215,6 +1236,20 @@ internal sealed class Catalog : ICatalog
         new() { Villager = "samira", Knack = CompanionKnack.Guard, Help = "Samira has guarded caravans, and sees off what comes close.", Joins = "A road and good company. What more is there?", Leaves = "Until the next road." },
         new() { Villager = "ione", Knack = CompanionKnack.Study, Help = "Ione teaches you to notice, and what you practice sticks better.", Joins = "By daylight? Well. For you.", Leaves = "The first stars are mine." },
         new() { Villager = "lark", Knack = CompanionKnack.Lull, Help = "Lark hums as you walk, and a monster that comes close nods off.", Joins = "A walking song, then!", Leaves = "The next verse is waiting for me." },
+        new() { Villager = "odile", Knack = CompanionKnack.Distill, Help = "Odile tops up whatever you drink, so brews taken along the way last half as long again.", Joins = "A field trial! Wait, my spare flasks.", Leaves = "I left something on a low flame. Probably." },
+    ];
+
+    /// <inheritdoc />
+    public IReadOnlyList<BrewInfo> Brews { get; } =
+    [
+        new() { Id = "wellspring_cordial", Effect = BrewKind.Wellspring, Ingredients = ["wild_mushroom", "mint_herb"], Description = "Energy trickles back to you, 3 every ten minutes.", Teacher = "odile", Hearts = 2, Riddle = "Something that comes up in the dark and something that cools the tongue. Tiredness cannot stand the pair." },
+        new() { Id = "quicksilver_tonic", Effect = BrewKind.Quicksilver, Ingredients = ["coffee", "bat_wing"], Description = "Your feet hardly touch the ground.", Teacher = "odile", Hearts = 3, Riddle = "What keeps a farmer awake, shaken up with something that never flies in a straight line." },
+        new() { Id = "stoneskin_brew", Effect = BrewKind.Stoneskin, Ingredients = ["bone", "boar_hide"], Description = "Blows hurt you a third less.", Teacher = "odile", Hearts = 3, Riddle = "What holds a body up and what keeps the weather off it, both off something that meant you harm." },
+        new() { Id = "lure_philtre", Effect = BrewKind.Lure, Ingredients = ["slime_gel", "shell"], Description = "Fish bite twice as soon.", Teacher = "odile", Hearts = 4, Riddle = "Fish are fools for a thing that wobbles. Give it the empty house of somebody from the water." },
+        new() { Id = "gillwater", Effect = BrewKind.Gills, Ingredients = ["toad_skin", "seaweed"], Description = "A breath lasts you twice as long under the sea.", Teacher = "odile", Hearts = 4, Riddle = "One who breathes through their coat, and a green thing that went under the sea and did not mind." },
+        new() { Id = "fortune_draught", Effect = BrewKind.Fortune, Ingredients = ["glowcap", "topaz", "blackberry"], Description = "Luck is with you: monsters, ore veins and wild finds often give extra.", Teacher = "odile", Hearts = 5, Riddle = "Three: a light that grows, a yellow stone, and the sweetest thing a thorn guards." },
+        new() { Id = "coldfire_tonic", Effect = BrewKind.Coldfire, Ingredients = ["snow_flower", "wisp_dust"], Description = "Quenching lava takes next to no effort.", Teacher = "odile", Hearts = 6, Riddle = "A bloom that opens in the cold, and what is left of a light that gives no heat." },
+        new() { Id = "ogre_brew", Effect = BrewKind.Ogre, Ingredients = ["garlic", "boar_hide", "ruby"], Description = "Your blows and arrows land much harder.", Teacher = "odile", Hearts = 8, Riddle = "Three: breath that clears a room, the coat off something that charges, and a red stone." },
     ];
 
     /// <inheritdoc />
@@ -1262,6 +1297,7 @@ internal sealed class Catalog : ICatalog
         new() { Villager = "samira", Name = "brass compass", Thanks = "It has pointed me home across every dune. And now it has you to thank." },
         new() { Villager = "ione", Name = "folded star chart", Thanks = "A whole year of nights is on this. You have given them back." },
         new() { Villager = "lark", Name = "tortoiseshell plectrum", Thanks = "My plectrum! I have been strumming with a button. You have saved every ear in the valley." },
+        new() { Villager = "odile", Name = "glass stirring rod", Thanks = "My rod! I have been stirring with a spoon, and the spoon is now a different colour. Thank you." },
     ];
 
     /// <inheritdoc />
@@ -1282,6 +1318,7 @@ internal sealed class Catalog : ICatalog
         new() { Villager = "samira", Kind = ChoreKind.Fetch, Deed = "traded buttons at a very good rate", Money = 60 },
         new() { Villager = "ione", Kind = ChoreKind.Fetch, Deed = "found something that fell in the night", Finds = ["star_shard"], Chance = 15 },
         new() { Villager = "lark", Kind = ChoreKind.Tend, Deed = "sang the animals their own morning song" },
+        new() { Villager = "odile", Kind = ChoreKind.Fetch, Deed = "scraped something useful off the bottom of the flasks", Finds = ["slime_gel", "bat_wing"], Count = 2 },
     ];
 
     /// <inheritdoc />
@@ -1302,6 +1339,7 @@ internal sealed class Catalog : ICatalog
         new() { Villager = "samira", Title = "A trader's welcome", Words = "Where I come from, a friend never leaves without coffee.", Kind = KindnessKind.Gift, Item = "coffee_cup", Count = 3 },
         new() { Villager = "ione", Title = "A piece of sky", Words = "I picked these up on a night you slept through. Do not tell me you were busy.", Kind = KindnessKind.Gift, Item = "star_shard", Count = 2 },
         new() { Villager = "lark", Title = "An encore", Words = "Again! A good song is not worn out by one playing. Take them all from the top.", Kind = KindnessKind.Encore },
+        new() { Villager = "odile", Title = "Bottles for the road", Words = "A fresh batch. I have tried it on myself, so you needn't wonder about the colour.", Kind = KindnessKind.Gift, Item = "wellspring_cordial", Count = 2 },
     ];
 
     /// <inheritdoc />
@@ -1686,6 +1724,26 @@ internal sealed class Catalog : ICatalog
             Plain = "Was it ever not very good?",
             PlainReply = "Twice. Dreadfully. Once there was a turnip. It is a relief to say it to someone who laughs only a little.",
         },
+        new()
+        {
+            Villager = "odile",
+            Hearts = 2,
+            Line = "I keep a ledger of everything that has failed. It is on its fourth volume. I read it when I can't sleep, and it is the most cheerful thing I own.",
+            Warm = "Every page is one you never repeat.",
+            WarmReply = "Yes! Exactly that. Nobody gets it. People see four volumes of nothing. It's four volumes of 'not this way'.",
+            Plain = "How is that cheerful?",
+            PlainReply = "Because I'm still here after all of them. Mostly with eyebrows.",
+        },
+        new()
+        {
+            Villager = "odile",
+            Hearts = 7,
+            Line = "I was after one remedy, years ago, for one person. I got it right a month too late. I have not stopped brewing since, and I don't know if that is diligence or the other thing.",
+            Warm = "Somebody else will need it in time, because of you.",
+            WarmReply = "...Elowen said I should say it out loud to someone. Elowen is insufferably right. All right. In time. I'll write that on the first page.",
+            Plain = "Did you keep the recipe?",
+            PlainReply = "In my own hand, first page of the first volume. I've never had to look it up.",
+        },
     ];
 
     /// <inheritdoc />
@@ -1972,6 +2030,20 @@ internal sealed class Catalog : ICatalog
                 BirthSeason = Season.Fall,
                 BirthDay = 18,
                 Presents = [new("maple_candy", 3), new("wind_chime", 1), new("harp", 1)],
+            },
+            new()
+            {
+                Id = "odile", Name = "Odile", Role = "Alchemist",
+                Personality = "Eager, exact and cheerfully reckless, eyebrows forever singed, counts everything in drops and heartbeats, calls no result a failure, only a result, and cannot abide waiting for a pot to boil.",
+                Backstory = "Studied at a great apothecary's until a third small fire ended it, then wrote to Elowen for years about the valley's odd growths. Came to find out what happens when they are boiled together.",
+                Offers = "The cauldron, in which two or three things from field, wood and monster become brews with strange gifts, and clues to the mixes nobody has found yet.",
+                ArrivalHint = "With a herbalist here, reach floor 6 of the mine: she has a correspondent who longs to boil what lives down there.",
+                Loved = ["wisp_dust", "toad_skin", "ruby"], Liked = ["slime_gel", "bat_wing", "bone", "glowcap", "amethyst", "topaz", "emerald", "sulfur", "glow_jelly", "coffee_cup", "lotus", "geode"], Disliked = ["bread", "salad", "old_boot"],
+                Stock = [Sells("cauldron", 700), Sells("slime_gel", 40), Sells("bat_wing", 70), Sells("bone", 80)],
+                Lines = ["Don't be alarmed, that colour is intentional.", "Three hundred and eleven drops. I lost count at three hundred and twelve.", "Never taste anything of mine that is still moving.", "Two ordinary things in one pot can be something else entirely. Try it!"],
+                BirthSeason = Season.Spring,
+                BirthDay = 13,
+                Presents = [new("wellspring_cordial", 2), new("fortune_draught", 2), new("diamond", 1)],
             },
         ];
 }

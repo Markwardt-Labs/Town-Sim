@@ -76,6 +76,7 @@ internal sealed class WorldDigest(ISettlement settlement, IErrands errands) : IW
             farmAnimals = state.Animals.Select(animal => new { kind = animal.Kind, name = animal.Name, fed = animal.Fed }),
             pets = state.Pets.Select(pet => new { kind = pet.Kind, name = pet.Name, with = pet.Follows is null ? null : state.Players.GetValueOrDefault(pet.Follows)?.Name }),
             projectsBuilt = world.Projects,
+            brewsDiscovered = context.Catalog.Brews.Where(brew => world.Brews.Contains(brew.Id)).Select(brew => context.Catalog.Items[brew.Id].Name),
             shrineBlessings = context.Catalog.Offerings.Where(offering => world.Boons.Contains(offering.Id)).Select(offering => offering.Boon),
             children = world.Children.Select(child => new { name = child.Name, parents = new[] { state.Players.GetValueOrDefault(child.Player)?.Name, context.Catalog.Villager(child.Villager)?.Name }, daysOld = world.Day - child.Born, helpsAround = child.IsHelper(world.Day) }),
             areasOpen = world.Cleared.Select(id => context.Catalog.Obstacles.First(obstacle => obstacle.Id == id).Area).Concat(state.CanDive ? ["reef"] : []),
@@ -114,6 +115,8 @@ internal sealed class WorldDigest(ISettlement settlement, IErrands errands) : IW
             // Only who teaches songs knows which ones this farmer has.
             SongsYouHaveTaughtThem = context.Catalog.Songs.Any(song => song.Teacher == request.Villager) ? context.Catalog.Songs.Where(song => player.Songs.Contains(song.Id)).Select(song => song.Name) : null,
             SongsStillToTeach = context.Catalog.Songs.Where(song => song.Teacher == request.Villager && !player.Songs.Contains(song.Id)).Select(song => $"{song.Name} at {song.Hearts} hearts"),
+            // Only who knows brewing is told the mixes still unfound, and only as riddles, so none is given away.
+            RiddlesYouMayDrop = context.Catalog.Brews.Any(brew => brew.Teacher == request.Villager) ? context.Catalog.Brews.Where(brew => brew.Teacher == request.Villager && !state.World.Brews.Contains(brew.Id)).Select(brew => brew.Riddle) : null,
             FarmAnimals = state.Animals.Select(animal => $"{animal.Name} the {animal.Kind}").Concat(state.Pets.Select(pet => $"{pet.Name} the {pet.Kind}")),
             YourMood = villager.Mood,
             YourActivity = villager.Following is null ? villager.Schedule.LastOrDefault(entry => entry.Minute <= state.Minutes)?.Activity : $"out for the day with {state.Players.GetValueOrDefault(villager.Following)?.Name}",

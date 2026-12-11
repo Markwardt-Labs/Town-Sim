@@ -31,7 +31,7 @@ internal sealed record ItemInfo
     public bool IsGift => !IsSupply && Kind is not (ItemKind.Tool or ItemKind.Seed or ItemKind.Placeable or ItemKind.Sapling or ItemKind.Hat);
 
     /// <summary>Gets a value indicating whether eating or using it consumes it for a restore.</summary>
-    public bool IsEdible => Energy > 0 || Health > 0;
+    public bool IsEdible => Energy > 0 || Health > 0 || Kind == ItemKind.Brew;
 
     /// <summary>Gets a value indicating whether several share one inventory slot.</summary>
     public bool Stacks => Kind is not (ItemKind.Tool or ItemKind.Hat);

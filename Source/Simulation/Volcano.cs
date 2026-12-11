@@ -27,7 +27,7 @@ internal sealed class Volcano(ICombat combat) : IVolcano
     /// <inheritdoc />
     public void Quench(ISimContext context, PlayerState player, MapState map, IReadOnlyList<Cell> row)
     {
-        int cost = player.Ring == "fire_opal_ring" ? 0 : effort;
+        int cost = player.Ring == "fire_opal_ring" ? 0 : player.ActiveBrew(context.State.Minutes) == BrewKind.Coldfire ? 1 : effort;
         int cooled = 0;
 
         foreach (Cell cell in row.Where(cell => map.GroundAt(cell) == Ground.Lava))

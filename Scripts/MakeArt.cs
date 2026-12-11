@@ -451,10 +451,12 @@ static partial class Art
         Stall();
         LostProperty();
         Minstrelsy();
+        Alchemist();
         Frostpeak();
         Reef();
         Volcano();
         Racing();
+        Pedestal();
         Fields();
         Directory.CreateDirectory(folder);
         Pack(folder);
@@ -2032,7 +2034,7 @@ static partial class Art
         ("player", "d86438"), ("rowan", "8c5a38"), ("marigold", "e8b030"), ("bram", "62606e"), ("sable", "3e6e44"),
         ("finn", "3c78b4"), ("elowen", "5ca894"), ("juniper", "c0405c"), ("cassius", "5c4c9c"),
         ("hazel", "8a8a38"), ("tamsin", "944a8c"),
-        ("wren", "a8483c"), ("orrin", "54787c"), ("samira", "227478"), ("ione", "3c3c88"), ("lark", "b83c7c"),
+        ("wren", "a8483c"), ("orrin", "54787c"), ("samira", "227478"), ("ione", "3c3c88"), ("lark", "b83c7c"), ("odile", "749c2c"),
     ];
 
     // Overlapping rows of shingles clipped to the roof polygon.
@@ -2233,6 +2235,10 @@ static partial class Art
         else if (owner == "ione")
         {
             wall = tier == 1 ? new Ramp("48466c", "686890", "9090b4") : new Ramp("8484a8", "b4b4d0", "dcdcec");
+        }
+        else if (owner == "odile")
+        {
+            wall = tier == 1 ? new Ramp("6c4c54", "94707c", "bc9ca4") : new Ramp("ac8494", "d8b4c0", "f4dce0");
         }
 
         Canvas c;
@@ -2473,6 +2479,9 @@ static partial class Art
             case "lark":
                 MinstrelDetail(c, tier);
                 break;
+            case "odile":
+                AlchemistDetail(c, tier);
+                break;
         }
     }
 
@@ -2581,6 +2590,7 @@ static partial class Art
         new("samira", "ac704c", "2c1c28", "4c3020", "1c747c", "5c4050", "74442c", "scarf") { Woman = true },
         new("ione", "e0b090", "d4d8ec", "3c4c9c", "34347c", "3c3458", "2c2440", "bob"),
         new("lark", "c8905c", "40243c", "2c6c4c", "b83c7c", "34587c", "6c3c2c", "curly"),
+        new("odile", "e8b088", "7c3c68", "3c7c3c", "749c2c", "4c4050", "3c2c24", "pony") { Woman = true },
     ];
 
     private static Dictionary<char, Rgba> PersonPalette(Person p)
@@ -2952,6 +2962,9 @@ static partial class Art
             case "lark":
                 MinstrelOutfit(c, view, top);
                 break;
+            case "odile":
+                AlchemistOutfit(c, view, top);
+                break;
             case "player0":
             case "player1":
             case "player2":
@@ -3086,6 +3099,9 @@ static partial class Art
                 break;
             case "lark":
                 MinstrelHead(c, view, top);
+                break;
+            case "odile":
+                AlchemistHead(c, view, top);
                 break;
             case "player4":
             case "player7":
@@ -3291,6 +3307,9 @@ static partial class Art
             case "lark":
                 MinstrelShoulders(c);
                 break;
+            case "odile":
+                AlchemistShoulders(c);
+                break;
             case "player4":
             case "player5":
             case "player6":
@@ -3337,6 +3356,7 @@ static partial class Art
             "wren" => (17, 16),
             "orrin" => (17, 16),
             "samira" => (17, 16),
+            "odile" => (15, 16),
             _ => (17, 17),
         };
         c.Line(15, outer, 20, inner, brow).Line(32, outer, 27, inner, brow);
@@ -3554,6 +3574,9 @@ static partial class Art
                 break;
             case "lark":
                 MinstrelPortrait(c);
+                break;
+            case "odile":
+                AlchemistPortrait(c);
                 break;
             case "player4":
             case "player7":
@@ -17526,6 +17549,208 @@ static partial class Art
     }
 }
 
+// The alchemist, their house, the cauldron and what is bottled out of it.
+static partial class Art
+{
+    private static void Alchemist()
+    {
+        Add("cauldron", Cauldron(false));
+        Add("cauldron_brewing", Cauldron(true));
+        Drawn("cauldron", c =>
+        {
+            Ramp pot = new("2c2c40", "46465e", "74748c");
+            Part(c, l => l.Rect(3, 12, 2, 3, pot.Dark).Rect(11, 12, 2, 3, pot.Dark).Ellipse(8, 9, 6.5f, 5, pot.Mid).Ellipse(6, 8, 2, 2.5f, pot.Light).Rect(1, 4, 14, 2, pot.Light), 0.65f);
+            c.Rect(3, 4, 10, 1, "5cc45c").Px(5, 2, "a4ec78").Px(9, 1, "a4ec78").Px(10, 2, "5cc45c");
+        });
+
+        Flask("wellspring_cordial", 0, "3cbc74", "b4fcc8");
+        Flask("quicksilver_tonic", 2, "9ca8c8", "f4f8ff");
+        Flask("stoneskin_brew", 3, "8c785c", "c8b898");
+        Flask("lure_philtre", 1, "28a8a8", "98f0e0");
+        Flask("gillwater", 2, "2c64c8", "8cc0fc");
+        Flask("fortune_draught", 0, "e8ac20", "fcec80");
+        Flask("coldfire_tonic", 1, "58c4f0", "e8fcff");
+        Flask("ogre_brew", 3, "b43430", "f89070");
+        Flask("murky_draught", 0, "5c543c", "847c58");
+
+        // A rod of twisted glass.
+        Drawn("keepsake_odile", c =>
+        {
+            Part(c, l => l.Line(3, 13, 12, 4, "a8dcfc").Line(4, 13, 13, 4, "78b4e0").Ellipse(3, 13, 1.8f, 1.8f, "a8dcfc").Ellipse(12.5f, 3.5f, 2.2f, 2.2f, "d8f0ff"), 0.65f);
+            c.Px(5, 11, "ffffff").Px(8, 8, "ffffff").Px(12, 3, "ffffff");
+        });
+
+        // A leather cap with brass goggles pushed up on it.
+        Dictionary<char, Rgba> leather = With(('1', "8c5a38"), ('2', "5c3828"), ('3', "bc8454"), ('4', "e8b434"), ('5', "3c2c24"), ('6', "a8dcfc"));
+        string[] front =
+        [
+            ".....333333.....",
+            "...33111111122..",
+            "..3111111111112.",
+            "..1444111114442.",
+            "..4666455554664.",
+            "..2444.....4442.",
+        ];
+        Hat("singed_cap",
+            Worn(leather, 3, front),
+            Worn(leather, 3,
+            [
+                ".....333333.....",
+                "...33111111122..",
+                "..3111111111112.",
+                "..4441111111112.",
+                "..6645555555552.",
+                "..444.....22222.",
+            ]),
+            Worn(leather, 3,
+            [
+                ".....333333.....",
+                "...33111111122..",
+                "..3111111111112.",
+                "..3111111111112.",
+                "..5555555555555.",
+                "..2222222222222.",
+            ]));
+    }
+
+    private static Canvas Cauldron(bool lit)
+    {
+        Canvas c = New(16, 24);
+        Ramp pot = new("2c2c40", "46465e", "74748c");
+        Part(c, l => l.Rect(2, 19, 2, 4, pot.Dark).Rect(12, 19, 2, 4, pot.Dark), 0.65f);
+
+        if (lit)
+        {
+            Part(c, l => l.Poly("e8642c", (3, 23), (5, 18), (7, 22), (8, 17), (10, 22), (11, 18), (13, 23)).Rect(5, 21, 6, 2, "fcc848"), 0.65f);
+        }
+        else
+        {
+            Part(c, l => l.Rect(4, 21, 8, 2, Wood.Mid).Rect(6, 20, 4, 1, Wood.Dark), 0.65f);
+        }
+
+        Part(c, l => l.Ellipse(8, 15, 7, 5.5f, pot.Mid).Ellipse(5.5f, 14, 2.2f, 3, pot.Light).Rect(3, 18, 10, 2, pot.Dark), 0.65f);
+        Part(c, l => l.Rect(1, 9, 14, 3, pot.Light).Rect(1, 11, 14, 1, pot.Mid), 0.65f);
+
+        if (lit)
+        {
+            c.Rect(3, 9, 10, 2, "5cc45c").Rect(4, 9, 3, 1, "a4ec78");
+            Part(c, l => l.Ellipse(6, 7, 2, 2, "5cc45c").Ellipse(10, 6, 1.6f, 1.6f, "a4ec78").Ellipse(8, 2.5f, 1.2f, 1.2f, "a4ec78"), 0.65f);
+            c.Px(5, 6, "d8fcb0").Px(10, 5, "d8fcb0");
+        }
+        else
+        {
+            c.Rect(3, 9, 10, 2, "241c28").Rect(4, 10, 3, 1, "34383c");
+        }
+
+        return c;
+    }
+
+    // Four shapes of glass, so that brews are told apart by more than their color.
+    private static void Flask(string id, int shape, Rgba liquid, Rgba shine)
+        => Drawn(id, c =>
+        {
+            Rgba glass = "d8ecf4";
+
+            switch (shape)
+            {
+                case 0:
+                    Part(c, l => l.Rect(6, 3, 4, 5, glass).Ellipse(8, 10.5f, 5, 4.5f, glass), 0.65f);
+                    c.Ellipse(8, 11, 4, 3.4f, liquid).Rect(7, 7, 2, 2, liquid);
+                    break;
+                case 1:
+                    Part(c, l => l.Rect(6, 3, 4, 3, glass).Poly(glass, (6, 5), (10, 5), (14, 15), (2, 15)), 0.65f);
+                    c.Poly(liquid, (6, 8), (10, 8), (13, 14), (3, 14));
+                    break;
+                case 2:
+                    Part(c, l => l.Rect(6, 3, 4, 2, glass).Rect(5, 4, 6, 11, glass), 0.65f);
+                    c.Rect(6, 7, 4, 7, liquid);
+                    break;
+                default:
+                    Part(c, l => l.Rect(5, 3, 6, 4, glass).Rect(3, 6, 10, 9, glass), 0.65f);
+                    c.Rect(4, 9, 8, 5, liquid);
+                    break;
+            }
+
+            Part(c, l => l.Rect(6, 1, 4, 2, Wood.Mid), 0.65f);
+            c.Rect(6, 10, 1, 3, shine).Px(7, 9, shine).Px(9, 12, shine);
+        });
+
+    // A flask hung out as a sign, a pot on the boil by the step and herbs and bottles on a rack.
+    private static void AlchemistDetail(Canvas c, int tier)
+    {
+        int w = c.W;
+        int bottom = c.H - 1;
+        int center = w / 2;
+        int doorTop = tier switch { 1 => 39, 2 => 54, _ => 69 };
+        Part(c, l => l.Box(center - 6, doorTop - 9, 12, 9, PaleWood), 0.65f);
+        c.Rect(center - 1, doorTop - 8, 2, 3, "d8ecf4").Poly("d8ecf4", (center - 1, doorTop - 6), (center + 1, doorTop - 6), (center + 4, doorTop - 1), (center - 4, doorTop - 1)).Poly("3cbc74", (center - 2, doorTop - 4), (center + 2, doorTop - 4), (center + 3, doorTop - 2), (center - 3, doorTop - 2));
+        c.Blit(Cauldron(true), 1, c.H - 25);
+
+        Part(c, l => l.Rect(w - 13, bottom - 18, 2, 19, Wood.Mid).Rect(w - 3, bottom - 18, 2, 19, Wood.Mid).Rect(w - 13, bottom - 18, 12, 2, Wood.Dark).Rect(w - 13, bottom - 7, 12, 2, Wood.Dark), 0.65f);
+        Part(c, l => l.Ellipse(w - 9, bottom - 12.5f, 1.6f, 3, "5c9c48").Ellipse(w - 5, bottom - 13, 1.4f, 2.5f, "a880c8"), 0.65f);
+        Part(c, l => l.Rect(w - 10, bottom - 11, 3, 4, "e8ac20").Rect(w - 6, bottom - 10, 3, 3, "58c4f0"), 0.65f);
+
+        if (tier > 1)
+        {
+            Lantern(c, center - 15, tier == 2 ? 55 : 70);
+            Lantern(c, center + 15, tier == 2 ? 55 : 70);
+        }
+    }
+
+    private static void AlchemistOutfit(Canvas c, int view, int top)
+    {
+        Rgba apron = "8c5a38";
+        Rgba strap = "5c3828";
+        if (view == 0)
+        {
+            // A leather apron, with a strap of little bottles across the chest.
+            c.Rect(5, 15 + top, 6, 5, apron).Px(5, 14 + top, strap).Px(10, 14 + top, strap).Line(5, 15 + top, 10, 17 + top, strap).Px(6, 15 + top, "58c4f0").Px(8, 16 + top, "e8ac20").Px(10, 17 + top, "b43430");
+        }
+        else if (view == 1)
+        {
+            c.Rect(5, 15 + top, 4, 5, apron).Px(6, 14 + top, strap).Px(8, 15 + top, "58c4f0").Px(9, 16 + top, "e8ac20");
+        }
+        else
+        {
+            c.Line(5, 14 + top, 10, 18 + top, strap).Line(10, 14 + top, 5, 18 + top, strap).Rect(5, 18 + top, 6, 1, apron);
+        }
+    }
+
+    private static void AlchemistHead(Canvas c, int view, int top)
+    {
+        Rgba strap = "5c3828";
+        Rgba brass = "e8b434";
+        Rgba lens = "a8dcfc";
+        int left = view == 1 ? 4 : 3;
+        c.Rect(left, 5 + top, 10, 1, strap);
+
+        if (view == 0)
+        {
+            c.Rect(4, 4 + top, 3, 3, brass).Rect(9, 4 + top, 3, 3, brass).Px(5, 5 + top, lens).Px(10, 5 + top, lens);
+        }
+        else if (view == 1)
+        {
+            c.Rect(4, 4 + top, 3, 3, brass).Px(5, 5 + top, lens);
+        }
+    }
+
+    private static void AlchemistShoulders(Canvas c)
+    {
+        Part(c, l => l.Poly("8c5a38", (16, 40), (32, 40), (35, 47), (13, 47)).Line(16, 40, 14, 36, "5c3828").Line(32, 40, 34, 36, "5c3828"), 0.55f);
+        Part(c, l => l.Line(12, 38, 36, 46, "5c3828").Line(12, 39, 36, 47, "5c3828"), 0.55f);
+        Part(c, l => l.Rect(16, 39, 3, 5, "58c4f0").Rect(23, 41, 3, 5, "e8ac20").Rect(30, 43, 3, 4, "b43430"), 0.55f);
+    }
+
+    private static void AlchemistPortrait(Canvas c)
+    {
+        // Goggles pushed up, and a smudge of soot that never quite washes off.
+        Part(c, l => l.Rect(7, 11, 35, 3, "5c3828"), 0.6f);
+        Part(c, l => l.Ellipse(18, 12, 5, 4.4f, "e8b434").Ellipse(31, 12, 5, 4.4f, "e8b434"), 0.6f);
+        c.Ellipse(18, 12, 3, 2.6f, "a8dcfc").Ellipse(31, 12, 3, 2.6f, "a8dcfc").Px(17, 11, "ffffff").Px(16, 12, "ffffff").Px(30, 11, "ffffff").Px(29, 12, "ffffff");
+        c.Rect(33, 28, 3, 1, "7c5c60").Rect(34, 27, 3, 1, "7c5c60").Px(36, 29, "7c5c60");
+    }
+}
+
 // The sunken reef: the sea floor, what grows and lies on it, what swims over it and the gear to get there.
 static partial class Art
 {
@@ -18080,6 +18305,22 @@ static partial class Art
         }
 
         return c.Px(window - 2, 9, "ffffff").Px(window - 1, 9, Rgba.Hex("ffffff", 150));
+    }
+
+    private static void Pedestal()
+    {
+        Canvas stand = New(16, 24);
+        stand.Ellipse(8, 22, 7, 1.5f, Rgba.Hex("000000", 60));
+        Part(stand, l => l.Box(3, 19, 10, 4, Stone));
+        Part(stand, l => l.Rect(5, 12, 6, 7, Stone.Mid).Rect(5, 12, 1, 7, Stone.Light).Rect(10, 12, 1, 7, Stone.Dark));
+        Part(stand, l => l.Box(2, 9, 12, 4, Stone));
+        Part(stand, l => l.Rect(4, 9, 8, 1, "a8343c").Rect(4, 10, 8, 1, "7c2430"));
+        Add("pedestal", stand);
+        Drawn("pedestal", c =>
+        {
+            c.Box(4, 11, 8, 4, Stone).Rect(6, 7, 4, 4, Stone.Mid).Rect(6, 7, 1, 4, Stone.Light);
+            c.Box(3, 3, 10, 4, Stone).Rect(5, 3, 6, 1, "a8343c");
+        });
     }
 
     private static void Racing()

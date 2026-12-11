@@ -59,4 +59,7 @@ internal enum ItemKind
 
     /// <summary>Boots, of which one pair can be worn.</summary>
     Boots,
+
+    /// <summary>Something bottled out of a cauldron, which is drunk.</summary>
+    Brew,
 }

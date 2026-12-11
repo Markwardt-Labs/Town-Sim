@@ -82,6 +82,33 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         screen.Words().ShouldNotContain("Flag 1 of 1");
     }
 
+    /// <summary>A signpost's page writes what is picked, and is shut when its writer is carried elsewhere.</summary>
+    [Test]
+    public void ASignpostIsWrittenFromItsPage()
+    {
+        game.Farm.Objects[game.Farm.Index(new Cell(30, 24))] = new MapObject { Kind = ObjectKind.Placed, Item = "signpost" };
+        Happen(new SimEvent { Kind = SimEventKind.OpenSign, X = 30, Y = 24 });
+        screen.Menu.Page.ShouldBe(MenuPage.Sign);
+        Tick();
+        screen.Menu.Press("Gone fishing");
+        session.Sent.ShouldContain(command => command.Kind == CommandKind.Write && command.X == 30 && command.Y == 24 && command.Text == "Gone fishing");
+        screen.Menu.IsOpen.ShouldBeFalse();
+
+        Happen(new SimEvent { Kind = SimEventKind.OpenSign, X = 30, Y = 24 });
+        game.Stand(player, new Cell(24, 20), "forest");
+        Tick();
+        screen.Menu.IsOpen.ShouldBeFalse();
+
+        Press("inventory");
+        player.Activity = PlayerActivity.Downed;
+        Tick();
+        screen.Menu.IsOpen.ShouldBeTrue("the pack is theirs wherever they are");
+
+        Happen(new SimEvent { Kind = SimEventKind.OpenBoard });
+        Tick();
+        screen.Menu.IsOpen.ShouldBeFalse();
+    }
+
     /// <summary>The menu keys open and close their pages, and the host is told while a menu is open.</summary>
     [Test]
     public void MenuKeysOpenPages()

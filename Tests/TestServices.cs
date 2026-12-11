@@ -28,8 +28,10 @@ internal sealed class TestServices
         Hoards = new Hoards();
         Keepsakes = new Keepsakes(Pathfinder);
         Dash = new Dash();
+        Displays = new Displays();
+        Alchemy = new Alchemy();
         Volcano = new Volcano(Combat);
-        Actions = new Actions(Generator, Combat, Fishing, Settlement, Social, Skills, Ranch, Machines, Orchard, Festivals, Quarry, Bombs, Giants, Pets, Critters, Archery, Family, Pages, Hoards, Bottles, Keepsakes, Dash, Volcano);
+        Actions = new Actions(Generator, Combat, Fishing, Settlement, Social, Skills, Ranch, Machines, Orchard, Festivals, Quarry, Bombs, Giants, Pets, Critters, Archery, Family, Pages, Hoards, Bottles, Keepsakes, Dash, Volcano, Displays, Alchemy);
         Waystones = new Waystones(Actions);
         Villagers = new VillagerLife(Pathfinder, Actions);
         Orders = new Orders(Social);
@@ -49,7 +51,7 @@ internal sealed class TestServices
         Scripted = new ScriptedStoryteller(Director);
         Digest = new WorldDigest(Settlement, Errands);
         Wire = new Wire(Json);
-        Simulations = new ISimulation.Factory(Catalog, Generator, Movement, Actions, Combat, Fishing, Settlement, Social, Economy, Villagers, Days, Ranch, Museum, Festivals, Upgrade, Bombs, Achievements, Pets, Critters, Archery, Shrine, Skills, Errands, Orders, Expeditions, Waystones, Neighbors, Sunpetals, Sky, Companions, Stand, Songs, Keepsakes, Diving, Dash, Volcano);
+        Simulations = new ISimulation.Factory(Catalog, Generator, Movement, Actions, Combat, Fishing, Settlement, Social, Economy, Villagers, Days, Ranch, Museum, Festivals, Upgrade, Bombs, Achievements, Pets, Critters, Archery, Shrine, Skills, Errands, Orders, Expeditions, Waystones, Neighbors, Sunpetals, Sky, Companions, Stand, Songs, Keepsakes, Diving, Dash, Volcano, Displays, Alchemy);
     }
 
     /// <summary>Gets the air and the reef.</summary>
@@ -60,6 +62,12 @@ internal sealed class TestServices
 
     /// <summary>Gets the runs against the clock.</summary>
     public Dash Dash { get; }
+
+    /// <summary>Gets the cauldrons and their brews.</summary>
+    public Alchemy Alchemy { get; }
+
+    /// <summary>Gets the signposts and pedestals.</summary>
+    public Displays Displays { get; }
 
     /// <summary>Gets the content.</summary>
     public Catalog Catalog { get; } = new();

@@ -213,6 +213,21 @@ internal sealed class DirectorActionsTests(Node testScene) : TestClass(testScene
         game.World.Journal[^1].ShouldBe("Spring 1: a note");
     }
 
+    /// <summary>Line breaks cannot stretch what is shown, a letter keeps its lines, and no character is cut in half.</summary>
+    [Test]
+    public void TextIsMadeFitToShow()
+    {
+        actions.Say(game.Context, "rowan", " Hello\r\n\n\nthere\t friend ").ShouldBe("Said.");
+        game.State.Villagers["rowan"].Bubble.ShouldBe("Hello there friend");
+
+        actions.SendLetter(game.Context, "A\nfriend", "Dear farmer,\r\n\r\n\n\n  Come by.\n", null).ShouldBe("Sent.");
+        game.World.Letters[^1].From.ShouldBe("A friend");
+        game.World.Letters[^1].Text.ShouldBe("Dear farmer,\nCome by.");
+
+        actions.Say(game.Context, "rowan", new string('s', 69) + "\U0001F600").ShouldBe("Said.");
+        game.State.Villagers["rowan"].Bubble.ShouldBe(new string('s', 69));
+    }
+
     private int Count(string kind, string map)
         => game.State.Enemies.Count(enemy => enemy.Kind == kind && enemy.Map == map);
 

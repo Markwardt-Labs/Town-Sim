@@ -38,6 +38,7 @@ internal sealed class Quarry(ISkills skills) : IQuarry
             string ore = rock.Item switch { "ore_crystal" => "crystal", "ore_obsidian" => "obsidian", "ore_opal" => "fire_opal", _ => rock.Item[4..] + "_ore" };
             bool keen = player?.ActiveBuff(context.State.Minutes) == BuffKind.Miner;
             int extra = (keen ? 1 : 0) + (player is not null && skills.Lucky(context, player, SkillKind.Mining, 3) ? 1 : 0)
+                + (player?.ActiveBrew(context.State.Minutes) == BrewKind.Fortune ? 1 : 0)
                 + (player?.Perks.Contains("miner") == true ? 1 : 0) + (context.State.World.Boons.Contains("delver") ? 1 : 0)
                 + (guided ? 1 : 0) + gleam;
             // A fire opal is too fine a thing for any amount of skill to get more than one more out of a seam.

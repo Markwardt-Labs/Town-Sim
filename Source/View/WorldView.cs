@@ -12,6 +12,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
     private readonly Sprite2D flag = new() { Centered = false, Offset = new Vector2(-7, -22), ZIndex = 1, Visible = false };
     private readonly Sprite2D following = new() { Centered = false, Offset = new Vector2(-7, -22), ZIndex = 1, Visible = false, Modulate = new Color(1, 1, 1, 0.45f) };
     private readonly Sprite2D pointer = new() { ZIndex = 2, Visible = false };
+    private readonly Dictionary<int, (string Text, Node2D Node)> shows = [];
     private readonly Dictionary<int, (string Sprite, Sprite2D Node)> objects = [];
     private readonly Dictionary<string, Sprite2D> buildings = [];
     private readonly Dictionary<string, ActorSprite> actors = [];
@@ -180,6 +181,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
         DrawExtras(state, map);
         DrawMarks(state);
         DrawCourse(self);
+        DrawShows(map, self);
         wildlife.Step(wild, state, map, delta);
         Frame(map, self);
         Shade(state, map);
@@ -203,6 +205,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
         bombs.Clear();
         critters.Clear();
         arrows.Clear();
+        shows.Clear();
         wildlife.Clear();
         idleHorse = null;
         decorations.Clear();
@@ -286,6 +289,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
             ObjectKind.GiantCrop => found.Health > 0 ? "giant_" + found.Item : null,
             ObjectKind.FruitTree => found.Age < catalog.Fruits[found.Item].Days ? "fruit_sapling" : found.Fruit > 0 ? "tree_" + found.Item : found.Item == "tea" ? "bush_tea" : "tree_fruit",
             ObjectKind.Placed when found.Item is "path_stone" or "red_rug" or "silk_rug" => null,
+            ObjectKind.Placed when found.Item == "cauldron" && found.Making is not null => "cauldron_brewing",
             _ => found.Item,
         };
 
@@ -594,6 +598,63 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
         {
             crosses[gone].QueueFree();
             crosses.Remove(gone);
+        }
+    }
+
+    // What stands on a pedestal floats over it, and a signpost's words show to whoever is near enough to read them.
+    private void DrawShows(MapState map, PlayerState self)
+    {
+        HashSet<int> seen = [];
+
+        foreach ((int index, MapObject found) in map.Objects)
+        {
+            if (found is not { Kind: ObjectKind.Placed, Text: { } text })
+            {
+                continue;
+            }
+
+            Cell cell = map.CellAt(index);
+            bool sign = found.Item == "signpost";
+
+            if (sign && (MathF.Abs(cell.X + 0.5f - self.X) > 3.5f || MathF.Abs(cell.Y + 0.5f - self.Y) > 3.5f))
+            {
+                continue;
+            }
+
+            seen.Add(index);
+
+            if (!shows.TryGetValue(index, out (string Text, Node2D Node) shownAt) || shownAt.Text != text)
+            {
+                shownAt.Node?.QueueFree();
+                Node2D made = sign
+                    ? new Node2D { ZIndex = 3 }
+                    : new Sprite2D { Texture = art.Get("item_" + text), Scale = new Vector2(0.75f, 0.75f), Offset = new Vector2(0, -22) };
+
+                if (sign)
+                {
+                    // Wrapping is asked for before the size, or one long line widens the label off to one side.
+                    made.AddChild(new Label
+                    {
+                        AutowrapMode = TextServer.AutowrapMode.WordSmart,
+                        LabelSettings = new LabelSettings { FontSize = 6, LineSpacing = 0, OutlineSize = 3, OutlineColor = new Color(0.1f, 0.07f, 0.1f) },
+                        Text = text,
+                        HorizontalAlignment = HorizontalAlignment.Center,
+                        VerticalAlignment = VerticalAlignment.Bottom,
+                        Position = new Vector2(-48, -56),
+                        Size = new Vector2(96, 30),
+                    });
+                }
+
+                made.Position = new Vector2((cell.X * 16) + 8, ((cell.Y + 1) * 16) - 2);
+                sorted.AddChild(made);
+                shows[index] = (text, made);
+            }
+        }
+
+        foreach (int gone in shows.Keys.Where(index => !seen.Contains(index)).ToList())
+        {
+            shows[gone].Node.QueueFree();
+            shows.Remove(gone);
         }
     }
 

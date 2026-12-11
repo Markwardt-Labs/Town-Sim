@@ -50,4 +50,10 @@ internal enum SimEventKind
 
     /// <summary>Show a player the note from a bottle; X is which of the catalog's notes it is.</summary>
     OpenBottle,
+
+    /// <summary>Open the writing page for the signpost at X, Y.</summary>
+    OpenSign,
+
+    /// <summary>Choose what goes into the cauldron at (X, Y).</summary>
+    OpenCauldron,
 }

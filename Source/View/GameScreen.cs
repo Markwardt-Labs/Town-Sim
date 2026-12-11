@@ -13,6 +13,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
     private FishingPanel fishing = null!;
     private Vector2 heading;
     private bool forgotten;
+    private string stood = "";
     private bool reportedMenu;
     private float useSeconds;
     private bool swinging;
@@ -100,6 +101,14 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         {
             return;
         }
+
+        // A shop, chest or board is left behind by whoever is knocked down or carried elsewhere, so its page is shut.
+        if ((self.Map != stood || self.Activity == PlayerActivity.Downed) && menu.IsOpen && menu.Page > MenuPage.Map && menu.Page is not (MenuPage.Pause or MenuPage.Songs or MenuPage.Bottle))
+        {
+            menu.Close();
+        }
+
+        stood = self.Map;
 
         waiting.Visible = false;
         hud.Visible = true;
@@ -522,9 +531,15 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             { Kind: ObjectKind.Placed, Item: "telescope" } => "Look through the telescope",
             { Kind: ObjectKind.Placed, Item: "waystone" } => "Travel",
             { Kind: ObjectKind.Placed, Item: "race_post" } => self.Dash is null ? "Run the course" : "Give up the run",
+            { Kind: ObjectKind.Placed, Item: "signpost" } => "Write on the sign",
+            { Kind: ObjectKind.Placed, Item: "pedestal", Text: { } shown } => $"Take the {services.Catalog.Items[shown].Name.ToLowerInvariant()}",
+            { Kind: ObjectKind.Placed, Item: "pedestal" } => self.Held is { } held && services.Catalog.Items[held].Kind != ItemKind.Tool ? $"Show the {services.Catalog.Items[held].Name.ToLowerInvariant()}" : "",
             { Kind: ObjectKind.FruitTree, Fruit: > 0 } => "Pick fruit",
             { Kind: ObjectKind.FruitTree, Item: "tea" } => "Check the bush",
             { Kind: ObjectKind.FruitTree } => "Check the tree",
+            { Kind: ObjectKind.Placed, Item: "cauldron", Making: null } => "Fill the cauldron",
+            { Kind: ObjectKind.Placed, Item: "cauldron", Age: <= 0, Making: { } brewed } => $"Bottle the {services.Catalog.Items[brewed].Name.ToLowerInvariant()}",
+            { Kind: ObjectKind.Placed, Item: "cauldron" } => "Watch it bubble",
             { Kind: ObjectKind.Placed } machine when services.Catalog.Machines.Any(recipe => recipe.Machine == machine.Item) => Machine(machine),
             { Kind: ObjectKind.Placed, Item: "workbench" or "furnace" or "campfire" } => "Craft",
             { Kind: ObjectKind.Scenery, Item: "fireplace" } => "Craft",
@@ -575,6 +590,12 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
                 break;
             case SimEventKind.OpenChest:
                 menu.Open(MenuPage.Chest, "", new Cell((int)happened.X, (int)happened.Y));
+                break;
+            case SimEventKind.OpenCauldron:
+                menu.Open(MenuPage.Cauldron, "", new Cell((int)happened.X, (int)happened.Y));
+                break;
+            case SimEventKind.OpenSign:
+                menu.Open(MenuPage.Sign, "", new Cell((int)happened.X, (int)happened.Y));
                 break;
             case SimEventKind.OpenCrafting:
                 menu.Open(MenuPage.Craft);

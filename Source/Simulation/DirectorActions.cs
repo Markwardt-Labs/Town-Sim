@@ -184,7 +184,7 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
         // A treasure map is cheap to buy back but leads to far more, so it only ever has to be found.
         bool allowed = gift is { Length: > 0 } && gift != "treasure_map" && context.Catalog.Items.TryGetValue(gift, out ItemInfo? info) && info.Kind != ItemKind.Tool && info.Price is > 0 and <= 160;
         context.State.World.LettersToday++;
-        context.State.World.Letters.Add(new Letter { Id = context.State.World.NextId++, From = Trim(from, 30), Text = Trim(text, 500), Gift = allowed ? gift : null, Day = context.State.World.Day });
+        context.State.World.Letters.Add(new Letter { Id = context.State.World.NextId++, From = Trim(from, 30), Text = Lines(text, 500), Gift = allowed ? gift : null, Day = context.State.World.Day });
         context.Toast(null, "You have mail.");
         return gift is { Length: > 0 } && !allowed ? "Sent without the gift, which is too valuable or unknown." : "Sent.";
     }
@@ -490,12 +490,17 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
     private bool Lives(ISimContext context, string villager, [NotNullWhen(true)] out VillagerState? state)
         => context.State.Villagers.TryGetValue(villager, out state) && state.Arrived;
 
-    // A storyteller may leave a text out altogether, which must not stop a deed half way.
+    // A storyteller may leave a text out altogether, which must not stop a deed half way. Line breaks in it would stretch a banner, bubble or label over the screen.
     private string Trim(string? text, int length)
-    {
-        string kept = (text ?? "").Trim();
-        return kept.Length > length ? kept[..length] : kept;
-    }
+        => Cut(string.Join(' ', (text ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)), length);
+
+    // A letter keeps its lines, though not the empty ones, which would only push its words out of sight.
+    private string Lines(string text, int length)
+        => Cut(string.Join('\n', text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)), length);
+
+    // Cutting between the two halves of an emoji would leave a broken character behind.
+    private string Cut(string text, int length)
+        => text.Length <= length ? text : text[..(char.IsHighSurrogate(text[length - 1]) ? length - 1 : length)];
 
     private void Place(ISimContext context, MapState map, int count, Func<MapObject> make)
     {

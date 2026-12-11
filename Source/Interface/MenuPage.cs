@@ -53,4 +53,10 @@ internal enum MenuPage
 
     /// <summary>The songs learned, to be played.</summary>
     Songs,
+
+    /// <summary>Writing on a signpost.</summary>
+    Sign,
+
+    /// <summary>Filling a cauldron.</summary>
+    Cauldron,
 }

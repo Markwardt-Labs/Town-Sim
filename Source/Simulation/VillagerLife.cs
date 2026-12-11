@@ -77,6 +77,7 @@ internal sealed class VillagerLife(IPathfinder pathfinder, IActions actions) : I
                 "samira" => ("market", "work", "river_path"),
                 "ione" => ("work", "well", "mine_entrance"),
                 "lark" => ("plaza", "market", "pond"),
+                "odile" => ("river_path", "work", "forest_edge"),
                 _ => ("board", "work", "ruins_gate"),
             };
 

@@ -67,6 +67,7 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
             "samira" => world.Cleared.Contains("dunegate"),
             "ione" => world.Tier >= 3 && Here("cassius"),
             "lark" => world.Projects.Contains("tavern") && Here("juniper"),
+            "odile" => Here("elowen") && world.Total("depth") >= 6,
             _ => false,
         };
     }
@@ -515,6 +516,13 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
 
         context.State.Maps["home"] = fresh;
         context.Touch(fresh);
+
+        // What lay on the old floor is not left inside the new walls and furniture.
+        foreach (DropState drop in context.State.Drops.Where(drop => drop.Map == "home" && fresh.IsBlocked(new Cell((int)MathF.Floor(drop.X), (int)MathF.Floor(drop.Y)))))
+        {
+            Cell open = fresh.OpenNear(new Cell((int)MathF.Floor(drop.X), (int)MathF.Floor(drop.Y)));
+            (drop.X, drop.Y) = (open.X + 0.5f, open.Y + 0.5f);
+        }
 
         foreach (PlayerState player in context.State.Players.Values.Where(player => player.Map == "home"))
         {

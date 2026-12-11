@@ -131,4 +131,10 @@ internal enum CommandKind
 
     /// <summary>Play the learned song named in the text.</summary>
     PlaySong,
+
+    /// <summary>Write the text on the signpost at X, Y.</summary>
+    Write,
+
+    /// <summary>Brew the items named in the text, with commas between, in the cauldron at X, Y.</summary>
+    Brew,
 }

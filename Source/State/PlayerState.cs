@@ -99,6 +99,21 @@ internal sealed class PlayerState
     /// <summary>Gets or sets the minute of the day the meal's effect ends.</summary>
     public float BuffUntil { get; set; }
 
+    /// <summary>Gets or sets the effect of the last brew drunk.</summary>
+    public BrewKind Brew { get; set; }
+
+    /// <summary>Gets or sets the minute of the day the brew's effect ends.</summary>
+    public float BrewUntil { get; set; }
+
+    /// <summary>Gets or sets the minute up to which a trickling brew has given what it owes.</summary>
+    public int BrewSip { get; set; }
+
+    /// <summary>Gets the effect of a brew still at work.</summary>
+    /// <param name="minutes">The minute of the day.</param>
+    /// <returns>The effect.</returns>
+    public BrewKind ActiveBrew(float minutes)
+        => minutes < BrewUntil ? Brew : BrewKind.None;
+
     /// <summary>Gets or sets the hash of the secret of the machine that plays this character, or null if unclaimed.</summary>
     public string? Key { get; set; }
 
@@ -224,7 +239,7 @@ internal sealed class PlayerState
     /// <returns>Tiles a second.</returns>
     public float Speed(float minutes)
         // Water drags at every step, which only flippers make up for.
-        => (Mounted ? 8f : Energy <= 0 ? 2.6f : Map == "reef" ? Boots == "flippers" ? 5.5f : 4f : 5f) + (ActiveBuff(minutes) == BuffKind.Speed || minutes < StrideUntil ? 1.5f : 0) + (Ring == "emerald_ring" ? 0.8f : 0)
+        => (Mounted ? 8f : Energy <= 0 ? 2.6f : Map == "reef" ? Boots == "flippers" ? 5.5f : 4f : 5f) + (ActiveBrew(minutes) == BrewKind.Quicksilver ? 2.3f : ActiveBuff(minutes) == BuffKind.Speed || minutes < StrideUntil ? 1.5f : 0) + (Ring == "emerald_ring" ? 0.8f : 0)
             + Boots switch { "springheel_boots" => 0.7f, "wyrmscale_boots" => 0.5f, "linen_boots" => 0.6f, "fur_boots" => 0.4f, "salamander_boots" => 0.5f, _ => 0f };
 
     /// <summary>Tells whether any of their feet are on a tile, so that nothing solid may be put there.</summary>

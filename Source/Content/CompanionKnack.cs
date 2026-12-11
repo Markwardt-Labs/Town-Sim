@@ -32,4 +32,7 @@ internal enum CompanionKnack
 
     /// <summary>Hums a monster that comes close to sleep for a moment.</summary>
     Lull,
+
+    /// <summary>Makes brews drunk along the way last longer.</summary>
+    Distill,
 }

@@ -43,7 +43,7 @@ internal sealed class Diving(IActions actions, ICombat combat) : IDiving
             }
 
             float before = player.Air;
-            player.AirUsed += seconds;
+            player.AirUsed += player.ActiveBrew(context.State.Minutes) == BrewKind.Gills ? seconds / 2 : seconds;
 
             if (player.Air <= 0)
             {

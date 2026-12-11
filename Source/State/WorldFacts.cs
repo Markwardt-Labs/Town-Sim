@@ -153,6 +153,15 @@ internal sealed class WorldFacts
     /// <summary>Gets or sets the cross-bred flowers raised at least once.</summary>
     public HashSet<string> Hybrids { get; set; } = [];
 
+    /// <summary>Gets or sets the brews discovered, which the whole settlement's brew book shows.</summary>
+    public HashSet<string> Brews { get; set; } = [];
+
+    /// <summary>Gets or sets the mixes that have been tried and made only murk.</summary>
+    public HashSet<string> Murk { get; set; } = [];
+
+    /// <summary>Gets or sets the ten minute span of the clock the cauldrons last boiled in, counted across days.</summary>
+    public int BrewSpan { get; set; }
+
     /// <summary>Gets or sets the shrine's boons that have been won.</summary>
     public HashSet<string> Boons { get; set; } = [];
 

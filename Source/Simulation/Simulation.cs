@@ -53,7 +53,7 @@ internal interface ISimulation
     internal sealed class Factory(ICatalog catalog, IMapGenerator generator, IMovement movement, IActions actions, ICombat combat, IFishing fishing,
         ISettlement settlement, ISocial social, IEconomy economy, IVillagerLife villagers, IDayCycle days,
         IRanch ranch, IMuseum museum, IFestivals festivals, IWorldUpgrade upgrade, IBombs bombs, IAchievements achievements, IPets pets,
-        ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands, IOrders orders, IExpeditions expeditions, IWaystones waystones, INeighbors neighbors, ISunpetals sunpetals, ISky sky, ICompanions companions, IFarmStand stand, ISongs songs, IKeepsakes keepsakes, IDiving diving, IDash dash, IVolcano volcano) : IFactory
+        ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands, IOrders orders, IExpeditions expeditions, IWaystones waystones, INeighbors neighbors, ISunpetals sunpetals, ISky sky, ICompanions companions, IFarmStand stand, ISongs songs, IKeepsakes keepsakes, IDiving diving, IDash dash, IVolcano volcano, IDisplays displays, IAlchemy alchemy) : IFactory
     {
         /// <inheritdoc />
         public GameState NewWorld(int seed)
@@ -123,7 +123,7 @@ internal interface ISimulation
                 villagers.Plan(context);
             }
 
-            return new Simulation(context, movement, actions, combat, fishing, settlement, social, economy, villagers, days, ranch, museum, festivals, bombs, achievements, pets, critters, archery, shrine, skills, errands, orders, expeditions, waystones, neighbors, sunpetals, sky, companions, stand, songs, keepsakes, diving, dash);
+            return new Simulation(context, movement, actions, combat, fishing, settlement, social, economy, villagers, days, ranch, museum, festivals, bombs, achievements, pets, critters, archery, shrine, skills, errands, orders, expeditions, waystones, neighbors, sunpetals, sky, companions, stand, songs, keepsakes, diving, dash, displays, alchemy);
         }
     }
 }
@@ -132,7 +132,7 @@ internal interface ISimulation
 internal sealed class Simulation(ISimContext context, IMovement movement, IActions actions, ICombat combat, IFishing fishing,
     ISettlement settlement, ISocial social, IEconomy economy, IVillagerLife villagers, IDayCycle days,
     IRanch ranch, IMuseum museum, IFestivals festivals, IBombs bombs, IAchievements achievements, IPets pets,
-    ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands, IOrders orders, IExpeditions expeditions, IWaystones waystones, INeighbors neighbors, ISunpetals sunpetals, ISky sky, ICompanions companions, IFarmStand stand, ISongs songs, IKeepsakes keepsakes, IDiving diving, IDash dash) : ISimulation
+    ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands, IOrders orders, IExpeditions expeditions, IWaystones waystones, INeighbors neighbors, ISunpetals sunpetals, ISky sky, ICompanions companions, IFarmStand stand, ISongs songs, IKeepsakes keepsakes, IDiving diving, IDash dash, IDisplays displays, IAlchemy alchemy) : ISimulation
 {
     private readonly Dictionary<string, (float X, float Y)> headings = [];
     private readonly HashSet<string> knocked = [];
@@ -255,9 +255,17 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
 
         if (command.Kind == CommandKind.Chat)
         {
-            if (command.Text.Trim().Length > 0)
+            if (Plain(command.Text) is { Length: > 0 } said)
             {
-                context.Events.Add(new SimEvent { Kind = SimEventKind.Chat, Text = $"{actor.Name}: {command.Text.Trim()[..Math.Min(120, command.Text.Trim().Length)]}" });
+                int cut = Math.Min(120, said.Length);
+
+                // Half an emoji is not a letter.
+                if (char.IsHighSurrogate(said[cut - 1]))
+                {
+                    cut--;
+                }
+
+                context.Events.Add(new SimEvent { Kind = SimEventKind.Chat, Text = $"{actor.Name}: {said[..cut]}" });
             }
 
             return;
@@ -425,6 +433,12 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             case CommandKind.ReadMail:
                 ReadMail(actor);
                 break;
+            case CommandKind.Write:
+                displays.Write(context, actor, command.Cell, command.Text);
+                break;
+            case CommandKind.Brew:
+                alchemy.Brew(context, actor, command.Cell, command.Text);
+                break;
             case CommandKind.ChestTake:
             case CommandKind.ChestPut:
                 Chest(actor, command);
@@ -480,6 +494,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             sky.Update(context);
             Soak(players, seconds);
             diving.Update(context, seconds);
+            alchemy.Update(context);
         }
 
         achievements.Check(context);
@@ -516,7 +531,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
 
     private string Clean(string name)
     {
-        string trimmed = name.Trim();
+        string trimmed = Plain(name);
         int length = Math.Min(16, trimmed.Length);
 
         // Half an emoji is saved as another character, under which the player would not be found again.
@@ -527,6 +542,10 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
 
         return length == 0 ? "Farmer" : trimmed[..length];
     }
+
+    // Words from another machine are kept to one line, so that none can stretch a name or a message down the screen.
+    private string Plain(string words)
+        => new string([.. words.Where(letter => !char.IsControl(letter) && letter is not ('\u2028' or '\u2029'))]).Trim();
 
     private string? Claim(string? key)
         => key is { Length: > 0 } ? Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(key))) : null;

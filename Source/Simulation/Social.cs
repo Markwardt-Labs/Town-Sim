@@ -162,7 +162,8 @@ internal sealed class Social : ISocial
         }
 
         VillagerState state = context.State.Villagers[request.Villager];
-        talk.Line = Tidy(reply.Line, 400);
+        // A reply with no words in it would leave the panel blank.
+        talk.Line = Tidy(reply.Line, 400) is { Length: > 0 } words ? words : "...";
         talk.Choices = [.. reply.Choices.Select(choice => Tidy(choice, 80)).Where(choice => choice.Length > 0).Take(3)];
         talk.Thinking = false;
 
@@ -175,9 +176,11 @@ internal sealed class Social : ISocial
             Befriend(player, request.Villager, Math.Clamp(reply.Affinity, -10, 15));
         }
 
-        if (reply.Mood.Length > 0)
+        string mood = Tidy(reply.Mood, 24);
+
+        if (mood.Length > 0)
         {
-            state.Mood = reply.Mood.Length > 24 ? reply.Mood[..24] : reply.Mood;
+            state.Mood = mood;
         }
 
         if (reply.Memory.Length > 0)
@@ -313,6 +316,13 @@ internal sealed class Social : ISocial
     private string Tidy(string text, int longest)
     {
         string line = string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
-        return line.Length > longest ? line[..longest] : line;
+
+        if (line.Length <= longest)
+        {
+            return line;
+        }
+
+        // Half an emoji is not a letter.
+        return line[..(char.IsHighSurrogate(line[longest - 1]) ? longest - 1 : longest)];
     }
 }

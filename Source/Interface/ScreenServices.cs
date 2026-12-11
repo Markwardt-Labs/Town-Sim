@@ -36,6 +36,9 @@ internal sealed record ScreenServices
     /// <summary>Gets the merchant's calendar.</summary>
     public required IMerchant Merchant { get; init; }
 
+    /// <summary>Gets the rules of brewing, for what may go in a cauldron.</summary>
+    public required IAlchemy Alchemy { get; init; }
+
     /// <summary>Gets the progression, for goals.</summary>
     public required ISettlement Settlement { get; init; }
 }
