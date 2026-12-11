@@ -151,7 +151,7 @@ internal sealed class EconomyTests(Node testScene) : TestClass(testScene)
         player.Inventory[2]!.Item.ShouldBe("axe_2");
         game.World.Money.ShouldBe(500);
 
-        game.Services.Economy.UpgradeOf("axe_2").ShouldBeNull();
+        game.Services.Economy.UpgradeOf("axe_3").ShouldBeNull();
         game.Services.Economy.UpgradeOf("wood").ShouldBeNull();
     }
 

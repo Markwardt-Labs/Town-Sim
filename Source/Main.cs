@@ -34,6 +34,14 @@ internal sealed partial class Main : Node
     [Inject]
     public required IRanch Ranch { get; init; }
 
+    /// <summary>Gets the pet rules.</summary>
+    [Inject]
+    public required IPets Pets { get; init; }
+
+    /// <summary>Gets the travelling merchant.</summary>
+    [Inject]
+    public required IMerchant Merchant { get; init; }
+
     /// <summary>Gets the progression.</summary>
     [Inject]
     public required ISettlement Settlement { get; init; }
@@ -50,7 +58,7 @@ internal sealed partial class Main : Node
     [Inject]
     public required ISettingsStore Preferences { get; init; }
 
-    private ScreenServices Screens => new() { Art = Art, Catalog = Catalog, Ui = Ui, Sounds = Sounds, Economy = Economy, Settlement = Settlement, Ranch = Ranch };
+    private ScreenServices Screens => new() { Art = Art, Catalog = Catalog, Ui = Ui, Sounds = Sounds, Economy = Economy, Settlement = Settlement, Ranch = Ranch, Pets = Pets, Merchant = Merchant };
 
     /// <inheritdoc />
     public override async void _Ready()

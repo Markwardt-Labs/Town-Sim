@@ -185,8 +185,12 @@ internal sealed class ClientSession(ITransport transport, IWire wire, IMovement 
         }
     }
 
+    // The host's word is always a little old, and the faster the walker the further behind it lies.
     private bool Close(PlayerState self, float x, float y)
-        => MathF.Abs(self.X - x) < 1.3f && MathF.Abs(self.Y - y) < 1.3f;
+    {
+        float leeway = MathF.Max(1.3f, self.Speed(State!.Minutes) * 0.35f);
+        return MathF.Abs(self.X - x) < leeway && MathF.Abs(self.Y - y) < leeway;
+    }
 
     private void Move(Snapshot snapshot)
     {
@@ -194,6 +198,7 @@ internal sealed class ClientSession(ITransport transport, IWire wire, IMovement 
         State.Enemies = snapshot.Enemies;
         State.Drops = snapshot.Drops;
         State.Animals = snapshot.Animals;
+        State.Pets = snapshot.Pets;
         State.Bombs = snapshot.Bombs;
 
         foreach (PlayerState player in State.Players.Values)

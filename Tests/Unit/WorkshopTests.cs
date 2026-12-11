@@ -121,6 +121,18 @@ internal sealed class WorkshopTests(Node testScene) : TestClass(testScene)
         player.Inventory.CountOf("bait").ShouldBe(0);
     }
 
+    /// <summary>An empty crab pot asks for bait by name, however many things bait can bring up.</summary>
+    [Test]
+    public void AnEmptyCrabPotAsksForBait()
+    {
+        Put("crab_pot");
+        game.Hold(player, null);
+
+        Interact();
+
+        game.Messages.ShouldContain("Hold bait to put in the crab pot.");
+    }
+
     /// <summary>A crab pot goes only in water that has a bank beside it.</summary>
     [Test]
     public void ACrabPotGoesInWaterBesideTheBank()

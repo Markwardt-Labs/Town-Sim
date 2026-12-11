@@ -27,6 +27,8 @@ internal sealed partial class MapView(GameState state, PlayerState self) : Contr
                 Ground.Sand => new Color(0.86f, 0.78f, 0.53f),
                 Ground.Stone or Ground.Floor or Ground.Rug => new Color(0.6f, 0.58f, 0.55f),
                 Ground.Cave => new Color(0.4f, 0.34f, 0.32f),
+                Ground.Alpine => new Color(0.5f, 0.62f, 0.46f),
+                Ground.Scree => new Color(0.58f, 0.56f, 0.54f),
                 Ground.Wall or Ground.CaveWall => new Color(0.2f, 0.16f, 0.18f),
                 _ => Colors.Transparent,
             };
@@ -41,6 +43,7 @@ internal sealed partial class MapView(GameState state, PlayerState self) : Contr
                     ObjectKind.Ore => new Color(0.85f, 0.65f, 0.4f),
                     ObjectKind.Obstacle => new Color(0.75f, 0.3f, 0.25f),
                     ObjectKind.LadderDown => Colors.Black,
+                    ObjectKind.GiantCrop => new Color(0.95f, 0.6f, 0.2f),
                     _ => color,
                 };
             }
@@ -73,6 +76,11 @@ internal sealed partial class MapView(GameState state, PlayerState self) : Contr
             {
                 DrawCircle(At(animal.X, animal.Y), 1.5f, new Color(0.95f, 0.95f, 0.9f));
             }
+        }
+
+        foreach (PetState pet in state.Pets.Where(pet => pet.Map == map.Id))
+        {
+            DrawCircle(At(pet.X, pet.Y), 1.5f, new Color(0.85f, 0.6f, 0.35f));
         }
 
         foreach (VillagerState villager in state.Villagers.Values.Where(villager => villager.Arrived && villager.Map == map.Id))

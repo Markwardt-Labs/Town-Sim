@@ -62,6 +62,8 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
             "cassius" => world.Total("depth") >= 5,
             "hazel" => Here("marigold") && world.Total("harvest") >= 12,
             "tamsin" => Here("bram") && world.Total("bars") >= 3,
+            "wren" => Here("hazel") && world.Total("animal_goods") >= 5,
+            "orrin" => Here("bram") && world.Total("depth") >= 8,
             _ => false,
         };
     }
@@ -405,6 +407,11 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
             {
                 Cell cell = new(column, row);
 
+                if (map.ObjectAt(cell) is { Kind: ObjectKind.GiantCrop } giant)
+                {
+                    Uproot(context, map, giant, new Cell(column, building.Y + building.Height + 1));
+                }
+
                 if (map.ObjectAt(cell) is { Kind: not (ObjectKind.ShippingBin or ObjectKind.Board or ObjectKind.Obstacle) } found && found.Item != "mailbox"
                     && (found.Kind is not (ObjectKind.Placed or ObjectKind.FruitTree) || building.Covers(cell)))
                 {
@@ -421,6 +428,18 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
         }
 
         context.Touch(map);
+    }
+
+    // A giant crop the builders cut into comes up whole, and what it was is left in front of the new walls.
+    private void Uproot(ISimContext context, MapState map, MapObject giant, Cell beside)
+    {
+        foreach (int index in map.Objects.Where(pair => pair.Value.Kind == ObjectKind.GiantCrop && pair.Value.Yield == giant.Yield).Select(pair => pair.Key).ToList())
+        {
+            map.Objects.Remove(index);
+        }
+
+        context.Drop(giant.Item, 15, map.Id, beside.X + 0.5f, beside.Y + 0.5f);
+        context.State.World.Count("harvest", 15);
     }
 
     private void Remodel(ISimContext context)

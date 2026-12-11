@@ -4,7 +4,7 @@
 
 ## Joining
 
-A client greets with `HostSession.Version`, a name and its machine's secret (`Settings.Key`). The host refuses another version; otherwise it joins the character and replies with its identifier and the whole `GameState`. A client that has no state after 15 seconds gives up.
+A client greets with `HostSession.Version`, a name and its machine's secret (`Settings.Key`). The host refuses another version; otherwise it joins the character and replies with its identifier and the whole `GameState`. If the same name and secret are still being played by another connection, one that dropped and has not timed out yet, that peer is rejected and removed first, so the machine gets its character back. A client that has no state after 15 seconds gives up.
 
 The identifier is the lower-cased name, cut to 16 characters. A saved character is handed over if it is not being played and was claimed with the same secret, or never claimed (the first to join with its name then claims it). Otherwise the joiner gets the name with a number. The character stores only a hash of the secret, because the whole state, players included, goes to everyone. The secret itself crosses the network unencrypted, and there is no other authentication.
 
@@ -16,7 +16,7 @@ The identifier is the lower-cased name, cut to 16 characters. A saved character 
 | Changed tiles | Marked, and the map was not sent whole | Reliable |
 | World facts, players, villagers | Every 0.1s, or at once with an event other than a sound or effect, and only those that differ from what was last sent | Reliable |
 | Events | Each step, to the players they concern | Reliable |
-| Snapshot of positions, activity, riding, health, energy, enemies, farm animals, lit bombs and drops | Every 0.05s | Unreliable, ordered |
+| Snapshot of positions, activity, riding, health, energy, enemies, farm animals, pets, lit bombs and drops | Every 0.05s | Unreliable, ordered |
 
 State is sent before events, so an event that opens a menu finds its data in place.
 
@@ -24,13 +24,13 @@ State is sent before events, so an event that opens a menu finds its data in pla
 
 ## Prediction
 
-A client moves its own character at once with the same `IMovement` the host uses. A snapshot pulls it gently toward the host's position while walking and more firmly once still. A difference of 1.3 tiles or more, another map, or any activity other than standing free takes the host's position outright.
+A client moves its own character at once with the same `IMovement` the host uses. A snapshot pulls it gently toward the host's position while walking and more firmly once still. A difference of 1.3 tiles or more (more for fast walkers and riders, by the distance covered in 0.35s), another map, or any activity other than standing free takes the host's position outright.
 
 ## Untrusted input
 
 Packets are a flag byte and JSON, deflated from 1000 bytes up. `Unpack` takes a size limit that applies both before and after inflating (16 KiB at the host, 8 MB at a client) and returns nothing for anything unreadable. The host accepts only commands from a joined peer, and the simulation checks them against the sender's own character.
 
-The rules check money, items and ownership, but not where the player stands for shopping (selling and buying animals included), upgrading, building, donating, answering requests or reading mail: those are limited by the game's own screens only. Chests and tile actions are checked for distance.
+The rules check money, items and ownership, but not where the player stands for shopping (selling and buying animals included), upgrading, building, adopting pets, donating, answering requests or reading mail: those are limited by the game's own screens only. Chests and tile actions are checked for distance.
 
 ## Leaving
 

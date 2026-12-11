@@ -41,4 +41,10 @@ internal enum Ground : byte
 
     /// <summary>Bridge planks.</summary>
     Bridge,
+
+    /// <summary>The thin grass of the highlands.</summary>
+    Alpine,
+
+    /// <summary>Loose rock on a slope.</summary>
+    Scree,
 }

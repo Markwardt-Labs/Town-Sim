@@ -149,7 +149,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         tabs.Visible = Page <= MenuPage.Map;
         heading.Text = Page switch
         {
-            MenuPage.Shop => services.Catalog.Villager(villager)!.Name + "'s wares",
+            MenuPage.Shop => villager == "merchant" ? "Travelling merchant" : services.Catalog.Villager(villager)!.Name + "'s wares",
             MenuPage.Board => "Requests",
             MenuPage.Pause => "Paused",
             _ => Page.ToString(),
@@ -205,6 +205,8 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         now.Append('|').AppendJoin(',', world.Requests.Select(request => $"{request.Id}:{request.Progress}"));
         now.Append('|').Append($"{Pad}|{world.Collection.Count}|{world.Total("hay")}|{self.Ring}|{world.Achievements.Count}|");
         now.AppendJoin(',', state.Animals.Select(animal => $"{animal.Id}:{animal.Affection}{animal.Fed}")).Append('|');
+        now.AppendJoin(',', state.Pets.Select(pet => $"{pet.Id}:{pet.Affection}")).Append('|');
+        now.AppendJoin(',', world.Wares.Select(ware => ware.Item)).Append('|');
         now.AppendJoin(',', self.Practice.Values.Select((_, index) => self.Level(self.Practice.Keys.ElementAt(index))));
 
         // The map follows everyone as they walk.
@@ -248,6 +250,23 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             buy.Disabled = !built || kept >= services.Ranch.Room || state.World.Money < animal.Price;
             row.AddChild(buy);
         }
+    }
+
+    private void Kennel(VBoxContainer page, GameState state)
+    {
+        Note(page, "Pets", 8, new Color(1, 0.82f, 0.45f));
+
+        foreach ((string kind, int price) in services.Pets.Prices)
+        {
+            bool kept = state.Pets.Any(pet => pet.Kind == kind);
+            string about = kind == "dog" ? "guards you once fond of you" : "keeps the crows off once fond of you";
+            HBoxContainer row = Entry(page, "item_pet_" + kind, $"A {kind}  {price}g, {about}{(kept ? " (yours already)" : "")}");
+            Button take = services.Ui.Button("Adopt", () => send(new PlayerCommand { Kind = CommandKind.AdoptPet, Text = kind }));
+            take.Disabled = kept || state.World.Money < price;
+            row.AddChild(take);
+        }
+
+        Note(page, "Pet them daily. Press E again to have one follow you or head home.");
     }
 
     private void Collection(VBoxContainer page, GameState state, PlayerState self)
@@ -421,6 +440,16 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             Note(page, $"Hay in store: {state.World.Total("hay")}");
         }
 
+        if (state.Pets.Count > 0)
+        {
+            Note(page, "Pets", 8, new Color(1, 0.82f, 0.45f));
+
+            foreach (PetState pet in state.Pets)
+            {
+                Note(page, $"{pet.Name} the {pet.Kind}, {(pet.Affection >= 100 ? "devoted" : pet.Affection >= 60 ? "very fond of you" : pet.Affection >= 30 ? "friendly" : "still shy")}");
+            }
+        }
+
         Note(page, $"Achievements {state.World.Achievements.Count}/{services.Catalog.Achievements.Count}", 8, new Color(1, 0.82f, 0.45f));
 
         foreach (AchievementInfo goal in services.Catalog.Achievements)
@@ -472,6 +501,10 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         WorldFacts world = state.World;
         Note(page, $"Today is {world.Date(world.Day)}. A birthday gift counts three times over.", 8);
 
+        // The cart calls too often to be listed day by day without burying everything else.
+        int market = Enumerable.Range(world.Day, 7).First(services.Merchant.Calls);
+        Entry(page, "merchant_cart", $"The travelling merchant calls two days a week, next {(market == world.Day ? "today" : "on " + world.Date(market))}.");
+
         for (int day = world.Day; day < world.Day + 28; day++)
         {
             WorldFacts on = new() { Day = day };
@@ -519,7 +552,14 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     {
         Note(page, $"Shared purse: {state.World.Money:N0}g", 8);
 
-        foreach (ShopItem offer in services.Catalog.Villager(villager)!.Stock.Where(offer => offer.Tier <= state.World.Tier))
+        IEnumerable<ShopItem> offers = villager == "merchant" ? state.World.Wares : services.Catalog.Villager(villager)!.Stock.Where(offer => offer.Tier <= state.World.Tier);
+
+        if (villager == "merchant" && state.World.Wares.Count == 0)
+        {
+            Note(page, "Sold out. The cart is back next market day with something new.");
+        }
+
+        foreach (ShopItem offer in offers)
         {
             ItemInfo info = services.Catalog.Items[offer.Item];
             string season = info.Kind == ItemKind.Seed ? $" ({string.Join("/", services.Catalog.Crops[offer.Item[..^6]].Seasons)})" : "";
@@ -547,6 +587,10 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         if (villager == "hazel")
         {
             Animals(page, state);
+        }
+        else if (villager == "wren")
+        {
+            Kennel(page, state);
         }
         else if (villager == "cassius")
         {

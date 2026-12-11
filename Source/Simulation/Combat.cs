@@ -32,6 +32,13 @@ internal interface ICombat
     /// <param name="radius">The reach, in tiles.</param>
     void Blast(ISimContext context, PlayerState? owner, string map, float x, float y, float radius);
 
+    /// <summary>Hurts one enemy, felling it if that is enough.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="owner">Who the deed counts for.</param>
+    /// <param name="enemy">The enemy.</param>
+    /// <param name="power">The damage.</param>
+    void Wound(ISimContext context, PlayerState owner, EnemyState enemy, int power);
+
     /// <summary>Moves the enemies and lets them hit.</summary>
     /// <param name="context">The game.</param>
     /// <param name="seconds">The time passed.</param>
@@ -138,6 +145,20 @@ internal sealed class Combat(IMovement movement, ISkills skills) : ICombat
     }
 
     /// <inheritdoc />
+    public void Wound(ISimContext context, PlayerState owner, EnemyState enemy, int power)
+    {
+        enemy.Health -= power;
+        enemy.Hurt = 0.25f;
+        context.Effect("hit", enemy.Map, enemy.X, enemy.Y - 0.4f);
+        context.Sound("hit", enemy.Map, enemy.X, enemy.Y);
+
+        if (enemy.Health <= 0)
+        {
+            Defeat(context, owner, enemy);
+        }
+    }
+
+    /// <inheritdoc />
     public void Update(ISimContext context, float seconds)
     {
         List<PlayerState> players = [.. context.Active];
@@ -201,7 +222,7 @@ internal sealed class Combat(IMovement movement, ISkills skills) : ICombat
     private void Step(MapState map, EnemyState enemy, float dx, float dy)
     {
         // Flying things cross water and rocks.
-        if (enemy.Kind is "bat" or "wisp" or "ghost" or "shade")
+        if (enemy.Kind is "bat" or "wisp" or "ghost" or "shade" or "hawk")
         {
             enemy.X = Math.Clamp(enemy.X + dx, 1, map.Width - 1);
             enemy.Y = Math.Clamp(enemy.Y + dy, 1, map.Height - 1);
@@ -269,6 +290,8 @@ internal sealed class Combat(IMovement movement, ISkills skills) : ICombat
         }
         else if (enemy.Kind == "wyrm")
         {
+            string slain = "wyrm_day_" + enemy.Map[4..];
+            context.State.World.Count(slain, context.State.World.Day - context.State.World.Total(slain));
             context.Announce("A cave wyrm has fallen!");
         }
     }

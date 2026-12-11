@@ -82,6 +82,12 @@ internal sealed class AiStoryteller(IPrompter prompter, IDirectorActions actions
 
         try
         {
+            // A talk walked away from while it waited its turn is not worth the asking.
+            if (!await world.Run(context => context.State.Players.GetValueOrDefault(request.Player)?.Conversation?.Ticket == request.Ticket, cancellation))
+            {
+                return new DialogueReply { Line = "" };
+            }
+
             IPromptSession session = await Voice(request.Villager, persona, stored, cancellation);
 
 #pragma warning disable IL2026, IL3050
@@ -277,10 +283,10 @@ internal sealed class AiStoryteller(IPrompter prompter, IDirectorActions actions
         yield return PromptTool.Create<RequestInput, string>("post_request", "Pins a resident's request for items (an item id such as wood, parsnip, carp or copper_ore) to the board, with the words they wrote.",
             (input, cancellation) => Act(context => actions.PostRequest(context, input.Villager, input.Item, input.Count, input.Text), cancellation));
         yield return PromptTool.Create<BountyInput, string>("post_bounty",
-            "Pins a resident's bounty on monsters to the board (enemy: slime, bat, boar, sporeling, spider, skeleton, wisp, ghost or crab; count 1 to 8), with the words they wrote. Choose monsters the players can reach.",
+            "Pins a resident's bounty on monsters to the board (enemy: slime, bat, boar, sporeling, spider, skeleton, wisp, ghost, crab, ram or hawk; count 1 to 8), with the words they wrote. Choose monsters the players can reach.",
             (input, cancellation) => Act(context => actions.PostBounty(context, input.Villager, input.Enemy, input.Count, input.Text), cancellation));
         yield return PromptTool.Create<EncounterInput, string>("start_encounter",
-            "Makes something happen on a map (settlement, forest, river, ruins, or coast once the causeway is cleared). Kinds: monsters, treasure, forage, meteor. Count 1 to 5. The text is announced to the players.",
+            "Makes something happen on a map (settlement, forest, river, ruins, coast once the causeway is cleared, or highlands once the rockfall is). Kinds: monsters, treasure, forage, meteor. Count 1 to 5. The text is announced to the players.",
             (input, cancellation) => Act(context => actions.Encounter(context, input.Kind, input.Map, input.Count, input.Text), cancellation));
         yield return PromptTool.Create<FestivalInput, string>("start_festival", "Declares an evening festival today. Rare and special; the 14th of each season already has one.",
             (input, cancellation) => Act(context => actions.Festival(context, input.Name, input.Invitation), cancellation));

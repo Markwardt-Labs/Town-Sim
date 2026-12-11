@@ -77,4 +77,7 @@ internal enum CommandKind
 
     /// <summary>Wear the ring in the slot numbered, or take it off for -1.</summary>
     Equip,
+
+    /// <summary>Takes in the kind of pet named in the text.</summary>
+    AdoptPet,
 }

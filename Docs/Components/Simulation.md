@@ -4,9 +4,9 @@
 
 ## Stepping
 
-A step with no connected players does nothing. While every connected player has a menu or a talk open, the clock, villagers, enemies, farm animals, lit fuses and night spawning hold still; pickups and activities already under way go on. One in-game minute is 0.7 seconds, minutes run from 360 (6:00) to 1560 (2:00), and the day ends at 1560 or once all players are asleep or downed with at least one asleep. A downed player gets up when their timer runs out, or at once when everyone connected is down, which is judged before anyone is woken so that they all rise together.
+A step with no connected players does nothing. While every connected player has a menu or a talk open, the clock, villagers, enemies, farm animals, pets, lit fuses and night spawning hold still; pickups and activities already under way go on. One in-game minute is 0.7 seconds, minutes run from 360 (6:00) to 1560 (2:00), and the day ends at 1560 or once all players are asleep or downed with at least one asleep. A downed player gets up when their timer runs out, or at once when everyone connected is down, which is judged before anyone is woken so that they all rise together.
 
-Walking is held state: a `Move` command sets a heading that applies every step until replaced, and is taken even from a downed player so that a key let go then is not missed. Moving cancels sleeping and casting.
+Walking is held state: a `Move` command sets a heading that applies every step until replaced, and is taken even from a downed player so that a key let go then is not missed. Moving cancels sleeping and casting. Headings are forgotten when the day turns, so the screen sends a held one again.
 
 ## Changes are recorded, not detected
 
@@ -14,7 +14,7 @@ Rules call `SimContext.Touch` for a tile or a whole map, and add events for anyt
 
 ## Turning the day
 
-`DayCycle.Advance` runs in an order that matters: crops on the farm and in the greenhouse grow from yesterday's watering (and, outdoors, die if tomorrow's season does not suit them) before the date moves; then the weather, then watering by rain, sprinklers and spouses; then new wild growth, arrivals, home upgrades, villagers sent home, players woken at home, enemies and bombs cleared, mine floors discarded (with what lay in them; other drops stay, newest 60), villagers' schedules planned, and festivals, birthdays, animals, machines and fruit trees given their new day. The last come after the date and weather move, because they depend on today's.
+`DayCycle.Advance` runs in an order that matters: crops on the farm and in the greenhouse grow from yesterday's watering (and, outdoors, die if tomorrow's season does not suit them) before the date moves; then the weather, then watering by rain, sprinklers and spouses, crows and giant crops; then new wild growth, arrivals, home upgrades, villagers sent home, players woken at home, enemies and bombs cleared, mine floors discarded (with what lay in them; other drops stay, newest 60), villagers' schedules planned, and festivals, birthdays, animals, machines, fruit trees, the merchant and pets given their new day. The last come after the date and weather move, because they depend on today's.
 
 ## Arrivals
 
@@ -34,9 +34,9 @@ Maps for homes, the greenhouse and mine floors are made when first entered (`Act
 
 ## Combat
 
-Enemy health grows by half for each additional connected player, fixed when the enemy appears. Enemies on a map with no players are frozen. Bats, wisps, ghosts and shades ignore terrain.
+Enemy health grows by half for each additional connected player, fixed when the enemy appears. Enemies on a map with no players are frozen. Bats, wisps, ghosts, shades and hawks ignore terrain. A dog's bite goes through `Combat.Wound` and counts for the player it follows. The day each wyrm floor was cleared is kept in the world totals, since floors are made afresh.
 
-A broken rock gives the same through `Quarry` whether a pickaxe or a bomb broke it. A blast touches only rock, ore, weeds and bushes among map objects, so it cannot undo what players built or planted.
+A broken rock gives the same through `Quarry` whether a pickaxe or a bomb broke it, and `Quarry` also cracks geodes. A blast touches only rock, ore, weeds and bushes among map objects, so it cannot undo what players built or planted.
 
 ## Friendship
 
@@ -44,13 +44,19 @@ Points are per player and villager, 250 to a heart, up to 2500. Talk replies car
 
 ## Farm, collection and festivals
 
-Machines, animals and fruit trees all work in whole days: state records progress, the day turn advances it, and interacting collects. Machines and trees are map objects. Animals are a list in `GameState` that wanders the yard, so they travel in snapshots like other moving things.
+Machines, animals and fruit trees all work in whole days: state records progress, the day turn advances it, and interacting collects. Machines and trees are map objects. Animals and pets are lists in `GameState` that move about, so they travel in snapshots like other moving things. A giant crop is nine objects pointing to one that holds its health.
 
 Skills are practice points per player; the level is derived, and each rule that benefits reads it. A meal's boost is a kind and an end minute, cleared overnight.
 
-A seasonal festival is set up at the day turn and uses the same `Festival` name and villager schedules as one the director declares, but only the seasonal ones have activities. Interacting with a villager offers the activity first, then a gift, then talk. Timed endings (derby, feast) run during steps, or at the day turn when everyone sleeps first, and are marked closed so they happen once.
+A seasonal festival is set up at the day turn and uses the same `Festival` name and villager schedules as one the director declares. Each season has its own activity, and a declared festival has a shared bite with a villager. Interacting with a villager offers the activity first, then a gift, then talk. Timed endings (derby, feast) run during steps, or at the day turn when everyone sleeps first, and are marked closed so they happen once.
 
 Bounty progress lives on the board notice and counts kills by anyone; only monsters the players can reach are asked for.
+
+## The merchant and pets
+
+The merchant's cart is a building added to the settlement for the day, placed only on clear ground so nothing of a player's is moved. What it still sells is in `WorldFacts.Wares`, one of each, and is bought through the same command as a shop's goods.
+
+Pets walk with the same `Movement` as players. One following a player is set down beside them when they change map or get far away; one whose leader leaves the game goes home. A pet is tended only when the tile interacted with holds nothing else that answers, so paths and lamps do not hide it.
 
 ## Achievements
 

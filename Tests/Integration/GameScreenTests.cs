@@ -163,6 +163,20 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         }
     }
 
+    /// <summary>The host forgets headings overnight, so a walk key still held is sent again after a new day.</summary>
+    [Test]
+    public void AHeldHeadingIsSentAgainAfterANewDay()
+    {
+        Input.ActionPress("move_right");
+        Tick();
+        session.Pending.Add(new SimEvent { Kind = SimEventKind.DayStarted, Text = "Day 2" });
+        Tick();
+        Tick();
+        Tick();
+
+        session.Sent.Count(command => command is { Kind: CommandKind.Move, X: 1 }).ShouldBe(2);
+    }
+
     /// <summary>Chat is typed, sent and closed, and typing does not walk.</summary>
     [Test]
     public void ChatIsTypedAndSent()

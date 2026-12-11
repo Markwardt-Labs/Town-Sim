@@ -83,8 +83,8 @@ internal sealed class SaveTests(Node testScene) : TestClass(testScene)
 
         GameState state = services.Simulations.NewWorld(3);
 
-        state.Maps.Keys.ShouldBe(["settlement", "forest", "river", "ruins", "coast", "home"], true);
-        state.Villagers.Count.ShouldBe(10);
+        state.Maps.Keys.ShouldBe(["settlement", "forest", "river", "ruins", "coast", "highlands", "home"], true);
+        state.Villagers.Count.ShouldBe(12);
         state.World.Seed.ShouldBe(3);
         state.World.Money.ShouldBe(500);
         state.World.Letters.ShouldHaveSingleItem();
@@ -135,6 +135,21 @@ internal sealed class SaveTests(Node testScene) : TestClass(testScene)
 
         File.WriteAllText(Path.Combine(folder.Root, "settings.json"), "nonsense");
         (settings.Load() with { Key = "" }).ShouldBe(new Settings());
+    }
+
+    /// <summary>A damaged settings file is set aside rather than written over, and none is left half written.</summary>
+    [Test]
+    public void DamagedSettingsAreSetAside()
+    {
+        SettingsStore settings = new(json, folder.Data);
+        string path = Path.Combine(folder.Root, "settings.json");
+        File.WriteAllText(path, "nonsense");
+
+        Settings made = settings.Load();
+
+        File.ReadAllText(path + ".damaged").ShouldBe("nonsense");
+        settings.Load().Key.ShouldBe(made.Key);
+        File.Exists(path + ".tmp").ShouldBeFalse();
     }
 
     /// <summary>The fingerprint of a character ignores mere movement.</summary>

@@ -73,11 +73,11 @@ internal sealed class Machines : IMachines
         {
             Restart(context, map, target, machine);
             context.Touch(map, target);
-            List<string> takes = [.. context.Catalog.Machines.Where(known => known.Machine == machine.Item && known.Input is not null).Select(known => context.Catalog.Items[known.Input!].Name.ToLowerInvariant())];
+            List<string> takes = [.. context.Catalog.Machines.Where(known => known.Machine == machine.Item && known.Input is not null).Select(known => context.Catalog.Items[known.Input!].Name.ToLowerInvariant()).Distinct()];
             string idle = machine.Item == "tapper" ? "The tapper needs a tree beside it."
                 : machine.Making is null ? "The bees are resting."
                 : "The bees get to work.";
-            string wanted = takes.Count > 3 ? Many(machine.Item) : string.Join(" or ", takes.Distinct());
+            string wanted = takes.Count > 3 ? Many(machine.Item) : string.Join(" or ", takes);
             context.Toast(player.Id, takes.Count == 0 ? (machine.Item == "tapper" && machine.Making is not null ? "The sap begins to drip." : idle) : $"Hold {wanted} to put in the {name}.");
             return;
         }
@@ -124,8 +124,18 @@ internal sealed class Machines : IMachines
         if (able && context.Catalog.Machines.FirstOrDefault(known => known.Machine == machine.Item && known.Input is null) is { } recipe)
         {
             Load(machine, recipe);
+
+            // Bees with flowers close by fill the comb twice as fast.
+            if (machine.Item == "bee_house" && Flowery(map, at))
+            {
+                machine.Yield *= 2;
+            }
         }
     }
+
+    private bool Flowery(MapState map, Cell at)
+        => (from y in Enumerable.Range(at.Y - 2, 5) from x in Enumerable.Range(at.X - 2, 5) select new Cell(x, y))
+            .Any(cell => map.ObjectAt(cell)?.Item is "flower_bed" or "flower_pot" || map.SoilAt(cell)?.Crop == "sunflower");
 
     // Where one input can give several things, as a pot's bait does, one is drawn by weight.
     private MachineRecipe Pick(ISimContext context, MachineRecipe first)

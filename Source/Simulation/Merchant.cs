@@ -1,0 +1,87 @@
+namespace Markwardt.TownSim;
+
+/// <summary>The travelling merchant, who sets up a cart on the plaza two days a week.</summary>
+internal interface IMerchant
+{
+    /// <summary>Packs up yesterday's cart and, on a market day, sets out a new one.</summary>
+    /// <param name="context">The game.</param>
+    void NewDay(ISimContext context);
+
+    /// <summary>Tells whether the merchant calls on a day.</summary>
+    /// <param name="day">The day.</param>
+    /// <returns>Whether the cart is due.</returns>
+    bool Calls(int day);
+
+    /// <summary>Gets what the cart asks for a thing, on whichever day it carries it.</summary>
+    /// <param name="item">The item.</param>
+    /// <returns>The price, or null when it never stocks it.</returns>
+    int? PriceOf(string item);
+}
+
+/// <inheritdoc />
+internal sealed class Merchant : IMerchant
+{
+    private readonly (string Item, int Price)[] goods =
+    [
+        ("geode", 130), ("topaz_ring", 600), ("amethyst_ring", 600), ("emerald_ring", 900), ("diamond_ring", 2400),
+        ("sunflower_seeds", 140), ("strawberry_seeds", 130), ("pumpkin_seeds", 130), ("melon_seeds", 120), ("grape_seeds", 120),
+        ("cherry_sapling", 700), ("orange_sapling", 800), ("gnome", 220), ("lamp_post", 320), ("bird_bath", 150), ("flower_bed", 70),
+        ("maple_syrup", 220), ("honey", 190), ("lobster_dinner", 450), ("pumpkin_pie", 700), ("energy_tonic", 130),
+        ("iron_bar", 230), ("gold_bar", 480), ("ancient_coin", 200), ("fossil", 450), ("rune_tablet", 750),
+    ];
+
+    private readonly Cell[] pitches = [new(27, 18), new(23, 19), new(34, 18)];
+
+    /// <inheritdoc />
+    public bool Calls(int day)
+        => day % 7 is 5 or 6;
+
+    /// <inheritdoc />
+    public int? PriceOf(string item)
+        => goods.Where(good => good.Item == item).Select(good => (int?)good.Price).FirstOrDefault();
+
+    /// <inheritdoc />
+    public void NewDay(ISimContext context)
+    {
+        WorldFacts world = context.State.World;
+        MapState farm = context.State.Maps["settlement"];
+
+        if (farm.Buildings.RemoveAll(building => building.Id == "merchant") > 0)
+        {
+            context.Touch(farm);
+        }
+
+        world.Wares.Clear();
+
+        if (!Calls(world.Day) || !context.State.Villagers.Values.Any(villager => villager.Arrived))
+        {
+            return;
+        }
+
+        // The cart goes where there is room, and nothing of anyone's is moved to make it.
+        Cell? pitch = pitches.Cast<Cell?>().FirstOrDefault(corner => Clear(farm, corner!.Value));
+
+        if (pitch is not { } at)
+        {
+            return;
+        }
+
+        farm.Buildings.Add(new BuildingState { Id = "merchant", Sprite = "merchant_cart", X = at.X, Y = at.Y, Width = 3, Height = 2 });
+        context.Touch(farm);
+        List<(string Item, int Price)> left = [.. goods];
+
+        for (int count = 0; count < 6; count++)
+        {
+            int index = context.Random.Next(left.Count);
+            world.Wares.Add(new ShopItem { Item = left[index].Item, Price = left[index].Price });
+            left.RemoveAt(index);
+        }
+
+        context.Toast(null, "The travelling merchant has set up on the plaza.");
+    }
+
+    // The cart and the step in front of it must be free.
+    private bool Clear(MapState farm, Cell corner)
+        => (from y in Enumerable.Range(corner.Y, 3) from x in Enumerable.Range(corner.X, 3) select new Cell(x, y))
+            .All(cell => farm.ObjectAt(cell) is null && farm.SoilAt(cell) is null && farm.BuildingAt(cell) is null && farm.GroundAt(cell) != Ground.Water);
+}

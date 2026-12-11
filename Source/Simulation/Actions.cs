@@ -43,7 +43,8 @@ internal interface IActions
 
 /// <inheritdoc />
 internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing fishing, ISettlement settlement, ISocial social,
-    ISkills skills, IRanch ranch, IMachines machines, IOrchard orchard, IFestivals festivals, IQuarry quarry, IBombs bombs) : IActions
+    ISkills skills, IRanch ranch, IMachines machines, IOrchard orchard, IFestivals festivals, IQuarry quarry, IBombs bombs,
+    IGiantCrops giants, IPets pets) : IActions
 {
     /// <inheritdoc />
     public void Use(ISimContext context, PlayerState player, Cell target)
@@ -66,7 +67,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         }
 
         string tool = item.Split('_')[0] == "watering" ? "watering_can" : item.Split('_')[0];
-        int tier = item.EndsWith("_1", StringComparison.Ordinal) ? 1 : item.EndsWith("_2", StringComparison.Ordinal) ? 2 : 0;
+        int tier = item.Length > 2 && item[^2] == '_' && char.IsDigit(item[^1]) ? item[^1] - '0' : 0;
 
         if (info.Kind == ItemKind.Tool && tool == "rod")
         {
@@ -143,7 +144,12 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
 
         if (villager is not null)
         {
-            if (!festivals.Join(context, player, villager.Id) && !social.Give(context, player, villager.Id))
+            // The stonemason takes a geode to split, not as a present.
+            if (villager.Id == "orrin" && player.Held == "geode")
+            {
+                quarry.Crack(context, player);
+            }
+            else if (!festivals.Join(context, player, villager.Id) && !social.Give(context, player, villager.Id))
             {
                 social.Talk(context, player, villager.Id);
             }
@@ -175,6 +181,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
 
         if (map.ObjectAt(target) is not { } found)
         {
+            pets.Tend(context, player, target);
             return;
         }
 
@@ -235,6 +242,10 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 break;
             case ObjectKind.Treasure:
                 Loot(context, player, map, target);
+                break;
+            default:
+                // A pet standing on a path or beside a lamp is still there to be petted.
+                pets.Tend(context, player, target);
                 break;
         }
     }
@@ -350,8 +361,10 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 }
             }
 
-            // A wyrm lairs on every fifteenth floor.
-            if (floor % 15 == 0)
+            // A wyrm lairs on every fifteenth floor, and a fallen one is only replaced a week later.
+            int felled = context.State.World.Total($"wyrm_day_{floor}");
+
+            if (floor % 15 == 0 && (felled == 0 || context.State.World.Day - felled >= 7))
             {
                 combat.Spawn(context, "wyrm", made, new Cell(15, 7));
             }
@@ -408,6 +421,14 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         {
             Travel(context, player, "greenhouse", null);
         }
+        else if (building.Id == "merchant")
+        {
+            context.Events.Add(new SimEvent { Kind = SimEventKind.OpenShop, Player = player.Id, Text = "merchant" });
+        }
+        else if (building.Id == "hot_spring")
+        {
+            Bathe(context, player);
+        }
         else if (building.Id is "coop" or "barn")
         {
             ranch.Store(context, player, building.Id);
@@ -416,6 +437,24 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         {
             context.Events.Add(new SimEvent { Kind = SimEventKind.OpenShop, Player = player.Id, Text = "juniper" });
         }
+    }
+
+    // One long soak a day puts a farmer right again.
+    private void Bathe(ISimContext context, PlayerState player)
+    {
+        if (player.Bathed == context.State.World.Day)
+        {
+            context.Toast(player.Id, "You have soaked long enough for one day.");
+            return;
+        }
+
+        player.Bathed = context.State.World.Day;
+        player.Energy = player.MaxEnergy;
+        player.Health = player.MaxHealth;
+        player.Mounted = false;
+        context.Toast(player.Id, "The hot water soaks every ache away.");
+        context.Sound("splash", player.Map, player.X, player.Y);
+        context.Effect("heart", player.Map, player.X, player.Y - 1.4f);
     }
 
     private (int X, int Y) Ahead(PlayerState player)
@@ -548,13 +587,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 Dig(context, player, map, target);
                 break;
             case "hoe":
-                if (map.Id is "settlement" or "greenhouse" && found is null && map.BuildingAt(target) is null && map.SoilAt(target) is null && map.GroundAt(target) is Ground.Grass or Ground.Dirt)
-                {
-                    map.Soil[map.Index(target)] = new SoilState { Watered = map.Id == "settlement" && context.State.World.Weather is Weather.Rain or Weather.Storm };
-                    context.Touch(map, target);
-                    context.Sound("dig", map.Id, target.X, target.Y);
-                }
-
+                Till(context, player, map, target, tier);
                 break;
             case "watering_can":
                 for (int step = 0; step <= tier; step++)
@@ -579,6 +612,29 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             case "pickaxe":
                 Mine(context, player, map, target, found, tier);
                 break;
+        }
+    }
+
+    // A better hoe turns a longer furrow, as a better can waters a longer row.
+    private void Till(ISimContext context, PlayerState player, MapState map, Cell target, int tier)
+    {
+        if (map.Id is not ("settlement" or "greenhouse"))
+        {
+            return;
+        }
+
+        (int faceX, int faceY) = Ahead(player);
+
+        for (int step = 0; step <= tier; step++)
+        {
+            Cell cell = new(target.X + (faceX * step), target.Y + (faceY * step));
+
+            if (map.ObjectAt(cell) is null && map.BuildingAt(cell) is null && map.SoilAt(cell) is null && map.GroundAt(cell) is Ground.Grass or Ground.Dirt)
+            {
+                map.Soil[map.Index(cell)] = new SoilState { Watered = map.Id == "settlement" && context.State.World.Weather is Weather.Rain or Weather.Storm };
+                context.Touch(map, cell);
+                context.Sound("dig", map.Id, cell.X, cell.Y);
+            }
         }
     }
 
@@ -609,8 +665,14 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
 
     private void Chop(ISimContext context, PlayerState player, MapState map, Cell target, MapObject? found, int tier)
     {
-        if (found is null || found.Kind is not (ObjectKind.Tree or ObjectKind.FruitTree or ObjectKind.Stump or ObjectKind.Bush or ObjectKind.Sapling or ObjectKind.Placed))
+        if (found is null || found.Kind is not (ObjectKind.Tree or ObjectKind.FruitTree or ObjectKind.Stump or ObjectKind.Bush or ObjectKind.Sapling or ObjectKind.Placed or ObjectKind.GiantCrop))
         {
+            return;
+        }
+
+        if (found.Kind == ObjectKind.GiantCrop)
+        {
+            giants.Chop(context, player, map, found, 1 + tier);
             return;
         }
 

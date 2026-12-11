@@ -15,15 +15,17 @@ internal sealed class TestServices
         Festivals = new Festivals(Social);
         Museum = new Museum(Social);
         Fishing = new Fishing(Skills, Festivals);
-        Actions = new Actions(Generator, Combat, Fishing, Settlement, Social, Skills, Ranch, Machines, Orchard, Festivals, Quarry, Bombs);
+        Giants = new GiantCrops(Skills);
+        Pets = new Pets(Movement, Combat, Generator);
+        Actions = new Actions(Generator, Combat, Fishing, Settlement, Social, Skills, Ranch, Machines, Orchard, Festivals, Quarry, Bombs, Giants, Pets);
         Villagers = new VillagerLife(Pathfinder, Actions);
-        Days = new DayCycle(Settlement, Combat, Villagers, Actions, Ranch, Machines, Orchard, Festivals);
-        Director = new DirectorActions(Settlement, Combat, Festivals);
+        Days = new DayCycle(Settlement, Combat, Villagers, Actions, Ranch, Machines, Orchard, Festivals, Giants, Merchant, Pets);
+        Director = new DirectorActions(Settlement, Combat, Festivals, Merchant);
         Upgrade = new WorldUpgrade(Catalog, Generator);
         Scripted = new ScriptedStoryteller(Director);
         Digest = new WorldDigest(Settlement);
         Wire = new Wire(Json);
-        Simulations = new ISimulation.Factory(Catalog, Generator, Movement, Actions, Combat, Fishing, Settlement, Social, Economy, Villagers, Days, Ranch, Museum, Festivals, Upgrade, Bombs, Achievements);
+        Simulations = new ISimulation.Factory(Catalog, Generator, Movement, Actions, Combat, Fishing, Settlement, Social, Economy, Villagers, Days, Ranch, Museum, Festivals, Upgrade, Bombs, Achievements, Pets);
     }
 
     /// <summary>Gets the content.</summary>
@@ -49,6 +51,15 @@ internal sealed class TestServices
 
     /// <summary>Gets the milestones.</summary>
     public Achievements Achievements { get; } = new();
+
+    /// <summary>Gets the dog and cat.</summary>
+    public Pets Pets { get; }
+
+    /// <summary>Gets the giant crops.</summary>
+    public GiantCrops Giants { get; }
+
+    /// <summary>Gets the travelling merchant.</summary>
+    public Merchant Merchant { get; } = new();
 
     /// <summary>Gets practice.</summary>
     public Skills Skills { get; } = new();

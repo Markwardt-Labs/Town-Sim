@@ -66,6 +66,8 @@ internal sealed class VillagerLife(IPathfinder pathfinder, IActions actions) : I
                 "juniper" => ("work", "market", "well"),
                 "hazel" => ("ranch", "farm", "ranch"),
                 "tamsin" => ("work", "market", "well"),
+                "wren" => ("ranch", "farm", "forest_edge"),
+                "orrin" => ("mine_entrance", "work", "plaza"),
                 _ => ("board", "work", "ruins_gate"),
             };
 
@@ -176,6 +178,24 @@ internal sealed class VillagerLife(IPathfinder pathfinder, IActions actions) : I
         Cell offset = place == "plaza"
             ? new Cell(spot.X + ((index % 5) * 2) - 4, spot.Y + ((index / 5) * 2) - 1)
             : new Cell(spot.X + (index % 4) - 1, spot.Y + (index / 4));
-        return outside.IsBlocked(offset) ? spot : offset;
+        Cell wanted = outside.IsBlocked(offset) ? spot : offset;
+        return outside.IsBlocked(wanted) ? Beside(outside, wanted) : wanted;
+    }
+
+    // The nearest open tile to a spot something has grown on, looking only a few tiles out.
+    private Cell Beside(MapState outside, Cell spot)
+    {
+        for (int reach = 1; reach <= 4; reach++)
+        {
+            foreach (Cell cell in from y in Enumerable.Range(spot.Y - reach, (reach * 2) + 1) from x in Enumerable.Range(spot.X - reach, (reach * 2) + 1) select new Cell(x, y))
+            {
+                if (!outside.IsBlocked(cell))
+                {
+                    return cell;
+                }
+            }
+        }
+
+        return spot;
     }
 }

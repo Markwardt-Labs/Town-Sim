@@ -21,6 +21,12 @@ internal sealed record ScreenServices
     /// <summary>Gets the farm animals' rules, for how many fit.</summary>
     public required IRanch Ranch { get; init; }
 
+    /// <summary>Gets the pet rules, for their prices.</summary>
+    public required IPets Pets { get; init; }
+
+    /// <summary>Gets the merchant's calendar.</summary>
+    public required IMerchant Merchant { get; init; }
+
     /// <summary>Gets the progression, for goals.</summary>
     public required ISettlement Settlement { get; init; }
 }

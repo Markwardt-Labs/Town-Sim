@@ -90,6 +90,9 @@ internal sealed class PlayerState
     /// <summary>Gets or sets a value indicating whether they are on horseback.</summary>
     public bool Mounted { get; set; }
 
+    /// <summary>Gets or sets the day of the last soak in the hot spring.</summary>
+    public int Bathed { get; set; }
+
     /// <summary>Gets the item in the held slot, or null.</summary>
     [JsonIgnore]
     public string? Held => Inventory[Selected]?.Item;

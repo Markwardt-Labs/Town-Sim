@@ -66,6 +66,9 @@ internal sealed class WorldFacts
     /// <summary>Gets or sets whether today's festival has had its closing event.</summary>
     public bool FestivalClosed { get; set; }
 
+    /// <summary>Gets or sets what the travelling merchant still has for sale.</summary>
+    public List<ShopItem> Wares { get; set; } = [];
+
     /// <summary>Gets or sets which AI the stored sessions belong to.</summary>
     public string AiSignature { get; set; } = "";
 

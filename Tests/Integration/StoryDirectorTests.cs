@@ -161,6 +161,29 @@ internal sealed class StoryDirectorTests(Node testScene) : TestClass(testScene)
         prompter.Created[1].ShouldBeOfType<LocalSetup>();
     }
 
+    /// <summary>A talk walked away from while it waited its turn is never put to the AI.</summary>
+    /// <returns>A task for the test.</returns>
+    [Test]
+    public async Task AStaleTalkIsNotAsked()
+    {
+        game.Arrive("rowan");
+        StoryWorld world = new();
+        await using IAiStoryteller storyteller = new IAiStoryteller.Factory(prompter, game.Services.Director, game.Services.Digest)
+            .Create(world, new AiSettings(), folder.Root)!;
+        player.Conversation = new Conversation { Villager = "rowan", Ticket = 2 };
+
+        Task<DialogueReply> talk = storyteller.Talk(new TalkRequest { Player = player.Id, Villager = "rowan", Ticket = 1 });
+        for (int attempt = 0; attempt < 600 && !talk.IsCompleted; attempt++)
+        {
+            world.Pump(game.Context);
+            await Task.Delay(5);
+        }
+
+        talk.IsCompleted.ShouldBeTrue();
+        (await talk).Line.ShouldBeEmpty();
+        prompter.Created.ShouldBeEmpty();
+    }
+
     /// <summary>When the AI fails, the authored line is used and the reason shown.</summary>
     [Test]
     public async Task AFailureFallsBackToTheScript()

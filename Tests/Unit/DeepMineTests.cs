@@ -69,6 +69,27 @@ internal sealed class DeepMineTests(Node testScene) : TestClass(testScene)
         game.World.Total("slain_wyrm").ShouldBe(1);
     }
 
+    /// <summary>A fallen wyrm leaves its lair empty for a week.</summary>
+    [Test]
+    public void AFallenWyrmReturnsAfterAWeek()
+    {
+        game.World.Day = 3;
+        MapState mine = game.Services.Actions.Map(game.Context, "mine15");
+        game.State.Enemies.Clear();
+        game.Services.Combat.Spawn(game.Context, "wyrm", mine, new Cell(15, 10));
+        game.Services.Combat.Wound(game.Context, player, game.State.Enemies[0], 10000);
+
+        foreach ((int day, int wyrms) in (ReadOnlySpan<(int, int)>)[(3, 0), (9, 0), (10, 1)])
+        {
+            game.World.Day = day;
+            game.State.Enemies.Clear();
+            game.State.Maps.Remove("mine15");
+            game.Services.Actions.Map(game.Context, "mine15");
+
+            game.State.Enemies.Count(enemy => enemy.Kind == "wyrm").ShouldBe(wyrms, $"day {day}");
+        }
+    }
+
     /// <summary>An opened chest stays empty for a week and is then filled again.</summary>
     [Test]
     public void AChestRefillsAfterAWeek()

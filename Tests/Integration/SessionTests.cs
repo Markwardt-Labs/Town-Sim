@@ -184,6 +184,27 @@ internal sealed class SessionTests(Node testScene) : TestClass(testScene)
         saves.Load("coop")!.World.Day.ShouldBe(2);
     }
 
+    /// <summary>A rider's prediction is allowed to run further ahead of the host than a walker's.</summary>
+    [Test]
+    public void ARiderMayRunFurtherAheadOfTheHost()
+    {
+        Stand("bo", plot);
+        PlayerState seen = client.State!.Players["bo"];
+        float truth = host.State.Players["bo"].X;
+
+        seen.X = truth + 2;
+        Pump(1);
+        seen = client.State.Players["bo"];
+        seen.X.ShouldBe(truth, 0.1f, "too far for someone on foot");
+
+        host.State.Players["bo"].Mounted = true;
+        Pump(4);
+        client.State.Players["bo"].X = truth + 2;
+        Pump(1);
+
+        client.State.Players["bo"].X.ShouldBeGreaterThan(truth + 1);
+    }
+
     /// <summary>Leaving keeps the character, and coming back with the name returns it.</summary>
     [Test]
     public async Task RejoiningKeepsTheCharacter()
@@ -207,7 +228,7 @@ internal sealed class SessionTests(Node testScene) : TestClass(testScene)
     [Test]
     public async Task TwoOfTheSameNameAreToldApart()
     {
-        ClientSession other = new(network.Connect(), game.Services.Wire, game.Services.Movement, "Bo", "bo-key");
+        ClientSession other = new(network.Connect(), game.Services.Wire, game.Services.Movement, "Bo", "other-key");
 
         for (int step = 0; step < 5; step++)
         {
@@ -221,6 +242,27 @@ internal sealed class SessionTests(Node testScene) : TestClass(testScene)
         await other.DisposeAsync();
         Pump();
         client.State.Players["bo 2"].Connected.ShouldBeFalse();
+    }
+
+    /// <summary>A machine that comes back before it was missed takes its character up again.</summary>
+    [Test]
+    public async Task ComingBackBeforeBeingMissedKeepsTheCharacter()
+    {
+        ClientSession again = new(network.Connect(), game.Services.Wire, game.Services.Movement, "Bo", "bo-key");
+
+        for (int step = 0; step < 5; step++)
+        {
+            host.Update(0.1f);
+            client.Update(0.1f);
+            again.Update(0.1f);
+        }
+
+        again.PlayerId.ShouldBe("bo");
+        host.State.Players.Count.ShouldBe(2);
+        host.State.Players["bo"].Connected.ShouldBeTrue();
+        client.Failure.ShouldBe("You joined again from this computer.");
+        host.Status.ShouldStartWith("Hosting, 1 joined.");
+        await again.DisposeAsync();
     }
 
     /// <summary>Hostile requests neither stop the host nor change what they should not.</summary>

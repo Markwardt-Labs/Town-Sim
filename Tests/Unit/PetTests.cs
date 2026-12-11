@@ -1,0 +1,398 @@
+namespace Markwardt.TownSim;
+
+/// <summary>Tests of the dog and the cat.</summary>
+internal sealed class PetTests(Node testScene) : TestClass(testScene)
+{
+    private readonly Cell field = new(14, 34);
+    private TestGame game = null!;
+    private PlayerState player = null!;
+
+    /// <summary>Starts a world with the kennel keeper moved in and money to spend.</summary>
+    [Setup]
+    public void Setup()
+    {
+        game = new TestGame();
+        player = game.Player;
+        game.Arrive("wren");
+        game.World.Money = 10000;
+    }
+
+    /// <summary>Nothing is adopted before the kennel keeper arrives, nor of a kind that is not kept.</summary>
+    [Test]
+    public void AdoptingNeedsTheKennelKeeperAndAKnownKind()
+    {
+        game.State.Villagers["wren"].Arrived = false;
+        Adopt("dog");
+        game.State.Pets.ShouldBeEmpty();
+
+        game.State.Villagers["wren"].Arrived = true;
+        Adopt("dragon");
+        Adopt("");
+
+        game.State.Pets.ShouldBeEmpty();
+        game.World.Money.ShouldBe(10000);
+    }
+
+    /// <summary>Each kind has its price, and one that cannot be paid for stays at the kennel.</summary>
+    [Test]
+    public void APetCostsItsPrice()
+    {
+        game.World.Money = 999;
+        Adopt("cat");
+        game.State.Pets.ShouldBeEmpty();
+        game.Messages.ShouldContain("Not enough money.");
+        game.World.Money.ShouldBe(999);
+
+        game.World.Money = 2500;
+        Adopt("cat");
+        game.World.Money.ShouldBe(1500);
+        Adopt("dog");
+        game.World.Money.ShouldBe(0);
+
+        game.State.Pets.Select(pet => (pet.Kind, pet.Name)).ShouldBe([("cat", "Soot"), ("dog", "Bracken")]);
+        game.State.Pets.Select(pet => pet.Id).Distinct().Count().ShouldBe(2);
+        game.State.Pets.ShouldAllBe(pet => pet.Map == "settlement" && pet.Follows == null);
+        game.Messages.ShouldContain("Bracken the dog has come to live on the farm.");
+    }
+
+    /// <summary>There is only ever one dog and one cat.</summary>
+    [Test]
+    public void OnlyOneOfEachKind()
+    {
+        Adopt("dog");
+        int money = game.World.Money;
+
+        Adopt("dog");
+
+        game.State.Pets.Count.ShouldBe(1);
+        game.World.Money.ShouldBe(money);
+        game.Messages.ShouldContain("You already have a dog.");
+    }
+
+    /// <summary>A pet is petted once a day, and after that told to come along or head home.</summary>
+    [Test]
+    public void PettingOnceADayThenFollowingOrGoingHome()
+    {
+        PetState dog = Beside("dog");
+
+        Tend(dog).ShouldBeTrue();
+        dog.Petted.ShouldBeTrue();
+        dog.Affection.ShouldBe(10);
+        dog.Follows.ShouldBeNull();
+        game.World.Total("pet_days").ShouldBe(1);
+
+        Tend(dog);
+        dog.Follows.ShouldBe(player.Id);
+        dog.Affection.ShouldBe(10);
+        game.Messages.ShouldContain("Bracken is following you.");
+
+        Tend(dog);
+        dog.Follows.ShouldBeNull();
+        game.Messages.ShouldContain("Bracken runs off home.");
+        game.World.Total("pet_days").ShouldBe(1);
+
+        game.Services.Pets.NewDay(game.Context);
+        dog.Petted.ShouldBeFalse();
+    }
+
+    /// <summary>Fondness stops at two hundred.</summary>
+    [Test]
+    public void AffectionHasALimit()
+    {
+        PetState dog = Beside("dog");
+        dog.Affection = 195;
+
+        Tend(dog);
+
+        dog.Affection.ShouldBe(200);
+    }
+
+    /// <summary>A pet far from the player, or on another map, cannot be reached.</summary>
+    [Test]
+    public void APetOutOfReachIsNotTended()
+    {
+        PetState dog = Beside("dog");
+        Cell cell = new((int)dog.X, (int)dog.Y);
+        game.Stand(player, new Cell(cell.X - 5, cell.Y));
+        game.Services.Pets.Tend(game.Context, player, cell).ShouldBeFalse();
+
+        dog = Beside("cat");
+        dog.Map = "forest";
+        Tend(dog).ShouldBeFalse();
+        dog.Petted.ShouldBeFalse();
+    }
+
+    /// <summary>Interacting with the tile a pet waits on pets it.</summary>
+    [Test]
+    public void InteractingPetsTheAnimal()
+    {
+        Adopt("dog");
+        PetState dog = game.State.Pets.Single();
+        Cell cell = new((int)dog.X, (int)dog.Y);
+        game.Clear(game.Farm, cell, 1);
+        game.Stand(player, new Cell(cell.X, cell.Y + 1));
+
+        game.Send(player, CommandKind.Interact, cell);
+
+        dog.Petted.ShouldBeTrue();
+    }
+
+    /// <summary>A pet left at home stays put, and one following walks after its owner.</summary>
+    [Test]
+    public void AFollowingPetWalksAfterItsOwner()
+    {
+        PetState dog = Beside("dog");
+        game.Clear(game.Farm, field, 5);
+        dog.X = field.X + 0.5f;
+        dog.Y = field.Y + 0.6f;
+        game.Stand(player, new Cell(field.X + 4, field.Y));
+
+        Step(1);
+        dog.X.ShouldBe(field.X + 0.5f);
+
+        dog.Follows = player.Id;
+        Step(0.2f);
+        dog.X.ShouldBeGreaterThan(field.X + 0.5f);
+        dog.Moving.ShouldBeTrue();
+        dog.FacingLeft.ShouldBeFalse();
+
+        Step(2);
+        MathF.Abs(dog.X - player.X).ShouldBeLessThanOrEqualTo(1.4f);
+        dog.Moving.ShouldBeFalse();
+    }
+
+    /// <summary>A follower goes where its owner goes, and finds its own way home when told to stay.</summary>
+    [Test]
+    public void AFollowingPetCrossesMaps()
+    {
+        PetState dog = Beside("dog");
+        dog.Follows = player.Id;
+
+        game.Services.Actions.Travel(game.Context, player, "forest", null);
+        Step(0.1f);
+
+        dog.Map.ShouldBe("forest");
+        MathF.Abs(dog.X - player.X).ShouldBeLessThan(2);
+        MathF.Abs(dog.Y - player.Y).ShouldBeLessThan(2);
+
+        dog.Follows = null;
+        Step(0.1f);
+        AtHome(dog);
+    }
+
+    /// <summary>A pet that falls far behind catches up at once.</summary>
+    [Test]
+    public void AFollowerLeftFarBehindCatchesUp()
+    {
+        PetState dog = Beside("dog");
+        dog.Follows = player.Id;
+        game.Stand(player, new Cell((int)dog.X, (int)dog.Y + 12));
+
+        Step(0.1f);
+
+        MathF.Abs(dog.Y - player.Y).ShouldBeLessThan(2);
+    }
+
+    /// <summary>A pet whose owner disconnects goes home.</summary>
+    [Test]
+    public void ADisconnectSendsThePetHome()
+    {
+        PetState dog = Beside("dog");
+        game.Simulation.Join("Bo");
+        dog.Follows = player.Id;
+        game.Services.Actions.Travel(game.Context, player, "forest", null);
+        Step(0.1f);
+
+        game.Simulation.Leave(player.Id);
+        Step(0.1f);
+
+        dog.Follows.ShouldBeNull();
+        AtHome(dog);
+    }
+
+    /// <summary>A new day finds a follower still with its owner, and the others at home.</summary>
+    [Test]
+    public void ANewDaySettlesThePets()
+    {
+        PetState dog = Beside("dog");
+        PetState cat = Beside("cat");
+        dog.Follows = player.Id;
+        cat.X = 5;
+
+        game.Sleep();
+
+        dog.Map.ShouldBe("home");
+        dog.Follows.ShouldBe(player.Id);
+        AtHome(cat);
+    }
+
+    /// <summary>A fond dog bites what comes near its owner, and the kill is its owner's.</summary>
+    [Test]
+    public void AFondDogBitesAndEarnsTheKill()
+    {
+        PetState dog = Guard(60);
+        EnemyState slime = Enemy(field.X + 1.2f, field.Y + 0.6f);
+        slime.Health = 15;
+
+        Step(0.1f);
+        slime.Health.ShouldBe(4);
+        Step(0.1f);
+        slime.Health.ShouldBe(4, "it has to wait before the next bite");
+        Step(1.2f);
+        Step(0.1f);
+
+        game.State.Enemies.ShouldNotContain(slime);
+        game.World.Total("slain_slime").ShouldBe(1);
+        player.Practice.GetValueOrDefault(SkillKind.Combat).ShouldBeGreaterThan(0);
+        dog.Follows.ShouldBe(player.Id);
+    }
+
+    /// <summary>A dog not yet fond, and any cat, leave enemies alone.</summary>
+    [Test]
+    public void OnlyAFondDogFights()
+    {
+        PetState dog = Guard(59);
+        PetState cat = Beside("cat");
+        cat.Affection = 200;
+        cat.Follows = player.Id;
+        cat.X = field.X + 0.5f;
+        cat.Y = field.Y + 0.6f;
+        EnemyState slime = Enemy(field.X + 1.2f, field.Y + 0.6f);
+
+        Step(3);
+
+        slime.Health.ShouldBe(24);
+        dog.Follows.ShouldBe(player.Id);
+    }
+
+    /// <summary>A fond pet sometimes leaves a present on the doorstep, and one not fond never does.</summary>
+    [Test]
+    public void FondPetsLeavePresents()
+    {
+        PetState dog = Beside("dog");
+        PetState cat = Beside("cat");
+        dog.Affection = 59;
+        cat.Affection = 59;
+
+        for (int day = 0; day < 40; day++)
+        {
+            game.Services.Pets.NewDay(game.Context);
+        }
+
+        game.State.Drops.ShouldBeEmpty();
+
+        dog.Affection = 60;
+        cat.Affection = 60;
+
+        for (int day = 0; day < 80; day++)
+        {
+            game.Services.Pets.NewDay(game.Context);
+        }
+
+        string[] dogFinds = ["geode", "ancient_coin", "bone", "clay_idol", "wild_mushroom"];
+        string[] catFinds = ["sardine", "carp", "perch", "shell", "mint_herb"];
+        game.State.Drops.Count.ShouldBeInRange(10, 80);
+        game.State.Drops.ShouldAllBe(drop => drop.Map == "settlement" && drop.Count == 1 && (dogFinds.Contains(drop.Item) || catFinds.Contains(drop.Item)));
+        game.State.Drops.ShouldContain(drop => dogFinds.Contains(drop.Item));
+        game.State.Drops.ShouldContain(drop => catFinds.Contains(drop.Item));
+        game.State.Drops.ShouldAllBe(drop => game.Services.Catalog.Items.ContainsKey(drop.Item));
+        game.Messages.ShouldContain(message => message.StartsWith("Soot left ", StringComparison.Ordinal) && message.EndsWith(" on the doorstep.", StringComparison.Ordinal));
+    }
+
+    /// <summary>A cat that has grown to like the place keeps the crows off the field.</summary>
+    [Test]
+    public void ACatStopsTheCrows()
+    {
+        PetState cat = Beside("cat");
+        cat.Affection = 29;
+        CrowNights().ShouldBeGreaterThan(0);
+
+        cat.Affection = 30;
+        CrowNights().ShouldBe(0);
+    }
+
+    private int CrowNights()
+    {
+        game.Context.Events.Clear();
+
+        for (int night = 0; night < 40; night++)
+        {
+            game.World.Day = 1;
+            game.World.Forecast = Weather.Sunny;
+            game.Farm.Soil.Clear();
+
+            for (int x = 10; x < 24; x++)
+            {
+                game.Farm.Soil[game.Farm.Index(new Cell(x, 34))] = new SoilState { Crop = "parsnip" };
+            }
+
+            game.Services.Days.Advance(game.Context, false);
+        }
+
+        return game.Messages.Count(message => message.StartsWith("Crows ate", StringComparison.Ordinal));
+    }
+
+    private void Adopt(string kind)
+        => game.Send(player, CommandKind.AdoptPet, text: kind);
+
+    /// <summary>A pet standing on a path stone can still be petted.</summary>
+    [Test]
+    public void APetOnAPathCanStillBePetted()
+    {
+        PetState dog = Beside("dog");
+        Cell cell = new((int)dog.X, (int)dog.Y);
+        game.Farm.Objects[game.Farm.Index(cell)] = new MapObject { Kind = ObjectKind.Placed, Item = "path_stone", Health = 1 };
+
+        game.Send(player, CommandKind.Interact, cell);
+
+        dog.Petted.ShouldBeTrue();
+    }
+
+    private PetState Beside(string kind)
+    {
+        Adopt(kind);
+        PetState pet = game.State.Pets.Single(known => known.Kind == kind);
+        game.Stand(player, new Cell((int)pet.X - 1, (int)pet.Y));
+        return pet;
+    }
+
+    private bool Tend(PetState pet)
+        => game.Services.Pets.Tend(game.Context, player, new Cell((int)pet.X, (int)pet.Y));
+
+    private PetState Guard(int affection)
+    {
+        PetState dog = Beside("dog");
+        game.Clear(game.Farm, field, 6);
+        game.Stand(player, field);
+        dog.Affection = affection;
+        dog.Follows = player.Id;
+        dog.X = field.X + 0.5f;
+        dog.Y = field.Y + 0.6f;
+        return dog;
+    }
+
+    private EnemyState Enemy(float x, float y)
+    {
+        game.Services.Combat.Spawn(game.Context, "slime", game.Farm, field);
+        EnemyState enemy = game.State.Enemies[^1];
+        enemy.X = x;
+        enemy.Y = y;
+        return enemy;
+    }
+
+    private void Step(float seconds)
+    {
+        for (float left = seconds; left > 0.001f; left -= 0.1f)
+        {
+            game.Services.Pets.Update(game.Context, MathF.Min(0.1f, left));
+        }
+    }
+
+    private void AtHome(PetState pet)
+    {
+        Cell door = game.Services.Generator.DoorOf("player");
+        pet.Map.ShouldBe("settlement");
+        pet.X.ShouldBe(door.X + (pet.Kind == "dog" ? -0.5f : 1.5f));
+        pet.Y.ShouldBe(door.Y + 1.6f);
+    }
+}

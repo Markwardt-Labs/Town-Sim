@@ -17,7 +17,7 @@ internal interface IDayCycle
 
 /// <inheritdoc />
 internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillagerLife villagers, IActions actions,
-    IRanch ranch, IMachines machines, IOrchard orchard, IFestivals festivals) : IDayCycle
+    IRanch ranch, IMachines machines, IOrchard orchard, IFestivals festivals, IGiantCrops giants, IMerchant merchant, IPets pets) : IDayCycle
 {
     /// <inheritdoc />
     public void Advance(ISimContext context, bool exhausted)
@@ -54,6 +54,13 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
         }
 
         Crows(context, farm);
+        giants.Sprout(context, farm);
+
+        if (glass is not null)
+        {
+            giants.Sprout(context, glass);
+        }
+
         Wild(context);
         settlement.CheckArrivals(context);
         settlement.Grow(context);
@@ -127,6 +134,8 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
         ranch.NewDay(context);
         machines.NewDay(context);
         orchard.NewDay(context);
+        merchant.NewDay(context);
+        pets.NewDay(context);
 
         foreach (MapState map in state.Maps.Values)
         {
@@ -216,7 +225,8 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
             .Where(pair => pair.Value.Crop is not null && !guards.Any(guard => Math.Abs(guard.X - farm.CellAt(pair.Key).X) <= 4 && Math.Abs(guard.Y - farm.CellAt(pair.Key).Y) <= 4))
             .Select(pair => pair.Value)];
 
-        if (exposed.Count < 12 || context.Random.Next(4) != 0)
+        // A cat about the place sees the crows off.
+        if (exposed.Count < 12 || context.State.Pets.Any(pet => pet.Kind == "cat" && pet.Affection >= 30) || context.Random.Next(4) != 0)
         {
             return;
         }
@@ -248,8 +258,17 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
             _ => ["snow_flower", "glowcap", "holly"],
         };
 
-        foreach (MapState map in context.State.Maps.Values.Where(map => map.Id is "settlement" or "forest" or "river" or "ruins" or "coast"))
+        foreach (MapState map in context.State.Maps.Values.Where(map => map.Id is "settlement" or "forest" or "river" or "ruins" or "coast" or "highlands"))
         {
+            if (map.Id == "highlands")
+            {
+                string[] alpine = season == Season.Winter ? ["snow_flower", "holly"] : season == Season.Spring ? ["edelweiss", "mint_herb"] : ["edelweiss", "cloudberry", "cloudberry"];
+                Sprout(context, map, 4, () => new MapObject { Kind = ObjectKind.Forage, Item = alpine[context.Random.Next(alpine.Length)], Health = 1 }, 14);
+                Sprout(context, map, 3, () => new MapObject { Kind = ObjectKind.Rock, Item = "rock", Health = 2 }, 70);
+                Sprout(context, map, 2, () => new MapObject { Kind = ObjectKind.Ore, Item = context.Random.Next(3) == 0 ? "ore_gold" : "ore_iron", Health = 4 }, 16);
+                continue;
+            }
+
             if (map.Id == "coast")
             {
                 string[] tide = season == Season.Winter ? ["shell", "coral", "seaweed"] : ["shell", "coral", "seaweed", "coconut"];
@@ -293,7 +312,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
             // Nothing sprouts on the farm plot, the paths, the animal yard, beside anything else or at a door.
             Ground ground = map.GroundAt(cell);
 
-            if ((ground == Ground.Grass || (ground == Ground.Sand && map.Id == "coast")) && map.ObjectAt(cell) is null && map.SoilAt(cell) is null && map.BuildingAt(cell) is null
+            if ((ground is Ground.Grass or Ground.Alpine || (ground == Ground.Sand && map.Id == "coast")) && map.ObjectAt(cell) is null && map.SoilAt(cell) is null && map.BuildingAt(cell) is null
                 && map.BuildingAt(new Cell(cell.X, cell.Y - 1)) is null
                 && !(map.Id == "settlement" && ((cell.X is >= 7 and <= 38 && cell.Y is >= 13 and <= 43) || (cell.X is >= 49 and <= 62 && cell.Y is >= 38 and <= 46)
                     || (cell.X is >= 1 and <= 8 && cell.Y is >= 28 and <= 33) || (cell.X is >= 1 and <= 8 && cell.Y is >= 35 and <= 40))))
@@ -315,6 +334,8 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
         combat.Scatter(context, "ghost", maps["ruins"], 2);
         combat.Scatter(context, "wisp", maps["ruins"], 6);
         combat.Scatter(context, "skeleton", maps["ruins"], 3);
+        combat.Scatter(context, "ram", maps["highlands"], 5);
+        combat.Scatter(context, "hawk", maps["highlands"], 4);
 
         // The golem returns a week after it falls.
         if (context.State.World.Total("golem_day") == 0 || context.State.World.Day - context.State.World.Total("golem_day") >= 7)

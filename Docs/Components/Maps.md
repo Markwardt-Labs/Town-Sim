@@ -8,15 +8,15 @@ A map is a grid of ground bytes with sparse dictionaries of objects and tilled s
 
 ## Generation
 
-The settlement, forest, river, ruins and coast are made once, from the world seed, when a world is founded, and persist. The settlement reserves the farm plot, the paths, every house plot and the ground for projects, including the animal yard below the coop and barn, from scattered growth, so later buildings have room. The greenhouse and stable plots are not kept clear this way: building them sweeps away the wild growth, and none sprouts there afterwards. House doors are fixed per owner; a home's footprint is derived from its door and tier.
+The settlement, forest, river, ruins, coast and highlands are made once, from the world seed, when a world is founded, and persist. The settlement reserves the farm plot, the paths, every house plot and the ground for projects, including the animal yard below the coop and barn, from scattered growth, so later buildings have room. The greenhouse and stable plots are not kept clear this way: building them sweeps away the wild growth, and none sprouts there afterwards. House doors are fixed per owner; a home's footprint is derived from its door and tier.
 
 ## Obstacles
 
-Each gated way (out of the settlement, and from the river to the coast) is two warp tiles with two obstacle objects in front, the border making them the only way through. One of the pair draws the picture. Clearing removes both.
+Each gated way (out of the settlement, from the river to the coast, and from the forest to the highlands) is two warp tiles with two obstacle objects in front, the border making them the only way through. One of the pair draws the picture. Clearing removes both.
 
 ## Older saves
 
-`WorldUpgrade` generates the maps afresh to take what a save lacks: named places, villagers (clearing wild growth where they will camp), the coast and the river's passage to it, leaving anything players placed.
+`WorldUpgrade` generates the maps afresh to take what a save lacks: named places, villagers (clearing wild growth where they will camp), the coast and the highlands and the passages to them from the river and the forest. Anything players placed or planted in a new passage is moved beside it.
 
 ## Walking
 
@@ -24,4 +24,4 @@ Positions are in tiles, at the character's feet, and collision tests a small box
 
 ## Villager paths
 
-Villagers use A* over the settlement with a cap on tiles explored. With no way found, they appear at the goal rather than stand stuck behind a player's fences. Indoors is not walked: at the door they appear in the middle of the room, and leaving puts them outside it. Each takes an offset from a shared spot so they do not stand on one another.
+Villagers use A* over the settlement with a cap on tiles explored. With no way found, they appear at the goal rather than stand stuck behind a player's fences. Indoors is not walked: at the door they appear in the middle of the room, and leaving puts them outside it. Each takes an offset from a shared spot so they do not stand on one another; if both that tile and the spot are blocked, they head for an open tile nearby.

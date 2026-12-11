@@ -75,7 +75,7 @@ internal sealed class Fishing(ISkills skills, IFestivals festivals) : IFishing
         player.ActivitySeconds = 40;
 
         // A better rod, and Finn's advice, make the fight easier.
-        int tier = player.Held is "rod_1" ? 1 : player.Held is "rod_2" ? 2 : 0;
+        int tier = player.Held is "rod_1" ? 1 : player.Held is "rod_2" ? 2 : player.Held is "rod_3" ? 3 : 0;
         int calm = player.ActiveBuff(context.State.Minutes) == BuffKind.Angler ? 15 : 0;
         int difficulty = Math.Max(5, fish.Difficulty - (tier * 12) - (context.State.Villagers["finn"].Arrived ? 8 : 0) - (player.Level(SkillKind.Fishing) * 3) - calm);
         context.Sound("bite", player.Map, player.X, player.Y);

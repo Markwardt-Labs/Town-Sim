@@ -10,6 +10,11 @@ internal interface IQuarry
     /// <param name="target">The tile.</param>
     /// <param name="rock">What stood there.</param>
     void Break(ISimContext context, PlayerState? player, MapState map, Cell target, MapObject rock);
+
+    /// <summary>Has the stonemason split a geode, for a small fee.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="player">Who holds the geode.</param>
+    void Crack(ISimContext context, PlayerState player);
 }
 
 /// <inheritdoc />
@@ -39,6 +44,12 @@ internal sealed class Quarry(ISkills skills) : IQuarry
 
         Glint(context, map, x, y);
 
+        // Geodes lie in the high country and well down the mine.
+        if ((map.Id == "highlands" || (map.Id.StartsWith("mine", StringComparison.Ordinal) && int.Parse(map.Id[4..]) >= 6)) && context.Random.Next(14) == 0)
+        {
+            context.Drop("geode", 1, map.Id, x, y + 0.2f);
+        }
+
         if (context.Random.Next(8) == 0 || (rock.Kind == ObjectKind.Ore && context.Random.Next(3) == 0))
         {
             context.Drop("coal", 1, map.Id, x + 0.3f, y);
@@ -54,6 +65,37 @@ internal sealed class Quarry(ISkills skills) : IQuarry
                 context.Toast(null, "A ladder down!");
             }
         }
+    }
+
+    /// <inheritdoc />
+    public void Crack(ISimContext context, PlayerState player)
+    {
+        string[] finds = ["amethyst", "topaz", "emerald", "ruby", "diamond", "crystal", "gold_ore", "iron_ore", "copper_ore", "coal", "fossil", "ancient_coin", "rune_tablet"];
+        int[] weights = [14, 14, 7, 5, 2, 8, 12, 14, 12, 8, 2, 4, 1];
+
+        if (context.State.World.Money < 25)
+        {
+            context.Toast(player.Id, "Cracking a geode costs 25g.");
+            return;
+        }
+
+        int roll = context.Random.Next(weights.Sum());
+        int index = 0;
+
+        while (roll >= weights[index])
+        {
+            roll -= weights[index];
+            index++;
+        }
+
+        string find = finds[index];
+        int count = find.EndsWith("_ore", StringComparison.Ordinal) || find == "coal" ? context.Random.Next(3, 8) : 1;
+        context.State.World.Money -= 25;
+        player.Inventory.Remove("geode");
+        context.Give(player, find, count);
+        context.State.World.Count("geodes");
+        context.Toast(player.Id, $"The geode held {context.Catalog.Items[find].Name.ToLowerInvariant()}{(count > 1 ? " x" + count : "")}!");
+        context.Sound("mine", player.Map, player.X, player.Y);
     }
 
     private void Gather(ISimContext context, string item, int count, MapState map, float x, float y)

@@ -235,6 +235,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
             ObjectKind.Bush => season is Season.Summer or Season.Fall ? "bush_berry" : "bush",
             ObjectKind.Forage => "item_" + found.Item,
             ObjectKind.LadderDown or ObjectKind.DigSpot => null,
+            ObjectKind.GiantCrop => found.Health > 0 ? "giant_" + found.Item : null,
             ObjectKind.FruitTree => found.Age < catalog.Fruits[found.Item].Days ? "fruit_sapling" : found.Fruit > 0 ? "tree_" + found.Item : "tree_fruit",
             ObjectKind.Placed when found.Item == "path_stone" => null,
             _ => found.Item,
@@ -350,10 +351,19 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
     {
         HashSet<int> seen = [];
 
-        foreach (AnimalState animal in shownMap == "settlement" ? state.Animals : [])
+        IEnumerable<(int Id, string Sprite, string Name, float X, float Y, bool Left, bool Moving)> shown = state.Pets
+            .Where(pet => pet.Map == shownMap)
+            .Select(pet => (pet.Id, "pet_" + pet.Kind, pet.Name, pet.X, pet.Y, pet.FacingLeft, pet.Moving));
+
+        if (shownMap == "settlement")
+        {
+            shown = shown.Concat(state.Animals.Select(animal => (animal.Id, "animal_" + animal.Kind, animal.Name, animal.X, animal.Y, animal.FacingLeft, animal.Moving)));
+        }
+
+        foreach ((int Id, string Sprite, string Name, float X, float Y, bool Left, bool Moving) animal in shown)
         {
             seen.Add(animal.Id);
-            Rect2 region = art.Region("animal_" + animal.Kind);
+            Rect2 region = art.Region(animal.Sprite);
             Vector2 frame = new(region.Size.X / 2, region.Size.Y);
             Vector2 target = new(animal.X * 16, animal.Y * 16);
 
@@ -374,7 +384,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
             }
 
             node.Body.Position = node.Body.Position.Lerp(target, 0.5f);
-            node.Body.FlipH = animal.FacingLeft;
+            node.Body.FlipH = animal.Left;
             node.Body.RegionRect = new Rect2(region.Position + new Vector2(animal.Moving ? (int)((clock * 4) + animal.Id) % 2 * frame.X : 0, 0), frame);
             node.Name.Text = MathF.Abs(animal.X - self.X) < 2.5f && MathF.Abs(animal.Y - self.Y) < 2.5f ? animal.Name : "";
         }

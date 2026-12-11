@@ -71,6 +71,8 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
                     Ground.Cave => (deep ? "deep_floor" : "cave_floor") + (hash < 15 ? 1 : 0),
                     Ground.CaveWall => deep ? "deep_wall" : "cave_wall",
                     Ground.Bridge => "bridge",
+                    Ground.Alpine => season == Season.Winter ? "snow" + (hash % 2) : "alpine_grass" + (hash % 2),
+                    Ground.Scree => "scree",
                     _ => "",
                 };
 

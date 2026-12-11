@@ -20,7 +20,7 @@ internal sealed class SettingsStore(IGameJson json, DataFolder folder) : ISettin
     /// <inheritdoc />
     public Settings Load()
     {
-        Settings settings = Read();
+        (Settings settings, bool writable) = Read();
 
         if (settings.Key.Length > 0)
         {
@@ -30,9 +30,13 @@ internal sealed class SettingsStore(IGameJson json, DataFolder folder) : ISettin
         // The first run makes the secret this machine's characters are claimed with.
         Settings keyed = settings with { Key = Guid.NewGuid().ToString("N") };
 
+        // A file that is there but cannot be read just now is left as it is, with its secret in it.
         try
         {
-            Save(keyed);
+            if (writable)
+            {
+                Save(keyed);
+            }
         }
         catch (Exception failure) when (failure is IOException or UnauthorizedAccessException)
         {
@@ -42,23 +46,44 @@ internal sealed class SettingsStore(IGameJson json, DataFolder folder) : ISettin
         return keyed;
     }
 
-    private Settings Read()
+    private (Settings Settings, bool Writable) Read()
     {
         try
         {
-            return File.Exists(Path) ? json.Read<Settings>(File.ReadAllText(Path)) : new Settings();
+            return (File.Exists(Path) ? json.Read<Settings>(File.ReadAllText(Path)) : new Settings(), true);
         }
-        catch (Exception failure) when (failure is IOException or JsonException or UnauthorizedAccessException)
+        catch (JsonException failure)
+        {
+            // The damaged file is set aside rather than written over, as it may still hold the machine's secret.
+            GD.PushWarning($"The settings could not be read: {failure.Message}");
+            SetAside();
+            return (new Settings(), true);
+        }
+        catch (Exception failure) when (failure is IOException or UnauthorizedAccessException)
         {
             GD.PushWarning($"The settings could not be read: {failure.Message}");
-            return new Settings();
+            return (new Settings(), false);
         }
     }
 
     /// <inheritdoc />
     public void Save(Settings settings)
     {
+        // Written beside and moved into place, so a crash midway cannot cut the file short.
         Directory.CreateDirectory(folder.Root);
-        File.WriteAllText(Path, json.Write(settings));
+        File.WriteAllText(Path + ".tmp", json.Write(settings));
+        File.Move(Path + ".tmp", Path, true);
+    }
+
+    private void SetAside()
+    {
+        try
+        {
+            File.Move(Path, Path + ".damaged", true);
+        }
+        catch (Exception failure) when (failure is IOException or UnauthorizedAccessException)
+        {
+            GD.PushWarning($"The damaged settings could not be set aside: {failure.Message}");
+        }
     }
 }

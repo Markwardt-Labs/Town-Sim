@@ -87,15 +87,31 @@ internal sealed class Festivals(ISocial social) : IFestivals
     {
         WorldFacts world = context.State.World;
 
-        if (world.DayOfSeason != 14 || world.Festival.Length == 0 || world.Attended.Contains(player.Id) || (player.Key is not null && world.Attended.Contains(player.Key)) || context.State.Minutes < 1020)
+        if (world.Festival.Length == 0 || world.Attended.Contains(player.Id) || (player.Key is not null && world.Attended.Contains(player.Key)) || context.State.Minutes < 1020)
         {
             return false;
         }
 
         VillagerState state = context.State.Villagers[villager];
         ItemInfo? held = player.Held is { } item ? context.Catalog.Items[item] : null;
+        bool seasonal = world.DayOfSeason == 14 && world.Festival == world.Season.Festival;
 
-        if (world.Season == Season.Spring && context.State.Minutes >= 1080 && held is not { IsGift: true } && player.Relationship(villager).Hearts >= 4)
+        if (!seasonal)
+        {
+            // A festival the storyteller called: whoever joins in shares a bite with a neighbor.
+            if (held is { IsGift: true })
+            {
+                return false;
+            }
+
+            string[] favors = ["bread", "salad", "berry_tart", "energy_tonic", "maple_candy"];
+            string favor = favors[context.Random.Next(favors.Length)];
+            context.Give(player, favor);
+            social.Befriend(player, villager, 80);
+            state.Bubble = "Come, have a bite!";
+            context.Announce($"{player.Name} celebrated {world.Festival} with {context.Catalog.Villager(villager)!.Name}.");
+        }
+        else if (world.Season == Season.Spring && context.State.Minutes >= 1080 && held is not { IsGift: true } && player.Relationship(villager).Hearts >= 4)
         {
             social.Befriend(player, villager, 150);
             state.Bubble = "What a lovely dance!";

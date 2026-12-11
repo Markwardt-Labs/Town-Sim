@@ -28,7 +28,7 @@ Each frame, the screen drives its session:
 
 ## Commands
 
-A `PlayerCommand` is a `CommandKind` with a few general fields (position or direction, two numbers, a text, a target) whose meaning depends on the kind. They cover walking, riding, wearing a ring, using and interacting with a tile, the inventory and chests, crafting, trading, upgrading, building, buying animals, giving to the collection, talking, reporting a catch, requests and bounties, mail, chat and whether a menu is open.
+A `PlayerCommand` is a `CommandKind` with a few general fields (position or direction, two numbers, a text, a target) whose meaning depends on the kind. They cover walking, riding, wearing a ring, using and interacting with a tile, the inventory and chests, crafting, trading, upgrading, building, buying animals, adopting pets, giving to the collection, talking, reporting a catch, requests and bounties, mail, chat and whether a menu is open.
 
 Commands are requests, not changes. The simulation ignores one that its rules do not allow, and tells the player why with an event where that helps.
 
@@ -48,7 +48,7 @@ The AI changes a game only through these tools. Each answers in words, saying wh
 | `send_letter` | Up to 3 a day, with an optional gift worth at most 160g. |
 | `post_request` | The board holds 4 notices, one per resident, bounties included; the reward and the most that can be asked follow from the item's price, and the reward never exceeds what a shop charges for the goods. |
 | `post_bounty` | Up to 8 of one kind of monster the players can reach, never the golem or those of the deep mine; the reward follows from its health. |
-| `start_encounter` | `monsters`, `treasure`, `forage` or `meteor` on an outdoor map, up to 3 a day; monsters reach the settlement only after 19:00, and the coast only once its causeway is cleared. |
+| `start_encounter` | `monsters`, `treasure`, `forage` or `meteor` on an outdoor map, up to 3 a day; monsters reach the settlement only after 19:00, and the coast and highlands only once the way there is cleared. |
 | `start_festival` | One a day, seasonal festivals included, before 17:00, with at least two residents. |
 | `set_forecast` | Tomorrow's weather, within what the season allows. |
 | `welcome_villager` | Moves in an eligible newcomer, one a day. |
@@ -59,4 +59,4 @@ Talking is separate: the AI is asked for a `DialogueReply` (a line, up to three 
 
 ## Saves
 
-A save is the `GameState` as JSON in `user://saves/<name>.json`. Older saves are upgraded when loaded. Settings are in `user://settings.json`, with the machine's secret, which is made on first run.
+A save is the `GameState` as JSON in `user://saves/<name>.json`. Older saves are upgraded when loaded. Settings are in `user://settings.json`, with the machine's secret, which is made on first run. They are written to a temporary file and moved into place, and a file that cannot be parsed is renamed to `settings.json.damaged`, not overwritten.

@@ -12,6 +12,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
     private GameMenu menu = null!;
     private FishingPanel fishing = null!;
     private Vector2 heading;
+    private bool forgotten;
     private bool reportedMenu;
     private float useSeconds;
     private bool swinging;
@@ -281,8 +282,9 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         bool free = !menu.IsOpen && !hud.IsTyping && self.Conversation is null && !fishing.IsPlaying && GetViewport().GuiGetFocusOwner() is not LineEdit;
         Vector2 wanted = free ? Input.GetVector("move_left", "move_right", "move_up", "move_down") : Vector2.Zero;
 
-        if (wanted != heading)
+        if (wanted != heading || forgotten)
         {
+            forgotten = false;
             heading = wanted;
             session.Send(new PlayerCommand { Kind = CommandKind.Move, X = wanted.X, Y = wanted.Y });
         }
@@ -350,6 +352,10 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
 
         Cell ahead = Ahead(self);
         Cell under = new((int)MathF.Floor(self.X), (int)MathF.Floor(self.Y - 0.1f));
+        PetState? pet = state.Pets
+            .Where(pet => pet.Map == self.Map && MathF.Abs(pet.X - self.X) < 1.5f && MathF.Abs(pet.Y - self.Y) < 1.5f)
+            .OrderBy(pet => MathF.Abs(pet.X - self.X) + MathF.Abs(pet.Y - self.Y))
+            .FirstOrDefault();
 
         foreach (Cell cell in (Cell[])[ahead, under, new(under.X, under.Y - 1), new(under.X - 1, under.Y), new(under.X + 1, under.Y), new(under.X, under.Y + 1)])
         {
@@ -357,6 +363,13 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             {
                 return (cell, "E: " + prompt);
             }
+        }
+
+        // A pet is offered only where there is nothing else to do, as it is forever underfoot.
+        if (pet is not null)
+        {
+            string deed = !pet.Petted ? "Pet " : pet.Follows == self.Id ? "Send home " : "Call ";
+            return (new Cell((int)MathF.Floor(pet.X), (int)MathF.Floor(pet.Y)), $"E: {deed}{pet.Name}");
         }
 
         return (ahead, "");
@@ -368,9 +381,21 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         ItemInfo? held = self.Held is { } item ? services.Catalog.Items[item] : null;
         WorldFacts world = state.World;
 
-        if (world.DayOfSeason == 14 && world.Festival.Length > 0 && state.Minutes >= 1020 && !world.Attended.Contains(self.Id) && !(self.Key is { } key && world.Attended.Contains(key)))
+        if (villager == "orrin" && self.Held == "geode")
         {
-            if (world.Season == Season.Spring && state.Minutes >= 1080 && held is not { IsGift: true } && self.Relationships.GetValueOrDefault(villager)?.Hearts >= 4)
+            return "Crack the geode (25g)";
+        }
+
+        if (world.Festival.Length > 0 && state.Minutes >= 1020 && !world.Attended.Contains(self.Id) && !(self.Key is { } key && world.Attended.Contains(key)))
+        {
+            if (world.DayOfSeason != 14 || world.Festival != world.Season.Festival)
+            {
+                if (held is not { IsGift: true })
+                {
+                    return $"Celebrate with {name}";
+                }
+            }
+            else if (world.Season == Season.Spring && state.Minutes >= 1080 && held is not { IsGift: true } && self.Relationships.GetValueOrDefault(villager)?.Hearts >= 4)
             {
                 return $"Dance with {name}";
             }
@@ -399,7 +424,15 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
 
         if (map.BuildingAt(cell) is { } building && cell.Y == building.Y + building.Height - 1 && MathF.Abs(cell.X - building.Door.X) < 1)
         {
-            return building.Id == "home" || building.Id.StartsWith("house_", StringComparison.Ordinal) ? "Enter" : building.Id == "greenhouse" ? "Enter" : building.Id == "tavern" && state.Villagers["juniper"].Arrived ? "Visit the tavern" : building.Id is "coop" or "barn" ? "Hay store" : "";
+            return building.Id switch
+            {
+                "home" or "greenhouse" => "Enter",
+                "merchant" => "Browse the cart",
+                "hot_spring" => "Soak in the spring",
+                "tavern" => state.Villagers["juniper"].Arrived ? "Visit the tavern" : "",
+                "coop" or "barn" => "Hay store",
+                _ => building.Id.StartsWith("house_", StringComparison.Ordinal) ? "Enter" : "",
+            };
         }
 
         return map.ObjectAt(cell) switch
@@ -442,6 +475,8 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
                 hud.Announce(happened.Text);
                 break;
             case SimEventKind.DayStarted:
+                // The host forgets who was walking overnight, so a key still held is told again.
+                forgotten = true;
                 menu.Close();
                 hud.Announce(happened.Text);
                 break;

@@ -39,6 +39,27 @@ internal sealed class FixTests(Node testScene) : TestClass(testScene)
         ((int)player.Y).ShouldNotBe(spot.Y);
     }
 
+    /// <summary>A villager whose place at a gathering has been grown over stands beside it instead.</summary>
+    [Test]
+    public void ABlockedGatheringSpotIsStoodBeside()
+    {
+        game.Arrive("rowan");
+        VillagerState rowan = game.State.Villagers["rowan"];
+        Cell well = game.Farm.Places["well"];
+        List<Cell> grown = [.. from y in Enumerable.Range(well.Y - 1, 3) from x in Enumerable.Range(well.X - 1, 3) select new Cell(x, y)];
+
+        foreach (Cell cell in grown)
+        {
+            game.Farm.Objects[game.Farm.Index(cell)] = new MapObject { Kind = ObjectKind.Rock, Item = "rock" };
+        }
+
+        rowan.Schedule = [new ScheduleEntry { Minute = 360, Place = "well" }];
+        game.Services.Villagers.Update(game.Context, 0.1f);
+
+        game.Farm.IsBlocked(rowan.Goal).ShouldBeFalse();
+        Math.Max(Math.Abs(rowan.Goal.X - well.X), Math.Abs(rowan.Goal.Y - well.Y)).ShouldBeInRange(1, 5);
+    }
+
     /// <summary>Nothing solid or growing is put where any part of a player's feet are.</summary>
     [Test]
     public void NothingIsPutUnderFoot()

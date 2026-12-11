@@ -35,6 +35,12 @@ internal sealed class WorldUpgrade(ICatalog catalog, IMapGenerator generator) : 
             state.Maps["coast"] = generator.Coast(state.World.Seed);
             Open(state);
         }
+
+        if (!state.Maps.ContainsKey("highlands"))
+        {
+            state.Maps["highlands"] = generator.Highlands(state.World.Seed);
+            Climb(state);
+        }
     }
 
     // The way east from the river did not exist yet.
@@ -59,7 +65,7 @@ internal sealed class WorldUpgrade(ICatalog catalog, IMapGenerator generator) : 
                 }
 
                 // Nothing may stand in for the washed-out way, so it is set down nearby.
-                MoveAside(river, placed);
+                MoveAside(river, placed, new Cell(42, 10), free => free.X < 43);
             }
 
             river.Objects.Remove(river.Index(cell));
@@ -71,13 +77,42 @@ internal sealed class WorldUpgrade(ICatalog catalog, IMapGenerator generator) : 
         }
     }
 
-    private void MoveAside(MapState river, MapObject placed)
+    // The way north from the forest did not exist yet.
+    private void Climb(GameState state)
     {
-        Cell free = Enumerable.Range(0, river.Width * river.Height)
-            .Select(river.CellAt)
-            .Where(cell => !river.IsBlocked(cell) && river.ObjectAt(cell) is null && cell.X < 43)
-            .MinBy(cell => ((cell.X - 42) * (cell.X - 42)) + ((cell.Y - 10) * (cell.Y - 10)));
-        river.Objects[river.Index(free)] = placed;
+        if (!state.Maps.TryGetValue("forest", out MapState? forest) || forest.Warps.Any(warp => warp.Map == "highlands"))
+        {
+            return;
+        }
+
+        MapState fresh = generator.Forest(state.World.Seed);
+        forest.Warps.AddRange(fresh.Warps.Where(warp => warp.Map == "highlands"));
+
+        foreach (Cell cell in from y in Enumerable.Range(0, 19) from x in Enumerable.Range(24, 2) select new Cell(x, y))
+        {
+            // Whatever the players put or planted in the way is set down beside it.
+            if (forest.ObjectAt(cell) is { Kind: ObjectKind.Placed or ObjectKind.FruitTree } kept)
+            {
+                MoveAside(forest, kept, cell, free => free.X is < 24 or > 25);
+            }
+
+            forest.Objects.Remove(forest.Index(cell));
+            forest.SetGround(cell, Ground.Path);
+
+            if (fresh.ObjectAt(cell) is { Kind: ObjectKind.Obstacle } barrier)
+            {
+                forest.Objects[forest.Index(cell)] = barrier;
+            }
+        }
+    }
+
+    private void MoveAside(MapState map, MapObject placed, Cell near, Func<Cell, bool> allowed)
+    {
+        Cell free = Enumerable.Range(0, map.Width * map.Height)
+            .Select(map.CellAt)
+            .Where(cell => !map.IsBlocked(cell) && map.ObjectAt(cell) is null && allowed(cell))
+            .MinBy(cell => ((cell.X - near.X) * (cell.X - near.X)) + ((cell.Y - near.Y) * (cell.Y - near.Y)));
+        map.Objects[map.Index(free)] = placed;
     }
 
     // Wild growth is cleared where a newcomer will pitch camp.

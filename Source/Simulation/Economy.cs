@@ -93,6 +93,12 @@ internal sealed class Economy : IEconomy
     /// <inheritdoc />
     public void Buy(ISimContext context, PlayerState player, string villager, string item)
     {
+        if (villager == "merchant")
+        {
+            Bargain(context, player, item);
+            return;
+        }
+
         if (context.Catalog.Villager(villager) is not { } info || !context.State.Villagers[villager].Arrived)
         {
             return;
@@ -112,6 +118,26 @@ internal sealed class Economy : IEconomy
         }
 
         context.State.World.Money -= stock.Price;
+        player.Inventory.Add(context.Catalog.Items[item]);
+        context.Sound("coin", player.Map, player.X, player.Y);
+    }
+
+    // The merchant carries one of each thing, so what one farmer buys is gone for the others.
+    private void Bargain(ISimContext context, PlayerState player, string item)
+    {
+        if (context.State.World.Wares.FirstOrDefault(offer => offer.Item == item) is not { } ware)
+        {
+            return;
+        }
+
+        if (context.State.World.Money < ware.Price || !player.Inventory.HasRoom(context.Catalog.Items[item]))
+        {
+            context.Toast(player.Id, context.State.World.Money < ware.Price ? "Not enough money." : "Your pack is full.");
+            return;
+        }
+
+        context.State.World.Money -= ware.Price;
+        context.State.World.Wares.Remove(ware);
         player.Inventory.Add(context.Catalog.Items[item]);
         context.Sound("coin", player.Map, player.X, player.Y);
     }
@@ -168,7 +194,12 @@ internal sealed class Economy : IEconomy
             return (item + "_1", "copper_bar", 500);
         }
 
-        return item.EndsWith("_1", StringComparison.Ordinal) && tools.Contains(item[..^2]) ? (item[..^2] + "_2", "iron_bar", 2000) : null;
+        if (item.EndsWith("_1", StringComparison.Ordinal) && tools.Contains(item[..^2]))
+        {
+            return (item[..^2] + "_2", "iron_bar", 2000);
+        }
+
+        return item.EndsWith("_2", StringComparison.Ordinal) && tools.Contains(item[..^2]) ? (item[..^2] + "_3", "gold_bar", 5000) : null;
     }
 
     /// <inheritdoc />

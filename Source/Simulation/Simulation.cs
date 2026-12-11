@@ -15,6 +15,12 @@ internal interface ISimulation
     /// <returns>The character.</returns>
     PlayerState Join(string name, string? key = null);
 
+    /// <summary>Finds the character this machine is already playing under a name, as when it comes back before it was missed.</summary>
+    /// <param name="name">The name asked for.</param>
+    /// <param name="key">The machine's secret.</param>
+    /// <returns>The character's identifier, or null when there is none.</returns>
+    string? Playing(string name, string? key);
+
     /// <summary>Takes a player's character out of the world, keeping it for next time.</summary>
     /// <param name="player">The identifier.</param>
     void Leave(string player);
@@ -45,14 +51,14 @@ internal interface ISimulation
     /// <inheritdoc />
     internal sealed class Factory(ICatalog catalog, IMapGenerator generator, IMovement movement, IActions actions, ICombat combat, IFishing fishing,
         ISettlement settlement, ISocial social, IEconomy economy, IVillagerLife villagers, IDayCycle days,
-        IRanch ranch, IMuseum museum, IFestivals festivals, IWorldUpgrade upgrade, IBombs bombs, IAchievements achievements) : IFactory
+        IRanch ranch, IMuseum museum, IFestivals festivals, IWorldUpgrade upgrade, IBombs bombs, IAchievements achievements, IPets pets) : IFactory
     {
         /// <inheritdoc />
         public GameState NewWorld(int seed)
         {
             GameState state = new() { World = new WorldFacts { Seed = seed, Forecast = Weather.Sunny } };
 
-            foreach (MapState map in (MapState[])[generator.Settlement(seed), generator.Forest(seed), generator.River(seed), generator.Ruins(seed), generator.Coast(seed)])
+            foreach (MapState map in (MapState[])[generator.Settlement(seed), generator.Forest(seed), generator.River(seed), generator.Ruins(seed), generator.Coast(seed), generator.Highlands(seed)])
             {
                 state.Maps[map.Id] = map;
             }
@@ -73,6 +79,8 @@ internal interface ISimulation
             combat.Scatter(context, "wisp", state.Maps["ruins"], 6);
             combat.Spawn(context, "golem", state.Maps["ruins"], state.Maps["ruins"].Places["boss"]);
             combat.Scatter(context, "crab", state.Maps["coast"], 5);
+            combat.Scatter(context, "ram", state.Maps["highlands"], 5);
+            combat.Scatter(context, "hawk", state.Maps["highlands"], 4);
             return state;
         }
 
@@ -100,7 +108,7 @@ internal interface ISimulation
                 villagers.Plan(context);
             }
 
-            return new Simulation(context, movement, actions, combat, fishing, settlement, social, economy, villagers, days, ranch, museum, festivals, bombs, achievements);
+            return new Simulation(context, movement, actions, combat, fishing, settlement, social, economy, villagers, days, ranch, museum, festivals, bombs, achievements, pets);
         }
     }
 }
@@ -108,7 +116,7 @@ internal interface ISimulation
 /// <inheritdoc />
 internal sealed class Simulation(ISimContext context, IMovement movement, IActions actions, ICombat combat, IFishing fishing,
     ISettlement settlement, ISocial social, IEconomy economy, IVillagerLife villagers, IDayCycle days,
-    IRanch ranch, IMuseum museum, IFestivals festivals, IBombs bombs, IAchievements achievements) : ISimulation
+    IRanch ranch, IMuseum museum, IFestivals festivals, IBombs bombs, IAchievements achievements, IPets pets) : ISimulation
 {
     private readonly Dictionary<string, (float X, float Y)> headings = [];
     private readonly HashSet<string> knocked = [];
@@ -123,9 +131,9 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
     /// <inheritdoc />
     public PlayerState Join(string name, string? key = null)
     {
-        string clean = name.Trim().Length == 0 ? "Farmer" : name.Trim()[..Math.Min(16, name.Trim().Length)];
+        string clean = Clean(name);
         string id = clean.ToLowerInvariant();
-        string? claim = key is { Length: > 0 } ? Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(key))) : null;
+        string? claim = Claim(key);
 
         // A name gives the character made under it only to the machine that made it, so nobody can take another's by typing it.
         for (int number = 2; context.State.Players.TryGetValue(id, out PlayerState? taken) && (taken.Connected || (taken.Key is not null && taken.Key != claim)); number++)
@@ -169,6 +177,13 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
         player.Connected = true;
         context.Toast(null, $"{player.Name} is here.");
         return player;
+    }
+
+    /// <inheritdoc />
+    public string? Playing(string name, string? key)
+    {
+        string id = Clean(name).ToLowerInvariant();
+        return Claim(key) is { } claim && context.State.Players.TryGetValue(id, out PlayerState? player) && player.Connected && player.Key == claim ? id : null;
     }
 
     /// <inheritdoc />
@@ -304,6 +319,9 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             case CommandKind.BuyAnimal:
                 ranch.Buy(context, actor, command.Text);
                 break;
+            case CommandKind.AdoptPet:
+                pets.Adopt(context, actor, command.Text);
+                break;
             case CommandKind.Donate:
                 museum.Donate(context, actor, command.Number);
                 break;
@@ -351,6 +369,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             ranch.Update(context, seconds);
             festivals.Update(context);
             bombs.Update(context, seconds);
+            pets.Update(context, seconds);
         }
 
         achievements.Check(context);
@@ -377,6 +396,12 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             DayEnded = true;
         }
     }
+
+    private string Clean(string name)
+        => name.Trim().Length == 0 ? "Farmer" : name.Trim()[..Math.Min(16, name.Trim().Length)];
+
+    private string? Claim(string? key)
+        => key is { Length: > 0 } ? Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(key))) : null;
 
     private void Mount(PlayerState actor)
     {

@@ -76,8 +76,8 @@ internal sealed class MapGeneratorTests(Node testScene) : TestClass(testScene)
                 map.IsBlocked(map.Places["spawn"]).ShouldBeFalse();
                 HashSet<Cell> reached = Reach(map, map.Places["spawn"]);
                 map.Warps.ShouldNotBeEmpty();
-                // The way to the coast is washed out until it is cleared; every other way out is open.
-                map.Warps.Where(warp => warp.Map != "coast").ShouldAllBe(warp => reached.Contains(warp.From), $"{map.Id} seed {seed}");
+                // The ways to the coast and the highlands are shut until cleared; every other way out is open.
+                map.Warps.Where(warp => warp.Map is not ("coast" or "highlands")).ShouldAllBe(warp => reached.Contains(warp.From), $"{map.Id} seed {seed}");
             }
 
             MapState river = generator.River(seed);

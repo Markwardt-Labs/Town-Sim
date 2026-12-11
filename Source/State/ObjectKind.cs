@@ -56,4 +56,7 @@ internal enum ObjectKind
 
     /// <summary>Disturbed earth hiding something, for a hoe.</summary>
     DigSpot,
+
+    /// <summary>Part of a crop grown enormous over nine tiles; the item is the crop.</summary>
+    GiantCrop,
 }
