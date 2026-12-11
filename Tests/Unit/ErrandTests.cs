@@ -137,7 +137,7 @@ internal sealed class ErrandTests(Node testScene) : TestClass(testScene)
         player.Errands.ShouldContain("rowan");
     }
 
-    /// <summary>The twelfth errand brings the valley's crown and the achievement.</summary>
+    /// <summary>The last errand brings the valley's crown and the achievement.</summary>
     [Test]
     public void EveryErrandEarnsTheCrown()
     {
@@ -152,10 +152,10 @@ internal sealed class ErrandTests(Node testScene) : TestClass(testScene)
             Deliver(villager);
         }
 
-        player.Errands.Count.ShouldBe(12);
+        player.Errands.Count.ShouldBe(13);
         player.Inventory.CountOf("crown").ShouldBe(1);
         game.Messages.ShouldContain("Every neighbor has had help from Ada, who is given the valley's crown.");
-        game.World.Total("errands").ShouldBe(12);
+        game.World.Total("errands").ShouldBe(13);
 
         game.Services.Achievements.Check(game.Context);
         game.World.Achievements.ShouldContain("errands");

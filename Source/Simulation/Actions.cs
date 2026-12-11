@@ -1064,7 +1064,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
 
         bool occupied = (!pot && map.IsBlocked(target)) || map.ObjectAt(target) is not null || map.SoilAt(target) is not null
             || map.Warps.Any(warp => Math.Abs(warp.From.X - target.X) + Math.Abs(warp.From.Y - target.Y) < 2)
-            || (item is not ("path_stone" or "torch" or "red_rug") && context.Active.Any(other => other.Map == map.Id && other.Stands(target)));
+            || (item is not ("path_stone" or "torch" or "red_rug" or "silk_rug") && context.Active.Any(other => other.Map == map.Id && other.Stands(target)));
 
         if (occupied || map.Id.StartsWith("mine", StringComparison.Ordinal))
         {

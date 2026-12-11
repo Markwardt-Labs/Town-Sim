@@ -440,6 +440,7 @@ static partial class Art
         Triumphs();
         Seasonal();
         Desert();
+        Travellers();
         Directory.CreateDirectory(folder);
         Pack(folder);
         Png.Save(Path.Combine(folder, "Icon.png"), Icon());
@@ -2016,7 +2017,7 @@ static partial class Art
         ("player", "d86438"), ("rowan", "8c5a38"), ("marigold", "e8b030"), ("bram", "62606e"), ("sable", "3e6e44"),
         ("finn", "3c78b4"), ("elowen", "5ca894"), ("juniper", "c0405c"), ("cassius", "5c4c9c"),
         ("hazel", "8a8a38"), ("tamsin", "944a8c"),
-        ("wren", "a8483c"), ("orrin", "54787c"),
+        ("wren", "a8483c"), ("orrin", "54787c"), ("samira", "227478"),
     ];
 
     // Overlapping rows of shingles clipped to the roof polygon.
@@ -2205,6 +2206,10 @@ static partial class Art
         else if (owner == "orrin")
         {
             wall = tier == 1 ? new Ramp("5c5060", "847880", "aca0a0") : new Ramp("847884", "b0a6a4", "d4ccc0");
+        }
+        else if (owner == "samira")
+        {
+            wall = tier == 1 ? new Ramp("94603c", "c48c58", "e4b478") : new Ramp("b88c68", "e4bc8c", "f8dcac");
         }
 
         Canvas c;
@@ -2436,6 +2441,9 @@ static partial class Art
             case "orrin":
                 MasonDetail(c, tier);
                 break;
+            case "samira":
+                CaravanDetail(c, tier);
+                break;
         }
     }
 
@@ -2541,6 +2549,7 @@ static partial class Art
         new("tamsin", "f0bc94", "2cb4ac", "7c3c68", "ecb83c", "50485c", "3c3440", "tuft") { Woman = true },
         new("wren", "dc9c70", "5c3020", "34584a", "8c9450", "5c4c44", "4c3028", "pony") { Woman = true },
         new("orrin", "d89c78", "c8c0c4", "3c5070", "746450", "4c4c5c", "5c3c28", "short") { Broad = true },
+        new("samira", "ac704c", "2c1c28", "4c3020", "1c747c", "5c4050", "74442c", "scarf") { Woman = true },
     ];
 
     private static Dictionary<char, Rgba> PersonPalette(Person p)
@@ -2903,6 +2912,9 @@ static partial class Art
             case "orrin":
                 MasonOutfit(c, view, top);
                 break;
+            case "samira":
+                CaravanOutfit(c, view, top);
+                break;
             case "player0":
             case "player1":
             case "player2":
@@ -3029,6 +3041,9 @@ static partial class Art
             case "orrin":
                 MasonHead(c, pal, view, top);
                 break;
+            case "samira":
+                CaravanHead(c, view, top);
+                break;
             case "player4":
             case "player7":
                 NewcomerHead(c, p, pal, view, top);
@@ -3150,6 +3165,9 @@ static partial class Art
             case "braids":
                 Part(c, l => l.Ellipse(24, 20, 15, 14, hair.Mid), 0.6f);
                 break;
+            case "scarf":
+                Part(c, l => l.Ellipse(24, 19, 17, 17, "c87424").Poly("c87424", (8, 18), (40, 18), (43, 40), (37, 45), (11, 45), (5, 40)).Line(9, 26, 8, 40, "e8982c").Line(11, 30, 11, 42, "9c5020").Line(39, 26, 40, 40, "9c5020"), 0.6f);
+                break;
             case "tuft":
                 Part(c, l => l.Ellipse(24, 18, 15.5f, 14, hair.Mid).Poly(hair.Mid, (9, 18), (39, 18), (40, 27), (35, 25), (13, 25), (8, 28)), 0.6f);
                 break;
@@ -3221,6 +3239,9 @@ static partial class Art
             case "orrin":
                 MasonShoulders(c);
                 break;
+            case "samira":
+                CaravanShoulders(c);
+                break;
             case "player4":
             case "player5":
             case "player6":
@@ -3266,6 +3287,7 @@ static partial class Art
             "tamsin" => (15, 16),
             "wren" => (17, 16),
             "orrin" => (17, 16),
+            "samira" => (17, 16),
             _ => (17, 17),
         };
         c.Line(15, outer, 20, inner, brow).Line(32, outer, 27, inner, brow);
@@ -3296,6 +3318,7 @@ static partial class Art
             case "marigold":
             case "elowen":
             case "hazel":
+            case "samira":
             case "player2":
             case "player0":
             case "player6":
@@ -3391,6 +3414,9 @@ static partial class Art
             case "braids":
                 Locks((11, 24), (10, 13), (14, 8), (24, 6), (34, 8), (38, 13), (37, 24), (35, 18), (31, 14), (25, 13), (24, 17), (22, 13), (16, 15), (13, 19));
                 break;
+            case "scarf":
+                Locks((12, 21), (13, 13), (19, 10), (29, 10), (35, 13), (36, 21), (33, 15), (28, 14), (23, 13), (18, 16), (14, 17));
+                break;
             case "tuft":
                 Locks((11, 25), (8, 14), (12, 7), (20, 3), (31, 0), (29, 4), (38, 6), (40, 13), (38, 24), (36, 17), (32, 15), (27, 12), (20, 17), (14, 20), (13, 25));
                 break;
@@ -3470,6 +3496,9 @@ static partial class Art
                 break;
             case "orrin":
                 MasonPortrait(c);
+                break;
+            case "samira":
+                CaravanPortrait(c);
                 break;
             case "player4":
             case "player7":
@@ -14203,5 +14232,518 @@ static partial class Art
             Part(c, l => l.Box(4, 6, 8, 6, Stone), 0.65f);
             c.Rect(5, 8, 2, 2, "fcd040").Rect(9, 8, 2, 2, "fcd040").Px(5, 8, "fff8c0").Px(9, 8, "fff8c0").Rect(7, 10, 2, 1, "3a2434");
         });
+    }
+}
+
+// The caravan master, the goods she trades in and the small wildlife of the valley.
+static partial class Art
+{
+    private static Dictionary<char, Rgba> Saffron() => With(('Q', "fcc450"), ('q', "e8942c"), ('z', "ac5824"), ('n', "1c747c"), ('N', "48a8a4"), ('g', "fcec80"));
+
+    // A long teal travelling coat with a saffron sash.
+    private static void CaravanOutfit(Canvas c, int view, int top)
+    {
+        Ramp coat = Ramp.Of("1c747c");
+        Ramp sash = new("ac5824", "e8942c", "fcc450");
+        if (view == 0)
+        {
+            c.Rect(4, 19 + top, 2, 2, coat.Mid).Rect(10, 19 + top, 2, 2, coat.Mid).Px(4, 20 + top, sash.Mid).Px(5, 20 + top, sash.Mid).Px(10, 20 + top, sash.Mid).Px(11, 20 + top, sash.Mid);
+            c.Px(6, 14 + top, sash.Light).Px(9, 14 + top, sash.Mid).Px(7, 15 + top, sash.Light).Px(8, 15 + top, sash.Mid).Px(7, 16 + top, "fcec80");
+            c.Rect(4, 18 + top, 8, 1, sash.Mid).Px(4, 18 + top, sash.Light).Rect(9, 19 + top, 1, 2, sash.Light).Px(11, 18 + top, sash.Dark);
+        }
+        else if (view == 1)
+        {
+            c.Rect(8, 19 + top, 3, 2, coat.Mid).Rect(10, 19 + top, 1, 2, coat.Dark).Rect(8, 20 + top, 3, 1, sash.Mid);
+            c.Rect(5, 18 + top, 6, 1, sash.Mid).Px(5, 18 + top, sash.Light).Rect(10, 19 + top, 1, 2, sash.Light);
+        }
+        else
+        {
+            c.Rect(4, 18 + top, 8, 3, coat.Mid).Rect(11, 19 + top, 1, 2, coat.Dark).Rect(7, 19 + top, 2, 2, coat.Dark);
+            c.Rect(4, 18 + top, 8, 1, sash.Mid).Rect(4, 20 + top, 3, 1, sash.Mid).Rect(9, 20 + top, 3, 1, sash.Mid);
+        }
+    }
+
+    // A saffron head scarf with a teal band and a coin at the brow, falling over the shoulders.
+    private static void CaravanHead(Canvas c, int view, int top)
+    {
+        Dictionary<char, Rgba> silk = Saffron();
+        if (view == 0)
+        {
+            c.Stamp(0, 2 + top, silk,
+                "......QQQQ......",
+                "....QQQqqqqq....",
+                "...QQqqqqqqqz...",
+                "..Qqqqqqqqqqqz..",
+                "..nNnnngnnnnnn..",
+                "..Qq........qz..",
+                "..Qq........qz..",
+                "..Qz........zz..",
+                "..Qz........qz..",
+                "..Qq........qz..",
+                "..Qqz......zqz..",
+                "...Qq......qz...",
+                "...zz......zz...");
+        }
+        else if (view == 1)
+        {
+            c.Stamp(0, 2 + top, silk,
+                "......QQQQQ.....",
+                "....QQQqqqqqq...",
+                "...QQqqqqqqqqz..",
+                "..Qqqqqqqqqqqqz.",
+                "..gnnnnnnnnnnnz.",
+                "........zQqqqqz.",
+                ".........Qqqqqz.",
+                ".........Qqqqz..",
+                "........Qqqqqz..",
+                ".......Qqqqqqz..",
+                "........zqQqqqz.",
+                "...........qQqz.",
+                "............zz..");
+        }
+        else
+        {
+            c.Stamp(0, 2 + top, silk,
+                "......QQQQ......",
+                "....QQQqqqqq....",
+                "...QQqqqqqqqz...",
+                "..Qqqqqqqqqqqz..",
+                "..nNnnnnnnnnnn..",
+                "..Qqqqqqqqqqqz..",
+                "..Qqqqqqqqqqqz..",
+                "..Qqqqqqzqqqqz..",
+                "..Qqqqqqzqqqqz..",
+                "..Qqqqqqzqqqqz..",
+                "...Qqqqqqqqqz...",
+                "....Qqqqqqqz....",
+                ".....Qqqqqz.....",
+                "......Qqqz......",
+                ".......zz.......");
+        }
+    }
+
+    private static void CaravanShoulders(Canvas c)
+    {
+        Part(c, l => l.Poly("e8942c", (9, 39), (14, 38), (36, 48), (27, 48)).Line(11, 40, 30, 48, "fcc450").Line(14, 39, 35, 47, "ac5824"), 0.6f);
+        Part(c, l => l.Line(18, 37, 24, 43, "d8b050").Line(30, 37, 24, 43, "d8b050").Ellipse(24, 43.5f, 2.6f, 2.6f, "f0c040").Px(23, 42, "fff4b0").Ellipse(20, 40, 1.4f, 1.4f, "f0c040").Ellipse(28, 40, 1.4f, 1.4f, "f0c040"), 0.55f);
+    }
+
+    private static void CaravanPortrait(Canvas c)
+    {
+        Part(c, l =>
+        {
+            l.Poly("e8942c", (6, 29), (7, 15), (12, 6), (19, 2), (29, 2), (36, 6), (41, 15), (42, 29), (38, 33), (37, 19), (33, 13), (24, 11), (15, 13), (11, 19), (10, 33));
+            l.Poly("fcc450", (10, 13), (15, 6), (22, 3), (18, 6), (13, 12), (9, 20), (8, 26), (8, 17));
+            l.Line(34, 7, 39, 15, "ac5824").Line(39, 16, 40, 30, "ac5824").Line(17, 6, 31, 5, "ac5824").Line(11, 23, 10, 31, "ac5824");
+        }, 0.65f);
+        Part(c, l =>
+        {
+            l.Poly("1c747c", (11, 15), (15, 10), (24, 8), (33, 10), (37, 15), (36, 18), (32, 13), (24, 12), (16, 13), (12, 18));
+            l.Line(14, 12, 23, 9, "48a8a4");
+        }, 0.6f);
+        foreach ((int x, int y) in new[] { (14, 13), (18, 11), (28, 11), (32, 13) })
+        {
+            c.Px(x, y, "fcec80").Px(x + 1, y, "d8a030");
+        }
+
+        Part(c, l => l.Ellipse(24, 13, 2.2f, 2.2f, "f0c040").Px(23, 12, "fff4b0"), 0.6f);
+
+        // The loose end thrown over one shoulder.
+        Part(c, l => l.Poly("e8942c", (35, 29), (42, 28), (45, 39), (43, 47), (36, 47), (38, 37)).Line(37, 31, 41, 46, "fcc450").Line(43, 33, 43, 45, "ac5824").Rect(36, 44, 8, 1, "1c747c"), 0.65f);
+        Part(c, l => l.Ellipse(11.5f, 29.5f, 1.6f, 2.2f, "f0c040").Ellipse(36.5f, 29.5f, 1.6f, 2.2f, "f0c040"), 0.6f);
+    }
+
+    // A sun sign on the gable, a striped awning, rolled carpets, water jars and packed bales.
+    private static void CaravanDetail(Canvas c, int tier)
+    {
+        int w = c.W;
+        int bottom = c.H - 1;
+        int center = w / 2;
+        int gable = tier switch { 1 => 29, 2 => 35, _ => 22 };
+        int doorTop = tier switch { 1 => 39, 2 => 54, _ => 69 };
+        int half = tier == 3 ? 15 : 11;
+
+        Part(c, l => l.Ellipse(center, gable, 6, 6, Gold.Mid).Ellipse(center, gable, 4.8f, 4.8f, "1c5c68"));
+        c.Stamp(center - 4, gable - 4, With(('1', "fcc450"), ('2', "fff4b0")),
+            "...11...",
+            ".1.11.1.",
+            "..1221..",
+            "11222211",
+            "11222211",
+            "..1221..",
+            ".1.11.1.",
+            "...11...");
+
+        Part(c, l =>
+        {
+            l.Rect(center - half, doorTop - 4, half * 2, 4, "e8942c");
+            for (int x = center - half; x < center + half; x += 6)
+            {
+                l.Rect(x + 3, doorTop - 4, 3, 4, "1c747c");
+            }
+
+            for (int x = center - half; x < center + half; x += 3)
+            {
+                bool teal = (x - (center - half)) % 6 == 3;
+                l.Rect(x, doorTop, 2, 1, teal ? "1c747c" : "e8942c");
+            }
+
+            l.Rect(center - half, doorTop - 5, half * 2, 1, Wood.Mid).Rect(center - half, doorTop - 4, half * 2, 1, Rgba.Hex("fff4c0", 130));
+        });
+
+        // Carpets rolled and stood against the wall.
+        (int X, int Tall, string Cloth, string Trim)[] rolls = [(3, 18, "a83048", "f0c040"), (8, 15, "1c747c", "fcc450")];
+        foreach ((int x, int tall, string cloth, string trim) in rolls)
+        {
+            Ramp weave = Ramp.Of(cloth);
+            Part(c, l =>
+            {
+                l.Rect(x, bottom - tall, 5, tall, weave.Mid).Rect(x, bottom - tall, 1, tall, weave.Light).Rect(x + 4, bottom - tall, 1, tall, weave.Dark);
+                l.Rect(x, bottom - tall + 3, 5, 1, trim).Rect(x, bottom - 4, 5, 1, trim);
+                l.Ellipse(x + 2.5f, bottom - tall, 2.5f, 1.6f, weave.Light).Px(x + 2, bottom - tall, weave.Dark);
+            }, 0.65f);
+        }
+
+        Part(c, l => l.Ball(14.5f, bottom - 3.5f, 3.5f, 3.8f, new Ramp("8c4430", "c06c44", "e49c68")).Rect(13, bottom - 9, 3, 3, "c06c44").Rect(12, bottom - 9, 5, 1, "e49c68"), 0.65f);
+
+        // Bales tied up for the road.
+        Part(c, l => l.Box(w - 18, bottom - 7, 10, 8, new Ramp("8c6c48", "c8a870", "ecd49c")).Rect(w - 14, bottom - 7, 2, 8, "6c4030"), 0.65f);
+        Part(c, l => l.Box(w - 9, bottom - 6, 7, 7, Ramp.Of("a83048")).Rect(w - 9, bottom - 3, 7, 1, "f0c040"), 0.65f);
+        if (tier > 1)
+        {
+            Part(c, l => l.Box(w - 15, bottom - 13, 9, 6, Ramp.Of("1c747c")).Rect(w - 12, bottom - 13, 2, 6, "fcc450"), 0.65f);
+            Lantern(c, center - half - 3, doorTop + 1);
+            Lantern(c, center + half + 3, doorTop + 1);
+        }
+    }
+
+    // Wound silk with a jewel and a plume.
+    private static void SilkTurban()
+    {
+        Dictionary<char, Rgba> silk = With(('1', "ac3c74"), ('2', "74285c"), ('3', "e070a0"), ('4', "fcec80"), ('5', "e0a028"), ('6', "46c4c0"));
+        Hat("silk_turban",
+            Worn(silk, 3,
+            [
+                "......3333......",
+                "....33111122....",
+                "...3311112211...",
+                "..331112211113..",
+                "..311221111331..",
+                "..221114433112..",
+                "..111336633222..",
+                "..222222222222..",
+            ], c => c.Px(7, 2, "aef4e4").Px(8, 2, "46c4c0").Px(8, 1, "aef4e4").Px(7, 7, "fcec80").Px(8, 7, "e0a028")),
+            Worn(silk, 3,
+            [
+                "......33333.....",
+                "....331111222...",
+                "...33111221111..",
+                "..331122111133..",
+                "..312211113311..",
+                "..441111331122..",
+                "..66113311122212",
+                "..22222222222.12",
+                "..............2.",
+            ], c => c.Px(3, 7, "fcec80").Px(3, 2, "46c4c0").Px(3, 3, "aef4e4").Px(4, 1, "aef4e4").Px(3, 4, "46c4c0")),
+            Worn(silk, 3,
+            [
+                "......3333......",
+                "....33111122....",
+                "...3311111122...",
+                "..331221111332..",
+                "..311122113312..",
+                "..111112233112..",
+                "..111133122112..",
+                "..222222222222..",
+                "......3112......",
+                "......31.2......",
+            ]));
+    }
+
+    // Flat on the floor like the red rug: a teal field in a saffron border around a ruby medallion.
+    private static Canvas SilkRug()
+    {
+        Canvas c = New(16, 16);
+        c.Rect(0, 1, 16, 14, "7c2448").Rect(1, 2, 14, 12, "f0ac34").Rect(2, 3, 12, 10, "1c6c78");
+        for (int x = 1; x < 15; x += 2)
+        {
+            c.Px(x, 2, "7c2448").Px(x + 1, 13, "7c2448");
+        }
+
+        for (int y = 4; y < 13; y += 2)
+        {
+            c.Px(1, y, "7c2448").Px(14, y - 1, "7c2448");
+        }
+
+        c.Poly("fcd468", (8, 3), (13, 8), (8, 13), (3, 8)).Poly("b02c54", (8, 4), (12, 8), (8, 12), (4, 8));
+        c.Rect(6, 7, 4, 2, "48b8b0").Rect(7, 6, 2, 4, "48b8b0").Rect(7, 7, 2, 2, "fff4dc");
+        foreach ((int x, int y) in new[] { (3, 4), (12, 4), (3, 11), (12, 11) })
+        {
+            c.Px(x, y, "fcd468").Px(x, y == 4 ? 5 : 10, "e8708c").Px(x == 3 ? 4 : 11, y, "e8708c");
+        }
+
+        for (int x = 0; x < 16; x += 2)
+        {
+            c.Px(x, 0, "f2d6a2").Px(x + 1, 15, "f2d6a2");
+        }
+
+        return c;
+    }
+
+    // A tall brass stand carrying a pierced lantern of amber glass.
+    private static Canvas BrassLamp()
+    {
+        Canvas c = New(16, 32);
+        Ramp brass = new("8c5424", "d89c38", "fce488");
+        Part(c, l => l.Ellipse(8, 29.5f, 5.5f, 2, brass.Mid).Ellipse(8, 28, 3.5f, 1.8f, brass.Mid).Rect(4, 28, 4, 1, brass.Light).Rect(8, 30, 5, 1, brass.Dark), 0.65f);
+        Part(c, l => l.Rect(7, 15, 2, 13, brass.Mid).Rect(7, 15, 1, 13, brass.Light).Ball(8, 24, 2.4f, 2, brass).Ball(8, 18, 2, 1.6f, brass), 0.65f);
+        Part(c, l =>
+        {
+            l.Ellipse(8, 10, 5.5f, 5.5f, brass.Mid).Rect(5, 15, 6, 1, brass.Dark).Rect(6, 4, 4, 2, brass.Mid);
+            l.Poly(brass.Mid, (3, 8), (8, 3), (13, 8)).Rect(3, 7, 10, 1, brass.Light).Line(4, 7, 8, 3, brass.Light);
+            l.Rect(7, 1, 2, 2, brass.Mid).Px(7, 0, brass.Light);
+        }, 0.65f);
+        c.Rect(4, 9, 2, 4, "fcb840").Rect(7, 8, 2, 6, "fff4b0").Rect(10, 9, 2, 4, "e88c2c").Px(7, 8, "ffffff").Rect(6, 9, 1, 4, brass.Dark).Rect(9, 9, 1, 4, brass.Dark);
+        c.Px(5, 14, "fce478").Px(8, 14, "fce478").Px(10, 14, "fce478").Px(6, 6, "fff4b0").Px(9, 6, "fcb840").Px(4, 16, brass.Mid).Px(11, 16, brass.Dark).Px(4, 17, "d8443c").Px(11, 17, "46c4c0");
+        Glow(c, 8, 10, 8, 10, Rgba.Hex("ffd458", 60));
+        return c;
+    }
+
+    // Three hinged panels of fretwork, the middle one set back.
+    private static Canvas CarvedScreen()
+    {
+        Canvas c = New(16, 32);
+        Ramp rose = new("5c2830", "94482c", "c87c44");
+        foreach ((int x, int w, int y) in new[] { (0, 5, 5), (5, 6, 3), (11, 5, 5) })
+        {
+            Part(c, l =>
+            {
+                l.Box(x, y, w, 30 - y, rose).Rect(x + 1, y - 1, w - 2, 1, rose.Light).Rect(x + 2, y - 2, w - 4, 1, rose.Mid);
+                l.Rect(x, 30, 1, 2, rose.Mid).Rect(x + w - 1, 30, 1, 2, rose.Dark);
+            }, 0.6f);
+        }
+
+        // Fretwork cut right through, a carved rosette and a solid foot panel.
+        foreach ((int x, int y, int wide) in new[] { (1, 7, 3), (6, 5, 4), (12, 7, 3) })
+        {
+            for (int j = y; j < 22; j++)
+            {
+                for (int i = x; i < x + wide; i++)
+                {
+                    if ((i + j) % 2 == 0)
+                    {
+                        c.Px(i, j, "2c1420");
+                    }
+                }
+            }
+
+            c.Rect(x, 23, wide, 1, rose.Dark).Rect(x, 25, wide, 3, rose.Dark).Rect(x + 1, 25, wide - 2, 2, rose.Light);
+        }
+
+        c.Ellipse(8, 12, 2.6f, 2.6f, Gold.Mid).Px(7, 11, Gold.Light).Px(7, 12, rose.Dark).Px(8, 11, rose.Dark);
+        c.Px(5, 9, Gold.Light).Px(5, 24, Gold.Light).Px(10, 9, Gold.Mid).Px(10, 24, Gold.Mid);
+        return c;
+    }
+
+    private static void ExoticDecor()
+    {
+        Add("silk_rug", SilkRug());
+        Add("brass_lamp", BrassLamp());
+        Add("carved_screen", CarvedScreen());
+
+        // The lamp and screen are taller than an icon, so each gets its own small drawing.
+        Drawn("silk_rug", c =>
+        {
+            c.Poly("7c2448", (3, 3), (13, 3), (15, 13), (1, 13)).Poly("f0ac34", (4, 4), (12, 4), (14, 12), (2, 12)).Poly("1c6c78", (5, 5), (11, 5), (12, 11), (4, 11));
+            c.Poly("b02c54", (8, 5), (11, 8), (8, 11), (5, 8)).Rect(7, 7, 2, 2, "fff4dc");
+            for (int x = 3; x < 14; x += 2)
+            {
+                c.Px(x, 2, "f2d6a2").Px(x - 1, 14, "d8ae74").Px(x + 1, 14, "d8ae74");
+            }
+        });
+        Drawn("brass_lamp", c =>
+        {
+            Ramp brass = new("8c5424", "d89c38", "fce488");
+            c.Rect(4, 13, 8, 2, brass.Mid).Rect(4, 13, 8, 1, brass.Light).Rect(7, 10, 2, 3, brass.Mid);
+            c.Ellipse(8, 6.5f, 4.5f, 4, brass.Mid).Poly(brass.Light, (4, 4), (8, 1), (12, 4)).Rect(7, 0, 2, 1, brass.Light);
+            c.Rect(5, 5, 1, 4, "fcb840").Rect(7, 5, 2, 5, "fff4b0").Rect(10, 5, 1, 4, "e88c2c").Rect(5, 10, 6, 1, brass.Dark);
+        });
+        Drawn("carved_screen", c =>
+        {
+            Ramp rose = new("5c2830", "94482c", "c87c44");
+            c.Box(1, 3, 5, 11, rose).Box(6, 1, 4, 13, rose).Box(10, 3, 5, 11, rose).Rect(1, 14, 1, 1, rose.Mid).Rect(14, 14, 1, 1, rose.Dark);
+            foreach ((int x, int y, int wide) in new[] { (2, 4, 3), (7, 2, 2), (11, 4, 3) })
+            {
+                for (int j = y; j < 10; j++)
+                {
+                    for (int i = x; i < x + wide; i++)
+                    {
+                        if ((i + j) % 2 == 0)
+                        {
+                            c.Px(i, j, "2c1420");
+                        }
+                    }
+                }
+
+                c.Rect(x, 11, wide, 2, rose.Light);
+            }
+
+            c.Rect(7, 6, 2, 2, Gold.Mid).Px(7, 6, Gold.Light);
+        });
+    }
+
+    // Animals that only live in the scenery: facing left, resting then on the move.
+    private static void Wild(string id, Dictionary<char, Rgba> pal, string[] resting, string[] moving)
+        => Add($"wild_{id}", Frames(16, 16, (c, f) =>
+        {
+            string[] rows = f == 0 ? resting : moving;
+            c.Stamp(0, 15 - rows.Length, pal, rows).Outline();
+        }));
+
+    private static void Wildlife()
+    {
+        Wild("bird", With(('1', "5c8cd0"), ('2', "34549c"), ('3', "8cbcf0"), ('4', "f49048"), ('5', "f8dca8"), ('o', "f0b830"), ('k', "1c1424")),
+            [
+                ".....333........",
+                "....31111.......",
+                "...o1k111.......",
+                "..oo411111......",
+                "....4421112..2..",
+                "....4442222122..",
+                ".....5444222....",
+                "......55552.....",
+                ".......o.o......",
+                "......oo.oo.....",
+            ],
+            [
+                ".........33.....",
+                "........3112....",
+                ".......31122....",
+                "....33.1122.....",
+                "...31111122.....",
+                "..o1k11112......",
+                ".oo44111112222..",
+                "....4442222.222.",
+                ".....54455......",
+                "................",
+                "................",
+                "................",
+            ]);
+
+        Wild("gull", With(('1', "ffffff"), ('2', "d4d8e4"), ('3', "8c94ac"), ('d', "4c5068"), ('o', "f4c030"), ('r', "e0602c"), ('k', "1c1424")),
+            [
+                "....111.........",
+                "...11111........",
+                "..o1k111........",
+                ".ooo1111........",
+                "...r.11111......",
+                "....1113333.....",
+                "....11333333dd..",
+                "....11222222.dd.",
+                ".....11222......",
+                "......o..o......",
+                ".....oo.oo......",
+            ],
+            [
+                "..dd............",
+                "..d33...........",
+                "...333..........",
+                "....3333........",
+                "..111333........",
+                ".o1k13333.......",
+                "ooo1111111111...",
+                "...111111111111.",
+                ".....222222.111.",
+                "................",
+                "................",
+                "................",
+            ]);
+
+        Wild("frog", With(('1', "5cb43c"), ('2', "34782c"), ('3', "a0dc58"), ('4', "e4ec9c"), ('E', "ffffff"), ('k', "1c1424")),
+            [
+                "...33...33......",
+                "..3Ek3.3Ek3.....",
+                "..3333133311....",
+                ".111111111111...",
+                ".2222111111122..",
+                "..444441112221..",
+                "..444441122112..",
+                "..22.44.2211122.",
+                ".222.22..222222.",
+            ],
+            [
+                "..33.33.........",
+                ".3Ek3Ek3........",
+                ".33331331.......",
+                "111111111111....",
+                "222111111111....",
+                ".44441111122....",
+                "..444411112222..",
+                "..22.222...2222.",
+                ".22..........222",
+                "22............22",
+                "................",
+                "................",
+            ]);
+
+        Wild("lizard", With(('1', "e0b468"), ('2', "a87438"), ('3', "f8e0a0"), ('4', "6c4424"), ('k', "1c1424")),
+            [
+                "..............1.",
+                "...............1",
+                "..333..........1",
+                ".3k113.........1",
+                "11111114......1.",
+                "..33141114..11..",
+                "....11111111....",
+                "...2.....2......",
+                "..22....22......",
+            ],
+            [
+                "..333...........",
+                ".3k113..........",
+                "11111114........",
+                "..33141114......",
+                "....11111111....",
+                "..22....2..111..",
+                ".2.......2...111",
+            ]);
+
+        Wild("rabbit", With(('1', "a8744c"), ('2', "744830"), ('3', "d0a070"), ('4', "f8f0e4"), ('j', "e8869c"), ('k', "1c1424")),
+            [
+                "....33.33.......",
+                "....3j33j3......",
+                "....3j13j1......",
+                ".....1111.......",
+                "...3311111......",
+                "..31k111111.....",
+                "..j111111133....",
+                "...4411111113...",
+                "....44111111144.",
+                "....44111112244.",
+                "....33.2222224..",
+                "...333...3333...",
+            ],
+            [
+                "........3.......",
+                ".......3j3.33...",
+                ".......3j13j1...",
+                "...333..1j11....",
+                "..31k113111.....",
+                "..j11111111333..",
+                "...441111111113.",
+                "....41111111124.",
+                "....3.2222221144",
+                "...33.......2214",
+                "..33.........33.",
+                "................",
+                "................",
+            ]);
+    }
+
+    private static void Travellers()
+    {
+        SilkTurban();
+        ExoticDecor();
+        Wildlife();
     }
 }

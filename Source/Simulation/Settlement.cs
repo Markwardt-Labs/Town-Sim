@@ -64,6 +64,7 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
             "tamsin" => Here("bram") && world.Total("bars") >= 3,
             "wren" => Here("hazel") && world.Total("animal_goods") >= 5,
             "orrin" => Here("bram") && world.Total("depth") >= 8,
+            "samira" => world.Cleared.Contains("dunegate"),
             _ => false,
         };
     }

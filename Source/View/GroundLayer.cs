@@ -115,7 +115,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
                     }
                 }
 
-                if (map.ObjectAt(cell) is { } found && (found.Kind is ObjectKind.LadderDown or ObjectKind.DigSpot || found.Item is "path_stone" or "red_rug"))
+                if (map.ObjectAt(cell) is { } found && (found.Kind is ObjectKind.LadderDown or ObjectKind.DigSpot || found.Item is "path_stone" or "red_rug" or "silk_rug"))
                 {
                     Tile(found.Item, cell, Colors.White);
                 }

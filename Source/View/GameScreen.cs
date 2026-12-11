@@ -60,6 +60,11 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             session.Send(new PlayerCommand { Kind = CommandKind.EndTalk });
             menu.Open(MenuPage.Errand, villager);
         };
+        dialogue.Expedition = villager =>
+        {
+            session.Send(new PlayerCommand { Kind = CommandKind.EndTalk });
+            menu.Open(MenuPage.Expedition, villager);
+        };
         services.Sounds.Attach(this);
     }
 
@@ -454,7 +459,8 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
     private string Machine(MapObject machine)
     {
         string name = services.Catalog.Items[machine.Item].Name.ToLowerInvariant();
-        return machine.Making is null ? $"Load the {name}" : machine.Age <= 0 ? $"Collect from the {name}" : $"Check the {name}";
+        bool takes = services.Catalog.Machines.Any(recipe => recipe.Machine == machine.Item && recipe.Input is not null);
+        return machine.Making is null ? $"{(takes ? "Load" : "Check")} the {name}" : machine.Age <= 0 ? $"Collect from the {name}" : $"Check the {name}";
     }
 
     private string Prompt(GameState state, MapState map, Cell cell)

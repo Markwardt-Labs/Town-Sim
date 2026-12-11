@@ -93,6 +93,7 @@ internal sealed class MapGenerator : IMapGenerator
         ["tamsin"] = new(27, 9),
         ["wren"] = new(4, 18),
         ["orrin"] = new(53, 28),
+        ["samira"] = new(47, 14),
     };
 
     /// <inheritdoc />

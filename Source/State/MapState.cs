@@ -102,7 +102,7 @@ internal sealed class MapState
         => found.Kind switch
         {
             ObjectKind.Weed or ObjectKind.Forage or ObjectKind.Sapling or ObjectKind.LadderDown or ObjectKind.DigSpot => false,
-            ObjectKind.Placed => found.Item is not ("path_stone" or "torch" or "red_rug"),
+            ObjectKind.Placed => found.Item is not ("path_stone" or "torch" or "red_rug" or "silk_rug"),
             ObjectKind.Scenery => found.Item != "desert_bones",
             _ => true,
         };

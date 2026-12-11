@@ -45,6 +45,30 @@ internal static class InventoryExtensions
             return true;
         }
 
+        /// <summary>Gathers like stacks together, then puts the slots from one onward in order of kind and name with the gaps last.</summary>
+        /// <param name="items">Every item by identifier.</param>
+        /// <param name="from">The first slot to put in order; those before it keep their places.</param>
+        public void Tidy(IReadOnlyDictionary<string, ItemInfo> items, int from)
+        {
+            for (int index = slots.Count - 1; index > 0; index--)
+            {
+                if (slots[index] is { } stack && items[stack.Item].Stacks && slots.Take(index).FirstOrDefault(slot => slot?.Item == stack.Item) is { } first)
+                {
+                    first.Count += stack.Count;
+                    slots[index] = null;
+                }
+            }
+
+            List<ItemStack> ordered = [.. slots.Skip(from).OfType<ItemStack>()
+                .OrderBy(stack => items[stack.Item].Kind)
+                .ThenBy(stack => items[stack.Item].Name, StringComparer.Ordinal)];
+
+            for (int index = from; index < slots.Count; index++)
+            {
+                slots[index] = index - from < ordered.Count ? ordered[index - from] : null;
+            }
+        }
+
         /// <summary>Removes items, from the last slots first.</summary>
         /// <param name="item">The item.</param>
         /// <param name="count">How many.</param>

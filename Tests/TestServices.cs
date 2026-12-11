@@ -26,14 +26,15 @@ internal sealed class TestServices
         Actions = new Actions(Generator, Combat, Fishing, Settlement, Social, Skills, Ranch, Machines, Orchard, Festivals, Quarry, Bombs, Giants, Pets, Critters, Archery, Family, Pages);
         Villagers = new VillagerLife(Pathfinder, Actions);
         Orders = new Orders(Social);
+        Expeditions = new Expeditions();
         Farmhands = new Farmhands();
-        Days = new DayCycle(Settlement, Combat, Villagers, Actions, Ranch, Machines, Orchard, Festivals, Giants, Merchant, Pets, Family, Orders, Farmhands);
+        Days = new DayCycle(Settlement, Combat, Villagers, Actions, Ranch, Machines, Orchard, Festivals, Giants, Merchant, Pets, Family, Orders, Farmhands, Expeditions);
         Director = new DirectorActions(Settlement, Combat, Festivals, Merchant);
         Upgrade = new WorldUpgrade(Catalog, Generator);
         Scripted = new ScriptedStoryteller(Director);
         Digest = new WorldDigest(Settlement, Errands);
         Wire = new Wire(Json);
-        Simulations = new ISimulation.Factory(Catalog, Generator, Movement, Actions, Combat, Fishing, Settlement, Social, Economy, Villagers, Days, Ranch, Museum, Festivals, Upgrade, Bombs, Achievements, Pets, Critters, Archery, Shrine, Skills, Errands, Orders);
+        Simulations = new ISimulation.Factory(Catalog, Generator, Movement, Actions, Combat, Fishing, Settlement, Social, Economy, Villagers, Days, Ranch, Museum, Festivals, Upgrade, Bombs, Achievements, Pets, Critters, Archery, Shrine, Skills, Errands, Orders, Expeditions);
     }
 
     /// <summary>Gets the content.</summary>
@@ -44,6 +45,9 @@ internal sealed class TestServices
 
     /// <summary>Gets the settlement orders.</summary>
     public Orders Orders { get; }
+
+    /// <summary>Gets the trade runs.</summary>
+    public Expeditions Expeditions { get; }
 
     /// <summary>Gets the map builder.</summary>
     public MapGenerator Generator { get; } = new();

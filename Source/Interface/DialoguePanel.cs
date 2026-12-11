@@ -154,6 +154,12 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
             {
                 choices.AddChild(services.Ui.Button("Browse wares", () => Shop?.Invoke(talk.Villager)));
             }
+
+            // The caravan master is the one to see about sending goods abroad.
+            if (talk.Villager == "samira")
+            {
+                choices.AddChild(services.Ui.Button("Trade runs", () => Expedition?.Invoke(talk.Villager)));
+            }
         }
 
         services.Ui.Navigate(this, Pad);
@@ -170,6 +176,9 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
 
     /// <summary>Gets or sets what opens a villager's errand.</summary>
     public Action<string>? Errand { get; set; }
+
+    /// <summary>Gets or sets what opens the trade runs.</summary>
+    public Action<string>? Expedition { get; set; }
 
     /// <summary>Picks an offered answer by its number.</summary>
     /// <param name="number">The number, from 0.</param>

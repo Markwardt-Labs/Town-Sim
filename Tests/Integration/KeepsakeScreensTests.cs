@@ -90,7 +90,7 @@ internal sealed class KeepsakeScreensTests(Node testScene) : TestClass(testScene
     {
         menu.Open(MenuPage.Journal);
         Refresh();
-        menu.Words().ShouldContain("Errands 0/12");
+        menu.Words().ShouldContain("Errands 0/13");
         menu.Words().ShouldContain("A neighbor at 4 hearts will trust you with one.");
 
         player.Relationship("rowan").Points = 1000;
@@ -100,7 +100,7 @@ internal sealed class KeepsakeScreensTests(Node testScene) : TestClass(testScene
 
         player.Errands.UnionWith(screens.Catalog.Errands.Select(errand => errand.Villager));
         Refresh();
-        menu.Words().ShouldContain("Errands 12/12");
+        menu.Words().ShouldContain("Errands 13/13");
         menu.Words().ShouldNotContain("A neighbor at 4 hearts");
         menu.Words().ShouldNotContain("A Proper Frame");
     }

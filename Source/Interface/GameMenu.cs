@@ -151,6 +151,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         {
             MenuPage.Shop => villager == "merchant" ? "Travelling merchant" : villager == "caravan" ? "Caravan stall" : services.Catalog.Villager(villager)!.Name + "'s wares",
             MenuPage.Board => "Requests",
+            MenuPage.Expedition => "Trade runs",
             MenuPage.Pause => "Paused",
             MenuPage.Errand => services.Catalog.Villager(villager)!.Name + "'s errand",
             _ => Page.ToString(),
@@ -194,6 +195,9 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             case MenuPage.Chest:
                 Chest(page, state, self);
                 break;
+            case MenuPage.Expedition:
+                Expeditions(page, state);
+                break;
             case MenuPage.Pause:
                 Pause(page, status);
                 break;
@@ -219,6 +223,13 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         now.Append('|').Append(self.Hat).Append('|').Append(self.Errands.Count);
         now.Append('|').Append(self.Tackle).Append('|').Append(self.Look).Append('|').Append(self.Map == "home").Append('|').Append(world.Children.Count).Append('|').Append(world.Pages);
         now.Append('|').Append(self.Boots).Append('|').Append(world.Fish.Count).Append('|').Append(world.Order?.Id).Append(world.Order?.Given);
+        now.Append('|').Append(world.Expedition?.Route);
+
+        // The wagons are loaded from everyone's packs, so what the others carry matters here.
+        if (Page == MenuPage.Expedition)
+        {
+            now.Append('|').AppendJoin(',', state.Players.Values.Where(player => player.Connected).SelectMany(player => player.Inventory).Select(slot => slot is null ? "" : slot.Item + slot.Count));
+        }
 
         // The map follows everyone as they walk.
         if (Page == MenuPage.Map)
@@ -387,6 +398,14 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             wardrobe.AddChild(services.Ui.Button("Change look", () => send(new PlayerCommand { Kind = CommandKind.Dress, Number = (self.Look + 1) % 8 })));
         }
 
+        // Sorting moves things about, so anything picked up is put down first.
+        Button sort = services.Ui.Button("Sort pack (hotbar stays)", () =>
+        {
+            picked = -1;
+            send(new PlayerCommand { Kind = CommandKind.Sort });
+        });
+        sort.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+
         Grid(page, self.Inventory, slot =>
         {
             if (picked >= 0 && picked != slot)
@@ -399,6 +418,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
                 picked = picked == slot || self.Inventory[slot] is null ? -1 : slot;
             }
         });
+        page.AddChild(sort);
 
         if (picked >= 0 && self.Inventory[picked] is { } stack)
         {
@@ -909,6 +929,26 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         }
     }
 
+    private void Expeditions(VBoxContainer page, GameState state)
+    {
+        if (state.World.Expedition is { } run)
+        {
+            string away = services.Catalog.Routes.FirstOrDefault(route => route.Id == run.Route)?.Name ?? "the road";
+            Note(page, $"The wagons are out on {away}, and are expected back {state.World.Date(run.Back)}.", 8);
+            return;
+        }
+
+        Note(page, "Goods come from the packs of everyone playing. One run can be out at a time.");
+
+        foreach (RouteInfo route in services.Catalog.Routes)
+        {
+            HBoxContainer row = Entry(page, "item_" + route.Needs.Keys.First(), $"{char.ToUpperInvariant(route.Name[0])}{route.Name[1..]}: {route.Text}\n{Costs(route.Needs)} for {route.Pay}g, {route.Days} days.");
+            Button load = services.Ui.Button("Send", () => send(new PlayerCommand { Kind = CommandKind.Expedition, Text = route.Id }));
+            load.Disabled = route.Needs.Any(need => state.Players.Values.Where(player => player.Connected).Sum(player => player.Inventory.CountOf(need.Key)) < need.Value);
+            row.AddChild(load);
+        }
+    }
+
     private void Mail(VBoxContainer page, GameState state)
     {
         foreach (Letter letter in Enumerable.Reverse(state.World.Letters))
@@ -930,6 +970,10 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         Grid(page, contents, slot => send(new PlayerCommand { Kind = CommandKind.ChestTake, X = chest.X, Y = chest.Y, Number = slot }));
         Note(page, "Your pack (click to store)", 8);
         Grid(page, self.Inventory, slot => send(new PlayerCommand { Kind = CommandKind.ChestPut, X = chest.X, Y = chest.Y, Number = slot }));
+        HBoxContainer tidying = services.Ui.Row();
+        tidying.AddChild(services.Ui.Button("Add to stacks", () => send(new PlayerCommand { Kind = CommandKind.ChestStack, X = chest.X, Y = chest.Y })));
+        tidying.AddChild(services.Ui.Button("Sort chest", () => send(new PlayerCommand { Kind = CommandKind.Sort, X = chest.X, Y = chest.Y, Number = 1 })));
+        page.AddChild(tidying);
     }
 
     private void Pause(VBoxContainer page, string status)

@@ -20,6 +20,8 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
     private readonly Dictionary<int, Sprite2D> bombs = [];
     private readonly Dictionary<int, Sprite2D> critters = [];
     private readonly Dictionary<int, Sprite2D> arrows = [];
+    private readonly Wildlife wildlife = new(art);
+    private readonly Node2D wild = new() { YSortEnabled = true, Name = "Wildlife" };
     private Sprite2D? idleHorse;
     private readonly List<PointLight2D> lamps = [];
     private GroundLayer ground = null!;
@@ -50,6 +52,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
         AddChild(ground);
         AddChild(cursor);
         AddChild(sorted);
+        sorted.AddChild(wild);
         AddChild(light);
         AddChild(camera);
         camera.MakeCurrent();
@@ -154,13 +157,14 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
         DrawCritters(state);
         DrawArrows(state);
         DrawExtras(state, map);
+        wildlife.Step(wild, state, map, delta);
         Frame(map, self);
         Shade(state, map);
     }
 
     private void Clear()
     {
-        foreach (Node child in sorted.GetChildren())
+        foreach (Node child in sorted.GetChildren().Where(child => child != wild))
         {
             child.QueueFree();
         }
@@ -176,6 +180,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
         bombs.Clear();
         critters.Clear();
         arrows.Clear();
+        wildlife.Clear();
         idleHorse = null;
         decorations.Clear();
         lamps.Clear();
@@ -223,7 +228,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
                 Sprite2D node = Standing(name, feet);
                 objects[index] = (name, node);
 
-                if (name is "torch" or "campfire" or "fireplace" or "lantern_post" or "lamp_post" or "floor_lamp" or "jack_o_lantern")
+                if (name is "torch" or "campfire" or "fireplace" or "lantern_post" or "lamp_post" or "floor_lamp" or "brass_lamp" or "jack_o_lantern")
                 {
                     PointLight2D lamp = new() { Texture = glow, Position = new Vector2(0, -10), Energy = 0 };
                     node.AddChild(lamp);
@@ -255,7 +260,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
             ObjectKind.LadderDown or ObjectKind.DigSpot => null,
             ObjectKind.GiantCrop => found.Health > 0 ? "giant_" + found.Item : null,
             ObjectKind.FruitTree => found.Age < catalog.Fruits[found.Item].Days ? "fruit_sapling" : found.Fruit > 0 ? "tree_" + found.Item : "tree_fruit",
-            ObjectKind.Placed when found.Item is "path_stone" or "red_rug" => null,
+            ObjectKind.Placed when found.Item is "path_stone" or "red_rug" or "silk_rug" => null,
             _ => found.Item,
         };
 

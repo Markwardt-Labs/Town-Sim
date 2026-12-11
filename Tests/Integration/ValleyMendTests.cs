@@ -1,0 +1,75 @@
+namespace Markwardt.TownSim;
+
+/// <summary>Tests of mends to what is shown out in the valley.</summary>
+internal sealed class ValleyMendTests(Node testScene) : TestClass(testScene)
+{
+    private ScreenServices screens = null!;
+
+    /// <summary>Loads the art.</summary>
+    /// <returns>A task for the loading.</returns>
+    [SetupAll]
+    public async Task Load()
+        => screens = await TestScreens.Load();
+
+    /// <summary>Animals all chased off at once come back one at a time, not all together.</summary>
+    [Test]
+    public void ChasedAnimalsDriftBack()
+    {
+        TestGame game = new(7, "Ada", "Bo", "Cy", "Di", "Ed");
+        List<PlayerState> players = [.. game.Context.Active];
+
+        // Everyone waits in a corner until the animals are out.
+        foreach (PlayerState player in players)
+        {
+            game.Stand(player, new Cell(1, 1), "home");
+        }
+
+        Node2D layer = new();
+        TestScene.AddChild(layer);
+        Wildlife wildlife = new(screens.Art);
+        game.State.Minutes = 12 * 60;
+        wildlife.Step(layer, game.State, game.Farm, 0.1f);
+        List<Sprite2D> animals = [.. layer.GetChildren().OfType<Sprite2D>()];
+        animals.Count.ShouldBe(players.Count);
+
+        for (int index = 0; index < animals.Count; index++)
+        {
+            players[index].Map = "settlement";
+            players[index].X = animals[index].Position.X / 16;
+            players[index].Y = animals[index].Position.Y / 16;
+        }
+
+        for (int step = 0; step < 65; step++)
+        {
+            wildlife.Step(layer, game.State, game.Farm, 0.1f);
+        }
+
+        wildlife.Count.ShouldBeLessThanOrEqualTo(1);
+        layer.QueueFree();
+    }
+
+    /// <summary>A machine that takes nothing is not offered for loading.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task ABeeHouseIsNotLoaded()
+    {
+        TestGame game = new();
+        PlayerState player = game.Player;
+        game.Clear(game.Farm, new Cell(10, 30));
+        game.Stand(player, new Cell(10, 30));
+        player.Facing = Direction.Right;
+        game.Farm.Objects[game.Farm.Index(new Cell(11, 30))] = new MapObject { Kind = ObjectKind.Placed, Item = "bee_house", Health = 1 };
+        FakeSession session = new() { State = game.State, PlayerId = player.Id, IsHost = true };
+        GameScreen screen = new(screens, session, false);
+        TestScene.AddChild(screen);
+        screen.SetProcess(false);
+        await TestScene.Frames();
+
+        screen._Process(0.05);
+        string shown = string.Join('\n', screen.Words());
+        screen.QueueFree();
+        await TestScene.Frames();
+
+        shown.ShouldContain("E: Check the bee house");
+    }
+}

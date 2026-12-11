@@ -27,7 +27,7 @@ internal sealed class CatalogTests(Node testScene) : TestClass(testScene)
         catalog.Recipes.Where(recipe => recipe.Teacher is not null).ShouldAllBe(recipe => catalog.Villager(recipe.Teacher!) != null);
         catalog.Obstacles.ShouldAllBe(obstacle => catalog.Villager(obstacle.Helper) != null);
         catalog.Projects.Where(project => project.Requires is not null).ShouldAllBe(project => catalog.Projects.Any(other => other.Id == project.Requires));
-        catalog.Villagers.Count.ShouldBe(12);
+        catalog.Villagers.Count.ShouldBe(13);
         catalog.Villager("nobody").ShouldBeNull();
     }
 

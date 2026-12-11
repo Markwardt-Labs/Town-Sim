@@ -98,4 +98,13 @@ internal enum CommandKind
 
     /// <summary>Bring what is carried toward the settlement order.</summary>
     GiveOrder,
+
+    /// <summary>Send a trade run along the route named in the text.</summary>
+    Expedition,
+
+    /// <summary>Gather like stacks together and put the pack below the hotbar in order.</summary>
+    Sort,
+
+    /// <summary>Put into the chest at X, Y whatever carried it already holds some of.</summary>
+    ChestStack,
 }

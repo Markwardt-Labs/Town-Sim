@@ -69,6 +69,9 @@ internal interface ICatalog
     /// <summary>Gets what the caravan stall in the dunes sells.</summary>
     IReadOnlyList<ShopItem> Caravan { get; }
 
+    /// <summary>Gets the ways a trade run can go.</summary>
+    IReadOnlyList<RouteInfo> Routes { get; }
+
     /// <summary>Finds a villager.</summary>
     /// <param name="id">The identifier.</param>
     /// <returns>The villager, or null.</returns>
@@ -368,6 +371,9 @@ internal sealed class Catalog : ICatalog
         Add("bookshelf", "Bookshelf", ItemKind.Placeable, 50);
         Add("floor_lamp", "Floor Lamp", ItemKind.Placeable, 35);
         Add("red_rug", "Red Rug", ItemKind.Placeable, 20);
+        Add("silk_rug", "Silk Rug", ItemKind.Placeable, 120);
+        Add("brass_lamp", "Brass Lamp", ItemKind.Placeable, 120);
+        Add("carved_screen", "Carved Screen", ItemKind.Placeable, 160);
         Add("potted_fern", "Potted Fern", ItemKind.Placeable, 18);
         Add("easel", "Painting on an Easel", ItemKind.Placeable, 80);
         Add("grandfather_clock", "Grandfather Clock", ItemKind.Placeable, 180);
@@ -564,7 +570,7 @@ internal sealed class Catalog : ICatalog
             ("carpenters_cap", "Carpenter's Cap"), ("straw_hat", "Straw Hat"), ("forge_goggles", "Forge Goggles"), ("warden_hood", "Warden's Hood"), ("fishing_hat", "Fishing Hat"),
             ("flower_crown", "Flower Crown"), ("cook_toque", "Cook's Toque"), ("scholar_hat", "Scholar's Hat"), ("rancher_hat", "Rancher's Hat"), ("propeller_cap", "Propeller Cap"),
             ("ear_band", "Dog Ear Band"), ("lamp_helmet", "Lamp Helmet"), ("crown", "Valley Crown"), ("horned_helm", "Horned Helm"), ("pirate_hat", "Pirate Hat"),
-            ("bunny_ears", "Bunny Ears"), ("witch_hat", "Witch Hat"), ("party_hat", "Party Hat"), ("top_hat", "Top Hat"), ("bandana", "Bandana"), ("slime_cap", "Slime Cap"), ("bat_hood", "Bat Hood"), ("skull_mask", "Skull Mask"), ("frog_hat", "Frog Hat"), ("sun_veil", "Sun Veil"),
+            ("bunny_ears", "Bunny Ears"), ("witch_hat", "Witch Hat"), ("party_hat", "Party Hat"), ("top_hat", "Top Hat"), ("bandana", "Bandana"), ("slime_cap", "Slime Cap"), ("bat_hood", "Bat Hood"), ("skull_mask", "Skull Mask"), ("frog_hat", "Frog Hat"), ("sun_veil", "Sun Veil"), ("silk_turban", "Silk Turban"),
         ];
 
         // A hat is for wearing: it fetches nothing, so one given for a deed is never sold by mistake.
@@ -789,6 +795,7 @@ internal sealed class Catalog : ICatalog
             new() { Villager = "tamsin", Title = "Perpetual Something", Hat = "propeller_cap", Ask = "I am THIS close to a machine that does... something. Metal and sap, please!", Thanks = "It spins! I built a smaller one for your head. Do not stand in a strong wind.", Needs = Cost(("iron_bar", 2), ("gold_bar", 1), ("sap", 15)) },
             new() { Villager = "wren", Title = "A Better Kennel", Hat = "ear_band", Ask = "Rain gets into the kennel. Boards and bedding would make some very good dogs very happy.", Thanks = "Listen to those tails thump. Now you can be part of the pack.", Needs = Cost(("wood", 60), ("fiber", 30)) },
             new() { Villager = "orrin", Title = "The Old Quarry", Hat = "lamp_helmet", Ask = "I mean to reopen a seam. Dressed stone for the props, and a geode so I can read the rock.", Thanks = "She is sound. Take my old lamp, and never trust a dark ceiling.", Needs = Cost(("stone", 100), ("geode", 2)) },
+            new() { Villager = "samira", Title = "Packed for the Road", Hat = "silk_turban", Ask = "My old road kit is more moth than kit. Cloth for the awnings, cactus fruit for the water skins and chitin to patch the saddlebags?", Thanks = "Look at that. I could leave tomorrow, and I find I'm not in a hurry. Here, the sun shows no mercy to a bare head.", Needs = Cost(("cloth", 1), ("cactus_fruit", 8), ("chitin", 4)) },
         ];
         Orders =
         [
@@ -831,12 +838,13 @@ internal sealed class Catalog : ICatalog
             Goal("bugs", "Naturalist", "Net 60 insects", "bugs", 60, 800),
             Goal("guide", "Field Guide", "Net every kind of insect", "insect_kinds", Critters.Count, 3000),
             Goal("shrine", "Devoted", "Complete every offering at the shrine", "offerings", 6, 5000),
-            Goal("errands", "Trusted Friend", "Run 12 errands for neighbors", "errands", 12, 3000),
+            Goal("errands", "Trusted Friend", "Run 13 errands for neighbors", "errands", 13, 3000),
             Goal("treasure", "Treasure Hunter", "Haul up 10 sunken chests", "treasures", 10, 1000),
             Goal("confidant", "Confidant", "Hear 12 things neighbors only tell friends", "scenes", 12, 1500),
             Goal("founders", "Keeper of the Story", "Find every page of the founders' journal", "pages", 12, 3000),
             Goal("fish_kinds", "Master Angler", "Catch every kind of fish", "fish_kinds", Fish.Count - 1, 5000),
             Goal("orders", "Pillar of the Valley", "Fill 8 settlement orders", "orders", 8, 4000),
+            Goal("expeditions", "Trade Winds", "Welcome home 10 trade runs", "expeditions", 10, 3000),
             Goal("cleared", "Exterminator", "Clear 5 infested mine floors", "cleared_floors", 5, 2500),
             Goal("festivals", "Life of the Party", "Take part in festivals 12 times", "festivals", 12, 2000),
             Goal("mastery", "Old Hand", "Raise a skill to level 10", "masteries", 1, 2000),
@@ -848,6 +856,15 @@ internal sealed class Catalog : ICatalog
 
     /// <inheritdoc />
     public IReadOnlyList<OrderInfo> Orders { get; }
+
+    /// <inheritdoc />
+    public IReadOnlyList<RouteInfo> Routes { get; } =
+    [
+        new() { Id = "river_barges", Name = "the river barges", Text = "Smoked fish and syrup, down to the mill towns.", Days = 2, Needs = new Dictionary<string, int> { ["smoked_carp"] = 5, ["maple_syrup"] = 3 }, Pay = 1000, Finds = ["brass_lamp", "ancient_coin", "coffee_cup"] },
+        new() { Id = "market_round", Name = "the market round", Text = "A cartload of potatoes for the village stalls.", Days = 2, Needs = new Dictionary<string, int> { ["potato"] = 20 }, Pay = 2600, Finds = ["silk_rug", "bone_meal", "energy_tonic"] },
+        new() { Id = "salt_road", Name = "the salt road", Text = "Honey and cheese keep well, and the salt traders miss both.", Days = 3, Needs = new Dictionary<string, int> { ["honey"] = 4, ["cheese"] = 3 }, Pay = 1700, Finds = ["silk_rug", "desert_rose", "carved_screen"] },
+        new() { Id = "far_cities", Name = "the far cities", Text = "Fine goods for people who pay for fine goods.", Days = 5, Needs = new Dictionary<string, int> { ["cloth"] = 3, ["truffle_oil"] = 1, ["wine_grape"] = 3 }, Pay = 4800, Finds = ["carved_screen", "diamond", "brass_lamp"] },
+    ];
 
     /// <inheritdoc />
     public IReadOnlyDictionary<string, CropInfo> Crops { get; }
@@ -1140,6 +1157,26 @@ internal sealed class Catalog : ICatalog
             Plain = "You have a house here.",
             PlainReply = "So I do. Four walls and people who knock. Hm. I'll have to make up a new saying.",
         },
+        new()
+        {
+            Villager = "samira",
+            Hearts = 2,
+            Line = "See this ledger? Forty camels, every bale, every coin. In the back there's a column that isn't money. It's every place I saw the sun come up.",
+            Warm = "Add this valley to the column.",
+            WarmReply = "It's there. Don't look so pleased. I wrote it very small, in case I changed my mind.",
+            Plain = "Which place was the best?",
+            PlainReply = "A salt flat after rain, all sky both ways. Worth nothing at market. I'd give a bale of silk to stand in it again.",
+        },
+        new()
+        {
+            Villager = "samira",
+            Hearts = 7,
+            Line = "I tell it that the road closed and I stopped. The truth is I was glad when it closed. I was tired, and I couldn't be the one to say halt.",
+            Warm = "You're allowed to stop. And to go again.",
+            WarmReply = "Both. Nobody ever offered me both. ...You drive a generous bargain, and I mean to take it before you notice.",
+            Plain = "Do you want to go back out?",
+            PlainReply = "Some mornings, with my whole chest. Then somebody here burns breakfast and asks my advice, and the road can wait a day.",
+        },
     ];
 
     /// <inheritdoc />
@@ -1372,6 +1409,20 @@ internal sealed class Catalog : ICatalog
                 BirthSeason = Season.Winter,
                 BirthDay = 16,
                 Presents = [new("geode", 3), new("bomb", 5), new("emerald", 2)],
+            },
+            new()
+            {
+                Id = "samira", Name = "Samira", Role = "Caravan Master",
+                Personality = "Sharp, warm, well travelled, teases the people she likes, keeps exact accounts, haggles for sport and misses the open road.",
+                Backstory = "Led caravans across the dunes for twenty years until the sand buried the road. With it open again she has halted here, and is not sure for how long.",
+                Offers = "Desert coffee, roses, coconuts and cloth, and caravans sent out to trade far places.",
+                ArrivalHint = "Dig out the buried caravan road to the desert.",
+                Loved = ["desert_rose", "sunfruit", "coffee_cup"], Liked = ["cactus_fruit", "cactus_salad", "coconut", "coffee", "cloth", "maple_syrup", "honey", "silver_ring", "ancient_coin", "old_compass", "sunfruit_tart"], Disliked = ["old_boot", "slime_gel", "seaweed"],
+                Stock = [Sells("coffee_cup", 320), Sells("coconut", 140), Sells("desert_rose", 280), Sells("cloth", 750)],
+                Lines = ["I've counted your parsnips. Professionally. You're welcome.", "The wind's from the south. Somewhere down there a camel is complaining.", "Never buy the first price. Except mine. Mine is lovely.", "Sit still long enough and you start naming the hills. Dreadful habit."],
+                BirthSeason = Season.Summer,
+                BirthDay = 12,
+                Presents = [new("coffee_cup", 3), new("sunfruit_seeds", 6), new("diamond", 1)],
             },
         ];
 }

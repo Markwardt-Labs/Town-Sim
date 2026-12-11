@@ -63,7 +63,7 @@ internal sealed class WorldUpgradeTests(Node testScene) : TestClass(testScene)
         simulation.Step(0.1f);
 
         state.Maps.ShouldContainKey("coast");
-        state.Villagers.Count.ShouldBe(12);
+        state.Villagers.Count.ShouldBe(13);
     }
 
     /// <summary>A state with no settlement is left alone.</summary>

@@ -41,4 +41,7 @@ internal enum MenuPage
 
     /// <summary>A villager's errand.</summary>
     Errand,
+
+    /// <summary>The routes a trade run can take.</summary>
+    Expedition,
 }

@@ -82,6 +82,10 @@ Pets walk with the same `Movement` as players. One following a player is set dow
 
 At most one is open, kept in `WorldFacts.Order` as which it is, how much has come and its last day, with the words and rewards in the catalog. `Orders` closes and posts them at the day turn, after arrivals, so a neighbor who moved in that morning counts. A lapsed order pays for what was brought, so that helping is never a loss.
 
+## Trade runs
+
+`WorldFacts.Expedition` holds the one run that is away, as its route and the day it is due. `Expeditions` brings it home at the day turn. The goods are taken when it leaves and the money is fixed by the route, without the market's bonus, so a route's price can be set against what its goods cost.
+
 ## Harvest golems
 
 `Farmhands` runs at the day turn after growth, watering and the giant crop roll, so a ripe patch still has its chance to become one. A golem's basket is the same `Contents` a chest has, and is opened and emptied through the chest commands.
@@ -96,4 +100,4 @@ Players share the purse, so what would otherwise pay out again for no work is li
 
 ## Shared costs
 
-Projects and obstacles take materials from every connected player's pack, the one asking first, and gold from the shared money. Nothing is taken unless everything can be paid.
+Projects, obstacles and trade runs take materials from every connected player's pack, the one asking first, and gold from the shared money. Nothing is taken unless everything can be paid.

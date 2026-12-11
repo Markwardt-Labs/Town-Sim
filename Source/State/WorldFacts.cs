@@ -93,6 +93,9 @@ internal sealed class WorldFacts
     /// <summary>Gets or sets the settlement order pinned up, or null.</summary>
     public OrderState? Order { get; set; }
 
+    /// <summary>Gets or sets the trade run that is away, or null.</summary>
+    public ExpeditionState? Expedition { get; set; }
+
     /// <summary>Gets or sets the shrine's boons that have been won.</summary>
     public HashSet<string> Boons { get; set; } = [];
 

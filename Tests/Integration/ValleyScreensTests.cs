@@ -296,5 +296,5 @@ internal sealed class ValleyScreensTests(Node testScene) : TestClass(testScene)
     }
 
     private int Sprites()
-        => screen.All<Sprite2D>().Count(sprite => sprite.IsVisibleInTree());
+        => screen.All<Sprite2D>().Count(sprite => sprite.IsVisibleInTree() && sprite.GetParent().Name != "Wildlife");
 }

@@ -61,6 +61,10 @@ The hoe, watering can, axe, pickaxe and war hammer use energy. Restore energy an
 - Three great fish bite very seldom and fight hard, never two at a time: Old Ironjaw (the river in winter), the Emperor Koi (the marsh in summer) and the Tidewarden (the coast in fall), besides the Moonfin of the ruins. The journal lists where and when every fish bites, naming those anyone has landed.
 - Finn sells tackle, one piece fitted to your rod at a time from the pack: a spinner (600g, fish bite sooner), a cork bobber (800g, fish fight less) or a treasure hook (1500g, sunken chests three times as often). It does not wear out.
 
+## Wildlife
+
+Birds and rabbits on the farm and in the forest, frogs by the river and marsh, gulls on the coast and lizards in the dry places go about their business and make off when you walk up. Birds roost after dark, and frogs and lizards sleep through winter. They are only to look at.
+
 ## Insects
 
 Swing a bug net (Marigold sells it) at an insect to catch it. Walking close sends it flying, so swing from a step away. Which of the 16 kinds are out depends on the season, hour and area, and rain or storms keep them away outside the mine. Each area (the whole mine counting as one) gives at most 10 catches a day, and nobody is sold a second net or bow. The journal's field guide shows where and when each is found, naming those you have caught. Netting raises Foraging, and insects can be sold or given as gifts.
@@ -191,11 +195,15 @@ The journal keeps count of monsters seen off, by anyone. A full tally brings a p
 | Scorpion | 20 | Ruby ring |
 | Sand serpent | 20 | Diamond ring |
 
+## Packs and chests
+
+**Sort pack** on the pack page joins like stacks and orders everything below the hotbar, which stays as you left it. A chest (or a golem's basket) has **Add to stacks**, which puts in whatever you carry that it already holds some of, and **Sort chest**.
+
 ## Crafting and upgrades
 
 Press R to craft. Bread, salad, other food and potions need a campfire or fireplace nearby (one stands beside your tent). Metal bars need a furnace nearby, and the bench, sprinkler, scarecrow, furnace, machines, great sprinkler, auto petter, rings and decorations (flower pot, flower bed, hay bale, garden gnome, lamp post, bird bath, signpost) need a workbench. Villagers teach further recipes. A lamp post lights up at night.
 
-There are 12 pieces of furniture to buy from villagers and place indoors or out: armchair, dining table, bookshelf, floor lamp, red rug, potted fern, painting on an easel, grandfather clock, piano, aquarium, globe and banner. The floor lamp lights up at night and the rug can be walked over.
+There are 12 pieces of furniture to buy from villagers and place indoors or out: armchair, dining table, bookshelf, floor lamp, red rug, potted fern, painting on an easel, grandfather clock, piano, aquarium, globe and banner. The floor lamp lights up at night and the rug can be walked over. Trade runs bring home three rarer pieces: a silk rug, a brass lamp and a carved screen.
 
 Once 12 or more planted crops stand unguarded, crows may eat one overnight. A scarecrow protects everything within four tiles.
 
@@ -228,7 +236,7 @@ Elowen teaches how to make homing charms (two from 8 fiber, 4 sap and 1 copper b
 
 Wear a hat from the pack and take it off there. It is worn alongside a ring, and everyone sees it. Hats cannot be sold or given as gifts.
 
-- Villagers' errands give 12, and running all of them adds the valley crown.
+- Villagers' errands give 13, and running all of them adds the valley crown.
 - Felling a cave wyrm gives a horned helm to everyone on its floor who has none.
 - A sunken chest can hold a pirate hat.
 - Juniper sells a party hat, and the travelling merchant sometimes has a top hat or a bandana.
@@ -255,6 +263,7 @@ A villager is noticed on the first morning after their condition is met and move
 | Tamsin, tinker | Summer 26 | Bram lives here and 3 metal bars have been smelted | Machines, copper bars, coal, grandfather clocks |
 | Wren, kennel keeper | Fall 11 | Hazel lives here and 5 animal goods have been collected | A dog and a cat, hay and hay bales, signposts, health potions, borscht |
 | Orrin, stonemason | Winter 16 | Bram lives here and floor 8 of the mine has been reached | The highlands, geode cracking and geodes, stone, iron ore, stone paths, bombs, banners, kale soup and grilled char |
+| Samira, caravan master | Summer 12 | The buried caravan road to the desert has been cleared | Cups of coffee, desert roses, coconuts, cloth and trade runs |
 
 At 2 and at 7 hearts a villager has something to tell you that they only tell friends, the next time you talk. Of the two answers offered, one means more to them than the other; typing something else just carries on the talk. The journal counts what each has told you.
 
@@ -262,7 +271,7 @@ Talk to a villager to chat, ask what they need, or type anything. **Browse wares
 
 ## Errands
 
-At 4 hearts a villager trusts you with one errand. Talk to them and choose **Errand** to see what they want and hand it over from your pack. It pays 300g to the shared money, a heart of friendship and their hat. Each player runs their own, listed in the journal, and one who has run all 12 is given the valley crown.
+At 4 hearts a villager trusts you with one errand. Talk to them and choose **Errand** to see what they want and hand it over from your pack. It pays 300g to the shared money, a heart of friendship and their hat. Each player runs their own, listed in the journal, and one who has run all 13 is given the valley crown, unless they have it already.
 
 ## Obstacles
 
@@ -339,9 +348,20 @@ With Cassius here, his shop takes gems and relics for the settlement's collectio
 
 Once two villagers live here, the first day of a week (the 8th, 15th and so on) may bring a settlement order to the board: a great deal of one thing, wanted by one neighbor within seven days. It is shared. Anyone can bring part of it from the board, and when it is full the settlement is paid well, everyone playing warms to whoever asked, and a prize comes by mail: a fountain, a weathervane or a founder's statue, in turn. These decorations are not sold anywhere, and interacting with a placed weathervane tells tomorrow's weather. If the week runs out, what was brought is still paid for at its ordinary price.
 
+## Trade runs
+
+Once Samira lives here, talk to them and choose **Trade runs** to send the wagons abroad. The goods come from the packs of everyone playing, and one run is out at a time. On the morning it returns, the money goes to the shared purse and a letter brings one thing found on the way.
+
+| Route | Load | Pays | Days | May bring back |
+| --- | --- | --- | --- | --- |
+| River barges | 5 smoked carp, 3 maple syrup | 1000g | 2 | Brass lamp, ancient coin, cup of coffee |
+| Market round | 20 potatoes | 2600g | 2 | Silk rug, bone meal, energy tonic |
+| Salt road | 4 honey, 3 cheese | 1700g | 3 | Silk rug, desert rose, carved screen |
+| Far cities | 3 cloth, 1 truffle oil, 3 wine grapes | 4800g | 5 | Carved screen, diamond, brass lamp |
+
 ## Achievements
 
-The settlement has 30 achievements for harvests, fishing, foraging, monsters, mine depth, the cave wyrm, machine goods, animal goods, fruit, requests, sales, giant crops, geodes, petting, insects, the shrine, errands, sunken chests, secrets heard, the founders' journal, every kind of fish, settlement orders, crawling floors cleared, festivals and skill mastery. Each pays 300g to 5000g once. The journal lists them with their progress.
+The settlement has 31 achievements for harvests, fishing, foraging, monsters, mine depth, the cave wyrm, machine goods, animal goods, fruit, requests, sales, giant crops, geodes, petting, insects, the shrine, errands, sunken chests, secrets heard, the founders' journal, every kind of fish, settlement orders, crawling floors cleared, festivals, skill mastery and trade runs. Each pays 300g to 5000g once. The journal lists them with their progress.
 
 ## Festivals
 

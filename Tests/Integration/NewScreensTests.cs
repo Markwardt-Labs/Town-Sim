@@ -254,7 +254,7 @@ internal sealed class NewScreensTests(Node testScene) : TestClass(testScene)
 
     // The sprites cut out of the sheet by region: the horse that waits and the bombs among them.
     private int Sheets(GameScreen screen)
-        => screen.All<Sprite2D>().Count(sprite => sprite.RegionEnabled && sprite.IsVisibleInTree());
+        => screen.All<Sprite2D>().Count(sprite => sprite.RegionEnabled && sprite.IsVisibleInTree() && sprite.GetParent().Name != "Wildlife");
 
     private void Refresh()
         => menu.Refresh(game.State, player, "A test status.");

@@ -68,6 +68,7 @@ internal sealed class VillagerLife(IPathfinder pathfinder, IActions actions) : I
                 "tamsin" => ("work", "market", "well"),
                 "wren" => ("ranch", "farm", "forest_edge"),
                 "orrin" => ("mine_entrance", "work", "plaza"),
+                "samira" => ("market", "work", "river_path"),
                 _ => ("board", "work", "ruins_gate"),
             };
 

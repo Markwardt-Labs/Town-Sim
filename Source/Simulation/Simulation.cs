@@ -53,7 +53,7 @@ internal interface ISimulation
     internal sealed class Factory(ICatalog catalog, IMapGenerator generator, IMovement movement, IActions actions, ICombat combat, IFishing fishing,
         ISettlement settlement, ISocial social, IEconomy economy, IVillagerLife villagers, IDayCycle days,
         IRanch ranch, IMuseum museum, IFestivals festivals, IWorldUpgrade upgrade, IBombs bombs, IAchievements achievements, IPets pets,
-        ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands, IOrders orders) : IFactory
+        ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands, IOrders orders, IExpeditions expeditions) : IFactory
     {
         /// <inheritdoc />
         public GameState NewWorld(int seed)
@@ -117,7 +117,7 @@ internal interface ISimulation
                 villagers.Plan(context);
             }
 
-            return new Simulation(context, movement, actions, combat, fishing, settlement, social, economy, villagers, days, ranch, museum, festivals, bombs, achievements, pets, critters, archery, shrine, skills, errands, orders);
+            return new Simulation(context, movement, actions, combat, fishing, settlement, social, economy, villagers, days, ranch, museum, festivals, bombs, achievements, pets, critters, archery, shrine, skills, errands, orders, expeditions);
         }
     }
 }
@@ -126,7 +126,7 @@ internal interface ISimulation
 internal sealed class Simulation(ISimContext context, IMovement movement, IActions actions, ICombat combat, IFishing fishing,
     ISettlement settlement, ISocial social, IEconomy economy, IVillagerLife villagers, IDayCycle days,
     IRanch ranch, IMuseum museum, IFestivals festivals, IBombs bombs, IAchievements achievements, IPets pets,
-    ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands, IOrders orders) : ISimulation
+    ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands, IOrders orders, IExpeditions expeditions) : ISimulation
 {
     private readonly Dictionary<string, (float X, float Y)> headings = [];
     private readonly HashSet<string> knocked = [];
@@ -315,6 +315,20 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
                 break;
             case CommandKind.Trash when Slot(command.Number) && actor.Inventory[command.Number] is { } waste && context.Catalog.Items[waste.Item].Stacks:
                 actor.Inventory[command.Number] = null;
+                break;
+            case CommandKind.Sort when command.Number == 0:
+                actor.Inventory.Tidy(context.Catalog.Items, 12);
+                break;
+            case CommandKind.Sort when command.Number == 1 && ChestWithinReach(actor, command.Cell) is { } untidy:
+                untidy.Tidy(context.Catalog.Items, 0);
+                context.Touch(context.State.Maps[actor.Map], command.Cell);
+                break;
+            case CommandKind.ChestStack when ChestWithinReach(actor, command.Cell) is { } store:
+                Stow(actor, store);
+                context.Touch(context.State.Maps[actor.Map], command.Cell);
+                break;
+            case CommandKind.Expedition:
+                expeditions.Send(context, actor, command.Text);
                 break;
             case CommandKind.Mount:
                 Mount(actor);
@@ -776,11 +790,24 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
         }
     }
 
+    private List<ItemStack?>? ChestWithinReach(PlayerState actor, Cell cell)
+        => MathF.Abs(cell.X - actor.X) <= 3 && MathF.Abs(cell.Y - actor.Y) <= 3 ? context.State.Maps[actor.Map].ObjectAt(cell)?.Contents : null;
+
+    // Only what the chest already holds some of goes in, so a stack always has somewhere to join.
+    private void Stow(PlayerState actor, List<ItemStack?> contents)
+    {
+        for (int slot = 0; slot < actor.Inventory.Count; slot++)
+        {
+            if (actor.Inventory[slot] is { } stack && context.Catalog.Items[stack.Item] is { Stacks: true } info && contents.CountOf(stack.Item) > 0 && contents.Add(info, stack.Count))
+            {
+                actor.Inventory[slot] = null;
+            }
+        }
+    }
+
     private void Chest(PlayerState actor, PlayerCommand command)
     {
-        MapState map = context.State.Maps[actor.Map];
-
-        if (map.ObjectAt(command.Cell) is not { Contents: { } contents } || MathF.Abs(command.Cell.X - actor.X) > 3 || MathF.Abs(command.Cell.Y - actor.Y) > 3 || !Slot(command.Number))
+        if (ChestWithinReach(actor, command.Cell) is not { } contents || !Slot(command.Number))
         {
             return;
         }
@@ -792,7 +819,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
         if (command.Number < source.Count && source[command.Number] is { } stack && destination.Add(context.Catalog.Items[stack.Item], stack.Count))
         {
             source[command.Number] = null;
-            context.Touch(map, command.Cell);
+            context.Touch(context.State.Maps[actor.Map], command.Cell);
         }
     }
 }
