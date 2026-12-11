@@ -48,7 +48,7 @@ The hoe, watering can, axe, pickaxe and war hammer use energy. Restore energy an
 
 ## Farming, gathering and fishing
 
-- Crops grow only on days they are watered, and die when a season begins that they do not grow in. Seasons last 28 days. Strawberries, tomatoes, peppers, blueberries, corn, eggplants, cranberries, grapes, coffee, hops and lavender keep producing.
+- Crops grow only on days they are watered, and die when a season begins that they do not grow in. Seasons last 28 days. Sunfruit, a summer crop of 12 days whose seeds only the caravan stall sells, makes the dearest wine and jam. Strawberries, tomatoes, peppers, blueberries, corn, eggplants, cranberries, grapes, coffee, hops and lavender keep producing.
 - A three by three square of ripe, not yet picked cauliflowers, melons or pumpkins, all of one kind, has a one in ten chance each night of growing into one giant crop (one in four if all nine are fertilized), in the greenhouse too. Chop it down with an axe, a better one in fewer swings, for 15 to 21 of the crop. A building going up over one brings the whole of it up, leaving 15.
 - Fertilizer, used on tilled soil, gives a watered plant a one in three chance each night of an extra day's growth until the crop is gone. Marigold sells it and teaches the recipe.
 - Two more things work on tilled soil, also sold and taught by Marigold. Mulch leaves ground that was damp one day still damp the next as often as not. Bone meal brings an unripe crop a day further on, once for each planting.
@@ -63,7 +63,7 @@ The hoe, watering can, axe, pickaxe and war hammer use energy. Restore energy an
 
 ## Insects
 
-Swing a bug net (Marigold sells it) at an insect to catch it. Walking close sends it flying, so swing from a step away. Which of the 14 kinds are out depends on the season, hour and area, and rain or storms keep them away outside the mine. Each area (the whole mine counting as one) gives at most 10 catches a day, and nobody is sold a second net or bow. The journal's field guide shows where and when each is found, naming those you have caught. Netting raises Foraging, and insects can be sold or given as gifts.
+Swing a bug net (Marigold sells it) at an insect to catch it. Walking close sends it flying, so swing from a step away. Which of the 16 kinds are out depends on the season, hour and area, and rain or storms keep them away outside the mine. Each area (the whole mine counting as one) gives at most 10 catches a day, and nobody is sold a second net or bow. The journal's field guide shows where and when each is found, naming those you have caught. Netting raises Foraging, and insects can be sold or given as gifts.
 
 ## Animals, machines and fruit trees
 
@@ -107,6 +107,10 @@ Tamsin teaches most machines (the cask among them), Marigold the compost bin, El
 
 Marigold sells fruit saplings (orange and pomegranate only in a hamlet or larger). Plant one on settlement grass or dirt with no tree on the eight tiles around it. It matures in 6 days, then bears a fruit a day, up to three, in its season: cherry and apricot in spring, peach, orange and plum in summer, apple and pomegranate in fall. Unpicked fruit is lost when the season ends. The axe fells it.
 
+## The harvest golem
+
+Orrin teaches how to build a harvest golem at a workbench (50 stone, 5 chitin, 1 gold bar). Set it among your crops: each morning it picks whatever is ripe in the five by five square around it into a basket of 12 slots, which you open by interacting with it. What does not fit stays standing. It earns nobody any skill, and the axe or pickaxe takes it up again once its basket is empty.
+
 ## Storms and contraptions
 
 Tamsin teaches three more things to build at a workbench.
@@ -121,7 +125,7 @@ Wren keeps a dog (1500g) and a cat (1000g), one of each for the settlement. Pet 
 
 ## Skills and meals
 
-Each player has five skills, levels 0 to 10, raised by doing and listed in the journal. At level 5 each skill also offers one of two perks, taken in the journal and kept for good.
+Each player has five skills, levels 0 to 10, raised by doing and listed in the journal. At level 5, and again at level 10, each skill offers one of two perks, taken in the journal and kept for good.
 
 | Skill | Raised by | Each level | At level 5 | Perk, one of |
 | --- | --- | --- | --- | --- |
@@ -130,6 +134,14 @@ Each player has five skills, levels 0 to 10, raised by doing and listed in the j
 | Mining | Rocks and ore | 3% chance of extra ore | Pickaxe costs less energy | **Miner** (one more from ore veins) or **Prospector** (gems twice as often) |
 | Fishing | Fish landed | Fish fight less | | **Trawler** (sometimes two fish, never the Moonfin) or **Patient** (fish bite twice as soon) |
 | Combat | Monsters defeated | +1 weapon damage, +5 health | | **Fighter** (weapons hit harder) or **Guardian** (+30 health) |
+
+| Skill | Perk at level 10, one of |
+| --- | --- |
+| Farming | **Seed Saver** (harvests sometimes give a seed back) or **Orchardist** (fruit trees sometimes give one more) |
+| Foraging | **Botanist** (wild food restores twice as much) or **Forester** (trees always give sap, and oaks and pines a seed) |
+| Mining | **Demolitionist** (your bombs reach a tile further, so stand back) or **Gemologist** (gems and relics you sell fetch 20% more) |
+| Fishing | **Fishmonger** (fish you sell fetch 25% more) or **Salvager** (sunken chests twice as often) |
+| Combat | **Lifedrinker** (each monster you fell restores 5 health) or **Scavenger** (monsters sometimes drop twice as much) |
 
 Some meals also give a boost for three game hours, one at a time, shown under the clock.
 
@@ -176,6 +188,8 @@ The journal keeps count of monsters seen off, by anyone. A full tally brings a p
 | Wisp | 25 | Amethyst ring |
 | Mountain ram | 20 | Diamond |
 | Bog toad | 20 | Frog hat |
+| Scorpion | 20 | Ruby ring |
+| Sand serpent | 20 | Diamond ring |
 
 ## Crafting and upgrades
 
@@ -218,6 +232,7 @@ Wear a hat from the pack and take it off there. It is worn alongside a ring, and
 - Felling a cave wyrm gives a horned helm to everyone on its floor who has none.
 - A sunken chest can hold a pirate hat.
 - Juniper sells a party hat, and the travelling merchant sometimes has a top hat or a bandana.
+- Tamsin teaches the sun veil, sewn at a workbench from 5 serpent scales and 1 cloth.
 - The wardens' tallies send a slime cap, bat hood, skull mask and frog hat.
 
 Each new farmer arrives with one of eight looks that nobody else wears. At home, **Change look** on the pack page tries the next one.
@@ -262,12 +277,15 @@ Interact with an obstacle once its helper lives in the settlement. Materials com
 | Washed-out causeway | East end of the river | Finn | 60 wood, 30 stone, 2 copper bars, 300g | The coast, with sea fish, shells, coral, coconuts and crabs |
 | Mountain rockfall | North of the forest | Orrin | 80 stone, 3 iron bars, 500g | The highlands |
 | Sunken boardwalk | South of the forest | Elowen | 60 wood, 30 fiber, 200g | The marsh |
+| Buried caravan road | South end of the coast | Orrin | 100 stone, 5 iron bars, 1500g | The Dunes |
 
 The golem returns a week after it falls.
 
 The highlands have edelweiss and cloudberries (snow flowers and holly in winter), iron and gold ore, mountain rams and crag hawks, arctic char, golden trout and sturgeon, and a treasure chest. Soaking in the hot spring, once a day for each player, restores all energy and health.
 
 The marsh has reeds to cut for fiber, cattails and bog myrtle, lotus in summer (myrtle and glowcaps in winter), bog toads and marsh mosquitoes, mudfish, koi and snakehead, damselflies and water striders, and a treasure chest.
+
+The Dunes are a desert around a palm-ringed oasis, where it may rain but never snows, with cactus fruit and desert roses, gold and crystal, many places to dig, sand darters, oasis perch and dune eels, scorpions (which leave chitin) and sand serpents (scales), tougher than the monsters of the highlands and marsh, scarabs by day, desert moths in the evening, and a treasure chest. Juniper teaches cactus salad and sunfruit tart. A caravan stall by the road, open at any hour with nobody to wait for, sells sunfruit seeds, energy tonics, health potions, bombs, arrows and bone meal.
 
 ## The forest shrine
 
@@ -323,7 +341,7 @@ Once two villagers live here, the first day of a week (the 8th, 15th and so on) 
 
 ## Achievements
 
-The settlement has 29 achievements for harvests, fishing, foraging, monsters, mine depth, the cave wyrm, machine goods, animal goods, fruit, requests, sales, giant crops, geodes, petting, insects, the shrine, errands, sunken chests, secrets heard, the founders' journal, every kind of fish, settlement orders, crawling floors cleared and festivals. Each pays 300g to 5000g once. The journal lists them with their progress.
+The settlement has 30 achievements for harvests, fishing, foraging, monsters, mine depth, the cave wyrm, machine goods, animal goods, fruit, requests, sales, giant crops, geodes, petting, insects, the shrine, errands, sunken chests, secrets heard, the founders' journal, every kind of fish, settlement orders, crawling floors cleared, festivals and skill mastery. Each pays 300g to 5000g once. The journal lists them with their progress.
 
 ## Festivals
 
@@ -422,4 +440,4 @@ Options go after `--` and start a game without the title screen.
 | --- | --- | --- |
 | Folder | `~/.local/share/godot/app_userdata/TownSim` | `%APPDATA%\Godot\app_userdata\TownSim` |
 
-A settlement saved by an earlier version gains the newer villagers, areas (the highlands and the marsh among them) and the forest shrine when continued. `saves/` holds one `.json` per settlement, `settings.json` the title screen choices and the secret that marks your characters as yours, and `ai/` the AI's conversations. A settings file that cannot be read is set aside as `settings.json.damaged` and defaults are used. Delete a save by deleting its file. To keep your characters on another computer or after reinstalling, copy `settings.json` along with the saves.
+A settlement saved by an earlier version gains the newer villagers, areas (the highlands, the marsh and the Dunes among them) and the forest shrine when continued. `saves/` holds one `.json` per settlement, `settings.json` the title screen choices and the secret that marks your characters as yours, and `ai/` the AI's conversations. A settings file that cannot be read is set aside as `settings.json.damaged` and defaults are used. Delete a save by deleting its file. To keep your characters on another computer or after reinstalling, copy `settings.json` along with the saves.

@@ -120,6 +120,17 @@ internal sealed class PlayerState
     [JsonIgnore]
     public string? Held => Inventory[Selected]?.Item;
 
+    /// <summary>Gets how much more this farmer's perks fetch for a kind of item, in hundredths.</summary>
+    /// <param name="kind">The kind sold.</param>
+    /// <returns>The premium.</returns>
+    public int Premium(ItemKind kind)
+        => kind switch
+        {
+            ItemKind.Fish when Perks.Contains("fishmonger") => 25,
+            ItemKind.Gem or ItemKind.Artifact when Perks.Contains("gemologist") => 20,
+            _ => 0,
+        };
+
     /// <summary>Gets the level reached in a skill, from 0 to 10.</summary>
     /// <param name="skill">The skill.</param>
     /// <returns>The level.</returns>

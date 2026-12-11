@@ -83,7 +83,7 @@ internal sealed class ValleyScreensTests(Node testScene) : TestClass(testScene)
     {
         menu.Open(MenuPage.Journal);
         Refresh();
-        menu.Words().ShouldContain("At level 5 a skill offers one of two perks");
+        menu.Words().ShouldContain("At level 5, and again at 10, a skill offers one of two perks");
         menu.Buttons("Take").ShouldBeEmpty();
 
         foreach (SkillKind skill in Enum.GetValues<SkillKind>())
@@ -110,14 +110,14 @@ internal sealed class ValleyScreensTests(Node testScene) : TestClass(testScene)
     {
         menu.Open(MenuPage.Journal);
         Refresh();
-        menu.Words().ShouldContain("Insects 0/14");
+        menu.Words().ShouldContain("Insects 0/16");
         menu.Words().ShouldContain("???: farm, forest; Spring/Summer, 06:00 to 19:00");
         menu.Words().ShouldContain("???: mine; Spring/Summer/Fall/Winter, 06:00 to 02:00");
 
         game.World.Insects.Add("white_butterfly");
         Refresh();
 
-        menu.Words().ShouldContain("Insects 1/14");
+        menu.Words().ShouldContain("Insects 1/16");
         menu.Words().ShouldContain("White Butterfly: farm, forest");
     }
 

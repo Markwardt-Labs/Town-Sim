@@ -231,6 +231,24 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         screen.Words().ShouldContain("E: Help Bo up");
     }
 
+    /// <summary>It rains on the desert as anywhere, but no snow falls there.</summary>
+    [Test]
+    public void NoSnowFallsOnTheDunes()
+    {
+        WeatherOverlay overlay = screen.All<WeatherOverlay>().Single();
+        game.World.Weather = Weather.Snow;
+        Tick();
+        overlay.Falling.ShouldBe(Weather.Snow);
+
+        game.Stand(player, new Cell(21, 3), "dunes");
+        Tick();
+        overlay.Falling.ShouldBe(Weather.Sunny);
+
+        game.World.Weather = Weather.Rain;
+        Tick();
+        overlay.Falling.ShouldBe(Weather.Rain);
+    }
+
     /// <summary>Every kind of happening is shown without error.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]

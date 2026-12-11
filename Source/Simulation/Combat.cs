@@ -304,12 +304,20 @@ internal sealed class Combat(IMovement movement, ISkills skills) : ICombat
             context.State.World.Derby[player.Id] = context.State.World.Derby.GetValueOrDefault(player.Id) + 1;
         }
 
+        // A scavenger now and then finds there is more to take than there seemed.
+        int share = player?.Perks.Contains("scavenger") == true && context.Random.Next(4) == 0 ? 2 : 1;
+
         foreach ((string item, float chance) in context.Catalog.Enemies[enemy.Kind].Drops)
         {
             if (context.Random.NextSingle() < chance)
             {
-                context.Drop(item, 1, enemy.Map, enemy.X + context.Random.NextSingle() - 0.5f, enemy.Y);
+                context.Drop(item, share, enemy.Map, enemy.X + context.Random.NextSingle() - 0.5f, enemy.Y);
             }
+        }
+
+        if (player?.Perks.Contains("lifedrinker") == true && player.Activity != PlayerActivity.Downed)
+        {
+            player.Health = Math.Min(player.MaxHealth, player.Health + 5);
         }
 
         if (context.State.Maps.GetValueOrDefault(enemy.Map) is { Theme: "infested" } floor && !context.State.Enemies.Any(other => other.Map == enemy.Map))

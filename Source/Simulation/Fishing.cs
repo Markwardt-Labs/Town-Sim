@@ -129,7 +129,7 @@ internal sealed class Fishing(ISkills skills, IFestivals festivals, IPages pages
             festivals.Caught(context, player);
         }
 
-        if (fish != "old_boot" && context.Random.Next(100) < (player.Tackle == "treasure_hook" ? 18 : 6))
+        if (fish != "old_boot" && context.Random.Next(100) < (player.Tackle == "treasure_hook" ? 18 : 6) * (player.Perks.Contains("salvager") ? 2 : 1))
         {
             Salvage(context, player);
         }

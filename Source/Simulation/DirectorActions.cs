@@ -217,7 +217,7 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
     private int Worth(ISimContext context, ItemInfo info, int count)
     {
         int reward = Math.Max(60, info.Price * count * 2);
-        List<int> asked = [.. context.Catalog.Villagers.SelectMany(villager => villager.Stock).Where(offer => offer.Item == info.Id).Select(offer => offer.Price * count / offer.Count)];
+        List<int> asked = [.. context.Catalog.Villagers.SelectMany(villager => villager.Stock).Concat(context.Catalog.Caravan).Where(offer => offer.Item == info.Id).Select(offer => offer.Price * count / offer.Count)];
         if (merchant.PriceOf(info.Id) is { } carted)
         {
             asked.Add(carted * count);
@@ -239,7 +239,7 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
 
         float? Cost(string part)
         {
-            List<float> shelves = [.. context.Catalog.Villagers.SelectMany(villager => villager.Stock).Where(offer => offer.Item == part).Select(offer => (float)offer.Price / offer.Count)];
+            List<float> shelves = [.. context.Catalog.Villagers.SelectMany(villager => villager.Stock).Concat(context.Catalog.Caravan).Where(offer => offer.Item == part).Select(offer => (float)offer.Price / offer.Count)];
 
             if (merchant.PriceOf(part) is { } carted)
             {
@@ -333,6 +333,7 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
         Open("causeway", "crab");
         Open("rockfall", "ram", "hawk");
         Open("boardwalk", "toad", "mosquito");
+        Open("dunegate", "scorpion", "serpent");
         return prey;
     }
 
@@ -346,13 +347,13 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
 
         if (!context.State.Maps.TryGetValue(map, out MapState? area) || area.IsIndoors && !map.StartsWith("mine", StringComparison.Ordinal))
         {
-            return "Unknown outdoor map. Use settlement, forest, river, ruins, coast, highlands or marsh.";
+            return "Unknown outdoor map. Use settlement, forest, river, ruins, coast, highlands, marsh or dunes.";
         }
 
         // News of trouble somewhere nobody can get to would only puzzle the players.
         if (context.Catalog.Obstacles.FirstOrDefault(obstacle => obstacle.Area == map && !context.State.World.Cleared.Contains(obstacle.Id)) is not null)
         {
-            return $"The {map} {(map is "highlands" or "ruins" ? "are" : "is")} still cut off.";
+            return $"The {map} {(map is "highlands" or "ruins" or "dunes" ? "are" : "is")} still cut off.";
         }
 
         int amount = Math.Clamp(count, 1, 5);
@@ -360,15 +361,18 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
         switch (kind)
         {
             case "monsters" when map != "settlement" || context.State.Minutes >= 1140:
-                combat.Scatter(context, map == "ruins" ? "wisp" : map == "coast" ? "crab" : map == "highlands" ? "ram" : map == "marsh" ? "toad" : map == "forest" && amount > 2 ? "boar" : "slime", area, amount);
+                combat.Scatter(context, map == "ruins" ? "wisp" : map == "coast" ? "crab" : map == "highlands" ? "ram" : map == "marsh" ? "toad" : map == "dunes" ? "scorpion" : map == "forest" && amount > 2 ? "boar" : "slime", area, amount);
                 break;
             case "monsters":
                 return "Monsters only come to the settlement after 19:00.";
+            // What lies uncollected would otherwise pile up year on year.
+            case "forage" or "meteor" when area.Objects.Values.Count(found => found.Kind == (kind == "forage" ? ObjectKind.Forage : ObjectKind.Ore)) >= 40:
+                return "There is already plenty lying about there.";
             case "treasure":
                 Place(context, area, 1, () => new MapObject { Kind = ObjectKind.Treasure, Item = "chest", Health = 1 });
                 break;
             case "forage":
-                string[] finds = map == "coast" ? ["coconut", "coral", "seaweed", "shell"] : map == "highlands" ? ["edelweiss", "cloudberry"] : map == "marsh" ? ["cattail", "lotus", "bog_myrtle"] : ["daffodil", "wild_mushroom", "blackberry", "mint_herb"];
+                string[] finds = map == "coast" ? ["coconut", "coral", "seaweed", "shell"] : map == "highlands" ? ["edelweiss", "cloudberry"] : map == "marsh" ? ["cattail", "lotus", "bog_myrtle"] : map == "dunes" ? ["cactus_fruit", "desert_rose"] : ["daffodil", "wild_mushroom", "blackberry", "mint_herb"];
                 Place(context, area, amount * 2, () => new MapObject { Kind = ObjectKind.Forage, Item = finds[context.Random.Next(finds.Length)], Health = 1 });
                 break;
             case "meteor":
@@ -452,7 +456,7 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
         {
             Cell cell = new(context.Random.Next(2, map.Width - 2), context.Random.Next(2, map.Height - 2));
 
-            if (map.GroundAt(cell) is Ground.Grass or Ground.Alpine or Ground.Cave or Ground.Mud && map.ObjectAt(cell) is null && map.SoilAt(cell) is null && map.BuildingAt(cell) is null)
+            if (map.GroundAt(cell) is Ground.Grass or Ground.Alpine or Ground.Cave or Ground.Mud or Ground.Dune && map.ObjectAt(cell) is null && map.SoilAt(cell) is null && map.BuildingAt(cell) is null)
             {
                 map.Objects[map.Index(cell)] = make();
                 context.Touch(map, cell);

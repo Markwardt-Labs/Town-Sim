@@ -1,6 +1,6 @@
 namespace Markwardt.TownSim;
 
-/// <summary>One of the two ways a farmer can take a skill further.</summary>
+/// <summary>One of the two ways a farmer can take a skill further, at level 5 and again at level 10.</summary>
 internal sealed record PerkInfo
 {
     /// <summary>Gets the identifier.</summary>
@@ -14,4 +14,7 @@ internal sealed record PerkInfo
 
     /// <summary>Gets what it does, in words.</summary>
     public required string Description { get; init; }
+
+    /// <summary>Gets the skill level at which it can be taken.</summary>
+    public int Level { get; init; } = 5;
 }

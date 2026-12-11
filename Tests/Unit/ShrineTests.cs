@@ -163,7 +163,7 @@ internal sealed class ShrineTests(Node testScene) : TestClass(testScene)
         game.World.SaleOf(100).ShouldBe(100);
         game.World.Boons.Add("plenty");
         game.World.SaleOf(100).ShouldBe(110);
-        game.Services.Economy.ValueOf(game.Context, "cauliflower").ShouldBe(game.Services.Catalog.Items["cauliflower"].Price * 110 / 100);
+        game.Services.Economy.ValueOf(game.Context, game.Player, "cauliflower").ShouldBe(game.Services.Catalog.Items["cauliflower"].Price * 110 / 100);
         game.World.Projects.Add("market");
         game.World.SaleOf(100).ShouldBe(125);
         game.World.Boons.Clear();

@@ -38,6 +38,11 @@ internal interface IMapGenerator
     /// <returns>The map.</returns>
     MapState Marsh(int seed);
 
+    /// <summary>Lays out the desert south of the coast.</summary>
+    /// <param name="seed">The world's seed.</param>
+    /// <returns>The map.</returns>
+    MapState Dunes(int seed);
+
     /// <summary>Builds one floor of the mine.</summary>
     /// <param name="floor">The depth, from 1.</param>
     /// <param name="seed">The seed of this visit.</param>
@@ -256,8 +261,11 @@ internal sealed class MapGenerator : IMapGenerator
         Fill(map, 34, 0, 14, 32, Ground.Water);
         Fill(map, 0, 15, 14, 2, Ground.Path);
         Fill(map, 20, 22, 2, 5, Ground.Bridge);
+        // The old caravan road runs south across the shallows to the desert.
+        Fill(map, 6, 17, 2, 15, Ground.Path);
         Border(map, "tree_palm");
         Exit(map, [new(0, 15), new(0, 16)], "river", new Cell(45, 10), [], null);
+        Exit(map, [new(6, 31), new(7, 31)], "dunes", new Cell(21, 2), [new(6, 30), new(7, 30)], "dunegate");
         Put(map, new Cell(17, 20), ObjectKind.Scenery, "boat");
         Put(map, new Cell(29, 7), ObjectKind.Scenery, "driftwood");
         Put(map, new Cell(13, 19), ObjectKind.Scenery, "driftwood");
@@ -332,6 +340,35 @@ internal sealed class MapGenerator : IMapGenerator
         Scatter(map, random, 10, Reserved, () => new MapObject { Kind = ObjectKind.Forage, Item = finds[random.Next(finds.Length)], Health = 1 });
         Scatter(map, random, 2, Reserved, () => new MapObject { Kind = ObjectKind.DigSpot, Item = "dig_spot", Health = 1 });
         Put(map, new Cell(40, 30), ObjectKind.Treasure, "chest");
+        map.Places["spawn"] = new Cell(21, 3);
+        return map;
+    }
+
+    /// <inheritdoc />
+    public MapState Dunes(int seed)
+    {
+        Random random = new(seed + 7);
+        MapState map = Blank("dunes", 44, 34, Ground.Dune);
+        Oval(map, 11, 20, 8, 6, Ground.Grass);
+        Pool(map, 11, 20, 5, 3);
+
+        // The buried road, which nothing grows or stands on, leads to the stall and to the far corner.
+        Fill(map, 21, 0, 2, 30, Ground.Path);
+        Fill(map, 23, 8, 6, 2, Ground.Path);
+        Fill(map, 23, 28, 16, 2, Ground.Path);
+        Border(map, "cactus");
+        Exit(map, [new(21, 0), new(22, 0)], "coast", new Cell(6, 29), [], null);
+        map.Buildings.Add(new BuildingState { Id = "caravan", Sprite = "caravan", X = 25, Y = 6, Width = 3, Height = 2 });
+        bool Bank(Cell cell) => cell.Y == 20 && cell.X is >= 17 and <= 20;
+        bool Reserved(Cell cell) => map.GroundAt(cell) != Ground.Dune || Bank(cell) || (cell.X is >= 19 and <= 30 && cell.Y <= 11);
+        Scatter(map, random, 18, cell => map.GroundAt(cell) != Ground.Grass || Bank(cell), () => new MapObject { Kind = ObjectKind.Tree, Item = "tree_palm", Health = 6 });
+        Scatter(map, random, 45, Reserved, () => new MapObject { Kind = ObjectKind.Scenery, Item = "cactus", Health = 1 });
+        Scatter(map, random, 14, Reserved, () => new MapObject { Kind = ObjectKind.Scenery, Item = "desert_bones", Health = 1 });
+        Scatter(map, random, 35, Reserved, () => new MapObject { Kind = ObjectKind.Rock, Item = "rock", Health = 2 });
+        Scatter(map, random, 14, Reserved, () => new MapObject { Kind = ObjectKind.Ore, Item = random.Next(3) == 0 ? "ore_crystal" : "ore_gold", Health = 5 });
+        Scatter(map, random, 10, Reserved, () => new MapObject { Kind = ObjectKind.Forage, Item = random.Next(4) == 0 ? "desert_rose" : "cactus_fruit", Health = 1 });
+        Scatter(map, random, 9, Reserved, () => new MapObject { Kind = ObjectKind.DigSpot, Item = "dig_spot", Health = 1 });
+        Put(map, new Cell(39, 28), ObjectKind.Treasure, "chest");
         map.Places["spawn"] = new Cell(21, 3);
         return map;
     }
@@ -471,6 +508,9 @@ internal sealed class MapGenerator : IMapGenerator
     }
 
     private void Pool(MapState map, int centerX, int centerY, int radiusX, int radiusY)
+        => Oval(map, centerX, centerY, radiusX, radiusY, Ground.Water);
+
+    private void Oval(MapState map, int centerX, int centerY, int radiusX, int radiusY, Ground ground)
     {
         for (int row = centerY - radiusY; row <= centerY + radiusY; row++)
         {
@@ -481,7 +521,7 @@ internal sealed class MapGenerator : IMapGenerator
 
                 if ((dx * dx) + (dy * dy) <= 1)
                 {
-                    map.SetGround(new Cell(column, row), Ground.Water);
+                    map.SetGround(new Cell(column, row), ground);
                 }
             }
         }

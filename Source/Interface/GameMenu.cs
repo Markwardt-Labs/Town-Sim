@@ -149,7 +149,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         tabs.Visible = Page <= MenuPage.Map;
         heading.Text = Page switch
         {
-            MenuPage.Shop => villager == "merchant" ? "Travelling merchant" : services.Catalog.Villager(villager)!.Name + "'s wares",
+            MenuPage.Shop => villager == "merchant" ? "Travelling merchant" : villager == "caravan" ? "Caravan stall" : services.Catalog.Villager(villager)!.Name + "'s wares",
             MenuPage.Board => "Requests",
             MenuPage.Pause => "Paused",
             MenuPage.Errand => services.Catalog.Villager(villager)!.Name + "'s errand",
@@ -548,20 +548,23 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     {
         Note(page, "Skills", 8, new Color(1, 0.82f, 0.45f));
         Note(page, string.Join("   ", Enum.GetValues<SkillKind>().Select(skill => $"{skill} {self.Level(skill)}")));
-        Note(page, "At level 5 a skill offers one of two perks, for good.");
+        Note(page, "At level 5, and again at 10, a skill offers one of two perks, for good.");
 
-        foreach (SkillKind skill in Enum.GetValues<SkillKind>().Where(skill => self.Level(skill) >= 5))
+        foreach (SkillKind skill in Enum.GetValues<SkillKind>())
         {
-            if (services.Catalog.Perks.FirstOrDefault(perk => perk.Skill == skill && self.Perks.Contains(perk.Id)) is { } taken)
+            foreach (IGrouping<int, PerkInfo> pair in services.Catalog.Perks.Where(perk => perk.Skill == skill && self.Level(skill) >= perk.Level).GroupBy(perk => perk.Level))
             {
-                Note(page, $"* {taken.Name}: {taken.Description}", 7, new Color(0.65f, 0.95f, 0.55f));
-                continue;
-            }
+                if (pair.FirstOrDefault(perk => self.Perks.Contains(perk.Id)) is { } taken)
+                {
+                    Note(page, $"* {taken.Name}: {taken.Description}", 7, new Color(0.65f, 0.95f, 0.55f));
+                    continue;
+                }
 
-            foreach (PerkInfo perk in services.Catalog.Perks.Where(perk => perk.Skill == skill))
-            {
-                HBoxContainer row = Entry(page, "item_" + Emblem(skill), $"{skill}: {perk.Name}. {perk.Description}");
-                row.AddChild(services.Ui.Button("Take", () => send(new PlayerCommand { Kind = CommandKind.ChoosePerk, Text = perk.Id })));
+                foreach (PerkInfo perk in pair)
+                {
+                    HBoxContainer row = Entry(page, "item_" + Emblem(skill), $"{skill}: {perk.Name}. {perk.Description}");
+                    row.AddChild(services.Ui.Button("Take", () => send(new PlayerCommand { Kind = CommandKind.ChoosePerk, Text = perk.Id })));
+                }
             }
         }
     }
@@ -800,7 +803,12 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     {
         Note(page, $"Shared purse: {state.World.Money:N0}g", 8);
 
-        IEnumerable<ShopItem> offers = villager == "merchant" ? state.World.Wares : services.Catalog.Villager(villager)!.Stock.Where(offer => offer.Tier <= state.World.Tier);
+        IEnumerable<ShopItem> offers = villager switch
+        {
+            "merchant" => state.World.Wares,
+            "caravan" => services.Catalog.Caravan,
+            _ => services.Catalog.Villager(villager)!.Stock.Where(offer => offer.Tier <= state.World.Tier),
+        };
 
         if (villager == "merchant" && state.World.Wares.Count == 0)
         {
@@ -855,7 +863,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             {
                 int index = slot;
                 int count = stack.Count;
-                HBoxContainer row = Entry(page, "item_" + stack.Item, $"{info.Name} x{count}  ({services.Economy.ValueOf(reading, stack.Item)}g each)");
+                HBoxContainer row = Entry(page, "item_" + stack.Item, $"{info.Name} x{count}  ({services.Economy.ValueOf(reading, self, stack.Item)}g each)");
                 row.AddChild(services.Ui.Button("1", () => send(new PlayerCommand { Kind = CommandKind.Sell, Number = index, Other = 1 })));
                 row.AddChild(services.Ui.Button("All", () => send(new PlayerCommand { Kind = CommandKind.Sell, Number = index, Other = count })));
             }
@@ -912,13 +920,13 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
     private void Chest(VBoxContainer page, GameState state, PlayerState self)
     {
-        if (state.Maps[self.Map].ObjectAt(chest)?.Contents is not { } contents)
+        if (state.Maps[self.Map].ObjectAt(chest) is not { Contents: { } contents } box)
         {
             Close();
             return;
         }
 
-        Note(page, "Chest (click to take)", 8);
+        Note(page, box.Item == "harvest_golem" ? "The golem's basket (click to take)" : "Chest (click to take)", 8);
         Grid(page, contents, slot => send(new PlayerCommand { Kind = CommandKind.ChestTake, X = chest.X, Y = chest.Y, Number = slot }));
         Note(page, "Your pack (click to store)", 8);
         Grid(page, self.Inventory, slot => send(new PlayerCommand { Kind = CommandKind.ChestPut, X = chest.X, Y = chest.Y, Number = slot }));

@@ -261,6 +261,11 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             case ObjectKind.FruitTree:
                 orchard.Pick(context, player, map, target, found);
                 break;
+            case ObjectKind.Placed when found.Item == "harvest_golem":
+                found.Contents ??= [.. Enumerable.Repeat<ItemStack?>(null, 12)];
+                context.Touch(map, target);
+                Open(context, player, SimEventKind.OpenChest, target);
+                break;
             case ObjectKind.Placed when found.Item == "weathervane":
                 string coming = context.State.World.Forecast switch { Weather.Rain => "rain", Weather.Storm => "a storm", Weather.Snow => "snow", _ => "a clear sky" };
                 context.Toast(player.Id, $"The vane swings round: {coming} tomorrow.");
@@ -308,8 +313,9 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             return;
         }
 
-        player.Energy = Math.Min(player.MaxEnergy, player.Energy + info.Energy);
-        player.Health = Math.Min(player.MaxHealth, player.Health + info.Health);
+        int wild = info.Kind == ItemKind.Forage && player.Perks.Contains("botanist") ? 2 : 1;
+        player.Energy = Math.Min(player.MaxEnergy, player.Energy + (info.Energy * wild));
+        player.Health = Math.Min(player.MaxHealth, player.Health + (info.Health * wild));
         stack.Count--;
 
         if (stack.Count == 0)
@@ -489,6 +495,10 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         {
             context.Events.Add(new SimEvent { Kind = SimEventKind.OpenShop, Player = player.Id, Text = "merchant" });
         }
+        else if (building.Id == "caravan")
+        {
+            context.Events.Add(new SimEvent { Kind = SimEventKind.OpenShop, Player = player.Id, Text = "caravan" });
+        }
         else if (building.Id == "hot_spring")
         {
             Bathe(context, player);
@@ -600,6 +610,12 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         context.Give(player, crop, twice ? 2 : 1);
         context.State.World.Count("harvest");
         skills.Practice(context, player, SkillKind.Farming, 8);
+
+        if (player.Perks.Contains("seedsaver") && context.Random.Next(100) < 20)
+        {
+            context.Give(player, crop + "_seeds");
+        }
+
         context.Sound("pick", map.Id, target.X, target.Y);
         context.Effect("leaf", map.Id, target.X + 0.5f, target.Y + 0.4f);
 
@@ -631,7 +647,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             return;
         }
 
-        int total = context.State.World.SaleOf(price) * stack.Count;
+        int total = context.State.World.SaleOf(price) * (100 + player.Premium(context.Catalog.Items[stack.Item].Kind)) / 100 * stack.Count;
         context.State.World.Money += total;
         context.State.World.Count("sold", stack.Count);
         context.Toast(null, $"{player.Name} shipped {stack.Count} {context.Catalog.Items[stack.Item].Name} for {total}g.");
@@ -891,13 +907,15 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 Gather(context, "wood", context.Random.Next(8, 13) + (player.Perks.Contains("lumberjack") ? 5 : 0), map, x, y);
                 skills.Practice(context, player, SkillKind.Foraging, 12);
 
-                if (context.Random.Next(2) == 0)
+                bool forester = player.Perks.Contains("forester");
+
+                if (context.Random.Next(2) == 0 || forester)
                 {
-                    context.Drop("sap", 2, map.Id, x + 0.4f, y);
+                    context.Drop("sap", forester ? 3 : 2, map.Id, x + 0.4f, y);
                 }
 
                 // Now and then there is something to sow from it.
-                if (found.Item is "tree_oak" or "tree_pine" && context.Random.Next(100) < 20)
+                if (found.Item is "tree_oak" or "tree_pine" && (context.Random.Next(100) < 20 || forester))
                 {
                     context.Drop(found.Item == "tree_pine" ? "pinecone" : "acorn", 1, map.Id, x - 0.4f, y);
                 }
@@ -979,7 +997,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
 
         if (found.Contents is not null && found.Contents.Any(slot => slot is not null))
         {
-            context.Toast(null, "Empty the chest first.");
+            context.Toast(null, found.Item == "harvest_golem" ? "Take what the golem has gathered first." : "Empty the chest first.");
             return;
         }
 

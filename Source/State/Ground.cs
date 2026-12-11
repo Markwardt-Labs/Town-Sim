@@ -50,4 +50,7 @@ internal enum Ground : byte
 
     /// <summary>The soft black ground of the marsh.</summary>
     Mud,
+
+    /// <summary>The rippled sand of the desert.</summary>
+    Dune,
 }

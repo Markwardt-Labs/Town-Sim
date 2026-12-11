@@ -63,7 +63,7 @@ internal interface ISimulation
             // A new world has no overgrowth from before to cut back.
             state.World.Count("thinned");
 
-            foreach (MapState map in (MapState[])[generator.Settlement(seed), generator.Forest(seed), generator.River(seed), generator.Ruins(seed), generator.Coast(seed), generator.Highlands(seed), generator.Marsh(seed)])
+            foreach (MapState map in (MapState[])[generator.Settlement(seed), generator.Forest(seed), generator.River(seed), generator.Ruins(seed), generator.Coast(seed), generator.Highlands(seed), generator.Marsh(seed), generator.Dunes(seed)])
             {
                 state.Maps[map.Id] = map;
             }
@@ -88,6 +88,8 @@ internal interface ISimulation
             combat.Scatter(context, "hawk", state.Maps["highlands"], 4);
             combat.Scatter(context, "toad", state.Maps["marsh"], 5);
             combat.Scatter(context, "mosquito", state.Maps["marsh"], 4);
+            combat.Scatter(context, "scorpion", state.Maps["dunes"], 5);
+            combat.Scatter(context, "serpent", state.Maps["dunes"], 4);
             return state;
         }
 
@@ -786,7 +788,8 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
         List<ItemStack?> source = command.Kind == CommandKind.ChestTake ? contents : actor.Inventory;
         List<ItemStack?> destination = command.Kind == CommandKind.ChestTake ? actor.Inventory : contents;
 
-        if (source[command.Number] is { } stack && destination.Add(context.Catalog.Items[stack.Item], stack.Count))
+        // A golem's basket has fewer slots than a pack.
+        if (command.Number < source.Count && source[command.Number] is { } stack && destination.Add(context.Catalog.Items[stack.Item], stack.Count))
         {
             source[command.Number] = null;
             context.Touch(map, command.Cell);

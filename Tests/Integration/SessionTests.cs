@@ -109,6 +109,70 @@ internal sealed class SessionTests(Node testScene) : TestClass(testScene)
         client.State.Maps["settlement"].ObjectAt(plot)!.Kind.ShouldBe(ObjectKind.Rock);
     }
 
+    /// <summary>What a harvest golem gathers on the host is seen by the client, who can take it out.</summary>
+    [Test]
+    public void TheGolemsPickingTravels()
+    {
+        Cell post = new(plot.X + 1, plot.Y);
+        MapState farm = host.State.Maps["settlement"];
+        farm.Objects[farm.Index(post)] = new MapObject { Kind = ObjectKind.Placed, Item = "harvest_golem", Health = 1 };
+        farm.Soil[farm.Index(plot)] = new SoilState { Crop = "parsnip", Days = 30 };
+        game.Context.Touch(farm, post);
+        game.Context.Touch(farm, plot);
+        Stand("bo", new Cell(post.X + 1, post.Y));
+        client.State!.Maps["settlement"].SoilAt(plot)!.Crop.ShouldBe("parsnip");
+
+        game.Services.Farmhands.NewDay(game.Context);
+        Pump();
+
+        client.State.Maps["settlement"].SoilAt(plot)!.Crop.ShouldBeNull();
+        client.State.Maps["settlement"].ObjectAt(post)!.Contents!.CountOf("parsnip").ShouldBe(1);
+
+        client.Send(new PlayerCommand { Kind = CommandKind.ChestTake, X = post.X, Y = post.Y });
+        Pump(5);
+
+        host.State.Players["bo"].Inventory.CountOf("parsnip").ShouldBe(1);
+        client.State.Maps["settlement"].ObjectAt(post)!.Contents!.CountOf("parsnip").ShouldBe(0);
+    }
+
+    /// <summary>A joined player is shown a new golem's empty basket, and asking for a slot it does not have does the host no harm.</summary>
+    [Test]
+    public void TheClientOpensAnEmptyBasket()
+    {
+        Cell post = new(plot.X + 1, plot.Y);
+        MapState farm = host.State.Maps["settlement"];
+        farm.Objects[farm.Index(post)] = new MapObject { Kind = ObjectKind.Placed, Item = "harvest_golem", Health = 1 };
+        game.Context.Touch(farm, post);
+        Stand("bo", new Cell(post.X + 1, post.Y));
+        clientEvents.Clear();
+
+        client.Send(new PlayerCommand { Kind = CommandKind.Interact, X = post.X, Y = post.Y });
+        Pump(5);
+
+        clientEvents.ShouldContain(happened => happened.Kind == SimEventKind.OpenChest);
+        client.State!.Maps["settlement"].ObjectAt(post)!.Contents!.Count.ShouldBe(12);
+
+        client.Send(new PlayerCommand { Kind = CommandKind.ChestTake, X = post.X, Y = post.Y, Number = 12 });
+        client.Send(new PlayerCommand { Kind = CommandKind.ChestTake, X = post.X, Y = post.Y, Number = 35 });
+        Should.NotThrow(() => Pump(5));
+    }
+
+    /// <summary>A joined player buys at the caravan stall from the shared purse.</summary>
+    [Test]
+    public void TheClientTradesAtTheCaravan()
+    {
+        host.State.World.Cleared.Add("dunegate");
+        host.State.World.Money = 500;
+        Pump();
+
+        client.Send(new PlayerCommand { Kind = CommandKind.Buy, Target = "caravan", Text = "sunfruit_seeds" });
+        Pump(5);
+
+        host.State.Players["bo"].Inventory.CountOf("sunfruit_seeds").ShouldBe(1);
+        client.State!.Players["bo"].Inventory.CountOf("sunfruit_seeds").ShouldBe(1);
+        client.State.World.Money.ShouldBe(300);
+    }
+
     /// <summary>The purse is shared: what one earns or spends both see.</summary>
     [Test]
     public void MoneyIsShared()

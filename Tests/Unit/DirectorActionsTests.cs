@@ -15,6 +15,21 @@ internal sealed class DirectorActionsTests(Node testScene) : TestClass(testScene
         actions = game.Services.Director;
     }
 
+    /// <summary>Nothing more is strewn where plenty already lies uncollected.</summary>
+    [Test]
+    public void FindsDoNotPileUp()
+    {
+        for (int day = 0; day < 40; day++)
+        {
+            game.NewsDay();
+            actions.Encounter(game.Context, "meteor", "settlement", 5, "");
+        }
+
+        game.Farm.Objects.Values.Count(found => found.Kind == ObjectKind.Ore).ShouldBeInRange(40, 44);
+        game.NewsDay();
+        actions.Encounter(game.Context, "meteor", "settlement", 5, "").ShouldBe("There is already plenty lying about there.");
+    }
+
     /// <summary>Only residents get schedules, of real places and sane times.</summary>
     [Test]
     public void SchedulesAreChecked()

@@ -30,6 +30,7 @@ internal sealed partial class MapView(GameState state, PlayerState self) : Contr
                 Ground.Alpine => new Color(0.5f, 0.62f, 0.46f),
                 Ground.Scree => new Color(0.58f, 0.56f, 0.54f),
                 Ground.Mud => new Color(0.32f, 0.34f, 0.24f),
+                Ground.Dune => new Color(0.89f, 0.69f, 0.4f),
                 Ground.Wall or Ground.CaveWall => new Color(0.2f, 0.16f, 0.18f),
                 _ => Colors.Transparent,
             };

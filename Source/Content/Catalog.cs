@@ -66,6 +66,9 @@ internal interface ICatalog
     /// <summary>Gets the monster tallies that earn a present.</summary>
     IReadOnlyList<HuntInfo> Hunts { get; }
 
+    /// <summary>Gets what the caravan stall in the dunes sells.</summary>
+    IReadOnlyList<ShopItem> Caravan { get; }
+
     /// <summary>Finds a villager.</summary>
     /// <param name="id">The identifier.</param>
     /// <returns>The villager, or null.</returns>
@@ -114,6 +117,7 @@ internal sealed class Catalog : ICatalog
             new() { Id = "tulip", Name = "Tulip", Days = 4, Seasons = spring, SeedPrice = 30, Price = 65 },
             new() { Id = "lavender", Name = "Lavender", Days = 7, Regrow = 4, Seasons = summer, SeedPrice = 90, Price = 55 },
             new() { Id = "rice", Name = "Rice", Days = 5, Seasons = [Season.Spring, Season.Summer], SeedPrice = 35, Price = 60 },
+            new() { Id = "sunfruit", Name = "Sunfruit", Days = 12, Seasons = summer, SeedPrice = 200, Price = 450 },
         }.ToDictionary(crop => crop.Id);
 
         List<ItemInfo> items = [];
@@ -279,7 +283,7 @@ internal sealed class Catalog : ICatalog
             machines.Add(new MachineRecipe { Machine = machine, Input = input, Output = $"{prefix}_{input}", Days = days });
         }
 
-        foreach (string fruit in (string[])["apple", "cherry", "peach", "orange", "strawberry", "blueberry", "cranberry", "grape", "melon", "blackberry", "apricot", "plum", "pomegranate"])
+        foreach (string fruit in (string[])["apple", "cherry", "peach", "orange", "strawberry", "blueberry", "cranberry", "grape", "melon", "blackberry", "apricot", "plum", "pomegranate", "sunfruit"])
         {
             Preserve(fruit, "wine", "Wine", "keg", 300, 0, 3, 30);
             Preserve(fruit, "jam", "Jam", "preserves_jar", 200, 50, 2, 40);
@@ -372,7 +376,7 @@ internal sealed class Catalog : ICatalog
         Add("globe", "Globe", ItemKind.Placeable, 100);
         Add("banner", "Banner", ItemKind.Placeable, 30);
 
-        (string Id, string Name, int Price)[] insects = [("white_butterfly", "White Butterfly", 30), ("ladybug", "Ladybug", 40), ("bumblebee", "Bumblebee", 45), ("monarch", "Monarch", 80), ("dragonfly", "Dragonfly", 90), ("cricket", "Cricket", 50), ("firefly", "Firefly", 70), ("grasshopper", "Grasshopper", 45), ("stag_beetle", "Stag Beetle", 160), ("snow_moth", "Snow Moth", 120), ("glow_beetle", "Glow Beetle", 140), ("apollo", "Apollo Butterfly", 200), ("damselfly", "Damselfly", 75), ("water_strider", "Water Strider", 55)];
+        (string Id, string Name, int Price)[] insects = [("white_butterfly", "White Butterfly", 30), ("ladybug", "Ladybug", 40), ("bumblebee", "Bumblebee", 45), ("monarch", "Monarch", 80), ("dragonfly", "Dragonfly", 90), ("cricket", "Cricket", 50), ("firefly", "Firefly", 70), ("grasshopper", "Grasshopper", 45), ("stag_beetle", "Stag Beetle", 160), ("snow_moth", "Snow Moth", 120), ("glow_beetle", "Glow Beetle", 140), ("apollo", "Apollo Butterfly", 200), ("damselfly", "Damselfly", 75), ("water_strider", "Water Strider", 55), ("scarab", "Scarab", 150), ("desert_moth", "Desert Moth", 130)];
 
         foreach ((string id, string name, int price) in insects)
         {
@@ -397,6 +401,8 @@ internal sealed class Catalog : ICatalog
             new() { Id = "apollo", Seasons = [Season.Spring, Season.Summer], Maps = ["highlands"], Until = 1140, Weight = 5 },
             new() { Id = "damselfly", Seasons = [Season.Spring, Season.Summer], Maps = ["marsh"], Until = 1140, Weight = 12 },
             new() { Id = "water_strider", Seasons = warm, Maps = ["marsh"], Weight = 10 },
+            new() { Id = "scarab", Seasons = all, Maps = ["dunes"], Until = 1140, Weight = 10 },
+            new() { Id = "desert_moth", Seasons = all, Maps = ["dunes"], From = 1080, Weight = 10 },
         ];
 
         Offerings =
@@ -421,6 +427,16 @@ internal sealed class Catalog : ICatalog
             new() { Id = "patient", Skill = SkillKind.Fishing, Name = "Patient", Description = "Fish bite twice as soon." },
             new() { Id = "fighter", Skill = SkillKind.Combat, Name = "Fighter", Description = "Sword and bow hit harder." },
             new() { Id = "guardian", Skill = SkillKind.Combat, Name = "Guardian", Description = "30 more health." },
+            new() { Id = "seedsaver", Skill = SkillKind.Farming, Level = 10, Name = "Seed Saver", Description = "Harvests sometimes give a seed back." },
+            new() { Id = "orchardist", Skill = SkillKind.Farming, Level = 10, Name = "Orchardist", Description = "Fruit trees sometimes give one more." },
+            new() { Id = "botanist", Skill = SkillKind.Foraging, Level = 10, Name = "Botanist", Description = "Wild food restores twice as much." },
+            new() { Id = "forester", Skill = SkillKind.Foraging, Level = 10, Name = "Forester", Description = "Trees always give sap, and oaks and pines a seed." },
+            new() { Id = "demolitionist", Skill = SkillKind.Mining, Level = 10, Name = "Demolitionist", Description = "Your bombs reach a tile further." },
+            new() { Id = "gemologist", Skill = SkillKind.Mining, Level = 10, Name = "Gemologist", Description = "Gems and relics you sell fetch a fifth more." },
+            new() { Id = "fishmonger", Skill = SkillKind.Fishing, Level = 10, Name = "Fishmonger", Description = "Fish you sell fetch a quarter more." },
+            new() { Id = "salvager", Skill = SkillKind.Fishing, Level = 10, Name = "Salvager", Description = "Sunken chests come up twice as often." },
+            new() { Id = "lifedrinker", Skill = SkillKind.Combat, Level = 10, Name = "Lifedrinker", Description = "Each monster you fell restores 5 health." },
+            new() { Id = "scavenger", Skill = SkillKind.Combat, Level = 10, Name = "Scavenger", Description = "Monsters sometimes drop twice as much." },
         ];
 
         Add("garlic_bread", "Garlic Bread", ItemKind.Food, 220, 90, 45, BuffKind.Might);
@@ -461,10 +477,13 @@ internal sealed class Catalog : ICatalog
             new() { Id = "mudfish", Waters = ["marsh"], Seasons = all, Difficulty = 35, Weight = 20 },
             new() { Id = "koi", Waters = ["marsh"], Seasons = warm, Difficulty = 65, Weight = 8 },
             new() { Id = "snakehead", Waters = ["marsh"], Seasons = [Season.Summer, Season.Fall, Season.Winter], Difficulty = 80, Weight = 6 },
+            new() { Id = "sand_darter", Waters = ["dunes"], Seasons = all, Difficulty = 40, Weight = 20 },
+            new() { Id = "oasis_perch", Waters = ["dunes"], Seasons = warm, Difficulty = 62, Weight = 10 },
+            new() { Id = "dune_eel", Waters = ["dunes"], Seasons = [Season.Summer, Season.Fall, Season.Winter], Difficulty = 82, Weight = 6 },
             new() { Id = "ironjaw", Waters = ["river"], Seasons = [Season.Winter], Difficulty = 95, Weight = 1, Legendary = true },
             new() { Id = "emperor_koi", Waters = ["marsh"], Seasons = summer, Difficulty = 92, Weight = 1, Legendary = true },
             new() { Id = "tidewarden", Waters = ["coast"], Seasons = fall, Difficulty = 96, Weight = 1, Legendary = true },
-            new() { Id = "old_boot", Waters = ["settlement", "river", "forest", "ruins", "mine", "coast", "highlands", "marsh"], Seasons = all, Difficulty = 5, Weight = 3 },
+            new() { Id = "old_boot", Waters = ["settlement", "river", "forest", "ruins", "mine", "coast", "highlands", "marsh", "dunes"], Seasons = all, Difficulty = 5, Weight = 3 },
         ];
 
         Add("ironjaw", "Old Ironjaw", ItemKind.Fish, 800, 40, 20);
@@ -477,6 +496,16 @@ internal sealed class Catalog : ICatalog
         Add("mudfish", "Mudfish", ItemKind.Fish, 55, 10, 5);
         Add("koi", "Koi", ItemKind.Fish, 170, 15, 8);
         Add("snakehead", "Snakehead", ItemKind.Fish, 190, 20, 10);
+
+        Add("cactus_fruit", "Cactus Fruit", ItemKind.Forage, 45, 20, 8);
+        Add("desert_rose", "Desert Rose", ItemKind.Forage, 130);
+        Add("chitin", "Chitin", ItemKind.Resource, 55);
+        Add("serpent_scale", "Serpent Scale", ItemKind.Resource, 90);
+        Add("sand_darter", "Sand Darter", ItemKind.Fish, 70, 10, 5);
+        Add("oasis_perch", "Oasis Perch", ItemKind.Fish, 150, 15, 8);
+        Add("dune_eel", "Dune Eel", ItemKind.Fish, 240, 20, 10);
+        Add("cactus_salad", "Cactus Salad", ItemKind.Food, 240, 110, 50, BuffKind.Speed);
+        Add("sunfruit_tart", "Sunfruit Tart", ItemKind.Food, 800, 190, 90, BuffKind.Might);
 
         Add("goat_milk", "Goat Milk", ItemKind.AnimalGood, 190, 35, 15);
         Add("truffle", "Truffle", ItemKind.AnimalGood, 420, 30, 15);
@@ -535,7 +564,7 @@ internal sealed class Catalog : ICatalog
             ("carpenters_cap", "Carpenter's Cap"), ("straw_hat", "Straw Hat"), ("forge_goggles", "Forge Goggles"), ("warden_hood", "Warden's Hood"), ("fishing_hat", "Fishing Hat"),
             ("flower_crown", "Flower Crown"), ("cook_toque", "Cook's Toque"), ("scholar_hat", "Scholar's Hat"), ("rancher_hat", "Rancher's Hat"), ("propeller_cap", "Propeller Cap"),
             ("ear_band", "Dog Ear Band"), ("lamp_helmet", "Lamp Helmet"), ("crown", "Valley Crown"), ("horned_helm", "Horned Helm"), ("pirate_hat", "Pirate Hat"),
-            ("bunny_ears", "Bunny Ears"), ("witch_hat", "Witch Hat"), ("party_hat", "Party Hat"), ("top_hat", "Top Hat"), ("bandana", "Bandana"), ("slime_cap", "Slime Cap"), ("bat_hood", "Bat Hood"), ("skull_mask", "Skull Mask"), ("frog_hat", "Frog Hat"),
+            ("bunny_ears", "Bunny Ears"), ("witch_hat", "Witch Hat"), ("party_hat", "Party Hat"), ("top_hat", "Top Hat"), ("bandana", "Bandana"), ("slime_cap", "Slime Cap"), ("bat_hood", "Bat Hood"), ("skull_mask", "Skull Mask"), ("frog_hat", "Frog Hat"), ("sun_veil", "Sun Veil"),
         ];
 
         // A hat is for wearing: it fetches nothing, so one given for a deed is never sold by mistake.
@@ -653,12 +682,16 @@ internal sealed class Catalog : ICatalog
             new() { Output = "kale_soup", Ingredients = Cost(("kale", 1), ("potato", 1), ("garlic", 1)), Teacher = "orrin" },
             new() { Output = "grilled_char", Ingredients = Cost(("char", 1), ("mint_herb", 1)), Teacher = "orrin" },
             new() { Output = "arrow", Count = 10, Ingredients = Cost(("wood", 2), ("stone", 1)), Teacher = "sable" },
+            new() { Output = "harvest_golem", NeedsWorkbench = true, Ingredients = Cost(("stone", 50), ("chitin", 5), ("gold_bar", 1)), Teacher = "orrin" },
             new() { Output = "cask", NeedsWorkbench = true, Ingredients = Cost(("wood", 40), ("iron_bar", 1), ("sap", 6)), Teacher = "tamsin" },
             new() { Output = "homing_charm", Count = 2, Ingredients = Cost(("fiber", 8), ("sap", 4), ("copper_bar", 1)), Teacher = "elowen" },
             new() { Output = "leather_boots", NeedsWorkbench = true, Ingredients = Cost(("boar_hide", 4), ("fiber", 10)), Teacher = "sable" },
             new() { Output = "springheel_boots", NeedsWorkbench = true, Ingredients = Cost(("toad_skin", 5), ("cloth", 1)), Teacher = "elowen" },
             new() { Output = "ember_boots", NeedsWorkbench = true, Ingredients = Cost(("ember_shard", 6), ("iron_bar", 3)), Teacher = "bram" },
             new() { Output = "wyrmscale_boots", NeedsWorkbench = true, Ingredients = Cost(("wyrm_scale", 1), ("golem_core", 1), ("gold_bar", 2)), Teacher = "bram" },
+            new() { Output = "cactus_salad", Ingredients = Cost(("cactus_fruit", 2), ("mint_herb", 1)), Teacher = "juniper" },
+            new() { Output = "sunfruit_tart", Ingredients = Cost(("sunfruit", 1), ("wheat", 2), ("egg", 1)), Teacher = "juniper" },
+            new() { Output = "sun_veil", NeedsWorkbench = true, Ingredients = Cost(("serpent_scale", 5), ("cloth", 1)), Teacher = "tamsin" },
         ];
 
         Enemies = new EnemyInfo[]
@@ -679,6 +712,8 @@ internal sealed class Catalog : ICatalog
             new() { Id = "hawk", Name = "Crag Hawk", Health = 55, Damage = 12, Speed = 3f, Drops = Loot(("geode", 0.15f), ("cloudberry", 0.4f)) },
             new() { Id = "toad", Name = "Bog Toad", Health = 75, Damage = 13, Speed = 1.7f, Drops = Loot(("toad_skin", 0.7f), ("cattail", 0.3f)) },
             new() { Id = "mosquito", Name = "Marsh Mosquito", Health = 32, Damage = 10, Speed = 3.1f, Drops = Loot(("sap", 0.4f), ("bog_myrtle", 0.2f)) },
+            new() { Id = "scorpion", Name = "Scorpion", Health = 110, Damage = 17, Speed = 2f, Drops = Loot(("chitin", 0.7f), ("geode", 0.2f)) },
+            new() { Id = "serpent", Name = "Sand Serpent", Health = 85, Damage = 16, Speed = 2.8f, Drops = Loot(("serpent_scale", 0.7f), ("gold_ore", 0.25f)) },
             new() { Id = "spirit", Name = "Pumpkin Spirit", Health = 20, Damage = 5, Speed = 2f, Drops = Loot(("pumpkin_candy", 1f)) },
             new() { Id = "wyrm", Name = "Cave Wyrm", Health = 650, Damage = 28, Speed = 1.5f, Drops = Loot(("wyrm_scale", 1f), ("diamond", 1f), ("ember_shard", 1f)) },
         }.ToDictionary(enemy => enemy.Id);
@@ -705,6 +740,7 @@ internal sealed class Catalog : ICatalog
             new() { Id = "causeway", Name = "Washed-out Causeway", Area = "coast", Helper = "finn", Gold = 300, Materials = Cost(("wood", 60), ("stone", 30), ("copper_bar", 2)) },
             new() { Id = "rockfall", Name = "Mountain Rockfall", Area = "highlands", Helper = "orrin", Gold = 500, Materials = Cost(("stone", 80), ("iron_bar", 3)) },
             new() { Id = "boardwalk", Name = "Sunken Boardwalk", Area = "marsh", Helper = "elowen", Gold = 200, Materials = Cost(("wood", 60), ("fiber", 30)) },
+            new() { Id = "dunegate", Name = "Buried Caravan Road", Area = "dunes", Helper = "orrin", Gold = 1500, Materials = Cost(("stone", 100), ("iron_bar", 5)) },
             new() { Id = "bramble", Name = "Thorn Ward", Area = "ruins", Helper = "cassius", Gold = 1000, Materials = Cost(("crystal", 5), ("gold_bar", 2)) },
         ];
 
@@ -718,6 +754,9 @@ internal sealed class Catalog : ICatalog
         Add("fountain", "Fountain", ItemKind.Placeable);
         Add("weathervane", "Weathervane", ItemKind.Placeable);
         Add("founder_statue", "Founder's Statue", ItemKind.Placeable);
+
+        // A helper that does the picking, and the leaves it wants.
+        Add("harvest_golem", "Harvest Golem", ItemKind.Placeable, 200);
 
         // What the second festival of each season hands out.
         Add("painted_egg", "Painted Egg", ItemKind.Forage, 20, 10, 4);
@@ -790,7 +829,7 @@ internal sealed class Catalog : ICatalog
             Goal("geodes", "Rockhound", "Crack 15 geodes", "geodes", 15, 800),
             Goal("pets", "Best Friends", "Pet your dog or cat 30 times", "pet_days", 30, 800),
             Goal("bugs", "Naturalist", "Net 60 insects", "bugs", 60, 800),
-            Goal("guide", "Field Guide", "Net every kind of insect", "insect_kinds", 14, 3000),
+            Goal("guide", "Field Guide", "Net every kind of insect", "insect_kinds", Critters.Count, 3000),
             Goal("shrine", "Devoted", "Complete every offering at the shrine", "offerings", 6, 5000),
             Goal("errands", "Trusted Friend", "Run 12 errands for neighbors", "errands", 12, 3000),
             Goal("treasure", "Treasure Hunter", "Haul up 10 sunken chests", "treasures", 10, 1000),
@@ -800,6 +839,7 @@ internal sealed class Catalog : ICatalog
             Goal("orders", "Pillar of the Valley", "Fill 8 settlement orders", "orders", 8, 4000),
             Goal("cleared", "Exterminator", "Clear 5 infested mine floors", "cleared_floors", 5, 2500),
             Goal("festivals", "Life of the Party", "Take part in festivals 12 times", "festivals", 12, 2000),
+            Goal("mastery", "Old Hand", "Raise a skill to level 10", "masteries", 1, 2000),
         ];
     }
 
@@ -1131,6 +1171,19 @@ internal sealed class Catalog : ICatalog
         new() { Enemy = "wisp", Goal = 25, Gift = "amethyst_ring" },
         new() { Enemy = "ram", Goal = 20, Gift = "diamond" },
         new() { Enemy = "toad", Goal = 20, Gift = "frog_hat" },
+        new() { Enemy = "scorpion", Goal = 20, Gift = "ruby_ring" },
+        new() { Enemy = "serpent", Goal = 20, Gift = "diamond_ring" },
+    ];
+
+    /// <inheritdoc />
+    public IReadOnlyList<ShopItem> Caravan { get; } =
+    [
+        new() { Item = "sunfruit_seeds", Price = 200 },
+        new() { Item = "energy_tonic", Price = 130 },
+        new() { Item = "health_potion", Price = 160 },
+        new() { Item = "bomb", Price = 60 },
+        new() { Item = "arrow", Price = 40, Count = 10 },
+        new() { Item = "bone_meal", Price = 70 },
     ];
 
     /// <inheritdoc />
@@ -1311,7 +1364,7 @@ internal sealed class Catalog : ICatalog
                 Id = "orrin", Name = "Orrin", Role = "Stonemason",
                 Personality = "Old, wry, unhurried, taps every stone he passes, full of mountain sayings he may be inventing.",
                 Backstory = "Built the pass road over the highlands forty years ago, and watched the rockfall close it. He wants to walk it once more.",
-                Offers = "The way up to the highlands, geode cracking and hearty mountain cooking.",
+                Offers = "The way up to the highlands, digging out the caravan road to the desert, geode cracking and hearty mountain cooking.",
                 ArrivalHint = "With a blacksmith here, reach mine floor 8.",
                 Loved = ["grilled_char", "emerald", "gold_bar"], Liked = ["stone", "iron_bar", "kale_soup", "ale", "onion", "edelweiss", "cloudberry_jam"], Disliked = ["daffodil", "jam_strawberry", "bat_wing"],
                 Stock = [Sells("stone", 18), Sells("geode", 150), Sells("iron_ore", 55), Sells("path_stone", 6), Sells("bomb", 55), Sells("banner", 150)],

@@ -36,9 +36,10 @@ internal interface IEconomy
 
     /// <summary>Gets what the settlement pays for an item.</summary>
     /// <param name="context">The game.</param>
+    /// <param name="player">Who would be selling, whose perks count.</param>
     /// <param name="item">The item.</param>
     /// <returns>The price of one.</returns>
-    int ValueOf(ISimContext context, string item);
+    int ValueOf(ISimContext context, PlayerState player, string item);
 }
 
 /// <inheritdoc />
@@ -99,12 +100,12 @@ internal sealed class Economy : IEconomy
             return;
         }
 
-        if (context.Catalog.Villager(villager) is not { } info || !context.State.Villagers[villager].Arrived)
+        if (Shelves(context, villager) is not { } shelves)
         {
             return;
         }
 
-        ShopItem? stock = info.Stock.FirstOrDefault(offer => offer.Item == item && offer.Tier <= context.State.World.Tier);
+        ShopItem? stock = shelves.FirstOrDefault(offer => offer.Item == item && offer.Tier <= context.State.World.Tier);
 
         if (stock is null)
         {
@@ -127,6 +128,17 @@ internal sealed class Economy : IEconomy
         context.State.World.Money -= stock.Price;
         player.Inventory.Add(context.Catalog.Items[item], stock.Count);
         context.Sound("coin", player.Map, player.X, player.Y);
+    }
+
+    // The caravan stall needs nobody to mind it, only the road to it.
+    private IReadOnlyList<ShopItem>? Shelves(ISimContext context, string seller)
+    {
+        if (seller == "caravan")
+        {
+            return context.State.World.Cleared.Contains("dunegate") ? context.Catalog.Caravan : null;
+        }
+
+        return context.Catalog.Villager(seller) is { } info && context.State.Villagers[seller].Arrived ? info.Stock : null;
     }
 
     // The merchant carries one of each thing, so what one farmer buys is gone for the others.
@@ -152,13 +164,13 @@ internal sealed class Economy : IEconomy
     /// <inheritdoc />
     public void Sell(ISimContext context, PlayerState player, int slot, int count)
     {
-        if (slot < 0 || slot >= player.Inventory.Count || player.Inventory[slot] is not { } stack || ValueOf(context, stack.Item) <= 0)
+        if (slot < 0 || slot >= player.Inventory.Count || player.Inventory[slot] is not { } stack || ValueOf(context, player, stack.Item) <= 0)
         {
             return;
         }
 
         int sold = Math.Clamp(count, 1, stack.Count);
-        context.State.World.Money += ValueOf(context, stack.Item) * sold;
+        context.State.World.Money += ValueOf(context, player, stack.Item) * sold;
         context.State.World.Count("sold", sold);
         stack.Count -= sold;
 
@@ -210,8 +222,11 @@ internal sealed class Economy : IEconomy
     }
 
     /// <inheritdoc />
-    public int ValueOf(ISimContext context, string item)
-        => context.State.World.SaleOf(context.Catalog.Items[item].Price);
+    public int ValueOf(ISimContext context, PlayerState player, string item)
+    {
+        ItemInfo info = context.Catalog.Items[item];
+        return context.State.World.SaleOf(info.Price) * (100 + player.Premium(info.Kind)) / 100;
+    }
 
     private bool Near(MapState map, PlayerState player, Func<MapObject, bool> wanted)
         => map.Objects.Any(pair => wanted(pair.Value) && Math.Abs(map.CellAt(pair.Key).X - player.X) <= 3.5f && Math.Abs(map.CellAt(pair.Key).Y - player.Y) <= 3.5f);

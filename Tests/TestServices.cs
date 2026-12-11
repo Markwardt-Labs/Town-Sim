@@ -26,7 +26,8 @@ internal sealed class TestServices
         Actions = new Actions(Generator, Combat, Fishing, Settlement, Social, Skills, Ranch, Machines, Orchard, Festivals, Quarry, Bombs, Giants, Pets, Critters, Archery, Family, Pages);
         Villagers = new VillagerLife(Pathfinder, Actions);
         Orders = new Orders(Social);
-        Days = new DayCycle(Settlement, Combat, Villagers, Actions, Ranch, Machines, Orchard, Festivals, Giants, Merchant, Pets, Family, Orders);
+        Farmhands = new Farmhands();
+        Days = new DayCycle(Settlement, Combat, Villagers, Actions, Ranch, Machines, Orchard, Festivals, Giants, Merchant, Pets, Family, Orders, Farmhands);
         Director = new DirectorActions(Settlement, Combat, Festivals, Merchant);
         Upgrade = new WorldUpgrade(Catalog, Generator);
         Scripted = new ScriptedStoryteller(Director);
@@ -37,6 +38,9 @@ internal sealed class TestServices
 
     /// <summary>Gets the content.</summary>
     public Catalog Catalog { get; } = new();
+
+    /// <summary>Gets the harvest golems.</summary>
+    public Farmhands Farmhands { get; }
 
     /// <summary>Gets the settlement orders.</summary>
     public Orders Orders { get; }

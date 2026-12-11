@@ -103,6 +103,7 @@ internal sealed class MapState
         {
             ObjectKind.Weed or ObjectKind.Forage or ObjectKind.Sapling or ObjectKind.LadderDown or ObjectKind.DigSpot => false,
             ObjectKind.Placed => found.Item is not ("path_stone" or "torch" or "red_rug"),
+            ObjectKind.Scenery => found.Item != "desert_bones",
             _ => true,
         };
 

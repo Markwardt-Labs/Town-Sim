@@ -109,7 +109,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         hud.Refresh(state, self, busy ? "" : nearby.Prompt);
         dialogue.Refresh(state, self);
         menu.Refresh(state, self, session.Status);
-        weather.Falling = map.IsIndoors ? Weather.Sunny : state.World.Weather;
+        weather.Falling = map.IsIndoors || (map.Id == "dunes" && state.World.Weather == Weather.Snow) ? Weather.Sunny : state.World.Weather;
         services.Sounds.Music(music ? Mood(state, map) : "");
 
         if (fishing.IsPlaying && self.Activity != PlayerActivity.Reeling && self.Activity != PlayerActivity.Casting)
@@ -275,7 +275,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         => map.Id.StartsWith("mine", StringComparison.Ordinal) ? "mine"
             : state.World.Festival.Length > 0 && state.Minutes is >= 1020 and < 1380 && map.Id == "settlement" ? "festival"
             : state.Minutes >= 1170 ? "night"
-            : map.Id is "coast" or "marsh" ? map.Id
+            : map.Id is "coast" or "marsh" or "dunes" ? map.Id
             : state.World.Season.ToString().ToLowerInvariant();
 
     private void Leave(string reason)
@@ -470,6 +470,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             {
                 "home" or "greenhouse" => "Enter",
                 "merchant" => "Browse the cart",
+                "caravan" => "Trade at the caravan",
                 "shrine" => "Make an offering",
                 "hot_spring" => "Soak in the spring",
                 "tavern" => state.Villagers["juniper"].Arrived ? "Visit the tavern" : "",
@@ -486,6 +487,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             { Kind: ObjectKind.Board } => "Read requests",
             { Kind: ObjectKind.Scenery, Item: "mailbox" } => "Read mail",
             { Kind: ObjectKind.Placed, Item: "chest" } => "Open chest",
+            { Kind: ObjectKind.Placed, Item: "harvest_golem" } => "See what it gathered",
             { Kind: ObjectKind.Placed, Item: "weathervane" } => "Read the vane",
             { Kind: ObjectKind.FruitTree, Fruit: > 0 } => "Pick fruit",
             { Kind: ObjectKind.FruitTree } => "Check the tree",

@@ -50,7 +50,21 @@ internal sealed class WorldUpgrade(ICatalog catalog, IMapGenerator generator) : 
             Drain(state);
         }
 
+        if (!state.Maps.ContainsKey("dunes"))
+        {
+            state.Maps["dunes"] = generator.Dunes(state.World.Seed);
+            Unbury(state);
+        }
+
         Thin(state);
+
+        // Skills mastered before masteries were tallied still count towards the achievement.
+        int mastered = state.Players.Values.Sum(player => Enum.GetValues<SkillKind>().Count(skill => player.Level(skill) >= 10));
+
+        if (state.World.Total("masteries") == 0 && mastered > 0)
+        {
+            state.World.Count("masteries", mastered);
+        }
 
         // Reeds once stood solid, and could seal a corner of the marsh off for good.
         foreach (MapObject reeds in state.Maps["marsh"].Objects.Values.Where(found => found is { Kind: ObjectKind.Scenery, Item: "reeds" }))
@@ -115,6 +129,56 @@ internal sealed class WorldUpgrade(ICatalog catalog, IMapGenerator generator) : 
             }
         }
     }
+
+    // The way south from the coast did not exist yet.
+    private void Unbury(GameState state)
+    {
+        if (!state.Maps.TryGetValue("coast", out MapState? coast) || coast.Warps.Any(warp => warp.Map == "dunes"))
+        {
+            return;
+        }
+
+        MapState fresh = generator.Coast(state.World.Seed);
+        coast.Warps.AddRange(fresh.Warps.Where(warp => warp.Map == "dunes"));
+        bool Road(Cell cell) => cell.X is 6 or 7 && cell.Y >= 17;
+
+        foreach (Cell cell in from y in Enumerable.Range(17, 15) from x in Enumerable.Range(6, 2) select new Cell(x, y))
+        {
+            // Whatever the players put or planted in the way is set down beside it, and a crab pot stays in the water.
+            if (coast.ObjectAt(cell) is { Kind: ObjectKind.Placed, Item: "crab_pot" } pot)
+            {
+                Cell water = Enumerable.Range(0, coast.Width * coast.Height)
+                    .Select(coast.CellAt)
+                    .Where(free => !Road(free) && coast.GroundAt(free) == Ground.Water && coast.ObjectAt(free) is null && Banked(coast, free))
+                    .MinBy(free => ((free.X - cell.X) * (free.X - cell.X)) + ((free.Y - cell.Y) * (free.Y - cell.Y)));
+                coast.Objects[coast.Index(water)] = pot;
+            }
+            else if (coast.ObjectAt(cell) is { Kind: ObjectKind.Placed or ObjectKind.FruitTree or ObjectKind.Sapling } kept)
+            {
+                MoveAside(coast, kept, cell, free => !Road(free));
+            }
+
+            if (coast.Soil.Remove(coast.Index(cell), out SoilState? soil))
+            {
+                Cell bed = Enumerable.Range(0, coast.Width * coast.Height)
+                    .Select(coast.CellAt)
+                    .Where(free => !Road(free) && coast.GroundAt(free) == Ground.Grass && coast.ObjectAt(free) is null && coast.SoilAt(free) is null)
+                    .MinBy(free => ((free.X - cell.X) * (free.X - cell.X)) + ((free.Y - cell.Y) * (free.Y - cell.Y)));
+                coast.Soil[coast.Index(bed)] = soil;
+            }
+
+            coast.Objects.Remove(coast.Index(cell));
+            coast.SetGround(cell, Ground.Path);
+
+            if (fresh.ObjectAt(cell) is { Kind: ObjectKind.Obstacle } barrier)
+            {
+                coast.Objects[coast.Index(cell)] = barrier;
+            }
+        }
+    }
+
+    private bool Banked(MapState map, Cell at)
+        => ((Cell[])[new(at.X - 1, at.Y), new(at.X + 1, at.Y), new(at.X, at.Y - 1), new(at.X, at.Y + 1)]).Any(cell => map.Contains(cell) && !map.IsBlocked(cell));
 
     // The way east from the river did not exist yet.
     private void Open(GameState state)

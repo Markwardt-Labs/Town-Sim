@@ -63,13 +63,16 @@ internal sealed class Bombs(IQuarry quarry, ICombat combat) : IBombs
         context.Effect("blast", map.Id, x, y);
         context.Sound("blast", map.Id, x, y);
 
-        for (int row = bomb.Y - 2; row <= bomb.Y + 2; row++)
+        // A demolitionist packs a charge that reaches a tile further.
+        float reach = radius + (owner?.Perks.Contains("demolitionist") == true ? 1 : 0);
+
+        for (int row = bomb.Y - (int)reach; row <= bomb.Y + (int)reach; row++)
         {
-            for (int column = bomb.X - 2; column <= bomb.X + 2; column++)
+            for (int column = bomb.X - (int)reach; column <= bomb.X + (int)reach; column++)
             {
                 Cell cell = new(column, row);
 
-                if (MathF.Sqrt(((column - bomb.X) * (column - bomb.X)) + ((row - bomb.Y) * (row - bomb.Y))) > radius || map.ObjectAt(cell) is not { } found)
+                if (MathF.Sqrt(((column - bomb.X) * (column - bomb.X)) + ((row - bomb.Y) * (row - bomb.Y))) > reach || map.ObjectAt(cell) is not { } found)
                 {
                     continue;
                 }
@@ -89,6 +92,6 @@ internal sealed class Bombs(IQuarry quarry, ICombat combat) : IBombs
             }
         }
 
-        combat.Blast(context, owner, map.Id, x, y, radius);
+        combat.Blast(context, owner, map.Id, x, y, reach);
     }
 }

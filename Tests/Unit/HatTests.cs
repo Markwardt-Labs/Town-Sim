@@ -133,7 +133,7 @@ internal sealed class HatTests(Node testScene) : TestClass(testScene)
         game.World.Money.ShouldBe(0);
     }
 
-    /// <summary>Every hat can be had one way: an errand, a shop, the merchant, a tally, a deed or a contest.</summary>
+    /// <summary>Every hat can be had one way: an errand, a shop, the merchant, a tally, a recipe, a deed or a contest.</summary>
     [Test]
     public void EveryHatCanBeHad()
     {
@@ -145,10 +145,11 @@ internal sealed class HatTests(Node testScene) : TestClass(testScene)
             .. catalog.Villagers.SelectMany(villager => villager.Stock).Select(offer => offer.Item).Where(hats.Contains),
             .. hats.Where(hat => game.Services.Merchant.PriceOf(hat) is not null),
             .. catalog.Hunts.Select(hunt => hunt.Gift).Where(hats.Contains),
+            .. catalog.Recipes.Select(recipe => recipe.Output).Where(hats.Contains),
             "crown", "horned_helm", "pirate_hat", "bunny_ears", "witch_hat",
         ];
 
-        hats.Count.ShouldBe(24);
+        hats.Count.ShouldBe(25);
         sources.ShouldBe(hats, ignoreOrder: true);
     }
 

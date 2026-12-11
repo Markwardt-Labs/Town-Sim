@@ -54,6 +54,29 @@ internal sealed class SaveTests(Node testScene) : TestClass(testScene)
         simulation.Step(0.1f);
     }
 
+    /// <summary>A golem's basket and the perks of both tiers are saved.</summary>
+    [Test]
+    public void GolemsAndMasteriesSurviveARoundTrip()
+    {
+        TestGame game = new();
+        Cell post = new(15, 34);
+        game.Farm.Objects[game.Farm.Index(post)] = new MapObject { Kind = ObjectKind.Placed, Item = "harvest_golem", Health = 1, Contents = [new ItemStack { Item = "parsnip", Count = 4 }, null] };
+        game.Player.Perks.Add("grower");
+        game.Player.Perks.Add("seedsaver");
+        game.World.Count("masteries", 2);
+
+        saves.Save("golem", game.State);
+        GameState loaded = saves.Load("golem")!;
+
+        json.Write(loaded).ShouldBe(json.Write(game.State));
+        MapObject golem = loaded.Maps["settlement"].ObjectAt(post)!;
+        golem.Item.ShouldBe("harvest_golem");
+        golem.Contents!.Count.ShouldBe(2);
+        golem.Contents.CountOf("parsnip").ShouldBe(4);
+        loaded.Players["ada"].Perks.ShouldBe(["grower", "seedsaver"], true);
+        loaded.World.Total("masteries").ShouldBe(2);
+    }
+
     /// <summary>Loading stands people up from what they were doing, but the fallen stay down.</summary>
     [Test]
     public void LoadingEndsActivities()
@@ -83,7 +106,7 @@ internal sealed class SaveTests(Node testScene) : TestClass(testScene)
 
         GameState state = services.Simulations.NewWorld(3);
 
-        state.Maps.Keys.ShouldBe(["settlement", "forest", "river", "ruins", "coast", "highlands", "marsh", "home"], true);
+        state.Maps.Keys.ShouldBe(["settlement", "forest", "river", "ruins", "coast", "highlands", "marsh", "dunes", "home"], true);
         state.Villagers.Count.ShouldBe(12);
         state.World.Seed.ShouldBe(3);
         state.World.Money.ShouldBe(500);

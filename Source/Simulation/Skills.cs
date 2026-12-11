@@ -18,7 +18,7 @@ internal interface ISkills
     /// <returns>True when luck was with them.</returns>
     bool Lucky(ISimContext context, PlayerState player, SkillKind skill, int percent);
 
-    /// <summary>Takes one of a skill's two perks, once the skill is far enough along.</summary>
+    /// <summary>Takes one of the two perks a skill offers at a level, once the skill is that far along.</summary>
     /// <param name="context">The game.</param>
     /// <param name="player">The farmer.</param>
     /// <param name="perk">The perk's identifier.</param>
@@ -47,6 +47,11 @@ internal sealed class Skills : ISkills
 
         Refit(context, player);
 
+        if (before < 10 && level == 10)
+        {
+            context.State.World.Count("masteries");
+        }
+
         context.Toast(player.Id, $"{skill} is now level {level}!");
         context.Sound("level", player.Map, player.X, player.Y);
     }
@@ -61,8 +66,8 @@ internal sealed class Skills : ISkills
     /// <inheritdoc />
     public void Choose(ISimContext context, PlayerState player, string perk)
     {
-        if (context.Catalog.Perks.FirstOrDefault(known => known.Id == perk) is not { } info || player.Level(info.Skill) < 5
-            || context.Catalog.Perks.Any(other => other.Skill == info.Skill && player.Perks.Contains(other.Id)))
+        if (context.Catalog.Perks.FirstOrDefault(known => known.Id == perk) is not { } info || player.Level(info.Skill) < info.Level
+            || context.Catalog.Perks.Any(other => other.Skill == info.Skill && other.Level == info.Level && player.Perks.Contains(other.Id)))
         {
             return;
         }
