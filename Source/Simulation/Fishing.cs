@@ -82,6 +82,11 @@ internal sealed class Fishing(ISkills skills, IFestivals festivals, IPages pages
             player.ActivitySeconds /= 2;
         }
 
+        if (context.State.World.Guided)
+        {
+            player.ActivitySeconds *= 0.8f;
+        }
+
         context.Sound("splash", map.Id, water.X, water.Y);
         return true;
     }
@@ -115,8 +120,9 @@ internal sealed class Fishing(ISkills skills, IFestivals festivals, IPages pages
         int tides = context.State.World.Boons.Contains("tides") ? 10 : 0;
         int steadied = player.Tackle == "cork_bobber" ? 12 : 0;
         int bright = context.State.Overhead == SkyEvent.Rainbow ? 8 : 0;
+        int guided = context.State.World.Guided ? 6 : 0;
         int turtle = context.State.Pets.Any(pet => pet.Kind == "turtle" && pet.Follows == player.Id && pet.Affection >= 60) ? 10 : 0;
-        int difficulty = Math.Max(5, fish.Difficulty - turtle - (tier * 12) - (context.State.Villagers["finn"].Arrived ? 8 : 0) - (player.Level(SkillKind.Fishing) * 3) - calm - tides - steadied - bright);
+        int difficulty = Math.Max(5, fish.Difficulty - turtle - (tier * 12) - (context.State.Villagers["finn"].Arrived ? 8 : 0) - (player.Level(SkillKind.Fishing) * 3) - calm - tides - steadied - bright - guided);
         context.Sound("bite", player.Map, player.X, player.Y);
         context.Events.Add(new SimEvent { Kind = SimEventKind.FishBite, Player = player.Id, Text = fish.Id, Value = difficulty });
     }
@@ -148,6 +154,11 @@ internal sealed class Fishing(ISkills skills, IFestivals festivals, IPages pages
         if (fish != "old_boot")
         {
             context.State.World.Count("fish", pair ? 2 : 1);
+
+            if (player.Map == "headland")
+            {
+                context.State.World.Count("headland_fish", pair ? 2 : 1);
+            }
 
             if (context.State.World.Fish.Add(fish))
             {

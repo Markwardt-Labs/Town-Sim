@@ -64,7 +64,7 @@ internal interface ISimulation
             state.World.Count("thinned");
             state.World.Count("crowns_noted");
 
-            foreach (MapState map in (MapState[])[generator.Settlement(seed), generator.Forest(seed), generator.River(seed), generator.Ruins(seed), generator.Coast(seed), generator.Highlands(seed), generator.Marsh(seed), generator.Dunes(seed), generator.Isle(seed), generator.Frostpeak(seed), generator.Reef(seed), generator.Volcano(seed), generator.Arena()])
+            foreach (MapState map in (MapState[])[generator.Settlement(seed), generator.Forest(seed), generator.River(seed), generator.Ruins(seed), generator.Coast(seed), generator.Highlands(seed), generator.Marsh(seed), generator.Dunes(seed), generator.Isle(seed), generator.Frostpeak(seed), generator.Headland(seed), generator.SeaCave(seed), generator.Reef(seed), generator.Volcano(seed), generator.Arena()])
             {
                 state.Maps[map.Id] = map;
             }
@@ -95,6 +95,10 @@ internal interface ISimulation
             combat.Scatter(context, "monkey", state.Maps["isle"], 6);
             combat.Scatter(context, "frost_wolf", state.Maps["frostpeak"], 5);
             combat.Scatter(context, "yeti", state.Maps["frostpeak"], 3);
+            combat.Scatter(context, "petrel", state.Maps["headland"], 4);
+            combat.Scatter(context, "drowned", state.Maps["headland"], 2);
+            combat.Scatter(context, "drowned", state.Maps["seacave"], 3);
+            combat.Scatter(context, "wrackling", state.Maps["seacave"], 4);
             diving.Populate(context);
             volcano.Populate(context);
             return state;

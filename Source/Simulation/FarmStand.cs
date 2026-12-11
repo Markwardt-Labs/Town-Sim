@@ -62,7 +62,7 @@ internal sealed class FarmStand(IMerchant merchant) : IFarmStand
             .SelectMany(pair => Enumerable.Range(0, pair.Value.Contents!.Count)
                 .Where(slot => pair.Value.Contents[slot] is { } stack && context.Catalog.Items[stack.Item] is { Price: > 0 } info && goods.Contains(info.Kind))
                 .Select(slot => (pair.Key, pair.Value, slot)))];
-        List<VillagerState> idle = [.. context.State.Villagers.Values.Where(villager => villager.Arrived && !world.StandBuyers.Contains(villager.Id))];
+        List<VillagerState> idle = [.. context.State.Villagers.Values.Where(villager => villager.Arrived && !world.StandBuyers.Contains(villager.Id) && !context.State.Supper.Holds(villager.Id))];
 
         // Each neighbor shops once a day, however many stands there are.
         if (set.Count == 0 || idle.Count == 0)

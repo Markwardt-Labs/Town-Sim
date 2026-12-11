@@ -1,3 +1,4 @@
+global using System.Buffers;
 global using System.Collections.Concurrent;
 global using System.Diagnostics.CodeAnalysis;
 global using System.Security.Cryptography;

@@ -15,12 +15,19 @@ internal interface IHoards
     /// <param name="target">The tile.</param>
     /// <returns>True when there was treasure.</returns>
     bool Dig(ISimContext context, PlayerState player, MapState map, Cell target);
+
+    /// <summary>Gets whether treasure lies marked under a tile, for a player who is here.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="map">The map.</param>
+    /// <param name="target">The tile.</param>
+    /// <returns>True when a dig there would raise it.</returns>
+    bool Marked(ISimContext context, MapState map, Cell target);
 }
 
 /// <inheritdoc />
 internal sealed class Hoards : IHoards
 {
-    private readonly string[] places = ["forest", "river", "coast", "highlands", "marsh", "dunes", "isle", "ruins", "frostpeak", "volcano"];
+    private readonly string[] places = ["forest", "river", "coast", "highlands", "marsh", "dunes", "isle", "ruins", "frostpeak", "volcano", "headland"];
     private readonly (string Item, int Count)[] spoils = [("diamond", 1), ("ruby", 2), ("emerald", 2), ("gold_bar", 3), ("battery", 2), ("ancient_coin", 4), ("geode", 5), ("silver_ring", 1)];
 
     /// <inheritdoc />
@@ -56,18 +63,19 @@ internal sealed class Hoards : IHoards
 
         Cell spot = spots[context.Random.Next(spots.Count)];
         player.Treasure = new TreasureState { Map = map.Id, X = spot.X, Y = spot.Y };
-        string where = map.Id switch { "isle" => "on Gull Isle", "coast" => "on the coast", "river" => "by the river", "frostpeak" => "on Frostpeak", "reef" => "on the sunken reef", "volcano" => "on the volcano", _ => $"in the {map.Id}" };
+        string where = map.Id switch { "isle" => "on Gull Isle", "coast" => "on the coast", "river" => "by the river", "frostpeak" => "on Frostpeak", "reef" => "on the sunken reef", "volcano" => "on the volcano", "headland" => "on Gannet Head", _ => $"in the {map.Id}" };
         context.Toast(player.Id, $"An X {where}. Open the map (M) there and bring a hoe.");
         context.Sound("pick", player.Map, player.X, player.Y);
     }
 
     /// <inheritdoc />
+    public bool Marked(ISimContext context, MapState map, Cell target)
+        => Owner(context, map, target) is not null;
+
+    /// <inheritdoc />
     public bool Dig(ISimContext context, PlayerState player, MapState map, Cell target)
     {
-        // Players who have left keep their hunt for when they return.
-        PlayerState? owner = context.Active.FirstOrDefault(other => other.Treasure is { } hunt && hunt.Map == map.Id && hunt.X == target.X && hunt.Y == target.Y);
-
-        if (owner is null)
+        if (Owner(context, map, target) is not { } owner)
         {
             return false;
         }
@@ -84,6 +92,10 @@ internal sealed class Hoards : IHoards
         return true;
     }
 
+    // Players who have left keep their hunt for when they return.
+    private PlayerState? Owner(ISimContext context, MapState map, Cell target)
+        => context.Active.FirstOrDefault(other => other.Treasure is { } hunt && hunt.Map == map.Id && hunt.X == target.X && hunt.Y == target.Y);
+
     // Open ground that can be walked to from a way in, trees and rocks being no more than a delay.
     private List<Cell> Spots(ISimContext context, MapState map)
     {
@@ -95,7 +107,7 @@ internal sealed class Hoards : IHoards
 
         while (frontier.TryDequeue(out Cell cell))
         {
-            if (map.GroundAt(cell) is Ground.Grass or Ground.Dirt or Ground.Sand or Ground.Dune or Ground.Mud or Ground.Alpine or Ground.Snow or Ground.Seabed or Ground.Ash
+            if (map.GroundAt(cell) is Ground.Grass or Ground.Dirt or Ground.Sand or Ground.Dune or Ground.Mud or Ground.Alpine or Ground.Snow or Ground.Seabed or Ground.Ash or Ground.Heath or Ground.Shingle
                 && map.ObjectAt(cell) is null && map.BuildingAt(cell) is null && map.SoilAt(cell) is null
                 && !map.Warps.Any(warp => Math.Abs(warp.From.X - cell.X) + Math.Abs(warp.From.Y - cell.Y) < 3))
             {

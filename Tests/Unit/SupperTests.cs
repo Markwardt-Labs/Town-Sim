@@ -76,6 +76,21 @@ internal sealed class SupperTests(Node testScene) : TestClass(testScene)
         Supper.Running.ShouldBeTrue();
     }
 
+    /// <summary>Juniper out with a farmer is called home to cook when the supper opens.</summary>
+    [Test]
+    public void ItCallsJuniperHomeFromAnOuting()
+    {
+        VillagerState juniper = game.State.Villagers["juniper"];
+        juniper.Following = player.Id;
+        juniper.Map = "forest";
+        Ring();
+
+        Supper.Running.ShouldBeTrue();
+        juniper.Following.ShouldBeNull();
+        juniper.Map.ShouldBe("tavern_room");
+        game.Messages.ShouldContain("Juniper heads home.");
+    }
+
     /// <summary>A diner takes a seat and asks for what is on the board; serving it pays and tips, once.</summary>
     [Test]
     public void ServingPaysTheSaleAndATip()

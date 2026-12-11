@@ -53,6 +53,48 @@ internal sealed class MovementTests(Node testScene) : TestClass(testScene)
         movement.Move(map, 0.5f, 0.6f, -1, -1).ShouldBe((1.5f, 0.6f));
     }
 
+    /// <summary>The nearest open spot found by rings is the one weighing every tile of the map would pick, ties and all.</summary>
+    [Test]
+    public void TheNearestSpotIsTheOneAFullScanWouldPick()
+    {
+        Random random = new(11);
+
+        for (int round = 0; round < 40; round++)
+        {
+            MapState field = new() { Id = "test", Width = 12, Height = 9, Tiles = new byte[108] };
+            double crowd = round % 4 == 0 ? 0.97 : round % 4 == 1 ? 0.7 : 0.3;
+
+            for (int index = 0; index < 108; index++)
+            {
+                if (random.NextDouble() < crowd)
+                {
+                    field.Objects[index] = new MapObject { Kind = ObjectKind.Rock };
+                }
+            }
+
+            for (int probe = 0; probe < 25; probe++)
+            {
+                float x = (random.NextSingle() * 16) - 2;
+                float y = (random.NextSingle() * 13) - 2;
+
+                if (movement.Fits(field, x, y))
+                {
+                    continue;
+                }
+
+                (float X, float Y) wanted = Enumerable.Range(0, field.Width * field.Height)
+                    .Select(field.CellAt)
+                    .Select(cell => (X: cell.X + 0.5f, Y: cell.Y + 0.6f))
+                    .Where(spot => movement.Fits(field, spot.X, spot.Y))
+                    .OrderBy(spot => ((spot.X - x) * (spot.X - x)) + ((spot.Y - y) * (spot.Y - y)))
+                    .DefaultIfEmpty((X: x, Y: y))
+                    .First();
+
+                movement.Move(field, x, y, 0.3f, 0.3f).ShouldBe(wanted, $"round {round} at {x}, {y}");
+            }
+        }
+    }
+
     /// <summary>Small things on the ground do not block, others do.</summary>
     [Test]
     public void OnlyBulkyObjectsBlock()

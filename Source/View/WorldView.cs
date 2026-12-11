@@ -33,6 +33,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
     private readonly Node2D wild = new() { YSortEnabled = true, Name = "Wildlife" };
     private Sprite2D? idleHorse;
     private readonly List<PointLight2D> lamps = [];
+    private PointLight2D? beacon;
     private GroundLayer ground = null!;
     private Texture2D glow = null!;
     private string shownMap = "";
@@ -44,6 +45,9 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
 
     /// <summary>Gets the map being shown.</summary>
     public string Map => shownMap;
+
+    /// <summary>Gets or sets where the mouse is in the world, for when it is not the real one, as in a test.</summary>
+    public Func<Vector2>? Mouse { get; set; }
 
     /// <inheritdoc />
     public override void _Ready()
@@ -78,7 +82,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
     /// <returns>The tile.</returns>
     public Cell MouseCell()
     {
-        Vector2 mouse = GetGlobalMousePosition();
+        Vector2 mouse = Mouse?.Invoke() ?? GetGlobalMousePosition();
         return new Cell((int)MathF.Floor(mouse.X / 16), (int)MathF.Floor(mouse.Y / 16));
     }
 
@@ -278,7 +282,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
                     node.AddChild(new Sprite2D { Texture = art.Sheet, RegionEnabled = true, RegionRect = new Rect2(art.Region(parts[1]).Position, new Vector2(16, 20)), Centered = false, Offset = node.Offset + new Vector2(0, -8) });
                 }
 
-                if (name is "torch" or "campfire" or "fireplace" or "supper_candelabra" or "lantern_post" or "lamp_post" or "floor_lamp" or "brass_lamp" or "waystone" or "jack_o_lantern" or "brazier" or "star_lamp" or "ice_lantern" or "jelly_lamp" or "jelly_lantern" or "prism_lamp" or "lava_lamp" or "fumarole" or "item_star_shard")
+                if (name is "torch" or "campfire" or "fireplace" or "supper_candelabra" or "lantern_post" or "lamp_post" or "floor_lamp" or "brass_lamp" or "waystone" or "jack_o_lantern" or "brazier" or "star_lamp" or "ice_lantern" or "stone_lantern" or "harbor_lamp" or "string_lights" or "jelly_lamp" or "jelly_lantern" or "prism_lamp" or "lava_lamp" or "fumarole" or "item_star_shard")
                 {
                     // A fallen shard only glimmers.
                     PointLight2D lamp = new() { Texture = glow, TextureScale = name == "item_star_shard" ? 0.35f : 1, Position = new Vector2(0, -10), Energy = 0 };
@@ -298,6 +302,13 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
         foreach (BuildingState building in map.Buildings)
         {
             buildings[building.Id] = Standing(building.Sprite, new Vector2((building.X + (building.Width / 2f)) * 16, (building.Y + building.Height) * 16));
+
+            if (building.Id == "lighthouse")
+            {
+                // The lamp room is near the top, and its light carries a long way.
+                beacon = new PointLight2D { Texture = glow, TextureScale = 3.4f, Color = new Color(1, 0.9f, 0.55f), Position = new Vector2(0, 14 - (building.Height * 16)), Energy = 0 };
+                buildings[building.Id].AddChild(beacon);
+            }
         }
     }
 
@@ -316,7 +327,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
             ObjectKind.LadderDown or ObjectKind.DigSpot or ObjectKind.Trap => null,
             ObjectKind.GiantCrop => found.Health > 0 ? "giant_" + found.Item : null,
             ObjectKind.FruitTree => found.Age < catalog.Fruits[found.Item].Days ? "fruit_sapling" : found.Fruit > 0 ? "tree_" + found.Item : found.Item == "tea" ? "bush_tea" : "tree_fruit",
-            ObjectKind.Placed when found.Item is "path_stone" or "red_rug" or "silk_rug" or "woven_rug" => null,
+            ObjectKind.Placed when found.Item.IsFlooring => null,
             ObjectKind.Placed when found.Item == "cauldron" && found.Making is not null => "cauldron_brewing",
             _ => found.Item,
         };
@@ -988,6 +999,18 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
         }
 
         light.Color = color;
+
+        // The beacon burns from dusk once it has been lit.
+        if (buildings.TryGetValue("lighthouse", out Sprite2D? tower) && IsInstanceValid(tower))
+        {
+            bool burning = state.World.BeaconLit && state.Minutes >= 1020;
+            tower.Texture = art.Get(burning ? "lighthouse_lit" : "lighthouse");
+
+            if (beacon is not null && IsInstanceValid(beacon))
+            {
+                beacon.Energy = burning ? 1.2f : 0;
+            }
+        }
 
         // Lamps only show once the day dims.
         float dark = 1 - color.Luminance;

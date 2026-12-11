@@ -37,14 +37,14 @@ internal sealed class Quarry(ISkills skills, ILibrary library) : IQuarry
 
         if (rock.Kind == ObjectKind.Ore)
         {
-            string ore = rock.Item switch { "ore_crystal" => "crystal", "ore_obsidian" => "obsidian", "ore_opal" => "fire_opal", _ => rock.Item[4..] + "_ore" };
+            string ore = rock.Item switch { "ore_crystal" => "crystal", "ore_obsidian" => "obsidian", "ore_opal" => "fire_opal", "ore_lodestone" => "lodestone", "ore_moonstone" => "moonstone", _ => rock.Item[4..] + "_ore" };
             bool keen = player?.ActiveBuff(context.State.Minutes) == BuffKind.Miner;
             int extra = (keen ? 1 : 0) + (player is not null && skills.Lucky(context, player, SkillKind.Mining, 3) ? 1 : 0)
                 + (player?.ActiveBrew(context.State.Minutes) == BrewKind.Fortune ? 1 : 0)
                 + (player?.Perks.Contains("miner") == true ? 1 : 0) + (context.State.World.Boons.Contains("delver") ? 1 : 0)
                 + (guided ? 1 : 0) + gleam;
-            // A fire opal is too fine a thing for any amount of skill to get more than one more out of a seam.
-            context.Drop(ore, rock.Item == "ore_opal" ? 1 + Math.Min(1, extra) : (rock.Item == "ore_crystal" ? 1 : context.Random.Next(2, 5)) + extra, map.Id, x - 0.3f, y);
+            // A fire opal or a moonstone is too fine a thing for any amount of skill to get more than one more out of a seam.
+            context.Drop(ore, rock.Item is "ore_opal" or "ore_moonstone" ? 1 + Math.Min(1, extra) : (rock.Item == "ore_crystal" ? 1 : context.Random.Next(2, 5)) + extra, map.Id, x - 0.3f, y);
         }
 
         if (player is not null)

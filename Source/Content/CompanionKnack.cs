@@ -35,4 +35,7 @@ internal enum CompanionKnack
 
     /// <summary>Makes brews drunk along the way last longer.</summary>
     Distill,
+
+    /// <summary>Carries a lantern, so that monsters hurt less after dark and underground.</summary>
+    Lantern,
 }

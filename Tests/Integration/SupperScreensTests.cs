@@ -115,6 +115,29 @@ internal sealed class SupperScreensTests(Node testScene) : TestClass(testScene)
         screen.Words().ShouldContain("Supper is on at the tavern: 1 waiting");
     }
 
+    /// <summary>Standing between a waiting diner and the counter, the prompt is for whichever the farmer faces.</summary>
+    /// <returns>A task for the frames drawn.</returns>
+    [Test]
+    public async Task ThePromptFollowsWhatIsFaced()
+    {
+        game.Send(player, CommandKind.Supper);
+        game.Run(3.5f);
+        DinerState diner = game.State.Supper.Diners.ShouldHaveSingleItem();
+        diner.Seat = 1;
+        game.Stand(player, new Cell(6, 4), "tavern_room");
+        player.Facing = Direction.Up;
+
+        Tick();
+        await TestScene.Frames();
+        screen.Words().ShouldContain("E: Visit the counter");
+        screen.Words().ShouldNotContain($"E: {diner.Name} wants Spring Salad");
+
+        player.Facing = Direction.Down;
+        Tick();
+        await TestScene.Frames();
+        screen.Words().ShouldContain($"E: {diner.Name} wants Spring Salad");
+    }
+
     private void Refresh()
         => menu.Refresh(game.State, player, "A test status.");
 

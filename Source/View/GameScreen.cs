@@ -300,8 +300,9 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             : map.Id.IsBarrow ? "barrow"
             : state.World.Festival.Length > 0 && state.Minutes is >= 1020 and < 1380 && map.Id == "settlement" ? "festival"
             : map.Id is "reef" or "volcano" or "arena" ? map.Id
+            : map.Id == "seacave" ? "mine"
             : state.Minutes >= 1170 ? "night"
-            : map.Id is "coast" or "marsh" or "dunes" or "isle" or "frostpeak" ? map.Id
+            : map.Id is "coast" or "marsh" or "dunes" or "isle" or "frostpeak" or "headland" ? map.Id
             : state.World.Season.ToString().ToLowerInvariant();
 
     private void Leave(string reason)
@@ -496,15 +497,23 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             return null;
         }
 
-        return state.Supper.Diners
+        // What the farmer faces comes first, as the host only serves a seat next to the tile it is used on.
+        Cell facing = Ahead(self);
+        bool Faced(Cell seat)
+            => Math.Abs(seat.X - facing.X) <= 1 && Math.Abs(seat.Y - facing.Y) <= 1;
+
+        (Cell Cell, string Prompt)? table = state.Supper.Diners
             .Select(diner => (Diner: diner, Seat: map.Places["seat_" + diner.Seat]))
             .Where(pair => pair.Diner.Waiting && MathF.Abs(pair.Seat.X + 0.5f - self.X) <= 1.8f && MathF.Abs(pair.Seat.Y + 0.5f - self.Y) <= 1.8f)
-            .OrderByDescending(pair => self.Inventory.CountOf(pair.Diner.Dish) > 0)
+            .OrderByDescending(pair => Faced(pair.Seat))
+            .ThenByDescending(pair => self.Inventory.CountOf(pair.Diner.Dish) > 0)
             .ThenBy(pair => MathF.Abs(pair.Seat.X + 0.5f - self.X) + MathF.Abs(pair.Seat.Y + 0.5f - self.Y))
             .Select(pair => ((Cell, string)?)(pair.Seat, self.Inventory.CountOf(pair.Diner.Dish) > 0
                 ? $"E: Serve {services.Catalog.Items[pair.Diner.Dish].Name} to {pair.Diner.Name}"
                 : $"E: {pair.Diner.Name} wants {services.Catalog.Items[pair.Diner.Dish].Name}"))
             .FirstOrDefault();
+
+        return table is { } found && !Faced(found.Cell) && Prompt(state, self, map, facing) is { Length: > 0 } ? null : table;
     }
 
     // What interacting with a villager would do, which a festival changes.
@@ -582,6 +591,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
                 "shrine" => "Make an offering",
                 "barrow" => state.World.Cleared.Contains("barrowdoor") ? "Enter the barrow" : "",
                 "hot_spring" => "Soak in the spring",
+                "lighthouse" => state.World.BeaconLit ? "The beacon is lit" : state.Minutes < 1020 ? "Light the beacon at dusk" : "Light the beacon",
                 "well" => "Make a wish (50g)",
                 "tavern" => state.Supper.Running ? "Join the supper" : state.Villagers["juniper"].Arrived ? "Visit the tavern" : "",
                 "coop" or "barn" => "Hay store",
@@ -621,6 +631,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             { Kind: ObjectKind.Placed, Item: "workbench" or "furnace" or "campfire" } => "Craft",
             { Kind: ObjectKind.Scenery, Item: "fireplace" } => "Craft",
             { Kind: ObjectKind.Scenery, Item: "tavern_counter" } => "Visit the counter",
+            { Kind: ObjectKind.Scenery, Item: "lookout_glass" } => "Look out through the glass",
             { Kind: ObjectKind.Scenery, Item: "war_gong" } => !state.Arena.Running ? "Strike the gong to start a bout" : state.Arena.Fighting ? "" : $"Call the next wave now ({state.Arena.Pot}g stays at stake)",
             { Kind: ObjectKind.Scenery, Item: "prize_chest" } => !state.Arena.Running ? "Look in Sable's strongbox" : state.Arena.Fighting ? "" : state.Arena.Pot > 0 ? $"Take the pot ({state.Arena.Pot}g) and end the bout" : "Call the bout off",
             { Kind: ObjectKind.Obstacle } => "Clear the way",

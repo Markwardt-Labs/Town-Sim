@@ -126,6 +126,12 @@ internal interface ICatalog
     /// <summary>Gets the favors close friends do.</summary>
     IReadOnlyList<KindnessInfo> Kindnesses { get; }
 
+    /// <summary>Gets what the headland's beacon can burn, and how much of each a night takes.</summary>
+    IReadOnlyDictionary<string, int> Fuels { get; }
+
+    /// <summary>Gets what a guided ship may leave on the coast, none of which fetches anything worth the trouble.</summary>
+    IReadOnlyList<Present> ShipGifts { get; }
+
     /// <summary>Gets the deeds that earn a sunpetal.</summary>
     IReadOnlyList<PetalInfo> Petals { get; }
 
@@ -447,6 +453,20 @@ internal sealed class Catalog : ICatalog
         Add("bird_feeder", "Bird Feeder", ItemKind.Placeable, 20);
         Add("birdseed", "Birdseed", ItemKind.Special, 4, supply: true);
         Add("feather", "Feather", ItemKind.Resource, 6);
+        Add("gravel_path", "Gravel Path", ItemKind.Placeable, 1);
+        Add("plank_path", "Plank Path", ItemKind.Placeable, 1);
+        Add("brick_path", "Brick Path", ItemKind.Placeable, 2);
+        Add("mossy_path", "Mossy Path", ItemKind.Placeable, 1);
+        Add("picnic_blanket", "Picnic Blanket", ItemKind.Placeable, 8);
+        Add("hedge", "Hedge", ItemKind.Placeable, 2);
+        Add("flowering_hedge", "Flowering Hedge", ItemKind.Placeable, 10);
+        Add("topiary", "Topiary", ItemKind.Placeable, 8);
+        Add("stone_wall", "Stone Wall", ItemKind.Placeable, 3);
+        Add("iron_fence", "Iron Fence", ItemKind.Placeable, 10);
+        Add("stone_lantern", "Stone Lantern", ItemKind.Placeable, 30);
+        Add("garden_arch", "Garden Arch", ItemKind.Placeable, 30);
+        Add("sundial", "Sundial", ItemKind.Placeable, 50);
+        Add("string_lights", "String Lights", ItemKind.Placeable, 6);
         Add("signpost", "Signpost", ItemKind.Placeable, 5);
         Add("race_post", "Starting Post", ItemKind.Placeable, 10);
         Add("pedestal", "Display Pedestal", ItemKind.Placeable, 20);
@@ -614,10 +634,14 @@ internal sealed class Catalog : ICatalog
             new() { Id = "smelt", Waters = ["frostpeak"], Seasons = all, Difficulty = 40, Weight = 20 },
             new() { Id = "burbot", Waters = ["frostpeak"], Seasons = [Season.Spring, Season.Fall, Season.Winter], Difficulty = 62, Weight = 10 },
             new() { Id = "lake_trout", Waters = ["frostpeak"], Seasons = [Season.Spring, Season.Summer, Season.Winter], Difficulty = 84, Weight = 6 },
+            new() { Id = "blenny", Waters = ["headland"], Seasons = all, Difficulty = 28, Weight = 22 },
+            new() { Id = "wrasse", Waters = ["headland"], Seasons = [Season.Spring, Season.Summer, Season.Fall], Difficulty = 46, Weight = 14 },
+            new() { Id = "cod", Waters = ["headland"], Seasons = [Season.Fall, Season.Winter, Season.Spring], Difficulty = 62, Weight = 10 },
+            new() { Id = "conger", Waters = ["headland"], Seasons = [Season.Summer, Season.Fall, Season.Winter], Difficulty = 84, Weight = 5 },
             new() { Id = "ironjaw", Waters = ["river"], Seasons = [Season.Winter], Difficulty = 95, Weight = 1, Legendary = true },
             new() { Id = "emperor_koi", Waters = ["marsh"], Seasons = summer, Difficulty = 92, Weight = 1, Legendary = true },
             new() { Id = "tidewarden", Waters = ["coast"], Seasons = fall, Difficulty = 96, Weight = 1, Legendary = true },
-            new() { Id = "old_boot", Waters = ["settlement", "river", "forest", "ruins", "mine", "coast", "highlands", "marsh", "dunes", "isle", "frostpeak"], Seasons = all, Difficulty = 5, Weight = 3 },
+            new() { Id = "old_boot", Waters = ["settlement", "river", "forest", "ruins", "mine", "coast", "highlands", "marsh", "dunes", "isle", "frostpeak", "headland"], Seasons = all, Difficulty = 5, Weight = 3 },
         ];
 
         Add("ironjaw", "Old Ironjaw", ItemKind.Fish, 800, 40, 20);
@@ -694,6 +718,31 @@ internal sealed class Catalog : ICatalog
         Add("salamander_boots", "Salamander Boots", ItemKind.Boots, 600);
         Add("lava_lamp", "Lava Lamp", ItemKind.Placeable, 90);
         Add("obsidian_obelisk", "Obsidian Obelisk", ItemKind.Placeable, 400);
+
+        // What the headland yields, and what is made of it. Lamp oil and the ship's biscuit fetch nothing, so that the beacon cannot be turned into money.
+        Add("samphire", "Samphire", ItemKind.Forage, 45, 20, 8);
+        Add("sea_thrift", "Sea Thrift", ItemKind.Forage, 85);
+        Add("limpet", "Limpet", ItemKind.Forage, 40, 15, 5);
+        Add("gannet_egg", "Gannet Egg", ItemKind.Forage, 110, 35, 12);
+        Add("sea_salt", "Sea Salt", ItemKind.Resource, 20);
+        Add("barnacle", "Barnacle Cluster", ItemKind.Resource, 35);
+        Add("petrel_feather", "Petrel Feather", ItemKind.Resource, 50);
+        Add("lodestone", "Lodestone", ItemKind.Resource, 70);
+        Add("moonstone", "Moonstone", ItemKind.Gem, 520);
+        Add("blenny", "Tide Pool Blenny", ItemKind.Fish, 55, 10, 5);
+        Add("wrasse", "Ballan Wrasse", ItemKind.Fish, 100, 15, 8);
+        Add("cod", "Cod", ItemKind.Fish, 160, 20, 10);
+        Add("conger", "Conger Eel", ItemKind.Fish, 300, 25, 12);
+        Add("lamp_oil", "Lamp Oil", ItemKind.Resource);
+        Add("ship_biscuit", "Ship's Biscuit", ItemKind.Food, 0, 70, 20);
+        Add("samphire_salad", "Samphire Salad", ItemKind.Food, 260, 110, 50, BuffKind.Speed);
+        Add("cod_stew", "Cod Stew", ItemKind.Food, 380, 150, 70, BuffKind.Angler);
+        Add("oilskin_hat", "Oilskin Hat", ItemKind.Hat);
+        Add("keeper_cap", "Keeper's Cap", ItemKind.Hat);
+        Add("sea_boots", "Sea Boots", ItemKind.Boots, 420);
+        Add("harbor_lamp", "Harbor Lamp", ItemKind.Placeable, 80);
+        Add("buoy", "Painted Buoy", ItemKind.Placeable, 40);
+        Add("anchor", "Old Anchor", ItemKind.Placeable, 70);
 
         // What the warden's arena hands out, which fetches nothing so that no bout can be turned into money.
         Add("champion_standard", "Champion's Standard", ItemKind.Placeable);
@@ -956,6 +1005,20 @@ internal sealed class Catalog : ICatalog
             new() { Output = "diamond_ring", NeedsWorkbench = true, Ingredients = Cost(("diamond", 1), ("gold_bar", 1)), Teacher = "bram" },
             new() { Output = "signpost", NeedsWorkbench = true, Ingredients = Cost(("wood", 10)) },
             new() { Output = "bird_feeder", NeedsWorkbench = true, Ingredients = Cost(("wood", 10), ("fiber", 5)) },
+            new() { Output = "gravel_path", Count = 6, Ingredients = Cost(("stone", 3)) },
+            new() { Output = "plank_path", Count = 4, Ingredients = Cost(("wood", 4)) },
+            new() { Output = "brick_path", Count = 4, Ingredients = Cost(("stone", 6), ("coal", 1)), Teacher = "orrin" },
+            new() { Output = "mossy_path", Count = 4, Ingredients = Cost(("stone", 4), ("fiber", 4)), Teacher = "elowen" },
+            new() { Output = "picnic_blanket", NeedsWorkbench = true, Ingredients = Cost(("fiber", 12)), Teacher = "juniper" },
+            new() { Output = "hedge", Count = 4, Ingredients = Cost(("fiber", 8), ("sap", 2)), Teacher = "marigold" },
+            new() { Output = "flowering_hedge", Count = 2, NeedsWorkbench = true, Ingredients = Cost(("hedge", 2), ("tulip", 1)), Teacher = "marigold" },
+            new() { Output = "topiary", NeedsWorkbench = true, Ingredients = Cost(("hedge", 3), ("sap", 2)), Teacher = "marigold" },
+            new() { Output = "stone_wall", Count = 4, Ingredients = Cost(("stone", 8)), Teacher = "rowan" },
+            new() { Output = "iron_fence", Count = 4, NeedsWorkbench = true, Ingredients = Cost(("iron_bar", 1)), Teacher = "bram" },
+            new() { Output = "stone_lantern", NeedsWorkbench = true, Ingredients = Cost(("stone", 12), ("coal", 1)), Teacher = "rowan" },
+            new() { Output = "garden_arch", NeedsWorkbench = true, Ingredients = Cost(("wood", 15), ("fiber", 10)), Teacher = "marigold" },
+            new() { Output = "sundial", NeedsWorkbench = true, Ingredients = Cost(("stone", 15), ("iron_bar", 1)), Teacher = "ione" },
+            new() { Output = "string_lights", Count = 4, NeedsWorkbench = true, Ingredients = Cost(("copper_bar", 1), ("fiber", 4)), Teacher = "tamsin" },
             new() { Output = "feathered_cap", NeedsWorkbench = true, Ingredients = Cost(("feather", 12), ("fiber", 10)) },
             new() { Output = "pedestal", NeedsWorkbench = true, Ingredients = Cost(("stone", 20), ("wood", 5)) },
             new() { Output = "race_post", NeedsWorkbench = true, Ingredients = Cost(("wood", 20), ("fiber", 10)) },
@@ -1021,6 +1084,14 @@ internal sealed class Catalog : ICatalog
             new() { Output = "salamander_boots", NeedsWorkbench = true, Ingredients = Cost(("salamander_hide", 6), ("sulfur", 5), ("iron_bar", 2)), Teacher = "sable" },
             new() { Output = "lava_lamp", NeedsWorkbench = true, Ingredients = Cost(("obsidian", 3), ("sulfur", 3), ("iron_bar", 1)), Teacher = "tamsin" },
             new() { Output = "obsidian_obelisk", NeedsWorkbench = true, Ingredients = Cost(("obsidian", 20), ("stone", 20)), Teacher = "orrin" },
+            new() { Output = "lamp_oil", Count = 2, Ingredients = Cost(("blenny", 3), ("sea_salt", 1)), Teacher = "halvard" },
+            new() { Output = "samphire_salad", Ingredients = Cost(("samphire", 3), ("sea_salt", 1)), Teacher = "juniper" },
+            new() { Output = "cod_stew", Ingredients = Cost(("cod", 1), ("limpet", 2), ("potato", 1)), Teacher = "juniper" },
+            new() { Output = "oilskin_hat", NeedsWorkbench = true, Ingredients = Cost(("cloth", 1), ("lamp_oil", 3), ("fiber", 5)), Teacher = "halvard" },
+            new() { Output = "sea_boots", NeedsWorkbench = true, Ingredients = Cost(("barnacle", 8), ("petrel_feather", 6), ("cloth", 1)), Teacher = "halvard" },
+            new() { Output = "harbor_lamp", NeedsWorkbench = true, Ingredients = Cost(("lodestone", 2), ("iron_bar", 1), ("lamp_oil", 1)), Teacher = "halvard" },
+            new() { Output = "buoy", NeedsWorkbench = true, Ingredients = Cost(("wood", 20), ("fiber", 6), ("barnacle", 2)), Teacher = "halvard" },
+            new() { Output = "anchor", NeedsWorkbench = true, Ingredients = Cost(("iron_bar", 3), ("barnacle", 4)), Teacher = "halvard" },
         ];
 
         Enemies = new EnemyInfo[]
@@ -1052,6 +1123,9 @@ internal sealed class Catalog : ICatalog
             new() { Id = "magma_slime", Name = "Magma Slime", Health = 130, Damage = 21, Speed = 1.5f, Drops = Loot(("sulfur", 0.5f), ("ember_shard", 0.3f), ("coal", 0.4f)) },
             new() { Id = "cinder_bat", Name = "Cinder Bat", Health = 80, Damage = 19, Speed = 3.1f, Drops = Loot(("sulfur", 0.5f), ("bat_wing", 0.4f)) },
             new() { Id = "salamander", Name = "Lava Salamander", Health = 180, Damage = 25, Speed = 2.3f, Drops = Loot(("salamander_hide", 0.8f), ("obsidian", 0.4f), ("fire_opal", 0.03f)) },
+            new() { Id = "petrel", Name = "Storm Petrel", Health = 60, Damage = 14, Speed = 3.2f, Drops = Loot(("petrel_feather", 0.7f), ("gannet_egg", 0.15f)) },
+            new() { Id = "drowned", Name = "Drowned Sailor", Health = 150, Damage = 21, Speed = 1.4f, Drops = Loot(("barnacle", 0.7f), ("sea_salt", 0.4f), ("lamp_oil", 0.1f)) },
+            new() { Id = "wrackling", Name = "Wrackling", Health = 125, Damage = 18, Speed = 1.7f, Drops = Loot(("sea_salt", 0.6f), ("barnacle", 0.4f), ("moonstone", 0.03f)) },
             new() { Id = "mummy", Name = "Barrow Mummy", Health = 130, Damage = 20, Speed = 1.3f, Drops = Loot(("linen_wrap", 0.7f), ("ancient_coin", 0.08f)) },
             new() { Id = "scarab_swarm", Name = "Scarab Swarm", Health = 40, Damage = 11, Speed = 3.2f, Drops = Loot(("scarab_shell", 0.6f)) },
             new() { Id = "urn_spirit", Name = "Urn Spirit", Health = 90, Damage = 18, Speed = 2.4f, Drops = Loot(("spirit_ash", 0.7f), ("topaz", 0.05f)) },
@@ -1092,6 +1166,7 @@ internal sealed class Catalog : ICatalog
             new() { Id = "dunegate", Name = "Buried Caravan Road", Area = "dunes", Helper = "orrin", Gold = 1500, Materials = Cost(("stone", 100), ("iron_bar", 5)) },
             new() { Id = "skiff", Name = "Holed Sailboat", Area = "isle", Helper = "finn", Gold = 2000, Materials = Cost(("wood", 80), ("iron_bar", 5), ("cloth", 2)) },
             new() { Id = "craterpath", Name = "Choked Crater Path", Area = "volcano", Helper = "orrin", Gold = 3000, Materials = Cost(("stone", 100), ("iron_bar", 5), ("bomb", 6)), After = "skiff" },
+            new() { Id = "seastair", Name = "Washed-out Sea Stair", Area = "headland", Helper = "rowan", Gold = 1800, Materials = Cost(("wood", 100), ("stone", 120), ("iron_bar", 4)), After = "causeway" },
             new() { Id = "icefall", Name = "Frozen Icefall", Area = "frostpeak", Helper = "bram", Gold = 2500, Materials = Cost(("coal", 40), ("wood", 80), ("gold_bar", 2)), After = "rockfall" },
             new() { Id = "barrowdoor", Name = "Sealed Barrow Door", Area = "barrow1", Helper = "cassius", Gold = 1200, Materials = Cost(("amethyst", 2), ("topaz", 2), ("ancient_coin", 1)), After = "dunegate" },
             new() { Id = "bramble", Name = "Thorn Ward", Area = "ruins", Helper = "cassius", Gold = 1000, Materials = Cost(("crystal", 5), ("gold_bar", 2)) },
@@ -1218,6 +1293,7 @@ internal sealed class Catalog : ICatalog
             new() { Villager = "lark", Title = "A New Set of Strings", Hat = "minstrel_cap", Ask = "Three strings gone and the fourth is thinking about it. Wool to wind them, copper to draw them and sap to hold the bridge. Would you?", Thanks = "Listen to that. Listen! Here, my second cap. Wear it and people will expect a song, so be warned.", Needs = Cost(("wool", 2), ("copper_bar", 3), ("sap", 10)) },
             new() { Villager = "odile", Title = "A Steadier Flame", Hat = "singed_cap", Ask = "My burner has one temperature, which is 'oh no'. Copper for a new throat, a crystal to see the flame through and some wisp dust to coax it blue?", Thanks = "Look. LOOK. It is holding. I have not smelled hair once. Have my spare cap, it has seen things.", Needs = Cost(("copper_bar", 3), ("crystal", 1), ("wisp_dust", 3)) },
             new() { Villager = "teasel", Title = "Six Dresses by Friday", Hat = "tailor_cap", Ask = "A wedding party has ordered six dresses, and I am out of thread, cloth and any good sense. Cloth to cut, linen to line it and a few poppies to make the ribbon blush?", Thanks = "Oh, that will hang beautifully. Here, my second cap. A tailor should never go out with a bare head and an uneven hem.", Needs = Cost(("cloth", 2), ("linen_bolt", 6), ("poppy", 3)) },
+            new() { Villager = "halvard", Title = "Wicks and Brass", Hat = "keeper_cap", Ask = "The old lamp wants new wicks and a good deal of polish. Copper bars for the fittings, fiber for the wicks and sea salt to scour the glass. Would you see to it?", Thanks = "Look at that glass. You could shave in it. Here, my second cap. It has been through a few storms and kept its shape.", Needs = Cost(("copper_bar", 2), ("fiber", 20), ("sea_salt", 3)) },
         ];
         Orders =
         [
@@ -1300,6 +1376,8 @@ internal sealed class Catalog : ICatalog
             Goal("keepsakes", "Finder's Honor", "Bring back 10 lost keepsakes between you", "keepsakes", 10, 2000),
             Goal("wishes", "Wishful Thinking", "Make 20 wishes at the well between you", "wishes", 20, 800),
             Goal("company", "Good Company", "Spend a good while out with 5 different neighbors", "companions", 5, 1500),
+            Goal("beacon", "Keeper of the Flame", "Light the headland's beacon on 14 nights", "beacons", 14, 1500),
+            Goal("headland_fish", "Cliff Angler", "Land 25 fish at Gannet Head", "headland_fish", 25, 1200),
             Goal("expeditions", "Trade Winds", "Welcome home 10 trade runs", "expeditions", 10, 3000),
             Goal("cleared", "Exterminator", "Clear 5 infested mine floors", "cleared_floors", 5, 2500),
             Goal("festivals", "Life of the Party", "Take part in festivals 12 times", "festivals", 12, 2000),
@@ -1391,6 +1469,7 @@ internal sealed class Catalog : ICatalog
         new() { Villager = "lark", Knack = CompanionKnack.Lull, Help = "Lark hums as you walk, and a monster that comes close nods off.", Joins = "A walking song, then!", Leaves = "The next verse is waiting for me." },
         new() { Villager = "odile", Knack = CompanionKnack.Distill, Help = "Odile tops up whatever you drink, so brews taken along the way last half as long again.", Joins = "A field trial! Wait, my spare flasks.", Leaves = "I left something on a low flame. Probably." },
         new() { Villager = "teasel", Knack = CompanionKnack.Forage, Help = "Teasel has an eye for anything that might take a dye, and gathers wild things into your pack.", Joins = "Out of doors? In these shoes? ...Give me a moment to change them.", Leaves = "My thread is tangled. It is always tangled." },
+        new() { Villager = "halvard", Knack = CompanionKnack.Lantern, Help = "Halvard walks with his lantern lit: monsters hurt you a fifth less after dark and underground.", Joins = "Dusk is my hour. Let me fetch the lantern.", Leaves = "Tonight's lamp will not trim itself." },
     ];
 
     /// <inheritdoc />
@@ -1489,6 +1568,7 @@ internal sealed class Catalog : ICatalog
         new() { Villager = "lark", Name = "tortoiseshell plectrum", Thanks = "My plectrum! I have been strumming with a button. You have saved every ear in the valley." },
         new() { Villager = "odile", Name = "glass stirring rod", Thanks = "My rod! I have been stirring with a spoon, and the spoon is now a different colour. Thank you." },
         new() { Villager = "teasel", Name = "silver thimble", Thanks = "My thimble! I have been pushing needles with a chess piece. A bishop, as it happens. Thank you." },
+        new() { Villager = "halvard", Name = "brass lamp key", Thanks = "The lamp key! Thirty years it never left my pocket, and the one week it did... Thank you. Truly." },
     ];
 
     /// <inheritdoc />
@@ -1511,7 +1591,14 @@ internal sealed class Catalog : ICatalog
         new() { Villager = "lark", Kind = ChoreKind.Tend, Deed = "sang the animals their own morning song" },
         new() { Villager = "odile", Kind = ChoreKind.Fetch, Deed = "scraped something useful off the bottom of the flasks", Finds = ["slime_gel", "bat_wing"], Count = 2 },
         new() { Villager = "teasel", Kind = ChoreKind.Fetch, Deed = "hemmed a handkerchief and counted every stitch aloud", Finds = ["linen_bolt"], Count = 2 },
+        new() { Villager = "halvard", Kind = ChoreKind.Fetch, Deed = "combed the tideline at first light", Finds = ["sea_salt", "limpet", "samphire"], Count = 2 },
     ];
+
+    /// <inheritdoc />
+    public IReadOnlyDictionary<string, int> Fuels { get; } = new Dictionary<string, int> { ["lamp_oil"] = 1, ["coal"] = 2, ["sap"] = 10 };
+
+    /// <inheritdoc />
+    public IReadOnlyList<Present> ShipGifts { get; } = [new("ship_biscuit", 3), new("bait", 15), new("lamp_oil", 2)];
 
     /// <inheritdoc />
     public IReadOnlyList<KindnessInfo> Kindnesses { get; } =
@@ -1533,6 +1620,7 @@ internal sealed class Catalog : ICatalog
         new() { Villager = "lark", Title = "An encore", Words = "Again! A good song is not worn out by one playing. Take them all from the top.", Kind = KindnessKind.Encore },
         new() { Villager = "odile", Title = "Bottles for the road", Words = "A fresh batch. I have tried it on myself, so you needn't wonder about the colour.", Kind = KindnessKind.Gift, Item = "wellspring_cordial", Count = 2 },
         new() { Villager = "teasel", Title = "Offcuts from the bench", Words = "Do not tell the linen I called them offcuts. It is very sensitive and I need it on my side.", Kind = KindnessKind.Gift, Item = "linen_bolt", Count = 6 },
+        new() { Villager = "halvard", Title = "A lamp trimmed for you", Words = "I have set the wick and the oil for you. It will burn tonight whether you are there to see it or not. Mind the dark on the way home.", Kind = KindnessKind.Beacon },
     ];
 
     /// <inheritdoc />
@@ -1995,6 +2083,26 @@ internal sealed class Catalog : ICatalog
             Plain = "Did you ever learn why he did not come?",
             PlainReply = "No. There are seams a person is better not to unpick. But thank you for asking it as though it mattered.",
         },
+        new()
+        {
+            Villager = "halvard",
+            Hearts = 2,
+            Line = "Two hundred and eleven steps to the lamp room. I counted them every night for thirty years. I count them still, in a house with no stairs in it.",
+            Warm = "Count them to me on the way up one day.",
+            WarmReply = "...Two hundred and eleven. The ninth is loose, and has been since before you were born. Mind it. I have been meaning to fix it for a very long time.",
+            Plain = "That sounds exhausting.",
+            PlainReply = "It was. It was the best work I ever had. Do not make me say it twice.",
+        },
+        new()
+        {
+            Villager = "halvard",
+            Hearts = 7,
+            Line = "A ship went onto the rocks below my old light once. The lamp was lit. It was lit, and she went on the rocks anyway, in a fog. I light every lamp since as if that one were the one to be seen.",
+            Warm = "You light it for all of them, not for one.",
+            WarmReply = "...Aye. For all the ones that turn away in time, and there were more of those than I ever counted. You are right, and I am obliged to you.",
+            Plain = "Was anyone saved?",
+            PlainReply = "Eleven of nineteen. Their names are in the margin of the log, and I read them when the lamp is lit. That is why it is lit.",
+        },
     ];
 
     /// <inheritdoc />
@@ -2040,6 +2148,9 @@ internal sealed class Catalog : ICatalog
         new() { Enemy = "magma_slime", Goal = 25, Gift = "fire_opal" },
         new() { Enemy = "cinder_bat", Goal = 25, Gift = "ruby" },
         new() { Enemy = "salamander", Goal = 15, Gift = "diamond" },
+        new() { Enemy = "petrel", Goal = 25, Gift = "topaz_ring" },
+        new() { Enemy = "drowned", Goal = 20, Gift = "gold_bar" },
+        new() { Enemy = "wrackling", Goal = 15, Gift = "diamond" },
     ];
 
     /// <inheritdoc />
@@ -2234,7 +2345,7 @@ internal sealed class Catalog : ICatalog
                 Offers = "The way up to the highlands, digging out the caravan road to the desert, geode cracking and hearty mountain cooking.",
                 ArrivalHint = "With a blacksmith here, reach mine floor 8.",
                 Loved = ["grilled_char", "emerald", "gold_bar"], Liked = ["stone", "iron_bar", "kale_soup", "ale", "onion", "edelweiss", "cloudberry_jam", "rye_bread", "yam", "obsidian"], Disliked = ["daffodil", "jam_strawberry", "bat_wing"],
-                Stock = [Sells("stone", 18), Sells("geode", 150), Sells("iron_ore", 55), Sells("path_stone", 6), Sells("bomb", 55), Sells("banner", 150)],
+                Stock = [Sells("stone", 18), Sells("geode", 150), Sells("iron_ore", 55), Sells("path_stone", 6), Sells("gravel_path", 6), Sells("stone_wall", 12), Sells("bomb", 55), Sells("banner", 150)],
                 Lines = ["Stone remembers every boot. Mind yours.", "Weather coming. My knee has opinions.", "Hand me a geode and twenty-five coins, and we shall see what the mountain hid.", "Forty years ago I laid that road. Badly, in places."],
                 BirthSeason = Season.Winter,
                 BirthDay = 16,
@@ -2309,6 +2420,20 @@ internal sealed class Catalog : ICatalog
                 BirthSeason = Season.Fall,
                 BirthDay = 2,
                 Presents = [new("linen_bolt", 10), new("dye_indigo", 2), new("flag_garland", 2)],
+            },
+            new()
+            {
+                Id = "halvard", Name = "Halvard", Role = "Lighthouse keeper",
+                Personality = "Gruff, weathered and unhurried, speaks in short sentences with the sea in them, keeps time by the tides, trims every wick himself, is quietly proud of ships he has never met and a good deal gentler with strangers than he lets on.",
+                Backstory = "Kept a northern light for thirty years until it was made to run itself and nobody needed him to stay up. Heard that a cliff above the valley's coast still had a tower and a dead lamp, and came to see it burn again.",
+                Offers = "Lamp oil, the keeping of the beacon on Gannet Head and the looking glass above it, sea boots and oilskin hats, and buoys, anchors and harbor lamps for a shore.",
+                ArrivalHint = "With a carpenter here, mend the washed-out sea stair on the coast: a keeper will hear that the old light can be reached.",
+                Loved = ["cod_stew", "moonstone", "lodestone"], Liked = ["cod", "wrasse", "blenny", "samphire_salad", "samphire", "limpet", "gannet_egg", "sea_salt", "coal", "coffee_cup", "pearl", "shell", "smoked_cod"], Disliked = ["slime_gel", "old_boot", "sap"],
+                Stock = [Sells("lamp_oil", 30), Sells("sea_salt", 40), Sells("buoy", 80), Sells("anchor", 140), Sells("harbor_lamp", 220)],
+                Lines = ["Fog by morning. Feel it in the left knee. The knee has never once been wrong.", "A lamp that is not lit is only a very expensive lump of brass.", "Somewhere out there is a ship that is glad of the light and will never know whose.", "Two hundred and eleven steps. Do not ask me why I know."],
+                BirthSeason = Season.Winter,
+                BirthDay = 20,
+                Presents = [new("lamp_oil", 5), new("harbor_lamp", 1), new("moonstone", 1)],
             },
         ];
 }

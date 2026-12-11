@@ -134,7 +134,7 @@ internal sealed class PlayerState
 
     /// <summary>Gets how much of every hurt the boots turn aside, in hundredths.</summary>
     [JsonIgnore]
-    public int Guard => Boots switch { "leather_boots" => 15, "springheel_boots" => 10, "ember_boots" => 25, "wyrmscale_boots" => 35, "linen_boots" => 20, "fur_boots" => 30, "flippers" => 15, "salamander_boots" => 30, "gel_boots" => 15, _ => 0 };
+    public int Guard => Boots switch { "leather_boots" => 15, "springheel_boots" => 10, "ember_boots" => 25, "wyrmscale_boots" => 35, "linen_boots" => 20, "fur_boots" => 30, "flippers" => 15, "salamander_boots" => 30, "gel_boots" => 15, "sea_boots" => 20, _ => 0 };
 
     /// <summary>Gets or sets the seconds until they can wave again.</summary>
     [JsonIgnore]
@@ -255,7 +255,7 @@ internal sealed class PlayerState
     public float Speed(float minutes)
         // Water drags at every step, which only flippers make up for.
         => (Mounted ? 8f : Energy <= 0 ? 2.6f : Map == "reef" ? Boots == "flippers" ? 5.5f : 4f : 5f) + (ActiveBrew(minutes) == BrewKind.Quicksilver ? 2.3f : ActiveBuff(minutes) == BuffKind.Speed || minutes < StrideUntil ? 1.5f : 0) + (Ring == "emerald_ring" ? 0.8f : 0) + (Strider ? 0.3f : 0)
-            + Boots switch { "springheel_boots" => 0.7f, "wyrmscale_boots" => 0.5f, "linen_boots" => 0.6f, "fur_boots" => 0.4f, "salamander_boots" => 0.5f, "gel_boots" => 0.6f, _ => 0f };
+            + Boots switch { "springheel_boots" => 0.7f, "wyrmscale_boots" => 0.5f, "linen_boots" => 0.6f, "fur_boots" => 0.4f, "salamander_boots" => 0.5f, "gel_boots" => 0.6f, "sea_boots" => 0.5f, _ => 0f };
 
     /// <summary>Tells whether any of their feet are on a tile, so that nothing solid may be put there.</summary>
     /// <param name="cell">The tile.</param>

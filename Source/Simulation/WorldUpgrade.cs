@@ -102,6 +102,7 @@ internal sealed class WorldUpgrade(ICatalog catalog, IMapGenerator generator) : 
         }
 
         Pave(state);
+        Overlook(state);
         Thin(state);
         Muster(state);
 
@@ -486,6 +487,70 @@ internal sealed class WorldUpgrade(ICatalog catalog, IMapGenerator generator) : 
             Cell open = Enumerable.Range(0, isle.Width * isle.Height)
                 .Select(isle.CellAt)
                 .Where(free => !Road(free) && isle.GroundAt(free) == Ground.Sand && isle.ObjectAt(free) is null && isle.BuildingAt(free) is null)
+                .MinBy(free => ((free.X - hunt.X) * (free.X - hunt.X)) + ((free.Y - hunt.Y) * (free.Y - hunt.Y)));
+            (hunt.X, hunt.Y) = (open.X, open.Y);
+        }
+    }
+
+    // The headland, its sea cave and the track up to it from the coast had not been found yet.
+    private void Overlook(GameState state)
+    {
+        if (!state.Maps.ContainsKey("headland"))
+        {
+            state.Maps["headland"] = generator.Headland(state.World.Seed);
+        }
+
+        if (!state.Maps.ContainsKey("seacave"))
+        {
+            state.Maps["seacave"] = generator.SeaCave(state.World.Seed);
+        }
+
+        if (!state.Maps.TryGetValue("coast", out MapState? coast) || coast.Warps.Any(warp => warp.Map == "headland"))
+        {
+            return;
+        }
+
+        MapState fresh = generator.Coast(state.World.Seed);
+        coast.Warps.AddRange(fresh.Warps.Where(warp => warp.Map == "headland"));
+        List<Cell> road = [.. from y in Enumerable.Range(0, 15) from x in Enumerable.Range(20, 2) select new Cell(x, y), .. from y in Enumerable.Range(15, 2) from x in Enumerable.Range(14, 8) select new Cell(x, y)];
+        bool Road(Cell cell) => road.Contains(cell);
+
+        foreach (Cell cell in road)
+        {
+            // Whatever the players put, planted or were sent in the way is set down beside it.
+            if (coast.ObjectAt(cell) is { Kind: ObjectKind.Placed or ObjectKind.FruitTree or ObjectKind.Sapling or ObjectKind.Treasure or ObjectKind.Keepsake or ObjectKind.Forage } kept)
+            {
+                coast.Objects.Remove(coast.Index(cell));
+                MoveAside(coast, kept, cell, free => !Road(free));
+            }
+
+            coast.Objects.Remove(coast.Index(cell));
+            coast.SetGround(cell, Ground.Path);
+
+            if (!state.World.Cleared.Contains("seastair") && fresh.ObjectAt(cell) is { Kind: ObjectKind.Obstacle } barrier)
+            {
+                coast.Objects[coast.Index(cell)] = barrier;
+            }
+        }
+
+        // Anyone saved where the stair now stands would wake inside it.
+        foreach (PlayerState player in state.Players.Values.Where(player => player.Map == coast.Id && (player.Stands(new Cell(20, 1)) || player.Stands(new Cell(21, 1)) || player.Stands(new Cell(20, 0)) || player.Stands(new Cell(21, 0)))))
+        {
+            player.Y = 2.6f;
+        }
+
+        // A lost keepsake is looked for where it is noted to lie.
+        if (state.World.LostMap == coast.Id && coast.Objects.Where(pair => pair.Value.Kind == ObjectKind.Keepsake).Select(pair => (int?)pair.Key).FirstOrDefault() is { } lost)
+        {
+            state.World.LostCell = lost;
+        }
+
+        // A treasure marked on the track could never be dug up.
+        foreach (TreasureState hunt in state.Players.Values.Select(player => player.Treasure).OfType<TreasureState>().Where(hunt => hunt.Map == coast.Id && Road(new Cell(hunt.X, hunt.Y))))
+        {
+            Cell open = Enumerable.Range(0, coast.Width * coast.Height)
+                .Select(coast.CellAt)
+                .Where(free => !Road(free) && coast.GroundAt(free) == Ground.Sand && coast.ObjectAt(free) is null && coast.BuildingAt(free) is null)
                 .MinBy(free => ((free.X - hunt.X) * (free.X - hunt.X)) + ((free.Y - hunt.Y) * (free.Y - hunt.Y)));
             (hunt.X, hunt.Y) = (open.X, open.Y);
         }

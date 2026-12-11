@@ -35,7 +35,7 @@ internal sealed class MapState
 
     /// <summary>Gets a value indicating whether it is under a roof, a hill or the sea.</summary>
     [JsonIgnore]
-    public bool IsIndoors => Id is "home" or "greenhouse" or "reef" or "arena" or "tavern_room" || Id.StartsWith("house_", StringComparison.Ordinal) || Id.IsUnderground;
+    public bool IsIndoors => Id is "home" or "greenhouse" or "reef" or "arena" or "tavern_room" or "seacave" || Id.StartsWith("house_", StringComparison.Ordinal) || Id.IsUnderground;
 
     /// <summary>Gets whether a tile is on the map.</summary>
     /// <param name="cell">The tile.</param>
@@ -94,7 +94,7 @@ internal sealed class MapState
     /// <param name="cell">The tile.</param>
     /// <returns>True when blocked.</returns>
     public bool IsBlocked(Cell cell)
-        => GroundAt(cell) is Ground.Water or Ground.Wall or Ground.Void or Ground.CaveWall or Ground.SandWall or Ground.Chasm or Ground.Crag or Ground.Lava
+        => GroundAt(cell) is Ground.Water or Ground.Wall or Ground.Void or Ground.CaveWall or Ground.SandWall or Ground.Chasm or Ground.Crag or Ground.Lava or Ground.Cliff
             || BuildingAt(cell) is not null
             || (ObjectAt(cell) is { } found && Blocks(found));
 
@@ -146,7 +146,7 @@ internal sealed class MapState
         => found.Kind switch
         {
             ObjectKind.Weed or ObjectKind.Forage or ObjectKind.Sapling or ObjectKind.LadderDown or ObjectKind.DigSpot or ObjectKind.Trap or ObjectKind.Keepsake or ObjectKind.Figure => false,
-            ObjectKind.Placed => found.Item is not ("path_stone" or "torch" or "red_rug" or "silk_rug" or "woven_rug"),
+            ObjectKind.Placed => !found.Item.IsWalkThrough,
             ObjectKind.Scenery => found.Item != "desert_bones",
             _ => true,
         };

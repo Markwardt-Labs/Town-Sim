@@ -34,13 +34,14 @@ internal sealed class ArtTests(Node testScene) : TestClass(testScene)
             "rug", "wall", "cave_floor0", "cave_floor1", "cave_wall", "bridge", "shore_n", "shore_e", "shore_s", "shore_w", "tilled", "tilled_wet", "ladder_up", "ladder_down", "path_stone", "dune0", "dune1",
             "snow_path", "ice0", "ice1", "spring0", "spring1", "icelip_n", "icelip_e", "icelip_s", "icelip_w", "springlip_n", "springlip_e", "springlip_s", "springlip_w",
             "seabed0", "seabed1", "seabed_sand", "chasm", "chasmlip_n", "chasmlip_e", "chasmlip_s", "chasmlip_w", "vent0", "vent1", "bubbles0", "bubbles1", "anchor_line",
-            "ash0", "ash1", "crag", "crag_face", "lava0", "lava1", "lavalip_n", "lavalip_e", "lavalip_s", "lavalip_w", "basalt0", "basalt1", "arena_sand0", "arena_sand1", "arena_wall", "arena_face"]);
+            "ash0", "ash1", "crag", "crag_face", "lava0", "lava1", "lavalip_n", "lavalip_e", "lavalip_s", "lavalip_w", "basalt0", "basalt1", "arena_sand0", "arena_sand1", "arena_wall", "arena_face",
+            "heath0", "heath1", "shingle0", "shingle1", "cliff", "cliff_face", "brine0", "brine1"]);
 
     /// <summary>Every object the generator, director and players can put on a map has a picture.</summary>
     [Test]
     public void EveryObjectHasAPicture()
     {
-        List<MapState> maps = [services.Generator.Settlement(1), services.Generator.Forest(1), services.Generator.River(1), services.Generator.Ruins(1), services.Generator.Dunes(1), services.Generator.Isle(1), services.Generator.Frostpeak(1), services.Generator.Reef(1), services.Generator.Volcano(1), services.Generator.Arena(), services.Generator.TavernRoom(default)];
+        List<MapState> maps = [services.Generator.Settlement(1), services.Generator.Forest(1), services.Generator.River(1), services.Generator.Ruins(1), services.Generator.Dunes(1), services.Generator.Isle(1), services.Generator.Frostpeak(1), services.Generator.Reef(1), services.Generator.Volcano(1), services.Generator.Headland(1), services.Generator.SeaCave(1), services.Generator.Arena(), services.Generator.TavernRoom(default)];
         maps.AddRange(Enumerable.Range(1, 12).Select(floor => services.Generator.Mine(floor, floor)));
         maps.AddRange(Enumerable.Range(0, 4).SelectMany(tier => (MapState[])[services.Generator.Interior("home", tier, default), services.Generator.Interior("house_finn", tier, default)]));
         IEnumerable<string> onMaps = maps.SelectMany(map => map.Objects.Values)
@@ -48,7 +49,7 @@ internal sealed class ArtTests(Node testScene) : TestClass(testScene)
             .Select(found => found.Kind == ObjectKind.Forage ? "item_" + found.Item : found.Item);
         IEnumerable<string> placeable = services.Catalog.Items.Values.Where(item => item.Kind == ItemKind.Placeable).Select(item => item.Id);
 
-        Have(onMaps.Concat(placeable).Concat(["tree_oak", "tree_pine", "tree_oak_fall", "tree_snow", "sapling", "stump", "bush", "bush_berry", "rock", "weed", "ore_copper", "ore_iron", "ore_gold", "ore_crystal", "chest", "ladder_down", "ore_obsidian", "ore_opal"]));
+        Have(onMaps.Concat(placeable).Concat(["tree_oak", "tree_pine", "tree_oak_fall", "tree_snow", "sapling", "stump", "bush", "bush_berry", "rock", "weed", "ore_copper", "ore_iron", "ore_gold", "ore_crystal", "chest", "ladder_down", "ore_obsidian", "ore_opal", "ore_lodestone", "ore_moonstone", "lighthouse", "lighthouse_lit"]));
         Have(services.Catalog.Obstacles.Select(obstacle => obstacle.Id == "bridge" ? "bridge_broken" : "obstacle_" + obstacle.Id));
     }
 

@@ -8,6 +8,14 @@ internal interface IBottles
     /// <param name="player">The angler.</param>
     void Find(ISimContext context, PlayerState player);
 
+    /// <summary>Sets a bottle down somewhere, while there is a note nobody has found.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="map">The map it lands on.</param>
+    /// <param name="x">The tile column.</param>
+    /// <param name="y">The tile row.</param>
+    /// <returns>Whether one was left.</returns>
+    bool Leave(ISimContext context, string map, float x, float y);
+
     /// <summary>Opens the bottle a player holds, reading the next note.</summary>
     /// <param name="context">The game.</param>
     /// <param name="player">The player.</param>
@@ -20,16 +28,23 @@ internal sealed class Bottles : IBottles
     /// <inheritdoc />
     public void Find(ISimContext context, PlayerState player)
     {
-        // Bottles still unopened, wherever they are kept, hold notes already spoken for.
-        int found = context.State.World.Bottles + context.State.Players.Values.Sum(other => other.Inventory.CountOf("message_bottle"))
-            + context.State.Drops.Where(drop => drop.Item == "message_bottle").Sum(drop => drop.Count)
-            + context.State.Maps.Values.SelectMany(map => map.Objects.Values).Sum(kept => (kept.Contents?.CountOf("message_bottle") ?? 0) + (kept is { Item: "pedestal", Text: "message_bottle" } ? 1 : 0));
-
-        if (found < context.Catalog.Bottles.Count && context.Random.Next(100) < 7)
+        if (Spoken(context) < context.Catalog.Bottles.Count && context.Random.Next(100) < 7)
         {
             context.Give(player, "message_bottle");
             context.Toast(player.Id, "A bottle came up too, with a paper inside. Hold it and use it to read.");
         }
+    }
+
+    /// <inheritdoc />
+    public bool Leave(ISimContext context, string map, float x, float y)
+    {
+        if (Spoken(context) >= context.Catalog.Bottles.Count)
+        {
+            return false;
+        }
+
+        context.Drop("message_bottle", 1, map, x, y);
+        return true;
     }
 
     /// <inheritdoc />
@@ -60,4 +75,10 @@ internal sealed class Bottles : IBottles
         context.Sound("pick", player.Map, player.X, player.Y);
         context.Events.Add(new SimEvent { Kind = SimEventKind.OpenBottle, Player = player.Id, X = index });
     }
+
+    // Bottles still unopened, wherever they are kept, hold notes already spoken for.
+    private int Spoken(ISimContext context)
+        => context.State.World.Bottles + context.State.Players.Values.Sum(other => other.Inventory.CountOf("message_bottle"))
+            + context.State.Drops.Where(drop => drop.Item == "message_bottle").Sum(drop => drop.Count)
+            + context.State.Maps.Values.SelectMany(map => map.Objects.Values).Sum(kept => (kept.Contents?.CountOf("message_bottle") ?? 0) + (kept is { Item: "pedestal", Text: "message_bottle" } ? 1 : 0));
 }

@@ -89,4 +89,16 @@ internal enum Ground : byte
 
     /// <summary>Lava that has been cooled to black stone, which can be walked.</summary>
     Basalt,
+
+    /// <summary>The windswept turf on top of the headland.</summary>
+    Heath,
+
+    /// <summary>The pebbles of the headland's shore, which can be walked.</summary>
+    Shingle,
+
+    /// <summary>Sea cliff, which blocks the way.</summary>
+    Cliff,
+
+    /// <summary>The wet rock floor of a sea cave, which can be walked.</summary>
+    Brine,
 }

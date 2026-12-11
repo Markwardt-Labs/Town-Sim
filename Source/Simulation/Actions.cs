@@ -44,7 +44,7 @@ internal interface IActions
 /// <inheritdoc />
 internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing fishing, ISettlement settlement, ISocial social,
     ISkills skills, IRanch ranch, IMachines machines, IOrchard orchard, IFestivals festivals, IQuarry quarry, IBombs bombs,
-    IGiantCrops giants, IPets pets, ICritters critters, IArchery archery, IFamily family, IPages pages, IHoards hoards, IBottles bottles, IKeepsakes keepsakes, IDash dash, IVolcano volcano, IDisplays displays, IAlchemy alchemy, IHutch hutch, ILibrary library, IArena arena, IPastimes pastimes, IBirds birds, ISupper supper, IWeaving weaving) : IActions
+    IGiantCrops giants, IPets pets, ICritters critters, IArchery archery, IFamily family, IPages pages, IHoards hoards, IBottles bottles, IKeepsakes keepsakes, IDash dash, IVolcano volcano, IDisplays displays, IAlchemy alchemy, IHutch hutch, ILibrary library, IArena arena, IPastimes pastimes, IBirds birds, ISupper supper, IWeaving weaving, ILighthouse lighthouse) : IActions
 {
     /// <inheritdoc />
     public void Use(ISimContext context, PlayerState player, Cell target)
@@ -306,6 +306,9 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 break;
             case ObjectKind.Scenery when found.Item == "war_gong":
                 arena.Ring(context, player);
+                break;
+            case ObjectKind.Scenery when found.Item == "lookout_glass":
+                lighthouse.Gaze(context, player);
                 break;
             case ObjectKind.Scenery when found.Item == "prize_chest":
                 arena.Claim(context, player);
@@ -693,6 +696,10 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 context.Toast(player.Id, "The gate is barred. A warden living here would know how to open it.");
             }
         }
+        else if (building.Id == "lighthouse")
+        {
+            lighthouse.Tend(context, player);
+        }
         else if (building.Id == "shrine")
         {
             context.Events.Add(new SimEvent { Kind = SimEventKind.OpenShrine, Player = player.Id });
@@ -1033,6 +1040,13 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         {
             pastimes.Topple(context, map, target);
             return;
+        }
+
+        // A figure built over buried treasure is knocked down by the spade, its hat left lying.
+        if (tool == "hoe" && found is { Kind: ObjectKind.Figure } && hoards.Marked(context, map, target))
+        {
+            pastimes.Topple(context, map, target);
+            found = null;
         }
 
         if (found is { Kind: ObjectKind.Weed })
@@ -1378,6 +1392,13 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         // Something taken out of the water is landed at the taker's feet.
         bool afloat = map.GroundAt(target) == Ground.Water;
         context.Drop(found.Item, 1, map.Id, afloat ? player.X : target.X + 0.5f, afloat ? player.Y : target.Y + 0.7f);
+
+        // The dye is not wasted: its worth cannot be farmed by dyeing and taking up again, and the rare ones took a bred flower.
+        if (found.Dye is { } dyed && context.Catalog.Dyes.FirstOrDefault(known => known.Id == dyed) is { } dye)
+        {
+            context.Drop(dye.Item, 1, map.Id, afloat ? player.X : target.X + 0.5f, afloat ? player.Y : target.Y + 0.7f);
+        }
+
         context.Sound("chop", map.Id, target.X, target.Y);
     }
 
@@ -1459,14 +1480,14 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
 
         bool occupied = (!pot && map.IsBlocked(target)) || map.ObjectAt(target) is not null || map.SoilAt(target) is not null
             || map.Warps.Any(warp => Math.Abs(warp.From.X - target.X) + Math.Abs(warp.From.Y - target.Y) < 2)
-            || (item is not ("path_stone" or "torch" or "red_rug" or "silk_rug" or "woven_rug") && Taken(context, map, target));
+            || (!item.IsWalkThrough && Taken(context, map, target));
 
         if (occupied || map.Id.IsUnderground)
         {
             return;
         }
 
-        if (item is not ("path_stone" or "torch" or "red_rug" or "silk_rug" or "woven_rug") && context.State.IsDoorway(map, target))
+        if (!item.IsWalkThrough && context.State.IsDoorway(map, target))
         {
             context.Toast(player.Id, "That would block the way.");
             return;

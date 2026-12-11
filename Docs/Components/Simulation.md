@@ -116,7 +116,7 @@ What each villager does for a friend is a row in the catalog, and `Neighbors` ca
 
 ## Companions
 
-A companion is a villager whose state names the player they follow, so it is saved and sent like any other part of them. While set, `VillagerLife` leaves their schedule alone and `Companions` walks them and does their chores; clearing it hands them back, and a villager left off the farm is brought home by the usual schedule. The day's end dismisses everyone before the clock turns back, so the time together still counts. When interacting, a companion comes after whatever else is on the tile, unlike other villagers. Chores act through the same services a player's own actions do. Knacks that only improve what the player does (wood, stone, bites, practice) are asked about where that rule runs, through `SimContext`'s `Accompanied`, which needs the friend to be on the same map.
+A companion is a villager whose state names the player they follow, so it is saved and sent like any other part of them. While set, `VillagerLife` leaves their schedule alone and `Companions` walks them and does their chores; clearing it hands them back, and a villager left off the farm is brought home by the usual schedule. The day's end dismisses everyone before the clock turns back, so the time together still counts. When interacting, a companion comes after whatever else is on the tile, unlike other villagers. Chores act through the same services a player's own actions do. Knacks that only improve what the player does (wood, stone, bites, practice, the lantern's guard against blows) are asked about where that rule runs, through `SimContext`'s `Accompanied`, which needs the friend to be on the same map.
 
 ## Slimes
 
@@ -164,13 +164,17 @@ Each is a goal on one of the world's running totals. Every step checks them, so 
 
 `Library.Seek` is called by whatever rule does a kind of work, and counts it on a running total until the book it leads to is found. The count wanted is worked out from the world's seed rather than rolled, so finding a book is certain and seeking one never shifts the chance that other rules draw. Found books live in `WorldFacts.Books`; rules ask it directly, and the few effects that change a character's limits or pace go through `Skills.Refit`, for every character at the moment of finding.
 
+## Decorations
+
+What a placed decoration does to movement and drawing comes from its item name alone (`IsFlooring`, `IsWalkThrough`), so that the map's blocking rule, placing rules and the ground layer cannot disagree about which pieces lie flat or let people through.
+
 ## Birds
 
 A visit is real state (`GameState.Birds`) and sent in snapshots, so every screen draws the same bird on the same feeder. Birds only come, and only stay, while a farmer is on the map, so nothing runs for feeders nobody is near, and the day turn clears them. What a feeder holds is kept on its object (the food in `Text`, the helpings in `Yield`). The day's count lives in `WorldFacts` and restarts itself on the first update of a new day, so no day turn rule has to know about it.
 
 ## Snow and sand
 
-`Pastimes` handles both, as one mechanic with two materials. A figure is an object of its own kind (`ObjectKind.Figure`) whose item says which it is and whose health how far it has been built, so no rule that treats placed things as property (reclaiming, moving when a room grows) takes it for one: it gives nothing back when knocked down, and only a hat on it has to be kept. It does not block, so it can never wall anyone in, and whatever needs its tile (a building, the merchant's cart, a town's new decorations) takes it, setting any hat down. Whether snow or sand lies on a tile is asked of `MapState`, which the screen's prompt asks too.
+`Pastimes` handles both, as one mechanic with two materials. A figure is an object of its own kind (`ObjectKind.Figure`) whose item says which it is and whose health how far it has been built, so no rule that treats placed things as property (reclaiming, moving when a room grows) takes it for one: it gives nothing back when knocked down, and only a hat on it has to be kept. A hoe knocks one down where treasure is buried under it, leaving the hat lying, so the dig is never blocked. It does not block, so it can never wall anyone in, and whatever needs its tile (a building, the merchant's cart, a town's new decorations) takes it, setting any hat down. Whether snow or sand lies on a tile is asked of `MapState`, which the screen's prompt asks too.
 
 ## The sky
 
@@ -180,9 +184,13 @@ What the evening does happens once per ten minute span after eight, counted in `
 
 ## Dyes and weaving
 
-A dye is an ordinary artisan item made by generic dye vat `MachineRecipe`s, one per source plant, so the machine code needs nothing special; the rare four name cross-bred flowers as their only source. `WorldFacts.Dyes` is the settlement's dye book, filled when a dye is first collected, and it alone decides which colours a player may choose. `Weaving` holds the two things a player does with colour. `PlayerState.Outfit` is only a dye identifier, so `Dress` accepts it only for a dye that exists in the catalog and is in the book. `MapObject.Dye` colours a woven decoration, and the change is marked with `Touch` because `CellUpdate` carries the whole object. Both are plain strings in the state, so save, wire and older saves need nothing more than the version bump.
+A dye is an ordinary artisan item made by generic dye vat `MachineRecipe`s, one per source plant, so the machine code needs nothing special; the rare four name cross-bred flowers as their only source. `WorldFacts.Dyes` is the settlement's dye book, filled when a dye is first collected, and it alone decides which colours a player may choose. `Weaving` holds the two things a player does with colour. `PlayerState.Outfit` is only a dye identifier, so `Dress` accepts it only for a dye that exists in the catalog and is in the book. `MapObject.Dye` colours a woven decoration, and the change is marked with `Touch` because `CellUpdate` carries the whole object. Taking a dyed decoration up gives its dye back, since the colour cannot be had again by dyeing and taking up. Both are plain strings in the state, so save, wire and older saves need nothing more than the version bump.
 
 The sewing circle's commission is `WorldFacts.Commission`, posted by `Orders` on day 4 of each week when Teasel lives here and none is open. Its size grows with the farmers connected and a rare dye is drawn only once its flower is in `WorldFacts.Hybrids`, so the ask can be met. It pays twice the dye's price, never more than the plants behind it were worth, and a lapsed one pays what was brought at the sale price.
+
+## The beacon
+
+`Lighthouse` keeps the beacon in one number, `WorldFacts.BeaconDay`, the day it was last lit: `BeaconLit` and `Guided` (lit the night before) are derived from it and the date, so saving, loading and joining need nothing more. Lighting needs dusk, a fuel from `Catalog.Fuels` and the lamp not already lit, and is shared by everyone. `Fishing` reads `Guided` for a shorter wait and an easier fight. `DayCycle` calls `Lighthouse.NewDay` after the date moves: if the night just ended was lit and `ShipDue` (a chance derived from the world seed and the night, so the looking glass can foretell it, one night in three) says a ship passed, a crate from `Catalog.ShipGifts` is dropped on the coast, scaled up to double with the players present, and `Bottles.Leave` adds a message bottle only while unread notes remain. The gifts sell for at most a coin, the beacon is lit at most once a night and a ship comes at most one night in three, so none of it can be farmed for money. The keeper's kindness calls the same `Kindle` as the door does.
 
 ## Money that cannot be farmed
 
@@ -190,7 +198,7 @@ Players share the purse, so what would otherwise pay out again for no work is li
 
 ## The supper
 
-`Supper` runs the tavern's evening from `GameState.Supper`, so a service saved or joined part way carries on as it was. The board of fare is drawn once a day from its own seeded chance and kept to dishes whose makings the settlement can come by (`Obtainable` follows recipes and machines a few steps), falling back on crops that could be sown only when fewer than two qualify. Seated villagers are held out of `VillagerLife` (`SupperState.Holds`) and out of reach of talk until they leave. Rewards go straight into a pack or wait for a later dish: nothing given once is dropped in a room that is shut when the service ends. Crowd size and patience follow the players in the room at each step, never those merely connected.
+`Supper` runs the tavern's evening from `GameState.Supper`, so a service saved or joined part way carries on as it was. The board of fare is drawn once a day from its own seeded chance and kept to dishes whose makings the settlement can come by (`Obtainable` follows recipes and machines a few steps), falling back on crops that could be sown only when fewer than two qualify. Opening the service calls Juniper home from any outing (`ICompanions.Recall`), and seated villagers do not shop at the farm stand. Seated villagers are held out of `VillagerLife` (`SupperState.Holds`) and out of reach of talk until they leave. Rewards go straight into a pack or wait for a later dish: nothing given once is dropped in a room that is shut when the service ends. Crowd size and patience follow the players in the room at each step, never those merely connected.
 
 Money is bounded three ways: the day of the last service is saved, so reloading or rejoining cannot bring a second; a dish pays no more than shipping would, and where it can be had for money (`FarmStand.Cost`) pay and tip together stop at that price; and tips share one nightly jar.
 

@@ -3,6 +3,19 @@ namespace Markwardt.TownSim;
 /// <summary>A small picture of the map a player is on, with where everyone is and where the ways lead.</summary>
 internal sealed partial class MapView(GameState state, PlayerState self) : Control
 {
+    private readonly float outline = 3;
+
+    /// <summary>Gets where the text of a label starts, so that it and its outline lie wholly inside the view.</summary>
+    /// <param name="spot">The point the label is for.</param>
+    /// <param name="width">The width of the text.</param>
+    /// <param name="ascent">How far the text rises above its baseline.</param>
+    /// <param name="descent">How far the text drops below its baseline.</param>
+    /// <returns>The left end of the baseline.</returns>
+    public Vector2 Place(Vector2 spot, float width, float ascent, float descent)
+        => new(
+            Math.Clamp(spot.X - (width / 2), outline, MathF.Max(outline, Size.X - width - outline)),
+            Math.Clamp(spot.Y - 3, ascent + outline, MathF.Max(ascent + outline, Size.Y - descent - outline)));
+
     /// <inheritdoc />
     public override void _Draw()
     {
@@ -44,6 +57,10 @@ internal sealed partial class MapView(GameState state, PlayerState self) : Contr
                 Ground.Crag => new Color(0.2f, 0.13f, 0.15f),
                 Ground.Lava => new Color(0.98f, 0.45f, 0.1f),
                 Ground.Basalt => new Color(0.24f, 0.22f, 0.28f),
+                Ground.Heath => new Color(0.46f, 0.55f, 0.36f),
+                Ground.Shingle => new Color(0.68f, 0.66f, 0.62f),
+                Ground.Cliff => new Color(0.3f, 0.28f, 0.3f),
+                Ground.Brine => new Color(0.32f, 0.42f, 0.5f),
                 _ => Colors.Transparent,
             };
 
@@ -72,16 +89,22 @@ internal sealed partial class MapView(GameState state, PlayerState self) : Contr
             DrawRect(new Rect2(At(building.X, building.Y), new Vector2(building.Width * scale, building.Height * scale)), new Color(0.62f, 0.27f, 0.22f));
         }
 
+        // The lamp shows on the map once it is lit for the night.
+        if (map.Id == "headland" && state.World.BeaconLit && map.Buildings.FirstOrDefault(tower => tower.Id == "lighthouse") is { } lighthouse)
+        {
+            DrawCircle(At(lighthouse.X + (lighthouse.Width / 2f), lighthouse.Y + 0.6f), 3.5f, new Color(1, 0.9f, 0.4f));
+        }
+
         // One name for each way out, however wide it is.
         foreach (IGrouping<string, Warp> way in map.Warps.GroupBy(warp => warp.Map))
         {
             Cell from = way.First().From;
-            string name = map.Id == "reef" ? "Surface" : way.Key.IsMine ? "Mine" : way.Key.IsBarrow ? "Barrow" : way.Key == "settlement" ? state.World.Name : way.Key == "isle" ? "Gull Isle" : char.ToUpperInvariant(way.Key[0]) + way.Key[1..];
+            string name = map.Id == "reef" ? "Surface" : way.Key.IsMine ? "Mine" : way.Key.IsBarrow ? "Barrow" : way.Key == "settlement" ? state.World.Name : way.Key == "isle" ? "Gull Isle" : way.Key == "headland" ? "Gannet Head" : way.Key == "seacave" ? "Sea cave" : char.ToUpperInvariant(way.Key[0]) + way.Key[1..];
             Vector2 spot = At(from.X + 0.5f, from.Y + 0.5f);
             DrawCircle(spot, 2.5f, new Color(1, 0.9f, 0.4f));
             Font font = ThemeDB.FallbackFont;
             float width = font.GetStringSize(name, HorizontalAlignment.Left, -1, 7).X;
-            Vector2 label = new(Math.Clamp(spot.X - (width / 2), 0, Size.X - width), Math.Clamp(spot.Y - 3, 8, (map.Height * scale) - 2));
+            Vector2 label = Place(spot, width, font.GetAscent(7), font.GetDescent(7));
             DrawStringOutline(font, label, name, HorizontalAlignment.Left, -1, 7, 3, Colors.Black);
             DrawString(font, label, name, HorizontalAlignment.Left, -1, 7);
         }

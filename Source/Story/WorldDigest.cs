@@ -82,12 +82,29 @@ internal sealed class WorldDigest(ISettlement settlement, IErrands errands) : IW
             children = world.Children.Select(child => new { name = child.Name, parents = new[] { state.Players.GetValueOrDefault(child.Player)?.Name, context.Catalog.Villager(child.Villager)?.Name }, daysOld = world.Day - child.Born, helpsAround = child.IsHelper(world.Day) }),
             areasOpen = world.Cleared.Select(id => context.Catalog.Obstacles.First(obstacle => obstacle.Id == id).Area).Concat(state.CanDive ? ["reef"] : []),
             // The players cook and carry for it; nothing but they can open it.
-            tavernSupper = world.Projects.Contains("tavern") ? new { renown = context.Catalog.SupperRanks.Last(rank => world.Total("supper_renown") >= rank.Renown).Name, dinersFed = world.Total("supper_served"), onNow = state.Supper.Running } : null,
+            tavernSupper = world.Projects.Contains("tavern")
+                ? new
+                {
+                    renown = context.Catalog.SupperRanks.Last(rank => world.Total("supper_renown") >= rank.Renown).Name,
+                    dinersFed = world.Total("supper_served"),
+                    onNow = state.Supper.Running,
+                    servedToday = state.Supper.Day == world.Day,
+                    board = state.Supper.MenuDay == world.Day ? state.Supper.Menu.Select(dish => context.Catalog.Items[dish].Name) : [],
+                }
+                : null,
             // The tailor's weekly sewing circle, which only the players fill.
             sewingCircle = world.Commission is { } circle ? new { dye = context.Catalog.Dyes.FirstOrDefault(dye => dye.Id == circle.Dye)?.Name, circle.Count, given = circle.Given, lastDay = circle.LastDay } : null,
             dyesMade = context.Catalog.Dyes.Where(dye => world.Dyes.Contains(dye.Id)).Select(dye => dye.Name),
             // Sable's pit in the forest, which only the players set going.
             arenaBestWave = world.Total("arena_best"),
+            arenaBoutOn = state.Arena.Running,
+            // The Valley Show judges the pedestals by itself every seventh night, and the lost books turn up on their own as the players work.
+            valleyShowTonight = world.IsShowDay,
+            lostBooks = new { found = context.Catalog.Books.Where(book => world.Books.Contains(book.Id)).Select(book => book.Title), stillLost = context.Catalog.Books.Count(book => !world.Books.Contains(book.Id)) },
+            birdsWatched = new { kinds = world.Total("bird_kinds"), of = context.Catalog.Birds.Count },
+            snowAndSandPlay = new { snowmen = world.Total("snowmen"), sandcastles = world.Total("castles") },
+            // The beacon on Gannet Head, which only the players light.
+            beacon = new { litTonight = world.BeaconLit, fishingGuidedToday = world.Guided, nightsLit = world.Total("beacons") },
             // Dungeon floors only exist once someone has been down to them that day.
             floorsToday = state.Maps.Keys.Where(id => id.IsUnderground).Order(StringComparer.Ordinal),
             recentEvents = world.Journal.TakeLast(10),
@@ -118,6 +135,12 @@ internal sealed class WorldDigest(ISettlement settlement, IErrands errands) : IW
             AnglersCup = Cup(context),
             YouHaveLost = state.World.LostBy == request.Villager ? "your " + context.Catalog.Keepsakes.First(keepsake => keepsake.Villager == request.Villager).Name : null,
             SkyToday = state.World.Sky.Omen,
+            // Only the keeper knows whether the lamp is lit.
+            Beacon = request.Villager == "halvard" ? (state.World.BeaconLit ? "lit for tonight" : "not lit yet tonight") : null,
+            // Only the innkeeper knows how the supper stands, the tailor what the sewing circle asks and the warden how the pit has gone.
+            Supper = request.Villager == "juniper" && state.World.Projects.Contains("tavern") ? SupperNote(context) : null,
+            SewingCircle = request.Villager == "teasel" && state.World.Commission is { } circle ? $"The sewing circle wants {circle.Count} {context.Catalog.Dyes.FirstOrDefault(dye => dye.Id == circle.Dye)?.Name ?? circle.Dye} dye, {circle.Given} brought so far, by day {circle.LastDay}." : null,
+            Arena = request.Villager == "sable" ? $"The pit's best wave so far is {state.World.Total("arena_best")}.{(state.Arena.Running ? " A bout is on now." : "")}" : null,
             // Only the astronomer reads ahead.
             SkyTomorrow = request.Villager == "ione" ? state.World.SkyTomorrow.Omen : null,
             // Only who teaches songs knows which ones this farmer has.
@@ -138,6 +161,15 @@ internal sealed class WorldDigest(ISettlement settlement, IErrands errands) : IW
             // A favor only a good friend is asked; the game shows its own button for handing it over.
             YourErrandForThem = errands.Open(context.Catalog, player, request.Villager)?.Ask,
         };
+    }
+
+    private string SupperNote(ISimContext context)
+    {
+        GameState state = context.State;
+        SupperState supper = state.Supper;
+        string rank = context.Catalog.SupperRanks.Last(known => state.World.Total("supper_renown") >= known.Renown).Name;
+        string board = supper.MenuDay == state.World.Day && supper.Menu.Count > 0 ? string.Join(", ", supper.Menu.Select(dish => context.Catalog.Items[dish].Name)) : "not yet chalked up";
+        return $"The tavern is known as the {rank}. {(supper.Running ? "Supper is on now." : supper.Day == state.World.Day ? "Tonight's supper is done." : "Supper has not been served today.")} Today's board: {board}.";
     }
 
     private string Kind(ISimContext context, SlimeState slime)

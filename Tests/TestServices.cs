@@ -21,6 +21,7 @@ internal sealed class TestServices
         Museum = new Museum(Social);
         Pages = new Pages();
         Bottles = new Bottles();
+        Lighthouse = new Lighthouse(Bottles);
         Fishing = new Fishing(Skills, Festivals, Pages, Bottles, Library);
         Giants = new GiantCrops(Skills);
         Pets = new Pets(Movement, Combat, Generator, Social, Catalog);
@@ -40,9 +41,10 @@ internal sealed class TestServices
         Hutch = new Hutch(Movement, Skills, Combat);
         Arena = new Arena(Combat, Skills);
         Stand = new FarmStand(Merchant);
-        Supper = new Supper(Social, Economy, Stand);
+        Companions = new Companions(Movement, Combat, Machines, Skills);
+        Supper = new Supper(Social, Economy, Stand, Companions);
         Birds = new Birds(Skills);
-        Actions = new Actions(Generator, Combat, Fishing, Settlement, Social, Skills, Ranch, Machines, Orchard, Festivals, Quarry, Bombs, Giants, Pets, Critters, Archery, Family, Pages, Hoards, Bottles, Keepsakes, Dash, Volcano, Displays, Alchemy, Hutch, Library, Arena, Pastimes, Birds, Supper, Weaving);
+        Actions = new Actions(Generator, Combat, Fishing, Settlement, Social, Skills, Ranch, Machines, Orchard, Festivals, Quarry, Bombs, Giants, Pets, Critters, Archery, Family, Pages, Hoards, Bottles, Keepsakes, Dash, Volcano, Displays, Alchemy, Hutch, Library, Arena, Pastimes, Birds, Supper, Weaving, Lighthouse);
         Waystones = new Waystones(Actions);
         Villagers = new VillagerLife(Pathfinder, Actions);
         Orders = new Orders(Social);
@@ -52,10 +54,9 @@ internal sealed class TestServices
         Farmhands = new Farmhands();
         Crosses = new CrossBreeding();
         Sky = new Sky();
-        Companions = new Companions(Movement, Combat, Machines, Skills);
         Songs = new Songs(Actions);
         Diving = new Diving(Actions, Combat);
-        Days = new DayCycle(Settlement, Combat, Villagers, Actions, Ranch, Machines, Orchard, Festivals, Giants, Merchant, Pets, Family, Orders, Farmhands, Expeditions, Sky, Companions, Crosses, Keepsakes, Diving, Volcano, Show, Hutch, Arena, Pastimes, Supper);
+        Days = new DayCycle(Settlement, Combat, Villagers, Actions, Ranch, Machines, Orchard, Festivals, Giants, Merchant, Pets, Family, Orders, Farmhands, Expeditions, Sky, Companions, Crosses, Keepsakes, Diving, Volcano, Show, Hutch, Arena, Pastimes, Supper, Lighthouse);
         Director = new DirectorActions(Settlement, Combat, Festivals, Merchant);
         Upgrade = new WorldUpgrade(Catalog, Generator);
         Scripted = new ScriptedStoryteller(Director);
@@ -108,6 +109,9 @@ internal sealed class TestServices
 
     /// <summary>Gets the messages in bottles.</summary>
     public Bottles Bottles { get; }
+
+    /// <summary>Gets the headland's lighthouse.</summary>
+    public Lighthouse Lighthouse { get; }
 
     /// <summary>Gets the lost keepsakes.</summary>
     public Keepsakes Keepsakes { get; }

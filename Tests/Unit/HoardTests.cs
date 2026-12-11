@@ -108,6 +108,32 @@ internal sealed class HoardTests(Node testScene) : TestClass(testScene)
         game.Messages.ShouldContain(message => message.StartsWith("Ada unearthed", StringComparison.Ordinal));
     }
 
+    /// <summary>A snowman built over the spot is knocked down by the hoe, its hat left lying, and the treasure is raised.</summary>
+    [Test]
+    public void TheHoeKnocksDownAFigureOnTheSpot()
+    {
+        player.Treasure = new TreasureState { Map = "settlement", X = ahead.X, Y = ahead.Y };
+        game.Farm.Objects[game.Farm.Index(ahead)] = new MapObject { Kind = ObjectKind.Figure, Item = "snow_figure", Health = 3, Text = "straw_hat" };
+        game.Hold(player, "hoe");
+        game.Use(player, ahead);
+
+        game.Farm.ObjectAt(ahead).ShouldBeNull();
+        (player.Inventory.CountOf("straw_hat") + game.State.Drops.Count(drop => drop.Item == "straw_hat")).ShouldBe(1);
+        player.Treasure.ShouldBeNull();
+        game.World.Total("hoards").ShouldBe(1);
+    }
+
+    /// <summary>A figure on an ordinary tile is left standing by the hoe.</summary>
+    [Test]
+    public void TheHoeLeavesOtherFiguresStanding()
+    {
+        game.Farm.Objects[game.Farm.Index(ahead)] = new MapObject { Kind = ObjectKind.Figure, Item = "snow_figure", Health = 3 };
+        game.Hold(player, "hoe");
+        game.Use(player, ahead);
+
+        game.Farm.ObjectAt(ahead).ShouldNotBeNull();
+    }
+
     /// <summary>The director cannot hand maps out in the mail.</summary>
     [Test]
     public void NoLetterEnclosesAMap()

@@ -86,6 +86,8 @@ internal sealed class Neighbors : INeighbors
                 return Groom(context);
             case KindnessKind.Encore:
                 return Encore(context, player);
+            case KindnessKind.Beacon:
+                return context.State.World.Kindle();
             case KindnessKind.Drill:
                 player.Buff = BuffKind.Might;
                 player.BuffUntil = 26 * 60;

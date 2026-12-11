@@ -89,6 +89,21 @@ internal sealed class FarmStandTests(Node testScene) : TestClass(testScene)
         stand.Contents[0].ShouldNotBeNull();
     }
 
+    /// <summary>A neighbor sitting at the tavern supper does not shop, and keeps their turn for another day.</summary>
+    [Test]
+    public void NobodyAtSupperShops()
+    {
+        stand.Contents![0] = new ItemStack { Item = "parsnip", Count = 1 };
+        game.State.Supper.Running = true;
+        game.State.Supper.Diners.Add(new DinerState { Villager = "rowan", Name = "Rowan", Dish = "salad" });
+
+        Pass(10);
+
+        stand.Contents[0].ShouldNotBeNull();
+        game.State.Villagers["rowan"].Bubble.ShouldBeEmpty();
+        game.World.StandBuyers.ShouldNotContain("rowan");
+    }
+
     /// <summary>The stand opens like a chest, and cannot be taken up while goods are on it.</summary>
     [Test]
     public void TheStandHoldsGoods()

@@ -134,6 +134,8 @@ internal sealed class Keepsakes(IPathfinder pathfinder) : IKeepsakes
             "river" => "by the river",
             "frostpeak" => "on Frostpeak",
             "volcano" => "on the volcano",
+            "headland" => "on Gannet Head",
+            "seacave" => "in the sea cave",
             _ => $"in the {map}",
         };
 

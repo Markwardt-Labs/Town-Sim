@@ -163,7 +163,9 @@ internal sealed class ValleyScreensTests(Node testScene) : TestClass(testScene)
         game.Hold(player, "bow");
         await Settle();
         WorldView view = screen.All<WorldView>().Single();
+        view.Mouse = () => new Vector2((30 * 16) + 8, (20 * 16) + 8);
         Cell pointed = view.MouseCell();
+        pointed.ShouldBe(new Cell(30, 20));
         Cell ahead = new(15, 34);
         (MathF.Abs(pointed.X - 14) + MathF.Abs(pointed.Y - 34)).ShouldBeGreaterThan(3, "the mouse is off in a corner");
 

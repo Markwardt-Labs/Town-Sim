@@ -44,7 +44,7 @@ internal interface ISupper
 }
 
 /// <inheritdoc />
-internal sealed class Supper(ISocial social, IEconomy economy, IFarmStand stand) : ISupper
+internal sealed class Supper(ISocial social, IEconomy economy, IFarmStand stand, ICompanions companions) : ISupper
 {
     private readonly int opens = 1020;
     private readonly int lastOpening = 1320;
@@ -90,7 +90,11 @@ internal sealed class Supper(ISocial social, IEconomy economy, IFarmStand stand)
         supper.Unattended = 0;
 
         MapState inside = context.State.Maps[room];
-        Place(context.State.Villagers[host], inside.Places["host"], Direction.Down);
+        VillagerState innkeeper = context.State.Villagers[host];
+
+        // She cannot cook from the other end of the valley, so the supper calls her home from any outing.
+        companions.Recall(context, innkeeper);
+        Place(innkeeper, inside.Places["host"], Direction.Down);
         context.Sound("bell", room, player.X, player.Y);
         context.Announce($"{player.Name} opens the supper service. Come to the tavern!");
         return true;

@@ -69,6 +69,7 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
             "lark" => world.Projects.Contains("tavern") && Here("juniper"),
             "odile" => Here("elowen") && world.Total("depth") >= 6,
             "teasel" => Here("tamsin") && world.Total("woven") >= 3,
+            "halvard" => world.Cleared.Contains("seastair"),
             _ => false,
         };
     }

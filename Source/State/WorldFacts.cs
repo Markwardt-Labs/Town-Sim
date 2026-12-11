@@ -123,6 +123,31 @@ internal sealed class WorldFacts
     /// <summary>Gets or sets the hour of the latest visit to the farm stand today, or 0 before the first.</summary>
     public int StandHour { get; set; }
 
+    /// <summary>Gets or sets the day the headland's beacon was last lit for, or 0 before the first.</summary>
+    public int BeaconDay { get; set; }
+
+    /// <summary>Gets a value indicating whether the beacon is lit for tonight, the night that ends the day.</summary>
+    [JsonIgnore]
+    public bool BeaconLit => BeaconDay == Day;
+
+    /// <summary>Gets a value indicating whether the beacon was lit last night, so that the day's fishing is guided.</summary>
+    [JsonIgnore]
+    public bool Guided => BeaconDay > 0 && BeaconDay == Day - 1;
+
+    /// <summary>Lights the beacon for tonight and counts the night.</summary>
+    /// <returns>False when it was already lit.</returns>
+    public bool Kindle()
+    {
+        if (BeaconLit)
+        {
+            return false;
+        }
+
+        BeaconDay = Day;
+        Count("beacons");
+        return true;
+    }
+
     /// <summary>Gets or sets whether the latest Anglers' Cup has been judged.</summary>
     public bool CupJudged { get; set; }
 

@@ -115,6 +115,42 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         sent.ShouldBeEmpty("empty slots cannot be picked");
     }
 
+    /// <summary>Bram's upgrade header shows only while something in the pack can be upgraded.</summary>
+    [Test]
+    public void BramHeadsTheUpgradesOnlyWhenThereAreSome()
+    {
+        menu.Open(MenuPage.Shop, "bram");
+        Refresh();
+        menu.Words().ShouldContain("Tool upgrades (5 bars each)");
+
+        for (int slot = 0; slot < player.Inventory.Count; slot++)
+        {
+            if (player.Inventory[slot] is { } stack && game.Services.Economy.UpgradeOf(stack.Item) is not null)
+            {
+                player.Inventory[slot] = null;
+            }
+        }
+
+        menu.Open(MenuPage.Shop, "bram");
+        Refresh();
+        menu.Words().ShouldNotContain("Tool upgrades (5 bars each)");
+    }
+
+    /// <summary>A map label and its outline stay inside the picture, even beside an edge.</summary>
+    [Test]
+    public void MapLabelsStayInsideTheView()
+    {
+        MapView view = new(game.State, player) { Size = new Vector2(100, 80) };
+        Vector2 top = view.Place(new Vector2(1, 1), 30, 6, 2);
+        Vector2 bottom = view.Place(new Vector2(99, 79), 30, 6, 2);
+
+        top.X.ShouldBeGreaterThanOrEqualTo(3);
+        (top.Y - 6).ShouldBeGreaterThanOrEqualTo(3);
+        (bottom.X + 30).ShouldBeLessThanOrEqualTo(97);
+        (bottom.Y + 2).ShouldBeLessThanOrEqualTo(77);
+        view.Free();
+    }
+
     /// <summary>The buttons of each page ask the host for what they say.</summary>
     [Test]
     public void ButtonsAskTheHost()

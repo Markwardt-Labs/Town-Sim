@@ -26,4 +26,7 @@ internal enum KindnessKind
 
     /// <summary>Lets every song already played today be played once more.</summary>
     Encore,
+
+    /// <summary>Lights the headland's beacon for tonight, if it is not lit already.</summary>
+    Beacon,
 }

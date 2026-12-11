@@ -257,6 +257,24 @@ internal sealed class TailorTests(Node testScene) : TestClass(testScene)
         copy.Maps["settlement"].ObjectAt(spot)!.Dye.ShouldBe("green");
     }
 
+    /// <summary>Taking up a dyed decoration returns its dye along with it.</summary>
+    [Test]
+    public void TakingUpADyedDecorationReturnsTheDye()
+    {
+        game.Farm.Objects[game.Farm.Index(spot)] = new MapObject { Kind = ObjectKind.Placed, Item = "pennant", Dye = "indigo" };
+        game.Hold(player, "pickaxe");
+        game.Use(player, spot);
+
+        game.Farm.ObjectAt(spot).ShouldBeNull();
+        Have("pennant").ShouldBe(1);
+        Have("dye_indigo").ShouldBe(1);
+
+        game.Farm.Objects[game.Farm.Index(spot)] = new MapObject { Kind = ObjectKind.Placed, Item = "pennant" };
+        game.Use(player, spot);
+        Have("pennant").ShouldBe(2);
+        Have("dye_indigo").ShouldBe(1);
+    }
+
     /// <summary>Outfit colour, the dyes known and an open commission are all carried by the state, which is save and wire format.</summary>
     [Test]
     public void ColourTravelsInTheState()
@@ -470,6 +488,9 @@ internal sealed class TailorTests(Node testScene) : TestClass(testScene)
         game.Farm.Objects[game.Farm.Index(spot)] = placed;
         return placed;
     }
+
+    private int Have(string item)
+        => player.Inventory.CountOf(item) + game.State.Drops.Where(drop => drop.Item == item).Sum(drop => drop.Count);
 
     private void Interact()
         => game.Send(player, CommandKind.Interact, spot);

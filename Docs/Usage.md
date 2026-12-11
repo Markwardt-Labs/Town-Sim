@@ -119,9 +119,32 @@ A **loom** turns 10 fiber into a bolt of linen (a day), beside its cloth from wo
 
 A **dye vat** (20 wood, 10 stone, 2 copper bars, taught by Teasel, who also sells it) presses what is held into one dye in a day. Common dyes (red, yellow, blue, green, purple, orange) come from several flowers, crops and wild plants, 2 or 3 of a kind. The rarest four (crimson, indigo, gold, silver) take one cross-bred flower each. The journal's dye book lists what is made and gives a hint for what is not; making every colour is an achievement. A dye sells for less than what goes into it.
 
-Teasel teaches, at a workbench, four decorations made of linen: a **woven rug** (4 bolts, walkable), a **flag garland** (2 bolts, 5 fiber), a **pennant** (2 bolts, 6 wood) and a **dress form** (1 cloth, 2 bolts, 10 wood). They are cream as made. Hold a dye and interact to colour one, using up the dye; anyone can recolour it. The same dyes colour clothes: once a colour has been made, **Change outfit** on the pack page steps through it and back to the clothes as they came, for that player alone, and everyone sees it.
+Teasel teaches, at a workbench, four decorations made of linen: a **woven rug** (4 bolts, walkable), a **flag garland** (2 bolts, 5 fiber), a **pennant** (2 bolts, 6 wood) and a **dress form** (1 cloth, 2 bolts, 10 wood). They are cream as made. Hold a dye and interact to colour one, using up the dye; anyone can recolour it, and taking a dyed one up gives its dye back. The same dyes colour clothes: once a colour has been made, **Change outfit** on the pack page steps through it and back to the clothes as they came, for that player alone, and everyone sees it.
 
 Each 4th day of a week (the 4th, 11th and so on) the **sewing circle** may post a commission once Teasel lives here: dye for the whole settlement to bring, in a talk with Teasel (**Sewing circle** button), within seven days. It asks for 4 plus 2 for each farmer playing, or, for a rare colour, 2 plus 1 for each; a rare colour is asked only after its flower has been cross-bred. When it is full the settlement is paid twice the dye's price for each, everyone playing warms to Teasel, and a decoration comes by mail. If time runs out, what was brought is paid for at its sale price.
+
+## Landscaping
+
+Fourteen pieces dress a farm, all placed like other decorations (an axe or pickaxe takes one back). Paths, rugs and the picnic blanket lie flat and can be walked over and built on from underfoot; the arch and the string lights can be walked through; everything else stands in the way, and none of it may block a doorway.
+
+| Piece | Made from | Taught by |
+| --- | --- | --- |
+| Gravel path (6) | 3 stone | Known |
+| Plank path (4) | 4 wood | Known |
+| Brick path (4) | 6 stone, 1 coal | Orrin |
+| Mossy path (4) | 4 stone, 4 fiber | Elowen |
+| Picnic blanket | 12 fiber, at a workbench | Juniper |
+| Hedge (4) | 8 fiber, 2 sap | Marigold |
+| Flowering hedge (2) | 2 hedges, 1 tulip, at a workbench | Marigold |
+| Topiary | 3 hedges, 2 sap, at a workbench | Marigold |
+| Garden arch | 15 wood, 10 fiber, at a workbench | Marigold |
+| Stone wall (4) | 8 stone | Rowan |
+| Stone lantern | 12 stone, 1 coal, at a workbench | Rowan |
+| Iron fence (4) | 1 iron bar, at a workbench | Bram |
+| Sundial | 15 stone, 1 iron bar, at a workbench | Ione |
+| String lights (4) | 1 copper bar, 4 fiber, at a workbench | Tamsin |
+
+Orrin also sells gravel paths and stone walls. The stone lantern and string lights glow at night. Nothing here sells for more than its materials.
 
 ## Animals, machines and fruit trees
 
@@ -192,7 +215,7 @@ Jellies can be sold, given as presents and tried in the cauldron (pearl and pris
 
 ## The farm stand
 
-Once Marigold has moved in, a farm stand can be crafted at a workbench (40 wood, 12 fiber). It can only be placed on the farm; interact to set out up to 12 stacks. From 10:00 to 18:00 one neighbor drops by each hour, each of them once a day, and buys up to three of one thing, paying into the shared money. They take something they like or love if there is one, and otherwise anything they do not dislike. They buy crops, fruit and other forage, fish, animal and artisan goods and food, for 130% of what shipping pays without your perks (150% for something they are fond of, which also warms the friendship a little). They never pay more than getting the same from a neighbor's shop, the caravan stall or the travelling merchant would cost. Nobody shops in a storm. More stands bring no more customers.
+Once Marigold has moved in, a farm stand can be crafted at a workbench (40 wood, 12 fiber). It can only be placed on the farm; interact to set out up to 12 stacks. From 10:00 to 18:00 one neighbor drops by each hour, each of them once a day, and buys up to three of one thing, paying into the shared money. They take something they like or love if there is one, and otherwise anything they do not dislike. They buy crops, fruit and other forage, fish, animal and artisan goods and food, for 130% of what shipping pays without your perks (150% for something they are fond of, which also warms the friendship a little). They never pay more than getting the same from a neighbor's shop, the caravan stall or the travelling merchant would cost. Nobody shops in a storm, and neither does a neighbor sitting at the supper. More stands bring no more customers.
 
 ## The harvest golem
 
@@ -253,7 +276,7 @@ Some meals also give a boost for three game hours, one at a time, shown under th
 
 ## The supper service
 
-Once the tavern stands and Juniper lives there, anyone can open a supper once a day between 17:00 and 22:00, with the button at the top of Juniper's counter (interact with the tavern door). Friends join through the same door while it runs, and nothing can be placed or swung inside, though the hearth cooks like any fireplace. There is no supper on a festival day.
+Once the tavern stands and Juniper lives there, anyone can open a supper once a day between 17:00 and 22:00, with the button at the top of Juniper's counter (interact with the tavern door). Friends join through the same door while it runs, and nothing can be placed or swung inside, though the hearth cooks like any fireplace. There is no supper on a festival day. If Juniper is out walking with someone, opening the supper sends her home to cook.
 
 Diners take seats, each with a card over their head showing the dish they want and a bar for their patience. Cook, carry the dishes in your pack and interact with a diner to serve; the card turns green when you hold what they want. The board of fare is chalked up each morning from food the settlement can come by, shown at the counter and in the journal, so there is time to cook ahead. Residents (but not one walking with you) and passing travellers dine, and a resident you serve warms to you. While they are at table they can only be served, not chatted to.
 
@@ -358,6 +381,9 @@ The journal keeps count of monsters seen off, by anyone. A full tally brings a p
 | Yeti | 15 | Diamond |
 | Scarab swarm | 40 | Geode |
 | Urn spirit | 20 | Amethyst |
+| Petrel | 25 | Topaz ring |
+| Drowned sailor | 20 | Gold bar |
+| Wrackling | 15 | Diamond |
 
 ## Waystones
 
@@ -365,7 +391,7 @@ Cassius teaches how to carve a waystone at a workbench (30 stone, 2 iron bars, 1
 
 ## Treasure maps
 
-Digging disturbed ground or hauling up a sunken chest sometimes brings up a treasure map. Use it to mark a spot somewhere you can reach outside the settlement. The map page (M) of that area shows an X, as does the ground itself, and the hoe raises the treasure: 400g to 1200g for the shared purse and a valuable. Each player follows one at a time, and anyone may do the digging.
+Digging disturbed ground or hauling up a sunken chest sometimes brings up a treasure map. Use it to mark a spot somewhere you can reach outside the settlement. The map page (M) of that area shows an X, as does the ground itself, and the hoe raises the treasure: 400g to 1200g for the shared purse and a valuable. Each player follows one at a time, and anyone may do the digging, knocking down a snowman built over the spot (its hat is left lying).
 
 ## Packs and chests
 
@@ -436,7 +462,7 @@ Elowen teaches how to make homing charms (two from 8 fiber, 4 sap and 1 copper b
 
 Wear a hat from the pack and take it off there. It is worn alongside a ring, and everyone sees it. Hats cannot be sold or given as gifts.
 
-- Villagers' errands give 17, and running all of them adds the valley crown.
+- Villagers' errands give 18, and running all of them adds the valley crown.
 - Felling a cave wyrm gives a horned helm to everyone on its floor who has none.
 - The Barrow King leaves a barrow crown the same way.
 - A sunken chest can hold a pirate hat.
@@ -445,6 +471,7 @@ Wear a hat from the pack and take it off there. It is worn alongside a ring, and
 - Tamsin teaches the sun veil, sewn at a workbench from 5 serpent scales and 1 cloth.
 - The wardens' tallies send a slime cap, bat hood, skull mask and frog hat.
 - Teasel teaches the linen sun hat (3 bolts of linen, 5 fiber) and the woolly cap (1 cloth, 5 fiber), sewn at a workbench.
+- Halvard teaches the oilskin hat (1 cloth, 3 lamp oil, 5 fiber), sewn at a workbench, and his errand gives a keeper's cap.
 
 Each new farmer arrives with one of eight looks that nobody else wears. At home, **Change look** on the pack page tries the next one.
 
@@ -473,6 +500,7 @@ A villager is noticed on the first morning after their condition is met and move
 | Lark, minstrel | Fall 18 | The tavern is built and Juniper lives here | Songs to learn, instruments and music boxes for the home, and hand drum and wind chime recipes |
 | Teasel, tailor | Fall 2 | Tamsin lives here and 3 lengths of cloth or linen have been woven | Linen, the dye vat, woven decorations, a dress form, and the sewing circle |
 | Odile, alchemist | Spring 13 | Elowen lives here and floor 6 of the mine has been reached | The cauldron and its recipe, slime jars, slime gel, bat wings, bones and clues to unfound brews |
+| Halvard, lighthouse keeper | Winter 20 | The washed-out sea stair is mended | Lamp oil, the beacon and the looking glass on Gannet Head, sea boots, the oilskin hat, harbor lamps, buoys and anchors |
 
 At 2 and at 7 hearts a villager has something to tell you that they only tell friends, the next time you talk. Of the two answers offered, one means more to them than the other; typing something else just carries on the talk. The journal counts what each has told you.
 
@@ -534,6 +562,7 @@ A villager at 6 hearts or more will do you a favor. Talk to them and choose **As
 | Ione | Gives 2 star shards |
 | Lark | Lets you play again the songs you have played today |
 | Odile | Gives 2 wellspring cordials |
+| Halvard | Lights the beacon for tonight without fuel, if it is not yet burning |
 | Teasel | Gives 6 bolts of linen |
 
 ## Companions
@@ -553,6 +582,7 @@ A villager at 5 hearts or more will come out with you for the day. Talk to them 
 | Cassius, Ione | Practice counts for a quarter more |
 | Lark | Hums a nearby monster to sleep for a moment, now and then, though not a great one |
 | Odile | Brews you drink last half as long again |
+| Halvard | Hurt a fifth less by monsters after dark and underground |
 
 Two game hours or more together warms the friendship, once a day, and doing so with five different neighbors is an achievement. Interacting reaches a companion only when nothing else on the tile answers, so they never get in the way.
 
@@ -582,6 +612,7 @@ Interact with an obstacle once its helper lives in the settlement. Materials com
 | Sealed barrow door | Northeast of the Dunes | Cassius | 2 amethysts, 2 topazes, 1 ancient coin, 1200g | The Sunken Barrow |
 | Holed sailboat | End of the coast's jetty | Finn | 80 wood, 5 iron bars, 2 cloth, 2000g | Gull Isle |
 | Choked crater path (after the sailboat) | Causeway off the east side of Gull Isle | Orrin | 100 stone, 5 iron bars, 6 bombs, 3000g | The volcano |
+| Washed-out sea stair (after the causeway) | North end of the coast's track | Rowan | 100 wood, 120 stone, 4 iron bars, 1800g | Gannet Head |
 
 The golem returns a week after it falls.
 
@@ -631,6 +662,27 @@ Rocks and veins of **obsidian** are broken with a pickaxe, **sulfur** is picked 
 | Salamander boots | 6 salamander hides, 5 sulfur, 2 iron bars | Sable |
 | Lava lamp, lights up at night | 3 obsidian, 3 sulfur, 1 iron bar | Tamsin |
 | Obsidian obelisk | 20 obsidian, 20 stone | Orrin |
+
+## Gannet Head
+
+With the causeway mended and Rowan living here, the washed-out sea stair at the north end of the coast's track can be rebuilt. It leads up to a cliff-top headland of heath and shingle with an old lighthouse, a looking glass, a chest and, in the cliff at the west end, a sea cave. Halvard, a retired lighthouse keeper, moves into the valley once the stair is mended. Nothing about the headland is farmable: it only gives what it gives.
+
+**The beacon.** From five in the evening, interact with the lighthouse door and the lamp is lit for the night, using 1 lamp oil, 2 coal or 10 sap from your pack (the held one first). It can be lit once a night, by anyone, and it costs the same however many are present. A lit beacon guides the next day: fish bite a fifth sooner and are a little easier to land, wherever you cast. And in the night after, a ship may come by: about one night in three, fixed by the world's seed, a ship that was guided in leaves a crate on the coast with ship's biscuit, bait or lamp oil (more of it for a bigger company, up to double) and sometimes a bottle with a message in it, though never more bottles than there are notes left. Nothing in a crate sells for more than a coin, so the beacon is for the fishing and the notes. The lighthouse glows at night while the lamp burns.
+
+**The looking glass** beside the lighthouse tells tomorrow's weather and sky, and whether a ship is due tonight and the night after.
+
+**What is found there.** Samphire, sea thrift, limpets and gannet eggs are foraged, rocks and lodestone veins are broken with a pickaxe, and there are spots to dig. The cave has rocks, limpets, lodestone and the occasional moonstone vein, which gives a moonstone or two and is not one of the pieces of the scholar's collection. Petrels fly the cliffs, drowned sailors walk both the headland and the cave and wracklings crawl the cave. Four fish bite only here (tide pool blenny, ballan wrasse, cod and conger eel), and all of them can be smoked and raised in a pond.
+
+| Made from the headland | Of | Taught by |
+| --- | --- | --- |
+| Lamp oil (2) | 3 tide pool blennies, 1 sea salt | Halvard, who sells it too |
+| Oilskin hat | 1 cloth, 3 lamp oil, 5 fiber | Halvard |
+| Sea boots (a little faster, hurt 20% less) | 8 barnacle clusters, 6 petrel feathers, 1 cloth | Halvard |
+| Harbor lamp, lights up at night | 2 lodestone, 1 iron bar, 1 lamp oil | Halvard |
+| Buoy | 20 wood, 6 fiber, 2 barnacle clusters | Halvard |
+| Old anchor | 3 iron bars, 4 barnacle clusters | Halvard |
+| Samphire salad (a speed buff) | 3 samphire, 1 sea salt | Juniper |
+| Cod stew (an angler's buff) | 1 cod, 2 limpets, 1 potato | Juniper |
 
 ## Signposts and pedestals
 
@@ -743,7 +795,7 @@ Twelve books of the valley's old library are scattered through its work, and eac
 
 ## Achievements
 
-The settlement has 64 achievements for harvests, fishing, foraging, monsters, mine depth, the cave wyrm, yetis, reef sharks, sea pearls, gem settings, the Barrow King, farm stand sales, machine goods, animal goods, fruit, requests, sales, giant crops, geodes, petting, insects, winning the Anglers' Cup, every message in a bottle, the shrine, errands, sunken chests, secrets heard, the founders' journal, every kind of fish, settlement orders, crawling floors cleared, festivals, skill mastery, cooking, trade runs, wishes, lost property returned, days spent with neighbors, cross-bred flowers, buried treasure, gold medals at starting posts, lava quenched, lava salamanders felled, good brews bottled, filling the brew book, finding every lost book, building snowmen and sandcastles, watching every bird, making every dye, filling sewing circle commissions, gold rosettes at the Valley Show, diners fed and a supper with nobody turned away hungry, colours of slime raised and waves won in the arena. Each pays 300g to 5000g once. The journal lists them with their progress.
+The settlement has 66 achievements for harvests, fishing, foraging, monsters, mine depth, the cave wyrm, yetis, reef sharks, sea pearls, gem settings, the Barrow King, farm stand sales, machine goods, animal goods, fruit, requests, sales, giant crops, geodes, petting, insects, winning the Anglers' Cup, every message in a bottle, the shrine, errands, sunken chests, secrets heard, the founders' journal, every kind of fish, settlement orders, crawling floors cleared, festivals, skill mastery, cooking, trade runs, wishes, lost property returned, days spent with neighbors, cross-bred flowers, buried treasure, gold medals at starting posts, lava quenched, lava salamanders felled, nights the lighthouse beacon was lit, fish landed at Gannet Head, good brews bottled, filling the brew book, finding every lost book, building snowmen and sandcastles, watching every bird, making every dye, filling sewing circle commissions, gold rosettes at the Valley Show, diners fed and a supper with nobody turned away hungry, colours of slime raised and waves won in the arena. Each pays 300g to 5000g once. The journal lists them with their progress.
 
 ## Festivals
 
@@ -815,6 +867,7 @@ From 28 days old a child helps out: the morning after anyone has played with the
 | Cassius | A gem or old coin, one morning in four |
 | Ione | A star shard, now and then |
 | Odile | 2 slime gels or 2 bat wings |
+| Halvard | 2 sea salt, limpets or samphire |
 
 ## The founders' journal
 
@@ -874,4 +927,4 @@ Options go after `--` and start a game without the title screen.
 | --- | --- | --- |
 | Folder | `~/.local/share/godot/app_userdata/TownSim` | `%APPDATA%\Godot\app_userdata\TownSim` |
 
-A settlement saved by an earlier version gains the newer villagers, areas (the highlands, Frostpeak, the marsh, the Dunes, Gull Isle, the sunken reef and the volcano among them) and the forest shrine when continued. `saves/` holds one `.json` per settlement, `settings.json` the title screen choices and the secret that marks your characters as yours, and `ai/` the AI's conversations. A settings file that cannot be read is set aside as `settings.json.damaged` and defaults are used. Delete a save by deleting its file. To keep your characters on another computer or after reinstalling, copy `settings.json` along with the saves.
+A settlement saved by an earlier version gains the newer villagers, areas (the highlands, Frostpeak, the marsh, the Dunes, Gull Isle, the sunken reef, the volcano and Gannet Head among them) and the forest shrine when continued. `saves/` holds one `.json` per settlement, `settings.json` the title screen choices and the secret that marks your characters as yours, and `ai/` the AI's conversations. A settings file that cannot be read is set aside as `settings.json.damaged` and defaults are used. Delete a save by deleting its file. To keep your characters on another computer or after reinstalling, copy `settings.json` along with the saves.

@@ -10,21 +10,34 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
     private string wall = "";
     private float waterSeconds;
     private float minutes;
+    private readonly SearchValues<byte> moving = SearchValues.Create([(byte)Ground.Water, (byte)Ground.Spring, (byte)Ground.Vent, (byte)Ground.Lava]);
     private bool trapped;
+    private bool animated;
+    private int signature;
 
     /// <summary>Shows a map.</summary>
     /// <param name="shown">The map.</param>
     /// <param name="time">The season.</param>
     /// <param name="decor">The floor and walls chosen for the players' home.</param>
-    public void Show(MapState shown, Season time, (int Floor, int Wall) decor)
+    /// <returns>True when what is shown has changed and is to be drawn again.</returns>
+    public bool Show(MapState shown, Season time, (int Floor, int Wall) decor)
     {
         bool home = shown.Id == "home";
         floor = home && decor.Floor > 0 && decor.Floor < catalog.Floors.Count ? catalog.Floors[decor.Floor].Id : "";
         wall = home && decor.Wall > 0 && decor.Wall < catalog.Walls.Count ? catalog.Walls[decor.Wall].Id : "";
+        int now = Sign(shown, time);
+        bool same = ReferenceEquals(map, shown) && now == signature;
         map = shown;
         season = time;
-        trapped = shown.Objects.Values.Any(found => found.Kind == ObjectKind.Trap);
-        QueueRedraw();
+        signature = now;
+
+        // A tiny change elsewhere on the map, such as a machine finishing, leaves what is drawn here exactly as it was.
+        if (!same)
+        {
+            QueueRedraw();
+        }
+
+        return !same;
     }
 
     /// <summary>Follows the clock, which the floor traps spring by.</summary>
@@ -48,8 +61,12 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
         if (waterSeconds > 0.7f && map is not null)
         {
             waterSeconds = 0;
-            water = 1 - water;
-            QueueRedraw();
+
+            if (animated)
+            {
+                water = 1 - water;
+                QueueRedraw();
+            }
         }
     }
 
@@ -105,6 +122,11 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
                     Ground.Crag => map.GroundAt(new Cell(x, y + 1)) is Ground.Crag or Ground.Void ? "crag" : "crag_face",
                     Ground.Lava => "lava" + ((hash + water) % 2),
                     Ground.Basalt => "basalt" + (hash % 2),
+                    Ground.Heath => "heath" + (hash % 2),
+                    Ground.Shingle => "shingle" + (hash % 2),
+                    // A sea cliff seen from the ground below it shows its face.
+                    Ground.Cliff => map.GroundAt(new Cell(x, y + 1)) is Ground.Cliff or Ground.Void ? "cliff" : "cliff_face",
+                    Ground.Brine => "brine" + (hash < 20 ? 1 : 0),
                     Ground.Water => "water" + water,
                     Ground.Stone => "stone_floor",
                     Ground.Floor => "wood_floor",
@@ -188,7 +210,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
                     }
                 }
 
-                if (map.ObjectAt(cell) is { } found && (found.Kind is ObjectKind.LadderDown or ObjectKind.DigSpot || found.Item is "path_stone" or "red_rug" or "silk_rug" or "woven_rug"))
+                if (map.ObjectAt(cell) is { } found && Flat(found))
                 {
                     Tile(found.Item, cell, found.Dye is { } dyed && catalog.Dyes.FirstOrDefault(known => known.Id == dyed) is { } dye ? Color.FromHtml(dye.Color) : Colors.White);
                 }
@@ -228,6 +250,48 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
             }
         }
     }
+
+    // Everything the drawing reads of a map, boiled down, so that it is only drawn again when something it shows has changed.
+    private int Sign(MapState shown, Season time)
+    {
+        HashCode hash = new();
+        hash.Add(shown.Id);
+        hash.Add(shown.Width);
+        hash.Add(shown.Height);
+        hash.Add(time);
+        hash.Add(floor);
+        hash.Add(wall);
+        hash.Add(shown.Warps.Count);
+        hash.AddBytes(shown.Tiles);
+        animated = shown.Tiles.AsSpan().ContainsAny(moving);
+        trapped = false;
+
+        foreach ((int index, SoilState soil) in shown.Soil)
+        {
+            hash.Add(index);
+            hash.Add(soil.Watered);
+            hash.Add(soil.Fertilized);
+            hash.Add(soil.Crop);
+            hash.Add(soil.Days);
+            hash.Add(soil.Harvested);
+        }
+
+        foreach ((int index, MapObject found) in shown.Objects)
+        {
+            if (Flat(found) || found.Kind == ObjectKind.Trap)
+            {
+                hash.Add(index);
+                hash.Add(found.Item);
+                hash.Add(found.Dye);
+                trapped |= found.Kind == ObjectKind.Trap;
+            }
+        }
+
+        return hash.ToHashCode();
+    }
+
+    private bool Flat(MapObject found)
+        => found.Kind is ObjectKind.LadderDown or ObjectKind.DigSpot || found.Item.IsFlooring;
 
     private void Tile(string name, Cell cell, Color tint)
         => DrawTextureRectRegion(art.Sheet, new Rect2(cell.X * 16, cell.Y * 16, 16, 16), art.Region(name), tint);

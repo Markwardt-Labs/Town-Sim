@@ -63,12 +63,49 @@ internal sealed class Movement : IMovement
         return (x, y);
     }
 
+    // Searches outward in rings from where they stand, which ends as soon as no farther ring can hold anything nearer, rather than weighing every tile of the map.
     private (float X, float Y) Nearest(MapState map, float x, float y)
-        => Enumerable.Range(0, map.Width * map.Height)
-            .Select(map.CellAt)
-            .Select(cell => (X: cell.X + 0.5f, Y: cell.Y + 0.6f))
-            .Where(spot => Fits(map, spot.X, spot.Y))
-            .OrderBy(spot => ((spot.X - x) * (spot.X - x)) + ((spot.Y - y) * (spot.Y - y)))
-            .DefaultIfEmpty((X: x, Y: y))
-            .First();
+    {
+        int originX = (int)MathF.Floor(x);
+        int originY = (int)MathF.Floor(y);
+        int limit = map.Width + map.Height + Math.Abs(originX) + Math.Abs(originY) + 2;
+        (float X, float Y) best = (x, y);
+        float bestDistance = float.MaxValue;
+        int bestIndex = int.MaxValue;
+
+        for (int radius = 0; radius <= limit; radius++)
+        {
+            // Nothing in this ring or any beyond it lies closer than the ring's inner edge.
+            float inner = radius - 0.6f;
+
+            if (bestIndex != int.MaxValue && inner > 0 && inner * inner > bestDistance)
+            {
+                break;
+            }
+
+            for (int row = originY - radius; row <= originY + radius; row++)
+            {
+                bool edge = row == originY - radius || row == originY + radius;
+
+                for (int column = originX - radius; column <= originX + radius; column += edge || radius == 0 ? 1 : radius * 2)
+                {
+                    if (column < 0 || row < 0 || column >= map.Width || row >= map.Height)
+                    {
+                        continue;
+                    }
+
+                    (float X, float Y) spot = (column + 0.5f, row + 0.6f);
+                    float distance = ((spot.X - x) * (spot.X - x)) + ((spot.Y - y) * (spot.Y - y));
+                    int index = (row * map.Width) + column;
+
+                    if ((distance < bestDistance || (distance == bestDistance && index < bestIndex)) && Fits(map, spot.X, spot.Y))
+                    {
+                        (best, bestDistance, bestIndex) = (spot, distance, index);
+                    }
+                }
+            }
+        }
+
+        return best;
+    }
 }

@@ -331,7 +331,7 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
     private void Step(MapState map, EnemyState enemy, float dx, float dy)
     {
         // Flying things cross water and rocks.
-        if (enemy.Kind is "cinder_bat" or "bat" or "wisp" or "ghost" or "shade" or "hawk" or "mosquito" or "urn_spirit")
+        if (enemy.Kind is "cinder_bat" or "bat" or "wisp" or "ghost" or "shade" or "hawk" or "mosquito" or "urn_spirit" or "petrel")
         {
             enemy.X = Math.Clamp(enemy.X + dx, 1, map.Width - 1);
             enemy.Y = Math.Clamp(enemy.Y + dy, 1, map.Height - 1);
@@ -404,7 +404,8 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
     {
         int dulled = player.Ring == "topaz_ring" ? damage * 7 / 10 : damage;
         dulled = player.ActiveBrew(context.State.Minutes) == BrewKind.Stoneskin ? dulled * 7 / 10 : dulled;
-        player.Health = Math.Max(0, player.Health - (dulled * (100 - player.Guard - learned) / 100));
+        int lamplit = context.Accompanied(player, CompanionKnack.Lantern) && (context.State.Minutes >= 1140 || player.Map.IsUnderground || player.Map == "seacave") ? 20 : 0;
+        player.Health = Math.Max(0, player.Health - (dulled * (100 - player.Guard - learned - lamplit) / 100));
         player.Invulnerable = 1;
         context.Sound("hurt", player.Map, player.X, player.Y);
         context.Effect("hit", player.Map, player.X, player.Y - 0.7f);

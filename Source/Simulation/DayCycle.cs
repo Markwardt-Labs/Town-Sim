@@ -17,7 +17,7 @@ internal interface IDayCycle
 
 /// <inheritdoc />
 internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillagerLife villagers, IActions actions,
-    IRanch ranch, IMachines machines, IOrchard orchard, IFestivals festivals, IGiantCrops giants, IMerchant merchant, IPets pets, IFamily family, IOrders orders, IFarmhands farmhands, IExpeditions expeditions, ISky sky, ICompanions companions, ICrossBreeding crosses, IKeepsakes keepsakes, IDiving diving, IVolcano volcano, IShow show, IHutch hutch, IArena arena, IPastimes pastimes, ISupper supper) : IDayCycle
+    IRanch ranch, IMachines machines, IOrchard orchard, IFestivals festivals, IGiantCrops giants, IMerchant merchant, IPets pets, IFamily family, IOrders orders, IFarmhands farmhands, IExpeditions expeditions, ISky sky, ICompanions companions, ICrossBreeding crosses, IKeepsakes keepsakes, IDiving diving, IVolcano volcano, IShow show, IHutch hutch, IArena arena, IPastimes pastimes, ISupper supper, ILighthouse lighthouse) : IDayCycle
 {
     /// <inheritdoc />
     public void Advance(ISimContext context, bool exhausted)
@@ -192,6 +192,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
         pets.NewDay(context);
         family.NewDay(context, home);
         sky.NewDay(context, before);
+        lighthouse.NewDay(context);
         keepsakes.NewDay(context);
         pastimes.NewDay(context);
         // Last, so that the reef draws on chance after everything else.
@@ -346,7 +347,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
             }
         }
 
-        foreach (MapState map in context.State.Maps.Values.Where(map => map.Id is "settlement" or "forest" or "river" or "ruins" or "coast" or "highlands" or "marsh" or "dunes" or "isle" or "frostpeak"))
+        foreach (MapState map in context.State.Maps.Values.Where(map => map.Id is "settlement" or "forest" or "river" or "ruins" or "coast" or "highlands" or "marsh" or "dunes" or "isle" or "frostpeak" or "headland" or "seacave"))
         {
             if (map.Id == "highlands")
             {
@@ -354,6 +355,31 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
                 Sprout(context, map, 4, () => new MapObject { Kind = ObjectKind.Forage, Item = alpine[context.Random.Next(alpine.Length)], Health = 1 }, 14);
                 Sprout(context, map, 3, () => new MapObject { Kind = ObjectKind.Rock, Item = "rock", Health = 2 }, 70);
                 Sprout(context, map, 2, () => new MapObject { Kind = ObjectKind.Ore, Item = context.Random.Next(3) == 0 ? "ore_gold" : "ore_iron", Health = 4 }, 16);
+                continue;
+            }
+
+            if (map.Id == "headland")
+            {
+                string[] shore = ["samphire", "sea_thrift", "limpet", "gannet_egg"];
+                Sprout(context, map, 4, () => new MapObject { Kind = ObjectKind.Forage, Item = shore[context.Random.Next(shore.Length)], Health = 1 }, 14);
+                Sprout(context, map, 2, () => new MapObject { Kind = ObjectKind.Rock, Item = "rock", Health = 2 }, 40);
+                Sprout(context, map, 2, () => new MapObject { Kind = ObjectKind.Ore, Item = "ore_lodestone", Health = 5 }, 10);
+                Sprout(context, map, 1, () => new MapObject { Kind = ObjectKind.DigSpot, Item = "dig_spot", Health = 1 }, 3);
+                continue;
+            }
+
+            if (map.Id == "seacave")
+            {
+                Sprout(context, map, 3, () => new MapObject { Kind = ObjectKind.Forage, Item = "limpet", Health = 1 }, 10);
+                Sprout(context, map, 2, () => new MapObject { Kind = ObjectKind.Rock, Item = "rock", Health = 2 }, 14);
+                Sprout(context, map, 2, () => new MapObject { Kind = ObjectKind.Ore, Item = "ore_lodestone", Health = 5 }, 10);
+
+                // A moonstone is rarer than a lodestone, so a vein of one only forms now and then.
+                if (context.Random.Next(3) == 0)
+                {
+                    Sprout(context, map, 1, () => new MapObject { Kind = ObjectKind.Ore, Item = "ore_moonstone", Health = 8 }, 10);
+                }
+
                 continue;
             }
 
@@ -446,7 +472,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
             // Nothing sprouts on the farm plot, the paths, the animal yards, beside anything else, at a door or on a way in.
             Ground ground = map.GroundAt(cell);
 
-            if ((ground is Ground.Grass or Ground.Alpine || (ground == Ground.Sand && map.Id is "coast" or "isle") || ground is Ground.Mud or Ground.Dune or Ground.Snow) && map.ObjectAt(cell) is null && map.SoilAt(cell) is null && map.BuildingAt(cell) is null
+            if ((ground is Ground.Grass or Ground.Alpine || (ground == Ground.Sand && map.Id is "coast" or "isle") || ground is Ground.Mud or Ground.Dune or Ground.Snow or Ground.Heath or Ground.Shingle || (ground == Ground.Brine && map.Id == "seacave")) && map.ObjectAt(cell) is null && map.SoilAt(cell) is null && map.BuildingAt(cell) is null
                 && !context.State.IsWayThrough(map, cell)
                 && !(map.Id == "settlement" && ((cell.X is >= 7 and <= 38 && cell.Y is >= 13 and <= 43) || (cell.X is >= 49 and <= 62 && cell.Y is >= 38 and <= 46)
                     || (cell.X is >= 1 and <= 8 && cell.Y is >= 28 and <= 33) || (cell.X is >= 1 and <= 8 && cell.Y is >= 35 and <= 40) || (cell.X is >= 33 and <= 40 && cell.Y is >= 31 and <= 39))))
@@ -477,6 +503,10 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
         combat.Scatter(context, "monkey", maps["isle"], 6);
         combat.Scatter(context, "frost_wolf", maps["frostpeak"], 5);
         combat.Scatter(context, "yeti", maps["frostpeak"], 3);
+        combat.Scatter(context, "petrel", maps["headland"], 4);
+        combat.Scatter(context, "drowned", maps["headland"], 2);
+        combat.Scatter(context, "drowned", maps["seacave"], 3);
+        combat.Scatter(context, "wrackling", maps["seacave"], 4);
 
         // The golem returns a week after it falls.
         if (context.State.World.Total("golem_day") == 0 || context.State.World.Day - context.State.World.Total("golem_day") >= 7)

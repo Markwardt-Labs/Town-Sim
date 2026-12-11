@@ -53,6 +53,16 @@ internal interface IMapGenerator
     /// <returns>The map.</returns>
     MapState Frostpeak(int seed);
 
+    /// <summary>Lays out the cliff-top headland with its lighthouse, which lies north of the coast.</summary>
+    /// <param name="seed">The world's seed.</param>
+    /// <returns>The map.</returns>
+    MapState Headland(int seed);
+
+    /// <summary>Lays out the sea cave in the headland's cliff.</summary>
+    /// <param name="seed">The world's seed.</param>
+    /// <returns>The map.</returns>
+    MapState SeaCave(int seed);
+
     /// <summary>Lays out the sunken reef that lies off Gull Isle.</summary>
     /// <param name="seed">The world's seed.</param>
     /// <returns>The map.</returns>
@@ -137,6 +147,7 @@ internal sealed class MapGenerator : IMapGenerator
         ["lark"] = new(27, 45),
         ["odile"] = new(18, 45),
         ["teasel"] = new(9, 45),
+        ["halvard"] = new(58, 9),
     };
 
     /// <inheritdoc />
@@ -317,12 +328,16 @@ internal sealed class MapGenerator : IMapGenerator
         Fill(map, 20, 22, 2, 5, Ground.Bridge);
         // The old caravan road runs south across the shallows to the desert.
         Fill(map, 6, 17, 2, 15, Ground.Path);
+        // A track climbs north from the shore road to the headland, past a stair the sea has washed out.
+        Fill(map, 14, 15, 8, 2, Ground.Path);
+        Fill(map, 20, 0, 2, 15, Ground.Path);
         // The landing runs out past the old jetty to where the sailboat lies.
         Fill(map, 20, 27, 2, 2, Ground.Bridge);
         Border(map, "tree_palm");
         Exit(map, [new(0, 15), new(0, 16)], "river", new Cell(45, 10), [], null);
         Exit(map, [new(6, 31), new(7, 31)], "dunes", new Cell(21, 2), [new(6, 30), new(7, 30)], "dunegate");
         Exit(map, [new(20, 28), new(21, 28)], "isle", new Cell(23, 2), [new(20, 27), new(21, 27)], "skiff");
+        Exit(map, [new(20, 0), new(21, 0)], "headland", new Cell(20, 33), [new(20, 1), new(21, 1)], "seastair");
         Put(map, new Cell(17, 20), ObjectKind.Scenery, "boat");
         Put(map, new Cell(29, 7), ObjectKind.Scenery, "driftwood");
         Put(map, new Cell(13, 19), ObjectKind.Scenery, "driftwood");
@@ -779,6 +794,104 @@ internal sealed class MapGenerator : IMapGenerator
         Scatter(map, random, 2, Reserved, () => new MapObject { Kind = ObjectKind.DigSpot, Item = "dig_spot", Health = 1 });
         Put(map, new Cell(39, 5), ObjectKind.Treasure, "chest");
         map.Places["spawn"] = new Cell(21, 30);
+        return map;
+    }
+
+    /// <inheritdoc />
+    public MapState Headland(int seed)
+    {
+        Random random = new(seed + 12);
+        MapState map = Blank("headland", 48, 36, Ground.Water);
+
+        // The land is a broad shelf with a point reaching north, wrapped in a band of shingle where it meets the sea.
+        Fill(map, 5, 19, 38, 17, Ground.Heath);
+        Oval(map, 10, 25, 8, 7, Ground.Heath);
+        Oval(map, 38, 26, 7, 7, Ground.Heath);
+        Oval(map, 33, 11, 10, 9, Ground.Heath);
+
+        for (int band = 0; band < 2; band++)
+        {
+            List<Cell> shore = [.. Enumerable.Range(0, map.Width * map.Height).Select(map.CellAt).Where(cell => map.GroundAt(cell) == Ground.Water
+                && Enumerable.Range(-1, 3).Any(y => Enumerable.Range(-1, 3).Any(x => map.GroundAt(new Cell(cell.X + x, cell.Y + y)) is Ground.Heath or Ground.Shingle)))];
+
+            foreach (Cell cell in shore)
+            {
+                map.SetGround(cell, Ground.Shingle);
+            }
+        }
+
+        // Pools the tide leaves behind, and the sea stacks off the point.
+        foreach ((int x, int y, int rx, int ry) in (ReadOnlySpan<(int, int, int, int)>)[(9, 31, 2, 1), (14, 27, 2, 1), (39, 31, 2, 1), (43, 24, 1, 1)])
+        {
+            Oval(map, x, y, rx, ry, Ground.Water);
+        }
+
+        foreach ((int x, int y) in (ReadOnlySpan<(int, int)>)[(41, 1), (36, 0), (12, 14)])
+        {
+            Oval(map, x, y, 1, 1, Ground.Cliff);
+        }
+
+        // The cliff the sea cave runs into, and the bare rock of the point's edge.
+        Fill(map, 11, 16, 8, 4, Ground.Cliff);
+        Fill(map, 14, 19, 2, 1, Ground.Brine);
+        Fill(map, 0, 35, 48, 1, Ground.Cliff);
+
+        // A trodden way runs from the stair up to the lighthouse, and a spur to the cave.
+        Fill(map, 20, 20, 2, 15, Ground.Path);
+        Fill(map, 20, 20, 14, 2, Ground.Path);
+        Fill(map, 32, 9, 2, 12, Ground.Path);
+        Fill(map, 14, 20, 7, 2, Ground.Path);
+        Fill(map, 20, 35, 2, 1, Ground.Path);
+
+        map.Buildings.Add(new BuildingState { Id = "lighthouse", Sprite = "lighthouse", X = 31, Y = 3, Width = 4, Height = 6 });
+        Exit(map, [new(20, 35), new(21, 35)], "coast", new Cell(20, 2), [], null);
+        Exit(map, [new(14, 19), new(15, 19)], "seacave", new Cell(15, 20), [], null);
+        Put(map, new Cell(28, 7), ObjectKind.Scenery, "lookout_glass");
+        Put(map, new Cell(5, 33), ObjectKind.Scenery, "driftwood");
+        Put(map, new Cell(41, 33), ObjectKind.Scenery, "driftwood");
+        Put(map, new Cell(39, 8), ObjectKind.Treasure, "chest");
+
+        bool Open(Cell cell) => map.GroundAt(cell) is Ground.Heath or Ground.Shingle;
+        bool Reserved(Cell cell) => !Open(cell) || map.BuildingAt(cell) is not null || (cell.X is >= 30 and <= 35 && cell.Y <= 10) || (cell.X is >= 13 and <= 16 && cell.Y is >= 19 and <= 22) || (cell.X is >= 27 and <= 29 && cell.Y is >= 6 and <= 9) || (cell.X is >= 38 and <= 40 && cell.Y is >= 7 and <= 9);
+        bool Shore(Cell cell) => Reserved(cell) || map.GroundAt(cell) != Ground.Shingle;
+        Scatter(map, random, 16, Reserved, () => new MapObject { Kind = ObjectKind.Rock, Item = "rock", Health = 2 });
+        Scatter(map, random, 6, Reserved, () => new MapObject { Kind = ObjectKind.Ore, Item = "ore_lodestone", Health = 5 });
+        Scatter(map, random, 14, Reserved, () => new MapObject { Kind = ObjectKind.Bush, Item = "bush", Health = 4 });
+        Scatter(map, random, 26, Reserved, () => new MapObject { Kind = ObjectKind.Weed, Item = "weed", Health = 1 });
+        string[] wild = ["samphire", "sea_thrift", "samphire", "gannet_egg"];
+        Scatter(map, random, 12, Reserved, () => new MapObject { Kind = ObjectKind.Forage, Item = wild[random.Next(wild.Length)], Health = 1 });
+        Scatter(map, random, 6, Shore, () => new MapObject { Kind = ObjectKind.Forage, Item = "limpet", Health = 1 });
+        Scatter(map, random, 3, Reserved, () => new MapObject { Kind = ObjectKind.DigSpot, Item = "dig_spot", Health = 1 });
+        map.Places["spawn"] = new Cell(20, 33);
+        map.Places["lookout"] = new Cell(28, 8);
+        map.Places["beacon"] = map.Buildings[0].Door;
+        return map;
+    }
+
+    /// <inheritdoc />
+    public MapState SeaCave(int seed)
+    {
+        Random random = new(seed + 13);
+        MapState map = Blank("seacave", 36, 24, Ground.Cliff);
+
+        // A mouth, a shaft of wet rock and two chambers off it, one to the west and a larger one to the east.
+        Fill(map, 10, 17, 12, 5, Ground.Brine);
+        Fill(map, 15, 12, 3, 5, Ground.Brine);
+        Fill(map, 3, 6, 13, 8, Ground.Brine);
+        Fill(map, 17, 9, 3, 4, Ground.Brine);
+        Fill(map, 19, 3, 14, 10, Ground.Brine);
+        Exit(map, [new(15, 22), new(16, 22)], "headland", new Cell(14, 21), [], null);
+        map.SetGround(new Cell(15, 22), Ground.Brine);
+        map.SetGround(new Cell(16, 22), Ground.Brine);
+
+        bool Reserved(Cell cell) => map.GroundAt(cell) != Ground.Brine || (cell.X is >= 13 and <= 18 && cell.Y >= 15);
+        Scatter(map, random, 12, Reserved, () => new MapObject { Kind = ObjectKind.Rock, Item = "rock", Health = 2 });
+        Scatter(map, random, 7, Reserved, () => new MapObject { Kind = ObjectKind.Ore, Item = "ore_lodestone", Health = 5 });
+        Scatter(map, random, 3, cell => Reserved(cell) || cell.X < 19, () => new MapObject { Kind = ObjectKind.Ore, Item = "ore_moonstone", Health = 8 });
+        Scatter(map, random, 8, Reserved, () => new MapObject { Kind = ObjectKind.Forage, Item = "limpet", Health = 1 });
+        Scatter(map, random, 2, Reserved, () => new MapObject { Kind = ObjectKind.DigSpot, Item = "dig_spot", Health = 1 });
+        Put(map, new Cell(31, 4), ObjectKind.Treasure, "chest");
+        map.Places["spawn"] = new Cell(15, 20);
         return map;
     }
 
