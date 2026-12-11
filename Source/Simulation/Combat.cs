@@ -60,7 +60,7 @@ internal interface ICombat
 }
 
 /// <inheritdoc />
-internal sealed class Combat(IMovement movement, ISkills skills) : ICombat
+internal sealed class Combat(ILibrary library, IMovement movement, ISkills skills) : ICombat
 {
     /// <inheritdoc />
     public void Spawn(ISimContext context, string kind, MapState map, Cell cell)
@@ -262,7 +262,8 @@ internal sealed class Combat(IMovement movement, ISkills skills) : ICombat
                 .OrderBy(player => Distance(enemy, player))
                 .FirstOrDefault();
 
-            if (target is not null && Distance(enemy, target) < 7)
+            // There is nowhere on the arena's sand to lie low.
+            if (target is not null && (Distance(enemy, target) < 7 || enemy.Map == "arena"))
             {
                 float dx = target.X - enemy.X;
                 float dy = target.Y - enemy.Y;
@@ -271,7 +272,9 @@ internal sealed class Combat(IMovement movement, ISkills skills) : ICombat
 
                 if (length < 0.75f && target.Invulnerable <= 0)
                 {
-                    Hurt(context, target, info.Damage);
+                    // The bestiary teaches about monsters, and nothing about traps or one's own bombs.
+                    int learned = context.State.World.Books.Contains("bestiary") ? 5 : 0;
+                    Hurt(context, target, info.Damage * (100 + enemy.Fierce) / 100, learned);
                 }
 
                 continue;
@@ -389,7 +392,7 @@ internal sealed class Combat(IMovement movement, ISkills skills) : ICombat
 
     // A farmer with an empty jar pulls their blows, so that a lively slime is left weak rather than felled.
     private int Pulled(ISimContext context, PlayerState player, EnemyState enemy, int power)
-        => power >= enemy.Health && enemy.Health > 1 && enemy.Health * 2 > context.Catalog.Enemies[enemy.Kind].Health
+        => enemy.Map != "arena" && power >= enemy.Health && enemy.Health > 1 && enemy.Health * 2 > context.Catalog.Enemies[enemy.Kind].Health
             && player.Inventory.CountOf("slime_jar") > 0 && context.Catalog.Slimes.Any(slime => slime.Wild == enemy.Kind)
             ? enemy.Health - 1
             : power;
@@ -397,11 +400,11 @@ internal sealed class Combat(IMovement movement, ISkills skills) : ICombat
     private float Distance(EnemyState enemy, PlayerState player)
         => MathF.Sqrt(((enemy.X - player.X) * (enemy.X - player.X)) + ((enemy.Y - player.Y) * (enemy.Y - player.Y)));
 
-    private void Hurt(ISimContext context, PlayerState player, int damage)
+    private void Hurt(ISimContext context, PlayerState player, int damage, int learned = 0)
     {
         int dulled = player.Ring == "topaz_ring" ? damage * 7 / 10 : damage;
         dulled = player.ActiveBrew(context.State.Minutes) == BrewKind.Stoneskin ? dulled * 7 / 10 : dulled;
-        player.Health = Math.Max(0, player.Health - (dulled * (100 - player.Guard) / 100));
+        player.Health = Math.Max(0, player.Health - (dulled * (100 - player.Guard - learned) / 100));
         player.Invulnerable = 1;
         context.Sound("hurt", player.Map, player.X, player.Y);
         context.Effect("hit", player.Map, player.X, player.Y - 0.7f);
@@ -436,9 +439,25 @@ internal sealed class Combat(IMovement movement, ISkills skills) : ICombat
         return (open.X + 0.5f, open.Y + 0.5f);
     }
 
+    private void Feed(PlayerState? player)
+    {
+        if (player?.Perks.Contains("lifedrinker") == true && player.Activity != PlayerActivity.Downed)
+        {
+            player.Health = Math.Min(player.MaxHealth, player.Health + 5);
+        }
+    }
+
     private void Defeat(ISimContext context, PlayerState? player, EnemyState enemy)
     {
         context.State.Enemies.Remove(enemy);
+
+        // Sable's beasts leave nothing behind and count toward no bounty or tally, so a bout can never be farmed.
+        if (enemy.Map == "arena")
+        {
+            Feed(player);
+            return;
+        }
+
         if (player is not null)
         {
             skills.Practice(context, player, SkillKind.Combat, Math.Max(2, context.Catalog.Enemies[enemy.Kind].Health / 5));
@@ -454,6 +473,7 @@ internal sealed class Combat(IMovement movement, ISkills skills) : ICombat
             }
         }
 
+        library.Seek(context, player, "bestiary");
         context.State.World.Count("slain");
         context.State.World.Count("slain_" + enemy.Kind);
 
@@ -480,11 +500,7 @@ internal sealed class Combat(IMovement movement, ISkills skills) : ICombat
             }
         }
 
-        if (player?.Perks.Contains("lifedrinker") == true && player.Activity != PlayerActivity.Downed)
-        {
-            player.Health = Math.Min(player.MaxHealth, player.Health + 5);
-        }
-
+        Feed(player);
         Cleared(context, enemy.Map);
 
         if (enemy.Kind == "golem")

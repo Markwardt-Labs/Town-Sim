@@ -29,7 +29,7 @@ internal interface IMachines
 }
 
 /// <inheritdoc />
-internal sealed class Machines : IMachines
+internal sealed class Machines(ILibrary library) : IMachines
 {
     /// <inheritdoc />
     public bool IsMachine(ISimContext context, string item)
@@ -58,8 +58,11 @@ internal sealed class Machines : IMachines
                 return;
             }
 
-            context.Give(player, making, machine.Yield);
-            context.State.World.Count("artisan", machine.Yield);
+            // The tinker's manual coaxes out one more now and then, though never of what swims in a pond.
+            int yielded = machine.Yield + (machine.Item != "fish_pond" && context.State.World.Books.Contains("manual") && context.Random.Next(10) == 0 ? 1 : 0);
+            context.Give(player, making, yielded);
+            context.State.World.Count("artisan", yielded);
+            library.Seek(context, player, "manual");
             context.Sound("pick", map.Id, target.X, target.Y);
 
             // A fish stays in its pond and goes on spawning.

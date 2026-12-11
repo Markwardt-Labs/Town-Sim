@@ -18,7 +18,7 @@ internal interface IQuarry
 }
 
 /// <inheritdoc />
-internal sealed class Quarry(ISkills skills) : IQuarry
+internal sealed class Quarry(ISkills skills, ILibrary library) : IQuarry
 {
     /// <inheritdoc />
     public void Break(ISimContext context, PlayerState? player, MapState map, Cell target, MapObject rock)
@@ -31,7 +31,9 @@ internal sealed class Quarry(ISkills skills) : IQuarry
         int gleam = player?.Enchanted("gleam") == true ? 1 : 0;
 
         // The companion's one extra comes out of the vein for ore, and out of the stone otherwise.
-        Gather(context, "stone", context.Random.Next(1, 4) + (rock.Kind != ObjectKind.Ore ? (guided ? 1 : 0) + gleam : 0), map, x, y);
+        Gather(context, "stone", context.Random.Next(1, 4) + (rock.Kind != ObjectKind.Ore ? (guided ? 1 : 0) + gleam : 0)
+            + (context.State.World.Books.Contains("quarry") && context.Random.Next(4) == 0 ? 1 : 0), map, x, y);
+        library.Seek(context, player, rock.Kind == ObjectKind.Ore ? "surgeon" : "quarry");
 
         if (rock.Kind == ObjectKind.Ore)
         {

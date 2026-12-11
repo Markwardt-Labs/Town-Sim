@@ -458,8 +458,10 @@ static partial class Art
         Racing();
         Pedestal();
         Rosette();
+        Books();
         Fields();
         Slimekeeping();
+        ArenaGrounds();
         Directory.CreateDirectory(folder);
         Pack(folder);
         Png.Save(Path.Combine(folder, "Icon.png"), Icon());
@@ -18309,6 +18311,19 @@ static partial class Art
         return c.Px(window - 2, 9, "ffffff").Px(window - 1, 9, Rgba.Hex("ffffff", 150));
     }
 
+    private static void Books()
+    {
+        Canvas Volume(string cover, string spine, string pages, string mark)
+        {
+            Canvas c = New(16, 16);
+            c.Rect(3, 3, 10, 11, cover).Rect(3, 3, 2, 11, spine).Rect(5, 12, 8, 1, pages).Rect(7, 5, 4, 1, mark).Rect(8, 7, 2, 2, mark);
+            return c.Outline();
+        }
+
+        Add("icon_book", Volume("a8343c", "7c2430", "f4ecd8", "f0c638"));
+        Add("icon_book_lost", Volume("5c5468", "3c3448", "8c8498", "78708c"));
+    }
+
     private static void Rosette()
     {
         Canvas Ribbon()
@@ -19175,5 +19190,256 @@ static partial class Art
         Part(c, l => l.Ball(40, 24, 5, 4.5f, new("2c8c54", "52c45c", "a4ec78")).Rect(35, 24, 10, 3, "52c45c"), 0.65f);
         c.Rect(37, 23, 2, 2, "1c3430").Rect(42, 23, 2, 2, "1c3430").Px(37, 20, "d8fcb0");
         return c;
+    }
+}
+
+// The warden's arena: its sand and walls, the gate in the forest, her beasts and what she hands out.
+static partial class Art
+{
+    private static readonly Ramp PitStone = new("5c4448", "86665c", "b49478");
+    private static readonly Ramp Bronze = new("7c4420", "c07c34", "f0b860");
+    private static readonly Ramp Crimson = new("78182c", "b82c34", "e8604c");
+
+    private static Canvas PitSand(string name, bool scuffed)
+    {
+        Random rng = Seeded(name);
+        Canvas c = New(16, 16).Rect(0, 0, 16, 16, "c8a470");
+        Speckle(c, rng, "bc9864", 24);
+        Speckle(c, rng, "d4b480", 18);
+        Speckle(c, rng, "a8845c", 4);
+
+        if (scuffed)
+        {
+            c.Wrap(3, 6, "a8845c");
+            c.Wrap(4, 7, "a8845c");
+            c.Wrap(5, 7, "a8845c");
+            c.Wrap(10, 11, "8c6c50");
+            c.Wrap(11, 11, "e4c894");
+            c.Wrap(12, 4, "a8845c");
+        }
+
+        return c;
+    }
+
+    // Courses of dressed stone; the face shows where the wall drops to the sand.
+    private static Canvas PitWall(bool face)
+    {
+        Canvas c = New(16, 16).Rect(0, 0, 16, 16, face ? "5c4448" : "463438");
+
+        if (!face)
+        {
+            c.Rect(1, 1, 6, 6, "54403e").Rect(9, 1, 6, 6, "4e3a3c").Rect(0, 9, 3, 6, "4e3a3c").Rect(5, 9, 7, 6, "54403e").Rect(14, 9, 2, 6, "4e3a3c");
+            return c;
+        }
+
+        c.Rect(0, 0, 16, 3, PitStone.Light).Rect(0, 2, 16, 1, PitStone.Dark);
+        c.Box(0, 3, 9, 6, PitStone).Box(9, 3, 7, 6, PitStone).Box(0, 9, 4, 6, PitStone).Box(4, 9, 9, 6, PitStone).Box(13, 9, 3, 6, PitStone);
+        c.Rect(0, 15, 16, 1, "2c1c24");
+        return c;
+    }
+
+    private static Canvas PitPillar()
+    {
+        Canvas c = New(16, 28);
+        Part(c, l => l.Box(2, 22, 12, 5, PitStone).Box(4, 5, 8, 17, PitStone).Box(2, 1, 12, 5, PitStone), 0.65f);
+        c.Line(7, 7, 7, 20, PitStone.Dark).Line(5, 12, 6, 14, PitStone.Dark).Rect(4, 9, 8, 2, Bronze.Mid).Rect(4, 9, 8, 1, Bronze.Light);
+        return c;
+    }
+
+    private static Canvas WarGong()
+    {
+        Canvas c = New(24, 28);
+        Part(c, l => l.Rect(2, 4, 3, 23, Wood.Mid).Rect(19, 4, 3, 23, Wood.Mid).Rect(1, 2, 22, 3, Wood.Light).Rect(1, 25, 5, 3, Wood.Dark).Rect(18, 25, 5, 3, Wood.Dark), 0.65f);
+        c.Line(8, 5, 8, 9, "3a2434").Line(15, 5, 15, 9, "3a2434");
+        Part(c, l => l.Ball(12, 15, 7.5f, 7.5f, Bronze), 0.65f);
+        c.Ellipse(12, 15, 4.5f, 4.5f, Bronze.Dark).Ellipse(12, 15, 3.4f, 3.4f, Bronze.Mid).Ellipse(12, 15, 1.6f, 1.6f, Bronze.Light);
+        return c;
+    }
+
+    private static Canvas PrizeChest()
+    {
+        Canvas c = New(16, 20);
+        Part(c, l => l.Ball(8, 8, 7, 5.5f, Wood).Box(1, 9, 14, 9, Wood), 0.65f);
+        c.Rect(1, 9, 14, 2, "2b1a2c").Rect(2, 8, 12, 2, Gold.Mid);
+
+        foreach ((int x, int y) in new[] { (3, 7), (6, 8), (9, 7), (12, 8) })
+        {
+            c.Px(x, y, Gold.Light).Px(x + 1, y, Gold.Mid);
+        }
+
+        c.Rect(3, 3, 2, 15, Iron.Mid).Rect(11, 3, 2, 15, Iron.Mid).Rect(7, 10, 3, 4, Gold.Mid).Px(7, 10, Gold.Light).Px(8, 12, "2b1a2c");
+        return c;
+    }
+
+    private static Canvas Standard()
+    {
+        Canvas c = New(16, 28);
+        Part(c, l => l.Rect(7, 3, 2, 22, Wood.Light).Rect(4, 25, 8, 2, Stone.Mid), 0.65f);
+        Part(c, l => l.Poly(Crimson.Mid, (2, 6), (14, 6), (14, 19), (11, 16), (8, 19), (5, 16), (2, 19)).Rect(1, 5, 14, 2, Gold.Mid), 0.65f);
+        c.Poly(Gold.Light, (5, 9), (6, 11), (8, 8), (10, 11), (11, 9), (11, 13), (5, 13)).Rect(7, 1, 2, 3, Gold.Mid).Px(7, 1, Gold.Light);
+        return c;
+    }
+
+    // A walled gateway with its portcullis half raised, under the warden's colours.
+    private static Canvas ArenaGate()
+    {
+        Canvas c = New(80, 60);
+        Part(c, l => l.Box(2, 18, 76, 42, PitStone), 0.6f);
+
+        for (int row = 24; row < 60; row += 9)
+        {
+            c.Line(3, row, 76, row, PitStone.Dark);
+
+            for (int x = 8 + (row % 2 * 6); x < 76; x += 14)
+            {
+                c.Line(x, row + 1, x, Math.Min(59, row + 8), PitStone.Dark);
+            }
+        }
+
+        // Merlons along the top and a tower at each end.
+        for (int x = 16; x < 62; x += 10)
+        {
+            Part(c, l => l.Box(x, 12, 7, 7, PitStone), 0.65f);
+        }
+
+        foreach (int x in new[] { 1, 65 })
+        {
+            Part(c, l => l.Box(x, 10, 14, 50, PitStone).Box(x, 4, 4, 7, PitStone).Box(x + 5, 4, 4, 7, PitStone).Box(x + 10, 4, 4, 7, PitStone), 0.65f);
+            c.Rect(x + 6, 16, 2, 5, "2b1a2c");
+            Part(c, l => l.Poly(Crimson.Mid, (x + 3, 26), (x + 11, 26), (x + 11, 44), (x + 7, 40), (x + 3, 44)).Rect(x + 2, 24, 10, 2, Gold.Mid), 0.6f);
+            c.Rect(x + 6, 30, 2, 6, Gold.Light);
+        }
+
+        Part(c, l => l.Ellipse(40, 36, 16, 14, PitStone.Light).Rect(24, 36, 32, 24, PitStone.Light), 0.65f);
+        c.Ellipse(40, 37, 12, 11, "24141c").Rect(28, 37, 24, 23, "24141c").Rect(30, 55, 20, 5, "5c4430");
+
+        for (int x = 31; x < 52; x += 5)
+        {
+            c.Rect(x, 28, 1, 20, Iron.Light).Px(x, 48, Iron.Mid);
+        }
+
+        c.Rect(29, 33, 23, 1, Iron.Mid).Rect(29, 41, 23, 1, Iron.Mid);
+
+        // Crossed blades over the arch.
+        Part(c, l => l.Line(33, 24, 47, 10, "d0d4e0").Line(34, 24, 47, 11, "a0a4b8").Line(47, 24, 33, 10, "d0d4e0").Line(46, 24, 33, 11, "a0a4b8"), 0.6f);
+        Part(c, l => l.Ball(40, 17, 5, 5, Bronze), 0.65f);
+        c.Px(39, 16, "2b1a2c").Px(41, 16, "2b1a2c").Rect(38, 19, 5, 1, "2b1a2c");
+        return c;
+    }
+
+    private static void PitHound(Canvas c, int f)
+    {
+        Ramp pelt = new("4c2428", "7c3c30", "ac6444");
+        Part(c, l => l.Rect(5 + f, 11, 2, 4, pelt.Dark).Rect(9 - f, 11, 2, 4, pelt.Mid).Rect(14 + f, 11, 2, 4, pelt.Dark).Rect(17 - f, 11, 2, 4, pelt.Mid), 0.65f);
+        Part(c, l => l.Ball(11, 9, 7, 4.2f, pelt).Line(4, 8, 1, 4 + f, pelt.Mid).Line(4, 9, 1, 5 + f, pelt.Mid), 0.65f);
+        Part(c, l => l.Ball(18, 7, 4, 3.8f, pelt).Rect(20, 7, 4, 3, pelt.Mid).Poly(pelt.Dark, (15, 4), (16, 0), (18, 4)).Poly(pelt.Dark, (18, 4), (21, 1), (21, 5)), 0.65f);
+        c.Px(19, 6, "fcec80").Px(23, 7, "2b1a2c").Rect(20, 10, 3, 1, "2b1a2c").Px(21, 10, "ffffff");
+        c.Rect(15, 8, 2, 4, "3c3448").Px(15, 9, "d0d4e0").Px(16, 11, "d0d4e0");
+    }
+
+    private static void Gladiator(Canvas c, int f)
+    {
+        Part(c, l => l.Rect(4, 18, 3, 5 - f, Iron.Dark).Rect(9, 18, 3, 4 + f, Iron.Dark), 0.65f);
+        Part(c, l => l.Rect(4, 11, 8, 8, Bronze.Mid).Rect(4, 11, 8, 1, Bronze.Light).Rect(4, 16, 8, 3, Crimson.Mid), 0.7f);
+        c.Line(6, 16, 6, 18, Crimson.Dark).Line(9, 16, 9, 18, Crimson.Dark).Px(8, 13, Bronze.Dark);
+        Part(c, l => l.Ball(8, 7, 4.5f, 4.5f, Bronze).Poly(Crimson.Mid, (5, 3), (8, 0), (12, 2), (11, 4), (8, 2)), 0.7f);
+        c.Rect(5, 6, 6, 3, "24141c").Px(6, 7, "7cf8c8").Px(9, 7, "7cf8c8").Line(8, 6, 8, 9, Bronze.Mid);
+        Part(c, l => l.Ball(3, 14 + f, 3.2f, 4, Crimson), 0.65f);
+        c.Px(3, 14 + f, Gold.Light);
+        Part(c, l => l.Line(13, 15 - f, 14, 6 - f, "d0d4e0").Rect(12, 15 - f, 4, 1, Gold.Mid).Rect(13, 16 - f, 1, 2, Wood.Mid), 0.6f);
+    }
+
+    private static void PitBrute(Canvas c, int f)
+    {
+        Ramp hide = new("48584c", "70886c", "a4bc94");
+        Part(c, l => l.Rect(9, 25, 6, 7 - f, hide.Dark).Rect(18, 25, 6, 6 + f, hide.Dark), 0.65f);
+        Part(c, l => l.Ball(16, 19, 10, 9, hide).Rect(9, 23, 14, 5, Wood.Dark), 0.65f);
+        c.Line(9, 13, 21, 25, Wood.Mid).Line(10, 13, 22, 25, Wood.Mid).Rect(9, 23, 14, 1, Gold.Mid).Rect(15, 23, 3, 3, Gold.Light);
+        Part(c, l => l.Ball(5, 18 + f, 3.8f, 6, hide).Ball(27, 18 - f, 3.8f, 6, hide), 0.65f);
+        Part(c, l => l.Ball(16, 8, 6, 5.5f, hide).Poly("f4ecd4", (10, 6), (6, 1), (11, 3)).Poly("f4ecd4", (22, 6), (26, 1), (21, 3)), 0.65f);
+        c.Rect(12, 7, 3, 2, "2b1a2c").Rect(18, 7, 3, 2, "2b1a2c").Px(13, 7, "f8503c").Px(19, 7, "f8503c").Rect(13, 11, 7, 1, "2b1a2c").Px(13, 10, "f4ecd4").Px(19, 10, "f4ecd4");
+        Part(c, l => l.Line(27, 22 - f, 29, 7 - f, Wood.Mid).Line(28, 22 - f, 30, 7 - f, Wood.Mid).Ball(29, 6 - f, 2.8f, 4, Wood), 0.65f);
+        c.Px(27, 4 - f, "d0d4e0").Px(31, 7 - f, "d0d4e0").Px(29, 2 - f, "d0d4e0");
+    }
+
+    private static void IronChampion(Canvas c, int f)
+    {
+        Part(c, l => l.Poly(Crimson.Mid, (8, 11), (24, 11), (28 + f, 29), (4 - f, 29)).Poly(Crimson.Dark, (22, 11), (24, 11), (28 + f, 29), (22, 29)), 0.7f);
+        Part(c, l => l.Rect(10, 23, 5, 9 - f, Iron.Mid).Rect(17, 23, 5, 8 + f, Iron.Dark), 0.65f);
+        Part(c, l => l.Box(9, 12, 14, 12, Iron).Rect(9, 22, 14, 2, Gold.Dark), 0.65f);
+        c.Line(16, 13, 16, 21, Iron.Dark).Poly(Gold.Mid, (13, 15), (19, 15), (16, 19));
+        Part(c, l => l.Ball(8, 13, 4.4f, 3.6f, Iron).Ball(24, 13, 4.4f, 3.6f, Iron), 0.65f);
+        c.Px(8, 10, Gold.Light).Px(24, 10, Gold.Light);
+        Part(c, l => l.Ball(16, 7, 5.4f, 5.6f, Iron).Poly(Crimson.Mid, (13, 2), (17, 0), (23, 3), (20, 5), (17, 2)), 0.65f);
+        c.Rect(12, 6, 9, 2, "24141c").Px(14, 6, f == 0 ? "fc9c3c" : "f8503c").Px(18, 6, f == 0 ? "fc9c3c" : "f8503c").Line(16, 8, 16, 11, Iron.Dark);
+        Part(c, l => l.Line(28, 20 - f, 29, 2 - f, "d0d4e0").Line(29, 20 - f, 30, 2 - f, "a0a4b8").Rect(25, 20 - f, 7, 2, Gold.Mid).Rect(28, 22 - f, 2, 4, Wood.Mid), 0.6f);
+        Part(c, l => l.Poly(Iron.Mid, (1, 15 + f), (9, 15 + f), (9, 23 + f), (5, 27 + f), (1, 23 + f)), 0.65f);
+        c.Rect(4, 18 + f, 3, 5, Crimson.Mid).Px(4, 18 + f, Gold.Light);
+    }
+
+    private static void ArenaGrounds()
+    {
+        Add("arena_sand0", PitSand("arena_sand0", false));
+        Add("arena_sand1", PitSand("arena_sand1", true));
+        Add("arena_wall", PitWall(false));
+        Add("arena_face", PitWall(true));
+        Add("arena_pillar", PitPillar());
+        Add("war_gong", WarGong());
+        Add("prize_chest", PrizeChest());
+        Add("arena_gate", ArenaGate());
+        Add("enemy_pit_hound", Frames(24, 16, PitHound));
+        Add("enemy_gladiator", Frames(16, 24, Gladiator));
+        Add("enemy_pit_brute", Frames(32, 32, PitBrute));
+        Add("enemy_iron_champion", Frames(32, 32, IronChampion));
+
+        Add("champion_standard", Standard());
+        Drawn("champion_standard", c =>
+        {
+            Part(c, l => l.Rect(7, 2, 2, 13, Wood.Light), 0.65f);
+            Part(c, l => l.Poly(Crimson.Mid, (3, 4), (13, 4), (13, 12), (11, 10), (8, 12), (5, 10), (3, 12)).Rect(2, 3, 12, 1, Gold.Mid), 0.65f);
+            c.Poly(Gold.Light, (6, 6), (7, 7), (8, 5), (9, 7), (10, 6), (10, 9), (6, 9));
+        });
+
+        Drawn("gladius", c =>
+        {
+            Part(c, l => l.Poly("d8dce8", (14, 1), (14, 4), (7, 11), (5, 9), (11, 2)).Line(13, 2, 6, 9, "ffffff"), 0.7f);
+            Part(c, l => l.Line(3, 8, 8, 13, Gold.Mid).Line(3, 9, 7, 13, Gold.Dark).Line(4, 12, 2, 14, Crimson.Mid).Ball(2.5f, 13.5f, 1.8f, 1.8f, Bronze), 0.65f);
+        });
+
+        Dictionary<char, Rgba> brass = With(('1', "f0b860"), ('2', "c07c34"), ('3', "7c4420"), ('4', "b82c34"), ('5', "e8604c"));
+        string[] front =
+        [
+            ".......55.......",
+            "......5444......",
+            "......1441......",
+            "....11222222....",
+            "...1222222223...",
+            "...1223333223...",
+            "...23......23...",
+            "...3........3...",
+        ];
+        string[] side =
+        [
+            ".....555555.....",
+            "....54444444....",
+            "......11222.....",
+            "....112222222...",
+            "...12222222223..",
+            "...22223333333..",
+            "...22223........",
+            "....333.........",
+        ];
+        string[] back =
+        [
+            ".......55.......",
+            "......5444......",
+            "......1441......",
+            "....11244222....",
+            "...1222442223...",
+            "...1222442223...",
+            "...2222222223...",
+            "...3333333333...",
+        ];
+        Hat("champion_helm", Worn(brass, 1, front), Worn(brass, 1, side), Worn(brass, 1, back));
     }
 }

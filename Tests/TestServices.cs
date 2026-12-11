@@ -6,18 +6,20 @@ internal sealed class TestServices
     /// <summary>Builds the object graph.</summary>
     public TestServices()
     {
-        Combat = new Combat(Movement, Skills);
-        Quarry = new Quarry(Skills);
+        Library = new Library(Skills);
+        Machines = new Machines(Library);
+        Combat = new Combat(Library, Movement, Skills);
+        Quarry = new Quarry(Skills, Library);
         Bombs = new Bombs(Quarry, Combat);
         Settlement = new Settlement(Generator);
         Economy = new Economy(Skills);
-        Ranch = new Ranch(Movement, Skills);
+        Ranch = new Ranch(Movement, Skills, Library);
         Orchard = new Orchard(Skills);
         Festivals = new Festivals(Social, Combat, new AnglersCup(Social));
         Museum = new Museum(Social);
         Pages = new Pages();
         Bottles = new Bottles();
-        Fishing = new Fishing(Skills, Festivals, Pages, Bottles);
+        Fishing = new Fishing(Skills, Festivals, Pages, Bottles, Library);
         Giants = new GiantCrops(Skills);
         Pets = new Pets(Movement, Combat, Generator, Social, Catalog);
         Critters = new Critters(Skills);
@@ -33,7 +35,8 @@ internal sealed class TestServices
         Alchemy = new Alchemy();
         Volcano = new Volcano(Combat);
         Hutch = new Hutch(Movement, Skills, Combat);
-        Actions = new Actions(Generator, Combat, Fishing, Settlement, Social, Skills, Ranch, Machines, Orchard, Festivals, Quarry, Bombs, Giants, Pets, Critters, Archery, Family, Pages, Hoards, Bottles, Keepsakes, Dash, Volcano, Displays, Alchemy, Hutch);
+        Arena = new Arena(Combat, Skills);
+        Actions = new Actions(Generator, Combat, Fishing, Settlement, Social, Skills, Ranch, Machines, Orchard, Festivals, Quarry, Bombs, Giants, Pets, Critters, Archery, Family, Pages, Hoards, Bottles, Keepsakes, Dash, Volcano, Displays, Alchemy, Hutch, Library, Arena);
         Waystones = new Waystones(Actions);
         Villagers = new VillagerLife(Pathfinder, Actions);
         Orders = new Orders(Social);
@@ -47,14 +50,17 @@ internal sealed class TestServices
         Stand = new FarmStand(Merchant);
         Songs = new Songs(Actions);
         Diving = new Diving(Actions, Combat);
-        Days = new DayCycle(Settlement, Combat, Villagers, Actions, Ranch, Machines, Orchard, Festivals, Giants, Merchant, Pets, Family, Orders, Farmhands, Expeditions, Sky, Companions, Crosses, Keepsakes, Diving, Volcano, Show, Hutch);
+        Days = new DayCycle(Settlement, Combat, Villagers, Actions, Ranch, Machines, Orchard, Festivals, Giants, Merchant, Pets, Family, Orders, Farmhands, Expeditions, Sky, Companions, Crosses, Keepsakes, Diving, Volcano, Show, Hutch, Arena);
         Director = new DirectorActions(Settlement, Combat, Festivals, Merchant);
         Upgrade = new WorldUpgrade(Catalog, Generator);
         Scripted = new ScriptedStoryteller(Director);
         Digest = new WorldDigest(Settlement, Errands);
         Wire = new Wire(Json);
-        Simulations = new ISimulation.Factory(Catalog, Generator, Movement, Actions, Combat, Fishing, Settlement, Social, Economy, Villagers, Days, Ranch, Museum, Festivals, Upgrade, Bombs, Achievements, Pets, Critters, Archery, Shrine, Skills, Errands, Orders, Expeditions, Waystones, Neighbors, Sunpetals, Sky, Companions, Stand, Songs, Keepsakes, Diving, Dash, Volcano, Displays, Alchemy, Hutch);
+        Simulations = new ISimulation.Factory(Catalog, Generator, Movement, Actions, Combat, Fishing, Settlement, Social, Economy, Villagers, Days, Ranch, Museum, Festivals, Upgrade, Bombs, Achievements, Pets, Critters, Archery, Shrine, Skills, Errands, Orders, Expeditions, Waystones, Neighbors, Sunpetals, Sky, Companions, Stand, Songs, Keepsakes, Diving, Dash, Volcano, Displays, Alchemy, Hutch, Arena);
     }
+
+    /// <summary>Gets the warden's arena.</summary>
+    public Arena Arena { get; }
 
     /// <summary>Gets the air and the reef.</summary>
     public Diving Diving { get; }
@@ -67,6 +73,9 @@ internal sealed class TestServices
 
     /// <summary>Gets the runs against the clock.</summary>
     public Dash Dash { get; }
+
+    /// <summary>Gets the lost books.</summary>
+    public Library Library { get; }
 
     /// <summary>Gets the Valley Show.</summary>
     public Show Show { get; }
@@ -165,7 +174,7 @@ internal sealed class TestServices
     public Skills Skills { get; } = new();
 
     /// <summary>Gets the machines.</summary>
-    public Machines Machines { get; } = new();
+    public Machines Machines { get; }
 
     /// <summary>Gets the farm animals' rules.</summary>
     public Ranch Ranch { get; }

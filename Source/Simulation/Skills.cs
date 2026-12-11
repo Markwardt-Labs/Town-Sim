@@ -88,8 +88,10 @@ internal sealed class Skills : ISkills
     public void Refit(ISimContext context, PlayerState player)
     {
         HashSet<string> boons = context.State.World.Boons;
-        int health = 100 + (player.Level(SkillKind.Combat) * 5) + (player.Perks.Contains("guardian") ? 30 : 0) + (boons.Contains("heart") ? 30 : 0) + (player.Petals.Count * 5);
-        int energy = 220 + (boons.Contains("sun") ? 30 : 0) + (player.Petals.Count * 12);
+        HashSet<string> books = context.State.World.Books;
+        player.Strider = books.Contains("atlas");
+        int health = 100 + (books.Contains("surgeon") ? 10 : 0) + (player.Level(SkillKind.Combat) * 5) + (player.Perks.Contains("guardian") ? 30 : 0) + (boons.Contains("heart") ? 30 : 0) + (player.Petals.Count * 5);
+        int energy = 220 + (books.Contains("rest") ? 15 : 0) + (boons.Contains("sun") ? 30 : 0) + (player.Petals.Count * 12);
 
         // What is gained is there to use at once, though not by someone who is down.
         if (player.Activity != PlayerActivity.Downed)

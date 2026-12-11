@@ -182,7 +182,7 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
         }
 
         // A treasure map is cheap to buy back but leads to far more, so it only ever has to be found.
-        bool allowed = gift is { Length: > 0 } && gift != "treasure_map" && context.Catalog.Items.TryGetValue(gift, out ItemInfo? info) && info.Kind != ItemKind.Tool && info.Price is > 0 and <= 160;
+        bool allowed = gift is { Length: > 0 } && gift != "treasure_map" && !Prize(gift) && context.Catalog.Items.TryGetValue(gift, out ItemInfo? info) && info.Kind != ItemKind.Tool && info.Price is > 0 and <= 160;
         context.State.World.LettersToday++;
         context.State.World.Letters.Add(new Letter { Id = context.State.World.NextId++, From = Trim(from, 30), Text = Lines(text, 500), Gift = allowed ? gift : null, Day = context.State.World.Day });
         context.Toast(null, "You have mail.");
@@ -197,7 +197,7 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
             return "No such villager lives here.";
         }
 
-        if (!context.Catalog.Items.TryGetValue(item, out ItemInfo? info) || info.Price <= 0 || info.Kind == ItemKind.Tool)
+        if (!context.Catalog.Items.TryGetValue(item, out ItemInfo? info) || info.Price <= 0 || info.Kind == ItemKind.Tool || Prize(item))
         {
             return "That item cannot be requested.";
         }
@@ -497,6 +497,10 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
     // A letter keeps its lines, though not the empty ones, which would only push its words out of sight.
     private string Lines(string text, int length)
         => Cut(string.Join('\n', text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)), length);
+
+    // Won once and never again, so neither to be handed out nor asked for.
+    private bool Prize(string item)
+        => item is "show_rosette" or "racing_trophy";
 
     // Cutting between the two halves of an emoji would leave a broken character behind.
     private string Cut(string text, int length)

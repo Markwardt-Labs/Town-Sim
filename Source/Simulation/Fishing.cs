@@ -24,7 +24,7 @@ internal interface IFishing
 }
 
 /// <inheritdoc />
-internal sealed class Fishing(ISkills skills, IFestivals festivals, IPages pages, IBottles bottles) : IFishing
+internal sealed class Fishing(ISkills skills, IFestivals festivals, IPages pages, IBottles bottles, ILibrary library) : IFishing
 {
     /// <inheritdoc />
     public bool Cast(ISimContext context, PlayerState player, Cell water)
@@ -50,6 +50,11 @@ internal sealed class Fishing(ISkills skills, IFestivals festivals, IPages pages
         if (player.Perks.Contains("patient"))
         {
             player.ActivitySeconds /= 2;
+        }
+
+        if (context.State.World.Books.Contains("angler"))
+        {
+            player.ActivitySeconds *= 0.9f;
         }
 
         if (player.Tackle == "spinner")
@@ -152,6 +157,7 @@ internal sealed class Fishing(ISkills skills, IFestivals festivals, IPages pages
             skills.Practice(context, player, SkillKind.Fishing, (context.Catalog.Fish.First(known => known.Id == fish).Difficulty / 3) + 3);
             festivals.Caught(context, player, fish, pair ? 2 : 1);
             bottles.Find(context, player);
+            library.Seek(context, player, "angler");
         }
 
         if (fish != "old_boot" && context.Random.Next(100) < (player.Tackle == "treasure_hook" ? 18 : 6) * (player.Perks.Contains("salvager") ? 2 : 1))

@@ -9,6 +9,9 @@ internal sealed class GameState
     /// <summary>Gets or sets the minute of the day, from 360 (6 am) to 1560 (2 am).</summary>
     public float Minutes { get; set; } = 360;
 
+    /// <summary>Gets or sets the bout in the warden's arena.</summary>
+    public ArenaState Arena { get; set; } = new();
+
     /// <summary>Gets or sets every player character by identifier.</summary>
     public Dictionary<string, PlayerState> Players { get; set; } = [];
 

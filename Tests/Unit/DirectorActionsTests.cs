@@ -96,6 +96,21 @@ internal sealed class DirectorActionsTests(Node testScene) : TestClass(testScene
         sent.Select(letter => letter.Id).Distinct().Count().ShouldBe(3);
     }
 
+    /// <summary>A prize that is won once is neither sent as a present nor asked for on the board.</summary>
+    [Test]
+    public void PrizesAreNeitherSentNorAskedFor()
+    {
+        game.NewsDay();
+        game.Arrive("rowan");
+
+        foreach (string prize in (string[])["show_rosette", "racing_trophy"])
+        {
+            actions.SendLetter(game.Context, "A", "hello", prize).ShouldStartWith("Sent without the gift");
+            game.World.Letters[^1].Gift.ShouldBeNull();
+            actions.PostRequest(game.Context, "rowan", prize, 1, "Please.").ShouldBe("That item cannot be requested.");
+        }
+    }
+
     /// <summary>Requests need a resident and a sellable item, one each and four in all.</summary>
     [Test]
     public void RequestsAreBounded()

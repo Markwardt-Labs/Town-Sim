@@ -97,6 +97,13 @@ internal sealed class WorldUpgrade(ICatalog catalog, IMapGenerator generator) : 
 
         Pave(state);
         Thin(state);
+        Muster(state);
+
+        // Scenery once could wall in a corner of these for good, along with whatever came up there.
+        foreach (string id in (string[])["dunes", "isle", "reef"])
+        {
+            generator.Unwall(state.Maps[id]);
+        }
 
         // Skills mastered before masteries were tallied still count towards the achievement.
         int mastered = state.Players.Values.Sum(player => Enum.GetValues<SkillKind>().Count(skill => player.Level(skill) >= 10));
@@ -363,6 +370,63 @@ internal sealed class WorldUpgrade(ICatalog catalog, IMapGenerator generator) : 
         isle.Buildings.Add(raft);
         isle.Places["pier"] = fresh.Places["pier"];
         isle.Places["surface"] = fresh.Places["surface"];
+    }
+
+    // The warden's arena had not been opened in the forest yet.
+    private void Muster(GameState state)
+    {
+        if (!state.Maps.ContainsKey("arena"))
+        {
+            state.Maps["arena"] = generator.Arena();
+        }
+
+        if (!state.Maps.TryGetValue("forest", out MapState? forest) || forest.Buildings.Any(building => building.Id == "arena_gate"))
+        {
+            return;
+        }
+
+        BuildingState gate = generator.Forest(state.World.Seed).Buildings.Single(building => building.Id == "arena_gate");
+        List<Cell> road = [.. from x in Enumerable.Range(40, 3) select new Cell(x, 18)];
+        bool Taken(Cell cell) => gate.Covers(cell) || road.Contains(cell);
+
+        foreach (Cell cell in road.Concat(from y in Enumerable.Range(gate.Y, gate.Height) from x in Enumerable.Range(gate.X, gate.Width) select new Cell(x, y)))
+        {
+            // Whatever the players put, planted or were sent in the way is set down beside it.
+            if (forest.ObjectAt(cell) is { Kind: ObjectKind.Placed or ObjectKind.FruitTree or ObjectKind.Treasure or ObjectKind.Keepsake or ObjectKind.Forage } kept)
+            {
+                forest.Objects.Remove(forest.Index(cell));
+                MoveAside(forest, kept, cell, free => !Taken(free));
+            }
+
+            forest.Objects.Remove(forest.Index(cell));
+            forest.SetGround(cell, road.Contains(cell) ? Ground.Path : Ground.Grass);
+        }
+
+        // Anyone saved where the walls now stand would wake inside them.
+        foreach (PlayerState player in state.Players.Values.Where(player => player.Map == forest.Id && Taken(new Cell((int)MathF.Floor(player.X), (int)MathF.Floor(player.Y - 0.1f)))))
+        {
+            (player.X, player.Y) = (gate.Door.X + 0.5f, gate.Door.Y + 1.6f);
+        }
+
+        // A lost keepsake is looked for where it is noted to lie.
+        if (state.World.LostMap == forest.Id && forest.Objects.Where(pair => pair.Value.Kind == ObjectKind.Keepsake).Select(pair => (int?)pair.Key).FirstOrDefault() is { } lost)
+        {
+            state.World.LostCell = lost;
+        }
+
+        // A treasure marked under the walls could never be dug up.
+        foreach (TreasureState hunt in state.Players.Values.Select(player => player.Treasure).OfType<TreasureState>().Where(hunt => hunt.Map == forest.Id && Taken(new Cell(hunt.X, hunt.Y))))
+        {
+            Cell open = Enumerable.Range(0, forest.Width * forest.Height)
+                .Select(forest.CellAt)
+                .Where(free => !Taken(free) && forest.GroundAt(free) == Ground.Grass && forest.ObjectAt(free) is null && forest.BuildingAt(free) is null)
+                .MinBy(free => ((free.X - hunt.X) * (free.X - hunt.X)) + ((free.Y - hunt.Y) * (free.Y - hunt.Y)));
+            (hunt.X, hunt.Y) = (open.X, open.Y);
+        }
+
+        // Courses laid across the spot are laid anew.
+        state.World.Courses.Clear();
+        forest.Buildings.Add(gate);
     }
 
     // The causeway to the volcano had not been found off the island's east shore yet.

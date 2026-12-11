@@ -70,6 +70,24 @@ internal sealed class AlchemyScreensTests(Node testScene) : TestClass(testScene)
         screen.Menu.IsOpen.ShouldBeFalse();
     }
 
+    /// <summary>The journal tells where a lost book is said to lie, and what a found one does.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task TheJournalListsTheLibrary()
+    {
+        game.World.Books.Add("atlas");
+        BookInfo atlas = game.Services.Catalog.Books.Single(book => book.Id == "atlas");
+        BookInfo rest = game.Services.Catalog.Books.Single(book => book.Id == "rest");
+        screen._Process(0.05);
+        screen.Menu.Open(MenuPage.Journal);
+        screen._Process(0.05);
+        await TestScene.Frames();
+
+        screen.Words().ShouldContain($"Library 1/{game.Services.Catalog.Books.Count}");
+        screen.Words().ShouldContain($"{atlas.Title}: {atlas.Effect}");
+        screen.Words().ShouldContain($"???: {rest.Hint}");
+    }
+
     /// <summary>What others earn or do never takes the typing away from whoever is writing on a sign.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]

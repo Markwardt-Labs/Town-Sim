@@ -81,6 +81,8 @@ internal sealed class WorldDigest(ISettlement settlement, IErrands errands) : IW
             shrineBlessings = context.Catalog.Offerings.Where(offering => world.Boons.Contains(offering.Id)).Select(offering => offering.Boon),
             children = world.Children.Select(child => new { name = child.Name, parents = new[] { state.Players.GetValueOrDefault(child.Player)?.Name, context.Catalog.Villager(child.Villager)?.Name }, daysOld = world.Day - child.Born, helpsAround = child.IsHelper(world.Day) }),
             areasOpen = world.Cleared.Select(id => context.Catalog.Obstacles.First(obstacle => obstacle.Id == id).Area).Concat(state.CanDive ? ["reef"] : []),
+            // Sable's pit in the forest, which only the players set going.
+            arenaBestWave = world.Total("arena_best"),
             // Dungeon floors only exist once someone has been down to them that day.
             floorsToday = state.Maps.Keys.Where(id => id.IsUnderground).Order(StringComparer.Ordinal),
             recentEvents = world.Journal.TakeLast(10),

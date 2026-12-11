@@ -6,6 +6,9 @@ internal sealed record Snapshot
     /// <summary>Gets the minute of the day.</summary>
     public float Minutes { get; init; }
 
+    /// <summary>Gets the bout in the arena.</summary>
+    public required ArenaState Arena { get; init; }
+
     /// <summary>Gets the players being played.</summary>
     public required List<Mover> Players { get; init; }
 

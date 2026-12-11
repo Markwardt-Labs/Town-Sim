@@ -12,7 +12,7 @@ internal interface ISoundBank
     void Play(string name);
 
     /// <summary>Changes the tune.</summary>
-    /// <param name="mood">"spring", "summer", "fall", "winter", "coast", "marsh", "dunes", "isle", "frostpeak", "reef", "volcano", "festival", "night", "mine", "barrow" or empty for none.</param>
+    /// <param name="mood">"spring", "summer", "fall", "winter", "coast", "marsh", "dunes", "isle", "frostpeak", "reef", "volcano", "arena", "festival", "night", "mine", "barrow" or empty for none.</param>
     void Music(string mood);
 }
 
@@ -83,6 +83,7 @@ internal sealed class SoundBank : ISoundBank
                 "blast" => (160, 35, 0.6f, 0.85f),
                 "horse" => (520, 240, 0.4f, 0.3f),
                 "starfall" => (1800, 400, 0.45f, 0.15f),
+                "gong" => (190, 150, 0.9f, 0.12f),
                 _ => (400, 400, 0.06f, 0),
             };
             effects[name] = sound = name.StartsWith("song_", StringComparison.Ordinal)
@@ -181,10 +182,11 @@ internal sealed class SoundBank : ISoundBank
             "frostpeak" => [392, 466.2f, 523.3f, 587.3f, 698.5f, 784],
             "reef" => [164.8f, 207.7f, 246.9f, 311.1f, 329.6f, 415.3f],
             "volcano" => [98, 116.5f, 146.8f, 155.6f, 196, 233.1f],
+            "arena" => [146.8f, 174.6f, 220, 233.1f, 293.7f, 349.2f],
             "festival" => [329.6f, 392, 440, 523.3f, 587.3f, 659.3f],
             _ => [261.6f, 293.7f, 329.6f, 392, 440, 523.3f],
         };
-        float beat = mood switch { "spring" => 0.42f, "summer" => 0.38f, "fall" => 0.52f, "winter" => 0.62f, "festival" => 0.28f, "coast" => 0.55f, "marsh" => 0.66f, "dunes" => 0.48f, "isle" => 0.36f, "barrow" => 0.6f, "frostpeak" => 0.72f, "reef" => 0.8f, "volcano" => 0.56f, _ => 0.7f };
+        float beat = mood switch { "spring" => 0.42f, "summer" => 0.38f, "fall" => 0.52f, "winter" => 0.62f, "festival" => 0.28f, "coast" => 0.55f, "marsh" => 0.66f, "dunes" => 0.48f, "isle" => 0.36f, "barrow" => 0.6f, "frostpeak" => 0.72f, "reef" => 0.8f, "volcano" => 0.56f, "arena" => 0.26f, _ => 0.7f };
         float[] samples = new float[(int)(rate * beat * 64)];
         int note = 2;
 

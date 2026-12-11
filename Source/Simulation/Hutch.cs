@@ -232,6 +232,12 @@ internal sealed class Hutch(IMovement movement, ISkills skills, ICombat combat) 
 
         EnemyInfo foe = context.Catalog.Enemies[wild.Kind];
 
+        if (player.Map == "arena")
+        {
+            context.Toast(player.Id, "Sable's beasts are not for jarring.");
+            return true;
+        }
+
         if (wild.Health * 2 > foe.Health && wild.Dozing <= 0)
         {
             context.Toast(player.Id, $"The {foe.Name.ToLowerInvariant()} is too lively. Weaken it first.");

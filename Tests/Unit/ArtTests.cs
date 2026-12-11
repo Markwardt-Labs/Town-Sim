@@ -29,13 +29,13 @@ internal sealed class ArtTests(Node testScene) : TestClass(testScene)
             "rug", "wall", "cave_floor0", "cave_floor1", "cave_wall", "bridge", "shore_n", "shore_e", "shore_s", "shore_w", "tilled", "tilled_wet", "ladder_up", "ladder_down", "path_stone", "dune0", "dune1",
             "snow_path", "ice0", "ice1", "spring0", "spring1", "icelip_n", "icelip_e", "icelip_s", "icelip_w", "springlip_n", "springlip_e", "springlip_s", "springlip_w",
             "seabed0", "seabed1", "seabed_sand", "chasm", "chasmlip_n", "chasmlip_e", "chasmlip_s", "chasmlip_w", "vent0", "vent1", "bubbles0", "bubbles1", "anchor_line",
-            "ash0", "ash1", "crag", "crag_face", "lava0", "lava1", "lavalip_n", "lavalip_e", "lavalip_s", "lavalip_w", "basalt0", "basalt1"]);
+            "ash0", "ash1", "crag", "crag_face", "lava0", "lava1", "lavalip_n", "lavalip_e", "lavalip_s", "lavalip_w", "basalt0", "basalt1", "arena_sand0", "arena_sand1", "arena_wall", "arena_face"]);
 
     /// <summary>Every object the generator, director and players can put on a map has a picture.</summary>
     [Test]
     public void EveryObjectHasAPicture()
     {
-        List<MapState> maps = [services.Generator.Settlement(1), services.Generator.Forest(1), services.Generator.River(1), services.Generator.Ruins(1), services.Generator.Dunes(1), services.Generator.Isle(1), services.Generator.Frostpeak(1), services.Generator.Reef(1), services.Generator.Volcano(1)];
+        List<MapState> maps = [services.Generator.Settlement(1), services.Generator.Forest(1), services.Generator.River(1), services.Generator.Ruins(1), services.Generator.Dunes(1), services.Generator.Isle(1), services.Generator.Frostpeak(1), services.Generator.Reef(1), services.Generator.Volcano(1), services.Generator.Arena()];
         maps.AddRange(Enumerable.Range(1, 12).Select(floor => services.Generator.Mine(floor, floor)));
         maps.AddRange(Enumerable.Range(0, 4).SelectMany(tier => (MapState[])[services.Generator.Interior("home", tier, default), services.Generator.Interior("house_finn", tier, default)]));
         IEnumerable<string> onMaps = maps.SelectMany(map => map.Objects.Values)

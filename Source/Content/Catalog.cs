@@ -57,6 +57,9 @@ internal interface ICatalog
     /// <summary>Gets the favors villagers ask of friends.</summary>
     IReadOnlyList<ErrandInfo> Errands { get; }
 
+    /// <summary>Gets the lost books of the library, in the order they are listed.</summary>
+    IReadOnlyList<BookInfo> Books { get; }
+
     /// <summary>Gets what villagers tell their friends, the lower hearts first for each.</summary>
     IReadOnlyList<SceneInfo> Scenes { get; }
 
@@ -666,6 +669,10 @@ internal sealed class Catalog : ICatalog
         Add("lava_lamp", "Lava Lamp", ItemKind.Placeable, 90);
         Add("obsidian_obelisk", "Obsidian Obelisk", ItemKind.Placeable, 400);
 
+        // What the warden's arena hands out, which fetches nothing so that no bout can be turned into money.
+        Add("champion_standard", "Champion's Standard", ItemKind.Placeable);
+        Add("gladius", "Warden's Gladius", ItemKind.Tool);
+
         Add("goat_milk", "Goat Milk", ItemKind.AnimalGood, 190, 35, 15);
         Add("truffle", "Truffle", ItemKind.AnimalGood, 420, 30, 15);
         Add("angora", "Angora Wool", ItemKind.AnimalGood, 300);
@@ -752,7 +759,7 @@ internal sealed class Catalog : ICatalog
             ("carpenters_cap", "Carpenter's Cap"), ("straw_hat", "Straw Hat"), ("forge_goggles", "Forge Goggles"), ("warden_hood", "Warden's Hood"), ("fishing_hat", "Fishing Hat"),
             ("flower_crown", "Flower Crown"), ("cook_toque", "Cook's Toque"), ("scholar_hat", "Scholar's Hat"), ("rancher_hat", "Rancher's Hat"), ("propeller_cap", "Propeller Cap"),
             ("ear_band", "Dog Ear Band"), ("lamp_helmet", "Lamp Helmet"), ("crown", "Valley Crown"), ("horned_helm", "Horned Helm"), ("pirate_hat", "Pirate Hat"),
-            ("bunny_ears", "Bunny Ears"), ("witch_hat", "Witch Hat"), ("party_hat", "Party Hat"), ("top_hat", "Top Hat"), ("bandana", "Bandana"), ("slime_cap", "Slime Cap"), ("bat_hood", "Bat Hood"), ("skull_mask", "Skull Mask"), ("frog_hat", "Frog Hat"), ("sun_veil", "Sun Veil"), ("silk_turban", "Silk Turban"), ("barrow_crown", "Barrow Crown"), ("stargazer_hat", "Stargazer's Hat"), ("minstrel_cap", "Minstrel's Cap"), ("singed_cap", "Singed Cap"),
+            ("bunny_ears", "Bunny Ears"), ("witch_hat", "Witch Hat"), ("party_hat", "Party Hat"), ("top_hat", "Top Hat"), ("bandana", "Bandana"), ("slime_cap", "Slime Cap"), ("bat_hood", "Bat Hood"), ("skull_mask", "Skull Mask"), ("frog_hat", "Frog Hat"), ("sun_veil", "Sun Veil"), ("silk_turban", "Silk Turban"), ("barrow_crown", "Barrow Crown"), ("stargazer_hat", "Stargazer's Hat"), ("minstrel_cap", "Minstrel's Cap"), ("singed_cap", "Singed Cap"), ("champion_helm", "Champion's Helm"),
         ];
 
         // A hat is for wearing: it fetches nothing, so one given for a deed is never sold by mistake.
@@ -1010,6 +1017,12 @@ internal sealed class Catalog : ICatalog
             new() { Id = "barrow_king", Name = "Barrow King", Health = 900, Damage = 30, Speed = 1.4f, Drops = Loot(("king_seal", 1f), ("spirit_ash", 1f), ("gold_bar", 1f)) },
             new() { Id = "spirit", Name = "Pumpkin Spirit", Health = 20, Damage = 5, Speed = 2f, Drops = Loot(("pumpkin_candy", 1f)) },
             new() { Id = "wyrm", Name = "Cave Wyrm", Health = 650, Damage = 28, Speed = 1.5f, Drops = Loot(("wyrm_scale", 1f), ("diamond", 1f), ("ember_shard", 1f)) },
+
+            // The warden's own beasts, met only on her sand, where nothing drops.
+            new() { Id = "pit_hound", Name = "Pit Hound", Health = 50, Damage = 11, Speed = 3f, Drops = Loot() },
+            new() { Id = "gladiator", Name = "Hollow Gladiator", Health = 130, Damage = 18, Speed = 1.9f, Drops = Loot() },
+            new() { Id = "pit_brute", Name = "Pit Brute", Health = 220, Damage = 18, Speed = 1.7f, Drops = Loot() },
+            new() { Id = "iron_champion", Name = "Iron Champion", Health = 420, Damage = 22, Speed = 1.9f, Drops = Loot() },
         }.ToDictionary(enemy => enemy.Id);
 
         Projects =
@@ -1165,6 +1178,8 @@ internal sealed class Catalog : ICatalog
             Goal("pearls", "Pearl Diver", "Bring up 10 sea pearls between you", "pearls", 10, 2000),
             Goal("shark", "Shark Wrangler", "Fell 10 reef sharks", "slain_shark", 10, 2000),
             Goal("lava", "Lava Walker", "Quench 100 tiles of lava between you", "quenched", 100, 1500),
+            Goal("arena", "Into the Ring", "Win wave 5 in the warden's arena", "arena_best", 5, 500),
+            Goal("arena_big", "Pride of the Pit", "Win wave 12 in the warden's arena", "arena_best", 12, 2000),
             Goal("salamander", "Fire Tamer", "Fell 10 lava salamanders", "slain_salamander", 10, 2000),
             Goal("barrow_king", "Kingbreaker", "Lay the Barrow King to rest", "slain_barrow_king", 1, 2000),
             Goal("artisan", "Artisan", "Collect 50 goods from machines", "artisan", 50, 800),
@@ -1192,6 +1207,7 @@ internal sealed class Catalog : ICatalog
             Goal("dash", "Fleet of Foot", "Win 10 gold medals at starting posts between you", "golds", 10, 1500),
             Goal("slimes", "Jelly Keeper", "Raise 4 colours of slime", "slime_kinds", 4, 800),
             Goal("slimes_all", "Full Spectrum", "Raise every colour of slime", "slime_kinds", Slimes.Count, 3000),
+            Goal("books", "Well Read", "Find every lost book of the library", "books", Books.Count, 3000),
             Goal("rosettes", "Best in Show", "Win 3 gold rosettes at the Valley Show", "show_golds", 3, 2000),
             Goal("gems", "Gem Setter", "Have Bram set gems 8 times between you", "enchants", 8, 1500),
             Goal("keepsakes", "Finder's Honor", "Bring back 10 lost keepsakes between you", "keepsakes", 10, 2000),
@@ -1467,6 +1483,23 @@ internal sealed class Catalog : ICatalog
 
     /// <inheritdoc />
     public IReadOnlyList<PerkInfo> Perks { get; }
+
+    /// <inheritdoc />
+    public IReadOnlyList<BookInfo> Books { get; } =
+    [
+        new() { Id = "almanac", Title = "The Woodsman's Almanac", Effect = "Felled trees give 2 more wood.", Hint = "It was last seen where timber falls.", Pace = 40 },
+        new() { Id = "quarry", Title = "Notes from the Quarry", Effect = "Rocks sometimes give an extra stone.", Hint = "Someone left it among the rocks.", Pace = 60 },
+        new() { Id = "angler", Title = "The Patient Angler", Effect = "Fish bite a little sooner.", Hint = "It went overboard with a day's catch.", Pace = 20 },
+        new() { Id = "hedgerow", Title = "A Hedgerow Guide", Effect = "Wild things now and then come two at once.", Hint = "Gatherers know the shelf it lies on.", Pace = 40 },
+        new() { Id = "bestiary", Title = "The Careful Bestiary", Effect = "Monsters hurt 5% less.", Hint = "A monster made off with it.", Pace = 60 },
+        new() { Id = "farmers", Title = "The Farmer's Calendar", Effect = "A harvest now and then comes up double.", Hint = "It was ploughed under with last year's stubble.", Pace = 80 },
+        new() { Id = "cookery", Title = "Cookery for One", Effect = "Meals give a tenth more energy and health.", Hint = "It turns up at the table.", Pace = 20 },
+        new() { Id = "atlas", Title = "The Walker's Atlas", Effect = "Everyone walks a little faster.", Hint = "Buried with a traveler, they say.", Pace = 8 },
+        new() { Id = "rest", Title = "On Sleeping Well", Effect = "Everyone has 15 more energy.", Hint = "Locked in a chest for safety.", Pace = 4 },
+        new() { Id = "surgeon", Title = "The Field Surgeon", Effect = "Everyone has 10 more health.", Hint = "It fell down among the seams of ore.", Pace = 30 },
+        new() { Id = "keeper", Title = "The Keeper's Handbook", Effect = "Animals now and then give two of their goods.", Hint = "Ask after the barn and the coop.", Pace = 30 },
+        new() { Id = "manual", Title = "The Tinker's Manual", Effect = "Machines now and then yield one more.", Hint = "Left inside something that hums.", Pace = 40 },
+    ];
 
     /// <inheritdoc />
     public IReadOnlyList<ErrandInfo> Errands { get; }
@@ -1906,7 +1939,7 @@ internal sealed class Catalog : ICatalog
                 Backstory = "Forged weapons for a war he stopped believing in. Now he only makes tools, and means to keep it that way.",
                 Offers = "Tool upgrades, smelting, and clearing the rockslide to the mine.",
                 ArrivalHint = "After Rowan arrives, gather 40 stone.",
-                Loved = ["gold_bar", "crystal", "fish_stew"], Liked = ["copper_bar", "iron_bar", "coal", "bread", "ale", "amethyst", "topaz", "geode", "onion", "pale_ale", "obsidian"], Disliked = ["daffodil", "salad", "flower_pot"],
+                Loved = ["gold_bar", "crystal", "fish_stew"], Liked = ["copper_bar", "iron_bar", "coal", "bread", "ale", "amethyst", "topaz", "geode", "onion", "pale_ale", "obsidian"], Disliked = ["daffodil", "salad"],
                 Stock = [Sells("coal", 40), Sells("copper_ore", 25), Sells("iron_ore", 60, 3), Sells("torch", 15), Sells("bomb", 60), Sells("war_hammer", 1500)],
                 Lines = ["Hm. You again. Good.", "A dull tool is an insult to the arm that swings it.", "The forge is hot. State your business.", "Stone does not lie. People could learn from stone."],
                 BirthSeason = Season.Winter,
@@ -1918,7 +1951,7 @@ internal sealed class Catalog : ICatalog
                 Id = "sable", Name = "Sable", Role = "Warden",
                 Personality = "Dry, watchful, fearless, loyal once trusted, terrible at small talk, soft spot for animals.",
                 Backstory = "A former caravan guard who lost a caravan and has not forgiven herself.",
-                Offers = "Weapons, remedies and safety at night.",
+                Offers = "Weapons, remedies, safety at night and the wave bouts in the arena by the forest road.",
                 ArrivalHint = "Open the forest by clearing the fallen log.",
                 Loved = ["boar_hide", "pumpkin_pie", "golem_core"], Liked = ["bread", "health_potion", "bone", "blackberry", "cheese", "emerald", "silver_ring", "borscht", "deviled_eggs"], Disliked = ["bouquet", "daffodil", "berry_tart"],
                 Stock = [Sells("sword", 150), Sells("bow", 600), Sells("arrow", 40, count: 10), Sells("health_potion", 150), Sells("bread", 60), Sells("spear", 900)],
@@ -1934,7 +1967,7 @@ internal sealed class Catalog : ICatalog
                 Backstory = "Chasing the Moonfin, the fish his grandmother swore she saw in the ruins' black pool.",
                 Offers = "Bait, fishing lore that makes every catch easier, and a sailboat to Gull Isle once it is mended.",
                 ArrivalHint = "Repair the broken bridge to the river.",
-                Loved = ["legend_fish", "catfish", "mushroom_soup"], Liked = ["carp", "trout", "salmon", "bass", "shell", "tuna", "coconut", "old_compass", "cricket", "dragonfly", "koi", "water_strider", "clownfish", "parrotfish", "marlin"], Disliked = ["iron_bar", "bone", "torch"],
+                Loved = ["legend_fish", "catfish", "mushroom_soup"], Liked = ["carp", "trout", "salmon", "bass", "shell", "tuna", "coconut", "old_compass", "cricket", "dragonfly", "koi", "water_strider", "clownfish", "parrotfish", "marlin"], Disliked = ["iron_bar", "bone"],
                 Stock = [Sells("spinner", 600), Sells("cork_bobber", 800), Sells("treasure_hook", 1500), Sells("bait", 5), Sells("fish_stew", 300, 3), Sells("crab_pot", 250), Sells("aquarium", 600)],
                 Lines = ["The river was talking this morning. Mostly about carp.", "I once caught a trout so big it caught me back.", "No rush. The fish are not in one.", "Patience is just napping with a purpose."],
                 BirthSeason = Season.Summer,
@@ -1990,7 +2023,7 @@ internal sealed class Catalog : ICatalog
                 Backstory = "Sold the family dairy to pay a brother's debts and kept only the milking stool. Means to start again.",
                 Offers = "Coops, barns, farm animals, hay and farmhouse cooking.",
                 ArrivalHint = "With a seed merchant here, harvest 12 crops.",
-                Loved = ["cheesecake", "large_milk", "apple"], Liked = ["egg", "milk", "cheese", "hay", "omelet", "mayonnaise", "wheat", "kale", "carrot", "goat_cheese", "goat_milk", "banana", "quail_egg", "fleece", "oats", "cornbread"], Disliked = ["bat_wing", "slime_gel", "bone"],
+                Loved = ["cheesecake", "large_milk", "apple"], Liked = ["egg", "milk", "cheese", "omelet", "mayonnaise", "wheat", "kale", "carrot", "goat_cheese", "goat_milk", "banana", "quail_egg", "fleece", "oats", "cornbread"], Disliked = ["bat_wing", "slime_gel", "bone"],
                 Stock = [Sells("hay", 10), Sells("milk", 280), Sells("egg", 180), Sells("hay_bale", 60)],
                 Lines = ["The hens were up before me. Show-offs.", "A cow remembers who was kind to her. So do I.", "Smell that? No, the grass. Mostly the grass.", "If the sun is out they will feed themselves. Rain, you bring the hay."],
                 BirthSeason = Season.Spring,
@@ -2018,7 +2051,7 @@ internal sealed class Catalog : ICatalog
                 Backstory = "Trained messenger dogs for the post until the post stopped using them, and brought the last litter along.",
                 Offers = "Dogs, cats, rabbits, a parrot and a turtle for the farm, and everything they need.",
                 ArrivalHint = "With a rancher here, collect 5 animal goods.",
-                Loved = ["borscht", "large_egg", "edelweiss"], Liked = ["egg", "milk", "bone", "bread", "carrot_cake", "maple_syrup", "quail_egg", "lemon_tart"], Disliked = ["bomb", "coal", "pufferfish"],
+                Loved = ["borscht", "large_egg", "edelweiss"], Liked = ["egg", "milk", "bone", "bread", "carrot_cake", "maple_syrup", "quail_egg", "lemon_tart"], Disliked = ["coal", "pufferfish"],
                 Stock = [Sells("hay", 12), Sells("signpost", 30), Sells("hay_bale", 55), Sells("health_potion", 140)],
                 Lines = ["Sit. Not you. Well, you can too.", "A dog knows who is lonely. Pay attention to where it lies down.", "The cat says you are acceptable. High praise.", "Pet them every day. They count."],
                 BirthSeason = Season.Fall,

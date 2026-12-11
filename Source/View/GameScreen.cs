@@ -299,7 +299,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         => map.Id.IsMine ? "mine"
             : map.Id.IsBarrow ? "barrow"
             : state.World.Festival.Length > 0 && state.Minutes is >= 1020 and < 1380 && map.Id == "settlement" ? "festival"
-            : map.Id is "reef" or "volcano" ? map.Id
+            : map.Id is "reef" or "volcano" or "arena" ? map.Id
             : state.Minutes >= 1170 ? "night"
             : map.Id is "coast" or "marsh" or "dunes" or "isle" or "frostpeak" ? map.Id
             : state.World.Season.ToString().ToLowerInvariant();
@@ -516,6 +516,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
                 "home" or "greenhouse" => "Enter",
                 "merchant" => "Browse the cart",
                 "dive_raft" => "Dive to the reef",
+                "arena_gate" => state.Villagers["sable"].Arrived ? "Enter the arena" : "",
                 "caravan" => "Trade at the caravan",
                 "shrine" => "Make an offering",
                 "barrow" => state.World.Cleared.Contains("barrowdoor") ? "Enter the barrow" : "",
@@ -554,6 +555,8 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             { Kind: ObjectKind.Placed } machine when services.Catalog.Machines.Any(recipe => recipe.Machine == machine.Item) => Machine(machine),
             { Kind: ObjectKind.Placed, Item: "workbench" or "furnace" or "campfire" } => "Craft",
             { Kind: ObjectKind.Scenery, Item: "fireplace" } => "Craft",
+            { Kind: ObjectKind.Scenery, Item: "war_gong" } => !state.Arena.Running ? "Strike the gong to start a bout" : state.Arena.Fighting ? "" : $"Call the next wave now ({state.Arena.Pot}g stays at stake)",
+            { Kind: ObjectKind.Scenery, Item: "prize_chest" } => !state.Arena.Running ? "Look in Sable's strongbox" : state.Arena.Fighting ? "" : state.Arena.Pot > 0 ? $"Take the pot ({state.Arena.Pot}g) and end the bout" : "Call the bout off",
             { Kind: ObjectKind.Obstacle } => "Clear the way",
             { Kind: ObjectKind.LadderDown } => "Climb down",
             { Kind: ObjectKind.Urn } => "Smash",

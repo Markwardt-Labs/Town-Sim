@@ -166,7 +166,7 @@ internal sealed class PlayerState
             return null;
         }
 
-        string tool = item.Split('_')[0] switch { "watering" => "watering_can", "war" or "sword" or "spear" or "bow" or "khopesh" or "obsidian" => "weapon", string first => first };
+        string tool = item.Split('_')[0] switch { "watering" => "watering_can", "war" or "sword" or "spear" or "bow" or "khopesh" or "obsidian" or "gladius" => "weapon", string first => first };
         return Enchants.TryGetValue(tool, out string? set) ? catalog.Enchants.FirstOrDefault(known => known.Id == set) : null;
     }
 
@@ -190,6 +190,12 @@ internal sealed class PlayerState
 
     /// <summary>Gets or sets a value indicating whether the valley's crown was ever handed to them.</summary>
     public bool Crowned { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether the library's atlas quickens their walk.</summary>
+    public bool Strider { get; set; }
+
+    /// <summary>Gets or sets the arena rewards already handed to them, each of which is given once.</summary>
+    public HashSet<string> Honors { get; set; } = [];
 
     /// <summary>Gets how many seconds a full breath of air lasts under the sea.</summary>
     [JsonIgnore]
@@ -242,7 +248,7 @@ internal sealed class PlayerState
     /// <returns>Tiles a second.</returns>
     public float Speed(float minutes)
         // Water drags at every step, which only flippers make up for.
-        => (Mounted ? 8f : Energy <= 0 ? 2.6f : Map == "reef" ? Boots == "flippers" ? 5.5f : 4f : 5f) + (ActiveBrew(minutes) == BrewKind.Quicksilver ? 2.3f : ActiveBuff(minutes) == BuffKind.Speed || minutes < StrideUntil ? 1.5f : 0) + (Ring == "emerald_ring" ? 0.8f : 0)
+        => (Mounted ? 8f : Energy <= 0 ? 2.6f : Map == "reef" ? Boots == "flippers" ? 5.5f : 4f : 5f) + (ActiveBrew(minutes) == BrewKind.Quicksilver ? 2.3f : ActiveBuff(minutes) == BuffKind.Speed || minutes < StrideUntil ? 1.5f : 0) + (Ring == "emerald_ring" ? 0.8f : 0) + (Strider ? 0.3f : 0)
             + Boots switch { "springheel_boots" => 0.7f, "wyrmscale_boots" => 0.5f, "linen_boots" => 0.6f, "fur_boots" => 0.4f, "salamander_boots" => 0.5f, "gel_boots" => 0.6f, _ => 0f };
 
     /// <summary>Tells whether any of their feet are on a tile, so that nothing solid may be put there.</summary>

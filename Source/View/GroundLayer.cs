@@ -94,7 +94,9 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
                     Ground.Snow => "snow" + (hash % 2),
                     Ground.Ice => "ice" + (hash % 2),
                     Ground.Spring => "spring" + water,
-                    Ground.Sand => map.Id == "reef" ? "seabed_sand" : "sand",
+                    Ground.Sand => map.Id == "reef" ? "seabed_sand" : map.Id == "arena" ? "arena_sand" + (hash < 18 ? 1 : 0) : "sand",
+                    // The arena's wall shows its face to the sand below it.
+                    Ground.Wall when map.Id == "arena" => map.GroundAt(new Cell(x, y + 1)) == Ground.Sand ? "arena_face" : "arena_wall",
                     Ground.Seabed => "seabed" + (hash < 30 ? 1 : 0),
                     Ground.Chasm => "chasm",
                     Ground.Vent => "vent" + water,

@@ -63,6 +63,14 @@ internal interface IMapGenerator
     /// <returns>The map.</returns>
     MapState Volcano(int seed);
 
+    /// <summary>Clears away what scenery that never goes has walled in a tile, so that all that lies there can be reached.</summary>
+    /// <param name="map">The map, new or from a save.</param>
+    void Unwall(MapState map);
+
+    /// <summary>Lays out the warden's arena, whose gate stands in the forest.</summary>
+    /// <returns>The map.</returns>
+    MapState Arena();
+
     /// <summary>Builds one floor of the mine.</summary>
     /// <param name="floor">The depth, from 1.</param>
     /// <param name="seed">The seed of this visit.</param>
@@ -232,6 +240,16 @@ internal sealed class MapGenerator : IMapGenerator
         map.Places["spawn"] = new Cell(24, 20);
         map.Places["grove"] = new Cell(10, 10);
         Flowers(map, random);
+
+        // The arena's gate stands above the road. Laid after the scatter, which it moves nothing of.
+        map.Buildings.Add(new BuildingState { Id = "arena_gate", Sprite = "arena_gate", X = 39, Y = 15, Width = 5, Height = 3 });
+
+        foreach (Cell cell in from y in Enumerable.Range(15, 4) from x in Enumerable.Range(39, 5) select new Cell(x, y))
+        {
+            map.Objects.Remove(map.Index(cell));
+        }
+
+        Fill(map, 40, 18, 3, 1, Ground.Path);
         return map;
     }
 
@@ -415,6 +433,7 @@ internal sealed class MapGenerator : IMapGenerator
         Scatter(map, random, 9, Reserved, () => new MapObject { Kind = ObjectKind.DigSpot, Item = "dig_spot", Health = 1 });
         Put(map, new Cell(39, 28), ObjectKind.Treasure, "chest");
         map.Places["spawn"] = new Cell(21, 3);
+        Unwall(map);
         return map;
     }
 
@@ -481,6 +500,43 @@ internal sealed class MapGenerator : IMapGenerator
         }
 
         Exit(map, [new(45, 18), new(45, 19)], "volcano", new Cell(2, 16), [new(42, 18), new(42, 19)], "craterpath");
+        Unwall(map);
+        return map;
+    }
+
+    /// <inheritdoc />
+    public MapState Arena()
+    {
+        MapState map = Blank("arena", 26, 20, Ground.Wall);
+        Fill(map, 2, 3, 22, 15, Ground.Sand);
+
+        // The way out runs down through the wall.
+        Fill(map, 12, 18, 2, 2, Ground.Sand);
+        map.Warps.Add(new Warp { From = new Cell(12, 19), Map = "forest", To = new Cell(41, 18) });
+        map.Warps.Add(new Warp { From = new Cell(13, 19), Map = "forest", To = new Cell(41, 18) });
+
+        foreach (Cell pillar in (Cell[])[new(7, 8), new(18, 8), new(7, 13), new(18, 13)])
+        {
+            Put(map, pillar, ObjectKind.Scenery, "arena_pillar");
+        }
+
+        foreach (Cell lamp in (Cell[])[new(3, 3), new(22, 3), new(2, 10), new(23, 10), new(3, 17), new(22, 17)])
+        {
+            Put(map, lamp, ObjectKind.Scenery, "brazier");
+        }
+
+        Put(map, new Cell(10, 4), ObjectKind.Scenery, "war_gong");
+        Put(map, new Cell(15, 4), ObjectKind.Scenery, "prize_chest");
+
+        // Where the beasts come out from.
+        Cell[] gates = [new(5, 5), new(20, 5), new(4, 10), new(21, 10), new(5, 15), new(20, 15)];
+
+        for (int index = 0; index < gates.Length; index++)
+        {
+            map.Places["gate_" + index] = gates[index];
+        }
+
+        map.Places["spawn"] = new Cell(12, 16);
         return map;
     }
 
@@ -580,7 +636,64 @@ internal sealed class MapGenerator : IMapGenerator
         map.Places["wreck"] = new Cell(38, 22);
         Put(map, map.Places["wreck"], ObjectKind.Treasure, "chest");
         map.Places["spawn"] = new Cell(21, 4);
+        Unwall(map);
         return map;
+    }
+
+    /// <inheritdoc />
+    public void Unwall(MapState map)
+    {
+        // The natural scenery that may go; the rim of a map stays whole.
+        bool Growth(Cell cell)
+            => cell.X > 0 && cell.Y > 0 && cell.X < map.Width - 1 && cell.Y < map.Height - 1
+                && map.ObjectAt(cell) is { Kind: ObjectKind.Scenery, Item: "banana_plant" or "tiki" or "cactus" or "coral_red" or "coral_gold" or "coral_fan" or "giant_clam" };
+
+        // Whatever a tool or a hand takes away is as good as open ground.
+        bool Open(Cell cell)
+            => cell.X >= 0 && cell.Y >= 0 && cell.X < map.Width && cell.Y < map.Height && map.BuildingAt(cell) is null
+                && map.GroundAt(cell) is not (Ground.Water or Ground.Chasm)
+                && map.ObjectAt(cell) is not { Kind: ObjectKind.Scenery, Item: not "desert_bones" };
+
+        // Searched from the ways in, going around growth where that can be done at all.
+        Dictionary<Cell, (int Cost, Cell From)> best = map.Warps.Select(warp => warp.From).ToDictionary(cell => cell, cell => (0, cell));
+        LinkedList<Cell> queue = new(best.Keys);
+
+        while (queue.First is { } node)
+        {
+            queue.RemoveFirst();
+            Cell at = node.Value;
+
+            foreach (Cell next in (Cell[])[new(at.X - 1, at.Y), new(at.X + 1, at.Y), new(at.X, at.Y - 1), new(at.X, at.Y + 1)])
+            {
+                bool growth = Growth(next);
+                int cost = best[at].Cost + (growth ? 1 : 0);
+
+                if ((growth || Open(next)) && (!best.TryGetValue(next, out (int Cost, Cell From) known) || cost < known.Cost))
+                {
+                    best[next] = (cost, at);
+
+                    if (growth)
+                    {
+                        queue.AddLast(next);
+                    }
+                    else
+                    {
+                        queue.AddFirst(next);
+                    }
+                }
+            }
+        }
+
+        foreach (Cell walled in best.Where(pair => pair.Value.Cost > 0 && Open(pair.Key)).Select(pair => pair.Key).ToList())
+        {
+            for (Cell step = walled; best[step].From != step; step = best[step].From)
+            {
+                if (Growth(step))
+                {
+                    map.Objects.Remove(map.Index(step));
+                }
+            }
+        }
     }
 
     /// <inheritdoc />

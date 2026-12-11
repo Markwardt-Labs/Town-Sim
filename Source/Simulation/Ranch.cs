@@ -36,7 +36,7 @@ internal interface IRanch
 }
 
 /// <inheritdoc />
-internal sealed class Ranch(IMovement movement, ISkills skills) : IRanch
+internal sealed class Ranch(IMovement movement, ISkills skills, ILibrary library) : IRanch
 {
     /// <inheritdoc />
     public int Room => 6;
@@ -111,7 +111,8 @@ internal sealed class Ranch(IMovement movement, ISkills skills) : IRanch
             }
 
             animal.Ready = false;
-            int count = player.Perks.Contains("rancher") && context.Random.Next(4) == 0 ? 2 : 1;
+            int count = (player.Perks.Contains("rancher") && context.Random.Next(4) == 0) || (context.State.World.Books.Contains("keeper") && context.Random.Next(10) == 0) ? 2 : 1;
+            library.Seek(context, player, "keeper");
             context.Give(player, product, count);
             context.State.World.Count("animal_goods", count);
             skills.Practice(context, player, SkillKind.Farming, 5);

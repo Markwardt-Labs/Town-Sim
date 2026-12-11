@@ -17,7 +17,7 @@ internal interface IDayCycle
 
 /// <inheritdoc />
 internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillagerLife villagers, IActions actions,
-    IRanch ranch, IMachines machines, IOrchard orchard, IFestivals festivals, IGiantCrops giants, IMerchant merchant, IPets pets, IFamily family, IOrders orders, IFarmhands farmhands, IExpeditions expeditions, ISky sky, ICompanions companions, ICrossBreeding crosses, IKeepsakes keepsakes, IDiving diving, IVolcano volcano, IShow show, IHutch hutch) : IDayCycle
+    IRanch ranch, IMachines machines, IOrchard orchard, IFestivals festivals, IGiantCrops giants, IMerchant merchant, IPets pets, IFamily family, IOrders orders, IFarmhands farmhands, IExpeditions expeditions, ISky sky, ICompanions companions, ICrossBreeding crosses, IKeepsakes keepsakes, IDiving diving, IVolcano volcano, IShow show, IHutch hutch, IArena arena) : IDayCycle
 {
     /// <inheritdoc />
     public void Advance(ISimContext context, bool exhausted)
@@ -25,6 +25,8 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
         GameState state = context.State;
         WorldFacts world = state.World;
         MapState farm = state.Maps["settlement"];
+        // Before the day turns, so that the pot counts against today's purse.
+        arena.Close(context);
         festivals.Conclude(context);
         show.Judge(context);
         // Tomorrow's courses are laid anew.
@@ -155,7 +157,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
         state.Critters.Clear();
         state.Netted.Clear();
         state.Arrows.Clear();
-        // A full pack leaves things lying: only the newest are kept and the dungeons are lost, but hats are only given once.
+        // A full pack leaves things lying: only the newest are kept and the dungeons are lost, but hats and the arena's standard are only given once.
         Cell doorstep = state.Maps["settlement"].Places["door_player"];
 
         foreach (DropState hat in state.Drops.Where(drop => !context.Catalog.Items[drop.Item].Stacks && drop.Map.IsUnderground))
@@ -164,7 +166,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
         }
 
         state.Drops.RemoveAll(drop => drop.Map.IsUnderground);
-        HashSet<DropState> stale = [.. state.Drops.Where(drop => context.Catalog.Items[drop.Item].Stacks).SkipLast(60)];
+        HashSet<DropState> stale = [.. state.Drops.Where(drop => context.Catalog.Items[drop.Item].Stacks && drop.Item != "champion_standard").SkipLast(60)];
         state.Drops.RemoveAll(stale.Contains);
 
         foreach (string floor in state.Maps.Keys.Where(id => id.IsUnderground).ToList())

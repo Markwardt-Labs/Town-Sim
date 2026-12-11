@@ -48,6 +48,19 @@ internal sealed class ContentIntegrityTests(Node testScene) : TestClass(testScen
         catalog.Recipes.Select(recipe => recipe.Output).ShouldBeUnique();
     }
 
+    /// <summary>Whatever a villager is said to care about can be given to them.</summary>
+    [Test]
+    public void EveryTasteCanBeGiven()
+    {
+        foreach (VillagerInfo villager in catalog.Villagers)
+        {
+            foreach (string item in (string[])[.. villager.Loved, .. villager.Liked, .. villager.Disliked])
+            {
+                catalog.Items[item].IsGift.ShouldBeTrue($"{villager.Id} cannot be given {item}");
+            }
+        }
+    }
+
     /// <summary>Each villager has a real birthday and three presents of items that exist.</summary>
     [Test]
     public void PresentsAndBirthdaysAreReal()
@@ -64,7 +77,7 @@ internal sealed class ContentIntegrityTests(Node testScene) : TestClass(testScen
     [Test]
     public void AchievementsCountKeptTotals()
     {
-        string[] kept = ["harvest", "fish", "forage", "slain", "slain_wyrm", "depth", "artisan", "animal_goods", "fruit", "requests", "sold", "giant", "geodes", "pet_days", "bugs", "insect_kinds", "offerings", "errands", "treasures", "scenes", "pages", "fish_kinds", "orders", "cleared_floors", "festivals", "masteries", "expeditions", "meals", "hoards", "slain_barrow_king", "cups", "bottles", "companions", "stand_sales", "wishes", "keepsakes", "enchants", "golds", "show_golds", "slime_kinds", "slain_yeti", "hybrids", "pearls", "slain_shark", "quenched", "slain_salamander", "brewed", "brews_found"];
+        string[] kept = ["harvest", "fish", "forage", "slain", "slain_wyrm", "depth", "artisan", "animal_goods", "fruit", "requests", "sold", "giant", "geodes", "pet_days", "bugs", "insect_kinds", "offerings", "errands", "treasures", "scenes", "pages", "fish_kinds", "orders", "cleared_floors", "festivals", "masteries", "expeditions", "meals", "hoards", "slain_barrow_king", "cups", "bottles", "companions", "stand_sales", "wishes", "keepsakes", "enchants", "golds", "show_golds", "books", "slime_kinds", "slain_yeti", "hybrids", "pearls", "slain_shark", "quenched", "slain_salamander", "brewed", "brews_found", "arena_best"];
 
         catalog.Achievements.Select(goal => goal.Id).ShouldBeUnique();
         catalog.Achievements.ShouldAllBe(goal => goal.Goal > 0 && goal.Reward > 0);

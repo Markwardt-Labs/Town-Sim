@@ -211,8 +211,11 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         hint.Text = prompt;
         // The prompt would peek out from behind what is being typed.
         hint.Visible = !chat.Visible;
-        clock.Visible = self.Dash is not null;
-        clock.Text = self.Dash is { } run ? $"{(run.Next == run.Flags.Count - 1 ? "Back to the post" : $"Flag {run.Next + 1} of {run.Flags.Count - 1}")}   {self.DashSeconds:0.0}s   Gold {run.Gold:0.0}s" : "";
+        string timing = self.Dash is { } run ? $"{(run.Next == run.Flags.Count - 1 ? "Back to the post" : $"Flag {run.Next + 1} of {run.Flags.Count - 1}")}   {self.DashSeconds:0.0}s   Gold {run.Gold:0.0}s"
+            : self.Map == "arena" ? Bout(state)
+            : "";
+        clock.Visible = timing.Length > 0;
+        clock.Text = timing;
 
         if (goalSeconds <= 0)
         {
@@ -221,6 +224,27 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
             goals.Text = string.Join('\n', services.Settlement.Goals(reading).Take(3).Select(goal => "- " + goal));
             goals.Visible = !state.Maps[self.Map].IsIndoors;
         }
+    }
+
+    // Where the bout stands, and what of it is still at risk.
+    private string Bout(GameState state)
+    {
+        ArenaState bout = state.Arena;
+
+        if (!bout.Running)
+        {
+            return state.World.Total("arena_best") is > 0 and int best ? $"Best wave {best}" : "Strike the gong to begin";
+        }
+
+        if (!bout.Fighting)
+        {
+            return $"Wave {bout.Wave + 1} in {MathF.Ceiling(bout.Countdown):0}s   Pot {bout.Pot}g";
+        }
+
+        string great = state.Enemies.FirstOrDefault(enemy => enemy.Id == bout.Champion) is { } champion
+            ? $"   {services.Catalog.Enemies[champion.Kind].Name} {Math.Max(1, champion.Health * 100 / Math.Max(1, bout.ChampionHealth))}%"
+            : "";
+        return $"Wave {bout.Wave}   Foes {state.Enemies.Count(enemy => enemy.Map == "arena")}   Pot {bout.Pot}g at stake{great}";
     }
 
     private Label Outlined(Label label)

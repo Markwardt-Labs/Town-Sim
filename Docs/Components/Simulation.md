@@ -42,6 +42,8 @@ Enemy health grows by half for each additional connected player, fixed when the 
 
 A broken rock gives the same through `Quarry` whether a pickaxe or a bomb broke it, and `Quarry` also cracks geodes. A blast touches only rock, ore, weeds and bushes among map objects, so it cannot undo what players built or planted.
 
+`Arena` runs the warden's bouts from `GameState.Arena`: a breather counting down, then a wave that is won when no enemy is left on its map, and over when nobody connected is standing on it. Between waves every way of ending pays the pot; mid-wave only the day turn does. Falling there is answered by `CarryOut` instead of the usual fee, and loading a save settles whatever bout it was in. Wave enemies are stronger by their own `Fierce` and health, ignore the usual notice distance and yield nothing when felled (`Combat.Defeat` returns early), so they cannot be farmed. What can be had is bounded by the day's purse, kept in the saved state rather than per character, with combat practice paid only until as much again has been won, kept or not (so losing a pot on purpose earns no endless practice), and by the rewards being worth no money and given once.
+
 ## Traps
 
 A barrow trap keeps no state. What it is doing follows from the clock and its tile (`CellExtensions.TrapPhaseAt`), so the host hurts by it and every screen draws it alike with nothing sent, and it holds still when the clock does. The Barrow King, like a wyrm, is dated in the world totals when felled.
@@ -157,6 +159,10 @@ The deeds are listed in the catalog and tested every step like achievements, but
 ## Achievements
 
 Each is a goal on one of the world's running totals. Every step checks them, so the rules that count a total need not know which achievements watch it.
+
+## Lost books
+
+`Library.Seek` is called by whatever rule does a kind of work, and counts it on a running total until the book it leads to is found. The count wanted is worked out from the world's seed rather than rolled, so finding a book is certain and seeking one never shifts the chance that other rules draw. Found books live in `WorldFacts.Books`; rules ask it directly, and the few effects that change a character's limits or pace go through `Skills.Refit`, for every character at the moment of finding.
 
 ## The sky
 

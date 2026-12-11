@@ -21,6 +21,9 @@ internal sealed class EnemyState
     /// <summary>Gets or sets the health.</summary>
     public int Health { get; set; }
 
+    /// <summary>Gets or sets how much harder than usual it hits, in hundredths; none outside the arena.</summary>
+    public int Fierce { get; set; }
+
     /// <summary>Gets or sets the seconds it is still flinching.</summary>
     public float Hurt { get; set; }
 

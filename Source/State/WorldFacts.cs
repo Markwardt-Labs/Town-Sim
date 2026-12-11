@@ -205,6 +205,9 @@ internal sealed class WorldFacts
     /// <summary>Gets or sets what stood on show when the Valley Show last judged.</summary>
     public List<string> Shown { get; set; } = [];
 
+    /// <summary>Gets or sets the lost books found for the settlement's library.</summary>
+    public HashSet<string> Books { get; set; } = [];
+
     /// <summary>Gets today's festival when it is one the calendar holds, rather than one the storyteller declared.</summary>
     [JsonIgnore]
     public string? Holiday => Festival.Length > 0 && Festival == Season.FestivalOn(DayOfSeason) ? Festival : null;

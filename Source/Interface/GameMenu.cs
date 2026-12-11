@@ -251,7 +251,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         now.AppendJoin(',', world.Wares.Select(ware => ware.Item)).Append('|');
         now.AppendJoin(',', self.Practice.Values.Select((_, index) => self.Level(self.Practice.Keys.ElementAt(index))));
         now.Append('|').Append(self.Petals.Count).Append('|').AppendJoin(',', self.Perks).Append('|').Append(world.Insects.Count).Append('|').Append(world.Boons.Count);
-        now.Append('|').Append(self.Hat).Append('|').Append(self.Errands.Count);
+        now.Append('|').Append(self.Hat).Append('|').Append(self.Errands.Count).Append('|').Append(state.World.Books.Count);
         now.Append('|').Append(self.Tackle).Append('|').Append(self.Look).Append('|').Append(world.FloorStyle).Append(world.WallStyle).Append('|').Append(self.Map == "home").Append('|').Append(world.Children.Count).Append('|').Append(world.Pages);
         now.Append('|').Append(self.Boots).Append('|').Append(world.Fish.Count).Append('|').Append(world.Order?.Id).Append(world.Order?.Given);
         now.Append('|').Append(world.Expedition?.Route).Append('|').Append(world.Bottles).Append('|').Append(world.LostBy).Append(world.LostFound).Append('|').AppendJoin(',', self.Enchants.Values);
@@ -298,6 +298,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             now.Append('|').Append(world.Journal.LastOrDefault()).Append('|').AppendJoin(',', state.Villagers.Values.Select(other => other.Partner));
             now.Append('|').AppendJoin(',', services.Catalog.Achievements.Select(goal => world.Total(goal.Total)));
             now.Append('|').AppendJoin(',', services.Catalog.Hunts.Select(hunt => world.Total("slain_" + hunt.Enemy)));
+            now.Append('|').Append(state.Arena.PaidDay).Append(':').Append(state.Arena.Paid).Append(':').Append(world.Total("arena_best"));
             now.Append('|').Append(world.Brews.Count);
             now.Append('|').Append(world.SlimeColours.Count).Append(world.Total("slime_feed")).AppendJoin(',', state.Slimes.Select(slime => slime.Colour));
         }
@@ -596,6 +597,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         Founders(page, state);
         Messages(page, state);
         Ledger(page, state);
+        LostBooks(page, state);
         FieldGuide(page, state);
         Flowers(page, state);
         Slimes(page, state, self);
@@ -731,6 +733,18 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
     private string Parts(BrewInfo brew)
         => string.Join(" + ", brew.Ingredients.Select(item => services.Catalog.Items[item].Name));
+
+    // What has been found, and where the rest are said to lie.
+    private void LostBooks(VBoxContainer page, GameState state)
+    {
+        Note(page, $"Library {services.Catalog.Books.Count(book => state.World.Books.Contains(book.Id))}/{services.Catalog.Books.Count}", 8, new Color(1, 0.82f, 0.45f));
+
+        foreach (BookInfo book in services.Catalog.Books)
+        {
+            bool found = state.World.Books.Contains(book.Id);
+            Entry(page, found ? "icon_book" : "icon_book_lost", found ? $"{book.Title}: {book.Effect}" : $"???: {book.Hint}");
+        }
+    }
 
     private void BrewBook(VBoxContainer page, GameState state, PlayerState self)
     {
@@ -911,6 +925,13 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
     private void Ledger(VBoxContainer page, GameState state)
     {
+        if (state.World.Total("arena_best") is > 0 and int best)
+        {
+            int paid = state.Arena.PaidDay == state.World.Day ? state.Arena.Paid : 0;
+            Note(page, $"Warden's Arena: best wave {best}", 8, new Color(1, 0.82f, 0.45f));
+            Note(page, $"Held by {state.Arena.Champions}. Sable has paid {paid}g of her purse today.");
+        }
+
         Note(page, $"Wardens' tallies {state.World.Hunted.Count}/{services.Catalog.Hunts.Count}", 8, new Color(1, 0.82f, 0.45f));
         Note(page, "Everyone's kills count, and a present comes by mail when a tally is full.");
 

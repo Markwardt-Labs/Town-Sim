@@ -246,6 +246,25 @@ Bombs (made from Bram's recipe, or bought from him) are set down by using one, o
 
 Until a warden lives in the settlement, slimes creep in after 20:00 from the second day.
 
+## The warden's arena
+
+Once Sable lives here, the gate by the forest road lets you onto her sand. The way back out is at the bottom.
+
+- **Strike the gong** to start a bout. Waves come out of the gates, each harder than the last and bigger the more of you there are, and every fifth is led by a champion. A wave won gives everyone still standing a little health back, and 20 seconds to breathe; the gong calls the next one early.
+- **The pot** grows with each wave won (40g, 60g, 80g and so on, more for a champion's). Open the strongbox between waves to pay it into the shared money and end the bout. It is at risk only while a wave is on: **if nobody is left standing mid-wave, the whole pot is lost**.
+- **Being knocked down costs nothing here.** A friend can help you up; otherwise Sable's lads carry you out to the gate after the usual 25 seconds, or at once if everyone is down, with half your health and no fee.
+- If the last farmer walks out or disconnects between waves, the pot is paid. Mid-wave that counts as falling: the pot survives only while someone fights on. A day that ends during a bout pays it, mid-wave or not, and a saved game loads with the bout over, paid only if it was saved between waves.
+- Sable's purse holds **1500g a day** for the whole settlement. Once it is spent, bouts are for the record and give no money or combat practice. Practice also stops once 1500g of prizes has been won in a day, taken or lost. No bout starts after midnight.
+- Her beasts leave no drops and count toward no tally or bounty, they cannot be jarred, and nothing can be placed on the sand.
+
+| Reached | Reward |
+| --- | --- |
+| Wave 5 | Champion's helm, once for each farmer there |
+| Wave 10 | Champion's standard to set down, one for the settlement |
+| Wave 15 | Warden's gladius, a wide, quick blade that costs no energy, once for each farmer there |
+
+The journal keeps the best wave and who reached it. Winning wave 5, and wave 12, are achievements.
+
 ## The Sunken Barrow
 
 Once the buried caravan road is open and Cassius lives here, Cassius can unseal a doorway in the northeast of the Dunes (1200g, 2 amethysts, 2 topazes and an ancient coin). Walk up into it to go down.
@@ -290,7 +309,7 @@ The journal keeps count of monsters seen off, by anyone. A full tally brings a p
 
 ## Waystones
 
-Cassius teaches how to carve a waystone at a workbench (30 stone, 2 iron bars, 1 amethyst). Stand one anywhere outside the mine, the barrow, the sea and the volcano, indoors too, and a second somewhere else: interact with either to step to the other, or to any further one you have raised. They are shared by everyone, and the axe or pickaxe takes one up again.
+Cassius teaches how to carve a waystone at a workbench (30 stone, 2 iron bars, 1 amethyst). Stand one anywhere outside the mine, the barrow, the sea, the volcano and the arena, indoors too, and a second somewhere else: interact with either to step to the other, or to any further one you have raised. They are shared by everyone, and the axe or pickaxe takes one up again.
 
 ## Treasure maps
 
@@ -386,7 +405,7 @@ A villager is noticed on the first morning after their condition is met and move
 | Rowan, carpenter | Fall 6 | 20 wood has been chopped | Building projects, the broken bridge and the fallen log, bench and bird bath recipes, wood, stone, fences and furniture |
 | Marigold, seed merchant | Spring 8 | 4 crops have been harvested | Seeds, saplings, fertilizer, bouquets, the bug net, potted ferns, the greenhouse, recipes for compost bins, flower pots, flower beds, sprinklers, scarecrows and the farm stand |
 | Bram, blacksmith | Winter 3 | Rowan lives here and 40 stone has been mined | Tool upgrades, gem settings, furnace, bar, bomb, ring and lamp post recipes, the rockslide and the icefall, coal, ore, torches, bombs and the war hammer |
-| Sable, warden | Fall 21 | The forest is open (fallen log cleared) | Swords, the spear, the bow and arrows, potions and bread, no more slimes at night |
+| Sable, warden | Fall 21 | The forest is open (fallen log cleared) | Swords, the spear, the bow and arrows, potions and bread, the warden's arena, no more slimes at night |
 | Finn, fisher | Summer 5 | The broken bridge is repaired | Bait, easier fishing, crab pots, aquariums, the fish smoker and fish pond, chowder, fish taco and sushi, the causeway and the sailboat |
 | Elowen, herbalist | Spring 22 | The forest is open and 8 wild things have been foraged | Potion, mushroom log and linen boot recipes, potions, the sunken boardwalk, sometimes double forage |
 | Juniper, innkeeper | Summer 19 | Four villagers live here and the well is built | Meal (caviar toast among them) and garden gnome recipes, hot meals, party hats, lantern pendants, easels and pianos, shop at the tavern door |
@@ -402,7 +421,7 @@ A villager is noticed on the first morning after their condition is met and move
 
 At 2 and at 7 hearts a villager has something to tell you that they only tell friends, the next time you talk. Of the two answers offered, one means more to them than the other; typing something else just carries on the talk. The journal counts what each has told you.
 
-Talk to a villager to chat, ask what they need, or type anything. **Browse wares** opens their shop. Some goods appear only in a village or town. You can walk into a villager's home before 21:00, or at any hour once they are a close friend.
+Talk to a villager to chat, ask what they need, or type anything. **Browse wares** opens their shop. Some goods appear only once the settlement has grown. You can walk into a villager's home before 21:00, or at any hour once they are a close friend.
 
 ## Songs
 
@@ -573,7 +592,7 @@ Every seventh day (the 7th, 14th, 21st and 28th of a season) a judge scores the 
 
 ## Timed runs
 
-Craft a starting post at a workbench and set it down anywhere outdoors but the volcano. Interact with it to take on the day's course: five flags to touch in turn, then back to the post. The clock starts with your first step. The next flag stands bright with the one after it faint, an arrow points the way, and the bottom of the screen shows the flag, your time and the time that wins gold.
+Craft a starting post at a workbench and set it down anywhere outdoors but the volcano and the arena. Interact with it to take on the day's course: five flags to touch in turn, then back to the post. The clock starts with your first step. The next flag stands bright with the one after it faint, an arrow points the way, and the bottom of the screen shows the flag, your time and the time that wins gold.
 
 - Everyone running from the same post that day runs the same course, and the day's best time and its holder are shown at the start, runs and rides ranked apart. Each post has its own course, laid again the next day.
 - On foot or on horseback, each with its own medal times. Changing between the two ends the run, as do touching the post again, picking the post up, leaving the map (by any shortcut too), being knocked down, going to bed or taking far too long.
@@ -647,9 +666,28 @@ Once Samira lives here, talk to them and choose **Trade runs** to send the wagon
 | Salt road | 4 honey, 3 cheese | 1700g | 3 | Silk rug, desert rose, carved screen |
 | Far cities | 3 cloth, 1 truffle oil, 3 wine grapes | 4800g | 5 | Carved screen, diamond, brass lamp |
 
+## Lost books
+
+Twelve books of the valley's old library are scattered through its work, and each one found helps every player from then on, without being carried or read. Each turns up after enough of its own kind of work by anyone, a number that differs from world to world but never runs on bad luck. The journal lists the library, with what each found book does and a hint for where the rest lie.
+
+| Book | Turns up while | Found, it gives |
+| --- | --- | --- |
+| The Woodsman's Almanac | felling trees | 2 more wood from every tree |
+| Notes from the Quarry | breaking rocks | now and then (1 in 4) one more stone |
+| The Field Surgeon | mining ore | 10 more health |
+| The Patient Angler | landing fish | fish bite a tenth sooner |
+| A Hedgerow Guide | picking wild things | one time in ten, twice as much |
+| The Careful Bestiary | felling monsters | a twentieth less harm from monsters |
+| The Farmer's Calendar | harvesting crops | one harvest in twenty comes up double |
+| Cookery for One | eating meals | food restores a tenth more |
+| The Walker's Atlas | digging buried spots | walking a little quicker |
+| On Sleeping Well | opening treasure chests | 15 more energy |
+| The Keeper's Handbook | gathering animal goods | one time in ten, twice as much |
+| The Tinker's Manual | taking goods from machines | one time in ten, one more (never from a fish pond) |
+
 ## Achievements
 
-The settlement has 53 achievements for harvests, fishing, foraging, monsters, mine depth, the cave wyrm, yetis, reef sharks, sea pearls, gem settings, the Barrow King, farm stand sales, machine goods, animal goods, fruit, requests, sales, giant crops, geodes, petting, insects, winning the Anglers' Cup, every message in a bottle, the shrine, errands, sunken chests, secrets heard, the founders' journal, every kind of fish, settlement orders, crawling floors cleared, festivals, skill mastery, cooking, trade runs, wishes, lost property returned, days spent with neighbors, cross-bred flowers, buried treasure, gold medals at starting posts, lava quenched, lava salamanders felled, good brews bottled, filling the brew book, gold rosettes at the Valley Show and colours of slime raised. Each pays 300g to 5000g once. The journal lists them with their progress.
+The settlement has 56 achievements for harvests, fishing, foraging, monsters, mine depth, the cave wyrm, yetis, reef sharks, sea pearls, gem settings, the Barrow King, farm stand sales, machine goods, animal goods, fruit, requests, sales, giant crops, geodes, petting, insects, winning the Anglers' Cup, every message in a bottle, the shrine, errands, sunken chests, secrets heard, the founders' journal, every kind of fish, settlement orders, crawling floors cleared, festivals, skill mastery, cooking, trade runs, wishes, lost property returned, days spent with neighbors, cross-bred flowers, buried treasure, gold medals at starting posts, lava quenched, lava salamanders felled, good brews bottled, filling the brew book, finding every lost book, gold rosettes at the Valley Show, colours of slime raised and waves won in the arena. Each pays 300g to 5000g once. The journal lists them with their progress.
 
 ## Festivals
 

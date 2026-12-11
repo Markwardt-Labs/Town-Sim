@@ -53,7 +53,7 @@ internal interface ISimulation
     internal sealed class Factory(ICatalog catalog, IMapGenerator generator, IMovement movement, IActions actions, ICombat combat, IFishing fishing,
         ISettlement settlement, ISocial social, IEconomy economy, IVillagerLife villagers, IDayCycle days,
         IRanch ranch, IMuseum museum, IFestivals festivals, IWorldUpgrade upgrade, IBombs bombs, IAchievements achievements, IPets pets,
-        ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands, IOrders orders, IExpeditions expeditions, IWaystones waystones, INeighbors neighbors, ISunpetals sunpetals, ISky sky, ICompanions companions, IFarmStand stand, ISongs songs, IKeepsakes keepsakes, IDiving diving, IDash dash, IVolcano volcano, IDisplays displays, IAlchemy alchemy, IHutch hutch) : IFactory
+        ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands, IOrders orders, IExpeditions expeditions, IWaystones waystones, INeighbors neighbors, ISunpetals sunpetals, ISky sky, ICompanions companions, IFarmStand stand, ISongs songs, IKeepsakes keepsakes, IDiving diving, IDash dash, IVolcano volcano, IDisplays displays, IAlchemy alchemy, IHutch hutch, IArena arena) : IFactory
     {
         /// <inheritdoc />
         public GameState NewWorld(int seed)
@@ -64,7 +64,7 @@ internal interface ISimulation
             state.World.Count("thinned");
             state.World.Count("crowns_noted");
 
-            foreach (MapState map in (MapState[])[generator.Settlement(seed), generator.Forest(seed), generator.River(seed), generator.Ruins(seed), generator.Coast(seed), generator.Highlands(seed), generator.Marsh(seed), generator.Dunes(seed), generator.Isle(seed), generator.Frostpeak(seed), generator.Reef(seed), generator.Volcano(seed)])
+            foreach (MapState map in (MapState[])[generator.Settlement(seed), generator.Forest(seed), generator.River(seed), generator.Ruins(seed), generator.Coast(seed), generator.Highlands(seed), generator.Marsh(seed), generator.Dunes(seed), generator.Isle(seed), generator.Frostpeak(seed), generator.Reef(seed), generator.Volcano(seed), generator.Arena()])
             {
                 state.Maps[map.Id] = map;
             }
@@ -119,12 +119,14 @@ internal interface ISimulation
                 }
             }
 
+            arena.Restore(context);
+
             if (state.Villagers.Values.All(villager => villager.Schedule.Count == 0))
             {
                 villagers.Plan(context);
             }
 
-            return new Simulation(context, movement, actions, combat, fishing, settlement, social, economy, villagers, days, ranch, museum, festivals, bombs, achievements, pets, critters, archery, shrine, skills, errands, orders, expeditions, waystones, neighbors, sunpetals, sky, companions, stand, songs, keepsakes, diving, dash, displays, alchemy, hutch);
+            return new Simulation(context, movement, actions, combat, fishing, settlement, social, economy, villagers, days, ranch, museum, festivals, bombs, achievements, pets, critters, archery, shrine, skills, errands, orders, expeditions, waystones, neighbors, sunpetals, sky, companions, stand, songs, keepsakes, diving, dash, displays, alchemy, hutch, arena);
         }
     }
 }
@@ -133,7 +135,7 @@ internal interface ISimulation
 internal sealed class Simulation(ISimContext context, IMovement movement, IActions actions, ICombat combat, IFishing fishing,
     ISettlement settlement, ISocial social, IEconomy economy, IVillagerLife villagers, IDayCycle days,
     IRanch ranch, IMuseum museum, IFestivals festivals, IBombs bombs, IAchievements achievements, IPets pets,
-    ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands, IOrders orders, IExpeditions expeditions, IWaystones waystones, INeighbors neighbors, ISunpetals sunpetals, ISky sky, ICompanions companions, IFarmStand stand, ISongs songs, IKeepsakes keepsakes, IDiving diving, IDash dash, IDisplays displays, IAlchemy alchemy, IHutch hutch) : ISimulation
+    ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands, IOrders orders, IExpeditions expeditions, IWaystones waystones, INeighbors neighbors, ISunpetals sunpetals, ISky sky, ICompanions companions, IFarmStand stand, ISongs songs, IKeepsakes keepsakes, IDiving diving, IDash dash, IDisplays displays, IAlchemy alchemy, IHutch hutch, IArena arena) : ISimulation
 {
     private readonly Dictionary<string, (float X, float Y)> headings = [];
     private readonly HashSet<string> knocked = [];
@@ -235,6 +237,8 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             {
                 leaving.Activity = PlayerActivity.Idle;
             }
+
+            arena.Withdraw(context, leaving);
 
             context.Toast(null, $"{leaving.Name} left.");
         }
@@ -497,6 +501,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             Soak(players, seconds);
             diving.Update(context, seconds);
             alchemy.Update(context);
+            arena.Update(context, seconds);
         }
 
         achievements.Check(context);
@@ -514,7 +519,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
         if (allAsleep || context.State.Minutes >= 1560)
         {
             // Going to bed does not get a fallen friend out of the cost of their care.
-            foreach (PlayerState fallen in allAsleep ? players.Where(player => player.Activity == PlayerActivity.Downed) : [])
+            foreach (PlayerState fallen in allAsleep ? players.Where(player => player.Activity == PlayerActivity.Downed && player.Map != "arena") : [])
             {
                 Charge(fallen);
             }
@@ -717,6 +722,13 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
 
                 if (player.ActivitySeconds <= 0 || allDowned)
                 {
+                    // Being knocked down in the arena costs nothing.
+                    if (player.Map == "arena")
+                    {
+                        arena.CarryOut(context, player);
+                        return;
+                    }
+
                     Charge(player);
                     player.Activity = PlayerActivity.Idle;
                     player.Health = player.MaxHealth / 2;
