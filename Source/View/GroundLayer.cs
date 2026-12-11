@@ -58,8 +58,8 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
                 int hash = (((x * 73856093) ^ (y * 19349663)) & 0x7fffffff) % 100;
                 string tile = ground switch
                 {
-                    // No snow falls on the oasis.
-                    Ground.Grass when season == Season.Winter && !map.IsIndoors && map.Id != "dunes" => "snow" + (hash % 2),
+                    // No snow falls on the oasis or the island.
+                    Ground.Grass when season == Season.Winter && !map.IsIndoors && map.Id is not ("dunes" or "isle") => "snow" + (hash % 2),
                     Ground.Grass => hash < 3 && season != Season.Fall ? "grass_flowers" : "grass" + (hash % 4),
                     Ground.Dirt => "dirt",
                     Ground.Path => "path",
@@ -81,7 +81,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
 
                 if (tile.Length > 0)
                 {
-                    Tile(tile, cell, ground == Ground.Grass && season != Season.Winter && map.Id != "dunes" ? grass : Colors.White);
+                    Tile(tile, cell, ground == Ground.Grass && season != Season.Winter && map.Id is not ("dunes" or "isle") ? grass : Colors.White);
                 }
 
                 if (ground == Ground.Water)

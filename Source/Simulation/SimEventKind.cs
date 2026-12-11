@@ -44,4 +44,7 @@ internal enum SimEventKind
 
     /// <summary>A gesture over a player's head: Text is the player and Value which gesture.</summary>
     Emote,
+
+    /// <summary>Choose where the waystone at (X, Y) leads.</summary>
+    OpenWaystone,
 }

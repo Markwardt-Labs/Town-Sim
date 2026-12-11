@@ -79,6 +79,27 @@ internal sealed class SharedTownTests(Node testScene) : TestClass(testScene)
         game.State.Players["ada"].Key.ShouldNotBeNull();
     }
 
+    /// <summary>A neighbor's room thrown away for a bigger one leaves no phantom waystone behind for a joined player.</summary>
+    [Test]
+    public void ARoomThrownAwayIsGoneForClientsToo()
+    {
+        game.Arrive("rowan", "marigold");
+        game.World.Day += 2;
+        ClientSession client = Join("bo-key");
+        MapState room = game.Services.Actions.Map(game.Context, "house_rowan");
+        room.Objects[room.Index(new Cell(4, 4))] = new MapObject { Kind = ObjectKind.Placed, Item = "waystone", Health = 1 };
+        game.Context.Touch(room);
+        Pump();
+        client.State!.Waystones().ShouldHaveSingleItem().Map.ShouldBe("house_rowan");
+
+        game.World.HomeTier = 1;
+        game.Services.Settlement.Grow(game.Context);
+        Pump();
+
+        client.State!.Maps.ShouldNotContainKey("house_rowan");
+        client.State!.Waystones().ShouldHaveSingleItem().Map.ShouldBe("settlement");
+    }
+
     private ClientSession Join(string key)
     {
         ClientSession client = new(network.Connect(), game.Services.Wire, game.Services.Movement, "Bo", key);

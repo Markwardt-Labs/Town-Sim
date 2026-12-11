@@ -15,6 +15,7 @@ The identifier is the lower-cased name, cut to 16 characters. A saved character 
 | Whole maps | Marked as changed as a whole | Reliable |
 | Changed tiles | Marked, and the map was not sent whole | Reliable |
 | World facts, players, villagers | Every 0.1s, or at once with an event other than a sound or effect, and only those that differ from what was last sent | Reliable |
+| A thrown-away map's name | A map marked as changed no longer exists (a neighbor's room outgrown), after the players who were moved out of it | Reliable |
 | Events | Each step, to the players they concern | Reliable |
 | Snapshot of positions, activity, riding, health, energy, enemies, farm animals, pets, insects, arrows, lit bombs and drops | Every 0.05s | Unreliable, ordered |
 

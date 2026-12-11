@@ -32,7 +32,7 @@ internal sealed class ArtTests(Node testScene) : TestClass(testScene)
     [Test]
     public void EveryObjectHasAPicture()
     {
-        List<MapState> maps = [services.Generator.Settlement(1), services.Generator.Forest(1), services.Generator.River(1), services.Generator.Ruins(1), services.Generator.Dunes(1)];
+        List<MapState> maps = [services.Generator.Settlement(1), services.Generator.Forest(1), services.Generator.River(1), services.Generator.Ruins(1), services.Generator.Dunes(1), services.Generator.Isle(1)];
         maps.AddRange(Enumerable.Range(1, 12).Select(floor => services.Generator.Mine(floor, floor)));
         maps.AddRange(Enumerable.Range(0, 4).SelectMany(tier => (MapState[])[services.Generator.Interior("home", tier, default), services.Generator.Interior("house_finn", tier, default)]));
         IEnumerable<string> onMaps = maps.SelectMany(map => map.Objects.Values)

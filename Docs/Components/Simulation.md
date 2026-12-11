@@ -86,6 +86,12 @@ At most one is open, kept in `WorldFacts.Order` as which it is, how much has com
 
 `WorldFacts.Expedition` holds the one run that is away, as its route and the day it is due. `Expeditions` brings it home at the day turn. The goods are taken when it leaves and the money is fixed by the route, without the market's bonus, so a route's price can be set against what its goods cost.
 
+## Waystones and treasure
+
+Waystones are ordinary placed objects, so there is no list to keep in step: `GameState.Waystones` finds them on the maps, for the menu as for the rules. A journey is checked on the host to start beside one stone and end at another.
+
+A hunted treasure is a map and tile on the player who read the map. `Hoards` picks the tile by flooding from the ways into an area, so it is never behind water, walls or scenery that cannot be removed.
+
 ## Harvest golems
 
 `Farmhands` runs at the day turn after growth, watering and the giant crop roll, so a ripe patch still has its chance to become one. A golem's basket is the same `Contents` a chest has, and is opened and emptied through the chest commands.

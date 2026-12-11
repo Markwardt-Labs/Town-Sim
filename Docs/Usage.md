@@ -57,17 +57,17 @@ The hoe, watering can, axe, pickaxe and war hammer use energy. Restore energy an
 - Patches of disturbed ground outdoors can be dug with the hoe, mostly for relics, otherwise amethyst, topaz, ore or coal.
 - Sell by holding an item at the shipping bin beside your home, which takes the whole stack, or through a villager's shop. Money is shared.
 - Fish by using the rod near water. When something bites, hold the reel button to raise the green bar and release to let it fall, keeping it over the fish until the gauge fills. Bait halves the wait and is used up only when something bites.
-- Landing a fish sometimes brings up a sunken chest too, holding bait, ore, a geode, gems, bombs, an old trinket or, rarely, a pirate hat.
+- Landing a fish sometimes brings up a sunken chest too, holding bait, ore, a geode, gems, bombs, an old trinket, a treasure map or, rarely, a pirate hat.
 - Three great fish bite very seldom and fight hard, never two at a time: Old Ironjaw (the river in winter), the Emperor Koi (the marsh in summer) and the Tidewarden (the coast in fall), besides the Moonfin of the ruins. The journal lists where and when every fish bites, naming those anyone has landed.
 - Finn sells tackle, one piece fitted to your rod at a time from the pack: a spinner (600g, fish bite sooner), a cork bobber (800g, fish fight less) or a treasure hook (1500g, sunken chests three times as often). It does not wear out.
 
 ## Wildlife
 
-Birds and rabbits on the farm and in the forest, frogs by the river and marsh, gulls on the coast and lizards in the dry places go about their business and make off when you walk up. Birds roost after dark, and frogs and lizards sleep through winter. They are only to look at.
+Birds and rabbits on the farm and in the forest, frogs by the river and marsh, gulls on the coast, parrots and gulls on Gull Isle and lizards in the dry places go about their business and make off when you walk up. Birds roost after dark, and frogs and lizards sleep through winter. They are only to look at.
 
 ## Insects
 
-Swing a bug net (Marigold sells it) at an insect to catch it. Walking close sends it flying, so swing from a step away. Which of the 16 kinds are out depends on the season, hour and area, and rain or storms keep them away outside the mine. Each area (the whole mine counting as one) gives at most 10 catches a day, and nobody is sold a second net or bow. The journal's field guide shows where and when each is found, naming those you have caught. Netting raises Foraging, and insects can be sold or given as gifts.
+Swing a bug net (Marigold sells it) at an insect to catch it. Walking close sends it flying, so swing from a step away. Which of the 18 kinds are out depends on the season, hour and area, and rain or storms keep them away outside the mine. Each area (the whole mine counting as one) gives at most 10 catches a day, and nobody is sold a second net or bow. The journal's field guide shows where and when each is found, naming those you have caught. Netting raises Foraging, and insects can be sold or given as gifts.
 
 ## Animals, machines and fruit trees
 
@@ -194,6 +194,15 @@ The journal keeps count of monsters seen off, by anyone. A full tally brings a p
 | Bog toad | 20 | Frog hat |
 | Scorpion | 20 | Ruby ring |
 | Sand serpent | 20 | Diamond ring |
+| Cheeky monkey | 20 | Black pearl |
+
+## Waystones
+
+Cassius teaches how to carve a waystone at a workbench (30 stone, 2 iron bars, 1 amethyst). Stand one anywhere outside the mine, indoors too, and a second somewhere else: interact with either to step to the other, or to any further one you have raised. They are shared by everyone, and the axe or pickaxe takes one up again.
+
+## Treasure maps
+
+Digging disturbed ground or hauling up a sunken chest sometimes brings up a treasure map. Use it to mark a spot somewhere you can reach outside the settlement. The map page (M) of that area shows an X, as does the ground itself, and the hoe raises the treasure: 400g to 1200g for the shared purse and a valuable. Each player follows one at a time, and anyone may do the digging.
 
 ## Packs and chests
 
@@ -201,7 +210,7 @@ The journal keeps count of monsters seen off, by anyone. A full tally brings a p
 
 ## Crafting and upgrades
 
-Press R to craft. Bread, salad, other food and potions need a campfire or fireplace nearby (one stands beside your tent). Metal bars need a furnace nearby, and the bench, sprinkler, scarecrow, furnace, machines, great sprinkler, auto petter, rings and decorations (flower pot, flower bed, hay bale, garden gnome, lamp post, bird bath, signpost) need a workbench. Villagers teach further recipes. A lamp post lights up at night.
+Press R to craft, with **x5** to make up to five batches at once. Bread, salad, other food and potions need a campfire or fireplace nearby (one stands beside your tent). Metal bars need a furnace nearby, and the bench, sprinkler, scarecrow, furnace, machines, great sprinkler, auto petter, rings and decorations (flower pot, flower bed, hay bale, garden gnome, lamp post, bird bath, signpost) need a workbench. Villagers teach further recipes. A lamp post lights up at night.
 
 There are 12 pieces of furniture to buy from villagers and place indoors or out: armchair, dining table, bookshelf, floor lamp, red rug, potted fern, painting on an easel, grandfather clock, piano, aquarium, globe and banner. The floor lamp lights up at night and the rug can be walked over. Trade runs bring home three rarer pieces: a silk rug, a brass lamp and a carved screen.
 
@@ -255,7 +264,7 @@ A villager is noticed on the first morning after their condition is met and move
 | Marigold, seed merchant | Spring 8 | 4 crops have been harvested | Seeds, saplings, fertilizer, bouquets, the bug net, potted ferns, the greenhouse, recipes for compost bins, flower pots, flower beds, sprinklers and scarecrows |
 | Bram, blacksmith | Winter 3 | Rowan lives here and 40 stone has been mined | Tool upgrades, furnace, bar, bomb, ring and lamp post recipes, the rockslide, coal, ore, torches, bombs and the war hammer |
 | Sable, warden | Fall 21 | The forest is open (fallen log cleared) | Swords, the spear, the bow and arrows, potions and bread, no more slimes at night |
-| Finn, fisher | Summer 5 | The broken bridge is repaired | Bait, easier fishing, crab pots, aquariums, the fish smoker and fish pond, chowder, fish taco and sushi, the causeway |
+| Finn, fisher | Summer 5 | The broken bridge is repaired | Bait, easier fishing, crab pots, aquariums, the fish smoker and fish pond, chowder, fish taco and sushi, the causeway and the sailboat |
 | Elowen, herbalist | Spring 22 | The forest is open and 8 wild things have been foraged | Potion and mushroom log recipes, potions, the sunken boardwalk, sometimes double forage |
 | Juniper, innkeeper | Summer 19 | Four villagers live here and the well is built | Meal (caviar toast among them) and garden gnome recipes, hot meals, party hats, lantern pendants, easels and pianos, shop at the tavern door |
 | Cassius, scholar | Winter 24 | Floor 5 of the mine has been reached | The thorn ward, the collection, crops sometimes gaining an extra day of growth, lantern pendants, globes |
@@ -287,6 +296,7 @@ Interact with an obstacle once its helper lives in the settlement. Materials com
 | Mountain rockfall | North of the forest | Orrin | 80 stone, 3 iron bars, 500g | The highlands |
 | Sunken boardwalk | South of the forest | Elowen | 60 wood, 30 fiber, 200g | The marsh |
 | Buried caravan road | South end of the coast | Orrin | 100 stone, 5 iron bars, 1500g | The Dunes |
+| Holed sailboat | End of the coast's jetty | Finn | 80 wood, 5 iron bars, 2 cloth, 2000g | Gull Isle |
 
 The golem returns a week after it falls.
 
@@ -295,6 +305,8 @@ The highlands have edelweiss and cloudberries (snow flowers and holly in winter)
 The marsh has reeds to cut for fiber, cattails and bog myrtle, lotus in summer (myrtle and glowcaps in winter), bog toads and marsh mosquitoes, mudfish, koi and snakehead, damselflies and water striders, and a treasure chest.
 
 The Dunes are a desert around a palm-ringed oasis, where it may rain but never snows, with cactus fruit and desert roses, gold and crystal, many places to dig, sand darters, oasis perch and dune eels, scorpions (which leave chitin) and sand serpents (scales), tougher than the monsters of the highlands and marsh, scarabs by day, desert moths in the evening, and a treasure chest. Juniper teaches cactus salad and sunfruit tart. A caravan stall by the road, open at any hour with nobody to wait for, sells sunfruit seeds, energy tonics, health potions, bombs, arrows and bone meal.
+
+Gull Isle is a tropical island reached by the mended sailboat, where no snow falls. Pineapples and bananas lie among the palms, fresh each morning, black pearls now and then wash up (one at a time), and there are plenty of places to dig for buried finds and a treasure chest. Clownfish, parrotfish (spring and summer) and blue marlin (summer to winter) bite only there, cheeky monkeys (which drop tiki charms and bananas) roam it, and blue morphos fly by day and atlas moths in the evening. Hazel teaches banana bread, Juniper the pineapple smoothie and Samira pineapple rice.
 
 ## The forest shrine
 
@@ -361,7 +373,7 @@ Once Samira lives here, talk to them and choose **Trade runs** to send the wagon
 
 ## Achievements
 
-The settlement has 31 achievements for harvests, fishing, foraging, monsters, mine depth, the cave wyrm, machine goods, animal goods, fruit, requests, sales, giant crops, geodes, petting, insects, the shrine, errands, sunken chests, secrets heard, the founders' journal, every kind of fish, settlement orders, crawling floors cleared, festivals, skill mastery and trade runs. Each pays 300g to 5000g once. The journal lists them with their progress.
+The settlement has 32 achievements for harvests, fishing, foraging, monsters, mine depth, the cave wyrm, machine goods, animal goods, fruit, requests, sales, giant crops, geodes, petting, insects, the shrine, errands, sunken chests, secrets heard, the founders' journal, every kind of fish, settlement orders, crawling floors cleared, festivals, skill mastery, trade runs and buried treasure. Each pays 300g to 5000g once. The journal lists them with their progress.
 
 ## Festivals
 
@@ -387,7 +399,7 @@ With two villagers here, the AI may also declare festivals on other days. From 1
 Each player has their own hearts with each villager, from 0 to 10.
 
 - The first talk of the day counts, and more on festival days. When the AI is voicing a villager, your first three answers of the day can also raise or lower regard.
-- Hold an item and interact to give it: one gift a day, two a week, to each villager. Loved gifts count most and disliked ones hurt. The journal lists what each resident loves. Tools, seeds, saplings, placeable things, hay, fertilizer, bait, bombs, arrows and hats are not gifts.
+- Hold an item and interact to give it: one gift a day, two a week, to each villager. Loved gifts count most and disliked ones hurt. The journal lists what each resident loves. Tools, seeds, saplings, placeable things, hats and supplies (hay, fertilizer, bait, bombs, arrows, treasure maps and the like) are not gifts.
 - A gift on a villager's birthday counts three times over (a disliked one too) and does not use up one of the week's two.
 - At 3, 6 and 9 hearts a villager gives you a present, the next time you talk.
 
@@ -460,4 +472,4 @@ Options go after `--` and start a game without the title screen.
 | --- | --- | --- |
 | Folder | `~/.local/share/godot/app_userdata/TownSim` | `%APPDATA%\Godot\app_userdata\TownSim` |
 
-A settlement saved by an earlier version gains the newer villagers, areas (the highlands, the marsh and the Dunes among them) and the forest shrine when continued. `saves/` holds one `.json` per settlement, `settings.json` the title screen choices and the secret that marks your characters as yours, and `ai/` the AI's conversations. A settings file that cannot be read is set aside as `settings.json.damaged` and defaults are used. Delete a save by deleting its file. To keep your characters on another computer or after reinstalling, copy `settings.json` along with the saves.
+A settlement saved by an earlier version gains the newer villagers, areas (the highlands, the marsh, the Dunes and Gull Isle among them) and the forest shrine when continued. `saves/` holds one `.json` per settlement, `settings.json` the title screen choices and the secret that marks your characters as yours, and `ai/` the AI's conversations. A settings file that cannot be read is set aside as `settings.json.damaged` and defaults are used. Delete a save by deleting its file. To keep your characters on another computer or after reinstalling, copy `settings.json` along with the saves.

@@ -156,6 +156,14 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
             }
         }
 
+        // The mended boat is left riding beside the landing.
+        if (obstacle == "skiff")
+        {
+            MapState coast = context.State.Maps["coast"];
+            coast.Objects[coast.Index(new Cell(23, 28))] = new MapObject { Kind = ObjectKind.Scenery, Item = "boat", Health = 1 };
+            context.Touch(coast);
+        }
+
         context.Sound("build", player.Map, player.X, player.Y);
         context.Announce($"{helper.Name} helped clear the {info.Name.ToLowerInvariant()}. A new area is open!");
     }
@@ -381,6 +389,9 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
             }
 
             context.State.Maps.Remove(room);
+
+            // Marked though it is gone, so that other players drop their copy of it.
+            context.Touch(inside);
             context.Touch(outside);
         }
     }

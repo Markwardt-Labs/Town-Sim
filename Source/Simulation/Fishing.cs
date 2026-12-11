@@ -143,7 +143,7 @@ internal sealed class Fishing(ISkills skills, IFestivals festivals, IPages pages
     // Now and then the line snags something that sank long ago.
     private void Salvage(ISimContext context, PlayerState player)
     {
-        (string Item, int Count)[] hoard = [("bait", 10), ("geode", 1), ("gold_ore", 4), ("ancient_coin", 1), ("silver_ring", 1), ("amethyst", 1), ("bomb", 3), ("ruby", 1), ("diamond", 1)];
+        (string Item, int Count)[] hoard = [("bait", 10), ("geode", 1), ("gold_ore", 4), ("ancient_coin", 1), ("silver_ring", 1), ("amethyst", 1), ("bomb", 3), ("ruby", 1), ("diamond", 1), ("treasure_map", 1)];
         bool hatless = player.Hat != "pirate_hat" && player.Inventory.CountOf("pirate_hat") == 0;
         (string item, int count) = hatless && context.Random.Next(8) == 0 ? ("pirate_hat", 1) : hoard[context.Random.Next(hoard.Length)];
         context.Give(player, item, count);

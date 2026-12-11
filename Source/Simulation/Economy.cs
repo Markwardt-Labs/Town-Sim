@@ -7,7 +7,8 @@ internal interface IEconomy
     /// <param name="context">The game.</param>
     /// <param name="player">The player.</param>
     /// <param name="item">What to make.</param>
-    void Craft(ISimContext context, PlayerState player, string item);
+    /// <param name="times">How many batches to make, as far as the ingredients go.</param>
+    void Craft(ISimContext context, PlayerState player, string item, int times = 1);
 
     /// <summary>Buys from a villager.</summary>
     /// <param name="context">The game.</param>
@@ -46,7 +47,7 @@ internal interface IEconomy
 internal sealed class Economy : IEconomy
 {
     /// <inheritdoc />
-    public void Craft(ISimContext context, PlayerState player, string item)
+    public void Craft(ISimContext context, PlayerState player, string item, int times = 1)
     {
         RecipeInfo? recipe = context.Catalog.Recipes.FirstOrDefault(known => known.Output == item);
 
@@ -81,13 +82,20 @@ internal sealed class Economy : IEconomy
             return;
         }
 
-        player.Inventory.Pay(recipe.Ingredients);
-        player.Inventory.Add(context.Catalog.Items[item], recipe.Count);
+        int made = 0;
+
+        while (made < times && player.Inventory.Covers(recipe.Ingredients) && player.Inventory.HasRoom(context.Catalog.Items[item]))
+        {
+            player.Inventory.Pay(recipe.Ingredients);
+            player.Inventory.Add(context.Catalog.Items[item], recipe.Count);
+            made++;
+        }
+
         context.Sound("craft", player.Map, player.X, player.Y);
 
         if (item.EndsWith("_bar", StringComparison.Ordinal))
         {
-            context.State.World.Count("bars", recipe.Count);
+            context.State.World.Count("bars", recipe.Count * made);
         }
     }
 

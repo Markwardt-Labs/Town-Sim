@@ -114,7 +114,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         hud.Refresh(state, self, busy ? "" : nearby.Prompt);
         dialogue.Refresh(state, self);
         menu.Refresh(state, self, session.Status);
-        weather.Falling = map.IsIndoors || (map.Id == "dunes" && state.World.Weather == Weather.Snow) ? Weather.Sunny : state.World.Weather;
+        weather.Falling = map.IsIndoors || (map.Id is "dunes" or "isle" && state.World.Weather == Weather.Snow) ? Weather.Sunny : state.World.Weather;
         services.Sounds.Music(music ? Mood(state, map) : "");
 
         if (fishing.IsPlaying && self.Activity != PlayerActivity.Reeling && self.Activity != PlayerActivity.Casting)
@@ -280,7 +280,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         => map.Id.StartsWith("mine", StringComparison.Ordinal) ? "mine"
             : state.World.Festival.Length > 0 && state.Minutes is >= 1020 and < 1380 && map.Id == "settlement" ? "festival"
             : state.Minutes >= 1170 ? "night"
-            : map.Id is "coast" or "marsh" or "dunes" ? map.Id
+            : map.Id is "coast" or "marsh" or "dunes" or "isle" ? map.Id
             : state.World.Season.ToString().ToLowerInvariant();
 
     private void Leave(string reason)
@@ -495,6 +495,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             { Kind: ObjectKind.Placed, Item: "chest" } => "Open chest",
             { Kind: ObjectKind.Placed, Item: "harvest_golem" } => "See what it gathered",
             { Kind: ObjectKind.Placed, Item: "weathervane" } => "Read the vane",
+            { Kind: ObjectKind.Placed, Item: "waystone" } => "Travel",
             { Kind: ObjectKind.FruitTree, Fruit: > 0 } => "Pick fruit",
             { Kind: ObjectKind.FruitTree } => "Check the tree",
             { Kind: ObjectKind.Placed } machine when services.Catalog.Machines.Any(recipe => recipe.Machine == machine.Item) => Machine(machine),
@@ -549,6 +550,9 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
                 break;
             case SimEventKind.OpenCrafting:
                 menu.Open(MenuPage.Craft);
+                break;
+            case SimEventKind.OpenWaystone:
+                menu.Open(MenuPage.Travel, "", new Cell((int)happened.X, (int)happened.Y));
                 break;
             case SimEventKind.Emote:
                 world.Gesture(happened.Text, happened.Value);

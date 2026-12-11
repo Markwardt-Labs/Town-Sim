@@ -173,7 +173,8 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
             return "Not sent: empty, or enough letters today.";
         }
 
-        bool allowed = gift is { Length: > 0 } && context.Catalog.Items.TryGetValue(gift, out ItemInfo? info) && info.Kind != ItemKind.Tool && info.Price is > 0 and <= 160;
+        // A treasure map is cheap to buy back but leads to far more, so it only ever has to be found.
+        bool allowed = gift is { Length: > 0 } && gift != "treasure_map" && context.Catalog.Items.TryGetValue(gift, out ItemInfo? info) && info.Kind != ItemKind.Tool && info.Price is > 0 and <= 160;
         context.State.World.LettersToday++;
         context.State.World.Letters.Add(new Letter { Id = context.State.World.NextId++, From = Trim(from, 30), Text = Trim(text, 500), Gift = allowed ? gift : null, Day = context.State.World.Day });
         context.Toast(null, "You have mail.");
@@ -334,6 +335,7 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
         Open("rockfall", "ram", "hawk");
         Open("boardwalk", "toad", "mosquito");
         Open("dunegate", "scorpion", "serpent");
+        Open("skiff", "monkey");
         return prey;
     }
 
@@ -347,7 +349,7 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
 
         if (!context.State.Maps.TryGetValue(map, out MapState? area) || area.IsIndoors && !map.StartsWith("mine", StringComparison.Ordinal))
         {
-            return "Unknown outdoor map. Use settlement, forest, river, ruins, coast, highlands, marsh or dunes.";
+            return "Unknown outdoor map. Use settlement, forest, river, ruins, coast, highlands, marsh, dunes or isle.";
         }
 
         // News of trouble somewhere nobody can get to would only puzzle the players.
@@ -361,7 +363,7 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
         switch (kind)
         {
             case "monsters" when map != "settlement" || context.State.Minutes >= 1140:
-                combat.Scatter(context, map == "ruins" ? "wisp" : map == "coast" ? "crab" : map == "highlands" ? "ram" : map == "marsh" ? "toad" : map == "dunes" ? "scorpion" : map == "forest" && amount > 2 ? "boar" : "slime", area, amount);
+                combat.Scatter(context, map == "ruins" ? "wisp" : map == "coast" ? "crab" : map == "highlands" ? "ram" : map == "marsh" ? "toad" : map == "dunes" ? "scorpion" : map == "isle" ? "monkey" : map == "forest" && amount > 2 ? "boar" : "slime", area, amount);
                 break;
             case "monsters":
                 return "Monsters only come to the settlement after 19:00.";
@@ -372,7 +374,7 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
                 Place(context, area, 1, () => new MapObject { Kind = ObjectKind.Treasure, Item = "chest", Health = 1 });
                 break;
             case "forage":
-                string[] finds = map == "coast" ? ["coconut", "coral", "seaweed", "shell"] : map == "highlands" ? ["edelweiss", "cloudberry"] : map == "marsh" ? ["cattail", "lotus", "bog_myrtle"] : map == "dunes" ? ["cactus_fruit", "desert_rose"] : ["daffodil", "wild_mushroom", "blackberry", "mint_herb"];
+                string[] finds = map == "coast" ? ["coconut", "coral", "seaweed", "shell"] : map == "highlands" ? ["edelweiss", "cloudberry"] : map == "marsh" ? ["cattail", "lotus", "bog_myrtle"] : map == "dunes" ? ["cactus_fruit", "desert_rose"] : map == "isle" ? ["pineapple", "banana"] : ["daffodil", "wild_mushroom", "blackberry", "mint_herb"];
                 Place(context, area, amount * 2, () => new MapObject { Kind = ObjectKind.Forage, Item = finds[context.Random.Next(finds.Length)], Health = 1 });
                 break;
             case "meteor":

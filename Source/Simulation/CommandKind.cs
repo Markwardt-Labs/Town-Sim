@@ -107,4 +107,7 @@ internal enum CommandKind
 
     /// <summary>Put into the chest at X, Y whatever carried it already holds some of.</summary>
     ChestStack,
+
+    /// <summary>Travel to the waystone at X, Y of the map named in the text.</summary>
+    Waystone,
 }

@@ -51,6 +51,9 @@ internal sealed class PlayerState
     /// <summary>Gets or sets the inventory; the first twelve slots are the hotbar.</summary>
     public List<ItemStack?> Inventory { get; set; } = [.. Enumerable.Repeat<ItemStack?>(null, 36)];
 
+    /// <summary>Gets or sets the treasure being hunted, or null.</summary>
+    public TreasureState? Treasure { get; set; }
+
     /// <summary>Gets or sets the held slot.</summary>
     public int Selected { get; set; }
 

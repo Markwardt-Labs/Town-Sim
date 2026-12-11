@@ -72,7 +72,7 @@ internal sealed class TreasureTests(Node testScene) : TestClass(testScene)
             found.UnionWith(player.Inventory.Where(stack => stack is not null && stack.Item != "carp").Select(stack => stack!.Item));
         }
 
-        found.ShouldBe(["bait", "geode", "gold_ore", "ancient_coin", "silver_ring", "amethyst", "bomb", "ruby", "diamond", "pirate_hat"], ignoreOrder: true);
+        found.ShouldBe(["bait", "geode", "gold_ore", "ancient_coin", "silver_ring", "amethyst", "bomb", "ruby", "diamond", "pirate_hat", "treasure_map"], ignoreOrder: true);
         game.World.Total("treasures").ShouldBeInRange(150, 340);
 
         game.Services.Achievements.Check(game.Context);

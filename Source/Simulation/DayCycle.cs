@@ -305,7 +305,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
             _ => ["snow_flower", "glowcap", "holly"],
         };
 
-        foreach (MapState map in context.State.Maps.Values.Where(map => map.Id is "settlement" or "forest" or "river" or "ruins" or "coast" or "highlands" or "marsh" or "dunes"))
+        foreach (MapState map in context.State.Maps.Values.Where(map => map.Id is "settlement" or "forest" or "river" or "ruins" or "coast" or "highlands" or "marsh" or "dunes" or "isle"))
         {
             if (map.Id == "highlands")
             {
@@ -331,6 +331,20 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
                 Sprout(context, map, 2, () => new MapObject { Kind = ObjectKind.Rock, Item = "rock", Health = 2 }, 50);
                 Sprout(context, map, 2, () => new MapObject { Kind = ObjectKind.Ore, Item = context.Random.Next(3) == 0 ? "ore_crystal" : "ore_gold", Health = 5 }, 14);
                 Sprout(context, map, 2, () => new MapObject { Kind = ObjectKind.DigSpot, Item = "dig_spot", Health = 1 }, 10);
+                continue;
+            }
+
+            if (map.Id == "isle")
+            {
+                Sprout(context, map, 6, () => new MapObject { Kind = ObjectKind.Forage, Item = context.Random.Next(2) == 0 ? "pineapple" : "banana", Health = 1 }, 14);
+                Sprout(context, map, 3, () => new MapObject { Kind = ObjectKind.DigSpot, Item = "dig_spot", Health = 1 }, 9);
+
+                // Now and then the tide leaves something far rarer.
+                if (context.Random.Next(5) == 0 && !map.Objects.Values.Any(found => found.Item == "black_pearl"))
+                {
+                    Sprout(context, map, 1, () => new MapObject { Kind = ObjectKind.Forage, Item = "black_pearl", Health = 1 }, 40);
+                }
+
                 continue;
             }
 
@@ -380,7 +394,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
             // Nothing sprouts on the farm plot, the paths, the animal yard, beside anything else or at a door.
             Ground ground = map.GroundAt(cell);
 
-            if ((ground is Ground.Grass or Ground.Alpine || (ground == Ground.Sand && map.Id == "coast") || ground is Ground.Mud or Ground.Dune) && map.ObjectAt(cell) is null && map.SoilAt(cell) is null && map.BuildingAt(cell) is null
+            if ((ground is Ground.Grass or Ground.Alpine || (ground == Ground.Sand && map.Id is "coast" or "isle") || ground is Ground.Mud or Ground.Dune) && map.ObjectAt(cell) is null && map.SoilAt(cell) is null && map.BuildingAt(cell) is null
                 && map.BuildingAt(new Cell(cell.X, cell.Y - 1)) is null
                 && !(map.Id == "settlement" && ((cell.X is >= 7 and <= 38 && cell.Y is >= 13 and <= 43) || (cell.X is >= 49 and <= 62 && cell.Y is >= 38 and <= 46)
                     || (cell.X is >= 1 and <= 8 && cell.Y is >= 28 and <= 33) || (cell.X is >= 1 and <= 8 && cell.Y is >= 35 and <= 40))))
@@ -408,6 +422,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
         combat.Scatter(context, "mosquito", maps["marsh"], 4);
         combat.Scatter(context, "scorpion", maps["dunes"], 5);
         combat.Scatter(context, "serpent", maps["dunes"], 4);
+        combat.Scatter(context, "monkey", maps["isle"], 6);
 
         // The golem returns a week after it falls.
         if (context.State.World.Total("golem_day") == 0 || context.State.World.Day - context.State.World.Total("golem_day") >= 7)

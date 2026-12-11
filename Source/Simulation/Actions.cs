@@ -44,7 +44,7 @@ internal interface IActions
 /// <inheritdoc />
 internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing fishing, ISettlement settlement, ISocial social,
     ISkills skills, IRanch ranch, IMachines machines, IOrchard orchard, IFestivals festivals, IQuarry quarry, IBombs bombs,
-    IGiantCrops giants, IPets pets, ICritters critters, IArchery archery, IFamily family, IPages pages) : IActions
+    IGiantCrops giants, IPets pets, ICritters critters, IArchery archery, IFamily family, IPages pages, IHoards hoards) : IActions
 {
     /// <inheritdoc />
     public void Use(ISimContext context, PlayerState player, Cell target)
@@ -98,6 +98,13 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         if (item == "homing_charm")
         {
             GoHome(context, player);
+            return;
+        }
+
+        // Reading a map wants no particular tile either.
+        if (item == "treasure_map")
+        {
+            hoards.Read(context, player);
             return;
         }
 
@@ -265,6 +272,9 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 found.Contents ??= [.. Enumerable.Repeat<ItemStack?>(null, 12)];
                 context.Touch(map, target);
                 Open(context, player, SimEventKind.OpenChest, target);
+                break;
+            case ObjectKind.Placed when found.Item == "waystone":
+                Open(context, player, SimEventKind.OpenWaystone, target);
                 break;
             case ObjectKind.Placed when found.Item == "weathervane":
                 string coming = context.State.World.Forecast switch { Weather.Rain => "rain", Weather.Storm => "a storm", Weather.Snow => "snow", _ => "a clear sky" };
@@ -738,6 +748,8 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
 
         switch (tool)
         {
+            case "hoe" when found is null or { Kind: ObjectKind.DigSpot } && hoards.Dig(context, player, map, target):
+                break;
             case "hoe" when found is { Kind: ObjectKind.DigSpot }:
                 Dig(context, player, map, target);
                 break;
@@ -861,6 +873,9 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         string[] gems = ["amethyst", "topaz"];
         string[] ordinary = ["coal", "gold_ore", "copper_ore", "iron_ore"];
         string find = roll < 55 ? relics[context.Random.Next(relics.Length)] : roll < 75 ? gems[context.Random.Next(gems.Length)] : ordinary[context.Random.Next(ordinary.Length)];
+
+        // Now and then what turns up is a map to something better.
+        find = context.Random.Next(10) == 0 ? "treasure_map" : find;
         context.Drop(find, 1, map.Id, target.X + 0.5f, target.Y + 0.7f);
         skills.Practice(context, player, SkillKind.Foraging, 10);
         context.Toast(player.Id, $"You dug up {context.Catalog.Items[find].Name.ToLowerInvariant()}.");

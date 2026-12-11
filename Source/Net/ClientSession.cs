@@ -157,6 +157,12 @@ internal sealed class ClientSession(ITransport transport, IWire wire, IMovement 
             MapRevision++;
         }
 
+        if (message.Gone is { } gone)
+        {
+            State.Maps.Remove(gone);
+            MapRevision++;
+        }
+
         if (message.World is { } world)
         {
             State.World = world;

@@ -44,4 +44,7 @@ internal sealed record NetMessage
 
     /// <summary>Gets tiles that changed.</summary>
     public List<CellUpdate>? Cells { get; init; }
+
+    /// <summary>Gets a map that has been thrown away.</summary>
+    public string? Gone { get; init; }
 }

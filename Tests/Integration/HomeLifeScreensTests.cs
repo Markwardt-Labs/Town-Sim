@@ -79,7 +79,7 @@ internal sealed class HomeLifeScreensTests(Node testScene) : TestClass(testScene
         menu.Open(MenuPage.Journal);
         Refresh();
         menu.Words().ShouldNotContain("Family");
-        menu.Words().ShouldContain("Wardens' tallies 0/11");
+        menu.Words().ShouldContain("Wardens' tallies 0/12");
         menu.Words().ShouldContain("0/40, slime cap");
 
         game.World.Count("slain_slime", 12);
@@ -96,7 +96,7 @@ internal sealed class HomeLifeScreensTests(Node testScene) : TestClass(testScene
         Refresh();
         menu.Words().ShouldContain("20 days old");
         menu.Words().ShouldContain("done, slime cap");
-        menu.Words().ShouldContain("Wardens' tallies 1/11");
+        menu.Words().ShouldContain("Wardens' tallies 1/12");
     }
 
     /// <summary>The wardrobe is offered only at home and steps through the eight looks.</summary>

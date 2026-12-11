@@ -23,7 +23,9 @@ internal sealed class TestServices
         Shrine = new Shrine(Skills);
         Errands = new Errands(Social);
         Family = new Family();
-        Actions = new Actions(Generator, Combat, Fishing, Settlement, Social, Skills, Ranch, Machines, Orchard, Festivals, Quarry, Bombs, Giants, Pets, Critters, Archery, Family, Pages);
+        Hoards = new Hoards();
+        Actions = new Actions(Generator, Combat, Fishing, Settlement, Social, Skills, Ranch, Machines, Orchard, Festivals, Quarry, Bombs, Giants, Pets, Critters, Archery, Family, Pages, Hoards);
+        Waystones = new Waystones(Actions);
         Villagers = new VillagerLife(Pathfinder, Actions);
         Orders = new Orders(Social);
         Expeditions = new Expeditions();
@@ -34,7 +36,7 @@ internal sealed class TestServices
         Scripted = new ScriptedStoryteller(Director);
         Digest = new WorldDigest(Settlement, Errands);
         Wire = new Wire(Json);
-        Simulations = new ISimulation.Factory(Catalog, Generator, Movement, Actions, Combat, Fishing, Settlement, Social, Economy, Villagers, Days, Ranch, Museum, Festivals, Upgrade, Bombs, Achievements, Pets, Critters, Archery, Shrine, Skills, Errands, Orders, Expeditions);
+        Simulations = new ISimulation.Factory(Catalog, Generator, Movement, Actions, Combat, Fishing, Settlement, Social, Economy, Villagers, Days, Ranch, Museum, Festivals, Upgrade, Bombs, Achievements, Pets, Critters, Archery, Shrine, Skills, Errands, Orders, Expeditions, Waystones);
     }
 
     /// <summary>Gets the content.</summary>
@@ -48,6 +50,12 @@ internal sealed class TestServices
 
     /// <summary>Gets the trade runs.</summary>
     public Expeditions Expeditions { get; }
+
+    /// <summary>Gets the buried treasures.</summary>
+    public Hoards Hoards { get; }
+
+    /// <summary>Gets the waystones.</summary>
+    public Waystones Waystones { get; }
 
     /// <summary>Gets the map builder.</summary>
     public MapGenerator Generator { get; } = new();

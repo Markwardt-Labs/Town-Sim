@@ -28,6 +28,7 @@ internal sealed class Wildlife(IArt art) : IWildlife
         ["coast"] = ["gull"],
         ["marsh"] = ["frog"],
         ["dunes"] = ["lizard"],
+        ["isle"] = ["parrot", "gull"],
         ["highlands"] = ["bird"],
         ["ruins"] = ["lizard"],
     };
@@ -89,7 +90,7 @@ internal sealed class Wildlife(IArt art) : IWildlife
     private bool IsOut(string kind, GameState state)
         => kind switch
         {
-            "bird" or "gull" => state.Minutes < 19 * 60,
+            "bird" or "gull" or "parrot" => state.Minutes < 19 * 60,
             "frog" or "lizard" => state.World.Season != Season.Winter,
             _ => true,
         };
@@ -166,7 +167,7 @@ internal sealed class Wildlife(IArt art) : IWildlife
                 }
 
                 // A bird at rest still pecks now and then.
-                Show(Kind is "bird" or "gull" && (int)(clock * 2) % 5 == 0);
+                Show(Kind is "bird" or "gull" or "parrot" && (int)(clock * 2) % 5 == 0);
                 return;
             }
 
@@ -181,10 +182,10 @@ internal sealed class Wildlife(IArt art) : IWildlife
             node.FlipH = away.X > 0;
 
             // Birds take to the air; the rest run for it.
-            Vector2 heading = Kind is "bird" or "gull" ? (away + new Vector2(0, -1.2f)).Normalized() : away;
+            Vector2 heading = Kind is "bird" or "gull" or "parrot" ? (away + new Vector2(0, -1.2f)).Normalized() : away;
             node.Position += heading * 90 * delta;
             node.Modulate = new Color(1, 1, 1, Math.Clamp(2 - (fled * 1.4f), 0, 1));
-            node.ZIndex = Kind is "bird" or "gull" ? 4 : 0;
+            node.ZIndex = Kind is "bird" or "gull" or "parrot" ? 4 : 0;
             Show((int)(clock * 10) % 2 == 1);
         }
 

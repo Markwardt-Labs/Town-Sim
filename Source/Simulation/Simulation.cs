@@ -53,7 +53,7 @@ internal interface ISimulation
     internal sealed class Factory(ICatalog catalog, IMapGenerator generator, IMovement movement, IActions actions, ICombat combat, IFishing fishing,
         ISettlement settlement, ISocial social, IEconomy economy, IVillagerLife villagers, IDayCycle days,
         IRanch ranch, IMuseum museum, IFestivals festivals, IWorldUpgrade upgrade, IBombs bombs, IAchievements achievements, IPets pets,
-        ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands, IOrders orders, IExpeditions expeditions) : IFactory
+        ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands, IOrders orders, IExpeditions expeditions, IWaystones waystones) : IFactory
     {
         /// <inheritdoc />
         public GameState NewWorld(int seed)
@@ -63,7 +63,7 @@ internal interface ISimulation
             // A new world has no overgrowth from before to cut back.
             state.World.Count("thinned");
 
-            foreach (MapState map in (MapState[])[generator.Settlement(seed), generator.Forest(seed), generator.River(seed), generator.Ruins(seed), generator.Coast(seed), generator.Highlands(seed), generator.Marsh(seed), generator.Dunes(seed)])
+            foreach (MapState map in (MapState[])[generator.Settlement(seed), generator.Forest(seed), generator.River(seed), generator.Ruins(seed), generator.Coast(seed), generator.Highlands(seed), generator.Marsh(seed), generator.Dunes(seed), generator.Isle(seed)])
             {
                 state.Maps[map.Id] = map;
             }
@@ -90,6 +90,7 @@ internal interface ISimulation
             combat.Scatter(context, "mosquito", state.Maps["marsh"], 4);
             combat.Scatter(context, "scorpion", state.Maps["dunes"], 5);
             combat.Scatter(context, "serpent", state.Maps["dunes"], 4);
+            combat.Scatter(context, "monkey", state.Maps["isle"], 6);
             return state;
         }
 
@@ -117,7 +118,7 @@ internal interface ISimulation
                 villagers.Plan(context);
             }
 
-            return new Simulation(context, movement, actions, combat, fishing, settlement, social, economy, villagers, days, ranch, museum, festivals, bombs, achievements, pets, critters, archery, shrine, skills, errands, orders, expeditions);
+            return new Simulation(context, movement, actions, combat, fishing, settlement, social, economy, villagers, days, ranch, museum, festivals, bombs, achievements, pets, critters, archery, shrine, skills, errands, orders, expeditions, waystones);
         }
     }
 }
@@ -126,7 +127,7 @@ internal interface ISimulation
 internal sealed class Simulation(ISimContext context, IMovement movement, IActions actions, ICombat combat, IFishing fishing,
     ISettlement settlement, ISocial social, IEconomy economy, IVillagerLife villagers, IDayCycle days,
     IRanch ranch, IMuseum museum, IFestivals festivals, IBombs bombs, IAchievements achievements, IPets pets,
-    ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands, IOrders orders, IExpeditions expeditions) : ISimulation
+    ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands, IOrders orders, IExpeditions expeditions, IWaystones waystones) : ISimulation
 {
     private readonly Dictionary<string, (float X, float Y)> headings = [];
     private readonly HashSet<string> knocked = [];
@@ -327,6 +328,9 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
                 Stow(actor, store);
                 context.Touch(context.State.Maps[actor.Map], command.Cell);
                 break;
+            case CommandKind.Waystone:
+                waystones.Travel(context, actor, command.Text, command.Cell);
+                break;
             case CommandKind.Expedition:
                 expeditions.Send(context, actor, command.Text);
                 break;
@@ -343,7 +347,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
                 actions.Eat(context, actor, command.Number);
                 break;
             case CommandKind.Craft:
-                economy.Craft(context, actor, command.Text);
+                economy.Craft(context, actor, command.Text, Math.Clamp(command.Number, 1, 5));
                 break;
             case CommandKind.Buy:
                 economy.Buy(context, actor, command.Target, command.Text);

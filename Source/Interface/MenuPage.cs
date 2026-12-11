@@ -44,4 +44,7 @@ internal enum MenuPage
 
     /// <summary>The routes a trade run can take.</summary>
     Expedition,
+
+    /// <summary>Where a waystone can carry you.</summary>
+    Travel,
 }

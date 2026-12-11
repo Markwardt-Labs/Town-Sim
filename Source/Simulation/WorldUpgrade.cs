@@ -56,6 +56,12 @@ internal sealed class WorldUpgrade(ICatalog catalog, IMapGenerator generator) : 
             Unbury(state);
         }
 
+        if (!state.Maps.ContainsKey("isle"))
+        {
+            state.Maps["isle"] = generator.Isle(state.World.Seed);
+            Launch(state);
+        }
+
         Thin(state);
 
         // Skills mastered before masteries were tallied still count towards the achievement.
@@ -147,11 +153,7 @@ internal sealed class WorldUpgrade(ICatalog catalog, IMapGenerator generator) : 
             // Whatever the players put or planted in the way is set down beside it, and a crab pot stays in the water.
             if (coast.ObjectAt(cell) is { Kind: ObjectKind.Placed, Item: "crab_pot" } pot)
             {
-                Cell water = Enumerable.Range(0, coast.Width * coast.Height)
-                    .Select(coast.CellAt)
-                    .Where(free => !Road(free) && coast.GroundAt(free) == Ground.Water && coast.ObjectAt(free) is null && Banked(coast, free))
-                    .MinBy(free => ((free.X - cell.X) * (free.X - cell.X)) + ((free.Y - cell.Y) * (free.Y - cell.Y)));
-                coast.Objects[coast.Index(water)] = pot;
+                Refloat(coast, pot, cell, Road);
             }
             else if (coast.ObjectAt(cell) is { Kind: ObjectKind.Placed or ObjectKind.FruitTree or ObjectKind.Sapling } kept)
             {
@@ -175,6 +177,49 @@ internal sealed class WorldUpgrade(ICatalog catalog, IMapGenerator generator) : 
                 coast.Objects[coast.Index(cell)] = barrier;
             }
         }
+    }
+
+    // The way to the island did not exist yet.
+    private void Launch(GameState state)
+    {
+        if (!state.Maps.TryGetValue("coast", out MapState? coast) || coast.Warps.Any(warp => warp.Map == "isle"))
+        {
+            return;
+        }
+
+        MapState fresh = generator.Coast(state.World.Seed);
+        coast.Warps.AddRange(fresh.Warps.Where(warp => warp.Map == "isle"));
+        bool Landing(Cell cell) => cell.X is 20 or 21 && cell.Y >= 22;
+
+        foreach (Cell cell in from y in Enumerable.Range(26, 3) from x in Enumerable.Range(20, 2) select new Cell(x, y))
+        {
+            // Whatever the players put on the end of the jetty, or in the water beyond it, is set down elsewhere.
+            if (coast.ObjectAt(cell) is { Kind: ObjectKind.Placed, Item: "crab_pot" } pot)
+            {
+                Refloat(coast, pot, cell, Landing);
+            }
+            else if (coast.ObjectAt(cell) is { Kind: ObjectKind.Placed } placed)
+            {
+                MoveAside(coast, placed, cell, free => !Landing(free));
+            }
+
+            coast.Objects.Remove(coast.Index(cell));
+            coast.SetGround(cell, Ground.Bridge);
+
+            if (fresh.ObjectAt(cell) is { Kind: ObjectKind.Obstacle } barrier)
+            {
+                coast.Objects[coast.Index(cell)] = barrier;
+            }
+        }
+    }
+
+    private void Refloat(MapState map, MapObject pot, Cell near, Func<Cell, bool> taken)
+    {
+        Cell water = Enumerable.Range(0, map.Width * map.Height)
+            .Select(map.CellAt)
+            .Where(free => !taken(free) && map.GroundAt(free) == Ground.Water && map.ObjectAt(free) is null && Banked(map, free))
+            .MinBy(free => ((free.X - near.X) * (free.X - near.X)) + ((free.Y - near.Y) * (free.Y - near.Y)));
+        map.Objects[map.Index(water)] = pot;
     }
 
     private bool Banked(MapState map, Cell at)

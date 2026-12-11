@@ -323,6 +323,22 @@ internal sealed class StoryDirectorTests(Node testScene) : TestClass(testScene)
         bounty.Count.ShouldBe(4);
     }
 
+    /// <summary>The director is told of every monster a bounty can name.</summary>
+    [Test]
+    public async Task TheBountyToolNamesEveryPrey()
+    {
+        game.Arrive("rowan");
+        await Planned();
+        game.World.Cleared.UnionWith(game.Services.Catalog.Obstacles.Select(obstacle => obstacle.Id));
+        game.World.Count("depth", 20);
+        string told = prompter.Sessions[0].Transient.Tools.Single(tool => tool.Name == "post_bounty").Description;
+
+        foreach (string prey in new DirectorActions(game.Services.Settlement, game.Services.Combat, game.Services.Festivals, new Merchant()).Prey(game.Context))
+        {
+            told.ShouldContain(prey);
+        }
+    }
+
     /// <summary>A conversation whose folder is gone is replaced by a new one rather than failing for good.</summary>
     /// <returns>A task for the test.</returns>
     [Test]

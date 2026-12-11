@@ -152,6 +152,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             MenuPage.Shop => villager == "merchant" ? "Travelling merchant" : villager == "caravan" ? "Caravan stall" : services.Catalog.Villager(villager)!.Name + "'s wares",
             MenuPage.Board => "Requests",
             MenuPage.Expedition => "Trade runs",
+            MenuPage.Travel => "Waystones",
             MenuPage.Pause => "Paused",
             MenuPage.Errand => services.Catalog.Villager(villager)!.Name + "'s errand",
             _ => Page.ToString(),
@@ -198,6 +199,9 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             case MenuPage.Expedition:
                 Expeditions(page, state);
                 break;
+            case MenuPage.Travel:
+                Waystones(page, state, self);
+                break;
             case MenuPage.Pause:
                 Pause(page, status);
                 break;
@@ -225,6 +229,11 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         now.Append('|').Append(self.Boots).Append('|').Append(world.Fish.Count).Append('|').Append(world.Order?.Id).Append(world.Order?.Given);
         now.Append('|').Append(world.Expedition?.Route);
 
+        if (Page == MenuPage.Travel)
+        {
+            now.Append('|').Append(self.Map).Append('|').AppendJoin(',', state.Waystones());
+        }
+
         // The wagons are loaded from everyone's packs, so what the others carry matters here.
         if (Page == MenuPage.Expedition)
         {
@@ -236,6 +245,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         {
             now.Append('|').Append(self.Map).Append('|').AppendJoin(',', state.Players.Values.Where(player => player.Connected).Select(player => $"{player.Map}{(int)(player.X * 2)}:{(int)(player.Y * 2)}"));
             now.Append('|').AppendJoin(',', state.Villagers.Values.Where(other => other.Arrived).Select(other => $"{other.Map}{(int)other.X}:{(int)other.Y}"));
+            now.Append('|').AppendJoin(',', state.Players.Values.Select(player => player.Treasure is { } hunt ? $"{hunt.Map}{hunt.X}:{hunt.Y}" : ""));
         }
         now.Append('|').AppendJoin(',', world.Letters.Select(letter => letter.Id));
 
@@ -478,6 +488,12 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             Button make = services.Ui.Button("Make", () => send(new PlayerCommand { Kind = CommandKind.Craft, Text = recipe.Output }));
             make.Disabled = !self.Inventory.Covers(recipe.Ingredients);
             row.AddChild(make);
+
+            // A handful at once, once there is enough for more than one.
+            if (self.Inventory.Covers(recipe.Ingredients.ToDictionary(cost => cost.Key, cost => cost.Value * 2)))
+            {
+                row.AddChild(services.Ui.Button("x5", () => send(new PlayerCommand { Kind = CommandKind.Craft, Text = recipe.Output, Number = 5 })));
+            }
         }
     }
 
@@ -685,7 +701,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         foreach (CritterInfo critter in services.Catalog.Critters)
         {
             bool caught = state.World.Insects.Contains(critter.Id);
-            string where = string.Join(", ", critter.Maps.Select(place => place == "settlement" ? "farm" : place));
+            string where = string.Join(", ", critter.Maps.Select(place => place switch { "settlement" => "farm", "isle" => "Gull Isle", _ => place }));
             string when = $"{string.Join("/", critter.Seasons)}, {Hour(critter.From)} to {Hour(critter.Until)}";
             Entry(page, caught ? "item_" + critter.Id : "item_net", $"{(caught ? services.Catalog.Items[critter.Id].Name : "???")}: {where}; {when}");
         }
@@ -700,7 +716,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         foreach (FishInfo fish in kinds)
         {
             bool caught = state.World.Fish.Contains(fish.Id);
-            string where = string.Join(", ", fish.Waters.Select(place => place == "settlement" ? "farm" : place));
+            string where = string.Join(", ", fish.Waters.Select(place => place switch { "settlement" => "farm", "isle" => "Gull Isle", _ => place }));
             string when = fish.Seasons.Count == 4 ? "any season" : string.Join("/", fish.Seasons);
             Entry(page, caught ? "item_" + fish.Id : "item_rod", $"{(caught ? services.Catalog.Items[fish.Id].Name : "???")}{(fish.Legendary ? " (a great fish)" : "")}: {where}; {when}");
         }
@@ -926,6 +942,49 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             Button deliver = services.Ui.Button(request.Enemy is null ? "Deliver" : "Claim", () => send(new PlayerCommand { Kind = CommandKind.Fulfill, Number = request.Id }));
             deliver.Disabled = request.Enemy is null ? self.Inventory.CountOf(request.Item) < request.Count : request.Progress < request.Count;
             row.AddChild(deliver);
+        }
+    }
+
+    private void Waystones(VBoxContainer page, GameState state, PlayerState self)
+    {
+        List<(string Map, Cell Cell)> stones = [.. state.Waystones()];
+        int others = 0;
+
+        foreach (IGrouping<string, (string Map, Cell Cell)> place in stones.GroupBy(stone => stone.Map))
+        {
+            string name = place.Key switch
+            {
+                "settlement" => state.World.Name,
+                "home" => "Home",
+                "isle" => "Gull Isle",
+                _ when place.Key.StartsWith("house_", StringComparison.Ordinal) => services.Catalog.Villager(place.Key["house_".Length..])!.Name + "'s home",
+                _ => "The " + place.Key,
+            };
+            int number = 0;
+
+            foreach ((string map, Cell cell) in place)
+            {
+                number++;
+
+                // The stone being touched is no place to go.
+                if (map == self.Map && cell == chest)
+                {
+                    continue;
+                }
+
+                others++;
+                HBoxContainer row = Entry(page, "item_waystone", place.Count() > 1 ? $"{name} ({number})" : name);
+                row.AddChild(services.Ui.Button("Go", () =>
+                {
+                    send(new PlayerCommand { Kind = CommandKind.Waystone, Text = map, X = cell.X, Y = cell.Y });
+                    Close();
+                }));
+            }
+        }
+
+        if (others == 0)
+        {
+            Note(page, "This stone has nowhere to send you yet. Raise another somewhere and the two will answer each other.");
         }
     }
 

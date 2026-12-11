@@ -62,7 +62,7 @@ internal sealed partial class MapView(GameState state, PlayerState self) : Contr
         foreach (IGrouping<string, Warp> way in map.Warps.GroupBy(warp => warp.Map))
         {
             Cell from = way.First().From;
-            string name = way.Key.StartsWith("mine", StringComparison.Ordinal) ? "Mine" : way.Key == "settlement" ? state.World.Name : char.ToUpperInvariant(way.Key[0]) + way.Key[1..];
+            string name = way.Key.StartsWith("mine", StringComparison.Ordinal) ? "Mine" : way.Key == "settlement" ? state.World.Name : way.Key == "isle" ? "Gull Isle" : char.ToUpperInvariant(way.Key[0]) + way.Key[1..];
             Vector2 spot = At(from.X + 0.5f, from.Y + 0.5f);
             DrawCircle(spot, 2.5f, new Color(1, 0.9f, 0.4f));
             Font font = ThemeDB.FallbackFont;
@@ -78,6 +78,16 @@ internal sealed partial class MapView(GameState state, PlayerState self) : Contr
             {
                 DrawCircle(At(animal.X, animal.Y), 1.5f, new Color(0.95f, 0.95f, 0.9f));
             }
+        }
+
+        foreach (TreasureState hunt in state.Players.Values.Where(player => player.Connected).Select(player => player.Treasure).OfType<TreasureState>().Where(hunt => hunt.Map == map.Id))
+        {
+            Vector2 cross = At(hunt.X + 0.5f, hunt.Y + 0.5f);
+            Vector2 arm = new(3.5f, 3.5f);
+            DrawLine(cross - arm, cross + arm, Colors.Black, 3);
+            DrawLine(cross + new Vector2(-arm.X, arm.Y), cross + new Vector2(arm.X, -arm.Y), Colors.Black, 3);
+            DrawLine(cross - arm, cross + arm, new Color(1, 0.25f, 0.2f), 1.5f);
+            DrawLine(cross + new Vector2(-arm.X, arm.Y), cross + new Vector2(arm.X, -arm.Y), new Color(1, 0.25f, 0.2f), 1.5f);
         }
 
         foreach (PetState pet in state.Pets.Where(pet => pet.Map == map.Id))

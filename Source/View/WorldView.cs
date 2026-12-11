@@ -6,6 +6,8 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
     private readonly CanvasModulate light = new();
     private readonly Camera2D camera = new();
     private readonly Node2D sorted = new() { YSortEnabled = true };
+    private readonly Node2D marks = new() { Name = "Marks" };
+    private readonly Dictionary<string, Sprite2D> crosses = [];
     private readonly Sprite2D cursor = new() { Centered = false, ZIndex = 1 };
     private readonly Dictionary<int, (string Sprite, Sprite2D Node)> objects = [];
     private readonly Dictionary<string, Sprite2D> buildings = [];
@@ -50,6 +52,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
         };
         cursor.Texture = art.Get("cursor");
         AddChild(ground);
+        AddChild(marks);
         AddChild(cursor);
         AddChild(sorted);
         sorted.AddChild(wild);
@@ -157,6 +160,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
         DrawCritters(state);
         DrawArrows(state);
         DrawExtras(state, map);
+        DrawMarks(state);
         wildlife.Step(wild, state, map, delta);
         Frame(map, self);
         Shade(state, map);
@@ -228,7 +232,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
                 Sprite2D node = Standing(name, feet);
                 objects[index] = (name, node);
 
-                if (name is "torch" or "campfire" or "fireplace" or "lantern_post" or "lamp_post" or "floor_lamp" or "brass_lamp" or "jack_o_lantern")
+                if (name is "torch" or "campfire" or "fireplace" or "lantern_post" or "lamp_post" or "floor_lamp" or "brass_lamp" or "waystone" or "jack_o_lantern")
                 {
                     PointLight2D lamp = new() { Texture = glow, Position = new Vector2(0, -10), Energy = 0 };
                     node.AddChild(lamp);
@@ -543,6 +547,31 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
         {
             bombs[gone].QueueFree();
             bombs.Remove(gone);
+        }
+    }
+
+    // Treasure marks lie flat on the ground, under everyone's feet, and each hunter's shows to all.
+    private void DrawMarks(GameState state)
+    {
+        HashSet<string> seen = [];
+
+        foreach (PlayerState player in state.Players.Values.Where(player => player.Connected && player.Treasure?.Map == shownMap))
+        {
+            seen.Add(player.Id);
+
+            if (!crosses.TryGetValue(player.Id, out Sprite2D? node))
+            {
+                crosses[player.Id] = node = new Sprite2D { Texture = art.Get("treasure_mark"), Centered = false };
+                marks.AddChild(node);
+            }
+
+            node.Position = new Vector2(player.Treasure!.X * 16, player.Treasure.Y * 16);
+        }
+
+        foreach (string gone in crosses.Keys.Where(id => !seen.Contains(id)).ToList())
+        {
+            crosses[gone].QueueFree();
+            crosses.Remove(gone);
         }
     }
 

@@ -441,6 +441,8 @@ static partial class Art
         Seasonal();
         Desert();
         Travellers();
+        Charting();
+        Isle();
         Directory.CreateDirectory(folder);
         Pack(folder);
         Png.Save(Path.Combine(folder, "Icon.png"), Icon());
@@ -14745,5 +14747,375 @@ static partial class Art
         SilkTurban();
         ExoticDecor();
         Wildlife();
+    }
+}
+
+// Treasure maps, the spot they mark and the waystone.
+static partial class Art
+{
+    // A parchment rolled at both ends, its way marked with dots to a red cross.
+    private static void TreasureMapIcon() => Drawn("treasure_map", c =>
+    {
+        Ramp paper = new("a87c48", "ecd49c", "fff0c8");
+        Part(c, l => l.Rect(3, 3, 10, 10, paper.Mid).Rect(3, 3, 10, 1, paper.Light).Rect(3, 12, 10, 1, paper.Dark), 0.65f);
+        Part(c, l => l.Rect(1, 2, 3, 12, paper.Mid).Rect(1, 2, 1, 12, paper.Light).Rect(3, 3, 1, 10, paper.Dark).Rect(1, 2, 3, 1, paper.Dark), 0.65f);
+        Part(c, l => l.Rect(12, 2, 3, 12, paper.Mid).Rect(12, 2, 1, 12, paper.Light).Rect(14, 3, 1, 10, paper.Dark).Rect(12, 13, 3, 1, paper.Dark), 0.65f);
+        c.Px(5, 10, "7c5434").Px(6, 9, "7c5434").Px(6, 7, "7c5434").Px(7, 6, "7c5434");
+        c.Line(8, 6, 11, 9, "cc2c2c").Line(11, 6, 8, 9, "cc2c2c").Px(8, 6, "ff6048").Px(11, 6, "ff6048");
+    });
+
+    // Flat paint on the ground, so it carries no outline.
+    private static Canvas TreasureMark()
+    {
+        Canvas c = New(16, 16);
+        for (int step = 0; step < 10; step++)
+        {
+            c.Rect(3 + step, 3 + step, 2, 1, "cc2c2c").Rect(12 - step, 3 + step, 2, 1, "cc2c2c");
+        }
+
+        c.Px(3, 3, "ee5440").Px(13, 3, "ee5440").Px(4, 12, "98202c").Px(12, 12, "98202c");
+        return c;
+    }
+
+    private static Canvas Waystone()
+    {
+        Canvas c = New(16, 32);
+        c.Ellipse(8, 14, 7.5f, 11, Rgba.Hex("5cc8ff", 45));
+        Part(c, l => l.Poly(Stone.Mid, (5, 3), (11, 3), (13, 7), (13, 28), (3, 28), (3, 7))
+            .Line(5, 4, 10, 4, Stone.Light).Line(3, 7, 3, 27, Stone.Light).Line(4, 6, 4, 27, Stone.Light).Line(12, 8, 12, 27, Stone.Dark).Line(11, 6, 11, 27, Stone.Dark), 0.65f);
+        Part(c, l => l.Box(1, 27, 14, 4, Stone), 0.65f);
+
+        // The rune, cut deep and lit from within.
+        c.Line(8, 9, 8, 22, "48b4f0").Line(8, 9, 11, 12, "48b4f0").Line(11, 12, 8, 15, "48b4f0").Line(8, 17, 5, 20, "48b4f0").Line(5, 13, 8, 17, "48b4f0");
+        c.Px(8, 9, "e0f8ff").Px(8, 15, "e0f8ff").Px(8, 16, "b0e8ff").Px(11, 12, "e0f8ff").Px(5, 20, "e0f8ff").Px(5, 13, "e0f8ff");
+        c.Px(2, 30, "5c9434").Px(13, 30, "5c9434").Px(12, 29, "8ccc50");
+        return c;
+    }
+
+    private static void Charting()
+    {
+        TreasureMapIcon();
+        Add("treasure_mark", TreasureMark());
+        Add("waystone", Waystone());
+        Drawn("waystone", c =>
+        {
+            Part(c, l => l.Poly(Stone.Mid, (6, 1), (10, 1), (12, 4), (12, 12), (4, 12), (4, 4)).Line(4, 4, 4, 11, Stone.Light).Line(11, 4, 11, 11, Stone.Dark), 0.65f);
+            Part(c, l => l.Box(2, 12, 12, 3, Stone), 0.65f);
+            c.Line(8, 3, 8, 10, "48b4f0").Line(8, 3, 10, 5, "48b4f0").Line(10, 5, 8, 7, "48b4f0").Line(6, 6, 8, 8, "48b4f0").Px(8, 3, "e0f8ff").Px(10, 5, "e0f8ff").Px(8, 7, "e0f8ff");
+        });
+    }
+}
+
+// Gull Isle: the way there, what grows, swims, flies and roams there, and what is cooked from it.
+static partial class Art
+{
+    private static void IsleForage()
+    {
+        Drawn("pineapple", c =>
+        {
+            Ramp rind = new("b8741c", "f0b428", "fce46c");
+            Ramp leaf = new("2c6430", "4c9c3c", "8ccc50");
+            Part(c, l => l.Poly(leaf.Mid, (6, 6), (3, 1), (7, 3), (8, 0), (9, 3), (13, 1), (10, 6)).Line(8, 1, 8, 5, leaf.Light).Line(4, 2, 7, 5, leaf.Dark), 0.6f);
+            Part(c, l => l.Ball(8, 10.5f, 4.6f, 5.2f, rind), 0.65f);
+            foreach ((int x, int y) in new[] { (6, 7), (9, 7), (4, 9), (7, 9), (10, 9), (6, 11), (9, 11), (5, 13), (8, 13), (11, 11) })
+            {
+                c.Px(x, y, rind.Dark).Px(x + 1, y + 1, rind.Dark).Px(x + 1, y, "fff4b0");
+            }
+        });
+        Drawn("banana", c =>
+        {
+            Ramp skin = new("b88418", "f8cc30", "fff088");
+            Part(c, l => l.Poly(skin.Dark, (11, 3), (14, 4), (14, 9), (10, 13), (4, 14), (4, 12), (9, 10), (11, 7)), 0.6f);
+            Part(c, l =>
+            {
+                l.Poly(skin.Mid, (9, 2), (12, 3), (11, 8), (8, 11), (2, 12), (1, 9), (6, 8), (9, 5));
+                l.Line(10, 4, 8, 8, skin.Light).Line(8, 8, 3, 10, skin.Light);
+            }, 0.65f);
+            c.Rect(10, 1, 2, 2, "6c4424").Px(1, 10, "6c4424").Px(4, 13, "6c4424");
+        });
+        Drawn("black_pearl", c =>
+        {
+            Ramp shell = new("a8607c", "e8a8b8", "fce0e4");
+            Part(c, l => l.Poly(shell.Mid, (1, 10), (4, 7), (12, 7), (15, 10), (13, 13), (3, 13)).Line(4, 12, 6, 8, shell.Dark).Line(8, 13, 8, 8, shell.Dark).Line(12, 12, 10, 8, shell.Dark).Line(2, 10, 5, 8, shell.Light), 0.65f);
+            Part(c, l => l.Ball(8, 7, 3.8f, 3.8f, new Ramp("141028", "342c50", "6c64a0")), 0.65f);
+            c.Px(6, 5, "ffffff").Px(7, 5, "b8d8f0").Px(6, 6, "b8d8f0").Px(10, 8, "4c9c9c");
+        });
+        Drawn("tiki_charm", c =>
+        {
+            Ramp wood = new("5c3424", "9c6034", "cc9456");
+            c.Line(4, 0, 7, 3, "d8c090").Line(12, 0, 9, 3, "d8c090");
+            Part(c, l => l.Poly(wood.Mid, (5, 3), (11, 3), (13, 5), (12, 13), (10, 15), (6, 15), (4, 13), (3, 5)).Line(5, 4, 10, 4, wood.Light).Line(4, 6, 5, 12, wood.Light).Line(11, 6, 11, 12, wood.Dark), 0.65f);
+            c.Rect(5, 6, 2, 2, "40d0c0").Rect(9, 6, 2, 2, "40d0c0").Rect(5, 5, 6, 1, wood.Dark).Px(8, 8, wood.Dark).Rect(6, 11, 4, 2, "3a2434").Px(6, 11, "f4ecd8").Px(8, 11, "f4ecd8").Px(9, 12, "f4ecd8");
+        });
+    }
+
+    private static void IsleFish()
+    {
+        Dictionary<char, Rgba> Colors(Rgba belly, Rgba body, Rgba back, Rgba fin, Rgba mark) => With(('1', belly), ('2', body), ('3', back), ('4', fin), ('5', mark));
+        Item("clownfish", Colors("fcb040", "f47c20", "c04c18", "34242c", "fffcf0"),
+            "..............",
+            "..............",
+            ".....4444.....",
+            "4...45332354..",
+            "44.2252225522.",
+            "422225222252k2",
+            "42222522225222",
+            "44.2252225522.",
+            "4...15111511..",
+            ".....44..44...",
+            "..............",
+            "..............",
+            "..............",
+            "..............");
+        Item("parrotfish", Colors("b8f0a0", "30c4b0", "2468b0", "f06cb0", "fce060"),
+            "..............",
+            "......4444....",
+            "....44444444..",
+            "4..3353353333.",
+            "44.3225225222k",
+            "442225225222k2",
+            ".4222222222255",
+            "44222522522255",
+            "44.1111111111.",
+            "4...11111111..",
+            ".....444444...",
+            "......44......",
+            "..............",
+            "..............");
+        Item("marlin", Colors("e8f0fc", "4c80d0", "24347c", "6cb4f0", "9cd4fc"),
+            "..............",
+            ".....4........",
+            ".....444......",
+            "4....444444...",
+            "44...33333333.",
+            ".4..352525233.",
+            ".442222222k255",
+            ".4..1111112...",
+            "44...11111....",
+            "4.....4.4.....",
+            "..............",
+            "..............",
+            "..............",
+            "..............");
+        foreach (string fish in new[] { "clownfish", "parrotfish", "marlin" })
+        {
+            SmokedFish(fish);
+        }
+
+        Roe("clownfish", "f8943c", "34242c");
+        Roe("parrotfish", "50d8b8", "d84c90");
+        Roe("marlin", "6ca0e0", "24347c");
+    }
+
+    private static void IsleInsects()
+    {
+        Rgba leg = "2b1a2c";
+        Dictionary<char, Rgba> morpho = With(('1', "70d8fc"), ('2', "2c8cec"), ('3', "1c3c9c"), ('d', "14142c"), ('4', "d8f8ff"));
+        Critter("blue_morpho", (c, f) =>
+        {
+            if (f == 0)
+            {
+                Mirrored(c, 3, morpho, "333.....", "34223...", "3112223.", ".311122d", "..31112d", "...2222d", "..32223d", "..3433..", "...33...");
+            }
+            else
+            {
+                Mirrored(c, 2, morpho, "....33..", "....342.", "....3113", ".....31d", ".....31d", "......2d", ".....32d", ".....343", "......3.");
+            }
+        }, (c, f) =>
+        {
+            Pair(c, 6, 2 - f, leg);
+            Pair(c, 5, 1 - f, leg);
+        });
+        Specimen("blue_morpho", c => Mirrored(c, 3, morpho, "333.....", "34223...", "3112223.", ".311122d", "..31112d", "...2222d", "..32223d", "..3433..", "...33..."), c =>
+        {
+            Pair(c, 6, 2, leg);
+            Pair(c, 5, 1, leg);
+        });
+
+        Dictionary<char, Rgba> atlas = With(('1', "f0b060"), ('2', "b85c30"), ('3', "743020"), ('4', "f8e8c0"), ('d', "3c1c18"));
+        Critter("atlas_moth", (c, f) =>
+        {
+            if (f == 0)
+            {
+                Mirrored(c, 3, atlas, "33......", "32233...", "3214223.", ".222422d", "..32221d", "...2221d", "..32423d", "..3223..", "...33...");
+            }
+            else
+            {
+                Mirrored(c, 2, atlas, "...33...", "...323..", "....3213", ".....24d", ".....22d", "......2d", ".....24d", ".....323", "......3.");
+            }
+        }, (c, f) =>
+        {
+            Pair(c, 6, 2 - f, leg);
+            Pair(c, 5, 1 - f, leg);
+            Pair(c, 4, 1 - f, leg);
+        });
+        Specimen("atlas_moth", c => Mirrored(c, 3, atlas, "33......", "32233...", "3214223.", ".222422d", "..32221d", "...2221d", "..32423d", "..3223..", "...33..."), c =>
+        {
+            Pair(c, 6, 2, leg);
+            Pair(c, 5, 1, leg);
+            Pair(c, 4, 1, leg);
+        });
+    }
+
+    // A monkey facing the viewer; the second frame raises its arms and swings its tail.
+    private static void Monkey(Canvas c, int f)
+    {
+        Ramp fur = new("4c2c20", "845030", "b47c48");
+        Rgba face = "f4c898";
+
+        // The tail curls up behind, to one side and then the other.
+        if (f == 0)
+        {
+            c.Line(11, 19, 14, 17, fur.Mid).Line(14, 17, 15, 13, fur.Mid).Line(15, 13, 13, 11, fur.Mid);
+        }
+        else
+        {
+            c.Line(11, 19, 14, 19, fur.Mid).Line(14, 19, 15, 16, fur.Mid).Line(15, 16, 14, 14, fur.Mid);
+        }
+
+        Part(c, l => l.Rect(4, 19, 3, 4, fur.Mid).Rect(9, 19, 3, 4, fur.Mid).Rect(3, 22, 4, 2, face).Rect(9, 22, 4, 2, face), 0.6f);
+        Part(c, l => l.Ball(8, 17, 4.4f, 4.4f, fur).Ellipse(8, 17.5f, 2.2f, 2.8f, face), 0.6f);
+        if (f == 0)
+        {
+            Part(c, l => l.Line(4, 15, 2, 19, fur.Mid).Line(5, 15, 3, 19, fur.Mid).Rect(1, 19, 3, 2, face).Line(11, 15, 13, 19, fur.Mid).Line(12, 15, 14, 19, fur.Mid).Rect(12, 19, 3, 2, face), 0.55f);
+        }
+        else
+        {
+            Part(c, l => l.Line(4, 15, 1, 10, fur.Mid).Line(5, 15, 2, 10, fur.Mid).Rect(0, 8, 3, 2, face).Line(11, 15, 14, 10, fur.Mid).Line(12, 15, 15, 10, fur.Mid).Rect(13, 8, 3, 2, face), 0.55f);
+        }
+
+        Part(c, l => l.Ball(3, 8, 2.4f, 2.4f, fur).Ball(13, 8, 2.4f, 2.4f, fur).Px(3, 8, face).Px(12, 8, face), 0.6f);
+        Part(c, l => l.Ball(8, 8.5f, 5, 5, fur), 0.65f);
+        c.Ellipse(6.5f, 8.5f, 2, 2.2f, face).Ellipse(9.5f, 8.5f, 2, 2.2f, face).Ellipse(8, 11, 3.4f, 2.2f, face);
+        c.Px(6, 8, "1c0c14").Px(9, 8, "1c0c14").Px(6, 7, "ffffff").Px(9, 7, "ffffff").Px(7, 10, "743c30").Px(8, 10, "743c30").Rect(6, 12, 4, 1, "743c30").Px(6, 11, "743c30");
+        c.Rect(7, 3, 2, 2, fur.Light).Px(9, 3, fur.Mid);
+        c.Outline(0.55f);
+    }
+
+    // A sailboat with its mast snapped and a hole stove in her side, hauled across the landing.
+    private static Canvas Skiff()
+    {
+        Canvas c = New(48, 32);
+        Ramp paint = new("2c5c88", "4488b4", "7cc0d8");
+        Ramp canvas = new("b8a890", "e8dcc4", "fff8e8");
+
+        // The broken mast, with what is left of the sail sagging from it.
+        Part(c, l => l.Rect(21, 3, 3, 17, Wood.Mid).Rect(21, 3, 1, 17, Wood.Light).Poly(Wood.Dark, (21, 3), (22, 0), (23, 2), (24, 1), (24, 4)), 0.65f);
+        Part(c, l => l.Poly(canvas.Mid, (24, 5), (37, 12), (34, 14), (38, 18), (31, 16), (29, 19), (24, 18)).Line(24, 6, 35, 12, canvas.Light).Line(26, 17, 30, 12, canvas.Dark).Line(31, 15, 33, 13, canvas.Dark), 0.65f);
+        Part(c, l => l.Line(2, 14, 18, 6, Wood.Light).Line(2, 15, 18, 7, Wood.Dark), 0.55f);
+
+        Part(c, l =>
+        {
+            l.Poly(PaleWood.Mid, (1, 20), (8, 17), (39, 17), (47, 19), (43, 23), (5, 23));
+            l.Poly("5c3830", (6, 20), (10, 18), (37, 18), (42, 20), (39, 22), (9, 22));
+        });
+        Part(c, l =>
+        {
+            l.Poly(paint.Mid, (1, 21), (47, 20), (42, 28), (35, 31), (13, 31), (5, 28));
+            l.Line(1, 21, 46, 20, PaleWood.Light).Line(2, 22, 45, 21, "f4ecd8");
+            l.Line(6, 26, 43, 25, paint.Dark).Line(8, 28, 41, 27, paint.Light);
+        });
+
+        // The hole, its planks sprung.
+        c.Poly("2b1a2c", (13, 23), (18, 24), (20, 23), (19, 28), (16, 27), (13, 28), (14, 26));
+        c.Line(12, 23, 17, 26, PaleWood.Mid).Line(16, 29, 21, 27, PaleWood.Dark).Px(13, 23, PaleWood.Light);
+        Part(c, l => l.Poly(PaleWood.Mid, (30, 27), (44, 29), (43, 31), (30, 30)).Line(30, 27, 43, 29, PaleWood.Light), 0.6f);
+        return c;
+    }
+
+    // A broad-leaved banana plant with a hanging bunch.
+    private static Canvas BananaPlant()
+    {
+        Canvas c = New(16, 32);
+        Ramp leaf = new("24603c", "38984c", "78d060");
+        Part(c, l => l.Rect(6, 13, 4, 18, "8c9c48").Rect(6, 13, 1, 18, "b8c468").Rect(9, 13, 1, 18, "5c6c30").Rect(5, 29, 6, 2, "5c6c30"), 0.65f);
+        Part(c, l => l.Poly(leaf.Dark, (8, 14), (3, 2), (6, 1), (10, 6), (10, 13)).Line(8, 13, 5, 3, leaf.Mid), 0.6f);
+        Part(c, l => l.Poly(leaf.Mid, (7, 13), (1, 10), (0, 18), (2, 22), (3, 16), (8, 15)).Line(7, 14, 2, 13, leaf.Light).Line(2, 13, 1, 19, leaf.Light), 0.6f);
+        Part(c, l => l.Poly(leaf.Mid, (9, 13), (14, 9), (15, 16), (14, 21), (12, 15), (8, 15)).Line(9, 14, 13, 12, leaf.Light).Line(13, 12, 14, 18, leaf.Light), 0.6f);
+        Part(c, l => l.Poly(leaf.Mid, (7, 13), (8, 4), (12, 1), (15, 4), (12, 9), (9, 14)).Line(8, 12, 12, 3, leaf.Light), 0.6f);
+        Part(c, l => l.Rect(9, 16, 5, 2, "f8cc30").Rect(10, 18, 4, 2, "e8b020").Rect(10, 20, 3, 2, "f8cc30").Px(9, 16, "fff088").Px(10, 20, "fff088").Px(11, 22, "7c2c5c").Px(11, 23, "7c2c5c"), 0.55f);
+        return c;
+    }
+
+    // A carved and painted post that has watched the shore for a long while.
+    private static Canvas Tiki()
+    {
+        Canvas c = New(16, 32);
+        Ramp wood = new("4c2c24", "845030", "b47c48");
+        Part(c, l => l.Poly("38984c", (3, 8), (1, 1), (5, 3), (6, 0), (8, 3), (10, 0), (11, 3), (15, 1), (13, 8)).Line(2, 2, 6, 6, "78d060").Line(14, 2, 10, 6, "78d060"), 0.6f);
+        Part(c, l => l.Rect(3, 7, 10, 23, wood.Mid).Rect(3, 7, 1, 23, wood.Light).Rect(12, 7, 1, 23, wood.Dark).Rect(2, 28, 12, 3, wood.Dark), 0.65f);
+        c.Rect(3, 10, 10, 1, wood.Dark).Rect(4, 11, 3, 3, "40d0c0").Rect(9, 11, 3, 3, "40d0c0").Px(5, 12, "14342c").Px(10, 12, "14342c");
+        c.Rect(7, 12, 2, 5, wood.Light).Rect(6, 16, 4, 1, wood.Dark).Rect(4, 18, 8, 5, "3a2434").Rect(5, 18, 2, 1, "f4ecd8").Rect(9, 18, 2, 1, "f4ecd8").Rect(6, 22, 2, 1, "f4ecd8").Rect(9, 22, 1, 1, "f4ecd8").Rect(6, 20, 4, 2, "cc463c");
+        c.Rect(3, 24, 10, 1, wood.Dark).Rect(4, 25, 8, 1, "e8b434").Rect(5, 27, 2, 1, "cc463c").Rect(9, 27, 2, 1, "cc463c");
+        return c;
+    }
+
+    private static void IsleDishes()
+    {
+        Drawn("banana_bread", c =>
+        {
+            Ramp crust = new("7c3c1c", "b46c2c", "e0a050");
+            Part(c, l => l.Ellipse(7, 8, 6.5f, 4.5f, crust.Mid).Rect(1, 8, 13, 5, crust.Mid).Rect(1, 12, 13, 1, crust.Dark).Line(3, 5, 8, 4, crust.Light), 0.65f);
+            Part(c, l => l.Ellipse(11.5f, 9.5f, 3.8f, 3.5f, crust.Dark).Rect(8, 9, 8, 5, crust.Dark).Ellipse(11.5f, 10, 2.8f, 2.6f, "f4d488").Rect(9, 10, 6, 3, "f4d488"), 0.6f);
+            c.Px(10, 10, "845020").Px(13, 11, "845020").Px(11, 12, "845020").Px(5, 7, "fff0b0");
+        });
+        Drawn("pineapple_smoothie", c =>
+        {
+            Part(c, l => l.Poly("c8e0ec", (4, 5), (12, 5), (11, 15), (5, 15)).Poly("fcd440", (5, 7), (11, 7), (10, 14), (6, 14)).Line(5, 7, 10, 7, "fff4a0").Line(5, 6, 6, 13, "f0fcff"), 0.65f);
+            Part(c, l => l.Line(9, 8, 12, 1, "e8486c").Line(10, 8, 13, 1, "ff90a8"), 0.5f);
+            Part(c, l => l.Ball(4, 5, 2.8f, 2.8f, new Ramp("b8741c", "f0b428", "fce46c")).Poly("4c9c3c", (3, 3), (1, 0), (5, 2)), 0.6f);
+        });
+        Drawn("pineapple_rice", c =>
+        {
+            Ramp rind = new("b8741c", "f0b428", "fce46c");
+            Part(c, l => l.Ellipse(8, 11.5f, 7.5f, 3.8f, rind.Mid).Rect(1, 9, 15, 3, rind.Mid).Line(2, 12, 5, 14, rind.Light).Line(11, 14, 14, 12, rind.Dark), 0.65f);
+            foreach (int x in new[] { 3, 6, 9, 12 })
+            {
+                c.Px(x, 12, rind.Dark).Px(x + 1, 13, rind.Dark);
+            }
+
+            c.Ellipse(8, 9, 7, 3, "fce46c").Ellipse(8, 8, 5.8f, 3, "f4ecd8").Rect(4, 6, 5, 2, "fffcf0");
+            c.Rect(9, 7, 2, 2, "fcd428").Px(6, 8, "cc463c").Px(11, 9, "cc463c").Px(5, 7, "4c9c3c").Px(9, 9, "4c9c3c").Px(8, 5, "4c9c3c");
+            Part(c, l => l.Poly("4c9c3c", (12, 8), (13, 2), (14, 5), (16, 3), (14, 9)), 0.55f);
+        });
+    }
+
+    private static void Isle()
+    {
+        Add("obstacle_skiff", Skiff());
+        Add("banana_plant", BananaPlant());
+        Add("tiki", Tiki());
+        IsleForage();
+        IsleFish();
+        IsleInsects();
+        IsleDishes();
+        Add("enemy_monkey", Frames(16, 24, Monkey));
+        Wild("parrot", With(('1', "e83c34"), ('2', "a81c2c"), ('3', "fc8058"), ('4', "2c80e0"), ('y', "fcd040"), ('w', "fcf4e8"), ('o', "e8c880"), ('k', "1c1424")),
+            [
+                "....333.........",
+                "...31111........",
+                "..owk111........",
+                ".ooww111........",
+                "..o.11111.......",
+                "....11yy444.....",
+                "....1yyy4444....",
+                "....11114444....",
+                ".....111.2244...",
+                "......o.o..22...",
+                ".....oo.oo...2..",
+            ],
+            [
+                ".....44.........",
+                ".....y44........",
+                ".333.yy44.......",
+                "31111.yy4.......",
+                "owk1111y1.......",
+                "oww111111111....",
+                ".o.....11112244.",
+                "........222..224",
+                "................",
+                "................",
+                "................",
+            ]);
     }
 }

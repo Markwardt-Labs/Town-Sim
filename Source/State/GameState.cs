@@ -42,3 +42,20 @@ internal sealed class GameState
     /// <summary>Gets or sets the arrows in flight.</summary>
     public List<ArrowState> Arrows { get; set; } = [];
 }
+
+/// <summary>Questions asked of the whole game.</summary>
+internal static class GameStateExtensions
+{
+    extension(GameState state)
+    {
+        /// <summary>Finds every waystone that has been raised.</summary>
+        /// <returns>Where each stands, in a steady order.</returns>
+        public IEnumerable<(string Map, Cell Cell)> Waystones()
+            => state.Maps.Values
+                .OrderBy(map => map.Id, StringComparer.Ordinal)
+                .SelectMany(map => map.Objects
+                    .Where(pair => pair.Value is { Kind: ObjectKind.Placed, Item: "waystone" })
+                    .OrderBy(pair => pair.Key)
+                    .Select(pair => (map.Id, map.CellAt(pair.Key))));
+    }
+}

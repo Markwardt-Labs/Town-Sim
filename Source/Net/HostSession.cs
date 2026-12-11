@@ -38,7 +38,7 @@ internal sealed class HostSession : IGameSession
     }
 
     /// <summary>Gets the version both sides must share.</summary>
-    public static string Version => "TownSim/12";
+    public static string Version => "TownSim/13";
 
     /// <inheritdoc />
     public GameState State => simulation.Context.State;
@@ -211,8 +211,10 @@ internal sealed class HostSession : IGameSession
             Broadcast(new NetMessage { Cells = cells });
         }
 
+        List<string> gone = [.. context.ChangedMaps.Where(id => !State.Maps.ContainsKey(id))];
+
         // Changes of state go out first, so an event that opens something finds it already there.
-        if (syncSeconds <= 0 || events.Any(happened => happened.Kind is not (SimEventKind.Sound or SimEventKind.Effect)))
+        if (syncSeconds <= 0 || gone.Count > 0 || events.Any(happened => happened.Kind is not (SimEventKind.Sound or SimEventKind.Effect)))
         {
             syncSeconds = 0.1f;
             Sync("world", State.World, new NetMessage { World = State.World });
@@ -226,6 +228,12 @@ internal sealed class HostSession : IGameSession
             {
                 Sync("v:" + villager.Id, villager, new NetMessage { Villager = villager });
             }
+        }
+
+        // Only after the players, so that nobody is still thought to stand in what is thrown away.
+        foreach (string id in gone)
+        {
+            Broadcast(new NetMessage { Gone = id });
         }
 
         foreach ((int peer, string player) in peers)

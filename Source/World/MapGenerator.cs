@@ -43,6 +43,11 @@ internal interface IMapGenerator
     /// <returns>The map.</returns>
     MapState Dunes(int seed);
 
+    /// <summary>Lays out the tropical island across the water from the coast.</summary>
+    /// <param name="seed">The world's seed.</param>
+    /// <returns>The map.</returns>
+    MapState Isle(int seed);
+
     /// <summary>Builds one floor of the mine.</summary>
     /// <param name="floor">The depth, from 1.</param>
     /// <param name="seed">The seed of this visit.</param>
@@ -264,9 +269,12 @@ internal sealed class MapGenerator : IMapGenerator
         Fill(map, 20, 22, 2, 5, Ground.Bridge);
         // The old caravan road runs south across the shallows to the desert.
         Fill(map, 6, 17, 2, 15, Ground.Path);
+        // The landing runs out past the old jetty to where the sailboat lies.
+        Fill(map, 20, 27, 2, 2, Ground.Bridge);
         Border(map, "tree_palm");
         Exit(map, [new(0, 15), new(0, 16)], "river", new Cell(45, 10), [], null);
         Exit(map, [new(6, 31), new(7, 31)], "dunes", new Cell(21, 2), [new(6, 30), new(7, 30)], "dunegate");
+        Exit(map, [new(20, 28), new(21, 28)], "isle", new Cell(23, 2), [new(20, 27), new(21, 27)], "skiff");
         Put(map, new Cell(17, 20), ObjectKind.Scenery, "boat");
         Put(map, new Cell(29, 7), ObjectKind.Scenery, "driftwood");
         Put(map, new Cell(13, 19), ObjectKind.Scenery, "driftwood");
@@ -371,6 +379,47 @@ internal sealed class MapGenerator : IMapGenerator
         Scatter(map, random, 9, Reserved, () => new MapObject { Kind = ObjectKind.DigSpot, Item = "dig_spot", Health = 1 });
         Put(map, new Cell(39, 28), ObjectKind.Treasure, "chest");
         map.Places["spawn"] = new Cell(21, 3);
+        return map;
+    }
+
+    /// <inheritdoc />
+    public MapState Isle(int seed)
+    {
+        Random random = new(seed + 8);
+        MapState map = Blank("isle", 46, 36, Ground.Water);
+        Oval(map, 23, 20, 19, 13, Ground.Sand);
+        Oval(map, 23, 20, 14, 9, Ground.Grass);
+        Pool(map, 31, 24, 4, 3);
+        Fill(map, 23, 0, 2, 7, Ground.Bridge);
+
+        // Winding tracks, which nothing grows or stands on, lead from the landing to every shore. Each is two wide and
+        // steps aside by no more than one at a time, so it never breaks.
+        for (int row = 7; row <= 30; row++)
+        {
+            Fill(map, 23 + (int)MathF.Round(MathF.Sin((row - 7) / 3f)), row, 2, 1, Ground.Path);
+        }
+
+        for (int column = 8; column <= 38; column++)
+        {
+            Fill(map, column, 18 + (int)MathF.Round(MathF.Sin((column - 38) / 3f)), 1, 2, Ground.Path);
+        }
+
+        map.Warps.Add(new Warp { From = new Cell(23, 0), Map = "coast", To = new Cell(20, 26) });
+        map.Warps.Add(new Warp { From = new Cell(24, 0), Map = "coast", To = new Cell(21, 26) });
+        Put(map, new Cell(21, 3), ObjectKind.Scenery, "boat");
+
+        bool Landing(Cell cell) => cell.X is >= 20 and <= 27 && cell.Y <= 10;
+        bool Wild(Cell cell) => map.GroundAt(cell) is not (Ground.Grass or Ground.Sand) || Landing(cell);
+        Scatter(map, random, 40, cell => map.GroundAt(cell) != Ground.Grass || Landing(cell), () => new MapObject { Kind = ObjectKind.Tree, Item = "tree_palm", Health = 6 });
+        Scatter(map, random, 26, cell => map.GroundAt(cell) != Ground.Grass || Landing(cell), () => new MapObject { Kind = ObjectKind.Scenery, Item = "banana_plant", Health = 1 });
+        Scatter(map, random, 14, Wild, () => new MapObject { Kind = ObjectKind.Tree, Item = "tree_palm", Health = 6 });
+        Scatter(map, random, 5, Wild, () => new MapObject { Kind = ObjectKind.Scenery, Item = "tiki", Health = 1 });
+        Scatter(map, random, 14, Wild, () => new MapObject { Kind = ObjectKind.Rock, Item = "rock", Health = 2 });
+        Scatter(map, random, 30, Wild, () => new MapObject { Kind = ObjectKind.Weed, Item = "weed", Health = 1 });
+        Scatter(map, random, 12, Wild, () => new MapObject { Kind = ObjectKind.Forage, Item = random.Next(2) == 0 ? "pineapple" : "banana", Health = 1 });
+        Scatter(map, random, 8, cell => map.GroundAt(cell) != Ground.Sand || Landing(cell), () => new MapObject { Kind = ObjectKind.DigSpot, Item = "dig_spot", Health = 1 });
+        Put(map, new Cell(38, 18), ObjectKind.Treasure, "chest");
+        map.Places["spawn"] = new Cell(23, 3);
         return map;
     }
 
