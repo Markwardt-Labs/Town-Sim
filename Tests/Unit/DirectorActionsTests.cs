@@ -177,6 +177,17 @@ internal sealed class DirectorActionsTests(Node testScene) : TestClass(testScene
         actions.Festival(game.Context, "Again", "Come").ShouldStartWith("There is already");
     }
 
+    /// <summary>A text left out by the storyteller does not leave a festival declared and never announced.</summary>
+    [Test]
+    public void AFestivalWithoutAnInvitationIsStillAnnounced()
+    {
+        game.Arrive("finn");
+
+        actions.Festival(game.Context, "Fair", null!).ShouldStartWith("Declared.");
+        game.Messages.ShouldContain("Fair: ");
+        actions.Festival(game.Context, null!, null!).ShouldStartWith("There is already");
+    }
+
     /// <summary>One newcomer a day, and only through the settlement's rules.</summary>
     [Test]
     public void WelcomingGoesThroughTheRules()

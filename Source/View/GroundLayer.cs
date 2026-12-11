@@ -94,7 +94,10 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
                     Ground.Snow => "snow" + (hash % 2),
                     Ground.Ice => "ice" + (hash % 2),
                     Ground.Spring => "spring" + water,
-                    Ground.Sand => "sand",
+                    Ground.Sand => map.Id == "reef" ? "seabed_sand" : "sand",
+                    Ground.Seabed => "seabed" + (hash < 30 ? 1 : 0),
+                    Ground.Chasm => "chasm",
+                    Ground.Vent => "vent" + water,
                     Ground.Water => "water" + water,
                     Ground.Stone => "stone_floor",
                     Ground.Floor => "wood_floor",
@@ -132,6 +135,20 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
                     }
                 }
 
+                // The drop into the deep shows the lip of the floor around it.
+                if (ground == Ground.Chasm)
+                {
+                    foreach ((string side, int dx, int dy) in (ReadOnlySpan<(string, int, int)>)[("n", 0, -1), ("s", 0, 1), ("e", 1, 0), ("w", -1, 0)])
+                    {
+                        Cell beside = new(x + dx, y + dy);
+
+                        if (map.Contains(beside) && map.GroundAt(beside) != Ground.Chasm)
+                        {
+                            Tile("chasmlip_" + side, cell, Colors.White);
+                        }
+                    }
+                }
+
                 if (map.SoilAt(cell) is { } soil)
                 {
                     Tile(soil.Watered ? "tilled_wet" : "tilled", cell, Colors.White);
@@ -161,6 +178,24 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
                     Tile(trap.Item + state, cell, Colors.White);
                 }
             }
+        }
+
+        // Air streams up from a vent into the tile above it, over whatever that tile is.
+        for (int y = 1; map.Id == "reef" && y < map.Height; y++)
+        {
+            for (int x = 0; x < map.Width; x++)
+            {
+                if (map.GroundAt(new Cell(x, y)) == Ground.Vent)
+                {
+                    Tile("bubbles" + water, new Cell(x, y - 1), Colors.White);
+                }
+            }
+        }
+
+        // The anchor lines are the way back up.
+        foreach (Warp exit in map.Id == "reef" ? map.Warps : [])
+        {
+            Tile("anchor_line", exit.From, Colors.White);
         }
 
         if (map.Id.IsUnderground)

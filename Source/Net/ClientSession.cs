@@ -243,6 +243,7 @@ internal sealed class ClientSession(ITransport transport, IWire wire, IMovement 
 
             (player.Activity, player.ActivitySeconds, player.Invulnerable, player.Health, player.Energy) = (mover.Activity, mover.Seconds, mover.Invulnerable, mover.Health, mover.Energy);
             player.Mounted = mover.Mounted;
+            player.AirUsed = mover.AirUsed;
         }
 
         foreach (Mover mover in snapshot.Villagers)

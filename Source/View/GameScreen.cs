@@ -290,6 +290,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         => map.Id.IsMine ? "mine"
             : map.Id.IsBarrow ? "barrow"
             : state.World.Festival.Length > 0 && state.Minutes is >= 1020 and < 1380 && map.Id == "settlement" ? "festival"
+            : map.Id == "reef" ? map.Id
             : state.Minutes >= 1170 ? "night"
             : map.Id is "coast" or "marsh" or "dunes" or "isle" or "frostpeak" ? map.Id
             : state.World.Season.ToString().ToLowerInvariant();
@@ -322,7 +323,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
 
         // Only a press that reached the world repeats, so holding a click on a button never swings the tool.
         if (free && swinging && useSeconds <= 0 && self.Activity == PlayerActivity.Idle && self.Held is { } held
-            && services.Catalog.Items[held].Kind is ItemKind.Tool && !held.StartsWith("rod", StringComparison.Ordinal))
+            && services.Catalog.Items[held].Kind is ItemKind.Tool && held != "diving_helmet" && !held.StartsWith("rod", StringComparison.Ordinal))
         {
             Use(self, Input.IsMouseButtonPressed(MouseButton.Left));
         }
@@ -489,12 +490,13 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             return "Harvest";
         }
 
-        if (map.BuildingAt(cell) is { } building && cell.Y == building.Y + building.Height - 1 && MathF.Abs(cell.X - building.Door.X) < 1)
+        if (map.BuildingAt(cell) is { } building && (building.Id == "dive_raft" || (cell.Y == building.Y + building.Height - 1 && MathF.Abs(cell.X - building.Door.X) < 1)))
         {
             return building.Id switch
             {
                 "home" or "greenhouse" => "Enter",
                 "merchant" => "Browse the cart",
+                "dive_raft" => "Dive to the reef",
                 "caravan" => "Trade at the caravan",
                 "shrine" => "Make an offering",
                 "barrow" => state.World.Cleared.Contains("barrowdoor") ? "Enter the barrow" : "",

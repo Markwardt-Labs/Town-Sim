@@ -25,7 +25,7 @@ internal sealed class WorldUpgrade(ICatalog catalog, IMapGenerator generator) : 
         }
 
         // The star shard joined the collection with Ione: a save from before them that holds all the rest has had its reward.
-        if (!state.Villagers.ContainsKey("ione") && catalog.Collectibles.All(item => item == "star_shard" || state.World.Collection.Contains(item)))
+        if (!state.Villagers.ContainsKey("ione") && catalog.Collectibles.All(item => item is "star_shard" or "pearl" or "doubloon" || state.World.Collection.Contains(item)))
         {
             state.World.Count("collection_paid");
         }
@@ -76,6 +76,18 @@ internal sealed class WorldUpgrade(ICatalog catalog, IMapGenerator generator) : 
             Ascend(state);
         }
 
+        // The sea's pearl and doubloon joined the collection with the reef, in the same way.
+        if (!state.Maps.ContainsKey("reef"))
+        {
+            if (state.World.Total("collection_paid") == 0 && catalog.Collectibles.All(item => item is "pearl" or "doubloon" || state.World.Collection.Contains(item)))
+            {
+                state.World.Count("collection_paid");
+            }
+
+            state.Maps["reef"] = generator.Reef(state.World.Seed);
+        }
+
+        Moor(state);
         Thin(state);
 
         // Skills mastered before masteries were tallied still count towards the achievement.
@@ -270,6 +282,59 @@ internal sealed class WorldUpgrade(ICatalog catalog, IMapGenerator generator) : 
                 coast.Objects[coast.Index(cell)] = barrier;
             }
         }
+    }
+
+    // The dive raft had not been moored off the island yet.
+    private void Moor(GameState state)
+    {
+        if (!state.Maps.TryGetValue("isle", out MapState? isle) || isle.Buildings.Any(building => building.Id == "dive_raft"))
+        {
+            return;
+        }
+
+        MapState fresh = generator.Isle(state.World.Seed);
+        BuildingState raft = fresh.Buildings.Single(building => building.Id == "dive_raft");
+        bool Taken(Cell cell) => cell.X is >= 1 and <= 7 && cell.Y is 19 or 20;
+
+        foreach (Cell cell in from y in Enumerable.Range(19, 2) from x in Enumerable.Range(1, 7) select new Cell(x, y))
+        {
+            // Whatever the players put or were sent in the way is set down elsewhere, and a crab pot stays in the water.
+            if (isle.ObjectAt(cell) is { Kind: ObjectKind.Placed, Item: "crab_pot" } pot)
+            {
+                Refloat(isle, pot, cell, Taken);
+            }
+            else if (isle.ObjectAt(cell) is { Kind: ObjectKind.Placed or ObjectKind.Treasure or ObjectKind.Keepsake or ObjectKind.Forage } kept)
+            {
+                MoveAside(isle, kept, cell, free => !Taken(free));
+            }
+
+            isle.Objects.Remove(isle.Index(cell));
+
+            if (fresh.GroundAt(cell) == Ground.Bridge)
+            {
+                isle.SetGround(cell, Ground.Bridge);
+            }
+        }
+
+        // A lost keepsake is looked for where it is noted to lie.
+        if (state.World.LostMap == isle.Id && isle.Objects.Where(pair => pair.Value.Kind == ObjectKind.Keepsake).Select(pair => (int?)pair.Key).FirstOrDefault() is { } lost)
+        {
+            state.World.LostCell = lost;
+        }
+
+        // A treasure marked under the planks could never be dug up.
+        foreach (TreasureState hunt in state.Players.Values.Select(player => player.Treasure).OfType<TreasureState>().Where(hunt => hunt.Map == "isle" && Taken(new Cell(hunt.X, hunt.Y))))
+        {
+            Cell open = Enumerable.Range(0, isle.Width * isle.Height)
+                .Select(isle.CellAt)
+                .Where(free => !Taken(free) && isle.GroundAt(free) == Ground.Sand && isle.ObjectAt(free) is null && isle.BuildingAt(free) is null)
+                .MinBy(free => ((free.X - hunt.X) * (free.X - hunt.X)) + ((free.Y - hunt.Y) * (free.Y - hunt.Y)));
+            (hunt.X, hunt.Y) = (open.X, open.Y);
+        }
+
+        isle.Buildings.Add(raft);
+        isle.Places["pier"] = fresh.Places["pier"];
+        isle.Places["surface"] = fresh.Places["surface"];
     }
 
     private void Refloat(MapState map, MapObject pot, Cell near, Func<Cell, bool> taken)

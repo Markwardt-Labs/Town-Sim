@@ -66,6 +66,13 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             return;
         }
 
+        // The helmet is not swung: having it is what lets one dive.
+        if (item == "diving_helmet")
+        {
+            context.Toast(player.Id, "Carry this to the dive raft off Gull Isle to go under.");
+            return;
+        }
+
         // Two names have an underscore of their own; the rest add one only for a better make.
         string tool = item.Split('_')[0] switch { "watering" => "watering_can", "war" => "war_hammer", string first => first };
         int tier = item.Length > 2 && item[^2] == '_' && char.IsDigit(item[^1]) ? item[^1] - '0' : 0;
@@ -225,10 +232,15 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 context.Touch(map, target);
                 bool twice = (context.State.Villagers["elowen"].Arrived && context.Random.Next(3) == 0) || skills.Lucky(context, player, SkillKind.Foraging, 4)
                     || (player.Perks.Contains("gatherer") && context.Random.Next(4) == 0)
-                    || (context.State.Overhead == SkyEvent.Rainbow && context.Random.Next(3) == 0);
+                    || (map.Id != "reef" && context.State.Overhead == SkyEvent.Rainbow && context.Random.Next(3) == 0);
                 context.Give(player, found.Item, twice ? 2 : 1);
                 context.State.World.Count("forage");
                 skills.Practice(context, player, SkillKind.Foraging, 7);
+
+                if (found.Item == "pearl")
+                {
+                    context.State.World.Count("pearls", twice ? 2 : 1);
+                }
 
                 if (found.Item == "painted_egg")
                 {
@@ -389,6 +401,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
 
         // The horse waits outside.
         player.Mounted &= !target.IsIndoors;
+        player.AirUsed = 0;
 
         if (map.IsBarrow)
         {
@@ -539,7 +552,8 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
     /// <inheritdoc />
     public void Enter(ISimContext context, PlayerState player, Cell door)
     {
-        if (context.State.Maps[player.Map].BuildingAt(door) is not { } building || door.Y < building.Y + building.Height - 1)
+        // The dive raft is boarded from the side, off either row of the pier.
+        if (context.State.Maps[player.Map].BuildingAt(door) is not { } building || (door.Y < building.Y + building.Height - 1 && building.Id != "dive_raft"))
         {
             return;
         }
@@ -565,6 +579,18 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         else if (building.Id == "greenhouse")
         {
             Travel(context, player, "greenhouse", null);
+        }
+        else if (building.Id == "dive_raft")
+        {
+            if (player.Inventory.CountOf("diving_helmet") > 0)
+            {
+                context.Sound("splash", player.Map, player.X, player.Y);
+                Travel(context, player, "reef", null);
+            }
+            else
+            {
+                context.Toast(player.Id, "The water is deep here. With a diving helmet, which Finn knows how to make, you could go down.");
+            }
         }
         else if (building.Id == "barrow")
         {
@@ -816,11 +842,17 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         }
 
         // The barrow's chests hold what was buried with its dead, and the king's is the richest.
-        string[] finds = kings ? ["diamond"] : map.Id.IsBarrow ? ["gold_bar", "emerald", "ruby", "spirit_ash", "energy_tonic"] : ["gold_bar", "crystal", "iron_bar", "pumpkin_pie", "energy_tonic"];
+        string[] finds = kings ? ["diamond"] : map.Id.IsBarrow ? ["gold_bar", "emerald", "ruby", "spirit_ash", "energy_tonic"] : map.Id == "reef" ? ["pearl", "doubloon", "gold_bar"] : ["gold_bar", "crystal", "iron_bar", "pumpkin_pie", "energy_tonic"];
         string item = finds[context.Random.Next(finds.Length)];
         int money = kings ? context.Random.Next(600, 1000) : context.Random.Next(100, 400);
         context.State.World.Money += money;
         context.Give(player, item, 2);
+
+        if (item == "pearl")
+        {
+            context.State.World.Count("pearls", 2);
+        }
+
         context.Toast(null, $"{player.Name} opened a chest: {money}g and {context.Catalog.Items[item].Name}!");
         context.Sound("catch", map.Id, target.X, target.Y);
         pages.Find(context, player, 100);
@@ -834,27 +866,26 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         int perk = player.Perks.Contains("fighter") ? 6 : 0;
         int skill = player.Level(SkillKind.Combat) + might + ring + perk;
 
-        switch (weapon)
+        (int power, float reach, float spread) = weapon switch
         {
-            case "spear":
-                combat.Strike(context, player, 14 + skill, 2.9f, 0.85f);
-                break;
-            case "war_hammer":
-                combat.Strike(context, player, 30 + skill, 2.1f, -1);
-                break;
-            case "khopesh":
-                combat.Strike(context, player, 34 + skill, 2.1f, 0);
-                break;
-            default:
-                combat.Strike(context, player, 8 + (tier * 7) + skill);
-                break;
-        }
+            "spear" => (14 + skill, 2.9f, 0.85f),
+            "war_hammer" => (30 + skill, 2.1f, -1f),
+            "khopesh" => (34 + skill, 2.1f, 0f),
+            _ => (8 + (tier * 7) + skill, 1.8f, 0.35f),
+        };
+        combat.Strike(context, player, player.Enchanted("keen") ? power * 6 / 5 : power, reach, spread);
     }
 
     private void Swing(ISimContext context, PlayerState player, MapState map, Cell target, string tool, int tier)
     {
         SkillKind trade = tool switch { "axe" => SkillKind.Foraging, "pickaxe" => SkillKind.Mining, _ => SkillKind.Farming };
         int cost = tool is "sword" or "spear" or "khopesh" or "net" ? 0 : tool == "war_hammer" ? 4 : Math.Max(1, (tool == "watering_can" ? 2 : 3) - tier - (player.Level(trade) >= 5 ? 1 : 0));
+
+        // A light setting takes the weight out of the tool it is in.
+        if (tool switch { "hoe" => player.Enchanted("light_hoe"), "watering_can" => player.Enchanted("wellspring"), "axe" => player.Enchanted("light_axe"), "pickaxe" => player.Enchanted("light_pick"), _ => false })
+        {
+            cost = 0;
+        }
 
         if (player.Energy < cost)
         {
@@ -889,7 +920,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         if (found is { Kind: ObjectKind.Weed })
         {
             Break(context, map, target, "weed_cut");
-            context.Drop("fiber", 1, map.Id, target.X + 0.5f, target.Y + 0.7f);
+            context.Drop(found.Item == "kelp" ? "kelp" : "fiber", 1, map.Id, target.X + 0.5f, target.Y + 0.7f);
             return;
         }
 
@@ -945,7 +976,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
 
             if (map.ObjectAt(cell) is null && map.BuildingAt(cell) is null && map.SoilAt(cell) is null && map.GroundAt(cell) is Ground.Grass or Ground.Dirt)
             {
-                map.Soil[map.Index(cell)] = new SoilState { Watered = map.Id == "settlement" && context.State.World.Weather is Weather.Rain or Weather.Storm };
+                map.Soil[map.Index(cell)] = new SoilState { Watered = map.Id == "settlement" && context.State.World.Weather is Weather.Rain or Weather.Storm, Fertilized = player.Enchanted("furrow") && context.Random.Next(10) < 3 };
                 context.Touch(map, cell);
                 context.Sound("dig", map.Id, cell.X, cell.Y);
             }
@@ -1042,7 +1073,8 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         map.Objects.Remove(map.Index(target));
         context.Touch(map, target);
         int roll = context.Random.Next(100);
-        string[] relics = [.. context.Catalog.Collectibles.Where(id => context.Catalog.Items[id].Kind == ItemKind.Artifact)];
+        // Doubloons are only to be had from the sea.
+        string[] relics = [.. context.Catalog.Collectibles.Where(id => context.Catalog.Items[id].Kind == ItemKind.Artifact && (id != "doubloon" || map.Id == "reef"))];
         string[] gems = ["amethyst", "topaz"];
         string[] ordinary = ["coal", "gold_ore", "copper_ore", "iron_ore"];
         string find = roll < 55 ? relics[context.Random.Next(relics.Length)] : roll < 75 ? gems[context.Random.Next(gems.Length)] : ordinary[context.Random.Next(ordinary.Length)];
@@ -1092,7 +1124,8 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         {
             case ObjectKind.Tree:
                 map.Objects[map.Index(target)] = new MapObject { Kind = ObjectKind.Stump, Item = "stump", Health = 3 };
-                Gather(context, "wood", context.Random.Next(8, 13) + (player.Perks.Contains("lumberjack") ? 5 : 0) + (context.Accompanied(player, CompanionKnack.Timber) ? 4 : 0), map, x, y);
+                int wood = context.Random.Next(8, 13) + (player.Perks.Contains("lumberjack") ? 5 : 0) + (context.Accompanied(player, CompanionKnack.Timber) ? 4 : 0);
+                Gather(context, "wood", player.Enchanted("heartwood") ? wood * 3 / 2 : wood, map, x, y);
                 skills.Practice(context, player, SkillKind.Foraging, 12);
 
                 bool forester = player.Perks.Contains("forester");
@@ -1247,6 +1280,12 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
 
     private void Place(ISimContext context, PlayerState player, MapState map, Cell target, string item)
     {
+        if (map.Id == "reef")
+        {
+            context.Toast(player.Id, "Nothing stays put down here.");
+            return;
+        }
+
         // A crab pot goes in water that can be reached from the bank, and everything else on open ground.
         bool pot = item == "crab_pot";
 

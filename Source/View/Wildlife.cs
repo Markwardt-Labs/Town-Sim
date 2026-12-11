@@ -32,6 +32,7 @@ internal sealed class Wildlife(IArt art) : IWildlife
         ["highlands"] = ["bird"],
         ["frostpeak"] = ["bird"],
         ["ruins"] = ["lizard"],
+        ["reef"] = ["angelfish", "bluetang", "seahorse", "turtle"],
     };
 
     private readonly List<Creature> creatures = [];
@@ -62,10 +63,13 @@ internal sealed class Wildlife(IArt art) : IWildlife
         string[] kinds = homes.TryGetValue(map.Id, out string[]? found) ? [.. found.Where(kind => IsOut(kind, state))] : [];
         wait -= delta;
 
+        // The sea is fuller of life than any field.
+        int crowd = map.Id == "reef" ? 14 : 5;
+
         // A map is stocked when first seen; after that, ones that were chased off drift back slowly.
         if (wait <= 0 && kinds.Length > 0)
         {
-            for (int wanted = !stocked ? 5 : creatures.Count < 5 ? 1 : 0; wanted > 0; wanted--)
+            for (int wanted = !stocked ? crowd : creatures.Count < crowd ? 1 : 0; wanted > 0; wanted--)
             {
                 Arrive(layer, map, kinds[random.Next(kinds.Length)], people);
             }
@@ -96,6 +100,10 @@ internal sealed class Wildlife(IArt art) : IWildlife
             _ => true,
         };
 
+    // Whatever swims passes over coral and chasm alike.
+    private static bool Open(MapState map, Cell cell)
+        => map.Id == "reef" ? map.Contains(cell) : !map.IsBlocked(cell);
+
     private void Arrive(Node2D layer, MapState map, string kind, List<Vector2> people)
     {
         for (int attempt = 0; attempt < 30; attempt++)
@@ -103,7 +111,7 @@ internal sealed class Wildlife(IArt art) : IWildlife
             Cell cell = new(random.Next(map.Width), random.Next(map.Height));
             Vector2 feet = new((cell.X * 16) + 8, (cell.Y * 16) + 12);
 
-            if (!map.IsBlocked(cell) && people.All(person => person.DistanceTo(feet) > 80))
+            if (Open(map, cell) && people.All(person => person.DistanceTo(feet) > 80))
             {
                 Rect2 region = art.Region("wild_" + kind);
                 Vector2 frame = new(region.Size.X / 2, region.Size.Y);
@@ -136,6 +144,8 @@ internal sealed class Wildlife(IArt art) : IWildlife
 
         public bool Gone => fled > 1.5f;
 
+        private bool Swims => Kind is "angelfish" or "bluetang" or "seahorse" or "turtle";
+
         public void Move(MapState map, List<Vector2> people, Random random, float delta)
         {
             clock += delta;
@@ -161,19 +171,19 @@ internal sealed class Wildlife(IArt art) : IWildlife
                     Vector2 next = node.Position + new Vector2((random.NextSingle() * 48) - 24, (random.NextSingle() * 32) - 16);
                     rest = 1 + (random.NextSingle() * 4);
 
-                    if (!map.IsBlocked(new Cell((int)MathF.Floor(next.X / 16), (int)MathF.Floor((next.Y - 4) / 16))))
+                    if (Open(map, new Cell((int)MathF.Floor(next.X / 16), (int)MathF.Floor((next.Y - 4) / 16))))
                     {
                         target = next;
                     }
                 }
 
-                // A bird at rest still pecks now and then.
-                Show(Kind is "bird" or "gull" or "parrot" && (int)(clock * 2) % 5 == 0);
+                // A bird at rest still pecks now and then, and a fish never stops finning.
+                Show(Swims ? (int)(clock * 3) % 2 == 1 : Kind is "bird" or "gull" or "parrot" && (int)(clock * 2) % 5 == 0);
                 return;
             }
 
             node.FlipH = target.X > node.Position.X;
-            node.Position = node.Position.MoveToward(target, (Kind == "frog" ? 30 : Kind == "lizard" ? 26 : 16) * delta);
+            node.Position = node.Position.MoveToward(target, Kind switch { "frog" => 30, "lizard" => 26, "seahorse" => 6, "turtle" => 10, _ => 16 } * delta);
             Show((int)(clock * 6) % 2 == 1);
         }
 

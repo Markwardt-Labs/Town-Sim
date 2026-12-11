@@ -37,6 +37,9 @@ internal sealed partial class MapView(GameState state, PlayerState self) : Contr
                 Ground.Snow => new Color(0.9f, 0.93f, 0.97f),
                 Ground.Ice => new Color(0.65f, 0.82f, 0.92f),
                 Ground.Spring => new Color(0.3f, 0.75f, 0.75f),
+                Ground.Seabed => new Color(0.34f, 0.55f, 0.6f),
+                Ground.Chasm => new Color(0.06f, 0.12f, 0.24f),
+                Ground.Vent => new Color(0.82f, 0.97f, 1),
                 _ => Colors.Transparent,
             };
 
@@ -69,7 +72,7 @@ internal sealed partial class MapView(GameState state, PlayerState self) : Contr
         foreach (IGrouping<string, Warp> way in map.Warps.GroupBy(warp => warp.Map))
         {
             Cell from = way.First().From;
-            string name = way.Key.IsMine ? "Mine" : way.Key.IsBarrow ? "Barrow" : way.Key == "settlement" ? state.World.Name : way.Key == "isle" ? "Gull Isle" : char.ToUpperInvariant(way.Key[0]) + way.Key[1..];
+            string name = map.Id == "reef" ? "Surface" : way.Key.IsMine ? "Mine" : way.Key.IsBarrow ? "Barrow" : way.Key == "settlement" ? state.World.Name : way.Key == "isle" ? "Gull Isle" : char.ToUpperInvariant(way.Key[0]) + way.Key[1..];
             Vector2 spot = At(from.X + 0.5f, from.Y + 0.5f);
             DrawCircle(spot, 2.5f, new Color(1, 0.9f, 0.4f));
             Font font = ThemeDB.FallbackFont;

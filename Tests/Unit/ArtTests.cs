@@ -27,13 +27,14 @@ internal sealed class ArtTests(Node testScene) : TestClass(testScene)
     public void EveryGroundTileExists()
         => Have(["grass0", "grass1", "grass2", "grass3", "grass_flowers", "snow0", "snow1", "dirt", "path", "sand", "water0", "water1", "stone_floor", "wood_floor",
             "rug", "wall", "cave_floor0", "cave_floor1", "cave_wall", "bridge", "shore_n", "shore_e", "shore_s", "shore_w", "tilled", "tilled_wet", "ladder_up", "ladder_down", "path_stone", "dune0", "dune1",
-            "snow_path", "ice0", "ice1", "spring0", "spring1", "icelip_n", "icelip_e", "icelip_s", "icelip_w", "springlip_n", "springlip_e", "springlip_s", "springlip_w"]);
+            "snow_path", "ice0", "ice1", "spring0", "spring1", "icelip_n", "icelip_e", "icelip_s", "icelip_w", "springlip_n", "springlip_e", "springlip_s", "springlip_w",
+            "seabed0", "seabed1", "seabed_sand", "chasm", "chasmlip_n", "chasmlip_e", "chasmlip_s", "chasmlip_w", "vent0", "vent1", "bubbles0", "bubbles1", "anchor_line"]);
 
     /// <summary>Every object the generator, director and players can put on a map has a picture.</summary>
     [Test]
     public void EveryObjectHasAPicture()
     {
-        List<MapState> maps = [services.Generator.Settlement(1), services.Generator.Forest(1), services.Generator.River(1), services.Generator.Ruins(1), services.Generator.Dunes(1), services.Generator.Isle(1), services.Generator.Frostpeak(1)];
+        List<MapState> maps = [services.Generator.Settlement(1), services.Generator.Forest(1), services.Generator.River(1), services.Generator.Ruins(1), services.Generator.Dunes(1), services.Generator.Isle(1), services.Generator.Frostpeak(1), services.Generator.Reef(1)];
         maps.AddRange(Enumerable.Range(1, 12).Select(floor => services.Generator.Mine(floor, floor)));
         maps.AddRange(Enumerable.Range(0, 4).SelectMany(tier => (MapState[])[services.Generator.Interior("home", tier, default), services.Generator.Interior("house_finn", tier, default)]));
         IEnumerable<string> onMaps = maps.SelectMany(map => map.Objects.Values)
@@ -50,7 +51,7 @@ internal sealed class ArtTests(Node testScene) : TestClass(testScene)
     public void EveryBuildingExistsAtEveryTier()
         => Have(services.Catalog.Villagers.Select(villager => "house_" + villager.Id).Append("house_player")
             .SelectMany(house => Enumerable.Range(0, 4).Select(tier => services.Generator.House("x", house, tier, default).Sprite))
-            .Concat(["well", "tavern", "market_stall", "caravan"]));
+            .Concat(["well", "tavern", "market_stall", "caravan", "dive_raft", "wreck", "hat_diving_helmet", "wild_angelfish", "wild_bluetang", "wild_seahorse", "wild_turtle"]));
 
     /// <summary>Villagers and players have walk sheets of four frames by four directions, and portraits.</summary>
     [Test]

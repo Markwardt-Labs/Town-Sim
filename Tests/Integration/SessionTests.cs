@@ -438,6 +438,43 @@ internal sealed class SessionTests(Node testScene) : TestClass(testScene)
         game.Services.Shrine.Given(client.State.World, "verdant", "parsnip").ShouldBe(5);
     }
 
+    /// <summary>What turns back to how it was last sent still reaches one who joined while it was otherwise.</summary>
+    [Test]
+    public async Task ARejoinedPlayerHearsOfAChangeBack()
+    {
+        VillagerState villager = host.State.Villagers["rowan"];
+        game.Arrive("rowan");
+        Pump();
+        await client.DisposeAsync();
+        Pump();
+        villager.Bubble = "Back soon.";
+        // Runs out in the very update that hands the newcomer the game.
+        villager.BubbleSeconds = 0.15f;
+        Join();
+        Pump();
+
+        villager.Bubble.ShouldBe("");
+        client.State!.Villagers["rowan"].Bubble.ShouldBe("");
+    }
+
+    /// <summary>A joined diver sees their air run down, which does not have the whole character sent again.</summary>
+    [Test]
+    public void ADiversAirTravelsWithTheirPosition()
+    {
+        Cell spot = new(21, 10);
+        Stand("bo", spot);
+        PlayerState bo = host.State.Players["bo"];
+        bo.Map = "reef";
+        host.State.Enemies.Clear();
+        Pump();
+        string before = game.Services.Json.Fingerprint(bo);
+        Pump(20);
+
+        bo.AirUsed.ShouldBeGreaterThan(1);
+        client.State!.Players["bo"].AirUsed.ShouldBe(bo.AirUsed, 0.2f);
+        game.Services.Json.Fingerprint(bo).ShouldBe(before);
+    }
+
     private void Join()
     {
         clientEnd = network.Connect();

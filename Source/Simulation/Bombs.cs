@@ -24,6 +24,12 @@ internal sealed class Bombs(IQuarry quarry, ICombat combat) : IBombs
     /// <inheritdoc />
     public void Light(ISimContext context, PlayerState player, MapState map, Cell target)
     {
+        if (map.Id == "reef")
+        {
+            context.Toast(player.Id, "A fuse will not burn under the sea.");
+            return;
+        }
+
         // Never indoors, where there is nothing to break but each other.
         if ((map.IsIndoors && !map.Id.IsUnderground) || map.IsBlocked(target) || context.State.Bombs.Any(bomb => bomb.Map == map.Id && bomb.X == target.X && bomb.Y == target.Y)
             || !player.Inventory.Remove("bomb"))

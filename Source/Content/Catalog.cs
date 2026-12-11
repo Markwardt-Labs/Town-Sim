@@ -84,6 +84,9 @@ internal interface ICatalog
     /// <summary>Gets the songs villagers teach, in the order they are learned.</summary>
     IReadOnlyList<SongInfo> Songs { get; }
 
+    /// <summary>Gets the ways gems can be set into tools.</summary>
+    IReadOnlyList<EnchantInfo> Enchants { get; }
+
     /// <summary>Gets the thing each villager treasures and may lose.</summary>
     IReadOnlyList<KeepsakeInfo> Keepsakes { get; }
 
@@ -283,6 +286,8 @@ internal sealed class Catalog : ICatalog
         Add("rune_tablet", "Rune Tablet", ItemKind.Artifact, 260);
         Add("old_compass", "Old Compass", ItemKind.Artifact, 200);
         Add("star_shard", "Star Shard", ItemKind.Gem, 120);
+        Add("pearl", "Sea Pearl", ItemKind.Gem, 260);
+        Add("doubloon", "Sunken Doubloon", ItemKind.Artifact, 220);
         Collectibles = [.. items.Where(item => item.Kind is ItemKind.Gem or ItemKind.Artifact).Select(item => item.Id)];
 
         Add("pike", "Pike", ItemKind.Fish, 110, 15, 8);
@@ -626,6 +631,20 @@ internal sealed class Catalog : ICatalog
         Add("ice_lantern", "Ice Lantern", ItemKind.Placeable, 60);
         Add("ice_sculpture", "Ice Sculpture", ItemKind.Placeable, 150);
 
+        // What the sunken reef yields, what is made of it and what it takes to get there.
+        Add("diving_helmet", "Diving Helmet", ItemKind.Tool);
+        Add("kelp", "Sea Kelp", ItemKind.Forage, 15, 8, 3);
+        Add("sea_urchin", "Sea Urchin", ItemKind.Forage, 70, 20, 8);
+        Add("starfish", "Starfish", ItemKind.Forage, 55);
+        Add("glow_jelly", "Glow Jelly", ItemKind.Resource, 40);
+        Add("shark_tooth", "Shark Tooth", ItemKind.Resource, 90);
+        Add("kelp_broth", "Kelp Broth", ItemKind.Food, 140, 90, 40);
+        Add("urchin_roll", "Urchin Roll", ItemKind.Food, 320, 140, 60, BuffKind.Might);
+        Add("pearl_ring", "Pearl Ring", ItemKind.Ring, 520);
+        Add("flippers", "Diving Flippers", ItemKind.Boots, 250);
+        Add("jelly_lamp", "Jelly Lamp", ItemKind.Placeable, 60);
+        Add("ships_wheel", "Ship's Wheel", ItemKind.Placeable, 80);
+
         Add("goat_milk", "Goat Milk", ItemKind.AnimalGood, 190, 35, 15);
         Add("truffle", "Truffle", ItemKind.AnimalGood, 420, 30, 15);
         Add("angora", "Angora Wool", ItemKind.AnimalGood, 300);
@@ -879,6 +898,13 @@ internal sealed class Catalog : ICatalog
             new() { Output = "fur_boots", NeedsWorkbench = true, Ingredients = Cost(("yeti_fur", 5), ("wolf_pelt", 4), ("cloth", 1)), Teacher = "sable" },
             new() { Output = "ice_lantern", NeedsWorkbench = true, Ingredients = Cost(("frost_ore", 4), ("sap", 4)), Teacher = "orrin" },
             new() { Output = "ice_sculpture", NeedsWorkbench = true, Ingredients = Cost(("frost_ore", 12)), Teacher = "orrin" },
+            new() { Output = "diving_helmet", NeedsWorkbench = true, Ingredients = Cost(("copper_bar", 5), ("iron_bar", 2), ("cloth", 1), ("sap", 10)), Teacher = "finn" },
+            new() { Output = "kelp_broth", Ingredients = Cost(("kelp", 3), ("mint_herb", 1)), Teacher = "juniper" },
+            new() { Output = "urchin_roll", Ingredients = Cost(("sea_urchin", 2), ("rice", 1), ("kelp", 1)), Teacher = "juniper" },
+            new() { Output = "pearl_ring", NeedsWorkbench = true, Ingredients = Cost(("pearl", 2), ("gold_bar", 1)), Teacher = "bram" },
+            new() { Output = "flippers", NeedsWorkbench = true, Ingredients = Cost(("shark_tooth", 4), ("glow_jelly", 4)), Teacher = "finn" },
+            new() { Output = "jelly_lamp", NeedsWorkbench = true, Ingredients = Cost(("glow_jelly", 4), ("copper_bar", 1)), Teacher = "tamsin" },
+            new() { Output = "ships_wheel", NeedsWorkbench = true, Ingredients = Cost(("wood", 20), ("shark_tooth", 2), ("iron_bar", 1)), Teacher = "rowan" },
         ];
 
         Enemies = new EnemyInfo[]
@@ -904,6 +930,9 @@ internal sealed class Catalog : ICatalog
             new() { Id = "monkey", Name = "Cheeky Monkey", Health = 105, Damage = 16, Speed = 3f, Drops = Loot(("tiki_charm", 0.5f), ("banana", 0.6f)) },
             new() { Id = "frost_wolf", Name = "Frost Wolf", Health = 105, Damage = 18, Speed = 3f, Drops = Loot(("wolf_pelt", 0.6f), ("bone", 0.2f)) },
             new() { Id = "yeti", Name = "Yeti", Health = 220, Damage = 23, Speed = 1.5f, Drops = Loot(("yeti_fur", 0.7f), ("frost_ore", 0.4f)) },
+            new() { Id = "jellyfish", Name = "Jellyfish", Health = 50, Damage = 14, Speed = 1.2f, Drops = Loot(("glow_jelly", 0.7f)) },
+            new() { Id = "moray", Name = "Moray Eel", Health = 90, Damage = 17, Speed = 2.2f, Drops = Loot(("sea_urchin", 0.4f), ("pearl", 0.05f)) },
+            new() { Id = "shark", Name = "Reef Shark", Health = 200, Damage = 24, Speed = 2.7f, Drops = Loot(("shark_tooth", 0.8f)) },
             new() { Id = "mummy", Name = "Barrow Mummy", Health = 130, Damage = 20, Speed = 1.3f, Drops = Loot(("linen_wrap", 0.7f), ("ancient_coin", 0.08f)) },
             new() { Id = "scarab_swarm", Name = "Scarab Swarm", Health = 40, Damage = 11, Speed = 3.2f, Drops = Loot(("scarab_shell", 0.6f)) },
             new() { Id = "urn_spirit", Name = "Urn Spirit", Health = 90, Damage = 18, Speed = 2.4f, Drops = Loot(("spirit_ash", 0.7f), ("topaz", 0.05f)) },
@@ -1045,6 +1074,8 @@ internal sealed class Catalog : ICatalog
             Goal("depth_big", "Into the Deep", "Reach mine floor 20", "depth", 20, 2500),
             Goal("wyrm", "Wyrmslayer", "Fell a cave wyrm", "slain_wyrm", 1, 2000),
             Goal("yeti", "Snowbound", "Fell 10 yetis", "slain_yeti", 10, 2000),
+            Goal("pearls", "Pearl Diver", "Bring up 10 sea pearls between you", "pearls", 10, 2000),
+            Goal("shark", "Shark Wrangler", "Fell 10 reef sharks", "slain_shark", 10, 2000),
             Goal("barrow_king", "Kingbreaker", "Lay the Barrow King to rest", "slain_barrow_king", 1, 2000),
             Goal("artisan", "Artisan", "Collect 50 goods from machines", "artisan", 50, 800),
             Goal("animals", "Farmhand", "Collect 40 animal goods", "animal_goods", 40, 600),
@@ -1068,6 +1099,7 @@ internal sealed class Catalog : ICatalog
             Goal("hoards", "X Marks the Spot", "Unearth 5 buried treasures", "hoards", 5, 2500),
             Goal("meals", "A Full Table", "Cook 100 servings between you", "meals", 100, 2500),
             Goal("stall", "Open for Business", "Sell 100 goods from a farm stand", "stand_sales", 100, 1500),
+            Goal("gems", "Gem Setter", "Have Bram set gems 8 times between you", "enchants", 8, 1500),
             Goal("keepsakes", "Finder's Honor", "Bring back 10 lost keepsakes between you", "keepsakes", 10, 2000),
             Goal("wishes", "Wishful Thinking", "Make 20 wishes at the well between you", "wishes", 20, 800),
             Goal("company", "Good Company", "Spend a good while out with 5 different neighbors", "companions", 5, 1500),
@@ -1168,6 +1200,22 @@ internal sealed class Catalog : ICatalog
         new() { Id = "lullaby", Name = "Cradle Lullaby", Teacher = "lark", Hearts = 4, Effect = "Monsters nearby fall asleep for a while, the great ones only briefly." },
         new() { Id = "herding", Name = "Herding Call", Teacher = "lark", Hearts = 6, Effect = "On the farm, every animal feels petted, and so do the pets there." },
         new() { Id = "rain", Name = "Rain Song", Teacher = "lark", Hearts = 8, Effect = "Brings rain tomorrow, though never in winter." },
+    ];
+
+    /// <inheritdoc />
+    public IReadOnlyList<EnchantInfo> Enchants { get; } =
+    [
+        new() { Id = "furrow", Name = "Rich Furrow", Tool = "hoe", Gem = "emerald", Count = 1, Gold = 600, Description = "Tilled soil sometimes comes up already fertilized." },
+        new() { Id = "light_hoe", Name = "Light Hoe", Tool = "hoe", Gem = "topaz", Count = 2, Gold = 400, Description = "Hoeing costs no energy." },
+        new() { Id = "wellspring", Name = "Wellspring", Tool = "watering_can", Gem = "topaz", Count = 2, Gold = 500, Description = "Watering costs no energy." },
+        new() { Id = "heartwood", Name = "Heartwood", Tool = "axe", Gem = "ruby", Count = 1, Gold = 800, Description = "Felled trees give half as much wood again." },
+        new() { Id = "light_axe", Name = "Light Axe", Tool = "axe", Gem = "amethyst", Count = 2, Gold = 500, Description = "Chopping costs no energy." },
+        new() { Id = "gleam", Name = "Gleam", Tool = "pickaxe", Gem = "ruby", Count = 2, Gold = 1200, Description = "Every rock and vein gives one more." },
+        new() { Id = "light_pick", Name = "Light Pick", Tool = "pickaxe", Gem = "amethyst", Count = 2, Gold = 500, Description = "Mining costs no energy." },
+        new() { Id = "keen", Name = "Keen Edge", Tool = "weapon", Gem = "diamond", Count = 1, Gold = 1500, Description = "Blows and arrows hit a fifth harder." },
+        new() { Id = "vigor", Name = "Vigor", Tool = "weapon", Gem = "ruby", Count = 2, Gold = 1000, Description = "Each foe you fell with your own hand gives back 5 health." },
+        new() { Id = "lure", Name = "Siren Stone", Tool = "rod", Gem = "emerald", Count = 2, Gold = 800, Description = "Fish bite sooner." },
+        new() { Id = "twin", Name = "Twin Hook", Tool = "rod", Gem = "diamond", Count = 1, Gold = 1500, Description = "Now and then two fish come up on one line." },
     ];
 
     /// <inheritdoc />
@@ -1651,6 +1699,9 @@ internal sealed class Catalog : ICatalog
         new() { Enemy = "urn_spirit", Goal = 20, Gift = "amethyst" },
         new() { Enemy = "frost_wolf", Goal = 30, Gift = "gold_bar" },
         new() { Enemy = "yeti", Goal = 15, Gift = "diamond" },
+        new() { Enemy = "jellyfish", Goal = 25, Gift = "amethyst_ring" },
+        new() { Enemy = "moray", Goal = 15, Gift = "gold_bar" },
+        new() { Enemy = "shark", Goal = 10, Gift = "diamond" },
     ];
 
     /// <inheritdoc />

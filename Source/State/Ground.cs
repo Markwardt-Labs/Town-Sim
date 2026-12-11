@@ -68,4 +68,13 @@ internal enum Ground : byte
 
     /// <summary>The shallow warm water of a hot spring, which can be waded.</summary>
     Spring,
+
+    /// <summary>The weedy floor of the sea, on the sunken reef.</summary>
+    Seabed,
+
+    /// <summary>The drop into deep water at the reef, which blocks the way.</summary>
+    Chasm,
+
+    /// <summary>A crack in the sea floor that gives off bubbles of air.</summary>
+    Vent,
 }

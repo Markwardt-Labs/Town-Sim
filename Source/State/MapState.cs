@@ -33,9 +33,9 @@ internal sealed class MapState
     /// <summary>Gets or sets the named places villagers and events use.</summary>
     public Dictionary<string, Cell> Places { get; set; } = [];
 
-    /// <summary>Gets a value indicating whether it is under a roof or a hill.</summary>
+    /// <summary>Gets a value indicating whether it is under a roof, a hill or the sea.</summary>
     [JsonIgnore]
-    public bool IsIndoors => Id is "home" or "greenhouse" || Id.StartsWith("house_", StringComparison.Ordinal) || Id.IsUnderground;
+    public bool IsIndoors => Id is "home" or "greenhouse" or "reef" || Id.StartsWith("house_", StringComparison.Ordinal) || Id.IsUnderground;
 
     /// <summary>Gets whether a tile is on the map.</summary>
     /// <param name="cell">The tile.</param>
@@ -94,7 +94,7 @@ internal sealed class MapState
     /// <param name="cell">The tile.</param>
     /// <returns>True when blocked.</returns>
     public bool IsBlocked(Cell cell)
-        => GroundAt(cell) is Ground.Water or Ground.Wall or Ground.Void or Ground.CaveWall or Ground.SandWall
+        => GroundAt(cell) is Ground.Water or Ground.Wall or Ground.Void or Ground.CaveWall or Ground.SandWall or Ground.Chasm
             || BuildingAt(cell) is not null
             || (ObjectAt(cell) is { } found && Blocks(found));
 
@@ -103,6 +103,12 @@ internal sealed class MapState
     /// <returns>True when warmed.</returns>
     public bool Warms(Cell cell)
         => Enumerable.Range(-1, 3).Any(y => Enumerable.Range(-1, 3).Any(x => GroundAt(new Cell(cell.X + x, cell.Y + y)) == Ground.Spring));
+
+    /// <summary>Gets whether one standing on a tile is in or beside the bubbles of a vent.</summary>
+    /// <param name="cell">The tile stood on.</param>
+    /// <returns>True when there is air to be had.</returns>
+    public bool Breathes(Cell cell)
+        => Enumerable.Range(-1, 3).Any(y => Enumerable.Range(-1, 3).Any(x => GroundAt(new Cell(cell.X + x, cell.Y + y)) == Ground.Vent));
 
     /// <summary>Gets the tile to stand on when one is wanted: that one, or the open tile nearest it.</summary>
     /// <param name="wanted">The tile wanted.</param>

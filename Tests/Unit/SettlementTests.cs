@@ -304,6 +304,25 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
         later.ShouldContain(goal => goal.StartsWith("Build the cabin", StringComparison.Ordinal));
     }
 
+    /// <summary>What lies on the floor of a house that is built up is carried out to the door.</summary>
+    [Test]
+    public void WhatLiesInAVacatedHouseComesOutside()
+    {
+        game.Arrive("rowan");
+        game.World.Tier = 2;
+        game.World.Day += 5;
+        game.Services.Actions.Map(game.Context, "house_rowan");
+        game.Context.Drop("wood", 3, "house_rowan", 4.5f, 4.5f);
+
+        game.Services.Settlement.Grow(game.Context);
+
+        game.State.Maps.ContainsKey("house_rowan").ShouldBeFalse();
+        DropState drop = game.State.Drops.Single(found => found.Item == "wood");
+        drop.Map.ShouldBe("settlement");
+        drop.Count.ShouldBe(3);
+        game.Farm.IsBlocked(new Cell((int)drop.X, (int)drop.Y)).ShouldBeFalse();
+    }
+
     private void Eligible(string villager, bool expected)
         => game.Services.Settlement.IsEligible(game.Context, villager).ShouldBe(expected, villager);
 

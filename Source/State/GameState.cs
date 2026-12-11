@@ -48,6 +48,9 @@ internal static class GameStateExtensions
 {
     extension(GameState state)
     {
+        /// <summary>Gets a value indicating whether the sunken reef can be got to: the sailboat is mended and a farmer has a diving helmet.</summary>
+        public bool CanDive => state.World.Cleared.Contains("skiff") && state.Players.Values.Any(player => player.Inventory.CountOf("diving_helmet") > 0);
+
         /// <summary>Tells whether a tile is a way in or out, or lies before a door, where nothing may come up of itself.</summary>
         /// <param name="map">The map.</param>
         /// <param name="cell">The tile.</param>
@@ -63,6 +66,8 @@ internal static class GameStateExtensions
         /// <returns>Whether nothing solid belongs there.</returns>
         public bool IsDoorway(MapState map, Cell cell)
             => map.Buildings.Any(building => building.Door.X == cell.X && building.Door.Y + 1 == cell.Y)
+                // The dive raft is boarded from the side, off the pier.
+                || map.Buildings.Any(building => building.Id == "dive_raft" && cell.X == building.X + building.Width && cell.Y == building.Door.Y)
                 || state.Maps.Values.Any(from => from.Warps.Any(warp => warp.Map == map.Id && warp.To == cell))
                 // Dungeon floors come and go, so where they let out is named here as well.
                 || (map.Id == "settlement" && cell == new Cell(31, 3))

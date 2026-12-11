@@ -116,7 +116,7 @@ internal sealed class PlayerState
 
     /// <summary>Gets how much of every hurt the boots turn aside, in hundredths.</summary>
     [JsonIgnore]
-    public int Guard => Boots switch { "leather_boots" => 15, "springheel_boots" => 10, "ember_boots" => 25, "wyrmscale_boots" => 35, "linen_boots" => 20, "fur_boots" => 30, _ => 0 };
+    public int Guard => Boots switch { "leather_boots" => 15, "springheel_boots" => 10, "ember_boots" => 25, "wyrmscale_boots" => 35, "linen_boots" => 20, "fur_boots" => 30, "flippers" => 15, _ => 0 };
 
     /// <summary>Gets or sets the seconds until they can wave again.</summary>
     [JsonIgnore]
@@ -130,6 +130,41 @@ internal sealed class PlayerState
 
     /// <summary>Gets or sets the day of the last soak in the hot spring.</summary>
     public int Bathed { get; set; }
+
+    /// <summary>Gets or sets the gem setting in each kind of tool, by tool.</summary>
+    public Dictionary<string, string> Enchants { get; set; } = [];
+
+    /// <summary>Gets whether a gem setting is in place in one of their tools.</summary>
+    /// <param name="enchant">The setting.</param>
+    /// <returns>True when it is.</returns>
+    public bool Enchanted(string enchant)
+        => Enchants.ContainsValue(enchant);
+
+    /// <summary>Gets the gem setting that is in a tool they carry.</summary>
+    /// <param name="catalog">The content.</param>
+    /// <param name="item">The item.</param>
+    /// <returns>The setting, or null when it is no tool or has none.</returns>
+    public EnchantInfo? SettingOf(ICatalog catalog, string item)
+    {
+        if (catalog.Items[item].Kind != ItemKind.Tool)
+        {
+            return null;
+        }
+
+        string tool = item.Split('_')[0] switch { "watering" => "watering_can", "war" or "sword" or "spear" or "bow" or "khopesh" => "weapon", string first => first };
+        return Enchants.TryGetValue(tool, out string? set) ? catalog.Enchants.FirstOrDefault(known => known.Id == set) : null;
+    }
+
+    /// <summary>Gets or sets the seconds of the dive's air already breathed; none out of the water.</summary>
+    public float AirUsed { get; set; }
+
+    /// <summary>Gets how many seconds a full breath of air lasts under the sea.</summary>
+    [JsonIgnore]
+    public float AirLimit => Ring == "pearl_ring" ? 68 : 45;
+
+    /// <summary>Gets the seconds of air left.</summary>
+    [JsonIgnore]
+    public float Air => MathF.Max(0, AirLimit - AirUsed);
 
     /// <summary>Gets or sets the day of the last wish made at the well.</summary>
     public int Wished { get; set; }
@@ -173,7 +208,8 @@ internal sealed class PlayerState
     /// <param name="minutes">The minute of the day.</param>
     /// <returns>Tiles a second.</returns>
     public float Speed(float minutes)
-        => (Mounted ? 8f : Energy <= 0 ? 2.6f : 5f) + (ActiveBuff(minutes) == BuffKind.Speed || minutes < StrideUntil ? 1.5f : 0) + (Ring == "emerald_ring" ? 0.8f : 0)
+        // Water drags at every step, which only flippers make up for.
+        => (Mounted ? 8f : Energy <= 0 ? 2.6f : Map == "reef" ? Boots == "flippers" ? 5.5f : 4f : 5f) + (ActiveBuff(minutes) == BuffKind.Speed || minutes < StrideUntil ? 1.5f : 0) + (Ring == "emerald_ring" ? 0.8f : 0)
             + Boots switch { "springheel_boots" => 0.7f, "wyrmscale_boots" => 0.5f, "linen_boots" => 0.6f, "fur_boots" => 0.4f, _ => 0f };
 
     /// <summary>Tells whether any of their feet are on a tile, so that nothing solid may be put there.</summary>

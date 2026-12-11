@@ -26,7 +26,7 @@ internal sealed class Merchant : IMerchant
         ("geode", 130), ("topaz_ring", 600), ("amethyst_ring", 600), ("emerald_ring", 900), ("diamond_ring", 2400),
         ("sunflower_seeds", 140), ("strawberry_seeds", 130), ("pumpkin_seeds", 130), ("melon_seeds", 120), ("grape_seeds", 120),
         ("cherry_sapling", 700), ("orange_sapling", 800), ("gnome", 220), ("lamp_post", 320), ("bird_bath", 150), ("flower_bed", 70),
-        ("maple_syrup", 220), ("honey", 190), ("lobster_dinner", 450), ("pumpkin_pie", 700), ("energy_tonic", 130),
+        ("maple_syrup", 260), ("honey", 190), ("lobster_dinner", 450), ("pumpkin_pie", 700), ("energy_tonic", 130),
         ("iron_bar", 230), ("gold_bar", 480), ("ancient_coin", 200), ("fossil", 450), ("rune_tablet", 750), ("top_hat", 3000), ("bandana", 400),
     ];
 

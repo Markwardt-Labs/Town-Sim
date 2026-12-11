@@ -114,6 +114,11 @@ internal sealed class Combat(IMovement movement, ISkills skills) : ICombat
             if (enemy.Health <= 0)
             {
                 Defeat(context, player, enemy);
+
+                if (player.Enchanted("vigor"))
+                {
+                    player.Health = Math.Min(player.MaxHealth, player.Health + 5);
+                }
             }
         }
     }
@@ -399,6 +404,11 @@ internal sealed class Combat(IMovement movement, ISkills skills) : ICombat
             if (context.Random.NextSingle() < chance)
             {
                 context.Drop(item, share, enemy.Map, enemy.X + context.Random.NextSingle() - 0.5f, enemy.Y);
+
+                if (item == "pearl")
+                {
+                    context.State.World.Count("pearls", share);
+                }
             }
         }
 

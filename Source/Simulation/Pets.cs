@@ -126,6 +126,14 @@ internal sealed class Pets(IMovement movement, ICombat combat, IMapGenerator gen
 
             PlayerState leader = context.State.Players[pet.Follows];
 
+            // No pet goes diving: it waits on the pier.
+            if (leader.Map == "reef")
+            {
+                Cell pier = context.State.Maps["isle"].Places["pier"];
+                (pet.Map, pet.X, pet.Y) = ("isle", pier.X + 1.5f, pier.Y + 1.6f);
+                continue;
+            }
+
             if (pet.Map != leader.Map || Distance(pet.X, pet.Y, leader.X, leader.Y) > 8)
             {
                 Join(pet, leader);

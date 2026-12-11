@@ -194,6 +194,21 @@ internal sealed class MerchantTests(Node testScene) : TestClass(testScene)
         game.World.Money.ShouldBe(ware.Price);
     }
 
+    /// <summary>Nothing cooked wholly from the cart's wares sells for more than they cost, whatever the bonuses.</summary>
+    [Test]
+    public void CookingTheCartsWaresTurnsNoProfit()
+    {
+        game.World.Projects.Add("market");
+        game.World.Boons.Add("plenty");
+        player.Perks.Add("caterer");
+
+        foreach (RecipeInfo recipe in game.Services.Catalog.Recipes.Where(recipe => recipe.Ingredients.Keys.All(item => game.Services.Merchant.PriceOf(item) is not null)))
+        {
+            int cost = recipe.Ingredients.Sum(part => game.Services.Merchant.PriceOf(part.Key)!.Value * part.Value);
+            (game.Services.Economy.ValueOf(game.Context, player, recipe.Output) * recipe.Count).ShouldBeLessThanOrEqualTo(cost, recipe.Output);
+        }
+    }
+
     private void Open()
         => game.Services.Merchant.NewDay(game.Context);
 

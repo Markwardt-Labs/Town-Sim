@@ -130,7 +130,7 @@ internal sealed class BootTests(Node testScene) : TestClass(testScene)
     {
         IEnumerable<ItemInfo> boots = game.Services.Catalog.Items.Values.Where(item => item.Kind == ItemKind.Boots);
 
-        boots.Count().ShouldBe(6);
+        boots.Count().ShouldBe(7);
         boots.Select(item => item.Id).Except(game.Services.Catalog.Recipes.Select(recipe => recipe.Output)).ShouldBeEmpty();
     }
 

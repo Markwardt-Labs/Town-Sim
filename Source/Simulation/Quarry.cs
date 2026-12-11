@@ -28,9 +28,10 @@ internal sealed class Quarry(ISkills skills) : IQuarry
         float x = target.X + 0.5f;
         float y = target.Y + 0.7f;
         bool guided = player is not null && context.Accompanied(player, CompanionKnack.Stone);
+        int gleam = player?.Enchanted("gleam") == true ? 1 : 0;
 
         // The companion's one extra comes out of the vein for ore, and out of the stone otherwise.
-        Gather(context, "stone", context.Random.Next(1, 4) + (guided && rock.Kind != ObjectKind.Ore ? 1 : 0), map, x, y);
+        Gather(context, "stone", context.Random.Next(1, 4) + (rock.Kind != ObjectKind.Ore ? (guided ? 1 : 0) + gleam : 0), map, x, y);
 
         if (rock.Kind == ObjectKind.Ore)
         {
@@ -38,7 +39,7 @@ internal sealed class Quarry(ISkills skills) : IQuarry
             bool keen = player?.ActiveBuff(context.State.Minutes) == BuffKind.Miner;
             int extra = (keen ? 1 : 0) + (player is not null && skills.Lucky(context, player, SkillKind.Mining, 3) ? 1 : 0)
                 + (player?.Perks.Contains("miner") == true ? 1 : 0) + (context.State.World.Boons.Contains("delver") ? 1 : 0)
-                + (guided ? 1 : 0);
+                + (guided ? 1 : 0) + gleam;
             context.Drop(ore, (rock.Item == "ore_crystal" ? 1 : context.Random.Next(2, 5)) + extra, map.Id, x - 0.3f, y);
         }
 
@@ -49,8 +50,8 @@ internal sealed class Quarry(ISkills skills) : IQuarry
 
         Glint(context, map, x, y, player?.Perks.Contains("prospector") == true);
 
-        // Geodes lie in the high country and well down the mine.
-        if ((map.Id is "highlands" or "frostpeak" || (map.Id.StartsWith("mine", StringComparison.Ordinal) && int.Parse(map.Id[4..]) >= 6)) && context.Random.Next(14) == 0)
+        // Geodes lie in the high country, under the sea and well down the mine.
+        if ((map.Id is "highlands" or "frostpeak" or "reef" || (map.Id.StartsWith("mine", StringComparison.Ordinal) && int.Parse(map.Id[4..]) >= 6)) && context.Random.Next(14) == 0)
         {
             context.Drop("geode", 1, map.Id, x, y + 0.2f);
         }
@@ -140,7 +141,7 @@ internal sealed class Quarry(ISkills skills) : IQuarry
         }
         else if (context.Random.Next(100) == 0)
         {
-            string[] relics = [.. context.Catalog.Collectibles.Where(id => context.Catalog.Items[id].Kind == ItemKind.Artifact)];
+            string[] relics = [.. context.Catalog.Collectibles.Where(id => context.Catalog.Items[id].Kind == ItemKind.Artifact && id != "doubloon")];
             context.Drop(relics[context.Random.Next(relics.Length)], 1, map.Id, x, y - 0.3f);
         }
     }

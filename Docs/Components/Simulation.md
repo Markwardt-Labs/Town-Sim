@@ -10,6 +10,8 @@ Walking is held state: a `Move` command sets a heading that applies every step u
 
 The Frostpeak spring mends a farmer in whole three second helpings counted by the simulation, only while the clock runs, so that an open menu cannot be used to soak for free.
 
+Air under the sea is also counted by the simulation, so it stops with the clock. `PlayerState.AirUsed` is part of the state, so leaving and rejoining gives no fresh breath, and any travel or a night's sleep refills it. Running out is a trip to the pier rather than a knock-down, which can never leave a lone player stuck.
+
 ## Changes are recorded, not detected
 
 Rules call `SimContext.Touch` for a tile or a whole map, and add events for anything players should hear or see. The host sends what was marked. A change that is not marked stays invisible to joined players.
@@ -28,7 +30,7 @@ Conditions never become false again, so an eligible villager is never lost.
 
 The settlement's tier (camp, hamlet, village, town) only rises. Each new tier places its decorations on free, untilled tiles. A villager lives in a tent for two days, then has a home one step below the tier; raising it discards their interior map, which is made again on the next visit.
 
-Raising a building clears growth and soil under it and in a margin beside and below it, but never the map's treeline; what was growing there is dropped beside it, since an upgrade can come overnight without anyone choosing it. Growing never destroys what players placed: a thing or fruit tree under the footprint, with its contents, moves to the nearest free tile, as does everything placed in a villager's home when it is rebuilt (whoever is inside steps out).
+Raising a building clears growth and soil under it and in a margin beside and below it, but never the map's treeline; what was growing there is dropped beside it, since an upgrade can come overnight without anyone choosing it. Growing never destroys what players placed: a thing or fruit tree under the footprint, with its contents, moves to the nearest free tile, as does everything placed in a villager's home when it is rebuilt (whoever is inside steps out, and what lies on its floor is carried to the door).
 
 ## Interiors and dungeon floors
 

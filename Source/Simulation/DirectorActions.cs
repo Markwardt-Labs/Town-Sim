@@ -163,7 +163,7 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
     /// <inheritdoc />
     public string Announce(ISimContext context, string text)
     {
-        if (text.Trim().Length == 0 || context.State.World.AnnouncementsToday >= 4)
+        if (string.IsNullOrWhiteSpace(text) || context.State.World.AnnouncementsToday >= 4)
         {
             return "Not announced: empty, or too many today.";
         }
@@ -176,7 +176,7 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
     /// <inheritdoc />
     public string SendLetter(ISimContext context, string from, string text, string? gift)
     {
-        if (text.Trim().Length == 0 || context.State.World.LettersToday >= 3)
+        if (string.IsNullOrWhiteSpace(text) || context.State.World.LettersToday >= 3)
         {
             return "Not sent: empty, or enough letters today.";
         }
@@ -351,6 +351,12 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
         Open("boardwalk", "toad", "mosquito");
         Open("dunegate", "scorpion", "serpent");
         Open("skiff", "monkey");
+
+        if (context.State.CanDive)
+        {
+            prey.AddRange(["jellyfish", "moray", "shark"]);
+        }
+
         Open("barrowdoor", "mummy", "scarab_swarm");
 
         // The urn spirits only rise from the fourth floor down.
@@ -370,9 +376,9 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
             return "Enough has happened today.";
         }
 
-        if (!context.State.Maps.TryGetValue(map, out MapState? area) || area.IsIndoors && !map.IsUnderground)
+        if (!context.State.Maps.TryGetValue(map, out MapState? area) || area.IsIndoors && !map.IsUnderground && map != "reef")
         {
-            return "Unknown outdoor map. Use settlement, forest, river, ruins, coast, highlands, marsh, dunes, isle or frostpeak.";
+            return "Unknown outdoor map. Use settlement, forest, river, ruins, coast, highlands, marsh, dunes, isle, frostpeak or reef.";
         }
 
         // News of trouble somewhere nobody can get to would only puzzle the players.
@@ -381,12 +387,22 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
             return map == "frostpeak" ? "Frostpeak is still cut off." : $"The {map} {(map is "highlands" or "ruins" or "dunes" ? "are" : "is")} still cut off.";
         }
 
+        if (map == "reef" && !context.State.CanDive)
+        {
+            return "Nobody can get down to the reef yet.";
+        }
+
+        if (map == "reef" && kind == "meteor")
+        {
+            return "A meteor would only fizzle out in the sea.";
+        }
+
         int amount = Math.Clamp(count, 1, 5);
 
         switch (kind)
         {
             case "monsters" when map != "settlement" || context.State.Minutes >= 1140:
-                combat.Scatter(context, map.IsBarrow ? "scarab_swarm" : map == "ruins" ? "wisp" : map == "coast" ? "crab" : map == "highlands" ? "ram" : map == "marsh" ? "toad" : map == "dunes" ? "scorpion" : map == "isle" ? "monkey" : map == "frostpeak" ? "frost_wolf" : map == "forest" && amount > 2 ? "boar" : "slime", area, amount);
+                combat.Scatter(context, map.IsBarrow ? "scarab_swarm" : map == "ruins" ? "wisp" : map == "coast" ? "crab" : map == "highlands" ? "ram" : map == "marsh" ? "toad" : map == "dunes" ? "scorpion" : map == "isle" ? "monkey" : map == "frostpeak" ? "frost_wolf" : map == "reef" ? "jellyfish" : map == "forest" && amount > 2 ? "boar" : "slime", area, amount);
                 break;
             case "monsters":
                 return "Monsters only come to the settlement after 19:00.";
@@ -398,7 +414,7 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
                 Place(context, area, 1, () => new MapObject { Kind = ObjectKind.Treasure, Item = "chest", Health = 1, Age = 2 });
                 break;
             case "forage":
-                string[] finds = map == "coast" ? ["coconut", "coral", "seaweed", "shell"] : map == "highlands" ? ["edelweiss", "cloudberry"] : map == "marsh" ? ["cattail", "lotus", "bog_myrtle"] : map == "dunes" ? ["cactus_fruit", "desert_rose"] : map == "isle" ? ["pineapple", "banana"] : map == "frostpeak" ? ["frostberry", "pine_nut"] : ["daffodil", "wild_mushroom", "blackberry", "mint_herb"];
+                string[] finds = map == "coast" ? ["coconut", "coral", "seaweed", "shell"] : map == "highlands" ? ["edelweiss", "cloudberry"] : map == "marsh" ? ["cattail", "lotus", "bog_myrtle"] : map == "dunes" ? ["cactus_fruit", "desert_rose"] : map == "isle" ? ["pineapple", "banana"] : map == "frostpeak" ? ["frostberry", "pine_nut"] : map == "reef" ? ["sea_urchin", "starfish"] : ["daffodil", "wild_mushroom", "blackberry", "mint_herb"];
                 Place(context, area, amount * 2, () => new MapObject { Kind = ObjectKind.Forage, Item = finds[context.Random.Next(finds.Length)], Health = 1 });
                 break;
             case "meteor":
@@ -410,7 +426,7 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
 
         context.State.World.EncountersToday++;
 
-        if (text.Trim().Length > 0)
+        if (!string.IsNullOrWhiteSpace(text))
         {
             context.Announce(Trim(text, 160));
         }
@@ -421,7 +437,7 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
     /// <inheritdoc />
     public string Festival(ISimContext context, string name, string text)
     {
-        if (context.State.World.Festival.Length > 0 || name.Trim().Length == 0)
+        if (context.State.World.Festival.Length > 0 || string.IsNullOrWhiteSpace(name))
         {
             return "There is already a festival today, or it has no name.";
         }
@@ -473,8 +489,12 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
     private bool Lives(ISimContext context, string villager, [NotNullWhen(true)] out VillagerState? state)
         => context.State.Villagers.TryGetValue(villager, out state) && state.Arrived;
 
-    private string Trim(string text, int length)
-        => text.Trim().Length > length ? text.Trim()[..length] : text.Trim();
+    // A storyteller may leave a text out altogether, which must not stop a deed half way.
+    private string Trim(string? text, int length)
+    {
+        string kept = (text ?? "").Trim();
+        return kept.Length > length ? kept[..length] : kept;
+    }
 
     private void Place(ISimContext context, MapState map, int count, Func<MapObject> make)
     {
@@ -482,7 +502,7 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
         {
             Cell cell = new(context.Random.Next(2, map.Width - 2), context.Random.Next(2, map.Height - 2));
 
-            if (map.GroundAt(cell) is Ground.Grass or Ground.Alpine or Ground.Cave or Ground.Mud or Ground.Dune or Ground.Sandstone or Ground.Snow && map.ObjectAt(cell) is null && map.SoilAt(cell) is null && map.BuildingAt(cell) is null
+            if (map.GroundAt(cell) is Ground.Grass or Ground.Alpine or Ground.Cave or Ground.Mud or Ground.Dune or Ground.Sandstone or Ground.Snow or Ground.Seabed && map.ObjectAt(cell) is null && map.SoilAt(cell) is null && map.BuildingAt(cell) is null
                 && !context.State.IsWayThrough(map, cell))
             {
                 map.Objects[map.Index(cell)] = make();

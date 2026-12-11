@@ -126,6 +126,9 @@ internal enum CommandKind
     /// <summary>Give the villager named in the text, who is being talked to, the keepsake they lost.</summary>
     ReturnKeepsake,
 
+    /// <summary>Have the blacksmith set the gems of the setting named in the text into a tool.</summary>
+    Enchant,
+
     /// <summary>Play the learned song named in the text.</summary>
     PlaySong,
 }

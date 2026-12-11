@@ -33,7 +33,9 @@ internal sealed class Hoards : IHoards
         }
 
         // Only places that can be walked to hold anything worth the reading.
+        // The reef counts only once a farmer can dive to it.
         List<MapState> open = [.. places
+            .Concat(context.State.CanDive ? ["reef"] : [])
             .Where(id => context.State.Maps.ContainsKey(id)
                 && !context.Catalog.Obstacles.Any(obstacle => obstacle.Area == id && !context.State.World.Cleared.Contains(obstacle.Id)))
             .Select(id => context.State.Maps[id])];
@@ -54,7 +56,7 @@ internal sealed class Hoards : IHoards
 
         Cell spot = spots[context.Random.Next(spots.Count)];
         player.Treasure = new TreasureState { Map = map.Id, X = spot.X, Y = spot.Y };
-        string where = map.Id switch { "isle" => "on Gull Isle", "coast" => "on the coast", "river" => "by the river", "frostpeak" => "on Frostpeak", _ => $"in the {map.Id}" };
+        string where = map.Id switch { "isle" => "on Gull Isle", "coast" => "on the coast", "river" => "by the river", "frostpeak" => "on Frostpeak", "reef" => "on the sunken reef", _ => $"in the {map.Id}" };
         context.Toast(player.Id, $"An X {where}. Open the map (M) there and bring a hoe.");
         context.Sound("pick", player.Map, player.X, player.Y);
     }
@@ -85,13 +87,15 @@ internal sealed class Hoards : IHoards
     // Open ground that can be walked to from a way in, trees and rocks being no more than a delay.
     private List<Cell> Spots(ISimContext context, MapState map)
     {
-        Queue<Cell> frontier = new(context.State.Maps.Values.SelectMany(from => from.Warps).Where(warp => warp.Map == map.Id).Select(warp => warp.To));
+        // No way on any map leads down to the reef, so it is walked from where one lands.
+        Queue<Cell> frontier = new(context.State.Maps.Values.SelectMany(from => from.Warps).Where(warp => warp.Map == map.Id).Select(warp => warp.To)
+            .Concat(map.Id == "reef" ? [map.Places["spawn"]] : []));
         HashSet<Cell> seen = [.. frontier];
         List<Cell> spots = [];
 
         while (frontier.TryDequeue(out Cell cell))
         {
-            if (map.GroundAt(cell) is Ground.Grass or Ground.Dirt or Ground.Sand or Ground.Dune or Ground.Mud or Ground.Alpine or Ground.Snow
+            if (map.GroundAt(cell) is Ground.Grass or Ground.Dirt or Ground.Sand or Ground.Dune or Ground.Mud or Ground.Alpine or Ground.Snow or Ground.Seabed
                 && map.ObjectAt(cell) is null && map.BuildingAt(cell) is null && map.SoilAt(cell) is null
                 && !map.Warps.Any(warp => Math.Abs(warp.From.X - cell.X) + Math.Abs(warp.From.Y - cell.Y) < 3))
             {
@@ -101,7 +105,7 @@ internal sealed class Hoards : IHoards
             foreach (Cell next in (ReadOnlySpan<Cell>)[new(cell.X + 1, cell.Y), new(cell.X - 1, cell.Y), new(cell.X, cell.Y + 1), new(cell.X, cell.Y - 1)])
             {
                 if (next.X >= 0 && next.Y >= 0 && next.X < map.Width && next.Y < map.Height && seen.Add(next)
-                    && map.GroundAt(next) is not (Ground.Water or Ground.Wall or Ground.Void or Ground.CaveWall)
+                    && map.GroundAt(next) is not (Ground.Water or Ground.Wall or Ground.Void or Ground.CaveWall or Ground.Chasm)
                     && map.BuildingAt(next) is null
                     && map.ObjectAt(next) is not { Kind: ObjectKind.Scenery or ObjectKind.Obstacle })
                 {

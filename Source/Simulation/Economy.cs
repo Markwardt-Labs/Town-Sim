@@ -30,6 +30,12 @@ internal interface IEconomy
     /// <param name="slot">The tool's slot.</param>
     void Upgrade(ISimContext context, PlayerState player, int slot);
 
+    /// <summary>Has the blacksmith set gems into one of the farmer's kinds of tool, in place of any there.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="player">The farmer.</param>
+    /// <param name="enchant">The setting.</param>
+    void Enchant(ISimContext context, PlayerState player, string enchant);
+
     /// <summary>Gets what the next upgrade of a tool costs.</summary>
     /// <param name="item">The tool.</param>
     /// <returns>The result, bars and money, or null when it cannot be improved.</returns>
@@ -204,6 +210,34 @@ internal sealed class Economy(ISkills skills) : IEconomy
         }
 
         context.Sound("coin", player.Map, player.X, player.Y);
+    }
+
+    /// <inheritdoc />
+    public void Enchant(ISimContext context, PlayerState player, string enchant)
+    {
+        if (!context.State.Villagers["bram"].Arrived || context.Catalog.Enchants.FirstOrDefault(known => known.Id == enchant) is not { } setting)
+        {
+            return;
+        }
+
+        if (player.Enchanted(setting.Id))
+        {
+            context.Toast(player.Id, $"{setting.Name} is already in place.");
+            return;
+        }
+
+        if (context.State.World.Money < setting.Gold || player.Inventory.CountOf(setting.Gem) < setting.Count)
+        {
+            context.Toast(player.Id, $"Bram needs {setting.Count} {context.Catalog.Items[setting.Gem].Name.ToLowerInvariant()} and {setting.Gold}g.");
+            return;
+        }
+
+        context.State.World.Money -= setting.Gold;
+        player.Inventory.Remove(setting.Gem, setting.Count);
+        player.Enchants[setting.Tool] = setting.Id;
+        context.State.World.Count("enchants");
+        context.Sound("craft", player.Map, player.X, player.Y);
+        context.Toast(player.Id, $"{setting.Name}: {setting.Description}");
     }
 
     /// <inheritdoc />

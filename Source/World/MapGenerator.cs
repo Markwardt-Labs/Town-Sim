@@ -53,6 +53,11 @@ internal interface IMapGenerator
     /// <returns>The map.</returns>
     MapState Frostpeak(int seed);
 
+    /// <summary>Lays out the sunken reef that lies off Gull Isle.</summary>
+    /// <param name="seed">The world's seed.</param>
+    /// <returns>The map.</returns>
+    MapState Reef(int seed);
+
     /// <summary>Builds one floor of the mine.</summary>
     /// <param name="floor">The depth, from 1.</param>
     /// <param name="seed">The seed of this visit.</param>
@@ -445,6 +450,67 @@ internal sealed class MapGenerator : IMapGenerator
         Scatter(map, random, 8, cell => map.GroundAt(cell) != Ground.Sand || Landing(cell), () => new MapObject { Kind = ObjectKind.DigSpot, Item = "dig_spot", Health = 1 });
         Put(map, new Cell(38, 18), ObjectKind.Treasure, "chest");
         map.Places["spawn"] = new Cell(23, 3);
+
+        // A short pier runs west off the beach to the raft one dives from. Laid after the scatter, which it moves nothing of.
+        map.Buildings.Add(new BuildingState { Id = "dive_raft", Sprite = "dive_raft", X = 1, Y = 19, Width = 2, Height = 2 });
+
+        foreach (Cell cell in from y in Enumerable.Range(19, 2) from x in Enumerable.Range(3, 5) select new Cell(x, y))
+        {
+            map.Objects.Remove(map.Index(cell));
+
+            if (cell.X <= 5)
+            {
+                map.SetGround(cell, Ground.Bridge);
+            }
+        }
+
+        map.Places["pier"] = new Cell(5, 19);
+        map.Places["surface"] = new Cell(3, 20);
+        return map;
+    }
+
+    /// <inheritdoc />
+    public MapState Reef(int seed)
+    {
+        Random random = new(seed + 10);
+        MapState map = Blank("reef", 44, 34, Ground.Seabed);
+
+        // Deep water cuts into the reef here and there.
+        Oval(map, 10, 25, 5, 3, Ground.Chasm);
+        Oval(map, 9, 8, 4, 3, Ground.Chasm);
+        Oval(map, 34, 8, 5, 3, Ground.Chasm);
+        Oval(map, 19, 29, 2, 2, Ground.Chasm);
+
+        // Channels of clean sand, which nothing grows or stands on, lead from the anchor line to every corner and the wreck.
+        Fill(map, 21, 1, 2, 31, Ground.Sand);
+        Fill(map, 4, 16, 36, 2, Ground.Sand);
+        Fill(map, 26, 17, 2, 11, Ground.Sand);
+        Fill(map, 28, 26, 12, 2, Ground.Sand);
+        Border(map, "reef_rock");
+        map.Buildings.Add(new BuildingState { Id = "wreck", Sprite = "wreck", X = 30, Y = 20, Width = 7, Height = 4 });
+
+        Cell[] vents = [new(18, 6), new(7, 14), new(15, 20), new(24, 29), new(37, 15), new(39, 29)];
+        bool Reserved(Cell cell) => map.GroundAt(cell) != Ground.Seabed || vents.Any(vent => Math.Abs(vent.X - cell.X) <= 1 && Math.Abs(vent.Y - cell.Y) <= 1)
+            || (cell.X is >= 19 and <= 24 && cell.Y <= 6) || (cell.X is >= 29 and <= 38 && cell.Y is >= 19 and <= 25);
+        string[] corals = ["coral_red", "coral_gold", "coral_fan", "giant_clam"];
+        Scatter(map, random, 60, Reserved, () => new MapObject { Kind = ObjectKind.Scenery, Item = corals[random.Next(corals.Length)], Health = 1 });
+        Scatter(map, random, 110, Reserved, () => new MapObject { Kind = ObjectKind.Weed, Item = "kelp", Health = 1 });
+        Scatter(map, random, 22, Reserved, () => new MapObject { Kind = ObjectKind.Rock, Item = "rock", Health = 2 });
+        Scatter(map, random, 8, Reserved, () => new MapObject { Kind = ObjectKind.Ore, Item = random.Next(3) == 0 ? "ore_gold" : "ore_iron", Health = 4 });
+        Scatter(map, random, 10, Reserved, () => new MapObject { Kind = ObjectKind.Forage, Item = random.Next(2) == 0 ? "sea_urchin" : "starfish", Health = 1 });
+        Scatter(map, random, 1, Reserved, () => new MapObject { Kind = ObjectKind.Forage, Item = "pearl", Health = 1 });
+        Scatter(map, random, 2, Reserved, () => new MapObject { Kind = ObjectKind.DigSpot, Item = "dig_spot", Health = 1 });
+
+        foreach (Cell vent in vents)
+        {
+            map.SetGround(vent, Ground.Vent);
+        }
+
+        map.Warps.Add(new Warp { From = new Cell(21, 1), Map = "isle", To = new Cell(3, 20) });
+        map.Warps.Add(new Warp { From = new Cell(22, 1), Map = "isle", To = new Cell(3, 20) });
+        map.Places["wreck"] = new Cell(38, 22);
+        Put(map, map.Places["wreck"], ObjectKind.Treasure, "chest");
+        map.Places["spawn"] = new Cell(21, 4);
         return map;
     }
 

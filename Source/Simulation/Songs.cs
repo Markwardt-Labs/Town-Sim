@@ -28,6 +28,12 @@ internal sealed class Songs(IActions actions) : ISongs
             return;
         }
 
+        if (player.Map == "reef")
+        {
+            context.Toast(player.Id, "No tune carries under the sea.");
+            return;
+        }
+
         if (player.Sung.GetValueOrDefault(info.Id) == context.State.World.Day)
         {
             context.Toast(player.Id, $"You have played the {info.Name} today. It will keep until tomorrow.");

@@ -241,7 +241,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
                 Sprite2D node = Standing(name, feet);
                 objects[index] = (name, node);
 
-                if (name is "torch" or "campfire" or "fireplace" or "lantern_post" or "lamp_post" or "floor_lamp" or "brass_lamp" or "waystone" or "jack_o_lantern" or "brazier" or "star_lamp" or "ice_lantern" or "item_star_shard")
+                if (name is "torch" or "campfire" or "fireplace" or "lantern_post" or "lamp_post" or "floor_lamp" or "brass_lamp" or "waystone" or "jack_o_lantern" or "brazier" or "star_lamp" or "ice_lantern" or "jelly_lamp" or "item_star_shard")
                 {
                     // A fallen shard only glimmers.
                     PointLight2D lamp = new() { Texture = glow, TextureScale = name == "item_star_shard" ? 0.35f : 1, Position = new Vector2(0, -10), Energy = 0 };
@@ -302,7 +302,8 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
             string status = player.Activity == PlayerActivity.Sleeping ? "Zzz" : player.Activity == PlayerActivity.Downed ? "Help!" : "";
             actor.Pose(new Vector2(player.X * 16, (player.Y * 16) + 2), player.Facing, player.Moving, name, status, player.Id == playerId ? 1 : delta);
             actor.Ride(player.Mounted, player.Facing);
-            actor.Wear(player.Hat);
+            // Under the sea every farmer wears the helmet, whatever hat they chose above.
+            actor.Wear(shownMap == "reef" ? "diving_helmet" : player.Hat);
             actor.Gesture(gestures.TryGetValue(player.Id, out (string Icon, float Seconds) shown) ? art.Get(shown.Icon) : null);
             actor.Look(player.Activity == PlayerActivity.Downed, player.Invulnerable > 0 && (int)(clock * 12) % 2 == 0 ? new Color(1.6f, 0.7f, 0.7f) : Colors.White);
         }
@@ -729,7 +730,9 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
 
         if (map.IsIndoors)
         {
-            color = map.Id.IsMine ? new Color(0.62f, 0.58f, 0.74f) : map.Id.IsBarrow ? new Color(0.78f, 0.68f, 0.6f) : new Color(1, 0.95f, 0.87f);
+            color = map.Id.IsMine ? new Color(0.62f, 0.58f, 0.74f) : map.Id.IsBarrow ? new Color(0.78f, 0.68f, 0.6f)
+                : map.Id == "reef" ? new Color(0.6f, 0.8f, 0.96f)
+                : new Color(1, 0.95f, 0.87f);
         }
         else
         {

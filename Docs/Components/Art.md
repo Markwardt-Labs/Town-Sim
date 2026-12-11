@@ -16,4 +16,4 @@ The ground is drawn as tiles, one pixel art tile being 16 units; seasons tint or
 
 ## Sound
 
-There are no audio files. Effects are synthesized from a pitch sweep and noise per name, and each music mood (the four seasons, coast, marsh, dunes, isle, frostpeak, festival, night, mine, barrow) is a looped tune composed from a seed derived from its name. Each song is a short tune of its own.
+There are no audio files. Effects are synthesized from a pitch sweep and noise per name, and each music mood (the four seasons, coast, marsh, dunes, isle, frostpeak, reef, festival, night, mine, barrow) is a looped tune composed from a seed derived from its name. Each song is a short tune of its own.

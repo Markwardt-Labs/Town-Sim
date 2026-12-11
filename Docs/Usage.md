@@ -255,6 +255,9 @@ The journal keeps count of monsters seen off, by anyone. A full tally brings a p
 | Scorpion | 20 | Ruby ring |
 | Sand serpent | 20 | Diamond ring |
 | Cheeky monkey | 20 | Black pearl |
+| Jellyfish | 25 | Amethyst ring |
+| Moray eel | 15 | Gold bar |
+| Reef shark | 10 | Diamond |
 | Barrow mummy | 20 | Gold bar |
 | Frost wolf | 30 | Gold bar |
 | Yeti | 15 | Diamond |
@@ -263,7 +266,7 @@ The journal keeps count of monsters seen off, by anyone. A full tally brings a p
 
 ## Waystones
 
-Cassius teaches how to carve a waystone at a workbench (30 stone, 2 iron bars, 1 amethyst). Stand one anywhere outside the mine and the barrow, indoors too, and a second somewhere else: interact with either to step to the other, or to any further one you have raised. They are shared by everyone, and the axe or pickaxe takes one up again.
+Cassius teaches how to carve a waystone at a workbench (30 stone, 2 iron bars, 1 amethyst). Stand one anywhere outside the mine, the barrow and the sea, indoors too, and a second somewhere else: interact with either to step to the other, or to any further one you have raised. They are shared by everyone, and the axe or pickaxe takes one up again.
 
 ## Treasure maps
 
@@ -294,6 +297,7 @@ Bram teaches rings, each a gem set in a metal bar. Wear one from the pack; only 
 | Diamond | 10% better chance of a double harvest, double forage, extra ore and an extra serving |
 | Scarab | Barrow traps cannot hurt you |
 | Star | 2 energy comes back every ten minutes after 20:00 |
+| Pearl | Air under the sea lasts half as long again |
 
 Ione teaches the star ring, made from fallen stars. Cassius teaches the scarab ring (10 scarab shells, 1 gold bar) and the khopesh (1 king's seal, 2 gold bars, 3 spirit ash), both made at a workbench.
 
@@ -307,6 +311,24 @@ Boots are made at a workbench, mostly from what monsters leave behind. Wear a pa
 | Wyrmscale | 1 wyrm scale, 1 golem core, 2 gold bars | Bram | Faster walking, hurt 35% less |
 | Linen | 6 old linen, 2 spirit ash | Elowen | Faster walking, hurt 20% less |
 | Fur | 5 yeti fur, 4 wolf pelts, 1 cloth | Sable | Slightly faster walking, hurt 30% less |
+
+## Gem settings
+
+Once Bram has moved in, his shop also sets gems into your tools. A setting belongs to you and to a kind of tool, so it stays through upgrades. Each kind holds one, and setting another replaces it. A gem in the corner of a hotbar slot marks a tool that has one.
+
+| Setting | Tool | Cost | Effect |
+| --- | --- | --- | --- |
+| Rich Furrow | Hoe | 1 emerald, 600g | Tilled soil comes up already fertilized three times in ten |
+| Light Hoe | Hoe | 2 topaz, 400g | Hoeing costs no energy |
+| Wellspring | Watering can | 2 topaz, 500g | Watering costs no energy |
+| Heartwood | Axe | 1 ruby, 800g | Felled trees give half as much wood again |
+| Light Axe | Axe | 2 amethyst, 500g | Chopping costs no energy |
+| Gleam | Pickaxe | 2 ruby, 1200g | Every rock and vein gives one more |
+| Light Pick | Pickaxe | 2 amethyst, 500g | Mining costs no energy |
+| Keen Edge | Weapons | 1 diamond, 1500g | Blows and arrows hit a fifth harder |
+| Vigor | Weapons | 2 ruby, 1000g | 5 health back for each foe you fell yourself |
+| Siren Stone | Rod | 2 emerald, 800g | Fish bite sooner |
+| Twin Hook | Rod | 1 diamond, 1500g | One catch in eight brings two fish, never a legendary one |
 
 ## Homing charms
 
@@ -336,7 +358,7 @@ A villager is noticed on the first morning after their condition is met and move
 | --- | --- | --- | --- |
 | Rowan, carpenter | Fall 6 | 20 wood has been chopped | Building projects, the broken bridge and the fallen log, bench and bird bath recipes, wood, stone, fences and furniture |
 | Marigold, seed merchant | Spring 8 | 4 crops have been harvested | Seeds, saplings, fertilizer, bouquets, the bug net, potted ferns, the greenhouse, recipes for compost bins, flower pots, flower beds, sprinklers, scarecrows and the farm stand |
-| Bram, blacksmith | Winter 3 | Rowan lives here and 40 stone has been mined | Tool upgrades, furnace, bar, bomb, ring and lamp post recipes, the rockslide and the icefall, coal, ore, torches, bombs and the war hammer |
+| Bram, blacksmith | Winter 3 | Rowan lives here and 40 stone has been mined | Tool upgrades, gem settings, furnace, bar, bomb, ring and lamp post recipes, the rockslide and the icefall, coal, ore, torches, bombs and the war hammer |
 | Sable, warden | Fall 21 | The forest is open (fallen log cleared) | Swords, the spear, the bow and arrows, potions and bread, no more slimes at night |
 | Finn, fisher | Summer 5 | The broken bridge is repaired | Bait, easier fishing, crab pots, aquariums, the fish smoker and fish pond, chowder, fish taco and sushi, the causeway and the sailboat |
 | Elowen, herbalist | Spring 22 | The forest is open and 8 wild things have been foraged | Potion, mushroom log and linen boot recipes, potions, the sunken boardwalk, sometimes double forage |
@@ -446,6 +468,25 @@ The Dunes are a desert around a palm-ringed oasis, where it may rain but never s
 
 Gull Isle is a tropical island reached by the mended sailboat, where no snow falls. Pineapples and bananas lie among the palms, fresh each morning, black pearls now and then wash up (one at a time), and there are plenty of places to dig for buried finds and a treasure chest. Clownfish, parrotfish (spring and summer) and blue marlin (summer to winter) bite only there, cheeky monkeys (which drop tiki charms and bananas) roam it, and blue morphos fly by day and atlas moths in the evening. Hazel teaches banana bread, Juniper the pineapple smoothie and Samira pineapple rice.
 
+## The sunken reef
+
+Once the sailboat is mended, a dive raft is moored at a short pier off the west side of Gull Isle. With Finn living here, a workbench turns 5 copper bars, 2 iron bars, 1 cloth and 10 sap into a **diving helmet**. Carry it and interact with the raft to dive; swim into the anchor line at the top of the reef to come back up.
+
+Air shows as a third bar while you are below and lasts 45 seconds (68 with a pearl ring). It fills quickly in or beside the bubbles of a vent, and you are warned at 15 and 5 seconds. Run out and you surface on the pier with 25 less health, never below 1, and everything you carried. Each diver has their own air, which stops running while they are knocked down.
+
+Swimming is slower than walking. Horses, pets and companions wait above (the pets and companions on the pier), nothing can be placed, bombs will not light and no song carries. Weather and the hour make no difference down there.
+
+Sea urchins, starfish and now and then a pearl (one at a time) lie on the sea floor, kelp is cut like a weed, the rocks and veins give stone, iron, gold and geodes, disturbed sand can be dug (sometimes for a sunken doubloon), and the chest by the wreck fills again each week. Each night brings back some of what was taken, veins included. Jellyfish (glow jelly), moray eels and reef sharks (shark teeth) hunt there; angelfish, blue tangs, seahorses and turtles are only to look at. Pearls and doubloons join the scholar's collection.
+
+| Made from the sea | Of | Taught by |
+| --- | --- | --- |
+| Kelp broth | 3 kelp, 1 wild mint | Juniper |
+| Urchin roll (Might) | 2 sea urchins, 1 rice, 1 kelp | Juniper |
+| Pearl ring | 2 pearls, 1 gold bar | Bram |
+| Diving flippers (faster swimming, guard) | 4 shark teeth, 4 glow jelly | Finn |
+| Jelly lamp, lights up at night | 4 glow jelly, 1 copper bar | Tamsin |
+| Ship's wheel | 20 wood, 2 shark teeth, 1 iron bar | Rowan |
+
 ## The forest shrine
 
 A path in the forest leads northwest to an old shrine. Interact with it to give what you carry toward an offering. Anyone can add to one over any number of visits, and each completed offering blesses the whole settlement for good. Completing all six also pays 10000g.
@@ -494,7 +535,7 @@ The board by the plaza holds up to four notices, one per villager, each lasting 
 
 Opening the mailbox hands you the presents in new letters. Only about the 20 latest letters are kept, but never at the cost of an unread present.
 
-With Cassius here, his shop takes gems and relics for the settlement's collection, one of each of the 12. Every third piece earns a reward, and completing it earns 5000g.
+With Cassius here, his shop takes gems and relics for the settlement's collection, one of each of the 14. Every third piece earns a reward, and completing it earns 5000g.
 
 ## Settlement orders
 
@@ -513,7 +554,7 @@ Once Samira lives here, talk to them and choose **Trade runs** to send the wagon
 
 ## Achievements
 
-The settlement has 42 achievements for harvests, fishing, foraging, monsters, mine depth, the cave wyrm, yetis, the Barrow King, farm stand sales, machine goods, animal goods, fruit, requests, sales, giant crops, geodes, petting, insects, winning the Anglers' Cup, every message in a bottle, the shrine, errands, sunken chests, secrets heard, the founders' journal, every kind of fish, settlement orders, crawling floors cleared, festivals, skill mastery, cooking, trade runs, wishes, lost property returned, days spent with neighbors, cross-bred flowers and buried treasure. Each pays 300g to 5000g once. The journal lists them with their progress.
+The settlement has 45 achievements for harvests, fishing, foraging, monsters, mine depth, the cave wyrm, yetis, reef sharks, sea pearls, gem settings, the Barrow King, farm stand sales, machine goods, animal goods, fruit, requests, sales, giant crops, geodes, petting, insects, winning the Anglers' Cup, every message in a bottle, the shrine, errands, sunken chests, secrets heard, the founders' journal, every kind of fish, settlement orders, crawling floors cleared, festivals, skill mastery, cooking, trade runs, wishes, lost property returned, days spent with neighbors, cross-bred flowers and buried treasure. Each pays 300g to 5000g once. The journal lists them with their progress.
 
 ## Festivals
 
@@ -643,4 +684,4 @@ Options go after `--` and start a game without the title screen.
 | --- | --- | --- |
 | Folder | `~/.local/share/godot/app_userdata/TownSim` | `%APPDATA%\Godot\app_userdata\TownSim` |
 
-A settlement saved by an earlier version gains the newer villagers, areas (the highlands, Frostpeak, the marsh, the Dunes and Gull Isle among them) and the forest shrine when continued. `saves/` holds one `.json` per settlement, `settings.json` the title screen choices and the secret that marks your characters as yours, and `ai/` the AI's conversations. A settings file that cannot be read is set aside as `settings.json.damaged` and defaults are used. Delete a save by deleting its file. To keep your characters on another computer or after reinstalling, copy `settings.json` along with the saves.
+A settlement saved by an earlier version gains the newer villagers, areas (the highlands, Frostpeak, the marsh, the Dunes, Gull Isle and the sunken reef among them) and the forest shrine when continued. `saves/` holds one `.json` per settlement, `settings.json` the title screen choices and the secret that marks your characters as yours, and `ai/` the AI's conversations. A settings file that cannot be read is set aside as `settings.json.damaged` and defaults are used. Delete a save by deleting its file. To keep your characters on another computer or after reinstalling, copy `settings.json` along with the saves.

@@ -236,7 +236,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         now.Append('|').Append(self.Hat).Append('|').Append(self.Errands.Count);
         now.Append('|').Append(self.Tackle).Append('|').Append(self.Look).Append('|').Append(world.FloorStyle).Append(world.WallStyle).Append('|').Append(self.Map == "home").Append('|').Append(world.Children.Count).Append('|').Append(world.Pages);
         now.Append('|').Append(self.Boots).Append('|').Append(world.Fish.Count).Append('|').Append(world.Order?.Id).Append(world.Order?.Given);
-        now.Append('|').Append(world.Expedition?.Route).Append('|').Append(world.Bottles).Append('|').Append(world.LostBy).Append(world.LostFound);
+        now.Append('|').Append(world.Expedition?.Route).Append('|').Append(world.Bottles).Append('|').Append(world.LostBy).Append(world.LostFound).Append('|').AppendJoin(',', self.Enchants.Values);
 
         if (Page == MenuPage.Songs)
         {
@@ -419,6 +419,11 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         {
             HBoxContainer shod = Entry(page, "item_" + boots, $"On your feet, the {services.Catalog.Items[boots].Name.ToLowerInvariant()}: {Tread(boots)}.");
             shod.AddChild(services.Ui.Button("Take off", () => send(new PlayerCommand { Kind = CommandKind.Equip, Number = -4 })));
+        }
+
+        foreach (EnchantInfo setting in services.Catalog.Enchants.Where(setting => self.Enchanted(setting.Id)))
+        {
+            Entry(page, "item_" + setting.Gem, $"Set in your {(setting.Tool == "weapon" ? "weapons" : setting.Tool.Replace('_', ' '))}, {setting.Name}: {setting.Description}");
         }
 
         // The wardrobe is at home.
@@ -734,7 +739,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
         string thing = services.Catalog.Keepsakes.First(keepsake => keepsake.Villager == owner).Name;
         string where = state.World.LostFound ? "found, and waiting to be given back"
-            : "lost " + (state.World.LostMap switch { "settlement" => "around the farm", "isle" => "on Gull Isle", "coast" => "on the coast", "river" => "by the river", "frostpeak" => "on Frostpeak", _ => "in the " + state.World.LostMap });
+            : "lost " + (state.World.LostMap switch { "settlement" => "around the farm", "isle" => "on Gull Isle", "coast" => "on the coast", "river" => "by the river", "frostpeak" => "on Frostpeak", "reef" => "on the sunken reef", _ => "in the " + state.World.LostMap });
         Note(page, "Lost property", 8, new Color(1, 0.82f, 0.45f));
         Entry(page, "item_keepsake_" + owner, $"{services.Catalog.Villager(owner)!.Name}'s {thing}, {where}");
     }
@@ -871,6 +876,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             "amethyst_ring" => "things on the ground come to you from further off",
             "emerald_ring" => "you walk faster",
             "scarab_ring" => "the barrow's traps cannot hurt you",
+            "pearl_ring" => "your air lasts half as long again under the sea",
             "star_ring" => "your energy slowly returns after eight in the evening",
             _ => "you are luckier at harvest, forage, ore and cooking",
         };
@@ -882,6 +888,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             "linen_boots" => "you walk faster and are hurt a fifth less",
             "ember_boots" => "monsters and bombs hurt you a quarter less",
             "wyrmscale_boots" => "monsters and bombs hurt you a third less and you walk faster",
+            "flippers" => "you swim faster and are hurt a little less",
             "fur_boots" => "monsters and bombs hurt you nearly a third less and you walk a little faster",
             _ => "monsters and bombs hurt you a little less",
         };
@@ -994,6 +1001,11 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             }
         }
 
+        if (villager == "bram")
+        {
+            Settings(page, state, self);
+        }
+
         if (villager == "hazel")
         {
             Animals(page, state);
@@ -1020,6 +1032,21 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
                 row.AddChild(services.Ui.Button("1", () => send(new PlayerCommand { Kind = CommandKind.Sell, Number = index, Other = 1 })));
                 row.AddChild(services.Ui.Button("All", () => send(new PlayerCommand { Kind = CommandKind.Sell, Number = index, Other = count })));
             }
+        }
+    }
+
+    // Gems set into a kind of tool, one setting to each.
+    private void Settings(VBoxContainer page, GameState state, PlayerState self)
+    {
+        Note(page, "Gem settings (one to each kind of tool)", 8, new Color(1, 0.82f, 0.45f));
+
+        foreach (EnchantInfo setting in services.Catalog.Enchants)
+        {
+            string tool = setting.Tool.Replace('_', ' ');
+            HBoxContainer row = Entry(page, "item_" + setting.Gem, $"{setting.Name} ({tool}): {setting.Description} {setting.Count} {services.Catalog.Items[setting.Gem].Name}, {setting.Gold}g");
+            Button set = services.Ui.Button(self.Enchanted(setting.Id) ? "In place" : "Set", () => send(new PlayerCommand { Kind = CommandKind.Enchant, Text = setting.Id }));
+            set.Disabled = self.Enchanted(setting.Id) || state.World.Money < setting.Gold || self.Inventory.CountOf(setting.Gem) < setting.Count;
+            row.AddChild(set);
         }
     }
 

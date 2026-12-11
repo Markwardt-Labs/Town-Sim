@@ -71,7 +71,7 @@ internal sealed class MapGeneratorTests(Node testScene) : TestClass(testScene)
     {
         foreach (int seed in seeds)
         {
-            foreach (MapState map in (MapState[])[generator.Forest(seed), generator.River(seed), generator.Ruins(seed), generator.Coast(seed), generator.Highlands(seed), generator.Marsh(seed), generator.Dunes(seed), generator.Isle(seed), generator.Frostpeak(seed)])
+            foreach (MapState map in (MapState[])[generator.Forest(seed), generator.River(seed), generator.Ruins(seed), generator.Coast(seed), generator.Highlands(seed), generator.Marsh(seed), generator.Dunes(seed), generator.Isle(seed), generator.Frostpeak(seed), generator.Reef(seed)])
             {
                 map.IsBlocked(map.Places["spawn"]).ShouldBeFalse();
                 HashSet<Cell> reached = Reach(map, map.Places["spawn"]);
@@ -95,7 +95,7 @@ internal sealed class MapGeneratorTests(Node testScene) : TestClass(testScene)
     {
         foreach (int seed in seeds)
         {
-            Dictionary<string, MapState> maps = new MapState[] { generator.Settlement(seed), generator.Forest(seed), generator.River(seed), generator.Ruins(seed), generator.Coast(seed), generator.Highlands(seed), generator.Marsh(seed), generator.Dunes(seed), generator.Isle(seed), generator.Frostpeak(seed) }.ToDictionary(map => map.Id);
+            Dictionary<string, MapState> maps = new MapState[] { generator.Settlement(seed), generator.Forest(seed), generator.River(seed), generator.Ruins(seed), generator.Coast(seed), generator.Highlands(seed), generator.Marsh(seed), generator.Dunes(seed), generator.Isle(seed), generator.Frostpeak(seed), generator.Reef(seed) }.ToDictionary(map => map.Id);
 
             foreach (Warp warp in maps.Values.SelectMany(map => map.Warps).Where(warp => maps.ContainsKey(warp.Map)))
             {

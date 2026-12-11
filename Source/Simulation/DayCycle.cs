@@ -17,7 +17,7 @@ internal interface IDayCycle
 
 /// <inheritdoc />
 internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillagerLife villagers, IActions actions,
-    IRanch ranch, IMachines machines, IOrchard orchard, IFestivals festivals, IGiantCrops giants, IMerchant merchant, IPets pets, IFamily family, IOrders orders, IFarmhands farmhands, IExpeditions expeditions, ISky sky, ICompanions companions, ICrossBreeding crosses, IKeepsakes keepsakes) : IDayCycle
+    IRanch ranch, IMachines machines, IOrchard orchard, IFestivals festivals, IGiantCrops giants, IMerchant merchant, IPets pets, IFamily family, IOrders orders, IFarmhands farmhands, IExpeditions expeditions, ISky sky, ICompanions companions, ICrossBreeding crosses, IKeepsakes keepsakes, IDiving diving) : IDayCycle
 {
     /// <inheritdoc />
     public void Advance(ISimContext context, bool exhausted)
@@ -134,6 +134,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
             player.BuffUntil = 0;
             player.StrideUntil = 0;
             player.Mounted = false;
+            player.AirUsed = 0;
             player.Map = "home";
             // The first wakes right above the door, the others beside them.
             Cell spawn = home.Places["spawn"];
@@ -181,6 +182,8 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
         family.NewDay(context, home);
         sky.NewDay(context, before);
         keepsakes.NewDay(context);
+        // Last, so that the reef draws on chance after everything else.
+        diving.NewDay(context);
 
         foreach (MapState map in state.Maps.Values)
         {

@@ -53,7 +53,7 @@ internal interface ISimulation
     internal sealed class Factory(ICatalog catalog, IMapGenerator generator, IMovement movement, IActions actions, ICombat combat, IFishing fishing,
         ISettlement settlement, ISocial social, IEconomy economy, IVillagerLife villagers, IDayCycle days,
         IRanch ranch, IMuseum museum, IFestivals festivals, IWorldUpgrade upgrade, IBombs bombs, IAchievements achievements, IPets pets,
-        ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands, IOrders orders, IExpeditions expeditions, IWaystones waystones, INeighbors neighbors, ISunpetals sunpetals, ISky sky, ICompanions companions, IFarmStand stand, ISongs songs, IKeepsakes keepsakes) : IFactory
+        ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands, IOrders orders, IExpeditions expeditions, IWaystones waystones, INeighbors neighbors, ISunpetals sunpetals, ISky sky, ICompanions companions, IFarmStand stand, ISongs songs, IKeepsakes keepsakes, IDiving diving) : IFactory
     {
         /// <inheritdoc />
         public GameState NewWorld(int seed)
@@ -63,7 +63,7 @@ internal interface ISimulation
             // A new world has no overgrowth from before to cut back.
             state.World.Count("thinned");
 
-            foreach (MapState map in (MapState[])[generator.Settlement(seed), generator.Forest(seed), generator.River(seed), generator.Ruins(seed), generator.Coast(seed), generator.Highlands(seed), generator.Marsh(seed), generator.Dunes(seed), generator.Isle(seed), generator.Frostpeak(seed)])
+            foreach (MapState map in (MapState[])[generator.Settlement(seed), generator.Forest(seed), generator.River(seed), generator.Ruins(seed), generator.Coast(seed), generator.Highlands(seed), generator.Marsh(seed), generator.Dunes(seed), generator.Isle(seed), generator.Frostpeak(seed), generator.Reef(seed)])
             {
                 state.Maps[map.Id] = map;
             }
@@ -93,6 +93,7 @@ internal interface ISimulation
             combat.Scatter(context, "monkey", state.Maps["isle"], 6);
             combat.Scatter(context, "frost_wolf", state.Maps["frostpeak"], 5);
             combat.Scatter(context, "yeti", state.Maps["frostpeak"], 3);
+            diving.Populate(context);
             return state;
         }
 
@@ -120,7 +121,7 @@ internal interface ISimulation
                 villagers.Plan(context);
             }
 
-            return new Simulation(context, movement, actions, combat, fishing, settlement, social, economy, villagers, days, ranch, museum, festivals, bombs, achievements, pets, critters, archery, shrine, skills, errands, orders, expeditions, waystones, neighbors, sunpetals, sky, companions, stand, songs, keepsakes);
+            return new Simulation(context, movement, actions, combat, fishing, settlement, social, economy, villagers, days, ranch, museum, festivals, bombs, achievements, pets, critters, archery, shrine, skills, errands, orders, expeditions, waystones, neighbors, sunpetals, sky, companions, stand, songs, keepsakes, diving);
         }
     }
 }
@@ -129,7 +130,7 @@ internal interface ISimulation
 internal sealed class Simulation(ISimContext context, IMovement movement, IActions actions, ICombat combat, IFishing fishing,
     ISettlement settlement, ISocial social, IEconomy economy, IVillagerLife villagers, IDayCycle days,
     IRanch ranch, IMuseum museum, IFestivals festivals, IBombs bombs, IAchievements achievements, IPets pets,
-    ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands, IOrders orders, IExpeditions expeditions, IWaystones waystones, INeighbors neighbors, ISunpetals sunpetals, ISky sky, ICompanions companions, IFarmStand stand, ISongs songs, IKeepsakes keepsakes) : ISimulation
+    ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands, IOrders orders, IExpeditions expeditions, IWaystones waystones, INeighbors neighbors, ISunpetals sunpetals, ISky sky, ICompanions companions, IFarmStand stand, ISongs songs, IKeepsakes keepsakes, IDiving diving) : ISimulation
 {
     private readonly Dictionary<string, (float X, float Y)> headings = [];
     private readonly HashSet<string> knocked = [];
@@ -334,6 +335,9 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             case CommandKind.Kindness:
                 neighbors.Ask(context, actor, command.Text);
                 break;
+            case CommandKind.Enchant:
+                economy.Enchant(context, actor, command.Text);
+                break;
             case CommandKind.ReturnKeepsake:
                 keepsakes.Return(context, actor, command.Text);
                 break;
@@ -466,6 +470,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             archery.Update(context, seconds);
             sky.Update(context);
             Soak(players, seconds);
+            diving.Update(context, seconds);
         }
 
         achievements.Check(context);
@@ -526,6 +531,10 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
         else if (!context.State.World.Projects.Contains("stable"))
         {
             context.Toast(actor.Id, "You have no horse. The carpenter can build a stable.");
+        }
+        else if (actor.Map == "reef")
+        {
+            context.Toast(actor.Id, "A horse is no diver.");
         }
         else if (context.State.Maps[actor.Map].IsIndoors)
         {

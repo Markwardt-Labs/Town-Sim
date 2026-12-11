@@ -286,7 +286,7 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         game.Arrive("cassius");
         menu.Open(MenuPage.Shop, "cassius");
         Refresh();
-        menu.Words().ShouldContain("The collection: 0/12");
+        menu.Words().ShouldContain("The collection: 0/14");
         menu.Words().ShouldContain("Gems come out of rocks");
 
         player.Inventory[22] = new ItemStack { Item = "ruby", Count = 1 };
@@ -299,11 +299,11 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         game.World.Collection.Add("ruby");
         Refresh();
         menu.Buttons("Donate").ShouldBeEmpty();
-        menu.Words().ShouldContain("The collection: 1/12");
+        menu.Words().ShouldContain("The collection: 1/14");
 
         menu.Open(MenuPage.Journal);
         Refresh();
-        menu.Words().ShouldContain("Collection 1/12: Ruby");
+        menu.Words().ShouldContain("Collection 1/14: Ruby");
     }
 
     /// <summary>A bounty is claimed from the board once it is filled.</summary>

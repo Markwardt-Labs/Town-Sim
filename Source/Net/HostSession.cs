@@ -39,7 +39,7 @@ internal sealed class HostSession : IGameSession
     }
 
     /// <summary>Gets the version both sides must share.</summary>
-    public static string Version => "TownSim/20";
+    public static string Version => "TownSim/21";
 
     /// <inheritdoc />
     public GameState State => simulation.Context.State;
@@ -181,6 +181,8 @@ internal sealed class HostSession : IGameSession
                 PlayerState joined = simulation.Join(name, message.Key);
                 peers[happened.Peer] = joined.Id;
                 MapRevision++;
+                // The newcomer's copy may differ from what was last sent, so a change back to that must go out again.
+                sent.Clear();
                 transport.Send(happened.Peer, wire.Pack(new NetMessage { PlayerId = joined.Id, State = State }));
             }
         }
@@ -293,7 +295,7 @@ internal sealed class HostSession : IGameSession
             Players = [.. State.Players.Values.Where(player => player.Connected).Select(player => new Mover
             {
                 Id = player.Id, Map = player.Map, X = player.X, Y = player.Y, Facing = player.Facing, Moving = player.Moving,
-                Activity = player.Activity, Seconds = player.ActivitySeconds, Invulnerable = player.Invulnerable, Health = player.Health, Energy = player.Energy, Mounted = player.Mounted,
+                Activity = player.Activity, Seconds = player.ActivitySeconds, Invulnerable = player.Invulnerable, Health = player.Health, Energy = player.Energy, Mounted = player.Mounted, AirUsed = player.AirUsed,
             })],
             Villagers = [.. State.Villagers.Values.Where(villager => villager.Arrived).Select(villager => new Mover
             {

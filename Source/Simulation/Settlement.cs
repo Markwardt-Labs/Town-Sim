@@ -310,6 +310,11 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
             }
         }
 
+        if (world.Cleared.Contains("skiff") && !context.State.CanDive && context.State.Villagers["finn"].Arrived)
+        {
+            goals.Add("Make a diving helmet at a workbench and dive off Gull Isle.");
+        }
+
         if (context.State.Villagers["rowan"].Arrived && context.Catalog.Projects.FirstOrDefault(project => !world.Projects.Contains(project.Id)
             && (project.Needs is null || context.State.Villagers[project.Needs].Arrived)) is { } next)
         {
@@ -381,6 +386,11 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
             villager.Y = door.Y + 0.6f;
             villager.Path = [];
             villager.Goal = default;
+        }
+
+        foreach (DropState drop in context.State.Drops.Where(drop => drop.Map == room))
+        {
+            (drop.Map, drop.X, drop.Y) = (outside.Id, door.X + 0.5f, door.Y + 0.5f);
         }
 
         if (context.State.Maps.TryGetValue(room, out MapState? inside))

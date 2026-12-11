@@ -6,6 +6,7 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
     private readonly List<SlotButton> slots = [];
     private readonly ProgressBar health = new();
     private readonly ProgressBar energy = new();
+    private readonly ProgressBar air = new();
     private readonly List<(Label Label, float Left)> toasts = [];
     private VBoxContainer messages = null!;
     private Label calendar = null!;
@@ -68,6 +69,7 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
 
         Bar(health, new Color(0.85f, 0.25f, 0.25f), new Vector2(-24, -86), "HP");
         Bar(energy, new Color(0.5f, 0.8f, 0.3f), new Vector2(-12, -86), "EN");
+        Bar(air, new Color(0.45f, 0.8f, 1f), new Vector2(-36, -86), "Air");
 
         hint = Outlined(ui.Text("", 7, new Color(1, 0.95f, 0.7f)));
         hint.HorizontalAlignment = HorizontalAlignment.Center;
@@ -182,13 +184,16 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
 
         for (int index = 0; index < slots.Count; index++)
         {
-            slots[index].Show(self.Inventory[index], services.Catalog, services.Art, self.Selected == index);
+            slots[index].Show(self.Inventory[index], services.Catalog, services.Art, self.Selected == index, self.Inventory[index] is { } held ? self.SettingOf(services.Catalog, held.Item) : null);
         }
 
         health.MaxValue = self.MaxHealth;
         health.Value = self.Health;
         energy.MaxValue = self.MaxEnergy;
         energy.Value = self.Energy;
+        air.Visible = self.Map == "reef";
+        air.MaxValue = self.AirLimit;
+        air.Value = self.Air;
         hint.Text = prompt;
 
         if (goalSeconds <= 0)

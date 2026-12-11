@@ -452,6 +452,7 @@ static partial class Art
         LostProperty();
         Minstrelsy();
         Frostpeak();
+        Reef();
         Fields();
         Directory.CreateDirectory(folder);
         Pack(folder);
@@ -17520,5 +17521,733 @@ static partial class Art
         Part(c, l => l.Rect(8, 12, 33, 3, "34908c").Rect(8, 12, 33, 1, "70c4b4"), 0.6f);
         Part(c, l => l.Poly("70c4b4", (33, 11), (38, 3), (45, 0), (44, 4), (39, 9), (35, 13)).Line(34, 12, 44, 1, "f4f0e0"), 0.6f);
         Part(c, l => l.Ellipse(37, 30, 1.6f, 2, "f0c040"), 0.6f);
+    }
+}
+
+// The sunken reef: the sea floor, what grows and lies on it, what swims over it and the gear to get there.
+static partial class Art
+{
+    // Pale sand rippled by the water, strewn here and there with bits of shell and green.
+    private static Canvas Seabed(string name, Rgba floor, Rgba ripple, Rgba glint, bool strewn)
+    {
+        Random rng = Seeded(name);
+        Canvas c = New(16, 16).Rect(0, 0, 16, 16, floor);
+        Speckle(c, rng, ripple, 22);
+        Speckle(c, rng, glint, 12);
+
+        foreach ((int x, int y) in new[] { (2, 4), (10, 11) })
+        {
+            int shift = rng.Next(3);
+            c.Wrap(x + shift, y, ripple);
+            c.Wrap(x + shift + 1, y - 1, ripple);
+            c.Wrap(x + shift + 2, y - 1, ripple);
+            c.Wrap(x + shift + 3, y, ripple);
+            c.Wrap(x + shift + 1, y, glint);
+            c.Wrap(x + shift + 2, y, glint);
+        }
+
+        if (strewn)
+        {
+            c.Wrap(5, 9, "f2d6a2");
+            c.Wrap(6, 9, "e8869c");
+            c.Wrap(12, 3, "4c9c3e");
+            c.Wrap(12, 2, "8ccc50");
+            c.Wrap(13, 4, "4c9c3e");
+        }
+
+        return c;
+    }
+
+    private static Canvas Chasm()
+    {
+        Random rng = Seeded("chasm");
+        Canvas c = New(16, 16).Rect(0, 0, 16, 16, "142a50");
+        Speckle(c, rng, "102448", 40);
+        Speckle(c, rng, "1c3866", 14);
+        Speckle(c, rng, "3c78a4", 2);
+        return c;
+    }
+
+    // The broken edge of the sea floor where it drops away, along the upper side of the deep.
+    private static Canvas ChasmLip()
+    {
+        Canvas c = New(16, 16);
+
+        for (int x = 0; x < 16; x++)
+        {
+            int d = x % 7 is 2 or 3 or 4 ? 2 : x % 5 == 0 ? 1 : 0;
+            c.Px(x, 0, "a8c4a4");
+            c.Rect(x, 1, 1, 2 + d, "4c6c6c");
+            c.Rect(x, 3 + d, 1, 2, "2c4058");
+            c.Px(x, 5 + d, Rgba.Hex("1c2c4c", 150));
+        }
+
+        return c;
+    }
+
+    // A crack ringed with stones that breathes out air.
+    private static Canvas Vent(int frame)
+    {
+        Canvas c = Seabed("vent", "8cb8a0", "76a494", "a8cca8", false);
+        Ramp stone = new("38465c", "5c7080", "90a8a8");
+
+        foreach ((float x, float y) in new[] { (4f, 6f), (11.5f, 5.5f), (3.5f, 11f), (12f, 11f), (8f, 13f), (8f, 3.5f) })
+        {
+            Part(c, l => l.Ball(x, y, 2.4f, 2, stone), 0.6f);
+        }
+
+        c.Ellipse(8, 8.5f, 3.6f, 3, "1c3058").Ellipse(8, 9, 2.2f, 1.8f, "10203c");
+        Bubble(c, 7 + frame, 8 - frame, 1);
+        Bubble(c, 10 - frame, 10 - (frame * 2), 0);
+        return c;
+    }
+
+    private static void Bubble(Canvas c, int x, int y, int size)
+    {
+        if (size == 0)
+        {
+            c.Px(x, y, "e8fcff");
+            return;
+        }
+
+        c.Px(x, y - 1, "e8fcff").Px(x + 1, y - 1, "c4f0fc").Px(x - 1, y, "e8fcff").Px(x + 2, y, "8cd0ec").Px(x - 1, y + 1, "c4f0fc").Px(x + 2, y + 1, "8cd0ec").Px(x, y + 2, "8cd0ec").Px(x + 1, y + 2, "8cd0ec");
+        c.Px(x, y, "ffffff");
+
+        if (size > 1)
+        {
+            c.Px(x + 1, y, Rgba.Hex("e8fcff", 90)).Px(x, y + 1, Rgba.Hex("e8fcff", 90));
+        }
+    }
+
+    private static Canvas Bubbles(int frame)
+    {
+        Canvas c = New(16, 16);
+
+        foreach ((int x, int y, int size) in frame == 0 ? new[] { (6, 11, 2), (9, 5, 1), (5, 2, 0), (11, 13, 0) } : [(8, 8, 2), (5, 4, 1), (10, 1, 0), (6, 14, 1)])
+        {
+            Bubble(c, x, y, size);
+        }
+
+        return c;
+    }
+
+    // The rope down from the surface, with a shaft of daylight about it.
+    private static Canvas AnchorLine()
+    {
+        Canvas c = New(16, 16);
+        c.Rect(3, 0, 10, 16, Rgba.Hex("e8fcff", 40)).Rect(5, 0, 6, 16, Rgba.Hex("e8fcff", 35));
+
+        for (int y = 0; y < 16; y++)
+        {
+            c.Px(7, y, y % 4 < 2 ? "e4cc94" : "c4a468").Px(8, y, y % 4 < 2 ? "9c7c48" : "7c5c34");
+        }
+
+        c.Rect(6, 6, 4, 2, "cc463c").Rect(6, 6, 4, 1, "ee7a60");
+        return c;
+    }
+
+    private static Canvas ReefRock()
+    {
+        Canvas c = New(16, 24);
+        Ramp rock = new("2c3c54", "48606c", "6c8c88");
+        Part(c, l => l.Poly(rock.Mid, (0, 23), (1, 11), (5, 6), (9, 8), (12, 4), (15, 10), (15, 23)), 0.7f);
+        Part(c, l => l.Ball(5, 17, 5, 5.5f, rock), 0.6f);
+        Part(c, l => l.Ball(11.5f, 19, 4, 4, rock), 0.6f);
+
+        foreach ((int x, int y) in new[] { (4, 10), (11, 9), (12, 14), (3, 19) })
+        {
+            c.Px(x, y, "c4d8c4").Px(x + 1, y, "8ca8a0");
+        }
+
+        c.Line(8, 14, 9, 17, rock.Dark).Px(6, 13, "e8869c").Px(7, 13, "c4567c").Px(13, 18, "e2862c");
+        return c;
+    }
+
+    private static Canvas BranchCoral()
+    {
+        Canvas c = New(16, 24);
+        Ramp red = new("a03050", "e05868", "ffa090");
+        Part(c, l => l.Rect(7, 12, 3, 11, red.Mid).Line(7, 17, 3, 13, red.Mid).Line(3, 13, 3, 7, red.Mid).Line(4, 13, 4, 8, red.Mid).Line(9, 15, 12, 12, red.Mid).Line(12, 12, 12, 5, red.Mid).Line(13, 12, 13, 6, red.Mid)
+            .Line(8, 12, 8, 3, red.Mid).Line(7, 8, 6, 5, red.Mid).Line(12, 9, 14, 7, red.Mid).Line(3, 10, 1, 8, red.Mid), 0.65f);
+
+        foreach ((int x, int y) in new[] { (3, 7), (8, 3), (12, 5), (6, 5), (1, 8), (14, 7) })
+        {
+            c.Px(x, y, red.Light);
+        }
+
+        c.Line(7, 13, 7, 21, red.Light).Line(9, 16, 9, 22, red.Dark);
+        Part(c, l => l.Ellipse(8, 22.5f, 5, 1.6f, "48606c"), 0.5f);
+        return c;
+    }
+
+    private static Canvas BrainCoral()
+    {
+        Canvas c = New(16, 16);
+        Ramp gold = new("a8702c", "e0a83c", "fce07c");
+        Part(c, l => l.Ball(8, 10, 7, 5.5f, gold).Rect(2, 12, 12, 3, gold.Dark), 0.7f);
+        c.Line(3, 10, 5, 8, gold.Dark).Line(5, 8, 7, 10, gold.Dark).Line(7, 10, 10, 7, gold.Dark).Line(10, 7, 13, 10, gold.Dark).Line(5, 13, 7, 12, gold.Light).Line(8, 13, 11, 11, gold.Light).Px(6, 6, gold.Light).Px(9, 5, gold.Light);
+        return c;
+    }
+
+    private static Canvas FanCoral()
+    {
+        Canvas c = New(16, 24);
+        Ramp violet = new("5c3c90", "9460c4", "cc9ce8");
+        Part(c, l => l.Ellipse(8, 11, 7.5f, 8.5f, violet.Mid), 0.7f);
+
+        foreach ((int x, int y) in new[] { (2, 8), (4, 4), (8, 3), (12, 4), (14, 8), (3, 14), (13, 14) })
+        {
+            c.Line(8, 19, x, y, violet.Dark);
+        }
+
+        foreach ((int x, int y) in new[] { (5, 8), (10, 7), (7, 5), (11, 12), (5, 13), (8, 10) })
+        {
+            c.Px(x, y, violet.Light).Px(x + 1, y + 1, violet.Light);
+        }
+
+        c.Rect(7, 18, 3, 5, violet.Dark).Px(7, 18, violet.Mid);
+        Part(c, l => l.Ellipse(8, 22.5f, 4.5f, 1.6f, "48606c"), 0.5f);
+        return c;
+    }
+
+    private static Canvas GiantClam()
+    {
+        Canvas c = New(16, 16);
+        Ramp shell = new("707898", "a8b4c8", "e4ecf4");
+        Part(c, l => l.Poly(shell.Mid, (1, 9), (2, 4), (5, 2), (8, 4), (11, 2), (14, 4), (15, 9)), 0.65f);
+        c.Line(5, 3, 7, 8, shell.Dark).Line(11, 3, 9, 8, shell.Dark).Line(2, 5, 4, 8, shell.Light);
+        c.Rect(2, 9, 12, 2, "6c2c7c").Px(4, 9, "c46cd4").Px(8, 10, "46c4c0").Px(11, 9, "c46cd4");
+        Part(c, l => l.Poly(shell.Mid, (0, 11), (4, 10), (8, 12), (12, 10), (16, 11), (13, 15), (3, 15)), 0.65f);
+        c.Line(3, 12, 5, 14, shell.Dark).Line(12, 12, 10, 14, shell.Dark).Px(8, 9, "ffffff").Px(7, 9, "f2ecdc");
+        return c;
+    }
+
+    private static Canvas KelpStand()
+    {
+        Canvas c = New(16, 24);
+        Ramp weed = new("2c5c34", "4c8c3c", "8cbc4c");
+
+        foreach ((int foot, int top, int sway) in new[] { (4, 5, 1), (9, 1, -1), (13, 8, 1) })
+        {
+            Part(c, l =>
+            {
+                for (int y = top; y < 23; y++)
+                {
+                    int x = foot + (((y - top) / 4 % 2 == 0 ? 0 : 1) * sway);
+                    l.Px(x, y, weed.Mid).Px(x + 1, y, weed.Dark);
+
+                    if ((y - top) % 4 == 1)
+                    {
+                        int side = (y - top) % 8 == 1 ? -1 : 2;
+                        l.Px(x + side, y, weed.Light).Px(x + side + (side < 0 ? -1 : 1), y - 1, weed.Mid);
+                    }
+                }
+            }, 0.6f);
+        }
+
+        return c;
+    }
+
+    // A raft of lashed logs with a ladder over the side and a diver's flag.
+    private static Canvas DiveRaft()
+    {
+        Canvas c = New(32, 40);
+        Part(c, l =>
+        {
+            l.Rect(1, 22, 30, 15, Wood.Mid);
+
+            for (int x = 1; x < 31; x += 5)
+            {
+                l.Rect(x, 22, 1, 15, Wood.Dark).Rect(x + 1, 22, 1, 15, Wood.Light);
+            }
+
+            l.Rect(1, 24, 30, 2, "d8ae74").Rect(1, 33, 30, 2, "d8ae74").Rect(1, 36, 30, 2, Wood.Dark);
+        });
+
+        // The flag of a diver below.
+        Part(c, l => l.Rect(24, 3, 2, 22, PaleWood.Mid));
+        Part(c, l => l.Rect(11, 3, 13, 9, "cc463c").Line(11, 3, 22, 11, "ffffff").Line(12, 3, 23, 11, "ffffff").Line(11, 4, 22, 12, "ffffff"), 0.6f);
+        Part(c, l => l.Ball(8, 21, 5, 6, Wood).Rect(4, 18, 9, 1, Iron.Mid).Rect(4, 23, 9, 1, Iron.Mid));
+        Part(c, l => l.Ellipse(21, 29, 5, 3.4f, "e4cc94").Ellipse(21, 29, 2.4f, 1.4f, Wood.Dark), 0.6f);
+        Part(c, l => l.Rect(2, 30, 2, 10, Iron.Light).Rect(8, 30, 2, 10, Iron.Light).Rect(2, 33, 8, 1, Iron.Mid).Rect(2, 37, 8, 1, Iron.Mid), 0.6f);
+        return c;
+    }
+
+    // An old ship lying over on the sea floor, her ribs bare toward the bow.
+    private static Canvas Wreck()
+    {
+        Canvas c = New(112, 80);
+        Ramp hull = new("34283c", "5c4440", "846450");
+        Ramp mast = new("3c2c34", "6c5040", "947458");
+
+        // The mast, snapped and leaning, with what is left of a sail.
+        Part(c, l => l.Poly(mast.Mid, (46, 40), (38, 2), (43, 1), (52, 40)));
+        Part(c, l => l.Poly(mast.Mid, (24, 16), (62, 9), (63, 12), (25, 19)), 0.6f);
+        Part(c, l => l.Poly("a8b4ac", (27, 19), (40, 17), (42, 34), (37, 29), (33, 35), (30, 27), (26, 31)), 0.6f);
+
+        // The hull, high at the stern and broken open toward the bow.
+        Part(c, l => l.Poly(hull.Mid, (4, 48), (8, 36), (30, 34), (34, 42), (62, 40), (66, 50), (62, 78), (20, 78), (8, 68)));
+        Part(c, l => l.Poly(hull.Mid, (76, 52), (86, 46), (108, 44), (102, 66), (90, 76), (78, 77)));
+
+        foreach (int y in new[] { 50, 58, 66, 72 })
+        {
+            c.Line(9, y, 62, y - 1, hull.Dark).Line(10, y + 1, 61, y, hull.Light);
+            c.Line(79, y, 100 - ((y - 50) / 2), y - 3, hull.Dark);
+        }
+
+        // Ribs standing bare in the gap.
+        foreach ((int x, int top) in new[] { (65, 44), (70, 50), (75, 55) })
+        {
+            Part(c, l => l.Poly(hull.Light, (x, top), (x + 3, top + 1), (x + 5, 77), (x + 1, 77)), 0.65f);
+        }
+
+        // The stern castle with its dark windows.
+        Part(c, l => l.Poly(hull.Mid, (4, 48), (2, 24), (26, 22), (30, 38)));
+        Part(c, l => l.Poly(hull.Light, (0, 22), (28, 19), (29, 24), (1, 27)), 0.65f);
+
+        foreach (int x in new[] { 7, 15 })
+        {
+            c.Rect(x, 30, 6, 7, "d8ae74").Rect(x + 1, 31, 4, 5, "10203c").Px(x + 3, 31, "d8ae74").Px(x + 3, 32, "d8ae74").Px(x + 3, 33, "d8ae74").Px(x + 3, 34, "d8ae74").Px(x + 3, 35, "d8ae74");
+        }
+
+        // Portholes, and the hole that sank her.
+        foreach ((int x, int y) in new[] { (16, 53), (30, 53), (88, 56) })
+        {
+            c.Ellipse(x, y, 3.6f, 3.6f, "b89448").Ellipse(x, y, 2.2f, 2.2f, "10203c").Px(x - 1, y - 1, "8cd0ec");
+        }
+
+        c.Poly("10203c", (40, 54), (47, 51), (51, 57), (57, 58), (52, 66), (54, 71), (45, 69), (39, 73), (41, 63));
+        c.Line(40, 55, 36, 51, hull.Dark).Line(53, 71, 58, 76, hull.Dark);
+
+        // Growth has taken hold wherever it could.
+        Part(c, l => l.Ball(8, 74, 7, 5, new Ramp("a8702c", "e0a83c", "fce07c")), 0.6f);
+        Part(c, l => l.Line(96, 77, 96, 66, "e05868").Line(96, 71, 92, 68, "e05868").Line(97, 73, 101, 69, "e05868").Line(95, 77, 95, 68, "e05868"), 0.65f);
+        Part(c, l => l.Ellipse(104, 74, 6, 4, "9460c4"), 0.65f);
+
+        foreach ((int x, int top) in new[] { (24, 60), (61, 62), (84, 68) })
+        {
+            for (int y = top; y < 78; y++)
+            {
+                c.Px(x + (y / 4 % 2), y, "4c8c3c").Px(x + 1 + (y / 4 % 2), y, "2c5c34");
+            }
+        }
+
+        foreach ((int x, int y) in new[] { (12, 44), (22, 25), (57, 44), (95, 47), (35, 64) })
+        {
+            c.Px(x, y, "c4d8c4").Px(x + 1, y, "8ca8a0").Px(x, y + 1, "8ca8a0");
+        }
+
+        Part(c, l => l.Ellipse(34, 78, 30, 2.4f, "8cb8a0").Ellipse(88, 78, 18, 2.2f, "8cb8a0"), 0.4f);
+        return c;
+    }
+
+    private static void Jellyfish(Canvas c, int f)
+    {
+        Ramp bell = new("9450a8", "d880d0", "ffc4ec");
+        int a = f;
+
+        foreach ((int x, int lean) in new[] { (4, -1), (7, 1), (9, -1), (12, 1) })
+        {
+            c.Line(x, 8 + a, x + (lean * a), 12, bell.Mid).Line(x + (lean * a), 12, x, 15 - a, bell.Light);
+        }
+
+        Part(c, l => l.Ball(8, 5 + a, 6.5f - a, 4.5f, bell).Rect(2 + a, 7 + a, 12 - (a * 2), 2, bell.Mid), 0.6f);
+        c.Px(6, 6 + a, "3a2434").Px(10, 6 + a, "3a2434").Px(5, 3 + a, "ffffff").Px(6, 2 + a, "ffffff");
+    }
+
+    private static void Moray(Canvas c, int f)
+    {
+        Ramp skin = new("3c6c34", "6c9c3c", "b4cc5c");
+        int a = f;
+        Part(c, l => l.Ball(21, 10 - a, 3, 2.6f, skin).Ball(17, 11 + a, 3.4f, 2.8f, skin).Ball(13, 10 - a, 3.6f, 3, skin).Ball(9, 9 + a, 3.8f, 3.2f, skin), 0.55f);
+        Part(c, l => l.Ball(5, 7, 4.4f, 3.8f, skin), 0.65f);
+        c.Poly("2b1a2c", (0, 7), (5, 8), (0, 11 - a)).Px(1, 7, "ffffff").Px(3, 8, "ffffff").Px(1, 10 - a, "ffffff");
+        c.Px(4, 5, "fdea80").Px(3, 5, "2b1a2c").Line(8, 5 + a, 13, 6 - a, skin.Light).Px(12, 11 - a, skin.Dark).Px(17, 12 + a, skin.Dark).Px(9, 11 + a, skin.Dark);
+        c.Outline();
+    }
+
+    private static void Shark(Canvas c, int f)
+    {
+        Ramp skin = new("48607c", "7490a8", "a8c4d4");
+        int a = f;
+        Part(c, l => l.Poly(skin.Mid, (24, 10), (31, 3 + (a * 2)), (29, 11), (31, 17 - a), (23, 13)), 0.6f);
+        Part(c, l => l.Ball(14, 11, 12, 5.2f, skin).Poly(skin.Mid, (3, 9), (0, 11), (4, 13)), 0.7f);
+        Part(c, l => l.Poly(skin.Mid, (12, 7), (17, 0), (19, 7)), 0.6f);
+        Part(c, l => l.Poly(skin.Dark, (11, 13), (18, 19 - a), (16, 13)), 0.6f);
+        c.Ellipse(11, 14, 8, 2, "eef5fb").Px(5, 9, "1c101c").Px(5, 8, "1c101c").Rect(2, 13, 7, 1, "2b1a2c").Px(3, 13, "ffffff").Px(5, 13, "ffffff").Px(7, 13, "ffffff");
+        c.Line(10, 9, 9, 12, skin.Dark).Line(12, 9, 11, 12, skin.Dark);
+        c.Outline();
+    }
+
+    private static void SeaGoods()
+    {
+        Item("kelp", With(('1', "8cbc4c"), ('2', "4c8c3c"), ('3', "2c5c34")),
+            "......12......",
+            "..1...23..1...",
+            "..21.12..12...",
+            "...2123.122...",
+            "...32231223...",
+            ".1..23.22.....",
+            ".21.22.23..1..",
+            "..2123.22.12..",
+            "..3223.23123..",
+            "....22.22223..",
+            "....23.2223...",
+            ".....2223.....",
+            ".....a22a.....",
+            "..............");
+        Item("sea_urchin", With(('1', "b878cc"), ('2', "7c48a0"), ('3', "4c2c6c")),
+            "..............",
+            "......3.......",
+            "..3...3...3...",
+            "...3..2..3....",
+            "....22222.....",
+            ".3.2112222.3..",
+            "..32112222233.",
+            "3322222222233.",
+            "...222222222..",
+            "..322222223...",
+            ".3..322233.3..",
+            "....3.3..3....",
+            "...3..3...3...",
+            "..............");
+        Item("starfish", With(('1', "fcc060"), ('2', "ee8040"), ('3', "b04c28")),
+            "..............",
+            "......22......",
+            "......21......",
+            ".....2212.....",
+            "2....2112....2",
+            ".222221122222.",
+            "..2211211122..",
+            "...22112222...",
+            "....211122....",
+            "...22122122...",
+            "...223.3222...",
+            "..223....322..",
+            "..33......33..",
+            "..............");
+        Item("pearl", With(('1', "ffffff"), ('2', "f4e4f0"), ('3', "c4a8cc"), ('4', "8c749c")),
+            "..............",
+            "..............",
+            "..............",
+            ".....2222.....",
+            "....211222....",
+            "...21122223...",
+            "...21222223...",
+            "...22222233...",
+            "...22222333...",
+            "....223334....",
+            ".....3344.....",
+            "..............",
+            "..............",
+            "..............");
+        Item("doubloon", With(('1', "fff4b0"), ('2', "f0c638"), ('3', "bc8a28"), ('4', "7c5c24")),
+            "..............",
+            "..............",
+            "....222222....",
+            "...21111223...",
+            "..2112442223..",
+            "..2124224223..",
+            "..2144444423..",
+            "..2124224223..",
+            "..2224224233..",
+            "..3222442233..",
+            "...32222333...",
+            "....333333....",
+            "..............",
+            "..............");
+        Item("glow_jelly", With(('1', "ffffff"), ('2', "fcb4ec"), ('3', "c868c8"), ('4', "8c3c9c")),
+            "..............",
+            "..............",
+            ".....2222.....",
+            "...22112222...",
+            "..2111222223..",
+            "..2122222233..",
+            ".222222222333.",
+            ".333333333344.",
+            "..4.3..3..4...",
+            "..3..4.4..3...",
+            "...3.3..3.4...",
+            "...4..4.4.....",
+            "..............",
+            "..............");
+        Item("shark_tooth", With(('1', "ffffff"), ('2', "e8e4d4"), ('3', "b0a894"), ('4', "7c8498"), ('5', "586074")),
+            "..............",
+            "...44444444...",
+            "..4444444445..",
+            "..4455445555..",
+            "...12222223...",
+            "...12222233...",
+            "....122223....",
+            "....122233....",
+            ".....1223.....",
+            ".....1233.....",
+            "......23......",
+            "......3.......",
+            "..............",
+            "..............");
+        Item("kelp_broth", With(('1', "c4e47c"), ('2', "6c9c3c")),
+            "....c...c.....",
+            ".....c...c....",
+            "....c...c.....",
+            "..............",
+            "...vvvvvvvv...",
+            ".vv11G221g1vv.",
+            ".l22111G11221.",
+            ".lLv222222vll.",
+            ".lLLlllllllv..",
+            "..lLllllllv...",
+            "..llllllllv...",
+            "...llllllv....",
+            "....vvvvv.....",
+            "..............");
+        Item("urchin_roll", With(('1', "ffffff"), ('2', "f2ecdc"), ('3', "2c5c34"), ('4', "f8a838"), ('5', "d4702c")),
+            "..............",
+            "..............",
+            "..............",
+            "...44....44...",
+            "..4554..4554..",
+            "..1111..1111..",
+            "..3333..3333..",
+            "..3333..3333..",
+            "..2222..2222..",
+            ".zWWWWWWWWWWz.",
+            ".wwwwwwwwwwww.",
+            "..vvv....vvv..",
+            "..............",
+            "..............");
+        Item("pearl_ring", With(('1', "ffffff"), ('2', "f4e4f0"), ('3', "c4a8cc")),
+            "..............",
+            "......22......",
+            ".....2112.....",
+            ".....2123.....",
+            "......33......",
+            ".....yyyy.....",
+            "....yY..yy....",
+            "...yY....yy...",
+            "...y......y...",
+            "...y......u...",
+            "...yy....uu...",
+            "....yy..uu....",
+            ".....uuuu.....",
+            "..............");
+        Pair("flippers", With(('1', "5cd4c8"), ('2', "2c9ca4"), ('3', "1c6474"), ('4', "3a2434"), ('5', "aef4e4")),
+        [
+            "444.....",
+            "4444....",
+            "12224...",
+            "122224..",
+            "1222223.",
+            "15151513",
+            "12121213",
+            "12121213",
+            "33.33.33",
+        ]);
+    }
+
+    // A copper diving helmet with a window for the face, drawn for each way a farmer can look.
+    private static Canvas Helmet(int window, bool up)
+    {
+        Canvas c = New(16, 20);
+        Ramp copper = new("8c4c30", "cc7c44", "f4b46c");
+        Ramp brass = new("a86c20", "e8b434", "fce678");
+        c.Ball(8, 11, 6.6f, 6.4f, copper).Rect(3, 16, 10, 2, brass.Mid).Rect(3, 16, 10, 1, brass.Light).Rect(2, 18, 12, 1, brass.Dark).Rect(7, 3, 2, 2, brass.Mid).Px(7, 3, brass.Light);
+
+        if (up)
+        {
+            c.Rect(7, 8, 2, 7, brass.Mid).Px(4, 9, brass.Light).Px(11, 9, brass.Light).Px(4, 13, brass.Dark).Px(11, 13, brass.Dark);
+            return c.Outline(0.76f);
+        }
+
+        c.Ellipse(window, 11.5f, 4.3f, 4.3f, brass.Mid).Px(window - 3, 8, brass.Light).Outline(0.76f);
+
+        // The glass is cut out after the outline, so the face shows through it.
+        for (int y = 7; y < 16; y++)
+        {
+            for (int x = 0; x < 16; x++)
+            {
+                float dx = x + 0.5f - window;
+                float dy = y + 0.5f - 11.5f;
+
+                if ((dx * dx) + (dy * dy) <= 10)
+                {
+                    c.Clear(x, y);
+                    c.Px(x, y, Rgba.Hex("aee4f4", 40));
+                }
+            }
+        }
+
+        return c.Px(window - 2, 9, "ffffff").Px(window - 1, 9, Rgba.Hex("ffffff", 150));
+    }
+
+    private static void Reef()
+    {
+        Add("seabed0", Seabed("seabed0", "8cb8a0", "76a494", "a8cca8", false));
+        Add("seabed1", Seabed("seabed1", "8cb8a0", "76a494", "a8cca8", true));
+        Add("seabed_sand", Seabed("seabed_sand", "ccd4a8", "b4c098", "e0e4bc", false));
+        Add("chasm", Chasm());
+        Canvas lip = ChasmLip();
+        Add("chasmlip_n", lip);
+        Add("chasmlip_e", lip.Rotate());
+        Add("chasmlip_s", lip.Rotate().Rotate());
+        Add("chasmlip_w", lip.Rotate().Rotate().Rotate());
+        Add("vent0", Vent(0));
+        Add("vent1", Vent(1));
+        Add("bubbles0", Bubbles(0));
+        Add("bubbles1", Bubbles(1));
+        Add("anchor_line", AnchorLine());
+
+        Add("reef_rock", ReefRock());
+        Add("coral_red", BranchCoral());
+        Add("coral_gold", BrainCoral());
+        Add("coral_fan", FanCoral());
+        Add("giant_clam", GiantClam());
+        Add("kelp", KelpStand());
+        Add("dive_raft", DiveRaft());
+        Add("wreck", Wreck());
+
+        Add("enemy_jellyfish", Frames(16, 16, Jellyfish));
+        Add("enemy_moray", Frames(24, 16, Moray));
+        Add("enemy_shark", Frames(32, 20, Shark));
+
+        Wild("angelfish", With(('1', "fce678"), ('2', "e8b434"), ('3', "3a2434"), ('4', "ffffff")),
+            [
+                "......2.........",
+                ".....213........",
+                "....41313...2...",
+                "...3113131.22...",
+                "..4k131311322...",
+                "...3113131.22...",
+                "....41313...2...",
+                ".....213........",
+                "......2.........",
+            ],
+            [
+                ".......2........",
+                ".....213........",
+                "....41313..2....",
+                "...3113131.22...",
+                "..4k13131132....",
+                "...3113131.22...",
+                "....41313..2....",
+                ".....213........",
+                ".......2........",
+            ]);
+        Wild("bluetang", With(('1', "5ca4f0"), ('2', "2c64c4"), ('3', "1c2c64"), ('4', "fce678"), ('k', "1c101c")),
+            [
+                ".....3333.......",
+                "...22111122..4..",
+                "..2k113311122444",
+                "..2111133311244.",
+                "..21111111112444",
+                "...221111122..4.",
+                ".....2222.......",
+            ],
+            [
+                ".....3333.......",
+                "...22111122.4...",
+                "..2k11331112244.",
+                "..2111133311244.",
+                "..2111111111244.",
+                "...22111112244..",
+                ".....2222...4...",
+            ]);
+        Wild("seahorse", With(('1', "fcc060"), ('2', "ee8040"), ('3', "b04c28"), ('k', "1c101c")),
+            [
+                ".......3.3......",
+                "......2222......",
+                ".....2k122......",
+                "...222.122......",
+                ".........122....",
+                "........11223...",
+                ".......111223...",
+                ".......11122....",
+                "........122.....",
+                ".......22.......",
+                ".......2..22....",
+                ".......22..2....",
+                "........2222....",
+            ],
+            [
+                "......3.3.......",
+                ".....2222.......",
+                "....2k122.......",
+                "..222.122.......",
+                "........122.....",
+                ".......11223....",
+                ".......111223...",
+                ".......11122....",
+                "........122.....",
+                ".......22.......",
+                "......22........",
+                "......2..22.....",
+                ".......222......",
+            ]);
+        Wild("turtle", With(('1', "9ccc6c"), ('2', "5c8c4c"), ('3', "8c6c3c"), ('4', "b89454"), ('5', "5c4428"), ('k', "1c101c")),
+            [
+                "..........11....",
+                "......35533.....",
+                "..11.3443443....",
+                ".1k113543534511.",
+                ".1111344344351..",
+                "..1..55555555...",
+                ".....12....12...",
+                "....12......12..",
+            ],
+            [
+                "................",
+                "......35533.....",
+                "..11.3443443....",
+                ".1k113543534511.",
+                ".11113443443511.",
+                "..1..55555555...",
+                "......12..12....",
+                "......11...11...",
+            ]);
+
+        Canvas down = Helmet(8, false);
+        Canvas left = Helmet(6, false);
+        Canvas back = Helmet(8, true);
+        Canvas sheet = New(64, 20);
+        sheet.Blit(down, 0, 0).Blit(left, 16, 0).Blit(left.Flip(), 32, 0).Blit(back, 48, 0);
+        Add("hat_diving_helmet", sheet);
+        Drawn("diving_helmet", c =>
+        {
+            Ramp copper = new("8c4c30", "cc7c44", "f4b46c");
+            Part(c, l => l.Ball(8, 8, 6, 6, copper).Rect(3, 12, 10, 2, Gold.Mid).Rect(3, 12, 10, 1, Gold.Light).Rect(2, 14, 12, 1, Gold.Dark).Rect(7, 0, 2, 2, Gold.Mid), 0.65f);
+            c.Ellipse(8, 8, 3.6f, 3.6f, Gold.Mid).Ellipse(8, 8, 2.4f, 2.4f, "4c9cc4").Px(7, 7, "ffffff").Px(6, 8, "aee4f4");
+        });
+
+        SeaGoods();
+
+        Canvas lamp = New(16, 24);
+        Part(lamp, l => l.Rect(4, 20, 8, 3, "8c4c30").Rect(4, 20, 8, 1, "cc7c44"), 0.65f);
+        Part(lamp, l => l.Ellipse(8, 13, 5.5f, 7, "9460c4").Ellipse(8, 13, 3.6f, 5, "fcb4ec").Ellipse(8, 12, 1.8f, 2.6f, "ffffff"), 0.6f);
+        Part(lamp, l => l.Rect(5, 4, 6, 3, "cc7c44").Rect(7, 2, 2, 2, "f4b46c"), 0.65f);
+        Add("jelly_lamp", lamp);
+        Drawn("jelly_lamp", c =>
+        {
+            Part(c, l => l.Rect(4, 13, 8, 2, "cc7c44").Rect(5, 2, 6, 2, "cc7c44"), 0.65f);
+            Part(c, l => l.Ellipse(8, 8.5f, 4.5f, 5, "9460c4").Ellipse(8, 8.5f, 3, 3.6f, "fcb4ec").Ellipse(8, 8, 1.4f, 2, "ffffff"), 0.6f);
+        });
+
+        Canvas wheel = New(16, 24);
+        Part(wheel, l => l.Rect(7, 12, 3, 11, Wood.Mid).Rect(4, 21, 9, 2, Wood.Dark), 0.65f);
+        Helm(wheel, 8, 10);
+        Add("ships_wheel", wheel);
+        Drawn("ships_wheel", c => Helm(c, 8, 8));
+    }
+
+    private static void Helm(Canvas c, int x, int y)
+    {
+        Part(c, l => l.Line(x - 7, y, x + 7, y, Wood.Light).Line(x, y - 7, x, y + 7, Wood.Light).Line(x - 5, y - 5, x + 5, y + 5, Wood.Mid).Line(x + 5, y - 5, x - 5, y + 5, Wood.Mid), 0.65f);
+
+        for (int step = 0; step < 48; step++)
+        {
+            float angle = MathF.Tau * step / 48;
+            c.Px(x + (int)MathF.Round(MathF.Cos(angle) * 5), y + (int)MathF.Round(MathF.Sin(angle) * 5), step is > 24 and < 42 ? Wood.Light : Wood.Dark);
+        }
+
+        c.Rect(x - 1, y - 1, 3, 3, Gold.Mid).Px(x - 1, y - 1, Gold.Light);
     }
 }
