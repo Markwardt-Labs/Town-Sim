@@ -237,7 +237,7 @@ internal sealed class AiStoryteller(IPrompter prompter, IDirectorActions actions
             {
                 return await prompter.Load(stored, cancellation);
             }
-            catch (Exception failure) when (failure is PromptSessionException or PromptSessionNotFoundException)
+            catch (Exception failure) when (failure is PromptSessionException or PromptSessionNotFoundException or DirectoryNotFoundException)
             {
                 // The stored conversation is gone, so a new one starts; the villager's memories live in the save.
             }

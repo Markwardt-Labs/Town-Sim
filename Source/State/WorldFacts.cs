@@ -72,6 +72,12 @@ internal sealed class WorldFacts
     /// <summary>Gets or sets the kinds of insect netted at least once.</summary>
     public HashSet<string> Insects { get; set; } = [];
 
+    /// <summary>Gets or sets the kinds of fish landed at least once.</summary>
+    public HashSet<string> Fish { get; set; } = [];
+
+    /// <summary>Gets or sets the settlement order pinned up, or null.</summary>
+    public OrderState? Order { get; set; }
+
     /// <summary>Gets or sets the shrine's boons that have been won.</summary>
     public HashSet<string> Boons { get; set; } = [];
 

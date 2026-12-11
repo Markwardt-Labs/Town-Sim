@@ -437,6 +437,7 @@ static partial class Art
         Marsh();
         Newcomers();
         Pantry();
+        Triumphs();
         Directory.CreateDirectory(folder);
         Pack(folder);
         Png.Save(Path.Combine(folder, "Icon.png"), Icon());
@@ -13013,5 +13014,326 @@ static partial class Art
         SoilFeed();
         TreeLitter();
         JournalPage();
+    }
+}
+
+// The boots, legendary fish, cask and aged goods, homing charm and prize decorations.
+static partial class Art
+{
+    private static void Pair(string name, Dictionary<char, Rgba> palette, string[] boot, Action<Canvas>? extra = null)
+        => Drawn(name, c =>
+        {
+            Dictionary<char, Rgba> behind = palette.ToDictionary(entry => entry.Key, entry => entry.Value.Mix("2b1a2c", 0.3f));
+            c.Stamp(7, 1, behind, boot[..9]);
+            Part(c, l => l.Stamp(1, boot.Length > 9 ? 3 : 5, palette, boot));
+            extra?.Invoke(c);
+        });
+
+    private static void Boots()
+    {
+        Pair("leather_boots", With(('1', "cc9456"), ('2', "9c6034"), ('3', "70422a"), ('4', "e8bc7c"), ('5', "3a2434")),
+        [
+            "444444..",
+            "333333..",
+            "12223...",
+            "12423...",
+            "12223...",
+            "1242233.",
+            "12222223",
+            "12222223",
+            "55555555",
+        ]);
+
+        // Warty toad hide on a coiled spring heel.
+        Pair("springheel_boots", With(('1', "a4dc54"), ('2', "58a438"), ('3', "2c6a38"), ('4', "e8e080"), ('5', "28483c"), ('S', "f4f8ff"), ('s', "787688")),
+        [
+            "4.4444..",
+            "444444..",
+            "12253...",
+            "15223...",
+            "12213...",
+            "1225223.",
+            "15222153",
+            "44444444",
+            "sSSs....",
+            ".ss.....",
+            "SSSs....",
+        ]);
+
+        Pair("ember_boots", With(('1', "746470"), ('2', "483c4c"), ('3', "2c2030"), ('4', "f8a030"), ('5', "e2542c"), ('6', "fde060")),
+        [
+            "666666..",
+            "444444..",
+            "12423...",
+            "12463...",
+            "14223...",
+            "1264223.",
+            "12246423",
+            "44664466",
+            "55555555",
+        ], c => c.Px(2, 2, "fde060").Px(3, 3, "f8a030").Px(14, 12, "fde060").Px(13, 13, "f8a030").Px(5, 1, "f8a030"));
+
+        Pair("wyrmscale_boots", With(('1', "6ce4cc"), ('2', "2c9c9c"), ('3', "7c4cac"), ('4', "fce678"), ('5', "a86c20")),
+        [
+            "444444..",
+            "555555..",
+            "12323...",
+            "13232...",
+            "12323...",
+            "1323234.",
+            "12323244",
+            "44444444",
+            "33333333",
+        ], c => c.Px(3, 4, "fff8c0").Px(9, 1, "fff8c0"));
+    }
+
+    private static void LegendaryFish()
+    {
+        Item("ironjaw", With(('1', "a8ac88"), ('2', "546a54"), ('3', "2c3c38"), ('4', "7c5c44"), ('5', "8ca070")),
+            "..............",
+            "..............",
+            ".........444..",
+            "4....3333333..",
+            "44.3333333333.",
+            "443225225233k.",
+            ".4222522522233",
+            ".4222222222E.E",
+            "44111111sSSSqS",
+            "4..11111ssqsss",
+            ".....44.......",
+            "....44........",
+            "..............",
+            "..............");
+        Item("emperor_koi", With(('1', "fff0a0"), ('2', "f8c030"), ('3', "c87c20"), ('4', "e04428"), ('5', "c42428"), ('6', "f89c28")),
+            "......664.....",
+            "6....66444....",
+            "64..1115521...",
+            "664115551111..",
+            ".6415555221k1.",
+            "..442555225552",
+            ".6442222222551",
+            "664.333333322.",
+            "64...6644.64.6",
+            "6....664...64.",
+            "......64....6.",
+            ".......6......",
+            "..............",
+            "..............");
+        Item("tidewarden", With(('1', "a8d4f0"), ('2', "2c60b0"), ('3', "1c2c6c"), ('4', "3c94cc"), ('5', "5ce0e0")),
+            "........E..E..",
+            ".....E..S.ES..",
+            ".....SE.SESS..",
+            "4.....SSSSSS..",
+            "44..33333333..",
+            "444332222222..",
+            ".4422522522Ek2",
+            "..422252252222",
+            ".442SSSSSSSS2.",
+            "444.11111111..",
+            "44...4411.....",
+            "4....44...4...",
+            "..............",
+            "..............");
+        SmokedFish("ironjaw");
+        SmokedFish("emperor_koi");
+        SmokedFish("tidewarden");
+        Roe("ironjaw", "a8c060", "5c5c6c");
+        Roe("emperor_koi", "ffb028", "cc2c30");
+        Roe("tidewarden", "3c84e0", "bcc4d4");
+    }
+
+    // A barrel lying on its side in a cradle, its head and tap turned toward the left.
+    private static Canvas Cask()
+    {
+        Canvas c = New(16, 32);
+        Dictionary<char, Rgba> pal = With(('W', Wood.Light), ('w', Wood.Mid), ('v', Wood.Dark), ('H', Iron.Light), ('h', Iron.Mid), ('d', Iron.Dark), ('P', PaleWood.Light), ('a', PaleWood.Mid), ('z', PaleWood.Dark), ('g', Gold.Mid), ('G', Gold.Light));
+        Part(c, l => l.Stamp(0, 17, pal,
+            "........HWWH....",
+            "......WWHWWHWW..",
+            "......WWHWWHWWW.",
+            "......wwhwwhwww.",
+            "......vvhvvhvvv.",
+            "......wwhwwhwww.",
+            "......wwhwwhwww.",
+            "......vvhvvhvv..",
+            "........dvvd...."));
+        Part(c, l => l.Stamp(1, 18, pal,
+            "..hhh..",
+            ".hPPPh.",
+            "hPPzPPh",
+            "hPPzPPh",
+            "hPPzPPh",
+            "hPPzPPh",
+            ".hPPPh.",
+            "..ddd.."), 0.75f);
+        Part(c, l => l.Stamp(3, 23, pal, "Gg", ".g", ".g"), 0.7f);
+        Part(c, l => l.Stamp(1, 26, pal,
+            "az..........az",
+            "aaz........aaz",
+            "PPPPPPPPPPPPPP",
+            "zzzzzzzzzzzzzz",
+            ".vv........vv.",
+            ".vv........vv."), 0.65f);
+        return c;
+    }
+
+    private static Canvas CaskIcon()
+    {
+        Canvas world = Cask();
+        Canvas c = New(16, 16);
+        for (int y = 0; y < 16; y++)
+        {
+            for (int x = 0; x < 16; x++)
+            {
+                c.Px(x, y, world.Get(x, y + 16));
+            }
+        }
+
+        return c;
+    }
+
+    private static Canvas Copy(string name) => New(16, 16).Blit(Sprites.First(s => s.Name == name).Image, 0, 0);
+
+    private static void WaxSeal(Canvas c)
+    {
+        Part(c, l => l.Rect(11, 13, 1, 3, "a42434").Rect(13, 13, 1, 3, "8c1c30"), 0.6f);
+        Part(c, l => l.Ellipse(12.5f, 11.5f, 2.8f, 2.8f, "c42c38").Rect(11, 10, 2, 1, "ec5c54"), 0.65f);
+        c.Rect(11, 11, 2, 2, Gold.Light).Px(11, 11, "ffffff");
+    }
+
+    private static void AgedGoods()
+    {
+        foreach (string fruit in new[] { "apple", "cherry", "peach", "orange", "strawberry", "blueberry", "cranberry", "grape", "melon", "blackberry", "apricot", "plum", "pomegranate" })
+        {
+            Canvas c = Copy($"item_wine_{fruit}");
+            Rgba glass = c.Get(6, 12);
+            c.Rect(5, 8, 6, 4, Gold.Mid).Rect(5, 8, 6, 1, Gold.Light).Rect(5, 11, 6, 1, Gold.Dark).Rect(7, 9, 2, 2, glass).Px(5, 8, "ffffff");
+            Part(c, l => l.Rect(6, 1, 4, 3, "c42c38").Rect(6, 1, 4, 1, "ec5c54").Rect(9, 2, 1, 2, "8c1c30").Px(6, 4, "c42c38").Px(9, 4, "8c1c30").Px(9, 5, "8c1c30"), 0.65f);
+            c.Px(13, 3, "ffffff").Px(13, 2, Gold.Light).Px(13, 4, Gold.Light).Px(12, 3, Gold.Light).Px(14, 3, Gold.Light);
+            Add($"item_aged_wine_{fruit}", c);
+        }
+
+        foreach (string good in new[] { "cheese", "goat_cheese", "ale", "pale_ale" })
+        {
+            Canvas c = Copy($"item_{good}");
+            WaxSeal(c);
+            Add($"item_aged_{good}", c);
+        }
+    }
+
+    private static void HomingCharm()
+        => Drawn("homing_charm", c =>
+        {
+            Rgba cord = "a67a4e";
+            c.Line(5, 1, 7, 4, cord).Line(10, 1, 8, 4, cord).Rect(6, 0, 4, 1, cord);
+            c.Ellipse(8, 7.5f, 6, 5, Rgba.Hex("7cf4e0", 80));
+            Part(c, l => l.Ball(8, 7.5f, 4.2f, 3.8f, Stone), 0.6f);
+            c.Line(7, 6, 9, 6, "46c4c0").Line(10, 7, 10, 8, "46c4c0").Line(9, 9, 7, 9, "46c4c0").Px(6, 8, "46c4c0").Px(8, 7, "aef4e4").Px(7, 7, "aef4e4");
+            Part(c, l => l.Poly("f2ecdc", (6, 11), (7, 12), (4, 15), (2, 15), (3, 13)).Line(6, 12, 3, 15, "a67a4e"), 0.55f);
+            Part(c, l => l.Poly("cc6c3c", (10, 11), (9, 12), (12, 15), (14, 15), (13, 13)).Line(10, 12, 13, 15, "70422a"), 0.55f);
+            c.Px(8, 12, "e8b434").Px(2, 5, "d8fcf4").Px(13, 4, "d8fcf4").Px(14, 9, "aef4e4").Px(1, 9, "aef4e4");
+        });
+
+    private static Canvas Fountain()
+    {
+        Canvas c = New(16, 32);
+        Rgba water = "5ca4d8";
+        Rgba foam = "d4f0fc";
+        Part(c, l => l.Poly(Stone.Mid, (0, 23), (16, 23), (14, 31), (2, 31)).Rect(2, 30, 12, 1, Stone.Dark).Line(5, 26, 5, 30, Stone.Dark).Line(10, 26, 10, 30, Stone.Dark));
+        Part(c, l => l.Ellipse(8, 23, 8, 3.2f, Stone.Light).Ellipse(8, 23, 6.4f, 2.1f, water).Line(3, 23, 5, 22, foam).Line(10, 24, 12, 23, foam), 0.5f);
+        Part(c, l => l.Rect(6, 14, 4, 9, Stone.Mid).Rect(6, 14, 1, 9, Stone.Light).Rect(9, 14, 1, 9, Stone.Dark).Rect(5, 21, 6, 2, Stone.Mid));
+        Part(c, l => l.Poly(Stone.Mid, (2, 12), (14, 12), (10, 16), (6, 16)).Ellipse(8, 12, 6.2f, 2.4f, Stone.Light).Ellipse(8, 12, 4.8f, 1.5f, water), 0.6f);
+        Part(c, l => l.Rect(7, 7, 2, 5, Stone.Mid).Rect(7, 7, 1, 5, Stone.Light).Ball(8, 6.5f, 2, 1.6f, Stone), 0.6f);
+
+        // The jet and the sheets spilling from the upper bowl into the lower one.
+        c.Rect(7, 2, 2, 3, water).Px(7, 1, foam).Px(8, 0, foam).Rect(7, 2, 1, 2, foam);
+        c.Px(6, 2, water).Px(5, 3, water).Px(4, 5, foam).Px(4, 7, water).Px(9, 2, water).Px(10, 3, water).Px(11, 5, foam).Px(11, 7, water);
+        foreach (int x in new[] { 2, 13 })
+        {
+            c.Rect(x, 14, 1, 8, water).Px(x, 16, foam).Px(x, 19, foam).Px(x - 1, 22, foam).Px(x + 1, 22, foam);
+        }
+
+        return c;
+    }
+
+    private static Canvas Weathervane()
+    {
+        Canvas c = New(16, 32);
+        Part(c, l => l.Rect(4, 29, 8, 3, Stone.Mid).Rect(4, 29, 8, 1, Stone.Light));
+        Part(c, l => l.Rect(7, 18, 2, 11, Wood.Mid).Rect(7, 18, 1, 11, Wood.Light));
+        Part(c, l => l.Rect(7, 11, 2, 7, Iron.Mid).Rect(2, 19, 12, 1, Iron.Mid).Ball(8, 17, 1.8f, 1.8f, Gold), 0.6f);
+        Part(c, l => l.Rect(0, 19, 3, 3, Gold.Mid).Rect(13, 19, 3, 3, Gold.Mid).Px(0, 19, Gold.Light).Px(13, 19, Gold.Light), 0.6f);
+        Part(c, l => l.Rect(2, 14, 12, 1, Gold.Mid).Poly(Gold.Mid, (16, 15), (12, 11), (12, 18)).Poly(Gold.Dark, (1, 11), (4, 14), (1, 18)), 0.6f);
+
+        // The rooster, facing the way the arrow points.
+        Ramp copper = new("8c4428", "d87c40", "ffbc78");
+        Part(c, l => l.Poly(copper.Dark, (5, 8), (1, 7), (1, 2), (4, 1), (3, 4), (6, 6)).Ball(7.5f, 7.5f, 3.8f, 3, copper).Poly(copper.Mid, (8, 7), (9, 3), (12, 3), (11, 8)).Rect(7, 10, 1, 2, Gold.Mid).Rect(9, 10, 1, 2, Gold.Mid).Line(5, 7, 8, 8, copper.Dark), 0.65f);
+        Part(c, l => l.Rect(10, 1, 2, 2, "cc463c").Px(9, 2, "cc463c").Px(12, 5, "cc463c").Px(13, 4, Gold.Light), 0.6f);
+        c.Px(10, 4, "2b1a2c");
+        return c;
+    }
+
+    private static Canvas FounderStatue()
+    {
+        Canvas c = New(16, 32);
+        Ramp marble = new("6c6880", "a8a6b4", "d8d6d8");
+        Part(c, l => l.Box(1, 28, 14, 4, Stone));
+        Part(c, l => l.Box(3, 21, 10, 7, Stone));
+        Part(c, l => l.Box(2, 19, 12, 3, Stone));
+
+        // A settler in a wide hat and long coat, leaning on a spade.
+        Part(c, l => l.Rect(5, 16, 2, 3, marble.Mid).Rect(9, 16, 2, 3, marble.Dark));
+        Part(c, l => l.Poly(marble.Mid, (5, 8), (11, 8), (12, 17), (4, 17)).Line(5, 9, 4, 16, marble.Light).Line(10, 10, 11, 16, marble.Dark).Line(8, 11, 8, 16, marble.Dark).Rect(5, 13, 6, 1, marble.Dark), 0.6f);
+        Part(c, l => l.Rect(6, 5, 4, 3, marble.Light).Rect(7, 8, 2, 1, marble.Light), 0.75f);
+        Part(c, l => l.Rect(3, 4, 10, 1, marble.Mid).Rect(6, 1, 4, 3, marble.Mid).Rect(6, 1, 4, 1, marble.Light).Rect(6, 3, 4, 1, marble.Dark), 0.75f);
+        Part(c, l => l.Rect(13, 6, 1, 11, marble.Light).Rect(12, 6, 3, 1, marble.Mid).Rect(12, 16, 3, 3, marble.Mid).Rect(12, 16, 1, 3, marble.Light), 0.6f);
+        Part(c, l => l.Line(10, 9, 12, 12, marble.Mid).Line(10, 10, 12, 13, marble.Dark).Rect(12, 11, 2, 2, marble.Light), 0.5f);
+        c.Px(6, 6, "4c4864").Px(9, 6, "4c4864").Rect(7, 8, 2, 1, marble.Mid);
+        c.Rect(5, 23, 6, 3, Gold.Mid).Rect(5, 23, 6, 1, Gold.Light).Rect(5, 25, 6, 1, Gold.Dark).Line(6, 24, 9, 24, "6c4424");
+        c.Px(2, 31, "529139").Px(3, 30, "6aaa45").Px(13, 31, "6aaa45");
+        return c;
+    }
+
+    private static void Prizes()
+    {
+        Add("fountain", Fountain());
+        Add("weathervane", Weathervane());
+        Add("founder_statue", FounderStatue());
+
+        // The world sprites are taller than an icon, so each prize gets its own small drawing.
+        Drawn("fountain", c =>
+        {
+            c.Poly(Stone.Mid, (1, 10), (15, 10), (13, 15), (3, 15)).Ellipse(8, 10, 7, 2.4f, Stone.Light).Ellipse(8, 10, 5.4f, 1.4f, "5ca4d8");
+            c.Rect(7, 6, 2, 5, Stone.Mid).Rect(7, 6, 1, 5, Stone.Light).Poly(Stone.Mid, (4, 5), (12, 5), (9, 7), (7, 7)).Rect(4, 5, 8, 1, Stone.Light);
+            c.Rect(7, 2, 2, 3, "78b8ea").Px(7, 1, "d4f0fc").Px(8, 2, "d4f0fc").Px(5, 2, "78b8ea").Px(4, 3, "78b8ea").Px(10, 2, "78b8ea").Px(11, 3, "78b8ea");
+            c.Px(3, 6, "78b8ea").Px(3, 8, "d4f0fc").Px(12, 6, "78b8ea").Px(12, 8, "d4f0fc");
+        });
+        Drawn("weathervane", c =>
+        {
+            Ramp copper = new("8c4428", "d87c40", "ffbc78");
+            c.Rect(7, 8, 2, 7, Wood.Mid).Rect(5, 14, 6, 1, Stone.Light).Rect(3, 12, 10, 1, Iron.Light).Px(3, 11, Gold.Mid).Px(12, 11, Gold.Mid);
+            c.Rect(2, 9, 11, 1, Gold.Mid).Poly(Gold.Mid, (15, 10), (12, 7), (12, 12)).Rect(1, 8, 2, 3, Gold.Dark);
+            c.Poly(copper.Dark, (5, 6), (2, 4), (2, 1), (4, 1), (4, 3), (6, 5)).Ball(7.5f, 5.5f, 3.2f, 2.4f, copper).Rect(9, 2, 2, 4, copper.Mid);
+            c.Rect(9, 1, 2, 1, "cc463c").Px(11, 3, Gold.Light).Px(10, 3, "2b1a2c").Px(8, 8, Gold.Mid);
+        });
+        Drawn("founder_statue", c =>
+        {
+            Ramp marble = new("6c6880", "a8a6b4", "d8d6d8");
+            c.Box(2, 13, 12, 2, Stone).Box(4, 10, 8, 3, Stone).Rect(6, 11, 4, 1, Gold.Light);
+            c.Poly(marble.Mid, (6, 5), (10, 5), (11, 10), (5, 10)).Line(6, 6, 5, 9, marble.Light).Line(8, 7, 8, 9, marble.Dark);
+            c.Rect(6, 3, 4, 3, marble.Light).Rect(4, 2, 8, 1, "6c6880").Rect(6, 0, 4, 2, marble.Mid).Px(6, 4, "4c4864").Px(9, 4, "4c4864");
+            c.Rect(12, 3, 1, 8, marble.Light).Rect(11, 10, 3, 2, marble.Mid).Px(11, 7, marble.Light);
+        });
+    }
+
+    private static void Triumphs()
+    {
+        Boots();
+        LegendaryFish();
+        Add("cask", Cask());
+        Add("item_cask", CaskIcon());
+        AgedGoods();
+        HomingCharm();
+        Prizes();
     }
 }

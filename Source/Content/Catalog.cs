@@ -60,6 +60,9 @@ internal interface ICatalog
     /// <summary>Gets the pages of the founders' journal, in order.</summary>
     IReadOnlyList<string> Pages { get; }
 
+    /// <summary>Gets what the settlement may be asked to raise together.</summary>
+    IReadOnlyList<OrderInfo> Orders { get; }
+
     /// <summary>Gets the monster tallies that earn a present.</summary>
     IReadOnlyList<HuntInfo> Hunts { get; }
 
@@ -442,7 +445,7 @@ internal sealed class Catalog : ICatalog
             new() { Id = "eel", Waters = ["river", "ruins", "marsh"], Seasons = [Season.Spring, Season.Fall], Difficulty = 60, Weight = 6 },
             new() { Id = "icefish", Waters = ["settlement", "river", "forest"], Seasons = [Season.Winter], Difficulty = 45 },
             new() { Id = "cave_fish", Waters = ["mine"], Seasons = all, Difficulty = 65 },
-            new() { Id = "legend_fish", Waters = ["ruins"], Seasons = all, Difficulty = 90, Weight = 2 },
+            new() { Id = "legend_fish", Waters = ["ruins"], Seasons = all, Difficulty = 90, Weight = 2, Legendary = true },
             new() { Id = "pike", Waters = ["river", "forest"], Seasons = [Season.Fall, Season.Winter], Difficulty = 60, Weight = 7 },
             new() { Id = "perch", Waters = ["settlement", "forest", "highlands"], Seasons = all, Difficulty = 30, Weight = 12 },
             new() { Id = "glowfish", Waters = ["mine"], Seasons = all, Difficulty = 75, Weight = 5 },
@@ -458,9 +461,15 @@ internal sealed class Catalog : ICatalog
             new() { Id = "mudfish", Waters = ["marsh"], Seasons = all, Difficulty = 35, Weight = 20 },
             new() { Id = "koi", Waters = ["marsh"], Seasons = warm, Difficulty = 65, Weight = 8 },
             new() { Id = "snakehead", Waters = ["marsh"], Seasons = [Season.Summer, Season.Fall, Season.Winter], Difficulty = 80, Weight = 6 },
+            new() { Id = "ironjaw", Waters = ["river"], Seasons = [Season.Winter], Difficulty = 95, Weight = 1, Legendary = true },
+            new() { Id = "emperor_koi", Waters = ["marsh"], Seasons = summer, Difficulty = 92, Weight = 1, Legendary = true },
+            new() { Id = "tidewarden", Waters = ["coast"], Seasons = fall, Difficulty = 96, Weight = 1, Legendary = true },
             new() { Id = "old_boot", Waters = ["settlement", "river", "forest", "ruins", "mine", "coast", "highlands", "marsh"], Seasons = all, Difficulty = 5, Weight = 3 },
         ];
 
+        Add("ironjaw", "Old Ironjaw", ItemKind.Fish, 800, 40, 20);
+        Add("emperor_koi", "Emperor Koi", ItemKind.Fish, 850, 40, 20);
+        Add("tidewarden", "Tidewarden", ItemKind.Fish, 1000, 40, 20);
         Add("cattail", "Cattail", ItemKind.Forage, 20, 10, 4);
         Add("lotus", "Lotus", ItemKind.Forage, 110);
         Add("bog_myrtle", "Bog Myrtle", ItemKind.Forage, 55, 10, 8);
@@ -560,7 +569,6 @@ internal sealed class Catalog : ICatalog
         }
 
         Machines = machines;
-        Items = items.ToDictionary(item => item.Id);
 
         Recipes =
         [
@@ -645,6 +653,12 @@ internal sealed class Catalog : ICatalog
             new() { Output = "kale_soup", Ingredients = Cost(("kale", 1), ("potato", 1), ("garlic", 1)), Teacher = "orrin" },
             new() { Output = "grilled_char", Ingredients = Cost(("char", 1), ("mint_herb", 1)), Teacher = "orrin" },
             new() { Output = "arrow", Count = 10, Ingredients = Cost(("wood", 2), ("stone", 1)), Teacher = "sable" },
+            new() { Output = "cask", NeedsWorkbench = true, Ingredients = Cost(("wood", 40), ("iron_bar", 1), ("sap", 6)), Teacher = "tamsin" },
+            new() { Output = "homing_charm", Count = 2, Ingredients = Cost(("fiber", 8), ("sap", 4), ("copper_bar", 1)), Teacher = "elowen" },
+            new() { Output = "leather_boots", NeedsWorkbench = true, Ingredients = Cost(("boar_hide", 4), ("fiber", 10)), Teacher = "sable" },
+            new() { Output = "springheel_boots", NeedsWorkbench = true, Ingredients = Cost(("toad_skin", 5), ("cloth", 1)), Teacher = "elowen" },
+            new() { Output = "ember_boots", NeedsWorkbench = true, Ingredients = Cost(("ember_shard", 6), ("iron_bar", 3)), Teacher = "bram" },
+            new() { Output = "wyrmscale_boots", NeedsWorkbench = true, Ingredients = Cost(("wyrm_scale", 1), ("golem_core", 1), ("gold_bar", 2)), Teacher = "bram" },
         ];
 
         Enemies = new EnemyInfo[]
@@ -693,6 +707,27 @@ internal sealed class Catalog : ICatalog
             new() { Id = "bramble", Name = "Thorn Ward", Area = "ruins", Helper = "cassius", Gold = 1000, Materials = Cost(("crystal", 5), ("gold_bar", 2)) },
         ];
 
+        // Boots, legends, the cask, the way home and the prizes of settlement orders.
+        Add("leather_boots", "Leather Boots", ItemKind.Boots, 150);
+        Add("springheel_boots", "Springheel Boots", ItemKind.Boots, 300);
+        Add("ember_boots", "Ember Boots", ItemKind.Boots, 500);
+        Add("wyrmscale_boots", "Wyrmscale Boots", ItemKind.Boots, 2000);
+        Add("cask", "Cask", ItemKind.Placeable, 80);
+        Add("homing_charm", "Homing Charm", ItemKind.Special, 20, supply: true);
+        Add("fountain", "Fountain", ItemKind.Placeable);
+        Add("weathervane", "Weathervane", ItemKind.Placeable);
+        Add("founder_statue", "Founder's Statue", ItemKind.Placeable);
+
+        // A cask makes the same drink or cheese worth twice as much, for those who can wait a week.
+        foreach (string young in items.Where(item => item.Id.StartsWith("wine_", StringComparison.Ordinal) || item.Id is "cheese" or "goat_cheese" or "ale" or "pale_ale").Select(item => item.Id).ToList())
+        {
+            ItemInfo source = items.First(item => item.Id == young);
+            Add("aged_" + young, "Aged " + source.Name, ItemKind.Artisan, source.Price * 2, source.Energy + 20, source.Health + 10);
+            machines.Add(new MachineRecipe { Machine = "cask", Input = young, Output = "aged_" + young, Days = 7 });
+        }
+
+        Items = items.ToDictionary(item => item.Id);
+
         Villagers = BuildVillagers();
         Errands =
         [
@@ -708,6 +743,24 @@ internal sealed class Catalog : ICatalog
             new() { Villager = "tamsin", Title = "Perpetual Something", Hat = "propeller_cap", Ask = "I am THIS close to a machine that does... something. Metal and sap, please!", Thanks = "It spins! I built a smaller one for your head. Do not stand in a strong wind.", Needs = Cost(("iron_bar", 2), ("gold_bar", 1), ("sap", 15)) },
             new() { Villager = "wren", Title = "A Better Kennel", Hat = "ear_band", Ask = "Rain gets into the kennel. Boards and bedding would make some very good dogs very happy.", Thanks = "Listen to those tails thump. Now you can be part of the pack.", Needs = Cost(("wood", 60), ("fiber", 30)) },
             new() { Villager = "orrin", Title = "The Old Quarry", Hat = "lamp_helmet", Ask = "I mean to reopen a seam. Dressed stone for the props, and a geode so I can read the rock.", Thanks = "She is sound. Take my old lamp, and never trust a dark ceiling.", Needs = Cost(("stone", 100), ("geode", 2)) },
+        ];
+        Orders =
+        [
+            new() { Id = "beams", Villager = "rowan", Title = "Beams for the Valley", Text = "Every roof here will want mending by and by. Let us lay timber by while we can.", Item = "wood", Count = 150, Reward = 1000, Seasons = all },
+            new() { Id = "sap", Villager = "tamsin", Title = "A Barrel of Glue", Text = "I have a great many things to stick to other things. Sap. All of the sap.", Item = "sap", Count = 40, Reward = 700, Seasons = all },
+            new() { Id = "bedding", Villager = "wren", Title = "Fresh Bedding", Text = "Every animal in the valley wants a clean bed before the weather turns.", Item = "fiber", Count = 100, Reward = 700, Seasons = all },
+            new() { Id = "walls", Villager = "bram", Title = "Stone for the Walls", Text = "The old walls are more gap than wall. Stone, and plenty of it.", Item = "stone", Count = 150, Reward = 1000, Seasons = all },
+            new() { Id = "pipes", Villager = "bram", Title = "Copper for the Pipes", Text = "The water runs brown. New pipes will see to that, if you bring me the copper.", Item = "copper_bar", Count = 10, Reward = 1800, Seasons = all },
+            new() { Id = "smokehouse", Villager = "finn", Title = "A Full Smokehouse", Text = "A dock with an empty smokehouse is a sorry sight. Carp will do nicely.", Item = "carp", Count = 10, Reward = 900, Seasons = all },
+            new() { Id = "remedies", Villager = "elowen", Title = "Remedies for the Cold", Text = "Coughs are going round. I need mushrooms, more than I can gather alone.", Item = "wild_mushroom", Count = 20, Reward = 2000, Seasons = all },
+            new() { Id = "market", Villager = "marigold", Title = "The Spring Market", Text = "The first market of the year, and our table should groan under it.", Item = "parsnip", Count = 40, Reward = 3200, Seasons = spring },
+            new() { Id = "crates", Villager = "marigold", Title = "Crates for Downriver", Text = "A boat is coming for cauliflowers. Let us not send it away light.", Item = "cauliflower", Count = 12, Reward = 5000, Seasons = spring },
+            new() { Id = "sauce", Villager = "juniper", Title = "Sauce Season", Text = "I mean to put up enough sauce to see us to next summer.", Item = "tomato", Count = 30, Reward = 4200, Seasons = summer },
+            new() { Id = "flour", Villager = "juniper", Title = "Flour for the Ovens", Text = "The ovens are never cold and the sacks are never full. Wheat, please!", Item = "wheat", Count = 40, Reward = 3000, Seasons = [Season.Summer, Season.Fall] },
+            new() { Id = "pies", Villager = "juniper", Title = "Pies for Everyone", Text = "A pie on every sill! I only need the small matter of the pumpkins.", Item = "pumpkin", Count = 12, Reward = 7000, Seasons = fall },
+            new() { Id = "cellar", Villager = "marigold", Title = "The Root Cellar", Text = "Fill the cellar and nobody goes short before the thaw.", Item = "winterroot", Count = 20, Reward = 4200, Seasons = [Season.Winter] },
+            new() { Id = "eggs", Villager = "hazel", Title = "Eggs by the Basket", Text = "There are bakers in three towns asking after our eggs.", Item = "egg", Count = 20, Reward = 2400, Seasons = all, Project = "coop" },
+            new() { Id = "dairy", Villager = "hazel", Title = "The Milk Run", Text = "The cart leaves with milk or it leaves empty. Let us make it milk.", Item = "milk", Count = 15, Reward = 4500, Seasons = all, Project = "barn" },
         ];
         Achievements =
         [
@@ -736,11 +789,16 @@ internal sealed class Catalog : ICatalog
             Goal("treasure", "Treasure Hunter", "Haul up 10 sunken chests", "treasures", 10, 1000),
             Goal("confidant", "Confidant", "Hear 12 things neighbors only tell friends", "scenes", 12, 1500),
             Goal("founders", "Keeper of the Story", "Find every page of the founders' journal", "pages", 12, 3000),
+            Goal("fish_kinds", "Master Angler", "Catch every kind of fish", "fish_kinds", Fish.Count - 1, 5000),
+            Goal("orders", "Pillar of the Valley", "Fill 8 settlement orders", "orders", 8, 4000),
         ];
     }
 
     /// <inheritdoc />
     public IReadOnlyDictionary<string, ItemInfo> Items { get; }
+
+    /// <inheritdoc />
+    public IReadOnlyList<OrderInfo> Orders { get; }
 
     /// <inheritdoc />
     public IReadOnlyDictionary<string, CropInfo> Crops { get; }

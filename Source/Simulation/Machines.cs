@@ -202,6 +202,7 @@ internal sealed class Machines : IMachines
         {
             "seed_maker" => "a crop",
             "fish_smoker" or "fish_pond" => "a fish",
+            "cask" => "a wine, ale or cheese",
             _ => "a fruit, vegetable or other ingredient",
         };
 

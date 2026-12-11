@@ -75,7 +75,7 @@ internal enum CommandKind
     /// <summary>Get on or off the horse.</summary>
     Mount,
 
-    /// <summary>Wear the ring, hat or tackle in the slot numbered; -1, -2 and -3 take them off in that order.</summary>
+    /// <summary>Wear the ring, hat, tackle or boots in the slot numbered; -1, -2, -3 and -4 take them off in that order.</summary>
     Equip,
 
     /// <summary>Takes in the kind of pet named in the text.</summary>
@@ -95,4 +95,7 @@ internal enum CommandKind
 
     /// <summary>Show the gesture numbered over their head.</summary>
     Emote,
+
+    /// <summary>Bring what is carried toward the settlement order.</summary>
+    GiveOrder,
 }

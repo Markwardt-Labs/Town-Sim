@@ -64,7 +64,7 @@ internal sealed class ContentIntegrityTests(Node testScene) : TestClass(testScen
     [Test]
     public void AchievementsCountKeptTotals()
     {
-        string[] kept = ["harvest", "fish", "forage", "slain", "slain_wyrm", "depth", "artisan", "animal_goods", "fruit", "requests", "sold", "giant", "geodes", "pet_days", "bugs", "insect_kinds", "offerings", "errands", "treasures", "scenes", "pages"];
+        string[] kept = ["harvest", "fish", "forage", "slain", "slain_wyrm", "depth", "artisan", "animal_goods", "fruit", "requests", "sold", "giant", "geodes", "pet_days", "bugs", "insect_kinds", "offerings", "errands", "treasures", "scenes", "pages", "fish_kinds", "orders"];
 
         catalog.Achievements.Select(goal => goal.Id).ShouldBeUnique();
         catalog.Achievements.ShouldAllBe(goal => goal.Goal > 0 && goal.Reward > 0);

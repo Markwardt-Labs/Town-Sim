@@ -58,6 +58,7 @@ The hoe, watering can, axe, pickaxe and war hammer use energy. Restore energy an
 - Sell by holding an item at the shipping bin beside your home, which takes the whole stack, or through a villager's shop. Money is shared.
 - Fish by using the rod near water. When something bites, hold the reel button to raise the green bar and release to let it fall, keeping it over the fish until the gauge fills. Bait halves the wait and is used up only when something bites.
 - Landing a fish sometimes brings up a sunken chest too, holding bait, ore, a geode, gems, bombs, an old trinket or, rarely, a pirate hat.
+- Three great fish bite very seldom and fight hard, never two at a time: Old Ironjaw (the river in winter), the Emperor Koi (the marsh in summer) and the Tidewarden (the coast in fall), besides the Moonfin of the ruins. The journal lists where and when every fish bites, naming those anyone has landed.
 - Finn sells tackle, one piece fitted to your rod at a time from the pack: a spinner (600g, fish bite sooner), a cork bobber (800g, fish fight less) or a treasure hook (1500g, sunken chests three times as often). It does not wear out.
 
 ## Insects
@@ -83,7 +84,7 @@ Once Hazel lives here, Rowan can build a coop and a barn, each holding six anima
 - A hungry animal makes no progress and trusts you less. Petting once a day builds trust, and a very fond chicken or cow gives large eggs or milk half the time.
 - Interact with an animal to collect what it has ready, or to pet it.
 
-Tamsin teaches most machines, Marigold the compost bin, Elowen the mushroom log and Finn the crab pot, fish smoker and fish pond, all built at a workbench. Tamsin also sells preserves jars, and kegs once the settlement is a village; Finn sells crab pots. Hold an ingredient and interact to load one, then interact again when its product floats above it. A loaded machine cannot be picked up, but a bee house, tapper, mushroom log or fish pond can once anything it has ready is collected.
+Tamsin teaches most machines (the cask among them), Marigold the compost bin, Elowen the mushroom log and Finn the crab pot, fish smoker and fish pond, all built at a workbench. Tamsin also sells preserves jars, and kegs once the settlement is a village; Finn sells crab pots. Hold an ingredient and interact to load one, then interact again when its product floats above it. A loaded machine cannot be picked up, but a bee house, tapper, mushroom log or fish pond can once anything it has ready is collected.
 
 | Machine | Turns | Days |
 | --- | --- | --- |
@@ -102,6 +103,7 @@ Tamsin teaches most machines, Marigold the compost bin, Elowen the mushroom log 
 | Fish smoker | A fish into a smoked fish, worth twice as much | 1 |
 | Crab pot | Bait into a crayfish, mussel, pond snail, oyster or (rarely) lobster. Set it in water beside the bank | 1 |
 | Fish pond | A fish, put in once, into its roe again and again; it stays until the pond is picked up. Set it on open ground | 2, or 3 for harder fish |
+| Cask | Wine, cheese, goat cheese, ale or pale ale into an aged one worth twice as much | 7 |
 
 Marigold sells fruit saplings (orange and pomegranate only in a hamlet or larger). Plant one on settlement grass or dirt with no tree on the eight tiles around it. It matures in 6 days, then bears a fruit a day, up to three, in its season: cherry and apricot in spring, peach, orange and plum in summer, apple and pomegranate in fall. Unpicked fruit is lost when the season ends. The axe fells it.
 
@@ -187,6 +189,19 @@ Bram teaches rings, each a gem set in a metal bar. Wear one from the pack; only 
 | Amethyst | Things on the ground come to you from twice as far |
 | Emerald | You walk faster |
 | Diamond | 10% better chance of a double harvest, double forage and extra ore |
+
+Boots are made at a workbench, mostly from what monsters leave behind. Wear a pair from the pack beside a ring and a hat; what they turn aside adds to a topaz ring.
+
+| Boots | Made from | Taught by | While worn |
+| --- | --- | --- | --- |
+| Leather | 4 boar hide, 10 fiber | Sable | Monsters and bombs hurt 15% less |
+| Springheel | 5 toad skin, 1 cloth | Elowen | Faster walking, hurt 10% less |
+| Ember | 6 ember shard, 3 iron bars | Bram | Hurt 25% less |
+| Wyrmscale | 1 wyrm scale, 1 golem core, 2 gold bars | Bram | Faster walking, hurt 35% less |
+
+## Homing charms
+
+Elowen teaches how to make homing charms (two from 8 fiber, 4 sap and 1 copper bar). Use one anywhere, the mine included, to arrive on your own doorstep.
 
 ## Hats
 
@@ -295,9 +310,13 @@ Opening the mailbox hands you the presents in new letters. Only about the 20 lat
 
 With Cassius here, his shop takes gems and relics for the settlement's collection, one of each of the 11. Every third piece earns a reward, and completing it earns 5000g.
 
+## Settlement orders
+
+Once two villagers live here, the first day of a week (the 8th, 15th and so on) may bring a settlement order to the board: a great deal of one thing, wanted by one neighbor within seven days. It is shared. Anyone can bring part of it from the board, and when it is full the settlement is paid well, everyone playing warms to whoever asked, and a prize comes by mail: a fountain, a weathervane or a founder's statue, in turn. These decorations are not sold anywhere. If the week runs out, what was brought is still paid for at its ordinary price.
+
 ## Achievements
 
-The settlement has 25 achievements for harvests, fishing, foraging, monsters, mine depth, the cave wyrm, machine goods, animal goods, fruit, requests, sales, giant crops, geodes, petting, insects, the shrine, errands, sunken chests, secrets heard and the founders' journal. Each pays 300g to 5000g once. The journal lists them with their progress.
+The settlement has 27 achievements for harvests, fishing, foraging, monsters, mine depth, the cave wyrm, machine goods, animal goods, fruit, requests, sales, giant crops, geodes, petting, insects, the shrine, errands, sunken chests, secrets heard, the founders' journal, every kind of fish and settlement orders. Each pays 300g to 5000g once. The journal lists them with their progress.
 
 ## Festivals
 

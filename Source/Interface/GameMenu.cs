@@ -218,6 +218,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         now.Append('|').AppendJoin(',', self.Perks).Append('|').Append(world.Insects.Count).Append('|').Append(world.Boons.Count);
         now.Append('|').Append(self.Hat).Append('|').Append(self.Errands.Count);
         now.Append('|').Append(self.Tackle).Append('|').Append(self.Look).Append('|').Append(self.Map == "home").Append('|').Append(world.Children.Count).Append('|').Append(world.Pages);
+        now.Append('|').Append(self.Boots).Append('|').Append(world.Fish.Count).Append('|').Append(world.Order?.Id).Append(world.Order?.Given);
 
         // The map follows everyone as they walk.
         if (Page == MenuPage.Map)
@@ -229,6 +230,8 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
         if (Page == MenuPage.Journal)
         {
+            // The chronicle stops growing at its limit, so its newest entry is what tells it has moved on.
+            now.Append('|').Append(world.Journal.LastOrDefault()).Append('|').AppendJoin(',', state.Villagers.Values.Select(other => other.Partner));
             now.Append('|').AppendJoin(',', services.Catalog.Achievements.Select(goal => world.Total(goal.Total)));
             now.Append('|').AppendJoin(',', services.Catalog.Hunts.Select(hunt => world.Total("slain_" + hunt.Enemy)));
         }
@@ -371,6 +374,12 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             fitted.AddChild(services.Ui.Button("Take off", () => send(new PlayerCommand { Kind = CommandKind.Equip, Number = -3 })));
         }
 
+        if (self.Boots is { } boots)
+        {
+            HBoxContainer shod = Entry(page, "item_" + boots, $"On your feet, the {services.Catalog.Items[boots].Name.ToLowerInvariant()}: {Tread(boots)}.");
+            shod.AddChild(services.Ui.Button("Take off", () => send(new PlayerCommand { Kind = CommandKind.Equip, Number = -4 })));
+        }
+
         // The wardrobe is at home.
         if (self.Map == "home")
         {
@@ -408,7 +417,12 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
                 Note(page, $"On the line, {Knack(info.Id)}.");
             }
 
-            if (info.Kind is ItemKind.Ring or ItemKind.Hat or ItemKind.Tackle)
+            if (info.Kind == ItemKind.Boots)
+            {
+                Note(page, $"Worn, {Tread(info.Id)}.");
+            }
+
+            if (info.Kind is ItemKind.Ring or ItemKind.Hat or ItemKind.Tackle or ItemKind.Boots)
             {
                 row.AddChild(services.Ui.Button(info.Kind == ItemKind.Tackle ? "Fit to rod" : "Wear", () =>
                 {
@@ -470,6 +484,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         Founders(page, state);
         Ledger(page, state);
         FieldGuide(page, state);
+        Angling(page, state);
         Note(page, $"Collection {state.World.Collection.Count}/{services.Catalog.Collectibles.Count}{(state.World.Collection.Count > 0 ? ": " + string.Join(", ", state.World.Collection.Select(item => services.Catalog.Items[item].Name)) : "")}");
 
         if (state.Animals.Count > 0)
@@ -653,6 +668,21 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         }
     }
 
+    private void Angling(VBoxContainer page, GameState state)
+    {
+        List<FishInfo> kinds = [.. services.Catalog.Fish.Where(fish => fish.Id != "old_boot")];
+        Note(page, $"Fish {state.World.Fish.Count}/{kinds.Count}", 8, new Color(1, 0.82f, 0.45f));
+        Note(page, "Everyone's catches count. The great fish bite seldom and fight hard.");
+
+        foreach (FishInfo fish in kinds)
+        {
+            bool caught = state.World.Fish.Contains(fish.Id);
+            string where = string.Join(", ", fish.Waters.Select(place => place == "settlement" ? "farm" : place));
+            string when = fish.Seasons.Count == 4 ? "any season" : string.Join("/", fish.Seasons);
+            Entry(page, caught ? "item_" + fish.Id : "item_rod", $"{(caught ? services.Catalog.Items[fish.Id].Name : "???")}{(fish.Legendary ? " (a great fish)" : "")}: {where}; {when}");
+        }
+    }
+
     private string Hour(int minutes)
         => $"{(minutes / 60) % 24:00}:{minutes % 60:00}";
 
@@ -694,6 +724,15 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             "amethyst_ring" => "things on the ground come to you from further off",
             "emerald_ring" => "you walk faster",
             _ => "you are luckier at harvest, forage and ore",
+        };
+
+    private string Tread(string boots)
+        => boots switch
+        {
+            "springheel_boots" => "you walk faster and are hurt a little less",
+            "ember_boots" => "monsters and bombs hurt you a quarter less",
+            "wyrmscale_boots" => "monsters and bombs hurt you a third less and you walk faster",
+            _ => "monsters and bombs hurt you a little less",
         };
 
     private string Knack(string tackle)
@@ -823,11 +862,30 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         }
     }
 
+    private void Order(VBoxContainer page, GameState state, PlayerState self)
+    {
+        if (state.World.Order is not { } order || services.Catalog.Orders.FirstOrDefault(known => known.Id == order.Id) is not { } info)
+        {
+            return;
+        }
+
+        VillagerInfo asker = services.Catalog.Villager(info.Villager)!;
+        Note(page, $"Settlement order: {info.Title}", 8, new Color(1, 0.82f, 0.45f));
+        Note(page, $"{asker.Name}: \"{info.Text}\"");
+        HBoxContainer row = Entry(page, "item_" + info.Item, $"{services.Catalog.Items[info.Item].Name} {order.Given}/{info.Count} for {info.Reward}g and a prize, until {state.World.Date(order.LastDay)}.");
+        Button bring = services.Ui.Button("Bring", () => send(new PlayerCommand { Kind = CommandKind.GiveOrder }));
+        bring.Disabled = self.Inventory.CountOf(info.Item) == 0;
+        row.AddChild(bring);
+        Note(page, "Anyone may add to it. Should the week run out, what was brought is still paid for.");
+    }
+
     private void Board(VBoxContainer page, GameState state, PlayerState self)
     {
+        Order(page, state, self);
+
         if (state.World.Requests.Count == 0)
         {
-            Note(page, "Nothing pinned up today.");
+            Note(page, state.World.Order is null ? "Nothing pinned up today." : "No other requests today.");
         }
 
         foreach (RequestState request in state.World.Requests)

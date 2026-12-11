@@ -17,7 +17,7 @@ internal interface IDayCycle
 
 /// <inheritdoc />
 internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillagerLife villagers, IActions actions,
-    IRanch ranch, IMachines machines, IOrchard orchard, IFestivals festivals, IGiantCrops giants, IMerchant merchant, IPets pets, IFamily family) : IDayCycle
+    IRanch ranch, IMachines machines, IOrchard orchard, IFestivals festivals, IGiantCrops giants, IMerchant merchant, IPets pets, IFamily family, IOrders orders) : IDayCycle
 {
     /// <inheritdoc />
     public void Advance(ISimContext context, bool exhausted)
@@ -72,6 +72,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
         Wild(context);
         settlement.CheckArrivals(context);
         settlement.Grow(context);
+        orders.NewDay(context);
 
         foreach (VillagerState villager in state.Villagers.Values)
         {

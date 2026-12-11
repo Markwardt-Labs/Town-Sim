@@ -17,4 +17,7 @@ internal sealed record FishInfo
 
     /// <summary>Gets how common it is compared with the others.</summary>
     public int Weight { get; init; } = 10;
+
+    /// <summary>Gets a value indicating whether it is one of the great fish, which never comes two at a time.</summary>
+    public bool Legendary { get; init; }
 }

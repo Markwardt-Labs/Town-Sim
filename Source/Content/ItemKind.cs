@@ -56,4 +56,7 @@ internal enum ItemKind
 
     /// <summary>Something tied to a fishing line, of which one can be fitted.</summary>
     Tackle,
+
+    /// <summary>Boots, of which one pair can be worn.</summary>
+    Boots,
 }

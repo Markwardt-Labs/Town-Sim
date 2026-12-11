@@ -74,6 +74,10 @@ The merchant's cart is a building added to the settlement for the day, placed on
 
 Pets walk with the same `Movement` as players. One following a player is set down beside them when they change map or get far away; one whose leader leaves the game goes home. A pet is tended only when the tile interacted with holds nothing else that answers, so paths and lamps do not hide it.
 
+## Settlement orders
+
+At most one is open, kept in `WorldFacts.Order` as which it is, how much has come and its last day, with the words and rewards in the catalog. `Orders` closes and posts them at the day turn, after arrivals, so a neighbor who moved in that morning counts. A lapsed order pays for what was brought, so that helping is never a loss.
+
 ## Achievements
 
 Each is a goal on one of the world's running totals. Every step checks them, so the rules that count a total need not know which achievements watch it.

@@ -240,7 +240,8 @@ internal sealed class Combat(IMovement movement, ISkills skills) : ICombat
 
     private void Hurt(ISimContext context, PlayerState player, int damage)
     {
-        player.Health = Math.Max(0, player.Health - (player.Ring == "topaz_ring" ? damage * 7 / 10 : damage));
+        int dulled = player.Ring == "topaz_ring" ? damage * 7 / 10 : damage;
+        player.Health = Math.Max(0, player.Health - (dulled * (100 - player.Guard) / 100));
         player.Invulnerable = 1;
         context.Sound("hurt", player.Map, player.X, player.Y);
         context.Effect("hit", player.Map, player.X, player.Y - 0.7f);

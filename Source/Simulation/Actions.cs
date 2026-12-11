@@ -94,6 +94,13 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             return;
         }
 
+        // The charm wants no particular tile, only a farmer in want of their own doorstep.
+        if (item == "homing_charm")
+        {
+            GoHome(context, player);
+            return;
+        }
+
         if (!near)
         {
             return;
@@ -484,6 +491,22 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         context.Toast(player.Id, "The hot water soaks every ache away.");
         context.Sound("splash", player.Map, player.X, player.Y);
         context.Effect("heart", player.Map, player.X, player.Y - 1.4f);
+    }
+
+    private void GoHome(ISimContext context, PlayerState player)
+    {
+        Cell door = generator.DoorOf("player");
+        Cell step = new(door.X, door.Y + 1);
+
+        if (player.Map == "settlement" && MathF.Abs(player.X - step.X - 0.5f) < 2 && MathF.Abs(player.Y - step.Y - 0.6f) < 2)
+        {
+            context.Toast(player.Id, "You are already on your doorstep.");
+            return;
+        }
+
+        player.Inventory.Remove("homing_charm");
+        context.Effect("heart", player.Map, player.X, player.Y - 1f);
+        Travel(context, player, "settlement", step);
     }
 
     private (int X, int Y) Ahead(PlayerState player)

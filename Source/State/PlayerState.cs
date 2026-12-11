@@ -93,6 +93,13 @@ internal sealed class PlayerState
     /// <summary>Gets or sets the tackle on the line.</summary>
     public string? Tackle { get; set; }
 
+    /// <summary>Gets or sets the boots worn.</summary>
+    public string? Boots { get; set; }
+
+    /// <summary>Gets how much of every hurt the boots turn aside, in hundredths.</summary>
+    [JsonIgnore]
+    public int Guard => Boots switch { "leather_boots" => 15, "springheel_boots" => 10, "ember_boots" => 25, "wyrmscale_boots" => 35, _ => 0 };
+
     /// <summary>Gets or sets the seconds until they can wave again.</summary>
     [JsonIgnore]
     public float Hushed { get; set; }
@@ -133,7 +140,8 @@ internal sealed class PlayerState
     /// <param name="minutes">The minute of the day.</param>
     /// <returns>Tiles a second.</returns>
     public float Speed(float minutes)
-        => (Mounted ? 8f : Energy <= 0 ? 2.6f : 5f) + (ActiveBuff(minutes) == BuffKind.Speed ? 1.5f : 0) + (Ring == "emerald_ring" ? 0.8f : 0);
+        => (Mounted ? 8f : Energy <= 0 ? 2.6f : 5f) + (ActiveBuff(minutes) == BuffKind.Speed ? 1.5f : 0) + (Ring == "emerald_ring" ? 0.8f : 0)
+            + Boots switch { "springheel_boots" => 0.7f, "wyrmscale_boots" => 0.5f, _ => 0f };
 
     /// <summary>Tells whether any of their feet are on a tile, so that nothing solid may be put there.</summary>
     /// <param name="cell">The tile.</param>

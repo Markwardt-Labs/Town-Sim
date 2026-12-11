@@ -323,6 +323,29 @@ internal sealed class StoryDirectorTests(Node testScene) : TestClass(testScene)
         bounty.Count.ShouldBe(4);
     }
 
+    /// <summary>A conversation whose folder is gone is replaced by a new one rather than failing for good.</summary>
+    /// <returns>A task for the test.</returns>
+    [Test]
+    public async Task AConversationWithoutItsFolderStartsOver()
+    {
+        Mock<IPrompter> broken = new Mock<IPrompter>();
+        broken.Setup(known => known.Load("gone", The<CancellationToken>.IsAnyValue)).Throws(() => new DirectoryNotFoundException("The workspace folder no longer exists."));
+        broken.Setup(known => known.Create(The<PromptSetup>.IsAnyValue, The<CancellationToken>.IsAnyValue))
+            .Returns<PromptSetup, CancellationToken>((setup, cancellation) => prompter.Create(setup, cancellation));
+        await director.DisposeAsync();
+        IStoryDirector.Factory factory = new(game.Services.Scripted, game.Services.Social, game.Services.Director,
+            new IAiStoryteller.Factory(broken.Object, game.Services.Director, game.Services.Digest));
+        director = (StoryDirector)factory.Create(new AiSettings(), folder.Root);
+        game.World.AiSignature = "Claude";
+        game.World.DirectorSessionId = "gone";
+
+        director.Update(game.Simulation, 0);
+        await Until(() => director.Status != "AI is planning");
+
+        director.Status.ShouldBe("AI ready");
+        game.World.DirectorSessionId.ShouldNotBe("gone");
+    }
+
     private StoryDirector Make(AiSettings settings)
     {
         IStoryDirector.Factory factory = new(game.Services.Scripted, game.Services.Social, game.Services.Director,

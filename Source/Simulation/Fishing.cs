@@ -111,7 +111,8 @@ internal sealed class Fishing(ISkills skills, IFestivals festivals, IPages pages
             return;
         }
 
-        bool pair = fish is not ("old_boot" or "legend_fish") && player.Perks.Contains("trawler") && context.Random.Next(4) == 0;
+        bool legend = context.Catalog.Fish.First(known => known.Id == fish).Legendary;
+        bool pair = fish != "old_boot" && !legend && player.Perks.Contains("trawler") && context.Random.Next(4) == 0;
         context.Give(player, fish, pair ? 2 : 1);
         context.State.World.Count("fish", pair ? 2 : 1);
         context.Toast(player.Id, $"You caught: {context.Catalog.Items[fish].Name}!");
@@ -119,6 +120,11 @@ internal sealed class Fishing(ISkills skills, IFestivals festivals, IPages pages
 
         if (fish != "old_boot")
         {
+            if (context.State.World.Fish.Add(fish))
+            {
+                context.State.World.Count("fish_kinds");
+            }
+
             skills.Practice(context, player, SkillKind.Fishing, (context.Catalog.Fish.First(known => known.Id == fish).Difficulty / 3) + 3);
             festivals.Caught(context, player);
         }
@@ -128,9 +134,9 @@ internal sealed class Fishing(ISkills skills, IFestivals festivals, IPages pages
             Salvage(context, player);
         }
 
-        if (fish == "legend_fish")
+        if (legend)
         {
-            context.Announce($"{player.Name} landed the legendary Moonfin!");
+            context.Announce($"{player.Name} landed the legendary {context.Catalog.Items[fish].Name}!");
         }
     }
 

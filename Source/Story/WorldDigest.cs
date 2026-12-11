@@ -65,6 +65,7 @@ internal sealed class WorldDigest(ISettlement settlement, IErrands errands) : IW
             }),
             canArriveToday = state.Villagers.Values.Where(villager => !villager.Arrived && settlement.IsEligible(context, villager.Id)).Select(villager => villager.Id),
             goals = settlement.Goals(context),
+            settlementOrder = context.Catalog.Orders.Where(order => order.Id == world.Order?.Id).Select(order => new { order.Title, item = order.Item, order.Count, given = world.Order!.Given }).FirstOrDefault(),
             openRequests = world.Requests.Select(request => new { request.Villager, item = request.Enemy is null ? request.Item : null, bountyOn = request.Enemy, request.Count, request.Progress }),
             farmAnimals = state.Animals.Select(animal => new { kind = animal.Kind, name = animal.Name, fed = animal.Fed }),
             pets = state.Pets.Select(pet => new { kind = pet.Kind, name = pet.Name, with = pet.Follows is null ? null : state.Players.GetValueOrDefault(pet.Follows)?.Name }),

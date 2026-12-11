@@ -53,7 +53,7 @@ internal interface ISimulation
     internal sealed class Factory(ICatalog catalog, IMapGenerator generator, IMovement movement, IActions actions, ICombat combat, IFishing fishing,
         ISettlement settlement, ISocial social, IEconomy economy, IVillagerLife villagers, IDayCycle days,
         IRanch ranch, IMuseum museum, IFestivals festivals, IWorldUpgrade upgrade, IBombs bombs, IAchievements achievements, IPets pets,
-        ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands) : IFactory
+        ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands, IOrders orders) : IFactory
     {
         /// <inheritdoc />
         public GameState NewWorld(int seed)
@@ -115,7 +115,7 @@ internal interface ISimulation
                 villagers.Plan(context);
             }
 
-            return new Simulation(context, movement, actions, combat, fishing, settlement, social, economy, villagers, days, ranch, museum, festivals, bombs, achievements, pets, critters, archery, shrine, skills, errands);
+            return new Simulation(context, movement, actions, combat, fishing, settlement, social, economy, villagers, days, ranch, museum, festivals, bombs, achievements, pets, critters, archery, shrine, skills, errands, orders);
         }
     }
 }
@@ -124,7 +124,7 @@ internal interface ISimulation
 internal sealed class Simulation(ISimContext context, IMovement movement, IActions actions, ICombat combat, IFishing fishing,
     ISettlement settlement, ISocial social, IEconomy economy, IVillagerLife villagers, IDayCycle days,
     IRanch ranch, IMuseum museum, IFestivals festivals, IBombs bombs, IAchievements achievements, IPets pets,
-    ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands) : ISimulation
+    ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands, IOrders orders) : ISimulation
 {
     private readonly Dictionary<string, (float X, float Y)> headings = [];
     private readonly HashSet<string> knocked = [];
@@ -371,6 +371,9 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             case CommandKind.Donate:
                 museum.Donate(context, actor, command.Number);
                 break;
+            case CommandKind.GiveOrder:
+                orders.Give(context, actor);
+                break;
             case CommandKind.ReadMail:
                 ReadMail(actor);
                 break;
@@ -452,7 +455,18 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
     }
 
     private string Clean(string name)
-        => name.Trim().Length == 0 ? "Farmer" : name.Trim()[..Math.Min(16, name.Trim().Length)];
+    {
+        string trimmed = name.Trim();
+        int length = Math.Min(16, trimmed.Length);
+
+        // Half an emoji is saved as another character, under which the player would not be found again.
+        if (length > 0 && char.IsHighSurrogate(trimmed[length - 1]))
+        {
+            length--;
+        }
+
+        return length == 0 ? "Farmer" : trimmed[..length];
+    }
 
     private string? Claim(string? key)
         => key is { Length: > 0 } ? Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(key))) : null;
@@ -485,13 +499,13 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
         => Enumerable.Range(0, 8).Cast<int?>().FirstOrDefault(look => context.State.Players.Values.All(other => other.Look != look)) ?? context.State.Players.Count % 8;
 
     private string? Worn(PlayerState actor, ItemKind kind)
-        => kind switch { ItemKind.Ring => actor.Ring, ItemKind.Hat => actor.Hat, _ => actor.Tackle };
+        => kind switch { ItemKind.Ring => actor.Ring, ItemKind.Hat => actor.Hat, ItemKind.Boots => actor.Boots, _ => actor.Tackle };
 
     private void Equip(PlayerState actor, int slot)
     {
-        if (slot is -1 or -2 or -3)
+        if (slot is -1 or -2 or -3 or -4)
         {
-            ItemKind off = slot == -1 ? ItemKind.Ring : slot == -2 ? ItemKind.Hat : ItemKind.Tackle;
+            ItemKind off = slot switch { -1 => ItemKind.Ring, -2 => ItemKind.Hat, -3 => ItemKind.Tackle, _ => ItemKind.Boots };
             string? taken = Worn(actor, off);
 
             if (taken is null)
@@ -509,7 +523,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             return;
         }
 
-        if (!Slot(slot) || actor.Inventory[slot] is not { } stack || context.Catalog.Items[stack.Item].Kind is not (ItemKind.Ring or ItemKind.Hat or ItemKind.Tackle))
+        if (!Slot(slot) || actor.Inventory[slot] is not { } stack || context.Catalog.Items[stack.Item].Kind is not (ItemKind.Ring or ItemKind.Hat or ItemKind.Tackle or ItemKind.Boots))
         {
             return;
         }
@@ -545,6 +559,10 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
         else if (kind == ItemKind.Hat)
         {
             actor.Hat = item;
+        }
+        else if (kind == ItemKind.Boots)
+        {
+            actor.Boots = item;
         }
         else
         {
