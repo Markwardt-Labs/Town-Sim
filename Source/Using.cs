@@ -1,5 +1,6 @@
 global using System.Collections.Concurrent;
 global using System.Diagnostics.CodeAnalysis;
+global using System.Security.Cryptography;
 global using System.IO.Compression;
 global using System.Reflection;
 global using System.Text;

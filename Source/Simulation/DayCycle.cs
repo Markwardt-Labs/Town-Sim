@@ -26,7 +26,13 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
         WorldFacts world = state.World;
         MapState farm = state.Maps["settlement"];
         festivals.Conclude(context);
-        Grow(context, farm);
+        MapState? glass = state.Maps.GetValueOrDefault("greenhouse");
+        Grow(context, farm, false);
+
+        if (glass is not null)
+        {
+            Grow(context, glass, true);
+        }
 
         world.Day++;
         state.Minutes = 360;
@@ -40,7 +46,13 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
             world.Letters.RemoveRange(0, world.Letters.Count - 20);
         }
 
-        Water(context, farm);
+        Water(context, farm, true);
+
+        if (glass is not null)
+        {
+            Water(context, glass, false);
+        }
+
         Crows(context, farm);
         Wild(context);
         settlement.CheckArrivals(context);
@@ -88,6 +100,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
             player.Health = player.MaxHealth;
             player.Energy = tired ? player.MaxEnergy / 2 : player.MaxEnergy;
             player.BuffUntil = 0;
+            player.Mounted = false;
             player.Map = "home";
             // The first wakes right above the door, the others beside them.
             player.X = home.Places["spawn"].X + 0.5f + ((bed % 3) switch { 0 => 0, 1 => -1, _ => 1 });
@@ -97,6 +110,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
         }
 
         state.Enemies.Clear();
+        state.Bombs.Clear();
         // What was left lying (a full pack, mostly) waits for its owner; only the newest are kept, and the mines are lost.
         state.Drops.RemoveAll(drop => drop.Map.StartsWith("mine", StringComparison.Ordinal));
         state.Drops.RemoveRange(0, Math.Max(0, state.Drops.Count - 60));
@@ -109,6 +123,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
         Populate(context);
         villagers.Plan(context);
         festivals.NewDay(context);
+        Birthdays(context);
         ranch.NewDay(context);
         machines.NewDay(context);
         orchard.NewDay(context);
@@ -130,7 +145,8 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
             : roll < 4 ? Weather.Storm : roll < 22 ? Weather.Rain : Weather.Sunny;
     }
 
-    private void Grow(ISimContext context, MapState farm)
+    // Indoors every crop is in season, and empty beds stay tilled.
+    private void Grow(ISimContext context, MapState farm, bool indoors)
     {
         WorldFacts world = context.State.World;
         Season next = (Season)(world.Day / 28 % 4);
@@ -140,7 +156,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
         {
             if (soil.Crop is { } crop)
             {
-                if (!context.Catalog.Crops[crop].Seasons.Contains(next))
+                if (!indoors && !context.Catalog.Crops[crop].Seasons.Contains(next))
                 {
                     soil.Crop = null;
                     soil.Days = 0;
@@ -151,16 +167,16 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
                     soil.Days += (blessed && context.Random.Next(8) == 0 ? 2 : 1) + (soil.Fertilized && context.Random.Next(3) == 0 ? 1 : 0);
                 }
             }
-            else if (context.Random.Next(4) == 0)
+            else if (!indoors && context.Random.Next(4) == 0)
             {
                 farm.Soil.Remove(index);
             }
         }
     }
 
-    private void Water(ISimContext context, MapState farm)
+    private void Water(ISimContext context, MapState farm, bool open)
     {
-        bool rain = context.State.World.Weather is Weather.Rain or Weather.Storm;
+        bool rain = open && context.State.World.Weather is Weather.Rain or Weather.Storm;
 
         foreach (SoilState soil in farm.Soil.Values)
         {
@@ -183,10 +199,10 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
             }
         }
 
-        // Each husband or wife helps with a few of the thirsty plants.
+        // Each husband or wife helps with a few of the thirsty plants on the farm.
         int helpers = context.State.Players.Values.Sum(player => player.Relationships.Values.Count(bond => bond.Status == RelationshipStatus.Married));
 
-        foreach (SoilState soil in farm.Soil.Values.Where(soil => soil.Crop is not null && !soil.Watered).Take(helpers * 8))
+        foreach (SoilState soil in farm.Soil.Values.Where(soil => soil.Crop is not null && !soil.Watered).Take(open ? helpers * 8 : 0))
         {
             soil.Watered = true;
         }
@@ -211,6 +227,14 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
         eaten.Days = 0;
         eaten.Harvested = false;
         eaten.Fertilized = false;
+    }
+
+    private void Birthdays(ISimContext context)
+    {
+        foreach (VillagerInfo info in context.Catalog.Villagers.Where(info => context.State.Villagers[info.Id].Arrived && info.BornOn(context.State.World)))
+        {
+            context.Announce($"It is {info.Name}'s birthday. A gift would mean a lot today.");
+        }
     }
 
     private void Wild(ISimContext context)
@@ -271,7 +295,8 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
 
             if ((ground == Ground.Grass || (ground == Ground.Sand && map.Id == "coast")) && map.ObjectAt(cell) is null && map.SoilAt(cell) is null && map.BuildingAt(cell) is null
                 && map.BuildingAt(new Cell(cell.X, cell.Y - 1)) is null
-                && !(map.Id == "settlement" && ((cell.X is >= 7 and <= 38 && cell.Y is >= 13 and <= 43) || (cell.X is >= 49 and <= 62 && cell.Y is >= 38 and <= 46))))
+                && !(map.Id == "settlement" && ((cell.X is >= 7 and <= 38 && cell.Y is >= 13 and <= 43) || (cell.X is >= 49 and <= 62 && cell.Y is >= 38 and <= 46)
+                    || (cell.X is >= 1 and <= 8 && cell.Y is >= 28 and <= 33) || (cell.X is >= 1 and <= 8 && cell.Y is >= 35 and <= 40))))
             {
                 map.Objects[map.Index(cell)] = make();
                 count--;

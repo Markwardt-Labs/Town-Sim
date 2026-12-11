@@ -49,12 +49,13 @@ internal sealed class Festivals(ISocial social) : IFestivals
             return;
         }
 
-        (string name, string invitation) = world.Season switch
+        string name = world.Season.Festival;
+        string invitation = world.Season switch
         {
-            Season.Spring => ("Blossom Dance", "From 18:00, dance with a neighbor who has at least four hearts for you."),
-            Season.Summer => ("Fishing Derby", "Land as many fish as you can before 22:00. The best angler wins a prize."),
-            Season.Fall => ("Harvest Fair", "From 17:00, hold your finest produce, artisan good or animal good and show it to a neighbor."),
-            _ => ("Starlight Feast", "At 19:00 there is a present for everyone at the table."),
+            Season.Spring => "From 18:00, dance with a neighbor who has at least four hearts for you.",
+            Season.Summer => "Land as many fish as you can before 22:00. The best angler wins a prize.",
+            Season.Fall => "From 17:00, hold your finest produce, artisan good or animal good and show it to a neighbor.",
+            _ => "At 19:00 there is a present for everyone at the table.",
         };
 
         if (world.DayOfSeason == 13)
@@ -86,7 +87,7 @@ internal sealed class Festivals(ISocial social) : IFestivals
     {
         WorldFacts world = context.State.World;
 
-        if (world.DayOfSeason != 14 || world.Festival.Length == 0 || world.Attended.Contains(player.Id) || context.State.Minutes < 1020)
+        if (world.DayOfSeason != 14 || world.Festival.Length == 0 || world.Attended.Contains(player.Id) || (player.Key is not null && world.Attended.Contains(player.Key)) || context.State.Minutes < 1020)
         {
             return false;
         }
@@ -115,6 +116,13 @@ internal sealed class Festivals(ISocial social) : IFestivals
         }
 
         world.Attended.Add(player.Id);
+
+        // The machine is noted too, so that another character of its own cannot claim a second prize.
+        if (player.Key is not null)
+        {
+            world.Attended.Add(player.Key);
+        }
+
         state.BubbleSeconds = 6;
         context.Effect("heart", state.Map, state.X, state.Y - 1.4f);
         context.Sound("catch", player.Map, player.X, player.Y);

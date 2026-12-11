@@ -1,0 +1,161 @@
+namespace Markwardt.TownSim;
+
+/// <summary>Tests that old faults stay mended: walking, placing, falling, casting, night visitors and request rewards.</summary>
+internal sealed class FixTests(Node testScene) : TestClass(testScene)
+{
+    private readonly Cell spot = new(14, 34);
+    private TestGame game = null!;
+    private PlayerState player = null!;
+
+    /// <summary>Stands a player on a clear patch of the farm.</summary>
+    [Setup]
+    public void Setup()
+    {
+        game = new TestGame();
+        player = game.Player;
+        game.Clear(game.Farm, spot, 7);
+        game.Stand(player, spot);
+    }
+
+    /// <summary>A character shut in by something grown on top of them does not walk through the rest of the wall.</summary>
+    [Test]
+    public void TheStuckDoNotWalkThroughThings()
+    {
+        for (int x = spot.X; x <= spot.X + 3; x++)
+        {
+            game.Farm.Objects[game.Farm.Index(new Cell(x, spot.Y))] = new MapObject { Kind = ObjectKind.Rock, Item = "rock" };
+        }
+
+        game.Walk(player, 1, 0);
+        game.Run(1);
+
+        game.Services.Movement.Fits(game.Farm, player.X, player.Y).ShouldBeTrue();
+
+        for (int x = spot.X; x <= spot.X + 3; x++)
+        {
+            game.Farm.ObjectAt(new Cell(x, spot.Y)).ShouldNotBeNull();
+        }
+
+        ((int)player.Y).ShouldNotBe(spot.Y);
+    }
+
+    /// <summary>Nothing solid or growing is put where any part of a player's feet are.</summary>
+    [Test]
+    public void NothingIsPutUnderFoot()
+    {
+        player.X = spot.X + 0.85f;
+        Cell beside = new(spot.X + 1, spot.Y);
+        player.Stands(beside).ShouldBeTrue();
+
+        game.Hold(player, "keg");
+        game.Use(player, beside);
+        game.Farm.ObjectAt(beside).ShouldBeNull();
+        player.Inventory.CountOf("keg").ShouldBe(1);
+
+        game.Hold(player, "cherry_sapling");
+        game.Use(player, beside);
+        game.Farm.ObjectAt(beside).ShouldBeNull();
+        player.Inventory.CountOf("cherry_sapling").ShouldBe(1);
+
+        game.Hold(player, "path_stone");
+        game.Use(player, beside);
+        game.Farm.ObjectAt(beside)!.Item.ShouldBe("path_stone", "a path can be walked on");
+    }
+
+    /// <summary>A key let go while down does not leave them walking once helped up.</summary>
+    [Test]
+    public void ReleasingWhileDownedStopsThem()
+    {
+        game.Simulation.Join("Bo");
+        game.Walk(player, 1, 0);
+        player.Activity = PlayerActivity.Downed;
+        player.ActivitySeconds = 25;
+
+        game.Walk(player, 0, 0);
+        player.Activity = PlayerActivity.Idle;
+        float start = player.X;
+        game.Run(0.5f);
+
+        player.X.ShouldBe(start);
+        player.Moving.ShouldBeFalse();
+    }
+
+    /// <summary>Casting at water out of reach does nothing, and nearer water ahead is fished.</summary>
+    [Test]
+    public void ACastNeedsWaterInReach()
+    {
+        Cell far = new(spot.X + 6, spot.Y);
+        game.Farm.SetGround(far, Ground.Water);
+        game.Hold(player, "rod");
+
+        game.Send(player, CommandKind.Use, far);
+
+        player.Activity.ShouldBe(PlayerActivity.Idle);
+        game.Context.Events.ShouldNotContain(happened => happened.Text == "cast");
+
+        Cell near = new(spot.X + 3, spot.Y);
+        game.Farm.SetGround(near, Ground.Water);
+        game.Send(player, CommandKind.Use, far);
+
+        player.Activity.ShouldBe(PlayerActivity.Casting);
+        player.Bobber.ShouldBe(near);
+    }
+
+    /// <summary>No slimes creep in while everyone is in a menu.</summary>
+    [Test]
+    public void NoNightVisitorsWhilePaused()
+    {
+        game.World.Day = 3;
+        game.State.Minutes = 1300;
+        game.State.Enemies.Clear();
+        player.InMenu = true;
+
+        game.Run(60);
+
+        game.State.Enemies.ShouldNotContain(enemy => enemy.Map == "settlement");
+
+        player.InMenu = false;
+        game.Run(30);
+        game.State.Enemies.ShouldContain(enemy => enemy.Map == "settlement");
+    }
+
+    /// <summary>A request never pays more than a shop asks for the same goods.</summary>
+    [Test]
+    public void RequestsNeverOutpayTheShop()
+    {
+        game.Arrive("rowan");
+        List<ShopItem> stocked = [.. game.Services.Catalog.Villagers.SelectMany(villager => villager.Stock)];
+        int checkedItems = 0;
+
+        foreach (string item in stocked.Select(offer => offer.Item).Distinct())
+        {
+            ItemInfo info = game.Services.Catalog.Items[item];
+
+            if (info.Price <= 0 || info.Kind == ItemKind.Tool)
+            {
+                continue;
+            }
+
+            game.World.Requests.Clear();
+            game.Services.Director.PostRequest(game.Context, "rowan", item, 5, "Please.").ShouldBe("Posted.");
+
+            RequestState request = game.World.Requests.Single();
+            int cheapest = stocked.Where(offer => offer.Item == item).Min(offer => offer.Price);
+            request.Reward.ShouldBeLessThanOrEqualTo(cheapest * request.Count, item);
+            checkedItems++;
+        }
+
+        checkedItems.ShouldBeGreaterThan(10);
+    }
+
+    /// <summary>Goods no shop sells still pay twice their price.</summary>
+    [Test]
+    public void UnstockedGoodsPayDouble()
+    {
+        game.Arrive("rowan");
+
+        game.Services.Director.PostRequest(game.Context, "rowan", "pumpkin", 2, "Please.").ShouldBe("Posted.");
+
+        game.World.Requests.Single().Reward.ShouldBe(game.Services.Catalog.Items["pumpkin"].Price * 4);
+    }
+}

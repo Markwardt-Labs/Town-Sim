@@ -17,4 +17,7 @@ internal sealed record Settings
 
     /// <summary>Gets whether music plays.</summary>
     public bool Music { get; init; } = true;
+
+    /// <summary>Gets the secret that marks the characters played from this machine as its own.</summary>
+    public string Key { get; init; } = "";
 }

@@ -44,4 +44,7 @@ internal enum ItemKind
 
     /// <summary>An old thing dug out of the ground.</summary>
     Artifact,
+
+    /// <summary>A ring, of which one can be worn.</summary>
+    Ring,
 }

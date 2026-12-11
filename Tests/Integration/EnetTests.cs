@@ -14,8 +14,8 @@ internal sealed class EnetTests(Node testScene) : TestClass(testScene)
         using TempFolder folder = new();
         (ITransport listening, int port) = Listen();
         FakeDirector director = new();
-        HostSession host = new(game.Simulation, director, listening, game.Services.Wire, game.Services.Json, new SaveStore(game.Services.Json, folder.Data), "net", "Ada");
-        ClientSession client = new(transports.Join("127.0.0.1", port)!, game.Services.Wire, game.Services.Movement, "Bo");
+        HostSession host = new(game.Simulation, director, listening, game.Services.Wire, game.Services.Json, new SaveStore(game.Services.Json, folder.Data), "net", "Ada", "ada-key");
+        ClientSession client = new(transports.Join("127.0.0.1", port)!, game.Services.Wire, game.Services.Movement, "Bo", "bo-key");
         List<SimEvent> heard = [];
 
         await Until(host, client, heard, () => client.State is not null);
@@ -35,7 +35,7 @@ internal sealed class EnetTests(Node testScene) : TestClass(testScene)
         await client.DisposeAsync();
         await Until(host, null, heard, () => !host.State.Players["bo"].Connected);
 
-        ClientSession again = new(transports.Join("127.0.0.1", port)!, game.Services.Wire, game.Services.Movement, "Bo");
+        ClientSession again = new(transports.Join("127.0.0.1", port)!, game.Services.Wire, game.Services.Movement, "Bo", "bo-key");
         await Until(host, again, heard, () => again.State is not null);
         again.State!.Players["bo"].Inventory.CountOf("crystal").ShouldBe(2);
 

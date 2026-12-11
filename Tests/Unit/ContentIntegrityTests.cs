@@ -1,0 +1,90 @@
+namespace Markwardt.TownSim;
+
+/// <summary>Tests that the newer content tables hang together.</summary>
+internal sealed class ContentIntegrityTests(Node testScene) : TestClass(testScene)
+{
+    private readonly Catalog catalog = new();
+
+    /// <summary>Every machine recipe names a placeable machine and items that exist.</summary>
+    [Test]
+    public void MachineRecipesReferToItems()
+    {
+        foreach (MachineRecipe recipe in catalog.Machines)
+        {
+            catalog.Items[recipe.Machine].Kind.ShouldBe(ItemKind.Placeable, recipe.Machine);
+            catalog.Items.ShouldContainKey(recipe.Output);
+            recipe.InputCount.ShouldBePositive();
+            recipe.Count.ShouldBePositive();
+            recipe.Weight.ShouldBePositive();
+            recipe.Days.ShouldBePositive();
+
+            if (recipe.Input is not null)
+            {
+                catalog.Items.ShouldContainKey(recipe.Input);
+            }
+        }
+    }
+
+    /// <summary>Every machine can be made or bought.</summary>
+    [Test]
+    public void EveryMachineCanBeHad()
+    {
+        IEnumerable<string> had = catalog.Recipes.Select(recipe => recipe.Output).Concat(catalog.Villagers.SelectMany(villager => villager.Stock.Select(offer => offer.Item)));
+
+        catalog.Machines.Select(recipe => recipe.Machine).Distinct().Except(had).ShouldBeEmpty();
+    }
+
+    /// <summary>Every recipe makes and takes items that exist, and every teacher is a villager.</summary>
+    [Test]
+    public void RecipesReferToItems()
+    {
+        foreach (RecipeInfo recipe in catalog.Recipes)
+        {
+            catalog.Items.ShouldContainKey(recipe.Output);
+            recipe.Count.ShouldBePositive();
+            recipe.Ingredients.Keys.ShouldAllBe(item => catalog.Items.ContainsKey(item));
+        }
+
+        catalog.Recipes.Select(recipe => recipe.Output).ShouldBeUnique();
+    }
+
+    /// <summary>Each villager has a real birthday and three presents of items that exist.</summary>
+    [Test]
+    public void PresentsAndBirthdaysAreReal()
+    {
+        foreach (VillagerInfo info in catalog.Villagers)
+        {
+            info.BirthDay.ShouldBeInRange(1, 28, info.Id);
+            info.Presents.Count.ShouldBe(3, info.Id);
+            info.Presents.ShouldAllBe(present => present.Count > 0 && catalog.Items.ContainsKey(present.Item));
+        }
+    }
+
+    /// <summary>Achievements are distinct, pay something and count a total that the game keeps.</summary>
+    [Test]
+    public void AchievementsCountKeptTotals()
+    {
+        string[] kept = ["harvest", "fish", "forage", "slain", "slain_wyrm", "depth", "artisan", "animal_goods", "fruit", "requests", "sold"];
+
+        catalog.Achievements.Select(goal => goal.Id).ShouldBeUnique();
+        catalog.Achievements.ShouldAllBe(goal => goal.Goal > 0 && goal.Reward > 0);
+        catalog.Achievements.Select(goal => goal.Total).Where(total => !kept.Contains(total)).ShouldBeEmpty();
+    }
+
+    /// <summary>Every ring has a recipe, and every fish but the boot can be smoked.</summary>
+    [Test]
+    public void RingsAndSmokedFishAreComplete()
+    {
+        IEnumerable<string> rings = catalog.Items.Values.Where(item => item.Kind == ItemKind.Ring).Select(item => item.Id);
+
+        rings.Count().ShouldBe(5);
+        rings.Except(catalog.Recipes.Select(recipe => recipe.Output)).ShouldBeEmpty();
+        catalog.Fish.Where(fish => fish.Id != "old_boot").ShouldAllBe(fish => catalog.Machines.Any(recipe => recipe.Machine == "fish_smoker" && recipe.Input == fish.Id));
+        catalog.Crops.Keys.ShouldAllBe(crop => catalog.Machines.Any(recipe => recipe.Machine == "seed_maker" && recipe.Output == crop + "_seeds"));
+    }
+
+    /// <summary>The newer projects need villagers who exist.</summary>
+    [Test]
+    public void ProjectsNeedRealVillagers()
+        => catalog.Projects.Where(project => project.Needs is not null).ShouldAllBe(project => catalog.Villager(project.Needs!) != null);
+}

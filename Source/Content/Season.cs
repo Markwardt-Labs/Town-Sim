@@ -15,3 +15,19 @@ internal enum Season
     /// <summary>Winter.</summary>
     Winter,
 }
+
+/// <summary>What goes with a season.</summary>
+internal static class SeasonExtensions
+{
+    extension(Season season)
+    {
+        /// <summary>Gets the name of the season's festival, held on its fourteenth day.</summary>
+        public string Festival => season switch
+        {
+            Season.Spring => "Blossom Dance",
+            Season.Summer => "Fishing Derby",
+            Season.Fall => "Harvest Fair",
+            _ => "Starlight Feast",
+        };
+    }
+}

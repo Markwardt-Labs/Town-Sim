@@ -23,6 +23,15 @@ internal interface ICombat
     /// <param name="power">The damage.</param>
     void Strike(ISimContext context, PlayerState player, int power);
 
+    /// <summary>Hurts everything near an explosion, players included.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="owner">Who set it off, or null if they have left.</param>
+    /// <param name="map">The map.</param>
+    /// <param name="x">The middle, in tiles.</param>
+    /// <param name="y">The middle, in tiles.</param>
+    /// <param name="radius">The reach, in tiles.</param>
+    void Blast(ISimContext context, PlayerState? owner, string map, float x, float y, float radius);
+
     /// <summary>Moves the enemies and lets them hit.</summary>
     /// <param name="context">The game.</param>
     /// <param name="seconds">The time passed.</param>
@@ -94,6 +103,41 @@ internal sealed class Combat(IMovement movement, ISkills skills) : ICombat
     }
 
     /// <inheritdoc />
+    public void Blast(ISimContext context, PlayerState? owner, string map, float x, float y, float radius)
+    {
+        foreach (EnemyState enemy in context.State.Enemies.Where(enemy => enemy.Map == map).ToList())
+        {
+            float dx = enemy.X - x;
+            float dy = enemy.Y - y;
+
+            if (MathF.Sqrt((dx * dx) + (dy * dy)) > radius)
+            {
+                continue;
+            }
+
+            enemy.Health -= 60;
+            enemy.Hurt = 0.25f;
+            context.Effect("hit", enemy.Map, enemy.X, enemy.Y - 0.4f);
+
+            if (enemy.Health <= 0)
+            {
+                Defeat(context, owner, enemy);
+            }
+        }
+
+        foreach (PlayerState player in context.Active.Where(player => player.Map == map && player.Activity != PlayerActivity.Downed && player.Invulnerable <= 0).ToList())
+        {
+            float dx = player.X - x;
+            float dy = player.Y - y;
+
+            if (MathF.Sqrt((dx * dx) + (dy * dy)) <= radius - 0.5f)
+            {
+                Hurt(context, player, 20);
+            }
+        }
+    }
+
+    /// <inheritdoc />
     public void Update(ISimContext context, float seconds)
     {
         List<PlayerState> players = [.. context.Active];
@@ -110,7 +154,7 @@ internal sealed class Combat(IMovement movement, ISkills skills) : ICombat
 
             if (enemy.PushX != 0 || enemy.PushY != 0)
             {
-                (enemy.X, enemy.Y) = movement.Move(map, enemy.X, enemy.Y, enemy.PushX * seconds, enemy.PushY * seconds);
+                Step(map, enemy, enemy.PushX * seconds, enemy.PushY * seconds);
                 float decay = MathF.Max(0, 1 - (seconds * 9));
                 enemy.PushX = MathF.Abs(enemy.PushX * decay) < 0.2f ? 0 : enemy.PushX * decay;
                 enemy.PushY = MathF.Abs(enemy.PushY * decay) < 0.2f ? 0 : enemy.PushY * decay;
@@ -157,7 +201,7 @@ internal sealed class Combat(IMovement movement, ISkills skills) : ICombat
     private void Step(MapState map, EnemyState enemy, float dx, float dy)
     {
         // Flying things cross water and rocks.
-        if (enemy.Kind is "bat" or "wisp" or "ghost")
+        if (enemy.Kind is "bat" or "wisp" or "ghost" or "shade")
         {
             enemy.X = Math.Clamp(enemy.X + dx, 1, map.Width - 1);
             enemy.Y = Math.Clamp(enemy.Y + dy, 1, map.Height - 1);
@@ -173,7 +217,7 @@ internal sealed class Combat(IMovement movement, ISkills skills) : ICombat
 
     private void Hurt(ISimContext context, PlayerState player, int damage)
     {
-        player.Health = Math.Max(0, player.Health - damage);
+        player.Health = Math.Max(0, player.Health - (player.Ring == "topaz_ring" ? damage * 7 / 10 : damage));
         player.Invulnerable = 1;
         context.Sound("hurt", player.Map, player.X, player.Y);
         context.Effect("hit", player.Map, player.X, player.Y - 0.7f);
@@ -183,15 +227,19 @@ internal sealed class Combat(IMovement movement, ISkills skills) : ICombat
             player.Activity = PlayerActivity.Downed;
             player.ActivitySeconds = 25;
             player.Moving = false;
+            player.Mounted = false;
             player.Conversation = null;
             context.Toast(null, $"{player.Name} is down! Reach them to help them up.");
         }
     }
 
-    private void Defeat(ISimContext context, PlayerState player, EnemyState enemy)
+    private void Defeat(ISimContext context, PlayerState? player, EnemyState enemy)
     {
         context.State.Enemies.Remove(enemy);
-        skills.Practice(context, player, SkillKind.Combat, Math.Max(2, context.Catalog.Enemies[enemy.Kind].Health / 5));
+        if (player is not null)
+        {
+            skills.Practice(context, player, SkillKind.Combat, Math.Max(2, context.Catalog.Enemies[enemy.Kind].Health / 5));
+        }
 
         foreach (RequestState bounty in context.State.World.Requests.Where(request => request.Enemy == enemy.Kind && request.Progress < request.Count))
         {
@@ -218,6 +266,10 @@ internal sealed class Combat(IMovement movement, ISkills skills) : ICombat
         {
             context.State.World.Count("golem_day", context.State.World.Day - context.State.World.Total("golem_day"));
             context.Announce("The Ruin Golem has fallen!");
+        }
+        else if (enemy.Kind == "wyrm")
+        {
+            context.Announce("A cave wyrm has fallen!");
         }
     }
 }

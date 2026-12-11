@@ -201,11 +201,19 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
                 break;
             case "coop":
                 Raise(context, map, new BuildingState { Id = "coop", Sprite = "coop", X = 51, Y = 39, Width = 4, Height = 3 });
-                ClearYard(context, map);
+                Sweep(context, map, 50, 42, 13, 5);
                 break;
             case "barn":
                 Raise(context, map, new BuildingState { Id = "barn", Sprite = "barn", X = 56, Y = 39, Width = 5, Height = 3 });
-                ClearYard(context, map);
+                Sweep(context, map, 50, 42, 13, 5);
+                break;
+            case "greenhouse":
+                Raise(context, map, new BuildingState { Id = "greenhouse", Sprite = "greenhouse", X = 2, Y = 28, Width = 5, Height = 3 });
+                Sweep(context, map, 1, 28, 8, 5);
+                break;
+            case "stable":
+                Raise(context, map, new BuildingState { Id = "stable", Sprite = "stable", X = 2, Y = 36, Width = 4, Height = 3 });
+                Sweep(context, map, 1, 35, 8, 6);
                 break;
             case "tavern":
                 Raise(context, map, new BuildingState { Id = "tavern", Sprite = "tavern", X = 41, Y = 29, Width = 7, Height = 4 });
@@ -298,9 +306,10 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
         return goals;
     }
 
-    private void ClearYard(ISimContext context, MapState map)
+    // Clears the wild growth from a yard or a way in, leaving whatever the players put there.
+    private void Sweep(ISimContext context, MapState map, int left, int top, int width, int height)
     {
-        foreach (Cell cell in from y in Enumerable.Range(42, 5) from x in Enumerable.Range(50, 13) select new Cell(x, y))
+        foreach (Cell cell in from y in Enumerable.Range(top, height) from x in Enumerable.Range(left, width) select new Cell(x, y))
         {
             if (map.ObjectAt(cell) is { Kind: ObjectKind.Tree or ObjectKind.Stump or ObjectKind.Rock or ObjectKind.Weed or ObjectKind.Bush or ObjectKind.Sapling or ObjectKind.Forage or ObjectKind.DigSpot })
             {

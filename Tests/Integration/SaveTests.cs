@@ -124,14 +124,17 @@ internal sealed class SaveTests(Node testScene) : TestClass(testScene)
     public void SettingsAreRemembered()
     {
         SettingsStore settings = new(json, folder.Data);
-        settings.Load().ShouldBe(new Settings());
-        Settings chosen = new() { Name = "Bo", Open = false, Music = false, Address = "10.0.0.2", Ai = new AiSettings { Provider = AiProvider.Local } };
+        Settings first = settings.Load();
+        first.Key.ShouldNotBeEmpty();
+        (first with { Key = "" }).ShouldBe(new Settings());
+        settings.Load().Key.ShouldBe(first.Key);
+        Settings chosen = new() { Key = "mine", Name = "Bo", Open = false, Music = false, Address = "10.0.0.2", Ai = new AiSettings { Provider = AiProvider.Local } };
 
         settings.Save(chosen);
         settings.Load().ShouldBe(chosen);
 
         File.WriteAllText(Path.Combine(folder.Root, "settings.json"), "nonsense");
-        settings.Load().ShouldBe(new Settings());
+        (settings.Load() with { Key = "" }).ShouldBe(new Settings());
     }
 
     /// <summary>The fingerprint of a character ignores mere movement.</summary>

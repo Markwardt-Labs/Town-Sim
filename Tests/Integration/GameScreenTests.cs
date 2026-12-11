@@ -400,7 +400,7 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         SaveStore saves = new(world.Services.Json, folder.Data);
         IStoryDirector director = new IStoryDirector.Factory(world.Services.Scripted, world.Services.Social, world.Services.Director,
             new IAiStoryteller.Factory(new FakePrompter(), world.Services.Director, world.Services.Digest)).Create(new AiSettings { Provider = AiProvider.Off }, folder.Root);
-        HostSession host = new(world.Simulation, director, null, world.Services.Wire, world.Services.Json, saves, "screen", "Ada");
+        HostSession host = new(world.Simulation, director, null, world.Services.Wire, world.Services.Json, saves, "screen", "Ada", "ada-key");
         GameScreen hosted = new(screens, host, true);
         TestScene.AddChild(hosted);
         await TestScene.Frames(10);

@@ -31,7 +31,7 @@ internal sealed class Orchard(ISkills skills) : IOrchard
     public void Plant(ISimContext context, PlayerState player, MapState map, Cell target, string sapling)
     {
         if (map.Id != "settlement" || map.GroundAt(target) is not (Ground.Grass or Ground.Dirt) || map.ObjectAt(target) is not null || map.SoilAt(target) is not null || map.BuildingAt(target) is not null
-            || context.Active.Any(other => other.Map == map.Id && (int)other.X == target.X && (int)other.Y == target.Y))
+            || context.Active.Any(other => other.Map == map.Id && other.Stands(target)))
         {
             return;
         }

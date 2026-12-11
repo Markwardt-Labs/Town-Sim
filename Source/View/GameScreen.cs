@@ -97,7 +97,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         world.Refresh(state, session.PlayerId, session.MapRevision, seconds);
         bool busy = menu.IsOpen || self.Conversation is not null || fishing.IsPlaying;
         (Cell Cell, string Prompt) nearby = Pick(state, self, map);
-        world.Highlight(!busy && self.Held is { } held && (held == "fertilizer" || services.Catalog.Items[held].Kind is ItemKind.Tool or ItemKind.Seed or ItemKind.Placeable or ItemKind.Sapling) ? Ahead(self) : null);
+        world.Highlight(!busy && self.Held is { } held && (held is "fertilizer" or "bomb" || services.Catalog.Items[held].Kind is ItemKind.Tool or ItemKind.Seed or ItemKind.Placeable or ItemKind.Sapling) ? Ahead(self) : null);
         hud.Refresh(state, self, busy ? "" : nearby.Prompt);
         dialogue.Refresh(state, self);
         menu.Refresh(state, self, session.Status);
@@ -195,7 +195,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             return;
         }
 
-        foreach ((string action, MenuPage page) in (ReadOnlySpan<(string, MenuPage)>)[("inventory", MenuPage.Pack), ("crafting", MenuPage.Craft), ("build_menu", MenuPage.Build), ("journal", MenuPage.Journal), ("map", MenuPage.Map)])
+        foreach ((string action, MenuPage page) in (ReadOnlySpan<(string, MenuPage)>)[("inventory", MenuPage.Pack), ("crafting", MenuPage.Craft), ("build_menu", MenuPage.Build), ("journal", MenuPage.Journal), ("calendar", MenuPage.Calendar), ("map", MenuPage.Map)])
         {
             if (@event.IsActionPressed(action))
             {
@@ -218,7 +218,12 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             return;
         }
 
-        if (@event.IsActionPressed("chat"))
+        if (@event.IsActionPressed("mount"))
+        {
+            session.Send(new PlayerCommand { Kind = CommandKind.Mount });
+            GetViewport().SetInputAsHandled();
+        }
+        else if (@event.IsActionPressed("chat"))
         {
             hud.OpenChat();
             GetViewport().SetInputAsHandled();
@@ -363,7 +368,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         ItemInfo? held = self.Held is { } item ? services.Catalog.Items[item] : null;
         WorldFacts world = state.World;
 
-        if (world.DayOfSeason == 14 && world.Festival.Length > 0 && state.Minutes >= 1020 && !world.Attended.Contains(self.Id))
+        if (world.DayOfSeason == 14 && world.Festival.Length > 0 && state.Minutes >= 1020 && !world.Attended.Contains(self.Id) && !(self.Key is { } key && world.Attended.Contains(key)))
         {
             if (world.Season == Season.Spring && state.Minutes >= 1080 && held is not { IsGift: true } && self.Relationships.GetValueOrDefault(villager)?.Hearts >= 4)
             {
@@ -394,7 +399,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
 
         if (map.BuildingAt(cell) is { } building && cell.Y == building.Y + building.Height - 1 && MathF.Abs(cell.X - building.Door.X) < 1)
         {
-            return building.Id == "home" || building.Id.StartsWith("house_", StringComparison.Ordinal) ? "Enter" : building.Id == "tavern" && state.Villagers["juniper"].Arrived ? "Visit the tavern" : building.Id is "coop" or "barn" ? "Hay store" : "";
+            return building.Id == "home" || building.Id.StartsWith("house_", StringComparison.Ordinal) ? "Enter" : building.Id == "greenhouse" ? "Enter" : building.Id == "tavern" && state.Villagers["juniper"].Arrived ? "Visit the tavern" : building.Id is "coop" or "barn" ? "Hay store" : "";
         }
 
         return map.ObjectAt(cell) switch

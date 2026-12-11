@@ -8,7 +8,7 @@ A map is a grid of ground bytes with sparse dictionaries of objects and tilled s
 
 ## Generation
 
-The settlement, forest, river, ruins and coast are made once, from the world seed, when a world is founded, and persist. The settlement reserves the farm plot, the paths, every house plot and the ground for projects, including the animal yard below the coop and barn, from scattered growth, so later buildings have room. House doors are fixed per owner; a home's footprint is derived from its door and tier.
+The settlement, forest, river, ruins and coast are made once, from the world seed, when a world is founded, and persist. The settlement reserves the farm plot, the paths, every house plot and the ground for projects, including the animal yard below the coop and barn, from scattered growth, so later buildings have room. The greenhouse and stable plots are not kept clear this way: building them sweeps away the wild growth, and none sprouts there afterwards. House doors are fixed per owner; a home's footprint is derived from its door and tier.
 
 ## Obstacles
 
@@ -20,7 +20,7 @@ Each gated way (out of the settlement, and from the river to the coast) is two w
 
 ## Walking
 
-Positions are in tiles, at the character's feet, and collision tests a small box there, one axis at a time, so characters slide along walls. A character already overlapping something blocked (a sapling that grew, a thing placed) may walk out of it.
+Positions are in tiles, at the character's feet, and collision tests a small box there, one axis at a time, so characters slide along walls. A character already overlapping something blocked (a sapling that grew, a thing placed) is set down on the nearest open tile when next moved; letting them walk out would let them pass through whatever stands around.
 
 ## Villager paths
 

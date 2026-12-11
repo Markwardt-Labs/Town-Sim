@@ -81,8 +81,14 @@ internal sealed class PlayerState
     /// <summary>Gets or sets the minute of the day the meal's effect ends.</summary>
     public float BuffUntil { get; set; }
 
-    /// <summary>Gets or sets what proves a joining machine owns this character, or null while unclaimed.</summary>
+    /// <summary>Gets or sets the hash of the secret of the machine that plays this character, or null if unclaimed.</summary>
     public string? Key { get; set; }
+
+    /// <summary>Gets or sets the ring worn.</summary>
+    public string? Ring { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether they are on horseback.</summary>
+    public bool Mounted { get; set; }
 
     /// <summary>Gets the item in the held slot, or null.</summary>
     [JsonIgnore]
@@ -108,7 +114,13 @@ internal sealed class PlayerState
     /// <param name="minutes">The minute of the day.</param>
     /// <returns>Tiles a second.</returns>
     public float Speed(float minutes)
-        => (Energy <= 0 ? 2.6f : 5f) + (ActiveBuff(minutes) == BuffKind.Speed ? 1.5f : 0);
+        => (Mounted ? 8f : Energy <= 0 ? 2.6f : 5f) + (ActiveBuff(minutes) == BuffKind.Speed ? 1.5f : 0) + (Ring == "emerald_ring" ? 0.8f : 0);
+
+    /// <summary>Tells whether any of their feet are on a tile, so that nothing solid may be put there.</summary>
+    /// <param name="cell">The tile.</param>
+    /// <returns>Whether they are on it.</returns>
+    public bool Stands(Cell cell)
+        => cell.X >= (int)MathF.Floor(X - 0.3f) && cell.X <= (int)MathF.Floor(X + 0.3f) && cell.Y >= (int)MathF.Floor(Y - 0.3f) && cell.Y <= (int)MathF.Floor(Y + 0.15f);
 
     /// <summary>Gets what a villager thinks of them, starting a new relationship at first sight.</summary>
     /// <param name="villager">The villager.</param>

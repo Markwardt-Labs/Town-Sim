@@ -97,7 +97,7 @@ internal sealed partial class Main : Node
 
         if (Value("--join") is { } address)
         {
-            Begin(Launcher.Join(address, settings.Name), settings);
+            Begin(Launcher.Join(address, settings), settings);
         }
         else if (Value("--continue") is { } save)
         {
@@ -124,7 +124,7 @@ internal sealed partial class Main : Node
         menu.Joining = chosen =>
         {
             Preferences.Save(chosen);
-            Begin(Launcher.Join(chosen.Address, chosen.Name), chosen);
+            Begin(Launcher.Join(chosen.Address, chosen), chosen);
         };
         Show(menu);
     }

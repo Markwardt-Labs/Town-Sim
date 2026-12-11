@@ -54,6 +54,9 @@ internal sealed class WorldFacts
     /// <summary>Gets or sets the gems and artifacts given to the collection.</summary>
     public HashSet<string> Collection { get; set; } = [];
 
+    /// <summary>Gets or sets the achievements reached.</summary>
+    public HashSet<string> Achievements { get; set; } = [];
+
     /// <summary>Gets or sets who has taken part in today's festival.</summary>
     public HashSet<string> Attended { get; set; } = [];
 

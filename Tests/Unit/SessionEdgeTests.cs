@@ -13,7 +13,7 @@ internal sealed class SessionEdgeTests(Node testScene) : TestClass(testScene)
         game.Simulation.Leave("ada");
         FakeDirector director = new();
         Mock<ISaveStore> saves = new Mock<ISaveStore>();
-        HostSession host = new(game.Simulation, director, null, services.Wire, services.Json, saves.Object, "alone", "Ada");
+        HostSession host = new(game.Simulation, director, null, services.Wire, services.Json, saves.Object, "alone", "Ada", "ada-key");
 
         host.Update(0.1f);
         host.Status.ShouldStartWith("Playing alone.");
@@ -34,7 +34,7 @@ internal sealed class SessionEdgeTests(Node testScene) : TestClass(testScene)
     public async Task AClientGivesUpOnASilentHost()
     {
         FakeTransport silent = new();
-        ClientSession client = new(silent, services.Wire, services.Movement, "Bo");
+        ClientSession client = new(silent, services.Wire, services.Movement, "Bo", "bo-key");
         client.Update(10).ShouldBeEmpty();
         client.Failure.ShouldBeNull();
         client.Status.ShouldBe("Connecting to the host...");
@@ -47,14 +47,14 @@ internal sealed class SessionEdgeTests(Node testScene) : TestClass(testScene)
 
         FakeTransport lost = new();
         lost.Pending.Add(new TransportEvent(TransportEventKind.Disconnected, 1, []));
-        ClientSession refused = new(lost, services.Wire, services.Movement, "Bo");
+        ClientSession refused = new(lost, services.Wire, services.Movement, "Bo", "bo-key");
         refused.Update(0.1f);
         refused.Failure.ShouldBe("Could not reach the host.");
 
         FakeTransport rejecting = new();
         rejecting.Pending.Add(new TransportEvent(TransportEventKind.Data, 1, services.Wire.Pack(new NetMessage { Rejected = "no" })));
         rejecting.Pending.Add(new TransportEvent(TransportEventKind.Data, 1, services.Wire.Pack(new NetMessage { World = new WorldFacts() })));
-        ClientSession turnedAway = new(rejecting, services.Wire, services.Movement, "Bo");
+        ClientSession turnedAway = new(rejecting, services.Wire, services.Movement, "Bo", "bo-key");
         turnedAway.Update(0.1f);
         turnedAway.Failure.ShouldBe("no");
     }
@@ -105,16 +105,16 @@ internal sealed class SessionEdgeTests(Node testScene) : TestClass(testScene)
 
         foreach (string address in (string[])["", "  ", "host:port", "a:1:2", ":5"])
         {
-            (IGameSession? none, string why) = launcher.Join(address, "Bo");
+            (IGameSession? none, string why) = launcher.Join(address, new Settings { Name = "Bo" });
             none.ShouldBeNull(address);
             why.ShouldBe("Enter an address such as 192.168.1.20");
         }
 
-        launcher.Join("elsewhere", "Bo").Problem.ShouldBe("That address cannot be reached.");
+        launcher.Join("elsewhere", new Settings { Name = "Bo" }).Problem.ShouldBe("That address cannot be reached.");
 
         foreach (string address in (string[])[" host ", "host:99"])
         {
-            (IGameSession? session, string problem) = launcher.Join(address, "Bo");
+            (IGameSession? session, string problem) = launcher.Join(address, new Settings { Name = "Bo" });
             problem.ShouldBeEmpty();
             await session.ShouldBeOfType<ClientSession>().DisposeAsync();
         }

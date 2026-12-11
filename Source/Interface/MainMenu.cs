@@ -32,7 +32,7 @@ internal sealed partial class MainMenu(ScreenServices services, IReadOnlyList<st
         AddChild(center);
         PanelContainer panel = ui.Panel();
         center.AddChild(panel);
-        VBoxContainer column = ui.Column(4);
+        VBoxContainer column = ui.Column(3);
         column.CustomMinimumSize = new Vector2(360, 0);
         panel.AddChild(column);
 
@@ -62,8 +62,6 @@ internal sealed partial class MainMenu(ScreenServices services, IReadOnlyList<st
             hosting.AddChild(ui.Button("Continue " + save, () => Hosting?.Invoke(save, Chosen())));
         }
 
-        open = Toggle("Let friends join", settings.Open);
-        hosting.AddChild(open);
 
         VBoxContainer joining = ui.Column();
         joining.SizeFlagsHorizontal = SizeFlags.ExpandFill;
@@ -72,8 +70,12 @@ internal sealed partial class MainMenu(ScreenServices services, IReadOnlyList<st
         address = Field(settings.Address, 64);
         joining.AddChild(address);
         joining.AddChild(ui.Button("Join", () => Joining?.Invoke(Chosen())));
+        HBoxContainer toggles = ui.Row(6);
+        joining.AddChild(toggles);
+        open = Toggle("Let friends join", settings.Open);
+        toggles.AddChild(open);
         music = Toggle("Music", settings.Music);
-        joining.AddChild(music);
+        toggles.AddChild(music);
 
         Button storyteller = null!;
         storyteller = ui.Button("", () =>
@@ -81,7 +83,11 @@ internal sealed partial class MainMenu(ScreenServices services, IReadOnlyList<st
             provider = (AiProvider)(((int)provider + 1) % Enum.GetValues<AiProvider>().Length);
             Describe(storyteller);
         });
-        column.AddChild(storyteller);
+        storyteller.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        HBoxContainer bottom = ui.Row();
+        column.AddChild(bottom);
+        bottom.AddChild(storyteller);
+        bottom.AddChild(ui.Button("Quit", () => GetTree().Root.PropagateNotification((int)NotificationWMCloseRequest)));
         local = ui.Row();
         column.AddChild(local);
         local.AddChild(ui.Text("Model", 7));
@@ -98,11 +104,42 @@ internal sealed partial class MainMenu(ScreenServices services, IReadOnlyList<st
         if (problem.Length > 0)
         {
             Label error = ui.Text(problem, 7, new Color(1, 0.55f, 0.45f));
+            // A long error is cut short rather than push the rest off the screen.
             error.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            error.MaxLinesVisible = 2;
+            error.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+            error.TooltipText = problem;
             column.AddChild(error);
         }
+    }
 
-        column.AddChild(ui.Button("Quit", () => GetTree().Root.PropagateNotification((int)NotificationWMCloseRequest)));
+    /// <inheritdoc />
+    public override void _Input(InputEvent @event)
+    {
+        // As in the game's menus, buttons take focus only while a gamepad is in use.
+        if (@event is InputEventJoypadButton or InputEventJoypadMotion { AxisValue: > 0.5f or < -0.5f })
+        {
+            bool first = services.Ui.Focused(this) < 0;
+            services.Ui.Navigate(this, true);
+
+            if (!first && @event is InputEventJoypadButton { Pressed: true, ButtonIndex: JoyButton.A } && GetViewport().GuiGetFocusOwner() is BaseButton focused)
+            {
+                if (focused.ToggleMode)
+                {
+                    focused.ButtonPressed = !focused.ButtonPressed;
+                }
+                else
+                {
+                    focused.EmitSignal(BaseButton.SignalName.Pressed);
+                }
+
+                GetViewport().SetInputAsHandled();
+            }
+        }
+        else if (@event is InputEventMouseButton)
+        {
+            services.Ui.Navigate(this, false);
+        }
     }
 
     private Settings Chosen()

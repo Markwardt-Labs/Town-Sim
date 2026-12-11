@@ -51,6 +51,7 @@ internal sealed class Social : ISocial
             Befriend(player, villager, context.State.World.Festival.Length > 0 ? 50 : 20);
         }
 
+        Present(context, player, villager);
         player.Conversation = new Conversation { Villager = villager };
         Ask(context, player, "", null);
     }
@@ -115,14 +116,18 @@ internal sealed class Social : ISocial
             return true;
         }
 
-        if (bond.GiftedToday || bond.GiftsThisWeek >= 2)
+        // A birthday gift counts three times over and does not use up the week's two.
+        bool birthday = info.BornOn(context.State.World);
+
+        if (bond.GiftedToday || (!birthday && bond.GiftsThisWeek >= 2))
         {
             return false;
         }
 
         bond.GiftedToday = true;
-        bond.GiftsThisWeek++;
-        Befriend(player, villager, info.Loved.Contains(item) ? 80 : info.Liked.Contains(item) ? 45 : info.Disliked.Contains(item) ? -30 : 20);
+        bond.GiftsThisWeek += birthday ? 0 : 1;
+        int worth = info.Loved.Contains(item) ? 80 : info.Liked.Contains(item) ? 45 : info.Disliked.Contains(item) ? -30 : 20;
+        Befriend(player, villager, birthday ? worth * 3 : worth);
         Hand(context, player, state, item);
         return true;
     }
@@ -170,6 +175,32 @@ internal sealed class Social : ISocial
     {
         Relationship bond = player.Relationship(villager);
         bond.Points = Math.Clamp(bond.Points + points, 0, 2500);
+    }
+
+    // At three, six and nine hearts a friend has something put by, handed over the next time they talk.
+    private void Present(ISimContext context, PlayerState player, string villager)
+    {
+        Relationship bond = player.Relationship(villager);
+        VillagerInfo info = context.Catalog.Villager(villager)!;
+
+        if (bond.Rewarded >= info.Presents.Count || bond.Hearts < (bond.Rewarded + 1) * 3)
+        {
+            return;
+        }
+
+        Present present = info.Presents[bond.Rewarded];
+        ItemInfo item = context.Catalog.Items[present.Item];
+
+        if (!player.Inventory.HasRoom(item))
+        {
+            context.Toast(player.Id, $"{info.Name} has something for you, once your pack has room.");
+            return;
+        }
+
+        bond.Rewarded++;
+        context.Give(player, present.Item, present.Count);
+        context.Toast(player.Id, $"{info.Name} gave you {item.Name} x{present.Count}.");
+        context.Sound("gift", player.Map, player.X, player.Y);
     }
 
     private void Hand(ISimContext context, PlayerState player, VillagerState state, string item)

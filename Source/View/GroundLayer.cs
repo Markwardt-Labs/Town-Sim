@@ -46,6 +46,9 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
             _ => Colors.White,
         };
 
+        // Past the tenth floor the rock itself changes.
+        bool deep = map.Id.StartsWith("mine", StringComparison.Ordinal) && int.Parse(map.Id[4..]) > 10;
+
         for (int y = 0; y < map.Height; y++)
         {
             for (int x = 0; x < map.Width; x++)
@@ -65,8 +68,8 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
                     Ground.Floor => "wood_floor",
                     Ground.Rug => "rug",
                     Ground.Wall => "wall",
-                    Ground.Cave => "cave_floor" + (hash < 15 ? 1 : 0),
-                    Ground.CaveWall => "cave_wall",
+                    Ground.Cave => (deep ? "deep_floor" : "cave_floor") + (hash < 15 ? 1 : 0),
+                    Ground.CaveWall => deep ? "deep_wall" : "cave_wall",
                     Ground.Bridge => "bridge",
                     _ => "",
                 };

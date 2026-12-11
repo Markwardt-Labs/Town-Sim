@@ -69,8 +69,8 @@ internal sealed class MainTests(Node testScene) : TestClass(testScene)
         preferences.Setup(store => store.Load()).Returns(new Settings());
         saves.Setup(store => store.List()).Returns(["old"]);
         FakeSession joined = new();
-        launcher.Setup(starter => starter.Join("host", The<string>.IsAnyValue)).Returns((joined, ""));
-        launcher.Setup(starter => starter.Join("127.0.0.1", The<string>.IsAnyValue)).Returns((null, "No answer."));
+        launcher.Setup(starter => starter.Join("host", The<Settings>.IsAnyValue)).Returns((joined, ""));
+        launcher.Setup(starter => starter.Join("127.0.0.1", The<Settings>.IsAnyValue)).Returns((null, "No answer."));
         launcher.Setup(starter => starter.Host(The<string>.IsAnyValue, The<bool>.IsAnyValue, The<Settings>.IsAnyValue)).Returns((null, "Port in use."));
         launcher.Setup(starter => starter.FreshName()).Returns("fresh");
         Main main = new()

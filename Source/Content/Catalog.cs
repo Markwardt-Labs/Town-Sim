@@ -39,6 +39,9 @@ internal interface ICatalog
     /// <summary>Gets the gems and artifacts that make up the collection.</summary>
     IReadOnlyList<string> Collectibles { get; }
 
+    /// <summary>Gets the achievements.</summary>
+    IReadOnlyList<AchievementInfo> Achievements { get; }
+
     /// <summary>Finds a villager.</summary>
     /// <param name="id">The identifier.</param>
     /// <returns>The villager, or null.</returns>
@@ -259,8 +262,9 @@ internal sealed class Catalog : ICatalog
             new() { Machine = "mayo_maker", Input = "duck_egg", Output = "duck_mayonnaise", Days = 1 },
             new() { Machine = "loom", Input = "wool", Output = "cloth", Days = 1 },
             new() { Machine = "bee_house", Output = "honey", Days = 3 },
+            new() { Machine = "tapper", Output = "maple_syrup", Days = 4 },
+            new() { Machine = "kiln", Input = "wood", InputCount = 10, Output = "coal", Days = 1 },
         ]);
-        Machines = machines;
 
         Animals = new AnimalInfo[]
         {
@@ -271,6 +275,81 @@ internal sealed class Catalog : ICatalog
         }.ToDictionary(animal => animal.Id);
         Add("lantern_pendant", "Lantern Pendant", ItemKind.Special, 500);
         Add("bait", "Bait", ItemKind.Special, 1, supply: true);
+        Add("crab_pot", "Crab Pot", ItemKind.Placeable, 60);
+        Add("seed_maker", "Seed Maker", ItemKind.Placeable, 60);
+        Add("kiln", "Charcoal Kiln", ItemKind.Placeable, 50);
+        Add("fish_smoker", "Fish Smoker", ItemKind.Placeable, 70);
+        Add("tapper", "Tapper", ItemKind.Placeable, 40);
+        Add("flower_bed", "Flower Bed", ItemKind.Placeable, 15);
+        Add("hay_bale", "Hay Bale", ItemKind.Placeable, 8);
+        Add("gnome", "Garden Gnome", ItemKind.Placeable, 40);
+        Add("lamp_post", "Lamp Post", ItemKind.Placeable, 60);
+        Add("bird_bath", "Bird Bath", ItemKind.Placeable, 30);
+        Add("signpost", "Signpost", ItemKind.Placeable, 5);
+        Add("bomb", "Bomb", ItemKind.Special, 25, supply: true);
+
+        Add("ruby_ring", "Ruby Ring", ItemKind.Ring, 420);
+        Add("topaz_ring", "Topaz Ring", ItemKind.Ring, 220);
+        Add("amethyst_ring", "Amethyst Ring", ItemKind.Ring, 220);
+        Add("emerald_ring", "Emerald Ring", ItemKind.Ring, 360);
+        Add("diamond_ring", "Diamond Ring", ItemKind.Ring, 950);
+
+        Add("ember_shard", "Ember Shard", ItemKind.Resource, 90);
+        Add("wyrm_scale", "Wyrm Scale", ItemKind.Resource, 900);
+        Add("maple_syrup", "Maple Syrup", ItemKind.Artisan, 110, 20, 8);
+        Add("crayfish", "Crayfish", ItemKind.Forage, 30, 15, 6);
+        Add("mussel", "Mussel", ItemKind.Forage, 25, 10, 5);
+        Add("snail", "Pond Snail", ItemKind.Forage, 20, 10, 5);
+        Add("oyster", "Oyster", ItemKind.Forage, 45, 15, 8);
+        Add("lobster", "Lobster", ItemKind.Forage, 110, 20, 10);
+
+        Add("lobster_dinner", "Lobster Dinner", ItemKind.Food, 280, 160, 70, BuffKind.Might);
+        Add("mussel_soup", "Mussel Soup", ItemKind.Food, 200, 110, 50, BuffKind.Angler);
+        Add("oyster_stew", "Oyster Stew", ItemKind.Food, 200, 120, 55, BuffKind.Miner);
+        Add("maple_candy", "Maple Candy", ItemKind.Food, 160, 70, 25, BuffKind.Speed);
+
+        Fish =
+        [
+            new() { Id = "sunfish", Waters = ["settlement", "river"], Seasons = [Season.Spring, Season.Summer], Difficulty = 20, Weight = 20 },
+            new() { Id = "carp", Waters = ["settlement", "river", "forest"], Seasons = all, Difficulty = 25, Weight = 20 },
+            new() { Id = "trout", Waters = ["river", "forest"], Seasons = [Season.Summer], Difficulty = 40 },
+            new() { Id = "salmon", Waters = ["river"], Seasons = fall, Difficulty = 50 },
+            new() { Id = "catfish", Waters = ["river", "forest"], Seasons = warm, Difficulty = 70, Weight = 5 },
+            new() { Id = "bass", Waters = ["river"], Seasons = warm, Difficulty = 45 },
+            new() { Id = "eel", Waters = ["river", "ruins"], Seasons = [Season.Spring, Season.Fall], Difficulty = 60, Weight = 6 },
+            new() { Id = "icefish", Waters = ["settlement", "river", "forest"], Seasons = [Season.Winter], Difficulty = 45 },
+            new() { Id = "cave_fish", Waters = ["mine"], Seasons = all, Difficulty = 65 },
+            new() { Id = "legend_fish", Waters = ["ruins"], Seasons = all, Difficulty = 90, Weight = 2 },
+            new() { Id = "pike", Waters = ["river", "forest"], Seasons = [Season.Fall, Season.Winter], Difficulty = 60, Weight = 7 },
+            new() { Id = "perch", Waters = ["settlement", "forest"], Seasons = all, Difficulty = 30, Weight = 12 },
+            new() { Id = "glowfish", Waters = ["mine"], Seasons = all, Difficulty = 75, Weight = 5 },
+            new() { Id = "sardine", Waters = ["coast"], Seasons = all, Difficulty = 30, Weight = 20 },
+            new() { Id = "mackerel", Waters = ["coast"], Seasons = [Season.Summer, Season.Fall, Season.Winter], Difficulty = 40, Weight = 14 },
+            new() { Id = "tuna", Waters = ["coast"], Seasons = [Season.Summer, Season.Winter], Difficulty = 70, Weight = 7 },
+            new() { Id = "pufferfish", Waters = ["coast"], Seasons = summer, Difficulty = 80, Weight = 4 },
+            new() { Id = "octopus", Waters = ["coast"], Seasons = [Season.Fall, Season.Winter], Difficulty = 80, Weight = 4 },
+            new() { Id = "snapper", Waters = ["coast"], Seasons = [Season.Spring, Season.Summer, Season.Fall], Difficulty = 50, Weight = 10 },
+            new() { Id = "old_boot", Waters = ["settlement", "river", "forest", "ruins", "mine", "coast"], Seasons = all, Difficulty = 5, Weight = 3 },
+        ];
+
+        foreach (FishInfo fish in Fish.Where(fish => fish.Id != "old_boot"))
+        {
+            ItemInfo source = items.First(item => item.Id == fish.Id);
+            Add("smoked_" + fish.Id, "Smoked " + source.Name, ItemKind.Artisan, source.Price * 2, source.Energy + 20, source.Health + 10);
+            machines.Add(new MachineRecipe { Machine = "fish_smoker", Input = fish.Id, Output = "smoked_" + fish.Id, Days = 1 });
+        }
+
+        foreach (CropInfo crop in Crops.Values)
+        {
+            machines.Add(new MachineRecipe { Machine = "seed_maker", Input = crop.Id, Output = crop.Id + "_seeds", Count = 2, Days = 1 });
+        }
+
+        foreach ((string shellfish, int weight) in (ReadOnlySpan<(string, int)>)[("crayfish", 6), ("mussel", 6), ("snail", 4), ("oyster", 3), ("lobster", 1)])
+        {
+            machines.Add(new MachineRecipe { Machine = "crab_pot", Input = "bait", Output = shellfish, Weight = weight, Days = 1 });
+        }
+
+        Machines = machines;
         Items = items.ToDictionary(item => item.Id);
 
         Recipes =
@@ -315,30 +394,27 @@ internal sealed class Catalog : ICatalog
             new() { Output = "cheese_press", NeedsWorkbench = true, Ingredients = Cost(("wood", 35), ("stone", 10), ("copper_bar", 2)), Teacher = "tamsin" },
             new() { Output = "loom", NeedsWorkbench = true, Ingredients = Cost(("wood", 40), ("fiber", 30), ("iron_bar", 1)), Teacher = "tamsin" },
             new() { Output = "bee_house", NeedsWorkbench = true, Ingredients = Cost(("wood", 30), ("sap", 8), ("iron_bar", 1)), Teacher = "tamsin" },
-        ];
-
-        Fish =
-        [
-            new() { Id = "sunfish", Waters = ["settlement", "river"], Seasons = [Season.Spring, Season.Summer], Difficulty = 20, Weight = 20 },
-            new() { Id = "carp", Waters = ["settlement", "river", "forest"], Seasons = all, Difficulty = 25, Weight = 20 },
-            new() { Id = "trout", Waters = ["river", "forest"], Seasons = [Season.Summer], Difficulty = 40 },
-            new() { Id = "salmon", Waters = ["river"], Seasons = fall, Difficulty = 50 },
-            new() { Id = "catfish", Waters = ["river", "forest"], Seasons = warm, Difficulty = 70, Weight = 5 },
-            new() { Id = "bass", Waters = ["river"], Seasons = warm, Difficulty = 45 },
-            new() { Id = "eel", Waters = ["river", "ruins"], Seasons = [Season.Spring, Season.Fall], Difficulty = 60, Weight = 6 },
-            new() { Id = "icefish", Waters = ["settlement", "river", "forest"], Seasons = [Season.Winter], Difficulty = 45 },
-            new() { Id = "cave_fish", Waters = ["mine"], Seasons = all, Difficulty = 65 },
-            new() { Id = "legend_fish", Waters = ["ruins"], Seasons = all, Difficulty = 90, Weight = 2 },
-            new() { Id = "pike", Waters = ["river", "forest"], Seasons = [Season.Fall, Season.Winter], Difficulty = 60, Weight = 7 },
-            new() { Id = "perch", Waters = ["settlement", "forest"], Seasons = all, Difficulty = 30, Weight = 12 },
-            new() { Id = "glowfish", Waters = ["mine"], Seasons = all, Difficulty = 75, Weight = 5 },
-            new() { Id = "sardine", Waters = ["coast"], Seasons = all, Difficulty = 30, Weight = 20 },
-            new() { Id = "mackerel", Waters = ["coast"], Seasons = [Season.Summer, Season.Fall, Season.Winter], Difficulty = 40, Weight = 14 },
-            new() { Id = "tuna", Waters = ["coast"], Seasons = [Season.Summer, Season.Winter], Difficulty = 70, Weight = 7 },
-            new() { Id = "pufferfish", Waters = ["coast"], Seasons = summer, Difficulty = 80, Weight = 4 },
-            new() { Id = "octopus", Waters = ["coast"], Seasons = [Season.Fall, Season.Winter], Difficulty = 80, Weight = 4 },
-            new() { Id = "snapper", Waters = ["coast"], Seasons = [Season.Spring, Season.Summer, Season.Fall], Difficulty = 50, Weight = 10 },
-            new() { Id = "old_boot", Waters = ["settlement", "river", "forest", "ruins", "mine", "coast"], Seasons = all, Difficulty = 5, Weight = 3 },
+            new() { Output = "seed_maker", NeedsWorkbench = true, Ingredients = Cost(("wood", 25), ("iron_bar", 1), ("coal", 2)), Teacher = "tamsin" },
+            new() { Output = "kiln", NeedsWorkbench = true, Ingredients = Cost(("stone", 40), ("copper_bar", 1)), Teacher = "tamsin" },
+            new() { Output = "tapper", NeedsWorkbench = true, Ingredients = Cost(("wood", 20), ("copper_bar", 2)), Teacher = "tamsin" },
+            new() { Output = "fish_smoker", NeedsWorkbench = true, Ingredients = Cost(("wood", 20), ("stone", 20), ("iron_bar", 1)), Teacher = "finn" },
+            new() { Output = "crab_pot", NeedsWorkbench = true, Ingredients = Cost(("wood", 25), ("copper_bar", 1)), Teacher = "finn" },
+            new() { Output = "bomb", Count = 3, Ingredients = Cost(("coal", 2), ("copper_ore", 3), ("sap", 1)), Teacher = "bram" },
+            new() { Output = "ruby_ring", NeedsWorkbench = true, Ingredients = Cost(("ruby", 1), ("iron_bar", 1)), Teacher = "bram" },
+            new() { Output = "topaz_ring", NeedsWorkbench = true, Ingredients = Cost(("topaz", 1), ("copper_bar", 1)), Teacher = "bram" },
+            new() { Output = "amethyst_ring", NeedsWorkbench = true, Ingredients = Cost(("amethyst", 1), ("copper_bar", 1)), Teacher = "bram" },
+            new() { Output = "emerald_ring", NeedsWorkbench = true, Ingredients = Cost(("emerald", 1), ("iron_bar", 1)), Teacher = "bram" },
+            new() { Output = "diamond_ring", NeedsWorkbench = true, Ingredients = Cost(("diamond", 1), ("gold_bar", 1)), Teacher = "bram" },
+            new() { Output = "signpost", NeedsWorkbench = true, Ingredients = Cost(("wood", 10)) },
+            new() { Output = "bird_bath", NeedsWorkbench = true, Ingredients = Cost(("stone", 25)), Teacher = "rowan" },
+            new() { Output = "flower_bed", NeedsWorkbench = true, Ingredients = Cost(("fiber", 5), ("daffodil", 2)), Teacher = "marigold" },
+            new() { Output = "hay_bale", NeedsWorkbench = true, Ingredients = Cost(("hay", 5)), Teacher = "hazel" },
+            new() { Output = "gnome", NeedsWorkbench = true, Ingredients = Cost(("stone", 10), ("copper_bar", 1)), Teacher = "juniper" },
+            new() { Output = "lamp_post", NeedsWorkbench = true, Ingredients = Cost(("wood", 10), ("iron_bar", 1), ("ember_shard", 1)), Teacher = "bram" },
+            new() { Output = "lobster_dinner", Ingredients = Cost(("lobster", 1), ("potato", 1)), Teacher = "juniper" },
+            new() { Output = "mussel_soup", Ingredients = Cost(("mussel", 2), ("milk", 1)), Teacher = "juniper" },
+            new() { Output = "oyster_stew", Ingredients = Cost(("oyster", 2), ("wheat", 1)), Teacher = "juniper" },
+            new() { Output = "maple_candy", Ingredients = Cost(("maple_syrup", 1)), Teacher = "juniper" },
         ];
 
         Enemies = new EnemyInfo[]
@@ -353,6 +429,9 @@ internal sealed class Catalog : ICatalog
             new() { Id = "spider", Name = "Cave Spider", Health = 48, Damage = 12, Speed = 2.6f, Drops = Loot(("fiber", 0.7f), ("coal", 0.3f), ("amethyst", 0.05f)) },
             new() { Id = "ghost", Name = "Hollow Ghost", Health = 70, Damage = 16, Speed = 1.6f, Drops = Loot(("wisp_dust", 0.6f), ("ancient_coin", 0.2f), ("ruby", 0.05f)) },
             new() { Id = "golem", Name = "Ruin Golem", Health = 360, Damage = 22, Speed = 1.1f, Drops = Loot(("golem_core", 1f), ("crystal", 1f), ("gold_bar", 1f)) },
+            new() { Id = "ember", Name = "Ember Slime", Health = 80, Damage = 18, Speed = 1.8f, Drops = Loot(("ember_shard", 0.5f), ("coal", 0.4f), ("slime_gel", 0.4f)) },
+            new() { Id = "shade", Name = "Deep Shade", Health = 100, Damage = 20, Speed = 2.3f, Drops = Loot(("ember_shard", 0.25f), ("wisp_dust", 0.5f), ("diamond", 0.03f)) },
+            new() { Id = "wyrm", Name = "Cave Wyrm", Health = 650, Damage = 28, Speed = 1.5f, Drops = Loot(("wyrm_scale", 1f), ("diamond", 1f), ("ember_shard", 1f)) },
         }.ToDictionary(enemy => enemy.Id);
 
         Projects =
@@ -365,6 +444,8 @@ internal sealed class Catalog : ICatalog
             new() { Id = "coop", Name = "Coop", Description = "Room for six hens and ducks.", Gold = 800, Materials = Cost(("wood", 80), ("stone", 40)), Needs = "hazel" },
             new() { Id = "barn", Name = "Barn", Description = "Room for six cows and sheep.", Gold = 2500, Materials = Cost(("wood", 150), ("stone", 80)), Requires = "coop", Needs = "hazel" },
             new() { Id = "market", Name = "Market Square", Description = "Stalls that raise the price of everything you sell.", Gold = 4000, Materials = Cost(("wood", 100), ("stone", 100), ("iron_bar", 5)), Requires = "tavern" },
+            new() { Id = "greenhouse", Name = "Greenhouse", Description = "Grows crops of any season, out of reach of the weather and the crows.", Gold = 3000, Materials = Cost(("wood", 120), ("stone", 100)), Needs = "marigold" },
+            new() { Id = "stable", Name = "Stable", Description = "A horse for everyone: whistle for it outdoors to ride.", Gold = 4000, Materials = Cost(("wood", 100), ("iron_bar", 5)), Needs = "hazel" },
         ];
 
         Obstacles =
@@ -377,6 +458,24 @@ internal sealed class Catalog : ICatalog
         ];
 
         Villagers = BuildVillagers();
+        Achievements =
+        [
+            Goal("harvest", "Green Thumb", "Harvest 50 crops", "harvest", 50, 300),
+            Goal("harvest_big", "Breadbasket", "Harvest 500 crops", "harvest", 500, 2000),
+            Goal("fish", "Angler", "Catch 25 fish", "fish", 25, 300),
+            Goal("fish_big", "Old Salt", "Catch 150 fish", "fish", 150, 1500),
+            Goal("forage", "Wanderer", "Gather 60 wild things", "forage", 60, 400),
+            Goal("slain", "Defender", "Fell 50 monsters", "slain", 50, 500),
+            Goal("slain_big", "Champion", "Fell 300 monsters", "slain", 300, 2500),
+            Goal("depth", "Spelunker", "Reach mine floor 10", "depth", 10, 800),
+            Goal("depth_big", "Into the Deep", "Reach mine floor 20", "depth", 20, 2500),
+            Goal("wyrm", "Wyrmslayer", "Fell a cave wyrm", "slain_wyrm", 1, 2000),
+            Goal("artisan", "Artisan", "Collect 50 goods from machines", "artisan", 50, 800),
+            Goal("animals", "Farmhand", "Collect 40 animal goods", "animal_goods", 40, 600),
+            Goal("fruit", "Orchardist", "Pick 40 fruit", "fruit", 40, 600),
+            Goal("requests", "Good Neighbor", "Complete 15 requests and bounties", "requests", 15, 800),
+            Goal("sold", "Merchant", "Sell 1000 items", "sold", 1000, 3000),
+        ];
     }
 
     /// <inheritdoc />
@@ -416,6 +515,9 @@ internal sealed class Catalog : ICatalog
     public IReadOnlyList<string> Collectibles { get; }
 
     /// <inheritdoc />
+    public IReadOnlyList<AchievementInfo> Achievements { get; }
+
+    /// <inheritdoc />
     public VillagerInfo? Villager(string id)
         => Villagers.FirstOrDefault(villager => villager.Id == id);
 
@@ -424,6 +526,9 @@ internal sealed class Catalog : ICatalog
 
     private Dictionary<string, float> Loot(params (string Item, float Chance)[] drops)
         => drops.ToDictionary(drop => drop.Item, drop => drop.Chance);
+
+    private AchievementInfo Goal(string id, string name, string description, string total, int goal, int reward)
+        => new() { Id = id, Name = name, Description = description, Total = total, Goal = goal, Reward = reward };
 
     private ShopItem Sells(string item, int price, int tier = 0)
         => new() { Item = item, Price = price, Tier = tier };
@@ -441,6 +546,9 @@ internal sealed class Catalog : ICatalog
                 Loved = ["pumpkin_pie", "iron_bar", "berry_tart"], Liked = ["wood", "bread", "sap", "salad", "ale", "omelet", "apple"], Disliked = ["slime_gel", "old_boot", "bat_wing"],
                 Stock = [Sells("wood", 10), Sells("stone", 20), Sells("fence", 12)],
                 Lines = ["Measure twice, cut once. Then measure again, because I never trust myself.", "That tent of yours has character. A roof would have more.", "Good timber out here. I could live in a place like this.", "If you hear hammering at dawn, that is me. Sorry in advance."],
+                BirthSeason = Season.Fall,
+                BirthDay = 6,
+                Presents = [new("wood", 50), new("bench", 2), new("lamp_post", 2)],
             },
             new()
             {
@@ -452,6 +560,9 @@ internal sealed class Catalog : ICatalog
                 Loved = ["cauliflower", "strawberry", "pumpkin", "melon"], Liked = ["daffodil", "parsnip", "blueberry", "salad", "cherry", "jam_strawberry", "honey"], Disliked = ["stone", "coal", "bone"],
                 Stock = [Sells("parsnip_seeds", 20), Sells("potato_seeds", 45), Sells("cauliflower_seeds", 80), Sells("strawberry_seeds", 100), Sells("tomato_seeds", 60), Sells("blueberry_seeds", 90), Sells("wheat_seeds", 15), Sells("corn_seeds", 100), Sells("pumpkin_seeds", 100), Sells("winterroot_seeds", 40), Sells("radish_seeds", 30), Sells("melon_seeds", 90), Sells("pepper_seeds", 50), Sells("eggplant_seeds", 45), Sells("cranberry_seeds", 120), Sells("grape_seeds", 90), Sells("frost_cabbage_seeds", 70), Sells("fertilizer", 20), Sells("cherry_sapling", 800), Sells("peach_sapling", 1100), Sells("orange_sapling", 900, 2), Sells("apple_sapling", 900), Sells("bouquet", 200)],
                 Lines = ["Did you water them today? They can tell, you know.", "I named your parsnips. I hope that is all right.", "Rain is just the sky doing my chores for me.", "One day this whole valley will smell like strawberries."],
+                BirthSeason = Season.Spring,
+                BirthDay = 8,
+                Presents = [new("fertilizer", 10), new("peach_sapling", 1), new("sprinkler", 3)],
             },
             new()
             {
@@ -461,8 +572,11 @@ internal sealed class Catalog : ICatalog
                 Offers = "Tool upgrades, smelting, and clearing the rockslide to the mine.",
                 ArrivalHint = "After Rowan arrives, gather 40 stone.",
                 Loved = ["gold_bar", "crystal", "fish_stew"], Liked = ["copper_bar", "iron_bar", "coal", "bread", "ale", "amethyst", "topaz"], Disliked = ["daffodil", "salad", "flower_pot"],
-                Stock = [Sells("coal", 40), Sells("copper_ore", 25), Sells("iron_ore", 60, 3), Sells("torch", 15)],
+                Stock = [Sells("coal", 40), Sells("copper_ore", 25), Sells("iron_ore", 60, 3), Sells("torch", 15), Sells("bomb", 60)],
                 Lines = ["Hm. You again. Good.", "A dull tool is an insult to the arm that swings it.", "The forge is hot. State your business.", "Stone does not lie. People could learn from stone."],
+                BirthSeason = Season.Winter,
+                BirthDay = 3,
+                Presents = [new("coal", 10), new("bomb", 5), new("gold_bar", 2)],
             },
             new()
             {
@@ -474,6 +588,9 @@ internal sealed class Catalog : ICatalog
                 Loved = ["boar_hide", "pumpkin_pie", "golem_core"], Liked = ["bread", "health_potion", "bone", "blackberry", "cheese", "emerald", "silver_ring"], Disliked = ["bouquet", "daffodil", "berry_tart"],
                 Stock = [Sells("sword", 150), Sells("health_potion", 150), Sells("bread", 60)],
                 Lines = ["Keep your sword where you can reach it.", "Forest was quiet last night. I do not like quiet.", "You fight like someone who has only fought slimes.", "I checked the perimeter. Twice."],
+                BirthSeason = Season.Fall,
+                BirthDay = 21,
+                Presents = [new("health_potion", 3), new("bomb", 5), new("ruby_ring", 1)],
             },
             new()
             {
@@ -483,8 +600,11 @@ internal sealed class Catalog : ICatalog
                 Offers = "Bait and fishing lore that makes every catch easier.",
                 ArrivalHint = "Repair the broken bridge to the river.",
                 Loved = ["legend_fish", "catfish", "mushroom_soup"], Liked = ["carp", "trout", "salmon", "bass", "shell", "tuna", "coconut", "old_compass"], Disliked = ["iron_bar", "bone", "torch"],
-                Stock = [Sells("bait", 5), Sells("fish_stew", 300, 3)],
+                Stock = [Sells("bait", 5), Sells("fish_stew", 300, 3), Sells("crab_pot", 250)],
                 Lines = ["The river was talking this morning. Mostly about carp.", "I once caught a trout so big it caught me back.", "No rush. The fish are not in one.", "Patience is just napping with a purpose."],
+                BirthSeason = Season.Summer,
+                BirthDay = 5,
+                Presents = [new("bait", 20), new("crab_pot", 2), new("fish_smoker", 1)],
             },
             new()
             {
@@ -496,6 +616,9 @@ internal sealed class Catalog : ICatalog
                 Loved = ["glowcap", "snow_flower", "wisp_dust"], Liked = ["mint_herb", "wild_mushroom", "daffodil", "blackberry", "honey", "hazelnut", "coral"], Disliked = ["boar_hide", "coal", "bat_wing"],
                 Stock = [Sells("health_potion", 120), Sells("energy_tonic", 120), Sells("mint_herb", 70)],
                 Lines = ["You smell of mine dust. Chew some mint.", "The forest gives to those who do not grab.", "I was just listening to the moss.", "Rest is also medicine. I prescribe it."],
+                BirthSeason = Season.Spring,
+                BirthDay = 22,
+                Presents = [new("energy_tonic", 3), new("glowcap", 3), new("amethyst_ring", 1)],
             },
             new()
             {
@@ -507,6 +630,9 @@ internal sealed class Catalog : ICatalog
                 Loved = ["pumpkin_pie", "legend_fish", "cauliflower"], Liked = ["blackberry", "tomato", "wild_mushroom", "eel", "wheat", "cheese", "wine_grape", "pizza"], Disliked = ["slime_gel", "old_boot", "sap"],
                 Stock = [Sells("bread", 50), Sells("mushroom_soup", 220), Sells("berry_tart", 260), Sells("lantern_pendant", 2500)],
                 Lines = ["Sit! Eat! Tell me everything.", "I heard something about you. All good. Mostly.", "A town is not a town until someone burns a pie in it.", "You look thin. That is an emergency."],
+                BirthSeason = Season.Summer,
+                BirthDay = 19,
+                Presents = [new("bread", 5), new("pizza", 3), new("cheesecake", 2)],
             },
             new()
             {
@@ -518,6 +644,9 @@ internal sealed class Catalog : ICatalog
                 Loved = ["crystal", "golem_core", "legend_fish"], Liked = ["gold_bar", "energy_tonic", "glowcap", "salad", "fossil", "rune_tablet", "diamond"], Disliked = ["fiber", "old_boot", "boar_hide"],
                 Stock = [Sells("crystal", 400, 4), Sells("energy_tonic", 140), Sells("lantern_pendant", 2000)],
                 Lines = ["Extraordinary! A completely ordinary pebble. Look at it.", "The ruins hummed in B flat at midnight. Troubling.", "I have been rude to the academy in a very long letter.", "Do you ever feel the ground is remembering something?"],
+                BirthSeason = Season.Winter,
+                BirthDay = 24,
+                Presents = [new("amethyst", 2), new("topaz_ring", 1), new("diamond", 1)],
             },
             new()
             {
@@ -527,8 +656,11 @@ internal sealed class Catalog : ICatalog
                 Offers = "Coops, barns, farm animals, hay and farmhouse cooking.",
                 ArrivalHint = "With a seed merchant here, harvest 12 crops.",
                 Loved = ["cheesecake", "large_milk", "apple"], Liked = ["egg", "milk", "cheese", "hay", "omelet", "mayonnaise", "wheat"], Disliked = ["bat_wing", "slime_gel", "bone"],
-                Stock = [Sells("hay", 10), Sells("milk", 200), Sells("egg", 90)],
+                Stock = [Sells("hay", 10), Sells("milk", 280), Sells("egg", 180), Sells("hay_bale", 60)],
                 Lines = ["The hens were up before me. Show-offs.", "A cow remembers who was kind to her. So do I.", "Smell that? No, the grass. Mostly the grass.", "If the sun is out they will feed themselves. Rain, you bring the hay."],
+                BirthSeason = Season.Spring,
+                BirthDay = 17,
+                Presents = [new("hay", 20), new("cheese", 3), new("hay_bale", 4)],
             },
             new()
             {
@@ -540,6 +672,9 @@ internal sealed class Catalog : ICatalog
                 Loved = ["old_compass", "cloth", "iron_bar"], Liked = ["copper_bar", "honey", "topaz", "ale", "fossil", "coal"], Disliked = ["fiber", "old_boot", "seaweed"],
                 Stock = [Sells("copper_bar", 150), Sells("coal", 45), Sells("preserves_jar", 900), Sells("keg", 1200, 3)],
                 Lines = ["Do not touch the lever. Any of the levers.", "Fermentation is just machinery that is very small.", "I slept! On a chair, but I slept.", "Everything is a prototype if you are brave enough."],
+                BirthSeason = Season.Summer,
+                BirthDay = 26,
+                Presents = [new("keg", 1), new("tapper", 2), new("seed_maker", 2)],
             },
         ];
 }

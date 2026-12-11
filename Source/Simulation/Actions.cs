@@ -43,7 +43,7 @@ internal interface IActions
 
 /// <inheritdoc />
 internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing fishing, ISettlement settlement, ISocial social,
-    ISkills skills, IRanch ranch, IMachines machines, IOrchard orchard, IFestivals festivals) : IActions
+    ISkills skills, IRanch ranch, IMachines machines, IOrchard orchard, IFestivals festivals, IQuarry quarry, IBombs bombs) : IActions
 {
     /// <inheritdoc />
     public void Use(ISimContext context, PlayerState player, Cell target)
@@ -54,6 +54,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         }
 
         ItemInfo info = context.Catalog.Items[item];
+        player.Mounted = false;
         Face(player, target);
         MapState map = context.State.Maps[player.Map];
         bool near = MathF.Abs(target.X + 0.5f - player.X) <= 1.7f && MathF.Abs(target.Y + 0.5f - player.Y) <= 1.9f;
@@ -72,11 +73,16 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             (int faceX, int faceY) = Ahead(player);
             Cell here = new((int)player.X, (int)player.Y);
 
-            // A cast reaches a few tiles ahead, over the bank.
-            Cell water = near && map.GroundAt(target) == Ground.Water
+            // A cast reaches a few tiles ahead, over the bank, and nowhere else.
+            Cell? water = near && map.GroundAt(target) == Ground.Water
                 ? target
-                : Enumerable.Range(1, 4).Select(step => new Cell(here.X + (faceX * step), here.Y + (faceY * step))).FirstOrDefault(cell => map.GroundAt(cell) == Ground.Water, target);
-            fishing.Cast(context, player, water);
+                : Enumerable.Range(1, 4).Select(step => new Cell(here.X + (faceX * step), here.Y + (faceY * step))).Cast<Cell?>().FirstOrDefault(cell => map.GroundAt(cell!.Value) == Ground.Water);
+
+            if (water is { } cast)
+            {
+                fishing.Cast(context, player, cast);
+            }
+
             return;
         }
 
@@ -101,6 +107,9 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 break;
             case ItemKind.Special when item == "fertilizer":
                 Fertilize(context, player, map, target);
+                break;
+            case ItemKind.Special when item == "bomb":
+                bombs.Light(context, player, map, target);
                 break;
         }
     }
@@ -181,6 +190,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 context.Sound("pick", map.Id, target.X, target.Y);
                 break;
             case ObjectKind.Bed:
+                player.Mounted = false;
                 player.Activity = PlayerActivity.Sleeping;
                 player.Moving = false;
                 context.Toast(null, $"{player.Name} is ready to sleep.");
@@ -289,6 +299,9 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         player.Moving = false;
         context.Sound("door", map, player.X, player.Y);
 
+        // The horse waits outside.
+        player.Mounted &= !target.IsIndoors;
+
         if (map.StartsWith("mine", StringComparison.Ordinal))
         {
             int floor = int.Parse(map[4..]);
@@ -316,12 +329,37 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         {
             int floor = int.Parse(id[4..]);
             made = generator.Mine(floor, HashCode.Combine(context.State.World.Seed, context.State.World.Day, floor));
-            string[] kinds = floor < 4 ? ["slime", "bat"] : floor < 8 ? ["bat", "skeleton", "slime", "spider"] : floor < 10 ? ["skeleton", "bat", "wisp", "spider"] : ["skeleton", "wisp", "spider", "ghost"];
+            string[] kinds = floor < 4 ? ["slime", "bat"]
+                : floor < 8 ? ["bat", "skeleton", "slime", "spider"]
+                : floor < 10 ? ["skeleton", "bat", "wisp", "spider"]
+                : floor < 11 ? ["skeleton", "wisp", "spider", "ghost"]
+                : ["ember", "shade", "spider", "ghost"];
 
             for (int count = 0; count < Math.Min(8, 2 + (floor / 2)); count++)
             {
                 combat.Scatter(context, kinds[context.Random.Next(kinds.Length)], made, 1);
             }
+
+            int looted = context.State.World.Total($"looted_{floor}");
+
+            if (looted > 0 && context.State.World.Day - looted < 7)
+            {
+                foreach (int chest in made.Objects.Where(pair => pair.Value.Kind == ObjectKind.Treasure).Select(pair => pair.Key).ToList())
+                {
+                    made.Objects.Remove(chest);
+                }
+            }
+
+            // A wyrm lairs on every fifteenth floor.
+            if (floor % 15 == 0)
+            {
+                combat.Spawn(context, "wyrm", made, new Cell(15, 7));
+            }
+        }
+        else if (id == "greenhouse")
+        {
+            BuildingState building = context.State.Maps["settlement"].Buildings.First(known => known.Id == id);
+            made = generator.Greenhouse(new Cell(building.Door.X, building.Door.Y + 1));
         }
         else if (id == "home")
         {
@@ -365,6 +403,10 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             {
                 context.Toast(player.Id, $"{context.Catalog.Villager(owner)!.Name}'s door is shut for the night.");
             }
+        }
+        else if (building.Id == "greenhouse")
+        {
+            Travel(context, player, "greenhouse", null);
         }
         else if (building.Id is "coop" or "barn")
         {
@@ -451,6 +493,14 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
     {
         map.Objects.Remove(map.Index(target));
         context.Touch(map, target);
+
+        // A mine floor is laid out afresh each day, so its chest is only filled again a week later.
+        if (map.Id.StartsWith("mine", StringComparison.Ordinal))
+        {
+            string looted = "looted_" + map.Id[4..];
+            context.State.World.Count(looted, context.State.World.Day - context.State.World.Total(looted));
+        }
+
         string[] finds = ["gold_bar", "crystal", "iron_bar", "pumpkin_pie", "energy_tonic"];
         string item = finds[context.Random.Next(finds.Length)];
         int money = context.Random.Next(100, 400);
@@ -480,7 +530,8 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         if (tool == "sword")
         {
             int might = player.ActiveBuff(context.State.Minutes) == BuffKind.Might ? 6 : 0;
-            combat.Strike(context, player, 8 + (tier * 7) + player.Level(SkillKind.Combat) + might);
+            int ring = player.Ring == "ruby_ring" ? 5 : 0;
+            combat.Strike(context, player, 8 + (tier * 7) + player.Level(SkillKind.Combat) + might + ring);
             context.Sound("swing", map.Id, player.X, player.Y);
         }
 
@@ -497,9 +548,9 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 Dig(context, player, map, target);
                 break;
             case "hoe":
-                if (map.Id == "settlement" && found is null && map.BuildingAt(target) is null && map.SoilAt(target) is null && map.GroundAt(target) is Ground.Grass or Ground.Dirt)
+                if (map.Id is "settlement" or "greenhouse" && found is null && map.BuildingAt(target) is null && map.SoilAt(target) is null && map.GroundAt(target) is Ground.Grass or Ground.Dirt)
                 {
-                    map.Soil[map.Index(target)] = new SoilState { Watered = context.State.World.Weather is Weather.Rain or Weather.Storm };
+                    map.Soil[map.Index(target)] = new SoilState { Watered = map.Id == "settlement" && context.State.World.Weather is Weather.Rain or Weather.Storm };
                     context.Touch(map, target);
                     context.Sound("dig", map.Id, target.X, target.Y);
                 }
@@ -565,7 +616,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
 
         if (found.Kind == ObjectKind.Placed)
         {
-            Reclaim(context, map, target, found);
+            Reclaim(context, player, map, target, found);
             return;
         }
 
@@ -634,7 +685,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
 
         if (found.Kind == ObjectKind.Placed)
         {
-            Reclaim(context, map, target, found);
+            Reclaim(context, player, map, target, found);
             return;
         }
 
@@ -649,78 +700,20 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         found.Health -= 1 + tier + (keen ? 1 : 0);
         context.Touch(map, target);
 
-        if (found.Health > 0)
+        if (found.Health <= 0)
         {
+            quarry.Break(context, player, map, target, found);
+        }
+    }
+
+    private void Reclaim(ISimContext context, PlayerState player, MapState map, Cell target, MapObject found)
+    {
+        if (found.Making is not null && found.Age == 0)
+        {
+            context.Toast(null, "Take what it has made first.");
             return;
         }
 
-        map.Objects.Remove(map.Index(target));
-        float x = target.X + 0.5f;
-        float y = target.Y + 0.7f;
-        Gather(context, "stone", context.Random.Next(1, 4), map, x, y);
-
-        if (found.Kind == ObjectKind.Ore)
-        {
-            string ore = found.Item == "ore_crystal" ? "crystal" : found.Item[4..] + "_ore";
-            int extra = (keen ? 1 : 0) + (skills.Lucky(context, player, SkillKind.Mining, 3) ? 1 : 0);
-            context.Drop(ore, (found.Item == "ore_crystal" ? 1 : context.Random.Next(2, 5)) + extra, map.Id, x - 0.3f, y);
-        }
-
-        skills.Practice(context, player, SkillKind.Mining, found.Kind == ObjectKind.Ore ? 8 : 4);
-        Glint(context, map, x, y);
-
-        if (context.Random.Next(8) == 0 || (found.Kind == ObjectKind.Ore && context.Random.Next(3) == 0))
-        {
-            context.Drop("coal", 1, map.Id, x + 0.3f, y);
-        }
-
-        if (map.Id.StartsWith("mine", StringComparison.Ordinal) && !map.Objects.Values.Any(other => other.Kind == ObjectKind.LadderDown))
-        {
-            int remaining = map.Objects.Values.Count(other => other.Kind is ObjectKind.Rock or ObjectKind.Ore);
-
-            if (remaining == 0 || context.Random.Next(9) == 0)
-            {
-                map.Objects[map.Index(target)] = new MapObject { Kind = ObjectKind.LadderDown, Item = "ladder_down", Health = 1 };
-                context.Toast(null, "A ladder down!");
-            }
-        }
-    }
-
-    // Now and then a rock hides a gem, rarer and finer the deeper it lies, or a relic.
-    private void Glint(ISimContext context, MapState map, float x, float y)
-    {
-        int floor = map.Id.StartsWith("mine", StringComparison.Ordinal) ? int.Parse(map.Id[4..]) : 0;
-
-        if (context.Random.Next(200) < (floor > 0 ? 12 + floor : 4))
-        {
-            List<string> gems = ["amethyst", "topaz"];
-
-            if (floor >= 4)
-            {
-                gems.Add("emerald");
-            }
-
-            if (floor >= 8)
-            {
-                gems.Add("ruby");
-            }
-
-            if (floor >= 10)
-            {
-                gems.Add("diamond");
-            }
-
-            context.Drop(gems[context.Random.Next(gems.Count)], 1, map.Id, x, y - 0.3f);
-        }
-        else if (context.Random.Next(100) == 0)
-        {
-            string[] relics = [.. context.Catalog.Collectibles.Where(id => context.Catalog.Items[id].Kind == ItemKind.Artifact)];
-            context.Drop(relics[context.Random.Next(relics.Length)], 1, map.Id, x, y - 0.3f);
-        }
-    }
-
-    private void Reclaim(ISimContext context, MapState map, Cell target, MapObject found)
-    {
         if (machines.IsBusy(context, found))
         {
             context.Toast(null, "It is still working.");
@@ -735,7 +728,9 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
 
         map.Objects.Remove(map.Index(target));
         context.Touch(map, target);
-        context.Drop(found.Item, 1, map.Id, target.X + 0.5f, target.Y + 0.7f);
+        // Something taken out of the water is landed at the taker's feet.
+        bool afloat = map.GroundAt(target) == Ground.Water;
+        context.Drop(found.Item, 1, map.Id, afloat ? player.X : target.X + 0.5f, afloat ? player.Y : target.Y + 0.7f);
         context.Sound("chop", map.Id, target.X, target.Y);
     }
 
@@ -760,7 +755,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             return;
         }
 
-        if (!context.Catalog.Crops[crop].Seasons.Contains(context.State.World.Season))
+        if (map.Id != "greenhouse" && !context.Catalog.Crops[crop].Seasons.Contains(context.State.World.Season))
         {
             context.Toast(player.Id, $"{context.Catalog.Crops[crop].Name} will not grow in {context.State.World.Season.ToString().ToLowerInvariant()}.");
             return;
@@ -776,9 +771,18 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
 
     private void Place(ISimContext context, PlayerState player, MapState map, Cell target, string item)
     {
-        bool occupied = map.IsBlocked(target) || map.ObjectAt(target) is not null || map.SoilAt(target) is not null
+        // A crab pot goes in water that can be reached from the bank, and everything else on open ground.
+        bool pot = item == "crab_pot";
+
+        if (pot && (map.GroundAt(target) != Ground.Water || !((Cell[])[new(target.X - 1, target.Y), new(target.X + 1, target.Y), new(target.X, target.Y - 1), new(target.X, target.Y + 1)]).Any(cell => !map.IsBlocked(cell))))
+        {
+            context.Toast(player.Id, "A crab pot goes in the water beside the bank.");
+            return;
+        }
+
+        bool occupied = (!pot && map.IsBlocked(target)) || map.ObjectAt(target) is not null || map.SoilAt(target) is not null
             || map.Warps.Any(warp => Math.Abs(warp.From.X - target.X) + Math.Abs(warp.From.Y - target.Y) < 2)
-            || context.Active.Any(other => other.Map == map.Id && (int)other.X == target.X && (int)other.Y == target.Y && item != "path_stone");
+            || (item is not ("path_stone" or "torch") && context.Active.Any(other => other.Map == map.Id && other.Stands(target)));
 
         if (occupied || map.Id.StartsWith("mine", StringComparison.Ordinal))
         {

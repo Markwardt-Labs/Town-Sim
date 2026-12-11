@@ -25,7 +25,7 @@ internal sealed class SessionTests(Node testScene) : TestClass(testScene)
         network = new FakeNetwork();
         IStoryDirector director = new IStoryDirector.Factory(game.Services.Scripted, game.Services.Social, game.Services.Director,
             new IAiStoryteller.Factory(new FakePrompter(), game.Services.Director, game.Services.Digest)).Create(new AiSettings { Provider = AiProvider.Off }, folder.Root);
-        host = new HostSession(game.Simulation, director, network.Host, game.Services.Wire, game.Services.Json, saves, "coop", "Ada");
+        host = new HostSession(game.Simulation, director, network.Host, game.Services.Wire, game.Services.Json, saves, "coop", "Ada", "ada-key");
         hostEvents = [];
         clientEvents = [];
         game.Clear(game.Farm, plot, 4);
@@ -207,7 +207,7 @@ internal sealed class SessionTests(Node testScene) : TestClass(testScene)
     [Test]
     public async Task TwoOfTheSameNameAreToldApart()
     {
-        ClientSession other = new(network.Connect(), game.Services.Wire, game.Services.Movement, "Bo");
+        ClientSession other = new(network.Connect(), game.Services.Wire, game.Services.Movement, "Bo", "bo-key");
 
         for (int step = 0; step < 5; step++)
         {
@@ -314,7 +314,7 @@ internal sealed class SessionTests(Node testScene) : TestClass(testScene)
     private void Join()
     {
         clientEnd = network.Connect();
-        client = new ClientSession(clientEnd, game.Services.Wire, game.Services.Movement, "Bo");
+        client = new ClientSession(clientEnd, game.Services.Wire, game.Services.Movement, "Bo", "bo-key");
     }
 
     private void Pump(int steps = 3)

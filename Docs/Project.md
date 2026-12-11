@@ -32,7 +32,7 @@ The export presets are in `export_presets.cfg`.
 
 ## Workflows
 
-- `.github/workflows/build.yml` - on every push/PR to `main`, builds in locked mode and in the `ExportRelease` configuration, verifies formatting (`dotnet format TownSim.csproj --verify-no-changes`, never applies fixes), and runs the tests inside Godot; its `publish` job (see Publishing above) only runs on `workflow_dispatch`, gated on the dispatcher having Admin permission on the repo and the run being on `main`.
+- `.github/workflows/build.yml` - on every push/PR to `main`, builds in locked mode and in the `ExportRelease` configuration, verifies formatting (`dotnet format TownSim.csproj --verify-no-changes`, never applies fixes), and runs the tests inside Godot; its `publish` job (see Publishing above) only runs on `workflow_dispatch`, gated on the dispatcher having Admin permission on the repo and the run being on `main`. Both jobs install .NET 10 into a private `DOTNET_INSTALL_DIR`, so that Godot cannot roll forward to a newer runtime shipped with the runner image.
 - `.github/workflows/codeql.yml` - CodeQL security analysis on push/PR to `main` and a weekly schedule.
 
 ## Local exports

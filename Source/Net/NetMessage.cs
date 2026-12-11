@@ -9,6 +9,9 @@ internal sealed record NetMessage
     /// <summary>Gets a joining player's name.</summary>
     public string? Name { get; init; }
 
+    /// <summary>Gets the secret of the joiner's machine, which keeps their character theirs.</summary>
+    public string? Key { get; init; }
+
     /// <summary>Gets why a player was turned away.</summary>
     public string? Rejected { get; init; }
 

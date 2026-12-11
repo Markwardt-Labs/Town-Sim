@@ -35,4 +35,7 @@ internal sealed record Mover
 
     /// <summary>Gets a player's energy.</summary>
     public int Energy { get; init; }
+
+    /// <summary>Gets a value indicating whether a player is on horseback.</summary>
+    public bool Mounted { get; init; }
 }

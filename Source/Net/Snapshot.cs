@@ -20,4 +20,7 @@ internal sealed record Snapshot
 
     /// <summary>Gets the items on the ground.</summary>
     public required List<DropState> Drops { get; init; }
+
+    /// <summary>Gets the lit bombs.</summary>
+    public required List<BombState> Bombs { get; init; }
 }

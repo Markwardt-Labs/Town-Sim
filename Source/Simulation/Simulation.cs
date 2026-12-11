@@ -11,8 +11,9 @@ internal interface ISimulation
 
     /// <summary>Brings a player's character into the world, making it the first time the name is seen.</summary>
     /// <param name="name">The player's name.</param>
+    /// <param name="key">The secret of the joiner's machine; a character claimed with another is not handed over.</param>
     /// <returns>The character.</returns>
-    PlayerState Join(string name);
+    PlayerState Join(string name, string? key = null);
 
     /// <summary>Takes a player's character out of the world, keeping it for next time.</summary>
     /// <param name="player">The identifier.</param>
@@ -44,7 +45,7 @@ internal interface ISimulation
     /// <inheritdoc />
     internal sealed class Factory(ICatalog catalog, IMapGenerator generator, IMovement movement, IActions actions, ICombat combat, IFishing fishing,
         ISettlement settlement, ISocial social, IEconomy economy, IVillagerLife villagers, IDayCycle days,
-        IRanch ranch, IMuseum museum, IFestivals festivals, IWorldUpgrade upgrade) : IFactory
+        IRanch ranch, IMuseum museum, IFestivals festivals, IWorldUpgrade upgrade, IBombs bombs, IAchievements achievements) : IFactory
     {
         /// <inheritdoc />
         public GameState NewWorld(int seed)
@@ -99,7 +100,7 @@ internal interface ISimulation
                 villagers.Plan(context);
             }
 
-            return new Simulation(context, movement, actions, combat, fishing, settlement, social, economy, villagers, days, ranch, museum, festivals);
+            return new Simulation(context, movement, actions, combat, fishing, settlement, social, economy, villagers, days, ranch, museum, festivals, bombs, achievements);
         }
     }
 }
@@ -107,7 +108,7 @@ internal interface ISimulation
 /// <inheritdoc />
 internal sealed class Simulation(ISimContext context, IMovement movement, IActions actions, ICombat combat, IFishing fishing,
     ISettlement settlement, ISocial social, IEconomy economy, IVillagerLife villagers, IDayCycle days,
-    IRanch ranch, IMuseum museum, IFestivals festivals) : ISimulation
+    IRanch ranch, IMuseum museum, IFestivals festivals, IBombs bombs, IAchievements achievements) : ISimulation
 {
     private readonly Dictionary<string, (float X, float Y)> headings = [];
     private readonly HashSet<string> knocked = [];
@@ -120,12 +121,14 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
     public bool DayEnded { get; private set; }
 
     /// <inheritdoc />
-    public PlayerState Join(string name)
+    public PlayerState Join(string name, string? key = null)
     {
         string clean = name.Trim().Length == 0 ? "Farmer" : name.Trim()[..Math.Min(16, name.Trim().Length)];
         string id = clean.ToLowerInvariant();
+        string? claim = key is { Length: > 0 } ? Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(key))) : null;
 
-        for (int number = 2; context.State.Players.TryGetValue(id, out PlayerState? taken) && taken.Connected; number++)
+        // A name gives the character made under it only to the machine that made it, so nobody can take another's by typing it.
+        for (int number = 2; context.State.Players.TryGetValue(id, out PlayerState? taken) && (taken.Connected || (taken.Key is not null && taken.Key != claim)); number++)
         {
             id = $"{clean.ToLowerInvariant()} {number}";
         }
@@ -133,6 +136,8 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
         if (!context.State.Players.TryGetValue(id, out PlayerState? player))
         {
             player = new PlayerState { Id = id, Name = id == clean.ToLowerInvariant() ? clean : $"{clean} {id.Split(' ')[^1]}", Look = context.State.Players.Count % 4 };
+            // Seeds and bread can be sold, so each machine brings them only once, and a world only so often.
+            bool supplied = context.State.Players.Count < 8 && (claim is null || context.State.Players.Values.All(other => other.Key != claim));
             string[] kit = ["hoe", "watering_can", "axe", "pickaxe", "sword", "rod"];
 
             foreach (string tool in kit)
@@ -140,8 +145,12 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
                 context.Give(player, tool);
             }
 
-            context.Give(player, "parsnip_seeds", 15);
-            context.Give(player, "bread", 3);
+            if (supplied)
+            {
+                context.Give(player, "parsnip_seeds", 15);
+                context.Give(player, "bread", 3);
+            }
+
             context.State.Players[id] = player;
             player.Map = "settlement";
             MapState farm = context.State.Maps["settlement"];
@@ -155,6 +164,8 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             actions.Travel(context, player, "home", null);
         }
 
+        player.Key ??= claim;
+        player.Mounted = false;
         player.Connected = true;
         context.Toast(null, $"{player.Name} is here.");
         return player;
@@ -169,6 +180,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             leaving.Conversation = null;
             leaving.InMenu = false;
             leaving.Moving = false;
+            leaving.Mounted = false;
             headings.Remove(player);
 
             if (leaving.Activity != PlayerActivity.Downed)
@@ -206,16 +218,19 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
 
         if (actor.Activity == PlayerActivity.Downed)
         {
+            // What they hold is still heard, or a key let go while down would leave them walking once helped up.
+            if (command.Kind == CommandKind.Move)
+            {
+                Head(player, command);
+            }
+
             return;
         }
 
         switch (command.Kind)
         {
             case CommandKind.Move:
-                float x = Math.Clamp(float.IsFinite(command.X) ? command.X : 0, -1, 1);
-                float y = Math.Clamp(float.IsFinite(command.Y) ? command.Y : 0, -1, 1);
-                headings[player] = (x, y);
-                knocked.Remove(player);
+                (float x, float y) = Head(player, command);
 
                 if ((x != 0 || y != 0) && actor.Activity is PlayerActivity.Sleeping or PlayerActivity.Casting)
                 {
@@ -249,6 +264,12 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
                 break;
             case CommandKind.Trash when Slot(command.Number) && actor.Inventory[command.Number] is { } waste && context.Catalog.Items[waste.Item].Stacks:
                 actor.Inventory[command.Number] = null;
+                break;
+            case CommandKind.Mount:
+                Mount(actor);
+                break;
+            case CommandKind.Equip:
+                Equip(actor, command.Number);
                 break;
             case CommandKind.Eat:
                 actions.Eat(context, actor, command.Number);
@@ -329,10 +350,17 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             combat.Update(context, seconds);
             ranch.Update(context, seconds);
             festivals.Update(context);
+            bombs.Update(context, seconds);
         }
 
+        achievements.Check(context);
+
         Collect(players, seconds);
-        Night(seconds);
+        if (!paused)
+        {
+            Night(seconds);
+        }
+
 
         bool allAsleep = players.All(player => player.Activity is PlayerActivity.Sleeping or PlayerActivity.Downed) && players.Any(player => player.Activity == PlayerActivity.Sleeping);
 
@@ -348,6 +376,79 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             headings.Clear();
             DayEnded = true;
         }
+    }
+
+    private void Mount(PlayerState actor)
+    {
+        if (actor.Mounted)
+        {
+            actor.Mounted = false;
+        }
+        else if (!context.State.World.Projects.Contains("stable"))
+        {
+            context.Toast(actor.Id, "You have no horse. The carpenter can build a stable.");
+        }
+        else if (context.State.Maps[actor.Map].IsIndoors)
+        {
+            context.Toast(actor.Id, "The horse will not come in here.");
+        }
+        else if (actor.Activity == PlayerActivity.Idle && actor.Conversation is null)
+        {
+            actor.Mounted = true;
+            context.Sound("horse", actor.Map, actor.X, actor.Y);
+        }
+    }
+
+    // Puts on the ring in a slot, handing back the one worn, or takes it off for a slot of -1.
+    private void Equip(PlayerState actor, int slot)
+    {
+        string? worn = actor.Ring;
+
+        if (slot == -1)
+        {
+            if (worn is not null && actor.Inventory.Add(context.Catalog.Items[worn]))
+            {
+                actor.Ring = null;
+            }
+            else if (worn is not null)
+            {
+                context.Toast(actor.Id, "Your pack is full.");
+            }
+
+            return;
+        }
+
+        if (!Slot(slot) || actor.Inventory[slot] is not { } stack || context.Catalog.Items[stack.Item].Kind != ItemKind.Ring)
+        {
+            return;
+        }
+
+        // The last of a stack leaves its slot free for the old ring; otherwise the old one needs room of its own.
+        if (stack.Count == 1)
+        {
+            actor.Inventory[slot] = worn is null ? null : new ItemStack { Item = worn, Count = 1 };
+        }
+        else if (worn is null || actor.Inventory.Add(context.Catalog.Items[worn]))
+        {
+            stack.Count--;
+        }
+        else
+        {
+            context.Toast(actor.Id, "Your pack is full.");
+            return;
+        }
+
+        actor.Ring = stack.Item;
+        context.Sound("craft", actor.Map, actor.X, actor.Y);
+    }
+
+    // Takes in which way a player is holding, whatever they are doing.
+    private (float X, float Y) Head(string player, PlayerCommand command)
+    {
+        (float X, float Y) heading = (Math.Clamp(float.IsFinite(command.X) ? command.X : 0, -1, 1), Math.Clamp(float.IsFinite(command.Y) ? command.Y : 0, -1, 1));
+        headings[player] = heading;
+        knocked.Remove(player);
+        return heading;
     }
 
     private bool Slot(int slot)
@@ -456,7 +557,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
                 context.State.Drops.Remove(drop);
                 context.Events.Add(new SimEvent { Kind = SimEventKind.Sound, Player = taker.Id, Text = "pickup", Map = taker.Map, X = taker.X, Y = taker.Y });
             }
-            else if (distance < 2.5f)
+            else if (distance < (taker.Ring == "amethyst_ring" ? 5f : 2.5f))
             {
                 float step = MathF.Min(distance, seconds * 8);
                 drop.X += dx / distance * step;

@@ -20,6 +20,30 @@ internal sealed class SettingsStore(IGameJson json, DataFolder folder) : ISettin
     /// <inheritdoc />
     public Settings Load()
     {
+        Settings settings = Read();
+
+        if (settings.Key.Length > 0)
+        {
+            return settings;
+        }
+
+        // The first run makes the secret this machine's characters are claimed with.
+        Settings keyed = settings with { Key = Guid.NewGuid().ToString("N") };
+
+        try
+        {
+            Save(keyed);
+        }
+        catch (Exception failure) when (failure is IOException or UnauthorizedAccessException)
+        {
+            GD.PushWarning($"The settings could not be written: {failure.Message}");
+        }
+
+        return keyed;
+    }
+
+    private Settings Read()
+    {
         try
         {
             return File.Exists(Path) ? json.Read<Settings>(File.ReadAllText(Path)) : new Settings();

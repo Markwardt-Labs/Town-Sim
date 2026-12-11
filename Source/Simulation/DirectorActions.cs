@@ -216,12 +216,20 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
             Villager = villager,
             Item = item,
             Count = wanted,
-            Reward = Math.Max(60, info.Price * wanted * 2),
+            Reward = Worth(context, info, wanted),
             Text = Trim(text, 200),
             LastDay = context.State.World.Day + 5,
         });
         context.Toast(null, $"{context.Catalog.Villager(villager)!.Name} posted a request on the board.");
         return "Posted.";
+    }
+
+    // Twice what it sells for, but never more than a shop asks for it, or buying to deliver would print money.
+    private int Worth(ISimContext context, ItemInfo info, int count)
+    {
+        int reward = Math.Max(60, info.Price * count * 2);
+        List<int> asked = [.. context.Catalog.Villagers.SelectMany(villager => villager.Stock).Where(offer => offer.Item == info.Id).Select(offer => offer.Price * count)];
+        return asked.Count > 0 ? Math.Min(reward, asked.Min()) : reward;
     }
 
     /// <inheritdoc />

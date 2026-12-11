@@ -5,6 +5,8 @@ internal sealed partial class ActorSprite : Node2D
 {
     private readonly Rect2 sheet;
     private readonly Sprite2D body;
+    private readonly Sprite2D horse;
+    private readonly Rect2 mount;
     private readonly Label label = new();
     private readonly Label bubble = new();
     private float walked;
@@ -16,8 +18,11 @@ internal sealed partial class ActorSprite : Node2D
     public ActorSprite(IArt art, string sprite)
     {
         sheet = art.Region(sprite);
+        mount = art.Region("horse");
+        horse = new Sprite2D { Texture = art.Sheet, RegionEnabled = true, Centered = false, Offset = new Vector2(-16, -31), Visible = false };
         body = new Sprite2D { Texture = art.Sheet, RegionEnabled = true, Centered = false, Offset = new Vector2(-8, -23) };
         AddChild(new Sprite2D { Texture = art.Get("shadow"), Position = new Vector2(0, -1) });
+        AddChild(horse);
         AddChild(body);
         Style(label, 6, Colors.White);
         label.Position = new Vector2(-40, -34);
@@ -54,6 +59,24 @@ internal sealed partial class ActorSprite : Node2D
         if (bubble.Text != saying)
         {
             bubble.Text = saying;
+        }
+    }
+
+    /// <summary>Puts a horse under them or takes it away; call after posing.</summary>
+    /// <param name="mounted">Whether they are riding.</param>
+    /// <param name="facing">The way they face.</param>
+    public void Ride(bool mounted, Direction facing)
+    {
+        horse.Visible = mounted;
+        body.Offset = new Vector2(-8, mounted ? -32 : -23);
+        label.Position = new Vector2(-40, mounted ? -43 : -34);
+        bubble.Position = new Vector2(-48, mounted ? -61 : -52);
+
+        if (mounted)
+        {
+            // The rider sits still while the horse steps.
+            horse.RegionRect = new Rect2(mount.Position + new Vector2((int)walked % 2 * 32, (int)facing * 32), new Vector2(32, 32));
+            body.RegionRect = new Rect2(sheet.Position + new Vector2(0, (int)facing * 24), new Vector2(16, 24));
         }
     }
 

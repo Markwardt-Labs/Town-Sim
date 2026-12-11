@@ -4,9 +4,9 @@
 
 ## Stepping
 
-A step with no connected players does nothing. While every connected player has a menu or a talk open, the clock, villagers and enemies hold still; pickups and activities already under way go on. One in-game minute is 0.7 seconds, minutes run from 360 (6:00) to 1560 (2:00), and the day ends at 1560 or once all players are asleep or downed with at least one asleep. A downed player gets up when their timer runs out, or at once when everyone connected is down, which is judged before anyone is woken so that they all rise together.
+A step with no connected players does nothing. While every connected player has a menu or a talk open, the clock, villagers, enemies, farm animals, lit fuses and night spawning hold still; pickups and activities already under way go on. One in-game minute is 0.7 seconds, minutes run from 360 (6:00) to 1560 (2:00), and the day ends at 1560 or once all players are asleep or downed with at least one asleep. A downed player gets up when their timer runs out, or at once when everyone connected is down, which is judged before anyone is woken so that they all rise together.
 
-Walking is held state: a `Move` command sets a heading that applies every step until replaced. Moving cancels sleeping and casting.
+Walking is held state: a `Move` command sets a heading that applies every step until replaced, and is taken even from a downed player so that a key let go then is not missed. Moving cancels sleeping and casting.
 
 ## Changes are recorded, not detected
 
@@ -14,7 +14,7 @@ Rules call `SimContext.Touch` for a tile or a whole map, and add events for anyt
 
 ## Turning the day
 
-`DayCycle.Advance` runs in an order that matters: crops grow from yesterday's watering (and die if tomorrow's season does not suit them) before the date moves; then the weather, then watering by rain, sprinklers and spouses; then new wild growth, arrivals, home upgrades, villagers sent home, players woken at home, enemies cleared, mine floors discarded (with what lay in them; other drops stay, newest 60), villagers' schedules planned, and festivals, animals, machines and fruit trees given their new day. The last come after the date and weather move, because they depend on today's.
+`DayCycle.Advance` runs in an order that matters: crops on the farm and in the greenhouse grow from yesterday's watering (and, outdoors, die if tomorrow's season does not suit them) before the date moves; then the weather, then watering by rain, sprinklers and spouses; then new wild growth, arrivals, home upgrades, villagers sent home, players woken at home, enemies and bombs cleared, mine floors discarded (with what lay in them; other drops stay, newest 60), villagers' schedules planned, and festivals, birthdays, animals, machines and fruit trees given their new day. The last come after the date and weather move, because they depend on today's.
 
 ## Arrivals
 
@@ -30,15 +30,17 @@ Raising a building clears growth and soil under it and in a margin beside and be
 
 ## Interiors and mine floors
 
-Maps for homes and mine floors are made when first entered (`Actions.Map`). Rebuilding the players' home after an upgrade carries placed objects over, the starting chest taking the new chest's place. A mine floor is generated from the world seed, the day and the floor, and lasts until the day ends.
+Maps for homes, the greenhouse and mine floors are made when first entered (`Actions.Map`). Rebuilding the players' home after an upgrade carries placed objects over, the starting chest taking the new chest's place. A mine floor is generated from the world seed, the day and the floor, and lasts until the day ends. Since floors are made afresh, the day a floor's chest was opened is kept in the world totals, and the chest is left out for a week.
 
 ## Combat
 
-Enemy health grows by half for each additional connected player, fixed when the enemy appears. Enemies on a map with no players are frozen. Bats and wisps ignore terrain.
+Enemy health grows by half for each additional connected player, fixed when the enemy appears. Enemies on a map with no players are frozen. Bats, wisps, ghosts and shades ignore terrain.
+
+A broken rock gives the same through `Quarry` whether a pickaxe or a bomb broke it. A blast touches only rock, ore, weeds and bushes among map objects, so it cannot undo what players built or planted.
 
 ## Friendship
 
-Points are per player and villager, 250 to a heart, up to 2500. Talk replies carry a ticket; a reply for an older ticket, or for a talk that has ended, is dropped. A reply's change in regard applies only to answers after a talk's opening, three per villager per day.
+Points are per player and villager, 250 to a heart, up to 2500. Talk replies carry a ticket; a reply for an older ticket, or for a talk that has ended, is dropped. A reply's change in regard applies only to answers after a talk's opening, three per villager per day. A villager's presents at 3, 6 and 9 hearts are counted on the relationship, so each is handed over once, at a talk with room in the pack.
 
 ## Farm, collection and festivals
 
@@ -49,6 +51,14 @@ Skills are practice points per player; the level is derived, and each rule that 
 A seasonal festival is set up at the day turn and uses the same `Festival` name and villager schedules as one the director declares, but only the seasonal ones have activities. Interacting with a villager offers the activity first, then a gift, then talk. Timed endings (derby, feast) run during steps, or at the day turn when everyone sleeps first, and are marked closed so they happen once.
 
 Bounty progress lives on the board notice and counts kills by anyone; only monsters the players can reach are asked for.
+
+## Achievements
+
+Each is a goal on one of the world's running totals. Every step checks them, so the rules that count a total need not know which achievements watch it.
+
+## Money that cannot be farmed
+
+Players share the purse, so what would otherwise pay out again for no work is limited: a request pays no more than a shop charges for the goods, a computer's later characters get no starting seeds and bread, a festival prize goes once per character and per machine, and mine chests refill weekly.
 
 ## Shared costs
 

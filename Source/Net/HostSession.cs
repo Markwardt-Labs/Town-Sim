@@ -24,7 +24,8 @@ internal sealed class HostSession : IGameSession
     /// <param name="saves">Where the game is saved.</param>
     /// <param name="save">The name of the save.</param>
     /// <param name="player">The host player's name.</param>
-    public HostSession(ISimulation simulation, IStoryDirector director, ITransport? transport, IWire wire, IGameJson json, ISaveStore saves, string save, string player)
+    /// <param name="key">The secret of the host's machine, which keeps their character theirs.</param>
+    public HostSession(ISimulation simulation, IStoryDirector director, ITransport? transport, IWire wire, IGameJson json, ISaveStore saves, string save, string player, string key)
     {
         this.simulation = simulation;
         this.director = director;
@@ -33,11 +34,11 @@ internal sealed class HostSession : IGameSession
         this.json = json;
         this.saves = saves;
         this.save = save;
-        PlayerId = simulation.Join(player).Id;
+        PlayerId = simulation.Join(player, key).Id;
     }
 
     /// <summary>Gets the version both sides must share.</summary>
-    public static string Version => "TownSim/2";
+    public static string Version => "TownSim/3";
 
     /// <inheritdoc />
     public GameState State => simulation.Context.State;
@@ -145,7 +146,7 @@ internal sealed class HostSession : IGameSession
             }
             else if (message.Name is { } name)
             {
-                PlayerState joined = simulation.Join(name);
+                PlayerState joined = simulation.Join(name, message.Key);
                 peers[happened.Peer] = joined.Id;
                 MapRevision++;
                 transport.Send(happened.Peer, wire.Pack(new NetMessage { PlayerId = joined.Id, State = State }));
@@ -244,7 +245,7 @@ internal sealed class HostSession : IGameSession
             Players = [.. State.Players.Values.Where(player => player.Connected).Select(player => new Mover
             {
                 Id = player.Id, Map = player.Map, X = player.X, Y = player.Y, Facing = player.Facing, Moving = player.Moving,
-                Activity = player.Activity, Seconds = player.ActivitySeconds, Invulnerable = player.Invulnerable, Health = player.Health, Energy = player.Energy,
+                Activity = player.Activity, Seconds = player.ActivitySeconds, Invulnerable = player.Invulnerable, Health = player.Health, Energy = player.Energy, Mounted = player.Mounted,
             })],
             Villagers = [.. State.Villagers.Values.Where(villager => villager.Arrived).Select(villager => new Mover
             {
@@ -253,5 +254,6 @@ internal sealed class HostSession : IGameSession
             Enemies = State.Enemies,
             Drops = State.Drops,
             Animals = State.Animals,
+            Bombs = State.Bombs,
         };
 }

@@ -14,6 +14,10 @@ The transport is Godot's `ENetMultiplayerPeer` used as a packet pipe, not Godot'
 
 `GameState` is plain data that serializes to JSON. The same text is the save file and what a joining player receives, and later updates send parts of it. A binary or per-field delta format would be smaller, but a settlement of at most 8 players on mostly small maps does not need it, and one format means a field cannot be saved yet forgotten on the wire.
 
+## Characters belong to a machine
+
+There are no accounts, and a name alone would let anyone who types it take another's character, pack and friendships. Each installation therefore makes a secret on first run, and a character answers only to the name and secret it was made with. It is not authentication: the connection is unencrypted, so it guards against mistakes and casual impersonation among friends.
+
 ## Rules apart from nodes
 
 The simulation holds no nodes. Views read the state and draw it, and report input as commands. Host and joined player therefore share every screen, and nothing on screen can be the only record of something.

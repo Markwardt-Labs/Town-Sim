@@ -44,6 +44,7 @@ internal sealed class WorldDigest(ISettlement settlement) : IWorldDigest
             tomorrow = world.Forecast.ToString(),
             money = world.Money,
             festivalToday = world.Festival,
+            birthdaysToday = context.Catalog.Villagers.Where(info => state.Villagers[info.Id].Arrived && info.BornOn(world)).Select(info => info.Name),
             players = context.Active.Select(player => new
             {
                 name = player.Name,

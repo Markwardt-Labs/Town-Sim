@@ -40,17 +40,17 @@ internal sealed class MovementTests(Node testScene) : TestClass(testScene)
         y2.ShouldBe(4.8f, 0.001f);
     }
 
-    /// <summary>A character something grew on top of can still walk off, but not off the map.</summary>
+    /// <summary>A character something grew on top of is set down on the nearest open tile.</summary>
     [Test]
-    public void TheStuckCanWalkOut()
+    public void TheStuckAreSetDownNearby()
     {
         map.Objects[map.Index(new Cell(4, 4))] = new MapObject { Kind = ObjectKind.Rock };
 
         movement.Fits(map, 4.5f, 4.6f).ShouldBeFalse();
-        movement.Move(map, 4.5f, 4.6f, 0.4f, 0.4f).ShouldBe((4.9f, 5f));
+        movement.Move(map, 4.5f, 4.6f, 0.4f, 0.4f).ShouldBe((4.5f, 3 + 0.6f));
 
         map.Objects[map.Index(new Cell(0, 0))] = new MapObject { Kind = ObjectKind.Rock };
-        movement.Move(map, 0.5f, 0.6f, -1, -1).ShouldBe((0.5f, 0.6f));
+        movement.Move(map, 0.5f, 0.6f, -1, -1).ShouldBe((1.5f, 0.6f));
     }
 
     /// <summary>Small things on the ground do not block, others do.</summary>

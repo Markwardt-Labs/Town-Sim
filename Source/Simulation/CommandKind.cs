@@ -71,4 +71,10 @@ internal enum CommandKind
 
     /// <summary>Give slot Number to the collection.</summary>
     Donate,
+
+    /// <summary>Get on or off the horse.</summary>
+    Mount,
+
+    /// <summary>Wear the ring in the slot numbered, or take it off for -1.</summary>
+    Equip,
 }

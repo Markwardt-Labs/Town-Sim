@@ -26,4 +26,7 @@ internal sealed class GameState
 
     /// <summary>Gets or sets the farm animals.</summary>
     public List<AnimalState> Animals { get; set; } = [];
+
+    /// <summary>Gets or sets the lit bombs.</summary>
+    public List<BombState> Bombs { get; set; } = [];
 }

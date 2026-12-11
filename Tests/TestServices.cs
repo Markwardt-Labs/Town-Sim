@@ -7,13 +7,15 @@ internal sealed class TestServices
     public TestServices()
     {
         Combat = new Combat(Movement, Skills);
+        Quarry = new Quarry(Skills);
+        Bombs = new Bombs(Quarry, Combat);
         Settlement = new Settlement(Generator);
         Ranch = new Ranch(Movement, Skills);
         Orchard = new Orchard(Skills);
         Festivals = new Festivals(Social);
         Museum = new Museum(Social);
         Fishing = new Fishing(Skills, Festivals);
-        Actions = new Actions(Generator, Combat, Fishing, Settlement, Social, Skills, Ranch, Machines, Orchard, Festivals);
+        Actions = new Actions(Generator, Combat, Fishing, Settlement, Social, Skills, Ranch, Machines, Orchard, Festivals, Quarry, Bombs);
         Villagers = new VillagerLife(Pathfinder, Actions);
         Days = new DayCycle(Settlement, Combat, Villagers, Actions, Ranch, Machines, Orchard, Festivals);
         Director = new DirectorActions(Settlement, Combat, Festivals);
@@ -21,7 +23,7 @@ internal sealed class TestServices
         Scripted = new ScriptedStoryteller(Director);
         Digest = new WorldDigest(Settlement);
         Wire = new Wire(Json);
-        Simulations = new ISimulation.Factory(Catalog, Generator, Movement, Actions, Combat, Fishing, Settlement, Social, Economy, Villagers, Days, Ranch, Museum, Festivals, Upgrade);
+        Simulations = new ISimulation.Factory(Catalog, Generator, Movement, Actions, Combat, Fishing, Settlement, Social, Economy, Villagers, Days, Ranch, Museum, Festivals, Upgrade, Bombs, Achievements);
     }
 
     /// <summary>Gets the content.</summary>
@@ -38,6 +40,15 @@ internal sealed class TestServices
 
     /// <summary>Gets fishing.</summary>
     public Fishing Fishing { get; }
+
+    /// <summary>Gets rock breaking.</summary>
+    public Quarry Quarry { get; }
+
+    /// <summary>Gets the bombs.</summary>
+    public Bombs Bombs { get; }
+
+    /// <summary>Gets the milestones.</summary>
+    public Achievements Achievements { get; } = new();
 
     /// <summary>Gets practice.</summary>
     public Skills Skills { get; } = new();

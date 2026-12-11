@@ -15,6 +15,8 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
     private readonly Dictionary<string, Sprite2D> extras = [];
     private readonly Dictionary<int, (Sprite2D Body, Label Name)> animals = [];
     private readonly List<Sprite2D> decorations = [];
+    private readonly Dictionary<int, Sprite2D> bombs = [];
+    private Sprite2D? idleHorse;
     private readonly List<PointLight2D> lamps = [];
     private GroundLayer ground = null!;
     private Texture2D glow = null!;
@@ -81,6 +83,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
             "leaf" => ("fx_leaf", new Vector2(0, 14), 0.6f, 4),
             "chip" => ("fx_chip", new Vector2(0, 18), 0.4f, 4),
             "heart" => ("heart", new Vector2(0, -14), 1.2f, 1),
+            "blast" => ("fx_blast", Vector2.Zero, 0.35f, 1),
             _ => ("fx_leaf", new Vector2(0, 8), 0.3f, 2),
         };
 
@@ -94,6 +97,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
                 Drift = drift + (spread * 2),
                 Life = life,
                 ZIndex = 5,
+                Scale = name == "blast" ? new Vector2(2.2f, 2.2f) : Vector2.One,
                 Modulate = name == "splash" ? new Color(0.5f, 0.7f, 1.6f) : Colors.White,
             });
         }
@@ -132,6 +136,8 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
         DrawEnemies(state);
         DrawDrops(state);
         DrawDecorations(state);
+        DrawIdleHorse(state);
+        DrawBombs(state);
         DrawExtras(state, map);
         Frame(map, self);
         Shade(state, map);
@@ -151,6 +157,8 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
         drops.Clear();
         extras.Clear();
         animals.Clear();
+        bombs.Clear();
+        idleHorse = null;
         decorations.Clear();
         lamps.Clear();
     }
@@ -197,7 +205,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
                 Sprite2D node = Standing(name, feet);
                 objects[index] = (name, node);
 
-                if (name is "torch" or "campfire" or "fireplace" or "lantern_post")
+                if (name is "torch" or "campfire" or "fireplace" or "lantern_post" or "lamp_post")
                 {
                     PointLight2D lamp = new() { Texture = glow, Position = new Vector2(0, -10), Energy = 0 };
                     node.AddChild(lamp);
@@ -253,6 +261,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
             string name = state.Players.Values.Count(other => other.Connected) > 1 ? player.Name : "";
             string status = player.Activity == PlayerActivity.Sleeping ? "Zzz" : player.Activity == PlayerActivity.Downed ? "Help!" : "";
             actor.Pose(new Vector2(player.X * 16, (player.Y * 16) + 2), player.Facing, player.Moving, name, status, player.Id == playerId ? 1 : delta);
+            actor.Ride(player.Mounted, player.Facing);
             actor.Look(player.Activity == PlayerActivity.Downed, player.Invulnerable > 0 && (int)(clock * 12) % 2 == 0 ? new Color(1.6f, 0.7f, 0.7f) : Colors.White);
         }
 
@@ -409,6 +418,49 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
             }
 
             decorations.Clear();
+        }
+    }
+
+    // The horse waits by the stable while nobody is out riding.
+    private void DrawIdleHorse(GameState state)
+    {
+        bool waiting = shownMap == "settlement" && state.World.Projects.Contains("stable") && !state.Players.Values.Any(player => player.Connected && player.Mounted);
+
+        if (waiting && idleHorse is null)
+        {
+            Rect2 region = art.Region("horse");
+            idleHorse = new Sprite2D { Texture = art.Sheet, RegionEnabled = true, RegionRect = new Rect2(region.Position + new Vector2(0, 32), new Vector2(32, 32)), Centered = false, Offset = new Vector2(-16, -29), Position = new Vector2(7 * 16, (39 * 16) - 3) };
+            sorted.AddChild(idleHorse);
+        }
+        else if (!waiting && idleHorse is not null)
+        {
+            idleHorse.QueueFree();
+            idleHorse = null;
+        }
+    }
+
+    private void DrawBombs(GameState state)
+    {
+        HashSet<int> seen = [];
+
+        foreach (BombState bomb in state.Bombs.Where(bomb => bomb.Map == shownMap))
+        {
+            seen.Add(bomb.Id);
+
+            if (!bombs.TryGetValue(bomb.Id, out Sprite2D? node))
+            {
+                bombs[bomb.Id] = node = new Sprite2D { Texture = art.Sheet, RegionEnabled = true, Position = new Vector2((bomb.X * 16) + 8, (bomb.Y * 16) + 8) };
+                sorted.AddChild(node);
+            }
+
+            Rect2 region = art.Region("bomb");
+            node.RegionRect = new Rect2(region.Position + new Vector2((int)(clock * 8) % 2 * 16, 0), new Vector2(16, 16));
+        }
+
+        foreach (int gone in bombs.Keys.Where(id => !seen.Contains(id)).ToList())
+        {
+            bombs[gone].QueueFree();
+            bombs.Remove(gone);
         }
     }
 

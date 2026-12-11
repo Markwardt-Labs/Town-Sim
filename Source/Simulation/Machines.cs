@@ -62,7 +62,7 @@ internal sealed class Machines : IMachines
             context.State.World.Count("artisan", machine.Yield);
             context.Sound("pick", map.Id, target.X, target.Y);
             machine.Making = null;
-            Restart(context, machine);
+            Restart(context, map, target, machine);
             context.Touch(map, target);
             return;
         }
@@ -71,15 +71,24 @@ internal sealed class Machines : IMachines
 
         if (recipe is null)
         {
-            Restart(context, machine);
+            Restart(context, map, target, machine);
             context.Touch(map, target);
             List<string> takes = [.. context.Catalog.Machines.Where(known => known.Machine == machine.Item && known.Input is not null).Select(known => context.Catalog.Items[known.Input!].Name.ToLowerInvariant())];
-            context.Toast(player.Id, takes.Count == 0 ? (machine.Making is null ? "The bees are resting." : "The bees get to work.") : $"Hold {(takes.Count > 3 ? "a fruit, vegetable or other ingredient" : string.Join(" or ", takes))} to put in the {name}.");
+            string idle = machine.Item == "tapper" ? "The tapper needs a tree beside it."
+                : machine.Making is null ? "The bees are resting."
+                : "The bees get to work.";
+            string wanted = takes.Count > 3 ? Many(machine.Item) : string.Join(" or ", takes.Distinct());
+            context.Toast(player.Id, takes.Count == 0 ? (machine.Item == "tapper" && machine.Making is not null ? "The sap begins to drip." : idle) : $"Hold {wanted} to put in the {name}.");
             return;
         }
 
-        player.Inventory.Remove(recipe.Input!);
-        Load(machine, recipe);
+        if (!player.Inventory.Remove(recipe.Input!, recipe.InputCount))
+        {
+            context.Toast(player.Id, $"The {name} takes {recipe.InputCount} {context.Catalog.Items[recipe.Input!].Name.ToLowerInvariant()} at a time.");
+            return;
+        }
+
+        Load(machine, Pick(context, recipe));
         context.Touch(map, target);
         context.Sound("craft", map.Id, target.X, target.Y);
     }
@@ -93,7 +102,7 @@ internal sealed class Machines : IMachines
             {
                 if (machine.Making is null)
                 {
-                    Restart(context, machine);
+                    Restart(context, map, map.CellAt(index), machine);
                 }
                 else if (machine.Age > 0)
                 {
@@ -105,14 +114,51 @@ internal sealed class Machines : IMachines
         }
     }
 
-    // A machine that takes nothing, such as a bee house, starts over by itself; there are no flowers in winter.
-    private void Restart(ISimContext context, MapObject machine)
+    // A machine that takes nothing starts over by itself: bees need flowers, and a tapper needs a tree.
+    private void Restart(ISimContext context, MapState map, Cell at, MapObject machine)
     {
-        if (context.State.World.Season != Season.Winter && context.Catalog.Machines.FirstOrDefault(known => known.Machine == machine.Item && known.Input is null) is { } recipe)
+        bool able = machine.Item == "tapper"
+            ? ((Cell[])[new(at.X - 1, at.Y), new(at.X + 1, at.Y), new(at.X, at.Y - 1), new(at.X, at.Y + 1)]).Any(cell => map.ObjectAt(cell)?.Kind == ObjectKind.Tree)
+            : context.State.World.Season != Season.Winter;
+
+        if (able && context.Catalog.Machines.FirstOrDefault(known => known.Machine == machine.Item && known.Input is null) is { } recipe)
         {
             Load(machine, recipe);
         }
     }
+
+    // Where one input can give several things, as a pot's bait does, one is drawn by weight.
+    private MachineRecipe Pick(ISimContext context, MachineRecipe first)
+    {
+        List<MachineRecipe> choices = [.. context.Catalog.Machines.Where(known => known.Machine == first.Machine && known.Input == first.Input)];
+
+        if (choices.Count == 1)
+        {
+            return first;
+        }
+
+        int roll = context.Random.Next(choices.Sum(choice => choice.Weight));
+
+        foreach (MachineRecipe choice in choices)
+        {
+            roll -= choice.Weight;
+
+            if (roll < 0)
+            {
+                return choice;
+            }
+        }
+
+        return first;
+    }
+
+    private string Many(string machine)
+        => machine switch
+        {
+            "seed_maker" => "a crop",
+            "fish_smoker" => "a fish",
+            _ => "a fruit, vegetable or other ingredient",
+        };
 
     private void Load(MapObject machine, MachineRecipe recipe)
     {

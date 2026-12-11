@@ -21,6 +21,9 @@ internal sealed class Relationship
     /// <summary>Gets or sets the gifts given this week.</summary>
     public int GiftsThisWeek { get; set; }
 
+    /// <summary>Gets or sets how many of the villager's presents for friends have been handed over.</summary>
+    public int Rewarded { get; set; }
+
     /// <summary>Gets the whole hearts, from 0 to 10.</summary>
     [JsonIgnore]
     public int Hearts => Math.Clamp(Points / 250, 0, 10);

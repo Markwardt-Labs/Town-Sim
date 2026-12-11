@@ -32,7 +32,7 @@ internal sealed class MapState
 
     /// <summary>Gets a value indicating whether it is under a roof or a hill.</summary>
     [JsonIgnore]
-    public bool IsIndoors => Id == "home" || Id.StartsWith("house_", StringComparison.Ordinal) || Id.StartsWith("mine", StringComparison.Ordinal);
+    public bool IsIndoors => Id is "home" or "greenhouse" || Id.StartsWith("house_", StringComparison.Ordinal) || Id.StartsWith("mine", StringComparison.Ordinal);
 
     /// <summary>Gets whether a tile is on the map.</summary>
     /// <param name="cell">The tile.</param>

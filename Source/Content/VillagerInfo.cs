@@ -38,4 +38,19 @@ internal sealed record VillagerInfo
 
     /// <summary>Gets the lines they greet with when the AI is not available.</summary>
     public required IReadOnlyList<string> Lines { get; init; }
+
+    /// <summary>Gets the season of the birthday.</summary>
+    public required Season BirthSeason { get; init; }
+
+    /// <summary>Gets the day of that season the birthday falls on.</summary>
+    public required int BirthDay { get; init; }
+
+    /// <summary>Gets what is handed to a friend at three, six and nine hearts, in that order.</summary>
+    public required IReadOnlyList<Present> Presents { get; init; }
+
+    /// <summary>Tells whether today is the birthday.</summary>
+    /// <param name="world">The world, for the date.</param>
+    /// <returns>Whether it is.</returns>
+    public bool BornOn(WorldFacts world)
+        => world.Season == BirthSeason && world.DayOfSeason == BirthDay;
 }

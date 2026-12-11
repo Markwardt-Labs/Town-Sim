@@ -43,19 +43,32 @@ internal sealed class Movement : IMovement
     /// <inheritdoc />
     public (float X, float Y) Move(MapState map, float x, float y, float dx, float dy)
     {
-        // Something placed or grown on top of a character must not trap them.
-        bool stuck = !Fits(map, x, y);
+        // Something placed or grown on top of a character must not trap them: they are set down on the nearest
+        // open tile. Letting them walk out instead would let them walk through whatever stands around.
+        if (!Fits(map, x, y))
+        {
+            return Nearest(map, x, y);
+        }
 
-        if (dx != 0 && (stuck ? map.Contains(new Cell((int)MathF.Floor(x + dx), (int)MathF.Floor(y))) : Fits(map, x + dx, y)))
+        if (dx != 0 && Fits(map, x + dx, y))
         {
             x += dx;
         }
 
-        if (dy != 0 && (stuck ? map.Contains(new Cell((int)MathF.Floor(x), (int)MathF.Floor(y + dy))) : Fits(map, x, y + dy)))
+        if (dy != 0 && Fits(map, x, y + dy))
         {
             y += dy;
         }
 
         return (x, y);
     }
+
+    private (float X, float Y) Nearest(MapState map, float x, float y)
+        => Enumerable.Range(0, map.Width * map.Height)
+            .Select(map.CellAt)
+            .Select(cell => (X: cell.X + 0.5f, Y: cell.Y + 0.6f))
+            .Where(spot => Fits(map, spot.X, spot.Y))
+            .OrderBy(spot => ((spot.X - x) * (spot.X - x)) + ((spot.Y - y) * (spot.Y - y)))
+            .DefaultIfEmpty((X: x, Y: y))
+            .First();
 }

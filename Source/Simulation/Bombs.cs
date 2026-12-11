@@ -1,0 +1,94 @@
+namespace Markwardt.TownSim;
+
+/// <summary>Lit bombs, which break rocks and growth and hurt whatever is near.</summary>
+internal interface IBombs
+{
+    /// <summary>Sets a bomb from the player's pack on a tile, if the tile can take one.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="player">The player.</param>
+    /// <param name="map">The map they are on.</param>
+    /// <param name="target">The tile.</param>
+    void Light(ISimContext context, PlayerState player, MapState map, Cell target);
+
+    /// <summary>Burns the fuses down and sets off those that are out.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="seconds">The seconds passed.</param>
+    void Update(ISimContext context, float seconds);
+}
+
+/// <inheritdoc />
+internal sealed class Bombs(IQuarry quarry, ICombat combat) : IBombs
+{
+    private readonly float radius = 2.3f;
+
+    /// <inheritdoc />
+    public void Light(ISimContext context, PlayerState player, MapState map, Cell target)
+    {
+        // Never indoors, where there is nothing to break but each other.
+        if ((map.IsIndoors && !map.Id.StartsWith("mine", StringComparison.Ordinal)) || map.IsBlocked(target) || context.State.Bombs.Any(bomb => bomb.Map == map.Id && bomb.X == target.X && bomb.Y == target.Y)
+            || !player.Inventory.Remove("bomb"))
+        {
+            return;
+        }
+
+        context.State.Bombs.Add(new BombState { Id = context.State.World.NextId++, Map = map.Id, X = target.X, Y = target.Y, Fuse = 2, Owner = player.Id });
+        context.Sound("fuse", map.Id, target.X, target.Y);
+    }
+
+    /// <inheritdoc />
+    public void Update(ISimContext context, float seconds)
+    {
+        foreach (BombState bomb in context.State.Bombs.ToList())
+        {
+            bomb.Fuse -= seconds;
+
+            if (bomb.Fuse <= 0)
+            {
+                context.State.Bombs.Remove(bomb);
+                Explode(context, bomb);
+            }
+        }
+    }
+
+    private void Explode(ISimContext context, BombState bomb)
+    {
+        if (!context.State.Maps.TryGetValue(bomb.Map, out MapState? map))
+        {
+            return;
+        }
+
+        PlayerState? owner = context.State.Players.GetValueOrDefault(bomb.Owner);
+        float x = bomb.X + 0.5f;
+        float y = bomb.Y + 0.5f;
+        context.Effect("blast", map.Id, x, y);
+        context.Sound("blast", map.Id, x, y);
+
+        for (int row = bomb.Y - 2; row <= bomb.Y + 2; row++)
+        {
+            for (int column = bomb.X - 2; column <= bomb.X + 2; column++)
+            {
+                Cell cell = new(column, row);
+
+                if (MathF.Sqrt(((column - bomb.X) * (column - bomb.X)) + ((row - bomb.Y) * (row - bomb.Y))) > radius || map.ObjectAt(cell) is not { } found)
+                {
+                    continue;
+                }
+
+                // Only rock and wild growth give way: nothing the players built or planted is touched.
+                switch (found.Kind)
+                {
+                    case ObjectKind.Rock or ObjectKind.Ore:
+                        quarry.Break(context, owner, map, cell, found);
+                        break;
+                    case ObjectKind.Weed or ObjectKind.Bush:
+                        map.Objects.Remove(map.Index(cell));
+                        context.Touch(map, cell);
+                        context.Drop("fiber", found.Kind == ObjectKind.Bush ? 3 : 1, map.Id, column + 0.5f, row + 0.7f);
+                        break;
+                }
+            }
+        }
+
+        combat.Blast(context, owner, map.Id, x, y, radius);
+    }
+}

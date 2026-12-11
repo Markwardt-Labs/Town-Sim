@@ -41,6 +41,11 @@ internal interface IMapGenerator
     /// <returns>The map.</returns>
     MapState Interior(string id, int tier, Cell outside);
 
+    /// <summary>Lays out the inside of the greenhouse.</summary>
+    /// <param name="outside">Where its door leads.</param>
+    /// <returns>The map.</returns>
+    MapState Greenhouse(Cell outside);
+
     /// <summary>Gets the footprint of a house, standing on its door tile.</summary>
     /// <param name="id">The building identifier.</param>
     /// <param name="sprite">The sprite without the tier.</param>
@@ -340,6 +345,19 @@ internal sealed class MapGenerator : IMapGenerator
         return map;
     }
 
+    /// <inheritdoc />
+    public MapState Greenhouse(Cell outside)
+    {
+        MapState map = Blank("greenhouse", 16, 12, Ground.Void);
+        Fill(map, 1, 0, 14, 2, Ground.Wall);
+        Fill(map, 1, 2, 14, 9, Ground.Floor);
+        Fill(map, 2, 3, 12, 7, Ground.Dirt);
+        map.SetGround(new Cell(8, 11), Ground.Floor);
+        map.Warps.Add(new Warp { From = new Cell(8, 11), Map = "settlement", To = outside });
+        map.Places["spawn"] = new Cell(8, 10);
+        return map;
+    }
+
     private MapState Blank(string id, int width, int height, Ground ground)
         => new() { Id = id, Width = width, Height = height, Tiles = [.. Enumerable.Repeat((byte)ground, width * height)] };
 
@@ -430,6 +448,9 @@ internal sealed class MapGenerator : IMapGenerator
         int roll = random.Next(100);
         string ore = floor switch
         {
+            > 10 when roll < 30 => "ore_crystal",
+            > 10 when roll < 75 => "ore_gold",
+            > 10 when roll < 90 => "ore_iron",
             >= 10 when roll < 15 => "ore_crystal",
             >= 8 when roll < 45 => "ore_gold",
             >= 4 when roll < 70 => "ore_iron",
