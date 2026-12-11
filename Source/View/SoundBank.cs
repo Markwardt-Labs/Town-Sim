@@ -84,7 +84,9 @@ internal sealed class SoundBank : ISoundBank
                 "starfall" => (1800, 400, 0.45f, 0.15f),
                 _ => (400, 400, 0.06f, 0),
             };
-            effects[name] = sound = Synthesize(shape.From, shape.To, shape.Seconds, shape.Noise, name.Length);
+            effects[name] = sound = name.StartsWith("song_", StringComparison.Ordinal)
+                ? Jingle(name)
+                : Synthesize(shape.From, shape.To, shape.Seconds, shape.Noise, name.Length);
         }
 
         players[next].Stream = sound;
@@ -130,6 +132,30 @@ internal sealed class SoundBank : ISoundBank
             phase += float.Lerp(from, to, at) / rate;
             float wave = phase % 1 < 0.5f ? 0.35f : -0.35f;
             samples[index] = float.Lerp(wave, (random.NextSingle() - 0.5f) * 0.9f, noise) * (1 - at) * MathF.Min(1, index / 80f);
+        }
+
+        return Wave(samples, rate, false);
+    }
+
+    // A short phrase on the lute for each song, slow and falling for the one that sends things to sleep.
+    private AudioStreamWav Jingle(string name)
+    {
+        int rate = 22050;
+        (float Beat, float[] Notes) phrase = name switch
+        {
+            "song_homeward" => (0.2f, [392, 523.3f, 493.9f, 392, 329.6f, 392]),
+            "song_strider" => (0.12f, [392, 440, 493.9f, 587.3f, 493.9f, 587.3f, 659.3f, 784]),
+            "song_furrow" => (0.18f, [329.6f, 392, 440, 392, 523.3f, 440]),
+            "song_lullaby" => (0.34f, [523.3f, 440, 392, 329.6f, 349.2f, 261.6f]),
+            "song_herding" => (0.17f, [293.7f, 440, 440, 370, 293.7f, 440, 587.3f]),
+            "song_rain" => (0.22f, [659.3f, 587.3f, 659.3f, 493.9f, 440, 493.9f, 329.6f]),
+            _ => (0.2f, [440, 523.3f, 659.3f]),
+        };
+        float[] samples = new float[(int)(rate * phrase.Beat * (phrase.Notes.Length + 3))];
+
+        for (int index = 0; index < phrase.Notes.Length; index++)
+        {
+            Pluck(samples, rate, (int)(index * phrase.Beat * rate), phrase.Notes[index], phrase.Beat * 3, 0.3f);
         }
 
         return Wave(samples, rate, false);

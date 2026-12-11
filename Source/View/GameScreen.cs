@@ -60,6 +60,11 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             session.Send(new PlayerCommand { Kind = CommandKind.EndTalk });
             menu.Open(MenuPage.Errand, villager);
         };
+        dialogue.Songs = () =>
+        {
+            session.Send(new PlayerCommand { Kind = CommandKind.EndTalk });
+            menu.Open(MenuPage.Songs);
+        };
         dialogue.Expedition = villager =>
         {
             session.Send(new PlayerCommand { Kind = CommandKind.EndTalk });
@@ -213,7 +218,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             return;
         }
 
-        foreach ((string action, MenuPage page) in (ReadOnlySpan<(string, MenuPage)>)[("inventory", MenuPage.Pack), ("crafting", MenuPage.Craft), ("build_menu", MenuPage.Build), ("journal", MenuPage.Journal), ("calendar", MenuPage.Calendar), ("map", MenuPage.Map)])
+        foreach ((string action, MenuPage page) in (ReadOnlySpan<(string, MenuPage)>)[("inventory", MenuPage.Pack), ("crafting", MenuPage.Craft), ("build_menu", MenuPage.Build), ("journal", MenuPage.Journal), ("calendar", MenuPage.Calendar), ("map", MenuPage.Map), ("songs", MenuPage.Songs)])
         {
             if (@event.IsActionPressed(action))
             {
@@ -251,11 +256,11 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             swinging = true;
             Use(self, @event is InputEventMouseButton);
         }
-        else if (@event.IsActionPressed("interact"))
+        else if (@event.IsActionPressed("interact") && state.Maps.TryGetValue(self.Map, out MapState? around))
         {
             Cell target = @event is InputEventMouseButton && MathF.Abs(world.MouseCell().X + 0.5f - self.X) <= 2 && MathF.Abs(world.MouseCell().Y + 0.5f - self.Y) <= 2.2f
                 ? world.MouseCell()
-                : Pick(state, self, state.Maps[self.Map]).Cell;
+                : Pick(state, self, around).Cell;
             session.Send(new PlayerCommand { Kind = CommandKind.Interact, X = target.X, Y = target.Y });
         }
         else if (@event.IsActionPressed("next_item"))
@@ -503,7 +508,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
 
         return map.ObjectAt(cell) switch
         {
-            { Kind: ObjectKind.Forage } => "Pick up",
+            { Kind: ObjectKind.Forage or ObjectKind.Keepsake } => "Pick up",
             { Kind: ObjectKind.Bed } => "Sleep",
             { Kind: ObjectKind.ShippingBin } => "Sell what you hold",
             { Kind: ObjectKind.Board } => "Read requests",

@@ -449,6 +449,8 @@ static partial class Art
         Stargazing();
         Kennelmates();
         Stall();
+        LostProperty();
+        Minstrelsy();
         Frostpeak();
         Fields();
         Directory.CreateDirectory(folder);
@@ -2027,7 +2029,7 @@ static partial class Art
         ("player", "d86438"), ("rowan", "8c5a38"), ("marigold", "e8b030"), ("bram", "62606e"), ("sable", "3e6e44"),
         ("finn", "3c78b4"), ("elowen", "5ca894"), ("juniper", "c0405c"), ("cassius", "5c4c9c"),
         ("hazel", "8a8a38"), ("tamsin", "944a8c"),
-        ("wren", "a8483c"), ("orrin", "54787c"), ("samira", "227478"), ("ione", "3c3c88"),
+        ("wren", "a8483c"), ("orrin", "54787c"), ("samira", "227478"), ("ione", "3c3c88"), ("lark", "b83c7c"),
     ];
 
     // Overlapping rows of shingles clipped to the roof polygon.
@@ -2220,6 +2222,10 @@ static partial class Art
         else if (owner == "samira")
         {
             wall = tier == 1 ? new Ramp("94603c", "c48c58", "e4b478") : new Ramp("b88c68", "e4bc8c", "f8dcac");
+        }
+        else if (owner == "lark")
+        {
+            wall = tier == 1 ? new Ramp("3c6c6c", "589494", "80bcb4") : new Ramp("6ca4a4", "a0d0c8", "d0ece0");
         }
         else if (owner == "ione")
         {
@@ -2461,6 +2467,9 @@ static partial class Art
             case "ione":
                 ObservatoryDetail(c, tier);
                 break;
+            case "lark":
+                MinstrelDetail(c, tier);
+                break;
         }
     }
 
@@ -2568,6 +2577,7 @@ static partial class Art
         new("orrin", "d89c78", "c8c0c4", "3c5070", "746450", "4c4c5c", "5c3c28", "short") { Broad = true },
         new("samira", "ac704c", "2c1c28", "4c3020", "1c747c", "5c4050", "74442c", "scarf") { Woman = true },
         new("ione", "e0b090", "d4d8ec", "3c4c9c", "34347c", "3c3458", "2c2440", "bob"),
+        new("lark", "c8905c", "40243c", "2c6c4c", "b83c7c", "34587c", "6c3c2c", "curly"),
     ];
 
     private static Dictionary<char, Rgba> PersonPalette(Person p)
@@ -2936,6 +2946,9 @@ static partial class Art
             case "ione":
                 AstronomerOutfit(c, view, top);
                 break;
+            case "lark":
+                MinstrelOutfit(c, view, top);
+                break;
             case "player0":
             case "player1":
             case "player2":
@@ -3067,6 +3080,9 @@ static partial class Art
                 break;
             case "ione":
                 AstronomerHead(c, view, top);
+                break;
+            case "lark":
+                MinstrelHead(c, view, top);
                 break;
             case "player4":
             case "player7":
@@ -3268,6 +3284,9 @@ static partial class Art
                 break;
             case "ione":
                 AstronomerShoulders(c);
+                break;
+            case "lark":
+                MinstrelShoulders(c);
                 break;
             case "player4":
             case "player5":
@@ -3529,6 +3548,9 @@ static partial class Art
                 break;
             case "ione":
                 AstronomerPortrait(c);
+                break;
+            case "lark":
+                MinstrelPortrait(c);
                 break;
             case "player4":
             case "player7":
@@ -17200,5 +17222,303 @@ static partial class Art
             Part(c, l => l.Poly(PaleWood.Mid, (4, 3), (12, 3), (10, 6), (6, 6)).Rect(4, 3, 8, 1, PaleWood.Light));
             c.Rect(5, 1, 6, 2, "e8b434").Rect(6, 1, 3, 1, "fce478").Rect(13, 5, 1, 3, Iron.Mid).Rect(13, 4, 2, 2, Wood.Light);
         });
+    }
+}
+
+// What the neighbors treasure and now and then lose.
+static partial class Art
+{
+    private static void LostProperty()
+    {
+        Ramp leather = new("5c3020", "8c5030", "bc8050");
+        Ramp rose = new("a82c5c", "e0548c", "fc9cbc");
+        Ramp leaf = new("2c6430", "4c9c3c", "8ccc50");
+
+        Drawn("keepsake_rowan", c =>
+        {
+            Part(c, l => l.Line(3, 12, 11, 4, "e8942c").Line(4, 13, 12, 5, "fcc41c").Line(5, 13, 12, 6, "e8942c"), 0.65f);
+            c.Px(2, 13, "f4d8a8").Px(3, 14, "f4d8a8").Px(1, 14, "3a2434").Px(12, 4, "e0545c").Px(13, 5, "e0545c").Px(13, 3, "fc9cbc");
+        });
+        Drawn("keepsake_marigold", c =>
+        {
+            Part(c, l => l.Ball(8, 10, 5, 4.5f, new Ramp("8c6c3c", "c8a46c", "ecd49c")).Poly("c8a46c", (5, 6), (6, 2), (10, 2), (11, 6)), 0.65f);
+            c.Rect(5, 6, 7, 1, rose.Mid).Px(7, 10, leaf.Mid).Px(8, 9, leaf.Light).Px(9, 11, leaf.Dark);
+        });
+        Drawn("keepsake_bram", c =>
+        {
+            Part(c, l => l.Box(3, 2, 10, 12, new Ramp("1c1c2c", "34343c", "54545c")), 0.65f);
+            c.Rect(3, 2, 2, 12, "22222c").Rect(6, 5, 5, 1, "c8a46c").Rect(6, 7, 4, 1, "c8a46c").Rect(10, 2, 1, 14, "d43c3c");
+        });
+        Drawn("keepsake_sable", c =>
+        {
+            Part(c, l => l.Ellipse(8, 9, 6, 4.5f, "34347c"), 0.65f);
+            for (int y = 7; y <= 11; y++)
+            {
+                for (int x = 4; x <= 11; x++)
+                {
+                    if (((x - 7.5f) * (x - 7.5f) / 16f) + ((y - 9) * (y - 9) / 6f) < 1)
+                    {
+                        c.Clear(x, y);
+                    }
+                }
+            }
+
+            c.Px(3, 7, "d43c3c").Px(5, 5, "fcc41c").Px(8, 4, "d43c3c").Px(11, 5, "fcc41c").Px(13, 9, "d43c3c").Px(10, 13, "fcc41c").Px(6, 13, "d43c3c").Px(2, 9, "fcc41c");
+        });
+        Drawn("keepsake_finn", c =>
+        {
+            Part(c, l => l.Ball(8, 7, 3, 5, new Ramp("b42c2c", "e0545c", "fc9c8c")), 0.65f);
+            c.Rect(6, 8, 5, 2, "f4ecd8").Px(7, 4, "1c1c2c").Rect(8, 1, 1, 1, "c8c8d4").Px(8, 12, "c8c8d4").Px(8, 13, "c8c8d4").Px(9, 14, "c8c8d4").Px(10, 14, "c8c8d4").Px(11, 13, "c8c8d4").Px(11, 12, "c8c8d4");
+        });
+        Drawn("keepsake_elowen", c =>
+        {
+            Part(c, l => l.Box(3, 2, 10, 12, new Ramp("c8b88c", "ecdcb0", "fcf4d8")), 0.65f);
+            c.Rect(8, 8, 1, 5, leaf.Dark).Px(7, 10, leaf.Mid).Px(9, 11, leaf.Mid).Rect(7, 4, 3, 3, rose.Mid).Px(8, 5, "fcec80").Px(6, 5, rose.Light).Px(10, 5, rose.Dark).Px(8, 3, rose.Light).Px(8, 7, rose.Dark);
+        });
+        Drawn("keepsake_juniper", c =>
+        {
+            Part(c, l => l.Box(2, 4, 12, 9, new Ramp("d8ccac", "f4ecd8", "fffbe0")), 0.65f);
+            c.Rect(4, 6, 6, 1, "b42c2c").Rect(4, 8, 8, 1, "8c7c6c").Rect(4, 10, 7, 1, "8c7c6c").Px(11, 5, "e8942c").Px(12, 6, "e8942c");
+        });
+        Drawn("keepsake_cassius", c =>
+        {
+            Part(c, l => l.Ellipse(4.5f, 9, 3, 3, "c8e8fc").Ellipse(11.5f, 9, 3, 3, "c8e8fc"), 0.65f);
+            c.Rect(7, 8, 2, 1, Gold.Mid).Line(1, 8, 3, 4, Gold.Mid).Line(14, 8, 12, 4, Gold.Mid).Px(3, 8, "fffbe0").Px(10, 8, "fffbe0");
+        });
+        Drawn("keepsake_hazel", c =>
+        {
+            Part(c, l => l.Rect(6, 1, 4, 3, leather.Mid).Poly(Gold.Mid, (5, 4), (11, 4), (13, 12), (3, 12)).Rect(3, 12, 11, 1, Gold.Dark), 0.65f);
+            c.Line(6, 5, 5, 10, Gold.Light).Rect(7, 13, 2, 2, Iron.Mid);
+        });
+        Drawn("keepsake_tamsin", c =>
+        {
+            Part(c, l => l.Ellipse(8, 8, 4.5f, 4.5f, Gold.Mid).Rect(7, 1, 2, 3, Gold.Mid).Rect(7, 12, 2, 3, Gold.Mid).Rect(1, 7, 3, 2, Gold.Mid).Rect(12, 7, 3, 2, Gold.Mid)
+                .Rect(3, 3, 2, 2, Gold.Dark).Rect(11, 3, 2, 2, Gold.Dark).Rect(3, 11, 2, 2, Gold.Dark).Rect(11, 11, 2, 2, Gold.Dark), 0.65f);
+            c.Rect(7, 7, 2, 2, "3a2434").Px(6, 5, Gold.Light).Px(5, 6, Gold.Light);
+        });
+        Drawn("keepsake_wren", c =>
+        {
+            Part(c, l => l.Ball(10, 10, 3.5f, 3.5f, Iron).Rect(2, 7, 8, 3, Iron.Mid).Rect(2, 7, 8, 1, Iron.Light), 0.65f);
+            c.Rect(10, 9, 2, 2, "3a2434").Px(12, 5, leather.Mid).Px(13, 4, leather.Mid).Px(12, 3, leather.Mid).Px(11, 4, leather.Mid).Px(11, 6, leather.Mid);
+        });
+        Drawn("keepsake_orrin", c =>
+        {
+            Part(c, l => l.Line(4, 4, 9, 9, Wood.Mid).Line(3, 4, 8, 9, Wood.Light).Line(5, 4, 9, 8, Wood.Dark).Line(9, 9, 13, 13, Iron.Mid).Line(10, 9, 13, 12, Iron.Light).Line(9, 10, 12, 13, Iron.Mid), 0.65f);
+            c.Rect(2, 2, 3, 3, Wood.Dark).Px(14, 14, Iron.Light);
+        });
+        Drawn("keepsake_samira", c =>
+        {
+            Part(c, l => l.Ball(8, 8, 6, 6, Gold), 0.65f);
+            Part(c, l => l.Ellipse(8, 8, 4, 4, "f4ecd8"), 0.65f);
+            c.Line(8, 8, 10, 5, "d43c3c").Line(8, 8, 6, 11, "34347c").Px(8, 8, "3a2434");
+        });
+        Drawn("keepsake_ione", c =>
+        {
+            Part(c, l => l.Box(2, 3, 12, 10, new Ramp("1c1c4c", "34347c", "5c5cac")), 0.65f);
+            c.Rect(7, 3, 1, 10, "22224c").Px(4, 5, "fffbe0").Px(5, 9, "fce678").Px(10, 6, "fce678").Px(12, 10, "fffbe0").Px(9, 11, "fffbe0").Line(4, 5, 5, 9, "8c8ccc").Line(10, 6, 12, 10, "8c8ccc");
+        });
+    }
+}
+
+// The minstrel, their house, their instruments and their songs.
+static partial class Art
+{
+    private static void Minstrelsy()
+    {
+        Ramp plum = new("7c2450", "b83c7c", "e470a4");
+        Ramp teal = new("1c5c60", "34908c", "70c4b4");
+        Ramp maple = new("8c4424", "c4743c", "eca860");
+
+        // A lute leaning on its stand.
+        Canvas lute = New(16, 32);
+        Part(lute, l => l.Line(4, 30, 7, 20, Wood.Mid).Line(12, 30, 9, 20, Wood.Dark).Rect(3, 30, 11, 1, Wood.Mid));
+        Part(lute, l => l.Ellipse(8, 22, 5.5f, 6.5f, maple.Mid).Ellipse(6.5f, 20.5f, 2.5f, 3.5f, maple.Light).Rect(7, 6, 2, 12, Wood.Mid).Poly(Wood.Dark, (6, 3), (11, 3), (10, 7), (7, 7)));
+        lute.Ellipse(8, 21, 1.8f, 1.8f, "341c28").Rect(6, 25, 4, 1, Wood.Dark).Line(7, 7, 7, 24, "f4e8c8").Line(9, 7, 9, 24, "d8c8a0").Px(5, 4, Gold.Mid).Px(11, 4, Gold.Mid).Px(5, 6, Gold.Mid).Px(11, 6, Gold.Mid);
+        Add("lute", lute);
+        Drawn("lute", c =>
+        {
+            Part(c, l => l.Ellipse(5.5f, 10.5f, 4.5f, 4.5f, maple.Mid).Ellipse(4.5f, 9.5f, 2, 2, maple.Light).Line(8, 8, 13, 3, Wood.Mid).Line(9, 8, 14, 3, Wood.Mid).Rect(12, 1, 3, 3, Wood.Dark), 0.65f);
+            c.Ellipse(6, 10, 1.4f, 1.4f, "341c28").Line(3, 13, 13, 3, "f4e8c8");
+        });
+
+        Canvas harp = New(16, 32);
+        Part(harp, l => l.Rect(3, 6, 2, 23, Gold.Mid).Rect(3, 6, 1, 23, Gold.Light).Line(4, 6, 8, 9, Gold.Mid).Line(8, 9, 13, 7, Gold.Mid).Line(4, 7, 8, 10, Gold.Dark).Line(8, 10, 13, 8, Gold.Dark).Line(13, 8, 6, 28, Gold.Mid).Line(14, 8, 7, 28, Gold.Dark).Rect(2, 28, 9, 3, Gold.Mid).Rect(2, 28, 9, 1, Gold.Light));
+        foreach (int x in new[] { 6, 8, 10, 12 })
+        {
+            harp.Line(x, 10, x, x == 6 ? 25 : x == 8 ? 21 : x == 10 ? 16 : 11, "f4f0e0");
+        }
+
+        Part(harp, l => l.Ball(3.5f, 5, 2, 2, Gold), 0.6f);
+        Add("harp", harp);
+        Drawn("harp", c =>
+        {
+            Part(c, l => l.Rect(3, 2, 2, 12, Gold.Mid).Line(4, 2, 8, 4, Gold.Mid).Line(8, 4, 13, 3, Gold.Mid).Line(13, 3, 6, 14, Gold.Mid).Line(14, 3, 7, 14, Gold.Dark).Rect(2, 13, 7, 2, Gold.Dark), 0.65f);
+            c.Line(6, 5, 6, 12, "f4f0e0").Line(8, 6, 8, 10, "f4f0e0").Line(10, 5, 10, 7, "f4f0e0");
+        });
+
+        Canvas box = New(16, 32);
+        Part(box, l => l.Box(5, 24, 6, 7, Wood).Rect(3, 30, 10, 1, Wood.Dark));
+        Part(box, l => l.Box(2, 16, 12, 9, teal).Rect(2, 20, 12, 1, Gold.Mid));
+        Part(box, l => l.Poly(teal.Light, (2, 16), (4, 10), (14, 10), (14, 16)).Rect(5, 12, 8, 3, "5c2c48"));
+        Part(box, l => l.Ball(8, 14, 1.5f, 2, new Ramp("c89cb4", "f4d0e0", "fff0f8")).Px(8, 17, Gold.Light), 0.6f);
+        box.Rect(13, 19, 2, 1, Gold.Dark).Px(15, 18, Gold.Light);
+        Add("music_box", box);
+        Drawn("music_box", c =>
+        {
+            Part(c, l => l.Box(2, 8, 12, 6, teal).Rect(2, 10, 12, 1, Gold.Mid).Poly(teal.Light, (2, 8), (4, 3), (14, 3), (14, 8)).Rect(5, 4, 8, 3, "5c2c48"), 0.65f);
+            c.Ellipse(8, 7, 1.4f, 1.8f, "f4d0e0").Px(12, 1, "fce678").Px(11, 2, "fce678");
+        });
+
+        Canvas stand = New(16, 32);
+        Part(stand, l => l.Rect(7, 16, 2, 13, Iron.Mid).Rect(7, 16, 1, 13, Iron.Light).Line(8, 27, 3, 31, Iron.Mid).Line(8, 27, 13, 31, Iron.Dark));
+        Part(stand, l => l.Poly(Wood.Mid, (2, 15), (4, 7), (13, 7), (15, 15)).Rect(2, 15, 14, 2, Wood.Dark));
+        stand.Rect(5, 8, 7, 6, "f8f0dc").Rect(6, 9, 5, 1, "8c8494").Rect(6, 11, 5, 1, "8c8494").Px(7, 10, "341c28").Px(9, 12, "341c28").Px(10, 10, "341c28");
+        Add("music_stand", stand);
+        Drawn("music_stand", c =>
+        {
+            Part(c, l => l.Rect(7, 9, 2, 5, Iron.Mid).Rect(4, 14, 8, 1, Iron.Mid).Poly(Wood.Mid, (1, 9), (3, 1), (13, 1), (15, 9)), 0.65f);
+            c.Rect(4, 2, 8, 6, "f8f0dc").Rect(5, 3, 6, 1, "8c8494").Rect(5, 5, 6, 1, "8c8494").Px(6, 4, "341c28").Px(9, 6, "341c28").Px(10, 4, "341c28");
+        });
+
+        Canvas drum = New(16, 32);
+        Part(drum, l => l.Rect(2, 21, 12, 8, plum.Mid).Rect(2, 21, 3, 8, plum.Light).Rect(11, 21, 3, 8, plum.Dark).Ellipse(8, 28.5f, 6, 2.5f, plum.Dark).Rect(2, 28, 12, 1, Gold.Mid));
+        Part(drum, l => l.Ellipse(8, 21, 6.5f, 3.5f, Gold.Mid).Ellipse(8, 20.5f, 5, 2.5f, "f4e0bc"));
+        for (int x = 3; x < 13; x += 3)
+        {
+            drum.Line(x, 24, x + 1, 27, "f4e8c8").Line(x + 2, 24, x + 1, 27, "f4e8c8");
+        }
+
+        Add("hand_drum", drum);
+        Drawn("hand_drum", c =>
+        {
+            Part(c, l => l.Rect(2, 6, 12, 7, plum.Mid).Ellipse(8, 12.5f, 6, 2, plum.Mid).Ellipse(8, 6, 6.5f, 3.5f, Gold.Mid).Ellipse(8, 5.5f, 5, 2.5f, "f4e0bc"), 0.65f);
+            c.Line(3, 9, 5, 12, "f4e8c8").Line(7, 9, 5, 12, "f4e8c8").Line(9, 9, 11, 12, "f4e8c8").Line(13, 9, 11, 12, "f4e8c8");
+        });
+
+        Canvas chime = New(16, 32);
+        Part(chime, l => l.Rect(2, 5, 2, 25, Wood.Mid).Rect(2, 5, 1, 25, Wood.Light).Rect(2, 4, 12, 2, Wood.Mid).Rect(1, 29, 5, 2, Stone.Mid));
+        Part(chime, l => l.Ellipse(10, 9, 4, 2, teal.Mid), 0.65f);
+        chime.Line(10, 6, 10, 8, "8c8494");
+        foreach ((int x, int length) in new[] { (7, 8), (9, 11), (11, 9), (13, 7) })
+        {
+            chime.Line(x, 11, x, 13, "8c8494").Rect(x, 13, 1, length, Gold.Mid).Px(x, 13, Gold.Light);
+        }
+
+        Add("wind_chime", chime);
+        Drawn("wind_chime", c =>
+        {
+            Part(c, l => l.Ellipse(8, 4, 6, 2.5f, teal.Mid).Rect(4, 8, 2, 6, Gold.Mid).Rect(7, 8, 2, 8, Gold.Mid).Rect(10, 8, 2, 5, Gold.Mid), 0.65f);
+            c.Line(8, 0, 8, 2, "8c8494").Line(4, 6, 4, 8, "8c8494").Line(8, 6, 8, 8, "8c8494").Line(11, 6, 11, 8, "8c8494");
+        });
+
+        // A quaver, for the song page and for what drifts up from a song.
+        Drawn("song", c => Quaver(c, 4, 2, "fce678", "e8b434"));
+        Canvas drifting = New(8, 8);
+        drifting.Rect(1, 5, 3, 2, "fce678").Rect(3, 1, 1, 5, "fce678").Rect(4, 1, 2, 1, "fce678").Rect(5, 2, 1, 2, "e8b434");
+        Add("fx_note", drifting.Outline());
+
+        Drawn("keepsake_lark", c =>
+        {
+            Part(c, l => l.Poly("c47830", (2, 4), (5, 2), (11, 2), (14, 4), (13, 8), (8, 14), (3, 8)), 0.65f);
+            c.Poly("eca850", (4, 4), (6, 3), (10, 3), (6, 7)).Px(10, 5, "5c2c1c").Px(11, 7, "5c2c1c").Px(8, 8, "5c2c1c").Px(7, 11, "5c2c1c").Px(5, 4, "fcd888");
+        });
+
+        // A soft cap with a long feather.
+        Dictionary<char, Rgba> felt = With(('1', "b83c7c"), ('2', "7c2450"), ('3', "e470a4"), ('4', "70c4b4"), ('5', "34908c"), ('6', "f4f0e0"));
+        string[] front =
+        [
+            "............64..",
+            "...........645..",
+            ".....333333455..",
+            "...33111111152..",
+            "..3111111111112.",
+            "..4444444444455.",
+        ];
+        Hat("minstrel_cap",
+            Worn(felt, 3, front),
+            Worn(felt, 3,
+            [
+                ".............64.",
+                "............645.",
+                "......333333455.",
+                "....331111111552",
+                "...3111111111112",
+                "..44444444444455",
+            ]),
+            Worn(felt, 3, front));
+    }
+
+    private static void Quaver(Canvas c, int x, int y, Rgba light, Rgba dark)
+        => c.Ellipse(x + 1.5f, y + 9, 2.8f, 2.2f, light).Rect(x + 3, y, 2, 9, light).Rect(x + 5, y, 3, 2, light).Rect(x + 7, y + 2, 2, 3, dark).Rect(x + 4, y + 3, 1, 6, dark);
+
+    // A lute hung out as a sign, notes painted over the door and a ribboned post.
+    private static void MinstrelDetail(Canvas c, int tier)
+    {
+        int w = c.W;
+        int bottom = c.H - 1;
+        int center = w / 2;
+        int doorTop = tier switch { 1 => 39, 2 => 54, _ => 69 };
+        Ramp maple = new("8c4424", "c4743c", "eca860");
+        Part(c, l => l.Box(center - 7, doorTop - 8, 14, 8, PaleWood), 0.65f);
+        c.Rect(center - 5, doorTop - 3, 2, 2, "6c2c54").Rect(center - 4, doorTop - 7, 1, 5, "6c2c54").Rect(center - 3, doorTop - 7, 2, 1, "6c2c54");
+        c.Rect(center + 1, doorTop - 4, 2, 2, "2c6c6c").Rect(center + 2, doorTop - 8 + 2, 1, 4, "2c6c6c").Rect(center + 3, doorTop - 6, 2, 1, "2c6c6c");
+
+        Part(c, l => l.Ellipse(8, bottom - 8, 5, 6, maple.Mid).Ellipse(6.5f, bottom - 9.5f, 2, 3, maple.Light).Rect(7, bottom - 22, 2, 10, Wood.Mid).Rect(6, bottom - 24, 4, 3, Wood.Dark), 0.65f);
+        c.Ellipse(8, bottom - 9, 1.6f, 1.6f, "341c28").Line(8, bottom - 21, 8, bottom - 5, "f4e8c8");
+
+        Part(c, l => l.Rect(w - 8, bottom - 20, 2, 21, Wood.Mid).Rect(w - 10, bottom - 1, 6, 2, Wood.Dark), 0.65f);
+        Part(c, l => l.Poly("b83c7c", (w - 6, bottom - 19), (w - 1, bottom - 15), (w - 6, bottom - 13)).Poly("34908c", (w - 8, bottom - 18), (w - 13, bottom - 12), (w - 8, bottom - 12)).Ball(w - 7, bottom - 21, 2, 2, Gold), 0.65f);
+        if (tier > 1)
+        {
+            Lantern(c, center - 16, tier == 2 ? 55 : 70);
+            Lantern(c, center + 16, tier == 2 ? 55 : 70);
+        }
+    }
+
+    private static void MinstrelOutfit(Canvas c, int view, int top)
+    {
+        Rgba teal = "34908c";
+        Rgba shade = "1c5c60";
+        Rgba wood = "c4743c";
+        Rgba neck = "6c3c2c";
+        if (view == 0)
+        {
+            // One half of the tunic is another color, with a strap across it.
+            c.Rect(8, 14 + top, 3, 5, teal).Rect(10, 15 + top, 1, 4, shade).Line(5, 14 + top, 10, 18 + top, "e8b434").Px(7, 14 + top, "f4f0e0").Px(8, 14 + top, "f4f0e0");
+        }
+        else if (view == 1)
+        {
+            c.Rect(8, 14 + top, 2, 5, teal).Px(6, 14 + top, "f4f0e0").Rect(10, 15 + top, 2, 4, wood).Rect(11, 11 + top, 1, 4, neck);
+        }
+        else
+        {
+            c.Ellipse(7.5f, 18 + top, 3.2f, 3, wood).Line(9, 16 + top, 12, 12 + top, neck).Line(10, 16 + top, 13, 12 + top, neck).Px(7, 18 + top, "341c28").Line(4, 14 + top, 11, 19 + top, "e8b434");
+        }
+    }
+
+    private static void MinstrelHead(Canvas c, int view, int top)
+    {
+        Rgba cap = "b83c7c";
+        Rgba band = "34908c";
+        int left = view == 1 ? 4 : 3;
+        c.Rect(left + 1, 2 + top, 8, 1, "e470a4").Rect(left, 3 + top, 10, 2, cap).Rect(left, 5 + top, 10, 1, band);
+        int feather = view == 2 ? 3 : 11;
+        c.Px(feather, 3 + top, band).Px(feather + 1, 2 + top, "70c4b4").Px(feather + 1, 1 + top, "70c4b4").Px(feather + 2, top, "f4f0e0");
+    }
+
+    private static void MinstrelShoulders(Canvas c)
+    {
+        Part(c, l => l.Poly("34908c", (25, 38), (36, 36), (44, 40), (45, 47), (25, 47)), 0.55f);
+        Part(c, l => l.Poly("f4f0e0", (17, 37), (20, 41), (22, 38), (24, 42), (26, 38), (28, 41), (31, 37), (24, 36)), 0.55f);
+        Part(c, l => l.Line(13, 39, 33, 47, "e8b434").Line(13, 40, 33, 48, "a86c20"), 0.55f);
+    }
+
+    private static void MinstrelPortrait(Canvas c)
+    {
+        // A slouched cap with a long feather, and an earring.
+        Part(c, l => l.Poly("b83c7c", (9, 13), (11, 7), (18, 3), (30, 3), (38, 7), (40, 13)).Rect(14, 4, 16, 2, "e470a4"), 0.6f);
+        Part(c, l => l.Rect(8, 12, 33, 3, "34908c").Rect(8, 12, 33, 1, "70c4b4"), 0.6f);
+        Part(c, l => l.Poly("70c4b4", (33, 11), (38, 3), (45, 0), (44, 4), (39, 9), (35, 13)).Line(34, 12, 44, 1, "f4f0e0"), 0.6f);
+        Part(c, l => l.Ellipse(37, 30, 1.6f, 2, "f0c040"), 0.6f);
     }
 }

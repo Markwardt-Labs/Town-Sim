@@ -154,6 +154,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             MenuPage.Expedition => "Trade runs",
             MenuPage.Travel => "Waystones",
             MenuPage.Bottle => "A message in a bottle",
+            MenuPage.Songs => "Songs",
             MenuPage.Pause => "Paused",
             MenuPage.Chest => state.Maps[self.Map].ObjectAt(chest)?.Item switch { "farm_stand" => "Farm stand", "harvest_golem" => "Golem", _ => "Chest" },
             MenuPage.Errand => services.Catalog.Villager(villager)!.Name + "'s errand",
@@ -207,6 +208,9 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             case MenuPage.Bottle:
                 Bottle(page);
                 break;
+            case MenuPage.Songs:
+                Songbook(page, state, self);
+                break;
             case MenuPage.Pause:
                 Pause(page, status);
                 break;
@@ -232,7 +236,12 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         now.Append('|').Append(self.Hat).Append('|').Append(self.Errands.Count);
         now.Append('|').Append(self.Tackle).Append('|').Append(self.Look).Append('|').Append(world.FloorStyle).Append(world.WallStyle).Append('|').Append(self.Map == "home").Append('|').Append(world.Children.Count).Append('|').Append(world.Pages);
         now.Append('|').Append(self.Boots).Append('|').Append(world.Fish.Count).Append('|').Append(world.Order?.Id).Append(world.Order?.Given);
-        now.Append('|').Append(world.Expedition?.Route).Append('|').Append(world.Bottles);
+        now.Append('|').Append(world.Expedition?.Route).Append('|').Append(world.Bottles).Append('|').Append(world.LostBy).Append(world.LostFound);
+
+        if (Page == MenuPage.Songs)
+        {
+            now.Append('|').AppendJoin(',', self.Songs).Append('|').AppendJoin(',', self.Sung.Select(song => $"{song.Key}{song.Value}"));
+        }
 
         if (Page == MenuPage.Board)
         {
@@ -539,9 +548,15 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             Note(page, "The settlement is complete. Enjoy it.");
         }
 
+        if (self.Songs.Count > 0)
+        {
+            page.AddChild(services.Ui.Button("Play a song (N)", () => Open(MenuPage.Songs)));
+        }
+
         Skills(page, self);
         Errands(page, self);
         Petals(page, self);
+        Missing(page, state);
         Household(page, state, self);
         Founders(page, state);
         Messages(page, state);
@@ -605,6 +620,31 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         foreach (string entry in Enumerable.Reverse(state.World.Journal).Take(12))
         {
             Note(page, entry);
+        }
+    }
+
+    // Playing one closes the book, so that what it does can be seen.
+    private void Songbook(VBoxContainer page, GameState state, PlayerState self)
+    {
+        Note(page, "Each song may be played once a day. A friend of the minstrel is taught one at a time, by talking.");
+
+        foreach (SongInfo song in services.Catalog.Songs)
+        {
+            if (!self.Songs.Contains(song.Id))
+            {
+                Entry(page, "item_song", $"???: {song.Hearts} {(song.Hearts == 1 ? "heart" : "hearts")} with {services.Catalog.Villager(song.Teacher)!.Name}");
+                continue;
+            }
+
+            HBoxContainer row = Entry(page, "item_song", $"{song.Name}: {song.Effect}");
+            bool played = self.Sung.GetValueOrDefault(song.Id) == state.World.Day;
+            Button play = services.Ui.Button(played ? "Played" : "Play", () =>
+            {
+                send(new PlayerCommand { Kind = CommandKind.PlaySong, Text = song.Id });
+                Close();
+            });
+            play.Disabled = played;
+            row.AddChild(play);
         }
     }
 
@@ -683,6 +723,20 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         Button hand = services.Ui.Button("Hand it over", () => send(new PlayerCommand { Kind = CommandKind.Errand, Text = villager }));
         hand.Disabled = !self.Inventory.Covers(errand.Needs);
         page.AddChild(hand);
+    }
+
+    private void Missing(VBoxContainer page, GameState state)
+    {
+        if (state.World.LostBy is not { } owner)
+        {
+            return;
+        }
+
+        string thing = services.Catalog.Keepsakes.First(keepsake => keepsake.Villager == owner).Name;
+        string where = state.World.LostFound ? "found, and waiting to be given back"
+            : "lost " + (state.World.LostMap switch { "settlement" => "around the farm", "isle" => "on Gull Isle", "coast" => "on the coast", "river" => "by the river", "frostpeak" => "on Frostpeak", _ => "in the " + state.World.LostMap });
+        Note(page, "Lost property", 8, new Color(1, 0.82f, 0.45f));
+        Entry(page, "item_keepsake_" + owner, $"{services.Catalog.Villager(owner)!.Name}'s {thing}, {where}");
     }
 
     private void Household(VBoxContainer page, GameState state, PlayerState self)
@@ -1164,7 +1218,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             Note(page, $"Friends on your network can join at: {addresses} (port 24680)");
         }
 
-        Note(page, "WASD move. Space or left click uses the held item (the bow shoots where you point). E or right click interacts. 1-9, 0, -, = or the wheel pick from the hotbar. I pack, R craft, B build, J journal, K calendar, M map, H horse, Enter chat, F1 to F4 gestures.");
+        Note(page, "WASD move. Space or left click uses the held item (the bow shoots where you point). E or right click interacts. 1-9, 0, -, = or the wheel pick from the hotbar. I pack, R craft, B build, J journal, K calendar, M map, N songs, H horse, Enter chat, F1 to F4 gestures.");
         HBoxContainer gestures = services.Ui.Row();
 
         foreach ((string label, int number) in (ReadOnlySpan<(string, int)>)[("Wave", 0), ("Heart", 1), ("Laugh", 2), ("Look out!", 3)])

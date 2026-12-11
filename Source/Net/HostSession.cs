@@ -11,6 +11,7 @@ internal sealed class HostSession : IGameSession
     private readonly ISaveStore saves;
     private readonly string save;
     private readonly Dictionary<int, string> peers = [];
+    private readonly HashSet<int> refused = [];
     private readonly Dictionary<string, string> sent = [];
     private float snapshotSeconds;
     private float syncSeconds;
@@ -38,7 +39,7 @@ internal sealed class HostSession : IGameSession
     }
 
     /// <summary>Gets the version both sides must share.</summary>
-    public static string Version => "TownSim/19";
+    public static string Version => "TownSim/20";
 
     /// <inheritdoc />
     public GameState State => simulation.Context.State;
@@ -140,6 +141,8 @@ internal sealed class HostSession : IGameSession
         {
             if (happened.Kind == TransportEventKind.Disconnected)
             {
+                refused.Remove(happened.Peer);
+
                 if (peers.Remove(happened.Peer, out string? gone))
                 {
                     simulation.Leave(gone);
@@ -148,7 +151,8 @@ internal sealed class HostSession : IGameSession
                 continue;
             }
 
-            if (happened.Kind != TransportEventKind.Data || wire.Unpack(happened.Data, 16384) is not { } message)
+            // Whatever one already turned away still had on the way is not listened to.
+            if (happened.Kind != TransportEventKind.Data || refused.Contains(happened.Peer) || wire.Unpack(happened.Data, 16384) is not { } message)
             {
                 continue;
             }
@@ -162,7 +166,7 @@ internal sealed class HostSession : IGameSession
             }
             else if (message.Version != Version)
             {
-                transport.Send(happened.Peer, wire.Pack(new NetMessage { Rejected = "The host runs a different version of the game." }));
+                Refuse(happened.Peer, "The host runs a different version of the game.");
             }
             else if (message.Name is { } name)
             {
@@ -171,7 +175,7 @@ internal sealed class HostSession : IGameSession
                 {
                     peers.Remove(stale.Key);
                     simulation.Leave(held);
-                    transport.Send(stale.Key, wire.Pack(new NetMessage { Rejected = "You joined again from this computer." }));
+                    Refuse(stale.Key, "You joined again from this computer.");
                 }
 
                 PlayerState joined = simulation.Join(name, message.Key);
@@ -180,6 +184,14 @@ internal sealed class HostSession : IGameSession
                 transport.Send(happened.Peer, wire.Pack(new NetMessage { PlayerId = joined.Id, State = State }));
             }
         }
+    }
+
+    // Told why, and then let go, so that they do not go on holding one of the few places.
+    private void Refuse(int peer, string reason)
+    {
+        refused.Add(peer);
+        transport!.Send(peer, wire.Pack(new NetMessage { Rejected = reason }));
+        transport.Disconnect(peer);
     }
 
     private void Publish(List<SimEvent> events, float seconds)

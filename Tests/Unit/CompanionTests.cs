@@ -287,6 +287,28 @@ internal sealed class CompanionTests(Node testScene) : TestClass(testScene)
         game.Farm.ObjectAt(field).ShouldNotBeNull();
     }
 
+    /// <summary>Orrin's help is one more from each rock, plain stone as much as ore.</summary>
+    [Test]
+    public void OrrinGetsMoreFromAPlainRock()
+    {
+        int Broken()
+        {
+            SimContext context = new(game.State, game.Services.Catalog, new RiggedRandom(0));
+            int before = game.State.Drops.Where(drop => drop.Item == "stone").Sum(drop => drop.Count);
+            game.Services.Quarry.Break(context, player, game.Farm, field, new MapObject { Kind = ObjectKind.Rock, Item = "rock" });
+            return game.State.Drops.Where(drop => drop.Item == "stone").Sum(drop => drop.Count) - before;
+        }
+
+        Befriend("orrin", 6);
+        Ask("orrin");
+        Beside("orrin");
+        game.State.Villagers["orrin"].Following.ShouldBe(player.Id);
+        Broken().ShouldBe(2);
+
+        game.State.Villagers["orrin"].Following = null;
+        Broken().ShouldBe(1);
+    }
+
     private void Befriend(string villager, int hearts)
     {
         if (!game.State.Villagers[villager].Arrived)

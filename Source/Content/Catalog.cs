@@ -81,6 +81,12 @@ internal interface ICatalog
     /// <summary>Gets what each villager is like to have along for a day.</summary>
     IReadOnlyList<CompanionInfo> Companions { get; }
 
+    /// <summary>Gets the songs villagers teach, in the order they are learned.</summary>
+    IReadOnlyList<SongInfo> Songs { get; }
+
+    /// <summary>Gets the thing each villager treasures and may lose.</summary>
+    IReadOnlyList<KeepsakeInfo> Keepsakes { get; }
+
     /// <summary>Gets what each villager's child does to help once old enough.</summary>
     IReadOnlyList<ChoreInfo> Chores { get; }
 
@@ -706,7 +712,7 @@ internal sealed class Catalog : ICatalog
             ("carpenters_cap", "Carpenter's Cap"), ("straw_hat", "Straw Hat"), ("forge_goggles", "Forge Goggles"), ("warden_hood", "Warden's Hood"), ("fishing_hat", "Fishing Hat"),
             ("flower_crown", "Flower Crown"), ("cook_toque", "Cook's Toque"), ("scholar_hat", "Scholar's Hat"), ("rancher_hat", "Rancher's Hat"), ("propeller_cap", "Propeller Cap"),
             ("ear_band", "Dog Ear Band"), ("lamp_helmet", "Lamp Helmet"), ("crown", "Valley Crown"), ("horned_helm", "Horned Helm"), ("pirate_hat", "Pirate Hat"),
-            ("bunny_ears", "Bunny Ears"), ("witch_hat", "Witch Hat"), ("party_hat", "Party Hat"), ("top_hat", "Top Hat"), ("bandana", "Bandana"), ("slime_cap", "Slime Cap"), ("bat_hood", "Bat Hood"), ("skull_mask", "Skull Mask"), ("frog_hat", "Frog Hat"), ("sun_veil", "Sun Veil"), ("silk_turban", "Silk Turban"), ("barrow_crown", "Barrow Crown"), ("stargazer_hat", "Stargazer's Hat"),
+            ("bunny_ears", "Bunny Ears"), ("witch_hat", "Witch Hat"), ("party_hat", "Party Hat"), ("top_hat", "Top Hat"), ("bandana", "Bandana"), ("slime_cap", "Slime Cap"), ("bat_hood", "Bat Hood"), ("skull_mask", "Skull Mask"), ("frog_hat", "Frog Hat"), ("sun_veil", "Sun Veil"), ("silk_turban", "Silk Turban"), ("barrow_crown", "Barrow Crown"), ("stargazer_hat", "Stargazer's Hat"), ("minstrel_cap", "Minstrel's Cap"),
         ];
 
         // A hat is for wearing: it fetches nothing, so one given for a deed is never sold by mistake.
@@ -860,6 +866,8 @@ internal sealed class Catalog : ICatalog
             new() { Output = "pineapple_rice", Ingredients = Cost(("pineapple", 1), ("rice", 2), ("pepper", 1)), Teacher = "samira" },
             new() { Output = "star_lamp", NeedsWorkbench = true, Ingredients = Cost(("star_shard", 2), ("iron_bar", 1), ("wood", 10)), Teacher = "ione" },
             new() { Output = "star_ring", NeedsWorkbench = true, Ingredients = Cost(("star_shard", 3), ("gold_bar", 1)), Teacher = "ione" },
+            new() { Output = "hand_drum", NeedsWorkbench = true, Ingredients = Cost(("wood", 15), ("boar_hide", 2)), Teacher = "lark" },
+            new() { Output = "wind_chime", NeedsWorkbench = true, Ingredients = Cost(("copper_bar", 1), ("shell", 3)), Teacher = "lark" },
             new() { Output = "khopesh", NeedsWorkbench = true, Ingredients = Cost(("king_seal", 1), ("gold_bar", 2), ("spirit_ash", 3)), Teacher = "cassius" },
             new() { Output = "scarab_ring", NeedsWorkbench = true, Ingredients = Cost(("scarab_shell", 10), ("gold_bar", 1)), Teacher = "cassius" },
             new() { Output = "linen_boots", NeedsWorkbench = true, Ingredients = Cost(("linen_wrap", 6), ("spirit_ash", 2)), Teacher = "elowen" },
@@ -967,6 +975,14 @@ internal sealed class Catalog : ICatalog
         Add("star_ring", "Star Ring", ItemKind.Ring, 400);
         Add("telescope", "Telescope", ItemKind.Placeable, 100);
 
+        // The minstrel's instruments and the things that make a little music of their own.
+        Add("lute", "Lute on a Stand", ItemKind.Placeable, 90);
+        Add("harp", "Harp", ItemKind.Placeable, 250);
+        Add("music_box", "Music Box", ItemKind.Placeable, 120);
+        Add("music_stand", "Music Stand", ItemKind.Placeable, 20);
+        Add("hand_drum", "Hand Drum", ItemKind.Placeable, 20);
+        Add("wind_chime", "Wind Chime", ItemKind.Placeable, 20);
+
         // A cask makes the same drink or cheese worth twice as much, for those who can wait a week.
         foreach (string young in items.Where(item => item.Id.StartsWith("wine_", StringComparison.Ordinal) || item.Id is "cheese" or "goat_cheese" or "ale" or "pale_ale").Select(item => item.Id).ToList())
         {
@@ -994,6 +1010,7 @@ internal sealed class Catalog : ICatalog
             new() { Villager = "orrin", Title = "The Old Quarry", Hat = "lamp_helmet", Ask = "I mean to reopen a seam. Dressed stone for the props, and a geode so I can read the rock.", Thanks = "She is sound. Take my old lamp, and never trust a dark ceiling.", Needs = Cost(("stone", 100), ("geode", 2)) },
             new() { Villager = "samira", Title = "Packed for the Road", Hat = "silk_turban", Ask = "My old road kit is more moth than kit. Cloth for the awnings, cactus fruit for the water skins and chitin to patch the saddlebags?", Thanks = "Look at that. I could leave tomorrow, and I find I'm not in a hurry. Here, the sun shows no mercy to a bare head.", Needs = Cost(("cloth", 1), ("cactus_fruit", 8), ("chitin", 4)) },
             new() { Villager = "ione", Title = "A New Lens", Hat = "stargazer_hat", Ask = "My great glass cracked on the road, and the sky does not wait. Crystal for the lens, copper for the tube and a piece of a star to set it true?", Thanks = "Oh, that is sharp. I can count the rings on things. Take my spare hat, so you remember to look up.", Needs = Cost(("crystal", 2), ("copper_bar", 4), ("star_shard", 2)) },
+            new() { Villager = "lark", Title = "A New Set of Strings", Hat = "minstrel_cap", Ask = "Three strings gone and the fourth is thinking about it. Wool to wind them, copper to draw them and sap to hold the bridge. Would you?", Thanks = "Listen to that. Listen! Here, my second cap. Wear it and people will expect a song, so be warned.", Needs = Cost(("wool", 2), ("copper_bar", 3), ("sap", 10)) },
         ];
         Orders =
         [
@@ -1042,7 +1059,7 @@ internal sealed class Catalog : ICatalog
             Goal("bugs", "Naturalist", "Net 60 insects", "bugs", 60, 800),
             Goal("guide", "Field Guide", "Net every kind of insect", "insect_kinds", Critters.Count, 3000),
             Goal("shrine", "Devoted", "Complete every offering at the shrine", "offerings", 6, 5000),
-            Goal("errands", "Trusted Friend", "Run 14 errands for neighbors", "errands", 14, 3000),
+            Goal("errands", "Trusted Friend", "Run 15 errands for neighbors", "errands", 15, 3000),
             Goal("treasure", "Treasure Hunter", "Haul up 10 sunken chests", "treasures", 10, 1000),
             Goal("confidant", "Confidant", "Hear 12 things neighbors only tell friends", "scenes", 12, 1500),
             Goal("founders", "Keeper of the Story", "Find every page of the founders' journal", "pages", 12, 3000),
@@ -1051,6 +1068,7 @@ internal sealed class Catalog : ICatalog
             Goal("hoards", "X Marks the Spot", "Unearth 5 buried treasures", "hoards", 5, 2500),
             Goal("meals", "A Full Table", "Cook 100 servings between you", "meals", 100, 2500),
             Goal("stall", "Open for Business", "Sell 100 goods from a farm stand", "stand_sales", 100, 1500),
+            Goal("keepsakes", "Finder's Honor", "Bring back 10 lost keepsakes between you", "keepsakes", 10, 2000),
             Goal("wishes", "Wishful Thinking", "Make 20 wishes at the well between you", "wishes", 20, 800),
             Goal("company", "Good Company", "Spend a good while out with 5 different neighbors", "companions", 5, 1500),
             Goal("expeditions", "Trade Winds", "Welcome home 10 trade runs", "expeditions", 10, 3000),
@@ -1138,6 +1156,38 @@ internal sealed class Catalog : ICatalog
         new() { Villager = "orrin", Knack = CompanionKnack.Stone, Help = "Orrin shows you where to strike: rocks give up more.", Joins = "Slow and steady. Mind you keep up with slow.", Leaves = "These old knees say that will do." },
         new() { Villager = "samira", Knack = CompanionKnack.Guard, Help = "Samira has guarded caravans, and sees off what comes close.", Joins = "A road and good company. What more is there?", Leaves = "Until the next road." },
         new() { Villager = "ione", Knack = CompanionKnack.Study, Help = "Ione teaches you to notice, and what you practice sticks better.", Joins = "By daylight? Well. For you.", Leaves = "The first stars are mine." },
+        new() { Villager = "lark", Knack = CompanionKnack.Lull, Help = "Lark hums as you walk, and a monster that comes close nods off.", Joins = "A walking song, then!", Leaves = "The next verse is waiting for me." },
+    ];
+
+    /// <inheritdoc />
+    public IReadOnlyList<SongInfo> Songs { get; } =
+    [
+        new() { Id = "homeward", Name = "Homeward Tune", Teacher = "lark", Hearts = 1, Effect = "Carries you home." },
+        new() { Id = "strider", Name = "Strider's Reel", Teacher = "lark", Hearts = 2, Effect = "You walk faster for three hours." },
+        new() { Id = "furrow", Name = "Furrow Song", Teacher = "lark", Hearts = 3, Effect = "Waters every thirsty crop around you." },
+        new() { Id = "lullaby", Name = "Cradle Lullaby", Teacher = "lark", Hearts = 4, Effect = "Monsters nearby fall asleep for a while, the great ones only briefly." },
+        new() { Id = "herding", Name = "Herding Call", Teacher = "lark", Hearts = 6, Effect = "On the farm, every animal feels petted, and so do the pets there." },
+        new() { Id = "rain", Name = "Rain Song", Teacher = "lark", Hearts = 8, Effect = "Brings rain tomorrow, though never in winter." },
+    ];
+
+    /// <inheritdoc />
+    public IReadOnlyList<KeepsakeInfo> Keepsakes { get; } =
+    [
+        new() { Villager = "rowan", Name = "carpenter's pencil", Thanks = "My pencil! I was ready to start measuring in charcoal. Nobody wants that." },
+        new() { Villager = "marigold", Name = "seed pouch", Thanks = "The first seeds I ever saved are in there. Thank you, truly." },
+        new() { Villager = "bram", Name = "little black notebook", Thanks = "You did not read it. Tell me you did not read it. ...Thank you." },
+        new() { Villager = "sable", Name = "braided wristband", Thanks = "It was a gift from someone on that last caravan. I owe you." },
+        new() { Villager = "finn", Name = "grandmother's lure", Thanks = "Gran's lure! The Moonfin would never forgive me." },
+        new() { Villager = "elowen", Name = "pressed flower", Thanks = "My teacher pressed this. How gently you carried it." },
+        new() { Villager = "juniper", Name = "recipe card", Thanks = "Oh, my mother's own writing! Sit down, you're getting fed." },
+        new() { Villager = "cassius", Name = "reading spectacles", Thanks = "I have been reading with my nose touching the page. Marvellous." },
+        new() { Villager = "hazel", Name = "lucky cowbell", Thanks = "Clank! There she is. The herd's been asking." },
+        new() { Villager = "tamsin", Name = "lucky cog", Thanks = "The first thing I ever took apart! It never went back. You're brilliant." },
+        new() { Villager = "wren", Name = "dog whistle", Thanks = "Three days of shouting. You've saved my voice." },
+        new() { Villager = "orrin", Name = "first chisel", Thanks = "Forty years this has been in my hand. Mostly." },
+        new() { Villager = "samira", Name = "brass compass", Thanks = "It has pointed me home across every dune. And now it has you to thank." },
+        new() { Villager = "ione", Name = "folded star chart", Thanks = "A whole year of nights is on this. You have given them back." },
+        new() { Villager = "lark", Name = "tortoiseshell plectrum", Thanks = "My plectrum! I have been strumming with a button. You have saved every ear in the valley." },
     ];
 
     /// <inheritdoc />
@@ -1157,6 +1207,7 @@ internal sealed class Catalog : ICatalog
         new() { Villager = "orrin", Kind = ChoreKind.Fetch, Deed = "sorted good stones from the rubble", Finds = ["stone"], Count = 10 },
         new() { Villager = "samira", Kind = ChoreKind.Fetch, Deed = "traded buttons at a very good rate", Money = 60 },
         new() { Villager = "ione", Kind = ChoreKind.Fetch, Deed = "found something that fell in the night", Finds = ["star_shard"], Chance = 15 },
+        new() { Villager = "lark", Kind = ChoreKind.Tend, Deed = "sang the animals their own morning song" },
     ];
 
     /// <inheritdoc />
@@ -1176,6 +1227,7 @@ internal sealed class Catalog : ICatalog
         new() { Villager = "orrin", Title = "Quarry leavings", Words = "Good stone, badly shaped. You will not mind.", Kind = KindnessKind.Gift, Item = "stone", Count = 60 },
         new() { Villager = "samira", Title = "A trader's welcome", Words = "Where I come from, a friend never leaves without coffee.", Kind = KindnessKind.Gift, Item = "coffee_cup", Count = 3 },
         new() { Villager = "ione", Title = "A piece of sky", Words = "I picked these up on a night you slept through. Do not tell me you were busy.", Kind = KindnessKind.Gift, Item = "star_shard", Count = 2 },
+        new() { Villager = "lark", Title = "An encore", Words = "Again! A good song is not worn out by one playing. Take them all from the top.", Kind = KindnessKind.Encore },
     ];
 
     /// <inheritdoc />
@@ -1540,6 +1592,26 @@ internal sealed class Catalog : ICatalog
             Plain = "Are you certain about tomorrow?",
             PlainReply = "Of the sky, yes. Of the people under it, never. I've stopped minding which.",
         },
+        new()
+        {
+            Villager = "lark",
+            Hearts = 2,
+            Line = "I'll confess it. I can sing two hundred songs and I cannot hold on to a single name. So I make up a little tune for each person. Yours has a skip in it.",
+            Warm = "Sing me mine.",
+            WarmReply = "Now? Bare, without the lute? ...La, la-la, and a hop. There. Nobody gets it twice, so mind you keep it.",
+            Plain = "Couldn't you write names down?",
+            PlainReply = "I did, once. Then I had a list of strangers. The tunes at least remember who they were about.",
+        },
+        new()
+        {
+            Villager = "lark",
+            Hearts = 7,
+            Line = "I always left before the last verse. If you're gone before it ends, nobody can tell you it wasn't very good. Nine years of that.",
+            Warm = "Stay and sing us the last verse.",
+            WarmReply = "The whole of it? With all of you watching? ...At the next festival. If my voice cracks, you clap anyway.",
+            Plain = "Was it ever not very good?",
+            PlainReply = "Twice. Dreadfully. Once there was a turnip. It is a relief to say it to someone who laughs only a little.",
+        },
     ];
 
     /// <inheritdoc />
@@ -1806,6 +1878,20 @@ internal sealed class Catalog : ICatalog
                 BirthSeason = Season.Winter,
                 BirthDay = 9,
                 Presents = [new("star_shard", 2), new("star_lamp", 1), new("star_ring", 1)],
+            },
+            new()
+            {
+                Id = "lark", Name = "Lark", Role = "Minstrel",
+                Personality = "Bright and theatrical, quick to rhyme and quicker to apologize for it, remembers every tune and no names, goes quiet and plain when a song is really meant.",
+                Backstory = "Played inns and weddings down every road for nine years and never stayed past the last verse. Heard that this valley still sings at its festivals, and came to see whether a song can have a home.",
+                Offers = "Songs that carry you home, quicken your step, water the fields, lull monsters, call the animals and bring rain, as well as instruments, music boxes and wind chimes.",
+                ArrivalHint = "With an innkeeper here, build the tavern, so there is a room to sing in.",
+                Loved = ["maple_candy", "peach", "lavender_honey"], Liked = ["honey", "cherry", "apple", "lemonade", "green_tea", "berry_tart", "cricket", "shell", "tulip", "firefly", "maple_syrup", "wool"], Disliked = ["coal", "old_boot", "slime_gel"],
+                Stock = [Sells("music_stand", 150), Sells("lute", 600), Sells("music_box", 900), Sells("harp", 1800)],
+                Lines = ["There's a song in that watering can. A short one. Mostly drips.", "Good morning, you. Tum-ti-tum. No, it's gone. Good morning anyway.", "I've been trying to rhyme Fernhollow all week. Swallow is the best I have, and it is not very good.", "Hum with me. Nobody's listening. Well, the hens."],
+                BirthSeason = Season.Fall,
+                BirthDay = 18,
+                Presents = [new("maple_candy", 3), new("wind_chime", 1), new("harp", 1)],
             },
         ];
 }

@@ -122,4 +122,10 @@ internal enum CommandKind
 
     /// <summary>Ask the villager named in the text, who is being talked to, to come along, or to head home.</summary>
     Companion,
+
+    /// <summary>Give the villager named in the text, who is being talked to, the keepsake they lost.</summary>
+    ReturnKeepsake,
+
+    /// <summary>Play the learned song named in the text.</summary>
+    PlaySong,
 }

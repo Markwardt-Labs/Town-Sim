@@ -1,0 +1,173 @@
+namespace Markwardt.TownSim;
+
+/// <summary>The songs players have learned and what playing one does.</summary>
+internal interface ISongs
+{
+    /// <summary>Plays a song, if the player knows it, has not played it today and there is something for it to do.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="player">The player.</param>
+    /// <param name="song">The song, as asked for over the network.</param>
+    void Play(ISimContext context, PlayerState player, string song);
+}
+
+/// <inheritdoc />
+internal sealed class Songs(IActions actions) : ISongs
+{
+    private readonly float stride = 180;
+    private readonly int furrowReach = 5;
+    private readonly float lullReach = 6;
+    private readonly float lull = 8;
+    private readonly float heavyLull = 3;
+
+    /// <inheritdoc />
+    public void Play(ISimContext context, PlayerState player, string song)
+    {
+        if (context.Catalog.Songs.FirstOrDefault(known => known.Id == song) is not { } info || !player.Songs.Contains(info.Id)
+            || player.Activity != PlayerActivity.Idle || player.Conversation is not null)
+        {
+            return;
+        }
+
+        if (player.Sung.GetValueOrDefault(info.Id) == context.State.World.Day)
+        {
+            context.Toast(player.Id, $"You have played the {info.Name} today. It will keep until tomorrow.");
+            return;
+        }
+
+        // Taken before the song, so that one that carries the player off is still heard where it was played.
+        (string map, float x, float y) = (player.Map, player.X, player.Y);
+
+        // A song with nothing to work on is kept for later.
+        if (Perform(context, player, info.Id) is { } refusal)
+        {
+            context.Toast(player.Id, refusal);
+            return;
+        }
+
+        player.Sung[info.Id] = context.State.World.Day;
+        context.Toast(player.Id, $"You play the {info.Name}.");
+        context.Sound("song_" + info.Id, map, x, y);
+        context.Effect("note", map, x, y - 1.4f);
+    }
+
+    // Does what the song does, or says why it would do nothing.
+    private string? Perform(ISimContext context, PlayerState player, string song)
+        => song switch
+        {
+            "homeward" => Homeward(context, player),
+            "strider" => Stride(context, player),
+            "furrow" => Furrow(context, player),
+            "lullaby" => Lull(context, player),
+            "herding" => Herd(context, player),
+            "rain" => Rain(context),
+            _ => "Nothing comes of it.",
+        };
+
+    private string? Homeward(ISimContext context, PlayerState player)
+    {
+        if (player.Map == "home")
+        {
+            return "You are home already.";
+        }
+
+        player.Mounted = false;
+        actions.Travel(context, player, "home", null);
+        context.Effect("note", player.Map, player.X, player.Y - 1.4f);
+        return null;
+    }
+
+    private string? Stride(ISimContext context, PlayerState player)
+    {
+        player.StrideUntil = context.State.Minutes + stride;
+        return null;
+    }
+
+    private string? Furrow(ISimContext context, PlayerState player)
+    {
+        MapState map = context.State.Maps[player.Map];
+        Cell here = new((int)MathF.Floor(player.X), (int)MathF.Floor(player.Y - 0.1f));
+        List<Cell> dry = [.. map.Soil
+            .Where(pair => pair.Value is { Crop: not null, Watered: false })
+            .Select(pair => map.CellAt(pair.Key))
+            .Where(cell => Math.Abs(cell.X - here.X) <= furrowReach && Math.Abs(cell.Y - here.Y) <= furrowReach)];
+
+        foreach (Cell cell in dry)
+        {
+            map.SoilAt(cell)!.Watered = true;
+            context.Touch(map, cell);
+            context.Effect("splash", map.Id, cell.X + 0.5f, cell.Y + 0.5f);
+        }
+
+        return dry.Count > 0 ? null : "No thirsty crop is near enough to hear it.";
+    }
+
+    private string? Lull(ISimContext context, PlayerState player)
+    {
+        List<EnemyState> near = [.. context.State.Enemies.Where(enemy => enemy.Map == player.Map
+            && ((enemy.X - player.X) * (enemy.X - player.X)) + ((enemy.Y - player.Y) * (enemy.Y - player.Y)) <= lullReach * lullReach)];
+
+        foreach (EnemyState enemy in near)
+        {
+            enemy.Dozing = context.Catalog.Enemies[enemy.Kind].IsHeavy ? heavyLull : lull;
+            (enemy.PushX, enemy.PushY) = (0, 0);
+            context.Effect("note", enemy.Map, enemy.X, enemy.Y - 0.8f);
+        }
+
+        return near.Count > 0 ? null : "There is nothing here to sing to sleep.";
+    }
+
+    private string? Herd(ISimContext context, PlayerState player)
+    {
+        if (player.Map != "settlement")
+        {
+            return "The animals are back on the farm.";
+        }
+
+        bool heard = false;
+
+        foreach (AnimalState animal in context.State.Animals.Where(animal => !animal.Petted))
+        {
+            animal.Petted = true;
+            animal.Affection = Math.Min(200, animal.Affection + 10);
+            context.Effect("heart", player.Map, animal.X, animal.Y - 1);
+            heard = true;
+        }
+
+        foreach (PetState pet in context.State.Pets.Where(pet => !pet.Petted && pet.Map == player.Map))
+        {
+            pet.Petted = true;
+            pet.Affection = Math.Min(200, pet.Affection + 10);
+            context.Effect("heart", player.Map, pet.X, pet.Y - 1);
+            heard = true;
+        }
+
+        return heard ? null : "Every animal here has had its fuss for today.";
+    }
+
+    private string? Rain(ISimContext context)
+    {
+        WorldFacts world = context.State.World;
+        // The day number is one ahead of the count from nothing, so this is tomorrow's season.
+        Season tomorrow = (Season)(world.Day / 28 % 4);
+
+        if (tomorrow == Season.Winter)
+        {
+            return "Winter will not be talked into rain.";
+        }
+
+        if (world.Forecast is Weather.Rain or Weather.Storm)
+        {
+            return "Rain is on its way already.";
+        }
+
+        world.Forecast = Weather.Rain;
+
+        if (!world.SkyTomorrow.Suits(tomorrow, world.Weather, world.Forecast))
+        {
+            world.SkyTomorrow = SkyEvent.None;
+        }
+
+        context.Announce("A song goes up, and the clouds gather for tomorrow.");
+        return null;
+    }
+}

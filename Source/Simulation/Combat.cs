@@ -229,6 +229,12 @@ internal sealed class Combat(IMovement movement, ISkills skills) : ICombat
                 enemy.PushY = MathF.Abs(enemy.PushY * decay) < 0.2f ? 0 : enemy.PushY * decay;
             }
 
+            if (enemy.Dozing > 0)
+            {
+                Doze(context, enemy, seconds);
+                continue;
+            }
+
             if (enemy.Hurt > 0)
             {
                 continue;
@@ -287,6 +293,19 @@ internal sealed class Combat(IMovement movement, ISkills skills) : ICombat
         {
             Hurt(context, player, trap.Item == "flame_trap" ? 16 : 12);
         }
+    }
+
+    // A sleeper murmurs now and then, so that players can tell it from one standing still.
+    private void Doze(ISimContext context, EnemyState enemy, float seconds)
+    {
+        float left = MathF.Max(0, enemy.Dozing - seconds);
+
+        if (left > 0 && (int)(left / 1.5f) != (int)(enemy.Dozing / 1.5f))
+        {
+            context.Effect("note", enemy.Map, enemy.X, enemy.Y - 0.8f);
+        }
+
+        enemy.Dozing = left;
     }
 
     private void Step(MapState map, EnemyState enemy, float dx, float dy)

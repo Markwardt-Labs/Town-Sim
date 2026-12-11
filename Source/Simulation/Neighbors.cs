@@ -84,6 +84,8 @@ internal sealed class Neighbors : INeighbors
                 return Hurry(context);
             case KindnessKind.Groom:
                 return Groom(context);
+            case KindnessKind.Encore:
+                return Encore(context, player);
             case KindnessKind.Drill:
                 player.Buff = BuffKind.Might;
                 player.BuffUntil = 26 * 60;
@@ -91,6 +93,18 @@ internal sealed class Neighbors : INeighbors
             default:
                 return false;
         }
+    }
+
+    private bool Encore(ISimContext context, PlayerState player)
+    {
+        List<string> played = [.. player.Sung.Where(song => song.Value == context.State.World.Day).Select(song => song.Key)];
+
+        foreach (string song in played)
+        {
+            player.Sung.Remove(song);
+        }
+
+        return played.Count > 0;
     }
 
     private bool Water(ISimContext context)

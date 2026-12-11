@@ -645,6 +645,18 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         screen.All<WorldView>().Single().Map.ShouldBe("coast");
     }
 
+    /// <summary>A joined player moved to a map not yet received is not asked to act on it.</summary>
+    [Test]
+    public void InteractingWaitsForTheMap()
+    {
+        player.Map = "nowhere yet";
+        session.Sent.Clear();
+
+        Press("interact");
+
+        session.Sent.ShouldNotContain(command => command.Kind == CommandKind.Interact);
+    }
+
     private int Drawn(string name)
         => screen.All<Sprite2D>().Count(sprite => sprite.Texture == screens.Art.Get(name));
 

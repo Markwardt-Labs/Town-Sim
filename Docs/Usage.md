@@ -28,6 +28,7 @@ The game saves when a day ends and when you leave through **Save and quit to the
 | Build projects | B | Back |
 | Journal | J | Start |
 | Calendar | K | Shoulder buttons from another page |
+| Songs | N | **Play a song** in the journal |
 | Get on or off your horse | H | Press the left stick |
 | Map | M | Press the right stick |
 | Chat | Enter | none |
@@ -276,7 +277,7 @@ Digging disturbed ground or hauling up a sunken chest sometimes brings up a trea
 
 Press R to craft, with **x5** to make up to five batches at once. Bread, salad, other food and potions need a campfire or fireplace nearby (one stands beside your tent). Metal bars need a furnace nearby, and the bench, sprinkler, scarecrow, furnace, machines, great sprinkler, auto petter, rings and decorations (flower pot, flower bed, hay bale, garden gnome, lamp post, bird bath, signpost) need a workbench. Villagers teach further recipes. A lamp post lights up at night.
 
-There are 12 pieces of furniture to buy from villagers and place indoors or out: armchair, dining table, bookshelf, floor lamp, red rug, potted fern, painting on an easel, grandfather clock, piano, aquarium, globe and banner. The floor lamp lights up at night and the rug can be walked over; anything solid needs a spot nobody is standing on. Trade runs bring home three rarer pieces: a silk rug, a brass lamp and a carved screen. Samira teaches how to hang a woven tapestry from alpaca cloth and wood at a workbench.
+There are 12 pieces of furniture to buy from villagers and place indoors or out: armchair, dining table, bookshelf, floor lamp, red rug, potted fern, painting on an easel, grandfather clock, piano, aquarium, globe and banner. The floor lamp lights up at night and the rug can be walked over; anything solid needs a spot nobody is standing on. Nothing solid, trees included, can go right in front of a door or where a way from another area comes out. Trade runs bring home three rarer pieces: a silk rug, a brass lamp and a carved screen. Samira teaches how to hang a woven tapestry from alpaca cloth and wood at a workbench. Lark sells a music stand, a lute, a music box and a harp, and teaches a hand drum (15 wood, 2 boar hide) and a wind chime (1 copper bar, 3 shells), both made at a workbench.
 
 Once 12 or more planted crops stand unguarded, crows may eat one overnight. A scarecrow protects everything within four tiles.
 
@@ -315,7 +316,7 @@ Elowen teaches how to make homing charms (two from 8 fiber, 4 sap and 1 copper b
 
 Wear a hat from the pack and take it off there. It is worn alongside a ring, and everyone sees it. Hats cannot be sold or given as gifts.
 
-- Villagers' errands give 14, and running all of them adds the valley crown.
+- Villagers' errands give 15, and running all of them adds the valley crown.
 - Felling a cave wyrm gives a horned helm to everyone on its floor who has none.
 - The Barrow King leaves a barrow crown the same way.
 - A sunken chest can hold a pirate hat.
@@ -347,10 +348,24 @@ A villager is noticed on the first morning after their condition is met and move
 | Orrin, stonemason | Winter 16 | Bram lives here and floor 8 of the mine has been reached | The highlands, geode cracking and geodes, stone, iron ore, stone paths, bombs, banners, kale soup and grilled char |
 | Samira, caravan master | Summer 12 | The buried caravan road to the desert has been cleared | Cups of coffee, desert roses, coconuts, cloth and trade runs |
 | Ione, astronomer | Winter 9 | The settlement is a village and Cassius lives here | Word of the sky to come, star shards, star lamps, telescopes, and star lamp and star ring recipes |
+| Lark, minstrel | Fall 18 | The tavern is built and Juniper lives here | Songs to learn, instruments and music boxes for the home, and hand drum and wind chime recipes |
 
 At 2 and at 7 hearts a villager has something to tell you that they only tell friends, the next time you talk. Of the two answers offered, one means more to them than the other; typing something else just carries on the talk. The journal counts what each has told you.
 
 Talk to a villager to chat, ask what they need, or type anything. **Browse wares** opens their shop. Some goods appear only in a village or town. You can walk into a villager's home before 21:00, or at any hour once they are a close friend.
+
+## Songs
+
+Lark teaches songs to friends, one a talk, as each farmer's own hearts allow. Play a learned song with N, from the journal or with **Play a song** while talking to Lark. Each can be played once a day by each player, and one with nothing to work on is kept for later.
+
+| Song | Hearts | What it does |
+| --- | --- | --- |
+| Homeward Tune | 1 | Carries you home |
+| Strider's Reel | 2 | You walk faster for three game hours, without adding to a meal's quicker feet |
+| Furrow Song | 3 | Waters the thirsty crops up to five tiles around you |
+| Cradle Lullaby | 4 | Monsters within six tiles doze for 8 seconds, the great ones for 3 |
+| Herding Call | 6 | On the farm, pets every animal not yet petted, and the pets there |
+| Rain Song | 8 | Brings rain tomorrow, unless tomorrow is in winter |
 
 ## Kindnesses
 
@@ -372,6 +387,7 @@ A villager at 6 hearts or more will do you a favor. Talk to them and choose **As
 | Orrin | Gives 60 stone |
 | Samira | Gives 3 cups of coffee |
 | Ione | Gives 2 star shards |
+| Lark | Lets you play again the songs you have played today |
 
 ## Companions
 
@@ -388,12 +404,17 @@ A villager at 5 hearts or more will come out with you for the day. Talk to them 
 | Orrin | 1 more from each rock you break |
 | Finn | Fish bite sooner |
 | Cassius, Ione | Practice counts for a quarter more |
+| Lark | Hums a nearby monster to sleep for a moment, now and then, though not a great one |
 
 Two game hours or more together warms the friendship, once a day, and doing so with five different neighbors is an achievement. Interacting reaches a companion only when nothing else on the tile answers, so they never get in the way.
 
+## Lost property
+
+From the third day, now and then a villager loses something they treasure, and everyone is told roughly where. It lies somewhere out of doors, on the farm or in any area you have opened. Pick it up, talk to its owner and choose **Return the ...** to be paid 150g into the shared money and warm that friendship by half a heart. Only one thing is missing at a time, the journal says whose, and one that nobody has picked up after seven days is turned up by its owner. Bringing back 10 is an achievement.
+
 ## Errands
 
-At 4 hearts a villager trusts you with one errand. Talk to them and choose **Errand** to see what they want and hand it over from your pack. It pays 300g to the shared money, a heart of friendship and their hat. Each player runs their own, listed in the journal, and one who has run all 14 is given the valley crown, unless they have it already.
+At 4 hearts a villager trusts you with one errand. Talk to them and choose **Errand** to see what they want and hand it over from your pack. It pays 300g to the shared money, a heart of friendship and their hat. Each player runs their own, listed in the journal, and one who has run all 15 is given the valley crown, unless they have it already.
 
 ## Obstacles
 
@@ -492,7 +513,7 @@ Once Samira lives here, talk to them and choose **Trade runs** to send the wagon
 
 ## Achievements
 
-The settlement has 41 achievements for harvests, fishing, foraging, monsters, mine depth, the cave wyrm, yetis, the Barrow King, farm stand sales, machine goods, animal goods, fruit, requests, sales, giant crops, geodes, petting, insects, winning the Anglers' Cup, every message in a bottle, the shrine, errands, sunken chests, secrets heard, the founders' journal, every kind of fish, settlement orders, crawling floors cleared, festivals, skill mastery, cooking, trade runs, wishes, days spent with neighbors, cross-bred flowers and buried treasure. Each pays 300g to 5000g once. The journal lists them with their progress.
+The settlement has 42 achievements for harvests, fishing, foraging, monsters, mine depth, the cave wyrm, yetis, the Barrow King, farm stand sales, machine goods, animal goods, fruit, requests, sales, giant crops, geodes, petting, insects, winning the Anglers' Cup, every message in a bottle, the shrine, errands, sunken chests, secrets heard, the founders' journal, every kind of fish, settlement orders, crawling floors cleared, festivals, skill mastery, cooking, trade runs, wishes, lost property returned, days spent with neighbors, cross-bred flowers and buried treasure. Each pays 300g to 5000g once. The journal lists them with their progress.
 
 ## Festivals
 
@@ -551,7 +572,7 @@ From 28 days old a child helps out: the morning after anyone has played with the
 | Parent | Chore |
 | --- | --- |
 | Marigold | Waters up to 10 dry crops |
-| Hazel, Wren | Pets the farm animals |
+| Hazel, Wren, Lark | Pets the farm animals |
 | Rowan | 8 wood |
 | Bram | 3 coal |
 | Orrin | 10 stone |

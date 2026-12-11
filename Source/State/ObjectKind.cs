@@ -65,4 +65,7 @@ internal enum ObjectKind
 
     /// <summary>A jar that breaks for what is inside.</summary>
     Urn,
+
+    /// <summary>Something a villager has lost, whose item names the villager.</summary>
+    Keepsake,
 }

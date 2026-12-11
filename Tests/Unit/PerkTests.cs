@@ -250,7 +250,7 @@ internal sealed class PerkTests(Node testScene) : TestClass(testScene)
         rigged.Services.Fishing.Finish(context, rigged.Player, true);
 
         int count = rigged.Player.Inventory.CountOf(fish);
-        rigged.World.Total("fish").ShouldBe(count);
+        rigged.World.Total("fish").ShouldBe(fish == "old_boot" ? 0 : count);
         return count;
     }
 

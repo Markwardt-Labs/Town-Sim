@@ -97,6 +97,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
             "heart" => ("heart", new Vector2(0, -14), 1.2f, 1),
             "blast" => ("fx_blast", Vector2.Zero, 0.35f, 1),
             "starfall" => ("fx_star", new Vector2(-70, 150), 0.6f, 1),
+            "note" => ("fx_note", new Vector2(0, -12), 1f, 1),
             _ => ("fx_leaf", new Vector2(0, 8), 0.3f, 2),
         };
 
@@ -270,6 +271,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
             ObjectKind.Tree => season == Season.Winter ? "tree_snow" : season == Season.Fall && found.Item == "tree_oak" ? "tree_oak_fall" : found.Item,
             ObjectKind.Bush => season is Season.Summer or Season.Fall ? "bush_berry" : "bush",
             ObjectKind.Forage => "item_" + found.Item,
+            ObjectKind.Keepsake => "item_keepsake_" + found.Item,
             ObjectKind.LadderDown or ObjectKind.DigSpot or ObjectKind.Trap => null,
             ObjectKind.GiantCrop => found.Health > 0 ? "giant_" + found.Item : null,
             ObjectKind.FruitTree => found.Age < catalog.Fruits[found.Item].Days ? "fruit_sapling" : found.Fruit > 0 ? "tree_" + found.Item : found.Item == "tea" ? "bush_tea" : "tree_fruit",

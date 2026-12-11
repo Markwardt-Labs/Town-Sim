@@ -55,7 +55,18 @@ internal static class GameStateExtensions
         public bool IsWayThrough(MapState map, Cell cell)
             => map.BuildingAt(new Cell(cell.X, cell.Y - 1)) is not null
                 || map.Warps.Any(warp => warp.From == cell)
-                || state.Maps.Values.Any(from => from.Warps.Any(warp => warp.Map == map.Id && warp.To == cell));
+                || state.IsDoorway(map, cell);
+
+        /// <summary>Tells whether something solid on a tile would stand in a doorway, or where a way from another map lets out.</summary>
+        /// <param name="map">The map.</param>
+        /// <param name="cell">The tile.</param>
+        /// <returns>Whether nothing solid belongs there.</returns>
+        public bool IsDoorway(MapState map, Cell cell)
+            => map.Buildings.Any(building => building.Door.X == cell.X && building.Door.Y + 1 == cell.Y)
+                || state.Maps.Values.Any(from => from.Warps.Any(warp => warp.Map == map.Id && warp.To == cell))
+                // Dungeon floors come and go, so where they let out is named here as well.
+                || (map.Id == "settlement" && cell == new Cell(31, 3))
+                || (map.Id == "dunes" && cell == new Cell(35, 6));
 
         /// <summary>Ranks everyone in the latest Anglers' Cup, a player ahead of a neighbor with as many points.</summary>
         /// <returns>Who stands where, best first; a neighbor's points mount through the day until the judging.</returns>

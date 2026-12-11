@@ -66,6 +66,7 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
             "orrin" => Here("bram") && world.Total("depth") >= 8,
             "samira" => world.Cleared.Contains("dunegate"),
             "ione" => world.Tier >= 3 && Here("cassius"),
+            "lark" => world.Projects.Contains("tavern") && Here("juniper"),
             _ => false,
         };
     }
@@ -323,7 +324,7 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
     {
         foreach (Cell cell in from y in Enumerable.Range(top, height) from x in Enumerable.Range(left, width) select new Cell(x, y))
         {
-            if (map.ObjectAt(cell) is { Kind: ObjectKind.Tree or ObjectKind.Stump or ObjectKind.Rock or ObjectKind.Weed or ObjectKind.Bush or ObjectKind.Sapling or ObjectKind.Forage or ObjectKind.DigSpot })
+            if (map.ObjectAt(cell) is { Kind: ObjectKind.Tree or ObjectKind.Stump or ObjectKind.Rock or ObjectKind.Weed or ObjectKind.Bush or ObjectKind.Sapling or ObjectKind.Forage or ObjectKind.DigSpot or ObjectKind.Keepsake })
             {
                 map.Objects.Remove(map.Index(cell));
             }
@@ -386,7 +387,7 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
         {
             foreach (MapObject placed in inside.Objects.Values.Where(found => found.Kind == ObjectKind.Placed))
             {
-                Settle(outside, door, placed);
+                Settle(context, outside, door, placed);
             }
 
             context.State.Maps.Remove(room);
@@ -398,13 +399,13 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
     }
 
     // Puts a placed thing or a fruit tree, with anything in it, on the free tile nearest the one wanted, so growing never destroys it.
-    private void Settle(MapState map, Cell wanted, MapObject placed)
+    private void Settle(ISimContext context, MapState map, Cell wanted, MapObject placed)
     {
         Cell free = Enumerable.Range(0, map.Width * map.Height)
             .Select(map.CellAt)
             .Where(cell => (placed.Kind != ObjectKind.FruitTree || map.GroundAt(cell) is Ground.Grass or Ground.Dirt) && !map.IsBlocked(cell) && map.ObjectAt(cell) is null && map.BuildingAt(cell) is null && map.SoilAt(cell) is null
                 && !map.Warps.Any(warp => Math.Abs(warp.From.X - cell.X) + Math.Abs(warp.From.Y - cell.Y) < 2)
-                && !map.Buildings.Any(building => building.Door.X == cell.X && building.Door.Y + 1 == cell.Y))
+                && !context.State.IsDoorway(map, cell))
             .MinBy(cell => ((cell.X - wanted.X) * (cell.X - wanted.X)) + ((cell.Y - wanted.Y) * (cell.Y - wanted.Y)));
         map.Objects[map.Index(free)] = placed;
     }
@@ -415,6 +416,7 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
         map.Buildings.Add(building);
 
         Dictionary<string, int> saved = [];
+        Cell front = new(building.Door.X, building.Door.Y + 1);
 
         for (int row = building.Y; row <= building.Y + building.Height; row++)
         {
@@ -431,13 +433,13 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
                 bool border = column <= 0 || row <= 0 || column >= map.Width - 1 || row >= map.Height - 1;
 
                 if (!border && map.ObjectAt(cell) is { Kind: not (ObjectKind.ShippingBin or ObjectKind.Board or ObjectKind.Obstacle) } found && found.Item != "mailbox"
-                    && (found.Kind is not (ObjectKind.Placed or ObjectKind.FruitTree) || building.Covers(cell)))
+                    && (found.Kind is not (ObjectKind.Placed or ObjectKind.FruitTree) || building.Covers(cell) || (cell == front && map.IsBlocked(cell))))
                 {
                     map.Objects.Remove(map.Index(cell));
 
                     if (found.Kind is ObjectKind.Placed or ObjectKind.FruitTree)
                     {
-                        Settle(map, new Cell(building.X - 1, building.Y + building.Height), found);
+                        Settle(context, map, new Cell(building.X - 1, building.Y + building.Height), found);
                     }
                 }
 
@@ -498,7 +500,7 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
 
         foreach ((int index, MapObject placed) in old.Objects.Where(pair => pair.Value.Kind == ObjectKind.Placed).OrderByDescending(pair => pair.Key == start))
         {
-            Settle(fresh, index == start ? fresh.CellAt(spot) : old.CellAt(index), placed);
+            Settle(context, fresh, index == start ? fresh.CellAt(spot) : old.CellAt(index), placed);
         }
 
         context.State.Maps["home"] = fresh;

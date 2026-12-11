@@ -26,7 +26,8 @@ internal sealed class TestServices
         Errands = new Errands(Social);
         Family = new Family();
         Hoards = new Hoards();
-        Actions = new Actions(Generator, Combat, Fishing, Settlement, Social, Skills, Ranch, Machines, Orchard, Festivals, Quarry, Bombs, Giants, Pets, Critters, Archery, Family, Pages, Hoards, Bottles);
+        Keepsakes = new Keepsakes(Pathfinder);
+        Actions = new Actions(Generator, Combat, Fishing, Settlement, Social, Skills, Ranch, Machines, Orchard, Festivals, Quarry, Bombs, Giants, Pets, Critters, Archery, Family, Pages, Hoards, Bottles, Keepsakes);
         Waystones = new Waystones(Actions);
         Villagers = new VillagerLife(Pathfinder, Actions);
         Orders = new Orders(Social);
@@ -38,13 +39,14 @@ internal sealed class TestServices
         Sky = new Sky();
         Companions = new Companions(Movement, Combat, Machines, Skills);
         Stand = new FarmStand(Merchant);
-        Days = new DayCycle(Settlement, Combat, Villagers, Actions, Ranch, Machines, Orchard, Festivals, Giants, Merchant, Pets, Family, Orders, Farmhands, Expeditions, Sky, Companions, Crosses);
+        Songs = new Songs(Actions);
+        Days = new DayCycle(Settlement, Combat, Villagers, Actions, Ranch, Machines, Orchard, Festivals, Giants, Merchant, Pets, Family, Orders, Farmhands, Expeditions, Sky, Companions, Crosses, Keepsakes);
         Director = new DirectorActions(Settlement, Combat, Festivals, Merchant);
         Upgrade = new WorldUpgrade(Catalog, Generator);
         Scripted = new ScriptedStoryteller(Director);
         Digest = new WorldDigest(Settlement, Errands);
         Wire = new Wire(Json);
-        Simulations = new ISimulation.Factory(Catalog, Generator, Movement, Actions, Combat, Fishing, Settlement, Social, Economy, Villagers, Days, Ranch, Museum, Festivals, Upgrade, Bombs, Achievements, Pets, Critters, Archery, Shrine, Skills, Errands, Orders, Expeditions, Waystones, Neighbors, Sunpetals, Sky, Companions, Stand);
+        Simulations = new ISimulation.Factory(Catalog, Generator, Movement, Actions, Combat, Fishing, Settlement, Social, Economy, Villagers, Days, Ranch, Museum, Festivals, Upgrade, Bombs, Achievements, Pets, Critters, Archery, Shrine, Skills, Errands, Orders, Expeditions, Waystones, Neighbors, Sunpetals, Sky, Companions, Stand, Songs, Keepsakes);
     }
 
     /// <summary>Gets the content.</summary>
@@ -52,6 +54,9 @@ internal sealed class TestServices
 
     /// <summary>Gets the messages in bottles.</summary>
     public Bottles Bottles { get; }
+
+    /// <summary>Gets the lost keepsakes.</summary>
+    public Keepsakes Keepsakes { get; }
 
     /// <summary>Gets the farm stand.</summary>
     public FarmStand Stand { get; }
@@ -172,6 +177,9 @@ internal sealed class TestServices
 
     /// <summary>Gets tools and interaction.</summary>
     public Actions Actions { get; }
+
+    /// <summary>Gets the songs players play.</summary>
+    public Songs Songs { get; }
 
     /// <summary>Gets the villagers' days.</summary>
     public VillagerLife Villagers { get; }

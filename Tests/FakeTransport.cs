@@ -35,6 +35,19 @@ internal sealed class FakeTransport : ITransport
     }
 
     /// <inheritdoc />
+    public void Disconnect(int peer)
+    {
+        if (!Links.Remove(peer, out (FakeTransport End, int Id) link))
+        {
+            return;
+        }
+
+        link.End.Links.Remove(link.Id);
+        link.End.Pending.Add(new TransportEvent(TransportEventKind.Disconnected, link.Id, []));
+        Pending.Add(new TransportEvent(TransportEventKind.Disconnected, peer, []));
+    }
+
+    /// <inheritdoc />
     public void Dispose()
     {
         if (Closed)

@@ -47,12 +47,14 @@ internal sealed class WorldDigest(ISettlement settlement, IErrands errands) : IW
             money = world.Money,
             festivalToday = world.Festival,
             anglersCup = Cup(context),
+            lostKeepsake = world.LostBy is { } loser ? new { villager = loser, found = world.LostFound } : null,
             birthdaysToday = context.Catalog.Villagers.Where(info => state.Villagers[info.Id].Arrived && info.BornOn(world)).Select(info => info.Name),
             players = context.Active.Select(player => new
             {
                 name = player.Name,
                 where = player.Map,
                 health = player.Health,
+                songs = context.Catalog.Songs.Where(song => player.Songs.Contains(song.Id)).Select(song => song.Name),
                 hearts = player.Relationships.Where(pair => state.Villagers[pair.Key].Arrived).ToDictionary(pair => pair.Key, pair => pair.Value.Hearts),
             }),
             // Everyone who lives here or ever will, so that nobody is invented or given the wrong trade.
@@ -105,9 +107,13 @@ internal sealed class WorldDigest(ISettlement settlement, IErrands errands) : IW
             Day = $"day {state.World.DayOfSeason} of {state.World.Season}, {Clock(state.Minutes)}, {state.World.Weather}",
             Festival = state.World.Festival,
             AnglersCup = Cup(context),
+            YouHaveLost = state.World.LostBy == request.Villager ? "your " + context.Catalog.Keepsakes.First(keepsake => keepsake.Villager == request.Villager).Name : null,
             SkyToday = state.World.Sky.Omen,
             // Only the astronomer reads ahead.
             SkyTomorrow = request.Villager == "ione" ? state.World.SkyTomorrow.Omen : null,
+            // Only who teaches songs knows which ones this farmer has.
+            SongsYouHaveTaughtThem = context.Catalog.Songs.Any(song => song.Teacher == request.Villager) ? context.Catalog.Songs.Where(song => player.Songs.Contains(song.Id)).Select(song => song.Name) : null,
+            SongsStillToTeach = context.Catalog.Songs.Where(song => song.Teacher == request.Villager && !player.Songs.Contains(song.Id)).Select(song => $"{song.Name} at {song.Hearts} hearts"),
             FarmAnimals = state.Animals.Select(animal => $"{animal.Name} the {animal.Kind}").Concat(state.Pets.Select(pet => $"{pet.Name} the {pet.Kind}")),
             YourMood = villager.Mood,
             YourActivity = villager.Following is null ? villager.Schedule.LastOrDefault(entry => entry.Minute <= state.Minutes)?.Activity : $"out for the day with {state.Players.GetValueOrDefault(villager.Following)?.Name}",

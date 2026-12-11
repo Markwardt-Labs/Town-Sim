@@ -60,7 +60,7 @@ Saplings come up on the settlement, forest, river and ruins only while the map h
 
 Children are kept with the world, not the couple's relationship, because everyone in the home sees them. The day a couple wed is a world total, and a marriage older than that record counts from the next dawn. Their places in the home are chosen at each day turn and do not move in between, so they cost nothing to keep in step.
 
-A cross-bred flower is an ordinary crop whose `CropInfo` names two parents instead of having a seed, so harvesting, crows, golems and the screen need no special case; only what would hand out a seed skips it, and no request is posted for one, since it cannot be had to order. Crossing comes after the crows, giving a new flower a day before they can find it, and before the golems, which would otherwise carry off the blooms first. It draws chance only when some pair has room, and raises at most one per map a night, so that a large flower field is not a mint.
+A cross-bred flower is an ordinary crop whose `CropInfo` names two parents instead of having a seed, so harvesting, crows, golems and the screen need no special case; only what would hand out a seed skips it, and no request is posted for one (nor for a great fish), since neither can be had to order. Crossing comes after the crows, giving a new flower a day before they can find it, and before the golems, which would otherwise carry off the blooms first. It draws chance only when some pair has room, and raises at most one per map a night, so that a large flower field is not a mint.
 
 A lightning rod is a machine that only a dawn can start: emptying it during a storm must not fill it again.
 
@@ -112,9 +112,19 @@ What each villager does for a friend is a row in the catalog, and `Neighbors` ca
 
 A companion is a villager whose state names the player they follow, so it is saved and sent like any other part of them. While set, `VillagerLife` leaves their schedule alone and `Companions` walks them and does their chores; clearing it hands them back, and a villager left off the farm is brought home by the usual schedule. The day's end dismisses everyone before the clock turns back, so the time together still counts. When interacting, a companion comes after whatever else is on the tile, unlike other villagers. Chores act through the same services a player's own actions do. Knacks that only improve what the player does (wood, stone, bites, practice) are asked about where that rule runs, through `SimContext`'s `Accompanied`, which needs the friend to be on the same map.
 
+## Songs
+
+A song is a row in the catalog naming its teacher and the hearts it takes, and `Songs` carries it out. What a player has learned and the day each was last played are kept on the player, so co-op farmers learn and play their own. The host refuses a song not learned, one already played that day, and one asked for while busy or talking; one that would change nothing is not used up. None makes goods or money, so they cannot be farmed.
+
+A dozing monster is skipped by `Combat` until its time runs out. The heaviest doze only briefly, so that the lullaby is no free kill on a boss, and the minstrel as a companion cannot lull them at all.
+
 ## Children
 
 `Family` gives children their new day. Chores are decided there from who was played with the day before, so they run before that record is cleared, and after the farm has had its night, so that what is watered counts for the new day. Each villager's child does the one chore the catalog gives them.
+
+## Lost property
+
+At most one keepsake is missing at a time, recorded on `WorldFacts` with where it lies. On the ground it is a map object that does not block, whose item names its owner. It never goes into a pack, so it cannot be sold, stored or thrown away; picking it up only marks it found, after which it no longer expires and any farmer can hand it back. If something built over it removes the object, the next morning puts it somewhere else reachable.
 
 ## Farm stand
 

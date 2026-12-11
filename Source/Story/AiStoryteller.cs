@@ -48,7 +48,9 @@ internal sealed class AiStoryteller(IPrompter prompter, IDirectorActions actions
     private readonly Dictionary<string, IPromptSession> voices = [];
     private readonly List<string> recent = [];
     private readonly ConcurrentDictionary<string, SemaphoreSlim> speaking = new();
+    private readonly Lock sessions = new();
     private IPromptSession? director;
+    private bool closed;
 
     /// <inheritdoc />
     public Task PlanDay(CancellationToken cancellation = default)
@@ -104,16 +106,36 @@ internal sealed class AiStoryteller(IPrompter prompter, IDirectorActions actions
     public async ValueTask DisposeAsync()
     {
         // Disposed at once: a game that is closing must not wait for the AI to finish a thought.
-        director?.Dispose();
-
-        foreach (IPromptSession voice in voices.Values)
+        lock (sessions)
         {
-            voice.Dispose();
+            closed = true;
+            director?.Dispose();
+
+            foreach (IPromptSession voice in voices.Values)
+            {
+                voice.Dispose();
+            }
+
+            voices.Clear();
+            director = null;
         }
 
-        voices.Clear();
-        director = null;
         await Task.CompletedTask;
+    }
+
+    // Closing does not wait for the AI, so a conversation may finish opening afterwards; it is closed here.
+    private void Keep(IPromptSession session, Action keep)
+    {
+        lock (sessions)
+        {
+            if (closed)
+            {
+                session.Dispose();
+                throw new OperationCanceledException("The game has closed.");
+            }
+
+            keep();
+        }
     }
 
     // A conversation stays with the tool and model it began with, so after a change of AI the stored ones are dropped.
@@ -168,22 +190,23 @@ internal sealed class AiStoryteller(IPrompter prompter, IDirectorActions actions
                 Claim(context);
                 return context.State.World.DirectorSessionId;
             }, cancellation);
-            director = await Open(stored, "director", cancellation);
-            director.Configuration.Capability = PromptCapability.Balanced;
-            director.Configuration.Effort = PromptEffort.Low;
-            director.Configuration.Instructions =
+            IPromptSession session = await Open(stored, "director", cancellation);
+            session.Configuration.Capability = PromptCapability.Balanced;
+            session.Configuration.Effort = PromptEffort.Low;
+            session.Configuration.Instructions =
                 "You are the unseen director of a cozy, cooperative farming village game in the style of Stardew Valley. Players farm, keep animals, craft, mine, fish, fight and befriend villagers as their settlement grows. "
                 + "You shape its life: villager schedules, small events, requests, letters, encounters and weather. You act only through your tools, which enforce the rules; read their answers. "
                 + "The world lists its whole cast: keep their names and trades straight, and do not invent other named villagers. Keep it warm, surprising and coherent: build on past events and relationships, vary your ideas, never overwhelm the players. Write in plain words without emoji or long dashes.";
 
             foreach (PromptTool tool in Tools())
             {
-                director.Transient.Tools.Add(tool);
+                session.Transient.Tools.Add(tool);
             }
 
-            string id = director.Id;
+            Keep(session, () => director = session);
+            string id = session.Id;
             await world.Run(context => context.State.World.DirectorSessionId = id, cancellation);
-            return director;
+            return session;
         }
         finally
         {
@@ -197,23 +220,33 @@ internal sealed class AiStoryteller(IPrompter prompter, IDirectorActions actions
 
         try
         {
-            if (!voices.TryGetValue(villager, out IPromptSession? session))
+            IPromptSession? session;
+
+            lock (sessions)
+            {
+                voices.TryGetValue(villager, out session);
+            }
+
+            if (session is null)
             {
                 // Each session keeps a process running, so only the few talked to lately stay open; none is closed mid-answer.
-                while (voices.Count >= 3 && recent.FirstOrDefault(id => speaking[id].CurrentCount > 0) is { } oldest)
+                lock (sessions)
                 {
-                    recent.Remove(oldest);
-
-                    if (voices.Remove(oldest, out IPromptSession? closing))
+                    while (voices.Count >= 3 && recent.FirstOrDefault(id => speaking[id].CurrentCount > 0) is { } oldest)
                     {
-                        closing.Dispose();
+                        recent.Remove(oldest);
+
+                        if (voices.Remove(oldest, out IPromptSession? closing))
+                        {
+                            closing.Dispose();
+                        }
                     }
                 }
 
                 session = await Open(stored, villager, cancellation);
                 session.Configuration.Capability = PromptCapability.Fast;
                 session.Configuration.Effort = PromptEffort.Low;
-                voices[villager] = session;
+                Keep(session, () => voices[villager] = session);
                 string id = session.Id;
                 await world.Run(context => context.State.Villagers[villager].SessionId = id, cancellation);
             }

@@ -118,9 +118,11 @@ internal sealed class SkillTests(Node testScene) : TestClass(testScene)
     {
         Land("old_boot");
         player.Practice.GetValueOrDefault(SkillKind.Fishing).ShouldBe(0);
+        game.World.Total("fish").ShouldBe(0, "a boot is not one of the fish the achievements count");
 
         Land("carp");
         player.Practice[SkillKind.Fishing].ShouldBe((25 / 3) + 3);
+        game.World.Total("fish").ShouldBe(1);
 
         int plain = Difficulty(0, BuffKind.None);
         Difficulty(300, BuffKind.None).ShouldBe(Math.Max(5, plain - 9));

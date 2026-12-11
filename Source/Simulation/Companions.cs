@@ -178,6 +178,22 @@ internal sealed class Companions(IMovement movement, ICombat combat, IMachines m
                 context.Effect("chip", map.Id, foe.X, foe.Y - 0.5f);
                 combat.Wound(context, leader, foe, 8 + (leader.Relationships.GetValueOrDefault(villager.Id)?.Hearts ?? 0));
                 return 1.4f;
+            case CompanionKnack.Lull:
+                // The great ones do not nod off to a hummed tune.
+                EnemyState? restless = context.State.Enemies
+                    .Where(enemy => enemy.Map == leader.Map && enemy.Dozing <= 0 && !context.Catalog.Enemies[enemy.Kind].IsHeavy && MathF.Abs(enemy.X - leader.X) < 3.5f && MathF.Abs(enemy.Y - leader.Y) < 3.5f)
+                    .OrderBy(enemy => MathF.Abs(enemy.X - leader.X) + MathF.Abs(enemy.Y - leader.Y))
+                    .FirstOrDefault();
+
+                if (restless is null || leader.Activity == PlayerActivity.Downed)
+                {
+                    return 0.3f;
+                }
+
+                restless.Dozing = 2.5f;
+                (restless.PushX, restless.PushY) = (0, 0);
+                context.Effect("note", map.Id, restless.X, restless.Y - 0.8f);
+                return 6;
             case CompanionKnack.Water:
                 if (Nearest(map, villager, 3, map.Soil.Keys.Where(index => map.Soil[index] is { Crop: not null, Watered: false })) is not { } dry)
                 {

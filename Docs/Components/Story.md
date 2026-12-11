@@ -25,4 +25,4 @@ A resumed session keeps the tool and model server it was made with, so the save 
 
 ## What the AI knows
 
-The director gets a JSON digest of the settlement. A voice gets the villager's character as instructions and, with each request, the day, today's sky (and tomorrow's, for the astronomer), mood, hearts, partner, neighbors, its memories (the newest 14 are kept), recent news, the settlement's goals and any errand it is waiting on the player for.
+The director gets a JSON digest of the settlement. A voice gets the villager's character as instructions and, with each request, the day, today's sky (and tomorrow's, for the astronomer), mood, hearts, partner, neighbors, its memories (the newest 14 are kept), the songs it has taught and has still to teach, recent news, the settlement's goals and any errand it is waiting on the player for.

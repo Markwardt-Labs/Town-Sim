@@ -29,4 +29,7 @@ internal enum CompanionKnack
 
     /// <summary>Empties the machines nearby that have finished.</summary>
     Tinker,
+
+    /// <summary>Hums a monster that comes close to sleep for a moment.</summary>
+    Lull,
 }

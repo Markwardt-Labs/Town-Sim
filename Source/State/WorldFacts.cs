@@ -96,6 +96,21 @@ internal sealed class WorldFacts
     /// <summary>Gets or sets what each neighbor in the latest Anglers' Cup finishes with.</summary>
     public Dictionary<string, int> CupRivals { get; set; } = [];
 
+    /// <summary>Gets or sets the villager whose keepsake is missing, if any.</summary>
+    public string? LostBy { get; set; }
+
+    /// <summary>Gets or sets the day it went missing.</summary>
+    public int LostDay { get; set; }
+
+    /// <summary>Gets or sets the map it was lost on.</summary>
+    public string LostMap { get; set; } = "";
+
+    /// <summary>Gets or sets the tile of that map it lies on, as an index.</summary>
+    public int LostCell { get; set; }
+
+    /// <summary>Gets or sets whether a farmer has picked it up and still has to give it back.</summary>
+    public bool LostFound { get; set; }
+
     /// <summary>Gets or sets the neighbors who have already shopped at the farm stand today.</summary>
     public HashSet<string> StandBuyers { get; set; } = [];
 

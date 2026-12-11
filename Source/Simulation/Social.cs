@@ -59,6 +59,7 @@ internal sealed class Social : ISocial
         }
 
         Present(context, player, villager);
+        Teach(context, player, villager);
 
         if (Confide(context, player, villager))
         {
@@ -223,6 +224,21 @@ internal sealed class Social : ISocial
         context.Give(player, present.Item, present.Count);
         context.Toast(player.Id, $"{info.Name} gave you {item.Name} x{present.Count}.");
         context.Sound("gift", player.Map, player.X, player.Y);
+    }
+
+    // A song at a time, the next one the friendship has reached, each time they talk.
+    private void Teach(ISimContext context, PlayerState player, string villager)
+    {
+        int hearts = player.Relationship(villager).Hearts;
+
+        if (context.Catalog.Songs.FirstOrDefault(song => song.Teacher == villager && hearts >= song.Hearts && !player.Songs.Contains(song.Id)) is not { } taught)
+        {
+            return;
+        }
+
+        player.Songs.Add(taught.Id);
+        context.Toast(player.Id, $"{context.Catalog.Villager(villager)!.Name} teaches you the {taught.Name}. Press N to play your songs.");
+        context.Sound("song_" + taught.Id, player.Map, player.X, player.Y);
     }
 
     private void Hand(ISimContext context, PlayerState player, VillagerState state, string item)

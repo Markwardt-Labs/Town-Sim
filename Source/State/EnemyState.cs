@@ -24,6 +24,9 @@ internal sealed class EnemyState
     /// <summary>Gets or sets the seconds it is still flinching.</summary>
     public float Hurt { get; set; }
 
+    /// <summary>Gets or sets the seconds it is still asleep, neither moving nor hurting anyone.</summary>
+    public float Dozing { get; set; }
+
     /// <summary>Gets or sets the knockback, in tiles per second.</summary>
     public float PushX { get; set; }
 

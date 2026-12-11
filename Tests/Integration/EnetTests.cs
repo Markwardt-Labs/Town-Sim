@@ -45,6 +45,39 @@ internal sealed class EnetTests(Node testScene) : TestClass(testScene)
         await again.DisposeAsync();
     }
 
+    /// <summary>One turned away is told why and then let go, so as not to hold a place.</summary>
+    [Test]
+    public async Task ARejectedPlayerIsDisconnected()
+    {
+        TestGame game = new();
+        game.Simulation.Leave("ada");
+        using TempFolder folder = new();
+        (ITransport listening, int port) = Listen();
+        HostSession host = new(game.Simulation, new FakeDirector(), listening, game.Services.Wire, game.Services.Json, new SaveStore(game.Services.Json, folder.Data), "net", "Ada", "ada-key");
+        ITransport stranger = transports.Join("127.0.0.1", port)!;
+        List<TransportEvent> happened = [];
+
+        await Until(host, null, [], () =>
+        {
+            foreach (TransportEvent next in stranger.Poll())
+            {
+                happened.Add(next);
+
+                if (next.Kind == TransportEventKind.Connected)
+                {
+                    stranger.Send(1, game.Services.Wire.Pack(new NetMessage { Version = "TownSim/0", Name = "Old" }));
+                }
+            }
+
+            return happened.Any(next => next.Kind == TransportEventKind.Disconnected);
+        });
+
+        TransportEvent told = happened.First(next => next.Kind == TransportEventKind.Data);
+        game.Services.Wire.Unpack(told.Data, 1000)!.Rejected.ShouldNotBeNull().ShouldContain("different version");
+        stranger.Dispose();
+        await host.DisposeAsync();
+    }
+
     /// <summary>A port in use or an unusable address gives no connection, and a closed one is silent.</summary>
     [Test]
     public void ImpossibleConnectionsAreRefused()

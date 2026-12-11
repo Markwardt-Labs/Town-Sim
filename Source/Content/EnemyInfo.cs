@@ -20,6 +20,9 @@ internal sealed record EnemyInfo
     /// <summary>Gets the damage of a touch.</summary>
     public required int Damage { get; init; }
 
+    /// <summary>Gets a value indicating whether it is great enough that a lullaby holds it only briefly.</summary>
+    public bool IsHeavy => Health >= 200;
+
     /// <summary>Gets the speed in tiles per second.</summary>
     public required float Speed { get; init; }
 

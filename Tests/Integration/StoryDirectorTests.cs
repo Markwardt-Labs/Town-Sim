@@ -185,6 +185,46 @@ internal sealed class StoryDirectorTests(Node testScene) : TestClass(testScene)
         prompter.Created.ShouldBeEmpty();
     }
 
+    /// <summary>A conversation still opening when the game closes is closed as soon as it opens.</summary>
+    /// <returns>A task for the test.</returns>
+    [Test]
+    public async Task ASessionOpenedAfterClosingIsDisposed()
+    {
+        TaskCompletionSource<IPromptSession> opening = new();
+        bool asked = false;
+        Mock<IPrompter> slow = new Mock<IPrompter>();
+        slow.Setup(known => known.Create(The<PromptSetup>.IsAnyValue, The<CancellationToken>.IsAnyValue))
+            .Returns<PromptSetup, CancellationToken>((_, _) =>
+            {
+                asked = true;
+                return opening.Task;
+            });
+        StoryWorld world = new();
+        IAiStoryteller storyteller = new IAiStoryteller.Factory(slow.Object, game.Services.Director, game.Services.Digest)
+            .Create(world, new AiSettings(), folder.Root)!;
+        Task planning = storyteller.PlanDay();
+
+        for (int attempt = 0; attempt < 600 && !asked; attempt++)
+        {
+            world.Pump(game.Context);
+            await Task.Delay(5);
+        }
+
+        asked.ShouldBeTrue();
+        await storyteller.DisposeAsync();
+        IPromptSession late = await prompter.Create(new ClaudeSetup { WorkspacePath = folder.Root });
+        opening.SetResult(late);
+
+        for (int attempt = 0; attempt < 600 && !planning.IsCompleted; attempt++)
+        {
+            world.Pump(game.Context);
+            await Task.Delay(5);
+        }
+
+        planning.IsCanceled.ShouldBeTrue();
+        ((FakePromptSession)late).IsDisposed.ShouldBeTrue();
+    }
+
     /// <summary>When the AI fails, the authored line is used and the reason shown.</summary>
     [Test]
     public async Task AFailureFallsBackToTheScript()

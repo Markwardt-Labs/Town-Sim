@@ -365,8 +365,11 @@ internal sealed class SessionTests(Node testScene) : TestClass(testScene)
         Pump();
 
         host.State.Players.ShouldNotContainKey("old");
-        NetMessage answer = game.Services.Wire.Unpack(stranger.Poll().First(happened => happened.Kind == TransportEventKind.Data).Data, 1000)!;
+        IReadOnlyList<TransportEvent> heard = stranger.Poll();
+        NetMessage answer = game.Services.Wire.Unpack(heard.First(happened => happened.Kind == TransportEventKind.Data).Data, 1000)!;
         answer.Rejected.ShouldNotBeNull().ShouldContain("different version");
+        heard.ShouldContain(happened => happened.Kind == TransportEventKind.Disconnected);
+        network.Host.Links.Count.ShouldBe(1);
     }
 
     /// <summary>Closing the host saves the game and tells the joined player.</summary>

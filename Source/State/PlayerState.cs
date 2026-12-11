@@ -57,6 +57,15 @@ internal sealed class PlayerState
     /// <summary>Gets or sets the day each villager last did them a kindness.</summary>
     public Dictionary<string, int> Kindnesses { get; set; } = [];
 
+    /// <summary>Gets or sets the songs learned, by identifier.</summary>
+    public HashSet<string> Songs { get; set; } = [];
+
+    /// <summary>Gets or sets the day each song was last played.</summary>
+    public Dictionary<string, int> Sung { get; set; } = [];
+
+    /// <summary>Gets or sets the minute of the day the quick step of a marching song ends.</summary>
+    public float StrideUntil { get; set; }
+
     /// <summary>Gets or sets the sunpetals earned, by identifier.</summary>
     public HashSet<string> Petals { get; set; } = [];
 
@@ -164,7 +173,7 @@ internal sealed class PlayerState
     /// <param name="minutes">The minute of the day.</param>
     /// <returns>Tiles a second.</returns>
     public float Speed(float minutes)
-        => (Mounted ? 8f : Energy <= 0 ? 2.6f : 5f) + (ActiveBuff(minutes) == BuffKind.Speed ? 1.5f : 0) + (Ring == "emerald_ring" ? 0.8f : 0)
+        => (Mounted ? 8f : Energy <= 0 ? 2.6f : 5f) + (ActiveBuff(minutes) == BuffKind.Speed || minutes < StrideUntil ? 1.5f : 0) + (Ring == "emerald_ring" ? 0.8f : 0)
             + Boots switch { "springheel_boots" => 0.7f, "wyrmscale_boots" => 0.5f, "linen_boots" => 0.6f, "fur_boots" => 0.4f, _ => 0f };
 
     /// <summary>Tells whether any of their feet are on a tile, so that nothing solid may be put there.</summary>

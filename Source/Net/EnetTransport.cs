@@ -66,6 +66,16 @@ internal sealed class EnetTransport : ITransport
     }
 
     /// <inheritdoc />
+    public void Disconnect(int peer)
+    {
+        // Nothing more is sent their way; the disconnection is reported once ENet has seen it through.
+        if (!closed && connected.Remove(peer))
+        {
+            this.peer.GetPeer(peer).PeerDisconnectLater();
+        }
+    }
+
+    /// <inheritdoc />
     public void Dispose()
     {
         if (!closed)

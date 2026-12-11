@@ -4,7 +4,7 @@
 
 ## Joining
 
-A client greets with `HostSession.Version`, a name and its machine's secret (`Settings.Key`). The host refuses another version; otherwise it joins the character and replies with its identifier and the whole `GameState`. If a character of that name, numbered or not, with that secret is still being played by another connection, one that dropped and has not timed out yet, that peer is rejected and removed first, so the machine gets its character back. A client that has no state after 15 seconds gives up.
+A client greets with `HostSession.Version`, a name and its machine's secret (`Settings.Key`). The host refuses another version, and anyone it refuses is told why and then disconnected, so as not to hold one of the places; otherwise it joins the character and replies with its identifier and the whole `GameState`. If a character of that name, numbered or not, with that secret is still being played by another connection, one that dropped and has not timed out yet, that peer is rejected and removed first, so the machine gets its character back. A client that has no state after 15 seconds gives up.
 
 The identifier is the lower-cased name, cut to 16 characters. A saved character is handed over if it is not being played and was claimed with the same secret, or never claimed (the first to join with its name then claims it). Otherwise the joiner gets the name with a number. The character stores only a hash of the secret, because the whole state, players included, goes to everyone. The secret itself crosses the network unencrypted, and there is no other authentication.
 

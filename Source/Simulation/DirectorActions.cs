@@ -203,7 +203,7 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
         }
 
         // What only comes up by chance cannot be had to order.
-        if (context.Catalog.Crops.TryGetValue(item, out CropInfo? crop) && crop.IsHybrid)
+        if ((context.Catalog.Crops.TryGetValue(item, out CropInfo? crop) && crop.IsHybrid) || context.Catalog.Fish.Any(fish => fish.Id == item && fish.Legendary))
         {
             return "That item cannot be requested.";
         }

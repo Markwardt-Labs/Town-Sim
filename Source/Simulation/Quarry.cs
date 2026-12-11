@@ -27,7 +27,10 @@ internal sealed class Quarry(ISkills skills) : IQuarry
         context.Touch(map, target);
         float x = target.X + 0.5f;
         float y = target.Y + 0.7f;
-        Gather(context, "stone", context.Random.Next(1, 4), map, x, y);
+        bool guided = player is not null && context.Accompanied(player, CompanionKnack.Stone);
+
+        // The companion's one extra comes out of the vein for ore, and out of the stone otherwise.
+        Gather(context, "stone", context.Random.Next(1, 4) + (guided && rock.Kind != ObjectKind.Ore ? 1 : 0), map, x, y);
 
         if (rock.Kind == ObjectKind.Ore)
         {
@@ -35,7 +38,7 @@ internal sealed class Quarry(ISkills skills) : IQuarry
             bool keen = player?.ActiveBuff(context.State.Minutes) == BuffKind.Miner;
             int extra = (keen ? 1 : 0) + (player is not null && skills.Lucky(context, player, SkillKind.Mining, 3) ? 1 : 0)
                 + (player?.Perks.Contains("miner") == true ? 1 : 0) + (context.State.World.Boons.Contains("delver") ? 1 : 0)
-                + (player is not null && context.Accompanied(player, CompanionKnack.Stone) ? 1 : 0);
+                + (guided ? 1 : 0);
             context.Drop(ore, (rock.Item == "ore_crystal" ? 1 : context.Random.Next(2, 5)) + extra, map.Id, x - 0.3f, y);
         }
 

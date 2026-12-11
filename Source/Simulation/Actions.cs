@@ -44,7 +44,7 @@ internal interface IActions
 /// <inheritdoc />
 internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing fishing, ISettlement settlement, ISocial social,
     ISkills skills, IRanch ranch, IMachines machines, IOrchard orchard, IFestivals festivals, IQuarry quarry, IBombs bombs,
-    IGiantCrops giants, IPets pets, ICritters critters, IArchery archery, IFamily family, IPages pages, IHoards hoards, IBottles bottles) : IActions
+    IGiantCrops giants, IPets pets, ICritters critters, IArchery archery, IFamily family, IPages pages, IHoards hoards, IBottles bottles, IKeepsakes keepsakes) : IActions
 {
     /// <inheritdoc />
     public void Use(ISimContext context, PlayerState player, Cell target)
@@ -217,6 +217,9 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
 
         switch (found.Kind)
         {
+            case ObjectKind.Keepsake:
+                keepsakes.Find(context, player, map, target);
+                break;
             case ObjectKind.Forage:
                 map.Objects.Remove(map.Index(target));
                 context.Touch(map, target);
@@ -1265,6 +1268,12 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
 
         if (occupied || map.Id.IsUnderground)
         {
+            return;
+        }
+
+        if (item is not ("path_stone" or "torch" or "red_rug" or "silk_rug") && context.State.IsDoorway(map, target))
+        {
+            context.Toast(player.Id, "That would block the way.");
             return;
         }
 

@@ -23,4 +23,7 @@ internal enum KindnessKind
 
     /// <summary>Makes weapons hit harder until the day ends.</summary>
     Drill,
+
+    /// <summary>Lets every song already played today be played once more.</summary>
+    Encore,
 }

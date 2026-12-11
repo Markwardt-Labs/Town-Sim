@@ -50,4 +50,7 @@ internal enum MenuPage
 
     /// <summary>The note out of a bottle.</summary>
     Bottle,
+
+    /// <summary>The songs learned, to be played.</summary>
+    Songs,
 }

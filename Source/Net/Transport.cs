@@ -13,6 +13,10 @@ internal interface ITransport : IDisposable
     /// <param name="reliable">Whether it must arrive, in order.</param>
     void Send(int peer, byte[] data, bool reliable = true);
 
+    /// <summary>Lets someone go once everything already sent to them has arrived.</summary>
+    /// <param name="peer">Whom.</param>
+    void Disconnect(int peer);
+
     /// <summary>Opens connections.</summary>
     internal interface IFactory
     {

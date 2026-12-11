@@ -126,12 +126,13 @@ internal sealed class Fishing(ISkills skills, IFestivals festivals, IPages pages
         bool legend = context.Catalog.Fish.First(known => known.Id == fish).Legendary;
         bool pair = fish != "old_boot" && !legend && player.Perks.Contains("trawler") && context.Random.Next(4) == 0;
         context.Give(player, fish, pair ? 2 : 1);
-        context.State.World.Count("fish", pair ? 2 : 1);
         context.Toast(player.Id, $"You caught: {context.Catalog.Items[fish].Name}!");
         context.Sound("catch", player.Map, player.X, player.Y);
 
         if (fish != "old_boot")
         {
+            context.State.World.Count("fish", pair ? 2 : 1);
+
             if (context.State.World.Fish.Add(fish))
             {
                 context.State.World.Count("fish_kinds");

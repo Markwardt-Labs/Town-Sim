@@ -109,7 +109,7 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
             services.Ui.Navigate(this, Pad);
         }
 
-        string now = $"{talk.Villager}:{talk.Ticket}:{talk.Thinking}:{self.Kindnesses.GetValueOrDefault(talk.Villager)}:{state.Villagers.GetValueOrDefault(talk.Villager)?.Following}";
+        string now = $"{talk.Villager}:{talk.Ticket}:{talk.Thinking}:{self.Kindnesses.GetValueOrDefault(talk.Villager)}:{state.Villagers.GetValueOrDefault(talk.Villager)?.Following}:{state.World.LostBy}:{state.World.LostFound}";
 
         if (now == shown)
         {
@@ -155,6 +155,12 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
                 choices.AddChild(services.Ui.Button($"Ask a kindness: {kindness.Title}", () => send(new PlayerCommand { Kind = CommandKind.Kindness, Text = talk.Villager })));
             }
 
+            if (state.World.LostBy == talk.Villager && state.World.LostFound)
+            {
+                string thing = services.Catalog.Keepsakes.First(keepsake => keepsake.Villager == talk.Villager).Name;
+                choices.AddChild(services.Ui.Button($"Return the {thing}", () => send(new PlayerCommand { Kind = CommandKind.ReturnKeepsake, Text = talk.Villager })));
+            }
+
             if (state.Villagers.GetValueOrDefault(talk.Villager) is { } friend && (friend.Following == self.Id || (friend.Following is null && bond is { Companionable: true })))
             {
                 choices.AddChild(services.Ui.Button(friend.Following == self.Id ? "Head on home" : "Come along with me", () => send(new PlayerCommand { Kind = CommandKind.Companion, Text = talk.Villager })));
@@ -169,6 +175,12 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
             if (talk.Villager == "samira")
             {
                 choices.AddChild(services.Ui.Button("Trade runs", () => Expedition?.Invoke(talk.Villager)));
+            }
+
+            // Whoever teaches songs is a good one to play them beside.
+            if (services.Catalog.Songs.Any(song => song.Teacher == talk.Villager && self.Songs.Contains(song.Id)))
+            {
+                choices.AddChild(services.Ui.Button("Play a song", () => Songs?.Invoke()));
             }
 
             // The astronomer is the one to ask what is coming overhead.
@@ -195,6 +207,9 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
 
     /// <summary>Gets or sets what opens the trade runs.</summary>
     public Action<string>? Expedition { get; set; }
+
+    /// <summary>Gets or sets what opens the songs learned.</summary>
+    public Action? Songs { get; set; }
 
     /// <summary>Picks an offered answer by its number.</summary>
     /// <param name="number">The number, from 0.</param>
