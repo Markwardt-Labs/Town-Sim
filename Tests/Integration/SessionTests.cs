@@ -276,6 +276,41 @@ internal sealed class SessionTests(Node testScene) : TestClass(testScene)
         saves.Load("coop")!.Players["bo"].Connected.ShouldBeFalse();
     }
 
+    /// <summary>A joined player sees how long someone cannot be hurt, and the farm's animals.</summary>
+    [Test]
+    public void TheClientSeesInvulnerabilityAndAnimals()
+    {
+        host.State.Players["bo"].Invulnerable = 30;
+        game.State.Animals.Add(new AnimalState { Id = 700, Kind = "chicken", Name = "Clover", X = 55.5f, Y = 43.6f });
+
+        Pump();
+
+        client.State!.Players["bo"].Invulnerable.ShouldBeInRange(29, 30);
+        client.State.Animals.ShouldHaveSingleItem().Name.ShouldBe("Clover");
+
+        host.State.Players["bo"].Invulnerable = 0;
+        Pump();
+        client.State.Players["bo"].Invulnerable.ShouldBe(0);
+    }
+
+    /// <summary>The farm's commands travel from a joined player.</summary>
+    [Test]
+    public void TheClientCanBuyAndDonate()
+    {
+        game.Arrive("hazel", "cassius");
+        game.World.Projects.Add("coop");
+        game.World.Money = 1000;
+        host.State.Players["bo"].Inventory[20] = new ItemStack { Item = "ruby", Count = 1 };
+
+        client.Send(new PlayerCommand { Kind = CommandKind.BuyAnimal, Text = "chicken" });
+        client.Send(new PlayerCommand { Kind = CommandKind.Donate, Number = 20 });
+        Pump(5);
+
+        client.State!.Animals.ShouldHaveSingleItem().Kind.ShouldBe("chicken");
+        client.State.World.Collection.ShouldBe(["ruby"]);
+        client.State.World.Money.ShouldBe(600);
+    }
+
     private void Join()
     {
         clientEnd = network.Connect();

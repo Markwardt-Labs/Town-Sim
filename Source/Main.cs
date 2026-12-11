@@ -30,6 +30,10 @@ internal sealed partial class Main : Node
     [Inject]
     public required IEconomy Economy { get; init; }
 
+    /// <summary>Gets the farm animals' rules.</summary>
+    [Inject]
+    public required IRanch Ranch { get; init; }
+
     /// <summary>Gets the progression.</summary>
     [Inject]
     public required ISettlement Settlement { get; init; }
@@ -46,7 +50,7 @@ internal sealed partial class Main : Node
     [Inject]
     public required ISettingsStore Preferences { get; init; }
 
-    private ScreenServices Screens => new() { Art = Art, Catalog = Catalog, Ui = Ui, Sounds = Sounds, Economy = Economy, Settlement = Settlement };
+    private ScreenServices Screens => new() { Art = Art, Catalog = Catalog, Ui = Ui, Sounds = Sounds, Economy = Economy, Settlement = Settlement, Ranch = Ranch };
 
     /// <inheritdoc />
     public override async void _Ready()

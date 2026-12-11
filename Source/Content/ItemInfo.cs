@@ -21,6 +21,15 @@ internal sealed record ItemInfo
     /// <summary>Gets the health restored when eaten.</summary>
     public int Health { get; init; }
 
+    /// <summary>Gets the lasting effect of eating it.</summary>
+    public BuffKind Buff { get; init; }
+
+    /// <summary>Gets a value indicating whether it is farm supplies, which nobody takes as a present.</summary>
+    public bool IsSupply { get; init; }
+
+    /// <summary>Gets a value indicating whether it can be given to a villager.</summary>
+    public bool IsGift => !IsSupply && Kind is not (ItemKind.Tool or ItemKind.Seed or ItemKind.Placeable or ItemKind.Sapling);
+
     /// <summary>Gets a value indicating whether eating or using it consumes it for a restore.</summary>
     public bool IsEdible => Energy > 0 || Health > 0;
 

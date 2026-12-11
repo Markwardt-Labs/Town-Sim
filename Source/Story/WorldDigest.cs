@@ -64,7 +64,9 @@ internal sealed class WorldDigest(ISettlement settlement) : IWorldDigest
             }),
             canArriveToday = state.Villagers.Values.Where(villager => !villager.Arrived && settlement.IsEligible(context, villager.Id)).Select(villager => villager.Id),
             goals = settlement.Goals(context),
-            openRequests = world.Requests.Select(request => new { request.Villager, request.Item, request.Count }),
+            openRequests = world.Requests.Select(request => new { request.Villager, item = request.Enemy is null ? request.Item : null, bountyOn = request.Enemy, request.Count, request.Progress }),
+            farmAnimals = state.Animals.Select(animal => new { kind = animal.Kind, name = animal.Name, fed = animal.Fed }),
+            projectsBuilt = world.Projects,
             areasOpen = world.Cleared.Select(id => context.Catalog.Obstacles.First(obstacle => obstacle.Id == id).Area),
             recentEvents = world.Journal.TakeLast(10),
         });
@@ -91,6 +93,7 @@ internal sealed class WorldDigest(ISettlement settlement) : IWorldDigest
             YouFeelAbout = gift is null ? null : info.Loved.Contains(request.Gift!) ? "you love it" : info.Liked.Contains(request.Gift!) ? "you like it" : info.Disliked.Contains(request.Gift!) ? "you dislike it" : "you appreciate it",
             Day = $"day {state.World.DayOfSeason} of {state.World.Season}, {Clock(state.Minutes)}, {state.World.Weather}",
             Festival = state.World.Festival,
+            FarmAnimals = state.Animals.Select(animal => $"{animal.Name} the {animal.Kind}"),
             YourMood = villager.Mood,
             YourActivity = villager.Schedule.LastOrDefault(entry => entry.Minute <= state.Minutes)?.Activity,
             Friendship = $"{bond.Hearts} of 10 hearts with {player.Name}, {(bond.Status == RelationshipStatus.None ? "not courting" : bond.Status.ToString().ToLowerInvariant())}",

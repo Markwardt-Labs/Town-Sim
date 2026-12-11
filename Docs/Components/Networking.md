@@ -16,7 +16,7 @@ The identifier is the lower-cased name, cut to 16 characters. A name already bei
 | Changed tiles | Marked, and the map was not sent whole | Reliable |
 | World facts, players, villagers | Every 0.1s, or at once with an event other than a sound or effect, and only those that differ from what was last sent | Reliable |
 | Events | Each step, to the players they concern | Reliable |
-| Snapshot of positions, activity, health, energy, enemies and drops | Every 0.05s | Unreliable, ordered |
+| Snapshot of positions, activity, health, energy, enemies, farm animals and drops | Every 0.05s | Unreliable, ordered |
 
 State is sent before events, so an event that opens a menu finds its data in place.
 
@@ -30,7 +30,7 @@ A client moves its own character at once with the same `IMovement` the host uses
 
 Packets are a flag byte and JSON, deflated from 1000 bytes up. `Unpack` takes a size limit that applies both before and after inflating (16 KiB at the host, 8 MB at a client) and returns nothing for anything unreadable. The host accepts only commands from a joined peer, and the simulation checks them against the sender's own character.
 
-The rules check money, items and ownership, but not where the player stands for shopping, upgrading, building, answering requests or reading mail: those are limited by the game's own screens only. Chests and tile actions are checked for distance.
+The rules check money, items and ownership, but not where the player stands for shopping (animals included), upgrading, building, donating, answering requests or reading mail: those are limited by the game's own screens only. Chests and tile actions are checked for distance.
 
 ## Leaving
 

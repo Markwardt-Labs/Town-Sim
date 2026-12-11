@@ -14,4 +14,7 @@ internal sealed class SoilState
 
     /// <summary>Gets or sets a value indicating whether a regrowing crop has been harvested before.</summary>
     public bool Harvested { get; set; }
+
+    /// <summary>Gets or sets whether fertilizer was worked in.</summary>
+    public bool Fertilized { get; set; }
 }

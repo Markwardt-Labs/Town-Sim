@@ -13,6 +13,8 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
     private readonly Dictionary<int, Sprite2D> enemies = [];
     private readonly Dictionary<int, Sprite2D> drops = [];
     private readonly Dictionary<string, Sprite2D> extras = [];
+    private readonly Dictionary<int, (Sprite2D Body, Label Name)> animals = [];
+    private readonly List<Sprite2D> decorations = [];
     private readonly List<PointLight2D> lamps = [];
     private GroundLayer ground = null!;
     private Texture2D glow = null!;
@@ -126,9 +128,11 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
         }
 
         DrawActors(state, playerId, delta);
+        DrawAnimals(state, self);
         DrawEnemies(state);
         DrawDrops(state);
-        DrawExtras(state);
+        DrawDecorations(state);
+        DrawExtras(state, map);
         Frame(map, self);
         Shade(state, map);
     }
@@ -146,6 +150,8 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
         enemies.Clear();
         drops.Clear();
         extras.Clear();
+        animals.Clear();
+        decorations.Clear();
         lamps.Clear();
     }
 
@@ -191,7 +197,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
                 Sprite2D node = Standing(name, feet);
                 objects[index] = (name, node);
 
-                if (name is "torch" or "campfire" or "fireplace")
+                if (name is "torch" or "campfire" or "fireplace" or "lantern_post")
                 {
                     PointLight2D lamp = new() { Texture = glow, Position = new Vector2(0, -10), Energy = 0 };
                     node.AddChild(lamp);
@@ -216,10 +222,12 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
     private string? SpriteOf(MapObject found, Season season)
         => found.Kind switch
         {
+            ObjectKind.Tree when found.Item == "tree_palm" => found.Item,
             ObjectKind.Tree => season == Season.Winter ? "tree_snow" : season == Season.Fall && found.Item == "tree_oak" ? "tree_oak_fall" : found.Item,
             ObjectKind.Bush => season is Season.Summer or Season.Fall ? "bush_berry" : "bush",
             ObjectKind.Forage => "item_" + found.Item,
-            ObjectKind.LadderDown => null,
+            ObjectKind.LadderDown or ObjectKind.DigSpot => null,
+            ObjectKind.FruitTree => found.Age < catalog.Fruits[found.Item].Days ? "fruit_sapling" : found.Fruit > 0 ? "tree_" + found.Item : "tree_fruit",
             ObjectKind.Placed when found.Item == "path_stone" => null,
             _ => found.Item,
         };
@@ -329,10 +337,96 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
         }
     }
 
-    // Held tools mid-swing and the floats of anglers.
-    private void DrawExtras(GameState state)
+    private void DrawAnimals(GameState state, PlayerState self)
+    {
+        HashSet<int> seen = [];
+
+        foreach (AnimalState animal in shownMap == "settlement" ? state.Animals : [])
+        {
+            seen.Add(animal.Id);
+            Rect2 region = art.Region("animal_" + animal.Kind);
+            Vector2 frame = new(region.Size.X / 2, region.Size.Y);
+            Vector2 target = new(animal.X * 16, animal.Y * 16);
+
+            if (!animals.TryGetValue(animal.Id, out (Sprite2D Body, Label Name) node))
+            {
+                Sprite2D body = new() { Texture = art.Sheet, RegionEnabled = true, Centered = false, Offset = new Vector2(-frame.X / 2, -frame.Y + 3), Position = target };
+                Label name = new()
+                {
+                    Position = new Vector2(-40, -frame.Y - 8),
+                    Size = new Vector2(80, 10),
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    ZIndex = 20,
+                    LabelSettings = new LabelSettings { FontSize = 6, OutlineSize = 3, OutlineColor = new Color(0.1f, 0.07f, 0.1f) },
+                };
+                body.AddChild(name);
+                sorted.AddChild(body);
+                animals[animal.Id] = node = (body, name);
+            }
+
+            node.Body.Position = node.Body.Position.Lerp(target, 0.5f);
+            node.Body.FlipH = animal.FacingLeft;
+            node.Body.RegionRect = new Rect2(region.Position + new Vector2(animal.Moving ? (int)((clock * 4) + animal.Id) % 2 * frame.X : 0, 0), frame);
+            node.Name.Text = MathF.Abs(animal.X - self.X) < 2.5f && MathF.Abs(animal.Y - self.Y) < 2.5f ? animal.Name : "";
+        }
+
+        foreach (int gone in animals.Keys.Where(id => !seen.Contains(id)).ToList())
+        {
+            animals[gone].Body.QueueFree();
+            animals.Remove(gone);
+        }
+    }
+
+    // What is set out on the plaza for a festival; it is only for show, so nobody bumps into it.
+    private void DrawDecorations(GameState state)
+    {
+        bool festive = shownMap == "settlement" && state.World.Festival.Length > 0;
+
+        if (festive && decorations.Count == 0)
+        {
+            foreach ((string name, float x, float y) in (ReadOnlySpan<(string, float, float)>)[("bunting", 29.5f, 22), ("bunting", 32.5f, 22), ("bunting", 35.5f, 22), ("lantern_post", 28.5f, 25), ("lantern_post", 36.5f, 25), ("banquet_table", 32, 29)])
+            {
+                Sprite2D node = Standing(name, new Vector2(x * 16, y * 16));
+                decorations.Add(node);
+
+                if (name == "bunting")
+                {
+                    node.Offset -= new Vector2(0, 24);
+                }
+                else if (name == "lantern_post")
+                {
+                    PointLight2D lamp = new() { Texture = glow, Position = new Vector2(3, -18), Energy = 0 };
+                    node.AddChild(lamp);
+                    lamps.Add(lamp);
+                }
+            }
+        }
+        else if (!festive && decorations.Count > 0)
+        {
+            foreach (Sprite2D node in decorations)
+            {
+                node.QueueFree();
+            }
+
+            decorations.Clear();
+        }
+    }
+
+    // Held tools mid-swing, the floats of anglers, and what is waiting to be collected.
+    private void DrawExtras(GameState state, MapState map)
     {
         HashSet<string> seen = [];
+
+        foreach ((int index, MapObject machine) in map.Objects.Where(pair => pair.Value is { Making: not null, Age: <= 0 }))
+        {
+            Cell cell = map.CellAt(index);
+            Waiting("made:" + index, "item_" + machine.Making, new Vector2((cell.X * 16) + 8, (cell.Y * 16) - 12), index, seen);
+        }
+
+        foreach (AnimalState animal in shownMap == "settlement" ? state.Animals.Where(animal => animal.Ready) : [])
+        {
+            Waiting("given:" + animal.Id, "item_" + catalog.Animals[animal.Kind].Product, new Vector2(animal.X * 16, (animal.Y * 16) - 24), animal.Id, seen);
+        }
 
         foreach (PlayerState player in state.Players.Values.Where(player => player.Connected && player.Map == shownMap))
         {
@@ -358,6 +452,13 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
             extras[gone].QueueFree();
             extras.Remove(gone);
         }
+    }
+
+    private void Waiting(string id, string sprite, Vector2 position, int phase, HashSet<string> seen)
+    {
+        Sprite2D node = Extra(id, sprite, seen);
+        node.Scale = new Vector2(0.7f, 0.7f);
+        node.Position = position + new Vector2(0, MathF.Sin((clock * 3) + phase) * 1.5f);
     }
 
     private Sprite2D Extra(string id, string sprite, HashSet<string> seen)

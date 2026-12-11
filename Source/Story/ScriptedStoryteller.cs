@@ -30,12 +30,14 @@ internal sealed class ScriptedStoryteller(IDirectorActions actions) : IScriptedS
         VillagerState someone = residents[context.Random.Next(residents.Count)];
         VillagerInfo info = context.Catalog.Villager(someone.Id)!;
 
-        if (context.State.World.DayOfSeason == 14 && residents.Count >= 2)
+        if (context.State.Villagers["sable"].Arrived && context.State.World.Requests.All(request => request.Enemy is null) && context.Random.Next(3) == 0)
         {
-            actions.Festival(context, $"{context.State.World.Season} Gathering", "Food, music and company this evening.");
+            IReadOnlyList<string> prey = actions.Prey(context);
+            string kind = prey[context.Random.Next(prey.Count)];
+            actions.PostBounty(context, "sable", kind, context.Random.Next(3, 7), $"Too many {context.Catalog.Enemies[kind].Name.ToLowerInvariant()}s about. Thin them out and I will pay.");
         }
 
-        if (context.State.World.Requests.Count == 0 && context.Random.Next(3) == 0)
+        if (context.State.World.Requests.All(request => request.Enemy is not null) && context.Random.Next(3) == 0)
         {
             string item = info.Liked[context.Random.Next(info.Liked.Count)];
 
@@ -51,10 +53,10 @@ internal sealed class ScriptedStoryteller(IDirectorActions actions) : IScriptedS
                 actions.Encounter(context, "meteor", "settlement", 3, "A falling star landed somewhere near the settlement!");
                 break;
             case 1:
-                actions.Encounter(context, "forage", context.State.World.Cleared.Contains("log") ? "forest" : "settlement", 3, "The morning dew brought up a crop of wild things.");
+                actions.Encounter(context, "forage", context.State.World.Cleared.Contains("causeway") && context.Random.Next(2) == 0 ? "coast" : context.State.World.Cleared.Contains("log") ? "forest" : "settlement", 3, "The morning dew brought up a crop of wild things.");
                 break;
             case 2:
-                actions.SendLetter(context, info.Name, "I found a spare one of these. Thought of you.", info.Stock.FirstOrDefault(offer => context.Catalog.Items[offer.Item].Price <= 100)?.Item ?? "bread");
+                actions.SendLetter(context, info.Name, "I found a spare one of these. Thought of you.", info.Stock.FirstOrDefault(offer => context.Catalog.Items[offer.Item] is { Kind: not ItemKind.Tool, Price: > 0 and <= 100 })?.Item ?? "bread");
                 break;
         }
 

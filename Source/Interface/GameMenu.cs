@@ -12,8 +12,17 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     private int picked = -1;
     private string shown = "";
 
+    /// <summary>Gets a value indicating whether the game runs and is saved on this machine.</summary>
+    public bool IsHost { get; init; }
+
+    /// <summary>Gets a value indicating whether friends can join the game run on this machine.</summary>
+    public bool IsShared { get; init; }
+
     /// <summary>Gets a value indicating whether a menu is open.</summary>
     public bool IsOpen => Visible;
+
+    /// <summary>Gets or sets a value indicating whether a gamepad is in use.</summary>
+    public bool Pad { get; set; }
 
     /// <summary>Gets the page being shown.</summary>
     public MenuPage Page { get; private set; }
@@ -48,7 +57,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         tabs = ui.Row(2);
         column.AddChild(tabs);
 
-        foreach (MenuPage page in (MenuPage[])[MenuPage.Pack, MenuPage.Craft, MenuPage.Journal, MenuPage.Build])
+        foreach (MenuPage page in Tabbed())
         {
             tabs.AddChild(ui.Button(page.ToString(), () => Open(page)));
         }
@@ -77,6 +86,19 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         }
     }
 
+    /// <summary>Goes to the tab beside this one.</summary>
+    /// <param name="step">-1 for the one before, 1 for the one after.</param>
+    public void Turn(int step)
+    {
+        MenuPage[] pages = Tabbed();
+        int at = Array.IndexOf(pages, Page);
+
+        if (at >= 0)
+        {
+            Open(pages[(at + step + pages.Length) % pages.Length]);
+        }
+    }
+
     /// <summary>Closes the menu.</summary>
     public void Close()
         => Visible = false;
@@ -101,6 +123,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
         shown = now;
         int position = scroll.ScrollVertical;
+        int focus = services.Ui.Focused(panel);
 
         foreach (Node child in scroll.GetChildren())
         {
@@ -111,7 +134,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         VBoxContainer page = services.Ui.Column(3);
         page.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         scroll.AddChild(page);
-        tabs.Visible = Page <= MenuPage.Build;
+        tabs.Visible = Page <= MenuPage.Map;
         heading.Text = Page switch
         {
             MenuPage.Shop => services.Catalog.Villager(villager)!.Name + "'s wares",
@@ -134,6 +157,9 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             case MenuPage.Build:
                 Build(page, state);
                 break;
+            case MenuPage.Map:
+                Map(page, state, self);
+                break;
             case MenuPage.Shop:
                 Shop(page, state, self);
                 break;
@@ -151,6 +177,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
                 break;
         }
 
+        services.Ui.Navigate(panel, Pad, Math.Max(0, focus));
         scroll.SetDeferred(ScrollContainer.PropertyName.ScrollVertical, position);
     }
 
@@ -160,7 +187,17 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         StringBuilder now = new($"{Page}|{villager}|{picked}|{world.Money}|{world.Day}|{world.Tier}|{world.HomeTier}|{world.Projects.Count}|{world.Cleared.Count}|");
         now.AppendJoin(',', self.Inventory.Select(slot => slot is null ? "" : slot.Item + slot.Count));
         now.Append('|').AppendJoin(',', state.Villagers.Values.Select(other => $"{other.Arrived}{other.Mood}{self.Relationships.GetValueOrDefault(other.Id)?.Points}"));
-        now.Append('|').AppendJoin(',', world.Requests.Select(request => request.Id));
+        now.Append('|').AppendJoin(',', world.Requests.Select(request => $"{request.Id}:{request.Progress}"));
+        now.Append('|').Append($"{Pad}|{world.Collection.Count}|{world.Total("hay")}|");
+        now.AppendJoin(',', state.Animals.Select(animal => $"{animal.Id}:{animal.Affection}{animal.Fed}")).Append('|');
+        now.AppendJoin(',', self.Practice.Values.Select((_, index) => self.Level(self.Practice.Keys.ElementAt(index))));
+
+        // The map follows everyone as they walk.
+        if (Page == MenuPage.Map)
+        {
+            now.Append('|').Append(self.Map).Append('|').AppendJoin(',', state.Players.Values.Where(player => player.Connected).Select(player => $"{player.Map}{(int)(player.X * 2)}:{(int)(player.Y * 2)}"));
+            now.Append('|').AppendJoin(',', state.Villagers.Values.Where(other => other.Arrived).Select(other => $"{other.Map}{(int)other.X}:{(int)other.Y}"));
+        }
         now.Append('|').AppendJoin(',', world.Letters.Select(letter => letter.Id));
 
         if (Page == MenuPage.Chest && state.Maps[self.Map].ObjectAt(chest)?.Contents is { } contents)
@@ -169,6 +206,49 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         }
 
         return Page == MenuPage.Pause ? now.Append(status).ToString() : now.ToString();
+    }
+
+    private MenuPage[] Tabbed()
+        => [MenuPage.Pack, MenuPage.Craft, MenuPage.Journal, MenuPage.Build, MenuPage.Map];
+
+    private void Map(VBoxContainer page, GameState state, PlayerState self)
+        => page.AddChild(new MapView(state, self) { CustomMinimumSize = new Vector2(290, 150) });
+
+    private void Animals(VBoxContainer page, GameState state)
+    {
+        Note(page, "Farm animals", 8, new Color(1, 0.82f, 0.45f));
+
+        foreach (AnimalInfo animal in services.Catalog.Animals.Values)
+        {
+            int kept = state.Animals.Count(other => services.Catalog.Animals[other.Kind].Home == animal.Home);
+            bool built = state.World.Projects.Contains(animal.Home);
+            string room = built ? $"{kept}/{services.Ranch.Room} in the {animal.Home}" : $"needs a {animal.Home}";
+            HBoxContainer row = Entry(page, "item_" + animal.Product, $"{animal.Name}  {animal.Price}g, gives {services.Catalog.Items[animal.Product].Name.ToLowerInvariant()} ({room})");
+            Button buy = services.Ui.Button("Buy", () => send(new PlayerCommand { Kind = CommandKind.BuyAnimal, Text = animal.Id }));
+            buy.Disabled = !built || kept >= services.Ranch.Room || state.World.Money < animal.Price;
+            row.AddChild(buy);
+        }
+    }
+
+    private void Collection(VBoxContainer page, GameState state, PlayerState self)
+    {
+        Note(page, $"The collection: {state.World.Collection.Count}/{services.Catalog.Collectibles.Count} (a reward every third piece)", 8, new Color(1, 0.82f, 0.45f));
+        HashSet<string> offered = [];
+
+        for (int slot = 0; slot < self.Inventory.Count; slot++)
+        {
+            if (self.Inventory[slot] is { } stack && services.Catalog.Collectibles.Contains(stack.Item) && !state.World.Collection.Contains(stack.Item) && offered.Add(stack.Item))
+            {
+                int index = slot;
+                HBoxContainer row = Entry(page, "item_" + stack.Item, services.Catalog.Items[stack.Item].Name);
+                row.AddChild(services.Ui.Button("Donate", () => send(new PlayerCommand { Kind = CommandKind.Donate, Number = index })));
+            }
+        }
+
+        if (offered.Count == 0)
+        {
+            Note(page, "Gems come out of rocks, deeper ones finer; relics are dug up with a hoe where the ground is disturbed.");
+        }
     }
 
     private Label Note(VBoxContainer page, string text, int size = 7, Color? color = null)
@@ -272,9 +352,32 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         SimContext reading = new(state, services.Catalog, Random.Shared);
         Note(page, "Goals", 8, new Color(1, 0.82f, 0.45f));
 
-        foreach (string goal in services.Settlement.Goals(reading))
+        IReadOnlyList<string> goals = services.Settlement.Goals(reading);
+
+        foreach (string goal in goals)
         {
             Note(page, "- " + goal);
+        }
+
+        if (goals.Count == 0)
+        {
+            Note(page, "The settlement is complete. Enjoy it.");
+        }
+
+        Note(page, "Skills", 8, new Color(1, 0.82f, 0.45f));
+        Note(page, string.Join("   ", Enum.GetValues<SkillKind>().Select(skill => $"{skill} {self.Level(skill)}")));
+        Note(page, $"Collection {state.World.Collection.Count}/{services.Catalog.Collectibles.Count}{(state.World.Collection.Count > 0 ? ": " + string.Join(", ", state.World.Collection.Select(item => services.Catalog.Items[item].Name)) : "")}");
+
+        if (state.Animals.Count > 0)
+        {
+            Note(page, "Animals", 8, new Color(1, 0.82f, 0.45f));
+
+            foreach (AnimalState animal in state.Animals)
+            {
+                Note(page, $"{animal.Name} the {services.Catalog.Animals[animal.Kind].Name.ToLowerInvariant()}, {(animal.Affection >= 100 ? "very fond of you" : animal.Affection >= 40 ? "friendly" : "still shy")}{(animal.Fed ? "" : ", hungry")}");
+            }
+
+            Note(page, $"Hay in store: {state.World.Total("hay")}");
         }
 
         Note(page, "Neighbors", 8, new Color(1, 0.82f, 0.45f));
@@ -316,13 +419,14 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         foreach (ProjectInfo project in services.Catalog.Projects)
         {
             bool built = state.World.Projects.Contains(project.Id);
-            HBoxContainer row = Entry(page, project.Id.StartsWith("home", StringComparison.Ordinal) ? "item_chest" : "item_workbench",
-                $"{project.Name}: {project.Description}\n{(built ? "Built." : Costs(project.Materials, project.Gold))}");
+            bool waiting = project.Needs is not null && !state.Villagers[project.Needs].Arrived;
+            HBoxContainer row = Entry(page, project.Id.StartsWith("home", StringComparison.Ordinal) ? "item_chest" : project.Needs is null ? "item_workbench" : "item_hay",
+                $"{project.Name}: {project.Description}\n{(built ? "Built." : Costs(project.Materials, project.Gold))}{(!built && waiting ? $" (needs a {services.Catalog.Villager(project.Needs!)!.Role.ToLowerInvariant()})" : "")}");
 
             if (!built)
             {
                 Button build = services.Ui.Button("Build", () => send(new PlayerCommand { Kind = CommandKind.Build, Text = project.Id }));
-                build.Disabled = project.Requires is not null && !state.World.Projects.Contains(project.Requires);
+                build.Disabled = waiting || (project.Requires is not null && !state.World.Projects.Contains(project.Requires));
                 row.AddChild(build);
             }
         }
@@ -357,6 +461,15 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             }
         }
 
+        if (villager == "hazel")
+        {
+            Animals(page, state);
+        }
+        else if (villager == "cassius")
+        {
+            Collection(page, state, self);
+        }
+
         Note(page, "Sell from your pack", 8, new Color(1, 0.82f, 0.45f));
         SimContext reading = new(state, services.Catalog, Random.Shared);
 
@@ -383,10 +496,12 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         foreach (RequestState request in state.World.Requests)
         {
             VillagerInfo info = services.Catalog.Villager(request.Villager)!;
-            string item = services.Catalog.Items[request.Item].Name;
-            HBoxContainer row = Entry(page, "item_" + request.Item, $"{info.Name}: \"{request.Text}\"\n{request.Count} {item} for {request.Reward}g, until day {request.LastDay}.");
-            Button deliver = services.Ui.Button("Deliver", () => send(new PlayerCommand { Kind = CommandKind.Fulfill, Number = request.Id }));
-            deliver.Disabled = self.Inventory.CountOf(request.Item) < request.Count;
+            string wanted = request.Enemy is { } enemy
+                ? $"Bounty on {services.Catalog.Enemies[enemy].Name} ({request.Progress}/{request.Count})"
+                : $"{services.Catalog.Items[request.Item].Name} x{request.Count}";
+            HBoxContainer row = Entry(page, request.Enemy is null ? "item_" + request.Item : "item_sword", $"{info.Name}: \"{request.Text}\"\n{wanted} for {request.Reward}g, until {state.World.Date(request.LastDay)}.");
+            Button deliver = services.Ui.Button(request.Enemy is null ? "Deliver" : "Claim", () => send(new PlayerCommand { Kind = CommandKind.Fulfill, Number = request.Id }));
+            deliver.Disabled = request.Enemy is null ? self.Inventory.CountOf(request.Item) < request.Count : request.Progress < request.Count;
             row.AddChild(deliver);
         }
     }
@@ -395,7 +510,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     {
         foreach (Letter letter in Enumerable.Reverse(state.World.Letters).Take(10))
         {
-            Note(page, $"From {letter.From}, day {letter.Day}", 8, new Color(1, 0.82f, 0.45f));
+            Note(page, $"From {letter.From}, {state.World.Date(letter.Day)}", 8, new Color(1, 0.82f, 0.45f));
             Note(page, letter.Text + (letter.Gift is null ? "" : $"  [Enclosed: {services.Catalog.Items[letter.Gift].Name}]"));
         }
     }
@@ -417,10 +532,14 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     private void Pause(VBoxContainer page, string status)
     {
         Note(page, status, 8);
-        string addresses = string.Join(", ", IP.GetLocalAddresses().Where(address => address.Contains('.') && !address.StartsWith("127.", StringComparison.Ordinal)));
-        Note(page, $"Friends on your network can join at: {addresses} (port 24680)");
-        Note(page, "WASD move. Space or left click uses the held item. E or right click interacts. 1-9, 0, -, = or the wheel pick from the hotbar. I pack, R craft, B build, J journal, Enter chat.");
+        if (IsShared)
+        {
+            string addresses = string.Join(", ", IP.GetLocalAddresses().Where(address => address.Contains('.') && !address.StartsWith("127.", StringComparison.Ordinal)));
+            Note(page, $"Friends on your network can join at: {addresses} (port 24680)");
+        }
+
+        Note(page, "WASD move. Space or left click uses the held item. E or right click interacts. 1-9, 0, -, = or the wheel pick from the hotbar. I pack, R craft, B build, J journal, M map, Enter chat.");
         page.AddChild(services.Ui.Button("Resume", Close));
-        page.AddChild(services.Ui.Button("Save and quit to the main menu", () => Quit?.Invoke()));
+        page.AddChild(services.Ui.Button(IsHost ? "Save and quit to the main menu" : "Leave for the main menu", () => Quit?.Invoke()));
     }
 }

@@ -5,7 +5,7 @@
 
 # Town Sim
 
-A fully cooperative farming and village life game in top-down pixel art, built with Godot 4.7.2 and C#. You start with a tent in the valley of Fernhollow, then farm, fish, mine, chop, forage, fight, craft and build. Villagers with their own trades move in as the settlement meets their conditions, unlocking new things to do, and you can befriend, court and marry them while the camp grows into a town. Up to 8 players share one settlement, and an AI agent (Claude Code, Codex or a local model, or none at all) can direct events and speak for the villagers.
+A fully cooperative farming and village life game in top-down pixel art, built with Godot 4.7.2 and C#. You start with a tent in the valley of Fernhollow, then farm, keep animals, grow fruit, make artisan goods, fish, mine, chop, forage, dig, fight, cook and build, getting better at each. Villagers with their own trades move in as the settlement meets their conditions, unlocking new things to do, and you can befriend, court and marry them while the camp grows into a town, with a festival every season and a collection of gems and relics to fill. Up to 8 players share one settlement, and an AI agent (Claude Code, Codex or a local model, or none at all) can direct events and speak for the villagers.
 
 ## Requirements
 
@@ -26,7 +26,7 @@ The AI storyteller is set to Claude until you change it on the title screen. Cho
 
 | File | Covers |
 | --- | --- |
-| [Docs/Usage.md](Docs/Usage.md) | Player guide: starting, controls, villagers, obstacles, courtship, co-op, AI setup |
+| [Docs/Usage.md](Docs/Usage.md) | Player guide: starting, controls, farm, skills, villagers, obstacles, festivals, courtship, co-op, AI setup |
 | [Docs/Api.md](Docs/Api.md) | The game's internal interfaces: launch options, sessions, commands, events, the director's tools |
 | [Docs/Architecture.md](Docs/Architecture.md) | Design decisions and their reasons |
 | [Docs/Project.md](Docs/Project.md) | Repository tooling: scripts, running from source, publishing, CI |

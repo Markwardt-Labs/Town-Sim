@@ -67,7 +67,7 @@ internal sealed class Social : ISocial
     /// <inheritdoc />
     public bool Give(ISimContext context, PlayerState player, string villager)
     {
-        if (player.Held is not { } item || context.Catalog.Items[item].Kind is ItemKind.Tool or ItemKind.Seed or ItemKind.Placeable)
+        if (player.Held is not { } item || !context.Catalog.Items[item].IsGift)
         {
             return false;
         }
@@ -140,9 +140,12 @@ internal sealed class Social : ISocial
         talk.Choices = [.. reply.Choices.Where(choice => choice.Length > 0).Take(3).Select(choice => choice.Length > 80 ? choice[..80] : choice)];
         talk.Thinking = false;
 
-        // Only the first few exchanges move the friendship, so chatting cannot be farmed.
-        if (talk.Turns is > 1 and <= 4)
+        // Only the first few answers of a day move the friendship, so chatting cannot be farmed.
+        Relationship bond = player.Relationship(request.Villager);
+
+        if (talk.Turns > 1 && bond.Chats < 3)
         {
+            bond.Chats++;
             Befriend(player, request.Villager, Math.Clamp(reply.Affinity, -10, 15));
         }
 

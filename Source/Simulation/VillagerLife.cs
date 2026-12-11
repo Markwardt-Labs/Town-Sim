@@ -64,6 +64,8 @@ internal sealed class VillagerLife(IPathfinder pathfinder, IActions actions) : I
                 "finn" => ("pond", "river_path", "pond"),
                 "elowen" => ("forest_edge", "well", "work"),
                 "juniper" => ("work", "market", "well"),
+                "hazel" => ("ranch", "farm", "ranch"),
+                "tamsin" => ("work", "market", "well"),
                 _ => ("board", "work", "ruins_gate"),
             };
 
@@ -170,8 +172,10 @@ internal sealed class VillagerLife(IPathfinder pathfinder, IActions actions) : I
         Cell spot = outside.Places.TryGetValue(place, out Cell known) ? known : outside.Places["plaza"];
         int index = context.Catalog.Villagers.Select((info, order) => (info, order)).First(pair => pair.info.Id == villager).order;
 
-        // Everyone keeps a place of their own around a shared spot.
-        Cell offset = new(spot.X + (index % 4) - 1, spot.Y + (index / 4));
+        // Everyone keeps a place of their own around a shared spot, with elbow room on the open plaza.
+        Cell offset = place == "plaza"
+            ? new Cell(spot.X + ((index % 5) * 2) - 4, spot.Y + ((index / 5) * 2) - 1)
+            : new Cell(spot.X + (index % 4) - 1, spot.Y + (index / 4));
         return outside.IsBlocked(offset) ? spot : offset;
     }
 }

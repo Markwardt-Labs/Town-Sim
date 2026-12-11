@@ -23,4 +23,10 @@ internal sealed class RequestState
 
     /// <summary>Gets or sets the last day it can be filled.</summary>
     public int LastDay { get; set; }
+
+    /// <summary>Gets or sets the monster a bounty is on, or null for a request for items.</summary>
+    public string? Enemy { get; set; }
+
+    /// <summary>Gets or sets the monsters of a bounty felled so far.</summary>
+    public int Progress { get; set; }
 }

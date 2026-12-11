@@ -100,6 +100,17 @@ internal sealed class ArtTests(Node testScene) : TestClass(testScene)
         fresh.Sheet.ShouldNotBeNull();
     }
 
+    /// <summary>Every item, animal, fruit tree and festival decoration has a picture.</summary>
+    [Test]
+    public void EverythingOnTheFarmHasAPicture()
+    {
+        Have(services.Catalog.Items.Keys.Select(item => "item_" + item));
+        Have(services.Catalog.Animals.Keys.Select(animal => "animal_" + animal));
+        services.Catalog.Animals.Keys.ShouldAllBe(animal => art.Region("animal_" + animal).Size.X % 2 == 0);
+        Have(services.Catalog.Fruits.Keys.Select(fruit => "tree_" + fruit));
+        Have(["fruit_sapling", "tree_fruit", "tree_palm", "coop", "barn", "boat", "driftwood", "bunting", "lantern_post", "banquet_table"]);
+    }
+
     private void Have(IEnumerable<string> names)
         => names.Distinct().Where(name => !art.Has(name)).ShouldBeEmpty();
 }

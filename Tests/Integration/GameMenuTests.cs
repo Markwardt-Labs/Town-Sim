@@ -34,7 +34,7 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         game.State.Villagers["marigold"].Partner = "bo";
         player.Inventory[20] = new ItemStack { Item = "wood", Count = 9 };
         player.Inventory[21] = new ItemStack { Item = "bread", Count = 2 };
-        menu = new GameMenu(screens, sent.Add);
+        menu = new GameMenu(screens, sent.Add) { IsHost = true, IsShared = true };
         TestScene.AddChild(menu);
         await TestScene.Frames();
     }
@@ -214,6 +214,185 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         quits.ShouldBe(1);
         menu.IsOpen.ShouldBeFalse();
     }
+
+    /// <summary>The map page draws every kind of area and follows who is on it.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task TheMapIsDrawn()
+    {
+        game.State.Animals.Add(new AnimalState { Id = 700, Kind = "cow", Name = "Maple", X = 55, Y = 43 });
+        game.Simulation.Join("Bo");
+        game.Services.Actions.Map(game.Context, "mine1");
+        menu.Open(MenuPage.Map);
+
+        foreach (string map in (string[])["settlement", "forest", "river", "ruins", "coast", "mine1", "home"])
+        {
+            player.Map = map;
+            game.State.Players["bo"].Map = map;
+            Refresh();
+            await TestScene.Frames();
+            menu.All<MapView>().ShouldHaveSingleItem();
+            menu.Words().ShouldContain("Map");
+        }
+
+        player.Map = "settlement";
+        Refresh();
+        MapView before = menu.All<MapView>().Single();
+        Refresh();
+        menu.All<MapView>().Single().ShouldBeSameAs(before);
+        player.X += 2;
+        Refresh();
+        menu.All<MapView>().Single().ShouldNotBeSameAs(before);
+
+        player.Map = "nowhere";
+        Refresh();
+        await TestScene.Frames();
+    }
+
+    /// <summary>The rancher sells animals into buildings that stand and have room.</summary>
+    [Test]
+    public void TheRancherSellsAnimals()
+    {
+        game.Arrive("hazel");
+        menu.Open(MenuPage.Shop, "hazel");
+        Refresh();
+        menu.Words().ShouldContain("Chicken  400g, gives egg (needs a coop)");
+        Buys().ShouldAllBe(button => button.Disabled);
+
+        game.World.Projects.Add("coop");
+
+        for (int number = 0; number < 5; number++)
+        {
+            game.State.Animals.Add(new AnimalState { Id = 700 + number, Kind = "chicken", Name = "Hen" + number });
+        }
+
+        Refresh();
+        menu.Words().ShouldContain("(5/6 in the coop)");
+        Button chicken = Row("Chicken  ").All<Button>().Single();
+        chicken.Disabled.ShouldBeFalse();
+        chicken.EmitSignal(BaseButton.SignalName.Pressed);
+        sent.ShouldContain(command => command.Kind == CommandKind.BuyAnimal && command.Text == "chicken");
+
+        game.State.Animals.Add(new AnimalState { Id = 706, Kind = "duck", Name = "Duck" });
+        Refresh();
+        Row("Chicken  ").All<Button>().Single().Disabled.ShouldBeTrue();
+        Row("Duck  ").All<Button>().Single().Disabled.ShouldBeTrue();
+    }
+
+    /// <summary>The scholar's shop takes the pieces the collection lacks.</summary>
+    [Test]
+    public void TheScholarTakesPieces()
+    {
+        game.Arrive("cassius");
+        menu.Open(MenuPage.Shop, "cassius");
+        Refresh();
+        menu.Words().ShouldContain("The collection: 0/11");
+        menu.Words().ShouldContain("Gems come out of rocks");
+
+        player.Inventory[22] = new ItemStack { Item = "ruby", Count = 1 };
+        player.Inventory[23] = new ItemStack { Item = "ruby", Count = 1 };
+        Refresh();
+        menu.Buttons("Donate").Count.ShouldBe(1);
+        menu.Press("Donate");
+        sent.ShouldContain(command => command.Kind == CommandKind.Donate && command.Number == 22);
+
+        game.World.Collection.Add("ruby");
+        Refresh();
+        menu.Buttons("Donate").ShouldBeEmpty();
+        menu.Words().ShouldContain("The collection: 1/11");
+
+        menu.Open(MenuPage.Journal);
+        Refresh();
+        menu.Words().ShouldContain("Collection 1/11: Ruby");
+    }
+
+    /// <summary>A bounty is claimed from the board once it is filled.</summary>
+    [Test]
+    public void ABountyIsClaimedOnTheBoard()
+    {
+        game.World.Requests.Clear();
+        RequestState bounty = new() { Id = 12, Villager = "rowan", Enemy = "slime", Count = 3, Reward = 144, Text = "Slimes!", LastDay = 6 };
+        game.World.Requests.Add(bounty);
+        menu.Open(MenuPage.Board);
+        Refresh();
+        menu.Words().ShouldContain("Bounty on Slime (0/3) for 144g");
+        menu.Buttons("Claim").Single().Disabled.ShouldBeTrue();
+
+        bounty.Progress = 3;
+        Refresh();
+        Button claim = menu.Buttons("Claim").Single();
+        claim.Disabled.ShouldBeFalse();
+        claim.EmitSignal(BaseButton.SignalName.Pressed);
+
+        sent.ShouldContain(command => command.Kind == CommandKind.Fulfill && command.Number == 12);
+    }
+
+    /// <summary>The journal tells of skills and animals.</summary>
+    [Test]
+    public void TheJournalTellsOfSkillsAndAnimals()
+    {
+        player.Practice[SkillKind.Mining] = 150;
+        game.State.Animals.Add(new AnimalState { Id = 700, Kind = "cow", Name = "Maple", Affection = 100 });
+        game.State.Animals.Add(new AnimalState { Id = 701, Kind = "chicken", Name = "Poppy", Affection = 40 });
+        game.State.Animals.Add(new AnimalState { Id = 702, Kind = "duck", Name = "Olive", Fed = false });
+        menu.Open(MenuPage.Journal);
+        Refresh();
+
+        string words = menu.Words();
+        words.ShouldContain("Mining 2");
+        words.ShouldContain("Maple the cow, very fond of you");
+        words.ShouldContain("Poppy the chicken, friendly");
+        words.ShouldContain("Olive the duck, still shy, hungry");
+        words.ShouldContain("Hay in store: 0");
+    }
+
+    /// <summary>The tabs turn round, and a page without a tab does not.</summary>
+    [Test]
+    public void TabsTurnRound()
+    {
+        menu.Open(MenuPage.Pack);
+        menu.Turn(-1);
+        menu.Page.ShouldBe(MenuPage.Map);
+        menu.Turn(1);
+        menu.Page.ShouldBe(MenuPage.Pack);
+
+        menu.Open(MenuPage.Board);
+        menu.Turn(1);
+        menu.Page.ShouldBe(MenuPage.Board);
+    }
+
+    /// <summary>With a gamepad a button has the focus and keeps it as the page is redrawn.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task AGamepadKeepsItsPlace()
+    {
+        menu.Pad = true;
+        menu.Open(MenuPage.Shop, "rowan");
+        Refresh();
+        await TestScene.Frames();
+        Button all = menu.Buttons("All")[0];
+        all.GrabFocus();
+        int place = screens.Ui.Focused(menu);
+        place.ShouldBeGreaterThanOrEqualTo(0);
+
+        game.World.Money--;
+        Refresh();
+        await TestScene.Frames();
+
+        screens.Ui.Focused(menu).ShouldBe(place);
+
+        menu.Pad = false;
+        Refresh();
+        await TestScene.Frames();
+        screens.Ui.Focused(menu).ShouldBe(-1);
+        menu.All<Button>().ShouldAllBe(button => button.FocusMode == Control.FocusModeEnum.None);
+    }
+
+    private List<Button> Buys()
+        => [.. new[] { "Chicken  ", "Duck  ", "Cow  ", "Sheep  " }.SelectMany(name => Row(name).All<Button>())];
+
+    private HBoxContainer Row(string start)
+        => menu.All<HBoxContainer>().First(row => row.All<Label>().Any(label => label.Text.StartsWith(start, StringComparison.Ordinal)));
 
     private void Refresh()
         => menu.Refresh(game.State, player, "A test status.");

@@ -1,0 +1,229 @@
+namespace Markwardt.TownSim;
+
+/// <summary>Tests of the season's festivals.</summary>
+internal sealed class FestivalTests(Node testScene) : TestClass(testScene)
+{
+    private TestGame game = null!;
+    private PlayerState player = null!;
+    private Cell rowan;
+
+    /// <summary>Stands a player beside the carpenter.</summary>
+    [Setup]
+    public void Setup()
+    {
+        game = new TestGame();
+        player = game.Player;
+        rowan = game.Meet(player, "rowan");
+        game.Hold(player, null);
+    }
+
+    /// <summary>The day before a festival brings a letter, and the day itself gathers everyone at the plaza.</summary>
+    [Test]
+    public void TheFourteenthIsAFestival()
+    {
+        game.World.Day = 12;
+        game.Sleep();
+        game.World.DayOfSeason.ShouldBe(13);
+        game.World.Festival.ShouldBeEmpty();
+        game.World.Letters[^1].From.ShouldBe("The whole valley");
+        game.World.Letters[^1].Text.ShouldStartWith("Tomorrow is the Blossom Dance, on the plaza.");
+        game.Messages.ShouldContain("Tomorrow is the Blossom Dance.");
+
+        game.Sleep();
+        game.World.Festival.ShouldBe("Blossom Dance");
+        List<ScheduleEntry> plan = game.State.Villagers["rowan"].Schedule;
+        plan.Where(entry => entry.Minute >= 1020).Select(entry => (entry.Minute, entry.Place)).ShouldBe([(1020, "plaza"), (1380, "home")]);
+
+        game.Sleep();
+        game.World.Festival.ShouldBeEmpty();
+    }
+
+    /// <summary>Each season has its own festival, and an empty valley has none.</summary>
+    [Test]
+    public void EachSeasonHasItsOwn()
+    {
+        foreach ((int day, string name) in (ReadOnlySpan<(int, string)>)[(14, "Blossom Dance"), (42, "Fishing Derby"), (70, "Harvest Fair"), (98, "Starlight Feast")])
+        {
+            game.World.Day = day;
+            game.World.Festival = "";
+            game.Services.Festivals.NewDay(game.Context);
+            game.World.Festival.ShouldBe(name);
+        }
+
+        game.State.Villagers["rowan"].Arrived = false;
+        game.World.Festival = "";
+        game.World.Day = 14;
+        game.Services.Festivals.NewDay(game.Context);
+        game.World.Festival.ShouldBeEmpty();
+    }
+
+    /// <summary>A spouse goes back to the players' home when the festival is over.</summary>
+    [Test]
+    public void SpousesReturnToThePlayersHome()
+    {
+        game.Arrive("marigold");
+        game.State.Villagers["marigold"].Partner = player.Id;
+        player.Relationship("marigold").Status = RelationshipStatus.Married;
+        game.World.Day = 14;
+
+        game.Services.Festivals.NewDay(game.Context);
+
+        game.State.Villagers["marigold"].Schedule[^1].Place.ShouldBe("player_home");
+        game.State.Villagers["rowan"].Schedule[^1].Place.ShouldBe("home");
+
+        game.State.Minutes = 1380;
+
+        for (int step = 0; step < 600; step++)
+        {
+            game.Services.Villagers.Update(game.Context, 0.1f);
+        }
+
+        game.State.Villagers["marigold"].Map.ShouldBe("home");
+        game.State.Villagers["rowan"].Map.ShouldBe("house_rowan");
+    }
+
+    /// <summary>A dance is had in the evening by those close enough, once.</summary>
+    [Test]
+    public void TheSpringDance()
+    {
+        Hold(14, "Blossom Dance", 1050);
+        player.Relationship("rowan").Points = 1000;
+        Join().ShouldBeFalse("the dancing starts at six");
+
+        game.State.Minutes = 1080;
+        player.Relationship("rowan").Points = 999;
+        Join().ShouldBeFalse();
+        player.Relationship("rowan").Points = 1000;
+        game.Hold(player, "wood");
+        Join().ShouldBeFalse("a held present is given instead");
+        game.Hold(player, "hoe");
+
+        game.Send(player, CommandKind.Interact, rowan);
+
+        player.Relationship("rowan").Points.ShouldBe(1150);
+        player.Conversation.ShouldBeNull();
+        game.State.Villagers["rowan"].Bubble.ShouldBe("What a lovely dance!");
+        game.World.Attended.ShouldBe([player.Id]);
+        Join().ShouldBeFalse();
+
+        game.Send(player, CommandKind.Interact, rowan);
+        player.Conversation.ShouldNotBeNull("after the dance there is talk as usual");
+    }
+
+    /// <summary>The fair pays for fine produce shown, which is kept.</summary>
+    [Test]
+    public void TheHarvestFair()
+    {
+        Hold(70, "Harvest Fair", 1019);
+        game.Hold(player, "pumpkin");
+        Join().ShouldBeFalse();
+        game.State.Minutes = 1020;
+        game.Hold(player, "wood");
+        Join().ShouldBeFalse();
+        game.Hold(player, null);
+        Join().ShouldBeFalse();
+        game.Hold(player, "pumpkin");
+        int money = game.World.Money;
+
+        game.Send(player, CommandKind.Interact, rowan);
+
+        game.World.Money.ShouldBe(money + 560);
+        player.Inventory.CountOf("pumpkin").ShouldBe(1);
+        player.Relationship("rowan").Points.ShouldBe(60);
+        game.State.Villagers["rowan"].Bubble.ShouldBe("What a fine pumpkin!");
+        Join().ShouldBeFalse();
+    }
+
+    /// <summary>The derby counts catches until ten and rewards the best angler.</summary>
+    [Test]
+    public void TheFishingDerby()
+    {
+        game.Simulation.Join("Bo");
+        PlayerState bo = game.State.Players["bo"];
+        Hold(42, "Fishing Derby", 900);
+        Catch(player);
+        Catch(bo);
+        Catch(bo);
+        game.World.Derby["bo"].ShouldBe(2);
+        game.Messages.ShouldContain("Derby catch: 2");
+
+        game.Services.Festivals.Update(game.Context);
+        game.World.FestivalClosed.ShouldBeFalse();
+        game.State.Minutes = 1320;
+        Catch(player);
+        game.World.Derby[player.Id].ShouldBe(1);
+        int money = game.World.Money;
+        int bait = bo.Inventory.CountOf("bait");
+
+        game.Services.Festivals.Update(game.Context);
+        game.Services.Festivals.Update(game.Context);
+
+        game.World.Money.ShouldBe(money + 600);
+        bo.Inventory.CountOf("bait").ShouldBe(bait + 10);
+        game.Messages.ShouldContain("Bo wins the Fishing Derby with 2 fish: 600g and fresh bait!");
+    }
+
+    /// <summary>A derby nobody fishes in ends quietly.</summary>
+    [Test]
+    public void AnEmptyDerby()
+    {
+        Hold(42, "Fishing Derby", 1320);
+        int money = game.World.Money;
+
+        game.Run(0.1f);
+
+        game.World.Money.ShouldBe(money);
+        game.Messages.ShouldContain("The Fishing Derby ends without a single catch.");
+    }
+
+    /// <summary>The winter feast gives everyone a present and warms every neighbor, once.</summary>
+    [Test]
+    public void TheStarlightFeast()
+    {
+        Hold(98, "Starlight Feast", 1139);
+        game.Services.Festivals.Update(game.Context);
+        game.World.FestivalClosed.ShouldBeFalse();
+        game.State.Minutes = 1140;
+        int pack = player.Inventory.Count(slot => slot is not null);
+
+        game.Services.Festivals.Update(game.Context);
+        game.Services.Festivals.Update(game.Context);
+
+        game.World.FestivalClosed.ShouldBeTrue();
+        player.Relationship("rowan").Points.ShouldBe(60);
+        player.Inventory.Count(slot => slot is not null).ShouldBeInRange(pack, pack + 1);
+        game.Messages.Count(message => message == "The Starlight Feast is served. There is a present for everyone!").ShouldBe(1);
+    }
+
+    /// <summary>A new day forgets who took part.</summary>
+    [Test]
+    public void ANewDayForgetsTheLastFestival()
+    {
+        game.World.Attended.Add(player.Id);
+        game.World.Derby[player.Id] = 3;
+        game.World.FestivalClosed = true;
+
+        game.Services.Festivals.NewDay(game.Context);
+
+        game.World.Attended.ShouldBeEmpty();
+        game.World.Derby.ShouldBeEmpty();
+        game.World.FestivalClosed.ShouldBeFalse();
+    }
+
+    private void Hold(int day, string festival, int minute)
+    {
+        game.World.Day = day;
+        game.World.Festival = festival;
+        game.State.Minutes = minute;
+    }
+
+    private bool Join()
+        => game.Services.Festivals.Join(game.Context, player, "rowan");
+
+    private void Catch(PlayerState angler)
+    {
+        angler.Activity = PlayerActivity.Reeling;
+        angler.Hooked = "carp";
+        game.Send(angler, CommandKind.FishDone, number: 1);
+    }
+}

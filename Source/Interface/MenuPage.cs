@@ -15,6 +15,9 @@ internal enum MenuPage
     /// <summary>Shared building projects.</summary>
     Build,
 
+    /// <summary>A picture of the area.</summary>
+    Map,
+
     /// <summary>A villager's shop.</summary>
     Shop,
 

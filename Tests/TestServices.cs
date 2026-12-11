@@ -6,16 +6,22 @@ internal sealed class TestServices
     /// <summary>Builds the object graph.</summary>
     public TestServices()
     {
-        Combat = new Combat(Movement);
+        Combat = new Combat(Movement, Skills);
         Settlement = new Settlement(Generator);
-        Actions = new Actions(Generator, Combat, Fishing, Settlement, Social);
+        Ranch = new Ranch(Movement, Skills);
+        Orchard = new Orchard(Skills);
+        Festivals = new Festivals(Social);
+        Museum = new Museum(Social);
+        Fishing = new Fishing(Skills, Festivals);
+        Actions = new Actions(Generator, Combat, Fishing, Settlement, Social, Skills, Ranch, Machines, Orchard, Festivals);
         Villagers = new VillagerLife(Pathfinder, Actions);
-        Days = new DayCycle(Settlement, Combat, Villagers, Actions);
-        Director = new DirectorActions(Settlement, Combat);
+        Days = new DayCycle(Settlement, Combat, Villagers, Actions, Ranch, Machines, Orchard, Festivals);
+        Director = new DirectorActions(Settlement, Combat, Festivals);
+        Upgrade = new WorldUpgrade(Catalog, Generator);
         Scripted = new ScriptedStoryteller(Director);
         Digest = new WorldDigest(Settlement);
         Wire = new Wire(Json);
-        Simulations = new ISimulation.Factory(Catalog, Generator, Movement, Actions, Combat, Fishing, Settlement, Social, Economy, Villagers, Days);
+        Simulations = new ISimulation.Factory(Catalog, Generator, Movement, Actions, Combat, Fishing, Settlement, Social, Economy, Villagers, Days, Ranch, Museum, Festivals, Upgrade);
     }
 
     /// <summary>Gets the content.</summary>
@@ -31,7 +37,28 @@ internal sealed class TestServices
     public Pathfinder Pathfinder { get; } = new();
 
     /// <summary>Gets fishing.</summary>
-    public Fishing Fishing { get; } = new();
+    public Fishing Fishing { get; }
+
+    /// <summary>Gets practice.</summary>
+    public Skills Skills { get; } = new();
+
+    /// <summary>Gets the machines.</summary>
+    public Machines Machines { get; } = new();
+
+    /// <summary>Gets the farm animals' rules.</summary>
+    public Ranch Ranch { get; }
+
+    /// <summary>Gets the fruit trees' rules.</summary>
+    public Orchard Orchard { get; }
+
+    /// <summary>Gets the festivals.</summary>
+    public Festivals Festivals { get; }
+
+    /// <summary>Gets the collection.</summary>
+    public Museum Museum { get; }
+
+    /// <summary>Gets what brings old saves up to date.</summary>
+    public WorldUpgrade Upgrade { get; }
 
     /// <summary>Gets friendship.</summary>
     public Social Social { get; } = new();

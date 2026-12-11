@@ -12,6 +12,10 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
     private string shown = "";
     private bool thinking;
     private float dots;
+    private bool navigated;
+
+    /// <summary>Gets or sets a value indicating whether a gamepad is in use.</summary>
+    public bool Pad { get; set; }
 
     /// <inheritdoc />
     public override void _Ready()
@@ -87,6 +91,13 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
         }
 
         Visible = true;
+
+        if (navigated != Pad)
+        {
+            navigated = Pad;
+            services.Ui.Navigate(this, Pad);
+        }
+
         string now = $"{talk.Villager}:{talk.Ticket}:{talk.Thinking}";
 
         if (now == shown)
@@ -124,6 +135,14 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
             {
                 choices.AddChild(services.Ui.Button("Browse wares", () => Shop?.Invoke(talk.Villager)));
             }
+        }
+
+        services.Ui.Navigate(this, Pad);
+
+        // With a gamepad the first answer is the one to land on, not whatever had the focus while waiting.
+        if (Pad && choices.GetChildren().OfType<Button>().FirstOrDefault(button => !button.IsQueuedForDeletion()) is { } first)
+        {
+            first.GrabFocus();
         }
     }
 

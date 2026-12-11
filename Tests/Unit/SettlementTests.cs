@@ -318,7 +318,7 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
 
     private void BuildEverything()
     {
-        game.Arrive("rowan", "marigold", "bram", "sable", "finn", "elowen", "juniper", "cassius");
+        game.Arrive("rowan", "marigold", "bram", "sable", "finn", "elowen", "juniper", "cassius", "hazel", "tamsin");
 
         foreach (VillagerState villager in game.State.Villagers.Values)
         {
@@ -329,7 +329,7 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
         game.World.Day += 5;
         game.World.Money = 1000000;
 
-        foreach (string project in (string[])["home_1", "home_2", "home_3", "well", "tavern", "market"])
+        foreach (string project in (string[])["home_1", "home_2", "home_3", "well", "tavern", "market", "coop", "barn"])
         {
             Supply();
             game.Send(player, CommandKind.Build, text: project);

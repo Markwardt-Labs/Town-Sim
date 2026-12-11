@@ -16,7 +16,8 @@ internal interface IDayCycle
 }
 
 /// <inheritdoc />
-internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillagerLife villagers, IActions actions) : IDayCycle
+internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillagerLife villagers, IActions actions,
+    IRanch ranch, IMachines machines, IOrchard orchard, IFestivals festivals) : IDayCycle
 {
     /// <inheritdoc />
     public void Advance(ISimContext context, bool exhausted)
@@ -24,6 +25,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
         GameState state = context.State;
         WorldFacts world = state.World;
         MapState farm = state.Maps["settlement"];
+        festivals.Conclude(context);
         Grow(context, farm);
 
         world.Day++;
@@ -69,6 +71,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
             {
                 bond.TalkedToday = false;
                 bond.GiftedToday = false;
+                bond.Chats = 0;
 
                 if (world.Day % 7 == 1)
                 {
@@ -76,12 +79,15 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
                 }
             }
 
+            // Only those still up when the day ran out wake tired.
+            bool tired = exhausted && player.Connected && player.Activity != PlayerActivity.Sleeping;
             player.Conversation = null;
             player.Hooked = null;
             player.Activity = PlayerActivity.Idle;
             player.Moving = false;
             player.Health = player.MaxHealth;
-            player.Energy = exhausted ? player.MaxEnergy / 2 : player.MaxEnergy;
+            player.Energy = tired ? player.MaxEnergy / 2 : player.MaxEnergy;
+            player.BuffUntil = 0;
             player.Map = "home";
             // The first wakes right above the door, the others beside them.
             player.X = home.Places["spawn"].X + 0.5f + ((bed % 3) switch { 0 => 0, 1 => -1, _ => 1 });
@@ -91,7 +97,9 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
         }
 
         state.Enemies.Clear();
-        state.Drops.Clear();
+        // What was left lying (a full pack, mostly) waits for its owner; only the newest are kept, and the mines are lost.
+        state.Drops.RemoveAll(drop => drop.Map.StartsWith("mine", StringComparison.Ordinal));
+        state.Drops.RemoveRange(0, Math.Max(0, state.Drops.Count - 60));
 
         foreach (string floor in state.Maps.Keys.Where(id => id.StartsWith("mine", StringComparison.Ordinal)).ToList())
         {
@@ -100,6 +108,10 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
 
         Populate(context);
         villagers.Plan(context);
+        festivals.NewDay(context);
+        ranch.NewDay(context);
+        machines.NewDay(context);
+        orchard.NewDay(context);
 
         foreach (MapState map in state.Maps.Values)
         {
@@ -132,10 +144,11 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
                 {
                     soil.Crop = null;
                     soil.Days = 0;
+                    soil.Fertilized = false;
                 }
                 else if (soil.Watered)
                 {
-                    soil.Days += blessed && context.Random.Next(8) == 0 ? 2 : 1;
+                    soil.Days += (blessed && context.Random.Next(8) == 0 ? 2 : 1) + (soil.Fertilized && context.Random.Next(3) == 0 ? 1 : 0);
                 }
             }
             else if (context.Random.Next(4) == 0)
@@ -197,6 +210,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
         eaten.Crop = null;
         eaten.Days = 0;
         eaten.Harvested = false;
+        eaten.Fertilized = false;
     }
 
     private void Wild(ISimContext context)
@@ -206,12 +220,20 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
         {
             Season.Spring => ["daffodil", "mint_herb", "wild_mushroom"],
             Season.Summer => ["blackberry", "mint_herb", "shell"],
-            Season.Fall => ["wild_mushroom", "blackberry", "glowcap"],
-            _ => ["snow_flower", "glowcap"],
+            Season.Fall => ["wild_mushroom", "blackberry", "glowcap", "hazelnut"],
+            _ => ["snow_flower", "glowcap", "holly"],
         };
 
-        foreach (MapState map in context.State.Maps.Values.Where(map => map.Id is "settlement" or "forest" or "river" or "ruins"))
+        foreach (MapState map in context.State.Maps.Values.Where(map => map.Id is "settlement" or "forest" or "river" or "ruins" or "coast"))
         {
+            if (map.Id == "coast")
+            {
+                string[] tide = season == Season.Winter ? ["shell", "coral", "seaweed"] : ["shell", "coral", "seaweed", "coconut"];
+                Sprout(context, map, 5, () => new MapObject { Kind = ObjectKind.Forage, Item = tide[context.Random.Next(tide.Length)], Health = 1 }, 12);
+                Sprout(context, map, 1, () => new MapObject { Kind = ObjectKind.DigSpot, Item = "dig_spot", Health = 1 }, 3);
+                continue;
+            }
+
             foreach ((int _, MapObject sapling) in map.Objects.Where(pair => pair.Value.Kind == ObjectKind.Sapling).ToList())
             {
                 if (++sapling.Age >= 4)
@@ -227,6 +249,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
             Sprout(context, map, wild ? 4 : 1, () => new MapObject { Kind = ObjectKind.Sapling, Item = "sapling", Health = 1 }, wild ? 400 : 200);
             Sprout(context, map, wild ? 3 : 2, () => new MapObject { Kind = ObjectKind.Weed, Item = "weed", Health = 1 }, 200);
             Sprout(context, map, wild ? 3 : 2, () => new MapObject { Kind = ObjectKind.Rock, Item = "rock", Health = 2 }, 100);
+            Sprout(context, map, 1, () => new MapObject { Kind = ObjectKind.DigSpot, Item = "dig_spot", Health = 1 }, 2);
         }
     }
 
@@ -243,10 +266,12 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
         {
             Cell cell = new(context.Random.Next(2, map.Width - 2), context.Random.Next(2, map.Height - 2));
 
-            // Nothing sprouts on the farm plot, the paths, beside anything else or at a door.
-            if (map.GroundAt(cell) == Ground.Grass && map.ObjectAt(cell) is null && map.SoilAt(cell) is null && map.BuildingAt(cell) is null
+            // Nothing sprouts on the farm plot, the paths, the animal yard, beside anything else or at a door.
+            Ground ground = map.GroundAt(cell);
+
+            if ((ground == Ground.Grass || (ground == Ground.Sand && map.Id == "coast")) && map.ObjectAt(cell) is null && map.SoilAt(cell) is null && map.BuildingAt(cell) is null
                 && map.BuildingAt(new Cell(cell.X, cell.Y - 1)) is null
-                && !(map.Id == "settlement" && cell.X is >= 7 and <= 38 && cell.Y is >= 13 and <= 43))
+                && !(map.Id == "settlement" && ((cell.X is >= 7 and <= 38 && cell.Y is >= 13 and <= 43) || (cell.X is >= 49 and <= 62 && cell.Y is >= 38 and <= 46))))
             {
                 map.Objects[map.Index(cell)] = make();
                 count--;
@@ -259,7 +284,10 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
         Dictionary<string, MapState> maps = context.State.Maps;
         combat.Scatter(context, "slime", maps["forest"], 6);
         combat.Scatter(context, "boar", maps["forest"], 3);
+        combat.Scatter(context, "sporeling", maps["forest"], 2);
         combat.Scatter(context, "slime", maps["river"], 3);
+        combat.Scatter(context, "crab", maps["coast"], 5);
+        combat.Scatter(context, "ghost", maps["ruins"], 2);
         combat.Scatter(context, "wisp", maps["ruins"], 6);
         combat.Scatter(context, "skeleton", maps["ruins"], 3);
 

@@ -27,7 +27,7 @@ internal sealed class CatalogTests(Node testScene) : TestClass(testScene)
         catalog.Recipes.Where(recipe => recipe.Teacher is not null).ShouldAllBe(recipe => catalog.Villager(recipe.Teacher!) != null);
         catalog.Obstacles.ShouldAllBe(obstacle => catalog.Villager(obstacle.Helper) != null);
         catalog.Projects.Where(project => project.Requires is not null).ShouldAllBe(project => catalog.Projects.Any(other => other.Id == project.Requires));
-        catalog.Villagers.Count.ShouldBe(8);
+        catalog.Villagers.Count.ShouldBe(10);
         catalog.Villager("nobody").ShouldBeNull();
     }
 
@@ -84,6 +84,6 @@ internal sealed class CatalogTests(Node testScene) : TestClass(testScene)
         }
 
         world.Journal.Count.ShouldBe(60);
-        world.Journal[^1].ShouldBe("Day 113: entry 69");
+        world.Journal[^1].ShouldBe("Spring 1, year 2: entry 69");
     }
 }

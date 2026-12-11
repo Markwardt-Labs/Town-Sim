@@ -28,13 +28,13 @@ Each frame, the screen drives its session:
 
 ## Commands
 
-A `PlayerCommand` is a `CommandKind` with a few general fields (position or direction, two numbers, a text, a target) whose meaning depends on the kind. They cover walking, using and interacting with a tile, the inventory and chests, crafting, trading, upgrading, building, talking, reporting a catch, requests, mail, chat and whether a menu is open.
+A `PlayerCommand` is a `CommandKind` with a few general fields (position or direction, two numbers, a text, a target) whose meaning depends on the kind. They cover walking, using and interacting with a tile, the inventory and chests, crafting, trading, upgrading, building, buying animals, giving to the collection, talking, reporting a catch, requests and bounties, mail, chat and whether a menu is open.
 
 Commands are requests, not changes. The simulation ignores one that its rules do not allow, and tells the player why with an event where that helps.
 
 ## Simulation
 
-`ISimulation.IFactory` makes a new world from a seed and runs a world from its state. The host calls `Join` and `Leave` for characters, `Apply` for commands and `Step` for time. Afterwards, `Context` holds what happened since last asked (events, talks awaiting an answer, changed tiles and maps), and `DayEnded` says that the day turned over.
+`ISimulation.IFactory` makes a new world from a seed and runs a world from its state, first adding whatever an older save lacks. The host calls `Join` and `Leave` for characters, `Apply` for commands and `Step` for time. Afterwards, `Context` holds what happened since last asked (events, talks awaiting an answer, changed tiles and maps), and `DayEnded` says that the day turned over.
 
 ## Director tools
 
@@ -43,12 +43,13 @@ The AI changes a game only through these tools. Each answers in words, saying wh
 | Tool | Effect and limits |
 | --- | --- |
 | `get_world` | Describes the settlement, players, residents, goals and recent events. |
-| `set_schedule` | A resident's day: up to 10 entries at named places, from 06:00 on. |
+| `set_schedule` | A resident's day: up to 10 entries at named places, from 06:00 on. A festival's evening (17:00 on) cannot be planned over. |
 | `say` | A speech bubble of up to 70 characters. |
 | `send_letter` | Up to 3 a day, with an optional gift worth at most 160g. |
-| `post_request` | One per resident and 4 open at once; the reward and the most that can be asked follow from the item's price. |
-| `start_encounter` | `monsters`, `treasure`, `forage` or `meteor` on an outdoor map, up to 3 a day; monsters reach the settlement only after 19:00. |
-| `start_festival` | One a day, before 17:00, with at least two residents. |
+| `post_request` | The board holds 4 notices, one per resident, bounties included; the reward and the most that can be asked follow from the item's price. |
+| `post_bounty` | Up to 8 of one kind of monster the players can reach, never the golem; the reward follows from its health. |
+| `start_encounter` | `monsters`, `treasure`, `forage` or `meteor` on an outdoor map, up to 3 a day; monsters reach the settlement only after 19:00, and the coast only once its causeway is cleared. |
+| `start_festival` | One a day, seasonal festivals included, before 17:00, with at least two residents. |
 | `set_forecast` | Tomorrow's weather, within what the season allows. |
 | `welcome_villager` | Moves in an eligible newcomer, one a day. |
 | `announce` | News to all players, up to 4 a day. |
@@ -58,4 +59,4 @@ Talking is separate: the AI is asked for a `DialogueReply` (a line, up to three 
 
 ## Saves
 
-A save is the `GameState` as JSON in `user://saves/<name>.json`. Settings are in `user://settings.json`.
+A save is the `GameState` as JSON in `user://saves/<name>.json`. Older saves are upgraded when loaded. Settings are in `user://settings.json`.

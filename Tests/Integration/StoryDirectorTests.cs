@@ -233,7 +233,7 @@ internal sealed class StoryDirectorTests(Node testScene) : TestClass(testScene)
         director.Update(game.Simulation, 151);
 
         await Until(() => session.Prompts.Count == 2 && director.Status == "AI ready");
-        session.Prompts[1].Text.ShouldContain("This just happened: Day 1: The cat climbed the well.");
+        session.Prompts[1].Text.ShouldContain("This just happened: Spring 1: The cat climbed the well.");
 
         director.Update(game.Simulation, 121);
         await Until(() => session.Prompts.Count == 3 && director.Status == "AI ready");
@@ -267,6 +267,21 @@ internal sealed class StoryDirectorTests(Node testScene) : TestClass(testScene)
         player.Conversation.Line.ShouldNotBeEmpty();
         game.World.PlannedDay.ShouldBe(1);
         prompter.Created.ShouldBeEmpty();
+    }
+
+    /// <summary>The director can put a bounty on the board.</summary>
+    [Test]
+    public async Task TheDirectorPostsBounties()
+    {
+        game.Arrive("rowan");
+        await Planned();
+        game.World.Requests.Clear();
+
+        (await Call(prompter.Sessions[0].Transient.Tools, "post_bounty", new { villager = "rowan", enemy = "slime", text = "Slimes!" })).ShouldBe("Posted.");
+
+        RequestState bounty = game.World.Requests.ShouldHaveSingleItem();
+        bounty.Enemy.ShouldBe("slime");
+        bounty.Count.ShouldBe(4);
     }
 
     private StoryDirector Make(AiSettings settings)

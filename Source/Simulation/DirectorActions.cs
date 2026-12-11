@@ -42,6 +42,20 @@ internal interface IDirectorActions
     /// <returns>What happened.</returns>
     string PostRequest(ISimContext context, string villager, string item, int count, string text);
 
+    /// <summary>Pins a villager's bounty on a kind of monster to the board.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="villager">Who asks.</param>
+    /// <param name="enemy">The kind of monster.</param>
+    /// <param name="count">How many to fell.</param>
+    /// <param name="text">The words.</param>
+    /// <returns>What happened.</returns>
+    string PostBounty(ISimContext context, string villager, string enemy, int count, string text);
+
+    /// <summary>Gets the monsters the players can get at, and so be asked to fell.</summary>
+    /// <param name="context">The game.</param>
+    /// <returns>Their kinds.</returns>
+    IReadOnlyList<string> Prey(ISimContext context);
+
     /// <summary>Makes something happen out in the world.</summary>
     /// <param name="context">The game.</param>
     /// <param name="kind">"monsters", "treasure", "forage" or "meteor".</param>
@@ -82,7 +96,7 @@ internal interface IDirectorActions
 }
 
 /// <inheritdoc />
-internal sealed class DirectorActions(ISettlement settlement, ICombat combat) : IDirectorActions
+internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IFestivals festivals) : IDirectorActions
 {
     private int letters;
     private int encounters;
@@ -100,7 +114,7 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat) : 
             return "No such villager lives here.";
         }
 
-        string[] places = ["home", "work", "plaza", "pond", "farm", "tavern", "well", "market", "board", "forest_edge", "mine_entrance", "river_path", "ruins_gate", "player_home"];
+        string[] places = ["home", "work", "plaza", "pond", "farm", "tavern", "well", "market", "board", "forest_edge", "mine_entrance", "river_path", "ruins_gate", "ranch", "player_home"];
         List<ScheduleEntry> valid = [.. plan.Where(entry => places.Contains(entry.Place) && entry.Minute is >= 360 and <= 1560).OrderBy(entry => entry.Minute).Take(10)];
 
         if (valid.Count == 0)
@@ -111,6 +125,18 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat) : 
         foreach (ScheduleEntry entry in valid)
         {
             entry.Activity = Trim(entry.Activity, 60);
+        }
+
+        // Nobody is planned away from a festival.
+        if (context.State.World.Festival.Length > 0)
+        {
+            valid.RemoveAll(entry => entry.Minute >= 1020);
+            valid.AddRange(state.Schedule.Where(entry => entry.Minute >= 1020));
+
+            if (valid.Count == 0)
+            {
+                return "Today's festival already fills the evening.";
+            }
         }
 
         // Keep the villager where the current plan has them until the first new entry starts.
@@ -199,6 +225,69 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat) : 
     }
 
     /// <inheritdoc />
+    public string PostBounty(ISimContext context, string villager, string enemy, int count, string text)
+    {
+        if (!Lives(context, villager, out _))
+        {
+            return "No such villager lives here.";
+        }
+
+        if (!Prey(context).Contains(enemy))
+        {
+            return "There is no bounty on that. The players can reach: " + string.Join(", ", Prey(context));
+        }
+
+        EnemyInfo info = context.Catalog.Enemies[enemy];
+
+        if (context.State.World.Requests.Count >= 4 || context.State.World.Requests.Any(request => request.Villager == villager))
+        {
+            return "The board is full, or they already have a notice up.";
+        }
+
+        int wanted = Math.Clamp(count, 1, 8);
+        context.State.World.Requests.Add(new RequestState
+        {
+            Id = context.State.World.NextId++,
+            Villager = villager,
+            Enemy = enemy,
+            Count = wanted,
+            Reward = Math.Max(100, info.Health * wanted * 2),
+            Text = Trim(text, 200),
+            LastDay = context.State.World.Day + 5,
+        });
+        context.Toast(null, $"{context.Catalog.Villager(villager)!.Name} posted a bounty on the board.");
+        return "Posted.";
+    }
+
+    /// <inheritdoc />
+    public IReadOnlyList<string> Prey(ISimContext context)
+    {
+        HashSet<string> cleared = context.State.World.Cleared;
+        List<string> prey = ["slime"];
+
+        void Open(string obstacle, params ReadOnlySpan<string> kinds)
+        {
+            if (cleared.Contains(obstacle))
+            {
+                prey.AddRange(kinds);
+            }
+        }
+
+        Open("log", "boar", "sporeling");
+        Open("rockslide", "bat");
+
+        // Spiders only live from a few floors down.
+        if (context.State.World.Total("depth") >= 3)
+        {
+            Open("rockslide", "spider");
+        }
+
+        Open("bramble", "wisp", "skeleton", "ghost");
+        Open("causeway", "crab");
+        return prey;
+    }
+
+    /// <inheritdoc />
     public string Encounter(ISimContext context, string kind, string map, int count, string text)
     {
         if (encounters >= 3)
@@ -208,7 +297,12 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat) : 
 
         if (!context.State.Maps.TryGetValue(map, out MapState? area) || area.IsIndoors && !map.StartsWith("mine", StringComparison.Ordinal))
         {
-            return "Unknown outdoor map. Use settlement, forest, river or ruins.";
+            return "Unknown outdoor map. Use settlement, forest, river, ruins or coast.";
+        }
+
+        if (map == "coast" && !context.State.World.Cleared.Contains("causeway"))
+        {
+            return "The coast is still cut off.";
         }
 
         int amount = Math.Clamp(count, 1, 5);
@@ -216,7 +310,7 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat) : 
         switch (kind)
         {
             case "monsters" when map != "settlement" || context.State.Minutes >= 1140:
-                combat.Scatter(context, map == "ruins" ? "wisp" : map == "forest" && amount > 2 ? "boar" : "slime", area, amount);
+                combat.Scatter(context, map == "ruins" ? "wisp" : map == "coast" ? "crab" : map == "forest" && amount > 2 ? "boar" : "slime", area, amount);
                 break;
             case "monsters":
                 return "Monsters only come to the settlement after 19:00.";
@@ -224,7 +318,7 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat) : 
                 Place(context, area, 1, () => new MapObject { Kind = ObjectKind.Treasure, Item = "chest", Health = 1 });
                 break;
             case "forage":
-                string[] finds = ["daffodil", "wild_mushroom", "blackberry", "mint_herb"];
+                string[] finds = map == "coast" ? ["coconut", "coral", "seaweed", "shell"] : ["daffodil", "wild_mushroom", "blackberry", "mint_herb"];
                 Place(context, area, amount * 2, () => new MapObject { Kind = ObjectKind.Forage, Item = finds[context.Random.Next(finds.Length)], Health = 1 });
                 break;
             case "meteor":
@@ -259,14 +353,7 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat) : 
 
         context.State.World.Festival = Trim(name, 40);
         string place = context.State.World.Projects.Contains("tavern") ? "tavern" : "plaza";
-
-        foreach (VillagerState villager in context.State.Villagers.Values)
-        {
-            villager.Schedule.RemoveAll(entry => entry.Minute >= 1020 && entry.Minute < 1320);
-            villager.Schedule.Add(new ScheduleEntry { Minute = 1020, Place = place, Activity = "celebrating " + context.State.World.Festival });
-            villager.Schedule.Add(new ScheduleEntry { Minute = 1320, Place = "home", Activity = "heading home" });
-            villager.Schedule.Sort((first, second) => first.Minute.CompareTo(second.Minute));
-        }
+        festivals.Gather(context, place);
 
         foreach (PlayerState player in context.Active)
         {

@@ -83,6 +83,11 @@ internal sealed class Economy : IEconomy
         player.Inventory.Pay(recipe.Ingredients);
         player.Inventory.Add(context.Catalog.Items[item], recipe.Count);
         context.Sound("craft", player.Map, player.X, player.Y);
+
+        if (item.EndsWith("_bar", StringComparison.Ordinal))
+        {
+            context.State.World.Count("bars", recipe.Count);
+        }
     }
 
     /// <inheritdoc />

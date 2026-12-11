@@ -1,0 +1,144 @@
+namespace Markwardt.TownSim;
+
+/// <summary>Tests of planting, growing, picking and felling fruit trees.</summary>
+internal sealed class OrchardTests(Node testScene) : TestClass(testScene)
+{
+    private readonly Cell spot = new(14, 34);
+    private TestGame game = null!;
+    private PlayerState player = null!;
+
+    /// <summary>Stands a player beside a clear patch of the farm.</summary>
+    [Setup]
+    public void Setup()
+    {
+        game = new TestGame();
+        player = game.Player;
+        game.Clear(game.Farm, spot, 4);
+        game.Stand(player, new Cell(spot.X - 1, spot.Y));
+        game.Hold(player, "cherry_sapling", 3);
+    }
+
+    /// <summary>A sapling goes into free ground with room around it.</summary>
+    [Test]
+    public void ASaplingNeedsFreeGround()
+    {
+        game.Farm.Soil[game.Farm.Index(spot)] = new SoilState();
+        Use(spot);
+        game.Farm.ObjectAt(spot).ShouldBeNull();
+        game.Farm.Soil.Remove(game.Farm.Index(spot));
+
+        game.Farm.Objects[game.Farm.Index(new Cell(spot.X + 1, spot.Y + 1))] = new MapObject { Kind = ObjectKind.Tree, Item = "tree_oak" };
+        Use(spot);
+        game.Farm.ObjectAt(spot).ShouldBeNull();
+        game.Messages.ShouldContain("A fruit tree needs room around it.");
+        game.Farm.Objects.Remove(game.Farm.Index(new Cell(spot.X + 1, spot.Y + 1)));
+
+        Use(new Cell(spot.X - 1, spot.Y));
+        game.Farm.ObjectAt(new Cell(spot.X - 1, spot.Y)).ShouldBeNull("nobody is planted in");
+        player.Inventory.CountOf("cherry_sapling").ShouldBe(3);
+
+        Use(spot);
+        MapObject tree = game.Farm.ObjectAt(spot)!;
+        tree.Kind.ShouldBe(ObjectKind.FruitTree);
+        tree.Item.ShouldBe("cherry");
+        tree.Health.ShouldBe(6);
+        player.Inventory.CountOf("cherry_sapling").ShouldBe(2);
+
+        Use(new Cell(spot.X, spot.Y + 1));
+        game.Farm.ObjectAt(new Cell(spot.X, spot.Y + 1)).ShouldBeNull("the first tree is in the way");
+
+        game.Stand(player, new Cell(2, 4), "home");
+        Use(new Cell(3, 4));
+        game.State.Maps["home"].ObjectAt(new Cell(3, 4)).ShouldBeNull("only the settlement has orchards");
+    }
+
+    /// <summary>A grown tree bears up to three fruit in its season and none outside it.</summary>
+    [Test]
+    public void TreesBearInTheirSeason()
+    {
+        Use(spot);
+        MapObject tree = game.Farm.ObjectAt(spot)!;
+
+        Interact();
+        game.Messages.ShouldContain("The young tree needs 6 more days.");
+
+        for (int day = 1; day <= 5; day++)
+        {
+            game.Services.Orchard.NewDay(game.Context);
+        }
+
+        tree.Fruit.ShouldBe(0);
+        Interact();
+        game.Messages.ShouldContain("The young tree needs 1 more day.");
+
+        for (int day = 0; day < 5; day++)
+        {
+            game.Services.Orchard.NewDay(game.Context);
+        }
+
+        tree.Fruit.ShouldBe(3);
+
+        List<ItemStack?> pack = player.Inventory;
+        player.Inventory = [.. Enumerable.Range(0, 36).Select(_ => (ItemStack?)new ItemStack { Item = "axe", Count = 1 })];
+        Interact();
+        tree.Fruit.ShouldBe(3);
+        game.Messages.ShouldContain("Your pack is full.");
+
+        player.Inventory = pack;
+        Interact();
+        tree.Fruit.ShouldBe(0);
+        player.Inventory.CountOf("cherry").ShouldBe(3);
+        game.World.Total("fruit").ShouldBe(3);
+        player.Practice[SkillKind.Foraging].ShouldBe(9);
+
+        Interact();
+        game.Messages.ShouldContain("No fruit now. This one bears in spring.");
+
+        game.World.Day = 29;
+        tree.Fruit = 2;
+        game.Services.Orchard.NewDay(game.Context);
+        tree.Fruit.ShouldBe(0);
+
+        tree.Age = 100;
+        game.Services.Orchard.NewDay(game.Context);
+        tree.Age.ShouldBe(100);
+    }
+
+    /// <summary>Sleeping ages the trees.</summary>
+    [Test]
+    public void TreesGrowOvernight()
+    {
+        Use(spot);
+
+        game.Sleep();
+
+        game.Farm.ObjectAt(spot)!.Age.ShouldBe(1);
+    }
+
+    /// <summary>An axe fells a fruit tree for its wood.</summary>
+    [Test]
+    public void AnAxeFellsAFruitTree()
+    {
+        Use(spot);
+        game.Hold(player, "axe");
+
+        for (int blow = 0; blow < 5; blow++)
+        {
+            game.Use(player, spot);
+        }
+
+        game.Farm.ObjectAt(spot)!.Health.ShouldBe(1);
+        game.Use(player, spot);
+        game.Farm.ObjectAt(spot).ShouldBeNull();
+        game.World.Total("wood").ShouldBe(6);
+    }
+
+    private void Use(Cell cell)
+    {
+        player.Activity = PlayerActivity.Idle;
+        game.Send(player, CommandKind.Use, cell);
+    }
+
+    private void Interact()
+        => game.Send(player, CommandKind.Interact, spot);
+}

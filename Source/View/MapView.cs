@@ -1,0 +1,89 @@
+namespace Markwardt.TownSim;
+
+/// <summary>A small picture of the map a player is on, with where everyone is and where the ways lead.</summary>
+internal sealed partial class MapView(GameState state, PlayerState self) : Control
+{
+    /// <inheritdoc />
+    public override void _Draw()
+    {
+        if (!state.Maps.TryGetValue(self.Map, out MapState? map))
+        {
+            return;
+        }
+
+        float scale = MathF.Min(Size.X / map.Width, Size.Y / map.Height);
+        Vector2 origin = new((Size.X - (map.Width * scale)) / 2, 0);
+        Vector2 At(float x, float y) => origin + new Vector2(x * scale, y * scale);
+
+        for (int index = 0; index < map.Tiles.Length; index++)
+        {
+            Cell cell = map.CellAt(index);
+            Color color = map.GroundAt(cell) switch
+            {
+                Ground.Grass => new Color(0.36f, 0.55f, 0.28f),
+                Ground.Water => new Color(0.25f, 0.45f, 0.75f),
+                Ground.Path or Ground.Bridge => new Color(0.74f, 0.62f, 0.42f),
+                Ground.Dirt => new Color(0.55f, 0.4f, 0.27f),
+                Ground.Sand => new Color(0.86f, 0.78f, 0.53f),
+                Ground.Stone or Ground.Floor or Ground.Rug => new Color(0.6f, 0.58f, 0.55f),
+                Ground.Cave => new Color(0.4f, 0.34f, 0.32f),
+                Ground.Wall or Ground.CaveWall => new Color(0.2f, 0.16f, 0.18f),
+                _ => Colors.Transparent,
+            };
+
+            if (map.ObjectAt(cell) is { } found)
+            {
+                color = found.Kind switch
+                {
+                    ObjectKind.Tree or ObjectKind.Bush or ObjectKind.FruitTree => new Color(0.17f, 0.34f, 0.19f),
+                    ObjectKind.Scenery when found.Item.StartsWith("tree", StringComparison.Ordinal) => new Color(0.17f, 0.34f, 0.19f),
+                    ObjectKind.Rock => new Color(0.5f, 0.5f, 0.52f),
+                    ObjectKind.Ore => new Color(0.85f, 0.65f, 0.4f),
+                    ObjectKind.Obstacle => new Color(0.75f, 0.3f, 0.25f),
+                    ObjectKind.LadderDown => Colors.Black,
+                    _ => color,
+                };
+            }
+
+            DrawRect(new Rect2(At(cell.X, cell.Y), new Vector2(scale, scale)), color);
+        }
+
+        foreach (BuildingState building in map.Buildings)
+        {
+            DrawRect(new Rect2(At(building.X, building.Y), new Vector2(building.Width * scale, building.Height * scale)), new Color(0.62f, 0.27f, 0.22f));
+        }
+
+        // One name for each way out, however wide it is.
+        foreach (IGrouping<string, Warp> way in map.Warps.GroupBy(warp => warp.Map))
+        {
+            Cell from = way.First().From;
+            string name = way.Key.StartsWith("mine", StringComparison.Ordinal) ? "Mine" : way.Key == "settlement" ? state.World.Name : char.ToUpperInvariant(way.Key[0]) + way.Key[1..];
+            Vector2 spot = At(from.X + 0.5f, from.Y + 0.5f);
+            DrawCircle(spot, 2.5f, new Color(1, 0.9f, 0.4f));
+            Font font = ThemeDB.FallbackFont;
+            float width = font.GetStringSize(name, HorizontalAlignment.Left, -1, 7).X;
+            Vector2 label = new(Math.Clamp(spot.X - (width / 2), 0, Size.X - width), Math.Clamp(spot.Y - 3, 8, (map.Height * scale) - 2));
+            DrawStringOutline(font, label, name, HorizontalAlignment.Left, -1, 7, 3, Colors.Black);
+            DrawString(font, label, name, HorizontalAlignment.Left, -1, 7);
+        }
+
+        if (map.Id == "settlement")
+        {
+            foreach (AnimalState animal in state.Animals)
+            {
+                DrawCircle(At(animal.X, animal.Y), 1.5f, new Color(0.95f, 0.95f, 0.9f));
+            }
+        }
+
+        foreach (VillagerState villager in state.Villagers.Values.Where(villager => villager.Arrived && villager.Map == map.Id))
+        {
+            DrawCircle(At(villager.X, villager.Y), 2.2f, new Color(0.95f, 0.55f, 0.85f));
+        }
+
+        foreach (PlayerState player in state.Players.Values.Where(player => player.Connected && player.Map == map.Id))
+        {
+            DrawCircle(At(player.X, player.Y), 3.5f, Colors.Black);
+            DrawCircle(At(player.X, player.Y), 2.5f, player == self ? Colors.White : new Color(0.4f, 0.85f, 1));
+        }
+    }
+}

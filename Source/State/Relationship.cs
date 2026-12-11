@@ -15,6 +15,9 @@ internal sealed class Relationship
     /// <summary>Gets or sets a value indicating whether a gift was given today.</summary>
     public bool GiftedToday { get; set; }
 
+    /// <summary>Gets or sets the answers given today that moved the friendship.</summary>
+    public int Chats { get; set; }
+
     /// <summary>Gets or sets the gifts given this week.</summary>
     public int GiftsThisWeek { get; set; }
 

@@ -50,4 +50,10 @@ internal enum ObjectKind
 
     /// <summary>Part of an obstacle; the item says which.</summary>
     Obstacle,
+
+    /// <summary>A planted fruit tree; the item is its fruit.</summary>
+    FruitTree,
+
+    /// <summary>Disturbed earth hiding something, for a hoe.</summary>
+    DigSpot,
 }

@@ -60,6 +60,8 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
             "elowen" => world.Cleared.Contains("log") && world.Total("forage") >= 8,
             "juniper" => context.State.Villagers.Values.Count(other => other.Arrived) >= 4 && world.Projects.Contains("well"),
             "cassius" => world.Total("depth") >= 5,
+            "hazel" => Here("marigold") && world.Total("harvest") >= 12,
+            "tamsin" => Here("bram") && world.Total("bars") >= 3,
             _ => false,
         };
     }
@@ -135,15 +137,23 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
         }
 
         context.State.World.Cleared.Add(obstacle);
-        MapState map = context.State.Maps["settlement"];
 
-        foreach (int index in map.Objects.Where(pair => pair.Value.Kind == ObjectKind.Obstacle && pair.Value.Item == obstacle).Select(pair => pair.Key).ToList())
+        foreach (MapState map in context.State.Maps.Values)
         {
-            map.Objects.Remove(index);
+            List<int> barriers = [.. map.Objects.Where(pair => pair.Value.Kind == ObjectKind.Obstacle && pair.Value.Item == obstacle).Select(pair => pair.Key)];
+
+            foreach (int index in barriers)
+            {
+                map.Objects.Remove(index);
+            }
+
+            if (barriers.Count > 0)
+            {
+                context.Touch(map);
+            }
         }
 
-        context.Touch(map);
-        context.Sound("build", map.Id, player.X, player.Y);
+        context.Sound("build", player.Map, player.X, player.Y);
         context.Announce($"{helper.Name} helped clear the {info.Name.ToLowerInvariant()}. A new area is open!");
     }
 
@@ -161,6 +171,12 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
         if (info.Requires is not null && !world.Projects.Contains(info.Requires))
         {
             context.Toast(player.Id, $"Build the {context.Catalog.Projects.First(known => known.Id == info.Requires).Name.ToLowerInvariant()} first.");
+            return;
+        }
+
+        if (info.Needs is not null && !context.State.Villagers[info.Needs].Arrived)
+        {
+            context.Toast(player.Id, $"That has to wait for a {context.Catalog.Villager(info.Needs)!.Role.ToLowerInvariant()}.");
             return;
         }
 
@@ -182,6 +198,14 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
                 break;
             case "well":
                 Raise(context, map, new BuildingState { Id = "well", Sprite = "well", X = 27, Y = 26, Width = 2, Height = 2 });
+                break;
+            case "coop":
+                Raise(context, map, new BuildingState { Id = "coop", Sprite = "coop", X = 51, Y = 39, Width = 4, Height = 3 });
+                ClearYard(context, map);
+                break;
+            case "barn":
+                Raise(context, map, new BuildingState { Id = "barn", Sprite = "barn", X = 56, Y = 39, Width = 5, Height = 3 });
+                ClearYard(context, map);
                 break;
             case "tavern":
                 Raise(context, map, new BuildingState { Id = "tavern", Sprite = "tavern", X = 41, Y = 29, Width = 7, Height = 4 });
@@ -265,12 +289,26 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
             }
         }
 
-        if (context.State.Villagers["rowan"].Arrived && context.Catalog.Projects.FirstOrDefault(project => !world.Projects.Contains(project.Id)) is { } next)
+        if (context.State.Villagers["rowan"].Arrived && context.Catalog.Projects.FirstOrDefault(project => !world.Projects.Contains(project.Id)
+            && (project.Needs is null || context.State.Villagers[project.Needs].Arrived)) is { } next)
         {
             goals.Add($"Build the {next.Name.ToLowerInvariant()}: {Price(context, next.Materials, next.Gold)}.");
         }
 
         return goals;
+    }
+
+    private void ClearYard(ISimContext context, MapState map)
+    {
+        foreach (Cell cell in from y in Enumerable.Range(42, 5) from x in Enumerable.Range(50, 13) select new Cell(x, y))
+        {
+            if (map.ObjectAt(cell) is { Kind: ObjectKind.Tree or ObjectKind.Stump or ObjectKind.Rock or ObjectKind.Weed or ObjectKind.Bush or ObjectKind.Sapling or ObjectKind.Forage or ObjectKind.DigSpot })
+            {
+                map.Objects.Remove(map.Index(cell));
+            }
+        }
+
+        context.Touch(map);
     }
 
     private string Price(ISimContext context, IReadOnlyDictionary<string, int> materials, int gold)
@@ -335,12 +373,12 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
         }
     }
 
-    // Puts a placed thing, and anything in it, on the free tile nearest the one wanted, so growing never destroys it.
+    // Puts a placed thing or a fruit tree, with anything in it, on the free tile nearest the one wanted, so growing never destroys it.
     private void Settle(MapState map, Cell wanted, MapObject placed)
     {
         Cell free = Enumerable.Range(0, map.Width * map.Height)
             .Select(map.CellAt)
-            .Where(cell => !map.IsBlocked(cell) && map.ObjectAt(cell) is null && map.BuildingAt(cell) is null && map.SoilAt(cell) is null
+            .Where(cell => (placed.Kind != ObjectKind.FruitTree || map.GroundAt(cell) is Ground.Grass or Ground.Dirt) && !map.IsBlocked(cell) && map.ObjectAt(cell) is null && map.BuildingAt(cell) is null && map.SoilAt(cell) is null
                 && !map.Warps.Any(warp => Math.Abs(warp.From.X - cell.X) + Math.Abs(warp.From.Y - cell.Y) < 2)
                 && !map.Buildings.Any(building => building.Door.X == cell.X && building.Door.Y + 1 == cell.Y))
             .MinBy(cell => ((cell.X - wanted.X) * (cell.X - wanted.X)) + ((cell.Y - wanted.Y) * (cell.Y - wanted.Y)));
@@ -359,11 +397,11 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
                 Cell cell = new(column, row);
 
                 if (map.ObjectAt(cell) is { Kind: not (ObjectKind.ShippingBin or ObjectKind.Board or ObjectKind.Obstacle) } found && found.Item != "mailbox"
-                    && (found.Kind != ObjectKind.Placed || building.Covers(cell)))
+                    && (found.Kind is not (ObjectKind.Placed or ObjectKind.FruitTree) || building.Covers(cell)))
                 {
                     map.Objects.Remove(map.Index(cell));
 
-                    if (found.Kind == ObjectKind.Placed)
+                    if (found.Kind is ObjectKind.Placed or ObjectKind.FruitTree)
                     {
                         Settle(map, new Cell(building.X - 1, building.Y + building.Height), found);
                     }

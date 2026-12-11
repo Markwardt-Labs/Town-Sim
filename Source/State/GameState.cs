@@ -23,4 +23,7 @@ internal sealed class GameState
 
     /// <summary>Gets or sets the items on the ground.</summary>
     public List<DropState> Drops { get; set; } = [];
+
+    /// <summary>Gets or sets the farm animals.</summary>
+    public List<AnimalState> Animals { get; set; } = [];
 }

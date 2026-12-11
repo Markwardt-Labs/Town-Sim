@@ -20,4 +20,7 @@ internal sealed record ProjectInfo
 
     /// <summary>Gets the project that must be built first, or null.</summary>
     public string? Requires { get; init; }
+
+    /// <summary>Gets the villager who must live in the settlement for it, besides the carpenter, or null.</summary>
+    public string? Needs { get; init; }
 }

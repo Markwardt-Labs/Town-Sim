@@ -16,6 +16,9 @@ internal sealed class ClientSession(ITransport transport, IWire wire, IMovement 
     public bool IsHost => false;
 
     /// <inheritdoc />
+    public bool IsShared => false;
+
+    /// <inheritdoc />
     public string? Failure { get; private set; }
 
     /// <inheritdoc />
@@ -89,7 +92,7 @@ internal sealed class ClientSession(ITransport transport, IWire wire, IMovement 
         }
 
         float length = MathF.Max(1, MathF.Sqrt((heading.X * heading.X) + (heading.Y * heading.Y)));
-        float speed = self.Energy <= 0 ? 2.6f : 5f;
+        float speed = self.Speed(State.Minutes);
         self.Facing = MathF.Abs(heading.X) > MathF.Abs(heading.Y) ? (heading.X < 0 ? Direction.Left : Direction.Right) : (heading.Y < 0 ? Direction.Up : Direction.Down);
         (float x, float y) = movement.Move(map, self.X, self.Y, heading.X / length * speed * seconds, heading.Y / length * speed * seconds);
         self.Moving = x != self.X || y != self.Y;
@@ -190,6 +193,7 @@ internal sealed class ClientSession(ITransport transport, IWire wire, IMovement 
         State!.Minutes = snapshot.Minutes;
         State.Enemies = snapshot.Enemies;
         State.Drops = snapshot.Drops;
+        State.Animals = snapshot.Animals;
 
         foreach (PlayerState player in State.Players.Values)
         {
@@ -220,7 +224,7 @@ internal sealed class ClientSession(ITransport transport, IWire wire, IMovement 
                 (player.Map, player.X, player.Y, player.Facing, player.Moving) = (mover.Map, mover.X, mover.Y, mover.Facing, mover.Moving);
             }
 
-            (player.Activity, player.ActivitySeconds, player.Health, player.Energy) = (mover.Activity, mover.Seconds, mover.Health, mover.Energy);
+            (player.Activity, player.ActivitySeconds, player.Invulnerable, player.Health, player.Energy) = (mover.Activity, mover.Seconds, mover.Invulnerable, mover.Health, mover.Energy);
         }
 
         foreach (Mover mover in snapshot.Villagers)

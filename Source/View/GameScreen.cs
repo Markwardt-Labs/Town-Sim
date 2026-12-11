@@ -4,7 +4,7 @@ namespace Markwardt.TownSim;
 internal sealed partial class GameScreen(ScreenServices services, IGameSession session, bool music) : Node
 {
     private readonly CanvasLayer layer = new();
-    private readonly Label waiting = new() { Text = "Connecting to the host..." };
+    private readonly Label waiting = new() { Text = "Connecting to the host... (Esc cancels)" };
     private WorldView world = null!;
     private WeatherOverlay weather = null!;
     private Hud hud = null!;
@@ -14,6 +14,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
     private Vector2 heading;
     private bool reportedMenu;
     private float useSeconds;
+    private bool swinging;
     private bool ended;
 
     /// <summary>Gets or sets what returns to the main menu, with why when something went wrong.</summary>
@@ -36,7 +37,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         weather = new WeatherOverlay();
         hud = new Hud(services, session.Send);
         dialogue = new DialoguePanel(services, session.Send);
-        menu = new GameMenu(services, session.Send);
+        menu = new GameMenu(services, session.Send) { IsHost = session.IsHost, IsShared = session.IsShared };
         fishing = new FishingPanel();
 
         foreach (Control control in (Control[])[weather, hud, dialogue, fishing, menu])
@@ -96,12 +97,12 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         world.Refresh(state, session.PlayerId, session.MapRevision, seconds);
         bool busy = menu.IsOpen || self.Conversation is not null || fishing.IsPlaying;
         (Cell Cell, string Prompt) nearby = Pick(state, self, map);
-        world.Highlight(!busy && self.Held is { } held && services.Catalog.Items[held].Kind is ItemKind.Tool or ItemKind.Seed or ItemKind.Placeable ? Ahead(self) : null);
+        world.Highlight(!busy && self.Held is { } held && (held == "fertilizer" || services.Catalog.Items[held].Kind is ItemKind.Tool or ItemKind.Seed or ItemKind.Placeable or ItemKind.Sapling) ? Ahead(self) : null);
         hud.Refresh(state, self, busy ? "" : nearby.Prompt);
         dialogue.Refresh(state, self);
         menu.Refresh(state, self, session.Status);
         weather.Falling = map.IsIndoors ? Weather.Sunny : state.World.Weather;
-        services.Sounds.Music(!music ? "" : map.Id.StartsWith("mine", StringComparison.Ordinal) ? "mine" : state.Minutes >= 1170 ? "night" : "day");
+        services.Sounds.Music(music ? Mood(state, map) : "");
 
         if (fishing.IsPlaying && self.Activity != PlayerActivity.Reeling && self.Activity != PlayerActivity.Casting)
         {
@@ -116,8 +117,29 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
     }
 
     /// <inheritdoc />
+    public override void _Input(InputEvent @event)
+    {
+        // Menus take the focus a gamepad needs only while one is in use, which leaves the keys to the game otherwise.
+        if (@event is InputEventJoypadButton or InputEventJoypadMotion { AxisValue: > 0.5f or < -0.5f })
+        {
+            menu.Pad = dialogue.Pad = true;
+        }
+        else if (@event is InputEventMouseButton or InputEventKey)
+        {
+            menu.Pad = dialogue.Pad = false;
+        }
+    }
+
+    /// <inheritdoc />
     public override void _UnhandledInput(InputEvent @event)
     {
+        if (!ended && session.State is null && @event.IsActionPressed("menu_close"))
+        {
+            GetViewport().SetInputAsHandled();
+            Leave("");
+            return;
+        }
+
         if (ended || session.State is not { } state || Self is not { } self || fishing.IsPlaying)
         {
             return;
@@ -146,6 +168,23 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             return;
         }
 
+        if (@event is InputEventJoypadButton { Pressed: true } pad && (menu.IsOpen || self.Conversation is not null))
+        {
+            if (pad.ButtonIndex == JoyButton.A && GetViewport().GuiGetFocusOwner() is BaseButton { Disabled: false } focused)
+            {
+                focused.EmitSignal(BaseButton.SignalName.Pressed);
+                GetViewport().SetInputAsHandled();
+                return;
+            }
+
+            if (menu.IsOpen && pad.ButtonIndex is JoyButton.LeftShoulder or JoyButton.RightShoulder)
+            {
+                menu.Turn(pad.ButtonIndex == JoyButton.LeftShoulder ? -1 : 1);
+                GetViewport().SetInputAsHandled();
+                return;
+            }
+        }
+
         if (self.Conversation is not null)
         {
             if (@event is InputEventKey { Pressed: true, Keycode: >= Key.Key1 and <= Key.Key3 } pick)
@@ -156,7 +195,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             return;
         }
 
-        foreach ((string action, MenuPage page) in (ReadOnlySpan<(string, MenuPage)>)[("inventory", MenuPage.Pack), ("crafting", MenuPage.Craft), ("build_menu", MenuPage.Build), ("journal", MenuPage.Journal)])
+        foreach ((string action, MenuPage page) in (ReadOnlySpan<(string, MenuPage)>)[("inventory", MenuPage.Pack), ("crafting", MenuPage.Craft), ("build_menu", MenuPage.Build), ("journal", MenuPage.Journal), ("map", MenuPage.Map)])
         {
             if (@event.IsActionPressed(action))
             {
@@ -186,6 +225,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         }
         else if (@event.IsActionPressed("use_tool"))
         {
+            swinging = true;
             Use(self, @event is InputEventMouseButton);
         }
         else if (@event.IsActionPressed("interact"))
@@ -214,6 +254,13 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         }
     }
 
+    private string Mood(GameState state, MapState map)
+        => map.Id.StartsWith("mine", StringComparison.Ordinal) ? "mine"
+            : state.World.Festival.Length > 0 && state.Minutes is >= 1020 and < 1380 && map.Id == "settlement" ? "festival"
+            : state.Minutes >= 1170 ? "night"
+            : map.Id == "coast" ? "coast"
+            : state.World.Season.ToString().ToLowerInvariant();
+
     private void Leave(string reason)
     {
         if (!ended)
@@ -237,8 +284,10 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
 
         // Holding the key keeps swinging.
         useSeconds -= seconds;
+        swinging &= Input.IsActionPressed("use_tool");
 
-        if (free && useSeconds <= 0 && self.Activity == PlayerActivity.Idle && Input.IsActionPressed("use_tool") && self.Held is { } held
+        // Only a press that reached the world repeats, so holding a click on a button never swings the tool.
+        if (free && swinging && useSeconds <= 0 && self.Activity == PlayerActivity.Idle && self.Held is { } held
             && services.Catalog.Items[held].Kind is ItemKind.Tool && !held.StartsWith("rod", StringComparison.Ordinal))
         {
             Use(self, Input.IsMouseButtonPressed(MouseButton.Left));
@@ -282,8 +331,16 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         if (near is not null)
         {
             string name = services.Catalog.Villager(near.Id)!.Name;
-            bool gift = self.Held is { } held && services.Catalog.Items[held].Kind is not (ItemKind.Tool or ItemKind.Seed or ItemKind.Placeable);
-            return (new Cell((int)MathF.Floor(near.X), (int)MathF.Floor(near.Y)), gift ? $"E: Give to {name}" : $"E: Talk to {name}");
+            return (new Cell((int)MathF.Floor(near.X), (int)MathF.Floor(near.Y)), $"E: {Approach(state, self, near.Id, name)}");
+        }
+
+        if (self.Map == "settlement" && state.Animals
+            .Where(animal => MathF.Abs(animal.X - self.X) < 1.8f && MathF.Abs(animal.Y - self.Y) < 1.8f)
+            .OrderBy(animal => MathF.Abs(animal.X - self.X) + MathF.Abs(animal.Y - self.Y))
+            .FirstOrDefault() is { } beast)
+        {
+            string deed = beast.Ready ? "Collect from " : beast.Petted ? "" : "Pet ";
+            return (new Cell((int)MathF.Floor(beast.X), (int)MathF.Floor(beast.Y)), $"E: {deed}{beast.Name}");
         }
 
         Cell ahead = Ahead(self);
@@ -291,7 +348,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
 
         foreach (Cell cell in (Cell[])[ahead, under, new(under.X, under.Y - 1), new(under.X - 1, under.Y), new(under.X + 1, under.Y), new(under.X, under.Y + 1)])
         {
-            if (Prompt(map, cell) is { Length: > 0 } prompt)
+            if (Prompt(state, map, cell) is { Length: > 0 } prompt)
             {
                 return (cell, "E: " + prompt);
             }
@@ -300,7 +357,35 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         return (ahead, "");
     }
 
-    private string Prompt(MapState map, Cell cell)
+    // What interacting with a villager would do, which a festival changes.
+    private string Approach(GameState state, PlayerState self, string villager, string name)
+    {
+        ItemInfo? held = self.Held is { } item ? services.Catalog.Items[item] : null;
+        WorldFacts world = state.World;
+
+        if (world.DayOfSeason == 14 && world.Festival.Length > 0 && state.Minutes >= 1020 && !world.Attended.Contains(self.Id))
+        {
+            if (world.Season == Season.Spring && state.Minutes >= 1080 && held is not { IsGift: true } && self.Relationships.GetValueOrDefault(villager)?.Hearts >= 4)
+            {
+                return $"Dance with {name}";
+            }
+
+            if (world.Season == Season.Fall && held is { Kind: ItemKind.Produce or ItemKind.Artisan or ItemKind.AnimalGood, Price: > 0 })
+            {
+                return $"Show it to {name}";
+            }
+        }
+
+        return held is { IsGift: true } ? $"Give to {name}" : $"Talk to {name}";
+    }
+
+    private string Machine(MapObject machine)
+    {
+        string name = services.Catalog.Items[machine.Item].Name.ToLowerInvariant();
+        return machine.Making is null ? $"Load the {name}" : machine.Age <= 0 ? $"Collect from the {name}" : $"Check the {name}";
+    }
+
+    private string Prompt(GameState state, MapState map, Cell cell)
     {
         if (map.SoilAt(cell) is { Crop: { } crop } soil && soil.Days >= (soil.Harvested ? services.Catalog.Crops[crop].Regrow : services.Catalog.Crops[crop].Days))
         {
@@ -309,7 +394,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
 
         if (map.BuildingAt(cell) is { } building && cell.Y == building.Y + building.Height - 1 && MathF.Abs(cell.X - building.Door.X) < 1)
         {
-            return building.Id == "home" || building.Id.StartsWith("house_", StringComparison.Ordinal) ? "Enter" : building.Id == "tavern" ? "Visit the tavern" : "";
+            return building.Id == "home" || building.Id.StartsWith("house_", StringComparison.Ordinal) ? "Enter" : building.Id == "tavern" && state.Villagers["juniper"].Arrived ? "Visit the tavern" : building.Id is "coop" or "barn" ? "Hay store" : "";
         }
 
         return map.ObjectAt(cell) switch
@@ -320,7 +405,11 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             { Kind: ObjectKind.Board } => "Read requests",
             { Kind: ObjectKind.Scenery, Item: "mailbox" } => "Read mail",
             { Kind: ObjectKind.Placed, Item: "chest" } => "Open chest",
+            { Kind: ObjectKind.FruitTree, Fruit: > 0 } => "Pick fruit",
+            { Kind: ObjectKind.FruitTree } => "Check the tree",
+            { Kind: ObjectKind.Placed } machine when services.Catalog.Machines.Any(recipe => recipe.Machine == machine.Item) => Machine(machine),
             { Kind: ObjectKind.Placed, Item: "workbench" or "furnace" or "campfire" } => "Craft",
+            { Kind: ObjectKind.Scenery, Item: "fireplace" } => "Craft",
             { Kind: ObjectKind.Obstacle } => "Clear the way",
             { Kind: ObjectKind.LadderDown } => "Climb down",
             { Kind: ObjectKind.Treasure } => "Open",

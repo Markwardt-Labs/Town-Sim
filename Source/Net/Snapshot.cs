@@ -15,6 +15,9 @@ internal sealed record Snapshot
     /// <summary>Gets the enemies.</summary>
     public required List<EnemyState> Enemies { get; init; }
 
+    /// <summary>Gets the farm animals.</summary>
+    public required List<AnimalState> Animals { get; init; }
+
     /// <summary>Gets the items on the ground.</summary>
     public required List<DropState> Drops { get; init; }
 }

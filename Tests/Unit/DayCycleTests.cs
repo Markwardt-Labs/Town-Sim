@@ -78,7 +78,7 @@ internal sealed class DayCycleTests(Node testScene) : TestClass(testScene)
         game.World.Letters.Count.ShouldBe(20);
         game.World.Letters[^1].Id.ShouldBe(129);
         game.State.Maps.Keys.ShouldNotContain("mine1");
-        game.State.Drops.ShouldBeEmpty();
+        game.State.Drops.ShouldAllBe(drop => !drop.Map.StartsWith("mine", StringComparison.Ordinal), "only what lay in the mines is lost");
         game.State.Enemies.ShouldNotContain(enemy => enemy.Id == 9999);
         game.State.Enemies.ShouldContain(enemy => enemy.Map == "forest");
     }

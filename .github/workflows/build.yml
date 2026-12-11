@@ -55,7 +55,7 @@ jobs:
       # Only checks - never fixes or commits. The verification steps in AGENTS.md apply formatting fixes
       # and the coverage badge locally, to be committed and pushed before dispatching a publish.
       - name: Verify formatting
-        run: dotnet format --verify-no-changes
+        run: dotnet format TownSim.csproj --verify-no-changes
 
       # A headless launch skips the editor's own asset scan, so resources fail to load unless
       # .godot/ is rebuilt first - see AGENTS.md's Godot section.

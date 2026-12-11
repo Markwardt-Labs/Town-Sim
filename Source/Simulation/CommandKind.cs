@@ -65,4 +65,10 @@ internal enum CommandKind
 
     /// <summary>Put inventory slot Number into the chest at (X, Y).</summary>
     ChestPut,
+
+    /// <summary>Buy a farm animal of the kind in Text.</summary>
+    BuyAnimal,
+
+    /// <summary>Give slot Number to the collection.</summary>
+    Donate,
 }

@@ -98,7 +98,7 @@ internal sealed class MapState
     private bool Blocks(MapObject found)
         => found.Kind switch
         {
-            ObjectKind.Weed or ObjectKind.Forage or ObjectKind.Sapling or ObjectKind.LadderDown => false,
+            ObjectKind.Weed or ObjectKind.Forage or ObjectKind.Sapling or ObjectKind.LadderDown or ObjectKind.DigSpot => false,
             ObjectKind.Placed => found.Item is not ("path_stone" or "torch"),
             _ => true,
         };

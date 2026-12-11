@@ -17,4 +17,13 @@ internal sealed class MapObject
 
     /// <summary>Gets or sets the items stored in a chest.</summary>
     public List<ItemStack?>? Contents { get; set; }
+
+    /// <summary>Gets or sets what a machine is making, or null when it stands empty.</summary>
+    public string? Making { get; set; }
+
+    /// <summary>Gets or sets how many a machine will give.</summary>
+    public int Yield { get; set; }
+
+    /// <summary>Gets or sets the fruit hanging on a fruit tree.</summary>
+    public int Fruit { get; set; }
 }

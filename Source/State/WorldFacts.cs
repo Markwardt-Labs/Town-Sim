@@ -51,6 +51,18 @@ internal sealed class WorldFacts
     /// <summary>Gets or sets the next identifier for things in the world.</summary>
     public int NextId { get; set; } = 1;
 
+    /// <summary>Gets or sets the gems and artifacts given to the collection.</summary>
+    public HashSet<string> Collection { get; set; } = [];
+
+    /// <summary>Gets or sets who has taken part in today's festival.</summary>
+    public HashSet<string> Attended { get; set; } = [];
+
+    /// <summary>Gets or sets each player's catch in today's fishing derby.</summary>
+    public Dictionary<string, int> Derby { get; set; } = [];
+
+    /// <summary>Gets or sets whether today's festival has had its closing event.</summary>
+    public bool FestivalClosed { get; set; }
+
     /// <summary>Gets or sets which AI the stored sessions belong to.</summary>
     public string AiSignature { get; set; } = "";
 
@@ -72,6 +84,12 @@ internal sealed class WorldFacts
     [JsonIgnore]
     public int Year => ((Day - 1) / 112) + 1;
 
+    /// <summary>Writes a day as the calendar shows it.</summary>
+    /// <param name="day">The day, counted from 1.</param>
+    /// <returns>The season and day, with the year after the first.</returns>
+    public string Date(int day)
+        => $"{(Season)((day - 1) / 28 % 4)} {((day - 1) % 28) + 1}{(day > 112 ? $", year {((day - 1) / 112) + 1}" : "")}";
+
     /// <summary>Reads a running total.</summary>
     /// <param name="key">The total.</param>
     /// <returns>The value, or zero.</returns>
@@ -88,7 +106,7 @@ internal sealed class WorldFacts
     /// <param name="entry">What happened.</param>
     public void Record(string entry)
     {
-        Journal.Add($"Day {Day}: {entry}");
+        Journal.Add($"{Date(Day)}: {entry}");
 
         if (Journal.Count > 60)
         {

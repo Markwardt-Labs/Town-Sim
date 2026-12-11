@@ -180,7 +180,7 @@ internal sealed class DirectorActionsTests(Node testScene) : TestClass(testScene
         actions.Say(game.Context, "rowan", new string('s', 200)).ShouldBe("Said.");
         game.State.Villagers["rowan"].Bubble.Length.ShouldBe(70);
         actions.Remember(game.Context, "a note").ShouldBe("Noted.");
-        game.World.Journal[^1].ShouldBe("Day 1: a note");
+        game.World.Journal[^1].ShouldBe("Spring 1: a note");
     }
 
     private int Count(string kind, string map)

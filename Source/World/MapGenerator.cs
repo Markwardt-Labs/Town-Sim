@@ -23,6 +23,11 @@ internal interface IMapGenerator
     /// <returns>The map.</returns>
     MapState Ruins(int seed);
 
+    /// <summary>Builds the coast beyond the causeway.</summary>
+    /// <param name="seed">The world seed.</param>
+    /// <returns>The map.</returns>
+    MapState Coast(int seed);
+
     /// <summary>Builds one floor of the mine.</summary>
     /// <param name="floor">The depth, from 1.</param>
     /// <param name="seed">The seed of this visit.</param>
@@ -64,6 +69,8 @@ internal sealed class MapGenerator : IMapGenerator
         ["elowen"] = new(19, 9),
         ["juniper"] = new(52, 19),
         ["cassius"] = new(55, 34),
+        ["hazel"] = new(59, 15),
+        ["tamsin"] = new(27, 9),
     };
 
     /// <inheritdoc />
@@ -121,6 +128,7 @@ internal sealed class MapGenerator : IMapGenerator
         map.Places["mine_entrance"] = new Cell(32, 4);
         map.Places["river_path"] = new Cell(32, 43);
         map.Places["ruins_gate"] = new Cell(59, 24);
+        map.Places["ranch"] = new Cell(53, 42);
 
         Border(map, "tree_pine");
         Exit(map, [new(31, 0), new(32, 0)], "mine", new Cell(15, 20), [new(31, 1), new(32, 1)], "rockslide");
@@ -135,7 +143,8 @@ internal sealed class MapGenerator : IMapGenerator
                 || (cell.X is >= 38 and <= 47 && cell.Y is >= 26 and <= 34)
                 || (cell.X is >= 24 and <= 38 && cell.Y is >= 18 and <= 30)
                 || (cell.X is <= 3 or >= 60 && cell.Y is >= 21 and <= 26)
-                || (cell.X is >= 29 and <= 34 && cell.Y is <= 4 or >= 43);
+                || (cell.X is >= 29 and <= 34 && cell.Y is <= 4 or >= 43)
+                || (cell.X is >= 49 and <= 62 && cell.Y is >= 38 and <= 46);
 
         Scatter(map, random, 190, Reserved, () => new MapObject { Kind = ObjectKind.Tree, Item = random.Next(3) == 0 ? "tree_pine" : "tree_oak", Health = 6 });
         Scatter(map, random, 80, Reserved, () => new MapObject { Kind = ObjectKind.Rock, Item = "rock", Health = 2 });
@@ -180,7 +189,8 @@ internal sealed class MapGenerator : IMapGenerator
         Pool(map, 38, 26, 5, 3);
         Border(map, "tree_oak");
         Exit(map, [new(23, 0), new(24, 0)], "settlement", new Cell(31, 45), [], null);
-        bool Reserved(Cell cell) => map.GroundAt(cell) != Ground.Grass || (cell.X is >= 21 and <= 26);
+        Exit(map, [new(47, 10), new(47, 11)], "coast", new Cell(2, 15), [new(46, 10), new(46, 11)], "causeway");
+        bool Reserved(Cell cell) => map.GroundAt(cell) != Ground.Grass || (cell.X is >= 21 and <= 26) || (cell.X >= 43 && cell.Y is >= 8 and <= 12);
         Scatter(map, random, 80, Reserved, () => new MapObject { Kind = ObjectKind.Tree, Item = "tree_oak", Health = 6 });
         Scatter(map, random, 60, Reserved, () => new MapObject { Kind = ObjectKind.Weed, Item = "weed", Health = 1 });
         Scatter(map, random, 20, Reserved, () => new MapObject { Kind = ObjectKind.Rock, Item = "rock", Health = 2 });
@@ -209,6 +219,32 @@ internal sealed class MapGenerator : IMapGenerator
         Put(map, new Cell(35, 23), ObjectKind.Treasure, "chest");
         map.Places["spawn"] = new Cell(10, 16);
         map.Places["boss"] = new Cell(30, 15);
+        return map;
+    }
+
+    /// <inheritdoc />
+    public MapState Coast(int seed)
+    {
+        Random random = new(seed + 4);
+        MapState map = Blank("coast", 48, 32, Ground.Sand);
+        Fill(map, 0, 0, 11, 22, Ground.Grass);
+        Fill(map, 0, 22, 48, 10, Ground.Water);
+        Fill(map, 34, 0, 14, 32, Ground.Water);
+        Fill(map, 0, 15, 14, 2, Ground.Path);
+        Fill(map, 20, 22, 2, 5, Ground.Bridge);
+        Border(map, "tree_palm");
+        Exit(map, [new(0, 15), new(0, 16)], "river", new Cell(45, 10), [], null);
+        Put(map, new Cell(17, 20), ObjectKind.Scenery, "boat");
+        Put(map, new Cell(29, 7), ObjectKind.Scenery, "driftwood");
+        Put(map, new Cell(13, 19), ObjectKind.Scenery, "driftwood");
+        bool Reserved(Cell cell) => map.GroundAt(cell) is not (Ground.Sand or Ground.Grass) || (cell.X < 8 && cell.Y is >= 13 and <= 18) || (cell.X is >= 19 and <= 22 && cell.Y >= 17);
+        Scatter(map, random, 34, Reserved, () => new MapObject { Kind = ObjectKind.Tree, Item = "tree_palm", Health = 6 });
+        Scatter(map, random, 18, Reserved, () => new MapObject { Kind = ObjectKind.Rock, Item = "rock", Health = 2 });
+        Scatter(map, random, 30, Reserved, () => new MapObject { Kind = ObjectKind.Weed, Item = "weed", Health = 1 });
+        string[] tide = ["shell", "coral", "seaweed", "coconut"];
+        Scatter(map, random, 9, Reserved, () => new MapObject { Kind = ObjectKind.Forage, Item = tide[random.Next(tide.Length)], Health = 1 });
+        Scatter(map, random, 2, Reserved, () => new MapObject { Kind = ObjectKind.DigSpot, Item = "dig_spot", Health = 1 });
+        map.Places["spawn"] = new Cell(3, 16);
         return map;
     }
 

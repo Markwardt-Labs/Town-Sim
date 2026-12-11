@@ -20,15 +20,19 @@ The simulation holds no nodes. Views read the state and draw it, and report inpu
 
 ## The AI is a director with tools, not the game
 
-The AI never edits state. It calls tools that enforce the limits, on the game's thread, so whatever it answers, it changes the game only within those limits. Talk replies are typed and clipped, and only a few exchanges of a conversation can move friendship, so chatting cannot be farmed.
+The AI never edits state. It calls tools that enforce the limits, on the game's thread, so whatever it answers, it changes the game only within those limits. Talk replies are typed and clipped, and only a few answers a day can move each friendship, so chatting cannot be farmed.
 
 ## The game is whole without the AI
 
-An AI tool may be absent, signed out, slow or out of quota. Villagers have authored routines and lines, and arrivals and progression depend only on rules. The authored storyteller runs every day whether or not the AI is on, so a day never waits on the AI, and it also answers when a talk times out.
+An AI tool may be absent, signed out, slow or out of quota. Villagers have authored routines and lines, and arrivals, festivals and progression depend only on rules. The authored storyteller runs every day whether or not the AI is on, so a day never waits on the AI, and it also answers when a talk times out.
 
 ## Only the host runs the AI
 
 Directing the same world from several machines would conflict, and joined players would each need their own tools and accounts. The conversations therefore live with the host's saves, and play counts against the host's account.
+
+## Older saves are upgraded, not migrated by version
+
+A save carries no version. Loading adds whatever a newly made world would have and this one lacks, so the step does nothing on a current save and a settlement keeps going as content is added.
 
 ## Generated art and sound
 

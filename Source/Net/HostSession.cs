@@ -37,7 +37,7 @@ internal sealed class HostSession : IGameSession
     }
 
     /// <summary>Gets the version both sides must share.</summary>
-    public static string Version => "TownSim/1";
+    public static string Version => "TownSim/2";
 
     /// <inheritdoc />
     public GameState State => simulation.Context.State;
@@ -47,6 +47,9 @@ internal sealed class HostSession : IGameSession
 
     /// <inheritdoc />
     public bool IsHost => true;
+
+    /// <inheritdoc />
+    public bool IsShared => transport is not null;
 
     /// <inheritdoc />
     public string? Failure => null;
@@ -241,7 +244,7 @@ internal sealed class HostSession : IGameSession
             Players = [.. State.Players.Values.Where(player => player.Connected).Select(player => new Mover
             {
                 Id = player.Id, Map = player.Map, X = player.X, Y = player.Y, Facing = player.Facing, Moving = player.Moving,
-                Activity = player.Activity, Seconds = player.ActivitySeconds, Health = player.Health, Energy = player.Energy,
+                Activity = player.Activity, Seconds = player.ActivitySeconds, Invulnerable = player.Invulnerable, Health = player.Health, Energy = player.Energy,
             })],
             Villagers = [.. State.Villagers.Values.Where(villager => villager.Arrived).Select(villager => new Mover
             {
@@ -249,5 +252,6 @@ internal sealed class HostSession : IGameSession
             })],
             Enemies = State.Enemies,
             Drops = State.Drops,
+            Animals = State.Animals,
         };
 }

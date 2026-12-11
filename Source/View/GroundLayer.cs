@@ -93,6 +93,11 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
                 {
                     Tile(soil.Watered ? "tilled_wet" : "tilled", cell, Colors.White);
 
+                    if (soil.Fertilized)
+                    {
+                        Tile("fertilizer", cell, Colors.White);
+                    }
+
                     if (soil.Crop is { } crop)
                     {
                         CropInfo info = catalog.Crops[crop];
@@ -102,7 +107,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
                     }
                 }
 
-                if (map.ObjectAt(cell) is { } found && (found.Kind == ObjectKind.LadderDown || found.Item == "path_stone"))
+                if (map.ObjectAt(cell) is { } found && (found.Kind is ObjectKind.LadderDown or ObjectKind.DigSpot || found.Item == "path_stone"))
                 {
                     Tile(found.Item, cell, Colors.White);
                 }

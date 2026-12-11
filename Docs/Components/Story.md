@@ -8,10 +8,10 @@ AI work runs on other threads and reaches the game only through `StoryWorld.Run`
 
 ## When the AI is asked
 
-- A new day: the authored storyteller adds its bit of life, then the AI plans. `WorldFacts.PlannedDay` is saved, so loading does not plan a day twice.
+- A new day: the authored storyteller adds its bit of life (requests, Sable's bounties, small events), then the AI plans. `WorldFacts.PlannedDay` is saved, so loading does not plan a day twice.
 - News in the journal: after a quiet spell (at least 120 seconds between reactions), the newest entries, at most four, are sent together.
 - Time passing: every 300 seconds (first after 240), when there is no news.
-- A talk: at once, one request per exchange.
+- A talk: at once, one request per exchange. A villager answers one at a time, since several players may be talking to them.
 
 ## Failure
 
@@ -19,7 +19,7 @@ A talk waits at most 45 seconds before the authored line is used; planning and r
 
 ## Sessions
 
-`Markwardt.LiveAi` runs the chosen command line tool. One director session (balanced model, low effort) and one voice session per villager (fast model, low effort) are used, each in its own folder under `user://ai/<save>/`, with the session records in `user://ai/sessions/`. Their identifiers are kept in the save and resumed later. A session that cannot be loaded is replaced; what a villager remembers is also in the save, so little is lost. At most 3 voice sessions stay open, closing the longest unused.
+`Markwardt.LiveAi` runs the chosen command line tool. One director session (balanced model, low effort) and one voice session per villager (fast model, low effort) are used, each in its own folder under `user://ai/<save>/`, with the session records in `user://ai/sessions/`. Their identifiers are kept in the save and resumed later. A session that cannot be loaded is replaced; what a villager remembers is also in the save, so little is lost. About 3 voice sessions stay open: the longest unused is closed, never one in the middle of an answer.
 
 A resumed session keeps the tool and model server it was made with, so the save records which AI its sessions belong to (`WorldFacts.AiSignature`) and drops them when the host chooses another.
 

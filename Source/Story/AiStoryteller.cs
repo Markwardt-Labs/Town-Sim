@@ -47,6 +47,7 @@ internal sealed class AiStoryteller(IPrompter prompter, IDirectorActions actions
     private readonly SemaphoreSlim turn = new(1, 1);
     private readonly Dictionary<string, IPromptSession> voices = [];
     private readonly List<string> recent = [];
+    private readonly ConcurrentDictionary<string, SemaphoreSlim> speaking = new();
     private IPromptSession? director;
 
     /// <inheritdoc />
@@ -75,11 +76,22 @@ internal sealed class AiStoryteller(IPrompter prompter, IDirectorActions actions
             return (digest.Talk(context, request), text, context.State.Villagers[request.Villager].SessionId);
         }, cancellation);
 
-        IPromptSession session = await Voice(request.Villager, persona, stored, cancellation);
+        // One answer at a time for each villager, since two players may talk to the same one.
+        SemaphoreSlim speech = speaking.GetOrAdd(request.Villager, _ => new SemaphoreSlim(1, 1));
+        await speech.WaitAsync(cancellation);
+
+        try
+        {
+            IPromptSession session = await Voice(request.Villager, persona, stored, cancellation);
 
 #pragma warning disable IL2026, IL3050
-        return await session.Request<DialogueReply>(input, cancellation: cancellation);
+            return await session.Request<DialogueReply>(input, cancellation: cancellation);
 #pragma warning restore IL2026, IL3050
+        }
+        finally
+        {
+            speech.Release();
+        }
     }
 
     /// <inheritdoc />
@@ -154,7 +166,7 @@ internal sealed class AiStoryteller(IPrompter prompter, IDirectorActions actions
             director.Configuration.Capability = PromptCapability.Balanced;
             director.Configuration.Effort = PromptEffort.Low;
             director.Configuration.Instructions =
-                "You are the unseen director of a cozy, cooperative farming village game in the style of Stardew Valley. Players farm, mine, fish, fight and befriend villagers as their settlement grows. "
+                "You are the unseen director of a cozy, cooperative farming village game in the style of Stardew Valley. Players farm, keep animals, craft, mine, fish, fight and befriend villagers as their settlement grows. "
                 + "You shape its life: villager schedules, small events, requests, letters, encounters and weather. You act only through your tools, which enforce the rules; read their answers. "
                 + "The world lists its whole cast: keep their names and trades straight, and do not invent other named villagers. Keep it warm, surprising and coherent: build on past events and relationships, vary your ideas, never overwhelm the players. Write in plain words without emoji or long dashes.";
 
@@ -181,11 +193,10 @@ internal sealed class AiStoryteller(IPrompter prompter, IDirectorActions actions
         {
             if (!voices.TryGetValue(villager, out IPromptSession? session))
             {
-                // Each session keeps a process running, so only the few talked to lately stay open.
-                while (voices.Count >= 3)
+                // Each session keeps a process running, so only the few talked to lately stay open; none is closed mid-answer.
+                while (voices.Count >= 3 && recent.FirstOrDefault(id => speaking[id].CurrentCount > 0) is { } oldest)
                 {
-                    string oldest = recent[0];
-                    recent.RemoveAt(0);
+                    recent.Remove(oldest);
 
                     if (voices.Remove(oldest, out IPromptSession? closing))
                     {
@@ -256,7 +267,7 @@ internal sealed class AiStoryteller(IPrompter prompter, IDirectorActions actions
         yield return PromptTool.Create<NoInput, string>("get_world", "Reads the current state of the world.",
             (_, cancellation) => world.Run(digest.World, cancellation));
         yield return PromptTool.Create<ScheduleInput, string>("set_schedule",
-            "Sets a resident's plan for today. Places: home, work, plaza, pond, farm, tavern, well, market, board, forest_edge, mine_entrance, river_path, ruins_gate, player_home (spouses only). Times are 06:00 to 23:00.",
+            "Sets a resident's plan for today. Places: home, work, plaza, pond, farm, tavern, well, market, board, forest_edge, mine_entrance, river_path, ruins_gate, ranch, player_home (spouses only). Times are 06:00 to 23:00.",
             (input, cancellation) => Act(context => actions.SetSchedule(context, input.Villager,
                 [.. input.Entries.Select(entry => new ScheduleEntry { Minute = Minute(entry.Time), Place = entry.Place, Activity = entry.Activity })]), cancellation));
         yield return PromptTool.Create<SayInput, string>("say", "Shows a short speech bubble over a resident (under 70 characters).",
@@ -265,10 +276,13 @@ internal sealed class AiStoryteller(IPrompter prompter, IDirectorActions actions
             (input, cancellation) => Act(context => actions.SendLetter(context, input.From, input.Text, input.Gift), cancellation));
         yield return PromptTool.Create<RequestInput, string>("post_request", "Pins a resident's request for items (an item id such as wood, parsnip, carp or copper_ore) to the board, with the words they wrote.",
             (input, cancellation) => Act(context => actions.PostRequest(context, input.Villager, input.Item, input.Count, input.Text), cancellation));
+        yield return PromptTool.Create<BountyInput, string>("post_bounty",
+            "Pins a resident's bounty on monsters to the board (enemy: slime, bat, boar, sporeling, spider, skeleton, wisp, ghost or crab; count 1 to 8), with the words they wrote. Choose monsters the players can reach.",
+            (input, cancellation) => Act(context => actions.PostBounty(context, input.Villager, input.Enemy, input.Count, input.Text), cancellation));
         yield return PromptTool.Create<EncounterInput, string>("start_encounter",
-            "Makes something happen on a map (settlement, forest, river or ruins). Kinds: monsters, treasure, forage, meteor. Count 1 to 5. The text is announced to the players.",
+            "Makes something happen on a map (settlement, forest, river, ruins, or coast once the causeway is cleared). Kinds: monsters, treasure, forage, meteor. Count 1 to 5. The text is announced to the players.",
             (input, cancellation) => Act(context => actions.Encounter(context, input.Kind, input.Map, input.Count, input.Text), cancellation));
-        yield return PromptTool.Create<FestivalInput, string>("start_festival", "Declares an evening festival today. Rare and special.",
+        yield return PromptTool.Create<FestivalInput, string>("start_festival", "Declares an evening festival today. Rare and special; the 14th of each season already has one.",
             (input, cancellation) => Act(context => actions.Festival(context, input.Name, input.Invitation), cancellation));
         yield return PromptTool.Create<ForecastInput, string>("set_forecast", "Chooses tomorrow's weather: Sunny, Rain, Storm or Snow.",
             (input, cancellation) => Act(context => Enum.TryParse(input.Weather, true, out Weather weather) && Enum.IsDefined(weather) ? actions.SetForecast(context, weather) : "Unknown weather.", cancellation));

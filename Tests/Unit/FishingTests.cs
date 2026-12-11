@@ -92,6 +92,8 @@ internal sealed class FishingTests(Node testScene) : TestClass(testScene)
         Cast();
 
         player.ActivitySeconds.ShouldBe(without.Player.ActivitySeconds / 2, 0.001f);
+        player.Inventory.CountOf("bait").ShouldBe(1, "bait is only used up by a bite");
+        game.Services.Fishing.Update(game.Context, player, 10);
         player.Inventory.CountOf("bait").ShouldBe(0);
     }
 

@@ -12,6 +12,9 @@ internal interface IGameSession : IAsyncDisposable
     /// <summary>Gets a value indicating whether the game runs and is saved here.</summary>
     bool IsHost { get; }
 
+    /// <summary>Gets a value indicating whether friends on the network can join the game run here.</summary>
+    bool IsShared { get; }
+
     /// <summary>Gets why the game cannot go on, or null.</summary>
     string? Failure { get; }
 

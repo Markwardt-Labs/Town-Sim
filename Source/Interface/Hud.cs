@@ -151,6 +151,17 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         int minutes = (int)state.Minutes / 10 * 10;
         string date = $"{world.Season} {world.DayOfSeason}, Year {world.Year}\n{minutes / 60 % 24:00}:{minutes % 60:00}  {world.Weather}\n{world.Money:N0}g";
 
+        if (world.Festival.Length > 0)
+        {
+            date += $"\n{world.Festival}";
+        }
+
+        if (self.ActiveBuff(state.Minutes) is not BuffKind.None and BuffKind buff)
+        {
+            int ends = (int)self.BuffUntil / 10 * 10;
+            date += $"\n{buff} until {ends / 60 % 24:00}:{ends % 60:00}";
+        }
+
         if (calendar.Text != date)
         {
             calendar.Text = date;

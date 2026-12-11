@@ -24,7 +24,7 @@ internal interface IFishing
 }
 
 /// <inheritdoc />
-internal sealed class Fishing : IFishing
+internal sealed class Fishing(ISkills skills, IFestivals festivals) : IFishing
 {
     /// <inheritdoc />
     public bool Cast(ISimContext context, PlayerState player, Cell water)
@@ -42,7 +42,7 @@ internal sealed class Fishing : IFishing
         player.Moving = false;
         player.ActivitySeconds = 1.5f + (context.Random.NextSingle() * 4);
 
-        if (player.Inventory.Remove("bait"))
+        if (player.Inventory.CountOf("bait") > 0)
         {
             player.ActivitySeconds /= 2;
         }
@@ -67,6 +67,8 @@ internal sealed class Fishing : IFishing
             return;
         }
 
+        // The bait goes with the bite, so a cast reeled back in costs nothing.
+        player.Inventory.Remove("bait");
         FishInfo fish = Choose(context, player.Map);
         player.Hooked = fish.Id;
         player.Activity = PlayerActivity.Reeling;
@@ -74,7 +76,8 @@ internal sealed class Fishing : IFishing
 
         // A better rod, and Finn's advice, make the fight easier.
         int tier = player.Held is "rod_1" ? 1 : player.Held is "rod_2" ? 2 : 0;
-        int difficulty = Math.Max(5, fish.Difficulty - (tier * 12) - (context.State.Villagers["finn"].Arrived ? 8 : 0));
+        int calm = player.ActiveBuff(context.State.Minutes) == BuffKind.Angler ? 15 : 0;
+        int difficulty = Math.Max(5, fish.Difficulty - (tier * 12) - (context.State.Villagers["finn"].Arrived ? 8 : 0) - (player.Level(SkillKind.Fishing) * 3) - calm);
         context.Sound("bite", player.Map, player.X, player.Y);
         context.Events.Add(new SimEvent { Kind = SimEventKind.FishBite, Player = player.Id, Text = fish.Id, Value = difficulty });
     }
@@ -100,6 +103,12 @@ internal sealed class Fishing : IFishing
         context.State.World.Count("fish");
         context.Toast(player.Id, $"You caught: {context.Catalog.Items[fish].Name}!");
         context.Sound("catch", player.Map, player.X, player.Y);
+
+        if (fish != "old_boot")
+        {
+            skills.Practice(context, player, SkillKind.Fishing, (context.Catalog.Fish.First(known => known.Id == fish).Difficulty / 3) + 3);
+            festivals.Caught(context, player);
+        }
 
         if (fish == "legend_fish")
         {

@@ -426,6 +426,10 @@ static partial class Art
         Enemies();
         Effects();
         Items();
+        Ranch();
+        Machines();
+        Orchard();
+        Scenery();
         Directory.CreateDirectory(folder);
         Pack(folder);
         Png.Save(Path.Combine(folder, "Icon.png"), Icon());
@@ -1768,6 +1772,11 @@ static partial class Art
             "winterroot" => new("2c5c70", "4890a0", "90ccd0"),
             "wheat" => new("4c7c30", "78a838", "b4d458"),
             "pumpkin" => new("2c6030", "408c38", "70b848"),
+            "melon" => new("346c2c", "5ca030", "a0cc48"),
+            "pepper" => new("1c4c38", "2c7040", "4c9c4c"),
+            "eggplant" => new("34583c", "507c48", "84a860"),
+            "cranberry" => new("2c4c30", "447038", "6c9c48"),
+            "frost_cabbage" => new("3c6c80", "60a0a8", "a8e0d8"),
             _ => CropLeaf,
         };
 
@@ -1846,6 +1855,15 @@ static partial class Art
         bool ripe = stage == 3;
         switch (id)
         {
+            case "radish":
+            case "melon":
+            case "pepper":
+            case "eggplant":
+            case "cranberry":
+            case "grape":
+            case "frost_cabbage":
+                NewProduce(c, id, ripe, leaf);
+                break;
             case "parsnip":
                 Leaf(c, 7, 11, 3, 5, leaf);
                 Leaf(c, 9, 11, 13, 5, leaf);
@@ -1955,7 +1973,7 @@ static partial class Art
         }
     }
 
-    private static readonly string[] CropIds = ["parsnip", "potato", "cauliflower", "wheat", "strawberry", "tomato", "blueberry", "corn", "pumpkin", "winterroot"];
+    private static readonly string[] CropIds = ["parsnip", "potato", "cauliflower", "wheat", "strawberry", "tomato", "blueberry", "corn", "pumpkin", "winterroot", "radish", "melon", "pepper", "eggplant", "cranberry", "grape", "frost_cabbage"];
 
     private static void Crops()
     {
@@ -1975,6 +1993,7 @@ static partial class Art
     [
         ("player", "d86438"), ("rowan", "8c5a38"), ("marigold", "e8b030"), ("bram", "62606e"), ("sable", "3e6e44"),
         ("finn", "3c78b4"), ("elowen", "5ca894"), ("juniper", "c0405c"), ("cassius", "5c4c9c"),
+        ("hazel", "8a8a38"), ("tamsin", "944a8c"),
     ];
 
     // Overlapping rows of shingles clipped to the roof polygon.
@@ -2150,6 +2169,17 @@ static partial class Art
             _ => new Ramp("b8a090", "f0dcc0", "fff4dc"),
         };
         Ramp doorWood = new("5c3028", "8c4c34", "b07048");
+
+        // The rancher builds in weathered boards, the tinker in slate blue.
+        if (owner == "hazel" && tier > 1)
+        {
+            wall = new Ramp("7c4438", "a86444", "c8885c");
+        }
+        else if (owner == "tamsin")
+        {
+            wall = tier == 1 ? new Ramp("4c5468", "6c7c8c", "98a8ac") : new Ramp("808ca0", "b4c4c8", "dce8e4");
+        }
+
         Canvas c;
         if (tier == 1)
         {
@@ -2168,6 +2198,7 @@ static partial class Art
             c = New(80, 80);
             Chimney(c, 58, 8, 8, 24, new Ramp("7c3c3c", "ac584c", "d07c68"));
             Part(c, l => l.Box(5, 41, 70, 37, wall));
+            Boards(c, owner, 6, 45, 68, 25, wall);
             Part(c, l => Bricks(l, 5, 70, 70, 8, Stone));
             Part(c, l =>
             {
@@ -2194,6 +2225,7 @@ static partial class Art
             Chimney(c, 14, 8, 8, 24, new Ramp("7c3c3c", "ac584c", "d07c68"));
             Chimney(c, 74, 8, 8, 24, new Ramp("7c3c3c", "ac584c", "d07c68"));
             Part(c, l => l.Box(7, 32, 82, 62, wall));
+            Boards(c, owner, 8, 36, 80, 48, wall);
             Part(c, l => Bricks(l, 7, 84, 82, 10, Stone));
             Part(c, l =>
             {
@@ -2365,6 +2397,12 @@ static partial class Art
                 Part(c, l => l.Rect(8, bottom - 12, 2, 11, Iron.Mid).Rect(5, bottom - 2, 8, 2, Iron.Dark));
                 Part(c, l => l.Ball(9, bottom - 15, 3.5f, 3.5f, "58b8e0"));
                 break;
+            case "hazel":
+                RanchDetail(c, tier);
+                break;
+            case "tamsin":
+                WorkshopDetail(c, tier);
+                break;
         }
     }
 
@@ -2462,6 +2500,8 @@ static partial class Art
         new("elowen", "f8d0b0", "b4d0bc", "3c7c70", "e4e0cc", "a4bcac", "7c6448", "long") { Woman = true },
         new("juniper", "f6c098", "c4402c", "3c6030", "508c88", "6c4450", "5c3430", "curly") { Woman = true },
         new("cassius", "ecc09c", "2a2236", "483870", "443c84", "302c54", "34243c", "swept"),
+        new("hazel", "c8885c", "783c28", "5c3c20", "38808c", "4c5c80", "70442c", "braids") { Woman = true },
+        new("tamsin", "f0bc94", "2cb4ac", "7c3c68", "ecb83c", "50485c", "3c3440", "tuft") { Woman = true },
     ];
 
     private static Dictionary<char, Rgba> PersonPalette(Person p)
@@ -2576,6 +2616,12 @@ static partial class Art
             ("cropped", 0) => ["................", "................", "......HHHH......", "....HHhhHHHH....", "...HHhHHHHHHH...", "..HHHHHHHHHHHH..", "..HHHHHHHHHHHH..", "..HHHHHHdd.dHH..", "..HHd.......dH..", "..H..........H..", "..d..........d.."],
             ("cropped", 1) => side,
             ("cropped", _) => back,
+            ("braids", 0) => ["................", "................", "......HHHH......", "....HHhhHHHH....", "...HHhhHHHHHH...", "..HHhHHHHHHHHH..", "..HHHHHHHHHHHH..", "..HHHHHdHHHHHH..", "..HHd..d...dHH..", "..HH........HH..", "..d..........d.."],
+            ("braids", 1) => side,
+            ("braids", _) => back,
+            ("tuft", 0) => ["................", ".........HH.....", "......HHHHHH....", "....HHhhHHHHH...", "...HhhhHHHHHHH..", "..HHhhHHHHHHHHH.", "..HHHHHHHHHHHHH.", "..HHHHHHdd.HHdH.", "..HHHdd.....dH..", "..HHd........d..", "..Hd............", "..d............."],
+            ("tuft", 1) => ["................", "......HH........", ".....HHHHHH.....", "....HhhHHHHHH...", "...HhhHHHHHHHH..", "..HHHHHHHHHHHHH.", ".HHHHHHHHHHHHHH.", ".HHdHdHHHHHHHH..", "..d.....dHHHHH..", ".........HHHd...", "..........dd...."],
+            ("tuft", _) => ["................", ".......HH.......", ".....HHHHHH.....", "....HHhhHHHHH...", "...HHhhHHHHHHH..", "..HHhHHHHHHHHHH.", "..HHHHHHHHHHHHH.", "..HHHHHHHHHHHH..", "..HHHHHHHHHHHH..", "..dHHHHHHHHHHd..", "...ddHHHHHHdd..."],
             (_, 0) => front,
             (_, 1) => side,
             _ => back,
@@ -2806,6 +2852,12 @@ static partial class Art
                 }
 
                 break;
+            case "hazel":
+                RancherOutfit(c, pal, view, top);
+                break;
+            case "tamsin":
+                TinkerOutfit(c, view, top);
+                break;
             case "player0":
             case "player1":
             case "player2":
@@ -2913,6 +2965,12 @@ static partial class Art
                     c.Px(view == 0 ? 4 : 6, 5 + top, "e88cc0").Px(view == 0 ? 3 : 5, 5 + top, "fcd0e8").Px(view == 0 ? 4 : 6, 4 + top, "fcd0e8");
                 }
 
+                break;
+            case "hazel":
+                RancherHead(c, pal, view, top);
+                break;
+            case "tamsin":
+                TinkerHead(c, view, top);
                 break;
         }
     }
@@ -3028,6 +3086,12 @@ static partial class Art
             case "swept":
                 Part(c, l => l.Ellipse(25, 19, 15, 15, hair.Mid).Poly(hair.Mid, (14, 20), (38, 18), (40, 31), (34, 34), (14, 30)), 0.6f);
                 break;
+            case "braids":
+                Part(c, l => l.Ellipse(24, 20, 15, 14, hair.Mid), 0.6f);
+                break;
+            case "tuft":
+                Part(c, l => l.Ellipse(24, 18, 15.5f, 14, hair.Mid).Poly(hair.Mid, (9, 18), (39, 18), (40, 27), (35, 25), (13, 25), (8, 28)), 0.6f);
+                break;
         }
     }
 
@@ -3084,6 +3148,12 @@ static partial class Art
             case "cassius":
                 Part(c, l => l.Poly(shirt.Light, (14, 34), (21, 39), (18, 43)).Poly(shirt.Mid, (34, 34), (27, 39), (30, 43)).Line(24, 41, 24, 47, "e8b840").Ball(24, 41, 2.5f, 2.5f, "f0c040"), 0.6f);
                 break;
+            case "hazel":
+                RancherShoulders(c, shirt);
+                break;
+            case "tamsin":
+                TinkerShoulders(c);
+                break;
         }
     }
 
@@ -3119,6 +3189,8 @@ static partial class Art
             "juniper" => (17, 16),
             "marigold" => (17, 16),
             "cassius" => (15, 17),
+            "hazel" => (17, 16),
+            "tamsin" => (15, 16),
             _ => (17, 17),
         };
         c.Line(15, outer, 20, inner, brow).Line(32, outer, 27, inner, brow);
@@ -3140,10 +3212,12 @@ static partial class Art
             case "juniper":
             case "finn":
             case "player1":
+            case "tamsin":
                 c.Rect(20, 29, 9, 1, ink).Rect(21, 30, 7, 2, "8c3044").Rect(22, 30, 5, 1, "fbf6ee").Rect(22, 31, 5, 1, "e8707c");
                 break;
             case "marigold":
             case "elowen":
+            case "hazel":
             case "player2":
             case "player0":
                 c.Px(20, 29, lip).Rect(21, 30, 7, 1, lip).Px(28, 29, lip).Rect(23, 31, 3, 1, skin.Dark);
@@ -3235,6 +3309,12 @@ static partial class Art
             case "bald":
                 c.Ellipse(19, 10.5f, 4, 2, "f8d0ac").Px(17, 10, "fff4e4").Px(18, 9, "fff4e4");
                 break;
+            case "braids":
+                Locks((11, 24), (10, 13), (14, 8), (24, 6), (34, 8), (38, 13), (37, 24), (35, 18), (31, 14), (25, 13), (24, 17), (22, 13), (16, 15), (13, 19));
+                break;
+            case "tuft":
+                Locks((11, 25), (8, 14), (12, 7), (20, 3), (31, 0), (29, 4), (38, 6), (40, 13), (38, 24), (36, 17), (32, 15), (27, 12), (20, 17), (14, 20), (13, 25));
+                break;
         }
     }
 
@@ -3299,6 +3379,12 @@ static partial class Art
                 break;
             case "juniper":
                 Part(c, l => l.Ellipse(11, 29, 1.6f, 2, "f0c040").Ellipse(37, 29, 1.6f, 2, "f0c040"), 0.6f);
+                break;
+            case "hazel":
+                RancherPortrait(c, hair);
+                break;
+            case "tamsin":
+                TinkerPortrait(c);
                 break;
         }
     }
@@ -3463,6 +3549,10 @@ static partial class Art
         Add("enemy_boar", Frames(24, 16, Boar));
         Add("enemy_wisp", Frames(16, 16, Wisp));
         Add("enemy_golem", Frames(32, 32, Golem));
+        Add("enemy_spider", Frames(16, 16, Spider));
+        Add("enemy_sporeling", Frames(16, 16, Sporeling));
+        Add("enemy_ghost", Frames(16, 24, Ghost));
+        Add("enemy_crab", Frames(16, 16, Crab));
     }
 
     private static void Effects()
@@ -3808,6 +3898,13 @@ static partial class Art
             ["corn"] = ["..yY..", ".yuYy.", "gYyuyg", "gyuYyg", ".gyyg.", "..gg.."],
             ["pumpkin"] = ["...f..", "..f...", "oOooop", "OpOopo", "opoopp", ".pppp."],
             ["winterroot"] = ["x.x.x.", ".xxx..", ".eBBb.", ".BBbd.", "..bd..", "..d..."],
+            ["radish"] = [".g.gG.", "..gg..", ".JjjJ.", "Jjjjjq", ".qeeq.", "..e..."],
+            ["melon"] = ["..f...", ".GGgg.", "GgGgGf", "GgGgGf", "gGgGgf", ".gfgf."],
+            ["pepper"] = ["...l..", "..ll..", ".GGfG.", "GGfGgf", "GgfGgf", ".gf.f."],
+            ["eggplant"] = ["...gg.", "..ggg.", "..hHg.", ".hHhi.", "hHhhi.", ".iii.."],
+            ["cranberry"] = ["..g...", ".g.gg.", "rR..rR", "rr.grr", "..rR..", "..rr.."],
+            ["grape"] = ["..vG..", ".hHhH.", "hHhHhi", ".ihHi.", "..hi..", "..i..."],
+            ["frost_cabbage"] = [".XxxX.", "XxEExx", "xEXXEx", "xXEEXb", ".xxxb.", "..E..."],
         };
         foreach (string id in CropIds)
         {
@@ -4553,6 +4650,13 @@ static partial class Art
         Food();
         Placeables();
         Specials();
+        Harvest();
+        AnimalGoods();
+        Artisan();
+        Treasures();
+        SeaFish();
+        WildGoods();
+        Dishes();
     }
 
     // A tent and a sprout on a grassy rounded tile, drawn at half size and doubled.
@@ -4604,5 +4708,2394 @@ static partial class Art
         }
 
         return c.Scale(2);
+    }
+}
+
+static partial class Art
+{
+    // Vertical boards on the rancher's plank walls.
+    private static void Boards(Canvas c, string owner, int x, int y, int w, int h, Ramp r)
+    {
+        if (owner != "hazel")
+        {
+            return;
+        }
+
+        for (int i = x + 4; i < x + w - 2; i += 6)
+        {
+            c.Rect(i, y, 1, h, r.Dark);
+            c.Rect(i + 1, y, 1, h, r.Light);
+        }
+    }
+
+    private static void Wheel(Canvas c, float cx, float cy, float radius)
+    {
+        Part(c, l =>
+        {
+            for (int y = (int)(cy - radius) - 1; y <= (int)(cy + radius) + 1; y++)
+            {
+                for (int x = (int)(cx - radius) - 1; x <= (int)(cx + radius) + 1; x++)
+                {
+                    float d = MathF.Sqrt(((x + 0.5f - cx) * (x + 0.5f - cx)) + ((y + 0.5f - cy) * (y + 0.5f - cy)));
+                    if (d <= radius && d >= radius - 1.8f)
+                    {
+                        l.Px(x, y, y < cy ? Wood.Light : Wood.Mid);
+                    }
+                }
+            }
+
+            int reach = (int)radius - 2;
+            int mx = (int)cx;
+            int my = (int)cy;
+            l.Line(mx - reach, my, mx + reach, my, PaleWood.Mid).Line(mx, my - reach, mx, my + reach, PaleWood.Mid);
+            l.Line(mx - reach + 1, my - reach + 1, mx + reach - 1, my + reach - 1, Wood.Mid).Line(mx - reach + 1, my + reach - 1, mx + reach - 1, my - reach + 1, Wood.Mid);
+            l.Rect(mx - 1, my - 1, 3, 3, Iron.Mid).Px(mx - 1, my - 1, Iron.Light);
+        });
+    }
+
+    private static void HayBale(Canvas c, int x, int y, int w, int h)
+    {
+        Part(c, l =>
+        {
+            Ramp hay = new("b4802c", "e4bc48", "fce484");
+            l.Box(x, y, w, h, hay);
+            for (int i = 1; i < w - 1; i += 3)
+            {
+                l.Px(x + i, y + 2 + (i % 4), hay.Dark).Px(x + i + 1, y + h - 3 - (i % 3), hay.Light);
+            }
+
+            l.Rect(x + (w / 4), y, 1, h, "a8483c").Rect(x + w - 1 - (w / 4), y, 1, h, "a8483c");
+        });
+    }
+
+    // A horseshoe on the gable, hay bales, a wagon wheel and a paddock rail.
+    private static void RanchDetail(Canvas c, int tier)
+    {
+        int w = c.W;
+        int bottom = c.H - 1;
+        int center = w / 2;
+        int gable = tier switch { 1 => 31, 2 => 35, _ => 22 };
+        Part(c, l =>
+        {
+            l.Ellipse(center, gable, 6, 6, PaleWood.Mid).Ellipse(center, gable, 5, 5, PaleWood.Light);
+        });
+        c.Stamp(center - 4, gable - 4, With(('1', "9c9cb0"), ('2', "60607c")),
+            "..1111..",
+            ".122221.",
+            "12....21",
+            "12....21",
+            "12....21",
+            "12....21",
+            ".1....1.",
+            "22....22");
+
+        if (tier > 1)
+        {
+            Part(c, l =>
+            {
+                foreach (int x in new[] { 2, 14, w - 17, w - 5 })
+                {
+                    l.Rect(x, bottom - 11, 3, 11, PaleWood.Mid).Rect(x, bottom - 11, 1, 11, PaleWood.Light);
+                }
+
+                l.Rect(2, bottom - 9, 15, 2, Wood.Light).Rect(2, bottom - 5, 15, 2, Wood.Mid);
+                l.Rect(w - 17, bottom - 9, 15, 2, Wood.Light).Rect(w - 17, bottom - 5, 15, 2, Wood.Mid);
+            });
+        }
+
+        HayBale(c, 4, bottom - 8, 13, 8);
+        if (tier > 1)
+        {
+            HayBale(c, 7, bottom - 14, 11, 7);
+        }
+
+        Wheel(c, w - 10, bottom - 6.5f, tier == 1 ? 6.5f : 8);
+    }
+
+    private static void Gear(Canvas c, float cx, float cy, float radius, Ramp metal)
+    {
+        Part(c, l =>
+        {
+            for (int tooth = 0; tooth < 8; tooth++)
+            {
+                float angle = tooth * MathF.PI / 4;
+                int tx = (int)MathF.Floor(cx + (MathF.Cos(angle) * radius));
+                int ty = (int)MathF.Floor(cy + (MathF.Sin(angle) * radius));
+                l.Rect(tx - 1, ty - 1, 2, 2, metal.Mid);
+            }
+
+            l.Ball(cx, cy, radius - 0.5f, radius - 0.5f, metal);
+            l.Ellipse(cx, cy, radius * 0.35f, radius * 0.35f, "3a2434");
+        });
+    }
+
+    // A great gear on the gable, a copper pipe with steam, a wind vane and a parts crate.
+    private static void WorkshopDetail(Canvas c, int tier)
+    {
+        int w = c.W;
+        int bottom = c.H - 1;
+        int center = w / 2;
+        Ramp copper = new("8c4430", "cc7848", "f4b074");
+        int gable = tier switch { 1 => 31, 2 => 35, _ => 22 };
+        Gear(c, center, gable + 0.5f, 6, Gold);
+        if (tier > 1)
+        {
+            Gear(c, center + 8, gable + 6, 4, Iron);
+        }
+
+        int pipe = tier switch { 1 => 52, 2 => 69, _ => 82 };
+        int eave = tier switch { 1 => 36, 2 => 38, _ => 28 };
+        Part(c, l =>
+        {
+            l.Rect(pipe, eave, 4, bottom - eave, copper.Mid).Rect(pipe, eave, 1, bottom - eave, copper.Light).Rect(pipe + 3, eave, 1, bottom - eave, copper.Dark);
+            l.Rect(pipe, eave, 8, 4, copper.Mid).Rect(pipe, eave, 8, 1, copper.Light);
+            l.Rect(pipe + 5, eave - 5, 3, 6, copper.Mid).Rect(pipe + 4, eave - 6, 5, 2, copper.Light);
+            for (int y = eave + 8; y < bottom - 3; y += 10)
+            {
+                l.Rect(pipe - 1, y, 6, 2, Iron.Mid).Rect(pipe - 1, y, 6, 1, Iron.Light);
+            }
+        });
+        c.Ellipse(pipe + 6, eave - 10, 3.5f, 3, Rgba.Hex("e0e0e8", 220)).Ellipse(pipe + 9, eave - 14, 3, 2.5f, Rgba.Hex("e8e8f0", 190)).Px(pipe + 5, eave - 11, "ffffff").Px(pipe + 8, eave - 15, "ffffff");
+
+        int vane = tier switch { 1 => 17, 2 => 21, _ => 30 };
+        int peak = tier switch { 1 => 6, 2 => 7, _ => 6 };
+        Part(c, l => l.Rect(vane, peak, 2, 9, Wood.Mid));
+        Part(c, l =>
+        {
+            l.Poly("ece4d0", (vane, peak), (vane - 5, peak - 5), (vane - 2, peak - 6), (vane + 1, peak - 1));
+            l.Poly("ece4d0", (vane + 2, peak), (vane + 7, peak + 4), (vane + 4, peak + 6), (vane + 1, peak + 2));
+            l.Poly("d86848", (vane + 1, peak), (vane + 5, peak - 6), (vane + 7, peak - 4), (vane + 2, peak + 1));
+            l.Poly("d86848", (vane, peak + 1), (vane - 5, peak + 4), (vane - 3, peak + 6), (vane + 1, peak + 2));
+            l.Rect(vane, peak, 2, 2, Iron.Dark);
+        });
+
+        Part(c, l =>
+        {
+            l.Box(5, bottom - 9, 14, 9, PaleWood);
+            l.Rect(5, bottom - 5, 14, 1, Wood.Dark).Rect(8, bottom - 9, 1, 9, Wood.Mid).Rect(15, bottom - 9, 1, 9, Wood.Mid);
+        });
+        Gear(c, 9, bottom - 11, 3.5f, Iron);
+        if (tier > 1)
+        {
+            Part(c, l => l.Line(13, bottom - 10, 17, bottom - 15, Iron.Light).Line(14, bottom - 10, 18, bottom - 15, Iron.Mid).Rect(16, bottom - 17, 4, 3, Iron.Light).Clear(17, bottom - 17));
+        }
+    }
+}
+
+static partial class Art
+{
+    // Teal plaid, a red neckerchief and a big buckle.
+    private static void RancherOutfit(Canvas c, Dictionary<char, Rgba> pal, int view, int top)
+    {
+        for (int y = 14 + top; y <= 17 + top; y++)
+        {
+            for (int x = 2; x < 14; x++)
+            {
+                Rgba at = c.Get(x, y);
+                if (at != pal['T'] && at != pal['U'] && at != pal['t'])
+                {
+                    continue;
+                }
+
+                if (x % 4 == 1 || (y - top) % 3 == 0)
+                {
+                    c.Px(x, y, x % 4 == 1 && (y - top) % 3 == 0 ? "1c3c50" : "2c5c70");
+                }
+                else if (x % 4 == 3 && (y - top) % 3 == 1)
+                {
+                    c.Px(x, y, "e8d8a0");
+                }
+            }
+        }
+
+        c.Rect(view == 1 ? 5 : 4, 18 + top, view == 1 ? 6 : 8, 1, "5c3428");
+        if (view == 0)
+        {
+            c.Rect(6, 13 + top, 4, 1, "d04438").Rect(7, 14 + top, 2, 1, "d04438").Px(8, 15 + top, "a02c34");
+            c.Rect(7, 18 + top, 2, 1, "fcd860");
+        }
+        else if (view == 1)
+        {
+            c.Rect(6, 13 + top, 3, 1, "d04438").Px(5, 14 + top, "d04438");
+        }
+        else
+        {
+            c.Rect(6, 13 + top, 4, 1, "d04438");
+        }
+    }
+
+    private static void RancherHead(Canvas c, Dictionary<char, Rgba> pal, int view, int top)
+    {
+        Dictionary<char, Rgba> braid = With(('H', pal['H']), ('h', pal['h']), ('d', pal['d']), ('x', "f05840"));
+
+        // Each braid is outlined on its own so it stays apart from the face and shirt.
+        if (view == 0)
+        {
+            Part(c, l => l.Stamp(0, 11 + top, braid,
+                "..Hh........hH..",
+                "...Hh......hH...",
+                "...dH......Hd...",
+                "...Hh......hH...",
+                "...xx......xx...",
+                "...Hd......dH..."), 0.6f);
+        }
+        else if (view == 1)
+        {
+            Part(c, l => l.Stamp(0, 11 + top, braid,
+                ".........Hh.....",
+                "..........Hh....",
+                "..........dH....",
+                "..........Hh....",
+                "..........xx....",
+                "..........Hd...."), 0.6f);
+        }
+        else
+        {
+            Part(c, l => l.Stamp(0, 11 + top, braid,
+                "....Hh....hH....",
+                "....dH....Hd....",
+                "...Hh......hH...",
+                "...dH......Hd...",
+                "...xx......xx...",
+                "...Hd......dH..."), 0.6f);
+        }
+
+        Dictionary<char, Rgba> straw = With(('Q', "f8e4a0"), ('q', "d8b468"), ('z', "a47c40"), ('l', "7c3c2c"));
+        c.Stamp(0, 1 + top, straw,
+            ".....QQ..qz.....",
+            "....QQQqqqqz....",
+            "....Qqqqqqqz....",
+            ".Q..llllllll..z.",
+            ".QQqqqqqqqqqqqz.",
+            "..zzzzzzzzzzzz..");
+    }
+
+    // A leather apron with a pocket full of tools.
+    private static void TinkerOutfit(Canvas c, int view, int top)
+    {
+        if (view == 0)
+        {
+            c.Rect(5, 15 + top, 6, 6, "8c5438").Rect(5, 15 + top, 6, 1, "b47448").Rect(10, 16 + top, 1, 5, "6c3c30");
+            c.Px(5, 14 + top, "6c3c30").Px(10, 14 + top, "6c3c30");
+            c.Rect(6, 18 + top, 4, 2, "6c3c30");
+            c.Px(6, 17 + top, "e0e4f0").Px(6, 16 + top, "e0e4f0").Px(7, 17 + top, "e04838").Px(9, 17 + top, "fcd040").Px(9, 16 + top, "a8acc0");
+        }
+        else if (view == 1)
+        {
+            c.Rect(5, 15 + top, 2, 6, "8c5438").Rect(5, 18 + top, 6, 1, "6c3c30").Rect(8, 18 + top, 2, 3, "a86c40").Px(8, 17 + top, "e0e4f0").Px(9, 16 + top, "e04838");
+        }
+        else
+        {
+            c.Line(5, 14 + top, 10, 17 + top, "8c5438").Line(10, 14 + top, 5, 17 + top, "8c5438").Rect(4, 18 + top, 8, 1, "6c3c30");
+            c.Rect(10, 19 + top, 2, 2, "a86c40").Px(10, 18 + top, "e0e4f0");
+        }
+    }
+
+    // Brass goggles pushed up into the hair, and a pink streak.
+    private static void TinkerHead(Canvas c, int view, int top)
+    {
+        Dictionary<char, Rgba> goggles = With(('y', "f0c040"), ('X', "c8f8ff"), ('x', "58c0e8"), ('k', "4c2c28"));
+        if (view == 0)
+        {
+            c.Px(9, 2 + top, "e8589c").Px(10, 3 + top, "e8589c").Px(11, 3 + top, "e8589c");
+            c.Stamp(0, 4 + top, goggles,
+                "....yy....yy....",
+                "..kyXxykkyXxyk..",
+                "....yy....yy....");
+        }
+        else if (view == 1)
+        {
+            c.Px(8, 2 + top, "e8589c").Px(9, 3 + top, "e8589c").Px(10, 3 + top, "e8589c");
+            c.Stamp(0, 4 + top, goggles,
+                "....yy..........",
+                "...yXxykkkkkkk..",
+                "....yy..........");
+        }
+        else
+        {
+            c.Px(8, 3 + top, "e8589c").Px(9, 3 + top, "e8589c");
+            c.Stamp(0, 5 + top, goggles, "..kkkkkkkkkkkk..");
+        }
+    }
+
+    private static void RancherShoulders(Canvas c, Ramp shirt)
+    {
+        for (int y = 37; y < 48; y++)
+        {
+            for (int x = 0; x < 48; x++)
+            {
+                Rgba at = c.Get(x, y);
+                if (at != shirt.Mid && at != shirt.Light && at != shirt.Dark)
+                {
+                    continue;
+                }
+
+                bool down = x % 7 < 2;
+                bool across = y % 6 < 2;
+                if (down || across)
+                {
+                    c.Px(x, y, down && across ? "1c3c50" : "2c5c70");
+                }
+                else if (x % 7 == 4 || y % 6 == 4)
+                {
+                    c.Px(x, y, "d8d0a0");
+                }
+            }
+        }
+
+        Part(c, l => l.Poly("d04438", (17, 35), (31, 35), (29, 39), (24, 45), (19, 39)).Poly("ec6c54", (17, 35), (22, 36), (23, 43), (19, 39)).Rect(22, 36, 4, 3, "a02c34"), 0.6f);
+    }
+
+    private static void TinkerShoulders(Canvas c)
+    {
+        Part(c, l =>
+        {
+            l.Poly("8c5438", (15, 40), (33, 40), (35, 48), (13, 48)).Rect(15, 40, 18, 1, "b47448");
+            l.Line(15, 40, 18, 36, "6c3c30").Line(16, 40, 19, 36, "6c3c30").Line(33, 40, 30, 36, "6c3c30").Line(32, 40, 29, 36, "6c3c30");
+            l.Rect(18, 44, 12, 4, "6c3c30");
+        }, 0.6f);
+        Part(c, l => l.Rect(20, 41, 2, 4, "c8ccd8").Rect(19, 39, 4, 2, "e8ecf8").Clear(20, 39), 0.6f);
+        Part(c, l => l.Rect(27, 40, 1, 5, "c8ccd8").Rect(26, 43, 3, 2, "e04838"), 0.6f);
+        c.Px(16, 42, "fcd860").Px(31, 42, "fcd860");
+    }
+
+    private static void RancherPortrait(Canvas c, Ramp hair)
+    {
+        foreach (int x in new[] { 12, 36 })
+        {
+            Part(c, l =>
+            {
+                foreach (int y in new[] { 28, 33, 38 })
+                {
+                    l.Ball(x, y, 3.5f, 3.5f, hair);
+                    l.Line(x - 2, y - 1, x + 1, y + 2, hair.Dark);
+                }
+
+                l.Rect(x - 3, 41, 6, 2, "e05040").Poly(hair.Mid, (x - 3, 43), (x + 3, 43), (x + 1, 47), (x - 1, 47));
+            }, 0.6f);
+        }
+
+        Part(c, l =>
+        {
+            l.Poly("d8b468", (2, 7), (8, 11), (16, 12), (32, 12), (40, 11), (46, 7), (45, 13), (37, 16), (11, 16), (3, 13));
+            l.Line(3, 8, 8, 12, "f8e4a0").Line(8, 12, 22, 13, "f8e4a0").Line(6, 14, 41, 14, "a47c40").Line(12, 15, 35, 15, "a47c40");
+        }, 0.65f);
+        Part(c, l =>
+        {
+            l.Poly("d8b468", (13, 11), (15, 3), (19, 1), (24, 4), (29, 1), (33, 3), (35, 11));
+            l.Poly("f8e4a0", (15, 4), (19, 2), (22, 4), (18, 5), (15, 10), (14, 10));
+            l.Line(24, 4, 24, 7, "a47c40");
+            l.Rect(13, 9, 23, 3, "7c3c2c").Rect(13, 9, 23, 1, "a85c40").Rect(22, 9, 4, 3, "e8c050");
+        }, 0.65f);
+        c.Px(16, 26, "9c5c40").Px(18, 27, "9c5c40").Px(30, 27, "9c5c40").Px(32, 26, "9c5c40");
+    }
+
+    private static void TinkerPortrait(Canvas c)
+    {
+        Part(c, l => l.Poly("e8589c", (25, 5), (31, 0), (29, 5), (36, 8), (39, 14), (33, 11), (28, 9)).Line(28, 6, 35, 10, "fc94c4"), 0.4f);
+        Part(c, l => l.Rect(10, 11, 29, 3, "5c3430").Rect(10, 11, 29, 1, "8c5440"), 0.6f);
+        foreach (float x in new[] { 17f, 31f })
+        {
+            Part(c, l =>
+            {
+                l.Ball(x, 12, 5.5f, 5, Gold);
+                l.Ellipse(x, 12, 3.5f, 3, "3c94c8").Ellipse(x - 0.5f, 11.5f, 2.5f, 2, "74d0f0");
+                l.Line((int)x - 2, 12, (int)x, 10, "e8fcff");
+            }, 0.65f);
+        }
+
+        Part(c, l => l.Ellipse(11, 29, 1.5f, 1.5f, "c8ccd8").Rect(36, 28, 2, 4, "c8ccd8"), 0.6f);
+        c.Px(30, 28, "6c5c68").Px(31, 28, "6c5c68").Px(31, 29, "6c5c68");
+    }
+}
+
+static partial class Art
+{
+    private static void NewProduce(Canvas c, string id, bool ripe, Ramp leaf)
+    {
+        switch (id)
+        {
+            case "radish":
+                Leaf(c, 7, 11, 3, 6, leaf);
+                Leaf(c, 9, 11, 13, 6, leaf);
+                Leaf(c, 7, 10, 6, 4, leaf);
+                Leaf(c, 9, 10, 10, 4, leaf);
+                if (ripe)
+                {
+                    Part(c, l => l.Ball(8, 12, 3.8f, 3, new Ramp("98245c", "e0407c", "ff8cac")).Rect(7, 14, 2, 1, "f8e8ec"), 0.6f);
+                }
+
+                break;
+            case "melon":
+                Leaf(c, 6, 11, 2, 5, leaf);
+                Leaf(c, 10, 10, 14, 5, leaf);
+                if (ripe)
+                {
+                    c.Line(8, 7, 8, 5, leaf.Dark).Px(9, 4, leaf.Light).Px(10, 4, leaf.Light);
+                    Part(c, l =>
+                    {
+                        l.Ball(8, 11, 6, 4.2f, new Ramp("6c9c3c", "b0d858", "e4f498"));
+                        foreach ((int x, int bow) in new[] { (5, -1), (8, 0), (11, 1) })
+                        {
+                            l.Line(x, 8, x + bow, 11, "347034").Line(x + bow, 11, x, 14, "347034");
+                        }
+                    }, 0.65f);
+                }
+                else
+                {
+                    Leaf(c, 8, 12, 7, 5, leaf);
+                    c.Ball(10, 12, 2.5f, 2, new Ramp("4c7c38", "88c048", "c8e878"));
+                    c.Px(5, 8, "fce468").Px(4, 8, "f0c030");
+                }
+
+                break;
+            case "pepper":
+                c.Line(8, 8, 8, 14, leaf.Dark);
+                c.Ball(8, 6.5f, 4.5f, 3.5f, leaf).Ball(5, 9, 3, 2.5f, leaf).Ball(11, 9, 3, 2.5f, leaf);
+                if (ripe)
+                {
+                    Ramp skin = new("3c8c24", "7cc434", "c8ec70");
+                    foreach ((int x, int y) in new[] { (3, 9), (10, 8), (6, 11) })
+                    {
+                        Part(c, l => l.Rect(x, y, 4, 3, skin.Mid).Rect(x, y, 1, 3, skin.Light).Rect(x + 3, y, 1, 3, skin.Dark).Px(x, y + 3, skin.Mid).Px(x + 1, y + 3, skin.Dark).Px(x + 3, y + 3, skin.Dark).Px(x + 1, y - 1, "7c5c2c"), 0.55f);
+                    }
+                }
+                else
+                {
+                    c.Px(5, 8, "fcfcf0").Px(10, 6, "fcfcf0").Px(11, 10, "fcfcf0");
+                }
+
+                break;
+            case "eggplant":
+                c.Line(8, 8, 8, 14, "6c4c70");
+                Leaf(c, 8, 9, 3, 4, leaf);
+                Leaf(c, 8, 9, 13, 4, leaf);
+                c.Ball(8, 6, 3.5f, 3, leaf);
+                if (ripe)
+                {
+                    Ramp skin = new("3c1c60", "6c34a0", "a870d0");
+                    foreach ((int x, int y) in new[] { (4, 7), (11, 6) })
+                    {
+                        Part(c, l => l.Ball(x, y + 5, 2.4f, 2.6f, skin).Rect(x - 1, y, 2, 4, skin.Mid).Rect(x - 1, y, 1, 4, skin.Light).Rect(x - 2, y - 1, 4, 1, "8cbc50").Rect(x - 1, y - 2, 2, 1, "8cbc50").Px(x - 1, y + 4, "d8b0f0"), 0.6f);
+                    }
+                }
+                else
+                {
+                    c.Px(8, 5, leaf.Light).Px(6, 6, leaf.Light);
+                    foreach ((int x, int y) in new[] { (5, 8), (11, 7), (8, 4) })
+                    {
+                        c.Stamp(x - 1, y - 1, With(('1', "c08cf0"), ('2', "fce060")), ".1.", "121", ".1.");
+                    }
+                }
+
+                break;
+            case "cranberry":
+                c.Ball(4.5f, 11.5f, 3.5f, 3, leaf).Ball(11.5f, 11.5f, 3.5f, 3, leaf).Ball(8, 9.5f, 4, 3.5f, leaf);
+                if (ripe)
+                {
+                    foreach ((int x, int y) in new[] { (2, 11), (5, 8), (6, 12), (9, 10), (12, 9), (11, 13), (8, 7) })
+                    {
+                        c.Rect(x, y, 2, 2, "c42440").Px(x, y, "ff7c88").Px(x + 1, y + 1, "801430");
+                    }
+                }
+                else
+                {
+                    c.Px(5, 10, "fcc8d8").Px(10, 9, "fcc8d8").Px(8, 12, "fcc8d8").Px(12, 11, "fcc8d8");
+                }
+
+                break;
+            case "grape":
+                c.Rect(7, 2, 2, 13, Wood.Mid).Rect(7, 2, 1, 13, Wood.Light).Rect(2, 4, 12, 1, Wood.Dark);
+                c.Ball(4.5f, 5, 3, 2.5f, leaf).Ball(11.5f, 5, 3, 2.5f, leaf).Ball(8, 3.5f, 3, 2.2f, leaf).Ball(8, 12.5f, 2.5f, 2, leaf);
+                if (ripe)
+                {
+                    Ramp skin = new("442060", "7c3ca8", "bc84e0");
+                    foreach (int x in new[] { 4, 12 })
+                    {
+                        Part(c, l => l.Ball(x - 1.2f, 8, 1.6f, 1.6f, skin).Ball(x + 1.2f, 8, 1.6f, 1.6f, skin).Ball(x, 10, 1.6f, 1.6f, skin).Ball(x - 0.8f, 11.8f, 1.2f, 1.2f, skin), 0.55f);
+                    }
+                }
+                else
+                {
+                    c.Px(4, 8, "b8d868").Px(4, 9, "90b448").Px(11, 8, "b8d868").Px(11, 9, "90b448");
+                }
+
+                break;
+            default:
+                Leaf(c, 7, 13, 1, 9, leaf);
+                Leaf(c, 9, 13, 15, 9, leaf);
+                c.Ball(4.5f, 11, 3.5f, 3, leaf).Ball(11.5f, 11, 3.5f, 3, leaf).Ball(8, 12.5f, 4, 2.5f, leaf);
+                if (ripe)
+                {
+                    Part(c, l => l.Ball(8, 9.5f, 4.5f, 4.2f, new Ramp("6498b8", "a8dce4", "f0ffff")).Line(6, 8, 8, 12, "6498b8").Line(11, 8, 9, 12, "6498b8"), 0.6f);
+                    c.Px(2, 4, "e8fcff").Px(13, 3, "e8fcff").Px(12, 4, "b8e8f8").Px(13, 5, "b8e8f8").Px(14, 4, "b8e8f8");
+                }
+                else
+                {
+                    Leaf(c, 8, 11, 8, 5, leaf);
+                }
+
+                break;
+        }
+    }
+
+    private static Canvas Coop()
+    {
+        Canvas c = New(64, 64);
+        Ramp boards = new("8c4430", "bc6840", "dc9458");
+        Ramp roof = new("5c4438", "8c6c4c", "b89868");
+        Part(c, l =>
+        {
+            l.Rect(6, 28, 52, 32, boards.Mid);
+            for (int x = 11; x < 56; x += 6)
+            {
+                l.Rect(x, 28, 1, 32, boards.Dark).Rect(x + 1, 28, 1, 32, boards.Light);
+            }
+
+            l.Rect(6, 28, 3, 32, "f0e8d4").Rect(55, 28, 3, 32, "c8bcb0").Rect(6, 57, 52, 3, Wood.Mid).Rect(6, 57, 52, 1, Wood.Light);
+        });
+        Roof(c, roof, (1, 33), (22, 12), (42, 12), (63, 33));
+        Part(c, l => l.Poly(boards.Mid, (18, 33), (32, 18), (46, 33)).Rect(22, 31, 20, 1, boards.Dark));
+        Part(c, l => l.Line(17, 33, 31, 18, "f0e8d4").Line(32, 18, 47, 33, "f0e8d4").Line(18, 33, 31, 19, "f0e8d4").Line(32, 19, 46, 33, "c8bcb0"), 0.6f);
+
+        // Nest window with straw.
+        Part(c, l => l.Ellipse(32, 27, 5, 5, "f0e8d4").Ellipse(32, 27, 3.5f, 3.5f, "3a2434").Rect(29, 29, 7, 2, "e4bc48").Px(30, 28, "fce484").Px(34, 28, "fce484"));
+
+        // Pop door and ramp.
+        Part(c, l => l.Rect(25, 44, 14, 16, "f0e8d4").Rect(27, 42, 10, 2, "f0e8d4").Rect(28, 45, 8, 15, "3a2434").Rect(29, 44, 6, 1, "3a2434"));
+        Part(c, l =>
+        {
+            l.Poly(PaleWood.Mid, (28, 56), (36, 56), (39, 64), (25, 64));
+            foreach (int y in new[] { 58, 61 })
+            {
+                l.Rect(26, y, 12, 1, PaleWood.Dark);
+            }
+        });
+        foreach (int x in new[] { 12, 44 })
+        {
+            Part(c, l => l.Box(x, 41, 9, 9, new Ramp("b8a890", "f0e8d4", "ffffff")).Rect(x + 2, 43, 5, 5, "4c3040").Rect(x + 4, 43, 1, 5, "f0e8d4").Rect(x + 2, 45, 5, 1, "f0e8d4"));
+        }
+
+        // A hen silhouette on a weather vane.
+        Part(c, l => l.Rect(31, 6, 2, 7, Iron.Mid).Ellipse(32, 5, 4, 2.5f, Gold.Mid).Rect(34, 1, 3, 3, Gold.Mid).Poly(Gold.Mid, (28, 5), (27, 1), (31, 4)).Px(37, 3, "e2862c").Px(35, 0, "cc463c"));
+        HayBale(c, 46, 54, 12, 8);
+        return c;
+    }
+
+    private static Canvas Barn()
+    {
+        Canvas c = New(80, 80);
+        Ramp red = new("7c2430", "b03c34", "d46448");
+        Ramp roof = new("4c4050", "706070", "a09098");
+        Rgba trim = "f4ecd8";
+        Part(c, l =>
+        {
+            l.Poly(red.Mid, (5, 38), (13, 20), (40, 8), (67, 20), (75, 38), (75, 78), (5, 78));
+            for (int x = 10; x < 74; x += 6)
+            {
+                for (int y = 8; y < 78; y++)
+                {
+                    if (l.Solid(x, y))
+                    {
+                        l.Px(x, y, red.Dark);
+                        l.Px(x + 1, y, red.Light);
+                    }
+                }
+            }
+        });
+
+        // Gambrel roof bands with a white edge.
+        Part(c, l => l.Poly(roof.Mid, (1, 38), (11, 17), (15, 20), (7, 39)).Line(2, 36, 11, 18, roof.Light));
+        Part(c, l => l.Poly(roof.Mid, (72, 39), (64, 20), (68, 17), (79, 38)).Line(69, 19, 77, 36, roof.Dark));
+        Part(c, l => l.Poly(roof.Mid, (11, 17), (40, 3), (40, 9), (15, 22)).Line(12, 17, 39, 4, roof.Light));
+        Part(c, l => l.Poly(roof.Mid, (40, 3), (68, 17), (65, 22), (40, 9)).Line(41, 4, 67, 17, roof.Light));
+        Part(c, l => l.Line(15, 22, 39, 10, trim).Line(40, 10, 64, 22, trim).Line(8, 39, 15, 22, trim).Line(65, 22, 72, 39, trim), 0.6f);
+        Part(c, l => l.Rect(5, 40, 70, 3, trim).Rect(5, 42, 70, 1, "c8bcb0").Rect(5, 40, 3, 38, trim).Rect(72, 40, 3, 38, "c8bcb0"));
+
+        // Hay loft.
+        Part(c, l =>
+        {
+            l.Rect(30, 21, 20, 17, trim).Rect(32, 23, 16, 14, "3a2434");
+            l.Ball(37, 35, 5, 3.5f, new Ramp("b4802c", "e4bc48", "fce484")).Ball(44, 36, 4.5f, 3, new Ramp("b4802c", "e4bc48", "fce484"));
+        });
+        Part(c, l => l.Rect(39, 14, 2, 7, Iron.Mid).Rect(37, 18, 6, 1, Iron.Dark));
+
+        // Twin doors with cross braces.
+        Part(c, l =>
+        {
+            l.Rect(22, 48, 36, 30, trim);
+            foreach (int x in new[] { 24, 41 })
+            {
+                l.Rect(x, 50, 15, 28, red.Mid).Rect(x, 63, 15, 2, trim);
+                l.Line(x, 50, x + 14, 62, trim).Line(x + 14, 50, x, 62, trim).Line(x, 65, x + 14, 77, trim).Line(x + 14, 65, x, 77, trim);
+            }
+
+            l.Rect(39, 50, 2, 28, "3a2434");
+            l.Rect(37, 62, 2, 3, Iron.Dark).Rect(41, 62, 2, 3, Iron.Dark);
+        });
+
+        foreach (int x in new[] { 10, 62 })
+        {
+            Part(c, l => l.Box(x, 52, 8, 9, new Ramp("b8a890", "f4ecd8", "ffffff")).Rect(x + 2, 54, 4, 5, "4c3040").Rect(x + 3, 54, 1, 5, trim));
+        }
+
+        Part(c, l => l.Rect(4, 77, 72, 3, Stone.Mid).Rect(4, 77, 72, 1, Stone.Light));
+        HayBale(c, 61, 70, 14, 9);
+        Part(c, l => l.Rect(7, 68, 11, 11, Wood.Mid).Rect(6, 70, 13, 7, Wood.Mid).Rect(6, 70, 13, 1, Iron.Mid).Rect(6, 76, 13, 1, Iron.Mid).Rect(8, 68, 2, 11, Wood.Light));
+        return c;
+    }
+
+    private static void Chicken(Canvas c, int f)
+    {
+        Ramp white = new("c4b4c0", "f4eee4", "ffffff");
+        Rgba leg = "e8962c";
+        int a = f;
+        c.Line(6, 12, 6 - a, 14, leg).Line(9, 12, 9 + a, 14, leg).Px(7 - a, 14, leg).Px(10 + a, 14, leg);
+        Part(c, l => l.Poly(white.Mid, (3, 10), (1, 4), (4, 6), (6, 8)).Ball(7, 9.5f, 5, 3.8f, white));
+        Part(c, l => l.Rect(10, 2 + a, 3, 2, "d83c38").Px(11, 1 + a, "d83c38").Ball(11, 6 + a, 2.8f, 3, white), 0.55f);
+        c.Rect(14, 6 + a, 2, 1, "f4ac30").Px(14, 7 + a, "c87820").Px(13, 8 + a, "d83c38");
+        c.Px(12, 5 + a, "2b1a2c");
+        c.Line(5, 9, 8, 11, white.Dark).Line(4, 9, 7, 9, white.Dark);
+        c.Outline();
+    }
+
+    private static void Duck(Canvas c, int f)
+    {
+        Ramp body = new("6c4434", "a07048", "cc9c68");
+        Ramp head = new("1c4c40", "2c8058", "5cbc78");
+        Rgba leg = "ee8428";
+        int a = f;
+        c.Line(6, 12, 6 - a, 14, leg).Line(9, 12, 9 + a, 14, leg).Rect(6 - a, 14, 2, 1, leg).Rect(9 + a, 14, 2, 1, leg);
+        Part(c, l => l.Poly(body.Dark, (3, 10), (1, 6), (6, 9)).Ball(7.5f, 10, 5.8f, 3.4f, body));
+        Part(c, l => l.Ball(11.5f, 5.5f + a, 2.8f, 2.8f, head).Rect(10, 8 + a, 3, 1, "f4eee4").Rect(10, 9 + a, 3, 2, body.Light), 0.55f);
+        c.Rect(13, 6 + a, 3, 2, "f4b030").Rect(13, 7 + a, 3, 1, "d08420");
+        c.Px(12, 4 + a, "100c18");
+        c.Line(4, 9, 8, 10, "e8dccc").Line(5, 11, 8, 11, body.Dark);
+        c.Outline();
+    }
+
+    private static void Cow(Canvas c, int f)
+    {
+        Ramp hide = new("bcacb4", "f2ece0", "ffffff");
+        Rgba patch = "4c3038";
+        int a = f;
+        foreach ((int x, int lean, Rgba tone) in new[] { (4, -a, hide.Dark), (13, -a, hide.Dark), (7, a, hide.Mid), (16, a, hide.Mid) })
+        {
+            c.Line(x, 12, x + lean, 18, tone).Line(x + 1, 12, x + 1 + lean, 18, tone).Rect(x + lean, 17, 2, 2, "5c3c34");
+        }
+
+        c.Line(2, 8, 1, 14 + a, hide.Dark).Rect(0, 14 + a, 2, 2, patch);
+        Part(c, l =>
+        {
+            l.Ball(10, 10.5f, 8.5f, 5, hide);
+            l.Ellipse(6, 8, 3.2f, 2.4f, patch).Ellipse(12.5f, 12, 3, 2.6f, patch).Px(9, 7, patch).Px(5, 11, patch);
+        });
+        Part(c, l => l.Ellipse(11, 15.5f, 2.8f, 1.8f, "f09ca8").Px(10, 17, "d87488").Px(12, 17, "d87488"), 0.55f);
+        Part(c, l =>
+        {
+            l.Ball(17.5f, 8 + a, 4, 4.2f, hide);
+            l.Ellipse(16, 6 + a, 2, 2.2f, patch);
+            l.Poly("a86c70", (13, 6 + a), (15, 5 + a), (15, 7 + a));
+            l.Rect(18, 9 + a, 5, 4, "f0a4a8").Rect(18, 9 + a, 5, 1, "fcc4c4").Px(21, 11 + a, "8c3c4c");
+        });
+        c.Px(17, 3 + a, "e8c888").Px(16, 2 + a, "fce4a8").Px(20, 3 + a, "e8c888").Px(21, 2 + a, "fce4a8");
+        c.Rect(19, 6 + a, 1, 2, "1c101c").Px(19, 6 + a, "ffffff").Px(19, 7 + a, "1c101c");
+        c.Outline();
+    }
+
+    private static void Sheep(Canvas c, int f)
+    {
+        Ramp wool = new("c0acac", "f0e6d4", "fffaec");
+        Ramp face = new("2c2030", "50404c", "74606c");
+        int a = f;
+        foreach ((int x, int lean) in new[] { (5, -a), (8, a), (13, -a), (16, a) })
+        {
+            c.Line(x, 13, x + lean, 18, face.Mid).Line(x + 1, 13, x + 1 + lean, 18, face.Dark).Rect(x + lean, 18, 2, 1, face.Dark);
+        }
+
+        Part(c, l =>
+        {
+            foreach ((float x, float y, float r) in new[] { (4f, 10f, 3.5f), (7f, 7f, 4f), (12f, 6.5f, 4f), (15f, 9f, 3.5f), (14f, 13f, 3.5f), (9f, 13f, 4f), (5f, 13f, 3f) })
+            {
+                l.Ball(x, y, r, r, wool);
+            }
+
+            l.Ellipse(10, 10, 6, 4, wool.Mid);
+            foreach ((int x, int y) in new[] { (6, 9), (10, 7), (9, 11), (13, 10), (6, 13), (12, 13) })
+            {
+                l.Line(x, y, x + 1, y + 1, wool.Dark).Px(x - 1, y, wool.Light);
+            }
+        });
+        Part(c, l =>
+        {
+            l.Ball(18.5f, 10 + a, 3.4f, 4, face);
+            l.Poly(face.Mid, (15, 7 + a), (13, 10 + a), (16, 10 + a));
+            l.Ball(17.5f, 6 + a, 2.6f, 2.2f, wool);
+        });
+        c.Px(19, 9 + a, "ffffff").Px(20, 9 + a, "100810").Px(21, 12 + a, "e89ca4");
+        c.Outline();
+    }
+
+    private static void Ranch()
+    {
+        Add("coop", Coop());
+        Add("barn", Barn());
+        Add("animal_chicken", Frames(16, 16, Chicken));
+        Add("animal_duck", Frames(16, 16, Duck));
+        Add("animal_cow", Frames(24, 20, Cow));
+        Add("animal_sheep", Frames(24, 20, Sheep));
+    }
+}
+
+static partial class Art
+{
+    private static Canvas Keg()
+    {
+        Canvas c = New(16, 32);
+        Part(c, l => l.Rect(2, 27, 3, 5, Wood.Dark).Rect(11, 27, 3, 5, Wood.Dark).Rect(3, 28, 10, 2, Wood.Mid));
+        Part(c, l =>
+        {
+            l.Rect(3, 11, 10, 17, Wood.Mid).Rect(2, 13, 12, 13, Wood.Mid).Rect(1, 16, 14, 7, Wood.Mid);
+            l.Rect(3, 13, 2, 13, Wood.Light).Rect(11, 13, 2, 13, Wood.Dark);
+            l.Line(6, 13, 6, 26, Wood.Dark).Line(9, 13, 9, 26, Wood.Dark);
+            foreach (int y in new[] { 14, 24 })
+            {
+                l.Rect(2, y, 12, 2, Iron.Mid).Rect(3, y, 3, 1, Iron.Light);
+            }
+
+            l.Ellipse(8, 11.5f, 5, 2, PaleWood.Mid).Ellipse(8, 11.5f, 3, 1, PaleWood.Dark);
+        });
+        Part(c, l => l.Rect(7, 20, 2, 2, Gold.Mid).Rect(7, 22, 3, 1, Gold.Mid).Rect(7, 18, 2, 2, Gold.Light));
+        c.Px(8, 24, "b0348c").Rect(7, 9, 2, 2, Wood.Dark);
+        return c;
+    }
+
+    private static Canvas PreservesJar()
+    {
+        Canvas c = New(16, 32);
+        Part(c, l => l.Rect(2, 26, 12, 3, PaleWood.Mid).Rect(2, 26, 12, 1, PaleWood.Light).Rect(3, 29, 2, 3, Wood.Dark).Rect(11, 29, 2, 3, Wood.Dark));
+        Part(c, l =>
+        {
+            Ramp glass = new("5c94b0", "a4d4e4", "e8fcff");
+            l.Rect(2, 14, 12, 12, glass.Mid).Rect(3, 12, 10, 2, glass.Mid);
+            l.Rect(3, 17, 10, 8, "c83458").Rect(3, 17, 10, 1, "ec6c80").Rect(11, 18, 2, 7, "8c2048");
+            l.Ellipse(6, 20, 1.5f, 1.5f, "e85470").Ellipse(9, 23, 1.5f, 1.5f, "e85470").Ellipse(10, 19.5f, 1, 1, "e85470");
+            l.Rect(3, 14, 1, 11, glass.Light).Rect(4, 14, 1, 3, glass.Light);
+        });
+        Part(c, l =>
+        {
+            l.Poly("e8d8b0", (3, 8), (13, 8), (15, 13), (13, 13), (12, 12), (10, 13), (8, 12), (6, 13), (4, 12), (3, 13), (1, 13));
+            l.Rect(3, 10, 10, 1, "a85c38").Rect(4, 8, 7, 1, "fff4d8");
+            foreach (int x in new[] { 4, 7, 10 })
+            {
+                l.Px(x, 9, "c8483c").Px(x + 1, 11, "c8483c");
+            }
+        });
+        return c;
+    }
+
+    private static Canvas CheesePress()
+    {
+        Canvas c = New(16, 32);
+        Part(c, l => l.Rect(1, 10, 3, 22, Wood.Mid).Rect(1, 10, 1, 22, Wood.Light).Rect(12, 10, 3, 22, Wood.Mid).Rect(14, 10, 1, 22, Wood.Dark));
+        Part(c, l => l.Box(1, 11, 14, 4, PaleWood));
+        Part(c, l => l.Rect(7, 6, 2, 14, Iron.Mid).Rect(7, 6, 1, 14, Iron.Light).Rect(3, 6, 10, 2, Iron.Mid).Rect(3, 6, 10, 1, Iron.Light).Rect(2, 5, 2, 4, Wood.Dark).Rect(12, 5, 2, 4, Wood.Dark));
+        for (int y = 15; y < 20; y += 2)
+        {
+            c.Px(6, y, Iron.Light).Px(9, y + 1, Iron.Dark);
+        }
+
+        Part(c, l => l.Box(4, 18, 8, 3, Iron));
+        Part(c, l => l.Rect(4, 21, 8, 5, "f4c840").Rect(4, 21, 8, 1, "fce878").Rect(4, 25, 8, 1, "c89028").Px(6, 23, "c89028").Px(9, 22, "c89028"));
+        Part(c, l => l.Box(2, 26, 12, 3, PaleWood));
+        return c;
+    }
+
+    private static Canvas MayoMaker()
+    {
+        Canvas c = New(16, 32);
+        Ramp enamel = new("3c6c88", "5c9cb0", "9cd4d8");
+        Part(c, l => l.Rect(3, 28, 2, 4, Iron.Dark).Rect(11, 28, 2, 4, Iron.Dark));
+        Part(c, l =>
+        {
+            l.Rect(2, 17, 12, 12, enamel.Mid).Rect(3, 16, 10, 1, enamel.Mid);
+            l.Rect(2, 17, 2, 12, enamel.Light).Rect(12, 17, 2, 12, enamel.Dark).Rect(2, 27, 12, 2, Iron.Mid);
+        });
+        Part(c, l => l.Ball(6, 10, 2.5f, 3, new Ramp("c8a890", "f8e8d0", "ffffff")), 0.55f);
+        Part(c, l => l.Ball(10, 10.5f, 2.5f, 3, new Ramp("ac7050", "e0ac7c", "fce4c4")), 0.55f);
+        Part(c, l => l.Poly(Iron.Mid, (1, 11), (15, 11), (11, 16), (5, 16)).Rect(1, 11, 14, 2, Iron.Light).Line(3, 13, 6, 15, Iron.Light));
+        c.Rect(6, 20, 4, 4, "f4f0e4").Rect(7, 21, 2, 2, "f8c838").Px(7, 25, Gold.Mid).Px(8, 25, Gold.Mid);
+        Part(c, l => l.Line(14, 20, 15, 18, Iron.Light).Rect(14, 16, 2, 2, "cc463c"));
+        return c;
+    }
+
+    private static Canvas Loom()
+    {
+        Canvas c = New(16, 32);
+        Part(c, l => l.Rect(1, 8, 2, 24, Wood.Mid).Rect(1, 8, 1, 24, Wood.Light).Rect(13, 8, 2, 24, Wood.Mid).Rect(14, 8, 1, 24, Wood.Dark));
+        for (int x = 4; x < 13; x += 2)
+        {
+            c.Rect(x, 11, 1, 15, "f0e8d8");
+            c.Rect(x + 1, 11, 1, 15, Rgba.Hex("a89890", 170));
+        }
+
+        c.Rect(3, 19, 10, 7, "5c8cc0").Rect(3, 20, 10, 1, "f4ecd8").Rect(3, 22, 10, 1, "d86450").Rect(3, 24, 10, 1, "f4ecd8").Rect(3, 19, 10, 1, "8cb8e0");
+        Part(c, l => l.Box(0, 8, 16, 3, PaleWood));
+        Part(c, l => l.Box(2, 16, 12, 2, Wood));
+        Part(c, l => l.Box(0, 26, 16, 3, PaleWood));
+        Part(c, l => l.Ellipse(8, 18.5f, 3.5f, 1.2f, "d86450"), 0.5f);
+        return c;
+    }
+
+    private static Canvas BeeHouse()
+    {
+        Canvas c = New(16, 32);
+        Ramp paint = new("c8a050", "f4dc88", "fff4c0");
+        Part(c, l => l.Rect(2, 28, 2, 4, Wood.Dark).Rect(12, 28, 2, 4, Wood.Dark).Rect(1, 28, 14, 2, Wood.Mid));
+        Part(c, l => l.Box(2, 21, 12, 7, paint));
+        Part(c, l => l.Box(2, 14, 12, 7, paint));
+        Part(c, l => l.Poly("b4503c", (0, 14), (3, 8), (13, 8), (16, 14)).Rect(3, 8, 10, 1, "e0785c").Rect(0, 13, 16, 1, "8c3438"));
+        c.Rect(5, 25, 6, 1, "3a2434").Rect(6, 17, 4, 2, "3a2434").Rect(4, 27, 8, 1, PaleWood.Light);
+        foreach ((int x, int y) in new[] { (3, 4), (11, 2), (12, 23) })
+        {
+            c.Px(x, y, "fcd030").Px(x + 1, y, "3a2434").Px(x + 2, y, "fcd030").Px(x, y - 1, "e8f8ff").Px(x + 1, y - 1, "e8f8ff");
+        }
+
+        return c;
+    }
+
+    private static void Machines()
+    {
+        Add("keg", Keg());
+        Add("preserves_jar", PreservesJar());
+        Add("cheese_press", CheesePress());
+        Add("mayo_maker", MayoMaker());
+        Add("loom", Loom());
+        Add("bee_house", BeeHouse());
+    }
+}
+
+static partial class Art
+{
+    // A compact, round-headed orchard tree; every kind shares the shape so fruit appears on the same tree.
+    private static Canvas OrchardTree(Action<Canvas, int, int>? fruit)
+    {
+        Random rng = Seeded("tree_fruit");
+        Ramp leaf = new("2c6434", "4c9438", "8cc844");
+        Canvas c = New(32, 48);
+        Trunk(c, 28);
+        Part(c, l => l.Poly(Bark.Mid, (13, 34), (6, 24), (9, 23), (16, 31)).Poly(Bark.Dark, (19, 34), (26, 24), (23, 23), (16, 31)));
+        Canvas crown = New(32, 48);
+        (float X, float Y, float R)[] blobs = [(16, 12, 9), (9, 17, 8), (23, 17, 8), (16, 20, 10), (10, 24, 7), (22, 24, 7)];
+        foreach ((float x, float y, float r) in blobs)
+        {
+            crown.Ellipse(x, y, r, r, leaf.Dark);
+        }
+
+        foreach ((float x, float y, float r) in blobs)
+        {
+            crown.Ellipse(x - 1, y - 1, r - 1.6f, r - 1.6f, leaf.Mid);
+        }
+
+        for (int j = 6; j < 31; j += 3)
+        {
+            for (int i = 3; i < 29; i += 4)
+            {
+                int x = i + rng.Next(3) + (j % 2 * 2);
+                int y = j + rng.Next(2);
+                if (!crown.Solid(x - 2, y) || !crown.Solid(x + 2, y + 2) || !crown.Solid(x, y - 2))
+                {
+                    continue;
+                }
+
+                Rgba tone = x + y < 33 + rng.Next(6) ? leaf.Light : leaf.Dark;
+                crown.Px(x, y, tone).Px(x + 1, y + 1, tone).Px(x - 1, y + 1, tone);
+            }
+        }
+
+        c.Blit(crown.Outline(0.6f), 0, 0);
+        if (fruit is not null)
+        {
+            foreach ((int x, int y) in new[] { (9, 12), (20, 10), (24, 20), (14, 18), (6, 21), (18, 25), (11, 26) })
+            {
+                fruit(c, x, y);
+            }
+        }
+
+        return c;
+    }
+
+    private static Action<Canvas, int, int> RoundFruit(Ramp skin, bool stem)
+        => (c, x, y) =>
+        {
+            Part(c, l => l.Ball(x + 0.5f, y + 0.5f, 2.3f, 2.3f, skin), 0.55f);
+            c.Px(x - 1, y - 1, skin.Light.Mix("ffffff", 0.5f));
+            if (stem)
+            {
+                c.Px(x, y - 3, "5a3428").Px(x + 1, y - 3, "8ccc50");
+            }
+        };
+
+    private static Canvas FruitSapling()
+    {
+        Canvas c = New(32, 48);
+        Ramp leaf = new("2c6434", "4c9438", "8cc844");
+        Part(c, l => l.Ellipse(16, 45, 9, 2.8f, "8c5c3c").Ellipse(15, 44.2f, 6, 1.6f, "a8744c"));
+        Part(c, l => l.Rect(20, 28, 2, 17, PaleWood.Mid).Rect(20, 28, 1, 17, PaleWood.Light));
+        Part(c, l => l.Rect(15, 27, 2, 18, Bark.Mid).Rect(15, 27, 1, 18, Bark.Light).Line(15, 36, 11, 32, Bark.Mid).Line(16, 33, 20, 30, Bark.Mid));
+        c.Rect(15, 35, 7, 1, "e8d8a8");
+        Part(c, l => l.Ball(16, 24, 5.5f, 5, leaf).Ball(11, 30, 3.8f, 3.2f, leaf).Ball(21, 28, 3.5f, 3, leaf).Ball(12.5f, 23, 3, 2.8f, leaf), 0.6f);
+        c.Px(14, 21, leaf.Light).Px(17, 25, leaf.Dark).Px(10, 29, leaf.Light).Px(21, 27, leaf.Light);
+        return c;
+    }
+
+    private static void Orchard()
+    {
+        Add("fruit_sapling", FruitSapling());
+        Add("tree_fruit", OrchardTree(null));
+        Add("tree_apple", OrchardTree(RoundFruit(new Ramp("98202c", "dc3834", "ff8058"), true)));
+        Add("tree_cherry", OrchardTree((c, x, y) =>
+        {
+            c.Line(x, y - 2, x - 2, y + 1, "6c3c28").Line(x, y - 2, x + 2, y + 1, "6c3c28").Px(x + 1, y - 2, "8ccc50");
+            Part(c, l => l.Rect(x - 3, y + 1, 2, 2, "d01c48").Rect(x + 1, y + 1, 2, 2, "d01c48"), 0.6f);
+            c.Px(x - 3, y + 1, "ff8ca0").Px(x + 1, y + 1, "ff8ca0");
+        }));
+        Add("tree_peach", OrchardTree((c, x, y) =>
+        {
+            Part(c, l => l.Ball(x + 0.5f, y + 0.5f, 2.6f, 2.5f, new Ramp("d85c68", "f8a078", "ffdca0")), 0.55f);
+            c.Line(x + 1, y - 1, x, y + 2, "e8707c").Px(x + 2, y - 2, "b4e060");
+        }));
+        Add("tree_orange", OrchardTree(RoundFruit(new Ramp("c05814", "f8941c", "ffcc48"), false)));
+    }
+}
+
+static partial class Art
+{
+    private static Canvas Palm()
+    {
+        Canvas c = New(32, 48);
+        Ramp trunk = new("7c5434", "b08450", "dcb474");
+        Part(c, l =>
+        {
+            for (int y = 15; y < 47; y++)
+            {
+                float t = (46 - y) / 31f;
+                int x = 12 + (int)MathF.Round(t * t * 6);
+                int width = y > 42 ? 6 : y > 30 ? 5 : 4;
+                int row = (46 - y) % 4;
+                l.Rect(x, y, width, 1, row == 0 ? trunk.Dark : row == 3 ? trunk.Light : trunk.Mid);
+                l.Px(x + width - 1, y, trunk.Dark);
+            }
+
+            l.Rect(10, 46, 10, 2, trunk.Dark);
+        });
+        Ramp frond = new("24603c", "38924a", "74c850");
+        foreach ((int mx, int my, int ex, int ey) in new[] { (13, 5, 4, 7), (27, 5, 30, 8), (9, 11, 2, 25), (29, 12, 30, 27), (21, 0, 12, 1), (7, 16, 5, 18) })
+        {
+            Part(c, l =>
+            {
+                for (int s = 0; s <= 24; s++)
+                {
+                    float t = s / 24f;
+                    int x = (int)(((1 - t) * (1 - t) * 20) + (2 * (1 - t) * t * mx) + (t * t * ex));
+                    int y = (int)(((1 - t) * (1 - t) * 14) + (2 * (1 - t) * t * my) + (t * t * ey));
+                    int blade = (int)(MathF.Sin(t * MathF.PI) * 3.5f) + 1;
+                    l.Rect(x, y, 2, 1, frond.Light);
+                    l.Rect(x, y + 1, 2, blade, s % 3 == 0 ? frond.Dark : frond.Mid);
+                }
+            }, 0.6f);
+        }
+
+        Ramp nut = new("4c2c20", "845030", "b87c48");
+        Part(c, l => l.Ball(17.5f, 17, 2.8f, 2.8f, nut));
+        Part(c, l => l.Ball(23, 17.5f, 2.8f, 2.8f, nut));
+        Part(c, l => l.Ball(20.5f, 19.5f, 2.8f, 2.8f, nut));
+        return c;
+    }
+
+    private static Canvas Driftwood()
+    {
+        Canvas c = New(16, 16);
+        Ramp bleached = new("7c6860", "ac9884", "dccab0");
+        c.Poly(bleached.Mid, (1, 13), (3, 10), (12, 6), (14, 8), (13, 10), (4, 15), (2, 15));
+        c.Line(5, 9, 3, 5, bleached.Mid).Line(4, 9, 2, 5, bleached.Light).Line(8, 8, 8, 4, bleached.Mid).Line(9, 7, 11, 2, bleached.Light);
+        c.Line(11, 10, 14, 13, bleached.Mid).Line(11, 11, 13, 13, bleached.Dark);
+        c.Line(3, 11, 12, 7, bleached.Light).Line(5, 13, 12, 9, bleached.Dark).Line(5, 11, 8, 10, bleached.Dark);
+        c.Ellipse(2.5f, 13.5f, 1.8f, 1.8f, "d8c4a4").Px(2, 13, "7c6050");
+        return c.Outline();
+    }
+
+    private static Canvas Boat()
+    {
+        Canvas c = New(32, 20);
+        Ramp paint = new("2c5c88", "4488b4", "7cc0d8");
+        Part(c, l =>
+        {
+            l.Poly(PaleWood.Mid, (1, 7), (7, 4), (25, 4), (31, 6), (28, 10), (4, 10));
+            l.Poly("5c3830", (4, 7), (8, 5), (24, 5), (28, 7), (26, 9), (6, 9));
+        });
+        Part(c, l =>
+        {
+            l.Poly(paint.Mid, (1, 8), (31, 7), (27, 15), (22, 18), (9, 18), (4, 15));
+            l.Line(1, 8, 30, 7, PaleWood.Light).Line(2, 9, 30, 8, "f4ecd8");
+            l.Line(5, 13, 28, 12, paint.Dark).Line(6, 14, 27, 13, paint.Light);
+            l.Poly("a84c3c", (7, 17), (24, 17), (22, 19), (9, 19));
+        });
+        Part(c, l => l.Rect(12, 5, 3, 4, PaleWood.Mid).Rect(12, 5, 3, 1, PaleWood.Light).Rect(20, 5, 3, 4, PaleWood.Mid).Rect(20, 5, 3, 1, PaleWood.Light));
+        Part(c, l => l.Line(9, 8, 24, 1, Wood.Light).Poly(Wood.Mid, (23, 2), (27, 0), (29, 1), (25, 3)));
+        return c;
+    }
+
+    private static Canvas Causeway()
+    {
+        Canvas c = New(48, 24);
+        Part(c, l => l.Ball(7, 17, 7, 6.5f, Stone).Ball(39, 17.5f, 8, 6, Stone));
+        Part(c, l =>
+        {
+            l.Poly(Wood.Mid, (9, 20), (30, 3), (35, 7), (14, 23));
+            l.Line(11, 20, 31, 4, Wood.Light).Line(14, 22, 34, 7, Wood.Dark);
+            l.Px(15, 18, "3a2434").Px(29, 7, "3a2434");
+        });
+        Part(c, l =>
+        {
+            l.Poly(PaleWood.Mid, (11, 4), (16, 2), (23, 11), (20, 13), (21, 15), (17, 14));
+            l.Line(12, 4, 20, 14, PaleWood.Light).Px(14, 5, "3a2434");
+        });
+        Part(c, l => l.Ball(23, 15, 8, 6.5f, new Ramp("6a5058", "98807a", "c4ac94")).Line(20, 12, 24, 17, "6a5058"));
+        Part(c, l =>
+        {
+            l.Poly(Wood.Mid, (2, 12), (20, 18), (19, 21), (17, 20), (1, 16));
+            l.Line(3, 13, 19, 18, Wood.Light).Px(5, 14, "3a2434");
+        });
+        Part(c, l =>
+        {
+            l.Poly(PaleWood.Dark, (27, 20), (44, 11), (46, 14), (43, 15), (44, 17), (30, 23));
+            l.Line(28, 20, 44, 12, PaleWood.Mid);
+        });
+        Part(c, l => l.Ball(33, 20, 4.5f, 3.5f, Stone));
+        Part(c, l => l.Ball(14, 21, 3.5f, 2.8f, Stone));
+        Part(c, l => l.Rect(40, 3, 3, 12, Wood.Mid).Rect(40, 3, 1, 12, Wood.Light).Rect(39, 5, 5, 1, "d8c090"));
+        return c;
+    }
+
+    private static Canvas Bunting()
+    {
+        Canvas c = New(48, 16);
+        string[] colors = ["d8443c", "f4c430", "4888c8", "5ca844", "9c5cc0", "ee7c34"];
+        int Sag(int x) => 1 + (int)MathF.Round(MathF.Sin(x / 47f * MathF.PI) * 4);
+        for (int i = 0; i < 6; i++)
+        {
+            int x = 2 + (i * 8);
+            Ramp cloth = Ramp.Of(colors[i]);
+            int y = Sag(x + 3) + 1;
+            Part(c, l => l.Poly(cloth.Mid, (x, y), (x + 6, y), (x + 3, y + 8)).Line(x, y, x + 2, y + 5, cloth.Light), 0.55f);
+        }
+
+        for (int x = 0; x < 48; x++)
+        {
+            c.Px(x, Sag(x), "6c4c38").Px(x, Sag(x) + 1, "c8ac7c");
+        }
+
+        return c;
+    }
+
+    private static Canvas LanternPost()
+    {
+        Canvas c = New(16, 32);
+        c.Ellipse(11, 12.5f, 6, 7, Rgba.Hex("fcd868", 60));
+        Part(c, l => l.Rect(3, 3, 2, 27, Wood.Mid).Rect(3, 3, 1, 27, Wood.Light).Rect(3, 3, 10, 2, Wood.Mid).Rect(3, 3, 10, 1, Wood.Light).Line(5, 8, 8, 5, Wood.Dark).Rect(1, 29, 6, 3, Stone.Mid).Rect(1, 29, 6, 1, Stone.Light));
+        c.Rect(11, 5, 1, 3, "3a2434");
+        Part(c, l =>
+        {
+            l.Ball(11.5f, 13, 4, 5, new Ramp("c8403c", "f07844", "fcc060"));
+            l.Line(11, 9, 11, 17, "fce488").Line(9, 10, 9, 16, "d85c3c").Line(13, 10, 13, 16, "d85c3c");
+            l.Rect(9, 7, 5, 2, Iron.Mid).Rect(9, 17, 5, 2, Iron.Mid);
+        }, 0.6f);
+        c.Rect(11, 19, 1, 3, "e8b434").Rect(10, 21, 3, 2, "cc463c");
+        return c;
+    }
+
+    private static Canvas BanquetTable()
+    {
+        Canvas c = New(48, 24);
+        Part(c, l => l.Rect(4, 17, 3, 7, Wood.Dark).Rect(41, 17, 3, 7, Wood.Dark));
+        Part(c, l =>
+        {
+            l.Box(1, 9, 46, 6, new Ramp("c8bcb8", "f4ecdc", "ffffff"));
+            l.Rect(1, 15, 46, 4, "e4dcd0");
+            for (int x = 3; x < 46; x += 6)
+            {
+                l.Rect(x, 15, 3, 4, "cc463c").Px(x + 1, 19, "cc463c");
+            }
+
+            l.Rect(1, 15, 46, 1, "b8aca8");
+        });
+
+        // Roast, pie, bread, fruit bowl, jug and candles.
+        Part(c, l => l.Ellipse(24, 11, 8, 2.5f, "c8c8d8").Ball(24, 8.5f, 5.5f, 3.8f, new Ramp("84401c", "bc6c28", "f0a448")).Rect(29, 6, 3, 2, "f4ecdc"));
+        Part(c, l => l.Ellipse(10, 11, 5, 2.2f, "a67a4e").Ellipse(10, 9.5f, 4.5f, 2, "e2862c").Line(7, 9, 12, 10, "f8c25c").Line(8, 11, 11, 8, "f8c25c"));
+        Part(c, l => l.Ball(36, 9, 2.2f, 2.2f, new Ramp("98202c", "dc3834", "ff8058")).Ball(40, 9, 2.2f, 2.2f, new Ramp("c05814", "f8941c", "ffcc48")).Ball(38, 7, 2.2f, 2.2f, new Ramp("447028", "70a838", "b0d860")).Poly(Wood.Mid, (33, 10), (44, 10), (42, 13), (35, 13)).Rect(33, 10, 11, 1, Wood.Light));
+        Part(c, l => l.Rect(15, 5, 4, 7, "4888b4").Rect(15, 5, 1, 7, "80bcd8").Rect(14, 5, 1, 1, "4888b4").Rect(19, 7, 1, 3, "4888b4"));
+        Part(c, l => l.Ball(4, 11, 2.8f, 1.8f, new Ramp("98602c", "cc9048", "f0c070")).Ball(45, 12, 1.8f, 1.5f, new Ramp("98602c", "cc9048", "f0c070")));
+        foreach (int x in new[] { 13, 32 })
+        {
+            Part(c, l => l.Rect(x, 6, 1, 5, "f4ecdc").Rect(x - 1, 11, 3, 1, Gold.Mid));
+            c.Px(x, 4, "fde060").Px(x, 5, "f89a30").Px(x, 3, "fffbd0");
+        }
+
+        return c;
+    }
+
+    private static Canvas DigSpot()
+    {
+        Canvas c = New(16, 16);
+        c.Ellipse(8, 11.5f, 6.5f, 3.5f, "8c5c3c").Ellipse(7.5f, 11, 4.5f, 2.2f, "6c4030");
+        c.Px(3, 10, "c89464").Px(4, 9, "c89464").Px(12, 10, "b47c50").Px(5, 13, "b47c50").Px(11, 13, "c89464");
+        c.Outline(0.6f);
+        Part(c, l =>
+        {
+            Rgba worm = "e8869c";
+            l.Rect(7, 8, 2, 4, worm).Rect(8, 6, 2, 3, worm).Rect(9, 4, 2, 3, worm).Rect(10, 3, 3, 2, worm);
+            l.Px(7, 9, "f8c2ca").Px(8, 7, "f8c2ca").Px(9, 5, "f8c2ca").Px(8, 10, "b8546c").Px(9, 8, "b8546c");
+        }, 0.65f);
+        c.Px(12, 3, "2b1a2c");
+        c.Px(1, 7, "c89464").Px(14, 8, "c89464").Px(2, 4, "e8d49c").Px(14, 13, "a8744c");
+        return c;
+    }
+
+    // Pale granules and a little green, spread over tilled soil.
+    private static Canvas Fertilizer()
+    {
+        Random rng = Seeded("fertilizer");
+        Canvas c = New(16, 16);
+        Scatter(rng, 4, (x, y) =>
+        {
+            Rgba color = rng.Next(3) switch { 0 => "f4ecd0", 1 => "b8e070", _ => "e8d49c" };
+            c.Wrap(x, y, color);
+            c.Wrap(x, y + 1, Rgba.Hex("3b2149", 110));
+        });
+        return c;
+    }
+
+    private static void Scenery()
+    {
+        Add("tree_palm", Palm());
+        Add("driftwood", Driftwood());
+        Add("boat", Boat());
+        Add("obstacle_causeway", Causeway());
+        Add("bunting", Bunting());
+        Add("lantern_post", LanternPost());
+        Add("banquet_table", BanquetTable());
+        Add("dig_spot", DigSpot());
+        Add("fertilizer", Fertilizer());
+    }
+}
+
+static partial class Art
+{
+    private static void Spider(Canvas c, int f)
+    {
+        Ramp shell = new("2c1c40", "4c3868", "806498");
+        foreach (int s in new[] { -1, 1 })
+        {
+            int X(int d) => s < 0 ? 7 - d : 8 + d;
+            for (int i = 0; i < 3; i++)
+            {
+                int lift = (i + f + (s < 0 ? 0 : 1)) % 2;
+                int y = 6 + (i * 3);
+                c.Line(X(2), y + 2, X(5), y - 1 - lift, "2c1830").Line(X(5), y - 1 - lift, X(7), y + 2 - lift, "2c1830");
+            }
+        }
+
+        Part(c, l => l.Ball(8, 6.5f + f, 3.8f, 3.6f, shell));
+        Part(c, l => l.Ball(8, 11 + f, 3.2f, 2.8f, shell));
+        c.Px(7, 4 + f, "e84858").Px(8, 5 + f, "e84858").Px(7, 6 + f, "e84858");
+        c.Rect(6, 10 + f, 1, 2, "ff6850").Rect(9, 10 + f, 1, 2, "ff6850").Px(7, 13 + f, "f4ecdc").Px(8, 13 + f, "f4ecdc");
+    }
+
+    private static void Sporeling(Canvas c, int f)
+    {
+        Ramp stem = new("bc9880", "ead4b0", "fff0d4");
+        Ramp cap = new("5c2468", "94409c", "c874c8");
+        if (f == 0)
+        {
+            c.Rect(4, 13, 3, 2, stem.Dark).Rect(9, 13, 3, 2, stem.Dark);
+        }
+        else
+        {
+            c.Rect(3, 12, 3, 2, stem.Dark).Rect(10, 13, 3, 2, stem.Dark);
+        }
+
+        Part(c, l => l.Ball(8, 10.5f + f, 3.8f, 3.2f, stem));
+        Part(c, l =>
+        {
+            l.Ball(8, 6 + f, 7, 5, cap);
+            for (int y = 8 + f; y < 13 + f; y++)
+            {
+                for (int x = 0; x < 16; x++)
+                {
+                    l.Clear(x, y);
+                }
+            }
+
+            l.Rect(2, 7 + f, 12, 1, "e8b8d8");
+            l.Rect(4, 3 + f, 2, 2, "f4e8a0").Rect(10, 4 + f, 2, 2, "f4e8a0").Px(8, 2 + f, "f4e8a0").Px(7, 6 + f, "f4e8a0");
+        });
+        c.Outline();
+        c.Rect(6, 9 + f, 1, 2, "2b1a2c").Rect(9, 9 + f, 1, 2, "2b1a2c").Px(7, 12 + f, "8c4c54").Px(8, 12 + f, "8c4c54");
+        c.Px(1, 11 - f, "c8f078").Px(15, 9 + f, "c8f078").Px(14, 2 + (f * 2), "c8f078");
+    }
+
+    private static void Ghost(Canvas c, int f)
+    {
+        Ramp veil = new(Rgba.Hex("8ca0c8", 225), Rgba.Hex("c8dcf0", 225), Rgba.Hex("f4fcff", 235));
+        int bob = f;
+        c.Ball(8, 9 + bob, 6, 6.5f, veil);
+        c.Rect(2, 9 + bob, 12, 9, veil.Mid).Rect(2, 9 + bob, 2, 9, veil.Light).Rect(12, 9 + bob, 2, 9, veil.Dark);
+        for (int x = 2; x < 14; x++)
+        {
+            int drop = ((x + (f * 2)) % 4) is 0 or 1 ? 3 : 1;
+            c.Rect(x, 18 + bob, 1, drop, x > 10 ? veil.Dark : veil.Mid);
+        }
+
+        c.Rect(1, 12 + bob - f, 2, 3, veil.Mid).Rect(13, 12 + bob - f, 2, 3, veil.Dark);
+        c.Outline(0.55f);
+        c.Rect(5, 8 + bob, 2, 3, "24204c").Rect(9, 8 + bob, 2, 3, "24204c").Px(5, 8 + bob, "80e8ff").Px(9, 8 + bob, "80e8ff");
+        c.Rect(7, 13 + bob, 2, 2, "3c3464");
+    }
+
+    // A pincer with a notch cut from its top.
+    private static void CrabClaw(Canvas c, Ramp shell, int notch, float x, int lift)
+        => Part(c, l =>
+        {
+            l.Ball(x, 5 + lift, 2.5f, 2.5f, shell);
+            for (int y = 2; y <= 4; y++)
+            {
+                l.Clear(notch, y + lift);
+            }
+        });
+
+    private static void Crab(Canvas c, int f)
+    {
+        Ramp shell = new("a02c24", "e0542c", "ff9854");
+        int left = f == 0 ? 0 : 2;
+        int right = 2 - left;
+        foreach (int s in new[] { -1, 1 })
+        {
+            int X(int d) => s < 0 ? 7 - d : 8 + d;
+            c.Line(X(3), 12, X(6), 13 - f, shell.Dark).Line(X(6), 13 - f, X(6), 15 - f, shell.Dark);
+            c.Line(X(2), 13, X(4), 14, shell.Dark).Px(X(3 + f), 15, shell.Dark);
+        }
+
+        c.Line(2, 7 + left, 4, 11, shell.Dark).Line(13, 7 + right, 11, 11, shell.Dark);
+        c.Rect(6, 7, 1, 3, shell.Mid).Rect(9, 7, 1, 3, shell.Mid);
+        Part(c, l => l.Ball(8, 11.5f, 4.8f, 3, shell));
+        CrabClaw(c, shell, 2, 2.8f, left);
+        CrabClaw(c, shell, 13, 13.2f, right);
+        Part(c, l => l.Rect(5, 5, 2, 2, "fff8e8").Rect(9, 5, 2, 2, "fff8e8"), 0.6f);
+        c.Px(6, 6, "201018").Px(9, 6, "201018").Line(7, 12, 8, 12, "7c1c20").Px(5, 10, "ffc080");
+    }
+}
+static partial class Art
+{
+    // Palette with a three tone ramp of one color on the keys 1 (light), 2 (mid) and 3 (dark).
+    private static Dictionary<char, Rgba> Tinted(string color)
+    {
+        Ramp r = Ramp.Of(color);
+        return With(('1', r.Light), ('2', r.Mid), ('3', r.Dark));
+    }
+
+    // An icon built from shapes rather than string art.
+    private static void Drawn(string name, Action<Canvas> draw)
+    {
+        Canvas c = New(16, 16);
+        draw(c);
+        Add($"item_{name}", c.Outline());
+    }
+
+    private static void Harvest()
+    {
+        Item("radish",
+            "......G..G....",
+            "..GG..Gg.Gg...",
+            "..gGg.gggg....",
+            "...ggfggf.....",
+            ".....jfj......",
+            "...JJjjjjj....",
+            "..JJjjjjjqq...",
+            "..Jjjjjjjqq...",
+            "..jjjjjjjqq...",
+            "...jjjjjqq....",
+            "....eeeeq.....",
+            ".....eec......",
+            "......c.......",
+            ".......c......");
+        Item("melon",
+            "..............",
+            ".......ff.....",
+            "......f.......",
+            "....GGGgGG....",
+            "..GGgGGgGGgg..",
+            ".GGfGGfGGfGgg.",
+            ".GfGGfGGGfGgg.",
+            ".GfGGfGGGfGgg.",
+            ".GfGGfGGGfggf.",
+            ".gGfGgfGgfggf.",
+            "..ggfggfgfgf..",
+            "....ggggggf...",
+            "..............",
+            "..............");
+        Item("pepper",
+            "..............",
+            "........ll....",
+            ".......ll.....",
+            ".......f......",
+            "...GGGgfffggg.",
+            "..GEGggfgggfg.",
+            "..GGggfgggfgf.",
+            "..Gggfgggfgf..",
+            "..ggggfgggfgf.",
+            "..ggggfgggfff.",
+            "..fgggfgggfff.",
+            "...fgfffgfff..",
+            "....ff..fff...",
+            "..............");
+        Item("eggplant",
+            ".........ff...",
+            "........ff....",
+            "......ggGg....",
+            ".....gGGGgg...",
+            ".....hhgfgg...",
+            "....hHHhhih...",
+            "...hHHhhhii...",
+            "..hHHhhhhii...",
+            ".hHEhhhhiii...",
+            ".hHhhhhiii....",
+            ".hhhhhiii.....",
+            "..hhiiii......",
+            "....ii........",
+            "..............");
+        Item("cranberry",
+            "..............",
+            "......g..G....",
+            ".....gGggGg...",
+            "....g..g......",
+            "...RRr.g.RRr..",
+            "..RErrqgRErrq.",
+            "..Rrrrq.Rrrrq.",
+            "..rrrqqRRrqqq.",
+            "...qqqRErrq...",
+            "..RRr.Rrrrq...",
+            ".RErrqrrrqq...",
+            ".rrrqq.qqq....",
+            "..qqq.........",
+            "..............");
+        Item("grape",
+            ".......v......",
+            "...GG.v.......",
+            "..GGGgvg......",
+            "...ggHhgHh....",
+            "...HhhhiHhhi..",
+            "..HEhhiHEhhi..",
+            "..hhiiHhhiii..",
+            "...HhiHEhhi...",
+            "..HEhhhhiii...",
+            "..hhiiHhi.....",
+            "...iiHEhhi....",
+            ".....hhii.....",
+            "......ii......",
+            "..............");
+        Item("frost_cabbage",
+            "..E.........E.",
+            "..............",
+            ".....XXXXx....",
+            "...XXEEXXxxx..",
+            "..XEEXxxXxxxx.",
+            ".xXEXxXXxxXxx.",
+            ".XxXxXEEXxxXx.",
+            ".XXxxXEXXxxxb.",
+            ".xXXxxXXxxxxb.",
+            ".BxXXxxxxxbbb.",
+            "..BBxXxxbbbb..",
+            "...bBBbbbbb...",
+            ".....bbbb.....",
+            "..............");
+
+        Item("apple",
+            "..............",
+            ".......v......",
+            "......v.GG....",
+            "......vGGg....",
+            "...RRrvrrrr...",
+            "..RERrrrrrrrq.",
+            ".RERrrrrrrrrq.",
+            ".RRrrrrrrrrrq.",
+            ".Rrrrrrrrrrqq.",
+            ".rrrrrrrrrrqq.",
+            "..rrrrrrrrqq..",
+            "..qrrrqqrqqq..",
+            "...qqq..qqq...",
+            "..............");
+        Item("cherry",
+            "..............",
+            ".........GGg..",
+            ".......fgGg...",
+            "......v.v.....",
+            ".....v...v....",
+            "....v.....v...",
+            "...v.......v..",
+            ".RRrr....RRrr.",
+            "RERrrq..RERrrq",
+            "RRrrrq..RRrrrq",
+            "rrrrqq..rrrrqq",
+            ".qqqq....qqqq.",
+            "..............",
+            "..............");
+        Item("peach",
+            "..............",
+            "........GG....",
+            ".......vGGg...",
+            "......v.gg....",
+            "...OOOvooJJ...",
+            "..OAOOjooJJj..",
+            ".OAAOOjoooJjj.",
+            ".OAOOojooJJjj.",
+            ".OOOooJoJJjjj.",
+            ".OOoooJJJJjjq.",
+            "..ooojJJjjjq..",
+            "...jjjjjjqq...",
+            ".....qq.qq....",
+            "..............");
+        Item("orange",
+            "..............",
+            "........GGG...",
+            "......vGGgg...",
+            "......v.......",
+            "...OOOgfooo...",
+            "..OAOOOooooo..",
+            ".OAOOOooooopp.",
+            ".OOOooopooopp.",
+            ".OOooooooooop.",
+            ".Ooopooooppop.",
+            "..oooooopopp..",
+            "...ooopoppp...",
+            ".....ppppp....",
+            "..............");
+
+        foreach ((string fruit, string color) in new[] { ("apple", "dc3834"), ("cherry", "d01c48"), ("peach", "f89878"), ("orange", "f8941c") })
+        {
+            Item($"{fruit}_sapling", Tinted(color),
+                "......GG......",
+                "...GG.GGg.GG..",
+                "..GGGggg.GGg..",
+                "...ggg.vgggf..",
+                "......GvGff...",
+                ".....GGv......",
+                ".......v..11..",
+                ".......v.1223.",
+                ".......v.2233.",
+                "...zAAAvAA33..",
+                "...AaaaaaaaA..",
+                "...zaarraazz..",
+                "....zaaaazz...",
+                ".....zzzz.....");
+        }
+
+        Item("fertilizer",
+            "..............",
+            "....zAAAz.....",
+            ".....zrz......",
+            "....AAaaa.....",
+            "...AAaaaaaz...",
+            "..AAaaaaaaaz..",
+            "..AaaGGaaaaz..",
+            "..Aaa.gGgaaz..",
+            "..AaaagfaaazE.",
+            "..AaaavaaaazA.",
+            "..aaaaaaaazzE.",
+            "..zzzzzzzzz.EA",
+            "..........EAEE",
+            "..............");
+    }
+
+    private static void AnimalGoods()
+    {
+        string[] egg =
+        [
+            "..............",
+            "..............",
+            "......11......",
+            ".....1EE2.....",
+            "....1EE222....",
+            "....1E2222....",
+            "...11222222...",
+            "...12222223...",
+            "...12222223...",
+            "...22222233...",
+            "....222233....",
+            ".....3333.....",
+            "..............",
+            "..............",
+        ];
+        string[] largeEgg =
+        [
+            "..............",
+            ".....111......",
+            "....1EE22..Y..",
+            "...1EE2222YYY.",
+            "..11E22222.Y..",
+            "..1E2222222...",
+            ".112222222223.",
+            ".122222222223.",
+            ".122222222233.",
+            ".222222222233.",
+            "..2222222333..",
+            "...22223333...",
+            ".....3333.....",
+            "..............",
+        ];
+        Dictionary<char, Rgba> brown = With(('1', "fce4c4"), ('2', "e0ac7c"), ('3', "ac7050"));
+        Item("egg", brown, egg);
+        Item("large_egg", brown, largeEgg);
+        Item("duck_egg", With(('1', "e4fcf0"), ('2', "a8d8c8"), ('3', "6c98a0")), egg);
+
+        Item("milk",
+            "..............",
+            ".....bbbb.....",
+            ".....BBBd.....",
+            "......EE......",
+            "......Ee......",
+            ".....EEee.....",
+            "....EEEeec....",
+            "....EEEeec....",
+            "....EBBBBc....",
+            "....BEEBBd....",
+            "....EEEeec....",
+            "....EEEeec....",
+            ".....cccc.....",
+            "..............");
+        Item("large_milk",
+            "..............",
+            "....rrrr......",
+            "....RRRq...Y..",
+            ".....EE...YYY.",
+            "....EEee...Y..",
+            "...EEEeecSS...",
+            "..EEEEeeec.s..",
+            "..EEEEeeec..s.",
+            "..ErrrrrrrSSs.",
+            "..RrEErrrq.s..",
+            "..ErrrrrrqSs..",
+            "..EEEEeeec....",
+            "...cccccc.....",
+            "..............");
+        Drawn("wool", c =>
+        {
+            Ramp wool = new("c0acac", "f0e6d4", "fffaec");
+            foreach ((float x, float y, float r) in new[] { (5f, 8f, 3.5f), (8.5f, 5.5f, 3.5f), (11.5f, 8f, 3.2f), (10f, 11f, 3.5f), (6f, 11f, 3.5f) })
+            {
+                c.Ball(x, y, r, r, wool);
+            }
+
+            c.Ellipse(8, 9, 3.5f, 3, wool.Mid);
+            c.Line(6, 8, 8, 9, wool.Dark).Line(9, 7, 10, 9, wool.Dark).Line(7, 11, 9, 11, wool.Dark).Px(7, 6, wool.Light);
+        });
+        Item("hay",
+            "..............",
+            "..Y....y...Y..",
+            "...Yy..Yy.Yy..",
+            "....yy.yyyy...",
+            "...Yyyyyyuu...",
+            "..YyYyyYyyuu..",
+            ".YyyyYyyyyuuu.",
+            ".rrrrrrrrrrqq.",
+            ".YyYyyyYyyuuu.",
+            ".yyyYyYyyyuuu.",
+            "..yyyyyyuuuu..",
+            "..u.uu.uu.u...",
+            "..............",
+            "..............");
+    }
+
+    private static void Artisan()
+    {
+        // The world sprites are twice the height of an icon, so each machine gets its own small drawing.
+        foreach (string name in new[] { "keg", "preserves_jar", "cheese_press", "mayo_maker", "loom", "bee_house" })
+        {
+            Add($"item_{name}", MachineIcon(name));
+        }
+
+        Item("ale",
+            "..............",
+            "...EEE.EE.....",
+            "..EEEEEEEE....",
+            "..EEEeEEEee...",
+            "..wOOOOOOwwv..",
+            "..wOYOOOOw.wv.",
+            "..SSSSSSSS..v.",
+            "..wOYOOOow..v.",
+            "..wOYOOOowwv..",
+            "..SSSSSSSSv...",
+            "..wOOOooow....",
+            "..vvvvvvvv....",
+            "..............",
+            "..............");
+        Item("cheese",
+            "..............",
+            "..............",
+            ".........YY...",
+            ".......YYYyy..",
+            ".....YYYYyyyy.",
+            "...YYYYuYyyyy.",
+            ".YYYYYYYYyyyy.",
+            ".yyyyyyyyyuuu.",
+            ".yyuuyyyyyuuu.",
+            ".yyuuyyyuyuuu.",
+            ".yyyyyyyyyuu..",
+            ".uuuuuuuuuu...",
+            "..............",
+            "..............");
+
+        string[] mayo =
+        [
+            "..............",
+            "....222222....",
+            "....233333....",
+            "...cEEEEEEc...",
+            "..EEEeeeeeec..",
+            "..E11111111c..",
+            "..E11EEE111c..",
+            "..E1EE22E11c..",
+            "..E11EEE111c..",
+            "..E11111111c..",
+            "..EEeeeeeeec..",
+            "..EEeeeeeecc..",
+            "...cccccccc...",
+            "..............",
+        ];
+        Item("mayonnaise", With(('1', "f8c838"), ('2', "dc7830"), ('3', "a85024")), mayo);
+        Item("duck_mayonnaise", With(('1', "58b8a8"), ('2', "2c8078"), ('3', "1c5058"), ('e', "e4f4c8")), mayo);
+
+        Item("cloth",
+            "..............",
+            "..............",
+            "...EEEEEEEEE..",
+            "..EeeEEEEEEEc.",
+            ".EecceBBBBBBb.",
+            ".ecEEceeeeeec.",
+            ".ecEcceBBBBBb.",
+            ".eceeceeeeeec.",
+            "..eccEeeeeecc.",
+            "...cccccccccc.",
+            "......EEEEEec.",
+            "......BBBBBbd.",
+            "......eeeeecc.",
+            "......c.c.c.c.");
+        Item("honey",
+            "..........wv..",
+            ".........wv...",
+            "....WWWWwv....",
+            "....wwwwvv....",
+            "...cEOOOOEc...",
+            "..eOOOOOOOoc..",
+            "..eOEOOOOooc..",
+            "..eOEAAAAooc..",
+            "..eOOAuyAooc..",
+            "..eOOAAAAooc..",
+            "..eOooooooopc.",
+            "...cooooppc...",
+            "....cccccc....",
+            "..............");
+
+        string[] wine =
+        [
+            "......LL......",
+            "......Wv......",
+            "......ee......",
+            "......es......",
+            ".....1223.....",
+            "....122223....",
+            "...12E22223...",
+            "...1AAAAAA3...",
+            "...1A1221A3...",
+            "...1A2332A3...",
+            "...1AAAAAA3...",
+            "...12222233...",
+            "....333333....",
+            "..............",
+        ];
+        string[] jam =
+        [
+            "..............",
+            "....AAAAAA....",
+            "...ArArArAa...",
+            "..AAAAAAAAaa..",
+            "..z.vvvvvv.z..",
+            "...c222222c...",
+            "..e12222223c..",
+            "..e1E111122c..",
+            "..eAAAAAAAAc..",
+            "..eAA1221AAc..",
+            "..eAAAAAAAAc..",
+            "..e22222333c..",
+            "...cccccccc...",
+            "..............",
+        ];
+        foreach ((string fruit, string color) in new[]
+        {
+            ("apple", "e09c2c"), ("cherry", "a81438"), ("peach", "f8906c"), ("orange", "f87c14"), ("strawberry", "f04470"),
+            ("blueberry", "4c64cc"), ("cranberry", "d42c2c"), ("grape", "8038a8"), ("melon", "8cc840"), ("blackberry", "4c2860"),
+        })
+        {
+            Item($"wine_{fruit}", Tinted(color), wine);
+            Item($"jam_{fruit}", Tinted(color), jam);
+        }
+
+        string[] juice =
+        [
+            "..........rE..",
+            ".........rE...",
+            "........rE....",
+            "..eEEEErEEEc..",
+            "..e...rE...c..",
+            "..e11111111c..",
+            "..e1E222223c..",
+            "..e1E222223c..",
+            "...e222223c...",
+            "...e122233c...",
+            "...e222333c...",
+            "....e3333c....",
+            "....cccccc....",
+            "..............",
+        ];
+        string[] pickles =
+        [
+            "..............",
+            "...SSSSSSSS...",
+            "...ssssssst...",
+            "..eEEEEEEEEc..",
+            "..eXXXXXXXXc..",
+            "..eX11XX12Xc..",
+            "..eE123X223c..",
+            "..eX233X233c..",
+            "..eXXX11XXXc..",
+            "..eE1X123X1c..",
+            "..eX23X233Xc..",
+            "..eXXXXXXXXc..",
+            "...cccccccc...",
+            "..............",
+        ];
+        foreach ((string crop, string color) in new[]
+        {
+            ("parsnip", "e8d090"), ("potato", "c08850"), ("cauliflower", "f4f0dc"), ("tomato", "e4402c"), ("corn", "f8cc20"), ("pumpkin", "ec7c1c"),
+            ("radish", "e8488c"), ("pepper", "68b428"), ("eggplant", "7c3c9c"), ("frost_cabbage", "98dcc8"), ("winterroot", "6898e0"),
+        })
+        {
+            Dictionary<char, Rgba> tint = Tinted(color);
+            Item($"juice_{crop}", tint, juice);
+
+            // The brine takes a pale wash of the vegetable inside it.
+            tint['X'] = Rgba.Hex(color).Mix("a4c89c", 0.74f);
+            Item($"pickles_{crop}", tint, pickles);
+        }
+    }
+
+    private static Canvas MachineIcon(string name)
+    {
+        Canvas c = New(16, 16);
+        switch (name)
+        {
+            case "keg":
+                // The barrel without its stand.
+                Canvas world = Keg();
+                for (int y = 0; y < 16; y++)
+                {
+                    for (int x = 0; x < 16; x++)
+                    {
+                        c.Px(x, y, world.Get(x, y + 11));
+                    }
+                }
+
+                c.Rect(7, 4, 2, 2, Wood.Dark);
+                break;
+            case "preserves_jar":
+                c.Rect(3, 6, 10, 9, "a4d4e4").Rect(4, 5, 8, 1, "a4d4e4").Rect(4, 8, 8, 6, "c83458").Rect(4, 8, 8, 1, "ec6c80").Rect(10, 9, 2, 5, "8c2048");
+                c.Ellipse(7, 11, 1.4f, 1.4f, "e85470").Rect(4, 7, 1, 6, "e8fcff");
+                c.Poly("e8d8b0", (4, 1), (12, 1), (14, 5), (12, 6), (10, 5), (8, 6), (6, 5), (4, 6), (2, 5)).Rect(4, 3, 8, 1, "a85c38").Px(5, 2, "c8483c").Px(9, 2, "c8483c");
+                c.Outline();
+                break;
+            case "cheese_press":
+                c.Rect(2, 2, 2, 13, Wood.Mid).Rect(12, 2, 2, 13, Wood.Mid).Box(2, 3, 12, 3, PaleWood);
+                c.Rect(7, 1, 2, 8, Iron.Light).Rect(5, 1, 6, 1, Iron.Mid);
+                c.Box(5, 8, 6, 2, Iron);
+                c.Rect(5, 10, 6, 3, "f4c840").Rect(5, 10, 6, 1, "fce878");
+                c.Box(1, 13, 14, 2, PaleWood);
+                c.Outline();
+                break;
+            case "mayo_maker":
+                c.Rect(3, 9, 10, 6, "5c9cb0").Rect(3, 9, 2, 6, "9cd4d8").Rect(11, 9, 2, 6, "3c6c88");
+                c.Ball(6, 4.5f, 2.2f, 2.8f, new Ramp("c8a890", "f8e8d0", "ffffff")).Ball(10, 5, 2.2f, 2.8f, new Ramp("ac7050", "e0ac7c", "fce4c4"));
+                c.Poly(Iron.Mid, (2, 5), (14, 5), (10, 9), (6, 9)).Rect(2, 5, 12, 1, Iron.Light);
+                c.Rect(6, 10, 4, 3, "f4f0e4").Rect(7, 11, 2, 1, "f8c838").Rect(13, 10, 1, 2, "cc463c");
+                c.Outline();
+                break;
+            case "loom":
+                c.Rect(2, 1, 2, 14, Wood.Mid).Rect(12, 1, 2, 14, Wood.Mid);
+                for (int x = 5; x < 12; x += 2)
+                {
+                    c.Rect(x, 3, 1, 10, "f0e8d8");
+                }
+
+                c.Rect(4, 8, 8, 5, "5c8cc0").Rect(4, 9, 8, 1, "f4ecd8").Rect(4, 11, 8, 1, "d86450");
+                c.Box(1, 2, 14, 2, PaleWood).Box(1, 13, 14, 2, PaleWood);
+                c.Outline();
+                break;
+            default:
+                Ramp paint = new("c8a050", "f4dc88", "fff4c0");
+                c.Box(3, 10, 10, 4, paint).Box(3, 6, 10, 4, paint).Rect(3, 14, 2, 1, Wood.Dark).Rect(11, 14, 2, 1, Wood.Dark);
+                c.Poly("b4503c", (1, 6), (4, 2), (12, 2), (15, 6)).Rect(4, 2, 8, 1, "e0785c").Rect(1, 5, 14, 1, "8c3438");
+                c.Rect(6, 12, 4, 1, "3a2434").Rect(7, 7, 2, 2, "3a2434");
+                c.Outline();
+                break;
+        }
+
+        return c;
+    }
+
+    private static void Gem(string name, string color, params string[] rows)
+    {
+        Dictionary<char, Rgba> palette = Tinted(color);
+        palette['4'] = Rgba.Hex(color).Mix("ffffff", 0.75f);
+        palette['5'] = Rgba.Hex(color).Mix("2b1030", 0.55f);
+        Item(name, palette, rows);
+    }
+
+    private static void Treasures()
+    {
+        Gem("amethyst", "9c58c8",
+            "..............",
+            "......42......",
+            ".....4123.....",
+            ".....4123..4..",
+            "..4..4123.423.",
+            ".423.4123.123.",
+            ".4123412231235",
+            ".1123112231235",
+            "..12311223235.",
+            "..12312223355.",
+            "...5555555555.",
+            "..............",
+            "..............",
+            "..............");
+        Gem("topaz", "f0a020",
+            "..............",
+            "..............",
+            "....444111....",
+            "...41111122...",
+            "..4144222223..",
+            "..1142222233..",
+            "..1122222233..",
+            "..1222222333..",
+            "..1222223335..",
+            "...22233355...",
+            "....335555....",
+            "..............",
+            "..............",
+            "..............");
+        Gem("emerald", "20a868",
+            "..............",
+            "....444444....",
+            "...41111113...",
+            "..4122222233..",
+            "..4124444323..",
+            "..4124111323..",
+            "..4121122323..",
+            "..4121222323..",
+            "..4122333323..",
+            "..1122222233..",
+            "...35555553...",
+            "....555555....",
+            "..............",
+            "..............");
+        Gem("ruby", "dc1c48",
+            "..............",
+            "..............",
+            "...44411122...",
+            "..4111222223..",
+            ".444444443333.",
+            ".111222223355.",
+            "..1122222355..",
+            "...12222355...",
+            "....122355....",
+            ".....1235.....",
+            "......55......",
+            "..............",
+            "..............",
+            "..............");
+        Gem("diamond", "a4dcf4",
+            "..4...........",
+            ".444..........",
+            "..4.444444....",
+            "...41441443...",
+            "..4144114423..",
+            ".444444444443.",
+            ".114124421233.",
+            "..1412442123..",
+            "...14244213...",
+            "....124423....",
+            ".....1443....4",
+            "......23....44",
+            ".............4",
+            "..............");
+
+        Dictionary<char, Rgba> old = With(('1', "d8e0a0"), ('2', "a8a858"), ('3', "6c7048"), ('4', "4c9c88"));
+        Item("ancient_coin", old,
+            "..............",
+            ".....1111.....",
+            "...11222223...",
+            "..1222442223..",
+            "..1233333323..",
+            ".124232224243.",
+            ".1223233324223",
+            ".1223233324223",
+            ".142322222443.",
+            "..2233333343..",
+            "..3222224433..",
+            "...33222233...",
+            ".....3333.....",
+            "..............");
+        Item("clay_idol",
+            "..............",
+            ".....OOoo.....",
+            "....OOOooo....",
+            "....OkOOkp....",
+            "....OOooop....",
+            ".....pppp.....",
+            "...OOOOooop...",
+            "..OOpOYYopopp.",
+            "..Op.OYuop.pp.",
+            "..pp.OOoop.pp.",
+            ".....Oopop....",
+            "....OOp.oop...",
+            "...ppppppppp..",
+            "..............");
+        Item("fossil",
+            "..............",
+            "....SSSSSs....",
+            "..SSSSSSSsss..",
+            ".SSzzzzzzSsst.",
+            ".SzAAzAAAzsst.",
+            ".SzzzzzzAAzst.",
+            ".SzAzSSAzAzst.",
+            ".SzzzSzSzzzst.",
+            ".SAAzzzSzAzst.",
+            ".SszzAAzzzstt.",
+            "..sszzzzzsstt.",
+            "...sssssstt...",
+            "..............",
+            "..............");
+        Item("silver_ring",
+            "..............",
+            ".......X......",
+            "......XEX.....",
+            ".....SxxxS....",
+            "....SESSsSs...",
+            "...SEs....Ss..",
+            "..SEs......Ss.",
+            "..SS.......st.",
+            "..SS.......st.",
+            "..sSs.....stt.",
+            "...sSSsssstt..",
+            "....sssstt....",
+            "..............",
+            "..............");
+        Item("rune_tablet",
+            "..............",
+            "....SSSSSS....",
+            "...SSsssssst..",
+            "..SssXssXXsst.",
+            "..SsXsXssXsst.",
+            "..SssXsXXssst.",
+            "..Sssssssssst.",
+            "..SXXXssXsXst.",
+            "..SssXssXXsst.",
+            "..SsXsssXsXst.",
+            "..Ssssssssstt.",
+            "..Sssstsssttt.",
+            ".stttttttttttt",
+            "..............");
+        Item("old_compass",
+            "......uu......",
+            ".....u..u.....",
+            "....yyuuyy....",
+            "..yyAAkAAAuu..",
+            "..yAAAAArrAu..",
+            ".yAAAAArrAAAu.",
+            ".ykAAArrAAAku.",
+            ".yAAASkAAAAAu.",
+            ".yAASSAAAAAAu.",
+            "..ySSAAAAAAu..",
+            "..yuAAkAAAuu..",
+            "....uuuuuu....",
+            "..............",
+            "..............");
+    }
+
+    private static void SeaFish()
+    {
+        Dictionary<char, Rgba> Colors(Rgba belly, Rgba body, Rgba back, Rgba fin, Rgba mark) => With(('1', belly), ('2', body), ('3', back), ('4', fin), ('5', mark));
+        Item("pike", Colors("e8e8b0", "6c9440", "3c5c2c", "c8782c", "d0e488"),
+            "..............",
+            "..............",
+            "..............",
+            "..............",
+            "..........44..",
+            "4....3333333..",
+            "44.33333333333",
+            ".42252252522k2",
+            ".4222522522222",
+            "44.11111111...",
+            "4....44..44...",
+            "..............",
+            "..............",
+            "..............");
+        Item("perch", Colors("fff0a0", "e8b830", "90781c", "e4503c", "4c4420"),
+            "..............",
+            "..............",
+            "......4444....",
+            ".....444444...",
+            "4...3353353...",
+            "44.353353533..",
+            ".4225225252k2.",
+            ".4225225252222",
+            ".4225225251222",
+            "44.151151111..",
+            "4...11111114..",
+            "......44..44..",
+            "..............",
+            "..............");
+        Item("glowfish", Colors("fcffd8", "5cf4c4", "1c9c9c", "c870f0", "ffffff"),
+            "..5...........",
+            "..........5...",
+            "......44......",
+            ".....3333.....",
+            "4...333333..5.",
+            "44.33225222...",
+            ".4422211122k2.",
+            ".4422215122222",
+            "44.222111222..",
+            "4...222222....",
+            ".....44.4.....",
+            "...5..........",
+            "...........5..",
+            "..............");
+        Item("sardine", Colors("f8fcff", "bcd0e0", "5c7ca4", "8ca0bc", "3c5878"),
+            "..............",
+            "..............",
+            "..............",
+            "..............",
+            "..............",
+            "4......4......",
+            "44..3333333...",
+            ".442525252k23.",
+            ".442111111122.",
+            "44...11111....",
+            "4......4......",
+            "..............",
+            "..............",
+            "..............");
+        Item("mackerel", Colors("f0f4f8", "5cb0c4", "246c8c", "3c5c74", "14304c"),
+            "..............",
+            "..............",
+            "..............",
+            ".......44.....",
+            "44....3333....",
+            ".4..35353533..",
+            ".4425353535353",
+            "..4222222222k2",
+            ".4421111111112",
+            ".4...1111111..",
+            "44....44......",
+            "..............",
+            "..............",
+            "..............");
+        Item("tuna", Colors("dce4ec", "5868a4", "28305c", "f4c430", "8c9cd0"),
+            "..............",
+            ".......4......",
+            "......33......",
+            "4....33333....",
+            "44.433333333..",
+            ".4.4222222222.",
+            ".334225222k22.",
+            "..4222252222222",
+            ".34111111111..",
+            ".4.411111111..",
+            "44....1111....",
+            "4......33.....",
+            ".......4......",
+            "..............");
+        Item("pufferfish", Colors("fff8d8", "e8c850", "a87c28", "e89030", "6c4820"),
+            "......3.......",
+            "..3...3...3...",
+            "...33333333...",
+            "...325333523..",
+            ".3322222222233",
+            "4.225222252k2.",
+            "442222222222k.",
+            "44222252222222",
+            "4.211111111144",
+            ".33111111112..",
+            "...11111111...",
+            "...3.1111.3...",
+            "..3...3....3..",
+            "..............");
+        Item("octopus", Colors("ffb4a0", "dc5468", "9c2c54", "dc5468", "ffd8cc"),
+            "..............",
+            ".....3333.....",
+            "...33222222...",
+            "..3225522222..",
+            "..3252222222..",
+            "..32222222222.",
+            "..322k222k222.",
+            "..32222222222.",
+            "...221222122..",
+            "..22.22.22.22.",
+            ".22..22.22..22",
+            ".2.1.2..2..1.2",
+            "..11.2..2..11.",
+            "....11..11....");
+        Item("snapper", Colors("ffd8d0", "ec5c50", "ac2c3c", "f8905c", "ffa090"),
+            "..............",
+            "..............",
+            ".....3.3.3....",
+            "....3333333...",
+            "...333333333..",
+            "4..332222222..",
+            "44.32252222k2.",
+            ".4222225222222",
+            ".4422222242222",
+            "4421111144112.",
+            "44.111111111..",
+            "4...1111111...",
+            ".....44..44...",
+            "..............");
+    }
+
+    private static void WildGoods()
+    {
+        Item("hazelnut",
+            "..............",
+            ".......GG.....",
+            "......gGg.....",
+            "....G.gg.G....",
+            "...GgGgGgGg...",
+            "...gLLLLLLg...",
+            "..LWWLLLLLLv..",
+            "..LWELLLLLLv..",
+            "..LWLLLLLLLv..",
+            "..lLLLLLLLvv..",
+            "...lLLLLLvv...",
+            "....lLLLvv....",
+            "......vv......",
+            "..............");
+        Item("holly",
+            "..............",
+            ".G..G.....G..G",
+            ".fGGf.....fGGf",
+            "fGGGGf...GGGGf",
+            ".fGGGGf.GGGGf.",
+            "fGGGGGGfGGGGGf",
+            ".ffffGrrrffff.",
+            ".....RErRr....",
+            "....rrrrRErr..",
+            "....rrr.rrrr..",
+            ".....q...qq...",
+            "..............",
+            "..............",
+            "..............");
+        Item("coconut",
+            "..............",
+            ".....LLLL.....",
+            "...LLWLLLLl...",
+            "..LWWLLLLLll..",
+            ".LWLlLLLLLLll.",
+            ".LLLLLkLLkLlv.",
+            ".LLlLLLLLLllv.",
+            ".LLLLLLkLlllv.",
+            ".lLLlLLLllllv.",
+            "..lLLLlllllv..",
+            "..vllllllvv...",
+            "....vvvvv.....",
+            "..............",
+            "..............");
+        Item("coral",
+            "..............",
+            "..R...........",
+            "..Rr...R..R...",
+            "..Rr..RR..Rr..",
+            "R..Rr.Rr.Rr...",
+            "Rr.Rr.Rr.Rr.R.",
+            ".Rr.Rr.RrRr.Rr",
+            "..RrRr.RrR.Rr.",
+            "...RrrRrr.Rr..",
+            "....RrrrrRr...",
+            ".....rrrrq....",
+            "...SSsrqqSSs..",
+            "..SssssssssSt.",
+            "..............");
+        Item("seaweed",
+            "..G.......G...",
+            "..Gf.....GG...",
+            "...Gf...Gf....",
+            "...Gf.G.Gf..G.",
+            "..Gf..Gf.Gf.Gf",
+            ".Gf...Gf.Gf.Gf",
+            ".Gf..Gf..GfGf.",
+            "..Gf.Gf.Gf.Gf.",
+            "...GfGf.Gf.Gf.",
+            "...gfgfGf.Gf..",
+            "....gfgfgfgf..",
+            ".....gfffff...",
+            "......ffff....",
+            "..............");
+    }
+
+    private static void Dishes()
+    {
+        Item("omelet",
+            "..............",
+            "..............",
+            "..............",
+            "....YYYYYy....",
+            "..YYYYgYYyyy..",
+            ".YYrYYYYYyyyy.",
+            ".YYYYYYgYryyu.",
+            "eyYYgYYyyyyuue",
+            "eEuyyyyyyuuuee",
+            ".eEEEEEEEEeec.",
+            "..cccccccccc..",
+            "..............",
+            "..............",
+            "..............");
+        Item("pizza",
+            "..............",
+            "..WWWWWWWWWW..",
+            ".WWWWWWWWWWwv.",
+            ".wYYYYYYYYYyv.",
+            "..YrrYYYYYyy..",
+            "..YrqYYgYyyy..",
+            "...YYYYYrry...",
+            "...YgYYYrqy...",
+            "....YYYYyy....",
+            "....YrrYyy....",
+            ".....rqyy.....",
+            ".....YYyy.....",
+            "......yu......",
+            "..............");
+        Item("fish_taco",
+            "..............",
+            "..............",
+            "..............",
+            "....GG.rG.G...",
+            "...GeeGrrGeG..",
+            "..GeeeeGGeeeG.",
+            ".AAAAAAAAAAAA.",
+            ".AOOOOOOOOOOa.",
+            ".AOOOaOOOOOaa.",
+            "..AOOOOOaOaa..",
+            "..aOOaOOOOaz..",
+            "...aaaaaaazz..",
+            ".....zzzz.....",
+            "..............");
+        Item("fruit_salad",
+            "..............",
+            "......hh.g....",
+            "..rr.hHhiGG...",
+            ".rRrrOOhiYYy..",
+            ".rrqOAOooYyu..",
+            ".GGgqOoorRryy.",
+            ".GgfGGhhrrqjj.",
+            ".EBBBBBBBBBBd.",
+            ".eBEbbbbbbbbd.",
+            "..BEbbbbbbbd..",
+            "...bbbbbbbd...",
+            "....dddddd....",
+            "..............",
+            "..............");
+        Item("pancakes",
+            "..............",
+            "......YY......",
+            "....oOYYOo....",
+            "..OOOpOOOOoo..",
+            "..AAAAApAAAz..",
+            "..oOOOOOOOpp..",
+            "..AAAAAAAAAz..",
+            "..oOOOOOOOpp..",
+            "..AAAAAAAAAz..",
+            "..zppppppppz..",
+            ".EEEEEEEEEEec.",
+            "..cccccccccc..",
+            "..............",
+            "..............");
+        Item("chowder",
+            "....c...c.....",
+            ".....c...c....",
+            "....c...c.....",
+            "..............",
+            "...cccccccc...",
+            ".cEEAEEEgEEec.",
+            ".cAEEgEAAEEec.",
+            ".rEEEEEEEEEEq.",
+            ".rRRrrrrrrrrq.",
+            "..RErrrrrrrq..",
+            "..rRrrrrrrqq..",
+            "...rrrrrrqq...",
+            "....qqqqqq....",
+            "..............");
+        Item("cranberry_sauce",
+            "..............",
+            "..........SS..",
+            ".........Ss...",
+            "....rr..Ss....",
+            "...rRErsSrr...",
+            "..rRrrqrrrRr..",
+            ".rrqrrrREqrrq.",
+            ".EqqqqqqqqqqE.",
+            ".eEEEEEEEEeec.",
+            "..eEEEeeeeec..",
+            "...eeeeeeec...",
+            ".....cccc.....",
+            "...cccccccc...",
+            "..............");
+        Item("stuffed_pepper",
+            "..............",
+            "..............",
+            "......ff......",
+            ".....ff.......",
+            "....AaYaAy....",
+            "...gAYAaAaAg..",
+            "..GGaAraYaGGg.",
+            "..GEGGGGGGGgf.",
+            "..GGGgGGGgGgf.",
+            "..GGGgGGGgggf.",
+            "..gGGgGGGggff.",
+            "...gggfggggf..",
+            "....ff..fff...",
+            "..............");
+        Item("cheesecake",
+            "..............",
+            "..............",
+            ".......rr.....",
+            "......rERq....",
+            ".....rrrrqr...",
+            "...AAArrAArA..",
+            ".AAAAAAAAAAAa.",
+            ".AAAAAAAAAAAa.",
+            ".YAAAAAAAAAAa.",
+            ".AAAAAAAAAAaa.",
+            ".zlzzlzzlzzzz.",
+            ".llllllllllll.",
+            "..............",
+            "..............");
     }
 }

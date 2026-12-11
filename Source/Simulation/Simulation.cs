@@ -43,14 +43,15 @@ internal interface ISimulation
 
     /// <inheritdoc />
     internal sealed class Factory(ICatalog catalog, IMapGenerator generator, IMovement movement, IActions actions, ICombat combat, IFishing fishing,
-        ISettlement settlement, ISocial social, IEconomy economy, IVillagerLife villagers, IDayCycle days) : IFactory
+        ISettlement settlement, ISocial social, IEconomy economy, IVillagerLife villagers, IDayCycle days,
+        IRanch ranch, IMuseum museum, IFestivals festivals, IWorldUpgrade upgrade) : IFactory
     {
         /// <inheritdoc />
         public GameState NewWorld(int seed)
         {
             GameState state = new() { World = new WorldFacts { Seed = seed, Forecast = Weather.Sunny } };
 
-            foreach (MapState map in (MapState[])[generator.Settlement(seed), generator.Forest(seed), generator.River(seed), generator.Ruins(seed)])
+            foreach (MapState map in (MapState[])[generator.Settlement(seed), generator.Forest(seed), generator.River(seed), generator.Ruins(seed), generator.Coast(seed)])
             {
                 state.Maps[map.Id] = map;
             }
@@ -70,12 +71,14 @@ internal interface ISimulation
             combat.Scatter(context, "boar", state.Maps["forest"], 3);
             combat.Scatter(context, "wisp", state.Maps["ruins"], 6);
             combat.Spawn(context, "golem", state.Maps["ruins"], state.Maps["ruins"].Places["boss"]);
+            combat.Scatter(context, "crab", state.Maps["coast"], 5);
             return state;
         }
 
         /// <inheritdoc />
         public ISimulation Create(GameState state)
         {
+            upgrade.Apply(state);
             SimContext context = new(state, catalog, new Random(HashCode.Combine(state.World.Seed, state.World.Day)));
 
             foreach (PlayerState player in state.Players.Values)
@@ -96,16 +99,18 @@ internal interface ISimulation
                 villagers.Plan(context);
             }
 
-            return new Simulation(context, movement, actions, combat, fishing, settlement, social, economy, villagers, days);
+            return new Simulation(context, movement, actions, combat, fishing, settlement, social, economy, villagers, days, ranch, museum, festivals);
         }
     }
 }
 
 /// <inheritdoc />
 internal sealed class Simulation(ISimContext context, IMovement movement, IActions actions, ICombat combat, IFishing fishing,
-    ISettlement settlement, ISocial social, IEconomy economy, IVillagerLife villagers, IDayCycle days) : ISimulation
+    ISettlement settlement, ISocial social, IEconomy economy, IVillagerLife villagers, IDayCycle days,
+    IRanch ranch, IMuseum museum, IFestivals festivals) : ISimulation
 {
     private readonly Dictionary<string, (float X, float Y)> headings = [];
+    private readonly HashSet<string> knocked = [];
     private float spawnSeconds = 20;
 
     /// <inheritdoc />
@@ -210,6 +215,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
                 float x = Math.Clamp(float.IsFinite(command.X) ? command.X : 0, -1, 1);
                 float y = Math.Clamp(float.IsFinite(command.Y) ? command.Y : 0, -1, 1);
                 headings[player] = (x, y);
+                knocked.Remove(player);
 
                 if ((x != 0 || y != 0) && actor.Activity is PlayerActivity.Sleeping or PlayerActivity.Casting)
                 {
@@ -274,6 +280,12 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             case CommandKind.Fulfill:
                 Fulfill(actor, command.Number);
                 break;
+            case CommandKind.BuyAnimal:
+                ranch.Buy(context, actor, command.Text);
+                break;
+            case CommandKind.Donate:
+                museum.Donate(context, actor, command.Number);
+                break;
             case CommandKind.ReadMail:
                 ReadMail(actor);
                 break;
@@ -303,15 +315,20 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             context.State.Minutes += seconds * 10 / 7;
         }
 
+        // Decided before anyone wakes, so that with everyone down they all get up together.
+        bool allDowned = players.All(player => player.Activity == PlayerActivity.Downed);
+
         foreach (PlayerState player in players)
         {
-            Update(player, seconds);
+            Update(player, seconds, allDowned);
         }
 
         if (!paused)
         {
             villagers.Update(context, seconds);
             combat.Update(context, seconds);
+            ranch.Update(context, seconds);
+            festivals.Update(context);
         }
 
         Collect(players, seconds);
@@ -336,7 +353,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
     private bool Slot(int slot)
         => slot is >= 0 and < 36;
 
-    private void Update(PlayerState player, float seconds)
+    private void Update(PlayerState player, float seconds, bool allDowned)
     {
         player.Invulnerable = MathF.Max(0, player.Invulnerable - seconds);
         player.Moving = false;
@@ -346,7 +363,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             case PlayerActivity.Downed:
                 player.ActivitySeconds -= seconds;
 
-                if (player.ActivitySeconds <= 0 || context.Active.All(other => other.Activity == PlayerActivity.Downed))
+                if (player.ActivitySeconds <= 0 || allDowned)
                 {
                     int fee = Math.Min(context.State.World.Money / 10, 300);
                     context.State.World.Money -= fee;
@@ -381,16 +398,22 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
         }
 
         float length = MathF.Max(1, MathF.Sqrt((heading.X * heading.X) + (heading.Y * heading.Y)));
-        float speed = player.Energy <= 0 ? 2.6f : 5f;
+        float speed = player.Speed(context.State.Minutes);
         MapState map = context.State.Maps[player.Map];
         player.Facing = MathF.Abs(heading.X) > MathF.Abs(heading.Y) ? (heading.X < 0 ? Direction.Left : Direction.Right) : (heading.Y < 0 ? Direction.Up : Direction.Down);
-        (float x, float y) = movement.Move(map, player.X, player.Y, heading.X / length * speed * seconds, heading.Y / length * speed * seconds);
+        float dy = heading.Y / length * speed * seconds;
+        (float x, float y) = movement.Move(map, player.X, player.Y, heading.X / length * speed * seconds, dy);
         player.Moving = x != player.X || y != player.Y;
 
         // Walking up into a door goes in.
-        if (!player.Moving && heading.Y < 0 && map.BuildingAt(new Cell((int)player.X, (int)(player.Y - 0.6f))) is { } building && MathF.Abs(player.X - building.Door.X - 0.5f) < 0.6f)
+        if (!player.Moving && heading.Y < 0 && map.BuildingAt(new Cell((int)player.X, (int)MathF.Floor(player.Y - 0.3f + dy))) is { } building && MathF.Abs(player.X - building.Door.X - 0.5f) < 0.6f)
         {
-            actions.Interact(context, player, building.Door);
+            // Once for each push, so a shut door is not tried every step.
+            if (knocked.Add(player.Id))
+            {
+                actions.Enter(context, player, building.Door);
+            }
+
             return;
         }
 
@@ -472,7 +495,15 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             return;
         }
 
-        if (!actor.Inventory.Remove(request.Item, request.Count))
+        if (request.Enemy is { } enemy)
+        {
+            if (request.Progress < request.Count)
+            {
+                context.Toast(actor.Id, $"Still to fell: {context.Catalog.Enemies[enemy].Name.ToLowerInvariant()} x{request.Count - request.Progress}.");
+                return;
+            }
+        }
+        else if (!actor.Inventory.Remove(request.Item, request.Count))
         {
             context.Toast(actor.Id, $"You need {request.Count} {context.Catalog.Items[request.Item].Name}.");
             return;
@@ -488,8 +519,11 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
         }
 
         string name = context.Catalog.Villager(request.Villager)!.Name;
-        context.Announce($"{actor.Name} delivered {name}'s request ({request.Reward}g).");
-        context.State.Villagers[request.Villager].Memories.Add($"Day {context.State.World.Day}: {actor.Name} brought the {request.Count} {context.Catalog.Items[request.Item].Name} I asked for.");
+        string done = request.Enemy is { } felled
+            ? $"{actor.Name} claimed my bounty on {context.Catalog.Enemies[felled].Name.ToLowerInvariant()}s."
+            : $"{actor.Name} brought the {request.Count} {context.Catalog.Items[request.Item].Name} I asked for.";
+        context.Announce(request.Enemy is null ? $"{actor.Name} delivered {name}'s request ({request.Reward}g)." : $"{actor.Name} claimed {name}'s bounty ({request.Reward}g).");
+        context.State.Villagers[request.Villager].Memories.Add($"Day {context.State.World.Day}: {done}");
     }
 
     private void ReadMail(PlayerState actor)

@@ -46,18 +46,6 @@ internal sealed class ScriptedStorytellerTests(Node testScene) : TestClass(testS
         game.World.Journal.ShouldContain(entry => entry.Contains("falling star") || entry.Contains("morning dew"));
     }
 
-    /// <summary>The middle of a season holds a gathering.</summary>
-    [Test]
-    public void TheFourteenthIsAFestival()
-    {
-        game.Arrive("rowan", "marigold");
-        game.World.Day = 14;
-
-        game.Services.Scripted.PlanDay(game.Context);
-
-        game.World.Festival.ShouldBe("Spring Gathering");
-    }
-
     /// <summary>A gift is answered by how it is liked, and questions by what was asked.</summary>
     [Test]
     public void LinesFitWhatWasSaid()

@@ -29,7 +29,7 @@ internal sealed class VillagerLifeTests(Node testScene) : TestClass(testScene)
         Update(600);
 
         Cell plaza = game.Farm.Places["plaza"];
-        MathF.Abs(rowan.X - plaza.X).ShouldBeLessThan(3);
+        MathF.Abs(rowan.X - plaza.X).ShouldBeLessThan(5);
         MathF.Abs(rowan.Y - plaza.Y).ShouldBeLessThan(3);
         rowan.Moving.ShouldBeFalse();
     }

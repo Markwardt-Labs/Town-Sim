@@ -8,12 +8,12 @@ The script draws every sprite and packs them into `Assets/Atlas.png`, with `Asse
 
 ## Names are the contract
 
-Code finds a sprite by a name built from identifiers: `item_<item>`, `crop_<crop>_<stage 0-3>`, `char_<villager>`, `portrait_<villager>`, `house_<owner>_<tier>`, `obstacle_<obstacle>` (the bridge uses `bridge_broken`). New content therefore needs a sprite of the matching name. A missing one shows as the cursor sprite instead of failing.
+Code finds a sprite by a name built from identifiers: `item_<item>`, `crop_<crop>_<stage 0-3>`, `char_<villager>`, `portrait_<villager>`, `house_<owner>_<tier>`, `obstacle_<obstacle>` (the bridge uses `bridge_broken`), `animal_<kind>` (two frames side by side), `tree_<fruit>` for a tree in fruit. New content therefore needs a sprite of the matching name. A missing one shows as the cursor sprite instead of failing.
 
 ## Drawing
 
-The ground is drawn as tiles, one pixel art tile being 16 units; seasons tint or replace the grass. Standing things are separate sprites sorted by the position of their feet. Maps are rebuilt only when the session's map revision or the season changes, while actors, enemies and drops are updated every frame.
+The ground is drawn as tiles, one pixel art tile being 16 units; seasons tint or replace the grass. Standing things are separate sprites sorted by the position of their feet. Maps are rebuilt only when the session's map revision or the season changes, while actors, animals, enemies and drops are updated every frame. Festival decorations are drawn from the state's festival name and are not map objects, so nothing collides with them. The map page of the menu draws the current area from the state in flat colors.
 
 ## Sound
 
-There are no audio files. Effects are synthesized from a pitch sweep and noise per name, and each music mood (day, night, mine) is a looped tune composed from a fixed seed.
+There are no audio files. Effects are synthesized from a pitch sweep and noise per name, and each music mood (the four seasons, coast, festival, night, mine) is a looped tune composed from a seed derived from its name.

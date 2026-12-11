@@ -30,7 +30,7 @@ internal interface ICombat
 }
 
 /// <inheritdoc />
-internal sealed class Combat(IMovement movement) : ICombat
+internal sealed class Combat(IMovement movement, ISkills skills) : ICombat
 {
     /// <inheritdoc />
     public void Spawn(ISimContext context, string kind, MapState map, Cell cell)
@@ -88,7 +88,7 @@ internal sealed class Combat(IMovement movement) : ICombat
 
             if (enemy.Health <= 0)
             {
-                Defeat(context, enemy);
+                Defeat(context, player, enemy);
             }
         }
     }
@@ -157,7 +157,7 @@ internal sealed class Combat(IMovement movement) : ICombat
     private void Step(MapState map, EnemyState enemy, float dx, float dy)
     {
         // Flying things cross water and rocks.
-        if (enemy.Kind is "bat" or "wisp")
+        if (enemy.Kind is "bat" or "wisp" or "ghost")
         {
             enemy.X = Math.Clamp(enemy.X + dx, 1, map.Width - 1);
             enemy.Y = Math.Clamp(enemy.Y + dy, 1, map.Height - 1);
@@ -188,9 +188,21 @@ internal sealed class Combat(IMovement movement) : ICombat
         }
     }
 
-    private void Defeat(ISimContext context, EnemyState enemy)
+    private void Defeat(ISimContext context, PlayerState player, EnemyState enemy)
     {
         context.State.Enemies.Remove(enemy);
+        skills.Practice(context, player, SkillKind.Combat, Math.Max(2, context.Catalog.Enemies[enemy.Kind].Health / 5));
+
+        foreach (RequestState bounty in context.State.World.Requests.Where(request => request.Enemy == enemy.Kind && request.Progress < request.Count))
+        {
+            bounty.Progress++;
+
+            if (bounty.Progress == bounty.Count)
+            {
+                context.Toast(null, "A bounty is done. Claim it at the board.");
+            }
+        }
+
         context.State.World.Count("slain");
         context.State.World.Count("slain_" + enemy.Kind);
 

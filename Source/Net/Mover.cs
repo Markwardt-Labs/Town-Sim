@@ -27,6 +27,9 @@ internal sealed record Mover
     /// <summary>Gets the seconds left of it.</summary>
     public float Seconds { get; init; }
 
+    /// <summary>Gets the seconds a player still cannot be hurt.</summary>
+    public float Invulnerable { get; init; }
+
     /// <summary>Gets a player's health.</summary>
     public int Health { get; init; }
 

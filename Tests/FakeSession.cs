@@ -13,6 +13,9 @@ internal sealed class FakeSession : IGameSession
     public bool IsHost { get; set; }
 
     /// <inheritdoc />
+    public bool IsShared { get; set; }
+
+    /// <inheritdoc />
     public string? Failure { get; set; }
 
     /// <inheritdoc />

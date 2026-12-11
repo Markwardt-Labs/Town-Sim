@@ -1,0 +1,187 @@
+namespace Markwardt.TownSim;
+
+/// <summary>Tests of loading, waiting on and collecting from machines.</summary>
+internal sealed class MachineTests(Node testScene) : TestClass(testScene)
+{
+    private readonly Cell spot = new(14, 34);
+    private TestGame game = null!;
+    private PlayerState player = null!;
+
+    /// <summary>Stands a player beside a clear patch of the farm.</summary>
+    [Setup]
+    public void Setup()
+    {
+        game = new TestGame();
+        player = game.Player;
+        game.Clear(game.Farm, spot);
+        game.Stand(player, new Cell(spot.X - 1, spot.Y));
+    }
+
+    /// <summary>A keg turns the held fruit into wine over three nights.</summary>
+    [Test]
+    public void AKegMakesWine()
+    {
+        game.Hold(player, "keg");
+        game.Send(player, CommandKind.Use, spot);
+        MapObject keg = game.Farm.ObjectAt(spot)!;
+        keg.Item.ShouldBe("keg");
+
+        game.Hold(player, "grape", 2);
+        Interact();
+        player.Inventory.CountOf("grape").ShouldBe(1);
+        keg.Making.ShouldBe("wine_grape");
+        keg.Age.ShouldBe(3);
+
+        Interact();
+        game.Messages.ShouldContain("The keg needs 3 more days.");
+        player.Inventory.CountOf("grape").ShouldBe(1);
+
+        game.Services.Machines.NewDay(game.Context);
+        game.Services.Machines.NewDay(game.Context);
+        Interact();
+        game.Messages.ShouldContain("The keg needs 1 more day.");
+        game.Services.Machines.NewDay(game.Context);
+        game.Services.Machines.NewDay(game.Context);
+        keg.Age.ShouldBe(0);
+
+        List<ItemStack?> pack = player.Inventory;
+        player.Inventory = [.. Enumerable.Range(0, 36).Select(_ => (ItemStack?)new ItemStack { Item = "axe", Count = 1 })];
+        Interact();
+        keg.Making.ShouldBe("wine_grape");
+        game.Messages.ShouldContain("Your pack is full.");
+
+        player.Inventory = pack;
+        Interact();
+        player.Inventory.CountOf("wine_grape").ShouldBe(1);
+        game.World.Total("artisan").ShouldBe(1);
+        keg.Making.ShouldBeNull();
+    }
+
+    /// <summary>A machine with something inside cannot be taken up; an empty one can.</summary>
+    [Test]
+    public void ABusyMachineStaysPut()
+    {
+        MapObject churn = Put("mayo_maker");
+        game.Hold(player, "egg");
+        Interact();
+        churn.Making.ShouldBe("mayonnaise");
+
+        game.Hold(player, "axe");
+        game.Use(player, spot);
+        game.Hold(player, "pickaxe");
+        game.Use(player, spot);
+        game.Farm.ObjectAt(spot).ShouldBeSameAs(churn);
+        game.Messages.Count(message => message == "It is still working.").ShouldBe(2);
+
+        churn.Age = 0;
+        game.Services.Machines.IsBusy(game.Context, churn).ShouldBeTrue("what is finished is still inside");
+        game.Hold(player, null);
+        Interact();
+        game.Hold(player, "axe");
+        game.Use(player, spot);
+        game.Farm.ObjectAt(spot).ShouldBeNull();
+        game.State.Drops.Count(drop => drop.Item == "mayo_maker").ShouldBeLessThanOrEqualTo(1);
+    }
+
+    /// <summary>Each machine says what it takes when something else is offered.</summary>
+    [Test]
+    public void AMachineSaysWhatItTakes()
+    {
+        (string Machine, string Message)[] cases =
+        [
+            ("keg", "Hold a fruit, vegetable or other ingredient to put in the keg."),
+            ("loom", "Hold wool to put in the loom."),
+            ("cheese_press", "Hold milk or large milk to put in the cheese press."),
+            ("mayo_maker", "Hold egg or large egg or duck egg to put in the mayonnaise churn."),
+        ];
+
+        foreach ((string machine, string message) in cases)
+        {
+            MapObject placed = Put(machine);
+            game.Hold(player, "wood");
+
+            Interact();
+
+            game.Messages.ShouldContain(message);
+            placed.Making.ShouldBeNull();
+        }
+
+        game.Hold(player, null);
+        Interact();
+        player.Inventory.CountOf("wood").ShouldBe(0);
+    }
+
+    /// <summary>Finer inputs give more.</summary>
+    [Test]
+    public void LargeInputsGiveTwo()
+    {
+        MapObject press = Put("cheese_press");
+        game.Hold(player, "large_milk");
+        Interact();
+        game.Services.Machines.NewDay(game.Context);
+        Interact();
+
+        player.Inventory.CountOf("cheese").ShouldBe(2);
+        game.World.Total("artisan").ShouldBe(2);
+        press.Making.ShouldBeNull();
+    }
+
+    /// <summary>A bee house fills by itself and starts over when emptied, except in winter.</summary>
+    [Test]
+    public void ABeeHouseWorksByItself()
+    {
+        MapObject bees = Put("bee_house");
+
+        game.Services.Machines.NewDay(game.Context);
+        bees.Making.ShouldBe("honey");
+        bees.Age.ShouldBe(3);
+        game.Services.Machines.IsBusy(game.Context, bees).ShouldBeFalse("nothing was put in");
+
+        for (int day = 0; day < 3; day++)
+        {
+            game.Services.Machines.NewDay(game.Context);
+        }
+
+        Interact();
+        player.Inventory.CountOf("honey").ShouldBe(1);
+        bees.Making.ShouldBe("honey");
+        bees.Age.ShouldBe(3);
+
+        game.World.Day = 90;
+        bees.Age = 0;
+        Interact();
+        player.Inventory.CountOf("honey").ShouldBe(2);
+        bees.Making.ShouldBeNull();
+        game.Services.Machines.NewDay(game.Context);
+        bees.Making.ShouldBeNull();
+        Interact();
+        bees.Making.ShouldBeNull();
+        game.Messages.ShouldContain("The bees are resting.");
+    }
+
+    /// <summary>Sleeping lets the machines work.</summary>
+    [Test]
+    public void ANightPassesForEveryMachine()
+    {
+        MapObject loom = Put("loom");
+        game.Hold(player, "wool");
+        Interact();
+
+        game.Sleep();
+
+        loom.Making.ShouldBe("cloth");
+        loom.Age.ShouldBe(0);
+        game.Services.Machines.IsMachine(game.Context, "loom").ShouldBeTrue();
+        game.Services.Machines.IsMachine(game.Context, "chest").ShouldBeFalse();
+    }
+
+    private MapObject Put(string item)
+    {
+        MapObject placed = new() { Kind = ObjectKind.Placed, Item = item, Health = 1 };
+        game.Farm.Objects[game.Farm.Index(spot)] = placed;
+        return placed;
+    }
+
+    private void Interact()
+        => game.Send(player, CommandKind.Interact, spot);
+}

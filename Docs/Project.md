@@ -8,7 +8,7 @@ Godot 4.7.2 (.NET build) as `godot` on the path, and the .NET 10 SDK.
 
 ## Layout
 
-The game is a single project, `TownSim.csproj`, at the root: code in `Source/`, tests in `Tests/` (compiled in Debug builds only), the main scene in `Scenes/`, art in `Assets/`.
+The game is a single project, `TownSim.csproj`, at the root beside its solution file (so `dotnet format` must be given the project): code in `Source/`, tests in `Tests/` (compiled in Debug builds only), the main scene in `Scenes/`, art in `Assets/`.
 
 ## Scripts
 
@@ -32,7 +32,7 @@ The export presets are in `export_presets.cfg`.
 
 ## Workflows
 
-- `.github/workflows/build.yml` - on every push/PR to `main`, builds in locked mode and in the `ExportRelease` configuration, verifies formatting (`dotnet format --verify-no-changes`, never applies fixes), and runs the tests inside Godot; its `publish` job (see Publishing above) only runs on `workflow_dispatch`, gated on the dispatcher having Admin permission on the repo and the run being on `main`.
+- `.github/workflows/build.yml` - on every push/PR to `main`, builds in locked mode and in the `ExportRelease` configuration, verifies formatting (`dotnet format TownSim.csproj --verify-no-changes`, never applies fixes), and runs the tests inside Godot; its `publish` job (see Publishing above) only runs on `workflow_dispatch`, gated on the dispatcher having Admin permission on the repo and the run being on `main`.
 - `.github/workflows/codeql.yml` - CodeQL security analysis on push/PR to `main` and a weekly schedule.
 
 ## Local exports

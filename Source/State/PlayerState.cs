@@ -72,9 +72,43 @@ internal sealed class PlayerState
     /// <summary>Gets or sets a value indicating whether a menu is open, which stops the clock when everyone has one.</summary>
     public bool InMenu { get; set; }
 
-    /// <summary>Gets the item held, or null.</summary>
+    /// <summary>Gets or sets the practice gained in each skill.</summary>
+    public Dictionary<SkillKind, int> Practice { get; set; } = [];
+
+    /// <summary>Gets or sets the effect of the last good meal.</summary>
+    public BuffKind Buff { get; set; }
+
+    /// <summary>Gets or sets the minute of the day the meal's effect ends.</summary>
+    public float BuffUntil { get; set; }
+
+    /// <summary>Gets or sets what proves a joining machine owns this character, or null while unclaimed.</summary>
+    public string? Key { get; set; }
+
+    /// <summary>Gets the item in the held slot, or null.</summary>
     [JsonIgnore]
     public string? Held => Inventory[Selected]?.Item;
+
+    /// <summary>Gets the level reached in a skill, from 0 to 10.</summary>
+    /// <param name="skill">The skill.</param>
+    /// <returns>The level.</returns>
+    public int Level(SkillKind skill)
+    {
+        int[] steps = [50, 150, 300, 500, 750, 1100, 1500, 2000, 2600, 3300];
+        int practice = Practice.GetValueOrDefault(skill);
+        return steps.Count(step => practice >= step);
+    }
+
+    /// <summary>Gets the effect of a meal still at work.</summary>
+    /// <param name="minutes">The minute of the day.</param>
+    /// <returns>The effect.</returns>
+    public BuffKind ActiveBuff(float minutes)
+        => minutes < BuffUntil ? Buff : BuffKind.None;
+
+    /// <summary>Gets the walking speed; the host and a joined player's prediction share it.</summary>
+    /// <param name="minutes">The minute of the day.</param>
+    /// <returns>Tiles a second.</returns>
+    public float Speed(float minutes)
+        => (Energy <= 0 ? 2.6f : 5f) + (ActiveBuff(minutes) == BuffKind.Speed ? 1.5f : 0);
 
     /// <summary>Gets what a villager thinks of them, starting a new relationship at first sight.</summary>
     /// <param name="villager">The villager.</param>

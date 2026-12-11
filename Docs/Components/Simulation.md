@@ -1,10 +1,10 @@
 # Simulation
 
-`Simulation`, `SimContext` and the rule classes in `Source/Simulation/` (`Actions`, `Combat`, `Fishing`, `Economy`, `Social`, `Settlement`, `DayCycle`, `VillagerLife`, `DirectorActions`). Together they are the only code that changes a game.
+`Simulation`, `SimContext` and the rule classes in `Source/Simulation/`. Together they are the only code that changes a game.
 
 ## Stepping
 
-A step with no connected players does nothing. When a building grows, anything players had placed where it now stands, or inside a room being rebuilt, moves to free ground, and whoever is inside a villager's house steps outside. While every connected player has a menu or a talk open, the clock, villagers and enemies hold still; pickups and activities already under way go on. One in-game minute is 0.7 seconds, minutes run from 360 (6:00) to 1560 (2:00), and the day ends at 1560 or once all players are asleep or downed with at least one asleep.
+A step with no connected players does nothing. While every connected player has a menu or a talk open, the clock, villagers and enemies hold still; pickups and activities already under way go on. One in-game minute is 0.7 seconds, minutes run from 360 (6:00) to 1560 (2:00), and the day ends at 1560 or once all players are asleep or downed with at least one asleep. A downed player gets up when their timer runs out, or at once when everyone connected is down, which is judged before anyone is woken so that they all rise together.
 
 Walking is held state: a `Move` command sets a heading that applies every step until replaced. Moving cancels sleeping and casting.
 
@@ -14,7 +14,7 @@ Rules call `SimContext.Touch` for a tile or a whole map, and add events for anyt
 
 ## Turning the day
 
-`DayCycle.Advance` runs in an order that matters: crops grow from yesterday's watering (and die if tomorrow's season does not suit them) before the date moves; then the weather, then watering by rain, sprinklers and spouses; then new wild growth, arrivals, home upgrades, villagers sent home, players woken at home, enemies and drops cleared, mine floors discarded and villagers' schedules planned.
+`DayCycle.Advance` runs in an order that matters: crops grow from yesterday's watering (and die if tomorrow's season does not suit them) before the date moves; then the weather, then watering by rain, sprinklers and spouses; then new wild growth, arrivals, home upgrades, villagers sent home, players woken at home, enemies cleared, mine floors discarded (with what lay in them; other drops stay, newest 60), villagers' schedules planned, and festivals, animals, machines and fruit trees given their new day. The last come after the date and weather move, because they depend on today's.
 
 ## Arrivals
 
@@ -26,11 +26,11 @@ Conditions never become false again, so an eligible villager is never lost.
 
 The settlement's tier (camp, hamlet, village, town) only rises. Each new tier places its decorations on free tiles. A villager lives in a tent for two days, then has a home one step below the tier; raising it discards their interior map, which is made again on the next visit.
 
-Raising a building clears growth and soil under it and in a margin beside and below it. Placed things are removed only from under the footprint, and drop as items.
+Raising a building clears growth and soil under it and in a margin beside and below it. Growing never destroys what players placed: a thing or fruit tree under the footprint, with its contents, moves to the nearest free tile, as does everything placed in a villager's home when it is rebuilt (whoever is inside steps out).
 
 ## Interiors and mine floors
 
-Maps for homes and mine floors are made when first entered (`Actions.Map`). Rebuilding the players' home after an upgrade carries placed objects over, and the contents of the starting chest to the new chest's place. A mine floor is generated from the world seed, the day and the floor, and lasts until the day ends.
+Maps for homes and mine floors are made when first entered (`Actions.Map`). Rebuilding the players' home after an upgrade carries placed objects over, the starting chest taking the new chest's place. A mine floor is generated from the world seed, the day and the floor, and lasts until the day ends.
 
 ## Combat
 
@@ -38,7 +38,17 @@ Enemy health grows by half for each additional connected player, fixed when the 
 
 ## Friendship
 
-Points are per player and villager, 250 to a heart, up to 2500. Talk replies carry a ticket; a reply for an older ticket, or for a talk that has ended, is dropped. Only the second to fourth exchange of a talk applies the reply's change in regard.
+Points are per player and villager, 250 to a heart, up to 2500. Talk replies carry a ticket; a reply for an older ticket, or for a talk that has ended, is dropped. A reply's change in regard applies only to answers after a talk's opening, three per villager per day.
+
+## Farm, collection and festivals
+
+Machines, animals and fruit trees all work in whole days: state records progress, the day turn advances it, and interacting collects. Machines and trees are map objects. Animals are a list in `GameState` that wanders the yard, so they travel in snapshots like other moving things.
+
+Skills are practice points per player; the level is derived, and each rule that benefits reads it. A meal's boost is a kind and an end minute, cleared overnight.
+
+A seasonal festival is set up at the day turn and uses the same `Festival` name and villager schedules as one the director declares, but only the seasonal ones have activities. Interacting with a villager offers the activity first, then a gift, then talk. Timed endings (derby, feast) run during steps, or at the day turn when everyone sleeps first, and are marked closed so they happen once.
+
+Bounty progress lives on the board notice and counts kills by anyone; only monsters the players can reach are asked for.
 
 ## Shared costs
 

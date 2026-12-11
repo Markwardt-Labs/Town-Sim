@@ -29,4 +29,19 @@ internal enum ItemKind
 
     /// <summary>A courtship token or other special item.</summary>
     Special,
+
+    /// <summary>A young fruit tree to plant.</summary>
+    Sapling,
+
+    /// <summary>Something an animal gave.</summary>
+    AnimalGood,
+
+    /// <summary>Something made in a machine.</summary>
+    Artisan,
+
+    /// <summary>A cut or raw gemstone.</summary>
+    Gem,
+
+    /// <summary>An old thing dug out of the ground.</summary>
+    Artifact,
 }

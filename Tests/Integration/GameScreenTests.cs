@@ -24,7 +24,7 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         left.Clear();
         game = new TestGame();
         player = game.Player;
-        session = new FakeSession { State = game.State, PlayerId = player.Id };
+        session = new FakeSession { State = game.State, PlayerId = player.Id, IsHost = true, IsShared = true };
         screen = new GameScreen(screens, session, true) { Left = left.Add };
         TestScene.AddChild(screen);
         screen.SetProcess(false);
@@ -69,7 +69,7 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
     [Test]
     public void MenuKeysOpenPages()
     {
-        foreach ((string action, MenuPage page) in (ReadOnlySpan<(string, MenuPage)>)[("inventory", MenuPage.Pack), ("crafting", MenuPage.Craft), ("build_menu", MenuPage.Build), ("journal", MenuPage.Journal)])
+        foreach ((string action, MenuPage page) in (ReadOnlySpan<(string, MenuPage)>)[("inventory", MenuPage.Pack), ("crafting", MenuPage.Craft), ("build_menu", MenuPage.Build), ("journal", MenuPage.Journal), ("map", MenuPage.Map)])
         {
             Press(action);
             Tick();
@@ -80,8 +80,8 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
             screen.Menu.IsOpen.ShouldBeFalse();
         }
 
-        session.Sent.Count(command => command is { Kind: CommandKind.Menu, Number: 1 }).ShouldBe(4);
-        session.Sent.Count(command => command is { Kind: CommandKind.Menu, Number: 0 }).ShouldBe(4);
+        session.Sent.Count(command => command is { Kind: CommandKind.Menu, Number: 1 }).ShouldBe(5);
+        session.Sent.Count(command => command is { Kind: CommandKind.Menu, Number: 0 }).ShouldBe(5);
 
         Press("menu_close");
         screen.Menu.Page.ShouldBe(MenuPage.Pause);
@@ -416,6 +416,211 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         await TestScene.Frames();
         await host.DisposeAsync();
         saves.List().ShouldBe(["screen"]);
+    }
+
+    /// <summary>Esc gives up on a game that never arrives.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task EscCancelsConnecting()
+    {
+        List<string> back = [];
+        GameScreen waiting = new(screens, new FakeSession(), false) { Left = back.Add };
+        TestScene.AddChild(waiting);
+        await TestScene.Frames();
+
+        waiting._UnhandledInput(new InputEventAction { Action = "inventory", Pressed = true });
+        back.ShouldBeEmpty();
+        waiting._UnhandledInput(new InputEventAction { Action = "menu_close", Pressed = true });
+        waiting._UnhandledInput(new InputEventAction { Action = "menu_close", Pressed = true });
+
+        back.ShouldBe([""]);
+        waiting.QueueFree();
+    }
+
+    /// <summary>A gamepad walks the menu's buttons, presses them with A and turns tabs with the shoulders.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task AGamepadWorksTheMenu()
+    {
+        Press("inventory");
+        Pad(JoyButton.RightShoulder);
+        Tick();
+        screen.Menu.Page.ShouldBe(MenuPage.Craft);
+        Pad(JoyButton.LeftShoulder);
+        Pad(JoyButton.LeftShoulder);
+        Tick();
+        await TestScene.Frames();
+        screen.Menu.Pad.ShouldBeTrue();
+        screen.Menu.Page.ShouldBe(MenuPage.Map);
+
+        BaseButton close = screen.Menu.Buttons("X")[0];
+        close.GrabFocus();
+        Pad(JoyButton.A);
+        screen.Menu.IsOpen.ShouldBeFalse();
+
+        screen._Input(new InputEventJoypadMotion { AxisValue = 0.9f });
+        screen.Menu.Pad.ShouldBeTrue();
+        screen._Input(new InputEventKey { Keycode = Key.A });
+        screen.Menu.Pad.ShouldBeFalse();
+        screen._Input(new InputEventJoypadMotion { AxisValue = 0.1f });
+        screen.Menu.Pad.ShouldBeFalse("a resting stick is not a gamepad in use");
+    }
+
+    /// <summary>A gamepad picks answers in a talk with A.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task AGamepadAnswersATalk()
+    {
+        game.Arrive("marigold");
+        screen._Input(new InputEventJoypadButton { ButtonIndex = JoyButton.A, Pressed = true });
+        player.Conversation = new Conversation { Villager = "marigold", Line = "Seeds today?", Choices = ["Yes", "No"], Ticket = 2 };
+        Tick();
+        await TestScene.Frames();
+        DialoguePanel panel = screen.All<DialoguePanel>().Single();
+        BaseButton focused = screen.GetViewport().GuiGetFocusOwner().ShouldBeAssignableTo<BaseButton>().ShouldNotBeNull();
+        panel.IsAncestorOf(focused).ShouldBeTrue();
+        panel.Buttons("2. No")[0].GrabFocus();
+
+        Pad(JoyButton.A);
+        Pad(JoyButton.RightShoulder);
+
+        session.Sent.ShouldContain(command => command.Kind == CommandKind.Reply && command.Text == "No");
+        session.Sent.ShouldNotContain(command => command.Kind == CommandKind.Interact || command.Kind == CommandKind.Select);
+    }
+
+    /// <summary>The prompt names animals and what can be done with them.</summary>
+    [Test]
+    public void PromptsNameAnimals()
+    {
+        AnimalState hen = new() { Id = 700, Kind = "chicken", Name = "Clover", X = 55.5f, Y = 43.6f, Ready = true };
+        game.State.Animals.Add(hen);
+        game.Hold(player, null);
+        game.Stand(player, new Cell(54, 43));
+        Tick();
+        screen.Words().ShouldContain("E: Collect from Clover");
+        Press("interact");
+        session.Sent.Last().Cell.ShouldBe(new Cell(55, 43));
+
+        hen.Ready = false;
+        Tick();
+        screen.Words().ShouldContain("E: Pet Clover");
+        hen.Petted = true;
+        Tick();
+        screen.Words().ShouldContain("E: Clover");
+        screen.Words().ShouldNotContain("E: Pet Clover");
+    }
+
+    /// <summary>The prompt names machines, fruit trees and the hay store.</summary>
+    [Test]
+    public void PromptsNameMachinesTreesAndTheHayStore()
+    {
+        game.Hold(player, null);
+        Cell target = new(14, 33);
+        game.Clear(game.Farm, new Cell(14, 34));
+        MapObject keg = new() { Kind = ObjectKind.Placed, Item = "keg" };
+        game.Farm.Objects[game.Farm.Index(target)] = keg;
+        Prompt(new Cell(14, 34), "E: Load the keg", target);
+        keg.Making = "ale";
+        keg.Age = 2;
+        Prompt(new Cell(14, 34), "E: Check the keg", target);
+        keg.Age = 0;
+        Prompt(new Cell(14, 34), "E: Collect from the keg", target);
+
+        MapObject tree = new() { Kind = ObjectKind.FruitTree, Item = "apple" };
+        game.Farm.Objects[game.Farm.Index(target)] = tree;
+        Prompt(new Cell(14, 34), "E: Check the tree", target);
+        tree.Fruit = 1;
+        Prompt(new Cell(14, 34), "E: Pick fruit", target);
+
+        game.Farm.Buildings.Add(new BuildingState { Id = "coop", Sprite = "coop", X = 51, Y = 39, Width = 4, Height = 3 });
+        Prompt(new Cell(53, 42), "E: Hay store", new Cell(53, 41));
+    }
+
+    /// <summary>On a festival evening the prompt offers a dance or a showing.</summary>
+    [Test]
+    public void PromptsOfferTheFestival()
+    {
+        game.Meet(player, "rowan");
+        game.World.Day = 14;
+        game.World.Festival = "Blossom Dance";
+        game.State.Minutes = 1100;
+        player.Relationship("rowan").Points = 1000;
+        game.Hold(player, null);
+        Tick();
+        screen.Words().ShouldContain("E: Dance with Rowan");
+
+        game.World.Day = 70;
+        game.Hold(player, "pumpkin");
+        Tick();
+        screen.Words().ShouldContain("E: Show it to Rowan");
+
+        game.World.Attended.Add(player.Id);
+        Tick();
+        screen.Words().ShouldContain("E: Give to Rowan");
+    }
+
+    /// <summary>Animals, fruit trees, what is ready and the festival decorations are drawn, and taken away again.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task TheFarmIsDrawn()
+    {
+        AnimalState hen = new() { Id = 700, Kind = "chicken", Name = "Clover", X = 55.5f, Y = 43.6f, Ready = true, Moving = true, FacingLeft = true };
+        game.State.Animals.Add(hen);
+        game.Stand(player, new Cell(54, 43));
+        MapState farm = game.Farm;
+        MapObject tree = new() { Kind = ObjectKind.FruitTree, Item = "cherry" };
+        farm.Objects[farm.Index(new Cell(56, 44))] = tree;
+        farm.Objects[farm.Index(new Cell(57, 44))] = new MapObject { Kind = ObjectKind.Placed, Item = "keg", Making = "ale" };
+        game.World.Festival = "Blossom Dance";
+        session.MapRevision++;
+        Tick();
+        await TestScene.Frames();
+
+        Drawn("fruit_sapling").ShouldBe(1);
+        Drawn("item_egg").ShouldBe(1);
+        Drawn("item_ale").ShouldBe(1);
+        Drawn("bunting").ShouldBe(3);
+        Drawn("lantern_post").ShouldBe(2);
+        Drawn("banquet_table").ShouldBe(1);
+        screen.Words().ShouldContain("Clover");
+        screen.All<Sprite2D>().ShouldContain(sprite => sprite.FlipH && sprite.RegionEnabled);
+
+        tree.Age = 50;
+        session.MapRevision++;
+        Tick();
+        Drawn("tree_fruit").ShouldBe(1);
+        tree.Fruit = 2;
+        session.MapRevision++;
+        hen.Ready = false;
+        hen.X = 62.5f;
+        game.World.Festival = "";
+        Tick();
+        await TestScene.Frames();
+        Drawn("tree_cherry").ShouldBe(1);
+        Drawn("item_egg").ShouldBe(0);
+        Drawn("bunting").ShouldBe(0);
+        screen.Words().ShouldNotContain("Clover");
+
+        game.State.Animals.Clear();
+        Tick();
+        await TestScene.Frames();
+        screen.Words().ShouldNotContain("Clover");
+
+        game.Stand(player, new Cell(5, 16), "coast");
+        session.MapRevision++;
+        Tick();
+        await TestScene.Frames();
+        screen.All<WorldView>().Single().Map.ShouldBe("coast");
+    }
+
+    private int Drawn(string name)
+        => screen.All<Sprite2D>().Count(sprite => sprite.Texture == screens.Art.Get(name));
+
+    private void Pad(JoyButton button)
+    {
+        InputEventJoypadButton pressed = new() { ButtonIndex = button, Pressed = true };
+        screen._Input(pressed);
+        screen._UnhandledInput(pressed);
     }
 
     private void Tick()
