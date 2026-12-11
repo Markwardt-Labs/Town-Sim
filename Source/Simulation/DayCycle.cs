@@ -138,19 +138,19 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
         state.Critters.Clear();
         state.Netted.Clear();
         state.Arrows.Clear();
-        // A full pack leaves things lying: only the newest are kept and the mines are lost, but hats are only given once.
+        // A full pack leaves things lying: only the newest are kept and the dungeons are lost, but hats are only given once.
         Cell doorstep = state.Maps["settlement"].Places["door_player"];
 
-        foreach (DropState hat in state.Drops.Where(drop => !context.Catalog.Items[drop.Item].Stacks && drop.Map.StartsWith("mine", StringComparison.Ordinal)))
+        foreach (DropState hat in state.Drops.Where(drop => !context.Catalog.Items[drop.Item].Stacks && drop.Map.IsUnderground))
         {
             (hat.Map, hat.X, hat.Y) = ("settlement", doorstep.X + 0.5f, doorstep.Y + 0.5f);
         }
 
-        state.Drops.RemoveAll(drop => drop.Map.StartsWith("mine", StringComparison.Ordinal));
+        state.Drops.RemoveAll(drop => drop.Map.IsUnderground);
         HashSet<DropState> stale = [.. state.Drops.Where(drop => context.Catalog.Items[drop.Item].Stacks).SkipLast(60)];
         state.Drops.RemoveAll(stale.Contains);
 
-        foreach (string floor in state.Maps.Keys.Where(id => id.StartsWith("mine", StringComparison.Ordinal)).ToList())
+        foreach (string floor in state.Maps.Keys.Where(id => id.IsUnderground).ToList())
         {
             // Marked though it is gone, so that other players drop their copy of it.
             context.Touch(state.Maps[floor]);

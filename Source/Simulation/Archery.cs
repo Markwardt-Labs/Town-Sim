@@ -104,7 +104,7 @@ internal sealed class Archery(ICombat combat) : IArchery
         }
 
         Cell cell = new((int)MathF.Floor(arrow.X), (int)MathF.Floor(arrow.Y));
-        return map.GroundAt(cell) is Ground.Wall or Ground.CaveWall or Ground.Void
+        return map.GroundAt(cell) is Ground.Wall or Ground.CaveWall or Ground.SandWall or Ground.Void
             || map.BuildingAt(cell) is not null
             || map.ObjectAt(cell)?.Kind is ObjectKind.Tree or ObjectKind.Rock or ObjectKind.Ore or ObjectKind.Scenery or ObjectKind.Obstacle or ObjectKind.GiantCrop or ObjectKind.FruitTree;
     }

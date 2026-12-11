@@ -30,11 +30,11 @@ internal interface IActions
     /// <summary>Moves a player to another map.</summary>
     /// <param name="context">The game.</param>
     /// <param name="player">The player.</param>
-    /// <param name="map">The map; "mine" is the entrance, at the deepest checkpoint.</param>
+    /// <param name="map">The map; "mine" or "barrow" is the entrance, at the deepest checkpoint.</param>
     /// <param name="cell">The tile, or null for the map's own entrance.</param>
     void Travel(ISimContext context, PlayerState player, string map, Cell? cell);
 
-    /// <summary>Gets a map, building a mine floor or an interior the first time it is needed.</summary>
+    /// <summary>Gets a map, building a dungeon floor or an interior the first time it is needed.</summary>
     /// <param name="context">The game.</param>
     /// <param name="id">The map.</param>
     /// <returns>The map.</returns>
@@ -291,10 +291,13 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 settlement.Clear(context, player, found.Item);
                 break;
             case ObjectKind.LadderDown:
-                Travel(context, player, $"mine{int.Parse(map.Id[4..]) + 1}", null);
+                Travel(context, player, map.Id.IsBarrow ? $"barrow{map.Id.FloorNumber + 1}" : $"mine{map.Id.FloorNumber + 1}", null);
                 break;
             case ObjectKind.Treasure:
                 Loot(context, player, map, target);
+                break;
+            case ObjectKind.Urn:
+                combat.Smash(context, player, map, target);
                 break;
             default:
                 // A pet or a friend standing on a path or beside a lamp is still there to be reached.
@@ -359,6 +362,11 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             map = $"mine{Math.Max(1, checkpoint)}";
             cell = null;
         }
+        else if (map == "barrow")
+        {
+            map = context.State.World.Total("barrow_depth") >= 5 ? "barrow5" : "barrow1";
+            cell = null;
+        }
 
         MapState target = Map(context, map);
         Cell arrive = cell ?? target.Places["spawn"];
@@ -371,9 +379,21 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         // The horse waits outside.
         player.Mounted &= !target.IsIndoors;
 
-        if (map.StartsWith("mine", StringComparison.Ordinal))
+        if (map.IsBarrow)
         {
-            int floor = int.Parse(map[4..]);
+            int floor = map.FloorNumber;
+
+            if (floor > context.State.World.Total("barrow_depth"))
+            {
+                context.State.World.Count("barrow_depth", floor - context.State.World.Total("barrow_depth"));
+            }
+
+            string within = context.State.Enemies.Any(enemy => enemy.Map == map && enemy.Kind == "barrow_king") ? ": the Barrow King stirs" : "";
+            context.Toast(player.Id, $"Barrow floor {floor}{within}");
+        }
+        else if (map.IsMine)
+        {
+            int floor = map.FloorNumber;
 
             if (floor > context.State.World.Total("depth"))
             {
@@ -402,7 +422,11 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
 
         MapState made;
 
-        if (id.StartsWith("mine", StringComparison.Ordinal))
+        if (id.IsBarrow)
+        {
+            made = Barrow(context, id.FloorNumber);
+        }
+        else if (id.IsMine)
         {
             int floor = int.Parse(id[4..]);
             // The same world lays out the same floor on the same day, however often the game is restarted.
@@ -467,6 +491,40 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         return made;
     }
 
+    // A barrow floor is laid out for the day as a mine floor is, with its own dead.
+    private MapState Barrow(ISimContext context, int floor)
+    {
+        MapState made = generator.Barrow(floor, unchecked((context.State.World.Seed * 7919) + (context.State.World.Day * 104729) + (floor * 1299709) + 5557));
+        int looted = context.State.World.Total($"looted_barrow_{floor}");
+
+        if (looted > 0 && context.State.World.Day - looted < 7)
+        {
+            foreach (int chest in made.Objects.Where(pair => pair.Value.Kind == ObjectKind.Treasure).Select(pair => pair.Key).ToList())
+            {
+                made.Objects.Remove(chest);
+            }
+        }
+
+        if (floor < 10)
+        {
+            string[] kinds = floor < 4 ? ["mummy", "scarab_swarm"] : ["mummy", "scarab_swarm", "urn_spirit"];
+            Infest(context, made, kinds, Math.Min(9, 3 + (floor / 2)));
+            return made;
+        }
+
+        // The king rises again a week after he is laid to rest.
+        int felled = context.State.World.Total("barrow_king_day");
+
+        if (felled == 0 || context.State.World.Day - felled >= 7)
+        {
+            combat.Spawn(context, "barrow_king", made, made.Places["throne"]);
+            combat.Spawn(context, "scarab_swarm", made, new Cell(8, 7));
+            combat.Spawn(context, "scarab_swarm", made, new Cell(23, 7));
+        }
+
+        return made;
+    }
+
     /// <inheritdoc />
     public void Enter(ISimContext context, PlayerState player, Cell door)
     {
@@ -496,6 +554,17 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         else if (building.Id == "greenhouse")
         {
             Travel(context, player, "greenhouse", null);
+        }
+        else if (building.Id == "barrow")
+        {
+            if (context.State.World.Cleared.Contains("barrowdoor"))
+            {
+                Travel(context, player, "barrow", null);
+            }
+            else
+            {
+                context.Toast(player.Id, "The barrow's door is sealed.");
+            }
         }
         else if (building.Id == "shrine")
         {
@@ -541,7 +610,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         context.Effect("heart", player.Map, player.X, player.Y - 1.4f);
     }
 
-    // Monsters are only put where a farmer can get to them, or the floor could never be cleared.
+    // Monsters are only put where a farmer can get to them, well away from the way in, or a floor could never be cleared.
     private void Infest(ISimContext context, MapState map, IReadOnlyList<string> kinds, int count)
     {
         Cell entrance = map.Places["spawn"];
@@ -552,7 +621,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         {
             foreach (Cell side in (Cell[])[new(cell.X - 1, cell.Y), new(cell.X + 1, cell.Y), new(cell.X, cell.Y - 1), new(cell.X, cell.Y + 1)])
             {
-                if (map.GroundAt(side) == Ground.Cave && reached.Add(side))
+                if (map.GroundAt(side) is Ground.Cave or Ground.Sandstone && !(map.ObjectAt(side) is { Kind: ObjectKind.Urn or ObjectKind.Scenery }) && reached.Add(side))
                 {
                     next.Enqueue(side);
                 }
@@ -667,19 +736,23 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
 
     private void Loot(ISimContext context, PlayerState player, MapState map, Cell target)
     {
+        // The king's own chest is marked by its age, so that no other chest left in his hall passes for it.
+        bool kings = map.ObjectAt(target)?.Age == 1;
+        bool stray = map.ObjectAt(target)?.Age == 2;
         map.Objects.Remove(map.Index(target));
         context.Touch(map, target);
 
-        // A mine floor is laid out afresh each day, so its chest is only filled again a week later.
-        if (map.Id.StartsWith("mine", StringComparison.Ordinal))
+        // A dungeon floor is laid out afresh each day, so its chest is only filled again a week later.
+        if (map.Id.IsUnderground && !stray)
         {
-            string looted = "looted_" + map.Id[4..];
+            string looted = (map.Id.IsBarrow ? "looted_barrow_" : "looted_") + map.Id.FloorNumber;
             context.State.World.Count(looted, context.State.World.Day - context.State.World.Total(looted));
         }
 
-        string[] finds = ["gold_bar", "crystal", "iron_bar", "pumpkin_pie", "energy_tonic"];
+        // The barrow's chests hold what was buried with its dead, and the king's is the richest.
+        string[] finds = kings ? ["diamond"] : map.Id.IsBarrow ? ["gold_bar", "emerald", "ruby", "spirit_ash", "energy_tonic"] : ["gold_bar", "crystal", "iron_bar", "pumpkin_pie", "energy_tonic"];
         string item = finds[context.Random.Next(finds.Length)];
-        int money = context.Random.Next(100, 400);
+        int money = kings ? context.Random.Next(600, 1000) : context.Random.Next(100, 400);
         context.State.World.Money += money;
         context.Give(player, item, 2);
         context.Toast(null, $"{player.Name} opened a chest: {money}g and {context.Catalog.Items[item].Name}!");
@@ -703,6 +776,9 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             case "war_hammer":
                 combat.Strike(context, player, 30 + skill, 2.1f, -1);
                 break;
+            case "khopesh":
+                combat.Strike(context, player, 34 + skill, 2.1f, 0);
+                break;
             default:
                 combat.Strike(context, player, 8 + (tier * 7) + skill);
                 break;
@@ -712,7 +788,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
     private void Swing(ISimContext context, PlayerState player, MapState map, Cell target, string tool, int tier)
     {
         SkillKind trade = tool switch { "axe" => SkillKind.Foraging, "pickaxe" => SkillKind.Mining, _ => SkillKind.Farming };
-        int cost = tool is "sword" or "spear" or "net" ? 0 : tool == "war_hammer" ? 4 : Math.Max(1, (tool == "watering_can" ? 2 : 3) - tier - (player.Level(trade) >= 5 ? 1 : 0));
+        int cost = tool is "sword" or "spear" or "khopesh" or "net" ? 0 : tool == "war_hammer" ? 4 : Math.Max(1, (tool == "watering_can" ? 2 : 3) - tier - (player.Level(trade) >= 5 ? 1 : 0));
 
         if (player.Energy < cost)
         {
@@ -733,7 +809,12 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             return;
         }
 
-        if (tool is "sword" or "spear" or "war_hammer")
+        if (found is { Kind: ObjectKind.Urn } && tool is "sword" or "spear" or "war_hammer" or "khopesh" or "axe" or "pickaxe")
+        {
+            combat.Smash(context, player, map, target);
+        }
+
+        if (tool is "sword" or "spear" or "war_hammer" or "khopesh")
         {
             Fight(context, player, tool, tier);
             context.Sound("swing", map.Id, player.X, player.Y);
@@ -1087,7 +1168,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             || map.Warps.Any(warp => Math.Abs(warp.From.X - target.X) + Math.Abs(warp.From.Y - target.Y) < 2)
             || (item is not ("path_stone" or "torch" or "red_rug" or "silk_rug") && Taken(context, map, target));
 
-        if (occupied || map.Id.StartsWith("mine", StringComparison.Ordinal))
+        if (occupied || map.Id.IsUnderground)
         {
             return;
         }

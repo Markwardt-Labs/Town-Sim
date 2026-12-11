@@ -4,11 +4,15 @@
 
 ## Layers
 
-A map is a grid of ground bytes with sparse dictionaries of objects and tilled soil by tile index, plus buildings, warps and named places. A tile is blocked by water, walls and rock walls, by a building, or by most objects; weeds, forage, saplings, ladders, dig spots, paths, torches and rugs can be walked over.
+A map is a grid of ground bytes with sparse dictionaries of objects and tilled soil by tile index, plus buildings, warps and named places. A tile is blocked by water, walls and rock walls, by a building, or by most objects; weeds, forage, saplings, ladders, dig spots, traps, paths, torches and rugs can be walked over.
 
 ## Generation
 
 The settlement, forest, river, ruins, coast, highlands, marsh, dunes and isle are made once, from the world seed, when a world is founded, and persist. The settlement reserves the farm plot, the paths, every house plot and the ground for projects, including the animal yard below the coop and barn, from scattered growth, so later buildings have room. The forest keeps a clearing and a path for the shrine. The greenhouse and stable plots are not kept clear this way: building them sweeps away the wild growth, and none sprouts there afterwards. Nothing comes up of itself, overnight or by the storyteller, on a way into or out of a map or before a door. House doors are fixed per owner; a home's footprint is derived from its door and tier.
+
+## The barrow
+
+Floors one to nine are six rooms, one to a part of the map, dug and joined in a snake from the bottom, so they are connected by construction; the stair goes in the room farthest to walk to. The tenth is a fixed hall. Urns, braziers and sarcophagi are solid, so each is only stood where the open tiles stay one piece and nothing solid is beside it. Its doorway is a building in the dunes, sealed by an obstacle in front.
 
 ## Obstacles
 
@@ -20,7 +24,7 @@ The home's floor and walls are not part of its map: `WorldFacts` holds the chose
 
 ## Older saves
 
-`WorldUpgrade` generates the maps afresh to take what a save lacks: named places, villagers (clearing wild growth where they will camp), the coast, highlands, marsh, dunes and isle and the passages to them from the river, the forest and the coast (crab pots in the way of the caravan road or the longer jetty stay in the water), and the forest shrine with its path. Anything players placed or planted where these go is moved aside. Woods that earlier versions let grow without end are cut back to the room the map has, sparing trees with something set beside them.
+`WorldUpgrade` generates the maps afresh to take what a save lacks: named places, villagers (clearing wild growth where they will camp), the coast, highlands, marsh, dunes and isle, the passages to them from the river, the forest and the coast, and the barrow's doorway in the dunes (crab pots in the way of the caravan road or the longer jetty stay in the water), and the forest shrine with its path. Anything players placed or planted where these go is moved aside. Woods that earlier versions let grow without end are cut back to the room the map has, sparing trees with something set beside them.
 
 ## Walking
 

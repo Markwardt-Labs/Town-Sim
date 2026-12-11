@@ -302,7 +302,7 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
 
         foreach (ObstacleInfo obstacle in context.Catalog.Obstacles)
         {
-            if (!world.Cleared.Contains(obstacle.Id) && context.State.Villagers[obstacle.Helper].Arrived)
+            if (!world.Cleared.Contains(obstacle.Id) && (obstacle.After is null || world.Cleared.Contains(obstacle.After)) && context.State.Villagers[obstacle.Helper].Arrived)
             {
                 goals.Add($"Clear the {obstacle.Name.ToLowerInvariant()}: {Price(context, obstacle.Materials, obstacle.Gold)}.");
             }

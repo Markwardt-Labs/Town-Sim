@@ -9,6 +9,9 @@ internal sealed record EnemyInfo
     /// <summary>Gets the display name.</summary>
     public required string Name { get; init; }
 
+    /// <summary>Gets the display name of more than one.</summary>
+    public string Plural => Name.EndsWith('y') && !"aeiou".Contains(Name[^2]) ? Name[..^1] + "ies" : Name + "s";
+
     /// <summary>Gets the health with one player present.</summary>
     public required int Health { get; init; }
 

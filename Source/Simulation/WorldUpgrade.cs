@@ -56,6 +56,8 @@ internal sealed class WorldUpgrade(ICatalog catalog, IMapGenerator generator) : 
             Unbury(state);
         }
 
+        Unearth(state);
+
         if (!state.Maps.ContainsKey("isle"))
         {
             state.Maps["isle"] = generator.Isle(state.World.Seed);
@@ -177,6 +179,51 @@ internal sealed class WorldUpgrade(ICatalog catalog, IMapGenerator generator) : 
                 coast.Objects[coast.Index(cell)] = barrier;
             }
         }
+    }
+
+    // The barrow beneath the dunes had not been found yet.
+    private void Unearth(GameState state)
+    {
+        if (!state.Maps.TryGetValue("dunes", out MapState? dunes) || dunes.Buildings.Any(building => building.Id == "barrow"))
+        {
+            return;
+        }
+
+        MapState fresh = generator.Dunes(state.World.Seed);
+        BuildingState gate = fresh.Buildings.Single(building => building.Id == "barrow");
+        List<Cell> road = [.. from y in Enumerable.Range(8, 2) from x in Enumerable.Range(23, 14) select new Cell(x, y), .. from x in Enumerable.Range(34, 3) select new Cell(x, 7)];
+        List<Cell> seal = [.. from x in Enumerable.Range(34, 3) select new Cell(x, 6)];
+        bool Taken(Cell cell) => gate.Covers(cell) || road.Contains(cell) || seal.Contains(cell);
+
+        foreach (Cell cell in road.Concat(seal).Concat(from y in Enumerable.Range(gate.Y, gate.Height) from x in Enumerable.Range(gate.X, gate.Width) select new Cell(x, y)))
+        {
+            // Whatever the players put in the way is set down beside it.
+            if (dunes.ObjectAt(cell) is { Kind: ObjectKind.Placed } kept)
+            {
+                dunes.Objects.Remove(dunes.Index(cell));
+                MoveAside(dunes, kept, cell, free => !Taken(free));
+            }
+
+            dunes.Objects.Remove(dunes.Index(cell));
+            dunes.SetGround(cell, road.Contains(cell) ? Ground.Path : Ground.Dune);
+
+            if (fresh.ObjectAt(cell) is { Kind: ObjectKind.Obstacle } barrier)
+            {
+                dunes.Objects[dunes.Index(cell)] = barrier;
+            }
+        }
+
+        // A treasure marked where the doorway now stands could never be dug up.
+        foreach (TreasureState hunt in state.Players.Values.Select(player => player.Treasure).OfType<TreasureState>().Where(hunt => hunt.Map == "dunes" && Taken(new Cell(hunt.X, hunt.Y))))
+        {
+            Cell open = Enumerable.Range(0, dunes.Width * dunes.Height)
+                .Select(dunes.CellAt)
+                .Where(free => !Taken(free) && dunes.GroundAt(free) == Ground.Dune && dunes.ObjectAt(free) is null)
+                .MinBy(free => ((free.X - hunt.X) * (free.X - hunt.X)) + ((free.Y - hunt.Y) * (free.Y - hunt.Y)));
+            (hunt.X, hunt.Y) = (open.X, open.Y);
+        }
+
+        dunes.Buildings.Add(gate);
     }
 
     // The way to the island did not exist yet.

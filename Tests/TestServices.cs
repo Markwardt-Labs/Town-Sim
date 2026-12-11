@@ -30,6 +30,7 @@ internal sealed class TestServices
         Orders = new Orders(Social);
         Expeditions = new Expeditions();
         Neighbors = new Neighbors();
+        Sunpetals = new Sunpetals(Skills);
         Farmhands = new Farmhands();
         Days = new DayCycle(Settlement, Combat, Villagers, Actions, Ranch, Machines, Orchard, Festivals, Giants, Merchant, Pets, Family, Orders, Farmhands, Expeditions);
         Director = new DirectorActions(Settlement, Combat, Festivals, Merchant);
@@ -37,7 +38,7 @@ internal sealed class TestServices
         Scripted = new ScriptedStoryteller(Director);
         Digest = new WorldDigest(Settlement, Errands);
         Wire = new Wire(Json);
-        Simulations = new ISimulation.Factory(Catalog, Generator, Movement, Actions, Combat, Fishing, Settlement, Social, Economy, Villagers, Days, Ranch, Museum, Festivals, Upgrade, Bombs, Achievements, Pets, Critters, Archery, Shrine, Skills, Errands, Orders, Expeditions, Waystones, Neighbors);
+        Simulations = new ISimulation.Factory(Catalog, Generator, Movement, Actions, Combat, Fishing, Settlement, Social, Economy, Villagers, Days, Ranch, Museum, Festivals, Upgrade, Bombs, Achievements, Pets, Critters, Archery, Shrine, Skills, Errands, Orders, Expeditions, Waystones, Neighbors, Sunpetals);
     }
 
     /// <summary>Gets the content.</summary>
@@ -54,6 +55,9 @@ internal sealed class TestServices
 
     /// <summary>Gets the favors of friends.</summary>
     public Neighbors Neighbors { get; }
+
+    /// <summary>Gets the sunpetals.</summary>
+    public Sunpetals Sunpetals { get; }
 
     /// <summary>Gets the buried treasures.</summary>
     public Hoards Hoards { get; }

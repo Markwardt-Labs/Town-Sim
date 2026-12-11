@@ -223,7 +223,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         now.AppendJoin(',', state.Pets.Select(pet => $"{pet.Id}:{pet.Affection}")).Append('|');
         now.AppendJoin(',', world.Wares.Select(ware => ware.Item)).Append('|');
         now.AppendJoin(',', self.Practice.Values.Select((_, index) => self.Level(self.Practice.Keys.ElementAt(index))));
-        now.Append('|').AppendJoin(',', self.Perks).Append('|').Append(world.Insects.Count).Append('|').Append(world.Boons.Count);
+        now.Append('|').Append(self.Petals.Count).Append('|').AppendJoin(',', self.Perks).Append('|').Append(world.Insects.Count).Append('|').Append(world.Boons.Count);
         now.Append('|').Append(self.Hat).Append('|').Append(self.Errands.Count);
         now.Append('|').Append(self.Tackle).Append('|').Append(self.Look).Append('|').Append(world.FloorStyle).Append(world.WallStyle).Append('|').Append(self.Map == "home").Append('|').Append(world.Children.Count).Append('|').Append(world.Pages);
         now.Append('|').Append(self.Boots).Append('|').Append(world.Fish.Count).Append('|').Append(world.Order?.Id).Append(world.Order?.Given);
@@ -530,6 +530,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
         Skills(page, self);
         Errands(page, self);
+        Petals(page, self);
         Household(page, state, self);
         Founders(page, state);
         Ledger(page, state);
@@ -591,6 +592,17 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         foreach (string entry in Enumerable.Reverse(state.World.Journal).Take(12))
         {
             Note(page, entry);
+        }
+    }
+
+    private void Petals(VBoxContainer page, PlayerState self)
+    {
+        Note(page, $"Sunpetals {self.Petals.Count}/{services.Catalog.Petals.Count}", 8, new Color(1, 0.82f, 0.45f));
+        Note(page, "Each is 12 more energy and 5 more health, for good.");
+
+        foreach (PetalInfo petal in services.Catalog.Petals)
+        {
+            Entry(page, "item_sunpetal", $"{(self.Petals.Contains(petal.Id) ? "* " : "")}{petal.Deed}");
         }
     }
 
@@ -776,6 +788,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             "topaz_ring" => "monsters hurt you less",
             "amethyst_ring" => "things on the ground come to you from further off",
             "emerald_ring" => "you walk faster",
+            "scarab_ring" => "the barrow's traps cannot hurt you",
             _ => "you are luckier at harvest, forage and ore",
         };
 
@@ -783,6 +796,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         => boots switch
         {
             "springheel_boots" => "you walk faster and are hurt a little less",
+            "linen_boots" => "you walk faster and are hurt a fifth less",
             "ember_boots" => "monsters and bombs hurt you a quarter less",
             "wyrmscale_boots" => "monsters and bombs hurt you a third less and you walk faster",
             _ => "monsters and bombs hurt you a little less",

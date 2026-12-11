@@ -336,6 +336,14 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
         Open("boardwalk", "toad", "mosquito");
         Open("dunegate", "scorpion", "serpent");
         Open("skiff", "monkey");
+        Open("barrowdoor", "mummy", "scarab_swarm");
+
+        // The urn spirits only rise from the fourth floor down.
+        if (context.State.World.Total("barrow_depth") >= 4)
+        {
+            Open("barrowdoor", "urn_spirit");
+        }
+
         return prey;
     }
 
@@ -347,7 +355,7 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
             return "Enough has happened today.";
         }
 
-        if (!context.State.Maps.TryGetValue(map, out MapState? area) || area.IsIndoors && !map.StartsWith("mine", StringComparison.Ordinal))
+        if (!context.State.Maps.TryGetValue(map, out MapState? area) || area.IsIndoors && !map.IsUnderground)
         {
             return "Unknown outdoor map. Use settlement, forest, river, ruins, coast, highlands, marsh, dunes or isle.";
         }
@@ -363,7 +371,7 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
         switch (kind)
         {
             case "monsters" when map != "settlement" || context.State.Minutes >= 1140:
-                combat.Scatter(context, map == "ruins" ? "wisp" : map == "coast" ? "crab" : map == "highlands" ? "ram" : map == "marsh" ? "toad" : map == "dunes" ? "scorpion" : map == "isle" ? "monkey" : map == "forest" && amount > 2 ? "boar" : "slime", area, amount);
+                combat.Scatter(context, map.IsBarrow ? "scarab_swarm" : map == "ruins" ? "wisp" : map == "coast" ? "crab" : map == "highlands" ? "ram" : map == "marsh" ? "toad" : map == "dunes" ? "scorpion" : map == "isle" ? "monkey" : map == "forest" && amount > 2 ? "boar" : "slime", area, amount);
                 break;
             case "monsters":
                 return "Monsters only come to the settlement after 19:00.";
@@ -371,7 +379,8 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
             case "forage" or "meteor" when area.Objects.Values.Count(found => found.Kind == (kind == "forage" ? ObjectKind.Forage : ObjectKind.Ore)) >= 40:
                 return "There is already plenty lying about there.";
             case "treasure":
-                Place(context, area, 1, () => new MapObject { Kind = ObjectKind.Treasure, Item = "chest", Health = 1 });
+                // Its age tells it apart from a floor's own chest, which is only filled again a week after it is opened.
+                Place(context, area, 1, () => new MapObject { Kind = ObjectKind.Treasure, Item = "chest", Health = 1, Age = 2 });
                 break;
             case "forage":
                 string[] finds = map == "coast" ? ["coconut", "coral", "seaweed", "shell"] : map == "highlands" ? ["edelweiss", "cloudberry"] : map == "marsh" ? ["cattail", "lotus", "bog_myrtle"] : map == "dunes" ? ["cactus_fruit", "desert_rose"] : map == "isle" ? ["pineapple", "banana"] : ["daffodil", "wild_mushroom", "blackberry", "mint_herb"];
@@ -458,7 +467,7 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
         {
             Cell cell = new(context.Random.Next(2, map.Width - 2), context.Random.Next(2, map.Height - 2));
 
-            if (map.GroundAt(cell) is Ground.Grass or Ground.Alpine or Ground.Cave or Ground.Mud or Ground.Dune && map.ObjectAt(cell) is null && map.SoilAt(cell) is null && map.BuildingAt(cell) is null
+            if (map.GroundAt(cell) is Ground.Grass or Ground.Alpine or Ground.Cave or Ground.Mud or Ground.Dune or Ground.Sandstone && map.ObjectAt(cell) is null && map.SoilAt(cell) is null && map.BuildingAt(cell) is null
                 && !context.State.IsWayThrough(map, cell))
             {
                 map.Objects[map.Index(cell)] = make();

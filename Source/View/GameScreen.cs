@@ -277,7 +277,8 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
     }
 
     private string Mood(GameState state, MapState map)
-        => map.Id.StartsWith("mine", StringComparison.Ordinal) ? "mine"
+        => map.Id.IsMine ? "mine"
+            : map.Id.IsBarrow ? "barrow"
             : state.World.Festival.Length > 0 && state.Minutes is >= 1020 and < 1380 && map.Id == "settlement" ? "festival"
             : state.Minutes >= 1170 ? "night"
             : map.Id is "coast" or "marsh" or "dunes" or "isle" ? map.Id
@@ -478,6 +479,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
                 "merchant" => "Browse the cart",
                 "caravan" => "Trade at the caravan",
                 "shrine" => "Make an offering",
+                "barrow" => state.World.Cleared.Contains("barrowdoor") ? "Enter the barrow" : "",
                 "hot_spring" => "Soak in the spring",
                 "tavern" => state.Villagers["juniper"].Arrived ? "Visit the tavern" : "",
                 "coop" or "barn" => "Hay store",
@@ -497,12 +499,14 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             { Kind: ObjectKind.Placed, Item: "weathervane" } => "Read the vane",
             { Kind: ObjectKind.Placed, Item: "waystone" } => "Travel",
             { Kind: ObjectKind.FruitTree, Fruit: > 0 } => "Pick fruit",
+            { Kind: ObjectKind.FruitTree, Item: "tea" } => "Check the bush",
             { Kind: ObjectKind.FruitTree } => "Check the tree",
             { Kind: ObjectKind.Placed } machine when services.Catalog.Machines.Any(recipe => recipe.Machine == machine.Item) => Machine(machine),
             { Kind: ObjectKind.Placed, Item: "workbench" or "furnace" or "campfire" } => "Craft",
             { Kind: ObjectKind.Scenery, Item: "fireplace" } => "Craft",
             { Kind: ObjectKind.Obstacle } => "Clear the way",
             { Kind: ObjectKind.LadderDown } => "Climb down",
+            { Kind: ObjectKind.Urn } => "Smash",
             { Kind: ObjectKind.Treasure } => "Open",
             _ => "",
         };

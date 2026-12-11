@@ -25,7 +25,7 @@ internal sealed class Bombs(IQuarry quarry, ICombat combat) : IBombs
     public void Light(ISimContext context, PlayerState player, MapState map, Cell target)
     {
         // Never indoors, where there is nothing to break but each other.
-        if ((map.IsIndoors && !map.Id.StartsWith("mine", StringComparison.Ordinal)) || map.IsBlocked(target) || context.State.Bombs.Any(bomb => bomb.Map == map.Id && bomb.X == target.X && bomb.Y == target.Y)
+        if ((map.IsIndoors && !map.Id.IsUnderground) || map.IsBlocked(target) || context.State.Bombs.Any(bomb => bomb.Map == map.Id && bomb.X == target.X && bomb.Y == target.Y)
             || !player.Inventory.Remove("bomb"))
         {
             return;
@@ -77,11 +77,14 @@ internal sealed class Bombs(IQuarry quarry, ICombat combat) : IBombs
                     continue;
                 }
 
-                // Only rock and wild growth give way: nothing the players built or planted is touched.
+                // Only rock, wild growth and urns give way: nothing the players built or planted is touched.
                 switch (found.Kind)
                 {
                     case ObjectKind.Rock or ObjectKind.Ore:
                         quarry.Break(context, owner, map, cell, found);
+                        break;
+                    case ObjectKind.Urn:
+                        combat.Smash(context, owner, map, cell);
                         break;
                     case ObjectKind.Weed or ObjectKind.Bush:
                         map.Objects.Remove(map.Index(cell));

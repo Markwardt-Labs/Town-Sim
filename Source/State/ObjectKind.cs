@@ -36,7 +36,7 @@ internal enum ObjectKind
     /// <summary>A place to sleep.</summary>
     Bed,
 
-    /// <summary>The way down to the next mine floor.</summary>
+    /// <summary>The way down to the next floor of the mine or the barrow.</summary>
     LadderDown,
 
     /// <summary>The bin that buys what is dropped in.</summary>
@@ -59,4 +59,10 @@ internal enum ObjectKind
 
     /// <summary>Part of a crop grown enormous over nine tiles; the item is the crop.</summary>
     GiantCrop,
+
+    /// <summary>A floor trap that springs in turn; the item names the kind.</summary>
+    Trap,
+
+    /// <summary>A jar that breaks for what is inside.</summary>
+    Urn,
 }

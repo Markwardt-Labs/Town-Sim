@@ -85,11 +85,12 @@ internal sealed class Orchard(ISkills skills) : IOrchard
 
         if (tree.Age < info.Days)
         {
-            context.Toast(player.Id, $"The young tree needs {info.Days - tree.Age} more {(info.Days - tree.Age == 1 ? "day" : "days")}.");
+            context.Toast(player.Id, $"The young {(tree.Item == "tea" ? "bush" : "tree")} needs {info.Days - tree.Age} more {(info.Days - tree.Age == 1 ? "day" : "days")}.");
         }
         else if (tree.Fruit == 0)
         {
-            context.Toast(player.Id, $"No fruit now. This one bears in {info.Season.ToString().ToLowerInvariant()}.");
+            string seasons = info.Seasons.Count > 1 ? $"{string.Join(", ", info.Seasons.SkipLast(1))} and {info.Seasons[^1]}" : $"{info.Seasons[0]}";
+            context.Toast(player.Id, $"Nothing to pick now. This one bears in {seasons.ToLowerInvariant()}.");
         }
         else if (!player.Inventory.HasRoom(fruit))
         {
@@ -119,7 +120,7 @@ internal sealed class Orchard(ISkills skills) : IOrchard
             {
                 tree.Age = Math.Min(tree.Age + 1, 100);
                 FruitInfo info = context.Catalog.Fruits[tree.Item];
-                tree.Fruit = tree.Age >= info.Days && info.Season == season ? Math.Min(3, tree.Fruit + 1) : 0;
+                tree.Fruit = tree.Age >= info.Days && info.Seasons.Contains(season) ? Math.Min(3, tree.Fruit + 1) : 0;
                 context.Touch(map, map.CellAt(index));
             }
         }

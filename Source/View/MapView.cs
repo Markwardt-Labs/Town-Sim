@@ -31,7 +31,9 @@ internal sealed partial class MapView(GameState state, PlayerState self) : Contr
                 Ground.Scree => new Color(0.58f, 0.56f, 0.54f),
                 Ground.Mud => new Color(0.32f, 0.34f, 0.24f),
                 Ground.Dune => new Color(0.89f, 0.69f, 0.4f),
+                Ground.Sandstone => new Color(0.74f, 0.6f, 0.4f),
                 Ground.Wall or Ground.CaveWall => new Color(0.2f, 0.16f, 0.18f),
+                Ground.SandWall => new Color(0.28f, 0.19f, 0.14f),
                 _ => Colors.Transparent,
             };
 
@@ -45,6 +47,8 @@ internal sealed partial class MapView(GameState state, PlayerState self) : Contr
                     ObjectKind.Ore => new Color(0.85f, 0.65f, 0.4f),
                     ObjectKind.Obstacle => new Color(0.75f, 0.3f, 0.25f),
                     ObjectKind.LadderDown => Colors.Black,
+                    ObjectKind.Trap => new Color(0.62f, 0.3f, 0.2f),
+                    ObjectKind.Urn => new Color(0.82f, 0.46f, 0.26f),
                     ObjectKind.GiantCrop => new Color(0.95f, 0.6f, 0.2f),
                     _ => color,
                 };
@@ -62,7 +66,7 @@ internal sealed partial class MapView(GameState state, PlayerState self) : Contr
         foreach (IGrouping<string, Warp> way in map.Warps.GroupBy(warp => warp.Map))
         {
             Cell from = way.First().From;
-            string name = way.Key.StartsWith("mine", StringComparison.Ordinal) ? "Mine" : way.Key == "settlement" ? state.World.Name : way.Key == "isle" ? "Gull Isle" : char.ToUpperInvariant(way.Key[0]) + way.Key[1..];
+            string name = way.Key.IsMine ? "Mine" : way.Key.IsBarrow ? "Barrow" : way.Key == "settlement" ? state.World.Name : way.Key == "isle" ? "Gull Isle" : char.ToUpperInvariant(way.Key[0]) + way.Key[1..];
             Vector2 spot = At(from.X + 0.5f, from.Y + 0.5f);
             DrawCircle(spot, 2.5f, new Color(1, 0.9f, 0.4f));
             Font font = ThemeDB.FallbackFont;

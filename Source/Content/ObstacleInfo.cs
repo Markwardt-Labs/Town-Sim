@@ -15,6 +15,9 @@ internal sealed record ObstacleInfo
     /// <summary>Gets the villager whose help it needs.</summary>
     public required string Helper { get; init; }
 
+    /// <summary>Gets the obstacle that must be cleared before this one can be reached, or null.</summary>
+    public string? After { get; init; }
+
     /// <summary>Gets the money it costs to clear.</summary>
     public int Gold { get; init; }
 

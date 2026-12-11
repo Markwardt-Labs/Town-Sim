@@ -92,7 +92,7 @@ internal sealed class OrchardTests(Node testScene) : TestClass(testScene)
         player.Practice[SkillKind.Foraging].ShouldBe(9);
 
         Interact();
-        game.Messages.ShouldContain("No fruit now. This one bears in spring.");
+        game.Messages.ShouldContain("Nothing to pick now. This one bears in spring.");
 
         game.World.Day = 29;
         tree.Fruit = 2;

@@ -9,6 +9,8 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
     private string floor = "";
     private string wall = "";
     private float waterSeconds;
+    private float minutes;
+    private bool trapped;
 
     /// <summary>Shows a map.</summary>
     /// <param name="shown">The map.</param>
@@ -21,7 +23,21 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
         wall = home && decor.Wall > 0 && decor.Wall < catalog.Walls.Count ? catalog.Walls[decor.Wall].Id : "";
         map = shown;
         season = time;
+        trapped = shown.Objects.Values.Any(found => found.Kind == ObjectKind.Trap);
         QueueRedraw();
+    }
+
+    /// <summary>Follows the clock, which the floor traps spring by.</summary>
+    /// <param name="now">The minute of the day.</param>
+    public void Tick(float now)
+    {
+        bool moved = trapped && (int)(now * 5) != (int)(minutes * 5);
+        minutes = now;
+
+        if (moved)
+        {
+            QueueRedraw();
+        }
     }
 
     /// <inheritdoc />
@@ -53,7 +69,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
         };
 
         // Past the tenth floor the rock itself changes.
-        bool deep = map.Id.StartsWith("mine", StringComparison.Ordinal) && int.Parse(map.Id[4..]) > 10;
+        bool deep = map.Id.IsMine && map.Id.FloorNumber > 10;
 
         for (int y = 0; y < map.Height; y++)
         {
@@ -85,6 +101,9 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
                     Ground.Scree => "scree",
                     Ground.Mud => "mud" + (hash % 2),
                     Ground.Dune => "dune" + (hash % 2),
+                    Ground.Sandstone => "barrow_floor" + (hash < 25 ? 1 : 0),
+                    // A wall seen from the room below it shows its face.
+                    Ground.SandWall => map.GroundAt(new Cell(x, y + 1)) == Ground.Sandstone ? "barrow_face" : "barrow_wall",
                     _ => "",
                 };
 
@@ -128,14 +147,21 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
                 {
                     Tile(found.Item, cell, Colors.White);
                 }
+
+                if (map.ObjectAt(cell) is { Kind: ObjectKind.Trap } trap)
+                {
+                    string state = cell.TrapPhaseAt(minutes) switch { TrapPhase.Sprung => "_up", TrapPhase.Warning => "_warn", _ => "" };
+                    Tile(trap.Item + state, cell, Colors.White);
+                }
             }
         }
 
-        if (map.Id.StartsWith("mine", StringComparison.Ordinal))
+        if (map.Id.IsUnderground)
         {
+            // The mine's ladder leans above its hole; the barrow's stair is the way itself.
             foreach (Warp exit in map.Warps)
             {
-                Tile("ladder_up", new Cell(exit.From.X, exit.From.Y - 1), Colors.White);
+                Tile(map.Id.IsMine ? "ladder_up" : "barrow_stair_up", map.Id.IsMine ? new Cell(exit.From.X, exit.From.Y - 1) : exit.From, Colors.White);
             }
         }
     }

@@ -57,6 +57,9 @@ internal sealed class PlayerState
     /// <summary>Gets or sets the day each villager last did them a kindness.</summary>
     public Dictionary<string, int> Kindnesses { get; set; } = [];
 
+    /// <summary>Gets or sets the sunpetals earned, by identifier.</summary>
+    public HashSet<string> Petals { get; set; } = [];
+
     /// <summary>Gets or sets the held slot.</summary>
     public int Selected { get; set; }
 
@@ -104,7 +107,7 @@ internal sealed class PlayerState
 
     /// <summary>Gets how much of every hurt the boots turn aside, in hundredths.</summary>
     [JsonIgnore]
-    public int Guard => Boots switch { "leather_boots" => 15, "springheel_boots" => 10, "ember_boots" => 25, "wyrmscale_boots" => 35, _ => 0 };
+    public int Guard => Boots switch { "leather_boots" => 15, "springheel_boots" => 10, "ember_boots" => 25, "wyrmscale_boots" => 35, "linen_boots" => 20, _ => 0 };
 
     /// <summary>Gets or sets the seconds until they can wave again.</summary>
     [JsonIgnore]
@@ -158,7 +161,7 @@ internal sealed class PlayerState
     /// <returns>Tiles a second.</returns>
     public float Speed(float minutes)
         => (Mounted ? 8f : Energy <= 0 ? 2.6f : 5f) + (ActiveBuff(minutes) == BuffKind.Speed ? 1.5f : 0) + (Ring == "emerald_ring" ? 0.8f : 0)
-            + Boots switch { "springheel_boots" => 0.7f, "wyrmscale_boots" => 0.5f, _ => 0f };
+            + Boots switch { "springheel_boots" => 0.7f, "wyrmscale_boots" => 0.5f, "linen_boots" => 0.6f, _ => 0f };
 
     /// <summary>Tells whether any of their feet are on a tile, so that nothing solid may be put there.</summary>
     /// <param name="cell">The tile.</param>

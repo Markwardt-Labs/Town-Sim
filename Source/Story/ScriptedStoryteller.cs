@@ -34,7 +34,7 @@ internal sealed class ScriptedStoryteller(IDirectorActions actions) : IScriptedS
         {
             IReadOnlyList<string> prey = actions.Prey(context);
             string kind = prey[context.Random.Next(prey.Count)];
-            actions.PostBounty(context, "sable", kind, context.Random.Next(3, 7), $"Too many {context.Catalog.Enemies[kind].Name.ToLowerInvariant()}s about. Thin them out and I will pay.");
+            actions.PostBounty(context, "sable", kind, context.Random.Next(3, 7), $"Too many {context.Catalog.Enemies[kind].Plural.ToLowerInvariant()} about. Thin them out and I will pay.");
         }
 
         if (context.State.World.Requests.All(request => request.Enemy is not null) && context.Random.Next(3) == 0)

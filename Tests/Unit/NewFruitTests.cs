@@ -11,7 +11,7 @@ internal sealed class NewFruitTests(Node testScene) : TestClass(testScene)
     {
         foreach ((string id, Season season) in (ReadOnlySpan<(string, Season)>)[("apricot", Season.Spring), ("plum", Season.Summer), ("pomegranate", Season.Fall)])
         {
-            catalog.Fruits[id].Season.ShouldBe(season);
+            catalog.Fruits[id].Seasons.ShouldBe([season]);
             catalog.Items[id].Kind.ShouldBe(ItemKind.Produce);
             catalog.Items[id + "_sapling"].Kind.ShouldBe(ItemKind.Sapling);
             catalog.Villager("marigold")!.Stock.ShouldContain(offer => offer.Item == id + "_sapling");

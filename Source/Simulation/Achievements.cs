@@ -30,7 +30,8 @@ internal sealed class Achievements : IAchievements
             if (world.Total("slain_" + hunt.Enemy) >= hunt.Goal && world.Hunted.Add(hunt.Enemy))
             {
                 string enemy = context.Catalog.Enemies[hunt.Enemy].Name.ToLowerInvariant();
-                world.Letters.Add(new Letter { Id = world.NextId++, From = "The valley wardens", Text = $"{hunt.Goal} times a {enemy} has troubled the valley and been seen off. With our thanks, something for your trouble.", Gift = hunt.Gift, Day = world.Day });
+                string article = "aeiou".Contains(enemy[0]) ? "an" : "a";
+                world.Letters.Add(new Letter { Id = world.NextId++, From = "The valley wardens", Text = $"{hunt.Goal} times {article} {enemy} has troubled the valley and been seen off. With our thanks, something for your trouble.", Gift = hunt.Gift, Day = world.Day });
                 context.Toast(null, "The wardens have sent something. Check the mailbox.");
             }
         }

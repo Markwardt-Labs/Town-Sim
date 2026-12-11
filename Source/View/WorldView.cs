@@ -155,6 +155,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
             Rebuild(map, state.World.Season);
         }
 
+        ground.Tick(state.Minutes);
         DrawActors(state, playerId, delta);
         DrawAnimals(state, self);
         DrawEnemies(state);
@@ -237,7 +238,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
                 Sprite2D node = Standing(name, feet);
                 objects[index] = (name, node);
 
-                if (name is "torch" or "campfire" or "fireplace" or "lantern_post" or "lamp_post" or "floor_lamp" or "brass_lamp" or "waystone" or "jack_o_lantern")
+                if (name is "torch" or "campfire" or "fireplace" or "lantern_post" or "lamp_post" or "floor_lamp" or "brass_lamp" or "waystone" or "jack_o_lantern" or "brazier")
                 {
                     PointLight2D lamp = new() { Texture = glow, Position = new Vector2(0, -10), Energy = 0 };
                     node.AddChild(lamp);
@@ -266,9 +267,9 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
             ObjectKind.Tree => season == Season.Winter ? "tree_snow" : season == Season.Fall && found.Item == "tree_oak" ? "tree_oak_fall" : found.Item,
             ObjectKind.Bush => season is Season.Summer or Season.Fall ? "bush_berry" : "bush",
             ObjectKind.Forage => "item_" + found.Item,
-            ObjectKind.LadderDown or ObjectKind.DigSpot => null,
+            ObjectKind.LadderDown or ObjectKind.DigSpot or ObjectKind.Trap => null,
             ObjectKind.GiantCrop => found.Health > 0 ? "giant_" + found.Item : null,
-            ObjectKind.FruitTree => found.Age < catalog.Fruits[found.Item].Days ? "fruit_sapling" : found.Fruit > 0 ? "tree_" + found.Item : "tree_fruit",
+            ObjectKind.FruitTree => found.Age < catalog.Fruits[found.Item].Days ? "fruit_sapling" : found.Fruit > 0 ? "tree_" + found.Item : found.Item == "tea" ? "bush_tea" : "tree_fruit",
             ObjectKind.Placed when found.Item is "path_stone" or "red_rug" or "silk_rug" => null,
             _ => found.Item,
         };
@@ -723,7 +724,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog) : Node2D
 
         if (map.IsIndoors)
         {
-            color = map.Id.StartsWith("mine", StringComparison.Ordinal) ? new Color(0.62f, 0.58f, 0.74f) : new Color(1, 0.95f, 0.87f);
+            color = map.Id.IsMine ? new Color(0.62f, 0.58f, 0.74f) : map.Id.IsBarrow ? new Color(0.78f, 0.68f, 0.6f) : new Color(1, 0.95f, 0.87f);
         }
         else
         {

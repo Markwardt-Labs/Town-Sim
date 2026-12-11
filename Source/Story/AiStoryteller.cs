@@ -283,10 +283,10 @@ internal sealed class AiStoryteller(IPrompter prompter, IDirectorActions actions
         yield return PromptTool.Create<RequestInput, string>("post_request", "Pins a resident's request for items (an item id such as wood, parsnip, carp or copper_ore) to the board, with the words they wrote.",
             (input, cancellation) => Act(context => actions.PostRequest(context, input.Villager, input.Item, input.Count, input.Text), cancellation));
         yield return PromptTool.Create<BountyInput, string>("post_bounty",
-            "Pins a resident's bounty on monsters to the board (enemy: slime, bat, boar, sporeling, spider, skeleton, wisp, ghost, crab, ram, hawk, toad, mosquito, scorpion, serpent or monkey; count 1 to 8), with the words they wrote. Choose monsters the players can reach.",
+            "Pins a resident's bounty on monsters to the board (enemy: slime, bat, boar, sporeling, spider, skeleton, wisp, ghost, crab, ram, hawk, toad, mosquito, scorpion, serpent, monkey, mummy, scarab_swarm or urn_spirit; count 1 to 8), with the words they wrote. Choose monsters the players can reach.",
             (input, cancellation) => Act(context => actions.PostBounty(context, input.Villager, input.Enemy, input.Count, input.Text), cancellation));
         yield return PromptTool.Create<EncounterInput, string>("start_encounter",
-            "Makes something happen on a map: the settlement, or an area already opened (forest, river, ruins, coast, highlands, marsh, dunes or isle (Gull Isle), as listed in areasOpen). Kinds: monsters, treasure, forage, meteor. Count 1 to 5. The text is announced to the players.",
+            "Makes something happen on a map: the settlement, or an area already opened (forest, river, ruins, coast, highlands, marsh, dunes, isle (Gull Isle), as listed in areasOpen) or a mine or barrow floor listed in floorsToday. Kinds: monsters, treasure, forage, meteor. Count 1 to 5. The text is announced to the players.",
             (input, cancellation) => Act(context => actions.Encounter(context, input.Kind, input.Map, input.Count, input.Text), cancellation));
         yield return PromptTool.Create<FestivalInput, string>("start_festival", "Declares an evening festival today. Rare and special; the 14th and 24th of each season already have one.",
             (input, cancellation) => Act(context => actions.Festival(context, input.Name, input.Invitation), cancellation));

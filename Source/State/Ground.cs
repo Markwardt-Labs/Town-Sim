@@ -53,4 +53,10 @@ internal enum Ground : byte
 
     /// <summary>The rippled sand of the desert.</summary>
     Dune,
+
+    /// <summary>The flagstones of the Sunken Barrow.</summary>
+    Sandstone,
+
+    /// <summary>The barrow's walls, which block the way.</summary>
+    SandWall,
 }

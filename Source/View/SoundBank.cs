@@ -12,7 +12,7 @@ internal interface ISoundBank
     void Play(string name);
 
     /// <summary>Changes the tune.</summary>
-    /// <param name="mood">"spring", "summer", "fall", "winter", "coast", "marsh", "dunes", "isle", "festival", "night", "mine" or empty for none.</param>
+    /// <param name="mood">"spring", "summer", "fall", "winter", "coast", "marsh", "dunes", "isle", "festival", "night", "mine", "barrow" or empty for none.</param>
     void Music(string mood);
 }
 
@@ -57,6 +57,7 @@ internal sealed class SoundBank : ISoundBank
             {
                 "chop" => (180, 90, 0.14f, 0.6f),
                 "mine" => (900, 400, 0.1f, 0.5f),
+                "smash" => (520, 140, 0.22f, 0.75f),
                 "dig" => (140, 80, 0.16f, 0.8f),
                 "water" or "splash" => (600, 300, 0.28f, 0.9f),
                 "swing" => (500, 150, 0.12f, 0.7f),
@@ -140,6 +141,7 @@ internal sealed class SoundBank : ISoundBank
         float[] scale = mood switch
         {
             "mine" => [110, 130.8f, 146.8f, 164.8f, 196, 220],
+            "barrow" => [146.8f, 155.6f, 185, 196, 220, 233.1f],
             "night" => [220, 261.6f, 293.7f, 329.6f, 392, 440],
             "summer" => [293.7f, 329.6f, 370, 440, 493.9f, 587.3f],
             "fall" => [220, 246.9f, 261.6f, 329.6f, 370, 440],
@@ -151,7 +153,7 @@ internal sealed class SoundBank : ISoundBank
             "festival" => [329.6f, 392, 440, 523.3f, 587.3f, 659.3f],
             _ => [261.6f, 293.7f, 329.6f, 392, 440, 523.3f],
         };
-        float beat = mood switch { "spring" => 0.42f, "summer" => 0.38f, "fall" => 0.52f, "winter" => 0.62f, "festival" => 0.28f, "coast" => 0.55f, "marsh" => 0.66f, "dunes" => 0.48f, "isle" => 0.36f, _ => 0.7f };
+        float beat = mood switch { "spring" => 0.42f, "summer" => 0.38f, "fall" => 0.52f, "winter" => 0.62f, "festival" => 0.28f, "coast" => 0.55f, "marsh" => 0.66f, "dunes" => 0.48f, "isle" => 0.36f, "barrow" => 0.6f, _ => 0.7f };
         float[] samples = new float[(int)(rate * beat * 64)];
         int note = 2;
 

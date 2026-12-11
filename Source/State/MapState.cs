@@ -35,7 +35,7 @@ internal sealed class MapState
 
     /// <summary>Gets a value indicating whether it is under a roof or a hill.</summary>
     [JsonIgnore]
-    public bool IsIndoors => Id is "home" or "greenhouse" || Id.StartsWith("house_", StringComparison.Ordinal) || Id.StartsWith("mine", StringComparison.Ordinal);
+    public bool IsIndoors => Id is "home" or "greenhouse" || Id.StartsWith("house_", StringComparison.Ordinal) || Id.IsUnderground;
 
     /// <summary>Gets whether a tile is on the map.</summary>
     /// <param name="cell">The tile.</param>
@@ -94,7 +94,7 @@ internal sealed class MapState
     /// <param name="cell">The tile.</param>
     /// <returns>True when blocked.</returns>
     public bool IsBlocked(Cell cell)
-        => GroundAt(cell) is Ground.Water or Ground.Wall or Ground.Void or Ground.CaveWall
+        => GroundAt(cell) is Ground.Water or Ground.Wall or Ground.Void or Ground.CaveWall or Ground.SandWall
             || BuildingAt(cell) is not null
             || (ObjectAt(cell) is { } found && Blocks(found));
 
@@ -114,7 +114,7 @@ internal sealed class MapState
     private bool Blocks(MapObject found)
         => found.Kind switch
         {
-            ObjectKind.Weed or ObjectKind.Forage or ObjectKind.Sapling or ObjectKind.LadderDown or ObjectKind.DigSpot => false,
+            ObjectKind.Weed or ObjectKind.Forage or ObjectKind.Sapling or ObjectKind.LadderDown or ObjectKind.DigSpot or ObjectKind.Trap => false,
             ObjectKind.Placed => found.Item is not ("path_stone" or "torch" or "red_rug" or "silk_rug"),
             ObjectKind.Scenery => found.Item != "desert_bones",
             _ => true,
@@ -127,4 +127,23 @@ internal sealed class MapState
     /// <summary>Gets how many trees and saplings stand on the map.</summary>
     [JsonIgnore]
     public int Woods => Objects.Values.Count(found => found.Kind is ObjectKind.Tree or ObjectKind.Sapling);
+}
+
+/// <summary>Questions asked of a map by its identifier.</summary>
+internal static class MapStateExtensions
+{
+    extension(string map)
+    {
+        /// <summary>Gets a value indicating whether it names a floor of the mine.</summary>
+        public bool IsMine => map.StartsWith("mine", StringComparison.Ordinal);
+
+        /// <summary>Gets a value indicating whether it names a floor of the Sunken Barrow.</summary>
+        public bool IsBarrow => map.StartsWith("barrow", StringComparison.Ordinal);
+
+        /// <summary>Gets a value indicating whether it names a dungeon floor, which is made afresh each day.</summary>
+        public bool IsUnderground => map.IsMine || map.IsBarrow;
+
+        /// <summary>Gets how deep a dungeon floor lies, from 1.</summary>
+        public int FloorNumber => int.Parse(map[(map.IsMine ? 4 : 6)..]);
+    }
 }

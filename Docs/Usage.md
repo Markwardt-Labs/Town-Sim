@@ -42,7 +42,7 @@ On the title screen and in a game's menus and talks, a gamepad moves with the D-
 
 A day runs from 6:00 to 2:00, which takes 14 minutes. Ten game minutes pass every seven seconds. The world holds still only while every player has a menu or a talk open.
 
-The day ends when everyone is asleep (or knocked out, with at least one asleep). If it reaches 2:00 first, the settlement pays a tenth of its money, at most 500g, and those still up wake with half their energy. What was left on the ground outside the mine stays there (up to 60 stacks); a hat left lying is never lost, and one in the mine turns up on your doorstep.
+The day ends when everyone is asleep (or knocked out, with at least one asleep). If it reaches 2:00 first, the settlement pays a tenth of its money, at most 500g, and those still up wake with half their energy. What was left on the ground outside the mine and the barrow stays there (up to 60 stacks); a hat left lying is never lost, and one down either turns up on your doorstep.
 
 The hoe, watering can, axe, pickaxe and war hammer use energy. Restore energy and health by eating (use the item while holding it) or sleeping. With no energy left you walk slowly.
 
@@ -94,7 +94,7 @@ Tamsin teaches most machines (the cask among them), Marigold the compost bin, El
 
 | Machine | Turns | Days |
 | --- | --- | --- |
-| Keg | Fruit into wine / vegetables into juice / wheat into ale / hops into pale ale / 5 coffee into a cup of coffee | 3 / 2 / 2 / 2 / 1 |
+| Keg | Fruit into wine / vegetables into juice / wheat into ale / hops into pale ale / 5 coffee into a cup of coffee / 2 tea leaves into green tea | 3 / 2 / 2 / 2 / 1 / 1 |
 | Preserves jar | Fruit or cloudberries into jam, vegetables into pickles, sturgeon roe into caviar | 2 |
 | Cheese press | Milk into cheese (large milk makes two), goat milk into goat cheese | 1 |
 | Mayonnaise churn | Eggs into mayonnaise (large eggs make two, duck eggs a finer kind, quail eggs the plain one) | 1 |
@@ -102,7 +102,7 @@ Tamsin teaches most machines (the cask among them), Marigold the compost bin, El
 | Bee house | Nothing into honey, by itself, not started in winter. Twice as much if a flower bed, flower pot or planted sunflower, tulip or lavender is within two tiles when it starts, and with one of those three flowers it is that flower's own honey, worth more but no use where plain honey is asked for (pancakes, the shrine) | 3 |
 | Tapper | Maple syrup, by itself, with a tree (not a fruit tree) directly beside it | 4 |
 | Seed maker | A crop into two of its seeds | 1 |
-| Oil press | A truffle into truffle oil | 2 |
+| Oil press | A truffle into truffle oil, 2 olives into olive oil | 2 |
 | Compost bin | 10 fiber into 3 fertilizer | 2 |
 | Mushroom log | Nothing into 2 wild mushrooms or (less often) a glowcap, by itself, not started in winter | 3 |
 | Charcoal kiln | 10 wood into a coal | 1 |
@@ -111,7 +111,7 @@ Tamsin teaches most machines (the cask among them), Marigold the compost bin, El
 | Fish pond | A fish, put in once, into its roe again and again; it stays until the pond is picked up. Set it on open ground | 2, or 3 for harder fish |
 | Cask | Wine, cheese, goat cheese, ale or pale ale into an aged one worth twice as much | 7 |
 
-Marigold sells fruit saplings (orange and pomegranate only in a hamlet or larger). Plant one on settlement grass or dirt with no tree on the eight tiles around it. It matures in 6 days, then bears a fruit a day, up to three, in its season: cherry and apricot in spring, peach, orange and plum in summer, apple and pomegranate in fall. Unpicked fruit is lost when the season ends. The axe fells it.
+Marigold sells fruit saplings (orange, pomegranate, lemon and olive only in a hamlet or larger). Plant one on settlement grass or dirt with no tree on the eight tiles around it. It matures in 6 days, then bears a fruit a day, up to three, in its season: cherry and apricot in spring, peach, orange and plum in summer, apple, olive and pomegranate in fall, lemon in winter, and the tea bush in spring, summer and fall. Unpicked fruit is lost when the season ends. The axe fells it.
 
 ## The harvest golem
 
@@ -153,14 +153,18 @@ Some meals also give a boost for three game hours, one at a time, shown under th
 
 | Boost | Meals | Effect |
 | --- | --- | --- |
-| Speed | Berry tart, honey pancakes, fruit salad, maple candy, carrot cake, goat cheese salad, deviled quail eggs, a cup of coffee | Walk faster |
-| Might | Pumpkin pie, stuffed pepper, cheesecake, lobster dinner, garlic bread, borscht, sushi, truffle pasta | Stronger weapons |
-| Angler | Fish stew, fish taco, mussel soup, grilled char, caviar toast, quail nest noodles | Easier fishing |
+| Speed | Berry tart, honey pancakes, fruit salad, maple candy, carrot cake, goat cheese salad, deviled quail eggs, a cup of coffee, green tea | Walk faster |
+| Might | Pumpkin pie, stuffed pepper, cheesecake, lobster dinner, garlic bread, borscht, sushi, truffle pasta, bruschetta | Stronger weapons |
+| Angler | Fish stew, fish taco, mussel soup, grilled char, caviar toast, quail nest noodles, lemon tart | Easier fishing |
 | Miner | Mushroom soup, chowder, cranberry sauce, oyster stew, kale soup, rice pudding | Rocks break faster, extra ore |
+
+## Sunpetals
+
+Great deeds earn each farmer sunpetals, and each is 12 more energy and 5 more health for good. The journal lists the deeds: 8 hearts with a neighbor, a skill at level 10, 6 errands, 20 kinds of fish landed between you, a cave wyrm slain, the barrow's king laid to rest, the collection completed and every offering made at the shrine.
 
 ## Fighting and the mine
 
-Swing a sword, spear or war hammer at monsters, or shoot them with the bow. Sable's spear reaches farther but only straight ahead. Bram's war hammer hits hard all around, but slowly and for energy. Neither can be upgraded. A shot uses one arrow and no energy, flies about eight tiles toward the mouse pointer (straight ahead with keys, a gamepad or a point right beside you) and is stopped by walls, buildings, trees and rock. Sable sells the bow and arrows, ten at a time, and teaches how to make ten from 2 wood and 1 stone.
+Swing a sword, spear or war hammer at monsters, or shoot them with the bow. Sable's spear reaches farther but only straight ahead. Bram's war hammer hits hard all around, but slowly and for energy. Neither can be upgraded. The khopesh, made from what the barrow's king leaves, hits harder than any of them in a wide sweep. A shot uses one arrow and no energy, flies about eight tiles toward the mouse pointer (straight ahead with keys, a gamepad or a point right beside you) and is stopped by walls, buildings, trees and rock. Sable sells the bow and arrows, ten at a time, and teaches how to make ten from 2 wood and 1 stone.
 
 At zero health you are knocked down for 25 seconds, and another player can help you up by interacting beside you. Otherwise you wake at home and pay a tenth of the money, at most 300g, also when the day ends with the others asleep. When everyone playing is down, which is at once when you play alone, there is no wait.
 
@@ -175,9 +179,21 @@ Some floors, from the second down and never a fifth one, are not like the others
 - A **crawling floor** (from floor 3) is full of monsters. No rock hides its ladder until all of them are gone, and then a chest and a ladder appear by the way in.
 - A **crystal hollow** (from floor 6) is full of crystal.
 
-Bombs (made from Bram's recipe, or bought from him) are set down by using one, outdoors or in the mine, and go off two seconds later. The blast breaks rocks, ore, weeds and bushes, hurts monsters badly and also hurts players who stand close. Nothing built or planted is damaged.
+Bombs (made from Bram's recipe, or bought from him) are set down by using one, outdoors, in the mine or in the barrow, and go off two seconds later. The blast breaks rocks, ore, weeds, bushes and urns, hurts monsters badly and also hurts players who stand close. Nothing built or planted is damaged.
 
 Until a warden lives in the settlement, slimes creep in after 20:00 from the second day.
+
+## The Sunken Barrow
+
+Once the buried caravan road is open and Cassius lives here, Cassius can unseal a doorway in the northeast of the Dunes (1200g, 2 amethysts, 2 topazes and an ancient coin). Walk up into it to go down.
+
+The barrow is ten floors of sandstone rooms and passages, laid out afresh each day, all but the last with a stair down in a far room. Entering again starts at floor 5 once anyone has reached it. The stair up beside where you arrive leads back to the Dunes.
+
+- **Traps**: spikes, and from floor 3 flame vents, rise and fall in turn and show themselves a moment before. They hurt only while up, and never the wearer of a scarab ring.
+- **Urns** break to any blade, axe or pickaxe, a blast, or just interacting. They hold coal, bone, shells, linen, a gem, an ancient coin or nothing, and now and then a spirit.
+- **The dead**: barrow mummies (old linen), scarab swarms (scarab shells) and, from floor 4, urn spirits (spirit ash).
+- **Chests**: floor 5 holds one, full again a week after it is opened.
+- **The Barrow King** waits on floor 10. Laying that king to rest leaves a king's seal and a gold bar, a chest with 600g to 1000g and diamonds where the throne stood, and a barrow crown for everyone on the floor who has none. The king rises again a week later.
 
 ## The wardens' tallies
 
@@ -197,10 +213,13 @@ The journal keeps count of monsters seen off, by anyone. A full tally brings a p
 | Scorpion | 20 | Ruby ring |
 | Sand serpent | 20 | Diamond ring |
 | Cheeky monkey | 20 | Black pearl |
+| Barrow mummy | 20 | Gold bar |
+| Scarab swarm | 40 | Geode |
+| Urn spirit | 20 | Amethyst |
 
 ## Waystones
 
-Cassius teaches how to carve a waystone at a workbench (30 stone, 2 iron bars, 1 amethyst). Stand one anywhere outside the mine, indoors too, and a second somewhere else: interact with either to step to the other, or to any further one you have raised. They are shared by everyone, and the axe or pickaxe takes one up again.
+Cassius teaches how to carve a waystone at a workbench (30 stone, 2 iron bars, 1 amethyst). Stand one anywhere outside the mine and the barrow, indoors too, and a second somewhere else: interact with either to step to the other, or to any further one you have raised. They are shared by everyone, and the axe or pickaxe takes one up again.
 
 ## Treasure maps
 
@@ -229,6 +248,9 @@ Bram teaches rings, each a gem set in a metal bar. Wear one from the pack; only 
 | Amethyst | Things on the ground come to you from twice as far |
 | Emerald | You walk faster |
 | Diamond | 10% better chance of a double harvest, double forage and extra ore |
+| Scarab | Barrow traps cannot hurt you |
+
+Cassius teaches the scarab ring (10 scarab shells, 1 gold bar) and the khopesh (1 king's seal, 2 gold bars, 3 spirit ash), both made at a workbench.
 
 Boots are made at a workbench, mostly from what monsters leave behind. Wear a pair from the pack beside a ring and a hat; what they turn aside adds to a topaz ring.
 
@@ -238,6 +260,7 @@ Boots are made at a workbench, mostly from what monsters leave behind. Wear a pa
 | Springheel | 5 toad skin, 1 cloth | Elowen | Faster walking, hurt 10% less |
 | Ember | 6 ember shard, 3 iron bars | Bram | Hurt 25% less |
 | Wyrmscale | 1 wyrm scale, 1 golem core, 2 gold bars | Bram | Faster walking, hurt 35% less |
+| Linen | 6 old linen, 2 spirit ash | Elowen | Faster walking, hurt 20% less |
 
 ## Homing charms
 
@@ -249,6 +272,7 @@ Wear a hat from the pack and take it off there. It is worn alongside a ring, and
 
 - Villagers' errands give 13, and running all of them adds the valley crown.
 - Felling a cave wyrm gives a horned helm to everyone on its floor who has none.
+- The Barrow King leaves a barrow crown the same way.
 - A sunken chest can hold a pirate hat.
 - Juniper sells a party hat, and the travelling merchant sometimes has a top hat or a bandana.
 - Tamsin teaches the sun veil, sewn at a workbench from 5 serpent scales and 1 cloth.
@@ -269,9 +293,9 @@ A villager is noticed on the first morning after their condition is met and move
 | Bram, blacksmith | Winter 3 | Rowan lives here and 40 stone has been mined | Tool upgrades, furnace, bar, bomb, ring and lamp post recipes, the rockslide, coal, ore, torches, bombs and the war hammer |
 | Sable, warden | Fall 21 | The forest is open (fallen log cleared) | Swords, the spear, the bow and arrows, potions and bread, no more slimes at night |
 | Finn, fisher | Summer 5 | The broken bridge is repaired | Bait, easier fishing, crab pots, aquariums, the fish smoker and fish pond, chowder, fish taco and sushi, the causeway and the sailboat |
-| Elowen, herbalist | Spring 22 | The forest is open and 8 wild things have been foraged | Potion and mushroom log recipes, potions, the sunken boardwalk, sometimes double forage |
+| Elowen, herbalist | Spring 22 | The forest is open and 8 wild things have been foraged | Potion, mushroom log and linen boot recipes, potions, the sunken boardwalk, sometimes double forage |
 | Juniper, innkeeper | Summer 19 | Four villagers live here and the well is built | Meal (caviar toast among them) and garden gnome recipes, hot meals, party hats, lantern pendants, easels and pianos, shop at the tavern door |
-| Cassius, scholar | Winter 24 | Floor 5 of the mine has been reached | The thorn ward, the collection, crops sometimes gaining an extra day of growth, lantern pendants, globes |
+| Cassius, scholar | Winter 24 | Floor 5 of the mine has been reached | The thorn ward, the barrow door, scarab ring and khopesh, the collection, crops sometimes gaining an extra day of growth, lantern pendants, globes |
 | Hazel, rancher | Spring 17 | Marigold lives here and 12 crops have been harvested | Coop and barn, the stable, animals, hay and hay bales, omelet and cheesecake |
 | Tamsin, tinker | Summer 26 | Bram lives here and 3 metal bars have been smelted | Machines, copper bars, coal, grandfather clocks |
 | Wren, kennel keeper | Fall 11 | Hazel lives here and 5 animal goods have been collected | A dog and a cat, hay and hay bales, signposts, health potions, borscht |
@@ -320,6 +344,7 @@ Interact with an obstacle once its helper lives in the settlement. Materials com
 | Mountain rockfall | North of the forest | Orrin | 80 stone, 3 iron bars, 500g | The highlands |
 | Sunken boardwalk | South of the forest | Elowen | 60 wood, 30 fiber, 200g | The marsh |
 | Buried caravan road | South end of the coast | Orrin | 100 stone, 5 iron bars, 1500g | The Dunes |
+| Sealed barrow door | Northeast of the Dunes | Cassius | 2 amethysts, 2 topazes, 1 ancient coin, 1200g | The Sunken Barrow |
 | Holed sailboat | End of the coast's jetty | Finn | 80 wood, 5 iron bars, 2 cloth, 2000g | Gull Isle |
 
 The golem returns a week after it falls.
@@ -397,7 +422,7 @@ Once Samira lives here, talk to them and choose **Trade runs** to send the wagon
 
 ## Achievements
 
-The settlement has 32 achievements for harvests, fishing, foraging, monsters, mine depth, the cave wyrm, machine goods, animal goods, fruit, requests, sales, giant crops, geodes, petting, insects, the shrine, errands, sunken chests, secrets heard, the founders' journal, every kind of fish, settlement orders, crawling floors cleared, festivals, skill mastery, trade runs and buried treasure. Each pays 300g to 5000g once. The journal lists them with their progress.
+The settlement has 33 achievements for harvests, fishing, foraging, monsters, mine depth, the cave wyrm, the Barrow King, machine goods, animal goods, fruit, requests, sales, giant crops, geodes, petting, insects, the shrine, errands, sunken chests, secrets heard, the founders' journal, every kind of fish, settlement orders, crawling floors cleared, festivals, skill mastery, trade runs and buried treasure. Each pays 300g to 5000g once. The journal lists them with their progress.
 
 ## Festivals
 

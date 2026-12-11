@@ -41,7 +41,14 @@ internal interface ICombat
     /// <param name="power">The damage.</param>
     void Wound(ISimContext context, PlayerState owner, EnemyState enemy, int power);
 
-    /// <summary>Moves the enemies and lets them hit.</summary>
+    /// <summary>Breaks an urn, which may hold a find, nothing or a spirit.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="owner">Who broke it, or null if they have left.</param>
+    /// <param name="map">The map.</param>
+    /// <param name="target">The tile.</param>
+    void Smash(ISimContext context, PlayerState? owner, MapState map, Cell target);
+
+    /// <summary>Moves the enemies and lets them hit, and springs the floor traps.</summary>
     /// <param name="context">The game.</param>
     /// <param name="seconds">The time passed.</param>
     void Update(ISimContext context, float seconds);
@@ -161,6 +168,45 @@ internal sealed class Combat(IMovement movement, ISkills skills) : ICombat
     }
 
     /// <inheritdoc />
+    public void Smash(ISimContext context, PlayerState? owner, MapState map, Cell target)
+    {
+        if (map.ObjectAt(target) is not { Kind: ObjectKind.Urn })
+        {
+            return;
+        }
+
+        map.Objects.Remove(map.Index(target));
+        context.Touch(map, target);
+        context.Sound("smash", map.Id, target.X, target.Y);
+        context.Effect("chip", map.Id, target.X + 0.5f, target.Y + 0.4f);
+        context.State.World.Count("urns");
+        int roll = context.Random.Next(100);
+
+        if (roll < 6)
+        {
+            Spawn(context, "urn_spirit", map, target);
+            return;
+        }
+
+        string[] gems = ["amethyst", "topaz", "emerald"];
+        (string Item, int Count)? find = roll switch
+        {
+            < 26 => ("coal", context.Random.Next(1, 3)),
+            < 41 => ("bone", 1),
+            < 51 => ("scarab_shell", 1),
+            < 61 => ("linen_wrap", 1),
+            < 65 => (gems[context.Random.Next(gems.Length)], 1),
+            < 67 => ("ancient_coin", 1),
+            _ => null,
+        };
+
+        if (find is { } held)
+        {
+            context.Drop(held.Item, held.Count, map.Id, target.X + 0.5f, target.Y + 0.7f);
+        }
+    }
+
+    /// <inheritdoc />
     public void Update(ISimContext context, float seconds)
     {
         List<PlayerState> players = [.. context.Active];
@@ -219,12 +265,34 @@ internal sealed class Combat(IMovement movement, ISkills skills) : ICombat
 
             Step(map, enemy, enemy.DriftX * seconds, enemy.DriftY * seconds);
         }
+
+        foreach (PlayerState player in players.Where(player => player.Map.IsBarrow))
+        {
+            Trip(context, player);
+        }
+    }
+
+    // Spikes and flames hurt whoever stands on them while they are sprung, unless a scarab ring turns them aside.
+    private void Trip(ISimContext context, PlayerState player)
+    {
+        if (player.Activity is PlayerActivity.Downed or PlayerActivity.Sleeping || player.Invulnerable > 0 || player.Ring == "scarab_ring"
+            || !context.State.Maps.TryGetValue(player.Map, out MapState? map))
+        {
+            return;
+        }
+
+        Cell under = new((int)MathF.Floor(player.X), (int)MathF.Floor(player.Y - 0.1f));
+
+        if (map.ObjectAt(under) is { Kind: ObjectKind.Trap } trap && under.TrapPhaseAt(context.State.Minutes) == TrapPhase.Sprung)
+        {
+            Hurt(context, player, trap.Item == "flame_trap" ? 16 : 12);
+        }
     }
 
     private void Step(MapState map, EnemyState enemy, float dx, float dy)
     {
         // Flying things cross water and rocks.
-        if (enemy.Kind is "bat" or "wisp" or "ghost" or "shade" or "hawk" or "mosquito")
+        if (enemy.Kind is "bat" or "wisp" or "ghost" or "shade" or "hawk" or "mosquito" or "urn_spirit")
         {
             enemy.X = Math.Clamp(enemy.X + dx, 1, map.Width - 1);
             enemy.Y = Math.Clamp(enemy.Y + dy, 1, map.Height - 1);
@@ -329,6 +397,23 @@ internal sealed class Combat(IMovement movement, ISkills skills) : ICombat
         {
             context.State.World.Count("golem_day", context.State.World.Day - context.State.World.Total("golem_day"));
             context.Announce("The Ruin Golem has fallen!");
+        }
+        else if (enemy.Kind == "barrow_king")
+        {
+            context.State.World.Count("barrow_king_day", context.State.World.Day - context.State.World.Total("barrow_king_day"));
+            context.Announce("The Barrow King has been laid to rest!");
+
+            // The chest he sat on is left where the throne stood.
+            if (context.State.Maps.GetValueOrDefault(enemy.Map) is { } hall && hall.Places.TryGetValue("throne", out Cell throne))
+            {
+                hall.Objects[hall.Index(throne)] = new MapObject { Kind = ObjectKind.Treasure, Item = "chest", Health = 1, Age = 1 };
+                context.Touch(hall, throne);
+            }
+
+            foreach (PlayerState victor in context.Active.Where(other => other.Map == enemy.Map && other.Hat != "barrow_crown" && other.Inventory.CountOf("barrow_crown") == 0))
+            {
+                context.Give(victor, "barrow_crown");
+            }
         }
         else if (enemy.Kind == "wyrm")
         {

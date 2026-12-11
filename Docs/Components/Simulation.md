@@ -14,7 +14,7 @@ Rules call `SimContext.Touch` for a tile or a whole map, and add events for anyt
 
 ## Turning the day
 
-`DayCycle.Advance` runs in an order that matters: crops on the farm and in the greenhouse grow from yesterday's watering (and, outdoors, die if tomorrow's season does not suit them) before the date moves; then old mail is thrown out (never an unread letter with a gift), the weather chosen, then watering by rain, sprinklers and spouses, crows and giant crops; then new wild growth, arrivals, home upgrades, villagers sent home (a husband or wife into the players' home), players woken at home, enemies, bombs, insects and arrows cleared, mine floors discarded (with what lay in them; other drops stay, newest 60; a hat left lying is never thrown out, and one in the mine is carried to the doorstep), villagers' schedules planned, and festivals, birthdays, animals, machines, fruit trees, the merchant, pets and children given their new day. The last come after the date and weather move, because they depend on today's.
+`DayCycle.Advance` runs in an order that matters: crops on the farm and in the greenhouse grow from yesterday's watering (and, outdoors, die if tomorrow's season does not suit them) before the date moves; then old mail is thrown out (never an unread letter with a gift), the weather chosen, then watering by rain, sprinklers and spouses, crows and giant crops; then new wild growth, arrivals, home upgrades, villagers sent home (a husband or wife into the players' home), players woken at home, enemies, bombs, insects and arrows cleared, dungeon floors discarded (with what lay in them; other drops stay, newest 60; a hat left lying is never thrown out, and one underground is carried to the doorstep), villagers' schedules planned, and festivals, birthdays, animals, machines, fruit trees, the merchant, pets and children given their new day. The last come after the date and weather move, because they depend on today's.
 
 ## Arrivals
 
@@ -28,15 +28,19 @@ The settlement's tier (camp, hamlet, village, town) only rises. Each new tier pl
 
 Raising a building clears growth and soil under it and in a margin beside and below it, but never the map's treeline; what was growing there is dropped beside it, since an upgrade can come overnight without anyone choosing it. Growing never destroys what players placed: a thing or fruit tree under the footprint, with its contents, moves to the nearest free tile, as does everything placed in a villager's home when it is rebuilt (whoever is inside steps out).
 
-## Interiors and mine floors
+## Interiors and dungeon floors
 
-Maps for homes, the greenhouse and mine floors are made when first entered (`Actions.Map`). Rebuilding the players' home after an upgrade carries placed objects over, the starting chest taking the new chest's place. A mine floor is generated from the world seed, the day and the floor, and lasts until the day ends. Since floors are made afresh, the day a floor's chest was opened is kept in the world totals, and the chest is left out for a week.
+Maps for homes, the greenhouse and the floors of the mine and the barrow are made when first entered (`Actions.Map`). Rebuilding the players' home after an upgrade carries placed objects over, the starting chest taking the new chest's place. A dungeon floor is generated from the world seed, the day and the floor, and lasts until the day ends. Since floors are made afresh, the day a floor's chest was opened is kept in the world totals, and the chest is left out for a week.
 
 ## Combat
 
-Enemy health grows by half for each additional connected player, fixed when the enemy appears. Enemies on a map with no players are frozen. Bats, wisps, ghosts, shades, hawks and mosquitoes ignore terrain. A dog's bite and an arrow go through `Combat.Wound` and count for the player followed or shooting. Arrows move in short hops so that a fast one cannot pass through anything between steps. Melee weapons differ in damage, reach and arc. The day each wyrm floor was cleared is kept in the world totals, since floors are made afresh.
+Enemy health grows by half for each additional connected player, fixed when the enemy appears. Enemies on a map with no players are frozen. Bats, wisps, ghosts, shades, hawks, mosquitoes and urn spirits ignore terrain. A dog's bite and an arrow go through `Combat.Wound` and count for the player followed or shooting. Arrows move in short hops so that a fast one cannot pass through anything between steps. Melee weapons differ in damage, reach and arc. The day each wyrm floor was cleared is kept in the world totals, since floors are made afresh.
 
 A broken rock gives the same through `Quarry` whether a pickaxe or a bomb broke it, and `Quarry` also cracks geodes. A blast touches only rock, ore, weeds and bushes among map objects, so it cannot undo what players built or planted.
+
+## Traps
+
+A barrow trap keeps no state. What it is doing follows from the clock and its tile (`CellExtensions.TrapPhaseAt`), so the host hurts by it and every screen draws it alike with nothing sent, and it holds still when the clock does. The Barrow King, like a wyrm, is dated in the world totals when felled.
 
 ## Friendship
 
@@ -96,6 +100,10 @@ A hunted treasure is a map and tile on the player who read the map. `Hoards` pic
 
 What each villager does for a friend is a row in the catalog, and `Neighbors` carries it out. The day each was asked is kept on the player. The host only grants one to a player who is in a talk with that villager.
 
+## Sunpetals
+
+The deeds are listed in the catalog and tested every step like achievements, but per player. `Skills.Refit` works out health and energy from the petals held along with everything else, so nothing is added up twice.
+
 ## Harvest golems
 
 `Farmhands` runs at the day turn after growth, watering and the giant crop roll, so a ripe patch still has its chance to become one. A golem's basket is the same `Contents` a chest has, and is opened and emptied through the chest commands.
@@ -106,7 +114,7 @@ Each is a goal on one of the world's running totals. Every step checks them, so 
 
 ## Money that cannot be farmed
 
-Players share the purse, so what would otherwise pay out again for no work is limited: a request pays no more than a shop or the merchant's cart charges for the goods or for what goes into them, an order no more than a shop does, a computer's later characters get no starting seeds and bread, a festival prize goes once per character and per machine, and mine chests refill weekly.
+Players share the purse, so what would otherwise pay out again for no work is limited: a request pays no more than a shop or the merchant's cart charges for the goods or for what goes into them, an order no more than a shop does, a computer's later characters get no starting seeds and bread, a festival prize goes once per character and per machine, and the chests of the mine and the barrow refill weekly.
 
 ## Shared costs
 
