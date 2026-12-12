@@ -57,7 +57,8 @@ internal interface ISimContext
     /// <param name="map">The map.</param>
     /// <param name="x">The column.</param>
     /// <param name="y">The row.</param>
-    void Effect(string name, string map, float x, float y);
+    /// <param name="value">A number that goes with it, such as the harm a blow did.</param>
+    void Effect(string name, string map, float x, float y, int value = 0);
 
     /// <summary>Leaves an item on the ground.</summary>
     /// <param name="item">The item.</param>
@@ -125,8 +126,8 @@ internal sealed class SimContext(GameState state, ICatalog catalog, Random rando
         => Events.Add(new SimEvent { Kind = SimEventKind.Sound, Text = name, Map = map, X = x, Y = y });
 
     /// <inheritdoc />
-    public void Effect(string name, string map, float x, float y)
-        => Events.Add(new SimEvent { Kind = SimEventKind.Effect, Text = name, Map = map, X = x, Y = y });
+    public void Effect(string name, string map, float x, float y, int value = 0)
+        => Events.Add(new SimEvent { Kind = SimEventKind.Effect, Text = name, Map = map, X = x, Y = y, Value = value });
 
     /// <inheritdoc />
     public void Drop(string item, int count, string map, float x, float y)

@@ -193,6 +193,37 @@ internal sealed class CompanionTests(Node testScene) : TestClass(testScene)
         player.Inventory.CountOf("ale").ShouldBe(1);
     }
 
+    /// <summary>A gatherer leaves growing what would not fit in the pack.</summary>
+    [Test]
+    public void AGathererLeavesWhatWouldNotFit()
+    {
+        Join("elowen");
+        game.Clear(game.Farm, field);
+        game.Farm.Objects[game.Farm.Index(field)] = new MapObject { Kind = ObjectKind.Forage, Item = "daffodil", Health = 1 };
+        game.Stand(player, new Cell(field.X - 1, field.Y));
+
+        for (int slot = 0; slot < player.Inventory.Count; slot++)
+        {
+            player.Inventory[slot] ??= new ItemStack { Item = "stone", Count = 999 };
+        }
+
+        game.Run(6);
+
+        game.Farm.ObjectAt(field).ShouldNotBeNull();
+        game.State.Drops.ShouldBeEmpty();
+    }
+
+    /// <summary>The innkeeper is not called away from a supper she is serving.</summary>
+    [Test]
+    public void NobodyIsCalledAwayFromSupper()
+    {
+        game.State.Supper.Running = true;
+        Befriend("juniper", 6);
+        Ask("juniper");
+
+        game.State.Villagers["juniper"].Following.ShouldBeNull();
+    }
+
     /// <summary>A cook feeds a flagging farmer, twice an outing at most.</summary>
     [Test]
     public void ACookFeedsTheWeary()

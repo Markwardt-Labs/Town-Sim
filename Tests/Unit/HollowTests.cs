@@ -430,7 +430,7 @@ internal sealed class HollowTests(Node testScene) : TestClass(testScene)
             catalog.Items[decor].Kind.ShouldBe(ItemKind.Placeable);
         }
 
-        catalog.Recipes.Where(recipe => recipe.Teacher == "yarrow").Select(recipe => recipe.Output).Order().ShouldBe(["bamboo_hat", "bamboo_screen", "bath_tub", "steam_cooker", "wooden_bucket", "yuzu_tea"]);
+        catalog.Recipes.Where(recipe => recipe.Teacher == "yarrow").Select(recipe => recipe.Output).Order().ShouldBe(["bamboo_hat", "bamboo_screen", "bath_tub", "cress_sandwich", "hot_pot", "steam_cooker", "wooden_bucket", "yuzu_tea"]);
         catalog.Obstacles.Single(obstacle => obstacle.Id == "hollowfall").Area.ShouldBe("hollow");
         catalog.Achievements.Select(goal => goal.Total).ShouldContain("soaks");
         catalog.Achievements.Select(goal => goal.Total).ShouldContain("hollow_fish");

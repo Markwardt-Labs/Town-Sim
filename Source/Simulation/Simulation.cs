@@ -54,7 +54,7 @@ internal interface ISimulation
     internal sealed class Factory(ICatalog catalog, IMapGenerator generator, IMovement movement, IActions actions, ICombat combat, IFishing fishing,
         ISettlement settlement, ISocial social, IEconomy economy, IVillagerLife villagers, IDayCycle days,
         IRanch ranch, IMuseum museum, IFestivals festivals, IWorldUpgrade upgrade, IBombs bombs, IAchievements achievements, IPets pets,
-        ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands, IOrders orders, IExpeditions expeditions, IWaystones waystones, INeighbors neighbors, ISunpetals sunpetals, ISky sky, ICompanions companions, IFarmStand stand, ISongs songs, IKeepsakes keepsakes, IDiving diving, IDash dash, IVolcano volcano, IDisplays displays, IAlchemy alchemy, IHutch hutch, IArena arena, ISupper supper, IBirds birds, IWeaving weaving, IBathhouse bathhouse) : IFactory
+        ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands, IOrders orders, IExpeditions expeditions, IWaystones waystones, INeighbors neighbors, ISunpetals sunpetals, ISky sky, ICompanions companions, IFarmStand stand, ISongs songs, IKeepsakes keepsakes, IDiving diving, IDash dash, IVolcano volcano, IDisplays displays, IAlchemy alchemy, IHutch hutch, IArena arena, ISupper supper, IBirds birds, IWeaving weaving, IBathhouse bathhouse, ISeating seating) : IFactory
     {
         /// <inheritdoc />
         public GameState NewWorld(int seed)
@@ -135,7 +135,7 @@ internal interface ISimulation
                 villagers.Plan(context);
             }
 
-            return new Simulation(context, movement, actions, combat, fishing, settlement, social, economy, villagers, days, ranch, museum, festivals, bombs, achievements, pets, critters, archery, shrine, skills, errands, orders, expeditions, waystones, neighbors, sunpetals, sky, companions, stand, songs, keepsakes, dash, displays, alchemy, hutch, arena, supper, birds, weaving, bathhouse);
+            return new Simulation(context, movement, actions, combat, fishing, settlement, social, economy, villagers, days, ranch, museum, festivals, bombs, achievements, pets, critters, archery, shrine, skills, errands, orders, expeditions, waystones, neighbors, sunpetals, sky, companions, stand, songs, keepsakes, dash, displays, alchemy, hutch, arena, supper, birds, weaving, bathhouse, seating);
         }
     }
 }
@@ -144,7 +144,7 @@ internal interface ISimulation
 internal sealed class Simulation(ISimContext context, IMovement movement, IActions actions, ICombat combat, IFishing fishing,
     ISettlement settlement, ISocial social, IEconomy economy, IVillagerLife villagers, IDayCycle days,
     IRanch ranch, IMuseum museum, IFestivals festivals, IBombs bombs, IAchievements achievements, IPets pets,
-    ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands, IOrders orders, IExpeditions expeditions, IWaystones waystones, INeighbors neighbors, ISunpetals sunpetals, ISky sky, ICompanions companions, IFarmStand stand, ISongs songs, IKeepsakes keepsakes, IDash dash, IDisplays displays, IAlchemy alchemy, IHutch hutch, IArena arena, ISupper supper, IBirds birds, IWeaving weaving, IBathhouse bathhouse) : ISimulation
+    ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands, IOrders orders, IExpeditions expeditions, IWaystones waystones, INeighbors neighbors, ISunpetals sunpetals, ISky sky, ICompanions companions, IFarmStand stand, ISongs songs, IKeepsakes keepsakes, IDash dash, IDisplays displays, IAlchemy alchemy, IHutch hutch, IArena arena, ISupper supper, IBirds birds, IWeaving weaving, IBathhouse bathhouse, ISeating seating) : ISimulation
 {
     private readonly Dictionary<string, (float X, float Y)> headings = [];
     private readonly HashSet<string> knocked = [];
@@ -324,6 +324,14 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
                     actor.Activity = PlayerActivity.Idle;
                 }
 
+                if (x != 0 || y != 0)
+                {
+                    seating.Rise(actor);
+                }
+
+                break;
+            case CommandKind.Use or CommandKind.Interact when actor.Activity == PlayerActivity.Sitting:
+                seating.Rise(actor);
                 break;
             case CommandKind.Use:
                 if (actor.Activity == PlayerActivity.Casting)
@@ -803,6 +811,9 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
                 return;
             case PlayerActivity.Soaking:
                 bathhouse.Update(context, player, seconds);
+                return;
+            case PlayerActivity.Sitting:
+                seating.Update(context, player, seconds);
                 return;
         }
 

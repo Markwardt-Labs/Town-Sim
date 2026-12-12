@@ -252,6 +252,55 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         menu.Words().ShouldNotContain("Nothing pinned up today.");
     }
 
+    /// <summary>A pick is dropped once its slot is emptied, so the next click selects rather than moves.</summary>
+    [Test]
+    public void AnEmptiedSlotIsNoLongerPicked()
+    {
+        menu.Open(MenuPage.Pack);
+        Refresh();
+        menu.FindChildren("*", "", true, false).OfType<SlotButton>().Where(button => !button.IsQueuedForDeletion()).ElementAt(21).EmitSignal(BaseButton.SignalName.Pressed);
+        Refresh();
+        menu.Buttons("Eat").ShouldNotBeEmpty();
+
+        player.Inventory[21] = null;
+        Refresh();
+        sent.Clear();
+        menu.FindChildren("*", "", true, false).OfType<SlotButton>().Where(button => !button.IsQueuedForDeletion()).ElementAt(20).EmitSignal(BaseButton.SignalName.Pressed);
+
+        sent.ShouldNotContain(command => command.Kind == CommandKind.Swap);
+    }
+
+    /// <summary>Picking up a gamepad does not draw the wardrobe anew, which would undo the choices being made.</summary>
+    [Test]
+    public void ChangingDeviceKeepsTheWardrobe()
+    {
+        menu.Open(MenuPage.Wardrobe);
+        Refresh();
+        AppearanceEditor before = menu.FindChildren("*", "", true, false).OfType<AppearanceEditor>().Single();
+
+        menu.Pad = true;
+        Refresh();
+
+        menu.FindChildren("*", "", true, false).OfType<AppearanceEditor>().Single().ShouldBeSameAs(before);
+        before.IsQueuedForDeletion().ShouldBeFalse();
+    }
+
+    /// <summary>The calendar promises no cart or festival before anyone has moved in.</summary>
+    [Test]
+    public void AnEmptyValleyHasNoMarketDays()
+    {
+        foreach (VillagerState villager in game.State.Villagers.Values)
+        {
+            villager.Arrived = false;
+        }
+
+        menu.Open(MenuPage.Calendar);
+        Refresh();
+
+        menu.Words().ShouldContain("once a neighbor has moved in");
+        menu.Words().ShouldNotContain("calls two days a week");
+    }
+
     /// <summary>Without a carpenter there is nothing to build.</summary>
     [Test]
     public void BuildingNeedsACarpenter()

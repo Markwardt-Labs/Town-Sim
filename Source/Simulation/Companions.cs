@@ -44,7 +44,8 @@ internal sealed class Companions(IMovement movement, ICombat combat, IMachines m
             return;
         }
 
-        if (friend.Following is not null || player.Relationships.GetValueOrDefault(villager) is not { Companionable: true })
+        // Nobody is called away from a supper they are cooking or sitting at.
+        if (friend.Following is not null || context.State.Supper.Holds(villager) || player.Relationships.GetValueOrDefault(villager) is not { Companionable: true })
         {
             return;
         }
@@ -219,7 +220,8 @@ internal sealed class Companions(IMovement movement, ICombat combat, IMachines m
                 return 1.5f;
             case CompanionKnack.Forage:
                 // The eggs of the hunt are for the farmers to find.
-                if (Nearest(map, villager, 4, map.Objects.Where(pair => pair.Value.Kind == ObjectKind.Forage && pair.Value.Item != "painted_egg").Select(pair => pair.Key)) is not { } wild)
+                // What would not fit is left growing, rather than picked only to lie on the ground.
+                if (Nearest(map, villager, 4, map.Objects.Where(pair => pair.Value.Kind == ObjectKind.Forage && pair.Value.Item != "painted_egg" && leader.Inventory.HasRoom(context.Catalog.Items[pair.Value.Item])).Select(pair => pair.Key)) is not { } wild)
                 {
                     return 1;
                 }

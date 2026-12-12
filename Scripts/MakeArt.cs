@@ -476,6 +476,8 @@ static partial class Art
         Facings();
         Rest();
         Salvaging();
+        Seats();
+        Delicacies();
         Rim();
         Autotiles();
         Edges();
@@ -23411,6 +23413,160 @@ static partial class Art
             c.Line(2, 12, 12, 5, bleached.Mid).Line(3, 13, 13, 6, bleached.Mid).Line(2, 11, 11, 5, bleached.Light).Line(4, 13, 13, 7, bleached.Dark);
             c.Line(6, 9, 4, 5, bleached.Mid).Line(7, 9, 5, 5, bleached.Light).Line(10, 8, 13, 10, bleached.Mid);
             c.Ellipse(12.5f, 5.5f, 1.8f, 1.8f, bleached.Light).Px(12, 5, bleached.Dark).Px(8, 8, bleached.Dark);
+        });
+    }
+}
+
+// Seats a farmer can take, and the parts of a chair that pass in front of whoever sits in it.
+static partial class Art
+{
+    private static Canvas LogStool()
+    {
+        Canvas c = New(16, 24);
+        Part(c, l => l.Rect(3, 16, 10, 6, Wood.Mid).Rect(3, 16, 2, 6, Wood.Light).Rect(11, 16, 2, 6, Wood.Dark).Rect(2, 21, 3, 2, Wood.Dark).Rect(11, 21, 3, 2, Wood.Dark).Line(7, 18, 7, 21, Wood.Dark));
+        Part(c, l => l.Ellipse(8, 16, 5.5f, 2.6f, PaleWood.Light).Ellipse(8, 16, 3.5f, 1.5f, PaleWood.Mid).Ellipse(8, 16, 1.5f, 0.6f, PaleWood.Dark));
+        return Grounded(c.Outline(), 2, 2, 70);
+    }
+
+    private static Canvas RockingChair()
+    {
+        Canvas c = New(16, 24);
+        Part(c, l => l.Rect(3, 4, 2, 13, Wood.Mid).Rect(11, 4, 2, 13, Wood.Dark).Box(3, 3, 10, 3, PaleWood));
+        Part(c, l => l.Rect(6, 6, 1, 10, PaleWood.Mid).Rect(9, 6, 1, 10, PaleWood.Mid));
+        Part(c, l => l.Rect(3, 17, 2, 4, Wood.Dark).Rect(11, 17, 2, 4, Wood.Dark), 0.6f);
+        Part(c, l => l.Box(2, 16, 12, 3, PaleWood));
+        RockingArms(c);
+        return c;
+    }
+
+    private static void RockingArms(Canvas c)
+    {
+        Part(c, l => l.Rect(1, 12, 3, 2, PaleWood.Light).Rect(2, 14, 1, 3, Wood.Mid), 0.6f);
+        Part(c, l => l.Rect(12, 12, 3, 2, PaleWood.Light).Rect(13, 14, 1, 3, Wood.Dark), 0.6f);
+        Part(c, l => l.Line(1, 20, 4, 22, Wood.Mid).Line(4, 22, 11, 22, Wood.Mid).Line(11, 22, 14, 20, Wood.Mid));
+    }
+
+    private static Canvas DeckChair()
+    {
+        Canvas c = New(16, 24);
+        Part(c, l => l.Line(2, 5, 5, 22, Wood.Mid).Line(13, 5, 10, 22, Wood.Dark));
+        Part(c, l =>
+        {
+            l.Poly("f2ecdc", (3, 5), (13, 5), (12, 17), (4, 17));
+            l.Rect(5, 5, 2, 12, "cc463c").Rect(9, 5, 2, 12, "cc463c");
+            l.Rect(3, 4, 11, 2, PaleWood.Light);
+        });
+        Part(c, l => l.Box(3, 16, 10, 3, new Ramp("a8a0a8", "d8d0c8", "f2ecdc")).Rect(5, 16, 2, 3, "cc463c").Rect(9, 16, 2, 3, "cc463c"));
+        DeckRails(c);
+        return c;
+    }
+
+    private static void DeckRails(Canvas c)
+    {
+        Part(c, l => l.Line(1, 13, 3, 22, PaleWood.Mid).Rect(0, 12, 3, 2, PaleWood.Light), 0.6f);
+        Part(c, l => l.Line(14, 13, 12, 22, Wood.Mid).Rect(13, 12, 3, 2, PaleWood.Light), 0.6f);
+    }
+
+    private static void Seats()
+    {
+        Add("log_stool", LogStool());
+        Add("rocking_chair", RockingChair());
+        Add("deck_chair", DeckChair());
+
+        Canvas arms = New(16, 24);
+        Part(arms, l => l.Rect(1, 13, 3, 8, "3c8464").Rect(1, 13, 3, 2, "6cb484").Rect(1, 20, 3, 1, "2c5c4c"));
+        Part(arms, l => l.Rect(12, 13, 3, 8, "3c8464").Rect(12, 13, 3, 2, "6cb484").Rect(14, 15, 1, 6, "2c5c4c"));
+        Add("armchair_front", arms);
+        Canvas rockers = New(16, 24);
+        RockingArms(rockers);
+        Add("rocking_chair_front", rockers);
+        Canvas rails = New(16, 24);
+        DeckRails(rails);
+        Add("deck_chair_front", rails);
+
+        Drawn("log_stool", c =>
+        {
+            c.Rect(4, 7, 8, 6, Wood.Mid).Rect(4, 7, 2, 6, Wood.Light).Rect(10, 7, 2, 6, Wood.Dark).Rect(3, 12, 3, 2, Wood.Dark).Rect(10, 12, 3, 2, Wood.Dark);
+            c.Ellipse(8, 7, 4.5f, 2.4f, PaleWood.Light).Ellipse(8, 7, 2.6f, 1.3f, PaleWood.Mid).Ellipse(8, 7, 1, 0.5f, PaleWood.Dark);
+        });
+        Drawn("rocking_chair", c =>
+        {
+            c.Rect(4, 2, 2, 8, Wood.Mid).Rect(10, 2, 2, 8, Wood.Dark).Box(4, 1, 8, 2, PaleWood).Rect(7, 3, 2, 6, PaleWood.Mid);
+            c.Box(3, 8, 10, 2, PaleWood).Rect(4, 10, 1, 3, Wood.Dark).Rect(11, 10, 1, 3, Wood.Dark);
+            c.Line(1, 12, 4, 14, Wood.Mid).Line(4, 14, 11, 14, Wood.Mid).Line(11, 14, 14, 12, Wood.Mid);
+        });
+        Drawn("deck_chair", c =>
+        {
+            c.Poly("f2ecdc", (4, 2), (12, 2), (11, 9), (5, 9)).Rect(5, 2, 2, 7, "cc463c").Rect(9, 2, 2, 7, "cc463c").Rect(4, 1, 8, 2, PaleWood.Light);
+            c.Box(4, 8, 8, 2, new Ramp("a8a0a8", "d8d0c8", "f2ecdc")).Line(3, 6, 5, 14, Wood.Mid).Line(12, 6, 10, 14, Wood.Dark);
+        });
+    }
+}
+
+// Dishes for what the far places grow.
+static partial class Art
+{
+    private static void Bowl(Canvas c, string rim, string body, string shade)
+    {
+        c.Ellipse(8, 9, 6, 2.6f, rim).Poly(body, (2, 9), (14, 9), (12, 13), (4, 13)).Rect(4, 13, 8, 1, shade).Line(3, 10, 5, 12, rim);
+    }
+
+    private static void Plate(Canvas c)
+    {
+        c.Ellipse(8, 11, 7, 3.4f, "c8bcc0").Ellipse(8, 10.5f, 6, 2.6f, "f2ecdc");
+    }
+
+    private static void Delicacies()
+    {
+        Drawn("lotus_dumplings", c =>
+        {
+            Plate(c);
+            foreach ((int x, int y) in new[] { (5, 10), (11, 10), (8, 8) })
+            {
+                Part(c, l => l.Ellipse(x, y, 2.8f, 2.2f, "f4e4b8").Line(x - 1, y - 2, x + 1, y - 2, "fff8dc").Px(x, y - 3, "d8b878"), 0.6f);
+            }
+
+            c.Poly("e8869c", (11, 4), (13, 2), (14, 5)).Poly("f4b0c0", (12, 3), (13, 2), (13, 4));
+        });
+        Drawn("cloudberry_cream", c =>
+        {
+            Bowl(c, "a0c4e0", "4878b8", "34588c");
+            Part(c, l => l.Ellipse(8, 8, 5, 3, "fffbe8").Ellipse(8, 5.5f, 2.5f, 1.8f, "ffffff"), 0.6f);
+            foreach ((int x, int y) in new[] { (5, 7), (10, 6), (8, 9), (8, 3) })
+            {
+                c.Rect(x, y, 2, 2, "f0983c").Px(x, y, "fcc870");
+            }
+        });
+        Drawn("cattail_fritters", c =>
+        {
+            Plate(c);
+            foreach ((int x, int y) in new[] { (3, 8), (7, 7), (9, 10) })
+            {
+                Part(c, l => l.Rect(x, y, 6, 3, "c87c30").Rect(x + 1, y, 4, 1, "e8a850").Px(x + 2, y + 1, "8c4c20"), 0.6f);
+            }
+
+            c.Line(12, 7, 14, 3, "5c8c3c").Line(13, 7, 14, 5, "7cac4c");
+        });
+        Drawn("cress_sandwich", c =>
+        {
+            Plate(c);
+            Part(c, l => l.Poly("e8bc7c", (2, 9), (8, 3), (14, 9)), 0.6f);
+            Part(c, l => l.Rect(2, 9, 13, 2, "4c9c3e").Px(3, 11, "7cc850").Px(7, 11, "7cc850").Px(12, 11, "7cc850"), 0.6f);
+            Part(c, l => l.Rect(2, 11, 13, 2, "e8bc7c").Rect(2, 12, 13, 1, "a2683a"), 0.6f);
+            c.Line(5, 7, 8, 4, "f8dcaa");
+        });
+        Drawn("clifftop_omelet", c =>
+        {
+            Plate(c);
+            Part(c, l => l.Ellipse(8, 9, 5.5f, 3, "f4c430").Ellipse(7, 8, 3.5f, 1.4f, "fce678"), 0.6f);
+            c.Line(5, 9, 6, 7, "3c7c34").Line(9, 10, 11, 8, "3c7c34").Px(8, 8, "5ca844").Px(11, 9, "5ca844").Px(4, 9, "c88c20").Px(9, 7, "fff8c0");
+        });
+        Drawn("hot_pot", c =>
+        {
+            Bowl(c, "a0a2b2", "6c6c80", "48465c");
+            c.Rect(1, 9, 2, 2, "6c6c80").Rect(13, 9, 2, 2, "48465c").Ellipse(8, 9, 4.8f, 1.8f, "d06838");
+            c.Rect(5, 8, 2, 2, "7cc850").Rect(9, 8, 2, 1, "f2ecdc").Px(8, 9, "4c9c3e").Px(11, 9, "a0b0c8");
+            c.Line(6, 5, 7, 3, "e8eef4").Line(9, 6, 10, 4, "e8eef4").Px(8, 1, "e8eef4");
         });
     }
 }

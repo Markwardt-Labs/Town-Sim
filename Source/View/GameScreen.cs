@@ -28,6 +28,10 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
     private DialoguePanel dialogue = null!;
     private GameMenu menu = null!;
     private FishingPanel fishing = null!;
+    private readonly DayTally tally = new();
+    private readonly ColorRect curtain = new() { Color = Colors.Black, MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false };
+    private string curtained = "";
+    private float lifting = 3;
     private Vector2 heading;
     private bool forgotten;
     private string stood = "";
@@ -55,13 +59,15 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         AddChild(layer);
         vignette.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         layer.AddChild(vignette);
+        curtain.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         weather = new WeatherOverlay();
         hud = new Hud(services, session.Send);
         dialogue = new DialoguePanel(services, session.Send);
         menu = new GameMenu(services, session.Send) { IsHost = session.IsHost, IsShared = session.IsShared };
         fishing = new FishingPanel(services.Ui);
 
-        foreach (Control control in (Control[])[weather, hud, dialogue, fishing, menu])
+        // The curtain hides the world and its weather as they change, never the hud or a page.
+        foreach (Control control in (Control[])[weather, curtain, hud, dialogue, fishing, menu])
         {
             layer.AddChild(control);
         }
@@ -139,6 +145,8 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
 
         Steer(self, seconds);
         world.Refresh(state, session.PlayerId, session.MapRevision, seconds);
+        tally.Watch(state.World);
+        Unveil(self.Map, seconds);
         bool busy = menu.IsOpen || self.Conversation is not null || fishing.IsPlaying;
         (Cell Cell, string Prompt) nearby = Pick(state, self, map);
         world.Highlight(!busy && self.Held is { } held && (held is "fertilizer" or "mulch" or "bone_meal" or "acorn" or "pinecone" or "bomb" or "slime_jar" || held.StartsWith("jar_", StringComparison.Ordinal) || services.Catalog.Items[held].Kind is ItemKind.Tool or ItemKind.Seed or ItemKind.Placeable or ItemKind.Sapling)
@@ -404,6 +412,11 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             return table;
         }
 
+        if (self.Activity == PlayerActivity.Sitting)
+        {
+            return (self.Seat ?? Ahead(self), "E: Get up");
+        }
+
         VillagerState? near = state.Villagers.Values
             .Where(villager => villager.Arrived && villager.Following is null && villager.Map == self.Map && MathF.Abs(villager.X - self.X) < 1.8f && MathF.Abs(villager.Y - self.Y) < 1.8f
                 && state.Supper.Diners.All(diner => diner.Villager != villager.Id))
@@ -486,8 +499,12 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             return (new Cell((int)MathF.Floor(pet.X), (int)MathF.Floor(pet.Y)), $"E: {deed}{pet.Name}");
         }
 
-        return (ahead, Gathering(state, self, map, ahead));
+        return (ahead, Shaking(state, map, ahead) is { Length: > 0 } shake ? shake : Gathering(state, self, map, ahead));
     }
+
+    // Trees are all about, so only the one faced is offered, and only while it has not been shaken today.
+    private string Shaking(GameState state, MapState map, Cell cell)
+        => map.ObjectAt(cell) is { Kind: ObjectKind.Tree } tree && tree.Yield != state.World.Day ? "E: Shake the tree" : "";
 
     private string Feeder(GameState state, PlayerState self, Cell cell)
     {
@@ -660,6 +677,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             { Kind: ObjectKind.Placed, Item: "race_post" } => self.Dash is null ? "Run the course" : "Give up the run",
             { Kind: ObjectKind.Placed, Item: "signpost" } => "Write on the sign",
             { Kind: ObjectKind.Placed } woven when services.Catalog.Dyeable.Contains(woven.Item) => services.Catalog.Dyes.Any(dye => dye.Item == self.Held) ? $"Dye the {services.Catalog.Items[woven.Item].Name.ToLowerInvariant()}" : "",
+            { Kind: ObjectKind.Placed } seat when seat.Item.IsSeat => "Sit down",
             { Kind: ObjectKind.Placed, Item: "pedestal", Text: { } shown } => $"Take the {services.Catalog.Items[shown].Name.ToLowerInvariant()}",
             { Kind: ObjectKind.Placed, Item: "pedestal" } => self.Held is { } held and not ("snowball" or "wet_sand") && services.Catalog.Items[held].Kind != ItemKind.Tool ? $"Show the {services.Catalog.Items[held].Name.ToLowerInvariant()}" : "",
             { Kind: ObjectKind.FruitTree, Fruit: > 0 } => "Pick fruit",
@@ -681,6 +699,27 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             { Kind: ObjectKind.Treasure } => "Open",
             _ => "",
         };
+    }
+
+    // Coming through a door or over the edge of a map, the new place opens out of the dark.
+    private void Unveil(string map, float seconds)
+    {
+        if (curtained != map)
+        {
+            if (curtained.Length > 0)
+            {
+                curtain.Color = curtain.Color with { A = 1 };
+                lifting = curtain.Visible ? MathF.Min(lifting, 4) : 4;
+            }
+
+            curtained = map;
+        }
+        else if (curtain.Visible)
+        {
+            curtain.Color = curtain.Color with { A = MathF.Max(0, curtain.Color.A - (seconds * lifting)) };
+        }
+
+        curtain.Visible = curtain.Color.A > 0;
     }
 
     private void Handle(SimEvent happened, PlayerState self)
@@ -709,6 +748,11 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
                 forgotten = true;
                 menu.Close();
                 hud.Toast(happened.Text);
+                hud.Recap(tally.Close());
+                // A new day dawns slowly out of the dark.
+                curtain.Color = curtain.Color with { A = 1 };
+                curtain.Visible = true;
+                lifting = 0.9f;
                 break;
             case SimEventKind.OpenShop:
                 menu.Open(MenuPage.Shop, happened.Text);

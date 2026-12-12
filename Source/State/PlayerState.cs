@@ -180,6 +180,12 @@ internal sealed class PlayerState
     /// <summary>Gets or sets a value indicating whether they are on horseback.</summary>
     public bool Mounted { get; set; }
 
+    /// <summary>Gets or sets the tile of the seat they are sitting on, or null.</summary>
+    public Cell? Seat { get; set; }
+
+    /// <summary>Gets or sets the part of a day, counted from the first, in which a sit last rested them.</summary>
+    public int Rested { get; set; }
+
     /// <summary>Gets or sets the day of the last soak in the hot spring.</summary>
     public int Bathed { get; set; }
 

@@ -22,6 +22,10 @@ Crops read as growth stages: stage 0 is a dark mound of turned earth with a seed
 
 The Steaming Hollow's ground has a summer set (`tuff`, `onsen`, `bluff` and `bluff_face`), and a winter one: `tuff_snow`, `tuff_wet` for the bare stone beside a pool and snow-capped stones round the water (`snow_onsen*`). A soaking farmer is drawn cropped at the waist and sunk into the water, with `soak_ripple` over it, and steam rises from the pools as the `steam` effect.
 
+A sitting farmer (`PlayerState.Seat`) is drawn on the seat's tile, raised by `ActorStatus.Lift` pixels and sorted just ahead of the chair. A chair whose arms or rockers pass in front of the sitter has a `<item>_front` sprite, which `WorldView.DrawSeats` lays over them while the seat is taken; a rocking chair and its sitter rock together.
+
+Blows, meals and sits send up numbers: `damage`, `harm` and `mend` effects whose value is the amount, drawn as a label that rises and falls back. The world comes up out of black when the screen moves to another map and, more slowly, at dawn (`GameScreen.Unveil`), under the hud and pages. `DayTally` counts the day from the shared running totals on each machine, so the board of yesterday (`Hud.Recap`) needs nothing in the save or on the wire.
+
 ## Character painter
 
 `CharacterPainter` (in `Source/Characters/`, no engine types) turns an `Appearance` and an animation name into a `CharacterStrip`: RGBA pixels with the frames side by side and a 32 pixel row for each direction in `Direction` order, plus anchors per direction and frame. Painting is a pure function, so the same input always gives the same pixels and the painter is tested without a screen, and one strip takes a few milliseconds. A look is therefore never drawn by hand: three genders, three builds, eighteen hairstyles, twelve tops and every colour would make a hand-made sheet set unmanageable, and generating them keeps the repository free of third-party art. An unknown animation, or one that is not drawn, paints as idle.

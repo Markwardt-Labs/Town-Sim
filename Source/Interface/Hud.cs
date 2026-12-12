@@ -31,6 +31,9 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
     private float goalSeconds;
     private bool goalsWanted;
     private bool goalsIndoors;
+    private PanelContainer recap = null!;
+    private VBoxContainer recapLines = null!;
+    private float recapSeconds;
 
     /// <summary>Gets or sets a value indicating whether a menu covers the corner where the goals are, which puts them away.</summary>
     public bool Covered { get; set; }
@@ -102,6 +105,14 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         Pin(banner, 0.5f, 0, new Vector2(-160, 4), new Vector2(320, 0));
         banner.GrowHorizontal = GrowDirection.Both;
 
+        recap = ui.Plank();
+        recapLines = ui.Column(2);
+        recap.AddChild(recapLines);
+        recap.MouseFilter = MouseFilterEnum.Ignore;
+        recap.Visible = false;
+        Pin(recap, 1, 0, new Vector2(-4, 46), Vector2.Zero);
+        recap.GrowHorizontal = GrowDirection.Begin;
+
         messages = ui.Column(1);
         messages.Alignment = BoxContainer.AlignmentMode.End;
         messages.MouseFilter = MouseFilterEnum.Ignore;
@@ -158,6 +169,11 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         goalBoard.Visible = goalsWanted && !Covered && !goalsIndoors && bannerSeconds <= 0;
         PlaceToolbar();
         PlaceBanner();
+        recapSeconds = MathF.Max(0, recapSeconds - (float)delta);
+        // The board of the day gone steps aside for any page that is opened over it.
+        recap.Visible = recapSeconds > 0 && !Covered;
+        recap.Modulate = Colors.White with { A = Math.Clamp(recapSeconds, 0, 1) };
+        PlaceRecap();
         messages.OffsetBottom = clock.Visible ? -59 : -46;
 
         for (int index = toasts.Count - 1; index >= 0; index--)
@@ -247,6 +263,13 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         toolbar.OffsetRight = toolbar.OffsetLeft + 204;
     }
 
+    // Under the calendar, whose height grows with what it has to say, and shrunk to its lines against the right edge.
+    private void PlaceRecap()
+    {
+        recap.OffsetLeft = recap.OffsetRight = -4;
+        recap.OffsetTop = recap.OffsetBottom = corner.Position.Y + corner.Size.Y + 3;
+    }
+
     // Centred, unless that would run it into the calendar, whose width grows with what it has to say.
     private void PlaceBanner()
     {
@@ -267,6 +290,36 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         PlaceBanner();
         bannerSeconds = 6;
         Toast(text);
+    }
+
+    /// <summary>Shows for a while what was done in the day just ended.</summary>
+    /// <param name="lines">A picture and a line for each thing, none of which shows nothing.</param>
+    public void Recap(IReadOnlyList<(string Icon, string Text)> lines)
+    {
+        if (lines.Count == 0)
+        {
+            return;
+        }
+
+        foreach (Node line in recapLines.GetChildren())
+        {
+            recapLines.RemoveChild(line);
+            line.QueueFree();
+        }
+
+        IUiKit ui = services.Ui;
+        recapLines.AddChild(ui.Text("Yesterday", 7, ui.Gold));
+
+        foreach ((string icon, string text) in lines)
+        {
+            HBoxContainer row = ui.Row(3);
+            row.AddChild(ui.Picture(services.Art.Get(icon), new Vector2(10, 10)));
+            row.AddChild(ui.Text(text, 6, ui.Light));
+            recapLines.AddChild(row);
+        }
+
+        recapSeconds = 10;
+        PlaceRecap();
     }
 
     /// <summary>Brings everything up to date.</summary>

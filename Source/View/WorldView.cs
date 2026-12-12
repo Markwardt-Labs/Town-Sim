@@ -39,6 +39,8 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     private readonly Dictionary<int, (Node2D Node, Sprite2D Card, Sprite2D Dish)> orders = [];
     private readonly Dictionary<int, Sprite2D> enemies = [];
     private readonly Dictionary<int, Sprite2D> drops = [];
+    private readonly Dictionary<int, Sprite2D> fronts = [];
+    private readonly Dictionary<int, (string Item, float Rock)> sat = [];
     private readonly Dictionary<string, Sprite2D> extras = [];
     private readonly Dictionary<int, (Sprite2D Body, Label Name, Sprite2D Snooze)> animals = [];
     private readonly Dictionary<int, (Vector2 At, int Way)> headings = [];
@@ -148,7 +150,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     /// <param name="name">The effect.</param>
     /// <param name="x">The column.</param>
     /// <param name="y">The row.</param>
-    /// <param name="delay">The tenths of a second to wait before it begins.</param>
+    /// <param name="delay">The tenths of a second to wait before it begins, or the amount a floating number shows.</param>
     public void Spark(string name, float x, float y, int delay = 0)
     {
         if (name.StartsWith("firework_", StringComparison.Ordinal))
@@ -160,6 +162,12 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         if (name is "water_lantern" or "sky_lantern" or "kite")
         {
             Hang(name, x, y);
+            return;
+        }
+
+        if (name is "damage" or "harm" or "mend")
+        {
+            Figure(name, x, y, delay);
             return;
         }
 
@@ -199,6 +207,31 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                 Modulate = name == "splash" ? new Color(0.5f, 0.7f, 1.6f) : Colors.White,
             });
         }
+    }
+
+    // A blow says how hard it landed, on a beast in white and on a farmer in red, and a meal says in green what it gave back.
+    private void Figure(string kind, float x, float y, int amount)
+    {
+        Effect rising = new()
+        {
+            Position = new Vector2(x * 16, y * 16),
+            // Blows that land together are spread a little, so that one does not hide another.
+            Drift = new Vector2(kind == "mend" ? 0 : sparks.Next(-9, 10), -30),
+            Gravity = 34,
+            Life = 0.9f,
+            Linger = 0.55f,
+            ZIndex = 21,
+        };
+        Color colour = kind switch { "harm" => new Color(1, 0.38f, 0.32f), "mend" => new Color(0.55f, 0.95f, 0.45f), _ => new Color(1, 0.96f, 0.86f) };
+        rising.AddChild(new Label
+        {
+            Text = kind == "mend" ? $"+{amount}" : amount.ToString(),
+            Position = new Vector2(-24, -5),
+            Size = new Vector2(48, 10),
+            HorizontalAlignment = HorizontalAlignment.Center,
+            LabelSettings = new LabelSettings { FontSize = 8, FontColor = colour, OutlineSize = 3, OutlineColor = new Color(0.12f, 0.06f, 0.08f) },
+        });
+        sorted.AddChild(rising);
     }
 
     /// <summary>Shows a player's gesture for a moment.</summary>
@@ -320,6 +353,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
 
         ground.Tick(state.TrapSeconds);
         DrawActors(state, playerId, delta);
+        DrawSeats();
         FadeCrowns(state, self, delta);
         FadeBuildings(state, map, self, delta);
         DrawAnimals(state, self);
@@ -560,6 +594,8 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         }
 
         objects.Clear();
+
+        fronts.Clear();
         crowns.Clear();
         buildings.Clear();
         actors.Clear();
@@ -885,6 +921,50 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         return node;
     }
 
+    // The arms of a chair are drawn over whoever sits in it, and a rocking chair rocks under them.
+    private void DrawSeats()
+    {
+        foreach (int index in fronts.Keys.Where(index => !sat.ContainsKey(index)).ToList())
+        {
+            fronts[index].QueueFree();
+            fronts.Remove(index);
+
+            if (objects.TryGetValue(index, out (string Sprite, Sprite2D Node) vacated))
+            {
+                vacated.Node.Rotation = 0;
+            }
+        }
+
+        foreach ((int index, (string item, float rock)) in sat)
+        {
+            if (!objects.TryGetValue(index, out (string Sprite, Sprite2D Node) chair))
+            {
+                continue;
+            }
+
+            float tilt = rock * 0.07f;
+            chair.Node.Rotation = tilt;
+
+            if (!art.Has(item + "_front"))
+            {
+                continue;
+            }
+
+            if (!fronts.TryGetValue(index, out Sprite2D? front))
+            {
+                front = Standing(item + "_front", chair.Node.Position + new Vector2(0, 3));
+                // It sorts just ahead of the sitter while hanging exactly where the chair does.
+                front.Position += new Vector2(0, 2);
+                front.Offset -= new Vector2(0, 2);
+                fronts[index] = front;
+            }
+
+            front.Rotation = tilt;
+        }
+
+        sat.Clear();
+    }
+
     private void DrawActors(GameState state, string playerId, float delta)
     {
         HashSet<string> seen = present;
@@ -918,14 +998,27 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
 
             string name = connected > 1 ? player.Name : "";
             string status = player.Activity == PlayerActivity.Sleeping ? "Zzz" : player.Activity == PlayerActivity.Soaking ? "Ahh..." : player.Activity == PlayerActivity.Downed ? "Help!" : "";
-            actor.Pose(new Vector2(player.X * 16, (player.Y * 16) + 2), player.Facing, name, status, player.Id == playerId ? 1 : delta);
+            Vector2 stands = new(player.X * 16, (player.Y * 16) + 2);
+            float lift = 0;
+
+            // A sitter is drawn on their seat, just in front of its back.
+            if (player is { Activity: PlayerActivity.Sitting, Seat: { } on } && state.Maps[shownMap].ObjectAt(on) is { } seat)
+            {
+                stands = new Vector2((on.X * 16) + 8, ((on.Y + 1) * 16) - 2);
+                lift = seat.Item switch { "bench" => 3, "armchair" or "rocking_chair" => 4, "deck_chair" => 3, "log_stool" => 4, _ => 0 };
+                float rock = seat.Item == "rocking_chair" ? MathF.Sin(clock * 2.2f) : 0;
+                stands.X += MathF.Round(rock);
+                sat[state.Maps[shownMap].Index(on)] = (seat.Item, rock);
+            }
+
+            actor.Pose(stands, player.Facing, name, status, player.Id == playerId ? 1 : delta);
             // Under the sea every farmer wears the helmet, whatever hat they chose above.
             actor.Wear(shownMap == "reef" ? "diving_helmet" : player.Hat);
             actor.Dress(Dyed(player.Outfit));
             bool gesturing = gestures.TryGetValue(player.Id, out (string Icon, float Seconds) shown);
             actor.Gesture(gesturing ? art.Get(shown.Icon) : null);
             actor.Tint(player.Invulnerable > 0 && (int)(clock * 12) % 2 == 0 ? new Color(1.6f, 0.7f, 0.7f) : Colors.White);
-            actor.Animate(StatusOf(player, gesturing ? shown : null), player.Invulnerable, delta);
+            actor.Animate(StatusOf(player, gesturing ? shown : null) with { Lift = lift }, player.Invulnerable, delta);
         }
 
         foreach (VillagerState villager in state.Villagers.Values)

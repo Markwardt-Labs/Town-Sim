@@ -360,6 +360,12 @@ internal sealed class Catalog : ICatalog
         Add("pizza", "Pizza", ItemKind.Food, 420, 150, 60);
         Add("fish_taco", "Fish Taco", ItemKind.Food, 300, 120, 55, BuffKind.Angler);
         Add("fruit_salad", "Fruit Salad", ItemKind.Food, 260, 110, 50, BuffKind.Speed);
+        Add("lotus_dumplings", "Lotus Dumplings", ItemKind.Food, 165, 100, 45, BuffKind.Speed);
+        Add("cloudberry_cream", "Cloudberry Cream", ItemKind.Food, 300, 130, 60, BuffKind.Angler);
+        Add("cattail_fritters", "Cattail Fritters", ItemKind.Food, 115, 85, 35, BuffKind.Miner);
+        Add("cress_sandwich", "Cress Sandwich", ItemKind.Food, 90, 90, 40, BuffKind.Speed);
+        Add("clifftop_omelet", "Clifftop Omelet", ItemKind.Food, 260, 125, 55, BuffKind.Might);
+        Add("hot_pot", "Hollow Hot Pot", ItemKind.Food, 140, 120, 60, BuffKind.Miner);
         Add("chowder", "Chowder", ItemKind.Food, 250, 130, 60, BuffKind.Miner);
         Add("cranberry_sauce", "Cranberry Sauce", ItemKind.Food, 200, 100, 40, BuffKind.Miner);
         Add("stuffed_pepper", "Stuffed Pepper", ItemKind.Food, 280, 120, 60, BuffKind.Might);
@@ -523,6 +529,9 @@ internal sealed class Catalog : ICatalog
         Add("arrow", "Arrow", ItemKind.Special, supply: true);
 
         Add("armchair", "Armchair", ItemKind.Placeable, 30);
+        Add("log_stool", "Log Stool", ItemKind.Placeable, 4);
+        Add("rocking_chair", "Rocking Chair", ItemKind.Placeable, 25);
+        Add("deck_chair", "Deck Chair", ItemKind.Placeable, 30);
         Add("dining_table", "Dining Table", ItemKind.Placeable, 45);
         Add("bookshelf", "Bookshelf", ItemKind.Placeable, 50);
         Add("floor_lamp", "Floor Lamp", ItemKind.Placeable, 35);
@@ -1005,6 +1014,9 @@ internal sealed class Catalog : ICatalog
             new() { Output = "bread", Ingredients = Cost(("wheat", 2)) },
             new() { Output = "salad", Ingredients = Cost(("parsnip", 1), ("mint_herb", 1)) },
             new() { Output = "bench", NeedsWorkbench = true, Ingredients = Cost(("wood", 20)), Teacher = "rowan" },
+            new() { Output = "log_stool", Ingredients = Cost(("wood", 8)) },
+            new() { Output = "rocking_chair", NeedsWorkbench = true, Ingredients = Cost(("wood", 18), ("fiber", 6)), Teacher = "rowan" },
+            new() { Output = "deck_chair", NeedsWorkbench = true, Ingredients = Cost(("linen_bolt", 2), ("wood", 6)), Teacher = "teasel" },
             new() { Output = "flower_pot", NeedsWorkbench = true, Ingredients = Cost(("stone", 6), ("daffodil", 1)), Teacher = "marigold" },
             new() { Output = "sprinkler", NeedsWorkbench = true, Ingredients = Cost(("copper_bar", 1), ("iron_bar", 1)), Teacher = "marigold" },
             new() { Output = "scarecrow", NeedsWorkbench = true, Ingredients = Cost(("wood", 30), ("fiber", 15), ("coal", 1)), Teacher = "marigold" },
@@ -1035,6 +1047,12 @@ internal sealed class Catalog : ICatalog
             new() { Output = "beet_salad", Ingredients = Cost(("beet", 2), ("goat_cheese", 1), ("hazelnut", 1)), Teacher = "hazel" },
             new() { Output = "melon_sorbet", Ingredients = Cost(("melon", 1), ("honey", 1)), Teacher = "juniper" },
             new() { Output = "fruit_salad", Ingredients = Cost(("apple", 1), ("peach", 1), ("cherry", 1)), Teacher = "juniper" },
+            new() { Output = "lotus_dumplings", Ingredients = Cost(("lotus", 1), ("flour", 1)), Teacher = "juniper" },
+            new() { Output = "cloudberry_cream", Ingredients = Cost(("cloudberry", 3), ("milk", 1)), Teacher = "hazel" },
+            new() { Output = "cattail_fritters", Ingredients = Cost(("cattail", 3), ("flour", 1)), Teacher = "elowen" },
+            new() { Output = "cress_sandwich", Ingredients = Cost(("onsen_cress", 2), ("bread", 1)), Teacher = "yarrow" },
+            new() { Output = "clifftop_omelet", Ingredients = Cost(("gannet_egg", 2), ("samphire", 1)), Teacher = "halvard" },
+            new() { Output = "hot_pot", Ingredients = Cost(("steam_loach", 1), ("onsen_cress", 1), ("steam_fern", 1)), Teacher = "yarrow" },
             new() { Output = "cranberry_sauce", Ingredients = Cost(("cranberry", 3)), Teacher = "juniper" },
             new() { Output = "stuffed_pepper", Ingredients = Cost(("pepper", 2), ("cheese", 1)), Teacher = "juniper" },
             new() { Output = "chowder", Ingredients = Cost(("sardine", 2), ("milk", 1), ("potato", 1)), Teacher = "finn" },

@@ -44,7 +44,7 @@ internal interface IActions
 /// <inheritdoc />
 internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing fishing, ISettlement settlement, ISocial social,
     ISkills skills, IRanch ranch, IMachines machines, IOrchard orchard, IFestivals festivals, IQuarry quarry, IBombs bombs,
-    IGiantCrops giants, IPets pets, ICritters critters, IArchery archery, IFamily family, IPages pages, IHoards hoards, IBottles bottles, IKeepsakes keepsakes, IDash dash, IVolcano volcano, IDisplays displays, IAlchemy alchemy, IHutch hutch, ILibrary library, IArena arena, IPastimes pastimes, IBirds birds, ISupper supper, IWeaving weaving, ILighthouse lighthouse, ILanternNight night, IBathhouse bathhouse) : IActions
+    IGiantCrops giants, IPets pets, ICritters critters, IArchery archery, IFamily family, IPages pages, IHoards hoards, IBottles bottles, IKeepsakes keepsakes, IDash dash, IVolcano volcano, IDisplays displays, IAlchemy alchemy, IHutch hutch, ILibrary library, IArena arena, IPastimes pastimes, IBirds birds, ISupper supper, IWeaving weaving, ILighthouse lighthouse, ILanternNight night, IBathhouse bathhouse, ISeating seating) : IActions
 {
     /// <inheritdoc />
     public void Use(ISimContext context, PlayerState player, Cell target)
@@ -333,6 +333,21 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             case ObjectKind.Scenery when found.Item == "mailbox":
                 Open(context, player, SimEventKind.OpenMail, target);
                 break;
+            case ObjectKind.Tree:
+                if (!Share(context, player, target) && !Greet(context, player, along) && !pets.Tend(context, player, target))
+                {
+                    Shake(context, player, map, target, found);
+                }
+
+                break;
+            case ObjectKind.Placed when found.Item.IsSeat:
+                // Whoever is standing about on a blanket is reached first.
+                if (!Share(context, player, target) && !Greet(context, player, along) && !pets.Tend(context, player, target))
+                {
+                    seating.Sit(context, player, map, target);
+                }
+
+                break;
             case ObjectKind.Placed when found.Item == "bird_feeder":
                 birds.Tend(context, player, map, target, found);
                 break;
@@ -429,9 +444,15 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         // A botanist gets twice the good of wild food, and a chef a quarter more of any meal.
         int percent = info.Kind == ItemKind.Forage && player.Perks.Contains("botanist") ? 200 : info.Kind == ItemKind.Food && player.Perks.Contains("chef") ? 125 : 100;
         percent += info.Kind == ItemKind.Food && context.State.World.Books.Contains("cookery") ? 10 : 0;
+        int tired = player.Energy;
         player.Energy = Math.Min(player.MaxEnergy, player.Energy + (info.Energy * percent / 100));
         player.Health = Math.Min(player.MaxHealth, player.Health + (info.Health * percent / 100));
         stack.Count--;
+
+        if (player.Energy > tired)
+        {
+            context.Effect("mend", player.Map, player.X, player.Y - 1.6f, player.Energy - tired);
+        }
 
         if (info.Kind == ItemKind.Food)
         {
@@ -1288,6 +1309,30 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         context.Toast(player.Id, $"You dug up {context.Catalog.Items[find].Name.ToLowerInvariant()}.");
         context.Sound("dig", map.Id, target.X, target.Y);
         pages.Find(context, player, 30);
+    }
+
+    // A grown tree lets something fall the first time it is shaken in a day, or nothing but leaves.
+    private void Shake(ISimContext context, PlayerState player, MapState map, Cell target, MapObject tree)
+    {
+        context.Effect("leaf", map.Id, target.X + 0.5f, target.Y - 0.5f);
+        context.Sound("pick", map.Id, target.X, target.Y);
+        player.Do(PlayerAct.Using, 0.4f);
+
+        if (tree.Yield == context.State.World.Day)
+        {
+            return;
+        }
+
+        tree.Yield = context.State.World.Day;
+        context.Touch(map, target);
+        int roll = context.Random.Next(100);
+        IReadOnlyList<string> finds = context.Catalog.ForageFinds[(int)context.State.World.Season];
+        string? fallen = roll < 25 ? "sap" : roll < 45 ? (tree.Item == "tree_pine" ? "pinecone" : "acorn") : roll < 52 ? finds[context.Random.Next(finds.Count)] : null;
+
+        if (fallen is not null)
+        {
+            context.Drop(fallen, 1, map.Id, target.X + 0.5f, target.Y + 1.4f);
+        }
     }
 
     private void Chop(ISimContext context, PlayerState player, MapState map, Cell target, MapObject? found, int tier)

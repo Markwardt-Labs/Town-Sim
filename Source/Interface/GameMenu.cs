@@ -24,6 +24,8 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     /// <summary>Gets a value indicating whether a menu is open.</summary>
     public bool IsOpen => Visible;
 
+    private bool steered;
+
     /// <summary>Gets or sets a value indicating whether a gamepad is in use.</summary>
     public bool Pad { get; set; }
 
@@ -139,10 +141,18 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
         if (now == shown)
         {
+            // A change of device moves the focus on a page that is not drawn anew for it.
+            if (Pad != steered)
+            {
+                steered = Pad;
+                services.Ui.Navigate(panel, Pad);
+            }
+
             return;
         }
 
         shown = now;
+        steered = Pad;
         int position = scroll.ScrollVertical;
         int focus = services.Ui.Focused(panel);
 
@@ -266,13 +276,13 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         // Redrawing would take the choices away from whoever is making them, so only the page itself is watched.
         if (Page == MenuPage.Wardrobe)
         {
-            return $"{Page}|{Pad}";
+            return $"{Page}";
         }
 
         // Redrawing would take the typing away from whoever is at the keys, so only the post itself is watched.
         if (Page == MenuPage.Sign)
         {
-            return $"{Page}|{Pad}|{state.Maps[self.Map].ObjectAt(chest)?.Item}";
+            return $"{Page}|{state.Maps[self.Map].ObjectAt(chest)?.Item}";
         }
 
         WorldFacts world = state.World;
@@ -572,6 +582,12 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             send(new PlayerCommand { Kind = CommandKind.Sort });
         });
         sort.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+
+        // What was picked may since have been eaten or thrown away, and an empty slot is nothing to hold on to.
+        if (picked >= 0 && self.Inventory[picked] is null)
+        {
+            picked = -1;
+        }
 
         Grid(page, self.Inventory, slot =>
         {
@@ -1339,12 +1355,9 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
         // The cart calls too often to be listed day by day without burying everything else.
         int market = Enumerable.Range(world.Day, 7).First(services.Merchant.Calls);
-        Entry(page, "merchant_cart", $"The travelling merchant calls two days a week, next {(market == world.Day ? "today" : "on " + world.Date(market))}.");
-
-        if (!state.Villagers.Values.Any(villager => villager.Arrived))
-        {
-            Note(page, "Festivals are held once a neighbor has moved in.");
-        }
+        Entry(page, "merchant_cart", !state.Villagers.Values.Any(villager => villager.Arrived)
+            ? "Festivals are held, and the travelling merchant calls, once a neighbor has moved in."
+            : $"The travelling merchant calls two days a week, next {(market == world.Day ? "today" : "on " + world.Date(market))}.");
 
         Month(page, state);
 
@@ -1410,7 +1423,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             yield return ("item_show_rosette", "the Valley Show judges the farm's pedestals");
         }
 
-        if (on.Season.FestivalOn(on.DayOfSeason) is { } festival)
+        if (on.Season.FestivalOn(on.DayOfSeason) is { } festival && state.Villagers.Values.Any(villager => villager.Arrived))
         {
             yield return ("icon_festival", $"the {festival}");
         }

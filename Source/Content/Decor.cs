@@ -13,6 +13,9 @@ internal static class DecorExtensions
         public bool IsWalkThrough
             => item.IsFlooring || item is "torch" or "garden_arch" or "string_lights" or "lantern_line";
 
+        /// <summary>Gets a value indicating whether a farmer can sit on the item once it is placed.</summary>
+        public bool IsSeat => item is "bench" or "armchair" or "picnic_blanket" or "rocking_chair" or "log_stool" or "deck_chair";
+
         /// <summary>Gets a value indicating whether the item is a fence, which is drawn joined to the fences beside it.</summary>
         public bool IsFence => item is "fence" or "iron_fence";
     }

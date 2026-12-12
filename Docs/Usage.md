@@ -27,7 +27,7 @@ The look is kept with the computer's settings and goes into every game that does
 | --- | --- | --- |
 | Walk | WASD or arrow keys | Left stick or D-pad |
 | Use the held item (tool, bow, seed, food, placeable) | Space, C or left click | X |
-| Talk, give, harvest, open, enter, sleep | E, X or right click | A |
+| Talk, give, harvest, open, enter, sleep, sit, shake a tree | E, X or right click | A |
 | Pick a hotbar slot | 1-9, 0, -, = or mouse wheel | Shoulder buttons |
 | Pack | I or Tab | Y |
 | Move on to the next part of the day (go to bed in the evening), or ask for a little longer | T, or the button on the Pack page | The button on the Pack page |
@@ -53,6 +53,10 @@ Everyone is drawn doing what they do: each tool has its own swing, swords altern
 A day has three parts, morning, afternoon and evening, named in the corner of the screen. There is no clock: a part of the day holds for as long as the players like, until everyone playing is ready to **move on** (T, or the button on the Pack page, which can be pressed again to ask for a little longer). Then the day moves to the next part and everyone gets back a third of their energy and health. In the evening, being ready means going to bed: the day ends and a new morning begins. A bed also works at any time, and the day ends when everyone is asleep (or knocked out, with at least one asleep). Staying up costs nothing. The world's own movement holds still only while every player has a menu or a talk open. What was left on the ground outside the mine and the barrow stays there (up to 60 stacks); a hat left lying is never lost, and one down either turns up on your doorstep.
 
 The hoe, watering can, axe, pickaxe and war hammer use energy. Restore energy and health by eating (use the item while holding it) or sleeping. Running out of energy never slows you down or costs you anything: the tools just wait, and each part of the day that passes gives back a third of your energy and health, while a night's sleep gives back all of it.
+
+Interact with a **bench, armchair, picnic blanket, rocking chair, log stool or deck chair** to sit on it; walk, or press use or interact, to get up. A few seconds of sitting gives back 20 energy and 10 health, once in each part of a day, and none is used up while you are already rested. A seat holds one farmer.
+
+Blows show how hard they landed (on you in red), and a meal or a sit shows the energy it gave back. When a new morning comes, a board under the calendar lists what was done the day before: money earned or spent, crops, animal goods, fish, wild finds, monsters, dishes and neighbors helped.
 
 ## The sky
 
@@ -85,6 +89,7 @@ Star shards sell, count in the collection and make fine presents. With Ione livi
 - Two more things work on tilled soil, also sold and taught by Marigold. Mulch leaves ground that was damp one day still damp the next as often as not. Bone meal brings an unripe crop a day further on, once for each planting.
 - A felled oak or pine sometimes drops an acorn or a pinecone. Use it on settlement grass or dirt to sow that tree, which comes up in four days, ready for a tapper or the axe.
 - Axe: trees give wood and sap, bushes give fiber and (outside winter) blackberries. Pickaxe: rocks give stone, ore and coal. Swinging any tool but the rod, net and bow cuts weeds for fiber. The axe or pickaxe also picks placed things back up.
+- Interact with a grown oak or pine to shake it. Once a day each tree may let fall sap, an acorn or a pinecone, or now and then a wild find of the season.
 - Wild finds left unpicked go over when the season changes, apart from black pearls, and the new season's begin to come up.
 - Patches of disturbed ground outdoors can be dug with the hoe, mostly for relics, otherwise amethyst, topaz, ore or coal.
 - Sell by holding an item at the shipping bin beside your home, which takes the whole stack, or through a villager's shop. Money is shared.
@@ -277,16 +282,16 @@ Each player has six skills, levels 0 to 10, raised by doing and listed in the jo
 | Combat | **Lifedrinker** (each monster you fell restores 5 health) or **Scavenger** (monsters sometimes drop twice as much) |
 | Cooking | **Gourmet** (boosts from what you eat last until the day ends) or **Thrifty** (one batch in five uses up nothing) |
 
-Juniper, Finn, Marigold and Hazel teach more dishes, among them ratatouille, melon sorbet and the four newest in the table below. What the mill grinds is baked into oat cookies (Marigold), cornbread (Hazel), rye bread (Orrin) and poppy seed cake, honey rice cakes and yam pie (Juniper, who also teaches the cucumber sandwich).
+Juniper, Finn, Marigold and Hazel teach more dishes, among them ratatouille, melon sorbet and the four newest in the table below. What the mill grinds is baked into oat cookies (Marigold), cornbread (Hazel), rye bread (Orrin) and poppy seed cake, honey rice cakes and yam pie (Juniper, who also teaches the cucumber sandwich). Far places have dishes of their own: lotus dumplings (Juniper: lotus, flour), cloudberry cream (Hazel: 3 cloudberries, milk), cattail fritters (Elowen: 3 cattails, flour), cress sandwich (Yarrow: 2 onsen cress, bread), Hollow hot pot (Yarrow: steam loach, onsen cress, steam fern) and clifftop omelet (Halvard: 2 gannet eggs, samphire).
 
 Some meals also give a boost that lasts the rest of the current part of the day and the next (to the end of the day when taken after the morning), one at a time, shown under the date. More of a boost already running never cuts it short.
 
 | Boost | Meals | Effect |
 | --- | --- | --- |
-| Speed | Berry tart, honey pancakes, fruit salad, maple candy, carrot cake, goat cheese salad, deviled quail eggs, a cup of coffee, green tea, blueberry muffin, oat cookies, honey rice cakes, cactus salad, pineapple smoothie, frostberry pie, pumpkin candy | Walk faster |
-| Might | Pumpkin pie, stuffed pepper, cheesecake, lobster dinner, garlic bread, borscht, sushi, truffle pasta, bruschetta, beet salad, rye bread, yam pie, sunfruit tart, pineapple rice, urchin roll, hearth pie | Stronger weapons |
-| Angler | Fish stew, fish taco, mussel soup, grilled char, caviar toast, quail nest noodles, lemon tart, seafood paella, poppy seed cake, smelt fry | Easier fishing |
-| Miner | Mushroom soup, chowder, cranberry sauce, oyster stew, kale soup, rice pudding, mushroom risotto, cornbread, burbot chowder | Rocks break faster, extra ore |
+| Speed | Berry tart, honey pancakes, fruit salad, maple candy, carrot cake, goat cheese salad, deviled quail eggs, a cup of coffee, green tea, blueberry muffin, oat cookies, honey rice cakes, cactus salad, pineapple smoothie, frostberry pie, pumpkin candy, lotus dumplings, cress sandwich | Walk faster |
+| Might | Pumpkin pie, stuffed pepper, cheesecake, lobster dinner, garlic bread, borscht, sushi, truffle pasta, bruschetta, beet salad, rye bread, yam pie, sunfruit tart, pineapple rice, urchin roll, hearth pie, clifftop omelet | Stronger weapons |
+| Angler | Fish stew, fish taco, mussel soup, grilled char, caviar toast, quail nest noodles, lemon tart, seafood paella, poppy seed cake, smelt fry, cloudberry cream | Easier fishing |
+| Miner | Mushroom soup, chowder, cranberry sauce, oyster stew, kale soup, rice pudding, mushroom risotto, cornbread, burbot chowder, cattail fritters, Hollow hot pot | Rocks break faster, extra ore |
 
 ## The supper service
 
@@ -426,7 +431,7 @@ Digging disturbed ground or hauling up a sunken chest sometimes brings up a trea
 
 Press R to craft, with **x5** to make up to five batches at once. Bread, salad, other food and potions need a campfire or fireplace nearby (one stands beside your tent). Metal bars need a furnace nearby, and the bench, sprinkler, scarecrow, furnace, machines, great sprinkler, auto petter, rings and decorations (flower pot, flower bed, hay bale, garden gnome, lamp post, bird bath, signpost, starting post, display pedestal) need a workbench. Villagers teach further recipes. A lamp post lights up in the evening.
 
-There are 12 pieces of furniture to buy from villagers and place indoors or out: armchair, dining table, bookshelf, floor lamp, red rug, potted fern, painting on an easel, grandfather clock, piano, aquarium, globe and banner. The floor lamp lights up in the evening and the rug can be walked over; anything solid needs a spot nobody is standing on. Nothing solid, trees included, can go right in front of a door or where a way from another area comes out. Trade runs bring home three rarer pieces: a silk rug, a brass lamp and a carved screen. Samira teaches how to hang a woven tapestry from alpaca cloth and wood at a workbench. Lark sells a music stand, a lute, a music box and a harp, and teaches a hand drum (15 wood, 2 boar hide) and a wind chime (1 copper bar, 3 shells), both made at a workbench.
+There are 12 pieces of furniture to buy from villagers and place indoors or out: armchair, dining table, bookshelf, floor lamp, red rug, potted fern, painting on an easel, grandfather clock, piano, aquarium, globe and banner. The floor lamp lights up in the evening and the rug can be walked over; anything solid needs a spot nobody is standing on. Nothing solid, trees included, can go right in front of a door or where a way from another area comes out. Trade runs bring home three rarer pieces: a silk rug, a brass lamp and a carved screen. Samira teaches how to hang a woven tapestry from alpaca cloth and wood at a workbench. Lark sells a music stand, a lute, a music box and a harp, and teaches a hand drum (15 wood, 2 boar hide) and a wind chime (1 copper bar, 3 shells), both made at a workbench. Seats to make: a log stool (8 wood, known from the start), a rocking chair (Rowan: 18 wood, 6 fiber) and a deck chair (Teasel: 2 bolts of linen, 6 wood), the last two at a workbench.
 
 Nothing eats or spoils a planted crop, and an empty bed stays tilled. A scarecrow is a decoration to stand at the end of the rows. A crop outside its season simply rests where it stands, without growing, and carries on when its season returns (indoors every crop is in season).
 
@@ -594,13 +599,13 @@ A villager at 6 hearts or more will do you a favor. Talk to them and choose **As
 
 ## Companions
 
-A villager at 5 hearts or more will come out with you for the day. Talk to them and choose **Come along with me**. They walk with you wherever you go until you ask them to **Head on home**, or you go to bed or leave the game; there is no time limit. Each player can have one companion, and each villager can be out with one player.
+A villager at 5 hearts or more will come out with you for the day. Talk to them and choose **Come along with me**. They walk with you wherever you go until you ask them to **Head on home**, or you go to bed or leave the game; there is no time limit. Each player can have one companion, and each villager can be out with one player. Nobody leaves a supper they are cooking or sitting at to come along.
 
 | Companion | How they help |
 | --- | --- |
 | Bram, Sable, Samira | Strike enemies that come close |
 | Marigold, Hazel | Water dry crops they pass |
-| Elowen, Wren, Teasel | Gather wild things into your pack |
+| Elowen, Wren, Teasel | Gather wild things into your pack, leaving what would not fit |
 | Tamsin | Empties finished machines into your pack |
 | Juniper | Gives back 70 energy when you drop below a quarter, twice a day |
 | Rowan | 4 more wood from each tree you fell |
@@ -795,7 +800,7 @@ Once the well is dug, interact with its front to toss in 50g from the shared mon
 
 With the stable built, press H outdoors to ride, which is faster than walking. You get off by pressing H again, using the held item, going indoors or to bed, or being knocked down.
 
-The camp becomes a **hamlet** with two villagers and a cabin, a **village** with four villagers and the well, and a **town** with six villagers and the market. Villagers start in tents and, after two days, improve their homes to match the settlement. Whatever is planted where a building goes up is dug up and left by it: the produce of a ripe plant, the seed of a young one.
+The camp becomes a **hamlet** with two villagers and a cabin, a **village** with four villagers and the well, and a **town** with six villagers and the market. Villagers start in tents and, after two days, improve their homes to match the settlement. Whatever is planted where a building goes up is dug up and left by it: the produce of a ripe plant, the seed of a young one or of a sapling you sowed.
 
 ## The travelling merchant
 

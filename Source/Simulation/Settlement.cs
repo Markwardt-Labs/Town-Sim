@@ -339,11 +339,21 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
         {
             if (map.ObjectAt(cell) is { Kind: ObjectKind.Tree or ObjectKind.Stump or ObjectKind.Rock or ObjectKind.Weed or ObjectKind.Bush or ObjectKind.Sapling or ObjectKind.Forage or ObjectKind.DigSpot or ObjectKind.Keepsake })
             {
+                Refund(context, map, map.ObjectAt(cell)!, cell);
                 map.Objects.Remove(map.Index(cell));
             }
         }
 
         context.Touch(map);
+    }
+
+    // A sapling somebody sowed gives its seed back when the builders pull it up; one that came up by itself does not.
+    private void Refund(ISimContext context, MapState map, MapObject found, Cell at)
+    {
+        if (found is { Kind: ObjectKind.Sapling, Yield: > 0 })
+        {
+            context.Drop(found.Yield == 2 ? "pinecone" : "acorn", 1, map.Id, at.X + 0.5f, at.Y + 0.5f);
+        }
     }
 
     private string Price(ISimContext context, IReadOnlyDictionary<string, int> materials, int gold)
@@ -454,6 +464,8 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
                     && (found.Kind is not (ObjectKind.Placed or ObjectKind.FruitTree) || building.Covers(cell) || (cell == front && map.IsBlocked(cell))))
                 {
                     map.Objects.Remove(map.Index(cell));
+
+                    Refund(context, map, found, front);
 
                     // A snowman is built over, but its hat is not lost with it.
                     if (found is { Kind: ObjectKind.Figure, Text: { } worn })

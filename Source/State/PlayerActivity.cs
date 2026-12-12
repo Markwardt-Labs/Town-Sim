@@ -23,4 +23,7 @@ internal enum PlayerActivity
 
     /// <summary>Sitting in a hot pool, getting better by the minute.</summary>
     Soaking,
+
+    /// <summary>Sitting on a bench, a chair or a blanket.</summary>
+    Sitting,
 }

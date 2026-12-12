@@ -358,7 +358,7 @@ internal sealed class HeadlandTests(Node testScene) : TestClass(testScene)
         catalog.Items["keeper_cap"].Kind.ShouldBe(ItemKind.Hat);
         catalog.Items["sea_boots"].Kind.ShouldBe(ItemKind.Boots);
         catalog.Items["harbor_lamp"].Kind.ShouldBe(ItemKind.Placeable);
-        catalog.Recipes.Where(recipe => recipe.Teacher == "halvard").Select(recipe => recipe.Output).Order().ShouldBe(["anchor", "buoy", "harbor_lamp", "lamp_oil", "oilskin_hat", "paper_lantern", "sea_boots"]);
+        catalog.Recipes.Where(recipe => recipe.Teacher == "halvard").Select(recipe => recipe.Output).Order().ShouldBe(["anchor", "buoy", "clifftop_omelet", "harbor_lamp", "lamp_oil", "oilskin_hat", "paper_lantern", "sea_boots"]);
         catalog.Obstacles.Single(obstacle => obstacle.Id == "seastair").Area.ShouldBe("headland");
         catalog.Achievements.Select(goal => goal.Total).ShouldContain("beacons");
         catalog.Achievements.Select(goal => goal.Total).ShouldContain("headland_fish");

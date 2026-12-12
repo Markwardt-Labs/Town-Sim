@@ -335,6 +335,26 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
         }
     }
 
+    /// <summary>A sapling somebody sowed gives its seed back when a building goes up over it; a wild one does not.</summary>
+    [Test]
+    public void BuildingOverASownSaplingGivesTheSeedBack()
+    {
+        game.Arrive("rowan", "hazel");
+        game.World.Money = 100_000;
+        game.Player.Inventory[20] = new ItemStack { Item = "wood", Count = 999 };
+        game.Player.Inventory[21] = new ItemStack { Item = "stone", Count = 999 };
+        MapState farm = game.Farm;
+        farm.Objects[farm.Index(new Cell(52, 40))] = new MapObject { Kind = ObjectKind.Sapling, Item = "sapling", Health = 1, Yield = 2 };
+        farm.Objects[farm.Index(new Cell(55, 44))] = new MapObject { Kind = ObjectKind.Sapling, Item = "sapling", Health = 1, Yield = 1 };
+        farm.Objects[farm.Index(new Cell(57, 44))] = new MapObject { Kind = ObjectKind.Sapling, Item = "sapling", Health = 1 };
+        game.State.Drops.Clear();
+
+        game.Send(game.Player, CommandKind.Build, text: "coop");
+
+        game.World.Projects.ShouldContain("coop");
+        game.State.Drops.Select(drop => drop.Item).Order().ShouldBe(["acorn", "pinecone"]);
+    }
+
     private void BuildEverything()
     {
         game.Arrive("rowan", "marigold", "bram", "sable", "finn", "elowen", "juniper", "cassius", "hazel", "tamsin", "wren", "orrin", "samira", "ione", "lark", "odile", "teasel", "halvard", "yarrow");

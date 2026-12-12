@@ -112,11 +112,13 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
             // A great beast is barely moved by a blow and does not flinch, so a boss cannot be held off by swinging alone.
             bool heavy = context.Catalog.Enemies[enemy.Kind].IsHeavy;
             float push = heavy ? 2.5f : 7;
-            enemy.Health -= Pulled(context, player, enemy, power);
+            int dealt = Pulled(context, player, enemy, power);
+            enemy.Health -= dealt;
             enemy.Hurt = 0.25f;
             enemy.PushX = distance > 0 ? dx / distance * push : faceX * push;
             enemy.PushY = distance > 0 ? dy / distance * push : faceY * push;
             context.Effect("hit", enemy.Map, enemy.X, enemy.Y - 0.4f);
+            context.Effect("damage", enemy.Map, enemy.X, enemy.Y - 1, dealt);
             context.Sound("hit", enemy.Map, enemy.X, enemy.Y);
 
             if (enemy.Health <= 0)
@@ -147,6 +149,7 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
             enemy.Health -= 60;
             enemy.Hurt = 0.25f;
             context.Effect("hit", enemy.Map, enemy.X, enemy.Y - 0.4f);
+            context.Effect("damage", enemy.Map, enemy.X, enemy.Y - 1, 60);
 
             if (enemy.Health <= 0)
             {
@@ -172,6 +175,7 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
         enemy.Health -= power;
         enemy.Hurt = 0.25f;
         context.Effect("hit", enemy.Map, enemy.X, enemy.Y - 0.4f);
+        context.Effect("damage", enemy.Map, enemy.X, enemy.Y - 1, power);
         context.Sound("hit", enemy.Map, enemy.X, enemy.Y);
 
         if (enemy.Health <= 0)
@@ -410,16 +414,18 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
         int dulled = player.Ring == "topaz_ring" ? damage * 7 / 10 : damage;
         dulled = player.ActiveBrew(context.State.Minutes) == BrewKind.Stoneskin ? dulled * 7 / 10 : dulled;
         int lamplit = context.Accompanied(player, CompanionKnack.Lantern) && (context.State.Phase == DayPhase.Evening || player.Map.IsUnderground || player.Map == "seacave") ? 20 : 0;
+        int before = player.Health;
         player.Health = Math.Max(0, player.Health - (dulled * (100 - player.Guard - learned - lamplit) / 100));
         player.Invulnerable = 1;
 
-        if (player.Activity == PlayerActivity.Soaking)
+        if (player.Activity is PlayerActivity.Soaking or PlayerActivity.Sitting)
         {
             player.Activity = PlayerActivity.Idle;
         }
 
         context.Sound("hurt", player.Map, player.X, player.Y);
         context.Effect("hit", player.Map, player.X, player.Y - 0.7f);
+        context.Effect("harm", player.Map, player.X, player.Y - 1.6f, before - player.Health);
 
         if (player.Health == 0)
         {

@@ -305,7 +305,7 @@ internal sealed partial class ActorSprite : Node2D
         Direction view = lying ? Direction.Down : turned;
         FrameAnchors anchors = painted.Anchors[((int)view * painted.Frames) + frame];
         bool mounted = current == "ride";
-        float rise = mounted ? 9 : 0;
+        float rise = mounted ? 9 : status.Lift;
 
         body.Texture = strip;
         body.RegionRect = new Rect2(frame * 16, (int)view * 32, 16, 32);
