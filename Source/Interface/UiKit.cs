@@ -357,7 +357,7 @@ internal sealed class UiKit(IArt art) : IUiKit
     }
 
     private List<BaseButton> Buttons(Control root)
-        => [.. root.FindChildren("*", nameof(BaseButton), true, false).OfType<BaseButton>().Where(button => !button.IsQueuedForDeletion())];
+        => [.. root.FindChildren("*", nameof(BaseButton), true, false).OfType<BaseButton>().Where(button => !button.IsQueuedForDeletion() && button.IsVisibleInTree())];
 
     private Theme Build()
     {

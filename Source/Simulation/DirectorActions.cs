@@ -93,7 +93,7 @@ internal interface IDirectorActions
 }
 
 /// <inheritdoc />
-internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IFestivals festivals, IMerchant merchant) : IDirectorActions
+internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IFestivals festivals, IMerchant merchant, IProvisions provisions) : IDirectorActions
 {
     private readonly int festivalRest = 14;
 
@@ -223,6 +223,11 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
         if ((context.Catalog.Crops.TryGetValue(item, out CropInfo? crop) && crop.IsHybrid) || context.Catalog.Fish.Any(fish => fish.Id == item && fish.Legendary))
         {
             return "That item cannot be requested.";
+        }
+
+        if (!provisions.Requestable(context, item))
+        {
+            return "Nobody in the settlement can come by that just now.";
         }
 
         // Of the four places, one is always left for a bounty.

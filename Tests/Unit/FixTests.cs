@@ -180,6 +180,8 @@ internal sealed class FixTests(Node testScene) : TestClass(testScene)
             }
 
             game.World.Requests.Clear();
+            // Carried already, so that the board has no reason to refuse it.
+            game.Player.Inventory[20] = new ItemStack { Item = item, Count = 1 };
             game.Services.Director.PostRequest(game.Context, "rowan", item, 5, "Please.").ShouldBe("Posted.");
 
             RequestState request = game.World.Requests.Single();
@@ -197,6 +199,7 @@ internal sealed class FixTests(Node testScene) : TestClass(testScene)
     {
         game.Arrive("rowan");
 
+        game.Player.Inventory[20] = new ItemStack { Item = "pumpkin", Count = 1 };
         game.Services.Director.PostRequest(game.Context, "rowan", "pumpkin", 2, "Please.").ShouldBe("Posted.");
 
         game.World.Requests.Single().Reward.ShouldBe(game.Services.Catalog.Items["pumpkin"].Price * 4);

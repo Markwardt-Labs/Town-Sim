@@ -13,6 +13,7 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
     private ScrollContainer scroll = null!;
     private VBoxContainer talked = null!;
     private LineEdit line = null!;
+    private Button farewell = null!;
     private readonly List<string> offered = [];
     private string shown = "";
     private bool thinking;
@@ -89,7 +90,8 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
         line.TextSubmitted += Say;
         input.AddChild(line);
         input.AddChild(ui.Button("Say", () => Say(line.Text)));
-        input.AddChild(ui.Button("Goodbye (Esc)", () => send(new PlayerCommand { Kind = CommandKind.EndTalk })));
+        farewell = ui.Button("Goodbye (Esc)", () => send(new PlayerCommand { Kind = CommandKind.EndTalk }));
+        input.AddChild(farewell);
     }
 
     /// <inheritdoc />
@@ -128,6 +130,7 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
         if (navigated != Pad)
         {
             navigated = Pad;
+            farewell.Text = Pad ? "Goodbye (B)" : "Goodbye (Esc)";
             services.Ui.Navigate(this, Pad);
         }
 

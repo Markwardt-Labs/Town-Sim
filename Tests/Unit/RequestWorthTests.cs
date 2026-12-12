@@ -42,6 +42,7 @@ internal sealed class RequestWorthTests(Node testScene) : TestClass(testScene)
     {
         game.World.Requests.Clear();
         game.NewsDay();
+        game.Player.Inventory[20] = new ItemStack { Item = item, Count = 1 };
         game.Services.Director.PostRequest(game.Context, "rowan", item, count, "x").ShouldBe("Posted.");
         return game.World.Requests.Single().Reward;
     }

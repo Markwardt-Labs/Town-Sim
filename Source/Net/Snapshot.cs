@@ -42,6 +42,9 @@ internal sealed record Snapshot
     /// <summary>Gets the patches of stirring water.</summary>
     public required Dictionary<string, ShoalState> Shoals { get; init; }
 
+    /// <summary>Gets the glinting spots in the water.</summary>
+    public required Dictionary<string, ShoalState> Glints { get; init; }
+
     /// <summary>Gets the arrows in flight.</summary>
     public required List<ArrowState> Arrows { get; init; }
 

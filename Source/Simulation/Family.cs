@@ -24,7 +24,7 @@ internal interface IFamily
 /// <inheritdoc />
 internal sealed class Family : IFamily
 {
-    private readonly string[] names = ["Alder", "Bryony", "Clover", "Dell", "Fern", "Linden", "Poppy", "Sorrel", "Teasel", "Willow", "Aster", "Birch", "Hollis", "Ivy", "Reed", "Sage"];
+    private readonly string[] names = ["Alder", "Bryony", "Clover", "Dell", "Fern", "Linden", "Poppy", "Sorrel", "Tansy", "Willow", "Aster", "Birch", "Hollis", "Ivy", "Reed", "Sage"];
 
     /// <inheritdoc />
     public void NewDay(ISimContext context, MapState home)

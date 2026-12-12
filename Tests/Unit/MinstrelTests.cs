@@ -96,7 +96,7 @@ internal sealed class MinstrelTests(Node testScene) : TestClass(testScene)
         Talk(cell);
         Talk(cell);
         player.Songs.ShouldBe(["homeward", "strider", "furrow"], ignoreOrder: true);
-        game.Messages.ShouldContain("Lark teaches you the Homeward Tune. Press N to play your songs.");
+        game.Messages.ShouldContain("Lark teaches you the Homeward Tune. Play it from your songs (N, or the journal).");
 
         player.Relationship("lark").Points = 2500;
         Talk(cell);

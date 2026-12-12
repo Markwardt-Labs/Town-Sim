@@ -446,7 +446,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             row.AddChild(take);
         }
 
-        Note(page, "Pet them daily. Press E again to have one follow you or head home.");
+        Note(page, "Pet them daily. Greet one a second time to have it follow you or head home.");
     }
 
     private void Collection(VBoxContainer page, GameState state, PlayerState self)
@@ -1051,7 +1051,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         }
 
         Note(page, $"Dye book {state.World.Dyes.Count}/{services.Catalog.Dyes.Count}", 8, services.Ui.Heading);
-        Note(page, "A dye vat presses a flower, crop or wild plant into dye. Hold a dye and interact with a woven rug, flag garland, pennant, dress form, clay pot or garden urn to colour it, and every colour made is open to every outfit on the pack page.");
+        Note(page, "A dye vat presses a flower, crop or wild plant into dye. Hold a dye and interact with a woven rug, flag garland, pennant, dress form, clay pot or garden urn to colour it, or use the dye on a chest, armchair, rocking chair or deck chair, and every colour made is open to every outfit on the pack page.");
 
         foreach (DyeInfo dye in services.Catalog.Dyes)
         {
@@ -2029,7 +2029,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
         PanelContainer keys = services.Ui.Inset();
         page.AddChild(keys);
-        Label controls = services.Ui.Text("WASD move. Space or left click uses the held item (the bow shoots where you point). E or right click interacts. 1-9, 0, -, = or the wheel pick from the hotbar. I pack, R craft, B build, J journal, K calendar, M map, N songs, H horse, T move on, Enter chat, F1 to F4 gestures.", 7);
+        Label controls = services.Ui.Text(Pad ? "Left stick or D-pad walks. X uses the held item, A interacts. The shoulder buttons pick from the hotbar, and turn pages in a menu. Y pack, Back build, Start journal, B closes or pauses. The left stick gets on or off your horse, the right stick opens the map. A keyboard is needed to chat." : "WASD move. Space or left click uses the held item (the bow shoots where you point). E or right click interacts. 1-9, 0, -, = or the wheel pick from the hotbar. I pack, R craft, B build, J journal, K calendar, M map, N songs, H horse, T move on, Enter chat, F1 to F4 gestures.", 7);
         controls.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         controls.CustomMinimumSize = new Vector2(280, 0);
         keys.AddChild(controls);

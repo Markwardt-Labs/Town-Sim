@@ -170,12 +170,13 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         Unveil(self.Map, seconds);
         bool busy = menu.IsOpen || self.Conversation is not null || fishing.IsPlaying;
         (Cell Cell, string Prompt) nearby = Pick(state, self, map);
-        world.Highlight(!busy && self.Held is { } held && (held is "fertilizer" or "mulch" or "bone_meal" or "acorn" or "pinecone" or "bomb" or "slime_jar" || held.StartsWith("jar_", StringComparison.Ordinal) || services.Catalog.Items[held].Kind is ItemKind.Tool or ItemKind.Seed or ItemKind.Placeable or ItemKind.Sapling)
+        world.Highlight(!busy && self.Held is { } held && (held is "fertilizer" or "mulch" or "bone_meal" or "acorn" or "pinecone" or "bomb" or "slime_jar" or "gold_pan" || held.StartsWith("jar_", StringComparison.Ordinal) || services.Catalog.Items[held].Kind is ItemKind.Tool or ItemKind.Seed or ItemKind.Placeable or ItemKind.Sapling)
             ? held == "bow" && !menu.Pad ? world.MouseCell() : Ahead(self)
             : null);
         hud.Covered = menu.IsOpen || self.Conversation is not null;
         hud.Raised = !menu.IsOpen && world.NearsBottom(self);
-        hud.Refresh(state, self, busy ? "" : Buttoned(nearby.Prompt));
+        // Whoever is asleep, knocked down or soaking is offered nothing, since nothing would answer.
+        hud.Refresh(state, self, busy || self.Activity is PlayerActivity.Sleeping or PlayerActivity.Downed or PlayerActivity.Soaking ? "" : Buttoned(nearby.Prompt));
         dialogue.Refresh(state, self);
         menu.Refresh(state, self, session.Status);
         // On the peak whatever falls, falls as snow.
@@ -254,7 +255,16 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         {
             if (pad.ButtonIndex == JoyButton.A && GetViewport().GuiGetFocusOwner() is BaseButton { Disabled: false } focused)
             {
-                focused.EmitSignal(BaseButton.SignalName.Pressed);
+                // A box to tick is flipped, which announcing a press would not do.
+                if (focused.ToggleMode && focused is CheckBox)
+                {
+                    focused.ButtonPressed = !focused.ButtonPressed;
+                }
+                else
+                {
+                    focused.EmitSignal(BaseButton.SignalName.Pressed);
+                }
+
                 GetViewport().SetInputAsHandled();
                 return;
             }
@@ -496,15 +506,11 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         }
 
         // What is held can be handed to a friend standing where there is nothing else.
-        if (self.Held is { } handful && services.Catalog.Items[handful].Stacks)
+        foreach (Cell cell in (Cell[])[ahead, under])
         {
-            foreach (Cell cell in (Cell[])[ahead, under])
+            if (Handing(state, self, cell) is { } gift)
             {
-                if (state.Players.Values.FirstOrDefault(other => other != self && other.Connected && other.Map == self.Map && other.Activity != PlayerActivity.Downed
-                    && (int)MathF.Floor(other.X) == cell.X && (int)MathF.Floor(other.Y - 0.1f) == cell.Y) is { } friend)
-                {
-                    return (cell, $"E: Give {services.Catalog.Items[handful].Name.ToLowerInvariant()} to {friend.Name}");
-                }
+                return (cell, gift);
             }
         }
 
@@ -513,20 +519,34 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             && Prompt(state, self, map, new Cell((int)MathF.Floor(along.X), (int)MathF.Floor(along.Y))).Length == 0)
         {
             string name = services.Catalog.Villager(along.Id)!.Name;
-            return (new Cell((int)MathF.Floor(along.X), (int)MathF.Floor(along.Y)), $"E: {Approach(state, self, along.Id, name)}");
+            Cell there = new((int)MathF.Floor(along.X), (int)MathF.Floor(along.Y));
+            return (there, Handing(state, self, there) ?? $"E: {Approach(state, self, along.Id, name)}");
         }
 
         // A pet is offered only where there is nothing else to do, as it is forever underfoot.
         if (pet is not null)
         {
             string deed = !pet.Petted ? "Pet " : pet.Follows == self.Id ? "Send home " : "Call ";
-            return (new Cell((int)MathF.Floor(pet.X), (int)MathF.Floor(pet.Y)), $"E: {deed}{pet.Name}");
+            Cell there = new((int)MathF.Floor(pet.X), (int)MathF.Floor(pet.Y));
+            // A friend on the same tile is handed what is held before any pet is reached.
+            return (there, Handing(state, self, there) ?? $"E: {deed}{pet.Name}");
         }
 
         return (ahead, Shaking(state, map, ahead) is { Length: > 0 } shake ? shake
             : self.Held == "stone" && map.GroundAt(ahead) == Ground.Water && map.ObjectAt(ahead) is null ? "Space: Skip a stone"
+            : self.Held == "gold_pan" && Glinting(state, map, ahead) ? "Space: Pan the glinting water"
             : Gathering(state, self, map, ahead));
     }
+
+    private static bool Glinting(GameState state, MapState map, Cell cell)
+        => map.GroundAt(cell) == Ground.Water && state.Glints.TryGetValue(map.Id, out ShoalState? glint) && Math.Abs(glint.X - cell.X) <= 1 && Math.Abs(glint.Y - cell.Y) <= 1;
+
+    private string? Handing(GameState state, PlayerState self, Cell cell)
+        => self.Held is { } handful && services.Catalog.Items[handful].Stacks
+            && state.Players.Values.FirstOrDefault(other => other != self && other.Connected && other.Map == self.Map && other.Activity != PlayerActivity.Downed
+                && (int)MathF.Floor(other.X) == cell.X && (int)MathF.Floor(other.Y - 0.1f) == cell.Y) is { } friend
+            ? $"E: Give {services.Catalog.Items[handful].Name.ToLowerInvariant()} to {friend.Name}"
+            : null;
 
     // Trees are all about, so only the one faced is offered, and only while it has not been shaken today.
     private string Shaking(GameState state, MapState map, Cell cell)

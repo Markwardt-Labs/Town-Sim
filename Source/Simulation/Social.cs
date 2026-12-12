@@ -240,7 +240,7 @@ internal sealed class Social : ISocial
         }
 
         player.Songs.Add(taught.Id);
-        context.Toast(player.Id, $"{context.Catalog.Villager(villager)!.Name} teaches you the {taught.Name}. Press N to play your songs.");
+        context.Toast(player.Id, $"{context.Catalog.Villager(villager)!.Name} teaches you the {taught.Name}. Play it from your songs (N, or the journal).");
         context.Sound("song_" + taught.Id, player.Map, player.X, player.Y);
     }
 

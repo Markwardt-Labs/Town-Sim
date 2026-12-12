@@ -29,6 +29,7 @@ internal sealed class DirectorNewerSystemsTests(Node testScene) : TestClass(test
         game.World.Hybrids.Add("flame_tulip");
         game.Services.Director.SendLetter(game.Context, "Rowan", "A gift.", "dye_crimson").ShouldBe("Sent.");
         game.World.Letters[^1].Gift.ShouldBe("dye_crimson");
+        game.Player.Inventory[20] = new ItemStack { Item = "dye_crimson", Count = 1 };
         game.Services.Director.PostRequest(game.Context, "rowan", "dye_crimson", 1, "x").ShouldBe("Posted.");
     }
 

@@ -19,7 +19,7 @@ internal interface IOrders
 }
 
 /// <inheritdoc />
-internal sealed class Orders(ISocial social) : IOrders
+internal sealed class Orders(ISocial social, IProvisions provisions) : IOrders
 {
     private readonly string[] prizes = ["fountain", "weathervane", "founder_statue"];
 
@@ -39,6 +39,8 @@ internal sealed class Orders(ISocial social) : IOrders
             world.Order = null;
         }
 
+        Lapse(context);
+
         // Notices go up with the start of a week, once there are neighbors enough to need things.
         if (world.Order is not null || world.Day % 7 != 1 || context.State.Villagers.Values.Count(villager => villager.Arrived) < 2)
         {
@@ -47,7 +49,8 @@ internal sealed class Orders(ISocial social) : IOrders
 
         List<OrderInfo> open = [.. context.Catalog.Orders.Where(order => order.Seasons.Contains(world.Season)
             && context.State.Villagers[order.Villager].Arrived
-            && (order.Project is null || world.Projects.Contains(order.Project)))];
+            && (order.Project is null || world.Projects.Contains(order.Project))
+            && Ripens(context, order))];
 
         if (open.Count == 0)
         {
@@ -160,6 +163,39 @@ internal sealed class Orders(ISocial social) : IOrders
         context.Announce($"The sewing circle finished its {dye.Name.ToLowerInvariant()} commission ({reward}g). Check the mail.");
     }
 
+    // A colour is worth asking for while something that makes it can still be grown or gathered.
+    private bool InSeason(ISimContext context, string source)
+        => context.Catalog.Crops.TryGetValue(source, out CropInfo? crop)
+            ? crop.Seasons.Contains(context.State.World.Season) || context.State.World.Projects.Contains("greenhouse")
+            : provisions.Requestable(context, source);
+
+    // An order for what only one season gives would otherwise hold the board until that season came round again.
+    private void Lapse(ISimContext context)
+    {
+        WorldFacts world = context.State.World;
+
+        if (world.Order is not { } order || context.Catalog.Orders.FirstOrDefault(known => known.Id == order.Id) is not { } info || info.Seasons.Contains(world.Season))
+        {
+            return;
+        }
+
+        // What was brought is still paid for.
+        int share = info.Reward * order.Given / info.Count;
+        world.Money += share;
+        world.Order = null;
+        context.Announce(share > 0
+            ? $"The season has turned on {info.Title}. The settlement is paid {share}g for what was brought."
+            : $"The season has turned, and {info.Title} is taken down.");
+    }
+
+    // A crop has to have time to come up before its order lapses.
+    private bool Ripens(ISimContext context, OrderInfo order)
+    {
+        WorldFacts world = context.State.World;
+        return !context.Catalog.Crops.TryGetValue(order.Item, out CropInfo? crop) || world.Projects.Contains("greenhouse")
+            || order.Seasons.Contains((Season)((((world.Day - 1) / 28) + 1) % 4)) || crop.Days <= 28 - world.DayOfSeason;
+    }
+
     // A commission goes up on the fourth day of each week, sized to the company, and stays up until it is filled.
     private void Stitch(ISimContext context)
     {
@@ -171,7 +207,14 @@ internal sealed class Orders(ISocial social) : IOrders
         }
 
         // The rarest colours are only asked for once the flowers behind them have been raised.
-        List<DyeInfo> open = [.. context.Catalog.Dyes.Where(dye => !dye.Rare || dye.Sources.Keys.Any(world.Hybrids.Contains))];
+        List<DyeInfo> open = [.. context.Catalog.Dyes.Where(dye => (!dye.Rare || dye.Sources.Keys.Any(world.Hybrids.Contains))
+            && (provisions.Obtainable(context, dye.Item, false) || dye.Sources.Keys.Any(source => InSeason(context, source))))];
+
+        if (open.Count == 0)
+        {
+            return;
+        }
+
         DyeInfo next = open[context.Random.Next(open.Count)];
         int company = Math.Max(1, context.Active.Count());
         int wanted = next.Rare ? 2 + company : 4 + (2 * company);

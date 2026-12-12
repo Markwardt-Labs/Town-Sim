@@ -26,7 +26,7 @@ internal sealed class TestServices
         Lighthouse = new Lighthouse(Bottles);
         Bathhouse = new Bathhouse();
         Seating = new Seating();
-        Shoals = new Shoals();
+        Shoals = new Shoals(Skills);
         Fishing = new Fishing(Skills, Festivals, Pages, Bottles, Library, Shoals);
         Giants = new GiantCrops(Skills);
         Pets = new Pets(Movement, Combat, Generator, Social, Catalog);
@@ -47,12 +47,13 @@ internal sealed class TestServices
         Arena = new Arena(Combat, Skills);
         Stand = new FarmStand(Merchant);
         Companions = new Companions(Movement, Combat, Machines, Skills);
-        Supper = new Supper(Social, Economy, Stand, Companions);
+        Provisions = new Provisions();
+        Supper = new Supper(Social, Economy, Stand, Companions, Provisions);
         Birds = new Birds(Skills);
-        Actions = new Actions(Generator, Combat, Fishing, Settlement, Social, Skills, Ranch, Machines, Orchard, Festivals, Quarry, Bombs, Giants, Pets, Critters, Archery, Family, Pages, Hoards, Bottles, Keepsakes, Dash, Volcano, Displays, Alchemy, Hutch, Library, Arena, Pastimes, Birds, Supper, Weaving, Lighthouse, LanternNight, Bathhouse, Seating);
+        Actions = new Actions(Generator, Combat, Fishing, Settlement, Social, Skills, Ranch, Machines, Orchard, Festivals, Quarry, Bombs, Giants, Pets, Critters, Archery, Family, Pages, Hoards, Bottles, Keepsakes, Dash, Volcano, Displays, Alchemy, Hutch, Library, Arena, Pastimes, Birds, Supper, Weaving, Lighthouse, LanternNight, Bathhouse, Seating, Shoals);
         Waystones = new Waystones(Actions);
         Villagers = new VillagerLife(Pathfinder, Actions);
-        Orders = new Orders(Social);
+        Orders = new Orders(Social, Provisions);
         Expeditions = new Expeditions();
         Neighbors = new Neighbors();
         Sunpetals = new Sunpetals(Skills);
@@ -62,13 +63,16 @@ internal sealed class TestServices
         Songs = new Songs(Actions);
         Diving = new Diving(Combat);
         Days = new DayCycle(Settlement, Combat, Villagers, Actions, Ranch, Machines, Orchard, Festivals, Giants, Merchant, Pets, Family, Orders, Farmhands, Expeditions, Sky, Companions, Crosses, Keepsakes, Diving, Volcano, Show, Hutch, Arena, Pastimes, Supper, Lighthouse);
-        Director = new DirectorActions(Settlement, Combat, Festivals, Merchant);
+        Director = new DirectorActions(Settlement, Combat, Festivals, Merchant, Provisions);
         Upgrade = new WorldUpgrade(Catalog, Generator);
-        Scripted = new ScriptedStoryteller(Director, Errands);
+        Scripted = new ScriptedStoryteller(Director, Errands, Provisions);
         Digest = new WorldDigest(Settlement, Errands);
         Wire = new Wire(Json);
         Simulations = new ISimulation.Factory(Catalog, Generator, Movement, Actions, Combat, Fishing, Settlement, Social, Economy, Villagers, Days, Ranch, Museum, Festivals, Upgrade, Bombs, Achievements, Pets, Critters, Archery, Shrine, Skills, Errands, Orders, Expeditions, Waystones, Neighbors, Sunpetals, Sky, Companions, Stand, Songs, Keepsakes, Diving, Dash, Volcano, Displays, Alchemy, Hutch, Arena, Supper, Birds, Weaving, Bathhouse, Seating, Shoals);
     }
+
+    /// <summary>Gets what can be come by.</summary>
+    public Provisions Provisions { get; }
 
     /// <summary>Gets sitting down.</summary>
     public Seating Seating { get; }

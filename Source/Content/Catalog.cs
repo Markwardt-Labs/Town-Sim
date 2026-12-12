@@ -528,6 +528,7 @@ internal sealed class Catalog : ICatalog
         Add("sturgeon", "Sturgeon", ItemKind.Fish, 320, 25, 12);
 
         Add("net", "Bug Net", ItemKind.Tool);
+        Add("gold_pan", "Gold Pan", ItemKind.Special, 40);
         Add("bow", "Bow", ItemKind.Tool);
         Add("arrow", "Arrow", ItemKind.Special, supply: true);
 
@@ -1489,6 +1490,7 @@ internal sealed class Catalog : ICatalog
             Goal("hoards", "X Marks the Spot", "Unearth 5 buried treasures", "hoards", 5, 2500),
             Goal("meals", "A Full Table", "Cook 100 servings between you", "meals", 100, 2500),
             Goal("stall", "Open for Business", "Sell 100 goods from a farm stand", "stand_sales", 100, 1500),
+            Goal("panned", "Gold in the Shallows", "Wash twenty-five pans at glinting spots in the water", "panned", 25, 1000),
             Goal("skips", "Ripple Maker", "Skip a stone seven times across the water", "best_skips", 7, 500),
             Goal("dash", "Fleet of Foot", "Win 10 gold medals at starting posts between you", "golds", 10, 1500),
             Goal("slimes", "Jelly Keeper", "Raise 4 colours of slime", "slime_kinds", 4, 800),
@@ -2446,7 +2448,7 @@ internal sealed class Catalog : ICatalog
                 Offers = "Tool upgrades, smelting, and clearing the rockslide to the mine.",
                 ArrivalHint = "After Rowan arrives, gather 40 stone.",
                 Loved = ["gold_bar", "crystal", "fish_stew"], Liked = ["copper_bar", "iron_bar", "coal", "bread", "ale", "amethyst", "topaz", "geode", "onion", "pale_ale", "obsidian"], Disliked = ["daffodil", "salad"],
-                Stock = [Sells("coal", 40), Sells("copper_ore", 25), Sells("iron_ore", 60, 3), Sells("torch", 15), Sells("bomb", 60), Sells("firework", 50), Sells("war_hammer", 1500)],
+                Stock = [Sells("coal", 40), Sells("copper_ore", 25), Sells("iron_ore", 60, 3), Sells("gold_pan", 200), Sells("torch", 15), Sells("bomb", 60), Sells("firework", 50), Sells("war_hammer", 1500)],
                 Furniture = ["furnace", "anvil", "wooden_bucket", "barrel", "kiln", "crate"],
                 Lines = ["Hm. You again. Good.", "A dull tool is an insult to the arm that swings it.", "The forge is hot. State your business.", "Stone does not lie. People could learn from stone."],
                 Routine =

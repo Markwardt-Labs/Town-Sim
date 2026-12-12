@@ -15,7 +15,7 @@ internal interface IScriptedStoryteller
 }
 
 /// <inheritdoc />
-internal sealed class ScriptedStoryteller(IDirectorActions actions, IErrands errands) : IScriptedStoryteller
+internal sealed class ScriptedStoryteller(IDirectorActions actions, IErrands errands, IProvisions provisions) : IScriptedStoryteller
 {
     /// <inheritdoc />
     public void PlanDay(ISimContext context)
@@ -39,10 +39,11 @@ internal sealed class ScriptedStoryteller(IDirectorActions actions, IErrands err
 
         if (context.State.World.Requests.Count(request => request.Enemy is null) < 3 && context.Random.Next(3) == 0)
         {
-            string item = info.Liked[context.Random.Next(info.Liked.Count)];
+            List<string> wanted = [.. info.Liked.Where(liked => context.Catalog.Items[liked].Price > 0 && provisions.Requestable(context, liked))];
 
-            if (context.Catalog.Items[item].Price > 0)
+            if (wanted.Count > 0)
             {
+                string item = wanted[context.Random.Next(wanted.Count)];
                 actions.PostRequest(context, someone.Id, item, context.Random.Next(2, 8), $"Could someone bring me some {context.Catalog.Items[item].Name.ToLowerInvariant()}? I would be grateful.");
             }
         }
@@ -85,7 +86,9 @@ internal sealed class ScriptedStoryteller(IDirectorActions actions, IErrands err
             RequestState? open = context.State.World.Requests.FirstOrDefault(wanted => wanted.Villager == request.Villager);
             line = open?.Text
                 ?? errands.Open(context.Catalog, player, request.Villager)?.Ask
-                ?? (context.State.World.LostBy == request.Villager
+                ?? (context.State.World.LostBy == request.Villager && context.State.World.LostFound
+                    ? "Is that my lost thing you have been carrying about? I would dearly like it back."
+                    : context.State.World.LostBy == request.Villager
                     ? $"I have lost my {context.Catalog.Keepsakes.First(keepsake => keepsake.Villager == request.Villager).Name.ToLowerInvariant()}. If you come across it, I would be so glad."
                     : $"Nothing pressing. I am glad to offer what I can: {char.ToLowerInvariant(info.Offers[0])}{info.Offers[1..]}");
         }

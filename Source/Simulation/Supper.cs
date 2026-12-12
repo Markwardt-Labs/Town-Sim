@@ -44,7 +44,7 @@ internal interface ISupper
 }
 
 /// <inheritdoc />
-internal sealed class Supper(ISocial social, IEconomy economy, IFarmStand stand, ICompanions companions) : ISupper
+internal sealed class Supper(ISocial social, IEconomy economy, IFarmStand stand, ICompanions companions, IProvisions provisions) : ISupper
 {
     private readonly int seats = 12;
     private readonly int coversPerHelper = 3;
@@ -251,7 +251,7 @@ internal sealed class Supper(ISocial social, IEconomy economy, IFarmStand stand,
 
         return [.. context.Catalog.Recipes
             .Where(recipe => context.Catalog.Items[recipe.Output].Kind == ItemKind.Food && !context.Catalog.NotSupper.Contains(recipe.Output)
-                && Known(context, recipe, renown) && recipe.Ingredients.Keys.All(part => Obtainable(context, part, growable, 0)))
+                && Known(context, recipe, renown) && recipe.Ingredients.Keys.All(part => provisions.Obtainable(context, part, growable)))
             .Select(recipe => recipe.Output)];
     }
 
@@ -306,58 +306,6 @@ internal sealed class Supper(ISocial social, IEconomy economy, IFarmStand stand,
 
     private bool Known(ISimContext context, RecipeInfo recipe, int renown)
         => recipe.Renown <= renown && (recipe.Teacher is null || context.State.Villagers[recipe.Teacher].Arrived);
-
-    // Whether the settlement could come by something as it stands, following recipes and machines a few steps.
-    private bool Obtainable(ISimContext context, string item, bool growable, int depth)
-    {
-        GameState state = context.State;
-        ICatalog catalog = context.Catalog;
-        Season season = state.World.Season;
-
-        if (Stored(context, item) || ForSale(context, item) || catalog.ForageFinds[(int)season].Contains(item))
-        {
-            return true;
-        }
-
-        if (catalog.Crops.TryGetValue(item, out CropInfo? crop)
-            && (state.Maps.Values.Any(map => map.Soil.Values.Any(soil => soil.Crop == item))
-                || (growable && !crop.IsHybrid && ForSale(context, item + "_seeds") && (crop.Seasons.Contains(season) || state.World.Projects.Contains("greenhouse")))))
-        {
-            return true;
-        }
-
-        if (catalog.Animals.Values.Any(animal => animal.Product == item && state.Animals.Any(kept => kept.Kind == animal.Id))
-            || catalog.Slimes.Any(slime => slime.Product == item && state.Slimes.Any(kept => kept.Colour == slime.Id))
-            || (state.World.Fish.Contains(item) && catalog.Fish.Any(fish => fish.Id == item && fish.Seasons.Contains(season))))
-        {
-            return true;
-        }
-
-        if (catalog.Fruits.TryGetValue(item, out FruitInfo? fruit) && fruit.Seasons.Contains(season)
-            && state.Maps.Values.Any(map => map.Objects.Values.Any(found => found.Kind == ObjectKind.FruitTree && found.Item == item && found.Age >= fruit.Days)))
-        {
-            return true;
-        }
-
-        if (depth >= 3)
-        {
-            return false;
-        }
-
-        int renown = state.World.Total("supper_renown");
-        return catalog.Recipes.Any(recipe => recipe.Output == item && Known(context, recipe, renown) && recipe.Ingredients.Keys.All(part => Obtainable(context, part, growable, depth + 1)))
-            || catalog.Machines.Any(recipe => recipe.Output == item && state.Maps.Values.Any(map => map.Objects.Values.Any(found => found.Kind == ObjectKind.Placed && found.Item == recipe.Machine))
-                && (recipe.Input is null || Obtainable(context, recipe.Input, growable, depth + 1)));
-    }
-
-    private bool Stored(ISimContext context, string item)
-        => context.Active.Any(player => player.Inventory.CountOf(item) > 0)
-            || context.State.Maps.Values.Any(map => map.Objects.Values.Any(found => found.Contents?.CountOf(item) > 0));
-
-    private bool ForSale(ISimContext context, string item)
-        => context.Catalog.Villagers.Any(villager => context.State.Villagers[villager.Id].Arrived && villager.Stock.Any(ware => ware.Item == item && ware.Tier <= context.State.World.Tier))
-            || (context.State.World.Cleared.Contains("dunegate") && context.Catalog.Caravan.Any(ware => ware.Item == item))
-            || context.State.World.Wares.Any(ware => ware.Item == item);
 
     private void Place(VillagerState villager, Cell cell, Direction facing)
     {

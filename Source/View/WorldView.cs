@@ -159,6 +159,12 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             return;
         }
 
+        if (name == "pan")
+        {
+            sorted.AddChild(new SwilledPan(art.Get("pan_shaken_0"), art.Get("pan_shaken_1")) { Position = new Vector2(x * 16, (y * 16) + 2), ZIndex = 1 });
+            return;
+        }
+
         if (name is "water_lantern" or "sky_lantern" or "kite")
         {
             Hang(name, x, y);
@@ -1855,6 +1861,13 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             Sprite2D stir = Extra("shoal", "shoal_" + ((int)(clock * 8) % 8), seen);
             stir.ZIndex = 0;
             stir.Position = new Vector2((shoal.X * 16) + 8, (shoal.Y * 16) + 6);
+        }
+
+        if (state.Glints.TryGetValue(shownMap, out ShoalState? glint))
+        {
+            Sprite2D wink = Extra("glint", "glint_" + ((int)(clock * 7) % 6), seen);
+            wink.ZIndex = 0;
+            wink.Position = new Vector2((glint.X * 16) + 8, (glint.Y * 16) + 8);
         }
 
         foreach (PlayerState player in state.Players.Values.Where(player => player.Connected && player.Map == shownMap))

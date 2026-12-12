@@ -44,7 +44,7 @@ internal interface IActions
 /// <inheritdoc />
 internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing fishing, ISettlement settlement, ISocial social,
     ISkills skills, IRanch ranch, IMachines machines, IOrchard orchard, IFestivals festivals, IQuarry quarry, IBombs bombs,
-    IGiantCrops giants, IPets pets, ICritters critters, IArchery archery, IFamily family, IPages pages, IHoards hoards, IBottles bottles, IKeepsakes keepsakes, IDash dash, IVolcano volcano, IDisplays displays, IAlchemy alchemy, IHutch hutch, ILibrary library, IArena arena, IPastimes pastimes, IBirds birds, ISupper supper, IWeaving weaving, ILighthouse lighthouse, ILanternNight night, IBathhouse bathhouse, ISeating seating) : IActions
+    IGiantCrops giants, IPets pets, ICritters critters, IArchery archery, IFamily family, IPages pages, IHoards hoards, IBottles bottles, IKeepsakes keepsakes, IDash dash, IVolcano volcano, IDisplays displays, IAlchemy alchemy, IHutch hutch, ILibrary library, IArena arena, IPastimes pastimes, IBirds birds, ISupper supper, IWeaving weaving, ILighthouse lighthouse, ILanternNight night, IBathhouse bathhouse, ISeating seating, IShoals shoals) : IActions
 {
     /// <inheritdoc />
     public void Use(ISimContext context, PlayerState player, Cell target)
@@ -147,8 +147,10 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
 
         bool skipping = item == "stone" && map.GroundAt(target) == Ground.Water && map.ObjectAt(target) is null;
 
-        // One throw at a time, so that each is watched across the water.
-        if (skipping && player.ActSeconds > 0)
+        bool panning = item == "gold_pan";
+
+        // One throw, or one swill of the pan, at a time, so that each is watched through.
+        if ((skipping || panning) && player.ActSeconds > 0)
         {
             return;
         }
@@ -161,6 +163,12 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         if (skipping)
         {
             pastimes.Skip(context, player, map, target);
+            return;
+        }
+
+        if (panning)
+        {
+            shoals.Pan(context, player, map, target);
             return;
         }
 

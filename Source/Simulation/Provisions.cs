@@ -1,0 +1,181 @@
+namespace Markwardt.TownSim;
+
+/// <summary>Judges what the settlement could come by as it stands, so that nothing is asked for that cannot be had.</summary>
+internal interface IProvisions
+{
+    /// <summary>Tells whether something can be found, bought, grown, raised or made, following recipes and machines a few steps.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="item">The item.</param>
+    /// <param name="growable">Whether seeds still to be sown count.</param>
+    /// <returns>True when there is a known way to it now.</returns>
+    bool Obtainable(ISimContext context, string item, bool growable);
+
+    /// <summary>Tells whether it is fair to ask the players for something, which includes what is simply gathered somewhere they can go.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="item">The item.</param>
+    /// <returns>True when a notice for it could be filled.</returns>
+    bool Requestable(ISimContext context, string item);
+
+    /// <summary>Tells whether an area can be reached yet.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="map">The area's map.</param>
+    /// <returns>True when the way there is open.</returns>
+    bool Open(ISimContext context, string map);
+}
+
+/// <inheritdoc />
+internal sealed class Provisions : IProvisions
+{
+    // What is only picked up or quarried in particular places.
+    private readonly Dictionary<string, string[]> haunts = new()
+    {
+        ["coconut"] = ["coast", "isle"],
+        ["coral"] = ["coast"],
+        ["seaweed"] = ["coast"],
+        ["pineapple"] = ["isle"],
+        ["banana"] = ["isle"],
+        ["edelweiss"] = ["highlands"],
+        ["cloudberry"] = ["highlands"],
+        ["cattail"] = ["marsh"],
+        ["lotus"] = ["marsh"],
+        ["bog_myrtle"] = ["marsh"],
+        ["cactus_fruit"] = ["dunes"],
+        ["desert_rose"] = ["dunes"],
+        ["frostberry"] = ["frostpeak"],
+        ["pine_nut"] = ["frostpeak"],
+        ["ice_bloom"] = ["frostpeak"],
+        ["frostite"] = ["frostpeak"],
+        ["samphire"] = ["headland"],
+        ["sea_thrift"] = ["headland"],
+        ["limpet"] = ["headland"],
+        ["gannet_egg"] = ["headland"],
+        ["steam_fern"] = ["hollow"],
+        ["yuzu"] = ["hollow"],
+        ["onsen_cress"] = ["hollow"],
+        ["mineral_salts"] = ["hollow"],
+        ["sea_urchin"] = ["reef"],
+        ["starfish"] = ["reef"],
+        ["pearl"] = ["reef"],
+        ["sulfur"] = ["volcano", "hollow"],
+        ["obsidian"] = ["volcano"],
+        ["fire_opal"] = ["volcano"],
+    };
+
+    // Veins that lie too far down the mine to be asked of anyone who has not been there.
+    private readonly Dictionary<string, int> depths = new() { ["gold_ore"] = 6, ["emerald"] = 6, ["ruby"] = 6, ["diamond"] = 8 };
+
+    /// <inheritdoc />
+    public bool Obtainable(ISimContext context, string item, bool growable)
+        => Obtainable(context, item, growable, false, 0);
+
+    /// <inheritdoc />
+    public bool Requestable(ISimContext context, string item)
+    {
+        if (Obtainable(context, item, true, true, 0))
+        {
+            return true;
+        }
+
+        ICatalog catalog = context.Catalog;
+
+        // Whatever is grown, raised, caught or made has already been judged by how it is come by.
+        if (catalog.Crops.ContainsKey(item) || catalog.Fruits.ContainsKey(item) || catalog.Fish.Any(fish => fish.Id == item)
+            || catalog.Animals.Values.Any(animal => animal.Product == item) || catalog.Slimes.Any(slime => slime.Product == item)
+            || catalog.Recipes.Any(recipe => recipe.Output == item) || catalog.Machines.Any(recipe => recipe.Output == item && recipe.Machine != "crab_pot"))
+        {
+            return false;
+        }
+
+        if (haunts.TryGetValue(item, out string[]? places))
+        {
+            return places.Any(map => Open(context, map));
+        }
+
+        // A wild find of another season, an old relic that turns up by chance, or an insect with no net to take it.
+        if (catalog.ForageFinds.Any(finds => finds.Contains(item)) || catalog.Items[item].Kind == ItemKind.Artifact)
+        {
+            return false;
+        }
+
+        if (catalog.Critters.FirstOrDefault(critter => critter.Id == item) is { } insect)
+        {
+            return insect.Seasons.Contains(context.State.World.Season) && insect.Maps.Any(map => Open(context, map)) && (Stored(context, "net") || ForSale(context, "net"));
+        }
+
+        return !depths.TryGetValue(item, out int depth) || context.State.World.Total("depth") >= depth;
+    }
+
+    /// <inheritdoc />
+    public bool Open(ISimContext context, string map)
+        => map is "settlement" or "mine" || (map == "reef" ? context.State.CanDive
+            : context.Catalog.Obstacles.Any(obstacle => obstacle.Area == map && context.State.World.Cleared.Contains(obstacle.Id)));
+
+    private bool Obtainable(ISimContext context, string item, bool growable, bool hopeful, int depth)
+    {
+        GameState state = context.State;
+        ICatalog catalog = context.Catalog;
+        Season season = state.World.Season;
+
+        if (Stored(context, item) || ForSale(context, item) || catalog.ForageFinds[(int)season].Contains(item))
+        {
+            return true;
+        }
+
+        if (catalog.Crops.TryGetValue(item, out CropInfo? crop))
+        {
+            bool warm = crop.Seasons.Contains(season);
+
+            // A plant resting out of its season will bear nothing until the season comes round.
+            if (state.Maps.Values.Any(map => map.Soil.Values.Any(soil => soil.Crop == item && (warm || map.Id == "greenhouse" || soil.Ripe(crop))))
+                || (growable && !crop.IsHybrid && ForSale(context, item + "_seeds") && (warm || state.World.Projects.Contains("greenhouse"))))
+            {
+                return true;
+            }
+        }
+
+        if (catalog.Animals.Values.Any(animal => animal.Product == item && state.Animals.Any(kept => kept.Kind == animal.Id))
+            || catalog.Slimes.Any(slime => slime.Product == item && state.Slimes.Any(kept => kept.Colour == slime.Id)))
+        {
+            return true;
+        }
+
+        // A diner is only served what has been landed before; a notice may send someone after a fish for the first time.
+        if (catalog.Fish.Any(fish => fish.Id == item && !fish.Legendary && fish.Seasons.Contains(season)
+            && (hopeful ? fish.Waters.Any(water => Open(context, water)) : state.World.Fish.Contains(item))))
+        {
+            return true;
+        }
+
+        if (catalog.Fruits.TryGetValue(item, out FruitInfo? fruit) && fruit.Seasons.Contains(season)
+            && state.Maps.Values.Any(map => map.Objects.Values.Any(found => found.Kind == ObjectKind.FruitTree && found.Item == item && found.Age >= fruit.Days)))
+        {
+            return true;
+        }
+
+        if (depth >= 3)
+        {
+            return false;
+        }
+
+        int renown = state.World.Total("supper_renown");
+        return catalog.Recipes.Any(recipe => recipe.Output == item && Known(context, recipe, renown) && recipe.Ingredients.Keys.All(part => Part(context, part, growable, hopeful, depth)))
+            || catalog.Machines.Any(recipe => recipe.Output == item && state.Maps.Values.Any(map => map.Objects.Values.Any(found => found.Kind == ObjectKind.Placed && found.Item == recipe.Machine))
+                && (recipe.Input is null || Part(context, recipe.Input, growable, hopeful, depth)));
+    }
+
+    // For a notice an ingredient may be anything that can be gathered, such as ore for a bar.
+    private bool Part(ISimContext context, string item, bool growable, bool hopeful, int depth)
+        => Obtainable(context, item, growable, hopeful, depth + 1) || (hopeful && Requestable(context, item));
+
+    private bool Known(ISimContext context, RecipeInfo recipe, int renown)
+        => recipe.Renown <= renown && (recipe.Teacher is null || context.State.Villagers[recipe.Teacher].Arrived);
+
+    private bool Stored(ISimContext context, string item)
+        => context.Active.Any(player => player.Inventory.CountOf(item) > 0)
+            || context.State.Maps.Values.Any(map => map.Objects.Values.Any(found => found.Contents?.CountOf(item) > 0));
+
+    private bool ForSale(ISimContext context, string item)
+        => context.Catalog.Villagers.Any(villager => context.State.Villagers[villager.Id].Arrived && villager.Stock.Any(ware => ware.Item == item && ware.Tier <= context.State.World.Tier))
+            || (context.State.World.Cleared.Contains("dunegate") && context.Catalog.Caravan.Any(ware => ware.Item == item))
+            || context.State.World.Wares.Any(ware => ware.Item == item);
+}

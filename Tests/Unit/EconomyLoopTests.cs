@@ -32,6 +32,7 @@ internal sealed class EconomyLoopTests(Node testScene) : TestClass(testScene)
         game.Arrive("rowan");
         game.NewsDay();
 
+        game.Player.Inventory[20] = new ItemStack { Item = "maple_candy", Count = 1 };
         game.Services.Director.PostRequest(game.Context, "rowan", "maple_candy", 2, "x").ShouldBe("Posted.");
 
         game.World.Requests.Single().Reward.ShouldBeLessThanOrEqualTo(game.Services.Merchant.PriceOf("maple_syrup")!.Value * 2);

@@ -26,7 +26,7 @@ The look is kept with the computer's settings and goes into every game that does
 | Action | Keyboard and mouse | Gamepad |
 | --- | --- | --- |
 | Walk | WASD or arrow keys | Left stick or D-pad |
-| Use the held item (tool, bow, seed, food, placeable, a stone at the water) | Space, C or left click | X |
+| Use the held item (tool, bow, seed, food, placeable, a stone at the water, a gold pan at a glint) | Space, C or left click | X |
 | Talk, give, harvest, open, enter, sleep, sit, shake a tree | E, X or right click | A |
 | Pick a hotbar slot | 1-9, 0, -, = or mouse wheel | Shoulder buttons |
 | Pack | I or Tab | Y |
@@ -90,6 +90,7 @@ Star shards sell, count in the collection and make fine presents. With Ione livi
 - A felled oak or pine sometimes drops an acorn or a pinecone. Use it on settlement grass or dirt to sow that tree, which comes up in four days, ready for a tapper or the axe.
 - Axe: trees give wood and sap, bushes give fiber and (outside winter) blackberries. Pickaxe: rocks give stone, ore and coal. Swinging any tool but the rod, net and bow cuts weeds for fiber. The axe or pickaxe also picks placed things back up.
 - Hold a stone, face open water and use it to skip it. It hops up to nine times, as far as the water runs, and seven hops in one throw is an achievement. Each throw spends the stone.
+- Now and then a spot in the shallows glints with gold. Buy a **gold pan** from Bram, hold it beside the sparkle and use it on the water. Each swill costs 2 energy and washes out stone, ore, coal or clay, now and then a geode or a gem, and a spot is good for two. Glints move when the part of the day changes. Washing 25 pans is an achievement.
 - Interact with a grown oak or pine to shake it. Once a day each tree may let fall sap, an acorn or a pinecone, or now and then a wild find of the season.
 - Wild finds left unpicked go over when the season changes, apart from black pearls, and the new season's begin to come up.
 - Patches of disturbed ground outdoors can be dug with the hoe, mostly for relics, otherwise amethyst, topaz, ore or coal.
@@ -103,7 +104,7 @@ Star shards sell, count in the collection and make fine presents. With Ione livi
 
 ## Wildlife
 
-Birds and rabbits on the farm and in the forest, birds on Frostpeak, frogs by the river and marsh, gulls on the coast, parrots and gulls on Gull Isle and lizards in the dry places go about their business and make off when you walk up. Ducks paddle on the water of the farm, forest, river and marsh, sidle off from anyone close and swim over to a farmer standing about with **bread** in hand. Birds roost in the evening, and frogs, ducks and lizards are gone through winter, except the volcano's lizards. They are only to look at.
+Birds and rabbits on the farm and in the forest, birds on Frostpeak, frogs by the river and marsh, gulls on the coast, parrots and gulls on Gull Isle and lizards in the dry places go about their business and make off when you walk up. Squirrels keep near the trees of the farm and forest by day, deer graze the forest and highlands in the morning and evening, a fox comes out there and on Frostpeak at dusk, and crabs sidle along the coast, Gull Isle and Gannet Head. Rabbits and foxes turn white in winter and on Frostpeak. Fish jump from open water. Ducks paddle on the water of the farm, forest, river and marsh, sidle off from anyone close and swim over to a farmer standing about with **bread** in hand. Birds roost in the evening, and frogs, ducks, lizards and crabs are gone through winter (and no fish jumps), except the volcano's lizards. They are only to look at.
 
 ## Insects
 
@@ -135,7 +136,7 @@ A **dye vat** (20 wood, 10 stone, 2 copper bars, taught by Teasel, who also sell
 
 Teasel teaches, at a workbench, four decorations made of linen: a **woven rug** (4 bolts, walkable), a **flag garland** (2 bolts, 5 fiber), a **pennant** (2 bolts, 6 wood) and a **dress form** (1 cloth, 2 bolts, 10 wood). They are cream as made. Hold a dye and interact to colour one (or use the dye on it), using up the dye; anyone can recolour it, and taking a dyed one up gives its dye back. A dye used on a placed chest, armchair, rocking chair or deck chair colours it the same way (interacting with a chest opens it, so use the dye). The same dyes colour clothes: once a colour has been made, **Change outfit** on the pack page steps through it and back to the clothes as they came, for that player alone, and everyone sees it.
 
-Each 4th day of a week (the 4th, 11th and so on) the **sewing circle** may post a commission once Teasel lives here: dye for the whole settlement to bring, in a talk with Teasel (**Sewing circle** button), whenever suits, since it stays up until it is filled. It asks for 4 plus 2 for each farmer playing, or, for a rare colour, 2 plus 1 for each; a rare colour is asked only after its flower has been cross-bred. When it is full the settlement is paid twice the dye's price for each, everyone playing warms to Teasel, and a decoration comes by mail.
+Each 4th day of a week (the 4th, 11th and so on) the **sewing circle** may post a commission once Teasel lives here: dye for the whole settlement to bring, in a talk with Teasel (**Sewing circle** button), whenever suits, since it stays up until it is filled. It asks for 4 plus 2 for each farmer playing, or, for a rare colour, 2 plus 1 for each; only colours whose plants can be had now are asked for, and a rare colour only after its flower has been cross-bred. When it is full the settlement is paid twice the dye's price for each, everyone playing warms to Teasel, and a decoration comes by mail.
 
 ## Landscaping
 
@@ -520,7 +521,7 @@ Villagers live by the parts of the day. Each has a place or two for the morning,
 | --- | --- | --- | --- |
 | Rowan, carpenter | Fall 6 | 20 wood has been chopped | Building projects, the broken bridge and the fallen log, bench and bird bath recipes, wood, stone, fences and furniture |
 | Marigold, seed merchant | Spring 8 | 4 crops have been harvested | Seeds, saplings, fertilizer, birdseed, bouquets, the bug net, potted ferns, the greenhouse, recipes for compost bins, flower pots, flower beds, sprinklers, scarecrows and the farm stand |
-| Bram, blacksmith | Winter 3 | Rowan lives here and 40 stone has been mined | Tool upgrades, gem settings, furnace, bar, bomb, ring and lamp post recipes, the rockslide and the icefall, coal, ore, torches, bombs and the war hammer |
+| Bram, blacksmith | Winter 3 | Rowan lives here and 40 stone has been mined | Tool upgrades, gem settings, furnace, bar, bomb, ring and lamp post recipes, the rockslide and the icefall, coal, ore, the gold pan, torches, bombs and the war hammer |
 | Sable, warden | Fall 21 | The forest is open (fallen log cleared) | Swords, the spear, the bow and arrows, potions and bread, the warden's arena, no more slimes at night |
 | Finn, fisher | Summer 5 | The broken bridge is repaired | Bait, easier fishing, crab pots, aquariums, the fish smoker and fish pond, chowder, fish taco and sushi, the causeway and the sailboat |
 | Elowen, herbalist | Spring 22 | The forest is open and 8 wild things have been foraged | Potion, mushroom log and linen boot recipes, potions, the sunken boardwalk, sometimes double forage |
@@ -813,7 +814,7 @@ Once anyone has moved in, a merchant sets up a cart on the plaza on the 5th and 
 
 ## Requests, bounties and the collection
 
-The board by the plaza holds up to four notices, one per villager. A notice stays posted until it is fulfilled or someone presses **Take down** on it, which costs nothing, and a new one only goes up when there is room. Up to three of them ask for items at once. Deliver the items a request asks for, or defeat the monsters of a bounty (anyone's kills count) and claim it there. Both pay money and friendship. Sable posts bounties, and with the AI on others may too.
+The board by the plaza holds up to four notices, one per villager. A notice stays posted until it is fulfilled or someone presses **Take down** on it, which costs nothing, and a new one only goes up when there is room. Up to three of them ask for items at once, and only for what the settlement could come by as things stand: a crop in season or already growing, a fish from water you can reach, a find from an area that is open, a dish or good whose recipe and machine you have. Deliver the items a request asks for, or defeat the monsters of a bounty (anyone's kills count) and claim it there. Both pay money and friendship. Sable posts bounties, and with the AI on others may too.
 
 Opening the mailbox hands you the presents in new letters. Only about the 20 latest letters are kept, but never at the cost of an unread present.
 
@@ -821,7 +822,7 @@ With Cassius here, his shop takes gems and relics for the settlement's collectio
 
 ## Settlement orders
 
-Once two villagers live here, the first day of a week (the 8th, 15th and so on) may bring a settlement order to the board: a great deal of one thing, wanted by one neighbor, which stays pinned up until it is filled. It is shared. Anyone can bring part of it from the board, and when it is full the settlement is paid well, everyone playing warms to whoever asked, and a prize comes by mail: a fountain, a weathervane or a founder's statue, in turn. These decorations are not sold anywhere, and interacting with a placed weathervane tells tomorrow's weather. A new order is only pinned up once the last is filled.
+Once two villagers live here, the first day of a week (the 8th, 15th and so on) may bring a settlement order to the board: a great deal of one thing, wanted by one neighbor, which stays pinned up until it is filled. It is shared. Anyone can bring part of it from the board, and when it is full the settlement is paid well, everyone playing warms to whoever asked, and a prize comes by mail: a fountain, a weathervane or a founder's statue, in turn. These decorations are not sold anywhere, and interacting with a placed weathervane tells tomorrow's weather. A new order is only pinned up once the last is filled or lapses. A crop order is only posted with time to grow it, and one for a season that has ended comes down, paying the settlement its share for whatever was brought.
 
 ## Trade runs
 
@@ -855,7 +856,7 @@ Twelve books of the valley's old library are scattered through its work, and eac
 
 ## Achievements
 
-The settlement has 73 achievements for harvests, fishing, foraging, monsters, mine depth, the cave wyrm, yetis, reef sharks, sea pearls, gem settings, the Barrow King, farm stand sales, machine goods, animal goods, fruit, requests, sales, giant crops, geodes, petting, insects, winning the Anglers' Cup, every message in a bottle, the shrine, errands, sunken chests, secrets heard, the founders' journal, every kind of fish, settlement orders, crawling floors cleared, festivals, skill mastery, cooking, trade runs, wishes, lost property returned, days spent with neighbors, cross-bred flowers, buried treasure, gold medals at starting posts, lava quenched, lava salamanders felled, nights the lighthouse beacon was lit, fish landed at Gannet Head, good brews bottled, filling the brew book, finding every lost book, building snowmen and sandcastles, watching every bird, making every dye, filling sewing circle commissions, gold rosettes at the Valley Show, diners fed and a supper with nobody turned away hungry, colours of slime raised, waves won in the arena, pieces fired on potter's wheels and in kilns, a stone skipped seven times, lanterns floated, Lantern Night shows, breezy days spent flying kites, days spent soaking in the Steaming Hollow and fish landed there. Each pays 300g to 5000g once. The journal lists them with their progress.
+The settlement has 74 achievements for harvests, fishing, foraging, monsters, mine depth, the cave wyrm, yetis, reef sharks, sea pearls, gem settings, the Barrow King, farm stand sales, machine goods, animal goods, fruit, requests, sales, giant crops, geodes, petting, insects, winning the Anglers' Cup, every message in a bottle, the shrine, errands, sunken chests, secrets heard, the founders' journal, every kind of fish, settlement orders, crawling floors cleared, festivals, skill mastery, cooking, trade runs, wishes, lost property returned, days spent with neighbors, cross-bred flowers, buried treasure, gold medals at starting posts, lava quenched, lava salamanders felled, nights the lighthouse beacon was lit, fish landed at Gannet Head, good brews bottled, filling the brew book, finding every lost book, building snowmen and sandcastles, watching every bird, making every dye, filling sewing circle commissions, gold rosettes at the Valley Show, diners fed and a supper with nobody turned away hungry, colours of slime raised, waves won in the arena, pieces fired on potter's wheels and in kilns, a stone skipped seven times, pans washed at glints, lanterns floated, Lantern Night shows, breezy days spent flying kites, days spent soaking in the Steaming Hollow and fish landed there. Each pays 300g to 5000g once. The journal lists them with their progress.
 
 ## Festivals
 

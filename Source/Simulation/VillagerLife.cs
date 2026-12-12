@@ -297,7 +297,9 @@ internal sealed class VillagerLife(IPathfinder pathfinder, IActions actions) : I
     {
         if (place == "work")
         {
-            return Anchor(outside, "work_" + villager);
+            // Something may have grown, or been set down, where they usually stand.
+            Cell work = Anchor(outside, "work_" + villager);
+            return outside.IsBlocked(work) ? outside.OpenNear(work) : work;
         }
 
         string named = place == "tavern" && !context.State.World.Projects.Contains("tavern") ? "plaza" : place;
