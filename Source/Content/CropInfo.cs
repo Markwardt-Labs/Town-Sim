@@ -30,3 +30,16 @@ internal sealed record CropInfo
     /// <summary>Gets a value indicating whether it only comes of cross-breeding, and so has no seed.</summary>
     public bool IsHybrid => Parents.Count > 0;
 }
+
+/// <summary>Questions of a crop and the calendar.</summary>
+internal static class CropInfoExtensions
+{
+    extension(CropInfo crop)
+    {
+        /// <summary>Tells whether there is still time to grow it from seed: it grows on into the next season, or ripens before this one ends.</summary>
+        /// <param name="world">The settlement, for the day.</param>
+        /// <returns>True when a seed sown today need not wait for another year.</returns>
+        public bool CanStillRipen(WorldFacts world)
+            => crop.Seasons.Contains((Season)((((world.Day - 1) / 28) + 1) % 4)) || crop.Days <= 28 - world.DayOfSeason;
+    }
+}

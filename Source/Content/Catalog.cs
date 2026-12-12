@@ -499,6 +499,8 @@ internal sealed class Catalog : ICatalog
             new() { Id = "pig", Name = "Pig", Home = "barn", Price = 3200, Product = "truffle", Days = 2, Roots = true, Call = "moo" },
             new() { Id = "quail", Name = "Quail", Home = "coop", Price = 600, Product = "quail_egg", Days = 1, Call = "cluck" },
             new() { Id = "alpaca", Name = "Alpaca", Home = "barn", Price = 2600, Product = "fleece", Days = 3, Call = "baa" },
+            new() { Id = "goose", Name = "Goose", Home = "coop", Price = 1500, Product = "goose_egg", Days = 2, Call = "honk" },
+            new() { Id = "yak", Name = "Yak", Home = "barn", Price = 2800, Product = "yak_milk", Days = 2, Call = "grunt" },
         }.ToDictionary(animal => animal.Id);
         Add("lantern_pendant", "Lantern Pendant", ItemKind.Special, 500);
         Add("bait", "Bait", ItemKind.Special, 1, supply: true);
@@ -870,6 +872,12 @@ internal sealed class Catalog : ICatalog
         Add("alpaca_cloth", "Alpaca Cloth", ItemKind.Artisan, 820);
         Add("deviled_eggs", "Deviled Quail Eggs", ItemKind.Food, 380, 130, 60, BuffKind.Speed);
         Add("nest_noodles", "Quail Nest Noodles", ItemKind.Food, 340, 150, 65, BuffKind.Angler);
+        Add("goose_egg", "Goose Egg", ItemKind.AnimalGood, 220, 45, 18);
+        Add("yak_milk", "Yak Milk", ItemKind.AnimalGood, 360, 55, 24);
+        Add("goose_mayonnaise", "Goose Mayonnaise", ItemKind.Artisan, 460, 45, 18);
+        Add("yak_cheese", "Yak Cheese", ItemKind.Artisan, 660, 95, 42);
+        Add("frittata", "Goose Egg Frittata", ItemKind.Food, 500, 170, 75, BuffKind.Might);
+        Add("butter_tea", "Yak Butter Tea", ItemKind.Food, 540, 120, 50, BuffKind.Miner);
         Add("tapestry", "Woven Tapestry", ItemKind.Placeable, 200);
         Add("compost_bin", "Compost Bin", ItemKind.Placeable, 30);
         Add("mushroom_log", "Mushroom Log", ItemKind.Placeable, 30);
@@ -895,6 +903,8 @@ internal sealed class Catalog : ICatalog
             new() { Machine = "oil_press", Input = "olive", InputCount = 2, Output = "olive_oil", Days = 2 },
             new() { Machine = "mayo_maker", Input = "quail_egg", Output = "mayonnaise", Days = 1 },
             new() { Machine = "loom", Input = "fleece", Output = "alpaca_cloth", Days = 2 },
+            new() { Machine = "mayo_maker", Input = "goose_egg", Output = "goose_mayonnaise", Days = 1 },
+            new() { Machine = "cheese_press", Input = "yak_milk", Output = "yak_cheese", Days = 1 },
             new() { Machine = "keg", Input = "coffee", InputCount = 5, Output = "coffee_cup", Days = 1 },
             new() { Machine = "keg", Input = "hops", Output = "pale_ale", Days = 2 },
             new() { Machine = "keg", Input = "tea", InputCount = 2, Output = "green_tea", Days = 1 },
@@ -1093,6 +1103,8 @@ internal sealed class Catalog : ICatalog
             new() { Output = "cheese_salad", Ingredients = Cost(("goat_cheese", 1), ("salad", 1)), Teacher = "hazel" },
             new() { Output = "deviled_eggs", Ingredients = Cost(("quail_egg", 3), ("mayonnaise", 1)), Teacher = "hazel" },
             new() { Output = "nest_noodles", Ingredients = Cost(("quail_egg", 2), ("wheat", 2), ("wild_mushroom", 1)), Teacher = "juniper" },
+            new() { Output = "frittata", Ingredients = Cost(("goose_egg", 1), ("onion", 1), ("potato", 1)), Teacher = "hazel" },
+            new() { Output = "butter_tea", Ingredients = Cost(("yak_milk", 1), ("tea", 2)), Teacher = "orrin" },
             new() { Output = "tapestry", NeedsWorkbench = true, Ingredients = Cost(("alpaca_cloth", 1), ("wood", 10)), Teacher = "samira" },
             new() { Output = "sushi", Ingredients = Cost(("tuna", 1), ("wheat", 1), ("seaweed", 1)), Teacher = "finn" },
             new() { Output = "caviar_toast", Ingredients = Cost(("caviar", 1), ("bread", 1)), Teacher = "juniper" },
@@ -1333,7 +1345,7 @@ internal sealed class Catalog : ICatalog
             new() { Id = "tavern", Name = "Tavern", Description = "A place to gather in the evenings and hold festivals.", Gold = 2000, Materials = Cost(("wood", 160), ("stone", 80)), Requires = "well" },
             new() { Id = "home_3", Name = "Manor", Description = "The finest home in the valley.", Gold = 12000, Materials = Cost(("wood", 300), ("stone", 200), ("gold_bar", 5)), Requires = "home_2" },
             new() { Id = "coop", Name = "Coop", Description = "Room for six birds and rabbits.", Gold = 800, Materials = Cost(("wood", 80), ("stone", 40)), Needs = "hazel" },
-            new() { Id = "barn", Name = "Barn", Description = "Room for six larger beasts, from cows to alpacas.", Gold = 2500, Materials = Cost(("wood", 150), ("stone", 80)), Requires = "coop", Needs = "hazel" },
+            new() { Id = "barn", Name = "Barn", Description = "Room for six larger beasts, from cows to yaks.", Gold = 2500, Materials = Cost(("wood", 150), ("stone", 80)), Requires = "coop", Needs = "hazel" },
             new() { Id = "market", Name = "Market Square", Description = "Stalls that raise the price of everything you sell.", Gold = 4000, Materials = Cost(("wood", 100), ("stone", 100), ("iron_bar", 5)), Requires = "tavern" },
             new() { Id = "greenhouse", Name = "Greenhouse", Description = "Grows crops of any season, out of reach of the weather.", Gold = 3000, Materials = Cost(("wood", 120), ("stone", 100)), Needs = "marigold" },
             new() { Id = "stable", Name = "Stable", Description = "A horse for everyone: whistle for it outdoors to ride.", Gold = 4000, Materials = Cost(("wood", 100), ("iron_bar", 5)), Needs = "hazel" },
@@ -1458,7 +1470,7 @@ internal sealed class Catalog : ICatalog
         machines.Add(new MachineRecipe { Machine = "loom", Input = "fiber", InputCount = 10, Output = "linen_bolt", Days = 1 });
 
         // A cask makes the same drink or cheese worth twice as much, for those who can wait a week.
-        foreach (string young in items.Where(item => item.Id.StartsWith("wine_", StringComparison.Ordinal) || item.Id is "cheese" or "goat_cheese" or "ale" or "pale_ale").Select(item => item.Id).ToList())
+        foreach (string young in items.Where(item => item.Id.StartsWith("wine_", StringComparison.Ordinal) || item.Id is "cheese" or "goat_cheese" or "yak_cheese" or "ale" or "pale_ale").Select(item => item.Id).ToList())
         {
             ItemInfo source = items.First(item => item.Id == young);
             Add("aged_" + young, "Aged " + source.Name, ItemKind.Artisan, source.Price * 2, source.Energy + 20, source.Health + 10);
@@ -1587,6 +1599,7 @@ internal sealed class Catalog : ICatalog
             Goal("bands", "Full Band", "Sound three different instruments together 5 times between you", "bands", 5, 800),
             Goal("roasts", "Round the Fire", "Toast 25 treats over a fire between you", "roasts", 25, 600),
             Goal("drifted", "Out on the Water", "Gather 30 things afloat between you", "drifted", 30, 700),
+            Goal("mown", "Make Hay", "Cut 100 tufts of tall grass between you", "mown", 100, 500),
             Goal("tabletop", "Four of a Kind", "Win 10 games of Acorns and Berries against neighbors between you", "table_wins", 10, 600),
             Goal("umbrellas", "Room for Two", "Hold your umbrella over a neighbor caught without one, 10 times between you", "shared_umbrellas", 10, 600),
             Goal("clouds", "Head in the Clouds", "Make out every shape in the clouds", "cloud_shapes", 10, 800),
@@ -2697,7 +2710,7 @@ internal sealed class Catalog : ICatalog
                 Story = "I ran a roadside inn until the road moved. I have been looking for a crowd ever since.",
                 Offers = "Hot meals, recipes and festivals.",
                 ArrivalHint = "Grow the settlement to a village: four neighbors and the well.",
-                Loved = ["pumpkin_pie", "legend_fish", "cauliflower"], Liked = ["water_chestnut", "blackberry", "tomato", "wild_mushroom", "eel", "wheat", "cheese", "wine_grape", "pizza", "garlic_bread", "cloudberry_jam", "rice_pudding", "truffle_pasta", "pineapple", "banana_bread", "pineapple_smoothie", "nest_noodles", "lemon", "olive_oil", "flour", "yam_pie", "poppy_cake", "cucumber_sandwich", "saffron", "artichoke", "saffron_buns"], Disliked = ["slime_gel", "old_boot", "tin_can", "sap"],
+                Loved = ["pumpkin_pie", "legend_fish", "cauliflower"], Liked = ["water_chestnut", "blackberry", "tomato", "wild_mushroom", "eel", "wheat", "cheese", "wine_grape", "pizza", "garlic_bread", "cloudberry_jam", "rice_pudding", "truffle_pasta", "pineapple", "banana_bread", "pineapple_smoothie", "nest_noodles", "lemon", "olive_oil", "flour", "yam_pie", "poppy_cake", "cucumber_sandwich", "saffron", "artichoke", "saffron_buns", "goose_egg", "goose_mayonnaise", "frittata"], Disliked = ["slime_gel", "old_boot", "tin_can", "sap"],
                 Stock = [Sells("bread", 50), Sells("mushroom_soup", 220), Sells("berry_tart", 260), Sells("lantern_pendant", 2500), Sells("easel", 400), Sells("piano", 1500), Sells("party_hat", 300), Sells("marshmallow", 30)],
                 Room = new() { Wall = "wall_plaster", Floor = "floor_terracotta" },
                 Furniture = ["cask", "keg", "rocking_chair", "preserves_jar", "barrel", "cask"],
@@ -2764,7 +2777,7 @@ internal sealed class Catalog : ICatalog
                 Story = "I sold the family dairy to pay my brother's debts and kept only the milking stool. I mean to start again.",
                 Offers = "Coops, barns, farm animals, hay and farmhouse cooking.",
                 ArrivalHint = "With a seed merchant here, harvest 12 crops.",
-                Loved = ["cheesecake", "large_milk", "apple"], Liked = ["egg", "milk", "cheese", "omelet", "mayonnaise", "wheat", "kale", "carrot", "goat_cheese", "goat_milk", "banana", "quail_egg", "fleece", "oats", "cornbread", "zucchini", "zucchini_bread", "artichoke", "stuffed_artichoke"], Disliked = ["bat_wing", "slime_gel", "bone"],
+                Loved = ["cheesecake", "large_milk", "apple"], Liked = ["egg", "milk", "cheese", "omelet", "mayonnaise", "wheat", "kale", "carrot", "goat_cheese", "goat_milk", "banana", "quail_egg", "fleece", "oats", "cornbread", "zucchini", "zucchini_bread", "artichoke", "stuffed_artichoke", "goose_egg", "yak_milk", "yak_cheese", "frittata"], Disliked = ["bat_wing", "slime_gel", "bone"],
                 Stock = [Sells("hay", 10), Sells("milk", 600), Sells("egg", 200), Sells("hay_bale", 60)],
                 Room = new() { Rug = "ochre" },
                 Furniture = ["cheese_press", "hay_bale", "wooden_bucket", "mayo_maker", "rocking_chair", "hay_bale"],
@@ -2832,7 +2845,7 @@ internal sealed class Catalog : ICatalog
                 Story = "I trained messenger dogs for the post, until the post stopped using them. I brought the last litter with me.",
                 Offers = "Dogs, cats, rabbits, a parrot and a turtle for the farm, and everything they need.",
                 ArrivalHint = "With a rancher here, collect 5 animal goods.",
-                Loved = ["borscht", "large_egg", "edelweiss"], Liked = ["egg", "milk", "bone", "bread", "carrot_cake", "maple_syrup", "quail_egg", "lemon_tart"], Disliked = ["coal", "pufferfish"],
+                Loved = ["borscht", "large_egg", "edelweiss"], Liked = ["egg", "milk", "bone", "bread", "carrot_cake", "maple_syrup", "quail_egg", "lemon_tart", "goose_egg", "yak_milk"], Disliked = ["coal", "pufferfish"],
                 Stock = [Sells("hay", 12), Sells("toy_ball", 40), Sells("signpost", 30), Sells("hay_bale", 55), Sells("health_potion", 140)],
                 Room = new() { Wall = "wall_plaster", Floor = "floor_birch", Rug = "ochre" },
                 Furniture = ["chest", "hay_bale", "wooden_bucket", "armchair", "potted_fern", "log_stool"],
@@ -2864,7 +2877,7 @@ internal sealed class Catalog : ICatalog
                 Story = "I built the pass road over the highlands forty years ago, and watched the rockfall close it. I would like to walk it once more.",
                 Offers = "The way up to the highlands, digging out the caravan road to the desert, geode cracking and hearty mountain cooking.",
                 ArrivalHint = "With a blacksmith here, reach mine floor 8.",
-                Loved = ["grilled_char", "emerald", "gold_bar"], Liked = ["stone", "iron_bar", "kale_soup", "ale", "onion", "edelweiss", "cloudberry_jam", "rye_bread", "yam", "obsidian", "turnip", "turnip_stew"], Disliked = ["daffodil", "jam_strawberry", "bat_wing"],
+                Loved = ["grilled_char", "emerald", "gold_bar"], Liked = ["stone", "iron_bar", "kale_soup", "ale", "onion", "edelweiss", "cloudberry_jam", "rye_bread", "yam", "obsidian", "turnip", "turnip_stew", "yak_cheese", "butter_tea"], Disliked = ["daffodil", "jam_strawberry", "bat_wing"],
                 Stock = [Sells("stone", 18), Sells("geode", 150), Sells("iron_ore", 55), Sells("path_stone", 6), Sells("gravel_path", 6), Sells("stone_wall", 12), Sells("bomb", 55), Sells("banner", 150)],
                 Room = new() { Wall = "wall_brick", Floor = "floor_slate", Rug = "teal" },
                 Furniture = ["kiln", "garden_urn", "sundial", "clay_pot", "stone_lantern", "crate"],

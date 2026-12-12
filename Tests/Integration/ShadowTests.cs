@@ -268,7 +268,7 @@ internal sealed class ShadowTests(Node testScene) : TestClass(testScene)
         PanelContainer bar = hud.GetChildren().OfType<PanelContainer>().Single(panel => panel.All<SlotButton>().Any());
 
         slots.Count.ShouldBe(12);
-        slots.ShouldAllBe(slot => slot.Side == 16 && slot.IconSide == 14 && slot.CustomMinimumSize == new Vector2(16, 16));
+        slots.ShouldAllBe(slot => slot.Side == 16 && slot.IconSide == 16 && slot.CustomMinimumSize == new Vector2(16, 16));
         bar.Size.X.ShouldBeInRange(480 * 0.4f, 480 * 0.45f);
         slots[3].ThemeTypeVariation.ToString().ShouldBe("SlotSelected");
         slots[3].ZIndex.ShouldBe(1);

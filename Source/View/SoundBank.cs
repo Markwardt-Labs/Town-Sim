@@ -86,6 +86,8 @@ internal sealed class SoundBank : ISoundBank
                 "quack" => (420, 300, 0.18f, 0.35f),
                 "moo" => (150, 115, 0.55f, 0.1f),
                 "baa" => (330, 290, 0.4f, 0.25f),
+                "honk" => (380, 250, 0.3f, 0.3f),
+                "grunt" => (115, 75, 0.3f, 0.45f),
                 "fuse" => (900, 1400, 0.5f, 0.75f),
                 "blast" => (160, 35, 0.6f, 0.85f),
                 "horse" => (520, 240, 0.4f, 0.3f),

@@ -238,6 +238,7 @@ internal sealed class Machines(ILibrary library) : IMachines
         => machine switch
         {
             "seed_maker" => "a crop",
+            "cheese_press" => "some milk",
             "gem_nursery" => "a gem",
             "mill" => "a grain",
             "fish_smoker" or "fish_pond" => "a fish",

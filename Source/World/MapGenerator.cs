@@ -248,6 +248,7 @@ internal sealed class MapGenerator : IMapGenerator
         Scatter(map, random, 40, cell => map.GroundAt(cell) != Ground.Dirt, () => new MapObject { Kind = ObjectKind.Weed, Item = "weed", Health = 1 });
         Scatter(map, random, 14, cell => map.GroundAt(cell) != Ground.Dirt, () => new MapObject { Kind = ObjectKind.Rock, Item = "rock", Health = 2 });
         Flowers(map, random);
+        Meadows(map, seed, 12, Reserved);
         return map;
     }
 
@@ -285,6 +286,7 @@ internal sealed class MapGenerator : IMapGenerator
         }
 
         Fill(map, 40, 18, 3, 1, Ground.Path);
+        Meadows(map, seed, 16, Reserved);
         return map;
     }
 
@@ -309,6 +311,7 @@ internal sealed class MapGenerator : IMapGenerator
         map.Places["spawn"] = new Cell(24, 26);
         map.Places["dock"] = new Cell(18, 11);
         Flowers(map, random);
+        Meadows(map, seed, 8, Reserved);
         return map;
     }
 
@@ -332,6 +335,7 @@ internal sealed class MapGenerator : IMapGenerator
         Put(map, new Cell(35, 23), ObjectKind.Treasure, "chest");
         map.Places["spawn"] = new Cell(10, 16);
         map.Places["boss"] = new Cell(30, 15);
+        Meadows(map, seed, 6, Reserved);
         return map;
     }
 
@@ -1500,6 +1504,31 @@ internal sealed class MapGenerator : IMapGenerator
     {
         string[] finds = ["daffodil", "wild_mushroom", "blackberry", "mint_herb"];
         Scatter(map, random, 6, cell => map.GroundAt(cell) != Ground.Grass, () => new MapObject { Kind = ObjectKind.Forage, Item = finds[random.Next(finds.Length)], Health = 1 });
+    }
+
+    // Patches of tall grass, drawn by their own chance so that nothing else a seed lays out is moved by them.
+    private void Meadows(MapState map, int seed, int patches, Func<Cell, bool> reserved)
+    {
+        Random random = new((seed * 31) + map.Width + (patches * 977));
+        bool Taken(Cell cell) => reserved(cell) || map.GroundAt(cell) != Ground.Grass || cell.X < 2 || cell.Y < 2 || cell.X >= map.Width - 2 || cell.Y >= map.Height - 2;
+
+        for (int patch = 0; patch < patches; patch++)
+        {
+            Cell middle = new(random.Next(3, map.Width - 3), random.Next(3, map.Height - 3));
+
+            for (int y = -1; y <= 1; y++)
+            {
+                for (int x = -1; x <= 1; x++)
+                {
+                    Cell cell = new(middle.X + x, middle.Y + y);
+
+                    if (random.Next(3) > 0 && !Taken(cell) && map.ObjectAt(cell) is null && map.BuildingAt(cell) is null && !map.Warps.Any(warp => Math.Abs(warp.From.X - cell.X) + Math.Abs(warp.From.Y - cell.Y) < 4))
+                    {
+                        map.Objects[map.Index(cell)] = new MapObject { Kind = ObjectKind.Weed, Item = "tall_grass", Health = 1 };
+                    }
+                }
+            }
+        }
     }
 
     // Floors with a landing chest, and the way in, are always plain.

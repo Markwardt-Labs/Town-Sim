@@ -62,6 +62,7 @@ internal sealed class StoryDirectorTests(Node testScene) : TestClass(testScene)
 
         (await Call(tools, "get_world", new { })).ShouldContain("Fernhollow");
         (await Call(tools, "set_schedule", new { villager = "rowan", entries = (object[])[new { phase = "Morning", place = "pond", activity = "fishing" }, new { phase = "noon", place = "plaza", activity = "x" }] })).ShouldBe("Planned 1 entries.");
+        (await Call(tools, "set_schedule", new { villager = "rowan", entries = new object?[] { null } })).ShouldStartWith("No entry was valid.");
         (await Call(tools, "say", new { villager = "rowan", text = "Fine day." })).ShouldBe("Said.");
         (await Call(tools, "send_letter", new { from = "Rowan", text = "For you.", gift = "bread" })).ShouldBe("Sent.");
         (await Call(tools, "post_request", new { villager = "rowan", item = "wood", count = 4, text = "Wood please." })).ShouldBe("Posted.");

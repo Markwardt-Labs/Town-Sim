@@ -12,6 +12,7 @@ The identifier is the lower-cased name, cut to 16 characters. A saved character 
 
 | Message | When | Delivery |
 | --- | --- | --- |
+| The minute and world facts | First of all, when the day or its part changes | Reliable |
 | Whole maps | Marked as changed as a whole | Reliable |
 | Changed tiles, each with its ground, object and soil | Marked, and the map was not sent whole | Reliable |
 | World facts, players, villagers | Every 0.1s, or at once when a player changes map or with an event other than a sound or effect, and only those that differ from what was last sent | Reliable |
@@ -19,7 +20,7 @@ The identifier is the lower-cased name, cut to 16 characters. A saved character 
 | Events | Each step, to the players they concern | Reliable |
 | Snapshot of positions, activity, drawn gestures and swings, riding, health, energy, a runner's clock, the trap clock, the minute standing for the part of the day, enemies, fishing spots, gold glints, farm animals, hutch slimes, pets, insects, arrows, lit bombs, drops, the arena bout and the supper service | Every 0.05s | Unreliable, ordered |
 
-State is sent before events, so an event that opens a menu finds its data in place.
+State is sent before events, so an event that opens a menu finds its data in place. `EnetTransport` puts both kinds of delivery on one ENet channel, where ENet keeps them in the order sent: a snapshot never overtakes the map it moves someone to. The new hour leads so that a client never draws what a night cleared away as though it were breaking now.
 
 "Differs" is decided by a fingerprint: the JSON of the object without positions, timers, gestures, swings and a runner's clock (`IGameJson.Fingerprint`); a whole player still carries them, so that resending one does not wipe what is being drawn. Without that, anyone walking would resend their whole inventory ten times a second. The fingerprints last sent are forgotten whenever someone joins: the game they were handed may differ from them, and a change back would otherwise never reach them.
 

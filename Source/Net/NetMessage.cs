@@ -33,6 +33,9 @@ internal sealed record NetMessage
     /// <summary>Gets what moves.</summary>
     public Snapshot? Snapshot { get; init; }
 
+    /// <summary>Gets the minute of the day as a new part of it begins, sent ahead of everything the change of hour altered.</summary>
+    public float? Minutes { get; init; }
+
     /// <summary>Gets the shared facts.</summary>
     public WorldFacts? World { get; init; }
 

@@ -165,6 +165,11 @@ internal sealed class ClientSession(ITransport transport, IWire wire, IMovement 
             MapRevision++;
         }
 
+        if (message.Minutes is { } minutes)
+        {
+            State.Minutes = minutes;
+        }
+
         if (message.World is { } world)
         {
             State.World = world;

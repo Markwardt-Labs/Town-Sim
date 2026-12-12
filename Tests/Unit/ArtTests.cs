@@ -48,6 +48,11 @@ internal sealed class ArtTests(Node testScene) : TestClass(testScene)
         art.Region("crop_parsnip_3").Size.ShouldBe(new Vector2(16, 16));
     }
 
+    /// <summary>Every fire on a map has the frames it flickers through.</summary>
+    [Test]
+    public void FiresHaveTheirFrames()
+        => Have([.. ((string[])["campfire", "torch", "brazier", "fireplace"]).SelectMany(fire => (string[])[fire, fire + "_1", fire + "_2"])]);
+
     /// <summary>The orchard tree has a look for spring and winter besides its one in leaf.</summary>
     [Test]
     public void OrchardTreesHaveSeasonalLooks()
@@ -58,7 +63,7 @@ internal sealed class ArtTests(Node testScene) : TestClass(testScene)
     public void EveryPatchHasItsQuartersAndTheyJoinUp()
     {
         string[] patches = ["ice0", "ice1",
-            "tilled", "tilled_wet", "crag", "crag_face", "cliff", "cliff_face", "bluff", "bluff_face"];
+            "tilled", "tilled_wet", "crag", "crag_face", "cliff", "cliff1", "cliff2", "cliff_face", "bluff", "bluff_face"];
         Have(patches.SelectMany(patch => ((string[])["first", "second", "outer", "inner"]).SelectMany(piece => Enumerable.Range(0, 4).Select(quarter => $"{patch}_{piece}{quarter}"))));
 
         Image sheet = art.Sheet.GetImage();
@@ -86,7 +91,7 @@ internal sealed class ArtTests(Node testScene) : TestClass(testScene)
             "snow_path", "ice0", "ice1", "spring0", "spring1",
             "seabed0", "seabed1", "seabed_sand", "chasm", "vent0", "vent1", "bubbles0", "bubbles1", "anchor_line",
             "ash0", "ash1", "crag", "crag_face", "lava0", "lava1", "basalt0", "basalt1", "arena_sand0", "arena_sand1", "arena_wall", "arena_face",
-            "heath0", "heath1", "heath_snow0", "heath_snow1", "shingle0", "shingle1", "cliff", "cliff_face", "brine0", "brine1",
+            "heath0", "heath1", "heath_snow0", "heath_snow1", "shingle0", "shingle1", "cliff", "cliff1", "cliff2", "cliff_face", "brine0", "brine1",
             "tuff0", "tuff1", "tuff_wet0", "tuff_wet1", "tuff_snow0", "tuff_snow1", "onsen0", "onsen1", "bluff", "bluff_face", "soak_ripple", "bathhouse", "bamboo"]);
 
     /// <summary>The faces, shades, trim and scattered details the ground layer lays over the tiles exist.</summary>

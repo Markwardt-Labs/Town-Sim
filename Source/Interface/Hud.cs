@@ -603,13 +603,13 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
 
         if (!bout.Fighting)
         {
-            return bout.Countdown > 0 ? $"Wave {bout.Wave + 1} is coming   Pot {bout.Pot}g" : $"Strike the gong for wave {bout.Wave + 1}   Pot {bout.Pot}g";
+            return bout.Countdown > 0 ? $"Wave {bout.Wave + 1} is coming   Pot {bout.Pot:N0}g" : $"Strike the gong for wave {bout.Wave + 1}   Pot {bout.Pot:N0}g";
         }
 
         string great = state.Enemies.FirstOrDefault(enemy => enemy.Id == bout.Champion) is { } champion
             ? $"   {services.Catalog.Enemies[champion.Kind].Name} {Math.Max(1, champion.Health * 100 / Math.Max(1, bout.ChampionHealth))}%"
             : "";
-        return $"Wave {bout.Wave}   Foes {state.Enemies.Count(enemy => enemy.Map == "arena")}   Pot {bout.Pot}g at stake{great}";
+        return $"Wave {bout.Wave}   Foes {state.Enemies.Count(enemy => enemy.Map == "arena")}   Pot {bout.Pot:N0}g at stake{great}";
     }
 
     private Label Outlined(Label label)

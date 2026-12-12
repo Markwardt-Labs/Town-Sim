@@ -199,7 +199,7 @@ internal sealed class Provisions : IProvisions
 
             // A plant resting out of its season will bear nothing until the season comes round.
             if (state.Maps.Values.Any(map => map.Soil.Values.Any(soil => soil.Crop == item && (warm || map.Id == "greenhouse" || soil.Ripe(crop))))
-                || (growable && !crop.IsHybrid && ForSale(context, item + "_seeds") && (warm || state.World.Projects.Contains("greenhouse"))))
+                || (growable && !crop.IsHybrid && ForSale(context, item + "_seeds") && (state.World.Projects.Contains("greenhouse") || (warm && (!hopeful || crop.CanStillRipen(state.World))))))
             {
                 return true;
             }

@@ -1198,6 +1198,12 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             found = null;
         }
 
+        if (found is { Kind: ObjectKind.Weed, Item: "tall_grass" })
+        {
+            Mow(context, player, map, target, tool);
+            return;
+        }
+
         if (found is { Kind: ObjectKind.Weed })
         {
             Break(context, map, target, "weed_cut");
@@ -1245,6 +1251,25 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             case "pickaxe":
                 Mine(context, player, map, target, found, tier);
                 break;
+        }
+    }
+
+    // Tall grass is hay once cut, and a blade takes the tufts to either side in the same sweep.
+    private void Mow(ISimContext context, PlayerState player, MapState map, Cell target, string tool)
+    {
+        (int faceX, int faceY) = Ahead(player);
+        int reach = tool is "sword" or "khopesh" or "obsidian_blade" or "gladius" ? 1 : 0;
+
+        for (int side = -reach; side <= reach; side++)
+        {
+            Cell cell = new(target.X + (side * Math.Abs(faceY)), target.Y + (side * Math.Abs(faceX)));
+
+            if (map.ObjectAt(cell) is { Kind: ObjectKind.Weed, Item: "tall_grass" })
+            {
+                Break(context, map, cell, "weed_cut");
+                context.Drop("hay", 1, map.Id, cell.X + 0.5f, cell.Y + 0.7f);
+                context.State.World.Count("mown");
+            }
         }
     }
 

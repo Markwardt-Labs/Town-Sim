@@ -869,7 +869,9 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
             Ground.Heath => (Snowy() ? "heath_snow" : "heath") + (Scramble(x, y) % 6 == 0 ? 1 : 0),
             Ground.Shingle => "shingle" + (hash % 2),
             // A sea cliff seen from the ground below it shows its face.
-            Ground.Cliff => Seen(new Cell(x, y + 1)) is Ground.Cliff or Ground.Void ? "cliff" : "cliff_face",
+            // Its crown comes in three cuts, the one the birds have streaked strewn thinly so that the streaks show no lattice.
+            Ground.Cliff when Seen(new Cell(x, y + 1)) is Ground.Cliff or Ground.Void => Scramble(x, y) % 11 == 0 ? "cliff2" : Scramble(x, y) % 2 == 0 ? "cliff1" : "cliff",
+            Ground.Cliff => "cliff_face",
             Ground.Brine => "brine" + (hash < 20 ? 1 : 0),
             // Snow lies thick round the steaming hollow in winter.
             Ground.Tuff => (season == Season.Winter ? "tuff_snow" : "tuff") + (hash % 2),

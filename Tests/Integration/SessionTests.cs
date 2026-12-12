@@ -109,6 +109,26 @@ internal sealed class SessionTests(Node testScene) : TestClass(testScene)
         client.State.Maps["settlement"].ObjectAt(plot)!.Kind.ShouldBe(ObjectKind.Rock);
     }
 
+    /// <summary>A new part of the day is told before the maps it altered, over one channel that keeps the order.</summary>
+    [Test]
+    public void TheHourArrivesBeforeWhatItChanged()
+    {
+        network.Host.Sent.Clear();
+        game.Services.Days.NextPhase(game.Context);
+        game.Context.Touch(game.Farm, plot);
+
+        host.Update(0.05f);
+
+        List<NetMessage> sent = [.. network.Host.Sent.Select(packet => game.Services.Wire.Unpack(packet.Data, 8_000_000)!)];
+        int hour = sent.FindIndex(message => message.Minutes == host.State.Minutes);
+        int changed = sent.FindIndex(message => message.Cells is not null || message.Map is not null);
+        hour.ShouldBeGreaterThanOrEqualTo(0);
+        changed.ShouldBeGreaterThan(hour);
+
+        Pump();
+        client.State!.Phase.ShouldBe(host.State.Phase);
+    }
+
     /// <summary>What a harvest golem gathers on the host is seen by the client, who can take it out.</summary>
     [Test]
     public void TheGolemsPickingTravels()

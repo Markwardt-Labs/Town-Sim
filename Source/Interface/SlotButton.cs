@@ -9,11 +9,12 @@ internal sealed partial class SlotButton : Button
     private string shown = "?";
 
     /// <summary>Makes an empty slot.</summary>
-    /// <param name="compact">Whether it is the small kind of the hotbar, 16 wide with its picture shrunk to 14, rather than the 20 of the pack, chests and shops with a picture of 16.</param>
+    /// <param name="compact">Whether it is the small kind of the hotbar, 16 wide and filled by its picture, rather than the 20 of the pack, chests and shops with a border around it.</param>
     public SlotButton(bool compact = false)
     {
         Side = compact ? 16 : 20;
-        IconSide = compact ? 14 : 16;
+        // Always the picture's own size: pixel art shrunk even a little drops whole rows of it.
+        IconSide = 16;
         CustomMinimumSize = new Vector2(Side, Side);
         FocusMode = FocusModeEnum.None;
         ThemeTypeVariation = "Slot";

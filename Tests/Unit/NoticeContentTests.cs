@@ -67,6 +67,24 @@ internal sealed class NoticeContentTests(Node testScene) : TestClass(testScene)
         provisions.Requestable(game.Context, "kelp").ShouldBeTrue();
     }
 
+    /// <summary>A crop sown too late to ripen before its season ends is not asked for, unless there is a greenhouse.</summary>
+    [Test]
+    public void ACropWithNoTimeToRipenIsNotAskedFor()
+    {
+        TestGame game = new();
+        game.Arrive("marigold");
+
+        // Summer 4, then Summer 25, when a tomato has three days of its seven and corn grows on into the fall.
+        game.World.Day = 32;
+        provisions.Requestable(game.Context, "tomato").ShouldBeTrue();
+        game.World.Day = 53;
+        provisions.Requestable(game.Context, "tomato").ShouldBeFalse();
+        provisions.Requestable(game.Context, "corn").ShouldBeTrue();
+
+        game.World.Projects.Add("greenhouse");
+        provisions.Requestable(game.Context, "tomato").ShouldBeTrue();
+    }
+
     private List<string> Asked(TestGame game)
         => [.. game.Services.Catalog.Items.Values
             .Where(item => item.Price > 0 && item.Kind != ItemKind.Tool && !item.IsAward && provisions.Requestable(game.Context, item.Id))

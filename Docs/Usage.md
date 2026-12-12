@@ -91,6 +91,7 @@ Star shards sell, count in the collection and make fine presents. With Ione livi
 | Moonlit Aster | Aster and pansy | Fall | 300g |
 
 - Crossing needs room, so leave some tilled soil bare beside the pair and let the blooms stand: a harvest golem gathers them only after their night. Sprinklers keep the beds growing but cannot stand on the bare tile. The greenhouse crosses any pair in any season and keeps its bare beds. Flowers never grow giant.
+- **Tall grass** grows in patches on the farm, in the forest, by the river and about the ruins. Walk through it and it rustles round your legs. Cutting a tuft gives a bundle of **hay** for the coop and barn, and a sword (or a better blade) mows three abreast in one sweep. It creeps a few tiles each night outside winter and a mown place grows new patches, so it never runs out; in winter it stands as straw.
 - Fertilizer, used on tilled soil, gives a watered plant a one in three chance each night of an extra day's growth until the crop is gone. Marigold sells it and teaches the recipe.
 - Two more things work on tilled soil, also sold and taught by Marigold. Mulch leaves ground that was damp one day still damp the next as often as not. Bone meal brings an unripe crop a day further on, once for each planting.
 - A felled oak or pine sometimes drops an acorn or a pinecone. Use it on settlement grass or dirt to sow that tree, which comes up in four days, ready for a tapper or the axe.
@@ -202,6 +203,8 @@ Once Hazel lives here, Rowan can build a coop and a barn, each holding six anima
 | Pig | Barn | 3200g | A truffle every 2 days it can graze |
 | Quail | Coop | 600g | A quail egg a day |
 | Alpaca | Barn | 2600g | Alpaca fleece every 3 days |
+| Goose | Coop | 1500g | A goose egg every 2 days |
+| Yak | Barn | 2800g | Yak milk every 2 days |
 
 - On sunny days outside winter they graze. Otherwise each eats one hay from the store, which coop and barn share: hold hay and interact with either door or a hay rack inside (a rack also tells the count). Hazel sells hay and teaches the recipe.
 - Animals go inside for the evening, in rain, storm or snow and all winter, and come out again for a fine morning or afternoon. The coop and barn can be walked into at any time, with anything but hay in hand, and animals are petted and their goods collected there just as in the yard.
@@ -216,8 +219,8 @@ Tamsin teaches most machines (the cask among them), Cassius the gem nursery, Mar
 | --- | --- | --- |
 | Keg | Fruit into wine / vegetables into juice / wheat into ale / hops into pale ale / 5 coffee into a cup of coffee / 2 tea leaves into green tea | 3 / 2 / 2 / 2 / 1 / 1 |
 | Preserves jar | Fruit or cloudberries into jam, vegetables into pickles, sturgeon roe into caviar | 2 |
-| Cheese press | Milk into cheese (large milk makes two), goat milk into goat cheese | 1 |
-| Mayonnaise churn | Eggs into mayonnaise (large eggs make two, duck eggs a finer kind, quail eggs the plain one) | 1 |
+| Cheese press | Milk into cheese (large milk makes two), goat milk into goat cheese, yak milk into yak cheese | 1 |
+| Mayonnaise churn | Eggs into mayonnaise (large eggs make two, duck and goose eggs finer kinds, quail eggs the plain one) | 1 |
 | Loom | Wool into cloth, angora wool into angora cloth, alpaca fleece into alpaca cloth, 10 fiber into a bolt of linen | 1 / 2 / 2 / 1 |
 | Dye vat | A flower, crop or wild plant into a dye (see Dyes and weaving) | 1 |
 | Mill | 3 wheat, corn, rice, oats or rye into 3 flour, cornmeal, rice flour, rolled oats or rye flour | 1 |
@@ -236,7 +239,7 @@ Tamsin teaches most machines (the cask among them), Cassius the gem nursery, Mar
 | Worm bin | Nothing: four bait every night, winter included | 1 |
 | Bird house | Nothing: feathers, acorns or pinecones, outdoors and not in winter | 2 |
 | Fish pond | A fish, put in once, into its roe again and again; it stays until the pond is picked up. Set it on open ground | 2, or 3 for harder fish |
-| Cask | Wine, cheese, goat cheese, ale or pale ale into an aged one worth twice as much | 7 |
+| Cask | Wine, cheese, goat cheese, yak cheese, ale or pale ale into an aged one worth twice as much | 7 |
 
 Marigold sells fruit saplings (orange, pomegranate, lemon and olive only in a hamlet or larger). Plant one on settlement grass or dirt with no tree on the eight tiles around it. It matures in 6 days, then bears a fruit a day, up to three, in its season: cherry and apricot in spring, peach, orange and plum in summer, apple, olive and pomegranate in fall, lemon in winter, and the tea bush in spring, summer and fall. Unpicked fruit stays on the tree until it is picked, even after the season ends. The axe fells it.
 
@@ -314,16 +317,16 @@ Each player has six skills, levels 0 to 10, raised by doing and listed in the jo
 | Combat | **Lifedrinker** (each monster you fell restores 5 health) or **Scavenger** (monsters sometimes drop twice as much) |
 | Cooking | **Gourmet** (boosts from what you eat last until the day ends) or **Thrifty** (one batch in five uses up nothing) |
 
-Juniper, Finn, Marigold and Hazel teach more dishes, among them ratatouille, melon sorbet and the four newest in the table below. What the mill grinds is baked into oat cookies (Marigold), cornbread (Hazel), rye bread (Orrin) and poppy seed cake, honey rice cakes and yam pie (Juniper, who also teaches the cucumber sandwich). The garden has a few more: strawberry shortcake (Marigold: 2 strawberries, flour, milk), radish slaw (Marigold: 2 radishes, carrot), glazed winter roots (Juniper: 2 winter roots, honey) and cabbage rolls (Juniper: frost cabbage, rice, egg). Far places have dishes of their own: lotus dumplings (Juniper: lotus, flour), cloudberry cream (Hazel: 3 cloudberries, milk), cattail fritters (Elowen: 3 cattails, flour), cress sandwich (Yarrow: 2 onsen cress, bread), Hollow hot pot (Yarrow: steam loach, onsen cress, steam fern) and clifftop omelet (Halvard: 2 gannet eggs, samphire). The newest crops go into leek tart (Elowen: 2 leeks, flour, egg), zucchini bread (Juniper: 2 zucchini, flour, egg) and turnip stew (Orrin: 2 turnips, potato, milk, which grants the Miner buff). Snow pea stir-fry (Marigold: 3 snow peas, rice), two saffron buns (Juniper: saffron, 2 flour, egg) and stuffed artichoke (Hazel: 2 artichokes, bread, cheese) use the newest of all.
+Juniper, Finn, Marigold and Hazel teach more dishes, among them ratatouille, melon sorbet and the four newest in the table below. What the mill grinds is baked into oat cookies (Marigold), cornbread (Hazel), rye bread (Orrin) and poppy seed cake, honey rice cakes and yam pie (Juniper, who also teaches the cucumber sandwich). The garden has a few more: strawberry shortcake (Marigold: 2 strawberries, flour, milk), radish slaw (Marigold: 2 radishes, carrot), glazed winter roots (Juniper: 2 winter roots, honey) and cabbage rolls (Juniper: frost cabbage, rice, egg). Far places have dishes of their own: lotus dumplings (Juniper: lotus, flour), cloudberry cream (Hazel: 3 cloudberries, milk), cattail fritters (Elowen: 3 cattails, flour), cress sandwich (Yarrow: 2 onsen cress, bread), Hollow hot pot (Yarrow: steam loach, onsen cress, steam fern) and clifftop omelet (Halvard: 2 gannet eggs, samphire). The newest crops go into leek tart (Elowen: 2 leeks, flour, egg), zucchini bread (Juniper: 2 zucchini, flour, egg) and turnip stew (Orrin: 2 turnips, potato, milk, which grants the Miner buff). Snow pea stir-fry (Marigold: 3 snow peas, rice), two saffron buns (Juniper: saffron, 2 flour, egg) and stuffed artichoke (Hazel: 2 artichokes, bread, cheese) use the newest of all. The goose and yak have a dish each: goose egg frittata (Hazel: goose egg, onion, potato) and yak butter tea (Orrin: yak milk, 2 tea leaves).
 
 Some meals also give a boost that lasts the rest of the current part of the day and the next (to the end of the day when taken after the morning), one at a time, shown under the date. More of a boost already running never cuts it short.
 
 | Boost | Meals | Effect |
 | --- | --- | --- |
 | Speed | Berry tart, honey pancakes, fruit salad, maple candy, carrot cake, goat cheese salad, deviled quail eggs, snow pea stir-fry, a cup of coffee, green tea, blueberry muffin, oat cookies, honey rice cakes, cactus salad, pineapple smoothie, frostberry pie, pumpkin candy, lotus dumplings, cress sandwich, strawberry shortcake, yuzu honey tea, samphire salad | Walk faster |
-| Might | Pumpkin pie, stuffed pepper, cheesecake, lobster dinner, garlic bread, borscht, sushi, truffle pasta, bruschetta, beet salad, rye bread, yam pie, sunfruit tart, pineapple rice, urchin roll, hearth pie, clifftop omelet, cabbage rolls, stuffed artichoke | Stronger weapons |
+| Might | Pumpkin pie, stuffed pepper, cheesecake, lobster dinner, garlic bread, borscht, sushi, truffle pasta, bruschetta, beet salad, rye bread, yam pie, sunfruit tart, pineapple rice, urchin roll, hearth pie, clifftop omelet, cabbage rolls, stuffed artichoke, goose egg frittata | Stronger weapons |
 | Angler | Fish stew, fish taco, mussel soup, grilled char, caviar toast, quail nest noodles, lemon tart, seafood paella, poppy seed cake, smelt fry, cloudberry cream, cod stew | Easier fishing |
-| Miner | Mushroom soup, chowder, cranberry sauce, oyster stew, kale soup, rice pudding, mushroom risotto, cornbread, burbot chowder, cattail fritters, Hollow hot pot, glazed winter roots, turnip stew, saffron buns | Rocks break faster, extra ore |
+| Miner | Mushroom soup, chowder, cranberry sauce, oyster stew, kale soup, rice pudding, mushroom risotto, cornbread, burbot chowder, cattail fritters, Hollow hot pot, glazed winter roots, turnip stew, saffron buns, yak butter tea | Rocks break faster, extra ore |
 
 ## The supper service
 
@@ -838,8 +841,8 @@ Once Rowan has arrived, press B to build.
 | Cabin | 500g, 60 wood, 20 stone | | A bigger home, which allows marriage |
 | Farmhouse | 3000g, 150 wood, 100 stone | Cabin | A bigger home with a fireplace |
 | Manor | 12000g, 300 wood, 200 stone, 5 gold bars | Farmhouse | The finest home |
-| Coop | 800g, 80 wood, 40 stone | Hazel | Keeps chickens, ducks, rabbits and quails |
-| Barn | 2500g, 150 wood, 80 stone | Coop, Hazel | Keeps cows, sheep, goats, pigs and alpacas |
+| Coop | 800g, 80 wood, 40 stone | Hazel | Keeps chickens, ducks, geese, rabbits and quails |
+| Barn | 2500g, 150 wood, 80 stone | Coop, Hazel | Keeps cows, sheep, goats, pigs, alpacas and yaks |
 | Slime hutch | 1500g, 100 wood, 80 stone, 10 slime gel | Hazel | Keeps eight slimes |
 | Village well | 600g, 60 stone, 20 wood | | Needed for a village; takes wishes |
 | Tavern | 2000g, 160 wood, 80 stone | Well | Where villagers spend evenings and festivals |
@@ -903,7 +906,7 @@ Twelve books of the valley's old library are scattered through its work, and eac
 
 ## Achievements
 
-The settlement has 81 achievements for harvests, fishing, foraging, monsters, mine depth, the cave wyrm, yetis, reef sharks, sea pearls, gem settings, the Barrow King, farm stand sales, machine goods, animal goods, fruit, requests, sales, giant crops, geodes, petting, insects, winning the Anglers' Cup, every message in a bottle, the shrine, errands, sunken chests, secrets heard, the founders' journal, every kind of fish, settlement orders, crawling floors cleared, festivals, skill mastery, cooking, trade runs, wishes, lost property returned, days spent with neighbors, cross-bred flowers, buried treasure, gold medals at starting posts, lava quenched, lava salamanders felled, nights the lighthouse beacon was lit, fish landed at Gannet Head, good brews bottled, filling the brew book, finding every lost book, building snowmen and sandcastles, watching every bird, making every dye, filling sewing circle commissions, gold rosettes at the Valley Show, diners fed and a supper with nobody turned away hungry, colours of slime raised, waves won in the arena, pieces fired on potter's wheels and in kilns, a stone skipped seven times, pans washed at glints, lanterns floated, Lantern Night shows, breezy days spent flying kites, days spent soaking in the Steaming Hollow, fish landed there, every cloud shape, every figure of stars, playing in bands and treats toasted over a fire. Each pays 300g to 5000g once. The journal lists them with their progress.
+The settlement has 82 achievements for harvests, fishing, foraging, monsters, mine depth, the cave wyrm, yetis, reef sharks, sea pearls, gem settings, the Barrow King, farm stand sales, machine goods, animal goods, fruit, requests, sales, giant crops, geodes, petting, insects, winning the Anglers' Cup, every message in a bottle, the shrine, errands, sunken chests, secrets heard, the founders' journal, every kind of fish, settlement orders, crawling floors cleared, festivals, skill mastery, cooking, trade runs, wishes, lost property returned, days spent with neighbors, cross-bred flowers, buried treasure, gold medals at starting posts, lava quenched, lava salamanders felled, nights the lighthouse beacon was lit, fish landed at Gannet Head, good brews bottled, filling the brew book, finding every lost book, building snowmen and sandcastles, watching every bird, making every dye, filling sewing circle commissions, gold rosettes at the Valley Show, diners fed and a supper with nobody turned away hungry, colours of slime raised, waves won in the arena, pieces fired on potter's wheels and in kilns, a stone skipped seven times, pans washed at glints, lanterns floated, Lantern Night shows, breezy days spent flying kites, days spent soaking in the Steaming Hollow, fish landed there, every cloud shape, every figure of stars, playing in bands and treats toasted over a fire and tufts of tall grass cut. Each pays 300g to 5000g once. The journal lists them with their progress.
 
 ## Festivals
 

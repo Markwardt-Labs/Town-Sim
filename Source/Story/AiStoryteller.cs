@@ -310,7 +310,7 @@ internal sealed class AiStoryteller(IPrompter prompter, IDirectorActions actions
         yield return PromptTool.Create<ScheduleInput, string>("set_schedule",
             "Sets where a resident spends the phases of today: each entry names a phase (morning, afternoon or evening), a place and what they do there. Give up to two entries for a phase and the resident drifts between its places; a phase you leave out keeps its plan. Places: home, work, plaza, pond, farm, tavern, well, market, board, forest_edge, mine_entrance, river_path, ruins_gate, ranch, player_home (spouses only).",
             (input, cancellation) => Act(context => actions.SetSchedule(context, input.Villager,
-                [.. input.Entries.Where(entry => Enum.TryParse(entry.Phase, true, out DayPhase _)).Select(entry => new ScheduleEntry { Phase = Enum.Parse<DayPhase>(entry.Phase, true), Place = entry.Place, Activity = entry.Activity })]), cancellation));
+                [.. input.Entries.Where(entry => entry is not null && Enum.TryParse(entry.Phase, true, out DayPhase _)).Select(entry => new ScheduleEntry { Phase = Enum.Parse<DayPhase>(entry.Phase, true), Place = entry.Place, Activity = entry.Activity })]), cancellation));
         yield return PromptTool.Create<SayInput, string>("say", "Shows a short speech bubble over a resident (under 70 characters).",
             (input, cancellation) => Act(context => actions.Say(context, input.Villager, input.Text), cancellation));
         yield return PromptTool.Create<LetterInput, string>("send_letter", "Mails the players a letter, optionally with a small gift item id such as bread, blackberry or parsnip_seeds.",

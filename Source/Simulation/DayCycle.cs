@@ -472,6 +472,12 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
             // Grown trees count against the room there is, or the woods would close over everything in a year.
             Sprout(context, map, Math.Min(wild ? 4 : 1, Math.Max(0, map.Woodland - map.Woods)), () => new MapObject { Kind = ObjectKind.Sapling, Item = "sapling", Health = 1 }, map.Woodland);
             Sprout(context, map, wild ? 3 : 2, () => new MapObject { Kind = ObjectKind.Weed, Item = "weed", Health = 1 }, 200);
+
+            if (season != Season.Winter)
+            {
+                Meadow(context, map);
+            }
+
             Sprout(context, map, wild ? 3 : 2, () => new MapObject { Kind = ObjectKind.Rock, Item = "rock", Health = 2 }, 100);
             Sprout(context, map, 1, () => new MapObject { Kind = ObjectKind.DigSpot, Item = "dig_spot", Health = 1 }, 2);
         }
@@ -517,8 +523,8 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
     {
         ObjectKind kind = make().Kind;
 
-        // Fallen star shards are gone before the day starts, so they take no room.
-        if (map.Objects.Values.Count(found => found.Kind == kind && found.Item != "star_shard") >= limit)
+        // Fallen star shards are gone before the day starts, so they take no room, and tall grass is counted by itself.
+        if (map.Objects.Values.Count(found => found.Kind == kind && found.Item is not ("star_shard" or "tall_grass")) >= limit)
         {
             return;
         }
@@ -527,18 +533,72 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
         {
             Cell cell = new(context.Random.Next(2, map.Width - 2), context.Random.Next(2, map.Height - 2));
 
-            // Nothing sprouts on the farm plot, the paths, the animal yards, beside anything else, at a door or on a way in.
-            Ground ground = map.GroundAt(cell);
-
-            if ((ground is Ground.Grass or Ground.Alpine || (ground == Ground.Sand && map.Id is "coast" or "isle") || ground is Ground.Mud or Ground.Dune or Ground.Snow or Ground.Heath or Ground.Shingle || (ground == Ground.Brine && map.Id == "seacave") || (ground == Ground.Tuff && !map.BesidePool(cell))) && map.ObjectAt(cell) is null && map.SoilAt(cell) is null && map.BuildingAt(cell) is null
-                && !context.State.IsWayThrough(map, cell)
-                && !(map.Id == "settlement" && ((cell.X is >= 7 and <= 38 && cell.Y is >= 13 and <= 43) || (cell.X is >= 49 and <= 62 && cell.Y is >= 38 and <= 46)
-                    || (cell.X is >= 1 and <= 8 && cell.Y is >= 28 and <= 33) || (cell.X is >= 1 and <= 8 && cell.Y is >= 35 and <= 40) || (cell.X is >= 33 and <= 40 && cell.Y is >= 31 and <= 39))))
+            if (Fertile(context, map, cell))
             {
                 map.Objects[map.Index(cell)] = make();
                 count--;
             }
         }
+    }
+
+    // Nothing sprouts on the farm plot, the paths, the animal yards, beside anything else, at a door or on a way in.
+    private bool Fertile(ISimContext context, MapState map, Cell cell)
+    {
+        Ground ground = map.GroundAt(cell);
+
+        return (ground is Ground.Grass or Ground.Alpine || (ground == Ground.Sand && map.Id is "coast" or "isle") || ground is Ground.Mud or Ground.Dune or Ground.Snow or Ground.Heath or Ground.Shingle || (ground == Ground.Brine && map.Id == "seacave") || (ground == Ground.Tuff && !map.BesidePool(cell)))
+            && map.ObjectAt(cell) is null && map.SoilAt(cell) is null && map.BuildingAt(cell) is null
+            && !context.State.IsWayThrough(map, cell)
+            && !(map.Id == "settlement" && ((cell.X is >= 7 and <= 38 && cell.Y is >= 13 and <= 43) || (cell.X is >= 49 and <= 62 && cell.Y is >= 38 and <= 46)
+                || (cell.X is >= 1 and <= 8 && cell.Y is >= 28 and <= 33) || (cell.X is >= 1 and <= 8 && cell.Y is >= 35 and <= 40) || (cell.X is >= 33 and <= 40 && cell.Y is >= 31 and <= 39)));
+    }
+
+    // Tall grass creeps a few tiles a night from what already stands, and a patch mown down to little comes up again elsewhere.
+    private void Meadow(ISimContext context, MapState map)
+    {
+        int limit = map.Id switch { "settlement" => 60, "forest" => 80, "river" => 40, "ruins" => 30, _ => 0 };
+        List<Cell> tufts = [.. map.Objects.Where(pair => pair.Value.Item == "tall_grass").Select(pair => map.CellAt(pair.Key))];
+        int count = tufts.Count;
+        int spread = 0;
+
+        for (int attempt = 0; attempt < 30 && spread < 4 && count < limit && tufts.Count > 0; attempt++)
+        {
+            Cell from = tufts[context.Random.Next(tufts.Count)];
+            (int dx, int dy) = context.Random.Next(4) switch { 0 => (1, 0), 1 => (-1, 0), 2 => (0, 1), _ => (0, -1) };
+
+            if (Seed(context, map, new Cell(from.X + dx, from.Y + dy)))
+            {
+                spread++;
+                count++;
+            }
+        }
+
+        for (int attempt = 0; attempt < 40 && count < limit / 2; attempt++)
+        {
+            Cell middle = new(context.Random.Next(3, map.Width - 3), context.Random.Next(3, map.Height - 3));
+
+            for (int y = -1; y <= 1; y++)
+            {
+                for (int x = -1; x <= 1; x++)
+                {
+                    if (context.Random.Next(3) > 0 && Seed(context, map, new Cell(middle.X + x, middle.Y + y)))
+                    {
+                        count++;
+                    }
+                }
+            }
+        }
+    }
+
+    private bool Seed(ISimContext context, MapState map, Cell cell)
+    {
+        if (cell.X < 2 || cell.Y < 2 || cell.X >= map.Width - 2 || cell.Y >= map.Height - 2 || map.GroundAt(cell) != Ground.Grass || !Fertile(context, map, cell))
+        {
+            return false;
+        }
+
+        map.Objects[map.Index(cell)] = new MapObject { Kind = ObjectKind.Weed, Item = "tall_grass", Health = 1 };
+        return true;
     }
 
     private void Populate(ISimContext context)

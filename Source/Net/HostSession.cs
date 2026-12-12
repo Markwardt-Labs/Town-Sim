@@ -16,6 +16,7 @@ internal sealed class HostSession : IGameSession
     private readonly Dictionary<string, string> placed = [];
     private float snapshotSeconds;
     private float syncSeconds;
+    private (int Day, DayPhase Phase) told = (1, DayPhase.Morning);
 
     /// <summary>Starts hosting.</summary>
     /// <param name="simulation">The game.</param>
@@ -41,7 +42,7 @@ internal sealed class HostSession : IGameSession
     }
 
     /// <summary>Gets the version both sides must share.</summary>
-    public static string Version => "TownSim/54";
+    public static string Version => "TownSim/55";
 
     /// <inheritdoc />
     public GameState State => simulation.Context.State;
@@ -209,6 +210,13 @@ internal sealed class HostSession : IGameSession
         }
 
         ISimContext context = simulation.Context;
+
+        // The new hour goes ahead of the maps, or what a night cleared away would be seen there as breaking now.
+        if (told != (State.World.Day, State.Phase))
+        {
+            told = (State.World.Day, State.Phase);
+            Broadcast(new NetMessage { Minutes = State.Minutes, World = State.World });
+        }
 
         foreach (string id in context.ChangedMaps)
         {

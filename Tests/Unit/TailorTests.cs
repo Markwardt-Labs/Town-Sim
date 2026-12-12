@@ -322,6 +322,32 @@ internal sealed class TailorTests(Node testScene) : TestClass(testScene)
         game.World.Commission.ShouldNotBeSameAs(posted);
     }
 
+    /// <summary>A colour whose plants are all out of season, or too slow to ripen before it ends, is not asked for, as the commission would hold the circle until next year.</summary>
+    [Test]
+    public void ACommissionIsNotPostedForPlantsThatCannotRipen()
+    {
+        game.Arrive("teasel");
+
+        HashSet<string> Posted(int day)
+        {
+            game.World.Day = day;
+            HashSet<string> dyes = [];
+
+            for (int time = 0; time < 100; time++)
+            {
+                game.World.Commission = null;
+                game.Services.Orders.NewDay(game.Context);
+                dyes.Add(game.World.Commission.ShouldNotBeNull().Dye);
+            }
+
+            return dyes;
+        }
+
+        // Red comes of poppies, cranberries and tomatoes: in time on Summer 4, not on Summer 25.
+        Posted(32).ShouldContain("red");
+        Posted(53).ShouldNotContain("red");
+    }
+
     /// <summary>The amount asked grows with the company, from one to eight, and rare colours are asked for only after a hybrid is raised.</summary>
     [Test]
     public void TheCommissionGrowsWithCompanyAndRareDyesNeedHybrids()
@@ -340,6 +366,8 @@ internal sealed class TailorTests(Node testScene) : TestClass(testScene)
         alone.World.Commission!.Count.ShouldBe(6);
 
         DyeInfo rare = alone.Services.Catalog.Dyes.First(dye => dye.Rare);
+        // Under glass the season rules nothing out, leaving only the hybrids to decide.
+        alone.World.Projects.Add("greenhouse");
         alone.World.Hybrids = [.. alone.Services.Catalog.Dyes.Where(dye => dye.Rare).SelectMany(dye => dye.Sources.Keys)];
         HashSet<string> seen = [];
 

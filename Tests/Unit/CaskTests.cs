@@ -28,7 +28,7 @@ internal sealed class CaskTests(Node testScene) : TestClass(testScene)
     {
         IReadOnlyDictionary<string, ItemInfo> items = game.Services.Catalog.Items;
         List<MachineRecipe> recipes = [.. game.Services.Catalog.Machines.Where(recipe => recipe.Machine == "cask")];
-        List<string> young = [.. items.Keys.Where(id => id.StartsWith("wine_", StringComparison.Ordinal)), "cheese", "goat_cheese", "ale", "pale_ale"];
+        List<string> young = [.. items.Keys.Where(id => id.StartsWith("wine_", StringComparison.Ordinal)), "cheese", "goat_cheese", "yak_cheese", "ale", "pale_ale"];
 
         young.Count.ShouldBeGreaterThan(4);
         recipes.Select(recipe => recipe.Input!).ShouldBe(young, ignoreOrder: true);

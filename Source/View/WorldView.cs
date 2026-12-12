@@ -19,6 +19,8 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     private readonly Dictionary<int, (string Text, Node2D Node)> shows = [];
     private readonly Dictionary<int, (string Sprite, Sprite2D Node)> objects = [];
     private readonly Dictionary<int, Sprite2D> floating = [];
+    private readonly HashSet<int> tufts = [];
+    private readonly Dictionary<string, int> wading = [];
     private readonly Dictionary<string, Sprite2D> buildings = [];
 
     // The things tall enough to hide anyone, each with how faint it always is for what it covers on the map.
@@ -88,6 +90,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     private readonly Node2D wild = new() { YSortEnabled = true, Name = "Wildlife" };
     private Sprite2D? idleHorse;
     private readonly List<PointLight2D> lamps = [];
+    private readonly List<(Sprite2D Node, Texture2D[] Frames)> flames = [];
     private readonly List<Sprite2D> windows = [];
     private readonly List<Node> roomNodes = [];
     private readonly List<Sprite2D> beams = [];
@@ -566,6 +569,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             }
         }
 
+        Rustle(state, map, playerId);
         Mist(map, delta);
         Frame(map, self);
         Shade(state, map, delta);
@@ -773,6 +777,8 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
 
         objects.Clear();
         floating.Clear();
+        tufts.Clear();
+        wading.Clear();
         tunes.Clear();
         revels.Clear();
 
@@ -811,6 +817,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         decorations.Clear();
         penPosts.Clear();
         lamps.Clear();
+        flames.Clear();
         windows.Clear();
         Unfurnish();
     }
@@ -948,6 +955,12 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
 
             string? name = SpriteOf(found, season);
 
+            // Tall grass turns with the year where the year turns, and lies as straw under snow.
+            if (name == "tall_grass")
+            {
+                name = map.Snowbound(season) ? "tall_grass_winter" : season switch { Season.Summer => "tall_grass_summer", Season.Fall => "tall_grass_fall", _ => name };
+            }
+
             // Snow lies on the low green things as it does on the trees.
             if (map.Snowbound(season))
             {
@@ -1009,6 +1022,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             objects[index].Node.QueueFree();
             objects.Remove(index);
             floating.Remove(index);
+            tufts.Remove(index);
         }
 
         foreach ((int index, (string name, Vector2 feet)) in wanted)
@@ -1038,6 +1052,16 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                     floating[index] = node;
                 }
 
+                if (parts[0].StartsWith("tall_grass", StringComparison.Ordinal))
+                {
+                    // Every other tuft is turned about, so that a meadow is not one tuft over and over.
+                    Cell at = map.CellAt(index);
+                    node.FlipH = ((at.X * 5) + (at.Y * 3)) % 2 == 1;
+                    // Nor do they stand in ruled rows.
+                    node.Position += new Vector2((((at.X * 7) + (at.Y * 13)) % 5) - 2, ((at.X * 11) + (at.Y * 5)) % 3 - 1);
+                    tufts.Add(index);
+                }
+
                 Lean(node, parts[0], index < 0);
                 ambience.Canopy(node, parts[0], season);
 
@@ -1064,6 +1088,11 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                     PointLight2D lamp = new() { Texture = glow, TextureScale = name == "item_star_shard" ? 0.35f : name == "tavern_table" ? 0.6f : name == "campfire" ? 1.3f : 1, Color = fire ? new Color(1, 0.72f, 0.4f) : warm ? new Color(1, 0.88f, 0.6f) : Colors.White, Position = new Vector2(0, -10), Energy = 0 };
                     node.AddChild(lamp);
                     lamps.Add(lamp);
+                }
+
+                if (name is "torch" or "campfire" or "fireplace" or "brazier")
+                {
+                    flames.Add((node, [art.Get(name), art.Get(name + "_1"), art.Get(name + "_2")]));
                 }
             }
         }
@@ -1202,6 +1231,10 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         {
             breeze.Add(node, height, 0.7f);
         }
+        else if (sprite.StartsWith("tall_grass", StringComparison.Ordinal))
+        {
+            breeze.Add(node, height, 1.4f);
+        }
         else if (sprite.StartsWith("reeds", StringComparison.Ordinal) || sprite.StartsWith("kelp", StringComparison.Ordinal) || sprite == "banana_plant")
         {
             breeze.Add(node, height, 1.1f);
@@ -1281,6 +1314,70 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         Sprite2D node = new() { Texture = art.Get(name), Centered = false, Position = feet - new Vector2(0, 3), Offset = new Vector2(-region.Size.X / 2, -region.Size.Y + 3) };
         sorted.AddChild(node);
         return node;
+    }
+
+    // A tuft of tall grass shakes as anyone, two legged or four, steps into it, and is heard by whoever it is that steps.
+    private void Rustle(GameState state, MapState map, string playerId)
+    {
+        if (tufts.Count == 0)
+        {
+            return;
+        }
+
+        foreach (PlayerState player in state.Players.Values)
+        {
+            if (player.Connected && player.Map == shownMap && Wade(map, "p:" + player.Id, player.X, player.Y) && player.Id == playerId)
+            {
+                Sounded?.Invoke("rustle");
+            }
+        }
+
+        foreach (VillagerState villager in state.Villagers.Values)
+        {
+            if (villager.Arrived && villager.Map == shownMap)
+            {
+                Wade(map, "v:" + villager.Id, villager.X, villager.Y);
+            }
+        }
+
+        foreach (AnimalState animal in state.Animals)
+        {
+            if (animal.Map == shownMap)
+            {
+                Wade(map, "a:" + animal.Id, animal.X, animal.Y);
+            }
+        }
+
+        foreach (PetState pet in state.Pets)
+        {
+            if (pet.Map == shownMap)
+            {
+                Wade(map, "c:" + pet.Id, pet.X, pet.Y);
+            }
+        }
+
+        foreach (EnemyState enemy in state.Enemies)
+        {
+            if (enemy.Map == shownMap)
+            {
+                Wade(map, "e:" + enemy.Id, enemy.X, enemy.Y);
+            }
+        }
+    }
+
+    private bool Wade(MapState map, string walker, float x, float y)
+    {
+        int index = map.Index(new Cell((int)MathF.Floor(x), (int)MathF.Floor(y)));
+        bool entered = !wading.TryGetValue(walker, out int before) || before != index;
+        wading[walker] = index;
+
+        if (!entered || !tufts.Contains(index))
+        {
+            return false;
+        }
+
+        Cell cell = map.CellAt(index);
+        return breeze.Shake(new Vector2((cell.X * 16) + 8, (cell.Y * 16) + 13));
     }
 
     // What floats rises and falls a pixel, no two of them quite together, inside its ring of water.
@@ -2713,6 +2810,14 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         {
             float flicker = 1 + (0.07f * MathF.Sin((clock * 11) + (index * 2.3f))) + (0.05f * MathF.Sin((clock * 17.3f) + (index * 5.1f)));
             lamps[index].Energy = Math.Clamp(dark * 1.8f, 0, 0.9f) * flicker;
+        }
+
+        // The fires themselves lick about at a few frames a second, neighbours out of step.
+        flames.RemoveAll(flame => !IsInstanceValid(flame.Node));
+
+        for (int index = 0; index < flames.Count; index++)
+        {
+            flames[index].Node.Texture = flames[index].Frames[((int)(clock * 7) + index) % 3];
         }
     }
 }

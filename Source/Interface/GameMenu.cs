@@ -625,7 +625,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     private int Fit(Texture2D picture)
     {
         int side = Math.Max(picture.GetWidth(), picture.GetHeight());
-        return side <= 10 ? side * 2 : side <= 24 ? side : side / ((side + 23) / 24);
+        return side <= 10 ? side * 2 : side <= 28 ? side : side / ((side + 23) / 24);
     }
 
     // A row that shows an item tells of it when pointed at.
