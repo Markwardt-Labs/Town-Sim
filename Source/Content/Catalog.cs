@@ -51,6 +51,9 @@ internal interface ICatalog
     /// <summary>Gets the birds that come to feeders, in the order they are listed.</summary>
     IReadOnlyList<BirdInfo> Birds { get; }
 
+    /// <summary>Gets the shapes to be made out in the sky, in the order they are listed.</summary>
+    IReadOnlyList<DaydreamInfo> Daydreams { get; }
+
     /// <summary>Gets what the shrine asks for.</summary>
     IReadOnlyList<OfferingInfo> Offerings { get; }
 
@@ -1523,6 +1526,8 @@ internal sealed class Catalog : ICatalog
             Goal("lanterns", "Lights on the Water", "Float 25 paper lanterns between you", "lanterns", 25, 800),
             Goal("fireworks", "The Sky Alight", "Light up the sky with a Lantern Night show", "firework_shows", 1, 1500),
             Goal("kites", "Fair Winds", "Fly a kite on 10 breezy days between you", "kites", 10, 1200),
+            Goal("clouds", "Head in the Clouds", "Make out every shape in the clouds", "cloud_shapes", 10, 800),
+            Goal("stars", "Star Chart", "Find every figure of stars, season by season", "constellations", 8, 1500),
             Goal("mastery", "Old Hand", "Raise a skill to level 10", "masteries", 1, 2000),
         ];
     }
@@ -1870,6 +1875,29 @@ internal sealed class Catalog : ICatalog
 
     /// <inheritdoc />
     public IReadOnlyList<CritterInfo> Critters { get; }
+
+    /// <inheritdoc />
+    public IReadOnlyList<DaydreamInfo> Daydreams { get; } =
+    [
+        new() { Id = "rabbit", Name = "Rabbit", Line = "That cloud is a rabbit, mid hop." },
+        new() { Id = "teapot", Name = "Teapot", Line = "A teapot sails by, pouring out nothing at all." },
+        new() { Id = "whale", Name = "Whale", Line = "A great white whale is swimming over the valley." },
+        new() { Id = "parsnip", Name = "Parsnip", Line = "Is that a parsnip? It is definitely a parsnip." },
+        new() { Id = "cat", Name = "Cat", Line = "A cloud cat curls its tail and takes its time." },
+        new() { Id = "ship", Name = "Ship", Line = "A ship with full sails is making for the mountains." },
+        new() { Id = "heart", Name = "Heart", Line = "Two puffs have leaned together into a heart." },
+        new() { Id = "fish", Name = "Fish", Line = "The one that got away is up there, looking smug." },
+        new() { Id = "mushroom", Name = "Mushroom", Line = "A fat little mushroom has sprouted in the blue." },
+        new() { Id = "duck", Name = "Duck", Line = "A duck paddles past without so much as a quack." },
+        new() { Id = "watering_can", Name = "The Watering Can", Season = Season.Spring, Line = "There is the Watering Can, tipped over the spring fields." },
+        new() { Id = "great_hen", Name = "The Great Hen", Season = Season.Spring, Line = "The Great Hen is settling down for the night." },
+        new() { Id = "little_boat", Name = "The Little Boat", Season = Season.Summer, Line = "The Little Boat rides high on a warm evening." },
+        new() { Id = "anglers_hook", Name = "The Angler's Hook", Season = Season.Summer, Line = "The Angler's Hook hangs low, waiting for a bite." },
+        new() { Id = "lantern", Name = "The Lantern", Season = Season.Fall, Line = "The Lantern is lit again, as it is every fall." },
+        new() { Id = "sleeping_fox", Name = "The Sleeping Fox", Season = Season.Fall, Line = "The Sleeping Fox lies curled above the orchard." },
+        new() { Id = "long_bow", Name = "The Long Bow", Season = Season.Winter, Line = "The Long Bow stands sharp in the cold air." },
+        new() { Id = "winter_crown", Name = "The Winter Crown", Season = Season.Winter, Line = "The Winter Crown glitters right overhead." },
+    ];
 
     /// <inheritdoc />
     public IReadOnlyList<BirdInfo> Birds { get; } =

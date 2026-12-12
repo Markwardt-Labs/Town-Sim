@@ -62,6 +62,8 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     private readonly Breeze breeze = new();
     private readonly Ambience ambience = new(art);
     private readonly Scatterings scatterings = new(art);
+    private readonly Puddles puddles = new(art);
+    private readonly Node2D water = new() { Name = "Water" };
     private readonly CanvasItemMaterial radiant = new() { BlendMode = CanvasItemMaterial.BlendModeEnum.Add, LightMode = CanvasItemMaterial.LightModeEnum.Unshaded };
     private readonly Random sparks = new();
     private readonly Dictionary<string, Color> fireworks = new()
@@ -120,6 +122,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         };
         cursor.Texture = art.Get("cursor");
         AddChild(ground);
+        AddChild(water);
         AddChild(shadows);
         AddChild(marks);
         AddChild(cursor);
@@ -165,6 +168,13 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         if (name.StartsWith("firework_", StringComparison.Ordinal))
         {
             Rocket(name["firework_".Length..], x, y, delay / 10f);
+            return;
+        }
+
+        if (name.StartsWith("daydream_", StringComparison.Ordinal))
+        {
+            // The thought stays long enough to be looked at, and keeps its own colors after dark.
+            sorted.AddChild(new Effect { Texture = art.Get(name), Position = new Vector2(x * 16, y * 16), Drift = new Vector2(0, -1), Sway = 1, Life = 5, Linger = 4, Material = unshaded, ZIndex = 12 });
             return;
         }
 
@@ -499,6 +509,11 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             Sounded?.Invoke("rustle");
         }
 
+        if (puddles.Step(water, sorted, state, map, view, delta) is { } splashed && view.HasPoint(splashed))
+        {
+            Sounded?.Invoke("splash");
+        }
+
         shadows.Step(view, shadows.Light(state.Phase, state.World.Weather, map), shadows.Slanting(state.Phase, map), delta);
 
         foreach (ActorSprite actor in actors.Values)
@@ -743,6 +758,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         breeze.Clear();
         ambience.Clear();
         scatterings.Clear();
+        puddles.Clear();
         shadows.Clear();
         idleHorse = null;
         decorations.Clear();

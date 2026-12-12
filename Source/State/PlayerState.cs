@@ -286,6 +286,12 @@ internal sealed class PlayerState
     /// <summary>Gets or sets the day bubbles last delighted somebody.</summary>
     public int Bubbled { get; set; }
 
+    /// <summary>Gets or sets the part of a day, counted from the first, in which the sky last showed them something.</summary>
+    public int Dreamt { get; set; }
+
+    /// <summary>Gets or sets the day a neighbor last looked up at the sky with them.</summary>
+    public int Gazed { get; set; }
+
     /// <summary>Gets or sets the skill perks chosen.</summary>
     public HashSet<string> Perks { get; set; } = [];
 

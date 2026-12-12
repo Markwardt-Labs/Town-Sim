@@ -117,9 +117,18 @@ internal sealed class CharacterArt(ICharacterPainter painter) : ICharacterArt
             Strip(appearance, "idle", out CharacterStrip idle);
             byte[] bust = new byte[16 * 16 * 4];
 
+            int stride = idle.Frames * 16 * 4;
+            int top = 0;
+
+            // A child stands lower in the frame, so the bust starts where the first frame's head does.
+            while (appearance.Child && top < (idle.Pixels.Length / stride) - 16 && Enumerable.Range(0, 16).All(x => idle.Pixels[(top * stride) + (x * 4) + 3] == 0))
+            {
+                top++;
+            }
+
             for (int row = 0; row < 16; row++)
             {
-                Array.Copy(idle.Pixels, row * idle.Frames * 16 * 4, bust, row * 16 * 4, 16 * 4);
+                Array.Copy(idle.Pixels, (top + row) * stride, bust, row * 16 * 4, 16 * 4);
             }
 
             Image image = Image.CreateFromData(16, 16, false, Image.Format.Rgba8, bust);

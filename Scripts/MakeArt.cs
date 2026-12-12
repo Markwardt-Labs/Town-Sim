@@ -24191,6 +24191,198 @@ static partial class Art
 
     // What the other seasons leave lying, each with what is left of it once somebody has walked through, and the
     // bits that fly from it.
+    // A thought rising from whoever is looking up: a round of sky with a cloud or a figure of stars in it, and two beads of thought below.
+    private static Canvas Daydream(bool night)
+    {
+        Canvas c = New(26, 24);
+        Rgba sky = night ? "222c5c" : "7cbcf0";
+        Rgba rim = night ? "f0e8d0" : "ffffff";
+        c.Ellipse(13, 10, 13, 10, rim).Ellipse(13, 10, 12, 9, sky);
+        c.Rect(7, 19, 3, 3, rim).Px(8, 20, sky).Rect(5, 22, 2, 2, rim);
+        return c;
+    }
+
+    private static void Cloud(string id, params string[] rows)
+    {
+        Dictionary<char, Rgba> paint = new() { ['W'] = "ffffff", ['S'] = "cfe0fa", ['D'] = "5a7ab0" };
+        Add("daydream_" + id, Daydream(false).Stamp(13 - (rows[0].Length / 2), 10 - (rows.Length / 2), paint, rows).Outline(0.6f));
+    }
+
+    private static void Stars(string id, (int X, int Y)[] stars, (int From, int To)[] lines)
+    {
+        Canvas c = Daydream(true);
+        c.Px(5, 6, "6c74a4").Px(20, 14, "6c74a4").Px(19, 4, "6c74a4").Px(6, 14, "6c74a4");
+
+        foreach ((int from, int to) in lines)
+        {
+            c.Line(stars[from].X, stars[from].Y, stars[to].X, stars[to].Y, "6874b4");
+        }
+
+        foreach ((int x, int y) in stars)
+        {
+            c.Px(x - 1, y, "c8b870").Px(x + 1, y, "c8b870").Px(x, y - 1, "c8b870").Px(x, y + 1, "c8b870").Px(x, y, "fff8d0");
+        }
+
+        Add("daydream_" + id, c.Outline(0.6f));
+    }
+
+    private static void Daydreams()
+    {
+        Cloud("rabbit",
+            "....WW.WW.......",
+            "....WS.WS.......",
+            "....WS.WS.......",
+            "...WWWWWW.......",
+            "...WDWWWWWWWW...",
+            "..WWWWWWWWWWWWW.",
+            "...SSWWWWWWWWWWW",
+            ".....WWWWWWWWWWW",
+            "....WWSSSSSWWSS.",
+            "....SS.....SS...");
+        Cloud("teapot",
+            "........WW......",
+            "......WWWWWW....",
+            "W....WWWWWWWW...",
+            "WW..WWWWWWWWWWW.",
+            ".WWWWWWWWWWWW.WW",
+            "..WWWWWWWWWWW.WW",
+            "...SWWWWWWWWWWW.",
+            "....SWWWWWWWSS..",
+            ".....SSSSSSS....");
+        Cloud("whale",
+            "..........W.W...",
+            "...........W....",
+            "....WWWWWW......",
+            "..WWWWWWWWWW..WW",
+            ".WWWWWWWWWWWWWW.",
+            "WWDWWWWWWWWWWW..",
+            "WWWWWWWWWWWWWS..",
+            ".SSSSSWWWWWSS...",
+            "...SSSSSSSS.....");
+        Cloud("parsnip",
+            "...W..W..W...",
+            "...WW.W.WW...",
+            "....WWWWW....",
+            "...WWWWWWW...",
+            "..WWWWWWWWW..",
+            "..SWWWWWWWS..",
+            "...SWWWWWS...",
+            "....WWWWW....",
+            "....SWWWS....",
+            ".....WWW.....",
+            "......S......");
+        Cloud("cat",
+            "..W.....W.......",
+            "..WW...WW.......",
+            "..WWWWWWW.....WW",
+            "..WDWWWDW......W",
+            "..WWWSWWW......W",
+            "...WWWWWWWWW..WW",
+            "....WWWWWWWWWWW.",
+            "....WWWWWWWWWW..",
+            "....SS.SS..SSS..");
+        Cloud("ship",
+            "......WW........",
+            "......WWWW......",
+            "......WWWWWW....",
+            "...W..WWWWWWW...",
+            "..WW..W.........",
+            ".WWW..W.........",
+            "WWWWWWWWWWWWWWWW",
+            ".SWWWWWWWWWWWWS.",
+            "..SSSSSSSSSSSS..");
+        Cloud("heart",
+            "..WWW...WWW..",
+            ".WWWWW.WWWWW.",
+            "WWWWWWWWWWWWW",
+            "WWWWWWWWWWWWW",
+            "SWWWWWWWWWWWS",
+            ".SWWWWWWWWWS.",
+            "...SWWWWWS...",
+            "....SWWWS....",
+            "......S......");
+        Cloud("fish",
+            ".....WWWW.......",
+            "...WWWWWWWW...W.",
+            "..WWWWWWWWWW.WW.",
+            ".WDWWWWSWWWWWWW.",
+            "WWWWWWSWWWWWWW..",
+            ".WWWWWWSWWWWWWW.",
+            "..SWWWWWWWWS.SW.",
+            "....SSSSSS....S.");
+        Cloud("mushroom",
+            "....WWWWWW....",
+            "..WWWWSSWWWW..",
+            ".WWSSWWWWWWWW.",
+            "WWWSSWWWWSSWWW",
+            "WWWWWWWWWSSWWW",
+            "SSSSWWWWWWSSSS",
+            "....WWWWWW....",
+            "....WDWWDW....",
+            "....SWWWWS....",
+            ".....SSSS.....");
+        Cloud("duck",
+            "..WWWW.........",
+            ".WWDWWW........",
+            "SSWWWWW........",
+            "...WWWW........",
+            "....WWWWWWWW.WW",
+            "...WWWWSSSWWWWW",
+            "...WWWWWSSSSWW.",
+            "....SWWWWWWWS..",
+            "......SSSSS....");
+
+        Stars("watering_can", [(6, 9), (9, 7), (9, 13), (16, 13), (16, 7), (20, 5)], [(0, 1), (1, 2), (2, 3), (3, 4), (4, 1), (4, 5)]);
+        Stars("great_hen", [(6, 7), (10, 6), (11, 11), (17, 11), (20, 6), (13, 15), (16, 15)], [(0, 1), (1, 2), (2, 3), (3, 4), (2, 5), (3, 6)]);
+        Stars("little_boat", [(5, 11), (9, 15), (17, 15), (21, 11), (13, 11), (13, 4), (18, 8)], [(0, 1), (1, 2), (2, 3), (3, 0), (4, 5), (5, 6), (6, 4)]);
+        Stars("anglers_hook", [(16, 3), (16, 7), (16, 12), (13, 15), (9, 14), (8, 10)], [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5)]);
+        Stars("lantern", [(13, 3), (9, 7), (17, 7), (9, 13), (17, 13), (13, 16)], [(0, 1), (0, 2), (1, 3), (2, 4), (3, 4), (3, 5), (4, 5)]);
+        Stars("sleeping_fox", [(5, 12), (8, 8), (10, 11), (15, 7), (20, 10), (18, 15), (11, 15)], [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (5, 6), (6, 0)]);
+        Stars("long_bow", [(9, 3), (15, 6), (17, 10), (15, 14), (9, 17), (5, 10), (21, 10)], [(0, 1), (1, 2), (2, 3), (3, 4), (0, 4), (5, 6)]);
+        Stars("winter_crown", [(6, 13), (6, 6), (10, 10), (13, 4), (16, 10), (20, 6), (20, 13)], [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (5, 6), (6, 0)]);
+
+        Canvas unseen = Daydream(false);
+        unseen.Stamp(10, 5, new() { ['W'] = "ffffff" }, ".WWWW.", "WW..WW", "....WW", "...WW.", "..WW..", "......", "..WW..");
+        Add("daydream_unseen", unseen.Outline(0.6f));
+    }
+
+    // Water lying shallow enough for the ground to show through, with the sky caught along its far side.
+    private static void Puddles()
+    {
+        (float X, float Y, float Wide, float Tall)[][] shapes = [[(8, 5, 7, 3), (11.5f, 6.5f, 4, 2.4f)], [(7, 5.5f, 6, 2.6f), (10, 4, 4.5f, 2.2f), (4, 6.5f, 3, 1.8f)], [(6, 5.5f, 4.5f, 2.2f), (13, 4, 2.4f, 1.5f)]];
+
+        for (int number = 0; number < shapes.Length; number++)
+        {
+            Canvas wet = New(16, 10);
+
+            foreach ((float x, float y, float wide, float tall) in shapes[number])
+            {
+                wet.Ellipse(x, y, wide, tall, "ffffff");
+            }
+
+            Canvas puddle = New(16, 10);
+
+            for (int y = 0; y < 10; y++)
+            {
+                for (int x = 0; x < 16; x++)
+                {
+                    if (!wet.Solid(x, y))
+                    {
+                        continue;
+                    }
+
+                    // The near bank shades the water and the far one shines.
+                    string shade = !wet.Solid(x, y - 1) ? "3c4a68" : !wet.Solid(x, y + 1) ? "c8e0f4" : "88acd0";
+                    puddle.Px(x, y, Rgba.Hex(shade, !wet.Solid(x, y - 1) ? 100 : !wet.Solid(x, y + 1) ? 130 : 105));
+                }
+            }
+
+            int glint = number == 2 ? 4 : 5;
+            puddle.Rect(glint, 4, 3, 1, Rgba.Hex("eef8ff", 190)).Px(glint + 4, 5, Rgba.Hex("eef8ff", 190));
+            Add("puddle_" + number, puddle);
+        }
+    }
+
     private static void Meadows()
     {
         Canvas clocks = New(16, 14);
@@ -24275,6 +24467,8 @@ static partial class Art
         Add("hammock_edge", Hammock(c => HammockCloth(c, true)));
         LeafHeaps();
         Meadows();
+        Daydreams();
+        Puddles();
         Drawn("hammock", c =>
         {
             c.Rect(1, 3, 2, 11, Wood.Mid).Rect(13, 3, 2, 11, Wood.Dark);

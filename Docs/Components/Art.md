@@ -30,6 +30,8 @@ A hammock is drawn in parts the same way (`hammock_posts`, with `hammock_bed` be
 
 What each season leaves to be walked through (`dandelions`, `meadow_tuft`, `leaf_pile`, `snow_drift`) is not in the game's state: `Scatterings` lays it each day on each machine, leaf heaps under broadleaf trees and the rest dotted over open ground, and when somebody moving steps on one swaps it for its `_scatter` picture with a burst of pieces to suit it.
 
+`Puddles` is the same kind of thing for wet days: it lays `puddle_0` to `puddle_2` on bare paths beneath everything that stands, rings them with `fx_ripple` while rain falls and splashes whoever steps in. A thought from a seat is a single `daydream_<id>` picture, bubble and all, raised over the sitter's head unshaded so that it keeps its colors after dark.
+
 A sitting farmer (`PlayerState.Seat`) is drawn on the seat's tile, raised by `ActorStatus.Lift` pixels and sorted just ahead of the chair. A chair whose arms or rockers pass in front of the sitter has a `<item>_front` sprite, which `WorldView.DrawSeats` lays over them while the seat is taken; a rocking chair and its sitter rock together.
 
 Blows, meals and sits send up numbers: `damage`, `harm` and `mend` effects whose value is the amount, drawn as a label that rises and falls back. The world comes up out of black when the screen moves to another map and, more slowly, at dawn (`GameScreen.Unveil`), under the hud and pages. `DayTally` counts the day from the shared running totals on each machine, so the board of yesterday (`Hud.Recap`) needs nothing in the save or on the wire.

@@ -122,6 +122,24 @@ internal sealed class PhaseScheduleTests(Node testScene) : TestClass(testScene)
         elapsed.ShouldBeLessThan(switched + 200);
     }
 
+    /// <summary>Once home with the players in the evening, a spouse stays there.</summary>
+    [Test]
+    public void AnEveningAtThePlayersHomeIsNotLeft()
+    {
+        VillagerState rowan = game.State.Villagers["rowan"];
+        game.State.Phase = DayPhase.Evening;
+        rowan.Schedule =
+        [
+            new() { Phase = DayPhase.Evening, Place = "plaza", Activity = "a" },
+            new() { Phase = DayPhase.Evening, Place = "player_home", Activity = "b" },
+        ];
+
+        Update(600);
+
+        rowan.Turn.ShouldBe(1);
+        rowan.Stop(DayPhase.Evening)!.Place.ShouldBe("player_home");
+    }
+
     /// <summary>With a single place nobody drifts anywhere.</summary>
     [Test]
     public void ASinglePlaceIsKept()

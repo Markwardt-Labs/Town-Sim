@@ -38,6 +38,9 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
     /// <summary>Gets or sets a value indicating whether a menu or a talk is over the screen, which puts away the goals in the corner and the hotbar.</summary>
     public bool Covered { get; set; }
 
+    /// <summary>Gets or sets a value indicating whether a menu page is open.</summary>
+    public bool Paged { get; set; }
+
     /// <summary>Gets a value indicating whether the board of goals is on screen.</summary>
     public bool GoalsShown => goalBoard.Visible;
 
@@ -174,7 +177,8 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         recap.Visible = recapSeconds > 0 && !Covered;
         recap.Modulate = Colors.White with { A = Math.Clamp(recapSeconds, 0, 1) };
         PlaceRecap();
-        messages.OffsetBottom = clock.Visible ? -59 : -46;
+        messages.OffsetBottom = clock.Visible ? -59 : chat.Visible ? -53 : -46;
+        gained.Visible = !chat.Visible;
 
         for (int index = toasts.Count - 1; index >= 0; index--)
         {
@@ -407,6 +411,7 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         goalsIndoors = state.Maps[self.Map].IsIndoors;
         // A menu has its own pack to show, and the hotbar would only peek out from under it.
         toolbar.Visible = !Covered;
+        corner.Visible = !Paged;
         goalBoard.Visible = goalsWanted && !Covered && !goalsIndoors && bannerSeconds <= 0;
     }
 

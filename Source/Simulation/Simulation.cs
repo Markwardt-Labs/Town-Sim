@@ -377,7 +377,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
                 Stow(actor, store);
                 context.Touch(context.State.Maps[actor.Map], command.Cell);
                 break;
-            case CommandKind.Supper:
+            case CommandKind.Supper when actor.Activity != PlayerActivity.Sleeping:
                 if (supper.Open(context, actor))
                 {
                     actions.Travel(context, actor, "tavern_room", null);
@@ -428,7 +428,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             case CommandKind.Decorate when actor.Map == "home":
                 Decorate(command.Text, command.Number);
                 break;
-            case CommandKind.Eat:
+            case CommandKind.Eat when actor.Activity != PlayerActivity.Sleeping:
                 actions.Eat(context, actor, command.Number);
                 break;
             case CommandKind.Craft:

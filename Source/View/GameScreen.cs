@@ -174,6 +174,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             ? held == "bow" && !menu.Pad ? world.MouseCell() : Ahead(self)
             : null);
         hud.Covered = menu.IsOpen || self.Conversation is not null;
+        hud.Paged = menu.IsOpen;
         hud.Raised = !menu.IsOpen && world.NearsBottom(self);
         // Whoever is asleep, knocked down or soaking is offered nothing, since nothing would answer; a line in the water can be drawn in.
         string offered = self.Activity == PlayerActivity.Casting ? "Space: Reel in" : nearby.Prompt;

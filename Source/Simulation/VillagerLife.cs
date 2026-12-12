@@ -60,7 +60,9 @@ internal sealed class VillagerLife(IPathfinder pathfinder, IActions actions) : I
 
             IReadOnlyList<ScheduleEntry> stops = villager.Stops(phase);
 
-            if (stops.Count > 0 && Follow(context, villager, stops[villager.Turn % stops.Count].Place, seconds, watched) && stops.Count > 1)
+            // Coming home to the players in the evening is the end of the day, with no drifting off again.
+            if (stops.Count > 0 && Follow(context, villager, stops[villager.Turn % stops.Count].Place, seconds, watched) && stops.Count > 1
+                && !(phase == DayPhase.Evening && stops[villager.Turn % stops.Count].Place == "player_home"))
             {
                 villager.Stay += seconds;
 

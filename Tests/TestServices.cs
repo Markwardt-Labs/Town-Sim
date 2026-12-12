@@ -25,7 +25,7 @@ internal sealed class TestServices
         Bottles = new Bottles();
         Lighthouse = new Lighthouse(Bottles);
         Bathhouse = new Bathhouse();
-        Seating = new Seating();
+        Seating = new Seating(new Daydreams(Social));
         Shoals = new Shoals(Skills);
         Fishing = new Fishing(Skills, Festivals, Pages, Bottles, Library, Shoals);
         Giants = new GiantCrops(Skills);

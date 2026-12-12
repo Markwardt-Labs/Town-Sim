@@ -23,7 +23,7 @@ internal interface ISeating
 }
 
 /// <inheritdoc />
-internal sealed class Seating : ISeating
+internal sealed class Seating(IDaydreams daydreams) : ISeating
 {
     private readonly int energy = 20;
     private readonly int health = 10;
@@ -66,10 +66,17 @@ internal sealed class Seating : ISeating
         }
 
         player.ActivitySeconds = MathF.Max(0, player.ActivitySeconds - seconds);
+
+        if (player.ActivitySeconds > 0)
+        {
+            return;
+        }
+
+        daydreams.Gaze(context, player, map);
         // One rest in each part of a day, and none is used up while there is nothing to mend.
         int part = (context.State.World.Day * 3) + (int)context.State.Phase + 1;
 
-        if (player.ActivitySeconds > 0 || player.Rested == part || (player.Energy >= player.MaxEnergy && player.Health >= player.MaxHealth))
+        if (player.Rested == part || (player.Energy >= player.MaxEnergy && player.Health >= player.MaxHealth))
         {
             return;
         }

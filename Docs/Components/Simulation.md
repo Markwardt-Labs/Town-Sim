@@ -228,7 +228,7 @@ The sewing circle's commission is `WorldFacts.Commission`, posted by `Orders` on
 
 ## Seats and trees
 
-`Seating` runs sitting as a player activity (`PlayerActivity.Sitting`), for the placed items `IsSeat` names. The farmer's position stays where they stood, so getting up never leaves them inside a solid chair; `PlayerState.Seat` says where they are drawn. The seat is checked on every update, so taking it up, or being carried away, ends the sit. A Move, Use or Interact command or a hit ends it too. `PlayerState.Rested` holds the part of a day in which the last rest was given.
+`Seating` runs sitting as a player activity (`PlayerActivity.Sitting`), for the placed items `IsSeat` names. The farmer's position stays where they stood, so getting up never leaves them inside a solid chair; `PlayerState.Seat` says where they are drawn. The seat is checked on every update, so taking it up, or being carried away, ends the sit. A Move, Use or Interact command or a hit ends it too. `PlayerState.Rested` holds the part of a day in which the last rest was given. Once settled, `Daydreams` shows the sitter something in the sky (`PlayerState.Dreamt` keeps it to once a part of a day); the shapes found are shared (`WorldFacts.Daydreams`), and whoever else sits close is given the same one in the same step, so that friends never see different skies.
 
 Interacting with a grown tree shakes it (`Actions.Shake`). The tree's `MapObject.Yield` holds the day it last gave something, or nothing, so a tree is worth one shake a day.
 

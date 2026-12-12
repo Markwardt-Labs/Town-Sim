@@ -98,7 +98,7 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
     public override void _Process(double delta)
     {
         // As tall as what is in it, up to what the screen has room for; wrapped text settles a frame late.
-        scroll.CustomMinimumSize = new Vector2(310, MathF.Min(talked.GetCombinedMinimumSize().Y, 150));
+        scroll.CustomMinimumSize = new Vector2(310, MathF.Min(talked.GetCombinedMinimumSize().Y, 172));
 
         if (thinking && Visible)
         {

@@ -411,7 +411,8 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         game.Arrive("hazel");
         menu.Open(MenuPage.Shop, "hazel");
         Refresh();
-        menu.Words().ShouldContain("Chicken  400g, gives egg (needs a coop)");
+        menu.Words().ShouldContain("Chicken, gives egg (needs a coop)");
+        menu.Words().ShouldContain("400");
         Buys().ShouldAllBe(button => button.Disabled);
 
         game.World.Projects.Add("coop");
@@ -423,15 +424,15 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
 
         Refresh();
         menu.Words().ShouldContain("(5/6 in the coop)");
-        Button chicken = Row("Chicken  ").All<Button>().Single();
+        Button chicken = Row("Chicken, ").All<Button>().Single();
         chicken.Disabled.ShouldBeFalse();
         chicken.EmitSignal(BaseButton.SignalName.Pressed);
         sent.ShouldContain(command => command.Kind == CommandKind.BuyAnimal && command.Text == "chicken");
 
         game.State.Animals.Add(new AnimalState { Id = 706, Kind = "duck", Name = "Duck" });
         Refresh();
-        Row("Chicken  ").All<Button>().Single().Disabled.ShouldBeTrue();
-        Row("Duck  ").All<Button>().Single().Disabled.ShouldBeTrue();
+        Row("Chicken, ").All<Button>().Single().Disabled.ShouldBeTrue();
+        Row("Duck, ").All<Button>().Single().Disabled.ShouldBeTrue();
     }
 
     /// <summary>The scholar's shop takes the pieces the collection lacks.</summary>
@@ -558,7 +559,7 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
     }
 
     private List<Button> Buys()
-        => [.. new[] { "Chicken  ", "Duck  ", "Cow  ", "Sheep  " }.SelectMany(name => Row(name).All<Button>())];
+        => [.. new[] { "Chicken, ", "Duck, ", "Cow, ", "Sheep, " }.SelectMany(name => Row(name).All<Button>())];
 
     private HBoxContainer Row(string start)
         => menu.All<HBoxContainer>().First(row => row.All<Label>().Any(label => label.Text.StartsWith(start, StringComparison.Ordinal)));
