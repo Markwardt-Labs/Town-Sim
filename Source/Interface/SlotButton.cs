@@ -53,7 +53,7 @@ internal sealed partial class SlotButton : Button
         icon.Texture = stack is null ? null : art.Get("item_" + stack.Item);
         gem.Texture = setting is null ? null : art.Get("item_" + setting.Gem);
         count.Text = stack is { Count: > 1 } ? stack.Count.ToString() : "";
-        TooltipText = stack is null ? "" : catalog.Items[stack.Item].Name + (setting is null ? "" : $" ({setting.Name})");
+        TooltipText = stack is null ? "" : catalog.Describe(stack.Item) + (setting is null ? "" : $"\nSet with {setting.Name}");
         ThemeTypeVariation = selected ? "SlotSelected" : "Slot";
         ZIndex = selected ? 1 : 0;
     }

@@ -226,7 +226,7 @@ internal sealed class ActorSpriteTests(Node testScene) : TestClass(testScene)
 
         Step(new ActorStatus { Activity = PlayerActivity.Swinging, Held = "hoe_2", Seconds = 0.5f }, Vector2.Zero, 0.01f);
         Sprite2D prop = tools.First(tool => tool.Visible);
-        prop.RegionRect.Size.ShouldBe(new Vector2(32, 40));
+        prop.RegionRect.Size.ShouldBe(new Vector2(48, 56));
         prop.Scale.ShouldBe(Vector2.One);
 
         Step(new ActorStatus { Activity = PlayerActivity.Swinging, Held = "snowball", Seconds = 0.5f }, Vector2.Zero, 0.01f);

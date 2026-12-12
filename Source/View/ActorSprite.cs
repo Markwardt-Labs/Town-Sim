@@ -308,7 +308,9 @@ internal sealed partial class ActorSprite : Node2D
         Direction view = lying ? Direction.Down : turned;
         FrameAnchors anchors = painted.Anchors[((int)view * painted.Frames) + frame];
         bool mounted = current == "ride";
-        float rise = mounted ? 9 : status.Lift;
+        // A diver floats a little clear of the sea bed, and a bather sits down into the pool.
+        float rise = mounted ? 9 : status.Lift + current switch { "swim" => 3, "soak" => -5, _ => 0 };
+        bool tucked = current == "sleep" && status.Tucked;
 
         body.Texture = strip;
         body.RegionRect = new Rect2(frame * 16, (int)view * 32, 16, 32);
@@ -317,9 +319,21 @@ internal sealed partial class ActorSprite : Node2D
         body.Offset = lying ? new Vector2(-8, -16) : new Vector2(-8, -31 - rise);
         body.Position = lying ? new Vector2(0, -8 - status.Lift) : Vector2.Zero;
         body.RotationDegrees = lying ? -90 : 0;
+
+        // In bed only the head and shoulders show, on the pillow, above the line of the blanket.
+        if (tucked)
+        {
+            int shown = anchors.HeadY + 12;
+            body.RegionRect = new Rect2(frame * 16, 0, 16, shown);
+            body.Offset = new Vector2(-8, -14 - shown);
+            body.Position = Vector2.Zero;
+            body.RotationDegrees = 0;
+        }
+
         body.Modulate = tint;
         horse.Visible = mounted;
-        ripple.Visible = current is "soak" or "swim";
+        ripple.Visible = current == "soak";
+        shadow.Visible = !tucked && current != "soak";
 
         if (mounted)
         {
@@ -330,7 +344,7 @@ internal sealed partial class ActorSprite : Node2D
         PlaceTool(held, anchors, rise, frame, view, painted);
         PlacePrize(status.Prize, anchors, rise, frame);
         PlaceHat(anchors, rise, turned);
-        PlaceLabels(painted, lying ? status.Lift - 11 : rise);
+        PlaceLabels(painted, tucked ? 0 : lying ? status.Lift - 11 : rise);
         Jolt();
     }
 
@@ -379,7 +393,9 @@ internal sealed partial class ActorSprite : Node2D
             tool.Texture = props;
             tool.RegionEnabled = true;
             tool.RegionRect = new Rect2(frame * painted.ToolWidth, (int)view * painted.ToolHeight, painted.ToolWidth, painted.ToolHeight);
-            tool.Offset = new Vector2(-16, -39 - rise);
+            // The cell is as much wider than the body on the right as on the left, and that much taller above it.
+            int margin = (painted.ToolWidth - 16) / 2;
+            tool.Offset = new Vector2(-8 - margin, -31 - margin - rise);
             tool.Position = Vector2.Zero;
             tool.Scale = Vector2.One;
             tool.RotationDegrees = 0;
@@ -435,7 +451,7 @@ internal sealed partial class ActorSprite : Node2D
         bubble.Size = new Vector2(96, 18);
         bubble.Position = new Vector2(-48, y - 3 - bubble.Size.Y);
         gesture.Position = new Vector2(0, y - 9);
-        ripple.Position = new Vector2(0, current == "swim" ? -6 : -3);
+        ripple.Position = new Vector2(0, -3);
     }
 
     private void Style(Label text, int size, Color color)

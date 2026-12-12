@@ -96,14 +96,9 @@ internal sealed class Figure
             PaintArms(canvas, s, side);
         }
 
-        if (pose.Mode is BodyMode.Soaking or BodyMode.Swimming)
+        if (pose.Mode == BodyMode.Soaking)
         {
             Submerge(canvas, s.TorsoTop + 4);
-
-            if (pose.Mode == BodyMode.Swimming && pose.Phase % 2 == 1)
-            {
-                Splash(canvas, s);
-            }
         }
 
         (_, (float hx, float hy)) = arms.Points(s, true);
@@ -120,7 +115,7 @@ internal sealed class Figure
         (float tx, float ty) = arms.Project(s.View, s.Pose.ToolDir, arms.Sign(s.View, true));
         Vec3 d = s.Pose.ToolDir;
         float full = MathF.Sqrt((d.F * d.F) + (d.U * d.U) + (s.View == Facing.Side ? 0f : d.S * d.S));
-        float reach = full < 0.01f ? 0.45f : MathF.Sqrt((tx * tx) + (ty * ty)) / full;
+        float reach = (s.View == Facing.Side ? null : s.Pose.Extend) ?? (full < 0.01f ? 0.45f : MathF.Sqrt((tx * tx) + (ty * ty)) / full);
         (float X, float Y) tip = tools.Paint(s, tool, (hx, hy), (tx, ty), reach, cell);
 
         if (!s.Pose.ToolBehind)
@@ -153,26 +148,6 @@ internal sealed class Figure
         }
 
         arms.Arm(s, true, false).Commit(canvas);
-    }
-
-    private void Splash(Pixmap canvas, Scene s)
-    {
-        Rgba foam = new(226, 246, 255);
-
-        foreach (bool right in new[] { true, false })
-        {
-            (_, (float hx, float hy)) = arms.Points(s, right);
-            int x = (int)MathF.Floor(hx);
-            int y = Math.Min(s.TorsoTop + 2, (int)MathF.Floor(hy));
-
-            foreach ((int dx, int dy) in new[] { (-1, 0), (2, 0), (0, -1) })
-            {
-                if (canvas.Get(x + dx, y + dy).IsClear)
-                {
-                    canvas.Set(x + dx, y + dy, foam);
-                }
-            }
-        }
     }
 
     private static void Submerge(Pixmap canvas, int waterRow)

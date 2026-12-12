@@ -479,6 +479,7 @@ static partial class Art
         Seats();
         Delicacies();
         GardenTable();
+        Tanks();
         Rim();
         Autotiles();
         Edges();
@@ -11428,7 +11429,7 @@ static partial class Art
 
     private static void Fishy(Canvas c, int x, int y, int facing, Rgba body, Rgba fin) => c.Rect(x, y, 3, 2, body).Px(x + 1, y - 1, fin).Px(x + 1 - (2 * facing), y, fin).Px(x + 1 - (2 * facing), y + 1, fin).Px(x + 1 + facing, y, "2b1a2c");
 
-    private static Canvas Aquarium()
+    private static Canvas Aquarium(bool stocked = true)
     {
         Canvas c = New(16, 24);
         Part(c, l => l.Box(1, 17, 14, 6, Wood));
@@ -11440,11 +11441,107 @@ static partial class Art
             l.Line(3, 14, 2, 9, "4c9c3e").Line(4, 14, 4, 11, "8ccc50").Line(12, 14, 13, 8, "4c9c3e").Line(11, 14, 11, 12, "8ccc50");
             l.Ellipse(8, 15, 2, 1.5f, "8e8c98");
         });
-        Fishy(c, 4, 8, 1, "f8943c", "ffd060");
-        Fishy(c, 9, 11, -1, "fdea80", "e2862c");
-        c.Px(10, 8, "ffffff").Px(11, 6, "d8f8ff").Px(2, 6, "ffffff").Line(2, 7, 2, 8, Rgba.Hex("ffffff", 140));
+        // The one the villagers keep has its fish painted in; a farmer's stands empty until they fill it.
+        if (stocked)
+        {
+            Fishy(c, 4, 8, 1, "f8943c", "ffd060");
+            Fishy(c, 9, 11, -1, "fdea80", "e2862c");
+            c.Px(10, 8, "ffffff").Px(11, 6, "d8f8ff");
+        }
+
+        c.Px(2, 6, "ffffff").Line(2, 7, 2, 8, Rgba.Hex("ffffff", 140));
         Part(c, l => l.Box(0, 2, 16, 3, Iron));
         return c;
+    }
+
+    // A glass case on a little stand, with moss and a twig for whoever is let into it.
+    private static Canvas Terrarium()
+    {
+        Canvas c = New(16, 24);
+        Part(c, l => l.Box(1, 18, 14, 5, Wood));
+        c.Rect(2, 20, 12, 1, Wood.Dark).Px(3, 22, Wood.Dark).Px(12, 22, Wood.Dark);
+        Part(c, l =>
+        {
+            l.Rect(1, 4, 14, 14, Rgba.Hex("c4ecdc", 150)).Rect(1, 4, 14, 2, Rgba.Hex("e8fcf4", 180));
+            l.Rect(1, 15, 14, 3, "7c5434").Rect(1, 14, 14, 2, "5ca844").Px(2, 13, "8ccc50").Px(3, 13, "5ca844").Px(12, 13, "8ccc50").Px(13, 13, "5ca844");
+            l.Px(4, 16, "a67a4e").Px(9, 17, "a67a4e").Px(12, 16, "d8ae74");
+            l.Line(3, 13, 7, 9, "8c6440").Line(7, 9, 10, 9, "8c6440").Px(8, 8, "8ccc50").Px(11, 8, "8ccc50").Px(5, 10, "68ac48");
+        });
+        c.Px(3, 6, "ffffff").Line(3, 7, 3, 9, Rgba.Hex("ffffff", 150)).Line(12, 5, 12, 6, Rgba.Hex("ffffff", 150));
+        Part(c, l => l.Box(0, 2, 16, 3, PaleWood));
+        c.Px(4, 3, Wood.Dark).Px(7, 3, Wood.Dark).Px(10, 3, Wood.Dark);
+        return c;
+    }
+
+    // Every fish again, small enough to swim about in a tank, in the colors of its own picture.
+    private static void Tanks()
+    {
+        Add("aquarium_tank", Aquarium(false));
+        Add("terrarium", Terrarium());
+        Drawn("terrarium", c =>
+        {
+            c.Rect(2, 3, 12, 10, Rgba.Hex("c4ecdc", 190)).Rect(2, 11, 12, 2, "7c5434").Rect(2, 10, 12, 1, "5ca844").Line(4, 9, 7, 6, "8c6440").Px(8, 5, "8ccc50").Rect(9, 7, 2, 2, "e05040").Px(9, 7, "2b1a2c");
+            c.Rect(1, 2, 14, 2, PaleWood.Mid).Rect(1, 2, 14, 1, PaleWood.Light).Rect(1, 13, 14, 2, Wood.Mid).Rect(1, 13, 14, 1, PaleWood.Mid);
+        });
+
+        // No outline: it would fill the whole of so small a picture. A dark back and a pale belly set each fish off from the water.
+        string[] plain = ["...ff...", "f.DDDD..", "fBBBBeBB", "f.LLLL.."];
+        string[] slim = ["f.......", ".fDDDDeD", "f.LLLL.."];
+        string[] round = ["...ff...", "f.DDDD..", "fBBBBeBB", "f.BBBBB.", "..LLLL.."];
+        string[] tentacled = ["..DDD..", ".BBBBB.", ".BeBeB.", "..BBB..", ".f.f.f."];
+
+        foreach (string fish in (string[])["sunfish", "carp", "trout", "salmon", "catfish", "bass", "eel", "icefish", "cave_fish", "legend_fish", "pike", "perch", "glowfish", "sardine", "mackerel", "tuna", "pufferfish", "octopus", "snapper", "char", "golden_trout", "sturgeon", "mudfish", "koi", "snakehead", "sand_darter", "oasis_perch", "dune_eel", "clownfish", "parrotfish", "marlin", "smelt", "burbot", "lake_trout", "blenny", "wrasse", "cod", "conger", "steam_loach", "copper_koi", "hollow_catfish", "ironjaw", "emperor_koi", "tidewarden"])
+        {
+            (Rgba body, Rgba fin) = Colors(Made($"item_{fish}"));
+            Dictionary<char, Rgba> paint = new() { ['B'] = body, ['D'] = body.Mix("2b1a3c", 0.4f), ['f'] = fin, ['L'] = body.Mix("ffffff", 0.45f), ['e'] = "1c1020" };
+            string[] shape = fish is "eel" or "dune_eel" or "conger" or "steam_loach" ? slim : fish is "sunfish" or "pufferfish" or "parrotfish" ? round : fish == "octopus" ? tentacled : plain;
+            Add($"tank_{fish}", New(shape[0].Length, shape.Length).Stamp(0, 0, paint, shape));
+        }
+
+        Terraria();
+    }
+
+    // Small enough to live under glass: two frames of each, side by side, in its own colors.
+    private static void Terraria()
+    {
+        string[][] winged = [["ff...ff", "fLf.fLf", ".ffBff.", "..fBf.."], [".......", ".ff.ff.", ".fLBLf.", "..fBf.."]];
+        string[][] beetle = [["..BBe", "BBLBB", "f.f.f"], ["..BBe", "BBLBB", ".f.f."]];
+        string[][] hopper = [["....Be", "fBBBB.", "f..f.f"], ["....Be", "fBBBB.", ".f..f."]];
+        string[][] darter = [["LL.LL..", "BBBBBee", "......."], [".......", "BBBBBee", "LL.LL.."]];
+        string[][] bee = [[".LL.", "BfBe", ".ff."], ["....", "BfBe", "LLff"]];
+
+        foreach ((string bug, string[][] frames, string body, string wing, string shine) in (ReadOnlySpan<(string, string[][], string, string, string)>)[
+            ("white_butterfly", winged, "4a4450", "f4f4f0", "c8d0e0"), ("monarch", winged, "3a2420", "f08c24", "ffd060"), ("apollo", winged, "4a4450", "fdf6e0", "e04838"),
+            ("blue_morpho", winged, "2a2440", "3c84f0", "90d0ff"), ("snow_moth", winged, "8890a8", "e8f4ff", "a8c4e8"), ("desert_moth", winged, "6c5030", "dcb474", "f4dca8"), ("atlas_moth", winged, "5c2c20", "b05434", "f0c890"),
+            ("ladybug", beetle, "d83830", "2b1a2c", "2b1a2c"), ("stag_beetle", beetle, "5c3420", "2b1a2c", "9c6840"), ("glow_beetle", beetle, "2c6450", "2b1a2c", "90ffd0"), ("scarab", beetle, "2c8c80", "2b1a2c", "f4c430"), ("water_strider", beetle, "586878", "2b1a2c", "8cb4d0"), ("firefly", beetle, "4c3c30", "2b1a2c", "fcf470"),
+            ("cricket", hopper, "7c5c34", "2b1a2c", "a88454"), ("grasshopper", hopper, "68ac40", "3c6c28", "a4d868"),
+            ("dragonfly", darter, "d85838", "2b1a2c", "d8f0ff"), ("damselfly", darter, "3ca8d0", "2b1a2c", "e8fcff"), ("bumblebee", bee, "f4c430", "2b1a2c", "e8f4ff")])
+        {
+            Dictionary<char, Rgba> paint = new() { ['B'] = Rgba.Hex(body), ['f'] = Rgba.Hex(wing), ['L'] = Rgba.Hex(shine), ['e'] = "1c1020" };
+            Canvas strip = New(frames[0][0].Length * 2, frames[0].Length);
+
+            for (int frame = 0; frame < 2; frame++)
+            {
+                strip.Stamp(frame * frames[0][0].Length, 0, paint, frames[frame]);
+            }
+
+            Add($"tank_{bug}", strip);
+        }
+    }
+
+    // The two colors a picture is mostly made of, leaving its outline aside.
+    private static (Rgba Body, Rgba Fin) Colors(Canvas picture)
+    {
+        List<Rgba> common = [.. Enumerable.Range(0, picture.W * picture.H)
+            .Select(at => picture.Get(at % picture.W, at / picture.W))
+            .Where(color => color.A == 255 && color.R + color.G + color.B > 200)
+            .GroupBy(color => color)
+            .OrderByDescending(group => group.Count())
+            .ThenBy(group => (group.Key.R << 16) | (group.Key.G << 8) | group.Key.B)
+            .Select(group => group.Key)];
+        Rgba body = common[0];
+        Rgba fin = common.FirstOrDefault(color => Math.Abs(color.R - body.R) + Math.Abs(color.G - body.G) + Math.Abs(color.B - body.B) > 90, body.Mix("3b2149", 0.35f));
+        return (body, fin);
     }
 
     private static Canvas Globe()
@@ -22408,9 +22505,10 @@ static partial class Art
 
                 break;
             case "puddle":
-                c.Ellipse(8, 9.5f, 5.6f + variant, 2.8f, Rgba.Hex("0c0818", 150)).Ellipse(8, 9.2f, 5f + variant, 2.3f, Rgba.Hex("1c2a52", 215));
-                c.Ellipse(7.2f, 8.9f, 3.4f + variant, 1.1f, Rgba.Hex("34558c", 190)).Px(3 - variant, 9, Rgba.Hex("0c0818", 150)).Px(13 + variant, 10, Rgba.Hex("1c2a52", 200)).Px(9, 7, Rgba.Hex("1c2a52", 200));
-                c.Px(5, 9, "dff4ff").Px(6, 9, "8cbce8").Px(10 + variant, 10, "ffffff").Px(9 + variant, 10, "8cbce8");
+                Rgba wet = Rgba.Hex("1c2a52", 130);
+                c.Ellipse(6, 8.6f, 3.6f + variant, 2.6f, wet).Ellipse(10.4f, 10.4f, 3.8f, 2.4f + variant, wet).Ellipse(5.4f, 11.6f, 1.8f, 1.2f, wet);
+                c.Px(13 + variant, 7, wet).Px(2 - variant, 12, wet);
+                c.Px(5, 8, "8cbce8").Px(6, 8, "5c80b0").Px(10 + variant, 11, "8cbce8");
                 break;
             default:
                 Rgba body = variant == 0 ? Rgba.Hex("8a62c4") : Rgba.Hex("3cb4d8");

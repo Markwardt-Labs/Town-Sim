@@ -10,6 +10,13 @@ internal interface ICombat
     /// <param name="cell">The tile.</param>
     void Spawn(ISimContext context, string kind, MapState map, Cell cell);
 
+    /// <summary>Tells whether a wall or a rock stands between a farmer and an enemy, so that no blow can pass.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="player">The farmer.</param>
+    /// <param name="enemy">The enemy, on the farmer's map.</param>
+    /// <returns>Whether something is in the way.</returns>
+    bool Shielded(ISimContext context, PlayerState player, EnemyState enemy);
+
     /// <summary>Adds several enemies on free tiles away from the players.</summary>
     /// <param name="context">The game.</param>
     /// <param name="kind">The kind.</param>
@@ -444,6 +451,10 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
             context.Toast(null, reachable ? $"{player.Name} is down! Reach them to help them up." : $"{player.Name} is down!");
         }
     }
+
+    /// <inheritdoc />
+    public bool Shielded(ISimContext context, PlayerState player, EnemyState enemy)
+        => Walled(context, player, enemy, MathF.Sqrt(((enemy.X - player.X) * (enemy.X - player.X)) + ((enemy.Y - player.Y) * (enemy.Y - player.Y))));
 
     // A blow does not go through a wall or a rock. Only the middle of its path is looked at, and the thirds of a long one,
     // so that a swing past the corner of a stone still lands.

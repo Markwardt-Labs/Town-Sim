@@ -1122,7 +1122,7 @@ internal sealed class MapGenerator : IMapGenerator
 
         if (tier >= 1)
         {
-            Fill(map, door - 2, height / 2, 5, 2, Ground.Rug);
+            Fill(map, door - 1 - tier, height / 2, 3 + (2 * tier), 1 + tier, Ground.Rug);
             Put(map, new Cell(door - 1, 2), ObjectKind.Scenery, "shelf");
             Put(map, new Cell(width - 3, height - 4), ObjectKind.Scenery, "table");
             Put(map, new Cell(width - 4, height - 4), ObjectKind.Scenery, "chair");
@@ -1154,6 +1154,18 @@ internal sealed class MapGenerator : IMapGenerator
         map.SetGround(new Cell(8, 11), Ground.Floor);
         map.Warps.Add(new Warp { From = new Cell(8, 11), Map = "settlement", To = outside });
         map.Places["spawn"] = new Cell(8, 10);
+
+        // Pots and casks stand along the boards round the beds, clear of every bed's near side from at least one tile.
+        foreach ((int x, string piece) in (ReadOnlySpan<(int, string)>)[(1, "potted_fern"), (2, "flower_pot"), (7, "flower_pot"), (8, "potted_fern"), (13, "barrel"), (14, "potted_fern")])
+        {
+            Put(map, new Cell(x, 2), ObjectKind.Scenery, piece);
+        }
+
+        foreach ((int x, int y, string piece) in (ReadOnlySpan<(int, int, string)>)[(1, 6, "flower_pot"), (14, 6, "flower_pot"), (1, 10, "barrel"), (14, 10, "potted_fern")])
+        {
+            Put(map, new Cell(x, y), ObjectKind.Scenery, piece);
+        }
+
         return map;
     }
 

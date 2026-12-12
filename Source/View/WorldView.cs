@@ -26,6 +26,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     // These are filled again every frame, and kept so that a frame makes no garbage of them.
     private readonly List<(Vector2 Feet, float Alpha)> behind = [];
     private readonly HashSet<string> present = [];
+    private readonly HashSet<Cell> beds = [];
     private readonly Dictionary<string, int> fishNow = [];
     private readonly Dictionary<string, (Appearance Look, string Key)> playerKeys = [];
     private readonly Dictionary<string, (string Key, VillagerInfo Info)> residents = [];
@@ -63,6 +64,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     private readonly Ambience ambience = new(art);
     private readonly Scatterings scatterings = new(art);
     private readonly Puddles puddles = new(art);
+    private readonly Dictionary<int, (string Kept, ulong Tank, List<Sprite2D> Living)> tanks = [];
     private readonly Node2D water = new() { Name = "Water" };
     private readonly CanvasItemMaterial radiant = new() { BlendMode = CanvasItemMaterial.BlendModeEnum.Add, LightMode = CanvasItemMaterial.LightModeEnum.Unshaded };
     private readonly Random sparks = new();
@@ -497,6 +499,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         DrawMarks(state);
         DrawCourse(self);
         DrawShows(map, self);
+        DrawTanks(map);
         DrawOrders(state, map, self);
         wildlife.Step(wild, state, map, delta);
         Vector2 seen = GetViewportRect().Size;
@@ -759,6 +762,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         ambience.Clear();
         scatterings.Clear();
         puddles.Clear();
+        tanks.Clear();
         shadows.Clear();
         idleHorse = null;
         decorations.Clear();
@@ -855,7 +859,15 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                     continue;
                 }
 
-                wanted[index] = (name, new Vector2((cell.X * 16) + 8, ((cell.Y + 1) * 16) + Sunk(map, cell, found, name)));
+                float middle = (cell.X * 16) + 8;
+
+                // A piece wider than its tile, such as a bench against a side wall, is pushed in so that none of it pokes through.
+                if (map.Id.IsRoom && art.Has(found.Item) && art.Region(found.Item).Size.X is > 16 and var wide)
+                {
+                    middle = Math.Clamp(middle, 16 + (wide / 2), ((map.Width - 1) * 16) - (wide / 2));
+                }
+
+                wanted[index] = (name, new Vector2(middle, ((cell.Y + 1) * 16) + Sunk(map, cell, found, name)));
             }
         }
 
@@ -1106,6 +1118,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             ObjectKind.FruitTree => found.Age < catalog.Fruits[found.Item].Days ? "fruit_sapling" : found.Fruit > 0 ? "tree_" + found.Item : found.Item == "tea" ? "bush_tea" : season switch { Season.Spring => "tree_fruit_spring", Season.Winter => "tree_fruit_winter", _ => "tree_fruit" },
             ObjectKind.Placed when found.Item.IsFlooring => null,
             ObjectKind.Placed when found.Item == "cauldron" && found.Making is not null => "cauldron_brewing",
+            ObjectKind.Placed when found.Item == "aquarium" => "aquarium_tank",
             _ => found.Item,
         };
 
@@ -1243,6 +1256,8 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             connected += player.Connected ? 1 : 0;
         }
 
+        beds.Clear();
+
         foreach (PlayerState player in state.Players.Values)
         {
             if (!player.Connected || player.Map != shownMap)
@@ -1279,6 +1294,15 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                 sat[state.Maps[shownMap].Index(on)] = (seat.Item, rock);
             }
 
+            // A sleeper is drawn in the bed they turned in at, each in one of their own while there are enough.
+            bool tucked = false;
+
+            if (player.Activity == PlayerActivity.Sleeping && BedBy(state.Maps[shownMap], player) is { } pillow)
+            {
+                stands = new Vector2((pillow.X * 16) + 8, ((pillow.Y + 1) * 16) - 2);
+                tucked = true;
+            }
+
             bool gesturing = gestures.TryGetValue(player.Id, out (string Icon, float Seconds) shown);
             bool dancing = gesturing && shown.Icon == "emote_dance" && Free(player);
             Direction facing = player.Facing;
@@ -1295,7 +1319,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             actor.Dress(Dyed(player.Outfit));
             actor.Gesture(gesturing ? art.Get(shown.Icon) : null);
             actor.Tint(player.Invulnerable > 0 && (int)(clock * 12) % 2 == 0 ? new Color(1.6f, 0.7f, 0.7f) : Colors.White);
-            ActorStatus posed = StatusOf(player, gesturing ? shown : null) with { Lift = lift, Reclining = reclining };
+            ActorStatus posed = StatusOf(player, gesturing ? shown : null) with { Lift = lift, Reclining = reclining, Tucked = tucked };
             actor.Animate(dancing ? posed with { Gesture = "cheer", Held = null } : posed, player.Invulnerable, delta);
         }
 
@@ -1361,6 +1385,23 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                 actors.Remove(gone);
             }
         }
+    }
+
+    private Cell? BedBy(MapState map, PlayerState player)
+    {
+        Cell at = new((int)MathF.Floor(player.X), (int)MathF.Floor(player.Y));
+
+        foreach ((int x, int y) in (ReadOnlySpan<(int, int)>)[(0, -1), (0, 0), (-1, 0), (1, 0), (0, 1), (-1, -1), (1, -1)])
+        {
+            Cell cell = new(at.X + x, at.Y + y);
+
+            if (map.ObjectAt(cell)?.Kind == ObjectKind.Bed && beds.Add(cell))
+            {
+                return cell;
+            }
+        }
+
+        return null;
     }
 
     private DinerState? Meal(GameState state, string villager)
@@ -1899,6 +1940,92 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         {
             crosses[gone].QueueFree();
             crosses.Remove(gone);
+        }
+    }
+
+    // What a farmer has let into a tank swims, flutters or crawls about in it. Each hangs from the tank's own picture,
+    // so it is drawn just over the glass and goes when the tank does.
+    private void DrawTanks(MapState map)
+    {
+        HashSet<int> seen = [];
+
+        foreach ((int index, MapObject found) in map.Objects)
+        {
+            if (found is not { Kind: ObjectKind.Placed, Item: "aquarium" or "terrarium", Contents: { } contents } || !objects.TryGetValue(index, out (string Sprite, Sprite2D Node) tank))
+            {
+                continue;
+            }
+
+            seen.Add(index);
+            string kept = string.Join(',', contents.Select(slot => slot?.Item));
+            bool water = found.Item == "aquarium";
+
+            if (!tanks.TryGetValue(index, out (string Kept, ulong Tank, List<Sprite2D> Living) shown) || shown.Kept != kept || shown.Tank != tank.Node.GetInstanceId())
+            {
+                Empty(index);
+                shown = (kept, tank.Node.GetInstanceId(), []);
+
+                foreach (ItemStack? slot in contents)
+                {
+                    if (slot is null)
+                    {
+                        continue;
+                    }
+
+                    // An insect's picture holds two frames side by side, and only one is shown at a time.
+                    Sprite2D living = water
+                        ? new Sprite2D { Texture = art.Get("tank_" + slot.Item) }
+                        : new Sprite2D { Texture = art.Sheet, RegionEnabled = true };
+                    living.SetMeta("kind", slot.Item);
+                    tank.Node.AddChild(living);
+                    shown.Living.Add(living);
+                }
+
+                tanks[index] = shown;
+            }
+
+            for (int number = 0; number < shown.Living.Count; number++)
+            {
+                Sprite2D living = shown.Living[number];
+                // Every one keeps its own pace, and no two tanks move together.
+                float time = (clock * (0.9f + (number * 0.23f))) + (number * 2.1f) + (index % 7);
+
+                if (water)
+                {
+                    living.Position = new Vector2(MathF.Round(MathF.Sin(time) * (2 + (number % 2))), -13.5f + (number * 3) + MathF.Round(MathF.Sin(time * 2.3f) * 0.6f));
+                    living.FlipH = MathF.Cos(time) < 0;
+                    continue;
+                }
+
+                string kind = living.GetMeta("kind").AsString();
+                Rect2 region = art.Region("tank_" + kind);
+                Vector2 frame = new(region.Size.X / 2, region.Size.Y);
+                bool crawls = kind is "ladybug" or "stag_beetle" or "glow_beetle" or "cricket" or "grasshopper" or "scarab" or "water_strider";
+                // Those on foot keep to the moss, and the rest flit about above it.
+                living.Position = crawls
+                    ? new Vector2(MathF.Round(MathF.Sin(time * 0.5f) * 3) + ((number - 1) * 2), -8.5f)
+                    : new Vector2(MathF.Round(MathF.Sin(time) * 3) + ((number - 1) * 2), -14 + (number * 2) + MathF.Round(MathF.Sin(time * 2.7f)));
+                living.FlipH = MathF.Cos(crawls ? time * 0.5f : time) < 0;
+                living.RegionRect = new Rect2(region.Position + new Vector2((int)(time * (crawls ? 3 : 8)) % 2 * frame.X, 0), frame);
+            }
+        }
+
+        foreach (int gone in tanks.Keys.Where(index => !seen.Contains(index)).ToList())
+        {
+            Empty(gone);
+        }
+    }
+
+    private void Empty(int index)
+    {
+        if (!tanks.Remove(index, out (string Kept, ulong Tank, List<Sprite2D> Living) shown))
+        {
+            return;
+        }
+
+        foreach (Sprite2D living in shown.Living.Where(living => IsInstanceValid(living)))
+        {
+            living.QueueFree();
         }
     }
 

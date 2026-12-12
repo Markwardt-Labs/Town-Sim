@@ -114,21 +114,37 @@ internal sealed class PropPainter(ArmPainter arms)
             return l;
         }
 
+        // Aimed at the viewer or away from them, the bow lies across the body, its limbs curving back toward the archer and the string drawn after them.
         bool back = s.View == Facing.Back;
-        int outward = back ? 1 : -1;
+        int toward = back ? 1 : -1;
+        int span = s.Rig.Child ? 5 : 7;
+        int middle = Math.Clamp(ix + (back ? -2 : 2), span, 15 - span);
+        int limb = Math.Min(30, iy + 1);
+        int nocked = limb + (toward * (2 + (int)MathF.Round(draw / 2f)));
 
-        for (int dy = -half; dy <= half; dy++)
+        for (int dx = -span; dx <= span; dx++)
         {
-            l.Set(ix + outward, iy + dy, Math.Abs(dy) == half ? rim : wood, Tone.Mid);
-            l.Set(ix + (outward * 2), iy + dy, rim, Tone.Mid);
+            int y = limb + (Math.Abs(dx) <= 2 ? 0 : toward * (Math.Abs(dx) < span - 1 ? 1 : 2));
+            l.Set(middle + dx, y, Math.Abs(dx) == span ? rim : wood, Tone.Mid);
+            l.Set(middle + dx, y - toward, rim, Tone.Mid);
         }
 
-        l.Column(ix, iy - half + 1, iy + half - 1, cord, Tone.Mid);
-        l.Column(ix + 1, iy - half + 1, iy + half - 1, shade, Tone.Mid);
+        Strand(l, middle - span, limb + (toward * 2), middle, nocked, cord, shade);
+        Strand(l, middle, nocked, middle + span - 1, limb + (toward * 2), cord, shade);
 
         if (s.Pose.Arrow)
         {
-            l.Set(ix, iy, back ? fletch : head, Tone.Mid);
+            int point = limb - (toward * 3);
+
+            for (int y = Math.Min(point, nocked); y <= Math.Max(point, nocked); y++)
+            {
+                l.Set(middle, y, shaft, Tone.Mid);
+            }
+
+            l.Set(middle, point, head, Tone.Mid);
+            l.Set(middle, nocked, fletch, Tone.Mid);
+            l.Set(middle - 1, nocked + toward, fletch, Tone.Mid);
+            l.Set(middle + 1, nocked + toward, fletch, Tone.Mid);
         }
 
         return l;

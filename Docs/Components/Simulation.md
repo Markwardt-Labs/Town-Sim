@@ -190,6 +190,8 @@ Each is a goal on one of the world's running totals. Every step checks them, so 
 
 ## Decorations
 
+A tank keeps its creatures as the object's `Contents`, so they are saved and sent with the map. They go in and out only through `Displays`, whose `Houses` answers which items may live there for the rule and the prompt alike, and chest commands pass a tank by.
+
 Which placed pieces take a dye is the catalog's `Dyeable` set (woven pieces, clay pots and urns). Clay comes from the hoe (`Actions.Dredge`) on mud and wet sand before tilling is considered.
 
 What a placed decoration does to movement and drawing comes from its item name alone (`IsFlooring`, `IsWalkThrough`), so that the map's blocking rule, placing rules and the ground layer cannot disagree about which pieces lie flat or let people through.

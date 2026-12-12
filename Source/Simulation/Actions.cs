@@ -415,6 +415,9 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             case ObjectKind.Placed when found.Item == "pedestal":
                 displays.Show(context, player, map, target, found);
                 break;
+            case ObjectKind.Placed when found.Item is "aquarium" or "terrarium":
+                displays.Keep(context, player, map, target, found);
+                break;
             case ObjectKind.Placed when found.Item == "signpost":
                 Open(context, player, SimEventKind.OpenSign, target);
                 break;
@@ -1572,7 +1575,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
 
         if (found.Contents is not null && found.Contents.Any(slot => slot is not null))
         {
-            context.Toast(player.Id, found.Item switch { "harvest_golem" => "Take what the golem has gathered first.", "farm_stand" => "Take your goods off the stand first.", _ => "Empty the chest first." });
+            context.Toast(player.Id, found.Item switch { "harvest_golem" => "Take what the golem has gathered first.", "farm_stand" => "Take your goods off the stand first.", "aquarium" => "Take the fish out first.", "terrarium" => "Let the insects out first.", _ => "Empty the chest first." });
             return;
         }
 

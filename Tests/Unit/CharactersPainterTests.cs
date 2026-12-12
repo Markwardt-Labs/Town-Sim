@@ -262,7 +262,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
                 for (int x = 0; x < strip.ToolWidth; x++)
                 {
                     int at = ((((2 * strip.ToolHeight) + y) * strip.Frames * strip.ToolWidth) + (frame * strip.ToolWidth) + x) * 4;
-                    beyond |= strip.Tools[at + 3] != 0 && (x < 8 || x >= 24 || y < 8);
+                    beyond |= strip.Tools[at + 3] != 0 && (x < 16 || x >= 32 || y < 16);
                 }
             }
         }

@@ -449,11 +449,15 @@ Digging disturbed ground or hauling up a sunken chest sometimes brings up a trea
 
 **Sort pack** on the pack page joins like stacks and orders everything below the hotbar, which stays as you left it. A chest, a golem's basket or a farm stand has **Add to stacks**, which puts in whatever you carry that it already holds some of, and a button to sort what is in it.
 
+Point at anything in a pack, chest, shop or recipe to read its name, when a seed grows or a fish bites, what eating it does and what it is worth.
+
 ## Crafting and upgrades
 
-Press R to craft. What you know is laid out as a grid (kitchen, machines, things to set down, then gear and supplies), faint where something is missing. Pick one to see what goes into it against what you carry, then **Make** it, or **x5** for up to five batches at once. Tools and hats are made one at a time, and a tool you already carry not at all. Bread, salad, other food and potions need a campfire or fireplace nearby (one stands beside your tent). Metal bars need a furnace nearby, and the bench, sprinkler, scarecrow, furnace, machines, great sprinkler, auto petter, rings and decorations (flower pot, flower bed, hay bale, garden gnome, lamp post, bird bath, signpost, starting post, display pedestal) need a workbench. Villagers teach further recipes. A lamp post lights up in the evening.
+Press R to craft. What you know is laid out as a grid (kitchen, machines, things to set down, then gear and supplies), faint where something is missing. Pick one to see what goes into it against what you carry, then **Make** it, or **x5** for up to five batches at once. Tools and hats are made one at a time, and a tool you already carry not at all. Bread, salad, other food and potions need a campfire or fireplace nearby (one stands beside your tent). Metal bars need a furnace nearby, and the bench, sprinkler, scarecrow, furnace, machines, great sprinkler, auto petter, rings and decorations (flower pot, flower bed, hay bale, garden gnome, lamp post, bird bath, signpost, starting post, display pedestal, terrarium) need a workbench. Villagers teach further recipes. A lamp post lights up in the evening.
 
 There are 12 pieces of furniture to buy from villagers and place indoors or out: armchair, dining table, bookshelf, floor lamp, red rug, potted fern, painting on an easel, grandfather clock, piano, aquarium, globe and banner. The floor lamp lights up in the evening and the rug can be walked over; anything solid needs a spot nobody is standing on. Nothing solid, trees included, can go right in front of a door or where a way from another area comes out. Trade runs bring home three rarer pieces: a silk rug, a brass lamp and a carved screen. Samira teaches how to hang a woven tapestry from alpaca cloth and wood at a workbench. Lark sells a music stand, a lute, a music box and a harp, and teaches a hand drum (15 wood, 2 boar hide) and a wind chime (1 copper bar, 3 shells), both made at a workbench. Seats to make: a log stool (8 wood, known from the start), a rocking chair (Rowan: 18 wood, 6 fiber) and a deck chair (Teasel: 2 bolts of linen, 6 wood), the last two at a workbench.
+
+The aquarium and the terrarium (10 wood, 10 fiber, 1 copper bar, made at a workbench) keep living things on show. Set one down, hold a fish (for the aquarium) or a netted insect (for the terrarium) and interact to let it in, up to three in each, where it swims or flits about for everyone to see. Interact with anything else in hand to take the last one back. A tank must be empty before it can be picked up.
 
 Nothing eats or spoils a planted crop, and an empty bed stays tilled. A scarecrow is a decoration to stand at the end of the rows. A crop outside its season simply rests where it stands, without growing, and carries on when its season returns (indoors every crop is in season).
 
@@ -475,7 +479,7 @@ Bram teaches rings, each a gem set in a metal bar. Wear one from the pack; only 
 
 Ione teaches the star ring, made from fallen stars. Cassius teaches the scarab ring (10 scarab shells, 1 gold bar) and the khopesh (1 king's seal, 2 gold bars, 3 spirit ash), both made at a workbench. Bram also teaches the fire opal ring (2 fire opals, 1 gold bar).
 
-Boots are made at a workbench, mostly from what monsters leave behind. Wear a pair from the pack beside a ring and a hat; what they turn aside adds to a topaz ring.
+Boots are made at a workbench, mostly from what monsters leave behind. Wear a pair from the pack beside a ring and a hat; they stack with a topaz ring, each taking its share of what is left of a blow.
 
 | Boots | Made from | Taught by | While worn |
 | --- | --- | --- | --- |

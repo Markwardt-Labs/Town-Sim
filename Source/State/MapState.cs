@@ -232,12 +232,25 @@ internal static class MapStateExtensions
         /// <returns>The furnishings, none for a map that is not a room.</returns>
         public IReadOnlyList<Furnishing> Furnishings()
         {
+            List<Furnishing> found = [];
+
+            // The greenhouse is glazed all along its back wall, with plants hung between the panes.
+            if (map.Id == "greenhouse")
+            {
+                for (int x = 1; x < map.Width - 1; x++)
+                {
+                    found.Add(new Furnishing { Cell = new Cell(x, 0), Sprite = x % 3 == 0 ? "decor_hangpot" : "decor_window" });
+                }
+
+                found.AddRange(map.Warps.Select(exit => new Furnishing { Cell = exit.From, Sprite = "decor_mat" }));
+                return found;
+            }
+
             if (!map.Id.IsRoom)
             {
                 return [];
             }
 
-            List<Furnishing> found = [];
             bool Bare(int x) => x > 0 && x < map.Width - 1 && map.GroundAt(new Cell(x, 0)) == Ground.Wall && map.GroundAt(new Cell(x, 1)) == Ground.Wall && map.ObjectAt(new Cell(x, 2)) is null;
 
             // A neighbor hangs something of their trade on the first clear stretch of wall between the windows.

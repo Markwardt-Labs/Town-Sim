@@ -45,6 +45,9 @@ internal sealed record Pose
     /// <summary>Gets the direction the held tool's business end points.</summary>
     public Vec3 ToolDir { get; init; } = new(1f, 1f);
 
+    /// <summary>Gets how much of the tool shows from the front or behind, from 0 to 1, or null for what the foreshortening of its direction leaves.</summary>
+    public float? Extend { get; init; }
+
     /// <summary>Gets a value indicating whether a held tool is shown.</summary>
     public bool ToolVisible { get; init; }
 

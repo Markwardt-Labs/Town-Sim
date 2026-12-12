@@ -39,6 +39,9 @@ internal readonly record struct ActorStatus
     /// <summary>Gets a value indicating whether the seat they took is one to lie in.</summary>
     public bool Reclining { get; init; }
 
+    /// <summary>Gets a value indicating whether they sleep in a bed, which shows no more of them than their head on its pillow.</summary>
+    public bool Tucked { get; init; }
+
     /// <summary>Gets a value indicating whether they are seated, as a diner at a table is.</summary>
     public bool Seated { get; init; }
 

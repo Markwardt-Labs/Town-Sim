@@ -10,6 +10,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     private readonly Dictionary<MenuPage, Button> tabButtons = [];
     private ScrollContainer scroll = null!;
     private VBoxContainer pinned = null!;
+    private readonly List<(Control First, Button Tab)> sections = [];
     private string villager = "";
     private Cell chest;
     private readonly List<string> pot = [];
@@ -159,6 +160,11 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
         string now = Signature(state, self, status);
 
+        if (Page == MenuPage.Journal)
+        {
+            MarkSection();
+        }
+
         if (now == shown)
         {
             // A change of device moves the focus on a page that is not drawn anew for it.
@@ -182,6 +188,8 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             scroll.RemoveChild(child);
             child.QueueFree();
         }
+
+        sections.Clear();
 
         foreach (Node child in pinned.GetChildren())
         {
@@ -437,7 +445,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             string room = built ? $"{kept}/{services.Ranch.Room} in the {animal.Home}" : $"needs a {animal.Home}";
             Rect2 strip = services.Art.Region("animal_" + animal.Id);
             AtlasTexture face = new() { Atlas = services.Art.Sheet, Region = new Rect2(strip.Position, new Vector2(strip.Size.X / 2, strip.Size.Y)) };
-            HBoxContainer row = Entry(page, face, $"{animal.Name}, gives {services.Catalog.Items[animal.Product].Name.ToLowerInvariant()} ({room})", 18);
+            HBoxContainer row = Entry(page, face, $"{animal.Name}, gives {services.Catalog.Items[animal.Product].Name.ToLowerInvariant()} ({room})", Fit(face));
             Cost(row, state, animal.Price);
             Button buy = services.Ui.Button("Buy", () => send(new PlayerCommand { Kind = CommandKind.BuyAnimal, Text = animal.Id }));
             buy.Disabled = !built || kept >= services.Ranch.Room || state.World.Money < animal.Price;
@@ -502,7 +510,28 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     }
 
     private HBoxContainer Entry(VBoxContainer page, string icon, string text)
-        => Entry(page, services.Art.Get(icon), text, 18);
+    {
+        Texture2D picture = services.Art.Get(icon);
+        return Hinted(Entry(page, picture, text, Fit(picture)), icon);
+    }
+
+    // Pixel art stays even only at a whole number of times its size, or a whole fraction of it.
+    private int Fit(Texture2D picture)
+    {
+        int side = Math.Max(picture.GetWidth(), picture.GetHeight());
+        return side <= 10 ? side * 2 : side <= 24 ? side : side / ((side + 23) / 24);
+    }
+
+    // A row that shows an item tells of it when pointed at.
+    private HBoxContainer Hinted(HBoxContainer row, string icon)
+    {
+        if (icon.StartsWith("item_", StringComparison.Ordinal) && services.Catalog.Items.ContainsKey(icon["item_".Length..]))
+        {
+            ((Control)row.GetParent()).TooltipText = services.Catalog.Describe(icon["item_".Length..]);
+        }
+
+        return row;
+    }
 
     private HBoxContainer Entry(VBoxContainer page, Texture2D icon, string text, int size)
     {
@@ -525,7 +554,8 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         page.AddChild(strip);
         HBoxContainer row = services.Ui.Row(5);
         strip.AddChild(row);
-        row.AddChild(services.Ui.Picture(services.Art.Get(icon), new Vector2(18, 18)));
+        Texture2D picture = services.Art.Get(icon);
+        row.AddChild(services.Ui.Picture(picture, Vector2.One * Fit(picture)));
         Label label = services.Ui.Text(text, 7);
         label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         label.SizeFlagsHorizontal = SizeFlags.ExpandFill;
@@ -534,7 +564,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         HBoxContainer cost = services.Ui.Price(price, affordable ? null : services.Ui.Bad);
         cost.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         row.AddChild(cost);
-        return row;
+        return Hinted(row, icon);
     }
 
     private string Costs(IReadOnlyDictionary<string, int> costs, int gold = 0)
@@ -834,6 +864,10 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     private void Journal(VBoxContainer page, GameState state, PlayerState self)
     {
         SimContext reading = new(state, services.Catalog, Random.Shared);
+        // The book is long, so the headings that matter most are a press away from anywhere in it.
+        HBoxContainer leaves = services.Ui.Row(2);
+        pinned.AddChild(leaves);
+        Section(leaves, page, "Goals");
         Note(page, "Goals", 8, services.Ui.Heading);
 
         IReadOnlyList<string> goals = services.Settlement.Goals(reading);
@@ -862,6 +896,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         Messages(page, state);
         Tavern(page, state, self);
         Ledger(page, state);
+        Section(leaves, page, "Records");
         LostBooks(page, state);
         FieldGuide(page, state);
         Birdwatching(page, state);
@@ -896,6 +931,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             }
         }
 
+        Section(leaves, page, "Awards");
         Note(page, $"Achievements {state.World.Achievements.Count}/{services.Catalog.Achievements.Count}", 8, services.Ui.Heading);
 
         foreach (AchievementInfo goal in services.Catalog.Achievements)
@@ -904,6 +940,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             Note(page, $"{(done ? "*" : "-")} {goal.Name}: {goal.Description} ({(done ? "done" : $"{Math.Min(state.World.Total(goal.Total), goal.Goal)}/{goal.Goal}, {goal.Reward}g")})", 7, done ? services.Ui.Good : null);
         }
 
+        Section(leaves, page, "Neighbors");
         Note(page, "Neighbors", 8, services.Ui.Heading);
 
         foreach (VillagerInfo info in services.Catalog.Villagers)
@@ -930,11 +967,38 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
         Note(page, "Friends hand over presents at 3, 6 and 9 hearts, the next time you talk.");
         Note(page, "Courtship: a bouquet at 8 hearts, then a lantern pendant at 10 hearts once you have a cabin.");
+        Section(leaves, page, "Chronicle");
         Note(page, "Chronicle", 8, services.Ui.Heading);
 
         foreach (string entry in Enumerable.Reverse(state.World.Journal).Take(12))
         {
             Note(page, entry);
+        }
+    }
+
+    // A tab turns to whatever is added to the page next, which an empty marker holds the place of.
+    private void Section(HBoxContainer leaves, VBoxContainer page, string name)
+    {
+        Control mark = new();
+        page.AddChild(mark);
+        Button? tab = null;
+        tab = services.Ui.Button(name, () => scroll.ScrollVertical = (int)sections.First(section => section.Tab == tab).First.Position.Y);
+        tab.ThemeTypeVariation = "Tab";
+        tab.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        tab.AddThemeFontSizeOverride("font_size", 6);
+        leaves.AddChild(tab);
+        sections.Add((mark, tab));
+    }
+
+    // The tab lit is that of the section filling most of the upper half of the page.
+    private void MarkSection()
+    {
+        float middle = scroll.ScrollVertical + (scroll.Size.Y / 2);
+        int reading = Math.Max(0, sections.FindLastIndex(section => section.First.Position.Y <= middle));
+
+        for (int index = 0; index < sections.Count; index++)
+        {
+            sections[index].Tab.ThemeTypeVariation = index == reading ? "TabSelected" : "Tab";
         }
     }
 
@@ -1138,7 +1202,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
         foreach (SkillKind skill in Enum.GetValues<SkillKind>())
         {
-            ladder.AddChild(services.Ui.Picture(services.Art.Get("item_" + Emblem(skill)), new Vector2(12, 12)));
+            ladder.AddChild(services.Ui.Picture(services.Art.Get("item_" + Emblem(skill)), new Vector2(16, 16)));
             ladder.AddChild(services.Ui.Text(skill.ToString(), 7));
             ladder.AddChild(Rungs(self.Level(skill), self.Toward(skill)));
             ladder.AddChild(services.Ui.Text($"{self.Level(skill)}", 7, services.Ui.Heading));
@@ -1996,7 +2060,8 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             page.AddChild(paper);
             HBoxContainer row = services.Ui.Row(6);
             paper.AddChild(row);
-            row.AddChild(services.Ui.Picture(services.Art.Get(letter.Gift is null ? "mailbox" : "item_" + letter.Gift), new Vector2(18, 18)));
+            Texture2D picture = services.Art.Get(letter.Gift is null ? "mailbox" : "item_" + letter.Gift);
+            row.AddChild(services.Ui.Picture(picture, Vector2.One * Fit(picture)));
             VBoxContainer body = services.Ui.Column(1);
             body.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             row.AddChild(body);

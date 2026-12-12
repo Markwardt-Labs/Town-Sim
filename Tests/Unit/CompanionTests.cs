@@ -194,6 +194,21 @@ internal sealed class CompanionTests(Node testScene) : TestClass(testScene)
         slime.Health.ShouldBeLessThan(100);
     }
 
+    /// <summary>A fighter reaches no further through a wall of rock than the farmer can.</summary>
+    [Test]
+    public void AGuardDoesNotStrikeThroughRock()
+    {
+        Join("sable");
+        game.Clear(game.Farm, field);
+        game.Stand(player, field);
+        game.Farm.Objects[game.Farm.Index(new Cell(field.X + 1, field.Y))] = new MapObject { Kind = ObjectKind.Rock, Item = "rock", Health = 2 };
+        EnemyState slime = new() { Id = 9001, Kind = "slime", Map = "settlement", X = player.X + 2, Y = player.Y, Health = 100, Dozing = 30 };
+        game.State.Enemies.Add(slime);
+        game.Run(0.5f);
+
+        slime.Health.ShouldBe(100);
+    }
+
     /// <summary>A tinker empties finished machines into the pack.</summary>
     [Test]
     public void ATinkerEmptiesMachines()

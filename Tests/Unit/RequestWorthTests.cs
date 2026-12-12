@@ -35,6 +35,15 @@ internal sealed class RequestWorthTests(Node testScene) : TestClass(testScene)
     public void WhatCannotBeBoughtPaysInFull()
         => Ask("wine_grape", 1).ShouldBe(Math.Max(60, game.Services.Catalog.Items["wine_grape"].Price * 2));
 
+    /// <summary>A catch from a crab pot pays in full, and not the price of the bait that drew it in.</summary>
+    [Test]
+    public void ACrabPotsCatchIsNotPricedAsItsBait()
+    {
+        game.Arrive("finn");
+
+        Ask("lobster", 2).ShouldBe(game.Services.Catalog.Items["lobster"].Price * 4);
+    }
+
     private float Shelf(string item)
         => game.Services.Catalog.Villagers.SelectMany(villager => villager.Stock).Where(offer => offer.Item == item).Min(offer => (float)offer.Price / offer.Count);
 

@@ -557,6 +557,7 @@ internal sealed class Catalog : ICatalog
         Add("grandfather_clock", "Grandfather Clock", ItemKind.Placeable, 180);
         Add("piano", "Piano", ItemKind.Placeable, 300);
         Add("aquarium", "Aquarium", ItemKind.Placeable, 120);
+        Add("terrarium", "Terrarium", ItemKind.Placeable, 60);
         Add("globe", "Globe", ItemKind.Placeable, 100);
         Add("banner", "Banner", ItemKind.Placeable, 30);
 
@@ -1140,6 +1141,7 @@ internal sealed class Catalog : ICatalog
             new() { Output = "garden_urn", NeedsWorkbench = true, Ingredients = Cost(("clay_pot", 3), ("stone", 4)), Teacher = "elowen" },
             new() { Output = "feathered_cap", NeedsWorkbench = true, Ingredients = Cost(("feather", 12), ("fiber", 10)) },
             new() { Output = "pedestal", NeedsWorkbench = true, Ingredients = Cost(("stone", 20), ("wood", 5)) },
+            new() { Output = "terrarium", NeedsWorkbench = true, Ingredients = Cost(("wood", 10), ("fiber", 10), ("copper_bar", 1)) },
             new() { Output = "race_post", NeedsWorkbench = true, Ingredients = Cost(("wood", 20), ("fiber", 10)) },
             new() { Output = "bird_bath", NeedsWorkbench = true, Ingredients = Cost(("stone", 25)), Teacher = "rowan" },
             new() { Output = "flower_bed", NeedsWorkbench = true, Ingredients = Cost(("fiber", 5), ("daffodil", 2)), Teacher = "marigold" },
@@ -3020,4 +3022,55 @@ internal sealed class Catalog : ICatalog
                 Presents = [new("onsen_egg", 6), new("mineral_salts", 8), new("bath_tub", 1)],
             },
         ];
+}
+
+/// <summary>What can be said of an item, put together from the content.</summary>
+internal static class CatalogExtensions
+{
+    extension(ICatalog catalog)
+    {
+        /// <summary>Describes an item for someone looking it over: its name, then what it is good for and what it is worth.</summary>
+        /// <param name="item">The item.</param>
+        /// <returns>The lines, the name first.</returns>
+        public string Describe(string item)
+        {
+            ItemInfo info = catalog.Items[item];
+            List<string> lines = [info.Name];
+            string Turns(IReadOnlyList<Season> seasons) => seasons.Count == 4 ? "all year" : "in " + string.Join(" and ", seasons.Select(season => season.ToString().ToLowerInvariant()));
+
+            if (info.Kind == ItemKind.Seed && item.EndsWith("_seeds", StringComparison.Ordinal) && catalog.Crops.TryGetValue(item[..^"_seeds".Length], out CropInfo? crop))
+            {
+                lines.Add($"Grows {Turns(crop.Seasons)}");
+                lines.Add($"Ready in {crop.Days} days{(crop.Regrow > 0 ? $", again every {crop.Regrow}" : "")}");
+            }
+
+            if (info.Kind == ItemKind.Sapling && catalog.Fruits.TryGetValue(item[..item.LastIndexOf('_')], out FruitInfo? fruit))
+            {
+                lines.Add($"Fruits {Turns(fruit.Seasons)}");
+                lines.Add($"Grown in {fruit.Days} days");
+            }
+
+            if (catalog.Fish.FirstOrDefault(fish => fish.Id == item) is { } caught && item != "old_boot")
+            {
+                lines.Add($"Bites {Turns(caught.Seasons)}");
+            }
+
+            if (info.Energy > 0 || info.Health > 0)
+            {
+                lines.Add(string.Join(", ", new[] { info.Energy > 0 ? $"+{info.Energy} energy" : "", info.Health > 0 ? $"+{info.Health} health" : "" }.Where(part => part.Length > 0)));
+            }
+
+            if (info.Buff != BuffKind.None)
+            {
+                lines.Add(info.Buff switch { BuffKind.Speed => "Quickens your step", BuffKind.Might => "Strengthens your blows", BuffKind.Angler => "Calms the fish", _ => "Sharpens your eye for ore" });
+            }
+
+            if (info.Price > 0 && !info.IsAward && info.Kind != ItemKind.Tool)
+            {
+                lines.Add($"Worth {info.Price:N0}g");
+            }
+
+            return string.Join('\n', lines);
+        }
+    }
 }

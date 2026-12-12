@@ -13,14 +13,14 @@ internal sealed class ToolPainter
 
     private readonly HashSet<string> families = ["hoe", "axe", "pickaxe", "sword", "rod", "rod_bare", "watering_can", "net", "spear", "war_hammer", "khopesh", "gladius", "obsidian_blade"];
 
-    /// <summary>Gets how many pixels the tool sheet's cell is larger than the body's cell on every side but the bottom, which is the room a tool has to reach past the figure.</summary>
-    public int Margin => 8;
+    /// <summary>Gets how many pixels the tool sheet's cell is larger than the body's cell on the left, right and top, which is the room a tool has to reach past the figure: a thrust spear reaches some 24 pixels from the middle.</summary>
+    public int Margin => 16;
 
     /// <summary>Gets the width of a cell of the tool sheet.</summary>
     public int CellWidth => 16 + (2 * Margin);
 
     /// <summary>Gets the height of a cell of the tool sheet.</summary>
-    public int CellHeight => 32 + Margin;
+    public int CellHeight => 32 + Margin + 8;
 
     /// <summary>Tells whether an item is painted as a prop when held.</summary>
     /// <param name="item">The item's identifier.</param>
@@ -106,8 +106,8 @@ internal sealed class ToolPainter
                 Sword(family, tier, wood, metal, w, m, At);
                 break;
             case "spear":
-                Shaft(-3f, 15f, w);
-                Plate(metal, m, (13f, 0f), (14.2f, 1.6f), (18f, 0f), (14.2f, -1.6f));
+                Shaft(-3f, 13f, w);
+                Plate(metal, m, (12f, 0f), (13.8f, 2.4f), (19f, 0f), (13.8f, -2.4f));
                 break;
             case "war_hammer":
                 Shaft(-2f, 12f, w);
@@ -261,7 +261,7 @@ internal sealed class ToolPainter
             for (int i = 1; i <= drops; i++)
             {
                 int x = (int)MathF.Floor(ox + (forward * 1.3f * i));
-                int y = (int)MathF.Floor(MathF.Min(CellHeight - 3f, oy + (0.3f * i * i)));
+                int y = (int)MathF.Floor(MathF.Min(s.Rig.FootY + Margin, oy + (0.3f * i * i)));
                 fine.Set(x, y, i % 2 == 0 ? deep : light);
 
                 if (i >= 3)

@@ -48,6 +48,9 @@ internal sealed record ScreenServices
     /// <summary>Gets the supper service, for its rank and whether it can open.</summary>
     public required ISupper Supper { get; init; }
 
+    /// <summary>Gets the rules of things set on show, for what a tank can house.</summary>
+    public required IDisplays Displays { get; init; }
+
     /// <summary>Gets the progression, for goals.</summary>
     public required ISettlement Settlement { get; init; }
 }

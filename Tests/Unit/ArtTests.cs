@@ -287,4 +287,16 @@ internal sealed class ArtTests(Node testScene) : TestClass(testScene)
 
     private void Have(IEnumerable<string> names)
         => names.Distinct().Where(name => !art.Has(name)).ShouldBeEmpty();
+
+    /// <summary>Every fish and insect has a small picture to live in a tank with.</summary>
+    [Test]
+    public async Task EveryCreatureHasATankPicture()
+    {
+        IArt art = (await TestScreens.Load()).Art;
+        ICatalog catalog = new Catalog();
+
+        catalog.Fish.Where(fish => fish.Id != "old_boot").Select(fish => fish.Id).Concat(catalog.Critters.Select(critter => critter.Id))
+            .Where(id => !art.Has("tank_" + id))
+            .ShouldBeEmpty();
+    }
 }

@@ -96,6 +96,9 @@ internal sealed partial class CharacterPreview(ScreenServices services) : Contro
         string current = data.Info.Name;
         bool lying = current is "down" or "sleep";
 
+        // A diver floats a little clear of their shadow, as in the game.
+        origin.Y -= current == "swim" ? 3 : 0;
+
         if (anchors.ToolBehind)
         {
             Held(anchors, origin, data);
@@ -108,10 +111,10 @@ internal sealed partial class CharacterPreview(ScreenServices services) : Contro
             Held(anchors, origin, data);
         }
 
-        if (current is "soak" or "swim" && services.Art.Has("soak_ripple"))
+        if (current == "soak" && services.Art.Has("soak_ripple"))
         {
             Texture2D ripple = services.Art.Get("soak_ripple");
-            DrawTexture(ripple, origin + new Vector2(8, current == "swim" ? 25 : 28) - (ripple.GetSize() / 2));
+            DrawTexture(ripple, origin + new Vector2(8, 28) - (ripple.GetSize() / 2));
         }
 
         if (Hat is { } hat && !lying && services.Art.Has("hat_" + hat))
@@ -149,7 +152,7 @@ internal sealed partial class CharacterPreview(ScreenServices services) : Contro
         // The same two ways the game draws a held item: a prop from the tool sheet, whose cell holds the body's cell in from its left and top edge, or the item's icon at half size.
         if (services.Characters.Tool(Look, Animation, item) is { } props)
         {
-            DrawTextureRectRegion(props, new Rect2(origin - new Vector2(8, 8), new Vector2(data.ToolWidth, data.ToolHeight)), new Rect2((Frame * data.ToolWidth), (int)Facing * data.ToolHeight, data.ToolWidth, data.ToolHeight));
+            DrawTextureRectRegion(props, new Rect2(origin - (Vector2.One * ((data.ToolWidth - 16) / 2)), new Vector2(data.ToolWidth, data.ToolHeight)), new Rect2((Frame * data.ToolWidth), (int)Facing * data.ToolHeight, data.ToolWidth, data.ToolHeight));
         }
         else if (services.Art.Has("item_" + item))
         {

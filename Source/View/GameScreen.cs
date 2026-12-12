@@ -706,6 +706,19 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         => item is "bouquet" or "lantern_pendant" || self.Relationships.GetValueOrDefault(villager) is not { } bond
             || (!bond.GiftedToday && (bond.GiftsThisWeek < 2 || services.Catalog.Villager(villager)!.BornOn(world)));
 
+    private string Tank(PlayerState self, MapObject tank)
+    {
+        string name = services.Catalog.Items[tank.Item].Name.ToLowerInvariant();
+        int kept = tank.Contents?.Count(slot => slot is not null) ?? 0;
+
+        if (self.Held is { } held && services.Displays.Houses(services.Catalog, tank.Item, held))
+        {
+            return kept < (tank.Contents?.Count ?? int.MaxValue) ? $"Add the {services.Catalog.Items[held].Name.ToLowerInvariant()}" : $"The {name} is full";
+        }
+
+        return tank.Contents?.LastOrDefault(slot => slot is not null) is { } last ? $"Take out the {services.Catalog.Items[last.Item].Name.ToLowerInvariant()}" : $"Look at the {name}";
+    }
+
     private string Machine(MapObject machine)
     {
         string name = services.Catalog.Items[machine.Item].Name.ToLowerInvariant();
@@ -767,6 +780,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             { Kind: ObjectKind.Placed, Item: "signpost" } => "Write on the sign",
             { Kind: ObjectKind.Placed } woven when services.Catalog.Dyeable.Contains(woven.Item) && !woven.Item.IsSeat => services.Catalog.Dyes.Any(dye => dye.Item == self.Held) ? $"Dye the {services.Catalog.Items[woven.Item].Name.ToLowerInvariant()}" : $"Look at the {services.Catalog.Items[woven.Item].Name.ToLowerInvariant()}",
             { Kind: ObjectKind.Placed } seat when seat.Item.IsSeat => seat.Item == "hammock" ? "Lie in the hammock" : "Sit down",
+            { Kind: ObjectKind.Placed, Item: "aquarium" or "terrarium" } tank => Tank(self, tank),
             { Kind: ObjectKind.Placed, Item: "pedestal", Text: { } shown } => $"Take the {services.Catalog.Items[shown].Name.ToLowerInvariant()}",
             { Kind: ObjectKind.Placed, Item: "pedestal" } => self.Held is { } held and not ("snowball" or "wet_sand") && services.Catalog.Items[held].Kind != ItemKind.Tool ? $"Show the {services.Catalog.Items[held].Name.ToLowerInvariant()}" : "",
             { Kind: ObjectKind.FruitTree, Fruit: > 0 } => "Pick fruit",

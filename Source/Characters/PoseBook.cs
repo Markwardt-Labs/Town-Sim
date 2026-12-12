@@ -167,11 +167,15 @@ internal sealed class PoseBook
     private Pose[] Thrust()
         =>
         [
-            Swing(-1f, 0f, V(-1.5f, -0.5f, 0.5f), V(1f, 0.1f), V(1.5f, -0.5f, -1f), footR: V(1.5f, 0f), footL: V(-2f, 0f)),
-            Swing(1f, 0f, V(2f, -0.5f, 0.5f), V(1f, 0.1f), V(3f, -0.5f, -1f), footR: V(2f, 0f), footL: V(-2f, 0f)),
-            Swing(2.5f, 0f, V(4.5f, -0.5f, 0.5f), V(1f, 0.1f), V(4.5f, -0.5f, -1f), footR: V(2.5f, 0f), footL: V(-2.5f, 0f)),
-            Swing(1f, 0f, V(2f, -0.5f, 0.5f), V(1f, 0.1f), V(3f, -0.5f, -1f), footR: V(1.5f, 0f), footL: V(-1.5f, 0f)),
+            Lunge(-1f, -1.5f, -0.5f, V(1.5f, -0.5f, -1f), 1.5f, -2f),
+            Lunge(1f, 2f, 2f, V(3f, -0.5f, -1f), 2f, -2f),
+            Lunge(2.5f, 4.5f, 8f, V(4.5f, -0.5f, -1f), 2.5f, -2.5f),
+            Lunge(1f, 2f, 2f, V(3f, -0.5f, -1f), 1.5f, -1.5f),
         ];
+
+    // In profile the hands drive straight ahead. Toward the viewer or away they have to travel further, and the spear shows long, or the thrust hardly reads.
+    private Pose Lunge(float lean, float profile, float facing, Vec3 other, float lead, float trail)
+        => Swing(lean, 0f, V(facing, -0.5f, 2f), V(1f, 0.1f), other, footR: V(lead, 0f), footL: V(trail, 0f)) with { ProfileR = V(profile, -0.5f, 0.5f), Extend = 0.95f };
 
     private Pose[] Hammer()
         =>
@@ -186,9 +190,9 @@ internal sealed class PoseBook
     private Pose[] Bow()
         =>
         [
-            Archer(1f, true, 0f, V(5f, 1.5f, 2.2f), V(4.5f, 1.5f, 0.5f)),
-            Archer(4f, true, 0.5f, V(5f, 1.5f, 2.2f), V(1.5f, 2f, 0.5f)),
-            Archer(0f, false, -0.5f, V(5f, 1.8f, 2.2f), V(0.5f, 2.5f, 2f)),
+            Archer(1f, true, 0f, V(5f, 0f, 2.2f), V(4.5f, 0f, 0.5f)),
+            Archer(4f, true, 0.5f, V(5f, 0f, 2.2f), V(1.5f, 0.5f, 0.5f)),
+            Archer(0f, false, -0.5f, V(5f, 0.3f, 2.2f), V(0.5f, 1f, 2f)),
             Archer(0f, false, 0f, V(3.5f, -0.5f, 1.5f), V(2f, -3f, 0.5f)),
         ];
 
@@ -327,7 +331,7 @@ internal sealed class PoseBook
     {
         Vec3[] stroke = [V(5.5f, 3.5f, 2.5f), V(4f, 1f, 3.5f), V(1f, -2f, 3f), V(2f, 4.5f, 1.5f)];
 
-        return [.. Enumerable.Range(0, 4).Select(i => new Pose { Mode = BodyMode.Swimming, Crouch = 4f + (i % 2), HandR = stroke[i], HandL = stroke[(i + 2) % 4], ArmOver = i % 3 == 0, Lean = 1f, HeadU = i % 2 == 0 ? 0f : -0.5f, Mouth = i == 1 ? MouthState.Open : MouthState.Closed, Phase = i })];
+        return [.. Enumerable.Range(0, 4).Select(i => new Pose { Mode = BodyMode.Swimming, Crouch = i % 2, FootR = V(i % 2 == 0 ? 2.5f : -1f, i % 2 == 0 ? 1f : 2.5f, 0.3f), FootL = V(i % 2 == 0 ? -2.5f : 1f, i % 2 == 0 ? 3f : 0.5f, 0.3f), HandR = stroke[i], HandL = stroke[(i + 2) % 4], ArmOver = i % 3 == 0, Lean = 1f, HeadU = i % 2 == 0 ? 0f : -0.5f, Mouth = i == 1 ? MouthState.Open : MouthState.Closed, Phase = i })];
     }
 
     private Pose[] Soak()

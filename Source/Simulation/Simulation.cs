@@ -1001,8 +1001,10 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
         }
     }
 
+    // A tank's creatures go in and out only by hand, where what may live there is checked.
     private List<ItemStack?>? ChestWithinReach(PlayerState actor, Cell cell)
-        => MathF.Abs(cell.X - actor.X) <= 3 && MathF.Abs(cell.Y - actor.Y) <= 3 ? context.State.Maps[actor.Map].ObjectAt(cell)?.Contents : null;
+        => MathF.Abs(cell.X - actor.X) <= 3 && MathF.Abs(cell.Y - actor.Y) <= 3
+            && context.State.Maps[actor.Map].ObjectAt(cell) is { Item: not ("aquarium" or "terrarium") } store ? store.Contents : null;
 
     // Only what the chest already holds some of goes in, so a stack always has somewhere to join.
     private void Stow(PlayerState actor, List<ItemStack?> contents)

@@ -179,7 +179,7 @@ internal sealed class Companions(IMovement movement, ICombat combat, IMachines m
         {
             case CompanionKnack.Guard:
                 EnemyState? foe = context.State.Enemies
-                    .Where(enemy => enemy.Map == leader.Map && MathF.Abs(enemy.X - leader.X) < 3.5f && MathF.Abs(enemy.Y - leader.Y) < 3.5f)
+                    .Where(enemy => enemy.Map == leader.Map && MathF.Abs(enemy.X - leader.X) < 3.5f && MathF.Abs(enemy.Y - leader.Y) < 3.5f && !combat.Shielded(context, leader, enemy))
                     .OrderBy(enemy => MathF.Abs(enemy.X - villager.X) + MathF.Abs(enemy.Y - villager.Y))
                     .FirstOrDefault();
 

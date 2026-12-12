@@ -1,6 +1,6 @@
 namespace Markwardt.TownSim;
 
-/// <summary>Signposts that are written on and pedestals that show things off.</summary>
+/// <summary>Signposts that are written on, pedestals that show things off and tanks that keep what was caught.</summary>
 internal interface IDisplays
 {
     /// <summary>Puts what is held on an empty pedestal, or takes back what stands on it.</summary>
@@ -10,6 +10,21 @@ internal interface IDisplays
     /// <param name="target">Where it stands.</param>
     /// <param name="pedestal">The pedestal.</param>
     void Show(ISimContext context, PlayerState player, MapState map, Cell target, MapObject pedestal);
+
+    /// <summary>Lets what is held into an aquarium or a terrarium with room for it, or takes out whatever was put in last.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="player">Who touched the tank.</param>
+    /// <param name="map">The map the tank stands on.</param>
+    /// <param name="target">Where it stands.</param>
+    /// <param name="tank">The tank.</param>
+    void Keep(ISimContext context, PlayerState player, MapState map, Cell target, MapObject tank);
+
+    /// <summary>Tells whether a tank can house an item: fish go in water and insects under glass.</summary>
+    /// <param name="catalog">The content.</param>
+    /// <param name="tank">The kind of tank.</param>
+    /// <param name="item">The item.</param>
+    /// <returns>Whether it can live there.</returns>
+    bool Houses(ICatalog catalog, string tank, string item);
 
     /// <summary>Writes on a signpost within reach, or wipes it clean with no words.</summary>
     /// <param name="context">The game.</param>
@@ -23,6 +38,7 @@ internal interface IDisplays
 internal sealed class Displays : IDisplays
 {
     private readonly int length = 60;
+    private readonly int room = 3;
 
     /// <inheritdoc />
     public void Show(ISimContext context, PlayerState player, MapState map, Cell target, MapObject pedestal)
@@ -62,6 +78,63 @@ internal sealed class Displays : IDisplays
         context.Touch(map, target);
         context.Sound("pickup", map.Id, target.X, target.Y);
     }
+
+    /// <inheritdoc />
+    public void Keep(ISimContext context, PlayerState player, MapState map, Cell target, MapObject tank)
+    {
+        tank.Contents ??= [.. Enumerable.Repeat<ItemStack?>(null, room)];
+        List<ItemStack?> kept = tank.Contents;
+
+        if (player.Held is { } held && Houses(context.Catalog, tank.Item, held))
+        {
+            int empty = kept.FindIndex(slot => slot is null);
+
+            if (empty < 0)
+            {
+                context.Toast(player.Id, "There is no room for another.");
+                return;
+            }
+
+            kept[empty] = new ItemStack { Item = held, Count = 1 };
+            ItemStack stack = player.Inventory[player.Selected]!;
+            stack.Count--;
+
+            if (stack.Count <= 0)
+            {
+                player.Inventory[player.Selected] = null;
+            }
+        }
+        else
+        {
+            int last = kept.FindLastIndex(slot => slot is not null);
+
+            if (last < 0)
+            {
+                context.Toast(player.Id, tank.Item == "aquarium" ? "Hold a fish to let it swim here." : "Hold an insect to let it live here.");
+                return;
+            }
+
+            if (!player.Inventory.Add(context.Catalog.Items[kept[last]!.Item], 1))
+            {
+                context.Toast(player.Id, "Your pack is full.");
+                return;
+            }
+
+            kept[last] = null;
+        }
+
+        context.Touch(map, target);
+        context.Sound(tank.Item == "aquarium" ? "splash" : "pickup", map.Id, target.X, target.Y);
+    }
+
+    /// <inheritdoc />
+    public bool Houses(ICatalog catalog, string tank, string item)
+        => tank switch
+        {
+            "aquarium" => item != "old_boot" && catalog.Fish.Any(fish => fish.Id == item),
+            "terrarium" => catalog.Critters.Any(critter => critter.Id == item),
+            _ => false,
+        };
 
     /// <inheritdoc />
     public void Write(ISimContext context, PlayerState player, Cell target, string words)

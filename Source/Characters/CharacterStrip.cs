@@ -19,10 +19,10 @@ internal sealed class CharacterStrip
     public (float X, float Y)[]? Tips { get; init; }
 
     /// <summary>Gets the width of a cell of the tool sheet.</summary>
-    public int ToolWidth { get; init; } = 32;
+    public int ToolWidth { get; init; } = 48;
 
     /// <summary>Gets the height of a cell of the tool sheet.</summary>
-    public int ToolHeight { get; init; } = 40;
+    public int ToolHeight { get; init; } = 56;
 
     /// <summary>Gets the anchors, indexed by direction times <see cref="Frames" /> plus the frame.</summary>
     public required FrameAnchors[] Anchors { get; init; }

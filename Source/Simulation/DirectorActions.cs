@@ -288,7 +288,8 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
             return made is { } crafted ? shelves.Append(crafted).Min() : shelves.Count > 0 ? shelves.Min() : null;
         }
 
-        foreach (MachineRecipe recipe in context.Catalog.Machines.Where(recipe => recipe.Output == item && recipe.Input is not null))
+        // What a crab pot brings up is caught rather than made of its bait.
+        foreach (MachineRecipe recipe in context.Catalog.Machines.Where(recipe => recipe.Output == item && recipe.Input is not null && recipe.Machine != "crab_pot"))
         {
             if (Cost(recipe.Input!) is { } each)
             {

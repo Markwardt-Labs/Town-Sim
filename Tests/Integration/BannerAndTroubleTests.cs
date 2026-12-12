@@ -188,6 +188,7 @@ internal sealed class BannerAndTroubleTests(Node testScene) : TestClass(testScen
             Merchant = screens.Merchant,
             Alchemy = screens.Alchemy,
             Hutch = screens.Hutch,
+            Displays = screens.Displays,
             Supper = screens.Supper,
             Shrine = screens.Shrine,
             Errands = screens.Errands,
