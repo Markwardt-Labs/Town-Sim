@@ -18,6 +18,9 @@ internal sealed class AnimalState
     /// <summary>Gets or sets the row it stands at.</summary>
     public float Y { get; set; }
 
+    /// <summary>Gets or sets where it is: out in the yard on the settlement, or inside its coop or barn.</summary>
+    public string Map { get; set; } = "settlement";
+
     /// <summary>Gets or sets whether it faces left.</summary>
     public bool FacingLeft { get; set; }
 

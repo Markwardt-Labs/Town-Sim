@@ -102,6 +102,26 @@ internal sealed partial class ActorSprite : Node2D
     /// <summary>Gets the name of the animation being played.</summary>
     public string Animation => current;
 
+    /// <summary>Gets where the name is written in the world, or an empty area when none is shown.</summary>
+    public Rect2 NameArea
+    {
+        get
+        {
+            if (named.Length == 0 || !Visible || !label.Visible)
+            {
+                return default;
+            }
+
+            float wide = label.LabelSettings.Font.GetStringSize(named, HorizontalAlignment.Left, -1, label.LabelSettings.FontSize).X;
+            return new Rect2(Position + label.Position + new Vector2((label.Size.X - wide) / 2, 1), new Vector2(wide, 8));
+        }
+    }
+
+    /// <summary>Writes the name higher up for this frame, clear of somebody else's.</summary>
+    /// <param name="by">How far, in pixels.</param>
+    public void RaiseName(float by)
+        => label.Position -= new Vector2(0, by);
+
     /// <summary>Gets where the business end of a painted tool is, from the feet, or null when none is shown.</summary>
     public Vector2? Tip { get; private set; }
 

@@ -121,6 +121,12 @@ internal interface IMapGenerator
     /// <returns>The map.</returns>
     MapState Greenhouse(Cell outside);
 
+    /// <summary>Lays out the inside of the coop or the barn, where the animals shelter.</summary>
+    /// <param name="id">"coop" or "barn".</param>
+    /// <param name="outside">Where its door leads.</param>
+    /// <returns>The map.</returns>
+    MapState Shelter(string id, Cell outside);
+
     /// <summary>Gets the footprint of a house, standing on its door tile.</summary>
     /// <param name="id">The building identifier.</param>
     /// <param name="sprite">The sprite without the tier.</param>
@@ -1172,6 +1178,33 @@ internal sealed class MapGenerator : IMapGenerator
         }
 
         foreach ((int x, int y, string piece) in (ReadOnlySpan<(int, int, string)>)[(1, 6, "flower_pot"), (14, 6, "flower_pot"), (1, 10, "barrel"), (14, 10, "potted_fern")])
+        {
+            Put(map, new Cell(x, y), ObjectKind.Scenery, piece);
+        }
+
+        return map;
+    }
+
+    /// <inheritdoc />
+    public MapState Shelter(string id, Cell outside)
+    {
+        bool coop = id == "coop";
+        int width = coop ? 12 : 16;
+        int height = coop ? 11 : 12;
+        MapState map = Blank(id, width, height, Ground.Void);
+        Fill(map, 1, 0, width - 2, 2, Ground.Wall);
+        Fill(map, 1, 2, width - 2, height - 3, Ground.Floor);
+        Cell door = new(width / 2, height - 1);
+        map.SetGround(door, Ground.Floor);
+        map.Warps.Add(new Warp { From = door, Map = "settlement", To = outside });
+        map.Places["spawn"] = new Cell(door.X, door.Y - 1);
+
+        // Fittings stand along the walls, so that the middle is left to the animals.
+        (int X, int Y, string Piece)[] fittings = coop
+            ? [(1, 2, "hay_rack"), (3, 2, "nest_box"), (4, 2, "nest_box"), (5, 2, "nest_box"), (8, 2, "water_trough"), (10, 2, "feed_sack"), (1, 9, "hay_bale"), (10, 9, "barrel"), (10, 8, "crate")]
+            : [(1, 2, "hay_rack"), (2, 2, "hay_rack"), (5, 2, "milk_churn"), (6, 2, "milk_churn"), (10, 2, "water_trough"), (13, 2, "hay_bale"), (14, 2, "hay_bale"), (1, 10, "feed_sack"), (2, 10, "barrel"), (14, 10, "hay_bale"), (14, 9, "crate")];
+
+        foreach ((int x, int y, string piece) in fittings)
         {
             Put(map, new Cell(x, y), ObjectKind.Scenery, piece);
         }

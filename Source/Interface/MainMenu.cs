@@ -5,6 +5,7 @@ internal sealed partial class MainMenu(ScreenServices services, IReadOnlyList<st
 {
     private AiProvider provider = settings.Ai.Provider;
     private LineEdit name = null!;
+    private Button founding = null!;
     private LineEdit address = null!;
     private LineEdit model = null!;
     private LineEdit server = null!;
@@ -62,7 +63,8 @@ internal sealed partial class MainMenu(ScreenServices services, IReadOnlyList<st
         hosting.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         columns.AddChild(hosting);
         hosting.AddChild(ui.Text("Play (and host)", 8, ui.Heading));
-        hosting.AddChild(ui.Button("New settlement", () => Hosting?.Invoke(null, Chosen())));
+        founding = ui.Button("New settlement", () => Hosting?.Invoke(null, Chosen()));
+        hosting.AddChild(founding);
 
         VBoxContainer list = ui.Column();
         list.SizeFlagsHorizontal = SizeFlags.ExpandFill;
@@ -166,6 +168,47 @@ internal sealed partial class MainMenu(ScreenServices services, IReadOnlyList<st
         {
             services.Ui.Navigate(this, false);
         }
+        else if (@event.IsArrow)
+        {
+            Walk(@event);
+        }
+    }
+
+    // The engine's text boxes hold on to the arrows, so the title screen walks them itself.
+    private void Walk(InputEvent input)
+    {
+        Side side = input.IsActionPressed("ui_up", true) ? Side.Top
+            : input.IsActionPressed("ui_down", true) ? Side.Bottom
+            : input.IsActionPressed("ui_left", true) ? Side.Left
+            : Side.Right;
+        Control? owner = GetViewport().GuiGetFocusOwner();
+
+        // Left and right are the caret's until it reaches the end of the line that way.
+        if (owner is LineEdit typed && ((side == Side.Left && typed.CaretColumn > 0) || (side == Side.Right && typed.CaretColumn < typed.Text.Length)))
+        {
+            return;
+        }
+
+        // The first arrow only shows where the focus is, on a new game, unless a text box already shows it.
+        bool shown = owner is LineEdit || services.Ui.Focused(this) >= 0;
+        services.Ui.Navigate(this, true);
+
+        if (!shown)
+        {
+            founding.GrabFocus();
+        }
+        else if (owner?.FindValidFocusNeighbor(side) is { } next)
+        {
+            next.GrabFocus();
+
+            if (next is LineEdit field)
+            {
+                field.Edit();
+                field.CaretColumn = field.Text.Length;
+            }
+        }
+
+        GetViewport().SetInputAsHandled();
     }
 
     private void Logo(VBoxContainer stack)

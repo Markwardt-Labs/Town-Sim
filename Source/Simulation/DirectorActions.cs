@@ -201,7 +201,7 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
         // A treasure map is cheap to buy back but leads to far more, so it only ever has to be found.
         bool allowed = gift is { Length: > 0 } && gift != "treasure_map" && context.Catalog.Items.TryGetValue(gift, out ItemInfo? info) && !info.IsAward && !Unbred(context, gift) && info.Kind != ItemKind.Tool && info.Price is > 0 and <= 160;
         context.State.World.LettersToday++;
-        context.State.World.Letters.Add(new Letter { Id = context.State.World.NextId++, From = Trim(from, 30), Text = Lines(text, 500), Gift = allowed ? gift : null, Day = context.State.World.Day });
+        context.State.World.Letters.Add(new Letter { Id = context.State.World.NextId++, From = Words(from, 30, "A neighbor"), Text = Lines(text, 500), Gift = allowed ? gift : null, Day = context.State.World.Day });
         context.Toast(null, "You have mail.");
         return gift is { Length: > 0 } && !allowed ? "Sent without the gift, which is too valuable or unknown." : "Sent.";
     }
@@ -245,7 +245,7 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
             Item = item,
             Count = wanted,
             Reward = Worth(context, info, wanted),
-            Text = Trim(text, 200),
+            Text = Words(text, 200, $"Could someone bring me these: {info.Name.ToLowerInvariant()} x{wanted}? I would be grateful."),
         });
         context.Toast(null, $"{context.Catalog.Villager(villager)!.Name} posted a request on the board.");
         return "Posted.";
@@ -338,7 +338,7 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
             Enemy = enemy,
             Count = wanted,
             Reward = Math.Max(100, info.Health * wanted * 2),
-            Text = Trim(text, 200),
+            Text = Words(text, 200, $"Too many {info.Plural.ToLowerInvariant()} about. Thin them out and I will pay."),
         });
         context.Toast(null, $"{context.Catalog.Villager(villager)!.Name} posted a bounty on the board.");
         return "Posted.";
@@ -504,7 +504,7 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
             player.Energy = Math.Min(player.MaxEnergy, player.Energy + 60);
         }
 
-        context.Announce($"{context.State.World.Festival}: {Trim(text, 140)}");
+        context.Announce($"{context.State.World.Festival}: {Words(text, 140, "Everyone is welcome this evening.")}");
         return $"Declared. Everyone gathers at the {place} in the evening.";
     }
 
@@ -572,6 +572,10 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
     private string Trim(string? text, int length)
         => string.Join(' ', (text ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)).Clip(length);
 
+    // What players read is never left blank, as a villager asked about a wordless notice would have nothing to say.
+    private string Words(string? text, int length, string otherwise)
+        => Trim(text, length) is { Length: > 0 } words ? words : otherwise;
+
     // A letter keeps its lines, though not the empty ones, which would only push its words out of sight.
     private string Lines(string text, int length)
         => string.Join('\n', text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)).Clip(length);
@@ -590,7 +594,12 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
         {
             Cell cell = new(context.Random.Next(2, map.Width - 2), context.Random.Next(2, map.Height - 2));
 
-            if (map.GroundAt(cell) is Ground.Grass or Ground.Alpine or Ground.Cave or Ground.Mud or Ground.Dune or Ground.Sandstone or Ground.Snow or Ground.Seabed or Ground.Ash or Ground.Heath or Ground.Shingle or Ground.Tuff && !map.BesidePool(cell) && map.ObjectAt(cell) is null && map.SoilAt(cell) is null && map.BuildingAt(cell) is null
+            Ground ground = map.GroundAt(cell);
+            // A beach is where things wash up on the coast and Gull Isle; elsewhere sand is a bank or a path, left clear.
+            bool open = ground is Ground.Grass or Ground.Alpine or Ground.Cave or Ground.Mud or Ground.Dune or Ground.Sandstone or Ground.Snow or Ground.Seabed or Ground.Ash or Ground.Heath or Ground.Shingle or Ground.Tuff
+                || (ground == Ground.Sand && map.Id is "coast" or "isle");
+
+            if (open && !map.BesidePool(cell) && map.ObjectAt(cell) is null && map.SoilAt(cell) is null && map.BuildingAt(cell) is null
                 && cell != summit && !context.State.IsWayThrough(map, cell)
                 // Nothing lands on a farmer, who would be set aside, even across the lava.
                 && !context.Active.Any(player => player.Map == map.Id && player.Stands(cell)))

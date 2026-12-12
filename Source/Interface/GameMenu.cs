@@ -2015,7 +2015,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     {
         PanelContainer cork = services.Ui.Corkboard();
         cork.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        cork.CustomMinimumSize = new Vector2(0, 150);
+        cork.CustomMinimumSize = new Vector2(0, 176);
         page.AddChild(cork);
         GridContainer notes = new() { Columns = 2 };
         notes.AddThemeConstantOverride("h_separation", 6);
@@ -2026,6 +2026,12 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
         if (state.World.Requests.Count == 0)
         {
+            // A lone note hangs in the middle of the board rather than in its corner.
+            if (notes.GetChildCount() == 0)
+            {
+                notes.SizeFlagsHorizontal = notes.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+            }
+
             notes.AddChild(services.Ui.Pinned(2, out VBoxContainer empty));
             empty.AddChild(Written(state.World.Order is null ? "Nothing pinned up today." : "No other requests today.", 8));
         }

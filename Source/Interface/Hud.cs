@@ -22,6 +22,10 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
     private Label hint = null!;
     private Label clock = null!;
     private Label banner = null!;
+    private Label named = null!;
+    private float namedSeconds;
+    private string namedItem = "";
+    private int selected = -1;
     private PanelContainer corner = null!;
     private PanelContainer toolbar = null!;
     private bool raised;
@@ -120,6 +124,8 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         messages.Alignment = BoxContainer.AlignmentMode.End;
         messages.MouseFilter = MouseFilterEnum.Ignore;
         Pin(messages, 0, 1, new Vector2(5, -150), new Vector2(260, 100));
+        // More than the box holds piles up into the screen, not down under the hotbar.
+        messages.GrowVertical = GrowDirection.Begin;
 
         gained = new BoxContainer { Vertical = true, Alignment = BoxContainer.AlignmentMode.End, MouseFilter = MouseFilterEnum.Ignore };
         gained.AddThemeConstantOverride("separation", 1);
@@ -151,6 +157,12 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         clock.HorizontalAlignment = HorizontalAlignment.Center;
         Pin(clock, 0.5f, 1, new Vector2(-120, -58), new Vector2(240, 12));
 
+        named = Outlined(ui.Text("", 7, ui.Light));
+        named.Name = "HeldName";
+        named.HorizontalAlignment = HorizontalAlignment.Center;
+        named.Visible = false;
+        Pin(named, 0.5f, 1, new Vector2(-120, -44), new Vector2(240, 12));
+
         chat = new LineEdit { Visible = false, PlaceholderText = "Say something to the others...", MaxLength = 120 };
         chat.TextSubmitted += text =>
         {
@@ -163,9 +175,10 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
     /// <inheritdoc />
     public override void _Process(double delta)
     {
-        bannerSeconds -= (float)delta;
+        // News waits for an open page to be shut, rather than peek out from behind it.
+        bannerSeconds -= Paged ? 0 : (float)delta;
         goalSeconds -= (float)delta;
-        banner.Visible = bannerSeconds > 0;
+        banner.Visible = bannerSeconds > 0 && !Paged;
 
         // The goals step aside for the banner, which lies along the top, clear of the player. A race's clock takes the
         // newest messages' line.
@@ -179,6 +192,7 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         PlaceRecap();
         messages.OffsetBottom = clock.Visible ? -59 : chat.Visible ? -53 : -46;
         gained.Visible = !chat.Visible;
+        PlaceName((float)delta);
 
         for (int index = toasts.Count - 1; index >= 0; index--)
         {
@@ -193,6 +207,8 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
                 toasts.RemoveAt(index);
             }
         }
+
+        TrimToasts();
 
         for (int index = pickups.Count - 1; index >= 0; index--)
         {
@@ -238,6 +254,82 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         {
             toasts[0].Label.QueueFree();
             toasts.RemoveAt(0);
+        }
+    }
+
+    // The held item's name sits in the first free line above the hotbar, or under it while it rides at the top.
+    private void PlaceName(float seconds)
+    {
+        namedSeconds = MathF.Max(0, namedSeconds - seconds);
+        named.Visible = namedSeconds > 0 && !Covered && !chat.Visible;
+
+        if (!named.Visible)
+        {
+            return;
+        }
+
+        named.Modulate = Colors.White with { A = Math.Clamp(namedSeconds * 2, 0, 1) };
+        float top = raised ? (banner.Visible ? banner.Position.Y + banner.Size.Y + 1 : toolbar.OffsetBottom + 2)
+            : clock.Visible ? -71
+            : hint.Text.Length > 0 ? -57
+            : -44;
+        named.AnchorTop = named.AnchorBottom = raised ? 0 : 1;
+        named.OffsetTop = top;
+        named.OffsetBottom = top + 12;
+        // Centred on the hotbar, which steps sideways for the goals.
+        float middle = toolbar.OffsetLeft + 102;
+        named.OffsetLeft = middle - 120;
+        named.OffsetRight = middle + 120;
+
+        if (!raised)
+        {
+            messages.OffsetBottom = MathF.Min(messages.OffsetBottom, top - 1);
+        }
+    }
+
+    // The oldest messages make way where the pile would reach the goals, the banner or a raised hotbar. A new one is
+    // only measured once its words have been wrapped.
+    private void TrimToasts()
+    {
+        if (toasts.Count < 2 || toasts[^1].Left > 5.9f)
+        {
+            return;
+        }
+
+        float top = 2;
+
+        foreach (Control above in (Control[])[goalBoard, banner, toolbar])
+        {
+            if (above.Visible && (above != toolbar || raised))
+            {
+                top = MathF.Max(top, above.Position.Y + above.Size.Y + 2);
+            }
+        }
+
+        while (toasts.Count > 1 && messages.GetCombinedMinimumSize().Y > Size.Y + messages.OffsetBottom - top)
+        {
+            messages.RemoveChild(toasts[0].Label);
+            toasts[0].Label.QueueFree();
+            toasts.RemoveAt(0);
+        }
+    }
+
+    // Shown for a moment when another slot is picked, as the slot's picture alone does not say what it is.
+    private void NameHeld(PlayerState self)
+    {
+        string item = self.Held ?? "";
+
+        if (self.Selected != selected)
+        {
+            // The first look only sets the baseline.
+            namedSeconds = selected >= 0 && item.Length > 0 ? 2 : 0;
+            selected = self.Selected;
+            namedItem = item;
+            named.Text = item.Length > 0 ? services.Catalog.Items[item].Name : "";
+        }
+        else if (item != namedItem)
+        {
+            namedSeconds = 0;
         }
     }
 
@@ -377,6 +469,7 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         sky.Texture = services.Art.Get(world.Weather switch { Weather.Rain => "ui_rain", Weather.Storm => "ui_storm", Weather.Snow => "ui_snow", _ => "ui_cloud" });
 
         Gain(self);
+        NameHeld(self);
 
         for (int index = 0; index < slots.Count; index++)
         {

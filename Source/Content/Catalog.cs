@@ -984,7 +984,7 @@ internal sealed class Catalog : ICatalog
 
         Slimes =
         [
-            new() { Id = "green", Name = "Meadow Slime", Product = "slime_gel", Count = 2, Days = 1, Wild = "slime", Underground = false, Hint = "Wild above ground: the forest, the river and, after dark, the farm." },
+            new() { Id = "green", Name = "Meadow Slime", Product = "slime_gel", Count = 2, Days = 1, Wild = "slime", Underground = false, Hint = "Wild above ground: the forest, the river and, while there is no warden, the farm of an evening." },
             new() { Id = "blue", Name = "Cave Slime", Product = "dew_jelly", Days = 2, Wild = "slime", Underground = true, Hint = "The slimes of the mine's upper floors are not quite what they seem." },
             new() { Id = "ember", Name = "Ember Slime", Product = "ember_jelly", Days = 2, Wild = "ember", Hint = "Glowing far down the mine, below the tenth floor." },
             new() { Id = "magma", Name = "Magma Slime", Product = "magma_jelly", Days = 3, Wild = "magma_slime", Hint = "At home on the slopes of the volcano." },

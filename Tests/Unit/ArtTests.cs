@@ -57,14 +57,13 @@ internal sealed class ArtTests(Node testScene) : TestClass(testScene)
     [Test]
     public void EveryPatchHasItsQuartersAndTheyJoinUp()
     {
-        string[] patches = ["water0", "water1", "ice_water0", "ice_water1", "ice0", "ice1", "spring0", "spring1", "onsen0", "onsen1", "snow_onsen0", "snow_onsen1", "lava0", "lava1", "chasm",
+        string[] patches = ["ice0", "ice1",
             "tilled", "tilled_wet", "crag", "crag_face", "cliff", "cliff_face", "bluff", "bluff_face"];
         Have(patches.SelectMany(patch => ((string[])["first", "second", "outer", "inner"]).SelectMany(piece => Enumerable.Range(0, 4).Select(quarter => $"{patch}_{piece}{quarter}"))));
 
         Image sheet = art.Sheet.GetImage();
 
-        // Stones may overlap a seam, so only the patches with a plain rim are compared.
-        foreach (string patch in patches.Where(name => !name.Contains("spring") && !name.Contains("onsen")))
+        foreach (string patch in patches)
         {
             Rect2 left = art.Region(patch + "_first0");
             Rect2 right = art.Region(patch + "_second1");

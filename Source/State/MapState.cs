@@ -35,7 +35,7 @@ internal sealed class MapState
 
     /// <summary>Gets a value indicating whether it is under a roof, a hill or the sea.</summary>
     [JsonIgnore]
-    public bool IsIndoors => Id is "home" or "greenhouse" or "reef" or "arena" or "tavern_room" or "seacave" || Id.StartsWith("house_", StringComparison.Ordinal) || Id.IsUnderground;
+    public bool IsIndoors => Id is "home" or "greenhouse" or "coop" or "barn" or "reef" or "arena" or "tavern_room" or "seacave" || Id.StartsWith("house_", StringComparison.Ordinal) || Id.IsUnderground;
 
     /// <summary>Gets whether a tile is on the map.</summary>
     /// <param name="cell">The tile.</param>
@@ -240,6 +240,29 @@ internal static class MapStateExtensions
                 for (int x = 1; x < map.Width - 1; x++)
                 {
                     found.Add(new Furnishing { Cell = new Cell(x, 0), Sprite = x % 3 == 0 ? "decor_hangpot" : "decor_window" });
+                }
+
+                found.AddRange(map.Warps.Select(exit => new Furnishing { Cell = exit.From, Sprite = "decor_mat" }));
+                return found;
+            }
+
+            // A shelter has a few small windows and straw trodden about its boards.
+            if (map.Id is "coop" or "barn")
+            {
+                for (int x = 2; x < map.Width - 1; x += 4)
+                {
+                    found.Add(new Furnishing { Cell = new Cell(x, 0), Sprite = "decor_window" });
+                }
+
+                for (int y = 3; y < map.Height - 1; y++)
+                {
+                    for (int x = 1; x < map.Width - 1; x++)
+                    {
+                        if (((x * 7) + (y * 11)) % 9 < 3 && map.ObjectAt(new Cell(x, y)) is null)
+                        {
+                            found.Add(new Furnishing { Cell = new Cell(x, y), Sprite = "decor_straw_" + ((x + y) % 2) });
+                        }
+                    }
                 }
 
                 found.AddRange(map.Warps.Select(exit => new Furnishing { Cell = exit.From, Sprite = "decor_mat" }));

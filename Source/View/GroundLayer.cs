@@ -24,12 +24,21 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
     // The tiles of the headland that lead into the sea cave, which are drawn as the cliff they are cut into, with the mouth over them.
     private readonly List<Cell> mouths = [];
 
+    // The tiles before a doorway that the road is carried on over, though the map has bare ground there.
+    private readonly List<Cell> steps = [];
+
     // The middles of the sea stacks off the headland, each a cross of cliff tiles which is drawn as sea with one tall rock in it.
     private readonly List<Cell> stacks = [];
 
     // The layer of every tile's ground, read once for a drawing since each is asked for by all the tiles round it, and empty at other times.
     private int[] ranked = [];
     private readonly List<Cell> glints = [];
+    private readonly IShoreline shoreline = new Shoreline();
+
+    // The painted water and banks of the tiles at a shore, one for each frame, kept until the ground or the season changes.
+    private readonly Dictionary<(int Index, int Frame), (Ground Liquid, ImageTexture Picture)?> shores = [];
+    private int shored;
+    private Image? pixels;
     private readonly Node2D shimmer = new();
     private float clock;
     private bool trapped;
@@ -55,11 +64,24 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
         map = shown;
         mouths.Clear();
         mouths.AddRange(shown.Id == "headland" ? shown.Warps.Where(warp => warp.Map == "seacave").Select(warp => warp.From) : []);
+        steps.Clear();
+        steps.AddRange(shown.Id == "dunes" ? shown.Buildings.Where(building => building.Id == "barrow").Select(building => new Cell(building.X + (building.Width / 2), building.Y + building.Height)) : []);
         stacks.Clear();
         stacks.AddRange(shown.Id == "headland" ? Enumerable.Range(0, shown.Width * shown.Height).Select(shown.CellAt).Where(cell => Stacked(shown, cell)) : []);
         seed = shown.Id.Aggregate(17, (sum, letter) => unchecked((sum * 31) + letter));
         season = time;
         signature = now;
+
+        HashCode ground = new();
+        ground.Add(shown.Id);
+        ground.Add(time);
+        ground.AddBytes(shown.Tiles);
+
+        if (ground.ToHashCode() is int fresh && fresh != shored)
+        {
+            shored = fresh;
+            shores.Clear();
+        }
 
         // A tiny change elsewhere on the map, such as a machine finishing, leaves what is drawn here exactly as it was.
         if (!same)
@@ -556,8 +578,13 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
                     Tile(tile, cell, ground == Ground.Grass && season != Season.Winter && map.Id is not ("dunes" or "isle") ? grass : Colors.White);
                 }
 
-                // Water, ice, lava and the deep have rounded banks, and so do walls, the tops of cliffs and rugs.
-                if (ground is Ground.Water or Ground.Ice or Ground.Spring or Ground.Onsen or Ground.Lava or Ground.Chasm or Ground.Rug || (Casts(ground) && (ground != Ground.Wall || map.Id == "arena")))
+                // Water, lava and the deep have curving banks of their own; ice, walls, the tops of cliffs and rugs have rounded ones.
+                if (Liquid(ground))
+                {
+                    Underlie(cell, grass);
+                    Lap(cell);
+                }
+                else if (ground is Ground.Ice or Ground.Rug || (Casts(ground) && (ground != Ground.Wall || map.Id == "arena")))
                 {
                     Banks(tile, cell, ground, grass);
                 }
@@ -578,6 +605,13 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
 
                 Overhang(cell, grass);
                 Round(cell, grass);
+
+                // A bank that curves reaches a little way onto the open ground beside it.
+                if (!Liquid(ground) && !Casts(ground) && ground is not (Ground.Void or Ground.Bridge or Ground.Ice or Ground.Rug))
+                {
+                    Lap(cell);
+                }
+
                 Shade(cell, ground);
                 Deck(cell, ground);
                 Causeway(cell, ground);
@@ -663,6 +697,11 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
             DrawTextureRectRegion(art.Sheet, new Rect2(foot - new Vector2(region.Size.X / 2, region.Size.Y), region.Size), region);
         }
 
+        if (map.Id == "arena")
+        {
+            DressPit();
+        }
+
         // The anchor lines are the way back up.
         foreach (Warp exit in map.Id == "reef" ? map.Warps : [])
         {
@@ -681,9 +720,37 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
         }
     }
 
-    // The ground a tile is drawn as, which is cliff where the sea cave's mouth is cut into it and water under a sea stack.
+    // The ring in the middle of the arena, the marks of old bouts in its sand and the banners on its far wall.
+    private void DressPit()
+    {
+        List<Cell> face = [.. Enumerable.Range(0, map!.Width).Select(x => new Cell(x, 2)).Where(cell => map.GroundAt(cell) == Ground.Wall)];
+
+        foreach (Cell cell in face.Where(cell => cell.X % 4 == 1 && cell.X > 2 && cell.X < map.Width - 3))
+        {
+            Tile("arena_banner", cell, Colors.White);
+        }
+
+        Rect2 ring = art.Region("arena_ring");
+        Vector2 middle = new(map.Width * 8, (map.Height - 1) * 8);
+        DrawTextureRectRegion(art.Sheet, new Rect2(middle - (ring.Size / 2), ring.Size), ring);
+
+        for (int index = 0; index < map.Width * map.Height; index++)
+        {
+            Cell cell = map.CellAt(index);
+            int roll = Scramble(cell.X, cell.Y);
+
+            // Mostly prints and grit, now and then a drag mark, and seldom a broken haft.
+            if (map.GroundAt(cell) == Ground.Sand && roll % 100 < 13)
+            {
+                int mark = (roll / 100) % 20;
+                Tile("arena_scuff" + (mark < 9 ? 0 : mark < 16 ? 2 : mark < 19 ? 1 : 3), cell, Colors.White);
+            }
+        }
+    }
+
+    // The ground a tile is drawn as, which is cliff where the sea cave's mouth is cut into it, water under a sea stack and road before the barrow's door.
     private Ground Seen(Cell cell)
-        => mouths.Contains(cell) ? Ground.Cliff : stacks.Exists(stack => Math.Abs(stack.X - cell.X) + Math.Abs(stack.Y - cell.Y) <= 1) ? Ground.Water : map!.GroundAt(cell);
+        => mouths.Contains(cell) ? Ground.Cliff : steps.Contains(cell) ? Ground.Path : stacks.Exists(stack => Math.Abs(stack.X - cell.X) + Math.Abs(stack.Y - cell.Y) <= 1) ? Ground.Water : map!.GroundAt(cell);
 
     // A stack is a cross of five cliff tiles with no cliff at its corners; the map's edge may cut one of its arms off.
     private bool Stacked(MapState shown, Cell cell)
@@ -745,6 +812,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
             // A floor of one's choosing goes down over the bare earth of the tent too.
             Ground.Dirt or Ground.Floor when floor.Length > 0 => Cut(floor, cell),
             Ground.Wall when wall.Length > 0 => wall,
+            Ground.Dirt when map.Id == "greenhouse" => "bed_soil" + (hash % 2),
             // The tent stands on trodden earth, and bare ground out of doors freezes pale in winter.
             Ground.Dirt => map.Id == "home" ? "earth_floor" : Snowy() ? "snow_dirt" : "dirt",
             Ground.Path => frozen || Snowy() ? "snow_path" : "path",
@@ -872,7 +940,160 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
         }
     }
 
-    // Draws the quarters of a tile of water, ice, lava, chasm, rug, wall or cliff that lie at its rim: the neighbour's ground first, then the tile's own surface cut to shape with its bank. A wall or cliff stays square where it drops into water or the deep, and ice where it gives way to water, whose bank runs along it.
+    private bool Liquid(Ground ground)
+        => ground is Ground.Water or Ground.Spring or Ground.Onsen or Ground.Lava or Ground.Chasm;
+
+    // A deck stands in the liquid, and the liquid carries on past the edge of the map.
+    private bool Wet(Cell cell, Ground liquid)
+        => !map!.Contains(cell) || Seen(cell) == liquid || Seen(cell) == Ground.Bridge;
+
+    // The ground past the bank of a tile of liquid, laid on each quarter of it that the curve of the bank may uncover.
+    private void Underlie(Cell cell, Color grass)
+    {
+        Ground liquid = Seen(cell);
+        int joined = Joined(cell, beside => Wet(beside, liquid));
+
+        for (int quarter = 0; quarter < quarters.Length; quarter++)
+        {
+            if (Piece(joined, quarter) is not { } piece || piece == "inner")
+            {
+                continue;
+            }
+
+            Past(Beneath(map!, cell, quarter, piece), cell, new Rect2(quarters[quarter], 8, 8), grass);
+
+            foreach (string lip in RimLips(cell, quarter, piece))
+            {
+                Rect2 region = art.Region(lip);
+                DrawTextureRectRegion(art.Sheet, new Rect2(new Vector2(cell.X * 16, cell.Y * 16) + quarters[quarter], 8, 8), new Rect2(region.Position + quarters[quarter], 8, 8), Tint(lip, cell, grass));
+            }
+        }
+    }
+
+    private void Lap(Cell cell)
+    {
+        (int, int) key = ((cell.Y * map!.Width) + cell.X, water);
+
+        if (!shores.TryGetValue(key, out (Ground Liquid, ImageTexture Picture)? shore))
+        {
+            shores[key] = shore = Painted(cell);
+        }
+
+        if (shore is { } painted)
+        {
+            DrawTexture(painted.Picture, new Vector2(cell.X * 16, cell.Y * 16));
+        }
+    }
+
+    // The liquid of a tile and its bank, clear where the tile is dry, or nothing when no bank comes near it.
+    private (Ground Liquid, ImageTexture Picture)? Painted(Cell cell)
+    {
+        Cell? source = null;
+
+        foreach ((int x, int y) in (ReadOnlySpan<(int, int)>)[(0, 0), (0, -1), (1, 0), (0, 1), (-1, 0), (-1, -1), (1, -1), (1, 1), (-1, 1)])
+        {
+            Cell near = new(cell.X + x, cell.Y + y);
+
+            if (map!.Contains(near) && Liquid(Seen(near)))
+            {
+                source = near;
+                break;
+            }
+        }
+
+        if (source is not { } from)
+        {
+            return null;
+        }
+
+        Ground liquid = Seen(from);
+        int wet = 0;
+
+        for (int bit = 0; bit < 9; bit++)
+        {
+            wet |= Wet(new Cell(cell.X + (bit % 3) - 1, cell.Y + (bit / 3) - 1), liquid) ? 1 << bit : 0;
+        }
+
+        // Open liquid needs no more than its tile.
+        if (wet == 511)
+        {
+            return null;
+        }
+
+        Span<float> depths = stackalloc float[256];
+        shoreline.Shape(wet, Drift(cell, liquid), depths);
+        pixels ??= art.Sheet.GetImage();
+        Vector2I region = (Vector2I)art.Region(TileAt(from)).Position;
+        ShoreKind kind = Banked(liquid);
+        using Image picture = Image.CreateEmpty(16, 16, false, Image.Format.Rgba8);
+        bool any = false;
+
+        for (int y = 0; y < 16; y++)
+        {
+            for (int x = 0; x < 16; x++)
+            {
+                float depth = depths[(y * 16) + x];
+
+                if (depth >= 0)
+                {
+                    picture.SetPixel(x, y, shoreline.Paint(kind, depth, new Vector2I((cell.X * 16) + x, (cell.Y * 16) + y), water, pixels.GetPixel(region.X + x, region.Y + y)));
+                    any = true;
+                }
+            }
+        }
+
+        return any ? (liquid, ImageTexture.CreateFromImage(picture)) : null;
+    }
+
+    private ShoreKind Banked(Ground liquid)
+        => liquid switch
+        {
+            Ground.Lava => ShoreKind.Lava,
+            Ground.Chasm => ShoreKind.Deep,
+            Ground.Spring => ShoreKind.Spring,
+            Ground.Onsen => season == Season.Winter ? ShoreKind.SnowBath : ShoreKind.Bath,
+            _ when map!.Id.IsMine => map.Id.FloorNumber > 10 ? ShoreKind.DeepRock : ShoreKind.Rock,
+            _ when map!.Id is "seacave" || map.Id.IsUnderground => ShoreKind.Rock,
+            _ when map!.Id == "frostpeak" || Snowy() => ShoreKind.Frozen,
+            _ => ShoreKind.Earth,
+        };
+
+    // Ripples everywhere and slow bays on open water, dying away beside paths and decks, whose edges stay true.
+    private Func<int, int, float> Drift(Cell cell, Ground liquid)
+    {
+        float topLeft = Freedom(cell.X, cell.Y);
+        float topRight = Freedom(cell.X + 1, cell.Y);
+        float bottomLeft = Freedom(cell.X, cell.Y + 1);
+        float bottomRight = Freedom(cell.X + 1, cell.Y + 1);
+        bool sea = map!.Id is "coast" or "headland" or "isle";
+        float bays = liquid != Ground.Water || map.IsIndoors || map.Id == "frostpeak" ? 0 : sea ? 20 : 11;
+
+        return (x, y) =>
+        {
+            float acrossTile = (x + 0.5f) / 16;
+            float downTile = (y + 0.5f) / 16;
+            float strength = float.Lerp(float.Lerp(topLeft, topRight, acrossTile), float.Lerp(bottomLeft, bottomRight, acrossTile), downTile);
+            float ripple = (Noise(4, cell.X + acrossTile, cell.Y + downTile, 0.45f) - 0.5f) * 2.4f;
+            float bay = (Noise(5, cell.X + acrossTile, cell.Y + downTile, 2.3f) - 0.5f) * bays;
+            return strength * Math.Clamp(ripple + bay, -6, 6.5f);
+        };
+    }
+
+    // Nothing wanders round a corner of a tile that a path or a deck touches.
+    private float Freedom(int x, int y)
+    {
+        foreach ((int dx, int dy) in (ReadOnlySpan<(int, int)>)[(-1, -1), (0, -1), (-1, 0), (0, 0)])
+        {
+            if (map!.GroundAt(new Cell(x + dx, y + dy)) is Ground.Path or Ground.Bridge)
+            {
+                return 0;
+            }
+        }
+
+        return 1;
+    }
+
+    // Draws the quarters of a tile of ice, rug, wall or cliff that lie at its rim: the neighbour's ground first, then the tile's own surface cut to shape with its bank. A wall or cliff stays square where it drops into water or the deep, and ice where it gives way to water, whose bank runs along it.
     private void Banks(string tile, Cell cell, Ground ground, Color grass)
     {
         bool cliff = Casts(ground);
@@ -880,15 +1101,6 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
         bool footed = tile.EndsWith("_face", StringComparison.Ordinal) && Surface(new Cell(cell.X, cell.Y + 1)) == "path";
         int joined = Joined(cell, beside => !map!.Contains(beside) || Seen(beside) == ground || (footed && beside.Y == cell.Y + 1 && Surface(beside) == "path")
             || (cliff ? Casts(Seen(beside)) || map.GroundAt(beside) is Ground.Void or Ground.Water or Ground.Spring or Ground.Onsen or Ground.Lava or Ground.Chasm : map.GroundAt(beside) == Ground.Bridge || (ground == Ground.Ice && map.GroundAt(beside) == Ground.Water)));
-        string look = ground switch
-        {
-            Ground.Water when map!.Id == "frostpeak" || Snowy() => "ice_" + tile,
-            Ground.Onsen when season == Season.Winter => "snow_" + tile,
-            // Calm and bubbling water of a spring share one rim.
-            Ground.Spring => "spring" + water,
-            _ => tile,
-        };
-
         for (int quarter = 0; quarter < quarters.Length; quarter++)
         {
             if (Piece(joined, quarter) is { } piece)
@@ -901,7 +1113,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
                     DrawTextureRectRegion(art.Sheet, new Rect2(new Vector2(cell.X * 16, cell.Y * 16) + quarters[quarter], 8, 8), new Rect2(region.Position + quarters[quarter], 8, 8), Tint(lip, cell, grass));
                 }
 
-                Quarter($"{look}_{piece}{quarter}", cell, quarter);
+                Quarter($"{tile}_{piece}{quarter}", cell, quarter);
             }
         }
     }
@@ -1047,7 +1259,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
     // Blades, weeds, wild flowers and pebbles hashed onto grass cells, and clods and pebbles onto bare earth, for the look of it, with dry stalks poking through the snow in winter. Nothing here depends on objects, so the ground need not be drawn again when one moves.
     private void Decorate(Cell cell, Ground ground, Color grass)
     {
-        if (ground == Ground.Sand && map!.Id is not "dunes" && map.SandLies(cell, season))
+        if (ground == Ground.Sand && map!.Id is not ("dunes" or "arena") && map.SandLies(cell, season))
         {
             int shore = Scramble(cell.X, cell.Y);
 

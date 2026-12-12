@@ -776,7 +776,7 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         Prompt(new Cell(14, 34), "E: Pick fruit", target);
 
         game.Farm.Buildings.Add(new BuildingState { Id = "coop", Sprite = "coop", X = 51, Y = 39, Width = 4, Height = 3 });
-        Prompt(new Cell(53, 42), "E: Hay store", new Cell(53, 41));
+        Prompt(new Cell(53, 42), "E: Enter", new Cell(53, 41));
     }
 
     /// <summary>On a festival evening the prompt offers a dance or a showing.</summary>

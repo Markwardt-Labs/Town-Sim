@@ -958,6 +958,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                 // A long counter is not one plank over and over: a tap stands at one place along it, and mugs at others.
                 name = name == "tavern_counter" ? (cell.X % 4) switch { 0 => "tavern_counter_tap", 1 or 3 => "tavern_counter", _ => "tavern_counter_mugs" } : name;
                 name = name == "cactus" ? Cactus(map, cell) : name;
+                name = name == "kelp" ? Kelp(cell) : name;
                 // A snowman's hat is part of how it looks, so that a change of hats draws it anew.
                 name += found is { Kind: ObjectKind.Figure, Text: { } worn } ? "|hat_" + worn : "";
                 name += found is { Kind: ObjectKind.Placed, Dye: { } dyed } ? "|dye:" + dyed : "";
@@ -969,6 +970,12 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                 }
 
                 float middle = (cell.X * 16) + 8;
+
+                // Kelp roots off the middle of its tile, so that its stands do not line up in rows.
+                if (name.StartsWith("kelp", StringComparison.Ordinal))
+                {
+                    middle += (((cell.X * 11) + (cell.Y * 5)) % 7) - 3;
+                }
 
                 // A piece wider than its tile, such as a bench against a side wall, is pushed in so that none of it pokes through.
                 if (map.Id.IsRoom && art.Has(found.Item) && art.Region(found.Item).Size.X is > 16 and var wide)
@@ -1235,6 +1242,9 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
 
     // Cacti come in three shapes, picked by the tile. A short one stands in every other place down the sides, so that the
     // tall ones do not run together into poles, and all along the top, where a tall one would be cut off.
+    private string Kelp(Cell cell)
+        => ((((cell.X * 73856093) ^ (cell.Y * 19349663)) & 0x7fffffff) / 7 % 6) is int shape and > 0 ? "kelp" + shape : "kelp";
+
     private string Cactus(MapState map, Cell cell)
     {
         bool side = cell.X == 0 || cell.X == map.Width - 1;
@@ -1485,6 +1495,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
 
         DrawChildren(state, self, seen, delta);
         DrawGuests(state, seen, delta);
+        PartNames();
 
         foreach ((string id, (string icon, float seconds)) in gestures.Count > 0 ? gestures.ToList() : [])
         {
@@ -1821,6 +1832,26 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             Seconds = player.Activity == PlayerActivity.Swinging || player.Activity == PlayerActivity.Soaking ? player.ActivitySeconds : player.ActSeconds,
         };
 
+    // Those standing together would write their names over one another, so whoever is behind has theirs moved up.
+    private void PartNames()
+    {
+        List<Rect2> written = [];
+
+        foreach (ActorSprite actor in actors.Values.Where(actor => actor.NameArea.HasArea()).OrderByDescending(actor => actor.Position.Y).ThenBy(actor => actor.Position.X))
+        {
+            Rect2 area = actor.NameArea;
+
+            while (written.FirstOrDefault(other => other.Intersects(area)) is { } over && over.HasArea())
+            {
+                float by = area.End.Y - over.Position.Y + 1;
+                actor.RaiseName(by);
+                area.Position -= new Vector2(0, by);
+            }
+
+            written.Add(area);
+        }
+    }
+
     private void DrawEnemies(GameState state)
     {
         HashSet<int> seen = [];
@@ -1890,10 +1921,12 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             .Where(pet => pet.Map == shownMap)
             .Select(pet => (pet.Id, "pet_" + pet.Kind, pet.Name, pet.X, pet.Y, pet.FacingLeft, pet.Moving, pet.Follows is null, false));
 
+        // Only those out in the yard graze; inside, they stand about on the boards.
+        shown = shown.Concat(state.Animals.Where(animal => animal.Map == shownMap).Select(animal => (animal.Id, "animal_" + animal.Kind, animal.Name, animal.X, animal.Y, animal.FacingLeft, animal.Moving, true, animal.Map == "settlement")));
+
         if (shownMap == "settlement")
         {
-            shown = shown.Concat(state.Animals.Select(animal => (animal.Id, "animal_" + animal.Kind, animal.Name, animal.X, animal.Y, animal.FacingLeft, animal.Moving, true, true)))
-                .Concat(state.Slimes.Select(slime => (slime.Id, "slime_" + slime.Colour, "", slime.X, slime.Y, slime.FacingLeft, slime.Moving, false, false)));
+            shown = shown.Concat(state.Slimes.Select(slime => (slime.Id, "slime_" + slime.Colour, "", slime.X, slime.Y, slime.FacingLeft, slime.Moving, false, false)));
         }
 
         foreach ((int Id, string Sprite, string Name, float X, float Y, bool Left, bool Moving, bool Settles, bool Feeds) animal in shown)
@@ -2428,7 +2461,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             Waiting("made:" + index, "item_" + machine.Making, new Vector2((cell.X * 16) + 8, (cell.Y * 16) - 12), index, seen);
         }
 
-        foreach (AnimalState animal in shownMap == "settlement" ? state.Animals.Where(animal => animal.Ready) : [])
+        foreach (AnimalState animal in state.Animals.Where(animal => animal.Ready && animal.Map == shownMap))
         {
             Waiting("given:" + animal.Id, "item_" + catalog.Animals[animal.Kind].Product, new Vector2(animal.X * 16, (animal.Y * 16) - 24), animal.Id, seen);
         }

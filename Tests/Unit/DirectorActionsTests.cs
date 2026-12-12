@@ -223,7 +223,7 @@ internal sealed class DirectorActionsTests(Node testScene) : TestClass(testScene
         game.Arrive("finn");
 
         actions.Festival(game.Context, "Fair", null!).ShouldStartWith("Declared.");
-        game.Messages.ShouldContain("Fair: ");
+        game.Messages.ShouldContain("Fair: Everyone is welcome this evening.");
         actions.Festival(game.Context, null!, null!).ShouldStartWith("There is already");
     }
 

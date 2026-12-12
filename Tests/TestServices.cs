@@ -15,7 +15,7 @@ internal sealed class TestServices
         Merchant = new Merchant(Pastimes);
         Settlement = new Settlement(Generator);
         Economy = new Economy(Skills);
-        Ranch = new Ranch(Movement, Skills, Library);
+        Ranch = new Ranch(Movement, Skills, Library, Generator);
         Orchard = new Orchard(Skills);
         LanternNight = new LanternNight(Social);
         Festivals = new Festivals(Social, Combat, new AnglersCup(Social), LanternNight);

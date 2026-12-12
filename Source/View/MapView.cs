@@ -114,13 +114,13 @@ internal sealed partial class MapView(GameState state, PlayerState self, ScreenS
         }
 
 
+        foreach (AnimalState animal in state.Animals.Where(animal => animal.Map == map.Id))
+        {
+            DrawCircle(At(animal.X, animal.Y), 1.5f, new Color(0.95f, 0.95f, 0.9f));
+        }
+
         if (map.Id == "settlement")
         {
-            foreach (AnimalState animal in state.Animals)
-            {
-                DrawCircle(At(animal.X, animal.Y), 1.5f, new Color(0.95f, 0.95f, 0.9f));
-            }
-
             foreach (SlimeState slime in state.Slimes)
             {
                 DrawCircle(At(slime.X, slime.Y), 1.5f, new Color(0.55f, 0.95f, 0.55f));

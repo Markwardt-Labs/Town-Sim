@@ -2289,6 +2289,74 @@ static partial class Art
         return Grounded(c.Outline(), 2, 2, 70);
     }
 
+    // What stands about inside the coop and the barn, and the straw on their floors.
+    private static void ShelterFittings()
+    {
+        Ramp straw = new("b08428", "e0b848", "fce084");
+        Ramp water = new("2c5c9c", "4888c8", "9cd4f4");
+
+        Canvas rack = New(16, 24);
+        Part(rack, l => l.Rect(1, 6, 2, 17, Wood.Mid).Rect(13, 6, 2, 17, Wood.Dark));
+        Part(rack, l => l.Ball(8, 10, 6.5f, 4.5f, straw), 0.65f);
+        foreach ((int x, int y) in ((int, int)[])[(3, 5), (6, 4), (10, 5), (12, 6), (5, 8), (9, 9)])
+        {
+            rack.Line(x, y, x + 1, y + 2, straw.Light);
+        }
+
+        Part(rack, l => l.Rect(1, 12, 14, 2, PaleWood.Mid).Rect(1, 12, 14, 1, PaleWood.Light));
+        foreach (int x in new[] { 3, 6, 9, 12 })
+        {
+            rack.Rect(x, 14, 1, 6, Wood.Light);
+        }
+
+        Part(rack, l => l.Rect(1, 20, 14, 2, Wood.Mid).Rect(1, 20, 14, 1, PaleWood.Mid));
+        Add("hay_rack", Grounded(rack, 1, 2, 60));
+
+        Canvas nest = New(16, 16);
+        Part(nest, l => l.Box(1, 4, 14, 11, Wood));
+        nest.Rect(3, 6, 10, 6, "3c2420");
+        Part(nest, l => l.Ellipse(8, 11, 5.5f, 2.5f, straw.Mid), 0.6f);
+        nest.Line(3, 10, 6, 9, straw.Light).Line(10, 9, 13, 11, straw.Light).Line(5, 12, 9, 12, straw.Dark);
+        Part(nest, l => l.Ball(8, 9.5f, 2, 2.4f, new("c8b498", "f4e8d4", "ffffff")), 0.6f);
+        Part(nest, l => l.Rect(0, 2, 16, 3, PaleWood.Mid).Rect(0, 2, 16, 1, PaleWood.Light), 0.6f);
+        Add("nest_box", Grounded(nest, 1, 2, 60));
+
+        Canvas trough = New(16, 16);
+        Part(trough, l => l.Box(0, 7, 16, 7, Wood));
+        trough.Rect(2, 8, 12, 3, water.Mid).Rect(3, 8, 6, 1, water.Light).Rect(2, 10, 12, 1, water.Dark);
+        trough.Rect(3, 12, 1, 2, Iron.Mid).Rect(12, 12, 1, 2, Iron.Mid);
+        Part(trough, l => l.Rect(2, 14, 2, 2, Wood.Dark).Rect(12, 14, 2, 2, Wood.Dark), 0.6f);
+        Add("water_trough", Grounded(trough.Outline(), 1, 2, 60));
+
+        Canvas churn = New(16, 16);
+        Part(churn, l => l.Box(4, 5, 8, 10, Iron));
+        Part(churn, l => l.Box(5, 2, 6, 4, Iron), 0.6f);
+        Part(churn, l => l.Rect(4, 1, 8, 2, Iron.Light), 0.6f);
+        churn.Rect(5, 6, 1, 8, "d4d8e4").Rect(4, 8, 8, 1, Iron.Dark).Rect(4, 12, 8, 1, Iron.Dark);
+        Add("milk_churn", Grounded(churn.Outline(), 2, 2, 70));
+
+        Canvas sack = New(16, 16);
+        Ramp cloth = new("8c6c48", "bc9868", "e0c490");
+        Part(sack, l => l.Ball(8, 10.5f, 5.5f, 4.8f, cloth), 0.65f);
+        Part(sack, l => l.Poly(cloth.Mid, (6, 7), (4, 3), (8, 4), (12, 3), (10, 7)), 0.6f);
+        sack.Line(5, 7, 11, 7, "a84c38").Px(7, 10, straw.Light).Px(8, 11, straw.Mid).Px(9, 10, straw.Light).Px(8, 9, straw.Mid);
+        Add("feed_sack", Grounded(sack.Outline(), 2, 2, 70));
+
+        for (int patch = 0; patch < 2; patch++)
+        {
+            Canvas strewn = New(16, 16);
+            Random random = new(patch + 5);
+            for (int blade = 0; blade < 9; blade++)
+            {
+                int x = random.Next(2, 12);
+                int y = random.Next(3, 13);
+                strewn.Line(x, y, x + random.Next(2, 4), y + random.Next(-1, 2), blade % 3 == 0 ? straw.Light : blade % 3 == 1 ? straw.Mid : straw.Dark);
+            }
+
+            Add($"decor_straw_{patch}", strewn);
+        }
+    }
+
     private static Canvas Anvil()
     {
         Canvas c = New(16, 16);
@@ -2723,6 +2791,7 @@ static partial class Art
         Add("ladder_up", LadderUp());
         Add("barrel", Barrel());
         Add("crate", Crate());
+        ShelterFittings();
         Add("anvil", Anvil());
         Add("flower_pot", FlowerPot());
         Add("campfire", Campfire());
@@ -18420,6 +18489,65 @@ static partial class Art
         return c;
     }
 
+    // Three shapes of kelp and their mirror images, so that a bed of it does not repeat.
+    private static void KelpBeds()
+    {
+        Canvas[] shapes = [KelpStand(), KelpRibbons(), KelpTuft()];
+
+        for (int index = 0; index < shapes.Length; index++)
+        {
+            Canvas mirrored = New(16, 24);
+
+            for (int y = 0; y < 24; y++)
+            {
+                for (int x = 0; x < 16; x++)
+                {
+                    mirrored.Px(x, y, shapes[index].Get(15 - x, y));
+                }
+            }
+
+            Add(index == 0 ? "kelp" : $"kelp{index * 2}", shapes[index]);
+            Add($"kelp{(index * 2) + 1}", mirrored);
+        }
+    }
+
+    // Two broad blades that sway together.
+    private static Canvas KelpRibbons()
+    {
+        Canvas c = New(16, 24);
+        Ramp weed = new("34603a", "5c8c34", "a0b84c");
+
+        foreach ((int foot, int top, float phase) in new[] { (4, 9, 0f), (10, 3, 0.9f) })
+        {
+            Part(c, l =>
+            {
+                for (int y = top; y < 23; y++)
+                {
+                    int x = foot + (int)MathF.Round(MathF.Sin((y * 0.5f) + phase) * 1.4f);
+                    int wide = y - top < 2 || y > 19 ? 2 : 3;
+                    l.Rect(x, y, wide, 1, weed.Mid).Px(x, y, weed.Light).Px(x + wide - 1, y, weed.Dark);
+                }
+            }, 0.6f);
+        }
+
+        return c;
+    }
+
+    // A low bushy clump with one long strand carrying its floats.
+    private static Canvas KelpTuft()
+    {
+        Canvas c = New(16, 24);
+        Ramp weed = new("284c3c", "3c7c54", "74b470");
+
+        foreach ((int x, int y, int lean) in new[] { (5, 14, -3), (7, 12, -1), (9, 13, 2), (10, 16, 4), (6, 17, -4) })
+        {
+            Part(c, l => l.Line(8, 22, x, y + 3, weed.Mid).Line(x, y + 3, x + (lean / 2), y, weed.Light).Line(9, 22, x + 1, y + 3, weed.Dark), 0.6f);
+        }
+
+        Part(c, l => l.Line(9, 20, 11, 12, weed.Mid).Line(11, 12, 9, 5, weed.Mid).Px(12, 14, "d8c060").Px(10, 9, "d8c060").Px(9, 4, "d8c060").Px(12, 15, "a08c3c").Px(10, 10, "a08c3c"), 0.6f);
+        return c;
+    }
+
     private static Canvas KelpStand()
     {
         Canvas c = New(16, 24);
@@ -19501,7 +19629,7 @@ static partial class Art
         Add("coral_gold", BrainCoral());
         Add("coral_fan", FanCoral());
         Add("giant_clam", GiantClam());
-        Add("kelp", KelpStand());
+        KelpBeds();
         Add("dive_raft", DiveRaft());
         Add("wreck", Wreck());
 
@@ -20279,6 +20407,102 @@ static partial class Art
         return c;
     }
 
+    // The ring the bouts are fought in: two courses of paving let into the sand round a worn eight-pointed star.
+    private static Canvas PitRing()
+    {
+        Random rng = Seeded("arena_ring");
+        Canvas c = New(144, 104);
+
+        for (int y = 0; y < 104; y++)
+        {
+            for (int x = 0; x < 144; x++)
+            {
+                float dx = (x + 0.5f - 72) / 71;
+                float dy = (y + 0.5f - 52) / 51;
+                float far = MathF.Sqrt((dx * dx) + (dy * dy));
+                float turn = (MathF.Atan2(dy, dx) / MathF.Tau) + 0.5f;
+
+                if (far is > 0.86f and <= 1)
+                {
+                    float stone = turn * 44;
+                    bool gap = stone - MathF.Floor(stone) < 0.1f || far > 0.975f || far < 0.885f;
+                    c.Px(x, y, gap ? "8c6c50" : (int)stone % 3 == 0 ? "b4906c" : far > 0.945f ? "a88464" : "bc9874");
+                    continue;
+                }
+
+                if (far is > 0.8f and <= 0.82f)
+                {
+                    c.Px(x, y, "a8845c");
+                    continue;
+                }
+
+                // The star is a square and the same square turned, traced in darker sand.
+                float ex = MathF.Abs(x + 0.5f - 72) / 1.35f;
+                float ey = MathF.Abs(y + 0.5f - 52);
+                float star = MathF.Min(MathF.Max(ex, ey), (ex + ey) * 0.74f);
+
+                if (star is <= 24 and > 22)
+                {
+                    c.Px(x, y, "a07c58");
+                }
+                else if (star <= 22)
+                {
+                    float round = MathF.Sqrt((ex * ex) + (ey * ey));
+                    c.Px(x, y, round is <= 9 and > 7 ? "a07c58" : round <= 4 ? "a8845c" : Rgba.Hex("b08c60", 150));
+                }
+            }
+        }
+
+        // Feet have scuffed it bare in places.
+        for (int speck = 0; speck < 420; speck++)
+        {
+            int x = rng.Next(144);
+            int y = rng.Next(104);
+
+            if (c.Solid(x, y))
+            {
+                c.Px(x, y, "c8a470").Px(x + 1, y, "c8a470");
+            }
+        }
+
+        return c;
+    }
+
+    // Sable's colours, hung on the face of the wall.
+    private static Canvas PitBanner()
+    {
+        Canvas c = New(16, 16);
+        Part(c, l => l.Rect(3, 1, 10, 2, Bronze.Mid).Rect(4, 3, 8, 9, "8c2c34").Rect(4, 3, 2, 9, "b03c3c").Rect(10, 3, 2, 9, "6c1c2c").Poly("8c2c34", (4, 12), (8, 12), (4, 15)).Poly("6c1c2c", (8, 12), (12, 12), (12, 15)), 0.7f);
+        c.Rect(7, 5, 2, 5, Bronze.Light).Rect(6, 6, 4, 1, Bronze.Light);
+        return c;
+    }
+
+    // What past bouts have left in the sand: footprints, a drag mark, grit, a splintered haft.
+    private static Canvas PitScuff(int variant)
+    {
+        Canvas c = New(16, 16);
+        Rgba dark = Rgba.Hex("8c6c50", 170);
+        Rgba light = Rgba.Hex("e4c894", 190);
+
+        switch (variant)
+        {
+            case 0:
+                c.Rect(3, 4, 2, 3, dark).Rect(3, 7, 2, 1, light).Rect(8, 9, 2, 3, dark).Rect(8, 12, 2, 1, light);
+                break;
+            case 1:
+                c.Line(2, 11, 12, 5, dark).Line(3, 13, 13, 7, dark).Line(4, 11, 11, 7, light);
+                break;
+            case 2:
+                c.Px(4, 5, dark).Px(5, 5, light).Px(10, 8, dark).Px(11, 8, dark).Px(10, 7, light).Px(6, 12, dark).Px(13, 3, dark).Px(8, 3, light);
+                break;
+            default:
+                c.Line(4, 10, 10, 8, "8c5c38").Line(4, 11, 10, 9, "5c3420").Px(11, 8, "c8c8d0").Px(12, 7, "c8c8d0").Px(12, 8, "8c8c9c");
+                break;
+        }
+
+        return c;
+    }
+
     private static Canvas PitPillar()
     {
         Canvas c = New(16, 28);
@@ -20425,6 +20649,13 @@ static partial class Art
         Add("arena_wall", PitWall(false));
         Add("arena_face", PitWall(true));
         Add("arena_pillar", PitPillar());
+        Add("arena_ring", PitRing());
+        Add("arena_banner", PitBanner());
+
+        for (int variant = 0; variant < 4; variant++)
+        {
+            Add($"arena_scuff{variant}", PitScuff(variant));
+        }
         Add("war_gong", WarGong());
         Add("prize_chest", PrizeChest());
         Add("arena_gate", ArenaGate());
@@ -23358,7 +23589,7 @@ static partial class Art
     }
 }
 
-// Autotiling: a tile at the rim of water, tilled soil, lava, a chasm or a cliff is drawn as four 8 by 8 quarters, each picked by the
+// Autotiling: a tile at the rim of ice, tilled soil or a cliff is drawn as four 8 by 8 quarters, each picked by the
 // three neighbours beside it, so that patches have rounded outer and inner corners and uneven sides.
 static partial class Art
 {
@@ -23374,17 +23605,6 @@ static partial class Art
 
     private static void Autotiles()
     {
-        foreach (int frame in new[] { 0, 1 })
-        {
-            Quarters($"water{frame}", Water(frame), piece => Banked(piece, ["a98550", "6e5030", "d2eff8", Rgba.Hex("96d2ec", 160), Rgba.Hex("6eb4e0", 80)], frame: frame));
-            Quarters($"ice_water{frame}", Water(frame), piece => Banked(piece, ["e4f6ff", "b4dcf0", "6c9cc4", "2c5c8c"]));
-            Quarters($"spring{frame}", SpringWater(frame), piece => Stones(piece, new Ramp("4c4458", "7c7484", "a8a2ac"), false, ["5c5468", "2c6c7c"]));
-            Quarters($"onsen{frame}", OnsenWater(frame), piece => Stones(piece, new Ramp("8c7c70", "c4b4a0", "e8dcc8"), false, ["9c8c80", "3c8c8c"]));
-            Quarters($"snow_onsen{frame}", OnsenWater(frame), piece => Stones(piece, new Ramp("8c7c70", "c4b4a0", "e8dcc8"), true, ["9c8c80", "3c8c8c"]));
-            Quarters($"lava{frame}", Molten("lava", frame), piece => Banked(piece, ["8c746c", "3c2830", "6c2418", Rgba.Hex("fcc030", 200)]));
-        }
-
-        Quarters("chasm", Chasm(), piece => Banked(piece, ["a8c4a4", "4c6c6c", "4c6c6c", "2c4058", Rgba.Hex("1c2c4c", 150)]));
         foreach (string name in new[] { "ice0", "ice1" })
         {
             Quarters(name, Ice(name), piece => Banked(piece, ["7cacd4", Rgba.Hex("e4f6ff", 170)]));
@@ -23478,8 +23698,8 @@ static partial class Art
         return (int)MathF.Round(MathF.Sqrt(best)) - 1;
     }
 
-    // A rim that follows the shape, one colour to each pixel of depth, with lapping flecks on water and a faint shadow on the ground around soil.
-    private static (Canvas Ground, Canvas Over) Banked(string piece, Rgba[] rim, Contour? contour = null, int frame = 0, Rgba shadow = default)
+    // A rim that follows the shape, one colour to each pixel of depth, with a faint shadow on the ground around soil.
+    private static (Canvas Ground, Canvas Over) Banked(string piece, Rgba[] rim, Contour? contour = null, Rgba shadow = default)
     {
         Contour shape = contour ?? Shore;
         Canvas ground = New(8, 8);
@@ -23507,44 +23727,10 @@ static partial class Art
                 {
                     over.Px(x, y, rim[Math.Max(depth, 0)]);
                 }
-                else if (rim.Length == 5 && depth == rim.Length && (x + y + (frame * 3)) % 7 == 0)
-                {
-                    over.Px(x, y, Rgba.Hex("b4e4f6", 130));
-                }
             }
         }
 
         return (ground, over);
-    }
-
-    // A ring of stones along the rim of a warm pool, capped with snow in winter.
-    private static (Canvas Ground, Canvas Over) Stones(string piece, Ramp stone, bool snow, Rgba[] rim)
-    {
-        (Canvas ground, Canvas under) = Banked(piece, [rim[0], rim[0], rim[1].WithAlpha(170)]);
-        (float X, float Y)[] spots = piece switch
-        {
-            "first" => [(2, 2.4f), (6, 2.2f)],
-            "second" => [(2.4f, 2), (2.2f, 6)],
-            "outer" => [(6.4f, 2.4f), (3.6f, 3.6f), (2.4f, 6.4f)],
-            _ => [(1.2f, 1.2f)],
-        };
-
-        foreach ((float x, float y) in spots)
-        {
-            float radius = piece == "inner" ? 1.8f : 2.1f;
-            Part(under, l => l.Ball(x, y, radius, radius - 0.2f, stone));
-
-            if (snow)
-            {
-                under.Ellipse(x, y - 1, radius, 1.1f, "f4f8fc").Px((int)x, (int)y - 1, "ffffff");
-            }
-            else
-            {
-                under.Px((int)x - 1, (int)y - 1, "ffffff");
-            }
-        }
-
-        return (ground, under);
     }
 }
 
@@ -23586,7 +23772,9 @@ static partial class Art
         }
 
         Quarters("roomframe", New(16, 16), Beam);
-        Quarters("bedframe", Made("dirt"), Bed);
+        Add("bed_soil0", Loam("bed_soil0"));
+        Add("bed_soil1", Loam("bed_soil1"));
+        Quarters("bedframe", Made("bed_soil0"), Bed);
     }
 
     // The board round a raised bed, inside each open side of the soil: a dark edge, a lit top, its side and the shadow it drops on
@@ -23622,6 +23810,25 @@ static partial class Art
         }
 
         return (ground, over);
+    }
+
+    // The dark, crumbly soil of the greenhouse's bed.
+    private static Canvas Loam(string name)
+    {
+        Random rng = Seeded(name);
+        Canvas c = New(16, 16).Rect(0, 0, 16, 16, "7c5438");
+        Speckle(c, rng, "6c462e", 30);
+        Speckle(c, rng, "8c6040", 22);
+
+        for (int clod = 0; clod < 4; clod++)
+        {
+            int x = rng.Next(1, 13);
+            int y = rng.Next(1, 14);
+            c.Px(x, y, "9c7050").Px(x + 1, y, "9c7050").Px(x, y + 1, "5c3a28").Px(x + 1, y + 1, "5c3a28");
+        }
+
+        Speckle(c, rng, "d8c8a8", 2);
+        return c;
     }
 
     private static Canvas Made(string name) => Sprites.First(sprite => sprite.Name == name).Image;

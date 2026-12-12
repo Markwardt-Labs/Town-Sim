@@ -392,6 +392,9 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 }
 
                 break;
+            case ObjectKind.Scenery when found.Item == "hay_rack":
+                ranch.Store(context, player, map.Id);
+                break;
             case ObjectKind.Placed when found.Item.IsInstrument:
                 recital.Play(context, player, map, target, found);
                 break;
@@ -658,6 +661,10 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 native.Fierce += 2 * depth;
             }
         }
+        else if (id is "coop" or "barn")
+        {
+            made = ranch.Shelter(context, id);
+        }
         else if (id == "greenhouse")
         {
             BuildingState building = context.State.Maps["settlement"].Buildings.First(known => known.Id == id);
@@ -811,7 +818,15 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         }
         else if (building.Id is "coop" or "barn")
         {
-            ranch.Store(context, player, building.Id);
+            // Hay in hand goes straight into the store from the step; anything else goes in.
+            if (player.Held == "hay")
+            {
+                ranch.Store(context, player, building.Id);
+            }
+            else
+            {
+                Travel(context, player, building.Id, null);
+            }
         }
         else if (building.Id == "hutch")
         {

@@ -262,6 +262,12 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             return;
         }
 
+        // What a chat box does not take for itself, a function key, the wheel or a click beside it, is still no order to the game.
+        if (hud.IsTyping)
+        {
+            return;
+        }
+
         if (@event is InputEventJoypadButton { Pressed: true } pad && (menu.IsOpen || self.Conversation is not null))
         {
             if (pad.ButtonIndex == JoyButton.A && GetViewport().GuiGetFocusOwner() is BaseButton { Disabled: false } focused)
@@ -509,8 +515,8 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             return (new Cell((int)little.X, (int)little.Y), little.IsBaby(state.World.Day) ? $"E: Rock {little.Name}" : $"E: Play with {little.Name}");
         }
 
-        if (self.Map == "settlement" && !map.Buildings.Any(building => building.Id is "coop" or "barn" && building.Door == Ahead(self)) && state.Animals
-            .Where(animal => MathF.Abs(animal.X - self.X) < 1.8f && MathF.Abs(animal.Y - self.Y) < 1.8f)
+        if (self.Map is "settlement" or "coop" or "barn" && !map.Buildings.Any(building => building.Id is "coop" or "barn" && building.Door == Ahead(self)) && state.Animals
+            .Where(animal => animal.Map == self.Map && MathF.Abs(animal.X - self.X) < 1.8f && MathF.Abs(animal.Y - self.Y) < 1.8f)
             .OrderBy(animal => MathF.Abs(animal.X - self.X) + MathF.Abs(animal.Y - self.Y))
             .FirstOrDefault() is { } beast)
         {
@@ -764,7 +770,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
                 "lighthouse" => state.World.BeaconLit ? "The beacon is lit" : state.Phase != DayPhase.Evening ? "Light the beacon in the evening" : "Light the beacon",
                 "well" => "Make a wish (50g)",
                 "tavern" => state.Supper.Running ? "Join the supper" : state.Villagers["juniper"].Arrived ? "Visit the tavern" : "",
-                "coop" or "barn" => "Hay store",
+                "coop" or "barn" => self.Held == "hay" ? "Store the hay" : "Enter",
                 "hutch" => self.Held == "fiber" ? "Fill the trough" : self.Held?.StartsWith("jar_", StringComparison.Ordinal) == true ? "Let it in" : "Look in on the hutch",
                 _ => building.Id.StartsWith("house_", StringComparison.Ordinal) ? "Enter" : "",
             };
@@ -796,6 +802,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             { Kind: ObjectKind.Placed } woven when services.Catalog.Dyeable.Contains(woven.Item) && !woven.Item.IsSeat => services.Catalog.Dyes.Any(dye => dye.Item == self.Held) ? $"Dye the {services.Catalog.Items[woven.Item].Name.ToLowerInvariant()}" : $"Look at the {services.Catalog.Items[woven.Item].Name.ToLowerInvariant()}",
             { Kind: ObjectKind.Placed, Item: "picnic_blanket" } blanket => Picnic(self, blanket),
             { Kind: ObjectKind.Placed } seat when seat.Item.IsSeat => seat.Item == "hammock" ? "Lie in the hammock" : "Sit down",
+            { Kind: ObjectKind.Scenery, Item: "hay_rack" } => self.Held == "hay" ? "Store the hay" : "Look at the hay rack",
             { Kind: ObjectKind.Placed } made when made.Item.IsInstrument => made.Item switch
             {
                 "music_box" => "Wind the music box",
@@ -914,6 +921,8 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
                 break;
             case SimEventKind.FishBite:
                 menu.Close();
+                // A half typed line would take the keys the line in the water is drawn in with.
+                hud.CloseChat();
                 fishing.Start(happened.Value, happened.Chest, (landed, lifted) => session.Send(new PlayerCommand { Kind = CommandKind.FishDone, Number = !landed ? 0 : lifted ? 2 : 1 }));
                 break;
         }

@@ -1,0 +1,232 @@
+namespace Markwardt.TownSim;
+
+/// <summary>The title screen under the arrow keys, the name of the held item, messages that pile up and typing in chat.</summary>
+internal sealed class InterfaceTests(Node testScene) : TestClass(testScene)
+{
+    private ScreenServices screens = null!;
+    private TestGame game = null!;
+    private FakeSession session = null!;
+    private PlayerState player = null!;
+    private SubViewport? window;
+
+    /// <summary>Loads the art.</summary>
+    /// <returns>A task for the loading.</returns>
+    [SetupAll]
+    public async Task Load()
+        => screens = await TestScreens.Load();
+
+    /// <summary>Removes what was shown.</summary>
+    /// <returns>A task for its removal.</returns>
+    [Cleanup]
+    public async Task Cleanup()
+    {
+        window?.QueueFree();
+        window = null;
+        await TestScene.Frames();
+    }
+
+    /// <summary>The arrows walk every button of the title screen, the older settlements among them, and out of its text boxes.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task TheArrowsWalkTheTitleScreen()
+    {
+        MainMenu title = new(screens, ["a", "b", "c", "d"], new Settings(), "");
+        TestScene.AddChild(title);
+        await TestScene.Frames(3);
+
+        await Press(Key.Down);
+        Focused().ShouldBeOfType<Button>().Text.ShouldBe("New settlement");
+
+        List<Control> reached = [Focused()!];
+
+        for (int at = 0; at < reached.Count; at++)
+        {
+            foreach (Key key in (Key[])[Key.Up, Key.Down, Key.Left, Key.Right])
+            {
+                reached[at].GrabFocus();
+
+                if (reached[at] is LineEdit field)
+                {
+                    field.Edit();
+                    field.CaretColumn = key == Key.Left ? 0 : field.Text.Length;
+                }
+
+                await Press(key);
+
+                if (Focused() is { } next && !reached.Contains(next))
+                {
+                    reached.Add(next);
+                }
+            }
+        }
+
+        title.All<BaseButton>().ShouldAllBe(button => reached.Contains(button));
+
+        LineEdit name = title.All<LineEdit>().First();
+        name.GrabFocus();
+        name.Edit();
+        name.CaretColumn = name.Text.Length;
+        await Press(Key.Left);
+        Focused().ShouldBe(name);
+        name.CaretColumn.ShouldBe(name.Text.Length - 1);
+
+        title.QueueFree();
+        await TestScene.Frames();
+    }
+
+    /// <summary>Picking another slot names what is now held for a moment, clear of the prompt and the hotbar.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task ThePickedItemIsNamedForAMoment()
+    {
+        GameScreen screen = await Show(new Vector2I(480, 270));
+        Label named = Named(screen);
+        Hud hud = screen.All<Hud>().Single();
+        named.IsVisibleInTree().ShouldBeFalse("nothing has been picked yet");
+
+        game.Meet(player, "rowan");
+        game.Hold(player, "wood");
+        await TestScene.Frames(4);
+
+        named.IsVisibleInTree().ShouldBeTrue();
+        named.Text.ShouldBe(screens.Catalog.Items["wood"].Name);
+        Label prompt = screen.All<Label>().Single(label => label.Text.StartsWith("E: ", StringComparison.Ordinal));
+        named.GetGlobalRect().Intersects(prompt.GetGlobalRect()).ShouldBeFalse();
+        named.GetGlobalRect().Intersects(Hotbar(screen).GetGlobalRect()).ShouldBeFalse();
+
+        hud.Covered = true;
+        hud._Process(0.1);
+        named.IsVisibleInTree().ShouldBeFalse("a page is over the screen");
+        hud.Covered = false;
+        hud.Raised = true;
+        hud._Process(0.1);
+        named.IsVisibleInTree().ShouldBeTrue();
+        named.GetGlobalRect().Position.Y.ShouldBeGreaterThanOrEqualTo(Hotbar(screen).GetGlobalRect().End.Y);
+
+        hud._Process(3);
+        named.IsVisibleInTree().ShouldBeFalse();
+
+        game.Send(player, CommandKind.Select, number: 0);
+        await TestScene.Frames(3);
+        named.Text.ShouldBe(screens.Catalog.Items[player.Held!].Name);
+        named.IsVisibleInTree().ShouldBeTrue();
+        game.Send(player, CommandKind.Select, number: 10);
+        await TestScene.Frames(3);
+        named.IsVisibleInTree().ShouldBeFalse("an empty hand has no name");
+    }
+
+    /// <summary>Messages that pile up push their way up the screen, not down under the hotbar or into the goals.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task MessagesPileUpClearOfTheRest()
+    {
+        GameScreen screen = await Show(new Vector2I(480, 270));
+        Hud hud = screen.All<Hud>().Single();
+
+        for (int index = 0; index < 7; index++)
+        {
+            hud.Toast($"Message {index}: a long piece of news that will not fit on one line of its little wooden board, and then goes on for a good while longer than that.");
+        }
+
+        await TestScene.Frames(3);
+        hud._Process(0.2);
+        await TestScene.Frames(3);
+
+        List<Label> toasts = [.. screen.All<Label>().Where(label => label.Text.StartsWith("Message ", StringComparison.Ordinal))];
+        toasts.Count.ShouldBeInRange(2, 6);
+        toasts[^1].Text.ShouldStartWith("Message 6");
+        float floor = Hotbar(screen).GetGlobalRect().Position.Y;
+        Control goals = (Control)screen.All<Label>().Single(label => label.Text == "Goals").GetParent().GetParent();
+        goals.IsVisibleInTree().ShouldBeTrue();
+
+        foreach (Label toast in toasts)
+        {
+            toast.GetGlobalRect().End.Y.ShouldBeLessThanOrEqualTo(floor);
+            toast.GetGlobalRect().Intersects(goals.GetGlobalRect()).ShouldBeFalse();
+        }
+    }
+
+    /// <summary>News waits for an open page to be shut.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task ABannerWaitsForThePageToShut()
+    {
+        GameScreen screen = await Show(new Vector2I(480, 270));
+        Hud hud = screen.All<Hud>().Single();
+        hud.Announce("Big news!");
+        Label banner = screen.All<Label>().First(label => label.Text == "Big news!" && label.GetParent() == hud);
+
+        hud.Paged = true;
+        hud._Process(10);
+        banner.Visible.ShouldBeFalse();
+
+        hud.Paged = false;
+        hud._Process(0.1);
+        banner.Visible.ShouldBeTrue();
+    }
+
+    /// <summary>While a chat line is typed, what the box lets through does nothing in the game.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task NothingIsDoneByKeysOrClicksWhileTyping()
+    {
+        GameScreen screen = await Show(new Vector2I(480, 270));
+        screen._UnhandledInput(new InputEventAction { Action = "chat", Pressed = true });
+        Hud hud = screen.All<Hud>().Single();
+        hud.IsTyping.ShouldBeTrue();
+        session.Sent.Clear();
+
+        foreach (Key key in (Key[])[Key.F1, Key.Key3, Key.Minus])
+        {
+            screen._UnhandledInput(new InputEventKey { Keycode = key, PhysicalKeycode = key, Pressed = true });
+        }
+
+        foreach (MouseButton button in (MouseButton[])[MouseButton.Left, MouseButton.Right, MouseButton.WheelUp, MouseButton.WheelDown])
+        {
+            screen._UnhandledInput(new InputEventMouseButton { ButtonIndex = button, Pressed = true });
+        }
+
+        foreach (string action in (string[])["inventory", "mount", "move_on", "use_tool", "interact"])
+        {
+            screen._UnhandledInput(new InputEventAction { Action = action, Pressed = true });
+        }
+
+        session.Sent.ShouldBeEmpty();
+        screen.Menu.IsOpen.ShouldBeFalse();
+
+        session.Pending.Add(new SimEvent { Kind = SimEventKind.FishBite, Value = 1 });
+        await TestScene.Frames(3);
+        hud.IsTyping.ShouldBeFalse("the line in the water needs the keys");
+    }
+
+    private async Task<GameScreen> Show(Vector2I size)
+    {
+        game = new TestGame();
+        player = game.Player;
+        session = new FakeSession { State = game.State, PlayerId = player.Id, IsHost = true };
+        GameScreen screen = new(screens, session, false);
+        window = new SubViewport { Size = size };
+        TestScene.AddChild(window);
+        window.AddChild(screen);
+        await TestScene.Frames(4);
+        return screen;
+    }
+
+    private Label Named(GameScreen screen)
+        => screen.All<Label>().Single(label => label.Name == "HeldName");
+
+    private Control Hotbar(GameScreen screen)
+        => (Control)screen.All<Hud>().Single().All<SlotButton>().First().GetParent().GetParent();
+
+    private Control? Focused()
+        => TestScene.GetViewport().GuiGetFocusOwner();
+
+    private async Task Press(Key key)
+    {
+        foreach (bool pressed in (bool[])[true, false])
+        {
+            Input.ParseInputEvent(new InputEventKey { Keycode = key, PhysicalKeycode = key, Pressed = pressed });
+            await TestScene.Frames();
+        }
+    }
+}

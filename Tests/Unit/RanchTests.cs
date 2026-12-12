@@ -130,24 +130,75 @@ internal sealed class RanchTests(Node testScene) : TestClass(testScene)
         (player.Inventory.CountOf("egg") + player.Inventory.CountOf("large_egg")).ShouldBe(40);
     }
 
-    /// <summary>The door of a coop takes held hay into the store.</summary>
+    /// <summary>Held hay goes into the store from the door, and empty handed the door leads in, to the rack that tells of it.</summary>
     [Test]
-    public void HayIsStoredAtTheDoor()
+    public void TheDoorTakesHayOrLetsYouIn()
     {
-        BuildingState coop = new() { Id = "coop", Sprite = "coop", X = 51, Y = 39, Width = 4, Height = 3 };
-        game.Farm.Buildings.Add(coop);
+        BuildingState coop = Raise("coop", 51, 4);
         game.Stand(player, new Cell(coop.Door.X, coop.Door.Y + 1));
-        game.Hold(player, null);
-
-        game.Send(player, CommandKind.Interact, coop.Door);
-        game.Messages.ShouldContain("The coop holds 0 hay for rainy days.");
-
         game.Hold(player, "hay", 12);
+
         game.Send(player, CommandKind.Interact, coop.Door);
         game.World.Total("hay").ShouldBe(12);
         player.Inventory.CountOf("hay").ShouldBe(0);
         game.Messages.ShouldContain("The coop holds 12 hay for rainy days.");
         player.Map.ShouldBe("settlement");
+
+        game.Hold(player, null);
+        game.Send(player, CommandKind.Interact, coop.Door);
+        player.Map.ShouldBe("coop");
+        game.Context.Events.Clear();
+        game.Stand(player, new Cell(1, 3), "coop");
+        game.Send(player, CommandKind.Interact, new Cell(1, 2));
+        game.Messages.ShouldContain("The coop holds 12 hay for rainy days.");
+    }
+
+    /// <summary>Animals go in for the evening, foul weather and winter, and come out again on a fine day.</summary>
+    [Test]
+    public void AnimalsShelterAndComeOutAgain()
+    {
+        Raise("coop", 51, 4);
+        Raise("barn", 56, 5);
+        game.World.Projects.UnionWith(["coop", "barn"]);
+        game.Arrive("hazel");
+        Buy("chicken");
+        Buy("cow");
+
+        foreach ((DayPhase phase, Weather weather, int day) in ((DayPhase, Weather, int)[])[(DayPhase.Evening, Weather.Sunny, 1), (DayPhase.Morning, Weather.Rain, 1), (DayPhase.Morning, Weather.Sunny, 90)])
+        {
+            (game.State.Phase, game.World.Weather, game.World.Day) = (phase, weather, day);
+            game.Run(0.2f);
+            game.State.Animals.Select(animal => animal.Map).ShouldBe(["coop", "barn"]);
+            game.State.Animals.ShouldAllBe(animal => !game.State.Maps[animal.Map].IsBlocked(new Cell((int)animal.X, (int)animal.Y)));
+
+            (game.State.Phase, game.World.Weather, game.World.Day) = (DayPhase.Morning, Weather.Sunny, 1);
+            game.Run(0.2f);
+            game.State.Animals.ShouldAllBe(animal => animal.Map == "settlement");
+        }
+    }
+
+    /// <summary>An animal inside is petted there, and not from the yard it left.</summary>
+    [Test]
+    public void AnimalsAreTendedWhereTheyAre()
+    {
+        Raise("coop", 51, 4);
+        game.World.Projects.Add("coop");
+        game.Arrive("hazel");
+        Buy("chicken");
+        AnimalState hen = game.State.Animals[0];
+        Cell outside = new((int)hen.X, (int)hen.Y);
+        game.World.Weather = Weather.Rain;
+        game.Run(0.2f);
+        game.State.Phase = DayPhase.Evening;
+
+        game.Stand(player, new Cell(outside.X - 1, outside.Y));
+        game.Send(player, CommandKind.Interact, outside);
+        hen.Petted.ShouldBeFalse();
+
+        Cell inside = new((int)hen.X, (int)hen.Y);
+        game.Stand(player, new Cell(inside.X - 1, inside.Y), "coop");
+        game.Send(player, CommandKind.Interact, inside);
+        hen.Petted.ShouldBeTrue();
     }
 
     /// <summary>Animals graze on sunny days outside winter, and otherwise eat stored hay or wait for some.</summary>
@@ -252,4 +303,11 @@ internal sealed class RanchTests(Node testScene) : TestClass(testScene)
 
     private void Interact()
         => game.Send(player, CommandKind.Interact, yard);
+
+    private BuildingState Raise(string id, int x, int width)
+    {
+        BuildingState raised = new() { Id = id, Sprite = id, X = x, Y = 39, Width = width, Height = 3 };
+        game.Farm.Buildings.Add(raised);
+        return raised;
+    }
 }

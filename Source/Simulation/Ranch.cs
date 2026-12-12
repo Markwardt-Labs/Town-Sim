@@ -29,15 +29,29 @@ internal interface IRanch
     /// <param name="context">The game.</param>
     void NewDay(ISimContext context);
 
-    /// <summary>Lets the animals wander their yard.</summary>
+    /// <summary>Gets the inside of the coop or barn, laying it out the first time.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="building">"coop" or "barn".</param>
+    /// <returns>The map.</returns>
+    MapState Shelter(ISimContext context, string building);
+
+    /// <summary>Moves the animals between yard and shelter as the day and the weather turn, and lets them wander.</summary>
     /// <param name="context">The game.</param>
     /// <param name="seconds">The time passed.</param>
     void Update(ISimContext context, float seconds);
 }
 
 /// <inheritdoc />
-internal sealed class Ranch(IMovement movement, ISkills skills, ILibrary library) : IRanch
+internal sealed class Ranch(IMovement movement, ISkills skills, ILibrary library, IMapGenerator generator) : IRanch
 {
+    // Where they stand and stray: the yard below the two buildings, and the open boards inside each.
+    private readonly Dictionary<string, (int Left, int Top, int Width, int Height)> grounds = new()
+    {
+        ["settlement"] = (50, 42, 13, 3),
+        ["coop"] = (2, 4, 8, 4),
+        ["barn"] = (2, 4, 12, 5),
+    };
+
     /// <inheritdoc />
     public int Room => 6;
 
@@ -74,20 +88,20 @@ internal sealed class Ranch(IMovement movement, ISkills skills, ILibrary library
         Settle(context, bought);
         context.State.Animals.Add(bought);
         context.Announce($"{name} the {info.Name.ToLowerInvariant()} has joined the farm.");
-        context.Sound(info.Call, "settlement", bought.X, bought.Y);
+        context.Sound(info.Call, bought.Map, bought.X, bought.Y);
     }
 
     /// <inheritdoc />
     public bool Tend(ISimContext context, PlayerState player, Cell target)
     {
         // The door is the door, however close an animal is standing to it.
-        if (player.Map != "settlement" || context.State.Maps["settlement"].Buildings.Any(building => building.Id is "coop" or "barn" && building.Door == target))
+        if (!grounds.ContainsKey(player.Map) || (player.Map == "settlement" && context.State.Maps["settlement"].Buildings.Any(building => building.Id is "coop" or "barn" && building.Door == target)))
         {
             return false;
         }
 
         AnimalState? animal = context.State.Animals
-            .Where(animal => MathF.Abs(animal.X - target.X - 0.5f) < 0.9f && MathF.Abs(animal.Y - target.Y - 0.6f) < 1f
+            .Where(animal => animal.Map == player.Map && MathF.Abs(animal.X - target.X - 0.5f) < 0.9f && MathF.Abs(animal.Y - target.Y - 0.6f) < 1f
                 && MathF.Abs(animal.X - player.X) < 2.2f && MathF.Abs(animal.Y - player.Y) < 2.2f)
             .OrderBy(animal => MathF.Abs(animal.X - target.X - 0.5f) + MathF.Abs(animal.Y - target.Y - 0.6f))
             .FirstOrDefault();
@@ -192,19 +206,35 @@ internal sealed class Ranch(IMovement movement, ISkills skills, ILibrary library
     }
 
     /// <inheritdoc />
-    public void Update(ISimContext context, float seconds)
+    public MapState Shelter(ISimContext context, string building)
     {
-        if (context.State.Animals.Count == 0)
+        if (context.State.Maps.TryGetValue(building, out MapState? known))
         {
-            return;
+            return known;
         }
 
-        MapState map = context.State.Maps["settlement"];
-        bool resting = context.State.Phase == DayPhase.Evening || context.State.World.Weather != Weather.Sunny;
+        Cell door = context.State.Maps["settlement"].Buildings.First(raised => raised.Id == building).Door;
+        MapState made = generator.Shelter(building, new Cell(door.X, door.Y + 1));
+        context.State.Maps[building] = made;
+        context.Touch(made);
+        return made;
+    }
+
+    /// <inheritdoc />
+    public void Update(ISimContext context, float seconds)
+    {
+        // Evenings are for standing quietly; on a wet or winter day they still potter about indoors.
+        bool resting = context.State.Phase == DayPhase.Evening;
 
         foreach (AnimalState animal in context.State.Animals)
         {
             animal.Moving = false;
+
+            if (animal.Map != Belongs(context, animal))
+            {
+                Settle(context, animal);
+                continue;
+            }
 
             if (resting)
             {
@@ -226,21 +256,34 @@ internal sealed class Ranch(IMovement movement, ISkills skills, ILibrary library
                 continue;
             }
 
-            (float x, float y) = movement.Move(map, animal.X, animal.Y, animal.DriftX * seconds, animal.DriftY * seconds);
-            x = Math.Clamp(x, 50.4f, 62.6f);
-            y = Math.Clamp(y, 42.4f, 45.2f);
+            (int left, int top, int width, int height) = grounds[animal.Map];
+            (float x, float y) = movement.Move(context.State.Maps[animal.Map], animal.X, animal.Y, animal.DriftX * seconds, animal.DriftY * seconds);
+            x = Math.Clamp(x, left + 0.4f, left + width - 0.4f);
+            y = Math.Clamp(y, top + 0.4f, top + height + 0.2f);
             animal.Moving = x != animal.X || y != animal.Y;
             animal.FacingLeft = animal.DriftX == 0 ? animal.FacingLeft : animal.DriftX < 0;
             (animal.X, animal.Y) = (x, y);
         }
     }
 
-    // Somewhere free in the yard below the coop and barn.
+    // Indoors through the evening, foul weather and the whole of winter, provided there is a roof to go under.
+    private string Belongs(ISimContext context, AnimalState animal)
+    {
+        string home = context.Catalog.Animals[animal.Kind].Home;
+        bool indoors = context.State.Phase == DayPhase.Evening || context.State.World.Weather != Weather.Sunny || context.State.World.Season == Season.Winter;
+
+        return indoors && context.State.Maps["settlement"].Buildings.Any(raised => raised.Id == home) ? home : "settlement";
+    }
+
+    // Somewhere free on the ground they belong on.
     private void Settle(ISimContext context, AnimalState animal)
     {
-        MapState map = context.State.Maps["settlement"];
-        List<Cell> free = [.. from y in Enumerable.Range(42, 3) from x in Enumerable.Range(50, 13) let cell = new Cell(x, y) where !map.IsBlocked(cell) select cell];
-        Cell spot = free.Count > 0 ? free[context.Random.Next(free.Count)] : map.Places["ranch"];
+        string place = Belongs(context, animal);
+        MapState map = place == "settlement" ? context.State.Maps[place] : Shelter(context, place);
+        (int left, int top, int width, int height) = grounds[place];
+        List<Cell> free = [.. from y in Enumerable.Range(top, height) from x in Enumerable.Range(left, width) let cell = new Cell(x, y) where !map.IsBlocked(cell) && !context.State.Animals.Any(other => other != animal && other.Map == place && (int)other.X == x && (int)other.Y == y) select cell];
+        Cell spot = free.Count > 0 ? free[context.Random.Next(free.Count)] : new Cell(left, top);
+        animal.Map = place;
         animal.X = spot.X + 0.5f;
         animal.Y = spot.Y + 0.6f;
         animal.Moving = false;
