@@ -33,6 +33,9 @@ internal sealed partial class Effect : Sprite2D
     /// <summary>Gets or sets where in its side to side drift it begins, in radians.</summary>
     public float Phase { get; set; }
 
+    /// <summary>Gets or sets whether it may drift to a place, as of a lantern on water; anywhere when null.</summary>
+    public Func<Vector2, bool>? Room { get; set; }
+
     /// <summary>Gets or sets what is done when it has run its course.</summary>
     public Action<Vector2>? Ended { get; set; }
 
@@ -49,7 +52,12 @@ internal sealed partial class Effect : Sprite2D
         float step = (float)delta;
         age += step;
         fallen += Gravity * step;
-        Position += (Drift + new Vector2(Wobble * MathF.Sin((age * 3.1f) + Phase), fallen)) * step;
+        Vector2 next = Position + ((Drift + new Vector2(Wobble * MathF.Sin((age * 3.1f) + Phase), fallen)) * step);
+
+        if (Room is null || Room(next))
+        {
+            Position = next;
+        }
 
         if (Grow != 0)
         {

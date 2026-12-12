@@ -16,10 +16,11 @@ internal interface IAmbience
     /// <param name="layer">The node the effects are put in, which sorts them with everything else.</param>
     /// <param name="state">The game.</param>
     /// <param name="map">The map being shown.</param>
+    /// <param name="waters">Where that map's open water is, which ripples keep to.</param>
     /// <param name="playerId">This machine's player.</param>
     /// <param name="view">The area seen, in pixels.</param>
     /// <param name="delta">The seconds since the last call.</param>
-    void Step(Node2D layer, GameState state, MapState map, string playerId, Rect2 view, float delta);
+    void Step(Node2D layer, GameState state, MapState map, IWaters waters, string playerId, Rect2 view, float delta);
 }
 
 /// <inheritdoc />
@@ -64,19 +65,19 @@ internal sealed class Ambience(IArt art) : IAmbience
     }
 
     /// <inheritdoc />
-    public void Step(Node2D layer, GameState state, MapState map, string playerId, Rect2 view, float delta)
+    public void Step(Node2D layer, GameState state, MapState map, IWaters waters, string playerId, Rect2 view, float delta)
     {
         present.Clear();
 
         foreach (PlayerState player in state.Players.Values.Where(player => player.Connected && player.Map == map.Id))
         {
-            Walk(layer, map, state.World.Season, "player:" + player.Id, new Vector2(player.X, player.Y), player.Facing, player.Moving && player.Activity != PlayerActivity.Soaking);
+            Walk(layer, map, waters, state.World.Season, "player:" + player.Id, new Vector2(player.X, player.Y), player.Facing, player.Moving && player.Activity != PlayerActivity.Soaking);
             Swing(layer, player);
         }
 
         foreach (VillagerState villager in state.Villagers.Values.Where(villager => villager.Arrived && villager.Map == map.Id))
         {
-            Walk(layer, map, state.World.Season, "villager:" + villager.Id, new Vector2(villager.X, villager.Y), villager.Facing, villager.Moving);
+            Walk(layer, map, waters, state.World.Season, "villager:" + villager.Id, new Vector2(villager.X, villager.Y), villager.Facing, villager.Moving);
         }
 
         if (walkers.Count > present.Count)
@@ -144,7 +145,7 @@ internal sealed class Ambience(IArt art) : IAmbience
     }
 
     // A footstep is felt about every stride, and what it raises depends on the ground.
-    private void Walk(Node2D layer, MapState map, Season season, string id, Vector2 tiles, Direction facing, bool moving)
+    private void Walk(Node2D layer, MapState map, IWaters waters, Season season, string id, Vector2 tiles, Direction facing, bool moving)
     {
         present.Add(id);
         Vector2 feet = tiles * 16;
@@ -159,14 +160,14 @@ internal sealed class Ambience(IArt art) : IAmbience
             walked = 0;
             left = !left;
             Ground ground = map.GroundAt(new Cell((int)MathF.Floor(tiles.X), (int)MathF.Floor(tiles.Y)));
-            Tread(layer, feet, facing, ground);
+            Tread(layer, waters, feet, facing, ground);
             Print(layer, feet, facing, left, ground, map.Snowbound(season));
         }
 
         walkers[id] = (feet, walked, left);
     }
 
-    private void Tread(Node2D layer, Vector2 feet, Direction facing, Ground ground)
+    private void Tread(Node2D layer, IWaters waters, Vector2 feet, Direction facing, Ground ground)
     {
         Vector2 at = feet - (Toward(facing) * 4);
 
@@ -192,9 +193,13 @@ internal sealed class Ambience(IArt art) : IAmbience
                 break;
             case Ground.Water:
                 // A boat leaves a wake astern.
-                layer.AddChild(new Effect { Texture = art.Get("fx_ripple"), Position = feet - (Toward(facing) * 12) + new Vector2(0, 2), Life = 0.9f, Linger = 0.2f, Grow = 1.8f, Modulate = new Color(0.85f, 0.95f, 1) });
+                layer.AddChild(new Ripple(art, waters) { Position = waters.Clear(feet - (Toward(facing) * 12) + new Vector2(0, 2), new Vector2(6, 3), 12), Life = 0.9f, Linger = 0.2f, Grow = 1.8f, Modulate = new Color(0.85f, 0.95f, 1) });
                 break;
-            case Ground.Spring or Ground.Onsen or Ground.Brine:
+            case Ground.Spring or Ground.Onsen:
+                layer.AddChild(new Ripple(art, waters) { Position = waters.Clear(feet + new Vector2(0, -0.5f), new Vector2(3, 2), 8), Life = 0.6f, Linger = 0.1f, Grow = 1.8f, Scale = new Vector2(0.5f, 0.5f), Modulate = new Color(0.85f, 0.95f, 1) });
+                break;
+            // Brine stands in a skin over flat ground, with no banks to keep to.
+            case Ground.Brine:
                 layer.AddChild(new Effect { Texture = art.Get("fx_ripple"), Position = feet + new Vector2(0, -0.5f), Life = 0.6f, Linger = 0.1f, Grow = 1.8f, Scale = new Vector2(0.5f, 0.5f), Modulate = new Color(0.85f, 0.95f, 1) });
                 break;
         }

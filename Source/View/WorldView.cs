@@ -70,6 +70,9 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     private readonly Wildlife wildlife = new(art);
     private readonly Breeze breeze = new();
     private readonly Ambience ambience = new(art);
+
+    // How far from where they are a rower or a bather is drawn, to keep them off the bank.
+    private readonly Dictionary<string, Vector2> adrift = [];
     private readonly Scatterings scatterings = new(art);
     private readonly Puddles puddles = new(art);
     private readonly ObjectWatch watch = new();
@@ -102,6 +105,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     private Color outdoors = Colors.White;
     private bool shaded;
     private GroundLayer ground = null!;
+    private Waters waters = null!;
     private Texture2D glow = null!;
     private string shownMap = "";
     private int shownRevision = -1;
@@ -126,6 +130,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     public override void _Ready()
     {
         ground = new GroundLayer(art, catalog);
+        waters = new Waters(ground.Depth);
         glow = new GradientTexture2D
         {
             Width = 128,
@@ -286,7 +291,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     {
         Vector2 way = (Direction)(told % 4) switch { Direction.Left => new Vector2(-1, 0), Direction.Right => new Vector2(1, 0), Direction.Up => new Vector2(0, -1), _ => new Vector2(0, 1) };
         Vector2 first = new(x * 16, y * 16);
-        List<Vector2> touches = [.. Enumerable.Range(0, told / 4).Select(index => first + (way * index * 16))];
+        List<Vector2> touches = [.. Enumerable.Range(0, told / 4).Select(index => waters.Clear(first + (way * index * 16), new Vector2(9, 5), 10))];
         sorted.AddChild(new SkippingStone(touches, first - (way * 16) - new Vector2(0, 8), () => Sounded?.Invoke("skip")) { ZIndex = 5 });
     }
 
@@ -434,6 +439,15 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             hung.AddChild(new Sprite2D { Texture = glow, Scale = new Vector2(0.22f, 0.22f), Modulate = new Color(1, 0.72f, 0.35f, 0.75f), Material = radiant, ShowBehindParent = true });
         }
 
+        // A lantern is set down clear of the bank and goes no further than the water does.
+        if (name == "water_lantern")
+        {
+            Vector2 sits = new(0, 4);
+            Vector2 reach = new(4, 2);
+            hung.Position = Waterborne(hung.Position, sits, reach);
+            hung.Room = next => waters.Holds(next + sits, reach);
+        }
+
         sorted.AddChild(hung);
     }
 
@@ -536,11 +550,11 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         DrawSpreads(state, map);
         PlayOn(map, delta);
         DrawOrders(state, map, self);
-        wildlife.Step(wild, state, map, delta);
+        wildlife.Step(wild, state, map, waters, delta);
         Vector2 seen = GetViewportRect().Size;
         Rect2 view = new(camera.Position - (seen / 2), seen);
         breeze.Step(delta, state.World.Wind, state.World.Weather, view);
-        ambience.Step(sorted, state, map, playerId, view, delta);
+        ambience.Step(sorted, state, map, waters, playerId, view, delta);
 
         if (scatterings.Step(sorted, state, map) is { } kicked && view.HasPoint(kicked))
         {
@@ -770,6 +784,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
 
     private void Clear()
     {
+        adrift.Clear();
         foreach (Node child in sorted.GetChildren().Where(child => child != wild && child != flag && child != following))
         {
             child.QueueFree();
@@ -1003,7 +1018,14 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                     middle = Math.Clamp(middle, 16 + (wide / 2), ((map.Width - 1) * 16) - (wide / 2));
                 }
 
-                wanted[index] = (name, new Vector2(middle, ((cell.Y + 1) * 16) + Sunk(map, cell, found, name)));
+                Vector2 footing = new(middle, ((cell.Y + 1) * 16) + Sunk(map, cell, found, name));
+
+                if (map.GroundAt(cell) == Ground.Water && (found.Kind == ObjectKind.Forage || found.Item == "crab_pot"))
+                {
+                    footing = Waterborne(footing, new Vector2(0, -3), new Vector2(8, 4)).Round();
+                }
+
+                wanted[index] = (name, footing);
             }
         }
 
@@ -1579,6 +1601,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                 Hum(player.Id, player.X, player.Y, delta);
             }
 
+            stands = Ashore(player, stands, delta);
             actor.Pose(stands, facing, name, status, player.Id == playerId ? 1 : delta);
             // Under the sea every farmer wears the helmet, whatever hat they chose above.
             actor.Wear(shownMap == "reef" ? "diving_helmet" : player.Hat);
@@ -1812,6 +1835,27 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     }
 
     // A few new characters a frame, since each one's first picture is painted when it first shows; the rest come in on the next frames.
+    // A boat is broader than the room the game gives it, and banks curve into the tiles beside them, so a rower, like
+    // the ripple round a bather, is drawn a little further out than they are. It comes on gently, as they near the bank.
+    private Vector2 Ashore(PlayerState player, Vector2 stands, float delta)
+    {
+        bool soaking = player.Activity == PlayerActivity.Soaking;
+
+        if (!player.Afloat && !soaking)
+        {
+            adrift.Remove(player.Id);
+            return stands;
+        }
+
+        bool sideways = player.Facing is Direction.Left or Direction.Right;
+        Vector2 middle = new(0, soaking ? -3 : sideways ? 1 : -3);
+        Vector2 reach = soaking ? new Vector2(11, 4) : sideways ? new Vector2(15, 6) : new Vector2(11, 9);
+        Vector2 wanted = waters.Clear(stands + middle, reach, 14) - (stands + middle);
+        Vector2 shown = adrift.GetValueOrDefault(player.Id).MoveToward(wanted, delta * 40);
+        adrift[player.Id] = shown;
+        return stands + shown.Round();
+    }
+
     private ActorSprite? Actor(string id, Appearance look, HashSet<string> seen)
     {
         seen.Add(id);
@@ -2641,14 +2685,14 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         {
             Sprite2D stir = Extra("shoal", "shoal_" + ((int)(clock * 8) % 8), seen);
             stir.ZIndex = 0;
-            stir.Position = new Vector2((shoal.X * 16) + 8, (shoal.Y * 16) + 6);
+            stir.Position = Waterborne(new Vector2((shoal.X * 16) + 8, (shoal.Y * 16) + 6), new Vector2(0, 2), new Vector2(13, 7));
         }
 
         if (state.Glints.TryGetValue(shownMap, out ShoalState? glint))
         {
             Sprite2D wink = Extra("glint", "glint_" + ((int)(clock * 7) % 6), seen);
             wink.ZIndex = 0;
-            wink.Position = new Vector2((glint.X * 16) + 8, (glint.Y * 16) + 8);
+            wink.Position = Waterborne(new Vector2((glint.X * 16) + 8, (glint.Y * 16) + 8), new Vector2(0, 3), new Vector2(8, 5));
         }
 
         foreach (PlayerState player in state.Players.Values.Where(player => player.Connected && player.Map == shownMap))
@@ -2657,7 +2701,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             {
                 Sprite2D bobber = Extra("bobber:" + player.Id, "bobber", seen);
                 bool biting = player.Activity == PlayerActivity.Reeling;
-                bobber.Position = new Vector2((player.Bobber.X * 16) + 8, (player.Bobber.Y * 16) + 8 + MathF.Sin(clock * (biting ? 18 : 3)));
+                bobber.Position = Waterborne(new Vector2((player.Bobber.X * 16) + 8, (player.Bobber.Y * 16) + 8), Vector2.Zero, new Vector2(3, 4)) + new Vector2(0, MathF.Sin(clock * (biting ? 18 : 3)));
 
                 Line2D cord = Cord(bobber);
                 ActorSprite? angler = playerKeys.TryGetValue(player.Id, out (Appearance Look, string Key) known) ? actors.GetValueOrDefault(known.Key) : null;
@@ -2679,6 +2723,10 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             extras.Remove(gone);
         }
     }
+
+    // Where a picture goes so that the part of it that sits in the water, set off from its middle, is clear of the banks.
+    private Vector2 Waterborne(Vector2 position, Vector2 sits, Vector2 reach)
+        => waters.Clear(position + sits, reach, 10) - sits;
 
     private void Waiting(string id, string sprite, Vector2 position, int phase, HashSet<string> seen)
     {

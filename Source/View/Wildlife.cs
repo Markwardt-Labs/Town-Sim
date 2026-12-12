@@ -13,8 +13,9 @@ internal interface IWildlife
     /// <param name="layer">The node they stand in.</param>
     /// <param name="state">The game.</param>
     /// <param name="map">The map being shown.</param>
+    /// <param name="waters">Where that map's open water is, which ducks and fish keep to.</param>
     /// <param name="delta">The seconds since the last call.</param>
-    void Step(Node2D layer, GameState state, MapState map, float delta);
+    void Step(Node2D layer, GameState state, MapState map, IWaters waters, float delta);
 }
 
 /// <inheritdoc />
@@ -64,13 +65,13 @@ internal sealed class Wildlife(IArt art) : IWildlife
     }
 
     /// <inheritdoc />
-    public void Step(Node2D layer, GameState state, MapState map, float delta)
+    public void Step(Node2D layer, GameState state, MapState map, IWaters waters, float delta)
     {
         List<Vector2> people = [.. state.Players.Values.Where(player => player.Connected && player.Map == map.Id).Select(player => new Vector2(player.X * 16, player.Y * 16))];
         List<Vector2> bread = [.. state.Players.Values.Where(player => player.Connected && player.Map == map.Id && player.Held == "bread").Select(player => new Vector2(player.X * 16, player.Y * 16))];
         string[] kinds = homes.TryGetValue(map.Id, out string[]? found) ? [.. found.Where(kind => IsOut(kind, state, map.Id == "volcano")).Select(kind => Dressed(kind, state, map.Id))] : [];
         wait -= delta;
-        Leap(layer, state, map, people, delta);
+        Leap(layer, state, map, waters, people, delta);
 
         // The sea is fuller of life than any field.
         int crowd = map.Id == "reef" ? 14 : 5;
@@ -89,7 +90,7 @@ internal sealed class Wildlife(IArt art) : IWildlife
 
                     if (welcome.Length > 0)
                     {
-                        Arrive(layer, map, welcome[random.Next(welcome.Length)], people);
+                        Arrive(layer, map, waters, welcome[random.Next(welcome.Length)], people);
                     }
                 }
             }
@@ -104,7 +105,7 @@ internal sealed class Wildlife(IArt art) : IWildlife
 
             if (Paddles(creature.Kind))
             {
-                creature.Paddle(map, people, bread, random, delta);
+                creature.Paddle(map, waters, people, bread, random, delta);
             }
             else
             {
@@ -169,7 +170,7 @@ internal sealed class Wildlife(IArt art) : IWildlife
     }
 
     // Now and then a fish jumps clear of open water somewhere near a farmer, except when it is cold.
-    private void Leap(Node2D layer, GameState state, MapState map, List<Vector2> people, float delta)
+    private void Leap(Node2D layer, GameState state, MapState map, IWaters waters, List<Vector2> people, float delta)
     {
         leap -= delta;
 
@@ -185,9 +186,15 @@ internal sealed class Wildlife(IArt art) : IWildlife
         {
             Vector2 feet = near + new Vector2((random.NextSingle() * 400) - 200, (random.NextSingle() * 220) - 110);
 
-            if (Deep(map, feet) && Deep(map, feet - new Vector2(16, 0)) && Deep(map, feet + new Vector2(16, 0)))
+            bool rightward = random.Next(2) == 0;
+
+            // It leaves rings where it springs from and where it drops back, neither of which may lie on a bank.
+            Vector2 landing = feet + new Vector2(rightward ? 22 : -22, 0);
+            Vector2 ring = new(10, 5);
+
+            if (Deep(map, feet) && Deep(map, feet - new Vector2(16, 0)) && Deep(map, feet + new Vector2(16, 0)) && waters.Holds(feet, ring) && waters.Holds(landing, ring))
             {
-                layer.AddChild(new LeapingFish(art.Get("wild_leaper"), feet, random.Next(2) == 0) { Position = feet });
+                layer.AddChild(new LeapingFish(art.Get("wild_leaper"), feet, rightward) { Position = feet });
                 leap = 4 + (random.NextSingle() * 7);
                 return;
             }
@@ -197,7 +204,11 @@ internal sealed class Wildlife(IArt art) : IWildlife
     private static bool Paddles(string kind)
         => kind is "duck" or "whiteduck";
 
-    // Water with no bank against it, so that a duck never paddles half ashore.
+    // Whether a duck there has water under all of it, its own ripples included.
+    private static bool Swimmable(MapState map, IWaters waters, Vector2 feet)
+        => Deep(map, feet) && waters.Holds(feet - new Vector2(0, 1), new Vector2(8, 4));
+
+    // A tile of water with nothing on it.
     private static bool Deep(MapState map, Vector2 feet)
     {
         Cell cell = new((int)MathF.Floor(feet.X / 16), (int)MathF.Floor((feet.Y - 4) / 16));
@@ -208,14 +219,14 @@ internal sealed class Wildlife(IArt art) : IWildlife
     private static bool Open(MapState map, Cell cell)
         => map.Id == "reef" ? map.Contains(cell) : !map.IsBlocked(cell);
 
-    private void Arrive(Node2D layer, MapState map, string kind, List<Vector2> people)
+    private void Arrive(Node2D layer, MapState map, IWaters waters, string kind, List<Vector2> people)
     {
         for (int attempt = 0; attempt < 30; attempt++)
         {
             Cell cell = new(random.Next(map.Width), random.Next(map.Height));
             Vector2 feet = new((cell.X * 16) + 8, (cell.Y * 16) + 12);
 
-            if ((Paddles(kind) ? Deep(map, feet) && Deep(map, feet + new Vector2(16, 0)) && Deep(map, feet - new Vector2(16, 0)) : Open(map, cell) && Suits(map, kind, cell)) && people.All(person => person.DistanceTo(feet) > 80))
+            if ((Paddles(kind) ? Swimmable(map, waters, feet) && Deep(map, feet + new Vector2(16, 0)) && Deep(map, feet - new Vector2(16, 0)) : Open(map, cell) && Suits(map, kind, cell)) && people.All(person => person.DistanceTo(feet) > 80))
             {
                 Rect2 region = art.Region("wild_" + kind);
                 Vector2 frame = new(region.Size.X / (kind is "deer" or "fox" or "snowfox" ? 3 : 2), region.Size.Y);
@@ -312,7 +323,7 @@ internal sealed class Wildlife(IArt art) : IWildlife
             };
 
         // A duck drifts about its pond, sidles off from anyone close and comes in to whoever stands about holding bread.
-        public void Paddle(MapState map, List<Vector2> people, List<Vector2> bread, Random random, float delta)
+        public void Paddle(MapState map, IWaters waters, List<Vector2> people, List<Vector2> bread, Random random, float delta)
         {
             clock += delta;
             rest -= delta;
@@ -334,7 +345,7 @@ internal sealed class Wildlife(IArt art) : IWildlife
             }
 
             Vector2 next = node.Position.MoveToward(target, (treat is null ? 7 : 18) * delta);
-            bool moved = Deep(map, next) && next != node.Position;
+            bool moved = Swimmable(map, waters, next) && next != node.Position;
 
             if (moved)
             {

@@ -3,6 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of mends to what is shown out in the valley.</summary>
 internal sealed class ValleyMendTests(Node testScene) : TestClass(testScene)
 {
+    private readonly Waters waters = new(_ => 16);
     private ScreenServices screens = null!;
 
     /// <summary>Loads the art.</summary>
@@ -28,7 +29,7 @@ internal sealed class ValleyMendTests(Node testScene) : TestClass(testScene)
         TestScene.AddChild(layer);
         Wildlife wildlife = new(screens.Art);
         game.State.Minutes = 12 * 60;
-        wildlife.Step(layer, game.State, game.Farm, 0.1f);
+        wildlife.Step(layer, game.State, game.Farm, waters, 0.1f);
         // The ducks out on the water are not chased off, so only what stands on land is counted.
         List<Sprite2D> animals = [.. layer.GetChildren().OfType<Sprite2D>().Where(animal => animal.GetNodeOrNull("WildShadow") is not null)];
         animals.Count.ShouldBe(players.Count);
@@ -42,7 +43,7 @@ internal sealed class ValleyMendTests(Node testScene) : TestClass(testScene)
 
         for (int step = 0; step < 65; step++)
         {
-            wildlife.Step(layer, game.State, game.Farm, 0.1f);
+            wildlife.Step(layer, game.State, game.Farm, waters, 0.1f);
         }
 
         layer.GetChildren().OfType<Sprite2D>().Count(animal => !animal.IsQueuedForDeletion() && animal.GetNodeOrNull("WildShadow") is not null).ShouldBeLessThanOrEqualTo(1);

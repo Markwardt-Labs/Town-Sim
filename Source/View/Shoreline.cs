@@ -17,6 +17,11 @@ internal interface IShoreline
     /// <param name="liquid">The color of the open liquid at the pixel.</param>
     /// <returns>The color.</returns>
     Color Paint(ShoreKind kind, float depth, Vector2I at, int frame, Color liquid);
+
+    /// <summary>Gets how far in from its edge a bank is painted over the liquid.</summary>
+    /// <param name="kind">What the bank is made of.</param>
+    /// <returns>The pixels that do not yet look like open liquid.</returns>
+    float Bank(ShoreKind kind);
 }
 
 /// <inheritdoc cref="IShoreline" />
@@ -97,6 +102,10 @@ internal sealed class Shoreline : IShoreline
             }
         }
     }
+
+    /// <inheritdoc />
+    public float Bank(ShoreKind kind)
+        => stones.ContainsKey(kind) ? 4 : 2;
 
     /// <inheritdoc />
     public Color Paint(ShoreKind kind, float depth, Vector2I at, int frame, Color liquid)

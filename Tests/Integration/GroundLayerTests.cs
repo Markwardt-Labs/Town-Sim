@@ -541,4 +541,28 @@ internal sealed class GroundLayerTests(Node testScene) : TestClass(testScene)
 
         layer.GetChildCount().ShouldBeGreaterThan(0);
     }
+
+    /// <summary>The open water of a pool stops at its painted bank, well inside the tiles of water that meet the land, and no water shows under a deck.</summary>
+    [Test]
+    public void OpenWaterStopsAtTheBank()
+    {
+        for (int y = -3; y <= 3; y++)
+        {
+            for (int x = -3; x <= 3; x++)
+            {
+                game.Farm.SetGround(new Cell(field.X + x, field.Y + y), Math.Abs(x) <= 2 && Math.Abs(y) <= 2 ? Ground.Water : Ground.Grass);
+            }
+        }
+
+        game.Farm.SetGround(new Cell(field.X + 1, field.Y), Ground.Bridge);
+        layer.Show(game.Farm, Season.Spring, (0, 0));
+        float Depth(int x, int y, int across, int down) => layer.Depth(new Vector2(((field.X + x) * 16) + across, ((field.Y + y) * 16) + down));
+
+        Depth(0, 0, 8, 8).ShouldBeGreaterThan(16);
+        Depth(3, 0, 12, 8).ShouldBeLessThan(0);
+        Depth(1, 0, 8, 8).ShouldBeLessThan(0);
+        // The corner of a pool is rounded off, so the corner of its corner tile is bank or land.
+        Depth(-2, -2, 1, 1).ShouldBeLessThan(0);
+        layer.Depth(new Vector2(-40, -40)).ShouldBeLessThan(0);
+    }
 }

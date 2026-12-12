@@ -4,6 +4,7 @@ namespace Markwardt.TownSim;
 internal sealed class AmbienceTests(Node testScene) : TestClass(testScene)
 {
     private readonly Rect2 view = new(0, 0, 4000, 4000);
+    private readonly Waters waters = new(_ => 16);
     private Node2D layer = null!;
     private IArt art = null!;
     private TestGame game = null!;
@@ -100,7 +101,7 @@ internal sealed class AmbienceTests(Node testScene) : TestClass(testScene)
         layer.GetChildCount().ShouldBe(0);
         player.Moving = true;
         Walk(player, 20, 20, 10);
-        Effects("fx_ripple").ShouldBeGreaterThan(2);
+        layer.GetChildren().OfType<Ripple>().Count().ShouldBeGreaterThan(2);
     }
 
     /// <summary>A swing of the can throws drops, and a swing of the hoe throws up dirt.</summary>
@@ -110,16 +111,16 @@ internal sealed class AmbienceTests(Node testScene) : TestClass(testScene)
         PlayerState player = game.Player;
         game.Stand(player, new Cell(20, 20));
         game.Hold(player, "watering_can");
-        ambience.Step(layer, game.State, game.Farm, player.Id, view, 0.1f);
+        ambience.Step(layer, game.State, game.Farm, waters, player.Id, view, 0.1f);
         layer.GetChildCount().ShouldBe(0);
 
         player.Swings++;
-        ambience.Step(layer, game.State, game.Farm, player.Id, view, 0.1f);
+        ambience.Step(layer, game.State, game.Farm, waters, player.Id, view, 0.1f);
         Effects("fx_drop").ShouldBe(6);
 
         game.Hold(player, "hoe");
         player.Swings++;
-        ambience.Step(layer, game.State, game.Farm, player.Id, view, 0.1f);
+        ambience.Step(layer, game.State, game.Farm, waters, player.Id, view, 0.1f);
         Effects("fx_dust").ShouldBe(3);
     }
 
@@ -131,21 +132,21 @@ internal sealed class AmbienceTests(Node testScene) : TestClass(testScene)
         game.Stand(player, new Cell(20, 20));
         game.Farm.Soil[game.Farm.Index(new Cell(30, 30))] = new SoilState { Crop = "parsnip" };
         game.Farm.Soil[game.Farm.Index(new Cell(31, 30))] = new SoilState();
-        ambience.Step(layer, game.State, game.Farm, player.Id, view, 0.1f);
+        ambience.Step(layer, game.State, game.Farm, waters, player.Id, view, 0.1f);
         Effects("fx_dust").ShouldBe(0);
 
         game.Farm.Soil[game.Farm.Index(new Cell(31, 30))].Crop = "corn";
-        ambience.Step(layer, game.State, game.Farm, player.Id, view, 0.1f);
+        ambience.Step(layer, game.State, game.Farm, waters, player.Id, view, 0.1f);
         Effects("fx_dust").ShouldBe(2);
 
-        ambience.Step(layer, game.State, game.Farm, player.Id, view, 0.1f);
+        ambience.Step(layer, game.State, game.Farm, waters, player.Id, view, 0.1f);
         Effects("fx_dust").ShouldBe(2);
 
         game.Farm.Soil[game.Farm.Index(new Cell(31, 30))].Crop = null;
         game.Farm.Soil.Remove(game.Farm.Index(new Cell(30, 30)));
-        ambience.Step(layer, game.State, game.Farm, player.Id, view, 0.1f);
+        ambience.Step(layer, game.State, game.Farm, waters, player.Id, view, 0.1f);
         game.Farm.Soil[game.Farm.Index(new Cell(30, 30))] = new SoilState { Crop = "kale" };
-        ambience.Step(layer, game.State, game.Farm, player.Id, view, 0.1f);
+        ambience.Step(layer, game.State, game.Farm, waters, player.Id, view, 0.1f);
         Effects("fx_dust").ShouldBe(4);
     }
 
@@ -155,20 +156,20 @@ internal sealed class AmbienceTests(Node testScene) : TestClass(testScene)
     {
         PlayerState player = game.Player;
         player.Inventory[20] = new ItemStack { Item = "wood", Count = 3 };
-        ambience.Step(layer, game.State, game.Farm, player.Id, view, 0.1f);
+        ambience.Step(layer, game.State, game.Farm, waters, player.Id, view, 0.1f);
         layer.GetChildCount().ShouldBe(0);
 
         player.Inventory[20]!.Count = 8;
         player.Inventory[21] = new ItemStack { Item = "stone", Count = 1 };
-        ambience.Step(layer, game.State, game.Farm, player.Id, view, 0.1f);
+        ambience.Step(layer, game.State, game.Farm, waters, player.Id, view, 0.1f);
         Effects("item_wood").ShouldBe(1);
         Effects("item_stone").ShouldBe(1);
 
-        ambience.Step(layer, game.State, game.Farm, player.Id, view, 0.1f);
+        ambience.Step(layer, game.State, game.Farm, waters, player.Id, view, 0.1f);
         layer.GetChildCount().ShouldBe(2);
 
         player.Inventory[20]!.Count = 1;
-        ambience.Step(layer, game.State, game.Farm, player.Id, view, 0.1f);
+        ambience.Step(layer, game.State, game.Farm, waters, player.Id, view, 0.1f);
         layer.GetChildCount().ShouldBe(2);
     }
 
@@ -179,21 +180,21 @@ internal sealed class AmbienceTests(Node testScene) : TestClass(testScene)
         game.Farm.Buildings.Add(new BuildingState { Id = "house_bram", Sprite = "house_bram_3", X = 10, Y = 10, Width = 6, Height = 5 });
         game.Farm.Buildings.Add(new BuildingState { Id = "tavern", Sprite = "tavern", X = 30, Y = 10, Width = 7, Height = 6 });
         game.Farm.Buildings.Add(new BuildingState { Id = "house_rowan", Sprite = "house_rowan_0", X = 50, Y = 10, Width = 3, Height = 3 });
-        ambience.Step(layer, game.State, game.Farm, game.Player.Id, view, 0.6f);
+        ambience.Step(layer, game.State, game.Farm, waters, game.Player.Id, view, 0.6f);
         layer.GetChildCount().ShouldBe(0);
 
         game.State.Phase = DayPhase.Evening;
-        ambience.Step(layer, game.State, game.Farm, game.Player.Id, view, 0.6f);
+        ambience.Step(layer, game.State, game.Farm, waters, game.Player.Id, view, 0.6f);
         Effects("fx_puff").ShouldBe(5);
 
         layer.GetChildren().ToList().ForEach(child => child.Free());
         game.State.Phase = DayPhase.Morning;
         game.World.Day = 100;
-        ambience.Step(layer, game.State, game.Farm, game.Player.Id, view, 0.6f);
+        ambience.Step(layer, game.State, game.Farm, waters, game.Player.Id, view, 0.6f);
         Effects("fx_puff").ShouldBe(5);
 
         layer.GetChildren().ToList().ForEach(child => child.Free());
-        ambience.Step(layer, game.State, game.Farm, game.Player.Id, new Rect2(-5000, -5000, 10, 10), 0.6f);
+        ambience.Step(layer, game.State, game.Farm, waters, game.Player.Id, new Rect2(-5000, -5000, 10, 10), 0.6f);
         layer.GetChildCount().ShouldBe(0);
     }
 
@@ -242,7 +243,7 @@ internal sealed class AmbienceTests(Node testScene) : TestClass(testScene)
         {
             player.X = x + 0.5f + (stride * 0.5f);
             player.Y = y + 0.6f;
-            ambience.Step(layer, game.State, game.Farm, player.Id, view, 0.1f);
+            ambience.Step(layer, game.State, game.Farm, waters, player.Id, view, 0.1f);
         }
     }
 
@@ -250,7 +251,7 @@ internal sealed class AmbienceTests(Node testScene) : TestClass(testScene)
     {
         for (int step = 0; step < steps; step++)
         {
-            ambience.Step(layer, game.State, game.Farm, game.Player.Id, view, 0.3f);
+            ambience.Step(layer, game.State, game.Farm, waters, game.Player.Id, view, 0.3f);
         }
     }
 

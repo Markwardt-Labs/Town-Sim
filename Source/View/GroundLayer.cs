@@ -39,6 +39,10 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
 
     // The painted water and banks of the tiles at a shore, one for each frame, kept until the ground or the season changes.
     private readonly Dictionary<(int Index, int Frame), (Ground Liquid, ImageTexture Picture)?> shores = [];
+
+    // How far the liquid reaches over each tile it has been asked about, kept as long as the banks are.
+    private readonly Dictionary<int, (Ground Liquid, float[] Depths)?> soundings = [];
+    private readonly float[] open = [.. Enumerable.Repeat(64f, 256)];
     private int shored;
 
     // The painted sheets of ice and thawed stone of the tiles they reach, kept as long as the banks are.
@@ -86,6 +90,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
         {
             shored = fresh;
             shores.Clear();
+            soundings.Clear();
             sheets.Clear();
         }
 
@@ -642,7 +647,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
                 }
 
                 // A bank that curves reaches a little way onto the open ground beside it.
-                if (!Liquid(ground) && !Casts(ground) && ground is not (Ground.Void or Ground.Bridge or Ground.Ice or Ground.Rug))
+                if (!Liquid(ground) && Lapped(ground))
                 {
                     Lap(cell);
                 }
@@ -1030,8 +1035,41 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
         }
     }
 
-    // The liquid of a tile and its bank, clear where the tile is dry, or nothing when no bank comes near it.
-    private (Ground Liquid, ImageTexture Picture)? Painted(Cell cell)
+    /// <summary>Gets how far a point of the map last shown lies out in the liquid, past its bank.</summary>
+    /// <param name="at">The point, in pixels.</param>
+    /// <returns>The pixels past the edge of the bank, negative on a bank, on land, under a deck and off the map.</returns>
+    internal float Depth(Vector2 at)
+    {
+        Cell cell = new((int)MathF.Floor(at.X / 16), (int)MathF.Floor(at.Y / 16));
+
+        if (map is null || !map.Contains(cell) || (!Liquid(map.GroundAt(cell)) && !Lapped(map.GroundAt(cell))) || Sounding(cell) is not { } found)
+        {
+            return -16;
+        }
+
+        int x = Math.Clamp((int)MathF.Floor(at.X) - (cell.X * 16), 0, 15);
+        int y = Math.Clamp((int)MathF.Floor(at.Y) - (cell.Y * 16), 0, 15);
+        return found.Depths[(y * 16) + x] - shoreline.Bank(Banked(found.Liquid));
+    }
+
+    // Whether the bank of a pool beside a tile may curve onto it.
+    private bool Lapped(Ground ground)
+        => !Casts(ground) && ground is not (Ground.Void or Ground.Bridge or Ground.Ice or Ground.Rug);
+
+    // The liquid a tile has or has beside it and how far each of its pixels lies inside it, or nothing for a tile well away from any.
+    private (Ground Liquid, float[] Depths)? Sounding(Cell cell)
+    {
+        int index = (cell.Y * map!.Width) + cell.X;
+
+        if (!soundings.TryGetValue(index, out (Ground Liquid, float[] Depths)? found))
+        {
+            soundings[index] = found = Sound(cell);
+        }
+
+        return found;
+    }
+
+    private (Ground Liquid, float[] Depths)? Sound(Cell cell)
     {
         Cell? source = null;
 
@@ -1059,14 +1097,27 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
             wet |= Wet(new Cell(cell.X + (bit % 3) - 1, cell.Y + (bit / 3) - 1), liquid) ? 1 << bit : 0;
         }
 
-        // Open liquid needs no more than its tile.
         if (wet == 511)
+        {
+            return (liquid, open);
+        }
+
+        float[] depths = new float[256];
+        shoreline.Shape(wet, Drift(cell, liquid), depths);
+        return (liquid, depths);
+    }
+
+    // The liquid of a tile and its bank, clear where the tile is dry, or nothing when no bank comes near it.
+    private (Ground Liquid, ImageTexture Picture)? Painted(Cell cell)
+    {
+        // Open liquid needs no more than its tile.
+        if (Sounding(cell) is not { } found || found.Depths == open)
         {
             return null;
         }
 
-        Span<float> depths = stackalloc float[256];
-        shoreline.Shape(wet, Drift(cell, liquid), depths);
+        (Ground liquid, float[] depths) = found;
+        Cell from = Source(cell, liquid);
         pixels ??= art.Sheet.GetImage();
         Vector2I region = (Vector2I)art.Region(TileAt(from)).Position;
         ShoreKind kind = Banked(liquid);
@@ -1088,6 +1139,22 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
         }
 
         return any ? (liquid, ImageTexture.CreateFromImage(picture)) : null;
+    }
+
+    // The nearest tile of a liquid, the tile itself first, whose picture the water laid on a tile is cut from.
+    private Cell Source(Cell cell, Ground liquid)
+    {
+        foreach ((int x, int y) in (ReadOnlySpan<(int, int)>)[(0, 0), (0, -1), (1, 0), (0, 1), (-1, 0), (-1, -1), (1, -1), (1, 1), (-1, 1)])
+        {
+            Cell near = new(cell.X + x, cell.Y + y);
+
+            if (map!.Contains(near) && Seen(near) == liquid)
+            {
+                return near;
+            }
+        }
+
+        return cell;
     }
 
     private ShoreKind Banked(Ground liquid)
@@ -1602,6 +1669,13 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
                 }
 
                 Vector2 at = new((cell.X * 16) + 3 + ((roll >> (9 + (glint * 5))) % 10), (cell.Y * 16) + 4 + ((roll >> (11 + (glint * 4))) % 8));
+
+                // The bank may curve well into a tile with water on all four sides.
+                if (Depth(at) < 1)
+                {
+                    continue;
+                }
+
                 Color pale = new(0.9f, 0.97f, 1, phase < 0.16f && phase > 0.08f ? 0.95f : 0.6f);
                 shimmer.DrawRect(new Rect2(at, Vector2.One), pale);
 
