@@ -67,6 +67,36 @@ internal sealed class SeatingScreensTests(Node testScene) : TestClass(testScene)
         }
     }
 
+    /// <summary>A swing's seat and ropes hang apart from its frame and swing while someone sits there, and hang still again after.</summary>
+    /// <returns>A task for the test.</returns>
+    [Test]
+    public async Task ASwingSwingsUnderItsFrame()
+    {
+        IArt art = screens.Art;
+        int Shown(string sprite)
+            => screen.FindChildren("*", "Sprite2D", true, false).OfType<Sprite2D>().Count(picture => picture.Texture == art.Get(sprite));
+
+        game.Farm.Objects[game.Farm.Index(seat)] = new MapObject { Kind = ObjectKind.Placed, Item = "garden_swing", Health = 1 };
+        session.MapRevision++;
+        await TestScene.Frames(3);
+        Shown("garden_swing").ShouldBe(1);
+
+        game.Services.Seating.Sit(game.Context, player, game.Farm, seat).ShouldBeTrue();
+        await TestScene.Frames(20);
+
+        Shown("garden_swing").ShouldBe(0);
+        Shown("garden_swing_frame").ShouldBe(1);
+        Sprite2D hanging = screen.FindChildren("*", "Sprite2D", true, false).OfType<Sprite2D>().Single(picture => picture.Texture == art.Get("garden_swing_seat"));
+        hanging.Rotation.ShouldNotBe(0);
+        Shown("garden_swing_ropes").ShouldBe(1);
+
+        game.Services.Seating.Rise(player);
+        await TestScene.Frames(3);
+        Shown("garden_swing").ShouldBe(1);
+        Shown("garden_swing_seat").ShouldBe(0);
+        Shown("garden_swing_ropes").ShouldBe(0);
+    }
+
     /// <summary>A tree faced is offered for shaking until it has been shaken that day.</summary>
     /// <returns>A task for the test.</returns>
     [Test]

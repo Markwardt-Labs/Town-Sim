@@ -142,6 +142,12 @@ internal sealed class MapState
     public bool SandLies(Cell cell, Season season)
         => !IsIndoors && GroundAt(cell) == Ground.Sand && (season != Season.Winter || Id == "isle");
 
+    /// <summary>Gets whether snow lies on the map: always on the peak, and everywhere else out of doors in winter but the warm south.</summary>
+    /// <param name="season">The season.</param>
+    /// <returns>Whether the ground is under snow.</returns>
+    public bool Snowbound(Season season)
+        => !IsIndoors && (Id == "frostpeak" || (season == Season.Winter && Id is not ("dunes" or "isle")));
+
     /// <summary>Gets whether one standing on a tile is in or beside a hot spring.</summary>
     /// <param name="cell">The tile stood on.</param>
     /// <returns>True when warmed.</returns>

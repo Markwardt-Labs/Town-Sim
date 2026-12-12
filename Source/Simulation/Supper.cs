@@ -425,7 +425,7 @@ internal sealed class Supper(ISocial social, IEconomy economy, IFarmStand stand,
         {
             VillagerState villager = context.State.Villagers[id];
             social.Befriend(player, id, loved ? 45 : 30);
-            villager.Bubble = loved ? "My favourite!" : "Delicious!";
+            villager.Bubble = loved ? "My favorite!" : "Delicious!";
 
             if (taste!.Disliked.Contains(diner.Dish))
             {
@@ -462,13 +462,13 @@ internal sealed class Supper(ISocial social, IEconomy economy, IFarmStand stand,
             if (info.Gift is { } gift && world.Total("supper_gift_" + gift) == 0 && Carry(context, player, gift))
             {
                 world.Count("supper_gift_" + gift);
-                context.Toast(null, $"Juniper gives the settlement a {context.Catalog.Items[gift].Name}, which {player.Name} carries.");
+                context.Toast(null, $"Juniper gives the settlement {context.Catalog.Items[gift].Name.WithArticle}, which {player.Name} carries.");
             }
 
             if (info.Hat is { } hat && !player.Honors.Contains(hat) && Carry(context, player, hat))
             {
                 player.Honors.Add(hat);
-                context.Toast(player.Id, $"Juniper ties you into a {context.Catalog.Items[hat].Name}.");
+                context.Toast(player.Id, $"Juniper ties you into {context.Catalog.Items[hat].Name.WithArticle}.");
             }
         }
     }
@@ -481,7 +481,7 @@ internal sealed class Supper(ISocial social, IEconomy economy, IFarmStand stand,
             return true;
         }
 
-        context.Toast(player.Id, $"Juniper has a {context.Catalog.Items[item].Name} for you. Make room in your pack.");
+        context.Toast(player.Id, $"Juniper has {context.Catalog.Items[item].Name.WithArticle} for you. Make room in your pack.");
         return false;
     }
 

@@ -536,6 +536,7 @@ internal sealed class Catalog : ICatalog
         Add("armchair", "Armchair", ItemKind.Placeable, 30);
         Add("log_stool", "Log Stool", ItemKind.Placeable, 4);
         Add("rocking_chair", "Rocking Chair", ItemKind.Placeable, 25);
+        Add("garden_swing", "Garden Swing", ItemKind.Placeable, 40);
         Add("deck_chair", "Deck Chair", ItemKind.Placeable, 30);
         Add("dining_table", "Dining Table", ItemKind.Placeable, 45);
         Add("bookshelf", "Bookshelf", ItemKind.Placeable, 50);
@@ -963,7 +964,7 @@ internal sealed class Catalog : ICatalog
             new() { Id = "amber", Name = "Amber Slime", Product = "amber_jelly", Days = 2, Parents = ["green", "ember"], Chance = 50, Hint = "Something leafy and something fiery, left together overnight." },
             new() { Id = "violet", Name = "Violet Slime", Product = "violet_jelly", Days = 2, Parents = ["blue", "ember"], Chance = 50, Hint = "A cold cave dweller that has taken to a warm friend." },
             new() { Id = "pearl", Name = "Pearl Slime", Product = "pearl_jelly", Days = 3, Parents = ["magma", "blue"], Chance = 30, Hint = "Where the volcano's own meets the cave's, the steam makes something shine." },
-            new() { Id = "prism", Name = "Prism Slime", Product = "prism_jelly", Days = 3, Parents = ["amber", "violet"], Chance = 20, Hint = "Rarest of all: two young of sunset colours, brought together." },
+            new() { Id = "prism", Name = "Prism Slime", Product = "prism_jelly", Days = 3, Parents = ["amber", "violet"], Chance = 20, Hint = "Rarest of all: two young of sunset colors, brought together." },
         ];
 
         // A jar is never sold, so that catching cannot pay by itself.
@@ -1048,6 +1049,7 @@ internal sealed class Catalog : ICatalog
             new() { Output = "bench", NeedsWorkbench = true, Ingredients = Cost(("wood", 20)), Teacher = "rowan" },
             new() { Output = "log_stool", Ingredients = Cost(("wood", 8)) },
             new() { Output = "rocking_chair", NeedsWorkbench = true, Ingredients = Cost(("wood", 18), ("fiber", 6)), Teacher = "rowan" },
+            new() { Output = "garden_swing", NeedsWorkbench = true, Ingredients = Cost(("wood", 30), ("fiber", 12)), Teacher = "rowan" },
             new() { Output = "deck_chair", NeedsWorkbench = true, Ingredients = Cost(("linen_bolt", 2), ("wood", 6)), Teacher = "teasel" },
             new() { Output = "flower_pot", NeedsWorkbench = true, Ingredients = Cost(("stone", 6), ("daffodil", 1)), Teacher = "marigold" },
             new() { Output = "sprinkler", NeedsWorkbench = true, Ingredients = Cost(("copper_bar", 1), ("iron_bar", 1)), Teacher = "marigold" },
@@ -1444,7 +1446,7 @@ internal sealed class Catalog : ICatalog
         ];
         Achievements =
         [
-            Goal("dyes", "True Colours", "Make every colour of dye", "dyes_found", Dyes.Count, 3000),
+            Goal("dyes", "True Colors", "Make every color of dye", "dyes_found", Dyes.Count, 3000),
             Goal("commissions", "Well Stitched", "Fill 5 commissions for the sewing circle", "commissions", 5, 2000),
             Goal("brewed", "Bubbling Over", "Bottle 20 brews that work between you", "brewed", 20, 800),
             Goal("brews", "Great Work", "Discover every brew", "brews_found", Brews.Count, 3000),
@@ -1494,8 +1496,8 @@ internal sealed class Catalog : ICatalog
             Goal("panned", "Gold in the Shallows", "Wash twenty-five pans at glinting spots in the water", "panned", 25, 1000),
             Goal("skips", "Ripple Maker", "Skip a stone seven times across the water", "best_skips", 7, 500),
             Goal("dash", "Fleet of Foot", "Win 10 gold medals at starting posts between you", "golds", 10, 1500),
-            Goal("slimes", "Jelly Keeper", "Raise 4 colours of slime", "slime_kinds", 4, 800),
-            Goal("slimes_all", "Full Spectrum", "Raise every colour of slime", "slime_kinds", Slimes.Count, 3000),
+            Goal("slimes", "Jelly Keeper", "Raise 4 colors of slime", "slime_kinds", 4, 800),
+            Goal("slimes_all", "Full Spectrum", "Raise every color of slime", "slime_kinds", Slimes.Count, 3000),
             Goal("books", "Well Read", "Find every lost book of the library", "books", Books.Count, 3000),
             Goal("potter", "Muddy Hands", "Take 30 pieces from potter's wheels and kilns between you", "fired", 30, 1200),
             Goal("snowmen", "Frosty Company", "Build 10 snowmen between you", "snowmen", 10, 500),
@@ -1603,7 +1605,7 @@ internal sealed class Catalog : ICatalog
         new() { Villager = "samira", Knack = CompanionKnack.Guard, Help = "Samira has guarded caravans, and sees off what comes close.", Joins = "A road and good company. What more is there?", Leaves = "Until the next road." },
         new() { Villager = "ione", Knack = CompanionKnack.Study, Help = "Ione teaches you to notice, and what you practice sticks better.", Joins = "Out in the open air? Well. For you.", Leaves = "The first stars are mine." },
         new() { Villager = "lark", Knack = CompanionKnack.Lull, Help = "Lark hums as you walk, and a monster that comes close nods off.", Joins = "A walking song, then!", Leaves = "The next verse is waiting for me." },
-        new() { Villager = "odile", Knack = CompanionKnack.Distill, Help = "Odile tops up whatever you drink, so brews taken along the way last half as long again.", Joins = "A field trial! Wait, my spare flasks.", Leaves = "I left something on a low flame. Probably." },
+        new() { Villager = "odile", Knack = CompanionKnack.Distill, Help = "Odile tops up whatever you drink, so a brew taken along the way lasts until the day ends.", Joins = "A field trial! Wait, my spare flasks.", Leaves = "I left something on a low flame. Probably." },
         new() { Villager = "teasel", Knack = CompanionKnack.Forage, Help = "Teasel has an eye for anything that might take a dye, and gathers wild things into your pack.", Joins = "Out of doors? In these shoes? ...Give me a moment to change them.", Leaves = "My thread is tangled. It is always tangled." },
         new() { Villager = "halvard", Knack = CompanionKnack.Lantern, Help = "Halvard walks with his lantern lit: monsters hurt you a fifth less in the evening and underground.", Joins = "Let me fetch the lantern. Somewhere it is always wanted.", Leaves = "Tonight's lamp will not trim itself." },
         new() { Villager = "yarrow", Knack = CompanionKnack.Kettle, Help = "Yarrow carries a kettle of barley tea and pours you a cup when you are worn out or hurt: up to twice a day.", Joins = "Fresh air! Let me fill the flask first.", Leaves = "The boiler will not stoke itself. Mind how you go." },
@@ -1703,7 +1705,7 @@ internal sealed class Catalog : ICatalog
         new() { Villager = "samira", Name = "brass compass", Thanks = "It has pointed me home across every dune. And now it has you to thank." },
         new() { Villager = "ione", Name = "folded star chart", Thanks = "A whole year of nights is on this. You have given them back." },
         new() { Villager = "lark", Name = "tortoiseshell plectrum", Thanks = "My plectrum! I have been strumming with a button. You have saved every ear in the valley." },
-        new() { Villager = "odile", Name = "glass stirring rod", Thanks = "My rod! I have been stirring with a spoon, and the spoon is now a different colour. Thank you." },
+        new() { Villager = "odile", Name = "glass stirring rod", Thanks = "My rod! I have been stirring with a spoon, and the spoon is now a different color. Thank you." },
         new() { Villager = "teasel", Name = "silver thimble", Thanks = "My thimble! I have been pushing needles with a chess piece. A bishop, as it happens. Thank you." },
         new() { Villager = "halvard", Name = "brass lamp key", Thanks = "The lamp key! Thirty years it never left my pocket, and the one week it did... Thank you. Truly." },
         new() { Villager = "yarrow", Name = "wooden bath ladle", Thanks = "My ladle! Twenty years of steam have polished it and not one other ladle will do. You have no idea how my shoulders have missed it. Thank you." },
@@ -1789,7 +1791,7 @@ internal sealed class Catalog : ICatalog
         new() { Villager = "samira", Title = "A trader's welcome", Words = "Where I come from, a friend never leaves without coffee.", Kind = KindnessKind.Gift, Item = "coffee_cup", Count = 3 },
         new() { Villager = "ione", Title = "A piece of sky", Words = "I picked these up on a night you slept through. Do not tell me you were busy.", Kind = KindnessKind.Gift, Item = "star_shard", Count = 2 },
         new() { Villager = "lark", Title = "An encore", Words = "Again! A good song is not worn out by one playing. Take them all from the top.", Kind = KindnessKind.Encore },
-        new() { Villager = "odile", Title = "Bottles for the road", Words = "A fresh batch. I have tried it on myself, so you needn't wonder about the colour.", Kind = KindnessKind.Gift, Item = "wellspring_cordial", Count = 2 },
+        new() { Villager = "odile", Title = "Bottles for the road", Words = "A fresh batch. I have tried it on myself, so you needn't wonder about the color.", Kind = KindnessKind.Gift, Item = "wellspring_cordial", Count = 2 },
         new() { Villager = "teasel", Title = "Offcuts from the bench", Words = "Do not tell the linen I called them offcuts. It is very sensitive and I need it on my side.", Kind = KindnessKind.Gift, Item = "linen_bolt", Count = 6 },
         new() { Villager = "halvard", Title = "A lamp trimmed for you", Words = "I have set the wick and the oil for you. It will burn tonight whether you are there to see it or not. Mind the dark on the way home.", Kind = KindnessKind.Beacon },
         new() { Villager = "yarrow", Title = "A bath drawn for you", Words = "Do not argue. I have run the water and warmed the towel, so you may as well be glowing. Sit a minute, then go back out there.", Kind = KindnessKind.Towel },
@@ -1822,7 +1824,7 @@ internal sealed class Catalog : ICatalog
         new() { Id = "wall_plaster", Name = "Whitewashed plaster" },
         new() { Id = "wall_stripes", Name = "Blue stripes" },
         new() { Id = "wall_roses", Name = "Rose paper" },
-        new() { Id = "wall_panels", Name = "Green panelling" },
+        new() { Id = "wall_panels", Name = "Green paneling" },
         new() { Id = "wall_brick", Name = "Red brick" },
     ];
 
@@ -1900,7 +1902,7 @@ internal sealed class Catalog : ICatalog
         new() { Id = "angler", Title = "The Patient Angler", Effect = "Fish bite a little sooner.", Hint = "It went overboard with a day's catch.", Pace = 20 },
         new() { Id = "hedgerow", Title = "A Hedgerow Guide", Effect = "Wild things now and then come two at once.", Hint = "Gatherers know the shelf it lies on.", Pace = 40 },
         new() { Id = "bestiary", Title = "The Careful Bestiary", Effect = "Monsters hurt 5% less.", Hint = "A monster made off with it.", Pace = 60 },
-        new() { Id = "farmers", Title = "The Farmer's Calendar", Effect = "A harvest now and then comes up double.", Hint = "It was ploughed under with last year's stubble.", Pace = 80 },
+        new() { Id = "farmers", Title = "The Farmer's Calendar", Effect = "A harvest now and then comes up double.", Hint = "It was plowed under with last year's stubble.", Pace = 80 },
         new() { Id = "cookery", Title = "Cookery for One", Effect = "Meals give a tenth more energy and health.", Hint = "It turns up at the table.", Pace = 20 },
         new() { Id = "atlas", Title = "The Walker's Atlas", Effect = "Everyone walks a little faster.", Hint = "Buried with a traveler, they say.", Pace = 8 },
         new() { Id = "rest", Title = "On Sleeping Well", Effect = "Everyone has 15 more energy.", Hint = "Locked in a chest for safety.", Pace = 4 },
@@ -1989,7 +1991,7 @@ internal sealed class Catalog : ICatalog
         {
             Villager = "sable",
             Hearts = 7,
-            Line = "I was a warden somewhere else before. I rang the bell late one night. I've slept lightly ever since, and I watch the treeline longer than I need to.",
+            Line = "I guarded a caravan before this. I called the alarm late one night. I've slept lightly ever since, and I watch the treeline longer than I need to.",
             Warm = "Let someone else watch some nights.",
             WarmReply = "Someone else. You'd do it, wouldn't you? All right. Tuesdays. I'll try shutting my eyes on Tuesdays.",
             Plain = "No one got past you here.",
@@ -2059,11 +2061,11 @@ internal sealed class Catalog : ICatalog
         {
             Villager = "cassius",
             Hearts = 2,
-            Line = "I have written to the academy forty one times about this valley. They have replied once, to ask me to stop.",
+            Line = "I have written to the academy forty-one times about this valley. They have replied once, to ask me to stop.",
             Warm = "Read the next one to me instead.",
             WarmReply = "To you? You would sit through it? There is a preamble. There are, I should warn you, footnotes to the preamble.",
-            Plain = "Maybe forty one is plenty.",
-            PlainReply = "Perhaps. But the shrine alone merits a forty second. I shall make it very short. Nine pages.",
+            Plain = "Maybe forty-one is plenty.",
+            PlainReply = "Perhaps. But the shrine alone merits a forty-second. I shall make it very short. Nine pages.",
         },
         new()
         {
@@ -2243,7 +2245,7 @@ internal sealed class Catalog : ICatalog
             Warm = "And what did the tape say?",
             WarmReply = "Left sleeve an inch short, one shoulder carrying a good deal of worry, and a walk with somewhere to be. I could have it all fitted by Thursday.",
             Plain = "Please do not measure me.",
-            PlainReply = "Quite right. I shall keep it where it cannot give offence, in my head, under a great many other measurements.",
+            PlainReply = "Quite right. I shall keep it where it cannot give offense, in my head, under a great many other measurements.",
         },
         new()
         {
@@ -2269,7 +2271,7 @@ internal sealed class Catalog : ICatalog
         {
             Villager = "halvard",
             Hearts = 7,
-            Line = "A ship went onto the rocks below my old light once. The lamp was lit. It was lit, and she went on the rocks anyway, in a fog. I light every lamp since as if that one were the one to be seen.",
+            Line = "A ship went onto the rocks below my old light once. The lamp was lit. It was lit, and she went on the rocks anyway, in a fog. I have lit every lamp since as if that one were the one to be seen.",
             Warm = "You light it for all of them, not for one.",
             WarmReply = "...Aye. For all the ones that turn away in time, and there were more of those than I ever counted. You are right, and I am obliged to you.",
             Plain = "Was anyone saved?",
@@ -2414,7 +2416,7 @@ internal sealed class Catalog : ICatalog
                 Id = "marigold", Name = "Marigold", Role = "Seed Merchant",
                 Look = new() { Gender = Gender.Feminine, Build = Build.Average, Skin = 2, Hair = 12, HairColor = 9, Eyes = 3, Beard = 0, Top = 8, TopColor = 7, Bottom = 3, BottomColor = 9, Shoes = 1, ShoeColor = 18, Accessory = 3 },
                 Personality = "Bright, chatty, fiercely optimistic, talks to plants and expects an answer, competitive about vegetables.",
-                Backstory = "Youngest of nine from an orchard family, travelling with a cart of seeds to find soil of her own.",
+                Backstory = "Youngest of nine from an orchard family, traveling with a cart of seeds to find soil of her own.",
                 Story = "I am the youngest of nine from an orchard family. I packed a cart full of seeds to find soil of my own.",
                 Offers = "Seeds, farming know-how, bouquets, sprinklers and scarecrows.",
                 ArrivalHint = "Harvest 4 crops to show the soil here is good.",
@@ -2765,7 +2767,7 @@ internal sealed class Catalog : ICatalog
             {
                 Id = "samira", Name = "Samira", Role = "Caravan Master",
                 Look = new() { Gender = Gender.Feminine, Build = Build.Average, Skin = 6, Hair = 15, HairColor = 0, Eyes = 1, Beard = 0, Top = 8, TopColor = 10, Bottom = 3, BottomColor = 17, Shoes = 2, ShoeColor = 18, Accessory = 5 },
-                Personality = "Sharp, warm, well travelled, teases the people she likes, keeps exact accounts, haggles for sport and misses the open road.",
+                Personality = "Sharp, warm, well traveled, teases the people she likes, keeps exact accounts, haggles for sport and misses the open road.",
                 Backstory = "Led caravans across the dunes for twenty years until the sand buried the road. With it open again she has halted here, and is not sure for how long.",
                 Story = "I led caravans across the dunes for twenty years, until the sand buried the road. Now I have halted here. For how long, I could not say.",
                 Offers = "Desert coffee, roses, coconuts and cloth, and caravans sent out to trade far places.",
@@ -2841,7 +2843,7 @@ internal sealed class Catalog : ICatalog
                 Lines = ["There's a song in that watering can. A short one. Mostly drips.", "There is a tune in that gate hinge. A short one. Mostly squeak.", "I've been trying to rhyme Fernhollow all week. Swallow is the best I have, and it is not very good.", "Hum with me. Nobody's listening. Well, the hens."],
                 Routine =
                 [
-                    new(DayPhase.Morning, "plaza", "practising scales on the plaza"),
+                    new(DayPhase.Morning, "plaza", "practicing scales on the plaza"),
                     new(DayPhase.Afternoon, "market", "busking at the market"),
                     new(DayPhase.Afternoon, "pond", "composing by the pond"),
                     new(DayPhase.Evening, "tavern", "playing for the supper crowd"),
@@ -2870,14 +2872,14 @@ internal sealed class Catalog : ICatalog
                 Stock = [Sells("cauldron", 700), Sells("slime_jar", 120), Sells("slime_gel", 40), Sells("bat_wing", 70), Sells("bone", 80)],
                 Room = new() { Wall = "wall_panels", Floor = "floor_slate", Rug = "plum" },
                 Furniture = ["cauldron", "bookshelf", "lava_lamp", "cask", "mushroom_log", "potted_fern"],
-                Lines = ["Don't be alarmed, that colour is intentional.", "Three hundred and eleven drops. I lost count at three hundred and twelve.", "Never taste anything of mine that is still moving.", "Two ordinary things in one pot can be something else entirely. Try it!"],
+                Lines = ["Don't be alarmed, that color is intentional.", "Three hundred and eleven drops. I lost count at three hundred and twelve.", "Never taste anything of mine that is still moving.", "Two ordinary things in one pot can be something else entirely. Try it!"],
                 Routine =
                 [
                     new(DayPhase.Morning, "river_path", "collecting river clay and reeds"),
                     new(DayPhase.Afternoon, "work", "boiling something that should not be boiled"),
                     new(DayPhase.Afternoon, "forest_edge", "scraping moss off an old log"),
                     new(DayPhase.Evening, "well", "washing flasks at the well"),
-                    new(DayPhase.Evening, "home", "labelling results in tiny writing"),
+                    new(DayPhase.Evening, "home", "labeling results in tiny writing"),
                 ],
                 Greetings =
                 [
@@ -2902,7 +2904,7 @@ internal sealed class Catalog : ICatalog
                 Stock = [Sells("dye_vat", 700), Sells("linen_bolt", 90), Sells("woven_rug", 160), Sells("flag_garland", 140), Sells("pennant", 150), Sells("dress_form", 380)],
                 Room = new() { Wall = "wall_roses", Floor = "floor_check", Rug = "teal" },
                 Furniture = ["loom", "dress_form", "dye_vat", "armchair", "dress_form", "potted_fern"],
-                Lines = ["Hold still. No, do not hold still on my account. I am only looking.", "That hem has been bothering me since Tuesday. Not yours. Somebody's.", "Grey is not a colour. It is a shrug.", "I apologize to every length of cloth before I cut it. It is the least I can do."],
+                Lines = ["Hold still. No, do not hold still on my account. I am only looking.", "That hem has been bothering me since Tuesday. Not yours. Somebody's.", "Gray is not a color. It is a shrug.", "I apologize to every length of cloth before I cut it. It is the least I can do."],
                 Routine =
                 [
                     new(DayPhase.Morning, "work", "cutting cloth"),
@@ -2915,7 +2917,7 @@ internal sealed class Catalog : ICatalog
                 [
                     new(DayPhase.Morning, "Morning. Your collar has been bothering me since you walked up."),
                     new(DayPhase.Afternoon, "Afternoon. The light is excellent for judging a seam. Hold still."),
-                    new(DayPhase.Evening, "Evening. In this light even grey looks forgivable. Almost."),
+                    new(DayPhase.Evening, "Evening. In this light even gray looks forgivable. Almost."),
                 ],
                 BirthSeason = Season.Fall,
                 BirthDay = 2,
@@ -2934,7 +2936,7 @@ internal sealed class Catalog : ICatalog
                 Stock = [Sells("lamp_oil", 30), Sells("sea_salt", 40), Sells("buoy", 80), Sells("anchor", 140), Sells("harbor_lamp", 220), Sells("paper_lantern", 40)],
                 Room = new() { Wall = "wall_stripes", Floor = "floor_birch", Rug = "blue" },
                 Furniture = ["ships_wheel", "harbor_lamp", "anchor", "buoy", "rocking_chair", "barrel"],
-                Lines = ["Fog before the next dawn. Feel it in the left knee. The knee has never once been wrong.", "A lamp that is not lit is only a very expensive lump of brass.", "Somewhere out there is a ship that is glad of the light and will never know whose.", "Two hundred and eleven steps. Do not ask me why I know."],
+                Lines = ["Fog weather, says the left knee. The knee is not always right.", "A lamp that is not lit is only a very expensive lump of brass.", "Somewhere out there is a ship that is glad of the light and will never know whose.", "Two hundred and eleven steps. Do not ask me why I know."],
                 Routine =
                 [
                     new(DayPhase.Morning, "pond", "reading the weather in the water"),

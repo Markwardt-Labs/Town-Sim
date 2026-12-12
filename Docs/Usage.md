@@ -54,7 +54,7 @@ A day has three parts, morning, afternoon and evening, named in the corner of th
 
 The hoe, watering can, axe, pickaxe and war hammer use energy. Restore energy and health by eating (use the item while holding it) or sleeping. Running out of energy never slows you down or costs you anything: the tools just wait, and each part of the day that passes gives back a third of your energy and health, while a night's sleep gives back all of it.
 
-Interact with a **bench, armchair, picnic blanket, rocking chair, log stool or deck chair** to sit on it; walk, or press use or interact, to get up. A few seconds of sitting gives back 20 energy and 10 health, once in each part of a day, and none is used up while you are already rested. A seat holds one farmer.
+Interact with a **bench, armchair, picnic blanket, rocking chair, log stool, deck chair or garden swing** to sit on it (the rocking chair rocks and the swing swings); walk, or press use or interact, to get up. A few seconds of sitting gives back 20 energy and 10 health, once in each part of a day, and none is used up while you are already rested. A seat holds one farmer. Once a friend to Rowan, they teach the garden swing, built at a workbench from 30 wood and 12 fiber.
 
 Blows show how hard they landed (on you in red), and a meal or a sit shows the energy it gave back. When a new morning comes, a board under the calendar lists what was done the day before: money earned or spent, crops, animal goods, fish, wild finds, monsters, dishes and neighbors helped.
 
@@ -621,7 +621,7 @@ A villager at 5 hearts or more will come out with you for the day. Talk to them 
 | Finn | Fish bite sooner |
 | Cassius, Ione | Practice counts for a quarter more |
 | Lark | Hums a nearby monster to sleep for a moment, now and then, though not a great one |
-| Odile | Brews you drink last half as long again |
+| Odile | A brew you drink lasts until the day ends |
 | Halvard | Hurt a fifth less by monsters in the evening and underground |
 | Yarrow | Pours a cup of hot tea when you are worn out or hurt, twice a day |
 

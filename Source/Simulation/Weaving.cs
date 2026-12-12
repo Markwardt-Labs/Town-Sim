@@ -38,7 +38,7 @@ internal sealed class Weaving : IWeaving
 
         if (DyeOf(context.Catalog, player.Held) is not { } dye)
         {
-            context.Toast(player.Id, found.Dye is { } current ? $"The {name} is dyed {Called(context, current)}. Hold a dye to change it." : $"Hold a dye to colour the {name}.");
+            context.Toast(player.Id, found.Dye is { } current ? $"The {name} is dyed {Called(context, current)}. Hold a dye to change it." : $"Hold a dye to color the {name}.");
             return;
         }
 

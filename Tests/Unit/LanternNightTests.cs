@@ -46,14 +46,14 @@ internal sealed class LanternNightTests(Node testScene) : TestClass(testScene)
         game.World.Day = 46;
         game.Services.Festivals.NewDay(game.Context);
         game.World.Festival.ShouldBeEmpty();
-        game.World.Letters[^1].Text.ShouldStartWith("Tomorrow is the Lantern Night, on the plaza.");
+        game.World.Letters[^1].Text.ShouldStartWith("Tomorrow is Lantern Night, on the plaza.");
 
         game.World.Day = 47;
         game.Services.Festivals.NewDay(game.Context);
 
         game.World.Festival.ShouldBe("Lantern Night");
         game.World.Holiday.ShouldBe("Lantern Night");
-        game.Messages.ShouldContain(message => message.StartsWith("Today is the Lantern Night!", StringComparison.Ordinal) && message.Contains("fireworks", StringComparison.Ordinal));
+        game.Messages.ShouldContain(message => message.StartsWith("Today is Lantern Night!", StringComparison.Ordinal) && message.Contains("fireworks", StringComparison.Ordinal));
         game.State.Villagers["rowan"].Schedule.Where(entry => entry.Phase == DayPhase.Evening).Select(entry => entry.Place).ShouldBe(["plaza"]);
     }
 

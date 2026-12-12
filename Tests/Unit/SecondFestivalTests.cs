@@ -45,7 +45,7 @@ internal sealed class SecondFestivalTests(Node testScene) : TestClass(testScene)
 
             game.World.Festival.ShouldBeEmpty();
             game.World.Holiday.ShouldBeNull();
-            game.World.Letters[^1].Text.ShouldStartWith($"Tomorrow is the {name}, on the plaza.");
+            game.World.Letters[^1].Text.ShouldStartWith($"Tomorrow is {name.AsOccasion}, on the plaza.");
 
             game.World.Day = day + 1;
             game.Services.Festivals.NewDay(game.Context);
@@ -222,7 +222,7 @@ internal sealed class SecondFestivalTests(Node testScene) : TestClass(testScene)
         player.Inventory.CountOf("jack_o_lantern").ShouldBe(1);
         bo.Inventory.CountOf("jack_o_lantern").ShouldBe(1);
         game.World.Total("festivals").ShouldBe(2);
-        game.Messages.ShouldContain("Ada wins the Spirit Night with 2 spirits: witch hat!");
+        game.Messages.ShouldContain("Ada wins Spirit Night with 2 spirits: witch hat!");
     }
 
     /// <summary>Those who felled none get no lantern.</summary>

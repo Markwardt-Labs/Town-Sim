@@ -22696,6 +22696,16 @@ static partial class Art
         dust.Ellipse(3, 2.5f, 2.9f, 2.3f, Rgba.Hex("ffffff", 100)).Ellipse(3, 2.5f, 1.9f, 1.5f, Rgba.Hex("ffffff", 160)).Px(2, 1, Rgba.Hex("ffffff", 210));
         Add("fx_dust", dust);
 
+        // The print of a shoe, going up or down the screen and going along it.
+        Rgba rim = Rgba.Hex("ffffff", 170);
+        Rgba deep = Rgba.Hex("ffffff", 235);
+        Canvas print = New(4, 6);
+        print.Rect(1, 0, 2, 1, rim).Rect(0, 1, 4, 2, rim).Rect(1, 1, 2, 2, deep).Rect(0, 4, 4, 2, rim).Rect(1, 4, 2, 2, deep);
+        Add("fx_print", print);
+        Canvas along = New(6, 4);
+        along.Rect(0, 1, 1, 2, rim).Rect(1, 0, 2, 4, rim).Rect(1, 1, 2, 2, deep).Rect(4, 0, 2, 4, rim).Rect(4, 1, 2, 2, deep);
+        Add("fx_print_side", along);
+
         Canvas ripple = New(12, 6);
         for (int y = 0; y < 6; y++)
         {
@@ -24042,8 +24052,61 @@ static partial class Art
         Part(c, l => l.Line(14, 13, 12, 22, Wood.Mid).Rect(13, 12, 3, 2, PaleWood.Light), 0.6f);
     }
 
+    // A swing seat hangs by its ropes from a beam over two posts. The seat and the ropes are also drawn alone, so that
+    // they can swing under the frame while someone sits there.
+    private static void SwingFrame(Canvas c)
+    {
+        Part(c, l => l.Rect(1, 3, 2, 33, Wood.Mid).Rect(1, 3, 1, 33, Wood.Light).Rect(0, 35, 4, 3, Wood.Dark));
+        Part(c, l => l.Rect(27, 3, 2, 33, Wood.Mid).Rect(28, 3, 1, 33, Wood.Dark).Rect(26, 35, 4, 3, Wood.Dark));
+        Part(c, l => l.Line(3, 10, 6, 5, Wood.Dark).Line(26, 10, 23, 5, Wood.Dark), 0.6f);
+        Part(c, l => l.Box(0, 1, 30, 4, PaleWood));
+        // A creeper has taken to the beam.
+        Part(c, l => l.Rect(2, 0, 4, 2, "4c8c3c").Rect(5, 1, 3, 2, "68ac48").Rect(1, 4, 2, 5, "4c8c3c").Rect(2, 9, 1, 4, "68ac48").Rect(22, 0, 5, 2, "68ac48").Rect(27, 3, 2, 3, "4c8c3c"), 0.6f);
+        c.Px(4, 1, "f4a8c0").Px(2, 7, "f4a8c0").Px(23, 1, "fff0f4").Px(25, 0, "f4a8c0");
+    }
+
+    private static void SwingRopes(Canvas c)
+    {
+        foreach (int x in (int[])[6, 23])
+        {
+            c.Rect(x, 5, 1, 25, "c8a064");
+
+            for (int y = 6; y < 29; y += 4)
+            {
+                c.Px(x, y, "8c6438");
+            }
+        }
+    }
+
+    private static void SwingSeat(Canvas c)
+    {
+        SwingRopes(c);
+        Part(c, l => l.Box(4, 29, 22, 4, PaleWood).Rect(5, 30, 20, 1, PaleWood.Light));
+    }
+
+    private static Canvas GardenSwing(Action<Canvas> draw)
+    {
+        Canvas c = New(30, 40);
+        draw(c);
+        return c;
+    }
+
     private static void Seats()
     {
+        Add("garden_swing", Grounded(GardenSwing(c =>
+        {
+            SwingFrame(c);
+            SwingSeat(c);
+        }), 1, 2, 60));
+        Add("garden_swing_frame", Grounded(GardenSwing(SwingFrame), 1, 2, 60));
+        Add("garden_swing_seat", GardenSwing(SwingSeat));
+        Add("garden_swing_ropes", GardenSwing(SwingRopes));
+        Drawn("garden_swing", c =>
+        {
+            c.Rect(2, 2, 2, 12, Wood.Mid).Rect(12, 2, 2, 12, Wood.Dark).Box(1, 1, 14, 3, PaleWood);
+            c.Rect(5, 4, 1, 6, "c8a064").Rect(10, 4, 1, 6, "c8a064").Box(4, 9, 8, 3, PaleWood);
+            c.Px(3, 1, "68ac48").Px(4, 2, "f4a8c0").Px(12, 1, "68ac48");
+        });
         Add("log_stool", LogStool());
         Add("rocking_chair", RockingChair());
         Add("deck_chair", DeckChair());

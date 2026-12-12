@@ -44,7 +44,7 @@ internal sealed class MerchantTests(Node testScene) : TestClass(testScene)
         game.World.Wares.Count.ShouldBe(6);
         game.World.Wares.Select(ware => ware.Item).Distinct().Count().ShouldBe(6);
         game.World.Wares.ShouldAllBe(ware => ware.Price > 0 && game.Services.Catalog.Items.ContainsKey(ware.Item));
-        game.Messages.ShouldContain("The travelling merchant has set up on the plaza.");
+        game.Messages.ShouldContain("The traveling merchant has set up on the plaza.");
         game.Context.ChangedMaps.ShouldContain("settlement");
     }
 

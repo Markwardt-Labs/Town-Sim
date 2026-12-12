@@ -26,7 +26,7 @@ internal sealed class EnchantTests(Node testScene) : TestClass(testScene)
     {
         Set("wellspring");
         player.Enchanted("wellspring").ShouldBeFalse();
-        game.Messages.ShouldContain("Bram needs 2 topaz and 500g.");
+        game.Messages.ShouldContain("Bram needs topaz x2 and 500g.");
 
         Give("topaz", 4);
         Set("wellspring");

@@ -245,7 +245,7 @@ internal sealed class Economy(ISkills skills) : IEconomy
 
         if (context.State.World.Money < setting.Gold || player.Inventory.CountOf(setting.Gem) < setting.Count)
         {
-            context.Toast(player.Id, $"Bram needs {setting.Count} {context.Catalog.Items[setting.Gem].Name.ToLowerInvariant()} and {setting.Gold}g.");
+            context.Toast(player.Id, $"Bram needs {context.Catalog.Items[setting.Gem].Name.ToLowerInvariant()} x{setting.Count} and {setting.Gold}g.");
             return;
         }
 
@@ -267,7 +267,7 @@ internal sealed class Economy(ISkills skills) : IEconomy
 
         if (context.State.World.Money < upgrade.Gold || player.Inventory.CountOf(upgrade.Bar) < 5)
         {
-            context.Toast(player.Id, $"Bram needs 5 {context.Catalog.Items[upgrade.Bar].Name.ToLowerInvariant()} and {upgrade.Gold}g.");
+            context.Toast(player.Id, $"Bram needs {context.Catalog.Items[upgrade.Bar].Name.ToLowerInvariant()} x5 and {upgrade.Gold}g.");
             return;
         }
 

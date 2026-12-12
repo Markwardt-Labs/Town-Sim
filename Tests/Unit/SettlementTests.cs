@@ -108,7 +108,7 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
         game.Arrive("rowan");
         game.State.Villagers["rowan"].Map = "forest";
         game.Send(player, CommandKind.Interact, bridge);
-        game.Messages.ShouldContain("Rowan needs 50 wood, 15 stone.");
+        game.Messages.ShouldContain("Rowan needs wood x50, stone x15.");
 
         PlayerState friend = game.Simulation.Join("Bo");
         player.Inventory.Add(game.Services.Catalog.Items["wood"], 30);
@@ -134,7 +134,7 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
         game.Arrive("rowan");
         game.World.Money = 10;
         game.Send(player, CommandKind.Build, text: "well");
-        game.Messages.ShouldContain("You need 60 stone, 20 wood, 600g.");
+        game.Messages.ShouldContain("You need stone x60, wood x20, 600g.");
 
         game.World.Money = 100000;
         game.Send(player, CommandKind.Build, text: "tavern");

@@ -77,7 +77,7 @@ internal sealed class Machines(ILibrary library) : IMachines
             if (context.Catalog.Dyes.FirstOrDefault(known => known.Item == making) is { } dye && context.State.World.Dyes.Add(dye.Id))
             {
                 context.State.World.Count("dyes_found");
-                context.Announce($"{player.Name} has made a new colour: {dye.Name}!");
+                context.Announce($"{player.Name} has made a new color: {dye.Name}!");
             }
 
             library.Seek(context, player, "manual");
@@ -127,7 +127,7 @@ internal sealed class Machines(ILibrary library) : IMachines
             // A cross-bred flower is a crop all the same, so being asked to hold one would only puzzle.
             if (machine.Item == "seed_maker" && player.Held is { } held && context.Catalog.Crops.TryGetValue(held, out CropInfo? crop) && crop.IsHybrid)
             {
-                context.Toast(player.Id, $"A {crop.Name} gives no seed.");
+                context.Toast(player.Id, $"{crop.Name.OpeningWithArticle} gives no seed.");
                 return;
             }
 

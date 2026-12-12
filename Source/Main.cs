@@ -115,6 +115,12 @@ internal sealed partial class Main : Node
 
             try
             {
+                // What was changed on the title screen is kept, though no game was started with it.
+                if (shown is MainMenu menu)
+                {
+                    Preferences.Save(menu.Chosen());
+                }
+
                 await End();
             }
             finally

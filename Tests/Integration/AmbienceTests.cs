@@ -56,6 +56,33 @@ internal sealed class AmbienceTests(Node testScene) : TestClass(testScene)
         layer.GetChildCount().ShouldBe(0);
     }
 
+    /// <summary>Snow keeps a print of each foot for a while, to one side and then the other, and grass keeps none until it snows.</summary>
+    [Test]
+    public void SnowKeepsFootprints()
+    {
+        PlayerState player = game.Player;
+        game.Stand(player, new Cell(20, 22));
+        player.Moving = true;
+
+        for (int x = 20; x < 30; x++)
+        {
+            game.Farm.SetGround(new Cell(x, 22), Ground.Grass);
+        }
+
+        Walk(player, 20, 22, 10);
+        Effects("fx_print_side").ShouldBe(0);
+
+        game.World.Day = 91;
+        game.World.Season.ShouldBe(Season.Winter);
+        player.Facing = Direction.Right;
+        Walk(player, 20, 22, 10);
+
+        List<Sprite2D> prints = [.. layer.GetChildren().OfType<Sprite2D>().Where(print => print.Texture == art.Get("fx_print_side"))];
+        prints.Count.ShouldBeGreaterThan(2);
+        prints[0].Position.Y.ShouldNotBe(prints[1].Position.Y);
+        prints.ShouldAllBe(print => print.Offset.Y > 0);
+    }
+
     /// <summary>Wading through a pool leaves rings on the water, and standing still leaves nothing.</summary>
     [Test]
     public void WadingMakesRipples()

@@ -176,7 +176,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         hud.Covered = menu.IsOpen || self.Conversation is not null;
         hud.Raised = !menu.IsOpen && world.NearsBottom(self);
         // Whoever is asleep, knocked down or soaking is offered nothing, since nothing would answer.
-        hud.Refresh(state, self, busy || self.Activity is PlayerActivity.Sleeping or PlayerActivity.Downed or PlayerActivity.Soaking ? "" : Buttoned(nearby.Prompt));
+        hud.Refresh(state, self, busy || self.Activity is PlayerActivity.Sleeping or PlayerActivity.Downed or PlayerActivity.Soaking or PlayerActivity.Casting ? "" : Buttoned(nearby.Prompt));
         dialogue.Refresh(state, self);
         menu.Refresh(state, self, session.Status);
         // On the peak whatever falls, falls as snow.
@@ -210,6 +210,12 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         else if (@event is InputEventMouseButton or InputEventKey)
         {
             menu.Pad = dialogue.Pad = false;
+        }
+
+        // A box being typed in takes Escape for itself, so it is answered before the box sees it.
+        if (@event is InputEventKey && @event.IsActionPressed("menu_close") && Dismiss())
+        {
+            GetViewport().SetInputAsHandled();
         }
     }
 
@@ -360,6 +366,33 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         }
     }
 
+    private bool Dismiss()
+    {
+        if (ended || GetViewport().GuiGetFocusOwner() is not LineEdit || Self is not { } self)
+        {
+            return false;
+        }
+
+        if (hud.IsTyping)
+        {
+            hud.CloseChat();
+        }
+        else if (menu.IsOpen)
+        {
+            menu.Close();
+        }
+        else if (self.Conversation is not null)
+        {
+            session.Send(new PlayerCommand { Kind = CommandKind.EndTalk });
+        }
+        else
+        {
+            return false;
+        }
+
+        return true;
+    }
+
     private string Mood(GameState state, MapState map)
         => map.Id.IsMine ? "mine"
             : map.Id.IsBarrow ? "barrow"
@@ -436,6 +469,11 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
 
     private (Cell Cell, string Prompt) Pick(GameState state, PlayerState self, MapState map)
     {
+        if (self.Activity == PlayerActivity.Sitting)
+        {
+            return (self.Seat ?? Ahead(self), "E: Get up");
+        }
+
         if (state.Players.Values.FirstOrDefault(other => other != self && other.Connected && other.Map == self.Map && other.Activity == PlayerActivity.Downed && MathF.Abs(other.X - self.X) < 2 && MathF.Abs(other.Y - self.Y) < 2) is { } fallen)
         {
             return (new Cell((int)fallen.X, (int)fallen.Y), "E: Help " + fallen.Name + " up");
@@ -444,11 +482,6 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         if (Table(state, self, map) is { } table)
         {
             return table;
-        }
-
-        if (self.Activity == PlayerActivity.Sitting)
-        {
-            return (self.Seat ?? Ahead(self), "E: Get up");
         }
 
         VillagerState? near = state.Villagers.Values

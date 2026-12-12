@@ -93,7 +93,7 @@ internal sealed class FestivalScreensTests(Node testScene) : TestClass(testScene
         game.World.Day = 40;
         game.World.Festival = "";
         screen.Menu.Open(MenuPage.Calendar);
-        Words().ShouldContain("the Lantern Night");
+        Words().ShouldContain("Lantern Night");
     }
 
     private string Words()

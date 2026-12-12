@@ -424,6 +424,9 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
 
         int amount = Math.Clamp(count, 1, 5);
 
+        // Whether there turned out to be nowhere at all to put what was to be found.
+        bool nowhere = false;
+
         switch (kind)
         {
             case "monsters" when map != "settlement" || (context.State.Phase == DayPhase.Evening && context.State.World.Festival.Length == 0):
@@ -436,17 +439,23 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
                 return "There is already plenty lying about there.";
             case "treasure":
                 // Its age tells it apart from a floor's own chest, which is only filled again a week after it is opened.
-                Place(context, area, 1, () => new MapObject { Kind = ObjectKind.Treasure, Item = "chest", Health = 1, Age = 2 });
+                nowhere = Place(context, area, 1, () => new MapObject { Kind = ObjectKind.Treasure, Item = "chest", Health = 1, Age = 2 }) == 0;
                 break;
             case "forage":
                 string[] finds = map == "coast" ? ["coconut", "coral", "seaweed", "shell"] : map == "highlands" ? ["edelweiss", "cloudberry"] : map == "marsh" ? ["cattail", "lotus", "bog_myrtle"] : map == "dunes" ? ["cactus_fruit", "desert_rose"] : map == "isle" ? ["pineapple", "banana"] : map == "frostpeak" ? ["frostberry", "pine_nut"] : map == "headland" ? ["samphire", "sea_thrift", "limpet"] : map == "hollow" ? ["steam_fern", "yuzu", "onsen_cress"] : map == "reef" ? ["sea_urchin", "starfish"] : map == "volcano" ? ["sulfur"] : ["daffodil", "wild_mushroom", "blackberry", "mint_herb"];
-                Place(context, area, amount * 2, () => new MapObject { Kind = ObjectKind.Forage, Item = finds[context.Random.Next(finds.Length)], Health = 1 });
+                nowhere = Place(context, area, amount * 2, () => new MapObject { Kind = ObjectKind.Forage, Item = finds[context.Random.Next(finds.Length)], Health = 1 }) == 0;
                 break;
             case "meteor":
-                Place(context, area, amount, () => new MapObject { Kind = ObjectKind.Ore, Item = context.Random.Next(3) == 0 ? "ore_crystal" : "ore_iron", Health = 4 });
+                nowhere = Place(context, area, amount, () => new MapObject { Kind = ObjectKind.Ore, Item = context.Random.Next(3) == 0 ? "ore_crystal" : "ore_iron", Health = 4 }) == 0;
                 break;
             default:
                 return "Unknown kind. Use monsters, treasure, forage or meteor.";
+        }
+
+        // Nothing is announced or counted that nobody would find.
+        if (nowhere)
+        {
+            return "There is no room for it there.";
         }
 
         context.State.World.EncountersToday++;
@@ -559,24 +568,27 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
     private string Cut(string text, int length)
         => text.Length <= length ? text : text[..(char.IsHighSurrogate(text[length - 1]) ? length - 1 : length)];
 
-    private void Place(ISimContext context, MapState map, int count, Func<MapObject> make)
+    private int Place(ISimContext context, MapState map, int count, Func<MapObject> make)
     {
+        int placed = 0;
         // The summit's own chest comes back to its spot, which nothing else may take.
         Cell? summit = map.Places.TryGetValue("summit", out Cell top) ? top : null;
 
-        for (int attempt = 0; attempt < count * 40 && count > 0; attempt++)
+        for (int attempt = 0; attempt < count * 40 && placed < count; attempt++)
         {
             Cell cell = new(context.Random.Next(2, map.Width - 2), context.Random.Next(2, map.Height - 2));
 
-            if (map.GroundAt(cell) is Ground.Grass or Ground.Alpine or Ground.Cave or Ground.Mud or Ground.Dune or Ground.Sandstone or Ground.Snow or Ground.Seabed or Ground.Ash or Ground.Heath or Ground.Shingle && map.ObjectAt(cell) is null && map.SoilAt(cell) is null && map.BuildingAt(cell) is null
+            if (map.GroundAt(cell) is Ground.Grass or Ground.Alpine or Ground.Cave or Ground.Mud or Ground.Dune or Ground.Sandstone or Ground.Snow or Ground.Seabed or Ground.Ash or Ground.Heath or Ground.Shingle or Ground.Tuff && !map.BesidePool(cell) && map.ObjectAt(cell) is null && map.SoilAt(cell) is null && map.BuildingAt(cell) is null
                 && cell != summit && !context.State.IsWayThrough(map, cell)
                 // Nothing lands on a farmer, who would be set aside, even across the lava.
                 && !context.Active.Any(player => player.Map == map.Id && player.Stands(cell)))
             {
                 map.Objects[map.Index(cell)] = make();
                 context.Touch(map, cell);
-                count--;
+                placed++;
             }
         }
+
+        return placed;
     }
 }

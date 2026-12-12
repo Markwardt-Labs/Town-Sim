@@ -963,4 +963,31 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         Press("interact");
         session.Sent.Last().Cell.ShouldBe(target);
     }
+
+    /// <summary>Escape closes the chat box at the first press, though the box takes the key for itself.</summary>
+    [Test]
+    public void EscapeClosesTheChatBoxAtOnce()
+    {
+        Press("chat");
+        LineEdit chat = screen.All<LineEdit>().Single(line => line.PlaceholderText.StartsWith("Say something", StringComparison.Ordinal));
+        chat.IsEditing().ShouldBeTrue();
+
+        TestScene.GetViewport().PushInput(new InputEventKey { Keycode = Key.Escape, PhysicalKeycode = Key.Escape, Pressed = true });
+
+        chat.Visible.ShouldBeFalse();
+        screen.Menu.IsOpen.ShouldBeFalse();
+    }
+
+    /// <summary>A farmer sitting down is only offered getting up, whoever stands close by.</summary>
+    [Test]
+    public void ASitterIsOnlyOfferedGettingUp()
+    {
+        game.Meet(player, "rowan");
+        player.Activity = PlayerActivity.Sitting;
+        Tick();
+
+        screen.Words().ShouldContain("E: Get up");
+        screen.Words().ShouldNotContain("E: Talk to Rowan");
+        player.Activity = PlayerActivity.Idle;
+    }
 }

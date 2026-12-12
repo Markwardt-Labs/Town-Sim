@@ -191,7 +191,9 @@ internal sealed partial class MainMenu(ScreenServices services, IReadOnlyList<st
         stack.AddChild(subtitle);
     }
 
-    private Settings Chosen()
+    /// <summary>Gets the settings as the title screen shows them now.</summary>
+    /// <returns>The settings.</returns>
+    public Settings Chosen()
         => settings with
         {
             Name = name.Text.Trim().Length > 0 ? name.Text.Trim() : "Farmer",

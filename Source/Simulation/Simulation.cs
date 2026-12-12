@@ -954,7 +954,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
         }
         else if (!actor.Inventory.Remove(request.Item, request.Count))
         {
-            context.Toast(actor.Id, $"You need {request.Count} {context.Catalog.Items[request.Item].Name}.");
+            context.Toast(actor.Id, $"You need {context.Catalog.Items[request.Item].Name} x{request.Count}.");
             return;
         }
 
@@ -970,7 +970,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
         string name = context.Catalog.Villager(request.Villager)!.Name;
         string done = request.Enemy is { } felled
             ? $"{actor.Name} claimed my bounty on {context.Catalog.Enemies[felled].Plural.ToLowerInvariant()}."
-            : $"{actor.Name} brought the {request.Count} {context.Catalog.Items[request.Item].Name} I asked for.";
+            : $"{actor.Name} brought the {context.Catalog.Items[request.Item].Name} x{request.Count} I asked for.";
         context.Announce(request.Enemy is null ? $"{actor.Name} delivered {name}'s request ({request.Reward}g)." : $"{actor.Name} claimed {name}'s bounty ({request.Reward}g).");
         context.State.Villagers[request.Villager].Remember($"Day {context.State.World.Day}: {done}");
     }

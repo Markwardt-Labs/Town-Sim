@@ -33,7 +33,7 @@ internal sealed class HighlandsTests(Node testScene) : TestClass(testScene)
         game.World.Money = 500;
         player.Inventory.Add(game.Services.Catalog.Items["stone"], 80);
         game.Send(player, CommandKind.Interact, rocks);
-        game.Messages.ShouldContain("Orrin needs 80 stone, 3 iron bar, 500g.");
+        game.Messages.ShouldContain("Orrin needs stone x80, iron bar x3, 500g.");
 
         player.Inventory.Add(game.Services.Catalog.Items["iron_bar"], 3);
         game.Send(player, CommandKind.Interact, rocks);

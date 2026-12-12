@@ -34,7 +34,7 @@ internal sealed class GoldToolTests(Node testScene) : TestClass(testScene)
         player.Inventory.Add(game.Services.Catalog.Items["gold_bar"], 4);
         game.Send(player, CommandKind.Upgrade, number: 11);
         player.Held.ShouldBe("hoe_2");
-        game.Messages.ShouldContain("Bram needs 5 gold bar and 5000g.");
+        game.Messages.ShouldContain("Bram needs gold bar x5 and 5000g.");
 
         player.Inventory.Add(game.Services.Catalog.Items["gold_bar"], 1);
         game.Send(player, CommandKind.Upgrade, number: 11);

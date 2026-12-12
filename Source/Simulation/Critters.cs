@@ -89,7 +89,7 @@ internal sealed class Critters(ISkills skills) : ICritters
         }
         else
         {
-            context.Toast(player.Id, $"You netted a {info.Name.ToLowerInvariant()}.");
+            context.Toast(player.Id, $"You netted {info.Name.ToLowerInvariant().WithArticle}.");
         }
     }
 

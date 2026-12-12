@@ -164,7 +164,7 @@ internal sealed class EconomyTests(Node testScene) : TestClass(testScene)
         game.World.Requests.Add(new RequestState { Id = 50, Villager = "rowan", Item = "wood", Count = 8, Reward = 90 });
 
         game.Send(player, CommandKind.Fulfill, number: 50);
-        game.Messages.ShouldContain("You need 8 Wood.");
+        game.Messages.ShouldContain("You need Wood x8.");
         Give("wood", 8);
         game.Send(player, CommandKind.Fulfill, number: 50);
         game.Send(player, CommandKind.Fulfill, number: 50);

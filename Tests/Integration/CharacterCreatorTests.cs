@@ -19,7 +19,7 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
     {
         CharacterCreator creator = await Open();
 
-        foreach (string word in (string[])["Make your character", "Gender", "Build", "Skin", "Hairstyle", "Hair colour", "Eyes", "Facial hair", "Top", "Top colour", "Bottom", "Bottom colour", "Shoes", "Shoe colour", "Accessory"])
+        foreach (string word in (string[])["Make your character", "Gender", "Build", "Skin", "Hairstyle", "Hair color", "Eyes", "Facial hair", "Top", "Top color", "Bottom", "Bottom color", "Shoes", "Shoe color", "Accessory"])
         {
             creator.Words().ShouldContain(word);
         }
@@ -70,11 +70,11 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
         (string Id, Func<Appearance, int> Get, int Count)[] swatches =
         [
             ("Skin", look => look.Skin, Wardrobe.SkinTones.Count),
-            ("Hair_colour", look => look.HairColor, Wardrobe.HairColors.Count),
+            ("Hair_color", look => look.HairColor, Wardrobe.HairColors.Count),
             ("Eyes", look => look.Eyes, Wardrobe.EyeColors.Count),
-            ("Top_colour", look => look.TopColor, Wardrobe.ClothColors.Count),
-            ("Bottom_colour", look => look.BottomColor, Wardrobe.ClothColors.Count),
-            ("Shoe_colour", look => look.ShoeColor, Wardrobe.ClothColors.Count),
+            ("Top_color", look => look.TopColor, Wardrobe.ClothColors.Count),
+            ("Bottom_color", look => look.BottomColor, Wardrobe.ClothColors.Count),
+            ("Shoe_color", look => look.ShoeColor, Wardrobe.ClothColors.Count),
         ];
 
         foreach ((string id, Func<Appearance, int> get, int count) in swatches)

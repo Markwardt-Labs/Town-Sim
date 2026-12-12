@@ -51,7 +51,7 @@ internal sealed class Ranch(IMovement movement, ISkills skills, ILibrary library
 
         if (!context.State.World.Projects.Contains(info.Home))
         {
-            context.Toast(player.Id, $"A {info.Name.ToLowerInvariant()} needs a {info.Home} to live in.");
+            context.Toast(player.Id, $"{info.Name.ToLowerInvariant().OpeningWithArticle} needs a {info.Home} to live in.");
             return;
         }
 
@@ -117,7 +117,7 @@ internal sealed class Ranch(IMovement movement, ISkills skills, ILibrary library
             player.Do(PlayerAct.Gathering, 0.5f);
             context.State.World.Count("animal_goods", count);
             skills.Practice(context, player, SkillKind.Farming, 5);
-            context.Toast(player.Id, $"{animal.Name} gave you {context.Catalog.Items[product].Name.ToLowerInvariant()}.");
+            context.Toast(player.Id, $"{animal.Name} gave you: {context.Catalog.Items[product].Name.ToLowerInvariant()}.");
             context.Sound("pick", player.Map, animal.X, animal.Y);
         }
         else if (!animal.Petted)

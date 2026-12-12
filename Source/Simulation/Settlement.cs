@@ -135,7 +135,7 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
 
         if (!context.State.Villagers[info.Helper].Arrived)
         {
-            context.Toast(player.Id, $"{info.Name}. You will need a {helper.Role.ToLowerInvariant()} for this.");
+            context.Toast(player.Id, $"{info.Name}. You will need {helper.Role.ToLowerInvariant().WithArticle} for this.");
             return;
         }
 
@@ -193,7 +193,7 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
 
         if (info.Needs is not null && !context.State.Villagers[info.Needs].Arrived)
         {
-            context.Toast(player.Id, $"That has to wait for a {context.Catalog.Villager(info.Needs)!.Role.ToLowerInvariant()}.");
+            context.Toast(player.Id, $"That has to wait for {context.Catalog.Villager(info.Needs)!.Role.ToLowerInvariant().WithArticle}.");
             return;
         }
 
@@ -301,7 +301,7 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
 
             if (!state.Arrived)
             {
-                goals.Add(state.EligibleDay > 0 || IsEligible(context, info.Id) ? $"A {info.Role.ToLowerInvariant()} is on the way." : $"{info.Role}: {info.ArrivalHint}");
+                goals.Add(state.EligibleDay > 0 || IsEligible(context, info.Id) ? $"{info.Role.ToLowerInvariant().OpeningWithArticle} is on the way." : $"{info.Role}: {info.ArrivalHint}");
 
                 if (goals.Count == 3)
                 {
@@ -357,7 +357,7 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
     }
 
     private string Price(ISimContext context, IReadOnlyDictionary<string, int> materials, int gold)
-        => string.Join(", ", materials.Select(cost => $"{cost.Value} {context.Catalog.Items[cost.Key].Name.ToLowerInvariant()}").Concat(gold > 0 ? [$"{gold}g"] : []));
+        => string.Join(", ", materials.Select(cost => $"{context.Catalog.Items[cost.Key].Name.ToLowerInvariant()} x{cost.Value}").Concat(gold > 0 ? [$"{gold}g"] : []));
 
     private bool Pay(ISimContext context, PlayerState player, IReadOnlyDictionary<string, int> materials, int gold)
     {

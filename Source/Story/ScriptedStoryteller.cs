@@ -44,7 +44,7 @@ internal sealed class ScriptedStoryteller(IDirectorActions actions, IErrands err
             if (wanted.Count > 0)
             {
                 string item = wanted[context.Random.Next(wanted.Count)];
-                actions.PostRequest(context, someone.Id, item, context.Random.Next(2, 8), $"Could someone bring me some {context.Catalog.Items[item].Name.ToLowerInvariant()}? I would be grateful.");
+                actions.PostRequest(context, someone.Id, item, context.Random.Next(2, 8), $"Could someone bring me a few of these: {context.Catalog.Items[item].Name.ToLowerInvariant()}? I would be grateful.");
             }
         }
 

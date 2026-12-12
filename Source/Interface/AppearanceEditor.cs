@@ -41,7 +41,7 @@ internal sealed partial class AppearanceEditor(ScreenServices services, Appearan
         Toggles(body, "Build", builds, look => (int)look.Build, (look, value) => look with { Build = (Build)value });
         Swatches(body, "Skin", Wardrobe.SkinTones, 10, look => look.Skin, (look, value) => look with { Skin = value });
         Choice(body, "Hairstyle", Wardrobe.HairStyles, look => look.Hair, (look, value) => look with { Hair = value });
-        Swatches(body, "Hair colour", Wardrobe.HairColors, 8, look => look.HairColor, (look, value) => look with { HairColor = value });
+        Swatches(body, "Hair color", Wardrobe.HairColors, 8, look => look.HairColor, (look, value) => look with { HairColor = value });
         Swatches(body, "Eyes", Wardrobe.EyeColors, 8, look => look.Eyes, (look, value) => look with { Eyes = value });
         Choice(body, "Facial hair", Wardrobe.Beards, look => look.Beard, (look, value) => look with { Beard = value });
 
@@ -49,11 +49,11 @@ internal sealed partial class AppearanceEditor(ScreenServices services, Appearan
         columns.AddChild(clothes);
         clothes.AddChild(ui.Text("Clothes", 8, ui.Heading));
         Choice(clothes, "Top", Wardrobe.Tops, look => look.Top, (look, value) => look with { Top = value });
-        Swatches(clothes, "Top colour", Wardrobe.ClothColors, 12, look => look.TopColor, (look, value) => look with { TopColor = value });
+        Swatches(clothes, "Top color", Wardrobe.ClothColors, 12, look => look.TopColor, (look, value) => look with { TopColor = value });
         Choice(clothes, "Bottom", Wardrobe.Bottoms, look => look.Bottom, (look, value) => look with { Bottom = value });
-        Swatches(clothes, "Bottom colour", Wardrobe.ClothColors, 12, look => look.BottomColor, (look, value) => look with { BottomColor = value });
+        Swatches(clothes, "Bottom color", Wardrobe.ClothColors, 12, look => look.BottomColor, (look, value) => look with { BottomColor = value });
         Choice(clothes, "Shoes", Wardrobe.Shoes, look => look.Shoes, (look, value) => look with { Shoes = value });
-        Swatches(clothes, "Shoe colour", Wardrobe.ClothColors, 12, look => look.ShoeColor, (look, value) => look with { ShoeColor = value });
+        Swatches(clothes, "Shoe color", Wardrobe.ClothColors, 12, look => look.ShoeColor, (look, value) => look with { ShoeColor = value });
         Choice(clothes, "Accessory", Wardrobe.Accessories, look => look.Accessory, (look, value) => look with { Accessory = value });
 
         Refresh();

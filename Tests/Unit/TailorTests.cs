@@ -223,7 +223,7 @@ internal sealed class TailorTests(Node testScene) : TestClass(testScene)
         game.Hold(player, "axe");
         Interact();
         game.Farm.ObjectAt(spot)!.Dye.ShouldBeNull();
-        game.Messages.ShouldContain("Hold a dye to colour the pennant.");
+        game.Messages.ShouldContain("Hold a dye to color the pennant.");
 
         game.Hold(player, "dye_blue", 2);
         Interact();

@@ -92,7 +92,7 @@ internal sealed class Merchant(IPastimes pastimes) : IMerchant
             left.RemoveAt(index);
         }
 
-        context.Toast(null, "The travelling merchant has set up on the plaza.");
+        context.Toast(null, "The traveling merchant has set up on the plaza.");
     }
 
     // The cart and the step in front of it must be free.

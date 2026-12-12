@@ -200,7 +200,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         (panel.OffsetLeft, panel.OffsetRight, panel.OffsetTop, panel.OffsetBottom) = wide ? (-232, 232, -130, 130) : Page == MenuPage.Craft ? (-160, 160, -132, 132) : (-160, 160, -126, 118);
         heading.Text = Page switch
         {
-            MenuPage.Shop => villager == "merchant" ? "Travelling merchant" : villager == "caravan" ? "Caravan stall" : services.Catalog.Villager(villager)!.Name + "'s wares",
+            MenuPage.Shop => villager == "merchant" ? "Traveling merchant" : villager == "caravan" ? "Caravan stall" : services.Catalog.Villager(villager)!.Name + "'s wares",
             MenuPage.Board => "Requests",
             MenuPage.Expedition => "Trade runs",
             MenuPage.Travel => "Waystones",
@@ -314,7 +314,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         now.AppendJoin(',', self.Inventory.Select(slot => slot is null ? "" : slot.Item + slot.Count));
         now.Append('|').AppendJoin(',', state.Villagers.Values.Select(other => $"{other.Arrived}{other.Mood}{self.Relationships.GetValueOrDefault(other.Id)?.Points}"));
         now.Append('|').AppendJoin(',', world.Requests.Select(request => $"{request.Id}:{request.Progress}"));
-        now.Append('|').Append($"{Pad}|{world.Collection.Count}|{world.Total("hay")}|{self.Ring}|{world.Achievements.Count}|");
+        now.Append('|').Append($"{Page == MenuPage.Pause && Pad}|{world.Collection.Count}|{world.Total("hay")}|{self.Ring}|{world.Achievements.Count}|");
         now.AppendJoin(',', state.Animals.Select(animal => $"{animal.Id}:{animal.Affection}{animal.Fed}")).Append('|');
         now.AppendJoin(',', state.Pets.Select(pet => $"{pet.Id}:{pet.Affection}")).Append('|');
         now.AppendJoin(',', world.Wares.Select(ware => ware.Item)).Append('|');
@@ -1051,7 +1051,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         }
 
         Note(page, $"Dye book {state.World.Dyes.Count}/{services.Catalog.Dyes.Count}", 8, services.Ui.Heading);
-        Note(page, "A dye vat presses a flower, crop or wild plant into dye. Hold a dye and interact with a woven rug, flag garland, pennant, dress form, clay pot or garden urn to colour it, or use the dye on a chest, armchair, rocking chair or deck chair, and every colour made is open to every outfit on the pack page.");
+        Note(page, "A dye vat presses a flower, crop or wild plant into dye. Hold a dye and interact with a woven rug, flag garland, pennant, dress form, clay pot or garden urn to color it, or use the dye on a chest, armchair, rocking chair or deck chair, and every color made is open to every outfit on the pack page.");
 
         foreach (DyeInfo dye in services.Catalog.Dyes)
         {
@@ -1498,8 +1498,8 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         // The cart calls too often to be listed day by day without burying everything else.
         int market = Enumerable.Range(world.Day, 7).First(services.Merchant.Calls);
         Entry(page, "merchant_cart", !state.Villagers.Values.Any(villager => villager.Arrived)
-            ? "Festivals are held, and the travelling merchant calls, once a neighbor has moved in."
-            : $"The travelling merchant calls two days a week, next {(market == world.Day ? "today" : "on " + world.Date(market))}.");
+            ? "Festivals are held, and the traveling merchant calls, once a neighbor has moved in."
+            : $"The traveling merchant calls two days a week, next {(market == world.Day ? "today" : "on " + world.Date(market))}.");
 
         Month(page, state);
 
@@ -1567,7 +1567,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
         if (on.Season.FestivalOn(on.DayOfSeason) is { } festival && state.Villagers.Values.Any(villager => villager.Arrived))
         {
-            yield return ("icon_festival", $"the {festival}");
+            yield return ("icon_festival", festival.AsOccasion);
         }
 
         foreach (VillagerInfo info in services.Catalog.Villagers.Where(info => state.Villagers[info.Id].Arrived && info.BornOn(on)))

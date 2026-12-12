@@ -76,14 +76,14 @@ internal sealed class Festivals(ISocial social, ICombat combat, IAnglersCup cup,
 
         if (eve)
         {
-            world.Letters.Add(new Letter { Id = world.NextId++, From = "The whole valley", Day = world.Day, Text = $"Tomorrow is the {name}, on the plaza. {invitation}" });
-            context.Toast(null, $"Tomorrow is the {name}.");
+            world.Letters.Add(new Letter { Id = world.NextId++, From = "The whole valley", Day = world.Day, Text = $"Tomorrow is {name.AsOccasion}, on the plaza. {invitation}" });
+            context.Toast(null, $"Tomorrow is {name.AsOccasion}.");
             return;
         }
 
         world.Festival = name;
         Gather(context, "plaza");
-        context.Announce($"Today is the {name}! {invitation}");
+        context.Announce($"Today is {name.AsOccasion}! {invitation}");
     }
 
     /// <inheritdoc />
@@ -375,7 +375,7 @@ internal sealed class Festivals(ISocial social, ICombat combat, IAnglersCup cup,
 
         if (scores.Count == 0)
         {
-            context.Announce($"The {name} ends with nothing to show for it.");
+            context.Announce($"{(name.EndsWith(" Night", StringComparison.Ordinal) ? name : "The " + name)} ends with nothing to show for it.");
             return;
         }
 
@@ -400,7 +400,7 @@ internal sealed class Festivals(ISocial social, ICombat combat, IAnglersCup cup,
         }
 
         world.Count("festivals", scores.Count);
-        context.Announce($"{winner.Name} wins the {name} with {best} {things}: {(owns ? "500g" : context.Catalog.Items[hat].Name.ToLowerInvariant())}!");
+        context.Announce($"{winner.Name} wins {name.AsOccasion} with {best} {things}: {(owns ? "500g" : context.Catalog.Items[hat].Name.ToLowerInvariant())}!");
     }
 
     // A fuller pot makes warmer neighbors, and every cook is thanked for their dish.

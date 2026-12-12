@@ -107,7 +107,7 @@ internal sealed class Quarry(ISkills skills, ILibrary library) : IQuarry
         player.Inventory.Remove("geode");
         context.Give(player, find, count);
         context.State.World.Count("geodes");
-        context.Toast(player.Id, $"The geode held {context.Catalog.Items[find].Name.ToLowerInvariant()}{(count > 1 ? " x" + count : "")}!");
+        context.Toast(player.Id, $"Inside the geode: {context.Catalog.Items[find].Name.ToLowerInvariant()}{(count > 1 ? " x" + count : "")}!");
         context.Sound("mine", player.Map, player.X, player.Y);
     }
 

@@ -22,6 +22,10 @@ Crops read as growth stages: stage 0 is a dark mound of turned earth with a seed
 
 The Steaming Hollow's ground has a summer set (`tuff`, `onsen`, `bluff` and `bluff_face`), and a winter one: `tuff_snow`, `tuff_wet` for the bare stone beside a pool and snow-capped stones round the water (`snow_onsen*`). A soaking farmer is drawn cropped at the waist and sunk into the water, with `soak_ripple` over it, and steam rises from the pools as the `steam` effect.
 
+A swing is drawn in parts while someone sits on it: the still `garden_swing_frame`, with `garden_swing_seat` behind the sitter and `garden_swing_ropes` in front, both turning about the beam and the sitter carried with them.
+
+Snow and sand keep footprints (`fx_print`, `fx_print_side`): `Ambience` sets one down at each stride, to one side and then the other, and it fades after some seconds. A print is sorted a tile above where it lies, so walkers are drawn over it.
+
 A sitting farmer (`PlayerState.Seat`) is drawn on the seat's tile, raised by `ActorStatus.Lift` pixels and sorted just ahead of the chair. A chair whose arms or rockers pass in front of the sitter has a `<item>_front` sprite, which `WorldView.DrawSeats` lays over them while the seat is taken; a rocking chair and its sitter rock together.
 
 Blows, meals and sits send up numbers: `damage`, `harm` and `mend` effects whose value is the amount, drawn as a label that rises and falls back. The world comes up out of black when the screen moves to another map and, more slowly, at dawn (`GameScreen.Unveil`), under the hud and pages. `DayTally` counts the day from the shared running totals on each machine, so the board of yesterday (`Hud.Recap`) needs nothing in the save or on the wire.

@@ -299,7 +299,7 @@ internal sealed class PetTests(Node testScene) : TestClass(testScene)
         game.State.Drops.ShouldContain(drop => dogFinds.Contains(drop.Item));
         game.State.Drops.ShouldContain(drop => catFinds.Contains(drop.Item));
         game.State.Drops.ShouldAllBe(drop => game.Services.Catalog.Items.ContainsKey(drop.Item));
-        game.Messages.ShouldContain(message => message.StartsWith("Soot left ", StringComparison.Ordinal) && message.EndsWith(" on the doorstep.", StringComparison.Ordinal));
+        game.Messages.ShouldContain(message => message.StartsWith("Soot left something on the doorstep: ", StringComparison.Ordinal));
     }
 
     /// <summary>Every kind of pet can be taken in, each waiting at its own spot.</summary>

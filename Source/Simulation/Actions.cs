@@ -1278,12 +1278,17 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
     }
 
     // The villager at a tile and in reach, either one about their own day or one out with a farmer. A diner is only
-    // served, so that none is talked into leaving their seat to come along.
+    // served, so that none is talked into leaving their seat to come along. Of two close together, the one standing on
+    // the tile and nearest to the farmer answers, as that is the one the prompt names.
     private VillagerState? Neighbor(ISimContext context, PlayerState player, Cell target, bool following)
-        => context.State.Villagers.Values.FirstOrDefault(other => other.Arrived && other.Map == player.Map && (other.Following is not null) == following
-            && context.State.Supper.Diners.All(diner => diner.Villager != other.Id)
-            && MathF.Abs(other.X - target.X - 0.5f) < 0.9f && MathF.Abs(other.Y - target.Y - 0.7f) < 1.3f
-            && MathF.Abs(other.X - player.X) < 2.2f && MathF.Abs(other.Y - player.Y) < 2.2f);
+        => context.State.Villagers.Values
+            .Where(other => other.Arrived && other.Map == player.Map && (other.Following is not null) == following
+                && context.State.Supper.Diners.All(diner => diner.Villager != other.Id)
+                && MathF.Abs(other.X - target.X - 0.5f) < 0.9f && MathF.Abs(other.Y - target.Y - 0.7f) < 1.3f
+                && MathF.Abs(other.X - player.X) < 2.2f && MathF.Abs(other.Y - player.Y) < 2.2f)
+            .OrderByDescending(other => (int)MathF.Floor(other.X) == target.X && (int)MathF.Floor(other.Y) == target.Y)
+            .ThenBy(other => MathF.Abs(other.X - player.X) + MathF.Abs(other.Y - player.Y))
+            .FirstOrDefault();
 
     private bool Greet(ISimContext context, PlayerState player, VillagerState? villager)
     {
@@ -1346,7 +1351,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         find = context.Random.Next(10) == 0 ? "treasure_map" : find;
         context.Drop(find, 1, map.Id, target.X + 0.5f, target.Y + 0.7f);
         skills.Practice(context, player, SkillKind.Foraging, 10);
-        context.Toast(player.Id, $"You dug up {context.Catalog.Items[find].Name.ToLowerInvariant()}.");
+        context.Toast(player.Id, $"You dug something up: {context.Catalog.Items[find].Name.ToLowerInvariant()}.");
         context.Sound("dig", map.Id, target.X, target.Y);
         pages.Find(context, player, 30);
     }

@@ -73,7 +73,7 @@ internal static class Appearances
         return made;
     }
 
-    /// <summary>Tells whether a look is hard to read: clothes about the colour of the skin they cover, hair about the colour of the skin or of the top below it, or a top and bottom that melt into one.</summary>
+    /// <summary>Tells whether a look is hard to read: clothes about the color of the skin they cover, hair about the color of the skin or of the top below it, or a top and bottom that melt into one.</summary>
     /// <param name="look">The appearance.</param>
     /// <returns>True when two parts that must stand apart are nearly the same colour.</returns>
     public static bool Clashes(Appearance look)

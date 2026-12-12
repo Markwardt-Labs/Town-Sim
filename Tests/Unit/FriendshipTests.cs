@@ -173,4 +173,21 @@ internal sealed class FriendshipTests(Node testScene) : TestClass(testScene)
         player.Conversation = null;
         game.Send(player, CommandKind.Interact, rowan);
     }
+
+    /// <summary>Of two neighbors side by side, the one nearest the farmer answers, whoever moved in first.</summary>
+    [Test]
+    public void TheNearerOfTwoNeighborsAnswers()
+    {
+        Cell cell = game.Meet(player, "rowan");
+        game.Meet(player, "bram");
+        VillagerState rowan = game.State.Villagers["rowan"];
+        VillagerState bram = game.State.Villagers["bram"];
+        (rowan.X, rowan.Y) = (cell.X + 1.2f, cell.Y + 0.6f);
+        (bram.X, bram.Y) = (cell.X + 0.5f, cell.Y + 0.6f);
+        (player.X, player.Y) = (cell.X + 0.5f, cell.Y + 1.6f);
+
+        game.Send(player, CommandKind.Interact, cell);
+
+        player.Conversation!.Villager.ShouldBe("bram");
+    }
 }

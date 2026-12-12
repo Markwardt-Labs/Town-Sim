@@ -88,7 +88,7 @@ internal sealed class CrossBreeding : ICrossBreeding
         }
         else
         {
-            context.Toast(null, $"A {flower.Name} has come up {place}.");
+            context.Toast(null, $"{flower.Name.OpeningWithArticle} has come up {place}.");
         }
     }
 }

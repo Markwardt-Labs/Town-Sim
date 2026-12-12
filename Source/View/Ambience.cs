@@ -26,7 +26,7 @@ internal interface IAmbience
 internal sealed class Ambience(IArt art) : IAmbience
 {
     private readonly Random random = new();
-    private readonly Dictionary<string, (Vector2 Last, float Walked)> walkers = [];
+    private readonly Dictionary<string, (Vector2 Last, float Walked, bool Left)> walkers = [];
     private readonly Dictionary<string, int> swings = [];
     private readonly Dictionary<string, int> pack = [];
     private readonly Dictionary<string, int> counted = [];
@@ -70,13 +70,13 @@ internal sealed class Ambience(IArt art) : IAmbience
 
         foreach (PlayerState player in state.Players.Values.Where(player => player.Connected && player.Map == map.Id))
         {
-            Walk(layer, map, "player:" + player.Id, new Vector2(player.X, player.Y), player.Facing, player.Moving && player.Activity != PlayerActivity.Soaking);
+            Walk(layer, map, state.World.Season, "player:" + player.Id, new Vector2(player.X, player.Y), player.Facing, player.Moving && player.Activity != PlayerActivity.Soaking);
             Swing(layer, player);
         }
 
         foreach (VillagerState villager in state.Villagers.Values.Where(villager => villager.Arrived && villager.Map == map.Id))
         {
-            Walk(layer, map, "villager:" + villager.Id, new Vector2(villager.X, villager.Y), villager.Facing, villager.Moving);
+            Walk(layer, map, state.World.Season, "villager:" + villager.Id, new Vector2(villager.X, villager.Y), villager.Facing, villager.Moving);
         }
 
         if (walkers.Count > present.Count)
@@ -144,11 +144,11 @@ internal sealed class Ambience(IArt art) : IAmbience
     }
 
     // A footstep is felt about every stride, and what it raises depends on the ground.
-    private void Walk(Node2D layer, MapState map, string id, Vector2 tiles, Direction facing, bool moving)
+    private void Walk(Node2D layer, MapState map, Season season, string id, Vector2 tiles, Direction facing, bool moving)
     {
         present.Add(id);
         Vector2 feet = tiles * 16;
-        (Vector2 last, float walked) = walkers.GetValueOrDefault(id, (feet, 0f));
+        (Vector2 last, float walked, bool left) = walkers.GetValueOrDefault(id, (feet, 0f, false));
         float step = feet.DistanceTo(last);
 
         // A jump across the map is a teleport, not a stride.
@@ -157,10 +157,13 @@ internal sealed class Ambience(IArt art) : IAmbience
         if (walked >= 14)
         {
             walked = 0;
-            Tread(layer, feet, facing, map.GroundAt(new Cell((int)MathF.Floor(tiles.X), (int)MathF.Floor(tiles.Y))));
+            left = !left;
+            Ground ground = map.GroundAt(new Cell((int)MathF.Floor(tiles.X), (int)MathF.Floor(tiles.Y)));
+            Tread(layer, feet, facing, ground);
+            Print(layer, feet, facing, left, ground, map.Snowbound(season));
         }
 
-        walkers[id] = (feet, walked);
+        walkers[id] = (feet, walked, left);
     }
 
     private void Tread(Node2D layer, Vector2 feet, Direction facing, Ground ground)
@@ -191,6 +194,33 @@ internal sealed class Ambience(IArt art) : IAmbience
                 layer.AddChild(new Effect { Texture = art.Get("fx_ripple"), Position = feet + new Vector2(0, -0.5f), Life = 0.6f, Linger = 0.1f, Grow = 1.8f, Scale = new Vector2(0.5f, 0.5f), Modulate = new Color(0.85f, 0.95f, 1) });
                 break;
         }
+    }
+
+    // Snow and sand keep the print of each foot for a while. A print is sorted as though it lay a tile further up, so
+    // that whoever walks over it is drawn on top.
+    private void Print(Node2D layer, Vector2 feet, Direction facing, bool left, Ground ground, bool snowbound)
+    {
+        Color? tint = ground == Ground.Snow || (snowbound && ground is Ground.Grass or Ground.Alpine or Ground.Sand) ? new Color(0.42f, 0.52f, 0.76f)
+            : ground is Ground.Sand or Ground.Dune ? new Color(0.55f, 0.4f, 0.22f)
+            : null;
+
+        if (tint is not { } shade)
+        {
+            return;
+        }
+
+        Vector2 way = Toward(facing);
+        Vector2 beside = new Vector2(-way.Y, way.X) * (left ? 3 : -3);
+        Vector2 sunk = new(0, 16);
+        layer.AddChild(new Effect
+        {
+            Texture = art.Get(way.X == 0 ? "fx_print" : "fx_print_side"),
+            Position = (feet + beside - (way * 3) - new Vector2(0, 2)).Round() - sunk,
+            Offset = sunk,
+            Life = 9,
+            Linger = 6,
+            Modulate = shade,
+        });
     }
 
     private void Dust(Node2D layer, Vector2 at, Color tint, float size = 0.7f)

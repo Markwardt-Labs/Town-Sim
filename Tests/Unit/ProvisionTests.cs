@@ -135,7 +135,7 @@ internal sealed class ProvisionTests(Node testScene) : TestClass(testScene)
         kinds.ShouldContain(ItemKind.Gem);
         kinds.ShouldContain(ItemKind.Resource);
         player.Practice[SkillKind.Foraging].ShouldBe(600);
-        game.Messages.ShouldContain(message => message.StartsWith("You dug up", StringComparison.Ordinal));
+        game.Messages.ShouldContain(message => message.StartsWith("You dug something up:", StringComparison.Ordinal));
     }
 
     /// <summary>Rocks hide gems, finer ones the deeper they lie.</summary>

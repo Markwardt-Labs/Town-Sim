@@ -56,7 +56,13 @@ internal sealed partial class Effect : Sprite2D
             Scale += new Vector2(Grow, Grow) * step;
         }
 
-        Offset = new Vector2(Offset.X, Sway * MathF.Sin(age * 2.4f));
+
+        // Only what sways is moved off its rest, so that a picture hung off its sorting point stays there.
+        if (Sway != 0)
+        {
+            Offset = new Vector2(Offset.X, Sway * MathF.Sin(age * 2.4f));
+        }
+
         Modulate = Modulate with { A = age <= Linger ? 1 : 1 - ((age - Linger) / MathF.Max(0.01f, Life - Linger)) };
 
         if (age >= Life)

@@ -139,7 +139,7 @@ internal sealed class OrderTests(Node testScene) : TestClass(testScene)
         game.World.Order!.Given.ShouldBe(100);
         player.Inventory.CountOf("wood").ShouldBe(0);
         game.World.Money.ShouldBe(money);
-        game.Messages.ShouldContain("Ada brought 100 Wood for Beams for the Valley (100/150).");
+        game.Messages.ShouldContain("Ada brought Wood x100 for Beams for the Valley (100/150).");
 
         Give(friend);
 

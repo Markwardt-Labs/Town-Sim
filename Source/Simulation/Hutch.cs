@@ -250,7 +250,7 @@ internal sealed class Hutch(IMovement movement, ISkills skills, ICombat combat) 
         {
             combat.Capture(context, wild);
             skills.Practice(context, player, SkillKind.Combat, 3);
-            context.Toast(player.Id, $"Got it! A {caught.Name.ToLowerInvariant()} sits in your jar.");
+            context.Toast(player.Id, $"Got it! {caught.Name.ToLowerInvariant().OpeningWithArticle} sits in your jar.");
             context.Sound("splash", player.Map, wild.X, wild.Y);
             context.Effect("heart", player.Map, wild.X, wild.Y - 1);
         }
@@ -303,7 +303,7 @@ internal sealed class Hutch(IMovement movement, ISkills skills, ICombat combat) 
         SlimeState slime = new() { Id = context.State.World.NextId++, Colour = info.Id };
         Settle(context, slime, spot);
         context.State.Slimes.Add(slime);
-        context.Announce($"A {info.Name.ToLowerInvariant()} has moved into the hutch.");
+        context.Announce($"{info.Name.ToLowerInvariant().OpeningWithArticle} has moved into the hutch.");
         context.Sound("splash", "settlement", slime.X, slime.Y);
         Record(context, info);
     }
@@ -367,7 +367,7 @@ internal sealed class Hutch(IMovement movement, ISkills skills, ICombat combat) 
         if (context.State.World.SlimeColours.Add(info.Id))
         {
             context.State.World.Count("slime_kinds");
-            context.Announce($"The hutch record has a new colour: {info.Name}!");
+            context.Announce($"The hutch record has a new color: {info.Name}!");
         }
     }
 

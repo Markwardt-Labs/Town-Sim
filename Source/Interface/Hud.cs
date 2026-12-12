@@ -210,6 +210,8 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
     {
         chat.Visible = true;
         chat.GrabFocus();
+        // Focus alone does not start the typing while a direction key is held.
+        chat.Edit();
     }
 
     /// <summary>Stops typing.</summary>

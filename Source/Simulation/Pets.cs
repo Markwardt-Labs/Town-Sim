@@ -274,7 +274,7 @@ internal sealed class Pets(IMovement movement, ICombat combat, IMapGenerator gen
                 string find = info.Presents[context.Random.Next(info.Presents.Count)];
                 Cell door = context.State.Maps["settlement"].Places["home"];
                 context.Drop(find, 1, "settlement", door.X + info.PorchX, door.Y + 0.7f);
-                context.Toast(null, $"{pet.Name} left {context.Catalog.Items[find].Name.ToLowerInvariant()} on the doorstep.");
+                context.Toast(null, $"{pet.Name} left something on the doorstep: {context.Catalog.Items[find].Name.ToLowerInvariant()}.");
             }
         }
     }

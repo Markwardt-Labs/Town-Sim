@@ -271,7 +271,7 @@ internal sealed class LanternNight(ISocial social) : ILanternNight
             }
         }
 
-        context.Announce("The sky over the plaza blooms with colour: Lantern Night's grand show! Everyone who lit a rocket takes home a star lantern.");
+        context.Announce("The sky over the plaza blooms with color: Lantern Night's grand show! Everyone who lit a rocket takes home a star lantern.");
     }
 
     private bool IsOpen(MapState map, Cell target)

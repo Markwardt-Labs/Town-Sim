@@ -570,4 +570,21 @@ internal sealed class HollowTests(Node testScene) : TestClass(testScene)
 
         return seen;
     }
+
+    /// <summary>What the storyteller drops into the hollow lands on its bare rock, clear of the pools.</summary>
+    [Test]
+    public void TheStorytellersFindsLandInTheHollow()
+    {
+        game.Arrive("orrin");
+        game.World.Cleared.Add("rockfall");
+        game.World.Cleared.Add("hollowfall");
+        MapState hollow = game.State.Maps["hollow"];
+        HashSet<int> before = [.. hollow.Objects.Keys];
+
+        game.Services.Director.Encounter(game.Context, "meteor", "hollow", 3, "A star fell!").ShouldBe("It happened.");
+
+        List<Cell> landed = [.. hollow.Objects.Keys.Where(index => !before.Contains(index)).Select(hollow.CellAt)];
+        landed.Count.ShouldBe(3);
+        landed.ShouldAllBe(cell => !hollow.BesidePool(cell));
+    }
 }

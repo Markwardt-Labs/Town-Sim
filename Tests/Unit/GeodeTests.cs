@@ -31,7 +31,7 @@ internal sealed class GeodeTests(Node testScene) : TestClass(testScene)
         player.Relationship("orrin").Points.ShouldBe(0);
         player.Conversation.ShouldBeNull();
         player.Inventory.OfType<ItemStack>().ShouldContain(stack => finds.Contains(stack.Item));
-        game.Messages.ShouldContain(message => message.StartsWith("The geode held ", StringComparison.Ordinal));
+        game.Messages.ShouldContain(message => message.StartsWith("Inside the geode: ", StringComparison.Ordinal));
     }
 
     /// <summary>Ores and coal come in handfuls and everything else singly.</summary>

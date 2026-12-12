@@ -43,6 +43,10 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     private readonly Dictionary<int, Sprite2D> drops = [];
     private readonly Dictionary<int, Sprite2D> fronts = [];
     private readonly Dictionary<int, (string Item, float Rock)> sat = [];
+    // How high the beam of a swing is over its feet, how long its ropes are and how far they swing, in radians.
+    private readonly float swingBeam = 34;
+    private readonly float swingRopes = 27;
+    private readonly float swingArc = 0.11f;
     private readonly Dictionary<string, Sprite2D> extras = [];
     private readonly Dictionary<int, (Sprite2D Body, Label Name, Sprite2D Snooze)> animals = [];
     private readonly Dictionary<int, (Vector2 At, int Way)> headings = [];
@@ -766,7 +770,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             string? name = SpriteOf(found, season);
 
             // Snow lies on the low green things as it does on the trees.
-            if (IsSnowy(map, season))
+            if (map.Snowbound(season))
             {
                 name = name switch { "weed" => "weed_snow", "reeds" => "reeds_snow", "bush" or "bush_berry" => "bush_snow", "sapling" or "fruit_sapling" => name + "_snow", _ => name };
             }
@@ -1065,6 +1069,16 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             if (objects.TryGetValue(index, out (string Sprite, Sprite2D Node) vacated))
             {
                 vacated.Node.Rotation = 0;
+
+                if (vacated.Sprite == "garden_swing")
+                {
+                    vacated.Node.Texture = art.Get(vacated.Sprite);
+
+                    foreach (Node hanging in vacated.Node.GetChildren())
+                    {
+                        hanging.QueueFree();
+                    }
+                }
             }
         }
 
@@ -1072,6 +1086,12 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         {
             if (!objects.TryGetValue(index, out (string Sprite, Sprite2D Node) chair))
             {
+                continue;
+            }
+
+            if (item == "garden_swing")
+            {
+                DrawSwing(index, chair.Node, rock);
                 continue;
             }
 
@@ -1100,6 +1120,29 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
 
         sat.Clear();
     }
+
+    // The frame of a swing stands still while its seat and ropes swing under the beam, the ropes passing in front of
+    // whoever sits there.
+    private void DrawSwing(int index, Sprite2D frame, float swing)
+    {
+        if (!fronts.TryGetValue(index, out Sprite2D? front))
+        {
+            frame.Texture = art.Get("garden_swing_frame");
+            frame.AddChild(Hung("garden_swing_seat", new Vector2(0, -swingBeam)));
+            front = new Sprite2D { Position = frame.Position + new Vector2(0, 2) };
+            front.AddChild(Hung("garden_swing_ropes", new Vector2(0, -swingBeam - 2)));
+            sorted.AddChild(front);
+            fronts[index] = front;
+        }
+
+        float angle = swing * swingArc;
+        frame.GetChild<Sprite2D>(0).Rotation = angle;
+        front.GetChild<Sprite2D>(0).Rotation = angle;
+    }
+
+    // A picture that hangs from a point three pixels below its top edge, about which it turns.
+    private Sprite2D Hung(string name, Vector2 pivot)
+        => new() { Texture = art.Get(name), Centered = false, Position = pivot, Offset = new Vector2(-art.Region(name).Size.X / 2, -3) };
 
     private void DrawActors(GameState state, string playerId, float delta)
     {
@@ -1141,9 +1184,10 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             if (player is { Activity: PlayerActivity.Sitting, Seat: { } on } && state.Maps[shownMap].ObjectAt(on) is { } seat)
             {
                 stands = new Vector2((on.X * 16) + 8, ((on.Y + 1) * 16) - 2);
-                lift = seat.Item switch { "bench" => 3, "armchair" or "rocking_chair" => 4, "deck_chair" => 3, "log_stool" => 4, _ => 0 };
-                float rock = seat.Item == "rocking_chair" ? MathF.Sin(clock * 2.2f) : 0;
-                stands.X += MathF.Round(rock);
+                lift = seat.Item switch { "bench" => 3, "armchair" or "rocking_chair" => 4, "deck_chair" => 3, "log_stool" => 4, "garden_swing" => 6, _ => 0 };
+                float rock = seat.Item switch { "rocking_chair" => MathF.Sin(clock * 2.2f), "garden_swing" => MathF.Sin(clock * 2.4f), _ => 0 };
+                // A rocking chair barely shifts whoever is in it, where a swing carries them out on its ropes.
+                stands.X += MathF.Round(seat.Item == "garden_swing" ? -MathF.Sin(rock * swingArc) * swingRopes : rock);
                 sat[state.Maps[shownMap].Index(on)] = (seat.Item, rock);
             }
 
@@ -2053,13 +2097,10 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             _ => snowy ? new Color(0.58f, 0.54f, 0.72f) : new Color(0.6f, 0.5f, 0.78f),
         };
 
-    private bool IsSnowy(MapState map, Season season)
-        => !map.IsIndoors && (map.Id == "frostpeak" || (season == Season.Winter && map.Id is not ("dunes" or "isle")));
-
     private void Shade(GameState state, MapState map, float delta)
     {
         Color color;
-        Color wanted = Look(state.Phase, IsSnowy(map, state.World.Season));
+        Color wanted = Look(state.Phase, map.Snowbound(state.World.Season));
 
         // Each part of the day has its own still light, which the view eases into over a couple of seconds when the day moves on.
         outdoors = shaded ? outdoors.Lerp(wanted, Math.Min(1, delta * 1.5f)) : wanted;

@@ -86,7 +86,7 @@ internal sealed class Orders(ISocial social, IProvisions provisions) : IOrders
 
         if (order.Given < info.Count)
         {
-            context.Toast(null, $"{player.Name} brought {count} {name} for {info.Title} ({order.Given}/{info.Count}).");
+            context.Toast(null, $"{player.Name} brought {name} x{count} for {info.Title} ({order.Given}/{info.Count}).");
             return;
         }
 
