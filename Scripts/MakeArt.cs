@@ -425,6 +425,7 @@ static partial class Art
         Portraits();
         Enemies();
         Effects();
+        Ambience();
         Items();
         Ranch();
         Machines();
@@ -875,46 +876,90 @@ static partial class Art
     {
         Random rng = Seeded(name);
         Canvas c = New(16, 16).Rect(0, 0, 16, 16, "6b5a5c");
-        Mottle(c, rng, "6b5a5c", 0.1f, 4);
+        Patches(c, rng, "6b5a5c", 0.06f, 3);
         Speckle(c, rng, "625155", 36);
         Speckle(c, rng, "766466", 22);
-        Scatter(rng, 2, (x, y) =>
+        Chips(c, rng, "86737a", "7c6a70", "4e3f48", 4);
+        return c;
+    }
+
+    // Mottling like Mottle but with broad, ragged patches only: small blobs come out as plus signs that repeat visibly when a floor is tiled.
+    private static void Patches(Canvas c, Random rng, Rgba tone, float amount, int patches)
+    {
+        for (int i = 0; i < patches; i++)
         {
-            if (rng.Next(3) > 0)
+            Blob(c, rng, rng.Next(16), rng.Next(16), 3 + (rng.NextSingle() * 2.5f), 2.4f + (rng.NextSingle() * 1.8f), tone.Mix("3b2149", amount));
+            Blob(c, rng, rng.Next(16), rng.Next(16), 2.8f + (rng.NextSingle() * 2f), 2.2f + (rng.NextSingle() * 1.5f), tone.Mix("fff1bd", amount * 1.2f));
+        }
+    }
+
+    // Scatters small stones of mixed shapes at free positions, kept apart so a tiled floor shows no lattice: a lit pebble, a pair, a crack or a small slab.
+    private static void Chips(Canvas c, Random rng, Rgba light, Rgba mid, Rgba dark, int count)
+    {
+        (int X, int Y, int Tone)[][] shapes =
+        [
+            [(0, 0, 0), (1, 0, 1), (2, 1, 2)],
+            [(0, 0, 0), (0, 1, 2)],
+            [(0, 0, 2), (1, 1, 2), (2, 1, 2)],
+            [(0, 0, 0), (1, 0, 0), (2, 0, 1), (0, 1, 1), (1, 1, 2), (2, 1, 2)],
+            [(0, 0, 2)],
+            [(0, 0, 0), (1, 1, 1)],
+        ];
+        List<(int X, int Y)> placed = [];
+        for (int attempt = 0; attempt < count * 8 && placed.Count < count; attempt++)
+        {
+            int x = rng.Next(16);
+            int y = rng.Next(16);
+            if (placed.Any(p => Math.Min(Math.Abs(p.X - x), 16 - Math.Abs(p.X - x)) < 5 && Math.Min(Math.Abs(p.Y - y), 16 - Math.Abs(p.Y - y)) < 5))
             {
-                return;
+                continue;
             }
 
-            c.Wrap(x, y, "86737a");
-            c.Wrap(x + 1, y, "7c6a70");
-            c.Wrap(x, y + 1, "4e3f48");
-            c.Wrap(x + 1, y + 1, "4e3f48");
-        });
-        return c;
+            placed.Add((x, y));
+            foreach ((int dx, int dy, int tone) in shapes[rng.Next(shapes.Length)])
+            {
+                c.Wrap(x + dx, y + dy, tone == 0 ? light : tone == 1 ? mid : dark);
+            }
+        }
     }
 
     private static Canvas CaveWall()
     {
         Canvas c = New(16, 16).Rect(0, 0, 16, 16, "261b29");
-        (int X, int Y, int Rx, int Ry)[] rocks = [(4, 4, 5, 4), (13, 6, 4, 4), (7, 13, 5, 3)];
+        RockMass(c, Seeded("cave_wall"), "5f4a54", "4a3944", "352733", "1c1320");
+        return c;
+    }
+
+    // Irregular boulders of different sizes with ragged rims, each lit from a slightly different angle and shaded by noise, so the mass shows no diagonal repeat.
+    private static void RockMass(Canvas c, Random rng, Rgba light, Rgba mid, Rgba dark, Rgba gap)
+    {
+        (int X, int Y, int Rx, int Ry)[] rocks = [(3, 3, 3, 3), (10, 2, 4, 2), (14, 7, 2, 3), (6, 8, 4, 3), (1, 13, 3, 2), (10, 12, 4, 3), (14, 1, 2, 2)];
         foreach ((int x, int y, int rx, int ry) in rocks)
         {
-            for (int j = -ry; j <= ry; j++)
+            float kx = 0.6f + (rng.NextSingle() * 0.8f);
+            float ky = 0.4f + (rng.NextSingle() * 0.9f);
+            for (int j = -ry - 1; j <= ry + 1; j++)
             {
-                for (int i = -rx; i <= rx; i++)
+                for (int i = -rx - 1; i <= rx + 1; i++)
                 {
                     float dx = i / (float)rx;
                     float dy = j / (float)ry;
-                    if ((dx * dx) + (dy * dy) <= 1f)
+                    float d = (dx * dx) + (dy * dy);
+                    if (d > 1f || (d > 0.65f && rng.Next(4) == 0))
                     {
-                        float lit = -dx - dy;
-                        c.Wrap(x + i, y + j, lit > 0.7f ? "5f4a54" : lit < -0.5f ? "352733" : "4a3944");
+                        continue;
                     }
+
+                    float lit = (-dx * kx) - (dy * ky) + ((rng.NextSingle() - 0.5f) * 0.7f);
+                    c.Wrap(x + i, y + j, lit > 0.6f ? light : lit < -0.45f ? dark : mid);
                 }
             }
         }
 
-        return c;
+        for (int i = 0; i < 9; i++)
+        {
+            c.Wrap(rng.Next(16), rng.Next(16), i % 3 == 0 ? light : gap);
+        }
     }
 
     private static Canvas Tilled(string name, bool wet)
@@ -1131,6 +1176,7 @@ static partial class Art
             ("grass", "6aaa45", "5f9e40", "75b44b", "468331", "4a2c16"),
             ("alpine", "659a5e", "5f935b", "6da263", "4a7a4c", "4a2c16"),
             ("snow", "e6eef6", "dde7f2", "f6fafd", "a9bbd6", "3a4a78"),
+            ("sand", "e6cc8c", "dcc282", "f2deaa", "c4a460", "5a3a1c"),
         ];
         foreach ((string kind, Rgba body, Rgba dark, Rgba light, Rgba rim, Rgba shade) in looks)
         {
@@ -2392,6 +2438,31 @@ static partial class Art
         c.Px((int)(x - (r / 2)), (int)(y - (r / 2)), shine);
     }
 
+    // An upright kale leaf from the base to its tip, curving outward, with a frilled edge that ruffles every other row and a pale midrib.
+    private static void KaleLeaf(Canvas c, float bx, float by, float tx, float ty, float width, Ramp leaf)
+        => Part(c, l =>
+        {
+            float cx = bx + ((tx - bx) * 0.12f);
+            float cy = ty + ((by - ty) * 0.4f);
+            int steps = (int)(MathF.Abs(by - ty) * 3) + 2;
+            for (int i = 0; i <= steps; i++)
+            {
+                float t = (float)i / steps;
+                float u = 1 - t;
+                float x = (u * u * bx) + (2 * u * t * cx) + (t * t * tx);
+                float y = (u * u * by) + (2 * u * t * cy) + (t * t * ty);
+                float half = (width * MathF.Sin(MathF.PI * MathF.Pow(t, 0.75f))) + (t > 0.2f && t < 0.92f && (int)MathF.Round(y) % 2 == 0 ? 0.8f : 0);
+                int row = (int)MathF.Round(y);
+                int left = (int)MathF.Round(x - half);
+                int right = (int)MathF.Round(x + half);
+                for (int px = left; px <= right; px++)
+                {
+                    Rgba color = px == left ? leaf.Light : px == right && right > left ? leaf.Dark : px == (int)MathF.Round(x) && t > 0.1f && t < 0.8f ? leaf.Light.Mix(leaf.Mid, 0.45f) : leaf.Mid;
+                    l.Px(px, row, color);
+                }
+            }
+        }, 0.55f);
+
     private static bool Lush(Canvas c, string id, bool ripe, Ramp leaf)
     {
         c.Ball(8, 14.2f, 5, 1.8f, new Ramp("4c301e", "6c4426", "8a5c34"));
@@ -2510,21 +2581,11 @@ static partial class Art
 
                 return true;
             case "kale":
-                foreach ((float x, float y, float rx, float ry) in ripe
-                    ? new[] { (3.5f, 9f, 3.6f, 4.6f), (12.5f, 9f, 3.6f, 4.6f), (6f, 5.5f, 3.6f, 4f), (10f, 5.5f, 3.6f, 4f), (5f, 11.5f, 4.2f, 3f), (11f, 11.5f, 4.2f, 3f), (8f, 9.5f, 3.6f, 3.6f) }
-                    : [(4f, 10f, 3.4f, 3.4f), (12f, 10f, 3.4f, 3.4f), (8f, 6.5f, 3f, 3.6f), (8f, 11.5f, 4f, 2.4f)])
+                foreach ((float tx, float ty, float bx, float width) in ripe
+                    ? new[] { (2f, 5f, 7f, 1.2f), (14f, 5f, 9f, 1.2f), (8f, 0.5f, 8f, 1.4f), (5f, 1.5f, 7.5f, 1.3f), (11f, 1.5f, 8.5f, 1.3f), (3f, 9f, 7f, 1.6f), (13f, 9f, 9f, 1.6f), (8f, 6f, 8f, 1.8f) }
+                    : [(3f, 8f, 7f, 1.3f), (13f, 8f, 9f, 1.3f), (8f, 3.5f, 8f, 1.5f), (5.5f, 6f, 7.5f, 1.4f), (10.5f, 6f, 8.5f, 1.4f)])
                 {
-                    Part(c, l =>
-                    {
-                        l.Ball(x, y, rx, ry, leaf);
-                        l.Line((int)x, (int)(y - ry) + 1, (int)x, (int)(y + ry) - 1, leaf.Light);
-                    }, 0.5f);
-                    for (int k = 0; k < 4; k++)
-                    {
-                        c.Px((int)(x - rx) + 1 + (k * 2 % (int)(rx * 2)), (int)(y - ry) + (k % 2), leaf.Light.Mix("ffffff", 0.35f));
-                    }
-
-                    c.Px((int)(x + 1), (int)(y + 1), leaf.Dark).Px((int)(x - 1), (int)(y + 2), leaf.Dark);
+                    KaleLeaf(c, bx, 14, tx, ty, width, leaf);
                 }
 
                 return true;
@@ -2749,45 +2810,101 @@ static partial class Art
         }
     }
 
+    // A sunflower: a stalk with broad drooping leaves under a big round face. Ripe, two rings of pointed petals frame a seed centre; unripe, green bracts close over a first show of yellow.
     private static void Sunflower(Canvas c, bool ripe, Ramp petal, Ramp seed, Ramp leaf)
     {
-        int top = ripe ? 13 : 8;
-        Stalk(c, 7, top, 29, leaf);
-        Part(c, l => l.Ball(4, 23, 3.8f, 2.6f, leaf).Line(2, 23, 6, 23, leaf.Dark).Px(3, 21, leaf.Light), 0.55f);
-        Part(c, l => l.Ball(12, 19, 3.8f, 2.6f, leaf).Line(10, 19, 14, 19, leaf.Dark).Px(11, 17, leaf.Light), 0.55f);
-        Part(c, l => l.Ball(4, 27, 3, 2, leaf).Px(3, 26, leaf.Light), 0.55f);
-        Part(c, l => l.Ball(12, 26, 3, 2, leaf).Px(11, 25, leaf.Light), 0.55f);
+        float cy = ripe ? 8.5f : 11;
+        Stalk(c, 7, (int)cy, 29, leaf);
+        c.Px(7, 25, leaf.Dark).Px(8, 20, leaf.Light).Px(8, 15, leaf.Light);
+        SunLeaf(c, 7, 27, 3, 25, 0, 29, 1.7f, leaf);
+        SunLeaf(c, 8, 23, 12, 21, 15, 25, 1.7f, leaf);
+        SunLeaf(c, 7, 19, 3, 17, 1, 21, 1.6f, leaf);
         if (!ripe)
         {
-            Blade(c, 7, 14, 3, 11, 3, 15, leaf);
-            Part(c, l => l.Ball(8, 6, 3.4f, 3.2f, leaf).Px(7, 4, leaf.Light).Px(6, 6, leaf.Light), 0.55f);
-            c.Px(8, 2, petal.Light).Px(6, 3, petal.Mid).Px(10, 3, petal.Mid).Px(5, 5, petal.Mid).Px(11, 5, petal.Dark).Px(8, 3, petal.Mid);
+            SunLeaf(c, 8, 15, 12, 13, 15, 17, 1.5f, leaf);
+            Part(c, l =>
+            {
+                SunRing(l, 8, cy, 5.8f, 0, 8, 0f, 2.2f, petal, false);
+                SunRing(l, 8, cy, 4.9f, 0, 8, 0.5f, 1.9f, leaf, false);
+            }, 0.55f);
+            Part(c, l => l.Ball(8, cy + 1, 3, 2.6f, leaf), 0.4f);
+            c.Px(7, (int)cy, leaf.Light.Mix("ffffff", 0.3f)).Px(9, (int)cy + 2, leaf.Dark);
             return;
         }
 
         Part(c, l =>
         {
-            for (int k = 0; k < 14; k++)
-            {
-                float angle = k * MathF.PI * 2 / 14;
-                float x = 8 + (MathF.Cos(angle) * 5.6f);
-                float y = 7.5f + (MathF.Sin(angle) * 5.6f);
-                l.Ellipse(x, y, 1.9f, 1.9f, y < 6 || (x < 6 && y < 9) ? petal.Light : y > 10 || x > 11 ? petal.Dark : petal.Mid);
-            }
-
-            l.Ellipse(8, 7.5f, 5, 5, petal.Mid);
-        }, 0.5f);
-        Part(c, l => l.Ball(8, 7.5f, 3.9f, 3.9f, seed), 0.45f);
-        foreach ((int x, int y) in new[] { (7, 5), (9, 6), (6, 8), (8, 9), (10, 8), (8, 7) })
+            SunRing(l, 8, cy, 7.5f, 2, 12, 0.5f, 3f, petal, true);
+            SunRing(l, 8, cy, 6.8f, 2, 12, 0f, 2.8f, petal, false);
+        }, 0.55f);
+        Part(c, l => l.Ball(8, cy, 3.1f, 3.1f, seed), 0.45f);
+        for (int k = 0; k < 34; k++)
         {
-            c.Px(x, y, seed.Light);
+            float radius = 2.7f * MathF.Sqrt(k / 34f);
+            float angle = k * 2.3999632f;
+            int x = (int)MathF.Floor(8 + (MathF.Cos(angle) * radius));
+            int y = (int)MathF.Floor(cy + (MathF.Sin(angle) * radius));
+            c.Px(x, y, x + y < 8 + cy ? seed.Light : seed.Dark);
         }
 
-        foreach ((int x, int y) in new[] { (8, 5), (6, 6), (10, 7), (7, 9), (9, 9) })
+        c.Px(7, (int)cy, seed.Dark).Px(8, (int)cy - 1, seed.Mid);
+    }
+
+    // One ring of pointed petals drawn pixel by pixel in polar form: each petal is widest at the middle of its slot and narrows to a tip, lit from the top left.
+    private static void SunRing(Canvas c, float cx, float cy, float outer, float inner, int count, float phase, float point, Ramp petal, bool shaded)
+    {
+        for (int y = (int)(cy - outer) - 1; y <= (int)(cy + outer) + 1; y++)
         {
-            c.Px(x, y, seed.Dark);
+            for (int x = (int)(cx - outer) - 1; x <= (int)(cx + outer) + 1; x++)
+            {
+                float dx = x + 0.5f - cx;
+                float dy = y + 0.5f - cy;
+                float r = MathF.Sqrt((dx * dx) + (dy * dy));
+                float slot = (MathF.Atan2(dy, dx) / (MathF.PI * 2) * count) + phase;
+                float edge = MathF.Abs((((slot % 1) + 1) % 1) - 0.5f) * 2;
+                if (r > outer - (point * edge) || r < inner)
+                {
+                    continue;
+                }
+
+                float lit = r < 0.01f ? 0 : (-dx - dy) / (r * 1.414f);
+                Rgba color = edge > 0.82f && r > 4.2f ? petal.Dark : lit > 0.1f ? petal.Light : lit < -0.6f ? petal.Dark : petal.Mid;
+                if (shaded)
+                {
+                    color = color == petal.Light ? petal.Mid : petal.Dark;
+                }
+                else if (edge < 0.16f && r > 4.6f && lit > -0.3f)
+                {
+                    color = petal.Light.Mix("ffffff", 0.25f);
+                }
+
+                c.Px(x, y, color);
+            }
         }
     }
+
+    // A broad leaf along a quadratic curve that arches out and droops: widest a third of the way along, lit on its upper edge, shaded below, with a pale midrib.
+    private static void SunLeaf(Canvas c, float x0, float y0, float cx, float cy, float x1, float y1, float width, Ramp leaf)
+        => Part(c, l =>
+        {
+            int steps = (int)(MathF.Abs(x1 - x0) * 3) + 1;
+            for (int i = 0; i <= steps; i++)
+            {
+                float t = (float)i / steps;
+                float u = 1 - t;
+                float x = (u * u * x0) + (2 * u * t * cx) + (t * t * x1);
+                float y = (u * u * y0) + (2 * u * t * cy) + (t * t * y1);
+                float half = width * MathF.Sin(MathF.PI * MathF.Pow(t, 0.65f));
+                int top = (int)MathF.Round(y - half);
+                int bottom = (int)MathF.Round(y + half);
+                int mid = (int)MathF.Round(y);
+                for (int row = top; row <= bottom; row++)
+                {
+                    Rgba color = row == top ? leaf.Light : row == mid && t > 0.08f && t < 0.75f ? leaf.Light.Mix(leaf.Mid, 0.4f) : row >= bottom - (half > 2 ? 1 : 0) && bottom > top ? leaf.Dark : leaf.Mid;
+                    l.Px((int)MathF.Round(x), row, color);
+                }
+            }
+        }, 0.55f);
 
     private static void Tomato(Canvas c, bool ripe)
     {
@@ -6800,23 +6917,43 @@ static partial class Art
             ".....ppppp....",
             "..............");
 
-        foreach ((string fruit, string color) in new[] { ("apple", "dc3834"), ("cherry", "d01c48"), ("peach", "f89878"), ("orange", "f8941c"), ("apricot", "f8a838"), ("plum", "7c48b0"), ("pomegranate", "b81c34"), ("lemon", "f8dc30"), ("olive", "6c7c34") })
+        string[][] crowns =
+        [
+            ["......GG......", "...GG.GGg.GG..", "..GGGggg.GGg..", "...ggg.vgggf..", "......GvGff...", ".....GGv......"],
+            [".......G......", "....G..gG.G...", ".GGgggGvGgggG.", "..ffgggvgggf..", "......fvf.....", ".......v......"],
+            [".G....Gg...G..", ".gG...gv..Gg..", "..gGg.gv.Ggf..", "...gGgGvGgf...", ".....gGvgf....", "......fvf....."],
+            ["...GG...GG....", "..GGgg.GGgg...", "...ggf.vgff...", "....v.vv.v....", ".....vvv......", ".......v......"],
+            [".....GGGg.....", "....GGgggg....", "GGG..ggfg..GG.", "GGggg.fvfgGggf", ".gggf..v.fggf.", "..ff...v..ff.."],
+        ];
+        foreach ((string fruit, string color, int crown, string light, string mid, string dark) in new[]
         {
-            Item($"{fruit}_sapling", Tinted(color),
-                "......GG......",
-                "...GG.GGg.GG..",
-                "..GGGggg.GGg..",
-                "...ggg.vgggf..",
-                "......GvGff...",
-                ".....GGv......",
-                ".......v..11..",
-                ".......v.1223.",
-                ".......v.2233.",
-                "...zAAAvAA33..",
-                "...AaaaaaaaA..",
-                "...zaarraazz..",
-                "....zaaaazz...",
-                ".....zzzz.....");
+            ("apple", "dc3834", 0, "8ccc50", "4c9c3e", "2c6a38"),
+            ("cherry", "d01c48", 1, "b0dc5c", "68ac3c", "3c7a34"),
+            ("peach", "f89878", 2, "a8d868", "7cb848", "4c8c3c"),
+            ("orange", "f8941c", 4, "64b84c", "389040", "1f5c34"),
+            ("apricot", "f8a838", 3, "a4d070", "78a848", "4a7a3c"),
+            ("plum", "7c48b0", 0, "88b068", "587c58", "3a5a4c"),
+            ("pomegranate", "b81c34", 2, "c0d058", "80a83c", "507a34"),
+            ("lemon", "f8dc30", 4, "c8e468", "90c448", "5c9438"),
+            ("olive", "6c7c34", 1, "c4d4a8", "8ca47c", "5c7c5c"),
+        })
+        {
+            Dictionary<char, Rgba> palette = Tinted(color);
+            palette['G'] = light;
+            palette['g'] = mid;
+            palette['f'] = dark;
+            Item($"{fruit}_sapling", palette,
+                [
+                    .. crowns[crown],
+                    ".......v..11..",
+                    ".......v.1223.",
+                    ".......v.2233.",
+                    "...zAAAvAA33..",
+                    "...AaaaaaaaA..",
+                    "...zaarraazz..",
+                    "....zaaaazz...",
+                    ".....zzzz.....",
+                ]);
         }
 
         Item("fertilizer",
@@ -8265,21 +8402,10 @@ static partial class Art
     {
         Random rng = Seeded(name);
         Canvas c = New(16, 16).Rect(0, 0, 16, 16, "453c48");
-        Mottle(c, rng, "453c48", 0.12f, 4);
+        Patches(c, rng, "453c48", 0.07f, 3);
         Speckle(c, rng, "3e3542", 36);
         Speckle(c, rng, "4e444f", 22);
-        Scatter(rng, 2, (x, y) =>
-        {
-            if (rng.Next(3) > 0)
-            {
-                return;
-            }
-
-            c.Wrap(x, y, "5c505c");
-            c.Wrap(x + 1, y, "524752");
-            c.Wrap(x, y + 1, "2f2634");
-            c.Wrap(x + 1, y + 1, "2f2634");
-        });
+        Chips(c, rng, "5c505c", "524752", "2f2634", 4);
         for (int vein = 0; vein < 2; vein++)
         {
             int x = rng.Next(16);
@@ -8298,23 +8424,7 @@ static partial class Art
     private static Canvas DeepWall()
     {
         Canvas c = New(16, 16).Rect(0, 0, 16, 16, "1c141f");
-        (int X, int Y, int Rx, int Ry)[] rocks = [(4, 4, 5, 4), (13, 6, 4, 4), (7, 13, 5, 3)];
-        foreach ((int x, int y, int rx, int ry) in rocks)
-        {
-            for (int j = -ry; j <= ry; j++)
-            {
-                for (int i = -rx; i <= rx; i++)
-                {
-                    float dx = i / (float)rx;
-                    float dy = j / (float)ry;
-                    if ((dx * dx) + (dy * dy) <= 1f)
-                    {
-                        float lit = -dx - dy;
-                        c.Wrap(x + i, y + j, lit > 0.7f ? "382e41" : lit < -0.5f ? "1f1624" : "2a2133");
-                    }
-                }
-            }
-        }
+        RockMass(c, Seeded("deep_wall"), "382e41", "2a2133", "1f1624", "130c17");
 
         foreach ((int x, int y) in new[] { (7, 5), (8, 6), (8, 7), (9, 7), (13, 8), (14, 8), (15, 9), (16, 9), (3, 13), (4, 12), (5, 12) })
         {
@@ -10769,28 +10879,29 @@ static partial class Art
         return pal;
     }
 
+    // A hood draped over the head: a round dome with a brow shadow, an arched face opening that narrows toward the chin, and a cowl that flares out over the shoulders to a scalloped hem.
     private static string[] HoodFront()
         =>
         [
-            Rb(5, 6, 2, 1), Rb(4, 8, 2, 2), Rb(2, 12, 3, 2), Rb(2, 12, 3, 2), Rb(2, 12, 3, 3), Rb(2, 12, 2, 3), Rw(2, "LMDDDDDDDDMD"),
-            Rw(2, "LM........MD"), Rw(2, "LM........MD"), Rw(2, "M..........D"), Rw(2, "M..........D"), Rw(2, "M..........D"), Rw(2, "M..........D"),
-            Rb(3, 10, 2, 3), Rw(3, "LMMMMMMMDD"),
+            Rw(5, "LLMMMD"), Rw(4, "LLMMMMMD"), Rw(3, "LLMMMMMMMD"), Rw(2, "LLLMMMMMMMDD"), Rw(2, "LLMMMMMMMMMD"), Rw(2, "LMMMMMMMMMDD"), Rw(3, "LMDDDDDDMD"),
+            Rw(2, "LMD......DMD"), Rw(2, "LD........DD"), Rw(2, "LD........DD"), Rw(2, "LD........DD"), Rw(3, "LD......DM"), Rw(3, "LMD....DMD"),
+            Rw(1, "LMMMMMMDMMMMMD"), Rw(2, "LMMMDMMMMDMD"),
         ];
 
     private static string[] HoodSide()
         =>
         [
             .. Side(Rb(5, 6, 2, 1), Rb(4, 8, 2, 2), Rb(2, 12, 3, 2), Rb(2, 12, 3, 2), Rb(2, 12, 3, 3), Rb(2, 12, 2, 3)), Rw(3, "LMDDDDDDDDMD"),
-            Rw(3, "LM......MMMD"), Rw(3, "L.......MMMD"), Rw(10, "MMMD"), Rw(10, "MMMD"), Rw(9, "LMMMD"), Rw(9, "LMMMD"),
-            Rw(5, "LMMMMMMMD"), Rw(5, "LMMMMMMMDD"),
+            Rw(3, "LMD.....MMMD"), Rw(3, "LD......MMMD"), Rw(3, "L.......MMMD"), Rw(3, "L.......MMMD"), Rw(3, "LD.....MMMMD"), Rw(3, "LMD...MMMMMD"),
+            Rw(2, "LMMMMMMMMMMMD"), Rw(3, "LMMDMMMDMMD"),
         ];
 
     private static string[] HoodBack()
         =>
         [
-            Rb(5, 6, 2, 1), Rb(4, 8, 2, 2), Rb(2, 12, 3, 2), Rb(2, 12, 3, 2), Rb(2, 12, 3, 3), Rb(2, 12, 2, 3), Rb(2, 12, 2, 3),
-            Rw(2, "LMMMMDDMMMMD"), Rw(2, "LMMMMDDMMMMD"), Rw(3, "LMMMDDMMMD"), Rw(3, "LMMMDDMMMD"), Rw(3, "LMMMDDMMMD"), Rw(3, "LMMMDDMMMD"),
-            Rb(3, 10, 2, 3), Rw(3, "LMMMMMMMDD"),
+            Rw(5, "LLMMMD"), Rw(4, "LLMMMMMD"), Rw(3, "LLMMMMMMMD"), Rw(2, "LLLMMMMMMMDD"), Rw(2, "LLMMMMDMMMMD"), Rw(2, "LMMMMMDMMMDD"), Rw(2, "LMMMMMDDMMMD"),
+            Rw(2, "LMMMMDDMMMMD"), Rw(2, "LMMMMDDMMMMD"), Rw(2, "LMMMMDDMMMMD"), Rw(2, "LMMMMDDMMMMD"), Rw(3, "LMMMDDMMMD"), Rw(3, "LMMMDDMMMD"),
+            Rw(1, "LMMMMMMDMMMMMD"), Rw(2, "LMMMDMMMMDMD"),
         ];
 
     private static void Hats()
@@ -16768,32 +16879,32 @@ static partial class Art
     {
         Canvas c = New(16, 24);
         Ramp pot = new("2c2c40", "46465e", "74748c");
-        Part(c, l => l.Rect(2, 19, 2, 4, pot.Dark).Rect(12, 19, 2, 4, pot.Dark), 0.65f);
+        Part(c, l => l.Rect(3, 17, 2, 4, pot.Dark).Rect(11, 17, 2, 4, pot.Dark), 0.65f);
 
         if (lit)
         {
-            Part(c, l => l.Poly("e8642c", (3, 23), (5, 18), (7, 22), (8, 17), (10, 22), (11, 18), (13, 23)).Rect(5, 21, 6, 2, "fcc848"), 0.65f);
+            Part(c, l => l.Poly("e8642c", (4, 21), (5, 16), (7, 20), (8, 15), (9, 20), (11, 16), (12, 21)).Rect(5, 19, 6, 2, "fcc848"), 0.65f);
         }
         else
         {
-            Part(c, l => l.Rect(4, 21, 8, 2, Wood.Mid).Rect(6, 20, 4, 1, Wood.Dark), 0.65f);
+            Part(c, l => l.Rect(5, 19, 6, 2, Wood.Mid).Rect(6, 18, 4, 1, Wood.Dark), 0.65f);
         }
 
-        Part(c, l => l.Ellipse(8, 15, 7, 5.5f, pot.Mid).Ellipse(5.5f, 14, 2.2f, 3, pot.Light).Rect(3, 18, 10, 2, pot.Dark), 0.65f);
-        Part(c, l => l.Rect(1, 9, 14, 3, pot.Light).Rect(1, 11, 14, 1, pot.Mid), 0.65f);
+        Part(c, l => l.Ellipse(8, 13, 6, 5.5f, pot.Mid).Ellipse(6, 12, 2, 3, pot.Light).Rect(4, 16, 8, 2, pot.Dark), 0.65f);
+        Part(c, l => l.Rect(2, 7, 12, 3, pot.Light).Rect(2, 9, 12, 1, pot.Mid), 0.65f);
 
         if (lit)
         {
-            c.Rect(3, 9, 10, 2, "5cc45c").Rect(4, 9, 3, 1, "a4ec78");
-            Part(c, l => l.Ellipse(6, 7, 2, 2, "5cc45c").Ellipse(10, 6, 1.6f, 1.6f, "a4ec78").Ellipse(8, 2.5f, 1.2f, 1.2f, "a4ec78"), 0.65f);
-            c.Px(5, 6, "d8fcb0").Px(10, 5, "d8fcb0");
+            c.Rect(4, 7, 8, 2, "5cc45c").Rect(5, 7, 3, 1, "a4ec78");
+            Part(c, l => l.Ellipse(6, 5, 2, 2, "5cc45c").Ellipse(10, 4, 1.6f, 1.6f, "a4ec78").Ellipse(8, 1.5f, 1.2f, 1.2f, "a4ec78"), 0.65f);
+            c.Px(5, 4, "d8fcb0").Px(10, 3, "d8fcb0");
         }
         else
         {
-            c.Rect(3, 9, 10, 2, "241c28").Rect(4, 10, 3, 1, "34383c");
+            c.Rect(4, 7, 8, 2, "241c28").Rect(5, 8, 3, 1, "34383c");
         }
 
-        return c;
+        return Grounded(c, 2, 2, 70);
     }
 
     // Four shapes of glass, so that brews are told apart by more than their color.
@@ -20318,12 +20429,13 @@ static partial class Art
 
         Canvas screen = New(16, 24);
 
-        foreach (int x in new[] { 1, 5, 9, 13 })
+        foreach (int x in new[] { 2, 5, 8, 11 })
         {
-            Part(screen, l => l.Rect(x, 2, 3, 21, "6cb048").Rect(x, 2, 1, 21, "b4e07c").Rect(x + 2, 2, 1, 21, "3c6c34"), 0.6f);
+            Part(screen, l => l.Rect(x, 1, 3, 20, "6cb048").Rect(x, 1, 1, 20, "b4e07c").Rect(x + 2, 1, 1, 20, "3c6c34"), 0.6f);
         }
 
-        screen.Rect(0, 6, 16, 2, "a2683a").Rect(0, 16, 16, 2, "a2683a").Rect(0, 6, 16, 1, "cc9456").Rect(0, 16, 16, 1, "cc9456");
+        screen.Rect(1, 5, 14, 2, "a2683a").Rect(1, 14, 14, 2, "a2683a").Rect(1, 5, 14, 1, "cc9456").Rect(1, 14, 14, 1, "cc9456");
+        Grounded(screen, 1, 2, 70);
         Add("bamboo_screen", screen);
         Add("item_bamboo_screen", New(16, 16).Blit(screen, 0, -4).Outline());
 
@@ -20508,6 +20620,9 @@ static partial class Art
         Add("ui_tab_hover", Framed(10, outline, [("d98536", "7e3b14"), ("c4702e", "8e4518")], "a8561f"));
         Add("ui_tab_selected", Framed(10, outline, [("ffd98a", "e0a450"), ("fbe3b0", "f2c880")], "fbe3b0"));
         Add("ui_row", Framed(8, "a8793c", [("fff0c8", "e0b068")], "fbe3b0"));
+        Add("ui_row_hover", Framed(8, "c4672a", [("fff4c0", "f2c060")], "ffe29a"));
+        Add("ui_day_today", Framed(8, "c4672a", [("ff8c1a", "ff8c1a")], "ffe29a"));
+        Add("ui_logo_sun", LogoSun());
         Add("ui_coin", Coin());
         Add("ui_toast", Framed(8, outline, [("d9863a", "a05020")], "7a3e12"));
         Add("ui_sun", Sun());
@@ -20586,22 +20701,64 @@ static partial class Art
         return c.Outline().Px(4, 4, "fff4a0").Px(5, 2, "fff4a0");
     }
 
+    // An arching frond that curls over at its tip, with a pair of leaflets at every step of the stem that shrink towards the curl.
     private static Canvas Fern()
     {
-        Canvas c = New(18, 18);
+        Canvas c = New(22, 22);
         Rgba dark = "2f6b24";
-        Rgba light = "6cb048";
-        c.Line(9, 17, 9, 3, dark);
-        for (int pair = 0; pair < 5; pair++)
+        Rgba mid = "4f9438";
+        Rgba light = "86cc5c";
+        (float X, float Y) start = (4, 20);
+        (float X, float Y) bend = (3, 4);
+        (float X, float Y) end = (18, 5);
+        (int X, int Y) Stem(float t)
+            => ((int)MathF.Round(((1 - t) * (1 - t) * start.X) + (2 * (1 - t) * t * bend.X) + (t * t * end.X)), (int)MathF.Round(((1 - t) * (1 - t) * start.Y) + (2 * (1 - t) * t * bend.Y) + (t * t * end.Y)));
+        for (int step = 0; step <= 24; step++)
         {
-            int y = 14 - (pair * 3);
-            int reach = 6 - pair;
-            c.Line(9, y, 9 - reach, y - 2, light).Line(9, y, 9 + reach, y - 2, light);
-            c.Px(9 - reach, y - 1, dark).Px(9 + reach, y - 1, dark);
+            (int x, int y) = Stem(step / 24f);
+            c.Px(x, y, dark);
         }
 
-        c.Px(9, 2, light).Px(9, 1, light);
+        for (int pair = 1; pair <= 7; pair++)
+        {
+            float t = pair / 8.4f;
+            (int x, int y) = Stem(t);
+            (int ax, int ay) = Stem(t + 0.04f);
+            (int bx, int by) = Stem(Math.Max(0, t - 0.04f));
+            float dx = ax - bx;
+            float dy = ay - by;
+            float length = MathF.Max(1, MathF.Sqrt((dx * dx) + (dy * dy)));
+            int reach = Math.Max(2, 6 - (pair / 2));
+            int nx = (int)MathF.Round(-dy / length * reach);
+            int ny = (int)MathF.Round(dx / length * reach);
+            int fx = (int)MathF.Round(dx / length * 2);
+            int fy = (int)MathF.Round(dy / length * 2);
+            c.Line(x, y, x + nx + fx, y + ny + fy, light);
+            c.Line(x, y, x - nx + fx, y - ny + fy, mid);
+        }
+
+        (int tx, int ty) = Stem(1);
+        c.Px(tx, ty, light).Px(tx + 1, ty + 1, mid).Px(tx + 1, ty + 2, dark).Px(tx, ty + 2, dark);
         return c.Outline();
+    }
+
+    // A half sun with long and short rays, which rises from behind the title sign.
+    private static Canvas LogoSun()
+    {
+        Canvas c = New(60, 28);
+        c.Ellipse(30, 27, 14, 14, "e8941c").Ellipse(30, 27, 12.5f, 12.5f, "f8c830").Ellipse(30, 28, 8.5f, 8.5f, "fce87a").Px(23, 20, "fffbd0").Px(24, 19, "fffbd0").Px(22, 21, "fffbd0").Px(23, 19, "fffbd0");
+        c.Outline();
+        for (int ray = 1; ray < 12; ray++)
+        {
+            float angle = MathF.PI + (ray * MathF.PI / 12);
+            float far = ray % 2 == 1 ? 27f : 23f;
+            Rgba tone = ray % 2 == 1 ? "f4a41c" : "f8c830";
+            (int X, int Y) from = ((int)MathF.Round(30 + (MathF.Cos(angle) * 17f)), (int)MathF.Round(27 + (MathF.Sin(angle) * 17f)));
+            (int X, int Y) to = ((int)MathF.Round(30 + (MathF.Cos(angle) * far)), (int)MathF.Round(27 + (MathF.Sin(angle) * far)));
+            c.Line(from.X, from.Y, to.X, to.Y, tone).Line(from.X + 1, from.Y, to.X + 1, to.Y, tone);
+        }
+
+        return c;
     }
 
     private static Canvas Coin()
@@ -20811,7 +20968,9 @@ static partial class Art
             c.Px(x, y - h, h < 2 ? "3f7a34" : "569a3c");
         }
 
-        c.Px(x - 1, y - 2, "62a844").Px(x - 2, y - 3, "9ad465").Px(x + 1, y - 3, "62a844").Px(x + 2, y - 4, "9ad465");
+        c.Px(x - 1, y - 1, "4a8a38").Px(x - 2, y - 2, "62a844").Px(x - 3, y - 2, "62a844").Px(x - 3, y - 3, "62a844").Px(x - 4, y - 3, "9ad465");
+        c.Px(x + 1, y - 1, "4a8a38").Px(x + 2, y - 2, "62a844").Px(x + 3, y - 2, "62a844").Px(x + 3, y - 3, "62a844").Px(x + 4, y - 3, "9ad465");
+        c.Px(x - 1, y - 3, "62a844").Px(x + 1, y - 4, "62a844").Px(x - 1, y - 4, "9ad465");
         if (variant == 0)
         {
             c.Px(x, y - 6, "b89a48").Px(x, y - 7, "d8be66").Px(x - 1, y - 6, "8a7236");
@@ -20832,8 +20991,10 @@ static partial class Art
         Rgba heart = variant switch { 0 => "f0b830", 1 => "c87a28", 2 => "fbe27a", _ => "f6f0de" };
         int x = 4 + rng.Next(8);
         int y = 7 + rng.Next(4);
-        c.Px(x, y + 3, Rgba.Hex("2c5a28", 70));
-        c.Px(x, y + 1, "3f7c36").Px(x, y + 2, "3f7c36").Px(x - 1, y + 2, "5aa040").Px(x + 1, y + 1, "5aa040");
+        c.Px(x, y + 5, Rgba.Hex("2c5a28", 70));
+        c.Px(x, y + 1, "3f7c36").Px(x, y + 2, "3f7c36").Px(x, y + 3, "3f7c36").Px(x, y + 4, "34682e");
+        c.Px(x - 1, y + 3, "5aa040").Px(x - 2, y + 2, "7cc055").Px(x + 1, y + 2, "5aa040").Px(x + 2, y + 1, "7cc055");
+        c.Px(x - 1, y - 1, petal.Mix("ffffff", 0.4f)).Px(x + 1, y - 1, petal).Px(x - 1, y + 1, petal.Mix("5a6a40", 0.15f)).Px(x + 1, y + 1, petal.Mix("5a6a40", 0.3f));
         c.Px(x - 1, y, petal).Px(x + 1, y, petal).Px(x, y - 1, petal).Px(x, y + 1, petal.Mix("5a6a40", 0.25f)).Px(x, y, heart);
         return c;
     }
@@ -20979,5 +21140,40 @@ static partial class Art
         {
             Add("decor_shell" + i, Shell(i));
         }
+    }
+}
+
+// Soft effects that only make the world feel alive: smoke, dust, ripples, drifting petals and leaves, and drops of water. They are drawn pale and tinted at run time.
+static partial class Art
+{
+    private static void Ambience()
+    {
+        Canvas puff = New(8, 8);
+        puff.Ellipse(4, 4, 3.8f, 3.6f, Rgba.Hex("d8d4dc", 90)).Ellipse(4, 4, 3, 2.8f, Rgba.Hex("e8e4ec", 120)).Ellipse(3.6f, 3.6f, 1.9f, 1.8f, Rgba.Hex("f8f6fa", 140));
+        Add("fx_puff", puff);
+
+        Canvas dust = New(6, 5);
+        dust.Ellipse(3, 2.5f, 2.9f, 2.3f, Rgba.Hex("ffffff", 100)).Ellipse(3, 2.5f, 1.9f, 1.5f, Rgba.Hex("ffffff", 160)).Px(2, 1, Rgba.Hex("ffffff", 210));
+        Add("fx_dust", dust);
+
+        Canvas ripple = New(12, 6);
+        for (int y = 0; y < 6; y++)
+        {
+            for (int x = 0; x < 12; x++)
+            {
+                float dx = (x + 0.5f - 6) / 5.6f;
+                float dy = (y + 0.5f - 3) / 2.6f;
+                float d = (dx * dx) + (dy * dy);
+                if (d is <= 1.05f and >= 0.5f)
+                {
+                    ripple.Px(x, y, Rgba.Hex("ffffff", d > 0.8f ? 210 : 140));
+                }
+            }
+        }
+
+        Add("fx_ripple", ripple);
+        Add("fx_petal", New(3, 3).Px(1, 0, "fff4f8").Px(0, 1, "ffcad8").Px(1, 1, "fff8fa").Px(2, 1, "ffb4c8").Px(1, 2, "ffcad8"));
+        Add("fx_fall_leaf", New(4, 3).Px(1, 0, "fff0c8").Px(2, 0, "ffdc98").Rect(0, 1, 4, 1, "ffe8b0").Px(1, 2, "d8b070").Px(2, 2, "f4cc84"));
+        Add("fx_drop", New(2, 3).Rect(0, 1, 2, 2, "5aa8f0").Px(0, 0, "b8e4ff").Px(1, 1, "b8e4ff"));
     }
 }

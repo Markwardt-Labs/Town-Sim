@@ -24,6 +24,15 @@ internal sealed partial class Effect : Sprite2D
     /// <summary>Gets or sets how many pixels it sways up and down while it lasts.</summary>
     public float Sway { get; set; }
 
+    /// <summary>Gets or sets how much its scale grows every second, as of smoke spreading or a ripple opening.</summary>
+    public float Grow { get; set; }
+
+    /// <summary>Gets or sets the pixels per second it drifts from side to side, as of a leaf falling.</summary>
+    public float Wobble { get; set; }
+
+    /// <summary>Gets or sets where in its side to side drift it begins, in radians.</summary>
+    public float Phase { get; set; }
+
     /// <summary>Gets or sets what is done when it has run its course.</summary>
     public Action<Vector2>? Ended { get; set; }
 
@@ -40,7 +49,13 @@ internal sealed partial class Effect : Sprite2D
         float step = (float)delta;
         age += step;
         fallen += Gravity * step;
-        Position += (Drift + new Vector2(0, fallen)) * step;
+        Position += (Drift + new Vector2(Wobble * MathF.Sin((age * 3.1f) + Phase), fallen)) * step;
+
+        if (Grow != 0)
+        {
+            Scale += new Vector2(Grow, Grow) * step;
+        }
+
         Offset = new Vector2(Offset.X, Sway * MathF.Sin(age * 2.4f));
         Modulate = Modulate with { A = age <= Linger ? 1 : 1 - ((age - Linger) / MathF.Max(0.01f, Life - Linger)) };
 

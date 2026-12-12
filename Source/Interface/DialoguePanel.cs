@@ -163,7 +163,7 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
             foreach (string choice in talk.Choices)
             {
                 offered.Add(choice);
-                Button button = services.Ui.Button($"{offered.Count}. {choice}", () => Say(choice));
+                Button button = services.Ui.Choice($"{offered.Count}. {choice}", () => Say(choice));
                 button.Alignment = HorizontalAlignment.Left;
                 button.AutowrapMode = TextServer.AutowrapMode.WordSmart;
                 button.CustomMinimumSize = new Vector2(310, 0);
@@ -172,52 +172,52 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
 
             if (services.Errands.Open(services.Catalog, self, talk.Villager) is { } errand)
             {
-                choices.AddChild(services.Ui.Button($"Errand: {errand.Title}", () => Errand?.Invoke(talk.Villager)));
+                choices.AddChild(services.Ui.Choice($"Errand: {errand.Title}", () => Errand?.Invoke(talk.Villager)));
             }
 
             if (services.Neighbors.Open(services.Catalog, self, talk.Villager, state.World.Day) is { } kindness)
             {
-                choices.AddChild(services.Ui.Button($"Ask a kindness: {kindness.Title}", () => send(new PlayerCommand { Kind = CommandKind.Kindness, Text = talk.Villager })));
+                choices.AddChild(services.Ui.Choice($"Ask a kindness: {kindness.Title}", () => send(new PlayerCommand { Kind = CommandKind.Kindness, Text = talk.Villager })));
             }
 
             if (state.World.LostBy == talk.Villager && state.World.LostFound)
             {
                 string thing = services.Catalog.Keepsakes.First(keepsake => keepsake.Villager == talk.Villager).Name;
-                choices.AddChild(services.Ui.Button($"Return the {thing}", () => send(new PlayerCommand { Kind = CommandKind.ReturnKeepsake, Text = talk.Villager })));
+                choices.AddChild(services.Ui.Choice($"Return the {thing}", () => send(new PlayerCommand { Kind = CommandKind.ReturnKeepsake, Text = talk.Villager })));
             }
 
             if (state.Villagers.GetValueOrDefault(talk.Villager) is { } friend && (friend.Following == self.Id || (friend.Following is null && bond is { Companionable: true })))
             {
-                choices.AddChild(services.Ui.Button(friend.Following == self.Id ? "Head on home" : "Come along with me", () => send(new PlayerCommand { Kind = CommandKind.Companion, Text = talk.Villager })));
+                choices.AddChild(services.Ui.Choice(friend.Following == self.Id ? "Head on home" : "Come along with me", () => send(new PlayerCommand { Kind = CommandKind.Companion, Text = talk.Villager })));
             }
 
             if (services.Catalog.Villager(talk.Villager)!.Stock.Count > 0)
             {
-                choices.AddChild(services.Ui.Button("Browse wares", () => Shop?.Invoke(talk.Villager)));
+                choices.AddChild(services.Ui.Choice("Browse wares", () => Shop?.Invoke(talk.Villager)));
             }
 
             // The caravan master is the one to see about sending goods abroad.
             if (talk.Villager == "samira")
             {
-                choices.AddChild(services.Ui.Button("Trade runs", () => Expedition?.Invoke(talk.Villager)));
+                choices.AddChild(services.Ui.Choice("Trade runs", () => Expedition?.Invoke(talk.Villager)));
             }
 
             // Whoever teaches songs is a good one to play them beside.
             if (services.Catalog.Songs.Any(song => song.Teacher == talk.Villager && self.Songs.Contains(song.Id)))
             {
-                choices.AddChild(services.Ui.Button("Play a song", () => Songs?.Invoke()));
+                choices.AddChild(services.Ui.Choice("Play a song", () => Songs?.Invoke()));
             }
 
             // The tailor takes the dye the sewing circle is waiting for.
             if (talk.Villager == "teasel" && state.World.Commission is { } circle && services.Catalog.Dyes.FirstOrDefault(dye => dye.Id == circle.Dye) is { } wanted)
             {
-                choices.AddChild(services.Ui.Button($"Sewing circle: {circle.Given}/{circle.Count} {wanted.Name} dye", () => send(new PlayerCommand { Kind = CommandKind.Sew })));
+                choices.AddChild(services.Ui.Choice($"Sewing circle: {circle.Given}/{circle.Count} {wanted.Name} dye", () => send(new PlayerCommand { Kind = CommandKind.Sew })));
             }
 
             // The astronomer is the one to ask what is coming overhead.
             if (talk.Villager == "ione")
             {
-                choices.AddChild(services.Ui.Button("Ask about the sky", () => send(new PlayerCommand { Kind = CommandKind.Stargaze })));
+                choices.AddChild(services.Ui.Choice("Ask about the sky", () => send(new PlayerCommand { Kind = CommandKind.Stargaze })));
             }
         }
 

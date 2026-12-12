@@ -70,6 +70,21 @@ internal sealed class ArtTests(Node testScene) : TestClass(testScene)
         => Have(["cave_face", "deep_face", "cave_floor2", "cave_floor3", "deep_floor2", "deep_floor3", "wallshade_n", "wallshade_w", "wallbase", "wallcap", "decor_weed0", "decor_weed1", "decor_pebble0", "decor_pebble1",
             .. Enumerable.Range(0, 6).Select(index => "decor_grass" + index), .. Enumerable.Range(0, 4).Select(index => "decor_flower" + index), .. Enumerable.Range(0, 3).Select(index => "decor_dry" + index)]);
 
+    /// <summary>Sand laps over a path as grass, alpine grass and snow do, with a lip for every combination of sides, in two variants, and a corner notch.</summary>
+    [Test]
+    public void SandHasPathEdges()
+        => Have([.. Enumerable.Range(1, 15).SelectMany(sides => Enumerable.Range(0, 2).Select(variant => $"pathedge_sand{sides}_{variant}")), .. Enumerable.Range(0, 4).Select(corner => $"pathedge_sand_notch{corner}")]);
+
+    /// <summary>The cauldron and the bamboo screen keep their one by one and a half tile size when redrawn smaller to make room for a baked contact shadow.</summary>
+    [Test]
+    public void StandingPropsKeepTheirSize()
+    {
+        foreach (string name in (ReadOnlySpan<string>)["cauldron", "cauldron_brewing", "bamboo_screen"])
+        {
+            art.Region(name).Size.ShouldBe(new Vector2(16, 24));
+        }
+    }
+
     /// <summary>Every object the generator, director and players can put on a map has a picture.</summary>
     [Test]
     public void EveryObjectHasAPicture()

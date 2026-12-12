@@ -165,21 +165,29 @@ internal sealed partial class MainMenu(ScreenServices services, IReadOnlyList<st
     private void Logo(VBoxContainer stack)
     {
         IUiKit ui = services.Ui;
+        VBoxContainer rising = ui.Column(-4);
+        rising.SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
+        stack.AddChild(rising);
+        TextureRect sun = ui.Picture(services.Art.Get("ui_logo_sun"), new Vector2(60, 28));
+        sun.SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
+        rising.AddChild(sun);
         PanelContainer sign = ui.Plank();
         sign.SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
         sign.ZIndex = 1;
-        stack.AddChild(sign);
+        rising.AddChild(sign);
         VBoxContainer lettering = ui.Column(0);
         sign.AddChild(lettering);
         HBoxContainer title = ui.Row(8);
         title.Alignment = BoxContainer.AlignmentMode.Center;
         lettering.AddChild(title);
-        title.AddChild(ui.Picture(services.Art.Get("ui_fern"), new Vector2(36, 36)));
+        title.AddChild(ui.Picture(services.Art.Get("ui_fern"), new Vector2(44, 44)));
         Label name = ui.Text("Fernhollow", 22, ui.Light);
         name.AddThemeColorOverride("font_outline_color", new Color(0.29f, 0.13f, 0.03f));
         name.AddThemeConstantOverride("outline_size", 4);
         title.AddChild(name);
-        title.AddChild(ui.Picture(services.Art.Get("ui_fern"), new Vector2(36, 36)));
+        TextureRect mirrored = ui.Picture(services.Art.Get("ui_fern"), new Vector2(44, 44));
+        mirrored.FlipH = true;
+        title.AddChild(mirrored);
         Label subtitle = ui.Text("A tent, a patch of ground, and whoever turns up.", 7, ui.Light);
         subtitle.HorizontalAlignment = HorizontalAlignment.Center;
         lettering.AddChild(subtitle);

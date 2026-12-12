@@ -375,7 +375,12 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         => [MenuPage.Pack, MenuPage.Craft, MenuPage.Journal, MenuPage.Calendar, MenuPage.Build, MenuPage.Map];
 
     private void Map(VBoxContainer page, GameState state, PlayerState self)
-        => page.AddChild(new MapView(state, self) { CustomMinimumSize = new Vector2(290, 150) });
+    {
+        PanelContainer frame = services.Ui.Inset();
+        frame.SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
+        frame.AddChild(new MapView(state, self) { CustomMinimumSize = new Vector2(290, 150) });
+        page.AddChild(frame);
+    }
 
     private void Animals(VBoxContainer page, GameState state)
     {
@@ -805,10 +810,27 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         pot.RemoveAll(item => self.Inventory.CountOf(item) == 0);
         Note(page, "Pick two or three different things and light the fire. Wild finds, crops, fruit, monster remains and lesser gems go in; tools, meals and treasures stay out.");
 
-        foreach (string item in pot)
+        PanelContainer shelf = services.Ui.Strip();
+        shelf.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+        page.AddChild(shelf);
+        HBoxContainer over = services.Ui.Row(4);
+        shelf.AddChild(over);
+        over.AddChild(services.Ui.Picture(services.Art.Get("item_cauldron"), new Vector2(24, 24)));
+
+        for (int place = 0; place < 3; place++)
         {
-            HBoxContainer row = Entry(page, "item_" + item, $"In the pot: {services.Catalog.Items[item].Name}");
-            row.AddChild(services.Ui.Button("Take out", () => pot.Remove(item)));
+            Button socket = new() { Theme = services.Ui.Theme, ThemeTypeVariation = "Slot", CustomMinimumSize = new Vector2(24, 24), FocusMode = FocusModeEnum.None, Disabled = place >= pot.Count };
+
+            if (place < pot.Count)
+            {
+                string item = pot[place];
+                socket.Icon = services.Art.Get("item_" + item);
+                socket.ExpandIcon = false;
+                socket.TooltipText = $"{services.Catalog.Items[item].Name}: take out";
+                socket.Pressed += () => pot.Remove(item);
+            }
+
+            over.AddChild(socket);
         }
 
         if (pot.Count >= 2)
@@ -829,9 +851,9 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             send(new PlayerCommand { Kind = CommandKind.Brew, X = chest.X, Y = chest.Y, Text = string.Join(',', pot) });
             Close();
         });
-        light.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+        light.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         light.Disabled = pot.Count < 2 || pot.All(item => services.Catalog.Items[item].Kind == ItemKind.Gem);
-        page.AddChild(light);
+        over.AddChild(light);
 
         if (state.World.Brews.Count > 0)
         {
@@ -1324,30 +1346,78 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             Note(page, "Festivals are held once a neighbor has moved in.");
         }
 
+        Month(page, state);
+
         for (int day = world.Day; day < world.Day + 28; day++)
         {
-            WorldFacts on = new() { Day = day };
             string when = day == world.Day ? "Today" : day == world.Day + 1 ? "Tomorrow" : world.Date(day);
 
-            if (on.IsCupDay && services.Catalog.Anglers.Any(angler => state.Villagers[angler.Villager].Arrived))
+            foreach ((string icon, string text) in Happenings(state, day))
             {
-                Entry(page, "item_rod", $"{when}: the Anglers' Cup");
+                Entry(page, icon, $"{when}: {text}");
+            }
+        }
+    }
+
+    private void Month(VBoxContainer page, GameState state)
+    {
+        WorldFacts world = state.World;
+        int first = world.Day - world.DayOfSeason + 1;
+        PanelContainer shelf = services.Ui.Strip();
+        page.AddChild(shelf);
+        VBoxContainer month = services.Ui.Column(2);
+        shelf.AddChild(month);
+        month.AddChild(services.Ui.Text($"{world.Season}, year {world.Year}", 7, services.Ui.Heading));
+        GridContainer days = new() { Columns = 7, SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        days.AddThemeConstantOverride("h_separation", 2);
+        days.AddThemeConstantOverride("v_separation", 2);
+        month.AddChild(days);
+
+        for (int number = 1; number <= 28; number++)
+        {
+            int day = first + number - 1;
+            List<(string Icon, string Text)> events = [.. Happenings(state, day)];
+            PanelContainer cell = services.Ui.Day(day == world.Day);
+            cell.CustomMinimumSize = new Vector2(38, 17);
+            cell.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            cell.TooltipText = events.Count > 0 ? string.Join('\n', events.Select(happening => happening.Text)) : "";
+            HBoxContainer inside = services.Ui.Row(2);
+            cell.AddChild(inside);
+            Label label = services.Ui.Text(number.ToString(), 7, day < world.Day ? new Color(0.55f, 0.4f, 0.28f) : null);
+            label.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            inside.AddChild(label);
+
+            if (events.Count > 0)
+            {
+                inside.AddChild(services.Ui.Picture(services.Art.Get(events[0].Icon), new Vector2(11, 11)));
             }
 
-            if (on.IsShowDay)
-            {
-                Entry(page, "item_show_rosette", $"{when}: the Valley Show judges the farm's pedestals");
-            }
+            days.AddChild(cell);
+        }
+    }
 
-            if (on.Season.FestivalOn(on.DayOfSeason) is { } festival)
-            {
-                Entry(page, "icon_festival", $"{when}: the {festival}");
-            }
+    private IEnumerable<(string Icon, string Text)> Happenings(GameState state, int day)
+    {
+        WorldFacts on = new() { Day = day };
 
-            foreach (VillagerInfo info in services.Catalog.Villagers.Where(info => state.Villagers[info.Id].Arrived && info.BornOn(on)))
-            {
-                Entry(page, "icon_birthday", $"{when}: {info.Name}'s birthday");
-            }
+        if (on.IsCupDay && services.Catalog.Anglers.Any(angler => state.Villagers[angler.Villager].Arrived))
+        {
+            yield return ("item_rod", "the Anglers' Cup");
+        }
+
+        if (on.IsShowDay)
+        {
+            yield return ("item_show_rosette", "the Valley Show judges the farm's pedestals");
+        }
+
+        if (on.Season.FestivalOn(on.DayOfSeason) is { } festival)
+        {
+            yield return ("icon_festival", $"the {festival}");
+        }
+
+        foreach (VillagerInfo info in services.Catalog.Villagers.Where(info => state.Villagers[info.Id].Arrived && info.BornOn(on)))
+        {
+            yield return ("icon_birthday", $"{info.Name}'s birthday");
         }
     }
 
@@ -1662,8 +1732,18 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     {
         foreach (Letter letter in Enumerable.Reverse(state.World.Letters))
         {
-            Note(page, $"From {letter.From}, {state.World.Date(letter.Day)}", 8, services.Ui.Heading);
-            Note(page, letter.Text + (letter.Gift is null ? "" : $"  [Enclosed: {services.Catalog.Items[letter.Gift].Name}]"));
+            PanelContainer paper = services.Ui.Strip();
+            page.AddChild(paper);
+            HBoxContainer row = services.Ui.Row(6);
+            paper.AddChild(row);
+            row.AddChild(services.Ui.Picture(services.Art.Get(letter.Gift is null ? "mailbox" : "item_" + letter.Gift), new Vector2(18, 18)));
+            VBoxContainer body = services.Ui.Column(1);
+            body.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            row.AddChild(body);
+            body.AddChild(services.Ui.Text($"From {letter.From}, {state.World.Date(letter.Day)}", 8, services.Ui.Heading));
+            Label words = services.Ui.Text(letter.Text + (letter.Gift is null ? "" : $"  [Enclosed: {services.Catalog.Items[letter.Gift].Name}]"), 7);
+            words.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            body.AddChild(words);
         }
     }
 

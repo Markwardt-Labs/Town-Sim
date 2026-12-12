@@ -7,6 +7,10 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
     private readonly ProgressBar health = new();
     private readonly ProgressBar energy = new();
     private readonly List<(Label Label, float Left)> toasts = [];
+    private readonly List<(Control Board, Label Label, string Item, int Count, float Left)> pickups = [];
+    private readonly Dictionary<string, int> carried = [];
+    private BoxContainer gained = null!;
+    private bool counted;
     private VBoxContainer messages = null!;
     private Label calendar = null!;
     private TextureRect dial = null!;
@@ -61,15 +65,18 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         goals.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         Pin(goals, 0, 0, new Vector2(5, 4), new Vector2(160, 60));
 
-        banner = Outlined(ui.Text("", 10, new Color(1, 0.9f, 0.5f)));
-        banner.HorizontalAlignment = HorizontalAlignment.Center;
-        banner.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        Pin(banner, 0.5f, 0, new Vector2(-130, 44), new Vector2(260, 40));
+        banner = ui.Banner();
+        Pin(banner, 0.5f, 0, new Vector2(-160, 44), new Vector2(320, 0));
+        banner.GrowHorizontal = GrowDirection.Both;
 
         messages = ui.Column(1);
         messages.Alignment = BoxContainer.AlignmentMode.End;
         messages.MouseFilter = MouseFilterEnum.Ignore;
         Pin(messages, 0, 1, new Vector2(5, -150), new Vector2(260, 100));
+
+        gained = new BoxContainer { Vertical = true, Alignment = BoxContainer.AlignmentMode.End, MouseFilter = MouseFilterEnum.Ignore };
+        gained.AddThemeConstantOverride("separation", 1);
+        Pin(gained, 0, 1, new Vector2(5, -42), new Vector2(104, 39));
 
         PanelContainer bar = ui.Plank();
         HBoxContainer row = ui.Row(0);
@@ -117,7 +124,7 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         // keeps below both. A race's clock takes the line the newest messages would be on.
         float under = Math.Max(corner.Position.Y + corner.Size.Y, goals.Visible ? goals.Position.Y + goals.GetMinimumSize().Y : 0);
         banner.OffsetTop = Math.Max(44, under + 2);
-        banner.OffsetBottom = banner.OffsetTop + 40;
+        banner.OffsetBottom = banner.OffsetTop;
         messages.OffsetBottom = clock.Visible ? -63 : -50;
 
         for (int index = toasts.Count - 1; index >= 0; index--)
@@ -131,6 +138,20 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
             {
                 label.QueueFree();
                 toasts.RemoveAt(index);
+            }
+        }
+
+        for (int index = pickups.Count - 1; index >= 0; index--)
+        {
+            (Control board, Label label, string item, int count, float left) = pickups[index];
+            left -= (float)delta;
+            pickups[index] = (board, label, item, count, left);
+            board.Modulate = Colors.White with { A = Math.Clamp(left * 2, 0, 1) };
+
+            if (left <= 0)
+            {
+                board.QueueFree();
+                pickups.RemoveAt(index);
             }
         }
     }
@@ -170,6 +191,10 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
     public void Announce(string text)
     {
         banner.Text = text;
+        float width = banner.GetThemeFont("font").GetStringSize(text, HorizontalAlignment.Left, -1, 8).X + 28;
+        float half = Math.Clamp(width, 90, 320) / 2;
+        banner.OffsetLeft = -half;
+        banner.OffsetRight = half;
         bannerSeconds = 6;
         Toast(text);
     }
@@ -219,6 +244,8 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         sky.Visible = world.Weather != Weather.Sunny;
         sky.Texture = services.Art.Get(world.Weather switch { Weather.Rain => "ui_rain", Weather.Storm => "ui_storm", Weather.Snow => "ui_snow", _ => "ui_cloud" });
 
+        Gain(self);
+
         for (int index = 0; index < slots.Count; index++)
         {
             slots[index].Show(self.Inventory[index], services.Catalog, services.Art, self.Selected == index, self.Inventory[index] is { } held ? self.SettingOf(services.Catalog, held.Item) : null);
@@ -244,6 +271,62 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
             SimContext reading = new(state, services.Catalog, Random.Shared);
             goals.Text = string.Join('\n', services.Settlement.Goals(reading).Take(3).Select(goal => "- " + goal));
             goals.Visible = !state.Maps[self.Map].IsIndoors;
+        }
+    }
+
+    // What is in the pack is compared from one refresh to the next, so that anything gained, from any source, is shown as a pickup; the first look only sets the baseline.
+    private void Gain(PlayerState self)
+    {
+        Dictionary<string, int> now = [];
+
+        foreach (ItemStack stack in self.Inventory.OfType<ItemStack>())
+        {
+            now[stack.Item] = now.GetValueOrDefault(stack.Item) + stack.Count;
+        }
+
+        if (counted)
+        {
+            foreach ((string item, int count) in now)
+            {
+                if (count > carried.GetValueOrDefault(item) && services.Catalog.Items.ContainsKey(item))
+                {
+                    Pickup(item, count - carried.GetValueOrDefault(item));
+                }
+            }
+        }
+
+        counted = true;
+        carried.Clear();
+
+        foreach ((string item, int count) in now)
+        {
+            carried[item] = count;
+        }
+    }
+
+    private void Pickup(string item, int count)
+    {
+        int at = pickups.FindIndex(pickup => pickup.Item == item);
+        int total = at >= 0 ? pickups[at].Count + count : count;
+        string name = services.Catalog.Items[item].Name;
+        string words = $"+{total} {name}";
+
+        if (at >= 0)
+        {
+            pickups[at].Label.Text = words;
+            pickups[at] = (pickups[at].Board, pickups[at].Label, item, total, 4);
+            return;
+        }
+
+        PanelContainer board = services.Ui.Pickup(services.Art.Get("item_" + item), words, out Label label);
+        board.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+        gained.AddChild(board);
+        pickups.Add((board, label, item, total, 4));
+
+        while (pickups.Count > 2)
+        {
+            pickups[0].Board.QueueFree();
+            pickups.RemoveAt(0);
         }
     }
 

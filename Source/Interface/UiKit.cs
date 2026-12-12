@@ -33,6 +33,17 @@ internal interface IUiKit
     /// <returns>The label.</returns>
     Label Toast(string text);
 
+    /// <summary>Makes a wide board for news of the day, shown over the world; its words are centered and want to be light.</summary>
+    /// <returns>The label.</returns>
+    Label Banner();
+
+    /// <summary>Makes a small board for an item just gained: its picture beside its words.</summary>
+    /// <param name="icon">The picture of the item.</param>
+    /// <param name="text">The words.</param>
+    /// <param name="label">The label holding the words, to change them later.</param>
+    /// <returns>The board.</returns>
+    PanelContainer Pickup(Texture2D icon, string text, out Label label);
+
     /// <summary>Makes a button.</summary>
     /// <param name="text">Its words.</param>
     /// <param name="pressed">What it does.</param>
@@ -54,6 +65,11 @@ internal interface IUiKit
     /// <summary>Makes a lighter strip of parchment, for a row of a list or a grid of slots.</summary>
     /// <returns>The box.</returns>
     PanelContainer Strip();
+
+    /// <summary>Makes a small cell for a day of a month; today's is ringed in orange.</summary>
+    /// <param name="today">Whether it is today.</param>
+    /// <returns>The box.</returns>
+    PanelContainer Day(bool today);
 
     /// <summary>Makes a boxed parchment field, for the description of what is chosen.</summary>
     /// <returns>The box.</returns>
@@ -77,6 +93,12 @@ internal interface IUiKit
     /// <param name="color">The color of the figure, or the usual one.</param>
     /// <returns>The row.</returns>
     HBoxContainer Price(int gold, Color? color = null);
+
+    /// <summary>Makes a button for an answer in a talk: a strip of parchment with dark words that lights up under the pointer.</summary>
+    /// <param name="text">Its words.</param>
+    /// <param name="pressed">What it does.</param>
+    /// <returns>The button.</returns>
+    Button Choice(string text, Action pressed);
 
     /// <summary>Makes a column.</summary>
     /// <param name="gap">The space between its rows.</param>
@@ -162,6 +184,45 @@ internal sealed class UiKit(IArt art) : IUiKit
     }
 
     /// <inheritdoc />
+    public Label Banner()
+    {
+        Label label = Text("", 8, Light);
+        StyleBoxTexture board = Frame("ui_plank", 4, 6);
+        board.ContentMarginLeft = 12;
+        board.ContentMarginRight = 12;
+        label.AddThemeStyleboxOverride("normal", board);
+        label.AddThemeColorOverride("font_outline_color", new Color(0.29f, 0.13f, 0.03f));
+        label.AddThemeConstantOverride("outline_size", 2);
+        label.HorizontalAlignment = HorizontalAlignment.Center;
+        label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        label.MouseFilter = Control.MouseFilterEnum.Ignore;
+        return label;
+    }
+
+    /// <inheritdoc />
+    public PanelContainer Pickup(Texture2D icon, string text, out Label label)
+    {
+        PanelContainer board = new() { Theme = Theme, ThemeTypeVariation = "Toast", MouseFilter = Control.MouseFilterEnum.Ignore };
+        HBoxContainer row = Row(3);
+        board.AddChild(row);
+        row.AddChild(Picture(icon, new Vector2(12, 12)));
+        label = Text(text, 7, Light);
+        label.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
+        row.AddChild(label);
+        return board;
+    }
+
+    /// <inheritdoc />
+    public Button Choice(string text, Action pressed)
+    {
+        Button button = Button(text, pressed);
+        button.ThemeTypeVariation = "Choice";
+        button.Alignment = HorizontalAlignment.Left;
+        button.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        return button;
+    }
+
+    /// <inheritdoc />
     public Button Button(string text, Action pressed)
     {
         // Menus are used with the mouse; keeping buttons out of focus leaves the keys to the game.
@@ -185,6 +246,10 @@ internal sealed class UiKit(IArt art) : IUiKit
     /// <inheritdoc />
     public PanelContainer Strip()
         => new() { Theme = Theme, ThemeTypeVariation = "Strip" };
+
+    /// <inheritdoc />
+    public PanelContainer Day(bool today)
+        => new() { Theme = Theme, ThemeTypeVariation = today ? "Today" : "Strip" };
 
     /// <inheritdoc />
     public PanelContainer Inset()
@@ -279,8 +344,23 @@ internal sealed class UiKit(IArt art) : IUiKit
         built.SetColor("font_color", "TooltipLabel", ink);
         built.SetFontSize("font_size", "TooltipLabel", 8);
 
+        built.SetTypeVariation("Toast", "PanelContainer");
+        built.SetStylebox("panel", "Toast", Frame("ui_toast", 3, 3));
+        built.SetTypeVariation("Choice", "Button");
+        built.SetStylebox("normal", "Choice", Padded(Frame("ui_row", 3, 2), 6));
+        built.SetStylebox("hover", "Choice", Padded(Frame("ui_row_hover", 3, 2), 6));
+        built.SetStylebox("pressed", "Choice", Padded(Frame("ui_row_hover", 3, 2), 6));
+        built.SetStylebox("disabled", "Choice", Padded(Frame("ui_row", 3, 2), 6));
+        built.SetStylebox("focus", "Choice", Padded(Frame("ui_row_hover", 3, 2), 6));
+        foreach (string name in (string[])["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color", "font_disabled_color"])
+        {
+            built.SetColor(name, "Choice", ink);
+        }
+
         built.SetTypeVariation("Strip", "PanelContainer");
         built.SetStylebox("panel", "Strip", Frame("ui_row", 3, 3));
+        built.SetTypeVariation("Today", "PanelContainer");
+        built.SetStylebox("panel", "Today", Frame("ui_day_today", 3, 3));
         built.SetTypeVariation("Inset", "PanelContainer");
         built.SetStylebox("panel", "Inset", Frame("ui_field", 3, 4));
 

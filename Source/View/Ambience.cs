@@ -1,0 +1,368 @@
+namespace Markwardt.TownSim;
+
+/// <summary>The small comings and goings of a map that only make it feel alive: smoke from chimneys, dust and ripples at every step, petals and leaves on the wind, drops from a watering can and an item hopping up when it is picked up. Nothing here is state, so each machine draws its own.</summary>
+internal interface IAmbience
+{
+    /// <summary>Forgets everything seen of a map.</summary>
+    void Clear();
+
+    /// <summary>Notes a tree that may let go of petals or leaves.</summary>
+    /// <param name="node">The picture of the tree.</param>
+    /// <param name="sprite">The name of the picture.</param>
+    /// <param name="season">The season.</param>
+    void Canopy(Sprite2D node, string sprite, Season season);
+
+    /// <summary>Lets time pass, starting what the map is doing.</summary>
+    /// <param name="layer">The node the effects are put in, which sorts them with everything else.</param>
+    /// <param name="state">The game.</param>
+    /// <param name="map">The map being shown.</param>
+    /// <param name="playerId">This machine's player.</param>
+    /// <param name="view">The area seen, in pixels.</param>
+    /// <param name="delta">The seconds since the last call.</param>
+    void Step(Node2D layer, GameState state, MapState map, string playerId, Rect2 view, float delta);
+}
+
+/// <inheritdoc />
+internal sealed class Ambience(IArt art) : IAmbience
+{
+    private readonly Random random = new();
+    private readonly Dictionary<string, (Vector2 Last, float Walked)> walkers = [];
+    private readonly Dictionary<string, int> swings = [];
+    private readonly Dictionary<string, int> pack = [];
+    private readonly Dictionary<string, int> counted = [];
+    private readonly List<(Sprite2D Node, bool Petals)> canopies = [];
+    private readonly List<Effect> drifting = [];
+    private readonly HashSet<string> present = [];
+    private string owner = "";
+    private float smokeWait;
+    private float driftWait;
+
+    /// <inheritdoc />
+    public void Clear()
+    {
+        walkers.Clear();
+        swings.Clear();
+        canopies.Clear();
+        drifting.Clear();
+    }
+
+    /// <inheritdoc />
+    public void Canopy(Sprite2D node, string sprite, Season season)
+    {
+        if (sprite == "tree_fruit_spring")
+        {
+            canopies.Add((node, true));
+        }
+        else if (sprite == "tree_oak_fall" || (sprite == "tree_fruit" && season == Season.Fall))
+        {
+            canopies.Add((node, false));
+        }
+    }
+
+    /// <inheritdoc />
+    public void Step(Node2D layer, GameState state, MapState map, string playerId, Rect2 view, float delta)
+    {
+        present.Clear();
+
+        foreach (PlayerState player in state.Players.Values.Where(player => player.Connected && player.Map == map.Id))
+        {
+            Walk(layer, map, "player:" + player.Id, new Vector2(player.X, player.Y), player.Facing, player.Moving && player.Activity != PlayerActivity.Soaking);
+            Swing(layer, player);
+        }
+
+        foreach (VillagerState villager in state.Villagers.Values.Where(villager => villager.Arrived && villager.Map == map.Id))
+        {
+            Walk(layer, map, "villager:" + villager.Id, new Vector2(villager.X, villager.Y), villager.Facing, villager.Moving);
+        }
+
+        if (walkers.Count > present.Count)
+        {
+            foreach (string gone in walkers.Keys.Where(id => !present.Contains(id)).ToList())
+            {
+                walkers.Remove(gone);
+            }
+        }
+
+        if (state.Players.TryGetValue(playerId, out PlayerState? self))
+        {
+            Pickups(layer, self);
+        }
+
+        smokeWait -= delta;
+        driftWait -= delta;
+
+        if (map.IsIndoors)
+        {
+            return;
+        }
+
+        if (smokeWait <= 0)
+        {
+            smokeWait = 0.5f;
+            Smoke(layer, state, map, view);
+        }
+
+        if (driftWait <= 0)
+        {
+            driftWait = 0.3f;
+            Drift(layer, state.World.Season, view);
+        }
+    }
+
+    private Vector2 Toward(Direction facing)
+        => facing switch
+        {
+            Direction.Left => Vector2.Left,
+            Direction.Right => Vector2.Right,
+            Direction.Up => Vector2.Up,
+            _ => Vector2.Down,
+        };
+
+    // Where a chimney's mouth is on a house or the tavern, from the corner of its picture.
+    private IEnumerable<Vector2> Chimneys(string sprite)
+    {
+        if (sprite == "tavern")
+        {
+            return [new Vector2(21, 2), new Vector2(92, 6)];
+        }
+
+        string[] parts = sprite.Split('_');
+
+        if (parts.Length != 3 || parts[0] != "house" || !int.TryParse(parts[2], out int tier))
+        {
+            return [];
+        }
+
+        Vector2[] stacks = tier switch { 1 => [new Vector2(48.5f, 4)], 2 => [new Vector2(62, 4)], 3 => [new Vector2(18, 4), new Vector2(78, 4)], _ => [] };
+
+        return tier > 0 && parts[1] == "bram" ? [.. stacks, tier switch { 1 => new Vector2(16.5f, 2), 2 => new Vector2(18.5f, 2), _ => new Vector2(66.5f, -2) }] : stacks;
+    }
+
+    // A footstep is felt about every stride, and what it raises depends on the ground.
+    private void Walk(Node2D layer, MapState map, string id, Vector2 tiles, Direction facing, bool moving)
+    {
+        present.Add(id);
+        Vector2 feet = tiles * 16;
+        (Vector2 last, float walked) = walkers.GetValueOrDefault(id, (feet, 0f));
+        float step = feet.DistanceTo(last);
+
+        // A jump across the map is a teleport, not a stride.
+        walked = moving && step < 24 ? walked + step : 0;
+
+        if (walked >= 14)
+        {
+            walked = 0;
+            Tread(layer, feet, facing, map.GroundAt(new Cell((int)MathF.Floor(tiles.X), (int)MathF.Floor(tiles.Y))));
+        }
+
+        walkers[id] = (feet, walked);
+    }
+
+    private void Tread(Node2D layer, Vector2 feet, Direction facing, Ground ground)
+    {
+        Vector2 at = feet - (Toward(facing) * 4);
+
+        switch (ground)
+        {
+            case Ground.Dirt:
+                Dust(layer, at, new Color(0.92f, 0.78f, 0.6f));
+                break;
+            case Ground.Path:
+                Dust(layer, at, new Color(0.98f, 0.88f, 0.7f));
+                break;
+            case Ground.Sand or Ground.Dune or Ground.Shingle:
+                Dust(layer, at, new Color(0.95f, 0.87f, 0.66f));
+                break;
+            case Ground.Scree or Ground.Ash:
+                Dust(layer, at, new Color(0.8f, 0.76f, 0.74f));
+                break;
+            case Ground.Mud:
+                Dust(layer, at, new Color(0.32f, 0.26f, 0.22f));
+                break;
+            case Ground.Snow or Ground.Ice:
+                Dust(layer, at, new Color(0.96f, 0.98f, 1));
+                break;
+            case Ground.Spring or Ground.Onsen or Ground.Brine:
+                layer.AddChild(new Effect { Texture = art.Get("fx_ripple"), Position = feet + new Vector2(0, -0.5f), Life = 0.6f, Linger = 0.1f, Grow = 1.8f, Scale = new Vector2(0.5f, 0.5f), Modulate = new Color(0.85f, 0.95f, 1) });
+                break;
+        }
+    }
+
+    private void Dust(Node2D layer, Vector2 at, Color tint, float size = 0.7f)
+        => layer.AddChild(new Effect
+        {
+            Texture = art.Get("fx_dust"),
+            Position = at + new Vector2(random.Next(-2, 3), random.Next(-1, 2)),
+            Drift = new Vector2(random.Next(-4, 5), -5),
+            Life = 0.5f,
+            Linger = 0.05f,
+            Grow = 1.1f,
+            Scale = new Vector2(size, size),
+            Modulate = tint,
+        });
+
+    // A tool swung makes a mark where it lands: water falls from a can's spout and a hoe throws up dirt.
+    private void Swing(Node2D layer, PlayerState player)
+    {
+        bool known = swings.TryGetValue(player.Id, out int before);
+        swings[player.Id] = player.Swings;
+
+        if (!known || before == player.Swings)
+        {
+            return;
+        }
+
+        Vector2 way = Toward(player.Facing);
+        Vector2 feet = new Vector2(player.X, player.Y) * 16;
+        string tool = new ActorStatus { Held = player.Held }.Tool;
+
+        if (tool == "watering_can")
+        {
+            for (int drop = 0; drop < 6; drop++)
+            {
+                layer.AddChild(new Effect
+                {
+                    Texture = art.Get("fx_drop"),
+                    Position = feet + (way * 9) + new Vector2(random.Next(-2, 3), -11),
+                    Drift = (way * (10 + random.Next(14))) + new Vector2(random.Next(-8, 9), -10),
+                    Gravity = 120,
+                    Life = 0.35f + (random.NextSingle() * 0.15f),
+                    Linger = 0.2f,
+                    ZIndex = 4,
+                });
+            }
+        }
+        else if (tool == "hoe")
+        {
+            Cell target = new((int)MathF.Floor(player.X + way.X), (int)MathF.Floor(player.Y + way.Y));
+
+            for (int puff = 0; puff < 3; puff++)
+            {
+                Dust(layer, new Vector2((target.X * 16) + 8, (target.Y * 16) + 11), new Color(0.58f, 0.42f, 0.3f), 0.9f);
+            }
+        }
+    }
+
+    // Whatever the farmer has more of than a moment ago hops up in front of them.
+    private void Pickups(Node2D layer, PlayerState self)
+    {
+        counted.Clear();
+
+        foreach (ItemStack? slot in self.Inventory)
+        {
+            if (slot is not null)
+            {
+                counted[slot.Item] = counted.GetValueOrDefault(slot.Item) + slot.Count;
+            }
+        }
+
+        if (owner == self.Id)
+        {
+            int hops = 0;
+
+            foreach ((string item, int count) in counted)
+            {
+                if (count > pack.GetValueOrDefault(item) && hops < 3 && art.Has("item_" + item))
+                {
+                    layer.AddChild(new Effect
+                    {
+                        Texture = art.Get("item_" + item),
+                        Position = new Vector2(self.X * 16, (self.Y * 16) - 18),
+                        Drift = new Vector2(0, -55),
+                        Gravity = 150,
+                        Life = 0.85f,
+                        Linger = 0.5f,
+                        Delay = hops * 0.12f,
+                        Visible = hops == 0,
+                        ZIndex = 8,
+                        Scale = new Vector2(0.7f, 0.7f),
+                    });
+                    hops++;
+                }
+            }
+        }
+
+        owner = self.Id;
+        pack.Clear();
+
+        foreach ((string item, int count) in counted)
+        {
+            pack[item] = count;
+        }
+    }
+
+    // Hearths are lit of an evening, through the winter and on a wet day.
+    private void Smoke(Node2D layer, GameState state, MapState map, Rect2 view)
+    {
+        if (state.Phase != DayPhase.Evening && state.World.Season != Season.Winter && state.World.Weather == Weather.Sunny)
+        {
+            return;
+        }
+
+        Rect2 near = view.Grow(40);
+
+        foreach (BuildingState building in map.Buildings)
+        {
+            Vector2 size = art.Region(building.Sprite).Size;
+            Vector2 corner = new(((building.X + (building.Width / 2f)) * 16) - (size.X / 2), ((building.Y + building.Height) * 16) - size.Y);
+
+            foreach (Vector2 mouth in Chimneys(building.Sprite))
+            {
+                if (near.HasPoint(corner + mouth))
+                {
+                    layer.AddChild(new Effect
+                    {
+                        Texture = art.Get("fx_puff"),
+                        Position = corner + mouth + new Vector2(random.Next(-1, 2), 0),
+                        Drift = new Vector2(4, -9),
+                        Wobble = 3,
+                        Phase = random.NextSingle() * MathF.Tau,
+                        Life = 2.8f,
+                        Linger = 0.3f,
+                        Grow = 0.45f,
+                        Scale = new Vector2(0.5f, 0.5f),
+                        ZIndex = 6,
+                    });
+                }
+            }
+        }
+    }
+
+    // Blossom petals in spring and fallen leaves in the fall let go of a tree now and then, and are carried a little by the wind as they sink.
+    private void Drift(Node2D layer, Season season, Rect2 view)
+    {
+        canopies.RemoveAll(canopy => !GodotObject.IsInstanceValid(canopy.Node));
+        drifting.RemoveAll(effect => !GodotObject.IsInstanceValid(effect));
+
+        if (drifting.Count >= 24 || season is not (Season.Spring or Season.Fall))
+        {
+            return;
+        }
+
+        Rect2 near = view.Grow(16);
+        List<(Sprite2D Node, bool Petals)> candidates = [.. canopies.Where(canopy => canopy.Petals == (season == Season.Spring) && near.HasPoint(canopy.Node.Position))];
+
+        if (candidates.Count == 0)
+        {
+            return;
+        }
+
+        (Sprite2D tree, bool petals) = candidates[random.Next(candidates.Count)];
+        float height = tree.Texture?.GetHeight() ?? 48;
+        Color[] leaves = [new Color(0.96f, 0.56f, 0.2f), new Color(0.86f, 0.36f, 0.16f), new Color(0.96f, 0.8f, 0.28f), new Color(0.66f, 0.36f, 0.16f)];
+        Effect piece = new()
+        {
+            Texture = art.Get(petals ? "fx_petal" : "fx_fall_leaf"),
+            Position = tree.Position + new Vector2(random.Next(-14, 15), -(height * (0.3f + (random.NextSingle() * 0.4f)))),
+            Drift = new Vector2(random.Next(-2, 9), petals ? 9 : 13),
+            Wobble = petals ? 5 : 8,
+            Phase = random.NextSingle() * MathF.Tau,
+            Life = 3.4f,
+            Linger = 2.4f,
+            ZIndex = 6,
+            Modulate = petals ? Colors.White : leaves[random.Next(leaves.Length)],
+        };
+        layer.AddChild(piece);
+        drifting.Add(piece);
+    }
+}

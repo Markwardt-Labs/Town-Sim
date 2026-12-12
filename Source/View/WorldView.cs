@@ -31,6 +31,8 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     private readonly Dictionary<int, Sprite2D> birds = [];
     private readonly Dictionary<int, Sprite2D> arrows = [];
     private readonly Wildlife wildlife = new(art);
+    private readonly Breeze breeze = new();
+    private readonly Ambience ambience = new(art);
     private readonly CanvasItemMaterial radiant = new() { BlendMode = CanvasItemMaterial.BlendModeEnum.Add, LightMode = CanvasItemMaterial.LightModeEnum.Unshaded };
     private readonly Random sparks = new();
     private readonly Dictionary<string, Color> fireworks = new()
@@ -133,6 +135,11 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         {
             Hang(name, x, y);
             return;
+        }
+
+        if (name == "leaf")
+        {
+            breeze.Shake(new Vector2(x * 16, (y * 16) + 21));
         }
 
         (string sprite, Vector2 drift, float life, int count) = name switch
@@ -298,6 +305,10 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         DrawShows(map, self);
         DrawOrders(state, map, self);
         wildlife.Step(wild, state, map, delta);
+        Vector2 seen = GetViewportRect().Size;
+        Rect2 view = new(camera.Position - (seen / 2), seen);
+        breeze.Step(delta, state.World.Wind, state.World.Weather, view);
+        ambience.Step(sorted, state, map, playerId, view, delta);
         Mist(map, delta);
         Frame(map, self);
         Shade(state, map, delta);
@@ -379,6 +390,8 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         arrows.Clear();
         shows.Clear();
         wildlife.Clear();
+        breeze.Clear();
+        ambience.Clear();
         idleHorse = null;
         decorations.Clear();
         penPosts.Clear();
@@ -447,6 +460,9 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                     node.Offset += new Vector2(0, 5);
                 }
 
+                Lean(node, parts[0], index < 0);
+                ambience.Canopy(node, parts[0], season);
+
                 if (parts.Length > 1 && parts[1].StartsWith("dye:", StringComparison.Ordinal))
                 {
                     node.Modulate = Dyed(parts[1]["dye:".Length..]) ?? Colors.White;
@@ -483,6 +499,25 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                 beacon = new PointLight2D { Texture = glow, TextureScale = 3.4f, Color = new Color(1, 0.9f, 0.55f), Position = new Vector2(0, 14 - (building.Height * 16)), Energy = 0 };
                 buildings[building.Id].AddChild(beacon);
             }
+        }
+    }
+
+    // Trees, bushes and tall crops sway in the breeze, the willow and the corn most and the conifers least.
+    private void Lean(Sprite2D node, string sprite, bool crop)
+    {
+        float height = art.Region(sprite).Size.Y;
+
+        if (crop)
+        {
+            breeze.Add(node, height, 0.9f);
+        }
+        else if (sprite.StartsWith("tree_", StringComparison.Ordinal))
+        {
+            breeze.Add(node, height, sprite switch { "tree_willow" => 1.8f, "tree_pine" or "tree_fir" or "tree_snow" => 0.8f, _ => 1.2f });
+        }
+        else if (sprite.StartsWith("bush", StringComparison.Ordinal))
+        {
+            breeze.Add(node, height, 0.7f);
         }
     }
 
@@ -1248,9 +1283,11 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         float dark = 1 - color.Luminance;
         lamps.RemoveAll(lamp => !IsInstanceValid(lamp));
 
-        foreach (PointLight2D lamp in lamps)
+        // Flames never burn quite steadily, each in its own rhythm.
+        for (int index = 0; index < lamps.Count; index++)
         {
-            lamp.Energy = Math.Clamp(dark * 1.8f, 0, 0.9f);
+            float flicker = 1 + (0.07f * MathF.Sin((clock * 11) + (index * 2.3f))) + (0.05f * MathF.Sin((clock * 17.3f) + (index * 5.1f)));
+            lamps[index].Energy = Math.Clamp(dark * 1.8f, 0, 0.9f) * flicker;
         }
     }
 }

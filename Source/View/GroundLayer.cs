@@ -447,10 +447,11 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
         return (hash ^ (hash >>> 16)) & 0x7fffffff;
     }
 
-    // The soft ground a path or bare earth meets along a tile edge: grass, alpine grass or snow, as drawn there, or nothing for anything else.
-    private string? Soft(Cell beside)
+    // The soft ground a path or bare earth meets along a tile edge: grass, alpine grass or snow, as drawn there, sand that lies over a path, or nothing for anything else.
+    private string? Soft(Cell beside, bool path)
         => map!.GroundAt(beside) switch
         {
+            Ground.Sand when path && map.SandLies(beside, season) => "sand",
             Ground.Grass => season == Season.Winter && !map.IsIndoors && map.Id is not ("dunes" or "isle") ? "snow" : "grass",
             Ground.Alpine => season == Season.Winter ? "snow" : "alpine",
             Ground.Snow => "snow",
@@ -467,10 +468,12 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
         int grassSides = 0;
         int alpineSides = 0;
         int snowSides = 0;
+        int sandSides = 0;
+        bool path = map!.GroundAt(cell) == Ground.Path;
 
         for (int side = 0; side < sides.Length; side++)
         {
-            switch (Soft(new Cell(cell.X + sides[side].X, cell.Y + sides[side].Y)))
+            switch (Soft(new Cell(cell.X + sides[side].X, cell.Y + sides[side].Y), path))
             {
                 case "grass":
                     grassSides |= 1 << side;
@@ -481,12 +484,15 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
                 case "snow":
                     snowSides |= 1 << side;
                     break;
+                case "sand":
+                    sandSides |= 1 << side;
+                    break;
             }
         }
 
         Color tint = season != Season.Winter && map!.Id is not ("dunes" or "isle") ? grass : Colors.White;
 
-        foreach ((string kind, int found, Color color) in (ReadOnlySpan<(string, int, Color)>)[("grass", grassSides, tint), ("alpine", alpineSides, Colors.White), ("snow", snowSides, Colors.White)])
+        foreach ((string kind, int found, Color color) in (ReadOnlySpan<(string, int, Color)>)[("grass", grassSides, tint), ("alpine", alpineSides, Colors.White), ("snow", snowSides, Colors.White), ("sand", sandSides, Colors.White)])
         {
             if (found != 0)
             {
@@ -500,7 +506,8 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
             (int X, int Y) first = sides[corner];
             (int X, int Y) second = sides[(corner + 3) % 4];
 
-            if (Bare(new Cell(cell.X + first.X, cell.Y + first.Y)) && Bare(new Cell(cell.X + second.X, cell.Y + second.Y)) && Soft(new Cell(cell.X + first.X + second.X, cell.Y + first.Y + second.Y)) is { } kind)
+            if (Bare(new Cell(cell.X + first.X, cell.Y + first.Y)) && Bare(new Cell(cell.X + second.X, cell.Y + second.Y)) && Soft(new Cell(cell.X + first.X + second.X, cell.Y + first.Y + second.Y), path) is { } kind
+                && (kind != "sand" || (Soft(new Cell(cell.X + first.X, cell.Y + first.Y), path) is null && Soft(new Cell(cell.X + second.X, cell.Y + second.Y), path) is null)))
             {
                 Tile($"pathedge_{kind}_notch{corner}", cell, kind == "grass" ? tint : Colors.White);
             }

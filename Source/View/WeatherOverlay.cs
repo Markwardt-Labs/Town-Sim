@@ -112,6 +112,36 @@ internal sealed partial class WeatherOverlay : Control
                 }
             }
         }
+
+        if (!snow)
+        {
+            Splashes();
+        }
+    }
+
+    // Drops that reach the ground leave a ring that opens and fades, each spot used for a moment and then another.
+    private void Splashes()
+    {
+        for (int splash = 0; splash < (weather == Weather.Storm ? 56 : 34); splash++)
+        {
+            float turn = (time / (0.5f + (splash % 5 * 0.06f))) + (splash * 0.381f);
+            float age = turn % 1;
+            float round = MathF.Floor(turn);
+            float x = MathF.Floor(Scatter(splash, round, 12.9898f) * Size.X);
+            float y = MathF.Floor(Size.Y * (0.15f + (Scatter(splash, round, 78.233f) * 0.85f)));
+            int reach = (int)(age * 4) + 1;
+            Color ring = new(0.82f, 0.92f, 1, (1 - age) * 0.85f);
+            DrawRect(new Rect2(x - reach, y, 1, 1), ring);
+            DrawRect(new Rect2(x + reach, y, 1, 1), ring);
+            DrawRect(new Rect2(x - (reach / 2), y - 1, MathF.Max(1, reach), 1), ring);
+            DrawRect(new Rect2(x - (reach / 2), y + 1, MathF.Max(1, reach), 1), ring);
+        }
+    }
+
+    private float Scatter(int index, float round, float seed)
+    {
+        float noise = MathF.Sin(((index + 1) * seed) + (round * 37.719f)) * 43758.545f;
+        return noise - MathF.Floor(noise);
     }
 
     // Twinkles all over, and streaks that cross at their own pace.
