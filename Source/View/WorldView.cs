@@ -281,6 +281,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
 
         ground.Tick(state.TrapSeconds);
         DrawActors(state, playerId, delta);
+        FadeCrowns(self, delta);
         DrawAnimals(state, self);
         DrawEnemies(state);
         DrawDrops(state);
@@ -300,6 +301,36 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         Mist(map, delta);
         Frame(map, self);
         Shade(state, map, delta);
+    }
+
+    // A tall tree whose crown hides the player, who stands behind it, turns half transparent so that they can still be seen.
+    private void FadeCrowns(PlayerState self, float delta)
+    {
+        Vector2 feet = new(self.X * 16, self.Y * 16);
+
+        foreach ((string _, Sprite2D node) in objects.Values)
+        {
+            if (!IsInstanceValid(node) || node.Texture is not { } texture)
+            {
+                continue;
+            }
+
+            Vector2 size = texture.GetSize();
+
+            if (size.Y < 48)
+            {
+                continue;
+            }
+
+            float bottom = node.Position.Y + 3;
+            bool hides = feet.Y < bottom - 2 && feet.Y > bottom - size.Y && MathF.Abs(feet.X - node.Position.X) < (size.X / 2) + 4;
+            float alpha = Mathf.MoveToward(node.Modulate.A, hides ? 0.3f : 1, delta * 5);
+
+            if (alpha != node.Modulate.A)
+            {
+                node.Modulate = node.Modulate with { A = alpha };
+            }
+        }
     }
 
     // The hot pools of the hollow breathe steam all day.
@@ -1183,7 +1214,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
 
             if (state.World.Weather is Weather.Rain or Weather.Storm)
             {
-                color *= new Color(0.72f, 0.76f, 0.9f);
+                color *= new Color(0.66f, 0.72f, 0.88f);
             }
 
             // The glow of the lava keeps the volcano warm, and never quite dark.

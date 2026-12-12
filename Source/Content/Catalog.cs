@@ -1556,10 +1556,10 @@ internal sealed class Catalog : ICatalog
     /// <inheritdoc />
     public IReadOnlyList<SupperGuestInfo> SupperGuests { get; } =
     [
-        new() { Name = "A pedlar", Sprite = "char_pedlar", Look = new() { Gender = Gender.Masculine, Build = Build.Broad, Skin = 3, Hair = 2, HairColor = 2, Eyes = 1, Beard = 2, Top = 2, TopColor = 18, Bottom = 6, BottomColor = 21, Shoes = 0, ShoeColor = 20, Accessory = 0 } },
-        new() { Name = "A pilgrim", Sprite = "char_pilgrim", Look = new() { Gender = Gender.Feminine, Build = Build.Slim, Skin = 1, Hair = 11, HairColor = 11, Eyes = 4, Beard = 0, Top = 11, TopColor = 1, Bottom = 0, BottomColor = 21, Shoes = 2, ShoeColor = 3, Accessory = 5 } },
+        new() { Name = "A pedlar", Sprite = "char_pedlar", Look = new() { Gender = Gender.Masculine, Build = Build.Broad, Skin = 3, Hair = 8, HairColor = 5, Eyes = 1, Beard = 2, Top = 2, TopColor = 18, Bottom = 6, BottomColor = 21, Shoes = 0, ShoeColor = 20, Accessory = 0 } },
+        new() { Name = "A pilgrim", Sprite = "char_pilgrim", Look = new() { Gender = Gender.Feminine, Build = Build.Slim, Skin = 1, Hair = 14, HairColor = 1, Eyes = 4, Beard = 0, Top = 11, TopColor = 2, Bottom = 0, BottomColor = 21, Shoes = 2, ShoeColor = 3, Accessory = 5 } },
         new() { Name = "A bargee", Sprite = "char_bargee", Look = new() { Gender = Gender.Masculine, Build = Build.Average, Skin = 5, Hair = 1, HairColor = 1, Eyes = 3, Beard = 1, Top = 0, TopColor = 12, Bottom = 4, BottomColor = 3, Shoes = 3, ShoeColor = 3, Accessory = 0 } },
-        new() { Name = "A courier", Sprite = "char_courier", Look = new() { Gender = Gender.Feminine, Build = Build.Average, Skin = 1, Hair = 13, HairColor = 9, Eyes = 1, Beard = 0, Top = 10, TopColor = 5, Bottom = 0, BottomColor = 21, Shoes = 0, ShoeColor = 20, Accessory = 4 } },
+        new() { Name = "A courier", Sprite = "char_courier", Look = new() { Gender = Gender.Feminine, Build = Build.Average, Skin = 1, Hair = 3, HairColor = 9, Eyes = 1, Beard = 0, Top = 10, TopColor = 5, Bottom = 0, BottomColor = 21, Shoes = 0, ShoeColor = 20, Accessory = 4 } },
     ];
 
     /// <inheritdoc />
@@ -2631,7 +2631,7 @@ internal sealed class Catalog : ICatalog
             new()
             {
                 Id = "orrin", Name = "Orrin", Role = "Stonemason",
-                Look = new() { Gender = Gender.Masculine, Build = Build.Broad, Skin = 5, Hair = 2, HairColor = 11, Eyes = 3, Beard = 3, Top = 2, TopColor = 18, Bottom = 6, BottomColor = 3, Shoes = 0, ShoeColor = 20, Accessory = 0 },
+                Look = new() { Gender = Gender.Masculine, Build = Build.Broad, Skin = 5, Hair = 1, HairColor = 10, Eyes = 3, Beard = 3, Top = 2, TopColor = 18, Bottom = 6, BottomColor = 3, Shoes = 0, ShoeColor = 20, Accessory = 0 },
                 Personality = "Old, wry, unhurried, taps every stone he passes, full of mountain sayings he may be inventing.",
                 Backstory = "Built the pass road over the highlands forty years ago, and watched the rockfall close it. He wants to walk it once more.",
                 Offers = "The way up to the highlands, digging out the caravan road to the desert, geode cracking and hearty mountain cooking.",
@@ -2776,7 +2776,7 @@ internal sealed class Catalog : ICatalog
             new()
             {
                 Id = "teasel", Name = "Teasel", Role = "Tailor",
-                Look = new() { Gender = Gender.Neutral, Build = Build.Slim, Skin = 1, Hair = 7, HairColor = 11, Eyes = 1, Beard = 0, Top = 10, TopColor = 14, Bottom = 2, BottomColor = 3, Shoes = 1, ShoeColor = 3, Accessory = 0 },
+                Look = new() { Gender = Gender.Neutral, Build = Build.Slim, Skin = 1, Hair = 7, HairColor = 13, Eyes = 1, Beard = 0, Top = 10, TopColor = 14, Bottom = 2, BottomColor = 3, Shoes = 1, ShoeColor = 3, Accessory = 0 },
                 Personality = "Fussy, soft-spoken and secretly very kind, a tape round his neck and pins in his sleeve, measures everyone with a glance, apologizes to cloth before he cuts it, hums while he threads a needle and cannot let anyone walk past in grey by accident.",
                 Backstory = "Cut and sewed for a grand city house until it began buying everything ready-made from a mill. Heard from Tamsin that a valley had looms and not a single tailor, and came to see who was wearing all that cloth.",
                 Offers = "Dyes pressed from flowers, crops and wild plants, a dye vat, bolts of linen, woven rugs, flag garlands, pennants and dress forms, hats, and a sewing circle that takes a commission every week.",
@@ -2834,7 +2834,7 @@ internal sealed class Catalog : ICatalog
             new()
             {
                 Id = "yarrow", Name = "Yarrow", Role = "Bathhouse keeper",
-                Look = new() { Gender = Gender.Neutral, Build = Build.Average, Skin = 1, Hair = 15, HairColor = 2, Eyes = 3, Beard = 0, Top = 5, TopColor = 11, Bottom = 1, BottomColor = 10, Shoes = 4, ShoeColor = 19, Accessory = 0 },
+                Look = new() { Gender = Gender.Neutral, Build = Build.Average, Skin = 1, Hair = 8, HairColor = 6, Eyes = 3, Beard = 0, Top = 5, TopColor = 11, Bottom = 1, BottomColor = 10, Shoes = 4, ShoeColor = 19, Accessory = 0 },
                 Personality = "Soft-spoken, unhurried and warm as the water, always in the middle of folding a towel, believes most troubles dissolve in a hot soak and a sit-down, quietly stubborn about people resting, and a little shy about being thanked.",
                 Backstory = "Kept a grand city bathhouse until every home had its own tub and the doors stayed shut. Heard of a hollow in the highlands where the ground steams and the water runs hot and for free, and came to keep it for anyone who wants an hour of quiet.",
                 Offers = "The keeping of the steaming hollow's pools and bathhouse, steam vent cookers for onsen eggs and buns, wooden tubs, bamboo screens and buckets, bamboo hats and yuzu tea.",

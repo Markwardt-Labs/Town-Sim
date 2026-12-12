@@ -185,7 +185,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
                     glints.Add(cell);
                 }
 
-                if (!frozen && (ground == Ground.Path || (ground == Ground.Dirt && !map.IsIndoors && floor.Length == 0)))
+                if (!frozen && (ground == Ground.Path || (ground == Ground.Dirt && !map.IsIndoors && floor.Length == 0) || (ground == Ground.Sand && map.SandLies(cell, season))))
                 {
                     Overhang(cell, hash, grass);
                 }
@@ -345,6 +345,18 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
     // Blades, weeds, wild flowers and pebbles hashed onto grass cells for the look of it, with dry stalks poking through the snow in winter. Nothing here depends on objects, so the ground need not be drawn again when one moves.
     private void Decorate(Cell cell, Ground ground, Color grass)
     {
+        if (ground == Ground.Sand && map!.Id is not "dunes" && map.SandLies(cell, season))
+        {
+            int shore = Scramble(cell.X, cell.Y);
+
+            if (shore % 100 < 10)
+            {
+                Tile("decor_shell" + ((shore / 100) % 4), cell, Colors.White);
+            }
+
+            return;
+        }
+
         if (ground != Ground.Grass || map!.IsIndoors || map.Id is "dunes")
         {
             return;
@@ -446,7 +458,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
         };
 
     private bool Bare(Cell beside)
-        => map!.GroundAt(beside) is Ground.Path or Ground.Dirt;
+        => map!.GroundAt(beside) is Ground.Path or Ground.Dirt or Ground.Sand;
 
     // Grass or snow hangs over the rim of a path or bare earth in rounded, uneven lips with a soft shadow below them, so the two do not meet along a straight tile edge.
     private void Overhang(Cell cell, int hash, Color grass)

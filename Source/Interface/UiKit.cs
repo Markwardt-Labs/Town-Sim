@@ -28,6 +28,11 @@ internal interface IUiKit
     /// <returns>The label.</returns>
     Label Text(string text, int size = 8, Color? color = null);
 
+    /// <summary>Makes a short message on a small wooden board, for what is shown over the world for a moment.</summary>
+    /// <param name="text">The message.</param>
+    /// <returns>The label.</returns>
+    Label Toast(string text);
+
     /// <summary>Makes a button.</summary>
     /// <param name="text">Its words.</param>
     /// <param name="pressed">What it does.</param>
@@ -137,6 +142,22 @@ internal sealed class UiKit(IArt art) : IUiKit
             label.AddThemeColorOverride("font_color", tint);
         }
 
+        return label;
+    }
+
+    /// <inheritdoc />
+    public Label Toast(string text)
+    {
+        Label label = Text(text, 7, Light);
+        StyleBoxTexture board = Frame("ui_toast", 3, 3);
+        board.ContentMarginLeft = 5;
+        board.ContentMarginRight = 5;
+        label.AddThemeStyleboxOverride("normal", board);
+        label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        label.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
+        float width = label.GetThemeFont("font").GetStringSize(text, HorizontalAlignment.Left, -1, 7).X + 14;
+        label.CustomMinimumSize = new Vector2(MathF.Min(width, 260), 0);
+        label.MouseFilter = Control.MouseFilterEnum.Ignore;
         return label;
     }
 

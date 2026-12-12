@@ -174,12 +174,12 @@ internal sealed partial class MainMenu(ScreenServices services, IReadOnlyList<st
         HBoxContainer title = ui.Row(8);
         title.Alignment = BoxContainer.AlignmentMode.Center;
         lettering.AddChild(title);
-        title.AddChild(ui.Picture(services.Art.Get("item_wheat"), new Vector2(18, 18)));
+        title.AddChild(ui.Picture(services.Art.Get("ui_fern"), new Vector2(36, 36)));
         Label name = ui.Text("Fernhollow", 22, ui.Light);
         name.AddThemeColorOverride("font_outline_color", new Color(0.29f, 0.13f, 0.03f));
         name.AddThemeConstantOverride("outline_size", 4);
         title.AddChild(name);
-        title.AddChild(ui.Picture(services.Art.Get("item_wheat"), new Vector2(18, 18)));
+        title.AddChild(ui.Picture(services.Art.Get("ui_fern"), new Vector2(36, 36)));
         Label subtitle = ui.Text("A tent, a patch of ground, and whoever turns up.", 7, ui.Light);
         subtitle.HorizontalAlignment = HorizontalAlignment.Center;
         lettering.AddChild(subtitle);

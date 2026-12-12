@@ -93,7 +93,9 @@ internal sealed partial class AppearanceEditor(ScreenServices services, Appearan
     {
         IUiKit ui = services.Ui;
         VBoxContainer side = ui.Column(3);
-        side.AddChild(preview);
+        PanelContainer window = ui.Well();
+        window.AddChild(preview);
+        side.AddChild(window);
         HBoxContainer turn = ui.Row(2);
         side.AddChild(turn);
         Button previous = ui.Button("<", () => Turn(-1));

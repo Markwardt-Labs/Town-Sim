@@ -11,7 +11,7 @@ internal sealed class HairPainter
         new() { Rise = 0, Fringe = 2, Back = 8, Thin = true },
         new() { Rise = 0, Fringe = 3, Back = 9 },
         new() { Rise = 1, Fringe = 4, Kind = HairKind.SideSwept, Back = 9, Volume = 1 },
-        new() { Rise = 1, Fringe = 4, Kind = HairKind.Ragged, Back = 9, Volume = 1 },
+        new() { Rise = 2, Fringe = 4, Kind = HairKind.Ragged, Sides = 5, Back = 10, Volume = 2, Flip = 1 },
         new() { Rise = 0, Fringe = 2, Kind = HairKind.Spiky, Back = 8 },
         new() { Rise = 2, Fringe = 2, Kind = HairKind.Slick, Back = 10 },
         new() { Rise = 1, Fringe = 4, Sides = 5, Back = 9, Volume = 1 },
@@ -430,10 +430,10 @@ internal sealed class HairPainter
         bool side = s.View == Facing.Side;
         int[] extra = (spec.Kind, side) switch
         {
-            (HairKind.Spiky, false) => [0, 1, 2, 0, 3, 3, 0, 2, 1, 0],
-            (HairKind.Spiky, true) => [0, 1, 2, 0, 3, 1, 2, 0, 0],
-            (HairKind.Ragged, false) when spec.Sides == 0 && spec.Back == 9 => [0, 0, 1, 0, 1, 0, 1, 1, 0, 0],
-            (HairKind.Ragged, true) when spec.Sides == 0 && spec.Back == 9 => [0, 1, 0, 2, 0, 1, 0, 0, 0],
+            (HairKind.Spiky, false) => [1, 3, 1, 1, 3, 1, 1, 3, 1, 0],
+            (HairKind.Spiky, true) => [1, 3, 1, 1, 3, 1, 1, 2, 0],
+            (HairKind.Ragged, false) when spec.Volume == 2 => [1, 0, 2, 1, 0, 2, 1, 2, 0, 1],
+            (HairKind.Ragged, true) when spec.Volume == 2 => [1, 2, 0, 1, 2, 0, 1, 0, 0],
             (HairKind.Slick, false) => [0, 0, 0, 0, 1, 1, 0, 0, 0, 0],
             (HairKind.Slick, true) => [0, 0, 0, 1, 1, 0, 0, 0, 0],
             _ => [],

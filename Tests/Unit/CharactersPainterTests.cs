@@ -609,6 +609,42 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         }
     }
 
+    /// <summary>Messy hair is a wide, puffy mop and spiky hair is narrow with tall points, so the two never read as one style.</summary>
+    [Test]
+    public void MessyAndSpikyHairLookDifferent()
+    {
+        byte[] messy = Cell(painter.Paint(appearance with { Hair = 4 }, "idle"), (int)Direction.Down, 0);
+        byte[] spiky = Cell(painter.Paint(appearance with { Hair = 5 }, "idle"), (int)Direction.Down, 0);
+        int differing = 0;
+
+        for (int i = 0; i < messy.Length; i += 4)
+        {
+            differing += messy[i] != spiky[i] || messy[i + 1] != spiky[i + 1] || messy[i + 2] != spiky[i + 2] || messy[i + 3] != spiky[i + 3] ? 1 : 0;
+        }
+
+        differing.ShouldBeGreaterThan(30);
+        WidestRow(messy).ShouldBeGreaterThan(WidestRow(spiky));
+    }
+
+    private static int WidestRow(byte[] cell)
+    {
+        int widest = 0;
+
+        for (int y = 0; y < 12; y++)
+        {
+            int count = 0;
+
+            for (int x = 0; x < 16; x++)
+            {
+                count += cell[(((y * 16) + x) * 4) + 3] != 0 ? 1 : 0;
+            }
+
+            widest = Math.Max(widest, count);
+        }
+
+        return widest;
+    }
+
     private static byte[] Cell(CharacterStrip strip, int direction, int frame)
     {
         byte[] cell = new byte[16 * 32 * 4];

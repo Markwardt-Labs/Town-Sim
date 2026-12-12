@@ -10698,8 +10698,8 @@ static partial class Art
 // Wearable hats, the war gear and the fish pond with what comes out of it.
 static partial class Art
 {
-    // Hat overlays are 16x20 and sit over a 16x24 player frame, raised 4px: the skull top is row 7 and the
-    // eyes are rows 12 and 13, so nothing over the eye columns may reach past row 10 (its outline takes 11).
+    // Hat overlays are 16x20 with the skull top on row 7. The head is ten pixels wide (columns 3 to 12) and the eyes
+    // are rows 12 and 13, so a hat hugs those columns, spreads at most two pixels past them and never reaches past row 10 over the face.
     private static Canvas Worn(Dictionary<char, Rgba> pal, int y, string[] rows, Action<Canvas>? extra = null)
     {
         Canvas c = New(16, 20).Stamp(0, y, pal, rows);
@@ -10734,521 +10734,323 @@ static partial class Art
 
     private static void Bloom(Canvas c, int x, int y, Rgba petal, Rgba heart) => c.Px(x - 1, y, petal).Px(x + 1, y, petal).Px(x, y - 1, petal).Px(x, y + 1, petal.Mix("5a3a60", 0.25f)).Px(x, y, heart);
 
-    private static void WorkHats()
+    private static string Rw(int from, string body) => (new string('.', from) + body).PadRight(16, '.');
+
+    private static string Rb(int from, int w, int l = 2, int d = 2, char light = 'L', char mid = 'M', char dark = 'D') => Rw(from, new string(light, l) + new string(mid, Math.Max(0, w - l - d)) + new string(dark, d));
+
+    private static string Wide(string row)
     {
-        string[] cap =
-        [
-            "......WWWW......",
-            "....WWWWwwww....",
-            "...WWWwwwwwwv...",
-            "..WWwwwwwwwwvv..",
-            "..Wwwwwwwwwwwv..",
-            "..vvvvvvvvvvvv..",
-        ];
-        Action<Canvas> pencil = c => c.Px(13, 5, "e8869c").Px(13, 6, "fdea80").Px(12, 7, "f0c638").Px(12, 8, "f0c638").Px(11, 9, "d8ae74").Px(11, 10, "3a2434");
-        Hat("carpenters_cap",
-            Worn(P, 4, [.. cap, "...llllllllll..."], pencil),
-            Worn(P, 4,
-            [
-                "......WWWWW.....",
-                "....WWWWWwwww...",
-                "...WWwwwwwwwwv..",
-                "..WWwwwwwwwwwvv.",
-                "..Wwwwwwwwwwwwv.",
-                "..vvvvvvvvvvvvv.",
-                "lllllll.........",
-            ], pencil),
-            Worn(P, 4, [.. cap, "...wwwvyyvwww..."]));
-
-        Dictionary<char, Rgba> straw = With(('Q', "fce488"), ('q', "e4bc50"), ('z', "b48830"), ('x', "c8483c"));
-        string[] sunHat =
-        [
-            "......QQQQ......",
-            "....QQQqqqqq....",
-            "...QQqqqqqqqz...",
-            "...Qqqqqqqqqz...",
-            "...xxxxxxxxxx...",
-            ".QQQqqqqqqqqqqz.",
-            "zqqzqqqzqqqzqqzz",
-        ];
-        Hat("straw_hat", Worn(straw, 4, sunHat), Worn(straw, 4,
-        [
-            ".......QQQQ.....",
-            ".....QQQqqqqq...",
-            "....QQqqqqqqqz..",
-            "....Qqqqqqqqqz..",
-            "....xxxxxxxxxx..",
-            ".QQQqqqqqqqqqqz.",
-            "zqqzqqqzqqqzqqzz",
-        ]), Worn(straw, 4, sunHat));
-
-        Hat("forge_goggles",
-            Worn(P, 7,
-            [
-                "...yyy....yyy...",
-                "..yEOou..yEOou..",
-                ".lyOooullyOooul.",
-                "...uuu....uuu...",
-            ]),
-            Worn(P, 7,
-            [
-                "...yy...........",
-                "..yEOu..........",
-                "..yOoulllllllll.",
-                "...uu...........",
-            ]),
-            Worn(P, 9,
-            [
-                ".llllllyyllllll.",
-                ".vvvvvvuuvvvvvv.",
-            ]),
-            Centered(Worn(P, 7,
-            [
-                "...yyy....yyy...",
-                "..yEOou..yEOou..",
-                "llyOooullyOooull",
-                "l..uuu....uuu..l",
-            ])));
-
-        Dictionary<char, Rgba> hood = With(('1', "54844c"), ('2', "34583c"), ('3', "80ac58"));
-        string[] cowl =
-        [
-            "......3333......",
-            "....33111111....",
-            "...3311111111...",
-            "..331111111112..",
-            "..311111111112..",
-            ".31111111111112.",
-        ];
-        Canvas hoodDown = Worn(hood, 4,
-        [
-            .. cowl,
-            ".31112222221112.",
-            ".311........112.",
-            ".31..........12.",
-            ".31..........12.",
-            ".311........112.",
-            ".3111......1112.",
-            "..3112....2112..",
-            ".311111yy111112.",
-            "..221111111122..",
-        ]);
-        Canvas hoodIcon = Centered(hoodDown);
-        Glow(hoodIcon, 8, 9.5f, 4.5f, 3.8f, "2c2434");
-        Hat("warden_hood", hoodDown, Worn(hood, 4,
-        [
-            "......3333......",
-            "....33111111....",
-            "...3311111111...",
-            "..331111111111..",
-            "..3111111111112.",
-            "..31111111111112",
-            "..22221111111112",
-            "......2111111112",
-            ".......211111112",
-            ".......211111112",
-            ".......21111112.",
-            ".......2111112..",
-            "......3111112...",
-            ".....3111111122.",
-            "......22111122..",
-        ]), Worn(hood, 4,
-        [
-            .. cowl,
-            ".31111111111112.",
-            ".31111111111112.",
-            ".31111111111112.",
-            ".31111111111112.",
-            ".31111111111112.",
-            "..311111111112..",
-            "..311112211112..",
-            ".31111112111112.",
-            "..221111211122..",
-            "....22221222....",
-        ]), hoodIcon);
-
-        Dictionary<char, Rgba> khaki = With(('1', "b4a06c"), ('2', "847048"), ('3', "d8c890"), ('4', "4c7c8c"));
-        string[] bucket =
-        [
-            ".....333333.....",
-            "....33111112....",
-            "...3311111112...",
-            "...3111111112...",
-            "...4444444444...",
-            "..311111111112..",
-            ".31111111111112.",
-        ];
-        Hat("fishing_hat",
-            Worn(khaki, 4, bucket, c => c.Px(11, 6, "ee7a60").Px(11, 7, "cc463c").Px(11, 8, "ffffff").Px(12, 9, "bcbac4").Px(11, 10, "bcbac4")),
-            Worn(khaki, 4,
-            [
-                "......333333....",
-                ".....33111112...",
-                "....3311111112..",
-                "...33111111112..",
-                "...44444444444..",
-                "..3111111111112.",
-                ".311111111111112",
-            ], c => c.Px(10, 6, "ee7a60").Px(10, 7, "cc463c").Px(10, 8, "ffffff").Px(11, 9, "bcbac4")),
-            Worn(khaki, 4, bucket));
-
-        Dictionary<char, Rgba> leather = With(('1', "a46c3c"), ('2', "704428"), ('3', "cc9458"), ('4', "8e2c38"));
-        string[] stetson =
-        [
-            ".....33..33.....",
-            "....31133112....",
-            "....31111112....",
-            "....31111112....",
-            "3...44444444...2",
-            "1133111111111122",
-            ".21111111111112.",
-        ];
-        Hat("rancher_hat", Worn(leather, 4, stetson), Worn(leather, 4,
-        [
-            "......33.33.....",
-            ".....3113112....",
-            "....311111112...",
-            "....311111112...",
-            "3...444444444..2",
-            "1333111111111112",
-            ".21111111111122.",
-        ]), Worn(leather, 4, stetson));
-
-        Hat("lamp_helmet",
-            Worn(P, 4,
-            [
-                "......YYyy......",
-                "....YYyyyyyu....",
-                "...YYyyyyyyyu...",
-                "..YyyySSSSyyyu..",
-                "..YyySEEYYtyyu..",
-                "..YyySEYYYtyyu..",
-                ".uuuuuttttuuuuu.",
-            ]),
-            Worn(P, 4,
-            [
-                ".......YYyy.....",
-                ".....YYyyyyyu...",
-                "....YYyyyyyyyu..",
-                "..SSYyyyyyyyyu..",
-                ".ESStyyyyyyyyyu.",
-                ".YSStkkkkkkkkku.",
-                "..uuuuuuuuuuuuu.",
-            ]),
-            Worn(P, 4,
-            [
-                "......YYyy......",
-                "....YYyyyyyu....",
-                "...YYyyyyyyyu...",
-                "..YyyyyyyyyyYu..",
-                "..Yyyyyyyyyyyu..",
-                "..kkkkkttkkkkk..",
-                ".uuuuuuuuuuuuuu.",
-            ]));
+        int l = 0;
+        while (l < 16 && row[l] == '.') { l++; }
+        if (l == 16) { return row; }
+        int r = 15;
+        while (row[r] == '.') { r--; }
+        if (r >= 15) { return row; }
+        int m = (l + r) / 2;
+        return row[..m] + row[m] + row[m..15];
     }
 
-    private static void DressHats()
+    private static string[] Side(params string[] rows) => [.. rows.Select(Wide)];
+
+    private static Dictionary<char, Rgba> Tones(Rgba main, Rgba? trim = null, Rgba? accent = null)
     {
-        Dictionary<char, Rgba> vine = With(('1', "58a844"), ('2', "34743c"));
-        Action<Canvas> garland = c =>
+        Dictionary<char, Rgba> pal = new()
         {
-            Bloom(c, 3, 9, "f8a0bc", "fdea80");
-            Bloom(c, 8, 8, "ffffff", "f0a830");
-            Bloom(c, 12, 9, "b890e8", "fdea80");
-            c.Px(5, 8, "ee6c60").Px(6, 8, "ee6c60").Px(10, 8, "fdea80").Px(11, 7, "8ccc50").Px(5, 7, "8ccc50");
+            ['W'] = "fdf8ee", ['w'] = "e6dcc6", ['v'] = "b8ac98",
+            ['K'] = "4a3a52", ['k'] = "2e2236",
+            ['G'] = "fce47a", ['g'] = "e8aa2c", ['u'] = "a8701c",
+            ['S'] = "d4dce8", ['s'] = "94a0b6", ['t'] = "5c6580",
+            ['B'] = "a8dcfc", ['n'] = "5ca4dc", ['R'] = "e85848", ['r'] = "b8383c", ['q'] = "802838",
         };
-        string[] ring = ["...1212121212...", "..21........12.."];
-        Hat("flower_crown",
-            Worn(vine, 9, ring, garland),
-            Worn(vine, 9, ["...12121212121..", "..21.........12."], c =>
-            {
-                Bloom(c, 4, 9, "ffffff", "f0a830");
-                Bloom(c, 9, 8, "b890e8", "fdea80");
-                Bloom(c, 13, 10, "f8a0bc", "fdea80");
-                c.Px(6, 8, "8ccc50").Px(7, 8, "ee6c60").Px(11, 8, "fdea80");
-            }),
-            Worn(vine, 9, ["...1212121212...", "..212121212121.."], garland));
-
-        string[] toque =
-        [
-            ".....EEEE.......",
-            "...EEEEEEeEE....",
-            "..EEEEEEEEEEee..",
-            "..EEEEEEEEEEec..",
-            "..eEEEcEEEcEec..",
-            "...eEEcEEEcEc...",
-            "....EEcEEEcc....",
-            "...cccccccccc...",
-            "...EEEEEEEEec...",
-            "...EEEEEEEEec...",
-        ];
-        Hat("cook_toque", Worn(P, 1, toque), Worn(P, 1,
-        [
-            "......EEEE......",
-            "....EEEEEEeEE...",
-            "...EEEEEEEEEEee.",
-            "...EEEEEEEEEEec.",
-            "...eEEEcEEEcEec.",
-            "....eEEcEEEcEc..",
-            ".....EEcEEEcc...",
-            "...cccccccccc...",
-            "...EEEEEEEEEec..",
-            "...EEEEEEEEEec..",
-        ]), Worn(P, 1, toque));
-
-        Dictionary<char, Rgba> gown = With(('1', "3c3858"), ('2', "262238"), ('3', "645c88"));
-        string[] board =
-        [
-            "......3333......",
-            "...3333113333...",
-            "3333111111111122",
-            "..222111111222..",
-            "...3111111112...",
-            "...3111111112...",
-            "...2222222222...",
-        ];
-        Hat("scholar_hat",
-            Worn(gown, 4, board, c => c.Line(8, 6, 12, 6, "f0c638").Line(13, 7, 13, 9, "f0c638").Rect(13, 10, 2, 2, "bc8a28").Px(13, 10, "fdea80").Px(7, 6, "fdea80")),
-            Worn(gown, 4,
-            [
-                ".......3333.....",
-                "....3333113333..",
-                ".333111111111122",
-                "...22211111222..",
-                "....31111111112.",
-                "....31111111112.",
-                "....22222222222.",
-            ], c => c.Line(8, 6, 9, 7, "f0c638").Line(9, 8, 9, 9, "f0c638").Rect(9, 10, 2, 2, "bc8a28").Px(9, 10, "fdea80").Px(8, 6, "fdea80")),
-            Worn(gown, 4, board, c => c.Line(7, 6, 3, 6, "f0c638").Line(2, 7, 2, 9, "f0c638").Rect(1, 10, 2, 2, "bc8a28").Px(1, 10, "fdea80").Px(8, 6, "fdea80")));
-
-        Hat("propeller_cap",
-            Worn(P, 2,
-            [
-                "...RRrr..bBBb...",
-                ".......ys.......",
-                ".......ss.......",
-                ".....RRyYbb.....",
-                "...RRryyyybbb...",
-                "..RrrryyyyybbB..",
-                "..rrrryyyyybbb..",
-                "..rrrryyyyybbb..",
-                "..qqqquuuuuddd..",
-            ]),
-            Worn(P, 2,
-            [
-                "...RRRrr.bbb....",
-                ".......ys.......",
-                ".......ss.......",
-                ".....RRyYybb....",
-                "...RRrryyyybbb..",
-                "..RrrryyyyybbbB.",
-                "..rrrryyyyybbbb.",
-                "..rrrryyyyybbbb.",
-                "qqqqqquuuuudddd.",
-            ]),
-            Worn(P, 2,
-            [
-                "...BBbb..rRRr...",
-                ".......sy.......",
-                ".......ss.......",
-                ".....BByYrr.....",
-                "...BBbyyyyrrr...",
-                "..BbbbyyyyyrrR..",
-                "..bbbbyyyyyrrr..",
-                "..bbbbyyyyyrrr..",
-                "..dddduuuuuqqq..",
-            ]));
-
-        Dictionary<char, Rgba> hound = With(('1', "a8703c"), ('2', "744828"), ('3', "cc9458"));
-        string[] floppy =
-        [
-            "....RRrrrrrr....",
-            "...33r....r33...",
-            "..3112....2112..",
-            ".3112......2112.",
-            ".312........212.",
-            "31112......21112",
-            "3jj2........2jj2",
-            "3112........2112",
-            ".22..........22.",
-        ];
-        Hat("ear_band", Worn(hound, 6, floppy), Worn(hound, 6,
-        [
-            "......Rrr.......",
-            ".....3333.......",
-            ".....311112.....",
-            "......311112....",
-            "......3111112...",
-            ".......3111112..",
-            ".......3111112..",
-            "........21112...",
-            ".........222....",
-        ]), Worn(hound, 6, floppy, c => c.Px(1, 11, "a8703c").Px(2, 11, "a8703c").Px(13, 11, "a8703c").Px(14, 11, "a8703c").Px(1, 12, "a8703c").Px(2, 12, "a8703c").Px(13, 12, "a8703c").Px(14, 12, "a8703c")));
-
-        Dictionary<char, Rgba> felt = With(('1', "3c3448"), ('2', "261e32"), ('3', "645878"));
-        string[] stovepipe =
-        [
-            "....33333333....",
-            "....31111112....",
-            "....31111112....",
-            "....31111112....",
-            "....31111112....",
-            "....31111112....",
-            "....RRrrrrrq....",
-            "....rrrrrrqq....",
-            "....31111112....",
-            ".33111111111122.",
-        ];
-        Hat("top_hat", Worn(felt, 1, stovepipe), Worn(felt, 1,
-        [
-            ".....33333333...",
-            ".....31111112...",
-            ".....31111112...",
-            ".....31111112...",
-            ".....31111112...",
-            ".....31111112...",
-            ".....RRrrrrrq...",
-            ".....rrrrrrqq...",
-            ".....31111112...",
-            "..33111111111122",
-        ]), Worn(felt, 1, stovepipe));
-
-        string[] cone =
-        [
-            ".......YY.......",
-            "......YYyu......",
-            ".......xx.......",
-            "......Xxxx......",
-            "......jJjj......",
-            ".....JJjjjj.....",
-            ".....yYyyyu.....",
-            "....Yyyyyyyu....",
-            "....Xxxxxxxx....",
-            "...XXxxxxxxxx...",
-        ];
-        Hat("party_hat", Worn(P, 1, cone), Worn(P, 1, [.. cone.Select(row => "." + row[..15])]), Worn(P, 1, cone));
+        Ramp m = Ramp.Of(main);
+        pal['L'] = m.Light; pal['M'] = m.Mid; pal['D'] = m.Dark;
+        if (trim is Rgba t) { Ramp tr = Ramp.Of(t); pal['a'] = tr.Light; pal['b'] = tr.Mid; pal['c'] = tr.Dark; }
+        if (accent is Rgba x) { Ramp xr = Ramp.Of(x); pal['X'] = xr.Light; pal['x'] = xr.Mid; pal['z'] = xr.Dark; }
+        return pal;
     }
 
-    private static void BattleHats()
+    private static string[] HoodFront()
+        =>
+        [
+            Rb(5, 6, 2, 1), Rb(4, 8, 2, 2), Rb(2, 12, 3, 2), Rb(2, 12, 3, 2), Rb(2, 12, 3, 3), Rb(2, 12, 2, 3), Rw(2, "LMDDDDDDDDMD"),
+            Rw(2, "LM........MD"), Rw(2, "LM........MD"), Rw(2, "M..........D"), Rw(2, "M..........D"), Rw(2, "M..........D"), Rw(2, "M..........D"),
+            Rb(3, 10, 2, 3), Rw(3, "LMMMMMMMDD"),
+        ];
+
+    private static string[] HoodSide()
+        =>
+        [
+            .. Side(Rb(5, 6, 2, 1), Rb(4, 8, 2, 2), Rb(2, 12, 3, 2), Rb(2, 12, 3, 2), Rb(2, 12, 3, 3), Rb(2, 12, 2, 3)), Rw(3, "LMDDDDDDDDMD"),
+            Rw(3, "LM......MMMD"), Rw(3, "L.......MMMD"), Rw(10, "MMMD"), Rw(10, "MMMD"), Rw(9, "LMMMD"), Rw(9, "LMMMD"),
+            Rw(5, "LMMMMMMMD"), Rw(5, "LMMMMMMMDD"),
+        ];
+
+    private static string[] HoodBack()
+        =>
+        [
+            Rb(5, 6, 2, 1), Rb(4, 8, 2, 2), Rb(2, 12, 3, 2), Rb(2, 12, 3, 2), Rb(2, 12, 3, 3), Rb(2, 12, 2, 3), Rb(2, 12, 2, 3),
+            Rw(2, "LMMMMDDMMMMD"), Rw(2, "LMMMMDDMMMMD"), Rw(3, "LMMMDDMMMD"), Rw(3, "LMMMDDMMMD"), Rw(3, "LMMMDDMMMD"), Rw(3, "LMMMDDMMMD"),
+            Rb(3, 10, 2, 3), Rw(3, "LMMMMMMMDD"),
+        ];
+
+    private static void Hats()
     {
-        string[] regalia =
-        [
-            ".......YY.......",
-            "...Y...yy...Y...",
-            "...yY..yy..Yy...",
-            "...yyYyyyyYyy...",
-            "...yryyxxyyry...",
-            "...yyyyyyyyyu...",
-            "...uuuuuuuuuu...",
-        ];
-        Hat("crown",
-            Worn(P, 4, regalia, c => c.Px(4, 7, "ffffff").Px(7, 8, "aef4e4")),
-            Worn(P, 4,
-            [
-                "........Y.......",
-                "....Y...y...Y...",
-                "....yY.yyy.Yy...",
-                "....yyYyyyYyy...",
-                "....yryyxyyyr...",
-                "....yyyyyyyyu...",
-                "....uuuuuuuuu...",
-            ], c => c.Px(5, 7, "ffffff")),
-            Worn(P, 4, [.. regalia.Select(row => row.Replace('r', 'y').Replace('x', 'y'))]));
+        Dictionary<char, Rgba> brown = Tones("a8683a", "6a4430");
+        string[] cap = [Rw(6, "LLMM"), Rb(4, 8, 3, 1), Rb(3, 10, 3, 2), Rb(3, 10, 2, 2), Rb(3, 10, 1, 2), Rw(3, "cccccccccc")];
+        Hat("carpenters_cap",
+            Worn(brown, 3, [.. cap, Rw(4, "bbbbbbbb")], c => c.Px(13, 9, "e8869c").Px(13, 10, "fdea80")),
+            Worn(brown, 3, [Rw(5, "LLMM"), Rb(4, 8, 3, 1), Rb(3, 11, 3, 2), Rb(3, 11, 2, 2), Rb(3, 11, 1, 2), Rw(2, "ccccccccccc"), Rw(0, "bbbbbbbbb")], c => c.Px(12, 9, "e8869c").Px(12, 10, "fdea80")),
+            Worn(brown, 3, [.. cap, Rw(4, "bbbbbbbb")]));
 
-        Dictionary<char, Rgba> bone = With(('1', "f8f0dc"), ('2', "c8b490"));
-        string[] horns =
-        [
-            ".1............1.",
-            ".11..........12.",
-            ".11...SSSs...12.",
-            "..11SSSsssst12..",
-            "..11Ssssssst12..",
-            "..22Ssssssst22..",
-            "...SSssssssst...",
-            "..tStttSStttSt..",
-        ];
-        Hat("horned_helm", Worn(bone, 3, horns), Worn(bone, 3,
-        [
-            "...1............",
-            "...11...........",
-            "...111.SSSs.....",
-            "...2111SSssst...",
-            "...SS11112ssst..",
-            "..SSsss1112ssst.",
-            "..Sssssttttssst.",
-            "..tStttSStttStt.",
-        ]), Worn(bone, 3, horns));
+        Dictionary<char, Rgba> straw = Tones("e8c458", "d0483c");
+        string[] strawFront = [Rb(5, 6, 2, 1), Rb(4, 8), Rb(4, 8), Rw(4, "rrrrrrrq"), Rb(2, 12, 3, 2), Rb(2, 12, 0, 2, 'L', 'M', 'D'), Rw(3, "DDDDDDDDDD")];
+        Hat("straw_hat",
+            Worn(straw, 3, [.. strawFront.Take(3), Rw(4, "bbbbbbbc"), .. strawFront.Skip(4)]),
+            Worn(straw, 3, [Rb(5, 6, 2, 1), Rb(4, 8), Rb(4, 8), Rw(4, "bbbbbbbbc"), Rb(1, 13, 3, 2), Rb(1, 13, 0, 2), Rw(2, "DDDDDDDDDDD")]),
+            Worn(straw, 3, [.. strawFront.Take(3), Rw(4, "bbbbbbbc"), .. strawFront.Skip(4)]));
 
-        Dictionary<char, Rgba> tar = With(('1', "3c3448"), ('2', "261e32"), ('3', "645878"));
-        Hat("pirate_hat",
-            Worn(tar, 4,
-            [
-                ".....333333.....",
-                "3...33111133...3",
-                "13..31eeee12..32",
-                "113311keek113322",
-                "yy11111ee11111yy",
-                ".yyy11e11e11yyy.",
-                "...yyyyyyyyyy...",
-            ]),
-            Worn(tar, 4,
-            [
-                "......333333....",
-                "3....33111133...",
-                "13..3111111112..",
-                "1133111111111123",
-                "1111111111111112",
-                "yy111111111111yy",
-                "..yyyyyyyyyyyy..",
-            ], c => c.Rect(7, 6, 3, 2, "f2ecdc").Px(7, 7, "261e32").Px(8, 8, "f2ecdc")),
-            Worn(tar, 4,
-            [
-                ".....333333.....",
-                "3...33111133...3",
-                "13..31111112..32",
-                "1133111111113322",
-                "1111111111111111",
-                "yy111111111111yy",
-                "..yyyyyyyyyyyy..",
-            ]));
+        Dictionary<char, Rgba> leather = Tones("b88850", "5c3a28");
+        string[] rancherTop = [Rw(4, "LLM..MDD"), Rb(4, 8), Rb(4, 8)];
+        Hat("rancher_hat",
+            Worn(leather, 3, [.. rancherTop, Rw(2, "LMcccgccccMD"), Rb(2, 12, 3, 2), Rw(2, "MMMMMMMMMMMM"), Rw(4, "DDDDDDDD")]),
+            Worn(leather, 3, [Rw(4, "LLM..MDD"), Rb(4, 9), Rb(4, 9), Rw(1, "LMcccccccMMD"), Rb(1, 13, 3, 2), Rw(1, "MMMMMMMMMMMMM"), Rw(2, "DDDDDDDDDDD")]),
+            Worn(leather, 3, [.. rancherTop, Rw(2, "LMccccccccMD"), Rb(2, 12, 3, 2), Rw(2, "MMMMMMMMMMMM"), Rw(4, "DDDDDDDD")]));
 
+        Dictionary<char, Rgba> felt = Tones("40384e", null, "d0483c");
+        string[] stovepipe = [Rw(4, "LLLLMMMM"), Rb(4, 8, 1, 2), Rb(4, 8, 1, 2), Rb(4, 8, 1, 2), Rb(4, 8, 1, 2), Rb(4, 8, 1, 2), Rw(4, "Xxxxxxxz"), Rw(4, "xxxxxxzz"), Rb(2, 12, 2, 2)];
+        Hat("top_hat",
+            Worn(felt, 1, stovepipe),
+            Worn(felt, 1, [Rw(4, "LLLLMMMMD"), Rb(4, 9, 1, 2), Rb(4, 9, 1, 2), Rb(4, 9, 1, 2), Rb(4, 9, 1, 2), Rb(4, 9, 1, 2), Rw(4, "Xxxxxxxxz"), Rw(4, "xxxxxxxzz"), Rb(1, 13, 2, 2)]),
+            Worn(felt, 1, stovepipe));
+
+        Dictionary<char, Rgba> velvet = Tones("6a3e9e", "f0c438", "f0c438");
+        string[] witchBase = [Rb(4, 8), Rw(4, "bbbbbbbc"), Rb(2, 12, 3, 2), Rw(2, "MMMMMMMMMMMM"), Rw(3, "DDDDDDDDDD")];
+        Hat("witch_hat",
+            Worn(velvet, 0, [Rw(9, "LD"), Rw(8, "LMD"), Rw(7, "LMMD"), Rw(6, "LLMMD"), Rb(5, 6), .. witchBase], c => c.Px(7, 6, "fdea80").Px(8, 6, "fdea80")),
+            Worn(velvet, 0, [Rw(9, "LD"), Rw(8, "LMD"), Rw(7, "LMMD"), Rw(6, "LLMMMD"), Rb(5, 7), Rb(4, 9), Rw(4, "bbbbbbbbc"), Rb(1, 13, 3, 2), Rw(1, "MMMMMMMMMMMMM"), Rw(2, "DDDDDDDDDDD")]),
+            Worn(velvet, 0, [Rw(9, "LD"), Rw(8, "LMD"), Rw(7, "LMMD"), Rw(6, "LLMMD"), Rb(5, 6), .. witchBase]));
+
+        Dictionary<char, Rgba> toque = Tones("f4f0e8");
+        string[] puff = [Rb(5, 6, 2, 1, 'W', 'W', 'w'), Rb(3, 10, 3, 2, 'W', 'W', 'w'), Rb(2, 12, 3, 3, 'W', 'W', 'w'), Rb(2, 12, 3, 3, 'W', 'w', 'v'), Rb(2, 12, 2, 3, 'W', 'w', 'v'), Rb(3, 10, 2, 3, 'W', 'w', 'v'), Rw(3, "WwWwWwWwWv"), Rw(3, "WwWwWwWwwv"), Rw(3, "vvvvvvvvvv")];
+        Hat("cook_toque", Worn(toque, 0, puff), Worn(toque, 0, puff), Worn(toque, 0, puff));
+
+        Dictionary<char, Rgba> party = Tones("f070a4", "40bcd0", "f6c436");
+        string[] cone = [Rw(7, "GG"), Rw(7, "Gg"), Rw(7, "LD"), Rw(6, "LMMD"), Rw(6, "abbc"), Rw(5, "abbbbc"), Rw(5, "LMMMMD"), Rw(4, "LMMMMMMD"), Rw(4, "XxxxxxxZ")];
+        Hat("party_hat", Worn(party, 1, cone), Worn(party, 1, cone), Worn(party, 1, cone));
+
+        Dictionary<char, Rgba> gold = Tones("e8b830", null, "d03c48");
+        string[] ring = [Rw(3, "g..g..g..g"), Rw(3, "gg.gggg.gg"), Rw(3, "GxzxxxxzxG"), Rw(3, "GggggggggD"), Rw(3, "GgRgggBggD"), Rw(3, "uuuuuuuuuu")];
+        Hat("crown", Worn(gold, 3, ring), Worn(gold, 3, ring), Worn(gold, 3, ring));
+        Dictionary<char, Rgba> wool = Tones("d8783c", "f4f0e0");
+        Hat("knit_cap",
+            Worn(wool, 1, [Rw(6, "aabb"), Rw(6, "abbc"), Rb(5, 6, 2, 1), Rb(4, 8, 2, 2), Rb(3, 10, 3, 2), Rw(3, "LMDMLMDMMD"), Rw(2, "abababababab"), Rw(2, "bcbcbcbcbcbc")]),
+            Worn(wool, 1, [Rw(6, "aabb"), Rw(6, "abbc"), .. Side(Rb(5, 6, 2, 1), Rb(4, 8, 2, 2), Rb(3, 10, 3, 2), Rw(3, "LMDMLMDMMD")), Rw(2, "abababababab"), Rw(2, "bcbcbcbcbcbc")]),
+            Worn(wool, 1, [Rw(6, "aabb"), Rw(6, "abbc"), Rb(5, 6, 2, 1), Rb(4, 8, 2, 2), Rb(3, 10, 3, 2), Rw(3, "LMDMLMDMMD"), Rw(2, "abababababab"), Rw(2, "bcbcbcbcbcbc")]));
+
+        Dictionary<char, Rgba> red = Tones("d0443c");
+        string[] bandanaFront = [Rb(5, 6, 2, 1), Rb(4, 8), Rw(3, "LLMWMMMWMD"), Rw(3, "LMMMMWMMDD"), Rw(3, "LMWMMMMMMD"), Rw(3, "DDDDDDDDDD")];
         Hat("bandana",
-            Worn(P, 5,
-            [
-                "......RRRR......",
-                "....RRrrrrrr....",
-                "...RrrErrrrrr...",
-                "..RrrrrrrrErrq..",
-                "..RrErrrErrrrq..",
-                "..qqqqqqqqqqqqRr",
-                "..............r.",
-                "..............qq",
-            ]),
-            Worn(P, 5,
-            [
-                "......RRRRR.....",
-                "....RRrrrrrrr...",
-                "...RrrErrrErrr..",
-                "..RrrrrrrErrrq..",
-                "..RrErrrrrrrrqRr",
-                "..qqqqqqqqqqqrrr",
-                ".............rq.",
-                ".............r.q",
-                "..............q.",
-            ]),
-            Worn(P, 5,
-            [
-                "......RRRR......",
-                "....RRrrrrrr....",
-                "...RrrErrrrrr...",
-                "..RrrrrrrrErrq..",
-                "..RrErrrrrrrrq..",
-                "..qrrrRrrqrrrq..",
-                "...qqqrrrrqqq...",
-                "......rqqr......",
-                ".....rr..rr.....",
-                ".....q....q.....",
-            ]));
+            Worn(red, 4, bandanaFront, c => c.Stamp(11, 9, red, "DD", ".D", "D.")),
+            Worn(red, 4, [.. Side(Rb(5, 6, 2, 1), Rb(4, 8), Rw(3, "LLMWMMMWMD"), Rw(3, "LMMMMWMMDD"), Rw(3, "LMWMMMMMMD")), Rw(3, "DDDDDDDDDDD")], c => c.Stamp(13, 9, red, "MD", "MM", ".D", "D.")),
+            Worn(red, 4, [Rb(5, 6, 2, 1), Rb(4, 8), Rw(3, "LLMWMMMWMD"), Rw(3, "LMMMMWMMDD"), Rw(3, "LMWMMMMMMD"), Rw(3, "DDDDDDDDDD")], c => c.Stamp(6, 9, red, "LMMD", "MD.D", "D..D")));
+
+        Dictionary<char, Rgba> relic = Tones("d8a838", null, "3cbc8c");
+        string[] barrowFront = [Rw(7, "GD"), Rw(3, "g.g.GD.g.g"), Rw(3, "GggggggggD"), Rw(3, "GgggxXgggD"), Rw(3, "GgggxxgggD"), Rw(3, "GgggggggggD"), Rw(3, "uuuuuuuuuu")];
+        Hat("barrow_crown",
+            Worn(relic, 2, barrowFront),
+            Worn(relic, 2, [Rw(8, "GD"), .. Side(Rw(3, "g.g.GD.g.g"), Rw(3, "GggggggggD"), Rw(3, "GggxXggggD"), Rw(3, "GgggxxgggD"), Rw(3, "GgggggggggD"), Rw(3, "uuuuuuuuuu"))]),
+            Worn(relic, 2, [.. barrowFront.Take(3), Rw(3, "GggggggggD"), Rw(3, "GggggggggD"), Rw(3, "GggggggggD"), Rw(3, "uuuuuuuuuu")]));
+
+        Dictionary<char, Rgba> towel = Tones("f6f2ea", "e8808c");
+        string[] wrap = [Rb(5, 6, 3, 1), Rb(3, 10, 3, 3), Rb(3, 10, 2, 3), Rw(3, "aaaaaaaaab"), Rw(3, "bbbbbbbbbc"), Rw(3, "LLLLMMMMMD")];
+        Hat("bath_towel", Worn(towel, 3, wrap), Worn(towel, 3, [.. Side(wrap[..3]), Rw(3, "aaaaaaaaaab"), Rw(3, "bbbbbbbbbbc"), Rw(3, "LLLLMMMMMMD")]), Worn(towel, 3, wrap));
+
+        Dictionary<char, Rgba> fur = Tones("f8f4ec", "f4a0b8");
+        Hat("bunny_ears",
+            Worn(fur, 0, [Rw(5, "LM..ML"), Rw(4, "LMD..LMD"), Rw(4, "LaD..LaD"), Rw(4, "LbD..LbD"), Rw(4, "LbD..LbD"), Rw(4, "LMMMMMMD"), Rw(3, "LMMMMMMMMD"), Rw(3, "bbbbbbbbbb"), Rw(3, "bcbcbcbcbc")]),
+            Worn(fur, 0, [Rw(6, "LM..LM"), Rw(6, "LMD.LMD"), Rw(6, "LaD.LaD"), Rw(6, "LbD.LbD"), Rw(6, "LbD.LbD"), Rw(5, "LMMMMMMD"), Rw(3, "LMMMMMMMMMD"), Rw(3, "bbbbbbbbbbb"), Rw(3, "bcbcbcbcbcb")]),
+            Worn(fur, 0, [Rw(5, "LM..ML"), Rw(4, "LMD..LMD"), Rw(4, "LMD..LMD"), Rw(4, "LMD..LMD"), Rw(4, "LMD..LMD"), Rw(4, "LMMMMMMD"), Rw(3, "LMMMMMMMMD"), Rw(3, "bbbbbbbbbb"), Rw(3, "bcbcbcbcbc")]));
+
+        Dictionary<char, Rgba> brass = Tones("d49a3c", null, "d03c48");
+        string[] helmDome = [Rb(4, 8, 3, 2), Rb(3, 10, 3, 2), Rb(3, 10, 2, 3), Rb(3, 10, 2, 3), Rw(3, "uuuuuuuuuu")];
+        Hat("champion_helm",
+            Worn(brass, 0, [Rw(7, "Xx"), Rw(7, "Xx"), Rw(7, "Xz"), .. helmDome, Rw(3, "LM.uu..MD")]),
+            Worn(brass, 0, [Rw(6, "XXXXx"), Rw(5, "Xxxxxxz"), Rw(5, "xxz"), .. Side(helmDome), Rw(3, "LM")]),
+            Worn(brass, 0, [Rw(7, "Xx"), Rw(7, "Xx"), Rw(7, "Xz"), .. helmDome]));
+
+        Dictionary<char, Rgba> hound = Tones("a8703c", "e83c4c", "f4a0b8");
+        Hat("ear_band",
+            Worn(hound, 4, [Rw(4, "abbbbbbc"), Rw(3, "abbbbbbbbc"), Rw(1, "LMMD......LMMD"), Rw(1, "LMXD......LXMD"), Rw(1, "LMXD......LXMD"), Rw(1, "LMXD......LXMD"), Rw(1, "LMD........LMD"), Rw(1, "MD..........MD")]),
+            Worn(hound, 4, [Rw(4, "abbbbbbbc"), Rw(3, "abbbbbbbbbc"), Rw(6, "LMMD"), Rw(6, "LMXD"), Rw(6, "LMXD"), Rw(7, "LMD"), Rw(7, "MD")]),
+            Worn(hound, 4, [Rw(4, "abbbbbbc"), Rw(3, "abbbbbbbbc"), Rw(1, "LMMD......LMMD"), Rw(1, "LMMD......LMMD"), Rw(1, "LMMD......LMMD"), Rw(1, "LMMD......LMMD"), Rw(1, "LMD........LMD"), Rw(1, "MD..........MD")]));
+
+        Dictionary<char, Rgba> plumed = Tones("f0e8d4", "8c7c60", "3cac60");
+        string[] softcap = [Rb(5, 6, 2, 1, 'W', 'w', 'v'), Rb(4, 8, 3, 2, 'W', 'w', 'v'), Rb(3, 10, 3, 3, 'W', 'w', 'v'), Rb(3, 10, 2, 3, 'W', 'w', 'v'), Rw(3, "bbbbbbbbbc")];
+        Hat("feathered_cap",
+            Worn(plumed, 4, softcap, c => c.Stamp(0, 0, plumed, "..............X.", ".............Xx.", "............Xxz.", "...........Xxz..", "..........Xxz...", "...........xz...")),
+            Worn(plumed, 4, [.. Side(softcap)], c => c.Stamp(0, 0, plumed, "..............X.", ".............Xx.", "............Xxz.", "...........Xxz..", "..........Xxz...", "...........xz...")),
+            Worn(plumed, 4, softcap, c => c.Stamp(0, 0, plumed, "..............X.", ".............Xx.", "............Xxz.", "...........Xxz..", "..........Xxz...", "...........xz...")));
+
+        Dictionary<char, Rgba> khaki = Tones("c4b078", "4c7c8c");
+        string[] bucketTop = [Rb(5, 6, 2, 1), Rb(4, 8), Rb(4, 8), Rb(3, 10, 2, 2), Rw(3, "bbbbbbbbbc")];
+        Hat("fishing_hat",
+            Worn(khaki, 3, [.. bucketTop, Rb(2, 12, 3, 2), Rw(3, "MMMMMMMMMD"), Rw(4, "DDDDDDDD")], c => c.Px(11, 5, "ee7a60").Px(12, 6, "cc463c").Px(12, 7, "f8f4ea").Px(12, 8, "bcbac4")),
+            Worn(khaki, 3, [.. Side(bucketTop), Rb(1, 13, 3, 2), Rw(2, "MMMMMMMMMMD"), Rw(3, "DDDDDDDDD")], c => c.Px(11, 5, "ee7a60").Px(11, 6, "cc463c").Px(11, 7, "f8f4ea").Px(11, 8, "bcbac4")),
+            Worn(khaki, 3, [.. bucketTop, Rb(2, 12, 3, 2), Rw(3, "MMMMMMMMMD"), Rw(4, "DDDDDDDD")]));
+
+        Dictionary<char, Rgba> vine = Tones("58a844");
+        Hat("flower_crown",
+            Worn(vine, 6, [Rw(3, "MLMMLMMLMM"), Rw(3, "DM......MD")], c => { Bloom(c, 4, 6, "f8a0bc", "fdea80"); Bloom(c, 8, 5, "ffffff", "f0a830"); Bloom(c, 11, 6, "b890e8", "fdea80"); c.Px(6, 6, "ee6c60").Px(13, 8, "8ccc50"); }),
+            Worn(vine, 6, [Rw(3, "MLMMLMMLMMM"), Rw(3, "DM.........D")], c => { Bloom(c, 5, 6, "ffffff", "f0a830"); Bloom(c, 9, 5, "f8a0bc", "fdea80"); Bloom(c, 12, 6, "b890e8", "fdea80"); }),
+            Worn(vine, 6, [Rw(3, "MLMMLMMLMM"), Rw(3, "DMLMMLMMMD")], c => { Bloom(c, 5, 6, "b890e8", "fdea80"); Bloom(c, 10, 6, "f8a0bc", "fdea80"); c.Px(8, 4, "ffffff"); }));
+
+        Dictionary<char, Rgba> goggles = Tones("7c4c2c");
+        Hat("forge_goggles",
+            Worn(goggles, 7, [Rw(3, "LMMMMMMMMD"), Rw(4, "gg....gg"), Rw(2, "MgSsguugSsgM"), Rw(4, "gu....gu")]),
+            Worn(goggles, 7, [Rw(3, "LMMMMMMMMMD"), Rw(3, "gg"), Rw(3, "gSsgMMMMMMD"), Rw(3, "gu")]),
+            Worn(goggles, 7, [Rw(3, "LMMMMMMMMD"), Rw(3, "MMMMMMMMMD"), Rw(6, "uggu"), Rw(3, "MMMMMMMMMD")]),
+            Centered(Worn(goggles, 7, [Rw(4, "gg....gg"), Rw(2, "MgSsguugSsgM"), Rw(4, "gu....gu")])));
+
+        Dictionary<char, Rgba> frog = Tones("6cbc40", null, "f0e090");
+        string[] frogDome = [Rb(3, 10, 3, 2), Rb(3, 10, 2, 2), Rb(3, 10, 1, 3), Rw(3, "XXXXXXXXXx")];
+        Hat("frog_hat",
+            Worn(frog, 2, [Rw(4, "LM....ML"), Rw(3, "LWkM..LkWM"), Rw(3, "LWWM..LWWM"), .. frogDome], c => c.Px(5, 7, "f08090").Px(6, 7, "f08090").Px(9, 7, "f08090").Px(10, 7, "f08090")),
+            Worn(frog, 2, [Rw(3, "LM....LM"), Rw(3, "kWM...kWM"), Rw(3, "WWM...WWM"), .. Side(frogDome)]),
+            Worn(frog, 2, [Rw(4, "LM....ML"), Rw(3, "LMMM..MMMD"), Rw(3, "LMMM..MMMD"), .. frogDome.Take(3), Rw(3, "DDDDDDDDDD")]));
+
+        Dictionary<char, Rgba> steel = Tones("9aa6bc", null, "f4ecd8");
+        Hat("horned_helm",
+            Worn(steel, 1, [Rw(1, "X............z"), Rw(1, "Xx..........xz"), Rw(1, "Xx..........xz"), Rw(2, "XxSSSsssstxz"), Rw(2, "xSSSSsssssttz"), Rw(3, "LLMMMMMMDD"), Rw(3, "tttttttttt"), Rw(3, "LMtMMMMtMD"), Rw(3, "ttttttttt")]),
+            Worn(steel, 1, [Rw(2, "X"), Rw(2, "Xx"), Rw(2, "Xx"), Rw(3, "xXSSSsssstt"), Rw(3, "xSSSSssssstt"), Rw(3, "LLMMMMMMDDD"), Rw(3, "ttttttttttt"), Rw(3, "LMtMMMMtMDD")]),
+            Worn(steel, 1, [Rw(1, "X............z"), Rw(1, "Xx..........xz"), Rw(1, "Xx..........xz"), Rw(2, "XxSSSsssstxz"), Rw(2, "xSSSSsssssttz"), Rw(3, "LLMMMMMMDD"), Rw(3, "tttttttttt"), Rw(3, "LMMMMMMMMD"), Rw(3, "ttttttttt")]));
+
+        Dictionary<char, Rgba> navy = Tones("2c4c74", "20283c", "f0c438");
+        Hat("keeper_cap",
+            Worn(navy, 3, [Rb(4, 8, 3, 1), Rb(2, 12, 3, 2), Rb(2, 12, 2, 3), Rw(3, "bbbxXbbbbb"), Rw(4, "bbbbbbbb"), Rw(4, "cccccccc")]),
+            Worn(navy, 3, [Rb(4, 9, 3, 1), Rb(2, 13, 3, 2), Rb(2, 13, 2, 3), Rw(3, "bbbbbbbbbbb"), Rw(0, "bbbbbbb"), Rw(0, "cccc")]),
+            Worn(navy, 3, [Rb(4, 8, 3, 1), Rb(2, 12, 3, 2), Rb(2, 12, 2, 3), Rw(3, "bbbbbbbbbb"), Rw(4, "cccccccc")]));
+
+        Dictionary<char, Rgba> hardhat = Tones("f0c030");
+        string[] hat3 = [Rw(6, "LLMM"), Rb(4, 8, 3, 2), Rw(3, "LLMSWWSMMD"), Rw(3, "LMMsWWsMDD"), Rw(3, "LMMMttMMDD"), Rb(3, 10, 2, 3), Rb(2, 12, 2, 3)];
+        Hat("lamp_helmet",
+            Worn(hardhat, 3, hat3),
+            Worn(hardhat, 3, [Rw(6, "LLMM"), Rw(4, "LLLMMMMD"), Rw(2, "SWLMMMMMMMD"), Rw(2, "sWMMMMMMMMDD"), Rw(2, "ttMMMMMMMMDD"), Rw(3, "LMMMMMMMMDD"), Rw(1, "LLLLMMMMMMMMD")]),
+            Worn(hardhat, 3, [Rw(6, "LLMM"), Rb(4, 8, 3, 2), Rb(3, 10, 3, 2), Rb(3, 10, 2, 2), Rb(3, 10, 2, 3), Rb(3, 10, 2, 3), Rb(2, 12, 2, 3)]));
+
+        Dictionary<char, Rgba> lanternFelt = Tones("c83c3c", null, "e8b830");
+        string[] bearer = [Rb(5, 6, 2, 1), Rb(4, 8), Rb(3, 10, 3, 2), Rb(3, 10, 2, 2), Rb(3, 10, 2, 3), Rw(2, "XXXXXXXXXXxz"), Rw(2, "xxxxxxxxxxzz")];
+        Action<Canvas> dangle = c => c.Px(14, 7, "3c3c48").Px(14, 8, "3c3c48").Rect(13, 9, 2, 3, "e0402e").Px(14, 10, "fdea80").Px(13, 9, "f87c44");
+        Hat("lantern_hat", Worn(lanternFelt, 3, bearer, dangle), Worn(lanternFelt, 3, [.. Side(bearer)], dangle), Worn(lanternFelt, 3, bearer, dangle));
+
+        Dictionary<char, Rgba> maitre = Tones("c0383c", "20202c", "e8b830");
+        Hat("maitre_cap",
+            Worn(maitre, 3, [Rw(4, "LLLLMMMM"), Rb(3, 10, 3, 2), Rb(3, 10, 2, 2), Rb(3, 10, 2, 3), Rw(3, "XXXxxxxxxz"), Rw(4, "bbbbbbbb")]),
+            Worn(maitre, 3, [Rw(4, "LLLLMMMMM"), Rb(3, 11, 3, 2), Rb(3, 11, 2, 2), Rb(3, 11, 2, 3), Rw(3, "XXXxxxxxxxz"), Rw(0, "bbbbbbbbb")]),
+            Worn(maitre, 3, [Rw(4, "LLLLMMMM"), Rb(3, 10, 3, 2), Rb(3, 10, 2, 2), Rb(3, 10, 2, 3), Rw(3, "XXXxxxxxxz"), Rw(3, "bbbbbbbbbb")]));
+
+        Dictionary<char, Rgba> magenta = Tones("b83c7c", "70c4b4", "f4f0e0");
+        string[] robin = [Rw(9, "LMD"), Rw(5, "LLMMMMMDD"), Rb(4, 9, 3, 2), Rb(3, 10, 2, 3), Rw(3, "abbbbbbbbc")];
+        Hat("minstrel_cap",
+            Worn(magenta, 3, robin, c => c.Stamp(0, 0, magenta, "............X...", "...........Xx...", "..........Xxz...", ".........xzz....")),
+            Worn(magenta, 3, [Rw(9, "LMD"), .. Side(robin.Skip(1).ToArray())], c => c.Stamp(0, 0, magenta, "............X...", "...........Xx...", "..........Xxz...", ".........xzz....")),
+            Worn(magenta, 3, robin, c => c.Stamp(0, 0, magenta, "............X...", "...........Xx...", "..........Xxz...", ".........xzz....")));
+
+        Dictionary<char, Rgba> oil = Tones("f0c030", "7c4c14", "d8483c");
+        Hat("oilskin_hat",
+            Worn(oil, 3, [Rb(5, 6, 2, 1), Rb(4, 8), Rb(3, 10, 3, 2), Rb(3, 10, 2, 2), Rw(3, "bbbbbbbbbc"), Rb(2, 12, 3, 2), Rw(4, "DDDDDDDD")]),
+            Worn(oil, 3, [.. Side(Rb(5, 6, 2, 1), Rb(4, 8), Rb(3, 10, 3, 2), Rb(3, 10, 2, 2), Rw(3, "bbbbbbbbbc")), Rw(0, "LLLLMMMMMMMMMMMM"), Rw(10, "MMDDDD"), Rw(11, "MMDD"), Rw(11, "MDD")]),
+            Worn(oil, 3, [Rb(5, 6, 2, 1), Rb(4, 8), Rb(3, 10, 3, 2), Rb(3, 10, 2, 2), Rw(3, "bbbbbbbbbc"), Rb(2, 12, 3, 2), Rb(2, 12, 2, 3), Rb(2, 12, 2, 3), Rw(3, "DDDDDDDDDD")]));
+
+        Dictionary<char, Rgba> tar = Tones("3c3448", "e8b830");
+        string[] tricorn = [Rw(2, "LM..LLMM..MD"), Rw(2, "LLLLLLMMMMDD"), Rw(2, "XLLLLLMMMMMx"), Rw(2, "xLLLLMMMMMDx"), Rw(3, "XxXxXxXxXx"), Rw(4, "DDDDDDDD")];
+        Hat("pirate_hat",
+            Worn(tar, 3, tricorn, c => c.Px(7, 5, "f4f0e0").Px(8, 5, "f4f0e0").Px(7, 6, "2e2236").Px(8, 6, "f4f0e0")),
+            Worn(tar, 3, [Rw(1, "LM...LLMM..MD"), Rw(1, "LLLLLLLMMMMMDD"), Rw(1, "XLLLLLLMMMMMMx"), Rw(1, "xLLLLLMMMMMMDx"), Rw(2, "XxXxXxXxXxXx"), Rw(3, "DDDDDDDDDD")], c => c.Px(5, 5, "f4f0e0").Px(5, 6, "f4f0e0")),
+            Worn(tar, 3, tricorn));
+
+        Dictionary<char, Rgba> propeller = Tones("e04040", "3e7ac2", "f0c030");
+        string[] panels = [Rw(5, "LMxxab"), Rw(4, "LMMxxxab"), Rw(3, "LMMMxxxxabc"), Rw(3, "LMMDxxxxabc"), Rw(3, "LMMDxxxxabc"), Rw(3, "DDDDzzzzcc"), Rw(3, "cccccccccc")];
+        Hat("propeller_cap",
+            Worn(propeller, 1, [Rw(3, "LLLL..abbb"), Rw(7, "uu"), .. panels]),
+            Worn(propeller, 1, [Rw(3, "LLLLabbbb"), Rw(7, "uu"), .. Side(panels)]),
+            Worn(propeller, 1, [Rw(3, "abbb..LLLL"), Rw(7, "uu"), .. panels]));
+
+        Dictionary<char, Rgba> gown = Tones("3c3858", null, "f0c438");
+        Hat("scholar_hat",
+            Worn(gown, 2, [Rw(4, "LLLLLLLL"), Rw(2, "LLLLLLLLLLLM"), Rw(2, "DDDDDDDDDDDD"), Rb(4, 8, 3, 2), Rb(3, 10, 2, 3), Rw(3, "DDDDDDDDDD")], c => c.Px(7, 1, "fdea80").Line(8, 1, 12, 2, "f0c438").Line(13, 3, 13, 6, "f0c438").Rect(12, 7, 3, 2, "bc8a28").Px(13, 7, "fdea80")),
+            Worn(gown, 2, [Rw(2, "LLLLLLLLLLLM"), Rw(2, "DDDDDDDDDDDD"), .. Side(Rb(4, 8, 3, 2), Rb(3, 10, 2, 3), Rw(3, "DDDDDDDDDD"))], c => c.Px(8, 1, "fdea80").Line(9, 1, 12, 3, "f0c438").Line(12, 4, 12, 6, "f0c438").Rect(11, 7, 2, 2, "bc8a28").Px(11, 7, "fdea80")),
+            Worn(gown, 2, [Rw(4, "LLLLLLLL"), Rw(2, "LLLLLLLLLLLM"), Rw(2, "DDDDDDDDDDDD"), Rb(4, 8, 3, 2), Rb(3, 10, 2, 3), Rw(3, "DDDDDDDDDD")], c => c.Line(7, 1, 3, 2, "f0c438").Line(2, 3, 2, 6, "f0c438").Rect(1, 7, 3, 2, "bc8a28").Px(2, 7, "fdea80")));
+
+        Dictionary<char, Rgba> silk = Tones("ac3c74", "e0a028", "46c4c0");
+        string[] wound = [Rb(5, 6, 3, 1), Rb(4, 8, 3, 2), Rw(3, "LLMMDMMMDD"), Rw(2, "LLMDMMLMMMDD"), Rw(2, "LMMMLMMDMMDD"), Rw(2, "LMDMMMMMLMDD"), Rw(3, "DDMMDDMMDD"), Rw(3, "DDDDDDDDDD")];
+        Hat("silk_turban",
+            Worn(silk, 2, wound, c => c.Px(7, 6, "fcec80").Px(8, 6, "e0a028").Px(7, 7, "46c4c0").Px(8, 7, "aef4e4").Px(7, 1, "f4f0e0").Px(8, 0, "f4f0e0").Px(8, 1, "d8d0c0")),
+            Worn(silk, 2, [.. Side(wound)], c => c.Px(4, 6, "fcec80").Px(4, 7, "46c4c0").Px(8, 1, "f4f0e0").Px(9, 0, "f4f0e0")),
+            Worn(silk, 2, wound, c => c.Px(7, 1, "f4f0e0").Px(8, 0, "f4f0e0").Px(8, 1, "d8d0c0")));
+
+        Dictionary<char, Rgba> char1 = Tones("8c5a38", "6c4a30", "3a3238");
+        string[] scorched = [Rw(6, "LLMM"), Rb(4, 8, 3, 2), Rb(3, 10, 3, 2), Rb(3, 10, 2, 3), Rw(2, "ggSSgggSSggg"), Rw(3, "uuuuuuuuuu")];
+        Hat("singed_cap",
+            Worn(char1, 3, scorched, c => c.Px(6, 3, "3a3238").Px(9, 4, "3a3238").Px(5, 5, "3a3238").Px(10, 6, "4a4044")),
+            Worn(char1, 3, [Rw(5, "LLMM"), .. Side(Rb(4, 8, 3, 2), Rb(3, 10, 3, 2), Rb(3, 10, 2, 3)), Rw(1, "ggSSggggggggg"), Rw(2, "uuuuuuuuuuu")], c => c.Px(6, 3, "3a3238").Px(10, 4, "3a3238")),
+            Worn(char1, 3, [Rw(6, "LLMM"), Rb(4, 8, 3, 2), Rb(3, 10, 3, 2), Rb(3, 10, 2, 3), Rw(3, "bbbbbbbbbb"), Rw(3, "uuuuuuuuuu")], c => c.Px(7, 3, "3a3238").Px(9, 5, "3a3238")));
+
+        Dictionary<char, Rgba> slimeCap = Tones("52c45c");
+        string[] goo = [Rw(7, "WW"), Rb(5, 6, 3, 1), Rb(4, 8, 3, 2), Rb(3, 10, 3, 2), Rb(3, 10, 2, 3), Rb(3, 10, 1, 3), Rw(3, "DD.MD..MDD"), Rw(3, "D.......MD")];
+        Hat("slime_cap",
+            Worn(slimeCap, 1, goo, c => c.Px(5, 4, "e4fcc4").Px(5, 5, "e4fcc4").Px(6, 4, "a4ec78")),
+            Worn(slimeCap, 1, [Rw(7, "WW"), .. Side(goo.Skip(1).ToArray())], c => c.Px(5, 4, "e4fcc4").Px(5, 5, "e4fcc4")),
+            Worn(slimeCap, 1, [Rw(7, "WW"), Rb(5, 6, 3, 1), Rb(4, 8, 3, 2), Rb(3, 10, 3, 2), Rb(3, 10, 2, 3), Rb(3, 10, 1, 3), Rw(3, "DDMMDMMMDD"), Rw(3, "D..MD..MDD")], c => c.Px(5, 4, "e4fcc4").Px(5, 5, "e4fcc4")));
+
+        Dictionary<char, Rgba> stars = Tones("34347c", "e8b434", "fce678");
+        string[] wizard = [Rw(9, "LD"), Rw(7, "LLMD"), Rw(6, "LLMMD"), Rw(5, "LLMMMMD"), Rw(4, "LLMMMMMD"), Rw(3, "LLMMMMMMDD"), Rw(3, "bbbbbbbbbc"), Rw(2, "LLLLMMMMMMDD"), Rw(3, "DDDDDDDDDD")];
+        Hat("stargazer_hat",
+            Worn(stars, 1, wizard, c => c.Px(8, 5, "fce678").Px(7, 6, "fce678").Px(8, 6, "ffffff").Px(9, 6, "fce678").Px(8, 7, "fce678")),
+            Worn(stars, 1, [Rw(10, "LD"), .. Side(wizard.Skip(1).ToArray())], c => c.Px(7, 6, "fce678").Px(6, 7, "fce678").Px(7, 7, "ffffff").Px(8, 7, "fce678").Px(7, 8, "fce678")),
+            Worn(stars, 1, wizard));
+
+        Dictionary<char, Rgba> linen = Tones("ecd89c", "d8483c");
+        string[] flopTop = [Rb(5, 6, 3, 1), Rb(4, 8, 3, 2), Rb(3, 10, 3, 2), Rw(3, "bbbbbbbbbc"), Rb(1, 14, 4, 2), Rw(2, "MMMMMMMMMMMM"), Rw(4, "DDDDDDDD")];
+        Hat("sun_hat",
+            Worn(linen, 3, flopTop),
+            Worn(linen, 3, [.. Side(flopTop[..4]), Rb(0, 15, 4, 2), Rw(1, "MMMMMMMMMMMMMM"), Rw(3, "DDDDDDDDDDD")]),
+            Worn(linen, 3, flopTop));
+
+        Dictionary<char, Rgba> plum = Tones("6c5c8c", "e8d878", "f0c438");
+        string[] beret = [Rw(7, "LL"), Rb(4, 8, 3, 2), Rb(2, 12, 4, 2), Rb(2, 12, 3, 3), Rb(2, 12, 2, 3), Rw(3, "abababababab"), Rw(3, "bcbcbcbcbc")];
+        Hat("tailor_cap",
+            Worn(plum, 2, beret, c => c.Px(7, 2, "f0c438")),
+            Worn(plum, 2, [Rw(8, "LL"), .. Side(beret.Skip(1).ToArray())], c => c.Px(8, 2, "f0c438")),
+            Worn(plum, 2, beret));
+
+        Dictionary<char, Rgba> straw2 = Tones("ecd89c", "98783c", "f8ecc0");
+        string[] cone2 = [Rw(7, "XL"), Rw(6, "LMMD"), Rw(5, "LMbMMD"), Rw(4, "LMMMbMMD"), Rw(3, "LMbMMMbMMD"), Rw(2, "LMMMbMMMbMMD"), Rw(2, "MMbMMMbMMMbD"), Rw(2, "bbbbbbbbbbbb")];
+        Hat("bamboo_hat", Worn(straw2, 2, cone2), Worn(straw2, 2, cone2), Worn(straw2, 2, cone2));
+
+        Dictionary<char, Rgba> moss = Tones("54844c", "a8b868", "e8c040");
+        Hat("warden_hood", Worn(moss, 3, HoodFront(), c => c.Px(7, 17, "e8c040").Px(8, 17, "fce678")), Worn(moss, 3, HoodSide()), Worn(moss, 3, HoodBack()));
+
+        Dictionary<char, Rgba> bat = Tones("4c3468", "e08cb0", "f8f4ec");
+        Action<Canvas> bearsEars = c => c.Stamp(0, 0, bat, "...L........D...", "...LM......MD...", "...LbM....Mb D..".Replace(" ", ""), "...LbMM..MMbD...");
+        Hat("bat_hood",
+            Worn(bat, 3, HoodFront(), c => { bearsEars(c); c.Px(5, 10, "f8f4ec").Px(10, 10, "f8f4ec"); }),
+            Worn(bat, 3, HoodSide(), c => c.Stamp(0, 0, bat, "......L...L.....", "......LM..LM....", "......LbM.LbM...", ".....LbMMLbMM...")),
+            Worn(bat, 3, HoodBack(), bearsEars));
+
+        Dictionary<char, Rgba> veil = Tones("f4e8cc", "3cb0a8", "e8b434");
+        string[] veilDome = [Rb(5, 6, 2, 1), Rb(4, 8, 2, 2), Rb(2, 12, 3, 2), Rb(2, 12, 3, 2), Rw(2, "abbbbbbbbbbc"), Rw(2, "LMDDDDDDDDMD")];
+        Hat("sun_veil",
+            Worn(veil, 3, [.. veilDome, .. HoodFront().Skip(7)], c => c.Px(3, 17, "e8b434").Px(12, 17, "e8b434").Px(7, 8, "e8b434")),
+            Worn(veil, 3, [.. Side(veilDome[..5]), Rw(3, "LM"), .. HoodSide().Skip(7)], c => c.Px(13, 17, "e8b434")),
+            Worn(veil, 3, [.. veilDome[..5], .. HoodBack().Skip(5)], c => c.Px(3, 17, "e8b434").Px(12, 17, "e8b434")));
+
+        Dictionary<char, Rgba> bone = Tones("f4ecd8", "7c4c34");
+        string[] skullFront = [Rb(5, 6, 2, 1), Rb(4, 8, 3, 2), Rw(4, "LkkMMkkD"), Rw(4, "LkkMMkkD"), Rw(4, "LMMkkMMD"), Rw(5, "LkMkMD"), Rw(3, "bbbbbbbbbb")];
+        Hat("skull_mask",
+            Worn(bone, 2, skullFront),
+            Worn(bone, 2, [Rb(5, 6, 2, 1), .. Side(Rb(4, 8, 3, 2)), Rw(4, "LkkMMMMMD"), Rw(4, "LkkMMMMMD"), Rw(4, "LMMkMMMMD"), Rw(5, "LkMkMMD"), Rw(3, "bbbbbbbbbbb")]),
+            Worn(bone, 2, [Rb(5, 6, 2, 1), Rb(4, 8, 3, 2), Rb(4, 8, 3, 2), Rb(4, 8, 2, 3), Rb(4, 8, 2, 3), Rw(5, "LMMMMD"), Rw(3, "bbbbbbbbbb"), Rw(5, "bb..bb"), Rw(5, "b....b")]));
+
     }
 
     private static Canvas FishPond()
@@ -11378,9 +11180,7 @@ static partial class Art
 
     private static void Wardrobe()
     {
-        WorkHats();
-        DressHats();
-        BattleHats();
+        Hats();
         PondGoods();
     }
 }
@@ -12677,188 +12477,6 @@ static partial class Art
         });
     }
 
-    private static void MonsterHats()
-    {
-        // Green goo that drips over the ears and brow, with a bubble on top.
-        Dictionary<char, Rgba> goo = With(('1', "52c45c"), ('2', "2c8c54"), ('3', "a4ec78"), ('4', "e4fcc4"));
-        Hat("slime_cap",
-            Worn(goo, 3,
-            [
-                "........33......",
-                ".......3412.....",
-                ".....33311111...",
-                "...3344111111...",
-                "..334111111111..",
-                "..311111111112..",
-                "..111111111112..",
-                "..122122112212..",
-                "..12..12....12..",
-                "..2..........2..",
-            ]),
-            Worn(goo, 3,
-            [
-                ".........33.....",
-                "........3412....",
-                "......33311111..",
-                "....3344111111..",
-                "...334111111111.",
-                "...311111111112.",
-                "..1111111111112.",
-                "..12212111111122",
-                "..2...2..111112.",
-                ".........12.12..",
-                ".............2..",
-            ]),
-            Worn(goo, 3,
-            [
-                "........33......",
-                ".......3412.....",
-                ".....33311111...",
-                "...3344111111...",
-                "..334111111111..",
-                "..311111111112..",
-                "..311111111112..",
-                "..111111111112..",
-                "..111111111122..",
-                "..122111221122..",
-                "...2..12..2.2...",
-                "......2.........",
-            ]));
-
-        // A dark hood with two tall bat ears and a pair of tiny fangs on its brim.
-        Dictionary<char, Rgba> bat = With(('1', "4c3468"), ('2', "30204c"), ('3', "74549c"), ('4', "e08cb0"), ('5', "f8f4ec"));
-        string[] ears =
-        [
-            "..3..........3..",
-            "..33........31..",
-            "..343......3421.",
-            "..3441....14421.",
-            "..3441333311421.",
-            "..3311111111112.",
-            "..3111111111112.",
-        ];
-        Hat("bat_hood",
-            Worn(bat, 2,
-            [
-                .. ears,
-                ".31112222221112.",
-                ".311.5....5.112.",
-                ".31..........12.",
-                ".31..........12.",
-                ".311........112.",
-                ".3111......1112.",
-                "..2211....1122..",
-            ]),
-            Worn(bat, 2,
-            [
-                "....3......3....",
-                "....33.....31...",
-                "....343...3421..",
-                "....3441.31421..",
-                "....3441331142..",
-                "...33111111111..",
-                "..3111111111112.",
-                "..22221111111112",
-                "..5...2111111112",
-                ".......211111112",
-                ".......211111112",
-                ".......21111112.",
-                "......2111111122",
-                "......22111122..",
-            ]),
-            Worn(bat, 2,
-            [
-                .. ears,
-                ".31111111111112.",
-                ".31111111111112.",
-                ".31111111111112.",
-                ".31111111111112.",
-                ".31111111111112.",
-                ".31111111111112.",
-                "..311112211112..",
-                "..221111211122..",
-                "....22221222....",
-            ]));
-
-        // A bone mask pushed up on top of the head, tied on with a leather cord.
-        Dictionary<char, Rgba> bone = With(('1', "f4ecd8"), ('2', "c4ac88"), ('3', "fffcf0"), ('k', "3a2434"), ('l', "7c4c34"));
-        Hat("skull_mask",
-            Worn(bone, 3,
-            [
-                ".....333333.....",
-                "....33111111....",
-                "....31111112....",
-                "....1kk11kk1....",
-                "....1kk11kk2....",
-                "....211kk112....",
-                "..lll212121lll..",
-                "..l..........l..",
-            ]),
-            Worn(bone, 3,
-            [
-                "....3333........",
-                "...331111.......",
-                "...3111112......",
-                "...1kk1112......",
-                "...1kk1112......",
-                "...k111122......",
-                "...212122lllll..",
-                ".............l..",
-            ]),
-            Worn(bone, 3,
-            [
-                "................",
-                "......3333......",
-                ".....222222.....",
-                "................",
-                "................",
-                "................",
-                "..llllllllllll..",
-                "......l..l......",
-                "......l...l.....",
-            ]));
-
-        Dictionary<char, Rgba> frog = With(('1', "6cbc40"), ('2', "3c8438"), ('3', "a8e060"), ('w', "fcf8e8"), ('k', "2c1c2c"), ('r', "f08090"), ('y', "e8e49c"));
-        string[] crown =
-        [
-            "...333....333...",
-            "..3www3..3www3..",
-            "..3wkk1..1kkw1..",
-            "..3wkk1111kkw1..",
-            "...1111111111...",
-        ];
-        Hat("frog_hat",
-            Worn(frog, 3,
-            [
-                .. crown,
-                "..311111111112..",
-                "..1r12222221r1..",
-                "..yyyyyyyyyyyy..",
-            ]),
-            Worn(frog, 3,
-            [
-                "...333..33......",
-                "..3www3.3w3.....",
-                "..3kkw1.1k1.....",
-                "..3kkw11111.....",
-                "...111111111....",
-                "..31111111111...",
-                "..222221r11112..",
-                "..yyyyyyyyyyyy..",
-            ]),
-            Worn(frog, 3,
-            [
-                "...333....333...",
-                "..31111..31111..",
-                "..31111..11112..",
-                "..311111111112..",
-                "...1111111111...",
-                "..311111111112..",
-                "..111122221112..",
-                "..222222222222..",
-            ]));
-    }
-
     private static void Newcomers()
     {
         Children();
@@ -12866,7 +12484,6 @@ static partial class Art
         Tackle();
         StoneFruit();
         Gadgets();
-        MonsterHats();
     }
 }
 
@@ -13501,68 +13118,6 @@ static partial class Art
         return egg.Px(5, 3, "ffffff").Px(6, 2, "ffffff");
     }
 
-    private static void BunnyEars()
-    {
-        Dictionary<char, Rgba> fur = With(('1', "f8f4ec"), ('2', "c8bcc4"), ('3', "ffffff"), ('4', "f4a0b8"), ('5', "e8708c"));
-        string[] front =
-        [
-            "...31......31...",
-            "..3112....3112..",
-            "..3412....3142..",
-            "..3412....3142..",
-            "..3452....3542..",
-            "...3452..3542...",
-            "...3452..3542...",
-            "....312..312....",
-            "...5555555555...",
-            "..55........55..",
-        ];
-        Hat("bunny_ears", Worn(fur, 1, front), Worn(fur, 1,
-        [
-            "........31......",
-            ".......3112.....",
-            ".....31.3112....",
-            "....3112.3112...",
-            "....3452.3112...",
-            ".....3452.312...",
-            "......34523112..",
-            ".......3112112..",
-            ".....55555555...",
-            "....55......55..",
-        ]), Worn(fur, 1, [.. front.Select(row => row.Replace('4', '1').Replace("35", "31").Replace("52", "12"))]));
-    }
-
-    private static void WitchHat()
-    {
-        Dictionary<char, Rgba> cloth = With(('1', "3c2c54"), ('2', "261a3a"), ('3', "644c88"));
-        string[] pointed =
-        [
-            "..........3112..",
-            ".........31.....",
-            "........3112....",
-            ".......31112....",
-            "......3111112...",
-            ".....311111112..",
-            ".....hhhyYyhh...",
-            "....iiiiyuyiii..",
-            ".33311111111122.",
-            "3111111111111112",
-        ];
-        Hat("witch_hat", Worn(cloth, 1, pointed), Worn(cloth, 1,
-        [
-            "...........3112.",
-            "..........31....",
-            ".........3112...",
-            "........31112...",
-            ".......3111112..",
-            "......311111112.",
-            "......yhhhhhhh..",
-            ".....uyiiiiiiii.",
-            ".33311111111122.",
-            "3111111111111112",
-        ]), Worn(cloth, 1, [.. pointed.Select(row => row.Replace('y', 'h').Replace('Y', 'H').Replace('u', 'i'))]));
-    }
-
     private static void Seasonal()
     {
         Add("item_painted_egg", PaintedEgg().Outline());
@@ -13578,8 +13133,6 @@ static partial class Art
             });
             c.Px(5, 6, "ffffff");
         });
-        BunnyEars();
-        WitchHat();
         Add("jack_o_lantern", JackOLantern());
         Add("item_jack_o_lantern", JackOLantern());
         Add("snowman", Snowman());
@@ -14126,58 +13679,6 @@ static partial class Art
         });
     }
 
-    private static void SunVeil()
-    {
-        Dictionary<char, Rgba> linen = With(('1', "f8ecd0"), ('2', "d4bc98"), ('3', "fffcf0"), ('4', "2c9c9c"), ('5', "e8b434"));
-        string[] front =
-        [
-            "......3333......",
-            "....33111111....",
-            "...3311111112...",
-            "..311111111112..",
-            "..444444544444..",
-            ".31112222221112.",
-            ".311........112.",
-            ".31..........12.",
-            ".31..........12.",
-            ".31..........12.",
-            "311..........112",
-            "312..........212",
-            "52............25",
-        ];
-        Hat("sun_veil", Worn(linen, 4, front), Worn(linen, 4,
-        [
-            "......3333......",
-            "....33111111....",
-            "...3311111112...",
-            "..311111111112..",
-            "..444444444444..",
-            ".....11111111112",
-            ".......111211112",
-            "........31211112",
-            "........31211112",
-            "........31121112",
-            ".......311121112",
-            ".......311111122",
-            ".......52522525.",
-        ]), Worn(linen, 4,
-        [
-            "......3333......",
-            "....33111111....",
-            "...3311111112...",
-            "..311111111112..",
-            "..444444444444..",
-            ".31111111111112.",
-            ".31112111121112.",
-            ".31112111121112.",
-            ".31112111121112.",
-            ".31121111112112.",
-            "3112111111112112",
-            "3111111111111122",
-            "5252525252525252",
-        ]));
-    }
-
     // A squat helper of stone and fired clay with a harvest basket on its back.
     private static Canvas HarvestGolem()
     {
@@ -14250,7 +13751,6 @@ static partial class Art
         DesertEnemies();
         Sunfruit();
         DesertDishes();
-        SunVeil();
         Add("harvest_golem", HarvestGolem());
 
         // The world sprite is taller than an icon, so the golem gets its own small drawing.
@@ -14363,49 +13863,6 @@ static partial class Art
             Lantern(c, center - half - 3, doorTop + 1);
             Lantern(c, center + half + 3, doorTop + 1);
         }
-    }
-
-    // Wound silk with a jewel and a plume.
-    private static void SilkTurban()
-    {
-        Dictionary<char, Rgba> silk = With(('1', "ac3c74"), ('2', "74285c"), ('3', "e070a0"), ('4', "fcec80"), ('5', "e0a028"), ('6', "46c4c0"));
-        Hat("silk_turban",
-            Worn(silk, 3,
-            [
-                "......3333......",
-                "....33111122....",
-                "...3311112211...",
-                "..331112211113..",
-                "..311221111331..",
-                "..221114433112..",
-                "..111336633222..",
-                "..222222222222..",
-            ], c => c.Px(7, 2, "aef4e4").Px(8, 2, "46c4c0").Px(8, 1, "aef4e4").Px(7, 7, "fcec80").Px(8, 7, "e0a028")),
-            Worn(silk, 3,
-            [
-                "......33333.....",
-                "....331111222...",
-                "...33111221111..",
-                "..331122111133..",
-                "..312211113311..",
-                "..441111331122..",
-                "..66113311122212",
-                "..22222222222.12",
-                "..............2.",
-            ], c => c.Px(3, 7, "fcec80").Px(3, 2, "46c4c0").Px(3, 3, "aef4e4").Px(4, 1, "aef4e4").Px(3, 4, "46c4c0")),
-            Worn(silk, 3,
-            [
-                "......3333......",
-                "....33111122....",
-                "...3311111122...",
-                "..331221111332..",
-                "..311122113312..",
-                "..111112233112..",
-                "..111133122112..",
-                "..222222222222..",
-                "......3112......",
-                "......31.2......",
-            ]));
     }
 
     // Flat on the floor like the red rug: a teal field in a saffron border around a ruby medallion.
@@ -14690,7 +14147,6 @@ static partial class Art
 
     private static void Travellers()
     {
-        SilkTurban();
         ExoticDecor();
         Wildlife();
     }
@@ -15768,35 +15224,6 @@ static partial class Art
             "55555555",
         ]);
 
-        Dictionary<char, Rgba> gold = With(('1', "fff078"), ('2', "e8b428"), ('3', "a86c14"), ('4', "2c5c9c"), ('5', "20a868"));
-        string[] front =
-        [
-            ".......11.......",
-            "......1551......",
-            "...1.125521.1...",
-            "...2222222222...",
-            "...2424224242...",
-            "...3333333333...",
-        ];
-        string[] side =
-        [
-            ".......11.......",
-            "......1551......",
-            "....1.2552.1....",
-            "....22222222....",
-            "....24242424....",
-            "....33333333....",
-        ];
-        string[] back =
-        [
-            ".......11.......",
-            "......1221......",
-            "...1.122221.1...",
-            "...2222222222...",
-            "...2424224242...",
-            "...3333333333...",
-        ];
-        Hat("barrow_crown", Worn(gold, 1, front), Worn(gold, 1, side), Worn(gold, 1, back));
     }
 }
 
@@ -16038,42 +15465,6 @@ static partial class Art
         falling.Poly("fce678", (5, 7), (6, 9), (9, 10), (6, 11), (5, 14), (4, 11), (1, 10), (4, 9)).Rect(4, 9, 2, 2, "fffbe0");
         Add("fx_star", falling);
 
-        // A soft cap with a brim and a gold star.
-        Dictionary<char, Rgba> felt = With(('1', "34347c"), ('2', "22224c"), ('3', "5c5cac"), ('4', "fce678"), ('5', "e8b434"));
-        Hat("stargazer_hat",
-            Worn(felt, 3,
-            [
-                "........33......",
-                ".......3112.....",
-                ".....331112.....",
-                "....33114112....",
-                "...3311444112...",
-                "...3111141112...",
-                "..555555555555..",
-                ".33111111111122.",
-            ]),
-            Worn(felt, 3,
-            [
-                ".........33.....",
-                "........3112....",
-                "......331112....",
-                ".....33141112...",
-                "....3314441112..",
-                "....3111411112..",
-                "...555555555555.",
-                ".33111111111122.",
-            ]),
-            Worn(felt, 3,
-            [
-                "........33......",
-                ".......3112.....",
-                ".....331112.....",
-                "....33111112....",
-                "...3311111112...",
-                "...3111111112...",
-                "..555555555555..",
-                ".33111111111122.",
-            ]));
     }
 }
 
@@ -17294,29 +16685,6 @@ static partial class Art
             c.Poly("eca850", (4, 4), (6, 3), (10, 3), (6, 7)).Px(10, 5, "5c2c1c").Px(11, 7, "5c2c1c").Px(8, 8, "5c2c1c").Px(7, 11, "5c2c1c").Px(5, 4, "fcd888");
         });
 
-        // A soft cap with a long feather.
-        Dictionary<char, Rgba> felt = With(('1', "b83c7c"), ('2', "7c2450"), ('3', "e470a4"), ('4', "70c4b4"), ('5', "34908c"), ('6', "f4f0e0"));
-        string[] front =
-        [
-            "............64..",
-            "...........645..",
-            ".....333333455..",
-            "...33111111152..",
-            "..3111111111112.",
-            "..4444444444455.",
-        ];
-        Hat("minstrel_cap",
-            Worn(felt, 3, front),
-            Worn(felt, 3,
-            [
-                ".............64.",
-                "............645.",
-                "......333333455.",
-                "....331111111552",
-                "...3111111111112",
-                "..44444444444455",
-            ]),
-            Worn(felt, 3, front));
     }
 
     private static void Quaver(Canvas c, int x, int y, Rgba light, Rgba dark)
@@ -17394,37 +16762,6 @@ static partial class Art
             c.Px(5, 11, "ffffff").Px(8, 8, "ffffff").Px(12, 3, "ffffff");
         });
 
-        // A leather cap with brass goggles pushed up on it.
-        Dictionary<char, Rgba> leather = With(('1', "8c5a38"), ('2', "5c3828"), ('3', "bc8454"), ('4', "e8b434"), ('5', "3c2c24"), ('6', "a8dcfc"));
-        string[] front =
-        [
-            ".....333333.....",
-            "...33111111122..",
-            "..3111111111112.",
-            "..1444111114442.",
-            "..4666455554664.",
-            "..2444.....4442.",
-        ];
-        Hat("singed_cap",
-            Worn(leather, 3, front),
-            Worn(leather, 3,
-            [
-                ".....333333.....",
-                "...33111111122..",
-                "..3111111111112.",
-                "..4441111111112.",
-                "..6645555555552.",
-                "..444.....22222.",
-            ]),
-            Worn(leather, 3,
-            [
-                ".....333333.....",
-                "...33111111122..",
-                "..3111111111112.",
-                "..3111111111112.",
-                "..5555555555555.",
-                "..2222222222222.",
-            ]));
     }
 
     private static Canvas Cauldron(bool lit)
@@ -18055,7 +17392,7 @@ static partial class Art
         Canvas c = New(16, 20);
         Ramp copper = new("8c4c30", "cc7c44", "f4b46c");
         Ramp brass = new("a86c20", "e8b434", "fce678");
-        c.Ball(8, 11, 6.6f, 6.4f, copper).Rect(3, 16, 10, 2, brass.Mid).Rect(3, 16, 10, 1, brass.Light).Rect(2, 18, 12, 1, brass.Dark).Rect(7, 3, 2, 2, brass.Mid).Px(7, 3, brass.Light);
+        c.Ball(8, 10.8f, 5.8f, 6f, copper).Rect(3, 16, 10, 2, brass.Mid).Rect(3, 16, 10, 1, brass.Light).Rect(3, 18, 10, 1, brass.Dark).Rect(7, 3, 2, 2, brass.Mid).Px(7, 3, brass.Light);
 
         if (up)
         {
@@ -18434,12 +17771,6 @@ static partial class Art
         Part(feeder, l => l.Poly("c84c3c", (1, 8), (8, 3), (15, 8)).Rect(3, 8, 1, 4, Wood.Dark).Rect(12, 8, 1, 4, Wood.Dark).Line(2, 8, 8, 4, "e8705c"));
         Add("bird_feeder", feeder);
 
-        string[] plume =
-        [
-            "..........gG....", ".........gGg....", "....wwwwwwGg....", "...wwwwwwwwG....", "..wwwwwwwwww....", "..vvvvvvvvvv....",
-        ];
-        Dictionary<char, Rgba> plumed = With(('g', "78d890"), ('G', "2c9c58"));
-        Hat("feathered_cap", Worn(plumed, 2, plume), Worn(plumed, 2, [.. plume.Select(row => "." + row[..15])]), Worn(plumed, 2, plume));
     }
 
     private static void SnowAndSand()
@@ -19604,41 +18935,6 @@ static partial class Art
             Part(c, l => l.Line(3, 8, 8, 13, Gold.Mid).Line(3, 9, 7, 13, Gold.Dark).Line(4, 12, 2, 14, Crimson.Mid).Ball(2.5f, 13.5f, 1.8f, 1.8f, Bronze), 0.65f);
         });
 
-        Dictionary<char, Rgba> brass = With(('1', "f0b860"), ('2', "c07c34"), ('3', "7c4420"), ('4', "b82c34"), ('5', "e8604c"));
-        string[] front =
-        [
-            ".......55.......",
-            "......5444......",
-            "......1441......",
-            "....11222222....",
-            "...1222222223...",
-            "...1223333223...",
-            "...23......23...",
-            "...3........3...",
-        ];
-        string[] side =
-        [
-            ".....555555.....",
-            "....54444444....",
-            "......11222.....",
-            "....112222222...",
-            "...12222222223..",
-            "...22223333333..",
-            "...22223........",
-            "....333.........",
-        ];
-        string[] back =
-        [
-            ".......55.......",
-            "......5444......",
-            "......1441......",
-            "....11244222....",
-            "...1222442223...",
-            "...1222442223...",
-            "...2222222223...",
-            "...3333333333...",
-        ];
-        Hat("champion_helm", Worn(brass, 1, front), Worn(brass, 1, side), Worn(brass, 1, back));
     }
 }
 
@@ -19725,15 +19021,6 @@ static partial class Art
             }
         });
 
-        string[] crown =
-        [
-            ".....rrrrrr.....",
-            "....RRrrrrrq....",
-            "...RRrrrrrrqq...",
-            "...yyyyyyyyuu...",
-            "..kkkkkkkkkkkk..",
-        ];
-        Hat("maitre_cap", Worn(P, 2, crown), Worn(P, 2, [.. crown.Select(row => "." + row[..15])]), Worn(P, 2, crown));
     }
 }
 
@@ -19818,32 +19105,6 @@ static partial class Art
             c.Px(6, 5, "ffffff").Px(5, 8, "ffffff");
         });
 
-        Dictionary<char, Rgba> plum = With(('1', "6c5c8c"), ('2', "4c3c68"), ('3', "9c8cbc"), ('4', "e8d878"), ('5', "3c2c58"));
-        string[] cap =
-        [
-            ".....333333.....",
-            "...33111111122..",
-            "..3111141111112.",
-            "..1111111111112.",
-            "..5555555555555.",
-            "..2222.....2222.",
-        ];
-        Hat("tailor_cap",
-            Worn(plum, 3, cap),
-            Worn(plum, 3, ["....333333......", "..33111111122...", ".3111111111112..", ".1141111111112..", ".5555555555555..", ".2222....22222.."]),
-            Worn(plum, 3, ["....333333......", "..33111111122...", ".3111111111112..", ".1111111111112..", ".5555555555555..", ".2222222222222.."]));
-
-        Dictionary<char, Rgba> straw = With(('1', "e8d8a0"), ('2', "b89c60"), ('3', "f8f0d0"), ('4', "d8483c"));
-        Hat("sun_hat",
-            Worn(straw, 3, ["......3333......", ".....311111.....", "....31111111....", "...3111111111...", "..444444444444..", ".22222222222222."]),
-            Worn(straw, 3, ["......3333......", ".....311111.....", "....31111111....", "...3111111111...", "..444444444444..", ".2222222222222.."]),
-            Worn(straw, 3, ["......3333......", ".....311111.....", "....31111111....", "...3111111111...", "..444444444444..", ".22222222222222."]));
-
-        Dictionary<char, Rgba> wool = With(('1', "d8783c"), ('2', "a8502c"), ('3', "f0a868"), ('4', "f4f0e0"), ('5', "e8d8b0"));
-        Hat("knit_cap",
-            Worn(wool, 2, ["......444.......", ".....44444......", "....333333......", "...3111111122...", "..31151115112...", "..2222222222222."]),
-            Worn(wool, 2, ["....444.........", "...44444........", "....333333......", "...3111111122...", "..3115111511122.", "..2222222222222."]),
-            Worn(wool, 2, ["......444.......", ".....44444......", "....333333......", "...3111111122...", "..31151115112...", "..2222222222222."]));
     }
 
     // Cream cloth that a dye multiplies, so that every colour comes from one drawing.
@@ -20018,29 +19279,6 @@ static partial class Art
         Add("fx_spark", New(5, 5).Rect(2, 0, 1, 5, "ffffff").Rect(0, 2, 5, 1, "ffffff").Px(2, 2, "ffffff").Px(1, 1, Rgba.Hex("ffffff", 160)).Px(3, 1, Rgba.Hex("ffffff", 160)).Px(1, 3, Rgba.Hex("ffffff", 160)).Px(3, 3, Rgba.Hex("ffffff", 160)));
         Add("fx_flash", New(16, 16).Ellipse(8, 8, 7.5f, 7.5f, Rgba.Hex("ffffff", 70)).Ellipse(8, 8, 5, 5, Rgba.Hex("ffffff", 110)).Ellipse(8, 8, 2.4f, 2.4f, "ffffff"));
 
-        Dictionary<char, Rgba> felt = With(('R', "d8403c"), ('r', "a02c34"), ('G', "f4c840"), ('g', "c89828"));
-        string[] bearer =
-        [
-            "......RRRR......",
-            "....RRRRRRrr....",
-            "...RRRRRRRRrr...",
-            "..RRRRRRRRRRrr..",
-            "..GGGGGGGGGGGG..",
-            "..gggggggggggg..",
-        ];
-        Action<Canvas> dangle = c => c.Px(14, 9, "3c3c48").Px(14, 10, "3c3c48").Rect(13, 11, 3, 3, "e0402e").Px(14, 12, glowing).Px(13, 11, "f87c44");
-        Hat("lantern_hat",
-            Worn(felt, 4, bearer, dangle),
-            Worn(felt, 4,
-            [
-                ".......RRRR.....",
-                ".....RRRRRRrr...",
-                "....RRRRRRRRrr..",
-                "...RRRRRRRRRRrr.",
-                "...GGGGGGGGGGGG.",
-                "...gggggggggggg.",
-            ], dangle),
-            Worn(felt, 4, bearer, c => c.Px(1, 9, "3c3c48").Px(1, 10, "3c3c48").Rect(0, 11, 3, 3, "e0402e").Px(1, 12, glowing)));
     }
 
     private static void Headland()
@@ -20500,18 +19738,6 @@ static partial class Art
             c.Rect(5, 8, 3, 2, "f8f4e8").Rect(9, 9, 2, 1, "f8f4e8").Px(7, 9, "e87c40").Px(10, 8, "4c9c58").Px(5, 10, "c8a048");
             c.Px(6, 4, "e8e4ec").Px(7, 3, "d8d4dc").Px(10, 5, "e8e4ec").Px(9, 2, "d8d4dc");
         });
-
-        Dictionary<char, Rgba> oil = With(('1', "f0c030"), ('2', "c08c1c"), ('3', "fce068"), ('4', "7c4c14"), ('5', "d8483c"));
-        Hat("oilskin_hat",
-            Worn(oil, 3, ["....33333333....", "..33111111112...", ".3111111111112..", ".1111111111112..", "5444444444444...", ".2222222222222.."]),
-            Worn(oil, 3, ["....33333333....", "..33111111112...", ".3111111111112..", ".1111111111122..", ".4444444444422..", ".2222222222222.."]),
-            Worn(oil, 3, ["....33333333....", "..33111111112...", ".3111111111112..", ".1111111111112..", "..4444444444444.", "..22222222222222"]));
-
-        Dictionary<char, Rgba> navy = With(('1', "2c4c74"), ('2', "1c3050"), ('3', "4c70a0"), ('4', "e8c040"), ('5', "10182c"));
-        Hat("keeper_cap",
-            Worn(navy, 3, ["....33333333....", "..33111141112...", ".3111111111112..", ".1111111111112..", ".5555555555555..", "..22222222222..."]),
-            Worn(navy, 3, ["....33333333....", "..33111111112...", ".3111111111112..", ".1111111111122..", ".5555555555555.2", "..22222222222222"]),
-            Worn(navy, 3, ["....33333333....", "..33111111112...", ".3111111111112..", ".1111111111112..", ".1111111111112..", ".2222222222222.."]));
 
         Drawn("sea_boots", c =>
         {
@@ -21107,18 +20333,6 @@ static partial class Art
         Add("wooden_bucket", bucket);
         Add("item_wooden_bucket", bucket.Outline());
 
-        Dictionary<char, Rgba> towel = With(('1', "f6f2ea"), ('2', "d8d0c2"), ('3', "e8808c"), ('4', "a8a090"));
-        Hat("bath_towel",
-            Worn(towel, 5, ["....11111111....", "...1111111111...", "..111111111111..", "..333333333333..", "..222222222222.."]),
-            Worn(towel, 5, [".....11111111...", "....1111111111..", "...111111111111.", "...333333333333.", "...222222222222."]),
-            Worn(towel, 5, ["....11111111....", "...1111111111...", "..112222222211..", "..333333333333..", "..444444444444.."]));
-
-        Dictionary<char, Rgba> straw = With(('1', "ecd89c"), ('2', "c8a860"), ('3', "98783c"), ('4', "7c5c2c"), ('5', "f8ecc0"));
-        Hat("bamboo_hat",
-            Worn(straw, 3, ["......1111......", ".....115511.....", "....11222211....", "...1122332211...", "..112233332211..", ".22233333333222.", ".44444444444444."]),
-            Worn(straw, 3, ["......1111......", ".....115511.....", "....11222211....", "...1122332211...", "..112233332211..", ".22233333333222.", ".44444444444444."]),
-            Worn(straw, 3, ["......1111......", ".....112211.....", "....11222211....", "...1122332211...", "..112233332211..", ".22233333333222.", ".44444444444444."]));
-
         Drawn("keepsake_yarrow", c =>
         {
             Part(c, l => l.Ellipse(8, 6, 4.4f, 3.4f, "c89850").Rect(7, 8, 3, 7, "a2683a"), 0.65f);
@@ -21295,6 +20509,99 @@ static partial class Art
         Add("ui_tab_selected", Framed(10, outline, [("ffd98a", "e0a450"), ("fbe3b0", "f2c880")], "fbe3b0"));
         Add("ui_row", Framed(8, "a8793c", [("fff0c8", "e0b068")], "fbe3b0"));
         Add("ui_coin", Coin());
+        Add("ui_toast", Framed(8, outline, [("d9863a", "a05020")], "7a3e12"));
+        Add("ui_sun", Sun());
+        Add("ui_dusk", Dusk());
+        Add("ui_cloud", Weather(false, null));
+        Add("ui_rain", Weather(false, "6cb4f0"));
+        Add("ui_storm", Weather(true, "f8d838"));
+        Add("ui_snow", Weather(false, "ffffff"));
+        Add("ui_energy", Bolt());
+        Add("ui_fern", Fern());
+    }
+
+    private static Canvas Sun()
+    {
+        Canvas c = New(10, 10);
+        foreach ((int x, int y) in new[] { (4, 0), (5, 0), (4, 9), (5, 9), (0, 4), (0, 5), (9, 4), (9, 5), (1, 1), (8, 1), (1, 8), (8, 8) })
+        {
+            c.Px(x, y, "f4a41c");
+        }
+
+        c.Ellipse(5, 5, 3.4f, 3.4f, "f8c830").Ellipse(5, 5, 2.2f, 2.2f, "fce87a").Px(4, 3, "fffbd0");
+        return c;
+    }
+
+    private static Canvas Dusk()
+    {
+        Canvas c = New(10, 10);
+        c.Ellipse(5, 6, 3.6f, 3.6f, "f08430").Ellipse(5, 6, 2.4f, 2.4f, "f8b04c");
+        for (int y = 7; y < 10; y++)
+        {
+            for (int x = 0; x < 10; x++)
+            {
+                c.Clear(x, y);
+            }
+        }
+
+        c.Rect(0, 7, 10, 1, "7c3a50").Rect(1, 8, 8, 1, "4c2a44");
+        foreach ((int x, int y) in new[] { (5, 0), (1, 2), (9, 2), (2, 4), (8, 4) })
+        {
+            c.Px(x, y, "e8782c");
+        }
+
+        return c;
+    }
+
+    private static Canvas Weather(bool storm, Rgba? drops)
+    {
+        Canvas c = New(10, 10);
+        Rgba cloud = storm ? "7c829c" : "dce4f0";
+        Rgba shade = storm ? "565a74" : "a8b4cc";
+        c.Ellipse(3.5f, 4.5f, 2.6f, 2.6f, cloud).Ellipse(6.5f, 3.8f, 3f, 3f, cloud).Ellipse(5, 5.5f, 4f, 2f, cloud).Rect(1, 6, 8, 1, shade);
+        c.Outline();
+
+        if (drops is { } tint)
+        {
+            if (storm)
+            {
+                c.Px(5, 7, tint).Px(4, 8, tint).Px(5, 8, tint).Px(4, 9, tint);
+            }
+            else
+            {
+                foreach ((int x, int y) in new[] { (2, 8), (5, 9), (7, 8), (4, 8) })
+                {
+                    c.Px(x, y, tint);
+                }
+            }
+        }
+
+        return c;
+    }
+
+    private static Canvas Bolt()
+    {
+        Canvas c = New(10, 10);
+        c.Poly("f8d838", (6, 1), (2, 5), (4, 5), (3, 9), (8, 4), (5, 4), (7, 1));
+        return c.Outline().Px(4, 4, "fff4a0").Px(5, 2, "fff4a0");
+    }
+
+    private static Canvas Fern()
+    {
+        Canvas c = New(18, 18);
+        Rgba dark = "2f6b24";
+        Rgba light = "6cb048";
+        c.Line(9, 17, 9, 3, dark);
+        for (int pair = 0; pair < 5; pair++)
+        {
+            int y = 14 - (pair * 3);
+            int reach = 6 - pair;
+            c.Line(9, y, 9 - reach, y - 2, light).Line(9, y, 9 + reach, y - 2, light);
+            c.Px(9 - reach, y - 1, dark).Px(9 + reach, y - 1, dark);
+        }
+
+        c.Px(9, 2, light).Px(9, 1, light);
+        return c.Outline();
     }
 
     private static Canvas Coin()
@@ -21570,6 +20877,39 @@ static partial class Art
         return c;
     }
 
+    // A scallop, a cone shell, a starfish or a flat sand coloured stone, each with the little shadow it casts on the sand.
+    private static Canvas Shell(int variant)
+    {
+        Random rng = Seeded("decor_shell" + variant);
+        Canvas c = New(16, 16);
+        int x = 4 + rng.Next(7);
+        int y = 7 + rng.Next(6);
+        Rgba cast = Rgba.Hex("8a6a3c", 70);
+        switch (variant)
+        {
+            case 0:
+                c.Px(x + 1, y + 2, cast).Px(x + 2, y + 2, cast).Px(x + 3, y + 2, Rgba.Hex("8a6a3c", 40));
+                c.Px(x, y, "d98a7c").Px(x + 1, y - 1, "f4c4b4").Px(x + 2, y - 1, "f4c4b4").Px(x + 3, y, "d98a7c");
+                c.Px(x + 1, y, "e8a496").Px(x + 2, y, "e8a496").Px(x + 1, y + 1, "b86a60").Px(x + 2, y + 1, "b86a60");
+                break;
+            case 1:
+                c.Px(x + 1, y + 2, cast).Px(x + 2, y + 2, cast).Px(x + 3, y + 2, Rgba.Hex("8a6a3c", 40));
+                c.Px(x, y, "f6ecd2").Px(x + 1, y, "e6d4aa").Px(x + 2, y, "c8a878").Px(x, y + 1, "d8c498").Px(x + 1, y + 1, "b89868").Px(x + 2, y + 1, "98784c").Px(x + 1, y - 1, "f6ecd2");
+                break;
+            case 2:
+                c.Px(x + 1, y + 2, cast).Px(x + 2, y + 2, cast);
+                c.Px(x + 1, y - 1, "e8884a").Px(x, y, "e8884a").Px(x + 1, y, "f4a868").Px(x + 2, y, "e8884a").Px(x + 3, y, "e8884a").Px(x + 1, y + 1, "c86a38").Px(x + 2, y + 1, "c86a38");
+                c.Px(x + 2, y - 1, "d4703a").Px(x, y + 1, "d4703a").Px(x + 3, y + 1, "b85a30");
+                break;
+            default:
+                c.Px(x + 1, y + 2, cast).Px(x + 2, y + 2, cast);
+                c.Px(x, y, "e6d8b6").Px(x + 1, y, "c8b88e").Px(x + 2, y, "a89870").Px(x, y - 1, "f4ead0").Px(x + 1, y - 1, "e6d8b6").Px(x + 1, y + 1, "8c7c58").Px(x + 2, y + 1, "8c7c58");
+                break;
+        }
+
+        return c;
+    }
+
     // The soft shade a wall casts on the floor below it, deepest under the brink, or on the floor to its right.
     private static Canvas WallShade(bool below)
     {
@@ -21633,6 +20973,11 @@ static partial class Art
         for (int i = 0; i < 3; i++)
         {
             Add("decor_dry" + i, Stalks(i));
+        }
+
+        for (int i = 0; i < 4; i++)
+        {
+            Add("decor_shell" + i, Shell(i));
         }
     }
 }

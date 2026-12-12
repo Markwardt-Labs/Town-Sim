@@ -40,6 +40,8 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         MouseFilter = MouseFilterEnum.Ignore;
         Visible = false;
+        // The hotbar's selected slot is drawn past its bounds with a ZIndex; the menu goes over it.
+        ZIndex = 2;
 
         panel = ui.Panel();
         AddChild(panel);
@@ -443,13 +445,16 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
     private HBoxContainer Entry(VBoxContainer page, Texture2D icon, string text, int size)
     {
+        PanelContainer strip = services.Ui.Strip();
+        page.AddChild(strip);
         HBoxContainer row = services.Ui.Row(5);
+        strip.AddChild(row);
         row.AddChild(services.Ui.Picture(icon, new Vector2(size, size)));
         Label label = services.Ui.Text(text, 7);
         label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         label.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        label.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         row.AddChild(label);
-        page.AddChild(row);
         return row;
     }
 
@@ -1723,7 +1728,12 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             Note(page, $"Friends on your network can join at: {addresses} (port 24680)");
         }
 
-        Note(page, "WASD move. Space or left click uses the held item (the bow shoots where you point). E or right click interacts. 1-9, 0, -, = or the wheel pick from the hotbar. I pack, R craft, B build, J journal, K calendar, M map, N songs, H horse, Enter chat, F1 to F4 gestures.");
+        PanelContainer keys = services.Ui.Inset();
+        page.AddChild(keys);
+        Label controls = services.Ui.Text("WASD move. Space or left click uses the held item (the bow shoots where you point). E or right click interacts. 1-9, 0, -, = or the wheel pick from the hotbar. I pack, R craft, B build, J journal, K calendar, M map, N songs, H horse, Enter chat, F1 to F4 gestures.", 7);
+        controls.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        controls.CustomMinimumSize = new Vector2(280, 0);
+        keys.AddChild(controls);
         HBoxContainer gestures = services.Ui.Row();
 
         foreach ((string label, int number) in (ReadOnlySpan<(string, int)>)[("Wave", 0), ("Heart", 1), ("Laugh", 2), ("Look out!", 3)])

@@ -85,7 +85,12 @@ internal sealed partial class WeatherOverlay : Control
 
         bool snow = weather == Weather.Snow;
 
-        for (int drop = 0; drop < (weather == Weather.Storm ? 220 : 120); drop++)
+        if (!snow)
+        {
+            DrawRect(new Rect2(Vector2.Zero, Size), new Color(0.12f, 0.17f, 0.32f, weather == Weather.Storm ? 0.16f : 0.09f));
+        }
+
+        for (int drop = 0; drop < (weather == Weather.Storm ? 320 : 200); drop++)
         {
             int layer = drop % 3;
             float speed = snow ? 12 + (layer * 12) : 200 + (layer * 70);
@@ -99,9 +104,9 @@ internal sealed partial class WeatherOverlay : Control
             }
             else
             {
-                Color streak = new(0.72f, 0.84f, 1, 0.3f + (layer * 0.14f));
+                Color streak = new(0.78f, 0.88f, 1, 0.45f + (layer * 0.15f));
 
-                for (int step = 0; step < 2 + layer; step++)
+                for (int step = 0; step < 3 + layer; step++)
                 {
                     DrawRect(new Rect2(MathF.Floor(x) - step, MathF.Floor(y) + (step * 2), 1, 2), step == 0 ? streak with { A = streak.A * 0.5f } : streak);
                 }

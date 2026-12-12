@@ -9,6 +9,8 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
     private readonly List<(Label Label, float Left)> toasts = [];
     private VBoxContainer messages = null!;
     private Label calendar = null!;
+    private TextureRect dial = null!;
+    private TextureRect sky = null!;
     private Label purse = null!;
     private Label goals = null!;
     private Label hint = null!;
@@ -33,15 +35,24 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         corner = ui.Plank();
         VBoxContainer stack = ui.Column(3);
         corner.AddChild(stack);
+        HBoxContainer dates = ui.Row(4);
+        stack.AddChild(dates);
+        VBoxContainer icons = ui.Column(2);
+        dates.AddChild(icons);
+        dial = ui.Picture(services.Art.Get("ui_sun"), new Vector2(12, 12));
+        icons.AddChild(dial);
+        sky = ui.Picture(services.Art.Get("ui_cloud"), new Vector2(12, 12));
+        icons.AddChild(sky);
         calendar = ui.Text("", 8, ui.Light);
         calendar.HorizontalAlignment = HorizontalAlignment.Right;
-        stack.AddChild(calendar);
+        calendar.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        dates.AddChild(calendar);
         PanelContainer well = ui.Well();
         stack.AddChild(well);
         purse = ui.Text("", 8, ui.Gold);
         purse.HorizontalAlignment = HorizontalAlignment.Right;
         well.AddChild(purse);
-        Pin(corner, 1, 0, new Vector2(-104, 4), new Vector2(100, 40));
+        Pin(corner, 1, 0, new Vector2(-120, 4), new Vector2(116, 40));
 
         // A long festival name widens the panel into the screen rather than off its edge.
         corner.GrowHorizontal = GrowDirection.Begin;
@@ -75,8 +86,8 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
 
         Pin(bar, 0.5f, 1, new Vector2(-126, -35), new Vector2(252, 32));
 
-        Bar(health, new Color(0.85f, 0.25f, 0.25f), new Vector2(-29, -86), "HP");
-        Bar(energy, new Color(0.5f, 0.8f, 0.3f), new Vector2(-15, -86), "EN");
+        Bar(health, new Color(0.85f, 0.25f, 0.25f), new Vector2(-32, -92), "HP", "heart");
+        Bar(energy, new Color(0.5f, 0.8f, 0.3f), new Vector2(-16, -92), "EN", "ui_energy");
 
         hint = Outlined(ui.Text("", 7, new Color(1, 0.95f, 0.7f)));
         hint.HorizontalAlignment = HorizontalAlignment.Center;
@@ -143,9 +154,7 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
     /// <param name="text">The message.</param>
     public void Toast(string text)
     {
-        Label label = Outlined(services.Ui.Text(text, 7));
-        label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        label.CustomMinimumSize = new Vector2(260, 0);
+        Label label = services.Ui.Toast(text);
         messages.AddChild(label);
         toasts.Add((label, 6));
 
@@ -206,6 +215,9 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         }
 
         purse.Text = $"{world.Money:N0}g";
+        dial.Texture = services.Art.Get(state.Phase == DayPhase.Evening ? "ui_dusk" : "ui_sun");
+        sky.Visible = world.Weather != Weather.Sunny;
+        sky.Texture = services.Art.Get(world.Weather switch { Weather.Rain => "ui_rain", Weather.Storm => "ui_storm", Weather.Snow => "ui_snow", _ => "ui_cloud" });
 
         for (int index = 0; index < slots.Count; index++)
         {
@@ -298,7 +310,7 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         control.OffsetBottom = offset.Y + size.Y;
     }
 
-    private void Bar(ProgressBar bar, Color color, Vector2 offset, string tooltip)
+    private void Bar(ProgressBar bar, Color color, Vector2 offset, string tooltip, string icon)
     {
         bar.ShowPercentage = false;
         bar.FillMode = (int)ProgressBar.FillModeEnum.BottomToTop;
@@ -306,7 +318,11 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         bar.SizeFlagsVertical = SizeFlags.Fill;
         bar.AddThemeStyleboxOverride("fill", new StyleBoxFlat { BgColor = color });
         PanelContainer gauge = new() { Theme = services.Ui.Theme, ThemeTypeVariation = "Gauge" };
-        gauge.AddChild(bar);
-        Pin(gauge, 1, 1, offset, new Vector2(13, 80));
+        VBoxContainer column = services.Ui.Column(2);
+        gauge.AddChild(column);
+        bar.SizeFlagsVertical = SizeFlags.ExpandFill;
+        column.AddChild(bar);
+        column.AddChild(services.Ui.Picture(services.Art.Get(icon), new Vector2(9, 9)));
+        Pin(gauge, 1, 1, offset, new Vector2(15, 86));
     }
 }
