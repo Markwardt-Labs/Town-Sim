@@ -631,6 +631,9 @@ internal sealed class MapGenerator : IMapGenerator
         Put(map, new Cell(13, 2), ObjectKind.Scenery, "shelf");
         Put(map, new Cell(16, 2), ObjectKind.Scenery, "barrel");
         Put(map, new Cell(17, 2), ObjectKind.Scenery, "barrel");
+        Put(map, new Cell(17, 7), ObjectKind.Scenery, "game_table");
+        Put(map, new Cell(16, 7), ObjectKind.Scenery, "tavern_chair");
+        Put(map, new Cell(18, 7), ObjectKind.Scenery, "tavern_chair");
 
         // Two chairs to a table, numbered across and then down: the even seat of a pair is on the left.
         int seat = 0;

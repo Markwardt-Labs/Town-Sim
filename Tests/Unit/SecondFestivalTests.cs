@@ -167,6 +167,25 @@ internal sealed class SecondFestivalTests(Node testScene) : TestClass(testScene)
         game.Messages.ShouldContain("The potluck is served, and nobody goes home hungry.");
     }
 
+    /// <summary>A cook who has left the game before the day ends is thanked all the same.</summary>
+    [Test]
+    public void ACookWhoLeftIsStillThankedForTheDish()
+    {
+        game.Simulation.Join("Bo");
+        PlayerState bo = game.State.Players["bo"];
+        Begin(52, DayPhase.Evening);
+        game.Stand(bo, new Cell(rowan.X - 1, rowan.Y));
+        game.Hold(bo, "bread");
+        game.Send(bo, CommandKind.Interact, rowan);
+        game.World.Pot.ShouldBe(30);
+        game.Simulation.Leave("bo");
+
+        game.Services.Festivals.Conclude(game.Context);
+
+        bo.Inventory.CountOf("energy_tonic").ShouldBe(1);
+        bo.Relationship("rowan").Points.ShouldBeGreaterThan(player.Relationship("rowan").Points);
+    }
+
     /// <summary>The day ending serves the supper, and an empty pot gives nothing.</summary>
     [Test]
     public void ThePotluckAtDayEnd()

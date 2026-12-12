@@ -47,7 +47,7 @@ internal sealed class VillagerLife(IPathfinder pathfinder, IActions actions) : I
                 continue;
             }
 
-            if (context.Active.Any(player => player.Conversation?.Villager == villager.Id))
+            if (context.Active.Any(player => player.Conversation?.Villager == villager.Id) || context.State.Matches.Any(match => match.Neighbor == villager.Id))
             {
                 continue;
             }

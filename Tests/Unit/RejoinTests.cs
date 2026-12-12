@@ -34,4 +34,20 @@ internal sealed class RejoinTests(Node testScene) : TestClass(testScene)
         bo.Act.ShouldBe(PlayerAct.None);
         bo.ActSeconds.ShouldBe(0);
     }
+
+    /// <summary>A host who quits with a companion does not find them still tagging along in the loaded save.</summary>
+    [Test]
+    public void ACompanionHasGoneHomeWhenTheSaveIsLoaded()
+    {
+        TestGame game = new();
+        game.Arrive("rowan");
+        game.State.Villagers["rowan"].Following = game.Player.Id;
+
+        GameState loaded = game.Services.Json.Read<GameState>(game.Services.Json.Write(game.State));
+        ISimulation simulation = game.Services.Simulations.Create(loaded);
+        simulation.Join("Ada");
+        simulation.Step(0.1f);
+
+        loaded.Villagers["rowan"].Following.ShouldBeNull();
+    }
 }

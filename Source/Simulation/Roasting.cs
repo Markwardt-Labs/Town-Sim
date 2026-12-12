@@ -42,6 +42,7 @@ internal sealed class Roasting(ISocial social, ISkills skills) : IRoasting
         }
 
         player.Mounted = false;
+        player.ToastedInCompany = false;
         player.Do(PlayerAct.Roasting, time, held);
         context.Sound("sizzle", player.Map, player.X, player.Y);
         return true;
@@ -81,9 +82,16 @@ internal sealed class Roasting(ISocial social, ISkills skills) : IRoasting
         }
 
         context.State.World.Count("roasts");
-        bool company = context.Active.Any(other => other != player && other.Map == player.Map && other.Act == PlayerAct.Roasting && Away(player, other.X, other.Y) <= near);
+        List<PlayerState> beside = [.. context.Active.Where(other => other != player && other.Map == player.Map && other.Act == PlayerAct.Roasting && Away(player, other.X, other.Y) <= near)];
+
+        // The first one done is no longer roasting when the others finish, so they are told now that they had company.
+        foreach (PlayerState other in beside)
+        {
+            other.ToastedInCompany = true;
+        }
+
         int practice = 8 + (treat.Price / 40);
-        skills.Practice(context, player, SkillKind.Cooking, company ? practice * 2 : practice);
+        skills.Practice(context, player, SkillKind.Cooking, player.ToastedInCompany || beside.Count > 0 ? practice * 2 : practice);
         context.Sound("pickup", player.Map, player.X, player.Y);
         context.Effect("steam", player.Map, player.X, player.Y - 1.2f);
         context.Toast(player.Id, $"{treat.Name}, done to a turn.");

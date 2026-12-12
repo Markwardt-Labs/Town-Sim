@@ -28,6 +28,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
     private DialoguePanel dialogue = null!;
     private GameMenu menu = null!;
     private FishingPanel fishing = null!;
+    private TablePanel table = null!;
     private readonly DayTally tally = new();
     private readonly ColorRect curtain = new() { Color = Colors.Black, MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false };
     private string curtained = "";
@@ -72,9 +73,10 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         dialogue = new DialoguePanel(services, session.Send);
         menu = new GameMenu(services, session.Send) { IsHost = session.IsHost, IsShared = session.IsShared };
         fishing = new FishingPanel(services.Ui);
+        table = new TablePanel(services, session.Send);
 
         // The curtain hides the world and its weather as they change, never the hud or a page.
-        foreach (Control control in (Control[])[weather, curtain, hud, dialogue, fishing, menu])
+        foreach (Control control in (Control[])[weather, curtain, hud, dialogue, table, fishing, menu])
         {
             layer.AddChild(control);
         }
@@ -171,18 +173,20 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
 
         tally.Watch(state.World);
         Unveil(self.Map, seconds);
-        bool busy = menu.IsOpen || self.Conversation is not null || fishing.IsPlaying;
+        bool seated = Seated(state, self);
+        bool busy = menu.IsOpen || self.Conversation is not null || fishing.IsPlaying || seated;
         (Cell Cell, string Prompt) nearby = Pick(state, self, map);
         world.Highlight(!busy && self.Held is { } held && (held is "fertilizer" or "mulch" or "bone_meal" or "acorn" or "pinecone" or "bomb" or "slime_jar" or "gold_pan" || held.StartsWith("jar_", StringComparison.Ordinal) || services.Catalog.Items[held].Kind is ItemKind.Tool or ItemKind.Seed or ItemKind.Placeable or ItemKind.Sapling)
             ? held == "bow" && !menu.Pad ? world.MouseCell() : Ahead(self)
             : null);
-        hud.Covered = menu.IsOpen || self.Conversation is not null;
+        hud.Covered = menu.IsOpen || self.Conversation is not null || seated;
         hud.Paged = menu.IsOpen;
         hud.Raised = !menu.IsOpen && world.NearsBottom(self);
         // Whoever is asleep, knocked down or soaking is offered nothing, since nothing would answer; a line in the water can be drawn in.
         string offered = self.Activity == PlayerActivity.Casting ? "Space: Reel in" : nearby.Prompt;
         hud.Refresh(state, self, busy || self.Activity is PlayerActivity.Sleeping or PlayerActivity.Downed or PlayerActivity.Soaking ? "" : Buttoned(offered));
         dialogue.Refresh(state, self);
+        table.Refresh(state, self);
         menu.Refresh(state, self, session.Status);
         weather.Falling = map.Falling(state.World.Weather);
         weather.Overhead = map.IsIndoors ? SkyEvent.None : state.Overhead;
@@ -207,11 +211,11 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         // Menus take the focus a gamepad needs only while one is in use, which leaves the keys to the game otherwise.
         if (@event is InputEventJoypadButton or InputEventJoypadMotion { AxisValue: > 0.5f or < -0.5f })
         {
-            menu.Pad = dialogue.Pad = fishing.Pad = true;
+            menu.Pad = dialogue.Pad = fishing.Pad = table.Pad = true;
         }
         else if (@event is InputEventMouseButton or InputEventKey)
         {
-            menu.Pad = dialogue.Pad = fishing.Pad = false;
+            menu.Pad = dialogue.Pad = fishing.Pad = table.Pad = false;
         }
 
         // A box being typed in takes Escape for itself, so it is answered before the box sees it.
@@ -249,6 +253,10 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             else if (self.Conversation is not null)
             {
                 session.Send(new PlayerCommand { Kind = CommandKind.EndTalk });
+            }
+            else if (Seated(state, self))
+            {
+                session.Send(new PlayerCommand { Kind = CommandKind.LeaveTable });
             }
             else
             {
@@ -289,6 +297,26 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
                 GetViewport().SetInputAsHandled();
                 return;
             }
+        }
+
+        // At the table the keys move the pieces, and only the pause menu lies over it.
+        if (!menu.IsOpen && self.Conversation is null && Seated(state, self))
+        {
+            if (table.Handle(@event))
+            {
+                GetViewport().SetInputAsHandled();
+            }
+            else if (@event.IsActionPressed("chat"))
+            {
+                hud.OpenChat();
+                GetViewport().SetInputAsHandled();
+            }
+            else if (@event is InputEventKey { Pressed: true, Echo: false, Keycode: >= Key.F1 and <= Key.F5 } gesture)
+            {
+                session.Send(new PlayerCommand { Kind = CommandKind.Emote, Number = (int)(gesture.Keycode - Key.F1) });
+            }
+
+            return;
         }
 
         if (self.Conversation is not null)
@@ -393,6 +421,10 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         {
             session.Send(new PlayerCommand { Kind = CommandKind.EndTalk });
         }
+        else if (session.State is { } state && Seated(state, self))
+        {
+            session.Send(new PlayerCommand { Kind = CommandKind.LeaveTable });
+        }
         else
         {
             return false;
@@ -400,6 +432,9 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
 
         return true;
     }
+
+    private bool Seated(GameState state, PlayerState self)
+        => state.Matches.Any(match => match.Holds(self.Id));
 
     private string Mood(GameState state, MapState map)
         => map.Id.IsMine ? "mine"
@@ -423,7 +458,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
 
     private void Steer(PlayerState self, float seconds)
     {
-        bool free = !menu.IsOpen && !hud.IsTyping && self.Conversation is null && !fishing.IsPlaying && GetViewport().GuiGetFocusOwner() is not LineEdit;
+        bool free = !menu.IsOpen && !hud.IsTyping && self.Conversation is null && !fishing.IsPlaying && !(session.State is { } state && Seated(state, self)) && GetViewport().GuiGetFocusOwner() is not LineEdit;
         Vector2 wanted = free ? Input.GetVector("move_left", "move_right", "move_up", "move_down") : Vector2.Zero;
 
         if (wanted != heading || forgotten)
@@ -794,6 +829,12 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             { Kind: ObjectKind.Figure, Item: "snow_figure", Health: >= 3, Text: { } worn } => $"Take back the {services.Catalog.Items[worn].Name.ToLowerInvariant()}",
             { Kind: ObjectKind.Figure, Item: "snow_figure", Health: >= 3 } => self.Held is { } hat && services.Catalog.Items[hat].Kind == ItemKind.Hat ? "Give it the hat" : "",
             { Kind: ObjectKind.Scenery, Item: "mailbox" } => "Read mail",
+            { Item: "game_table" } => state.Matches.FirstOrDefault(match => match.Map == map.Id && match.Table == cell) switch
+            {
+                null => "Play Acorns and Berries",
+                { Matched: false } => "Join the game",
+                _ => "Table in use",
+            },
             { Kind: ObjectKind.Placed, Item: "chest" } => services.Catalog.Dyes.Any(dye => dye.Item == self.Held) ? "Open chest (use to dye it)" : "Open chest",
             { Kind: ObjectKind.Placed, Item: "harvest_golem" } => "See what it gathered",
             { Kind: ObjectKind.Placed, Item: "farm_stand" } => "Stock the stand",

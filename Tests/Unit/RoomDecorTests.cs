@@ -163,14 +163,14 @@ internal sealed class RoomDecorTests(Node testScene) : TestClass(testScene)
     public void FurnishingsAreDeterministic()
         => generator.TavernRoom(default).Furnishings().ShouldBe(generator.TavernRoom(default).Furnishings());
 
-    /// <summary>Each tavern table gets a rug of three by two tiles with its borders on the outer sides, and a hearth gets its glow before it.</summary>
+    /// <summary>Each tavern table, the game table among them, gets a rug of three by two tiles with its borders on the outer sides, and a hearth gets its glow before it.</summary>
     [Test]
     public void TablesGetRugsAndHearthsAGlow()
     {
         MapState tavern = generator.TavernRoom(default);
         IReadOnlyList<Furnishing> pieces = tavern.Furnishings();
 
-        pieces.Count(piece => piece.Sprite.StartsWith("decor_rug_", StringComparison.Ordinal)).ShouldBe(6 * 6);
+        pieces.Count(piece => piece.Sprite.StartsWith("decor_rug_", StringComparison.Ordinal)).ShouldBe(7 * 6);
         pieces.ShouldContain(new Furnishing { Cell = new Cell(4, 5), Sprite = "decor_rug_1" });
         pieces.ShouldContain(new Furnishing { Cell = new Cell(3, 5), Sprite = "decor_rug_9" });
         pieces.ShouldContain(new Furnishing { Cell = new Cell(5, 6), Sprite = "decor_rug_6" });

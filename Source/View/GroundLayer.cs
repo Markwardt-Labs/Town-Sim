@@ -33,6 +33,8 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
     // The layer of every tile's ground, read once for a drawing since each is asked for by all the tiles round it, and empty at other times.
     private int[] ranked = [];
     private readonly List<Cell> glints = [];
+    // How many tiles of open water lie between each tile and dry ground, out of doors.
+    private int[] fathoms = [];
     private readonly IShoreline shoreline = new Shoreline();
 
     // The painted water and banks of the tiles at a shore, one for each frame, kept until the ground or the season changes.
@@ -564,6 +566,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
         shimmer.QueueRedraw();
         ranked = [];
         ranked = [.. Enumerable.Range(0, map.Width * map.Height).Select(index => Rank(map.CellAt(index)))];
+        fathoms = map.IsIndoors ? [] : Sounded();
         ILookup<Cell, Furnishing> furnished = map.Furnishings().ToLookup(piece => piece.Cell);
 
         for (int y = 0; y < map.Height; y++)
@@ -583,11 +586,15 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
 
                 if (tile.Length > 0 && ground == Ground.Grass && Varies())
                 {
-                    Shaded(tile, cell, grass, new Rect2(0, 0, 16, 16));
+                    Shaded(tile, cell, (x, y) => Lit(grass, x, y), new Rect2(0, 0, 16, 16));
                 }
                 else if (tile.Length > 0 && Earthy(ground))
                 {
-                    Shaded(tile, cell, Colors.White, new Rect2(0, 0, 16, 16), true);
+                    Shaded(tile, cell, Earth, new Rect2(0, 0, 16, 16));
+                }
+                else if (ground == Ground.Water && fathoms.Length > 0)
+                {
+                    Shaded(tile, cell, Deep, new Rect2(0, 0, 16, 16));
                 }
                 else if (tile.Length > 0)
                 {
@@ -869,7 +876,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
             Ground.Onsen => "onsen" + water,
             // The bluff seen from the floor below it shows its face.
             Ground.Bluff => map.GroundAt(new Cell(x, y + 1)) is Ground.Bluff or Ground.Void ? "bluff" : "bluff_face",
-            Ground.Water => "water" + water,
+            Ground.Water => (Scramble(x, y) % 100 < 18 ? "water_crest" : "water") + water,
             Ground.Stone => Cut("stone_floor", cell),
             Ground.Floor => Cut("wood_floor", cell),
             Ground.Rug => rug.Length > 0 ? "rug_" + rug : "rug",
@@ -1240,11 +1247,11 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
 
         if (ground == Ground.Grass && Varies())
         {
-            Shaded(tile, cell, grass, part);
+            Shaded(tile, cell, (x, y) => Lit(grass, x, y), part);
         }
         else if (Earthy(ground))
         {
-            Shaded(tile, cell, Colors.White, part, true);
+            Shaded(tile, cell, Earth, part);
         }
         else
         {
@@ -1297,7 +1304,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
     }
 
     // Part of a grass or earth tile, its tint changing from one corner of the part to the next.
-    private void Shaded(string name, Cell cell, Color grass, Rect2 part, bool earth = false)
+    private void Shaded(string name, Cell cell, Func<float, float, Color> tint, Rect2 part)
     {
         Rect2 region = art.Region(name);
         Vector2 size = art.Sheet.GetSize();
@@ -1309,7 +1316,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
         float right = cell.X + (part.End.X / 16);
         float bottom = cell.Y + (part.End.Y / 16);
         Vector2[] uvs = [from, new Vector2(to.X, from.Y), to, new Vector2(from.X, to.Y)];
-        Color[] tints = earth ? [Earth(left, top), Earth(right, top), Earth(right, bottom), Earth(left, bottom)] : [Lit(grass, left, top), Lit(grass, right, top), Lit(grass, right, bottom), Lit(grass, left, bottom)];
+        Color[] tints = [tint(left, top), tint(right, top), tint(right, bottom), tint(left, bottom)];
         Vector2[] points = [origin, origin + new Vector2(part.Size.X, 0), origin + part.Size, origin + new Vector2(0, part.Size.Y)];
         DrawPrimitive(
             points,
@@ -1502,6 +1509,58 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
         {
             Tile(lying, cell, lying.StartsWith("decor_grass", StringComparison.Ordinal) || lying.StartsWith("decor_clump", StringComparison.Ordinal) || lying.StartsWith("decor_weed", StringComparison.Ordinal) ? Lit(grass, x, y) : Colors.White);
         }
+    }
+
+    // Open water darkens away from the shore. Tiles at a shore stay untinted, so that they meet the painted banks without a seam.
+    private Color Deep(float x, float y)
+    {
+        int sum = 0;
+
+        foreach ((int dx, int dy) in (ReadOnlySpan<(int, int)>)[(-1, -1), (0, -1), (-1, 0), (0, 0)])
+        {
+            sum += fathoms[(Math.Clamp((int)y + dy, 0, map!.Height - 1) * map.Width) + Math.Clamp((int)x + dx, 0, map.Width - 1)];
+        }
+
+        float depth = Math.Clamp(((sum / 4f) - 1.5f) / 4, 0, 1) * (0.6f + (0.8f * Noise(9, x, y, 4.5f)));
+        return Colors.White.Lerp(new Color(0.66f, 0.74f, 0.86f), Math.Min(depth, 1));
+    }
+
+    // Spreads outward from dry ground through the water, a tile at a time, as far as the darkest water.
+    private int[] Sounded()
+    {
+        int[] depths = new int[map!.Width * map.Height];
+        Queue<Cell> wet = new();
+
+        for (int index = 0; index < depths.Length; index++)
+        {
+            Cell cell = map.CellAt(index);
+            bool water = Seen(cell) is Ground.Water or Ground.Bridge;
+            depths[index] = water ? 7 : 0;
+
+            if (!water)
+            {
+                wet.Enqueue(cell);
+            }
+        }
+
+        while (wet.TryDequeue(out Cell from))
+        {
+            int next = depths[(from.Y * map.Width) + from.X] + 1;
+
+            for (int y = from.Y - 1; y <= from.Y + 1; y++)
+            {
+                for (int x = from.X - 1; x <= from.X + 1; x++)
+                {
+                    if (map.Contains(new Cell(x, y)) && depths[(y * map.Width) + x] > next)
+                    {
+                        depths[(y * map.Width) + x] = next;
+                        wet.Enqueue(new Cell(x, y));
+                    }
+                }
+            }
+        }
+
+        return depths;
     }
 
     // A glint comes and goes on open water: a speck, a small cross, a speck again.

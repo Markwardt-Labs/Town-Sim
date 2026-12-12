@@ -342,7 +342,7 @@ internal static class MapStateExtensions
                 {
                     found.Add(new Furnishing { Cell = new Cell(at.X, at.Y + 1), Sprite = "decor_hearth" });
                 }
-                else if (piece is { Kind: ObjectKind.Scenery, Item: "tavern_table" })
+                else if (piece is { Kind: ObjectKind.Scenery, Item: "tavern_table" or "game_table" })
                 {
                     for (int dy = 0; dy < 2; dy++)
                     {

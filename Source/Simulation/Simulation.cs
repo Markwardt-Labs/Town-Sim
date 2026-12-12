@@ -54,7 +54,7 @@ internal interface ISimulation
     internal sealed class Factory(ICatalog catalog, IMapGenerator generator, IMovement movement, IActions actions, ICombat combat, IFishing fishing,
         ISettlement settlement, ISocial social, IEconomy economy, IVillagerLife villagers, IDayCycle days,
         IRanch ranch, IMuseum museum, IFestivals festivals, IWorldUpgrade upgrade, IBombs bombs, IAchievements achievements, IPets pets,
-        ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands, IOrders orders, IExpeditions expeditions, IWaystones waystones, INeighbors neighbors, ISunpetals sunpetals, ISky sky, ICompanions companions, IFarmStand stand, ISongs songs, IKeepsakes keepsakes, IDiving diving, IDash dash, IVolcano volcano, IDisplays displays, IAlchemy alchemy, IHutch hutch, IArena arena, ISupper supper, IBirds birds, IWeaving weaving, IBathhouse bathhouse, ISeating seating, IShoals shoals, IRecital recital, IRoasting roasting) : IFactory
+        ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands, IOrders orders, IExpeditions expeditions, IWaystones waystones, INeighbors neighbors, ISunpetals sunpetals, ISky sky, ICompanions companions, IFarmStand stand, ISongs songs, IKeepsakes keepsakes, IDiving diving, IDash dash, IVolcano volcano, IDisplays displays, IAlchemy alchemy, IHutch hutch, IArena arena, ISupper supper, IBirds birds, IWeaving weaving, IBathhouse bathhouse, ISeating seating, IShoals shoals, IRecital recital, IRoasting roasting, ITabletop tabletop) : IFactory
     {
         /// <inheritdoc />
         public GameState NewWorld(int seed)
@@ -113,6 +113,12 @@ internal interface ISimulation
             upgrade.Apply(state);
             SimContext context = new(state, catalog, new Random(HashCode.Combine(state.World.Seed, state.World.Day)));
 
+            // A host who quits is never taken out of the world first, so whoever was out with a farmer goes home here.
+            foreach (VillagerState villager in state.Villagers.Values)
+            {
+                companions.Recall(context, villager);
+            }
+
             foreach (PlayerState player in state.Players.Values)
             {
                 player.Connected = false;
@@ -130,6 +136,8 @@ internal interface ISimulation
                 }
             }
 
+            // Nobody is left at a game table by a saved game.
+            state.Matches.Clear();
             arena.Restore(context);
 
             if (state.Villagers.Values.All(villager => villager.Schedule.Count == 0))
@@ -137,7 +145,7 @@ internal interface ISimulation
                 villagers.Plan(context);
             }
 
-            return new Simulation(context, movement, actions, combat, fishing, settlement, social, economy, villagers, days, ranch, museum, festivals, bombs, achievements, pets, critters, archery, shrine, skills, errands, orders, expeditions, waystones, neighbors, sunpetals, sky, companions, stand, songs, keepsakes, dash, displays, alchemy, hutch, arena, supper, birds, weaving, bathhouse, seating, shoals, recital, roasting);
+            return new Simulation(context, movement, actions, combat, fishing, settlement, social, economy, villagers, days, ranch, museum, festivals, bombs, achievements, pets, critters, archery, shrine, skills, errands, orders, expeditions, waystones, neighbors, sunpetals, sky, companions, stand, songs, keepsakes, dash, displays, alchemy, hutch, arena, supper, birds, weaving, bathhouse, seating, shoals, recital, roasting, tabletop);
         }
     }
 }
@@ -146,7 +154,7 @@ internal interface ISimulation
 internal sealed class Simulation(ISimContext context, IMovement movement, IActions actions, ICombat combat, IFishing fishing,
     ISettlement settlement, ISocial social, IEconomy economy, IVillagerLife villagers, IDayCycle days,
     IRanch ranch, IMuseum museum, IFestivals festivals, IBombs bombs, IAchievements achievements, IPets pets,
-    ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands, IOrders orders, IExpeditions expeditions, IWaystones waystones, INeighbors neighbors, ISunpetals sunpetals, ISky sky, ICompanions companions, IFarmStand stand, ISongs songs, IKeepsakes keepsakes, IDash dash, IDisplays displays, IAlchemy alchemy, IHutch hutch, IArena arena, ISupper supper, IBirds birds, IWeaving weaving, IBathhouse bathhouse, ISeating seating, IShoals shoals, IRecital recital, IRoasting roasting) : ISimulation
+    ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands, IOrders orders, IExpeditions expeditions, IWaystones waystones, INeighbors neighbors, ISunpetals sunpetals, ISky sky, ICompanions companions, IFarmStand stand, ISongs songs, IKeepsakes keepsakes, IDash dash, IDisplays displays, IAlchemy alchemy, IHutch hutch, IArena arena, ISupper supper, IBirds birds, IWeaving weaving, IBathhouse bathhouse, ISeating seating, IShoals shoals, IRecital recital, IRoasting roasting, ITabletop tabletop) : ISimulation
 {
     private readonly Dictionary<string, (float X, float Y)> headings = [];
     private readonly HashSet<string> knocked = [];
@@ -257,6 +265,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             }
 
             arena.Withdraw(context, leaving);
+            tabletop.Leave(context, leaving);
 
             context.Toast(null, $"{leaving.Name} left.");
         }
@@ -460,6 +469,18 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             case CommandKind.Fulfill:
                 Fulfill(actor, command.Number);
                 break;
+            case CommandKind.Challenge:
+                tabletop.Challenge(context, actor, command.Text);
+                break;
+            case CommandKind.Drop:
+                tabletop.Drop(context, actor, command.Number);
+                break;
+            case CommandKind.Rematch:
+                tabletop.Again(context, actor);
+                break;
+            case CommandKind.LeaveTable:
+                tabletop.Leave(context, actor);
+                break;
             case CommandKind.TakeDown:
                 TakeDown(actor, command.Number);
                 break;
@@ -561,6 +582,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             arena.Update(context, seconds);
             supper.Update(context, seconds);
             recital.Update(seconds);
+            tabletop.Update(context, seconds);
         }
 
         achievements.Check(context);

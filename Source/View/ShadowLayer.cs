@@ -6,7 +6,7 @@ internal sealed partial class ShadowLayer(IArt art) : Node2D
     private readonly List<Patch> patches = [];
     private readonly StyleBoxTexture block = new();
     private readonly HashSet<string> poles = ["lamp_post", "lantern_post", "torch", "signpost", "scarecrow", "mailbox", "harbor_lamp", "star_lamp", "lightning_rod", "weathervane", "race_post", "champion_standard"];
-    private readonly HashSet<string> lumps = ["rock", "stump", "barrel", "chest", "crate", "furnace", "workbench", "bench", "keg", "cask", "well", "loom", "cheese_press", "mayo_maker", "preserves_jar", "seed_maker", "bee_house", "kiln", "fish_smoker", "oil_press", "mill", "cauldron", "cauldron_brewing", "compost_bin", "recycling_machine", "worm_bin", "hay_bale", "mushroom_log", "stone_lantern", "bird_bath", "fountain", "sundial", "gnome", "topiary", "farm_stand", "founder_statue", "slime_statue", "harvest_golem", "potters_wheel", "dye_vat", "garden_urn", "clay_pot", "ice_sculpture", "obsidian_obelisk", "snowman_1", "snowman_2", "snowman_3", "milk_churn", "feed_sack", "water_trough"];
+    private readonly HashSet<string> lumps = ["rock", "stump", "barrel", "chest", "crate", "furnace", "workbench", "bench", "keg", "cask", "well", "loom", "cheese_press", "mayo_maker", "preserves_jar", "seed_maker", "bee_house", "kiln", "fish_smoker", "oil_press", "mill", "cauldron", "cauldron_brewing", "compost_bin", "recycling_machine", "worm_bin", "hay_bale", "mushroom_log", "stone_lantern", "bird_bath", "fountain", "sundial", "gnome", "topiary", "farm_stand", "founder_statue", "slime_statue", "harvest_golem", "potters_wheel", "dye_vat", "garden_urn", "clay_pot", "ice_sculpture", "obsidian_obelisk", "snowman_1", "snowman_2", "snowman_3", "milk_churn", "feed_sack", "water_trough", "gem_nursery"];
     private Rect2 covered;
     private bool primed;
 
@@ -112,7 +112,7 @@ internal sealed partial class ShadowLayer(IArt art) : Node2D
             Vector2 picture = art.Region(sprite).Size;
             patches.Add(new Patch("shadow_pole", feet, new Vector2(picture.Y * 0.75f, 4 + (picture.X * 0.1f)).Round(), 0));
         }
-        else if (lumps.Contains(sprite) || sprite.StartsWith("ore_", StringComparison.Ordinal) || sprite.StartsWith("giant_", StringComparison.Ordinal))
+        else if (lumps.Contains(sprite) || sprite.StartsWith("gem_nursery_", StringComparison.Ordinal) || sprite.StartsWith("ore_", StringComparison.Ordinal) || sprite.StartsWith("giant_", StringComparison.Ordinal))
         {
             Vector2 picture = art.Region(sprite).Size;
             Vector2 size = new((picture.X * 0.8f) + (picture.Y * 0.25f), Math.Clamp((picture.X * 0.28f) + (picture.Y * 0.06f), 5, 14));

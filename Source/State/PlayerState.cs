@@ -124,6 +124,10 @@ internal sealed class PlayerState
     [JsonIgnore]
     public int Tugs { get; set; }
 
+    /// <summary>Gets or sets whether another farmer finished toasting beside them while their own treat was over the fire.</summary>
+    [JsonIgnore]
+    public bool ToastedInCompany { get; set; }
+
     /// <summary>Gets or sets the seconds they cannot be hurt again.</summary>
     public float Invulnerable { get; set; }
 

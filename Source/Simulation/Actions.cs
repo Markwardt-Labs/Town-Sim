@@ -44,7 +44,7 @@ internal interface IActions
 /// <inheritdoc />
 internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing fishing, ISettlement settlement, ISocial social,
     ISkills skills, IRanch ranch, IMachines machines, IOrchard orchard, IFestivals festivals, IQuarry quarry, IBombs bombs,
-    IGiantCrops giants, IPets pets, ICritters critters, IArchery archery, IFamily family, IPages pages, IHoards hoards, IBottles bottles, IKeepsakes keepsakes, IDash dash, IVolcano volcano, IDisplays displays, IAlchemy alchemy, IHutch hutch, ILibrary library, IArena arena, IPastimes pastimes, IBirds birds, ISupper supper, IWeaving weaving, ILighthouse lighthouse, ILanternNight night, IBathhouse bathhouse, ISeating seating, IShoals shoals, IErrands errands, IEating eating, IPicnics picnics, IRecital recital, IRoasting roasting) : IActions
+    IGiantCrops giants, IPets pets, ICritters critters, IArchery archery, IFamily family, IPages pages, IHoards hoards, IBottles bottles, IKeepsakes keepsakes, IDash dash, IVolcano volcano, IDisplays displays, IAlchemy alchemy, IHutch hutch, ILibrary library, IArena arena, IPastimes pastimes, IBirds birds, ISupper supper, IWeaving weaving, ILighthouse lighthouse, ILanternNight night, IBathhouse bathhouse, ISeating seating, IShoals shoals, IErrands errands, IEating eating, IPicnics picnics, IRecital recital, IRoasting roasting, ITabletop tabletop) : IActions
 {
     private readonly int tugsToUproot = 3;
 
@@ -391,6 +391,9 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                     seating.Sit(context, player, map, target);
                 }
 
+                break;
+            case ObjectKind.Scenery or ObjectKind.Placed when found.Item == "game_table":
+                tabletop.Sit(context, player, map, target);
                 break;
             case ObjectKind.Scenery when found.Item == "hay_rack":
                 ranch.Store(context, player, map.Id);
@@ -1597,6 +1600,12 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         if (found is { Item: "fish_pond", Making: { } roe })
         {
             context.Drop(roe["roe_".Length..], 1, map.Id, target.X + 0.5f, target.Y + 0.7f);
+        }
+
+        // So does the gem in a nursery.
+        if (found is { Item: "gem_nursery", Making: { } gem })
+        {
+            context.Drop(gem, 1, map.Id, target.X + 0.5f, target.Y + 0.7f);
         }
 
         // What was in a feeder comes back out with it.

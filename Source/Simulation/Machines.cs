@@ -37,7 +37,7 @@ internal sealed class Machines(ILibrary library) : IMachines
 
     /// <inheritdoc />
     public bool IsBusy(ISimContext context, MapObject machine)
-        => machine.Making is not null && machine.Item != "fish_pond" && context.Catalog.Machines.Any(recipe => recipe.Machine == machine.Item && recipe.Input is not null);
+        => machine.Making is not null && !Keeps(machine.Item) && context.Catalog.Machines.Any(recipe => recipe.Machine == machine.Item && recipe.Input is not null);
 
     /// <inheritdoc />
     public void Tend(ISimContext context, PlayerState player, MapState map, Cell target, MapObject machine)
@@ -48,7 +48,8 @@ internal sealed class Machines(ILibrary library) : IMachines
         {
             if (machine.Age > 0)
             {
-                context.Toast(player.Id, $"The {name} needs {machine.Age} more {(machine.Age == 1 ? "day" : "days")}.");
+                string next = machine.Item == "gem_nursery" ? $" for the next {context.Catalog.Items[making].Name.ToLowerInvariant()}" : "";
+                context.Toast(player.Id, $"The {name} needs {machine.Age} more {(machine.Age == 1 ? "day" : "days")}{next}.");
                 return;
             }
 
@@ -83,8 +84,8 @@ internal sealed class Machines(ILibrary library) : IMachines
             library.Seek(context, player, "manual");
             context.Sound("pick", map.Id, target.X, target.Y);
 
-            // A fish stays in its pond and goes on spawning.
-            if (machine.Item == "fish_pond")
+            // A fish stays in its pond and goes on spawning, as a gem stays in its nursery and goes on growing.
+            if (Keeps(machine.Item))
             {
                 Load(machine, context.Catalog.Machines.First(known => known.Machine == machine.Item && known.Output == making));
             }
@@ -202,7 +203,7 @@ internal sealed class Machines(ILibrary library) : IMachines
     private bool Flowery(MapState map, Cell at)
         => (from y in Enumerable.Range(at.Y - 2, 5) from x in Enumerable.Range(at.X - 2, 5) select new Cell(x, y))
             .Any(cell => map.ObjectAt(cell)?.Item is "flower_bed" or "flower_pot"
-                || map.SoilAt(cell)?.Crop is "poppy" or "aster" or "pansy" or "flame_tulip" or "dusk_sunflower" or "star_poppy" or "moon_aster") || Bloom(map, at) is not null;
+                || map.SoilAt(cell)?.Crop is "poppy" or "aster" or "pansy" or "saffron" or "flame_tulip" or "dusk_sunflower" or "star_poppy" or "moon_aster") || Bloom(map, at) is not null;
 
     private string? Bloom(MapState map, Cell at)
         => (from y in Enumerable.Range(at.Y - 2, 5) from x in Enumerable.Range(at.X - 2, 5) select map.SoilAt(new Cell(x, y))?.Crop)
@@ -237,6 +238,7 @@ internal sealed class Machines(ILibrary library) : IMachines
         => machine switch
         {
             "seed_maker" => "a crop",
+            "gem_nursery" => "a gem",
             "mill" => "a grain",
             "fish_smoker" or "fish_pond" => "a fish",
             "cask" => "a wine, ale or cheese",
@@ -245,6 +247,10 @@ internal sealed class Machines(ILibrary library) : IMachines
             "dye_vat" => "a flower, crop or wild plant",
             _ => "a fruit, vegetable or other ingredient",
         };
+
+    // What is put into these stays for good, and comes back out when they are taken up.
+    private bool Keeps(string machine)
+        => machine is "fish_pond" or "gem_nursery";
 
     private void Load(MapObject machine, MachineRecipe recipe)
     {

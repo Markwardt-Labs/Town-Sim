@@ -155,4 +155,16 @@ internal enum CommandKind
 
     /// <summary>Take the request or bounty whose identifier is the number off the board, unfulfilled.</summary>
     TakeDown,
+
+    /// <summary>Take on the villager named in the text, or the house, at a table game.</summary>
+    Challenge,
+
+    /// <summary>Drop a piece down the numbered column of a table game.</summary>
+    Drop,
+
+    /// <summary>Play another round of a table game.</summary>
+    Rematch,
+
+    /// <summary>Get up from a table game.</summary>
+    LeaveTable,
 }

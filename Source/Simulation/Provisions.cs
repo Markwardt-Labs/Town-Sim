@@ -95,7 +95,7 @@ internal sealed class Provisions : IProvisions
     };
 
     // Machines that only turn up a little of what is ordinarily gathered, so they say nothing about how it is come by.
-    private readonly string[] sidelines = ["crab_pot", "recycling_machine", "mushroom_log", "bird_house"];
+    private readonly string[] sidelines = ["crab_pot", "recycling_machine", "mushroom_log", "bird_house", "gem_nursery"];
 
     // What has to be dug out of the mine, or bought or panned by someone the mine's arrival brings.
     private readonly string[] mined = ["copper_ore", "iron_ore", "gold_ore", "coal", "amethyst", "topaz", "emerald", "ruby", "diamond"];

@@ -415,8 +415,9 @@ internal sealed class Festivals(ISocial social, ICombat combat, IAnglersCup cup,
         }
 
         int shared = Math.Clamp(world.Pot / 10, 20, 100);
+        List<PlayerState> table = [.. context.State.Players.Values.Where(player => player.Connected || world.Derby.ContainsKey(player.Id))];
 
-        foreach (PlayerState player in context.Active)
+        foreach (PlayerState player in table)
         {
             int own = Math.Clamp(world.Derby.GetValueOrDefault(player.Id) / 5, 0, 80);
 

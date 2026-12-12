@@ -94,6 +94,38 @@ internal sealed class RoastingTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
+    public void BothWhoToastSideBySideLearnTwiceAsMuch()
+    {
+        TestGame game = Set();
+        game.Hold(game.Player, "potato");
+        game.Send(game.Player, CommandKind.Interact, fire);
+        game.Run(4);
+        int alone = game.Player.Practice[SkillKind.Cooking];
+        game.Player.Practice.Clear();
+
+        game.Simulation.Join("Bo");
+        PlayerState bo = game.State.Players["bo"];
+        game.Stand(bo, new Cell(fire.X + 1, fire.Y + 1));
+        game.Hold(game.Player, "potato");
+        game.Hold(bo, "potato");
+
+        game.Send(game.Player, CommandKind.Interact, fire);
+        game.Run(1);
+        game.Send(bo, CommandKind.Interact, fire);
+        game.Run(4);
+
+        game.Player.Practice[SkillKind.Cooking].ShouldBe(alone * 2);
+        bo.Practice[SkillKind.Cooking].ShouldBe(alone * 2);
+
+        // What was shared does not carry on to the next treat.
+        game.Player.Practice.Clear();
+        game.Hold(game.Player, "potato");
+        game.Send(game.Player, CommandKind.Interact, fire);
+        game.Run(4);
+        game.Player.Practice[SkillKind.Cooking].ShouldBe(alone);
+    }
+
+    [Test]
     public void EveryTreatCanBeEatenAndHasItsPictures()
     {
         Catalog catalog = new();

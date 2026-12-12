@@ -30,6 +30,18 @@ internal sealed class WorldUpgrade(ICatalog catalog, IMapGenerator generator) : 
             state.Maps["tavern_room"] = generator.TavernRoom(farm.Places["tavern"]);
         }
 
+        // A game table was set by the dining room's far wall.
+        MapState dining = state.Maps["tavern_room"];
+        foreach ((int column, string piece) in (ReadOnlySpan<(int, string)>)[(16, "tavern_chair"), (17, "game_table"), (18, "tavern_chair")])
+        {
+            Cell spot = new(column, 7);
+
+            if (dining.ObjectAt(spot) is null)
+            {
+                dining.Objects[dining.Index(spot)] = new MapObject { Kind = ObjectKind.Scenery, Item = piece, Health = 1 };
+            }
+        }
+
         // The star shard joined the collection with Ione: a save from before them that holds all the rest has had its reward.
         if (!state.Villagers.ContainsKey("ione") && catalog.Collectibles.All(item => item is "star_shard" or "pearl" or "doubloon" || state.World.Collection.Contains(item)))
         {

@@ -66,6 +66,10 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         // The hotbar's selected slot is drawn past its bounds with a ZIndex; the menu goes over it.
         ZIndex = 2;
 
+        // The world is dimmed behind a page, which sets it apart and quiets what peeks out beside it.
+        ColorRect dim = new() { Color = new Color(0.08f, 0.04f, 0.02f, 0.35f), MouseFilter = MouseFilterEnum.Ignore };
+        dim.SetAnchorsPreset(LayoutPreset.FullRect);
+        AddChild(dim);
         panel = ui.Panel();
         AddChild(panel);
         panel.AnchorLeft = panel.AnchorRight = panel.AnchorTop = panel.AnchorBottom = 0.5f;
@@ -525,7 +529,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     {
         PanelContainer frame = services.Ui.Inset();
         frame.SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
-        frame.AddChild(new MapView(state, self, services) { CustomMinimumSize = new Vector2(290, 160) });
+        frame.AddChild(new MapView(state, self, services) { CustomMinimumSize = new Vector2(290, 182) });
         page.AddChild(frame);
     }
 
@@ -979,7 +983,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
         if (self.Songs.Count > 0)
         {
-            page.AddChild(services.Ui.Button("Play a song (N)", () => Open(MenuPage.Songs)));
+            page.AddChild(services.Ui.Button(Pad ? "Play a song" : "Play a song (N)", () => Open(MenuPage.Songs)));
         }
 
         Skills(page, self);
@@ -1731,7 +1735,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             PanelContainer cell = services.Ui.Day(day == world.Day);
             cell.CustomMinimumSize = new Vector2(38, 17);
             cell.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-            cell.TooltipText = events.Count > 0 ? string.Join('\n', events.Select(happening => happening.Text)) : "";
+            cell.TooltipText = string.Join('\n', events.Select(happening => char.ToUpperInvariant(happening.Text[0]) + happening.Text[1..]));
             HBoxContainer inside = services.Ui.Row(2);
             cell.AddChild(inside);
             Label label = services.Ui.Text(number.ToString(), 7, day < world.Day ? new Color(0.55f, 0.4f, 0.28f) : null);
@@ -2140,6 +2144,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             row.AddChild(held);
             Button load = services.Ui.Button("Send", () => send(new PlayerCommand { Kind = CommandKind.Expedition, Text = route.Id }));
             load.Disabled = lacking;
+            load.SizeFlagsVertical = SizeFlags.ShrinkCenter;
             row.AddChild(load);
         }
     }

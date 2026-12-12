@@ -1240,6 +1240,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             ObjectKind.Placed when found.Item.IsFlooring => null,
             ObjectKind.Placed when found.Item == "cauldron" && found.Making is not null => "cauldron_brewing",
             ObjectKind.Placed when found.Item == "aquarium" => "aquarium_tank",
+            ObjectKind.Placed when found is { Item: "gem_nursery", Making: { } gem } => found.Age <= 0 ? $"gem_nursery_ready_{gem}" : $"gem_nursery_{gem}",
             _ => found.Item,
         };
 
@@ -1497,7 +1498,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             bool joining = !seated && !villager.Moving && !Talking(state, villager.Id) && Dancing(state, villager.X, villager.Y);
             (Direction turned, float hop) = joining ? Step(villager.Id.Length) : (villager.Facing, 0);
             actor.Pose(new Vector2(villager.X * 16, (villager.Y * 16) + 2), turned, near && !seated && villager.Bubble.Length == 0 ? resident.Info.Name : "", villager.Bubble, delta);
-            bool greeting = Greeting(villager.Id, MathF.Abs(villager.X - self.X) < 2.5f && MathF.Abs(villager.Y - self.Y) < 2.5f && !villager.Moving && !seated && self.Conversation is null, delta);
+            bool greeting = Greeting(villager.Id, MathF.Abs(villager.X - self.X) < 2.5f && MathF.Abs(villager.Y - self.Y) < 2.5f && !villager.Moving && !seated && self.Conversation is null && !Talking(state, villager.Id), delta);
             ActorStatus status = new() { Moving = villager.Moving, Map = villager.Map, Gesture = greeting ? "wave" : null, Seated = seated, Dining = dining, Held = dining ? meal!.Dish : null, Fidgets = !seated };
             bool free = !villager.Moving && !greeting && !seated && villager.Following is null && villager.Bubble.Length == 0 && !Talking(state, villager.Id);
 
@@ -1572,6 +1573,14 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         foreach (PlayerState player in state.Players.Values)
         {
             if (player.Conversation?.Villager == villager)
+            {
+                return true;
+            }
+        }
+
+        foreach (MatchState match in state.Matches)
+        {
+            if (match.Neighbor == villager)
             {
                 return true;
             }
@@ -2477,6 +2486,17 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         {
             Cell cell = map.CellAt(index);
             Waiting("made:" + index, "item_" + machine.Making, new Vector2((cell.X * 16) + 8, (cell.Y * 16) - 12), index, seen);
+        }
+
+        // A nursery with a gem in it twinkles, faster once the copy is grown.
+        foreach ((int index, MapObject nursery) in map.Objects.Where(pair => pair.Value is { Item: "gem_nursery", Making: not null }))
+        {
+            Cell cell = map.CellAt(index);
+            Sprite2D twinkle = Extra("twinkle:" + index, "fx_twinkle_" + ((int)((clock * (nursery.Age <= 0 ? 9 : 4)) + index) % 12), seen);
+            twinkle.ZIndex = 0;
+            // Sorted from just in front of the nursery, and drawn up over its bell.
+            twinkle.Position = new Vector2((cell.X * 16) + 8, (cell.Y * 16) + 14);
+            twinkle.Offset = new Vector2(0, -15);
         }
 
         foreach (AnimalState animal in state.Animals.Where(animal => animal.Ready && animal.Map == shownMap))

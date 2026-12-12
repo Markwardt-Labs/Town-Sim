@@ -21,6 +21,9 @@ internal sealed record VillagerInfo
     /// <summary>Gets the hat they put on where snow lies, or null for none.</summary>
     public string? WinterHat { get; init; }
 
+    /// <summary>Gets how often they think a move through at the game table, as a percentage.</summary>
+    public int Cunning { get; init; } = 70;
+
     /// <summary>Gets the hat they put on under a summer sun, or null for none.</summary>
     public string? SummerHat { get; init; }
 

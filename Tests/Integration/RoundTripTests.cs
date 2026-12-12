@@ -49,6 +49,7 @@ internal sealed class RoundTripTests(Node testScene) : TestClass(testScene)
             Minutes = 400,
             Arena = state.Arena,
             Supper = state.Supper,
+            Matches = state.Matches,
             Players = [],
             Villagers = [],
             Enemies = state.Enemies,

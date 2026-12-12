@@ -257,6 +257,12 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
                 Deed($"Sewing circle: {circle.Given}/{circle.Count} {wanted.Name} dye", () => send(new PlayerCommand { Kind = CommandKind.Sew }));
             }
 
+            // Any neighbor will sit down to a game, one farmer at a time.
+            if (!state.Matches.Any(match => match.Neighbor == talk.Villager))
+            {
+                Deed("Play Acorns and Berries", () => send(new PlayerCommand { Kind = CommandKind.Challenge, Text = talk.Villager }));
+            }
+
             // The astronomer is the one to ask what is coming overhead.
             if (talk.Villager == "ione")
             {

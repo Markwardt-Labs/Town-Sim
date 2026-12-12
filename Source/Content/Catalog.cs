@@ -218,6 +218,9 @@ internal sealed class Catalog : ICatalog
             new() { Id = "poppy", Name = "Poppy", Days = 5, Seasons = [Season.Spring, Season.Summer], SeedPrice = 40, Price = 75 },
             new() { Id = "aster", Name = "Aster", Days = 6, Seasons = [Season.Summer, Season.Fall], SeedPrice = 50, Price = 95 },
             new() { Id = "pansy", Name = "Pansy", Days = 5, Seasons = [Season.Fall, Season.Winter], SeedPrice = 45, Price = 80 },
+            new() { Id = "snow_pea", Name = "Snow Pea", Days = 6, Regrow = 3, Seasons = [Season.Winter], SeedPrice = 80, Price = 55 },
+            new() { Id = "saffron", Name = "Saffron", Days = 8, Seasons = [Season.Fall, Season.Winter], SeedPrice = 80, Price = 200 },
+            new() { Id = "artichoke", Name = "Artichoke", Days = 8, Regrow = 4, Seasons = fall, SeedPrice = 90, Price = 85 },
             // Cross-bred flowers come up ripe where two others bloom side by side, and have no seed.
             new() { Id = "flame_tulip", Name = "Flame Tulip", Days = 5, Seasons = spring, SeedPrice = 0, Price = 220, Parents = ["tulip", "poppy"] },
             new() { Id = "dusk_sunflower", Name = "Dusk Sunflower", Days = 8, Seasons = summer, SeedPrice = 0, Price = 380, Parents = ["sunflower", "lavender"] },
@@ -302,6 +305,7 @@ internal sealed class Catalog : ICatalog
         Add("scarecrow", "Scarecrow", ItemKind.Placeable, 30);
         Add("furnace", "Furnace", ItemKind.Placeable, 20);
         Add("workbench", "Workbench", ItemKind.Placeable, 10);
+        Add("game_table", "Game Table", ItemKind.Placeable, 40);
         Add("torch", "Lamp Torch", ItemKind.Placeable, 3);
         Add("path_stone", "Stone Path", ItemKind.Placeable, 1);
         Add("bench", "Bench", ItemKind.Placeable, 20);
@@ -448,7 +452,7 @@ internal sealed class Catalog : ICatalog
             Preserve(fruit, "jam", "Jam", "preserves_jar", 200, 50, 2, 40);
         }
 
-        foreach (string vegetable in (string[])["parsnip", "potato", "cauliflower", "tomato", "corn", "pumpkin", "radish", "pepper", "eggplant", "frost_cabbage", "winterroot", "garlic", "carrot", "onion", "beet", "kale", "cucumber", "yam", "leek", "zucchini", "turnip"])
+        foreach (string vegetable in (string[])["parsnip", "potato", "cauliflower", "tomato", "corn", "pumpkin", "radish", "pepper", "eggplant", "frost_cabbage", "winterroot", "garlic", "carrot", "onion", "beet", "kale", "cucumber", "yam", "leek", "zucchini", "turnip", "snow_pea", "artichoke"])
         {
             Preserve(vegetable, "juice", "Juice", "keg", 225, 0, 2, 45);
             Preserve(vegetable, "pickles", "Pickles", "preserves_jar", 200, 50, 2, 30);
@@ -664,6 +668,9 @@ internal sealed class Catalog : ICatalog
         Add("mussel_soup", "Mussel Soup", ItemKind.Food, 200, 110, 50, BuffKind.Angler);
         Add("oyster_stew", "Oyster Stew", ItemKind.Food, 200, 120, 55, BuffKind.Miner);
         Add("maple_candy", "Maple Candy", ItemKind.Food, 160, 70, 25, BuffKind.Speed);
+        Add("snow_pea_stir_fry", "Snow Pea Stir-Fry", ItemKind.Food, 260, 110, 50, BuffKind.Speed);
+        Add("saffron_buns", "Saffron Buns", ItemKind.Food, 360, 130, 55, BuffKind.Miner);
+        Add("stuffed_artichoke", "Stuffed Artichoke", ItemKind.Food, 450, 150, 70, BuffKind.Might);
 
         Fish =
         [
@@ -858,6 +865,7 @@ internal sealed class Catalog : ICatalog
         Add("oil_press", "Oil Press", ItemKind.Placeable, 50);
         Add("worm_bin", "Worm Bin", ItemKind.Placeable, 30);
         Add("bird_house", "Bird House", ItemKind.Placeable, 30);
+        Add("gem_nursery", "Gem Nursery", ItemKind.Placeable, 80);
 
         // Neither takes anything: the worms breed bait every night, and the birds leave something behind in their own time.
         machines.AddRange(
@@ -889,6 +897,12 @@ internal sealed class Catalog : ICatalog
             new() { Machine = "recycling_machine", Input = "driftwood", Output = "wood", Count = 8, Weight = 3, Days = 1 },
             new() { Machine = "recycling_machine", Input = "driftwood", Output = "coal", Count = 2, Weight = 1, Days = 1 },
         ]);
+
+        // A gem nursery grows a copy of the gem set in it, over and over; the finer the stone, the longer it takes.
+        foreach ((string gem, int days) in (ReadOnlySpan<(string, int)>)[("topaz", 3), ("amethyst", 3), ("star_shard", 3), ("emerald", 4), ("ruby", 4), ("moonstone", 5), ("fire_opal", 5), ("diamond", 6)])
+        {
+            machines.Add(new MachineRecipe { Machine = "gem_nursery", Input = gem, Output = gem, Days = days });
+        }
 
         Add("sunflower_honey", "Sunflower Honey", ItemKind.Artisan, 125, 35, 12);
         Add("tulip_honey", "Tulip Honey", ItemKind.Artisan, 120, 35, 12);
@@ -1046,6 +1060,10 @@ internal sealed class Catalog : ICatalog
             new() { Output = "turnip_stew", Ingredients = Cost(("turnip", 2), ("potato", 1), ("milk", 1)), Teacher = "orrin" },
             new() { Output = "glazed_roots", Ingredients = Cost(("winterroot", 2), ("honey", 1)), Teacher = "juniper" },
             new() { Output = "cabbage_rolls", Ingredients = Cost(("frost_cabbage", 1), ("rice", 1), ("egg", 1)), Teacher = "juniper" },
+            new() { Output = "snow_pea_stir_fry", Ingredients = Cost(("snow_pea", 3), ("rice", 1)), Teacher = "marigold" },
+            new() { Output = "saffron_buns", Count = 2, Ingredients = Cost(("saffron", 1), ("flour", 2), ("egg", 1)), Teacher = "juniper" },
+            new() { Output = "stuffed_artichoke", Ingredients = Cost(("artichoke", 2), ("bread", 1), ("cheese", 1)), Teacher = "hazel" },
+            new() { Output = "gem_nursery", NeedsWorkbench = true, Ingredients = Cost(("stone", 40), ("copper_bar", 2), ("iron_bar", 2), ("gold_bar", 1)), Teacher = "cassius" },
             new() { Output = "fish_pond", NeedsWorkbench = true, Ingredients = Cost(("stone", 30), ("wood", 20)), Teacher = "finn" },
             new() { Output = "compost_bin", NeedsWorkbench = true, Ingredients = Cost(("wood", 20), ("stone", 5)), Teacher = "marigold" },
             new() { Output = "mushroom_log", NeedsWorkbench = true, Ingredients = Cost(("wood", 30), ("sap", 10)), Teacher = "elowen" },
@@ -1071,6 +1089,7 @@ internal sealed class Catalog : ICatalog
             new() { Output = "path_stone", Count = 4, Ingredients = Cost(("stone", 4)) },
             new() { Output = "torch", Count = 2, Ingredients = Cost(("wood", 2), ("sap", 2)) },
             new() { Output = "workbench", Ingredients = Cost(("wood", 25), ("stone", 5)) },
+            new() { Output = "game_table", NeedsWorkbench = true, Ingredients = Cost(("wood", 30), ("fiber", 6)) },
             new() { Output = "campfire", Ingredients = Cost(("wood", 10), ("stone", 8)) },
             new() { Output = "bread", Ingredients = Cost(("wheat", 2)) },
             new() { Output = "salad", Ingredients = Cost(("parsnip", 1), ("mint_herb", 1)) },
@@ -1390,7 +1409,7 @@ internal sealed class Catalog : ICatalog
         Dyes =
         [
             new() { Id = "red", Name = "Poppy Red", Color = "d8483c", Price = 40, Hint = "Red flowers, berries and fruit.", Sources = Cost(("poppy", 2), ("cranberry", 3), ("tomato", 3)) },
-            new() { Id = "yellow", Name = "Sunflower Yellow", Color = "f2d03c", Price = 40, Hint = "Golden blooms and wild spring flowers.", Sources = Cost(("sunflower", 2), ("daffodil", 3), ("corn", 3)) },
+            new() { Id = "yellow", Name = "Sunflower Yellow", Color = "f2d03c", Price = 40, Hint = "Golden blooms and wild spring flowers.", Sources = Cost(("sunflower", 2), ("daffodil", 3), ("corn", 3), ("saffron", 1)) },
             new() { Id = "blue", Name = "Cornflower Blue", Color = "4a88d8", Price = 40, Hint = "Blue blooms and dark berries.", Sources = Cost(("aster", 2), ("blueberry", 3), ("bog_myrtle", 3)) },
             new() { Id = "green", Name = "Fern Green", Color = "56ac48", Price = 40, Hint = "Leafy crops and herbs.", Sources = Cost(("kale", 2), ("mint_herb", 3), ("cucumber", 3)) },
             new() { Id = "purple", Name = "Heather Purple", Color = "9456c4", Price = 40, Hint = "Violet flowers, and crops that grow dark.", Sources = Cost(("pansy", 2), ("lavender", 2), ("eggplant", 2), ("grape", 3)) },
@@ -1552,6 +1571,7 @@ internal sealed class Catalog : ICatalog
             Goal("kites", "Fair Winds", "Fly a kite on 10 breezy days between you", "kites", 10, 1200),
             Goal("bands", "Full Band", "Sound three different instruments together 5 times between you", "bands", 5, 800),
             Goal("roasts", "Round the Fire", "Toast 25 treats over a fire between you", "roasts", 25, 600),
+            Goal("tabletop", "Four of a Kind", "Win 10 games of Acorns and Berries against neighbors between you", "table_wins", 10, 600),
             Goal("umbrellas", "Room for Two", "Hold your umbrella over a neighbor caught without one, 10 times between you", "shared_umbrellas", 10, 600),
             Goal("clouds", "Head in the Clouds", "Make out every shape in the clouds", "cloud_shapes", 10, 800),
             Goal("stars", "Star Chart", "Find every figure of stars, season by season", "constellations", 8, 1500),
@@ -2479,13 +2499,14 @@ internal sealed class Catalog : ICatalog
                 Id = "marigold", Name = "Marigold", Role = "Seed Merchant",
                 Look = new() { Gender = Gender.Feminine, Build = Build.Average, Skin = 2, Hair = 12, HairColor = 9, Eyes = 3, Beard = 0, Top = 8, TopColor = 7, Bottom = 3, BottomColor = 9, Shoes = 1, ShoeColor = 18, Accessory = 3 },
                 Umbrella = "e6b23a", WinterHat = "knit_cap", SummerHat = "sun_hat",
+                Cunning = 60,
                 Personality = "Bright, chatty, fiercely optimistic, talks to plants and expects an answer, competitive about vegetables.",
                 Backstory = "Youngest of nine from an orchard family, traveling with a cart of seeds to find soil of her own.",
                 Story = "I am the youngest of nine from an orchard family. I packed a cart full of seeds to find soil of my own.",
                 Offers = "Seeds, farming know-how, bouquets, sprinklers and scarecrows.",
                 ArrivalHint = "Harvest 4 crops to show the soil here is good.",
-                Loved = ["cauliflower", "strawberry", "pumpkin", "melon"], Liked = ["daffodil", "parsnip", "blueberry", "salad", "cherry", "ladybug", "jam_strawberry", "honey", "sunflower", "carrot", "tulip", "sunflower_honey", "tulip_honey", "pineapple", "lemonade", "cucumber", "poppy", "pansy", "flame_tulip", "dusk_sunflower", "oat_cookies"], Disliked = ["stone", "coal", "bone"],
-                Stock = [Sells("umbrella", 350), Sells("parsnip_seeds", 20), Sells("potato_seeds", 45), Sells("cauliflower_seeds", 80), Sells("strawberry_seeds", 100), Sells("tomato_seeds", 60), Sells("blueberry_seeds", 90), Sells("wheat_seeds", 15), Sells("corn_seeds", 100), Sells("pumpkin_seeds", 100), Sells("winterroot_seeds", 40), Sells("radish_seeds", 30), Sells("garlic_seeds", 40), Sells("carrot_seeds", 25), Sells("sunflower_seeds", 110), Sells("onion_seeds", 40), Sells("beet_seeds", 55), Sells("kale_seeds", 60), Sells("leek_seeds", 50), Sells("zucchini_seeds", 70), Sells("turnip_seeds", 30), Sells("melon_seeds", 90), Sells("pepper_seeds", 50), Sells("eggplant_seeds", 45), Sells("cranberry_seeds", 120), Sells("grape_seeds", 90), Sells("frost_cabbage_seeds", 70), Sells("fertilizer", 20), Sells("birdseed", 8), Sells("cherry_sapling", 800), Sells("peach_sapling", 1100), Sells("orange_sapling", 900, 2), Sells("apple_sapling", 900), Sells("apricot_sapling", 850), Sells("plum_sapling", 900), Sells("pomegranate_sapling", 1400, 2), Sells("lemon_sapling", 1000, 2), Sells("olive_sapling", 950, 2), Sells("tea_sapling", 900), Sells("bouquet", 200), Sells("net", 150), Sells("potted_fern", 90), Sells("coffee_seeds", 150), Sells("hops_seeds", 80), Sells("tulip_seeds", 30), Sells("rice_seeds", 35), Sells("lavender_seeds", 90), Sells("mulch", 15), Sells("bone_meal", 60), Sells("oats_seeds", 20), Sells("cucumber_seeds", 55), Sells("yam_seeds", 65), Sells("rye_seeds", 35), Sells("poppy_seeds", 40), Sells("aster_seeds", 50), Sells("pansy_seeds", 45)],
+                Loved = ["cauliflower", "strawberry", "pumpkin", "melon"], Liked = ["daffodil", "parsnip", "blueberry", "salad", "cherry", "ladybug", "jam_strawberry", "honey", "sunflower", "carrot", "tulip", "sunflower_honey", "tulip_honey", "pineapple", "lemonade", "cucumber", "poppy", "pansy", "flame_tulip", "dusk_sunflower", "oat_cookies", "snow_pea", "saffron"], Disliked = ["stone", "coal", "bone"],
+                Stock = [Sells("parsnip_seeds", 20), Sells("potato_seeds", 45), Sells("cauliflower_seeds", 80), Sells("strawberry_seeds", 100), Sells("tomato_seeds", 60), Sells("blueberry_seeds", 90), Sells("wheat_seeds", 15), Sells("corn_seeds", 100), Sells("pumpkin_seeds", 100), Sells("winterroot_seeds", 40), Sells("radish_seeds", 30), Sells("garlic_seeds", 40), Sells("carrot_seeds", 25), Sells("sunflower_seeds", 110), Sells("onion_seeds", 40), Sells("beet_seeds", 55), Sells("kale_seeds", 60), Sells("leek_seeds", 50), Sells("zucchini_seeds", 70), Sells("turnip_seeds", 30), Sells("melon_seeds", 90), Sells("pepper_seeds", 50), Sells("eggplant_seeds", 45), Sells("cranberry_seeds", 120), Sells("grape_seeds", 90), Sells("frost_cabbage_seeds", 70), Sells("fertilizer", 20), Sells("birdseed", 8), Sells("cherry_sapling", 800), Sells("peach_sapling", 1100), Sells("orange_sapling", 900, 2), Sells("apple_sapling", 900), Sells("apricot_sapling", 850), Sells("plum_sapling", 900), Sells("pomegranate_sapling", 1400, 2), Sells("lemon_sapling", 1000, 2), Sells("olive_sapling", 950, 2), Sells("tea_sapling", 900), Sells("bouquet", 200), Sells("net", 150), Sells("potted_fern", 90), Sells("coffee_seeds", 150), Sells("hops_seeds", 80), Sells("tulip_seeds", 30), Sells("rice_seeds", 35), Sells("lavender_seeds", 90), Sells("mulch", 15), Sells("bone_meal", 60), Sells("oats_seeds", 20), Sells("cucumber_seeds", 55), Sells("yam_seeds", 65), Sells("rye_seeds", 35), Sells("poppy_seeds", 40), Sells("aster_seeds", 50), Sells("pansy_seeds", 45), Sells("snow_pea_seeds", 80), Sells("saffron_seeds", 80), Sells("artichoke_seeds", 90), Sells("umbrella", 350)],
                 Room = new() { Wall = "wall_roses", Rug = "green" },
                 Furniture = ["seed_maker", "potted_fern", "garden_urn", "flower_pot", "compost_bin", "barrel"],
                 Lines = ["Did you water them today? They can tell, you know.", "I named your parsnips. I hope that is all right.", "Rain is just the sky doing my chores for me.", "One day this whole valley will smell like strawberries."],
@@ -2544,6 +2565,7 @@ internal sealed class Catalog : ICatalog
                 Id = "sable", Name = "Sable", Role = "Warden",
                 Look = new() { Gender = Gender.Feminine, Build = Build.Average, Skin = 3, Hair = 10, HairColor = 1, Eyes = 3, Beard = 0, Top = 3, TopColor = 21, Bottom = 0, BottomColor = 3, Shoes = 3, ShoeColor = 4, Accessory = 6 },
                 Umbrella = "6a5a8c",
+                Cunning = 85,
                 Personality = "Dry, watchful, fearless, loyal once trusted, terrible at small talk, soft spot for animals.",
                 Backstory = "A former caravan guard who lost a caravan and has not forgiven herself.",
                 Story = "I used to guard caravans. I lost one, and I have not forgiven myself. Keeping this place safe helps.",
@@ -2577,6 +2599,7 @@ internal sealed class Catalog : ICatalog
                 Id = "finn", Name = "Finn", Role = "Fisher",
                 Look = new() { Gender = Gender.Masculine, Build = Build.Average, Skin = 2, Hair = 4, HairColor = 4, Eyes = 4, Beard = 1, Top = 0, TopColor = 7, Bottom = 1, BottomColor = 12, Shoes = 2, ShoeColor = 19, Accessory = 0 },
                 SummerHat = "bamboo_hat",
+                Cunning = 55,
                 Personality = "Easygoing, daydreaming, tells enormous fish stories, kind, hates conflict, hums constantly.",
                 Backstory = "Chasing the Moonfin, the fish his grandmother swore she saw in the ruins' black pool.",
                 Story = "My grandmother swore she saw the Moonfin in the black pool at the ruins. I am going to see it too.",
@@ -2643,12 +2666,13 @@ internal sealed class Catalog : ICatalog
                 Id = "juniper", Name = "Juniper", Role = "Innkeeper",
                 Look = new() { Gender = Gender.Feminine, Build = Build.Broad, Skin = 2, Hair = 17, HairColor = 8, Eyes = 3, Beard = 0, Top = 7, TopColor = 10, Bottom = 2, BottomColor = 17, Shoes = 1, ShoeColor = 20, Accessory = 0 },
                 Umbrella = "d8584c", WinterHat = "knit_cap",
+                Cunning = 75,
                 Personality = "Boisterous, generous, nosy, remembers everyone's order and everyone's gossip, cries at festivals.",
                 Backstory = "Ran a roadside inn until the road moved. She has been looking for a crowd ever since.",
                 Story = "I ran a roadside inn until the road moved. I have been looking for a crowd ever since.",
                 Offers = "Hot meals, recipes and festivals.",
                 ArrivalHint = "Grow the settlement to a village: four neighbors and the well.",
-                Loved = ["pumpkin_pie", "legend_fish", "cauliflower"], Liked = ["blackberry", "tomato", "wild_mushroom", "eel", "wheat", "cheese", "wine_grape", "pizza", "garlic_bread", "cloudberry_jam", "rice_pudding", "truffle_pasta", "pineapple", "banana_bread", "pineapple_smoothie", "nest_noodles", "lemon", "olive_oil", "flour", "yam_pie", "poppy_cake", "cucumber_sandwich"], Disliked = ["slime_gel", "old_boot", "tin_can", "sap"],
+                Loved = ["pumpkin_pie", "legend_fish", "cauliflower"], Liked = ["blackberry", "tomato", "wild_mushroom", "eel", "wheat", "cheese", "wine_grape", "pizza", "garlic_bread", "cloudberry_jam", "rice_pudding", "truffle_pasta", "pineapple", "banana_bread", "pineapple_smoothie", "nest_noodles", "lemon", "olive_oil", "flour", "yam_pie", "poppy_cake", "cucumber_sandwich", "saffron", "artichoke", "saffron_buns"], Disliked = ["slime_gel", "old_boot", "tin_can", "sap"],
                 Stock = [Sells("bread", 50), Sells("mushroom_soup", 220), Sells("berry_tart", 260), Sells("lantern_pendant", 2500), Sells("easel", 400), Sells("piano", 1500), Sells("party_hat", 300), Sells("marshmallow", 30)],
                 Room = new() { Wall = "wall_plaster", Floor = "floor_terracotta" },
                 Furniture = ["cask", "keg", "rocking_chair", "preserves_jar", "barrel", "cask"],
@@ -2676,6 +2700,7 @@ internal sealed class Catalog : ICatalog
                 Id = "cassius", Name = "Cassius", Role = "Scholar",
                 Look = new() { Gender = Gender.Masculine, Build = Build.Slim, Skin = 1, Hair = 6, HairColor = 0, Eyes = 7, Beard = 0, Top = 4, TopColor = 13, Bottom = 7, BottomColor = 13, Shoes = 1, ShoeColor = 3, Accessory = 2 },
                 Umbrella = "3f5fa8",
+                Cunning = 95,
                 Personality = "Eloquent, absent-minded, vain about his handwriting, genuinely awed by small wonders, lonely.",
                 Backstory = "Expelled from an academy for insisting the valley's ruins are still awake.",
                 Story = "An academy expelled me for insisting these ruins are still awake. Nobody has proved me wrong yet.",
@@ -2714,7 +2739,7 @@ internal sealed class Catalog : ICatalog
                 Story = "I sold the family dairy to pay my brother's debts and kept only the milking stool. I mean to start again.",
                 Offers = "Coops, barns, farm animals, hay and farmhouse cooking.",
                 ArrivalHint = "With a seed merchant here, harvest 12 crops.",
-                Loved = ["cheesecake", "large_milk", "apple"], Liked = ["egg", "milk", "cheese", "omelet", "mayonnaise", "wheat", "kale", "carrot", "goat_cheese", "goat_milk", "banana", "quail_egg", "fleece", "oats", "cornbread", "zucchini", "zucchini_bread"], Disliked = ["bat_wing", "slime_gel", "bone"],
+                Loved = ["cheesecake", "large_milk", "apple"], Liked = ["egg", "milk", "cheese", "omelet", "mayonnaise", "wheat", "kale", "carrot", "goat_cheese", "goat_milk", "banana", "quail_egg", "fleece", "oats", "cornbread", "zucchini", "zucchini_bread", "artichoke", "stuffed_artichoke"], Disliked = ["bat_wing", "slime_gel", "bone"],
                 Stock = [Sells("hay", 10), Sells("milk", 600), Sells("egg", 200), Sells("hay_bale", 60)],
                 Room = new() { Rug = "ochre" },
                 Furniture = ["cheese_press", "hay_bale", "wooden_bucket", "mayo_maker", "rocking_chair", "hay_bale"],
@@ -2742,6 +2767,7 @@ internal sealed class Catalog : ICatalog
                 Id = "tamsin", Name = "Tamsin", Role = "Tinker",
                 Look = new() { Gender = Gender.Feminine, Build = Build.Slim, Skin = 2, Hair = 5, HairColor = 14, Eyes = 7, Beard = 0, Top = 5, TopColor = 7, Bottom = 5, BottomColor = 3, Shoes = 0, ShoeColor = 3, Accessory = 4 },
                 Umbrella = "e8883c",
+                Cunning = 85,
                 Personality = "Quick, curious, talks with both hands, forgets to eat, cheerful about explosions, fiercely protective of inventions.",
                 Backstory = "Thrown out of three guilds for improving things that were not broken. The valley has no guild.",
                 Story = "Three guilds threw me out for improving things that were not broken. This valley has no guild. It is wonderful.",
@@ -2775,6 +2801,7 @@ internal sealed class Catalog : ICatalog
                 Id = "wren", Name = "Wren", Role = "Kennel Keeper",
                 Look = new() { Gender = Gender.Feminine, Build = Build.Average, Skin = 3, Hair = 13, HairColor = 2, Eyes = 3, Beard = 0, Top = 10, TopColor = 21, Bottom = 0, BottomColor = 20, Shoes = 0, ShoeColor = 20, Accessory = 0 },
                 WinterHat = "knit_cap",
+                Cunning = 60,
                 Personality = "Calm, frank, better with animals than people, keeps treats in every pocket, laughs suddenly and loudly.",
                 Backstory = "Trained messenger dogs for the post until the post stopped using them, and brought the last litter along.",
                 Story = "I trained messenger dogs for the post, until the post stopped using them. I brought the last litter with me.",
@@ -2845,7 +2872,7 @@ internal sealed class Catalog : ICatalog
                 Story = "I led caravans across the dunes for twenty years, until the sand buried the road. Now I have halted here. For how long, I could not say.",
                 Offers = "Desert coffee, roses, coconuts and cloth, and caravans sent out to trade far places.",
                 ArrivalHint = "Dig out the buried caravan road to the desert.",
-                Loved = ["desert_rose", "sunfruit", "coffee_cup", "black_pearl"], Liked = ["cactus_fruit", "cactus_salad", "coconut", "coffee", "cloth", "maple_syrup", "honey", "silver_ring", "ancient_coin", "old_compass", "sunfruit_tart", "banana", "pineapple_rice", "blue_morpho", "alpaca_cloth", "olive", "green_tea", "rice_cakes"], Disliked = ["old_boot", "tin_can", "slime_gel", "seaweed"],
+                Loved = ["desert_rose", "sunfruit", "coffee_cup", "black_pearl", "saffron"], Liked = ["cactus_fruit", "cactus_salad", "coconut", "coffee", "cloth", "maple_syrup", "honey", "silver_ring", "ancient_coin", "old_compass", "sunfruit_tart", "banana", "pineapple_rice", "blue_morpho", "alpaca_cloth", "olive", "green_tea", "rice_cakes"], Disliked = ["old_boot", "tin_can", "slime_gel", "seaweed"],
                 Stock = [Sells("coffee_cup", 320), Sells("coconut", 140), Sells("desert_rose", 280), Sells("cloth", 750)],
                 Room = new() { Wall = "wall_plaster", Floor = "floor_terracotta", Rug = "plum" },
                 Furniture = ["carved_screen", "chest", "brass_lamp", "clay_pot", "crate", "barrel"],
@@ -2873,6 +2900,7 @@ internal sealed class Catalog : ICatalog
                 Id = "ione", Name = "Ione", Role = "Astronomer",
                 Look = new() { Gender = Gender.Neutral, Build = Build.Slim, Skin = 1, Hair = 9, HairColor = 12, Eyes = 4, Beard = 0, Top = 11, TopColor = 13, Bottom = 0, BottomColor = 3, Shoes = 1, ShoeColor = 3, Accessory = 1 },
                 Umbrella = "5a4aa8",
+                Cunning = 92,
                 Personality = "Quiet, exact, wakes at noon, dryly funny, speaks of stars as neighbors with habits, forgets which day it is but never which phase the moon is in.",
                 Backstory = "Read the sky for a city court until its lamps drowned the stars. A letter from Cassius said the valley's nights are still dark, and that was enough.",
                 Story = "I read the sky for a city court until its lamps drowned the stars. Cassius wrote that your nights are still dark, and that was enough.",
@@ -2906,6 +2934,7 @@ internal sealed class Catalog : ICatalog
                 Id = "lark", Name = "Lark", Role = "Minstrel",
                 Look = new() { Gender = Gender.Neutral, Build = Build.Average, Skin = 8, Hair = 17, HairColor = 0, Eyes = 3, Beard = 0, Top = 2, TopColor = 15, Bottom = 5, BottomColor = 13, Shoes = 1, ShoeColor = 20, Accessory = 0 },
                 WinterHat = "knit_cap",
+                Cunning = 55,
                 Personality = "Bright and theatrical, quick to rhyme and quicker to apologize for it, remembers every tune and no names, goes quiet and plain when a song is really meant.",
                 Backstory = "Played inns and weddings down every road for nine years and never stayed past the last verse. Heard that this valley still sings at its festivals, and came to see whether a song can have a home.",
                 Story = "Nine years I played inns and weddings and never stayed past the last verse. I heard this valley still sings. Maybe a song can have a home.",
@@ -2939,6 +2968,7 @@ internal sealed class Catalog : ICatalog
                 Id = "odile", Name = "Odile", Role = "Alchemist",
                 Look = new() { Gender = Gender.Feminine, Build = Build.Slim, Skin = 2, Hair = 13, HairColor = 15, Eyes = 3, Beard = 0, Top = 6, TopColor = 9, Bottom = 0, BottomColor = 3, Shoes = 3, ShoeColor = 3, Accessory = 0 },
                 Umbrella = "7a3e8e",
+                Cunning = 90,
                 Personality = "Eager, exact and cheerfully reckless, eyebrows forever singed, counts everything in drops and heartbeats, calls no result a failure, only a result, and cannot abide waiting for a pot to boil.",
                 Backstory = "Studied at a great apothecary's until a third small fire ended it, then wrote to Elowen for years about the valley's odd growths. Came to find out what happens when they are boiled together.",
                 Story = "I studied at a great apothecary's until a third small fire ended that. Elowen's letters about your odd growths did the rest.",
@@ -3010,7 +3040,7 @@ internal sealed class Catalog : ICatalog
                 Story = "I kept a northern light for thirty years, until they made it run itself. Then I heard of your tower and its dead lamp.",
                 Offers = "Lamp oil, the keeping of the beacon on Gannet Head and the looking glass above it, sea boots and oilskin hats, and buoys, anchors and harbor lamps for a shore.",
                 ArrivalHint = "With a carpenter here, mend the washed-out sea stair on the coast: a keeper will hear that the old light can be reached.",
-                Loved = ["cod_stew", "moonstone", "lodestone"], Liked = ["cod", "wrasse", "blenny", "samphire_salad", "samphire", "limpet", "gannet_egg", "sea_salt", "coal", "coffee_cup", "pearl", "shell", "smoked_cod"], Disliked = ["slime_gel", "old_boot", "tin_can", "sap"],
+                Loved = ["cod_stew", "moonstone", "lodestone"], Liked = ["cod", "wrasse", "blenny", "samphire_salad", "samphire", "limpet", "gannet_egg", "sea_salt", "coal", "coffee_cup", "pearl", "shell", "smoked_cod", "snow_pea_stir_fry"], Disliked = ["slime_gel", "old_boot", "tin_can", "sap"],
                 Stock = [Sells("lamp_oil", 30), Sells("sea_salt", 40), Sells("buoy", 80), Sells("anchor", 140), Sells("harbor_lamp", 220), Sells("paper_lantern", 40)],
                 Room = new() { Wall = "wall_stripes", Floor = "floor_birch", Rug = "blue" },
                 Furniture = ["ships_wheel", "harbor_lamp", "anchor", "buoy", "rocking_chair", "barrel"],
@@ -3043,7 +3073,7 @@ internal sealed class Catalog : ICatalog
                 Story = "I kept a grand city bathhouse until every home had its own tub. Up in the hollow the water runs hot for free, so anyone can have an hour of quiet.",
                 Offers = "The keeping of the steaming hollow's pools and bathhouse, steam vent cookers for onsen eggs and buns, wooden tubs, bamboo screens and buckets, bamboo hats and yuzu tea.",
                 ArrivalHint = "With a stonemason here, clear the rockfall in the east of the highlands: a keeper will hear that the steaming hollow can be reached.",
-                Loved = ["onsen_egg", "yuzu", "steam_fern"], Liked = ["steamed_bun", "yuzu_tea", "onsen_cress", "mineral_salts", "sulfur", "steam_loach", "copper_koi", "green_tea", "tea_set", "honey", "egg", "mint_herb"], Disliked = ["slime_gel", "old_boot", "tin_can", "coal"],
+                Loved = ["onsen_egg", "yuzu", "steam_fern"], Liked = ["steamed_bun", "yuzu_tea", "onsen_cress", "mineral_salts", "sulfur", "steam_loach", "copper_koi", "green_tea", "tea_set", "honey", "egg", "mint_herb", "snow_pea", "snow_pea_stir_fry"], Disliked = ["slime_gel", "old_boot", "tin_can", "coal"],
                 Stock = [Sells("wooden_bucket", 20), Sells("bamboo_screen", 50), Sells("bath_tub", 200), Sells("steam_cooker", 420), Sells("mineral_salts", 50), Sells("onsen_egg", 120), Sells("steamed_bun", 150)],
                 Room = new() { Wall = "wall_plaster", Floor = "floor_check", Rug = "teal" },
                 Furniture = ["bamboo_screen", "bath_tub", "wooden_bucket", "potted_fern", "wooden_bucket", "bamboo_screen"],

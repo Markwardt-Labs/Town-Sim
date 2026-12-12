@@ -86,7 +86,7 @@ A cross-bred flower is an ordinary crop whose `CropInfo` names two parents inste
 
 A lightning rod is a machine that only a dawn can start: emptying it during a storm must not fill it again.
 
-Perks are kept per player and the shrine's boons per world. A fish pond is a machine that reloads itself with the same fish when its roe is taken, and gives the fish back when picked up.
+Perks are kept per player and the shrine's boons per world. A fish pond is a machine that reloads itself with the same fish when its roe is taken, and gives the fish back when picked up. A gem nursery works the same way, its recipes putting out the very gem put in, so whatever walks recipes back to what a thing costs must bound its depth.
 
 Errands are one per villager per player, recorded on the player, while the achievement counts them for the whole world. Hats are items with no price, so one given for a deed cannot be sold by mistake.
 

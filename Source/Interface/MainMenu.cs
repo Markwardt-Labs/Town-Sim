@@ -71,7 +71,12 @@ internal sealed partial class MainMenu(ScreenServices services, IReadOnlyList<st
 
         foreach (string save in saves)
         {
-            list.AddChild(ui.Button("Continue " + save, () => Hosting?.Invoke(save, Chosen())));
+            Button resume = ui.Button("Continue " + save, () => Hosting?.Invoke(save, Chosen()));
+            // A long name is cut short rather than widen the panel off the screen.
+            resume.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+            resume.ClipText = true;
+            resume.TooltipText = save;
+            list.AddChild(resume);
         }
 
         // Two and a half fit on the screen; older settlements are a scroll away.

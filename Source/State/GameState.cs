@@ -26,6 +26,9 @@ internal sealed class GameState
     /// <summary>Gets or sets the tavern's bill of fare and supper service.</summary>
     public SupperState Supper { get; set; } = new();
 
+    /// <summary>Gets or sets the table games under way.</summary>
+    public List<MatchState> Matches { get; set; } = [];
+
     /// <summary>Gets or sets every player character by identifier.</summary>
     public Dictionary<string, PlayerState> Players { get; set; } = [];
 
