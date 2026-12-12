@@ -301,6 +301,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         ground.Tick(state.TrapSeconds);
         DrawActors(state, playerId, delta);
         FadeCrowns(state, map, self, delta);
+        FadeBuildings(state, map, self, delta);
         DrawAnimals(state, self);
         DrawEnemies(state);
         DrawDrops(state);
@@ -346,9 +347,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     // A tall tree whose crown hides the player, another farmer, a villager or a building's door, which all stand behind it, turns half transparent so that they can still be seen.
     private void FadeCrowns(GameState state, MapState map, PlayerState self, float delta)
     {
-        List<(Vector2 Feet, float Alpha)> behind = [(new Vector2(self.X * 16, self.Y * 16), 0.3f)];
-        behind.AddRange(state.Players.Values.Where(other => other != self && other.Connected && other.Map == shownMap).Select(other => (new Vector2(other.X * 16, other.Y * 16), 0.4f)));
-        behind.AddRange(state.Villagers.Values.Where(villager => villager.Arrived && villager.Map == shownMap).Select(villager => (new Vector2(villager.X * 16, villager.Y * 16), 0.45f)));
+        List<(Vector2 Feet, float Alpha)> behind = Watched(state, self, 0.3f, 0.4f, 0.45f);
         behind.AddRange(map.Buildings.Select(building => (new Vector2((building.Door.X * 16) + 8, (building.Door.Y * 16) + 10), 0.5f)));
 
         foreach ((string _, Sprite2D node) in objects.Values)
@@ -376,12 +375,55 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                 }
             }
 
-            float now = Mathf.MoveToward(node.Modulate.A, wanted, delta * 5);
+            Fade(node, wanted, delta);
+        }
+    }
 
-            if (now != node.Modulate.A)
+    // A building whose roof or upper walls hide the player, another farmer or a villager, who stands north of its footprint, turns partly transparent. Feet just over the ridge are no cause.
+    private void FadeBuildings(GameState state, MapState map, PlayerState self, float delta)
+    {
+        List<(Vector2 Feet, float Alpha)> behind = Watched(state, self, 0.45f, 0.55f, 0.65f);
+
+        foreach (BuildingState building in map.Buildings)
+        {
+            if (!buildings.TryGetValue(building.Id, out Sprite2D? node) || !IsInstanceValid(node))
             {
-                node.Modulate = node.Modulate with { A = now };
+                continue;
             }
+
+            Vector2 size = art.Region(building.Sprite).Size;
+            float middle = (building.X + (building.Width / 2f)) * 16;
+            float top = ((building.Y + building.Height) * 16) - size.Y;
+            float wanted = 1;
+
+            foreach ((Vector2 feet, float alpha) in behind)
+            {
+                if (feet.Y > top + 10 && feet.Y < (building.Y * 16) + 4 && MathF.Abs(feet.X - middle) < (size.X / 2) + 4)
+                {
+                    wanted = MathF.Min(wanted, alpha);
+                }
+            }
+
+            Fade(node, wanted, delta);
+        }
+    }
+
+    // Where this farmer, the others and the villagers on this map stand, each with how faint a thing that hides them turns.
+    private List<(Vector2 Feet, float Alpha)> Watched(GameState state, PlayerState self, float own, float others, float villagers)
+        =>
+        [
+            (new Vector2(self.X * 16, self.Y * 16), own),
+            .. state.Players.Values.Where(other => other != self && other.Connected && other.Map == shownMap).Select(other => (new Vector2(other.X * 16, other.Y * 16), others)),
+            .. state.Villagers.Values.Where(villager => villager.Arrived && villager.Map == shownMap).Select(villager => (new Vector2(villager.X * 16, villager.Y * 16), villagers)),
+        ];
+
+    private void Fade(Sprite2D node, float wanted, float delta)
+    {
+        float now = Mathf.MoveToward(node.Modulate.A, wanted, delta * 5);
+
+        if (now != node.Modulate.A)
+        {
+            node.Modulate = node.Modulate with { A = now };
         }
     }
 

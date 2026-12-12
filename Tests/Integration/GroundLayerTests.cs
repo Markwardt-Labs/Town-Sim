@@ -77,6 +77,76 @@ internal sealed class GroundLayerTests(Node testScene) : TestClass(testScene)
         layer.Show(game.State.Maps["home"], Season.Winter, (1, 1)).ShouldBeFalse();
     }
 
+    /// <summary>Each quarter of a tile takes its shape from the two sides and the diagonal beside it.</summary>
+    [Test]
+    public void QuartersAreShapedByTheirNeighbours()
+    {
+        for (int quarter = 0; quarter < 4; quarter++)
+        {
+            int first = 1 << (quarter * 2);
+            int second = 1 << (((quarter * 2) + 6) % 8);
+            int between = 1 << (((quarter * 2) + 7) % 8);
+
+            layer.Piece(255, quarter).ShouldBeNull();
+            layer.Piece(first | second | between, quarter).ShouldBeNull();
+            layer.Piece(0, quarter).ShouldBe("outer");
+            layer.Piece(between, quarter).ShouldBe("outer");
+            layer.Piece(255 & ~first, quarter).ShouldBe("first");
+            layer.Piece(255 & ~second, quarter).ShouldBe("second");
+            layer.Piece(255 & ~between, quarter).ShouldBe("inner");
+            layer.Piece(255 & ~(first | second), quarter).ShouldBe("outer");
+        }
+    }
+
+    /// <summary>Neighbours are counted clockwise from north, and the ground past a rim is that of the neighbour beside it.</summary>
+    [Test]
+    public void TheGroundPastARimComesFromTheNeighbourBesideIt()
+    {
+        layer.Joined(field, beside => beside == new Cell(field.X, field.Y - 1)).ShouldBe(1);
+        layer.Joined(field, beside => beside == new Cell(field.X + 1, field.Y)).ShouldBe(4);
+        layer.Joined(field, beside => beside == new Cell(field.X - 1, field.Y - 1)).ShouldBe(128);
+        layer.Joined(field, _ => true).ShouldBe(255);
+
+        Cell north = new(field.X, field.Y - 1);
+        Cell west = new(field.X - 1, field.Y);
+        Cell corner = new(field.X - 1, field.Y - 1);
+        layer.Beneath(game.Farm, field, 0, "first").ShouldBe(north);
+        layer.Beneath(game.Farm, field, 0, "second").ShouldBe(west);
+        layer.Beneath(game.Farm, field, 0, "inner").ShouldBe(corner);
+        layer.Beneath(game.Farm, field, 1, "second").ShouldBe(north);
+
+        game.Farm.SetGround(north, Ground.Sand);
+        game.Farm.SetGround(west, Ground.Path);
+        game.Farm.SetGround(corner, Ground.Path);
+        layer.Beneath(game.Farm, field, 0, "outer").ShouldBe(corner);
+        game.Farm.SetGround(corner, Ground.Water);
+        layer.Beneath(game.Farm, field, 0, "outer").ShouldBe(north);
+        game.Farm.SetGround(west, Ground.Sand);
+        game.Farm.SetGround(corner, Ground.Path);
+        layer.Beneath(game.Farm, field, 0, "outer").ShouldBe(north);
+    }
+
+    /// <summary>Ponds, soil, ice, lava, the deep and cliffs draw with their rounded rims in every season.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task RoundedRimsDraw()
+    {
+        MapGenerator generator = game.Services.Generator;
+        game.Farm.SetGround(field, Ground.Water);
+        game.Farm.Soil[game.Farm.Index(new Cell(field.X + 2, field.Y))] = new SoilState { Watered = true };
+        game.Farm.Soil[game.Farm.Index(new Cell(field.X + 2, field.Y + 1))] = new SoilState();
+        List<MapState> maps = [game.Farm, generator.Frostpeak(3), generator.Headland(3), generator.Hollow(3), generator.Reef(3), generator.Volcano(3)];
+
+        foreach (Season season in (Season[])[Season.Spring, Season.Winter])
+        {
+            foreach (MapState map in maps)
+            {
+                layer.Show(map, season, (0, 0)).ShouldBeTrue();
+                await TestScene.Frames(2);
+            }
+        }
+    }
+
     /// <summary>A cave floor is mostly bare, and the rest is a crack, stone, puddle, bones, mushroom or crystal by the roll of its tile.</summary>
     [Test]
     public void CaveFloorsAreLitteredByTheRoll()

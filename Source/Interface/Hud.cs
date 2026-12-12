@@ -136,11 +136,10 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         goalSeconds -= (float)delta;
         banner.Visible = bannerSeconds > 0;
 
-        // The corner grows with a festival's name or a meal's hour and the goals with their words, and the banner
-        // keeps below both. A race's clock takes the line the newest messages would be on.
-        goalBoard.Visible = goalsWanted && !Covered && !goalsIndoors;
-        float under = Math.Max(corner.Position.Y + corner.Size.Y, goalBoard.Visible ? goalBoard.Position.Y + goalBoard.Size.Y : 0);
-        banner.OffsetTop = Math.Max(44, under + 2);
+        // The corner grows with a festival's name or a meal's hour, and the banner keeps below it; the goals step aside
+        // for the banner so that it is not pushed down over the player. A race's clock takes the newest messages' line.
+        goalBoard.Visible = goalsWanted && !Covered && !goalsIndoors && bannerSeconds <= 0;
+        banner.OffsetTop = Math.Max(44, corner.Position.Y + corner.Size.Y + 2);
         banner.OffsetBottom = banner.OffsetTop;
         messages.OffsetBottom = clock.Visible ? -59 : -46;
 
@@ -291,7 +290,7 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         }
 
         goalsIndoors = state.Maps[self.Map].IsIndoors;
-        goalBoard.Visible = goalsWanted && !Covered && !goalsIndoors;
+        goalBoard.Visible = goalsWanted && !Covered && !goalsIndoors && bannerSeconds <= 0;
     }
 
     // The board is as wide as its longest line, up to a limit that keeps it clear of the calendar, and wraps what is longer.

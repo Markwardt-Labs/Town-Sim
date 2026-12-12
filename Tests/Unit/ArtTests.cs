@@ -53,16 +53,42 @@ internal sealed class ArtTests(Node testScene) : TestClass(testScene)
     public void OrchardTreesHaveSeasonalLooks()
         => Have(["tree_fruit", "tree_fruit_spring", "tree_fruit_winter"]);
 
-    /// <summary>Every ground tile, shore and soil exists.</summary>
+    /// <summary>Every patch that is autotiled has all four shapes of all four quarters, and neighbouring quarters along a side leave the same ground showing where they meet, so no step shows.</summary>
+    [Test]
+    public void EveryPatchHasItsQuartersAndTheyJoinUp()
+    {
+        string[] patches = ["water0", "water1", "ice_water0", "ice_water1", "ice0", "ice1", "spring0", "spring1", "onsen0", "onsen1", "snow_onsen0", "snow_onsen1", "lava0", "lava1", "chasm",
+            "tilled", "tilled_wet", "crag", "crag_face", "cliff", "cliff_face", "bluff", "bluff_face"];
+        Have(patches.SelectMany(patch => ((string[])["first", "second", "outer", "inner"]).SelectMany(piece => Enumerable.Range(0, 4).Select(quarter => $"{patch}_{piece}{quarter}"))));
+
+        Image sheet = art.Sheet.GetImage();
+
+        // Stones may overlap a seam, so only the patches with a plain rim are compared.
+        foreach (string patch in patches.Where(name => !name.Contains("spring") && !name.Contains("onsen")))
+        {
+            Rect2 left = art.Region(patch + "_first0");
+            Rect2 right = art.Region(patch + "_second1");
+
+            for (int y = 0; y < 8; y++)
+            {
+                bool Ground(Rect2 region, int x) => sheet.GetPixel((int)region.Position.X + x, (int)region.Position.Y + y).A < 0.5f;
+
+                Ground(left, 7).ShouldBe(Ground(right, 0), patch);
+                Ground(left, 0).ShouldBe(Ground(right, 7), patch);
+            }
+        }
+    }
+
+    /// <summary>Every ground tile and soil exists.</summary>
     [Test]
     public void EveryGroundTileExists()
         => Have(["grass0", "grass1", "grass2", "grass3", "grass_flowers", "snow0", "snow1", "dirt", "path", "sand", "water0", "water1", "stone_floor", "wood_floor",
-            "rug", "wall", "cave_floor0", "cave_floor1", "cave_wall", "bridge", "shore_n", "shore_e", "shore_s", "shore_w", "tilled", "tilled_wet", "ladder_up", "ladder_down", "path_stone", "dune0", "dune1",
-            "snow_path", "ice0", "ice1", "spring0", "spring1", "icelip_n", "icelip_e", "icelip_s", "icelip_w", "springlip_n", "springlip_e", "springlip_s", "springlip_w",
-            "seabed0", "seabed1", "seabed_sand", "chasm", "chasmlip_n", "chasmlip_e", "chasmlip_s", "chasmlip_w", "vent0", "vent1", "bubbles0", "bubbles1", "anchor_line",
-            "ash0", "ash1", "crag", "crag_face", "lava0", "lava1", "lavalip_n", "lavalip_e", "lavalip_s", "lavalip_w", "basalt0", "basalt1", "arena_sand0", "arena_sand1", "arena_wall", "arena_face",
+            "rug", "wall", "cave_floor0", "cave_floor1", "cave_wall", "bridge", "tilled", "tilled_wet", "ladder_up", "ladder_down", "path_stone", "dune0", "dune1",
+            "snow_path", "ice0", "ice1", "spring0", "spring1",
+            "seabed0", "seabed1", "seabed_sand", "chasm", "vent0", "vent1", "bubbles0", "bubbles1", "anchor_line",
+            "ash0", "ash1", "crag", "crag_face", "lava0", "lava1", "basalt0", "basalt1", "arena_sand0", "arena_sand1", "arena_wall", "arena_face",
             "heath0", "heath1", "shingle0", "shingle1", "cliff", "cliff_face", "brine0", "brine1",
-            "tuff0", "tuff1", "tuff_wet0", "tuff_wet1", "tuff_snow0", "tuff_snow1", "onsen0", "onsen1", "onsenlip_n", "onsenlip_e", "onsenlip_s", "onsenlip_w", "onsenlipsnow_n", "onsenlipsnow_e", "onsenlipsnow_s", "onsenlipsnow_w", "bluff", "bluff_face", "soak_ripple", "bathhouse", "bamboo"]);
+            "tuff0", "tuff1", "tuff_wet0", "tuff_wet1", "tuff_snow0", "tuff_snow1", "onsen0", "onsen1", "bluff", "bluff_face", "soak_ripple", "bathhouse", "bamboo"]);
 
     /// <summary>The faces, shades, trim and scattered details the ground layer lays over the tiles exist.</summary>
     [Test]
@@ -107,6 +133,30 @@ internal sealed class ArtTests(Node testScene) : TestClass(testScene)
         => Have(services.Catalog.Villagers.Select(villager => "house_" + villager.Id).Append("house_player")
             .SelectMany(house => Enumerable.Range(0, 4).Select(tier => services.Generator.House("x", house, tier, default).Sprite))
             .Concat(["well", "tavern", "market_stall", "caravan", "dive_raft", "wreck", "hat_diving_helmet", "wild_angelfish", "wild_bluetang", "wild_seahorse", "wild_turtle"]));
+
+    /// <summary>Houses stand well above their footprints at every built tier, and their doors are painted under the tile the door is used from.</summary>
+    [Test]
+    public void HousesStandTallWithTheirDoorsUnderTheDoorTile()
+    {
+        Image sheet = art.Sheet.GetImage();
+        HashSet<uint> wood = [.. new[] { "5c3028", "8c4c34", "b07048", "3a2434" }.Select(hex => Color.FromHtml(hex).ToRgba32())];
+
+        foreach (string owner in services.Catalog.Villagers.Select(villager => villager.Id).Append("player"))
+        {
+            foreach (int tier in Enumerable.Range(1, 3))
+            {
+                BuildingState house = services.Generator.House("x", "house_" + owner, tier, new Cell(20, 20));
+                Rect2 region = art.Region(house.Sprite);
+                int eaves = ((int)region.Size.X - (house.Width * 16)) / 2;
+                int door = (int)region.Position.X + eaves + ((house.Door.X - house.X) * 16) + 8;
+                int row = (int)region.End.Y - 12;
+
+                eaves.ShouldBeInRange(0, 4, house.Sprite);
+                (region.Size.Y - (house.Height * 16)).ShouldBeGreaterThanOrEqualTo(40, house.Sprite);
+                Enumerable.Range(door - 6, 12).Count(x => wood.Contains(sheet.GetPixel(x, row).ToRgba32())).ShouldBeGreaterThanOrEqualTo(10, house.Sprite);
+            }
+        }
+    }
 
     /// <summary>Villagers have portraits, and the old walk sheets and outfit overlays are gone since characters are painted at run time.</summary>
     [Test]

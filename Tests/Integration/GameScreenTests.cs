@@ -469,6 +469,45 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         }
     }
 
+    /// <summary>A building turns partly transparent while the player or a villager stands behind its roof, and is solid again once they are in front.</summary>
+    [Test]
+    public void ABuildingFadesWhileSomeoneStandsBehindIt()
+    {
+        BuildingState home = game.Services.Generator.House("home", "house_player", 3, game.Services.Generator.DoorOf("player"));
+        game.Farm.Buildings.RemoveAll(building => building.Id == "home");
+        game.Farm.Buildings.Add(home);
+        session.MapRevision++;
+        Cell behind = new(home.Door.X, home.Y - 2);
+        Cell front = new(home.Door.X, home.Door.Y + 1);
+
+        float Settle(Cell stand)
+        {
+            game.Stand(player, stand);
+
+            for (int frame = 0; frame < 6; frame++)
+            {
+                Tick();
+            }
+
+            return screen.All<Sprite2D>().Single(sprite => sprite.Texture == screens.Art.Get(home.Sprite)).Modulate.A;
+        }
+
+        Settle(front).ShouldBe(1f);
+        float own = Settle(behind);
+        own.ShouldBeLessThan(0.6f);
+        Settle(front).ShouldBe(1f);
+
+        VillagerState villager = game.State.Villagers["rowan"];
+        villager.Arrived = true;
+        villager.Map = "settlement";
+        villager.X = behind.X + 0.5f;
+        villager.Y = behind.Y + 0.6f;
+
+        float other = Settle(front);
+        other.ShouldBeGreaterThan(own);
+        other.ShouldBeLessThan(1f);
+    }
+
     /// <summary>A position on a map that has not arrived yet is waited out.</summary>
     [Test]
     public void AMapNotYetReceivedIsWaitedFor()

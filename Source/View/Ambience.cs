@@ -128,7 +128,7 @@ internal sealed class Ambience(IArt art) : IAmbience
     {
         if (sprite == "tavern")
         {
-            return [new Vector2(21, 2), new Vector2(92, 6)];
+            return [new Vector2(23, 4), new Vector2(96, 8)];
         }
 
         string[] parts = sprite.Split('_');
@@ -138,9 +138,9 @@ internal sealed class Ambience(IArt art) : IAmbience
             return [];
         }
 
-        Vector2[] stacks = tier switch { 1 => [new Vector2(48.5f, 4)], 2 => [new Vector2(62, 4)], 3 => [new Vector2(18, 4), new Vector2(78, 4)], _ => [] };
+        Vector2[] stacks = tier switch { 1 => [new Vector2(58, 2)], 2 => [new Vector2(70.5f, 4)], 3 => [new Vector2(19.5f, 4), new Vector2(82.5f, 4)], _ => [] };
 
-        return tier > 0 && parts[1] == "bram" ? [.. stacks, tier switch { 1 => new Vector2(16.5f, 2), 2 => new Vector2(18.5f, 2), _ => new Vector2(66.5f, -2) }] : stacks;
+        return tier > 0 && parts[1] == "bram" ? [.. stacks, tier switch { 1 => new Vector2(16.5f, 4), 2 => new Vector2(20.5f, 4), _ => new Vector2(35.5f, 2) }] : stacks;
     }
 
     // A footstep is felt about every stride, and what it raises depends on the ground.
