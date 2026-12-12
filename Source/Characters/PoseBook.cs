@@ -38,6 +38,7 @@ internal sealed class PoseBook
             ["ride"] = Ride,
             ["wave"] = Wave,
             ["cheer"] = Cheer,
+            ["sit"] = Sit,
         };
 
     /// <summary>Gets the postures of an animation.</summary>
@@ -108,9 +109,9 @@ internal sealed class PoseBook
         [
             Swing(-1f, 0f, V(-0.5f, 4.5f), V(-0.3f, 1f), V(0.5f, 3.5f, 0.5f), true),
             Swing(0f, 0f, V(1.5f, 3.5f), V(0.6f, 1f), V(1.5f, 2.5f, 0.5f)),
-            Swing(1.5f, 0f, V(3.2f, 0.5f), V(1f, 0.1f), V(3f, -0.5f, 0.5f)),
-            Swing(2f, 1f, V(3.8f, -2f), V(1f, -1f), V(3.5f, -2.5f, 0.5f)) with { HeadU = -1f },
-            Swing(1f, 0f, V(2.5f, -1f), V(1f, 0.2f), V(2.5f, -1.5f, 0.5f)),
+            Swing(1.5f, 0f, V(3.2f, 0.5f), V(1f, -0.3f), V(3f, -0.5f, 0.5f)),
+            Swing(2f, 1f, V(3.8f, -2f), V(0.7f, -1f), V(3.5f, -2.5f, 0.5f)) with { HeadU = -1f },
+            Swing(1f, 0f, V(2.5f, -1f), V(0.6f, -1f), V(2.5f, -1.5f, 0.5f)),
         ];
 
     private Pose[] Axe()
@@ -119,8 +120,8 @@ internal sealed class PoseBook
             Swing(-1f, 0f, V(-1f, 4.5f), V(-1f, 0.8f), V(0f, 3f, 0.5f), true),
             Swing(-1.5f, 0f, V(-2f, 3.5f), V(-1f, 0.2f), V(-0.5f, 2.5f, 0.5f), true),
             Swing(1f, 0f, V(2f, 3f), V(0.9f, 0.7f), V(2.5f, 2f, 0.5f)),
-            Swing(2f, 1f, V(3.5f, -1f), V(1f, -0.8f), V(3.5f, -1.5f, 0.5f)) with { HeadU = -1f },
-            Swing(1f, 0f, V(2f, -0.5f), V(1f, 0f), V(2f, -1.5f, 0.5f)),
+            Swing(2f, 1f, V(3.5f, -1f), V(0.8f, -1f), V(3.5f, -1.5f, 0.5f)) with { HeadU = -1f },
+            Swing(1f, 0f, V(2f, -0.5f), V(0.7f, -1f), V(2f, -1.5f, 0.5f)),
         ];
 
     private Pose[] Pickaxe()
@@ -129,8 +130,8 @@ internal sealed class PoseBook
             Swing(0f, 0f, V(0f, 4.5f), V(0.3f, 1f), V(0.5f, 3.5f, 0.5f)),
             Swing(-1f, 0f, V(-1f, 5.2f), V(-0.8f, 1f), V(-0.5f, 4.2f, 0.5f), true),
             Swing(1f, 0f, V(2f, 3.5f), V(1f, 0.6f), V(2.5f, 2.5f, 0.5f)),
-            Swing(2f, 1f, V(3.5f, -1.5f), V(1f, -1f), V(3.5f, -2f, 0.5f)) with { HeadU = -1f },
-            Swing(1f, 0f, V(2.5f, 0f), V(1f, 0.5f), V(2.5f, -1f, 0.5f)),
+            Swing(2f, 1f, V(3.5f, -1.5f), V(0.8f, -1f), V(3.5f, -2f, 0.5f)) with { HeadU = -1f },
+            Swing(1f, 0f, V(2.5f, 0f), V(0.8f, -0.9f), V(2.5f, -1f, 0.5f)),
         ];
 
     private Pose[] Water()
@@ -177,8 +178,8 @@ internal sealed class PoseBook
             Swing(-0.5f, 1f, V(-0.5f, 3.5f), V(-0.3f, 1f), V(0.5f, 3f, 0.5f), true),
             Swing(-1.5f, 0f, V(-0.5f, 5f), V(-0.2f, 1f), V(0f, 4.5f, 0.5f), true),
             Swing(1.5f, 0f, V(3f, 2f), V(1f, 0.5f), V(3f, 1f, 0.5f)),
-            Swing(3f, 2f, V(4f, -2f), V(1f, -1f), V(4f, -2.5f, 0.5f), footR: V(1.5f, 0f), footL: V(-1.5f, 0f)) with { HeadU = -1f },
-            Swing(2.5f, 1f, V(4f, -2f), V(1f, -1f), V(4f, -2.5f, 0.5f), footR: V(1.5f, 0f), footL: V(-1.5f, 0f)),
+            Swing(3f, 2f, V(4f, -2f), V(0.8f, -1f), V(4f, -2.5f, 0.5f), footR: V(1.5f, 0f), footL: V(-1.5f, 0f)) with { HeadU = -1f },
+            Swing(2.5f, 1f, V(4f, -2f), V(0.7f, -1f), V(4f, -2.5f, 0.5f), footR: V(1.5f, 0f), footL: V(-1.5f, 0f)),
         ];
 
     private Pose[] Bow()
@@ -321,10 +322,9 @@ internal sealed class PoseBook
 
     private Pose[] Swim()
     {
-        Vec3[] reach = [V(3f, 1f, 0.5f), V(1f, 2.5f, 1.5f), V(-2f, -1f, 0.5f), V(0f, -0.5f, 1f)];
-        Vec3[] other = [V(-2f, -1f, 0.5f), V(0f, -0.5f, 1f), V(3f, 1f, 0.5f), V(1f, 2.5f, 1.5f)];
+        Vec3[] stroke = [V(5.5f, 3.5f, 2.5f), V(4f, 1f, 3.5f), V(1f, -2f, 3f), V(2f, 4.5f, 1.5f)];
 
-        return [.. Enumerable.Range(0, 4).Select(i => new Pose { Mode = BodyMode.Swimming, Crouch = 4f + (i % 2), HandR = reach[i], HandL = other[i], Lean = 1f, Mouth = i == 1 ? MouthState.Open : MouthState.Closed, Phase = i })];
+        return [.. Enumerable.Range(0, 4).Select(i => new Pose { Mode = BodyMode.Swimming, Crouch = 4f + (i % 2), HandR = stroke[i], HandL = stroke[(i + 2) % 4], ArmOver = i % 3 == 0, Lean = 1f, HeadU = i % 2 == 0 ? 0f : -0.5f, Mouth = i == 1 ? MouthState.Open : MouthState.Closed, Phase = i })];
     }
 
     private Pose[] Soak()
@@ -344,6 +344,19 @@ internal sealed class PoseBook
             HandL = V(2f, -2.5f, 0f),
             Sway = i < 2 ? 1f : -1f,
             Lean = 0.5f,
+        })];
+
+    private Pose[] Sit()
+        => [.. Enumerable.Range(0, 4).Select(i => new Pose
+        {
+            Crouch = 5f,
+            FootR = V(4.5f, 1.5f, 0.5f),
+            FootL = V(3.5f, 1f, -0.5f),
+            HandR = V(3f, -3.5f, 0.5f),
+            HandL = V(2.5f, -3.5f, 0.5f),
+            HeadU = i == 2 ? -0.5f : 0f,
+            Eyes = i == 3 ? EyeState.Closed : EyeState.Open,
+            Mouth = i == 2 ? MouthState.Smile : MouthState.Closed,
         })];
 
     private Pose[] Wave()

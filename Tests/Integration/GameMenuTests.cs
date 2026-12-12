@@ -391,7 +391,8 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         game.World.Requests.Add(bounty);
         menu.Open(MenuPage.Board);
         Refresh();
-        menu.Words().ShouldContain("Bounty on Slime (0/3) for 144g");
+        menu.Words().ShouldContain("Bounty on Slime (0/3)");
+        menu.Words().ShouldContain("144");
         menu.Buttons("Claim").Single().Disabled.ShouldBeTrue();
 
         bounty.Progress = 3;

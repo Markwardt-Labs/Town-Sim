@@ -15,8 +15,14 @@ internal interface ICharacterPainter
     /// <param name="appearance">Who to paint.</param>
     /// <param name="animation">The animation's name; an unknown or undrawn one is painted as idle.</param>
     /// <param name="dye">A hex colour that replaces the top's own, or null.</param>
+    /// <param name="tool">A tool or weapon held, whose prop is painted on the strip's tool sheet, or null.</param>
     /// <returns>The strip.</returns>
-    CharacterStrip Paint(Appearance appearance, string animation, string? dye = null);
+    CharacterStrip Paint(Appearance appearance, string animation, string? dye = null, string? tool = null);
+
+    /// <summary>Tells whether a held item is painted as a prop beside the figure rather than shown as its icon.</summary>
+    /// <param name="item">The item's identifier.</param>
+    /// <returns>True for a tool or weapon with a prop.</returns>
+    bool HasProp(string item);
 
     /// <summary>Tells how an item's icon is held in a hand.</summary>
     /// <param name="item">The item's identifier.</param>
@@ -35,6 +41,7 @@ internal sealed class CharacterPainter : ICharacterPainter
     private readonly LegPainter legs = new();
     private readonly DetailPainter details = new();
     private readonly GripTable grips = new();
+    private readonly ToolPainter toolPainter = new();
 
     /// <inheritdoc />
     public IReadOnlyList<AnimationInfo> Animations => table.All;
@@ -44,7 +51,7 @@ internal sealed class CharacterPainter : ICharacterPainter
         => table.Find(name);
 
     /// <inheritdoc />
-    public CharacterStrip Paint(Appearance appearance, string animation, string? dye = null)
+    public CharacterStrip Paint(Appearance appearance, string animation, string? dye = null, string? tool = null)
     {
         IReadOnlyList<Pose>? frames = poses.Frames(animation);
         AnimationInfo info = frames is null ? table.Find("idle")! : table.Find(animation)!;
@@ -54,29 +61,40 @@ internal sealed class CharacterPainter : ICharacterPainter
         Figure figure = new(dye, appearance, face, hair, tops, legs, new ArmPainter(tops), details);
         Pixmap sheet = new(info.Frames * 16, 128);
         FrameAnchors[] anchors = new FrameAnchors[4 * info.Frames];
+        Pixmap? held = toolPainter.Has(tool) ? new Pixmap(info.Frames * toolPainter.CellWidth, 4 * toolPainter.CellHeight) : null;
 
         for (int f = 0; f < info.Frames; f++)
         {
             Pose pose = frames[Math.Min(f, frames.Count - 1)];
-            FigureFrame front = figure.Draw(pose, Facing.Front);
-            FigureFrame side = figure.Draw(pose, Facing.Side);
-            FigureFrame back = figure.Draw(pose, Facing.Back);
+            FigureFrame front = figure.Draw(pose, Facing.Front, held is null ? null : tool);
+            FigureFrame side = figure.Draw(pose, Facing.Side, held is null ? null : tool);
+            FigureFrame back = figure.Draw(pose, Facing.Back, held is null ? null : tool);
             front.Image.CopyTo(sheet, f * 16, 0);
             side.Image.Mirrored().CopyTo(sheet, f * 16, 32);
             side.Image.CopyTo(sheet, f * 16, 64);
             back.Image.CopyTo(sheet, f * 16, 96);
+            int cw = toolPainter.CellWidth;
+            int ch = toolPainter.CellHeight;
+            front.Tool?.CopyTo(held!, f * cw, 0);
+            side.Tool?.Mirrored().CopyTo(held!, f * cw, ch);
+            side.Tool?.CopyTo(held!, f * cw, 2 * ch);
+            back.Tool?.CopyTo(held!, f * cw, 3 * ch);
             anchors[((int)Direction.Down * info.Frames) + f] = Anchor(front, pose, false);
             anchors[((int)Direction.Left * info.Frames) + f] = Anchor(side, pose, true);
             anchors[((int)Direction.Right * info.Frames) + f] = Anchor(side, pose, false);
             anchors[((int)Direction.Up * info.Frames) + f] = Anchor(back, pose, false, true);
         }
 
-        return new CharacterStrip { Info = info, Pixels = sheet.Pixels, Anchors = anchors };
+        return new CharacterStrip { Info = info, Pixels = sheet.Pixels, Tools = held?.Pixels, ToolWidth = toolPainter.CellWidth, ToolHeight = toolPainter.CellHeight, Anchors = anchors };
     }
 
     /// <inheritdoc />
     public ToolGrip Grip(string item)
         => grips.Get(item);
+
+    /// <inheritdoc />
+    public bool HasProp(string item)
+        => toolPainter.Has(item);
 
     private static FrameAnchors Anchor(FigureFrame frame, Pose pose, bool mirrored, bool fromBehind = false)
     {

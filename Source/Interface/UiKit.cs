@@ -71,6 +71,16 @@ internal interface IUiKit
     /// <returns>The box.</returns>
     PanelContainer Day(bool today);
 
+    /// <summary>Makes a cork board in a wooden frame, for notes to be pinned on.</summary>
+    /// <returns>The box.</returns>
+    PanelContainer Corkboard();
+
+    /// <summary>Makes a note of paper for a cork board, with a pin through its top.</summary>
+    /// <param name="pin">Which pin, so that neighboring notes use different colors.</param>
+    /// <param name="body">The column under the pin, for what is written on the note.</param>
+    /// <returns>The note.</returns>
+    PanelContainer Pinned(int pin, out VBoxContainer body);
+
     /// <summary>Makes a boxed parchment field, for the description of what is chosen.</summary>
     /// <returns>The box.</returns>
     PanelContainer Inset();
@@ -133,6 +143,7 @@ internal sealed class UiKit(IArt art) : IUiKit
 {
     private readonly Color ink = new(0.29f, 0.13f, 0.03f);
     private readonly Color cream = new(1, 0.95f, 0.84f);
+    private readonly string[] pins = ["ui_pin_red", "ui_pin_blue", "ui_pin_gold"];
     private Theme? theme;
 
     /// <inheritdoc />
@@ -252,6 +263,22 @@ internal sealed class UiKit(IArt art) : IUiKit
         => new() { Theme = Theme, ThemeTypeVariation = today ? "Today" : "Strip" };
 
     /// <inheritdoc />
+    public PanelContainer Corkboard()
+        => new() { Theme = Theme, ThemeTypeVariation = "Cork" };
+
+    /// <inheritdoc />
+    public PanelContainer Pinned(int pin, out VBoxContainer body)
+    {
+        PanelContainer paper = new() { Theme = Theme, ThemeTypeVariation = "Note", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, SizeFlagsVertical = Control.SizeFlags.ShrinkBegin };
+        body = Column(2);
+        paper.AddChild(body);
+        TextureRect head = Picture(art.Get(pins[Math.Abs(pin) % pins.Length]), new Vector2(9, 10));
+        head.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
+        body.AddChild(head);
+        return paper;
+    }
+
+    /// <inheritdoc />
     public PanelContainer Inset()
         => new() { Theme = Theme, ThemeTypeVariation = "Inset" };
 
@@ -361,6 +388,18 @@ internal sealed class UiKit(IArt art) : IUiKit
         built.SetStylebox("panel", "Strip", Frame("ui_row", 3, 3));
         built.SetTypeVariation("Today", "PanelContainer");
         built.SetStylebox("panel", "Today", Frame("ui_day_today", 3, 3));
+        built.SetTypeVariation("Cork", "PanelContainer");
+        StyleBoxTexture cork = Frame("ui_cork", 5, 5);
+        cork.AxisStretchHorizontal = StyleBoxTexture.AxisStretchMode.TileFit;
+        cork.AxisStretchVertical = StyleBoxTexture.AxisStretchMode.TileFit;
+        built.SetStylebox("panel", "Cork", cork);
+        built.SetTypeVariation("Note", "PanelContainer");
+        StyleBoxTexture note = Frame("ui_note", 4, 3);
+        note.ContentMarginRight = 4;
+        note.ContentMarginBottom = 4;
+        note.ContentMarginLeft = 4;
+        note.ContentMarginTop = 3;
+        built.SetStylebox("panel", "Note", note);
         built.SetTypeVariation("Inset", "PanelContainer");
         built.SetStylebox("panel", "Inset", Frame("ui_field", 3, 4));
 

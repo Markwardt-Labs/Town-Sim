@@ -1571,7 +1571,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         }
     }
 
-    private void Order(VBoxContainer page, GameState state, PlayerState self)
+    private void Order(GridContainer notes, GameState state, PlayerState self)
     {
         if (state.World.Order is not { } order || services.Catalog.Orders.FirstOrDefault(known => known.Id == order.Id) is not { } info)
         {
@@ -1579,16 +1579,30 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         }
 
         VillagerInfo asker = services.Catalog.Villager(info.Villager)!;
-        Note(page, $"Settlement order: {info.Title}", 8, services.Ui.Heading);
-        Note(page, $"{asker.Name}: \"{info.Text}\"");
-        HBoxContainer row = Entry(page, "item_" + info.Item, $"{services.Catalog.Items[info.Item].Name} {order.Given}/{info.Count} for {info.Reward}g and a prize.");
+        notes.AddChild(services.Ui.Pinned(0, out VBoxContainer body));
+        body.AddChild(Written($"Settlement order: {info.Title}", 8, services.Ui.Heading));
+        body.AddChild(Written($"{asker.Name}: \"{info.Text}\""));
+        HBoxContainer wanted = services.Ui.Row(4);
+        body.AddChild(wanted);
+        wanted.AddChild(services.Ui.Picture(services.Art.Get("item_" + info.Item), new Vector2(14, 14)));
+        Label progress = Written($"{services.Catalog.Items[info.Item].Name} {order.Given}/{info.Count} for {info.Reward}g and a prize.");
+        progress.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        wanted.AddChild(progress);
         Button bring = services.Ui.Button("Bring", () => send(new PlayerCommand { Kind = CommandKind.GiveOrder }));
         bring.Disabled = self.Inventory.CountOf(info.Item) == 0;
-        row.AddChild(bring);
-        Note(page, "Anyone may add to it, whenever suits. It stays pinned up until it is filled.");
+        body.AddChild(bring);
+        body.AddChild(Written("Anyone may add to it, whenever suits. It stays pinned up until it is filled.", 6));
     }
 
-    private void Cup(VBoxContainer page, GameState state, PlayerState self)
+    private Label Written(string text, int size = 7, Color? color = null)
+    {
+        Label label = services.Ui.Text(text, size, color);
+        label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        label.CustomMinimumSize = new Vector2(100, 0);
+        return label;
+    }
+
+    private void Cup(GridContainer notes, GameState state, PlayerState self)
     {
         WorldFacts world = state.World;
 
@@ -1599,14 +1613,15 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
         bool today = world.CupDay == world.Day;
         string when = !today ? world.Date(world.CupDay) : world.CupJudged ? "judged" : "judged when the day ends";
-        Note(page, $"Anglers' Cup, {when}", 8, services.Ui.Heading);
+        notes.AddChild(services.Ui.Pinned(1, out VBoxContainer body));
+        body.AddChild(Written($"Anglers' Cup, {when}", 8, services.Ui.Heading));
         IReadOnlyList<(string Id, bool Villager, int Points)> standings = state.CupStandings();
 
         for (int place = 0; place < standings.Count; place++)
         {
             (string id, bool villager, int points) = standings[place];
             string name = villager ? services.Catalog.Villager(id)!.Name : state.Players.GetValueOrDefault(id)?.Name ?? id;
-            Note(page, $"{place + 1}. {name}  {points}", 7, !villager && id == self.Id ? services.Ui.Good : null);
+            body.AddChild(Written($"{place + 1}. {name}  {points}", 7, !villager && id == self.Id ? services.Ui.Good : null));
         }
     }
 
@@ -1640,24 +1655,54 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
     private void Board(VBoxContainer page, GameState state, PlayerState self)
     {
-        Cup(page, state, self);
-        Order(page, state, self);
+        PanelContainer cork = services.Ui.Corkboard();
+        cork.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        page.AddChild(cork);
+        GridContainer notes = new() { Columns = 2 };
+        notes.AddThemeConstantOverride("h_separation", 6);
+        notes.AddThemeConstantOverride("v_separation", 6);
+        cork.AddChild(notes);
+        Cup(notes, state, self);
+        Order(notes, state, self);
 
         if (state.World.Requests.Count == 0)
         {
-            Note(page, state.World.Order is null ? "Nothing pinned up today." : "No other requests today.");
+            notes.AddChild(services.Ui.Pinned(2, out VBoxContainer empty));
+            empty.AddChild(Written(state.World.Order is null ? "Nothing pinned up today." : "No other requests today.", 8));
         }
 
         foreach (RequestState request in state.World.Requests)
         {
             VillagerInfo info = services.Catalog.Villager(request.Villager)!;
+            bool bounty = request.Enemy is not null;
             string wanted = request.Enemy is { } enemy
                 ? $"Bounty on {services.Catalog.Enemies[enemy].Name} ({request.Progress}/{request.Count})"
                 : $"{services.Catalog.Items[request.Item].Name} x{request.Count}";
-            HBoxContainer row = Entry(page, request.Enemy is null ? "item_" + request.Item : "item_sword", $"{info.Name}: \"{request.Text}\"\n{wanted} for {request.Reward}g.");
-            Button deliver = services.Ui.Button(request.Enemy is null ? "Deliver" : "Claim", () => send(new PlayerCommand { Kind = CommandKind.Fulfill, Number = request.Id }));
-            deliver.Disabled = request.Enemy is null ? self.Inventory.CountOf(request.Item) < request.Count : request.Progress < request.Count;
-            row.AddChild(deliver);
+            bool ready = bounty ? request.Progress >= request.Count : self.Inventory.CountOf(request.Item) >= request.Count;
+            notes.AddChild(services.Ui.Pinned(request.Id, out VBoxContainer body));
+            HBoxContainer who = services.Ui.Row(4);
+            body.AddChild(who);
+            who.AddChild(services.Ui.Picture(services.Art.Get("portrait_" + info.Id), new Vector2(22, 22)));
+            Label name = services.Ui.Text(info.Name, 8, services.Ui.Heading);
+            name.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+            who.AddChild(name);
+            body.AddChild(Written($"\"{request.Text}\""));
+            HBoxContainer need = services.Ui.Row(4);
+            body.AddChild(need);
+            need.AddChild(services.Ui.Picture(services.Art.Get(bounty ? "item_sword" : "item_" + request.Item), new Vector2(14, 14)));
+            Label what = Written(wanted, 7, ready ? services.Ui.Good : null);
+            what.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            what.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+            need.AddChild(what);
+            HBoxContainer pay = services.Ui.Row(4);
+            body.AddChild(pay);
+            HBoxContainer reward = services.Ui.Price(request.Reward);
+            reward.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+            pay.AddChild(reward);
+            Button deliver = services.Ui.Button(bounty ? "Claim" : "Deliver", () => send(new PlayerCommand { Kind = CommandKind.Fulfill, Number = request.Id }));
+            deliver.Disabled = !ready;
+            deliver.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            pay.AddChild(deliver);
         }
     }
 
@@ -1764,7 +1809,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
         foreach (string saying in (ReadOnlySpan<string>)["Home sweet home", "This way", "Keep off my crops!", "Seeds and tools", "Gone fishing", "Help yourself"])
         {
-            page.AddChild(services.Ui.Button(saying, () => Write(saying)));
+            page.AddChild(services.Ui.Choice(saying, () => Write(saying)));
         }
 
         page.AddChild(services.Ui.Button("Wipe it clean", () => Write("")));

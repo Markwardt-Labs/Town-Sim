@@ -20622,7 +20622,7 @@ static partial class Art
         Add("ui_row", Framed(8, "a8793c", [("fff0c8", "e0b068")], "fbe3b0"));
         Add("ui_row_hover", Framed(8, "c4672a", [("fff4c0", "f2c060")], "ffe29a"));
         Add("ui_day_today", Framed(8, "c4672a", [("ff8c1a", "ff8c1a")], "ffe29a"));
-        Add("ui_logo_sun", LogoSun());
+        Add("ui_logo", Logo());
         Add("ui_coin", Coin());
         Add("ui_toast", Framed(8, outline, [("d9863a", "a05020")], "7a3e12"));
         Add("ui_sun", Sun());
@@ -20633,6 +20633,11 @@ static partial class Art
         Add("ui_snow", Weather(false, "ffffff"));
         Add("ui_energy", Bolt());
         Add("ui_fern", Fern());
+        Add("ui_cork", Cork());
+        Add("ui_note", Note());
+        Add("ui_pin_red", Pin("d8341f", "ff9a82"));
+        Add("ui_pin_blue", Pin("2f6fd0", "9cc4ff"));
+        Add("ui_pin_gold", Pin("e8a420", "fff0a0"));
     }
 
     private static Canvas Sun()
@@ -20701,63 +20706,279 @@ static partial class Art
         return c.Outline().Px(4, 4, "fff4a0").Px(5, 2, "fff4a0");
     }
 
-    // An arching frond that curls over at its tip, with a pair of leaflets at every step of the stem that shrink towards the curl.
+    // An arching frond that curls over at its tip, with a pair of two pixel thick leaflets at every step of the stem, longest at the middle and tapering to both ends.
     private static Canvas Fern()
     {
-        Canvas c = New(22, 22);
-        Rgba dark = "2f6b24";
-        Rgba mid = "4f9438";
-        Rgba light = "86cc5c";
-        (float X, float Y) start = (4, 20);
-        (float X, float Y) bend = (3, 4);
-        (float X, float Y) end = (18, 5);
-        (int X, int Y) Stem(float t)
-            => ((int)MathF.Round(((1 - t) * (1 - t) * start.X) + (2 * (1 - t) * t * bend.X) + (t * t * end.X)), (int)MathF.Round(((1 - t) * (1 - t) * start.Y) + (2 * (1 - t) * t * bend.Y) + (t * t * end.Y)));
-        for (int step = 0; step <= 24; step++)
+        Canvas c = New(28, 28);
+        Rgba stem = "2f6b24";
+        (float X, float Y) start = (5, 26);
+        (float X, float Y) bend = (3, 5);
+        (float X, float Y) end = (24, 9);
+        (float X, float Y) Stem(float t)
+            => (((1 - t) * (1 - t) * start.X) + (2 * (1 - t) * t * bend.X) + (t * t * end.X), ((1 - t) * (1 - t) * start.Y) + (2 * (1 - t) * t * bend.Y) + (t * t * end.Y));
+        for (int pair = 1; pair <= 9; pair++)
         {
-            (int x, int y) = Stem(step / 24f);
-            c.Px(x, y, dark);
-        }
-
-        for (int pair = 1; pair <= 7; pair++)
-        {
-            float t = pair / 8.4f;
-            (int x, int y) = Stem(t);
-            (int ax, int ay) = Stem(t + 0.04f);
-            (int bx, int by) = Stem(Math.Max(0, t - 0.04f));
+            float t = pair / 10.4f;
+            (float x, float y) = Stem(t);
+            (float ax, float ay) = Stem(t + 0.03f);
+            (float bx, float by) = Stem(t - 0.03f);
             float dx = ax - bx;
             float dy = ay - by;
-            float length = MathF.Max(1, MathF.Sqrt((dx * dx) + (dy * dy)));
-            int reach = Math.Max(2, 6 - (pair / 2));
-            int nx = (int)MathF.Round(-dy / length * reach);
-            int ny = (int)MathF.Round(dx / length * reach);
-            int fx = (int)MathF.Round(dx / length * 2);
-            int fy = (int)MathF.Round(dy / length * 2);
-            c.Line(x, y, x + nx + fx, y + ny + fy, light);
-            c.Line(x, y, x - nx + fx, y - ny + fy, mid);
+            float length = MathF.Sqrt((dx * dx) + (dy * dy));
+            dx /= length;
+            dy /= length;
+            float reach = 2.5f + (4f * MathF.Sin(MathF.PI * Math.Min(1f, t + 0.1f)));
+            foreach ((int side, Rgba body, Rgba edge) in new[] { (-1, (Rgba)"86cc5c", (Rgba)"b4e684"), (1, (Rgba)"4f9438", (Rgba)"6bb04a") })
+            {
+                int tipX = (int)MathF.Round(x + (side * -dy * reach) + (dx * 2));
+                int tipY = (int)MathF.Round(y + (side * dx * reach) + (dy * 2));
+                int rootX = (int)MathF.Round(x);
+                int rootY = (int)MathF.Round(y);
+                c.Line(rootX, rootY, tipX, tipY, body).Line(rootX + (int)MathF.Round(dx), rootY + (int)MathF.Round(dy), tipX, tipY, body).Px(tipX, tipY, edge);
+            }
         }
 
-        (int tx, int ty) = Stem(1);
-        c.Px(tx, ty, light).Px(tx + 1, ty + 1, mid).Px(tx + 1, ty + 2, dark).Px(tx, ty + 2, dark);
-        return c.Outline();
+        for (int step = 0; step <= 30; step++)
+        {
+            (float x, float y) = Stem(step / 30f);
+            c.Px((int)MathF.Round(x), (int)MathF.Round(y), stem);
+        }
+
+        (float tx, float ty) = Stem(1);
+        int cx = (int)MathF.Round(tx);
+        int cy = (int)MathF.Round(ty);
+        c.Px(cx + 1, cy + 1, "86cc5c").Px(cx + 1, cy + 2, "4f9438").Px(cx, cy + 3, stem).Px(cx, cy + 2, stem);
+        return c.Outline(0.85f);
     }
 
-    // A half sun with long and short rays, which rises from behind the title sign.
-    private static Canvas LogoSun()
+    // The title: ten thick wooden letters, each a little off its neighbors' line as if painted by hand, outlined in dark brown with a drop shadow, over a vine of leaves with a sun rising behind its middle.
+    private static Canvas Logo()
     {
-        Canvas c = New(60, 28);
-        c.Ellipse(30, 27, 14, 14, "e8941c").Ellipse(30, 27, 12.5f, 12.5f, "f8c830").Ellipse(30, 28, 8.5f, 8.5f, "fce87a").Px(23, 20, "fffbd0").Px(24, 19, "fffbd0").Px(22, 21, "fffbd0").Px(23, 19, "fffbd0");
-        c.Outline();
-        for (int ray = 1; ray < 12; ray++)
+        Canvas c = New(176, 50);
+        int[] rise = [0, -1, 0, 1, 0, -1, 1, 0, -1, 0];
+        Canvas mask = New(176, 50);
+        int x = 7;
+        for (int index = 0; index < 10; index++)
         {
-            float angle = MathF.PI + (ray * MathF.PI / 12);
-            float far = ray % 2 == 1 ? 27f : 23f;
-            Rgba tone = ray % 2 == 1 ? "f4a41c" : "f8c830";
-            (int X, int Y) from = ((int)MathF.Round(30 + (MathF.Cos(angle) * 17f)), (int)MathF.Round(27 + (MathF.Sin(angle) * 17f)));
-            (int X, int Y) to = ((int)MathF.Round(30 + (MathF.Cos(angle) * far)), (int)MathF.Round(27 + (MathF.Sin(angle) * far)));
-            c.Line(from.X, from.Y, to.X, to.Y, tone).Line(from.X + 1, from.Y, to.X + 1, to.Y, tone);
+            x += Glyph(mask, "FERNHOLLOW"[index], x, 5 + rise[index]) + 3;
         }
 
+        for (int ray = 0; ray < 13; ray++)
+        {
+            float angle = MathF.PI + (ray * MathF.PI / 12);
+            float far = ray % 2 == 0 ? 20f : 17f;
+            (int X, int Y) from = ((int)MathF.Round(88 + (MathF.Cos(angle) * 14f)), (int)MathF.Round(41 + (MathF.Sin(angle) * 14f)));
+            (int X, int Y) to = ((int)MathF.Round(88 + (MathF.Cos(angle) * far)), (int)MathF.Round(41 + (MathF.Sin(angle) * far)));
+            c.Line(from.X, from.Y, to.X, to.Y, "4a2008").Line(from.X + 1, from.Y, to.X + 1, to.Y, "f4a41c");
+        }
+
+        c.Ellipse(88, 41, 13.5f, 13.5f, "4a2008").Ellipse(88, 41, 12, 12, "e8941c").Ellipse(88, 42, 10.5f, 10.5f, "f8c830").Ellipse(88, 43, 7.5f, 7.5f, "fce87a").Px(82, 33, "fffbd0").Px(83, 32, "fffbd0").Px(81, 34, "fffbd0").Px(82, 32, "fffbd0");
+
+        for (int y = 46; y < 50; y++)
+        {
+            for (int px = 0; px < 176; px++)
+            {
+                c.Clear(px, y);
+            }
+        }
+
+        Rgba[] leaves = ["2f6b24", "4f9438", "86cc5c"];
+        for (int step = 4; step <= 171; step++)
+        {
+            int y = 41 + (int)MathF.Round(MathF.Sin(step / 9f) * 1.6f);
+            c.Px(step, y - 1, "6bb04a").Px(step, y, "2f6b24").Px(step, y + 1, "2f6b24");
+            c.Px(step, y + 2, "4a2008");
+        }
+
+        for (int leaf = 0; leaf < 17; leaf++)
+        {
+            int lx = 10 + (leaf * 9);
+            int ly = 41 + (int)MathF.Round(MathF.Sin(lx / 9f) * 1.6f);
+            bool up = leaf % 2 == 0;
+            int dir = up ? -1 : 1;
+            Rgba body = leaves[1 + (leaf % 2)];
+            c.Ellipse(lx + 2, ly + (dir * 3), 4.4f, 2.6f, "2f6b24").Ellipse(lx + 2, ly + (dir * 3), 3.6f, 1.9f, body);
+            c.Px(lx + 1, ly + (dir * 3), leaves[2]).Px(lx + 2, ly + (dir * 3), leaves[2]).Px(lx, ly + dir, "2f6b24").Px(lx + 1, ly + (dir * 2), "2f6b24");
+        }
+
+        List<(int X, int Y)> halo = [];
+        for (int dy = -2; dy <= 2; dy++)
+        {
+            for (int dx = -2; dx <= 2; dx++)
+            {
+                if ((dx * dx) + (dy * dy) <= 5)
+                {
+                    halo.Add((dx, dy));
+                }
+            }
+        }
+
+        Rgba shadow = Rgba.Hex("2a1408", 150);
+        for (int y = 0; y < 50; y++)
+        {
+            for (int px = 0; px < 176; px++)
+            {
+                if (mask.Solid(px, y))
+                {
+                    foreach ((int dx, int dy) in halo)
+                    {
+                        c.Px(px + dx + 1, y + dy + 2, shadow);
+                    }
+                }
+            }
+        }
+
+        for (int y = 0; y < 50; y++)
+        {
+            for (int px = 0; px < 176; px++)
+            {
+                if (mask.Solid(px, y))
+                {
+                    foreach ((int dx, int dy) in halo)
+                    {
+                        c.Px(px + dx, y + dy, "4a2008");
+                    }
+                }
+            }
+        }
+
+        for (int y = 0; y < 50; y++)
+        {
+            for (int px = 0; px < 176; px++)
+            {
+                if (!mask.Solid(px, y))
+                {
+                    continue;
+                }
+
+                bool top = !mask.Solid(px, y - 1);
+                bool left = !mask.Solid(px - 1, y);
+                bool bottom = !mask.Solid(px, y + 1);
+                bool right = !mask.Solid(px + 1, y);
+                Rgba tone = top || left ? "ffe2a0"
+                    : bottom || right ? "9a4a18"
+                    : !mask.Solid(px, y - 2) || !mask.Solid(px - 2, y) ? "f4bb6c"
+                    : (y + (px / 7)) % 4 == 0 ? "d68c3a"
+                    : "e8a458";
+                c.Px(px, y, tone);
+            }
+        }
+
+        return c;
+    }
+
+    // One chunky capital, sixteen rows tall with strokes four wide, drawn white into a mask; returns its width.
+    private static int Glyph(Canvas mask, char letter, int x, int y)
+    {
+        Rgba w = "ffffff";
+        switch (letter)
+        {
+            case 'F':
+                mask.Rect(x, y, 4, 16, w).Rect(x, y, 11, 4, w).Rect(x, y + 6, 8, 4, w);
+                return 11;
+            case 'E':
+                mask.Rect(x, y, 4, 16, w).Rect(x, y, 11, 4, w).Rect(x, y + 6, 8, 4, w).Rect(x, y + 12, 11, 4, w);
+                return 11;
+            case 'L':
+                mask.Rect(x, y, 4, 16, w).Rect(x, y + 12, 10, 4, w);
+                return 10;
+            case 'H':
+                mask.Rect(x, y, 4, 16, w).Rect(x + 9, y, 4, 16, w).Rect(x, y + 6, 13, 4, w);
+                return 13;
+            case 'N':
+                mask.Rect(x, y, 4, 16, w).Rect(x + 10, y, 4, 16, w).Poly(w, (x, y), (x + 4, y), (x + 14, y + 16), (x + 10, y + 16));
+                return 14;
+            case 'O':
+                mask.Rect(x, y + 2, 14, 12, w).Rect(x + 2, y, 10, 16, w);
+                for (int j = 4; j < 12; j++)
+                {
+                    for (int i = 4; i < 10; i++)
+                    {
+                        mask.Clear(x + i, y + j);
+                    }
+                }
+
+                return 14;
+            case 'R':
+                mask.Rect(x, y, 4, 16, w).Rect(x, y, 11, 4, w).Rect(x + 9, y + 1, 4, 8, w).Rect(x, y + 6, 11, 4, w).Poly(w, (x + 5, y + 9), (x + 9, y + 9), (x + 14, y + 16), (x + 10, y + 16));
+                return 14;
+            default:
+                mask.Poly(w, (x, y), (x + 4, y), (x + 9, y + 16), (x + 5, y + 16)).Poly(w, (x + 5, y + 16), (x + 9, y + 16), (x + 14, y + 2), (x + 10, y + 2)).Poly(w, (x + 10, y + 2), (x + 14, y + 2), (x + 19, y + 16), (x + 15, y + 16)).Poly(w, (x + 15, y + 16), (x + 19, y + 16), (x + 24, y), (x + 20, y));
+                return 24;
+        }
+    }
+
+    // A wooden frame around speckled cork; the cork tiles, so it is drawn wide enough for its flecks not to repeat in rows.
+    private static Canvas Cork()
+    {
+        Random rng = Seeded("ui_cork");
+        Canvas c = New(26, 26);
+        for (int y = 0; y < 26; y++)
+        {
+            for (int x = 0; x < 26; x++)
+            {
+                int ring = Math.Min(Math.Min(x, y), Math.Min(25 - x, 25 - y));
+                bool lit = Math.Min(x, y) < Math.Min(25 - x, 25 - y);
+                Rgba tone = ring switch
+                {
+                    0 => "4a2008",
+                    1 => lit ? "e8a458" : "a85a22",
+                    2 or 3 => lit ? "c8742f" : "8a4418",
+                    4 => lit ? "5c3414" : "d9a86a",
+                    _ => "c8935a",
+                };
+                c.Px(x, y, tone);
+            }
+        }
+
+        for (int fleck = 0; fleck < 70; fleck++)
+        {
+            int x = 5 + rng.Next(16);
+            int y = 5 + rng.Next(16);
+            Rgba tone = rng.Next(4) switch { 0 => "dcaa72", 1 => "b27c47", 2 => "a87240", _ => "d4a068" };
+            c.Px(x, y, tone);
+
+            if (rng.Next(3) == 0)
+            {
+                c.Px(x + 1, y, tone);
+            }
+        }
+
+        for (int hole = 0; hole < 6; hole++)
+        {
+            c.Px(5 + rng.Next(16), 5 + rng.Next(16), "8a5a30");
+        }
+
+        foreach ((int x, int y) in new[] { (0, 0), (25, 0), (0, 25), (25, 25) })
+        {
+            c.Clear(x, y);
+            c.Px(x == 0 ? 1 : 24, y == 0 ? 1 : 24, "4a2008");
+        }
+
+        return c;
+    }
+
+    // A sheet of paper with a soft shadow along its right and bottom edges.
+    private static Canvas Note()
+    {
+        Canvas c = New(12, 12);
+        c.Rect(1, 1, 11, 11, Rgba.Hex("3a1b07", 70));
+        c.Rect(0, 0, 11, 11, "a8793c").Rect(1, 1, 9, 9, "fff3d2").Rect(1, 9, 9, 1, "ecd09a").Rect(9, 1, 1, 9, "ecd09a");
+        c.Clear(0, 0);
+        c.Clear(10, 0);
+        c.Clear(0, 10);
+        c.Clear(10, 10);
+        return c;
+    }
+
+    // A round pin head with a glint, and the shadow of its needle on the paper.
+    private static Canvas Pin(Rgba head, Rgba glint)
+    {
+        Canvas c = New(9, 10);
+        c.Ellipse(4.5f, 6.5f, 3f, 1.4f, Rgba.Hex("3a1b07", 90));
+        c.Ellipse(4, 3.5f, 3.2f, 3.2f, head).Ellipse(4.6f, 4.3f, 2.2f, 2.2f, head.Mix("2b1a2c", 0.3f)).Ellipse(3.6f, 3.2f, 2.2f, 2.2f, head);
+        c.Outline(0.8f);
+        c.Px(2, 2, glint).Px(3, 2, glint).Px(2, 3, glint);
         return c;
     }
 
@@ -21038,6 +21259,29 @@ static partial class Art
         return c;
     }
 
+    private static Canvas Clod(int variant)
+    {
+        Random rng = Seeded("decor_clod" + variant);
+        Canvas c = New(16, 16);
+
+        for (int i = 0; i < 2 + variant; i++)
+        {
+            int x = 2 + rng.Next(11);
+            int y = 3 + rng.Next(10);
+            c.Px(x, y + 1, Rgba.Hex("5a3a2a", 90)).Px(x + 1, y + 1, Rgba.Hex("5a3a2a", 70));
+            c.Px(x, y, "7e5238").Px(x + 1, y, "6a4430").Px(x, y - 1, "b68b5e").Px(x + 1, y - 1, "98704c");
+        }
+
+        if (variant == 1)
+        {
+            int x = 3 + rng.Next(6);
+            int y = 7 + rng.Next(5);
+            c.Line(x, y, x + 4, y - 1, "6a4a30").Px(x + 1, y + 1, Rgba.Hex("5a3a2a", 70));
+        }
+
+        return c;
+    }
+
     // A scallop, a cone shell, a starfish or a flat sand coloured stone, each with the little shadow it casts on the sand.
     private static Canvas Shell(int variant)
     {
@@ -21124,6 +21368,7 @@ static partial class Art
         {
             Add("decor_weed" + i, Weed(i));
             Add("decor_pebble" + i, Pebble(i));
+            Add("decor_clod" + i, Clod(i));
         }
 
         for (int i = 0; i < 4; i++)

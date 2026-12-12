@@ -48,14 +48,23 @@ internal sealed class PropPainter(ArmPainter arms)
         return l;
     }
 
-    private static void Line(Layer l, int x0, int y0, int x1, int y1, int mat)
+    private static void Strand(Layer l, int x0, int y0, int x1, int y1, int mat, int shade)
     {
         int steps = Math.Max(Math.Abs(x1 - x0), Math.Abs(y1 - y0));
+        List<(int X, int Y)> cells = [];
 
         for (int i = 0; i <= steps; i++)
         {
             float t = steps == 0 ? 0f : i / (float)steps;
-            l.Set((int)MathF.Round(x0 + ((x1 - x0) * t)), (int)MathF.Round(y0 + ((y1 - y0) * t)), mat, Tone.Mid);
+            (int x, int y) = ((int)MathF.Round(x0 + ((x1 - x0) * t)), (int)MathF.Round(y0 + ((y1 - y0) * t)));
+            l.Set(x, y, mat, Tone.Mid);
+            cells.Add((x, y));
+        }
+
+        // A one pixel string vanishes against a shirt at one to one, so it carries a dark pixel of shadow beside it.
+        foreach ((int x, int y) in cells.Where(cell => !l.Has(cell.X + 1, cell.Y)))
+        {
+            l.Set(x + 1, y, shade, Tone.Mid);
         }
     }
 
@@ -68,10 +77,11 @@ internal sealed class PropPainter(ArmPainter arms)
         int shaft = l.Register(Ramp.Flat(Rgba.Parse("8a5c30")));
         int head = l.Register(Ramp.Flat(Rgba.Parse("c4c8d4")));
         int fletch = l.Register(Ramp.Flat(Rgba.Parse("d8505c")));
+        int shade = l.Register(Ramp.Flat(Rgba.Parse("5a3a2c")));
         (_, (float hx, float hy)) = arms.Points(s, true);
         int ix = (int)MathF.Round(hx);
         int iy = (int)MathF.Round(hy);
-        int half = s.Rig.Child ? 3 : 4;
+        int half = s.Rig.Child ? 3 : 5;
         int draw = (int)MathF.Round(s.Pose.Draw);
         bool gripped = s.View != Facing.Back;
 
@@ -90,8 +100,8 @@ internal sealed class PropPainter(ArmPainter arms)
             }
 
             int nock = ix - draw;
-            Line(l, bx - 2, iy - half, nock, iy, cord);
-            Line(l, nock, iy, bx - 2, iy + half, cord);
+            Strand(l, bx - 2, iy - half, nock, iy, cord, shade);
+            Strand(l, nock, iy, bx - 2, iy + half, cord, shade);
 
             if (s.Pose.Arrow)
             {
@@ -114,6 +124,7 @@ internal sealed class PropPainter(ArmPainter arms)
         }
 
         l.Column(ix, iy - half + 1, iy + half - 1, cord, Tone.Mid);
+        l.Column(ix + 1, iy - half + 1, iy + half - 1, shade, Tone.Mid);
 
         if (s.Pose.Arrow)
         {

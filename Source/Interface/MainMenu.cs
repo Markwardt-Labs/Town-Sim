@@ -33,7 +33,7 @@ internal sealed partial class MainMenu(ScreenServices services, IReadOnlyList<st
         CenterContainer center = new();
         center.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         AddChild(center);
-        VBoxContainer stack = ui.Column(0);
+        VBoxContainer stack = ui.Column(2);
         center.AddChild(stack);
         Logo(stack);
         PanelContainer panel = ui.Panel();
@@ -71,10 +71,10 @@ internal sealed partial class MainMenu(ScreenServices services, IReadOnlyList<st
             list.AddChild(ui.Button("Continue " + save, () => Hosting?.Invoke(save, Chosen())));
         }
 
-        // Three fit on the screen; older settlements are a scroll away.
+        // Two and a half fit on the screen; older settlements are a scroll away.
         if (saves.Count > 3)
         {
-            ScrollContainer older = new() { CustomMinimumSize = new Vector2(0, 62), HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, FollowFocus = true };
+            ScrollContainer older = new() { CustomMinimumSize = new Vector2(0, 46), HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, FollowFocus = true };
             older.AddChild(list);
             hosting.AddChild(older);
         }
@@ -165,41 +165,27 @@ internal sealed partial class MainMenu(ScreenServices services, IReadOnlyList<st
     private void Logo(VBoxContainer stack)
     {
         IUiKit ui = services.Ui;
-        VBoxContainer rising = ui.Column(-4);
-        rising.SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
-        stack.AddChild(rising);
-        TextureRect sun = ui.Picture(services.Art.Get("ui_logo_sun"), new Vector2(60, 28));
-        sun.SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
-        rising.AddChild(sun);
-        PanelContainer sign = ui.Plank();
-        sign.SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
-        sign.ZIndex = 1;
-        rising.AddChild(sign);
-        VBoxContainer lettering = ui.Column(0);
-        sign.AddChild(lettering);
-        HBoxContainer title = ui.Row(8);
-        title.Alignment = BoxContainer.AlignmentMode.Center;
-        lettering.AddChild(title);
-        title.AddChild(ui.Picture(services.Art.Get("ui_fern"), new Vector2(44, 44)));
-        Label name = ui.Text("Fernhollow", 22, ui.Light);
-        name.AddThemeColorOverride("font_outline_color", new Color(0.29f, 0.13f, 0.03f));
-        name.AddThemeConstantOverride("outline_size", 4);
-        title.AddChild(name);
-        TextureRect mirrored = ui.Picture(services.Art.Get("ui_fern"), new Vector2(44, 44));
-        mirrored.FlipH = true;
-        title.AddChild(mirrored);
-        Label subtitle = ui.Text("A tent, a patch of ground, and whoever turns up.", 7, ui.Light);
+        HBoxContainer title = ui.Row(6);
+        title.SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
+        stack.AddChild(title);
+        TextureRect left = ui.Picture(services.Art.Get("ui_fern"), new Vector2(28, 28));
+        left.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        title.AddChild(left);
+        TextureRect lettering = ui.Picture(services.Art.Get("ui_logo"), new Vector2(176, 50));
+        title.AddChild(lettering);
+        // The words are drawn into the sprite; the label keeps them for anything that reads the screen as text.
+        Label name = ui.Text("Fernhollow", 8, ui.Light);
+        name.Modulate = Colors.Transparent;
+        name.MouseFilter = MouseFilterEnum.Ignore;
+        lettering.AddChild(name);
+        TextureRect right = ui.Picture(services.Art.Get("ui_fern"), new Vector2(28, 28));
+        right.FlipH = true;
+        right.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        title.AddChild(right);
+        Label subtitle = ui.Toast("A tent, a patch of ground, and whoever turns up.");
+        subtitle.SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
         subtitle.HorizontalAlignment = HorizontalAlignment.Center;
-        lettering.AddChild(subtitle);
-
-        HBoxContainer ropes = ui.Row(200);
-        ropes.Alignment = BoxContainer.AlignmentMode.Center;
-        stack.AddChild(ropes);
-
-        for (int rope = 0; rope < 2; rope++)
-        {
-            ropes.AddChild(new ColorRect { CustomMinimumSize = new Vector2(2, 6), Color = new Color(0.36f, 0.17f, 0.05f) });
-        }
+        stack.AddChild(subtitle);
     }
 
     private Settings Chosen()

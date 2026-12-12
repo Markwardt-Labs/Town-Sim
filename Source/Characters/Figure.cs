@@ -13,6 +13,7 @@ internal sealed class Figure
     private readonly ArmPainter arms;
     private readonly DetailPainter details;
     private readonly PropPainter props;
+    private readonly ToolPainter tools = new();
 
     /// <summary>Prepares to paint a character.</summary>
     /// <param name="appearance">Who to paint.</param>
@@ -40,8 +41,9 @@ internal sealed class Figure
     /// <summary>Paints one view of one pose.</summary>
     /// <param name="pose">The posture.</param>
     /// <param name="view">The view.</param>
+    /// <param name="tool">The tool or weapon held, which is painted as a prop beside the figure, or null.</param>
     /// <returns>The picture and its anchors.</returns>
-    public FigureFrame Draw(Pose pose, Facing view)
+    public FigureFrame Draw(Pose pose, Facing view, string? tool = null)
     {
         Scene s = new(appearance, rig, palette, pose, view);
         Pixmap canvas = new(16, 32);
@@ -96,14 +98,50 @@ internal sealed class Figure
 
         if (pose.Mode is BodyMode.Soaking or BodyMode.Swimming)
         {
-            Submerge(canvas, s.TorsoTop + (pose.Mode == BodyMode.Soaking ? 4 : 3));
+            Submerge(canvas, s.TorsoTop + 4);
+
+            if (pose.Mode == BodyMode.Swimming && pose.Phase % 2 == 1)
+            {
+                Splash(canvas, s);
+            }
         }
 
         (_, (float hx, float hy)) = arms.Points(s, true);
         (float tx, float ty) = arms.Project(view, pose.ToolDir, arms.Sign(view, true));
         float alpha = MathF.Abs(tx) + MathF.Abs(ty) < 0.01f ? 45f : MathF.Atan2(tx, -ty) * 180f / MathF.PI;
 
-        return new FigureFrame(canvas, s.HeadX + (side ? 5 : 6), s.HeadY, (int)MathF.Floor(hx), (int)MathF.Floor(hy - 0.6f), alpha);
+        return new FigureFrame(canvas, s.HeadX + (side ? 5 : 6), s.HeadY, (int)MathF.Floor(hx), (int)MathF.Floor(hy - 0.6f), alpha, tool is not null && pose.ToolVisible && tools.Has(tool) ? HeldTool(s, canvas, tool, hx, hy) : null);
+    }
+
+    private Pixmap HeldTool(Scene s, Pixmap canvas, string tool, float hx, float hy)
+    {
+        Pixmap cell = new(tools.CellWidth, tools.CellHeight);
+        (float tx, float ty) = arms.Project(s.View, s.Pose.ToolDir, arms.Sign(s.View, true));
+        Vec3 d = s.Pose.ToolDir;
+        float full = MathF.Sqrt((d.F * d.F) + (d.U * d.U) + (d.S * d.S));
+        float reach = full < 0.01f ? 0.45f : MathF.Sqrt((tx * tx) + (ty * ty)) / full;
+        tools.Paint(s, tool, (hx, hy), (tx, ty), reach, cell);
+
+        if (!s.Pose.ToolBehind)
+        {
+            int fx = (int)MathF.Floor(hx - 0.5f);
+            int fy = (int)MathF.Floor(hy - 0.5f);
+
+            for (int y = fy; y <= fy + 1; y++)
+            {
+                for (int x = fx; x <= fx + 1; x++)
+                {
+                    Rgba fist = canvas.Get(x, y);
+
+                    if (!fist.IsClear)
+                    {
+                        cell.Set(x + tools.Margin, y + tools.Margin, fist);
+                    }
+                }
+            }
+        }
+
+        return cell;
     }
 
     private void PaintArms(Pixmap canvas, Scene s, bool side)
@@ -114,6 +152,26 @@ internal sealed class Figure
         }
 
         arms.Arm(s, true, false).Commit(canvas);
+    }
+
+    private void Splash(Pixmap canvas, Scene s)
+    {
+        Rgba foam = new(226, 246, 255);
+
+        foreach (bool right in new[] { true, false })
+        {
+            (_, (float hx, float hy)) = arms.Points(s, right);
+            int x = (int)MathF.Floor(hx);
+            int y = Math.Min(s.TorsoTop + 2, (int)MathF.Floor(hy));
+
+            foreach ((int dx, int dy) in new[] { (-1, 0), (2, 0), (0, -1) })
+            {
+                if (canvas.Get(x + dx, y + dy).IsClear)
+                {
+                    canvas.Set(x + dx, y + dy, foam);
+                }
+            }
+        }
     }
 
     private static void Submerge(Pixmap canvas, int waterRow)

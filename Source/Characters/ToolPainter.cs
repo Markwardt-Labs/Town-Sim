@@ -1,0 +1,208 @@
+namespace Markwardt.TownSim;
+
+/// <summary>Paints the tools and weapons a character holds as small props gripped in the hand, drawn from lines and polygons along the direction the pose points them, so that every angle is as clean as a hand drawn one and a tool is sized to the body (a hoe or an axe is about fifteen pixels long beside a thirty pixel figure) rather than being a turned icon.</summary>
+internal sealed class ToolPainter
+{
+    private readonly Dictionary<int, (string Light, string Mid, string Dark)> tiers = new()
+    {
+        [0] = ("bcac98", "908070", "645450"),
+        [1] = ("ffb478", "dc7840", "9c482c"),
+        [2] = ("f4f8ff", "b0bcd0", "68708c"),
+        [3] = ("fff490", "f4c430", "b87c1c"),
+    };
+
+    private readonly HashSet<string> families = ["hoe", "axe", "pickaxe", "sword", "rod", "watering_can", "net", "spear", "war_hammer", "khopesh", "gladius", "obsidian_blade"];
+
+    /// <summary>Gets how many pixels the tool sheet's cell is larger than the body's cell on every side but the bottom, which is the room a tool has to reach past the figure.</summary>
+    public int Margin => 8;
+
+    /// <summary>Gets the width of a cell of the tool sheet.</summary>
+    public int CellWidth => 16 + (2 * Margin);
+
+    /// <summary>Gets the height of a cell of the tool sheet.</summary>
+    public int CellHeight => 32 + Margin;
+
+    /// <summary>Tells whether an item is painted as a prop when held.</summary>
+    /// <param name="item">The item's identifier.</param>
+    /// <returns>True for a tool or weapon this painter draws.</returns>
+    public bool Has(string? item)
+        => item is not null && families.Contains(Family(item).Name);
+
+    /// <summary>Splits an item into its family and its tier, 0 for the plain one and 1 to 3 for copper, iron and gold.</summary>
+    /// <param name="item">The item's identifier, such as "hoe_2".</param>
+    /// <returns>The family, such as "hoe", and the tier.</returns>
+    public (string Name, int Tier) Family(string item)
+    {
+        int cut = item.LastIndexOf('_');
+
+        return cut > 0 && int.TryParse(item[(cut + 1)..], out int tier) ? (item[..cut], Math.Clamp(tier, 0, 3)) : (item, 0);
+    }
+
+    /// <summary>Paints a held tool onto the tool sheet's cell, gripped at the hand and pointing the way the pose says.</summary>
+    /// <param name="s">The scene of the frame.</param>
+    /// <param name="item">The item held.</param>
+    /// <param name="grip">The hand, in pixel edges of the body's cell.</param>
+    /// <param name="direction">The way the business end points on the screen, right and down; it need not be a unit length.</param>
+    /// <param name="reach">How much of its length shows, 1 for a tool pointing across the view and less when it points at or away from the viewer.</param>
+    /// <param name="target">The cell, <see cref="CellWidth" /> by <see cref="CellHeight" />, whose body sits at <see cref="Margin" /> from the left and top.</param>
+    public void Paint(Scene s, string item, (float X, float Y) grip, (float X, float Y) direction, float reach, Pixmap target)
+    {
+        (string family, int tier) = Family(item);
+        float length = MathF.Sqrt((direction.X * direction.X) + (direction.Y * direction.Y));
+        (float ax, float ay) = length < 0.01f ? (0.7071f, -0.7071f) : (direction.X / length, direction.Y / length);
+        (float nx, float ny) = (-ay, ax);
+
+        if (nx < -0.25f || (MathF.Abs(nx) <= 0.25f && ny < 0f))
+        {
+            (nx, ny) = (-nx, -ny);
+        }
+
+        float k = Math.Clamp(reach, 0.45f, 1f);
+        float ox = grip.X + Margin;
+        float oy = grip.Y + Margin;
+        (float X, float Y) At(float along, float across)
+            => (ox + (ax * along * k) + (nx * across), oy + (ay * along * k) + (ny * across));
+
+        Layer wood = new(CellWidth, CellHeight) { Edge = Rgba.Parse("3a2018") };
+        Layer metal = new(CellWidth, CellHeight) { Edge = Rgba.Parse("2c2838") };
+        Layer fine = new(CellWidth, CellHeight);
+        Ramp haft = new(Rgba.Parse("7e4e2a"), Rgba.Parse("b07840"), Rgba.Parse("d8a866"), Rgba.Parse("3a2018"));
+        (string light, string mid, string dark) = tiers[tier];
+        Ramp steel = new(Rgba.Parse(dark), Rgba.Parse(mid), Rgba.Parse(light), Rgba.Mix(Rgba.Parse(dark), Ramp.Outline, 0.55f));
+        int w = wood.Register(haft);
+        int m = metal.Register(steel);
+
+        void Shaft(float from, float to, int mat)
+        {
+            (float x0, float y0) = At(from, 0);
+            (float x1, float y1) = At(to, 0);
+            wood.Stroke(x0, y0, x1, y1, 1, (d, e) => mat);
+        }
+
+        void Plate(Layer layer, int mat, params (float Along, float Across)[] corners)
+            => layer.Polygon([.. corners.Select(c => At(c.Along, c.Across))], mat);
+
+        switch (family)
+        {
+            case "hoe":
+                Shaft(-2f, 12f, w);
+                Plate(metal, m, (10.4f, -1f), (12.6f, -1f), (12.6f, 5.2f), (10.4f, 5.2f));
+                break;
+            case "axe":
+                Shaft(-2f, 12f, w);
+                Plate(metal, m, (9.4f, -1.2f), (12.4f, -1.2f), (12.4f, 0.2f), (13.6f, 5f), (8.2f, 5f), (9.4f, 0.2f));
+                break;
+            case "pickaxe":
+                Shaft(-2f, 12f, w);
+
+                foreach (int side in new[] { -1, 1 })
+                {
+                    Plate(metal, m, (11.4f, 0f), (12.6f, 0f), (12.6f, side * 2f), (11.8f, side * 4.4f), (9.8f, side * 5.4f), (10.4f, side * 3.6f), (10.8f, side * 2f));
+                }
+
+                break;
+            case "sword" or "gladius" or "khopesh" or "obsidian_blade":
+                Sword(family, tier, wood, metal, w, m, At);
+                break;
+            case "spear":
+                Shaft(-3f, 15f, w);
+                Plate(metal, m, (13f, 0f), (14.2f, 1.6f), (18f, 0f), (14.2f, -1.6f));
+                break;
+            case "war_hammer":
+                Shaft(-2f, 12f, w);
+                Plate(metal, m, (10f, -3.2f), (13.2f, -3.2f), (13.2f, 3.2f), (10f, 3.2f));
+                break;
+            case "net":
+                Shaft(-2f, 10f, w);
+                Net(fine, At);
+                break;
+            case "rod":
+                Rod(fine, At);
+                break;
+            default:
+                Can(wood, metal, w, m, At);
+                break;
+        }
+
+        metal.Commit(target);
+        wood.Commit(target, null, true, family is not ("rod" or "net"));
+        fine.Commit(target, null, false, false);
+    }
+
+    private void Sword(string family, int tier, Layer wood, Layer metal, int w, int m, Func<float, float, (float X, float Y)> at)
+    {
+        Ramp blade = family switch
+        {
+            "gladius" => new Ramp(Rgba.Parse("68708c"), Rgba.Parse("b0bcd0"), Rgba.Parse("f4f8ff"), Rgba.Parse("2c3040")),
+            "khopesh" => new Ramp(Rgba.Parse("9c482c"), Rgba.Parse("dc7840"), Rgba.Parse("ffd8a0"), Rgba.Parse("4a2418")),
+            "obsidian_blade" => new Ramp(Rgba.Parse("2a1e3c"), Rgba.Parse("4c3a6c"), Rgba.Parse("9a84c8"), Rgba.Parse("140c20")),
+            _ => default,
+        };
+        int bladeMat = family == "sword" ? m : metal.Register(blade);
+        int guard = metal.Register(Ramp.From(family == "sword" && tier == 3 ? "ee5a48" : "f4c430"));
+        (float x0, float y0) = at(-2f, 0f);
+        (float x1, float y1) = at(1.5f, 0f);
+        wood.Stroke(x0, y0, x1, y1, 1, (d, e) => w);
+        metal.Polygon([at(1.2f, -3f), at(2.8f, -3f), at(2.8f, 3f), at(1.2f, 3f)], guard);
+
+        if (family == "khopesh")
+        {
+            metal.Polygon([at(2.8f, -0.9f), at(9f, -1.3f), at(12.6f, -0.6f), at(13.2f, 2.6f), at(11.6f, 2.8f), at(10.8f, 0.9f), at(8f, 0.9f), at(2.8f, 0.9f)], bladeMat);
+        }
+        else
+        {
+            metal.Polygon([at(2.8f, -1.3f), at(12f, -1.3f), at(15f, 0f), at(12f, 1.3f), at(2.8f, 1.3f)], bladeMat);
+        }
+    }
+
+    private void Rod(Layer fine, Func<float, float, (float X, float Y)> at)
+    {
+        int tip = fine.Register(Ramp.Flat(Rgba.Parse("6c4428")));
+        int reel = fine.Register(Ramp.Flat(Rgba.Parse("c4c8d4")));
+        int cork = fine.Register(Ramp.Flat(Rgba.Parse("d8a866")));
+        (float bx, float by) = at(-3f, 0f);
+        (float cx, float cy) = at(3f, 0f);
+        (float tx, float ty) = at(16f, 0f);
+        fine.Stroke(bx, by, cx, cy, 1, (d, e) => cork);
+        fine.Stroke(cx, cy, tx, ty, 1, (d, e) => tip);
+        (float rx, float ry) = at(0.5f, 1.4f);
+        fine.Set((int)MathF.Floor(rx), (int)MathF.Floor(ry), reel);
+    }
+
+    private void Net(Layer fine, Func<float, float, (float X, float Y)> at)
+    {
+        int rim = fine.Register(Ramp.Flat(Rgba.Parse("9a6a38")));
+        int mesh = fine.Register(Ramp.Flat(Rgba.Parse("dde8f0")));
+        (float cx, float cy) = at(13f, 0f);
+
+        for (int y = (int)MathF.Floor(cy - 4f); y <= (int)MathF.Ceiling(cy + 4f); y++)
+        {
+            for (int x = (int)MathF.Floor(cx - 4f); x <= (int)MathF.Ceiling(cx + 4f); x++)
+            {
+                float d = MathF.Sqrt(((x + 0.5f - cx) * (x + 0.5f - cx)) + ((y + 0.5f - cy) * (y + 0.5f - cy)));
+
+                if (d <= 3.6f && d > 2.6f)
+                {
+                    fine.Set(x, y, rim);
+                }
+                else if (d <= 2.6f && (x + y) % 2 == 0)
+                {
+                    fine.Set(x, y, mesh);
+                }
+            }
+        }
+    }
+
+    private void Can(Layer wood, Layer metal, int w, int m, Func<float, float, (float X, float Y)> at)
+    {
+        int spout = metal.Register(Ramp.Flat(Rgba.Parse("7c8498")));
+        metal.Polygon([at(-1f, -2.4f), at(4f, -2.4f), at(4f, 2.4f), at(-1f, 2.4f)], m);
+        metal.Polygon([at(4f, -0.2f), at(8f, -2.6f), at(8.8f, -1.6f), at(4f, 1.2f)], spout);
+        metal.Polygon([at(8f, -3.6f), at(9.4f, -3.6f), at(9.4f, -0.2f), at(8f, -0.2f)], spout);
+        (float hx0, float hy0) = at(-1.2f, -1.8f);
+        (float hx1, float hy1) = at(-2.8f, 0f);
+        (float hx2, float hy2) = at(-1.2f, 1.8f);
+        wood.Stroke(hx0, hy0, hx1, hy1, 1, (d, e) => w);
+        wood.Stroke(hx1, hy1, hx2, hy2, 1, (d, e) => w);
+    }
+}

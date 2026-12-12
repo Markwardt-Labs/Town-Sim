@@ -11,6 +11,14 @@ internal interface ICharacterArt
     /// <returns>The picture.</returns>
     Texture2D Strip(Appearance appearance, string animation, out CharacterStrip data, string? dye = null);
 
+    /// <summary>Gets the sheet of a held tool or weapon painted as a prop, laid out like the body's strip but with larger cells so that the tool can reach past the figure.</summary>
+    /// <param name="appearance">How the character looks.</param>
+    /// <param name="animation">The animation; an unknown one gives the idle strip.</param>
+    /// <param name="item">The tool or weapon held.</param>
+    /// <param name="dye">The colour the top is dyed, as hex, or null.</param>
+    /// <returns>The picture, or null when the item has no prop or the animation never shows a tool.</returns>
+    Texture2D? Tool(Appearance appearance, string animation, string item, string? dye = null);
+
     /// <summary>Gets how an item is held in the hand.</summary>
     /// <param name="item">The item.</param>
     /// <returns>Which pixel of its picture is held and how it is turned when held.</returns>
@@ -33,6 +41,7 @@ internal sealed class CharacterArt(ICharacterPainter painter) : ICharacterArt
 {
     private readonly Dictionary<string, (ImageTexture Texture, CharacterStrip Data)> strips = [];
     private readonly Dictionary<string, ImageTexture> portraits = [];
+    private readonly Dictionary<string, ImageTexture?> tools = [];
 
     /// <inheritdoc />
     public Texture2D Strip(Appearance appearance, string animation, out CharacterStrip data, string? dye = null)
@@ -49,6 +58,27 @@ internal sealed class CharacterArt(ICharacterPainter painter) : ICharacterArt
 
         data = made.Data;
         return made.Texture;
+    }
+
+    /// <inheritdoc />
+    public Texture2D? Tool(Appearance appearance, string animation, string item, string? dye = null)
+    {
+        if (!painter.HasProp(item))
+        {
+            return null;
+        }
+
+        string name = painter.Find(animation)?.Name ?? "idle";
+        string key = $"{appearance.Code}|{name}|{dye}|{item}";
+
+        if (!tools.TryGetValue(key, out ImageTexture? made))
+        {
+            CharacterStrip strip = painter.Paint(appearance, name, dye, item);
+            made = strip.Tools is null || !strip.Anchors.Any(anchors => anchors.ToolVisible) ? null : ImageTexture.CreateFromImage(Image.CreateFromData(strip.Frames * strip.ToolWidth, 4 * strip.ToolHeight, false, Image.Format.Rgba8, strip.Tools));
+            tools[key] = made;
+        }
+
+        return made;
     }
 
     /// <inheritdoc />

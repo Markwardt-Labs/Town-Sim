@@ -73,6 +73,21 @@ internal sealed class CharacterArtTests(Node testScene) : TestClass(testScene)
         portrait.GetImage().GetData().Any(value => value != 0).ShouldBeTrue();
     }
 
+    /// <summary>A tool's prop sheet is painted once and kept, and there is none for an item without a prop or an animation that shows no tool.</summary>
+    [Test]
+    public void ToolSheetsAreCachedAndOnlyForProps()
+    {
+        Texture2D sheet = art.Tool(look, "hoe", "hoe_2").ShouldNotBeNull();
+
+        art.Tool(look, "hoe", "hoe_2").ShouldBeSameAs(sheet);
+        art.Tool(look, "hoe", "hoe_3").ShouldNotBeSameAs(sheet);
+        art.Strip(look, "hoe", out CharacterStrip data);
+        sheet.GetWidth().ShouldBe(data.Frames * data.ToolWidth);
+        sheet.GetHeight().ShouldBe(4 * data.ToolHeight);
+        art.Tool(look, "hoe", "bread").ShouldBeNull();
+        art.Tool(look, "idle", "hoe").ShouldBeNull();
+    }
+
     /// <summary>A grip is passed through from the painter.</summary>
     [Test]
     public void GripsComeFromThePainter()

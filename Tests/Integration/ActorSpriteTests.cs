@@ -174,8 +174,97 @@ internal sealed class ActorSpriteTests(Node testScene) : TestClass(testScene)
         tools.Count(tool => tool.Visible).ShouldBe(0);
     }
 
+    /// <summary>A hit that lands mid stroke keeps the stroke playing and shakes the figure instead of replacing it.</summary>
+    [Test]
+    public void AHitMidStrokeShakesInsteadOfRecoiling()
+    {
+        ActorStatus swing = new() { Activity = PlayerActivity.Swinging, Held = "hoe", Seconds = 0.5f };
+
+        actor.Pose(Vector2.Zero, Direction.Down, "", "", 1);
+        actor.Animate(swing, 0, 0.05f);
+        actor.Animate(swing, 1, 0.01f);
+
+        actor.Animation.ShouldBe("hoe");
+        HashSet<float> offsets = [];
+
+        for (int step = 0; step < 6; step++)
+        {
+            actor.Animate(swing, 0.9f, 0.04f);
+            offsets.Add(Body().Position.X);
+        }
+
+        offsets.Count.ShouldBeGreaterThan(1);
+        actor.Animate(swing, 0, 0.5f);
+        Body().Position.X.ShouldBe(0f);
+    }
+
+    /// <summary>A tool with a prop is drawn from its own sheet in larger cells, and food is held at half size, upright.</summary>
+    [Test]
+    public void ToolsAreDrawnAsPropsAndFoodSmall()
+    {
+        List<Sprite2D> tools = [.. actor.GetChildren().OfType<Sprite2D>().Where(sprite => sprite.Texture is null && sprite.RegionEnabled == false)];
+
+        Step(new ActorStatus { Activity = PlayerActivity.Swinging, Held = "hoe_2", Seconds = 0.5f }, Vector2.Zero, 0.01f);
+        Sprite2D prop = tools.First(tool => tool.Visible);
+        prop.RegionRect.Size.ShouldBe(new Vector2(32, 40));
+        prop.Scale.ShouldBe(Vector2.One);
+
+        Step(new ActorStatus { Activity = PlayerActivity.Swinging, Held = "snowball", Seconds = 0.5f }, Vector2.Zero, 0.01f);
+        Sprite2D small = tools.First(tool => tool.Visible);
+        small.RegionEnabled.ShouldBeFalse();
+        small.Scale.ShouldBe(new Vector2(0.5f, 0.5f));
+        small.RotationDegrees.ShouldBe(0f);
+    }
+
+    /// <summary>A caught fish is held up small over the head once the reaction has begun, and only while catching.</summary>
+    [Test]
+    public void ACatchIsHeldUpOverTheHead()
+    {
+        Sprite2D prize = actor.GetChildren().OfType<Sprite2D>().Single(sprite => sprite.ZIndex == 21 && sprite.Scale == new Vector2(0.5f, 0.5f));
+        ActorStatus catching = new() { Act = PlayerAct.Catching, Held = "rod", Prize = "carp", Seconds = 0.9f };
+
+        Step(catching, Vector2.Zero, 0.01f);
+        prize.Visible.ShouldBeFalse();
+
+        Step(catching with { Seconds = 0.6f }, Vector2.Zero, 0.4f);
+        actor.Animation.ShouldBe("catch");
+        prize.Visible.ShouldBeTrue();
+
+        Step(new ActorStatus(), Vector2.Zero, 0.05f);
+        prize.Visible.ShouldBeFalse();
+    }
+
+    /// <summary>A seated figure sits, and a villager who stands still now and then turns to look to the side and back.</summary>
+    [Test]
+    public void SeatedFiguresSitAndVillagersGlanceAround()
+    {
+        Step(new ActorStatus { Seated = true }, Vector2.Zero, 0.05f);
+        actor.Animation.ShouldBe("sit");
+
+        HashSet<float> rows = [];
+
+        for (int step = 0; step < 400; step++)
+        {
+            Step(new ActorStatus { Fidgets = true }, Vector2.Zero, 0.1f);
+            rows.Add(Body().RegionRect.Position.Y);
+        }
+
+        rows.ShouldContain(0f);
+        rows.Any(row => row > 0f).ShouldBeTrue();
+
+        rows.Clear();
+
+        for (int step = 0; step < 400; step++)
+        {
+            Step(new ActorStatus(), Vector2.Zero, 0.1f);
+            rows.Add(Body().RegionRect.Position.Y);
+        }
+
+        rows.Count.ShouldBe(1);
+    }
+
     private Sprite2D Body()
-        => actor.GetChildren().OfType<Sprite2D>().Single(sprite => sprite.RegionEnabled && sprite.Texture is ImageTexture);
+        => actor.GetChildren().OfType<Sprite2D>().Single(sprite => sprite.RegionEnabled && sprite.Texture is ImageTexture && sprite.RegionRect.Size == new Vector2(16, 32));
 
     private void Step(ActorStatus status, Vector2 at, float delta)
     {

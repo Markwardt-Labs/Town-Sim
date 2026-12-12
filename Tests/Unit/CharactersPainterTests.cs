@@ -16,7 +16,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
             ("slash_a", 5, 0f, false), ("slash_b", 5, 0f, false), ("thrust", 4, 0f, false), ("hammer", 5, 0f, false), ("bow", 4, 0f, false), ("net", 4, 0f, false),
             ("cast", 4, 0f, false), ("wait", 2, 2f, true), ("reel", 4, 8f, true), ("catch", 3, 0f, false), ("eat", 4, 0f, false), ("use", 3, 0f, false),
             ("pickup", 3, 0f, false), ("play", 4, 6f, true), ("gift", 3, 0f, false), ("hurt", 2, 0f, false), ("down", 2, 2f, true), ("sleep", 2, 1f, true),
-            ("swim", 4, 6f, true), ("soak", 2, 1f, true), ("ride", 4, 8f, true), ("wave", 4, 6f, true), ("cheer", 4, 6f, true),
+            ("swim", 4, 6f, true), ("soak", 2, 1f, true), ("ride", 4, 8f, true), ("wave", 4, 6f, true), ("cheer", 4, 6f, true), ("sit", 4, 1.5f, true),
         ];
 
         painter.Animations.Count.ShouldBe(expected.Length);
@@ -223,6 +223,87 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         bow.Anchors.ShouldAllBe(a => !a.ToolVisible);
         painter.Paint(appearance, "gift").Anchors.Count(a => a.ToolVisible).ShouldBe(12);
         painter.Paint(appearance, "use").Anchors.Skip((int)Direction.Up * 3).Take(3).ShouldAllBe(a => a.ToolBehind);
+    }
+
+    /// <summary>Only the tools and weapons with a prop are painted as props, which come on their own sheet, only when asked for, and whose cells reach past the body's.</summary>
+    [Test]
+    public void ToolPropsComeOnTheirOwnSheet()
+    {
+        painter.Paint(appearance, "hoe").Tools.ShouldBeNull();
+        painter.Paint(appearance, "hoe", null, "bread").Tools.ShouldBeNull();
+        painter.HasProp("hoe_2").ShouldBeTrue();
+        painter.HasProp("bread").ShouldBeFalse();
+        painter.HasProp("bow").ShouldBeFalse();
+
+        CharacterStrip strip = painter.Paint(appearance, "hoe", null, "hoe_2");
+        strip.Tools.ShouldNotBeNull();
+        strip.Tools!.Length.ShouldBe(strip.Frames * strip.ToolWidth * 4 * strip.ToolHeight * 4);
+        painter.Paint(appearance, "hoe", null, "hoe_3").Tools.ShouldNotBe(strip.Tools);
+
+        bool beyond = false;
+
+        for (int frame = 0; frame < strip.Frames; frame++)
+        {
+            for (int y = 0; y < strip.ToolHeight && !beyond; y++)
+            {
+                for (int x = 0; x < strip.ToolWidth; x++)
+                {
+                    int at = ((((2 * strip.ToolHeight) + y) * strip.Frames * strip.ToolWidth) + (frame * strip.ToolWidth) + x) * 4;
+                    beyond |= strip.Tools[at + 3] != 0 && (x < 8 || x >= 24 || y < 8);
+                }
+            }
+        }
+
+        beyond.ShouldBeTrue();
+    }
+
+    /// <summary>Every tool and weapon with a prop shows in the side view of the animation that swings it, in every frame it is shown, and its left view is the mirror of its right.</summary>
+    [Test]
+    public void EveryToolPropIsPainted()
+    {
+        (string Item, string Animation)[] tools =
+        [
+            ("hoe", "hoe"), ("axe_1", "axe"), ("pickaxe_3", "pickaxe"), ("sword_2", "slash_a"), ("sword", "slash_b"), ("gladius", "slash_a"), ("khopesh", "slash_b"), ("obsidian_blade", "slash_a"),
+            ("spear", "thrust"), ("war_hammer", "hammer"), ("net", "net"), ("watering_can", "water"), ("rod", "cast"), ("rod_1", "wait"), ("rod_2", "reel"),
+        ];
+
+        foreach ((string item, string animation) in tools)
+        {
+            CharacterStrip strip = painter.Paint(appearance, animation, null, item);
+            int width = strip.Frames * strip.ToolWidth;
+
+            for (int frame = 0; frame < strip.Frames; frame++)
+            {
+                int visible = 0;
+
+                for (int y = 0; y < strip.ToolHeight; y++)
+                {
+                    for (int x = 0; x < strip.ToolWidth; x++)
+                    {
+                        int right = ((((2 * strip.ToolHeight) + y) * width) + (frame * strip.ToolWidth) + x) * 4;
+                        int left = ((((1 * strip.ToolHeight) + y) * width) + (frame * strip.ToolWidth) + (strip.ToolWidth - 1 - x)) * 4;
+                        visible += strip.Tools![right + 3] != 0 ? 1 : 0;
+                        strip.Tools[left + 3].ShouldBe(strip.Tools[right + 3], $"{item} {animation} frame {frame}");
+                    }
+                }
+
+                visible.ShouldBeGreaterThan(8, $"{item} {animation} frame {frame}");
+            }
+        }
+    }
+
+    /// <summary>A seated figure is lowered onto its seat with its legs out in front, and a swimmer's strokes differ from frame to frame in every view.</summary>
+    [Test]
+    public void SeatedAndSwimmingFiguresAreDrawn()
+    {
+        painter.Paint(appearance, "sit").Anchors[0].HeadY.ShouldBeGreaterThan(painter.Paint(appearance, "idle").Anchors[0].HeadY + 3);
+
+        CharacterStrip swim = painter.Paint(appearance, "swim");
+
+        foreach (Direction direction in Enum.GetValues<Direction>())
+        {
+            Enumerable.Range(0, 4).Select(f => Convert.ToBase64String(Cell(swim, (int)direction, f))).Distinct().Count().ShouldBeGreaterThan(2);
+        }
     }
 
     /// <summary>The bow draws back and lets go, so every frame of its side view is a different picture.</summary>

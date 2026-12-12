@@ -6,6 +6,7 @@ internal sealed partial class ActorSprite : Node2D
     private readonly IArt art;
     private readonly ICharacterArt characters;
     private readonly Appearance look;
+    private readonly Random fidgets;
     private readonly Sprite2D horse;
     private readonly Sprite2D toolBehind;
     private readonly Sprite2D body;
@@ -13,6 +14,7 @@ internal sealed partial class ActorSprite : Node2D
     private readonly Sprite2D hat;
     private readonly Sprite2D gesture;
     private readonly Sprite2D ripple;
+    private readonly Sprite2D prize;
     private readonly Rect2 mount;
     private readonly Label label = new();
     private readonly Label bubble = new();
@@ -37,6 +39,9 @@ internal sealed partial class ActorSprite : Node2D
     private int lastSwings;
     private float lastInvulnerable;
     private float hurtLeft;
+    private float fidgetIn;
+    private float fidgetLeft;
+    private Direction fidgetFacing;
 
     /// <summary>Makes a character.</summary>
     /// <param name="art">The sprites.</param>
@@ -47,6 +52,8 @@ internal sealed partial class ActorSprite : Node2D
         this.art = art;
         this.characters = characters;
         this.look = look;
+        fidgets = new Random(look.Code.Aggregate(17, (hash, letter) => (hash * 31) + letter));
+        fidgetIn = 2 + (fidgets.NextSingle() * 6);
         mount = art.Region("horse");
         horse = new Sprite2D { Texture = art.Sheet, RegionEnabled = true, Centered = false, Offset = new Vector2(-16, -31), Visible = false };
         toolBehind = new Sprite2D { Centered = false, Visible = false };
@@ -73,6 +80,8 @@ internal sealed partial class ActorSprite : Node2D
         AddChild(gesture);
         ripple = new Sprite2D { Texture = art.Get("soak_ripple"), Position = new Vector2(0, -3), ZIndex = 1, Visible = false };
         AddChild(ripple);
+        prize = new Sprite2D { Scale = new Vector2(0.5f, 0.5f), ZIndex = 21, Visible = false };
+        AddChild(prize);
     }
 
     /// <summary>Gets the name of the animation being played.</summary>
@@ -147,10 +156,17 @@ internal sealed partial class ActorSprite : Node2D
             hurtLeft = 0.3f;
         }
 
+        Fidget(status, delta);
         lastInvulnerable = invulnerable;
         hurtLeft = MathF.Max(0, hurtLeft - delta);
-        status = hurtLeft > 0 ? status with { Hurt = true, Seconds = hurtLeft } : status;
         string wanted = status.Animation;
+
+        // A hit only recoils a figure that is standing or walking; anyone mid stroke keeps the stroke and is shaken instead.
+        if (hurtLeft > 0 && wanted is "idle" or "walk")
+        {
+            status = status with { Hurt = true, Seconds = hurtLeft };
+            wanted = status.Animation;
+        }
 
         if (leadLeft > 0 && wanted == "wait")
         {
@@ -180,6 +196,30 @@ internal sealed partial class ActorSprite : Node2D
         lastSwings = status.Swings;
         Advance(status, delta);
         Show(status);
+    }
+
+    private void Fidget(ActorStatus status, float delta)
+    {
+        if (!status.Fidgets || status.Animation != "idle")
+        {
+            fidgetLeft = 0;
+            return;
+        }
+
+        if (fidgetLeft > 0)
+        {
+            fidgetLeft -= delta;
+            return;
+        }
+
+        fidgetIn -= delta;
+
+        if (fidgetIn <= 0)
+        {
+            fidgetLeft = 0.9f + fidgets.NextSingle();
+            fidgetFacing = facing == Direction.Left ? Direction.Right : facing == Direction.Right ? Direction.Left : fidgets.Next(2) == 0 ? Direction.Left : Direction.Right;
+            fidgetIn = 4 + (fidgets.NextSingle() * 8);
+        }
     }
 
     private void Start(string animation, float seconds)
@@ -214,12 +254,12 @@ internal sealed partial class ActorSprite : Node2D
 
         if (!data.Info.Loops)
         {
-            phase = MathF.Min(data.Frames - 0.001f, elapsed / duration * data.Frames);
+            phase = data.Info.FrameAt(elapsed / duration);
         }
         else if (current is "walk" or "swim")
         {
             // A step lasts as far as the feet carry it, so a slow walk does not skate.
-            phase += moved.Length() > 0.01f ? moved.Length() / 7.5f : status.Moving ? delta * data.Info.Fps * 0.5f : 0;
+            phase += moved.Length() > 0.01f ? moved.Length() / 6f : status.Moving ? delta * data.Info.Fps * 0.5f : 0;
         }
         else if (current == "ride")
         {
@@ -237,7 +277,8 @@ internal sealed partial class ActorSprite : Node2D
         CharacterStrip painted = data!;
         int frame = (int)phase % painted.Frames;
         bool lying = current is "down" or "sleep";
-        Direction view = lying ? Direction.Down : facing;
+        Direction turned = fidgetLeft > 0 ? fidgetFacing : facing;
+        Direction view = lying ? Direction.Down : turned;
         FrameAnchors anchors = painted.Anchors[((int)view * painted.Frames) + frame];
         bool mounted = current == "ride";
         float rise = mounted ? 9 : 0;
@@ -258,32 +299,83 @@ internal sealed partial class ActorSprite : Node2D
             horse.RegionRect = new Rect2(mount.Position + new Vector2((int)horseStep % 2 * 32, (int)facing * 32), new Vector2(32, 32));
         }
 
-        PlaceTool(status.Held, anchors, rise);
-        PlaceHat(anchors, rise);
+        PlaceTool(status.Held, anchors, rise, frame, view, painted);
+        PlacePrize(status.Prize, anchors, rise, frame);
+        PlaceHat(anchors, rise, turned);
         PlaceLabels(painted, lying ? -11 : rise);
+        Jolt();
     }
 
-    private void PlaceTool(string? held, FrameAnchors anchors, float rise)
+    private void PlacePrize(string? item, FrameAnchors anchors, float rise, int frame)
     {
-        toolBehind.Visible = false;
-        toolInFront.Visible = false;
+        prize.Visible = item is not null && current == "catch" && frame > 0 && art.Has("item_" + item);
 
-        if (held is null || !anchors.ToolVisible || !art.Has("item_" + held))
+        if (prize.Visible)
+        {
+            prize.Texture = art.Get("item_" + item);
+            prize.Position = new Vector2(anchors.HeadX - 8, anchors.HeadY - 31 - rise - 12 - (frame == 1 ? 0 : 1));
+        }
+    }
+
+    private void Jolt()
+    {
+        if (hurtLeft <= 0.05f || current is "hurt" or "down" or "sleep")
         {
             return;
         }
 
-        ToolPlacement placement = characters.Place(anchors, held);
+        Vector2 shake = new((int)(hurtLeft * 40) % 2 == 0 ? 1 : -1, 0);
+        body.Position += shake;
+        toolBehind.Position += shake;
+        toolInFront.Position += shake;
+        hat.Position += shake;
+    }
+
+    private void PlaceTool(string? held, FrameAnchors anchors, float rise, int frame, Direction view, CharacterStrip painted)
+    {
+        toolBehind.Visible = false;
+        toolInFront.Visible = false;
+
+        if (held is null || !anchors.ToolVisible)
+        {
+            return;
+        }
+
         Sprite2D tool = anchors.ToolBehind ? toolBehind : toolInFront;
+
+        if (characters.Tool(look, current, held, dye) is { } props)
+        {
+            // The cell of a prop holds the body's cell in from its left and top edge.
+            tool.Visible = true;
+            tool.Texture = props;
+            tool.RegionEnabled = true;
+            tool.RegionRect = new Rect2(frame * painted.ToolWidth, (int)view * painted.ToolHeight, painted.ToolWidth, painted.ToolHeight);
+            tool.Offset = new Vector2(-16, -39 - rise);
+            tool.Position = Vector2.Zero;
+            tool.Scale = Vector2.One;
+            tool.RotationDegrees = 0;
+            tool.Modulate = tint;
+            return;
+        }
+
+        if (!art.Has("item_" + held))
+        {
+            return;
+        }
+
+        // Food, produce and gifts are held at half size, upright by their middle, as a figure carries something it is about to eat or give.
+        ToolPlacement placement = characters.Place(anchors, held);
         tool.Visible = true;
         tool.Texture = art.Get("item_" + held);
+        tool.RegionEnabled = false;
         tool.Offset = placement.Offset;
         tool.Position = placement.Hand + new Vector2(-8, -31 - rise);
-        tool.RotationDegrees = placement.Degrees;
+        tool.Scale = new Vector2(0.5f, 0.5f);
+        tool.RotationDegrees = 0;
         tool.Modulate = tint;
     }
 
-    private void PlaceHat(FrameAnchors anchors, float rise)
+    private void PlaceHat(FrameAnchors anchors, float rise, Direction turned)
     {
         hat.Visible = hatWorn is not null && current is not ("down" or "sleep");
 
@@ -293,7 +385,7 @@ internal sealed partial class ActorSprite : Node2D
         }
 
         // The hat is drawn with its skull line on row 7 of its own picture.
-        hat.RegionRect = new Rect2(art.Region("hat_" + hatWorn).Position + new Vector2((int)facing * 16, 0), new Vector2(16, 20));
+        hat.RegionRect = new Rect2(art.Region("hat_" + hatWorn).Position + new Vector2((int)turned * 16, 0), new Vector2(16, 20));
         hat.Position = new Vector2(anchors.HeadX - 16, anchors.HeadY - 38 - rise);
         hat.Modulate = tint;
     }
@@ -305,7 +397,7 @@ internal sealed partial class ActorSprite : Node2D
         label.Position = new Vector2(-40, y);
         bubble.Position = new Vector2(-48, y - 21);
         gesture.Position = new Vector2(0, y - 9);
-        ripple.Position = new Vector2(0, current == "swim" ? -7 : -3);
+        ripple.Position = new Vector2(0, current == "swim" ? -6 : -3);
     }
 
     private void Style(Label text, int size, Color color)

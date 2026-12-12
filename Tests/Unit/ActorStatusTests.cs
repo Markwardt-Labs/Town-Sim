@@ -11,6 +11,17 @@ internal sealed class ActorStatusTests(Node testScene) : TestClass(testScene)
         new ActorStatus { Moving = true }.Animation.ShouldBe("walk");
     }
 
+    /// <summary>A seated figure sits whatever else it carries, unless it is riding or has just been hit.</summary>
+    [Test]
+    public void SeatedFiguresSit()
+    {
+        new ActorStatus { Seated = true }.Animation.ShouldBe("sit");
+        new ActorStatus { Seated = true, Fidgets = true, Prize = "carp" }.Animation.ShouldBe("sit");
+        new ActorStatus { Seated = true, Mounted = true }.Animation.ShouldBe("ride");
+        new ActorStatus { Seated = true, Hurt = true }.Animation.ShouldBe("hurt");
+        new ActorStatus { Fidgets = true }.Animation.ShouldBe("idle");
+    }
+
     /// <summary>Walking in the reef is swimming, and only there.</summary>
     [Test]
     public void TheReefIsSwum()

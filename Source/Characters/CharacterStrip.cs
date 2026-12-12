@@ -12,6 +12,15 @@ internal sealed class CharacterStrip
     /// <summary>Gets the RGBA pixels, a sheet <see cref="Frames" /> times 16 wide and 4 times 32 high, where direction d (in <see cref="Direction" /> order) fills the rows d times 32 to d times 32 plus 31.</summary>
     public required byte[] Pixels { get; init; }
 
+    /// <summary>Gets the held tool painted as a prop, or null when none was asked for: a sheet <see cref="Frames" /> times 32 wide and 4 times 40 high whose cells hold the body's cell 8 pixels in from the left and down from the top, so that a tool can reach past the figure.</summary>
+    public byte[]? Tools { get; init; }
+
+    /// <summary>Gets the width of a cell of the tool sheet.</summary>
+    public int ToolWidth { get; init; } = 32;
+
+    /// <summary>Gets the height of a cell of the tool sheet.</summary>
+    public int ToolHeight { get; init; } = 40;
+
     /// <summary>Gets the anchors, indexed by direction times <see cref="Frames" /> plus the frame.</summary>
     public required FrameAnchors[] Anchors { get; init; }
 }

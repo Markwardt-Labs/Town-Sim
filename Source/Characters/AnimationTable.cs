@@ -8,15 +8,15 @@ internal sealed class AnimationTable
     [
         Make("idle", 6, 3f, true),
         Make("walk", 6, 11f, true),
-        Make("hoe", 5, 10f, false),
+        Make("hoe", 5, 10f, false, 1.3f, 1f, 0.5f, 0.6f, 1.4f),
         Make("water", 4, 8f, false),
-        Make("axe", 5, 10f, false),
-        Make("pickaxe", 5, 10f, false),
-        Make("slash_a", 5, 12f, false),
-        Make("slash_b", 5, 12f, false),
-        Make("thrust", 4, 12f, false),
-        Make("hammer", 5, 8f, false),
-        Make("bow", 4, 8f, false),
+        Make("axe", 5, 10f, false, 1.3f, 1f, 0.5f, 0.6f, 1.4f),
+        Make("pickaxe", 5, 10f, false, 1.3f, 1f, 0.5f, 0.6f, 1.4f),
+        Make("slash_a", 5, 12f, false, 0.9f, 0.8f, 0.5f, 0.6f, 1.2f),
+        Make("slash_b", 5, 12f, false, 0.9f, 0.8f, 0.5f, 0.6f, 1.2f),
+        Make("thrust", 4, 12f, false, 1.2f, 0.8f, 0.5f, 1f),
+        Make("hammer", 5, 8f, false, 1.4f, 1.2f, 0.5f, 0.6f, 1.5f),
+        Make("bow", 4, 8f, false, 1f, 1.5f, 0.5f, 1.2f),
         Make("net", 4, 10f, false),
         Make("cast", 4, 8f, false),
         Make("wait", 2, 2f, true),
@@ -35,6 +35,7 @@ internal sealed class AnimationTable
         Make("ride", 4, 8f, true),
         Make("wave", 4, 6f, true),
         Make("cheer", 4, 6f, true),
+        Make("sit", 4, 1.5f, true),
     ];
 
     /// <summary>Finds an animation by name.</summary>
@@ -43,6 +44,6 @@ internal sealed class AnimationTable
     public AnimationInfo? Find(string name)
         => All.FirstOrDefault(a => a.Name == name);
 
-    private static AnimationInfo Make(string name, int frames, float fps, bool loops)
-        => new() { Name = name, Frames = frames, Fps = fps, Loops = loops };
+    private static AnimationInfo Make(string name, int frames, float fps, bool loops, params float[] beats)
+        => new() { Name = name, Frames = frames, Fps = fps, Loops = loops, Beats = beats.Length == 0 ? null : beats };
 }
