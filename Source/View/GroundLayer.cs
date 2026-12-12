@@ -103,12 +103,12 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
     internal float Bloom(float x, float y)
         => Noise(3, x, y, 6);
 
-    /// <summary>Gives how much lighter or darker the grass is at a point: up to six percent either way, a hue-preserving multiplier that changes smoothly from one point to the next.</summary>
+    /// <summary>Gives how much lighter or darker the grass is at a point: up to ten percent either way, a hue-preserving multiplier that changes smoothly from one point to the next.</summary>
     /// <param name="x">The position, in cells.</param>
     /// <param name="y">The position, in cells.</param>
     /// <returns>The brightness multiplier, between 0.94 and 1.06.</returns>
     internal float Brightness(float x, float y)
-        => 1 + (0.06f * Math.Clamp((Lushness(x, y) - 0.5f) * 2.4f, -1f, 1f));
+        => 1 + (0.1f * Math.Clamp((Lushness(x, y) - 0.5f) * 2.4f, -1f, 1f));
 
     /// <summary>Picks what lies on a grass tile outside the winter from the tile's hash and how lush the meadow is there: tall clumps where it is lush, drifts of one colour of flower where the bloom noise is high, and sparse tufts, stones and fallen twigs where it is dry.</summary>
     /// <param name="roll">The tile's hash, not negative.</param>

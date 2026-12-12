@@ -43,6 +43,7 @@ internal sealed class FacePainter
         Eye(l, s, x0 + 3, eyeY, true);
         Eye(l, s, x0 + 7, eyeY, false);
         Brows(l, s, x0, eyeY);
+        Nose(l, s, x0 + 6, y0 + s.Rig.MouthRow - 1);
         Mouth(l, s, x0 + 5, y0 + s.Rig.MouthRow);
     }
 
@@ -91,9 +92,10 @@ internal sealed class FacePainter
                 break;
             default:
                 l.Row(y, x, x + 1, line, Tone.Mid);
-                l.Rect(x, y + 1, 2, 2, iris, Deep(s) ? Tone.Light : Tone.Mid);
+                l.Set(inner, y + 1, iris, Deep(s) ? Tone.Light : Tone.Mid);
+                l.Set(outer, y + 1, shine, Tone.Mid);
+                l.Set(outer, y + 2, iris, Deep(s) ? Tone.Light : Tone.Mid);
                 l.Set(inner, y + 2, iris, Tone.Dark);
-                l.Set(x, y + 1, shine, Tone.Mid);
 
                 if (s.Gender == Gender.Feminine)
                 {
@@ -150,9 +152,14 @@ internal sealed class FacePainter
             return;
         }
 
-        int hair = l.Register(s.Palette.Hair);
-        l.Row(eyeY - 1, x0 + 3, x0 + 4, hair, Deep(s) ? Tone.Light : Tone.Dark);
-        l.Row(eyeY - 1, x0 + 7, x0 + 8, hair, Deep(s) ? Tone.Light : Tone.Dark);
+        int brow = l.Register(Ramp.Flat(Rgba.Mix(s.Palette.Hair.Mid, s.Palette.Skin.Mid, Deep(s) ? 0.15f : 0.3f)));
+        l.Set(x0 + 4, eyeY - 1, brow);
+        l.Set(x0 + 7, eyeY - 1, brow);
+    }
+
+    private void Nose(Layer l, Scene s, int x, int y)
+    {
+        l.Set(x, y, l.Register(Ramp.Flat(Rgba.Mix(s.Palette.Skin.Mid, s.Palette.Skin.Dark, 0.45f))));
     }
 
     private void Mouth(Layer l, Scene s, int x, int y)
@@ -167,6 +174,9 @@ internal sealed class FacePainter
                 break;
             case MouthState.Smile:
                 l.Row(y, x, x + 1, lip, Tone.Dark);
+                break;
+            default:
+                l.Row(y, x, x + 1, l.Register(Ramp.Flat(Rgba.Mix(s.Palette.Skin.Mid, s.Palette.Skin.Dark, 0.6f))));
                 break;
         }
     }

@@ -61,7 +61,30 @@ internal sealed class TopPainter
 
         NeckAndDetail(l, s, top, skin, main, pale, bottom);
 
+        if (hem == 0 && !dress)
+        {
+            Belt(l, s);
+        }
+
         return l;
+    }
+
+    private void Belt(Layer l, Scene s)
+    {
+        int row = s.TorsoTop + s.Rig.TorsoRows - 1;
+        (int x, int w) = s.TorsoSpan(s.Rig.TorsoRows - 1);
+        int leather = l.Register(Ramp.Flat(Rgba.Parse("6a4426")));
+        int brass = l.Register(Ramp.Flat(Rgba.Parse("e4bc4c")));
+        l.Row(row, x, x + w - 1, leather, Tone.Mid);
+
+        if (s.View == Facing.Front)
+        {
+            l.Row(row, 7, 8, brass, Tone.Mid);
+        }
+        else if (s.View == Facing.Side)
+        {
+            l.Set(x + w - 1, row, brass, Tone.Mid);
+        }
     }
 
     private void NeckAndDetail(Layer l, Scene s, int top, int skin, int main, int pale, int bottom)
@@ -230,9 +253,25 @@ internal sealed class TopPainter
 
         switch (top)
         {
+            case 0:
+                l.Row(y0 + 2, 7, 8, main, Tone.Dark);
+                break;
+            case 1:
+                l.Row(y0 + 4, x + w - 3, x + w - 2, main, Tone.Dark);
+                break;
             case 2:
                 l.Set(8, y0 + 3, main, Tone.Light);
                 l.Set(8, y0 + 5, main, Tone.Light);
+                l.Row(last - 1, x + 1, Math.Min(x + 2, 6), main, Tone.Dark);
+                l.Row(last - 1, Math.Max(x + w - 3, 9), x + w - 2, main, Tone.Dark);
+                break;
+            case 5:
+                l.Row(y0 + 3, 7, 8, main, Tone.Dark);
+                break;
+            case 7:
+                l.Row(last - 1, x + 2, x + w - 3, main, Tone.Dark);
+                l.Set(x + 2, last, main, Tone.Dark);
+                l.Set(x + w - 3, last, main, Tone.Dark);
                 break;
             case 4:
                 l.Row(y0 + 4, 5, 6, main, Tone.Dark);

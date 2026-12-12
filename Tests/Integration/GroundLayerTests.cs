@@ -121,7 +121,7 @@ internal sealed class GroundLayerTests(Node testScene) : TestClass(testScene)
         layer.Show(tavern, Season.Spring, (0, 0)).ShouldBeTrue();
     }
 
-    /// <summary>The meadow's tint stays within six percent, changes only a little from one cell to the next, repeats for the same map and differs between maps.</summary>
+    /// <summary>The meadow's tint stays within ten percent, changes only a little from one cell to the next, repeats for the same map and differs between maps.</summary>
     [Test]
     public void GrassBrightnessIsSoftAndSteady()
     {
@@ -142,9 +142,9 @@ internal sealed class GroundLayerTests(Node testScene) : TestClass(testScene)
             }
         }
 
-        lightest.ShouldBeInRange(1.02f, 1.0601f);
-        darkest.ShouldBeInRange(0.9399f, 0.98f);
-        steepest.ShouldBeLessThan(0.03f);
+        lightest.ShouldBeInRange(1.04f, 1.1001f);
+        darkest.ShouldBeInRange(0.8999f, 0.96f);
+        steepest.ShouldBeLessThan(0.05f);
 
         float[] farm = [.. Enumerable.Range(0, 40).Select(step => layer.Lushness(step * 3.5f, step))];
         layer.Show(game.Farm, Season.Summer, (0, 0));

@@ -69,7 +69,7 @@ internal sealed class ArmPainter(TopPainter tops)
         Palette p = s.Palette;
         Ramp cloth = tops.SleeveRamp(s);
         Layer l = new(16, 32) { Edge = cloth.Line };
-        float sleeve = tops.SleeveLength(s.Appearance);
+        float sleeve = MathF.Min(tops.SleeveLength(s.Appearance), s.Rig.ArmLength - 1.5f);
         int skin = l.Register(far ? Dim(p.Skin) : p.Skin);
         Ramp sleeveRamp = far ? Dim(cloth) : cloth;
         int sleeveMat = l.Register(sleeveRamp);

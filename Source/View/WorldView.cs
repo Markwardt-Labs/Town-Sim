@@ -21,6 +21,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     private readonly Dictionary<string, Dictionary<string, int>> fishPacks = [];
     private readonly Dictionary<string, string> prizes = [];
     private readonly Dictionary<string, (float Wave, float Pause)> greetings = [];
+    private readonly IVillagerChores chores = new VillagerChores();
     private readonly Dictionary<int, Sprite2D> cradles = [];
     private readonly Dictionary<int, (Node2D Node, Sprite2D Card, Sprite2D Dish)> orders = [];
     private readonly Dictionary<int, Sprite2D> enemies = [];
@@ -742,7 +743,16 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             bool seated = state.Supper.Diners.Any(diner => diner.Villager == villager.Id);
             actor.Pose(new Vector2(villager.X * 16, (villager.Y * 16) + 2), villager.Facing, near && !seated && villager.Bubble.Length == 0 ? catalog.Villager(villager.Id)!.Name : "", villager.Bubble, delta);
             bool greeting = Greeting(villager.Id, MathF.Abs(villager.X - self.X) < 2.5f && MathF.Abs(villager.Y - self.Y) < 2.5f && !villager.Moving && !seated && self.Conversation is null, delta);
-            actor.Animate(new ActorStatus { Moving = villager.Moving, Map = villager.Map, Gesture = greeting ? "wave" : null, Seated = seated, Fidgets = !seated }, 0, delta);
+            ActorStatus status = new() { Moving = villager.Moving, Map = villager.Map, Gesture = greeting ? "wave" : null, Seated = seated, Fidgets = !seated };
+            bool free = !villager.Moving && !greeting && !seated && villager.Following is null && villager.Bubble.Length == 0 && !state.Players.Values.Any(other => other.Conversation?.Villager == villager.Id);
+
+            // The plan's words only decide how a villager passes the time on the spot; the host knows nothing of it.
+            if (free && villager.Stop(state.Phase) is { } stop && chores.Find(stop.Activity) is { } chore)
+            {
+                status = chores.Pose(status, chore, villager.Id, clock);
+            }
+
+            actor.Animate(status, 0, delta);
         }
 
         DrawChildren(state, self, seen, delta);

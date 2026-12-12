@@ -707,6 +707,122 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         WidestRow(messy).ShouldBeGreaterThan(WidestRow(spiky));
     }
 
+    /// <summary>A standing character shows bare skin where each arm ends, whatever the sleeves, so that hands read as in the reference art.</summary>
+    [Test]
+    public void EveryArmEndsInABareHand()
+    {
+        Ramp skin = Ramp.ForSkin(Rgba.Parse(Wardrobe.SkinTones[appearance.Skin]));
+
+        for (int top = 0; top < Wardrobe.Tops.Count; top++)
+        {
+            byte[] cell = Cell(painter.Paint(appearance with { Top = top, TopColor = 8, Build = Build.Average }, "idle"), (int)Direction.Down, 0);
+            int hands = 0;
+
+            for (int y = 15; y <= 22; y++)
+            {
+                for (int x = 0; x < 16; x++)
+                {
+                    int i = ((y * 16) + x) * 4;
+                    Rgba pixel = new(cell[i], cell[i + 1], cell[i + 2], cell[i + 3]);
+                    hands += pixel.A != 0 && (x <= 4 || x >= 11) && (pixel == skin.Mid || pixel == skin.Light || pixel == skin.Dark) ? 1 : 0;
+                }
+            }
+
+            hands.ShouldBeGreaterThanOrEqualTo(4, Wardrobe.Tops[top]);
+        }
+    }
+
+    /// <summary>Each eye shows a pixel of white and at least two of iris on every skin tone, even the deepest, so eyes never vanish into the face.</summary>
+    [Test]
+    public void EyesShowWhiteAndIrisOnEverySkinTone()
+    {
+        Rgba white = Rgba.Parse("fff6e8");
+
+        for (int tone = 0; tone < Wardrobe.SkinTones.Count; tone++)
+        {
+            for (int eyes = 0; eyes < Wardrobe.EyeColors.Count; eyes++)
+            {
+                Appearance look = appearance with { Skin = tone, Eyes = eyes, Hair = 0 };
+                Ramp skin = Ramp.ForSkin(Rgba.Parse(Wardrobe.SkinTones[tone]));
+                byte[] cell = Cell(painter.Paint(look, "idle"), (int)Direction.Down, 0);
+
+                foreach ((int from, int to) in new[] { (5, 6), (9, 10) })
+                {
+                    int whites = 0;
+                    int others = 0;
+
+                    for (int y = 9; y <= 10; y++)
+                    {
+                        for (int x = from; x <= to; x++)
+                        {
+                            Rgba pixel = PixelAt(cell, x, y);
+                            whites += pixel == white ? 1 : 0;
+                            others += pixel != white && pixel != skin.Mid && pixel != skin.Light && pixel != skin.Dark ? 1 : 0;
+                        }
+                    }
+
+                    whites.ShouldBe(1, $"skin {tone} eyes {eyes} columns {from} to {to}");
+                    others.ShouldBeGreaterThanOrEqualTo(2, $"skin {tone} eyes {eyes} columns {from} to {to}");
+                }
+            }
+        }
+    }
+
+    /// <summary>A resting face is not blank: a faint nose and mouth line are a little darker than the skin, and a masculine brow is a single pixel lighter than the hair's darkest tone rather than a heavy bar.</summary>
+    [Test]
+    public void ARestingFaceHasANoseAMouthAndALightBrow()
+    {
+        Appearance look = appearance with { Skin = 2, Hair = 0, Gender = Gender.Masculine };
+        Ramp skin = Ramp.ForSkin(Rgba.Parse(Wardrobe.SkinTones[look.Skin]));
+        Ramp hair = Ramp.From(Wardrobe.HairColors[look.HairColor]);
+        byte[] cell = Cell(painter.Paint(look, "idle"), (int)Direction.Down, 0);
+
+        PixelAt(cell, 8, 11).Luma.ShouldBeLessThan(skin.Mid.Luma);
+        PixelAt(cell, 7, 12).Luma.ShouldBeLessThan(skin.Mid.Luma);
+        PixelAt(cell, 8, 12).Luma.ShouldBeLessThan(skin.Mid.Luma);
+        PixelAt(cell, 6, 7).Luma.ShouldBeGreaterThan(hair.Dark.Luma);
+        PixelAt(cell, 6, 7).ShouldNotBe(skin.Mid);
+        PixelAt(cell, 5, 7).ShouldBe(skin.Mid);
+    }
+
+    /// <summary>Every top that leaves the waist showing has a belt with a brass buckle on the pelvis row, and the tops that hang over the hips have none.</summary>
+    [Test]
+    public void BareWaistsWearABelt()
+    {
+        Rgba brass = Rgba.Parse("e4bc4c");
+        int[] covered = [3, 6, 8, 10, 11];
+
+        for (int top = 0; top < Wardrobe.Tops.Count; top++)
+        {
+            byte[] cell = Cell(painter.Paint(appearance with { Top = top, Build = Build.Average }, "idle"), (int)Direction.Down, 0);
+            int buckles = 0;
+
+            for (int y = 19; y <= 23; y++)
+            {
+                for (int x = 0; x < 16; x++)
+                {
+                    buckles += PixelAt(cell, x, y) == brass ? 1 : 0;
+                }
+            }
+
+            if (covered.Contains(top))
+            {
+                buckles.ShouldBe(0, Wardrobe.Tops[top]);
+            }
+            else
+            {
+                buckles.ShouldBeGreaterThanOrEqualTo(2, Wardrobe.Tops[top]);
+            }
+        }
+    }
+
+    private static Rgba PixelAt(byte[] cell, int x, int y)
+    {
+        int i = ((y * 16) + x) * 4;
+
+        return new Rgba(cell[i], cell[i + 1], cell[i + 2], cell[i + 3]);
+    }
+
     private static int WidestRow(byte[] cell)
     {
         int widest = 0;

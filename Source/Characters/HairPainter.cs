@@ -196,7 +196,7 @@ internal sealed class HairPainter
                     end -= spec.Kind is HairKind.Wavy or HairKind.Curly && c % 2 == 0 ? 1 : 0;
                 }
 
-                bottom = Math.Max(bottom, end);
+                bottom = Math.Max(bottom, c is 0 or 11 ? Math.Min(end, 3) : end);
             }
             else if (outer > 0)
             {

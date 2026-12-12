@@ -29,8 +29,8 @@ internal readonly record struct Ramp(Rgba Dark, Rgba Mid, Rgba Light, Rgba Line)
         if (v > 0.88f && s < 0.5f)
         {
             light = color;
-            mid = Shade(color, 0.11f);
-            dark = Shade(color, 0.24f);
+            mid = Shade(color, 0.11f, 1.45f);
+            dark = Shade(color, 0.24f, 1.45f);
         }
         else if (v < 0.24f)
         {
@@ -45,7 +45,7 @@ internal readonly record struct Ramp(Rgba Dark, Rgba Mid, Rgba Light, Rgba Line)
             light = Lift(color, 0.17f);
         }
 
-        return new Ramp(dark, mid, light, Rgba.Mix(dark, Rgba.Parse("180a18"), dark.Luma < Outline.Luma ? 0.6f : 0.34f));
+        return new Ramp(dark, mid, light, Darkest(dark));
     }
 
     /// <summary>Makes the ramp of a skin tone: as in the reference art the shade of skin runs toward a saturated rose rather than toward grey or brown, the lit edge toward cream, and the outline is a deep maroon.</summary>
@@ -77,11 +77,18 @@ internal readonly record struct Ramp(Rgba Dark, Rgba Mid, Rgba Light, Rgba Line)
             _ => Mid,
         };
 
-    private static Rgba Shade(Rgba color, float amount)
+    private static Rgba Darkest(Rgba dark)
+    {
+        (float h, float s, float v) = dark.ToHsv();
+
+        return Rgba.FromHsv(h, Math.Min(1f, s + 0.08f), Math.Max(0.08f, v * (dark.Luma < Outline.Luma ? 0.55f : 0.42f)));
+    }
+
+    private static Rgba Shade(Rgba color, float amount, float drop = 1.75f)
     {
         (float h, float s, float v) = color.ToHsv();
 
-        return Rgba.FromHsv(Toward(h, 272f, s < 0.08f ? 0f : amount * 70f), Math.Min(1f, (s * (1f + (amount * 0.95f))) + (s < 0.08f ? amount * 0.3f : 0f)), v * (1f - (amount * 1.45f)));
+        return Rgba.FromHsv(Toward(h, 272f, s < 0.08f ? 0f : amount * 70f), Math.Min(1f, (s * (1f + (amount * 0.95f))) + (s < 0.08f ? amount * 0.3f : 0f)), v * (1f - (amount * drop)));
     }
 
     private static Rgba Lift(Rgba color, float amount)
