@@ -7,6 +7,7 @@ internal sealed partial class ActorSprite : Node2D
     private readonly ICharacterArt characters;
     private readonly Appearance look;
     private readonly Random fidgets;
+    private readonly Sprite2D shadow;
     private readonly Sprite2D horse;
     private readonly Sprite2D toolBehind;
     private readonly Sprite2D body;
@@ -60,7 +61,8 @@ internal sealed partial class ActorSprite : Node2D
         body = new Sprite2D { RegionEnabled = true, Centered = false, Offset = new Vector2(-8, -31) };
         toolInFront = new Sprite2D { Centered = false, Visible = false };
         hat = new Sprite2D { Texture = art.Sheet, RegionEnabled = true, Centered = false, Visible = false };
-        AddChild(new Sprite2D { Texture = art.Get("shadow"), Position = new Vector2(0, -1) });
+        shadow = new Sprite2D { Texture = art.Get("shadow"), Position = new Vector2(0, -1) };
+        AddChild(shadow);
         AddChild(horse);
         AddChild(toolBehind);
         AddChild(body);
@@ -120,6 +122,15 @@ internal sealed partial class ActorSprite : Node2D
         {
             bubble.Text = saying;
         }
+    }
+
+    /// <summary>Throws the shadow under the feet the way the shadows of everything else fall.</summary>
+    /// <param name="lean">How far it leans, from -1 for left to 1 for right.</param>
+    /// <param name="length">How long it is, where 1 is a plain shadow.</param>
+    public void Cast(float lean, float length)
+    {
+        shadow.Position = new Vector2(MathF.Round(lean * length * 2), -1);
+        shadow.Scale = new Vector2(0.65f + (0.35f * length), 1);
     }
 
     /// <summary>Puts a hat on them or takes it off.</summary>

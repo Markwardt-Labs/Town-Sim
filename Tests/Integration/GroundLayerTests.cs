@@ -93,6 +93,22 @@ internal sealed class GroundLayerTests(Node testScene) : TestClass(testScene)
         Enumerable.Range(0, 20000).Count(roll => layer.CaveDecor(roll * 7919) is not null).ShouldBeInRange(2400, 3600);
     }
 
+    /// <summary>Moss grows on a few bare cave floors and on a few wall faces, from a part of the hash that the litter does not use.</summary>
+    [Test]
+    public void MossGrowsRarelyInCaves()
+    {
+        layer.CaveMoss(0, false).ShouldBe("decor_cavemoss0");
+        layer.CaveMoss(6400 + 640000, false).ShouldBe("decor_cavemoss1");
+        layer.CaveMoss(6400 * 4, false).ShouldBeNull();
+        layer.CaveMoss(0, true).ShouldBe("decor_cavemoss2");
+        layer.CaveMoss((6400 * 19) + 640000, true).ShouldBe("decor_cavemoss3");
+        layer.CaveMoss(6400 * 20, true).ShouldBeNull();
+        Enumerable.Range(0, 20000).Count(roll => layer.CaveMoss(roll * 7919, false) is not null).ShouldBeInRange(400, 1200);
+        Enumerable.Range(0, 20000).Count(roll => layer.CaveMoss(roll * 7919, true) is not null).ShouldBeInRange(3000, 5000);
+        screens.Art.Has("decor_cavemoss0").ShouldBeTrue();
+        screens.Art.Has("decor_cavemoss3").ShouldBeTrue();
+    }
+
     /// <summary>Furniture that moves a window or a rug draws a room again, and a rug under a table appears with the table.</summary>
     [Test]
     public void FurnishingChangesDrawARoomAgain()
@@ -103,6 +119,93 @@ internal sealed class GroundLayerTests(Node testScene) : TestClass(testScene)
 
         tavern.Objects.Remove(tavern.Index(new Cell(4, 5)));
         layer.Show(tavern, Season.Spring, (0, 0)).ShouldBeTrue();
+    }
+
+    /// <summary>The meadow's tint stays within six percent, changes only a little from one cell to the next, repeats for the same map and differs between maps.</summary>
+    [Test]
+    public void GrassBrightnessIsSoftAndSteady()
+    {
+        float lightest = 1;
+        float darkest = 1;
+        float steepest = 0;
+
+        for (int y = 0; y < 60; y++)
+        {
+            for (int x = 0; x < 60; x++)
+            {
+                float here = layer.Brightness(x, y);
+                lightest = Math.Max(lightest, here);
+                darkest = Math.Min(darkest, here);
+                steepest = Math.Max(steepest, Math.Abs(here - layer.Brightness(x + 1, y)));
+                layer.Lushness(x, y).ShouldBeInRange(0f, 1f);
+                layer.Bloom(x, y).ShouldBeInRange(0f, 1f);
+            }
+        }
+
+        lightest.ShouldBeInRange(1.02f, 1.0601f);
+        darkest.ShouldBeInRange(0.9399f, 0.98f);
+        steepest.ShouldBeLessThan(0.03f);
+
+        float[] farm = [.. Enumerable.Range(0, 40).Select(step => layer.Lushness(step * 3.5f, step))];
+        layer.Show(game.Farm, Season.Summer, (0, 0));
+        farm.ShouldBe([.. Enumerable.Range(0, 40).Select(step => layer.Lushness(step * 3.5f, step))]);
+
+        layer.Show(game.State.Maps["home"], Season.Spring, (0, 0));
+        farm.ShouldNotBe([.. Enumerable.Range(0, 40).Select(step => layer.Lushness(step * 3.5f, step))]);
+    }
+
+    /// <summary>Lush meadow gets clumps, dry meadow gets twigs and stones, drifts of flowers keep to one colour, and fall has none.</summary>
+    [Test]
+    public void GrassDetailFollowsTheMeadow()
+    {
+        layer.GrassDecor(5, 0.8f, 0.1f, 0, false).ShouldBe("decor_clump0");
+        layer.GrassDecor(12 + 100, 0.8f, 0.1f, 0, false).ShouldBe("decor_grass1");
+        layer.GrassDecor(23, 0.8f, 0.1f, 0, false).ShouldBe("decor_weed0");
+        layer.GrassDecor(26 + 100, 0.8f, 0.1f, 0, false).ShouldBe("decor_pebble1");
+        layer.GrassDecor(60, 0.8f, 0.1f, 0, false).ShouldBeNull();
+
+        layer.GrassDecor(2, 0.2f, 0.1f, 0, false).ShouldBe("decor_grass0");
+        layer.GrassDecor(9, 0.2f, 0.1f, 0, false).ShouldBe("decor_pebble0");
+        layer.GrassDecor(13 + 200, 0.2f, 0.1f, 0, false).ShouldBe("decor_twig2");
+        layer.GrassDecor(15, 0.2f, 0.1f, 0, false).ShouldBe("decor_weed0");
+        layer.GrassDecor(50, 0.2f, 0.1f, 0, false).ShouldBeNull();
+
+        layer.GrassDecor(3, 0.5f, 0.1f, 0, false).ShouldBe("decor_grass0");
+        layer.GrassDecor(15, 0.5f, 0.1f, 0, false).ShouldBe("decor_weed0");
+        layer.GrassDecor(17, 0.5f, 0.1f, 0, false).ShouldBe("decor_pebble0");
+        layer.GrassDecor(19 + 100, 0.5f, 0.1f, 0, false).ShouldBe("decor_twig1");
+        layer.GrassDecor(21 + 300, 0.5f, 0.1f, 0, false).ShouldBe("decor_flower3");
+        layer.GrassDecor(21, 0.5f, 0.1f, 0, true).ShouldBeNull();
+        layer.GrassDecor(40, 0.5f, 0.1f, 0, false).ShouldBeNull();
+
+        layer.GrassDecor(10, 0.5f, 0.9f, 2, false).ShouldBe("decor_posy20");
+        layer.GrassDecor(10 + 100, 0.5f, 0.9f, 6, false).ShouldBe("decor_posy21");
+        layer.GrassDecor(50, 0.5f, 0.9f, 2, false).ShouldBeNull();
+        layer.GrassDecor(10, 0.5f, 0.9f, 2, true).ShouldBe("decor_grass0");
+
+        Enumerable.Range(0, 5000).Count(roll => layer.GrassDecor(roll * 7919, 0.5f, 0.9f, 1, false)?.StartsWith("decor_posy1", StringComparison.Ordinal) == true).ShouldBeInRange(1500, 2100);
+    }
+
+    /// <summary>Bare earth is damp, scuffed and littered, and a path is rutted along some of its runs.</summary>
+    [Test]
+    public void EarthAndPathsCarryTheirMarks()
+    {
+        layer.DirtDecor(3, 0.9f).ShouldBe("decor_damp0");
+        layer.DirtDecor(30 + 100, 0.9f).ShouldBeNull();
+        layer.DirtDecor(3 + 100, 0.1f).ShouldBe("decor_clod1");
+        layer.DirtDecor(10, 0.1f).ShouldBe("decor_pebble0");
+        layer.DirtDecor(13 + 200, 0.1f).ShouldBe("decor_dirtstone2");
+        layer.DirtDecor(16 + 300, 0.1f).ShouldBe("decor_print3");
+        layer.DirtDecor(19 + 100, 0.1f).ShouldBe("decor_twig1");
+        layer.DirtDecor(50, 0.1f).ShouldBeNull();
+
+        layer.PathDecor(10, 1).ShouldBe("decor_ruth0");
+        layer.PathDecor(10 + 100, 2).ShouldBe("decor_rutv1");
+        layer.PathDecor(90, 1).ShouldBeNull();
+        layer.PathDecor(1 + 300, 0).ShouldBe("decor_print3");
+        layer.PathDecor(4 + 200, 0).ShouldBe("decor_dirtstone2");
+        layer.PathDecor(7, 0).ShouldBe("decor_clod0");
+        layer.PathDecor(50, 0).ShouldBeNull();
     }
 
     /// <summary>Caves with their faces, rooms with their skirting, grass with its scattered details and water with its glints all draw in every season.</summary>

@@ -320,7 +320,13 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         Rect2 view = new(camera.Position - (seen / 2), seen);
         breeze.Step(delta, state.World.Wind, state.World.Weather, view);
         ambience.Step(sorted, state, map, playerId, view, delta);
-        shadows.Step(view, shadows.Light(state.Phase, state.World.Weather, map), delta);
+        shadows.Step(view, shadows.Light(state.Phase, state.World.Weather, map), shadows.Slanting(state.Phase, map), delta);
+
+        foreach (ActorSprite actor in actors.Values)
+        {
+            actor.Cast(shadows.Aim.Lean, shadows.Aim.Length);
+        }
+
         Mist(map, delta);
         Frame(map, self);
         Shade(state, map, delta);
@@ -546,7 +552,9 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                 if (name is "torch" or "campfire" or "fireplace" or "supper_candelabra" or "lantern_post" or "lamp_post" or "floor_lamp" or "brass_lamp" or "waystone" or "jack_o_lantern" or "brazier" or "star_lamp" or "ice_lantern" or "stone_lantern" or "harbor_lamp" or "string_lights" or "lantern_line" or "star_lantern" or "jelly_lamp" or "jelly_lantern" or "prism_lamp" or "lava_lamp" or "fumarole" or "item_star_shard")
                 {
                     // A fallen shard only glimmers.
-                    PointLight2D lamp = new() { Texture = glow, TextureScale = name == "item_star_shard" ? 0.35f : 1, Position = new Vector2(0, -10), Energy = 0 };
+                    bool fire = name is "campfire" or "fireplace" or "torch" or "brazier";
+                    bool warm = fire || name is "lantern_post" or "lamp_post" or "floor_lamp" or "brass_lamp" or "stone_lantern" or "harbor_lamp" or "supper_candelabra" or "string_lights" or "lantern_line" or "jack_o_lantern";
+                    PointLight2D lamp = new() { Texture = glow, TextureScale = name == "item_star_shard" ? 0.35f : name == "campfire" ? 1.3f : 1, Color = fire ? new Color(1, 0.72f, 0.4f) : warm ? new Color(1, 0.88f, 0.6f) : Colors.White, Position = new Vector2(0, -10), Energy = 0 };
                     node.AddChild(lamp);
                     lamps.Add(lamp);
                 }
@@ -555,7 +563,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
 
         shadows.Clear();
 
-        foreach ((string name, Vector2 feet) in wanted.Values)
+        foreach ((string name, Vector2 feet) in wanted.Values.Where(_ => !map.IsIndoors))
         {
             shadows.Plant(name.Split('|')[0], feet);
         }

@@ -31,6 +31,26 @@ internal sealed class ActorSpriteTests(Node testScene) : TestClass(testScene)
         await TestScene.Frames();
     }
 
+    /// <summary>The shadow under the feet leans with the sun and stretches with the other shadows.</summary>
+    [Test]
+    public void TheShadowFollowsTheSun()
+    {
+        Sprite2D shadow = actor.GetChildren().OfType<Sprite2D>().First();
+        Vector2 plain = shadow.Position;
+
+        actor.Cast(1, 1.25f);
+        shadow.Position.X.ShouldBeGreaterThan(plain.X);
+
+        float morning = shadow.Scale.X;
+        actor.Cast(-1, 1.7f);
+        shadow.Position.X.ShouldBeLessThan(plain.X);
+        shadow.Scale.X.ShouldBeGreaterThan(morning);
+
+        actor.Cast(0, 1);
+        shadow.Position.ShouldBe(plain);
+        shadow.Scale.ShouldBe(Vector2.One);
+    }
+
     /// <summary>Standing idles and walking walks, and a walk is as long as the ground covered.</summary>
     [Test]
     public void StandingAndWalking()

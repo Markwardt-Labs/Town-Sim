@@ -1,6 +1,6 @@
 namespace Markwardt.TownSim;
 
-/// <summary>The ground shadows of trees, bushes and buildings, and the slim hotbar.</summary>
+/// <summary>The ground shadows of the things that stand in the open and how the sun slants them, and the slim hotbar.</summary>
 internal sealed class ShadowTests(Node testScene) : TestClass(testScene)
 {
     private ScreenServices screens = null!;
@@ -39,10 +39,10 @@ internal sealed class ShadowTests(Node testScene) : TestClass(testScene)
         layer.QueueFree();
     }
 
-    /// <summary>Trees and bushes cast a shadow to the lower right of their foot, other things none, and a building casts one along its right side.</summary>
+    /// <summary>Trees, bushes, poles, rocks, ore and giant crops cast a shadow to the foot of their thing, flat things none, and a building casts one along its right side.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]
-    public async Task OnlyTreesBushesAndBuildingsCastShadows()
+    public async Task OnlyStandingThingsCastShadows()
     {
         ShadowLayer layer = new(screens.Art);
         TestScene.AddChild(layer);
@@ -51,14 +51,99 @@ internal sealed class ShadowTests(Node testScene) : TestClass(testScene)
         layer.Plant("tree_oak", new Vector2(100, 200));
         layer.Plant("bush", new Vector2(150, 200));
         layer.Plant("rock", new Vector2(180, 200));
+        layer.Plant("lamp_post", new Vector2(200, 200));
+        layer.Plant("giant_pumpkin", new Vector2(220, 200));
+        layer.Plant("ore_iron", new Vector2(240, 200));
+        layer.Count.ShouldBe(6);
+
         layer.Plant("fence_0", new Vector2(190, 200));
-        layer.Count.ShouldBe(2);
+        layer.Plant("item_wood", new Vector2(190, 200));
+        layer.Plant("campfire", new Vector2(190, 200));
+        layer.Plant("sapling", new Vector2(190, 200));
+        layer.Count.ShouldBe(6);
 
         layer.Building(new Vector2(300, 320), new Vector2(80, 64), 80);
-        layer.Count.ShouldBe(3);
+        layer.Count.ShouldBe(7);
 
         layer.Clear();
         layer.Count.ShouldBe(0);
+        layer.QueueFree();
+    }
+
+    /// <summary>The sun throws shadows right and long in the morning, short and nearly down in the afternoon and long to the left at dusk, and nothing leans in a room.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task ShadowsLeanWithThePhase()
+    {
+        TestGame game = new();
+        ShadowLayer layer = new(screens.Art);
+        TestScene.AddChild(layer);
+        await TestScene.Frames();
+        MapState farm = game.Farm;
+        Rect2 view = new(0, 0, 480, 270);
+        Vector2 feet = new(100, 200);
+
+        layer.Plant("tree_oak", feet);
+        layer.Plant("lamp_post", feet);
+        layer.Plant("rock", feet);
+        layer.Plant("rock", feet);
+        layer.Building(new Vector2(300, 320), new Vector2(80, 64), 80);
+
+        Rect2[] looks = new Rect2[3 * 5];
+
+        foreach ((DayPhase phase, int round) in new[] { (DayPhase.Morning, 0), (DayPhase.Afternoon, 1), (DayPhase.Evening, 2) })
+        {
+            layer.Step(view, 1, layer.Slanting(phase, farm), 10);
+            layer.Aim.ShouldBe(layer.Slanting(phase, farm));
+
+            for (int index = 0; index < 5; index++)
+            {
+                looks[(round * 5) + index] = layer.Area(index);
+            }
+        }
+
+        for (int index = 0; index < 4; index++)
+        {
+            float Middle(int round) => looks[(round * 5) + index].GetCenter().X;
+            Middle(0).ShouldBeGreaterThan(feet.X, "morning leans right");
+            Middle(2).ShouldBeLessThan(feet.X, "evening leans left");
+            MathF.Abs(Middle(1) - feet.X).ShouldBeLessThan(MathF.Abs(Middle(0) - feet.X), "afternoon is nearer the foot");
+            looks[(1 * 5) + index].GetCenter().Y.ShouldBeGreaterThanOrEqualTo(looks[index].GetCenter().Y, "afternoon is lower");
+        }
+
+        looks[2 * 5].Size.X.ShouldBeGreaterThan(looks[5].Size.X, "dusk is longer than afternoon");
+        looks[10 + 4].Position.X.ShouldBeLessThan(looks[4].Position.X, "a building's shadow swings to the left");
+
+        game.Services.Actions.Map(game.Context, "home");
+        layer.Slanting(DayPhase.Evening, game.State.Maps["home"]).ShouldBe(new ShadowLayer.Slant(0, 1));
+        layer.QueueFree();
+    }
+
+    /// <summary>The slant eases from one phase to the next, snaps on the first look, and moves the shadows as it goes.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task TheSlantEases()
+    {
+        ShadowLayer layer = new(screens.Art);
+        TestScene.AddChild(layer);
+        await TestScene.Frames();
+        Rect2 view = new(0, 0, 480, 270);
+        ShadowLayer.Slant morning = new(1, 1.25f);
+        ShadowLayer.Slant evening = new(-1, 1.7f);
+        layer.Plant("rock", new Vector2(100, 200));
+
+        layer.Step(view, 1, morning, 0.05f);
+        layer.Aim.ShouldBe(morning);
+        float before = layer.Area(0).Position.X;
+
+        layer.Step(view, 1, evening, 0.5f);
+        layer.Aim.Lean.ShouldBeInRange(-0.9f, 0.95f);
+        layer.Aim.Lean.ShouldBeLessThan(1f);
+        layer.Aim.Length.ShouldBeGreaterThan(1.25f);
+        layer.Area(0).Position.X.ShouldBeLessThan(before);
+
+        layer.Step(view, 1, evening, 10);
+        layer.Aim.ShouldBe(evening);
         layer.QueueFree();
     }
 
@@ -72,21 +157,21 @@ internal sealed class ShadowTests(Node testScene) : TestClass(testScene)
         await TestScene.Frames();
         Rect2 view = new(0, 0, 480, 270);
 
-        layer.Step(view, 1, 0.05f);
+        layer.Step(view, 1, new ShadowLayer.Slant(1, 1.25f), 0.05f);
         layer.Strength.ShouldBe(1f);
         layer.Visible.ShouldBeTrue();
 
-        layer.Step(view, 0.3f, 0.1f);
+        layer.Step(view, 0.3f, new ShadowLayer.Slant(1, 1.25f), 0.1f);
         layer.Strength.ShouldBeInRange(0.3f, 1f);
         layer.Strength.ShouldBeLessThan(1f);
         layer.Modulate.A.ShouldBe(layer.Strength);
 
-        layer.Step(view, 0, 10);
+        layer.Step(view, 0, new ShadowLayer.Slant(1, 1.25f), 10);
         layer.Strength.ShouldBe(0f);
         layer.Visible.ShouldBeFalse();
 
         layer.Clear();
-        layer.Step(view, 0.5f, 0.05f);
+        layer.Step(view, 0.5f, new ShadowLayer.Slant(1, 1.25f), 0.05f);
         layer.Strength.ShouldBe(0.5f);
         layer.QueueFree();
     }

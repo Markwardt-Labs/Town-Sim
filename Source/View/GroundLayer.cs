@@ -18,6 +18,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
     private bool trapped;
     private bool animated;
     private int signature;
+    private int seed;
 
     /// <summary>Shows a map.</summary>
     /// <param name="shown">The map.</param>
@@ -32,6 +33,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
         int now = Sign(shown, time);
         bool same = ReferenceEquals(map, shown) && now == signature;
         map = shown;
+        seed = shown.Id.Aggregate(17, (sum, letter) => unchecked((sum * 31) + letter));
         season = time;
         signature = now;
 
@@ -72,6 +74,138 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
             < 12 => "decor_cavebones" + (pick % 2),
             < 14 => "decor_caveshroom" + (pick % 2),
             < 15 => "decor_cavecrystal" + (pick % 2),
+            _ => null,
+        };
+    }
+
+    /// <summary>Picks whether moss grows on a cave tile, from a part of the tile's hash that the litter does not use: a patch on about one floor tile in twenty-five that has nothing else on it, and a hanging clump on about one wall face in five.</summary>
+    /// <param name="roll">The tile's hash, not negative.</param>
+    /// <param name="wall">Whether the tile is the face of a wall rather than a floor.</param>
+    /// <returns>The sprite name, or null for bare rock or floor.</returns>
+    internal string? CaveMoss(int roll, bool wall)
+    {
+        int chance = (roll / 6400) % 100;
+        int pick = (roll / 640000) % 2;
+        return wall ? chance < 20 ? "decor_cavemoss" + (2 + pick) : null : chance < 4 ? "decor_cavemoss" + pick : null;
+    }
+
+    /// <summary>Samples the soft, slow noise that makes some stretches of a meadow lusher than others: smooth value noise of two wavelengths (about nine and six cells) seeded by the map, so that every machine sees the same patches.</summary>
+    /// <param name="x">The position, in cells.</param>
+    /// <param name="y">The position, in cells.</param>
+    /// <returns>A value from 0 to 1, mostly near the middle.</returns>
+    internal float Lushness(float x, float y)
+        => (Noise(1, x, y, 9) * 0.65f) + (Noise(2, x, y, 6) * 0.35f);
+
+    /// <summary>Samples the noise that gathers wild flowers into drifts.</summary>
+    /// <param name="x">The position, in cells.</param>
+    /// <param name="y">The position, in cells.</param>
+    /// <returns>A value from 0 to 1.</returns>
+    internal float Bloom(float x, float y)
+        => Noise(3, x, y, 6);
+
+    /// <summary>Gives how much lighter or darker the grass is at a point: up to six percent either way, a hue-preserving multiplier that changes smoothly from one point to the next.</summary>
+    /// <param name="x">The position, in cells.</param>
+    /// <param name="y">The position, in cells.</param>
+    /// <returns>The brightness multiplier, between 0.94 and 1.06.</returns>
+    internal float Brightness(float x, float y)
+        => 1 + (0.06f * Math.Clamp((Lushness(x, y) - 0.5f) * 2.4f, -1f, 1f));
+
+    /// <summary>Picks what lies on a grass tile outside the winter from the tile's hash and how lush the meadow is there: tall clumps where it is lush, drifts of one colour of flower where the bloom noise is high, and sparse tufts, stones and fallen twigs where it is dry.</summary>
+    /// <param name="roll">The tile's hash, not negative.</param>
+    /// <param name="lush">The lushness at the tile.</param>
+    /// <param name="bloom">The bloom noise at the tile.</param>
+    /// <param name="cluster">Which colour of flower the drift round the tile has.</param>
+    /// <param name="fall">Whether it is fall, when no flowers bloom.</param>
+    /// <returns>The sprite name, or null for plain grass.</returns>
+    internal string? GrassDecor(int roll, float lush, float bloom, int cluster, bool fall)
+    {
+        int chance = roll % 100;
+        int pick = (roll / 100) % 64;
+
+        if (bloom > 0.64f && !fall && chance < 36)
+        {
+            return $"decor_posy{cluster % 4}{pick % 2}";
+        }
+
+        if (lush > 0.58f)
+        {
+            return chance switch
+            {
+                < 10 => "decor_clump" + (pick % 3),
+                < 22 => "decor_grass" + (pick % 6),
+                < 25 => "decor_weed" + (pick % 2),
+                < 27 => "decor_pebble" + (pick % 2),
+                _ => null,
+            };
+        }
+
+        if (lush < 0.4f)
+        {
+            return chance switch
+            {
+                < 8 => "decor_grass" + (pick % 6),
+                < 11 => "decor_pebble" + (pick % 2),
+                < 15 => "decor_twig" + (pick % 3),
+                < 16 => "decor_weed" + (pick % 2),
+                _ => null,
+            };
+        }
+
+        return chance switch
+        {
+            < 14 => "decor_grass" + (pick % 6),
+            < 17 => "decor_weed" + (pick % 2),
+            < 19 => "decor_pebble" + (pick % 2),
+            < 21 => "decor_twig" + (pick % 3),
+            < 22 when !fall => "decor_flower" + (pick % 4),
+            _ => null,
+        };
+    }
+
+    /// <summary>Picks what lies on a tile of bare earth out of doors: damp patches where the ground is wet, clods, pebbles, small stones, footprints and fallen twigs.</summary>
+    /// <param name="roll">The tile's hash, not negative.</param>
+    /// <param name="damp">The lushness noise at the tile, whose high stretches are damp.</param>
+    /// <returns>The sprite name, or null for bare earth.</returns>
+    internal string? DirtDecor(int roll, float damp)
+    {
+        int chance = roll % 100;
+        int pick = (roll / 100) % 64;
+
+        if (damp > 0.58f && chance < 26)
+        {
+            return "decor_damp" + (pick % 3);
+        }
+
+        return chance switch
+        {
+            < 9 => "decor_clod" + (pick % 2),
+            < 12 => "decor_pebble" + (pick % 2),
+            < 15 => "decor_dirtstone" + (pick % 3),
+            < 18 => "decor_print" + (pick % 4),
+            < 20 => "decor_twig" + (pick % 3),
+            _ => null,
+        };
+    }
+
+    /// <summary>Picks what lies on a path tile: wheel ruts along a run of path, or footprints, small stones and clods.</summary>
+    /// <param name="roll">The tile's hash, not negative.</param>
+    /// <param name="rut">The direction of the ruts the tile carries: 0 for none, 1 across, 2 up and down.</param>
+    /// <returns>The sprite name, or null for a plain path.</returns>
+    internal string? PathDecor(int roll, int rut)
+    {
+        int chance = roll % 100;
+        int pick = (roll / 100) % 64;
+
+        if (rut != 0 && chance < 80)
+        {
+            return (rut == 1 ? "decor_ruth" : "decor_rutv") + (pick % 2);
+        }
+
+        return chance switch
+        {
+            < 3 => "decor_print" + (pick % 4),
+            < 6 => "decor_dirtstone" + (pick % 3),
+            < 8 => "decor_clod" + (pick % 2),
             _ => null,
         };
     }
@@ -191,7 +325,11 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
                     _ => "",
                 };
 
-                if (tile.Length > 0)
+                if (tile.Length > 0 && ground == Ground.Grass && Varies())
+                {
+                    Shaded(tile, cell, grass);
+                }
+                else if (tile.Length > 0)
                 {
                     Tile(tile, cell, ground == Ground.Grass && season != Season.Winter && map.Id is not ("dunes" or "isle") ? grass : Colors.White);
                 }
@@ -322,6 +460,47 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
         }
     }
 
+    // The grass of a meadow is lighter and darker in broad soft patches; the tint changes at every corner of a tile, so it blends smoothly across tile edges with no seam.
+    private bool Varies()
+        => season != Season.Winter && !map!.IsIndoors && map.Id is not ("dunes" or "isle");
+
+    private Color Lit(Color grass, float x, float y)
+    {
+        float light = Brightness(x, y);
+        return new Color(grass.R * light, grass.G * light, grass.B * light, grass.A);
+    }
+
+    private void Shaded(string name, Cell cell, Color grass)
+    {
+        Rect2 region = art.Region(name);
+        Vector2 size = art.Sheet.GetSize();
+        Vector2 origin = new(cell.X * 16, cell.Y * 16);
+        Vector2 end = region.End;
+        DrawPrimitive(
+            [origin, origin + new Vector2(16, 0), origin + new Vector2(16, 16), origin + new Vector2(0, 16)],
+            [Lit(grass, cell.X, cell.Y), Lit(grass, cell.X + 1, cell.Y), Lit(grass, cell.X + 1, cell.Y + 1), Lit(grass, cell.X, cell.Y + 1)],
+            [region.Position / size, new Vector2(end.X, region.Position.Y) / size, end / size, new Vector2(region.Position.X, end.Y) / size],
+            art.Sheet);
+    }
+
+    private float Noise(int salt, float x, float y, float wave)
+    {
+        float gx = x / wave;
+        float gy = y / wave;
+        int ix = (int)MathF.Floor(gx);
+        int iy = (int)MathF.Floor(gy);
+        float fx = gx - ix;
+        float fy = gy - iy;
+        fx *= fx * (3 - (2 * fx));
+        fy *= fy * (3 - (2 * fy));
+        float top = float.Lerp(Lattice(salt, ix, iy), Lattice(salt, ix + 1, iy), fx);
+        float bottom = float.Lerp(Lattice(salt, ix, iy + 1), Lattice(salt, ix + 1, iy + 1), fx);
+        return float.Lerp(top, bottom, fy);
+    }
+
+    private float Lattice(int salt, int x, int y)
+        => (Scramble(unchecked((x * 31) + seed + (salt * 977)), unchecked((y * 17) - (salt * 131) + (seed >> 3))) % 1024) / 1023f;
+
     // A tall thing seen from the front, whose top is lit and whose foot throws a shadow on the floor.
     private bool Casts(Ground ground)
         => ground is Ground.Wall or Ground.CaveWall or Ground.Crag or Ground.Cliff or Ground.Bluff or Ground.SandWall;
@@ -384,15 +563,25 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
 
         if (ground == Ground.Dirt && !map!.IsIndoors)
         {
-            int soil = Scramble(cell.X, cell.Y);
-
-            if (soil % 100 < 9)
+            if (DirtDecor(Scramble(cell.X, cell.Y), Lushness(cell.X + 0.5f, cell.Y + 0.5f)) is { } soil)
             {
-                Tile("decor_clod" + ((soil / 100) % 2), cell, Colors.White);
+                Tile(soil, cell, Colors.White);
             }
-            else if (soil % 100 < 12)
+
+            return;
+        }
+
+        if (ground == Ground.Path && !map!.IsIndoors && map.Id != "frostpeak")
+        {
+            bool across = map.GroundAt(new Cell(cell.X - 1, cell.Y)) == Ground.Path && map.GroundAt(new Cell(cell.X + 1, cell.Y)) == Ground.Path;
+            bool along = map.GroundAt(new Cell(cell.X, cell.Y - 1)) == Ground.Path && map.GroundAt(new Cell(cell.X, cell.Y + 1)) == Ground.Path;
+
+            // Only one row or column in three is rutted, and where the line does not cross another path.
+            int rut = across == along ? 0 : across ? (Scramble(7, cell.Y) % 3 == 0 ? 1 : 0) : (Scramble(cell.X, 7) % 3 == 0 ? 2 : 0);
+
+            if (PathDecor(Scramble(cell.X, cell.Y), rut) is { } worn)
             {
-                Tile("decor_pebble" + ((soil / 100) % 2), cell, Colors.White);
+                Tile(worn, cell, Colors.White);
             }
 
             return;
@@ -400,9 +589,21 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
 
         if (ground == Ground.Cave && map!.Id.IsMine)
         {
-            if (CaveDecor(Scramble(cell.X, cell.Y)) is { } lying)
+            int litter = Scramble(cell.X, cell.Y);
+
+            if ((CaveDecor(litter) ?? CaveMoss(litter, false)) is { } strewn)
             {
-                Tile(lying, cell, Colors.White);
+                Tile(strewn, cell, Colors.White);
+            }
+
+            return;
+        }
+
+        if (ground == Ground.CaveWall && map!.Id.IsMine && map.GroundAt(new Cell(cell.X, cell.Y + 1)) == Ground.Cave)
+        {
+            if (CaveMoss(Scramble(cell.X, cell.Y), true) is { } clinging)
+            {
+                Tile(clinging, cell, Colors.White);
             }
 
             return;
@@ -414,34 +615,23 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
         }
 
         int roll = Scramble(cell.X, cell.Y);
-        int chance = roll % 100;
-        int pick = (roll / 100) % 64;
 
         if (season == Season.Winter && map.Id is not "isle")
         {
-            if (chance < 9)
+            if (roll % 100 < 9)
             {
-                Tile("decor_dry" + (pick % 3), cell, Colors.White);
+                Tile("decor_dry" + ((roll / 100) % 3), cell, Colors.White);
             }
 
             return;
         }
 
-        if (chance < 15)
+        float x = cell.X + 0.5f;
+        float y = cell.Y + 0.5f;
+
+        if (GrassDecor(roll, Lushness(x, y), Bloom(x, y), Scramble(cell.X / 6, cell.Y / 6), season == Season.Fall) is { } lying)
         {
-            Tile("decor_grass" + (pick % 6), cell, grass);
-        }
-        else if (chance < 18)
-        {
-            Tile("decor_weed" + (pick % 2), cell, grass);
-        }
-        else if (chance < 20)
-        {
-            Tile("decor_pebble" + (pick % 2), cell, Colors.White);
-        }
-        else if (chance < 24 && season != Season.Fall)
-        {
-            Tile("decor_flower" + (pick % 4), cell, Colors.White);
+            Tile(lying, cell, lying.StartsWith("decor_grass", StringComparison.Ordinal) || lying.StartsWith("decor_clump", StringComparison.Ordinal) || lying.StartsWith("decor_weed", StringComparison.Ordinal) ? Lit(grass, x, y) : Colors.White);
         }
     }
 
@@ -541,7 +731,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
             }
         }
 
-        Color tint = season != Season.Winter && map!.Id is not ("dunes" or "isle") ? grass : Colors.White;
+        Color tint = season != Season.Winter && map!.Id is not ("dunes" or "isle") ? (map.IsIndoors ? grass : Lit(grass, cell.X + 0.5f, cell.Y + 0.5f)) : Colors.White;
 
         foreach ((string kind, int found, Color color) in (ReadOnlySpan<(string, int, Color)>)[("grass", grassSides, tint), ("alpine", alpineSides, Colors.White), ("snow", snowSides, Colors.White), ("sand", sandSides, Colors.White)])
         {
