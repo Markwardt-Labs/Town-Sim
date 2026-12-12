@@ -1,6 +1,6 @@
 namespace Markwardt.TownSim;
 
-/// <summary>Smoke tests of talk, the craft card, the mail box, the build list, the skills, the hotbar and the bubbling water.</summary>
+/// <summary>Smoke tests of winter foliage, talk, the craft card, the mail box, the build list, the skills, the hotbar and the bubbling water.</summary>
 internal sealed class LooseEndScreensTests(Node testScene) : TestClass(testScene)
 {
     private readonly List<PlayerCommand> sent = [];
@@ -179,6 +179,37 @@ internal sealed class LooseEndScreensTests(Node testScene) : TestClass(testScene
         player.Conversation = null;
         screen._Process(0.05);
         screen.All<Hud>().Single().Covered.ShouldBeFalse();
+        screen.QueueFree();
+        await TestScene.Frames();
+    }
+
+    /// <summary>In winter the low green things show their snowy selves, and in spring their green ones again.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task WinterWeedsAndBushesAreSnowy()
+    {
+        Cell weed = new((int)player.X + 2, (int)player.Y);
+        game.Clear(game.Farm, weed, 1);
+        game.Farm.Objects[game.Farm.Index(weed)] = new MapObject { Kind = ObjectKind.Weed, Item = "weed", Health = 1 };
+        game.Farm.Objects[game.Farm.Index(new Cell(weed.X + 1, weed.Y))] = new MapObject { Kind = ObjectKind.Bush, Item = "bush", Health = 4 };
+        game.World.Day = 90;
+        FakeSession session = new() { State = game.State, PlayerId = player.Id, IsHost = true };
+        GameScreen screen = new(screens, session, false);
+        TestScene.AddChild(screen);
+        screen.SetProcess(false);
+        await TestScene.Frames();
+        screen._Process(0.05);
+        await TestScene.Frames();
+
+        screen.All<Sprite2D>().ShouldContain(sprite => sprite.Texture == screens.Art.Get("weed_snow"));
+        screen.All<Sprite2D>().ShouldContain(sprite => sprite.Texture == screens.Art.Get("bush_snow"));
+
+        game.World.Day = 10;
+        session.MapRevision++;
+        screen._Process(0.05);
+        await TestScene.Frames();
+
+        screen.All<Sprite2D>().ShouldNotContain(sprite => sprite.Texture == screens.Art.Get("weed_snow") && !sprite.IsQueuedForDeletion());
         screen.QueueFree();
         await TestScene.Frames();
     }

@@ -619,6 +619,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             foreach (EnemyState native in context.State.Enemies.Where(enemy => enemy.Map == made.Id))
             {
                 native.Health = native.Health * (100 + (3 * depth)) / 100;
+                native.Vigor = native.Health;
                 native.Fierce += 2 * depth;
             }
         }
@@ -1594,7 +1595,13 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             || map.Warps.Any(warp => Math.Abs(warp.From.X - target.X) + Math.Abs(warp.From.Y - target.Y) < 2)
             || (!item.IsWalkThrough && Taken(context, map, target));
 
-        if (occupied || map.Id.IsUnderground)
+        if (map.Id.IsUnderground)
+        {
+            context.Toast(player.Id, "Nothing can be set down this far underground.");
+            return;
+        }
+
+        if (occupied)
         {
             return;
         }

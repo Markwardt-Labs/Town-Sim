@@ -29,7 +29,8 @@ internal sealed class ValleyMendTests(Node testScene) : TestClass(testScene)
         Wildlife wildlife = new(screens.Art);
         game.State.Minutes = 12 * 60;
         wildlife.Step(layer, game.State, game.Farm, 0.1f);
-        List<Sprite2D> animals = [.. layer.GetChildren().OfType<Sprite2D>()];
+        // The ducks out on the water are not chased off, so only what stands on land is counted.
+        List<Sprite2D> animals = [.. layer.GetChildren().OfType<Sprite2D>().Where(animal => animal.GetNodeOrNull("WildShadow") is not null)];
         animals.Count.ShouldBe(players.Count);
 
         for (int index = 0; index < animals.Count; index++)
@@ -44,7 +45,7 @@ internal sealed class ValleyMendTests(Node testScene) : TestClass(testScene)
             wildlife.Step(layer, game.State, game.Farm, 0.1f);
         }
 
-        wildlife.Count.ShouldBeLessThanOrEqualTo(1);
+        layer.GetChildren().OfType<Sprite2D>().Count(animal => !animal.IsQueuedForDeletion() && animal.GetNodeOrNull("WildShadow") is not null).ShouldBeLessThanOrEqualTo(1);
         layer.QueueFree();
     }
 

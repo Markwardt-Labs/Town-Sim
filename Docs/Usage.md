@@ -102,7 +102,7 @@ Star shards sell, count in the collection and make fine presents. With Ione livi
 
 ## Wildlife
 
-Birds and rabbits on the farm and in the forest, birds on Frostpeak, frogs by the river and marsh, gulls on the coast, parrots and gulls on Gull Isle and lizards in the dry places go about their business and make off when you walk up. Birds roost in the evening, and frogs and lizards sleep through winter, except the volcano's lizards. They are only to look at.
+Birds and rabbits on the farm and in the forest, birds on Frostpeak, frogs by the river and marsh, gulls on the coast, parrots and gulls on Gull Isle and lizards in the dry places go about their business and make off when you walk up. Ducks paddle on the water of the farm, forest, river and marsh, sidle off from anyone close and swim over to a farmer standing about with **bread** in hand. Birds roost in the evening, and frogs, ducks and lizards are gone through winter, except the volcano's lizards. They are only to look at.
 
 ## Insects
 
@@ -324,7 +324,7 @@ Great deeds earn each farmer sunpetals, and each is 12 more energy and 5 more he
 
 ## Fighting and the mine
 
-Swing a sword, spear or war hammer at monsters, or shoot them with the bow. Sable's spear reaches farther but only straight ahead. Bram's war hammer hits hard all around, but slowly and for energy. Neither can be upgraded. The khopesh, made from what the barrow's king leaves, hits harder than any of them in a wide sweep. A shot uses one arrow and no energy, flies about eight tiles toward the mouse pointer (straight ahead with keys, a gamepad or a point right beside you) and is stopped by walls, buildings, trees and rock. Sable sells the bow and arrows, ten at a time, and teaches how to make ten from 2 wood and 1 stone.
+Swing a sword, spear or war hammer at monsters, or shoot them with the bow; neither a blow nor an arrow passes a wall or a rock. Sable's spear reaches farther but only straight ahead. Bram's war hammer hits hard all around, but slowly and for energy. Neither can be upgraded. The khopesh, made from what the barrow's king leaves, hits harder than any of them in a wide sweep. A shot uses one arrow and no energy, flies about eight tiles toward the mouse pointer (straight ahead with keys, a gamepad or a point right beside you) and is stopped by walls, buildings, trees and rock. Sable sells the bow and arrows, ten at a time, and teaches how to make ten from 2 wood and 1 stone.
 
 At zero health you are knocked down for 25 seconds, and another player can help you up by interacting beside you, which puts you back on your feet with half your health. Otherwise you wake at home with half your health and nothing lost: no fee, no dropped items, no undone progress. When everyone playing is down, which is at once when you play alone, there is no wait.
 
@@ -348,7 +348,7 @@ Some floors, from the second down and never a fifth one, are not like the others
 - A **crawling floor** (from floor 3) is full of monsters. No rock hides its ladder until all of them are gone, and then a chest and a ladder appear by the way in.
 - A **crystal hollow** (from floor 6) is full of crystal.
 
-Bombs (made from Bram's recipe, or bought from him) are set down by using one, outdoors, in the mine or in the barrow, and go off two seconds later. The blast breaks rocks, ore, weeds, bushes and urns, hurts monsters badly and also hurts players who stand close. Nothing built or planted is damaged.
+Bombs (made from Bram's recipe, or bought from him) are set down by using one on open ground, outdoors or in the sea cave, mine or barrow, and go off two seconds later. The blast breaks rocks, ore, weeds, bushes and urns, hurts monsters badly and also hurts players who stand close. Nothing built or planted is damaged.
 
 Until a warden lives in the settlement, a slime or two (never more than two a night) wander in during the evening from the second day, except on a festival day.
 
@@ -807,7 +807,7 @@ The camp becomes a **hamlet** with two villagers and a cabin, a **village** with
 
 ## The travelling merchant
 
-Once anyone has moved in, a merchant sets up a cart on the plaza on the 5th and 6th day of every week, shown in the calendar. Each visit offers six things, one of each for the whole settlement, including some no shop sells. The merchant stays away if there is no clear room for the cart, though a snowman gives way to it.
+Once anyone has moved in, a merchant sets up a cart on the plaza on the 5th and 6th day of every week, shown in the calendar. Each day it calls it lays out six things, one of each for the whole settlement, including some no shop sells. The merchant stays away if there is no clear room for the cart, though a snowman gives way to it.
 
 ## Requests, bounties and the collection
 

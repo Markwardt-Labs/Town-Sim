@@ -100,8 +100,8 @@ internal sealed class Economy(ISkills skills) : IEconomy
 
         while (made < times && player.Inventory.Covers(recipe.Ingredients) && HasRoom(player, recipe, context.Catalog.Items[item]))
         {
-            // A thrifty cook now and then manages without using anything up.
-            if (!(cooked && player.Perks.Contains("thrifty") && context.Random.Next(5) == 0))
+            // A thrifty cook now and then manages without using anything up, but not when it is the using up that makes room.
+            if (!(cooked && player.Perks.Contains("thrifty") && player.Inventory.HasRoom(context.Catalog.Items[item]) && context.Random.Next(5) == 0))
             {
                 player.Inventory.Pay(recipe.Ingredients);
             }

@@ -238,7 +238,7 @@ internal sealed class Hutch(IMovement movement, ISkills skills, ICombat combat) 
             return true;
         }
 
-        if (wild.Health * 2 > foe.Health && wild.Dozing <= 0)
+        if (wild.Health * 2 > (wild.Vigor > 0 ? wild.Vigor : foe.Health) && wild.Dozing <= 0)
         {
             context.Toast(player.Id, $"The {foe.Name.ToLowerInvariant()} is too lively. Weaken it first.");
             return true;

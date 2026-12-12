@@ -52,16 +52,13 @@ internal sealed class PlayerState
     /// <summary>Gets or sets the seconds left of the activity.</summary>
     public float ActivitySeconds { get; set; }
 
-    /// <summary>Gets or sets the gesture being made while carrying on as usual; it is only drawn, so it is not kept.</summary>
-    [JsonIgnore]
+    /// <summary>Gets or sets the gesture being made while carrying on as usual, which is only drawn.</summary>
     public PlayerAct Act { get; set; }
 
     /// <summary>Gets or sets the seconds left of the gesture.</summary>
-    [JsonIgnore]
     public float ActSeconds { get; set; }
 
-    /// <summary>Gets or sets how many swings they have made, whose odd and even turns are the two strokes of a sword; it is only drawn, so it is not kept.</summary>
-    [JsonIgnore]
+    /// <summary>Gets or sets how many swings they have made, whose odd and even turns are the two strokes of a sword; it is only drawn.</summary>
     public int Swings { get; set; }
 
     /// <summary>Gets or sets the health.</summary>

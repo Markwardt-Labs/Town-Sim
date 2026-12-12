@@ -340,6 +340,7 @@ internal sealed class Arena(ICombat combat, ISkills skills) : IArena
         combat.Spawn(context, kind, sand, spot);
         EnemyState foe = context.State.Enemies[^1];
         foe.Health = context.Catalog.Enemies[kind].Health * health / 100;
+        foe.Vigor = foe.Health;
         foe.Fierce = 4 * (context.State.Arena.Wave - 1);
         context.Effect("chip", sand.Id, foe.X, foe.Y - 0.5f);
         return foe;

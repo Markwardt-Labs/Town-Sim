@@ -307,6 +307,7 @@ internal sealed class MapGenerator : IMapGenerator
         MapState map = Blank("ruins", 40, 32, Ground.Grass);
         Fill(map, 0, 15, 20, 2, Ground.Path);
         Fill(map, 20, 6, 17, 20, Ground.Stone);
+        Crumble(map, 20, 6, 17, 20);
         Pool(map, 12, 25, 5, 3);
         Border(map, "tree_pine");
         Exit(map, [new(0, 15), new(0, 16)], "settlement", new Cell(61, 23), [], null);
@@ -320,6 +321,46 @@ internal sealed class MapGenerator : IMapGenerator
         map.Places["spawn"] = new Cell(10, 16);
         map.Places["boss"] = new Cell(30, 15);
         return map;
+    }
+
+    // An old floor has broken up round its edges: here the grass has eaten into it, there a flag or two lies out in the turf.
+    // The way in off the path is left whole, and no dice are thrown, so that all else lies as it would have.
+    private void Crumble(MapState map, int left, int top, int width, int height)
+    {
+        int right = left + width - 1;
+        int bottom = top + height - 1;
+
+        for (int y = top; y <= bottom; y++)
+        {
+            Wear(new Cell(left, y), -1, 0, y / 2);
+            Wear(new Cell(right, y), 1, 0, (y / 2) + 7);
+        }
+
+        for (int x = left + 1; x < right; x++)
+        {
+            Wear(new Cell(x, top), 0, -1, (x / 2) + 13);
+            Wear(new Cell(x, bottom), 0, 1, (x / 2) + 23);
+        }
+
+        void Wear(Cell edge, int outX, int outY, int stretch)
+        {
+            Cell beyond = new(edge.X + outX, edge.Y + outY);
+
+            if (map.GroundAt(beyond) == Ground.Path)
+            {
+                return;
+            }
+
+            switch ((((stretch * 374761393) ^ (width * 668265263)) & 0x7fffffff) % 3)
+            {
+                case 0:
+                    map.SetGround(beyond, Ground.Stone);
+                    break;
+                case 1:
+                    map.SetGround(edge, Ground.Grass);
+                    break;
+            }
+        }
     }
 
     /// <inheritdoc />

@@ -214,6 +214,14 @@ internal static class MapStateExtensions
 
     extension(MapState map)
     {
+        /// <summary>Gets whether something solid stands on a tile that stops an arrow or a blow: a wall of rock or wood, a building, a tree, a stone or the like. Water, lava and drops do not.</summary>
+        /// <param name="cell">The tile.</param>
+        /// <returns>True when nothing passes it.</returns>
+        public bool Shields(Cell cell)
+            => map.GroundAt(cell) is Ground.Wall or Ground.CaveWall or Ground.SandWall or Ground.Void or Ground.Crag or Ground.Cliff or Ground.Bluff
+                || map.BuildingAt(cell) is not null
+                || map.ObjectAt(cell)?.Kind is ObjectKind.Tree or ObjectKind.Rock or ObjectKind.Ore or ObjectKind.Scenery or ObjectKind.Obstacle or ObjectKind.GiantCrop or ObjectKind.FruitTree;
+
         /// <summary>Gets the cosmetic furnishings of a room, which depend only on its layout so that every player sees the same ones: windows spaced along the back wall with pictures, shelves, hanging pots and lamps between them wherever no furniture stands before the wall, a rug under each tavern table, the glow before a hearth and a mat at the door. Nothing here is state and nothing blocks a step.</summary>
         /// <returns>The furnishings, none for a map that is not a room.</returns>
         public IReadOnlyList<Furnishing> Furnishings()

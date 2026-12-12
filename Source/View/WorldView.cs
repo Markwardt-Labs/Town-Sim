@@ -403,6 +403,11 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     {
         Watch(state, self, 0.3f, 0.4f, 0.45f, false);
 
+        // Crowns stacked over the farmer each take some of the view, so the more there are, the fainter each turns.
+        Vector2 own = behind[0].Feet;
+        int stacked = Math.Max(1, crowns.Count(crown => Hides(crown.Node.Position.X, crown.Node.Position.Y + 3, crown.Size, own)));
+        behind[0] = (own, 1 - MathF.Pow(0.7f, 1f / stacked));
+
         foreach ((Sprite2D node, Vector2 size, float veil) in crowns)
         {
             float bottom = node.Position.Y + 3;
@@ -684,6 +689,12 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
 
             string? name = SpriteOf(found, season);
 
+            // Snow lies on the low green things as it does on the trees.
+            if (IsSnowy(map, season))
+            {
+                name = name switch { "weed" => "weed_snow", "reeds" => "reeds_snow", "bush" or "bush_berry" => "bush_snow", _ => name };
+            }
+
             if (name is not null && found.Kind == ObjectKind.Placed && found.Item.IsFence && art.Has($"{found.Item}_{map.Joined(cell)}"))
             {
                 name = $"{found.Item}_{map.Joined(cell)}";
@@ -939,7 +950,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         {
             // The forest that walls a map in turns with the year as the trees within it do.
             ObjectKind.Tree or ObjectKind.Scenery when found.Item.StartsWith("tree_", StringComparison.Ordinal) => Seasonal(found.Item, season),
-            ObjectKind.Bush => season switch { Season.Summer or Season.Fall => "bush_berry", Season.Winter => "bush_snow", _ => "bush" },
+            ObjectKind.Bush => season is Season.Summer or Season.Fall ? "bush_berry" : "bush",
             ObjectKind.Forage => "item_" + found.Item,
             ObjectKind.Keepsake => "item_keepsake_" + found.Item,
             ObjectKind.Figure => $"{found.Item}_{Math.Clamp(found.Health, 1, 3)}",

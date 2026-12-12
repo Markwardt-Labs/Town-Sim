@@ -30,9 +30,20 @@ internal sealed class Bombs(IQuarry quarry, ICombat combat, IPastimes pastimes) 
             return;
         }
 
-        // Never indoors, where there is nothing to break but each other.
-        if ((map.IsIndoors && !map.Id.IsUnderground) || map.IsBlocked(target) || context.State.Bombs.Any(bomb => bomb.Map == map.Id && bomb.X == target.X && bomb.Y == target.Y)
-            || !player.Inventory.Remove("bomb"))
+        // Never indoors, where there is nothing to break but each other. A cave of ore is another matter.
+        if (map.IsIndoors && !map.Id.IsUnderground && map.Id != "seacave")
+        {
+            context.Toast(player.Id, "There is nothing in here that needs blowing up.");
+            return;
+        }
+
+        if (map.IsBlocked(target))
+        {
+            context.Toast(player.Id, "Set it down on open ground beside what you want to break.");
+            return;
+        }
+
+        if (context.State.Bombs.Any(bomb => bomb.Map == map.Id && bomb.X == target.X && bomb.Y == target.Y) || !player.Inventory.Remove("bomb"))
         {
             return;
         }

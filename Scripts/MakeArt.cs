@@ -1724,6 +1724,75 @@ static partial class Art
         return c;
     }
 
+    private static Canvas WeedTuft()
+    {
+        Canvas weed = New(16, 16);
+        weed.Stamp(2, 5, P, "..G.....G...", "..gG..G.g...", ".G.g..g.g.G.", ".gGgG.gGggg.", "..gggGgggg..", "G..fggggf.G.", "gG.fgfggfGg.", ".ggffffffg..", "...ffffff...");
+        weed.Px(11, 6, "e8c8f0");
+        weed.Px(5, 5, "f6f0de");
+        return weed.Outline();
+    }
+
+    // What is left of a weed in winter: a few straw stalks, apart enough for the snow to show between them.
+    private static Canvas DryTuft()
+    {
+        Canvas c = New(16, 16);
+        c.Stamp(2, 5, With(('s', "f6faff"), ('t', "c8ac7c"), ('d', "8c7052")),
+            "..s......s..", "..t..s...t..", "s..t.t..t...", "t..t.t..t..s", ".t..tt.t..t.", "..t.dt.t.t..", "...tdddtt...", "....dddd....", "...........");
+        c.Outline(0.55f);
+        c.Rect(3, 14, 10, 1, "f6faff").Rect(4, 15, 8, 1, "c4d4ea");
+        return c;
+    }
+
+    // Swaps every green pixel for one of three tones by how bright it is, leaving ink, flowers and shade alone.
+    private static Canvas Recolored(Canvas c, string dark, string middle, string light)
+    {
+        for (int y = 0; y < c.H; y++)
+        {
+            for (int x = 0; x < c.W; x++)
+            {
+                Rgba now = c.Get(x, y);
+                if (c.Solid(x, y) && now.G > now.R)
+                {
+                    int brightness = ((now.R * 3) + (now.G * 6) + now.B) / 10;
+                    c.Px(x, y, Rgba.Hex(brightness < 70 ? dark : brightness < 130 ? middle : light));
+                }
+            }
+        }
+
+        return c;
+    }
+
+    // A stand of reeds gone to straw for the winter, with snow settled on it and drifted round its foot.
+    private static Canvas Withered(Canvas c)
+    {
+        Frosted(Recolored(c, "6c5444", "9c8060", "d4bc8c"), c.H);
+        c.Rect(3, c.H - 2, c.W - 6, 1, "f6faff").Rect(2, c.H - 1, c.W - 4, 1, "c4d4ea");
+        return c;
+    }
+
+    // A bush under snow: its leaves gone dull and cold, with heaps lying wherever a bough could hold one.
+    private static Canvas WinterBush()
+    {
+        Canvas c = Recolored(Bush(false), "24404c", "3c6468", "749c94");
+        foreach ((int cx, int cy, int rx, int ry) in new[] { (16, 9, 8, 4), (8, 17, 5, 2), (24, 16, 5, 3), (15, 20, 4, 2) })
+        {
+            for (int y = cy - ry; y <= cy + ry; y++)
+            {
+                for (int x = cx - rx; x <= cx + rx; x++)
+                {
+                    float across = (x - cx) / (float)rx, down = (y - cy) / (float)ry;
+                    if ((across * across) + (down * down) <= 1 && c.Solid(x, y) && c.Solid(x, y - 1))
+                    {
+                        c.Px(x, y, Rgba.Hex(down > 0.35f ? "c4d4ea" : "f6faff"));
+                    }
+                }
+            }
+        }
+
+        return Frosted(c, 26);
+    }
+
     private static Canvas Bush(bool berries)
     {
         Random rng = Seeded(berries ? "bush_berry" : "bush");
@@ -1805,18 +1874,15 @@ static partial class Art
 
         Add("bush", Bush(false));
         Add("bush_berry", Bush(true));
-        Add("bush_snow", Frosted(Bush(false), 26));
+        Add("bush_snow", WinterBush());
         Add("rock", Boulder("rock", new Ramp("48446a", "a09cb4", "eceaf6")));
         Add("ore_copper", Ore("ore_copper", new Ramp("a04c28", "e07c3c", "ffb878")));
         Add("ore_iron", Ore("ore_iron", new Ramp("9a8476", "d8c4b0", "fff6e8")));
         Add("ore_gold", Ore("ore_gold", new Ramp("c08018", "f6c428", "fff488")));
         Add("ore_crystal", CrystalOre());
 
-        Canvas weed = New(16, 16);
-        weed.Stamp(2, 5, P, "..G.....G...", "..gG..G.g...", ".G.g..g.g.G.", ".gGgG.gGggg.", "..gggGgggg..", "G..fggggf.G.", "gG.fgfggfGg.", ".ggffffffg..", "...ffffff...");
-        weed.Px(11, 6, "e8c8f0");
-        weed.Px(5, 5, "f6f0de");
-        Add("weed", weed.Outline());
+        Add("weed", WeedTuft());
+        Add("weed_snow", DryTuft());
 
         Canvas log = New(48, 24);
         Part(log, l =>
@@ -12853,6 +12919,7 @@ static partial class Art
         Add("tree_willow_fall", Willow("tree_willow_fall", new Ramp("8c5c1c", "c4962c", "f0d458")));
         Add("tree_willow_snow", Frosted(Willow("tree_willow_snow", new Ramp("34585c", "5c847c", "94b4ac")), 56));
         Add("reeds", Reeds());
+        Add("reeds_snow", Withered(Reeds()));
         Add("obstacle_boardwalk", Boardwalk());
         MarshForage();
         MarshFish();
@@ -14677,8 +14744,49 @@ static partial class Art
             c.Stamp(0, 15 - rows.Length, pal, rows).Outline();
         }));
 
+    // A duck sits in the water facing left, afloat or up-ended to feed, with the ripples it makes about it.
+    private static void Duck(string id, Dictionary<char, Rgba> pal)
+        => Add($"wild_{id}", Frames(16, 16, (c, f) =>
+        {
+            string[] rows = f == 0
+                ?
+                [
+                    "....111.........",
+                    "...1k111........",
+                    ".ooo1111........",
+                    "....wwww........",
+                    "....333.....22..",
+                    "...33322222222..",
+                    "...3322444222...",
+                    "....22222222....",
+                ]
+                :
+                [
+                    "..........oo....",
+                    ".........o..o...",
+                    ".........222k...",
+                    "........2222....",
+                    ".......22422....",
+                    "......224422....",
+                    "....33222222....",
+                    "...333222222....",
+                ];
+            c.Stamp(0, 14 - rows.Length, pal, rows).Outline();
+
+            foreach ((int x, int y) in new[] { (0, 13), (1, 14), (2, 14), (3, 15), (4, 15), (5, 15), (9, 15), (10, 15), (11, 15), (13, 14), (14, 14), (15, 13) })
+            {
+                if (!c.Solid(x, y))
+                {
+                    c.Px(x, y, Rgba.Hex("d4ecff"));
+                }
+            }
+        }));
+
     private static void Wildlife()
     {
+        Duck("duck", With(('1', "2c8c54"), ('2', "a89888"), ('3', "8c4c34"), ('4', "6c5c58"), ('w', "f4f0e4"), ('o', "f4b830"), ('k', "1c1424")));
+        Duck("whiteduck", With(('1', "fcfaf2"), ('2', "f0ece0"), ('3', "fcfaf2"), ('4', "ccc4c4"), ('w', "fcfaf2"), ('o', "f49030"), ('k', "1c1424")));
+
         Wild("bird", With(('1', "5c8cd0"), ('2', "34549c"), ('3', "8cbcf0"), ('4', "f49048"), ('5', "f8dca8"), ('o', "f0b830"), ('k', "1c1424")),
             [
                 ".....333........",

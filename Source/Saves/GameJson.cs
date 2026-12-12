@@ -32,7 +32,7 @@ internal sealed class GameJson : IGameJson
     /// <summary>Builds the two ways of writing.</summary>
     public GameJson()
     {
-        string[] motion = ["X", "Y", "Facing", "Moving", "ActivitySeconds", "Invulnerable", "BubbleSeconds", "DashSeconds"];
+        string[] motion = ["X", "Y", "Facing", "Moving", "ActivitySeconds", "Invulnerable", "BubbleSeconds", "DashSeconds", "Act", "ActSeconds", "Swings"];
         System.Text.Json.Serialization.Metadata.DefaultJsonTypeInfoResolver resolver = new();
         resolver.Modifiers.Add(type =>
         {

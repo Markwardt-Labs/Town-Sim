@@ -21,7 +21,7 @@ The identifier is the lower-cased name, cut to 16 characters. A saved character 
 
 State is sent before events, so an event that opens a menu finds its data in place.
 
-"Differs" is decided by a fingerprint: the JSON of the object without positions, timers and a runner's clock (`IGameJson.Fingerprint`). Without that, anyone walking would resend their whole inventory ten times a second. The fingerprints last sent are forgotten whenever someone joins: the game they were handed may differ from them, and a change back would otherwise never reach them.
+"Differs" is decided by a fingerprint: the JSON of the object without positions, timers, gestures, swings and a runner's clock (`IGameJson.Fingerprint`); a whole player still carries them, so that resending one does not wipe what is being drawn. Without that, anyone walking would resend their whole inventory ten times a second. The fingerprints last sent are forgotten whenever someone joins: the game they were handed may differ from them, and a change back would otherwise never reach them.
 
 ## Prediction
 

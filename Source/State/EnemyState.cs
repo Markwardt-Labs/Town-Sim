@@ -21,6 +21,9 @@ internal sealed class EnemyState
     /// <summary>Gets or sets the health.</summary>
     public int Health { get; set; }
 
+    /// <summary>Gets or sets the health it appeared with, which grows with the company and the depth; 0 in saves from before it was kept.</summary>
+    public int Vigor { get; set; }
+
     /// <summary>Gets or sets how much harder than usual it hits, in hundredths; none outside the arena.</summary>
     public int Fierce { get; set; }
 

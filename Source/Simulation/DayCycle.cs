@@ -269,11 +269,15 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
                 continue;
             }
 
-            if (!indoors && !context.Catalog.Crops[crop].Seasons.Contains(next))
+            bool[] suits = [indoors || context.Catalog.Crops[crop].Seasons.Contains(world.Season), indoors || context.Catalog.Crops[crop].Seasons.Contains(next)];
+
+            if (!suits[1])
             {
                 resting++;
             }
-            else if (soil.Watered)
+
+            // Either side of the night will do, so that no watering at the turn of a season is ever wasted.
+            if ((suits[0] || suits[1]) && soil.Watered)
             {
                 soil.Days += (blessed && context.Random.Next(8) == 0 ? 2 : 1) + (soil.Fertilized && context.Random.Next(3) == 0 ? 1 : 0)
                     + (world.Boons.Contains("verdant") && context.Random.Next(6) == 0 ? 1 : 0);

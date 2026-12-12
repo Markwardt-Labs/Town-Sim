@@ -121,6 +121,8 @@ internal interface ISimulation
                 player.InMenu = false;
                 player.ReadyToMoveOn = false;
                 player.Dash = null;
+                player.Act = PlayerAct.None;
+                player.ActSeconds = 0;
 
                 if (player.Activity != PlayerActivity.Downed)
                 {
@@ -533,11 +535,13 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             }
         }
 
+        // A neighbor comes by the stand once in each part of the day, however soon the farmers move on from it.
+        stand.Update(context);
+
         if (!paused)
         {
             villagers.Update(context, seconds);
             companions.Update(context, seconds);
-            stand.Update(context);
             combat.Update(context, seconds);
             ranch.Update(context, seconds);
             hutch.Update(context, seconds);

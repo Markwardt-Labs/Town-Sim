@@ -66,6 +66,7 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
     public void Spawn(ISimContext context, string kind, MapState map, Cell cell)
     {
         int others = Math.Max(0, context.Active.Count() - 1);
+        int health = context.Catalog.Enemies[kind].Health * (4 + (3 * others)) / 4;
         context.State.Enemies.Add(new EnemyState
         {
             Id = context.State.World.NextId++,
@@ -73,7 +74,8 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
             Map = map.Id,
             X = cell.X + 0.5f,
             Y = cell.Y + 0.6f,
-            Health = context.Catalog.Enemies[kind].Health * (4 + (3 * others)) / 4,
+            Health = health,
+            Vigor = health,
         });
     }
 
@@ -104,7 +106,7 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
             float dy = enemy.Y - player.Y;
             float distance = MathF.Sqrt((dx * dx) + (dy * dy));
 
-            if (distance > reach || (distance > 0.7f && (dx * faceX) + (dy * faceY) < distance * spread))
+            if (distance > reach || (distance > 0.7f && (dx * faceX) + (dy * faceY) < distance * spread) || Walled(context, player, enemy, distance))
             {
                 continue;
             }
@@ -434,8 +436,25 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
             player.Moving = false;
             player.Mounted = false;
             player.Conversation = null;
-            context.Toast(null, $"{player.Name} is down! Reach them to help them up.");
+            // There is only someone to do the reaching when another is still on their feet.
+            bool reachable = context.Active.Any(other => other.Id != player.Id && other.Activity != PlayerActivity.Downed);
+            context.Toast(null, reachable ? $"{player.Name} is down! Reach them to help them up." : $"{player.Name} is down!");
         }
+    }
+
+    // A blow does not go through a wall or a rock. Only the middle of its path is looked at, and the thirds of a long one,
+    // so that a swing past the corner of a stone still lands.
+    private bool Walled(ISimContext context, PlayerState player, EnemyState enemy, float distance)
+    {
+        MapState map = context.State.Maps[player.Map];
+        Cell from = new((int)MathF.Floor(player.X), (int)MathF.Floor(player.Y));
+        Cell to = new((int)MathF.Floor(enemy.X), (int)MathF.Floor(enemy.Y));
+
+        return ((float[])(distance > 2 ? [1f / 3, 0.5f, 2f / 3] : [0.5f])).Any(along =>
+        {
+            Cell between = new((int)MathF.Floor(player.X + ((enemy.X - player.X) * along)), (int)MathF.Floor(player.Y + ((enemy.Y - player.Y) * along)));
+            return between != from && between != to && map.Shields(between);
+        });
     }
 
     // What would fall into lava or water comes to the feet of whoever felled it, or else to the nearest open tile.

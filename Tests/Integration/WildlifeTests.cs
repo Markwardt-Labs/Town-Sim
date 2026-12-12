@@ -102,4 +102,41 @@ internal sealed class WildlifeTests(Node testScene) : TestClass(testScene)
 
         wildlife.Count.ShouldBe(0);
     }
+
+    /// <summary>Ducks keep to open water, come in to whoever holds bread and are gone for the winter.</summary>
+    [Test]
+    public void DucksComeForBread()
+    {
+        MapState river = game.State.Maps["river"];
+        Wildlife wildlife = new(art);
+        game.State.Phase = DayPhase.Afternoon;
+        int before = layer.GetChildCount();
+        game.Player.Map = "river";
+        game.Player.X = 0;
+        game.Player.Y = 0;
+        wildlife.Step(layer, game.State, river, 0.1f);
+        List<Sprite2D> ducks = [.. layer.GetChildren().OfType<Sprite2D>().Skip(before).Where(sprite => sprite.GetNodeOrNull("WildShadow") is null)];
+        ducks.Count.ShouldBe(3);
+        ducks.ShouldAllBe(duck => river.GroundAt(new Cell((int)(duck.Position.X / 16), (int)((duck.Position.Y - 4) / 16))) == Ground.Water);
+
+        // Someone stands on the water's level, well along from the first duck, with a loaf held out.
+        Vector2 start = ducks[0].Position;
+        float aside = start.X > 160 ? -64 : 64;
+        game.Player.X = (start.X + aside) / 16;
+        game.Player.Y = start.Y / 16;
+        game.Player.Inventory[11] = new ItemStack { Item = "bread", Count = 1 };
+        game.Player.Selected = 11;
+
+        for (int step = 0; step < 30; step++)
+        {
+            wildlife.Step(layer, game.State, river, 0.1f);
+        }
+
+        ducks[0].Position.DistanceTo(start + new Vector2(aside, 0)).ShouldBeLessThan(MathF.Abs(aside));
+
+        game.World.Day = 100;
+        wildlife.Step(layer, game.State, river, 0.1f);
+        ducks.ShouldAllBe(duck => duck.IsQueuedForDeletion());
+        wildlife.Clear();
+    }
 }

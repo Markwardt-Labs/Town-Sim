@@ -103,17 +103,31 @@ internal sealed class ActTests(Node testScene) : TestClass(testScene)
         player.Swings.ShouldBe(2);
     }
 
-    /// <summary>Acts and swings are only drawn, so they are not kept in a save.</summary>
+    /// <summary>A whole player sent to another carries what is being drawn, which alone is no cause to send them.</summary>
     [Test]
-    public void ActsAreNotSaved()
+    public void ActsTravelWithThePlayerButDoNotResendThem()
     {
+        string before = game.Services.Json.Fingerprint(player);
         player.Do(PlayerAct.Eating, 1);
         player.Swings = 3;
 
         PlayerState read = game.Services.Json.Read<PlayerState>(game.Services.Json.Write(player));
 
-        read.Act.ShouldBe(PlayerAct.None);
-        read.Swings.ShouldBe(0);
+        read.Act.ShouldBe(PlayerAct.Eating);
+        read.Swings.ShouldBe(3);
+        game.Services.Json.Fingerprint(player).ShouldBe(before);
+    }
+
+    /// <summary>A loaded game starts nobody half way through a gesture.</summary>
+    [Test]
+    public void LoadingDropsAGesture()
+    {
+        player.Do(PlayerAct.Eating, 1);
+
+        game.Services.Simulations.Create(game.State);
+
+        player.Act.ShouldBe(PlayerAct.None);
+        player.ActSeconds.ShouldBe(0);
     }
 
     /// <summary>A bow shot counts as a swing, so that the bow animation restarts every time.</summary>
