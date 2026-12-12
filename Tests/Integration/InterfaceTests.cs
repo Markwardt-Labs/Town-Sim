@@ -133,7 +133,7 @@ internal sealed class InterfaceTests(Node testScene) : TestClass(testScene)
         named.IsVisibleInTree().ShouldBeFalse("an empty hand has no name");
     }
 
-    /// <summary>Messages that pile up push their way up the screen, not down under the hotbar or into the goals.</summary>
+    /// <summary>Messages that pile up push their way up the screen, not down under the hotbar.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]
     public async Task MessagesPileUpClearOfTheRest()
@@ -154,13 +154,10 @@ internal sealed class InterfaceTests(Node testScene) : TestClass(testScene)
         toasts.Count.ShouldBeInRange(2, 6);
         toasts[^1].Text.ShouldStartWith("Message 6");
         float floor = Hotbar(screen).GetGlobalRect().Position.Y;
-        Control goals = (Control)screen.All<Label>().Single(label => label.Text == "Goals").GetParent().GetParent();
-        goals.IsVisibleInTree().ShouldBeTrue();
 
         foreach (Label toast in toasts)
         {
             toast.GetGlobalRect().End.Y.ShouldBeLessThanOrEqualTo(floor);
-            toast.GetGlobalRect().Intersects(goals.GetGlobalRect()).ShouldBeFalse();
         }
     }
 

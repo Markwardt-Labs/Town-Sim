@@ -30,6 +30,10 @@ internal static class DayPhaseExtensions
         public string Label
             => phase switch { DayPhase.Morning => "Morning", DayPhase.Afternoon => "Afternoon", _ => "Evening" };
 
+        /// <summary>Gets the name of the picture that stands for it.</summary>
+        public string Icon
+            => phase switch { DayPhase.Morning => "ui_morning", DayPhase.Afternoon => "ui_afternoon", _ => "ui_evening" };
+
         /// <summary>Gets the phase after this one, or null at the end of the day.</summary>
         public DayPhase? Following
             => phase switch { DayPhase.Morning => DayPhase.Afternoon, DayPhase.Afternoon => DayPhase.Evening, _ => null };

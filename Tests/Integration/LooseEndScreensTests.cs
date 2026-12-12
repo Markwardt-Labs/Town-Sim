@@ -107,17 +107,29 @@ internal sealed class LooseEndScreensTests(Node testScene) : TestClass(testScene
         menu.All<GridContainer>().ShouldContain(grid => grid.Columns == 4);
     }
 
-    /// <summary>The hotbar is put away under a menu, and whoever is asleep counts as ready.</summary>
+    /// <summary>The pack page counts whoever is ready to move on, the sleepers among them, and tells what boosts are running.</summary>
+    [Test]
+    public void ThePackPageTellsWhoIsReadyAndWhatIsAtWork()
+    {
+        player.Activity = PlayerActivity.Sleeping;
+        player.Buff = BuffKind.Speed;
+        player.BuffUntil = game.State.Phase.BoostEnds;
+        menu.Open(MenuPage.Pack);
+        Refresh();
+
+        menu.Words().ShouldContain("Ready: 1/1.");
+        menu.Words().ShouldContain("Speed until the evening.");
+    }
+
+    /// <summary>The hotbar is put away under a menu.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]
-    public async Task TheHudGivesWayAndCountsSleepers()
+    public async Task TheHudGivesWay()
     {
         Hud hud = new(screens, _ => { });
         TestScene.AddChild(hud);
         await TestScene.Frames();
-        player.Activity = PlayerActivity.Sleeping;
         hud.Refresh(game.State, player, "");
-        hud.Words().ShouldContain("Ready to move on: 1/1");
 
         hud.Covered = true;
         hud._Process(0.05);

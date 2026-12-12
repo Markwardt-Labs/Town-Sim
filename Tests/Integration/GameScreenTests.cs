@@ -47,7 +47,7 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         await TestScene.Frames();
     }
 
-    /// <summary>Until the game arrives the screen says it is connecting; then it shows the calendar and purse.</summary>
+    /// <summary>Until the game arrives the screen says it is connecting; then it shows the time of day.</summary>
     /// <returns>A task for the test.</returns>
     [Test]
     public async Task TheScreenWaitsForTheGame()
@@ -61,8 +61,7 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         waiting.Session.ShouldBeSameAs(empty);
         waiting.QueueFree();
 
-        screen.Words().ShouldContain("500g");
-        screen.Words().ShouldContain("Morning");
+        screen.All<TextureRect>().ShouldContain(picture => picture.Texture == screens.Art.Get("ui_morning"));
     }
 
     /// <summary>A run's flags outlast the view clearing itself for another map, and the clock is shown.</summary>
@@ -711,7 +710,7 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         TestScene.AddChild(hosted);
         await TestScene.Frames(10);
 
-        hosted.Words().ShouldContain("500g");
+        hosted.All<TextureRect>().ShouldContain(picture => picture.Texture == screens.Art.Get("ui_morning"));
         Input.ActionPress("move_right");
         float start = host.State.Players["ada"].X;
         await TestScene.Frames(20);

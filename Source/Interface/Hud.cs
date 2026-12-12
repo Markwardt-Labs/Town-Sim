@@ -1,6 +1,6 @@
 namespace Markwardt.TownSim;
 
-/// <summary>What is always on screen: the calendar and purse, goals, hotbar, bars, messages and chat.</summary>
+/// <summary>What is always on screen: the time of day, hotbar, bars, messages and chat.</summary>
 internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand> send) : Control
 {
     private readonly List<SlotButton> slots = [];
@@ -9,16 +9,10 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
     private readonly List<(Label Label, float Left)> toasts = [];
     private readonly List<(Control Board, Label Label, string Item, int Count, float Left)> pickups = [];
     private readonly Dictionary<string, int> carried = [];
-    private readonly float goalWidth = 130;
     private BoxContainer gained = null!;
     private bool counted;
     private VBoxContainer messages = null!;
-    private Label calendar = null!;
     private TextureRect dial = null!;
-    private TextureRect sky = null!;
-    private Label purse = null!;
-    private PanelContainer goalBoard = null!;
-    private Label goals = null!;
     private Label hint = null!;
     private Label clock = null!;
     private Label banner = null!;
@@ -27,27 +21,19 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
     private string namedItem = "";
     private int selected = -1;
     private bool stowed;
-    private PanelContainer corner = null!;
     private PanelContainer toolbar = null!;
     private bool raised;
     private LineEdit chat = null!;
     private float bannerSeconds;
-    private float bannerWidth = 320;
-    private float goalSeconds;
-    private bool goalsWanted;
-    private bool goalsIndoors;
     private PanelContainer recap = null!;
     private VBoxContainer recapLines = null!;
     private float recapSeconds;
 
-    /// <summary>Gets or sets a value indicating whether a menu or a talk is over the screen, which puts away the goals in the corner and the hotbar.</summary>
+    /// <summary>Gets or sets a value indicating whether a menu or a talk is over the screen, which puts away the hotbar.</summary>
     public bool Covered { get; set; }
 
     /// <summary>Gets or sets a value indicating whether a menu page is open.</summary>
     public bool Paged { get; set; }
-
-    /// <summary>Gets a value indicating whether the board of goals is on screen.</summary>
-    public bool GoalsShown => goalBoard.Visible;
 
     /// <summary>Gets a value indicating whether a chat line is being typed.</summary>
     public bool IsTyping => chat.Visible;
@@ -74,40 +60,9 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         MouseFilter = MouseFilterEnum.Ignore;
         Theme = ui.Theme;
 
-        corner = ui.Plank();
-        VBoxContainer stack = ui.Column(3);
-        corner.AddChild(stack);
-        HBoxContainer dates = ui.Row(4);
-        stack.AddChild(dates);
-        VBoxContainer icons = ui.Column(2);
-        dates.AddChild(icons);
-        dial = ui.Picture(services.Art.Get("ui_sun"), new Vector2(12, 12));
-        icons.AddChild(dial);
-        sky = ui.Picture(services.Art.Get("ui_cloud"), new Vector2(12, 12));
-        icons.AddChild(sky);
-        calendar = ui.Text("", 7, ui.Light);
-        calendar.HorizontalAlignment = HorizontalAlignment.Right;
-        calendar.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        dates.AddChild(calendar);
-        PanelContainer well = ui.Well();
-        stack.AddChild(well);
-        purse = ui.Text("", 7, ui.Gold);
-        purse.HorizontalAlignment = HorizontalAlignment.Right;
-        well.AddChild(purse);
-        Pin(corner, 1, 0, new Vector2(-100, 4), new Vector2(96, 36));
-
-        // A long festival name widens the panel into the screen rather than off its edge.
-        corner.GrowHorizontal = GrowDirection.Begin;
-
-        goalBoard = ui.Plank();
-        VBoxContainer list = ui.Column(2);
-        goalBoard.AddChild(list);
-        list.AddChild(ui.Text("Goals", 7, ui.Gold));
-        goals = ui.Text("", 6, ui.Light);
-        goals.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        list.AddChild(goals);
-        Pin(goalBoard, 0, 0, new Vector2(4, 4), Vector2.Zero);
-        goalBoard.Visible = false;
+        dial = ui.Picture(services.Art.Get("ui_morning"), new Vector2(16, 16));
+        dial.Name = "TimeOfDay";
+        Pin(dial, 1, 0, new Vector2(-20, 4), new Vector2(16, 16));
 
         banner = ui.Banner();
         Pin(banner, 0.5f, 0, new Vector2(-160, 4), new Vector2(320, 0));
@@ -178,19 +133,13 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
     {
         // News waits for an open page to be shut, rather than peek out from behind it.
         bannerSeconds -= Paged ? 0 : (float)delta;
-        goalSeconds -= (float)delta;
         banner.Visible = bannerSeconds > 0 && !Paged;
 
-        // The goals step aside for the banner, which lies along the top, clear of the player. A race's clock takes the
-        // newest messages' line.
-        goalBoard.Visible = goalsWanted && !Covered && !goalsIndoors && bannerSeconds <= 0;
-        PlaceToolbar();
-        PlaceBanner();
         recapSeconds = MathF.Max(0, recapSeconds - (float)delta);
         // The board of the day gone steps aside for any page that is opened over it.
         recap.Visible = recapSeconds > 0 && !Covered;
         recap.Modulate = Colors.White with { A = Math.Clamp(recapSeconds, 0, 1) };
-        PlaceRecap();
+        // A race's clock takes the newest messages' line.
         messages.OffsetBottom = clock.Visible ? -59 : chat.Visible ? -53 : -46;
         gained.Visible = !chat.Visible;
         PlaceName((float)delta);
@@ -277,18 +226,13 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         named.AnchorTop = named.AnchorBottom = raised ? 0 : 1;
         named.OffsetTop = top;
         named.OffsetBottom = top + 12;
-        // Centred on the hotbar, which steps sideways for the goals.
-        float middle = toolbar.OffsetLeft + 102;
-        named.OffsetLeft = middle - 120;
-        named.OffsetRight = middle + 120;
-
         if (!raised)
         {
             messages.OffsetBottom = MathF.Min(messages.OffsetBottom, top - 1);
         }
     }
 
-    // The oldest messages make way where the pile would reach the goals, the banner or a raised hotbar. A new one is
+    // The oldest messages make way where the pile would reach the banner or a raised hotbar. A new one is
     // only measured once its words have been wrapped.
     private void TrimToasts()
     {
@@ -299,7 +243,7 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
 
         float top = 2;
 
-        foreach (Control above in (Control[])[goalBoard, banner, toolbar])
+        foreach (Control above in (Control[])[banner, toolbar])
         {
             if (above.Visible && (above != toolbar || raised))
             {
@@ -349,46 +293,15 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         banner.OffsetTop = banner.OffsetBottom = raised ? 36 : 4;
     }
 
-    // Centred, unless it is up among the goals, which it then makes way for.
-    private void PlaceToolbar()
-    {
-        float half = Size.X / 2;
-        float left = half - 102;
-
-        if (raised && goalBoard.Visible)
-        {
-            left = Math.Max(left, Math.Min(goalBoard.Position.X + goalBoard.Size.X + 2, corner.Position.X - toolbar.Size.X - 2));
-        }
-
-        toolbar.OffsetLeft = left - half;
-        toolbar.OffsetRight = toolbar.OffsetLeft + 204;
-    }
-
-    // Under the calendar, whose height grows with what it has to say, and shrunk to its lines against the right edge.
-    private void PlaceRecap()
-    {
-        recap.OffsetLeft = recap.OffsetRight = -4;
-        recap.OffsetTop = recap.OffsetBottom = corner.Position.Y + corner.Size.Y + 3;
-    }
-
-    // Centred, unless that would run it into the calendar, whose width grows with what it has to say.
-    private void PlaceBanner()
-    {
-        float half = Size.X / 2;
-        float right = Math.Min(half + (bannerWidth / 2), corner.Position.X - 2);
-        float left = Math.Max(2, right - bannerWidth);
-        banner.OffsetLeft = left - half;
-        banner.OffsetRight = right - half;
-    }
-
     /// <summary>Shows a banner.</summary>
     /// <param name="text">The news.</param>
     public void Announce(string text)
     {
         banner.Text = text;
         float width = banner.GetThemeFont("font").GetStringSize(text, HorizontalAlignment.Left, -1, services.Art.LetteringSize).X + 28;
-        bannerWidth = Math.Clamp(width, 90, 320);
-        PlaceBanner();
+        width = Math.Clamp(width, 90, 320);
+        banner.OffsetLeft = -width / 2;
+        banner.OffsetRight = width / 2;
         bannerSeconds = 6;
         Toast(text);
     }
@@ -420,7 +333,6 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         }
 
         recapSeconds = 10;
-        PlaceRecap();
     }
 
     /// <summary>Brings everything up to date.</summary>
@@ -429,47 +341,7 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
     /// <param name="prompt">What can be done here, or empty.</param>
     public void Refresh(GameState state, PlayerState self, string prompt)
     {
-        WorldFacts world = state.World;
-        string date = $"{world.Season} {world.DayOfSeason}, Year {world.Year}\n{state.Phase.Label}  {world.Weather}";
-        List<PlayerState> here = [.. state.Players.Values.Where(player => player.Connected && player.Activity != PlayerActivity.Downed)];
-
-        // Whoever is already asleep counts as ready, as the rules have it.
-        int ready = here.Count(player => player.ReadyToMoveOn || player.Activity == PlayerActivity.Sleeping);
-
-        if (ready > 0)
-        {
-            date += $"\n{(state.Phase == DayPhase.Evening ? "Ready for bed" : "Ready to move on")}: {ready}/{here.Count}";
-        }
-
-        if (state.Overhead != SkyEvent.None)
-        {
-            date += $"\n{state.Overhead.Label}";
-        }
-
-        if (world.Festival.Length > 0)
-        {
-            date += $"\n{world.Festival}";
-        }
-
-        if (self.ActiveBuff(state.Minutes) is not BuffKind.None and BuffKind buff)
-        {
-            date += $"\n{buff} until {Until(self.BuffUntil)}";
-        }
-
-        if (services.Catalog.Brews.FirstOrDefault(brew => brew.Effect == self.ActiveBrew(state.Minutes)) is { } drunk)
-        {
-            date += $"\n{services.Catalog.Items[drunk.Id].Name} until {Until(self.BrewUntil)}";
-        }
-
-        if (calendar.Text != date)
-        {
-            calendar.Text = date;
-        }
-
-        purse.Text = $"{world.Money:N0}g";
-        dial.Texture = services.Art.Get(state.Phase == DayPhase.Evening ? "ui_dusk" : "ui_sun");
-        sky.Visible = world.Weather != Weather.Sunny;
-        sky.Texture = services.Art.Get(world.Weather switch { Weather.Rain => "ui_rain", Weather.Storm => "ui_storm", Weather.Snow => "ui_snow", _ => "ui_cloud" });
+        dial.Texture = services.Art.Get(state.Phase.Icon);
 
         Gain(self);
         NameHeld(self);
@@ -496,28 +368,9 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         clock.OffsetRight = clock.OffsetLeft + 240;
         clock.Text = timing;
 
-        if (goalSeconds <= 0)
-        {
-            goalSeconds = 1;
-            SimContext reading = new(state, services.Catalog, Random.Shared);
-            ShowGoals(string.Join('\n', services.Settlement.Goals(reading).Take(2).Select(goal => "- " + goal)));
-            goalsWanted = goals.Text.Length > 0;
-        }
-
-        goalsIndoors = state.Maps[self.Map].IsIndoors;
         // A menu has its own pack to show, and the hotbar would only peek out from under it.
         toolbar.Visible = !Covered;
-        corner.Visible = !Paged;
-        goalBoard.Visible = goalsWanted && !Covered && !goalsIndoors && bannerSeconds <= 0;
-    }
-
-    // The board is as wide as its longest line, up to a limit that keeps it clear of the calendar, and wraps what is longer.
-    private void ShowGoals(string text)
-    {
-        goals.Text = text;
-        Font font = goals.GetThemeFont("font");
-        float widest = text.Split('\n').Max(line => font.GetStringSize(line, HorizontalAlignment.Left, -1, services.Art.LetteringSize).X);
-        goals.CustomMinimumSize = new Vector2(Math.Clamp(MathF.Ceiling(widest), 60, goalWidth), 0);
+        dial.Visible = !Paged;
     }
 
     // What is in the pack is compared from one refresh to the next, so that anything gained, from any source, is shown as a pickup; the first look only sets the baseline.
@@ -577,10 +430,6 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
     }
 
     // How the supper is going, or that one is waiting for hands.
-    // An effect lasts while the day's minute, which only the phase sets, is before its end.
-    private string Until(float ends)
-        => Enum.GetValues<DayPhase>().Cast<DayPhase?>().FirstOrDefault(phase => phase!.Value.Minute >= ends) is { } over ? $"the {over.Label.ToLowerInvariant()}" : "bed";
-
     private string Service(GameState state, PlayerState self)
     {
         SupperState supper = state.Supper;

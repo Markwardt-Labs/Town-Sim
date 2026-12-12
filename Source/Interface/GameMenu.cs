@@ -616,6 +616,10 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         return label;
     }
 
+    // An effect lasts while the day's minute, which only the phase sets, is before its end.
+    private string Until(float ends)
+        => Enum.GetValues<DayPhase>().Cast<DayPhase?>().FirstOrDefault(phase => phase!.Value.Minute >= ends) is { } over ? $"the {over.Label.ToLowerInvariant()}" : "bed";
+
     private HBoxContainer Entry(VBoxContainer page, string icon, string text)
     {
         Texture2D picture = services.Art.Get(icon);
@@ -797,8 +801,23 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         }
 
         string phase = state.Phase == DayPhase.Evening ? "bed" : $"the {state.Phase.Following?.Label.ToLowerInvariant()}";
-        HBoxContainer clock = Entry(page, state.Phase == DayPhase.Evening ? "ui_dusk" : "ui_sun", $"It is the {state.Phase.Label.ToLowerInvariant()}, and it stays so until everyone is ready for {phase}.");
+        List<PlayerState> here = [.. state.Players.Values.Where(player => player.Connected && player.Activity != PlayerActivity.Downed)];
+
+        // Whoever is already asleep counts as ready, as the rules have it.
+        int ready = here.Count(player => player.ReadyToMoveOn || player.Activity == PlayerActivity.Sleeping);
+        string waiting = ready > 0 ? $" Ready: {ready}/{here.Count}." : "";
+        HBoxContainer clock = Entry(page, state.Phase.Icon, $"It is the {state.Phase.Label.ToLowerInvariant()}, and it stays so until everyone is ready for {phase}.{waiting}");
         clock.AddChild(services.Ui.Button(self.ReadyToMoveOn ? "Wait a little longer" : state.Phase == DayPhase.Evening ? "Go to bed" : "Move on", () => send(new PlayerCommand { Kind = CommandKind.MoveOn, Number = self.ReadyToMoveOn ? 0 : 1 })));
+
+        if (self.ActiveBuff(state.Minutes) is not BuffKind.None and BuffKind buff)
+        {
+            Entry(page, "ui_energy", $"{buff} until {Until(self.BuffUntil)}.");
+        }
+
+        if (services.Catalog.Brews.FirstOrDefault(brew => brew.Effect == self.ActiveBrew(state.Minutes)) is { } drunk)
+        {
+            Entry(page, "item_" + drunk.Id, $"{services.Catalog.Items[drunk.Id].Name} until {Until(self.BrewUntil)}.");
+        }
 
         if (self.Ring is { } worn)
         {

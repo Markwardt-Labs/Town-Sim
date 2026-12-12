@@ -21,7 +21,7 @@ You begin on day 1 of spring with a tent, 500g, a hoe, watering can, axe, pickax
 
 1. Chop trees until you have gathered 20 wood.
 2. Till grass or dirt with the hoe, plant the parsnips and water them every day (rain does it for you).
-3. Read the mailbox beside your home. The goals in the top left corner and the journal say what to do next.
+3. Read the mailbox beside your home. The goals at the top of the journal (J) say what to do next.
 4. Sleep in your bed to end the day.
 
 The game saves when a day ends and when you leave through **Save and quit to the main menu** or close the window. Closing it any other way loses the current day. If a save cannot be written (a full disk, a folder without write access), the game says so and carries on.
@@ -64,7 +64,7 @@ Everyone is drawn doing what they do: each tool has its own swing, swords altern
 
 ## A day
 
-A day has three parts, morning, afternoon and evening, named in the corner of the screen. There is no clock: a part of the day holds for as long as the players like, until everyone playing is ready to **move on** (T, or the button on the Pack page, which can be pressed again to ask for a little longer). Then the day moves to the next part and everyone gets back a third of their energy and health. In the evening, being ready means going to bed: the day ends and a new morning begins. A bed also works at any time, and the day ends when everyone is asleep (or knocked out, with at least one asleep). Staying up costs nothing. The world's own movement holds still only while every player has a menu or a talk open. Overnight, what was left on the ground stays there, and whatever lay in the mine or the barrow turns up on your doorstep; only the newest 60 stacks are kept, though nothing that does not stack is ever lost.
+A day has three parts, morning, afternoon and evening, shown by an icon in the top right corner of the screen (a rising sun, a high sun or a moon). There is no clock: a part of the day holds for as long as the players like, until everyone playing is ready to **move on** (T, or the button on the Pack page, which can be pressed again to ask for a little longer; that page also counts who is ready). Then the day moves to the next part and everyone gets back a third of their energy and health. In the evening, being ready means going to bed: the day ends and a new morning begins. A bed also works at any time, and the day ends when everyone is asleep (or knocked out, with at least one asleep). Staying up costs nothing. The world's own movement holds still only while every player has a menu or a talk open. Overnight, what was left on the ground stays there, and whatever lay in the mine or the barrow turns up on your doorstep; only the newest 60 stacks are kept, though nothing that does not stack is ever lost.
 
 The hoe, watering can, axe, pickaxe and war hammer use energy. Restore energy and health by eating (use the item while holding it) or sleeping. Running out of energy never slows you down or costs you anything: the tools just wait, and each part of the day that passes gives back a third of your energy and health, while a night's sleep gives back all of it.
 
@@ -80,7 +80,7 @@ Blows show how hard they landed (on you in red), and a meal or a sit shows the e
 
 ## The sky
 
-Some days something happens overhead, by chance on a clear day, in the part of the day that suits it, and the corner of the screen names it while it shows. It is seen only out of doors, and fades in and out as the day moves on.
+Some days something happens overhead, by chance on a clear day, in the part of the day that suits it, announced as it shows. It is seen only out of doors, and fades in and out as the day moves on.
 
 | Sky | When | What it does |
 | --- | --- | --- |
@@ -333,7 +333,7 @@ Each player has six skills, levels 0 to 10, raised by doing and listed in the jo
 
 Juniper, Finn, Marigold and Hazel teach more dishes, among them ratatouille, melon sorbet and the four newest in the table below. What the mill grinds is baked into oat cookies (Marigold), cornbread (Hazel), rye bread (Orrin) and poppy seed cake, honey rice cakes and yam pie (Juniper, who also teaches the cucumber sandwich). The garden has a few more: strawberry shortcake (Marigold: 2 strawberries, flour, milk), radish slaw (Marigold: 2 radishes, carrot), glazed winter roots (Juniper: 2 winter roots, honey) and cabbage rolls (Juniper: frost cabbage, rice, egg). Far places have dishes of their own: lotus dumplings (Juniper: lotus, flour), cloudberry cream (Hazel: 3 cloudberries, milk), cattail fritters (Elowen: 3 cattails, flour), cress sandwich (Yarrow: 2 onsen cress, bread), Hollow hot pot (Yarrow: steam loach, onsen cress, steam fern) and clifftop omelet (Halvard: 2 gannet eggs, samphire). The newest crops go into leek tart (Elowen: 2 leeks, flour, egg), zucchini bread (Juniper: 2 zucchini, flour, egg) and turnip stew (Orrin: 2 turnips, potato, milk, which grants the Miner buff). Snow pea stir-fry (Marigold: 3 snow peas, rice), two saffron buns (Juniper: saffron, 2 flour, egg) and stuffed artichoke (Hazel: 2 artichokes, bread, cheese) use the newest of all. The goose and yak have a dish each: goose egg frittata (Hazel: goose egg, onion, potato) and yak butter tea (Orrin: yak milk, 2 tea leaves).
 
-Some meals also give a boost that lasts the rest of the current part of the day and the next (to the end of the day when taken after the morning), one at a time, shown under the date. More of a boost already running never cuts it short.
+Some meals also give a boost that lasts the rest of the current part of the day and the next (to the end of the day when taken after the morning), one at a time, listed on the Pack page. More of a boost already running never cuts it short.
 
 | Boost | Meals | Effect |
 | --- | --- | --- |

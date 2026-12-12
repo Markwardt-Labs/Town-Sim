@@ -22739,12 +22739,9 @@ static partial class Art
         Add("ui_logo", Logo());
         Add("ui_coin", Coin());
         Add("ui_toast", Framed(8, outline, [("d9863a", "a05020")], "7a3e12"));
-        Add("ui_sun", Sun());
-        Add("ui_dusk", Dusk());
-        Add("ui_cloud", Weather(false, null));
-        Add("ui_rain", Weather(false, "6cb4f0"));
-        Add("ui_storm", Weather(true, "f8d838"));
-        Add("ui_snow", Weather(false, "ffffff"));
+        Add("ui_morning", Sunrise());
+        Add("ui_afternoon", Sun());
+        Add("ui_evening", Moon());
         Add("ui_energy", Bolt());
         Add("ui_fern", Fern());
         Add("ui_cork", Cork());
@@ -22754,63 +22751,58 @@ static partial class Art
         Add("ui_pin_gold", Pin("e8a420", "fff0a0"));
     }
 
-    private static Canvas Sun()
+    // The sun half up over the land, with its rays fanned above it.
+    private static Canvas Sunrise()
     {
-        Canvas c = New(10, 10);
-        foreach ((int x, int y) in new[] { (4, 0), (5, 0), (4, 9), (5, 9), (0, 4), (0, 5), (9, 4), (9, 5), (1, 1), (8, 1), (1, 8), (8, 8) })
+        Canvas c = New(16, 16);
+        c.Ellipse(8, 11, 5, 5, "f8a430").Ellipse(8, 11, 3.6f, 3.6f, "fccc50").Ellipse(8, 11, 2, 2, "fcec90");
+        for (int y = 11; y < 16; y++)
         {
-            c.Px(x, y, "f4a41c");
-        }
-
-        c.Ellipse(5, 5, 3.4f, 3.4f, "f8c830").Ellipse(5, 5, 2.2f, 2.2f, "fce87a").Px(4, 3, "fffbd0");
-        return c;
-    }
-
-    private static Canvas Dusk()
-    {
-        Canvas c = New(10, 10);
-        c.Ellipse(5, 6, 3.6f, 3.6f, "f08430").Ellipse(5, 6, 2.4f, 2.4f, "f8b04c");
-        for (int y = 7; y < 10; y++)
-        {
-            for (int x = 0; x < 10; x++)
+            for (int x = 0; x < 16; x++)
             {
                 c.Clear(x, y);
             }
         }
 
-        c.Rect(0, 7, 10, 1, "7c3a50").Rect(1, 8, 8, 1, "4c2a44");
-        foreach ((int x, int y) in new[] { (5, 0), (1, 2), (9, 2), (2, 4), (8, 4) })
-        {
-            c.Px(x, y, "e8782c");
-        }
-
-        return c;
+        c.Rect(7, 2, 2, 3, "f8b838").Rect(3, 4, 2, 2, "f8b838").Rect(11, 4, 2, 2, "f8b838").Rect(1, 8, 2, 2, "f8b838").Rect(13, 8, 2, 2, "f8b838");
+        c.Rect(1, 11, 14, 2, "68b848").Rect(2, 13, 12, 2, "3c8838");
+        return c.Outline();
     }
 
-    private static Canvas Weather(bool storm, Rgba? drops)
+    private static Canvas Sun()
     {
-        Canvas c = New(10, 10);
-        Rgba cloud = storm ? "7c829c" : "dce4f0";
-        Rgba shade = storm ? "565a74" : "a8b4cc";
-        c.Ellipse(3.5f, 4.5f, 2.6f, 2.6f, cloud).Ellipse(6.5f, 3.8f, 3f, 3f, cloud).Ellipse(5, 5.5f, 4f, 2f, cloud).Rect(1, 6, 8, 1, shade);
-        c.Outline();
+        Canvas c = New(16, 16);
+        c.Rect(7, 1, 2, 2, "f4a41c").Rect(7, 13, 2, 2, "f4a41c").Rect(1, 7, 2, 2, "f4a41c").Rect(13, 7, 2, 2, "f4a41c");
+        c.Rect(3, 3, 1, 1, "f4a41c").Rect(12, 3, 1, 1, "f4a41c").Rect(3, 12, 1, 1, "f4a41c").Rect(12, 12, 1, 1, "f4a41c");
+        c.Ellipse(8, 8, 4.4f, 4.4f, "f8c830").Ellipse(8, 8, 2.8f, 2.8f, "fce87a").Rect(6, 6, 2, 1, "fffbd0");
+        return c.Outline();
+    }
 
-        if (drops is { } tint)
+    // A crescent moon with a star or two beside it.
+    private static Canvas Moon()
+    {
+        Canvas c = New(16, 16);
+        c.Ellipse(7, 8, 6, 6, "c8d0f4").Ellipse(6, 9, 3.6f, 3.6f, "e8ecfc");
+        for (int y = 0; y < 16; y++)
         {
-            if (storm)
+            for (int x = 0; x < 16; x++)
             {
-                c.Px(5, 7, tint).Px(4, 8, tint).Px(5, 8, tint).Px(4, 9, tint);
-            }
-            else
-            {
-                foreach ((int x, int y) in new[] { (2, 8), (5, 9), (7, 8), (4, 8) })
+                float across = x + 0.5f - 10.5f;
+                float down = y + 0.5f - 6;
+
+                if ((across * across) + (down * down) < 22)
                 {
-                    c.Px(x, y, tint);
+                    c.Clear(x, y);
                 }
             }
         }
 
-        return c;
+        foreach ((int x, int y) in new[] { (12, 3), (13, 10) })
+        {
+            c.Rect(x, y - 1, 1, 3, "fce87a").Rect(x - 1, y, 3, 1, "fce87a");
+        }
+
+        return c.Outline();
     }
 
     private static Canvas Bolt()

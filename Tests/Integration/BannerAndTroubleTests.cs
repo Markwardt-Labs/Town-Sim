@@ -23,9 +23,6 @@ internal sealed class BannerAndTroubleTests(Node testScene) : TestClass(testScen
         TestScene.AddChild(screen);
         screen.SetProcess(false);
         await TestScene.Frames();
-        game.World.Festival = "The Grand Festival of Lanterns";
-        player.Buff = BuffKind.Speed;
-        player.BuffUntil = game.State.Minutes + 120;
         string news = "The Anglers' Cup is on today: land the best catch today and win the prize!";
         session.Pending.Add(new SimEvent { Kind = SimEventKind.Announce, Text = news });
         screen._Process(0.05);
@@ -33,18 +30,17 @@ internal sealed class BannerAndTroubleTests(Node testScene) : TestClass(testScen
 
         Hud hud = screen.All<Hud>().Single();
         Label banner = hud.GetChildren().OfType<Label>().Single(label => label.Text == news);
-        PanelContainer corner = hud.GetChildren().OfType<PanelContainer>().Single(panel => panel.All<Label>().Any(label => label.Text.Contains("500g")));
+        TextureRect dial = hud.GetChildren().OfType<TextureRect>().Single();
 
-        corner.Words().ShouldContain("Speed until");
         banner.Visible.ShouldBeTrue();
         banner.GetGlobalRect().End.Y.ShouldBeLessThan(hud.Size.Y / 4);
-        banner.GetGlobalRect().End.X.ShouldBeLessThanOrEqualTo(corner.GetGlobalRect().Position.X);
+        banner.GetGlobalRect().End.X.ShouldBeLessThanOrEqualTo(dial.GetGlobalRect().Position.X);
         banner.GetGlobalRect().Position.X.ShouldBeGreaterThanOrEqualTo(0f);
         screen.QueueFree();
         await TestScene.Frames();
     }
 
-    /// <summary>News raises the banner, while a new day or part of the day, which the calendar shows, is only noted with the short messages.</summary>
+    /// <summary>News raises the banner, while a new day or part of the day, which the corner and calendar show, is only noted with the short messages.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]
     public async Task OnlyNewsRaisesTheBanner()
@@ -69,7 +65,7 @@ internal sealed class BannerAndTroubleTests(Node testScene) : TestClass(testScen
         await TestScene.Frames();
     }
 
-    /// <summary>The goals step aside while the banner shows, and a race's clock stays clear of messages.</summary>
+    /// <summary>A race's clock stays clear of messages and of the chat line.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]
     public async Task TheBannerAndTheClockKeepClear()
@@ -94,7 +90,6 @@ internal sealed class BannerAndTroubleTests(Node testScene) : TestClass(testScen
         VBoxContainer messages = screen.All<Hud>().Single().GetChildren().OfType<VBoxContainer>().Single();
 
         banner.Visible.ShouldBeTrue();
-        screen.All<Hud>().Single().GoalsShown.ShouldBeFalse();
         (messages.Position.Y + messages.Size.Y).ShouldBeLessThanOrEqualTo(clock.Position.Y);
 
         screen.All<Hud>().Single().OpenChat();
@@ -106,58 +101,35 @@ internal sealed class BannerAndTroubleTests(Node testScene) : TestClass(testScen
         await TestScene.Frames();
     }
 
-    /// <summary>The goals sit on a board under a header, stay clear of the calendar, and are put away while a menu covers them.</summary>
+    /// <summary>The corner shows nothing but a picture of the part of the day, which changes with it and is put away under a menu page.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]
-    public async Task TheGoalsSitOnABoardThatMenusCover()
+    public async Task TheCornerShowsOnlyTheTimeOfDay()
     {
         TestGame game = new();
         Hud hud = new(screens, _ => { });
         TestScene.AddChild(hud);
         await TestScene.Frames();
-        hud.Refresh(game.State, game.Player, "");
-        hud._Process(0.05);
+        TextureRect dial = hud.GetChildren().OfType<TextureRect>().Single();
+
+        foreach (DayPhase phase in Enum.GetValues<DayPhase>())
+        {
+            game.State.Phase = phase;
+            hud.Refresh(game.State, game.Player, "");
+            hud._Process(0.05);
+            dial.Texture.ShouldBe(screens.Art.Get(phase.Icon));
+        }
+
         await TestScene.Frames();
+        dial.GetGlobalRect().End.X.ShouldBeGreaterThan(hud.Size.X - 8);
+        dial.GetGlobalRect().Position.Y.ShouldBeLessThan(8);
+        hud.Words().ShouldNotContain("Goals");
+        hud.Words().ShouldNotContain("500g");
+        hud.Words().ShouldNotContain("Spring");
 
-        hud.GoalsShown.ShouldBeTrue();
-        Label goals = hud.All<Label>().Single(label => label.Text.StartsWith('-'));
-        Control board = goals.GetParent().GetParent<Control>();
-        hud.All<Label>().Select(label => label.Text).ShouldContain("Goals");
-        PanelContainer corner = hud.GetChildren().OfType<PanelContainer>().First(panel => panel != board);
-        (board.Position.X + board.Size.X).ShouldBeLessThan(corner.Position.X);
-
-        hud.Covered = true;
-        hud._Process(0.05);
-        hud.GoalsShown.ShouldBeFalse();
-        hud.Covered = false;
-        hud._Process(0.05);
-        hud.GoalsShown.ShouldBeTrue();
-        hud.QueueFree();
-        await TestScene.Frames();
-    }
-
-    /// <summary>Walking through a door puts the goals away or brings them back at once, not at the next time they are read.</summary>
-    /// <returns>A task for the frames.</returns>
-    [Test]
-    public async Task TheGoalsFollowTheDoorAtOnce()
-    {
-        TestGame game = new();
-        Hud hud = new(screens, _ => { });
-        TestScene.AddChild(hud);
-        await TestScene.Frames();
+        hud.Paged = true;
         hud.Refresh(game.State, game.Player, "");
-        hud._Process(0.05);
-        hud.GoalsShown.ShouldBeTrue();
-
-        game.Stand(game.Player, new Cell(9, 11), "tavern_room");
-        hud.Refresh(game.State, game.Player, "");
-        hud._Process(0.05);
-        hud.GoalsShown.ShouldBeFalse();
-
-        game.Stand(game.Player, new Cell(24, 20));
-        hud.Refresh(game.State, game.Player, "");
-        hud._Process(0.05);
-        hud.GoalsShown.ShouldBeTrue();
+        dial.Visible.ShouldBeFalse();
         hud.QueueFree();
         await TestScene.Frames();
     }
