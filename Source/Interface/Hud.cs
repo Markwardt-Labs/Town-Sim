@@ -23,6 +23,8 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
     private Label clock = null!;
     private Label banner = null!;
     private PanelContainer corner = null!;
+    private PanelContainer toolbar = null!;
+    private bool raised;
     private LineEdit chat = null!;
     private float bannerSeconds;
     private float bannerWidth = 320;
@@ -38,6 +40,20 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
 
     /// <summary>Gets a value indicating whether a chat line is being typed.</summary>
     public bool IsTyping => chat.Visible;
+
+    /// <summary>Gets or sets a value indicating whether the toolbar rides at the top of the screen, out of the way of a farmer near the bottom of it.</summary>
+    public bool Raised
+    {
+        get => raised;
+        set
+        {
+            if (raised != value)
+            {
+                raised = value;
+                Arrange();
+            }
+        }
+    }
 
     /// <inheritdoc />
     public override void _Ready()
@@ -95,9 +111,9 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         gained.AddThemeConstantOverride("separation", 1);
         Pin(gained, 0, 1, new Vector2(5, -42), new Vector2(104, 39));
 
-        PanelContainer bar = ui.Plank();
+        toolbar = ui.Plank();
         HBoxContainer row = ui.Row(0);
-        bar.AddChild(row);
+        toolbar.AddChild(row);
 
         for (int index = 0; index < 12; index++)
         {
@@ -108,7 +124,7 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
             row.AddChild(button);
         }
 
-        Pin(bar, 0.5f, 1, new Vector2(-102, -31), new Vector2(204, 28));
+        Pin(toolbar, 0.5f, 1, new Vector2(-102, -31), new Vector2(204, 28));
 
         Bar(health, new Color(0.85f, 0.25f, 0.25f), new Vector2(-32, -76), "HP", "heart");
         Bar(energy, new Color(0.5f, 0.8f, 0.3f), new Vector2(-16, -76), "EN", "ui_energy");
@@ -140,6 +156,7 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         // The goals step aside for the banner, which lies along the top, clear of the player. A race's clock takes the
         // newest messages' line.
         goalBoard.Visible = goalsWanted && !Covered && !goalsIndoors && bannerSeconds <= 0;
+        PlaceToolbar();
         PlaceBanner();
         messages.OffsetBottom = clock.Visible ? -59 : -46;
 
@@ -200,6 +217,34 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
             toasts[0].Label.QueueFree();
             toasts.RemoveAt(0);
         }
+    }
+
+    // The prompts and timings keep to the bottom, closing the gap the toolbar leaves, and the banner drops below it.
+    private void Arrange()
+    {
+        toolbar.AnchorTop = toolbar.AnchorBottom = raised ? 0 : 1;
+        toolbar.OffsetTop = raised ? 4 : -31;
+        toolbar.OffsetBottom = toolbar.OffsetTop + 28;
+        hint.OffsetTop = raised ? -16 : -44;
+        hint.OffsetBottom = hint.OffsetTop + 12;
+        clock.OffsetTop = raised ? -30 : -58;
+        clock.OffsetBottom = clock.OffsetTop + 12;
+        banner.OffsetTop = banner.OffsetBottom = raised ? 36 : 4;
+    }
+
+    // Centred, unless it is up among the goals, which it then makes way for.
+    private void PlaceToolbar()
+    {
+        float half = Size.X / 2;
+        float left = half - 102;
+
+        if (raised && goalBoard.Visible)
+        {
+            left = Math.Max(left, Math.Min(goalBoard.Position.X + goalBoard.Size.X + 2, corner.Position.X - toolbar.Size.X - 2));
+        }
+
+        toolbar.OffsetLeft = left - half;
+        toolbar.OffsetRight = toolbar.OffsetLeft + 204;
     }
 
     // Centred, unless that would run it into the calendar, whose width grows with what it has to say.

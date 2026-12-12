@@ -282,6 +282,71 @@ internal sealed class ValleyScreensTests(Node testScene) : TestClass(testScene)
         Shows("animal_cow", true);
     }
 
+    /// <summary>A standing beast puts its head down to feed now and then on a fine day, and it and a pet at home doze off in the evening.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task BeastsGrazeByDayAndDozeAtEvening()
+    {
+        // Each feeds in its own time, so of a small flock some have their heads down whenever one looks.
+        game.State.Animals.AddRange(Enumerable.Range(0, 7).Select(index => new AnimalState { Id = 900 + index, Kind = "sheep", Name = "Bramble", X = 12 + index, Y = 34 }));
+        PetState dog = new() { Id = 950, Kind = "dog", Name = "Biscuit", X = 20, Y = 34 };
+        game.State.Pets.Add(dog);
+        game.World.Weather = Weather.Sunny;
+        game.State.Phase = DayPhase.Morning;
+        await Settle();
+
+        Drawn("animal_sheep_graze").ShouldBeTrue();
+        Drawn("animal_sheep").ShouldBeTrue();
+        Drawn("pet_dog_sleep").ShouldBeFalse();
+
+        game.World.Weather = Weather.Rain;
+        await Settle();
+        Drawn("animal_sheep_graze").ShouldBeFalse();
+
+        game.State.Phase = DayPhase.Evening;
+        await Settle();
+        Drawn("animal_sheep_sleep").ShouldBeTrue();
+        Drawn("pet_dog_sleep").ShouldBeTrue();
+        Drawn("snooze").ShouldBeTrue();
+
+        dog.Follows = player.Id;
+        await Settle();
+        Drawn("pet_dog_sleep").ShouldBeFalse();
+    }
+
+    /// <summary>A tree on the southern edge stands below the map, and a farmer down there finds the toolbar moved out of the way to the top.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task TheFootOfAMapIsKeptClear()
+    {
+        game.Stand(player, new Cell(20, 20));
+        await Settle();
+        Hud hud = screen.All<Hud>().Single();
+        hud.Raised.ShouldBeFalse();
+        screen.All<Sprite2D>().ShouldNotContain(sprite => sprite.Position.Y == (game.Farm.Height * 16) - 3 && sprite.Position.X == (20 * 16) + 8);
+
+        game.Stand(player, new Cell(20, game.Farm.Height - 2));
+
+        for (int beat = 0; beat < 20 && !hud.Raised; beat++)
+        {
+            await Settle();
+        }
+
+        hud.Raised.ShouldBeTrue();
+        screen.All<Sprite2D>().ShouldContain(sprite => sprite.Position.Y == (game.Farm.Height * 16) + 41, "the border stands below the map");
+
+        menu = screen.All<GameMenu>().Single(found => found != menu);
+        menu.Open(MenuPage.Pack);
+        await Settle();
+        hud.Raised.ShouldBeFalse();
+    }
+
+    private bool Drawn(string picture)
+    {
+        Rect2 region = screens.Art.Region(picture);
+        return screen.All<Sprite2D>().Any(sprite => sprite.Visible && sprite.RegionEnabled && region.HasPoint(sprite.RegionRect.Position));
+    }
+
     // The one sprite drawn from a picture, its two frames side by side, and whether it is mirrored.
     private void Shows(string picture, bool flipped)
     {

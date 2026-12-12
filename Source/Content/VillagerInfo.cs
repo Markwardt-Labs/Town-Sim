@@ -21,6 +21,9 @@ internal sealed record VillagerInfo
     /// <summary>Gets the history, as told to the AI that voices them.</summary>
     public required string Backstory { get; init; }
 
+    /// <summary>Gets what they say of themselves, in their own words, to a close friend.</summary>
+    public required string Story { get; init; }
+
     /// <summary>Gets what the settlement gains from them.</summary>
     public required string Offers { get; init; }
 

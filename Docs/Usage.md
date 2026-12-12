@@ -44,7 +44,7 @@ The look is kept with the computer's settings and goes into every game that does
 | Choose a reply in a talk | 1, 2, 3 or click | click |
 | Reel in a fish | Hold Space, C, E, X, left or right button | Hold X or A |
 
-On the title screen and in a game's menus and talks, a gamepad moves with the D-pad or left stick and presses with A; typing needs a keyboard. In a game, B closes, the shoulder buttons switch between Pack, Craft, Journal, Calendar, Build and Map, and the right stick scrolls a page. Holding the use button keeps swinging a tool. The map shows the area you are in, with players, villagers, animals and the ways out.
+On the title screen and in a game's menus and talks, a gamepad moves with the D-pad or left stick and presses with A; typing needs a keyboard. In a game, B closes, the shoulder buttons switch between Pack, Craft, Journal, Calendar, Build and Map, and the right stick scrolls a page. Holding the use button keeps swinging a tool. The map shows the area you are in, with the faces of players and villagers (point at one for the name), animals and the ways out. While you are near the bottom edge of a map the toolbar moves to the top of the screen, so that it covers nothing at your feet.
 
 Everyone is drawn doing what they do: each tool has its own swing, swords alternate two strokes, spears thrust and hammers smash, the bow is drawn and loosed, a cast, a wait and a reel are different poses, and eating, picking, gifts and songs, being hit, lying down, soaking, swimming in the reef and riding all have their own movement. The wave and cheer gestures are acted out too.
 
@@ -88,7 +88,7 @@ Star shards sell, count in the collection and make fine presents. With Ione livi
 - Wild finds left unpicked go over when the season changes, apart from black pearls, and the new season's begin to come up.
 - Patches of disturbed ground outdoors can be dug with the hoe, mostly for relics, otherwise amethyst, topaz, ore or coal.
 - Sell by holding an item at the shipping bin beside your home, which takes the whole stack, or through a villager's shop. Money is shared.
-- Fish by using the rod near water. When something bites, hold the reel button to raise the green bar and release to let it fall, keeping it over the fish until the gauge fills. Bait halves the wait and is used up only when something bites.
+- Fish by using the rod near water. When something bites, hold the reel button to raise the green bar and release to let it fall, keeping it over the fish until the gauge fills. Bait halves the wait and is used up only when something bites. Now and then what is on the line is junk: an old boot, a tin can or driftwood, which a recycling machine makes something of.
 - Landing a fish sometimes brings up a sunken chest too, holding bait, ore, a geode, gems, bombs, an old trinket, a treasure map or, rarely, a pirate hat.
 - Three great fish bite very seldom and fight hard, never two at a time: Old Ironjaw (the river in winter), the Emperor Koi (the marsh in summer) and the Tidewarden (the coast in fall), besides the Moonfin of the ruins. The journal lists where and when every fish bites, naming those anyone has landed.
 - Now and then a catch brings up a message in a bottle. Hold it and use it to read a short note, sometimes with a present rolled up inside. There are 12, shared by everyone and listed in the journal.
@@ -177,6 +177,7 @@ Once Hazel lives here, Rowan can build a coop and a barn, each holding six anima
 - A pig roots its truffles out of doors, so a day it eats hay brings no truffle closer.
 - An animal with nothing to eat simply waits and makes no progress; it never loses trust or goes without its goods, which stay ready until you collect them. Petting once a day builds trust, and a very fond chicken or cow gives large eggs or milk half the time.
 - Interact with an animal to collect what it has ready, or to pet it.
+- A standing animal puts its head down to feed now and then on a fine day, and in the evening they all doze off, as a pet at home does.
 
 Tamsin teaches most machines (the cask among them), Marigold the compost bin, Elowen the mushroom log and Finn the crab pot, fish smoker and fish pond, all built at a workbench. Tamsin also sells preserves jars, and kegs once the settlement is a village; Finn sells crab pots. Hold an ingredient and interact to load one, then interact again when its product floats above it. A loaded machine cannot be picked up, but a bee house, tapper, mushroom log or fish pond can once anything it has ready is collected.
 
@@ -194,6 +195,7 @@ Tamsin teaches most machines (the cask among them), Marigold the compost bin, El
 | Seed maker | A crop into two of its seeds | 1 |
 | Oil press | A truffle into truffle oil, 2 olives into olive oil | 2 |
 | Compost bin | 10 fiber into 3 fertilizer | 2 |
+| Recycling machine | An old boot into 6 fiber or, less often, a bolt of linen; a tin can into 2 copper ore or an iron ore; driftwood into 8 wood or, less often, 2 coal | 1 |
 | Mushroom log | Nothing into 2 wild mushrooms or (less often) a glowcap, by itself, not started in winter | 3 |
 | Charcoal kiln | 10 wood into a coal, or 4 clay into 4 terracotta tiles | 1 |
 | Potter's wheel | 3 clay into a clay pot, 3 kaolin into a tea set | 1, or 2 for the tea set |
@@ -273,7 +275,7 @@ Each player has six skills, levels 0 to 10, raised by doing and listed in the jo
 | Mining | **Demolitionist** (your bombs reach a tile further, so stand back) or **Gemologist** (gems and relics you sell fetch 20% more) |
 | Fishing | **Fishmonger** (fish you sell fetch 25% more) or **Salvager** (sunken chests twice as often) |
 | Combat | **Lifedrinker** (each monster you fell restores 5 health) or **Scavenger** (monsters sometimes drop twice as much) |
-| Cooking | **Gourmet** (boosts from what you eat last twice as long) or **Thrifty** (one batch in five uses up nothing) |
+| Cooking | **Gourmet** (boosts from what you eat last until the day ends) or **Thrifty** (one batch in five uses up nothing) |
 
 Juniper, Finn, Marigold and Hazel teach more dishes, among them ratatouille, melon sorbet and the four newest in the table below. What the mill grinds is baked into oat cookies (Marigold), cornbread (Hazel), rye bread (Orrin) and poppy seed cake, honey rice cakes and yam pie (Juniper, who also teaches the cucumber sandwich).
 
@@ -405,6 +407,8 @@ The journal keeps count of monsters seen off, by anyone. A full tally brings a p
 | Petrel | 25 | Topaz ring |
 | Drowned sailor | 20 | Gold bar |
 | Wrackling | 15 | Diamond |
+| Vapor wisp | 25 | Topaz ring |
+| Hollow tuskhog | 15 | Gold bar |
 
 ## Waystones
 
@@ -586,6 +590,7 @@ A villager at 6 hearts or more will do you a favor. Talk to them and choose **As
 | Odile | Gives 2 wellspring cordials |
 | Halvard | Lights the beacon for tonight without fuel, if it is not yet burning |
 | Teasel | Gives 6 bolts of linen |
+| Yarrow | Draws you a bath, so you set off glowing |
 
 ## Companions
 
@@ -615,7 +620,7 @@ From the third day, now and then a villager loses something they treasure, and e
 
 ## Errands
 
-At 4 hearts a villager trusts you with one errand. Talk to them and choose **Errand** to see what they want and hand it over from your pack. It pays 300g to the shared money, a heart of friendship and their hat. Each player runs their own, listed in the journal, and one who has run all 18 is given the valley crown, unless they have it already.
+At 4 hearts a villager trusts you with one errand. Talk to them and choose **Errand** to see what they want and hand it over from your pack. It pays 300g to the shared money, a heart of friendship and their hat. Each player runs their own, listed in the journal, and one who has run all 19 is given the valley crown, unless they have it already.
 
 ## Obstacles
 
@@ -798,7 +803,7 @@ Once anyone has moved in, a merchant sets up a cart on the plaza on the 5th and 
 
 ## Requests, bounties and the collection
 
-The board by the plaza holds up to four notices, one per villager. A notice stays posted until it is fulfilled, and a new one only goes up when there is room. Deliver the items a request asks for, or defeat the monsters of a bounty (anyone's kills count) and claim it there. Both pay money and friendship. Sable posts bounties, and with the AI on others may too.
+The board by the plaza holds up to four notices, one per villager. A notice stays posted until it is fulfilled or someone presses **Take down** on it, which costs nothing, and a new one only goes up when there is room. Up to three of them ask for items at once. Deliver the items a request asks for, or defeat the monsters of a bounty (anyone's kills count) and claim it there. Both pay money and friendship. Sable posts bounties, and with the AI on others may too.
 
 Opening the mailbox hands you the presents in new letters. Only about the 20 latest letters are kept, but never at the cost of an unread present.
 
@@ -933,6 +938,8 @@ From 28 days old a child helps out: the morning after anyone has played with the
 | Ione | A star shard, now and then |
 | Odile | 2 slime gels or 2 bat wings |
 | Halvard | 2 sea salt, limpets or samphire |
+| Teasel | 2 bolts of linen |
+| Yarrow | 2 mineral salts, yuzu or steam ferns |
 
 ## The founders' journal
 

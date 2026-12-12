@@ -207,7 +207,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
                 Board(page, state, self);
                 break;
             case MenuPage.Mail:
-                Mail(page, state);
+                Mail(page, state, self);
                 break;
             case MenuPage.Shrine:
                 Offerings(page, state, self);
@@ -378,7 +378,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     {
         PanelContainer frame = services.Ui.Inset();
         frame.SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
-        frame.AddChild(new MapView(state, self) { CustomMinimumSize = new Vector2(290, 150) });
+        frame.AddChild(new MapView(state, self, services) { CustomMinimumSize = new Vector2(290, 160) });
         page.AddChild(frame);
     }
 
@@ -500,7 +500,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         }
 
         PanelContainer shelf = services.Ui.Strip();
-        shelf.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+        shelf.SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
         shelf.AddChild(grid);
         page.AddChild(shelf);
         return grid;
@@ -933,7 +933,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         }
 
         Note(page, $"Dye book {state.World.Dyes.Count}/{services.Catalog.Dyes.Count}", 8, services.Ui.Heading);
-        Note(page, "A dye vat presses a flower, crop or wild plant into dye. Hold a dye and interact with a woven rug, flag garland, pennant or dress form to colour it, and every colour made is open to every outfit on the pack page.");
+        Note(page, "A dye vat presses a flower, crop or wild plant into dye. Hold a dye and interact with a woven rug, flag garland, pennant, dress form, clay pot or garden urn to colour it, and every colour made is open to every outfit on the pack page.");
 
         foreach (DyeInfo dye in services.Catalog.Dyes)
         {
@@ -1304,7 +1304,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             "emerald_ring" => "you walk faster",
             "scarab_ring" => "the barrow's traps cannot hurt you",
             "pearl_ring" => "you swim almost as fast as you walk under the sea",
-            "fire_opal_ring" => "quenching lava with your can costs no energy",
+            "fire_opal_ring" => "quenching lava costs no extra energy",
             "star_ring" => "you are rested a little as the evening begins",
             _ => "you are luckier at harvest, forage, ore and cooking",
         };
@@ -1312,7 +1312,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     private string Tread(string boots)
         => boots switch
         {
-            "springheel_boots" => "you walk faster and are hurt a little less",
+            "springheel_boots" or "gel_boots" => "you walk faster and are hurt a little less",
             "linen_boots" => "you walk faster and are hurt a fifth less",
             "ember_boots" => "monsters and bombs hurt you a quarter less",
             "wyrmscale_boots" => "monsters and bombs hurt you a third less and you walk faster",
@@ -1435,12 +1435,14 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         {
             bool built = state.World.Projects.Contains(project.Id);
             bool waiting = project.Needs is not null && !state.Villagers[project.Needs].Arrived;
-            HBoxContainer row = Entry(page, project.Id.StartsWith("home", StringComparison.Ordinal) ? "item_chest" : project.Id == "greenhouse" ? "item_flower_pot" : project.Needs is null ? "item_workbench" : "item_hay",
-                $"{project.Name}: {project.Description}\n{(built ? "Built." : Costs(project.Materials, project.Gold))}{(!built && waiting ? $" (needs a {services.Catalog.Villager(project.Needs!)!.Role.ToLowerInvariant()})" : "")}");
+            // Each is shown as it will stand in the settlement.
+            string picture = project.Id.StartsWith("home_", StringComparison.Ordinal) ? "house_player_" + project.Id["home_".Length..] : project.Id == "market" ? "market_stall" : project.Id;
+            HBoxContainer row = Entry(page, services.Art.Get(picture), $"{project.Name}: {project.Description}\n{(built ? "Built." : Costs(project.Materials, project.Gold))}{(!built && waiting ? $" (needs a {services.Catalog.Villager(project.Needs!)!.Role.ToLowerInvariant()})" : "")}", 36);
 
             if (!built)
             {
                 Button build = services.Ui.Button("Build", () => send(new PlayerCommand { Kind = CommandKind.Build, Text = project.Id }));
+                build.SizeFlagsVertical = SizeFlags.ShrinkCenter;
                 build.Disabled = waiting || (project.Requires is not null && !state.World.Projects.Contains(project.Requires));
                 row.AddChild(build);
             }
@@ -1704,6 +1706,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             deliver.Disabled = !ready;
             deliver.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             pay.AddChild(deliver);
+            pay.AddChild(services.Ui.Button("Take down", () => send(new PlayerCommand { Kind = CommandKind.TakeDown, Number = request.Id })));
         }
     }
 
@@ -1774,9 +1777,9 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         }
     }
 
-    private void Mail(VBoxContainer page, GameState state)
+    private void Mail(VBoxContainer page, GameState state, PlayerState self)
     {
-        foreach (Letter letter in Enumerable.Reverse(state.World.Letters))
+        foreach (Letter letter in Enumerable.Reverse(state.World.Letters).Where(letter => letter.To is null || letter.To == self.Id))
         {
             PanelContainer paper = services.Ui.Strip();
             page.AddChild(paper);
@@ -1856,7 +1859,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
         PanelContainer keys = services.Ui.Inset();
         page.AddChild(keys);
-        Label controls = services.Ui.Text("WASD move. Space or left click uses the held item (the bow shoots where you point). E or right click interacts. 1-9, 0, -, = or the wheel pick from the hotbar. I pack, R craft, B build, J journal, K calendar, M map, N songs, H horse, Enter chat, F1 to F4 gestures.", 7);
+        Label controls = services.Ui.Text("WASD move. Space or left click uses the held item (the bow shoots where you point). E or right click interacts. 1-9, 0, -, = or the wheel pick from the hotbar. I pack, R craft, B build, J journal, K calendar, M map, N songs, H horse, T move on, Enter chat, F1 to F4 gestures.", 7);
         controls.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         controls.CustomMinimumSize = new Vector2(280, 0);
         keys.AddChild(controls);

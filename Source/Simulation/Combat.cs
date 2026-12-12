@@ -532,7 +532,7 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
                 context.Touch(hall, throne);
             }
 
-            foreach (PlayerState victor in context.Active.Where(other => other.Map == enemy.Map && other.Hat != "barrow_crown" && other.Inventory.CountOf("barrow_crown") == 0))
+            foreach (PlayerState victor in context.Active.Where(other => other.Map == enemy.Map && other.Hat != "barrow_crown" && other.Inventory.CountOf("barrow_crown") == 0 && other.Honors.Add("barrow_crown")))
             {
                 context.Give(victor, "barrow_crown");
             }
@@ -544,7 +544,7 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
             context.Announce("A cave wyrm has fallen!");
 
             // Everyone who stood against it gets a trophy, once.
-            foreach (PlayerState slayer in context.Active.Where(other => other.Map == enemy.Map && other.Hat != "horned_helm" && other.Inventory.CountOf("horned_helm") == 0))
+            foreach (PlayerState slayer in context.Active.Where(other => other.Map == enemy.Map && other.Hat != "horned_helm" && other.Inventory.CountOf("horned_helm") == 0 && other.Honors.Add("horned_helm")))
             {
                 context.Give(slayer, "horned_helm");
             }

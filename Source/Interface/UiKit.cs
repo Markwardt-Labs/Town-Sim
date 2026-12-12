@@ -362,6 +362,7 @@ internal sealed class UiKit(IArt art) : IUiKit
     private Theme Build()
     {
         Theme built = new() { DefaultFontSize = 8 };
+        built.SetConstant("line_spacing", "Label", 0);
         built.SetStylebox("panel", "PanelContainer", Frame("ui_panel", 6, 8));
         built.SetTypeVariation("Plank", "PanelContainer");
         built.SetStylebox("panel", "Plank", Frame("ui_plank", 4, 6));

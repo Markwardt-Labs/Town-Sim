@@ -145,7 +145,8 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             ? held == "bow" && !menu.Pad ? world.MouseCell() : Ahead(self)
             : null);
         hud.Covered = menu.IsOpen;
-        hud.Refresh(state, self, busy ? "" : nearby.Prompt);
+        hud.Raised = !menu.IsOpen && world.NearsBottom(self);
+        hud.Refresh(state, self, busy ? "" : Buttoned(nearby.Prompt));
         dialogue.Refresh(state, self);
         menu.Refresh(state, self, session.Status);
         // On the peak whatever falls, falls as snow.
@@ -387,6 +388,10 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
     }
 
     // The tile an interaction without the mouse is meant for, and the words that say so.
+    // Prompts name the key that answers them, which on a gamepad is its A button.
+    private string Buttoned(string prompt)
+        => menu.Pad && prompt.StartsWith("E: ", StringComparison.Ordinal) ? "A: " + prompt[3..] : prompt;
+
     private (Cell Cell, string Prompt) Pick(GameState state, PlayerState self, MapState map)
     {
         if (state.Players.Values.FirstOrDefault(other => other != self && other.Connected && other.Map == self.Map && other.Activity == PlayerActivity.Downed && MathF.Abs(other.X - self.X) < 2 && MathF.Abs(other.Y - self.Y) < 2) is { } fallen)

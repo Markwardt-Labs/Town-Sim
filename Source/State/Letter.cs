@@ -20,4 +20,7 @@ internal sealed class Letter
 
     /// <summary>Gets or sets a value indicating whether someone has read it.</summary>
     public bool Read { get; set; }
+
+    /// <summary>Gets or sets the one player it is for, or null when whoever opens the mailbox may have it.</summary>
+    public string? To { get; set; }
 }

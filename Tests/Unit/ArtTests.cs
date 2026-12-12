@@ -276,7 +276,11 @@ internal sealed class ArtTests(Node testScene) : TestClass(testScene)
         {
             art.Region(beast + "_down").Size.ShouldBe(art.Region(beast).Size, beast);
             art.Region(beast + "_up").Size.ShouldBe(art.Region(beast).Size, beast);
+            art.Region(beast + "_sleep").Size.ShouldBe(art.Region(beast).Size, beast);
         }
+
+        services.Catalog.Animals.Keys.ShouldAllBe(animal => art.Region("animal_" + animal + "_graze").Size == art.Region("animal_" + animal).Size);
+        Have(["snooze", "recycling_machine"]);
         Have(services.Catalog.Fruits.Keys.Select(fruit => "tree_" + fruit));
         Have(["fruit_sapling", "tree_fruit", "tree_palm", "coop", "barn", "boat", "driftwood", "bunting", "lantern_post", "banquet_table"]);
     }

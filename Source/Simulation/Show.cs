@@ -87,7 +87,7 @@ internal sealed class Show : IShow
             return;
         }
 
-        world.Letters.Add(new Letter { Id = world.NextId++, From = "The Valley Show", Text = "Your rosette, which there was no room to hand you.", Gift = rosette, Day = world.Day + 1 });
+        world.Letters.Add(new Letter { Id = world.NextId++, From = "The Valley Show", Text = "Your rosette, which there was no room to hand you.", Gift = rosette, Day = world.Day + 1, To = keeper.Id });
         context.Toast(keeper.Id, "Your pack is full, so your rosette was sent by mail.");
     }
 

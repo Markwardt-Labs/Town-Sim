@@ -37,7 +37,7 @@ internal sealed class ScriptedStoryteller(IDirectorActions actions) : IScriptedS
             actions.PostBounty(context, "sable", kind, context.Random.Next(3, 7), $"Too many {context.Catalog.Enemies[kind].Plural.ToLowerInvariant()} about. Thin them out and I will pay.");
         }
 
-        if (context.State.World.Requests.All(request => request.Enemy is not null) && context.Random.Next(3) == 0)
+        if (context.State.World.Requests.Count(request => request.Enemy is null) < 3 && context.Random.Next(3) == 0)
         {
             string item = info.Liked[context.Random.Next(info.Liked.Count)];
 
@@ -83,11 +83,11 @@ internal sealed class ScriptedStoryteller(IDirectorActions actions) : IScriptedS
         else if (request.Said.Contains("need", StringComparison.OrdinalIgnoreCase))
         {
             RequestState? open = context.State.World.Requests.FirstOrDefault(wanted => wanted.Villager == request.Villager);
-            line = open?.Text ?? $"Nothing pressing. I am glad to offer what I can: {info.Offers.ToLowerInvariant()}";
+            line = open?.Text ?? $"Nothing pressing. I am glad to offer what I can: {char.ToLowerInvariant(info.Offers[0])}{info.Offers[1..]}";
         }
         else if (request.Said.Contains("settling", StringComparison.OrdinalIgnoreCase))
         {
-            line = bond.Hearts >= 4 ? $"Honestly? It is starting to feel like home. {info.Backstory}" : "One day at a time. Ask me again when we know each other better.";
+            line = bond.Hearts >= 4 ? $"Honestly? It is starting to feel like home. {info.Story}" : "One day at a time. Ask me again when we know each other better.";
         }
         else if (request.Said.Length > 0)
         {

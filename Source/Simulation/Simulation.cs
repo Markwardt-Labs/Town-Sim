@@ -448,6 +448,9 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             case CommandKind.Fulfill:
                 Fulfill(actor, command.Number);
                 break;
+            case CommandKind.TakeDown:
+                TakeDown(actor, command.Number);
+                break;
             case CommandKind.BuyAnimal:
                 ranch.Buy(context, actor, command.Text);
                 break;
@@ -904,6 +907,18 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
         }
     }
 
+    // No request runs out on its own, so one nobody cares to meet is cleared away by hand.
+    private void TakeDown(PlayerState actor, int id)
+    {
+        RequestState? request = context.State.World.Requests.FirstOrDefault(open => open.Id == id);
+
+        if (request is not null)
+        {
+            context.State.World.Requests.Remove(request);
+            context.Toast(null, $"{actor.Name} took down {context.Catalog.Villager(request.Villager)!.Name}'s notice.");
+        }
+    }
+
     private void Fulfill(PlayerState actor, int id)
     {
         RequestState? request = context.State.World.Requests.FirstOrDefault(open => open.Id == id);
@@ -958,7 +973,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
 
     private void ReadMail(PlayerState actor)
     {
-        foreach (Letter letter in context.State.World.Letters.Where(letter => !letter.Read))
+        foreach (Letter letter in context.State.World.Letters.Where(letter => !letter.Read && (letter.To is null || letter.To == actor.Id)))
         {
             letter.Read = true;
 

@@ -1,7 +1,7 @@
 namespace Markwardt.TownSim;
 
-/// <summary>A small picture of the map a player is on, with where everyone is and where the ways lead.</summary>
-internal sealed partial class MapView(GameState state, PlayerState self) : Control
+/// <summary>A small picture of the map a player is on, with whose face is where and where the ways lead.</summary>
+internal sealed partial class MapView(GameState state, PlayerState self, ScreenServices services) : Control
 {
     private readonly float outline = 3;
 
@@ -16,6 +16,14 @@ internal sealed partial class MapView(GameState state, PlayerState self) : Contr
             Math.Clamp(spot.X - (width / 2), outline, MathF.Max(outline, Size.X - width - outline)),
             Math.Clamp(spot.Y - 3, ascent + outline, MathF.Max(ascent + outline, Size.Y - descent - outline)));
 
+    /// <summary>Names whoever's face is at a point of the view.</summary>
+    /// <param name="atPosition">The point.</param>
+    /// <returns>The name, or empty where nobody is.</returns>
+    public override string _GetTooltip(Vector2 atPosition)
+        => state.Maps.TryGetValue(self.Map, out MapState? map)
+            ? Faces(map).LastOrDefault(face => face.Frame.HasPoint(atPosition)).Name ?? ""
+            : "";
+
     /// <inheritdoc />
     public override void _Draw()
     {
@@ -24,9 +32,8 @@ internal sealed partial class MapView(GameState state, PlayerState self) : Contr
             return;
         }
 
-        float scale = MathF.Min(Size.X / map.Width, Size.Y / map.Height);
-        Vector2 origin = new((Size.X - (map.Width * scale)) / 2, 0);
-        Vector2 At(float x, float y) => origin + new Vector2(x * scale, y * scale);
+        float scale = Scaled(map);
+        Vector2 At(float x, float y) => Point(map, x, y);
 
         for (int index = 0; index < map.Tiles.Length; index++)
         {
@@ -87,9 +94,17 @@ internal sealed partial class MapView(GameState state, PlayerState self) : Contr
             DrawRect(new Rect2(At(cell.X, cell.Y), new Vector2(scale, scale)), color);
         }
 
+        // Each building is a little house: a red roof over a pale front with its door.
         foreach (BuildingState building in map.Buildings)
         {
-            DrawRect(new Rect2(At(building.X, building.Y), new Vector2(building.Width * scale, building.Height * scale)), new Color(0.62f, 0.27f, 0.22f));
+            Vector2 corner = At(building.X, building.Y);
+            Vector2 size = new(building.Width * scale, building.Height * scale);
+            float roof = size.Y * 0.55f;
+            DrawRect(new Rect2(corner - Vector2.One, size + new Vector2(2, 2)), new Color(0.2f, 0.1f, 0.08f));
+            DrawRect(new Rect2(corner + new Vector2(0, roof), new Vector2(size.X, size.Y - roof)), new Color(0.93f, 0.82f, 0.62f));
+            DrawRect(new Rect2(corner, new Vector2(size.X, roof)), new Color(0.72f, 0.28f, 0.2f));
+            DrawRect(new Rect2(corner, new Vector2(size.X, roof * 0.35f)), new Color(0.88f, 0.42f, 0.28f));
+            DrawRect(new Rect2(corner + new Vector2((size.X / 2) - 1, roof), new Vector2(2, size.Y - roof)), new Color(0.36f, 0.2f, 0.14f));
         }
 
         // The lamp shows on the map once it is lit for the night.
@@ -140,15 +155,34 @@ internal sealed partial class MapView(GameState state, PlayerState self) : Contr
             DrawCircle(At(pet.X, pet.Y), 1.5f, new Color(0.85f, 0.6f, 0.35f));
         }
 
+        foreach ((Rect2 frame, Texture2D face, Color ring, _) in Faces(map))
+        {
+            DrawRect(frame.Grow(1), new Color(0.16f, 0.08f, 0.06f));
+            DrawRect(frame, ring);
+            DrawTextureRect(face, frame, false);
+        }
+    }
+
+    private float Scaled(MapState map)
+        => MathF.Min(Size.X / map.Width, Size.Y / map.Height);
+
+    private Vector2 Point(MapState map, float x, float y)
+        => new Vector2((Size.X - (map.Width * Scaled(map))) / 2, 0) + (new Vector2(x, y) * Scaled(map));
+
+    // Villagers first and farmers over them, this screen's own on top: each a face in a frame of the color that tells them apart.
+    private IEnumerable<(Rect2 Frame, Texture2D Face, Color Ring, string Name)> Faces(MapState map)
+    {
+        Vector2 size = new(12, 12);
+        Rect2 Framed(float x, float y) => new((Point(map, x, y) - (size / 2)).Clamp(Vector2.One, (Size - size - Vector2.One).Max(Vector2.One)), size);
+
         foreach (VillagerState villager in state.Villagers.Values.Where(villager => villager.Arrived && villager.Map == map.Id))
         {
-            DrawCircle(At(villager.X, villager.Y), 2.2f, new Color(0.95f, 0.55f, 0.85f));
+            yield return (Framed(villager.X, villager.Y), services.Art.Get("portrait_" + villager.Id), new Color(0.98f, 0.86f, 0.62f), services.Catalog.Villager(villager.Id)!.Name);
         }
 
-        foreach (PlayerState player in state.Players.Values.Where(player => player.Connected && player.Map == map.Id))
+        foreach (PlayerState player in state.Players.Values.Where(player => player.Connected && player.Map == map.Id).OrderBy(player => player == self))
         {
-            DrawCircle(At(player.X, player.Y), 3.5f, Colors.Black);
-            DrawCircle(At(player.X, player.Y), 2.5f, player == self ? Colors.White : new Color(0.4f, 0.85f, 1));
+            yield return (Framed(player.X, player.Y), services.Characters.Portrait(player.Appearance), player == self ? Colors.White : new Color(0.4f, 0.85f, 1), player.Name);
         }
     }
 }

@@ -135,6 +135,9 @@ internal interface ICatalog
     /// <summary>Gets what neighbors say over a lantern on Lantern Night, and over a wish made on the water.</summary>
     IReadOnlyList<string> LanternLines { get; }
 
+    /// <summary>Gets the rubbish that comes up on a line in place of a fish.</summary>
+    IReadOnlyList<string> Junk { get; }
+
     /// <summary>Gets what a guided ship may leave on the coast, none of which fetches anything worth the trouble.</summary>
     IReadOnlyList<Present> ShipGifts { get; }
 
@@ -273,6 +276,9 @@ internal sealed class Catalog : ICatalog
         Add("cave_fish", "Blind Cavefish", ItemKind.Fish, 140, 15, 8);
         Add("legend_fish", "Moonfin", ItemKind.Fish, 900, 40, 20);
         Add("old_boot", "Old Boot", ItemKind.Resource, 1);
+        Add("tin_can", "Tin Can", ItemKind.Resource, 2);
+        Add("driftwood", "Driftwood", ItemKind.Resource, 2);
+        Add("recycling_machine", "Recycling Machine", ItemKind.Placeable, 40);
         Add("bread", "Bread", ItemKind.Food, 30, 45, 20);
         Add("mushroom_soup", "Mushroom Soup", ItemKind.Food, 120, 90, 40, BuffKind.Miner);
         Add("fish_stew", "Fish Stew", ItemKind.Food, 160, 110, 50, BuffKind.Angler);
@@ -822,6 +828,12 @@ internal sealed class Catalog : ICatalog
             new() { Machine = "compost_bin", Input = "fiber", InputCount = 10, Output = "fertilizer", Count = 3, Days = 2 },
             new() { Machine = "mushroom_log", Output = "wild_mushroom", Count = 2, Weight = 5, Days = 3 },
             new() { Machine = "mushroom_log", Output = "glowcap", Weight = 1, Days = 3 },
+            new() { Machine = "recycling_machine", Input = "old_boot", Output = "fiber", Count = 6, Weight = 3, Days = 1 },
+            new() { Machine = "recycling_machine", Input = "old_boot", Output = "linen_bolt", Weight = 1, Days = 1 },
+            new() { Machine = "recycling_machine", Input = "tin_can", Output = "copper_ore", Count = 2, Weight = 3, Days = 1 },
+            new() { Machine = "recycling_machine", Input = "tin_can", Output = "iron_ore", Weight = 2, Days = 1 },
+            new() { Machine = "recycling_machine", Input = "driftwood", Output = "wood", Count = 8, Weight = 3, Days = 1 },
+            new() { Machine = "recycling_machine", Input = "driftwood", Output = "coal", Count = 2, Weight = 1, Days = 1 },
         ]);
 
         Add("sunflower_honey", "Sunflower Honey", ItemKind.Artisan, 125, 35, 12);
@@ -1032,6 +1044,7 @@ internal sealed class Catalog : ICatalog
             new() { Output = "mayo_maker", NeedsWorkbench = true, Ingredients = Cost(("wood", 15), ("stone", 15), ("copper_bar", 1)), Teacher = "tamsin" },
             new() { Output = "cheese_press", NeedsWorkbench = true, Ingredients = Cost(("wood", 35), ("stone", 10), ("copper_bar", 2)), Teacher = "tamsin" },
             new() { Output = "loom", NeedsWorkbench = true, Ingredients = Cost(("wood", 40), ("fiber", 30), ("iron_bar", 1)), Teacher = "tamsin" },
+            new() { Output = "recycling_machine", NeedsWorkbench = true, Ingredients = Cost(("wood", 20), ("stone", 20), ("iron_bar", 1)), Teacher = "tamsin" },
             new() { Output = "bee_house", NeedsWorkbench = true, Ingredients = Cost(("wood", 30), ("sap", 8), ("iron_bar", 1)), Teacher = "tamsin" },
             new() { Output = "seed_maker", NeedsWorkbench = true, Ingredients = Cost(("wood", 25), ("iron_bar", 1), ("coal", 2)), Teacher = "tamsin" },
             new() { Output = "kiln", NeedsWorkbench = true, Ingredients = Cost(("stone", 40), ("copper_bar", 1)), Teacher = "tamsin" },
@@ -1701,6 +1714,9 @@ internal sealed class Catalog : ICatalog
     ];
 
     /// <inheritdoc />
+    public IReadOnlyList<string> Junk { get; } = ["old_boot", "tin_can", "driftwood"];
+
+    /// <inheritdoc />
     public IReadOnlyList<Present> ShipGifts { get; } = [new("ship_biscuit", 3), new("bait", 15), new("lamp_oil", 2)];
 
     /// <inheritdoc />
@@ -2315,9 +2331,10 @@ internal sealed class Catalog : ICatalog
                 Look = new() { Gender = Gender.Masculine, Build = Build.Broad, Skin = 3, Hair = 2, HairColor = 3, Eyes = 1, Beard = 4, Top = 1, TopColor = 5, Bottom = 4, BottomColor = 13, Shoes = 0, ShoeColor = 20, Accessory = 0 },
                 Personality = "Warm, practical, slow-spoken, loves a bad pun, proud of honest joinery. Shy about feelings and fiddles with a pencil when nervous.",
                 Backstory = "Left a big city workshop after it started making flat-pack furniture. Wants to build one town properly before getting old.",
+                Story = "I used to work at a big city workshop, until it turned to flat-pack. I want to build one town properly before I get old.",
                 Offers = "Home upgrades, settlement projects, the broken bridge and the fallen log.",
                 ArrivalHint = "Gather 20 wood so there is something to build with.",
-                Loved = ["pumpkin_pie", "iron_bar", "berry_tart"], Liked = ["wood", "bread", "sap", "salad", "ale", "omelet", "apple"], Disliked = ["slime_gel", "old_boot", "bat_wing"],
+                Loved = ["pumpkin_pie", "iron_bar", "berry_tart"], Liked = ["wood", "bread", "sap", "salad", "ale", "omelet", "apple"], Disliked = ["slime_gel", "old_boot", "tin_can", "bat_wing"],
                 Stock = [Sells("wood", 10), Sells("stone", 20), Sells("fence", 12), Sells("red_rug", 100), Sells("armchair", 150), Sells("floor_lamp", 180), Sells("dining_table", 220), Sells("bookshelf", 260)],
                 Lines = ["Measure twice, cut once. Then measure again, because I never trust myself.", "That tent of yours has character. A roof would have more.", "Good timber out here. I could live in a place like this.", "If you hear hammering at dawn, that is me. Sorry in advance."],
                 Routine =
@@ -2344,6 +2361,7 @@ internal sealed class Catalog : ICatalog
                 Look = new() { Gender = Gender.Feminine, Build = Build.Average, Skin = 2, Hair = 12, HairColor = 9, Eyes = 3, Beard = 0, Top = 8, TopColor = 7, Bottom = 3, BottomColor = 9, Shoes = 1, ShoeColor = 18, Accessory = 3 },
                 Personality = "Bright, chatty, fiercely optimistic, talks to plants and expects an answer, competitive about vegetables.",
                 Backstory = "Youngest of nine from an orchard family, travelling with a cart of seeds to find soil of her own.",
+                Story = "I am the youngest of nine from an orchard family. I packed a cart full of seeds to find soil of my own.",
                 Offers = "Seeds, farming know-how, bouquets, sprinklers and scarecrows.",
                 ArrivalHint = "Harvest 4 crops to show the soil here is good.",
                 Loved = ["cauliflower", "strawberry", "pumpkin", "melon"], Liked = ["daffodil", "parsnip", "blueberry", "salad", "cherry", "ladybug", "jam_strawberry", "honey", "sunflower", "carrot", "tulip", "sunflower_honey", "tulip_honey", "pineapple", "lemonade", "cucumber", "poppy", "pansy", "flame_tulip", "dusk_sunflower", "oat_cookies"], Disliked = ["stone", "coal", "bone"],
@@ -2373,6 +2391,7 @@ internal sealed class Catalog : ICatalog
                 Look = new() { Gender = Gender.Masculine, Build = Build.Broad, Skin = 7, Hair = 0, HairColor = 0, Eyes = 0, Beard = 5, Top = 7, TopColor = 20, Bottom = 0, BottomColor = 3, Shoes = 3, ShoeColor = 3, Accessory = 0 },
                 Personality = "Gruff, blunt, secretly tender, writes poetry he hides, respects hard work more than charm.",
                 Backstory = "Forged weapons for a war he stopped believing in. Now he only makes tools, and means to keep it that way.",
+                Story = "I forged weapons once, for a war I stopped believing in. Tools are all I make now, and I mean to keep it that way.",
                 Offers = "Tool upgrades, smelting, and clearing the rockslide to the mine.",
                 ArrivalHint = "After Rowan arrives, gather 40 stone.",
                 Loved = ["gold_bar", "crystal", "fish_stew"], Liked = ["copper_bar", "iron_bar", "coal", "bread", "ale", "amethyst", "topaz", "geode", "onion", "pale_ale", "obsidian"], Disliked = ["daffodil", "salad"],
@@ -2402,6 +2421,7 @@ internal sealed class Catalog : ICatalog
                 Look = new() { Gender = Gender.Feminine, Build = Build.Average, Skin = 3, Hair = 10, HairColor = 1, Eyes = 3, Beard = 0, Top = 3, TopColor = 21, Bottom = 0, BottomColor = 3, Shoes = 3, ShoeColor = 4, Accessory = 6 },
                 Personality = "Dry, watchful, fearless, loyal once trusted, terrible at small talk, soft spot for animals.",
                 Backstory = "A former caravan guard who lost a caravan and has not forgiven herself.",
+                Story = "I used to guard caravans. I lost one, and I have not forgiven myself. Keeping this place safe helps.",
                 Offers = "Weapons, remedies, safety at night and the wave bouts in the arena by the forest road.",
                 ArrivalHint = "Open the forest by clearing the fallen log.",
                 Loved = ["boar_hide", "pumpkin_pie", "golem_core"], Liked = ["bread", "health_potion", "bone", "blackberry", "cheese", "emerald", "silver_ring", "borscht", "deviled_eggs"], Disliked = ["bouquet", "daffodil", "berry_tart"],
@@ -2431,6 +2451,7 @@ internal sealed class Catalog : ICatalog
                 Look = new() { Gender = Gender.Masculine, Build = Build.Average, Skin = 2, Hair = 4, HairColor = 4, Eyes = 4, Beard = 1, Top = 0, TopColor = 7, Bottom = 1, BottomColor = 12, Shoes = 2, ShoeColor = 19, Accessory = 0 },
                 Personality = "Easygoing, daydreaming, tells enormous fish stories, kind, hates conflict, hums constantly.",
                 Backstory = "Chasing the Moonfin, the fish his grandmother swore she saw in the ruins' black pool.",
+                Story = "My grandmother swore she saw the Moonfin in the black pool at the ruins. I am going to see it too.",
                 Offers = "Bait, fishing lore that makes every catch easier, and a sailboat to Gull Isle once it is mended.",
                 ArrivalHint = "Repair the broken bridge to the river.",
                 Loved = ["legend_fish", "catfish", "mushroom_soup"], Liked = ["carp", "trout", "salmon", "bass", "shell", "tuna", "coconut", "old_compass", "cricket", "dragonfly", "koi", "water_strider", "clownfish", "parrotfish", "marlin"], Disliked = ["iron_bar", "bone"],
@@ -2460,6 +2481,7 @@ internal sealed class Catalog : ICatalog
                 Look = new() { Gender = Gender.Feminine, Build = Build.Slim, Skin = 0, Hair = 11, HairColor = 11, Eyes = 3, Beard = 0, Top = 11, TopColor = 0, Bottom = 0, BottomColor = 1, Shoes = 2, ShoeColor = 18, Accessory = 0 },
                 Personality = "Serene, mischievous, precise about plants, vague about herself, listens more than she speaks.",
                 Backstory = "Raised by a hermit healer, she is searching for the glowcap grove her teacher spoke of while dying.",
+                Story = "A hermit healer raised me. The last thing my teacher spoke of was a grove of glowcaps, and I am still looking for it.",
                 Offers = "Potions, healing and foraging wisdom.",
                 ArrivalHint = "With the forest open, forage 8 wild things.",
                 Loved = ["glowcap", "snow_flower", "wisp_dust"], Liked = ["mint_herb", "wild_mushroom", "daffodil", "blackberry", "honey", "hazelnut", "star_shard", "coral", "edelweiss", "tea_set", "garlic", "firefly", "lotus", "bog_myrtle", "damselfly", "lavender", "lavender_honey", "green_tea", "poppy", "aster", "star_poppy", "moon_aster"], Disliked = ["boar_hide", "coal", "bat_wing"],
@@ -2489,9 +2511,10 @@ internal sealed class Catalog : ICatalog
                 Look = new() { Gender = Gender.Feminine, Build = Build.Broad, Skin = 2, Hair = 17, HairColor = 8, Eyes = 3, Beard = 0, Top = 7, TopColor = 10, Bottom = 2, BottomColor = 17, Shoes = 1, ShoeColor = 20, Accessory = 0 },
                 Personality = "Boisterous, generous, nosy, remembers everyone's order and everyone's gossip, cries at festivals.",
                 Backstory = "Ran a roadside inn until the road moved. She has been looking for a crowd ever since.",
+                Story = "I ran a roadside inn until the road moved. I have been looking for a crowd ever since.",
                 Offers = "Hot meals, recipes and festivals.",
                 ArrivalHint = "Grow the settlement to a village: four neighbors and the well.",
-                Loved = ["pumpkin_pie", "legend_fish", "cauliflower"], Liked = ["blackberry", "tomato", "wild_mushroom", "eel", "wheat", "cheese", "wine_grape", "pizza", "garlic_bread", "cloudberry_jam", "rice_pudding", "truffle_pasta", "pineapple", "banana_bread", "pineapple_smoothie", "nest_noodles", "lemon", "olive_oil", "flour", "yam_pie", "poppy_cake", "cucumber_sandwich"], Disliked = ["slime_gel", "old_boot", "sap"],
+                Loved = ["pumpkin_pie", "legend_fish", "cauliflower"], Liked = ["blackberry", "tomato", "wild_mushroom", "eel", "wheat", "cheese", "wine_grape", "pizza", "garlic_bread", "cloudberry_jam", "rice_pudding", "truffle_pasta", "pineapple", "banana_bread", "pineapple_smoothie", "nest_noodles", "lemon", "olive_oil", "flour", "yam_pie", "poppy_cake", "cucumber_sandwich"], Disliked = ["slime_gel", "old_boot", "tin_can", "sap"],
                 Stock = [Sells("bread", 50), Sells("mushroom_soup", 220), Sells("berry_tart", 260), Sells("lantern_pendant", 2500), Sells("easel", 400), Sells("piano", 1500), Sells("party_hat", 300)],
                 Lines = ["Sit! Eat! Tell me everything.", "I heard something about you. All good. Mostly.", "A town is not a town until someone burns a pie in it.", "You look thin. That is an emergency."],
                 Routine =
@@ -2518,9 +2541,10 @@ internal sealed class Catalog : ICatalog
                 Look = new() { Gender = Gender.Masculine, Build = Build.Slim, Skin = 1, Hair = 6, HairColor = 0, Eyes = 7, Beard = 0, Top = 4, TopColor = 13, Bottom = 7, BottomColor = 13, Shoes = 1, ShoeColor = 3, Accessory = 2 },
                 Personality = "Eloquent, absent-minded, vain about his handwriting, genuinely awed by small wonders, lonely.",
                 Backstory = "Expelled from an academy for insisting the valley's ruins are still awake.",
+                Story = "An academy expelled me for insisting these ruins are still awake. Nobody has proved me wrong yet.",
                 Offers = "Lore of the ruins, the thorn ward, growth blessings and a collection of gems and relics to add to.",
                 ArrivalHint = "Reach the fifth floor of the mine.",
-                Loved = ["crystal", "golem_core", "legend_fish"], Liked = ["gold_bar", "energy_tonic", "glowcap", "salad", "fossil", "rune_tablet", "diamond", "geode", "star_shard", "stag_beetle", "coffee_cup", "tiki_charm", "atlas_moth", "green_tea", "fire_opal"], Disliked = ["fiber", "old_boot", "boar_hide"],
+                Loved = ["crystal", "golem_core", "legend_fish"], Liked = ["gold_bar", "energy_tonic", "glowcap", "salad", "fossil", "rune_tablet", "diamond", "geode", "star_shard", "stag_beetle", "coffee_cup", "tiki_charm", "atlas_moth", "green_tea", "fire_opal"], Disliked = ["fiber", "old_boot", "tin_can", "boar_hide"],
                 Stock = [Sells("crystal", 400, 4), Sells("energy_tonic", 140), Sells("lantern_pendant", 2000), Sells("globe", 500)],
                 Lines = ["Extraordinary! A completely ordinary pebble. Look at it.", "The ruins hummed in B flat last night. Troubling.", "I have been rude to the academy in a very long letter.", "Do you ever feel the ground is remembering something?"],
                 Routine =
@@ -2547,6 +2571,7 @@ internal sealed class Catalog : ICatalog
                 Look = new() { Gender = Gender.Feminine, Build = Build.Broad, Skin = 4, Hair = 16, HairColor = 3, Eyes = 1, Beard = 0, Top = 9, TopColor = 12, Bottom = 0, BottomColor = 13, Shoes = 0, ShoeColor = 18, Accessory = 0 },
                 Personality = "Sunny, stubborn, early riser, names every animal, plain-spoken, laughs with a snort and is embarrassed by it.",
                 Backstory = "Sold the family dairy to pay a brother's debts and kept only the milking stool. Means to start again.",
+                Story = "I sold the family dairy to pay my brother's debts and kept only the milking stool. I mean to start again.",
                 Offers = "Coops, barns, farm animals, hay and farmhouse cooking.",
                 ArrivalHint = "With a seed merchant here, harvest 12 crops.",
                 Loved = ["cheesecake", "large_milk", "apple"], Liked = ["egg", "milk", "cheese", "omelet", "mayonnaise", "wheat", "kale", "carrot", "goat_cheese", "goat_milk", "banana", "quail_egg", "fleece", "oats", "cornbread"], Disliked = ["bat_wing", "slime_gel", "bone"],
@@ -2576,9 +2601,10 @@ internal sealed class Catalog : ICatalog
                 Look = new() { Gender = Gender.Feminine, Build = Build.Slim, Skin = 2, Hair = 5, HairColor = 14, Eyes = 7, Beard = 0, Top = 5, TopColor = 7, Bottom = 5, BottomColor = 3, Shoes = 0, ShoeColor = 3, Accessory = 4 },
                 Personality = "Quick, curious, talks with both hands, forgets to eat, cheerful about explosions, fiercely protective of inventions.",
                 Backstory = "Thrown out of three guilds for improving things that were not broken. The valley has no guild.",
+                Story = "Three guilds threw me out for improving things that were not broken. This valley has no guild. It is wonderful.",
                 Offers = "Kegs, jars, presses, looms and bee houses that turn harvests into fine goods.",
                 ArrivalHint = "With a blacksmith here, smelt 3 metal bars.",
-                Loved = ["old_compass", "cloth", "iron_bar"], Liked = ["copper_bar", "honey", "topaz", "ale", "fossil", "star_shard", "coal", "angora_cloth", "truffle_oil", "alpaca_cloth"], Disliked = ["fiber", "old_boot", "seaweed"],
+                Loved = ["old_compass", "cloth", "iron_bar"], Liked = ["copper_bar", "honey", "topaz", "ale", "fossil", "star_shard", "coal", "angora_cloth", "truffle_oil", "alpaca_cloth"], Disliked = ["fiber", "old_boot", "tin_can", "seaweed"],
                 Stock = [Sells("copper_bar", 150), Sells("coal", 45), Sells("preserves_jar", 900), Sells("keg", 1200, 3), Sells("grandfather_clock", 900)],
                 Lines = ["Do not touch the lever. Any of the levers.", "Fermentation is just machinery that is very small.", "I slept! On a chair, but I slept.", "Everything is a prototype if you are brave enough."],
                 Routine =
@@ -2605,6 +2631,7 @@ internal sealed class Catalog : ICatalog
                 Look = new() { Gender = Gender.Feminine, Build = Build.Average, Skin = 3, Hair = 13, HairColor = 2, Eyes = 3, Beard = 0, Top = 10, TopColor = 21, Bottom = 0, BottomColor = 20, Shoes = 0, ShoeColor = 20, Accessory = 0 },
                 Personality = "Calm, frank, better with animals than people, keeps treats in every pocket, laughs suddenly and loudly.",
                 Backstory = "Trained messenger dogs for the post until the post stopped using them, and brought the last litter along.",
+                Story = "I trained messenger dogs for the post, until the post stopped using them. I brought the last litter with me.",
                 Offers = "Dogs, cats, rabbits, a parrot and a turtle for the farm, and everything they need.",
                 ArrivalHint = "With a rancher here, collect 5 animal goods.",
                 Loved = ["borscht", "large_egg", "edelweiss"], Liked = ["egg", "milk", "bone", "bread", "carrot_cake", "maple_syrup", "quail_egg", "lemon_tart"], Disliked = ["coal", "pufferfish"],
@@ -2634,6 +2661,7 @@ internal sealed class Catalog : ICatalog
                 Look = new() { Gender = Gender.Masculine, Build = Build.Broad, Skin = 5, Hair = 1, HairColor = 10, Eyes = 3, Beard = 3, Top = 2, TopColor = 18, Bottom = 6, BottomColor = 3, Shoes = 0, ShoeColor = 20, Accessory = 0 },
                 Personality = "Old, wry, unhurried, taps every stone he passes, full of mountain sayings he may be inventing.",
                 Backstory = "Built the pass road over the highlands forty years ago, and watched the rockfall close it. He wants to walk it once more.",
+                Story = "I built the pass road over the highlands forty years ago, and watched the rockfall close it. I would like to walk it once more.",
                 Offers = "The way up to the highlands, digging out the caravan road to the desert, geode cracking and hearty mountain cooking.",
                 ArrivalHint = "With a blacksmith here, reach mine floor 8.",
                 Loved = ["grilled_char", "emerald", "gold_bar"], Liked = ["stone", "iron_bar", "kale_soup", "ale", "onion", "edelweiss", "cloudberry_jam", "rye_bread", "yam", "obsidian"], Disliked = ["daffodil", "jam_strawberry", "bat_wing"],
@@ -2663,9 +2691,10 @@ internal sealed class Catalog : ICatalog
                 Look = new() { Gender = Gender.Feminine, Build = Build.Average, Skin = 6, Hair = 15, HairColor = 0, Eyes = 1, Beard = 0, Top = 8, TopColor = 10, Bottom = 3, BottomColor = 17, Shoes = 2, ShoeColor = 18, Accessory = 5 },
                 Personality = "Sharp, warm, well travelled, teases the people she likes, keeps exact accounts, haggles for sport and misses the open road.",
                 Backstory = "Led caravans across the dunes for twenty years until the sand buried the road. With it open again she has halted here, and is not sure for how long.",
+                Story = "I led caravans across the dunes for twenty years, until the sand buried the road. Now I have halted here. For how long, I could not say.",
                 Offers = "Desert coffee, roses, coconuts and cloth, and caravans sent out to trade far places.",
                 ArrivalHint = "Dig out the buried caravan road to the desert.",
-                Loved = ["desert_rose", "sunfruit", "coffee_cup", "black_pearl"], Liked = ["cactus_fruit", "cactus_salad", "coconut", "coffee", "cloth", "maple_syrup", "honey", "silver_ring", "ancient_coin", "old_compass", "sunfruit_tart", "banana", "pineapple_rice", "blue_morpho", "alpaca_cloth", "olive", "green_tea", "rice_cakes"], Disliked = ["old_boot", "slime_gel", "seaweed"],
+                Loved = ["desert_rose", "sunfruit", "coffee_cup", "black_pearl"], Liked = ["cactus_fruit", "cactus_salad", "coconut", "coffee", "cloth", "maple_syrup", "honey", "silver_ring", "ancient_coin", "old_compass", "sunfruit_tart", "banana", "pineapple_rice", "blue_morpho", "alpaca_cloth", "olive", "green_tea", "rice_cakes"], Disliked = ["old_boot", "tin_can", "slime_gel", "seaweed"],
                 Stock = [Sells("coffee_cup", 320), Sells("coconut", 140), Sells("desert_rose", 280), Sells("cloth", 750)],
                 Lines = ["I've counted your parsnips. Professionally. You're welcome.", "The wind's from the south. Somewhere down there a camel is complaining.", "Never buy the first price. Except mine. Mine is lovely.", "Sit still long enough and you start naming the hills. Dreadful habit."],
                 Routine =
@@ -2692,9 +2721,10 @@ internal sealed class Catalog : ICatalog
                 Look = new() { Gender = Gender.Neutral, Build = Build.Slim, Skin = 1, Hair = 9, HairColor = 12, Eyes = 4, Beard = 0, Top = 11, TopColor = 13, Bottom = 0, BottomColor = 3, Shoes = 1, ShoeColor = 3, Accessory = 1 },
                 Personality = "Quiet, exact, wakes at noon, dryly funny, speaks of stars as neighbors with habits, forgets which day it is but never which phase the moon is in.",
                 Backstory = "Read the sky for a city court until its lamps drowned the stars. A letter from Cassius said the valley's nights are still dark, and that was enough.",
+                Story = "I read the sky for a city court until its lamps drowned the stars. Cassius wrote that your nights are still dark, and that was enough.",
                 Offers = "Word of what the sky will bring tomorrow, star shards, telescopes and lamps and rings made from fallen stars.",
                 ArrivalHint = "Grow to a village with a scholar in it, who will write to an old colleague.",
-                Loved = ["star_shard", "rune_tablet", "green_tea", "tea_set"], Liked = ["crystal", "coffee_cup", "lavender", "lavender_honey", "glowcap", "snow_flower", "firefly", "atlas_moth", "star_ring", "pansy", "moon_aster"], Disliked = ["old_boot", "slime_gel", "coal"],
+                Loved = ["star_shard", "rune_tablet", "green_tea", "tea_set"], Liked = ["crystal", "coffee_cup", "lavender", "lavender_honey", "glowcap", "snow_flower", "firefly", "atlas_moth", "star_ring", "pansy", "moon_aster"], Disliked = ["old_boot", "tin_can", "slime_gel", "coal"],
                 Stock = [Sells("star_shard", 450), Sells("star_lamp", 900), Sells("telescope", 1200), Sells("kite", 90)],
                 Lines = ["I keep strange hours. Either you are on time or I am off it. One of those.", "Look up tonight. Nobody does, and it's free.", "The moon is three days from full. Plan your arguments accordingly.", "I charted a new smudge. It was on the lens."],
                 Routine =
@@ -2721,9 +2751,10 @@ internal sealed class Catalog : ICatalog
                 Look = new() { Gender = Gender.Neutral, Build = Build.Average, Skin = 8, Hair = 17, HairColor = 0, Eyes = 3, Beard = 0, Top = 2, TopColor = 15, Bottom = 5, BottomColor = 13, Shoes = 1, ShoeColor = 20, Accessory = 0 },
                 Personality = "Bright and theatrical, quick to rhyme and quicker to apologize for it, remembers every tune and no names, goes quiet and plain when a song is really meant.",
                 Backstory = "Played inns and weddings down every road for nine years and never stayed past the last verse. Heard that this valley still sings at its festivals, and came to see whether a song can have a home.",
+                Story = "Nine years I played inns and weddings and never stayed past the last verse. I heard this valley still sings. Maybe a song can have a home.",
                 Offers = "Songs that carry you home, quicken your step, water the fields, lull monsters, call the animals and bring rain, as well as instruments, music boxes and wind chimes.",
                 ArrivalHint = "With an innkeeper here, build the tavern, so there is a room to sing in.",
-                Loved = ["maple_candy", "peach", "lavender_honey"], Liked = ["honey", "cherry", "apple", "lemonade", "green_tea", "berry_tart", "cricket", "shell", "tulip", "firefly", "maple_syrup", "wool"], Disliked = ["coal", "old_boot", "slime_gel"],
+                Loved = ["maple_candy", "peach", "lavender_honey"], Liked = ["honey", "cherry", "apple", "lemonade", "green_tea", "berry_tart", "cricket", "shell", "tulip", "firefly", "maple_syrup", "wool"], Disliked = ["coal", "old_boot", "tin_can", "slime_gel"],
                 Stock = [Sells("music_stand", 150), Sells("lute", 600), Sells("music_box", 900), Sells("harp", 1800)],
                 Lines = ["There's a song in that watering can. A short one. Mostly drips.", "There is a tune in that gate hinge. A short one. Mostly squeak.", "I've been trying to rhyme Fernhollow all week. Swallow is the best I have, and it is not very good.", "Hum with me. Nobody's listening. Well, the hens."],
                 Routine =
@@ -2750,9 +2781,10 @@ internal sealed class Catalog : ICatalog
                 Look = new() { Gender = Gender.Feminine, Build = Build.Slim, Skin = 2, Hair = 13, HairColor = 15, Eyes = 3, Beard = 0, Top = 6, TopColor = 9, Bottom = 0, BottomColor = 3, Shoes = 3, ShoeColor = 3, Accessory = 0 },
                 Personality = "Eager, exact and cheerfully reckless, eyebrows forever singed, counts everything in drops and heartbeats, calls no result a failure, only a result, and cannot abide waiting for a pot to boil.",
                 Backstory = "Studied at a great apothecary's until a third small fire ended it, then wrote to Elowen for years about the valley's odd growths. Came to find out what happens when they are boiled together.",
+                Story = "I studied at a great apothecary's until a third small fire ended that. Elowen's letters about your odd growths did the rest.",
                 Offers = "The cauldron, in which two or three things from field, wood and monster become brews with strange gifts, and clues to the mixes nobody has found yet.",
                 ArrivalHint = "With a herbalist here, reach floor 6 of the mine: she has a correspondent who longs to boil what lives down there.",
-                Loved = ["wisp_dust", "toad_skin", "ruby", "prism_jelly"], Liked = ["slime_gel", "dew_jelly", "ember_jelly", "magma_jelly", "amber_jelly", "violet_jelly", "pearl_jelly", "bat_wing", "bone", "glowcap", "amethyst", "topaz", "emerald", "sulfur", "glow_jelly", "coffee_cup", "lotus", "geode"], Disliked = ["bread", "salad", "old_boot"],
+                Loved = ["wisp_dust", "toad_skin", "ruby", "prism_jelly"], Liked = ["slime_gel", "dew_jelly", "ember_jelly", "magma_jelly", "amber_jelly", "violet_jelly", "pearl_jelly", "bat_wing", "bone", "glowcap", "amethyst", "topaz", "emerald", "sulfur", "glow_jelly", "coffee_cup", "lotus", "geode"], Disliked = ["bread", "salad", "old_boot", "tin_can"],
                 Stock = [Sells("cauldron", 700), Sells("slime_jar", 120), Sells("slime_gel", 40), Sells("bat_wing", 70), Sells("bone", 80)],
                 Lines = ["Don't be alarmed, that colour is intentional.", "Three hundred and eleven drops. I lost count at three hundred and twelve.", "Never taste anything of mine that is still moving.", "Two ordinary things in one pot can be something else entirely. Try it!"],
                 Routine =
@@ -2779,9 +2811,10 @@ internal sealed class Catalog : ICatalog
                 Look = new() { Gender = Gender.Neutral, Build = Build.Slim, Skin = 1, Hair = 7, HairColor = 13, Eyes = 1, Beard = 0, Top = 10, TopColor = 14, Bottom = 2, BottomColor = 3, Shoes = 1, ShoeColor = 3, Accessory = 0 },
                 Personality = "Fussy, soft-spoken and secretly very kind, a tape round his neck and pins in his sleeve, measures everyone with a glance, apologizes to cloth before he cuts it, hums while he threads a needle and cannot let anyone walk past in grey by accident.",
                 Backstory = "Cut and sewed for a grand city house until it began buying everything ready-made from a mill. Heard from Tamsin that a valley had looms and not a single tailor, and came to see who was wearing all that cloth.",
+                Story = "I sewed for a grand city house until it took to buying everything ready-made. Tamsin said there were looms here and not one tailor.",
                 Offers = "Dyes pressed from flowers, crops and wild plants, a dye vat, bolts of linen, woven rugs, flag garlands, pennants and dress forms, hats, and a sewing circle that takes a commission every week.",
                 ArrivalHint = "With a tinker here, weave 3 lengths of cloth at a loom: Tamsin will pass the word to a tailor.",
-                Loved = ["dye_crimson", "alpaca_cloth", "angora_cloth"], Liked = ["cloth", "wool", "fleece", "angora", "linen_bolt", "dye_indigo", "dye_gold", "dye_silver", "poppy", "aster", "pansy", "tulip", "green_tea", "carrot_cake"], Disliked = ["slime_gel", "old_boot", "coal"],
+                Loved = ["dye_crimson", "alpaca_cloth", "angora_cloth"], Liked = ["cloth", "wool", "fleece", "angora", "linen_bolt", "dye_indigo", "dye_gold", "dye_silver", "poppy", "aster", "pansy", "tulip", "green_tea", "carrot_cake"], Disliked = ["slime_gel", "old_boot", "tin_can", "coal"],
                 Stock = [Sells("dye_vat", 700), Sells("linen_bolt", 90), Sells("woven_rug", 160), Sells("flag_garland", 140), Sells("pennant", 150), Sells("dress_form", 380)],
                 Lines = ["Hold still. No, do not hold still on my account. I am only looking.", "That hem has been bothering me since Tuesday. Not yours. Somebody's.", "Grey is not a colour. It is a shrug.", "I apologize to every length of cloth before I cut it. It is the least I can do."],
                 Routine =
@@ -2808,9 +2841,10 @@ internal sealed class Catalog : ICatalog
                 Look = new() { Gender = Gender.Masculine, Build = Build.Broad, Skin = 3, Hair = 2, HairColor = 12, Eyes = 4, Beard = 5, Top = 6, TopColor = 13, Bottom = 6, BottomColor = 21, Shoes = 3, ShoeColor = 3, Accessory = 0 },
                 Personality = "Gruff, weathered and unhurried, speaks in short sentences with the sea in them, keeps time by the tides, trims every wick himself, is quietly proud of ships he has never met and a good deal gentler with strangers than he lets on.",
                 Backstory = "Kept a northern light for thirty years until it was made to run itself and nobody needed him to stay up. Heard that a cliff above the valley's coast still had a tower and a dead lamp, and came to see it burn again.",
+                Story = "I kept a northern light for thirty years, until they made it run itself. Then I heard of your tower and its dead lamp.",
                 Offers = "Lamp oil, the keeping of the beacon on Gannet Head and the looking glass above it, sea boots and oilskin hats, and buoys, anchors and harbor lamps for a shore.",
                 ArrivalHint = "With a carpenter here, mend the washed-out sea stair on the coast: a keeper will hear that the old light can be reached.",
-                Loved = ["cod_stew", "moonstone", "lodestone"], Liked = ["cod", "wrasse", "blenny", "samphire_salad", "samphire", "limpet", "gannet_egg", "sea_salt", "coal", "coffee_cup", "pearl", "shell", "smoked_cod"], Disliked = ["slime_gel", "old_boot", "sap"],
+                Loved = ["cod_stew", "moonstone", "lodestone"], Liked = ["cod", "wrasse", "blenny", "samphire_salad", "samphire", "limpet", "gannet_egg", "sea_salt", "coal", "coffee_cup", "pearl", "shell", "smoked_cod"], Disliked = ["slime_gel", "old_boot", "tin_can", "sap"],
                 Stock = [Sells("lamp_oil", 30), Sells("sea_salt", 40), Sells("buoy", 80), Sells("anchor", 140), Sells("harbor_lamp", 220), Sells("paper_lantern", 40)],
                 Lines = ["Fog before the next dawn. Feel it in the left knee. The knee has never once been wrong.", "A lamp that is not lit is only a very expensive lump of brass.", "Somewhere out there is a ship that is glad of the light and will never know whose.", "Two hundred and eleven steps. Do not ask me why I know."],
                 Routine =
@@ -2837,9 +2871,10 @@ internal sealed class Catalog : ICatalog
                 Look = new() { Gender = Gender.Neutral, Build = Build.Average, Skin = 1, Hair = 8, HairColor = 6, Eyes = 3, Beard = 0, Top = 5, TopColor = 11, Bottom = 1, BottomColor = 10, Shoes = 4, ShoeColor = 19, Accessory = 0 },
                 Personality = "Soft-spoken, unhurried and warm as the water, always in the middle of folding a towel, believes most troubles dissolve in a hot soak and a sit-down, quietly stubborn about people resting, and a little shy about being thanked.",
                 Backstory = "Kept a grand city bathhouse until every home had its own tub and the doors stayed shut. Heard of a hollow in the highlands where the ground steams and the water runs hot and for free, and came to keep it for anyone who wants an hour of quiet.",
+                Story = "I kept a grand city bathhouse until every home had its own tub. Up in the hollow the water runs hot for free, so anyone can have an hour of quiet.",
                 Offers = "The keeping of the steaming hollow's pools and bathhouse, steam vent cookers for onsen eggs and buns, wooden tubs, bamboo screens and buckets, bamboo hats and yuzu tea.",
-                ArrivalHint = "With a quarryman here, clear the rockfall in the east of the highlands: a keeper will hear that the steaming hollow can be reached.",
-                Loved = ["onsen_egg", "yuzu", "steam_fern"], Liked = ["steamed_bun", "yuzu_tea", "onsen_cress", "mineral_salts", "sulfur", "steam_loach", "copper_koi", "green_tea", "tea_set", "honey", "egg", "mint_herb"], Disliked = ["slime_gel", "old_boot", "coal"],
+                ArrivalHint = "With a stonemason here, clear the rockfall in the east of the highlands: a keeper will hear that the steaming hollow can be reached.",
+                Loved = ["onsen_egg", "yuzu", "steam_fern"], Liked = ["steamed_bun", "yuzu_tea", "onsen_cress", "mineral_salts", "sulfur", "steam_loach", "copper_koi", "green_tea", "tea_set", "honey", "egg", "mint_herb"], Disliked = ["slime_gel", "old_boot", "tin_can", "coal"],
                 Stock = [Sells("wooden_bucket", 20), Sells("bamboo_screen", 50), Sells("bath_tub", 200), Sells("steam_cooker", 420), Sells("mineral_salts", 50), Sells("onsen_egg", 120), Sells("steamed_bun", 150)],
                 Lines = ["Shoulders down. There. That is where they live.", "The water is ready when you are. It is always ready when you are.", "A hot egg and a cold sky. That is all the philosophy I have ever needed.", "Mind the east pool. It is hotter than it looks, and so is the gossip."],
                 Routine =

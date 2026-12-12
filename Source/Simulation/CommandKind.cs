@@ -152,4 +152,7 @@ internal enum CommandKind
 
     /// <summary>Change how the character looks to the appearance whose code is the text.</summary>
     Customize,
+
+    /// <summary>Take the request or bounty whose identifier is the number off the board, unfulfilled.</summary>
+    TakeDown,
 }

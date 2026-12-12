@@ -68,6 +68,8 @@ Points are per player and villager, 250 to a heart, up to 2500. Talk replies car
 
 Machines, animals and fruit trees all work in whole days: state records progress, the day turn advances it, and interacting collects. Machines and trees are map objects. Animals and pets are lists in `GameState` that move about, so they travel in snapshots like other moving things. A giant crop is nine objects pointing to one that holds its health.
 
+Nothing on the request board runs out, so a notice that cannot be met is taken down by hand, and the scripted storyteller asks for items while fewer than three notices do. A letter may name the one player it is for (`Letter.To`), and nobody else is shown it or handed its gift. A junk bite is drawn as an old boot in the water's table and only then turned into one of `Catalog.Junk`, so the odds of a fish are the same whatever the junk is.
+
 The Valley Show is judged as a day ends, from what stands on the farm's pedestals. Everything that stood there, counted or not, is remembered so that the next judging gives it next to nothing, which is why a display set up once is not a weekly income.
 
 Skills are practice points per player; the level is derived, and each rule that benefits reads it. A meal's boost is a kind and an end minute, cleared overnight. Boosts that last "the rest of this part of the day and the next" (brews, songs, kites, the glow) end at `DayPhase.BoostEnds`, the start of the evening when taken in the morning and the day's end otherwise.

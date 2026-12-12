@@ -40,7 +40,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     private readonly Dictionary<int, Sprite2D> enemies = [];
     private readonly Dictionary<int, Sprite2D> drops = [];
     private readonly Dictionary<string, Sprite2D> extras = [];
-    private readonly Dictionary<int, (Sprite2D Body, Label Name)> animals = [];
+    private readonly Dictionary<int, (Sprite2D Body, Label Name, Sprite2D Snooze)> animals = [];
     private readonly Dictionary<int, (Vector2 At, int Way)> headings = [];
     private readonly List<Sprite2D> decorations = [];
     private readonly List<Sprite2D> penPosts = [];
@@ -277,6 +277,12 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
 
         sorted.AddChild(hung);
     }
+
+    /// <summary>Tells whether a farmer is well down the screen, as one is near the bottom edge of a map where the camera stops.</summary>
+    /// <param name="self">The farmer this screen follows.</param>
+    /// <returns>Whether the foot of the screen should be left clear for them.</returns>
+    public bool NearsBottom(PlayerState self)
+        => (self.Y * 16) - camera.Position.Y > GetViewportRect().Size.Y / 4;
 
     /// <summary>Brings the picture up to date.</summary>
     /// <param name="state">The game.</param>
@@ -652,7 +658,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                 // A snowman's hat is part of how it looks, so that a change of hats draws it anew.
                 name += found is { Kind: ObjectKind.Figure, Text: { } worn } ? "|hat_" + worn : "";
                 name += found is { Kind: ObjectKind.Placed, Dye: { } dyed } ? "|dye:" + dyed : "";
-                wanted[index] = (name, new Vector2((cell.X * 16) + 8, (cell.Y + 1) * 16));
+                wanted[index] = (name, new Vector2((cell.X * 16) + 8, ((cell.Y + 1) * 16) + Sunk(map, cell, found, name)));
             }
         }
 
@@ -846,6 +852,11 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
 
     private Color? Dyed(string? dye)
         => dye is not null && catalog.Dyes.FirstOrDefault(known => known.Id == dye) is { } found ? Color.FromHtml(found.Color) : null;
+
+    // A tall tree on the southern edge stands below the map, so that only its crown shows: whole, it would
+    // hide the four rows above it, the animal yard among them.
+    private int Sunk(MapState map, Cell cell, MapObject found, string sprite)
+        => found.Kind == ObjectKind.Scenery && !map.IsIndoors && cell.Y == map.Height - 1 && art.Has(sprite) && art.Region(sprite).Size.Y >= 48 ? 44 : 0;
 
     private string? SpriteOf(MapObject found, Season season)
         => found.Kind switch
@@ -1258,24 +1269,25 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     {
         HashSet<int> seen = [];
 
-        IEnumerable<(int Id, string Sprite, string Name, float X, float Y, bool Left, bool Moving)> shown = state.Pets
+        // A pet out walking with somebody stays awake, and only what is out to pasture grazes.
+        IEnumerable<(int Id, string Sprite, string Name, float X, float Y, bool Left, bool Moving, bool Settles, bool Feeds)> shown = state.Pets
             .Where(pet => pet.Map == shownMap)
-            .Select(pet => (pet.Id, "pet_" + pet.Kind, pet.Name, pet.X, pet.Y, pet.FacingLeft, pet.Moving));
+            .Select(pet => (pet.Id, "pet_" + pet.Kind, pet.Name, pet.X, pet.Y, pet.FacingLeft, pet.Moving, pet.Follows is null, false));
 
         if (shownMap == "settlement")
         {
-            shown = shown.Concat(state.Animals.Select(animal => (animal.Id, "animal_" + animal.Kind, animal.Name, animal.X, animal.Y, animal.FacingLeft, animal.Moving)))
-                .Concat(state.Slimes.Select(slime => (slime.Id, "slime_" + slime.Colour, "", slime.X, slime.Y, slime.FacingLeft, slime.Moving)));
+            shown = shown.Concat(state.Animals.Select(animal => (animal.Id, "animal_" + animal.Kind, animal.Name, animal.X, animal.Y, animal.FacingLeft, animal.Moving, true, true)))
+                .Concat(state.Slimes.Select(slime => (slime.Id, "slime_" + slime.Colour, "", slime.X, slime.Y, slime.FacingLeft, slime.Moving, false, false)));
         }
 
-        foreach ((int Id, string Sprite, string Name, float X, float Y, bool Left, bool Moving) animal in shown)
+        foreach ((int Id, string Sprite, string Name, float X, float Y, bool Left, bool Moving, bool Settles, bool Feeds) animal in shown)
         {
             seen.Add(animal.Id);
             Rect2 region = art.Region(animal.Sprite);
             Vector2 frame = new(region.Size.X / 2, region.Size.Y);
             Vector2 target = new(animal.X * 16, animal.Y * 16);
 
-            if (!animals.TryGetValue(animal.Id, out (Sprite2D Body, Label Name) node))
+            if (!animals.TryGetValue(animal.Id, out (Sprite2D Body, Label Name, Sprite2D Snooze) node))
             {
                 Sprite2D body = new() { Texture = art.Sheet, RegionEnabled = true, Centered = false, Offset = new Vector2(-frame.X / 2, -frame.Y + 3), Position = target };
                 Label name = new()
@@ -1286,18 +1298,33 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                     ZIndex = 20,
                     LabelSettings = new LabelSettings { FontSize = 6, OutlineSize = 3, OutlineColor = new Color(0.1f, 0.07f, 0.1f) },
                 };
+                Sprite2D snooze = new() { Texture = art.Sheet, RegionEnabled = true, ZIndex = 20, Visible = false };
                 body.AddChild(name);
+                body.AddChild(snooze);
                 body.AddChild(Footing());
                 sorted.AddChild(body);
-                animals[animal.Id] = node = (body, name);
+                animals[animal.Id] = node = (body, name, snooze);
             }
 
             node.Body.Position = node.Body.Position.Lerp(target, 0.5f);
             string facing = Heading(animal.Id, target) switch { > 0 => "_down", < 0 => "_up", _ => "" };
-            bool turned = facing.Length > 0 && art.Has(animal.Sprite + facing);
-            Rect2 shownRegion = turned ? art.Region(animal.Sprite + facing) : region;
-            node.Body.FlipH = !turned && animal.Left;
-            node.Body.RegionRect = new Rect2(shownRegion.Position + new Vector2(animal.Moving ? (int)((clock * 4) + animal.Id) % 2 * frame.X : 0, 0), frame);
+            string rest = Repose(state, animal.Id, animal.Settles, animal.Feeds, animal.Moving);
+            string pose = rest.Length > 0 && art.Has(animal.Sprite + rest) ? rest : facing.Length > 0 && art.Has(animal.Sprite + facing) ? facing : "";
+            Rect2 shownRegion = pose.Length > 0 ? art.Region(animal.Sprite + pose) : region;
+            float pace = pose switch { "_sleep" => 0.8f, "_graze" => 3, _ => animal.Moving ? 4 : 0 };
+            node.Body.FlipH = pose is not ("_down" or "_up") && animal.Left;
+            node.Body.RegionRect = new Rect2(shownRegion.Position + new Vector2((int)((clock * pace) + animal.Id) % 2 * frame.X, 0), frame);
+            node.Snooze.Visible = pose == "_sleep";
+
+            if (node.Snooze.Visible)
+            {
+                float drift = ((clock * 0.6f) + (animal.Id * 0.37f)) % 1;
+                Rect2 letters = art.Region("snooze");
+                node.Snooze.RegionRect = new Rect2(letters.Position + new Vector2(drift < 0.5f ? 0 : letters.Size.X / 2, 0), new Vector2(letters.Size.X / 2, letters.Size.Y));
+                node.Snooze.Position = new Vector2((animal.Left ? -1 : 1) * frame.X / 4, (-frame.Y * 0.6f) - (drift * 8));
+                node.Snooze.Modulate = new Color(1, 1, 1, 1 - (drift * drift));
+            }
+
             node.Name.Text = MathF.Abs(animal.X - self.X) < 2.5f && MathF.Abs(animal.Y - self.Y) < 2.5f ? animal.Name : "";
         }
 
@@ -1307,6 +1334,24 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             animals.Remove(gone);
             headings.Remove(gone);
         }
+    }
+
+    // What a beast standing still does with itself: it dozes off for the evening, and on a fine day out of winter
+    // it puts its head down to feed for a few seconds now and then, each in its own time.
+    private string Repose(GameState state, int id, bool settles, bool feeds, bool moving)
+    {
+        if (moving)
+        {
+            return "";
+        }
+
+        if (state.Phase == DayPhase.Evening)
+        {
+            return settles ? "_sleep" : "";
+        }
+
+        bool fine = state.World.Weather == Weather.Sunny && state.World.Season != Season.Winter;
+        return feeds && fine && (clock + (id * 2.3f)) % 7 < 4 ? "_graze" : "";
     }
 
     // Which way a beast was last seen walking: 1 toward the screen, -1 away from it and 0 across it. It keeps that while it stands.

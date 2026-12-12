@@ -180,7 +180,7 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
     [Test]
     public void MapLabelsStayInsideTheView()
     {
-        MapView view = new(game.State, player) { Size = new Vector2(100, 80) };
+        MapView view = new(game.State, player, screens) { Size = new Vector2(100, 80) };
         Vector2 top = view.Place(new Vector2(1, 1), 30, 6, 2);
         Vector2 bottom = view.Place(new Vector2(99, 79), 30, 6, 2);
 
@@ -188,6 +188,21 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         (top.Y - 6).ShouldBeGreaterThanOrEqualTo(3);
         (bottom.X + 30).ShouldBeLessThanOrEqualTo(97);
         (bottom.Y + 2).ShouldBeLessThanOrEqualTo(77);
+        view.Free();
+    }
+
+    /// <summary>The map shows whose face is where, and names them when pointed at.</summary>
+    [Test]
+    public void TheMapNamesTheFacesOnIt()
+    {
+        game.Arrive("rowan");
+        VillagerState rowan = game.State.Villagers["rowan"];
+        (rowan.X, rowan.Y, player.X, player.Y) = (10, 10, 40, 30);
+        MapView view = new(game.State, player, screens) { Size = new Vector2(game.Farm.Width * 3, game.Farm.Height * 3) };
+
+        view._GetTooltip(new Vector2(30, 30)).ShouldBe("Rowan");
+        view._GetTooltip(new Vector2(120, 90)).ShouldBe(player.Name);
+        view._GetTooltip(new Vector2(70, 120)).ShouldBeEmpty();
         view.Free();
     }
 
