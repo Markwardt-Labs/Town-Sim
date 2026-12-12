@@ -6,7 +6,7 @@ internal sealed partial class ShadowLayer(IArt art) : Node2D
     private readonly List<Patch> patches = [];
     private readonly StyleBoxTexture block = new();
     private readonly HashSet<string> poles = ["lamp_post", "lantern_post", "torch", "signpost", "scarecrow", "mailbox", "harbor_lamp", "star_lamp", "lightning_rod", "weathervane", "race_post", "champion_standard"];
-    private readonly HashSet<string> lumps = ["rock", "stump", "barrel", "chest", "crate", "furnace", "workbench", "bench", "keg", "cask", "well", "loom", "cheese_press", "mayo_maker", "preserves_jar", "seed_maker", "bee_house", "kiln", "fish_smoker", "oil_press", "mill", "cauldron", "cauldron_brewing", "compost_bin", "recycling_machine", "hay_bale", "mushroom_log", "stone_lantern", "bird_bath", "fountain", "sundial", "gnome", "topiary", "farm_stand", "founder_statue", "slime_statue", "harvest_golem", "potters_wheel", "dye_vat", "garden_urn", "clay_pot", "ice_sculpture", "obsidian_obelisk", "snowman_1", "snowman_2", "snowman_3"];
+    private readonly HashSet<string> lumps = ["rock", "stump", "barrel", "chest", "crate", "furnace", "workbench", "bench", "keg", "cask", "well", "loom", "cheese_press", "mayo_maker", "preserves_jar", "seed_maker", "bee_house", "kiln", "fish_smoker", "oil_press", "mill", "cauldron", "cauldron_brewing", "compost_bin", "recycling_machine", "worm_bin", "hay_bale", "mushroom_log", "stone_lantern", "bird_bath", "fountain", "sundial", "gnome", "topiary", "farm_stand", "founder_statue", "slime_statue", "harvest_golem", "potters_wheel", "dye_vat", "garden_urn", "clay_pot", "ice_sculpture", "obsidian_obelisk", "snowman_1", "snowman_2", "snowman_3"];
     private Rect2 covered;
     private bool primed;
 

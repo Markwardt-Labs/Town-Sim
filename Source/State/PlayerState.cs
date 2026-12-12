@@ -112,6 +112,10 @@ internal sealed class PlayerState
     /// <summary>Gets or sets the fish on the line.</summary>
     public string? Hooked { get; set; }
 
+    /// <summary>Gets or sets a value indicating whether a sunken chest is snagged along with the fish.</summary>
+    [JsonIgnore]
+    public bool Snagged { get; set; }
+
     /// <summary>Gets or sets the seconds they cannot be hurt again.</summary>
     public float Invulnerable { get; set; }
 

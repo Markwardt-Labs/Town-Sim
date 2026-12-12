@@ -38,7 +38,6 @@ internal sealed class Birds(ISkills skills) : IBirds
     {
         GameState state = context.State;
         state.Birds.RemoveAll(bird => bird.Phase != state.Phase
-            || !context.Active.Any(player => player.Map == bird.Map)
             || state.Maps[bird.Map].ObjectAt(new Cell(bird.X, bird.Y)) is not { Item: "bird_feeder" });
 
         if (state.World.BirdDay != state.World.Day)

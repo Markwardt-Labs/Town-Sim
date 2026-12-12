@@ -196,7 +196,7 @@ What a placed decoration does to movement and drawing comes from its item name a
 
 ## Birds
 
-A visit is real state (`GameState.Birds`) and sent in snapshots, so every screen draws the same bird on the same feeder. Birds only come, and only stay, while a farmer is on the map, so nothing runs for feeders nobody is near, and moving the day on clears them. A bird records the phase it came in (`BirdState.Phase`) and stays until the phase changes, so none flies off while it is being watched; each kind names the phases it comes in (`BirdInfo.Phases`). What a feeder holds is kept on its object (the food in `Text`, the helpings in `Yield`). The day's count lives in `WorldFacts` and restarts itself on the first update of a new day, so no day turn rule has to know about it.
+A visit is real state (`GameState.Birds`) and sent in snapshots, so every screen draws the same bird on the same feeder. Birds only come while a farmer is on the map, so nothing runs for feeders nobody is near; one that has landed waits, watched or not, until the day moves on, so that stepping indoors does not cost a visit and a helping of food. A bird records the phase it came in (`BirdState.Phase`) and stays until the phase changes, so none flies off while it is being watched; each kind names the phases it comes in (`BirdInfo.Phases`). What a feeder holds is kept on its object (the food in `Text`, the helpings in `Yield`). The day's count lives in `WorldFacts` and restarts itself on the first update of a new day, so no day turn rule has to know about it.
 
 ## Snow and sand
 

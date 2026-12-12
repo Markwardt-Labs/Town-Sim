@@ -159,6 +159,45 @@ internal sealed class MachineTests(Node testScene) : TestClass(testScene)
         game.Messages.ShouldContain("The bees are resting.");
     }
 
+    /// <summary>A worm bin breeds bait every night, in winter too.</summary>
+    [Test]
+    public void AWormBinBreedsBait()
+    {
+        MapObject bin = Put("worm_bin");
+        game.World.Day = 90;
+        game.Services.Machines.NewDay(game.Context);
+        bin.Making.ShouldBe("bait");
+        game.Services.Machines.NewDay(game.Context);
+
+        Interact();
+
+        player.Inventory.CountOf("bait").ShouldBeGreaterThanOrEqualTo(4);
+        bin.Making.ShouldBe("bait", "it starts over at once");
+        game.Services.Machines.IsBusy(game.Context, bin).ShouldBeFalse();
+    }
+
+    /// <summary>A bird house gathers what birds leave, but stands empty in winter.</summary>
+    [Test]
+    public void ABirdHouseWaitsForBirds()
+    {
+        MapObject house = Put("bird_house");
+        game.World.Day = 90;
+        game.Services.Machines.NewDay(game.Context);
+        house.Making.ShouldBeNull();
+        Interact();
+        game.Messages.ShouldContain("The birds have gone south.");
+
+        game.World.Day = 3;
+        game.Services.Machines.NewDay(game.Context);
+        string brought = house.Making.ShouldNotBeNull();
+        brought.ShouldBeOneOf("feather", "acorn", "pinecone");
+        game.Services.Machines.NewDay(game.Context);
+        game.Services.Machines.NewDay(game.Context);
+        Interact();
+
+        player.Inventory.CountOf(brought).ShouldBeGreaterThanOrEqualTo(3);
+    }
+
     /// <summary>Sleeping lets the machines work.</summary>
     [Test]
     public void ANightPassesForEveryMachine()

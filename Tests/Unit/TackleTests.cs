@@ -93,10 +93,10 @@ internal sealed class TackleTests(Node testScene) : TestClass(testScene)
     [Test]
     public void ATreasureHookFindsMoreChests()
     {
-        Chests(null, 5).ShouldBe(1);
-        Chests(null, 6).ShouldBe(0);
-        Chests("treasure_hook", 17).ShouldBe(1);
-        Chests("treasure_hook", 18).ShouldBe(0);
+        Chests(null, 9).ShouldBe(1);
+        Chests(null, 10).ShouldBe(0);
+        Chests("treasure_hook", 29).ShouldBe(1);
+        Chests("treasure_hook", 30).ShouldBe(0);
     }
 
     private void Equip(int slot)
@@ -124,10 +124,13 @@ internal sealed class TackleTests(Node testScene) : TestClass(testScene)
     private int Chests(string? tackle, int roll)
     {
         player.Tackle = tackle;
-        player.Activity = PlayerActivity.Reeling;
-        player.Hooked = "carp";
+        SimContext context = new(game.State, game.Services.Catalog, new RiggedRandom(roll));
+        player.Activity = PlayerActivity.Casting;
+        player.ActivitySeconds = 0;
         int before = game.World.Total("treasures");
-        game.Services.Fishing.Finish(new SimContext(game.State, game.Services.Catalog, new RiggedRandom(roll)), player, true);
+        game.Services.Fishing.Update(context, player, 0.1f);
+        player.Hooked = "carp";
+        game.Services.Fishing.Finish(context, player, true, true);
         return game.World.Total("treasures") - before;
     }
 

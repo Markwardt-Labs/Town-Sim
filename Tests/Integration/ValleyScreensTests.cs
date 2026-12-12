@@ -341,6 +341,37 @@ internal sealed class ValleyScreensTests(Node testScene) : TestClass(testScene)
         hud.Raised.ShouldBeFalse();
     }
 
+    /// <summary>A tree on the northern edge shows its crown, hung over the edge, rather than a bare trunk.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task TheHeadOfAMapShowsCrownsAndNotTrunks()
+    {
+        game.Stand(player, new Cell(20, 4));
+        await Settle();
+
+        List<Sprite2D> crowns = screen.All<Sprite2D>().Where(sprite => sprite.Texture is AtlasTexture && sprite.Position.Y <= 25).ToList();
+        crowns.ShouldNotBeEmpty();
+        crowns.ShouldAllBe(sprite => ((AtlasTexture)sprite.Texture).Region.Size.Y < 80);
+    }
+
+    /// <summary>The forest walling a map turns with the year, as the trees within it do.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task TheBorderForestFollowsTheSeasons()
+    {
+        game.Stand(player, new Cell(20, 4));
+
+        foreach ((int day, string tree) in (ValueTuple<int, string>[])[(3, "tree_pine"), (87, "tree_snow")])
+        {
+            game.World.Day = day;
+            session.MapRevision++;
+            await Settle();
+
+            Rect2 region = screens.Art.Region(tree);
+            screen.All<Sprite2D>().ShouldContain(sprite => sprite.Texture is AtlasTexture && ((AtlasTexture)sprite.Texture).Region.Position == region.Position);
+        }
+    }
+
     private bool Drawn(string picture)
     {
         Rect2 region = screens.Art.Region(picture);

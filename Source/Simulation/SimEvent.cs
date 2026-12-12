@@ -23,4 +23,7 @@ internal sealed record SimEvent
 
     /// <summary>Gets a number that goes with it.</summary>
     public int Value { get; init; }
+
+    /// <summary>Gets a value indicating whether a sunken chest came up with a bite.</summary>
+    public bool Chest { get; init; }
 }

@@ -173,10 +173,10 @@ internal sealed class MasteryTests(Node testScene) : TestClass(testScene)
     [Test]
     public void TheSalvagerFindsMoreChests()
     {
-        Treasures(null, 8).ShouldBe(0);
-        Treasures("salvager", 8).ShouldBe(1);
-        Treasures("salvager", 11).ShouldBe(1);
-        Treasures("salvager", 12).ShouldBe(0);
+        Treasures(null, 12).ShouldBe(0);
+        Treasures("salvager", 12).ShouldBe(1);
+        Treasures("salvager", 19).ShouldBe(1);
+        Treasures("salvager", 20).ShouldBe(0);
     }
 
     /// <summary>A lifedrinker gets health back for each monster felled, up to full.</summary>
@@ -282,10 +282,11 @@ internal sealed class MasteryTests(Node testScene) : TestClass(testScene)
     private int Treasures(string? perk, int roll)
     {
         (TestGame rigged, SimContext context) = Rigged(perk, roll);
-        rigged.Player.Activity = PlayerActivity.Reeling;
-        rigged.Player.Hooked = "carp";
+        rigged.Player.Activity = PlayerActivity.Casting;
+        rigged.Player.ActivitySeconds = 0;
+        rigged.Services.Fishing.Update(context, rigged.Player, 0.1f);
 
-        rigged.Services.Fishing.Finish(context, rigged.Player, true);
+        rigged.Services.Fishing.Finish(context, rigged.Player, true, true);
 
         return rigged.World.Total("treasures");
     }

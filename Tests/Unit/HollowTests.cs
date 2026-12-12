@@ -199,6 +199,21 @@ internal sealed class HollowTests(Node testScene) : TestClass(testScene)
         game.Messages.ShouldContain(message => message.Contains("lurking"));
     }
 
+    /// <summary>Something coming near ends a soak before it lands a blow.</summary>
+    [Test]
+    public void AnEnemyDrawingNearEndsTheSoak()
+    {
+        Cell pool = AtThePool();
+        game.Send(player, CommandKind.Interact, pool);
+        player.Activity.ShouldBe(PlayerActivity.Soaking);
+
+        game.State.Enemies.Add(new EnemyState { Id = 902, Kind = "tuskhog", Map = "hollow", X = player.X + 4, Y = player.Y, Health = 100 });
+        game.Services.Bathhouse.Update(game.Context, player, 0.1f);
+
+        player.Activity.ShouldBe(PlayerActivity.Idle);
+        game.Messages.ShouldContain("Something is lurking about. You climb out.");
+    }
+
     /// <summary>A pool too far away asks nothing of the farmer, and takes nothing.</summary>
     [Test]
     public void AFarPoolIsIgnored()

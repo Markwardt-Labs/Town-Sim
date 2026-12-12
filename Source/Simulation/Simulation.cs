@@ -451,7 +451,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
                 actor.Conversation = null;
                 break;
             case CommandKind.FishDone:
-                fishing.Finish(context, actor, command.Number == 1);
+                fishing.Finish(context, actor, command.Number >= 1, command.Number == 2);
                 break;
             case CommandKind.Fulfill:
                 Fulfill(actor, command.Number);

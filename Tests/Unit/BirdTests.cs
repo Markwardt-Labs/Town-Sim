@@ -83,7 +83,7 @@ internal sealed class BirdTests(Node testScene) : TestClass(testScene)
         Feeder.Text.ShouldBe("birdseed");
     }
 
-    /// <summary>A bird stays for the whole of the part of the day it came in, goes when the day moves on, and goes when nobody is about to see it.</summary>
+    /// <summary>A bird stays for the whole of the part of the day it came in, goes when the day moves on, and waits while its watcher steps away.</summary>
     [Test]
     public void BirdsStayThroughThePhase()
     {
@@ -102,7 +102,7 @@ internal sealed class BirdTests(Node testScene) : TestClass(testScene)
         game.State.Birds.Count.ShouldBe(1);
         game.Stand(player, new Cell(2, 3), "home");
         game.Services.Birds.Update(game.Context, 0.1f);
-        game.State.Birds.ShouldBeEmpty();
+        game.State.Birds.Count.ShouldBe(1);
     }
 
     /// <summary>A shy bird needs a bath near by, and the hummingbird comes for honey, in the morning and afternoon only.</summary>

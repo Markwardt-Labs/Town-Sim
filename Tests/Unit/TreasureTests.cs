@@ -40,18 +40,34 @@ internal sealed class TreasureTests(Node testScene) : TestClass(testScene)
         Land("carp", new RiggedRandom(0));
 
         player.Inventory.CountOf("pirate_hat").ShouldBe(0);
-        player.Inventory.CountOf("bait").ShouldBe(20);
+        player.Inventory.CountOf("bait").ShouldBe(19, "ten more, less the one that went with the bite");
     }
 
     /// <summary>Most catches bring up no chest, and a boot never does.</summary>
     [Test]
     public void OtherCatchesBringNoChest()
     {
-        Land("carp", new RiggedRandom(6));
+        Land("carp", new RiggedRandom(10));
         Land("old_boot", new RiggedRandom(0));
 
         game.World.Total("treasures").ShouldBe(0);
         player.Inventory.CountOf("pirate_hat").ShouldBe(0);
+    }
+
+    /// <summary>A chest that was not hooked stays on the bottom, and none comes up without a fish.</summary>
+    [Test]
+    public void AChestHasToBeWon()
+    {
+        Land("carp", new RiggedRandom(0), lifted: false);
+        game.World.Total("treasures").ShouldBe(0);
+
+        player.Activity = PlayerActivity.Casting;
+        player.ActivitySeconds = 0;
+        game.Services.Fishing.Update(new SimContext(game.State, game.Services.Catalog, new RiggedRandom(0)), player, 0.1f);
+        player.Snagged.ShouldBeTrue();
+        game.Services.Fishing.Finish(game.Context, player, false, true);
+        player.Snagged.ShouldBeFalse();
+        game.World.Total("treasures").ShouldBe(0);
     }
 
     /// <summary>Over many catches every kind of prize turns up, and ten chests earn the achievement.</summary>
@@ -73,7 +89,7 @@ internal sealed class TreasureTests(Node testScene) : TestClass(testScene)
         }
 
         found.ShouldBe(["bait", "geode", "gold_ore", "ancient_coin", "silver_ring", "amethyst", "bomb", "ruby", "diamond", "pirate_hat", "treasure_map"], ignoreOrder: true);
-        game.World.Total("treasures").ShouldBeInRange(150, 340);
+        game.World.Total("treasures").ShouldBeInRange(300, 500);
 
         game.Services.Achievements.Check(game.Context);
         game.World.Achievements.ShouldContain("treasure");
@@ -108,12 +124,14 @@ internal sealed class TreasureTests(Node testScene) : TestClass(testScene)
         players[3].Inventory.CountOf("horned_helm").ShouldBe(0);
     }
 
-    private void Land(string fish, Random random)
+    private void Land(string fish, Random random, bool lifted = true)
     {
-        player.Activity = PlayerActivity.Reeling;
-        player.Hooked = fish;
         SimContext context = new(game.State, game.Services.Catalog, random);
-        game.Services.Fishing.Finish(context, player, true);
+        player.Activity = PlayerActivity.Casting;
+        player.ActivitySeconds = 0;
+        game.Services.Fishing.Update(context, player, 0.1f);
+        player.Hooked = fish;
+        game.Services.Fishing.Finish(context, player, true, lifted);
         game.Context.Events.AddRange(context.Events);
     }
 }

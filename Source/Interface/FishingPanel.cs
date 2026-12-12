@@ -6,7 +6,7 @@ internal sealed partial class FishingPanel(IUiKit ui) : Control
     private readonly StyleBox plank = ui.Theme.GetStylebox("panel", "Plank");
     private readonly StyleBox well = ui.Theme.GetStylebox("panel", "Well");
     private FishingGame? game;
-    private Action<bool>? done;
+    private Action<bool, bool>? done;
     private float grace;
 
     /// <summary>Gets a value indicating whether a fish is being reeled in.</summary>
@@ -24,10 +24,11 @@ internal sealed partial class FishingPanel(IUiKit ui) : Control
 
     /// <summary>Starts a contest.</summary>
     /// <param name="difficulty">How hard the fish fights.</param>
-    /// <param name="finished">Receives whether it was landed.</param>
-    public void Start(int difficulty, Action<bool> finished)
+    /// <param name="chest">Whether a sunken chest came up with the bite.</param>
+    /// <param name="finished">Receives whether the fish was landed, and whether the chest was hooked.</param>
+    public void Start(int difficulty, bool chest, Action<bool, bool> finished)
     {
-        game = new FishingGame(difficulty, Random.Shared.Next());
+        game = new FishingGame(difficulty, Random.Shared.Next(), chest);
         done = finished;
         grace = 0.8f;
         QueueRedraw();
@@ -62,8 +63,9 @@ internal sealed partial class FishingPanel(IUiKit ui) : Control
 
         if (game.Landed is { } landed)
         {
+            bool looted = game.Looted;
             game = null;
-            done?.Invoke(landed);
+            done?.Invoke(landed, looted);
         }
     }
 
@@ -108,6 +110,23 @@ internal sealed partial class FishingPanel(IUiKit ui) : Control
         DrawCircle(new Vector2(origin.X + 7, fish - 1.5f), 1.5f, new Color(1, 0.88f, 0.6f));
         DrawRect(new Rect2(origin.X + 4, fish - 1, 1, 1), new Color(0.15f, 0.08f, 0.05f));
 
+        if (game.Chest is { } sunk)
+        {
+            float y = origin.Y + (height * (1 - sunk));
+            Chest(new Vector2(origin.X + 4, y - 5));
+
+            if (game.ChestProgress > 0)
+            {
+                DrawRect(new Rect2(origin.X + 3, y + 5, 12, 2), new Color(0.15f, 0.08f, 0.05f));
+                DrawRect(new Rect2(origin.X + 3, y + 5, 12 * game.ChestProgress, 2), ui.Gold);
+            }
+        }
+        else if (game.Looted)
+        {
+            // Hooked: it rides at the top of the line until the fish is in.
+            Chest(origin + new Vector2(4, -15));
+        }
+
         DrawStyleBox(well, new Rect2(origin + new Vector2(22, -2), new Vector2(8, height + 4)));
         float filled = height * game.Progress;
         DrawRect(new Rect2(origin + new Vector2(24, height - filled), new Vector2(4, filled)), ui.Gold);
@@ -122,5 +141,15 @@ internal sealed partial class FishingPanel(IUiKit ui) : Control
             DrawStringOutline(font, origin + new Vector2(-37, -14), "A bite!", HorizontalAlignment.Center, 100, 8, 3, new Color(0.3f, 0.12f, 0.02f));
             DrawString(font, origin + new Vector2(-37, -14), "A bite!", HorizontalAlignment.Center, 100, 8, ui.Gold);
         }
+    }
+
+    private void Chest(Vector2 at)
+    {
+        Color dark = new(0.3f, 0.14f, 0.05f);
+        DrawRect(new Rect2(at, new Vector2(10, 9)), dark);
+        DrawRect(new Rect2(at + new Vector2(1, 1), new Vector2(8, 3)), new Color(0.76f, 0.46f, 0.2f));
+        DrawRect(new Rect2(at + new Vector2(1, 5), new Vector2(8, 3)), new Color(0.6f, 0.33f, 0.13f));
+        DrawRect(new Rect2(at + new Vector2(1, 4), new Vector2(8, 1)), ui.Gold);
+        DrawRect(new Rect2(at + new Vector2(4, 3), new Vector2(2, 3)), new Color(1, 0.93f, 0.6f));
     }
 }

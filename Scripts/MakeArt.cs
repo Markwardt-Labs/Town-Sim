@@ -1671,6 +1671,38 @@ static partial class Art
         return Grounded(c, 5, 3, 70);
     }
 
+    // Snow lies along every upward edge above a given row: two pixels of it under the outline.
+    private static Canvas Frosted(Canvas c, int floor)
+    {
+        List<(int X, int Y, bool Shade)> lie = [];
+        for (int y = 2; y < floor; y++)
+        {
+            for (int x = 0; x < c.W; x++)
+            {
+                if (!c.Solid(x, y) || !c.Solid(x, y - 1))
+                {
+                    continue;
+                }
+
+                if (!c.Solid(x, y - 2))
+                {
+                    lie.Add((x, y, false));
+                }
+                else if (y >= 3 && !c.Solid(x, y - 3))
+                {
+                    lie.Add((x, y, true));
+                }
+            }
+        }
+
+        foreach ((int x, int y, bool shade) in lie)
+        {
+            c.Px(x, y, Rgba.Hex(shade ? "c4d4ea" : "f6faff"));
+        }
+
+        return c;
+    }
+
     private static Canvas Bush(bool berries)
     {
         Random rng = Seeded(berries ? "bush_berry" : "bush");
@@ -1752,6 +1784,7 @@ static partial class Art
 
         Add("bush", Bush(false));
         Add("bush_berry", Bush(true));
+        Add("bush_snow", Frosted(Bush(false), 26));
         Add("rock", Boulder("rock", new Ramp("48446a", "a09cb4", "eceaf6")));
         Add("ore_copper", Ore("ore_copper", new Ramp("a04c28", "e07c3c", "ffb878")));
         Add("ore_iron", Ore("ore_iron", new Ramp("9a8476", "d8c4b0", "fff6e8")));
@@ -10230,6 +10263,7 @@ static partial class Art
         Add("alpine_grass1", AlpineGrass("alpine_grass1", true));
         Add("scree", Scree());
         Add("tree_fir", Fir());
+        Add("tree_fir_snow", Frosted(Fir(), 74));
         Add("hot_spring", HotSpring());
         Add("obstacle_rockfall", Rockfall());
         Add("enemy_ram", Frames(16, 16, Ram));
@@ -11769,10 +11803,10 @@ static partial class Art
         return c;
     }
 
-    private static Canvas Willow()
+    private static Canvas Willow(string name, Ramp leaf)
     {
+        // Every season's willow is the same tree, so all are grown from the one seed.
         Random rng = Seeded("tree_willow");
-        Ramp leaf = new("2e5c3a", "4e9448", "8ccc5c");
         Canvas c = New(48, 80);
         Trunk(c, 30);
 
@@ -12622,6 +12656,31 @@ static partial class Art
     }, 0.65f);
 
     // Two seasoned logs leaning on a rail, flushed with mushrooms.
+    // A slatted box of earth, its lid propped open so that the worms can be seen at work.
+    private static Canvas WormBin()
+    {
+        Canvas c = New(16, 24);
+        Part(c, l => l.Rect(1, 6, 14, 6, Wood.Dark).Rect(2, 7, 12, 1, Wood.Mid).Rect(3, 9, 2, 1, Iron.Mid).Rect(11, 9, 2, 1, Iron.Mid));
+        Part(c, l => l.Box(1, 12, 14, 10, PaleWood).Rect(2, 22, 2, 2, Wood.Dark).Rect(12, 22, 2, 2, Wood.Dark));
+        c.Rect(2, 15, 12, 1, Wood.Mid).Rect(2, 18, 12, 1, Wood.Mid);
+        Part(c, l => l.Ellipse(8, 12, 6, 2.4f, "5c3c2c"), 0.7f);
+        c.Rect(5, 11, 2, 1, "7c5438").Rect(10, 12, 2, 1, "3c2418").Line(7, 12, 7, 10, "f08c94").Px(8, 10, "f8b4b8").Line(11, 11, 12, 10, "f08c94");
+        return c;
+    }
+
+    // A little house on a post, with a round door, a perch and a guest on the ridge of the roof.
+    private static Canvas BirdHouse()
+    {
+        Canvas c = New(16, 32);
+        Part(c, l => l.Rect(7, 19, 2, 12, Wood.Mid).Rect(7, 19, 1, 12, Wood.Light).Rect(5, 30, 6, 2, Wood.Dark));
+        Part(c, l => l.Box(3, 11, 10, 9, PaleWood));
+        Part(c, l => l.Poly("b4503c", (1, 12), (8, 5), (15, 12), (13, 13), (8, 9), (3, 13)).Poly("8c3438", (8, 5), (15, 12), (13, 13), (8, 9)).Line(8, 6, 2, 12, "e0785c"), 0.7f);
+        c.Ellipse(8, 14, 2.2f, 2.2f, "3a2434").Rect(6, 17, 5, 1, Wood.Mid).Rect(3, 19, 10, 1, Wood.Mid);
+        Part(c, l => l.Ellipse(8, 3.5f, 2.6f, 2.2f, "4c8ccc").Rect(9, 1, 3, 3, "4c8ccc").Poly("2c5c94", (6, 3), (3, 1), (5, 5)), 0.7f);
+        c.Px(10, 2, "24141c").Px(12, 2, "f8b44a").Rect(7, 4, 3, 1, "f4e8d8");
+        return c;
+    }
+
     private static Canvas MushroomLog()
     {
         Canvas c = New(16, 32);
@@ -12680,6 +12739,21 @@ static partial class Art
         Add("compost_bin", CompostBin());
         Add("mushroom_log", MushroomLog());
         Add("oil_press", OilPress());
+        Add("worm_bin", WormBin());
+        Add("bird_house", BirdHouse());
+
+        Drawn("worm_bin", c =>
+        {
+            Part(c, l => l.Box(2, 6, 12, 8, Wood), 0.65f);
+            c.Rect(2, 9, 12, 1, Wood.Dark).Rect(2, 12, 12, 1, Wood.Dark).Ellipse(8, 6, 5.5f, 2.6f, "5c3c2c").Rect(5, 5, 2, 1, "7c5438");
+            c.Line(6, 6, 7, 3, "f08c94").Line(7, 3, 10, 2, "f08c94").Px(11, 3, "f8b4b8").Line(7, 4, 10, 3, "c86470");
+        });
+        Drawn("bird_house", c =>
+        {
+            Part(c, l => l.Rect(7, 12, 2, 3, Wood.Dark), 0.65f);
+            Part(c, l => l.Box(4, 6, 8, 7, PaleWood).Poly("b4503c", (2, 7), (8, 1), (14, 7)).Line(8, 2, 3, 7, "e0785c"), 0.65f);
+            c.Ellipse(8, 9, 1.8f, 1.8f, "3a2434").Rect(7, 11, 3, 1, Wood.Mid);
+        });
 
         Drawn("compost_bin", c =>
         {
@@ -12714,7 +12788,9 @@ static partial class Art
     {
         Add("mud0", Mud("mud0", false));
         Add("mud1", Mud("mud1", true));
-        Add("tree_willow", Willow());
+        Add("tree_willow", Willow("tree_willow", new Ramp("2e5c3a", "4e9448", "8ccc5c")));
+        Add("tree_willow_fall", Willow("tree_willow_fall", new Ramp("8c5c1c", "c4962c", "f0d458")));
+        Add("tree_willow_snow", Frosted(Willow("tree_willow_snow", new Ramp("34585c", "5c847c", "94b4ac")), 56));
         Add("reeds", Reeds());
         Add("obstacle_boardwalk", Boardwalk());
         MarshForage();
@@ -19388,22 +19464,46 @@ static partial class Art
     // The tavern's dining room, the card over a diner's head and what a good supper earns.
     private static void SupperService()
     {
-        Canvas table = New(16, 16);
-        Part(table, l => l.Rect(3, 11, 2, 4, Wood.Dark).Rect(11, 11, 2, 4, Wood.Dark));
-        Part(table, l => l.Rect(1, 4, 14, 8, "e8dcc0").Rect(1, 4, 14, 1, "fcf4e0").Rect(1, 11, 14, 1, "b8a88c")
-            .Rect(1, 6, 14, 1, "cc463c").Rect(1, 9, 14, 1, "cc463c").Rect(4, 4, 1, 8, "cc463c").Rect(11, 4, 1, 8, "cc463c"));
-        Part(table, l => l.Rect(7, 2, 2, 5, "f4ecd8").Px(7, 1, "fdea80").Px(8, 0, "f8b44a").Rect(6, 7, 4, 1, "bc8a28"));
+        // A round table on a single foot, its cloth hanging over the edge, laid with a candle and two plates.
+        Canvas table = New(16, 20);
+        Part(table, l => l.Rect(7, 14, 2, 4, Wood.Dark).Rect(5, 17, 6, 2, Wood.Mid).Rect(5, 18, 6, 1, Wood.Dark));
+        Part(table, l => l.Poly("e8dcc0", (1, 9), (3, 7), (13, 7), (15, 9), (15, 13), (13, 15), (11, 14), (8, 16), (5, 14), (3, 15), (1, 13))
+            .Poly("fcf4e0", (1, 9), (3, 7), (13, 7), (15, 9), (13, 12), (3, 12))
+            .Rect(3, 12, 10, 1, "b8a88c").Rect(3, 13, 1, 2, "cc463c").Rect(8, 13, 1, 3, "cc463c").Rect(12, 13, 1, 2, "cc463c"));
+        table.Rect(2, 9, 4, 2, "c2b8b4").Rect(3, 9, 2, 1, "bc8a28").Rect(10, 9, 4, 2, "c2b8b4").Rect(11, 9, 2, 1, "70a83c");
+        Part(table, l => l.Rect(7, 4, 2, 5, "f4ecd8").Rect(6, 9, 4, 2, "bc8a28"), 0.7f);
+        table.Px(7, 3, "f8b44a").Px(8, 3, "fdea80").Px(7, 2, "fdea80").Px(8, 1, "f8b44a");
         Add("tavern_table", table);
 
+        // A stool with a round red cushion on three splayed legs.
         Canvas stool = New(16, 16);
-        Part(stool, l => l.Rect(4, 12, 2, 3, Wood.Dark).Rect(10, 12, 2, 3, Wood.Dark));
-        Part(stool, l => l.Rect(3, 9, 10, 3, PaleWood.Mid).Rect(3, 9, 10, 1, PaleWood.Light).Rect(3, 11, 10, 1, Wood.Mid));
+        Part(stool, l => l.Line(5, 11, 4, 15, Wood.Mid).Line(6, 11, 5, 15, Wood.Dark).Line(10, 11, 11, 15, Wood.Mid).Line(9, 11, 10, 15, Wood.Dark).Rect(7, 11, 2, 3, Wood.Dark), 0.7f);
+        Part(stool, l => l.Poly(Wood.Mid, (3, 9), (5, 8), (11, 8), (13, 9), (13, 11), (11, 12), (5, 12), (3, 11)).Poly(Crimson.Mid, (4, 9), (5, 7), (11, 7), (12, 9), (10, 10), (6, 10))
+            .Rect(5, 8, 6, 1, Crimson.Light).Rect(5, 11, 6, 1, PaleWood.Mid), 0.7f);
         Add("tavern_chair", stool);
 
-        Canvas counter = New(16, 16);
-        counter.Rect(0, 5, 16, 10, Wood.Mid).Rect(0, 14, 16, 1, Wood.Dark).Rect(3, 8, 1, 6, Wood.Dark).Rect(8, 8, 1, 6, Wood.Dark).Rect(13, 8, 1, 6, Wood.Dark);
-        counter.Rect(0, 3, 16, 4, PaleWood.Mid).Rect(0, 3, 16, 1, PaleWood.Light).Rect(0, 7, 16, 1, "70422a");
-        Add("tavern_counter", counter.Outline());
+        // The counter comes bare, with a tap and with what has just been poured, so that a long one reads as a bar.
+        foreach (string name in new[] { "tavern_counter", "tavern_counter_tap", "tavern_counter_mugs" })
+        {
+            Canvas counter = New(16, 24);
+            counter.Rect(0, 13, 16, 10, Wood.Mid).Rect(0, 22, 16, 1, Wood.Dark).Rect(2, 16, 5, 5, "70422a").Rect(9, 16, 5, 5, "70422a").Rect(3, 17, 3, 3, Wood.Mid).Rect(10, 17, 3, 3, Wood.Mid);
+            counter.Rect(0, 11, 16, 4, PaleWood.Mid).Rect(0, 11, 16, 1, PaleWood.Light).Rect(0, 15, 16, 1, "70422a").Rect(0, 21, 16, 1, "bc8a28");
+            counter = counter.Outline();
+
+            if (name == "tavern_counter_tap")
+            {
+                Part(counter, l => l.Rect(6, 4, 4, 8, "bc8a28").Rect(6, 4, 1, 8, "f0c638").Rect(4, 6, 8, 2, "bc8a28").Rect(7, 2, 2, 3, "cc463c").Rect(5, 12, 6, 1, "f0c638"), 0.65f);
+                counter.Px(4, 8, "f0c638").Px(11, 8, "f0c638");
+            }
+            else if (name == "tavern_counter_mugs")
+            {
+                Part(counter, l => l.Rect(2, 7, 4, 5, "a86c3c").Rect(2, 6, 4, 2, "fcf4e0").Rect(6, 8, 1, 3, "a86c3c"), 0.65f);
+                Part(counter, l => l.Rect(10, 6, 3, 6, "3c7c54").Rect(11, 3, 1, 3, "3c7c54").Rect(10, 8, 3, 2, "e8dcc0"), 0.65f);
+                counter.Px(11, 2, "bc8a28").Px(10, 7, "70b884");
+            }
+
+            Add(name, counter);
+        }
 
         foreach ((string name, Rgba frame) in new[] { ("order_card", Rgba.Hex("2b1a2c")), ("order_card_ready", Rgba.Hex("3c9c34")) })
         {

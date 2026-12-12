@@ -108,8 +108,9 @@ internal sealed class FoundersPageTests(Node testScene) : TestClass(testScene)
     {
         player.Activity = PlayerActivity.Reeling;
         player.Hooked = "carp";
+        player.Snagged = true;
 
-        // The line snags, there is no hat, the first of the hoard comes up, then the page is rolled.
-        game.Services.Fishing.Finish(Rigged(new SequenceRandom(0, 1, 0, page)), player, true);
+        // There is no hat, the first of the hoard comes up, then the page is rolled.
+        game.Services.Fishing.Finish(Rigged(new SequenceRandom(1, 0, page)), player, true, true);
     }
 }

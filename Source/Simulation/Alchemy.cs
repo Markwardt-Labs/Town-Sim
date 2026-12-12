@@ -173,7 +173,7 @@ internal sealed class Alchemy : IAlchemy
 
         if (cauldron.Age > 0)
         {
-            context.Toast(player.Id, "The cauldron is still bubbling. Give it a little while.");
+            context.Toast(player.Id, "The cauldron is still bubbling. It will be ready once the day moves on.");
             return;
         }
 
@@ -226,6 +226,13 @@ internal sealed class Alchemy : IAlchemy
         player.Brew = drunk.Effect;
         player.BrewUntil = context.Accompanied(player, CompanionKnack.Distill) ? 1560 : phase.BoostEnds;
         player.BrewSip = (int)now;
+
+        // Nothing but sleep follows the evening, so the cordial's dose is given then and there.
+        if (drunk.Effect == BrewKind.Wellspring && phase == DayPhase.Evening)
+        {
+            player.Energy = Math.Min(player.MaxEnergy, player.Energy + sip);
+        }
+
         context.Toast(player.Id, drunk.Description);
     }
 

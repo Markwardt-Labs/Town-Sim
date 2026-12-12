@@ -20,7 +20,8 @@ internal interface IFishing
     /// <param name="context">The game.</param>
     /// <param name="player">The angler.</param>
     /// <param name="landed">Whether the fish was landed.</param>
-    void Finish(ISimContext context, PlayerState player, bool landed);
+    /// <param name="lifted">Whether a chest that came up with the bite was won as well.</param>
+    void Finish(ISimContext context, PlayerState player, bool landed, bool lifted = false);
 }
 
 /// <inheritdoc />
@@ -123,20 +124,25 @@ internal sealed class Fishing(ISkills skills, IFestivals festivals, IPages pages
         int guided = context.State.World.Guided ? 6 : 0;
         int turtle = context.State.Pets.Any(pet => pet.Kind == "turtle" && pet.Follows == player.Id && pet.Affection >= 60) ? 10 : 0;
         int difficulty = Math.Max(5, fish.Difficulty - turtle - (tier * 12) - (context.State.Villagers["finn"].Arrived ? 8 : 0) - (player.Level(SkillKind.Fishing) * 3) - calm - tides - steadied - bright - guided);
+        // Now and then the line snags something that sank long ago, to be won while reeling.
+        int odds = (player.Tackle == "treasure_hook" ? 30 : 10) * (player.Perks.Contains("salvager") ? 2 : 1);
+        player.Snagged = fish.Id != "old_boot" && context.Random.Next(100) < odds;
         context.Sound("bite", player.Map, player.X, player.Y);
-        context.Events.Add(new SimEvent { Kind = SimEventKind.FishBite, Player = player.Id, Text = fish.Id, Value = difficulty });
+        context.Events.Add(new SimEvent { Kind = SimEventKind.FishBite, Player = player.Id, Text = fish.Id, Value = difficulty, Chest = player.Snagged });
     }
 
     /// <inheritdoc />
-    public void Finish(ISimContext context, PlayerState player, bool landed)
+    public void Finish(ISimContext context, PlayerState player, bool landed, bool lifted = false)
     {
         if (player.Activity != PlayerActivity.Reeling || player.Hooked is not { } fish)
         {
             return;
         }
 
+        bool chest = lifted && player.Snagged && fish != "old_boot";
         player.Activity = PlayerActivity.Idle;
         player.Hooked = null;
+        player.Snagged = false;
 
         if (!landed)
         {
@@ -179,7 +185,7 @@ internal sealed class Fishing(ISkills skills, IFestivals festivals, IPages pages
             library.Seek(context, player, "angler");
         }
 
-        if (fish != "old_boot" && context.Random.Next(100) < (player.Tackle == "treasure_hook" ? 18 : 6) * (player.Perks.Contains("salvager") ? 2 : 1))
+        if (chest)
         {
             Salvage(context, player);
         }
@@ -190,7 +196,6 @@ internal sealed class Fishing(ISkills skills, IFestivals festivals, IPages pages
         }
     }
 
-    // Now and then the line snags something that sank long ago.
     private void Salvage(ISimContext context, PlayerState player)
     {
         (string Item, int Count)[] hoard = [("bait", 10), ("geode", 1), ("gold_ore", 4), ("ancient_coin", 1), ("silver_ring", 1), ("amethyst", 1), ("bomb", 3), ("ruby", 1), ("diamond", 1), ("treasure_map", 1)];

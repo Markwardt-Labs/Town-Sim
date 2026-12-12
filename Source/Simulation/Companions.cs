@@ -231,6 +231,12 @@ internal sealed class Companions(IMovement movement, ICombat combat, IMachines m
                 context.Touch(map, wild);
                 context.Give(leader, item);
                 context.State.World.Count("forage");
+
+                if (item == "pearl")
+                {
+                    context.State.World.Count("pearls");
+                }
+
                 skills.Practice(context, leader, SkillKind.Foraging, 4);
                 context.Sound("pick", map.Id, wild.X, wild.Y);
                 return 2;

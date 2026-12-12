@@ -515,7 +515,8 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             return $"Watch the {services.Catalog.Birds.First(known => known.Id == bird.Kind).Name.ToLowerInvariant()}";
         }
 
-        if (self.Held is { } held && services.Catalog.Birds.Any(known => known.Diet.Contains(held)))
+        // Filling is offered only when the feeder will take it: the same food as is in it, and room for more.
+        if (self.Held is { } held && services.Catalog.Birds.Any(known => known.Diet.Contains(held)) && (state.Maps[self.Map].ObjectAt(cell) is { } feeder && (feeder.Yield == 0 || (feeder.Text == held && feeder.Yield < 10))))
         {
             return $"Fill the feeder with {services.Catalog.Items[held].Name.ToLowerInvariant()}";
         }
@@ -789,7 +790,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
                 break;
             case SimEventKind.FishBite:
                 menu.Close();
-                fishing.Start(happened.Value, landed => session.Send(new PlayerCommand { Kind = CommandKind.FishDone, Number = landed ? 1 : 0 }));
+                fishing.Start(happened.Value, happened.Chest, (landed, lifted) => session.Send(new PlayerCommand { Kind = CommandKind.FishDone, Number = !landed ? 0 : lifted ? 2 : 1 }));
                 break;
         }
     }

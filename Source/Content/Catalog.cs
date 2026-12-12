@@ -822,6 +822,17 @@ internal sealed class Catalog : ICatalog
         Add("compost_bin", "Compost Bin", ItemKind.Placeable, 30);
         Add("mushroom_log", "Mushroom Log", ItemKind.Placeable, 30);
         Add("oil_press", "Oil Press", ItemKind.Placeable, 50);
+        Add("worm_bin", "Worm Bin", ItemKind.Placeable, 30);
+        Add("bird_house", "Bird House", ItemKind.Placeable, 30);
+
+        // Neither takes anything: the worms breed bait every night, and the birds leave something behind in their own time.
+        machines.AddRange(
+        [
+            new() { Machine = "worm_bin", Output = "bait", Count = 4, Days = 1 },
+            new() { Machine = "bird_house", Output = "feather", Count = 3, Weight = 6, Days = 2 },
+            new() { Machine = "bird_house", Output = "acorn", Count = 3, Weight = 2, Days = 2 },
+            new() { Machine = "bird_house", Output = "pinecone", Count = 3, Weight = 2, Days = 2 },
+        ]);
 
         machines.AddRange(
         [
@@ -990,6 +1001,8 @@ internal sealed class Catalog : ICatalog
             new() { Output = "fish_pond", NeedsWorkbench = true, Ingredients = Cost(("stone", 30), ("wood", 20)), Teacher = "finn" },
             new() { Output = "compost_bin", NeedsWorkbench = true, Ingredients = Cost(("wood", 20), ("stone", 5)), Teacher = "marigold" },
             new() { Output = "mushroom_log", NeedsWorkbench = true, Ingredients = Cost(("wood", 30), ("sap", 10)), Teacher = "elowen" },
+            new() { Output = "worm_bin", NeedsWorkbench = true, Ingredients = Cost(("wood", 20), ("fiber", 15)), Teacher = "finn" },
+            new() { Output = "bird_house", NeedsWorkbench = true, Ingredients = Cost(("wood", 25), ("fiber", 5)), Teacher = "rowan" },
             new() { Output = "oil_press", NeedsWorkbench = true, Ingredients = Cost(("wood", 30), ("stone", 10), ("iron_bar", 1)), Teacher = "tamsin" },
             new() { Output = "mulch", Count = 3, Ingredients = Cost(("wood", 4), ("fiber", 6)), Teacher = "marigold" },
             new() { Output = "waystone", NeedsWorkbench = true, Ingredients = Cost(("stone", 30), ("iron_bar", 2), ("amethyst", 1)), Teacher = "cassius" },

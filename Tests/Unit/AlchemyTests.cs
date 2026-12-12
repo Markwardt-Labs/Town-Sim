@@ -260,6 +260,18 @@ internal sealed class AlchemyTests(Node testScene) : TestClass(testScene)
         player.Energy.ShouldBe(50);
     }
 
+    /// <summary>A cordial drunk in the evening gives its dose at once, as only sleep follows.</summary>
+    [Test]
+    public void AnEveningCordialIsNotWasted()
+    {
+        game.State.Phase = DayPhase.Evening;
+        player.Energy = 10;
+
+        Drink("wellspring_cordial");
+
+        player.Energy.ShouldBeGreaterThanOrEqualTo(50);
+    }
+
     /// <summary>A cordial drunk in the afternoon is still working when the evening comes.</summary>
     [Test]
     public void AnAfternoonCordialLastsIntoTheEvening()

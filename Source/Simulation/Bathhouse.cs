@@ -55,7 +55,7 @@ internal sealed class Bathhouse : IBathhouse
             return true;
         }
 
-        if (context.State.Enemies.Any(enemy => enemy.Map == player.Map && MathF.Abs(enemy.X - player.X) < wary && MathF.Abs(enemy.Y - player.Y) < wary))
+        if (Lurking(context, player))
         {
             context.Toast(player.Id, "Something is lurking about. Nobody can relax like that.");
             return true;
@@ -86,6 +86,13 @@ internal sealed class Bathhouse : IBathhouse
     {
         if (!context.State.Maps.TryGetValue(player.Map, out MapState? map) || map.GroundAt(new Cell((int)MathF.Floor(player.X), (int)MathF.Floor(player.Y - 0.1f))) != Ground.Onsen)
         {
+            Rise(player);
+            return;
+        }
+
+        if (Lurking(context, player))
+        {
+            context.Toast(player.Id, "Something is lurking about. You climb out.");
             Rise(player);
             return;
         }
@@ -157,4 +164,7 @@ internal sealed class Bathhouse : IBathhouse
         world.Count("soaks");
         context.Toast(player.Id, "You step out glowing and loose in every joint. You walk lighter and tools feel lighter, for a good while.");
     }
+
+    private bool Lurking(ISimContext context, PlayerState player)
+        => context.State.Enemies.Any(enemy => enemy.Map == player.Map && MathF.Abs(enemy.X - player.X) < wary && MathF.Abs(enemy.Y - player.Y) < wary);
 }

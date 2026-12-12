@@ -43,6 +43,28 @@ internal sealed class FishingGameTests(Node testScene) : TestClass(testScene)
         game.Fish.ShouldBe(fish);
     }
 
+    /// <summary>A snagged chest turns up a moment in, and holding the bar over it hooks it.</summary>
+    [Test]
+    public void ASunkenChestCanBeHooked()
+    {
+        FishingGame game = new(5, 3, true);
+        game.Chest.ShouldBeNull();
+        float last = game.Bar;
+
+        for (int frame = 0; frame < 3000 && game.Landed is null; frame++)
+        {
+            float speed = (game.Bar - last) * 60;
+            last = game.Bar;
+            float aim = game.Chest ?? game.Fish;
+            game.Step(1f / 60, game.Bar + (game.BarSize / 2) + (speed * 0.25f) < aim);
+        }
+
+        game.Looted.ShouldBeTrue();
+        game.Chest.ShouldBeNull();
+        game.Landed.ShouldBe(true);
+        new FishingGame(5, 3).Looted.ShouldBeFalse();
+    }
+
     /// <summary>A harder fish gets a smaller bar, and the same seed plays the same.</summary>
     [Test]
     public void DifficultyAndSeedDecideTheContest()

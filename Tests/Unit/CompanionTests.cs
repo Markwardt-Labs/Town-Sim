@@ -166,6 +166,20 @@ internal sealed class CompanionTests(Node testScene) : TestClass(testScene)
         game.Farm.ObjectAt(beside).ShouldNotBeNull();
     }
 
+    /// <summary>A sea pearl that a companion gathers counts toward the pearls brought up.</summary>
+    [Test]
+    public void APearlGatheredForTheFarmerCounts()
+    {
+        Join("elowen");
+        game.Clear(game.Farm, field);
+        game.Farm.Objects[game.Farm.Index(field)] = new MapObject { Kind = ObjectKind.Forage, Item = "pearl" };
+        game.Stand(player, new Cell(field.X - 2, field.Y));
+        game.Run(5);
+
+        player.Inventory.CountOf("pearl").ShouldBe(1);
+        game.World.Total("pearls").ShouldBe(1);
+    }
+
     /// <summary>A fighter strikes what comes close.</summary>
     [Test]
     public void AGuardStrikesFoes()

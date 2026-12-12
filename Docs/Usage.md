@@ -94,10 +94,10 @@ Star shards sell, count in the collection and make fine presents. With Ione livi
 - Patches of disturbed ground outdoors can be dug with the hoe, mostly for relics, otherwise amethyst, topaz, ore or coal.
 - Sell by holding an item at the shipping bin beside your home, which takes the whole stack, or through a villager's shop. Money is shared.
 - Fish by using the rod near water. When something bites, hold the reel button to raise the green bar and release to let it fall, keeping it over the fish until the gauge fills. Bait halves the wait and is used up only when something bites. Now and then what is on the line is junk: an old boot, a tin can or driftwood, which a recycling machine makes something of.
-- Landing a fish sometimes brings up a sunken chest too, holding bait, ore, a geode, gems, bombs, an old trinket, a treasure map or, rarely, a pirate hat.
+- A bite sometimes snags a sunken chest, shown beside the line a moment into the fight. Hold the green bar over it until it is hooked, then land the fish, and it comes up too, holding bait, ore, a geode, gems, bombs, an old trinket, a treasure map or, rarely, a pirate hat.
 - Three great fish bite very seldom and fight hard, never two at a time: Old Ironjaw (the river in winter), the Emperor Koi (the marsh in summer) and the Tidewarden (the coast in fall), besides the Moonfin of the ruins. The journal lists where and when every fish bites, naming those anyone has landed.
 - Now and then a catch brings up a message in a bottle. Hold it and use it to read a short note, sometimes with a present rolled up inside. There are 12, shared by everyone and listed in the journal.
-- Finn sells tackle, one piece fitted to your rod at a time from the pack: a spinner (600g, fish bite sooner), a cork bobber (800g, fish fight less) or a treasure hook (1500g, sunken chests three times as often). It does not wear out.
+- Finn sells tackle, one piece fitted to your rod at a time from the pack: a spinner (600g, fish bite sooner), a cork bobber (800g, fish fight less) or a treasure hook (1500g, sunken chests snagged three times as often). It does not wear out.
 
 ## Wildlife
 
@@ -184,7 +184,7 @@ Once Hazel lives here, Rowan can build a coop and a barn, each holding six anima
 - Interact with an animal to collect what it has ready, or to pet it.
 - A standing animal puts its head down to feed now and then on a fine day, and in the evening they all doze off, as a pet at home does.
 
-Tamsin teaches most machines (the cask among them), Marigold the compost bin, Elowen the mushroom log and Finn the crab pot, fish smoker and fish pond, all built at a workbench. Tamsin also sells preserves jars, and kegs once the settlement is a village; Finn sells crab pots. Hold an ingredient and interact to load one, then interact again when its product floats above it. A loaded machine cannot be picked up, but a bee house, tapper, mushroom log or fish pond can once anything it has ready is collected.
+Tamsin teaches most machines (the cask among them), Marigold the compost bin, Elowen the mushroom log, Rowan the bird house and Finn the crab pot, fish smoker, fish pond and worm bin, all built at a workbench. Tamsin also sells preserves jars, and kegs once the settlement is a village; Finn sells crab pots. Hold an ingredient and interact to load one, then interact again when its product floats above it. A loaded machine cannot be picked up, but a bee house, tapper, mushroom log, worm bin, bird house or fish pond can once anything it has ready is collected.
 
 | Machine | Turns | Days |
 | --- | --- | --- |
@@ -206,6 +206,8 @@ Tamsin teaches most machines (the cask among them), Marigold the compost bin, El
 | Potter's wheel | 3 clay into a clay pot, 3 kaolin into a tea set | 1, or 2 for the tea set |
 | Fish smoker | A fish into a smoked fish, worth twice as much | 1 |
 | Crab pot | Bait into a crayfish, mussel, pond snail, oyster or (rarely) lobster. Set it in water beside the bank | 1 |
+| Worm bin | Nothing: four bait every night, winter included | 1 |
+| Bird house | Nothing: feathers, acorns or pinecones, outdoors and not in winter | 2 |
 | Fish pond | A fish, put in once, into its roe again and again; it stays until the pond is picked up. Set it on open ground | 2, or 3 for harder fish |
 | Cask | Wine, cheese, goat cheese, ale or pale ale into an aged one worth twice as much | 7 |
 
@@ -278,7 +280,7 @@ Each player has six skills, levels 0 to 10, raised by doing and listed in the jo
 | Farming | **Seed Saver** (harvests sometimes give a seed back) or **Orchardist** (fruit trees sometimes give one more) |
 | Foraging | **Botanist** (wild food restores twice as much) or **Forester** (trees always give sap, and oaks and pines a seed) |
 | Mining | **Demolitionist** (your bombs reach a tile further, so stand back) or **Gemologist** (gems and relics you sell fetch 20% more) |
-| Fishing | **Fishmonger** (fish you sell fetch 25% more) or **Salvager** (sunken chests twice as often) |
+| Fishing | **Fishmonger** (fish you sell fetch 25% more) or **Salvager** (sunken chests snagged twice as often) |
 | Combat | **Lifedrinker** (each monster you fell restores 5 health) or **Scavenger** (monsters sometimes drop twice as much) |
 | Cooking | **Gourmet** (boosts from what you eat last until the day ends) or **Thrifty** (one batch in five uses up nothing) |
 
@@ -353,7 +355,7 @@ Until a warden lives in the settlement, a slime or two (never more than two a ni
 
 Once Sable lives here, the gate by the forest road lets you onto her sand. The way back out is at the bottom.
 
-- **Strike the gong** to start a bout. Waves come out of the gates, each harder than the last and bigger the more of you there are (each fighter beyond the first brings two more beasts, each three quarters sturdier), and every fifth is led by a champion. A wave won gives everyone still standing a little health back, and the next wave waits for as long as you like: strike the gong when you are ready.
+- **Strike the gong** to start a bout. Waves come out of the gates, each harder than the last and bigger the more of you there are (each fighter beyond the first brings two more beasts (one more on champion waves), each three quarters sturdier), and every fifth is led by a champion. A wave won gives everyone still standing a little health back, and the next wave waits for as long as you like: strike the gong when you are ready.
 - **The pot** grows with each wave won (40g, 60g, 80g and so on, more for a champion's). Open the strongbox between waves to pay it into the shared money and end the bout. It is at risk only while a wave is on: **if nobody is left standing mid-wave, the whole pot is lost**.
 - **Being knocked down costs nothing here.** A friend can help you up; otherwise Sable's lads carry you out to the gate after the usual 25 seconds, or at once if everyone is down, with half your health and no fee.
 - If the last farmer walks out or disconnects between waves, the pot is paid. Mid-wave that counts as falling: the pot survives only while someone fights on. A day that ends during a bout pays it, mid-wave or not, and a saved game loads with the bout over, paid only if it was saved between waves.
@@ -552,7 +554,7 @@ Lark teaches songs to friends, one a talk, as each farmer's own hearts allow. Pl
 
 ## Brewing
 
-Odile sells a **cauldron**, and teaches how to make one (2 iron bars and 20 stone at a workbench). Set it down, interact with it and choose two or three different things from your pack: wild finds, crops, fruit, monster remains, and amethyst, topaz, emerald or ruby. Tools, meals, bars, diamonds, relics and other treasures are never taken, and stones will not brew on their own. After about half a game hour, interact again to bottle it.
+Odile sells a **cauldron**, and teaches how to make one (2 iron bars and 20 stone at a workbench). Set it down, interact with it and choose two or three different things from your pack: wild finds, crops, fruit, monster remains, and amethyst, topaz, emerald or ruby. Tools, meals, bars, diamonds, relics and other treasures are never taken, and stones will not brew on their own. Once the day has moved on, interact again to bottle it.
 
 A true mix makes a brew, and the first bottling of each enters the settlement's **brew book** in the journal, which everyone shares. Any other mix makes only a murky draught, good for a little energy: its gems come back, and the cauldron remembers it and warns you next time. The book gives a riddle for each brew still unfound, and Odile names one part of it once you are close enough to them.
 
@@ -560,7 +562,7 @@ Drink a brew from your pack. It lasts the rest of this part of the day and the n
 
 | Brew | While it lasts |
 | --- | --- |
-| Wellspring Cordial | 40 energy back each time the day moves on while it lasts |
+| Wellspring Cordial | 40 energy back each time the day moves on while it lasts (at once if drunk in the evening) |
 | Quicksilver Tonic | You walk much faster, without adding to a meal's or song's quicker feet |
 | Stoneskin Brew | Blows hurt 30% less |
 | Lure Philtre | Fish bite twice as soon |

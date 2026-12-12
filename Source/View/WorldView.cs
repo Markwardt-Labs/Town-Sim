@@ -691,9 +691,18 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
 
             if (name is not null)
             {
+                // A long counter is not one plank over and over: a tap stands at one place along it, and mugs at others.
+                name = name == "tavern_counter" ? (cell.X % 4) switch { 0 => "tavern_counter_tap", 1 or 3 => "tavern_counter", _ => "tavern_counter_mugs" } : name;
                 // A snowman's hat is part of how it looks, so that a change of hats draws it anew.
                 name += found is { Kind: ObjectKind.Figure, Text: { } worn } ? "|hat_" + worn : "";
                 name += found is { Kind: ObjectKind.Placed, Dye: { } dyed } ? "|dye:" + dyed : "";
+                if (Overhangs(map, cell, found, name))
+                {
+                    // Every other one hangs a little lower, so that the edge is ragged rather than ruled.
+                    wanted[index] = (name + (cell.X * 7 % 3 == 0 ? "|canopy|turned" : "|canopy"), new Vector2((cell.X * 16) + 8, ((cell.Y + 1) * 16) + 4 + (cell.X % 2 * 5)));
+                    continue;
+                }
+
                 wanted[index] = (name, new Vector2((cell.X * 16) + 8, ((cell.Y + 1) * 16) + Sunk(map, cell, found, name)));
             }
         }
@@ -722,6 +731,12 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                 Sprite2D node = Standing(parts[0], feet);
                 objects[index] = (name, node);
 
+                if (parts.Length > 1 && parts[1] == "canopy")
+                {
+                    Crown(node, parts[0]);
+                    node.FlipH = parts.Length > 2;
+                }
+
                 if (index < 0)
                 {
                     node.Position -= new Vector2(0, 5);
@@ -735,17 +750,17 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                 {
                     node.Modulate = Dyed(parts[1]["dye:".Length..]) ?? Colors.White;
                 }
-                else if (parts.Length > 1)
+                else if (parts.Length > 1 && parts[1] != "canopy")
                 {
                     node.AddChild(new Sprite2D { Texture = art.Sheet, RegionEnabled = true, RegionRect = new Rect2(art.Region(parts[1]).Position, new Vector2(16, 20)), Centered = false, Offset = node.Offset + new Vector2(0, -8) });
                 }
 
-                if (name is "torch" or "campfire" or "fireplace" or "supper_candelabra" or "lantern_post" or "lamp_post" or "floor_lamp" or "brass_lamp" or "waystone" or "jack_o_lantern" or "brazier" or "star_lamp" or "ice_lantern" or "stone_lantern" or "harbor_lamp" or "string_lights" or "lantern_line" or "star_lantern" or "jelly_lamp" or "jelly_lantern" or "prism_lamp" or "lava_lamp" or "fumarole" or "item_star_shard")
+                if (name is "torch" or "campfire" or "fireplace" or "supper_candelabra" or "lantern_post" or "lamp_post" or "floor_lamp" or "brass_lamp" or "waystone" or "jack_o_lantern" or "brazier" or "star_lamp" or "ice_lantern" or "stone_lantern" or "harbor_lamp" or "string_lights" or "lantern_line" or "star_lantern" or "jelly_lamp" or "jelly_lantern" or "prism_lamp" or "lava_lamp" or "tavern_table" or "fumarole" or "item_star_shard")
                 {
                     // A fallen shard only glimmers.
                     bool fire = name is "campfire" or "fireplace" or "torch" or "brazier";
-                    bool warm = fire || name is "lantern_post" or "lamp_post" or "floor_lamp" or "brass_lamp" or "stone_lantern" or "harbor_lamp" or "supper_candelabra" or "string_lights" or "lantern_line" or "jack_o_lantern";
-                    PointLight2D lamp = new() { Texture = glow, TextureScale = name == "item_star_shard" ? 0.35f : name == "campfire" ? 1.3f : 1, Color = fire ? new Color(1, 0.72f, 0.4f) : warm ? new Color(1, 0.88f, 0.6f) : Colors.White, Position = new Vector2(0, -10), Energy = 0 };
+                    bool warm = fire || name is "lantern_post" or "lamp_post" or "floor_lamp" or "brass_lamp" or "stone_lantern" or "harbor_lamp" or "supper_candelabra" or "string_lights" or "lantern_line" or "jack_o_lantern" or "tavern_table";
+                    PointLight2D lamp = new() { Texture = glow, TextureScale = name == "item_star_shard" ? 0.35f : name == "tavern_table" ? 0.6f : name == "campfire" ? 1.3f : 1, Color = fire ? new Color(1, 0.72f, 0.4f) : warm ? new Color(1, 0.88f, 0.6f) : Colors.White, Position = new Vector2(0, -10), Energy = 0 };
                     node.AddChild(lamp);
                     lamps.Add(lamp);
                 }
@@ -878,7 +893,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         }
         else if (sprite.StartsWith("tree_", StringComparison.Ordinal))
         {
-            breeze.Add(node, height, sprite switch { "tree_willow" => 1.8f, "tree_pine" or "tree_fir" or "tree_snow" => 0.8f, _ => 1.2f });
+            breeze.Add(node, height, sprite switch { "tree_willow" or "tree_willow_fall" or "tree_willow_snow" => 1.8f, "tree_pine" or "tree_fir" or "tree_fir_snow" or "tree_snow" => 0.8f, _ => 1.2f });
         }
         else if (sprite.StartsWith("bush", StringComparison.Ordinal))
         {
@@ -894,12 +909,37 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     private int Sunk(MapState map, Cell cell, MapObject found, string sprite)
         => found.Kind == ObjectKind.Scenery && !map.IsIndoors && cell.Y == map.Height - 1 && art.Has(sprite) && art.Region(sprite).Size.Y >= 48 ? 44 : 0;
 
+    // A tree on the northern edge would show nothing but its trunk, a fence of bare posts, so only its crown is
+    // drawn, hanging over the edge as the forest beyond it would.
+    private bool Overhangs(MapState map, Cell cell, MapObject found, string sprite)
+        => found.Kind is ObjectKind.Scenery or ObjectKind.Tree && !map.IsIndoors && cell.Y <= (sprite == "tree_palm" || sprite.StartsWith("tree_willow", StringComparison.Ordinal) ? 2 : 1) && art.Has(sprite) && art.Region(sprite).Size.Y >= 48;
+
+    private void Crown(Sprite2D node, string sprite)
+    {
+        Rect2 region = art.Region(sprite);
+        // The rows of each picture above its bare stem: a palm and a willow show theirs high up, a conifer almost to the ground.
+        float keep = sprite switch { "tree_palm" or "tree_willow" or "tree_willow_fall" or "tree_willow_snow" => 36, "tree_pine" or "tree_fir" or "tree_fir_snow" or "tree_snow" => 68, _ => 54 };
+        node.Texture = new AtlasTexture { Atlas = art.Sheet, Region = new Rect2(region.Position, region.Size.X, keep), FilterClip = true };
+        node.Offset = new Vector2(-region.Size.X / 2, -keep + 3);
+    }
+
+    private string Seasonal(string tree, Season season)
+        => (tree, season) switch
+        {
+            ("tree_oak" or "tree_pine", Season.Winter) => "tree_snow",
+            ("tree_fir", Season.Winter) => "tree_fir_snow",
+            ("tree_willow", Season.Winter) => "tree_willow_snow",
+            ("tree_oak", Season.Fall) => "tree_oak_fall",
+            ("tree_willow", Season.Fall) => "tree_willow_fall",
+            _ => tree,
+        };
+
     private string? SpriteOf(MapObject found, Season season)
         => found.Kind switch
         {
-            ObjectKind.Tree when found.Item == "tree_palm" => found.Item,
-            ObjectKind.Tree => season == Season.Winter ? "tree_snow" : season == Season.Fall && found.Item == "tree_oak" ? "tree_oak_fall" : found.Item,
-            ObjectKind.Bush => season is Season.Summer or Season.Fall ? "bush_berry" : "bush",
+            // The forest that walls a map in turns with the year as the trees within it do.
+            ObjectKind.Tree or ObjectKind.Scenery when found.Item.StartsWith("tree_", StringComparison.Ordinal) => Seasonal(found.Item, season),
+            ObjectKind.Bush => season switch { Season.Summer or Season.Fall => "bush_berry", Season.Winter => "bush_snow", _ => "bush" },
             ObjectKind.Forage => "item_" + found.Item,
             ObjectKind.Keepsake => "item_keepsake_" + found.Item,
             ObjectKind.Figure => $"{found.Item}_{Math.Clamp(found.Health, 1, 3)}",
