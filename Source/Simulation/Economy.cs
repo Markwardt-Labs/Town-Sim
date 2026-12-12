@@ -82,6 +82,17 @@ internal sealed class Economy(ISkills skills) : IEconomy
             return;
         }
 
+        ItemInfo wanted = context.Catalog.Items[item];
+
+        // What takes a slot of its own cannot be thrown away or sold, so it is made one at a time and a tool only once.
+        if (wanted.Kind == ItemKind.Tool && player.Inventory.CountOf(item) > 0)
+        {
+            context.Toast(player.Id, "You already carry one.");
+            return;
+        }
+
+        times = wanted.Stacks ? times : 1;
+
         if (!player.Inventory.Covers(recipe.Ingredients))
         {
             context.Toast(player.Id, "You cannot make that yet.");

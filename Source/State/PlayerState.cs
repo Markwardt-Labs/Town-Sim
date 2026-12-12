@@ -230,11 +230,11 @@ internal sealed class PlayerState
     /// <summary>Gets or sets the best medal paid for on that day, from bronze as one to gold as three.</summary>
     public int DashMedal { get; set; }
 
-    /// <summary>Gets or sets the day of the golds in <see cref="GoldPosts" />.</summary>
+    /// <summary>Gets or sets the day of the golds in <see cref="GoldCourses" />.</summary>
     public int GoldDay { get; set; }
 
-    /// <summary>Gets or sets the posts a gold has been won at on that day.</summary>
-    public HashSet<Cell> GoldPosts { get; set; } = [];
+    /// <summary>Gets or sets the courses a gold has been won on that day.</summary>
+    public HashSet<string> GoldCourses { get; set; } = [];
 
     /// <summary>Gets or sets a value indicating whether the trophy for a first gold medal was handed over.</summary>
     public bool Trophied { get; set; }

@@ -79,7 +79,7 @@ internal interface ISimulation
                 state.Villagers[info.Id] = new VillagerState { Id = info.Id, Map = "settlement" };
             }
 
-            state.World.Letters.Add(new Letter { Id = state.World.NextId++, From = "The land office", Day = 1, Text = "The valley of Fernhollow is yours to settle. There is a tent, a field and a little money. Clear some wood, plant what you can, and others may follow." });
+            state.World.Letters.Add(new Letter { Id = state.World.NextId++, From = "the land office", Day = 1, Text = "The valley of Fernhollow is yours to settle. There is a tent, a field and a little money. Clear some wood, plant what you can, and others may follow." });
             state.World.Record("The settlement of Fernhollow was founded with a single tent.");
             SimContext context = new(state, catalog, new Random(seed));
             combat.Scatter(context, "slime", state.Maps["forest"], 6);

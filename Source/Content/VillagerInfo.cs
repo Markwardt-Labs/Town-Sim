@@ -30,6 +30,9 @@ internal sealed record VillagerInfo
     /// <summary>Gets what furnishes their home, the most telling first: a tent has room for the first few, and a house for more of them.</summary>
     public required IReadOnlyList<string> Furniture { get; init; }
 
+    /// <summary>Gets how their home is done up.</summary>
+    public RoomStyle Room { get; init; } = new();
+
     /// <summary>Gets what has to happen before they can arrive, for the journal.</summary>
     public required string ArrivalHint { get; init; }
 

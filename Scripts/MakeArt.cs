@@ -1043,9 +1043,9 @@ static partial class Art
         Add("bridge_shade", New(16, 16).Rect(0, 0, 3, 16, Rgba.Hex("10284c", 100)).Rect(3, 0, 2, 16, Rgba.Hex("10284c", 50)));
     }
 
-    private static Canvas Rug()
+    private static Canvas Rug(string field = "a83c42", string weft = "9c3640", string ring = "e0a848", string inner = "c65848", string heart = "f0cc70", string corner = "3f6c78")
     {
-        Canvas c = New(16, 16).Rect(0, 0, 16, 16, "a83c42");
+        Canvas c = New(16, 16).Rect(0, 0, 16, 16, field);
         for (int y = 0; y < 16; y++)
         {
             for (int x = 0; x < 16; x++)
@@ -1053,27 +1053,27 @@ static partial class Art
                 int d = Math.Abs(x - 8) + Math.Abs(y - 8);
                 if (d == 7)
                 {
-                    c.Px(x, y, "e0a848");
+                    c.Px(x, y, ring);
                 }
                 else if (d is 4 or 5)
                 {
-                    c.Px(x, y, "c65848");
+                    c.Px(x, y, inner);
                 }
                 else if (d <= 1)
                 {
-                    c.Px(x, y, "f0cc70");
+                    c.Px(x, y, heart);
                 }
                 else if (d >= 14)
                 {
-                    c.Px(x, y, "3f6c78");
+                    c.Px(x, y, corner);
                 }
                 else if (d == 13)
                 {
-                    c.Px(x, y, "e0a848");
+                    c.Px(x, y, ring);
                 }
                 else if ((x + y) % 2 == 0)
                 {
-                    c.Px(x, y, "9c3640");
+                    c.Px(x, y, weft);
                 }
             }
         }
@@ -1439,6 +1439,11 @@ static partial class Art
 
         AddBoards("wood_floor", "b97c48", "8a5838");
         Add("rug", Rug());
+        Add("rug_blue", Rug("3c5c94", "34528a", "e8d8b0", "5878b0", "f8ecc8", "8c3c48"));
+        Add("rug_green", Rug("487c48", "407040", "e8c860", "60985c", "f8e8a0", "8c5c34"));
+        Add("rug_plum", Rug("84447c", "783c70", "e0b860", "a05c94", "f4dc98", "3c6c78"));
+        Add("rug_ochre", Rug("c08c38", "b48030", "8c3c30", "d8a850", "f8e8b0", "3c5c78"));
+        Add("rug_teal", Rug("347878", "2c6c6c", "f0d890", "4c9494", "fcf0c0", "a84c40"));
         Add("wall", Wall());
         Add("wall_top", WallTop());
         Add("cave_floor0", CaveFloor("cave_floor0"));
@@ -1902,6 +1907,9 @@ static partial class Art
         Canvas sapling = New(16, 16);
         sapling.Stamp(3, 3, P, "....GG....", ".GG.Gg....", "GGggg..GG.", ".gggf.GGg.", "....fgggf.", "....fgff..", "....w.....", "....w.....", "....v.....", "...vwv....", "..vvvvv...");
         Add("sapling", sapling.Outline());
+        Canvas frozen = New(16, 16);
+        frozen.Stamp(3, 3, With(('G', "6c8c78"), ('g', "4c6c5c"), ('f', "3c5448"), ('w', "8c6448"), ('v', "6c4830")), "....GG....", ".GG.Gg....", "GGggg..GG.", ".gggf.GGg.", "....fgggf.", "....fgff..", "....w.....", "....w.....", "....v.....", "...vwv....", "..vvvvv...");
+        Add("sapling_snow", Frosted(frozen.Outline(), 12));
 
         Canvas stump = New(16, 16);
         stump.Rect(2, 8, 12, 6, Bark.Mid).Rect(2, 8, 3, 6, Bark.Light).Rect(11, 8, 3, 6, Bark.Dark);
@@ -7096,6 +7104,7 @@ static partial class Art
     private static void Orchard()
     {
         Add("fruit_sapling", FruitSapling());
+        Add("fruit_sapling_snow", Frosted(FruitSapling(), 40));
         Add("tree_fruit", OrchardTree(null));
         Add("tree_fruit_spring", OrchardTree(Blossom, 70, 4));
         Add("tree_fruit_winter", BareOrchardTree());
@@ -22444,6 +22453,39 @@ static partial class Art
             Add("decor_frame" + i, frame);
         }
 
+        // What each neighbor hangs on the wall says what they do.
+        Dictionary<char, Rgba> trade = With(('w', "8a5634"), ('W', "b8845c"), ('d', "4a2c28"), ('i', "6c6c80"), ('I', "c4c4d4"), ('r', "b4443c"), ('R', "e8746c"),
+            ('g', "3c7c34"), ('G', "6cac48"), ('b', "3c7c9c"), ('B', "8cd0e8"), ('y', "e8b434"), ('Y', "fff0a0"), ('c', "f4ecd8"), ('k', "3a2434"), ('p', "7c4cb4"),
+            ('P', "c49cf0"), ('o', "c86830"), ('n', "c8a070"), ('q', "24386c"));
+
+        foreach ((string owner, string[] rows) in new (string, string[])[]
+        {
+            ("rowan", ["..............", "..dd..........", ".dWWdIIIIIIII.", ".dW.WdIIIIIII.", ".dWWWdiiiiii..", "..ddd.i.i.i...", ".............."]),
+            ("marigold", [".wwwwwwwwwwww.", "...d...d...d..", "..ggg.ggg.ggg.", "..ggg.ggg.ggg.", "..rRr.yYy.pPp.", "..RrR.YyY.PpP.", "...r...y...p.."]),
+            ("bram", [".wwwwwwwwwwww.", "..d....d..d...", ".IIII..i..i...", ".Iiii..i..i...", "..WW...ii.i...", "..WW....ii....", "..ww...i..i..."]),
+            ("sable", [".I.........I..", "..I.rrrrr.I...", "...IrRyRrI....", "....ryyyr.....", "....rRyRr.....", "...w.rRr.w....", "..d...r...d..."]),
+            ("finn", ["..wwwwwwwwww..", ".wWbbbbbbWbWw.", ".wbBkBBBBbbWw.", ".wbBBBBBBbbWw.", ".wWbbbbbbWbWw.", ".wWWWWWWWWWWw.", "..wwwwwwwwww.."]),
+            ("elowen", [".wwwwwwwwwwww.", "..d...d...d...", "..n...n...n...", ".ggg.GGG.ggg..", ".gGg.GgG.gpg..", ".ggg.GGG.gPg..", "..g...G...g..."]),
+            ("juniper", [".wwwwwwwwwwww.", "..d....d...d..", "..i....i...i..", ".ooo..iii..i..", "oYooo.iIi.iii.", "ooooo.iii.iii.", ".ooo.......i.."]),
+            ("cassius", [".dddddddddddd.", ".dccccccccccd.", ".dckkkkkkkccd.", ".dccccccccccd.", ".dckkkkkcrrcd.", ".dcccccccrrcd.", ".dddddddddddd."]),
+            ("hazel", ["..iii....ww...", ".i...i...ww...", ".i...i..yyyy..", ".i...i..yYyy..", ".ii.ii.yYyyyy.", ".ii.ii.yyyyyy.", "..........k..."]),
+            ("tamsin", ["..y.y.........", ".yyyyy...i.i..", "yyydyyy.iiiii.", ".yd.dy.iii.ii.", "yyydyyy.iiiii.", ".yyyyy...i.i..", "..y.y........."]),
+            ("wren", ["..dddddddddd..", "..dcwccccwcd..", "..dccwccwccd..", "..dcccwwcccd..", "..dccwwwwccd..", "..dccwccwccd..", "..dddddddddd.."]),
+            ("orrin", ["...iiiiiiii...", "..iIIIIIIIIi..", "..iIiiiiiiIi..", "..iIIIIIIIIi..", "..iIiiiiIIIi..", "..iIIIIIIIIi..", "..iiiiiiiiii.."]),
+            ("samira", [".nnnnnnnnnnnn.", ".ncccgccccccn.", ".ncggggcrcccn.", ".ncccggcccbcn.", ".ncccrcccbbcn.", ".ncrcccccbccn.", ".nnnnnnnnnnnn."]),
+            ("ione", [".dddddddddddd.", ".dqqqqqqqYqqd.", ".dqYqqqqyqqqd.", ".dqqyyqqqqqqd.", ".dqqqqqyyYqqd.", ".dqqYqqqqqyqd.", ".dddddddddddd."]),
+            ("lark", [".cccccccccccc.", ".ckkkkkkkkkkc.", ".ccckccccckcc.", ".ckkkkkkkkkkc.", ".ckkcccckkccc.", ".ckkkkkkkkkkc.", ".cccccccccccc."]),
+            ("odile", ["..g...p....b..", "..d...d....d..", ".gGg.pPp..bBb.", ".ggg.ppp..bbb.", ".ggg.ppp..bbb.", "wwwwwwwwwwwwww", ".d..........d."]),
+            ("teasel", ["wwwwwwwwwwwwww", ".nnn.nnn.nnn..", ".rRr.bBb.gGg..", ".rRr.bBb.gGg..", ".nnn.nnn.nnn..", "wwwwwwwwwwwwww", ".d..........d."]),
+            ("halvard", ["....rrrrr.....", "..rrcccccrr...", "..rc.....cr...", ".cc.......cc..", "..rc.....cr...", "..rrcccccrr...", "....rrrrr....."]),
+            ("yarrow", [".iiiiiiiiiiii.", "..cccc..BBBB..", "..cccc..BBBB..", "..rrrr..cccc..", "..cccc..BBBB..", "..cccc..BBBB..", "..c.c....B.B.."]),
+        })
+        {
+            Canvas hung = New(16, 16);
+            hung.Stamp(1, 5, trade, rows);
+            Add("decor_trade_" + owner, hung.Outline());
+        }
+
         Canvas shelf = New(16, 16);
         shelf.Rect(2, 10, 12, 2, Wood.Mid).Rect(2, 10, 12, 1, Wood.Light).Rect(2, 12, 12, 1, "4a2c28").Rect(3, 13, 1, 1, "4a2c28").Rect(12, 13, 1, 1, "4a2c28").Rect(3, 12, 10, 1, Rgba.Hex("180c20", 90));
         shelf.Rect(3, 6, 2, 4, "b4443c").Rect(5, 7, 2, 3, "3c7c9c").Px(3, 6, "d8645c").Px(5, 7, "5cb4d4").Rect(10, 6, 3, 4, "d4eefc").Rect(10, 6, 3, 1, "86bce0").Px(11, 8, "f6c428");
@@ -22477,16 +22519,36 @@ static partial class Art
         }
         Add("decor_mat", mat);
 
+        // The mats of the tents, red as made and in the colours neighbors choose.
+        foreach ((string colour, string field, string middle, string pale, string deep, string fleck, string[] trim) in new (string, string, string, string, string, string, string[])[]
+        {
+            ("", "86303c", "a84c50", "d89888", "5c1424", "9a3c48", ["4a1424", "e8d8b0", "7c1c2c"]),
+            ("blue_", "30487c", "4c6ca8", "98b8e0", "14245c", "3c589a", ["1c2448", "e8d8b0", "2c3c6c"]),
+            ("green_", "38603c", "54845c", "a8d098", "18381c", "467048", ["1c3020", "e8d8b0", "2c4c30"]),
+            ("plum_", "6c3468", "8c5488", "d8a8d0", "3c1438", "7c4278", ["38142c", "e8d8b0", "5c2458"]),
+            ("ochre_", "a87830", "c89848", "f0d090", "6c4414", "b88838", ["5c3c14", "f4e4bc", "8c6024"]),
+            ("teal_", "286868", "408888", "98d8d0", "0c3c40", "347878", ["103438", "e8e0c0", "1c5054"]),
+        })
         for (int edges = 0; edges < 16; edges++)
         {
             Canvas rug = New(16, 16);
-            rug.Rect(0, 0, 16, 16, "86303c").Rect(6, 6, 4, 4, "a84c50").Px(7, 7, "d89888").Px(8, 8, "5c1424");
-            for (int x = 1; x < 16; x += 4)
+            rug.Rect(0, 0, 16, 16, field);
+            // A woven lozenge in every tile, its points meeting those of the next.
+            for (int y = 0; y < 16; y++)
             {
-                rug.Px(x, 3, "9a3c48").Px(x + 2, 12, "9a3c48");
+                for (int x = 0; x < 16; x++)
+                {
+                    int away = Math.Abs(x - 8) + Math.Abs(y - 8);
+                    if (away is 7 or 8 or <= 3)
+                    {
+                        rug.Px(x, y, away <= 1 ? deep : away <= 3 ? middle : fleck);
+                    }
+                }
             }
 
-            Rgba[] hem = ["4a1424", "e8d8b0", "7c1c2c"];
+            rug.Px(8, 6, pale).Px(6, 8, pale).Px(10, 8, pale).Px(8, 10, pale).Px(8, 8, pale);
+
+            Rgba[] hem = [trim[0], trim[1], trim[2]];
             for (int y = 0; y < 16; y++)
             {
                 for (int x = 0; x < 16; x++)
@@ -22508,7 +22570,7 @@ static partial class Art
                 }
             }
 
-            Add("decor_rug_" + edges, rug);
+            Add($"decor_rug_{colour}{edges}", rug);
         }
 
         Canvas beam = New(24, 40);
@@ -22868,6 +22930,15 @@ static partial class Art
         }
 
         Quarters("rug", Made("rug"), piece => Banked(piece, ["4c1826", "e8c070", "7c2434"], Weave));
+
+        foreach ((string colour, string[] rim) in new (string, string[])[]
+        {
+            ("blue", ["1c2448", "e8d8b0", "2c3c6c"]), ("green", ["1c3020", "e8c860", "2c4c30"]), ("plum", ["38142c", "e0b860", "5c2458"]),
+            ("ochre", ["5c3c14", "f8e8b0", "8c3c30"]), ("teal", ["103438", "f0d890", "1c5054"]),
+        })
+        {
+            Quarters("rug_" + colour, Made("rug_" + colour), piece => Banked(piece, [rim[0], rim[1], rim[2]], Weave));
+        }
 
         foreach (string paving in new[] { "plank_path", "brick_path", "terracotta_tile" })
         {

@@ -232,10 +232,24 @@ internal static class MapStateExtensions
             }
 
             List<Furnishing> found = [];
+            bool Bare(int x) => x > 0 && x < map.Width - 1 && map.GroundAt(new Cell(x, 0)) == Ground.Wall && map.GroundAt(new Cell(x, 1)) == Ground.Wall && map.ObjectAt(new Cell(x, 2)) is null;
+
+            // A neighbor hangs something of their trade on the first clear stretch of wall between the windows.
+            int trade = 0;
+
+            if (map.Id.StartsWith("house_", StringComparison.Ordinal))
+            {
+                trade = ((int[])[4, 8, 12, 3, 5, 7, 9, 11]).FirstOrDefault(Bare);
+
+                if (trade > 0)
+                {
+                    found.Add(new Furnishing { Cell = new Cell(trade, 0), Sprite = "decor_trade_" + map.Id["house_".Length..] });
+                }
+            }
 
             for (int x = 1; x < map.Width - 1; x++)
             {
-                if (map.GroundAt(new Cell(x, 0)) != Ground.Wall || map.GroundAt(new Cell(x, 1)) != Ground.Wall || map.ObjectAt(new Cell(x, 2)) is not null)
+                if (x == trade || !Bare(x))
                 {
                     continue;
                 }

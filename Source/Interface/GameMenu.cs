@@ -793,7 +793,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         Button make = services.Ui.Button("Make", () => Make(recipe, 1));
         make.Disabled = !self.Inventory.Covers(recipe.Ingredients);
         Button handful = services.Ui.Button("x5", () => Make(recipe, 5));
-        handful.Disabled = !self.Inventory.Covers(recipe.Ingredients.ToDictionary(cost => cost.Key, cost => cost.Value * 2));
+        handful.Disabled = !services.Catalog.Items[recipe.Output].Stacks || !self.Inventory.Covers(recipe.Ingredients.ToDictionary(cost => cost.Key, cost => cost.Value * 2));
 
         foreach (Button button in (Button[])[make, handful])
         {

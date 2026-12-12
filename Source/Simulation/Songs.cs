@@ -91,7 +91,16 @@ internal sealed class Songs(IActions actions) : ISongs
 
     private string? Stride(ISimContext context, PlayerState player)
     {
-        player.StrideUntil = context.State.Phase.BoostEnds;
+        int ends = context.State.Phase.BoostEnds;
+        float now = context.State.Minutes;
+
+        // Anything already speeding them for as long as the song would leaves it nothing to do.
+        if (player.StrideUntil >= ends || (player.ActiveBuff(now) == BuffKind.Speed && player.BuffUntil >= ends) || (player.ActiveBrew(now) == BrewKind.Quicksilver && player.BrewUntil >= ends))
+        {
+            return "Your feet are light enough already.";
+        }
+
+        player.StrideUntil = ends;
         return null;
     }
 

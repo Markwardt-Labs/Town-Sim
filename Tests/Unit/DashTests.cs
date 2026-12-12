@@ -236,8 +236,9 @@ internal sealed class DashTests(Node testScene) : TestClass(testScene)
         int money = game.World.Money;
         CourseState first = game.World.Courses.Values.Single();
 
-        player.GoldPosts.Clear();
-        player.GoldPosts.Add(new Cell(first.Post.X + 9, first.Post.Y));
+        // A gold on a post at the same spot of another map is another course.
+        player.GoldCourses.Clear();
+        player.GoldCourses.Add("forest:" + game.Farm.Index(first.Post));
         Finish(player);
 
         game.World.Total("golds").ShouldBe(2);

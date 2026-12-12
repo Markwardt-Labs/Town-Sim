@@ -768,7 +768,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             // Snow lies on the low green things as it does on the trees.
             if (IsSnowy(map, season))
             {
-                name = name switch { "weed" => "weed_snow", "reeds" => "reeds_snow", "bush" or "bush_berry" => "bush_snow", _ => name };
+                name = name switch { "weed" => "weed_snow", "reeds" => "reeds_snow", "bush" or "bush_berry" => "bush_snow", "sapling" or "fruit_sapling" => name + "_snow", _ => name };
             }
 
             if (name is not null && found.Kind == ObjectKind.Placed && found.Item.IsFence && art.Has($"{found.Item}_{map.Joined(cell)}"))

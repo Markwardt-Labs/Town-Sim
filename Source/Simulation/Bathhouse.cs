@@ -33,6 +33,7 @@ internal interface IBathhouse
 internal sealed class Bathhouse : IBathhouse
 {
     private readonly Dictionary<string, float> carried = [];
+    private readonly Dictionary<string, float> mending = [];
     private readonly Dictionary<string, float> steamed = [];
     private readonly float energyPerSecond = 2f;
     private readonly float healthPerSecond = 1.2f;
@@ -74,6 +75,7 @@ internal sealed class Bathhouse : IBathhouse
         player.Activity = PlayerActivity.Soaking;
         player.ActivitySeconds = SoakSeconds;
         carried[player.Id] = 0;
+        mending[player.Id] = 0;
         steamed[player.Id] = 0;
         context.Sound("splash", player.Map, player.X, player.Y);
         context.Effect("steam", player.Map, player.X, player.Y);
@@ -103,7 +105,10 @@ internal sealed class Bathhouse : IBathhouse
         int gained = (int)energy;
         carried[player.Id] = energy - gained;
         player.Energy = Math.Min(player.MaxEnergy, player.Energy + gained);
-        player.Health = Math.Min(player.MaxHealth, player.Health + (int)MathF.Round(gained * healthPerSecond / energyPerSecond));
+        float health = mending.GetValueOrDefault(player.Id) + (healthPerSecond * rate * seconds);
+        int mended = (int)health;
+        mending[player.Id] = health - mended;
+        player.Health = Math.Min(player.MaxHealth, player.Health + mended);
 
         float puff = steamed.GetValueOrDefault(player.Id) + seconds;
 
@@ -132,6 +137,7 @@ internal sealed class Bathhouse : IBathhouse
         }
 
         carried.Remove(player.Id);
+        mending.Remove(player.Id);
         steamed.Remove(player.Id);
     }
 

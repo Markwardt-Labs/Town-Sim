@@ -8,6 +8,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
     private int water;
     private string floor = "";
     private string wall = "";
+    private string rug = "";
     private float waterSeconds;
     private float trapSeconds;
     private readonly SearchValues<byte> moving = SearchValues.Create([(byte)Ground.Water, (byte)Ground.Spring, (byte)Ground.Vent, (byte)Ground.Lava, (byte)Ground.Onsen]);
@@ -41,8 +42,11 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
     public bool Show(MapState shown, Season time, (int Floor, int Wall) decor)
     {
         bool home = shown.Id == "home";
-        floor = home && decor.Floor > 0 && decor.Floor < catalog.Floors.Count ? catalog.Floors[decor.Floor].Id : "";
-        wall = home && decor.Wall > 0 && decor.Wall < catalog.Walls.Count ? catalog.Walls[decor.Wall].Id : "";
+        // A neighbor's home is done up as they like it.
+        RoomStyle? theirs = shown.Id.StartsWith("house_", StringComparison.Ordinal) ? catalog.Villager(shown.Id["house_".Length..])?.Room : null;
+        floor = home && decor.Floor > 0 && decor.Floor < catalog.Floors.Count ? catalog.Floors[decor.Floor].Id : theirs?.Floor ?? "";
+        wall = home && decor.Wall > 0 && decor.Wall < catalog.Walls.Count ? catalog.Walls[decor.Wall].Id : theirs?.Wall ?? "";
+        rug = theirs?.Rug ?? "";
         int now = Sign(shown, time);
         bool same = ReferenceEquals(map, shown) && now == signature;
         map = shown;
@@ -574,7 +578,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
 
                 foreach (Furnishing piece in furnished[cell])
                 {
-                    Tile(piece.Sprite, cell, Colors.White);
+                    Tile(Coloured(piece.Sprite), cell, Colors.White);
                 }
 
                 if (ground == Ground.Water && sides.All(side => map.GroundAt(new Cell(x + side.X, y + side.Y)) == Ground.Water))
@@ -730,7 +734,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
             Ground.Water => "water" + water,
             Ground.Stone => Cut("stone_floor", cell),
             Ground.Floor => Cut("wood_floor", cell),
-            Ground.Rug => "rug",
+            Ground.Rug => rug.Length > 0 ? "rug_" + rug : "rug",
             Ground.Wall => "wall",
             Ground.Cave => (deep ? "deep_floor" : "cave_floor") + (hash < 20 ? 1 : hash < 50 ? 2 : hash < 75 ? 3 : 0),
             // A cave wall seen from the floor below it shows its face.
@@ -860,6 +864,10 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
             }
         }
     }
+
+    // A rug laid as a furnishing takes the colour of the one whose home it is.
+    private string Coloured(string sprite)
+        => rug.Length > 0 && sprite.StartsWith("decor_rug_", StringComparison.Ordinal) ? $"decor_rug_{rug}_{sprite["decor_rug_".Length..]}" : sprite;
 
     // Part of a neighbour's ground, laid on the same part of this tile.
     private void Past(Cell beside, Cell cell, Rect2 part, Color grass)
@@ -1261,6 +1269,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
         hash.Add(time);
         hash.Add(floor);
         hash.Add(wall);
+        hash.Add(rug);
         hash.Add(shown.Warps.Count);
         hash.AddBytes(shown.Tiles);
         animated = shown.Tiles.AsSpan().ContainsAny(moving);

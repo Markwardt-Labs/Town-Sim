@@ -155,15 +155,15 @@ internal sealed class Dash : IDash
         }
 
         // Every post's first gold of the day counts towards the achievement, though the purse only pays once.
-        if (medal == 3 && !same.Any(other => other.GoldDay == today && other.GoldPosts.Contains(course.Post)))
+        if (medal == 3 && !same.Any(other => other.GoldDay == today && other.GoldCourses.Contains(run.Course)))
         {
             if (player.GoldDay != today)
             {
                 player.GoldDay = today;
-                player.GoldPosts.Clear();
+                player.GoldCourses.Clear();
             }
 
-            player.GoldPosts.Add(course.Post);
+            player.GoldCourses.Add(run.Course);
             context.State.World.Count("golds");
         }
 
