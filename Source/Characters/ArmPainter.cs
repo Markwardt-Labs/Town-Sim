@@ -71,7 +71,9 @@ internal sealed class ArmPainter(TopPainter tops)
         Layer l = new(16, 32) { Edge = cloth.Line };
         float sleeve = tops.SleeveLength(s.Appearance);
         int skin = l.Register(far ? Dim(p.Skin) : p.Skin);
-        int sleeveMat = l.Register(far ? Dim(cloth) : cloth);
+        Ramp sleeveRamp = far ? Dim(cloth) : cloth;
+        int sleeveMat = l.Register(sleeveRamp);
+        int cuff = l.Register(new Ramp(sleeveRamp.Dark, sleeveRamp.Dark, sleeveRamp.Dark, sleeveRamp.Line));
         ((float sx, float sy), (float hx, float hy)) = Points(s, right);
         float dist = MathF.Sqrt(((hx - sx) * (hx - sx)) + ((hy - sy) * (hy - sy)));
         float half = s.Rig.ArmLength / 2f;
@@ -111,8 +113,11 @@ internal sealed class ArmPainter(TopPainter tops)
         float second = MathF.Sqrt(((hx - ex) * (hx - ex)) + ((hy - ey) * (hy - ey)));
         int arm = s.Rig.ArmW;
 
-        l.Stroke(sx, sy, ex, ey, arm, (d, e) => d < sleeve ? sleeveMat : skin);
-        l.Stroke(ex, ey, hx, hy, arm, (d, e) => first + d < sleeve ? sleeveMat : skin);
+        int Cloth(float along)
+            => sleeve >= 1.5f && along >= sleeve - 1f ? cuff : sleeveMat;
+
+        l.Stroke(sx, sy, ex, ey, arm, (d, e) => d < sleeve ? Cloth(d) : skin);
+        l.Stroke(ex, ey, hx, hy, arm, (d, e) => first + d < sleeve ? Cloth(first + d) : skin);
 
         return l;
     }

@@ -27,6 +27,32 @@ internal sealed class ArtTests(Node testScene) : TestClass(testScene)
     public void EveryCropHasItsStages()
         => Have(services.Catalog.Crops.Keys.SelectMany(crop => Enumerable.Range(0, 4).Select(stage => $"crop_{crop}_{stage}")));
 
+    /// <summary>Tall crops stand two tiles high once grown and every other crop stays one tile, as does any young crop.</summary>
+    [Test]
+    public void TallCropsStandTwoTilesHigh()
+    {
+        foreach (string crop in services.Catalog.Crops.Keys)
+        {
+            foreach (int stage in (ReadOnlySpan<int>)[0, 1])
+            {
+                art.Region($"crop_{crop}_{stage}").Size.ShouldBe(new Vector2(16, 16));
+            }
+        }
+
+        foreach (string crop in (ReadOnlySpan<string>)["corn", "wheat", "sunflower", "tomato", "hops", "grape"])
+        {
+            art.Region($"crop_{crop}_2").Size.ShouldBe(new Vector2(16, 32));
+            art.Region($"crop_{crop}_3").Size.ShouldBe(new Vector2(16, 32));
+        }
+
+        art.Region("crop_parsnip_3").Size.ShouldBe(new Vector2(16, 16));
+    }
+
+    /// <summary>The orchard tree has a look for spring and winter besides its one in leaf.</summary>
+    [Test]
+    public void OrchardTreesHaveSeasonalLooks()
+        => Have(["tree_fruit", "tree_fruit_spring", "tree_fruit_winter"]);
+
     /// <summary>Every ground tile, shore and soil exists.</summary>
     [Test]
     public void EveryGroundTileExists()
@@ -37,6 +63,12 @@ internal sealed class ArtTests(Node testScene) : TestClass(testScene)
             "ash0", "ash1", "crag", "crag_face", "lava0", "lava1", "lavalip_n", "lavalip_e", "lavalip_s", "lavalip_w", "basalt0", "basalt1", "arena_sand0", "arena_sand1", "arena_wall", "arena_face",
             "heath0", "heath1", "shingle0", "shingle1", "cliff", "cliff_face", "brine0", "brine1",
             "tuff0", "tuff1", "tuff_wet0", "tuff_wet1", "tuff_snow0", "tuff_snow1", "onsen0", "onsen1", "onsenlip_n", "onsenlip_e", "onsenlip_s", "onsenlip_w", "onsenlipsnow_n", "onsenlipsnow_e", "onsenlipsnow_s", "onsenlipsnow_w", "bluff", "bluff_face", "soak_ripple", "bathhouse", "bamboo"]);
+
+    /// <summary>The faces, shades, trim and scattered details the ground layer lays over the tiles exist.</summary>
+    [Test]
+    public void EveryTerrainDetailExists()
+        => Have(["cave_face", "deep_face", "cave_floor2", "cave_floor3", "deep_floor2", "deep_floor3", "wallshade_n", "wallshade_w", "wallbase", "wallcap", "decor_weed0", "decor_weed1", "decor_pebble0", "decor_pebble1",
+            .. Enumerable.Range(0, 6).Select(index => "decor_grass" + index), .. Enumerable.Range(0, 4).Select(index => "decor_flower" + index), .. Enumerable.Range(0, 3).Select(index => "decor_dry" + index)]);
 
     /// <summary>Every object the generator, director and players can put on a map has a picture.</summary>
     [Test]

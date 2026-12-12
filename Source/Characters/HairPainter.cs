@@ -20,7 +20,7 @@ internal sealed class HairPainter
         new() { Rise = 1, Fringe = 3, Kind = HairKind.Wavy, Sides = 15, Back = 17, Volume = 1, Parted = true },
         new() { Rise = 1, Fringe = 3, Kind = HairKind.SideSwept, Back = 9, Tail = HairTail.Pony },
         new() { Rise = 1, Fringe = 3, Sides = 5, Back = 9, Tail = HairTail.Twin, Parted = true },
-        new() { Rise = 1, Fringe = 2, Kind = HairKind.Slick, Back = 9, Tail = HairTail.Bun },
+        new() { Rise = 0, Fringe = 2, Kind = HairKind.Slick, Back = 9, Tail = HairTail.Bun },
         new() { Rise = 1, Fringe = 3, Kind = HairKind.SideSwept, Sides = 6, Back = 9, Tail = HairTail.Braid },
         new() { Rise = 3, Fringe = 3, Kind = HairKind.Curly, Sides = 7, Back = 10, Volume = 2 },
     ];
@@ -67,8 +67,8 @@ internal sealed class HairPainter
                 l.Stroke(x0 + 1.5f, y0 + 5.5f, x0 - 0.5f + sway, y0 + 13.5f, 3, (d, e) => e < 1f ? 0 : hair);
                 break;
             case HairTail.Twin:
-                l.Stroke(x0 - 1f, y0 + 5f, x0 - 1f + (sway * 0.3f), y0 + 13.5f, 2, (d, e) => e < 0.6f ? 0 : hair);
-                l.Stroke(x0 + 13f, y0 + 5f, x0 + 13f - (sway * 0.3f), y0 + 13.5f, 2, (d, e) => e < 0.6f ? 0 : hair);
+                l.Stroke(x0 - 1f, y0 + 4f, x0 - 1.5f + (sway * 0.3f), y0 + 13.5f, 3, (d, e) => e < 0.6f ? 0 : hair);
+                l.Stroke(x0 + 13f, y0 + 4f, x0 + 13.5f - (sway * 0.3f), y0 + 13.5f, 3, (d, e) => e < 0.6f ? 0 : hair);
                 break;
             case HairTail.Braid when s.View == Facing.Side:
                 l.Stroke(x0 + 1f, y0 + 7f, x0 - 0.5f + sway, y0 + 18f, 2, (d, e) => (int)(d * 1.5f) % 2 == 0 ? hair : 0);
@@ -120,7 +120,7 @@ internal sealed class HairPainter
             l.Erase(x, 0);
         }
 
-        Texture(l, hair, spec, x0, y0);
+        Texture(l, hair, spec, x0, y0, s.View);
 
         return l;
     }
@@ -155,7 +155,7 @@ internal sealed class HairPainter
         };
     }
 
-    private int CapTop(HairSpec spec, int c, int volume, float centre = 6f)
+    private int CapTop(HairSpec spec, int c, int volume, float centre = 6f, bool quiff = true)
     {
         float ry = 5f + spec.Rise;
         float rx = 6.5f + volume;
@@ -167,6 +167,15 @@ internal sealed class HairPainter
         }
 
         int top = (int)MathF.Ceiling(5f - (ry * MathF.Sqrt(1f - (u * u))) - 0.5f);
+
+        if (quiff && spec.Kind == HairKind.SideSwept && c is >= 2 and <= 6)
+        {
+            top--;
+        }
+        else if (quiff && spec.Kind == HairKind.Slick && c is >= 3 and <= 8)
+        {
+            top--;
+        }
 
         if (spec.Kind == HairKind.Spiky && c % 3 == 1)
         {
@@ -272,7 +281,7 @@ internal sealed class HairPainter
 
         for (int c = -vol - extra; c <= 11 + vol + extra; c++)
         {
-            int top = CapTop(spec, c, vol + extra);
+            int top = CapTop(spec, c, vol + extra, 6f, false);
 
             if (top == int.MaxValue)
             {
@@ -290,6 +299,7 @@ internal sealed class HairPainter
             {
                 bottom = outer >= 1 ? Math.Min(bottom, 13) : bottom - (c is <= 1 or >= 10 ? 2 : 0);
                 bottom -= spec.Kind is HairKind.Wavy or HairKind.Curly && c % 3 == 0 ? 1 : 0;
+                bottom -= ((c * 5) + 11) % 4 == 0 ? 1 : 0;
             }
 
             if (spec.Kind == HairKind.Spiky)
@@ -329,8 +339,11 @@ internal sealed class HairPainter
                 break;
             case HairTail.Bun:
                 float bx = s.View == Facing.Side ? x0 + 2.5f : x0 + 6f;
-                l.Ellipse(bx, y0 - spec.Rise - 0.3f, 2.8f, 2f, hair);
-                l.Set((int)bx - 1, y0 - spec.Rise, accent, Tone.Mid);
+                float bw = s.View == Facing.Side ? 3.1f : 4.6f;
+                l.Ellipse(bx, y0 - 1.6f, bw, 2.2f, hair);
+                l.Row(y0 - 1, (int)(bx - bw + 0.5f), (int)(bx + bw - 0.5f), hair);
+                l.Set((int)bx - 1, y0, accent, Tone.Mid);
+                l.Set((int)bx, y0, accent, Tone.Mid);
                 break;
             case HairTail.Braid when s.View == Facing.Back:
                 for (int y = y0 + 9; y <= y0 + 19; y++)
@@ -352,9 +365,21 @@ internal sealed class HairPainter
         }
     }
 
-    private void Texture(Layer l, int hair, HairSpec spec, int x0, int y0)
+    private int Run(Layer l, int hair, int x, int y, int dx, int dy)
     {
-        for (int y = y0 - 4; y < 32; y++)
+        int n = 0;
+
+        while (n < 8 && l.At(x + ((n + 1) * dx), y + ((n + 1) * dy)) == hair)
+        {
+            n++;
+        }
+
+        return n;
+    }
+
+    private void Texture(Layer l, int hair, HairSpec spec, int x0, int y0, Facing view)
+    {
+        for (int y = y0 - 5; y < 32; y++)
         {
             for (int x = 0; x < 16; x++)
             {
@@ -363,22 +388,56 @@ internal sealed class HairPainter
                     continue;
                 }
 
-                int row = y - y0;
-                bool above = l.At(x, y - 1) == hair;
-                bool twoAbove = l.At(x, y - 2) == hair;
-
                 if (spec.Thin)
                 {
                     l.Set(x, y, hair, (x + y) % 2 == 0 ? Tone.Mid : Tone.Dark);
+                    continue;
                 }
-                else if (row >= 10 && above && (x + (row / 6)) % 3 == 0)
+
+                int row = y - y0;
+                int up = Run(l, hair, x, y, 0, -1);
+                int down = Run(l, hair, x, y, 0, 1);
+                int left = Run(l, hair, x, y, -1, 0);
+                int right = Run(l, hair, x, y, 1, 0);
+                float rel = (left + 0.5f) / (left + right + 1f);
+                bool crown = row < 5;
+                Tone tone = Tone.Mid;
+
+                if (down == 0 && !(crown && right > 0 && l.At(x + 1, y + 1) == hair))
                 {
-                    l.Set(x, y, hair, Tone.Dark);
+                    tone = Tone.Dark;
                 }
-                else if (!above && !l.Has(x, y - 2) || (above && !twoAbove && (x + y) % 3 != 0))
+                else if (right == 0 && left >= 1 && row >= 2)
                 {
-                    l.Set(x, y, hair, (x - x0) < 7 && (x + y) % 3 != 1 ? Tone.Light : Tone.Mid);
+                    tone = Tone.Dark;
                 }
+                else if (up == 0)
+                {
+                    tone = rel < 0.7f ? Tone.Light : Tone.Mid;
+                }
+                else if (up <= 2 && rel < 0.65f && (x + (2 * y)) % 5 == 0)
+                {
+                    tone = Tone.Light;
+                }
+                else if (!crown && down >= 2 && up >= 1)
+                {
+                    int strand = ((x * 2) + (row / 7)) % 5;
+
+                    if (strand == 0)
+                    {
+                        tone = Tone.Dark;
+                    }
+                    else if (strand == 1 && rel < 0.7f && view != Facing.Side)
+                    {
+                        tone = Tone.Light;
+                    }
+                    else if (row >= 12 && down == 1)
+                    {
+                        tone = Tone.Dark;
+                    }
+                }
+
+                l.Set(x, y, hair, tone);
             }
         }
     }

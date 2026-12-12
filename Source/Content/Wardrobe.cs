@@ -9,8 +9,8 @@ internal static class Wardrobe
     /// <summary>Gets the hair colours as hex colours.</summary>
     public static IReadOnlyList<string> HairColors { get; } =
     [
-        "1c1418", "3a2418", "5a3820", "7a4c28", "a0683a", "c8923e", "e8c46a", "f4e2a0",
-        "a83c28", "d8602c", "8a8a94", "c8c8d0", "e8e8f0", "3c5ca8", "5ca868", "b05cb8",
+        "22141c", "3c2216", "5c361c", "7e4824", "a8642e", "cc9034", "ecc45e", "f6e49a",
+        "ac3424", "de5c26", "8c8a98", "c8c8d6", "e8e8f4", "3858b0", "50ac64", "b454c0",
     ];
 
     /// <summary>Gets the eye colours as hex colours.</summary>
@@ -19,9 +19,9 @@ internal static class Wardrobe
     /// <summary>Gets the colours clothes can have, as hex colours.</summary>
     public static IReadOnlyList<string> ClothColors { get; } =
     [
-        "f4f0e4", "c8c4b8", "8a8a94", "3a3a44", "1c1c24", "c8403c", "e8783c", "f0c040",
-        "a0c83c", "48a84c", "3c8c78", "48b8c8", "3c78c8", "3c4c9c", "6c48a8", "b058b8",
-        "e878a8", "7c3c3c", "8c5c34", "c8a070", "5c3c24", "4c5c3c", "d8a8a0", "98b8d8",
+        "f6f0e2", "cfc6b6", "8c8796", "3c3648", "1e1a28", "d0423a", "ee7832", "f6c436",
+        "9acc34", "40aa48", "34907a", "40bcd0", "3478d0", "3a4aa4", "6c44b0", "b850c0",
+        "f070a4", "843838", "94582c", "d0a468", "5e381e", "4c6234", "e0aaa0", "98bce0",
     ];
 
     /// <summary>Gets the hairstyle names; 0 is bald.</summary>

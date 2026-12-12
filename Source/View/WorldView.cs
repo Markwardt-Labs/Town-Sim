@@ -17,6 +17,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     private readonly Dictionary<string, Sprite2D> buildings = [];
     private readonly Dictionary<string, ActorSprite> actors = [];
     private readonly Dictionary<string, (string Icon, float Seconds)> gestures = [];
+    private readonly Dictionary<string, (float Wave, float Pause)> greetings = [];
     private readonly Dictionary<int, Sprite2D> cradles = [];
     private readonly Dictionary<int, (Node2D Node, Sprite2D Card, Sprite2D Dish)> orders = [];
     private readonly Dictionary<int, Sprite2D> enemies = [];
@@ -385,6 +386,16 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             }
         }
 
+        // A crop taller than its tile stands on it as an object, under a negative key of its own; it sorts from the middle of its tile so that a farmer in the tile is drawn in front of it.
+        foreach ((int index, SoilState soil) in map.Soil)
+        {
+            if (soil.CropSprite(catalog) is { } crop && art.Region(crop).Size.Y > 16)
+            {
+                Cell cell = map.CellAt(index);
+                wanted[~index] = (crop, new Vector2((cell.X * 16) + 8, (cell.Y + 1) * 16));
+            }
+        }
+
         foreach (int index in objects.Keys.Where(index => !wanted.TryGetValue(index, out (string Sprite, Vector2 Feet) now) || now.Sprite != objects[index].Sprite).ToList())
         {
             objects[index].Node.QueueFree();
@@ -398,6 +409,12 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                 string[] parts = name.Split('|');
                 Sprite2D node = Standing(parts[0], feet);
                 objects[index] = (name, node);
+
+                if (index < 0)
+                {
+                    node.Position -= new Vector2(0, 5);
+                    node.Offset += new Vector2(0, 5);
+                }
 
                 if (parts.Length > 1 && parts[1].StartsWith("dye:", StringComparison.Ordinal))
                 {
@@ -452,7 +469,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             ObjectKind.Figure => $"{found.Item}_{Math.Clamp(found.Health, 1, 3)}",
             ObjectKind.LadderDown or ObjectKind.DigSpot or ObjectKind.Trap => null,
             ObjectKind.GiantCrop => found.Health > 0 ? "giant_" + found.Item : null,
-            ObjectKind.FruitTree => found.Age < catalog.Fruits[found.Item].Days ? "fruit_sapling" : found.Fruit > 0 ? "tree_" + found.Item : found.Item == "tea" ? "bush_tea" : "tree_fruit",
+            ObjectKind.FruitTree => found.Age < catalog.Fruits[found.Item].Days ? "fruit_sapling" : found.Fruit > 0 ? "tree_" + found.Item : found.Item == "tea" ? "bush_tea" : season switch { Season.Spring => "tree_fruit_spring", Season.Winter => "tree_fruit_winter", _ => "tree_fruit" },
             ObjectKind.Placed when found.Item.IsFlooring => null,
             ObjectKind.Placed when found.Item == "cauldron" && found.Making is not null => "cauldron_brewing",
             _ => found.Item,
@@ -505,7 +522,8 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             // A diner's order hangs where the name would, so the name waits for the meal to be over.
             bool seated = state.Supper.Diners.Any(diner => diner.Villager == villager.Id);
             actor.Pose(new Vector2(villager.X * 16, (villager.Y * 16) + 2), villager.Facing, near && !seated && villager.Bubble.Length == 0 ? catalog.Villager(villager.Id)!.Name : "", villager.Bubble, delta);
-            actor.Animate(new ActorStatus { Moving = villager.Moving, Map = villager.Map }, 0, delta);
+            bool greeting = Greeting(villager.Id, MathF.Abs(villager.X - self.X) < 2.5f && MathF.Abs(villager.Y - self.Y) < 2.5f && !villager.Moving && !seated && self.Conversation is null, delta);
+            actor.Animate(new ActorStatus { Moving = villager.Moving, Map = villager.Map, Gesture = greeting ? "wave" : null }, 0, delta);
         }
 
         DrawChildren(state, self, seen, delta);
@@ -637,6 +655,23 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         }
 
         return actor;
+    }
+
+    // A villager waves once when the player comes close, then lets a minute and a half go by before waving again.
+    private bool Greeting(string id, bool close, float delta)
+    {
+        (float wave, float rest) = greetings.GetValueOrDefault(id);
+        wave = MathF.Max(0, wave - delta);
+        rest = MathF.Max(0, rest - delta);
+
+        if (close && wave <= 0 && rest <= 0)
+        {
+            wave = 1.3f;
+            rest = 90;
+        }
+
+        greetings[id] = (wave, rest);
+        return wave > 0;
     }
 
     // Waving and cheering last a little over a second of the gesture's two and a half.
@@ -1132,8 +1167,8 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         Color color;
         Color wanted = Look(state.Phase);
 
-        // Each part of the day has its own still light, which the view fades into over about a second when the day moves on.
-        outdoors = shaded ? outdoors.Lerp(wanted, Math.Min(1, delta * 3)) : wanted;
+        // Each part of the day has its own still light, which the view eases into over a couple of seconds when the day moves on.
+        outdoors = shaded ? outdoors.Lerp(wanted, Math.Min(1, delta * 1.5f)) : wanted;
         shaded = true;
 
         if (map.IsIndoors)

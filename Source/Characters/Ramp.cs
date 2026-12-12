@@ -81,14 +81,14 @@ internal readonly record struct Ramp(Rgba Dark, Rgba Mid, Rgba Light, Rgba Line)
     {
         (float h, float s, float v) = color.ToHsv();
 
-        return Rgba.FromHsv(Toward(h, 265f, s < 0.08f ? 0f : amount * 55f), s * (1f + (amount * 0.7f)) + (s < 0.08f ? amount * 0.25f : 0f), v * (1f - (amount * 1.5f)));
+        return Rgba.FromHsv(Toward(h, 272f, s < 0.08f ? 0f : amount * 70f), Math.Min(1f, (s * (1f + (amount * 0.95f))) + (s < 0.08f ? amount * 0.3f : 0f)), v * (1f - (amount * 1.45f)));
     }
 
     private static Rgba Lift(Rgba color, float amount)
     {
         (float h, float s, float v) = color.ToHsv();
 
-        return Rgba.FromHsv(Toward(h, 52f, s < 0.08f ? 0f : amount * 60f), s * (1f - (amount * 1.1f)), v + (amount * 0.9f));
+        return Rgba.FromHsv(Toward(h, 50f, s < 0.08f ? 0f : amount * 78f), s * (1f - (amount * 0.45f)), v + (amount * 0.9f));
     }
 
     private static float Toward(float hue, float target, float degrees)

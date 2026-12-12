@@ -76,4 +76,24 @@ internal sealed class GroundLayerTests(Node testScene) : TestClass(testScene)
         layer.Show(game.State.Maps["home"], Season.Winter, (1, 1)).ShouldBeTrue();
         layer.Show(game.State.Maps["home"], Season.Winter, (1, 1)).ShouldBeFalse();
     }
+
+    /// <summary>Caves with their faces, rooms with their skirting, grass with its scattered details and water with its glints all draw in every season.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task WallsFacesDetailsAndGlintsDraw()
+    {
+        MapGenerator generator = game.Services.Generator;
+        List<MapState> maps = [game.Farm, game.State.Maps["home"], generator.Mine(1, 3), generator.Mine(12, 3), generator.Arena(), generator.Volcano(3), generator.Coast(3)];
+
+        foreach (Season season in Enum.GetValues<Season>())
+        {
+            foreach (MapState map in maps)
+            {
+                layer.Show(map, season, (0, 0));
+                await TestScene.Frames(2);
+            }
+        }
+
+        layer.GetChildCount().ShouldBeGreaterThan(0);
+    }
 }

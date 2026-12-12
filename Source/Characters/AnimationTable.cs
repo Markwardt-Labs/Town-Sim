@@ -6,7 +6,7 @@ internal sealed class AnimationTable
     /// <summary>Gets the animations, in catalog order. One-shot animations are stretched by the game to the time an action takes, so their rate only says how brisk the motion is meant to be.</summary>
     public IReadOnlyList<AnimationInfo> All { get; } =
     [
-        Make("idle", 2, 2f, true),
+        Make("idle", 6, 3f, true),
         Make("walk", 6, 11f, true),
         Make("hoe", 5, 10f, false),
         Make("water", 4, 8f, false),

@@ -69,7 +69,15 @@ internal sealed class PoseBook
         };
 
     private Pose[] Idle()
-        => [new Pose(), new Pose { HeadU = -1f, HandR = V(0f, -4.5f), HandL = V(0f, -4.5f) }];
+        =>
+        [
+            new Pose(),
+            new Pose { HeadU = -1f, HandR = V(0f, -4.5f), HandL = V(0f, -4.5f) },
+            new Pose(),
+            new Pose { HeadU = -1f, HandR = V(0f, -4.5f), HandL = V(0f, -4.5f) },
+            new Pose(),
+            new Pose { Eyes = EyeState.Closed },
+        ];
 
     private Pose[] Walk()
     {

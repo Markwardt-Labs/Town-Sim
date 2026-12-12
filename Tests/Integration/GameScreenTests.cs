@@ -703,12 +703,16 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         MapObject tree = new() { Kind = ObjectKind.FruitTree, Item = "cherry" };
         farm.Objects[farm.Index(new Cell(56, 44))] = tree;
         farm.Objects[farm.Index(new Cell(57, 44))] = new MapObject { Kind = ObjectKind.Placed, Item = "keg", Making = "ale" };
+        farm.Soil[farm.Index(new Cell(58, 44))] = new SoilState { Crop = "corn", Days = 8 };
+        farm.Soil[farm.Index(new Cell(59, 44))] = new SoilState { Crop = "parsnip", Days = 3 };
         game.World.Festival = "Blossom Dance";
         session.MapRevision++;
         Tick();
         await TestScene.Frames();
 
         Drawn("fruit_sapling").ShouldBe(1);
+        Drawn("crop_corn_3").ShouldBe(1);
+        Drawn("crop_parsnip_3").ShouldBe(0);
         Drawn("item_egg").ShouldBe(1);
         Drawn("item_ale").ShouldBe(1);
         Drawn("bunting").ShouldBe(3);
@@ -718,9 +722,19 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         screen.All<Sprite2D>().ShouldContain(sprite => sprite.FlipH && sprite.RegionEnabled);
 
         tree.Age = 50;
+        int day = game.World.Day;
+
+        foreach ((int shown, string sprite) in (ReadOnlySpan<(int, string)>)[(1, "tree_fruit_spring"), (29, "tree_fruit"), (57, "tree_fruit"), (85, "tree_fruit_winter")])
+        {
+            game.World.Day = shown;
+            session.MapRevision++;
+            Tick();
+            Drawn(sprite).ShouldBe(1);
+        }
+
+        game.World.Day = day;
         session.MapRevision++;
         Tick();
-        Drawn("tree_fruit").ShouldBe(1);
         tree.Fruit = 2;
         session.MapRevision++;
         hen.Ready = false;

@@ -24,3 +24,26 @@ internal sealed class SoilState
     /// <summary>Gets or sets a value indicating whether this planting has had its bone meal.</summary>
     public bool Fed { get; set; }
 }
+
+/// <summary>What the crop in a tilled tile looks like.</summary>
+internal static class SoilStateExtensions
+{
+    extension(SoilState soil)
+    {
+        /// <summary>Gets the name of the sprite showing the crop as it grows, or null when nothing grows there.</summary>
+        /// <param name="catalog">The catalog of crops.</param>
+        /// <returns>The sprite name, made of the crop and its stage from 0 (just sown) to 3 (ripe).</returns>
+        public string? CropSprite(ICatalog catalog)
+        {
+            if (soil.Crop is not { } crop)
+            {
+                return null;
+            }
+
+            CropInfo info = catalog.Crops[crop];
+            int needed = soil.Harvested ? info.Regrow : info.Days;
+            int stage = soil.Days >= needed ? 3 : soil.Harvested ? 2 : soil.Days == 0 ? 0 : soil.Days * 2 < needed ? 1 : 2;
+            return $"crop_{crop}_{stage}";
+        }
+    }
+}

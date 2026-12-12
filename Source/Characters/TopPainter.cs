@@ -205,5 +205,53 @@ internal sealed class TopPainter
                 l.Row(y0 + 5, left, right, main, Tone.Dark);
                 break;
         }
+
+        Details(l, s, top, main, pale);
+    }
+
+    private void Details(Layer l, Scene s, int top, int main, int pale)
+    {
+        int y0 = s.TorsoTop;
+        int rows = s.Rig.TorsoRows;
+        (int x, int w) = s.TorsoSpan(rows - 1);
+        int last = y0 + rows - 2;
+
+        if (hems[top] == 0 && top is 0 or 1 or 3 or 4 or 5 or 6 or 10)
+        {
+            l.Row(last, x + 1, x + w - 2, main, Tone.Dark);
+        }
+
+        if (top is 0 or 1 or 5 or 6)
+        {
+            l.Set(x + 2, last - 1, main, Tone.Dark);
+            l.Set(x + w - 3, last - 2, main, Tone.Dark);
+            l.Set(x + 2, y0 + 3, main, Tone.Light);
+        }
+
+        switch (top)
+        {
+            case 2:
+                l.Set(8, y0 + 3, main, Tone.Light);
+                l.Set(8, y0 + 5, main, Tone.Light);
+                break;
+            case 4:
+                l.Row(y0 + 4, 5, 6, main, Tone.Dark);
+                l.Set(5, y0 + 5, main, Tone.Dark);
+                break;
+            case 9:
+                l.Row(y0 + 5, 6, 9, main, Tone.Dark);
+                l.Set(6, y0 + 6, main, Tone.Dark);
+                l.Set(9, y0 + 6, main, Tone.Dark);
+                break;
+            case 10:
+                l.Set(5, last - 1, main, Tone.Dark);
+                l.Set(10, last - 1, main, Tone.Dark);
+                l.Set(6, y0 + 4, pale, Tone.Dark);
+                break;
+            case 8:
+                l.Set(7, y0 + 5, pale, Tone.Dark);
+                l.Set(9, y0 + 5, pale, Tone.Light);
+                break;
+        }
     }
 }

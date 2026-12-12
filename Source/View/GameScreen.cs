@@ -40,7 +40,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         hud = new Hud(services, session.Send);
         dialogue = new DialoguePanel(services, session.Send);
         menu = new GameMenu(services, session.Send) { IsHost = session.IsHost, IsShared = session.IsShared };
-        fishing = new FishingPanel();
+        fishing = new FishingPanel(services.Ui);
 
         foreach (Control control in (Control[])[weather, hud, dialogue, fishing, menu])
         {

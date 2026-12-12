@@ -88,6 +88,37 @@ internal sealed class LegPainter
                     l.Set(x, row, shoe, Tone.Dark);
                 }
             }
+
+            int top = row;
+
+            while (top > 0 && ShoeAt(l, shoe, top - 1))
+            {
+                top--;
+            }
+
+            if (a.Shoes is 0 or 1 && top < row)
+            {
+                for (int x = 0; x < 16; x++)
+                {
+                    if (l.At(x, top) == shoe)
+                    {
+                        l.Set(x, top, shoe, Tone.Light);
+                    }
+                }
+            }
+        }
+
+        if (pantLen > 4f)
+        {
+            int knee = (int)MathF.Round((hy + fy) / 2f);
+
+            for (int x = 0; x < 16; x++)
+            {
+                if (l.At(x, knee) == pants && !l.Has(x - 1, knee))
+                {
+                    l.Set(x, knee, pants, Tone.Mid);
+                }
+            }
         }
 
         return l;
@@ -142,6 +173,19 @@ internal sealed class LegPainter
         }
 
         return l;
+    }
+
+    private static bool ShoeAt(Layer l, int shoe, int y)
+    {
+        for (int x = 0; x < 16; x++)
+        {
+            if (l.At(x, y) == shoe)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static Ramp Dim(Ramp r)

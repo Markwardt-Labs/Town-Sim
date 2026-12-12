@@ -84,20 +84,27 @@ internal sealed partial class WeatherOverlay : Control
         }
 
         bool snow = weather == Weather.Snow;
-        float speed = snow ? 28 : 260;
 
         for (int drop = 0; drop < (weather == Weather.Storm ? 220 : 120); drop++)
         {
-            float x = (((drop * 97.31f) + (snow ? MathF.Sin(time + drop) * 9 : -time * 40)) % Size.X + Size.X) % Size.X;
+            int layer = drop % 3;
+            float speed = snow ? 12 + (layer * 12) : 200 + (layer * 70);
+            float x = (((drop * 97.31f) + (snow ? MathF.Sin((time * (0.6f + (layer * 0.25f))) + drop) * (6 + (layer * 3)) : -time * speed * 0.35f)) % Size.X + Size.X) % Size.X;
             float y = ((drop * 53.77f) + (time * speed)) % Size.Y;
 
             if (snow)
             {
-                DrawRect(new Rect2(x, y, drop % 3 == 0 ? 2 : 1, drop % 3 == 0 ? 2 : 1), new Color(1, 1, 1, 0.85f));
+                Color flake = new(0.97f, 0.99f, 1, 0.55f + (layer * 0.2f));
+                DrawRect(new Rect2(MathF.Floor(x), MathF.Floor(y), layer == 0 ? 1 : 2, layer == 0 ? 1 : 2), flake);
             }
             else
             {
-                DrawLine(new Vector2(x, y), new Vector2(x - 2, y + 7), new Color(0.7f, 0.8f, 1, 0.5f), 0.7f);
+                Color streak = new(0.72f, 0.84f, 1, 0.3f + (layer * 0.14f));
+
+                for (int step = 0; step < 2 + layer; step++)
+                {
+                    DrawRect(new Rect2(MathF.Floor(x) - step, MathF.Floor(y) + (step * 2), 1, 2), step == 0 ? streak with { A = streak.A * 0.5f } : streak);
+                }
             }
         }
     }

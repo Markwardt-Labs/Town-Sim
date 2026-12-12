@@ -1,6 +1,6 @@
 namespace Markwardt.TownSim;
 
-/// <summary>Draws the ground, tilled soil, crops and flat things of the map in view.</summary>
+/// <summary>Draws the ground, tilled soil, one tile crops and flat things of the map in view.</summary>
 internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
 {
     private MapState? map;
@@ -12,6 +12,9 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
     private float trapSeconds;
     private readonly SearchValues<byte> moving = SearchValues.Create([(byte)Ground.Water, (byte)Ground.Spring, (byte)Ground.Vent, (byte)Ground.Lava, (byte)Ground.Onsen]);
     private readonly (int X, int Y)[] sides = [(0, -1), (1, 0), (0, 1), (-1, 0)];
+    private readonly List<Cell> glints = [];
+    private readonly Node2D shimmer = new();
+    private float clock;
     private bool trapped;
     private bool animated;
     private int signature;
@@ -55,9 +58,22 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
     }
 
     /// <inheritdoc />
+    public override void _Ready()
+    {
+        shimmer.Draw += Glint;
+        AddChild(shimmer);
+    }
+
+    /// <inheritdoc />
     public override void _Process(double delta)
     {
         waterSeconds += (float)delta;
+        clock += (float)delta;
+
+        if (glints.Count > 0 && (int)(clock * 8) != (int)((clock - (float)delta) * 8))
+        {
+            shimmer.QueueRedraw();
+        }
 
         if (waterSeconds > 0.7f && map is not null)
         {
@@ -91,6 +107,9 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
 
         // The tracks and banks of the peak are snow and ice, not earth.
         bool frozen = map.Id == "frostpeak";
+
+        glints.Clear();
+        shimmer.QueueRedraw();
 
         for (int y = 0; y < map.Height; y++)
         {
@@ -138,8 +157,9 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
                     Ground.Floor => "wood_floor",
                     Ground.Rug => "rug",
                     Ground.Wall => "wall",
-                    Ground.Cave => (deep ? "deep_floor" : "cave_floor") + (hash < 15 ? 1 : 0),
-                    Ground.CaveWall => deep ? "deep_wall" : "cave_wall",
+                    Ground.Cave => (deep ? "deep_floor" : "cave_floor") + (hash < 20 ? 1 : hash < 50 ? 2 : hash < 75 ? 3 : 0),
+                    // A cave wall seen from the floor below it shows its face.
+                    Ground.CaveWall => map.GroundAt(new Cell(x, y + 1)) == Ground.Cave ? (deep ? "deep_face" : "cave_face") : (deep ? "deep_wall" : "cave_wall"),
                     Ground.Bridge => "bridge",
                     Ground.Alpine => season == Season.Winter ? "snow" + (hash % 2) : "alpine_grass" + (hash % 2),
                     Ground.Scree => "scree",
@@ -154,6 +174,15 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
                 if (tile.Length > 0)
                 {
                     Tile(tile, cell, ground == Ground.Grass && season != Season.Winter && map.Id is not ("dunes" or "isle") ? grass : Colors.White);
+                }
+
+                Shade(cell, ground);
+                Trim(cell, ground);
+                Decorate(cell, ground, grass);
+
+                if (ground == Ground.Water && sides.All(side => map.GroundAt(new Cell(x + side.X, y + side.Y)) == Ground.Water))
+                {
+                    glints.Add(cell);
                 }
 
                 if (!frozen && (ground == Ground.Path || (ground == Ground.Dirt && !map.IsIndoors && floor.Length == 0)))
@@ -220,12 +249,10 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
                         Tile("fertilizer", cell, Colors.White);
                     }
 
-                    if (soil.Crop is { } crop)
+                    // A crop taller than its tile is a standing sprite of the world view, sorted with the actors.
+                    if (soil.CropSprite(catalog) is { } sprite && art.Region(sprite).Size.Y <= 16)
                     {
-                        CropInfo info = catalog.Crops[crop];
-                        int needed = soil.Harvested ? info.Regrow : info.Days;
-                        int stage = soil.Days >= needed ? 3 : soil.Harvested ? 2 : soil.Days == 0 ? 0 : soil.Days * 2 < needed ? 1 : 2;
-                        Tile($"crop_{crop}_{stage}", cell, Colors.White);
+                        Tile(sprite, cell, Colors.White);
                     }
                 }
 
@@ -268,6 +295,144 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
                 Tile(map.Id.IsMine ? "ladder_up" : "barrow_stair_up", map.Id.IsMine ? new Cell(exit.From.X, exit.From.Y - 1) : exit.From, Colors.White);
             }
         }
+    }
+
+    // A tall thing seen from the front, whose top is lit and whose foot throws a shadow on the floor.
+    private bool Casts(Ground ground)
+        => ground is Ground.Wall or Ground.CaveWall or Ground.Crag or Ground.Cliff or Ground.Bluff or Ground.SandWall;
+
+    // Walls and cliffs shade the floor below them and, a little, the floor to their right, since the light comes from the top left.
+    private void Shade(Cell cell, Ground ground)
+    {
+        if (Casts(ground) || ground is Ground.Water or Ground.Spring or Ground.Onsen or Ground.Lava or Ground.Chasm or Ground.Vent or Ground.Void or Ground.Bridge)
+        {
+            return;
+        }
+
+        if (Casts(map!.GroundAt(new Cell(cell.X, cell.Y - 1))))
+        {
+            Tile("wallshade_n", cell, Colors.White);
+        }
+
+        if (Casts(map.GroundAt(new Cell(cell.X - 1, cell.Y))))
+        {
+            Tile("wallshade_w", cell, Colors.White);
+        }
+    }
+
+    // The walls of a room end in skirting above the floor and are capped by a rail along the top.
+    private void Trim(Cell cell, Ground ground)
+    {
+        if (ground != Ground.Wall || !map!.IsIndoors || map.Id.IsUnderground || map.Id is "arena" or "reef" or "seacave")
+        {
+            return;
+        }
+
+        Ground above = map.GroundAt(new Cell(cell.X, cell.Y - 1));
+        Ground below = map.GroundAt(new Cell(cell.X, cell.Y + 1));
+
+        if (below is not (Ground.Wall or Ground.Void))
+        {
+            Tile("wallbase", cell, Colors.White);
+        }
+
+        if (above != Ground.Wall)
+        {
+            Tile("wallcap", cell, Colors.White);
+        }
+    }
+
+    // Blades, weeds, wild flowers and pebbles hashed onto grass cells for the look of it, with dry stalks poking through the snow in winter. Nothing here depends on objects, so the ground need not be drawn again when one moves.
+    private void Decorate(Cell cell, Ground ground, Color grass)
+    {
+        if (ground != Ground.Grass || map!.IsIndoors || map.Id is "dunes")
+        {
+            return;
+        }
+
+        int roll = Scramble(cell.X, cell.Y);
+        int chance = roll % 100;
+        int pick = (roll / 100) % 64;
+
+        if (season == Season.Winter && map.Id is not "isle")
+        {
+            if (chance < 9)
+            {
+                Tile("decor_dry" + (pick % 3), cell, Colors.White);
+            }
+
+            return;
+        }
+
+        if (chance < 15)
+        {
+            Tile("decor_grass" + (pick % 6), cell, grass);
+        }
+        else if (chance < 18)
+        {
+            Tile("decor_weed" + (pick % 2), cell, grass);
+        }
+        else if (chance < 20)
+        {
+            Tile("decor_pebble" + (pick % 2), cell, Colors.White);
+        }
+        else if (chance < 24 && season != Season.Fall)
+        {
+            Tile("decor_flower" + (pick % 4), cell, Colors.White);
+        }
+    }
+
+    // A glint comes and goes on open water: a speck, a small cross, a speck again.
+    private void Glint()
+    {
+        if (glints.Count == 0)
+        {
+            return;
+        }
+
+        Rect2 view = (shimmer.GetGlobalTransformWithCanvas().AffineInverse() * shimmer.GetViewportRect()).Grow(16);
+
+        foreach (Cell cell in glints)
+        {
+            Vector2 middle = new((cell.X * 16) + 8, (cell.Y * 16) + 8);
+
+            if (!view.HasPoint(middle))
+            {
+                continue;
+            }
+
+            int roll = Scramble(cell.X, cell.Y);
+
+            for (int glint = 0; glint < 2; glint++)
+            {
+                float phase = ((clock * 0.6f) + (((roll >> (glint * 8)) & 255) / 255f)) % 1f;
+
+                if (phase > 0.24f)
+                {
+                    continue;
+                }
+
+                Vector2 at = new((cell.X * 16) + 3 + ((roll >> (9 + (glint * 5))) % 10), (cell.Y * 16) + 4 + ((roll >> (11 + (glint * 4))) % 8));
+                Color pale = new(0.9f, 0.97f, 1, phase < 0.16f && phase > 0.08f ? 0.95f : 0.6f);
+                shimmer.DrawRect(new Rect2(at, Vector2.One), pale);
+
+                if (phase is > 0.08f and < 0.16f)
+                {
+                    Color arm = new(0.75f, 0.92f, 1, 0.55f);
+                    shimmer.DrawRect(new Rect2(at + new Vector2(-1, 0), Vector2.One), arm);
+                    shimmer.DrawRect(new Rect2(at + new Vector2(1, 0), Vector2.One), arm);
+                    shimmer.DrawRect(new Rect2(at + new Vector2(0, -1), Vector2.One), arm);
+                    shimmer.DrawRect(new Rect2(at + new Vector2(0, 1), Vector2.One), arm);
+                }
+            }
+        }
+    }
+
+    private int Scramble(int x, int y)
+    {
+        int hash = (x * 374761393) ^ (y * 668265263);
+        hash = (hash ^ (hash >>> 13)) * 1274126177;
+        return (hash ^ (hash >>> 16)) & 0x7fffffff;
     }
 
     // The soft ground a path or bare earth meets along a tile edge: grass, alpine grass or snow, as drawn there, or nothing for anything else.
