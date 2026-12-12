@@ -44,7 +44,9 @@ internal sealed class CookingScreensTests(Node testScene) : TestClass(testScene)
         menu.Open(MenuPage.Journal);
         menu.Refresh(game.State, player, "");
 
-        List<Texture2D> pictures = [.. menu.FindChildren("*", "TextureRect", true, false).OfType<TextureRect>().Where(picture => !picture.IsQueuedForDeletion()).Select(picture => picture.Texture)];
+        // The pictures beside the perks themselves, not the emblem of every skill above them.
+        List<Texture2D> pictures = [.. menu.All<Button>().Where(button => button.Text == "Take" && !button.IsQueuedForDeletion())
+            .SelectMany(button => button.GetParent().All<TextureRect>()).Select(picture => picture.Texture)];
         pictures.ShouldContain(screens.Art.Get("item_bread"));
         pictures.ShouldNotContain(screens.Art.Get("item_sword"));
     }

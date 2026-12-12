@@ -183,6 +183,9 @@ internal sealed class WorldFacts
     /// <summary>Gets or sets the kinds of bird watched at least once.</summary>
     public HashSet<string> Birds { get; set; } = [];
 
+    /// <summary>Gets or sets the part of which day the waters were last stirred for.</summary>
+    public int ShoalSpan { get; set; }
+
     /// <summary>Gets or sets the day on which birds have been coming to feeders, counted in <see cref="BirdVisits" />.</summary>
     public int BirdDay { get; set; }
 

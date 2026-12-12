@@ -49,7 +49,9 @@ internal sealed class CrossBreeding : ICrossBreeding
             foreach (Cell second in (Cell[])[new(first.X + 1, first.Y), new(first.X, first.Y + 1)])
             {
                 if (Bloom(context, map, second) is not { } other
-                    || hybrids.FirstOrDefault(hybrid => one != other && hybrid.Parents.Contains(one) && hybrid.Parents.Contains(other)) is not { } child)
+                    || hybrids.FirstOrDefault(hybrid => one != other && hybrid.Parents.Contains(one) && hybrid.Parents.Contains(other)
+                        // Out of doors a cross comes up only in its own season, as its parents did.
+                        && (map.Id == "greenhouse" || hybrid.Seasons.Contains(context.State.World.Season))) is not { } child)
                 {
                     continue;
                 }
@@ -67,7 +69,7 @@ internal sealed class CrossBreeding : ICrossBreeding
         => [new(cell.X - 1, cell.Y), new(cell.X + 1, cell.Y), new(cell.X, cell.Y - 1), new(cell.X, cell.Y + 1)];
 
     private string? Bloom(ISimContext context, MapState map, Cell cell)
-        => map.SoilAt(cell) is { Crop: { } crop } soil && soil.Days >= (soil.Harvested ? context.Catalog.Crops[crop].Regrow : context.Catalog.Crops[crop].Days) ? crop : null;
+        => map.SoilAt(cell) is { Crop: { } crop } soil && soil.Ripe(context.Catalog.Crops[crop]) ? crop : null;
 
     private void Raise(ISimContext context, MapState map, Cell cell, CropInfo flower)
     {

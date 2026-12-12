@@ -441,9 +441,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             return;
         }
 
-        // A botanist gets twice the good of wild food, and a chef a quarter more of any meal.
-        int percent = info.Kind == ItemKind.Forage && player.Perks.Contains("botanist") ? 200 : info.Kind == ItemKind.Food && player.Perks.Contains("chef") ? 125 : 100;
-        percent += info.Kind == ItemKind.Food && context.State.World.Books.Contains("cookery") ? 10 : 0;
+        int percent = player.Relish(info, context.State.World);
         int tired = player.Energy;
         player.Energy = Math.Min(player.MaxEnergy, player.Energy + (info.Energy * percent / 100));
         player.Health = Math.Min(player.MaxHealth, player.Health + (info.Health * percent / 100));
@@ -933,7 +931,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
     private bool IsRipe(ISimContext context, SoilState soil)
     {
         CropInfo crop = context.Catalog.Crops[soil.Crop!];
-        return soil.Days >= (soil.Harvested ? crop.Regrow : crop.Days);
+        return soil.Ripe(crop);
     }
 
     private void Harvest(ISimContext context, PlayerState player, MapState map, Cell target, SoilState soil, string crop)
@@ -1454,31 +1452,31 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
     {
         if (found.Making is not null && found.Age == 0)
         {
-            context.Toast(null, "Take what it has made first.");
+            context.Toast(player.Id, "Take what it has made first.");
             return;
         }
 
         if (machines.IsBusy(context, found))
         {
-            context.Toast(null, "It is still working.");
+            context.Toast(player.Id, "It is still working.");
             return;
         }
 
         if (found is { Item: "cauldron", Making: not null })
         {
-            context.Toast(null, "It is still bubbling.");
+            context.Toast(player.Id, "It is still bubbling.");
             return;
         }
 
         if (found.Contents is not null && found.Contents.Any(slot => slot is not null))
         {
-            context.Toast(null, found.Item switch { "harvest_golem" => "Take what the golem has gathered first.", "farm_stand" => "Take your goods off the stand first.", _ => "Empty the chest first." });
+            context.Toast(player.Id, found.Item switch { "harvest_golem" => "Take what the golem has gathered first.", "farm_stand" => "Take your goods off the stand first.", _ => "Empty the chest first." });
             return;
         }
 
         if (found is { Item: "pedestal", Text: not null })
         {
-            context.Toast(null, "Take what is on show first.");
+            context.Toast(player.Id, "Take what is on show first.");
             return;
         }
 

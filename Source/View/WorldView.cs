@@ -1814,6 +1814,13 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             Waiting("given:" + slime.Id, "item_" + catalog.Slimes.First(known => known.Id == slime.Colour).Product, new Vector2(slime.X * 16, (slime.Y * 16) - 20), slime.Id, seen);
         }
 
+        if (state.Shoals.TryGetValue(shownMap, out ShoalState? shoal))
+        {
+            Sprite2D stir = Extra("shoal", "shoal_" + ((int)(clock * 8) % 8), seen);
+            stir.ZIndex = 0;
+            stir.Position = new Vector2((shoal.X * 16) + 8, (shoal.Y * 16) + 6);
+        }
+
         foreach (PlayerState player in state.Players.Values.Where(player => player.Connected && player.Map == shownMap))
         {
             if (player.Activity is PlayerActivity.Casting or PlayerActivity.Reeling)

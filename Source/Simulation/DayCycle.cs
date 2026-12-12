@@ -316,7 +316,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
         // Each husband or wife helps with a few of the thirsty plants on the farm.
         int helpers = context.State.Players.Values.Sum(player => player.Relationships.Values.Count(bond => bond.Status == RelationshipStatus.Married));
 
-        foreach (SoilState soil in farm.Soil.Values.Where(soil => soil.Crop is not null && !soil.Watered).Take(open ? helpers * 8 : 0))
+        foreach (SoilState soil in farm.Soil.Values.Where(soil => soil.Thirsts(context.Catalog, context.State.World.Season, false)).Take(open ? helpers * 8 : 0))
         {
             soil.Watered = true;
         }

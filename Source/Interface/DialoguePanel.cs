@@ -9,6 +9,7 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
     private Label tab = null!;
     private Label words = null!;
     private VBoxContainer choices = null!;
+    private GridContainer deeds = null!;
     private ScrollContainer scroll = null!;
     private VBoxContainer talked = null!;
     private LineEdit line = null!;
@@ -35,8 +36,8 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
         holder.AnchorTop = holder.AnchorBottom = 1;
         holder.OffsetLeft = -200;
         holder.OffsetRight = 200;
-        holder.OffsetTop = -160;
-        holder.OffsetBottom = -38;
+        holder.OffsetTop = -130;
+        holder.OffsetBottom = -8;
         holder.GrowVertical = GrowDirection.Begin;
 
         HBoxContainer tabs = ui.Row(0);
@@ -76,6 +77,11 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
         talked.AddChild(words);
         choices = ui.Column(1);
         talked.AddChild(choices);
+        // What can be done with them sits two abreast under what can be said, so that it is all in view at once.
+        deeds = new GridContainer { Columns = 2, SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        deeds.AddThemeConstantOverride("h_separation", 2);
+        deeds.AddThemeConstantOverride("v_separation", 1);
+        talked.AddChild(deeds);
 
         HBoxContainer input = ui.Row();
         column.AddChild(input);
@@ -90,7 +96,7 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
     public override void _Process(double delta)
     {
         // As tall as what is in it, up to what the screen has room for; wrapped text settles a frame late.
-        scroll.CustomMinimumSize = new Vector2(310, MathF.Min(talked.GetCombinedMinimumSize().Y, 140));
+        scroll.CustomMinimumSize = new Vector2(310, MathF.Min(talked.GetCombinedMinimumSize().Y, 150));
 
         if (thinking && Visible)
         {
@@ -151,7 +157,7 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
         words.Text = thinking ? "..." : talk.Line;
         offered.Clear();
 
-        foreach (Node child in choices.GetChildren())
+        foreach (Node child in choices.GetChildren().Concat(deeds.GetChildren()))
         {
             child.QueueFree();
         }
@@ -172,59 +178,59 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
 
             if (services.Errands.Open(services.Catalog, self, talk.Villager) is { } errand)
             {
-                choices.AddChild(services.Ui.Choice($"Errand: {errand.Title}", () => Errand?.Invoke(talk.Villager)));
+                Deed($"Errand: {errand.Title}", () => Errand?.Invoke(talk.Villager));
             }
 
             if (services.Neighbors.Open(services.Catalog, self, talk.Villager, state.World.Day) is { } kindness)
             {
-                choices.AddChild(services.Ui.Choice($"Ask a kindness: {kindness.Title}", () => send(new PlayerCommand { Kind = CommandKind.Kindness, Text = talk.Villager })));
+                Deed($"Ask a kindness: {kindness.Title}", () => send(new PlayerCommand { Kind = CommandKind.Kindness, Text = talk.Villager }));
             }
 
             if (state.World.LostBy == talk.Villager && state.World.LostFound)
             {
                 string thing = services.Catalog.Keepsakes.First(keepsake => keepsake.Villager == talk.Villager).Name;
-                choices.AddChild(services.Ui.Choice($"Return the {thing}", () => send(new PlayerCommand { Kind = CommandKind.ReturnKeepsake, Text = talk.Villager })));
+                Deed($"Return the {thing}", () => send(new PlayerCommand { Kind = CommandKind.ReturnKeepsake, Text = talk.Villager }));
             }
 
             if (state.Villagers.GetValueOrDefault(talk.Villager) is { } friend && (friend.Following == self.Id || (friend.Following is null && bond is { Companionable: true } && !state.Supper.Holds(talk.Villager))))
             {
-                choices.AddChild(services.Ui.Choice(friend.Following == self.Id ? "Head on home" : "Come along with me", () => send(new PlayerCommand { Kind = CommandKind.Companion, Text = talk.Villager })));
+                Deed(friend.Following == self.Id ? "Head on home" : "Come along with me", () => send(new PlayerCommand { Kind = CommandKind.Companion, Text = talk.Villager }));
             }
 
             if (services.Catalog.Villager(talk.Villager)!.Stock.Count > 0)
             {
-                choices.AddChild(services.Ui.Choice("Browse wares", () => Shop?.Invoke(talk.Villager)));
+                Deed("Browse wares", () => Shop?.Invoke(talk.Villager));
             }
 
             // The caravan master is the one to see about sending goods abroad.
             if (talk.Villager == "samira")
             {
-                choices.AddChild(services.Ui.Choice("Trade runs", () => Expedition?.Invoke(talk.Villager)));
+                Deed("Trade runs", () => Expedition?.Invoke(talk.Villager));
             }
 
             // Whoever teaches songs is a good one to play them beside.
             if (services.Catalog.Songs.Any(song => song.Teacher == talk.Villager && self.Songs.Contains(song.Id)))
             {
-                choices.AddChild(services.Ui.Choice("Play a song", () => Songs?.Invoke()));
+                Deed("Play a song", () => Songs?.Invoke());
             }
 
             // The tailor takes the dye the sewing circle is waiting for.
             if (talk.Villager == "teasel" && state.World.Commission is { } circle && services.Catalog.Dyes.FirstOrDefault(dye => dye.Id == circle.Dye) is { } wanted)
             {
-                choices.AddChild(services.Ui.Choice($"Sewing circle: {circle.Given}/{circle.Count} {wanted.Name} dye", () => send(new PlayerCommand { Kind = CommandKind.Sew })));
+                Deed($"Sewing circle: {circle.Given}/{circle.Count} {wanted.Name} dye", () => send(new PlayerCommand { Kind = CommandKind.Sew }));
             }
 
             // The astronomer is the one to ask what is coming overhead.
             if (talk.Villager == "ione")
             {
-                choices.AddChild(services.Ui.Choice("Ask about the sky", () => send(new PlayerCommand { Kind = CommandKind.Stargaze })));
+                Deed("Ask about the sky", () => send(new PlayerCommand { Kind = CommandKind.Stargaze }));
             }
         }
 
         services.Ui.Navigate(this, Pad);
 
         // With a gamepad the first answer is the one to land on, not whatever had the focus while waiting.
-        if (Pad && choices.GetChildren().OfType<Button>().FirstOrDefault(button => !button.IsQueuedForDeletion()) is { } first)
+        if (Pad && choices.GetChildren().Concat(deeds.GetChildren()).OfType<Button>().FirstOrDefault(button => !button.IsQueuedForDeletion()) is { } first)
         {
             first.GrabFocus();
         }
@@ -250,6 +256,16 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
         {
             Say(offered[number]);
         }
+    }
+
+    private void Deed(string words, Action pressed)
+    {
+        Button button = services.Ui.Choice(words, pressed);
+        button.Alignment = HorizontalAlignment.Left;
+        button.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        button.CustomMinimumSize = new Vector2(154, 0);
+        button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        deeds.AddChild(button);
     }
 
     private void Say(string text)

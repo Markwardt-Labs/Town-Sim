@@ -25,7 +25,7 @@ internal interface IFishing
 }
 
 /// <inheritdoc />
-internal sealed class Fishing(ISkills skills, IFestivals festivals, IPages pages, IBottles bottles, ILibrary library) : IFishing
+internal sealed class Fishing(ISkills skills, IFestivals festivals, IPages pages, IBottles bottles, ILibrary library, IShoals shoals) : IFishing
 {
     /// <inheritdoc />
     public bool Cast(ISimContext context, PlayerState player, Cell water)
@@ -88,6 +88,13 @@ internal sealed class Fishing(ISkills skills, IFestivals festivals, IPages pages
             player.ActivitySeconds *= 0.8f;
         }
 
+        // Where the water bubbles the fish are waiting.
+        if (shoals.Stirring(context, map.Id, water))
+        {
+            player.ActivitySeconds *= 0.35f;
+            context.Toast(player.Id, "The water is alive here.");
+        }
+
         context.Sound("splash", map.Id, water.X, water.Y);
         return true;
     }
@@ -125,7 +132,7 @@ internal sealed class Fishing(ISkills skills, IFestivals festivals, IPages pages
         int turtle = context.State.Pets.Any(pet => pet.Kind == "turtle" && pet.Follows == player.Id && pet.Affection >= 60) ? 10 : 0;
         int difficulty = Math.Max(5, fish.Difficulty - turtle - (tier * 12) - (context.State.Villagers["finn"].Arrived ? 8 : 0) - (player.Level(SkillKind.Fishing) * 3) - calm - tides - steadied - bright - guided);
         // Now and then the line snags something that sank long ago, to be won while reeling.
-        int odds = (player.Tackle == "treasure_hook" ? 30 : 10) * (player.Perks.Contains("salvager") ? 2 : 1);
+        int odds = (player.Tackle == "treasure_hook" ? 30 : 10) * (player.Perks.Contains("salvager") ? 2 : 1) * (shoals.Stirring(context, player.Map, player.Bobber) ? 2 : 1);
         player.Snagged = fish.Id != "old_boot" && context.Random.Next(100) < odds;
         context.Sound("bite", player.Map, player.X, player.Y);
         context.Events.Add(new SimEvent { Kind = SimEventKind.FishBite, Player = player.Id, Text = fish.Id, Value = difficulty, Chest = player.Snagged });
@@ -156,6 +163,7 @@ internal sealed class Fishing(ISkills skills, IFestivals festivals, IPages pages
         // The water gives up more than boots; a junk bite can be any of the rubbish down there.
         string caught = fish == "old_boot" ? context.Catalog.Junk[context.Random.Next(context.Catalog.Junk.Count)] : fish;
         context.Give(player, caught, pair ? 2 : 1);
+        shoals.Take(context, player.Map, player.Bobber);
         player.Do(PlayerAct.Catching, 0.9f);
         context.Toast(player.Id, $"You caught: {context.Catalog.Items[caught].Name}!");
         context.Sound("catch", player.Map, player.X, player.Y);

@@ -113,19 +113,6 @@ internal sealed partial class MapView(GameState state, PlayerState self, ScreenS
             DrawCircle(At(lighthouse.X + (lighthouse.Width / 2f), lighthouse.Y + 0.6f), 3.5f, new Color(1, 0.9f, 0.4f));
         }
 
-        // One name for each way out, however wide it is.
-        foreach (IGrouping<string, Warp> way in map.Warps.GroupBy(warp => warp.Map))
-        {
-            Cell from = way.First().From;
-            string name = map.Id == "reef" ? "Surface" : way.Key.IsMine ? "Mine" : way.Key.IsBarrow ? "Barrow" : way.Key == "settlement" ? state.World.Name : way.Key == "isle" ? "Gull Isle" : way.Key == "headland" ? "Gannet Head" : way.Key == "seacave" ? "Sea cave" : way.Key == "hollow" ? "Steaming Hollow" : char.ToUpperInvariant(way.Key[0]) + way.Key[1..];
-            Vector2 spot = At(from.X + 0.5f, from.Y + 0.5f);
-            DrawCircle(spot, 2.5f, new Color(1, 0.9f, 0.4f));
-            Font font = ThemeDB.FallbackFont;
-            float width = font.GetStringSize(name, HorizontalAlignment.Left, -1, 7).X;
-            Vector2 label = Place(spot, width, font.GetAscent(7), font.GetDescent(7));
-            DrawStringOutline(font, label, name, HorizontalAlignment.Left, -1, 7, 3, Colors.Black);
-            DrawString(font, label, name, HorizontalAlignment.Left, -1, 7);
-        }
 
         if (map.Id == "settlement")
         {
@@ -160,6 +147,26 @@ internal sealed partial class MapView(GameState state, PlayerState self, ScreenS
             DrawRect(frame.Grow(1), new Color(0.16f, 0.08f, 0.06f));
             DrawRect(frame, ring);
             DrawTextureRect(face, frame, false);
+        }
+
+        Ways(map);
+    }
+
+    // One name for each way out, however wide it is, lettered last so that no face covers it.
+    private void Ways(MapState map)
+    {
+        Font font = ThemeDB.FallbackFont;
+
+        foreach (IGrouping<string, Warp> way in map.Warps.GroupBy(warp => warp.Map))
+        {
+            Cell from = way.First().From;
+            string name = map.Id == "reef" ? "Surface" : way.Key.IsMine ? "Mine" : way.Key.IsBarrow ? "Barrow" : way.Key == "settlement" ? state.World.Name : way.Key == "isle" ? "Gull Isle" : way.Key == "headland" ? "Gannet Head" : way.Key == "seacave" ? "Sea cave" : way.Key == "hollow" ? "Steaming Hollow" : char.ToUpperInvariant(way.Key[0]) + way.Key[1..];
+            Vector2 spot = Point(map, from.X + 0.5f, from.Y + 0.5f);
+            DrawCircle(spot, 2.5f, new Color(1, 0.9f, 0.4f));
+            float width = font.GetStringSize(name, HorizontalAlignment.Left, -1, 7).X;
+            Vector2 label = Place(spot, width, font.GetAscent(7), font.GetDescent(7));
+            DrawStringOutline(font, label, name, HorizontalAlignment.Left, -1, 7, 3, Colors.Black);
+            DrawString(font, label, name, HorizontalAlignment.Left, -1, 7);
         }
     }
 

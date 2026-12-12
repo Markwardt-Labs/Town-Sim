@@ -1,0 +1,188 @@
+namespace Markwardt.TownSim;
+
+/// <summary>Smoke tests of talk, the craft card, the mail box, the build list, the skills, the hotbar and the bubbling water.</summary>
+internal sealed class LooseEndScreensTests(Node testScene) : TestClass(testScene)
+{
+    private readonly List<PlayerCommand> sent = [];
+    private ScreenServices screens = null!;
+    private TestGame game = null!;
+    private PlayerState player = null!;
+    private GameMenu menu = null!;
+
+    /// <summary>Loads the art.</summary>
+    /// <returns>A task for the loading.</returns>
+    [SetupAll]
+    public async Task Load()
+        => screens = await TestScreens.Load();
+
+    /// <summary>Makes a town and its menu.</summary>
+    /// <returns>A task for the first frames.</returns>
+    [Setup]
+    public async Task Setup()
+    {
+        sent.Clear();
+        game = new TestGame();
+        player = game.Player;
+        menu = new GameMenu(screens, sent.Add) { IsHost = true };
+        TestScene.AddChild(menu);
+        await TestScene.Frames();
+    }
+
+    /// <summary>Removes the menu.</summary>
+    /// <returns>A task for its removal.</returns>
+    [Cleanup]
+    public async Task Cleanup()
+    {
+        menu.QueueFree();
+        await TestScene.Frames();
+    }
+
+    /// <summary>The card over the craft grid says what is picked, what is carried of what goes into it and what must be stood by.</summary>
+    [Test]
+    public void ThePickedRecipeIsLaidOut()
+    {
+        RecipeInfo chest = screens.Catalog.Recipes.Single(recipe => recipe.Output == "chest");
+        RecipeInfo cooked = screens.Catalog.Recipes.First(recipe => recipe.Teacher is null && screens.Catalog.Items[recipe.Output].Kind == ItemKind.Food);
+        player.Inventory.Add(screens.Catalog.Items["wood"], 7);
+        menu.Open(MenuPage.Craft);
+        Refresh();
+
+        List<SlotButton> grid = [.. menu.All<SlotButton>()];
+        grid.Count.ShouldBeGreaterThan(5);
+        grid[0].Name.ToString().ShouldBe(cooked.Output, "the kitchen comes first");
+
+        grid.Single(slot => slot.Name == chest.Output).EmitSignal(BaseButton.SignalName.Pressed);
+        Refresh();
+        menu.Words().ShouldContain("Wood 7/30");
+        menu.Buttons("Make").ShouldHaveSingleItem().Disabled.ShouldBeTrue();
+
+        menu.All<SlotButton>().Single(slot => slot.Name == cooked.Output).EmitSignal(BaseButton.SignalName.Pressed);
+        Refresh();
+        menu.Words().ShouldContain("Needs a campfire or fireplace nearby.");
+    }
+
+    /// <summary>A letter that drops in while the box is open is read there and then.</summary>
+    [Test]
+    public void ALetterArrivingWhileTheBoxIsOpenIsRead()
+    {
+        game.World.Letters.Add(new Letter { Id = 3, From = "Marigold", Text = "First.", Day = 1 });
+        menu.Open(MenuPage.Mail);
+        Refresh();
+        Refresh();
+        sent.Count.ShouldBe(1);
+
+        game.World.Letters.Add(new Letter { Id = 4, From = "Marigold", Text = "Second.", Gift = "bread", Day = 1 });
+        Refresh();
+        Refresh();
+
+        sent.Count.ShouldBe(2);
+        sent.ShouldAllBe(command => command.Kind == CommandKind.ReadMail);
+    }
+
+    /// <summary>A building that waits on another says which.</summary>
+    [Test]
+    public void ABuildingSaysWhatMustComeFirst()
+    {
+        ProjectInfo later = screens.Catalog.Projects.First(project => project.Requires is not null);
+        ProjectInfo earlier = screens.Catalog.Projects.Single(project => project.Id == later.Requires);
+        game.Arrive("rowan");
+        menu.Open(MenuPage.Build);
+        Refresh();
+
+        menu.Words().ShouldContain($"(needs the {earlier.Name.ToLowerInvariant()} first)");
+    }
+
+    /// <summary>Each skill is shown as a row of rungs.</summary>
+    [Test]
+    public void SkillsAreShownAsRungs()
+    {
+        player.Practice[SkillKind.Fishing] = 100;
+        menu.Open(MenuPage.Journal);
+        Refresh();
+
+        player.Level(SkillKind.Fishing).ShouldBe(1);
+        player.Toward(SkillKind.Fishing).ShouldBe(0.5f);
+        player.Practice[SkillKind.Fishing] = 9999;
+        player.Toward(SkillKind.Fishing).ShouldBe(1f);
+        menu.All<GridContainer>().ShouldContain(grid => grid.Columns == 4);
+    }
+
+    /// <summary>The hotbar is put away under a menu, and whoever is asleep counts as ready.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task TheHudGivesWayAndCountsSleepers()
+    {
+        Hud hud = new(screens, _ => { });
+        TestScene.AddChild(hud);
+        await TestScene.Frames();
+        player.Activity = PlayerActivity.Sleeping;
+        hud.Refresh(game.State, player, "");
+        hud.Words().ShouldContain("Ready to move on: 1/1");
+
+        hud.Covered = true;
+        hud._Process(0.05);
+        hud.GetChildren().OfType<PanelContainer>().ShouldContain(panel => !panel.Visible);
+        hud.QueueFree();
+        await TestScene.Frames();
+    }
+
+    /// <summary>Bubbling water is drawn on the map it is in, and goes when it settles.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task BubblingWaterIsDrawn()
+    {
+        FakeSession session = new() { State = game.State, PlayerId = player.Id, IsHost = true };
+        GameScreen screen = new(screens, session, false);
+        TestScene.AddChild(screen);
+        screen.SetProcess(false);
+        await TestScene.Frames();
+        game.State.Shoals.Clear();
+        screen._Process(0.05);
+        await TestScene.Frames();
+        int before = screen.All<Sprite2D>().Count();
+
+        game.State.Shoals[player.Map] = new ShoalState { X = (int)player.X, Y = (int)player.Y, Left = 3 };
+        screen._Process(0.05);
+        await TestScene.Frames();
+        screen.All<Sprite2D>().Count().ShouldBe(before + 1);
+
+        game.State.Shoals.Clear();
+        screen._Process(0.05);
+        await TestScene.Frames();
+        screen.All<Sprite2D>().Count().ShouldBe(before);
+        screen.QueueFree();
+        await TestScene.Frames();
+    }
+
+    /// <summary>A talk puts the hotbar away and lays what can be done with a villager two abreast.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task ATalkShowsEverythingThereIsToDo()
+    {
+        game.Arrive("marigold");
+        FakeSession session = new() { State = game.State, PlayerId = player.Id, IsHost = true };
+        GameScreen screen = new(screens, session, false);
+        TestScene.AddChild(screen);
+        screen.SetProcess(false);
+        await TestScene.Frames();
+        player.Conversation = new Conversation { Villager = "marigold", Line = "Seeds today?", Choices = ["Yes", "No"], Ticket = 2 };
+        screen._Process(0.05);
+        await TestScene.Frames(5);
+
+        screen.All<Hud>().Single().Covered.ShouldBeTrue();
+        DialoguePanel talk = screen.All<DialoguePanel>().Single();
+        GridContainer deeds = talk.All<GridContainer>().Single(grid => grid.Columns == 2);
+        deeds.All<Button>().Select(button => button.Text).ShouldContain("Browse wares");
+        ScrollContainer scroll = talk.All<ScrollContainer>().Single();
+        scroll.GetVScrollBar().Visible.ShouldBeFalse();
+
+        player.Conversation = null;
+        screen._Process(0.05);
+        screen.All<Hud>().Single().Covered.ShouldBeFalse();
+        screen.QueueFree();
+        await TestScene.Frames();
+    }
+
+    private void Refresh()
+        => menu.Refresh(game.State, player, "A test status.");
+}

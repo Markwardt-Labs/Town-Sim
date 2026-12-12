@@ -59,6 +59,9 @@ internal sealed class GameState
     /// <summary>Gets or sets the birds at feeders.</summary>
     public List<BirdState> Birds { get; set; } = [];
 
+    /// <summary>Gets or sets the patch of stirring water on each map that has one.</summary>
+    public Dictionary<string, ShoalState> Shoals { get; set; } = [];
+
     /// <summary>Gets or sets how much of each place's daily share of insects has been netted today, a share to every 50g of an insect's worth; the mine counts as one place.</summary>
     public Dictionary<string, int> Netted { get; set; } = [];
 

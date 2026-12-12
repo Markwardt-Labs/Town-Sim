@@ -147,7 +147,7 @@ internal sealed class Family : IFamily
     {
         List<(MapState Map, int Index)> dry = [.. context.State.Maps.Values
             .Where(map => map.Id is "settlement" or "greenhouse")
-            .SelectMany(map => map.Soil.Where(pair => pair.Value is { Crop: not null, Watered: false }).OrderBy(pair => pair.Key).Select(pair => (map, pair.Key)))
+            .SelectMany(map => map.Soil.Where(pair => pair.Value.Thirsts(context.Catalog, context.State.World.Season, map.Id == "greenhouse")).OrderBy(pair => pair.Key).Select(pair => (map, pair.Key)))
             .Take(chore.Count)];
 
         foreach ((MapState map, int index) in dry)
@@ -168,7 +168,7 @@ internal sealed class Family : IFamily
         List<Cell> floor = [.. from y in Enumerable.Range(0, home.Height)
             from x in Enumerable.Range(0, home.Width)
             let cell = new Cell(x, y)
-            where Open(home, cell) && (staying ?? []).All(child => Apart(cell, new Cell((int)child.X, (int)child.Y)) > 1)
+            where Open(home, cell) && !Crowding(context, home, cell) && (staying ?? []).All(child => Apart(cell, new Cell((int)child.X, (int)child.Y)) > 1)
             select cell];
 
         foreach (ChildState child in children)
@@ -184,6 +184,10 @@ internal sealed class Family : IFamily
     private bool Open(MapState home, Cell cell)
         => home.GroundAt(cell) is Ground.Floor or Ground.Rug && home.ObjectAt(cell) is null && home.BuildingAt(cell) is null
             && Apart(cell, home.Places["spawn"]) > 2 && Apart(cell, home.Places["middle"]) > 1;
+
+    // A grown-up is reached from the tile above and below as well, so a child there could not be picked out.
+    private bool Crowding(ISimContext context, MapState home, Cell cell)
+        => context.State.Villagers.Values.Any(villager => villager.Arrived && villager.Map == home.Id && (int)villager.X == cell.X && Math.Abs((int)villager.Y - cell.Y) <= 1);
 
     private int Apart(Cell first, Cell second)
         => Math.Max(Math.Abs(first.X - second.X), Math.Abs(first.Y - second.Y));

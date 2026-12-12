@@ -76,7 +76,7 @@ internal sealed class WaystoneScreensTests(Node testScene) : TestClass(testScene
     {
         menu.Open(MenuPage.Craft);
         Refresh();
-        menu.Buttons("x5").ShouldBeEmpty();
+        menu.Buttons("x5").ShouldHaveSingleItem().Disabled.ShouldBeTrue();
 
         RecipeInfo recipe = screens.Catalog.Recipes.First(known => known.Teacher is null);
 
@@ -86,6 +86,7 @@ internal sealed class WaystoneScreensTests(Node testScene) : TestClass(testScene
         }
 
         Refresh();
+        menu.Buttons("x5").ShouldHaveSingleItem().Disabled.ShouldBeFalse();
         menu.Press("x5");
         sent.ShouldHaveSingleItem().Number.ShouldBe(5);
     }

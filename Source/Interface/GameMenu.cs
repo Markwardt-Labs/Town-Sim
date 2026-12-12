@@ -8,12 +8,16 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     private HBoxContainer tabs = null!;
     private readonly Dictionary<MenuPage, Button> tabButtons = [];
     private ScrollContainer scroll = null!;
+    private VBoxContainer pinned = null!;
     private string villager = "";
     private Cell chest;
     private readonly List<string> pot = [];
     private string? draft;
     private int picked = -1;
+    private string made = "";
     private string shown = "";
+    private bool fresh;
+    private int newest = -1;
 
     /// <summary>Gets a value indicating whether the game runs and is saved on this machine.</summary>
     public bool IsHost { get; init; }
@@ -71,6 +75,9 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             tabs.AddChild(tab);
         }
 
+        // What has to stay in view however far the page is scrolled.
+        pinned = ui.Column(3);
+        column.AddChild(pinned);
         scroll = new ScrollContainer { SizeFlagsVertical = SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, FollowFocus = true };
         column.AddChild(scroll);
     }
@@ -99,7 +106,11 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         draft = null;
         pot.Clear();
         picked = -1;
+        made = "";
         shown = "";
+        // A new page starts from its own first button, not from wherever the last one's focus happened to be.
+        fresh = true;
+        newest = -1;
         Visible = true;
         scroll.ScrollVertical = 0;
 
@@ -154,11 +165,18 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         shown = now;
         steered = Pad;
         int position = scroll.ScrollVertical;
-        int focus = services.Ui.Focused(panel);
+        int focus = fresh ? 0 : services.Ui.Focused(panel);
+        fresh = false;
 
         foreach (Node child in scroll.GetChildren())
         {
             scroll.RemoveChild(child);
+            child.QueueFree();
+        }
+
+        foreach (Node child in pinned.GetChildren())
+        {
+            pinned.RemoveChild(child);
             child.QueueFree();
         }
 
@@ -173,7 +191,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         }
 
         bool wide = Page == MenuPage.Wardrobe;
-        (panel.OffsetLeft, panel.OffsetRight, panel.OffsetTop, panel.OffsetBottom) = wide ? (-232, 232, -130, 130) : (-160, 160, -126, 118);
+        (panel.OffsetLeft, panel.OffsetRight, panel.OffsetTop, panel.OffsetBottom) = wide ? (-232, 232, -130, 130) : Page == MenuPage.Craft ? (-160, 160, -132, 132) : (-160, 160, -126, 118);
         heading.Text = Page switch
         {
             MenuPage.Shop => villager == "merchant" ? "Travelling merchant" : villager == "caravan" ? "Caravan stall" : services.Catalog.Villager(villager)!.Name + "'s wares",
@@ -286,7 +304,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         }
 
         WorldFacts world = state.World;
-        StringBuilder now = new($"{Page}|{villager}|{picked}|{world.Money}|{world.Day}|{world.Tier}|{world.HomeTier}|{world.Projects.Count}|{world.Cleared.Count}|");
+        StringBuilder now = new($"{Page}|{villager}|{picked}|{made}|{world.Money}|{world.Day}|{world.Tier}|{world.HomeTier}|{world.Projects.Count}|{world.Cleared.Count}|");
         now.AppendJoin(',', self.Inventory.Select(slot => slot is null ? "" : slot.Item + slot.Count));
         now.Append('|').AppendJoin(',', state.Villagers.Values.Select(other => $"{other.Arrived}{other.Mood}{self.Relationships.GetValueOrDefault(other.Id)?.Points}"));
         now.Append('|').AppendJoin(',', world.Requests.Select(request => $"{request.Id}:{request.Progress}"));
@@ -294,7 +312,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         now.AppendJoin(',', state.Animals.Select(animal => $"{animal.Id}:{animal.Affection}{animal.Fed}")).Append('|');
         now.AppendJoin(',', state.Pets.Select(pet => $"{pet.Id}:{pet.Affection}")).Append('|');
         now.AppendJoin(',', world.Wares.Select(ware => ware.Item)).Append('|');
-        now.AppendJoin(',', self.Practice.Values.Select((_, index) => self.Level(self.Practice.Keys.ElementAt(index))));
+        now.AppendJoin(',', self.Practice.Select(practiced => $"{practiced.Key}{practiced.Value}"));
         now.Append('|').Append(self.Petals.Count).Append('|').AppendJoin(',', self.Perks).Append('|').Append(world.Insects.Count).Append('|').Append(world.Birds.Count).Append('|').Append(world.Boons.Count);
         now.Append('|').Append(self.Hat).Append('|').Append(self.Errands.Count).Append('|').Append(state.World.Books.Count);
         now.Append('|').Append(self.Outfit).Append(world.Dyes.Count).Append(world.Commission?.Given).Append('|').Append(self.Tackle).Append('|').Append(self.Appearance.Code).Append('|').Append(world.FloorStyle).Append(world.WallStyle).Append('|').Append(self.Map == "home").Append('|').Append(world.Children.Count).Append('|').Append(world.Pages);
@@ -621,13 +639,15 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             {
                 HBoxContainer worth = services.Ui.Row(3);
                 worth.AddChild(services.Ui.Text("sells for", 7));
-                worth.AddChild(services.Ui.Price(info.Price));
+                // The same sum the shop, the bin and the supper pay, with whatever raises it.
+                worth.AddChild(services.Ui.Price(services.Economy.ValueOf(new SimContext(state, services.Catalog, Random.Shared), self, info.Id)));
                 text.AddChild(worth);
             }
 
             if (info.Energy + info.Health > 0)
             {
-                Note(text, $"+{info.Energy} energy, +{info.Health} health", 7, services.Ui.Good, 240);
+                int percent = self.Relish(info, state.World);
+                Note(text, $"+{info.Energy * percent / 100} energy, +{info.Health * percent / 100} health", 7, services.Ui.Good, 240);
             }
 
             if (info.Kind == ItemKind.Ring)
@@ -689,22 +709,98 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
     private void Craft(VBoxContainer page, GameState state, PlayerState self)
     {
+        List<RecipeInfo> known = [.. services.Catalog.Recipes
+            .Where(recipe => (recipe.Teacher is null || state.Villagers[recipe.Teacher].Arrived) && recipe.Renown <= state.World.Total("supper_renown"))
+            .OrderBy(Shelf)];
+        RecipeInfo chosen = known.FirstOrDefault(recipe => recipe.Output == made) ?? known.FirstOrDefault(recipe => self.Inventory.Covers(recipe.Ingredients)) ?? known[0];
+        Workings(self, chosen);
         Note(page, "Bars need a furnace nearby, food a campfire or fireplace, finer work a workbench. Neighbors teach more.");
 
-        foreach (RecipeInfo recipe in services.Catalog.Recipes.Where(recipe => (recipe.Teacher is null || state.Villagers[recipe.Teacher].Arrived) && recipe.Renown <= state.World.Total("supper_renown")))
+        foreach (IGrouping<int, RecipeInfo> shelf in known.GroupBy(Shelf))
         {
-            string name = services.Catalog.Items[recipe.Output].Name + (recipe.Count > 1 ? " x" + recipe.Count : "");
-            HBoxContainer row = Entry(page, "item_" + recipe.Output, $"{name}: {Costs(recipe.Ingredients)}{(recipe.NeedsWorkbench ? " (workbench)" : "")}");
-            Button make = services.Ui.Button("Make", () => send(new PlayerCommand { Kind = CommandKind.Craft, Text = recipe.Output }));
-            make.Disabled = !self.Inventory.Covers(recipe.Ingredients);
-            row.AddChild(make);
+            Note(page, shelf.Key switch { 0 => "Kitchen", 1 => "Machines", 2 => "Things to set down", _ => "Gear and supplies" }, 8, services.Ui.Heading);
+            GridContainer grid = new() { Columns = 13 };
+            grid.AddThemeConstantOverride("h_separation", 1);
+            grid.AddThemeConstantOverride("v_separation", 1);
+            page.AddChild(grid);
 
-            // A handful at once, once there is enough for more than one.
-            if (self.Inventory.Covers(recipe.Ingredients.ToDictionary(cost => cost.Key, cost => cost.Value * 2)))
+            foreach (RecipeInfo recipe in shelf)
             {
-                row.AddChild(services.Ui.Button("x5", () => send(new PlayerCommand { Kind = CommandKind.Craft, Text = recipe.Output, Number = 5 })));
+                SlotButton slot = new() { Name = recipe.Output };
+                slot.Show(new ItemStack { Item = recipe.Output, Count = recipe.Count }, services.Catalog, services.Art, recipe == chosen);
+                // What cannot be made yet is drawn faint, so that what can stands out.
+                slot.SelfModulate = self.Inventory.Covers(recipe.Ingredients) ? Colors.White : new Color(1, 1, 1, 0.6f);
+
+                foreach (CanvasItem part in slot.GetChildren().OfType<TextureRect>())
+                {
+                    part.Modulate = self.Inventory.Covers(recipe.Ingredients) ? Colors.White : new Color(0.55f, 0.45f, 0.4f, 0.55f);
+                }
+
+                slot.Pressed += () => made = recipe.Output;
+                grid.AddChild(slot);
             }
         }
+    }
+
+    // Which part of the craft page a recipe is found on.
+    private int Shelf(RecipeInfo recipe)
+    {
+        ItemKind kind = services.Catalog.Items[recipe.Output].Kind;
+        return kind == ItemKind.Food ? 0 : services.Catalog.Machines.Any(machine => machine.Machine == recipe.Output) ? 1 : kind == ItemKind.Placeable ? 2 : 3;
+    }
+
+    // The card over the grid: what is picked, what goes into it against what is carried, and the making of it.
+    private void Workings(PlayerState self, RecipeInfo recipe)
+    {
+        ItemInfo item = services.Catalog.Items[recipe.Output];
+        PanelContainer strip = services.Ui.Strip();
+        pinned.AddChild(strip);
+        HBoxContainer row = services.Ui.Row(5);
+        strip.AddChild(row);
+        TextureRect picture = services.Ui.Picture(services.Art.Get("item_" + recipe.Output), new Vector2(24, 24));
+        picture.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        row.AddChild(picture);
+        VBoxContainer words = services.Ui.Column(1);
+        words.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        words.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        row.AddChild(words);
+        words.AddChild(services.Ui.Text(recipe.Count > 1 ? $"{item.Name} x{recipe.Count}" : item.Name, 8, services.Ui.Heading));
+        HFlowContainer needs = new() { CustomMinimumSize = new Vector2(190, 0) };
+        needs.AddThemeConstantOverride("h_separation", 8);
+        needs.AddThemeConstantOverride("v_separation", 0);
+        words.AddChild(needs);
+
+        foreach ((string ingredient, int count) in recipe.Ingredients)
+        {
+            int carried = self.Inventory.CountOf(ingredient);
+            needs.AddChild(services.Ui.Text($"{services.Catalog.Items[ingredient].Name} {carried}/{count}", 7, carried >= count ? services.Ui.Good : services.Ui.Bad));
+        }
+
+        string? beside = recipe.Output.EndsWith("_bar", StringComparison.Ordinal) ? "a furnace" : recipe.NeedsWorkbench ? "a workbench" : item.Kind == ItemKind.Food ? "a campfire or fireplace" : null;
+
+        if (beside is not null)
+        {
+            words.AddChild(services.Ui.Text($"Needs {beside} nearby.", 6));
+        }
+
+        // Both are always there, so that a gamepad's place in the grid below does not shift as the pack changes.
+        Button make = services.Ui.Button("Make", () => Make(recipe, 1));
+        make.Disabled = !self.Inventory.Covers(recipe.Ingredients);
+        Button handful = services.Ui.Button("x5", () => Make(recipe, 5));
+        handful.Disabled = !self.Inventory.Covers(recipe.Ingredients.ToDictionary(cost => cost.Key, cost => cost.Value * 2));
+
+        foreach (Button button in (Button[])[make, handful])
+        {
+            button.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+            row.AddChild(button);
+        }
+    }
+
+    // Making a thing keeps it picked, so that running short of it does not leave another under the button.
+    private void Make(RecipeInfo recipe, int times)
+    {
+        made = recipe.Output;
+        send(new PlayerCommand { Kind = CommandKind.Craft, Text = recipe.Output, Number = times });
     }
 
     private void Journal(VBoxContainer page, GameState state, PlayerState self)
@@ -1006,7 +1102,19 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     private void Skills(VBoxContainer page, PlayerState self)
     {
         Note(page, "Skills", 8, services.Ui.Heading);
-        Note(page, string.Join("   ", Enum.GetValues<SkillKind>().Select(skill => $"{skill} {self.Level(skill)}")));
+        GridContainer ladder = new() { Columns = 4 };
+        ladder.AddThemeConstantOverride("h_separation", 6);
+        ladder.AddThemeConstantOverride("v_separation", 2);
+        page.AddChild(ladder);
+
+        foreach (SkillKind skill in Enum.GetValues<SkillKind>())
+        {
+            ladder.AddChild(services.Ui.Picture(services.Art.Get("item_" + Emblem(skill)), new Vector2(12, 12)));
+            ladder.AddChild(services.Ui.Text(skill.ToString(), 7));
+            ladder.AddChild(Rungs(self.Level(skill), self.Toward(skill)));
+            ladder.AddChild(services.Ui.Text($"{self.Level(skill)}", 7, services.Ui.Heading));
+        }
+
         Note(page, "At level 5, and again at 10, a skill offers one of two perks, for good.");
 
         foreach (SkillKind skill in Enum.GetValues<SkillKind>())
@@ -1026,6 +1134,34 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
                 }
             }
         }
+    }
+
+    // Ten rungs, set apart at five where the first perk is chosen; the next one fills as practice mounts.
+    private HBoxContainer Rungs(int level, float toward)
+    {
+        HBoxContainer rungs = services.Ui.Row(1);
+        rungs.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+
+        for (int rung = 0; rung < 10; rung++)
+        {
+            ColorRect frame = new() { Color = new Color(0.42f, 0.2f, 0.08f), CustomMinimumSize = new Vector2(8, 8) };
+            float filled = rung < level ? 1 : rung == level ? toward : 0;
+            frame.AddChild(new ColorRect { Color = new Color(0.86f, 0.68f, 0.45f), Position = new Vector2(1, 1), Size = new Vector2(6, 6) });
+
+            if (filled > 0)
+            {
+                frame.AddChild(new ColorRect { Color = rung < level ? new Color(0.98f, 0.74f, 0.18f) : new Color(0.55f, 0.75f, 0.3f), Position = new Vector2(1, 1), Size = new Vector2(MathF.Max(1, MathF.Floor(6 * filled)), 6) });
+            }
+
+            rungs.AddChild(frame);
+
+            if (rung == 4)
+            {
+                rungs.AddChild(new Control { CustomMinimumSize = new Vector2(3, 0) });
+            }
+        }
+
+        return rungs;
     }
 
     private string Emblem(SkillKind skill)
@@ -1450,7 +1586,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             bool waiting = project.Needs is not null && !state.Villagers[project.Needs].Arrived;
             // Each is shown as it will stand in the settlement.
             string picture = project.Id.StartsWith("home_", StringComparison.Ordinal) ? "house_player_" + project.Id["home_".Length..] : project.Id == "market" ? "market_stall" : project.Id;
-            HBoxContainer row = Entry(page, services.Art.Get(picture), $"{project.Name}: {project.Description}\n{(built ? "Built." : Costs(project.Materials, project.Gold))}{(!built && waiting ? $" (needs a {services.Catalog.Villager(project.Needs!)!.Role.ToLowerInvariant()})" : "")}", 36);
+            HBoxContainer row = Entry(page, services.Art.Get(picture), $"{project.Name}: {project.Description}\n{(built ? "Built." : Costs(project.Materials, project.Gold))}{(!built && waiting ? $" (needs a {services.Catalog.Villager(project.Needs!)!.Role.ToLowerInvariant()})" : "")}{(!built && project.Requires is { } first && !state.World.Projects.Contains(first) ? $" (needs the {services.Catalog.Projects.First(known => known.Id == first).Name.ToLowerInvariant()} first)" : "")}", 36);
 
             if (!built)
             {
@@ -1792,6 +1928,16 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
     private void Mail(VBoxContainer page, GameState state, PlayerState self)
     {
+        // A letter that drops in while the box is open is read there and then, so that its gift is handed over.
+        int latest = state.World.Letters.Where(letter => letter.To is null || letter.To == self.Id).Select(letter => letter.Id).DefaultIfEmpty(0).Max();
+
+        if (newest >= 0 && latest > newest)
+        {
+            send(new PlayerCommand { Kind = CommandKind.ReadMail });
+        }
+
+        newest = latest;
+
         foreach (Letter letter in Enumerable.Reverse(state.World.Letters).Where(letter => letter.To is null || letter.To == self.Id))
         {
             PanelContainer paper = services.Ui.Strip();

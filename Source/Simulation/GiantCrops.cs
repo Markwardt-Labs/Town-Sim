@@ -54,7 +54,7 @@ internal sealed class GiantCrops(ISkills skills) : IGiantCrops
             }
 
             context.Touch(map);
-            context.Announce($"A giant {context.Catalog.Items[crop].Name.ToLowerInvariant()} has grown on the farm! Fell it with an axe.");
+            context.Announce($"A giant {context.Catalog.Items[crop].Name.ToLowerInvariant()} has grown {(map.Id == "greenhouse" ? "in the greenhouse" : "on the farm")}! Fell it with an axe.");
         }
     }
 

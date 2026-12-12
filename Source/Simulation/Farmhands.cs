@@ -47,7 +47,7 @@ internal sealed class Farmhands : IFarmhands
 
         CropInfo info = context.Catalog.Crops[crop];
 
-        if (soil.Days < (soil.Harvested ? info.Regrow : info.Days) || !contents.Add(context.Catalog.Items[crop]))
+        if (!soil.Ripe(info) || !contents.Add(context.Catalog.Items[crop]))
         {
             return;
         }

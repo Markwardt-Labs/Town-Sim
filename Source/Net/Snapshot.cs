@@ -39,6 +39,9 @@ internal sealed record Snapshot
     /// <summary>Gets the birds at feeders.</summary>
     public required List<BirdState> Birds { get; init; }
 
+    /// <summary>Gets the patches of stirring water.</summary>
+    public required Dictionary<string, ShoalState> Shoals { get; init; }
+
     /// <summary>Gets the arrows in flight.</summary>
     public required List<ArrowState> Arrows { get; init; }
 

@@ -30,6 +30,20 @@ internal static class SoilStateExtensions
 {
     extension(SoilState soil)
     {
+        /// <summary>Gets whether what grows here is ready to be picked: a regrowing plant is ripe again sooner than it first was.</summary>
+        /// <param name="info">The crop that grows here.</param>
+        /// <returns>True when it is ripe.</returns>
+        public bool Ripe(CropInfo info)
+            => soil.Days >= (soil.Harvested ? info.Regrow : info.Days);
+
+        /// <summary>Gets whether a watering would do a plant here any good: it is dry, still growing and, out of doors, in its season.</summary>
+        /// <param name="catalog">The catalog of crops.</param>
+        /// <param name="season">The season.</param>
+        /// <param name="indoors">Whether the plant is under glass, where every season will do.</param>
+        /// <returns>True when it is worth watering.</returns>
+        public bool Thirsts(ICatalog catalog, Season season, bool indoors)
+            => soil is { Watered: false, Crop: { } crop } && !soil.Ripe(catalog.Crops[crop]) && (indoors || catalog.Crops[crop].Seasons.Contains(season));
+
         /// <summary>Gets the name of the sprite showing the crop as it grows, or null when nothing grows there.</summary>
         /// <param name="catalog">The catalog of crops.</param>
         /// <returns>The sprite name, made of the crop and its stage from 0 (just sown) to 3 (ripe).</returns>

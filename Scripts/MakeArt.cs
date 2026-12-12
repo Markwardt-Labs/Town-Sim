@@ -478,6 +478,7 @@ static partial class Art
         Salvaging();
         Seats();
         Delicacies();
+        GardenTable();
         Rim();
         Autotiles();
         Edges();
@@ -1669,6 +1670,26 @@ static partial class Art
         }
 
         return Grounded(c, 5, 3, 70);
+    }
+
+    // One ring on the water, wider and fainter with each beat of its eight.
+    private static void Ripple(Canvas c, int x, int y, int beat)
+    {
+        if (beat > 5)
+        {
+            return;
+        }
+
+        int wide = 3 + (beat * 2);
+        int tall = 1 + (beat / 2);
+        Rgba tone = Rgba.Hex(beat < 2 ? "f0fcff" : beat < 4 ? "b4e0f8" : "84bce8");
+
+        for (int dx = -wide; dx <= wide; dx++)
+        {
+            float edge = MathF.Sqrt(MathF.Max(0, 1 - ((dx * dx) / (float)(wide * wide))));
+            int dy = (int)MathF.Round(edge * tall * 1.6f);
+            c.Rect(x + dx, y - dy, 1, beat < 3 ? 2 : 1, tone).Rect(x + dx, y + dy, 1, beat < 3 ? 2 : 1, tone);
+        }
     }
 
     // Snow lies along every upward edge above a given row: two pixels of it under the outline.
@@ -4909,6 +4930,46 @@ static partial class Art
         Add("heart_empty", New(8, 8).Stamp(0, 0, With(('1', "5c3c4c"), ('2', Rgba.Hex("a08c94", 150)), ('3', Rgba.Hex("c8b8bc", 170))), heart));
         Add("exclaim", New(8, 16).Stamp(0, 0, With(('1', "5c3018"), ('2', "fcd430"), ('3', "fff8a0"), ('4', "e89820")),
             "........", "..1111..", ".132241.", ".132241.", ".132241.", ".132241.", ".132241.", "..1241..", "..1241..", "...11...", "........", "..1111..", ".132241.", ".122441.", "..1111..", "........"));
+        // A patch of stirring water, eight beats round: two fish circling beneath, foam welling up, and once a leap.
+        for (int frame = 0; frame < 8; frame++)
+        {
+            Canvas shoal = New(32, 24);
+            float turn = frame * MathF.Tau / 16;
+            foreach (int side in new[] { 1, -1 })
+            {
+                float x = 16 + (side * 9 * MathF.Cos(turn));
+                float y = 14 + (side * 5 * MathF.Sin(turn));
+                shoal.Ellipse(x, y, 4, 2.2f, Rgba.Hex("0c2c5c", 150)).Ellipse(x + (side * 3.6f * MathF.Sin(turn)), y - (side * 3 * MathF.Cos(turn)), 1.6f, 1.2f, Rgba.Hex("0c2c5c", 110));
+            }
+
+            Ripple(shoal, 16, 14, frame % 8);
+            Ripple(shoal, 16, 14, (frame + 4) % 8);
+
+            foreach ((int x, int y, int start) in new[] { (10, 15, 0), (16, 12, 3), (21, 16, 5), (14, 18, 6), (20, 11, 2) })
+            {
+                int age = (frame + start) % 8;
+                if (age < 3)
+                {
+                    shoal.Rect(x - 1, y - age, 3, 3, "f4fcff").Px(x, y - age + 1, "84c4ec").Px(x - 1, y - age + 3, "1c4c8c").Px(x, y - age + 3, "1c4c8c").Px(x + 1, y - age + 3, "1c4c8c");
+                }
+                else if (age == 3)
+                {
+                    shoal.Px(x - 2, y - 3, "f4fcff").Px(x + 2, y - 3, "f4fcff").Px(x, y - 4, "f4fcff");
+                }
+            }
+
+            if (frame is 5 or 6)
+            {
+                int top = frame == 5 ? 4 : 1;
+                Canvas leap = New(32, 24);
+                leap.Poly("f4a840", (13, top + 5), (16, top + 2), (20, top + 3), (21, top + 5), (17, top + 7)).Poly("f4a840", (13, top + 5), (10, top + 3), (10, top + 8)).Rect(16, top + 3, 3, 1, "ffd880").Px(19, top + 4, "24141c");
+                shoal.Blit(leap.Outline(), 0, 0);
+                shoal.Px(14, 14, "f4fcff").Px(18, 13, "f4fcff").Px(12, 12, "f4fcff");
+            }
+
+            Add("shoal_" + frame, shoal);
+        }
+
         Add("bobber", New(8, 8).Stamp(0, 0, With(('1', "5c1c2c"), ('2', "e8443c"), ('3', "ff9c88"), ('4', "f4f0e4"), ('5', "b8b0b8")), "...11...", "..1331..", ".132221.", ".122221.", ".144451.", ".144551.", "..1551..", "...11..."));
         Add("shadow", New(16, 6).Ellipse(8, 3, 8, 3, Rgba.Hex("180c20", 34)).Ellipse(8, 3, 6.6f, 2.4f, Rgba.Hex("180c20", 38)).Ellipse(8, 3, 4.4f, 1.6f, Rgba.Hex("180c20", 44)));
         Add("shadow_tree", SoftEllipse(48, 16));
@@ -23667,6 +23728,56 @@ static partial class Art
             c.Rect(1, 9, 2, 2, "6c6c80").Rect(13, 9, 2, 2, "48465c").Ellipse(8, 9, 4.8f, 1.8f, "d06838");
             c.Rect(5, 8, 2, 2, "7cc850").Rect(9, 8, 2, 1, "f2ecdc").Px(8, 9, "4c9c3e").Px(11, 9, "a0b0c8");
             c.Line(6, 5, 7, 3, "e8eef4").Line(9, 6, 10, 4, "e8eef4").Px(8, 1, "e8eef4");
+        });
+    }
+}
+
+// Dishes for the crops no kitchen had a use for.
+static partial class Art
+{
+    private static void GardenTable()
+    {
+        Drawn("strawberry_shortcake", c =>
+        {
+            Plate(c);
+            Part(c, l => l.Rect(3, 9, 10, 3, "e8b460").Rect(3, 11, 10, 1, "b87c38"), 0.6f);
+            Part(c, l => l.Rect(3, 7, 10, 2, "fffbe8").Px(5, 8, "d8343c").Px(9, 8, "d8343c"), 0.6f);
+            Part(c, l => l.Rect(3, 5, 10, 2, "f4cc7c").Rect(4, 5, 8, 1, "fce0a0"), 0.6f);
+            Part(c, l => l.Ellipse(8, 4.5f, 3.5f, 1.4f, "ffffff"), 0.6f);
+            Part(c, l => l.Poly("d8343c", (6, 2), (10, 2), (8, 5)).Px(7, 3, "f8d060").Px(8, 2, "f07074"), 0.6f);
+            c.Px(8, 1, "3c8c34").Px(7, 1, "5cac44").Px(9, 1, "5cac44");
+        });
+        Drawn("radish_slaw", c =>
+        {
+            Bowl(c, "e0b888", "b87c48", "8c5830");
+            Part(c, l => l.Ellipse(8, 8, 5, 2.6f, "d8ecb8"), 0.6f);
+            c.Line(4, 8, 6, 6, "f2ecdc").Line(7, 9, 9, 6, "e87028").Line(10, 8, 12, 7, "f2ecdc").Line(5, 9, 7, 8, "e87028");
+            foreach ((int x, int y) in new[] { (5, 7), (10, 6), (9, 9) })
+            {
+                c.Rect(x, y, 2, 2, "d83c5c").Px(x + 1, y + 1, "fff0f0").Px(x, y, "f07890");
+            }
+
+            c.Px(8, 5, "4c9c3e").Px(9, 4, "6cbc4c").Px(4, 6, "4c9c3e");
+        });
+        Drawn("glazed_roots", c =>
+        {
+            Plate(c);
+            foreach ((int x, int y) in new[] { (3, 9), (6, 7), (8, 10) })
+            {
+                Part(c, l => l.Poly("d8922c", (x, y), (x + 6, y - 2), (x + 7, y), (x + 1, y + 2)).Line(x + 1, y, x + 5, y - 1, "fcc45c").Px(x + 6, y - 2, "f4e4b8"), 0.6f);
+            }
+
+            c.Px(5, 8, "fff0a0").Px(10, 7, "fff0a0").Px(11, 9, "fff0a0").Px(7, 6, "4c9c3e").Px(9, 9, "4c9c3e");
+        });
+        Drawn("cabbage_rolls", c =>
+        {
+            Plate(c);
+            c.Ellipse(8, 11, 5.5f, 2, "c8462c");
+            foreach ((int x, int y) in new[] { (5, 9), (11, 9), (8, 7) })
+            {
+                Part(c, l => l.Ellipse(x, y, 2.8f, 2.2f, "8cc470").Line(x - 1, y - 1, x + 1, y - 1, "c4e8a8").Line(x, y, x + 1, y + 1, "5c9c50"), 0.6f);
+            }
+
         });
     }
 }

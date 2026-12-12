@@ -493,7 +493,7 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         Refresh();
 
         string words = menu.Words();
-        words.ShouldContain("Mining 2");
+        words.ShouldContain("Mining\n2");
         words.ShouldContain("Maple the cow, very fond of you");
         words.ShouldContain("Poppy the chicken, friendly");
         words.ShouldContain("Olive the duck, still shy, waiting for hay");

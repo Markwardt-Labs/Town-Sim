@@ -82,9 +82,15 @@ internal sealed class Economy(ISkills skills) : IEconomy
             return;
         }
 
-        if (!player.Inventory.Covers(recipe.Ingredients) || !player.Inventory.HasRoom(context.Catalog.Items[item]))
+        if (!player.Inventory.Covers(recipe.Ingredients))
         {
             context.Toast(player.Id, "You cannot make that yet.");
+            return;
+        }
+
+        if (!HasRoom(player, recipe, context.Catalog.Items[item]))
+        {
+            context.Toast(player.Id, "Your pack is full.");
             return;
         }
 
@@ -92,7 +98,7 @@ internal sealed class Economy(ISkills skills) : IEconomy
         int served = 0;
         bool cooked = context.Catalog.Items[item].Kind == ItemKind.Food;
 
-        while (made < times && player.Inventory.Covers(recipe.Ingredients) && player.Inventory.HasRoom(context.Catalog.Items[item]))
+        while (made < times && player.Inventory.Covers(recipe.Ingredients) && HasRoom(player, recipe, context.Catalog.Items[item]))
         {
             // A thrifty cook now and then manages without using anything up.
             if (!(cooked && player.Perks.Contains("thrifty") && context.Random.Next(5) == 0))
@@ -288,4 +294,16 @@ internal sealed class Economy(ISkills skills) : IEconomy
 
     private bool Near(MapState map, PlayerState player, Func<MapObject, bool> wanted)
         => map.Objects.Any(pair => wanted(pair.Value) && Math.Abs(map.CellAt(pair.Key).X - player.X) <= 3.5f && Math.Abs(map.CellAt(pair.Key).Y - player.Y) <= 3.5f);
+
+    // Paying for a thing may empty the very slot it then goes into.
+    private bool HasRoom(PlayerState player, RecipeInfo recipe, ItemInfo made)
+    {
+        if (player.Inventory.HasRoom(made))
+        {
+            return true;
+        }
+
+        List<ItemStack?> after = [.. player.Inventory.Select(slot => slot is null ? null : new ItemStack { Item = slot.Item, Count = slot.Count })];
+        return after.Pay(recipe.Ingredients) && after.HasRoom(made);
+    }
 }

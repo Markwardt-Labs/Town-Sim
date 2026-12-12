@@ -51,7 +51,7 @@ internal sealed class ChoreTests(Node testScene) : TestClass(testScene)
     public void EachTakesAfterTheirParent()
     {
         game.Clear(game.Farm, field);
-        game.Farm.Soil[game.Farm.Index(field)] = new SoilState { Crop = "parsnip" };
+        game.Farm.Soil[game.Farm.Index(field)] = new SoilState { Crop = "tomato" };
         game.State.Animals.Add(new AnimalState { Id = 1, Kind = "chicken", Name = "Pip" });
         Born("marigold", 30).Played.Add(player.Id);
         Born("hazel", 30).Played.Add(player.Id);

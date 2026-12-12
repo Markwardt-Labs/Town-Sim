@@ -152,7 +152,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         world.Highlight(!busy && self.Held is { } held && (held is "fertilizer" or "mulch" or "bone_meal" or "acorn" or "pinecone" or "bomb" or "slime_jar" || held.StartsWith("jar_", StringComparison.Ordinal) || services.Catalog.Items[held].Kind is ItemKind.Tool or ItemKind.Seed or ItemKind.Placeable or ItemKind.Sapling)
             ? held == "bow" && !menu.Pad ? world.MouseCell() : Ahead(self)
             : null);
-        hud.Covered = menu.IsOpen;
+        hud.Covered = menu.IsOpen || self.Conversation is not null;
         hud.Raised = !menu.IsOpen && world.NearsBottom(self);
         hud.Refresh(state, self, busy ? "" : Buttoned(nearby.Prompt));
         dialogue.Refresh(state, self);
@@ -627,7 +627,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
 
     private string Prompt(GameState state, PlayerState self, MapState map, Cell cell)
     {
-        if (map.SoilAt(cell) is { Crop: { } crop } soil && soil.Days >= (soil.Harvested ? services.Catalog.Crops[crop].Regrow : services.Catalog.Crops[crop].Days))
+        if (map.SoilAt(cell) is { Crop: { } crop } soil && soil.Ripe(services.Catalog.Crops[crop]))
         {
             return "Harvest";
         }

@@ -26,7 +26,8 @@ internal sealed class TestServices
         Lighthouse = new Lighthouse(Bottles);
         Bathhouse = new Bathhouse();
         Seating = new Seating();
-        Fishing = new Fishing(Skills, Festivals, Pages, Bottles, Library);
+        Shoals = new Shoals();
+        Fishing = new Fishing(Skills, Festivals, Pages, Bottles, Library, Shoals);
         Giants = new GiantCrops(Skills);
         Pets = new Pets(Movement, Combat, Generator, Social, Catalog);
         Critters = new Critters(Skills);
@@ -66,7 +67,7 @@ internal sealed class TestServices
         Scripted = new ScriptedStoryteller(Director);
         Digest = new WorldDigest(Settlement, Errands);
         Wire = new Wire(Json);
-        Simulations = new ISimulation.Factory(Catalog, Generator, Movement, Actions, Combat, Fishing, Settlement, Social, Economy, Villagers, Days, Ranch, Museum, Festivals, Upgrade, Bombs, Achievements, Pets, Critters, Archery, Shrine, Skills, Errands, Orders, Expeditions, Waystones, Neighbors, Sunpetals, Sky, Companions, Stand, Songs, Keepsakes, Diving, Dash, Volcano, Displays, Alchemy, Hutch, Arena, Supper, Birds, Weaving, Bathhouse, Seating);
+        Simulations = new ISimulation.Factory(Catalog, Generator, Movement, Actions, Combat, Fishing, Settlement, Social, Economy, Villagers, Days, Ranch, Museum, Festivals, Upgrade, Bombs, Achievements, Pets, Critters, Archery, Shrine, Skills, Errands, Orders, Expeditions, Waystones, Neighbors, Sunpetals, Sky, Companions, Stand, Songs, Keepsakes, Diving, Dash, Volcano, Displays, Alchemy, Hutch, Arena, Supper, Birds, Weaving, Bathhouse, Seating, Shoals);
     }
 
     /// <summary>Gets sitting down.</summary>
@@ -173,6 +174,9 @@ internal sealed class TestServices
 
     /// <summary>Gets way finding.</summary>
     public Pathfinder Pathfinder { get; } = new();
+
+    /// <summary>Gets the stirring waters.</summary>
+    public Shoals Shoals { get; }
 
     /// <summary>Gets fishing.</summary>
     public Fishing Fishing { get; }

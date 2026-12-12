@@ -291,10 +291,31 @@ internal sealed class PlayerState
     /// <param name="skill">The skill.</param>
     /// <returns>The level.</returns>
     public int Level(SkillKind skill)
+        => Steps().Count(step => Practice.GetValueOrDefault(skill) >= step);
+
+    /// <summary>Tells how much good food does this farmer: a botanist gets twice the good of wild food, and a chef a quarter more of any meal.</summary>
+    /// <param name="food">What is eaten.</param>
+    /// <param name="world">The settlement, whose cookery book helps with meals.</param>
+    /// <returns>The share of its energy and health that is got, in percent.</returns>
+    public int Relish(ItemInfo food, WorldFacts world)
+        => (food.Kind == ItemKind.Forage && Perks.Contains("botanist") ? 200 : food.Kind == ItemKind.Food && Perks.Contains("chef") ? 125 : 100)
+            + (food.Kind == ItemKind.Food && world.Books.Contains("cookery") ? 10 : 0);
+
+    /// <summary>Tells how far a skill has come from its level toward the next.</summary>
+    /// <param name="skill">The skill.</param>
+    /// <returns>From 0 up to 1, and 1 for a skill that can rise no further.</returns>
+    public float Toward(SkillKind skill)
     {
-        int[] steps = [50, 150, 300, 500, 750, 1100, 1500, 2000, 2600, 3300];
-        int practice = Practice.GetValueOrDefault(skill);
-        return steps.Count(step => practice >= step);
+        int[] steps = Steps();
+        int level = Level(skill);
+
+        if (level == steps.Length)
+        {
+            return 1;
+        }
+
+        int from = level == 0 ? 0 : steps[level - 1];
+        return (Practice.GetValueOrDefault(skill) - from) / (float)(steps[level] - from);
     }
 
     /// <summary>Gets the effect of a meal still at work.</summary>
@@ -329,4 +350,7 @@ internal sealed class PlayerState
 
         return found;
     }
+
+    private int[] Steps()
+        => [50, 150, 300, 500, 750, 1100, 1500, 2000, 2600, 3300];
 }

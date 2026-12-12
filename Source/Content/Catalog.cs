@@ -891,6 +891,10 @@ internal sealed class Catalog : ICatalog
         Add("rice_cakes", "Honey Rice Cakes", ItemKind.Food, 240, 110, 40, BuffKind.Speed);
         Add("yam_pie", "Yam Pie", ItemKind.Food, 330, 140, 60, BuffKind.Might);
         Add("cucumber_sandwich", "Cucumber Sandwich", ItemKind.Food, 190, 80, 35);
+        Add("strawberry_shortcake", "Strawberry Shortcake", ItemKind.Food, 320, 120, 50, BuffKind.Speed);
+        Add("radish_slaw", "Radish Slaw", ItemKind.Food, 210, 80, 35);
+        Add("glazed_roots", "Glazed Winter Roots", ItemKind.Food, 380, 130, 60, BuffKind.Miner);
+        Add("cabbage_rolls", "Cabbage Rolls", ItemKind.Food, 360, 150, 65, BuffKind.Might);
 
         Add("spear", "Spear", ItemKind.Tool);
         Add("war_hammer", "War Hammer", ItemKind.Tool);
@@ -998,6 +1002,10 @@ internal sealed class Catalog : ICatalog
             new() { Output = "rice_cakes", Ingredients = Cost(("rice_flour", 1), ("honey", 1)), Teacher = "juniper" },
             new() { Output = "yam_pie", Ingredients = Cost(("yam", 1), ("flour", 1), ("egg", 1)), Teacher = "juniper" },
             new() { Output = "cucumber_sandwich", Ingredients = Cost(("cucumber", 2), ("bread", 1)), Teacher = "juniper" },
+            new() { Output = "strawberry_shortcake", Ingredients = Cost(("strawberry", 2), ("flour", 1), ("milk", 1)), Teacher = "marigold" },
+            new() { Output = "radish_slaw", Ingredients = Cost(("radish", 2), ("carrot", 1)), Teacher = "marigold" },
+            new() { Output = "glazed_roots", Ingredients = Cost(("winterroot", 2), ("honey", 1)), Teacher = "juniper" },
+            new() { Output = "cabbage_rolls", Ingredients = Cost(("frost_cabbage", 1), ("rice", 1), ("egg", 1)), Teacher = "juniper" },
             new() { Output = "fish_pond", NeedsWorkbench = true, Ingredients = Cost(("stone", 30), ("wood", 20)), Teacher = "finn" },
             new() { Output = "compost_bin", NeedsWorkbench = true, Ingredients = Cost(("wood", 20), ("stone", 5)), Teacher = "marigold" },
             new() { Output = "mushroom_log", NeedsWorkbench = true, Ingredients = Cost(("wood", 30), ("sap", 10)), Teacher = "elowen" },

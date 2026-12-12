@@ -375,7 +375,7 @@ internal sealed class PetTests(Node testScene) : TestClass(testScene)
         player.Map = "coast";
         player.Activity = PlayerActivity.Casting;
         player.ActivitySeconds = 0;
-        Fishing fishing = new(game.Services.Skills, game.Services.Festivals, game.Services.Pages, game.Services.Bottles, game.Services.Library);
+        Fishing fishing = new(game.Services.Skills, game.Services.Festivals, game.Services.Pages, game.Services.Bottles, game.Services.Library, game.Services.Shoals);
         SimContext context = new(game.State, game.Services.Catalog, new Random(3));
         fishing.Update(context, player, 0.1f);
         return context.Events.Single(happened => happened.Kind == SimEventKind.FishBite).Value;

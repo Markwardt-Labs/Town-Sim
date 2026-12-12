@@ -502,7 +502,7 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
     {
         if (map.SoilAt(cell) is { Crop: { } crop } soil)
         {
-            string item = soil.Days >= context.Catalog.Crops[crop].Days ? crop : crop + "_seeds";
+            string item = soil.Ripe(context.Catalog.Crops[crop]) ? crop : crop + "_seeds";
             saved[item] = saved.GetValueOrDefault(item) + 1;
         }
     }

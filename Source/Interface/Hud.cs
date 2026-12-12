@@ -35,7 +35,7 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
     private VBoxContainer recapLines = null!;
     private float recapSeconds;
 
-    /// <summary>Gets or sets a value indicating whether a menu covers the corner where the goals are, which puts them away.</summary>
+    /// <summary>Gets or sets a value indicating whether a menu or a talk is over the screen, which puts away the goals in the corner and the hotbar.</summary>
     public bool Covered { get; set; }
 
     /// <summary>Gets a value indicating whether the board of goals is on screen.</summary>
@@ -332,9 +332,12 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         string date = $"{world.Season} {world.DayOfSeason}, Year {world.Year}\n{state.Phase.Label}  {world.Weather}";
         List<PlayerState> here = [.. state.Players.Values.Where(player => player.Connected && player.Activity != PlayerActivity.Downed)];
 
-        if (here.Any(player => player.ReadyToMoveOn))
+        // Whoever is already asleep counts as ready, as the rules have it.
+        int ready = here.Count(player => player.ReadyToMoveOn || player.Activity == PlayerActivity.Sleeping);
+
+        if (ready > 0)
         {
-            date += $"\n{(state.Phase == DayPhase.Evening ? "Ready for bed" : "Ready to move on")}: {here.Count(player => player.ReadyToMoveOn)}/{here.Count}";
+            date += $"\n{(state.Phase == DayPhase.Evening ? "Ready for bed" : "Ready to move on")}: {ready}/{here.Count}";
         }
 
         if (state.Overhead != SkyEvent.None)
@@ -397,6 +400,8 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         }
 
         goalsIndoors = state.Maps[self.Map].IsIndoors;
+        // A menu has its own pack to show, and the hotbar would only peek out from under it.
+        toolbar.Visible = !Covered;
         goalBoard.Visible = goalsWanted && !Covered && !goalsIndoors && bannerSeconds <= 0;
     }
 
