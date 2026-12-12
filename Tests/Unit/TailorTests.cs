@@ -501,4 +501,35 @@ internal sealed class TailorTests(Node testScene) : TestClass(testScene)
 
     private void Interact()
         => game.Send(player, CommandKind.Interact, spot);
+
+    /// <summary>Holding the dye the sewing circle wants, a talk with its tailor keeps the dye rather than make a present of it.</summary>
+    [Test]
+    public void TheCirclesDyeIsNotGivenAway()
+    {
+        Cell tailor = game.Meet(player, "teasel");
+        DyeInfo red = game.Services.Catalog.Dyes.Single(dye => dye.Id == "red");
+        game.World.Commission = new CommissionState { Dye = red.Id, Count = 4 };
+        game.Hold(player, red.Item, 2);
+
+        game.Send(player, CommandKind.Interact, tailor);
+
+        player.Inventory.CountOf(red.Item).ShouldBe(2);
+        player.Conversation!.Villager.ShouldBe("teasel");
+    }
+
+    /// <summary>Dyeing a dyed thing another colour gives the first dye back.</summary>
+    [Test]
+    public void DyeingAnewGivesTheOldDyeBack()
+    {
+        DyeInfo red = game.Services.Catalog.Dyes.Single(dye => dye.Id == "red");
+        DyeInfo blue = game.Services.Catalog.Dyes.Single(dye => dye.Id == "blue");
+        game.Farm.Objects[game.Farm.Index(spot)] = new MapObject { Kind = ObjectKind.Placed, Item = "pennant", Health = 1, Dye = red.Id };
+        game.Hold(player, blue.Item);
+
+        game.Send(player, CommandKind.Interact, spot);
+
+        game.Farm.ObjectAt(spot)!.Dye.ShouldBe("blue");
+        player.Inventory.CountOf(red.Item).ShouldBe(1);
+        player.Inventory.CountOf(blue.Item).ShouldBe(0);
+    }
 }

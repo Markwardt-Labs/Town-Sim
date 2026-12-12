@@ -141,4 +141,23 @@ internal sealed class OrchardTests(Node testScene) : TestClass(testScene)
 
     private void Interact()
         => game.Send(player, CommandKind.Interact, spot);
+
+    /// <summary>Felling a tree in fruit drops the fruit along with the wood.</summary>
+    [Test]
+    public void FellingATreeDropsItsFruit()
+    {
+        TestGame felling = new();
+        PlayerState farmer = felling.Player;
+        Cell spot = new(14, 34);
+        felling.Clear(felling.Farm, spot);
+        felling.Stand(farmer, new Cell(spot.X - 1, spot.Y));
+        felling.Farm.Objects[felling.Farm.Index(spot)] = new MapObject { Kind = ObjectKind.FruitTree, Item = "cherry", Age = 99, Fruit = 3, Health = 1 };
+        felling.Hold(farmer, "axe");
+
+        felling.Use(farmer, spot);
+        felling.Run(2);
+
+        felling.Farm.ObjectAt(spot).ShouldBeNull();
+        (farmer.Inventory.CountOf("cherry") + felling.State.Drops.Where(drop => drop.Item == "cherry").Sum(drop => drop.Count)).ShouldBe(3);
+    }
 }

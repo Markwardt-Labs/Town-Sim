@@ -10,6 +10,15 @@ internal interface IErrands
     /// <returns>The errand, or null when they are not yet close enough or it is already done.</returns>
     ErrandInfo? Open(ICatalog catalog, PlayerState player, string villager);
 
+    /// <summary>Gets whether a villager is waiting on a farmer to bring an item, for their errand or the sewing circle.</summary>
+    /// <param name="catalog">The content.</param>
+    /// <param name="world">The settlement.</param>
+    /// <param name="player">The farmer.</param>
+    /// <param name="villager">The villager.</param>
+    /// <param name="item">The item.</param>
+    /// <returns>True when it is asked for, so that it is not to be taken as a present.</returns>
+    bool Awaits(ICatalog catalog, WorldFacts world, PlayerState player, string villager, string item);
+
     /// <summary>Hands over what an errand asked for.</summary>
     /// <param name="context">The game.</param>
     /// <param name="player">The farmer.</param>
@@ -21,12 +30,18 @@ internal interface IErrands
 internal sealed class Errands(ISocial social) : IErrands
 {
     private readonly int hearts = 4;
+    private readonly string tailor = "teasel";
 
     /// <inheritdoc />
     public ErrandInfo? Open(ICatalog catalog, PlayerState player, string villager)
         => !player.Errands.Contains(villager) && player.Relationships.GetValueOrDefault(villager)?.Hearts >= hearts
             ? catalog.Errands.FirstOrDefault(errand => errand.Villager == villager)
             : null;
+
+    /// <inheritdoc />
+    public bool Awaits(ICatalog catalog, WorldFacts world, PlayerState player, string villager, string item)
+        => Open(catalog, player, villager)?.Needs.ContainsKey(item) == true
+            || (villager == tailor && world.Commission is { } order && order.Given < order.Count && catalog.Dyes.Any(dye => dye.Id == order.Dye && dye.Item == item));
 
     /// <inheritdoc />
     public void Deliver(ISimContext context, PlayerState player, string villager)

@@ -262,4 +262,26 @@ internal sealed class FarmingTests(Node testScene) : TestClass(testScene)
         game.World.Forecast = Weather.Sunny;
         game.Sleep();
     }
+
+    /// <summary>A crop still growing comes up only at the third swing of the pickaxe, and leaves its soil behind.</summary>
+    [Test]
+    public void AGrowingCropTakesThreeSwingsToPullUp()
+    {
+        TestGame pulling = new();
+        PlayerState farmer = pulling.Player;
+        Cell plot = new(14, 34);
+        pulling.Clear(pulling.Farm, plot);
+        pulling.Stand(farmer, new Cell(plot.X - 1, plot.Y));
+        pulling.Farm.Soil[pulling.Farm.Index(plot)] = new SoilState { Crop = "parsnip", Days = 1, Fertilized = true };
+        pulling.Hold(farmer, "pickaxe");
+
+        pulling.Use(farmer, plot);
+        pulling.Messages.ShouldContain("Keep at it to pull up the parsnip.");
+        pulling.Use(farmer, plot);
+        pulling.Farm.SoilAt(plot)!.Crop.ShouldBe("parsnip");
+        pulling.Use(farmer, plot);
+
+        pulling.Farm.SoilAt(plot)!.Crop.ShouldBeNull();
+        pulling.Farm.SoilAt(plot)!.Fertilized.ShouldBeTrue();
+    }
 }

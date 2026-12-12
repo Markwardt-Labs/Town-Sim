@@ -315,7 +315,7 @@ internal sealed partial class ActorSprite : Node2D
 
         // A knocked out or sleeping figure is painted standing and laid on its side, head to the left, about the middle of its cell.
         body.Offset = lying ? new Vector2(-8, -16) : new Vector2(-8, -31 - rise);
-        body.Position = lying ? new Vector2(0, -8) : Vector2.Zero;
+        body.Position = lying ? new Vector2(0, -8 - status.Lift) : Vector2.Zero;
         body.RotationDegrees = lying ? -90 : 0;
         body.Modulate = tint;
         horse.Visible = mounted;
@@ -330,7 +330,7 @@ internal sealed partial class ActorSprite : Node2D
         PlaceTool(held, anchors, rise, frame, view, painted);
         PlacePrize(status.Prize, anchors, rise, frame);
         PlaceHat(anchors, rise, turned);
-        PlaceLabels(painted, lying ? -11 : rise);
+        PlaceLabels(painted, lying ? status.Lift - 11 : rise);
         Jolt();
     }
 

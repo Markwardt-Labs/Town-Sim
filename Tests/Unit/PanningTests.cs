@@ -102,9 +102,9 @@ internal sealed class PanningTests(Node testScene) : TestClass(testScene)
         game.Services.Provisions.Requestable(game.Context, "cave_fish").ShouldBeTrue();
     }
 
-    /// <summary>An order left over from a season that has passed comes down, paying for what was brought.</summary>
+    /// <summary>An order left over from a season that has passed is put by, and goes back up with what was brought.</summary>
     [Test]
-    public void AStaleOrderLapses()
+    public void AStaleOrderIsPutBy()
     {
         game.World.Order = new OrderState { Id = "crates", Given = 6 };
         game.World.Day = 30;
@@ -113,7 +113,16 @@ internal sealed class PanningTests(Node testScene) : TestClass(testScene)
         game.Services.Orders.NewDay(game.Context);
 
         game.World.Order.ShouldBeNull();
-        game.World.Money.ShouldBe(money + (game.Services.Catalog.Orders.Single(order => order.Id == "crates").Reward / 2));
+        game.World.Money.ShouldBe(money);
+        game.World.SetAside["crates"].ShouldBe(6);
+
+        game.Arrive("marigold", "hazel");
+        game.World.Day = 113;
+        game.Services.Orders.NewDay(game.Context);
+
+        game.World.Order!.Id.ShouldBe("crates");
+        game.World.Order.Given.ShouldBe(6);
+        game.World.SetAside.ShouldBeEmpty();
     }
 
     /// <summary>A villager whose usual spot has something on it stands beside it.</summary>

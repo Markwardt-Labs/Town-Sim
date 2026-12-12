@@ -44,8 +44,10 @@ internal interface IActions
 /// <inheritdoc />
 internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing fishing, ISettlement settlement, ISocial social,
     ISkills skills, IRanch ranch, IMachines machines, IOrchard orchard, IFestivals festivals, IQuarry quarry, IBombs bombs,
-    IGiantCrops giants, IPets pets, ICritters critters, IArchery archery, IFamily family, IPages pages, IHoards hoards, IBottles bottles, IKeepsakes keepsakes, IDash dash, IVolcano volcano, IDisplays displays, IAlchemy alchemy, IHutch hutch, ILibrary library, IArena arena, IPastimes pastimes, IBirds birds, ISupper supper, IWeaving weaving, ILighthouse lighthouse, ILanternNight night, IBathhouse bathhouse, ISeating seating, IShoals shoals) : IActions
+    IGiantCrops giants, IPets pets, ICritters critters, IArchery archery, IFamily family, IPages pages, IHoards hoards, IBottles bottles, IKeepsakes keepsakes, IDash dash, IVolcano volcano, IDisplays displays, IAlchemy alchemy, IHutch hutch, ILibrary library, IArena arena, IPastimes pastimes, IBirds birds, ISupper supper, IWeaving weaving, ILighthouse lighthouse, ILanternNight night, IBathhouse bathhouse, ISeating seating, IShoals shoals, IErrands errands) : IActions
 {
+    private readonly int tugsToUproot = 3;
+
     /// <inheritdoc />
     public void Use(ISimContext context, PlayerState player, Cell target)
     {
@@ -1302,7 +1304,9 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         {
             quarry.Crack(context, player);
         }
-        else if (!festivals.Join(context, player, villager.Id) && !social.Give(context, player, villager.Id))
+        // What a neighbor is waiting on is talked over rather than given away as a present.
+        else if (!festivals.Join(context, player, villager.Id)
+            && ((player.Held is { } held && errands.Awaits(context.Catalog, context.State.World, player, villager.Id, held)) || !social.Give(context, player, villager.Id)))
         {
             social.Talk(context, player, villager.Id);
         }
@@ -1442,6 +1446,12 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             case ObjectKind.FruitTree:
                 map.Objects.Remove(map.Index(target));
                 Gather(context, "wood", 6, map, x, y);
+
+                if (found.Fruit > 0)
+                {
+                    context.Drop(found.Item, found.Fruit, map.Id, x - 0.4f, y);
+                }
+
                 break;
             case ObjectKind.Bush:
                 map.Objects.Remove(map.Index(target));
@@ -1477,6 +1487,10 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 context.Effect("leaf", map.Id, target.X + 0.5f, target.Y + 0.4f);
                 context.Touch(map, target);
             }
+            else if (map.SoilAt(target) is { Crop: { } crop } growing && !IsRipe(context, growing))
+            {
+                Uproot(context, player, map, target, growing, crop);
+            }
 
             return;
         }
@@ -1502,6 +1516,32 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         {
             quarry.Break(context, player, map, target, found);
         }
+    }
+
+    // It takes a few swings at the same plant, so that one stray blow of the pickaxe never costs a crop. What was spread
+    // on the soil stays for whatever is sown there next.
+    private void Uproot(ISimContext context, PlayerState player, MapState map, Cell target, SoilState soil, string crop)
+    {
+        string spot = $"{map.Id}:{target.X}:{target.Y}:{context.State.World.Day}";
+        player.Tugs = player.Tugging == spot ? player.Tugs + 1 : 1;
+        player.Tugging = spot;
+        context.Sound("dig", map.Id, target.X, target.Y);
+        context.Effect("chip", map.Id, target.X + 0.5f, target.Y + 0.3f);
+
+        if (player.Tugs == 1)
+        {
+            context.Toast(player.Id, $"Keep at it to pull up the {context.Catalog.Items[crop].Name.ToLowerInvariant()}.");
+        }
+
+        if (player.Tugs < tugsToUproot)
+        {
+            return;
+        }
+
+        (player.Tugging, player.Tugs) = (null, 0);
+        (soil.Crop, soil.Days, soil.Fed) = (null, 0, false);
+        context.Effect("leaf", map.Id, target.X + 0.5f, target.Y + 0.4f);
+        context.Touch(map, target);
     }
 
     private void Reclaim(ISimContext context, PlayerState player, MapState map, Cell target, MapObject found)

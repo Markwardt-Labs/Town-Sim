@@ -21,7 +21,7 @@ internal sealed class SeatingTests(Node testScene) : TestClass(testScene)
     [Test]
     public void AFarmerSitsAndGetsUpAgain()
     {
-        foreach (string item in (string[])["bench", "armchair", "picnic_blanket", "rocking_chair", "log_stool", "deck_chair", "garden_swing"])
+        foreach (string item in (string[])["bench", "armchair", "picnic_blanket", "rocking_chair", "log_stool", "deck_chair", "garden_swing", "hammock"])
         {
             item.IsSeat.ShouldBeTrue(item);
             Place(item);

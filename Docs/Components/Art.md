@@ -26,6 +26,10 @@ A swing is drawn in parts while someone sits on it: the still `garden_swing_fram
 
 Snow and sand keep footprints (`fx_print`, `fx_print_side`): `Ambience` sets one down at each stride, to one side and then the other, and it fades after some seconds. A print is sorted a tile above where it lies, so walkers are drawn over it.
 
+A hammock is drawn in parts the same way (`hammock_posts`, with `hammock_bed` behind the sleeper and `hammock_edge` in front, both swaying), and whoever is in it is posed asleep (`ActorStatus.Reclining`).
+
+The fall's leaf heaps (`leaf_pile`, `leaf_scatter`) are not in the game's state: `LeafPiles` heaps them under broadleaf trees each day on each machine, and scatters one with a burst of leaves when somebody moving steps on it.
+
 A sitting farmer (`PlayerState.Seat`) is drawn on the seat's tile, raised by `ActorStatus.Lift` pixels and sorted just ahead of the chair. A chair whose arms or rockers pass in front of the sitter has a `<item>_front` sprite, which `WorldView.DrawSeats` lays over them while the seat is taken; a rocking chair and its sitter rock together.
 
 Blows, meals and sits send up numbers: `damage`, `harm` and `mend` effects whose value is the amount, drawn as a label that rises and falls back. The world comes up out of black when the screen moves to another map and, more slowly, at dawn (`GameScreen.Unveil`), under the hud and pages. `DayTally` counts the day from the shared running totals on each machine, so the board of yesterday (`Hud.Recap`) needs nothing in the save or on the wire.

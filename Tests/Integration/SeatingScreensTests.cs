@@ -97,6 +97,35 @@ internal sealed class SeatingScreensTests(Node testScene) : TestClass(testScene)
         Shown("garden_swing_ropes").ShouldBe(0);
     }
 
+    /// <summary>A hammock is lain in: its cloth hangs apart from its posts, and the one in it is drawn asleep.</summary>
+    /// <returns>A task for the test.</returns>
+    [Test]
+    public async Task AHammockIsLainIn()
+    {
+        IArt art = screens.Art;
+        int Shown(string sprite)
+            => screen.FindChildren("*", "Sprite2D", true, false).OfType<Sprite2D>().Count(picture => picture.Texture == art.Get(sprite));
+
+        game.Farm.Objects[game.Farm.Index(seat)] = new MapObject { Kind = ObjectKind.Placed, Item = "hammock", Health = 1 };
+        session.MapRevision++;
+        await TestScene.Frames(3);
+        screen.Words().ShouldContain("E: Lie in the hammock");
+
+        game.Services.Seating.Sit(game.Context, player, game.Farm, seat).ShouldBeTrue();
+        await TestScene.Frames(10);
+
+        Shown("hammock_posts").ShouldBe(1);
+        Shown("hammock_bed").ShouldBe(1);
+        Shown("hammock_edge").ShouldBe(1);
+        screen.FindChildren("*", "", true, false).OfType<ActorSprite>().ShouldContain(actor => actor.Animation == "sleep");
+
+        game.Services.Seating.Rise(player);
+        await TestScene.Frames(3);
+        Shown("hammock").ShouldBe(1);
+        Shown("hammock_bed").ShouldBe(0);
+        Shown("hammock_edge").ShouldBe(0);
+    }
+
     /// <summary>A tree faced is offered for shaking until it has been shaken that day.</summary>
     /// <returns>A task for the test.</returns>
     [Test]

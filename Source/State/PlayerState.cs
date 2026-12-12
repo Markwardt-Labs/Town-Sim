@@ -116,6 +116,14 @@ internal sealed class PlayerState
     [JsonIgnore]
     public bool Snagged { get; set; }
 
+    /// <summary>Gets or sets the growing crop being tugged at with a pickaxe, by map, tile and day.</summary>
+    [JsonIgnore]
+    public string? Tugging { get; set; }
+
+    /// <summary>Gets or sets how many swings have gone into the crop being tugged at.</summary>
+    [JsonIgnore]
+    public int Tugs { get; set; }
+
     /// <summary>Gets or sets the seconds they cannot be hurt again.</summary>
     public float Invulnerable { get; set; }
 
@@ -336,7 +344,7 @@ internal sealed class PlayerState
     /// <returns>Tiles a second.</returns>
     public float Speed(float minutes)
         // Water drags at every step, which flippers more than make up for, and a pearl ring or gillwater makes up for in part.
-        => (Mounted ? 8f : Map == "reef" ? Boots == "flippers" ? 5.5f : Ring == "pearl_ring" || ActiveBrew(minutes) == BrewKind.Gills ? 5f : 4f : 5f) + (ActiveBrew(minutes) == BrewKind.Quicksilver ? 2.3f : ActiveBuff(minutes) == BuffKind.Speed || minutes < StrideUntil ? 1.5f : 0) + (Ring == "emerald_ring" ? 0.8f : 0) + (Strider ? 0.3f : 0) + (Mellow(minutes) ? 0.6f : 0)
+        => (Mounted ? 8f : Map == "reef" ? Boots == "flippers" ? 5.5f : Ring == "pearl_ring" || ActiveBrew(minutes) == BrewKind.Gills ? 4.6f : 4f : 5f) + (ActiveBrew(minutes) == BrewKind.Quicksilver ? 2.3f : ActiveBuff(minutes) == BuffKind.Speed || minutes < StrideUntil ? 1.5f : 0) + (Ring == "emerald_ring" ? 0.8f : 0) + (Strider ? 0.3f : 0) + (Mellow(minutes) ? 0.6f : 0)
             + Boots switch { "springheel_boots" => 0.7f, "wyrmscale_boots" => 0.5f, "linen_boots" => 0.6f, "fur_boots" => 0.4f, "salamander_boots" => 0.5f, "gel_boots" => 0.6f, "sea_boots" => 0.5f, _ => 0f };
 
     /// <summary>Tells whether any of their feet are on a tile, so that nothing solid may be put there.</summary>

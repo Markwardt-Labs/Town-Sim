@@ -24091,8 +24091,98 @@ static partial class Art
         return c;
     }
 
+    // A hammock is slung between two posts. Its posts and cloth are also drawn alone, so that the cloth can sway with
+    // whoever lies in it, its near edge passing in front of them.
+    private static void HammockPosts(Canvas c)
+    {
+        foreach (int x in (int[])[1, 40])
+        {
+            Part(c, l => l.Rect(x, 6, 3, 18, Wood.Mid).Rect(x, 6, 1, 18, Wood.Light).Rect(x + 2, 6, 1, 18, Wood.Dark).Box(x - 1, 4, 5, 3, PaleWood));
+            Part(c, l => l.Rect(x - 1, 23, 5, 3, Wood.Dark));
+        }
+    }
+
+    // The cloth sags between the ropes, striped along its length; only the lowest rows are drawn for its near edge.
+    private static void HammockCloth(Canvas c, bool edge)
+    {
+        Canvas cloth = New(c.W, c.H);
+
+        if (!edge)
+        {
+            cloth.Line(3, 8, 10, 13, "c8a064").Line(40, 8, 33, 13, "c8a064").Line(3, 9, 10, 16, "8c6438").Line(40, 9, 33, 16, "8c6438");
+        }
+
+        for (int x = 9; x <= 34; x++)
+        {
+            float along = (x - 21.5f) / 12.5f;
+            float sag = 1 - (along * along);
+            int top = 12 + (int)MathF.Round(4 * sag);
+            int bottom = 16 + (int)MathF.Round(6 * sag);
+
+            for (int y = edge ? bottom - 2 : top; y <= bottom; y++)
+            {
+                int stripe = (y - top) / 2 % 3;
+                cloth.Px(x, y, y == bottom ? "8c3430" : stripe == 0 ? "d8584c" : stripe == 1 ? "f4e8c8" : "3c8c94");
+            }
+        }
+
+        c.Blit(cloth.Outline(), 0, 0);
+
+        if (!edge)
+        {
+            Part(c, l => l.Rect(8, 12, 2, 6, PaleWood.Mid), 0.6f);
+            Part(c, l => l.Rect(34, 12, 2, 6, PaleWood.Mid), 0.6f);
+        }
+    }
+
+    private static Canvas Hammock(Action<Canvas> draw)
+    {
+        Canvas c = New(44, 26);
+        draw(c);
+        return c;
+    }
+
+    // Leaves heaped under a tree in the fall, and what is left of the heap once somebody has walked through it.
+    private static void LeafHeaps()
+    {
+        string[] colours = ["c8501c", "e87c28", "f4b434", "a45c28"];
+        Canvas heap = New(16, 11);
+        heap.Ellipse(8, 7.5f, 7, 3.2f, "8c3c18").Ellipse(8, 6, 5, 3.4f, "a44c1c");
+        Canvas scatter = New(20, 10);
+
+        foreach ((int x, int y, int colour) in ((int, int, int)[])[(3, 6, 0), (6, 4, 1), (8, 2, 2), (10, 4, 0), (4, 8, 3), (7, 7, 2), (9, 6, 1), (11, 7, 2), (12, 5, 1), (5, 5, 2), (8, 8, 0), (11, 3, 3), (13, 7, 0), (2, 7, 1), (7, 3, 0), (9, 1, 1)])
+        {
+            heap.Rect(x - 1, y, 3, 1, colours[colour]).Px(x, y - 1, colours[colour]).Px(x, y, colour == 2 ? "fcd86c" : "f49c44");
+        }
+
+        foreach ((int x, int y, int colour) in ((int, int, int)[])[(2, 5, 0), (5, 2, 2), (4, 7, 1), (9, 4, 3), (12, 2, 1), (15, 6, 2), (17, 4, 0), (10, 8, 1), (13, 7, 3), (7, 6, 2)])
+        {
+            scatter.Rect(x, y, 2, 1, colours[colour]).Px(x + 1, y - 1, colours[colour]);
+        }
+
+        Add("leaf_pile", heap.Outline(0.8f));
+        Add("leaf_scatter", scatter);
+        // One leaf in flight, pale so that it takes whatever colour it is given.
+        Add("fx_leaf_bit", New(5, 4).Rect(1, 0, 3, 1, "ffffff").Rect(0, 1, 5, 1, "f4f4f4").Rect(1, 2, 3, 1, "d8d8d8").Px(2, 1, "c0c0c0").Px(0, 3, "a0a0a0"));
+    }
+
     private static void Seats()
     {
+        Add("hammock", Grounded(Hammock(c =>
+        {
+            HammockPosts(c);
+            HammockCloth(c, false);
+        }), 1, 2, 60));
+        Add("hammock_posts", Grounded(Hammock(HammockPosts), 1, 2, 60));
+        Add("hammock_bed", Hammock(c => HammockCloth(c, false)));
+        Add("hammock_edge", Hammock(c => HammockCloth(c, true)));
+        LeafHeaps();
+        Drawn("hammock", c =>
+        {
+            c.Rect(1, 3, 2, 11, Wood.Mid).Rect(13, 3, 2, 11, Wood.Dark);
+            c.Line(3, 5, 4, 7, "c8a064").Line(12, 5, 11, 7, "c8a064");
+            c.Poly("d8584c", (3, 7), (13, 7), (11, 11), (5, 11)).Rect(4, 9, 8, 1, "f4e8c8").Rect(5, 10, 6, 1, "3c8c94");
+        });
         Add("garden_swing", Grounded(GardenSwing(c =>
         {
             SwingFrame(c);

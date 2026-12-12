@@ -537,6 +537,8 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
 
         // A neighbor comes by the stand once in each part of the day, however soon the farmers move on from it.
         stand.Update(context);
+        // A cauldron and a sipped cordial follow the parts of the day too, which menus do not stop from passing.
+        alchemy.Update(context);
 
         if (!paused)
         {
@@ -554,7 +556,6 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             sky.Update(context);
             shoals.Update(context);
             Soak(players, seconds);
-            alchemy.Update(context);
             arena.Update(context, seconds);
             supper.Update(context, seconds);
         }

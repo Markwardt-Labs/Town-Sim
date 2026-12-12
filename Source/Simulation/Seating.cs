@@ -84,7 +84,7 @@ internal sealed class Seating : ISeating
             context.Effect("mend", player.Map, seat.X + 0.5f, seat.Y - 0.8f, player.Energy - before);
         }
 
-        context.Toast(player.Id, "A good sit. You feel a little rested.");
+        context.Toast(player.Id, found.Item == "hammock" ? "A good doze. You feel a little rested." : "A good sit. You feel a little rested.");
     }
 
     /// <inheritdoc />

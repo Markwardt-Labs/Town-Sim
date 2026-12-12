@@ -537,6 +537,7 @@ internal sealed class Catalog : ICatalog
         Add("log_stool", "Log Stool", ItemKind.Placeable, 4);
         Add("rocking_chair", "Rocking Chair", ItemKind.Placeable, 25);
         Add("garden_swing", "Garden Swing", ItemKind.Placeable, 40);
+        Add("hammock", "Hammock", ItemKind.Placeable, 40);
         Add("deck_chair", "Deck Chair", ItemKind.Placeable, 30);
         Add("dining_table", "Dining Table", ItemKind.Placeable, 45);
         Add("bookshelf", "Bookshelf", ItemKind.Placeable, 50);
@@ -1050,6 +1051,7 @@ internal sealed class Catalog : ICatalog
             new() { Output = "log_stool", Ingredients = Cost(("wood", 8)) },
             new() { Output = "rocking_chair", NeedsWorkbench = true, Ingredients = Cost(("wood", 18), ("fiber", 6)), Teacher = "rowan" },
             new() { Output = "garden_swing", NeedsWorkbench = true, Ingredients = Cost(("wood", 30), ("fiber", 12)), Teacher = "rowan" },
+            new() { Output = "hammock", NeedsWorkbench = true, Ingredients = Cost(("wood", 16), ("fiber", 40)), Teacher = "finn" },
             new() { Output = "deck_chair", NeedsWorkbench = true, Ingredients = Cost(("linen_bolt", 2), ("wood", 6)), Teacher = "teasel" },
             new() { Output = "flower_pot", NeedsWorkbench = true, Ingredients = Cost(("stone", 6), ("daffodil", 1)), Teacher = "marigold" },
             new() { Output = "sprinkler", NeedsWorkbench = true, Ingredients = Cost(("copper_bar", 1), ("iron_bar", 1)), Teacher = "marigold" },

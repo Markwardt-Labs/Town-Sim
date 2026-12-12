@@ -210,6 +210,9 @@ internal sealed class WorldFacts
     /// <summary>Gets or sets the settlement order pinned up, or null.</summary>
     public OrderState? Order { get; set; }
 
+    /// <summary>Gets or sets how much was brought toward each settlement order waiting for its season to come round, by order.</summary>
+    public Dictionary<string, int> SetAside { get; set; } = [];
+
     /// <summary>Gets or sets the trade run that is away, or null.</summary>
     public ExpeditionState? Expedition { get; set; }
 

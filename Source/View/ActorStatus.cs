@@ -36,6 +36,9 @@ internal readonly record struct ActorStatus
     /// <summary>Gets how many pixels a seat holds them up off the ground.</summary>
     public float Lift { get; init; }
 
+    /// <summary>Gets a value indicating whether the seat they took is one to lie in.</summary>
+    public bool Reclining { get; init; }
+
     /// <summary>Gets a value indicating whether they are seated, as a diner at a table is.</summary>
     public bool Seated { get; init; }
 
@@ -62,7 +65,7 @@ internal readonly record struct ActorStatus
             PlayerActivity.Downed => "down",
             PlayerActivity.Soaking => "soak",
             PlayerActivity.Sleeping => "sleep",
-            PlayerActivity.Sitting when !Hurt => "sit",
+            PlayerActivity.Sitting when !Hurt => Reclining ? "sleep" : "sit",
             _ when Hurt => "hurt",
             _ when Mounted => "ride",
             _ when Seated => Dining ? "dine" : "sit",

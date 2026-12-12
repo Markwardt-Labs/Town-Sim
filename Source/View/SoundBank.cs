@@ -98,6 +98,7 @@ internal sealed class SoundBank : ISoundBank
                 "burst" => (280, 45, 0.7f, 0.9f),
                 "gust" => (240, 520, 0.6f, 0.95f),
                 "skip" => (900, 1500, 0.07f, 0.35f),
+                "rustle" => (1600, 700, 0.22f, 0.94f),
                 "thunder" => (80, 28, 1.8f, 0.93f),
                 _ => (400, 400, 0.06f, 0),
             };

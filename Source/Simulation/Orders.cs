@@ -39,7 +39,7 @@ internal sealed class Orders(ISocial social, IProvisions provisions) : IOrders
             world.Order = null;
         }
 
-        Lapse(context);
+        PutBy(context);
 
         // Notices go up with the start of a week, once there are neighbors enough to need things.
         if (world.Order is not null || world.Day % 7 != 1 || context.State.Villagers.Values.Count(villager => villager.Arrived) < 2)
@@ -57,8 +57,10 @@ internal sealed class Orders(ISocial social, IProvisions provisions) : IOrders
             return;
         }
 
-        OrderInfo next = open[context.Random.Next(open.Count)];
-        world.Order = new OrderState { Id = next.Id };
+        // What was put by goes back up before anything new.
+        OrderInfo next = open.FirstOrDefault(order => world.SetAside.ContainsKey(order.Id)) ?? open[context.Random.Next(open.Count)];
+        world.Order = new OrderState { Id = next.Id, Given = world.SetAside.GetValueOrDefault(next.Id) };
+        world.SetAside.Remove(next.Id);
         context.Announce($"A settlement order is on the board: {next.Title}.");
     }
 
@@ -169,8 +171,9 @@ internal sealed class Orders(ISocial social, IProvisions provisions) : IOrders
             ? crop.Seasons.Contains(context.State.World.Season) || context.State.World.Projects.Contains("greenhouse")
             : provisions.Requestable(context, source);
 
-    // An order for what only one season gives would otherwise hold the board until that season came round again.
-    private void Lapse(ISimContext context)
+    // An order for what only one season gives would otherwise hold the board until that season came round again. It is
+    // put by with what was brought toward it, so that nothing is ever lost to the calendar.
+    private void PutBy(ISimContext context)
     {
         WorldFacts world = context.State.World;
 
@@ -179,16 +182,12 @@ internal sealed class Orders(ISocial social, IProvisions provisions) : IOrders
             return;
         }
 
-        // What was brought is still paid for.
-        int share = info.Reward * order.Given / info.Count;
-        world.Money += share;
+        world.SetAside[order.Id] = order.Given;
         world.Order = null;
-        context.Announce(share > 0
-            ? $"The season has turned on {info.Title}. The settlement is paid {share}g for what was brought."
-            : $"The season has turned, and {info.Title} is taken down.");
+        context.Announce($"{info.Title} is put by until its season comes round again, with what was brought kept for it.");
     }
 
-    // A crop has to have time to come up before its order lapses.
+    // A crop has to have time to come up before its order is put by.
     private bool Ripens(ISimContext context, OrderInfo order)
     {
         WorldFacts world = context.State.World;

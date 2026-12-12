@@ -53,6 +53,11 @@ internal sealed class Weaving : IWeaving
             return;
         }
 
+        if (context.Catalog.Dyes.FirstOrDefault(known => known.Id == found.Dye) is { } old)
+        {
+            context.Give(player, old.Item);
+        }
+
         found.Dye = dye.Id;
         context.State.World.Count("dyed");
         context.Touch(map, target);

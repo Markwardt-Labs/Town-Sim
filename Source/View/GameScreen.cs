@@ -695,7 +695,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             }
         }
 
-        return held is { IsGift: true } && Accepts(world, self, villager, held.Id) ? $"Give to {name}" : $"Talk to {name}";
+        return held is { IsGift: true } && !services.Errands.Awaits(services.Catalog, world, self, villager, held.Id) && Accepts(world, self, villager, held.Id) ? $"Give to {name}" : $"Talk to {name}";
     }
 
     // Past a neighbor's presents for the day or week, interacting only talks; courtship tokens are always answered.
@@ -763,7 +763,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             { Kind: ObjectKind.Placed, Item: "race_post" } => self.Dash is null ? "Run the course" : "Give up the run",
             { Kind: ObjectKind.Placed, Item: "signpost" } => "Write on the sign",
             { Kind: ObjectKind.Placed } woven when services.Catalog.Dyeable.Contains(woven.Item) && !woven.Item.IsSeat => services.Catalog.Dyes.Any(dye => dye.Item == self.Held) ? $"Dye the {services.Catalog.Items[woven.Item].Name.ToLowerInvariant()}" : "",
-            { Kind: ObjectKind.Placed } seat when seat.Item.IsSeat => "Sit down",
+            { Kind: ObjectKind.Placed } seat when seat.Item.IsSeat => seat.Item == "hammock" ? "Lie in the hammock" : "Sit down",
             { Kind: ObjectKind.Placed, Item: "pedestal", Text: { } shown } => $"Take the {services.Catalog.Items[shown].Name.ToLowerInvariant()}",
             { Kind: ObjectKind.Placed, Item: "pedestal" } => self.Held is { } held and not ("snowball" or "wet_sand") && services.Catalog.Items[held].Kind != ItemKind.Tool ? $"Show the {services.Catalog.Items[held].Name.ToLowerInvariant()}" : "",
             { Kind: ObjectKind.FruitTree, Fruit: > 0 } => "Pick fruit",

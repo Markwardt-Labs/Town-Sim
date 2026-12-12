@@ -458,4 +458,21 @@ internal sealed class AlchemyTests(Node testScene) : TestClass(testScene)
         trial.Send(archer, CommandKind.Use, new Cell((int)archer.X + 3, (int)archer.Y));
         return trial.State.Arrows.ShouldHaveSingleItem().Power;
     }
+
+    /// <summary>A cauldron boils on through each part of the day that passes while everyone is in a menu.</summary>
+    [Test]
+    public void ACauldronBoilsOnBehindMenus()
+    {
+        game.Farm.ObjectAt(pot)!.Making = "tonic";
+        game.Farm.ObjectAt(pot)!.Age = 3;
+        game.Run(0.1f);
+        game.Send(player, CommandKind.Menu, number: 1);
+
+        game.State.Phase = DayPhase.Afternoon;
+        game.Run(0.2f);
+        game.State.Phase = DayPhase.Evening;
+        game.Run(0.2f);
+
+        game.Farm.ObjectAt(pot)!.Age.ShouldBe(1);
+    }
 }

@@ -112,7 +112,7 @@ What differs between kinds of pet (price, name, where it walks and waits, doorst
 
 ## Settlement orders
 
-At most one is open, kept in `WorldFacts.Order` as which it is, how much has come, with the words and rewards in the catalog. `Orders` posts one at the day turn when none is open, after arrivals, so a neighbor who moved in that morning counts. An order has no deadline: it stays until it is filled.
+At most one is open, kept in `WorldFacts.Order` as which it is, how much has come, with the words and rewards in the catalog. `Orders` posts one at the day turn when none is open, after arrivals, so a neighbor who moved in that morning counts. An order has no deadline: one whose season ends is put by in `WorldFacts.SetAside` with what was brought, so the board is free, and goes back up first when that season returns.
 
 ## Trade runs
 

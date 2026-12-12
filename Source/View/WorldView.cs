@@ -47,6 +47,8 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     private readonly float swingBeam = 34;
     private readonly float swingRopes = 27;
     private readonly float swingArc = 0.11f;
+    // How many pixels a hammock sways to either side.
+    private readonly float hammockSway = 1.4f;
     private readonly Dictionary<string, Sprite2D> extras = [];
     private readonly Dictionary<int, (Sprite2D Body, Label Name, Sprite2D Snooze)> animals = [];
     private readonly Dictionary<int, (Vector2 At, int Way)> headings = [];
@@ -59,6 +61,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     private readonly Wildlife wildlife = new(art);
     private readonly Breeze breeze = new();
     private readonly Ambience ambience = new(art);
+    private readonly LeafPiles leaves = new(art);
     private readonly CanvasItemMaterial radiant = new() { BlendMode = CanvasItemMaterial.BlendModeEnum.Add, LightMode = CanvasItemMaterial.LightModeEnum.Unshaded };
     private readonly Random sparks = new();
     private readonly Dictionary<string, Color> fireworks = new()
@@ -455,6 +458,12 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         Rect2 view = new(camera.Position - (seen / 2), seen);
         breeze.Step(delta, state.World.Wind, state.World.Weather, view);
         ambience.Step(sorted, state, map, playerId, view, delta);
+
+        if (leaves.Step(sorted, state, map) is { } kicked && view.HasPoint(kicked))
+        {
+            Sounded?.Invoke("rustle");
+        }
+
         shadows.Step(view, shadows.Light(state.Phase, state.World.Weather, map), shadows.Slanting(state.Phase, map), delta);
 
         foreach (ActorSprite actor in actors.Values)
@@ -698,6 +707,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         wildlife.Clear();
         breeze.Clear();
         ambience.Clear();
+        leaves.Clear();
         shadows.Clear();
         idleHorse = null;
         decorations.Clear();
@@ -1070,7 +1080,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             {
                 vacated.Node.Rotation = 0;
 
-                if (vacated.Sprite == "garden_swing")
+                if (vacated.Sprite is "garden_swing" or "hammock")
                 {
                     vacated.Node.Texture = art.Get(vacated.Sprite);
 
@@ -1092,6 +1102,12 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             if (item == "garden_swing")
             {
                 DrawSwing(index, chair.Node, rock);
+                continue;
+            }
+
+            if (item == "hammock")
+            {
+                DrawHammock(index, chair.Node, rock);
                 continue;
             }
 
@@ -1140,6 +1156,25 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         front.GetChild<Sprite2D>(0).Rotation = angle;
     }
 
+    // The posts of a hammock stand still while its cloth sways between them, the near edge passing in front of
+    // whoever lies there.
+    private void DrawHammock(int index, Sprite2D posts, float sway)
+    {
+        if (!fronts.TryGetValue(index, out Sprite2D? front))
+        {
+            posts.Texture = art.Get("hammock_posts");
+            posts.AddChild(new Sprite2D { Texture = art.Get("hammock_bed"), Centered = false, Offset = posts.Offset });
+            front = new Sprite2D { Position = posts.Position + new Vector2(0, 2) };
+            front.AddChild(new Sprite2D { Texture = art.Get("hammock_edge"), Centered = false, Offset = posts.Offset - new Vector2(0, 2) });
+            sorted.AddChild(front);
+            fronts[index] = front;
+        }
+
+        Vector2 aside = new(MathF.Round(sway * hammockSway), 0);
+        posts.GetChild<Sprite2D>(0).Position = aside;
+        front.GetChild<Sprite2D>(0).Position = aside;
+    }
+
     // A picture that hangs from a point three pixels below its top edge, about which it turns.
     private Sprite2D Hung(string name, Vector2 pivot)
         => new() { Texture = art.Get(name), Centered = false, Position = pivot, Offset = new Vector2(-art.Region(name).Size.X / 2, -3) };
@@ -1176,18 +1211,20 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             }
 
             string name = connected > 1 ? player.Name : "";
-            string status = player.Activity == PlayerActivity.Sleeping ? "Zzz" : player.Activity == PlayerActivity.Soaking ? "Ahh..." : player.Activity == PlayerActivity.Downed ? "Help!" : "";
+            string status = player.Activity == PlayerActivity.Sleeping ? "Zzz" : player.Activity == PlayerActivity.Sitting && player.Seat is { } bed && state.Maps[shownMap].ObjectAt(bed)?.Item == "hammock" ? "z z" : player.Activity == PlayerActivity.Soaking ? "Ahh..." : player.Activity == PlayerActivity.Downed ? "Help!" : "";
             Vector2 stands = new(player.X * 16, (player.Y * 16) + 2);
             float lift = 0;
+            bool reclining = false;
 
             // A sitter is drawn on their seat, just in front of its back.
             if (player is { Activity: PlayerActivity.Sitting, Seat: { } on } && state.Maps[shownMap].ObjectAt(on) is { } seat)
             {
                 stands = new Vector2((on.X * 16) + 8, ((on.Y + 1) * 16) - 2);
-                lift = seat.Item switch { "bench" => 3, "armchair" or "rocking_chair" => 4, "deck_chair" => 3, "log_stool" => 4, "garden_swing" => 6, _ => 0 };
-                float rock = seat.Item switch { "rocking_chair" => MathF.Sin(clock * 2.2f), "garden_swing" => MathF.Sin(clock * 2.4f), _ => 0 };
+                lift = seat.Item switch { "bench" => 3, "armchair" or "rocking_chair" => 4, "deck_chair" => 3, "log_stool" => 4, "garden_swing" => 6, "hammock" => 1, _ => 0 };
+                float rock = seat.Item switch { "rocking_chair" => MathF.Sin(clock * 2.2f), "garden_swing" => MathF.Sin(clock * 2.4f), "hammock" => MathF.Sin(clock * 1.5f), _ => 0 };
                 // A rocking chair barely shifts whoever is in it, where a swing carries them out on its ropes.
-                stands.X += MathF.Round(seat.Item == "garden_swing" ? -MathF.Sin(rock * swingArc) * swingRopes : rock);
+                stands.X += MathF.Round(seat.Item switch { "garden_swing" => -MathF.Sin(rock * swingArc) * swingRopes, "hammock" => rock * hammockSway, _ => rock });
+                reclining = seat.Item == "hammock";
                 sat[state.Maps[shownMap].Index(on)] = (seat.Item, rock);
             }
 
@@ -1207,7 +1244,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             actor.Dress(Dyed(player.Outfit));
             actor.Gesture(gesturing ? art.Get(shown.Icon) : null);
             actor.Tint(player.Invulnerable > 0 && (int)(clock * 12) % 2 == 0 ? new Color(1.6f, 0.7f, 0.7f) : Colors.White);
-            ActorStatus posed = StatusOf(player, gesturing ? shown : null) with { Lift = lift };
+            ActorStatus posed = StatusOf(player, gesturing ? shown : null) with { Lift = lift, Reclining = reclining };
             actor.Animate(dancing ? posed with { Gesture = "cheer", Held = null } : posed, player.Invulnerable, delta);
         }
 
