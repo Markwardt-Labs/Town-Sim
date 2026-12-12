@@ -40,6 +40,7 @@ internal sealed class PoseBook
             ["cheer"] = Cheer,
             ["sit"] = Sit,
             ["dine"] = Dine,
+            ["perform"] = Perform,
         };
 
     /// <summary>Gets the postures of an animation.</summary>
@@ -294,6 +295,26 @@ internal sealed class PoseBook
                 Mouth = MouthState.Smile,
                 Crouch = i % 2 == 0 ? 0f : 0.5f,
                 FootR = i == 1 ? V(1f, 1f) : V(1f, 0f),
+            }),
+        ];
+    }
+
+    private Pose[] Perform()
+    {
+        Vec3 up = V(3f, -2.5f, 0.5f);
+        Vec3 down = V(3f, -4f, 0.5f);
+
+        return
+        [
+            .. Enumerable.Range(0, 4).Select(i => new Pose
+            {
+                HandR = i % 2 == 0 ? down : up,
+                HandL = i % 2 == 0 ? up : down,
+                Ahead = true,
+                HeadU = i % 2 == 0 ? 0f : -0.5f,
+                Eyes = i == 3 ? EyeState.Happy : EyeState.Open,
+                Mouth = i is 1 or 2 ? MouthState.Open : MouthState.Smile,
+                Crouch = i % 2 == 0 ? 0.5f : 0f,
             }),
         ];
     }

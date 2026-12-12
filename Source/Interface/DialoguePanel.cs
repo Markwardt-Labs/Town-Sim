@@ -19,6 +19,7 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
     private bool thinking;
     private float dots;
     private bool navigated;
+    private string turn = "";
 
     /// <summary>Gets or sets a value indicating whether a gamepad is in use.</summary>
     public bool Pad { get; set; }
@@ -118,6 +119,7 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
             {
                 Visible = false;
                 shown = "";
+                turn = "";
                 line.Clear();
                 line.ReleaseFocus();
             }
@@ -142,7 +144,16 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
         }
 
         shown = now;
-        scroll.ScrollVertical = 0;
+        // The same answers drawn again, as when a friend joins in on a task, leave the hand where it was.
+        string asked = $"{talk.Villager}:{talk.Ticket}:{talk.Thinking}";
+        int held = asked == turn ? services.Ui.Focused(this) : -1;
+
+        if (asked != turn)
+        {
+            scroll.ScrollVertical = 0;
+        }
+
+        turn = asked;
         thinking = talk.Thinking;
         VillagerInfo info = services.Catalog.Villager(talk.Villager)!;
         Relationship? bond = self.Relationships.GetValueOrDefault(talk.Villager);
@@ -162,6 +173,7 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
 
         foreach (Node child in choices.GetChildren().Concat(deeds.GetChildren()))
         {
+            child.GetParent().RemoveChild(child);
             child.QueueFree();
         }
 
@@ -230,10 +242,10 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
             }
         }
 
-        services.Ui.Navigate(this, Pad);
+        services.Ui.Navigate(this, Pad, Math.Max(0, held));
 
-        // With a gamepad the first answer is the one to land on, not whatever had the focus while waiting.
-        if (Pad && choices.GetChildren().Concat(deeds.GetChildren()).OfType<Button>().FirstOrDefault(button => !button.IsQueuedForDeletion()) is { } first)
+        // With a gamepad a new answer is the one to land on, not whatever had the focus while waiting.
+        if (Pad && held < 0 && choices.GetChildren().Concat(deeds.GetChildren()).OfType<Button>().FirstOrDefault(button => !button.IsQueuedForDeletion()) is { } first)
         {
             first.GrabFocus();
         }

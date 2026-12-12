@@ -23,4 +23,7 @@ internal enum PlayerAct
 
     /// <summary>Planting, placing or otherwise putting something to use.</summary>
     Using,
+
+    /// <summary>Playing an instrument that stands on the ground, or singing from a stand.</summary>
+    Performing,
 }

@@ -105,8 +105,8 @@ internal sealed class SoundBank : ISoundBank
                 "thunder" => (80, 28, 1.8f, 0.93f),
                 _ => (400, 400, 0.06f, 0),
             };
-            effects[name] = sound = name.StartsWith("song_", StringComparison.Ordinal)
-                ? Jingle(name)
+            effects[name] = sound = name.StartsWith("song_", StringComparison.Ordinal) ? Jingle(name)
+                : name.StartsWith("tune_", StringComparison.Ordinal) ? Recite(name)
                 : Synthesize(shape.From, shape.To, shape.Seconds, shape.Noise, name.Length);
         }
 
@@ -180,6 +180,63 @@ internal sealed class SoundBank : ISoundBank
         }
 
         return Wave(samples, rate, false);
+    }
+
+    // What each instrument plays. They share a beat and a five note scale, so that any of them sound well together.
+    private AudioStreamWav Recite(string name)
+    {
+        int rate = 22050;
+        float beat = 0.25f;
+        float[] scale = [261.6f, 293.7f, 329.6f, 392, 440, 523.3f, 587.3f, 659.3f, 784, 880];
+        (int[] Steps, float Ring, float Octave, float Volume) part = name switch
+        {
+            "tune_harp" => ([0, 2, 3, 5, 7, 5, 3, 2, 1, 3, 4, 6, 8, 6, 4, 3], 5, 1, 0.2f),
+            "tune_lute" => ([5, -1, 4, 3, 2, -1, 3, -1, 4, 5, 7, -1, 5, 3, 5, -1], 3, 1, 0.3f),
+            "tune_piano" => ([2, 3, 5, -1, 7, 5, 3, -1, 4, 3, 2, 1, 0, 2, 0, -1], 3, 1, 0.24f),
+            "tune_music_box" => ([5, 7, 8, 7, 5, -1, 4, -1, 3, 5, 7, 5, 4, -1, 2, -1, 5, 7, 8, 9, 8, -1, 7, -1, 5, 4, 3, 4, 5, -1, -1, -1], 3, 2, 0.14f),
+            "tune_wind_chime" => ([8, -1, 6, 9, -1, -1, 7, -1, 5, 8, -1, -1, 9, -1, -1, 6, -1, 7, -1, -1, 8, -1, -1, -1], 6, 2, 0.1f),
+            "tune_music_stand" => ([2, -1, 3, -1, 5, -1, -1, -1, 4, -1, 3, -1, 2, -1, -1, -1], 2, 1, 0.22f),
+            _ => ([0, -1, 2, 0, -1, 0, 3, -1, 0, -1, 2, 0, -1, 0, 3, 3], 1, 0.35f, 0.5f),
+        };
+        float[] samples = new float[(int)(rate * beat * (part.Steps.Length + part.Ring))];
+
+        for (int index = 0; index < part.Steps.Length; index++)
+        {
+            int start = (int)(index * beat * rate);
+
+            if (part.Steps[index] >= 0)
+            {
+                if (name == "tune_music_stand")
+                {
+                    Sing(samples, rate, start, scale[part.Steps[index]], beat * part.Ring, part.Volume);
+                }
+                else
+                {
+                    Pluck(samples, rate, start, scale[part.Steps[index]] * part.Octave, beat * part.Ring, part.Volume);
+                }
+            }
+
+            if (name == "tune_piano" && index % 4 == 0)
+            {
+                Pluck(samples, rate, start, scale[index % 8 == 0 ? 0 : 3] / 2, beat * 4, 0.2f);
+            }
+        }
+
+        return Wave(samples, rate, false);
+    }
+
+    private void Sing(float[] samples, int rate, int start, float pitch, float seconds, float volume)
+    {
+        int length = (int)(seconds * rate);
+        float phase = 0;
+
+        for (int index = 0; index < length; index++)
+        {
+            float at = (float)index / length;
+            phase += pitch * (1 + (0.012f * MathF.Sin(MathF.Tau * 5.5f * index / rate))) / rate;
+            float tone = MathF.Sin(MathF.Tau * phase) + (0.4f * MathF.Sin(MathF.Tau * phase * 2)) + (0.15f * MathF.Sin(MathF.Tau * phase * 3));
+            samples[(start + index) % samples.Length] += tone * volume * MathF.Min(1, index / 900f) * MathF.Min(1, (1 - at) * 4);
+        }
     }
 
     private AudioStreamWav Compose(string mood)

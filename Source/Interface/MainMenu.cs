@@ -99,6 +99,9 @@ internal sealed partial class MainMenu(ScreenServices services, IReadOnlyList<st
         toggles.AddChild(music);
         sounds = Toggle("Sounds", settings.Sounds);
         toggles.AddChild(sounds);
+        // Told outright, as the engine's own choice passes over the box beside and leaves the first one out of reach.
+        Beside(open, music);
+        Beside(music, sounds);
 
         Button storyteller = null!;
         storyteller = ui.Button("", () =>
@@ -203,6 +206,12 @@ internal sealed partial class MainMenu(ScreenServices services, IReadOnlyList<st
             Sounds = sounds.ButtonPressed,
             Ai = new AiSettings { Provider = provider, LocalModel = model.Text.Trim(), LocalServer = server.Text.Trim() },
         };
+
+    private void Beside(Control left, Control right)
+    {
+        left.FocusNeighborRight = left.GetPathTo(right);
+        right.FocusNeighborLeft = right.GetPathTo(left);
+    }
 
     private void Describe(Button storyteller)
     {

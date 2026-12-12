@@ -54,7 +54,7 @@ internal interface ISimulation
     internal sealed class Factory(ICatalog catalog, IMapGenerator generator, IMovement movement, IActions actions, ICombat combat, IFishing fishing,
         ISettlement settlement, ISocial social, IEconomy economy, IVillagerLife villagers, IDayCycle days,
         IRanch ranch, IMuseum museum, IFestivals festivals, IWorldUpgrade upgrade, IBombs bombs, IAchievements achievements, IPets pets,
-        ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands, IOrders orders, IExpeditions expeditions, IWaystones waystones, INeighbors neighbors, ISunpetals sunpetals, ISky sky, ICompanions companions, IFarmStand stand, ISongs songs, IKeepsakes keepsakes, IDiving diving, IDash dash, IVolcano volcano, IDisplays displays, IAlchemy alchemy, IHutch hutch, IArena arena, ISupper supper, IBirds birds, IWeaving weaving, IBathhouse bathhouse, ISeating seating, IShoals shoals) : IFactory
+        ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands, IOrders orders, IExpeditions expeditions, IWaystones waystones, INeighbors neighbors, ISunpetals sunpetals, ISky sky, ICompanions companions, IFarmStand stand, ISongs songs, IKeepsakes keepsakes, IDiving diving, IDash dash, IVolcano volcano, IDisplays displays, IAlchemy alchemy, IHutch hutch, IArena arena, ISupper supper, IBirds birds, IWeaving weaving, IBathhouse bathhouse, ISeating seating, IShoals shoals, IRecital recital) : IFactory
     {
         /// <inheritdoc />
         public GameState NewWorld(int seed)
@@ -137,7 +137,7 @@ internal interface ISimulation
                 villagers.Plan(context);
             }
 
-            return new Simulation(context, movement, actions, combat, fishing, settlement, social, economy, villagers, days, ranch, museum, festivals, bombs, achievements, pets, critters, archery, shrine, skills, errands, orders, expeditions, waystones, neighbors, sunpetals, sky, companions, stand, songs, keepsakes, dash, displays, alchemy, hutch, arena, supper, birds, weaving, bathhouse, seating, shoals);
+            return new Simulation(context, movement, actions, combat, fishing, settlement, social, economy, villagers, days, ranch, museum, festivals, bombs, achievements, pets, critters, archery, shrine, skills, errands, orders, expeditions, waystones, neighbors, sunpetals, sky, companions, stand, songs, keepsakes, dash, displays, alchemy, hutch, arena, supper, birds, weaving, bathhouse, seating, shoals, recital);
         }
     }
 }
@@ -146,7 +146,7 @@ internal interface ISimulation
 internal sealed class Simulation(ISimContext context, IMovement movement, IActions actions, ICombat combat, IFishing fishing,
     ISettlement settlement, ISocial social, IEconomy economy, IVillagerLife villagers, IDayCycle days,
     IRanch ranch, IMuseum museum, IFestivals festivals, IBombs bombs, IAchievements achievements, IPets pets,
-    ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands, IOrders orders, IExpeditions expeditions, IWaystones waystones, INeighbors neighbors, ISunpetals sunpetals, ISky sky, ICompanions companions, IFarmStand stand, ISongs songs, IKeepsakes keepsakes, IDash dash, IDisplays displays, IAlchemy alchemy, IHutch hutch, IArena arena, ISupper supper, IBirds birds, IWeaving weaving, IBathhouse bathhouse, ISeating seating, IShoals shoals) : ISimulation
+    ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands, IOrders orders, IExpeditions expeditions, IWaystones waystones, INeighbors neighbors, ISunpetals sunpetals, ISky sky, ICompanions companions, IFarmStand stand, ISongs songs, IKeepsakes keepsakes, IDash dash, IDisplays displays, IAlchemy alchemy, IHutch hutch, IArena arena, ISupper supper, IBirds birds, IWeaving weaving, IBathhouse bathhouse, ISeating seating, IShoals shoals, IRecital recital) : ISimulation
 {
     private readonly Dictionary<string, (float X, float Y)> headings = [];
     private readonly HashSet<string> knocked = [];
@@ -558,6 +558,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             Soak(players, seconds);
             arena.Update(context, seconds);
             supper.Update(context, seconds);
+            recital.Update(seconds);
         }
 
         achievements.Check(context);
@@ -835,6 +836,13 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
         float dy = heading.Y / length * speed * seconds;
         (float x, float y) = movement.Move(map, player.X, player.Y, heading.X / length * speed * seconds, dy);
         player.Moving = x != player.X || y != player.Y;
+
+        // Nobody carries on at the keys after walking away from them.
+        if (player.Moving && player.Act == PlayerAct.Performing)
+        {
+            player.Act = PlayerAct.None;
+            player.ActSeconds = 0;
+        }
 
         // Walking up into a door goes in. The well is no door: a coin is only tossed in on purpose.
         if (!player.Moving && heading.Y < 0 && map.BuildingAt(new Cell((int)player.X, (int)MathF.Floor(player.Y - 0.3f + dy))) is { Id: not "well" } building && MathF.Abs(player.X - building.Door.X - 0.5f) < 0.6f)

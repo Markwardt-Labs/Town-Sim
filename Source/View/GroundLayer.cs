@@ -24,6 +24,9 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
     // The tiles of the headland that lead into the sea cave, which are drawn as the cliff they are cut into, with the mouth over them.
     private readonly List<Cell> mouths = [];
 
+    // The middles of the sea stacks off the headland, each a cross of cliff tiles which is drawn as sea with one tall rock in it.
+    private readonly List<Cell> stacks = [];
+
     // The layer of every tile's ground, read once for a drawing since each is asked for by all the tiles round it, and empty at other times.
     private int[] ranked = [];
     private readonly List<Cell> glints = [];
@@ -52,6 +55,8 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
         map = shown;
         mouths.Clear();
         mouths.AddRange(shown.Id == "headland" ? shown.Warps.Where(warp => warp.Map == "seacave").Select(warp => warp.From) : []);
+        stacks.Clear();
+        stacks.AddRange(shown.Id == "headland" ? Enumerable.Range(0, shown.Width * shown.Height).Select(shown.CellAt).Where(cell => Stacked(shown, cell)) : []);
         seed = shown.Id.Aggregate(17, (sum, letter) => unchecked((sum * 31) + letter));
         season = time;
         signature = now;
@@ -575,6 +580,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
                 Round(cell, grass);
                 Shade(cell, ground);
                 Deck(cell, ground);
+                Causeway(cell, ground);
 
                 foreach (Furnishing piece in furnished[cell])
                 {
@@ -650,6 +656,13 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
             DrawTextureRectRegion(art.Sheet, new Rect2(foot - new Vector2(region.Size.X / 2, region.Size.Y), region.Size), region);
         }
 
+        foreach (Cell stack in stacks)
+        {
+            Rect2 region = art.Region("sea_stack");
+            Vector2 foot = new((stack.X * 16) + 8, (stack.Y + 2) * 16);
+            DrawTextureRectRegion(art.Sheet, new Rect2(foot - new Vector2(region.Size.X / 2, region.Size.Y), region.Size), region);
+        }
+
         // The anchor lines are the way back up.
         foreach (Warp exit in map.Id == "reef" ? map.Warps : [])
         {
@@ -668,9 +681,37 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
         }
     }
 
-    // The ground a tile is drawn as, which is cliff where the sea cave's mouth is cut into it.
+    // The ground a tile is drawn as, which is cliff where the sea cave's mouth is cut into it and water under a sea stack.
     private Ground Seen(Cell cell)
-        => mouths.Contains(cell) ? Ground.Cliff : map!.GroundAt(cell);
+        => mouths.Contains(cell) ? Ground.Cliff : stacks.Exists(stack => Math.Abs(stack.X - cell.X) + Math.Abs(stack.Y - cell.Y) <= 1) ? Ground.Water : map!.GroundAt(cell);
+
+    // A stack is a cross of five cliff tiles with no cliff at its corners; the map's edge may cut one of its arms off.
+    private bool Stacked(MapState shown, Cell cell)
+    {
+        bool Cliff(int x, int y) => shown.GroundAt(new Cell(cell.X + x, cell.Y + y)) == Ground.Cliff;
+
+        return shown.Contains(cell) && Cliff(0, 0) && sides.All(side => Cliff(side.X, side.Y) || !shown.Contains(new Cell(cell.X + side.X, cell.Y + side.Y)))
+            && !Cliff(-1, -1) && !Cliff(1, -1) && !Cliff(-1, 1) && !Cliff(1, 1);
+    }
+
+    // A path with water to its side is a causeway, kerbed with stones.
+    private void Causeway(Cell cell, Ground ground)
+    {
+        if (ground != Ground.Path)
+        {
+            return;
+        }
+
+        if (map!.GroundAt(new Cell(cell.X - 1, cell.Y)) == Ground.Water)
+        {
+            Tile("kerb_w", cell, Colors.White);
+        }
+
+        if (map.GroundAt(new Cell(cell.X + 1, cell.Y)) == Ground.Water)
+        {
+            Tile("kerb_e", cell, Colors.White);
+        }
+    }
 
     private int Rank(Cell cell)
         => ranked.Length > 0 && map!.Contains(cell) ? ranked[(cell.Y * map.Width) + cell.X] : Surface(cell) is { } kind ? Array.IndexOf(layers, kind) : -1;

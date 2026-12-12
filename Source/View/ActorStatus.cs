@@ -103,6 +103,7 @@ internal readonly record struct ActorStatus
             PlayerAct.Eating => "eat",
             PlayerAct.Gathering => "pickup",
             PlayerAct.Playing => "play",
+            PlayerAct.Performing => "perform",
             PlayerAct.Gifting => "gift",
             PlayerAct.Catching => "catch",
             _ => "use",

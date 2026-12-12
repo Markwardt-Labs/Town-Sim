@@ -62,6 +62,12 @@ internal sealed partial class AppearanceEditor(ScreenServices services, Appearan
     /// <inheritdoc />
     public override void _Input(InputEvent @event)
     {
+        // Within a menu, what stands around the editor may have the focus, which is left to the menu.
+        if (GetViewport().GuiGetFocusOwner() is { } owner && !IsAncestorOf(owner))
+        {
+            return;
+        }
+
         // As in the game's menus, buttons take focus only once a gamepad or the keys are used to walk them.
         if (@event is InputEventJoypadButton or InputEventJoypadMotion { AxisValue: > 0.5f or < -0.5f } || (@event is InputEventKey { Pressed: true } && (@event.IsActionPressed("ui_up") || @event.IsActionPressed("ui_down") || @event.IsActionPressed("ui_left") || @event.IsActionPressed("ui_right") || @event.IsActionPressed("ui_accept"))))
         {

@@ -8,4 +8,7 @@ internal static class FontKeys
 
     /// <summary>The smaller pixel font of notes, counts and name tags.</summary>
     internal const string SmallPixelFont = nameof(SmallPixelFont);
+
+    /// <summary>The heavier pixel font of headings.</summary>
+    internal const string BoldPixelFont = nameof(BoldPixelFont);
 }

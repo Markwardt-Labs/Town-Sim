@@ -52,7 +52,8 @@ internal sealed class TestServices
         Provisions = new Provisions();
         Supper = new Supper(Social, Economy, Stand, Companions, Provisions);
         Birds = new Birds(Skills);
-        Actions = new Actions(Generator, Combat, Fishing, Settlement, Social, Skills, Ranch, Machines, Orchard, Festivals, Quarry, Bombs, Giants, Pets, Critters, Archery, Family, Pages, Hoards, Bottles, Keepsakes, Dash, Volcano, Displays, Alchemy, Hutch, Library, Arena, Pastimes, Birds, Supper, Weaving, Lighthouse, LanternNight, Bathhouse, Seating, Shoals, Errands, Eating, Picnics);
+        Recital = new Recital(Social);
+        Actions = new Actions(Generator, Combat, Fishing, Settlement, Social, Skills, Ranch, Machines, Orchard, Festivals, Quarry, Bombs, Giants, Pets, Critters, Archery, Family, Pages, Hoards, Bottles, Keepsakes, Dash, Volcano, Displays, Alchemy, Hutch, Library, Arena, Pastimes, Birds, Supper, Weaving, Lighthouse, LanternNight, Bathhouse, Seating, Shoals, Errands, Eating, Picnics, Recital);
         Waystones = new Waystones(Actions);
         Villagers = new VillagerLife(Pathfinder, Actions);
         Orders = new Orders(Social, Provisions);
@@ -70,7 +71,7 @@ internal sealed class TestServices
         Scripted = new ScriptedStoryteller(Director, Errands, Provisions);
         Digest = new WorldDigest(Settlement, Errands);
         Wire = new Wire(Json);
-        Simulations = new ISimulation.Factory(Catalog, Generator, Movement, Actions, Combat, Fishing, Settlement, Social, Economy, Villagers, Days, Ranch, Museum, Festivals, Upgrade, Bombs, Achievements, Pets, Critters, Archery, Shrine, Skills, Errands, Orders, Expeditions, Waystones, Neighbors, Sunpetals, Sky, Companions, Stand, Songs, Keepsakes, Diving, Dash, Volcano, Displays, Alchemy, Hutch, Arena, Supper, Birds, Weaving, Bathhouse, Seating, Shoals);
+        Simulations = new ISimulation.Factory(Catalog, Generator, Movement, Actions, Combat, Fishing, Settlement, Social, Economy, Villagers, Days, Ranch, Museum, Festivals, Upgrade, Bombs, Achievements, Pets, Critters, Archery, Shrine, Skills, Errands, Orders, Expeditions, Waystones, Neighbors, Sunpetals, Sky, Companions, Stand, Songs, Keepsakes, Diving, Dash, Volcano, Displays, Alchemy, Hutch, Arena, Supper, Birds, Weaving, Bathhouse, Seating, Shoals, Recital);
     }
 
     /// <summary>Gets what can be come by.</summary>
@@ -81,6 +82,9 @@ internal sealed class TestServices
 
     /// <summary>Gets eating.</summary>
     public Eating Eating { get; }
+
+    /// <summary>Gets the music made on instruments.</summary>
+    public Recital Recital { get; }
 
     /// <summary>Gets the picnics.</summary>
     public Picnics Picnics { get; }

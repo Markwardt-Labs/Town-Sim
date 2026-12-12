@@ -29,9 +29,14 @@ internal sealed class Provisions : IProvisions
     // What is only picked up, quarried or taken off a creature in particular places. A boss alone carries what has nowhere named.
     private readonly Dictionary<string, string[]> haunts = new()
     {
-        ["coconut"] = ["coast", "isle"],
+        ["coconut"] = ["coast"],
         ["coral"] = ["coast"],
         ["seaweed"] = ["coast"],
+        ["kelp"] = ["reef"],
+        ["clay"] = ["river", "marsh"],
+        ["kaolin"] = ["coast", "isle"],
+        ["crystal"] = ["ruins", "dunes"],
+        ["geode"] = ["highlands", "frostpeak", "reef", "volcano"],
         ["pineapple"] = ["isle"],
         ["banana"] = ["isle"],
         ["edelweiss"] = ["highlands"],
@@ -85,6 +90,8 @@ internal sealed class Provisions : IProvisions
         ["spirit_ash"] = ["barrow1"],
         ["king_seal"] = [],
         ["wyrm_scale"] = [],
+        ["star_shard"] = [],
+        ["painted_egg"] = [],
     };
 
     // Machines that only turn up a little of what is ordinarily gathered, so they say nothing about how it is come by.
@@ -94,7 +101,7 @@ internal sealed class Provisions : IProvisions
     private readonly string[] mined = ["copper_ore", "iron_ore", "gold_ore", "coal", "amethyst", "topaz", "emerald", "ruby", "diamond"];
 
     // What lies or lives too far down the mine to be asked of anyone who has not been there.
-    private readonly Dictionary<string, int> depths = new() { ["bone"] = 3, ["gold_ore"] = 6, ["emerald"] = 6, ["ruby"] = 6, ["diamond"] = 8, ["ember_shard"] = 11, ["wyrm_scale"] = 15 };
+    private readonly Dictionary<string, int> depths = new() { ["bone"] = 3, ["gold_ore"] = 6, ["emerald"] = 6, ["ruby"] = 6, ["geode"] = 6, ["diamond"] = 8, ["crystal"] = 10, ["ember_shard"] = 11, ["wyrm_scale"] = 15 };
 
     /// <inheritdoc />
     public bool Obtainable(ISimContext context, string item, bool growable)
@@ -118,8 +125,19 @@ internal sealed class Provisions : IProvisions
             return false;
         }
 
+        // A crab pot alone brings up shellfish, so there has to be one to set.
+        if (catalog.Machines.Any(recipe => recipe.Machine == "crab_pot" && recipe.Output == item))
+        {
+            return Stored(context, "crab_pot") || ForSale(context, "crab_pot");
+        }
+
         if (haunts.TryGetValue(item, out string[]? places))
         {
+            if (!item.IsInSeason(context.State.World.Season))
+            {
+                return false;
+            }
+
             return places.Any(map => Open(context, map)) || (depths.TryGetValue(item, out int floor) && context.State.World.Total("depth") >= floor);
         }
 
@@ -132,6 +150,12 @@ internal sealed class Provisions : IProvisions
         if (catalog.Critters.FirstOrDefault(critter => critter.Id == item) is { } insect)
         {
             return insect.Seasons.Contains(context.State.World.Season) && insect.Maps.Any(map => Open(context, map)) && (Stored(context, "net") || ForSale(context, "net"));
+        }
+
+        // Furniture, saplings and the like are only had by buying or making them, which was judged above. Seeds off the trees are the exception.
+        if (catalog.Items[item].Kind is not (ItemKind.Resource or ItemKind.Forage or ItemKind.Gem) && item is not ("acorn" or "pinecone"))
+        {
+            return false;
         }
 
         if (mined.Contains(item) && !Open(context, "mine"))

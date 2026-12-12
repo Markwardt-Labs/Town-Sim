@@ -91,11 +91,26 @@ internal sealed class RoomDecorTests(Node testScene) : TestClass(testScene)
         field.Joined(new Cell(0, 0)).ShouldBe(2);
     }
 
-    /// <summary>Every join has a sprite of its own, a tile in size, for both fences, and the plain name stays.</summary>
+    /// <summary>Hedges and stone walls join their own kind as fences do, and not one another.</summary>
+    [Test]
+    public void HedgesAndWallsJoinTheirOwnKind()
+    {
+        Put(4, 4, "hedge");
+        Put(5, 4, "hedge");
+        Put(3, 4, "flowering_hedge");
+        Put(4, 5, "stone_wall");
+        Put(4, 6, "stone_wall");
+
+        field.Joined(new Cell(4, 4)).ShouldBe(2);
+        field.Joined(new Cell(4, 5)).ShouldBe(4);
+        field.Joined(new Cell(4, 6)).ShouldBe(1);
+    }
+
+    /// <summary>Every join has a sprite of its own, a tile in size, for everything that joins, and the plain name stays.</summary>
     [Test]
     public void EveryJoinHasASprite()
     {
-        foreach (string item in (string[])["fence", "iron_fence"])
+        foreach (string item in (string[])["fence", "iron_fence", "hedge", "flowering_hedge", "stone_wall"])
         {
             art.Has(item).ShouldBeTrue();
 

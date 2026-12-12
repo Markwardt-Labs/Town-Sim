@@ -796,6 +796,14 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             { Kind: ObjectKind.Placed } woven when services.Catalog.Dyeable.Contains(woven.Item) && !woven.Item.IsSeat => services.Catalog.Dyes.Any(dye => dye.Item == self.Held) ? $"Dye the {services.Catalog.Items[woven.Item].Name.ToLowerInvariant()}" : $"Look at the {services.Catalog.Items[woven.Item].Name.ToLowerInvariant()}",
             { Kind: ObjectKind.Placed, Item: "picnic_blanket" } blanket => Picnic(self, blanket),
             { Kind: ObjectKind.Placed } seat when seat.Item.IsSeat => seat.Item == "hammock" ? "Lie in the hammock" : "Sit down",
+            { Kind: ObjectKind.Placed } made when made.Item.IsInstrument => made.Item switch
+            {
+                "music_box" => "Wind the music box",
+                "wind_chime" => "Ring the wind chime",
+                "music_stand" => "Sing from the music stand",
+                "lute" => "Play the lute",
+                _ => $"Play the {services.Catalog.Items[made.Item].Name.ToLowerInvariant()}",
+            },
             { Kind: ObjectKind.Placed, Item: "aquarium" or "terrarium" } tank => Tank(self, tank),
             { Kind: ObjectKind.Placed, Item: "pedestal", Text: { } shown } => $"Take the {services.Catalog.Items[shown].Name.ToLowerInvariant()}",
             { Kind: ObjectKind.Placed, Item: "pedestal" } => self.Held is { } held and not ("snowball" or "wet_sand") && services.Catalog.Items[held].Kind != ItemKind.Tool ? $"Show the {services.Catalog.Items[held].Name.ToLowerInvariant()}" : "",

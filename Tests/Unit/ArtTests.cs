@@ -256,7 +256,7 @@ internal sealed class ArtTests(Node testScene) : TestClass(testScene)
     [Test]
     public async Task TheSheetIsLoadedOnce()
     {
-        Art fresh = new(new FileAsset<Texture2D>("res://Assets/Atlas.png"), new FileAsset<Json>("res://Assets/Atlas.json"), new FileAsset<FontFile>("res://Assets/PixelFont.ttf"), new FileAsset<FontFile>("res://Assets/SmallPixelFont.ttf"));
+        Art fresh = new(new FileAsset<Texture2D>("res://Assets/Atlas.png"), new FileAsset<Json>("res://Assets/Atlas.json"), new FileAsset<FontFile>("res://Assets/PixelFont.ttf"), new FileAsset<FontFile>("res://Assets/SmallPixelFont.ttf"), new FileAsset<FontFile>("res://Assets/BoldPixelFont.ttf"));
         Should.Throw<InvalidOperationException>(() => fresh.Sheet);
         Should.Throw<InvalidOperationException>(() => fresh.Lettering(8));
         Should.Throw<InvalidOperationException>(() => fresh.Lettering(6));
@@ -271,7 +271,7 @@ internal sealed class ArtTests(Node testScene) : TestClass(testScene)
     {
         art.Lettering(6).ShouldNotBeSameAs(art.Lettering(7));
 
-        foreach (Font font in (Font[])[art.Lettering(6), art.Lettering(8)])
+        foreach (Font font in (Font[])[art.Lettering(6), art.Lettering(8), art.Emphasis])
         {
             FontVariation backed = font.ShouldBeOfType<FontVariation>();
             FontFile own = backed.BaseFont.ShouldBeOfType<FontFile>();
@@ -289,6 +289,8 @@ internal sealed class ArtTests(Node testScene) : TestClass(testScene)
         Width(art.Lettering(8), "A").ShouldBe(5);
         Width(art.Lettering(8), "Parsnip 12g").ShouldBe(49);
         Width(art.Lettering(6), "A").ShouldBe(4);
+        Width(art.Emphasis, "A").ShouldBe(6);
+        art.Emphasis.GetHeight(art.LetteringSize).ShouldBe(11);
         art.Lettering(8).GetHeight(art.LetteringSize).ShouldBe(11);
         art.Lettering(6).GetHeight(art.LetteringSize).ShouldBe(9);
     }

@@ -13,6 +13,9 @@ internal interface IArt
     /// <returns>A task for the end of loading.</returns>
     Task Load();
 
+    /// <summary>Gets the heavier font of headings.</summary>
+    Font Emphasis { get; }
+
     /// <summary>Gets the pixel font for text of a size, which is drawn at <see cref="LetteringSize"/> whichever it is.</summary>
     /// <param name="size">How large the text is meant to be; up to 6 gets the small font.</param>
     /// <returns>The font, once loaded.</returns>
@@ -35,13 +38,14 @@ internal interface IArt
 }
 
 /// <inheritdoc />
-internal sealed class Art([FromKeyedServices(TextureKeys.Atlas)] IAsset<Texture2D> sheet, [FromKeyedServices(DataKeys.AtlasMap)] IAsset<Json> map, [FromKeyedServices(FontKeys.PixelFont)] IAsset<FontFile> pixelFont, [FromKeyedServices(FontKeys.SmallPixelFont)] IAsset<FontFile> smallPixelFont) : IArt
+internal sealed class Art([FromKeyedServices(TextureKeys.Atlas)] IAsset<Texture2D> sheet, [FromKeyedServices(DataKeys.AtlasMap)] IAsset<Json> map, [FromKeyedServices(FontKeys.PixelFont)] IAsset<FontFile> pixelFont, [FromKeyedServices(FontKeys.SmallPixelFont)] IAsset<FontFile> smallPixelFont, [FromKeyedServices(FontKeys.BoldPixelFont)] IAsset<FontFile> boldPixelFont) : IArt
 {
     private readonly Dictionary<string, Rect2> regions = [];
     private readonly Dictionary<string, Texture2D> textures = [];
     private Texture2D? loaded;
     private Font? regular;
     private Font? small;
+    private Font? bold;
 
     /// <inheritdoc />
     public Texture2D Sheet => loaded ?? throw new InvalidOperationException("The art has not been loaded.");
@@ -66,8 +70,12 @@ internal sealed class Art([FromKeyedServices(TextureKeys.Atlas)] IAsset<Texture2
 
         regular = Backed(await pixelFont.Load());
         small = Backed(await smallPixelFont.Load());
+        bold = Backed(await boldPixelFont.Load());
         loaded = await sheet.Load();
     }
+
+    /// <inheritdoc />
+    public Font Emphasis => bold ?? throw new InvalidOperationException("The art has not been loaded.");
 
     /// <inheritdoc />
     public Font Lettering(int size)

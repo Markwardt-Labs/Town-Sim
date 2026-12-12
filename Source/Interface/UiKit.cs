@@ -178,6 +178,12 @@ internal sealed class UiKit(IArt art) : IUiKit
         if (color is { } tint)
         {
             label.AddThemeColorOverride("font_color", tint);
+
+            // A heading stands out by its weight as well as its color.
+            if (tint == Heading && size >= 8)
+            {
+                label.AddThemeFontOverride("font", art.Emphasis);
+            }
         }
 
         return label;
@@ -355,7 +361,8 @@ internal sealed class UiKit(IArt art) : IUiKit
             button.FocusMode = pad ? Control.FocusModeEnum.All : Control.FocusModeEnum.None;
         }
 
-        if (pad && buttons.Count > 0 && !buttons.Any(button => button.HasFocus()))
+        // A text box under the root keeps the focus too, or it could never be walked past.
+        if (pad && buttons.Count > 0 && !(root.GetViewport().GuiGetFocusOwner() is { } owner && root.IsAncestorOf(owner) && !owner.IsQueuedForDeletion()))
         {
             buttons[Math.Clamp(index, 0, buttons.Count - 1)].GrabFocus();
         }

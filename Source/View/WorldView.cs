@@ -33,6 +33,8 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     private readonly Dictionary<string, ActorSprite> actors = [];
     private readonly Dictionary<string, (string Icon, float Seconds)> gestures = [];
     private readonly Dictionary<string, float> hums = [];
+    private readonly Dictionary<Cell, (float Left, float Note)> tunes = [];
+    private readonly List<(Vector2 Tile, float Left)> revels = [];
     private readonly Dictionary<int, (Sprite2D Ball, float Thrown)> balls = [];
     private readonly Dictionary<string, Dictionary<string, int>> fishPacks = [];
     private readonly Dictionary<string, string> prizes = [];
@@ -183,6 +185,18 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             return;
         }
 
+        if (name.StartsWith("tune_", StringComparison.Ordinal))
+        {
+            tunes[new Cell((int)x, (int)y)] = (delay, 0);
+            return;
+        }
+
+        if (name == "revel")
+        {
+            revels.Add((new Vector2(x, y), delay));
+            return;
+        }
+
         if (name == "pan")
         {
             sorted.AddChild(new SwilledPan(art.Get("pan_shaken_0"), art.Get("pan_shaken_1")) { Position = new Vector2(x * 16, (y * 16) + 2), ZIndex = 1 });
@@ -250,6 +264,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                 Position = new Vector2(x * 16, y * 16) + spread + (name == "starfall" ? new Vector2(42, -90) : Vector2.Zero),
                 Drift = drift + (spread * 2),
                 Life = life,
+                Linger = name == "note" ? life * 0.6f : 0,
                 ZIndex = 5,
                 Scale = name == "blast" ? new Vector2(2.2f, 2.2f) : Vector2.One,
                 Modulate = name == "splash" ? new Color(0.5f, 0.7f, 1.6f) : Colors.White,
@@ -509,6 +524,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         DrawShows(map, self);
         DrawTanks(map);
         DrawSpreads(state, map);
+        PlayOn(map, delta);
         DrawOrders(state, map, self);
         wildlife.Step(wild, state, map, delta);
         Vector2 seen = GetViewportRect().Size;
@@ -749,6 +765,8 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         }
 
         objects.Clear();
+        tunes.Clear();
+        revels.Clear();
 
         fronts.Clear();
         crowns.Clear();
@@ -927,7 +945,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                 name = name switch { "weed" => "weed_snow", "reeds" => "reeds_snow", "bush" or "bush_berry" => "bush_snow", "sapling" or "fruit_sapling" => name + "_snow", _ => name };
             }
 
-            if (name is not null && found.Kind == ObjectKind.Placed && found.Item.IsFence && art.Has($"{found.Item}_{map.Joined(cell)}"))
+            if (name is not null && found.Kind == ObjectKind.Placed && found.Item.IsJoined && art.Has($"{found.Item}_{map.Joined(cell)}"))
             {
                 name = $"{found.Item}_{map.Joined(cell)}";
             }
@@ -936,6 +954,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             {
                 // A long counter is not one plank over and over: a tap stands at one place along it, and mugs at others.
                 name = name == "tavern_counter" ? (cell.X % 4) switch { 0 => "tavern_counter_tap", 1 or 3 => "tavern_counter", _ => "tavern_counter_mugs" } : name;
+                name = name == "cactus" ? Cactus(map, cell) : name;
                 // A snowman's hat is part of how it looks, so that a change of hats draws it anew.
                 name += found is { Kind: ObjectKind.Figure, Text: { } worn } ? "|hat_" + worn : "";
                 name += found is { Kind: ObjectKind.Placed, Dye: { } dyed } ? "|dye:" + dyed : "";
@@ -1043,7 +1062,9 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         {
             Vector2 foot = new((building.X + (building.Width / 2f)) * 16, (building.Y + building.Height) * 16);
             buildings[building.Id] = Standing(building.Sprite, foot);
-            shadows.Building(foot, new Vector2(building.Width * 16, building.Height * 16), art.Region(building.Sprite).Size.X);
+            // The lighthouse is a tower far narrower and taller than the ground it takes up, so its shadow keeps to its foot.
+            bool tower = building.Id == "lighthouse";
+            shadows.Building(foot, new Vector2(tower ? 48 : building.Width * 16, tower ? 32 : building.Height * 16), tower ? 48 : art.Region(building.Sprite).Size.X);
 
             if (Panes(building.Sprite) is { } panes)
             {
@@ -1208,6 +1229,16 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             ObjectKind.Placed when found.Item == "aquarium" => "aquarium_tank",
             _ => found.Item,
         };
+
+    // Cacti come in three shapes, picked by the tile. A short one stands in every other place down the sides, so that the
+    // tall ones do not run together into poles, and all along the top, where a tall one would be cut off.
+    private string Cactus(MapState map, Cell cell)
+    {
+        bool side = cell.X == 0 || cell.X == map.Width - 1;
+        int hash = (((cell.X * 73856093) ^ (cell.Y * 19349663)) & 0x7fffffff) % 100;
+        bool low = cell.Y == 0 || (side ? cell.Y % 2 == 1 : hash < 35);
+        return low ? hash % 2 == 0 ? "cactus_barrel" : "cactus_pear" : "cactus";
+    }
 
     private Sprite2D Standing(string name, Vector2 feet)
     {
@@ -1701,12 +1732,55 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         return (turns[(int)beat % turns.Length], MathF.Round(MathF.Abs(MathF.Sin(beat * MathF.PI)) * 3));
     }
 
+    // An instrument that is sounding bobs to the beat and gives off notes, and a band sets those standing by dancing.
+    private void PlayOn(MapState map, float delta)
+    {
+        for (int index = revels.Count - 1; index >= 0; index--)
+        {
+            revels[index] = (revels[index].Tile, revels[index].Left - delta);
+
+            if (revels[index].Left <= 0)
+            {
+                revels.RemoveAt(index);
+            }
+        }
+
+        foreach ((Cell cell, (float left, float note)) in tunes.Count > 0 ? tunes.ToList() : [])
+        {
+            if (left <= delta || !objects.TryGetValue(map.Index(cell), out (string Sprite, Sprite2D Node) shown))
+            {
+                if (objects.TryGetValue(map.Index(cell), out (string Sprite, Sprite2D Node) still))
+                {
+                    still.Node.Scale = Vector2.One;
+                }
+
+                tunes.Remove(cell);
+                continue;
+            }
+
+            float squash = MathF.Max(0, MathF.Sin(clock * MathF.PI * 4)) * 0.07f;
+            shown.Node.Scale = new Vector2(1 + squash, 1 - squash);
+            float next = note - delta;
+
+            if (next <= 0)
+            {
+                float aside = sparks.Next(2) == 0 ? -1 : 1;
+                float top = art.Region(shown.Sprite.Split('|')[0]).Size.Y / 16;
+                Spark("note", cell.X + 0.5f + (aside * sparks.Next(3, 9) / 16f), cell.Y + 1 - top - (sparks.Next(6) / 16f));
+                next = 0.45f;
+            }
+
+            tunes[cell] = (left - delta, next);
+        }
+    }
+
     // Only somebody standing about with nothing else to do can dance.
     private bool Free(PlayerState player)
         => player is { Moving: false, Mounted: false, Act: PlayerAct.None, Activity: PlayerActivity.Idle };
 
     private bool Dancing(GameState state, float x, float y)
-        => gestures.Any(gesture => gesture.Value.Icon == "emote_dance" && state.Players.TryGetValue(gesture.Key, out PlayerState? dancer)
+        => revels.Any(revel => MathF.Abs(revel.Tile.X - x) < 6.5f && MathF.Abs(revel.Tile.Y - y) < 6.5f)
+            || gestures.Any(gesture => gesture.Value.Icon == "emote_dance" && state.Players.TryGetValue(gesture.Key, out PlayerState? dancer)
             && dancer.Connected && Free(dancer) && dancer.Map == shownMap && MathF.Abs(dancer.X - x) < 3.5f && MathF.Abs(dancer.Y - y) < 3.5f);
 
     // Notes drift up from a dancer twice a second.

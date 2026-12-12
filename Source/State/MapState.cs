@@ -78,12 +78,12 @@ internal sealed class MapState
     public MapObject? ObjectAt(Cell cell)
         => Contains(cell) && Objects.TryGetValue(Index(cell), out MapObject? found) ? found : null;
 
-    /// <summary>Gets which neighbours of a fence stand in the same run, so that a view can draw its rails towards them.</summary>
-    /// <param name="cell">The tile of the fence.</param>
-    /// <returns>A bitmask of north 1, east 2, south 4 and west 8 for the neighbours that are the same fence, or 0 when the tile holds no fence.</returns>
+    /// <summary>Gets which neighbours of a fence, hedge or wall stand in the same run, so that a view can draw it running towards them.</summary>
+    /// <param name="cell">The tile.</param>
+    /// <returns>A bitmask of north 1, east 2, south 4 and west 8 for the neighbours of the same kind, or 0 when the tile holds nothing that joins.</returns>
     public int Joined(Cell cell)
     {
-        if (ObjectAt(cell) is not { Kind: ObjectKind.Placed, Item: { } item } || !item.IsFence)
+        if (ObjectAt(cell) is not { Kind: ObjectKind.Placed, Item: { } item } || !item.IsJoined)
         {
             return 0;
         }

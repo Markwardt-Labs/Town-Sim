@@ -58,6 +58,8 @@ Interact with a **bench, armchair, picnic blanket, rocking chair, log stool, dec
 
 A picnic blanket can be laid with food. Hold a cooked dish and interact to set it out, up to four at a time; the cloth spreads for everyone to see. Interact with anything else in hand to sit down, and on settling you have one helping of what is there, if you have any use for it. With another farmer or a neighbor within a few steps it is worth half as much again, and once a day a neighbor who is near warms to you for it. Taking the blanket up brings along whatever was left on it.
 
+Interact with a **piano, lute on a stand, harp, music stand, hand drum, music box or wind chime**, your own or a neighbor's, to make music; the first five keep you at it for a few seconds (walking off stops you), the box and the chime carry on by themselves. All of them play in the same key, so they can be sounded together: two different ones within six tiles make a duet, three make a whole band, and neighbors standing near a duet or band get up and dance. Once a day, a neighbor in earshot stops to listen and warms to you.
+
 Blows show how hard they landed (on you in red), and a meal or a sit shows the energy it gave back. When a new morning comes, a board under the calendar lists what was done the day before: money earned or spent, crops, animal goods, fish, wild finds, monsters, dishes and neighbors helped.
 
 ## The sky
@@ -156,7 +158,7 @@ Each 4th day of a week (the 4th, 11th and so on) the **sewing circle** may post 
 
 ## Landscaping
 
-Fourteen pieces dress a farm, all placed like other decorations (an axe or pickaxe takes one back). Paths, rugs and the picnic blanket lie flat and can be walked over and built on from underfoot; the arch and the string lights can be walked through; everything else stands in the way, and none of it may block a doorway.
+Fourteen pieces dress a farm, all placed like other decorations (an axe or pickaxe takes one back). Paths, rugs and the picnic blanket lie flat and can be walked over and built on from underfoot; the arch and the string lights can be walked through; everything else stands in the way, and none of it may block a doorway. Fences, stone walls and hedges join up with their own kind alongside.
 
 | Piece | Made from | Taught by |
 | --- | --- | --- |
@@ -678,7 +680,7 @@ Interact with an obstacle once its helper lives in the settlement. Materials com
 
 The golem returns a week after it falls.
 
-The highlands have edelweiss and cloudberries (snow flowers and holly in winter), iron and gold ore, mountain rams and crag hawks, arctic char, golden trout and sturgeon, and a treasure chest. Soaking in the hot spring, once a day for each player, restores all energy and health.
+The highlands have edelweiss, with cloudberries in summer and fall (snow flowers and holly in winter), iron and gold ore, mountain rams and crag hawks, arctic char, golden trout and sturgeon, and a treasure chest. Soaking in the hot spring, once a day for each player, restores all energy and health.
 
 Frostpeak, above the highlands, is under snow in every season, and whatever falls there falls as snow. Its forage is frostberries, pine nuts and ice blooms, and its blue-flecked veins give frostite (geodes turn up in its rocks too). The frozen lake can be walked, and holes cut in it are fished for ice smelt, burbot (not in summer) and lake trout (not in fall). Frost wolves (pelts) and yetis (fur) roam it, and it has a treasure chest. Standing in or beside its hot spring slowly restores energy and health (about 2 and 1 a second) for as long as you stay and the clock runs. Juniper teaches frostberry pie and burbot chowder, Finn smelt fry, Elowen the ice bloom tonic and Orrin two ornaments made of frostite at a workbench: an ice lantern, which lights up in the evening, and an ice sculpture.
 
@@ -878,7 +880,7 @@ Twelve books of the valley's old library are scattered through its work, and eac
 
 ## Achievements
 
-The settlement has 76 achievements for harvests, fishing, foraging, monsters, mine depth, the cave wyrm, yetis, reef sharks, sea pearls, gem settings, the Barrow King, farm stand sales, machine goods, animal goods, fruit, requests, sales, giant crops, geodes, petting, insects, winning the Anglers' Cup, every message in a bottle, the shrine, errands, sunken chests, secrets heard, the founders' journal, every kind of fish, settlement orders, crawling floors cleared, festivals, skill mastery, cooking, trade runs, wishes, lost property returned, days spent with neighbors, cross-bred flowers, buried treasure, gold medals at starting posts, lava quenched, lava salamanders felled, nights the lighthouse beacon was lit, fish landed at Gannet Head, good brews bottled, filling the brew book, finding every lost book, building snowmen and sandcastles, watching every bird, making every dye, filling sewing circle commissions, gold rosettes at the Valley Show, diners fed and a supper with nobody turned away hungry, colours of slime raised, waves won in the arena, pieces fired on potter's wheels and in kilns, a stone skipped seven times, pans washed at glints, lanterns floated, Lantern Night shows, breezy days spent flying kites, days spent soaking in the Steaming Hollow, fish landed there, every cloud shape and every figure of stars. Each pays 300g to 5000g once. The journal lists them with their progress.
+The settlement has 77 achievements for harvests, fishing, foraging, monsters, mine depth, the cave wyrm, yetis, reef sharks, sea pearls, gem settings, the Barrow King, farm stand sales, machine goods, animal goods, fruit, requests, sales, giant crops, geodes, petting, insects, winning the Anglers' Cup, every message in a bottle, the shrine, errands, sunken chests, secrets heard, the founders' journal, every kind of fish, settlement orders, crawling floors cleared, festivals, skill mastery, cooking, trade runs, wishes, lost property returned, days spent with neighbors, cross-bred flowers, buried treasure, gold medals at starting posts, lava quenched, lava salamanders felled, nights the lighthouse beacon was lit, fish landed at Gannet Head, good brews bottled, filling the brew book, finding every lost book, building snowmen and sandcastles, watching every bird, making every dye, filling sewing circle commissions, gold rosettes at the Valley Show, diners fed and a supper with nobody turned away hungry, colours of slime raised, waves won in the arena, pieces fired on potter's wheels and in kilns, a stone skipped seven times, pans washed at glints, lanterns floated, Lantern Night shows, breezy days spent flying kites, days spent soaking in the Steaming Hollow, fish landed there, every cloud shape, every figure of stars and playing in bands. Each pays 300g to 5000g once. The journal lists them with their progress.
 
 ## Festivals
 

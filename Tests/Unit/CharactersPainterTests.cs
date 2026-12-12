@@ -16,7 +16,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
             ("slash_a", 5, 0f, false), ("slash_b", 5, 0f, false), ("thrust", 4, 0f, false), ("hammer", 5, 0f, false), ("bow", 4, 0f, false), ("net", 4, 0f, false),
             ("cast", 4, 0f, false), ("wait", 2, 2f, true), ("reel", 4, 8f, true), ("catch", 3, 0f, false), ("eat", 4, 0f, false), ("use", 3, 0f, false),
             ("pickup", 3, 0f, false), ("play", 4, 6f, true), ("gift", 3, 0f, false), ("hurt", 2, 0f, false), ("down", 2, 2f, true), ("sleep", 2, 1f, true),
-            ("swim", 4, 6f, true), ("soak", 2, 1f, true), ("ride", 4, 8f, true), ("wave", 4, 6f, true), ("cheer", 4, 6f, true), ("sit", 4, 1.5f, true), ("dine", 6, 3f, true),
+            ("swim", 4, 6f, true), ("soak", 2, 1f, true), ("ride", 4, 8f, true), ("wave", 4, 6f, true), ("cheer", 4, 6f, true), ("sit", 4, 1.5f, true), ("dine", 6, 3f, true), ("perform", 4, 6f, true),
         ];
 
         painter.Animations.Count.ShouldBe(expected.Length);

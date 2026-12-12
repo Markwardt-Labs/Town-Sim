@@ -21,6 +21,7 @@ internal sealed partial class GameServices : ServiceManager
         services.AddAsset<Json>(DataKeys.AtlasMap, "res://Assets/Atlas.json");
         services.AddAsset<FontFile>(FontKeys.PixelFont, "res://Assets/PixelFont.ttf");
         services.AddAsset<FontFile>(FontKeys.SmallPixelFont, "res://Assets/SmallPixelFont.ttf");
+        services.AddAsset<FontFile>(FontKeys.BoldPixelFont, "res://Assets/BoldPixelFont.ttf");
     }
 
 #if DEBUG

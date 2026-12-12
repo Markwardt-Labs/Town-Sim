@@ -446,7 +446,10 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
                 break;
             case "forage":
                 string[] finds = map == "coast" ? ["coconut", "coral", "seaweed", "shell"] : map == "highlands" ? ["edelweiss", "cloudberry"] : map == "marsh" ? ["cattail", "lotus", "bog_myrtle"] : map == "dunes" ? ["cactus_fruit", "desert_rose"] : map == "isle" ? ["pineapple", "banana"] : map == "frostpeak" ? ["frostberry", "pine_nut"] : map == "headland" ? ["samphire", "sea_thrift", "limpet"] : map == "hollow" ? ["steam_fern", "yuzu", "onsen_cress"] : map == "reef" ? ["sea_urchin", "starfish"] : map == "volcano" ? ["sulfur"] : ["daffodil", "wild_mushroom", "blackberry", "mint_herb"];
-                nowhere = Place(context, area, amount * 2, () => new MapObject { Kind = ObjectKind.Forage, Item = finds[context.Random.Next(finds.Length)], Health = 1 }) == 0;
+                // Nothing turns up out of its season; the heights under snow have their own.
+                string[] ripe = [.. finds.Where(find => find.IsInSeason(context.State.World.Season))];
+                string[] turned = ripe.Length > 0 ? ripe : ["snow_flower", "holly"];
+                nowhere = Place(context, area, amount * 2, () => new MapObject { Kind = ObjectKind.Forage, Item = turned[context.Random.Next(turned.Length)], Health = 1 }) == 0;
                 break;
             case "meteor":
                 nowhere = Place(context, area, amount, () => new MapObject { Kind = ObjectKind.Ore, Item = context.Random.Next(3) == 0 ? "ore_crystal" : "ore_iron", Health = 4 }) == 0;

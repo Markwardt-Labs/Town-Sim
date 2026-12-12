@@ -1528,6 +1528,7 @@ internal sealed class Catalog : ICatalog
             Goal("lanterns", "Lights on the Water", "Float 25 paper lanterns between you", "lanterns", 25, 800),
             Goal("fireworks", "The Sky Alight", "Light up the sky with a Lantern Night show", "firework_shows", 1, 1500),
             Goal("kites", "Fair Winds", "Fly a kite on 10 breezy days between you", "kites", 10, 1200),
+            Goal("bands", "Full Band", "Sound three different instruments together 5 times between you", "bands", 5, 800),
             Goal("clouds", "Head in the Clouds", "Make out every shape in the clouds", "cloud_shapes", 10, 800),
             Goal("stars", "Star Chart", "Find every figure of stars, season by season", "constellations", 8, 1500),
             Goal("mastery", "Old Hand", "Raise a skill to level 10", "masteries", 1, 2000),

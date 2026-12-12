@@ -104,6 +104,18 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         }
     }
 
+    /// <inheritdoc />
+    public override void _UnhandledInput(InputEvent @event)
+    {
+        // From outside a scrolled page only what is in sight is walked to, so a step down that found nothing goes into it.
+        if (Visible && Pad && @event.IsActionPressed("ui_down") && GetViewport().GuiGetFocusOwner() is { } owner && IsAncestorOf(owner) && !scroll.IsAncestorOf(owner)
+            && Under(scroll).FirstOrDefault(button => button.GlobalPosition.Y >= scroll.GlobalPosition.Y) is { } next)
+        {
+            next.GrabFocus();
+            GetViewport().SetInputAsHandled();
+        }
+    }
+
     /// <summary>Opens a page.</summary>
     /// <param name="page">The page.</param>
     /// <param name="subject">The villager of a shop.</param>
@@ -181,6 +193,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         steered = Pad;
         int position = scroll.ScrollVertical;
         int focus = fresh ? 0 : services.Ui.Focused(panel);
+        string? held = fresh ? null : Marked().FirstOrDefault(known => known.Button.HasFocus()).Mark;
         fresh = false;
 
         foreach (Node child in scroll.GetChildren())
@@ -297,7 +310,44 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         }
 
         services.Ui.Navigate(panel, Pad, Math.Max(0, focus));
+
+        if (Pad && held is not null)
+        {
+            Marked().FirstOrDefault(known => known.Mark == held).Button?.GrabFocus();
+        }
+
         scroll.SetDeferred(ScrollContainer.PropertyName.ScrollVertical, position);
+    }
+
+    private IEnumerable<BaseButton> Under(Node root)
+        => root.FindChildren("*", nameof(BaseButton), true, false).OfType<BaseButton>().Where(button => !button.IsQueuedForDeletion() && button.IsVisibleInTree());
+
+    // Rows come and go as others play, so the button in hand is told by what it says and stands beside, not by its place.
+    private IEnumerable<(BaseButton Button, string Mark)> Marked()
+    {
+        Dictionary<string, int> seen = [];
+
+        foreach (BaseButton button in Under(pinned).Concat(Under(scroll)))
+        {
+            Node row = button;
+
+            while (row is not PanelContainer && row.GetParent() is { } above && above != pinned && above != scroll)
+            {
+                row = above;
+            }
+
+            // A button standing on its own is told by what is just above it.
+            if (row is not PanelContainer && button.GetIndex() > 0)
+            {
+                row = button.GetParent().GetChild(button.GetIndex() - 1);
+            }
+
+            // Counts and prices change under an unmoved hand.
+            string words = new([.. row.FindChildren("*", nameof(Label), true, false).OfType<Label>().SelectMany(label => label.Text).Where(letter => !char.IsDigit(letter))]);
+            string mark = $"{(button as Button)?.Text}|{words}";
+            int nth = seen[mark] = seen.GetValueOrDefault(mark) + 1;
+            yield return (button, $"{mark}|{nth}");
+        }
     }
 
     private void Dressing(VBoxContainer page, PlayerState self)
@@ -1016,7 +1066,6 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         Note(page, "Pick two or three different things and light the fire. Wild finds, crops, fruit, monster remains and lesser gems go in; tools, meals and treasures stay out.");
 
         PanelContainer shelf = services.Ui.Strip();
-        shelf.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
         pinned.AddChild(shelf);
         HBoxContainer over = services.Ui.Row(4);
         shelf.AddChild(over);
@@ -1057,6 +1106,8 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             Close();
         });
         light.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        // At the far end, in line with the buttons below, where a step up from them finds it.
+        light.SizeFlagsHorizontal = SizeFlags.Expand | SizeFlags.ShrinkEnd;
         light.Disabled = pot.Count < 2 || pot.All(item => services.Catalog.Items[item].Kind == ItemKind.Gem);
         over.AddChild(light);
 
