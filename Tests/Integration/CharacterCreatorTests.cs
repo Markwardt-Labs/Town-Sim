@@ -24,9 +24,14 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
             creator.Words().ShouldContain(word);
         }
 
-        foreach (string button in (string[])["Randomize", "Done", "Back", "Idle", "Walk", "Hoe", "Axe", "Pickaxe", "Sword", "Bow", "Fishing", "Wave"])
+        foreach (string button in (string[])["Randomize", "Done", "Back"])
         {
             creator.Buttons(button).ShouldHaveSingleItem();
+        }
+
+        foreach (string button in (string[])["Turn", "Idle", "Walk", "Hoe", "Wave", "Swim"])
+        {
+            creator.Buttons(button).ShouldBeEmpty();
         }
 
         creator.Editor.Look.ShouldBe(start);
@@ -165,89 +170,26 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
         await Close(creator);
     }
 
-    /// <summary>The preview plays whichever animation is asked for and turns to face every way.</summary>
+    /// <summary>The preview does nothing but stand and blink, going round the frames of idle.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]
-    public async Task ThePreviewPlaysAnimations()
+    public async Task ThePreviewStandsAndBlinks()
     {
         CharacterCreator creator = await Open();
         CharacterPreview preview = creator.Editor.Preview;
-        (string Label, string Animation)[] plays = [("Idle", "idle"), ("Walk", "walk"), ("Hoe", "hoe"), ("Axe", "axe"), ("Pickaxe", "pickaxe"), ("Water", "water"), ("Sword", "slash_a"), ("Bow", "bow"), ("Fishing", "cast"), ("Wave", "wave"), ("Sit", "sit"), ("Swim", "swim")];
+        CharacterPainter painter = new();
+        int frames = painter.Find("idle")!.Frames;
+        HashSet<int> shown = [];
 
-        foreach ((string label, string animation) in plays)
+        for (int step = 0; step < frames * 2; step++)
         {
-            creator.Press(label);
-            preview.Animation.ShouldBe(animation);
-            await creator.Frames(3);
-            preview.Frames.ShouldBeGreaterThan(0);
-            preview.Frame.ShouldBeInRange(0, preview.Frames - 1);
-        }
-
-        preview.Turning.ShouldBeTrue();
-        Press(creator.Editor, "Turn_Next");
-        preview.Turning.ShouldBeFalse();
-        HashSet<Direction> faced = [preview.Facing];
-
-        for (int turn = 0; turn < 4; turn++)
-        {
-            Press(creator.Editor, "Turn_Next");
-            faced.Add(preview.Facing);
-        }
-
-        faced.Count.ShouldBe(4);
-        Press(creator.Editor, "Turn_Previous");
-        faced.ShouldContain(preview.Facing);
-        creator.Press("Turn");
-        preview.Turning.ShouldBeTrue();
-        await Close(creator);
-    }
-
-    /// <summary>The preview holds the tool of the animation it plays, drawn from the same sheet of props as the game, and wears a hat when given one.</summary>
-    /// <returns>A task for the frames.</returns>
-    [Test]
-    public async Task ThePreviewDrawsToolsAndHatsAsTheGameDoes()
-    {
-        CharacterCreator creator = await Open();
-        CharacterPreview preview = creator.Editor.Preview;
-        preview.Tool.ShouldBeNull();
-
-        foreach ((string animation, string tool) in (List<(string, string)>)[("hoe", "hoe"), ("water", "watering_can"), ("cast", "rod"), ("wait", "rod"), ("slash_a", "sword")])
-        {
-            preview.Animation = animation;
-            preview.Tool.ShouldBe(tool);
-            screens.Characters.Tool(preview.Look, animation, tool).ShouldNotBeNull();
+            preview._Process(1.0 / painter.Find("idle")!.Fps);
             await creator.Frames(2);
+            preview.Frame.ShouldBeInRange(0, frames - 1);
+            shown.Add(preview.Frame);
         }
 
-        preview.Hat = "straw_hat";
-
-        foreach (string animation in (string[])["sit", "swim", "water"])
-        {
-            preview.Animation = animation;
-            await creator.Frames(2);
-        }
-
-        preview.Tool.ShouldBe("watering_can");
-        preview.Animation = "sit";
-        preview.Tool.ShouldBeNull();
-        await Close(creator);
-    }
-
-    /// <summary>The preview turns by itself, so every side of a new look is seen.</summary>
-    /// <returns>A task for the frames.</returns>
-    [Test]
-    public async Task ThePreviewTurnsByItself()
-    {
-        CharacterCreator creator = await Open();
-        CharacterPreview preview = creator.Editor.Preview;
-        Direction first = preview.Facing;
-
-        preview._Process(1.7);
-        preview.Facing.ShouldNotBe(first);
-        preview._Process(1.7);
-        preview._Process(1.7);
-        preview._Process(1.7);
-        preview.Facing.ShouldBe(first);
+        shown.Count.ShouldBeGreaterThan(1);
         await Close(creator);
     }
 

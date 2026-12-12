@@ -1,6 +1,6 @@
 namespace Markwardt.TownSim;
 
-/// <summary>The controls for choosing how a character looks, beside a preview that turns and plays their animations; it is used by the creator and by the wardrobe page.</summary>
+/// <summary>The controls for choosing how a character looks, beside a preview of the character standing; it is used by the creator and by the wardrobe page.</summary>
 /// <param name="services">What screens draw on.</param>
 /// <param name="start">How the character looks now.</param>
 /// <param name="confirm">The words on the button that accepts the look.</param>
@@ -8,7 +8,6 @@ namespace Markwardt.TownSim;
 internal sealed partial class AppearanceEditor(ScreenServices services, Appearance start, string confirm, Action? back = null) : HBoxContainer
 {
     private readonly List<Action> refreshers = [];
-    private readonly (string Label, string Animation)[] plays = [("Idle", "idle"), ("Walk", "walk"), ("Hoe", "hoe"), ("Axe", "axe"), ("Pickaxe", "pickaxe"), ("Water", "water"), ("Sword", "slash_a"), ("Bow", "bow"), ("Fishing", "cast"), ("Wave", "wave"), ("Sit", "sit"), ("Swim", "swim")];
     private readonly string[] genders = ["Feminine", "Masculine", "Neutral"];
     private readonly string[] builds = ["Slim", "Average", "Broad"];
     private CharacterPreview preview = null!;
@@ -102,38 +101,6 @@ internal sealed partial class AppearanceEditor(ScreenServices services, Appearan
         PanelContainer window = ui.Well();
         window.AddChild(preview);
         side.AddChild(window);
-        HBoxContainer turn = ui.Row(2);
-        side.AddChild(turn);
-        Button previous = ui.Button("<", () => Turn(-1));
-        previous.Name = "Turn_Previous";
-        turn.AddChild(previous);
-        Button auto = ui.Button("Turn", () => preview.Turning = true);
-        auto.Name = "Turn_Auto";
-        auto.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        turn.AddChild(auto);
-        Button next = ui.Button(">", () => Turn(1));
-        next.Name = "Turn_Next";
-        turn.AddChild(next);
-
-        GridContainer animations = new() { Columns = 3 };
-        animations.AddThemeConstantOverride("h_separation", 2);
-        animations.AddThemeConstantOverride("v_separation", 2);
-        side.AddChild(animations);
-
-        foreach ((string label, string animation) in plays)
-        {
-            Button play = ui.Button(label, () =>
-            {
-                preview.Animation = animation;
-                Refresh();
-            });
-            play.Name = "Play_" + animation;
-            play.ToggleMode = true;
-            play.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-            animations.AddChild(play);
-            refreshers.Add(() => play.SetPressedNoSignal(preview.Animation == animation));
-        }
-
         HBoxContainer actions = ui.Row(2);
         side.AddChild(actions);
         Button random = ui.Button("Randomize", () => Update(Appearances.Pleasant(Random.Shared, [])));
@@ -153,14 +120,6 @@ internal sealed partial class AppearanceEditor(ScreenServices services, Appearan
         }
 
         return side;
-    }
-
-    private void Turn(int step)
-    {
-        int[] ways = [(int)Direction.Down, (int)Direction.Right, (int)Direction.Up, (int)Direction.Left];
-        int at = Math.Max(0, Array.IndexOf(ways, (int)preview.Facing));
-        preview.Turning = false;
-        preview.Facing = (Direction)ways[(at + step + ways.Length) % ways.Length];
     }
 
     private void Refresh()

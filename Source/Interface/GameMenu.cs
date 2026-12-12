@@ -403,6 +403,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     {
         AppearanceEditor editor = new(services, self.Appearance, "Apply")
         {
+            SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter,
             Accepted = look =>
             {
                 send(new PlayerCommand { Kind = CommandKind.Customize, Text = look.Code });
