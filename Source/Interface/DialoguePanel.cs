@@ -5,6 +5,7 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
 {
     private TextureRect face = null!;
     private Label title = null!;
+    private HBoxContainer standing = null!;
     private Label tab = null!;
     private Label words = null!;
     private VBoxContainer choices = null!;
@@ -59,8 +60,10 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
         VBoxContainer column = ui.Column(3);
         column.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         row.AddChild(column);
+        standing = ui.Row(5);
+        column.AddChild(standing);
         title = ui.Text("", 8, ui.Heading);
-        column.AddChild(title);
+        standing.AddChild(title);
         // What is said and the answers scroll, so that a long talk never pushes the panel off the screen.
         scroll = new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, FollowFocus = true };
         column.AddChild(scroll);
@@ -136,7 +139,15 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
         Relationship? bond = self.Relationships.GetValueOrDefault(talk.Villager);
         face.Texture = services.Art.Get("portrait_" + talk.Villager);
         tab.Text = info.Name;
-        title.Text = $"{info.Role}   {bond?.Hearts ?? 0}/10 hearts{(bond?.Status is RelationshipStatus.Dating ? " (courting)" : bond?.Status is RelationshipStatus.Married ? " (married)" : "")}";
+        title.Text = $"{info.Role}{(bond?.Status is RelationshipStatus.Dating ? " (courting)" : bond?.Status is RelationshipStatus.Married ? " (married)" : "")}";
+
+        foreach (Node old in standing.GetChildren().Skip(1))
+        {
+            standing.RemoveChild(old);
+            old.QueueFree();
+        }
+
+        standing.AddChild(services.Ui.Hearts(bond?.Hearts ?? 0));
         words.Text = thinking ? "..." : talk.Line;
         offered.Clear();
 

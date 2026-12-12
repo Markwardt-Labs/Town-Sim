@@ -46,6 +46,33 @@ internal interface IUiKit
     /// <returns>The box.</returns>
     PanelContainer Well();
 
+    /// <summary>Makes a lighter strip of parchment, for a row of a list or a grid of slots.</summary>
+    /// <returns>The box.</returns>
+    PanelContainer Strip();
+
+    /// <summary>Makes a boxed parchment field, for the description of what is chosen.</summary>
+    /// <returns>The box.</returns>
+    PanelContainer Inset();
+
+    /// <summary>Makes a wooden tab with a picture beside its name, for a row of pages; its words are shown small.</summary>
+    /// <param name="text">The name of the page.</param>
+    /// <param name="icon">The picture.</param>
+    /// <param name="pressed">What it does.</param>
+    /// <returns>The button.</returns>
+    Button Tab(string text, Texture2D icon, Action pressed);
+
+    /// <summary>Makes a row of small hearts, the first ones full.</summary>
+    /// <param name="filled">How many are full.</param>
+    /// <param name="total">How many there are.</param>
+    /// <returns>The row.</returns>
+    HBoxContainer Hearts(int filled, int total = 10);
+
+    /// <summary>Makes a price: its figure beside a gold coin.</summary>
+    /// <param name="gold">The figure.</param>
+    /// <param name="color">The color of the figure, or the usual one.</param>
+    /// <returns>The row.</returns>
+    HBoxContainer Price(int gold, Color? color = null);
+
     /// <summary>Makes a column.</summary>
     /// <param name="gap">The space between its rows.</param>
     /// <returns>The column.</returns>
@@ -135,6 +162,48 @@ internal sealed class UiKit(IArt art) : IUiKit
         => new() { Theme = Theme, ThemeTypeVariation = "Well" };
 
     /// <inheritdoc />
+    public PanelContainer Strip()
+        => new() { Theme = Theme, ThemeTypeVariation = "Strip" };
+
+    /// <inheritdoc />
+    public PanelContainer Inset()
+        => new() { Theme = Theme, ThemeTypeVariation = "Inset" };
+
+    /// <inheritdoc />
+    public Button Tab(string text, Texture2D icon, Action pressed)
+    {
+        Button tab = Button(text, pressed);
+        tab.ThemeTypeVariation = "Tab";
+        tab.Icon = icon;
+        tab.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        tab.AddThemeFontSizeOverride("font_size", 6);
+        return tab;
+    }
+
+    /// <inheritdoc />
+    public HBoxContainer Hearts(int filled, int total = 10)
+    {
+        HBoxContainer hearts = Row(0);
+        hearts.TooltipText = $"{filled}/{total} hearts";
+
+        for (int index = 0; index < total; index++)
+        {
+            hearts.AddChild(Picture(art.Get(index < filled ? "heart" : "heart_empty"), new Vector2(8, 8)));
+        }
+
+        return hearts;
+    }
+
+    /// <inheritdoc />
+    public HBoxContainer Price(int gold, Color? color = null)
+    {
+        HBoxContainer price = Row(2);
+        price.AddChild(Text(gold.ToString("N0"), 7, color));
+        price.AddChild(Picture(art.Get("ui_coin"), new Vector2(8, 8)));
+        return price;
+    }
+
+    /// <inheritdoc />
     public VBoxContainer Column(int gap = 2)
     {
         VBoxContainer column = new();
@@ -188,6 +257,26 @@ internal sealed class UiKit(IArt art) : IUiKit
         built.SetStylebox("panel", "TooltipPanel", Frame("ui_tooltip", 2, 4));
         built.SetColor("font_color", "TooltipLabel", ink);
         built.SetFontSize("font_size", "TooltipLabel", 8);
+
+        built.SetTypeVariation("Strip", "PanelContainer");
+        built.SetStylebox("panel", "Strip", Frame("ui_row", 3, 3));
+        built.SetTypeVariation("Inset", "PanelContainer");
+        built.SetStylebox("panel", "Inset", Frame("ui_field", 3, 4));
+
+        built.SetTypeVariation("Tab", "Button");
+        built.SetStylebox("normal", "Tab", Frame("ui_tab", 3, 2));
+        built.SetStylebox("hover", "Tab", Frame("ui_tab_hover", 3, 2));
+        built.SetStylebox("pressed", "Tab", Frame("ui_tab_selected", 3, 2));
+        built.SetStylebox("disabled", "Tab", Frame("ui_tab", 3, 2));
+        built.SetStylebox("focus", "Tab", Ring(new Color(1, 0.95f, 0.6f), 1, 2));
+        built.SetConstant("icon_max_width", "Tab", 16);
+        built.SetConstant("h_separation", "Tab", 2);
+        built.SetTypeVariation("TabSelected", "Tab");
+        built.SetStylebox("normal", "TabSelected", Frame("ui_tab_selected", 3, 2));
+        built.SetStylebox("hover", "TabSelected", Frame("ui_tab_selected", 3, 2));
+        built.SetColor("font_color", "TabSelected", ink);
+        built.SetColor("font_hover_color", "TabSelected", ink);
+        built.SetColor("font_pressed_color", "TabSelected", ink);
 
         built.SetStylebox("normal", "Button", Padded(Frame("ui_button", 3, 3), 5));
         built.SetStylebox("hover", "Button", Padded(Frame("ui_button_hover", 3, 3), 5));

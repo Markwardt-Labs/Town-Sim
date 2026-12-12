@@ -33,18 +33,14 @@ internal sealed partial class MainMenu(ScreenServices services, IReadOnlyList<st
         CenterContainer center = new();
         center.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         AddChild(center);
+        VBoxContainer stack = ui.Column(0);
+        center.AddChild(stack);
+        Logo(stack);
         PanelContainer panel = ui.Panel();
-        center.AddChild(panel);
+        stack.AddChild(panel);
         VBoxContainer column = ui.Column(3);
         column.CustomMinimumSize = new Vector2(360, 0);
         panel.AddChild(column);
-
-        Label title = ui.Text("Fernhollow", 22, ui.Heading);
-        title.HorizontalAlignment = HorizontalAlignment.Center;
-        column.AddChild(title);
-        Label subtitle = ui.Text("A tent, a patch of ground, and whoever turns up.", 7);
-        subtitle.HorizontalAlignment = HorizontalAlignment.Center;
-        column.AddChild(subtitle);
 
         HBoxContainer who = ui.Row();
         column.AddChild(who);
@@ -163,6 +159,38 @@ internal sealed partial class MainMenu(ScreenServices services, IReadOnlyList<st
         else if (@event is InputEventMouseButton)
         {
             services.Ui.Navigate(this, false);
+        }
+    }
+
+    private void Logo(VBoxContainer stack)
+    {
+        IUiKit ui = services.Ui;
+        PanelContainer sign = ui.Plank();
+        sign.SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
+        sign.ZIndex = 1;
+        stack.AddChild(sign);
+        VBoxContainer lettering = ui.Column(0);
+        sign.AddChild(lettering);
+        HBoxContainer title = ui.Row(8);
+        title.Alignment = BoxContainer.AlignmentMode.Center;
+        lettering.AddChild(title);
+        title.AddChild(ui.Picture(services.Art.Get("item_wheat"), new Vector2(18, 18)));
+        Label name = ui.Text("Fernhollow", 22, ui.Light);
+        name.AddThemeColorOverride("font_outline_color", new Color(0.29f, 0.13f, 0.03f));
+        name.AddThemeConstantOverride("outline_size", 4);
+        title.AddChild(name);
+        title.AddChild(ui.Picture(services.Art.Get("item_wheat"), new Vector2(18, 18)));
+        Label subtitle = ui.Text("A tent, a patch of ground, and whoever turns up.", 7, ui.Light);
+        subtitle.HorizontalAlignment = HorizontalAlignment.Center;
+        lettering.AddChild(subtitle);
+
+        HBoxContainer ropes = ui.Row(200);
+        ropes.Alignment = BoxContainer.AlignmentMode.Center;
+        stack.AddChild(ropes);
+
+        for (int rope = 0; rope < 2; rope++)
+        {
+            ropes.AddChild(new ColorRect { CustomMinimumSize = new Vector2(2, 6), Color = new Color(0.36f, 0.17f, 0.05f) });
         }
     }
 

@@ -97,10 +97,15 @@ internal sealed class Scene
 
     /// <summary>Closes up a part of the head drawn on the roomy design grid so that it fits the compact head: four columns of it (two in the middle, between the eyes, where a head is the same across, and one beside each on the outside) and three rows are taken out.</summary>
     /// <param name="layer">The part, drawn with the head's design measurements.</param>
+    /// <param name="margin">How many columns further right than the cell's own the part's design is drawn, which gives a wide layer room for hair that reaches past the head; the result is always the cell's width.</param>
     /// <returns>The same part on the compact head, or null when there was none.</returns>
     [return: NotNullIfNotNull(nameof(layer))]
-    public Layer? Compact(Layer? layer)
-        => layer?.Collapse(View == Facing.Side ? [HeadX + 2, HeadX + 3, HeadX + 6] : [HeadX + 2, HeadX + 5, HeadX + 6, HeadX + 9], [.. Rig.DropRows.Select(row => HeadY + row)], 2);
+    public Layer? Compact(Layer? layer, int margin = 0)
+    {
+        int x = HeadX + margin;
+
+        return layer?.Collapse(View == Facing.Side ? [x + 2, x + 3, x + 6] : [x + 2, x + 5, x + 6, x + 9], [.. Rig.DropRows.Select(row => HeadY + row)], 2 - margin, 16);
+    }
 
     /// <summary>Gets the left column of a torso row, and its width.</summary>
     /// <param name="row">The row, 0 at the top of the torso.</param>

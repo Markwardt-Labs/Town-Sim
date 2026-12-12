@@ -21,6 +21,9 @@ internal sealed record HairSpec
     /// <summary>Gets how many pixels wider than the head the hair is on each side.</summary>
     public int Volume { get; init; }
 
+    /// <summary>Gets how many pixels the ends of the hair at the sides flick outward.</summary>
+    public int Flip { get; init; }
+
     /// <summary>Gets the tied or plaited part.</summary>
     public HairTail Tail { get; init; }
 

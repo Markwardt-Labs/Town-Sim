@@ -6,6 +6,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     private PanelContainer panel = null!;
     private Label heading = null!;
     private HBoxContainer tabs = null!;
+    private readonly Dictionary<MenuPage, Button> tabButtons = [];
     private ScrollContainer scroll = null!;
     private string villager = "";
     private Cell chest;
@@ -45,8 +46,8 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         panel.AnchorLeft = panel.AnchorRight = panel.AnchorTop = panel.AnchorBottom = 0.5f;
         panel.OffsetLeft = -160;
         panel.OffsetRight = 160;
-        panel.OffsetTop = -112;
-        panel.OffsetBottom = 100;
+        panel.OffsetTop = -126;
+        panel.OffsetBottom = 118;
 
         VBoxContainer column = ui.Column(4);
         panel.AddChild(column);
@@ -61,7 +62,9 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
         foreach (MenuPage page in Tabbed())
         {
-            tabs.AddChild(ui.Button(page.ToString(), () => Open(page)));
+            Button tab = ui.Tab(page.ToString(), services.Art.Get(TabIcon(page)), () => Open(page));
+            tabButtons[page] = tab;
+            tabs.AddChild(tab);
         }
 
         scroll = new ScrollContainer { SizeFlagsVertical = SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, FollowFocus = true };
@@ -151,8 +154,14 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         page.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         scroll.AddChild(page);
         tabs.Visible = Page <= MenuPage.Map;
+
+        foreach ((MenuPage tabbed, Button tab) in tabButtons)
+        {
+            tab.ThemeTypeVariation = tabbed == Page ? "TabSelected" : "Tab";
+        }
+
         bool wide = Page == MenuPage.Wardrobe;
-        (panel.OffsetLeft, panel.OffsetRight, panel.OffsetTop, panel.OffsetBottom) = wide ? (-232, 232, -130, 130) : (-160, 160, -112, 100);
+        (panel.OffsetLeft, panel.OffsetRight, panel.OffsetTop, panel.OffsetBottom) = wide ? (-232, 232, -130, 130) : (-160, 160, -126, 118);
         heading.Text = Page switch
         {
             MenuPage.Shop => villager == "merchant" ? "Travelling merchant" : villager == "caravan" ? "Caravan stall" : services.Catalog.Villager(villager)!.Name + "'s wares",
@@ -349,6 +358,17 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         return Page == MenuPage.Pause ? now.Append(status).ToString() : now.ToString();
     }
 
+    private string TabIcon(MenuPage page)
+        => page switch
+        {
+            MenuPage.Pack => "item_chest",
+            MenuPage.Craft => "item_workbench",
+            MenuPage.Journal => "icon_book",
+            MenuPage.Calendar => "icon_festival",
+            MenuPage.Build => "item_wood",
+            _ => "item_treasure_map",
+        };
+
     private MenuPage[] Tabbed()
         => [MenuPage.Pack, MenuPage.Craft, MenuPage.Journal, MenuPage.Calendar, MenuPage.Build, MenuPage.Map];
 
@@ -409,11 +429,11 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         }
     }
 
-    private Label Note(VBoxContainer page, string text, int size = 7, Color? color = null)
+    private Label Note(VBoxContainer page, string text, int size = 7, Color? color = null, int width = 290)
     {
         Label label = services.Ui.Text(text, size, color);
         label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        label.CustomMinimumSize = new Vector2(290, 0);
+        label.CustomMinimumSize = new Vector2(width, 0);
         page.AddChild(label);
         return label;
     }
@@ -430,6 +450,24 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         label.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         row.AddChild(label);
         page.AddChild(row);
+        return row;
+    }
+
+    private HBoxContainer Offer(VBoxContainer page, string icon, string text, int price, bool affordable)
+    {
+        PanelContainer strip = services.Ui.Strip();
+        page.AddChild(strip);
+        HBoxContainer row = services.Ui.Row(5);
+        strip.AddChild(row);
+        row.AddChild(services.Ui.Picture(services.Art.Get(icon), new Vector2(18, 18)));
+        Label label = services.Ui.Text(text, 7);
+        label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        label.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        label.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        row.AddChild(label);
+        HBoxContainer cost = services.Ui.Price(price, affordable ? null : services.Ui.Bad);
+        cost.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        row.AddChild(cost);
         return row;
     }
 
@@ -451,7 +489,10 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             grid.AddChild(button);
         }
 
-        page.AddChild(grid);
+        PanelContainer shelf = services.Ui.Strip();
+        shelf.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+        shelf.AddChild(grid);
+        page.AddChild(shelf);
         return grid;
     }
 
@@ -534,28 +575,51 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
                 picked = picked == slot || self.Inventory[slot] is null ? -1 : slot;
             }
         });
-        page.AddChild(sort);
 
         if (picked >= 0 && self.Inventory[picked] is { } stack)
         {
             ItemInfo info = services.Catalog.Items[stack.Item];
-            if (info.Kind == ItemKind.Ring)
+            PanelContainer card = services.Ui.Inset();
+            page.AddChild(card);
+            HBoxContainer body = services.Ui.Row(6);
+            card.AddChild(body);
+            TextureRect portrait = services.Ui.Picture(services.Art.Get("item_" + info.Id), new Vector2(24, 24));
+            portrait.SizeFlagsVertical = SizeFlags.ShrinkBegin;
+            body.AddChild(portrait);
+            VBoxContainer text = services.Ui.Column(2);
+            text.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            body.AddChild(text);
+            text.AddChild(services.Ui.Text(info.Name, 8, services.Ui.Heading));
+
+            if (info.Price > 0 && !info.IsAward)
             {
-                Note(page, $"Worn, {Boon(info.Id)}.");
+                HBoxContainer worth = services.Ui.Row(3);
+                worth.AddChild(services.Ui.Text("sells for", 7));
+                worth.AddChild(services.Ui.Price(info.Price));
+                text.AddChild(worth);
             }
 
-            Note(page, $"{info.Name}{(info.Price > 0 && !info.IsAward ? $"  (sells for {info.Price}g)" : "")}{(info.Energy + info.Health > 0 ? $"  +{info.Energy} energy, +{info.Health} health" : "")}", 8);
+            if (info.Energy + info.Health > 0)
+            {
+                Note(text, $"+{info.Energy} energy, +{info.Health} health", 7, services.Ui.Good, 240);
+            }
+
+            if (info.Kind == ItemKind.Ring)
+            {
+                Note(text, $"Worn, {Boon(info.Id)}.", 7, null, 240);
+            }
+
             HBoxContainer row = services.Ui.Row();
             int slot = picked;
 
             if (info.Kind == ItemKind.Tackle)
             {
-                Note(page, $"On the line, {Knack(info.Id)}.");
+                Note(text, $"On the line, {Knack(info.Id)}.", 7, null, 240);
             }
 
             if (info.Kind == ItemKind.Boots)
             {
-                Note(page, $"Worn, {Tread(info.Id)}.");
+                Note(text, $"Worn, {Tread(info.Id)}.", 7, null, 240);
             }
 
             if (info.Kind is ItemKind.Ring or ItemKind.Hat or ItemKind.Tackle or ItemKind.Boots)
@@ -569,7 +633,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
             if (services.Catalog.Brews.FirstOrDefault(brew => brew.Id == info.Id) is { } drink)
             {
-                Note(page, $"Drunk: {drink.Description} Lasts the rest of this part of the day and the next, in place of any other brew.");
+                Note(text, $"Drunk: {drink.Description} Lasts the rest of this part of the day and the next, in place of any other brew.", 7, null, 240);
             }
 
             if (info.IsEdible)
@@ -582,9 +646,10 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
                 row.AddChild(services.Ui.Button("Throw away", () => send(new PlayerCommand { Kind = CommandKind.Trash, Number = slot })));
             }
 
-            page.AddChild(row);
+            text.AddChild(row);
         }
 
+        page.AddChild(sort);
         Note(page, "Sell things by holding them at the shipping bin beside your home, or in a villager's shop.");
     }
 
@@ -702,7 +767,14 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
             Relationship? bond = self.Relationships.GetValueOrDefault(info.Id);
             string love = bond?.Status switch { RelationshipStatus.Dating => ", courting you", RelationshipStatus.Married => ", married to you", _ => other.Partner is null ? "" : ", spoken for" };
-            Entry(page, "portrait_" + info.Id, $"{info.Name} the {info.Role}: {bond?.Hearts ?? 0}/10 hearts{love}{(bond?.Heard > 0 ? $", has told you {bond.Heard} of {services.Catalog.Scenes.Count(scene => scene.Villager == info.Id)} secrets" : "")}. Feeling {other.Mood}. Loves {string.Join(", ", info.Loved.Select(item => services.Catalog.Items[item].Name))}.");
+            HBoxContainer neighbor = Entry(page, "portrait_" + info.Id, $"{info.Name} the {info.Role}{love}{(bond?.Heard > 0 ? $", has told you {bond.Heard} of {services.Catalog.Scenes.Count(scene => scene.Villager == info.Id)} secrets" : "")}. Feeling {other.Mood}. Loves {string.Join(", ", info.Loved.Select(item => services.Catalog.Items[item].Name))}.");
+            Label account = (Label)neighbor.GetChild(1);
+            VBoxContainer beside = services.Ui.Column(2);
+            beside.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            neighbor.RemoveChild(account);
+            neighbor.AddChild(beside);
+            beside.AddChild(services.Ui.Hearts(bond?.Hearts ?? 0));
+            beside.AddChild(account);
         }
 
         Note(page, "Friends hand over presents at 3, 6 and 9 hearts, the next time you talk.");
@@ -1346,7 +1418,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             ItemInfo info = services.Catalog.Items[offer.Item];
             string season = info.Kind == ItemKind.Seed ? $" ({string.Join("/", services.Catalog.Crops[offer.Item[..^6]].Seasons)})" : "";
             string bundle = offer.Count > 1 ? $" x{offer.Count}" : "";
-            HBoxContainer row = Entry(page, "item_" + offer.Item, $"{info.Name}{bundle}{season}  {offer.Price}g");
+            HBoxContainer row = Offer(page, "item_" + offer.Item, $"{info.Name}{bundle}{season}", offer.Price, state.World.Money >= offer.Price);
             Button buy = services.Ui.Button("Buy", () => send(new PlayerCommand { Kind = CommandKind.Buy, Target = villager, Text = offer.Item }));
             buy.Disabled = state.World.Money < offer.Price;
             row.AddChild(buy);
@@ -1402,7 +1474,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             {
                 int index = slot;
                 int count = stack.Count;
-                HBoxContainer row = Entry(page, "item_" + stack.Item, $"{info.Name} x{count}  ({services.Economy.ValueOf(reading, self, stack.Item)}g each)");
+                HBoxContainer row = Offer(page, "item_" + stack.Item, $"{info.Name} x{count}, each", services.Economy.ValueOf(reading, self, stack.Item), true);
                 row.AddChild(services.Ui.Button("1", () => send(new PlayerCommand { Kind = CommandKind.Sell, Number = index, Other = 1 })));
                 row.AddChild(services.Ui.Button("All", () => send(new PlayerCommand { Kind = CommandKind.Sell, Number = index, Other = count })));
             }

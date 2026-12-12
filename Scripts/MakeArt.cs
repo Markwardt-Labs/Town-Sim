@@ -1719,12 +1719,15 @@ static partial class Art
     private static Canvas Workbench()
     {
         Canvas c = New(16, 16);
-        c.Rect(2, 9, 2, 6, Wood.Dark).Rect(12, 9, 2, 6, Wood.Dark).Rect(4, 11, 8, 2, Wood.Mid);
-        c.Box(1, 6, 14, 4, PaleWood);
-        c.Rect(3, 3, 5, 2, Iron.Mid).Rect(3, 3, 5, 1, Iron.Light).Rect(5, 5, 1, 2, Wood.Mid);
-        c.Rect(10, 4, 4, 2, "c8c8d4").Rect(13, 3, 1, 2, Wood.Dark);
-        c.Px(10, 6, "c8c8d4");
-        c.Px(12, 6, "c8c8d4");
+        c.Box(2, 9, 2, 6, Wood).Box(12, 9, 2, 6, Wood).Rect(4, 12, 8, 2, Wood.Mid).Rect(4, 12, 8, 1, Wood.Light).Rect(4, 13, 8, 1, Wood.Dark);
+        c.Rect(3, 9, 10, 1, Wood.Dark);
+        c.Box(1, 6, 14, 3, PaleWood);
+        c.Rect(2, 9, 12, 1, PaleWood.Dark);
+        c.Px(4, 7, PaleWood.Dark).Px(5, 7, PaleWood.Dark).Px(9, 8, PaleWood.Dark).Px(10, 8, PaleWood.Dark).Px(12, 7, PaleWood.Light);
+        c.Rect(2, 3, 5, 3, Iron.Mid).Rect(2, 3, 5, 1, Iron.Light).Rect(2, 5, 5, 1, Iron.Dark).Rect(6, 4, 1, 2, Iron.Dark).Px(3, 4, "d8d8e8");
+        c.Rect(4, 6, 1, 1, Iron.Dark).Px(3, 6, Iron.Light);
+        c.Rect(8, 5, 5, 1, Wood.Mid).Rect(8, 4, 2, 1, "c8c8d4").Rect(10, 3, 3, 2, Wood.Light).Rect(10, 4, 3, 1, Wood.Mid).Px(8, 5, Wood.Light);
+        c.Rect(11, 2, 3, 1, Iron.Light).Px(13, 3, Iron.Mid);
         return Grounded(c.Outline(), 2, 2, 70);
     }
 
@@ -3835,6 +3838,18 @@ static partial class Art
             case "yarrow":
                 YarrowShoulders(c);
                 break;
+            case "pedlar":
+                PedlarShoulders(c);
+                break;
+            case "pilgrim":
+                PilgrimShoulders(c);
+                break;
+            case "bargee":
+                BargeeShoulders(c);
+                break;
+            case "courier":
+                CourierShoulders(c);
+                break;
             case "player4":
             case "player5":
             case "player6":
@@ -4112,6 +4127,18 @@ static partial class Art
             case "yarrow":
                 YarrowPortrait(c);
                 break;
+            case "pedlar":
+                PedlarPortrait(c);
+                break;
+            case "pilgrim":
+                PilgrimPortrait(c);
+                break;
+            case "bargee":
+                BargeePortrait(c);
+                break;
+            case "courier":
+                CourierPortrait(c);
+                break;
         }
     }
 
@@ -4151,6 +4178,8 @@ static partial class Art
         int eye = (int)cy;
         c.Rect(5, eye, 2, 3, "1c3430").Rect(10, eye, 2, 3, "1c3430").Px(5, eye, "ffffff").Px(10, eye, "ffffff");
         c.Rect(8, eye + 3, 1, 1, "1c5438");
+        c.Px((int)(8 + rx) - 2, 14, goo.Mid.Mix(goo.Light, 0.55f)).Px((int)(8 + rx) - 1, 13, goo.Mid.Mix(goo.Light, 0.4f)).Px(7, 14, goo.Mid.Mix(goo.Light, 0.35f));
+        c.Px(6, eye + 2, "3c6454").Px(11, eye + 2, "3c6454");
         c.Outline();
     }
 
@@ -4164,11 +4193,13 @@ static partial class Art
             {
                 c.Poly(skin.Mid, (X(1), 8), (X(7), 2), (X(7), 9), (X(5), 8), (X(4), 11), (X(2), 10));
                 c.Line(X(2), 7, X(6), 3, skin.Light);
+                c.Line(X(3), 9, X(6), 8, skin.Dark).Line(X(3), 8, X(7), 6, skin.Dark);
             }
             else
             {
                 c.Poly(skin.Mid, (X(1), 7), (X(5), 8), (X(7), 14), (X(5), 12), (X(4), 13), (X(2), 11));
                 c.Line(X(2), 7, X(6), 10, skin.Light);
+                c.Line(X(3), 9, X(6), 12, skin.Dark).Line(X(3), 9, X(4), 12, skin.Dark);
             }
         }
 
@@ -21131,6 +21162,109 @@ static partial class Art
         Part(c, l => l.Rect(14, 8, 20, 5, "f6f2ea").Rect(16, 5, 16, 4, "f6f2ea"), 0.6f);
         c.Rect(14, 12, 20, 2, "e8808c").Rect(14, 14, 20, 1, "a8a090").Rect(16, 7, 12, 1, "d8d0c2").Px(24, 2, Rgba.Hex("ffffff", 170)).Px(25, 1, Rgba.Hex("ffffff", 130)).Px(22, 3, Rgba.Hex("ffffff", 140));
     }
+
+    private static void PedlarShoulders(Canvas c)
+    {
+        Part(c, l => l.Poly("8c5c34", (13, 37), (17, 36), (38, 48), (31, 48)).Line(15, 37, 34, 48, "b4804c").Rect(29, 43, 4, 4, "d8b040").Rect(30, 44, 2, 2, "8c5c34").Px(29, 43, "fce478"), 0.6f);
+        Part(c, l => l.Poly("c8483c", (18, 36), (30, 36), (27, 42), (24, 45), (21, 42)).Line(19, 37, 24, 43, "ec7464").Line(29, 37, 25, 42, "8c2c34"), 0.6f);
+        Part(c, l => l.Ellipse(9, 44, 4.5f, 4, "6c5034").Line(6, 42, 12, 46, "8c6c48").Line(6, 45, 12, 42, "4c3824"), 0.6f);
+    }
+
+    private static void PedlarPortrait(Canvas c)
+    {
+        foreach ((int x, int y) in new[] { (15, 30), (17, 33), (19, 35), (22, 34), (26, 34), (29, 35), (31, 33), (33, 30), (14, 27), (34, 27), (21, 32), (27, 32) })
+        {
+            c.Px(x, y, "6c4c38");
+        }
+
+        Part(c, l =>
+        {
+            l.Ellipse(24, 8, 14.5f, 6, "7c5a34").Rect(11, 10, 26, 4, "7c5a34");
+            l.Poly("5c3e22", (10, 13), (38, 13), (42, 15), (6, 15));
+            l.Ellipse(20, 7, 8, 3, "a4804c").Line(12, 11, 36, 11, "b48c54").Rect(34, 8, 3, 4, "5c3e22");
+            l.Rect(22, 9, 5, 3, "d8b040").Px(22, 9, "fce478");
+        }, 0.65f);
+    }
+
+    private static void PilgrimShoulders(Canvas c)
+    {
+        Part(c, l =>
+        {
+            l.Poly("847864", (15, 36), (33, 36), (40, 40), (42, 48), (6, 48), (8, 40));
+            l.Poly("a49880", (15, 36), (20, 38), (14, 41), (9, 40), (8, 48), (6, 48), (8, 40));
+            l.Poly("5c5444", (33, 36), (40, 40), (42, 48), (37, 48), (36, 41));
+            l.Poly("c8bea4", (18, 36), (30, 36), (24, 40));
+        }, 0.6f);
+        Part(c, l => l.Poly("e8dcc0", (21, 41), (27, 41), (28, 44), (26, 47), (22, 47), (20, 44)).Line(21, 42, 22, 46, "bcae90").Line(24, 42, 24, 46, "bcae90").Line(27, 42, 26, 46, "bcae90").Rect(22, 41, 4, 1, "fffaf0"), 0.55f);
+        c.Line(18, 37, 22, 41, "6c4c30").Line(30, 37, 26, 41, "6c4c30");
+        foreach ((int x, int y) in new[] { (18, 38), (19, 39), (20, 40), (30, 38), (29, 39), (28, 40) })
+        {
+            c.Px(x, y, "a4743c");
+        }
+    }
+
+    private static void PilgrimPortrait(Canvas c)
+    {
+        Part(c, l =>
+        {
+            l.Ellipse(24, 9, 15, 6, "847864").Rect(8, 12, 6, 14, "847864").Rect(34, 12, 6, 14, "847864");
+            l.Ellipse(22, 8, 9, 3, "a49880").Rect(8, 14, 2, 10, "a49880").Rect(37, 14, 2, 10, "5c5444");
+            l.Poly("d8d0be", (13, 14), (35, 14), (35, 12), (13, 12));
+        }, 0.65f);
+        c.Line(14, 15, 18, 13, "b8b4bc").Line(34, 15, 30, 13, "b8b4bc");
+    }
+
+    private static void BargeeShoulders(Canvas c)
+    {
+        Part(c, l =>
+        {
+            l.Poly("6c4430", (17, 37), (21, 36), (23, 48), (15, 48), (13, 40)).Poly("6c4430", (31, 37), (27, 36), (25, 48), (33, 48), (35, 40));
+            l.Line(18, 37, 16, 47, "8c5c3c").Line(30, 37, 32, 47, "5c3828").Rect(15, 42, 5, 2, "d8b040").Rect(29, 42, 5, 2, "d8b040");
+        }, 0.6f);
+        Part(c, l => l.Poly("d8c8a0", (21, 36), (27, 36), (24, 41)).Line(22, 37, 24, 40, "a48c68"), 0.5f);
+        Part(c, l => l.Ellipse(41, 43, 4, 4.5f, "c8a468").Ellipse(41, 43, 2, 2.5f, "8c6c40").Line(38, 41, 44, 45, "e4c888").Line(38, 45, 44, 41, "a48448"), 0.6f);
+    }
+
+    private static void BargeePortrait(Canvas c)
+    {
+        foreach ((int x, int y) in new[] { (15, 31), (17, 34), (20, 35), (23, 35), (26, 35), (29, 34), (31, 31), (18, 32), (28, 32), (24, 33) })
+        {
+            c.Px(x, y, "3c2c2c");
+        }
+
+        Part(c, l =>
+        {
+            l.Ellipse(24, 8, 14.5f, 6.5f, "2c4468").Rect(10, 10, 28, 4, "2c4468");
+            l.Ellipse(20, 6, 8, 3, "4c6c98").Line(11, 9, 37, 9, "5c7ca8");
+            l.Rect(9, 12, 30, 3, "3c5c88").Rect(9, 12, 30, 1, "6c8cb8");
+            for (int x = 10; x < 38; x += 3)
+            {
+                l.Line(x, 12, x, 14, "28405c");
+            }
+
+            l.Ball(24, 3, 2.5f, 2.5f, "c8483c");
+        }, 0.65f);
+        c.Px(12, 27, "e4c050").Px(12, 28, "b48830");
+    }
+
+    private static void CourierShoulders(Canvas c)
+    {
+        Part(c, l => l.Poly("7c4c2c", (14, 36), (19, 36), (38, 48), (32, 48)).Line(16, 37, 34, 48, "a46c3c").Rect(27, 42, 4, 4, "d8b040").Rect(28, 43, 2, 2, "7c4c2c").Px(27, 42, "fce478"), 0.6f);
+        Part(c, l => l.Rect(28, 45, 12, 3, "8c5c34").Rect(28, 45, 12, 1, "b4804c").Poly("fff4dc", (31, 40), (40, 40), (40, 46), (31, 46)).Line(31, 40, 35, 43, "d8c8a4").Line(40, 40, 36, 43, "d8c8a4").Rect(35, 43, 2, 2, "c8483c"), 0.6f);
+        Part(c, l => l.Poly("e8d8b8", (19, 36), (29, 36), (27, 40), (24, 42), (21, 40)), 0.5f);
+    }
+
+    private static void CourierPortrait(Canvas c)
+    {
+        Part(c, l =>
+        {
+            l.Ellipse(24, 8, 14.5f, 6, "8c2c3c").Rect(10, 10, 28, 4, "8c2c3c");
+            l.Ellipse(20, 7, 8, 3, "b4485a").Line(12, 11, 36, 11, "c8647a");
+            l.Poly("5c1c2c", (9, 13), (39, 13), (43, 15), (5, 15));
+            l.Rect(22, 5, 5, 5, "e8b840").Rect(22, 5, 5, 1, "fce478").Rect(23, 7, 3, 1, "8c2c3c");
+            l.Line(19, 4, 14, 1, "f6f2e4").Line(19, 5, 14, 3, "d8d0bc");
+        }, 0.65f);
+    }
 }
 
 // Nine-patch frames and small widgets of the interface: wood, parchment and inset slots in one warm palette.
@@ -21156,6 +21290,18 @@ static partial class Art
         Add("ui_bar", Framed(8, outline, [("e8a458", "b86a2c"), ("c8742f", "8a4418")], "2a1608"));
         Add("ui_check", Check(false));
         Add("ui_checked", Check(true));
+        Add("ui_tab", Framed(10, outline, [("b8662a", "7e3b14"), ("a8561f", "8e4518")], "93491b"));
+        Add("ui_tab_hover", Framed(10, outline, [("d98536", "7e3b14"), ("c4702e", "8e4518")], "a8561f"));
+        Add("ui_tab_selected", Framed(10, outline, [("ffd98a", "e0a450"), ("fbe3b0", "f2c880")], "fbe3b0"));
+        Add("ui_row", Framed(8, "a8793c", [("fff0c8", "e0b068")], "fbe3b0"));
+        Add("ui_coin", Coin());
+    }
+
+    private static Canvas Coin()
+    {
+        Canvas c = New(8, 8);
+        c.Ellipse(4, 4, 3.4f, 3.4f, "f0b82c").Ellipse(4, 4, 2.2f, 2.2f, "fcd860").Rect(3, 2, 1, 2, "fff4b0").Rect(4, 5, 2, 1, "d89418").Rect(4, 3, 1, 3, "d89418");
+        return c.Outline();
     }
 
     // A square nine-patch: a one pixel outline with rounded corners, then rings of (lit, shaded) bevel pairs and a flat fill.

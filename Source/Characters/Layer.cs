@@ -232,11 +232,12 @@ internal sealed class Layer(int width, int height)
     /// <summary>Makes a copy with some columns and rows taken out, so that a part drawn on a roomy grid closes up without being redrawn: every cell moves left by the number of dropped columns before it (plus a fixed shift) and up by the number of dropped rows before it.</summary>
     /// <param name="columns">The columns to remove.</param>
     /// <param name="rows">The rows to remove.</param>
-    /// <param name="shift">The number of columns every cell moves right afterwards.</param>
+    /// <param name="shift">The number of columns every cell moves right afterwards, which may be negative.</param>
+    /// <param name="width">The width of the copy, or null for this layer's own; cells that land outside it are dropped.</param>
     /// <returns>The closed-up copy.</returns>
-    public Layer Collapse(IReadOnlyCollection<int> columns, IReadOnlyCollection<int> rows, int shift)
+    public Layer Collapse(IReadOnlyCollection<int> columns, IReadOnlyCollection<int> rows, int shift, int? width = null)
     {
-        Layer result = new(Width, Height) { Edge = Edge };
+        Layer result = new(width ?? Width, Height) { Edge = Edge };
         result.ramps.Clear();
         result.ramps.AddRange(ramps);
 

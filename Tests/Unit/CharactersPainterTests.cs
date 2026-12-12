@@ -466,6 +466,94 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         }
     }
 
+    /// <summary>Bobs, shaggy cuts, long hair and pigtails reach well past the eight pixel head in front view, and no hair is ever drawn on the outer columns, which are left for the outline.</summary>
+    [Test]
+    public void HairReachesPastTheHeadWithinTheCell()
+    {
+        HairPainter hair = new();
+        PoseBook book = new();
+        Pose pose = book.Frames("idle")![0];
+
+        foreach (int style in new[] { 8, 9, 11, 12, 14 })
+        {
+            Appearance look = appearance with { Hair = style };
+            Layer layer = hair.Over(new Scene(look, Rig.For(look), new Palette(look, null), pose, Facing.Front)).ShouldNotBeNull();
+            int left = Enumerable.Range(0, 16).First(x => Enumerable.Range(0, 32).Any(y => layer.Has(x, y)));
+            int right = Enumerable.Range(0, 16).Last(x => Enumerable.Range(0, 32).Any(y => layer.Has(x, y)));
+
+            left.ShouldBeLessThanOrEqualTo(2, "hair " + style);
+            right.ShouldBeGreaterThanOrEqualTo(13, "hair " + style);
+        }
+
+        foreach (string name in new[] { "idle", "walk", "cheer", "hoe", "ride" })
+        {
+            foreach (Pose frame in book.Frames(name)!)
+            {
+                for (int style = 1; style < Wardrobe.HairStyles.Count; style++)
+                {
+                    foreach (bool child in new[] { false, true })
+                    {
+                        Appearance look = appearance with { Hair = style, Child = child };
+
+                        foreach (Facing view in Enum.GetValues<Facing>())
+                        {
+                            Scene scene = new(look, Rig.For(look), new Palette(look, null), frame, view);
+
+                            foreach (Layer? layer in new[] { hair.Over(scene), hair.Behind(scene) })
+                            {
+                                for (int y = 0; y < 32; y++)
+                                {
+                                    (layer?.Has(0, y) ?? false).ShouldBeFalse($"hair {style} {name} {view}");
+                                    (layer?.Has(15, y) ?? false).ShouldBeFalse($"hair {style} {name} {view}");
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// <summary>The eyes are never under hair, from the front or in profile, for any style, build, gender or size.</summary>
+    [Test]
+    public void HairLeavesTheEyesClear()
+    {
+        HairPainter hair = new();
+        PoseBook book = new();
+
+        foreach (Pose pose in book.Frames("walk")!)
+        {
+            foreach (Build build in Enum.GetValues<Build>())
+            {
+                foreach (Gender gender in Enum.GetValues<Gender>())
+                {
+                    for (int style = 1; style < Wardrobe.HairStyles.Count; style++)
+                    {
+                        foreach (bool child in new[] { false, true })
+                        {
+                            Appearance look = appearance with { Hair = style, Child = child, Build = build, Gender = gender };
+
+                            foreach (Facing view in new[] { Facing.Front, Facing.Side })
+                            {
+                                Scene scene = new(look, Rig.For(look), new Palette(look, null), pose, view);
+                                Layer layer = hair.Over(scene).ShouldNotBeNull();
+                                int left = scene.HeadX + 2;
+
+                                foreach (int x in view == Facing.Front ? new[] { left + 1, left + 2, left + 5, left + 6 } : new[] { left + 4, left + 5 })
+                                {
+                                    for (int y = scene.HeadY + 4; y <= scene.HeadY + 6; y++)
+                                    {
+                                        layer.Has(x, y).ShouldBeFalse($"hair {style} {view} {x},{y}");
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     /// <summary>A bald head is eight pixels wide and nine tall inside its outline, like the reference figures, and takes the torso on the row below it.</summary>
     [Test]
     public void TheHeadIsSmall()

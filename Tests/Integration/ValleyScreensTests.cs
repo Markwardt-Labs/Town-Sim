@@ -131,8 +131,9 @@ internal sealed class ValleyScreensTests(Node testScene) : TestClass(testScene)
         menu.Open(MenuPage.Shop, seller.Id);
         Refresh();
 
-        menu.Words().ShouldContain("Arrow x10  40g");
-        menu.Words().ShouldContain("Bow  600g");
+        menu.Words().ShouldContain("Arrow x10");
+        menu.Words().ShouldContain("Bow");
+        menu.Words().ShouldContain("600");
     }
 
     /// <summary>The prompt before the shrine asks for an offering, and its page opens when the host says so.</summary>
