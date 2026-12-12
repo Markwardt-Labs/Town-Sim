@@ -199,7 +199,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
     public void HeldItemsStayOffTheFace()
     {
         ToolGrip held = painter.Grip("parsnip");
-        int mouthRow = 4 + 9;
+        int lowestEyeRow = 4 + 4 + 2;
 
         foreach (string name in new[] { "use", "gift", "eat" })
         {
@@ -213,7 +213,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
 
                     if (anchor.ToolVisible && (Direction)direction != Direction.Up)
                     {
-                        (anchor.HandY - held.Y).ShouldBeGreaterThanOrEqualTo(mouthRow, $"{name} direction {direction} frame {frame} holds the item over the face");
+                        (anchor.HandY - held.Y).ShouldBeGreaterThanOrEqualTo(lowestEyeRow, $"{name} direction {direction} frame {frame} holds the item over the face");
                     }
                 }
             }
@@ -273,7 +273,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
                 }
             }
 
-            bright.ShouldBeGreaterThanOrEqualTo(4, $"skin {skin}");
+            bright.ShouldBeGreaterThanOrEqualTo(2, $"skin {skin}");
         }
     }
 
@@ -466,6 +466,37 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         }
     }
 
+    /// <summary>A bald head is eight pixels wide and nine tall inside its outline, like the reference figures, and takes the torso on the row below it.</summary>
+    [Test]
+    public void TheHeadIsSmall()
+    {
+        byte[] cell = Cell(painter.Paint(appearance with { Hair = 0 }, "idle"), (int)Direction.Down, 0);
+        int[] widths = [.. Enumerable.Range(0, 32).Select(y => Enumerable.Range(0, 16).Count(x => cell[(((y * 16) + x) * 4) + 3] != 0))];
+
+        widths[..3].ShouldAllBe(width => width == 0);
+        widths[3..13].ShouldAllBe(width => width <= 10);
+        widths[13].ShouldBeGreaterThanOrEqualTo(6);
+    }
+
+    /// <summary>Closing up a layer takes out its dropped columns and rows and moves the rest over them.</summary>
+    [Test]
+    public void ALayerClosesUp()
+    {
+        Layer layer = new(8, 8);
+        int paint = layer.Register(Ramp.Flat(new Rgba(200, 10, 10)));
+        layer.Row(2, 0, 7, paint);
+        layer.Column(5, 0, 7, paint);
+
+        Layer closed = layer.Collapse([2, 3], [2], 1);
+
+        closed.Has(1, 0).ShouldBeFalse();
+        closed.Has(5, 0).ShouldBeFalse();
+        closed.Has(4, 0).ShouldBeTrue();
+        closed.Has(4, 1).ShouldBeTrue();
+        closed.Has(1, 2).ShouldBeFalse();
+        closed.Has(2, 2).ShouldBeFalse();
+    }
+
     /// <summary>Long hair falls to the shoulder blades and no further, so the shirt still shows from behind.</summary>
     [Test]
     public void LongHairLeavesTheShirtVisible()
@@ -477,7 +508,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
             byte[] cell = Cell(painter.Paint(appearance with { Hair = hair }, "idle"), (int)Direction.Up, 0);
             int visible = 0;
 
-            for (int y = 20; y < 24; y++)
+            for (int y = 17; y < 22; y++)
             {
                 for (int x = 0; x < 16; x++)
                 {

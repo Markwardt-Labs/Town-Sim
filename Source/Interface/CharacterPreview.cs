@@ -1,6 +1,6 @@
 namespace Markwardt.TownSim;
 
-/// <summary>A character shown large and animated, turning about on the spot, for a screen where someone chooses how they look.</summary>
+/// <summary>A character shown animated, turning about on the spot, at the size they have in the game (one art pixel to one world pixel, over grass), for a screen where someone chooses how they look.</summary>
 internal sealed partial class CharacterPreview(ScreenServices services) : Control
 {
     private readonly int[] order = [(int)Direction.Down, (int)Direction.Right, (int)Direction.Up, (int)Direction.Left];
@@ -37,9 +37,10 @@ internal sealed partial class CharacterPreview(ScreenServices services) : Contro
     /// <inheritdoc />
     public override void _Ready()
     {
-        CustomMinimumSize = new Vector2(80, 106);
+        CustomMinimumSize = new Vector2(80, 48);
         TextureFilter = TextureFilterEnum.Nearest;
         MouseFilter = MouseFilterEnum.Ignore;
+        ClipContents = true;
     }
 
     /// <inheritdoc />
@@ -65,8 +66,9 @@ internal sealed partial class CharacterPreview(ScreenServices services) : Contro
         int step = (int)(time * data.Info.Fps % cycle);
         Frame = Math.Min(step, data.Frames - 1);
 
-        float scale = 3;
-        Vector2 origin = new((Size.X - (16 * scale)) / 2, 4);
+        float scale = 1;
+        Vector2 origin = new(MathF.Floor((Size.X - 16) / 2), MathF.Floor((Size.Y - 32) / 2));
+        Ground();
         DrawSetTransform(origin + new Vector2(8 * scale, 30.5f * scale), 0, new Vector2(1, 0.3f));
         DrawCircle(Vector2.Zero, 6.5f * scale, new Color(0, 0, 0, 0.28f));
         DrawSetTransform(Vector2.Zero, 0, Vector2.One);
@@ -84,6 +86,24 @@ internal sealed partial class CharacterPreview(ScreenServices services) : Contro
         if (tool is not null && anchors is { ToolVisible: true, ToolBehind: false })
         {
             Held(tool, anchors, origin, scale);
+        }
+    }
+
+    private void Ground()
+    {
+        if (!services.Art.Has("grass0"))
+        {
+            return;
+        }
+
+        Texture2D tile = services.Art.Get("grass0");
+
+        for (int y = 0; y < Size.Y; y += 16)
+        {
+            for (int x = 0; x < Size.X; x += 16)
+            {
+                DrawTexture(tile, new Vector2(x, y));
+            }
         }
     }
 

@@ -201,7 +201,7 @@ internal sealed partial class MainMenu(ScreenServices services, IReadOnlyList<st
         ground.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         AddChild(ground);
 
-        foreach ((string sprite, float x, float y) in (ReadOnlySpan<(string, float, float)>)[("house_player_0", 12, 200), ("tree_oak", 8, 24), ("tree_pine", 440, 20), ("tree_oak", 434, 186), ("campfire", 52, 236)])
+        foreach ((string sprite, float x, float y) in (ReadOnlySpan<(string, float, float)>)[("house_player_0", 12, 200), ("tree_oak", 8, 20), ("tree_pine", 424, 12), ("tree_oak", 424, 184), ("campfire", 52, 236)])
         {
             AddChild(new TextureRect { Texture = services.Art.Get(sprite), Position = new Vector2(x, y) });
         }

@@ -15,105 +15,66 @@ internal sealed class DetailPainter
 
         Layer l = new(16, 32);
         int hair = l.Register(s.Palette.Hair);
-        int chin = s.Rig.HeadRows - 1;
         int style = s.Appearance.Beard;
-        bool side = s.View == Facing.Side;
         int x0 = s.HeadX;
-        int y0 = s.HeadY;
+        int m = s.HeadY + s.Rig.MouthRow;
 
         void Put(int col, int row, Tone tone = Tone.Mid)
-            => l.Set(x0 + col, y0 + row, hair, tone);
+            => l.Set(x0 + col, row, hair, tone);
 
-        void Jaw(int row, int skipFrom, int skipTo, Tone tone = Tone.Mid)
+        void Span(int from, int to, int row, Tone tone = Tone.Mid)
         {
-            int width = side ? s.HeadWidth(row) - 2 : s.HeadWidth(row);
-            int left = side ? Math.Max(3, 5 - (chin - row)) : (12 - width) / 2;
-            int right = side ? 9 : left + width - 1;
-
-            for (int x = left; x <= right; x++)
+            for (int x = from; x <= to; x++)
             {
-                if (x < skipFrom || x > skipTo)
-                {
-                    Put(x, row, tone);
-                }
+                Put(x, row, tone);
             }
         }
 
-        if (!side)
+        if (s.View == Facing.Front)
         {
             switch (style)
             {
                 case 1:
-                    for (int row = chin - 2; row <= chin; row++)
+                    for (int x = 3; x <= 8; x++)
                     {
-                        int width = s.HeadWidth(row);
-                        int left = (12 - width) / 2;
-
-                        for (int x = left; x < left + width; x++)
+                        if (x % 2 == 1)
                         {
-                            if ((x + row) % 2 == 0 && !(row == chin - 2 && x is >= 4 and <= 7))
-                            {
-                                Put(x, row, Tone.Dark);
-                            }
+                            Put(x, m, Tone.Dark);
                         }
                     }
 
+                    Put(4, m + 1, Tone.Dark);
+                    Put(7, m + 1, Tone.Dark);
                     break;
                 case 2:
-                    for (int x = 3; x <= 8; x++)
-                    {
-                        Put(x, chin - 3);
-                    }
-
-                    Put(3, chin - 2, Tone.Dark);
-                    Put(8, chin - 2, Tone.Dark);
+                    Span(4, 7, m);
+                    Put(3, m, Tone.Dark);
+                    Put(8, m, Tone.Dark);
                     break;
                 case 3:
-                    for (int x = 4; x <= 7; x++)
-                    {
-                        Put(x, chin - 3);
-                    }
-
-                    Put(4, chin - 2);
-                    Put(7, chin - 2);
-                    l.Rect(x0 + 4, y0 + chin - 1, 4, 1, hair, Tone.Mid);
-                    l.Rect(x0 + 5, y0 + chin, 2, 1, hair, Tone.Dark);
+                    Span(4, 7, m);
+                    Span(5, 6, m + 1);
+                    Span(5, 6, m + 2, Tone.Dark);
                     break;
                 default:
-                    for (int row = chin - 4; row <= chin - 3; row++)
-                    {
-                        int width = s.HeadWidth(row);
-                        int left = (12 - width) / 2;
-                        Put(left, row);
-                        Put(left + width - 1, row);
-
-                        if (style == 5)
-                        {
-                            Put(left + 1, row);
-                            Put(left + width - 2, row);
-                        }
-                    }
-
-                    for (int x = 3; x <= 8; x++)
-                    {
-                        Put(x, chin - 3);
-                    }
-
-                    Jaw(chin - 2, 4, 7);
-                    Jaw(chin - 1, 99, 99);
-                    Jaw(chin, 99, 99, Tone.Dark);
+                    Put(2, m - 2);
+                    Put(9, m - 2);
+                    Put(2, m - 1);
+                    Put(9, m - 1);
+                    Span(2, 9, m);
+                    Span(3, 8, m + 1);
 
                     if (style == 5)
                     {
-                        for (int x = 3; x <= 8; x++)
-                        {
-                            Put(x, chin + 1, Tone.Dark);
-                        }
-
-                        Put(4, chin + 2, Tone.Dark);
-                        Put(5, chin + 2, Tone.Dark);
-                        Put(6, chin + 2, Tone.Dark);
-                        Put(7, chin + 2, Tone.Dark);
+                        Put(3, m - 1);
+                        Put(8, m - 1);
+                        Span(2, 9, m + 1);
+                        Span(3, 8, m + 2);
+                        Span(4, 7, m + 3, Tone.Dark);
+                    }
+                    else
+                    {
+                        Span(4, 7, m + 2, Tone.Dark);
                     }
 
                     break;
@@ -124,54 +85,39 @@ internal sealed class DetailPainter
             switch (style)
             {
                 case 1:
-                    for (int row = chin - 2; row <= chin; row++)
+                    for (int x = 5; x <= 8; x++)
                     {
-                        for (int x = 6; x <= 9; x++)
+                        if (x % 2 == 1)
                         {
-                            if ((x + row) % 2 == 0 && !(row == chin - 2 && x >= 8))
-                            {
-                                Put(x, row, Tone.Dark);
-                            }
+                            Put(x, m, Tone.Dark);
                         }
                     }
 
+                    Put(7, m + 1, Tone.Dark);
                     break;
                 case 2:
-                    Put(7, chin - 3);
-                    Put(8, chin - 3);
-                    Put(9, chin - 3);
-                    Put(8, chin - 2, Tone.Dark);
+                    Span(7, 9, m);
                     break;
                 case 3:
-                    Put(8, chin - 3);
-                    Put(9, chin - 3);
-                    Put(8, chin - 2);
-                    Put(8, chin - 1);
-                    Put(9, chin - 1);
-                    Put(8, chin, Tone.Dark);
-                    Put(9, chin, Tone.Dark);
+                    Span(7, 9, m);
+                    Put(8, m + 1);
+                    Put(8, m + 2, Tone.Dark);
                     break;
                 default:
-                    Put(6, chin - 4);
-                    Put(5, chin - 3);
-                    Put(6, chin - 3);
-                    Put(7, chin - 3);
-                    Put(8, chin - 3);
-                    Put(9, chin - 3);
-                    Jaw(chin - 2, 9, 99);
-                    Jaw(chin - 1, 99, 99);
-                    Jaw(chin, 99, 99, Tone.Dark);
+                    Span(4, 5, m - 2);
+                    Span(4, 5, m - 1);
+                    Span(4, 8, m);
+                    Span(5, 8, m + 1);
 
                     if (style == 5)
                     {
-                        Put(4, chin - 4);
-                        Put(5, chin - 4);
-                        Put(5, chin + 1, Tone.Dark);
-                        Put(6, chin + 1, Tone.Dark);
-                        Put(7, chin + 1, Tone.Dark);
-                        Put(8, chin + 1, Tone.Dark);
-                        Put(6, chin + 2, Tone.Dark);
-                        Put(7, chin + 2, Tone.Dark);
+                        Span(4, 6, m + 1);
+                        Span(6, 8, m + 2);
+                        Span(6, 8, m + 3, Tone.Dark);
+                    }
+                    else
+                    {
+                        Span(6, 8, m + 2, Tone.Dark);
                     }
 
                     break;
@@ -204,29 +150,32 @@ internal sealed class DetailPainter
             switch (a)
             {
                 case 1:
-                    l.Rect(x0 + 1, eyeY - 1, 4, 4, line, Tone.Mid);
-                    l.Rect(x0 + 7, eyeY - 1, 4, 4, line, Tone.Mid);
-                    l.Rect(x0 + 2, eyeY, 2, 2, 0);
-                    l.Rect(x0 + 8, eyeY, 2, 2, 0);
-                    l.Row(eyeY, x0 + 5, x0 + 6, line, Tone.Mid);
-                    break;
                 case 2:
-                    l.Rect(x0 + 1, eyeY - 1, 4, 3, line, Tone.Mid);
-                    l.Rect(x0 + 7, eyeY - 1, 4, 3, line, Tone.Mid);
-                    l.Rect(x0 + 2, eyeY, 2, 1, 0);
-                    l.Rect(x0 + 8, eyeY, 2, 1, 0);
-                    l.Row(eyeY, x0 + 5, x0 + 6, line, Tone.Mid);
+                    foreach (int x in (int[])[2, 6])
+                    {
+                        l.Rect(x0 + x, eyeY - 1, 4, 4, line, Tone.Mid);
+                        l.Rect(x0 + x + 1, eyeY, 2, 2, 0);
+
+                        if (a == 1)
+                        {
+                            l.Erase(x0 + x, eyeY - 1);
+                            l.Erase(x0 + x + 3, eyeY - 1);
+                            l.Erase(x0 + x, eyeY + 2);
+                            l.Erase(x0 + x + 3, eyeY + 2);
+                        }
+                    }
+
                     break;
                 case 3:
-                    foreach ((int x, int y) in new[] { (2, 2), (4, 3), (3, 3), (8, 2), (9, 3), (7, 3) })
+                    foreach (int x in (int[])[3, 4, 7, 8])
                     {
-                        l.Set(x0 + x, eyeY + y, freckle, Tone.Dark);
+                        l.Set(x0 + x, eyeY + 2, freckle, Tone.Dark);
                     }
 
                     break;
                 case 6:
-                    l.Rect(x0 + 2, eyeY, 3, 2, line, Tone.Mid);
-                    l.Stroke(x0 + 12f, eyeY - 4f, x0 + 3.5f, eyeY, 1, (d, e) => line);
+                    l.Rect(x0 + 2, eyeY, 4, 2, line, Tone.Mid);
+                    l.Stroke(x0 + 9.5f, eyeY - 3f, x0 + 2.5f, eyeY, 1, (d, e) => line);
                     break;
             }
         }
@@ -236,17 +185,26 @@ internal sealed class DetailPainter
             {
                 case 1:
                 case 2:
-                    l.Rect(x0 + 6, eyeY - 1, 4, a == 1 ? 4 : 3, line, Tone.Mid);
-                    l.Rect(x0 + 7, eyeY, 2, a == 1 ? 2 : 1, 0);
-                    l.Row(eyeY, x0 + 3, x0 + 5, line, Tone.Mid);
+                    l.Rect(x0 + 5, eyeY - 1, 4, 4, line, Tone.Mid);
+                    l.Rect(x0 + 6, eyeY, 2, 2, 0);
+                    l.Row(eyeY, x0 + 3, x0 + 4, line, Tone.Mid);
+
+                    if (a == 1)
+                    {
+                        l.Erase(x0 + 5, eyeY - 1);
+                        l.Erase(x0 + 8, eyeY - 1);
+                        l.Erase(x0 + 5, eyeY + 2);
+                        l.Erase(x0 + 8, eyeY + 2);
+                    }
+
                     break;
                 case 3:
                     l.Set(x0 + 6, eyeY + 2, freckle, Tone.Dark);
-                    l.Set(x0 + 8, eyeY + 3, freckle, Tone.Dark);
+                    l.Set(x0 + 8, eyeY + 2, freckle, Tone.Dark);
                     break;
                 case 6:
-                    l.Rect(x0 + 6, eyeY, 3, 2, line, Tone.Mid);
-                    l.Row(eyeY - 2, x0 + 3, x0 + 6, line, Tone.Mid);
+                    l.Rect(x0 + 5, eyeY, 3, 2, line, Tone.Mid);
+                    l.Row(eyeY - 2, x0 + 2, x0 + 5, line, Tone.Mid);
                     break;
             }
         }

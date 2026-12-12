@@ -9,7 +9,7 @@ internal sealed class Palette
     public Palette(Appearance a, string? dye = null)
     {
         Rgba skin = Rgba.Parse(Wardrobe.SkinTones[a.Skin]);
-        Skin = Ramp.From(skin);
+        Skin = Ramp.ForSkin(skin);
         Blush = Ramp.From(Rgba.Mix(skin, Rgba.Parse("d8505c"), 0.32f));
         Lip = Ramp.From(Rgba.Mix(skin, Rgba.Parse("9c3c4c"), 0.55f));
         Hair = Ramp.From(Wardrobe.HairColors[a.HairColor]);

@@ -132,6 +132,9 @@ internal sealed class HairPainter
         => styles[Math.Clamp(s.Appearance.Hair, 0, styles.Length - 1)];
 
     private int Fringe(HairSpec spec, int c)
+        => Math.Min(3, RawFringe(spec, c));
+
+    private int RawFringe(HairSpec spec, int c)
     {
         int f = spec.Fringe;
 
@@ -183,7 +186,7 @@ internal sealed class HairPainter
 
     private IEnumerable<HairSpan> FrontSpans(HairSpec spec)
     {
-        int vol = spec.Volume;
+        int vol = spec.Volume + 1;
         int sideEnd = spec.Sides > 0 ? spec.Sides : Math.Min(5, spec.Fringe + 2);
 
         for (int c = -1 - vol; c <= 12 + vol; c++)
@@ -198,7 +201,7 @@ internal sealed class HairPainter
             int bottom = c is >= 0 and <= 11 ? Fringe(spec, c) - 1 : -100;
             int outer = c < 0 ? -c : c > 11 ? c - 11 : 0;
             bool edge = c <= 0 || c >= 11;
-            bool strip = edge && (spec.Sides > 0 || c is 0 or 11);
+            bool strip = edge && spec.Sides > 0;
 
             if (strip)
             {
@@ -264,7 +267,7 @@ internal sealed class HairPainter
 
     private IEnumerable<HairSpan> BackSpans(HairSpec spec)
     {
-        int vol = spec.Volume;
+        int vol = spec.Volume + 1;
         int extra = spec.Back >= 12 ? 1 : 0;
 
         for (int c = -vol - extra; c <= 11 + vol + extra; c++)

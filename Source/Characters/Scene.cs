@@ -80,25 +80,27 @@ internal sealed class Scene
     /// <returns>The width in pixels, up to 12; seen in profile the head is two narrower.</returns>
     public int HeadWidth(int row)
     {
-        int rows = Rig.HeadRows;
+        int rows = Rig.DesignRows;
 
         if (Gender == Gender.Feminine && row == rows - 1)
         {
-            return 6;
-        }
-
-        if (Gender == Gender.Masculine && row == rows - 2)
-        {
-            return 12;
+            return 8;
         }
 
         if (Gender == Gender.Masculine && row == rows - 1)
         {
-            return 10;
+            return 12;
         }
 
-        return row == 0 || row == rows - 1 ? 8 : row == 1 || row == rows - 2 ? 10 : 12;
+        return row <= 1 || row == rows - 1 ? 10 : 12;
     }
+
+    /// <summary>Closes up a part of the head drawn on the roomy design grid so that it fits the compact head: four columns of it (two in the middle, between the eyes, where a head is the same across, and one beside each on the outside) and three rows are taken out.</summary>
+    /// <param name="layer">The part, drawn with the head's design measurements.</param>
+    /// <returns>The same part on the compact head, or null when there was none.</returns>
+    [return: NotNullIfNotNull(nameof(layer))]
+    public Layer? Compact(Layer? layer)
+        => layer?.Collapse(View == Facing.Side ? [HeadX + 2, HeadX + 3, HeadX + 6] : [HeadX + 2, HeadX + 5, HeadX + 6, HeadX + 9], [.. Rig.DropRows.Select(row => HeadY + row)], 2);
 
     /// <summary>Gets the left column of a torso row, and its width.</summary>
     /// <param name="row">The row, 0 at the top of the torso.</param>

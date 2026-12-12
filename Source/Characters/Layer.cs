@@ -19,6 +19,10 @@ internal sealed class Layer(int width, int height)
     /// <summary>Gets the height in pixels.</summary>
     public int Height { get; } = height;
 
+    /// <summary>Gets or sets the colour of the outline this layer is committed with when none is given, which lets each material be edged by a darker shade of itself, as in the reference art, rather than by one colour for the whole figure.</summary>
+    public Rgba? Edge { get; set; }
+
+
     /// <summary>Adds a material to the part.</summary>
     /// <param name="ramp">The tones the material is shaded with.</param>
     /// <returns>The material's number, to paint with.</returns>
@@ -225,6 +229,42 @@ internal sealed class Layer(int width, int height)
         }
     }
 
+    /// <summary>Makes a copy with some columns and rows taken out, so that a part drawn on a roomy grid closes up without being redrawn: every cell moves left by the number of dropped columns before it (plus a fixed shift) and up by the number of dropped rows before it.</summary>
+    /// <param name="columns">The columns to remove.</param>
+    /// <param name="rows">The rows to remove.</param>
+    /// <param name="shift">The number of columns every cell moves right afterwards.</param>
+    /// <returns>The closed-up copy.</returns>
+    public Layer Collapse(IReadOnlyCollection<int> columns, IReadOnlyCollection<int> rows, int shift)
+    {
+        Layer result = new(Width, Height) { Edge = Edge };
+        result.ramps.Clear();
+        result.ramps.AddRange(ramps);
+
+        for (int y = 0; y < Height; y++)
+        {
+            if (rows.Contains(y))
+            {
+                continue;
+            }
+
+            int ny = y - rows.Count(row => row < y);
+
+            for (int x = 0; x < Width; x++)
+            {
+                int mat = material[(y * Width) + x];
+
+                if (mat == 0 || columns.Contains(x))
+                {
+                    continue;
+                }
+
+                result.Set(x - columns.Count(column => column < x) + shift, ny, mat, (Tone)tone[(y * Width) + x]);
+            }
+        }
+
+        return result;
+    }
+
     /// <summary>Counts the painted pixels.</summary>
     /// <returns>The number of pixels the part covers.</returns>
     public int Count()
@@ -237,7 +277,7 @@ internal sealed class Layer(int width, int height)
     /// <param name="outline">Whether to draw the line.</param>
     public void Commit(Pixmap target, Rgba? line = null, bool bevel = true, bool outline = true)
     {
-        Rgba edge = line ?? Ramp.Outline;
+        Rgba edge = line ?? Edge ?? Ramp.Outline;
 
         if (maxX < 0)
         {

@@ -7,6 +7,7 @@ namespace Markwardt.TownSim;
 /// </summary>
 internal sealed partial class Main : Node
 {
+    private readonly float pixelScale = 4f;
     private Node? shown;
     private bool closing;
 
@@ -99,6 +100,8 @@ internal sealed partial class Main : Node
 #endif
 
         GetTree().AutoAcceptQuit = false;
+        GetWindow().SizeChanged += FitPixelScale;
+        FitPixelScale();
         await Art.Load();
         Start(OS.GetCmdlineUserArgs());
     }
@@ -119,6 +122,13 @@ internal sealed partial class Main : Node
                 GetTree().Quit();
             }
         }
+    }
+
+    private void FitPixelScale()
+    {
+        Window window = GetWindow();
+        float fit = Math.Min(window.Size.X / 480f, window.Size.Y / 270f);
+        window.ContentScaleFactor = fit > pixelScale ? pixelScale / fit : 1f;
     }
 
     private void Start(IReadOnlyList<string> args)

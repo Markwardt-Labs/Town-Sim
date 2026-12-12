@@ -45,7 +45,18 @@ internal readonly record struct Ramp(Rgba Dark, Rgba Mid, Rgba Light, Rgba Line)
             light = Lift(color, 0.17f);
         }
 
-        return new Ramp(dark, mid, light, dark.Luma < Outline.Luma ? Rgba.Mix(dark, Rgba.Parse("100810"), 0.6f) : Outline);
+        return new Ramp(dark, mid, light, Rgba.Mix(dark, Rgba.Parse("180a18"), dark.Luma < Outline.Luma ? 0.6f : 0.34f));
+    }
+
+    /// <summary>Makes the ramp of a skin tone: as in the reference art the shade of skin runs toward a saturated rose rather than toward grey or brown, the lit edge toward cream, and the outline is a deep maroon.</summary>
+    /// <param name="color">The skin tone.</param>
+    /// <returns>The ramp.</returns>
+    public static Ramp ForSkin(Rgba color)
+    {
+        Rgba dark = Rgba.Mix(color, Rgba.Parse("d04a58"), 0.42f);
+        Rgba light = Rgba.Mix(color, Rgba.Parse("fff0dc"), 0.35f);
+
+        return new Ramp(dark, color, light, Rgba.Mix(dark, Rgba.Parse("4a0030"), 0.55f));
     }
 
     /// <summary>Makes a ramp whose three tones are the same colour.</summary>

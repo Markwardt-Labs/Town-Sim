@@ -923,118 +923,255 @@ static partial class Art
 {
     private static readonly Ramp Bark = new("5a3428", "8a5634", "ac7444");
 
+    // A trunk centred on column 24 of a 48 wide canvas, flaring into roots at the foot (row 78).
     private static void Trunk(Canvas c, int top)
     {
+        Random rng = Seeded("trunk");
         Part(c, l =>
         {
-            l.Rect(13, top, 6, 45 - top, Bark.Mid);
-            l.Rect(13, top, 2, 45 - top, Bark.Light);
-            l.Rect(17, top, 2, 45 - top, Bark.Dark);
-            l.Poly(Bark.Mid, (13, 41), (14, 45), (9, 47), (11, 44));
-            l.Poly(Bark.Dark, (19, 41), (23, 47), (17, 46), (17, 43));
-            l.Rect(11, 45, 10, 2, Bark.Mid);
-            l.Rect(17, 45, 4, 2, Bark.Dark);
-            l.Rect(11, 45, 3, 1, Bark.Light);
-            l.Line(15, top + 12, 15, top + 16, Bark.Dark);
-            l.Line(16, 38, 16, 42, Bark.Dark);
+            for (int y = top; y < 79; y++)
+            {
+                float flare = MathF.Max(0, y - 64) / 14f;
+                float half = 4.6f + (flare * flare * 2.8f) + (flare * 1f);
+                int left = (int)MathF.Round(24 - half);
+                int right = (int)MathF.Round(24 + half);
+                for (int x = left; x < right; x++)
+                {
+                    float t = (x - left + 0.5f) / (right - left);
+                    l.Px(x, y, t < 0.3f ? Bark.Light : t > 0.68f ? Bark.Dark : Bark.Mid);
+                }
+            }
+
+            foreach ((int x, Rgba tone) in new[] { (20, Bark.Mid), (22, Bark.Dark), (24, Bark.Dark), (26, Bark.Dark), (27, Bark.Mid) })
+            {
+                int y = top + rng.Next(4);
+                while (y < 66)
+                {
+                    int length = 4 + rng.Next(6);
+                    l.Line(x, y, x, Math.Min(y + length, 66), tone);
+                    y += length + 2 + rng.Next(3);
+                }
+            }
+
+            l.Ellipse(22.5f, 61, 1.6f, 2.2f, Bark.Dark).Px(22, 60, Bark.Mid);
+            l.Line(21, 70, 19, 78, Bark.Dark).Line(27, 70, 29, 78, Bark.Dark).Line(20, 70, 17, 77, Bark.Mid);
+            l.Rect(14, 77, 2, 2, Bark.Mid).Rect(33, 77, 2, 2, Bark.Dark).Rect(15, 78, 19, 1, Bark.Dark);
         });
     }
 
-    private static Canvas Leafy(string name, Ramp leaf, Rgba? fruit = null)
+    // A dense, rounded mass of leaf clumps lit from the top left, darkest along its underside.
+    private static Canvas Crown(int width, int height, (float X, float Y, float Rx, float Ry)[] blobs, Ramp leaf, Random rng, float size)
     {
-        Random rng = Seeded(name);
-        Canvas c = New(32, 48);
-        Trunk(c, 26);
-        Canvas crown = New(32, 48);
-        (float X, float Y, float Rx, float Ry)[] blobs = [(16, 10, 10, 9), (9, 18, 8, 8), (23, 18, 8, 8), (16, 21, 11, 10), (10, 26, 8, 6), (22, 26, 8, 6)];
+        Canvas mask = New(width, height);
         foreach ((float x, float y, float rx, float ry) in blobs)
         {
-            crown.Ellipse(x, y, rx, ry, leaf.Dark);
+            mask.Ellipse(x, y, rx, ry, leaf.Dark);
         }
 
-        foreach ((float x, float y, float rx, float ry) in blobs)
+        int minX = width;
+        int maxX = 0;
+        int minY = height;
+        int maxY = 0;
+        for (int y = 0; y < height; y++)
         {
-            crown.Ellipse(x - 1, y - 1, rx - 1.5f, ry - 1.5f, leaf.Mid);
-        }
-
-        // Leaf clusters: highlights toward the top left, shadow clumps toward the bottom right.
-        for (int j = 3; j < 32; j += 4)
-        {
-            for (int i = 2; i < 30; i += 4)
+            for (int x = 0; x < width; x++)
             {
-                int x = i + rng.Next(3) + ((j / 4) % 2 * 2);
-                int y = j + rng.Next(3);
-                if (!crown.Solid(x, y) || !crown.Solid(x + 2, y + 2) || !crown.Solid(x - 1, y - 1))
+                if (mask.Solid(x, y))
+                {
+                    minX = Math.Min(minX, x);
+                    maxX = Math.Max(maxX, x);
+                    minY = Math.Min(minY, y);
+                    maxY = Math.Max(maxY, y);
+                }
+            }
+        }
+
+        float cx = (minX + maxX) / 2f;
+        float cy = (minY + maxY) / 2f;
+        float hx = ((maxX - minX) / 2f) + 1;
+        float hy = ((maxY - minY) / 2f) + 1;
+        Canvas crown = New(width, height);
+        crown.Blit(mask, 0, 0);
+        foreach ((float x, float y, float rx, float ry) in blobs)
+        {
+            crown.Ellipse(x - 1.5f, y - 2f, rx - 3f, ry - 3.5f, leaf.Mid);
+        }
+
+        float step = size * 1.15f;
+        int row = 0;
+        for (float y = minY; y <= maxY; y += step * 0.8f)
+        {
+            for (float x = minX; x <= maxX; x += step)
+            {
+                float px = x + ((row % 2) * step / 2) + ((rng.NextSingle() - 0.5f) * step * 0.7f);
+                float py = y + ((rng.NextSingle() - 0.5f) * step * 0.6f);
+                if (!mask.Solid((int)px, (int)py))
                 {
                     continue;
                 }
 
-                bool light = x + y < 34 + rng.Next(6);
-                Rgba tone = light ? leaf.Light : leaf.Dark;
-                crown.Px(x, y, tone);
-                crown.Px(x + 1, y, tone);
-                crown.Px(x - 1, y + 1, tone);
-                if (light && x + y < 22)
+                float r = size * (0.75f + (rng.NextSingle() * 0.5f));
+                float below = (py - cy) / hy;
+                float lit = (-(px - cx) / hx * 0.55f) - (below * 0.85f) - (MathF.Max(0, below) * 0.5f) - 0.12f + ((rng.NextSingle() - 0.5f) * 0.8f);
+                Rgba tone = lit > 0.55f ? leaf.Light : lit < -0.3f ? leaf.Dark : leaf.Mid;
+                crown.Ellipse(px + 0.6f, py + 0.9f, r, r * 0.9f, leaf.Dark);
+                crown.Ellipse(px, py, r - 0.2f, (r * 0.88f) - 0.2f, tone);
+                crown.Ellipse(px - (r * 0.3f), py - (r * 0.35f), r * 0.45f, r * 0.4f, tone == leaf.Dark ? leaf.Mid : tone == leaf.Light ? leaf.Light.Mix("fff6c8", 0.4f) : leaf.Light);
+            }
+
+            row++;
+        }
+
+        List<(int X, int Y)> rim = [];
+        for (int y = 0; y < height; y++)
+        {
+            for (int x = 0; x < width; x++)
+            {
+                if (crown.Solid(x, y) && (!crown.Solid(x, y + 1) || !crown.Solid(x, y + 2)))
                 {
-                    crown.Px(x, y - 1, leaf.Light.Mix("fff6c8", 0.35f));
+                    rim.Add((x, y));
                 }
             }
         }
 
-        if (fruit is Rgba f)
+        foreach ((int x, int y) in rim)
         {
-            (int X, int Y)[] spots = [(10, 14), (21, 12), (24, 23), (14, 25), (8, 23)];
-            foreach ((int x, int y) in spots)
+            crown.Px(x, y, leaf.Dark);
+        }
+
+        return crown;
+    }
+
+    // Scattered places well inside a crown, for fruit and berries.
+    private static List<(int X, int Y)> Spots(Canvas crown, Random rng, int count, int gap, int reach)
+    {
+        List<(int X, int Y)> spots = [];
+        for (int tries = 0; tries < 800 && spots.Count < count; tries++)
+        {
+            int x = rng.Next(crown.W);
+            int y = rng.Next(crown.H);
+            if (crown.Solid(x - reach, y - reach) && crown.Solid(x + reach, y - reach) && crown.Solid(x - reach, y + reach) && crown.Solid(x + reach, y + reach) && !spots.Any(s => Math.Abs(s.X - x) < gap && Math.Abs(s.Y - y) < gap))
             {
-                crown.Rect(x, y, 2, 2, f);
-                crown.Px(x, y, f.Mix("ffffff", 0.45f));
+                spots.Add((x, y));
             }
         }
 
-        c.Blit(crown.Outline(0.6f), 0, 0);
+        return [.. spots.OrderBy(s => s.Y)];
+    }
+
+    private static Canvas Leafy(string name, Ramp leaf)
+    {
+        Random rng = Seeded(name);
+        Canvas c = New(48, 80);
+        Trunk(c, 44);
+        (float X, float Y, float Rx, float Ry)[] blobs = [(24, 16, 15, 14), (12, 28, 11, 11), (36, 28, 11, 11), (24, 32, 19, 15), (13, 42, 10, 9), (35, 42, 10, 9), (24, 44, 13, 10)];
+        c.Blit(Crown(48, 80, blobs, leaf, rng, 3.4f).Outline(0.6f), 0, 0);
         return c;
+    }
+
+    // One bough of a conifer: pointed, with a drooping fringe (or, for a fir, long swept tips), needle strokes and a dark underside.
+    private static void Tier(Canvas c, Ramp needles, Random rng, int top, int bottom, int half, bool fir, bool snowy)
+    {
+        Canvas l = New(c.W, c.H);
+        int mid = c.W / 2;
+        if (fir)
+        {
+            l.Poly(needles.Mid, (mid, top), (mid + (half / 2), bottom - 8), (mid + half, bottom), (mid + (half / 2), bottom - 3), (mid, bottom), (mid - (half / 2), bottom - 3), (mid - half, bottom), (mid - (half / 2), bottom - 8));
+        }
+        else
+        {
+            List<(int X, int Y)> points = [(mid, top), (mid + half, bottom - 4)];
+            for (int x = mid + half; x - 6 >= mid - half - 1; x -= 6)
+            {
+                points.Add((x - 3, bottom));
+                points.Add((x - 6, bottom - 4));
+            }
+
+            l.Poly(needles.Mid, [.. points]);
+        }
+
+        for (int y = top; y <= bottom; y++)
+        {
+            for (int x = mid - half - 1; x <= mid + half + 1; x++)
+            {
+                if (!l.Solid(x, y))
+                {
+                    continue;
+                }
+
+                float u = (x + 0.5f - mid) / half;
+                float v = (y - top) / (float)(bottom - top);
+                float lit = (-u * 0.8f) + ((0.4f - v) * 0.25f);
+                l.Px(x, y, lit > 0.42f ? needles.Light : lit < -0.25f ? needles.Dark : needles.Mid);
+            }
+        }
+
+        for (int i = 0; i < half * (bottom - top) / 7; i++)
+        {
+            int x = mid - half + rng.Next(half * 2);
+            int y = top + 3 + rng.Next(bottom - top - 3);
+            int sign = x < mid ? -1 : 1;
+            if (!l.Solid(x, y) || !l.Solid(x + (2 * sign), y + 1) || !l.Solid(x, y - 1))
+            {
+                continue;
+            }
+
+            Rgba under = l.Get(x, y);
+            Rgba tone = under == needles.Dark ? needles.Mid : under == needles.Light ? needles.Mid : x < mid ? needles.Light : needles.Dark;
+            l.Px(x, y, tone).Px(x + sign, y + 1, tone).Px(x + (2 * sign), y + 1, tone);
+        }
+
+        List<(int X, int Y)> rim = [];
+        for (int y = top; y <= bottom; y++)
+        {
+            for (int x = mid - half - 1; x <= mid + half + 1; x++)
+            {
+                if (l.Solid(x, y) && (!l.Solid(x, y + 1) || !l.Solid(x, y + 2)))
+                {
+                    rim.Add((x, y));
+                }
+            }
+        }
+
+        foreach ((int x, int y) in rim)
+        {
+            l.Px(x, y, needles.Dark);
+        }
+
+        if (snowy)
+        {
+            int[] depth = [.. Enumerable.Range(0, c.W).Select(_ => 3 + rng.Next(3))];
+            for (int y = top; y <= bottom; y++)
+            {
+                for (int x = mid - half - 1; x <= mid + half + 1; x++)
+                {
+                    if (!l.Solid(x, y))
+                    {
+                        continue;
+                    }
+
+                    float u = (x + 0.5f - mid) / half;
+                    float d = y - (top + (MathF.Abs(u) * (bottom - 4 - top)));
+                    if (d < depth[x])
+                    {
+                        l.Px(x, y, d < depth[x] - 2 ? (u > 0.25f ? "d3e1ee" : "eef5fb") : (u > 0.1f ? "bfd2e6" : "dbe8f3"));
+                    }
+                }
+            }
+        }
+
+        c.Blit(l.Outline(0.6f), 0, 0);
     }
 
     private static Canvas Pine(bool snowy)
     {
-        Canvas c = New(32, 48);
-        Trunk(c, 36);
+        Random rng = Seeded(snowy ? "tree_snow" : "tree_pine");
+        Canvas c = New(48, 80);
+        Trunk(c, 58);
         Ramp needles = snowy ? new Ramp("24494c", "336466", "47807a") : new Ramp("1f4a3a", "2f6b43", "4d9150");
-        (int Top, int Bottom, int Half)[] tiers = [(22, 40, 15), (13, 31, 13), (6, 22, 10), (1, 13, 7)];
-        foreach ((int top, int bottom, int half) in tiers)
+        foreach ((int top, int bottom, int half) in new[] { (46, 70, 21), (36, 60, 18), (27, 50, 15), (18, 41, 12), (9, 31, 9), (0, 21, 6) })
         {
-            Part(c, l =>
-            {
-                l.Poly(needles.Mid, (16, top), (16 + half, bottom - 2), (16 - half, bottom - 2));
-                l.Poly(needles.Dark, (16, top), (16 + half, bottom - 2), (17, bottom - 2));
-                for (int x = 16 - half + 1; x < 16 + half - 1; x += 4)
-                {
-                    l.Poly(x < 16 ? needles.Mid : needles.Dark, (x - 1, bottom - 3), (x + 4, bottom - 3), (x + 1, bottom + 1));
-                }
-
-                l.Line(16, top + 2, 17 - half, bottom - 3, needles.Light);
-                l.Line(16, top + 4, 19 - half, bottom - 3, needles.Light);
-                if (snowy)
-                {
-                    int cap = top + ((bottom - top) / 2);
-                    int w = half / 2;
-                    l.Poly("eef5fb", (16, top), (16 + w, cap), (16 + (w / 2), cap - 1), (17, cap + 2), (13, cap - 1), (16 - w, cap + 1));
-                    l.Line(17, top + 2, 16 + w - 1, cap - 1, "bfd2e6");
-                    foreach (int side in new[] { -1, 1 })
-                    {
-                        float x = 16 + (side * (half - 3));
-                        l.Ellipse(x, bottom - 3, 3, 1.8f, side < 0 ? "eef5fb" : "bfd2e6");
-                    }
-                }
-                else
-                {
-                    for (int x = 16 - half + 3; x < 14; x += 4)
-                    {
-                        l.Px(x, bottom - 5, needles.Light);
-                        l.Px(x + 1, bottom - 6, needles.Light);
-                    }
-                }
-            }, 0.6f);
+            Tier(c, needles, rng, top, bottom, half, false, snowy);
         }
 
         return c;
@@ -1042,24 +1179,20 @@ static partial class Art
 
     private static Canvas Bush(bool berries)
     {
-        Canvas c = New(16, 16);
+        Random rng = Seeded(berries ? "bush_berry" : "bush");
         Ramp leaf = new("2f6a3a", "479440", "78bc4c");
-        c.Ball(5, 10, 4.5f, 5, leaf).Ball(11, 10, 4.5f, 5, leaf).Ball(8, 7.5f, 5.5f, 5.5f, leaf);
-        c.Px(6, 5, leaf.Light);
-        c.Px(9, 4, leaf.Light);
-        c.Px(4, 9, leaf.Light);
-        c.Px(9, 11, leaf.Dark);
-        c.Px(7, 12, leaf.Dark);
+        Canvas c = New(32, 32);
+        Canvas mound = Crown(32, 32, [(16, 14, 11, 10), (8, 21, 8, 8), (24, 21, 8, 8), (16, 21, 13, 8)], leaf, rng, 2.4f);
+        c.Blit(mound.Outline(0.6f), 0, 0);
         if (berries)
         {
-            foreach ((int x, int y) in new[] { (4, 8), (9, 6), (11, 10), (6, 11) })
+            foreach ((int x, int y) in Spots(mound, rng, 9, 6, 3))
             {
-                c.Rect(x, y, 2, 2, "c83450");
-                c.Px(x, y, "f6808c");
+                c.Rect(x - 1, y - 1, 3, 3, "c83450").Px(x - 1, y - 1, "f6808c").Px(x + 1, y + 1, "7c1c34");
             }
         }
 
-        return c.Outline();
+        return c;
     }
 
     private static Canvas Boulder(string name, Ramp stone)
@@ -1111,10 +1244,10 @@ static partial class Art
         Add("sapling", sapling.Outline());
 
         Canvas stump = New(16, 16);
-        stump.Rect(3, 8, 10, 6, Bark.Mid).Rect(3, 8, 2, 6, Bark.Light).Rect(10, 8, 3, 6, Bark.Dark);
-        stump.Rect(2, 13, 12, 2, Bark.Mid).Rect(10, 13, 4, 2, Bark.Dark);
-        stump.Ellipse(8, 8, 5, 3, "d8a868").Ellipse(8, 8, 3, 1.8f, "b47c48").Ellipse(8, 8, 1.4f, 0.9f, "e6bc7c");
-        stump.Line(7, 11, 7, 13, Bark.Dark);
+        stump.Rect(2, 8, 12, 6, Bark.Mid).Rect(2, 8, 3, 6, Bark.Light).Rect(11, 8, 3, 6, Bark.Dark);
+        stump.Rect(1, 13, 14, 2, Bark.Mid).Rect(11, 13, 4, 2, Bark.Dark);
+        stump.Ellipse(8, 8, 6.5f, 3.4f, "d8a868").Ellipse(8, 8, 4, 2.2f, "b47c48").Ellipse(8, 8, 1.8f, 1.1f, "e6bc7c");
+        stump.Line(7, 11, 7, 13, Bark.Dark).Line(10, 11, 10, 12, Bark.Dark);
         Add("stump", stump.Outline());
 
         Add("bush", Bush(false));
@@ -5203,41 +5336,14 @@ static partial class Art
     {
         Random rng = Seeded("tree_fruit");
         Ramp leaf = new("2c6434", "4c9438", "8cc844");
-        Canvas c = New(32, 48);
-        Trunk(c, 28);
-        Part(c, l => l.Poly(Bark.Mid, (13, 34), (6, 24), (9, 23), (16, 31)).Poly(Bark.Dark, (19, 34), (26, 24), (23, 23), (16, 31)));
-        Canvas crown = New(32, 48);
-        (float X, float Y, float R)[] blobs = [(16, 12, 9), (9, 17, 8), (23, 17, 8), (16, 20, 10), (10, 24, 7), (22, 24, 7)];
-        foreach ((float x, float y, float r) in blobs)
-        {
-            crown.Ellipse(x, y, r, r, leaf.Dark);
-        }
-
-        foreach ((float x, float y, float r) in blobs)
-        {
-            crown.Ellipse(x - 1, y - 1, r - 1.6f, r - 1.6f, leaf.Mid);
-        }
-
-        for (int j = 6; j < 31; j += 3)
-        {
-            for (int i = 3; i < 29; i += 4)
-            {
-                int x = i + rng.Next(3) + (j % 2 * 2);
-                int y = j + rng.Next(2);
-                if (!crown.Solid(x - 2, y) || !crown.Solid(x + 2, y + 2) || !crown.Solid(x, y - 2))
-                {
-                    continue;
-                }
-
-                Rgba tone = x + y < 33 + rng.Next(6) ? leaf.Light : leaf.Dark;
-                crown.Px(x, y, tone).Px(x + 1, y + 1, tone).Px(x - 1, y + 1, tone);
-            }
-        }
-
+        Canvas c = New(48, 80);
+        Trunk(c, 34);
+        (float X, float Y, float Rx, float Ry)[] blobs = [(24, 16, 12, 12), (14, 27, 9.5f, 9.5f), (34, 27, 9.5f, 9.5f), (24, 30, 14, 12), (16, 37, 8.5f, 8), (32, 37, 8.5f, 8)];
+        Canvas crown = Crown(48, 80, blobs, leaf, rng, 3f);
         c.Blit(crown.Outline(0.6f), 0, 0);
         if (fruit is not null)
         {
-            foreach ((int x, int y) in new[] { (9, 12), (20, 10), (24, 20), (14, 18), (6, 21), (18, 25), (11, 26) })
+            foreach ((int x, int y) in Spots(crown, rng, 8, 11, 5))
             {
                 fruit(c, x, y);
             }
@@ -5249,11 +5355,11 @@ static partial class Art
     private static Action<Canvas, int, int> RoundFruit(Ramp skin, bool stem)
         => (c, x, y) =>
         {
-            Part(c, l => l.Ball(x + 0.5f, y + 0.5f, 2.3f, 2.3f, skin), 0.55f);
-            c.Px(x - 1, y - 1, skin.Light.Mix("ffffff", 0.5f));
+            Part(c, l => l.Ball(x + 0.5f, y + 0.5f, 3.2f, 3.2f, skin), 0.55f);
+            c.Px(x - 1, y - 1, skin.Light.Mix("ffffff", 0.5f)).Px(x, y - 1, skin.Light.Mix("ffffff", 0.5f));
             if (stem)
             {
-                c.Px(x, y - 3, "5a3428").Px(x + 1, y - 3, "8ccc50");
+                c.Px(x, y - 4, "5a3428").Px(x, y - 3, "5a3428").Px(x + 1, y - 4, "8ccc50").Px(x + 2, y - 4, "8ccc50");
             }
         };
 
@@ -5277,14 +5383,13 @@ static partial class Art
         Add("tree_apple", OrchardTree(RoundFruit(new Ramp("98202c", "dc3834", "ff8058"), true)));
         Add("tree_cherry", OrchardTree((c, x, y) =>
         {
-            c.Line(x, y - 2, x - 2, y + 1, "6c3c28").Line(x, y - 2, x + 2, y + 1, "6c3c28").Px(x + 1, y - 2, "8ccc50");
-            Part(c, l => l.Rect(x - 3, y + 1, 2, 2, "d01c48").Rect(x + 1, y + 1, 2, 2, "d01c48"), 0.6f);
-            c.Px(x - 3, y + 1, "ff8ca0").Px(x + 1, y + 1, "ff8ca0");
+            c.Line(x, y - 4, x - 3, y + 1, "6c3c28").Line(x, y - 4, x + 3, y + 1, "6c3c28").Px(x + 1, y - 4, "8ccc50").Px(x + 2, y - 4, "8ccc50");
+            Part(c, l => l.Ball(x - 3, y + 3, 2.5f, 2.5f, new Ramp("901030", "d01c48", "ff8ca0")).Ball(x + 3, y + 3, 2.5f, 2.5f, new Ramp("901030", "d01c48", "ff8ca0")), 0.6f);
         }));
         Add("tree_peach", OrchardTree((c, x, y) =>
         {
-            Part(c, l => l.Ball(x + 0.5f, y + 0.5f, 2.6f, 2.5f, new Ramp("d85c68", "f8a078", "ffdca0")), 0.55f);
-            c.Line(x + 1, y - 1, x, y + 2, "e8707c").Px(x + 2, y - 2, "b4e060");
+            Part(c, l => l.Ball(x + 0.5f, y + 0.5f, 3.5f, 3.3f, new Ramp("d85c68", "f8a078", "ffdca0")), 0.55f);
+            c.Line(x + 1, y - 2, x, y + 3, "e8707c").Px(x + 2, y - 3, "b4e060").Px(x + 3, y - 3, "b4e060");
         }));
         Add("tree_orange", OrchardTree(RoundFruit(new Ramp("c05814", "f8941c", "ffcc48"), false)));
     }
@@ -5294,43 +5399,44 @@ static partial class Art
 {
     private static Canvas Palm()
     {
-        Canvas c = New(32, 48);
+        Canvas c = New(48, 80);
         Ramp trunk = new("7c5434", "b08450", "dcb474");
         Part(c, l =>
         {
-            for (int y = 15; y < 47; y++)
+            for (int y = 24; y < 79; y++)
             {
-                float t = (46 - y) / 31f;
-                int x = 12 + (int)MathF.Round(t * t * 6);
-                int width = y > 42 ? 6 : y > 30 ? 5 : 4;
-                int row = (46 - y) % 4;
-                l.Rect(x, y, width, 1, row == 0 ? trunk.Dark : row == 3 ? trunk.Light : trunk.Mid);
-                l.Px(x + width - 1, y, trunk.Dark);
+                float t = (78 - y) / 54f;
+                int width = y > 70 ? 9 : y > 50 ? 8 : 7;
+                int x = 20 + (int)MathF.Round(MathF.Pow(t, 1.8f) * 12) - (width / 2) + 4;
+                int row = (78 - y) % 5;
+                l.Rect(x, y, width, 1, row == 0 ? trunk.Dark : row == 4 ? trunk.Light : trunk.Mid);
+                l.Px(x, y, row == 0 ? trunk.Mid : trunk.Light);
+                l.Px(x + width - 1, y, trunk.Dark).Px(x + width - 2, y, trunk.Dark);
             }
 
-            l.Rect(10, 46, 10, 2, trunk.Dark);
+            l.Rect(15, 77, 18, 2, trunk.Dark).Rect(17, 76, 4, 1, trunk.Mid);
         });
         Ramp frond = new("24603c", "38924a", "74c850");
-        foreach ((int mx, int my, int ex, int ey) in new[] { (13, 5, 4, 7), (27, 5, 30, 8), (9, 11, 2, 25), (29, 12, 30, 27), (21, 0, 12, 1), (7, 16, 5, 18) })
+        foreach ((int mx, int my, int ex, int ey) in new[] { (20, 8, 3, 13), (42, 8, 43, 15), (13, 20, 3, 42), (44, 22, 43, 44), (31, -2, 16, 5), (26, 20, 8, 36), (40, 18, 40, 36), (37, 5, 43, 3) })
         {
             Part(c, l =>
             {
-                for (int s = 0; s <= 24; s++)
+                for (int s = 0; s <= 38; s++)
                 {
-                    float t = s / 24f;
-                    int x = (int)(((1 - t) * (1 - t) * 20) + (2 * (1 - t) * t * mx) + (t * t * ex));
-                    int y = (int)(((1 - t) * (1 - t) * 14) + (2 * (1 - t) * t * my) + (t * t * ey));
-                    int blade = (int)(MathF.Sin(t * MathF.PI) * 3.5f) + 1;
-                    l.Rect(x, y, 2, 1, frond.Light);
-                    l.Rect(x, y + 1, 2, blade, s % 3 == 0 ? frond.Dark : frond.Mid);
+                    float t = s / 38f;
+                    int x = (int)(((1 - t) * (1 - t) * 33) + (2 * (1 - t) * t * mx) + (t * t * ex));
+                    int y = (int)(((1 - t) * (1 - t) * 25) + (2 * (1 - t) * t * my) + (t * t * ey));
+                    int blade = (int)(MathF.Sin(t * MathF.PI) * 5f) + 1;
+                    l.Rect(x, y, 3, 1, frond.Light);
+                    l.Rect(x, y + 1, 3, blade, s % 4 < 2 ? frond.Dark : frond.Mid);
                 }
             }, 0.6f);
         }
 
         Ramp nut = new("4c2c20", "845030", "b87c48");
-        Part(c, l => l.Ball(17.5f, 17, 2.8f, 2.8f, nut));
-        Part(c, l => l.Ball(23, 17.5f, 2.8f, 2.8f, nut));
-        Part(c, l => l.Ball(20.5f, 19.5f, 2.8f, 2.8f, nut));
+        Part(c, l => l.Ball(29, 27, 3.5f, 3.5f, nut));
+        Part(c, l => l.Ball(36, 27.5f, 3.5f, 3.5f, nut));
+        Part(c, l => l.Ball(32.5f, 30.5f, 3.5f, 3.5f, nut));
         return c;
     }
 
@@ -8028,25 +8134,18 @@ static partial class Art
     // A narrow spire of many drooping boughs, bluer than the lowland pine.
     private static Canvas Fir()
     {
-        Canvas c = New(32, 48);
-        Trunk(c, 38);
+        Random rng = Seeded("tree_fir");
+        Canvas c = New(48, 80);
+        Trunk(c, 62);
         Ramp needles = new("1c3c4c", "2c5a60", "55928a");
-        (int Top, int Bottom, int Half)[] tiers = [(29, 42, 12), (23, 36, 11), (18, 30, 9), (12, 23, 8), (7, 17, 6), (1, 11, 4)];
-        foreach ((int top, int bottom, int half) in tiers)
+        foreach ((int top, int bottom, int half) in new[] { (53, 72, 17), (45, 64, 16), (37, 56, 14), (29, 48, 13), (20, 39, 11), (11, 30, 9), (0, 20, 7) })
         {
-            Part(c, l =>
-            {
-                l.Poly(needles.Mid, (16, top), (16 + (half / 2), bottom - 5), (16 + half, bottom), (16 + (half / 2), bottom - 2), (16, bottom), (16 - (half / 2), bottom - 2), (16 - half, bottom), (16 - (half / 2), bottom - 5));
-                l.Poly(needles.Dark, (16, top), (16 + (half / 2), bottom - 5), (16 + half, bottom), (16 + (half / 2), bottom - 2), (17, bottom));
-                l.Line(16, top + 1, 17 - (half / 2), bottom - 5, needles.Light);
-                l.Line(16 - (half / 2), bottom - 5, 17 - half, bottom - 1, needles.Light);
-                l.Px(14, bottom - 3, needles.Light).Px(13, bottom - 4, needles.Light);
-            }, 0.6f);
+            Tier(c, needles, rng, top, bottom, half, true, false);
         }
 
-        foreach ((int x, int y) in new[] { (12, 19), (19, 25), (10, 31) })
+        foreach ((int x, int y) in new[] { (16, 50), (29, 58), (15, 64), (28, 42), (22, 32) })
         {
-            c.Rect(x, y, 2, 3, "7c4c8c").Px(x, y, "b484c0").Px(x + 1, y + 2, "4c2c60");
+            c.Rect(x, y, 3, 4, "7c4c8c").Px(x, y, "b484c0").Px(x + 1, y, "b484c0").Px(x + 2, y + 3, "4c2c60").Px(x + 1, y + 3, "4c2c60");
         }
 
         return c;
@@ -10485,16 +10584,16 @@ static partial class Art
     {
         Random rng = Seeded("tree_willow");
         Ramp leaf = new("48703c", "74a04c", "aecc68");
-        Canvas c = New(32, 48);
-        Trunk(c, 18);
+        Canvas c = New(48, 80);
+        Trunk(c, 30);
 
         // Hanging fronds: the outer ones fall longest, leaving the trunk in view.
         void Frond(Canvas l, int x, int top, int bottom, Rgba tone, Rgba tip)
         {
-            int lean = x < 16 ? -1 : 1;
+            int lean = x < 24 ? -1 : 1;
             for (int y = top; y <= bottom; y++)
             {
-                int dx = y > bottom - 4 ? 0 : (y - top) > 6 ? lean : 0;
+                int dx = lean * ((Math.Min(y, bottom - 5) - top) / 12);
                 l.Px(x + dx, y, tone);
                 if ((y + x) % 3 == 0 && y < bottom - 1)
                 {
@@ -10510,48 +10609,25 @@ static partial class Art
 
         Part(c, l =>
         {
-            foreach ((int x, int top, int bottom) in new[] { (4, 17, 36), (7, 20, 33), (10, 20, 29), (22, 20, 30), (25, 20, 34), (28, 17, 37), (13, 20, 25), (19, 20, 26) })
+            foreach ((int x, int top, int bottom) in new[] { (5, 26, 58), (9, 30, 52), (14, 30, 48), (33, 30, 49), (38, 30, 53), (42, 26, 59), (19, 32, 40), (28, 32, 41) })
             {
                 Frond(l, x, top, bottom, leaf.Dark, leaf.Mid);
-                Frond(l, x + 1, top, bottom - 3, leaf.Dark, leaf.Dark);
+                Frond(l, x + 1, top, bottom - 4, leaf.Dark, leaf.Dark);
+                Frond(l, x + 2, top, bottom - 8, leaf.Dark, leaf.Mid);
             }
         }, 0.55f);
 
-        Canvas crown = New(32, 48);
-        (float X, float Y, float Rx, float Ry)[] blobs = [(16, 10, 11, 9), (8, 16, 7, 7), (24, 16, 7, 7), (16, 17, 11, 7)];
-        foreach ((float x, float y, float rx, float ry) in blobs)
-        {
-            crown.Ellipse(x, y, rx, ry, leaf.Dark);
-        }
-
-        foreach ((float x, float y, float rx, float ry) in blobs)
-        {
-            crown.Ellipse(x - 1, y - 1, rx - 1.5f, ry - 1.5f, leaf.Mid);
-        }
-
-        for (int j = 3; j < 22; j += 4)
-        {
-            for (int i = 2; i < 30; i += 3)
-            {
-                int x = i + rng.Next(2);
-                int y = j + rng.Next(3);
-                if (!crown.Solid(x, y) || !crown.Solid(x, y + 3) || !crown.Solid(x, y - 1))
-                {
-                    continue;
-                }
-
-                bool light = x + y < 28 + rng.Next(8);
-                Rgba tone = light ? leaf.Light : leaf.Dark;
-                crown.Px(x, y, tone).Px(x, y + 1, tone).Px(x + (x < 16 ? -1 : 1), y + 2, tone);
-            }
-        }
-
-        c.Blit(crown.Outline(0.6f), 0, 0);
+        (float X, float Y, float Rx, float Ry)[] blobs = [(24, 15, 17, 13), (11, 24, 10, 10), (37, 24, 10, 10), (24, 26, 17, 10)];
+        c.Blit(Crown(48, 80, blobs, leaf, rng, 3f).Outline(0.6f), 0, 0);
 
         // Front fronds drape over the crown's lower edge.
-        foreach ((int x, int top, int bottom) in new[] { (3, 14, 32), (6, 18, 28), (9, 17, 34), (12, 20, 27), (21, 19, 28), (23, 16, 33), (27, 15, 31) })
+        foreach ((int x, int top, int bottom) in new[] { (4, 22, 52), (8, 30, 46), (12, 28, 55), (17, 34, 44), (31, 33, 46), (35, 28, 54), (40, 26, 48), (44, 22, 51) })
         {
-            Part(c, l => Frond(l, x, top, bottom, leaf.Mid, leaf.Light), 0.5f);
+            Part(c, l =>
+            {
+                Frond(l, x, top, bottom, leaf.Mid, leaf.Light);
+                Frond(l, x + 1, top, bottom - 5, leaf.Mid, leaf.Mid);
+            }, 0.5f);
         }
 
         return c;
@@ -11586,18 +11662,18 @@ static partial class Art
     {
         Add("tree_apricot", OrchardTree((c, x, y) =>
         {
-            Part(c, l => l.Ball(x + 0.5f, y + 0.5f, 2.3f, 2.3f, new Ramp("c86c1c", "f8a830", "ffe078")), 0.55f);
-            c.Px(x + 1, y + 1, "ec6c34").Px(x + 1, y, "ec6c34").Px(x, y - 2, "b4e060").Px(x - 1, y - 1, "fff0b0");
+            Part(c, l => l.Ball(x + 0.5f, y + 0.5f, 3.2f, 3.2f, new Ramp("c86c1c", "f8a830", "ffe078")), 0.55f);
+            c.Rect(x + 1, y, 2, 3, "ec6c34").Px(x, y - 3, "b4e060").Px(x + 1, y - 3, "b4e060").Px(x - 1, y - 1, "fff0b0").Px(x, y - 1, "fff0b0");
         }));
         Add("tree_plum", OrchardTree((c, x, y) =>
         {
-            Part(c, l => l.Ball(x + 0.5f, y + 1, 2.2f, 2.8f, new Ramp("3c1c64", "7c3ca8", "b478e0")), 0.55f);
-            c.Px(x - 1, y - 1, "dcc4f8").Px(x, y - 2, "5a3428").Px(x + 1, y - 3, "8ccc50");
+            Part(c, l => l.Ball(x + 0.5f, y + 1, 3f, 3.7f, new Ramp("3c1c64", "7c3ca8", "b478e0")), 0.55f);
+            c.Px(x - 1, y - 1, "dcc4f8").Px(x - 1, y, "dcc4f8").Px(x, y - 3, "5a3428").Px(x, y - 4, "5a3428").Px(x + 1, y - 4, "8ccc50").Px(x + 2, y - 4, "8ccc50");
         }));
         Add("tree_pomegranate", OrchardTree((c, x, y) =>
         {
-            Part(c, l => l.Ball(x + 0.5f, y + 1, 2.9f, 2.8f, new Ramp("7c1028", "c42438", "f46458")).Px(x - 1, y - 3, "c42438").Px(x + 1, y - 3, "c42438").Rect(x - 1, y - 2, 3, 1, "c42438"), 0.55f);
-            c.Px(x - 1, y, "ffa08c");
+            Part(c, l => l.Ball(x + 0.5f, y + 1, 3.8f, 3.7f, new Ramp("7c1028", "c42438", "f46458")).Rect(x - 2, y - 4, 2, 2, "c42438").Rect(x + 1, y - 4, 2, 2, "c42438").Rect(x - 1, y - 3, 3, 1, "c42438"), 0.55f);
+            c.Px(x - 1, y, "ffa08c").Px(x - 2, y, "ffa08c").Px(x - 1, y - 1, "ffa08c");
         }));
 
         Item("apricot", With(('1', "ffe078"), ('2', "f8a830"), ('3', "c86c1c"), ('4', "ec6c34")),
@@ -14418,21 +14494,17 @@ static partial class Art
     // A low bush, picked clean or showing its pale new leaves.
     private static Canvas TeaBush(bool tips)
     {
-        Canvas c = New(32, 48);
+        Random rng = Seeded("bush_tea");
+        Canvas c = New(32, 32);
         Ramp leaf = new("1f5430", "33743a", "5c9c48");
-        Part(c, l => l.Ellipse(16, 45.5f, 11, 2.5f, "8c5c3c").Ellipse(15, 45, 8, 1.4f, "a8744c"));
-        Part(c, l => l.Rect(11, 38, 2, 8, Bark.Mid).Rect(19, 38, 2, 8, Bark.Dark).Rect(15, 37, 2, 9, Bark.Mid), 0.6f);
-        Part(c, l => l.Ball(8, 39, 6.5f, 5.5f, leaf).Ball(24, 39, 6.5f, 5.5f, leaf).Ball(16, 35, 9, 7.5f, leaf).Ball(13, 40, 6, 4.5f, leaf).Ball(20, 40, 6, 4.5f, leaf), 0.6f);
-        foreach ((int x, int y) in new[] { (11, 32), (17, 30), (22, 35), (7, 37), (14, 37), (20, 39), (26, 39), (10, 41), (16, 42) })
-        {
-            c.Px(x, y, leaf.Light).Px(x + 1, y + 1, leaf.Light).Px(x - 1, y + 1, leaf.Dark);
-        }
-
+        Part(c, l => l.Ellipse(16, 29.5f, 13, 2.5f, "8c5c3c").Ellipse(15, 29, 10, 1.4f, "a8744c"));
+        Canvas mound = Crown(32, 32, [(16, 13, 10, 9), (8, 19, 8, 8), (24, 19, 8, 8), (16, 20, 12, 8)], leaf, rng, 2.4f);
+        c.Blit(mound.Outline(0.6f), 0, 0);
         if (tips)
         {
-            foreach ((int x, int y) in new[] { (9, 34), (15, 29), (21, 31), (6, 38), (25, 36), (13, 35), (19, 36) })
+            foreach ((int x, int y) in Spots(mound, rng, 9, 6, 3))
             {
-                c.Px(x, y, "e4fc8c").Px(x - 1, y - 1, "b4e45c").Px(x + 1, y - 1, "b4e45c").Px(x, y - 2, "f4ffc0");
+                c.Px(x, y, "e4fc8c").Px(x - 1, y - 1, "b4e45c").Px(x + 1, y - 1, "b4e45c").Px(x, y - 2, "f4ffc0").Px(x, y + 1, "b4e45c");
             }
         }
 
@@ -14443,13 +14515,13 @@ static partial class Art
     {
         Add("tree_lemon", OrchardTree((c, x, y) =>
         {
-            Part(c, l => l.Ball(x + 0.5f, y + 0.5f, 2.2f, 2.7f, new Ramp("c89c14", "f8dc30", "fff890")).Px(x, y + 3, "c89c14"), 0.55f);
-            c.Px(x - 1, y - 1, "fffcd0").Px(x + 1, y - 3, "8ccc50");
+            Part(c, l => l.Ball(x + 0.5f, y + 0.5f, 3f, 3.6f, new Ramp("c89c14", "f8dc30", "fff890")).Rect(x, y + 4, 2, 1, "c89c14"), 0.55f);
+            c.Px(x - 1, y - 1, "fffcd0").Px(x - 1, y - 2, "fffcd0").Px(x + 1, y - 4, "8ccc50").Px(x + 2, y - 4, "8ccc50");
         }));
         Add("tree_olive", OrchardTree((c, x, y) =>
         {
-            c.Line(x, y - 2, x - 1, y + 1, "6c3c28").Line(x, y - 2, x + 2, y, "6c3c28").Px(x - 1, y - 2, "b8d4a8").Px(x + 1, y - 3, "b8d4a8").Px(x + 2, y - 2, "b8d4a8");
-            Part(c, l => l.Ball(x - 0.5f, y + 2, 1.7f, 2.1f, new Ramp("2c1c3c", "54345c", "906c98")).Ball(x + 2.5f, y + 1, 1.7f, 2.1f, new Ramp("48581c", "788c2c", "b4c454")), 0.55f);
+            c.Line(x, y - 4, x - 2, y + 1, "6c3c28").Line(x, y - 4, x + 3, y, "6c3c28").Px(x - 2, y - 4, "b8d4a8").Px(x - 1, y - 4, "b8d4a8").Px(x + 2, y - 5, "b8d4a8").Px(x + 3, y - 5, "b8d4a8").Px(x + 3, y - 3, "b8d4a8").Px(x + 4, y - 3, "b8d4a8");
+            Part(c, l => l.Ball(x - 1, y + 3, 2.4f, 3f, new Ramp("2c1c3c", "54345c", "906c98")).Ball(x + 3.5f, y + 2, 2.4f, 3f, new Ramp("48581c", "788c2c", "b4c454")), 0.55f);
         }));
         Add("tree_tea", TeaBush(true));
         Add("bush_tea", TeaBush(false));

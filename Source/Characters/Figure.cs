@@ -50,7 +50,7 @@ internal sealed class Figure
 
         if (!back)
         {
-            hair.Behind(s)?.Commit(canvas, palette.Hair.Line);
+            s.Compact(hair.Behind(s))?.Commit(canvas, palette.Hair.Line);
         }
 
         if (back)
@@ -73,7 +73,7 @@ internal sealed class Figure
 
         if (back)
         {
-            hair.Behind(s)?.Commit(canvas, palette.Hair.Line);
+            s.Compact(hair.Behind(s))?.Commit(canvas, palette.Hair.Line);
         }
 
         if (!over)
@@ -83,11 +83,11 @@ internal sealed class Figure
 
         props.Over(s)?.Commit(canvas, null, false, false);
 
-        face.Head(s).Commit(canvas);
+        face.Head(s).Commit(canvas, null, false);
         details.Beard(s)?.Commit(canvas, null, false, false);
-        hair.Over(s)?.Commit(canvas, palette.Hair.Line);
+        s.Compact(hair.Over(s))?.Commit(canvas, palette.Hair.Line);
         details.Face(s)?.Commit(canvas, null, false, false);
-        details.Headwear(s)?.Commit(canvas, null, false, true);
+        s.Compact(details.Headwear(s))?.Commit(canvas, null, false, true);
 
         if (over)
         {

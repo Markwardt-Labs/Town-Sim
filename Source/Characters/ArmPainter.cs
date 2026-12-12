@@ -66,9 +66,9 @@ internal sealed class ArmPainter(TopPainter tops)
     /// <returns>The arm layer.</returns>
     public Layer Arm(Scene s, bool right, bool far)
     {
-        Layer l = new(16, 32);
         Palette p = s.Palette;
         Ramp cloth = tops.SleeveRamp(s);
+        Layer l = new(16, 32) { Edge = cloth.Line };
         float sleeve = tops.SleeveLength(s.Appearance);
         int skin = l.Register(far ? Dim(p.Skin) : p.Skin);
         int sleeveMat = l.Register(far ? Dim(cloth) : cloth);
@@ -83,10 +83,25 @@ internal sealed class ArmPainter(TopPainter tops)
             float nx = -(hy - sy) / dist;
             float ny = (hx - sx) / dist;
 
-            if (ny < 0f || (ny == 0f && nx > 0f == (Sign(s.View, right) > 0f) && s.View != Facing.Side) || (ny == 0f && s.View == Facing.Side && nx > 0f))
+            if (s.View == Facing.Side)
             {
-                nx = -nx;
-                ny = -ny;
+                if (ny < 0f || (ny == 0f && nx > 0f))
+                {
+                    nx = -nx;
+                    ny = -ny;
+                }
+            }
+            else
+            {
+                float outward = Sign(s.View, right);
+
+                if (nx * outward < 0f || (nx == 0f && ny < 0f))
+                {
+                    nx = -nx;
+                    ny = -ny;
+                }
+
+                h = MathF.Abs(hx - sx) < 1.5f ? 0f : MathF.Min(h, 1.2f);
             }
 
             (ex, ey) = (ex + (nx * h), ey + (ny * h));

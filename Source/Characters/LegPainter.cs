@@ -37,10 +37,10 @@ internal sealed class LegPainter
     /// <returns>The leg layer.</returns>
     public Layer Leg(Scene s, bool right, bool far)
     {
-        Layer l = new(16, 32);
         Palette p = s.Palette;
         Appearance a = s.Appearance;
         bool dress = a.Top == 11;
+        Layer l = new(16, 32) { Edge = dress ? p.Skin.Line : p.Bottom.Line };
         int bottomStyle = dress ? 2 : a.Bottom;
         float pantLen = dress ? 0f : pantLengths[bottomStyle];
         float shoeLen = shoeLengths[a.Shoes];
@@ -105,8 +105,8 @@ internal sealed class LegPainter
             return null;
         }
 
-        Layer l = new(16, 32);
         Palette p = s.Palette;
+        Layer l = new(16, 32) { Edge = p.Bottom.Line };
         int mat = l.Register(p.Bottom);
         int rows = a.Bottom == 3 ? 4 : 3;
         (int x, int w) = s.TorsoSpan(s.Rig.TorsoRows - 1);
@@ -115,7 +115,7 @@ internal sealed class LegPainter
 
         for (int k = 1; k <= rows; k++)
         {
-            int flare = k * 2 / 2;
+            int flare = (k + 1) / 2;
             int left;
             int right;
 
