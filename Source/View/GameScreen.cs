@@ -183,7 +183,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         bool seated = Seated(state, self);
         bool busy = menu.IsOpen || self.Conversation is not null || fishing.IsPlaying || seated;
         (Cell Cell, string Prompt) nearby = Pick(state, self, map);
-        world.Highlight(!busy && !self.Afloat && self.Held is { } held && (held is "fertilizer" or "mulch" or "bone_meal" or "acorn" or "pinecone" or "bomb" or "slime_jar" or "gold_pan" || held.StartsWith("jar_", StringComparison.Ordinal) || services.Catalog.Items[held].Kind is ItemKind.Tool or ItemKind.Seed or ItemKind.Placeable or ItemKind.Sapling)
+        world.Highlight(!busy && !self.Afloat && self.Held is { } held && Aims(held)
             ? held == "bow" && !menu.Pad ? world.MouseCell() : Ahead(self)
             : null);
         hud.Covered = menu.IsOpen || self.Conversation is not null || seated;
@@ -398,7 +398,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         {
             session.Send(new PlayerCommand { Kind = CommandKind.Emote, Number = (int)(wave.Keycode - Key.F1) });
         }
-        else if (@event is InputEventKey { Pressed: true } key)
+        else if (@event is InputEventKey { Pressed: true, Echo: false } key)
         {
             int slot = key.Keycode switch { >= Key.Key1 and <= Key.Key9 => (int)(key.Keycode - Key.Key1), Key.Key0 => 9, Key.Minus => 10, Key.Equal => 11, _ => -1 };
 
@@ -502,6 +502,15 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             Use(self, Input.IsMouseButtonPressed(MouseButton.Left));
         }
     }
+
+    // Only what is used on a chosen tile shows which one: weapons swing the way one faces and a line is cast ahead.
+    private bool Aims(string held)
+        => services.Catalog.Items[held].Kind switch
+        {
+            ItemKind.Tool => held is "net" or "bow" || held.Split('_')[0] is "hoe" or "watering" or "axe" or "pickaxe",
+            ItemKind.Seed or ItemKind.Placeable or ItemKind.Sapling => true,
+            _ => held is "fertilizer" or "mulch" or "bone_meal" or "acorn" or "pinecone" or "bomb" or "slime_jar" or "gold_pan" || held.StartsWith("jar_", StringComparison.Ordinal),
+        };
 
     private void Use(PlayerState self, bool mouse)
     {

@@ -223,6 +223,50 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
             session.Sent.Last().Kind.ShouldBe(CommandKind.Select);
             session.Sent.Last().Number.ShouldBe(slot);
         }
+
+        // A key held down would otherwise take the thing out and put it away over and over.
+        int sent = session.Sent.Count;
+        screen._UnhandledInput(new InputEventKey { Pressed = true, Echo = true, Keycode = Key.Key1 });
+        session.Sent.Count.ShouldBe(sent);
+    }
+
+    /// <summary>The tile marker shows only for what is used on a tile, and neither it nor the slot's frame for what is put away.</summary>
+    [Test]
+    public void TheTileMarkerIsOnlyForWhatIsUsedOnATile()
+    {
+        bool Marked()
+            => screen.All<Sprite2D>().Any(sprite => sprite.Visible && sprite.ZIndex == 1 && sprite.Texture == screens.Art.Get("cursor"));
+
+        foreach (string item in (string[])["hoe", "watering_can_1", "axe", "pickaxe_3", "net", "bow", "parsnip_seeds", "sprinkler", "apple_sapling", "fertilizer", "bomb", "gold_pan"])
+        {
+            game.Hold(player, item);
+            Tick();
+            Marked().ShouldBeTrue(item);
+        }
+
+        foreach (string item in (string[])["rod", "rod_2", "sword", "sword_1", "spear", "war_hammer", "khopesh", "gladius", "obsidian_blade", "diving_helmet", "wood", "bread"])
+        {
+            game.Hold(player, item);
+            Tick();
+            Marked().ShouldBeFalse(item);
+        }
+
+        StringName Frame()
+            => screen.All<Hud>().Single().All<SlotButton>().ElementAt(11).ThemeTypeVariation;
+
+        game.Hold(player, "hoe");
+        Tick();
+        Frame().ToString().ShouldBe("SlotSelected");
+
+        game.Send(player, CommandKind.Select, number: 11);
+        Tick();
+        Marked().ShouldBeFalse("it has been put away");
+        Frame().ToString().ShouldBe("Slot");
+
+        game.Send(player, CommandKind.Select, number: 11);
+        Tick();
+        Marked().ShouldBeTrue("it is out again");
+        Frame().ToString().ShouldBe("SlotSelected");
     }
 
     /// <summary>The host forgets headings overnight, so a walk key still held is sent again after a new day.</summary>

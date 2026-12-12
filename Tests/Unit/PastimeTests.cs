@@ -29,7 +29,7 @@ internal sealed class PastimeTests(Node testScene) : TestClass(testScene)
 
         game.World.Day = 85;
         player.Inventory[11] = new ItemStack { Item = "bread", Count = 1 };
-        game.Send(player, CommandKind.Select, number: 11);
+        game.Take(player);
         game.Send(player, CommandKind.Interact, field);
         Snow.ShouldBe(0);
 
@@ -299,7 +299,7 @@ internal sealed class PastimeTests(Node testScene) : TestClass(testScene)
         }
 
         (who.Inventory[11], who.Inventory[slot]) = (who.Inventory[slot], who.Inventory[11]);
-        game.Send(who, CommandKind.Select, number: 11);
+        game.Take(who);
     }
 
     private void Give(PlayerState who, string item, int count)

@@ -12,7 +12,7 @@ internal enum CommandKind
     /// <summary>Interact with a tile (X, Y).</summary>
     Interact,
 
-    /// <summary>Hold the slot in Number.</summary>
+    /// <summary>Take out what is in the slot in Number, or put it away when it is already in hand.</summary>
     Select,
 
     /// <summary>Swap the slots in Number and Other.</summary>

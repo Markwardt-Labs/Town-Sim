@@ -1387,7 +1387,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
     // Whoever stands on an otherwise empty tile can be handed the stack held.
     private bool Share(ISimContext context, PlayerState player, Cell target)
     {
-        if (player.Inventory[player.Selected] is not { } stack || !context.Catalog.Items[stack.Item].Stacks
+        if (player.Held is null || player.Inventory[player.Selected] is not { } stack || !context.Catalog.Items[stack.Item].Stacks
             || context.Active.FirstOrDefault(other => other != player && other.Map == player.Map && other.Activity != PlayerActivity.Downed
                 && (int)MathF.Floor(other.X) == target.X && (int)MathF.Floor(other.Y - 0.1f) == target.Y) is not { } friend)
         {

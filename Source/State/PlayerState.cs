@@ -100,6 +100,9 @@ internal sealed class PlayerState
     /// <summary>Gets or sets the held slot.</summary>
     public int Selected { get; set; }
 
+    /// <summary>Gets or sets whether what is in the held slot is put away, leaving the hands empty.</summary>
+    public bool Stowed { get; set; }
+
     /// <summary>Gets or sets what each villager thinks of them.</summary>
     public Dictionary<string, Relationship> Relationships { get; set; } = [];
 
@@ -311,9 +314,9 @@ internal sealed class PlayerState
     /// <summary>Gets or sets the skill perks chosen.</summary>
     public HashSet<string> Perks { get; set; } = [];
 
-    /// <summary>Gets the item in the held slot, or null.</summary>
+    /// <summary>Gets the item in hand: that of the held slot unless it is put away, or null.</summary>
     [JsonIgnore]
-    public string? Held => Inventory[Selected]?.Item;
+    public string? Held => Stowed ? null : Inventory[Selected]?.Item;
 
     /// <summary>Gets how much more this farmer's perks fetch for a kind of item, in hundredths.</summary>
     /// <param name="kind">The kind sold.</param>

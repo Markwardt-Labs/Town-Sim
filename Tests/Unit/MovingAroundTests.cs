@@ -215,6 +215,39 @@ internal sealed class MovingAroundTests(Node testScene) : TestClass(testScene)
         player.Held.ShouldBe("pickaxe");
     }
 
+    /// <summary>Picking the slot in hand again puts it away, leaving the hands empty until it is picked once more.</summary>
+    [Test]
+    public void PickingTheSlotInHandAgainPutsItAway()
+    {
+        game.Send(player, CommandKind.Select, number: 2);
+        player.Held.ShouldBe("axe");
+
+        game.Send(player, CommandKind.Select, number: 2);
+        player.Held.ShouldBeNull();
+        player.Selected.ShouldBe(2);
+        game.Use(player, new Cell((int)player.X, (int)player.Y + 1));
+        player.Swings.ShouldBe(0);
+
+        game.Send(player, CommandKind.Select, number: 2);
+        player.Held.ShouldBe("axe");
+
+        game.Send(player, CommandKind.Select, number: 2);
+        game.Send(player, CommandKind.Select, number: 3);
+        player.Held.ShouldBe("pickaxe");
+    }
+
+    /// <summary>An empty slot has nothing to put away, so whatever arrives in it is in hand.</summary>
+    [Test]
+    public void AnEmptySlotIsNotPutAway()
+    {
+        game.Send(player, CommandKind.Select, number: 9);
+        game.Send(player, CommandKind.Select, number: 9);
+
+        player.Inventory[9] = new ItemStack { Item = "wood", Count = 1 };
+
+        player.Held.ShouldBe("wood");
+    }
+
     /// <summary>Eating restores energy and health, but not when already full.</summary>
     [Test]
     public void FoodIsEaten()

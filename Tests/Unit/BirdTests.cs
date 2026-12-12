@@ -226,7 +226,7 @@ internal sealed class BirdTests(Node testScene) : TestClass(testScene)
     {
         int slot = player.Inventory.FindIndex(stack => stack?.Item == item);
         (player.Inventory[11], player.Inventory[slot]) = (player.Inventory[slot], player.Inventory[11]);
-        game.Send(player, CommandKind.Select, number: 11);
+        game.Take(player);
         game.Send(player, CommandKind.Interact, spot);
     }
 

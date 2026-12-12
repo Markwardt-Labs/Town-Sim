@@ -26,6 +26,7 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
     private float namedSeconds;
     private string namedItem = "";
     private int selected = -1;
+    private bool stowed;
     private PanelContainer corner = null!;
     private PanelContainer toolbar = null!;
     private bool raised;
@@ -314,12 +315,12 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         }
     }
 
-    // Shown for a moment when another slot is picked, as the slot's picture alone does not say what it is.
+    // Shown for a moment when another slot is picked or one is taken out again, as the slot's picture alone does not say what it is.
     private void NameHeld(PlayerState self)
     {
         string item = self.Held ?? "";
 
-        if (self.Selected != selected)
+        if (self.Selected != selected || (stowed && !self.Stowed))
         {
             // The first look only sets the baseline.
             namedSeconds = selected >= 0 && item.Length > 0 ? 2 : 0;
@@ -331,6 +332,8 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         {
             namedSeconds = 0;
         }
+
+        stowed = self.Stowed;
     }
 
     // The prompts and timings keep to the bottom, closing the gap the toolbar leaves, and the banner drops below it.
@@ -473,7 +476,7 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
 
         for (int index = 0; index < slots.Count; index++)
         {
-            slots[index].Show(self.Inventory[index], services.Catalog, services.Art, self.Selected == index, self.Inventory[index] is { } held ? self.SettingOf(services.Catalog, held.Item) : null);
+            slots[index].Show(self.Inventory[index], services.Catalog, services.Art, self.Selected == index && !self.Stowed, self.Inventory[index] is { } held ? self.SettingOf(services.Catalog, held.Item) : null);
         }
 
         health.MaxValue = self.MaxHealth;

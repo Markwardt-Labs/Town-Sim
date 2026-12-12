@@ -390,6 +390,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
                 actions.Interact(context, actor, command.Cell);
                 break;
             case CommandKind.Select when command.Number is >= 0 and < 12 && actor.Activity != PlayerActivity.Reeling:
+                actor.Stowed = command.Number == actor.Selected && !actor.Stowed && actor.Inventory[command.Number] is not null;
                 actor.Selected = command.Number;
 
                 if (actor.Activity == PlayerActivity.Casting)

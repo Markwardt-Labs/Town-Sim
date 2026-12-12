@@ -35,6 +35,18 @@ internal sealed class SharingTests(Node testScene) : TestClass(testScene)
         game.Context.Events.ShouldContain(happened => happened.Player == bo.Id && happened.Text == "Ada gave you Parsnip x5.");
     }
 
+    /// <summary>A stack that has been put away is not handed over.</summary>
+    [Test]
+    public void APutAwayStackStaysInThePack()
+    {
+        game.Send(ada, CommandKind.Select, number: 11);
+
+        Give();
+
+        ada.Inventory[11]!.Count.ShouldBe(5);
+        bo.Inventory.CountOf("parsnip").ShouldBe(0);
+    }
+
     /// <summary>It works over a path and over a crop that is still growing.</summary>
     [Test]
     public void FriendsCanBeReachedOnPathsAndBeds()

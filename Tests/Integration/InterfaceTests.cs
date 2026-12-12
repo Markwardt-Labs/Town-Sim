@@ -122,6 +122,12 @@ internal sealed class InterfaceTests(Node testScene) : TestClass(testScene)
         await TestScene.Frames(3);
         named.Text.ShouldBe(screens.Catalog.Items[player.Held!].Name);
         named.IsVisibleInTree().ShouldBeTrue();
+        game.Send(player, CommandKind.Select, number: 0);
+        await TestScene.Frames(3);
+        named.IsVisibleInTree().ShouldBeFalse("it has been put away");
+        game.Send(player, CommandKind.Select, number: 0);
+        await TestScene.Frames(3);
+        named.IsVisibleInTree().ShouldBeTrue("it is taken out again");
         game.Send(player, CommandKind.Select, number: 10);
         await TestScene.Frames(3);
         named.IsVisibleInTree().ShouldBeFalse("an empty hand has no name");

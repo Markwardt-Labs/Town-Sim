@@ -88,7 +88,16 @@ internal sealed class TestGame
     public void Hold(PlayerState player, string? item, int count = 1)
     {
         player.Inventory[11] = item is null ? null : new ItemStack { Item = item, Count = count };
-        Send(player, CommandKind.Select, number: 11);
+        Take(player);
+    }
+
+    /// <summary>Takes out what is in a slot, even where it was already in hand, which picking it again would put away.</summary>
+    /// <param name="player">The player.</param>
+    /// <param name="slot">The slot.</param>
+    public void Take(PlayerState player, int slot = 11)
+    {
+        Send(player, CommandKind.Select, number: slot);
+        player.Stowed = false;
     }
 
     /// <summary>Asks the game for something.</summary>
