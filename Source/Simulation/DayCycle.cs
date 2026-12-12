@@ -287,7 +287,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
 
         if (resting > 0 && next != world.Season)
         {
-            context.Toast(null, $"{resting} of your plants are resting out of season. They carry on when their season comes round again.");
+            context.Toast(null, $"{resting} of your plants {(resting == 1 ? "is resting out of season. It carries on when its" : "are resting out of season. They carry on when their")} season comes round again.");
         }
     }
 

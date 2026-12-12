@@ -27,7 +27,7 @@ internal sealed class MillTests(Node testScene) : TestClass(testScene)
         game.Hold(player, "wheat", 2);
         game.Send(player, CommandKind.Interact, spot);
         mill.Making.ShouldBeNull();
-        game.Messages.ShouldContain("The mill takes 3 wheat at a time.");
+        game.Messages.ShouldContain("Not enough wheat for the mill: it takes 3 at a time.");
 
         game.Hold(player, null);
         game.Send(player, CommandKind.Interact, spot);

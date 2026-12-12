@@ -419,7 +419,7 @@ internal sealed class Supper(ISocial social, IEconomy economy, IFarmStand stand,
         world.Count("supper_renown", renownPerDish);
         context.Sound("coin", room, seat.X, seat.Y);
         context.Effect("heart", room, seat.X + 0.5f, seat.Y - 0.8f);
-        context.Toast(null, $"{player.Name} served {diner.Name}: {pay}g{(tip > 0 ? $" and a {tip}g tip" : "")}.");
+        context.Toast(null, $"{player.Name} served {diner.Name}: {pay}g{(tip > 0 ? $", plus {tip}g in tips" : "")}.");
 
         if (diner.Villager is { } id)
         {

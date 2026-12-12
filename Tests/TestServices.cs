@@ -25,7 +25,6 @@ internal sealed class TestServices
         Bottles = new Bottles();
         Lighthouse = new Lighthouse(Bottles);
         Bathhouse = new Bathhouse();
-        Seating = new Seating(new Daydreams(Social));
         Shoals = new Shoals(Skills);
         Fishing = new Fishing(Skills, Festivals, Pages, Bottles, Library, Shoals);
         Giants = new GiantCrops(Skills);
@@ -41,6 +40,9 @@ internal sealed class TestServices
         Show = new Show();
         Displays = new Displays();
         Alchemy = new Alchemy();
+        Eating = new Eating(Library, Alchemy);
+        Picnics = new Picnics(Eating, Social);
+        Seating = new Seating(new Daydreams(Social), Picnics);
         Weaving = new Weaving();
         Volcano = new Volcano(Combat);
         Hutch = new Hutch(Movement, Skills, Combat);
@@ -50,7 +52,7 @@ internal sealed class TestServices
         Provisions = new Provisions();
         Supper = new Supper(Social, Economy, Stand, Companions, Provisions);
         Birds = new Birds(Skills);
-        Actions = new Actions(Generator, Combat, Fishing, Settlement, Social, Skills, Ranch, Machines, Orchard, Festivals, Quarry, Bombs, Giants, Pets, Critters, Archery, Family, Pages, Hoards, Bottles, Keepsakes, Dash, Volcano, Displays, Alchemy, Hutch, Library, Arena, Pastimes, Birds, Supper, Weaving, Lighthouse, LanternNight, Bathhouse, Seating, Shoals, Errands);
+        Actions = new Actions(Generator, Combat, Fishing, Settlement, Social, Skills, Ranch, Machines, Orchard, Festivals, Quarry, Bombs, Giants, Pets, Critters, Archery, Family, Pages, Hoards, Bottles, Keepsakes, Dash, Volcano, Displays, Alchemy, Hutch, Library, Arena, Pastimes, Birds, Supper, Weaving, Lighthouse, LanternNight, Bathhouse, Seating, Shoals, Errands, Eating, Picnics);
         Waystones = new Waystones(Actions);
         Villagers = new VillagerLife(Pathfinder, Actions);
         Orders = new Orders(Social, Provisions);
@@ -76,6 +78,12 @@ internal sealed class TestServices
 
     /// <summary>Gets sitting down.</summary>
     public Seating Seating { get; }
+
+    /// <summary>Gets eating.</summary>
+    public Eating Eating { get; }
+
+    /// <summary>Gets the picnics.</summary>
+    public Picnics Picnics { get; }
 
     /// <summary>Gets the character painter.</summary>
     public CharacterPainter Painter { get; }

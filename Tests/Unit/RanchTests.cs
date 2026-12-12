@@ -175,7 +175,7 @@ internal sealed class RanchTests(Node testScene) : TestClass(testScene)
         game.Services.Ranch.NewDay(game.Context);
         game.World.Total("hay").ShouldBe(0);
         game.State.Animals.Count(animal => animal.Fed).ShouldBe(1);
-        game.Messages.ShouldContain("1 of your animals are waiting for hay. They carry on once there is some in the coop or barn.");
+        game.Messages.ShouldContain("1 of your animals is waiting for hay. It carries on once there is some in the coop or barn.");
 
         hen.Affection = 20;
         hen.Ready = false;

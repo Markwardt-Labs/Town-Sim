@@ -172,7 +172,7 @@ internal sealed class Hutch(IMovement movement, ISkills skills, ICombat combat) 
 
         if (hungry > 0)
         {
-            context.Toast(null, $"{hungry} of your slimes are waiting for fiber. They carry on once there is some in the hutch.");
+            context.Toast(null, $"{hungry} of your slimes {(hungry == 1 ? "is waiting for fiber. It carries" : "are waiting for fiber. They carry")} on once there is some in the hutch.");
         }
 
         Breed(context);

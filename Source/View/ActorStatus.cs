@@ -68,7 +68,7 @@ internal readonly record struct ActorStatus
             PlayerActivity.Downed => "down",
             PlayerActivity.Soaking => "soak",
             PlayerActivity.Sleeping => "sleep",
-            PlayerActivity.Sitting when !Hurt => Reclining ? "sleep" : "sit",
+            PlayerActivity.Sitting when !Hurt => Reclining ? "sleep" : Act == PlayerAct.Eating ? "dine" : "sit",
             _ when Hurt => "hurt",
             _ when Mounted => "ride",
             _ when Seated => Dining ? "dine" : "sit",

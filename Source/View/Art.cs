@@ -1,14 +1,22 @@
 namespace Markwardt.TownSim;
 
-/// <summary>The sprites, found by name on the atlas.</summary>
+/// <summary>The sprites, found by name on the atlas, and the pixel fonts.</summary>
 internal interface IArt
 {
     /// <summary>Gets the sheet holding every sprite, once loaded.</summary>
     Texture2D Sheet { get; }
 
+    /// <summary>Gets the font size at which a pixel of a pixel font is one unit of the screen; text is drawn at no other.</summary>
+    int LetteringSize { get; }
+
     /// <summary>Loads the sheet; calling again does nothing.</summary>
     /// <returns>A task for the end of loading.</returns>
     Task Load();
+
+    /// <summary>Gets the pixel font for text of a size, which is drawn at <see cref="LetteringSize"/> whichever it is.</summary>
+    /// <param name="size">How large the text is meant to be; up to 6 gets the small font.</param>
+    /// <returns>The font, once loaded.</returns>
+    Font Lettering(int size);
 
     /// <summary>Gets whether there is a sprite of a name.</summary>
     /// <param name="name">The name.</param>
@@ -27,14 +35,19 @@ internal interface IArt
 }
 
 /// <inheritdoc />
-internal sealed class Art([FromKeyedServices(TextureKeys.Atlas)] IAsset<Texture2D> sheet, [FromKeyedServices(DataKeys.AtlasMap)] IAsset<Json> map) : IArt
+internal sealed class Art([FromKeyedServices(TextureKeys.Atlas)] IAsset<Texture2D> sheet, [FromKeyedServices(DataKeys.AtlasMap)] IAsset<Json> map, [FromKeyedServices(FontKeys.PixelFont)] IAsset<FontFile> pixelFont, [FromKeyedServices(FontKeys.SmallPixelFont)] IAsset<FontFile> smallPixelFont) : IArt
 {
     private readonly Dictionary<string, Rect2> regions = [];
     private readonly Dictionary<string, Texture2D> textures = [];
     private Texture2D? loaded;
+    private Font? regular;
+    private Font? small;
 
     /// <inheritdoc />
     public Texture2D Sheet => loaded ?? throw new InvalidOperationException("The art has not been loaded.");
+
+    /// <inheritdoc />
+    public int LetteringSize { get; } = 8;
 
     /// <inheritdoc />
     public async Task Load()
@@ -51,8 +64,14 @@ internal sealed class Art([FromKeyedServices(TextureKeys.Atlas)] IAsset<Texture2
             regions[name] = new Rect2(area[0], area[1], area[2], area[3]);
         }
 
+        regular = Backed(await pixelFont.Load());
+        small = Backed(await smallPixelFont.Load());
         loaded = await sheet.Load();
     }
+
+    /// <inheritdoc />
+    public Font Lettering(int size)
+        => (size <= 6 ? small : regular) ?? throw new InvalidOperationException("The art has not been loaded.");
 
     /// <inheritdoc />
     public bool Has(string name)
@@ -71,5 +90,15 @@ internal sealed class Art([FromKeyedServices(TextureKeys.Atlas)] IAsset<Texture2
         }
 
         return texture;
+    }
+
+    // Names, signposts and the storyteller may use any character, which the engine's own font then draws.
+    private Font Backed(FontFile font)
+    {
+        FontVariation backed = new() { BaseFont = font, Fallbacks = [ThemeDB.FallbackFont] };
+        // A font's lines are as tall as the tallest font behind it, used or not, so the difference is taken off again; a line that does borrow a letter still makes room for it.
+        backed.SpacingTop = (int)(font.GetAscent(LetteringSize) - backed.GetAscent(LetteringSize));
+        backed.SpacingBottom = (int)(font.GetDescent(LetteringSize) - backed.GetDescent(LetteringSize));
+        return backed;
     }
 }

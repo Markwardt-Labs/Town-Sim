@@ -371,6 +371,7 @@ internal sealed class StoryDirectorTests(Node testScene) : TestClass(testScene)
         await Planned();
         game.World.Cleared.UnionWith(game.Services.Catalog.Obstacles.Select(obstacle => obstacle.Id));
         game.World.Count("depth", 20);
+        game.Player.Inventory.Add(game.Services.Catalog.Items["diving_helmet"]);
         string told = prompter.Sessions[0].Transient.Tools.Single(tool => tool.Name == "post_bounty").Description;
 
         foreach (string prey in new DirectorActions(game.Services.Settlement, game.Services.Combat, game.Services.Festivals, game.Services.Merchant, game.Services.Provisions).Prey(game.Context))

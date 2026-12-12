@@ -1,5 +1,6 @@
 // Generates all of the game's pixel art: Assets/Atlas.png (every sprite packed into one atlas),
-// Assets/Atlas.json (sprite name to [x, y, w, h]) and Assets/Icon.png. No packages, and the output is
+// Assets/Atlas.json (sprite name to [x, y, w, h]), Assets/Icon.png and the two pixel fonts
+// Assets/PixelFont.ttf and Assets/SmallPixelFont.ttf. No packages, and the output is
 // deterministic (seeded randomness, same bytes every run). File-based app - run from the repo root:
 // `dotnet run --file Scripts/MakeArt.cs` (--file stops dotnet from running the game project instead).
 
@@ -480,6 +481,7 @@ static partial class Art
         Delicacies();
         GardenTable();
         Tanks();
+        Spreads();
         Rim();
         Autotiles();
         Edges();
@@ -487,6 +489,7 @@ static partial class Art
         Directory.CreateDirectory(folder);
         Pack(folder);
         Png.Save(Path.Combine(folder, "Icon.png"), Icon());
+        Lettering(folder);
     }
 
     private static void Add(string name, Canvas image) => Sprites.Add((name, image));
@@ -11529,6 +11532,34 @@ static partial class Art
         }
     }
 
+    // Each cooked dish again, small enough for four to share a blanket, on a plate of its own.
+    private static void Spreads()
+    {
+        foreach (string dish in (string[])["bread", "mushroom_soup", "fish_stew", "berry_tart", "salad", "pumpkin_pie", "health_potion", "energy_tonic", "omelet", "pancakes", "pizza", "fish_taco", "fruit_salad", "lotus_dumplings", "cloudberry_cream", "cattail_fritters", "cress_sandwich", "clifftop_omelet", "hot_pot", "chowder", "cranberry_sauce", "stuffed_pepper", "cheesecake", "ratatouille", "mushroom_risotto", "seafood_paella", "blueberry_muffin", "beet_salad", "melon_sorbet", "green_tea", "lemonade", "lemon_tart", "bruschetta", "garlic_bread", "carrot_cake", "borscht", "kale_soup", "grilled_char", "lobster_dinner", "mussel_soup", "oyster_stew", "maple_candy", "cactus_salad", "sunfruit_tart", "banana_bread", "pineapple_smoothie", "pineapple_rice", "frostberry_pie", "smelt_fry", "burbot_chowder", "winter_tonic", "kelp_broth", "urchin_roll", "ship_biscuit", "samphire_salad", "cod_stew", "onsen_egg", "steamed_bun", "yuzu_tea", "coffee_cup", "rice_pudding", "truffle_pasta", "cheese_salad", "deviled_eggs", "nest_noodles", "oat_cookies", "cornbread", "rye_bread", "poppy_cake", "rice_cakes", "yam_pie", "cucumber_sandwich", "leek_tart", "zucchini_bread", "turnip_stew", "strawberry_shortcake", "radish_slaw", "glazed_roots", "cabbage_rolls", "sushi", "caviar_toast", "hearth_pie", "jelly_pudding", "pumpkin_candy"])
+        {
+            Canvas picture = Made($"item_{dish}");
+            Canvas small = New(10, 10);
+            small.Ellipse(5, 7.5f, 4.8f, 2.4f, "8a6a58").Ellipse(5, 7, 4.6f, 2.1f, "f4ead8").Ellipse(5, 7.2f, 3f, 1.2f, "d8c8b0");
+
+            for (int y = 0; y < 8; y++)
+            {
+                for (int x = 0; x < 8; x++)
+                {
+                    Rgba[] block = [picture.Get(x * 2, y * 2), picture.Get((x * 2) + 1, y * 2), picture.Get(x * 2, (y * 2) + 1), picture.Get((x * 2) + 1, (y * 2) + 1)];
+                    Rgba[] solid = [.. block.Where(color => color.A >= 160)];
+
+                    if (solid.Length >= 2)
+                    {
+                        // The brightest of the four keeps a dish's colors from drowning in its outline.
+                        small.Px(x + 1, y, solid.MaxBy(color => color.R + color.G + color.B));
+                    }
+                }
+            }
+
+            Add($"spread_{dish}", small);
+        }
+    }
+
     // The two colors a picture is mostly made of, leaving its outline aside.
     private static (Rgba Body, Rgba Fin) Colors(Canvas picture)
     {
@@ -18624,6 +18655,28 @@ static partial class Art
             return c;
         });
 
+        // The blanket shaken right out, which is how it lies once there is food on it.
+        Canvas cloth = New(36, 26).Rect(1, 1, 34, 24, "f4ecd8");
+
+        for (int y = 1; y < 25; y++)
+        {
+            for (int x = 1; x < 35; x++)
+            {
+                bool across = (x - 1) / 3 % 2 == 0;
+                bool down = (y - 1) / 3 % 2 == 0;
+                cloth.Px(x, y, across && down ? "c03844" : across || down ? "e07078" : "f4ecd8");
+            }
+        }
+
+        cloth.Rect(1, 1, 34, 1, "a8303c").Rect(1, 24, 34, 1, "a8303c").Rect(1, 1, 1, 24, "a8303c").Rect(34, 1, 1, 24, "a8303c");
+
+        for (int y = 3; y < 24; y += 4)
+        {
+            cloth.Px(0, y, "e8d8b0").Px(35, y, "e8d8b0");
+        }
+
+        Add("picnic_spread", cloth);
+
         Canvas Hedge(bool flowers)
         {
             Canvas c = New(16, 16);
@@ -21560,6 +21613,10 @@ static partial class Art
         Add("ui_slot_pressed", Framed(10, outline, [("a06a30", "ecc682")], "d6a45a"));
         Add("ui_slot_selected", Framed(12, outline, [("ff8c1a", "ff8c1a"), ("fff3c4", "fff3c4")], "e6b86f"));
         Add("ui_tooltip", Framed(8, outline, [("d9a45e", "d9a45e")], "fdeabb"));
+        Add("ui_bubble", Framed(10, outline, [("fff8e4", "e8c888")], "fdf0cc"));
+        // The balloon's tail covers the rim it hangs from.
+        Canvas tail = New(5, 5).Rect(1, 0, 3, 3, "fdf0cc").Px(0, 2, outline).Px(4, 2, outline).Px(1, 3, outline).Px(2, 3, "fdf0cc").Px(3, 3, outline).Px(2, 4, outline);
+        Add("ui_bubble_tail", tail);
         Add("ui_field", Framed(8, outline, [("c9944f", "fff4d6")], "ffefc9"));
         Add("ui_bar", Framed(8, outline, [("e8a458", "b86a2c"), ("c8742f", "8a4418")], "2a1608"));
         Add("ui_check", Check(false));
@@ -24989,5 +25046,680 @@ static partial class Art
         c.Ellipse(8 + lean, 9, 6, 3.6f, "7c7488").Ellipse(8 + lean, 8.4f, 5, 2.8f, "c4c2d0").Ellipse(8, 8.8f, 3.6f, 1.8f, "5c9cd0");
         c.Px(7 - lean, 9, "f8d838").Px(9 + lean, 8, "fce870").Px(8, 10, "d8a020");
         return c.Outline();
+    }
+}
+
+
+// The game's lettering: two pixel faces, one font pixel to one unit of the 480x270 screen at their native size of 8.
+// A glyph is its top row (0 is the top of a capital) and then its rows of pixels, one space apart.
+static partial class Art
+{
+    private static readonly (char Character, int Top, string Rows)[] Body =
+    [
+        ('A', 0, ".##. #..# #..# #### #..# #..# #..#"),
+        ('B', 0, "###. #..# #..# ###. #..# #..# ###."),
+        ('C', 0, ".##. #..# #... #... #... #..# .##."),
+        ('D', 0, "###. #..# #..# #..# #..# #..# ###."),
+        ('E', 0, "#### #... #... ###. #... #... ####"),
+        ('F', 0, "#### #... #... ###. #... #... #..."),
+        ('G', 0, ".##. #..# #... #.## #..# #..# .###"),
+        ('H', 0, "#..# #..# #..# #### #..# #..# #..#"),
+        ('I', 0, "### .#. .#. .#. .#. .#. ###"),
+        ('J', 0, "..## ...# ...# ...# ...# #..# .##."),
+        ('K', 0, "#..# #..# #.#. ##.. #.#. #..# #..#"),
+        ('L', 0, "#... #... #... #... #... #... ####"),
+        ('M', 0, "#...# ##.## #.#.# #.#.# #...# #...# #...#"),
+        ('N', 0, "#..# ##.# ##.# #.## #.## #..# #..#"),
+        ('O', 0, ".##. #..# #..# #..# #..# #..# .##."),
+        ('P', 0, "###. #..# #..# ###. #... #... #..."),
+        ('Q', 0, ".##. #..# #..# #..# #..# #.#. .#.#"),
+        ('R', 0, "###. #..# #..# ###. #.#. #..# #..#"),
+        ('S', 0, ".### #... #... .##. ...# ...# ###."),
+        ('T', 0, "##### ..#.. ..#.. ..#.. ..#.. ..#.. ..#.."),
+        ('U', 0, "#..# #..# #..# #..# #..# #..# .##."),
+        ('V', 0, "#...# #...# #...# #...# .#.#. .#.#. ..#.."),
+        ('W', 0, "#...# #...# #...# #.#.# #.#.# ##.## #...#"),
+        ('X', 0, "#...# #...# .#.#. ..#.. .#.#. #...# #...#"),
+        ('Y', 0, "#...# #...# .#.#. ..#.. ..#.. ..#.. ..#.."),
+        ('Z', 0, "#### ...# ...# ..#. .#.. #... ####"),
+
+        ('a', 2, ".##. ...# .### #..# .###"),
+        ('b', 0, "#... #... ###. #..# #..# #..# ###."),
+        ('c', 2, ".### #... #... #... .###"),
+        ('d', 0, "...# ...# .### #..# #..# #..# .###"),
+        ('e', 2, ".##. #..# #### #... .###"),
+        ('f', 0, ".## #.. ### #.. #.. #.. #.."),
+        ('g', 2, ".### #..# #..# #..# .### ...# .##."),
+        ('h', 0, "#... #... ###. #..# #..# #..# #..#"),
+        ('i', 0, "# . # # # # #"),
+        ('j', 0, "..# ... ..# ..# ..# ..# ..# ..# ##."),
+        ('k', 0, "#... #... #..# #.#. ##.. #.#. #..#"),
+        ('l', 0, "#. #. #. #. #. #. .#"),
+        ('m', 2, "##.#. #.#.# #.#.# #.#.# #.#.#"),
+        ('n', 2, "###. #..# #..# #..# #..#"),
+        ('o', 2, ".##. #..# #..# #..# .##."),
+        ('p', 2, "###. #..# #..# #..# ###. #... #..."),
+        ('q', 2, ".### #..# #..# #..# .### ...# ...#"),
+        ('r', 2, "#.# ##. #.. #.. #.."),
+        ('s', 2, ".### #... .##. ...# ###."),
+        ('t', 0, ".#. .#. ### .#. .#. .#. ..#"),
+        ('u', 2, "#..# #..# #..# #..# .###"),
+        ('v', 2, "#...# #...# .#.#. .#.#. ..#.."),
+        ('w', 2, "#...# #...# #.#.# #.#.# .#.#."),
+        ('x', 2, "#..# #..# .##. #..# #..#"),
+        ('y', 2, "#..# #..# #..# #..# .### ...# .##."),
+        ('z', 2, "#### ...# .##. #... ####"),
+
+        ('0', 0, ".##. #..# #.## ##.# #..# #..# .##."),
+        ('1', 0, "..#. .##. ..#. ..#. ..#. ..#. .###"),
+        ('2', 0, ".##. #..# ...# ..#. .#.. #... ####"),
+        ('3', 0, "###. ...# ...# .##. ...# ...# ###."),
+        ('4', 0, "..#. .##. #.#. #.#. #### ..#. ..#."),
+        ('5', 0, "#### #... ###. ...# ...# #..# .##."),
+        ('6', 0, ".##. #... #... ###. #..# #..# .##."),
+        ('7', 0, "#### ...# ...# ..#. ..#. .#.. .#.."),
+        ('8', 0, ".##. #..# #..# .##. #..# #..# .##."),
+        ('9', 0, ".##. #..# #..# .### ...# ...# .##."),
+
+        ('!', 0, "# # # # # . #"),
+        ('"', 0, "#.# #.#"),
+        ('#', 1, ".#.#. ##### .#.#. .#.#. ##### .#.#."),
+        ('$', 0, "..#. .### #.#. .##. .#.# ###. .#.."),
+        ('%', 0, "##..# ##.#. ...#. ..#.. .#... .#.## #..##"),
+        ('&', 0, ".##.. #..#. #.#.. .#... #.#.# #..#. .##.#"),
+        ('\'', 0, "# #"),
+        ('(', 0, ".# #. #. #. #. #. .#"),
+        (')', 0, "#. .# .# .# .# .# #."),
+        ('*', 1, "#.# .#. #.#"),
+        ('+', 2, "..#.. ..#.. ##### ..#.. ..#.."),
+        (',', 6, ".# #."),
+        ('-', 4, "###"),
+        ('.', 6, "#"),
+        ('/', 0, "..# ..# .#. .#. .#. #.. #.."),
+        (':', 3, "# . . #"),
+        (';', 3, ".# .. .. .# #."),
+        ('<', 2, "..# .#. #.. .#. ..#"),
+        ('=', 3, "#### .... ####"),
+        ('>', 2, "#.. .#. ..# .#. #.."),
+        ('?', 0, ".##. #..# ...# ..#. .#.. .... .#.."),
+        ('@', 0, ".###. #...# #.### #.#.# #.### #.... .####"),
+        ('[', 0, "## #. #. #. #. #. ##"),
+        ('\\', 0, "#.. #.. .#. .#. .#. ..# ..#"),
+        (']', 0, "## .# .# .# .# .# ##"),
+        ('^', 0, ".#. #.#"),
+        ('_', 7, "####"),
+        ('`', 0, "#. .#"),
+        ('{', 0, "..# .#. .#. #.. .#. .#. ..#"),
+        ('|', 0, "# # # # # # # # #"),
+        ('}', 0, "#.. .#. .#. ..# .#. .#. #.."),
+        ('~', 3, ".#..# #.##."),
+
+        ('‘', 0, "#. .#"),
+        ('’', 0, ".# #."),
+        ('“', 0, "#.#. .#.#"),
+        ('”', 0, ".#.# #.#."),
+        ('…', 6, "#.#.#"),
+        ('ß', 0, ".##. #..# #..# #.#. #..# #..# #.#."),
+        ('ç', 2, ".### #... #... #... .### ..#. .#.."),
+        ('Ç', 0, ".##. #..# #... #... #... #..# .##. ..#. .#.."),
+    ];
+
+    private static readonly (char Character, int Top, string Rows)[] Small =
+    [
+        ('A', 0, ".#. #.# ### #.# #.#"),
+        ('B', 0, "##. #.# ##. #.# ##."),
+        ('C', 0, ".## #.. #.. #.. .##"),
+        ('D', 0, "##. #.# #.# #.# ##."),
+        ('E', 0, "### #.. ##. #.. ###"),
+        ('F', 0, "### #.. ##. #.. #.."),
+        ('G', 0, ".## #.. #.# #.# .##"),
+        ('H', 0, "#.# #.# ### #.# #.#"),
+        ('I', 0, "### .#. .#. .#. ###"),
+        ('J', 0, "..# ..# ..# #.# .#."),
+        ('K', 0, "#.# #.# ##. #.# #.#"),
+        ('L', 0, "#.. #.. #.. #.. ###"),
+        ('M', 0, "#...# ##.## #.#.# #...# #...#"),
+        ('N', 0, "#..# ##.# #.## #..# #..#"),
+        ('O', 0, ".#. #.# #.# #.# .#."),
+        ('P', 0, "##. #.# ##. #.. #.."),
+        ('Q', 0, ".#. #.# #.# ##. .##"),
+        ('R', 0, "##. #.# ##. #.# #.#"),
+        ('S', 0, ".## #.. .#. ..# ##."),
+        ('T', 0, "### .#. .#. .#. .#."),
+        ('U', 0, "#.# #.# #.# #.# ###"),
+        ('V', 0, "#.# #.# #.# #.# .#."),
+        ('W', 0, "#...# #...# #.#.# #.#.# .#.#."),
+        ('X', 0, "#.# #.# .#. #.# #.#"),
+        ('Y', 0, "#.# #.# .#. .#. .#."),
+        ('Z', 0, "### ..# .#. #.. ###"),
+
+        ('a', 1, ".## #.# #.# .##"),
+        ('b', 0, "#.. ##. #.# #.# ##."),
+        ('c', 1, ".## #.. #.. .##"),
+        ('d', 0, "..# .## #.# #.# .##"),
+        ('e', 1, ".#. ### #.. .##"),
+        ('f', 0, ".## .#. ### .#. .#."),
+        ('g', 1, ".## #.# #.# .## ..# ##."),
+        ('h', 0, "#.. ##. #.# #.# #.#"),
+        ('i', 0, "# . # # #"),
+        ('j', 0, ".# .. .# .# .# .# #."),
+        ('k', 0, "#.. #.# ##. ##. #.#"),
+        ('l', 0, "#. #. #. #. .#"),
+        ('m', 1, "##.#. #.#.# #.#.# #.#.#"),
+        ('n', 1, "##. #.# #.# #.#"),
+        ('o', 1, ".#. #.# #.# .#."),
+        ('p', 1, "##. #.# #.# ##. #.. #.."),
+        ('q', 1, ".## #.# #.# .## ..# ..#"),
+        ('r', 1, "#.# ##. #.. #.."),
+        ('s', 1, ".## ##. .## ##."),
+        ('t', 0, ".#. ### .#. .#. .##"),
+        ('u', 1, "#.# #.# #.# ###"),
+        ('v', 1, "#.# #.# #.# .#."),
+        ('w', 1, "#...# #.#.# #.#.# .#.#."),
+        ('x', 1, "#.# .#. .#. #.#"),
+        ('y', 1, "#.# #.# #.# .## ..# ##."),
+        ('z', 1, "### .#. #.. ###"),
+
+        ('0', 0, "### #.# #.# #.# ###"),
+        ('1', 0, ".#. ##. .#. .#. ###"),
+        ('2', 0, "##. ..# .#. #.. ###"),
+        ('3', 0, "##. ..# .#. ..# ##."),
+        ('4', 0, "#.# #.# ### ..# ..#"),
+        ('5', 0, "### #.. ##. ..# ##."),
+        ('6', 0, ".## #.. ### #.# ###"),
+        ('7', 0, "### ..# ..# .#. .#."),
+        ('8', 0, "### #.# ### #.# ###"),
+        ('9', 0, "### #.# ### ..# ##."),
+
+        ('!', 0, "# # # . #"),
+        ('"', 0, "#.# #.#"),
+        ('#', 0, ".#.# #### .#.# #### .#.#"),
+        ('$', 0, ".## ##. .#. .## ##."),
+        ('%', 0, "#.# ..# .#. #.. #.#"),
+        ('&', 0, ".#.. #.#. .#.. #.#. .#.#"),
+        ('\'', 0, "# #"),
+        ('(', 0, ".# #. #. #. .#"),
+        (')', 0, "#. .# .# .# #."),
+        ('*', 1, "#.# .#. #.#"),
+        ('+', 1, ".#. ### .#."),
+        (',', 4, ".# #."),
+        ('-', 2, "###"),
+        ('.', 4, "#"),
+        ('/', 0, "..# ..# .#. #.. #.."),
+        (':', 2, "# . #"),
+        (';', 2, ".# .. .# #."),
+        ('<', 0, "..# .#. #.. .#. ..#"),
+        ('=', 1, "### ... ###"),
+        ('>', 0, "#.. .#. ..# .#. #.."),
+        ('?', 0, "##. ..# .#. ... .#."),
+        ('@', 0, ".##. #..# #.## #... .###"),
+        ('[', 0, "## #. #. #. ##"),
+        ('\\', 0, "#.. #.. .#. ..# ..#"),
+        (']', 0, "## .# .# .# ##"),
+        ('^', 0, ".#. #.#"),
+        ('_', 5, "###"),
+        ('`', 0, "#. .#"),
+        ('{', 0, ".## .#. #.. .#. .##"),
+        ('|', 0, "# # # # # # #"),
+        ('}', 0, "##. .#. ..# .#. ##."),
+        ('~', 2, ".#.# #.#."),
+
+        ('‘', 0, "#. .#"),
+        ('’', 0, ".# #."),
+        ('“', 0, "#.# #.#"),
+        ('”', 0, "#.# #.#"),
+        ('…', 4, "#.#.#"),
+        ('ß', 0, ".#. #.# ##. #.# ##. #.."),
+        ('ç', 1, ".## #.. #.. .## .#."),
+        ('Ç', 0, ".## #.. #.. #.. .## .#."),
+    ];
+
+    // Each mark, the letters that wear it and the plain letters under them. Names are often written with these.
+    private static readonly (string Mark, string Accented, string Plain)[] Accents =
+    [
+        (".# #.", "áéíóúýÁÉÍÓÚÝ", "aeiouyAEIOUY"),
+        ("#. .#", "àèìòùÀÈÌÒÙ", "aeiouAEIOU"),
+        (".#. #.#", "âêîôûÂÊÎÔÛ", "aeiouAEIOU"),
+        ("#.#", "äëïöüÿÄËÏÖÜ", "aeiouyAEIOU"),
+        (".#.# #.#.", "ãñõÃÑÕ", "anoANO"),
+        ("## ##", "åÅ", "aA"),
+    ];
+
+    // Sets the mark of each accented letter just over its plain one, both centred; an i gives up its dot.
+    private static IEnumerable<(char Character, int Top, string Rows)> Accented((char Character, int Top, string Rows)[] letters)
+    {
+        foreach ((string mark, string accented, string plain) in Accents)
+        {
+            for (int index = 0; index < accented.Length; index++)
+            {
+                (char _, int top, string rows) = letters.Single(letter => letter.Character == plain[index]);
+                List<string> body = [.. rows.Split(' ')];
+
+                if (plain[index] == 'i')
+                {
+                    int low = letters.Single(letter => letter.Character == 'o').Top;
+                    body = [.. body.Skip(low - top)];
+                    top = low;
+                }
+
+                string[] over = mark.Split(' ');
+                int width = Math.Max(body[0].Length, over[0].Length);
+                string Centered(string row) => new string('.', (width - row.Length) / 2) + row + new string('.', (width - row.Length + 1) / 2);
+
+                yield return (accented[index], top - over.Length, string.Join(' ', over.Concat(body).Select(Centered)));
+            }
+        }
+    }
+
+    private static void Lettering(string folder)
+    {
+        // Name, glyphs, width of a space, and the pixels above and below the baseline that a line takes; the last is the height of a capital.
+        TrueType.Save(Path.Combine(folder, "PixelFont.ttf"), "Fernhollow Pixel", [.. Body, .. Accented(Body)], 3, 9, 2, 7);
+        TrueType.Save(Path.Combine(folder, "SmallPixelFont.ttf"), "Fernhollow Small", [.. Small, .. Accented(Small)], 2, 7, 2, 5);
+    }
+}
+
+// Writes a TrueType font whose outlines are squares of pixels, so that the engine draws, outlines and sizes it as any other.
+static class TrueType
+{
+    private const int EmPixels = 8;
+    private const int Unit = 128;
+
+    private sealed record Glyph(int Advance, List<List<(int X, int Y)>> Contours);
+
+    public static void Save(string path, string family, (char Character, int Top, string Rows)[] letters, int space, int ascent, int descent, int capital)
+    {
+        SortedDictionary<char, Glyph> mapped = new() { [' '] = new Glyph(space, []), ['\u00a0'] = new Glyph(space, []) };
+
+        foreach ((char character, int top, string rows) in letters)
+        {
+            string[] lines = rows.Split(' ');
+            HashSet<(int X, int Y)> filled = [];
+
+            for (int row = 0; row < lines.Length; row++)
+            {
+                for (int column = 0; column < lines[row].Length; column++)
+                {
+                    if (lines[row][column] == '#')
+                    {
+                        filled.Add((column, capital - 1 - top - row));
+                    }
+                }
+            }
+
+            mapped.Add(character, new Glyph(lines.Max(line => line.Length) + 1, Trace(filled)));
+        }
+
+        // Glyph 0 stands for what is missing; the fallback fonts are asked before it is ever drawn.
+        HashSet<(int X, int Y)> box = [];
+        for (int y = 0; y < capital; y++)
+        {
+            for (int x = 0; x < 3; x++)
+            {
+                if (x != 1 || y == 0 || y == capital - 1)
+                {
+                    box.Add((x, y));
+                }
+            }
+        }
+
+        List<Glyph> glyphs = [new Glyph(4, Trace(box)), .. mapped.Values];
+
+        using MemoryStream outlines = new();
+        List<byte> places = [];
+        List<byte> metrics = [];
+        foreach (Glyph glyph in glyphs)
+        {
+            U32(places, (uint)outlines.Length);
+            byte[] data = Outline(glyph);
+            outlines.Write(data);
+            U16(metrics, glyph.Advance * Unit);
+            U16(metrics, Left(glyph));
+        }
+
+        U32(places, (uint)outlines.Length);
+
+        int widest = glyphs.Max(glyph => glyph.Advance) * Unit;
+        int highest = glyphs.Max(glyph => glyph.Contours.SelectMany(c => c).Select(p => p.Y).DefaultIfEmpty(0).Max()) * Unit;
+        int lowest = glyphs.Min(glyph => glyph.Contours.SelectMany(c => c).Select(p => p.Y).DefaultIfEmpty(0).Min()) * Unit;
+
+        List<byte> head = [];
+        U32(head, 0x00010000);
+        U32(head, 0x00010000);
+        U32(head, 0);
+        U32(head, 0x5F0F3CF5);
+        U16(head, 0x000B);
+        U16(head, EmPixels * Unit);
+        head.AddRange(new byte[16]);
+        U16(head, 0);
+        U16(head, lowest);
+        U16(head, widest);
+        U16(head, highest);
+        U16(head, 0);
+        U16(head, EmPixels);
+        U16(head, 2);
+        U16(head, 1);
+        U16(head, 0);
+
+        List<byte> horizontal = [];
+        U32(horizontal, 0x00010000);
+        U16(horizontal, ascent * Unit);
+        U16(horizontal, -descent * Unit);
+        U16(horizontal, 0);
+        U16(horizontal, widest);
+        U16(horizontal, 0);
+        U16(horizontal, 0);
+        U16(horizontal, widest);
+        U16(horizontal, 1);
+        horizontal.AddRange(new byte[14]);
+        U16(horizontal, glyphs.Count);
+
+        List<byte> profile = [];
+        U32(profile, 0x00010000);
+        U16(profile, glyphs.Count);
+        U16(profile, glyphs.Max(glyph => glyph.Contours.Sum(c => c.Count)));
+        U16(profile, glyphs.Max(glyph => glyph.Contours.Count));
+        U16(profile, 0);
+        U16(profile, 0);
+        U16(profile, 2);
+        profile.AddRange(new byte[16]);
+
+        List<byte> windows = [];
+        U16(windows, 4);
+        U16(windows, (int)glyphs.Average(glyph => glyph.Advance) * Unit);
+        U16(windows, 400);
+        U16(windows, 5);
+        U16(windows, 0);
+        windows.AddRange(new byte[16]);
+        U16(windows, 0);
+        windows.AddRange(new byte[10]);
+        U32(windows, 3);
+        U32(windows, 0);
+        U32(windows, 0);
+        U32(windows, 0);
+        windows.AddRange(Encoding.ASCII.GetBytes("NONE"));
+        U16(windows, 0x40);
+        U16(windows, mapped.Keys.First());
+        U16(windows, mapped.Keys.Last());
+        U16(windows, ascent * Unit);
+        U16(windows, -descent * Unit);
+        U16(windows, 0);
+        U16(windows, ascent * Unit);
+        U16(windows, descent * Unit);
+        U32(windows, 1);
+        U32(windows, 0);
+        U16(windows, (capital - letters.Single(letter => letter.Character == 'x').Top) * Unit);
+        U16(windows, capital * Unit);
+        U16(windows, 0);
+        U16(windows, ' ');
+        U16(windows, 0);
+
+        List<byte> post = [];
+        U32(post, 0x00030000);
+        post.AddRange(new byte[28]);
+
+        SortedDictionary<string, byte[]> tables = new(StringComparer.Ordinal)
+        {
+            ["OS/2"] = [.. windows],
+            ["cmap"] = Map([.. mapped.Keys]),
+            ["glyf"] = outlines.ToArray(),
+            ["head"] = [.. head],
+            ["hhea"] = [.. horizontal],
+            ["hmtx"] = [.. metrics],
+            ["loca"] = [.. places],
+            ["maxp"] = [.. profile],
+            ["name"] = Names(family),
+            ["post"] = [.. post],
+        };
+
+        File.WriteAllBytes(path, Assemble(tables));
+        Console.WriteLine($"Wrote {Path.GetFileName(path)} with {glyphs.Count} glyphs.");
+    }
+
+    // Walks the edges between filled and empty pixels, filled to the right, turning right first so that pixels touching at a corner stay apart.
+    private static List<List<(int X, int Y)>> Trace(HashSet<(int X, int Y)> filled)
+    {
+        HashSet<((int X, int Y) From, (int X, int Y) To)> edges = [];
+
+        foreach ((int x, int y) in filled.OrderBy(p => p.Y).ThenBy(p => p.X))
+        {
+            if (!filled.Contains((x - 1, y)))
+            {
+                edges.Add(((x, y), (x, y + 1)));
+            }
+
+            if (!filled.Contains((x, y + 1)))
+            {
+                edges.Add(((x, y + 1), (x + 1, y + 1)));
+            }
+
+            if (!filled.Contains((x + 1, y)))
+            {
+                edges.Add(((x + 1, y + 1), (x + 1, y)));
+            }
+
+            if (!filled.Contains((x, y - 1)))
+            {
+                edges.Add(((x + 1, y), (x, y)));
+            }
+        }
+
+        List<List<(int X, int Y)>> contours = [];
+
+        while (edges.Count > 0)
+        {
+            ((int X, int Y) From, (int X, int Y) To) edge = edges.OrderBy(e => e.From.Y).ThenBy(e => e.From.X).ThenBy(e => e.To.Y).ThenBy(e => e.To.X).First();
+            (int X, int Y) start = edge.From;
+            List<(int X, int Y)> points = [start];
+            edges.Remove(edge);
+
+            while (edge.To != start)
+            {
+                points.Add(edge.To);
+                (int X, int Y) at = edge.To;
+                (int X, int Y) way = (at.X - edge.From.X, at.Y - edge.From.Y);
+                (int X, int Y)[] turns = [(way.Y, -way.X), way, (-way.Y, way.X)];
+                edge = turns.Select(turn => (From: at, To: (X: at.X + turn.X, Y: at.Y + turn.Y))).First(edges.Contains);
+                edges.Remove(edge);
+            }
+
+            // Only the corners are kept.
+            contours.Add([.. points.Where((point, i) =>
+            {
+                (int X, int Y) before = points[(i + points.Count - 1) % points.Count];
+                (int X, int Y) after = points[(i + 1) % points.Count];
+                return !((before.X == point.X && point.X == after.X) || (before.Y == point.Y && point.Y == after.Y));
+            })]);
+        }
+
+        return contours;
+    }
+
+    private static int Left(Glyph glyph) => glyph.Contours.SelectMany(c => c).Select(p => p.X).DefaultIfEmpty(0).Min() * Unit;
+
+    private static byte[] Outline(Glyph glyph)
+    {
+        if (glyph.Contours.Count == 0)
+        {
+            return [];
+        }
+
+        List<(int X, int Y)> points = [.. glyph.Contours.SelectMany(c => c)];
+        List<byte> data = [];
+        U16(data, glyph.Contours.Count);
+        U16(data, points.Min(p => p.X) * Unit);
+        U16(data, points.Min(p => p.Y) * Unit);
+        U16(data, points.Max(p => p.X) * Unit);
+        U16(data, points.Max(p => p.Y) * Unit);
+        int end = -1;
+        foreach (List<(int X, int Y)> contour in glyph.Contours)
+        {
+            end += contour.Count;
+            U16(data, end);
+        }
+
+        U16(data, 0);
+        data.AddRange(Enumerable.Repeat((byte)1, points.Count));
+        int last = 0;
+        foreach ((int x, _) in points)
+        {
+            U16(data, (x * Unit) - last);
+            last = x * Unit;
+        }
+
+        last = 0;
+        foreach ((_, int y) in points)
+        {
+            U16(data, (y * Unit) - last);
+            last = y * Unit;
+        }
+
+        while (data.Count % 4 != 0)
+        {
+            data.Add(0);
+        }
+
+        return [.. data];
+    }
+
+    // A segment of the character map for each run of neighbouring code points; glyphs are in code point order after glyph 0.
+    private static byte[] Map(List<char> characters)
+    {
+        List<(int Start, int End, int Delta)> segments = [];
+
+        for (int i = 0; i < characters.Count; i++)
+        {
+            int code = characters[i];
+            if (segments.Count > 0 && segments[^1].End == code - 1)
+            {
+                segments[^1] = segments[^1] with { End = code };
+            }
+            else
+            {
+                segments.Add((code, code, i + 1 - code));
+            }
+        }
+
+        segments.Add((0xFFFF, 0xFFFF, 1));
+        int power = 1;
+        int log = 0;
+        while (power * 2 <= segments.Count)
+        {
+            power *= 2;
+            log++;
+        }
+
+        List<byte> map = [];
+        U16(map, 0);
+        U16(map, 1);
+        U16(map, 3);
+        U16(map, 1);
+        U32(map, 12);
+        U16(map, 4);
+        U16(map, 16 + (segments.Count * 8));
+        U16(map, 0);
+        U16(map, segments.Count * 2);
+        U16(map, power * 2);
+        U16(map, log);
+        U16(map, (segments.Count - power) * 2);
+        segments.ForEach(s => U16(map, s.End));
+        U16(map, 0);
+        segments.ForEach(s => U16(map, s.Start));
+        segments.ForEach(s => U16(map, s.Delta));
+        segments.ForEach(s => U16(map, 0));
+        return [.. map];
+    }
+
+    private static byte[] Names(string family)
+    {
+        (int Id, string Text)[] names = [(1, family), (2, "Regular"), (4, family), (6, family.Replace(" ", ""))];
+        List<byte> records = [];
+        List<byte> strings = [];
+
+        foreach ((int id, string text) in names)
+        {
+            byte[] encoded = Encoding.BigEndianUnicode.GetBytes(text);
+            U16(records, 3);
+            U16(records, 1);
+            U16(records, 0x409);
+            U16(records, id);
+            U16(records, encoded.Length);
+            U16(records, strings.Count);
+            strings.AddRange(encoded);
+        }
+
+        List<byte> table = [];
+        U16(table, 0);
+        U16(table, names.Length);
+        U16(table, 6 + records.Count);
+        return [.. table, .. records, .. strings];
+    }
+
+    private static byte[] Assemble(SortedDictionary<string, byte[]> tables)
+    {
+        int power = 1;
+        int log = 0;
+        while (power * 2 <= tables.Count)
+        {
+            power *= 2;
+            log++;
+        }
+
+        List<byte> font = [];
+        U32(font, 0x00010000);
+        U16(font, tables.Count);
+        U16(font, power * 16);
+        U16(font, log);
+        U16(font, (tables.Count - power) * 16);
+
+        int offset = 12 + (16 * tables.Count);
+        int header = 0;
+        List<byte> body = [];
+
+        foreach ((string tag, byte[] data) in tables)
+        {
+            byte[] padded = [.. data, .. new byte[(4 - (data.Length % 4)) % 4]];
+            if (tag == "head")
+            {
+                header = offset + body.Count;
+            }
+
+            font.AddRange(Encoding.ASCII.GetBytes(tag));
+            U32(font, Sum(padded));
+            U32(font, (uint)(offset + body.Count));
+            U32(font, (uint)data.Length);
+            body.AddRange(padded);
+        }
+
+        byte[] whole = [.. font, .. body];
+        uint adjustment = 0xB1B0AFBA - Sum(whole);
+        whole[header + 8] = (byte)(adjustment >> 24);
+        whole[header + 9] = (byte)(adjustment >> 16);
+        whole[header + 10] = (byte)(adjustment >> 8);
+        whole[header + 11] = (byte)adjustment;
+        return whole;
+    }
+
+    private static uint Sum(byte[] data)
+    {
+        uint sum = 0;
+        for (int i = 0; i < data.Length; i += 4)
+        {
+            sum += (uint)((data[i] << 24) | (data[i + 1] << 16) | (data[i + 2] << 8) | data[i + 3]);
+        }
+
+        return sum;
+    }
+
+    private static void U16(List<byte> target, int value)
+    {
+        target.Add((byte)(value >> 8));
+        target.Add((byte)value);
+    }
+
+    private static void U32(List<byte> target, uint value)
+    {
+        U16(target, (int)(value >> 16));
+        U16(target, (int)(value & 0xFFFF));
     }
 }

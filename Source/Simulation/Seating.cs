@@ -23,7 +23,7 @@ internal interface ISeating
 }
 
 /// <inheritdoc />
-internal sealed class Seating(IDaydreams daydreams) : ISeating
+internal sealed class Seating(IDaydreams daydreams, IPicnics picnics) : ISeating
 {
     private readonly int energy = 20;
     private readonly int health = 10;
@@ -65,11 +65,17 @@ internal sealed class Seating(IDaydreams daydreams) : ISeating
             return;
         }
 
+        bool settling = player.ActivitySeconds > 0;
         player.ActivitySeconds = MathF.Max(0, player.ActivitySeconds - seconds);
 
         if (player.ActivitySeconds > 0)
         {
             return;
+        }
+
+        if (settling)
+        {
+            picnics.Help(context, player, map, seat, found);
         }
 
         daydreams.Gaze(context, player, map);

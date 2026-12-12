@@ -256,12 +256,45 @@ internal sealed class ArtTests(Node testScene) : TestClass(testScene)
     [Test]
     public async Task TheSheetIsLoadedOnce()
     {
-        Art fresh = new(new FileAsset<Texture2D>("res://Assets/Atlas.png"), new FileAsset<Json>("res://Assets/Atlas.json"));
+        Art fresh = new(new FileAsset<Texture2D>("res://Assets/Atlas.png"), new FileAsset<Json>("res://Assets/Atlas.json"), new FileAsset<FontFile>("res://Assets/PixelFont.ttf"), new FileAsset<FontFile>("res://Assets/SmallPixelFont.ttf"));
         Should.Throw<InvalidOperationException>(() => fresh.Sheet);
+        Should.Throw<InvalidOperationException>(() => fresh.Lettering(8));
+        Should.Throw<InvalidOperationException>(() => fresh.Lettering(6));
         await fresh.Load();
         await fresh.Load();
         fresh.Sheet.ShouldNotBeNull();
     }
+
+    /// <summary>Both pixel fonts have printable ASCII and accented Latin of their own, and hand the rest to the engine's font.</summary>
+    [Test]
+    public void ThePixelFontsCoverAsciiAndFallBack()
+    {
+        art.Lettering(6).ShouldNotBeSameAs(art.Lettering(7));
+
+        foreach (Font font in (Font[])[art.Lettering(6), art.Lettering(8)])
+        {
+            FontVariation backed = font.ShouldBeOfType<FontVariation>();
+            FontFile own = backed.BaseFont.ShouldBeOfType<FontFile>();
+            string latin = "\u2018\u2019\u201c\u201d\u2026ßçÇéñÜÅ";
+            Enumerable.Range(' ', '~' - ' ' + 1).Select(code => (char)code).Concat(latin).Where(letter => !own.HasChar(letter)).ShouldBeEmpty(own.GetFontName());
+            backed.Fallbacks.ShouldHaveSingleItem().ShouldBe(ThemeDB.FallbackFont);
+            backed.HasChar('Ж').ShouldBeTrue("a name may be written in any alphabet the engine's font has");
+        }
+    }
+
+    /// <summary>At the size the screens use, a pixel of a font is one unit: every width and line is whole.</summary>
+    [Test]
+    public void ThePixelFontsSitOnWholeUnits()
+    {
+        Width(art.Lettering(8), "A").ShouldBe(5);
+        Width(art.Lettering(8), "Parsnip 12g").ShouldBe(49);
+        Width(art.Lettering(6), "A").ShouldBe(4);
+        art.Lettering(8).GetHeight(art.LetteringSize).ShouldBe(11);
+        art.Lettering(6).GetHeight(art.LetteringSize).ShouldBe(9);
+    }
+
+    private float Width(Font font, string text)
+        => font.GetStringSize(text, HorizontalAlignment.Left, -1, art.LetteringSize).X;
 
     /// <summary>Every item, animal, fruit tree and festival decoration has a picture.</summary>
     [Test]
@@ -298,5 +331,14 @@ internal sealed class ArtTests(Node testScene) : TestClass(testScene)
         catalog.Fish.Where(fish => fish.Id != "old_boot").Select(fish => fish.Id).Concat(catalog.Critters.Select(critter => critter.Id))
             .Where(id => !art.Has("tank_" + id))
             .ShouldBeEmpty();
+    }
+
+    /// <summary>Every cooked dish has a small picture to be set out on a picnic blanket with.</summary>
+    [Test]
+    public async Task EveryDishHasASpreadPicture()
+    {
+        IArt art = (await TestScreens.Load()).Art;
+
+        new Catalog().Items.Values.Where(item => item.Kind == ItemKind.Food && !art.Has("spread_" + item.Id)).Select(item => item.Id).ShouldBeEmpty();
     }
 }

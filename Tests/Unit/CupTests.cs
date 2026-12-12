@@ -63,6 +63,7 @@ internal sealed class CupTests(Node testScene) : TestClass(testScene)
         player.Inventory.CountOf("treasure_hook").ShouldBe(1);
         player.Inventory.CountOf("bait").ShouldBe(15);
         game.Messages.ShouldContain($"{player.Name} wins the Anglers' Cup with 450 points!");
+        game.Messages.ShouldContain("You took place 1 in the Anglers' Cup: 800g, a treasure hook and 15 bait.");
     }
 
     /// <summary>Going to bed early still has the cup judged, and a neighbor can win it.</summary>

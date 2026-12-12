@@ -137,7 +137,7 @@ internal sealed class Machines(ILibrary library) : IMachines
 
         if (!player.Inventory.Remove(recipe.Input!, recipe.InputCount))
         {
-            context.Toast(player.Id, $"The {name} takes {recipe.InputCount} {context.Catalog.Items[recipe.Input!].Name.ToLowerInvariant()} at a time.");
+            context.Toast(player.Id, $"Not enough {context.Catalog.Items[recipe.Input!].Name.ToLowerInvariant()} for the {name}: it takes {recipe.InputCount} at a time.");
             return;
         }
 

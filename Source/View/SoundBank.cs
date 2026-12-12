@@ -99,6 +99,7 @@ internal sealed class SoundBank : ISoundBank
                 "gust" => (240, 520, 0.6f, 0.95f),
                 "skip" => (900, 1500, 0.07f, 0.35f),
                 "rustle" => (1600, 700, 0.22f, 0.94f),
+                "timber" => (130, 45, 0.45f, 0.8f),
                 "daydream" => (880, 1320, 0.45f, 0),
                 "bubbles" => (700, 1700, 0.3f, 0.05f),
                 "thunder" => (80, 28, 1.8f, 0.93f),

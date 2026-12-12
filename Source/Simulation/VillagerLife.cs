@@ -261,6 +261,14 @@ internal sealed class VillagerLife(IPathfinder pathfinder, IActions actions) : I
         }
 
         Cell next = villager.Path[0];
+
+        // Something has been set down across the way since it was worked out, so they look for another way round.
+        if (next != goal && next != here && outside.IsBlocked(next))
+        {
+            villager.Path = pathfinder.Find(outside, here, goal);
+            return false;
+        }
+
         float dx = next.X + 0.5f - villager.X;
         float dy = next.Y + 0.6f - villager.Y;
         float distance = MathF.Sqrt((dx * dx) + (dy * dy));
@@ -315,10 +323,14 @@ internal sealed class VillagerLife(IPathfinder pathfinder, IActions actions) : I
                 : new Cell(spot.X + (order % 4) - 1, spot.Y + (order / 4));
 
         Cell offset = Offset(index);
-        return outside.IsBlocked(offset) ? Spare(outside, spot, [.. Enumerable.Range(0, context.Catalog.Villagers.Count).Select(Offset)], Enumerable.Range(0, index).Count(order => outside.IsBlocked(Offset(order)))) : offset;
+        return Unfit(outside, offset) ? Spare(outside, spot, [.. Enumerable.Range(0, context.Catalog.Villagers.Count).Select(Offset)], Enumerable.Range(0, index).Count(order => Unfit(outside, Offset(order)))) : offset;
     }
 
-    // Whoever's own tile is built on or under water takes an open one near the shared spot that is nobody else's.
+    // Nobody waits on the way out to another map, which may lie beyond something not yet cleared.
+    private bool Unfit(MapState outside, Cell cell)
+        => outside.IsBlocked(cell) || outside.Warps.Any(warp => warp.From == cell);
+
+    // Whoever's own tile is built on, under water or a way out takes an open one near the shared spot that is nobody else's.
     private Cell Spare(MapState outside, Cell spot, IReadOnlyList<Cell> taken, int turn)
     {
         int reach = 5;
@@ -326,7 +338,7 @@ internal sealed class VillagerLife(IPathfinder pathfinder, IActions actions) : I
         return (from y in Enumerable.Range(spot.Y - reach, (reach * 2) + 1)
                 from x in Enumerable.Range(spot.X - reach, (reach * 2) + 1)
                 let cell = new Cell(x, y)
-                where !outside.IsBlocked(cell) && !taken.Contains(cell)
+                where !Unfit(outside, cell) && !taken.Contains(cell)
                 orderby Math.Abs(x - spot.X) + Math.Abs(y - spot.Y), y, x
                 select cell).Skip(turn).DefaultIfEmpty(spot).First();
     }

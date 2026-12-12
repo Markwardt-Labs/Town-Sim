@@ -108,7 +108,7 @@ internal sealed class NewProduceTests(Node testScene) : TestClass(testScene)
         game.Hold(player, "fiber", 9);
         Interact();
         bin.Making.ShouldBeNull();
-        game.Messages.ShouldContain("The compost bin takes 10 fiber at a time.");
+        game.Messages.ShouldContain("Not enough fiber for the compost bin: it takes 10 at a time.");
 
         game.Hold(player, "fiber", 10);
         Interact();

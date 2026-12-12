@@ -64,7 +64,9 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     private readonly Ambience ambience = new(art);
     private readonly Scatterings scatterings = new(art);
     private readonly Puddles puddles = new(art);
+    private readonly ObjectWatch watch = new();
     private readonly Dictionary<int, (string Kept, ulong Tank, List<Sprite2D> Living)> tanks = [];
+    private readonly Dictionary<int, (string Laid, Sprite2D Cloth, Node2D Dishes)> spreads = [];
     private readonly Node2D water = new() { Name = "Water" };
     private readonly CanvasItemMaterial radiant = new() { BlendMode = CanvasItemMaterial.BlendModeEnum.Add, LightMode = CanvasItemMaterial.LightModeEnum.Unshaded };
     private readonly Random sparks = new();
@@ -96,6 +98,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     private int shownWidth;
     private Season shownSeason;
     private (int Floor, int Wall) shownDecor;
+    private (int Day, DayPhase Phase) shownTurn;
     private float clock;
     private float mistSeconds;
     private int spawned;
@@ -328,7 +331,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             Position = new Vector2(-24, -5),
             Size = new Vector2(48, 10),
             HorizontalAlignment = HorizontalAlignment.Center,
-            LabelSettings = new LabelSettings { FontSize = 8, FontColor = colour, OutlineSize = 3, OutlineColor = new Color(0.12f, 0.06f, 0.08f) },
+            LabelSettings = new LabelSettings { Font = art.Lettering(8), FontSize = art.LetteringSize, FontColor = colour, OutlineSize = 3, OutlineColor = new Color(0.12f, 0.06f, 0.08f) },
         });
         sorted.AddChild(rising);
     }
@@ -471,11 +474,16 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         // The home's decor comes with the shared facts, which leave the map revision as it was.
         (int Floor, int Wall) decor = (state.World.FloorStyle, state.World.WallStyle);
 
-        if (revision != shownRevision || state.World.Season != shownSeason || decor != shownDecor)
+        (int Day, DayPhase Phase) turn = (state.World.Day, state.Phase);
+
+        if (revision != shownRevision || state.World.Season != shownSeason || decor != shownDecor || turn != shownTurn)
         {
             shownRevision = revision;
             shownSeason = state.World.Season;
             shownDecor = decor;
+            shownTurn = turn;
+            // What broke is shown from its old picture, so this comes before the map is drawn anew.
+            Break(state, map);
             Rebuild(map, state.World.Season);
         }
 
@@ -500,6 +508,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         DrawCourse(self);
         DrawShows(map, self);
         DrawTanks(map);
+        DrawSpreads(state, map);
         DrawOrders(state, map, self);
         wildlife.Step(wild, state, map, delta);
         Vector2 seen = GetViewportRect().Size;
@@ -763,6 +772,14 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         scatterings.Clear();
         puddles.Clear();
         tanks.Clear();
+
+        // The cloths lie below everything that stands, so they are not among what was just freed.
+        foreach (int index in spreads.Keys.ToList())
+        {
+            Fold(index);
+        }
+
+        watch.Forget();
         shadows.Clear();
         idleHorse = null;
         decorations.Clear();
@@ -781,6 +798,76 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
 
         roomNodes.Clear();
         beams.Clear();
+    }
+
+    // A felled tree goes over, a broken thing flies to pieces and a struck one rattles.
+    private void Break(GameState state, MapState map)
+    {
+        foreach (Broken broken in watch.Look(map, state.World.Day, state.Phase))
+        {
+            if (!objects.TryGetValue(broken.Index, out (string Sprite, Sprite2D Node) before))
+            {
+                continue;
+            }
+
+            Rect2 region = art.Region(before.Sprite.Split('|')[0]);
+
+            switch (broken.Kind)
+            {
+                case BreakKind.Jolt:
+                    float rest = -region.Size.X / 2;
+                    Tween shake = before.Node.CreateTween();
+                    shake.TweenProperty(before.Node, "offset:x", rest + 1, 0.04);
+                    shake.TweenProperty(before.Node, "offset:x", rest - 1, 0.06);
+                    shake.TweenProperty(before.Node, "offset:x", rest, 0.04);
+                    break;
+                case BreakKind.Topple:
+                    Fell(state, before.Node, region);
+                    break;
+                default:
+                    Shatter(before.Node.Position, region);
+                    break;
+            }
+        }
+    }
+
+    private void Fell(GameState state, Sprite2D tree, Rect2 region)
+    {
+        Vector2 foot = tree.Position + new Vector2(0, 3);
+        // It goes over away from whoever stands nearest, who is most likely holding the axe.
+        PlayerState? feller = state.Players.Values
+            .Where(player => player.Connected && player.Map == shownMap)
+            .OrderBy(player => new Vector2(player.X * 16, player.Y * 16).DistanceSquaredTo(foot))
+            .FirstOrDefault();
+        TopplingTree falling = new(art.Sheet, region, 9, feller is null || feller.X * 16 <= foot.X ? 1 : -1, tree.FlipH) { Position = foot };
+        falling.Landed = crown =>
+        {
+            Spark("leaf", crown.X / 16, (crown.Y / 16) - 0.5f);
+            Spark("leaf", crown.X / 16, crown.Y / 16);
+            Sounded?.Invoke("timber");
+        };
+        sorted.AddChild(falling);
+    }
+
+    private void Shatter(Vector2 feet, Rect2 region)
+    {
+        sheetImage ??= art.Sheet.GetImage();
+        List<Vector2> cuts = [];
+        int across = (int)region.Size.X;
+        int tall = (int)region.Size.Y;
+
+        // Pieces are cut from the body of the picture, near its foot, skipping what is clear.
+        for (int tries = 0; tries < 60 && cuts.Count < 9; tries++)
+        {
+            Vector2 cut = region.Position + new Vector2(sparks.Next(Math.Max(0, (across / 2) - 8), Math.Min(across - 3, (across / 2) + 6)), sparks.Next(Math.Max(0, tall - 14), Math.Max(1, tall - 4)));
+
+            if (sheetImage.GetPixelv((Vector2I)cut + Vector2I.One).A > 0.9f)
+            {
+                cuts.Add(cut);
+            }
+        }
+
+        sorted.AddChild(new Rubble(art.Sheet, cuts, sparks) { Position = feet + new Vector2(0, 2) });
     }
 
     private void Rebuild(MapState map, Season season)
@@ -1746,7 +1833,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                     Size = new Vector2(80, 10),
                     HorizontalAlignment = HorizontalAlignment.Center,
                     ZIndex = 20,
-                    LabelSettings = new LabelSettings { FontSize = 6, OutlineSize = 3, OutlineColor = new Color(0.1f, 0.07f, 0.1f) },
+                    LabelSettings = new LabelSettings { Font = art.Lettering(6), FontSize = art.LetteringSize, OutlineSize = 3, OutlineColor = new Color(0.1f, 0.07f, 0.1f) },
                 };
                 Sprite2D snooze = new() { Texture = art.Sheet, RegionEnabled = true, ZIndex = 20, Visible = false };
                 body.AddChild(name);
@@ -2016,6 +2103,61 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         }
     }
 
+    // A blanket with food on it is shaken right out, its dishes down either side and room in the middle to sit.
+    private void DrawSpreads(GameState state, MapState map)
+    {
+        HashSet<int> seen = [];
+
+        foreach ((int index, MapObject found) in map.Objects)
+        {
+            if (found is not { Kind: ObjectKind.Placed, Item: "picnic_blanket", Contents: { } dishes } || dishes.All(dish => dish is null))
+            {
+                continue;
+            }
+
+            seen.Add(index);
+            string laid = $"{found.Dye}:{string.Join(',', dishes.Select(dish => dish?.Item))}";
+
+            if (spreads.TryGetValue(index, out (string Laid, Sprite2D Cloth, Node2D Dishes) shown) && shown.Laid == laid)
+            {
+                continue;
+            }
+
+            Fold(index);
+            Cell cell = map.CellAt(index);
+            Vector2 middle = new((cell.X * 16) + 8, (cell.Y * 16) + 8);
+            Sprite2D cloth = new() { Texture = art.Get("picnic_spread"), Position = middle, Modulate = found.Dye is { } dye ? Dyed(dye) ?? Colors.White : Colors.White };
+            water.AddChild(cloth);
+            // Sorted just in front of whoever sits in the middle.
+            Node2D set = new() { Position = middle + new Vector2(0, 7) };
+            sorted.AddChild(set);
+
+            for (int slot = 0; slot < dishes.Count; slot++)
+            {
+                if (dishes[slot] is { } dish)
+                {
+                    set.AddChild(new Sprite2D { Texture = art.Get("spread_" + dish.Item), Centered = false, Position = new Vector2(slot % 2 == 0 ? -16 : 6, slot / 2 == 0 ? -15 : -6) });
+                }
+            }
+
+            spreads[index] = (laid, cloth, set);
+        }
+
+        foreach (int gone in spreads.Keys.Where(index => !seen.Contains(index)).ToList())
+        {
+            Fold(gone);
+        }
+    }
+
+    private void Fold(int index)
+    {
+        if (spreads.Remove(index, out (string Laid, Sprite2D Cloth, Node2D Dishes) shown))
+        {
+            shown.Cloth.QueueFree();
+            shown.Dishes.QueueFree();
+        }
+    }
+
     private void Empty(int index)
     {
         if (!tanks.Remove(index, out (string Kept, ulong Tank, List<Sprite2D> Living) shown))
@@ -2064,7 +2206,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                     made.AddChild(new Label
                     {
                         AutowrapMode = TextServer.AutowrapMode.WordSmart,
-                        LabelSettings = new LabelSettings { FontSize = 6, LineSpacing = 0, OutlineSize = 3, OutlineColor = new Color(0.1f, 0.07f, 0.1f) },
+                        LabelSettings = new LabelSettings { Font = art.Lettering(6), FontSize = art.LetteringSize, LineSpacing = 0, OutlineSize = 3, OutlineColor = new Color(0.1f, 0.07f, 0.1f) },
                         Text = text,
                         HorizontalAlignment = HorizontalAlignment.Center,
                         VerticalAlignment = VerticalAlignment.Bottom,

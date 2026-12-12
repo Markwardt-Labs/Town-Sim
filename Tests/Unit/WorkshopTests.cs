@@ -26,7 +26,7 @@ internal sealed class WorkshopTests(Node testScene) : TestClass(testScene)
 
         Interact();
 
-        game.Messages.ShouldContain("The charcoal kiln takes 10 wood at a time.");
+        game.Messages.ShouldContain("Not enough wood for the charcoal kiln: it takes 10 at a time.");
         kiln.Making.ShouldBeNull();
         player.Inventory.CountOf("wood").ShouldBe(9);
 

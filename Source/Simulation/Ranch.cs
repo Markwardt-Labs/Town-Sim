@@ -187,7 +187,7 @@ internal sealed class Ranch(IMovement movement, ISkills skills, ILibrary library
 
         if (hungry > 0)
         {
-            context.Toast(null, $"{hungry} of your animals are waiting for hay. They carry on once there is some in the coop or barn.");
+            context.Toast(null, $"{hungry} of your animals {(hungry == 1 ? "is waiting for hay. It carries" : "are waiting for hay. They carry")} on once there is some in the coop or barn.");
         }
     }
 

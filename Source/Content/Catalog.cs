@@ -2426,7 +2426,7 @@ internal sealed class Catalog : ICatalog
                 Stock = [Sells("wood", 10), Sells("stone", 20), Sells("fence", 12), Sells("red_rug", 100), Sells("armchair", 150), Sells("floor_lamp", 180), Sells("dining_table", 220), Sells("bookshelf", 260)],
                 Room = new() { Floor = "floor_birch", Rug = "green" },
                 Furniture = ["workbench", "rocking_chair", "log_stool", "wooden_bucket", "bench", "crate"],
-                Lines = ["Measure twice, cut once. Then measure again, because I never trust myself.", "That tent of yours has character. A roof would have more.", "Good timber out here. I could live in a place like this.", "If you hear hammering at dawn, that is me. Sorry in advance."],
+                Lines = ["Measure twice, cut once. Then measure again, because I never trust myself.", "Your place has character. I have been sketching what it could be.", "Good timber out here. I could live in a place like this.", "If you hear hammering at dawn, that is me. Sorry in advance."],
                 Routine =
                 [
                     new(DayPhase.Morning, "work", "sawing and sanding at the workshop"),
@@ -2470,7 +2470,7 @@ internal sealed class Catalog : ICatalog
                 Greetings =
                 [
                     new(DayPhase.Morning, "Good morning! The sprouts say hello. I told them you would come."),
-                    new(DayPhase.Afternoon, "Afternoon! Have you seen the sunflowers lean toward the road? They are showing off."),
+                    new(DayPhase.Afternoon, "Afternoon! I have been telling the seeds what they will grow up to be. Some of them are showing off already."),
                     new(DayPhase.Evening, "Evening! Everything is tucked in except me. Sit a moment."),
                 ],
                 BirthSeason = Season.Spring,
@@ -2565,7 +2565,7 @@ internal sealed class Catalog : ICatalog
                 ],
                 Greetings =
                 [
-                    new(DayPhase.Morning, "Morning! The water was like glass at first light. Perfect for a lie about fish."),
+                    new(DayPhase.Morning, "Morning! The water and I have been talking since first light. Perfect for a lie about fish."),
                     new(DayPhase.Afternoon, "Afternoon. The fish are napping, which means I should be too."),
                     new(DayPhase.Evening, "Evening. Last cast of the day, and it is always the big one. Always in my head."),
                 ],
@@ -2682,19 +2682,19 @@ internal sealed class Catalog : ICatalog
                 Stock = [Sells("hay", 10), Sells("milk", 600), Sells("egg", 200), Sells("hay_bale", 60)],
                 Room = new() { Rug = "ochre" },
                 Furniture = ["cheese_press", "hay_bale", "wooden_bucket", "mayo_maker", "rocking_chair", "hay_bale"],
-                Lines = ["The hens were up before me. Show-offs.", "A cow remembers who was kind to her. So do I.", "Smell that? No, the grass. Mostly the grass.", "If the sun is out they will feed themselves. Rain, you bring the hay."],
+                Lines = ["The hens were up before me. Show-offs.", "A cow remembers who was kind to her. So do I.", "Smell that? No, the grass. Mostly the grass.", "A fine day outside winter, they feed themselves. Any other day, you bring the hay."],
                 Routine =
                 [
                     new(DayPhase.Morning, "ranch", "feeding the animals at the ranch"),
                     new(DayPhase.Afternoon, "ranch", "milking and mucking out"),
                     new(DayPhase.Afternoon, "market", "selling eggs at the market"),
                     new(DayPhase.Evening, "ranch", "doing the evening feed"),
-                    new(DayPhase.Evening, "home", "turning in early"),
+                    new(DayPhase.Evening, "home", "putting her boots up"),
                 ],
                 Greetings =
                 [
                     new(DayPhase.Morning, "Morning! Up with the hens, as ever. Well, before the hens."),
-                    new(DayPhase.Afternoon, "Afternoon. The herd is grazing and I am leaning on a fence. Best part of the job."),
+                    new(DayPhase.Afternoon, "Afternoon. The herd is chewing and I am leaning on a rail. Best part of the job."),
                     new(DayPhase.Evening, "Evening. Last feed done. My boots and I are about to be useless."),
                 ],
                 BirthSeason = Season.Spring,
@@ -2721,7 +2721,7 @@ internal sealed class Catalog : ICatalog
                     new(DayPhase.Afternoon, "market", "hunting for spare parts at the market"),
                     new(DayPhase.Afternoon, "well", "testing a pump at the well"),
                     new(DayPhase.Evening, "plaza", "showing off an invention"),
-                    new(DayPhase.Evening, "home", "tinkering and forgetting dinner"),
+                    new(DayPhase.Evening, "home", "tinkering and forgetting to eat"),
                 ],
                 Greetings =
                 [
@@ -2790,7 +2790,7 @@ internal sealed class Catalog : ICatalog
                 Greetings =
                 [
                     new(DayPhase.Morning, "Morning. Stone is coldest at first light. So am I, until the tea."),
-                    new(DayPhase.Afternoon, "Afternoon. The sun is on the rocks. A good time to be old."),
+                    new(DayPhase.Afternoon, "Afternoon. The rocks and I are both properly awake at last. A good time to be old."),
                     new(DayPhase.Evening, "Evening. A day's work, a rock well placed. That is plenty."),
                 ],
                 BirthSeason = Season.Winter,
@@ -2977,7 +2977,7 @@ internal sealed class Catalog : ICatalog
                     new(DayPhase.Afternoon, "plaza", "trading short sentences"),
                     new(DayPhase.Afternoon, "river_path", "walking the river path"),
                     new(DayPhase.Evening, "work", "trimming wicks"),
-                    new(DayPhase.Evening, "home", "listening to the dark"),
+                    new(DayPhase.Evening, "home", "listening to the wind"),
                 ],
                 Greetings =
                 [

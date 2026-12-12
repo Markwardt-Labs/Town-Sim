@@ -10,7 +10,7 @@ internal sealed partial class GameServices : ServiceManager
     private static bool testsStarted;
 #endif
 
-    /// <summary>Registers the art, the data folders and the AI library.</summary>
+    /// <summary>Registers the art, the fonts, the data folders and the AI library.</summary>
     /// <param name="services">The service collection to register into.</param>
     protected override void Configure(IServiceCollection services)
     {
@@ -19,6 +19,8 @@ internal sealed partial class GameServices : ServiceManager
         services.AddSingleton<IPrompter>(_ => new Prompter(Path.Combine(folder.Root, "ai", "sessions")));
         services.AddAsset<Texture2D>(TextureKeys.Atlas, "res://Assets/Atlas.png");
         services.AddAsset<Json>(DataKeys.AtlasMap, "res://Assets/Atlas.json");
+        services.AddAsset<FontFile>(FontKeys.PixelFont, "res://Assets/PixelFont.ttf");
+        services.AddAsset<FontFile>(FontKeys.SmallPixelFont, "res://Assets/SmallPixelFont.ttf");
     }
 
 #if DEBUG

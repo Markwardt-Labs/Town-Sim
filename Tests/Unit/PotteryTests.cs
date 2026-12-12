@@ -77,7 +77,7 @@ internal sealed class PotteryTests(Node testScene) : TestClass(testScene)
         game.Hold(player, "clay", 2);
         Interact();
 
-        game.Messages.ShouldContain("The potter's wheel takes 3 clay at a time.");
+        game.Messages.ShouldContain("Not enough clay for the potter's wheel: it takes 3 at a time.");
 
         game.Hold(player, "clay", 7);
         Interact();

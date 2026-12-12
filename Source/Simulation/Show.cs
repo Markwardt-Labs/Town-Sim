@@ -47,7 +47,7 @@ internal sealed class Show : IShow
 
         if (points == 0)
         {
-            context.Announce($"The Valley Show gave the pedestals {score} points. It takes {rosettes[^1].Points} to win a rosette.");
+            context.Announce($"The Valley Show gave the pedestals {score} {(score == 1 ? "point" : "points")}. It takes {rosettes[^1].Points} to win a rosette.");
             return;
         }
 

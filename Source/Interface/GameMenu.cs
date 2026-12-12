@@ -594,7 +594,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
     private void Pack(VBoxContainer page, GameState state, PlayerState self)
     {
-        Note(page, "Click an item, then another slot to move it. The top row is your hotbar.");
+        Note(page, "Click an item, then a slot to move it. The top row is your hotbar.");
         // What was picked may since have been eaten or thrown away, and an empty slot is nothing to hold on to.
         if (picked >= 0 && self.Inventory[picked] is null)
         {
@@ -985,7 +985,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         tab = services.Ui.Button(name, () => scroll.ScrollVertical = (int)sections.First(section => section.Tab == tab).First.Position.Y);
         tab.ThemeTypeVariation = "Tab";
         tab.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        tab.AddThemeFontSizeOverride("font_size", 6);
+        services.Ui.Letter(tab, 6);
         leaves.AddChild(tab);
         sections.Add((mark, tab));
     }

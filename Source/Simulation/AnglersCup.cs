@@ -118,6 +118,6 @@ internal sealed class AnglersCup(ISocial social) : IAnglersCup
         }
 
         string prize = gold > 0 ? $"{gold}g, {(place == 0 ? "a treasure hook and " : "")}{bait} bait" : $"{bait} bait";
-        context.Toast(player.Id, $"You placed {place + 1} in the Anglers' Cup: {prize}.");
+        context.Toast(player.Id, $"You took place {place + 1} in the Anglers' Cup: {prize}.");
     }
 }

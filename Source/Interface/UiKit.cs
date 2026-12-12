@@ -21,9 +21,14 @@ internal interface IUiKit
     /// <summary>Gets the color of gold coins in a purse.</summary>
     Color Gold { get; }
 
+    /// <summary>Sets a control's words in the pixel font of a size.</summary>
+    /// <param name="control">The control.</param>
+    /// <param name="size">How large the text is meant to be.</param>
+    void Letter(Control control, int size);
+
     /// <summary>Makes a line of text.</summary>
     /// <param name="text">The text.</param>
-    /// <param name="size">The font size.</param>
+    /// <param name="size">How large the text is meant to be.</param>
     /// <param name="color">The color, or the usual one.</param>
     /// <returns>The label.</returns>
     Label Text(string text, int size = 8, Color? color = null);
@@ -168,7 +173,7 @@ internal sealed class UiKit(IArt art) : IUiKit
     public Label Text(string text, int size = 8, Color? color = null)
     {
         Label label = new() { Text = text };
-        label.AddThemeFontSizeOverride("font_size", size);
+        Letter(label, size);
 
         if (color is { } tint)
         {
@@ -188,7 +193,7 @@ internal sealed class UiKit(IArt art) : IUiKit
         label.AddThemeStyleboxOverride("normal", board);
         label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         label.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
-        float width = label.GetThemeFont("font").GetStringSize(text, HorizontalAlignment.Left, -1, 7).X + 14;
+        float width = label.GetThemeFont("font").GetStringSize(text, HorizontalAlignment.Left, -1, art.LetteringSize).X + 14;
         label.CustomMinimumSize = new Vector2(MathF.Min(width, 260), 0);
         label.MouseFilter = Control.MouseFilterEnum.Ignore;
         return label;
@@ -289,7 +294,7 @@ internal sealed class UiKit(IArt art) : IUiKit
         tab.ThemeTypeVariation = "Tab";
         tab.Icon = icon;
         tab.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-        tab.AddThemeFontSizeOverride("font_size", 6);
+        Letter(tab, 6);
         return tab;
     }
 
@@ -356,12 +361,19 @@ internal sealed class UiKit(IArt art) : IUiKit
         }
     }
 
+    /// <inheritdoc />
+    public void Letter(Control control, int size)
+    {
+        control.AddThemeFontOverride("font", art.Lettering(size));
+        control.AddThemeFontSizeOverride("font_size", art.LetteringSize);
+    }
+
     private List<BaseButton> Buttons(Control root)
         => [.. root.FindChildren("*", nameof(BaseButton), true, false).OfType<BaseButton>().Where(button => !button.IsQueuedForDeletion() && button.IsVisibleInTree())];
 
     private Theme Build()
     {
-        Theme built = new() { DefaultFontSize = 8 };
+        Theme built = new() { DefaultFont = art.Lettering(8), DefaultFontSize = art.LetteringSize };
         built.SetConstant("line_spacing", "Label", 0);
         built.SetStylebox("panel", "PanelContainer", Frame("ui_panel", 6, 8));
         built.SetTypeVariation("Plank", "PanelContainer");
@@ -370,7 +382,7 @@ internal sealed class UiKit(IArt art) : IUiKit
         built.SetStylebox("panel", "Well", Frame("ui_well", 2, 3));
         built.SetStylebox("panel", "TooltipPanel", Frame("ui_tooltip", 2, 4));
         built.SetColor("font_color", "TooltipLabel", ink);
-        built.SetFontSize("font_size", "TooltipLabel", 8);
+        built.SetFontSize("font_size", "TooltipLabel", art.LetteringSize);
 
         built.SetTypeVariation("Toast", "PanelContainer");
         built.SetStylebox("panel", "Toast", Frame("ui_toast", 3, 3));

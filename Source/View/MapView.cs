@@ -155,7 +155,8 @@ internal sealed partial class MapView(GameState state, PlayerState self, ScreenS
     // One name for each way out, however wide it is, lettered last so that no face covers it.
     private void Ways(MapState map)
     {
-        Font font = ThemeDB.FallbackFont;
+        Font font = services.Art.Lettering(7);
+        int size = services.Art.LetteringSize;
 
         foreach (IGrouping<string, Warp> way in map.Warps.GroupBy(warp => warp.Map))
         {
@@ -163,10 +164,10 @@ internal sealed partial class MapView(GameState state, PlayerState self, ScreenS
             string name = map.Id == "reef" ? "Surface" : way.Key.IsMine ? "Mine" : way.Key.IsBarrow ? "Barrow" : way.Key == "settlement" ? state.World.Name : way.Key == "isle" ? "Gull Isle" : way.Key == "headland" ? "Gannet Head" : way.Key == "seacave" ? "Sea cave" : way.Key == "hollow" ? "Steaming Hollow" : char.ToUpperInvariant(way.Key[0]) + way.Key[1..];
             Vector2 spot = Point(map, from.X + 0.5f, from.Y + 0.5f);
             DrawCircle(spot, 2.5f, new Color(1, 0.9f, 0.4f));
-            float width = font.GetStringSize(name, HorizontalAlignment.Left, -1, 7).X;
-            Vector2 label = Place(spot, width, font.GetAscent(7), font.GetDescent(7));
-            DrawStringOutline(font, label, name, HorizontalAlignment.Left, -1, 7, 3, Colors.Black);
-            DrawString(font, label, name, HorizontalAlignment.Left, -1, 7);
+            float width = font.GetStringSize(name, HorizontalAlignment.Left, -1, size).X;
+            Vector2 label = Place(spot, width, font.GetAscent(size), font.GetDescent(size));
+            DrawStringOutline(font, label, name, HorizontalAlignment.Left, -1, size, 3, Colors.Black);
+            DrawString(font, label, name, HorizontalAlignment.Left, -1, size);
         }
     }
 

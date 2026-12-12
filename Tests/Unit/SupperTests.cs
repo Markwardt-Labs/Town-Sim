@@ -108,6 +108,7 @@ internal sealed class SupperTests(Node testScene) : TestClass(testScene)
         Supper.Takings.ShouldBe(90);
         Supper.Tips.ShouldBe(17);
         game.World.Money.ShouldBe(money + 107);
+        game.Messages.ShouldContain($"{player.Name} served {diner.Name}: 90g, plus 17g in tips.");
         game.World.Total("supper_served").ShouldBe(1);
         game.World.Total("supper_renown").ShouldBe(2);
 

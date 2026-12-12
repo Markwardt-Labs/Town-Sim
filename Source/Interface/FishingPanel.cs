@@ -79,7 +79,8 @@ internal sealed partial class FishingPanel(IUiKit ui) : Control
 
         Vector2 origin = new((Size.X / 2) + 36, (Size.Y / 2) - 80);
         float height = 130;
-        Font font = GetThemeDefaultFont();
+        Font font = ui.Theme.DefaultFont;
+        int size = ui.Theme.DefaultFontSize;
         float wave = Time.GetTicksMsec() / 1000f;
 
         DrawStyleBox(plank, new Rect2(origin + new Vector2(-8, -8), new Vector2(42, height + 16)));
@@ -132,14 +133,14 @@ internal sealed partial class FishingPanel(IUiKit ui) : Control
         DrawRect(new Rect2(origin + new Vector2(24, height - filled), new Vector2(4, filled)), ui.Gold);
         DrawRect(new Rect2(origin + new Vector2(24, height - filled), new Vector2(1, filled)), new Color(1, 0.96f, 0.7f));
 
-        Rect2 hint = new(origin + new Vector2(-37, height + 12), new Vector2(100, 15));
+        Rect2 hint = new(origin + new Vector2(-43, height + 12), new Vector2(112, 15));
         DrawStyleBox(plank, hint);
-        DrawString(font, hint.Position + new Vector2(0, 10.5f), "Hold Space or X to reel", HorizontalAlignment.Center, hint.Size.X, 7, ui.Light);
+        DrawString(font, hint.Position + new Vector2(0, 11), "Hold Space or X to reel", HorizontalAlignment.Center, hint.Size.X, size, ui.Light);
 
         if (grace > 0)
         {
-            DrawStringOutline(font, origin + new Vector2(-37, -14), "A bite!", HorizontalAlignment.Center, 100, 8, 3, new Color(0.3f, 0.12f, 0.02f));
-            DrawString(font, origin + new Vector2(-37, -14), "A bite!", HorizontalAlignment.Center, 100, 8, ui.Gold);
+            DrawStringOutline(font, origin + new Vector2(-37, -14), "A bite!", HorizontalAlignment.Center, 100, size, 3, new Color(0.3f, 0.12f, 0.02f));
+            DrawString(font, origin + new Vector2(-37, -14), "A bite!", HorizontalAlignment.Center, 100, size, ui.Gold);
         }
     }
 

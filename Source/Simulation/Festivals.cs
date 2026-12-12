@@ -400,7 +400,7 @@ internal sealed class Festivals(ISocial social, ICombat combat, IAnglersCup cup,
         }
 
         world.Count("festivals", scores.Count);
-        context.Announce($"{winner.Name} wins {name.AsOccasion} with {best} {things}: {(owns ? "500g" : context.Catalog.Items[hat].Name.ToLowerInvariant())}!");
+        context.Announce($"{winner.Name} wins {name.AsOccasion} with {best} {(best == 1 ? things[..^1] : things)}: {(owns ? "500g" : context.Catalog.Items[hat].Name.ToLowerInvariant())}!");
     }
 
     // A fuller pot makes warmer neighbors, and every cook is thanked for their dish.

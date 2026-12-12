@@ -63,6 +63,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         world = new WorldView(services.Art, services.Catalog, services.Characters) { Sounded = services.Sounds.Play };
         AddChild(world);
         AddChild(layer);
+        waiting.AddThemeFontOverride("font", services.Art.Lettering(8));
         vignette.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         layer.AddChild(vignette);
         curtain.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
@@ -78,7 +79,9 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             layer.AddChild(control);
         }
 
-        waiting.Position = new Vector2(180, 130);
+        waiting.HorizontalAlignment = HorizontalAlignment.Center;
+        waiting.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.TopWide);
+        waiting.OffsetTop = 130;
         layer.AddChild(waiting);
         hud.Visible = false;
         menu.Quit = () => Leave("");
@@ -706,6 +709,18 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         => item is "bouquet" or "lantern_pendant" || self.Relationships.GetValueOrDefault(villager) is not { } bond
             || (!bond.GiftedToday && (bond.GiftsThisWeek < 2 || services.Catalog.Villager(villager)!.BornOn(world)));
 
+    private string Picnic(PlayerState self, MapObject blanket)
+    {
+        int laid = blanket.Contents?.Count(dish => dish is not null) ?? 0;
+
+        if (self.Held is { } held && services.Catalog.Items[held].Kind == ItemKind.Food && laid < (blanket.Contents?.Count ?? int.MaxValue))
+        {
+            return $"Set out the {services.Catalog.Items[held].Name.ToLowerInvariant()}";
+        }
+
+        return laid > 0 ? "Sit down to eat" : "Sit down";
+    }
+
     private string Tank(PlayerState self, MapObject tank)
     {
         string name = services.Catalog.Items[tank.Item].Name.ToLowerInvariant();
@@ -779,6 +794,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             { Kind: ObjectKind.Placed, Item: "race_post" } => self.Dash is null ? "Run the course" : "Give up the run",
             { Kind: ObjectKind.Placed, Item: "signpost" } => "Write on the sign",
             { Kind: ObjectKind.Placed } woven when services.Catalog.Dyeable.Contains(woven.Item) && !woven.Item.IsSeat => services.Catalog.Dyes.Any(dye => dye.Item == self.Held) ? $"Dye the {services.Catalog.Items[woven.Item].Name.ToLowerInvariant()}" : $"Look at the {services.Catalog.Items[woven.Item].Name.ToLowerInvariant()}",
+            { Kind: ObjectKind.Placed, Item: "picnic_blanket" } blanket => Picnic(self, blanket),
             { Kind: ObjectKind.Placed } seat when seat.Item.IsSeat => seat.Item == "hammock" ? "Lie in the hammock" : "Sit down",
             { Kind: ObjectKind.Placed, Item: "aquarium" or "terrarium" } tank => Tank(self, tank),
             { Kind: ObjectKind.Placed, Item: "pedestal", Text: { } shown } => $"Take the {services.Catalog.Items[shown].Name.ToLowerInvariant()}",

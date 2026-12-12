@@ -22,7 +22,7 @@ internal sealed partial class SlotButton : Button
         gem.Position = new Vector2(1, Side - 9);
         count.Position = new Vector2(0, Side - 9);
         count.Size = new Vector2(Side - 1, 9);
-        count.LabelSettings = new LabelSettings { FontSize = 6, OutlineSize = 3, OutlineColor = Colors.Black };
+        count.LabelSettings = new LabelSettings { OutlineSize = 3, OutlineColor = Colors.Black };
         AddChild(icon);
         AddChild(gem);
         AddChild(count);
@@ -52,6 +52,8 @@ internal sealed partial class SlotButton : Button
         shown = now;
         icon.Texture = stack is null ? null : art.Get("item_" + stack.Item);
         gem.Texture = setting is null ? null : art.Get("item_" + setting.Gem);
+        count.LabelSettings.Font = art.Lettering(6);
+        count.LabelSettings.FontSize = art.LetteringSize;
         count.Text = stack is { Count: > 1 } ? stack.Count.ToString() : "";
         TooltipText = stack is null ? "" : catalog.Describe(stack.Item) + (setting is null ? "" : $"\nSet with {setting.Name}");
         ThemeTypeVariation = selected ? "SlotSelected" : "Slot";

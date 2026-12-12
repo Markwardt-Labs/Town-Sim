@@ -155,7 +155,7 @@ internal sealed class TailorTests(Node testScene) : TestClass(testScene)
         game.Hold(player, "fiber", 9);
         Interact();
         loom.Making.ShouldBeNull();
-        game.Messages.ShouldContain("The loom takes 10 fiber at a time.");
+        game.Messages.ShouldContain("Not enough fiber for the loom: it takes 10 at a time.");
         player.Inventory.CountOf("fiber").ShouldBe(9);
 
         game.Hold(player, "fiber", 12);

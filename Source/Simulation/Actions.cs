@@ -44,7 +44,7 @@ internal interface IActions
 /// <inheritdoc />
 internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing fishing, ISettlement settlement, ISocial social,
     ISkills skills, IRanch ranch, IMachines machines, IOrchard orchard, IFestivals festivals, IQuarry quarry, IBombs bombs,
-    IGiantCrops giants, IPets pets, ICritters critters, IArchery archery, IFamily family, IPages pages, IHoards hoards, IBottles bottles, IKeepsakes keepsakes, IDash dash, IVolcano volcano, IDisplays displays, IAlchemy alchemy, IHutch hutch, ILibrary library, IArena arena, IPastimes pastimes, IBirds birds, ISupper supper, IWeaving weaving, ILighthouse lighthouse, ILanternNight night, IBathhouse bathhouse, ISeating seating, IShoals shoals, IErrands errands) : IActions
+    IGiantCrops giants, IPets pets, ICritters critters, IArchery archery, IFamily family, IPages pages, IHoards hoards, IBottles bottles, IKeepsakes keepsakes, IDash dash, IVolcano volcano, IDisplays displays, IAlchemy alchemy, IHutch hutch, ILibrary library, IArena arena, IPastimes pastimes, IBirds birds, ISupper supper, IWeaving weaving, ILighthouse lighthouse, ILanternNight night, IBathhouse bathhouse, ISeating seating, IShoals shoals, IErrands errands, IEating eating, IPicnics picnics) : IActions
 {
     private readonly int tugsToUproot = 3;
 
@@ -385,7 +385,8 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 break;
             case ObjectKind.Placed when found.Item.IsSeat:
                 // Whoever is standing about on a blanket is reached first.
-                if (!Share(context, player, target) && !Greet(context, player, along) && !pets.Tend(context, player, target))
+                // A dish in hand is set out on a picnic blanket; anything else sits down.
+                if (!Share(context, player, target) && !Greet(context, player, along) && !pets.Tend(context, player, target) && !picnics.Lay(context, player, map, target, found))
                 {
                     seating.Sit(context, player, map, target);
                 }
@@ -485,53 +486,20 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
 
         ItemInfo info = context.Catalog.Items[stack.Item];
 
-        // A brew that only works its effect is worth drinking on a full stomach.
-        if (info.Buff == BuffKind.None && (info.Kind != ItemKind.Brew || info.Energy > 0) && player.Energy >= player.MaxEnergy && player.Health >= player.MaxHealth)
+        if (!eating.Wants(context, player, info))
         {
             context.Toast(player.Id, "You are already full.");
             return;
         }
 
-        int percent = player.Relish(info, context.State.World);
-        int tired = player.Energy;
-        player.Energy = Math.Min(player.MaxEnergy, player.Energy + (info.Energy * percent / 100));
-        player.Health = Math.Min(player.MaxHealth, player.Health + (info.Health * percent / 100));
         stack.Count--;
-
-        if (player.Energy > tired)
-        {
-            context.Effect("mend", player.Map, player.X, player.Y - 1.6f, player.Energy - tired);
-        }
-
-        if (info.Kind == ItemKind.Food)
-        {
-            library.Seek(context, player, "cookery");
-        }
 
         if (stack.Count == 0)
         {
             player.Inventory[slot] = null;
         }
 
-        context.Sound("eat", player.Map, player.X, player.Y);
-        player.Do(PlayerAct.Eating, 0.9f, stack.Item);
-        alchemy.Drink(context, player, stack.Item);
-
-        if (info.Buff != BuffKind.None)
-        {
-            // More of the boost already running never cuts it short, as one wished for lasts all day.
-            float lasts = player.Perks.Contains("gourmet") ? 1560 : context.State.Phase.BoostEnds;
-            player.BuffUntil = player.ActiveBuff(context.State.Minutes) == info.Buff ? MathF.Max(player.BuffUntil, lasts) : lasts;
-            player.Buff = info.Buff;
-            string effect = info.Buff switch
-            {
-                BuffKind.Speed => "You feel light on your feet.",
-                BuffKind.Might => "You feel strong.",
-                BuffKind.Angler => "The fish seem less wily.",
-                _ => "Your eyes catch every glint of ore.",
-            };
-            context.Toast(player.Id, effect);
-        }
+        eating.Swallow(context, player, info);
     }
 
     /// <inheritdoc />
@@ -554,6 +522,14 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         {
             map = context.State.World.Total("barrow_depth") >= 5 ? "barrow5" : "barrow1";
             cell = null;
+        }
+
+        // A line in the water, a seat or a soak is left behind along with the place.
+        if (player.Activity is PlayerActivity.Casting or PlayerActivity.Reeling or PlayerActivity.Sitting or PlayerActivity.Soaking)
+        {
+            player.Activity = PlayerActivity.Idle;
+            player.Hooked = null;
+            player.Seat = null;
         }
 
         MapState target = Map(context, map);
@@ -1573,7 +1549,8 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             return;
         }
 
-        if (found.Contents is not null && found.Contents.Any(slot => slot is not null))
+        // What is left of a picnic comes up with the blanket, rather than having to be eaten first.
+        if (found.Item != "picnic_blanket" && found.Contents is not null && found.Contents.Any(slot => slot is not null))
         {
             context.Toast(player.Id, found.Item switch { "harvest_golem" => "Take what the golem has gathered first.", "farm_stand" => "Take your goods off the stand first.", "aquarium" => "Take the fish out first.", "terrarium" => "Let the insects out first.", _ => "Empty the chest first." });
             return;
@@ -1587,6 +1564,11 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
 
         map.Objects.Remove(map.Index(target));
         context.Touch(map, target);
+
+        foreach (ItemStack dish in found.Item == "picnic_blanket" ? found.Contents?.OfType<ItemStack>() ?? [] : [])
+        {
+            context.Drop(dish.Item, dish.Count, map.Id, target.X + 0.5f, target.Y + 0.7f);
+        }
 
         // The fish in a pond comes back out with it.
         if (found is { Item: "fish_pond", Making: { } roe })

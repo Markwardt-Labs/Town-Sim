@@ -291,7 +291,7 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
     public void Announce(string text)
     {
         banner.Text = text;
-        float width = banner.GetThemeFont("font").GetStringSize(text, HorizontalAlignment.Left, -1, 8).X + 28;
+        float width = banner.GetThemeFont("font").GetStringSize(text, HorizontalAlignment.Left, -1, services.Art.LetteringSize).X + 28;
         bannerWidth = Math.Clamp(width, 90, 320);
         PlaceBanner();
         bannerSeconds = 6;
@@ -420,7 +420,7 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
     {
         goals.Text = text;
         Font font = goals.GetThemeFont("font");
-        float widest = text.Split('\n').Max(line => font.GetStringSize(line, HorizontalAlignment.Left, -1, 6).X);
+        float widest = text.Split('\n').Max(line => font.GetStringSize(line, HorizontalAlignment.Left, -1, services.Art.LetteringSize).X);
         goals.CustomMinimumSize = new Vector2(Math.Clamp(MathF.Ceiling(widest), 60, goalWidth), 0);
     }
 

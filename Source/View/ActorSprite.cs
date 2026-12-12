@@ -18,7 +18,8 @@ internal sealed partial class ActorSprite : Node2D
     private readonly Sprite2D prize;
     private readonly Rect2 mount;
     private readonly Label label = new();
-    private readonly Label bubble = new();
+    private readonly Label bubble = new() { Visible = false };
+    private readonly Sprite2D tail;
     private string? hatWorn;
     private Rect2 hatArea;
 
@@ -37,6 +38,8 @@ internal sealed partial class ActorSprite : Node2D
     private string? stripDye;
     private string? stripped;
     private Texture2D? strip;
+    private readonly float widest = 120;
+    private float width = 10;
     private CharacterStrip? data;
     private float elapsed;
     private float duration;
@@ -75,14 +78,19 @@ internal sealed partial class ActorSprite : Node2D
         AddChild(hat);
         Style(label, 6, Colors.White);
         label.Position = new Vector2(-40, -48);
-        Style(bubble, 6, new Color(1, 0.97f, 0.8f));
-        bubble.Position = new Vector2(-48, -66);
-        bubble.Size = new Vector2(96, 18);
+        Style(bubble, 6, new Color(0.24f, 0.13f, 0.1f));
+        bubble.LabelSettings.OutlineSize = 0;
+        StyleBoxTexture balloon = new() { Texture = art.Sheet, RegionRect = art.Region("ui_bubble") };
+        balloon.SetTextureMarginAll(3);
+        (balloon.ContentMarginLeft, balloon.ContentMarginRight, balloon.ContentMarginTop, balloon.ContentMarginBottom) = (4, 4, 2, 2);
+        bubble.AddThemeStyleboxOverride("normal", balloon);
         bubble.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         bubble.VerticalAlignment = VerticalAlignment.Bottom;
         bubble.GrowVertical = Control.GrowDirection.Begin;
         AddChild(label);
         AddChild(bubble);
+        tail = new Sprite2D { Texture = art.Get("ui_bubble_tail"), Centered = false, ZIndex = 20, Visible = false };
+        AddChild(tail);
         gesture = new Sprite2D { ZIndex = 21, Visible = false };
         AddChild(gesture);
         ripple = new Sprite2D { Texture = art.Get("soak_ripple"), Position = new Vector2(0, -3), ZIndex = 1, Visible = false };
@@ -129,6 +137,9 @@ internal sealed partial class ActorSprite : Node2D
         if (said != saying)
         {
             bubble.Text = said = saying;
+            bubble.Visible = tail.Visible = saying.Length > 0;
+            // As wide as the words, up to a width past which they wrap.
+            width = Math.Min(widest, MathF.Ceiling(bubble.LabelSettings.Font.GetStringSize(saying, HorizontalAlignment.Left, -1, bubble.LabelSettings.FontSize).X) + 10);
         }
     }
 
@@ -448,8 +459,11 @@ internal sealed partial class ActorSprite : Node2D
         float y = top.HeadY - 31 - rise - (hat.Visible ? 21 : 15);
         label.Position = new Vector2(-40, y);
         // A control grows to fit its words but never shrinks again by itself, and it hangs from its foot, above the head.
-        bubble.Size = new Vector2(96, 18);
-        bubble.Position = new Vector2(-48, y - 3 - bubble.Size.Y);
+        bubble.Size = new Vector2(width, 10);
+        // It comes down to the head when no name is in the way.
+        float foot = named.Length > 0 ? y - 4 : y + 4;
+        bubble.Position = new Vector2(-MathF.Floor(width / 2), foot - bubble.Size.Y);
+        tail.Position = new Vector2(-2, foot - 2);
         gesture.Position = new Vector2(0, y - 9);
         ripple.Position = new Vector2(0, -3);
     }
@@ -459,6 +473,6 @@ internal sealed partial class ActorSprite : Node2D
         text.Size = new Vector2(80, 10);
         text.HorizontalAlignment = HorizontalAlignment.Center;
         text.ZIndex = 20;
-        text.LabelSettings = new LabelSettings { FontSize = size, FontColor = color, OutlineSize = 3, OutlineColor = new Color(0.1f, 0.07f, 0.1f) };
+        text.LabelSettings = new LabelSettings { Font = art.Lettering(size), FontSize = art.LetteringSize, FontColor = color, OutlineSize = 3, OutlineColor = new Color(0.1f, 0.07f, 0.1f) };
     }
 }
