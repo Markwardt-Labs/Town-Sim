@@ -13,6 +13,7 @@ internal sealed partial class SlotButton : Button
     {
         CustomMinimumSize = new Vector2(20, 20);
         FocusMode = FocusModeEnum.None;
+        ThemeTypeVariation = "Slot";
         count.LabelSettings = new LabelSettings { FontSize = 6, OutlineSize = 3, OutlineColor = Colors.Black };
         AddChild(icon);
         AddChild(gem);
@@ -39,6 +40,7 @@ internal sealed partial class SlotButton : Button
         gem.Texture = setting is null ? null : art.Get("item_" + setting.Gem);
         count.Text = stack is { Count: > 1 } ? stack.Count.ToString() : "";
         TooltipText = stack is null ? "" : catalog.Items[stack.Item].Name + (setting is null ? "" : $" ({setting.Name})");
-        SelfModulate = selected ? new Color(1.7f, 1.5f, 0.8f) : Colors.White;
+        ThemeTypeVariation = selected ? "SlotSelected" : "Slot";
+        ZIndex = selected ? 1 : 0;
     }
 }

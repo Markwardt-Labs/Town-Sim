@@ -5,6 +5,7 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
 {
     private TextureRect face = null!;
     private Label title = null!;
+    private Label tab = null!;
     private Label words = null!;
     private VBoxContainer choices = null!;
     private ScrollContainer scroll = null!;
@@ -27,15 +28,27 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
         MouseFilter = MouseFilterEnum.Ignore;
         Visible = false;
 
+        VBoxContainer holder = ui.Column(-2);
+        AddChild(holder);
+        holder.AnchorLeft = holder.AnchorRight = 0.5f;
+        holder.AnchorTop = holder.AnchorBottom = 1;
+        holder.OffsetLeft = -200;
+        holder.OffsetRight = 200;
+        holder.OffsetTop = -160;
+        holder.OffsetBottom = -38;
+        holder.GrowVertical = GrowDirection.Begin;
+
+        HBoxContainer tabs = ui.Row(0);
+        holder.AddChild(tabs);
+        PanelContainer nameplate = ui.Plank();
+        nameplate.MouseFilter = MouseFilterEnum.Ignore;
+        tabs.AddChild(nameplate);
+        tab = ui.Text("", 9, ui.Light);
+        nameplate.AddChild(tab);
+
         PanelContainer panel = ui.Panel();
-        AddChild(panel);
-        panel.AnchorLeft = panel.AnchorRight = 0.5f;
-        panel.AnchorTop = panel.AnchorBottom = 1;
-        panel.OffsetLeft = -200;
-        panel.OffsetRight = 200;
-        panel.OffsetTop = -142;
-        panel.OffsetBottom = -38;
-        panel.GrowVertical = GrowDirection.Begin;
+        panel.SizeFlagsVertical = SizeFlags.ExpandFill;
+        holder.AddChild(panel);
 
         HBoxContainer row = ui.Row(6);
         panel.AddChild(row);
@@ -46,7 +59,7 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
         VBoxContainer column = ui.Column(3);
         column.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         row.AddChild(column);
-        title = ui.Text("", 8, new Color(1, 0.82f, 0.45f));
+        title = ui.Text("", 8, ui.Heading);
         column.AddChild(title);
         // What is said and the answers scroll, so that a long talk never pushes the panel off the screen.
         scroll = new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, FollowFocus = true };
@@ -74,7 +87,7 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
     public override void _Process(double delta)
     {
         // As tall as what is in it, up to what the screen has room for; wrapped text settles a frame late.
-        scroll.CustomMinimumSize = new Vector2(310, MathF.Min(talked.GetCombinedMinimumSize().Y, 180));
+        scroll.CustomMinimumSize = new Vector2(310, MathF.Min(talked.GetCombinedMinimumSize().Y, 140));
 
         if (thinking && Visible)
         {
@@ -122,7 +135,8 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
         VillagerInfo info = services.Catalog.Villager(talk.Villager)!;
         Relationship? bond = self.Relationships.GetValueOrDefault(talk.Villager);
         face.Texture = services.Art.Get("portrait_" + talk.Villager);
-        title.Text = $"{info.Name}, {info.Role}   {bond?.Hearts ?? 0}/10 hearts{(bond?.Status is RelationshipStatus.Dating ? " (courting)" : bond?.Status is RelationshipStatus.Married ? " (married)" : "")}";
+        tab.Text = info.Name;
+        title.Text = $"{info.Role}   {bond?.Hearts ?? 0}/10 hearts{(bond?.Status is RelationshipStatus.Dating ? " (courting)" : bond?.Status is RelationshipStatus.Married ? " (married)" : "")}";
         words.Text = thinking ? "..." : talk.Line;
         offered.Clear();
 

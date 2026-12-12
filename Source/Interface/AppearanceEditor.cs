@@ -36,7 +36,7 @@ internal sealed partial class AppearanceEditor(ScreenServices services, Appearan
 
         VBoxContainer body = ui.Column(1);
         columns.AddChild(body);
-        body.AddChild(ui.Text("Body", 8, new Color(1, 0.82f, 0.45f)));
+        body.AddChild(ui.Text("Body", 8, ui.Heading));
         Toggles(body, "Gender", genders, look => (int)look.Gender, (look, value) => look with { Gender = (Gender)value });
         Toggles(body, "Build", builds, look => (int)look.Build, (look, value) => look with { Build = (Build)value });
         Swatches(body, "Skin", Wardrobe.SkinTones, 10, look => look.Skin, (look, value) => look with { Skin = value });
@@ -47,7 +47,7 @@ internal sealed partial class AppearanceEditor(ScreenServices services, Appearan
 
         VBoxContainer clothes = ui.Column(1);
         columns.AddChild(clothes);
-        clothes.AddChild(ui.Text("Clothes", 8, new Color(1, 0.82f, 0.45f)));
+        clothes.AddChild(ui.Text("Clothes", 8, ui.Heading));
         Choice(clothes, "Top", Wardrobe.Tops, look => look.Top, (look, value) => look with { Top = value });
         Swatches(clothes, "Top colour", Wardrobe.ClothColors, 12, look => look.TopColor, (look, value) => look with { TopColor = value });
         Choice(clothes, "Bottom", Wardrobe.Bottoms, look => look.Bottom, (look, value) => look with { Bottom = value });

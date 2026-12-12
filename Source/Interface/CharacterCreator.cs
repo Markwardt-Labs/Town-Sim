@@ -36,7 +36,7 @@ internal sealed partial class CharacterCreator(ScreenServices services, string n
         VBoxContainer column = ui.Column(4);
         panel.AddChild(column);
 
-        Label title = ui.Text("Make your character", 10, new Color(1, 0.82f, 0.45f));
+        Label title = ui.Text("Make your character", 10, ui.Heading);
         title.HorizontalAlignment = HorizontalAlignment.Center;
         title.TooltipText = $"This is how {name} looks to everyone in the game.";
         column.AddChild(title);

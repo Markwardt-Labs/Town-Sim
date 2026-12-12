@@ -39,7 +39,7 @@ internal sealed partial class MainMenu(ScreenServices services, IReadOnlyList<st
         column.CustomMinimumSize = new Vector2(360, 0);
         panel.AddChild(column);
 
-        Label title = ui.Text("Fernhollow", 22, new Color(1, 0.82f, 0.45f));
+        Label title = ui.Text("Fernhollow", 22, ui.Heading);
         title.HorizontalAlignment = HorizontalAlignment.Center;
         column.AddChild(title);
         Label subtitle = ui.Text("A tent, a patch of ground, and whoever turns up.", 7);
@@ -64,7 +64,7 @@ internal sealed partial class MainMenu(ScreenServices services, IReadOnlyList<st
         VBoxContainer hosting = ui.Column();
         hosting.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         columns.AddChild(hosting);
-        hosting.AddChild(ui.Text("Play (and host)", 8, new Color(1, 0.82f, 0.45f)));
+        hosting.AddChild(ui.Text("Play (and host)", 8, ui.Heading));
         hosting.AddChild(ui.Button("New settlement", () => Hosting?.Invoke(null, Chosen())));
 
         VBoxContainer list = ui.Column();
@@ -90,7 +90,7 @@ internal sealed partial class MainMenu(ScreenServices services, IReadOnlyList<st
         VBoxContainer joining = ui.Column();
         joining.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         columns.AddChild(joining);
-        joining.AddChild(ui.Text("Join a friend", 8, new Color(1, 0.82f, 0.45f)));
+        joining.AddChild(ui.Text("Join a friend", 8, ui.Heading));
         address = Field(settings.Address, 64);
         joining.AddChild(address);
         joining.AddChild(ui.Button("Join", () => Joining?.Invoke(Chosen())));
@@ -127,7 +127,7 @@ internal sealed partial class MainMenu(ScreenServices services, IReadOnlyList<st
 
         if (problem.Length > 0)
         {
-            Label error = ui.Text(problem, 7, new Color(1, 0.55f, 0.45f));
+            Label error = ui.Text(problem, 7, ui.Bad);
             // A long error is cut short rather than push the rest off the screen.
             error.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             error.MaxLinesVisible = 2;

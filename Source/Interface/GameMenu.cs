@@ -52,7 +52,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         panel.AddChild(column);
         HBoxContainer top = ui.Row();
         column.AddChild(top);
-        heading = ui.Text("", 9, new Color(1, 0.82f, 0.45f));
+        heading = ui.Text("", 9, services.Ui.Heading);
         heading.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         top.AddChild(heading);
         top.AddChild(ui.Button("X", Close));
@@ -357,7 +357,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
     private void Animals(VBoxContainer page, GameState state)
     {
-        Note(page, "Farm animals", 8, new Color(1, 0.82f, 0.45f));
+        Note(page, "Farm animals", 8, services.Ui.Heading);
 
         foreach (AnimalInfo animal in services.Catalog.Animals.Values)
         {
@@ -373,7 +373,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
     private void Kennel(VBoxContainer page, GameState state)
     {
-        Note(page, "Pets", 8, new Color(1, 0.82f, 0.45f));
+        Note(page, "Pets", 8, services.Ui.Heading);
 
         foreach ((string kind, int price) in services.Pets.Prices)
         {
@@ -390,7 +390,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
     private void Collection(VBoxContainer page, GameState state, PlayerState self)
     {
-        Note(page, $"The collection: {state.World.Collection.Count}/{services.Catalog.Collectibles.Count} (a reward every third piece)", 8, new Color(1, 0.82f, 0.45f));
+        Note(page, $"The collection: {state.World.Collection.Count}/{services.Catalog.Collectibles.Count} (a reward every third piece)", 8, services.Ui.Heading);
         HashSet<string> offered = [];
 
         for (int slot = 0; slot < self.Inventory.Count; slot++)
@@ -619,7 +619,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     private void Journal(VBoxContainer page, GameState state, PlayerState self)
     {
         SimContext reading = new(state, services.Catalog, Random.Shared);
-        Note(page, "Goals", 8, new Color(1, 0.82f, 0.45f));
+        Note(page, "Goals", 8, services.Ui.Heading);
 
         IReadOnlyList<string> goals = services.Settlement.Goals(reading);
 
@@ -660,7 +660,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
         if (state.Animals.Count > 0)
         {
-            Note(page, "Animals", 8, new Color(1, 0.82f, 0.45f));
+            Note(page, "Animals", 8, services.Ui.Heading);
 
             foreach (AnimalState animal in state.Animals)
             {
@@ -672,7 +672,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
         if (state.Pets.Count > 0)
         {
-            Note(page, "Pets", 8, new Color(1, 0.82f, 0.45f));
+            Note(page, "Pets", 8, services.Ui.Heading);
 
             foreach (PetState pet in state.Pets)
             {
@@ -680,15 +680,15 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             }
         }
 
-        Note(page, $"Achievements {state.World.Achievements.Count}/{services.Catalog.Achievements.Count}", 8, new Color(1, 0.82f, 0.45f));
+        Note(page, $"Achievements {state.World.Achievements.Count}/{services.Catalog.Achievements.Count}", 8, services.Ui.Heading);
 
         foreach (AchievementInfo goal in services.Catalog.Achievements)
         {
             bool done = state.World.Achievements.Contains(goal.Id);
-            Note(page, $"{(done ? "*" : "-")} {goal.Name}: {goal.Description} ({(done ? "done" : $"{Math.Min(state.World.Total(goal.Total), goal.Goal)}/{goal.Goal}, {goal.Reward}g")})", 7, done ? new Color(0.65f, 0.95f, 0.55f) : null);
+            Note(page, $"{(done ? "*" : "-")} {goal.Name}: {goal.Description} ({(done ? "done" : $"{Math.Min(state.World.Total(goal.Total), goal.Goal)}/{goal.Goal}, {goal.Reward}g")})", 7, done ? services.Ui.Good : null);
         }
 
-        Note(page, "Neighbors", 8, new Color(1, 0.82f, 0.45f));
+        Note(page, "Neighbors", 8, services.Ui.Heading);
 
         foreach (VillagerInfo info in services.Catalog.Villagers)
         {
@@ -707,7 +707,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
         Note(page, "Friends hand over presents at 3, 6 and 9 hearts, the next time you talk.");
         Note(page, "Courtship: a bouquet at 8 hearts, then a lantern pendant at 10 hearts once you have a cabin.");
-        Note(page, "Chronicle", 8, new Color(1, 0.82f, 0.45f));
+        Note(page, "Chronicle", 8, services.Ui.Heading);
 
         foreach (string entry in Enumerable.Reverse(state.World.Journal).Take(12))
         {
@@ -758,7 +758,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
         if (state.World.Brews.Count > 0)
         {
-            Note(page, "Brews you know", 8, new Color(1, 0.82f, 0.45f));
+            Note(page, "Brews you know", 8, services.Ui.Heading);
         }
 
         foreach (BrewInfo brew in services.Catalog.Brews.Where(brew => state.World.Brews.Contains(brew.Id)))
@@ -773,7 +773,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             row.AddChild(fill);
         }
 
-        Note(page, "From your pack", 8, new Color(1, 0.82f, 0.45f));
+        Note(page, "From your pack", 8, services.Ui.Heading);
 
         foreach (string item in self.Inventory.OfType<ItemStack>().Select(stack => stack.Item).Distinct().Where(item => !pot.Contains(item) && services.Alchemy.Refusal(services.Catalog, item) is null))
         {
@@ -790,7 +790,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     // What has been found, and where the rest are said to lie.
     private void LostBooks(VBoxContainer page, GameState state)
     {
-        Note(page, $"Library {services.Catalog.Books.Count(book => state.World.Books.Contains(book.Id))}/{services.Catalog.Books.Count}", 8, new Color(1, 0.82f, 0.45f));
+        Note(page, $"Library {services.Catalog.Books.Count(book => state.World.Books.Contains(book.Id))}/{services.Catalog.Books.Count}", 8, services.Ui.Heading);
 
         foreach (BookInfo book in services.Catalog.Books)
         {
@@ -806,7 +806,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             return;
         }
 
-        Note(page, $"Brew book {services.Catalog.Brews.Count(brew => state.World.Brews.Contains(brew.Id))}/{services.Catalog.Brews.Count}", 8, new Color(1, 0.82f, 0.45f));
+        Note(page, $"Brew book {services.Catalog.Brews.Count(brew => state.World.Brews.Contains(brew.Id))}/{services.Catalog.Brews.Count}", 8, services.Ui.Heading);
         Note(page, "A brew lasts the rest of this part of the day and the next, or until bed, and only one holds at a time.");
 
         foreach (BrewInfo brew in services.Catalog.Brews)
@@ -833,7 +833,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             return;
         }
 
-        Note(page, $"Dye book {state.World.Dyes.Count}/{services.Catalog.Dyes.Count}", 8, new Color(1, 0.82f, 0.45f));
+        Note(page, $"Dye book {state.World.Dyes.Count}/{services.Catalog.Dyes.Count}", 8, services.Ui.Heading);
         Note(page, "A dye vat presses a flower, crop or wild plant into dye. Hold a dye and interact with a woven rug, flag garland, pennant or dress form to colour it, and every colour made is open to every outfit on the pack page.");
 
         foreach (DyeInfo dye in services.Catalog.Dyes)
@@ -879,7 +879,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
     private void Petals(VBoxContainer page, PlayerState self)
     {
-        Note(page, $"Sunpetals {self.Petals.Count}/{services.Catalog.Petals.Count}", 8, new Color(1, 0.82f, 0.45f));
+        Note(page, $"Sunpetals {self.Petals.Count}/{services.Catalog.Petals.Count}", 8, services.Ui.Heading);
         Note(page, "Each is 12 more energy and 5 more health, for good.");
 
         foreach (PetalInfo petal in services.Catalog.Petals)
@@ -890,7 +890,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
     private void Skills(VBoxContainer page, PlayerState self)
     {
-        Note(page, "Skills", 8, new Color(1, 0.82f, 0.45f));
+        Note(page, "Skills", 8, services.Ui.Heading);
         Note(page, string.Join("   ", Enum.GetValues<SkillKind>().Select(skill => $"{skill} {self.Level(skill)}")));
         Note(page, "At level 5, and again at 10, a skill offers one of two perks, for good.");
 
@@ -900,7 +900,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             {
                 if (pair.FirstOrDefault(perk => self.Perks.Contains(perk.Id)) is { } taken)
                 {
-                    Note(page, $"* {taken.Name}: {taken.Description}", 7, new Color(0.65f, 0.95f, 0.55f));
+                    Note(page, $"* {taken.Name}: {taken.Description}", 7, services.Ui.Good);
                     continue;
                 }
 
@@ -918,7 +918,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
     private void Errands(VBoxContainer page, PlayerState self)
     {
-        Note(page, $"Errands {self.Errands.Count}/{services.Catalog.Errands.Count}", 8, new Color(1, 0.82f, 0.45f));
+        Note(page, $"Errands {self.Errands.Count}/{services.Catalog.Errands.Count}", 8, services.Ui.Heading);
         List<ErrandInfo> open = [.. services.Catalog.Villagers.Select(info => services.Errands.Open(services.Catalog, self, info.Id)).OfType<ErrandInfo>()];
 
         if (open.Count == 0 && self.Errands.Count < services.Catalog.Errands.Count)
@@ -940,7 +940,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             return;
         }
 
-        Note(page, errand.Title, 8, new Color(1, 0.82f, 0.45f));
+        Note(page, errand.Title, 8, services.Ui.Heading);
         Note(page, $"\"{errand.Ask}\"");
 
         foreach ((string item, int needed) in errand.Needs)
@@ -964,7 +964,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         string thing = services.Catalog.Keepsakes.First(keepsake => keepsake.Villager == owner).Name;
         string where = state.World.LostFound ? "found, and waiting to be given back"
             : "lost " + (state.World.LostMap switch { "settlement" => "around the farm", "isle" => "on Gull Isle", "coast" => "on the coast", "river" => "by the river", "frostpeak" => "on Frostpeak", "reef" => "on the sunken reef", "volcano" => "on the volcano", "headland" => "on Gannet Head", "seacave" => "in the sea cave", "hollow" => "in the steaming hollow", _ => "in the " + state.World.LostMap });
-        Note(page, "Lost property", 8, new Color(1, 0.82f, 0.45f));
+        Note(page, "Lost property", 8, services.Ui.Heading);
         Entry(page, "item_keepsake_" + owner, $"{services.Catalog.Villager(owner)!.Name}'s {thing}, {where}");
     }
 
@@ -977,7 +977,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             return;
         }
 
-        Note(page, "Family", 8, new Color(1, 0.82f, 0.45f));
+        Note(page, "Family", 8, services.Ui.Heading);
 
         foreach (ChildState child in children)
         {
@@ -990,7 +990,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
     private void Founders(VBoxContainer page, GameState state)
     {
-        Note(page, $"Founders' journal {state.World.Pages}/{services.Catalog.Pages.Count}", 8, new Color(1, 0.82f, 0.45f));
+        Note(page, $"Founders' journal {state.World.Pages}/{services.Catalog.Pages.Count}", 8, services.Ui.Heading);
 
         if (state.World.Pages == 0)
         {
@@ -1015,7 +1015,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         int renown = state.World.Total("supper_renown");
         SupperRankInfo rank = services.Catalog.SupperRanks.Last(known => renown >= known.Renown);
         SupperRankInfo? next = services.Catalog.SupperRanks.FirstOrDefault(known => renown < known.Renown);
-        Note(page, $"Tavern supper: {rank.Name}", 8, new Color(1, 0.82f, 0.45f));
+        Note(page, $"Tavern supper: {rank.Name}", 8, services.Ui.Heading);
         Note(page, $"Renown {renown}{(next is null ? ", the best there is" : $", {next.Name} at {next.Renown}")}. Tips up to {rank.TipJar}g a night, more with more hands. One service each evening, at your own pace.");
 
         if (supper.MenuDay == state.World.Day && supper.Menu.Count > 0)
@@ -1047,24 +1047,24 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         if (state.World.Total("arena_best") is > 0 and int best)
         {
             int paid = state.Arena.PaidDay == state.World.Day ? state.Arena.Paid : 0;
-            Note(page, $"Warden's Arena: best wave {best}", 8, new Color(1, 0.82f, 0.45f));
+            Note(page, $"Warden's Arena: best wave {best}", 8, services.Ui.Heading);
             Note(page, $"Held by {state.Arena.Champions}. Sable has paid {paid}g of her purse today.");
         }
 
-        Note(page, $"Wardens' tallies {state.World.Hunted.Count}/{services.Catalog.Hunts.Count}", 8, new Color(1, 0.82f, 0.45f));
+        Note(page, $"Wardens' tallies {state.World.Hunted.Count}/{services.Catalog.Hunts.Count}", 8, services.Ui.Heading);
         Note(page, "Everyone's kills count, and a present comes by mail when a tally is full.");
 
         foreach (HuntInfo hunt in services.Catalog.Hunts)
         {
             bool done = state.World.Hunted.Contains(hunt.Enemy);
             string progress = done ? "done" : $"{Math.Min(state.World.Total("slain_" + hunt.Enemy), hunt.Goal)}/{hunt.Goal}";
-            Note(page, $"{(done ? "*" : "-")} {services.Catalog.Enemies[hunt.Enemy].Name}: {progress}, {services.Catalog.Items[hunt.Gift].Name.ToLowerInvariant()}", 7, done ? new Color(0.65f, 0.95f, 0.55f) : null);
+            Note(page, $"{(done ? "*" : "-")} {services.Catalog.Enemies[hunt.Enemy].Name}: {progress}, {services.Catalog.Items[hunt.Gift].Name.ToLowerInvariant()}", 7, done ? services.Ui.Good : null);
         }
     }
 
     private void FieldGuide(VBoxContainer page, GameState state)
     {
-        Note(page, $"Insects {state.World.Insects.Count}/{services.Catalog.Critters.Count}", 8, new Color(1, 0.82f, 0.45f));
+        Note(page, $"Insects {state.World.Insects.Count}/{services.Catalog.Critters.Count}", 8, services.Ui.Heading);
         Note(page, "They take off when crowded, so swing a net from a step away. Marigold sells one.");
 
         foreach (CritterInfo critter in services.Catalog.Critters)
@@ -1078,7 +1078,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
     private void Birdwatching(VBoxContainer page, GameState state)
     {
-        Note(page, $"Birds {state.World.Birds.Count}/{services.Catalog.Birds.Count}", 8, new Color(1, 0.82f, 0.45f));
+        Note(page, $"Birds {state.World.Birds.Count}/{services.Catalog.Birds.Count}", 8, services.Ui.Heading);
         Note(page, "Fill a bird feeder (workbench: 10 wood, 5 fiber) with what birds eat, such as birdseed from Marigold, and watch whoever comes. A bird bath near by draws shy ones.");
 
         foreach (BirdInfo bird in services.Catalog.Birds)
@@ -1103,7 +1103,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             return;
         }
 
-        Note(page, $"Slime record {state.World.SlimeColours.Count}/{services.Catalog.Slimes.Count}", 8, new Color(1, 0.82f, 0.45f));
+        Note(page, $"Slime record {state.World.SlimeColours.Count}/{services.Catalog.Slimes.Count}", 8, services.Ui.Heading);
         Note(page, built
             ? $"{state.Slimes.Count}/{services.Hutch.Room} in the hutch, {state.World.Total("slime_feed")} fiber in the trough. Each eats one a night."
             : "Slimes need a hutch to live in. The carpenter can build one.");
@@ -1124,7 +1124,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     private void Flowers(VBoxContainer page, GameState state)
     {
         List<CropInfo> hybrids = [.. services.Catalog.Crops.Values.Where(crop => crop.IsHybrid)];
-        Note(page, $"Cross-bred flowers {state.World.Hybrids.Count}/{hybrids.Count}", 8, new Color(1, 0.82f, 0.45f));
+        Note(page, $"Cross-bred flowers {state.World.Hybrids.Count}/{hybrids.Count}", 8, services.Ui.Heading);
         Note(page, "Two kinds of flower in bloom side by side may, overnight, bring a rarer one up on bare tilled soil beside them.");
 
         foreach (CropInfo flower in hybrids)
@@ -1138,7 +1138,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     private void Angling(VBoxContainer page, GameState state)
     {
         List<FishInfo> kinds = [.. services.Catalog.Fish.Where(fish => fish.Id != "old_boot")];
-        Note(page, $"Fish {state.World.Fish.Count}/{kinds.Count}", 8, new Color(1, 0.82f, 0.45f));
+        Note(page, $"Fish {state.World.Fish.Count}/{kinds.Count}", 8, services.Ui.Heading);
         Note(page, "Everyone's catches count. The great fish bite seldom and fight hard.");
 
         foreach (FishInfo fish in kinds)
@@ -1157,7 +1157,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             return;
         }
 
-        Note(page, "The Beacon", 8, new Color(1, 0.82f, 0.45f));
+        Note(page, "The Beacon", 8, services.Ui.Heading);
         Note(page, state.World.BeaconLit ? "The lamp in the lighthouse burns tonight." : "The lamp in the lighthouse is dark. Feed it fuel in the evening.");
         Note(page, state.World.Guided ? "Guided by last night's light: the fish bite sooner today." : "A lit beacon makes tomorrow's fishing easier, and a ship may leave a gift.");
         Note(page, $"Nights lit {state.World.Total("beacons")}, ships met {state.World.Total("ships")}");
@@ -1173,7 +1173,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         foreach (OfferingInfo offering in services.Catalog.Offerings)
         {
             bool done = state.World.Boons.Contains(offering.Id);
-            Note(page, offering.Name, 8, done ? new Color(0.65f, 0.95f, 0.55f) : new Color(1, 0.82f, 0.45f));
+            Note(page, offering.Name, 8, done ? services.Ui.Good : services.Ui.Heading);
             Note(page, offering.Boon);
 
             if (done)
@@ -1326,7 +1326,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
                 Note(page, refusal);
             }
 
-            Note(page, "Counter", 8, new Color(1, 0.82f, 0.45f));
+            Note(page, "Counter", 8, services.Ui.Heading);
         }
 
         IEnumerable<ShopItem> offers = villager switch
@@ -1367,7 +1367,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
                 {
                     if (!headed)
                     {
-                        Note(page, "Tool upgrades (5 bars each)", 8, new Color(1, 0.82f, 0.45f));
+                        Note(page, "Tool upgrades (5 bars each)", 8, services.Ui.Heading);
                         headed = true;
                     }
 
@@ -1393,7 +1393,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             Collection(page, state, self);
         }
 
-        Note(page, "Sell from your pack", 8, new Color(1, 0.82f, 0.45f));
+        Note(page, "Sell from your pack", 8, services.Ui.Heading);
         SimContext reading = new(state, services.Catalog, Random.Shared);
 
         for (int slot = 0; slot < self.Inventory.Count; slot++)
@@ -1412,7 +1412,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     // Gems set into a kind of tool, one setting to each.
     private void Settings(VBoxContainer page, GameState state, PlayerState self)
     {
-        Note(page, "Gem settings (one to each kind of tool)", 8, new Color(1, 0.82f, 0.45f));
+        Note(page, "Gem settings (one to each kind of tool)", 8, services.Ui.Heading);
 
         foreach (EnchantInfo setting in services.Catalog.Enchants)
         {
@@ -1432,7 +1432,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         }
 
         VillagerInfo asker = services.Catalog.Villager(info.Villager)!;
-        Note(page, $"Settlement order: {info.Title}", 8, new Color(1, 0.82f, 0.45f));
+        Note(page, $"Settlement order: {info.Title}", 8, services.Ui.Heading);
         Note(page, $"{asker.Name}: \"{info.Text}\"");
         HBoxContainer row = Entry(page, "item_" + info.Item, $"{services.Catalog.Items[info.Item].Name} {order.Given}/{info.Count} for {info.Reward}g and a prize.");
         Button bring = services.Ui.Button("Bring", () => send(new PlayerCommand { Kind = CommandKind.GiveOrder }));
@@ -1452,20 +1452,20 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
         bool today = world.CupDay == world.Day;
         string when = !today ? world.Date(world.CupDay) : world.CupJudged ? "judged" : "judged when the day ends";
-        Note(page, $"Anglers' Cup, {when}", 8, new Color(1, 0.82f, 0.45f));
+        Note(page, $"Anglers' Cup, {when}", 8, services.Ui.Heading);
         IReadOnlyList<(string Id, bool Villager, int Points)> standings = state.CupStandings();
 
         for (int place = 0; place < standings.Count; place++)
         {
             (string id, bool villager, int points) = standings[place];
             string name = villager ? services.Catalog.Villager(id)!.Name : state.Players.GetValueOrDefault(id)?.Name ?? id;
-            Note(page, $"{place + 1}. {name}  {points}", 7, !villager && id == self.Id ? new Color(0.65f, 0.95f, 0.55f) : null);
+            Note(page, $"{place + 1}. {name}  {points}", 7, !villager && id == self.Id ? services.Ui.Good : null);
         }
     }
 
     private void Messages(VBoxContainer page, GameState state)
     {
-        Note(page, $"Messages in bottles {state.World.Bottles}/{services.Catalog.Bottles.Count}", 8, new Color(1, 0.82f, 0.45f));
+        Note(page, $"Messages in bottles {state.World.Bottles}/{services.Catalog.Bottles.Count}", 8, services.Ui.Heading);
 
         if (state.World.Bottles == 0)
         {
@@ -1585,7 +1585,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     {
         foreach (Letter letter in Enumerable.Reverse(state.World.Letters))
         {
-            Note(page, $"From {letter.From}, {state.World.Date(letter.Day)}", 8, new Color(1, 0.82f, 0.45f));
+            Note(page, $"From {letter.From}, {state.World.Date(letter.Day)}", 8, services.Ui.Heading);
             Note(page, letter.Text + (letter.Gift is null ? "" : $"  [Enclosed: {services.Catalog.Items[letter.Gift].Name}]"));
         }
     }

@@ -11,6 +11,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
     private float waterSeconds;
     private float trapSeconds;
     private readonly SearchValues<byte> moving = SearchValues.Create([(byte)Ground.Water, (byte)Ground.Spring, (byte)Ground.Vent, (byte)Ground.Lava, (byte)Ground.Onsen]);
+    private readonly (int X, int Y)[] sides = [(0, -1), (1, 0), (0, 1), (-1, 0)];
     private bool trapped;
     private bool animated;
     private int signature;
@@ -155,6 +156,11 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
                     Tile(tile, cell, ground == Ground.Grass && season != Season.Winter && map.Id is not ("dunes" or "isle") ? grass : Colors.White);
                 }
 
+                if (!frozen && (ground == Ground.Path || (ground == Ground.Dirt && !map.IsIndoors && floor.Length == 0)))
+                {
+                    Overhang(cell, hash, grass);
+                }
+
                 if (ground is Ground.Water or Ground.Spring or Ground.Onsen)
                 {
                     foreach ((string side, int dx, int dy) in (ReadOnlySpan<(string, int, int)>)[("n", 0, -1), ("s", 0, 1), ("e", 1, 0), ("w", -1, 0)])
@@ -200,6 +206,14 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
                 if (map.SoilAt(cell) is { } soil)
                 {
                     Tile(soil.Watered ? "tilled_wet" : "tilled", cell, Colors.White);
+
+                    for (int side = 0; side < sides.Length; side++)
+                    {
+                        if (map.SoilAt(new Cell(x + sides[side].X, y + sides[side].Y)) is null)
+                        {
+                            Tile("tillededge_" + "nesw"[side], cell, Colors.White);
+                        }
+                    }
 
                     if (soil.Fertilized)
                     {
@@ -252,6 +266,66 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
             foreach (Warp exit in map.Warps)
             {
                 Tile(map.Id.IsMine ? "ladder_up" : "barrow_stair_up", map.Id.IsMine ? new Cell(exit.From.X, exit.From.Y - 1) : exit.From, Colors.White);
+            }
+        }
+    }
+
+    // The soft ground a path or bare earth meets along a tile edge: grass, alpine grass or snow, as drawn there, or nothing for anything else.
+    private string? Soft(Cell beside)
+        => map!.GroundAt(beside) switch
+        {
+            Ground.Grass => season == Season.Winter && !map.IsIndoors && map.Id is not ("dunes" or "isle") ? "snow" : "grass",
+            Ground.Alpine => season == Season.Winter ? "snow" : "alpine",
+            Ground.Snow => "snow",
+            _ => null,
+        };
+
+    private bool Bare(Cell beside)
+        => map!.GroundAt(beside) is Ground.Path or Ground.Dirt;
+
+    // Grass or snow hangs over the rim of a path or bare earth in rounded, uneven lips with a soft shadow below them, so the two do not meet along a straight tile edge.
+    private void Overhang(Cell cell, int hash, Color grass)
+    {
+        int variant = (hash / 2) % 2;
+        int grassSides = 0;
+        int alpineSides = 0;
+        int snowSides = 0;
+
+        for (int side = 0; side < sides.Length; side++)
+        {
+            switch (Soft(new Cell(cell.X + sides[side].X, cell.Y + sides[side].Y)))
+            {
+                case "grass":
+                    grassSides |= 1 << side;
+                    break;
+                case "alpine":
+                    alpineSides |= 1 << side;
+                    break;
+                case "snow":
+                    snowSides |= 1 << side;
+                    break;
+            }
+        }
+
+        Color tint = season != Season.Winter && map!.Id is not ("dunes" or "isle") ? grass : Colors.White;
+
+        foreach ((string kind, int found, Color color) in (ReadOnlySpan<(string, int, Color)>)[("grass", grassSides, tint), ("alpine", alpineSides, Colors.White), ("snow", snowSides, Colors.White)])
+        {
+            if (found != 0)
+            {
+                Tile($"pathedge_{kind}{found}_{variant}", cell, color);
+            }
+        }
+
+        // A diagonal neighbour of soft ground between two bare ones leaves a notch in the corner.
+        for (int corner = 0; corner < 4; corner++)
+        {
+            (int X, int Y) first = sides[corner];
+            (int X, int Y) second = sides[(corner + 3) % 4];
+
+            if (Bare(new Cell(cell.X + first.X, cell.Y + first.Y)) && Bare(new Cell(cell.X + second.X, cell.Y + second.Y)) && Soft(new Cell(cell.X + first.X + second.X, cell.Y + first.Y + second.Y)) is { } kind)
+            {
+                Tile($"pathedge_{kind}_notch{corner}", cell, kind == "grass" ? tint : Colors.White);
             }
         }
     }

@@ -9,6 +9,7 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
     private readonly List<(Label Label, float Left)> toasts = [];
     private VBoxContainer messages = null!;
     private Label calendar = null!;
+    private Label purse = null!;
     private Label goals = null!;
     private Label hint = null!;
     private Label clock = null!;
@@ -29,10 +30,17 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         MouseFilter = MouseFilterEnum.Ignore;
         Theme = ui.Theme;
 
-        corner = ui.Panel();
-        calendar = ui.Text("", 8);
+        corner = ui.Plank();
+        VBoxContainer stack = ui.Column(3);
+        corner.AddChild(stack);
+        calendar = ui.Text("", 8, ui.Light);
         calendar.HorizontalAlignment = HorizontalAlignment.Right;
-        corner.AddChild(calendar);
+        stack.AddChild(calendar);
+        PanelContainer well = ui.Well();
+        stack.AddChild(well);
+        purse = ui.Text("", 8, ui.Gold);
+        purse.HorizontalAlignment = HorizontalAlignment.Right;
+        well.AddChild(purse);
         Pin(corner, 1, 0, new Vector2(-104, 4), new Vector2(100, 40));
 
         // A long festival name widens the panel into the screen rather than off its edge.
@@ -52,7 +60,7 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         messages.MouseFilter = MouseFilterEnum.Ignore;
         Pin(messages, 0, 1, new Vector2(5, -150), new Vector2(260, 100));
 
-        PanelContainer bar = ui.Panel();
+        PanelContainer bar = ui.Plank();
         HBoxContainer row = ui.Row(0);
         bar.AddChild(row);
 
@@ -67,8 +75,8 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
 
         Pin(bar, 0.5f, 1, new Vector2(-126, -35), new Vector2(252, 32));
 
-        Bar(health, new Color(0.85f, 0.25f, 0.25f), new Vector2(-24, -86), "HP");
-        Bar(energy, new Color(0.5f, 0.8f, 0.3f), new Vector2(-12, -86), "EN");
+        Bar(health, new Color(0.85f, 0.25f, 0.25f), new Vector2(-29, -86), "HP");
+        Bar(energy, new Color(0.5f, 0.8f, 0.3f), new Vector2(-15, -86), "EN");
 
         hint = Outlined(ui.Text("", 7, new Color(1, 0.95f, 0.7f)));
         hint.HorizontalAlignment = HorizontalAlignment.Center;
@@ -164,7 +172,7 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
     public void Refresh(GameState state, PlayerState self, string prompt)
     {
         WorldFacts world = state.World;
-        string date = $"{world.Season} {world.DayOfSeason}, Year {world.Year}\n{state.Phase.Label}  {world.Weather}\n{world.Money:N0}g";
+        string date = $"{world.Season} {world.DayOfSeason}, Year {world.Year}\n{state.Phase.Label}  {world.Weather}";
         List<PlayerState> here = [.. state.Players.Values.Where(player => player.Connected && player.Activity != PlayerActivity.Downed)];
 
         if (here.Any(player => player.ReadyToMoveOn))
@@ -196,6 +204,8 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         {
             calendar.Text = date;
         }
+
+        purse.Text = $"{world.Money:N0}g";
 
         for (int index = 0; index < slots.Count; index++)
         {
@@ -266,6 +276,11 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
 
     private Label Outlined(Label label)
     {
+        if (!label.HasThemeColorOverride("font_color"))
+        {
+            label.AddThemeColorOverride("font_color", services.Ui.Light);
+        }
+
         label.AddThemeColorOverride("font_outline_color", new Color(0.08f, 0.05f, 0.08f));
         label.AddThemeConstantOverride("outline_size", 3);
         label.MouseFilter = MouseFilterEnum.Ignore;
@@ -288,8 +303,10 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         bar.ShowPercentage = false;
         bar.FillMode = (int)ProgressBar.FillModeEnum.BottomToTop;
         bar.TooltipText = tooltip;
-        bar.AddThemeStyleboxOverride("background", new StyleBoxFlat { BgColor = new Color(0.1f, 0.07f, 0.07f, 0.8f), BorderColor = new Color(0.72f, 0.52f, 0.28f), BorderWidthBottom = 1, BorderWidthLeft = 1, BorderWidthRight = 1, BorderWidthTop = 1 });
+        bar.SizeFlagsVertical = SizeFlags.Fill;
         bar.AddThemeStyleboxOverride("fill", new StyleBoxFlat { BgColor = color });
-        Pin(bar, 1, 1, offset, new Vector2(9, 80));
+        PanelContainer gauge = new() { Theme = services.Ui.Theme, ThemeTypeVariation = "Gauge" };
+        gauge.AddChild(bar);
+        Pin(gauge, 1, 1, offset, new Vector2(13, 80));
     }
 }

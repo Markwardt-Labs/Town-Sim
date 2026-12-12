@@ -6,6 +6,21 @@ internal interface IUiKit
     /// <summary>Gets the theme every screen uses.</summary>
     Theme Theme { get; }
 
+    /// <summary>Gets the color of headings on parchment.</summary>
+    Color Heading { get; }
+
+    /// <summary>Gets the color of good news on parchment.</summary>
+    Color Good { get; }
+
+    /// <summary>Gets the color of bad news on parchment.</summary>
+    Color Bad { get; }
+
+    /// <summary>Gets the color of text on wood, or over the world.</summary>
+    Color Light { get; }
+
+    /// <summary>Gets the color of gold coins in a purse.</summary>
+    Color Gold { get; }
+
     /// <summary>Makes a line of text.</summary>
     /// <param name="text">The text.</param>
     /// <param name="size">The font size.</param>
@@ -19,9 +34,17 @@ internal interface IUiKit
     /// <returns>The button.</returns>
     Button Button(string text, Action pressed);
 
-    /// <summary>Makes a framed box.</summary>
+    /// <summary>Makes a parchment box in a wooden frame, for menus and talk.</summary>
     /// <returns>The box.</returns>
     PanelContainer Panel();
+
+    /// <summary>Makes a wooden board, for what stays on screen; its words want to be light.</summary>
+    /// <returns>The box.</returns>
+    PanelContainer Plank();
+
+    /// <summary>Makes a small sunken box on a wooden board, for a figure such as the purse.</summary>
+    /// <returns>The box.</returns>
+    PanelContainer Well();
 
     /// <summary>Makes a column.</summary>
     /// <param name="gap">The space between its rows.</param>
@@ -52,12 +75,29 @@ internal interface IUiKit
 }
 
 /// <inheritdoc />
-internal sealed class UiKit : IUiKit
+internal sealed class UiKit(IArt art) : IUiKit
 {
+    private readonly Color ink = new(0.29f, 0.13f, 0.03f);
+    private readonly Color cream = new(1, 0.95f, 0.84f);
     private Theme? theme;
 
     /// <inheritdoc />
     public Theme Theme => theme ??= Build();
+
+    /// <inheritdoc />
+    public Color Heading { get; } = new(0.55f, 0.2f, 0.05f);
+
+    /// <inheritdoc />
+    public Color Good { get; } = new(0.18f, 0.45f, 0.1f);
+
+    /// <inheritdoc />
+    public Color Bad { get; } = new(0.72f, 0.14f, 0.1f);
+
+    /// <inheritdoc />
+    public Color Light => cream;
+
+    /// <inheritdoc />
+    public Color Gold { get; } = new(1, 0.85f, 0.35f);
 
     /// <inheritdoc />
     public Label Text(string text, int size = 8, Color? color = null)
@@ -85,6 +125,14 @@ internal sealed class UiKit : IUiKit
     /// <inheritdoc />
     public PanelContainer Panel()
         => new() { Theme = Theme };
+
+    /// <inheritdoc />
+    public PanelContainer Plank()
+        => new() { Theme = Theme, ThemeTypeVariation = "Plank" };
+
+    /// <inheritdoc />
+    public PanelContainer Well()
+        => new() { Theme = Theme, ThemeTypeVariation = "Well" };
 
     /// <inheritdoc />
     public VBoxContainer Column(int gap = 2)
@@ -132,24 +180,121 @@ internal sealed class UiKit : IUiKit
     private Theme Build()
     {
         Theme built = new() { DefaultFontSize = 8 };
-        built.SetStylebox("panel", "PanelContainer", Box(new Color(0.24f, 0.16f, 0.12f, 0.95f), new Color(0.72f, 0.52f, 0.28f), 2, 6));
-        built.SetStylebox("normal", "Button", Box(new Color(0.45f, 0.3f, 0.2f), new Color(0.72f, 0.52f, 0.28f), 1, 3));
-        built.SetStylebox("hover", "Button", Box(new Color(0.58f, 0.39f, 0.24f), new Color(1, 0.85f, 0.5f), 1, 3));
-        built.SetStylebox("pressed", "Button", Box(new Color(0.32f, 0.21f, 0.15f), new Color(1, 0.85f, 0.5f), 1, 3));
-        built.SetStylebox("focus", "Button", Box(Colors.Transparent, new Color(1, 1, 1), 2, 3));
-        built.SetStylebox("disabled", "Button", Box(new Color(0.3f, 0.25f, 0.22f), new Color(0.45f, 0.4f, 0.35f), 1, 3));
-        built.SetStylebox("normal", "LineEdit", Box(new Color(0.12f, 0.08f, 0.07f), new Color(0.72f, 0.52f, 0.28f), 1, 3));
-        built.SetColor("font_color", "Label", new Color(1, 0.95f, 0.84f));
-        built.SetColor("font_color", "Button", new Color(1, 0.95f, 0.84f));
+        built.SetStylebox("panel", "PanelContainer", Frame("ui_panel", 6, 8));
+        built.SetTypeVariation("Plank", "PanelContainer");
+        built.SetStylebox("panel", "Plank", Frame("ui_plank", 4, 6));
+        built.SetTypeVariation("Well", "PanelContainer");
+        built.SetStylebox("panel", "Well", Frame("ui_well", 2, 3));
+        built.SetStylebox("panel", "TooltipPanel", Frame("ui_tooltip", 2, 4));
+        built.SetColor("font_color", "TooltipLabel", ink);
+        built.SetFontSize("font_size", "TooltipLabel", 8);
+
+        built.SetStylebox("normal", "Button", Padded(Frame("ui_button", 3, 3), 5));
+        built.SetStylebox("hover", "Button", Padded(Frame("ui_button_hover", 3, 3), 5));
+        built.SetStylebox("pressed", "Button", Padded(Frame("ui_button_pressed", 3, 3), 5));
+        built.SetStylebox("disabled", "Button", Padded(Frame("ui_button_disabled", 3, 3), 5));
+        built.SetStylebox("focus", "Button", Ring(new Color(1, 0.95f, 0.6f), 2, 3));
+        built.SetColor("font_color", "Button", cream);
+        built.SetColor("font_hover_color", "Button", Colors.White);
+        built.SetColor("font_hover_pressed_color", "Button", Colors.White);
+        built.SetColor("font_focus_color", "Button", cream);
+        built.SetColor("font_pressed_color", "Button", new Color(0.95f, 0.85f, 0.7f));
+        built.SetColor("font_disabled_color", "Button", new Color(0.78f, 0.7f, 0.58f));
+
+        built.SetTypeVariation("Slot", "Button");
+        built.SetStylebox("normal", "Slot", Frame("ui_slot", 2, 0));
+        built.SetStylebox("hover", "Slot", Frame("ui_slot_hover", 2, 0));
+        built.SetStylebox("pressed", "Slot", Frame("ui_slot_pressed", 2, 0));
+        built.SetStylebox("disabled", "Slot", Frame("ui_slot", 2, 0));
+        built.SetStylebox("focus", "Slot", Ring(new Color(1, 0.95f, 0.6f), 1, 0));
+        built.SetTypeVariation("SlotSelected", "Button");
+
+        foreach (string state in (string[])["normal", "hover", "pressed", "disabled"])
+        {
+            StyleBoxTexture chosen = Frame("ui_slot_selected", 3, 0);
+            chosen.SetExpandMarginAll(1);
+            built.SetStylebox(state, "SlotSelected", chosen);
+        }
+
+        built.SetStylebox("focus", "SlotSelected", Ring(new Color(1, 0.95f, 0.6f), 1, 0));
+
+        built.SetStylebox("normal", "LineEdit", Padded(Frame("ui_field", 2, 3), 4));
+        built.SetStylebox("focus", "LineEdit", Padded(Frame("ui_field", 2, 3), 4));
+        built.SetStylebox("read_only", "LineEdit", Padded(Frame("ui_field", 2, 3), 4));
+        built.SetColor("font_color", "LineEdit", ink);
+        built.SetColor("font_selected_color", "LineEdit", ink);
+        built.SetColor("font_uneditable_color", "LineEdit", new Color(0.45f, 0.3f, 0.18f));
+        built.SetColor("font_placeholder_color", "LineEdit", new Color(0.5f, 0.35f, 0.2f, 0.75f));
+        built.SetColor("caret_color", "LineEdit", ink);
+        built.SetColor("selection_color", "LineEdit", new Color(0.85f, 0.5f, 0.2f, 0.45f));
+
+        built.SetIcon("checked", "CheckBox", art.Get("ui_checked"));
+        built.SetIcon("unchecked", "CheckBox", art.Get("ui_check"));
+        built.SetIcon("checked_disabled", "CheckBox", art.Get("ui_checked"));
+        built.SetIcon("unchecked_disabled", "CheckBox", art.Get("ui_check"));
+        built.SetConstant("h_separation", "CheckBox", 4);
+        built.SetConstant("check_v_offset", "CheckBox", 2);
+
+        foreach (string state in (string[])["normal", "hover", "pressed", "hover_pressed", "disabled"])
+        {
+            StyleBoxEmpty plain = new();
+            plain.SetContentMarginAll(2);
+            built.SetStylebox(state, "CheckBox", plain);
+        }
+
+        built.SetStylebox("focus", "CheckBox", Ring(new Color(0.55f, 0.2f, 0.05f), 1, 2));
+
+        foreach (string name in (string[])["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"])
+        {
+            built.SetColor(name, "CheckBox", ink);
+        }
+
+        built.SetColor("font_color", "Label", ink);
+
+        built.SetTypeVariation("Gauge", "PanelContainer");
+        built.SetStylebox("panel", "Gauge", Frame("ui_bar", 3, 3));
+        built.SetStylebox("background", "ProgressBar", new StyleBoxEmpty());
+        built.SetStylebox("fill", "ProgressBar", new StyleBoxFlat { BgColor = Colors.White });
+
+        foreach (string bar in (string[])["VScrollBar", "HScrollBar"])
+        {
+            built.SetStylebox("scroll", bar, Groove(new Color(0.45f, 0.22f, 0.08f, 0.45f), new Color(0.45f, 0.22f, 0.08f)));
+            built.SetStylebox("grabber", bar, Groove(new Color(0.78f, 0.45f, 0.17f), new Color(0.36f, 0.17f, 0.05f)));
+            built.SetStylebox("grabber_highlight", bar, Groove(new Color(0.9f, 0.58f, 0.25f), new Color(0.36f, 0.17f, 0.05f)));
+            built.SetStylebox("grabber_pressed", bar, Groove(new Color(0.65f, 0.35f, 0.12f), new Color(0.36f, 0.17f, 0.05f)));
+        }
+
         return built;
     }
 
-    private StyleBoxFlat Box(Color fill, Color edge, int border, int margin)
+    private StyleBoxTexture Frame(string name, int margin, int content)
+    {
+        StyleBoxTexture box = new() { Texture = art.Sheet, RegionRect = art.Region(name) };
+        box.SetTextureMarginAll(margin);
+        box.SetContentMarginAll(content);
+        return box;
+    }
+
+    private StyleBoxTexture Padded(StyleBoxTexture box, int sides)
+    {
+        box.ContentMarginLeft = sides;
+        box.ContentMarginRight = sides;
+        return box;
+    }
+
+    private StyleBoxFlat Ring(Color edge, int border, int margin)
+    {
+        StyleBoxFlat box = new() { BgColor = Colors.Transparent, BorderColor = edge };
+        box.SetBorderWidthAll(border);
+        box.SetContentMarginAll(margin);
+        return box;
+    }
+
+    private StyleBoxFlat Groove(Color fill, Color edge)
     {
         StyleBoxFlat box = new() { BgColor = fill, BorderColor = edge };
-        box.SetBorderWidthAll(border);
-        box.SetCornerRadiusAll(2);
-        box.SetContentMarginAll(margin);
+        box.SetBorderWidthAll(1);
+        box.SetContentMarginAll(3);
         return box;
     }
 }
