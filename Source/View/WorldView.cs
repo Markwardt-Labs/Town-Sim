@@ -344,13 +344,14 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         Shade(state, map, delta);
     }
 
-    // A tall tree whose crown hides the player, another farmer, a villager or a building's door, which all stand behind it, turns half transparent so that they can still be seen.
+    // A tall tree whose crown hides the player, another farmer, a villager or a building, which all stand behind it, turns half transparent so that they can still be seen.
     private void FadeCrowns(GameState state, MapState map, PlayerState self, float delta)
     {
-        List<(Vector2 Feet, float Alpha)> behind = Watched(state, self, 0.3f, 0.4f, 0.45f);
+        List<(Vector2 Feet, float Alpha)> behind = Watched(state, self, 0.3f, 0.4f, 0.45f, _ => true);
         behind.AddRange(map.Buildings.Select(building => (new Vector2((building.Door.X * 16) + 8, (building.Door.Y * 16) + 10), 0.5f)));
+        List<Rect2> fronts = [.. map.Buildings.Select(Picture)];
 
-        foreach ((string _, Sprite2D node) in objects.Values)
+        foreach ((string sprite, Sprite2D node) in objects.Values)
         {
             if (!IsInstanceValid(node) || node.Texture is not { } texture)
             {
@@ -375,14 +376,29 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                 }
             }
 
+            // The leaves, without the empty margin of the picture or the trunk below them.
+            Rect2 crown = new(node.Position.X - (size.X / 2) + 6, bottom - size.Y + 6, size.X - 12, size.Y - 22);
+
+            if (sprite.StartsWith("tree_", StringComparison.Ordinal) && fronts.Any(front => bottom > front.End.Y && front.Intersection(crown) is { Size: { X: >= 8, Y: >= 12 } }))
+            {
+                wanted = MathF.Min(wanted, 0.35f);
+            }
+
             Fade(node, wanted, delta);
         }
     }
 
-    // A building whose roof or upper walls hide the player, another farmer or a villager, who stands north of its footprint, turns partly transparent. Feet just over the ridge are no cause.
+    // Where a building's picture lies, hung upward from the bottom edge of its footprint.
+    private Rect2 Picture(BuildingState building)
+    {
+        Vector2 size = art.Region(building.Sprite).Size;
+        return new Rect2(((building.X + (building.Width / 2f)) * 16) - (size.X / 2), ((building.Y + building.Height) * 16) - size.Y, size);
+    }
+
+    // A building whose roof or upper walls hide the player, another farmer or a villager worth seeing, who stands north of its footprint, turns partly transparent. Feet just over the ridge are no cause.
     private void FadeBuildings(GameState state, MapState map, PlayerState self, float delta)
     {
-        List<(Vector2 Feet, float Alpha)> behind = Watched(state, self, 0.45f, 0.55f, 0.65f);
+        List<(Vector2 Feet, float Alpha)> behind = Watched(state, self, 0.45f, 0.55f, 0.65f, villager => Noticed(state, villager));
 
         foreach (BuildingState building in map.Buildings)
         {
@@ -391,14 +407,12 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                 continue;
             }
 
-            Vector2 size = art.Region(building.Sprite).Size;
-            float middle = (building.X + (building.Width / 2f)) * 16;
-            float top = ((building.Y + building.Height) * 16) - size.Y;
+            Rect2 picture = Picture(building);
             float wanted = 1;
 
             foreach ((Vector2 feet, float alpha) in behind)
             {
-                if (feet.Y > top + 10 && feet.Y < (building.Y * 16) + 4 && MathF.Abs(feet.X - middle) < (size.X / 2) + 4)
+                if (feet.Y > picture.Position.Y + 10 && feet.Y < (building.Y * 16) + 4 && MathF.Abs(feet.X - picture.GetCenter().X) < (picture.Size.X / 2) + 4)
                 {
                     wanted = MathF.Min(wanted, alpha);
                 }
@@ -408,13 +422,18 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         }
     }
 
+    // A villager at work behind a house would keep it faint all day, so only one who walks, talks or has a farmer close by counts.
+    private bool Noticed(GameState state, VillagerState villager)
+        => villager.Moving || villager.Bubble.Length > 0 || state.Players.Values.Any(player => player.Conversation?.Villager == villager.Id
+            || (player.Connected && player.Map == villager.Map && MathF.Abs(player.X - villager.X) < 4 && MathF.Abs(player.Y - villager.Y) < 4));
+
     // Where this farmer, the others and the villagers on this map stand, each with how faint a thing that hides them turns.
-    private List<(Vector2 Feet, float Alpha)> Watched(GameState state, PlayerState self, float own, float others, float villagers)
+    private List<(Vector2 Feet, float Alpha)> Watched(GameState state, PlayerState self, float own, float others, float villagers, Func<VillagerState, bool> counts)
         =>
         [
             (new Vector2(self.X * 16, self.Y * 16), own),
             .. state.Players.Values.Where(other => other != self && other.Connected && other.Map == shownMap).Select(other => (new Vector2(other.X * 16, other.Y * 16), others)),
-            .. state.Villagers.Values.Where(villager => villager.Arrived && villager.Map == shownMap).Select(villager => (new Vector2(villager.X * 16, villager.Y * 16), villagers)),
+            .. state.Villagers.Values.Where(villager => villager.Arrived && villager.Map == shownMap && counts(villager)).Select(villager => (new Vector2(villager.X * 16, villager.Y * 16), villagers)),
         ];
 
     private void Fade(Sprite2D node, float wanted, float delta)

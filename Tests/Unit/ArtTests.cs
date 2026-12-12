@@ -99,7 +99,18 @@ internal sealed class ArtTests(Node testScene) : TestClass(testScene)
     /// <summary>Sand laps over a path as grass, alpine grass and snow do, with a lip for every combination of sides, in two variants, and a corner notch.</summary>
     [Test]
     public void SandHasPathEdges()
-        => Have([.. Enumerable.Range(1, 15).SelectMany(sides => Enumerable.Range(0, 2).Select(variant => $"pathedge_sand{sides}_{variant}")), .. Enumerable.Range(0, 4).Select(corner => $"pathedge_sand_notch{corner}")]);
+        => Have([.. Enumerable.Range(1, 15).SelectMany(sides => Enumerable.Range(0, 2).Select(variant => $"edge_sand{sides}_{variant}")), .. Enumerable.Range(0, 4).Select(corner => $"edge_sand_notch{corner}")]);
+
+    /// <summary>Every kind of ground that can hang over another has its lips and notches, and every wall, rug, paving and room frame has its corner quarters.</summary>
+    [Test]
+    public void EveryEdgeAndCornerExists()
+    {
+        string[] kinds = ["stone", "basalt", "brine", "dirt", "mud", "scree", "sand", "dune", "ash", "shingle", "seabed", "tuff_wet", "tuff", "heath", "alpine", "grass", "tuff_snow", "snow"];
+        string[] cornered = ["cave_wall", "cave_face", "deep_wall", "deep_face", "barrow_wall", "barrow_face", "arena_wall", "arena_face", "rug", "plank_path", "brick_path", "terracotta_tile", "roomframe"];
+        Have([.. kinds.SelectMany(kind => Enumerable.Range(1, 15).SelectMany(sides => Enumerable.Range(0, 2).Select(variant => $"edge_{kind}{sides}_{variant}")))]);
+        Have([.. kinds.SelectMany(kind => Enumerable.Range(0, 4).Select(corner => $"edge_{kind}_notch{corner}"))]);
+        Have([.. cornered.SelectMany(name => ((string[])["first", "second", "outer", "inner"]).SelectMany(piece => Enumerable.Range(0, 4).Select(quarter => $"{name}_{piece}{quarter}")))]);
+    }
 
     /// <summary>The cauldron and the bamboo screen keep their one by one and a half tile size when redrawn smaller to make room for a baked contact shadow.</summary>
     [Test]
@@ -152,9 +163,26 @@ internal sealed class ArtTests(Node testScene) : TestClass(testScene)
                 int row = (int)region.End.Y - 12;
 
                 eaves.ShouldBeInRange(0, 4, house.Sprite);
-                (region.Size.Y - (house.Height * 16)).ShouldBeGreaterThanOrEqualTo(40, house.Sprite);
+                (region.Size.Y - (house.Height * 16)).ShouldBeGreaterThanOrEqualTo(32, house.Sprite);
                 Enumerable.Range(door - 6, 12).Count(x => wood.Contains(sheet.GetPixel(x, row).ToRgba32())).ShouldBeGreaterThanOrEqualTo(10, house.Sprite);
+
+                if (tier == 3)
+                {
+                    // Above the ridge only the two chimneys reach, where their smoke rises.
+                    ((int[])[19, 82]).ShouldAllBe(x => sheet.GetPixel((int)region.Position.X + x, (int)region.Position.Y + 3).A > 0.9f, house.Sprite);
+                }
             }
+        }
+    }
+
+    /// <summary>The wells, stalls, shrine, gates and hutch stand well above their footprints, so that they read larger than a farmer.</summary>
+    [Test]
+    public void StructuresStandTallBesideTheFarmer()
+    {
+        foreach ((string sprite, int footprint, int rise) in (ReadOnlySpan<(string, int, int)>)
+            [("well", 2, 16), ("market_stall", 2, 16), ("caravan", 2, 24), ("shrine", 3, 24), ("shrine_lit", 3, 24), ("arena_gate", 3, 32), ("barrow_gate", 3, 24), ("hutch", 3, 24)])
+        {
+            (art.Region(sprite).Size.Y - (footprint * 16)).ShouldBeGreaterThanOrEqualTo(rise, sprite);
         }
     }
 

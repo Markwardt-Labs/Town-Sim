@@ -474,6 +474,7 @@ static partial class Art
         LanternNight();
         Interface();
         Autotiles();
+        Edges();
         Directory.CreateDirectory(folder);
         Pack(folder);
         Png.Save(Path.Combine(folder, "Icon.png"), Icon());
@@ -1062,7 +1063,7 @@ static partial class Art
         return depth;
     }
 
-    // Paints a mask of where grass covers a path tile: the grass colours, a darker rim along the path and a soft shadow on the path below the lip.
+    // Paints a mask of where higher ground covers a lower tile: its colours, a darker rim and a soft shadow on the lower ground below the lip.
     private static Canvas Overhung(bool[,] cover, Random rng, Rgba body, Rgba dark, Rgba light, Rgba rim, Rgba shade)
     {
         Canvas c = New(16, 16);
@@ -1089,8 +1090,8 @@ static partial class Art
         return c;
     }
 
-    // Grass that overhangs the sides of a path tile named by the bits of sides (1 north, 2 east, 4 south, 8 west), with its corners rounded where two sides meet.
-    private static Canvas PathEdge(string name, int sides, Rgba body, Rgba dark, Rgba light, Rgba rim, Rgba shade)
+    // A lip that overhangs the sides of a lower tile named by the bits of sides (1 north, 2 east, 4 south, 8 west), with its corners rounded where two sides meet.
+    private static Canvas SideLip(string name, int sides, Rgba body, Rgba dark, Rgba light, Rgba rim, Rgba shade)
     {
         Random rng = Seeded(name);
         bool[,] cover = new bool[16, 16];
@@ -1135,8 +1136,8 @@ static partial class Art
         return Overhung(cover, rng, body, dark, light, rim, shade);
     }
 
-    // A little notch of grass in the corner of a path tile whose neighbours either side of that corner are path but the diagonal one is grass.
-    private static Canvas PathNotch(string name, int corner, Rgba body, Rgba dark, Rgba light, Rgba rim, Rgba shade)
+    // A little notch of higher ground in the corner of a tile where only the diagonal neighbour has it.
+    private static Canvas CornerLip(string name, int corner, Rgba body, Rgba dark, Rgba light, Rgba rim, Rgba shade)
     {
         bool[,] cover = new bool[16, 16];
         bool right = corner is 1 or 2;
@@ -1155,7 +1156,7 @@ static partial class Art
         return Overhung(cover, Seeded(name), body, dark, light, rim, shade);
     }
 
-    private static void PathEdges()
+    private static void PaintedLips()
     {
         (string Kind, Rgba Body, Rgba Dark, Rgba Light, Rgba Rim, Rgba Shade)[] looks =
         [
@@ -1170,22 +1171,22 @@ static partial class Art
             {
                 for (int variant = 0; variant < 2; variant++)
                 {
-                    string name = $"pathedge_{kind}{sides}_{variant}";
-                    Add(name, PathEdge(name, sides, body, dark, light, rim, shade));
+                    string name = $"edge_{kind}{sides}_{variant}";
+                    Add(name, SideLip(name, sides, body, dark, light, rim, shade));
                 }
             }
 
             for (int corner = 0; corner < 4; corner++)
             {
-                string name = $"pathedge_{kind}_notch{corner}";
-                Add(name, PathNotch(name, corner, body, dark, light, rim, shade));
+                string name = $"edge_{kind}_notch{corner}";
+                Add(name, CornerLip(name, corner, body, dark, light, rim, shade));
             }
         }
     }
 
     private static void Tiles()
     {
-        PathEdges();
+        PaintedLips();
         for (int i = 0; i < 4; i++)
         {
             Add($"grass{i}", Grass($"grass{i}", false));
@@ -2183,20 +2184,21 @@ static partial class Art
 
     private static Canvas Well()
     {
-        Canvas c = New(32, 32);
-        Part(c, l => l.Rect(5, 8, 3, 15, Wood.Mid).Rect(5, 8, 1, 15, Wood.Light).Rect(24, 8, 3, 15, Wood.Mid).Rect(26, 8, 1, 15, Wood.Dark).Rect(7, 14, 18, 2, Wood.Dark));
-        c.Rect(15, 14, 1, 6, "d8c090");
-        Part(c, l => l.Rect(13, 18, 6, 5, PaleWood.Mid).Rect(13, 19, 6, 1, Iron.Mid).Rect(13, 18, 6, 1, PaleWood.Light));
+        Canvas c = New(32, 48);
+        Part(c, l => l.Rect(5, 11, 3, 25, Wood.Mid).Rect(5, 11, 1, 25, Wood.Light).Rect(24, 11, 3, 25, Wood.Mid).Rect(26, 11, 1, 25, Wood.Dark));
+        Part(c, l => l.Rect(7, 18, 18, 3, Wood.Mid).Rect(7, 18, 18, 1, Wood.Light).Rect(27, 18, 3, 2, Iron.Mid).Rect(29, 18, 2, 6, Iron.Mid));
+        c.Rect(15, 21, 1, 8, "d8c090");
+        Part(c, l => l.Rect(12, 28, 8, 6, PaleWood.Mid).Rect(12, 30, 8, 1, Iron.Mid).Rect(12, 28, 8, 1, PaleWood.Light));
         Part(c, l =>
         {
-            Bricks(l, 3, 22, 26, 9, Stone);
-            l.Rect(2, 20, 28, 3, Stone.Light).Rect(2, 22, 28, 1, Stone.Mid);
+            Bricks(l, 3, 36, 26, 11, Stone);
+            l.Rect(2, 34, 28, 3, Stone.Light).Rect(2, 36, 28, 1, Stone.Mid);
         });
-        c.Rect(6, 20, 20, 1, "2c3c60");
+        c.Rect(6, 34, 20, 1, "2c3c60");
         Part(c, l =>
         {
-            l.Poly("b4503c", (1, 11), (9, 1), (23, 1), (31, 11), (31, 13), (1, 13));
-            for (int y = 4; y < 12; y += 3)
+            l.Poly("b4503c", (1, 13), (9, 1), (23, 1), (31, 13), (31, 15), (1, 15));
+            for (int y = 4; y < 14; y += 3)
             {
                 for (int x = 1; x < 31; x++)
                 {
@@ -2211,7 +2213,7 @@ static partial class Art
                 }
             }
 
-            l.Rect(9, 1, 14, 2, "e0785c").Rect(1, 12, 30, 1, "e0785c");
+            l.Rect(9, 1, 14, 2, "e0785c").Rect(1, 14, 30, 1, "e0785c");
         });
         return Grounded(c, 2, 2, 70);
     }
@@ -2248,26 +2250,34 @@ static partial class Art
 
     private static Canvas MarketStall()
     {
-        Canvas c = New(48, 32);
-        Part(c, l => l.Rect(4, 6, 2, 25, Wood.Mid).Rect(42, 6, 2, 25, Wood.Mid));
-        c.Rect(6, 9, 36, 12, Rgba.Hex("3c2430", 200));
+        Canvas c = New(48, 48);
+        Part(c, l => l.Rect(4, 6, 2, 41, Wood.Mid).Rect(42, 6, 2, 41, Wood.Mid));
+        c.Rect(6, 9, 36, 28, Rgba.Hex("3c2430", 200));
+        Ramp[] hung = [new("8c7448", "c8b078", "f0dca0"), new("6c2828", "a84438", "d87058"), new("2c5830", "488c3c", "7cbc50")];
+        for (int i = 0; i < 5; i++)
+        {
+            int x = 10 + (i * 7);
+            int drop = 16 + (i % 2 * 3);
+            c.Rect(x, 9, 1, drop - 9, "c8a870");
+            Part(c, l => l.Ball(x + 0.5f, drop + 2, 2.4f, 3.2f, hung[i % 3]), 0.6f);
+        }
         Part(c, l =>
         {
-            l.Box(3, 20, 42, 11, Wood);
+            l.Box(3, 36, 42, 11, Wood);
             for (int x = 10; x < 44; x += 8)
             {
-                l.Rect(x, 22, 1, 8, Wood.Dark);
+                l.Rect(x, 38, 1, 8, Wood.Dark);
             }
         });
-        Part(c, l => l.Box(2, 18, 44, 4, PaleWood));
+        Part(c, l => l.Box(2, 34, 44, 4, PaleWood));
         Ramp[] goods = [new("a8342c", "e0503c", "f8906c"), new("b86c20", "f09c2c", "fcd060"), new("386c30", "58a038", "98d050"), new("603c80", "9058b8", "c490dc")];
         for (int i = 0; i < 4; i++)
         {
             int x = 8 + (i * 10);
             Part(c, l =>
             {
-                l.Ball(x, 15.5f, 2.2f, 2.2f, goods[i]).Ball(x + 3.5f, 15.5f, 2.2f, 2.2f, goods[i]).Ball(x + 1.8f, 13.5f, 2.2f, 2.2f, goods[i]);
-                l.Rect(x - 3, 16, 10, 3, PaleWood.Mid).Rect(x - 3, 16, 10, 1, PaleWood.Light);
+                l.Ball(x, 31.5f, 2.2f, 2.2f, goods[i]).Ball(x + 3.5f, 31.5f, 2.2f, 2.2f, goods[i]).Ball(x + 1.8f, 29.5f, 2.2f, 2.2f, goods[i]);
+                l.Rect(x - 3, 32, 10, 3, PaleWood.Mid).Rect(x - 3, 32, 10, 1, PaleWood.Light);
             }, 0.6f);
         }
 
@@ -3546,11 +3556,9 @@ static partial class Art
         }
         else
         {
-            c = New(100, LowHouses.Contains(owner) ? 104 : owner == "player" ? 112 : 120);
+            c = New(100, LowHouses.Contains(owner) ? 98 : owner == "player" ? 112 : 120);
             int h = c.H;
             int apex = Math.Max(2, h - 108);
-            Chimney(c, 15, 8, 9, 30, brick);
-            Chimney(c, 78, 8, 9, 30, brick);
             Part(c, l => l.Box(8, h - 72, 84, 70, wall));
             Boards(c, owner, 9, h - 66, 82, 54, wall);
             Part(c, l => Bricks(l, 8, h - 12, 84, 10, Stone));
@@ -3565,6 +3573,8 @@ static partial class Art
             });
             Roof(c, roof, (1, h - 66), (16, 8), (84, 8), (99, h - 66));
             Ridge(c, 15, 6, 70, roof);
+            Chimney(c, 15, 4, 9, 12, brick);
+            Chimney(c, 78, 4, 9, 12, brick);
             Roof(c, roof, (29, h - 60), (58, apex), (87, h - 60));
             Part(c, l => l.Poly(wall.Mid, (36, h - 61), (58, apex + 9), (80, h - 61)).Rect(36, h - 62, 45, 10, wall.Mid));
             Window(c, 54, h - 74, 8, 12, false, roof);
@@ -10496,7 +10506,7 @@ static partial class Art
 
     private static Canvas Shrine(bool lit)
     {
-        Canvas c = New(64, 56);
+        Canvas c = New(64, 72);
         Ramp old = new("57586a", "848890", "b0b4ac");
         Ramp pale = new("74747c", "a0a49c", "ccccb8");
         Rgba crack = "4c4858";
@@ -10504,8 +10514,8 @@ static partial class Art
         // Back wall, then the niche and its little stone guardian.
         Part(c, l =>
         {
-            l.Box(15, 19, 34, 24, old);
-            for (int y = 25; y < 42; y += 6)
+            l.Box(15, 19, 34, 40, old);
+            for (int y = 25; y < 58; y += 6)
             {
                 l.Rect(16, y, 32, 1, old.Dark);
                 for (int x = 19 + (y % 12 / 2); x < 47; x += 9)
@@ -10516,19 +10526,19 @@ static partial class Art
         });
         Part(c, l =>
         {
-            l.Ellipse(32, 29, 10, 8, pale.Mid).Rect(22, 29, 20, 13, pale.Mid).Rect(22, 29, 1, 13, pale.Light).Rect(41, 29, 1, 13, pale.Dark);
-            l.Ellipse(32, 29.5f, 8, 6.5f, lit ? "f0a838" : "34283c").Rect(24, 30, 16, 12, lit ? "f0a838" : "34283c");
+            l.Ellipse(32, 34, 10, 9, pale.Mid).Rect(22, 34, 20, 24, pale.Mid).Rect(22, 34, 1, 24, pale.Light).Rect(41, 34, 1, 24, pale.Dark);
+            l.Ellipse(32, 34.5f, 8, 7.5f, lit ? "f0a838" : "34283c").Rect(24, 35, 16, 23, lit ? "f0a838" : "34283c");
             if (lit)
             {
-                l.Ellipse(32, 31, 6.5f, 6.5f, "fcd460").Ellipse(32, 31, 4.5f, 4.5f, "fff4b0");
+                l.Ellipse(32, 40, 6.5f, 11, "fcd460").Ellipse(32, 40, 4.5f, 8, "fff4b0");
             }
         });
         Part(c, l =>
         {
-            l.Poly(pale.Mid, (28, 33), (36, 33), (39, 41), (25, 41)).Line(28, 34, 26, 40, pale.Light).Line(36, 34, 38, 40, pale.Dark);
-            l.Ball(32, 29.5f, 4.5f, 4.5f, pale);
-            l.Rect(29, 29, 2, 1, lit ? "fffbd0" : crack).Rect(33, 29, 2, 1, lit ? "fffbd0" : crack).Rect(31, 32, 2, 1, crack);
-            l.Rect(29, 34, 6, 2, "a8443c").Rect(29, 34, 6, 1, "cc6450").Rect(30, 36, 2, 3, "a8443c");
+            l.Poly(pale.Mid, (28, 44), (36, 44), (39, 57), (25, 57)).Line(28, 45, 26, 56, pale.Light).Line(36, 45, 38, 56, pale.Dark);
+            l.Ball(32, 40, 5, 5, pale);
+            l.Rect(29, 40, 2, 1, lit ? "fffbd0" : crack).Rect(33, 40, 2, 1, lit ? "fffbd0" : crack).Rect(31, 43, 2, 1, crack);
+            l.Rect(29, 45, 6, 2, "a8443c").Rect(29, 45, 6, 1, "cc6450").Rect(30, 47, 2, 5, "a8443c");
         }, 0.65f);
 
         // Pillars.
@@ -10536,10 +10546,10 @@ static partial class Art
         {
             Part(c, l =>
             {
-                l.Rect(x, 20, 8, 22, pale.Mid).Rect(x, 20, 2, 22, pale.Light).Rect(x + 6, 20, 2, 22, pale.Dark);
+                l.Rect(x, 20, 8, 38, pale.Mid).Rect(x, 20, 2, 38, pale.Light).Rect(x + 6, 20, 2, 38, pale.Dark);
                 l.Box(x - 1, 19, 10, 3, pale);
-                l.Box(x - 1, 39, 10, 4, old);
-                for (int y = 25; y < 37; y += 4)
+                l.Box(x - 1, 55, 10, 4, old);
+                for (int y = 25; y < 53; y += 4)
                 {
                     Rgba rune = lit ? "fff4a0" : "74747c";
                     l.Rect(x + 3, y, 2, 1, rune).Px(x + 3 + (y % 8 < 4 ? 1 : 0), y + 1, rune);
@@ -10572,54 +10582,54 @@ static partial class Art
         // Platform, front step and flagstones.
         Part(c, l =>
         {
-            l.Rect(5, 41, 54, 5, pale.Mid).Rect(5, 41, 54, 1, pale.Light).Rect(4, 46, 56, 7, old.Mid).Rect(4, 46, 56, 1, old.Light).Rect(4, 52, 56, 1, old.Dark);
+            l.Rect(5, 57, 54, 5, pale.Mid).Rect(5, 57, 54, 1, pale.Light).Rect(4, 62, 56, 7, old.Mid).Rect(4, 62, 56, 1, old.Light).Rect(4, 68, 56, 1, old.Dark);
             foreach (int x in new[] { 12, 22, 42, 51 })
             {
-                l.Rect(x, 47, 1, 5, old.Dark).Rect(x + 1, 47, 1, 5, old.Light);
+                l.Rect(x, 63, 1, 5, old.Dark).Rect(x + 1, 63, 1, 5, old.Light);
             }
         });
-        Part(c, l => l.Rect(21, 50, 22, 3, pale.Mid).Rect(21, 50, 22, 1, pale.Light).Rect(21, 53, 22, 2, old.Mid).Rect(21, 54, 22, 1, old.Dark));
+        Part(c, l => l.Rect(21, 66, 22, 3, pale.Mid).Rect(21, 66, 22, 1, pale.Light).Rect(21, 69, 22, 2, old.Mid).Rect(21, 70, 22, 1, old.Dark));
 
         // Stone lanterns at the corners.
         foreach (int x in new[] { 2, 54 })
         {
             Part(c, l =>
             {
-                l.Rect(x + 2, 37, 4, 8, old.Mid).Rect(x + 2, 37, 1, 8, old.Light);
-                l.Box(x, 44, 8, 3, old);
-                l.Box(x + 1, 30, 6, 7, pale);
-                l.Rect(x + 3, 32, 2, 3, lit ? "ffdc58" : "34283c");
-                l.Poly(old.Mid, (x - 1, 31), (x + 3, 26), (x + 5, 26), (x + 9, 31)).Line(x, 29, x + 3, 26, old.Light);
+                l.Rect(x + 2, 45, 4, 16, old.Mid).Rect(x + 2, 45, 1, 16, old.Light);
+                l.Box(x, 60, 8, 3, old);
+                l.Box(x + 1, 38, 6, 7, pale);
+                l.Rect(x + 3, 40, 2, 3, lit ? "ffdc58" : "34283c");
+                l.Poly(old.Mid, (x - 1, 39), (x + 3, 34), (x + 5, 34), (x + 9, 39)).Line(x, 37, x + 3, 34, old.Light);
             });
         }
 
         // The offering bowl on its stand.
-        Part(c, l => l.Rect(29, 48, 6, 3, old.Mid).Rect(29, 48, 1, 3, old.Light).Rect(27, 50, 10, 2, old.Dark));
-        Part(c, l => l.Poly(pale.Mid, (23, 44), (41, 44), (37, 49), (27, 49)).Line(24, 45, 28, 48, pale.Light).Ellipse(32, 44, 9, 2.8f, pale.Light).Ellipse(32, 44, 7, 1.8f, "4c4858"));
+        Part(c, l => l.Rect(29, 64, 6, 3, old.Mid).Rect(29, 64, 1, 3, old.Light).Rect(27, 66, 10, 2, old.Dark));
+        Part(c, l => l.Poly(pale.Mid, (23, 60), (41, 60), (37, 65), (27, 65)).Line(24, 61, 28, 64, pale.Light).Ellipse(32, 60, 9, 2.8f, pale.Light).Ellipse(32, 60, 7, 1.8f, "4c4858"));
         if (lit)
         {
-            Part(c, l => l.Ball(28, 42.5f, 2.5f, 2.5f, new Ramp("98202c", "dc3834", "ff8058")), 0.55f);
-            Part(c, l => l.Ball(36, 42.5f, 2.5f, 2.3f, new Ramp("a85624", "e2862c", "f8b44a")), 0.55f);
-            Part(c, l => l.Ball(32, 42, 3, 2.8f, new Ramp("c08018", "f6c428", "fff488")), 0.55f);
-            c.Px(28, 39, "4c9c3e").Px(29, 39, "8ccc50").Rect(31, 43, 2, 1, "f8c2ca").Px(34, 43, "8c54b6").Px(25, 44, "ffffff").Px(39, 43, "8cccf0");
+            Part(c, l => l.Ball(28, 58.5f, 2.5f, 2.5f, new Ramp("98202c", "dc3834", "ff8058")), 0.55f);
+            Part(c, l => l.Ball(36, 58.5f, 2.5f, 2.3f, new Ramp("a85624", "e2862c", "f8b44a")), 0.55f);
+            Part(c, l => l.Ball(32, 58, 3, 2.8f, new Ramp("c08018", "f6c428", "fff488")), 0.55f);
+            c.Px(28, 55, "4c9c3e").Px(29, 55, "8ccc50").Rect(31, 59, 2, 1, "f8c2ca").Px(34, 59, "8c54b6").Px(25, 60, "ffffff").Px(39, 59, "8cccf0");
         }
         else
         {
-            c.Rect(29, 44, 2, 1, "8c7040").Px(34, 44, "6c7c44");
+            c.Rect(29, 60, 2, 1, "8c7040").Px(34, 60, "6c7c44");
         }
 
         Moss(c, 17, 6, "....11", "..1122", ".122.3", "122...", "23....");
         Moss(c, 44, 12, "..11...", ".11221.", "1222232", ".3..233", ".....3.");
         Moss(c, 6, 17, "11111..1", "2221.122", "32...23.", "3.....3.");
-        Moss(c, 4, 46, "111.......", "22211.....", "3.222.....", "...3......");
-        Moss(c, 47, 49, "......111", "...112221", "1122222.3", "233..3...");
-        Moss(c, 11, 36, "1..", "21.", "221", "322");
+        Moss(c, 4, 62, "111.......", "22211.....", "3.222.....", "...3......");
+        Moss(c, 47, 65, "......111", "...112221", "1122222.3", "233..3...");
+        Moss(c, 11, 48, "1..", "21.", "221", "322");
         Moss(c, 49, 22, ".12", ".23", "..2", "..3");
         Moss(c, 53, 30, "111.", ".22.", "..3.");
         Moss(c, 17, 20, "211", "3..", "2..", "21.", ".3.");
-        c.Line(41, 6, 39, 9, crack).Line(39, 9, 41, 11, crack).Line(9, 47, 10, 49, crack).Line(10, 49, 9, 51, crack).Line(46, 41, 49, 43, crack).Line(20, 42, 18, 44, crack);
+        c.Line(41, 6, 39, 9, crack).Line(39, 9, 41, 11, crack).Line(9, 63, 10, 65, crack).Line(10, 65, 9, 67, crack).Line(46, 57, 49, 59, crack).Line(20, 58, 18, 60, crack);
 
-        foreach ((int x, int y) in new[] { (2, 53), (12, 54), (18, 54), (45, 54), (53, 54), (61, 52) })
+        foreach ((int x, int y) in new[] { (2, 69), (12, 70), (18, 70), (45, 70), (53, 70), (61, 68) })
         {
             c.Px(x, y, "4c9c3e").Px(x - 1, y - 1, "8ccc50").Px(x + 1, y - 2, "8ccc50").Px(x + 1, y - 1, "4c9c3e").Px(x, y + 1, "2c6a38");
         }
@@ -10628,17 +10638,17 @@ static partial class Art
         {
             foreach (int x in new[] { 6, 58 })
             {
-                Glow(c, x, 33.5f, 7, 8, Rgba.Hex("ffe468", 80));
+                Glow(c, x, 41.5f, 7, 8, Rgba.Hex("ffe468", 80));
             }
 
-            Glow(c, 32, 25, 29, 22, Rgba.Hex("ffe880", 55));
-            Glow(c, 32, 25, 32, 25, Rgba.Hex("ffe880", 28));
-            foreach ((int x, int y) in new[] { (7, 8), (55, 5), (20, 2), (45, 1), (3, 22), (60, 23) })
+            Glow(c, 32, 33, 29, 30, Rgba.Hex("ffe880", 55));
+            Glow(c, 32, 33, 32, 33, Rgba.Hex("ffe880", 28));
+            foreach ((int x, int y) in new[] { (7, 8), (55, 5), (20, 2), (45, 1), (3, 28), (60, 31) })
             {
                 c.Stamp(x - 1, y - 1, With(('1', "fff4a0")), ".1.", "1E1", ".1.");
             }
 
-            c.Px(26, 25, "fffbd0").Px(38, 24, "fffbd0").Px(23, 37, "ffffff").Px(42, 36, "ffffff");
+            c.Px(26, 31, "fffbd0").Px(38, 30, "fffbd0").Px(23, 50, "ffffff").Px(42, 48, "ffffff");
         }
 
         return c;
@@ -13569,20 +13579,20 @@ static partial class Art
     // A desert trader's stall: a peaked tent of striped cloth over a counter of wares.
     private static Canvas Caravan()
     {
-        Canvas c = New(48, 40);
+        Canvas c = New(48, 56);
         Ramp red = "c84c34";
         Ramp cream = "f4e0b4";
         Ramp teal = "2c8c8c";
 
         // The back cloth, with a hanging carpet.
-        Part(c, l => l.Rect(5, 15, 38, 23, "4c2c40").Rect(5, 15, 38, 4, "341e30"));
-        Part(c, l => l.Rect(18, 19, 12, 11, teal.Mid).Rect(20, 21, 8, 7, "e8b434").Rect(22, 23, 4, 3, red.Mid).Rect(18, 19, 12, 1, teal.Light).Px(19, 30, "f4e0b4").Px(22, 30, "f4e0b4").Px(25, 30, "f4e0b4").Px(28, 30, "f4e0b4"), 0.6f);
-        Part(c, l => l.Rect(3, 14, 3, 25, Wood.Mid).Rect(3, 14, 1, 25, Wood.Light).Rect(42, 14, 3, 25, Wood.Mid).Rect(44, 14, 1, 25, Wood.Dark));
+        Part(c, l => l.Rect(5, 15, 38, 39, "4c2c40").Rect(5, 15, 38, 4, "341e30"));
+        Part(c, l => l.Rect(18, 23, 12, 15, teal.Mid).Rect(20, 25, 8, 11, "e8b434").Rect(22, 28, 4, 5, red.Mid).Rect(18, 23, 12, 1, teal.Light).Px(19, 38, "f4e0b4").Px(22, 38, "f4e0b4").Px(25, 38, "f4e0b4").Px(28, 38, "f4e0b4"), 0.6f);
+        Part(c, l => l.Rect(3, 14, 3, 41, Wood.Mid).Rect(3, 14, 1, 41, Wood.Light).Rect(42, 14, 3, 41, Wood.Mid).Rect(44, 14, 1, 41, Wood.Dark));
 
         // Stripes fan down from the peak.
         Part(c, l =>
         {
-            Canvas shape = New(48, 40).Poly(cream.Mid, (22, 4), (26, 4), (33, 9), (47, 17), (1, 17), (15, 9));
+            Canvas shape = New(48, 56).Poly(cream.Mid, (22, 4), (26, 4), (33, 9), (47, 17), (1, 17), (15, 9));
             for (int y = 4; y < 17; y++)
             {
                 for (int x = 0; x < 48; x++)
@@ -13612,26 +13622,26 @@ static partial class Art
         Part(c, l => l.Rect(23, 1, 2, 4, Wood.Mid).Poly(teal.Mid, (25, 0), (32, 2), (25, 4)).Line(25, 1, 28, 2, teal.Light), 0.6f);
 
         // Wares on the counter: a jar, a heap of cactus fruit, sunfruit and a brass lamp.
-        Part(c, l => l.Ball(11, 27, 3.4f, 3.6f, new Ramp("8c4428", "c8743c", "f0a860")).Rect(10, 22, 3, 2, "c8743c").Rect(9, 22, 5, 1, "f0a860").Rect(8, 27, 7, 1, teal.Mid), 0.6f);
-        Part(c, l => l.Ball(18, 29, 2, 2.2f, new Ramp("8c1c50", "d8387c", "ff80a8")).Ball(22, 29, 2, 2.2f, new Ramp("8c1c50", "d8387c", "ff80a8")).Ball(20, 27, 2, 2.2f, new Ramp("8c1c50", "d8387c", "ff80a8")), 0.55f);
-        Part(c, l => l.Ball(27.5f, 29, 2.2f, 2.2f, new Ramp("c8641c", "fcc41c", "fff078")).Ball(31.5f, 29, 2.2f, 2.2f, new Ramp("c8641c", "fcc41c", "fff078")).Px(28, 26, "4c9c3e").Px(32, 26, "4c9c3e"), 0.55f);
-        Part(c, l => l.Ellipse(37, 28.5f, 3.5f, 2, Gold.Mid).Rect(35, 30, 5, 1, Gold.Dark).Rect(36, 25, 2, 2, Gold.Mid).Line(40, 28, 42, 26, Gold.Mid).Px(35, 27, Gold.Light).Px(36, 27, Gold.Light), 0.6f);
-        c.Px(42, 24, "fff4b0").Px(42, 23, "fcc848");
+        Part(c, l => l.Ball(11, 43, 3.4f, 3.6f, new Ramp("8c4428", "c8743c", "f0a860")).Rect(10, 38, 3, 2, "c8743c").Rect(9, 38, 5, 1, "f0a860").Rect(8, 43, 7, 1, teal.Mid), 0.6f);
+        Part(c, l => l.Ball(18, 45, 2, 2.2f, new Ramp("8c1c50", "d8387c", "ff80a8")).Ball(22, 45, 2, 2.2f, new Ramp("8c1c50", "d8387c", "ff80a8")).Ball(20, 43, 2, 2.2f, new Ramp("8c1c50", "d8387c", "ff80a8")), 0.55f);
+        Part(c, l => l.Ball(27.5f, 45, 2.2f, 2.2f, new Ramp("c8641c", "fcc41c", "fff078")).Ball(31.5f, 45, 2.2f, 2.2f, new Ramp("c8641c", "fcc41c", "fff078")).Px(28, 42, "4c9c3e").Px(32, 42, "4c9c3e"), 0.55f);
+        Part(c, l => l.Ellipse(37, 44.5f, 3.5f, 2, Gold.Mid).Rect(35, 46, 5, 1, Gold.Dark).Rect(36, 41, 2, 2, Gold.Mid).Line(40, 44, 42, 42, Gold.Mid).Px(35, 43, Gold.Light).Px(36, 43, Gold.Light), 0.6f);
+        c.Px(42, 40, "fff4b0").Px(42, 39, "fcc848");
 
         // The counter, draped in a striped rug.
-        Part(c, l => l.Box(5, 31, 38, 8, Wood).Rect(5, 31, 38, 1, PaleWood.Light).Rect(14, 32, 1, 6, Wood.Dark).Rect(33, 32, 1, 6, Wood.Dark));
+        Part(c, l => l.Box(5, 47, 38, 8, Wood).Rect(5, 47, 38, 1, PaleWood.Light).Rect(14, 48, 1, 6, Wood.Dark).Rect(33, 48, 1, 6, Wood.Dark));
         Part(c, l =>
         {
-            l.Rect(16, 31, 16, 6, red.Mid).Rect(16, 33, 16, 1, "e8b434").Rect(16, 35, 16, 1, teal.Mid).Rect(16, 31, 16, 1, red.Light);
+            l.Rect(16, 47, 16, 6, red.Mid).Rect(16, 49, 16, 1, "e8b434").Rect(16, 51, 16, 1, teal.Mid).Rect(16, 47, 16, 1, red.Light);
             for (int x = 16; x < 32; x += 3)
             {
-                l.Px(x, 37, cream.Mid);
+                l.Px(x, 53, cream.Mid);
             }
         }, 0.6f);
 
         // A rolled carpet leaning at one side and a sack at the other.
-        Part(c, l => l.Poly(teal.Mid, (1, 38), (6, 23), (10, 24), (5, 39)).Line(3, 36, 7, 24, teal.Light).Line(3, 32, 7, 33, "e8b434").Line(5, 27, 9, 28, "e8b434").Ellipse(8, 23.5f, 2, 1.3f, cream.Mid), 0.6f);
-        Part(c, l => l.Ball(42.5f, 35, 4.5f, 4.2f, new Ramp("8c6c44", "c8a46c", "ecd098")).Rect(41, 29, 3, 3, "c8a46c").Rect(40, 31, 5, 1, red.Mid), 0.6f);
+        Part(c, l => l.Poly(teal.Mid, (1, 54), (6, 33), (10, 34), (5, 55)).Line(3, 52, 7, 34, teal.Light).Line(3, 46, 7, 47, "e8b434").Line(5, 39, 9, 40, "e8b434").Ellipse(8, 33.5f, 2, 1.3f, cream.Mid), 0.6f);
+        Part(c, l => l.Ball(42.5f, 51, 4.5f, 4.2f, new Ramp("8c6c44", "c8a46c", "ecd098")).Rect(41, 45, 3, 3, "c8a46c").Rect(40, 47, 5, 1, red.Mid), 0.6f);
         return c;
     }
 
@@ -15379,27 +15389,27 @@ static partial class Art
     // The doorway cut into a mound of sand and stone.
     private static Canvas BarrowGate()
     {
-        Canvas c = New(80, 56);
-        Part(c, l => l.Ball(40, 44, 39, 30, "d4a45c").Rect(1, 44, 78, 12, "d4a45c"), 0.55f);
+        Canvas c = New(80, 72);
+        Part(c, l => l.Ball(40, 52, 39, 38, "d4a45c").Rect(1, 52, 78, 20, "d4a45c"), 0.55f);
         Random rng = Seeded("barrow_gate");
-        for (int speck = 0; speck < 160; speck++)
+        for (int speck = 0; speck < 220; speck++)
         {
             int x = rng.Next(80);
-            int y = rng.Next(56);
+            int y = rng.Next(72);
             if (c.Solid(x, y - 2) && c.Solid(x - 2, y) && c.Solid(x + 2, y))
             {
                 c.Px(x, y, rng.Next(2) == 0 ? "b8884c" : "ecc47c").Px(x + 1, y, "b8884c");
             }
         }
 
-        Part(c, l => l.Rect(23, 24, 34, 32, Sandstone.Mid).Rect(23, 24, 34, 1, Sandstone.Light), 0.7f);
+        Part(c, l => l.Rect(23, 24, 34, 48, Sandstone.Mid).Rect(23, 24, 34, 1, Sandstone.Light), 0.7f);
         Part(c, l => l.Box(20, 17, 40, 8, Sandstone).Box(24, 13, 32, 5, Sandstone), 0.7f);
-        Part(c, l => l.Box(22, 28, 8, 28, Sandstone).Box(50, 28, 8, 28, Sandstone), 0.7f);
-        c.Rect(32, 31, 16, 25, "1c1020").Rect(34, 29, 12, 2, "1c1020").Rect(36, 52, 8, 1, "3c2c24").Rect(34, 55, 12, 1, "5c4434");
+        Part(c, l => l.Box(22, 28, 8, 44, Sandstone).Box(50, 28, 8, 44, Sandstone), 0.7f);
+        c.Rect(32, 35, 16, 37, "1c1020").Rect(34, 33, 12, 2, "1c1020").Rect(36, 68, 8, 1, "3c2c24").Rect(34, 71, 12, 1, "5c4434");
         c.Ellipse(40, 20.5f, 3.5f, 3, Gilt.Mid).Px(39, 20, "2b1a2c").Px(41, 20, "2b1a2c").Rect(28, 20, 8, 2, "2c5c9c").Rect(44, 20, 8, 2, "2c5c9c");
         foreach (int x in new[] { 25, 53 })
         {
-            c.Rect(x, 34, 2, 2, "2c5c9c").Rect(x, 39, 2, 2, Gilt.Dark).Rect(x, 44, 2, 2, "2c5c9c");
+            c.Rect(x, 36, 2, 2, "2c5c9c").Rect(x, 43, 2, 2, Gilt.Dark).Rect(x, 50, 2, 2, "2c5c9c").Rect(x, 57, 2, 2, Gilt.Dark).Rect(x, 64, 2, 2, "2c5c9c");
         }
 
         return c;
@@ -15408,11 +15418,11 @@ static partial class Art
     // Sand and a sealed slab in front of the doorway.
     private static Canvas BarrowSeal()
     {
-        Canvas c = New(48, 28);
-        Part(c, l => l.Box(15, 2, 18, 24, new Ramp("8c6c4c", "ac8c64", "ccac80")), 0.7f);
-        c.Ellipse(24, 11, 4, 4, Gilt.Dark).Ellipse(24, 11, 2.5f, 2.5f, "ac8c64").Px(24, 11, Gilt.Light).Line(17, 18, 30, 18, "6c5038").Line(19, 21, 28, 21, "6c5038").Line(28, 3, 24, 8, "6c5038");
-        Part(c, l => l.Ball(9, 25, 9, 6, "d4a45c").Ball(38, 25, 10, 7, "d4a45c").Ball(24, 28, 13, 5, "d4a45c"), 0.55f);
-        c.Px(7, 22, "ecc47c").Px(36, 21, "ecc47c").Px(22, 25, "ecc47c").Px(27, 26, "b8884c");
+        Canvas c = New(48, 46);
+        Part(c, l => l.Box(15, 2, 18, 42, new Ramp("8c6c4c", "ac8c64", "ccac80")), 0.7f);
+        c.Ellipse(24, 18, 4, 4, Gilt.Dark).Ellipse(24, 18, 2.5f, 2.5f, "ac8c64").Px(24, 18, Gilt.Light).Line(17, 29, 30, 29, "6c5038").Line(19, 33, 28, 33, "6c5038").Line(28, 3, 23, 13, "6c5038");
+        Part(c, l => l.Ball(9, 43, 9, 6, "d4a45c").Ball(38, 43, 10, 7, "d4a45c").Ball(24, 46, 13, 5, "d4a45c"), 0.55f);
+        c.Px(7, 40, "ecc47c").Px(36, 39, "ecc47c").Px(22, 43, "ecc47c").Px(27, 44, "b8884c");
         return c;
     }
 
@@ -18916,12 +18926,12 @@ static partial class Art
     // A low stone house under a mossy dome, with a round window and a slime on the sign.
     private static Canvas SlimeHutch()
     {
-        Canvas c = New(80, 64);
+        Canvas c = New(80, 72);
         Ramp moss = new("2c6a48", "4c9c60", "8cd084");
         Part(c, l =>
         {
-            l.Rect(7, 30, 66, 32, Stone.Mid);
-            for (int row = 0; row < 8; row++)
+            l.Rect(7, 30, 66, 40, Stone.Mid);
+            for (int row = 0; row < 10; row++)
             {
                 l.Rect(7, 33 + (row * 4), 66, 1, Stone.Dark);
                 for (int x = 10 + (row % 2 * 5); x < 72; x += 11)
@@ -18930,11 +18940,11 @@ static partial class Art
                 }
             }
 
-            l.Rect(7, 58, 66, 4, Wood.Mid).Rect(7, 58, 66, 1, Wood.Light);
+            l.Rect(7, 66, 66, 4, Wood.Mid).Rect(7, 66, 66, 1, Wood.Light);
         });
         Part(c, l =>
         {
-            l.Ball(40, 32, 38, 26, moss);
+            l.Ball(40, 32, 38, 20, moss);
             for (int y = 33; y < l.H; y++)
             {
                 for (int x = 0; x < l.W; x++)
@@ -18949,17 +18959,17 @@ static partial class Art
                 l.Ellipse(x, 34, 2.5f, 2.5f, moss.Mid).Px(x - 1, 33, moss.Light);
             }
         });
-        Part(c, l => l.Ellipse(40, 6, 7, 3, Iron.Mid).Rect(37, 3, 6, 3, "aee4f4").Rect(37, 3, 6, 1, "ffffff"), 0.65f);
+        Part(c, l => l.Ellipse(40, 12, 7, 3, Iron.Mid).Rect(37, 9, 6, 3, "aee4f4").Rect(37, 9, 6, 1, "ffffff"), 0.65f);
 
         // The door, with a flap at its foot for the dwellers.
-        Part(c, l => l.Ellipse(40, 45, 9, 8, Wood.Light).Rect(31, 45, 18, 17, Wood.Light).Ellipse(40, 46, 7, 6, Wood.Dark).Rect(33, 46, 14, 16, Wood.Dark));
-        Part(c, l => l.Rect(35, 52, 10, 10, "2b1a2c").Ellipse(40, 52, 5, 3, "2b1a2c"), 0.6f);
-        c.Px(45, 50, Gold.Light).Px(45, 51, Gold.Dark);
+        Part(c, l => l.Ellipse(40, 45, 9, 8, Wood.Light).Rect(31, 45, 18, 25, Wood.Light).Ellipse(40, 46, 7, 6, Wood.Dark).Rect(33, 46, 14, 24, Wood.Dark));
+        Part(c, l => l.Rect(35, 60, 10, 10, "2b1a2c").Ellipse(40, 60, 5, 3, "2b1a2c"), 0.6f);
+        c.Px(45, 53, Gold.Light).Px(45, 54, Gold.Dark);
 
         foreach (int x in new[] { 19, 61 })
         {
-            Part(c, l => l.Ellipse(x, 46, 7, 7, Wood.Mid).Ellipse(x, 46, 5, 5, "4c9cc4").Rect(x - 5, 46, 10, 1, Wood.Mid).Rect(x, 41, 1, 10, Wood.Mid));
-            c.Px(x - 3, 43, "ffffff").Px(x - 2, 42, "ffffff");
+            Part(c, l => l.Ellipse(x, 50, 7, 7, Wood.Mid).Ellipse(x, 50, 5, 5, "4c9cc4").Rect(x - 5, 50, 10, 1, Wood.Mid).Rect(x, 45, 1, 10, Wood.Mid));
+            c.Px(x - 3, 47, "ffffff").Px(x - 2, 46, "ffffff");
         }
 
         Part(c, l => l.Rect(30, 17, 20, 13, PaleWood.Mid).Rect(30, 17, 20, 1, PaleWood.Light).Rect(30, 29, 20, 1, PaleWood.Dark));
@@ -19060,16 +19070,16 @@ static partial class Art
     // A walled gateway with its portcullis half raised, under the warden's colours.
     private static Canvas ArenaGate()
     {
-        Canvas c = New(80, 60);
-        Part(c, l => l.Box(2, 18, 76, 42, PitStone), 0.6f);
+        Canvas c = New(80, 80);
+        Part(c, l => l.Box(2, 18, 76, 62, PitStone), 0.6f);
 
-        for (int row = 24; row < 60; row += 9)
+        for (int row = 24; row < 80; row += 9)
         {
             c.Line(3, row, 76, row, PitStone.Dark);
 
             for (int x = 8 + (row % 2 * 6); x < 76; x += 14)
             {
-                c.Line(x, row + 1, x, Math.Min(59, row + 8), PitStone.Dark);
+                c.Line(x, row + 1, x, Math.Min(79, row + 8), PitStone.Dark);
             }
         }
 
@@ -19081,21 +19091,21 @@ static partial class Art
 
         foreach (int x in new[] { 1, 65 })
         {
-            Part(c, l => l.Box(x, 10, 14, 50, PitStone).Box(x, 4, 4, 7, PitStone).Box(x + 5, 4, 4, 7, PitStone).Box(x + 10, 4, 4, 7, PitStone), 0.65f);
-            c.Rect(x + 6, 16, 2, 5, "2b1a2c");
-            Part(c, l => l.Poly(Crimson.Mid, (x + 3, 26), (x + 11, 26), (x + 11, 44), (x + 7, 40), (x + 3, 44)).Rect(x + 2, 24, 10, 2, Gold.Mid), 0.6f);
-            c.Rect(x + 6, 30, 2, 6, Gold.Light);
+            Part(c, l => l.Box(x, 10, 14, 70, PitStone).Box(x, 4, 4, 7, PitStone).Box(x + 5, 4, 4, 7, PitStone).Box(x + 10, 4, 4, 7, PitStone), 0.65f);
+            c.Rect(x + 6, 16, 2, 8, "2b1a2c");
+            Part(c, l => l.Poly(Crimson.Mid, (x + 3, 32), (x + 11, 32), (x + 11, 58), (x + 7, 53), (x + 3, 58)).Rect(x + 2, 30, 10, 2, Gold.Mid), 0.6f);
+            c.Rect(x + 6, 37, 2, 10, Gold.Light);
         }
 
-        Part(c, l => l.Ellipse(40, 36, 16, 14, PitStone.Light).Rect(24, 36, 32, 24, PitStone.Light), 0.65f);
-        c.Ellipse(40, 37, 12, 11, "24141c").Rect(28, 37, 24, 23, "24141c").Rect(30, 55, 20, 5, "5c4430");
+        Part(c, l => l.Ellipse(40, 46, 16, 16, PitStone.Light).Rect(24, 46, 32, 34, PitStone.Light), 0.65f);
+        c.Ellipse(40, 47, 12, 13, "24141c").Rect(28, 47, 24, 33, "24141c").Rect(30, 75, 20, 5, "5c4430");
 
         for (int x = 31; x < 52; x += 5)
         {
-            c.Rect(x, 28, 1, 20, Iron.Light).Px(x, 48, Iron.Mid);
+            c.Rect(x, 36, 1, 30, Iron.Light).Px(x, 66, Iron.Mid);
         }
 
-        c.Rect(29, 33, 23, 1, Iron.Mid).Rect(29, 41, 23, 1, Iron.Mid);
+        c.Rect(29, 43, 23, 1, Iron.Mid).Rect(29, 51, 23, 1, Iron.Mid).Rect(29, 59, 23, 1, Iron.Mid);
 
         // Crossed blades over the arch.
         Part(c, l => l.Line(33, 24, 47, 10, "d0d4e0").Line(34, 24, 47, 11, "a0a4b8").Line(47, 24, 33, 10, "d0d4e0").Line(46, 24, 33, 11, "a0a4b8"), 0.6f);
@@ -21790,13 +21800,25 @@ static partial class Art
                 rug.Px(x, 3, "9a3c48").Px(x + 2, 12, "9a3c48");
             }
 
-            foreach ((int bit, int x, int y, int w, int h) in new[] { (1, 0, 0, 16, 1), (2, 15, 0, 1, 16), (4, 0, 15, 16, 1), (8, 0, 0, 1, 16) })
+            Rgba[] hem = ["4a1424", "e8d8b0", "7c1c2c"];
+            for (int y = 0; y < 16; y++)
             {
-                if ((edges & bit) != 0)
+                for (int x = 0; x < 16; x++)
                 {
-                    int dx = w == 1 ? (x == 0 ? 1 : -1) : 0;
-                    int dy = h == 1 ? (y == 0 ? 1 : -1) : 0;
-                    rug.Rect(x, y, w, h, "4a1424").Rect(x + dx, y + dy, w, h, "e8d8b0").Rect(x + (dx * 2), y + (dy * 2), w, h, "7c1c2c");
+                    int depth = Math.Min(Math.Min((edges & 1) != 0 ? y : 16, (edges & 2) != 0 ? 15 - x : 16), Math.Min((edges & 4) != 0 ? 15 - y : 16, (edges & 8) != 0 ? x : 16));
+                    if (depth < hem.Length)
+                    {
+                        rug.Px(x, y, hem[depth]);
+                    }
+                }
+            }
+
+            foreach ((int sides, int x, int y) in new[] { (9, 0, 0), (3, 15, 0), (6, 15, 15), (12, 0, 15) })
+            {
+                if ((edges & sides) == sides)
+                {
+                    rug.Clear(x, y);
+                    rug.Px(x == 0 ? 1 : 14, y == 0 ? 1 : 14, hem[0]);
                 }
             }
 
@@ -22141,5 +22163,139 @@ static partial class Art
         }
 
         return (ground, under);
+    }
+}
+
+// The edges between grounds, the corners of walls, rooms, rugs and laid paving.
+static partial class Art
+{
+    private static readonly Contour Boulders = new([1, 1, 2, 2, 1, 2, 1, 1], [8, 5, 3, 2, 2, 1, 1, 1], [3, 2, 1]);
+    private static readonly Contour Brickwork = new([1, 1, 1, 1, 1, 1, 1, 1], [5, 3, 2, 1, 1, 1, 1, 1], [2, 1]);
+    private static readonly Contour Weave = new([1, 1, 1, 1, 1, 1, 1, 1], [3, 2, 1, 1, 1, 1, 1, 1], [1]);
+
+    private static void Edges()
+    {
+        GroundLips();
+
+        foreach ((string tile, Contour contour, Rgba light) in new (string, Contour, Rgba)[] { ("cave_wall", Boulders, "8a7078"), ("deep_wall", Boulders, "5c4a62"), ("barrow_wall", Brickwork, "d8b47c"), ("arena_wall", Brickwork, "a88c88") })
+        {
+            Quarters(tile, Made(tile), piece => Banked(piece, ["1c1018", light, light.WithAlpha(110)], contour));
+        }
+
+        foreach ((string tile, Contour contour) in new[] { ("cave_face", Boulders), ("deep_face", Boulders), ("barrow_face", Brickwork), ("arena_face", Brickwork) })
+        {
+            Quarters(tile, Made(tile), piece => Banked(piece, ["1c1018"], contour));
+        }
+
+        Quarters("rug", Made("rug"), piece => Banked(piece, ["4c1826", "e8c070", "7c2434"], Weave));
+
+        foreach (string paving in new[] { "plank_path", "brick_path", "terracotta_tile" })
+        {
+            Quarters(paving, Made(paving), RoundedCorner);
+        }
+
+        Quarters("roomframe", New(16, 16), Beam);
+    }
+
+    private static Canvas Made(string name) => Sprites.First(sprite => sprite.Name == name).Image;
+
+    // The lips of the grounds that hang over lower ones beside them. Each is cut from the ground's own tile so that it matches it, with a darker
+    // rim; the grass, alpine grass, snow and sand lips of PaintedLips are painted instead.
+    private static void GroundLips()
+    {
+        Rgba body = "010101";
+        Rgba rim = "020202";
+
+        foreach ((string kind, string source) in new[] { ("stone", "stone_floor"), ("basalt", "basalt0"), ("brine", "brine0"), ("dirt", "dirt"), ("mud", "mud0"), ("scree", "scree"), ("dune", "dune0"), ("ash", "ash0"), ("shingle", "shingle0"), ("seabed", "seabed0"), ("tuff_wet", "tuff_wet0"), ("tuff", "tuff0"), ("heath", "heath0"), ("tuff_snow", "tuff_snow0") })
+        {
+            Canvas tile = Made(source);
+
+            Canvas Textured(Canvas mask)
+            {
+                for (int y = 0; y < 16; y++)
+                {
+                    for (int x = 0; x < 16; x++)
+                    {
+                        Rgba found = mask.Get(x, y);
+
+                        if (found == body || found == rim)
+                        {
+                            mask.Clear(x, y);
+                            mask.Px(x, y, found == rim ? tile.Get(x, y).Mix("2b1a2c", 0.36f) : tile.Get(x, y));
+                        }
+                    }
+                }
+
+                return mask;
+            }
+
+            Rgba shade = kind == "tuff_snow" ? "3a4a78" : "3a2420";
+
+            for (int sides = 1; sides < 16; sides++)
+            {
+                for (int variant = 0; variant < 2; variant++)
+                {
+                    string name = $"edge_{kind}{sides}_{variant}";
+                    Add(name, Textured(SideLip(name, sides, body, body, body, rim, shade)));
+                }
+            }
+
+            for (int corner = 0; corner < 4; corner++)
+            {
+                string name = $"edge_{kind}_notch{corner}";
+                Add(name, Textured(CornerLip(name, corner, body, body, body, rim, shade)));
+            }
+        }
+    }
+
+    // Laid paving loses the tip of an outer corner, with a dark edge along the cut; its other quarters stay whole.
+    private static (Canvas Ground, Canvas Over) RoundedCorner(string piece)
+    {
+        Canvas ground = New(8, 8);
+        Canvas over = New(8, 8);
+
+        if (piece == "outer")
+        {
+            int[] cut = [4, 2, 1, 1];
+
+            for (int y = 0; y < cut.Length; y++)
+            {
+                ground.Rect(0, y, cut[y], 1, "ffffff");
+                over.Px(cut[y], y, Rgba.Hex("2b1a2c", 130));
+            }
+
+            over.Px(0, cut.Length, Rgba.Hex("2b1a2c", 130));
+        }
+
+        return (ground, over);
+    }
+
+    // The wooden frame of a room, drawn on the dark beside it: a beam along each side that the room lies on, joined at outer corners and
+    // squared off at inner ones. The shape is that of the top left quarter.
+    private static (Canvas Ground, Canvas Over) Beam(string piece)
+    {
+        Rgba[] wood = ["3a2434", "dcaa6c", "a46c40", "5a3424"];
+        Canvas over = New(8, 8);
+
+        for (int y = 0; y < 8; y++)
+        {
+            for (int x = 0; x < 8; x++)
+            {
+                int depth = piece switch
+                {
+                    "first" => y,
+                    "second" => x,
+                    "outer" => Math.Min(x, y),
+                    _ => Math.Max(x, y),
+                };
+
+                if (depth < wood.Length)
+                {
+                    over.Px(x, y, wood[depth]);
+                }
+            }
+        }
+
+        return (New(8, 8), over);
     }
 }

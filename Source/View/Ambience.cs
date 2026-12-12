@@ -138,7 +138,7 @@ internal sealed class Ambience(IArt art) : IAmbience
             return [];
         }
 
-        Vector2[] stacks = tier switch { 1 => [new Vector2(58, 2)], 2 => [new Vector2(70.5f, 4)], 3 => [new Vector2(19.5f, 4), new Vector2(82.5f, 4)], _ => [] };
+        Vector2[] stacks = tier switch { 1 => [new Vector2(58, 2)], 2 => [new Vector2(70.5f, 4)], 3 => [new Vector2(19.5f, 2), new Vector2(82.5f, 2)], _ => [] };
 
         return tier > 0 && parts[1] == "bram" ? [.. stacks, tier switch { 1 => new Vector2(16.5f, 4), 2 => new Vector2(20.5f, 4), _ => new Vector2(35.5f, 2) }] : stacks;
     }

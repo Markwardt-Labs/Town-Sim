@@ -14,6 +14,10 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
     private readonly (int X, int Y)[] sides = [(0, -1), (1, 0), (0, 1), (-1, 0)];
     private readonly (int X, int Y)[] around = [(0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1)];
     private readonly Vector2[] quarters = [new(0, 0), new(8, 0), new(8, 8), new(0, 8)];
+
+    // The kinds of ground that hang over one another, from the lowest to the highest.
+    private readonly string[] layers = ["path", "stone", "basalt", "brine", "dirt", "mud", "scree", "sand", "dune", "ash", "shingle", "seabed", "tuff_wet", "tuff", "heath", "alpine", "grass", "tuff_snow", "snow"];
+    private readonly List<string> lips = [];
     private readonly List<Cell> glints = [];
     private readonly Node2D shimmer = new();
     private float clock;
@@ -272,6 +276,102 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
         };
     }
 
+    /// <summary>Names the kind of ground seen on a tile of the map in view, as it takes part in the overlapping of one ground over another.</summary>
+    /// <param name="cell">The tile.</param>
+    /// <returns>The kind, or null for a tile off the map and for water, rock, planks and anything else that nothing overlaps.</returns>
+    internal string? Surface(Cell cell)
+    {
+        if (!map!.Contains(cell))
+        {
+            return null;
+        }
+
+        // Loose paving lies as low as a trodden path, so the ground beside it spills over its edges.
+        if (map.ObjectAt(cell) is { } lying && Loose(lying.Item))
+        {
+            return "path";
+        }
+
+        return map.GroundAt(cell) switch
+        {
+            Ground.Path => "path",
+            Ground.Stone => "stone",
+            Ground.Basalt => "basalt",
+            Ground.Brine => "brine",
+            Ground.Dirt => floor.Length > 0 ? null : "dirt",
+            Ground.Mud => "mud",
+            Ground.Scree => "scree",
+            Ground.Sand => "sand",
+            Ground.Dune => "dune",
+            Ground.Ash => "ash",
+            Ground.Shingle => "shingle",
+            Ground.Seabed => "seabed",
+            Ground.Tuff => season != Season.Winter ? "tuff" : map.BesidePool(cell) ? "tuff_wet" : "tuff_snow",
+            Ground.Heath => "heath",
+            Ground.Alpine => season == Season.Winter ? "snow" : "alpine",
+            Ground.Grass => Snowy() ? "snow" : "grass",
+            Ground.Snow => "snow",
+            _ => null,
+        };
+    }
+
+    /// <summary>Names the lips that higher ground beside a tile of the map in view hangs over it, lowest first: one for the sides each kind of ground is on, and a notch for a corner it reaches only diagonally.</summary>
+    /// <param name="cell">The tile.</param>
+    /// <returns>The sprite names, in a list that the next call fills again.</returns>
+    internal IReadOnlyList<string> Lips(Cell cell)
+    {
+        lips.Clear();
+
+        if (Surface(cell) is not { } here)
+        {
+            return lips;
+        }
+
+        int lowest = Array.IndexOf(layers, here);
+        int highest = lowest;
+        Span<int> ranks = stackalloc int[around.Length];
+
+        for (int step = 0; step < around.Length; step++)
+        {
+            ranks[step] = Surface(new Cell(cell.X + around[step].X, cell.Y + around[step].Y)) is { } kind ? Array.IndexOf(layers, kind) : -1;
+            highest = Math.Max(highest, ranks[step]);
+        }
+
+        int variant = (Speck(cell) / 2) % 2;
+
+        for (int rank = lowest + 1; rank <= highest; rank++)
+        {
+            int found = 0;
+
+            for (int side = 0; side < 4; side++)
+            {
+                if (ranks[side * 2] == rank)
+                {
+                    found |= 1 << side;
+                }
+            }
+
+            if (found != 0)
+            {
+                lips.Add($"edge_{layers[rank]}{found}_{variant}");
+            }
+
+            // Ground that is only diagonally beside a tile, between two sides of lower ground, leaves a notch in the corner.
+            for (int corner = 0; corner < 4; corner++)
+            {
+                int first = ranks[corner * 2];
+                int second = ranks[((corner + 3) % 4) * 2];
+
+                if (ranks[((corner * 2) + 7) % 8] == rank && first >= 0 && first < rank && second >= 0 && second < rank)
+                {
+                    lips.Add($"edge_{layers[rank]}_notch{corner}");
+                }
+            }
+        }
+
+        return lips;
+    }
+
     /// <inheritdoc />
     public override void _Ready()
     {
@@ -317,9 +417,6 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
             _ => Colors.White,
         };
 
-        // The tracks and banks of the peak are snow and ice, not earth.
-        bool frozen = map.Id == "frostpeak";
-
         glints.Clear();
         shimmer.QueueRedraw();
         ILookup<Cell, Furnishing> furnished = map.Furnishings().ToLookup(piece => piece.Cell);
@@ -342,15 +439,28 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
                     Tile(tile, cell, ground == Ground.Grass && season != Season.Winter && map.Id is not ("dunes" or "isle") ? grass : Colors.White);
                 }
 
-                // Water, ice, lava and the deep have rounded banks, and so do the tops of cliffs.
-                if (ground is Ground.Water or Ground.Ice or Ground.Spring or Ground.Onsen or Ground.Lava or Ground.Chasm or Ground.Crag or Ground.Cliff or Ground.Bluff)
+                // Water, ice, lava and the deep have rounded banks, and so do walls, the tops of cliffs and rugs.
+                if (ground is Ground.Water or Ground.Ice or Ground.Spring or Ground.Onsen or Ground.Lava or Ground.Chasm or Ground.Rug || (Casts(ground) && (ground != Ground.Wall || map.Id == "arena")))
                 {
                     Banks(tile, cell, ground, grass);
                 }
+                else if (ground == Ground.Void)
+                {
+                    Frame(cell);
+                }
 
-                Shade(cell, ground);
                 Trim(cell, ground);
                 Decorate(cell, ground, grass);
+                MapObject? flat = map.ObjectAt(cell) is { } found && Flat(found) ? found : null;
+
+                // Loose paving is part of the ground, so what hangs over the ground hangs over it too.
+                if (flat is not null && Loose(flat.Item))
+                {
+                    Lay(flat, cell);
+                }
+
+                Overhang(cell, grass);
+                Shade(cell, ground);
 
                 foreach (Furnishing piece in furnished[cell])
                 {
@@ -360,11 +470,6 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
                 if (ground == Ground.Water && sides.All(side => map.GroundAt(new Cell(x + side.X, y + side.Y)) == Ground.Water))
                 {
                     glints.Add(cell);
-                }
-
-                if (!frozen && (ground == Ground.Path || (ground is Ground.Dirt or Ground.Mud && !map.IsIndoors && floor.Length == 0) || (ground == Ground.Sand && map.SandLies(cell, season))))
-                {
-                    Overhang(cell, hash, grass);
                 }
 
                 if (map.SoilAt(cell) is { } soil)
@@ -389,9 +494,9 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
                     }
                 }
 
-                if (map.ObjectAt(cell) is { } found && Flat(found))
+                if (flat is not null && !Loose(flat.Item))
                 {
-                    Tile(found.Item, cell, found.Dye is { } dyed && catalog.Dyes.FirstOrDefault(known => known.Id == dyed) is { } dye ? Color.FromHtml(dye.Color) : Colors.White);
+                    Lay(flat, cell);
                 }
 
                 if (map.ObjectAt(cell) is { Kind: ObjectKind.Trap } trap)
@@ -505,7 +610,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
         };
     }
 
-    // Draws the quarters of a tile of water, ice, lava, chasm or cliff that lie at its rim: the neighbour's ground first, then the tile's own surface cut to shape with its bank. A cliff stays square where it drops into water or the deep, and ice where it gives way to water, whose bank runs along it.
+    // Draws the quarters of a tile of water, ice, lava, chasm, rug, wall or cliff that lie at its rim: the neighbour's ground first, then the tile's own surface cut to shape with its bank. A wall or cliff stays square where it drops into water or the deep, and ice where it gives way to water, whose bank runs along it.
     private void Banks(string tile, Cell cell, Ground ground, Color grass)
     {
         bool cliff = Casts(ground);
@@ -551,7 +656,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
         }
     }
 
-    // A tile of a patch of soil: whole quarters inside the patch and shaped ones round its rim.
+    // A tile of a patch of soil or paving: whole quarters inside the patch and shaped ones round its rim.
     private void Patch(string name, Cell cell, int joined)
     {
         for (int quarter = 0; quarter < quarters.Length; quarter++)
@@ -805,71 +910,43 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
         return (hash ^ (hash >>> 16)) & 0x7fffffff;
     }
 
-    // The soft ground a path or bare earth meets along a tile edge: grass, alpine grass or snow, as drawn there, sand that lies over a path, or nothing for anything else.
-    private string? Soft(Cell beside, bool path)
-        => map!.GroundAt(beside) switch
-        {
-            Ground.Sand when path && map.SandLies(beside, season) => "sand",
-            Ground.Grass => season == Season.Winter && !map.IsIndoors && map.Id is not ("dunes" or "isle") ? "snow" : "grass",
-            Ground.Alpine => season == Season.Winter ? "snow" : "alpine",
-            Ground.Snow => "snow",
-            _ => null,
-        };
-
-    private bool Bare(Cell beside)
-        => map!.GroundAt(beside) is Ground.Path or Ground.Dirt or Ground.Sand or Ground.Mud;
-
-    // Grass or snow hangs over the rim of a path or bare earth in rounded, uneven lips with a soft shadow below them, so the two do not meet along a straight tile edge.
-    private void Overhang(Cell cell, int hash, Color grass)
+    // Higher ground hangs over the rim of lower ground in rounded, uneven lips with a soft shadow below them, so the two do not meet along a straight tile edge.
+    private void Overhang(Cell cell, Color grass)
     {
-        int variant = (hash / 2) % 2;
-        int grassSides = 0;
-        int alpineSides = 0;
-        int snowSides = 0;
-        int sandSides = 0;
-        bool path = map!.GroundAt(cell) == Ground.Path;
-
-        for (int side = 0; side < sides.Length; side++)
+        foreach (string lip in Lips(cell))
         {
-            switch (Soft(new Cell(cell.X + sides[side].X, cell.Y + sides[side].Y), path))
+            Color tint = lip.StartsWith("edge_grass", StringComparison.Ordinal) && season != Season.Winter && map!.Id is not ("dunes" or "isle") ? (map.IsIndoors ? grass : Lit(grass, cell.X + 0.5f, cell.Y + 0.5f)) : Colors.White;
+            Tile(lip, cell, tint);
+        }
+    }
+
+    // The wooden frame round a room, on the dark beside it.
+    private void Frame(Cell cell)
+    {
+        int joined = Joined(cell, beside => !map!.Contains(beside) || map.GroundAt(beside) == Ground.Void);
+
+        for (int quarter = 0; quarter < quarters.Length; quarter++)
+        {
+            if (Piece(joined, quarter) is { } piece)
             {
-                case "grass":
-                    grassSides |= 1 << side;
-                    break;
-                case "alpine":
-                    alpineSides |= 1 << side;
-                    break;
-                case "snow":
-                    snowSides |= 1 << side;
-                    break;
-                case "sand":
-                    sandSides |= 1 << side;
-                    break;
+                Quarter($"roomframe_{piece}{quarter}", cell, quarter);
             }
         }
+    }
 
-        Color tint = season != Season.Winter && map!.Id is not ("dunes" or "isle") ? (map.IsIndoors ? grass : Lit(grass, cell.X + 0.5f, cell.Y + 0.5f)) : Colors.White;
+    private bool Loose(string item)
+        => item is "gravel_path" or "mossy_path";
 
-        foreach ((string kind, int found, Color color) in (ReadOnlySpan<(string, int, Color)>)[("grass", grassSides, tint), ("alpine", alpineSides, Colors.White), ("snow", snowSides, Colors.White), ("sand", sandSides, Colors.White)])
+    // A flat thing on the ground. Made paving is rounded at the outer corners of a stretch of it.
+    private void Lay(MapObject found, Cell cell)
+    {
+        if (found.Item is "plank_path" or "brick_path" or "terracotta_tile")
         {
-            if (found != 0)
-            {
-                Tile($"pathedge_{kind}{found}_{variant}", cell, color);
-            }
+            Patch(found.Item, cell, Joined(cell, beside => map!.ObjectAt(beside) is { } other && other.Item == found.Item));
+            return;
         }
 
-        // A diagonal neighbour of soft ground between two bare ones leaves a notch in the corner.
-        for (int corner = 0; corner < 4; corner++)
-        {
-            (int X, int Y) first = sides[corner];
-            (int X, int Y) second = sides[(corner + 3) % 4];
-
-            if (Bare(new Cell(cell.X + first.X, cell.Y + first.Y)) && Bare(new Cell(cell.X + second.X, cell.Y + second.Y)) && Soft(new Cell(cell.X + first.X + second.X, cell.Y + first.Y + second.Y), path) is { } kind
-                && (kind != "sand" || (Soft(new Cell(cell.X + first.X, cell.Y + first.Y), path) is null && Soft(new Cell(cell.X + second.X, cell.Y + second.Y), path) is null)))
-            {
-                Tile($"pathedge_{kind}_notch{corner}", cell, kind == "grass" ? tint : Colors.White);
-            }
-        }
+        Tile(found.Item, cell, found.Dye is { } dyed && catalog.Dyes.FirstOrDefault(known => known.Id == dyed) is { } dye ? Color.FromHtml(dye.Color) : Colors.White);
     }
 
     // Everything the drawing reads of a map, boiled down, so that it is only drawn again when something it shows has changed.

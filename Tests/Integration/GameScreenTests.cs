@@ -469,7 +469,7 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         }
     }
 
-    /// <summary>A building turns partly transparent while the player or a villager stands behind its roof, and is solid again once they are in front.</summary>
+    /// <summary>A building turns partly transparent while the player or a walking villager stands behind its roof, not for a villager at work there, and is solid again once they are in front.</summary>
     [Test]
     public void ABuildingFadesWhileSomeoneStandsBehindIt()
     {
@@ -503,9 +503,44 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         villager.X = behind.X + 0.5f;
         villager.Y = behind.Y + 0.6f;
 
+        Settle(front).ShouldBe(1f);
+
+        villager.Moving = true;
         float other = Settle(front);
         other.ShouldBeGreaterThan(own);
         other.ShouldBeLessThan(1f);
+
+        villager.Moving = false;
+        villager.Bubble = "Hello";
+        Settle(front).ShouldBe(other);
+
+        villager.Bubble = "";
+        Settle(new Cell(behind.X + 4, behind.Y)).ShouldBe(1f);
+        Settle(new Cell(behind.X + 3, behind.Y - 3)).ShouldBeLessThan(1f);
+    }
+
+    /// <summary>A tree in front of a house turns faint where its crown covers the walls, even away from the door, and a tree clear of the house or behind it stays solid.</summary>
+    [Test]
+    public void ACrownOverAHouseFades()
+    {
+        BuildingState home = game.Services.Generator.House("home", "house_player", 3, game.Services.Generator.DoorOf("player"));
+        game.Farm.Buildings.RemoveAll(building => building.Id == "home");
+        game.Farm.Buildings.Add(home);
+        game.Farm.Objects.Clear();
+        Cell covering = new(home.X, home.Y + home.Height);
+        Cell clear = new(home.X - 6, home.Y + home.Height);
+        game.Farm.Objects[game.Farm.Index(covering)] = new MapObject { Kind = ObjectKind.Tree, Item = "tree_oak", Health = 6 };
+        game.Farm.Objects[game.Farm.Index(clear)] = new MapObject { Kind = ObjectKind.Tree, Item = "tree_oak", Health = 6 };
+        session.MapRevision++;
+        game.Stand(player, new Cell(home.Door.X + 8, home.Door.Y + 4));
+
+        for (int frame = 0; frame < 6; frame++)
+        {
+            Tick();
+        }
+
+        List<Sprite2D> trees = [.. screen.All<Sprite2D>().Where(sprite => sprite.Texture == screens.Art.Get("tree_oak")).OrderBy(sprite => sprite.Position.X)];
+        trees.Select(tree => tree.Modulate.A).ShouldBe([1f, 0.35f]);
     }
 
     /// <summary>A position on a map that has not arrived yet is waited out.</summary>

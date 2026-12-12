@@ -147,6 +147,107 @@ internal sealed class GroundLayerTests(Node testScene) : TestClass(testScene)
         }
     }
 
+    /// <summary>Higher ground hangs over lower ground beside it, lowest first, with a notch where it is only diagonal, and nothing hangs over higher ground or water.</summary>
+    [Test]
+    public void HigherGroundHangsOverLower()
+    {
+        Cell north = new(field.X, field.Y - 1);
+        Cell east = new(field.X + 1, field.Y);
+        Cell corner = new(field.X + 1, field.Y - 1);
+        layer.Lips(field).ShouldBeEmpty();
+
+        game.Farm.SetGround(field, Ground.Path);
+        game.Farm.SetGround(north, Ground.Grass);
+        game.Farm.SetGround(east, Ground.Heath);
+        game.Farm.SetGround(new Cell(field.X - 1, field.Y), Ground.Path);
+        game.Farm.SetGround(new Cell(field.X, field.Y + 1), Ground.Path);
+        game.Farm.SetGround(new Cell(field.X - 1, field.Y - 1), Ground.Path);
+        game.Farm.SetGround(new Cell(field.X - 1, field.Y + 1), Ground.Path);
+        game.Farm.SetGround(corner, Ground.Path);
+        game.Farm.SetGround(new Cell(field.X + 1, field.Y + 1), Ground.Snow);
+        string[] lips = [.. layer.Lips(field)];
+        lips.Length.ShouldBe(3);
+        lips[0].ShouldStartWith("edge_heath2_");
+        lips[1].ShouldStartWith("edge_grass1_");
+        lips[2].ShouldBe("edge_snow_notch2");
+
+        game.Farm.SetGround(east, Ground.Path);
+        game.Farm.SetGround(north, Ground.Path);
+        game.Farm.SetGround(corner, Ground.Scree);
+        layer.Lips(field).ShouldBe(["edge_scree_notch1", "edge_snow_notch2"]);
+
+        game.Farm.SetGround(field, Ground.Snow);
+        layer.Lips(field).ShouldBeEmpty();
+        game.Farm.SetGround(field, Ground.Water);
+        layer.Surface(field).ShouldBeNull();
+        layer.Lips(field).ShouldBeEmpty();
+    }
+
+    /// <summary>The kind of ground on a tile follows the season, the home's floor and loose paving.</summary>
+    [Test]
+    public void GroundKindsFollowWhatIsSeen()
+    {
+        layer.Surface(new Cell(-1, 0)).ShouldBeNull();
+        layer.Surface(field).ShouldBe("grass");
+
+        (Ground Ground, string? Kind)[] kinds =
+        [
+            (Ground.Path, "path"), (Ground.Stone, "stone"), (Ground.Basalt, "basalt"), (Ground.Brine, "brine"), (Ground.Dirt, "dirt"), (Ground.Mud, "mud"),
+            (Ground.Scree, "scree"), (Ground.Sand, "sand"), (Ground.Dune, "dune"), (Ground.Ash, "ash"), (Ground.Shingle, "shingle"), (Ground.Seabed, "seabed"),
+            (Ground.Tuff, "tuff"), (Ground.Heath, "heath"), (Ground.Alpine, "alpine"), (Ground.Snow, "snow"), (Ground.Bridge, null), (Ground.Wall, null),
+        ];
+
+        foreach ((Ground ground, string? kind) in kinds)
+        {
+            game.Farm.SetGround(field, ground);
+            layer.Surface(field).ShouldBe(kind, ground.ToString());
+        }
+
+        game.Farm.Objects[game.Farm.Index(field)] = new MapObject { Kind = ObjectKind.Placed, Item = "gravel_path" };
+        layer.Surface(field).ShouldBe("path");
+        game.Farm.Objects.Remove(game.Farm.Index(field));
+
+        layer.Show(game.Farm, Season.Winter, (0, 0));
+
+        foreach ((Ground ground, string kind) in ((Ground, string)[])[(Ground.Grass, "snow"), (Ground.Alpine, "snow"), (Ground.Tuff, "tuff_snow")])
+        {
+            game.Farm.SetGround(field, ground);
+            layer.Surface(field).ShouldBe(kind, ground.ToString());
+        }
+
+        game.Farm.SetGround(field, Ground.Tuff);
+        game.Farm.SetGround(new Cell(field.X + 1, field.Y), Ground.Onsen);
+        layer.Surface(field).ShouldBe("tuff_wet");
+
+        MapState home = game.State.Maps["home"];
+        Cell bed = new(3, 4);
+        home.SetGround(bed, Ground.Dirt);
+        layer.Show(home, Season.Spring, (0, 0));
+        layer.Surface(bed).ShouldBe("dirt");
+        layer.Show(home, Season.Spring, (1, 0));
+        layer.Surface(bed).ShouldBeNull();
+    }
+
+    /// <summary>Walls of caves, barrows and the arena, the frames of rooms, rugs and laid paving all draw with their corners.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task CornersOfWallsRoomsAndPavingDraw()
+    {
+        MapGenerator generator = game.Services.Generator;
+        string[] paving = ["plank_path", "brick_path", "terracotta_tile", "gravel_path", "mossy_path", "path_stone"];
+
+        for (int i = 0; i < paving.Length; i++)
+        {
+            game.Farm.Objects[game.Farm.Index(new Cell(field.X - 2 + i, field.Y))] = new MapObject { Kind = ObjectKind.Placed, Item = paving[i] };
+        }
+
+        foreach (MapState map in (MapState[])[game.Farm, generator.Mine(1, 3), generator.Barrow(1, 3), generator.Arena(), generator.Interior("home", 3, default), generator.TavernRoom(default), generator.Greenhouse(default)])
+        {
+            layer.Show(map, Season.Spring, (0, 0)).ShouldBeTrue();
+            await TestScene.Frames(2);
+        }
+    }
+
     /// <summary>A cave floor is mostly bare, and the rest is a crack, stone, puddle, bones, mushroom or crystal by the roll of its tile.</summary>
     [Test]
     public void CaveFloorsAreLitteredByTheRoll()
