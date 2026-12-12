@@ -19,10 +19,6 @@ internal sealed class Layer(int width, int height)
     /// <summary>Gets the height in pixels.</summary>
     public int Height { get; } = height;
 
-    /// <summary>Gets or sets the colour of the outline this layer is committed with when none is given, which lets each material be edged by a darker shade of itself, as in the reference art, rather than by one colour for the whole figure.</summary>
-    public Rgba? Edge { get; set; }
-
-
     /// <summary>Adds a material to the part.</summary>
     /// <param name="ramp">The tones the material is shaded with.</param>
     /// <returns>The material's number, to paint with.</returns>
@@ -229,41 +225,24 @@ internal sealed class Layer(int width, int height)
         }
     }
 
-    /// <summary>Makes a copy with some columns and rows taken out, so that a part drawn on a roomy grid closes up without being redrawn: every cell moves left by the number of dropped columns before it (plus a fixed shift) and up by the number of dropped rows before it.</summary>
-    /// <param name="columns">The columns to remove.</param>
-    /// <param name="rows">The rows to remove.</param>
-    /// <param name="shift">The number of columns every cell moves right afterwards, which may be negative.</param>
-    /// <param name="width">The width of the copy, or null for this layer's own; cells that land outside it are dropped.</param>
-    /// <returns>The closed-up copy.</returns>
-    public Layer Collapse(IReadOnlyCollection<int> columns, IReadOnlyCollection<int> rows, int shift, int? width = null)
+    /// <summary>Paints a small drawing written as rows of letters, where a dot leaves the pixel alone.</summary>
+    /// <param name="rows">The rows of the drawing, top first.</param>
+    /// <param name="x">The column of the drawing's left edge.</param>
+    /// <param name="y">The row of the drawing's top edge.</param>
+    /// <param name="ink">The material and tone each letter stands for.</param>
+    public void Stamp(IReadOnlyList<string> rows, int x, int y, Func<char, (int Material, Tone Tone)> ink)
     {
-        Layer result = new(width ?? Width, Height) { Edge = Edge };
-        result.ramps.Clear();
-        result.ramps.AddRange(ramps);
-
-        for (int y = 0; y < Height; y++)
+        for (int j = 0; j < rows.Count; j++)
         {
-            if (rows.Contains(y))
+            for (int i = 0; i < rows[j].Length; i++)
             {
-                continue;
-            }
-
-            int ny = y - rows.Count(row => row < y);
-
-            for (int x = 0; x < Width; x++)
-            {
-                int mat = material[(y * Width) + x];
-
-                if (mat == 0 || columns.Contains(x))
+                if (rows[j][i] != '.')
                 {
-                    continue;
+                    (int mat, Tone pixelTone) = ink(rows[j][i]);
+                    Set(x + i, y + j, mat, pixelTone);
                 }
-
-                result.Set(x - columns.Count(column => column < x) + shift, ny, mat, (Tone)tone[(y * Width) + x]);
             }
         }
-
-        return result;
     }
 
     /// <summary>Counts the painted pixels.</summary>
@@ -271,15 +250,14 @@ internal sealed class Layer(int width, int height)
     public int Count()
         => material.Count(m => m != 0);
 
-    /// <summary>Shades the part, draws a line around it and puts it onto the canvas. The line is solid against empty canvas and a darkened blend over what is already drawn, so parts read as separate without the figure looking boxed in.</summary>
+    /// <summary>Shades the part, draws a line around it and puts it onto the canvas. Unless a colour is given, each pixel of the line is a darker shade of the material it borders, gentler on the lit top and left than on the shaded bottom and right. The line is solid against empty canvas and a darkened blend over what is already drawn, so parts read as separate without the figure looking boxed in.</summary>
     /// <param name="target">The canvas.</param>
-    /// <param name="line">The line colour, or null for the figure's own.</param>
+    /// <param name="line">The line colour, or null for the materials' own.</param>
     /// <param name="bevel">Whether to light the top and left edges and shade the bottom and right ones.</param>
     /// <param name="outline">Whether to draw the line.</param>
-    public void Commit(Pixmap target, Rgba? line = null, bool bevel = true, bool outline = true)
+    /// <param name="over">How far the line covers what is already drawn under it, from 0 to 1.</param>
+    public void Commit(Pixmap target, Rgba? line = null, bool bevel = true, bool outline = true, float over = 0.62f)
     {
-        Rgba edge = line ?? Edge ?? Ramp.Outline;
-
         if (maxX < 0)
         {
             return;
@@ -296,8 +274,9 @@ internal sealed class Layer(int width, int height)
                         continue;
                     }
 
+                    Rgba edge = line ?? EdgeAt(x, y);
                     Rgba under = target.Get(x, y);
-                    target.Set(x, y, under.IsClear ? edge : Rgba.Mix(under, edge, 0.62f));
+                    target.Set(x, y, under.IsClear ? edge : Rgba.Mix(under, edge, over));
                 }
             }
         }
@@ -325,5 +304,12 @@ internal sealed class Layer(int width, int height)
                 target.Set(x, y, ramps[mat].Get(pixelTone));
             }
         }
+    }
+
+    private Rgba EdgeAt(int x, int y)
+    {
+        int shaded = Has(x, y - 1) ? At(x, y - 1) : At(x - 1, y);
+
+        return shaded != 0 ? ramps[shaded].Line : ramps[Has(x, y + 1) ? At(x, y + 1) : At(x + 1, y)].Soft;
     }
 }

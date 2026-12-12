@@ -83,8 +83,8 @@ internal sealed class ToolPainter
         (float X, float Y) At(float along, float across)
             => (ox + (ax * along * k) + (nx * across), oy + (ay * along * k) + (ny * across));
 
-        Layer wood = new(CellWidth, CellHeight) { Edge = Rgba.Parse("3a2018") };
-        Layer metal = new(CellWidth, CellHeight) { Edge = Rgba.Parse("2c2838") };
+        Layer wood = new(CellWidth, CellHeight);
+        Layer metal = new(CellWidth, CellHeight);
         Layer fine = new(CellWidth, CellHeight);
         Ramp haft = new(Rgba.Parse("7e4e2a"), Rgba.Parse("b07840"), Rgba.Parse("d8a866"), Rgba.Parse("3a2018"));
         (string light, string mid, string dark) = tiers[tier];
@@ -151,8 +151,8 @@ internal sealed class ToolPainter
                 break;
         }
 
-        metal.Commit(target);
-        wood.Commit(target, null, true, family is not ("rod" or "rod_bare" or "net"));
+        metal.Commit(target, Rgba.Parse("2c2838"));
+        wood.Commit(target, Rgba.Parse("3a2018"), true, family is not ("rod" or "rod_bare" or "net"));
         fine.Commit(target, null, false, false);
         return At(16f, 0f);
     }

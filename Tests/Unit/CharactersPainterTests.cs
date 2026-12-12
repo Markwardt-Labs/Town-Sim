@@ -12,7 +12,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
     {
         (string Name, int Frames, float Fps, bool Loops)[] expected =
         [
-            ("idle", 6, 3f, true), ("walk", 6, 11f, true), ("hoe", 5, 0f, false), ("water", 4, 0f, false), ("axe", 5, 0f, false), ("pickaxe", 5, 0f, false),
+            ("idle", 6, 3f, true), ("walk", 4, 7f, true), ("hoe", 5, 0f, false), ("water", 4, 0f, false), ("axe", 5, 0f, false), ("pickaxe", 5, 0f, false),
             ("slash_a", 5, 0f, false), ("slash_b", 5, 0f, false), ("thrust", 4, 0f, false), ("hammer", 5, 0f, false), ("bow", 4, 0f, false), ("net", 4, 0f, false),
             ("cast", 4, 0f, false), ("wait", 2, 2f, true), ("reel", 4, 8f, true), ("catch", 3, 0f, false), ("eat", 4, 0f, false), ("use", 3, 0f, false),
             ("pickup", 3, 0f, false), ("play", 4, 6f, true), ("gift", 3, 0f, false), ("hurt", 2, 0f, false), ("down", 2, 2f, true), ("sleep", 2, 1f, true),
@@ -371,26 +371,20 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         }
     }
 
-    /// <summary>Walking has six different frames and each drawn animation differs from idle.</summary>
+    /// <summary>A walk goes from standing into a stride on one foot, back, and into a stride on the other, and each drawn animation differs from idle.</summary>
     [Test]
     public void AnimationsActuallyAnimate()
     {
         CharacterStrip walk = painter.Paint(appearance, "walk");
-        HashSet<string> frames = [];
 
-        for (int frame = 0; frame < 6; frame++)
+        foreach (Direction direction in Enum.GetValues<Direction>())
         {
-            byte[] cell = new byte[16 * 32 * 4];
-
-            for (int y = 0; y < 32; y++)
-            {
-                Array.Copy(walk.Pixels, (((((int)Direction.Right * 32) + y) * 96) + (frame * 16)) * 4, cell, y * 16 * 4, 16 * 4);
-            }
-
-            frames.Add(Convert.ToBase64String(cell));
+            Cell(walk, (int)direction, 0).ShouldBe(Cell(walk, (int)direction, 2), direction.ToString());
+            Cell(walk, (int)direction, 1).ShouldNotBe(Cell(walk, (int)direction, 0), direction.ToString());
+            Cell(walk, (int)direction, 3).ShouldNotBe(Cell(walk, (int)direction, 0), direction.ToString());
         }
 
-        frames.Count.ShouldBeGreaterThan(3);
+        Cell(walk, (int)Direction.Down, 1).ShouldNotBe(Cell(walk, (int)Direction.Down, 3));
         byte[] idle = painter.Paint(appearance, "idle").Pixels;
 
         foreach (AnimationInfo info in painter.Animations.Where(a => a.Name != "idle"))
@@ -490,7 +484,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         }
     }
 
-    /// <summary>The walk shows its steps from the front and the back as well as the side: the legs differ from frame to frame in every view.</summary>
+    /// <summary>The walk shows its steps from the front and the back as well as the side: the legs differ between standing and each stride in every view.</summary>
     [Test]
     public void WalkShowsLegMotionFromEveryView()
     {
@@ -498,14 +492,8 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
 
         foreach (Direction direction in new[] { Direction.Down, Direction.Right, Direction.Up })
         {
-            HashSet<string> legs = [];
-
-            for (int frame = 0; frame < 6; frame++)
-            {
-                legs.Add(Convert.ToBase64String(Cell(walk, (int)direction, frame)[(24 * 16 * 4)..]));
-            }
-
-            legs.Count.ShouldBeGreaterThanOrEqualTo(4, direction.ToString());
+            HashSet<string> legs = [.. Enumerable.Range(0, 4).Select(frame => Convert.ToBase64String(Cell(walk, (int)direction, frame)[(23 * 16 * 4)..]))];
+            legs.Count.ShouldBeGreaterThanOrEqualTo(2, direction.ToString());
         }
     }
 
@@ -601,22 +589,24 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         }
     }
 
-    /// <summary>An adult's torso and legs stay in the split the reference farmers have in plain shirt and trousers: nine rows each, ending on the foot row.</summary>
+    /// <summary>An adult has a head of nine rows on a torso of nine that ends in legs down to the foot row, and a child has the same head on a shorter body.</summary>
     [Test]
     public void AdultProportionsMatchTheReference()
     {
         foreach (Build build in Enum.GetValues<Build>())
         {
             Rig rig = Rig.For(appearance with { Build = build });
-            rig.TorsoRows.ShouldBe(9);
-            (rig.FootY + 1 - rig.HipY).ShouldBe(9);
             rig.HeadTop.ShouldBe(4);
+            rig.HeadRows.ShouldBe(9);
+            rig.TorsoRows.ShouldBe(9);
             (rig.HeadTop + rig.HeadRows).ShouldBe(rig.ShoulderY);
+            rig.FootY.ShouldBe(29);
         }
 
         Rig child = Rig.For(appearance with { Child = true });
+        child.HeadRows.ShouldBe(9);
         child.FootY.ShouldBe(29);
-        child.TorsoRows.ShouldBe(7);
+        child.TorsoRows.ShouldBe(6);
     }
 
     /// <summary>Bobs, shaggy cuts, long hair and pigtails reach well past the eight pixel head in front view, and no hair is ever drawn on the outer columns, which are left for the outline.</summary>
@@ -667,75 +657,46 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         }
     }
 
-    /// <summary>The eyes are never under hair, from the front or in profile, for any style, build, gender or size.</summary>
+    /// <summary>The eyes are drawn over the hair, so no style, build, gender or size ever hides them from the front or in profile.</summary>
     [Test]
     public void HairLeavesTheEyesClear()
     {
-        HairPainter hair = new();
-        PoseBook book = new();
-
-        foreach (Pose pose in book.Frames("walk")!)
+        for (int style = 0; style < Wardrobe.HairStyles.Count; style++)
         {
-            foreach (Build build in Enum.GetValues<Build>())
+            foreach (Gender gender in Enum.GetValues<Gender>())
             {
-                foreach (Gender gender in Enum.GetValues<Gender>())
+                foreach (bool child in new[] { false, true })
                 {
-                    for (int style = 1; style < Wardrobe.HairStyles.Count; style++)
+                    Appearance look = appearance with { Hair = style, Child = child, Gender = gender };
+                    CharacterStrip strip = painter.Paint(look, "walk");
+                    int eyeY = Rig.For(look).HeadTop + Rig.For(look).EyeRow;
+
+                    for (int frame = 0; frame < strip.Frames; frame++)
                     {
-                        foreach (bool child in new[] { false, true })
-                        {
-                            Appearance look = appearance with { Hair = style, Child = child, Build = build, Gender = gender };
-
-                            foreach (Facing view in new[] { Facing.Front, Facing.Side })
-                            {
-                                Scene scene = new(look, Rig.For(look), new Palette(look, null), pose, view);
-                                Layer layer = hair.Over(scene).ShouldNotBeNull();
-                                int left = scene.HeadX + 2;
-
-                                foreach (int x in view == Facing.Front ? new[] { left + 1, left + 2, left + 5, left + 6 } : new[] { left + 4, left + 5 })
-                                {
-                                    for (int y = scene.HeadY + 4; y <= scene.HeadY + 6; y++)
-                                    {
-                                        layer.Has(x, y).ShouldBeFalse($"hair {style} {view} {x},{y}");
-                                    }
-                                }
-                            }
-                        }
+                        // A stride dips the body a row.
+                        int y = eyeY + (frame % 2);
+                        byte[] front = Cell(strip, (int)Direction.Down, frame);
+                        PixelAt(front, 5, y).ShouldBe(Rgba.Parse("fff6e8"), $"hair {style} {gender} {frame}");
+                        PixelAt(front, 10, y).ShouldBe(Rgba.Parse("fff6e8"), $"hair {style} {gender} {frame}");
+                        PixelAt(Cell(strip, (int)Direction.Right, frame), 9, y).ShouldBe(Rgba.Parse("fff6e8"), $"hair {style} {gender} {frame}");
                     }
                 }
             }
         }
     }
 
-    /// <summary>A bald head is eight pixels wide and nine tall inside its outline, like the reference figures, and takes the torso on the row below it.</summary>
+    /// <summary>A bald head is round: narrow at the crown and the chin and widest between, ten pixels with its outline, which is what the hats are drawn to.</summary>
     [Test]
-    public void TheHeadIsSmall()
+    public void TheHeadIsRound()
     {
         byte[] cell = Cell(painter.Paint(appearance with { Hair = 0 }, "idle"), (int)Direction.Down, 0);
         int[] widths = [.. Enumerable.Range(0, 32).Select(y => Enumerable.Range(0, 16).Count(x => cell[(((y * 16) + x) * 4) + 3] != 0))];
 
         widths[..3].ShouldAllBe(width => width == 0);
-        widths[3..13].ShouldAllBe(width => width <= 10);
-        widths[13].ShouldBeGreaterThanOrEqualTo(6);
-    }
-
-    /// <summary>Closing up a layer takes out its dropped columns and rows and moves the rest over them.</summary>
-    [Test]
-    public void ALayerClosesUp()
-    {
-        Layer layer = new(8, 8);
-        int paint = layer.Register(Ramp.Flat(new Rgba(200, 10, 10)));
-        layer.Row(2, 0, 7, paint);
-        layer.Column(5, 0, 7, paint);
-
-        Layer closed = layer.Collapse([2, 3], [2], 1);
-
-        closed.Has(1, 0).ShouldBeFalse();
-        closed.Has(5, 0).ShouldBeFalse();
-        closed.Has(4, 0).ShouldBeTrue();
-        closed.Has(4, 1).ShouldBeTrue();
-        closed.Has(1, 2).ShouldBeFalse();
-        closed.Has(2, 2).ShouldBeFalse();
+        widths[3].ShouldBe(6);
+        widths[4].ShouldBe(8);
+        widths[5..12].ShouldAllBe(width => width == 10);
+        widths[12].ShouldBeInRange(8, 10);
     }
 
     /// <summary>Long hair falls to the shoulder blades and no further, so the shirt still shows from behind.</summary>
@@ -823,7 +784,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
                     int whites = 0;
                     int others = 0;
 
-                    for (int y = 9; y <= 10; y++)
+                    for (int y = 8; y <= 9; y++)
                     {
                         for (int x = from; x <= to; x++)
                         {
@@ -849,9 +810,9 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         Ramp hair = Ramp.From(Wardrobe.HairColors[look.HairColor]);
         byte[] cell = Cell(painter.Paint(look, "idle"), (int)Direction.Down, 0);
 
+        PixelAt(cell, 8, 10).Luma.ShouldBeLessThan(skin.Mid.Luma);
+        PixelAt(cell, 7, 11).Luma.ShouldBeLessThan(skin.Mid.Luma);
         PixelAt(cell, 8, 11).Luma.ShouldBeLessThan(skin.Mid.Luma);
-        PixelAt(cell, 7, 12).Luma.ShouldBeLessThan(skin.Mid.Luma);
-        PixelAt(cell, 8, 12).Luma.ShouldBeLessThan(skin.Mid.Luma);
         PixelAt(cell, 6, 7).Luma.ShouldBeGreaterThan(hair.Dark.Luma);
         PixelAt(cell, 6, 7).ShouldNotBe(skin.Mid);
         PixelAt(cell, 5, 7).ShouldBe(skin.Mid);
@@ -886,6 +847,121 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
                 buckles.ShouldBeGreaterThanOrEqualTo(2, Wardrobe.Tops[top]);
             }
         }
+    }
+
+    /// <summary>Standing still nothing bobs or bends: every frame of idle is the same picture but for the blink.</summary>
+    [Test]
+    public void IdleHoldsStill()
+    {
+        CharacterStrip idle = painter.Paint(appearance, "idle");
+
+        foreach (Direction direction in Enum.GetValues<Direction>())
+        {
+            byte[] first = Cell(idle, (int)direction, 0);
+
+            for (int frame = 1; frame < idle.Frames; frame++)
+            {
+                byte[] cell = Cell(idle, (int)direction, frame);
+                int rows = Enumerable.Range(0, 32).Count(y => !cell.AsSpan(y * 64, 64).SequenceEqual(first.AsSpan(y * 64, 64)));
+                rows.ShouldBeLessThanOrEqualTo(frame == idle.Frames - 1 ? 2 : 0, $"{direction} frame {frame}");
+            }
+        }
+    }
+
+    /// <summary>Seen from the front the feet stick out past the legs on both sides, and a stride brings one foot in under the body while the other comes off the ground.</summary>
+    [Test]
+    public void FeetStickOutAndCrossInAStride()
+    {
+        CharacterStrip walk = painter.Paint(appearance, "walk");
+        byte[] stand = Cell(walk, (int)Direction.Down, 0);
+
+        (Extent(stand, 29).Left).ShouldBe(Extent(stand, 25).Left - 1);
+        (Extent(stand, 29).Right).ShouldBe(Extent(stand, 25).Right + 1);
+
+        foreach (int frame in new[] { 1, 3 })
+        {
+            byte[] stride = Cell(walk, (int)Direction.Down, frame);
+            (int left, int right) = Extent(stride, 29);
+            (right - left).ShouldBeLessThan(Extent(stand, 29).Right - Extent(stand, 29).Left, $"frame {frame}");
+        }
+    }
+
+    /// <summary>A standing body is widest at the arms, which bow out from the shoulders and leave the torso showing between them.</summary>
+    [Test]
+    public void ArmsBowOutBesideTheTorso()
+    {
+        Appearance look = appearance with { Hair = 0, TopColor = 9 };
+        byte[] cell = Cell(painter.Paint(look, "idle"), (int)Direction.Down, 0);
+        Ramp shirt = Ramp.From(Wardrobe.ClothColors[look.TopColor]);
+
+        (Extent(cell, 14).Right - Extent(cell, 14).Left).ShouldBeLessThan(Extent(cell, 18).Right - Extent(cell, 18).Left);
+        Enumerable.Range(5, 6).Count(x => PixelAt(cell, x, 17) == shirt.Mid || PixelAt(cell, x, 17) == shirt.Dark || PixelAt(cell, x, 17) == shirt.Light).ShouldBe(6);
+    }
+
+    /// <summary>Seen from behind, what the hands do in front of the body is hidden by it.</summary>
+    [Test]
+    public void HandsInFrontAreHiddenFromBehind()
+    {
+        Appearance look = appearance with { Hair = 0, Top = 1 };
+        Ramp skin = Ramp.ForSkin(Rgba.Parse(Wardrobe.SkinTones[look.Skin]));
+
+        foreach (string name in new[] { "idle", "use", "gift", "eat" })
+        {
+            CharacterStrip strip = painter.Paint(look, name);
+
+            for (int frame = 0; frame < strip.Frames; frame++)
+            {
+                byte[] cell = Cell(strip, (int)Direction.Up, frame);
+
+                for (int y = 15; y < 22; y++)
+                {
+                    for (int x = 5; x < 11; x++)
+                    {
+                        PixelAt(cell, x, y).ShouldNotBe(skin.Mid, $"{name} {frame} at {x},{y}");
+                    }
+                }
+            }
+        }
+    }
+
+    /// <summary>The line around a part is a darker shade of it, however deep the skin, and never a single black for everything.</summary>
+    [Test]
+    public void EveryOutlineIsDarkerThanWhatItOutlines()
+    {
+        foreach (string tone in Wardrobe.SkinTones)
+        {
+            Ramp skin = Ramp.ForSkin(Rgba.Parse(tone));
+            skin.Dark.Luma.ShouldBeLessThan(skin.Mid.Luma, tone);
+            skin.Line.Luma.ShouldBeLessThan(skin.Dark.Luma, tone);
+            skin.Soft.Luma.ShouldBeLessThan(skin.Mid.Luma, tone);
+            skin.Dimmed().Mid.Luma.ShouldBeLessThan(skin.Mid.Luma, tone);
+        }
+
+        foreach (string color in Wardrobe.HairColors.Concat(Wardrobe.ClothColors))
+        {
+            Ramp ramp = Ramp.From(color);
+            ramp.Line.Luma.ShouldBeLessThan(ramp.Mid.Luma, color);
+            ramp.Soft.Luma.ShouldBeLessThan(ramp.Mid.Luma, color);
+        }
+
+        for (int tone = 0; tone < Wardrobe.SkinTones.Count; tone++)
+        {
+            Rgba skin = Rgba.Parse(Wardrobe.SkinTones[tone]);
+            byte[] cell = Cell(painter.Paint(appearance with { Skin = tone, Hair = 0 }, "idle"), (int)Direction.Down, 0);
+
+            foreach (int y in new[] { 6, 8, 10 })
+            {
+                PixelAt(cell, Extent(cell, y).Left, y).Luma.ShouldBeLessThan(skin.Luma, $"skin {tone} row {y}");
+                PixelAt(cell, Extent(cell, y).Right, y).Luma.ShouldBeLessThan(skin.Luma, $"skin {tone} row {y}");
+            }
+        }
+    }
+
+    private static (int Left, int Right) Extent(byte[] cell, int row)
+    {
+        int[] xs = [.. Enumerable.Range(0, 16).Where(x => cell[(((row * 16) + x) * 4) + 3] != 0)];
+
+        return (xs[0], xs[^1]);
     }
 
     private static Rgba PixelAt(byte[] cell, int x, int y)

@@ -7,7 +7,7 @@ internal sealed class AnimationTable
     public IReadOnlyList<AnimationInfo> All { get; } =
     [
         Make("idle", 6, 3f, true),
-        Make("walk", 6, 11f, true),
+        Make("walk", 4, 7f, true),
         Make("hoe", 5, 10f, false, 1.3f, 1f, 0.5f, 0.6f, 1.4f),
         Make("water", 4, 8f, false),
         Make("axe", 5, 10f, false, 1.3f, 1f, 0.5f, 0.6f, 1.4f),

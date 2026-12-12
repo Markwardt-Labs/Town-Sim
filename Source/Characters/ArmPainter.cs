@@ -1,6 +1,6 @@
 namespace Markwardt.TownSim;
 
-/// <summary>Paints an arm as two bones from the shoulder to wherever the pose puts the hand, with the sleeve continuing down it.</summary>
+/// <summary>Paints an arm with its hand. An arm that hangs, at rest or swinging in a stride, has a fixed shape that bows out from the shoulder past the torso and ends in a mitten of a hand beside the hip; an arm doing something else is two bones from the shoulder to wherever the pose puts the hand.</summary>
 internal sealed class ArmPainter(TopPainter tops)
 {
     /// <summary>Gets where the hand ends up on the canvas, which is also where a held tool is anchored.</summary>
@@ -9,25 +9,41 @@ internal sealed class ArmPainter(TopPainter tops)
     /// <returns>The shoulder, and the hand clamped to the arm's reach.</returns>
     public ((float X, float Y) Shoulder, (float X, float Y) Hand) Points(Scene s, bool right)
     {
-        Vec3 target = (s.View == Facing.Side ? (right ? s.Pose.ProfileR : s.Pose.ProfileL) : null) ?? (right ? s.Pose.HandR : s.Pose.HandL);
+        Vec3 target = Target(s, right);
         float sy = s.TorsoTop + 1.5f;
         float sx;
         float sign = Sign(s.View, right);
 
         if (s.View == Facing.Side)
         {
-            (int x, _) = s.TorsoSpan(1);
-            sx = x + (s.Rig.SideW / 2f) + (right ? 0f : -0.5f);
+            sx = Column(s) + 1f + (right ? 0f : -0.5f);
         }
         else
         {
             (int x, int w) = s.TorsoSpan(1);
-            float arm = s.Rig.ArmW / 2f;
-            sx = sign < 0 ? Math.Max(1f + arm, x + 1f - arm) : Math.Min(15f - arm, x + w - 1f + arm);
+            sx = sign < 0 ? Math.Max(2f, x - 1f) : Math.Min(14f, x + w + 1f);
+        }
+
+        if (Hangs(target))
+        {
+            int hand = s.Rig.TorsoRows - 2;
+            int swing = Swing(target);
+
+            if (s.View == Facing.Side)
+            {
+                int offset = swing > 0 ? 4 : swing < 0 ? -3 : 1;
+
+                return ((sx, sy), (Column(s) + offset, s.TorsoTop + hand + (swing == 0 ? 2 : 0)));
+            }
+
+            float inward = swing > 0 ? -sign : 0f;
+
+            return ((sx, sy), (sx + inward, s.TorsoTop + hand + (swing < 0 ? 0 : 1)));
         }
 
         (float dx, float dy) = Project(s.View, target, sign);
-        float reach = s.Rig.ArmLength;
+        // An arm thrown up over the head stretches a little, so that the hand clears the hair.
+        float reach = s.Rig.ArmLength + (s.Pose.ArmOver && target.U > 0f && target.S >= 0f ? 2f : 0f);
         float len = MathF.Sqrt((dx * dx) + (dy * dy));
 
         if (len > reach)
@@ -66,18 +82,127 @@ internal sealed class ArmPainter(TopPainter tops)
     /// <returns>The arm layer.</returns>
     public Layer Arm(Scene s, bool right, bool far)
     {
-        Palette p = s.Palette;
         Ramp cloth = tops.SleeveRamp(s);
-        Layer l = new(16, 32) { Edge = cloth.Line };
-        float sleeve = MathF.Min(tops.SleeveLength(s.Appearance), s.Rig.ArmLength - 1.5f);
-        int skin = l.Register(far ? Dim(p.Skin) : p.Skin);
-        Ramp sleeveRamp = far ? Dim(cloth) : cloth;
-        int sleeveMat = l.Register(sleeveRamp);
-        int cuff = l.Register(new Ramp(sleeveRamp.Dark, sleeveRamp.Dark, sleeveRamp.Dark, sleeveRamp.Line));
+        Ramp skinRamp = far ? s.Palette.Skin.Dimmed() : s.Palette.Skin;
+        Layer l = new(16, 32);
+        int skin = l.Register(skinRamp);
+        int sleeve = l.Register(far ? cloth.Dimmed() : cloth);
+        int cuff = l.Register(Ramp.Flat(far ? cloth.Line : cloth.Dark) with { Line = cloth.Line });
+        float length = tops.SleeveLength(s.Appearance);
+
+        int Cover(float along)
+            => along >= length ? skin : along >= length - 1f ? cuff : sleeve;
+
+        if (Hangs(Target(s, right)))
+        {
+            Hanging(l, s, right, skin, Cover);
+        }
+        else
+        {
+            Reaching(l, s, right, skin, Cover);
+        }
+
+        return l;
+    }
+
+    private static Vec3 Target(Scene s, bool right)
+        => (s.View == Facing.Side ? (right ? s.Pose.ProfileR : s.Pose.ProfileL) : null) ?? (right ? s.Pose.HandR : s.Pose.HandL);
+
+    private static bool Hangs(Vec3 target)
+        => target.U <= -4.4f && MathF.Abs(target.S) <= 0.6f && MathF.Abs(target.F) <= 4f;
+
+    private static int Swing(Vec3 target)
+        => target.F >= 2f ? 1 : target.F <= -2f ? -1 : 0;
+
+    private static int Column(Scene s)
+    {
+        (int x, int w) = s.TorsoSpan(1);
+
+        return x + (w / 2) - 1;
+    }
+
+    // Rows count down from the neck; the hand starts two rows above the pelvis, so that it shows beside the hips.
+    private void Hanging(Layer l, Scene s, bool right, int skin, Func<float, int> cover)
+    {
+        int top = s.TorsoTop;
+        int hand = s.Rig.TorsoRows - 2;
+        int swing = Swing(Target(s, right));
+        bool side = s.View == Facing.Side;
+        float sign = Sign(s.View, right);
+        (int x, int w) = s.TorsoSpan(1);
+
+        // Columns count from two outside the torso's edge and run inward.
+        void Put(int row, int column, int material, Tone tone = Tone.Mid)
+            => l.Set(side ? column : sign < 0 ? Math.Max(1, x - 2 + column) : Math.Min(14, x + w + 1 - column), top + row, material, tone);
+
+        if (side)
+        {
+            int c = Column(s);
+            // At rest the arm hangs a row lower than from the front, so that the hand shows below the hem.
+            int last = swing == 0 ? hand : hand - 2;
+
+            for (int row = 1; row <= last; row++)
+            {
+                int offset = swing > 0 ? (row - 1) / 2 : swing < 0 ? -(row / 2) : 0;
+                Put(row, c + offset, cover(row - 1));
+                Put(row, c + offset + 1, cover(row - 1));
+            }
+
+            int wrist = swing > 0 ? c + 3 : swing < 0 ? c - 4 : c;
+            int first = last + 1;
+            Put(first, wrist, skin);
+            Put(first, wrist + 1, skin);
+            Put(first, wrist + 2, skin);
+            Put(first + 1, wrist, skin);
+            Put(first + 1, wrist + 1, skin);
+
+            return;
+        }
+
+        int sleeveRows = swing > 0 ? hand - 2 : swing < 0 ? hand - 2 : hand - 1;
+
+        for (int row = 1; row <= sleeveRows; row++)
+        {
+            if (row > 2)
+            {
+                Put(row, 0, cover(row - 1));
+            }
+
+            Put(row, 1, cover(row - 1));
+        }
+
+        if (swing > 0)
+        {
+            Put(hand - 1, 1, cover(hand - 2));
+            Put(hand - 1, 2, cover(hand - 2));
+            Put(hand, 1, skin);
+            Put(hand, 2, skin);
+            Put(hand, 3, skin);
+            Put(hand + 1, 2, skin);
+            Put(hand + 1, 3, skin);
+        }
+        else if (swing < 0)
+        {
+            Put(hand - 1, 0, skin);
+            Put(hand - 1, 1, skin);
+            Put(hand, 1, skin);
+        }
+        else
+        {
+            Put(hand, 0, skin);
+            Put(hand, 1, skin);
+            Put(hand, 2, skin, Tone.Dark);
+            Put(hand + 1, 0, skin, Tone.Dark);
+            Put(hand + 1, 1, skin);
+        }
+    }
+
+    private void Reaching(Layer l, Scene s, bool right, int skin, Func<float, int> cover)
+    {
         ((float sx, float sy), (float hx, float hy)) = Points(s, right);
         float dist = MathF.Sqrt(((hx - sx) * (hx - sx)) + ((hy - sy) * (hy - sy)));
         float half = s.Rig.ArmLength / 2f;
-        (float ex, float ey) = (((sx + hx) / 2f), ((sy + hy) / 2f));
+        (float ex, float ey) = ((sx + hx) / 2f, (sy + hy) / 2f);
 
         if (dist < (half * 2f) - 0.6f && dist > 0.1f)
         {
@@ -95,33 +220,26 @@ internal sealed class ArmPainter(TopPainter tops)
             }
             else
             {
-                float outward = Sign(s.View, right);
-
-                if (nx * outward < 0f || (nx == 0f && ny < 0f))
+                if (nx * Sign(s.View, right) < 0f || (nx == 0f && ny < 0f))
                 {
                     nx = -nx;
                     ny = -ny;
                 }
 
-                h = MathF.Abs(hx - sx) < 1.5f ? 0f : MathF.Min(h, 1.2f);
+                h = MathF.Min(h, 1.2f);
             }
 
             (ex, ey) = (ex + (nx * h), ey + (ny * h));
         }
 
         float first = MathF.Sqrt(((ex - sx) * (ex - sx)) + ((ey - sy) * (ey - sy)));
-        float second = MathF.Sqrt(((hx - ex) * (hx - ex)) + ((hy - ey) * (hy - ey)));
-        int arm = s.Rig.ArmW;
+        l.Stroke(sx, sy, ex, ey, s.Rig.ArmW, (d, e) => cover(d));
+        l.Stroke(ex, ey, hx, hy, s.Rig.ArmW, (d, e) => cover(first + d));
 
-        int Cloth(float along)
-            => sleeve >= 1.5f && along >= sleeve - 1f ? cuff : sleeveMat;
-
-        l.Stroke(sx, sy, ex, ey, arm, (d, e) => d < sleeve ? Cloth(d) : skin);
-        l.Stroke(ex, ey, hx, hy, arm, (d, e) => first + d < sleeve ? Cloth(first + d) : skin);
-
-        return l;
+        // The hand: a rounded mitten a pixel broader than the arm, with the thumb toward the body.
+        int fx = (int)MathF.Floor(hx - 0.5f);
+        int fy = (int)MathF.Floor(hy - 0.5f);
+        l.Rect(fx, fy, 2, 2, skin);
+        l.Set(Sign(s.View, right) < 0 ? fx + 2 : fx - 1, fy, skin);
     }
-
-    private static Ramp Dim(Ramp r)
-        => new(Rgba.Mix(r.Dark, Ramp.Outline, 0.35f), r.Dark, Rgba.Mix(r.Dark, r.Mid, 0.5f), r.Line);
 }

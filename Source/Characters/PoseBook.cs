@@ -72,40 +72,27 @@ internal sealed class PoseBook
             HeadF = lean * 0.3f,
         };
 
+    // Standing still, the body holds still: only the eyes blink.
     private Pose[] Idle()
-        =>
-        [
-            new Pose(),
-            new Pose { HeadU = -1f, HandR = V(0f, -4.5f), HandL = V(0f, -4.5f) },
-            new Pose(),
-            new Pose { HeadU = -1f, HandR = V(0f, -4.5f), HandL = V(0f, -4.5f) },
-            new Pose(),
-            new Pose { Eyes = EyeState.Closed },
-        ];
+        => [new Pose(), new Pose(), new Pose(), new Pose(), new Pose(), new Pose { Eyes = EyeState.Closed }];
 
+    // A stride in four: standing, one foot forward with the other arm, standing, then the other way about. The body dips on each stride.
     private Pose[] Walk()
-    {
-        Pose[] frames = new Pose[6];
+        => [Passing(), Stride(1f), Passing(), Stride(-1f)];
 
-        for (int i = 0; i < 6; i++)
+    private Pose Passing()
+        => new() { FootR = V(0f, 0f), FootL = V(0f, 0f) };
+
+    private Pose Stride(float lead)
+        => new()
         {
-            float phi = i * MathF.PI / 3f;
-            float c = MathF.Cos(phi);
-            float sn = MathF.Sin(phi);
-
-            frames[i] = new Pose
-            {
-                FootR = V(3f * c, 2f * MathF.Max(0f, -sn)),
-                FootL = V(-3f * c, 2f * MathF.Max(0f, sn)),
-                HandR = V(-3.2f * c, -5f + (0.5f * MathF.Abs(c)), 0.3f * MathF.Abs(c)),
-                HandL = V(3.2f * c, -5f + (0.5f * MathF.Abs(c)), 0.3f * MathF.Abs(c)),
-                Crouch = i % 3 == 0 ? 1f : 0f,
-                Sway = 1.2f * MathF.Cos(phi - 0.8f),
-            };
-        }
-
-        return frames;
-    }
+            FootR = V(3f * lead, lead < 0f ? 1f : 0f),
+            FootL = V(-3f * lead, lead > 0f ? 1f : 0f),
+            HandR = V(-3f * lead, -5f),
+            HandL = V(3f * lead, -5f),
+            Crouch = 1f,
+            Sway = -lead,
+        };
 
     private Pose[] Hoe()
         =>
@@ -421,8 +408,8 @@ internal sealed class PoseBook
 
     private Pose[] Wave()
     {
-        Vec3[] arm = [V(0.5f, 4.6f, 1f), V(0.5f, 4f, 2.2f), V(0.5f, 3.2f, 3.4f), V(0.5f, 4f, 2.2f)];
-        Vec3[] profile = [V(4.6f, 3f), V(4.9f, 2.2f), V(5.2f, 1.4f), V(4.9f, 2.2f)];
+        Vec3[] arm = [V(0.5f, 7f, 0.4f), V(0.5f, 6.5f, 1.4f), V(0.5f, 5.5f, 2.4f), V(0.5f, 6.5f, 1.4f)];
+        Vec3[] profile = [V(6f, 5f), V(6.4f, 4f), V(6.8f, 3f), V(6.4f, 4f)];
 
         return [.. Enumerable.Range(0, 4).Select(i => new Pose { HandR = arm[i], ProfileR = profile[i], ArmOver = true, Eyes = EyeState.Open, Mouth = MouthState.Smile, HeadU = i % 2 == 0 ? 0f : -0.5f, Lean = i == 2 ? 0.5f : 0f })];
     }
@@ -430,10 +417,10 @@ internal sealed class PoseBook
     private Pose[] Cheer()
         =>
         [
-            Cheering(V(0f, 4.4f, 3f), V(4.6f, 3f), 1f, MouthState.Open, V(0f, 0f, 0.5f), V(0f, 0f, 0.5f)),
-            Cheering(V(0f, 5.2f, 3.2f), V(5.2f, 1.4f), -2f, MouthState.Open, V(0.5f, 2f, 0.5f), V(-0.5f, 2f, 0.5f)),
-            Cheering(V(0f, 4.4f, 3f), V(4.6f, 3f), 1f, MouthState.Smile, V(0f, 0f, 0.5f), V(0f, 0f, 0.5f)),
-            Cheering(V(0f, 5.2f, 3.2f), V(5.2f, 1.4f), -2f, MouthState.Open, V(-0.5f, 2f, 0.5f), V(0.5f, 2f, 0.5f)),
+            Cheering(V(0f, 6f, 2.5f), V(6f, 4f), 1f, MouthState.Open, V(0f, 0f, 0.5f), V(0f, 0f, 0.5f)),
+            Cheering(V(0f, 7.5f, 2.5f), V(5.5f, 6f), 0f, MouthState.Open, V(0.5f, 2f, 0.5f), V(-0.5f, 2f, 0.5f)),
+            Cheering(V(0f, 6f, 2.5f), V(6f, 4f), 1f, MouthState.Smile, V(0f, 0f, 0.5f), V(0f, 0f, 0.5f)),
+            Cheering(V(0f, 7.5f, 2.5f), V(5.5f, 6f), 0f, MouthState.Open, V(-0.5f, 2f, 0.5f), V(0.5f, 2f, 0.5f)),
         ];
 
     private Pose Cheering(Vec3 hand, Vec3 profile, float crouch, MouthState mouth, Vec3 footR, Vec3 footL)

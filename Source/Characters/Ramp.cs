@@ -45,25 +45,35 @@ internal readonly record struct Ramp(Rgba Dark, Rgba Mid, Rgba Light, Rgba Line)
             light = Lift(color, 0.17f);
         }
 
-        return new Ramp(dark, mid, light, Darkest(dark));
+        return new Ramp(dark, mid, light, Edge(color, dark));
     }
 
-    /// <summary>Makes the ramp of a skin tone: as in the reference art the shade of skin runs toward a saturated rose rather than toward grey or brown, the lit edge toward cream, and the outline is a deep maroon.</summary>
+    /// <summary>Makes the ramp of a skin tone: as in the reference art the shade of skin runs toward a saturated rose rather than toward grey or brown, the lit edge toward cream, and the outline is a deep reddish brown. Shade and outline are darker than the tone itself however deep it is.</summary>
     /// <param name="color">The skin tone.</param>
     /// <returns>The ramp.</returns>
     public static Ramp ForSkin(Rgba color)
     {
-        Rgba dark = Rgba.Mix(color, Rgba.Parse("d04a58"), 0.42f);
-        Rgba light = Rgba.Mix(color, Rgba.Parse("fff0dc"), 0.35f);
+        (float h, float s, float v) = color.ToHsv();
+        Rgba dark = Rgba.FromHsv(Toward(h, 350f, 8f), (s * 1.3f) + 0.06f, v * 0.84f);
+        Rgba light = Rgba.Mix(color, Rgba.Parse("fff0dc"), 0.35f * v);
+        Rgba line = Rgba.FromHsv(Toward(h, 350f, 14f), (s * 1.35f) + 0.12f, v * 0.5f);
 
-        return new Ramp(dark, color, light, Rgba.Mix(dark, Rgba.Parse("4a0030"), 0.55f));
+        return new Ramp(dark, color, light, line);
     }
+
+    /// <summary>Makes the darker ramp of a limb on the far side of the body.</summary>
+    /// <returns>The ramp.</returns>
+    public Ramp Dimmed()
+        => new(Rgba.Mix(Dark, Line, 0.4f), Dark, Rgba.Mix(Dark, Mid, 0.5f), Line);
 
     /// <summary>Makes a ramp whose three tones are the same colour.</summary>
     /// <param name="color">The colour.</param>
     /// <returns>The ramp.</returns>
     public static Ramp Flat(Rgba color)
         => new(color, color, color, Outline);
+
+    /// <summary>Gets the gentler outline of the lit side, the top and left of a part, so that the figure is not boxed in by one hard line.</summary>
+    public Rgba Soft => Dark == Light ? Line : Rgba.Mix(Line, Dark, 0.5f);
 
     /// <summary>Gets a tone by its number.</summary>
     /// <param name="tone">The tone to get.</param>
@@ -77,11 +87,11 @@ internal readonly record struct Ramp(Rgba Dark, Rgba Mid, Rgba Light, Rgba Line)
             _ => Mid,
         };
 
-    private static Rgba Darkest(Rgba dark)
+    private static Rgba Edge(Rgba color, Rgba dark)
     {
         (float h, float s, float v) = dark.ToHsv();
 
-        return Rgba.FromHsv(h, Math.Min(1f, s + 0.08f), Math.Max(0.08f, v * (dark.Luma < Outline.Luma ? 0.55f : 0.42f)));
+        return Rgba.FromHsv(Toward(h, 330f, s < 0.08f ? 0f : 8f), s < 0.08f ? s : s + 0.1f, MathF.Min(color.ToHsv().V * 0.45f, v * 0.75f));
     }
 
     private static Rgba Shade(Rgba color, float amount, float drop = 1.75f)

@@ -351,7 +351,7 @@ internal sealed partial class ActorSprite : Node2D
         else if (current is "walk" or "swim")
         {
             // A step lasts as far as the feet carry it, so a slow walk does not skate.
-            phase += moved.Length() > 0.01f ? moved.Length() / 6f : status.Moving ? delta * data.Info.Fps * 0.5f : 0;
+            phase += moved.Length() > 0.01f ? moved.Length() / 8f : status.Moving ? delta * data.Info.Fps * 0.5f : 0;
         }
         else if (current == "ride")
         {

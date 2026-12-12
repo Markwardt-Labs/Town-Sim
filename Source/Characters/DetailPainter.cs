@@ -16,7 +16,7 @@ internal sealed class DetailPainter
         Layer l = new(16, 32);
         int hair = l.Register(s.Palette.Hair);
         int style = s.Appearance.Beard;
-        int x0 = s.HeadX;
+        int x0 = s.HeadX + 2;
         int m = s.HeadY + s.Rig.MouthRow;
 
         void Put(int col, int row, Tone tone = Tone.Mid)
@@ -142,7 +142,7 @@ internal sealed class DetailPainter
         Layer l = new(16, 32);
         int line = l.Register(Ramp.Flat(a is 1 or 2 ? Rgba.Parse("7c6a8a") : Ramp.Outline));
         int freckle = l.Register(s.Palette.Skin);
-        int x0 = s.HeadX;
+        int x0 = s.HeadX + (s.View == Facing.Side ? 3 : 2);
         int eyeY = s.HeadY + s.Rig.EyeRow;
 
         if (s.View == Facing.Front)
@@ -224,16 +224,16 @@ internal sealed class DetailPainter
 
         Layer l = new(16, 32);
         int band = l.Register(s.Palette.Top);
-        int x0 = s.HeadX;
-        int y = s.HeadY + 3;
+        int x0 = s.HeadX + 2;
+        int y = s.HeadY + 2;
 
         if (s.View == Facing.Side)
         {
-            l.Row(y, x0, x0 + 9, band);
+            l.Row(y, x0, x0 + 11, band);
         }
         else
         {
-            l.Row(y, x0 - 1, x0 + 12, band);
+            l.Row(y, x0, x0 + 11, band);
         }
 
         return l;

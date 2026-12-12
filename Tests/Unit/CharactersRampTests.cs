@@ -56,7 +56,7 @@ internal sealed class CharactersRampTests(Node testScene) : TestClass(testScene)
         Rgba.Mix(new Rgba(0, 0, 0), new Rgba(200, 100, 50), 0.5f).ShouldBe(new Rgba(100, 50, 25));
     }
 
-    /// <summary>A part is outlined on clear canvas, lit on its top left and shaded on its bottom right.</summary>
+    /// <summary>A part is outlined on clear canvas in its own colour, gentler on the top and left, and lit on its top left and shaded on its bottom right.</summary>
     [Test]
     public void LayersShadeAndOutline()
     {
@@ -67,7 +67,10 @@ internal sealed class CharactersRampTests(Node testScene) : TestClass(testScene)
         layer.Rect(4, 4, 5, 5, mat);
         Pixmap canvas = new(16, 32);
         layer.Commit(canvas);
-        canvas.Get(3, 6).ShouldBe(Ramp.Outline);
+        canvas.Get(3, 6).ShouldBe(ramp.Soft);
+        canvas.Get(6, 3).ShouldBe(ramp.Soft);
+        canvas.Get(9, 6).ShouldBe(ramp.Line);
+        canvas.Get(6, 9).ShouldBe(ramp.Line);
         canvas.Get(4, 4).ShouldBe(ramp.Light);
         canvas.Get(8, 4).ShouldBe(ramp.Mid);
         canvas.Get(8, 8).ShouldBe(ramp.Dark);
