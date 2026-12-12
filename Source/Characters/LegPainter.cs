@@ -15,17 +15,19 @@ internal sealed class LegPainter
         Vec3 foot = right ? s.Pose.FootR : s.Pose.FootL;
         float hipY = s.HipRow + 0.5f;
         float groundY = s.Rig.FootY + 0.5f;
+        bool seated = s.Pose.Mode == BodyMode.Sitting;
 
         if (s.View == Facing.Side)
         {
             float hx = 5f + (s.Rig.SideW / 2f);
 
-            return ((hx, hipY), (hx + foot.F, groundY - foot.U));
+            return ((hx, hipY), (hx + foot.F, groundY - (seated ? 0f : foot.U)));
         }
 
         float sign = (s.View == Facing.Front) == right ? -1f : 1f;
         float x = 8f + (sign * (1f + (s.Rig.LegW / 2f)));
-        float fy = s.View == Facing.Front ? groundY - foot.U + (0.5f * MathF.Min(foot.F, 0f)) : groundY - foot.U - (0.5f * MathF.Max(foot.F, 0f));
+        float lift = seated ? 0f : foot.U;
+        float fy = s.View == Facing.Front ? groundY - lift + (0.5f * MathF.Min(foot.F, 0f)) : groundY - lift - (0.5f * MathF.Max(foot.F, 0f));
 
         return ((x, hipY), (x + (sign * foot.S), fy));
     }
@@ -52,10 +54,19 @@ internal sealed class LegPainter
         int thickness = Math.Max(2, s.Rig.LegW + (bottomStyle == 5 ? -1 : bottomStyle == 6 ? 1 : 0));
         ((float hx, float hy), (float fx, float fy)) = Points(s, right);
 
-        l.Stroke(hx, hy, fx, fy, thickness, (d, e) =>
+        Func<float, float, int> pick = (d, e) =>
             e < shoeLen ? (a.Shoes is 0 or 3 && e >= shoeLen - 1f ? bootCuff : shoe)
             : d < pantLen ? (bottomStyle == 4 && d > 2.4f ? cuff : pants)
-            : skin);
+            : skin;
+
+        if (s.Pose.Mode == BodyMode.Sitting)
+        {
+            Seated(l, s, thickness, hx, hy, fx, fy, pantLen, shoeLen, pick);
+        }
+        else
+        {
+            l.Stroke(hx, hy, fx, fy, thickness, pick);
+        }
 
         if (s.View == Facing.Side)
         {
@@ -173,6 +184,17 @@ internal sealed class LegPainter
         }
 
         return l;
+    }
+
+    private void Seated(Layer l, Scene s, int thickness, float hx, float hy, float fx, float fy, float pantLen, float shoeLen, Func<float, float, int> pick)
+    {
+        bool side = s.View == Facing.Side;
+        (float kx, float ky) = side ? (fx - 0.5f, hy) : (hx + ((fx - hx) * 0.5f), hy + 1.5f);
+        float thigh = MathF.Sqrt(((kx - hx) * (kx - hx)) + ((ky - hy) * (ky - hy)));
+        float shin = MathF.Sqrt(((fx - kx) * (fx - kx)) + ((fy - ky) * (fy - ky)));
+
+        l.Stroke(hx, hy, kx, ky, thickness + 1, (d, e) => pick(d, shin + e));
+        l.Stroke(kx, ky, fx, fy, thickness, (d, e) => pick(thigh + d, e));
     }
 
     private static bool ShoeAt(Layer l, int shoe, int y)

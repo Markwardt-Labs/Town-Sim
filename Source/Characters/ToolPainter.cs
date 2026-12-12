@@ -117,10 +117,10 @@ internal sealed class ToolPainter
                 Net(fine, At);
                 break;
             case "rod":
-                Rod(fine, At);
+                Rod(fine, At, s, ax);
                 break;
             default:
-                Can(wood, metal, w, m, At);
+                Can(wood, metal, fine, w, m, At, s, ax);
                 break;
         }
 
@@ -155,7 +155,7 @@ internal sealed class ToolPainter
         }
     }
 
-    private void Rod(Layer fine, Func<float, float, (float X, float Y)> at)
+    private void Rod(Layer fine, Func<float, float, (float X, float Y)> at, Scene s, float ax)
     {
         int tip = fine.Register(Ramp.Flat(Rgba.Parse("6c4428")));
         int reel = fine.Register(Ramp.Flat(Rgba.Parse("c4c8d4")));
@@ -167,6 +167,46 @@ internal sealed class ToolPainter
         fine.Stroke(cx, cy, tx, ty, 1, (d, e) => tip);
         (float rx, float ry) = at(0.5f, 1.4f);
         fine.Set((int)MathF.Floor(rx), (int)MathF.Floor(ry), reel);
+
+        if (s.Pose.Line > 0f)
+        {
+            Line(fine, s, tx, ty, ax);
+        }
+    }
+
+    private void Line(Layer fine, Scene s, float tx, float ty, float ax)
+    {
+        int thread = fine.Register(Ramp.Flat(Rgba.Parse("ece8da")));
+        int red = fine.Register(Ramp.Flat(Rgba.Parse("e0443c")));
+        int white = fine.Register(Ramp.Flat(Rgba.Parse("fafaf2")));
+        float forward = ax < -0.2f ? -1f : 1f;
+        float water = s.Rig.FootY + Margin + 1.5f;
+        tx = MathF.Min(tx, CellWidth - 2f);
+        float drop = s.View == Facing.Side ? MathF.Max(5f, water - ty) * s.Pose.Line : 3f + (3f * s.Pose.Line);
+        float endY = MathF.Min(CellHeight - 3f, ty + drop);
+        float endX = MathF.Min(CellWidth - 2f, tx + (s.View == Facing.Side ? forward * 3f * s.Pose.Line : 0f));
+        float bendX = ((tx + endX) / 2f) - (forward * 1.6f);
+        float bendY = ((ty + endY) / 2f) + 1f;
+        (int X, int Y) last = ((int)MathF.Floor(tx), (int)MathF.Floor(ty));
+
+        for (int i = 1; i <= 40; i++)
+        {
+            float t = i / 40f;
+            float u = 1f - t;
+            int x = (int)MathF.Floor((u * u * tx) + (2f * u * t * bendX) + (t * t * endX));
+            int y = (int)MathF.Floor((u * u * ty) + (2f * u * t * bendY) + (t * t * endY));
+
+            if ((x, y) != last && !fine.Has(x, y) && y < (int)MathF.Floor(endY))
+            {
+                fine.Set(x, y, thread);
+                last = (x, y);
+            }
+        }
+
+        int fx = (int)MathF.Floor(endX);
+        int fy = (int)MathF.Floor(endY);
+        fine.Set(fx, fy, red);
+        fine.Set(fx, fy + 1, white);
     }
 
     private void Net(Layer fine, Func<float, float, (float X, float Y)> at)
@@ -193,16 +233,40 @@ internal sealed class ToolPainter
         }
     }
 
-    private void Can(Layer wood, Layer metal, int w, int m, Func<float, float, (float X, float Y)> at)
+    private void Can(Layer wood, Layer metal, Layer fine, int w, int m, Func<float, float, (float X, float Y)> at, Scene s, float ax)
     {
         int spout = metal.Register(Ramp.Flat(Rgba.Parse("7c8498")));
-        metal.Polygon([at(-1f, -2.4f), at(4f, -2.4f), at(4f, 2.4f), at(-1f, 2.4f)], m);
-        metal.Polygon([at(4f, -0.2f), at(8f, -2.6f), at(8.8f, -1.6f), at(4f, 1.2f)], spout);
-        metal.Polygon([at(8f, -3.6f), at(9.4f, -3.6f), at(9.4f, -0.2f), at(8f, -0.2f)], spout);
-        (float hx0, float hy0) = at(-1.2f, -1.8f);
-        (float hx1, float hy1) = at(-2.8f, 0f);
-        (float hx2, float hy2) = at(-1.2f, 1.8f);
+        metal.Polygon([at(-2f, -2.8f), at(5f, -2.8f), at(5f, 2.8f), at(-2f, 2.8f)], m);
+        metal.Polygon([at(4.6f, 0.2f), at(9.8f, -1.6f), at(10.4f, -0.4f), at(5f, 2.6f)], spout);
+        metal.Polygon([at(9.8f, -2.8f), at(11.2f, -2.8f), at(11.2f, 1f), at(9.8f, 1f)], spout);
+        (float hx0, float hy0) = at(-1.2f, -3f);
+        (float hx1, float hy1) = at(-1.2f, -5f);
+        (float hx2, float hy2) = at(3f, -5f);
+        (float hx3, float hy3) = at(3f, -3f);
         wood.Stroke(hx0, hy0, hx1, hy1, 1, (d, e) => w);
         wood.Stroke(hx1, hy1, hx2, hy2, 1, (d, e) => w);
+        wood.Stroke(hx2, hy2, hx3, hy3, 1, (d, e) => w);
+
+        int drops = (int)MathF.Round(6f * s.Pose.Pour);
+
+        if (drops > 0)
+        {
+            int light = fine.Register(Ramp.Flat(Rgba.Parse("dff4ff")));
+            int deep = fine.Register(Ramp.Flat(Rgba.Parse("6cb8f0")));
+            (float ox, float oy) = at(12f, -0.9f);
+            float forward = MathF.Abs(ax) < 0.3f ? 0f : ax < 0f ? -1f : 1f;
+
+            for (int i = 1; i <= drops; i++)
+            {
+                int x = (int)MathF.Floor(ox + (forward * 1.3f * i));
+                int y = (int)MathF.Floor(MathF.Min(CellHeight - 3f, oy + (0.3f * i * i)));
+                fine.Set(x, y, i % 2 == 0 ? deep : light);
+
+                if (i >= 3)
+                {
+                    fine.Set(x, y + 1, i % 2 == 0 ? light : deep);
+                }
+            }
+        }
     }
 }

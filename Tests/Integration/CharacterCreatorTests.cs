@@ -172,7 +172,7 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
     {
         CharacterCreator creator = await Open();
         CharacterPreview preview = creator.Editor.Preview;
-        (string Label, string Animation)[] plays = [("Idle", "idle"), ("Walk", "walk"), ("Hoe", "hoe"), ("Axe", "axe"), ("Pickaxe", "pickaxe"), ("Sword", "slash_a"), ("Bow", "bow"), ("Fishing", "cast"), ("Wave", "wave")];
+        (string Label, string Animation)[] plays = [("Idle", "idle"), ("Walk", "walk"), ("Hoe", "hoe"), ("Axe", "axe"), ("Pickaxe", "pickaxe"), ("Water", "water"), ("Sword", "slash_a"), ("Bow", "bow"), ("Fishing", "cast"), ("Wave", "wave"), ("Sit", "sit"), ("Swim", "swim")];
 
         foreach ((string label, string animation) in plays)
         {
@@ -199,6 +199,37 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
         faced.ShouldContain(preview.Facing);
         creator.Press("Turn");
         preview.Turning.ShouldBeTrue();
+        await Close(creator);
+    }
+
+    /// <summary>The preview holds the tool of the animation it plays, drawn from the same sheet of props as the game, and wears a hat when given one.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task ThePreviewDrawsToolsAndHatsAsTheGameDoes()
+    {
+        CharacterCreator creator = await Open();
+        CharacterPreview preview = creator.Editor.Preview;
+        preview.Tool.ShouldBeNull();
+
+        foreach ((string animation, string tool) in (List<(string, string)>)[("hoe", "hoe"), ("water", "watering_can"), ("cast", "rod"), ("wait", "rod"), ("slash_a", "sword")])
+        {
+            preview.Animation = animation;
+            preview.Tool.ShouldBe(tool);
+            screens.Characters.Tool(preview.Look, animation, tool).ShouldNotBeNull();
+            await creator.Frames(2);
+        }
+
+        preview.Hat = "straw_hat";
+
+        foreach (string animation in (string[])["sit", "swim", "water"])
+        {
+            preview.Animation = animation;
+            await creator.Frames(2);
+        }
+
+        preview.Tool.ShouldBe("watering_can");
+        preview.Animation = "sit";
+        preview.Tool.ShouldBeNull();
         await Close(creator);
     }
 

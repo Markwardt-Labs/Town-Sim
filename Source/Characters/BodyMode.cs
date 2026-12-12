@@ -11,4 +11,7 @@ internal enum BodyMode
 
     /// <summary>Swimming in water.</summary>
     Swimming,
+
+    /// <summary>Seated, with the thighs level and the knees bent over the edge of the seat.</summary>
+    Sitting,
 }

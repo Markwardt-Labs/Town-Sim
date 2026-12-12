@@ -109,7 +109,7 @@ internal sealed class PoseBook
         [
             Swing(-1f, 0f, V(-0.5f, 4.5f), V(-0.3f, 1f), V(0.5f, 3.5f, 0.5f), true),
             Swing(0f, 0f, V(1.5f, 3.5f), V(0.6f, 1f), V(1.5f, 2.5f, 0.5f)),
-            Swing(1.5f, 0f, V(3.2f, 0.5f), V(1f, -0.3f), V(3f, -0.5f, 0.5f)),
+            Swing(1.5f, 0f, V(3.2f, -0.5f), V(0.9f, -0.5f), V(3f, -1.2f, 0.5f)),
             Swing(2f, 1f, V(3.8f, -2f), V(0.7f, -1f), V(3.5f, -2.5f, 0.5f)) with { HeadU = -1f },
             Swing(1f, 0f, V(2.5f, -1f), V(0.6f, -1f), V(2.5f, -1.5f, 0.5f)),
         ];
@@ -118,7 +118,7 @@ internal sealed class PoseBook
         =>
         [
             Swing(-1f, 0f, V(-1f, 4.5f), V(-1f, 0.8f), V(0f, 3f, 0.5f), true),
-            Swing(-1.5f, 0f, V(-2f, 3.5f), V(-1f, 0.2f), V(-0.5f, 2.5f, 0.5f), true),
+            Swing(-1.5f, 0f, V(-2f, 3.5f), V(-0.7f, 0.9f), V(-0.5f, 2.5f, 0.5f), true),
             Swing(1f, 0f, V(2f, 3f), V(0.9f, 0.7f), V(2.5f, 2f, 0.5f)),
             Swing(2f, 1f, V(3.5f, -1f), V(0.8f, -1f), V(3.5f, -1.5f, 0.5f)) with { HeadU = -1f },
             Swing(1f, 0f, V(2f, -0.5f), V(0.7f, -1f), V(2f, -1.5f, 0.5f)),
@@ -138,9 +138,9 @@ internal sealed class PoseBook
         =>
         [
             Swing(0.5f, 0f, V(3f, -1f), V(1f, 0.2f)),
-            Swing(1f, 0f, V(3.5f, -0.5f), V(1f, -0.6f)),
-            Swing(1f, 0f, V(3.5f, 0f), V(0.8f, -1.4f)),
-            Swing(0.5f, 0f, V(3f, -1f), V(1f, -0.5f)),
+            Swing(1f, 0f, V(3.5f, -0.5f), V(1f, -0.6f)) with { Pour = 0.5f },
+            Swing(1f, 0f, V(3.5f, 0f), V(0.8f, -1.4f)) with { Pour = 1f },
+            Swing(0.5f, 0f, V(3f, -1f), V(1f, -0.5f)) with { Pour = 0.4f },
         ];
 
     private Pose[] SlashA()
@@ -218,25 +218,26 @@ internal sealed class PoseBook
     private Pose[] Cast()
         =>
         [
-            Swing(-1f, 0f, V(-1.5f, 3.5f), V(-0.8f, 1f), V(-0.5f, 2.5f, 0.5f), true),
-            Swing(0f, 0f, V(1f, 4f), V(0.8f, 1f), V(1.5f, 3f, 0.5f)),
-            Swing(1.5f, 0f, V(3f, 2.5f), V(1f, 0.7f), V(3f, 1.5f, 0.5f)),
-            Swing(1f, 0f, V(3f, 1f), V(1f, 0.8f), V(2.5f, -0.5f, 0.5f)),
+            Swing(-1f, 0f, V(-1.5f, 3.5f), V(-0.8f, 1f), V(-0.5f, 2.5f, 0.5f), true) with { Line = 0.3f },
+            Swing(0f, 0f, V(1f, 4f), V(0.8f, 1f), V(1.5f, 3f, 0.5f)) with { Line = 0.45f },
+            Swing(1.5f, 0f, V(3f, 2.5f), V(1f, 0.7f), V(3f, 1.5f, 0.5f)) with { Line = 0.8f },
+            Swing(1f, 0f, V(3f, 1f), V(1f, 0.8f), V(2.5f, -0.5f, 0.5f)) with { Line = 1f },
         ];
 
     private Pose[] Wait()
         =>
         [
-            Swing(0.5f, 0f, V(3f, 0.5f), V(1f, 0.9f), V(2f, -1f, 0.5f)),
-            Swing(0.5f, 0f, V(3f, 1.4f), V(1f, 1.2f), V(2f, -1f, 0.5f), eyes: EyeState.Closed),
+            Swing(0.5f, 0f, V(3f, 0.5f), V(1f, 0.9f), V(2f, -1f, 0.5f)) with { Line = 1f },
+            Swing(0.5f, 0f, V(3f, 1.4f), V(1f, 1.2f), V(2f, -1f, 0.5f), eyes: EyeState.Closed) with { Line = 1f },
         ];
 
     private Pose[] Reel()
     {
         Vec3[] crank = [V(2.5f, 0.5f), V(3.5f, -0.5f), V(2.5f, -1.5f), V(1.5f, -0.5f)];
         Vec3[] rod = [V(1f, 0.9f), V(1f, 0.7f), V(1f, 0.8f), V(1f, 1f)];
+        float[] line = [0.9f, 0.8f, 0.7f, 0.8f];
 
-        return [.. Enumerable.Range(0, 4).Select(i => Swing(1f, 0f, crank[i], rod[i], V(3.5f, 0.5f, 0.5f)))];
+        return [.. Enumerable.Range(0, 4).Select(i => Swing(1f, 0f, crank[i], rod[i], V(3.5f, 0.5f, 0.5f)) with { Line = line[i] })];
     }
 
     private Pose[] Catch()
@@ -337,9 +338,10 @@ internal sealed class PoseBook
     private Pose[] Ride()
         => [.. Enumerable.Range(0, 4).Select(i => new Pose
         {
+            Mode = BodyMode.Sitting,
             Crouch = i % 2 == 0 ? 4f : 3f,
-            FootR = V(4f, 1f, 3f),
-            FootL = V(3.5f, 1f, 3f),
+            FootR = V(4f, 0f, 3f),
+            FootL = V(3.5f, 0f, 3f),
             HandR = V(2f, -2.5f, 0f),
             HandL = V(2f, -2.5f, 0f),
             Sway = i < 2 ? 1f : -1f,
@@ -349,9 +351,10 @@ internal sealed class PoseBook
     private Pose[] Sit()
         => [.. Enumerable.Range(0, 4).Select(i => new Pose
         {
-            Crouch = 5f,
-            FootR = V(4.5f, 1.5f, 0.5f),
-            FootL = V(3.5f, 1f, -0.5f),
+            Mode = BodyMode.Sitting,
+            Crouch = 4f,
+            FootR = V(4.5f, 0f, 0.5f),
+            FootL = V(4f, 0f, -0.5f),
             HandR = V(3f, -3.5f, 0.5f),
             HandL = V(2.5f, -3.5f, 0.5f),
             HeadU = i == 2 ? -0.5f : 0f,

@@ -12,5 +12,8 @@ internal static class DecorExtensions
         /// <summary>Gets a value indicating whether the item can be walked through and stood on once placed, and so never blocks a way.</summary>
         public bool IsWalkThrough
             => item.IsFlooring || item is "torch" or "garden_arch" or "string_lights" or "lantern_line";
+
+        /// <summary>Gets a value indicating whether the item is a fence, which is drawn joined to the fences beside it.</summary>
+        public bool IsFence => item is "fence" or "iron_fence";
     }
 }

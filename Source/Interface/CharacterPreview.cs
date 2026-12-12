@@ -22,6 +22,26 @@ internal sealed partial class CharacterPreview(ScreenServices services) : Contro
         }
     }
 
+    /// <summary>Gets or sets the hat they wear, or null for none.</summary>
+    public string? Hat { get; set; }
+
+    /// <summary>Gets the tool or weapon held in the animation being shown, which is drawn as the game draws it, or null when the animation holds none.</summary>
+    public string? Tool
+        => Animation switch
+        {
+            "hoe" => "hoe",
+            "water" => "watering_can",
+            "axe" => "axe",
+            "pickaxe" => "pickaxe",
+            "slash_a" or "slash_b" => "sword",
+            "thrust" => "spear",
+            "hammer" => "war_hammer",
+            "bow" => "bow",
+            "net" => "net",
+            "cast" or "wait" or "reel" => "rod",
+            _ => null,
+        };
+
     /// <summary>Gets or sets the way they face.</summary>
     public Direction Facing { get; set; } = Direction.Down;
 
@@ -66,26 +86,38 @@ internal sealed partial class CharacterPreview(ScreenServices services) : Contro
         int step = (int)(time * data.Info.Fps % cycle);
         Frame = Math.Min(step, data.Frames - 1);
 
-        float scale = 1;
         Vector2 origin = new(MathF.Floor((Size.X - 16) / 2), MathF.Floor((Size.Y - 32) / 2));
         Ground();
-        DrawSetTransform(origin + new Vector2(8 * scale, 30.5f * scale), 0, new Vector2(1, 0.3f));
-        DrawCircle(Vector2.Zero, 6.5f * scale, new Color(0, 0, 0, 0.28f));
+        DrawSetTransform(origin + new Vector2(8, 30.5f), 0, new Vector2(1, 0.3f));
+        DrawCircle(Vector2.Zero, 6.5f, new Color(0, 0, 0, 0.28f));
         DrawSetTransform(Vector2.Zero, 0, Vector2.One);
 
         FrameAnchors anchors = data.Anchors[((int)Facing * data.Frames) + Frame];
-        string? tool = Tool(Animation);
+        string current = data.Info.Name;
+        bool lying = current is "down" or "sleep";
 
-        if (tool is not null && anchors is { ToolVisible: true, ToolBehind: true })
+        if (anchors.ToolBehind)
         {
-            Held(tool, anchors, origin, scale);
+            Held(anchors, origin, data);
         }
 
-        DrawTextureRectRegion(strip, new Rect2(origin, new Vector2(16 * scale, 32 * scale)), new Rect2(Frame * 16, (int)Facing * 32, 16, 32));
+        DrawTextureRectRegion(strip, new Rect2(origin, new Vector2(16, 32)), new Rect2(Frame * 16, (int)Facing * 32, 16, 32));
 
-        if (tool is not null && anchors is { ToolVisible: true, ToolBehind: false })
+        if (!anchors.ToolBehind)
         {
-            Held(tool, anchors, origin, scale);
+            Held(anchors, origin, data);
+        }
+
+        if (current is "soak" or "swim" && services.Art.Has("soak_ripple"))
+        {
+            Texture2D ripple = services.Art.Get("soak_ripple");
+            DrawTexture(ripple, origin + new Vector2(8, current == "swim" ? 25 : 28) - (ripple.GetSize() / 2));
+        }
+
+        if (Hat is { } hat && !lying && services.Art.Has("hat_" + hat))
+        {
+            Rect2 region = services.Art.Region("hat_" + hat);
+            DrawTextureRectRegion(services.Art.Sheet, new Rect2(origin + new Vector2(anchors.HeadX - 8, anchors.HeadY - 7), new Vector2(16, 20)), new Rect2(region.Position + new Vector2((int)Facing * 16, 0), new Vector2(16, 20)));
         }
     }
 
@@ -107,32 +139,24 @@ internal sealed partial class CharacterPreview(ScreenServices services) : Contro
         }
     }
 
-    private string? Tool(string name)
-        => name switch
-        {
-            "hoe" => "hoe",
-            "water" => "watering_can",
-            "axe" => "axe",
-            "pickaxe" => "pickaxe",
-            "slash_a" or "slash_b" => "sword",
-            "thrust" => "spear",
-            "hammer" => "war_hammer",
-            "bow" => "bow",
-            "net" => "net",
-            "cast" or "wait" or "reel" => "rod",
-            _ => null,
-        };
-
-    private void Held(string item, FrameAnchors anchors, Vector2 origin, float scale)
+    private void Held(FrameAnchors anchors, Vector2 origin, CharacterStrip data)
     {
-        if (!services.Art.Has("item_" + item))
+        if (Tool is not { } item || !anchors.ToolVisible)
         {
             return;
         }
 
-        ToolPlacement placement = services.Characters.Place(anchors, item);
-        DrawSetTransform(origin + (placement.Hand * scale), Mathf.DegToRad(placement.Degrees), new Vector2(scale, scale));
-        DrawTexture(services.Art.Get("item_" + item), placement.Offset);
-        DrawSetTransform(Vector2.Zero, 0, Vector2.One);
+        // The same two ways the game draws a held item: a prop from the tool sheet, whose cell holds the body's cell in from its left and top edge, or the item's icon at half size.
+        if (services.Characters.Tool(Look, Animation, item) is { } props)
+        {
+            DrawTextureRectRegion(props, new Rect2(origin - new Vector2(8, 8), new Vector2(data.ToolWidth, data.ToolHeight)), new Rect2((Frame * data.ToolWidth), (int)Facing * data.ToolHeight, data.ToolWidth, data.ToolHeight));
+        }
+        else if (services.Art.Has("item_" + item))
+        {
+            ToolPlacement placement = services.Characters.Place(anchors, item);
+            DrawSetTransform(origin + placement.Hand, 0, new Vector2(0.5f, 0.5f));
+            DrawTexture(services.Art.Get("item_" + item), placement.Offset);
+            DrawSetTransform(Vector2.Zero, 0, Vector2.One);
+        }
     }
 }

@@ -57,6 +57,25 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
         }
     }
 
+    /// <summary>Picks what lies on the floor of a cave tile from the tile's hash: cracks, stones, puddles, bones, mushrooms and shards of crystal, on about one tile in seven.</summary>
+    /// <param name="roll">The tile's hash, not negative.</param>
+    /// <returns>The sprite name, or null for a bare floor.</returns>
+    internal string? CaveDecor(int roll)
+    {
+        int chance = roll % 100;
+        int pick = (roll / 100) % 64;
+        return chance switch
+        {
+            < 4 => "decor_cavecrack" + (pick % 3),
+            < 9 => "decor_cavestone" + (pick % 3),
+            < 11 => "decor_cavepuddle" + (pick % 2),
+            < 12 => "decor_cavebones" + (pick % 2),
+            < 14 => "decor_caveshroom" + (pick % 2),
+            < 15 => "decor_cavecrystal" + (pick % 2),
+            _ => null,
+        };
+    }
+
     /// <inheritdoc />
     public override void _Ready()
     {
@@ -110,6 +129,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
 
         glints.Clear();
         shimmer.QueueRedraw();
+        ILookup<Cell, Furnishing> furnished = map.Furnishings().ToLookup(piece => piece.Cell);
 
         for (int y = 0; y < map.Height; y++)
         {
@@ -179,6 +199,11 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
                 Shade(cell, ground);
                 Trim(cell, ground);
                 Decorate(cell, ground, grass);
+
+                foreach (Furnishing piece in furnished[cell])
+                {
+                    Tile(piece.Sprite, cell, Colors.White);
+                }
 
                 if (ground == Ground.Water && sides.All(side => map.GroundAt(new Cell(x + side.X, y + side.Y)) == Ground.Water))
                 {
@@ -373,6 +398,16 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
             return;
         }
 
+        if (ground == Ground.Cave && map!.Id.IsMine)
+        {
+            if (CaveDecor(Scramble(cell.X, cell.Y)) is { } lying)
+            {
+                Tile(lying, cell, Colors.White);
+            }
+
+            return;
+        }
+
         if (ground != Ground.Grass || map!.IsIndoors || map.Id is "dunes")
         {
             return;
@@ -544,6 +579,11 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
         hash.AddBytes(shown.Tiles);
         animated = shown.Tiles.AsSpan().ContainsAny(moving);
         trapped = false;
+
+        foreach (Furnishing piece in shown.Furnishings())
+        {
+            hash.Add(piece);
+        }
 
         foreach ((int index, SoilState soil) in shown.Soil)
         {

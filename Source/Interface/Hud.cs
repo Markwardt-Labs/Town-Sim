@@ -9,6 +9,7 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
     private readonly List<(Label Label, float Left)> toasts = [];
     private readonly List<(Control Board, Label Label, string Item, int Count, float Left)> pickups = [];
     private readonly Dictionary<string, int> carried = [];
+    private readonly float goalWidth = 140;
     private BoxContainer gained = null!;
     private bool counted;
     private VBoxContainer messages = null!;
@@ -16,6 +17,7 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
     private TextureRect dial = null!;
     private TextureRect sky = null!;
     private Label purse = null!;
+    private PanelContainer goalBoard = null!;
     private Label goals = null!;
     private Label hint = null!;
     private Label clock = null!;
@@ -24,6 +26,13 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
     private LineEdit chat = null!;
     private float bannerSeconds;
     private float goalSeconds;
+    private bool goalsWanted;
+
+    /// <summary>Gets or sets a value indicating whether a menu covers the corner where the goals are, which puts them away.</summary>
+    public bool Covered { get; set; }
+
+    /// <summary>Gets a value indicating whether the board of goals is on screen.</summary>
+    public bool GoalsShown => goalBoard.Visible;
 
     /// <summary>Gets a value indicating whether a chat line is being typed.</summary>
     public bool IsTyping => chat.Visible;
@@ -61,9 +70,15 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         // A long festival name widens the panel into the screen rather than off its edge.
         corner.GrowHorizontal = GrowDirection.Begin;
 
-        goals = Outlined(ui.Text("", 6));
+        goalBoard = ui.Plank();
+        VBoxContainer list = ui.Column(2);
+        goalBoard.AddChild(list);
+        list.AddChild(ui.Text("Goals", 7, ui.Gold));
+        goals = ui.Text("", 6, ui.Light);
         goals.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        Pin(goals, 0, 0, new Vector2(5, 4), new Vector2(160, 60));
+        list.AddChild(goals);
+        Pin(goalBoard, 0, 0, new Vector2(4, 4), Vector2.Zero);
+        goalBoard.Visible = false;
 
         banner = ui.Banner();
         Pin(banner, 0.5f, 0, new Vector2(-160, 44), new Vector2(320, 0));
@@ -122,7 +137,8 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
 
         // The corner grows with a festival's name or a meal's hour and the goals with their words, and the banner
         // keeps below both. A race's clock takes the line the newest messages would be on.
-        float under = Math.Max(corner.Position.Y + corner.Size.Y, goals.Visible ? goals.Position.Y + goals.GetMinimumSize().Y : 0);
+        goalBoard.Visible = goalsWanted && !Covered;
+        float under = Math.Max(corner.Position.Y + corner.Size.Y, goalBoard.Visible ? goalBoard.Position.Y + goalBoard.Size.Y : 0);
         banner.OffsetTop = Math.Max(44, under + 2);
         banner.OffsetBottom = banner.OffsetTop;
         messages.OffsetBottom = clock.Visible ? -63 : -50;
@@ -269,9 +285,20 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         {
             goalSeconds = 1;
             SimContext reading = new(state, services.Catalog, Random.Shared);
-            goals.Text = string.Join('\n', services.Settlement.Goals(reading).Take(3).Select(goal => "- " + goal));
-            goals.Visible = !state.Maps[self.Map].IsIndoors;
+            ShowGoals(string.Join('\n', services.Settlement.Goals(reading).Take(3).Select(goal => "- " + goal)));
+            goalsWanted = goals.Text.Length > 0 && !state.Maps[self.Map].IsIndoors;
         }
+
+        goalBoard.Visible = goalsWanted && !Covered;
+    }
+
+    // The board is as wide as its longest line, up to a limit that keeps it clear of the calendar, and wraps what is longer.
+    private void ShowGoals(string text)
+    {
+        goals.Text = text;
+        Font font = goals.GetThemeFont("font");
+        float widest = text.Split('\n').Max(line => font.GetStringSize(line, HorizontalAlignment.Left, -1, 6).X);
+        goals.CustomMinimumSize = new Vector2(Math.Clamp(MathF.Ceiling(widest), 60, goalWidth), 0);
     }
 
     // What is in the pack is compared from one refresh to the next, so that anything gained, from any source, is shown as a pickup; the first look only sets the baseline.

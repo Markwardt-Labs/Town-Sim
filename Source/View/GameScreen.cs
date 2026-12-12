@@ -6,6 +6,23 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
     private readonly CanvasLayer layer = new();
     private readonly Label waiting = new() { Text = "Connecting to the host... (Esc cancels)" };
     private WorldView world = null!;
+    private readonly TextureRect vignette = new()
+    {
+        MouseFilter = Control.MouseFilterEnum.Ignore,
+        StretchMode = TextureRect.StretchModeEnum.Scale,
+        ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+        Visible = false,
+        Texture = new GradientTexture2D
+        {
+            Fill = GradientTexture2D.FillEnum.Radial,
+            FillFrom = new Vector2(0.5f, 0.5f),
+            FillTo = new Vector2(1, 1),
+            Width = 64,
+            Height = 64,
+            Gradient = new Gradient { Offsets = [0, 0.5f, 1], Colors = [new Color(0.02f, 0, 0.06f, 0), new Color(0.02f, 0, 0.06f, 0), new Color(0.02f, 0, 0.06f, 0.6f)] },
+        },
+    };
+
     private WeatherOverlay weather = null!;
     private Hud hud = null!;
     private DialoguePanel dialogue = null!;
@@ -36,6 +53,8 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         world = new WorldView(services.Art, services.Catalog, services.Characters) { Sounded = services.Sounds.Play };
         AddChild(world);
         AddChild(layer);
+        vignette.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        layer.AddChild(vignette);
         weather = new WeatherOverlay();
         hud = new Hud(services, session.Send);
         dialogue = new DialoguePanel(services, session.Send);
@@ -125,6 +144,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         world.Highlight(!busy && self.Held is { } held && (held is "fertilizer" or "mulch" or "bone_meal" or "acorn" or "pinecone" or "bomb" or "slime_jar" || held.StartsWith("jar_", StringComparison.Ordinal) || services.Catalog.Items[held].Kind is ItemKind.Tool or ItemKind.Seed or ItemKind.Placeable or ItemKind.Sapling)
             ? held == "bow" && !menu.Pad ? world.MouseCell() : Ahead(self)
             : null);
+        hud.Covered = menu.IsOpen;
         hud.Refresh(state, self, busy ? "" : nearby.Prompt);
         dialogue.Refresh(state, self);
         menu.Refresh(state, self, session.Status);
@@ -133,6 +153,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             : map.Id == "frostpeak" && state.World.Weather is Weather.Rain or Weather.Storm ? Weather.Snow
             : state.World.Weather;
         weather.Overhead = map.IsIndoors ? SkyEvent.None : state.Overhead;
+        vignette.Visible = map.Id.IsMine;
         services.Sounds.Music(music ? Mood(state, map) : "");
 
         if (fishing.IsPlaying && self.Activity != PlayerActivity.Reeling && self.Activity != PlayerActivity.Casting)

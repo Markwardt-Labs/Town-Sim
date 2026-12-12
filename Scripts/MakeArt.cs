@@ -1519,13 +1519,18 @@ static partial class Art
     {
         Random rng = Seeded(name);
         Canvas c = New(16, 16);
+        Rgba bright = stone.Light.Mix(Rgba.Hex("ffffff"), 0.3f);
+        Rgba deep = stone.Dark.Mix(Rgba.Hex("0c0614"), 0.4f);
         c.Poly(stone.Mid, (3, 7), (6, 4), (11, 4), (14, 8), (15, 13), (13, 15), (3, 15), (1, 12));
         c.Poly(stone.Light, (3, 7), (6, 4), (10, 4), (9, 7), (5, 9), (2, 11));
         c.Poly(stone.Dark, (11, 7), (14, 8), (15, 13), (13, 15), (4, 15), (4, 13), (10, 12));
-        c.Px(8, 8, stone.Dark);
-        c.Px(9, 9, stone.Dark);
+        c.Poly(bright, (5, 5), (7, 4), (9, 4), (8, 6), (5, 7));
+        c.Rect(4, 14, 9, 1, deep).Rect(13, 10, 2, 3, deep);
+        c.Line(8, 8, 9, 11, deep);
+        c.Px(9, 9, stone.Dark).Px(7, 9, stone.Light);
         c.Px(5 + rng.Next(3), 11, stone.Light);
         c.Px(12, 5, stone.Mid);
+        c.Px(6, 5, Rgba.Hex("ffffff")).Px(7, 4, Rgba.Hex("ffffff")).Px(5, 6, bright);
         return c.Outline();
     }
 
@@ -1534,7 +1539,8 @@ static partial class Art
         Canvas c = Boulder(name, new Ramp("55495c", "7c7280", "a49aa4"));
         foreach ((int x, int y) in new[] { (4, 7), (9, 5), (11, 10), (6, 11) })
         {
-            c.Stamp(x - 1, y - 1, With(('1', metal.Light), ('2', metal.Mid), ('3', metal.Dark)), ".22.", "2123", ".23.");
+            c.Stamp(x - 1, y - 1, With(('1', metal.Light.Mix(Rgba.Hex("ffffff"), 0.55f)), ('2', metal.Mid), ('3', metal.Dark)), ".22.", "2123", ".23.");
+            c.Px(x, y - 1, metal.Light);
         }
 
         return c;
@@ -1572,7 +1578,7 @@ static partial class Art
 
         Add("bush", Bush(false));
         Add("bush_berry", Bush(true));
-        Add("rock", Boulder("rock", new Ramp("5c5870", "8d8a98", "bab7bc")));
+        Add("rock", Boulder("rock", new Ramp("48446a", "a09cb4", "eceaf6")));
         Add("ore_copper", Ore("ore_copper", new Ramp("a04c28", "e07c3c", "ffb878")));
         Add("ore_iron", Ore("ore_iron", new Ramp("9a8476", "d8c4b0", "fff6e8")));
         Add("ore_gold", Ore("ore_gold", new Ramp("c08018", "f6c428", "fff488")));
@@ -1705,29 +1711,115 @@ static partial class Art
         c.Px(x, y, "fbe068");
     }
 
-    private static Canvas Fence()
+    // A run of fence seen from the front: rails reach towards the east and west neighbours (mask bits 2 and 8) and a beam towards the north and south ones (bits 1 and 4), so a post stands shorter where a beam leaves it.
+    private static Canvas Fence(int mask = 10)
     {
+        bool north = (mask & 1) != 0;
+        bool east = (mask & 2) != 0;
+        bool south = (mask & 4) != 0;
+        bool west = (mask & 8) != 0;
         Canvas c = New(16, 16);
-        c.Rect(0, 13, 16, 1, Rgba.Hex("180c20", 55)).Rect(0, 14, 16, 1, Rgba.Hex("180c20", 30));
-        foreach (int y in new[] { 4, 9 })
+        int top = north ? 4 : 1;
+        int bottom = south ? 11 : 14;
+        Rgba shade = Rgba.Hex("180c20", 55);
+        Rgba faint = Rgba.Hex("180c20", 30);
+        if (west)
         {
-            c.Rect(0, y - 1, 16, 1, "4a2c28").Rect(0, y, 16, 1, PaleWood.Light).Rect(0, y + 1, 16, 1, PaleWood.Mid).Rect(0, y + 2, 16, 1, Wood.Mid).Rect(0, y + 3, 16, 1, "4a2c28");
-            c.Rect(1, y + 1, 3, 1, PaleWood.Mid.Mix(Wood.Mid, 0.5f)).Rect(11, y + 1, 4, 1, PaleWood.Mid.Mix(Wood.Mid, 0.5f)).Px(12, y, PaleWood.Mid);
+            c.Rect(0, 13, 8, 1, shade).Rect(0, 14, 8, 1, faint);
+        }
+
+        if (east)
+        {
+            c.Rect(8, 13, 8, 1, shade).Rect(8, 14, 8, 1, faint);
+        }
+
+        c.Rect(10, bottom, 3, 1, shade).Rect(11, bottom + 1, 2, 1, faint);
+        if (north || south)
+        {
+            c.Rect(10, north ? 0 : 8, 1, (north ? 8 : 0) + (south ? 8 : 0), faint);
+        }
+
+        if (east || west)
+        {
+            int from = west ? 0 : 6;
+            int to = east ? 16 : 10;
+            foreach (int y in new[] { 4, 9 })
+            {
+                c.Rect(from, y - 1, to - from, 1, "4a2c28").Rect(from, y, to - from, 1, PaleWood.Light).Rect(from, y + 1, to - from, 1, PaleWood.Mid).Rect(from, y + 2, to - from, 1, Wood.Mid).Rect(from, y + 3, to - from, 1, "4a2c28");
+                if (from <= 1)
+                {
+                    c.Rect(1, y + 1, 3, 1, PaleWood.Mid.Mix(Wood.Mid, 0.5f));
+                }
+
+                if (to >= 15)
+                {
+                    c.Rect(11, y + 1, 4, 1, PaleWood.Mid.Mix(Wood.Mid, 0.5f)).Px(12, y, PaleWood.Mid);
+                }
+            }
+        }
+
+        if (north || south)
+        {
+            Part(c, l =>
+            {
+                int from = north ? 0 : 8;
+                int to = south ? 16 : 8;
+                l.Rect(6, from, 4, to - from, PaleWood.Mid).Rect(6, from, 1, to - from, PaleWood.Light).Rect(7, from, 1, to - from, PaleWood.Light.Mix(PaleWood.Mid, 0.5f));
+                l.Rect(9, from, 1, to - from, Wood.Mid.Mix(PaleWood.Mid, 0.4f));
+            });
         }
 
         Part(c, l =>
         {
-            l.Rect(6, 1, 4, 14, Wood.Mid);
-            l.Rect(6, 1, 1, 14, Wood.Light);
-            l.Rect(9, 1, 1, 14, Wood.Dark);
-            l.Rect(7, 1, 2, 1, PaleWood.Light);
-            l.Clear(6, 1);
-            l.Clear(9, 1);
-            l.Rect(6, 12, 4, 3, Wood.Dark.Mix(Wood.Mid, 0.4f));
-            l.Px(7, 5, PaleWood.Light).Px(8, 10, PaleWood.Light);
-            l.Px(7, 7, Wood.Dark).Px(8, 3, Wood.Dark);
+            l.Rect(6, top, 4, bottom - top + 1, Wood.Mid);
+            l.Rect(6, top, 1, bottom - top + 1, Wood.Light);
+            l.Rect(9, top, 1, bottom - top + 1, Wood.Dark);
+            l.Rect(7, top, 2, 1, PaleWood.Light);
+            l.Clear(6, top);
+            l.Clear(9, top);
+            l.Rect(6, bottom - 2, 4, 3, Wood.Dark.Mix(Wood.Mid, 0.4f));
+            l.Px(7, top + 4, PaleWood.Light);
+            l.Px(7, top + 6, Wood.Dark);
+            if (bottom - top > 8)
+            {
+                l.Px(8, top + 9, PaleWood.Light).Px(8, top + 2, Wood.Dark);
+            }
         });
         return c;
+    }
+
+    // The iron fence in the same joins: bars between the rails towards east and west, a beam towards north and south, and a single bar where it stands alone.
+    private static Canvas IronFence(int mask)
+    {
+        bool north = (mask & 1) != 0;
+        bool east = (mask & 2) != 0;
+        bool south = (mask & 4) != 0;
+        bool west = (mask & 8) != 0;
+        Canvas c = New(16, 16);
+        int from = west ? 0 : 7;
+        int to = east ? 16 : 9;
+        Rgba shade = Rgba.Hex("180c20", 55);
+        Rgba faint = Rgba.Hex("180c20", 30);
+        c.Rect(from, 13, to - from, 1, shade).Rect(from, 14, to - from, 1, faint);
+        if (east || west)
+        {
+            c.Rect(from, 5, to - from, 1, "3c3c48").Rect(from, 11, to - from, 1, "3c3c48");
+        }
+
+        if (north || south)
+        {
+            c.Rect(7, north ? 0 : 8, 2, (north ? 8 : 0) + (south ? 8 : 0), "3c3c48").Rect(7, north ? 0 : 8, 1, (north ? 8 : 0) + (south ? 8 : 0), "50505e");
+        }
+
+        int[] bars = east && west ? [1, 5, 9, 13] : west ? [1, 4, 7] : east ? [7, 10, 13] : [7];
+        foreach (int x in bars)
+        {
+            int top = x == 7 && north ? 6 : 3;
+            int bottom = x == 7 && south ? 11 : 14;
+            c.Rect(x, top, 2, bottom - top + 1, "50505e").Rect(x, top, 1, bottom - top + 1, "6c6c7c").Px(x, top - 1, "8c8c9c").Px(x + 1, top - 1, "50505e");
+        }
+
+        return c.Outline();
     }
 
     private static Canvas Chest()
@@ -2211,6 +2303,11 @@ static partial class Art
     private static void Objects()
     {
         Add("fence", Fence());
+        for (int mask = 0; mask < 16; mask++)
+        {
+            Add("fence_" + mask, Fence(mask));
+        }
+
         Add("chest", Chest());
         Add("sprinkler", Sprinkler());
         Add("workbench", Workbench());
@@ -3710,32 +3807,33 @@ sealed record Person(string Id, string Skin, string Hair, string Eyes, string Sh
 
 static partial class Art
 {
+    // Each colour is the wardrobe's entry in the person's own look, so that the portrait and the figure agree.
     private static readonly Person[] People =
     [
-        new("rowan", "e8ac80", "6c4028", "3a2434", "b8483c", "4c5878", "5c3828", "rowan") { Broad = true },
-        new("marigold", "f6c49c", "e2742c", "2c6038", "f2d884", "4c8c4c", "7c4c30", "marigold") { Woman = true },
-        new("bram", "d8966c", "2c222c", "2c1c28", "8c8490", "4c4450", "3c2c34", "bald") { Broad = true },
-        new("sable", "e4ac84", "34262e", "3c5c30", "38603c", "4c4038", "2c2428", "cropped") { Woman = true },
-        new("finn", "f6c8a0", "a46c34", "2c5890", "f2c234", "486488", "3c4c3c", "finn"),
-        new("elowen", "f8d0b0", "b4d0bc", "3c7c70", "e4e0cc", "a4bcac", "7c6448", "long") { Woman = true },
-        new("juniper", "f6c098", "c4402c", "3c6030", "508c88", "6c4450", "5c3430", "curly") { Woman = true },
-        new("cassius", "ecc09c", "2a2236", "483870", "443c84", "302c54", "34243c", "swept"),
-        new("hazel", "c8885c", "783c28", "5c3c20", "38808c", "4c5c80", "70442c", "braids") { Woman = true },
-        new("tamsin", "f0bc94", "2cb4ac", "7c3c68", "ecb83c", "50485c", "3c3440", "tuft") { Woman = true },
-        new("wren", "dc9c70", "5c3020", "34584a", "8c9450", "5c4c44", "4c3028", "pony") { Woman = true },
-        new("orrin", "d89c78", "c8c0c4", "3c5070", "746450", "4c4c5c", "5c3c28", "short") { Broad = true },
-        new("samira", "ac704c", "2c1c28", "4c3020", "1c747c", "5c4050", "74442c", "scarf") { Woman = true },
-        new("ione", "e0b090", "d4d8ec", "3c4c9c", "34347c", "3c3458", "2c2440", "bob"),
-        new("lark", "c8905c", "40243c", "2c6c4c", "b83c7c", "34587c", "6c3c2c", "curly"),
-        new("odile", "e8b088", "7c3c68", "3c7c3c", "749c2c", "4c4050", "3c2c24", "pony") { Woman = true },
-        new("teasel", "e8c4a0", "b4b0c0", "3c3450", "6c5c8c", "4c4854", "4c3c34", "short"),
-        new("halvard", "d49c74", "d4d0d8", "3c5878", "2c4c74", "4c4c58", "3c3028", "short") { Broad = true },
-        new("yarrow", "e8b894", "6c5848", "3c5c4c", "5ca89c", "4c6c68", "6c5444", "pony"),
+        new("rowan", "e0a678", "7e4824", "4a2c1a", "d0423a", "3a4aa4", "5e381e", "rowan") { Broad = true },
+        new("marigold", "f0be94", "de5c26", "3c6c3c", "f6c436", "40aa48", "94582c", "marigold") { Woman = true },
+        new("bram", "6c3c26", "22141c", "1c1418", "5e381e", "3c3648", "3c3648", "bald") { Broad = true },
+        new("sable", "e0a678", "3c2216", "3c6c3c", "4c6234", "3c3648", "1e1a28", "cropped") { Woman = true },
+        new("finn", "f0be94", "a8642e", "3c6ca8", "f6c436", "3478d0", "d0a468", "finn"),
+        new("elowen", "fbe3d0", "c8c8d6", "3c6c3c", "f6f0e2", "cfc6b6", "94582c", "long") { Woman = true },
+        new("juniper", "f0be94", "ac3424", "3c6c3c", "34907a", "843838", "5e381e", "curly") { Woman = true },
+        new("cassius", "f6d0b0", "22141c", "8c3c6c", "3a4aa4", "3a4aa4", "3c3648", "swept"),
+        new("hazel", "c98a5e", "7e4824", "4a2c1a", "3478d0", "3a4aa4", "94582c", "braids") { Woman = true },
+        new("tamsin", "f0be94", "50ac64", "8c3c6c", "f6c436", "3c3648", "3c3648", "tuft") { Woman = true },
+        new("wren", "e0a678", "5c361c", "3c6c3c", "4c6234", "5e381e", "5e381e", "pony") { Woman = true },
+        new("orrin", "b07048", "8c8a98", "3c6c3c", "94582c", "3c3648", "5e381e", "short") { Broad = true },
+        new("samira", "8c5232", "22141c", "4a2c1a", "34907a", "843838", "94582c", "scarf") { Woman = true },
+        new("ione", "f6d0b0", "e8e8f4", "3c6ca8", "3a4aa4", "3c3648", "3c3648", "bob"),
+        new("lark", "50291a", "22141c", "3c6c3c", "b850c0", "3a4aa4", "5e381e", "curly"),
+        new("odile", "f0be94", "b454c0", "3c6c3c", "40aa48", "3c3648", "3c3648", "pony") { Woman = true },
+        new("teasel", "f6d0b0", "3858b0", "4a2c1a", "6c44b0", "3c3648", "3c3648", "short"),
+        new("halvard", "e0a678", "e8e8f4", "3c6ca8", "3a4aa4", "4c6234", "3c3648", "short") { Broad = true },
+        new("yarrow", "f6d0b0", "ecc45e", "3c6c3c", "40bcd0", "34907a", "d0a468", "pony"),
         // Travellers who stop for supper at the tavern.
-        new("pedlar", "d8a074", "5c4430", "3a2434", "9c7c44", "5c5448", "4c3428", "short") { Broad = true },
-        new("pilgrim", "f2c8a8", "b8b4bc", "385478", "8c8474", "6c6458", "50403c", "long") { Woman = true },
-        new("bargee", "b87c54", "2c2430", "2c4c38", "34607c", "3c3848", "3c2c2c", "cropped"),
-        new("courier", "f6cca4", "c8742c", "4c2c58", "a8444c", "485040", "5c3c28", "pony") { Woman = true },
+        new("pedlar", "e0a678", "cc9034", "4a2c1a", "94582c", "4c6234", "5e381e", "short") { Broad = true },
+        new("pilgrim", "f6d0b0", "3c2216", "3c6ca8", "8c8796", "4c6234", "3c3648", "long") { Woman = true },
+        new("bargee", "b07048", "3c2216", "3c6c3c", "3478d0", "3c3648", "3c3648", "cropped"),
+        new("courier", "f6d0b0", "de5c26", "4a2c1a", "d0423a", "4c6234", "5e381e", "pony") { Woman = true },
     ];
 
     private static readonly string[] HeadFront =
@@ -17697,6 +17795,10 @@ static partial class Art
         }
 
         Standing("iron_fence", fence.Outline(), 0);
+        for (int mask = 0; mask < 16; mask++)
+        {
+            Add("iron_fence_" + mask, IronFence(mask));
+        }
 
         Canvas lantern = New(16, 24);
         Part(lantern, l => l.Box(4, 20, 8, 3, rock).Rect(6, 12, 4, 8, rock.Mid).Rect(6, 12, 1, 8, rock.Light));
@@ -21315,6 +21417,187 @@ static partial class Art
         return c;
     }
 
+    // Small things lying on a cave floor: stones, cracks, bones, mushrooms, puddles with a glint and shards of glowing crystal, each placed where the seeded dice put it.
+    private static Canvas CaveDecor(string kind, int variant)
+    {
+        Random rng = Seeded($"decor_cave{kind}{variant}");
+        Canvas c = New(16, 16);
+        int x = 3 + rng.Next(8);
+        int y = 5 + rng.Next(6);
+        Rgba cast = Rgba.Hex("0c0614", 90);
+        switch (kind)
+        {
+            case "stone":
+                for (int stone = 0; stone < 2 + variant; stone++)
+                {
+                    int sx = 2 + rng.Next(11);
+                    int sy = 4 + rng.Next(9);
+                    c.Px(sx + 1, sy + 1, cast).Px(sx + 2, sy + 1, Rgba.Hex("0c0614", 55));
+                    c.Px(sx, sy, "a89eb4").Px(sx + 1, sy, "7c7488").Px(sx, sy - 1, "cac2d2").Px(sx + 1, sy - 1, "a89eb4").Px(sx, sy + 1, "4c4458");
+                }
+
+                break;
+            case "crack":
+                int cx = x;
+                int cy = y;
+                for (int step = 0; step < 6 + variant * 2; step++)
+                {
+                    c.Px(cx + 1, cy, Rgba.Hex("8a7a94", 110)).Px(cx, cy, "0e0812");
+                    cx += rng.Next(3) == 0 ? -1 : 1;
+                    cy += rng.Next(3) == 0 ? 0 : 1;
+                    cy = Math.Min(cy, 14);
+                    cx = Math.Clamp(cx, 1, 13);
+                }
+
+                break;
+            case "bones":
+                c.Px(x + 1, y + 2, cast).Px(x + 2, y + 2, cast).Px(x + 3, y + 2, Rgba.Hex("0c0614", 55));
+                if (variant == 0)
+                {
+                    c.Line(x, y, x + 4, y + 1, "dcd2b8").Line(x, y + 1, x + 4, y + 2, "9a8e76");
+                    c.Px(x - 1, y - 1, "f2ead2").Px(x - 1, y + 1, "dcd2b8").Px(x + 5, y, "f2ead2").Px(x + 5, y + 2, "dcd2b8");
+                }
+                else
+                {
+                    c.Rect(x, y - 1, 4, 3, "e6dcc2").Rect(x, y - 1, 4, 1, "f6eed8").Rect(x + 1, y + 2, 2, 1, "b8ac92");
+                    c.Px(x, y, "1a1220").Px(x + 2, y, "1a1220").Px(x + 3, y + 1, "9a8e76");
+                }
+
+                break;
+            case "shroom":
+                bool glow = variant == 1;
+                Rgba cap = glow ? Rgba.Hex("48d4c0") : Rgba.Hex("c4586c");
+                Rgba lit = glow ? Rgba.Hex("b8fff0") : Rgba.Hex("f08c9c");
+                Rgba under = glow ? Rgba.Hex("208c88") : Rgba.Hex("7c2c48");
+                foreach ((int dx, int dy, int size) in new[] { (0, 0, 3), (4, 2, 2), (-3, 3, 2) })
+                {
+                    int mx = x + dx;
+                    int my = y + dy;
+                    c.Px(mx + 1, my + 2, "e6dcc8").Px(mx + 1, my + 3, "a89c88");
+                    c.Rect(mx - (size == 3 ? 1 : 0), my, size + (size == 3 ? 2 : 1), 1, cap).Rect(mx - (size == 3 ? 1 : 0), my + 1, size + (size == 3 ? 2 : 1), 1, under);
+                    c.Px(mx, my, lit);
+                }
+
+                break;
+            case "puddle":
+                c.Ellipse(8, 9.5f, 5.6f + variant, 2.8f, Rgba.Hex("0c0818", 150)).Ellipse(8, 9.2f, 5f + variant, 2.3f, Rgba.Hex("1c2a52", 215));
+                c.Ellipse(7.2f, 8.9f, 3.4f + variant, 1.1f, Rgba.Hex("34558c", 190)).Px(3 - variant, 9, Rgba.Hex("0c0818", 150)).Px(13 + variant, 10, Rgba.Hex("1c2a52", 200)).Px(9, 7, Rgba.Hex("1c2a52", 200));
+                c.Px(5, 9, "dff4ff").Px(6, 9, "8cbce8").Px(10 + variant, 10, "ffffff").Px(9 + variant, 10, "8cbce8");
+                break;
+            default:
+                Rgba body = variant == 0 ? Rgba.Hex("8a62c4") : Rgba.Hex("3cb4d8");
+                Rgba shine = variant == 0 ? Rgba.Hex("d8b8ff") : Rgba.Hex("b8f4ff");
+                c.Ellipse(x + 2, y + 3, 4.4f, 2.4f, body.WithAlpha(40));
+                c.Poly(body, (x, y + 4), (x + 1, y), (x + 2, y + 4)).Poly(shine, (x + 1, y), (x + 1, y + 4), (x, y + 4));
+                c.Poly(body, (x + 2, y + 4), (x + 4, y + 1), (x + 5, y + 4)).Px(x + 4, y + 1, "ffffff").Px(x + 1, y, "ffffff");
+                c.Rect(x, y + 4, 6, 1, Rgba.Hex("1a1030", 140));
+                break;
+        }
+
+        return c;
+    }
+
+    // The things that dress a room: a window, pictures, a shelf, a hanging pot and a lamp on the wall, the glow before a hearth, a mat, rugs by the sides that end them, and the beam of daylight through a window.
+    private static void RoomDecor()
+    {
+        Canvas window = New(16, 16);
+        window.Rect(1, 4, 14, 10, "4a2c28").Rect(2, 5, 12, 8, "e8bc7c").Rect(3, 6, 10, 6, "d4eefc").Rect(3, 9, 10, 3, "9cd0ec");
+        window.Rect(7, 6, 2, 6, "e8bc7c").Rect(3, 8, 10, 1, "e8bc7c").Px(3, 6, "ffffff").Px(4, 7, "ffffff").Px(10, 11, "5c94c4").Px(11, 10, "b4dcf4");
+        window.Rect(2, 5, 1, 8, "b4443c").Rect(13, 5, 1, 8, "8a2c34").Rect(2, 5, 12, 1, "d8645c");
+        window.Rect(0, 14, 16, 1, "e8bc7c").Rect(0, 15, 16, 1, "8a5634");
+        Add("decor_window", window);
+
+        foreach ((int i, string sky, string ground, string figure) in new[] { (0, "9cd0e8", "58a048", "fce678"), (1, "d8c8a0", "5c7ca8", "e8b890"), (2, "e8d8b0", "5c94c4", "e2542c") })
+        {
+            Canvas frame = New(16, 16);
+            frame.Rect(3, 5, 10, 8, "4a2c28").Rect(4, 6, 8, 6, Wood.Light).Rect(5, 7, 6, 4, sky).Px(13, 8, Rgba.Hex("180c20", 50)).Rect(4, 13, 9, 1, Rgba.Hex("180c20", 50));
+            if (i == 0)
+            {
+                frame.Rect(5, 9, 6, 2, ground).Px(6, 9, "7cc060").Px(9, 8, figure).Px(10, 8, figure);
+            }
+            else if (i == 1)
+            {
+                frame.Rect(6, 9, 4, 2, ground).Rect(7, 7, 2, 2, figure).Px(7, 7, "6c4430");
+            }
+            else
+            {
+                frame.Rect(7, 9, 2, 2, ground).Px(7, 8, figure).Px(9, 8, "fde060").Px(8, 7, "58a048");
+            }
+
+            Add("decor_frame" + i, frame);
+        }
+
+        Canvas shelf = New(16, 16);
+        shelf.Rect(2, 10, 12, 2, Wood.Mid).Rect(2, 10, 12, 1, Wood.Light).Rect(2, 12, 12, 1, "4a2c28").Rect(3, 13, 1, 1, "4a2c28").Rect(12, 13, 1, 1, "4a2c28").Rect(3, 12, 10, 1, Rgba.Hex("180c20", 90));
+        shelf.Rect(3, 6, 2, 4, "b4443c").Rect(5, 7, 2, 3, "3c7c9c").Px(3, 6, "d8645c").Px(5, 7, "5cb4d4").Rect(10, 6, 3, 4, "d4eefc").Rect(10, 6, 3, 1, "86bce0").Px(11, 8, "f6c428");
+        Add("decor_wallshelf", shelf);
+
+        Canvas hang = New(16, 16);
+        hang.Rect(8, 3, 1, 3, "4a2c28").Rect(5, 7, 6, 4, "b8845c").Rect(5, 7, 6, 1, "dca87c").Rect(5, 10, 6, 1, "8c5c3c").Rect(4, 6, 8, 1, "dca87c");
+        hang.Rect(5, 4, 6, 2, "3c7c34").Px(6, 4, "58a048").Px(9, 4, "58a048").Px(7, 3, "58a048");
+        foreach ((int x, int y) in new[] { (5, 11), (4, 12), (5, 13), (4, 14), (10, 11), (11, 12), (10, 13), (11, 14), (8, 11), (8, 12) })
+        {
+            hang.Px(x, y, (x + y) % 2 == 0 ? "3c7c34" : "58a048");
+        }
+
+        Add("decor_hangpot", hang);
+
+        Canvas sconce = New(16, 16);
+        sconce.Ellipse(8, 5, 6, 5.5f, Rgba.Hex("ffd890", 46)).Ellipse(8, 5, 3.6f, 3.4f, Rgba.Hex("ffe8a8", 56));
+        sconce.Rect(6, 7, 4, 2, "4a2c28").Rect(7, 8, 2, 2, "6c6c80").Rect(7, 5, 2, 3, "f4ecd8").Px(7, 5, "ffffff");
+        sconce.Px(8, 4, "fffbd0").Px(8, 3, "fde060").Px(7, 4, "f89a30").Px(9, 4, "f89a30").Px(8, 2, "e2542c");
+        Add("decor_sconce", sconce);
+
+        Canvas hearth = New(16, 16);
+        hearth.Ellipse(8, 7, 8, 7, Rgba.Hex("ff9a30", 26)).Ellipse(8, 7, 6, 5, Rgba.Hex("ffb450", 30)).Ellipse(8, 6, 3.6f, 3, Rgba.Hex("ffd890", 34));
+        Add("decor_hearth", hearth);
+
+        Canvas mat = New(16, 16);
+        mat.Rect(0, 5, 16, 7, "6c4e32").Rect(0, 6, 16, 5, "b49a6c").Rect(0, 8, 16, 1, "8a6a44").Rect(0, 6, 16, 1, "d0b884").Rect(0, 11, 16, 1, Rgba.Hex("180c20", 60));
+        foreach (int x in new[] { 2, 6, 10, 14 })
+        {
+            mat.Px(x, 7, "8a6a44").Px(x + 1, 9, "d0b884");
+        }
+        Add("decor_mat", mat);
+
+        for (int edges = 0; edges < 16; edges++)
+        {
+            Canvas rug = New(16, 16);
+            rug.Rect(0, 0, 16, 16, "86303c").Rect(6, 6, 4, 4, "a84c50").Px(7, 7, "d89888").Px(8, 8, "5c1424");
+            for (int x = 1; x < 16; x += 4)
+            {
+                rug.Px(x, 3, "9a3c48").Px(x + 2, 12, "9a3c48");
+            }
+
+            foreach ((int bit, int x, int y, int w, int h) in new[] { (1, 0, 0, 16, 1), (2, 15, 0, 1, 16), (4, 0, 15, 16, 1), (8, 0, 0, 1, 16) })
+            {
+                if ((edges & bit) != 0)
+                {
+                    int dx = w == 1 ? (x == 0 ? 1 : -1) : 0;
+                    int dy = h == 1 ? (y == 0 ? 1 : -1) : 0;
+                    rug.Rect(x, y, w, h, "4a1424").Rect(x + dx, y + dy, w, h, "e8d8b0").Rect(x + (dx * 2), y + (dy * 2), w, h, "7c1c2c");
+                }
+            }
+
+            Add("decor_rug_" + edges, rug);
+        }
+
+        Canvas beam = New(24, 40);
+        for (int y = 0; y < 40; y++)
+        {
+            int alpha = Math.Max(10, 64 - (y * 3 / 2));
+            int x0 = 2 + (y * 3 / 10);
+            beam.Rect(x0, y, 14, 1, Rgba.Hex("fff4c8", alpha));
+            beam.Rect(x0 + 6, y, 2, 1, Rgba.Hex("fff4c8", alpha / 3));
+            if (y is >= 17 and <= 18)
+            {
+                beam.Rect(x0, y, 14, 1, Rgba.Hex("fff4c8", alpha / 3));
+            }
+        }
+
+        Add("decor_beam", beam);
+    }
+
     // The soft shade a wall casts on the floor below it, deepest under the brink, or on the floor to its right.
     private static Canvas WallShade(bool below)
     {
@@ -21385,6 +21668,16 @@ static partial class Art
         {
             Add("decor_shell" + i, Shell(i));
         }
+
+        foreach ((string kind, int count) in new[] { ("stone", 3), ("crack", 3), ("bones", 2), ("shroom", 2), ("puddle", 2), ("crystal", 2) })
+        {
+            for (int i = 0; i < count; i++)
+            {
+                Add($"decor_cave{kind}{i}", CaveDecor(kind, i));
+            }
+        }
+
+        RoomDecor();
     }
 }
 

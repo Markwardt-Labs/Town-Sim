@@ -77,6 +77,34 @@ internal sealed class GroundLayerTests(Node testScene) : TestClass(testScene)
         layer.Show(game.State.Maps["home"], Season.Winter, (1, 1)).ShouldBeFalse();
     }
 
+    /// <summary>A cave floor is mostly bare, and the rest is a crack, stone, puddle, bones, mushroom or crystal by the roll of its tile.</summary>
+    [Test]
+    public void CaveFloorsAreLitteredByTheRoll()
+    {
+        layer.CaveDecor(0).ShouldBe("decor_cavecrack0");
+        layer.CaveDecor(3 + 100).ShouldBe("decor_cavecrack1");
+        layer.CaveDecor(4).ShouldBe("decor_cavestone0");
+        layer.CaveDecor(9 + 200).ShouldBe("decor_cavepuddle0");
+        layer.CaveDecor(11 + 100).ShouldBe("decor_cavebones1");
+        layer.CaveDecor(12).ShouldBe("decor_caveshroom0");
+        layer.CaveDecor(14 + 100).ShouldBe("decor_cavecrystal1");
+        layer.CaveDecor(15).ShouldBeNull();
+        layer.CaveDecor(99 + 6400).ShouldBeNull();
+        Enumerable.Range(0, 20000).Count(roll => layer.CaveDecor(roll * 7919) is not null).ShouldBeInRange(2400, 3600);
+    }
+
+    /// <summary>Furniture that moves a window or a rug draws a room again, and a rug under a table appears with the table.</summary>
+    [Test]
+    public void FurnishingChangesDrawARoomAgain()
+    {
+        MapState tavern = game.Services.Generator.TavernRoom(default);
+        layer.Show(tavern, Season.Spring, (0, 0)).ShouldBeTrue();
+        layer.Show(tavern, Season.Spring, (0, 0)).ShouldBeFalse();
+
+        tavern.Objects.Remove(tavern.Index(new Cell(4, 5)));
+        layer.Show(tavern, Season.Spring, (0, 0)).ShouldBeTrue();
+    }
+
     /// <summary>Caves with their faces, rooms with their skirting, grass with its scattered details and water with its glints all draw in every season.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]

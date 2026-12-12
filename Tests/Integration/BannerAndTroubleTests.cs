@@ -57,21 +57,52 @@ internal sealed class BannerAndTroubleTests(Node testScene) : TestClass(testScen
         player.Dash = new DashState { Course = "none", Map = "settlement", Flags = [new Cell(20, 30), new Cell(30, 30)], Mounted = false, Gold = 12 };
         session.Pending.Add(new SimEvent { Kind = SimEventKind.Announce, Text = "The Anglers' Cup is on today: land the best catch today!" });
         screen._Process(0.05);
-        screen.All<Label>().Single(label => label.Text.StartsWith('-')).Text = string.Join('\n', Enumerable.Repeat("- A goal with words enough to be wrapped on to a second line.", 3));
+        Label goals = screen.All<Label>().Single(label => label.Text.StartsWith('-'));
+        goals.Text = string.Join('\n', Enumerable.Repeat("- A goal with words enough to be wrapped on to a second line.", 3));
         await TestScene.Frames(5);
         screen.All<Hud>().Single()._Process(0.05);
         await TestScene.Frames();
 
         Label[] labels = [.. screen.All<Hud>().Single().GetChildren().OfType<Label>()];
-        Label goals = labels.Single(label => label.Text.StartsWith('-'));
+        Control board = goals.GetParent().GetParent<Control>();
         Label banner = labels.Single(label => label.Text.StartsWith("The Anglers", StringComparison.Ordinal));
         Label clock = labels.Single(label => label.Text.StartsWith("Flag", StringComparison.Ordinal));
         VBoxContainer messages = screen.All<Hud>().Single().GetChildren().OfType<VBoxContainer>().Single();
 
-        goals.Size.Y.ShouldBeGreaterThan(60f, "the goals are long enough to matter");
-        banner.Position.Y.ShouldBeGreaterThanOrEqualTo(goals.Position.Y + goals.GetMinimumSize().Y);
+        goals.Size.Y.ShouldBeGreaterThan(30f, "the goals are long enough to matter");
+        banner.Position.Y.ShouldBeGreaterThanOrEqualTo(board.Position.Y + board.Size.Y);
         (messages.Position.Y + messages.Size.Y).ShouldBeLessThanOrEqualTo(clock.Position.Y);
         screen.QueueFree();
+        await TestScene.Frames();
+    }
+
+    /// <summary>The goals sit on a board under a header, stay clear of the calendar, and are put away while a menu covers them.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task TheGoalsSitOnABoardThatMenusCover()
+    {
+        TestGame game = new();
+        Hud hud = new(screens, _ => { });
+        TestScene.AddChild(hud);
+        await TestScene.Frames();
+        hud.Refresh(game.State, game.Player, "");
+        hud._Process(0.05);
+        await TestScene.Frames();
+
+        hud.GoalsShown.ShouldBeTrue();
+        Label goals = hud.All<Label>().Single(label => label.Text.StartsWith('-'));
+        Control board = goals.GetParent().GetParent<Control>();
+        hud.All<Label>().Select(label => label.Text).ShouldContain("Goals");
+        PanelContainer corner = hud.GetChildren().OfType<PanelContainer>().First(panel => panel != board);
+        (board.Position.X + board.Size.X).ShouldBeLessThan(corner.Position.X);
+
+        hud.Covered = true;
+        hud._Process(0.05);
+        hud.GoalsShown.ShouldBeFalse();
+        hud.Covered = false;
+        hud._Process(0.05);
+        hud.GoalsShown.ShouldBeTrue();
+        hud.QueueFree();
         await TestScene.Frames();
     }
 

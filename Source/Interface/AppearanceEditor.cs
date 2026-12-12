@@ -8,7 +8,7 @@ namespace Markwardt.TownSim;
 internal sealed partial class AppearanceEditor(ScreenServices services, Appearance start, string confirm, Action? back = null) : HBoxContainer
 {
     private readonly List<Action> refreshers = [];
-    private readonly (string Label, string Animation)[] plays = [("Idle", "idle"), ("Walk", "walk"), ("Hoe", "hoe"), ("Axe", "axe"), ("Pickaxe", "pickaxe"), ("Sword", "slash_a"), ("Bow", "bow"), ("Fishing", "cast"), ("Wave", "wave")];
+    private readonly (string Label, string Animation)[] plays = [("Idle", "idle"), ("Walk", "walk"), ("Hoe", "hoe"), ("Axe", "axe"), ("Pickaxe", "pickaxe"), ("Water", "water"), ("Sword", "slash_a"), ("Bow", "bow"), ("Fishing", "cast"), ("Wave", "wave"), ("Sit", "sit"), ("Swim", "swim")];
     private readonly string[] genders = ["Feminine", "Masculine", "Neutral"];
     private readonly string[] builds = ["Slim", "Average", "Broad"];
     private CharacterPreview preview = null!;

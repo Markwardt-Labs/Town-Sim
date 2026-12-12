@@ -66,6 +66,12 @@ internal sealed record Pose
     /// <summary>Gets the object drawn as part of the pose.</summary>
     public Prop Prop { get; init; }
 
+    /// <summary>Gets how far down to the water a fishing line hangs from the rod's tip, as a fraction where 1 puts the bobber on the water and 0 means there is no line.</summary>
+    public float Line { get; init; }
+
+    /// <summary>Gets how strongly water pours from a watering can's rose, 0 for none and 1 for a full stream.</summary>
+    public float Pour { get; init; }
+
     /// <summary>Gets how far loose hair swings back or forward, in pixels.</summary>
     public float Sway { get; init; }
 

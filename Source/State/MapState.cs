@@ -78,6 +78,31 @@ internal sealed class MapState
     public MapObject? ObjectAt(Cell cell)
         => Contains(cell) && Objects.TryGetValue(Index(cell), out MapObject? found) ? found : null;
 
+    /// <summary>Gets which neighbours of a fence stand in the same run, so that a view can draw its rails towards them.</summary>
+    /// <param name="cell">The tile of the fence.</param>
+    /// <returns>A bitmask of north 1, east 2, south 4 and west 8 for the neighbours that are the same fence, or 0 when the tile holds no fence.</returns>
+    public int Joined(Cell cell)
+    {
+        if (ObjectAt(cell) is not { Kind: ObjectKind.Placed, Item: { } item } || !item.IsFence)
+        {
+            return 0;
+        }
+
+        int mask = 0;
+
+        for (int side = 0; side < 4; side++)
+        {
+            (int x, int y) = side switch { 0 => (0, -1), 1 => (1, 0), 2 => (0, 1), _ => (-1, 0) };
+
+            if (ObjectAt(new Cell(cell.X + x, cell.Y + y)) is { Kind: ObjectKind.Placed } beside && beside.Item == item)
+            {
+                mask |= 1 << side;
+            }
+        }
+
+        return mask;
+    }
+
     /// <summary>Gets the tilled soil of a tile.</summary>
     /// <param name="cell">The tile.</param>
     /// <returns>The soil, or null.</returns>
@@ -182,5 +207,93 @@ internal static class MapStateExtensions
 
         /// <summary>Gets how deep a dungeon floor lies, from 1.</summary>
         public int FloorNumber => int.Parse(map[(map.IsMine ? 4 : 6)..]);
+
+        /// <summary>Gets a value indicating whether it names a room with a plain wall to hang things on: the tavern, the home or a villager's house.</summary>
+        public bool IsRoom => map is "tavern_room" or "home" || map.StartsWith("house_", StringComparison.Ordinal);
+    }
+
+    extension(MapState map)
+    {
+        /// <summary>Gets the cosmetic furnishings of a room, which depend only on its layout so that every player sees the same ones: windows spaced along the back wall with pictures, shelves, hanging pots and lamps between them wherever no furniture stands before the wall, a rug under each tavern table, the glow before a hearth and a mat at the door. Nothing here is state and nothing blocks a step.</summary>
+        /// <returns>The furnishings, none for a map that is not a room.</returns>
+        public IReadOnlyList<Furnishing> Furnishings()
+        {
+            if (!map.Id.IsRoom)
+            {
+                return [];
+            }
+
+            List<Furnishing> found = [];
+
+            for (int x = 1; x < map.Width - 1; x++)
+            {
+                if (map.GroundAt(new Cell(x, 0)) != Ground.Wall || map.GroundAt(new Cell(x, 1)) != Ground.Wall || map.ObjectAt(new Cell(x, 2)) is not null)
+                {
+                    continue;
+                }
+
+                int hash = (x * 374761393) ^ (map.Id.Length * 668265263);
+                hash = ((hash ^ (hash >>> 13)) * 1274126177) & 0x7fffffff;
+                int chance = hash % 100;
+                int pick = (hash / 100) % 3;
+
+                if (x >= 2 && (x - 2) % 4 == 0)
+                {
+                    found.Add(new Furnishing { Cell = new Cell(x, 0), Sprite = "decor_window" });
+                }
+                else if (x % 4 == 0)
+                {
+                    if (chance < 35)
+                    {
+                        found.Add(new Furnishing { Cell = new Cell(x, 0), Sprite = "decor_frame" + pick });
+                    }
+                    else if (chance < 55)
+                    {
+                        found.Add(new Furnishing { Cell = new Cell(x, 1), Sprite = "decor_sconce" });
+                    }
+                    else if (chance < 70)
+                    {
+                        found.Add(new Furnishing { Cell = new Cell(x, 0), Sprite = "decor_hangpot" });
+                    }
+                    else if (chance < 85)
+                    {
+                        found.Add(new Furnishing { Cell = new Cell(x, 0), Sprite = "decor_wallshelf" });
+                    }
+                }
+            }
+
+            foreach ((int index, MapObject piece) in map.Objects)
+            {
+                Cell at = map.CellAt(index);
+
+                if (piece is { Kind: ObjectKind.Scenery, Item: "fireplace" } && map.GroundAt(new Cell(at.X, at.Y + 1)) is Ground.Floor or Ground.Dirt)
+                {
+                    found.Add(new Furnishing { Cell = new Cell(at.X, at.Y + 1), Sprite = "decor_hearth" });
+                }
+                else if (piece is { Kind: ObjectKind.Scenery, Item: "tavern_table" })
+                {
+                    for (int dy = 0; dy < 2; dy++)
+                    {
+                        for (int dx = -1; dx <= 1; dx++)
+                        {
+                            Cell rug = new(at.X + dx, at.Y + dy);
+
+                            if (map.GroundAt(rug) == Ground.Floor)
+                            {
+                                int edges = (dy == 0 ? 1 : 0) | (dx == 1 ? 2 : 0) | (dy == 1 ? 4 : 0) | (dx == -1 ? 8 : 0);
+                                found.Add(new Furnishing { Cell = rug, Sprite = "decor_rug_" + edges });
+                            }
+                        }
+                    }
+                }
+            }
+
+            foreach (Warp exit in map.Warps)
+            {
+                found.Add(new Furnishing { Cell = exit.From, Sprite = "decor_mat" });
+            }
+
+            return found;
+        }
     }
 }

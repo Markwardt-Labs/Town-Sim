@@ -82,6 +82,24 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         screen.Words().ShouldNotContain("Flag 1 of 1");
     }
 
+    /// <summary>The mine is darkened at its edges by a vignette that the open air does not have.</summary>
+    [Test]
+    public void TheMineHasAVignette()
+    {
+        TextureRect Vignette()
+            => screen.FindChildren("*", "TextureRect", true, false).OfType<TextureRect>().First(rect => rect.Texture is GradientTexture2D);
+
+        Vignette().Visible.ShouldBeFalse();
+
+        game.Stand(player, new Cell(15, 20), "mine1");
+        Tick();
+        Vignette().Visible.ShouldBeTrue();
+
+        game.Stand(player, new Cell(24, 20), "settlement");
+        Tick();
+        Vignette().Visible.ShouldBeFalse();
+    }
+
     /// <summary>A signpost's page writes what is picked, and is shut when its writer is carried elsewhere.</summary>
     [Test]
     public void ASignpostIsWrittenFromItsPage()

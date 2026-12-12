@@ -49,6 +49,8 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     private Sprite2D? idleHorse;
     private readonly List<PointLight2D> lamps = [];
     private readonly List<Sprite2D> windows = [];
+    private readonly List<Node> roomNodes = [];
+    private readonly List<Sprite2D> beams = [];
     private readonly Dictionary<string, Texture2D?> paneTextures = [];
     private readonly HashSet<uint> glass = [.. new[] { "3c648c", "4c80b0", "5c94c4", "86bce0", "b4dcf4", "d4eefc" }.Select(hex => Color.FromHtml(hex).ToRgba32())];
     private readonly CanvasItemMaterial unshaded = new() { LightMode = CanvasItemMaterial.LightModeEnum.Unshaded };
@@ -416,11 +418,43 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         penPosts.Clear();
         lamps.Clear();
         windows.Clear();
+        Unfurnish();
+    }
+
+    private void Unfurnish()
+    {
+        foreach (Node node in roomNodes)
+        {
+            node.QueueFree();
+        }
+
+        roomNodes.Clear();
+        beams.Clear();
     }
 
     private void Rebuild(MapState map, Season season)
     {
         ground.Show(map, season, shownDecor);
+        Unfurnish();
+
+        foreach (Furnishing piece in map.Furnishings())
+        {
+            if (piece.Sprite == "decor_window")
+            {
+                Sprite2D beam = new() { Texture = art.Get("decor_beam"), Centered = false, Position = new Vector2((piece.Cell.X * 16) - 2, 32), Material = radiant, Visible = false };
+                ground.AddChild(beam);
+                roomNodes.Add(beam);
+                beams.Add(beam);
+            }
+            else if (piece.Sprite == "decor_sconce")
+            {
+                PointLight2D lamp = new() { Texture = glow, TextureScale = 0.8f, Position = new Vector2((piece.Cell.X * 16) + 8, (piece.Cell.Y * 16) + 5), Energy = 0 };
+                ground.AddChild(lamp);
+                roomNodes.Add(lamp);
+                lamps.Add(lamp);
+            }
+        }
+
         Dictionary<int, (string Sprite, Vector2 Feet)> wanted = [];
 
         foreach ((int index, MapObject found) in map.Objects)
@@ -440,6 +474,11 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             }
 
             string? name = SpriteOf(found, season);
+
+            if (name is not null && found.Kind == ObjectKind.Placed && found.Item.IsFence && art.Has($"{found.Item}_{map.Joined(cell)}"))
+            {
+                name = $"{found.Item}_{map.Joined(cell)}";
+            }
 
             if (name is not null)
             {
@@ -1358,6 +1397,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         {
             color = map.Id.IsMine ? new Color(0.62f, 0.58f, 0.74f) : map.Id.IsBarrow ? new Color(0.78f, 0.68f, 0.6f)
                 : map.Id == "reef" ? new Color(0.6f, 0.8f, 0.96f)
+                : map.Id.IsRoom ? new Color(1, 0.95f, 0.87f).Lerp(new Color(0.7f, 0.58f, 0.56f), Math.Clamp((1 - outdoors.Luminance - 0.1f) * 2.5f, 0, 1))
                 : new Color(1, 0.95f, 0.87f);
         }
         else
@@ -1408,6 +1448,16 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         {
             window.Visible = glowing > 0;
             window.Modulate = new Color(1, 1, 1, glowing);
+        }
+
+        // Daylight falls through the windows of a room in slanting beams, paler under cloud and gone by the evening.
+        float day = Math.Clamp((outdoors.Luminance - 0.64f) * 3, 0, 1) * (state.World.Weather is Weather.Rain or Weather.Storm ? 0.4f : 1);
+        beams.RemoveAll(beam => !IsInstanceValid(beam));
+
+        foreach (Sprite2D beam in beams)
+        {
+            beam.Visible = day > 0;
+            beam.Modulate = new Color(1, 1, 1, day);
         }
 
         // Flames never burn quite steadily, each in its own rhythm.

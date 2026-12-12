@@ -738,6 +738,82 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         return cell;
     }
 
+    /// <summary>A fishing line hangs from the rod's tip to a red and white bobber in every frame of the cast, the wait and the reel.</summary>
+    [Test]
+    public void TheRodHasALineAndABobber()
+    {
+        foreach (string animation in (string[])["cast", "wait", "reel"])
+        {
+            CharacterStrip strip = painter.Paint(appearance, animation, null, "rod");
+
+            for (int frame = 0; frame < strip.Frames; frame++)
+            {
+                Count(strip, frame, 0xe0, 0x44, 0x3c).ShouldBe(1, $"{animation} frame {frame}");
+                Count(strip, frame, 0xfa, 0xfa, 0xf2).ShouldBe(1, $"{animation} frame {frame}");
+                Count(strip, frame, 0xec, 0xe8, 0xda).ShouldBeGreaterThan(2, $"{animation} frame {frame}");
+            }
+        }
+
+        painter.Paint(appearance, "hoe", null, "hoe").Tools.ShouldNotBeNull();
+        Count(painter.Paint(appearance, "hoe", null, "hoe"), 2, 0xe0, 0x44, 0x3c).ShouldBe(0);
+    }
+
+    /// <summary>The watering can pours droplets only once it is tipped, more of them as it tips further.</summary>
+    [Test]
+    public void TheWateringCanPours()
+    {
+        CharacterStrip strip = painter.Paint(appearance, "water", null, "watering_can");
+        int[] drops = [.. Enumerable.Range(0, strip.Frames).Select(frame => Count(strip, frame, 0xdf, 0xf4, 0xff) + Count(strip, frame, 0x6c, 0xb8, 0xf0))];
+
+        drops[0].ShouldBe(0);
+        drops[1].ShouldBeGreaterThan(0);
+        drops[2].ShouldBeGreaterThan(drops[1]);
+        drops[3].ShouldBeLessThan(drops[2]);
+    }
+
+    /// <summary>A seated or riding figure has thick thighs and bent knees, which show as more leg than a standing one has below the waist.</summary>
+    [Test]
+    public void SeatedLegsAreThick()
+    {
+        foreach (string animation in (string[])["sit", "ride"])
+        {
+            CharacterStrip seated = painter.Paint(appearance, animation);
+            CharacterStrip standing = painter.Paint(appearance, "idle");
+            Legs(seated).ShouldBeGreaterThan(Legs(standing) + 12, animation);
+        }
+    }
+
+    private static int Legs(CharacterStrip strip)
+    {
+        int count = 0;
+
+        for (int y = 24; y < 31; y++)
+        {
+            for (int x = 0; x < 16; x++)
+            {
+                count += strip.Pixels[((((2 * 32) + y) * strip.Frames * 16) + x) * 4 + 3] != 0 ? 1 : 0;
+            }
+        }
+
+        return count;
+    }
+
+    private static int Count(CharacterStrip strip, int frame, int red, int green, int blue)
+    {
+        int count = 0;
+
+        for (int y = 0; y < strip.ToolHeight; y++)
+        {
+            for (int x = 0; x < strip.ToolWidth; x++)
+            {
+                int at = ((((2 * strip.ToolHeight) + y) * strip.Frames * strip.ToolWidth) + (frame * strip.ToolWidth) + x) * 4;
+                count += strip.Tools![at + 3] != 0 && strip.Tools[at] == red && strip.Tools[at + 1] == green && strip.Tools[at + 2] == blue ? 1 : 0;
+            }
+        }
+
+        return count;
+    }
+
     private static (int Top, int Bottom) Extent(CharacterStrip strip)
     {
         int top = 32;
