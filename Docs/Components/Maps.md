@@ -24,7 +24,7 @@ The reef has no walkable way in: its dive raft on the isle moves a diver, and it
 
 ## The volcano
 
-The mountain's lava is a ground that blocks, and quenching turns it into basalt, a ground that does not. A river of it runs from cliff to cliff and a moat rings the summit, so the far side is reached only by quenching; only salamanders swim it. Since ground changes during play, a changed tile is sent with its ground.
+The mountain's lava is a ground that blocks, and quenching turns it into basalt, a ground that does not. A river of it runs from cliff to cliff and a moat rings the summit, so the far side is reached only by quenching; only salamanders swim it. Since ground changes during play, a changed tile is sent with its ground. No tile of lava is left jutting alone from a pool or the river, since rounded banks make a knob of it.
 
 Lava only ever gives way during the day, so ground once walked stays open, and it all flows back at the day change, when everyone has been sent home. Whoever or whatever is still on a closed tile is put at the way in. A new tile of basalt is never somewhere a lost keepsake or treasure is put, and nothing can be placed on the map, so a night takes nothing of a player's.
 

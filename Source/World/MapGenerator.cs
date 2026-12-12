@@ -714,6 +714,16 @@ internal sealed class MapGenerator : IMapGenerator
         // A trail of loose rock, which nothing grows or stands on, leads from the causeway toward the top.
         Fill(map, 0, 16, 12, 2, Ground.Scree);
         Fill(map, 15, 16, 10, 2, Ground.Scree);
+
+        // A tile jutting alone from a pool or the river looks like a mistake once the banks are rounded.
+        Cell[] spurs = [.. Enumerable.Range(0, map.Width * map.Height).Select(map.CellAt).Where(cell => map.GroundAt(cell) == Ground.Lava
+            && ((Cell[])[new(cell.X - 1, cell.Y), new(cell.X + 1, cell.Y), new(cell.X, cell.Y - 1), new(cell.X, cell.Y + 1)]).Count(side => map.GroundAt(side) == Ground.Lava) < 2)];
+
+        foreach (Cell spur in spurs)
+        {
+            map.SetGround(spur, Ground.Ash);
+        }
+
         Exit(map, [new(0, 16), new(0, 17)], "isle", new Cell(44, 18), [], null);
         map.Places["summit"] = new Cell(37, 16);
 

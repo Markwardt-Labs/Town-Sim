@@ -4,6 +4,7 @@ namespace Markwardt.TownSim;
 internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCommand> send) : Control
 {
     private PanelContainer panel = null!;
+    private FocusHint hint = null!;
     private Label heading = null!;
     private HBoxContainer purse = null!;
     private HBoxContainer tabs = null!;
@@ -31,9 +32,17 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     public bool IsOpen => Visible;
 
     private bool steered;
+    private bool keys;
+    private bool pointing;
 
     /// <summary>Gets or sets a value indicating whether a gamepad is in use.</summary>
     public bool Pad { get; set; }
+
+    /// <summary>Gets what the box beside the focused control says, or nothing when it is put away.</summary>
+    public string Hinting => hint.Text;
+
+    // The buttons take the focus while they are walked with a gamepad or the arrow keys.
+    private bool Walking => Pad || keys;
 
     /// <summary>Gets the page being shown.</summary>
     public MenuPage Page { get; private set; }
@@ -90,6 +99,8 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         column.AddChild(pinned);
         scroll = new ScrollContainer { SizeFlagsVertical = SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, FollowFocus = true };
         column.AddChild(scroll);
+        hint = new FocusHint(ui);
+        AddChild(hint);
     }
 
     /// <inheritdoc />
@@ -102,13 +113,44 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         {
             scroll.ScrollVertical += (int)MathF.Round(tilt * 260 * (float)delta);
         }
+
+        // The mouse shows its own tooltips, so the box stands aside until a button or key is pressed again.
+        hint.Point(Visible && Walking && !pointing ? GetViewport().GuiGetFocusOwner() : null, panel);
+    }
+
+    /// <inheritdoc />
+    public override void _Input(InputEvent @event)
+    {
+        if (@event is InputEventMouseButton or InputEventMouseMotion { Relative: not { X: 0, Y: 0 } })
+        {
+            pointing = true;
+            keys &= @event is not InputEventMouseButton;
+        }
+        else if (@event is InputEventKey { Pressed: true } or InputEventJoypadButton { Pressed: true } or InputEventJoypadMotion { AxisValue: > 0.5f or < -0.5f })
+        {
+            pointing = false;
+        }
+
+        // The first arrow only shows where the focus is; a text box keeps its arrows for the caret.
+        if (Visible && @event.IsArrow && GetViewport().GuiGetFocusOwner() is not LineEdit)
+        {
+            bool first = !Walking;
+            keys = true;
+
+            if (first)
+            {
+                steered = true;
+                services.Ui.Navigate(panel, true);
+                GetViewport().SetInputAsHandled();
+            }
+        }
     }
 
     /// <inheritdoc />
     public override void _UnhandledInput(InputEvent @event)
     {
         // From outside a scrolled page only what is in sight is walked to, so a step down that found nothing goes into it.
-        if (Visible && Pad && @event.IsActionPressed("ui_down") && GetViewport().GuiGetFocusOwner() is { } owner && IsAncestorOf(owner) && !scroll.IsAncestorOf(owner)
+        if (Visible && Walking && @event.IsActionPressed("ui_down", true) && GetViewport().GuiGetFocusOwner() is { } owner && IsAncestorOf(owner) && !scroll.IsAncestorOf(owner)
             && Under(scroll).FirstOrDefault(button => button.GlobalPosition.Y >= scroll.GlobalPosition.Y) is { } next)
         {
             next.GrabFocus();
@@ -157,7 +199,10 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
     /// <summary>Closes the menu.</summary>
     public void Close()
-        => Visible = false;
+    {
+        Visible = false;
+        keys = false;
+    }
 
     /// <summary>Redraws the page when what it shows has changed.</summary>
     /// <param name="state">The game.</param>
@@ -180,17 +225,17 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         if (now == shown)
         {
             // A change of device moves the focus on a page that is not drawn anew for it.
-            if (Pad != steered)
+            if (Walking != steered)
             {
-                steered = Pad;
-                services.Ui.Navigate(panel, Pad);
+                steered = Walking;
+                services.Ui.Navigate(panel, Walking);
             }
 
             return;
         }
 
         shown = now;
-        steered = Pad;
+        steered = Walking;
         int position = scroll.ScrollVertical;
         int focus = fresh ? 0 : services.Ui.Focused(panel);
         string? held = fresh ? null : Marked().FirstOrDefault(known => known.Button.HasFocus()).Mark;
@@ -309,9 +354,9 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
                 break;
         }
 
-        services.Ui.Navigate(panel, Pad, Math.Max(0, focus));
+        services.Ui.Navigate(panel, Walking, Math.Max(0, focus));
 
-        if (Pad && held is not null)
+        if (Walking && held is not null)
         {
             Marked().FirstOrDefault(known => known.Mark == held).Button?.GrabFocus();
         }
@@ -1698,6 +1743,11 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
                 inside.AddChild(services.Ui.Picture(services.Art.Get(icon), new Vector2(10, 10)));
             }
 
+            // Something to stand on, so that a gamepad or the keys are told what the mouse is by pointing; the mouse passes through it.
+            Button stand = services.Ui.Button("", () => { });
+            stand.ThemeTypeVariation = "DayCell";
+            stand.MouseFilter = MouseFilterEnum.Ignore;
+            cell.AddChild(stand);
             days.AddChild(cell);
         }
     }

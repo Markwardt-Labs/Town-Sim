@@ -39,6 +39,9 @@ internal interface ICatalog
     /// <summary>Gets the fruit trees by the fruit they bear.</summary>
     IReadOnlyDictionary<string, FruitInfo> Fruits { get; }
 
+    /// <summary>Gets what can be toasted over a fire, and what each comes off it as.</summary>
+    IReadOnlyDictionary<string, string> Roasts { get; }
+
     /// <summary>Gets the gems and artifacts that make up the collection.</summary>
     IReadOnlyList<string> Collectibles { get; }
 
@@ -368,6 +371,24 @@ internal sealed class Catalog : ICatalog
         Add("fruit_salad", "Fruit Salad", ItemKind.Food, 260, 110, 50, BuffKind.Speed);
         Add("lotus_dumplings", "Lotus Dumplings", ItemKind.Food, 165, 100, 45, BuffKind.Speed);
         Add("cloudberry_cream", "Cloudberry Cream", ItemKind.Food, 300, 130, 60, BuffKind.Angler);
+        Add("marshmallow", "Marshmallow", ItemKind.Food, 10, 10, 4);
+        Add("toasted_marshmallow", "Toasted Marshmallow", ItemKind.Food, 25, 35, 14);
+        Add("roast_corn", "Roast Corn", ItemKind.Food, 100, 50, 22);
+        Add("baked_potato", "Baked Potato", ItemKind.Food, 120, 55, 24);
+        Add("mushroom_skewer", "Mushroom Skewer", ItemKind.Food, 55, 45, 20);
+        Add("baked_apple", "Baked Apple", ItemKind.Food, 130, 50, 22);
+        Add("spit_trout", "Trout on a Stick", ItemKind.Food, 85, 45, 20);
+        Add("roast_hazelnuts", "Roast Hazelnuts", ItemKind.Food, 65, 40, 18);
+        Roasts = new Dictionary<string, string>
+        {
+            ["marshmallow"] = "toasted_marshmallow",
+            ["corn"] = "roast_corn",
+            ["potato"] = "baked_potato",
+            ["wild_mushroom"] = "mushroom_skewer",
+            ["apple"] = "baked_apple",
+            ["trout"] = "spit_trout",
+            ["hazelnut"] = "roast_hazelnuts",
+        };
         Add("cattail_fritters", "Cattail Fritters", ItemKind.Food, 115, 85, 35, BuffKind.Miner);
         Add("cress_sandwich", "Cress Sandwich", ItemKind.Food, 90, 90, 40, BuffKind.Speed);
         Add("clifftop_omelet", "Clifftop Omelet", ItemKind.Food, 260, 125, 55, BuffKind.Might);
@@ -1529,6 +1550,7 @@ internal sealed class Catalog : ICatalog
             Goal("fireworks", "The Sky Alight", "Light up the sky with a Lantern Night show", "firework_shows", 1, 1500),
             Goal("kites", "Fair Winds", "Fly a kite on 10 breezy days between you", "kites", 10, 1200),
             Goal("bands", "Full Band", "Sound three different instruments together 5 times between you", "bands", 5, 800),
+            Goal("roasts", "Round the Fire", "Toast 25 treats over a fire between you", "roasts", 25, 600),
             Goal("clouds", "Head in the Clouds", "Make out every shape in the clouds", "cloud_shapes", 10, 800),
             Goal("stars", "Star Chart", "Find every figure of stars, season by season", "constellations", 8, 1500),
             Goal("mastery", "Old Hand", "Raise a skill to level 10", "masteries", 1, 2000),
@@ -1869,6 +1891,9 @@ internal sealed class Catalog : ICatalog
 
     /// <inheritdoc />
     public IReadOnlyDictionary<string, FruitInfo> Fruits { get; }
+
+    /// <inheritdoc />
+    public IReadOnlyDictionary<string, string> Roasts { get; }
 
     /// <inheritdoc />
     public IReadOnlyList<string> Collectibles { get; }
@@ -2616,7 +2641,7 @@ internal sealed class Catalog : ICatalog
                 Offers = "Hot meals, recipes and festivals.",
                 ArrivalHint = "Grow the settlement to a village: four neighbors and the well.",
                 Loved = ["pumpkin_pie", "legend_fish", "cauliflower"], Liked = ["blackberry", "tomato", "wild_mushroom", "eel", "wheat", "cheese", "wine_grape", "pizza", "garlic_bread", "cloudberry_jam", "rice_pudding", "truffle_pasta", "pineapple", "banana_bread", "pineapple_smoothie", "nest_noodles", "lemon", "olive_oil", "flour", "yam_pie", "poppy_cake", "cucumber_sandwich"], Disliked = ["slime_gel", "old_boot", "tin_can", "sap"],
-                Stock = [Sells("bread", 50), Sells("mushroom_soup", 220), Sells("berry_tart", 260), Sells("lantern_pendant", 2500), Sells("easel", 400), Sells("piano", 1500), Sells("party_hat", 300)],
+                Stock = [Sells("bread", 50), Sells("mushroom_soup", 220), Sells("berry_tart", 260), Sells("lantern_pendant", 2500), Sells("easel", 400), Sells("piano", 1500), Sells("party_hat", 300), Sells("marshmallow", 30)],
                 Room = new() { Wall = "wall_plaster", Floor = "floor_terracotta" },
                 Furniture = ["cask", "keg", "rocking_chair", "preserves_jar", "barrel", "cask"],
                 Lines = ["Sit! Eat! Tell me everything.", "I heard something about you. All good. Mostly.", "A town is not a town until someone burns a pie in it.", "You look thin. That is an emergency."],

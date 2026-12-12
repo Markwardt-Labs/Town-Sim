@@ -236,6 +236,8 @@ A picnic blanket is a seat that also keeps up to four dishes as its `Contents`, 
 
 `Recital` keeps what is sounding (tile, instrument, player and seconds left) outside `GameState`: it lasts a few seconds and means nothing in a save. A tile that is already sounding ignores another press, and a farmer can only be playing one of the instruments that need hands. It sends a `tune_<item>` sound and effect (the effect's value is the length), and a `revel` effect each time another kind of instrument joins within reach. The daily bit of friendship is remembered in `PlayerState.Serenaded`.
 
+`Roasting` takes a fire's interaction only when the item in hand is in `Catalog.Roasts`. The farmer's `Roasting` act carries the raw item, and nothing is spent until it ends: then the same item must still be in hand and a fire still near, so that walking off, switching or losing the fire costs nothing and a save or a disconnect part way loses nothing. The daily bit of friendship is remembered in `PlayerState.Toasted`.
+
 Interacting with a grown tree shakes it (`Actions.Shake`). The tree's `MapObject.Yield` holds the day it last gave something, or nothing, so a tree is worth one shake a day.
 
 ## Lantern Night

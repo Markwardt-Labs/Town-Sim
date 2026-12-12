@@ -12,6 +12,12 @@ internal sealed partial class FishingPanel(IUiKit ui) : Control
     /// <summary>Gets a value indicating whether a fish is being reeled in.</summary>
     public bool IsPlaying => game is not null;
 
+    /// <summary>Gets or sets a value indicating whether a gamepad is in use.</summary>
+    public bool Pad { get; set; }
+
+    /// <summary>Gets the words that say how to reel.</summary>
+    public string Instruction => Pad ? "Hold A or X to reel" : "Hold Space or X to reel";
+
     /// <summary>Gets the contest being played, or null.</summary>
     public FishingGame? Game => game;
 
@@ -135,7 +141,7 @@ internal sealed partial class FishingPanel(IUiKit ui) : Control
 
         Rect2 hint = new(origin + new Vector2(-43, height + 12), new Vector2(112, 15));
         DrawStyleBox(plank, hint);
-        DrawString(font, hint.Position + new Vector2(0, 11), "Hold Space or X to reel", HorizontalAlignment.Center, hint.Size.X, size, ui.Light);
+        DrawString(font, hint.Position + new Vector2(0, 11), Instruction, HorizontalAlignment.Center, hint.Size.X, size, ui.Light);
 
         if (grace > 0)
         {

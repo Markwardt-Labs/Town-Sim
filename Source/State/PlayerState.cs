@@ -298,6 +298,9 @@ internal sealed class PlayerState
     /// <summary>Gets or sets the day a neighbor last stopped to hear them play.</summary>
     public int Serenaded { get; set; }
 
+    /// <summary>Gets or sets the day a neighbor last caught the smell of their toasting.</summary>
+    public int Toasted { get; set; }
+
     /// <summary>Gets or sets the skill perks chosen.</summary>
     public HashSet<string> Perks { get; set; } = [];
 

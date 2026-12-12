@@ -44,4 +44,15 @@ internal sealed partial class CharacterCreator(ScreenServices services, string n
         editor = new AppearanceEditor(services, start, "Done", () => Back?.Invoke()) { Accepted = look => Done?.Invoke(look) };
         column.AddChild(editor);
     }
+
+    /// <inheritdoc />
+    public override void _UnhandledInput(InputEvent @event)
+    {
+        // Esc, or B on a gamepad, goes back as it closes a menu in the game.
+        if (@event.IsActionPressed("menu_close"))
+        {
+            GetViewport().SetInputAsHandled();
+            Back?.Invoke();
+        }
+    }
 }

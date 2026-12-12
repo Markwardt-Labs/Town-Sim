@@ -455,7 +455,10 @@ internal sealed class UiKit(IArt art) : IUiKit
         built.SetStylebox("hover", "Slot", Frame("ui_slot_hover", 2, 0));
         built.SetStylebox("pressed", "Slot", Frame("ui_slot_pressed", 2, 0));
         built.SetStylebox("disabled", "Slot", Frame("ui_slot", 2, 0));
-        built.SetStylebox("focus", "Slot", Ring(new Color(1, 0.95f, 0.6f), 1, 0));
+        // A slot is pale on parchment, so the mark of the focus on one is dark and reaches past its edge.
+        StyleBoxFlat cursor = Ring(Heading, 2, 0);
+        cursor.SetExpandMarginAll(1);
+        built.SetStylebox("focus", "Slot", cursor);
         built.SetTypeVariation("SlotSelected", "Button");
 
         foreach (string state in (string[])["normal", "hover", "pressed", "disabled"])
@@ -465,7 +468,19 @@ internal sealed class UiKit(IArt art) : IUiKit
             built.SetStylebox(state, "SlotSelected", chosen);
         }
 
-        built.SetStylebox("focus", "SlotSelected", Ring(new Color(1, 0.95f, 0.6f), 1, 0));
+        built.SetStylebox("focus", "SlotSelected", cursor);
+
+        // Laid over a day of the calendar and seen only when it has the focus, ringed outside the cell's own edge.
+        built.SetTypeVariation("DayCell", "Button");
+
+        foreach (string state in (string[])["normal", "hover", "pressed", "disabled"])
+        {
+            built.SetStylebox(state, "DayCell", new StyleBoxEmpty());
+        }
+
+        StyleBoxFlat marked = Ring(Heading, 2, 0);
+        marked.SetExpandMarginAll(4);
+        built.SetStylebox("focus", "DayCell", marked);
 
         built.SetStylebox("normal", "LineEdit", Padded(Frame("ui_field", 2, 3), 4));
         built.SetStylebox("focus", "LineEdit", Padded(Frame("ui_field", 2, 3), 4));

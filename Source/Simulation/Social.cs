@@ -80,7 +80,7 @@ internal sealed class Social : ISocial
                 return;
             }
 
-            Ask(context, player, said.Trim()[..Math.Min(said.Trim().Length, 200)], null);
+            Ask(context, player, said.Trim().Clip(200), null);
         }
     }
 
@@ -185,7 +185,7 @@ internal sealed class Social : ISocial
 
         if (reply.Memory.Length > 0)
         {
-            state.Remember($"Day {context.State.World.Day}: {(reply.Memory.Length > 160 ? reply.Memory[..160] : reply.Memory)}");
+            state.Remember($"Day {context.State.World.Day}: {reply.Memory.Clip(160)}");
         }
     }
 
@@ -266,7 +266,7 @@ internal sealed class Social : ISocial
 
         bond.Heard++;
         context.State.World.Count("scenes");
-        context.State.Villagers[villager].Remember($"Day {context.State.World.Day}: told {player.Name} something private: \"{(scene.Line.Length > 100 ? scene.Line[..100] : scene.Line)}\"");
+        context.State.Villagers[villager].Remember($"Day {context.State.World.Day}: told {player.Name} something private: \"{scene.Line.Clip(100)}\"");
         player.Conversation = new Conversation { Villager = villager, Line = scene.Line, Choices = [scene.Warm, scene.Plain], Scene = scene.Hearts, Turns = 1, Ticket = context.State.World.NextId++ };
         return true;
     }
@@ -316,14 +316,6 @@ internal sealed class Social : ISocial
     // Line breaks in what the AI wrote would stretch the panel over the whole screen.
     private string Tidy(string text, int longest)
     {
-        string line = string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
-
-        if (line.Length <= longest)
-        {
-            return line;
-        }
-
-        // Half an emoji is not a letter.
-        return line[..(char.IsHighSurrogate(line[longest - 1]) ? longest - 1 : longest)];
+        return string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)).Clip(longest);
     }
 }

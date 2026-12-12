@@ -18,7 +18,8 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
     private string shown = "";
     private bool thinking;
     private float dots;
-    private bool navigated;
+    private (bool Pad, bool Keys) navigated;
+    private bool keys;
     private string turn = "";
 
     /// <summary>Gets or sets a value indicating whether a gamepad is in use.</summary>
@@ -96,6 +97,26 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
     }
 
     /// <inheritdoc />
+    public override void _Input(InputEvent @event)
+    {
+        if (@event is InputEventMouseButton)
+        {
+            keys = false;
+        }
+        else if (Visible && !keys && @event.IsArrow && GetViewport().GuiGetFocusOwner() is not LineEdit)
+        {
+            // The first arrow only shows where the focus is.
+            keys = true;
+
+            if (!Pad)
+            {
+                services.Ui.Navigate(this, true);
+                GetViewport().SetInputAsHandled();
+            }
+        }
+    }
+
+    /// <inheritdoc />
     public override void _Process(double delta)
     {
         // As tall as what is in it, up to what the screen has room for; wrapped text settles a frame late.
@@ -120,6 +141,7 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
                 Visible = false;
                 shown = "";
                 turn = "";
+                keys = false;
                 line.Clear();
                 line.ReleaseFocus();
             }
@@ -129,11 +151,11 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
 
         Visible = true;
 
-        if (navigated != Pad)
+        if (navigated != (Pad, keys))
         {
-            navigated = Pad;
+            navigated = (Pad, keys);
             farewell.Text = Pad ? "Goodbye (B)" : "Goodbye (Esc)";
-            services.Ui.Navigate(this, Pad);
+            services.Ui.Navigate(this, Pad || keys);
         }
 
         string now = $"{talk.Villager}:{talk.Ticket}:{talk.Thinking}:{self.Kindnesses.GetValueOrDefault(talk.Villager)}:{state.Villagers.GetValueOrDefault(talk.Villager)?.Following}:{state.World.LostBy}:{state.World.LostFound}:{state.World.Commission?.Dye}{state.World.Commission?.Given}";
@@ -242,10 +264,10 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
             }
         }
 
-        services.Ui.Navigate(this, Pad, Math.Max(0, held));
+        services.Ui.Navigate(this, Pad || keys, Math.Max(0, held));
 
         // With a gamepad a new answer is the one to land on, not whatever had the focus while waiting.
-        if (Pad && held < 0 && choices.GetChildren().Concat(deeds.GetChildren()).OfType<Button>().FirstOrDefault(button => !button.IsQueuedForDeletion()) is { } first)
+        if ((Pad || keys) && held < 0 && choices.GetChildren().Concat(deeds.GetChildren()).OfType<Button>().FirstOrDefault(button => !button.IsQueuedForDeletion()) is { } first)
         {
             first.GrabFocus();
         }

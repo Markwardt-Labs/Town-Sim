@@ -53,7 +53,8 @@ internal sealed class TestServices
         Supper = new Supper(Social, Economy, Stand, Companions, Provisions);
         Birds = new Birds(Skills);
         Recital = new Recital(Social);
-        Actions = new Actions(Generator, Combat, Fishing, Settlement, Social, Skills, Ranch, Machines, Orchard, Festivals, Quarry, Bombs, Giants, Pets, Critters, Archery, Family, Pages, Hoards, Bottles, Keepsakes, Dash, Volcano, Displays, Alchemy, Hutch, Library, Arena, Pastimes, Birds, Supper, Weaving, Lighthouse, LanternNight, Bathhouse, Seating, Shoals, Errands, Eating, Picnics, Recital);
+        Roasting = new Roasting(Social, Skills);
+        Actions = new Actions(Generator, Combat, Fishing, Settlement, Social, Skills, Ranch, Machines, Orchard, Festivals, Quarry, Bombs, Giants, Pets, Critters, Archery, Family, Pages, Hoards, Bottles, Keepsakes, Dash, Volcano, Displays, Alchemy, Hutch, Library, Arena, Pastimes, Birds, Supper, Weaving, Lighthouse, LanternNight, Bathhouse, Seating, Shoals, Errands, Eating, Picnics, Recital, Roasting);
         Waystones = new Waystones(Actions);
         Villagers = new VillagerLife(Pathfinder, Actions);
         Orders = new Orders(Social, Provisions);
@@ -71,7 +72,7 @@ internal sealed class TestServices
         Scripted = new ScriptedStoryteller(Director, Errands, Provisions);
         Digest = new WorldDigest(Settlement, Errands);
         Wire = new Wire(Json);
-        Simulations = new ISimulation.Factory(Catalog, Generator, Movement, Actions, Combat, Fishing, Settlement, Social, Economy, Villagers, Days, Ranch, Museum, Festivals, Upgrade, Bombs, Achievements, Pets, Critters, Archery, Shrine, Skills, Errands, Orders, Expeditions, Waystones, Neighbors, Sunpetals, Sky, Companions, Stand, Songs, Keepsakes, Diving, Dash, Volcano, Displays, Alchemy, Hutch, Arena, Supper, Birds, Weaving, Bathhouse, Seating, Shoals, Recital);
+        Simulations = new ISimulation.Factory(Catalog, Generator, Movement, Actions, Combat, Fishing, Settlement, Social, Economy, Villagers, Days, Ranch, Museum, Festivals, Upgrade, Bombs, Achievements, Pets, Critters, Archery, Shrine, Skills, Errands, Orders, Expeditions, Waystones, Neighbors, Sunpetals, Sky, Companions, Stand, Songs, Keepsakes, Diving, Dash, Volcano, Displays, Alchemy, Hutch, Arena, Supper, Birds, Weaving, Bathhouse, Seating, Shoals, Recital, Roasting);
     }
 
     /// <summary>Gets what can be come by.</summary>
@@ -85,6 +86,9 @@ internal sealed class TestServices
 
     /// <summary>Gets the music made on instruments.</summary>
     public Recital Recital { get; }
+
+    /// <summary>Gets the toasting over fires.</summary>
+    public Roasting Roasting { get; }
 
     /// <summary>Gets the picnics.</summary>
     public Picnics Picnics { get; }

@@ -222,7 +222,7 @@ internal sealed class StoryDirector(IScriptedStoryteller scripted, ISocial socia
     private bool Failed(Exception failure)
     {
         trouble = failure is OperationCanceledException ? "it took too long" : failure.Message.Split('\n')[0];
-        trouble = trouble.Length > 90 ? trouble[..90] : trouble;
+        trouble = trouble.Clip(90);
         GD.PushWarning($"AI storyteller failed: {failure.Message}");
 
         // After repeated failures the AI is left alone for a while instead of making everyone wait.

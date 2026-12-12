@@ -82,7 +82,13 @@ internal sealed class Displays : IDisplays
     /// <inheritdoc />
     public void Keep(ISimContext context, PlayerState player, MapState map, Cell target, MapObject tank)
     {
-        tank.Contents ??= [.. Enumerable.Repeat<ItemStack?>(null, room)];
+        // A tank set down is given its places the first time it is used, which everyone needs to see even if nothing goes in.
+        if (tank.Contents is null)
+        {
+            tank.Contents = [.. Enumerable.Repeat<ItemStack?>(null, room)];
+            context.Touch(map, target);
+        }
+
         List<ItemStack?> kept = tank.Contents;
 
         if (player.Held is { } held && Houses(context.Catalog, tank.Item, held))

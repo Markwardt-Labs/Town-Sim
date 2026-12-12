@@ -19,4 +19,19 @@ internal sealed class RejoinTests(Node testScene) : TestClass(testScene)
         loaded.Players.Count.ShouldBe(players);
         again.Name.ShouldBe("abcdefghijklmno");
     }
+
+    /// <summary>One who drops out in the middle of a tune or a bite does not come back still at it.</summary>
+    [Test]
+    public void ComingBackDoesNotCarryOnWithWhatWasBeingDone()
+    {
+        TestGame game = new(7, "Ada", "Bo");
+        PlayerState bo = game.State.Players["bo"];
+        bo.Do(PlayerAct.Performing, 4);
+        game.Simulation.Leave("bo");
+        game.Run(10);
+        game.Simulation.Join("Bo");
+
+        bo.Act.ShouldBe(PlayerAct.None);
+        bo.ActSeconds.ShouldBe(0);
+    }
 }

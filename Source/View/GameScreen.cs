@@ -210,11 +210,11 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         // Menus take the focus a gamepad needs only while one is in use, which leaves the keys to the game otherwise.
         if (@event is InputEventJoypadButton or InputEventJoypadMotion { AxisValue: > 0.5f or < -0.5f })
         {
-            menu.Pad = dialogue.Pad = true;
+            menu.Pad = dialogue.Pad = fishing.Pad = true;
         }
         else if (@event is InputEventMouseButton or InputEventKey)
         {
-            menu.Pad = dialogue.Pad = false;
+            menu.Pad = dialogue.Pad = fishing.Pad = false;
         }
 
         // A box being typed in takes Escape for itself, so it is answered before the box sees it.
@@ -814,6 +814,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             { Kind: ObjectKind.Placed, Item: "cauldron", Age: <= 0, Making: { } brewed } => $"Bottle the {services.Catalog.Items[brewed].Name.ToLowerInvariant()}",
             { Kind: ObjectKind.Placed, Item: "cauldron" } => "Watch it bubble",
             { Kind: ObjectKind.Placed } machine when services.Catalog.Machines.Any(recipe => recipe.Machine == machine.Item) => Machine(machine),
+            { Kind: ObjectKind.Placed, Item: "campfire" } or { Kind: ObjectKind.Scenery, Item: "fireplace" } when self.Held is { } raw && services.Catalog.Roasts.ContainsKey(raw) => $"Toast the {services.Catalog.Items[raw].Name.ToLowerInvariant()}",
             { Kind: ObjectKind.Placed, Item: "workbench" or "furnace" or "campfire" } => "Craft",
             { Kind: ObjectKind.Scenery, Item: "fireplace" } => "Craft",
             { Kind: ObjectKind.Scenery, Item: "tavern_counter" } => "Visit the counter",

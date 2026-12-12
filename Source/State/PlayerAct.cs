@@ -26,4 +26,7 @@ internal enum PlayerAct
 
     /// <summary>Playing an instrument that stands on the ground, or singing from a stand.</summary>
     Performing,
+
+    /// <summary>Holding a treat on a stick over a fire.</summary>
+    Roasting,
 }

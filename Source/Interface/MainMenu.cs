@@ -240,7 +240,14 @@ internal sealed partial class MainMenu(ScreenServices services, IReadOnlyList<st
 
         foreach ((string sprite, float x, float y) in (ReadOnlySpan<(string, float, float)>)[("house_player_0", 12, 200), ("tree_oak", 8, 20), ("tree_pine", 424, 12), ("tree_oak", 424, 184), ("campfire", 52, 236)])
         {
-            AddChild(new TextureRect { Texture = services.Art.Get(sprite), Position = new Vector2(x, y) });
+            Texture2D picture = services.Art.Get(sprite);
+            TextureRect prop = new() { Texture = picture };
+            AddChild(prop);
+            // Placed for a window of the game's own shape, each keeps to its corner of a wider or taller one.
+            (int right, int bottom) = (x > 240 ? 1 : 0, y > 135 ? 1 : 0);
+            (prop.AnchorLeft, prop.AnchorRight, prop.AnchorTop, prop.AnchorBottom) = (right, right, bottom, bottom);
+            (prop.OffsetLeft, prop.OffsetTop) = (x - (right * 480), y - (bottom * 270));
+            (prop.OffsetRight, prop.OffsetBottom) = (prop.OffsetLeft + picture.GetWidth(), prop.OffsetTop + picture.GetHeight());
         }
     }
 }

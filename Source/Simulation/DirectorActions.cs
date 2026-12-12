@@ -570,19 +570,15 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
 
     // A storyteller may leave a text out altogether, which must not stop a deed half way. Line breaks in it would stretch a banner, bubble or label over the screen.
     private string Trim(string? text, int length)
-        => Cut(string.Join(' ', (text ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)), length);
+        => string.Join(' ', (text ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)).Clip(length);
 
     // A letter keeps its lines, though not the empty ones, which would only push its words out of sight.
     private string Lines(string text, int length)
-        => Cut(string.Join('\n', text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)), length);
+        => string.Join('\n', text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)).Clip(length);
 
     // A rare dye needs a cross-bred flower, so it is neither handed out nor asked for before the settlement has bred one, as the sewing circle never asks for it.
     private bool Unbred(ISimContext context, string item)
         => context.Catalog.Dyes.FirstOrDefault(dye => dye.Item == item) is { Rare: true } dye && !dye.Sources.Keys.Any(context.State.World.Hybrids.Contains);
-
-    // Cutting between the two halves of an emoji would leave a broken character behind.
-    private string Cut(string text, int length)
-        => text.Length <= length ? text : text[..(char.IsHighSurrogate(text[length - 1]) ? length - 1 : length)];
 
     private int Place(ISimContext context, MapState map, int count, Func<MapObject> make)
     {

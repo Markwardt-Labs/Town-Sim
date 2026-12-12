@@ -70,6 +70,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     private readonly Dictionary<int, (string Kept, ulong Tank, List<Sprite2D> Living)> tanks = [];
     private readonly Dictionary<int, (string Laid, Sprite2D Cloth, Node2D Dishes)> spreads = [];
     private readonly Node2D water = new() { Name = "Water" };
+    private readonly LavaGlow lava = new() { Name = "Lava" };
     private readonly CanvasItemMaterial radiant = new() { BlendMode = CanvasItemMaterial.BlendModeEnum.Add, LightMode = CanvasItemMaterial.LightModeEnum.Unshaded };
     private readonly Random sparks = new();
     private readonly Dictionary<string, Color> fireworks = new()
@@ -130,6 +131,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         cursor.Texture = art.Get("cursor");
         AddChild(ground);
         AddChild(water);
+        AddChild(lava);
         AddChild(shadows);
         AddChild(marks);
         AddChild(cursor);
@@ -891,6 +893,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     private void Rebuild(MapState map, Season season)
     {
         ground.Show(map, season, shownDecor);
+        lava.Show(map);
         Unfurnish();
 
         foreach (Furnishing piece in map.Furnishings())
@@ -1804,7 +1807,9 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         => new()
         {
             Activity = player.Activity,
-            Held = !player.Moving && player.Act != PlayerAct.None && player.ActItem is { } used ? used : player.Held,
+            // What is over the fire turns from raw to done about half way through.
+            Held = !player.Moving && player.Act == PlayerAct.Roasting && player.ActItem is { } raw ? "skewer_" + (player.ActSeconds > 1.8f ? raw : catalog.Roasts.GetValueOrDefault(raw, raw))
+                : !player.Moving && player.Act != PlayerAct.None && player.ActItem is { } used ? used : player.Held,
             Moving = player.Moving,
             Map = shownMap,
             Mounted = player.Mounted,
@@ -2586,6 +2591,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
 
         // The windows of houses glow once the light has dimmed.
         float glowing = Math.Clamp((dark - 0.25f) * 6.5f, 0, 1);
+        lava.Light(glowing);
         windows.RemoveAll(window => !IsInstanceValid(window));
 
         foreach (Sprite2D window in windows)

@@ -41,6 +41,7 @@ internal sealed class PoseBook
             ["sit"] = Sit,
             ["dine"] = Dine,
             ["perform"] = Perform,
+            ["roast"] = Roast,
         };
 
     /// <summary>Gets the postures of an animation.</summary>
@@ -316,6 +317,18 @@ internal sealed class PoseBook
                 Mouth = i is 1 or 2 ? MouthState.Open : MouthState.Smile,
                 Crouch = i % 2 == 0 ? 0.5f : 0f,
             }),
+        ];
+    }
+
+    private Pose[] Roast()
+    {
+        Vec3[] hand = [V(2.5f, -2f, -0.5f), V(2.5f, -1.5f, -0.5f), V(2.5f, -2f, -0.5f), V(2.8f, -2.2f, -0.5f)];
+
+        // Crouched by the fire with the stick held low and a little out to the side, turning it now and then.
+        return
+        [
+            .. Enumerable.Range(0, 4).Select(i => Swing(1f, 2f, hand[i], V(1f, -0.35f, 0.8f), V(2f, -3f, 0.5f), footR: V(1.5f, 0f, 0.5f), footL: V(-2f, 0.5f, 0.5f),
+                eyes: i == 3 ? EyeState.Happy : EyeState.Open, mouth: i == 3 ? MouthState.Smile : MouthState.Closed)),
         ];
     }
 

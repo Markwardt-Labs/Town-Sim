@@ -247,6 +247,44 @@ internal sealed class VolcanoTests(Node testScene) : TestClass(testScene)
         }
     }
 
+    /// <summary>No tile of lava juts alone from a pool or the river, where rounded banks would make a knob of it.</summary>
+    [Test]
+    public void TheLavaHasNoSpurs()
+    {
+        foreach (int seed in (int[])[1, 7, 42, 99, 1234])
+        {
+            MapState map = game.Services.Generator.Volcano(seed);
+
+            foreach (Cell cell in Enumerable.Range(0, map.Width * map.Height).Select(map.CellAt).Where(cell => map.GroundAt(cell) == Ground.Lava))
+            {
+                Cell[] sides = [new(cell.X - 1, cell.Y), new(cell.X + 1, cell.Y), new(cell.X, cell.Y - 1), new(cell.X, cell.Y + 1)];
+                sides.Count(side => map.GroundAt(side) == Ground.Lava).ShouldBeGreaterThan(1, $"seed {seed} at {cell.X},{cell.Y}");
+            }
+        }
+    }
+
+    /// <summary>Lava is dark of its own in daylight and glows once the light has dimmed, and a map without any never does.</summary>
+    [Test]
+    public void LavaGlowsOnceTheLightDims()
+    {
+        LavaGlow glow = new();
+        glow.Show(Mountain);
+        glow.Count.ShouldBeGreaterThan(0);
+        glow.Visible.ShouldBeFalse();
+
+        glow.Light(1);
+        glow.Visible.ShouldBeTrue();
+
+        glow.Light(0);
+        glow.Visible.ShouldBeFalse();
+
+        glow.Show(game.Farm);
+        glow.Count.ShouldBe(0);
+        glow.Light(1);
+        glow.Visible.ShouldBeFalse();
+        glow.Free();
+    }
+
     /// <summary>The seams give obsidian and fire opal, and no skill turns one opal into a handful.</summary>
     [Test]
     public void TheSeamsGiveTheirStone()

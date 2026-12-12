@@ -13,6 +13,25 @@ internal sealed class ToolPainter
 
     private readonly HashSet<string> families = ["hoe", "axe", "pickaxe", "sword", "rod", "rod_bare", "watering_can", "net", "spear", "war_hammer", "khopesh", "gladius", "obsidian_blade"];
 
+    // What is on the end of a toasting stick, raw and then done.
+    private readonly Dictionary<string, (string Light, string Mid, string Dark)> morsels = new()
+    {
+        ["skewer_marshmallow"] = ("ffffff", "fffaf4", "ece0e0"),
+        ["skewer_toasted_marshmallow"] = ("ffe0a0", "e0a050", "94582c"),
+        ["skewer_corn"] = ("fff6a8", "f8d040", "c09020"),
+        ["skewer_roast_corn"] = ("fcd860", "d89828", "7c4418"),
+        ["skewer_potato"] = ("ecd09c", "c8a064", "8c6c40"),
+        ["skewer_baked_potato"] = ("d09858", "a06830", "5c3418"),
+        ["skewer_wild_mushroom"] = ("e8a880", "c0684c", "7c3830"),
+        ["skewer_mushroom_skewer"] = ("c07c48", "8c4c2c", "4c2418"),
+        ["skewer_apple"] = ("ff8c70", "d8383c", "8c1c34"),
+        ["skewer_baked_apple"] = ("e07848", "a83c28", "601c20"),
+        ["skewer_trout"] = ("e8f4f0", "98b8b8", "587888"),
+        ["skewer_spit_trout"] = ("f0c070", "c0782c", "6c3c18"),
+        ["skewer_hazelnut"] = ("d8a060", "a87038", "6c4020"),
+        ["skewer_roast_hazelnuts"] = ("a86838", "784420", "442410"),
+    };
+
     /// <summary>Gets how many pixels the tool sheet's cell is larger than the body's cell on the left, right and top, which is the room a tool has to reach past the figure: a thrust spear reaches some 24 pixels from the middle.</summary>
     public int Margin => 16;
 
@@ -26,7 +45,7 @@ internal sealed class ToolPainter
     /// <param name="item">The item's identifier.</param>
     /// <returns>True for a tool or weapon this painter draws.</returns>
     public bool Has(string? item)
-        => item is not null && families.Contains(Family(item).Name);
+        => item is not null && (families.Contains(Family(item).Name) || morsels.ContainsKey(item));
 
     /// <summary>Splits an item into its family and its tier, 0 for the plain one and 1 to 3 for copper, iron and gold.</summary>
     /// <param name="item">The item's identifier, such as "hoe_2".</param>
@@ -83,6 +102,13 @@ internal sealed class ToolPainter
         void Plate(Layer layer, int mat, params (float Along, float Across)[] corners)
             => layer.Polygon([.. corners.Select(c => At(c.Along, c.Across))], mat);
 
+        if (morsels.TryGetValue(item, out (string Light, string Mid, string Dark) food))
+        {
+            Shaft(-2f, 11f, w);
+            int f = metal.Register(new Ramp(Rgba.Parse(food.Dark), Rgba.Parse(food.Mid), Rgba.Parse(food.Light), Rgba.Mix(Rgba.Parse(food.Dark), Ramp.Outline, 0.55f)));
+            Plate(metal, f, (9.6f, -1.2f), (11f, -2.4f), (13f, -2.4f), (14.4f, -1.2f), (14.4f, 1.2f), (13f, 2.4f), (11f, 2.4f), (9.6f, 1.2f));
+        }
+
         switch (family)
         {
             case "hoe":
@@ -120,7 +146,7 @@ internal sealed class ToolPainter
             case "rod" or "rod_bare":
                 Rod(fine, At, s, ax, family == "rod");
                 break;
-            default:
+            case "watering_can":
                 Can(wood, metal, fine, w, m, At, s, ax);
                 break;
         }
