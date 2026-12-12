@@ -21,6 +21,9 @@ internal sealed record Mover
     /// <summary>Gets whether they are walking.</summary>
     public bool Moving { get; init; }
 
+    /// <summary>Gets a value indicating whether a player is sprinting.</summary>
+    public bool Sprinting { get; init; }
+
     /// <summary>Gets a player's activity.</summary>
     public PlayerActivity Activity { get; init; }
 

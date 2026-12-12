@@ -11,6 +11,7 @@ internal sealed class PoseBook
         {
             ["idle"] = Idle,
             ["walk"] = Walk,
+            ["sprint"] = Sprint,
             ["hoe"] = Hoe,
             ["water"] = Water,
             ["axe"] = Axe,
@@ -93,6 +94,22 @@ internal sealed class PoseBook
             Crouch = 1f,
             Sway = -lead,
         };
+
+    // A run in six: a landing on one foot, the drive over it and a spring with both feet off the ground, then the same on the other side. The body leans into it, the trailing heel kicks high and the arms pump against the legs: bent at the elbow in profile, one up and one down from the front.
+    private Pose[] Sprint()
+    {
+        Pose[] lead =
+        [
+            Running(V(4f, 0f), V(-3.5f, 2.5f), 1f, -1f) with { HandR = V(-3f, -5f), HandL = V(2.5f, -2.5f), ProfileR = V(-3f, -3.5f), ProfileL = V(3.5f, -1.5f) },
+            Running(V(1f, 0f), V(-2f, 4f), 0f, -2f) with { HandR = V(-1f, -5f), HandL = V(1.5f, -3f), ProfileR = V(-1.5f, -4f), ProfileL = V(2f, -2.5f) },
+            Running(V(-3f, 1.5f), V(2.5f, 2.5f), -1f, -1f) with { HandR = V(1f, -4f), HandL = V(-1f, -5f), ProfileR = V(1f, -3.5f), ProfileL = V(-0.5f, -4f) },
+        ];
+
+        return [.. lead, .. lead.Select(pose => pose with { FootR = pose.FootL, FootL = pose.FootR, HandR = pose.HandL, HandL = pose.HandR, ProfileR = pose.ProfileL, ProfileL = pose.ProfileR })];
+    }
+
+    private Pose Running(Vec3 footR, Vec3 footL, float crouch, float sway)
+        => new() { FootR = footR, FootL = footL, Crouch = crouch, Lean = 1f, HeadF = 1f, Sway = sway };
 
     private Pose[] Hoe()
         =>

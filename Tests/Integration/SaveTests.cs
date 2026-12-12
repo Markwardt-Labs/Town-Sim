@@ -203,6 +203,7 @@ internal sealed class SaveTests(Node testScene) : TestClass(testScene)
         player.X = 5;
         player.Facing = Direction.Up;
         player.Invulnerable = 2;
+        player.Sprinting = true;
         villager.Y = 9;
         villager.BubbleSeconds = 3;
         json.Fingerprint(player).ShouldBe(first);

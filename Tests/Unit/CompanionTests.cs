@@ -74,6 +74,29 @@ internal sealed class CompanionTests(Node testScene) : TestClass(testScene)
         rowan.Map.ShouldBe("home");
     }
 
+    /// <summary>A companion hurries to keep up with a sprinting farmer.</summary>
+    [Test]
+    public void ACompanionHurriesAfterASprinter()
+    {
+        Join("rowan");
+        VillagerState rowan = game.State.Villagers["rowan"];
+        game.Clear(game.Farm, new Cell(16, 34), 8);
+
+        float Followed(bool sprinting)
+        {
+            game.Stand(player, new Cell(20, 34));
+            (player.Sprinting, player.Moving, player.Facing) = (sprinting, true, Direction.Right);
+            (rowan.Map, rowan.X, rowan.Y) = (player.Map, player.X - 5, player.Y);
+            float from = rowan.X;
+            game.Services.Companions.Update(game.Context, 0.2f);
+            return rowan.X - from;
+        }
+
+        float walking = Followed(false);
+
+        Followed(true).ShouldBeGreaterThan(walking + 0.3f);
+    }
+
     /// <summary>A companion keeps to dry land while their farmer is far out in the boat.</summary>
     [Test]
     public void ACompanionWaitsOnTheBankForARower()

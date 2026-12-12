@@ -1971,6 +1971,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             Held = !player.Moving && player.Act == PlayerAct.Roasting && player.ActItem is { } raw ? "skewer_" + (player.ActSeconds > 1.8f ? raw : catalog.Roasts.GetValueOrDefault(raw, raw))
                 : !player.Moving && player.Act != PlayerAct.None && player.ActItem is { } used ? used : player.Held,
             Moving = player.Moving,
+            Sprinting = player.Sprinting,
             Map = shownMap,
             Mounted = player.Mounted,
             Afloat = player.Afloat,

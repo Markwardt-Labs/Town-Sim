@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>What a player asks the host to do.</summary>
 internal enum CommandKind
 {
-    /// <summary>Walk in a direction (X, Y), or stop.</summary>
+    /// <summary>Walk in a direction (X, Y), or stop; sprinting when Number is not zero.</summary>
     Move,
 
     /// <summary>Use the held item on a tile (X, Y).</summary>

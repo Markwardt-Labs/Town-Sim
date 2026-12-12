@@ -4,6 +4,7 @@ namespace Markwardt.TownSim;
 internal sealed class ClientSession(ITransport transport, IWire wire, IMovement movement, string? name, string key, Appearance? look = null) : IGameSession
 {
     private (float X, float Y) heading;
+    private bool sprint;
     private float waited;
 
     /// <inheritdoc />
@@ -39,6 +40,7 @@ internal sealed class ClientSession(ITransport transport, IWire wire, IMovement 
         if (command.Kind == CommandKind.Move)
         {
             heading = (command.X, command.Y);
+            sprint = command.Number != 0;
         }
 
         transport.Send(1, wire.Pack(new NetMessage { Command = command }));
@@ -113,10 +115,12 @@ internal sealed class ClientSession(ITransport transport, IWire wire, IMovement 
         }
 
         float length = MathF.Max(1, MathF.Sqrt((heading.X * heading.X) + (heading.Y * heading.Y)));
+        self.Sprinting = sprint && self.CanSprint;
         float speed = self.Speed(State.Minutes);
         self.Facing = MathF.Abs(heading.X) > MathF.Abs(heading.Y) ? (heading.X < 0 ? Direction.Left : Direction.Right) : (heading.Y < 0 ? Direction.Up : Direction.Down);
         (float x, float y) = movement.Move(map, self.X, self.Y, heading.X / length * speed * seconds, heading.Y / length * speed * seconds, self.Afloat);
         self.Moving = x != self.X || y != self.Y;
+        self.Sprinting &= self.Moving;
         (self.X, self.Y) = (x, y);
     }
 
@@ -271,12 +275,12 @@ internal sealed class ClientSession(ITransport transport, IWire wire, IMovement 
 
                 if (heading.X == 0 && heading.Y == 0)
                 {
-                    (player.Facing, player.Moving) = (mover.Facing, false);
+                    (player.Facing, player.Moving, player.Sprinting) = (mover.Facing, false, false);
                 }
             }
             else
             {
-                (player.Map, player.X, player.Y, player.Facing, player.Moving) = (mover.Map, mover.X, mover.Y, mover.Facing, mover.Moving);
+                (player.Map, player.X, player.Y, player.Facing, player.Moving, player.Sprinting) = (mover.Map, mover.X, mover.Y, mover.Facing, mover.Moving, mover.Sprinting);
             }
 
             (player.Activity, player.ActivitySeconds, player.Invulnerable, player.Health, player.Energy) = (mover.Activity, mover.Seconds, mover.Invulnerable, mover.Health, mover.Energy);

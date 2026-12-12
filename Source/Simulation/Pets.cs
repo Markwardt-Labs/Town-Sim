@@ -229,7 +229,7 @@ internal sealed class Pets(IMovement movement, ICombat combat, IMapGenerator gen
 
                 if (Distance(pet.X, pet.Y, leader.X + info.HeelX, leader.Y + info.HeelY) > 0.15f)
                 {
-                    Walk(map, pet, leader.X + info.HeelX, leader.Y + info.HeelY, seconds);
+                    Walk(map, pet, leader.X + info.HeelX, leader.Y + info.HeelY, seconds, leader.Hurry);
                 }
             }
 
@@ -420,12 +420,12 @@ internal sealed class Pets(IMovement movement, ICombat combat, IMapGenerator gen
     private float Distance(float x, float y, float otherX, float otherY)
         => MathF.Sqrt(((x - otherX) * (x - otherX)) + ((y - otherY) * (y - otherY)));
 
-    private void Walk(MapState map, PetState pet, float x, float y, float seconds)
+    private void Walk(MapState map, PetState pet, float x, float y, float seconds, float hurry = 0)
     {
         float dx = x - pet.X;
         float dy = y - pet.Y;
         float length = MathF.Max(0.01f, MathF.Sqrt((dx * dx) + (dy * dy)));
-        float step = MathF.Min(length, pace * seconds);
+        float step = MathF.Min(length, (pace + hurry) * seconds);
         (float nextX, float nextY) = movement.Move(map, pet.X, pet.Y, dx / length * step, dy / length * step);
         pet.Moving = nextX != pet.X || nextY != pet.Y;
         pet.FacingLeft = MathF.Abs(dx) > 0.1f ? dx < 0 : pet.FacingLeft;

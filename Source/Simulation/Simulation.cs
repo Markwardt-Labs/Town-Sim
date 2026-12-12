@@ -168,7 +168,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
     IRanch ranch, IMuseum museum, IFestivals festivals, IBombs bombs, IAchievements achievements, IPets pets,
     ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands, IOrders orders, IExpeditions expeditions, IWaystones waystones, INeighbors neighbors, ISunpetals sunpetals, ISky sky, ICompanions companions, IFarmStand stand, ISongs songs, IKeepsakes keepsakes, IDash dash, IDisplays displays, IAlchemy alchemy, IHutch hutch, IArena arena, ISupper supper, IBirds birds, IWeaving weaving, IBathhouse bathhouse, ISeating seating, IShoals shoals, IRecital recital, IRoasting roasting, ITabletop tabletop, IBoating boating) : ISimulation
 {
-    private readonly Dictionary<string, (float X, float Y)> headings = [];
+    private readonly Dictionary<string, (float X, float Y, bool Sprint)> headings = [];
     private readonly HashSet<string> knocked = [];
     private readonly Dictionary<string, float> soaking = [];
     private readonly Dictionary<string, float> restyled = [];
@@ -360,7 +360,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
         switch (command.Kind)
         {
             case CommandKind.Move:
-                (float x, float y) = Head(player, command);
+                (float x, float y, _) = Head(player, command);
 
                 if ((x != 0 || y != 0) && actor.Activity is PlayerActivity.Sleeping or PlayerActivity.Casting or PlayerActivity.Soaking)
                 {
@@ -807,9 +807,9 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
     }
 
     // Takes in which way a player is holding, whatever they are doing.
-    private (float X, float Y) Head(string player, PlayerCommand command)
+    private (float X, float Y, bool Sprint) Head(string player, PlayerCommand command)
     {
-        (float X, float Y) heading = (Math.Clamp(float.IsFinite(command.X) ? command.X : 0, -1, 1), Math.Clamp(float.IsFinite(command.Y) ? command.Y : 0, -1, 1));
+        (float X, float Y, bool Sprint) heading = (Math.Clamp(float.IsFinite(command.X) ? command.X : 0, -1, 1), Math.Clamp(float.IsFinite(command.Y) ? command.Y : 0, -1, 1), command.Number != 0);
         headings[player] = heading;
         knocked.Remove(player);
         return heading;
@@ -853,6 +853,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
         player.Invulnerable = MathF.Max(0, player.Invulnerable - seconds);
         player.Hushed = MathF.Max(0, player.Hushed - seconds);
         player.Moving = false;
+        player.Sprinting = false;
         player.ActSeconds = MathF.Max(0, player.ActSeconds - seconds);
 
         if (player.ActSeconds <= 0)
@@ -910,18 +911,20 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
                 return;
         }
 
-        if (player.Conversation is not null || !headings.TryGetValue(player.Id, out (float X, float Y) heading) || (heading.X == 0 && heading.Y == 0))
+        if (player.Conversation is not null || !headings.TryGetValue(player.Id, out (float X, float Y, bool Sprint) heading) || (heading.X == 0 && heading.Y == 0))
         {
             return;
         }
 
         float length = MathF.Max(1, MathF.Sqrt((heading.X * heading.X) + (heading.Y * heading.Y)));
+        player.Sprinting = heading.Sprint && player.CanSprint;
         float speed = player.Speed(context.State.Minutes);
         MapState map = context.State.Maps[player.Map];
         player.Facing = MathF.Abs(heading.X) > MathF.Abs(heading.Y) ? (heading.X < 0 ? Direction.Left : Direction.Right) : (heading.Y < 0 ? Direction.Up : Direction.Down);
         float dy = heading.Y / length * speed * seconds;
         (float x, float y) = movement.Move(map, player.X, player.Y, heading.X / length * speed * seconds, dy, player.Afloat);
         player.Moving = x != player.X || y != player.Y;
+        player.Sprinting &= player.Moving;
 
         // Nobody carries on at the keys, or over a fire, after walking away.
         if (player.Moving && player.Act is PlayerAct.Performing or PlayerAct.Roasting)

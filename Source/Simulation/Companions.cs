@@ -167,7 +167,7 @@ internal sealed class Companions(IMovement movement, ICombat combat, IMachines m
             return;
         }
 
-        float step = MathF.Min(length, pace * seconds);
+        float step = MathF.Min(length, (pace + leader.Hurry) * seconds);
         (float x, float y) = movement.Move(map, villager.X, villager.Y, dx / length * step, dy / length * step);
         villager.Moving = x != villager.X || y != villager.Y;
         villager.Facing = MathF.Abs(dx) > MathF.Abs(dy) ? (dx < 0 ? Direction.Left : Direction.Right) : (dy < 0 ? Direction.Up : Direction.Down);

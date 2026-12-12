@@ -72,6 +72,21 @@ internal sealed class ActorSpriteTests(Node testScene) : TestClass(testScene)
         body.RegionRect.Size.ShouldBe(new Vector2(16, 32));
     }
 
+    /// <summary>A sprint plays its own run, whose frames follow the ground covered.</summary>
+    [Test]
+    public void Sprinting()
+    {
+        ActorStatus running = new() { Moving = true, Sprinting = true };
+        Step(running, Vector2.Zero, 0.1f);
+        actor.Animation.ShouldBe("sprint");
+        Sprite2D body = Body();
+        float first = body.RegionRect.Position.X;
+
+        Step(running, new Vector2(8, 0), 0.1f);
+
+        body.RegionRect.Position.X.ShouldNotBe(first);
+    }
+
     /// <summary>A sword's two strokes alternate and each swing restarts the movement.</summary>
     [Test]
     public void SwordSwingsAlternate()

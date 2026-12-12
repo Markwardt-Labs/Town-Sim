@@ -46,6 +46,9 @@ internal sealed class PlayerState
     /// <summary>Gets or sets a value indicating whether they walked in the last step.</summary>
     public bool Moving { get; set; }
 
+    /// <summary>Gets or sets a value indicating whether they hurried in the last step.</summary>
+    public bool Sprinting { get; set; }
+
     /// <summary>Gets or sets what they are doing.</summary>
     public PlayerActivity Activity { get; set; }
 
@@ -202,6 +205,14 @@ internal sealed class PlayerState
 
     /// <summary>Gets or sets a value indicating whether they are out in the rowboat.</summary>
     public bool Afloat { get; set; }
+
+    /// <summary>Gets a value indicating whether they are on their own feet on dry land, where they can sprint.</summary>
+    [JsonIgnore]
+    public bool CanSprint => !Mounted && !Afloat && Map != "reef";
+
+    /// <summary>Gets how much faster sprinting has them going just now, in tiles a second, which whoever follows them matches.</summary>
+    [JsonIgnore]
+    public float Hurry => Sprinting && CanSprint ? 2 : 0;
 
     /// <summary>Gets or sets the tile of the seat they are sitting on, or null.</summary>
     public Cell? Seat { get; set; }
@@ -367,12 +378,12 @@ internal sealed class PlayerState
     public BuffKind ActiveBuff(float minutes)
         => minutes < BuffUntil ? Buff : BuffKind.None;
 
-    /// <summary>Gets the walking speed; the host and a joined player's prediction share it.</summary>
+    /// <summary>Gets the speed of travel, sprinting included; the host and a joined player's prediction share it.</summary>
     /// <param name="minutes">The minute of the day.</param>
     /// <returns>Tiles a second.</returns>
     public float Speed(float minutes)
         // Water drags at every step, which flippers more than make up for, and a pearl ring or gillwater makes up for in part.
-        => Afloat ? (Strider ? 4.5f : 4.2f) : (Mounted ? 8f : Map == "reef" ? Boots == "flippers" ? 5.5f : Ring == "pearl_ring" || ActiveBrew(minutes) == BrewKind.Gills ? 4.6f : 4f : 5f) + (ActiveBrew(minutes) == BrewKind.Quicksilver ? 2.3f : ActiveBuff(minutes) == BuffKind.Speed || minutes < StrideUntil ? 1.5f : 0) + (Ring == "emerald_ring" ? 0.8f : 0) + (Strider ? 0.3f : 0) + (Mellow(minutes) ? 0.6f : 0)
+        => Afloat ? (Strider ? 4.5f : 4.2f) : (Mounted ? 8f : Map == "reef" ? Boots == "flippers" ? 5.5f : Ring == "pearl_ring" || ActiveBrew(minutes) == BrewKind.Gills ? 4.6f : 4f : 5f) + (ActiveBrew(minutes) == BrewKind.Quicksilver ? 2.3f : ActiveBuff(minutes) == BuffKind.Speed || minutes < StrideUntil ? 1.5f : 0) + Hurry + (Ring == "emerald_ring" ? 0.8f : 0) + (Strider ? 0.3f : 0) + (Mellow(minutes) ? 0.6f : 0)
             + Boots switch { "springheel_boots" => 0.7f, "wyrmscale_boots" => 0.5f, "linen_boots" => 0.6f, "fur_boots" => 0.4f, "salamander_boots" => 0.5f, "gel_boots" => 0.6f, "sea_boots" => 0.5f, _ => 0f };
 
     /// <summary>Tells whether any of their feet are on a tile, so that nothing solid may be put there.</summary>

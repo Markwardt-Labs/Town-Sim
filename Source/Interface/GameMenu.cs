@@ -2255,7 +2255,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
         PanelContainer keys = services.Ui.Inset();
         page.AddChild(keys);
-        Label controls = services.Ui.Text(Pad ? "Left stick or D-pad walks. X uses the held item, A interacts. The shoulder buttons pick from the hotbar, and turn pages in a menu. Y pack, Back build, Start journal, B closes or pauses. The left stick gets on or off your horse, the right stick opens the map. A keyboard is needed to chat." : "WASD move. Space or left click uses the held item (the bow shoots where you point). E or right click interacts. 1-9, 0, -, = or the wheel pick from the hotbar. I pack, R craft, B build, J journal, K calendar, M map, N songs, H horse, T move on, Enter chat, F1 to F5 gestures.", 7);
+        Label controls = services.Ui.Text(Pad ? "Left stick or D-pad walks, and holding a trigger sprints. X uses the held item, A interacts. The shoulder buttons pick from the hotbar, and turn pages in a menu. Y pack, Back build, Start journal, B closes or pauses. The left stick gets on or off your horse, the right stick opens the map. A keyboard is needed to chat." : "WASD move, and holding Shift sprints. Space or left click uses the held item (the bow shoots where you point). E or right click interacts. 1-9, 0, -, = or the wheel pick from the hotbar. I pack, R craft, B build, J journal, K calendar, M map, N songs, H horse, T move on, Enter chat, F1 to F5 gestures.", 7);
         controls.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         controls.CustomMinimumSize = new Vector2(280, 0);
         keys.AddChild(controls);

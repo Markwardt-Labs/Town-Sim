@@ -34,6 +34,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
     private string curtained = "";
     private float lifting = 3;
     private Vector2 heading;
+    private bool hurrying;
     private bool forgotten;
     private string stood = "";
     private bool reportedMenu;
@@ -484,11 +485,15 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         bool free = !menu.IsOpen && !hud.IsTyping && self.Conversation is null && !fishing.IsPlaying && !(session.State is { } state && Seated(state, self)) && GetViewport().GuiGetFocusOwner() is not LineEdit;
         Vector2 wanted = free ? Input.GetVector("move_left", "move_right", "move_up", "move_down") : Vector2.Zero;
 
-        if (wanted != heading || forgotten)
+        // Standing still there is nothing to hurry, so the key alone says nothing.
+        bool sprint = wanted != Vector2.Zero && Input.IsActionPressed("sprint");
+
+        if (wanted != heading || sprint != hurrying || forgotten)
         {
             forgotten = false;
             heading = wanted;
-            session.Send(new PlayerCommand { Kind = CommandKind.Move, X = wanted.X, Y = wanted.Y });
+            hurrying = sprint;
+            session.Send(new PlayerCommand { Kind = CommandKind.Move, X = wanted.X, Y = wanted.Y, Number = sprint ? 1 : 0 });
         }
 
         // Holding the key keeps swinging.

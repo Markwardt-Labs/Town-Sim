@@ -174,7 +174,7 @@ The stand is a placed object whose contents open like a chest. `FarmStand` sends
 
 ## Timed runs
 
-A course is laid the first time a post is used in a day and kept in `WorldFacts` until the day turns, so everyone runs the same one even after a tree on the way is felled. Flags are picked from tiles reachable from the one before, measured going straight or slantwise without cutting corners, and the medal times come from that length at plain walking or riding speed, so gear and buffs help win them. Ways off the map are left out of the measure. A runner's clock ticks as motion rather than as part of the character, and any travel ends the run, so no shortcut counts.
+A course is laid the first time a post is used in a day and kept in `WorldFacts` until the day turns, so everyone runs the same one even after a tree on the way is felled. Flags are picked from tiles reachable from the one before, measured going straight or slantwise without cutting corners, and the medal times come from that length at plain sprinting or riding speed, so gear and buffs help win them. Ways off the map are left out of the measure. A runner's clock ticks as motion rather than as part of the character, and any travel ends the run, so no shortcut counts.
 
 ## Sunpetals
 

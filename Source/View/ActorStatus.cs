@@ -12,6 +12,9 @@ internal readonly record struct ActorStatus
     /// <summary>Gets a value indicating whether they walk.</summary>
     public bool Moving { get; init; }
 
+    /// <summary>Gets a value indicating whether they walk at a run.</summary>
+    public bool Sprinting { get; init; }
+
     /// <summary>Gets the map they are on.</summary>
     public string Map { get; init; }
 
@@ -80,7 +83,7 @@ internal readonly record struct ActorStatus
             PlayerActivity.Casting => "wait",
             PlayerActivity.Reeling => "reel",
             // Walking off takes over from whatever the hands were doing, so nobody glides.
-            _ when Moving => Map == "reef" ? "swim" : "walk",
+            _ when Moving => Map == "reef" ? "swim" : Sprinting ? "sprint" : "walk",
             _ when Act != PlayerAct.None => Acting,
             _ when Gesture is not null => Gesture,
             _ => "idle",

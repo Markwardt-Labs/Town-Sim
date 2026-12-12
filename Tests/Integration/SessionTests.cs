@@ -84,6 +84,26 @@ internal sealed class SessionTests(Node testScene) : TestClass(testScene)
         client.State.Players["ada"].Moving.ShouldBeTrue();
     }
 
+    /// <summary>A sprint is predicted on the runner's own screen and seen on the other.</summary>
+    [Test]
+    public void SprintingIsSeenOnBothSides()
+    {
+        Stand("bo", plot);
+        client.Send(new PlayerCommand { Kind = CommandKind.Move, X = 1, Number = 1 });
+        client.Update(0.1f);
+        client.State!.Players["bo"].Sprinting.ShouldBeTrue("predicted before the host answers");
+        Pump(5);
+        host.State.Players["bo"].Sprinting.ShouldBeTrue();
+        client.Send(new PlayerCommand { Kind = CommandKind.Move });
+        Pump(30);
+        client.State.Players["bo"].Sprinting.ShouldBeFalse();
+
+        Stand("ada", new Cell(16, 36));
+        host.Send(new PlayerCommand { Kind = CommandKind.Move, X = -1, Number = 1 });
+        Pump(5);
+        client.State.Players["ada"].Sprinting.ShouldBeTrue();
+    }
+
     /// <summary>The client's work changes the host's world, and the client sees what the host did.</summary>
     [Test]
     public void ChangesTravelBothWays()

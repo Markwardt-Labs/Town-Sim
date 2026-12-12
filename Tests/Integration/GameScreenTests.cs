@@ -38,7 +38,7 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
     [Cleanup]
     public async Task Cleanup()
     {
-        foreach (string action in (string[])["move_right", "use_tool"])
+        foreach (string action in (string[])["move_right", "use_tool", "sprint"])
         {
             Input.ActionRelease(action);
         }
@@ -267,6 +267,43 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         Tick();
         Marked().ShouldBeTrue("it is out again");
         Frame().ToString().ShouldBe("SlotSelected");
+    }
+
+    /// <summary>The sprint key hurries a walk, and says nothing while standing still.</summary>
+    [Test]
+    public void TheSprintKeyHurriesAWalk()
+    {
+        Input.ActionPress("sprint");
+        Tick();
+        session.Sent.ShouldBeEmpty();
+
+        Input.ActionPress("move_right");
+        Tick();
+        session.Sent.Last().Kind.ShouldBe(CommandKind.Move);
+        session.Sent.Last().Number.ShouldBe(1);
+
+        Input.ActionRelease("sprint");
+        Tick();
+        session.Sent.Last().X.ShouldBe(1);
+        session.Sent.Last().Number.ShouldBe(0);
+        session.Sent.Count.ShouldBe(2);
+
+        (player.Moving, player.Sprinting) = (true, true);
+        Tick();
+        screen.All<ActorSprite>().ShouldContain(actor => actor.Animation == "sprint");
+    }
+
+    /// <summary>Shift, and either trigger of a gamepad, are bound to sprinting.</summary>
+    [Test]
+    public void SprintIsBoundToShiftAndTheTriggers()
+    {
+        InputMap.EventIsAction(new InputEventKey { PhysicalKeycode = Key.Shift, Pressed = true }, "sprint").ShouldBeTrue();
+        InputMap.EventIsAction(new InputEventKey { PhysicalKeycode = Key.W, ShiftPressed = true, Pressed = true }, "move_up").ShouldBeTrue("walking keys still count with Shift held");
+
+        foreach (JoyAxis axis in (JoyAxis[])[JoyAxis.TriggerLeft, JoyAxis.TriggerRight])
+        {
+            InputMap.EventIsAction(new InputEventJoypadMotion { Axis = axis, AxisValue = 1 }, "sprint").ShouldBeTrue(axis.ToString());
+        }
     }
 
     /// <summary>The host forgets headings overnight, so a walk key still held is sent again after a new day.</summary>

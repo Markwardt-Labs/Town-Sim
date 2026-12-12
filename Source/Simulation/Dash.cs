@@ -113,7 +113,7 @@ internal sealed class Dash : IDash
     }
 
     private float Par(CourseState course, bool mounted)
-        => course.Length / (mounted ? 8f : 5f);
+        => course.Length / (mounted ? 8f : 7f);
 
     private void End(ISimContext context, PlayerState player, string reason)
     {

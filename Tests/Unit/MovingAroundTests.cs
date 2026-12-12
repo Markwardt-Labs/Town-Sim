@@ -215,6 +215,55 @@ internal sealed class MovingAroundTests(Node testScene) : TestClass(testScene)
         player.Held.ShouldBe("pickaxe");
     }
 
+    /// <summary>A sprint covers more ground than a walk and costs no energy, and ends when the feet stop.</summary>
+    [Test]
+    public void SprintingIsQuickerThanWalking()
+    {
+        Cell start = new(14, 34);
+        game.Clear(game.Farm, start, 4);
+
+        float Covered(int hurry)
+        {
+            game.Stand(player, start);
+            float from = player.X;
+            game.Simulation.Apply(player.Id, new PlayerCommand { Kind = CommandKind.Move, X = 1, Number = hurry });
+            game.Run(0.4f);
+            return player.X - from;
+        }
+
+        float walked = Covered(0);
+        player.Sprinting.ShouldBeFalse();
+        int energy = player.Energy;
+
+        float ran = Covered(1);
+
+        player.Sprinting.ShouldBeTrue();
+        ran.ShouldBe(walked * 7 / 5, 0.1f);
+        player.Energy.ShouldBe(energy);
+
+        game.Walk(player, 0, 0);
+        game.Run(0.1f);
+        player.Sprinting.ShouldBeFalse();
+    }
+
+    /// <summary>Only someone on their own feet on dry land goes any faster for sprinting.</summary>
+    [Test]
+    public void ThereIsNoSprintingInTheSaddleOrInWater()
+    {
+        float minutes = game.State.Minutes;
+
+        foreach ((Action<PlayerState> put, float gain) in (ReadOnlySpan<(Action<PlayerState>, float)>)[(_ => { }, 2), (who => who.Mounted = true, 0), (who => who.Afloat = true, 0), (who => who.Map = "reef", 0)])
+        {
+            PlayerState someone = new() { Id = "x", Map = "settlement" };
+            put(someone);
+            float plain = someone.Speed(minutes);
+            someone.Sprinting = true;
+
+            (someone.Speed(minutes) - plain).ShouldBe(gain, 0.001f);
+            someone.CanSprint.ShouldBe(gain > 0);
+        }
+    }
+
     /// <summary>Picking the slot in hand again puts it away, leaving the hands empty until it is picked once more.</summary>
     [Test]
     public void PickingTheSlotInHandAgainPutsItAway()

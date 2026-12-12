@@ -251,7 +251,7 @@ internal sealed partial class ActorSprite : Node2D
         string wanted = status.Animation;
 
         // A hit only recoils a figure that is standing or walking; anyone mid stroke keeps the stroke and is shaken instead.
-        if (hurtLeft > 0 && wanted is "idle" or "walk")
+        if (hurtLeft > 0 && wanted is "idle" or "walk" or "sprint")
         {
             status = status with { Hurt = true, Seconds = hurtLeft };
             wanted = status.Animation;
@@ -348,7 +348,7 @@ internal sealed partial class ActorSprite : Node2D
         {
             phase = data.Info.FrameAt(elapsed / duration);
         }
-        else if (current is "walk" or "swim")
+        else if (current is "walk" or "sprint" or "swim")
         {
             // A step lasts as far as the feet carry it, so a slow walk does not skate.
             phase += moved.Length() > 0.01f ? moved.Length() / 8f : status.Moving ? delta * data.Info.Fps * 0.5f : 0;
@@ -420,7 +420,7 @@ internal sealed partial class ActorSprite : Node2D
         }
 
         string? held = status.Tethered && status.Held is { } rod && (rod == "rod" || rod.StartsWith("rod_", StringComparison.Ordinal)) ? "rod_bare" + rod["rod".Length..] : status.Held;
-        bool open = shelter is not null && current is "idle" or "walk" or "wave" or "sit" or "ride";
+        bool open = shelter is not null && current is "idle" or "walk" or "sprint" or "wave" or "sit" or "ride";
         PlaceTool(open && held == "umbrella" ? null : held, anchors, rise, frame, view, painted);
         PlacePrize(status.Prize, anchors, rise, frame);
         PlaceHat(anchors, rise, turned);

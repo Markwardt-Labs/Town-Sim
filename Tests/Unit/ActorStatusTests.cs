@@ -30,6 +30,9 @@ internal sealed class ActorStatusTests(Node testScene) : TestClass(testScene)
         new ActorStatus { Moving = true, Map = "reef" }.Animation.ShouldBe("swim");
         new ActorStatus { Moving = false, Map = "reef" }.Animation.ShouldBe("idle");
         new ActorStatus { Moving = true, Map = "settlement" }.Animation.ShouldBe("walk");
+        new ActorStatus { Moving = true, Sprinting = true, Map = "settlement" }.Animation.ShouldBe("sprint");
+        new ActorStatus { Moving = true, Sprinting = true, Map = "reef" }.Animation.ShouldBe("swim");
+        new ActorStatus { Sprinting = true, Map = "settlement" }.Animation.ShouldBe("idle");
     }
 
     /// <summary>Each tool has its own swing.</summary>
