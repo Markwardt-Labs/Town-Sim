@@ -785,24 +785,51 @@ static partial class Art
         return c;
     }
 
-    private static Canvas StoneFloor()
+    // Worn flagstones in four layouts that meet at the edges of a tile, so that a floor of them shows no courses; one is cracked and two have moss in their joints.
+    private static Canvas StoneFloor(int variant)
     {
-        Random rng = Seeded("stone_floor");
-        Canvas c = New(16, 16).Rect(0, 0, 16, 16, "5d5866");
-        (int X, int Y, int W, int H)[] slabs = [(0, 0, 9, 7), (9, 0, 7, 7), (4, 7, 8, 9), (12, 7, 8, 9)];
-        foreach ((int x, int y, int w, int h) in slabs)
+        Random rng = Seeded("stone_floor" + variant);
+        Canvas c = New(16, 16).Rect(0, 0, 16, 16, "67616e");
+        (int X, int Y, int W, int H)[][] layouts =
+        [
+            [(0, 0, 10, 8), (10, 0, 6, 8), (0, 8, 6, 8), (6, 8, 10, 8)],
+            [(0, 0, 7, 10), (7, 0, 9, 10), (0, 10, 11, 6), (11, 10, 5, 6)],
+            [(0, 0, 16, 7), (0, 7, 8, 9), (8, 7, 8, 9)],
+            [(0, 0, 7, 16), (7, 0, 9, 7), (7, 7, 9, 9)],
+        ];
+        foreach ((int x, int y, int w, int h) in layouts[variant])
         {
-            Rgba tone = rng.Next(2) == 0 ? "9a94a0" : "a89ea6";
+            Rgba tone = rng.Next(3) switch { 0 => "989299", 1 => "a09aa0", _ => "a49c9e" };
             for (int j = 0; j < h - 1; j++)
             {
                 for (int i = 0; i < w - 1; i++)
                 {
-                    Rgba color = j == 0 ? tone.Mix("ffffff", 0.18f) : j == h - 2 ? tone.Mix("3b2149", 0.16f) : tone;
-                    c.Wrap(x + i, y + j, color);
+                    bool corner = (i == 0 || i == w - 2) && (j == 0 || j == h - 2);
+                    if (!corner)
+                    {
+                        c.Px(x + i, y + j, j == 0 || i == 0 ? tone.Mix("ffffff", 0.14f) : j == h - 2 || i == w - 2 ? tone.Mix("3b2149", 0.13f) : tone);
+                    }
                 }
             }
 
-            c.Wrap(x + 2 + rng.Next(w - 4), y + 2 + rng.Next(h - 4), tone.Mix("3b2149", 0.2f));
+            for (int i = 0; i < 4; i++)
+            {
+                c.Px(x + 1 + rng.Next(w - 3), y + 1 + rng.Next(h - 3), tone.Mix(i % 2 == 0 ? "3b2149" : "fff1bd", 0.14f));
+            }
+        }
+
+        if (variant == 2)
+        {
+            foreach ((int x, int y) in new[] { (10, 8), (10, 9), (11, 10), (11, 11), (12, 12) })
+            {
+                c.Px(x, y, "77717e");
+            }
+        }
+
+        if (variant % 2 == 1)
+        {
+            (int x, int y) = variant == 1 ? (6, 9) : (6, 14);
+            c.Px(x, y, "5c8440").Px(x + 1, y, "76a04c").Px(x - 1, y, "5c8440").Px(x, y - 1, "76a04c").Px(x, y + 1, "4c6c38");
         }
 
         return c;
@@ -836,6 +863,139 @@ static partial class Art
         }
 
         return c;
+    }
+
+    // Floorboards: three broad boards to a tile with a soft seam between them. Each of the four variants has at most one joint, so that a floor reads as long planks rather than brickwork.
+    private static void AddBoards(string name, Rgba wood, Rgba seam)
+    {
+        for (int variant = 0; variant < 4; variant++)
+        {
+            string tile = variant == 0 ? name : name + variant;
+            Random rng = Seeded(tile);
+            Canvas c = New(16, 16);
+            foreach ((int row, int y, int height) in new[] { (0, 0, 5), (1, 5, 5), (2, 10, 6) })
+            {
+                Rgba tone = row == 1 ? wood.Mix("ffdf9a", 0.05f) : row == 2 ? wood.Mix("3b2149", 0.035f) : wood;
+                c.Rect(0, y, 16, height, tone).Rect(0, y, 16, 1, tone.Mix("fff1bd", 0.09f)).Rect(0, y + height - 1, 16, 1, seam);
+
+                for (int streak = 0; streak < 2; streak++)
+                {
+                    int x = rng.Next(16);
+                    int grain = y + 1 + rng.Next(height - 2);
+                    for (int i = 0; i < 3 + rng.Next(3); i++)
+                    {
+                        c.Wrap(x + i, grain, tone.Mix("3b2149", 0.09f));
+                    }
+                }
+
+                if (row == variant)
+                {
+                    int joint = 3 + (row * 4) + rng.Next(3);
+                    c.Rect(joint, y, 1, height - 1, seam).Rect(joint + 1, y + 1, 1, height - 2, tone.Mix("fff1bd", 0.12f));
+                }
+            }
+
+            Add(tile, c);
+        }
+    }
+
+    // A raised deck. Its planks lie across the way it runs: "v" runs up and down and "h" from side to side, the mask telling which of
+    // its two sides are open (left or top 1, right or bottom 2) and so carry a beam. Posts stand on the open sides, and the pier and
+    // shade are laid on the water below and beside it.
+    private static void Bridges()
+    {
+        Rgba wood = "ae7642";
+        Rgba seam = "5e3a28";
+        Rgba edge = "3a2218";
+        Rgba lit = "dca868";
+        Rgba side = "8c5a34";
+        Rgba cast = Rgba.Hex("3a2216", 80);
+
+        for (int mask = 0; mask < 4; mask++)
+        {
+            foreach (bool upright in new[] { true, false })
+            {
+                string name = $"bridge_{(upright ? 'v' : 'h')}{mask}";
+                Random rng = Seeded("bridge");
+                Canvas c = New(16, 16);
+
+                // Painted as a deck running up and down, then turned about its diagonal for one running across.
+                void Put(int x, int y, Rgba color) => c.Px(upright ? x : y, upright ? y : x, color);
+
+                for (int plank = 0; plank < 4; plank++)
+                {
+                    Rgba tone = plank % 2 == 0 ? wood : wood.Mix("ffdf9a", 0.09f);
+                    for (int x = 0; x < 16; x++)
+                    {
+                        int y = plank * 4;
+                        Put(x, y, tone.Mix("fff1bd", 0.18f));
+                        Put(x, y + 1, tone);
+                        Put(x, y + 2, tone);
+                        Put(x, y + 3, seam);
+                    }
+
+                    for (int i = 0; i < 4; i++)
+                    {
+                        Put(4 + rng.Next(8), (plank * 4) + 1 + rng.Next(2), tone.Mix("3b2149", 0.13f));
+                    }
+
+                    if (plank % 2 == 0)
+                    {
+                        Put(5, (plank * 4) + 1, seam);
+                        Put(10, (plank * 4) + 2, seam);
+                    }
+                }
+
+                for (int y = 0; y < 16; y++)
+                {
+                    if ((mask & 1) != 0)
+                    {
+                        Put(0, y, edge);
+                        Put(1, y, lit);
+                        Put(2, y, side);
+                        Put(3, y, c.Get(upright ? 3 : y, upright ? y : 3).Mix("3a2216", 0.3f));
+                    }
+
+                    if ((mask & 2) != 0)
+                    {
+                        // The near edge of a deck running across shows the thickness of its beam.
+                        Put(12, y, upright ? edge : lit);
+                        Put(13, y, upright ? lit : side);
+                        Put(14, y, side);
+                        Put(15, y, edge);
+                        if (upright)
+                        {
+                            Put(12, y, c.Get(12, y).Mix(lit, 0.35f));
+                        }
+                    }
+                }
+
+                Add(name, c);
+            }
+        }
+
+        Canvas Post(int x, int y)
+        {
+            Canvas c = New(16, 16);
+            c.Rect(x, y, 5, 8, edge).Rect(x + 1, y + 1, 3, 2, "f0c888").Rect(x + 1, y + 3, 3, 4, side).Rect(x + 1, y + 3, 1, 4, lit).Rect(x + 1, y + 8, 5, 1, cast);
+            return c;
+        }
+
+        Add("bridge_post_l", Post(0, 3));
+        Add("bridge_post_r", Post(11, 3));
+        Add("bridge_post_t", Post(5, 0));
+        Add("bridge_post_b", Post(5, 7));
+
+        Canvas pier = New(16, 16);
+        pier.Rect(0, 0, 16, 5, Rgba.Hex("10284c", 110)).Rect(0, 5, 16, 2, Rgba.Hex("10284c", 55));
+
+        foreach (int x in new[] { 2, 11 })
+        {
+            pier.Rect(x, 0, 3, 7, edge).Rect(x + 1, 0, 1, 6, side).Rect(x - 1, 7, 5, 1, Rgba.Hex("b4e4f6", 150));
+        }
+
+        Add("bridge_pier", pier);
+        Add("bridge_shade", New(16, 16).Rect(0, 0, 3, 16, Rgba.Hex("10284c", 100)).Rect(3, 0, 2, 16, Rgba.Hex("10284c", 50)));
     }
 
     private static Canvas Rug()
@@ -960,8 +1120,8 @@ static partial class Art
 
     private static Canvas CaveWall()
     {
-        Canvas c = New(16, 16).Rect(0, 0, 16, 16, "261b29");
-        RockMass(c, Seeded("cave_wall"), "5f4a54", "4a3944", "352733", "1c1320");
+        Canvas c = New(16, 16).Rect(0, 0, 16, 16, "4a3844");
+        RockMass(c, Seeded("cave_wall"), "947c86", "755e69", "5c4752", "34252f");
         return c;
     }
 
@@ -1225,8 +1385,12 @@ static partial class Art
         Add("sand", Sand());
         Add("water0", Water(0));
         Add("water1", Water(1));
-        Add("stone_floor", StoneFloor());
-        Add("wood_floor", Planks("wood_floor", "b97c48", 4, false, "7a4c34"));
+        for (int i = 0; i < 4; i++)
+        {
+            Add(i == 0 ? "stone_floor" : "stone_floor" + i, StoneFloor(i));
+        }
+
+        AddBoards("wood_floor", "b97c48", "8a5838");
         Add("rug", Rug());
         Add("wall", Wall());
         Add("wall_top", WallTop());
@@ -1237,7 +1401,7 @@ static partial class Art
         Add("cave_wall", CaveWall());
         Add("tilled", Tilled("tilled", false));
         Add("tilled_wet", Tilled("tilled_wet", true));
-        Add("bridge", Planks("bridge", "a8703f", 5, true, "5c3a2c").Rect(0, 15, 16, 1, "5c3a2c"));
+        Bridges();
     }
 }
 
@@ -8673,16 +8837,15 @@ static partial class Art
 
     private static Canvas DeepWall()
     {
-        Canvas c = New(16, 16).Rect(0, 0, 16, 16, "1c141f");
-        RockMass(c, Seeded("deep_wall"), "382e41", "2a2133", "1f1624", "130c17");
+        Canvas c = New(16, 16).Rect(0, 0, 16, 16, "30243a");
+        RockMass(c, Seeded("deep_wall"), "665578", "50406a", "3e3050", "211829");
 
-        foreach ((int x, int y) in new[] { (7, 5), (8, 6), (8, 7), (9, 7), (13, 8), (14, 8), (15, 9), (16, 9), (3, 13), (4, 12), (5, 12) })
+        foreach ((int x, int y) in new[] { (7, 5), (8, 6), (8, 7), (9, 7) })
         {
             c.Wrap(x, y, "74303a");
         }
 
         c.Wrap(8, 6, "9c4440");
-        c.Wrap(14, 8, "9c4440");
         return c;
     }
 
@@ -13523,19 +13686,18 @@ static partial class Art
         Speckle(c, rng, "d69a50", 24);
         Speckle(c, rng, "e2a85c", 18);
 
-        // Wind ripples: a lit crest over a shaded trough, the same at the edges so that variants join up.
-        for (int x = 0; x < 16; x++)
+        // Wind ripples: short arcs, a lit crest over a shaded trough, set differently in each variant so that no lattice shows.
+        foreach (int band in new[] { 2, 10 })
         {
-            float turn = x / 16f * MathF.Tau;
-            foreach ((int y, float phase) in new[] { (3, 0f), (11, 2.4f) })
+            int left = rng.Next(16);
+            int y = band + rng.Next(4);
+            int length = 5 + rng.Next(4);
+
+            for (int i = 0; i < length; i++)
             {
-                int wave = y + (int)MathF.Round(MathF.Sin(turn + phase) * 1.4f);
-                bool faint = pebbles ? y == 3 && x is > 3 and < 10 : y == 11 && x is > 6 and < 12;
-                if (!faint)
-                {
-                    c.Wrap(x, wave, "e9b66a");
-                    c.Wrap(x, wave + 1, "cd8f4c");
-                }
+                int arc = i < 2 || i >= length - 2 ? 0 : -1;
+                c.Wrap(left + i, y + arc, "e9b66a");
+                c.Wrap(left + i, y + arc + 1, "cd8f4c");
             }
         }
 
@@ -14103,6 +14265,8 @@ static partial class Art
     {
         Add("dune0", Dune("dune0", false));
         Add("dune1", Dune("dune1", true));
+        Add("dune2", Dune("dune2", false));
+        Add("dune3", Dune("dune3", false));
         Add("cactus", Cactus());
         Add("desert_bones", DesertBones());
         Add("caravan", Caravan());
@@ -15151,7 +15315,7 @@ static partial class Art
             }
         });
 
-        Add("floor_walnut", Planks("floor_walnut", "7c4a34", 4, false, "482a22"));
+        AddBoards("floor_walnut", "7c4a34", "522f25");
         Add("floor_birch", Parquet());
         Add("floor_check", FloorTiles("floor_check", "ece4d4", "4c4458", "6c6474"));
         Add("floor_terracotta", FloorTiles("floor_terracotta", "c46c48", "b86040", "e0bc98"));
@@ -15307,7 +15471,11 @@ static partial class Art
         Canvas c = New(16, 16).Rect(0, 0, 16, 16, "4c3428");
         if (!face)
         {
-            return c.Rect(0, 0, 7, 7, "5c4030").Rect(8, 8, 7, 7, "5c4030").Px(3, 11, "6c4c38").Px(12, 3, "6c4c38");
+            Random rng = Seeded("barrow_wall");
+            Patches(c, rng, "4c3428", 0.07f, 2);
+            Speckle(c, rng, "432e24", 24);
+            Chips(c, rng, "6c4c38", "5c4030", "342218", 3);
+            return c;
         }
 
         c.Rect(0, 0, 16, 3, "5c4030").Rect(0, 3, 16, 1, "e4c08c");
@@ -16029,12 +16197,17 @@ static partial class Art
         return c;
     }
 
-    private static Canvas SpringWater(int frame)
+    private static Canvas SpringWater(int frame, bool bubbling = true)
     {
         Random rng = Seeded("spring");
         Canvas c = New(16, 16).Rect(0, 0, 16, 16, "48acb4");
         Speckle(c, rng, "40a0ac", 28);
         Speckle(c, rng, "6cccc8", 18);
+
+        if (!bubbling)
+        {
+            return c;
+        }
 
         // Bubbles and wisps of steam that change from one beat to the next.
         foreach ((int x, int y) in frame == 0 ? new[] { (3, 4), (11, 11) } : [(8, 6), (13, 2)])
@@ -16358,6 +16531,7 @@ static partial class Art
         Add("ice1", Ice("ice1"));
         Add("spring0", SpringWater(0));
         Add("spring1", SpringWater(1));
+        Add("spring_calm", SpringWater(0, false));
         Add("ore_frost", Ore("ore_frost", new Ramp("3c8cc8", "7cd4f4", "e4faff")));
         Add("obstacle_icefall", Icefall());
         Add("enemy_frost_wolf", Frames(24, 16, FrostWolf));
@@ -18432,33 +18606,13 @@ static partial class Art
     {
         Random rng = Seeded("crag");
         Canvas c = New(16, 16).Rect(0, 0, 16, 16, "3a262e");
-        Speckle(c, rng, "301e28", 30);
-
-        foreach ((int x, int y) in new[] { (2, 3), (10, 2), (6, 9), (13, 12), (1, 13) })
-        {
-            c.Wrap(x, y, "5c404a");
-            c.Wrap(x + 1, y, "5c404a");
-            c.Wrap(x + 2, y + 1, "4c3440");
-            c.Wrap(x, y + 1, "281822");
-            c.Wrap(x + 1, y + 2, "281822");
-        }
-
+        Patches(c, rng, "3a262e", 0.07f, 2);
+        Speckle(c, rng, "4c3440", 18);
+        Chips(c, rng, "5c404a", "4c3440", "281822", 4);
         return c;
     }
 
-    private static Canvas CliffFace()
-    {
-        Canvas c = Cliff();
-        c.Rect(0, 5, 16, 11, "2e1c26").Rect(0, 4, 16, 1, "6c4c54");
-
-        foreach ((int x, int top, int height) in new[] { (1, 6, 8), (5, 5, 10), (9, 7, 7), (13, 5, 9) })
-        {
-            c.Rect(x, top, 2, height, "442c36").Rect(x, top, 1, height, "5c404a").Px(x + 2, top + 1, "1c1018");
-        }
-
-        c.Rect(0, 15, 16, 1, "1c1018");
-        return Ledge(c, "a07c88");
-    }
+    private static Canvas CliffFace() => RockFace(Cliff(), "crag_face", new Ramp("2e1c26", "4c343e", "80606a"), "3a2630", "a07c88");
 
     // Slow bright rivers under a skin of darker crust.
     private static Canvas Molten(string name, int frame)
@@ -19630,17 +19784,9 @@ static partial class Art
     {
         Random rng = Seeded("cliff");
         Canvas c = New(16, 16).Rect(0, 0, 16, 16, "3c4650");
-        Speckle(c, rng, "303a44", 30);
-
-        foreach ((int x, int y) in new[] { (2, 3), (10, 2), (6, 9), (13, 12), (1, 13) })
-        {
-            c.Wrap(x, y, "5c6874");
-            c.Wrap(x + 1, y, "5c6874");
-            c.Wrap(x + 2, y + 1, "4c5862");
-            c.Wrap(x, y + 1, "262e38");
-            c.Wrap(x + 1, y + 2, "262e38");
-        }
-
+        Patches(c, rng, "3c4650", 0.07f, 2);
+        Speckle(c, rng, "4c5862", 18);
+        Chips(c, rng, "5c6874", "4c5862", "262e38", 4);
         c.Wrap(8, 5, "d8dcdc");
         c.Wrap(9, 6, "d8dcdc");
         return c;
@@ -19648,16 +19794,13 @@ static partial class Art
 
     private static Canvas SeaCliffFace()
     {
-        Canvas c = SeaCliff();
-        c.Rect(0, 5, 16, 11, "2a343e").Rect(0, 4, 16, 1, "7a8692");
-
-        foreach ((int x, int top, int height) in new[] { (1, 6, 8), (5, 5, 10), (9, 7, 7), (13, 5, 9) })
+        Canvas c = RockFace(SeaCliff(), "cliff_face", new Ramp("26303a", "42505c", "7a8a98"), "323e4a", "aebcc8");
+        foreach ((int x, int y) in new[] { (1, 15), (2, 15), (3, 14), (9, 15), (10, 14), (11, 15) })
         {
-            c.Rect(x, top, 2, height, "36424c").Rect(x, top, 1, height, "4c5a66").Px(x + 2, top + 1, "1c242c");
+            c.Px(x, y, y == 14 ? "4c8458" : "2c4a44");
         }
 
-        c.Rect(6, 7, 1, 4, "d8dcdc").Rect(11, 8, 1, 3, "d8dcdc").Rect(0, 14, 16, 2, "2c4a44").Px(3, 14, "4c8458").Px(10, 14, "4c8458").Rect(0, 15, 16, 1, "1c262e");
-        return Ledge(c, "aebcc8");
+        return c;
     }
 
     // The way into the sea cave, three tiles wide and two high with its foot on the bottom edge: a rounded dark opening with a wet
@@ -20258,17 +20401,9 @@ static partial class Art
     {
         Random rng = Seeded("bluff");
         Canvas c = New(16, 16).Rect(0, 0, 16, 16, "5e443e");
-        Speckle(c, rng, "4c3630", 32);
-
-        foreach ((int x, int y) in new[] { (2, 3), (10, 2), (6, 9), (13, 12), (1, 13) })
-        {
-            c.Wrap(x, y, "7c5a4c");
-            c.Wrap(x + 1, y, "7c5a4c");
-            c.Wrap(x + 2, y + 1, "6c4e44");
-            c.Wrap(x, y + 1, "382620");
-            c.Wrap(x + 1, y + 2, "382620");
-        }
-
+        Patches(c, rng, "5e443e", 0.07f, 2);
+        Speckle(c, rng, "6c4e44", 18);
+        Chips(c, rng, "7c5a4c", "6c4e44", "382620", 4);
         c.Wrap(8, 5, "d8a448");
         c.Wrap(9, 6, "e8c460");
         c.Wrap(4, 12, "d8a448");
@@ -20277,16 +20412,8 @@ static partial class Art
 
     private static Canvas BluffFace()
     {
-        Canvas c = Bluff();
-        c.Rect(0, 5, 16, 11, "3c2a26").Rect(0, 4, 16, 1, "8c6a58");
-
-        foreach ((int x, int top, int height) in new[] { (1, 6, 8), (5, 5, 10), (9, 7, 7), (13, 5, 9) })
-        {
-            c.Rect(x, top, 2, height, "4c3832").Rect(x, top, 1, height, "684a40").Px(x + 2, top + 1, "281a16");
-        }
-
-        c.Rect(3, 9, 2, 3, "c89438").Px(3, 9, "e8c460").Rect(11, 8, 2, 4, "c89438").Px(11, 8, "e8c460");
-        return Ledge(c, "bc9680");
+        Canvas c = RockFace(Bluff(), "bluff_face", new Ramp("3c2a26", "5c443c", "906e5c"), "4c3630", "bc9680");
+        return c.Px(12, 12, "e8c460").Px(11, 13, "c89438");
     }
 
     private static Canvas SoakRipple()
@@ -21257,7 +21384,7 @@ static partial class Art
         return c;
     }
 
-    // Walks the strata of a rock face: vertical seams of random depth under the lit lip.
+    // A rock face seen from the front: two courses of rounded stones of uneven size, each lit along its top and left and dark underneath, wrapped so that a run of cliff shows no seam.
     private static Canvas RockFace(Canvas top, string name, Ramp rock, Rgba face, Rgba lip)
     {
         Random rng = Seeded(name);
@@ -21270,30 +21397,32 @@ static partial class Art
             }
         }
 
-        c.Rect(0, 5, 16, 11, face);
-        for (int row = 0; row < 3; row++)
+        c.Rect(0, 5, 16, 11, face.Mix("0c0810", 0.4f));
+        foreach ((int course, int[] widths) in new (int, int[])[] { (6, [9, 7]), (11, [5, 6, 5]) })
         {
-            int x = rng.Next(6) - 3;
-            while (x < 16)
+            int left = rng.Next(16);
+            foreach (int width in widths)
             {
-                int length = 4 + rng.Next(6);
-                int y = 7 + (row * 3) + rng.Next(2);
-                c.Rect(Math.Max(0, x), y, Math.Min(length, 16 - Math.Max(0, x)), 1, face.Mix(rock.Light, 0.3f));
-                c.Rect(Math.Max(0, x), y + 1, Math.Min(length, 16 - Math.Max(0, x)), 1, face.Mix("0c0810", 0.28f));
-                x += length + 1 + rng.Next(4);
+                int y = course - rng.Next(2);
+                int height = course + 4 - y;
+                Rgba tone = face.Mix(rock.Light, 0.35f + (rng.NextSingle() * 0.35f));
+                for (int j = 0; j < height; j++)
+                {
+                    for (int i = 0; i < width - 1; i++)
+                    {
+                        if ((i == 0 || i == width - 2) && (j == 0 || j == height - 1))
+                        {
+                            continue;
+                        }
+
+                        Rgba color = j == 0 ? tone.Mix(rock.Light, 0.85f) : j == height - 1 || i == width - 2 ? tone.Mix("0c0810", 0.3f) : i == 0 ? tone.Mix(rock.Light, 0.4f) : tone;
+                        c.Wrap(left + i, y + j, color);
+                    }
+                }
+
+                c.Wrap(left + 1 + rng.Next(width - 3), y + 2, tone.Mix("0c0810", 0.25f));
+                left += width;
             }
-        }
-
-        for (int crack = 0; crack < 2; crack++)
-        {
-            int x = 1 + rng.Next(14);
-            int y = 6 + rng.Next(5);
-            c.Rect(x, y, 1, 3, face.Mix("0c0810", 0.45f)).Px(x + 1, y + 1, face.Mix(rock.Light, 0.2f));
-        }
-
-        for (int i = 0; i < 14; i++)
-        {
-            c.Px(rng.Next(16), 6 + rng.Next(8), face.Mix("0c0810", 0.3f));
         }
 
         return Ledge(c, lip);
@@ -21447,35 +21576,6 @@ static partial class Art
         float ry = 3f + rng.Next(3);
         c.Ellipse(cx, cy, rx, ry, Rgba.Hex("7a4a14", 38)).Ellipse(cx + 0.5f, cy, rx - 1.4f, ry - 1, Rgba.Hex("6a3e10", 46)).Ellipse(cx + 1, cy + 0.5f, rx - 2.8f, ry - 1.8f, Rgba.Hex("5e340c", 52));
         c.Px((int)cx - 2, (int)cy - 1, Rgba.Hex("e8c070", 60));
-        return c;
-    }
-
-    // Two wheel ruts along a path, one row of dents with a lit lip below it each, running from edge to edge so that neighbouring tiles join up; the second variant is broken by a stone.
-    private static Canvas Ruts(bool across, int variant)
-    {
-        Canvas c = New(16, 16);
-        Rgba dent = Rgba.Hex("7a4a14", 100);
-        Rgba lip = Rgba.Hex("f4d484", 110);
-        foreach (int line in new[] { 4, 10 })
-        {
-            for (int i = 0; i < 16; i++)
-            {
-                if (variant == 1 && i is >= 7 and <= 9 && line == 10)
-                {
-                    continue;
-                }
-
-                if (across)
-                {
-                    c.Px(i, line, dent).Px(i, line + 1, lip);
-                }
-                else
-                {
-                    c.Px(line, i, dent).Px(line + 1, i, lip);
-                }
-            }
-        }
-
         return c;
     }
 
@@ -21953,8 +22053,8 @@ static partial class Art
 
     private static void Terrain()
     {
-        Add("cave_face", RockFace(CaveWall(), "cave_face", new Ramp("3a2b37", "56444f", "8a7076"), "362833", "9a8088"));
-        Add("deep_face", RockFace(DeepWall(), "deep_face", new Ramp("211826", "31273a", "5a4a5e"), "201722", "6e5a72"));
+        Add("cave_face", RockFace(CaveWall(), "cave_face", new Ramp("3a2b37", "6c5662", "a8929a"), "46343f", "c8b0b6"));
+        Add("deep_face", RockFace(DeepWall(), "deep_face", new Ramp("261c30", "4c3c60", "827098"), "2e2238", "a08cb4"));
         Add("wallshade_n", WallShade(true));
         Add("wallshade_w", WallShade(false));
         Add("wallbase", Skirting(false));
@@ -21995,12 +22095,6 @@ static partial class Art
             Add("decor_twig" + i, Twig(i));
             Add("decor_dirtstone" + i, DirtStone(i));
             Add("decor_damp" + i, Damp(i));
-        }
-
-        for (int i = 0; i < 2; i++)
-        {
-            Add("decor_ruth" + i, Ruts(true, i));
-            Add("decor_rutv" + i, Ruts(false, i));
         }
 
         foreach ((string kind, int count) in new[] { ("stone", 3), ("crack", 3), ("bones", 2), ("shroom", 2), ("puddle", 2), ("crystal", 2), ("moss", 4) })
@@ -22251,7 +22345,7 @@ static partial class Art
     {
         GroundLips();
 
-        foreach ((string tile, Contour contour, Rgba light) in new (string, Contour, Rgba)[] { ("cave_wall", Boulders, "8a7078"), ("deep_wall", Boulders, "5c4a62"), ("barrow_wall", Brickwork, "d8b47c"), ("arena_wall", Brickwork, "a88c88") })
+        foreach ((string tile, Contour contour, Rgba light) in new (string, Contour, Rgba)[] { ("cave_wall", Boulders, "b49ca4"), ("deep_wall", Boulders, "82709a"), ("barrow_wall", Brickwork, "d8b47c"), ("arena_wall", Brickwork, "a88c88") })
         {
             Quarters(tile, Made(tile), piece => Banked(piece, ["1c1018", light, light.WithAlpha(110)], contour));
         }

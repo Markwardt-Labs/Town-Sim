@@ -83,7 +83,7 @@ internal sealed class ArtTests(Node testScene) : TestClass(testScene)
     [Test]
     public void EveryGroundTileExists()
         => Have(["grass0", "grass1", "grass2", "grass3", "grass_flowers", "snow0", "snow1", "dirt", "path", "sand", "water0", "water1", "stone_floor", "wood_floor",
-            "rug", "wall", "cave_floor0", "cave_floor1", "cave_wall", "bridge", "tilled", "tilled_wet", "ladder_up", "ladder_down", "path_stone", "dune0", "dune1",
+            "rug", "wall", "cave_floor0", "cave_floor1", "cave_wall", "bridge_v0", "bridge_v3", "bridge_h0", "bridge_h3", "bridge_post_l", "bridge_post_b", "bridge_pier", "bridge_shade", "wood_floor1", "wood_floor3", "stone_floor1", "stone_floor3", "spring_calm", "tilled", "tilled_wet", "ladder_up", "ladder_down", "path_stone", "dune0", "dune1", "dune2", "dune3",
             "snow_path", "ice0", "ice1", "spring0", "spring1",
             "seabed0", "seabed1", "seabed_sand", "chasm", "vent0", "vent1", "bubbles0", "bubbles1", "anchor_line",
             "ash0", "ash1", "crag", "crag_face", "lava0", "lava1", "basalt0", "basalt1", "arena_sand0", "arena_sand1", "arena_wall", "arena_face",

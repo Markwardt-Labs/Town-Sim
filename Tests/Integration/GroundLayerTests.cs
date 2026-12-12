@@ -448,7 +448,44 @@ internal sealed class GroundLayerTests(Node testScene) : TestClass(testScene)
         Enumerable.Range(0, 5000).Count(roll => layer.GrassDecor(roll * 7919, 0.5f, 0.9f, 1, false)?.StartsWith("decor_posy1", StringComparison.Ordinal) == true).ShouldBeInRange(1500, 2100);
     }
 
-    /// <summary>Bare earth is damp, scuffed and littered, and a path is rutted along some of its runs.</summary>
+    /// <summary>A deck runs the way more of it carries on, with beams on its open sides but none where deck or a path leads onto it.</summary>
+    [Test]
+    public void DecksRunTheirLengthAndAreRailedWhereOpen()
+    {
+        MapState map = game.Farm;
+
+        for (int y = field.Y - 2; y <= field.Y + 2; y++)
+        {
+            for (int x = field.X - 2; x <= field.X + 2; x++)
+            {
+                map.SetGround(new Cell(x, y), Ground.Water);
+            }
+        }
+
+        for (int step = -2; step <= 2; step++)
+        {
+            map.SetGround(new Cell(field.X, field.Y + step), Ground.Bridge);
+            map.SetGround(new Cell(field.X + 1, field.Y + step), Ground.Bridge);
+        }
+
+        layer.Show(map, Season.Spring, (0, 0)).ShouldBeTrue();
+        layer.DeckTile(field).ShouldBe("bridge_v1");
+        layer.DeckTile(new Cell(field.X + 1, field.Y)).ShouldBe("bridge_v2");
+
+        map.SetGround(new Cell(field.X - 1, field.Y), Ground.Path);
+        layer.DeckTile(field).ShouldBe("bridge_v0");
+
+        Cell across = new(field.X - 1, field.Y + 2);
+
+        for (int x = field.X - 2; x <= field.X + 2; x++)
+        {
+            map.SetGround(new Cell(x, across.Y), Ground.Bridge);
+        }
+
+        layer.DeckTile(across).ShouldBe("bridge_h3");
+    }
+
+    /// <summary>Bare earth is damp, scuffed and littered, and a path carries prints, stones and clods.</summary>
     [Test]
     public void EarthAndPathsCarryTheirMarks()
     {
@@ -461,13 +498,10 @@ internal sealed class GroundLayerTests(Node testScene) : TestClass(testScene)
         layer.DirtDecor(19 + 100, 0.1f).ShouldBe("decor_twig1");
         layer.DirtDecor(50, 0.1f).ShouldBeNull();
 
-        layer.PathDecor(10, 1).ShouldBe("decor_ruth0");
-        layer.PathDecor(10 + 100, 2).ShouldBe("decor_rutv1");
-        layer.PathDecor(90, 1).ShouldBeNull();
-        layer.PathDecor(1 + 300, 0).ShouldBe("decor_print3");
-        layer.PathDecor(4 + 200, 0).ShouldBe("decor_dirtstone2");
-        layer.PathDecor(7, 0).ShouldBe("decor_clod0");
-        layer.PathDecor(50, 0).ShouldBeNull();
+        layer.PathDecor(1 + 300).ShouldBe("decor_print3");
+        layer.PathDecor(4 + 200).ShouldBe("decor_dirtstone2");
+        layer.PathDecor(7).ShouldBe("decor_clod0");
+        layer.PathDecor(50).ShouldBeNull();
     }
 
     /// <summary>Caves with their faces, rooms with their skirting, grass with its scattered details and water with its glints all draw in every season.</summary>

@@ -202,19 +202,13 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
         };
     }
 
-    /// <summary>Picks what lies on a path tile: wheel ruts along a run of path, or footprints, small stones and clods.</summary>
+    /// <summary>Picks what lies on a path tile: footprints, small stones and clods.</summary>
     /// <param name="roll">The tile's hash, not negative.</param>
-    /// <param name="rut">The direction of the ruts the tile carries: 0 for none, 1 across, 2 up and down.</param>
     /// <returns>The sprite name, or null for a plain path.</returns>
-    internal string? PathDecor(int roll, int rut)
+    internal string? PathDecor(int roll)
     {
         int chance = roll % 100;
         int pick = (roll / 100) % 64;
-
-        if (rut != 0 && chance < 80)
-        {
-            return (rut == 1 ? "decor_ruth" : "decor_rutv") + (pick % 2);
-        }
 
         return chance switch
         {
@@ -576,6 +570,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
                 Overhang(cell, grass);
                 Round(cell, grass);
                 Shade(cell, ground);
+                Deck(cell, ground);
 
                 foreach (Furnishing piece in furnished[cell])
                 {
@@ -703,13 +698,13 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
             Ground.Grass when Snowy() => "snow" + (hash % 2),
             Ground.Grass => hash < 3 && season != Season.Fall ? "grass_flowers" : "grass" + (hash % 4),
             // A floor of one's choosing goes down over the bare earth of the tent too.
-            Ground.Dirt or Ground.Floor when floor.Length > 0 => floor,
+            Ground.Dirt or Ground.Floor when floor.Length > 0 => Cut(floor, cell),
             Ground.Wall when wall.Length > 0 => wall,
             Ground.Dirt => "dirt",
             Ground.Path => frozen ? "snow_path" : "path",
             Ground.Snow => "snow" + (hash % 2),
             Ground.Ice => "ice" + (hash % 2),
-            Ground.Spring => "spring" + water,
+            Ground.Spring => Scramble(x, y) % 5 == 0 ? "spring" + water : "spring_calm",
             Ground.Sand => map.Id == "reef" ? "seabed_sand" : map.Id == "arena" ? "arena_sand" + (hash < 18 ? 1 : 0) : "sand",
             // The arena's wall shows its face to the sand below it.
             Ground.Wall when map.Id == "arena" => map.GroundAt(new Cell(x, y + 1)) == Ground.Sand ? "arena_face" : "arena_wall",
@@ -732,23 +727,103 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
             // The bluff seen from the floor below it shows its face.
             Ground.Bluff => map.GroundAt(new Cell(x, y + 1)) is Ground.Bluff or Ground.Void ? "bluff" : "bluff_face",
             Ground.Water => "water" + water,
-            Ground.Stone => "stone_floor",
-            Ground.Floor => "wood_floor",
+            Ground.Stone => Cut("stone_floor", cell),
+            Ground.Floor => Cut("wood_floor", cell),
             Ground.Rug => "rug",
             Ground.Wall => "wall",
             Ground.Cave => (deep ? "deep_floor" : "cave_floor") + (hash < 20 ? 1 : hash < 50 ? 2 : hash < 75 ? 3 : 0),
             // A cave wall seen from the floor below it shows its face.
             Ground.CaveWall => map.GroundAt(new Cell(x, y + 1)) == Ground.Cave ? (deep ? "deep_face" : "cave_face") : (deep ? "deep_wall" : "cave_wall"),
-            Ground.Bridge => "bridge",
+            Ground.Bridge => DeckTile(cell),
             Ground.Alpine => season == Season.Winter ? "snow" + (hash % 2) : "alpine_grass" + (hash % 2),
             Ground.Scree => "scree",
             Ground.Mud => "mud" + (hash % 2),
-            Ground.Dune => "dune" + (hash % 2),
+            Ground.Dune => "dune" + (Scramble(x, y) % 4),
             Ground.Sandstone => "barrow_floor" + (hash < 25 ? 1 : 0),
             // A wall seen from the room below it shows its face.
             Ground.SandWall => map.GroundAt(new Cell(x, y + 1)) == Ground.Sandstone ? "barrow_face" : "barrow_wall",
             _ => "",
         };
+    }
+
+    // Floorboards and flagstones come in several cuts, picked by the tile, so that their joints fall unevenly.
+    private string Cut(string name, Cell cell)
+        => (Scramble(cell.X, cell.Y) % 4) is int cut and > 0 && art.Has(name + cut) ? name + cut : name;
+
+    /// <summary>Picks the tile of a deck on the map last shown: whether it runs up and down ("v") or across ("h"), whichever way more of it carries on, and which of its two sides carry a beam, every side but one that more deck or a path leads onto.</summary>
+    /// <param name="cell">A tile of the deck.</param>
+    /// <returns>The sprite name, ending in the bits 1 for the left or top beam and 2 for the right or bottom one.</returns>
+    internal string DeckTile(Cell cell)
+        => Upright(cell) ? "bridge_v" + Open(cell, -1, 0, 1, 0) : "bridge_h" + Open(cell, 0, -1, 0, 1);
+
+    // A deck runs whichever way more of it carries on.
+    private bool Upright(Cell cell)
+        => Run(cell, 0, 1) >= Run(cell, 1, 0);
+
+    private int Run(Cell cell, int x, int y)
+    {
+        int length = 1;
+
+        foreach (int step in (int[])[1, -1])
+        {
+            for (int far = 1; far <= 6 && map!.GroundAt(new Cell(cell.X + (x * far * step), cell.Y + (y * far * step))) == Ground.Bridge; far++)
+            {
+                length++;
+            }
+        }
+
+        return length;
+    }
+
+    // The sides of a deck that carry a beam, as the bits 1 and 2 of its two sides.
+    private int Open(Cell cell, int firstX, int firstY, int secondX, int secondY)
+    {
+        bool first = map!.GroundAt(new Cell(cell.X + firstX, cell.Y + firstY)) is not (Ground.Bridge or Ground.Path or Ground.Void);
+        bool second = map.GroundAt(new Cell(cell.X + secondX, cell.Y + secondY)) is not (Ground.Bridge or Ground.Path or Ground.Void);
+
+        return (first ? 1 : 0) | (second ? 2 : 0);
+    }
+
+    // The posts of a deck's open sides, every other tile, and the piers and shade it throws on the water below and beside it.
+    private void Deck(Cell cell, Ground ground)
+    {
+        if (ground == Ground.Bridge)
+        {
+            bool upright = Upright(cell);
+            int open = upright ? Open(cell, -1, 0, 1, 0) : Open(cell, 0, -1, 0, 1);
+
+            if ((upright ? cell.Y : cell.X) % 2 == 0)
+            {
+                if ((open & 1) != 0)
+                {
+                    Tile(upright ? "bridge_post_l" : "bridge_post_t", cell, Colors.White);
+                }
+
+                if ((open & 2) != 0)
+                {
+                    Tile(upright ? "bridge_post_r" : "bridge_post_b", cell, Colors.White);
+                }
+            }
+
+            return;
+        }
+
+        if (ground != Ground.Water)
+        {
+            return;
+        }
+
+        if (map!.GroundAt(new Cell(cell.X, cell.Y - 1)) == Ground.Bridge)
+        {
+            Tile("bridge_pier", cell, Colors.White);
+        }
+
+        Cell beside = new(cell.X - 1, cell.Y);
+
+        if (map.GroundAt(beside) == Ground.Bridge && Upright(beside))
+        {
+            Tile("bridge_shade", cell, Colors.White);
+        }
     }
 
     // Draws the quarters of a tile of water, ice, lava, chasm, rug, wall or cliff that lie at its rim: the neighbour's ground first, then the tile's own surface cut to shape with its bank. A wall or cliff stays square where it drops into water or the deep, and ice where it gives way to water, whose bank runs along it.
@@ -763,6 +838,8 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
         {
             Ground.Water when map!.Id == "frostpeak" || Snowy() => "ice_" + tile,
             Ground.Onsen when season == Season.Winter => "snow_" + tile,
+            // Calm and bubbling water of a spring share one rim.
+            Ground.Spring => "spring" + water,
             _ => tile,
         };
 
@@ -944,13 +1021,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
 
         if (ground == Ground.Path && !map!.IsIndoors && map.Id != "frostpeak")
         {
-            bool across = map.GroundAt(new Cell(cell.X - 1, cell.Y)) == Ground.Path && map.GroundAt(new Cell(cell.X + 1, cell.Y)) == Ground.Path;
-            bool along = map.GroundAt(new Cell(cell.X, cell.Y - 1)) == Ground.Path && map.GroundAt(new Cell(cell.X, cell.Y + 1)) == Ground.Path;
-
-            // Only one row or column in three is rutted, and where the line does not cross another path.
-            int rut = across == along ? 0 : across ? (Scramble(7, cell.Y) % 3 == 0 ? 1 : 0) : (Scramble(cell.X, 7) % 3 == 0 ? 2 : 0);
-
-            if (PathDecor(Scramble(cell.X, cell.Y), rut) is { } worn)
+            if (PathDecor(Scramble(cell.X, cell.Y)) is { } worn)
             {
                 Tile(worn, cell, Colors.White);
             }
