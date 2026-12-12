@@ -959,7 +959,8 @@ internal sealed class MapGenerator : IMapGenerator
 
         for (int blob = 0; blob < 7; blob++)
         {
-            Fill(map, random.Next(2, 27), random.Next(3, 16), random.Next(2, 5), random.Next(1, 3), Ground.CaveWall);
+            // Two or three rows deep, so that a mass of rock shows a top above its face.
+            Fill(map, random.Next(2, 27), random.Next(3, 16), random.Next(2, 5), random.Next(2, 4), Ground.CaveWall);
         }
 
         // The way in and out, and a corridor up from it, so no blob can seal the floor off.

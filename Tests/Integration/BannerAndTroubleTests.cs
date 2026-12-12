@@ -11,10 +11,10 @@ internal sealed class BannerAndTroubleTests(Node testScene) : TestClass(testScen
     public async Task Load()
         => screens = await TestScreens.Load();
 
-    /// <summary>The banner keeps below the calendar panel, however tall it grows.</summary>
+    /// <summary>The banner lies along the top, clear of the player, and stops short of the calendar however wide it grows.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]
-    public async Task TheBannerKeepsBelowATallCalendar()
+    public async Task TheBannerKeepsToTheTopAndClearOfTheCalendar()
     {
         TestGame game = new();
         PlayerState player = game.Player;
@@ -26,18 +26,20 @@ internal sealed class BannerAndTroubleTests(Node testScene) : TestClass(testScen
         game.World.Festival = "The Grand Festival of Lanterns";
         player.Buff = BuffKind.Speed;
         player.BuffUntil = game.State.Minutes + 120;
-        session.Pending.Add(new SimEvent { Kind = SimEventKind.Announce, Text = "Big news!" });
+        string news = "The Anglers' Cup is on today: land the best catch today and win the prize!";
+        session.Pending.Add(new SimEvent { Kind = SimEventKind.Announce, Text = news });
         screen._Process(0.05);
         await TestScene.Frames(5);
 
         Hud hud = screen.All<Hud>().Single();
-        Label banner = hud.GetChildren().OfType<Label>().Single(label => label.Text == "Big news!");
+        Label banner = hud.GetChildren().OfType<Label>().Single(label => label.Text == news);
         PanelContainer corner = hud.GetChildren().OfType<PanelContainer>().Single(panel => panel.All<Label>().Any(label => label.Text.Contains("500g")));
 
         corner.Words().ShouldContain("Speed until");
-        (corner.Position.Y + corner.Size.Y).ShouldBeGreaterThan(44f, "the panel is tall enough to matter");
         banner.Visible.ShouldBeTrue();
-        banner.Position.Y.ShouldBeGreaterThanOrEqualTo(corner.Position.Y + corner.Size.Y);
+        banner.GetGlobalRect().End.Y.ShouldBeLessThan(hud.Size.Y / 4);
+        banner.GetGlobalRect().End.X.ShouldBeLessThanOrEqualTo(corner.GetGlobalRect().Position.X);
+        banner.GetGlobalRect().Position.X.ShouldBeGreaterThanOrEqualTo(0f);
         screen.QueueFree();
         await TestScene.Frames();
     }

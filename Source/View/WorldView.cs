@@ -41,6 +41,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     private readonly Dictionary<int, Sprite2D> drops = [];
     private readonly Dictionary<string, Sprite2D> extras = [];
     private readonly Dictionary<int, (Sprite2D Body, Label Name)> animals = [];
+    private readonly Dictionary<int, (Vector2 At, int Way)> headings = [];
     private readonly List<Sprite2D> decorations = [];
     private readonly List<Sprite2D> penPosts = [];
     private readonly Dictionary<int, Sprite2D> bombs = [];
@@ -1292,8 +1293,11 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             }
 
             node.Body.Position = node.Body.Position.Lerp(target, 0.5f);
-            node.Body.FlipH = animal.Left;
-            node.Body.RegionRect = new Rect2(region.Position + new Vector2(animal.Moving ? (int)((clock * 4) + animal.Id) % 2 * frame.X : 0, 0), frame);
+            string facing = Heading(animal.Id, target) switch { > 0 => "_down", < 0 => "_up", _ => "" };
+            bool turned = facing.Length > 0 && art.Has(animal.Sprite + facing);
+            Rect2 shownRegion = turned ? art.Region(animal.Sprite + facing) : region;
+            node.Body.FlipH = !turned && animal.Left;
+            node.Body.RegionRect = new Rect2(shownRegion.Position + new Vector2(animal.Moving ? (int)((clock * 4) + animal.Id) % 2 * frame.X : 0, 0), frame);
             node.Name.Text = MathF.Abs(animal.X - self.X) < 2.5f && MathF.Abs(animal.Y - self.Y) < 2.5f ? animal.Name : "";
         }
 
@@ -1301,7 +1305,23 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         {
             animals[gone].Body.QueueFree();
             animals.Remove(gone);
+            headings.Remove(gone);
         }
+    }
+
+    // Which way a beast was last seen walking: 1 toward the screen, -1 away from it and 0 across it. It keeps that while it stands.
+    private int Heading(int id, Vector2 at)
+    {
+        (Vector2 before, int way) = headings.TryGetValue(id, out (Vector2 At, int Way) last) ? last : (at, 0);
+        Vector2 step = at - before;
+
+        if (step.LengthSquared() > 0.0001f)
+        {
+            way = MathF.Abs(step.Y) > MathF.Abs(step.X) ? MathF.Sign(step.Y) : 0;
+        }
+
+        headings[id] = (at, way);
+        return way;
     }
 
     // What is set out on the plaza for a festival; it is only for show, so nobody bumps into it.

@@ -17,7 +17,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
     private readonly (int X, int Y)[] corners = [(-1, -1), (1, -1), (1, 1), (-1, 1)];
 
     // The kinds of ground that hang over one another, from the lowest to the highest.
-    private readonly string[] layers = ["path", "stone", "basalt", "brine", "dirt", "mud", "scree", "sand", "dune", "ash", "shingle", "seabed", "tuff_wet", "tuff", "heath", "alpine", "grass", "tuff_snow", "snow"];
+    private readonly string[] layers = ["path", "stone", "basalt", "brine", "dirt", "snow_dirt", "mud", "scree", "sand", "dune", "ash", "shingle", "seabed", "tuff_wet", "tuff", "heath", "alpine", "grass", "tuff_snow", "snow"];
     private readonly List<string> lips = [];
 
     // The tiles of the headland that lead into the sea cave, which are drawn as the cliff they are cut into, with the mouth over them.
@@ -348,7 +348,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
             Ground.Stone => "stone",
             Ground.Basalt => "basalt",
             Ground.Brine => "brine",
-            Ground.Dirt => floor.Length > 0 ? null : "dirt",
+            Ground.Dirt => floor.Length > 0 ? null : Snowy() ? "snow_dirt" : "dirt",
             Ground.Mud => "mud",
             Ground.Scree => "scree",
             Ground.Sand => "sand",
@@ -519,7 +519,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
         Color grass = season switch
         {
             Season.Summer => new Color(1.05f, 1.02f, 0.82f),
-            Season.Fall => new Color(1.28f, 0.95f, 0.62f),
+            Season.Fall => new Color(1.68f, 0.86f, 0.8f),
             _ => Colors.White,
         };
 
@@ -700,8 +700,9 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
             // A floor of one's choosing goes down over the bare earth of the tent too.
             Ground.Dirt or Ground.Floor when floor.Length > 0 => Cut(floor, cell),
             Ground.Wall when wall.Length > 0 => wall,
-            Ground.Dirt => "dirt",
-            Ground.Path => frozen ? "snow_path" : "path",
+            // The tent stands on trodden earth, and bare ground out of doors freezes pale in winter.
+            Ground.Dirt => map.Id == "home" ? "earth_floor" : Snowy() ? "snow_dirt" : "dirt",
+            Ground.Path => frozen || Snowy() ? "snow_path" : "path",
             Ground.Snow => "snow" + (hash % 2),
             Ground.Ice => "ice" + (hash % 2),
             Ground.Spring => Scramble(x, y) % 5 == 0 ? "spring" + water : "spring_calm",
@@ -1009,7 +1010,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
             return;
         }
 
-        if (ground == Ground.Dirt && !map!.IsIndoors)
+        if (ground == Ground.Dirt && !map!.IsIndoors && !Snowy())
         {
             if (DirtDecor(Scramble(cell.X, cell.Y), Lushness(cell.X + 0.5f, cell.Y + 0.5f)) is { } soil)
             {

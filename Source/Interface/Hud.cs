@@ -25,6 +25,7 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
     private PanelContainer corner = null!;
     private LineEdit chat = null!;
     private float bannerSeconds;
+    private float bannerWidth = 320;
     private float goalSeconds;
     private bool goalsWanted;
     private bool goalsIndoors;
@@ -82,7 +83,7 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         goalBoard.Visible = false;
 
         banner = ui.Banner();
-        Pin(banner, 0.5f, 0, new Vector2(-160, 44), new Vector2(320, 0));
+        Pin(banner, 0.5f, 0, new Vector2(-160, 4), new Vector2(320, 0));
         banner.GrowHorizontal = GrowDirection.Both;
 
         messages = ui.Column(1);
@@ -136,11 +137,10 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         goalSeconds -= (float)delta;
         banner.Visible = bannerSeconds > 0;
 
-        // The corner grows with a festival's name or a meal's hour, and the banner keeps below it; the goals step aside
-        // for the banner so that it is not pushed down over the player. A race's clock takes the newest messages' line.
+        // The goals step aside for the banner, which lies along the top, clear of the player. A race's clock takes the
+        // newest messages' line.
         goalBoard.Visible = goalsWanted && !Covered && !goalsIndoors && bannerSeconds <= 0;
-        banner.OffsetTop = Math.Max(44, corner.Position.Y + corner.Size.Y + 2);
-        banner.OffsetBottom = banner.OffsetTop;
+        PlaceBanner();
         messages.OffsetBottom = clock.Visible ? -59 : -46;
 
         for (int index = toasts.Count - 1; index >= 0; index--)
@@ -202,15 +202,24 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         }
     }
 
+    // Centred, unless that would run it into the calendar, whose width grows with what it has to say.
+    private void PlaceBanner()
+    {
+        float half = Size.X / 2;
+        float right = Math.Min(half + (bannerWidth / 2), corner.Position.X - 2);
+        float left = Math.Max(2, right - bannerWidth);
+        banner.OffsetLeft = left - half;
+        banner.OffsetRight = right - half;
+    }
+
     /// <summary>Shows a banner.</summary>
     /// <param name="text">The news.</param>
     public void Announce(string text)
     {
         banner.Text = text;
         float width = banner.GetThemeFont("font").GetStringSize(text, HorizontalAlignment.Left, -1, 8).X + 28;
-        float half = Math.Clamp(width, 90, 320) / 2;
-        banner.OffsetLeft = -half;
-        banner.OffsetRight = half;
+        bannerWidth = Math.Clamp(width, 90, 320);
+        PlaceBanner();
         bannerSeconds = 6;
         Toast(text);
     }

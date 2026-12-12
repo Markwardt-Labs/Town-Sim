@@ -256,6 +256,39 @@ internal sealed class ValleyScreensTests(Node testScene) : TestClass(testScene)
         screen.All<PointLight2D>().Count().ShouldBe(lights);
     }
 
+    /// <summary>A beast walking toward or away from the screen is shown head on or from behind, keeps that way while it stands, and is flipped only when seen from the side.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task BeastsTurnTheWayTheyWalk()
+    {
+        AnimalState cow = new() { Id = 900, Kind = "cow", Name = "Clover", X = 16, Y = 34, FacingLeft = true };
+        game.State.Animals.Add(cow);
+        await Settle();
+
+        Shows("animal_cow", true);
+
+        cow.Y += 0.5f;
+        await Settle();
+        Shows("animal_cow_down", false);
+        await Settle();
+        Shows("animal_cow_down", false);
+
+        cow.Y -= 0.5f;
+        await Settle();
+        Shows("animal_cow_up", false);
+
+        cow.X -= 0.5f;
+        await Settle();
+        Shows("animal_cow", true);
+    }
+
+    // The one sprite drawn from a picture, its two frames side by side, and whether it is mirrored.
+    private void Shows(string picture, bool flipped)
+    {
+        Rect2 region = screens.Art.Region(picture);
+        screen.All<Sprite2D>().Single(sprite => sprite.RegionEnabled && region.HasPoint(sprite.RegionRect.Position)).FlipH.ShouldBe(flipped, picture);
+    }
+
     /// <summary>A rug lies on the ground and a floor lamp gives light.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]

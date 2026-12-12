@@ -473,6 +473,7 @@ static partial class Art
         Hollow();
         LanternNight();
         Interface();
+        Facings();
         Autotiles();
         Edges();
         Directory.CreateDirectory(folder);
@@ -1381,6 +1382,8 @@ static partial class Art
         Add("snow0", Snow("snow0"));
         Add("snow1", Snow("snow1"));
         Add("dirt", Soil("dirt", "cc8a1e", 4));
+        Add("snow_dirt", Soil("snow_dirt", "ae9690", 4));
+        Add("earth_floor", Soil("earth_floor", "a47650", 3));
         Add("path", Soil("path", "e0aa38", 7));
         Add("sand", Sand());
         Add("water0", Water(0));
@@ -22410,7 +22413,7 @@ static partial class Art
         Rgba body = "010101";
         Rgba rim = "020202";
 
-        foreach ((string kind, string source) in new[] { ("stone", "stone_floor"), ("basalt", "basalt0"), ("brine", "brine0"), ("dirt", "dirt"), ("mud", "mud0"), ("scree", "scree"), ("dune", "dune0"), ("ash", "ash0"), ("shingle", "shingle0"), ("seabed", "seabed0"), ("tuff_wet", "tuff_wet0"), ("tuff", "tuff0"), ("heath", "heath0"), ("tuff_snow", "tuff_snow0") })
+        foreach ((string kind, string source) in new[] { ("stone", "stone_floor"), ("basalt", "basalt0"), ("brine", "brine0"), ("dirt", "dirt"), ("snow_dirt", "snow_dirt"), ("mud", "mud0"), ("scree", "scree"), ("dune", "dune0"), ("ash", "ash0"), ("shingle", "shingle0"), ("seabed", "seabed0"), ("tuff_wet", "tuff_wet0"), ("tuff", "tuff0"), ("heath", "heath0"), ("tuff_snow", "tuff_snow0") })
         {
             Canvas tile = Made(source);
 
@@ -22503,5 +22506,422 @@ static partial class Art
         }
 
         return (New(8, 8), over);
+    }
+}
+
+// Farm animals and pets seen head on and from behind, for when they walk toward or away from the screen. Each has two frames that step
+// in turn, like the side views.
+static partial class Art
+{
+    // Two feet under a body. The first frame stands; the second lifts the left one.
+    private static void Feet(Canvas c, int f, int left, int right, int top, int bottom, Rgba leg, Rgba foot)
+    {
+        c.Rect(left, top, 2, bottom - top - f, leg).Rect(left, bottom - f, 2, 1, foot);
+        c.Rect(right, top, 2, bottom - top, leg).Rect(right, bottom, 2, 1, foot);
+    }
+
+    private static void Eyes(Canvas c, int left, int right, int y)
+        => c.Rect(left, y, 1, 2, "1c101c").Rect(right, y, 1, 2, "1c101c").Px(left, y, "4c3450").Px(right, y, "4c3450");
+
+    private static void ChickenFacing(Canvas c, int f, bool back)
+    {
+        Ramp white = new("c4b4c0", "f4eee4", "ffffff");
+        Feet(c, f, 5, 9, 12, 14, "e8962c", "e8962c");
+        if (back)
+        {
+            Part(c, l => l.Ball(8, 5.5f, 2.8f, 3, white).Rect(7, 1, 2, 2, "d83c38"), 0.55f);
+            Part(c, l => l.Ball(8, 9.5f, 5, 4, white));
+            Part(c, l => l.Poly(white.Mid, (5, 9), (6, 4), (8, 7), (10, 4), (11, 9)).Line(6, 5, 7, 8, white.Dark).Line(10, 5, 9, 8, white.Dark), 0.55f);
+        }
+        else
+        {
+            Part(c, l => l.Ball(8, 10, 4.8f, 3.8f, white));
+            c.Line(4, 9, 5, 11, white.Dark).Line(12, 9, 11, 11, white.Dark);
+            Part(c, l => l.Rect(7, 1, 2, 2, "d83c38").Ball(8, 5.5f, 3.2f, 3.2f, white), 0.55f);
+            Eyes(c, 6, 9, 4);
+            c.Rect(7, 6, 2, 2, "f4ac30").Rect(7, 7, 2, 1, "c87820").Rect(7, 8, 2, 1, "d83c38");
+        }
+
+        c.Outline();
+    }
+
+    private static void DuckFacing(Canvas c, int f, bool back)
+    {
+        Ramp body = new("6c4434", "a07048", "cc9c68");
+        Ramp head = new("1c4c40", "2c8058", "5cbc78");
+        Feet(c, f, 5, 9, 12, 14, "ee8428", "ee8428");
+        if (back)
+        {
+            Part(c, l => l.Ball(8, 5.5f, 2.8f, 2.8f, head), 0.55f);
+            Part(c, l => l.Ball(8, 10, 5.2f, 3.8f, body));
+            Part(c, l => l.Poly(body.Dark, (6, 9), (8, 5), (10, 9)).Px(8, 6, "f4eee4"), 0.55f);
+            c.Line(4, 9, 6, 11, body.Dark).Line(12, 9, 10, 11, body.Dark);
+        }
+        else
+        {
+            Part(c, l => l.Ball(8, 10, 5.2f, 3.8f, body).Ellipse(8, 11.5f, 3, 1.8f, body.Light));
+            c.Line(3, 9, 5, 11, body.Dark).Line(13, 9, 11, 11, body.Dark);
+            Part(c, l => l.Ball(8, 5, 3.2f, 3.2f, head).Rect(6, 8, 4, 1, "f4eee4"), 0.55f);
+            Eyes(c, 6, 9, 3);
+            c.Rect(6, 6, 4, 2, "f4b030").Rect(6, 7, 4, 1, "d08420");
+        }
+
+        c.Outline();
+    }
+
+    private static void CowFacing(Canvas c, int f, bool back)
+    {
+        Ramp hide = new("bcacb4", "f2ece0", "ffffff");
+        Rgba patch = "4c3038";
+        Feet(c, f, 7, 15, 14, 18, hide.Dark, "5c3c34");
+        if (back)
+        {
+            Part(c, l => l.Ball(12, 5.5f, 3.6f, 3.4f, hide).Ellipse(7.5f, 5, 2, 1.2f, patch).Ellipse(16.5f, 5, 2, 1.2f, patch), 0.55f);
+            c.Px(9, 2, "e8c888").Px(14, 2, "e8c888");
+            Part(c, l => l.Ball(12, 11.5f, 7, 5.8f, hide).Ellipse(16, 11, 3.4f, 3.8f, patch).Ellipse(7, 14, 1.8f, 1.6f, patch));
+            Part(c, l => l.Ellipse(12, 16, 2.6f, 1.4f, "f09ca8"), 0.55f);
+            Part(c, l => l.Rect(11, 6, 1, 7, hide.Mid).Rect(12, 6, 1, 7, hide.Dark).Rect(10, 12, 3, 3, patch), 0.6f);
+        }
+        else
+        {
+            Part(c, l => l.Ball(12, 11.5f, 7.2f, 5.6f, hide).Ellipse(7, 11, 2.4f, 3, patch).Ellipse(17, 13, 2, 2.2f, patch));
+            Part(c, l => l.Poly("a86c70", (6, 5), (8, 6), (7, 8)).Poly("a86c70", (18, 5), (16, 6), (17, 8)), 0.55f);
+            Part(c, l => l.Ball(12, 7.5f, 4.6f, 4.8f, hide).Ellipse(9.5f, 5.5f, 2, 2.4f, patch), 0.55f);
+            c.Px(8, 3, "e8c888").Px(7, 2, "fce4a8").Px(15, 3, "e8c888").Px(16, 2, "fce4a8");
+            Eyes(c, 9, 14, 6);
+            Part(c, l => l.Rect(9, 9, 6, 4, "f0a4a8").Rect(9, 9, 6, 1, "fcc4c4"), 0.6f);
+            c.Px(10, 11, "8c3c4c").Px(13, 11, "8c3c4c");
+        }
+
+        c.Outline();
+    }
+
+    private static void SheepFacing(Canvas c, int f, bool back)
+    {
+        Ramp wool = new("c0acac", "f0e6d4", "fffaec");
+        Ramp face = new("2c2030", "50404c", "74606c");
+        Feet(c, f, 7, 15, 14, 18, face.Mid, face.Dark);
+
+        void Fleece() => Part(c, l =>
+        {
+            foreach ((float x, float y, float r) in new[] { (7.5f, 10f, 3.5f), (12f, 8f, 4f), (16.5f, 10f, 3.5f), (16f, 13.5f, 3.5f), (12f, 14f, 3.8f), (8f, 13.5f, 3.5f) })
+            {
+                l.Ball(x, y, r, r, wool);
+            }
+
+            l.Ellipse(12, 11.5f, 5.5f, 4, wool.Mid);
+            foreach ((int x, int y) in new[] { (8, 10), (12, 8), (15, 12), (10, 14) })
+            {
+                l.Line(x, y, x + 1, y + 1, wool.Dark).Px(x - 1, y, wool.Light);
+            }
+        });
+
+        if (back)
+        {
+            Part(c, l => l.Ball(12, 5.5f, 3.2f, 3, face).Poly(face.Mid, (7, 5), (10, 4), (9, 7)).Poly(face.Mid, (17, 5), (14, 4), (15, 7)), 0.55f);
+            Fleece();
+            Part(c, l => l.Ball(12, 14.5f, 1.6f, 2.4f, new Ramp("a8949c", "dccfc0", "fffaec")), 0.55f);
+        }
+        else
+        {
+            Fleece();
+            Part(c, l => l.Poly(face.Mid, (6, 7), (9, 7), (9, 10)).Poly(face.Mid, (18, 7), (15, 7), (15, 10)).Ball(12, 9, 3.6f, 4.4f, face), 0.55f);
+            Part(c, l => l.Ball(12, 4.8f, 3.2f, 2, wool), 0.55f);
+            c.Px(10, 8, "ffffff").Px(10, 9, "100810").Px(13, 8, "ffffff").Px(13, 9, "100810").Rect(11, 12, 2, 1, "e89ca4");
+        }
+
+        c.Outline();
+    }
+
+    private static void GoatFacing(Canvas c, int f, bool back)
+    {
+        Ramp coat = new("a48468", "dcc4a0", "f8ecd4");
+        Rgba patch = "8c5834";
+        Feet(c, f, 8, 14, 14, 18, coat.Dark, "3c2830");
+
+        void Horns() => Part(c, l => l.Line(9, 4, 7, 1, "c8a46c").Line(10, 4, 8, 1, "c8a46c").Line(14, 4, 16, 1, "c8a46c").Line(13, 4, 15, 1, "c8a46c"), 0.6f);
+
+        if (back)
+        {
+            Horns();
+            Part(c, l => l.Ball(12, 6, 3.4f, 3.2f, coat).Poly(patch, (6, 5), (9, 5), (8, 8)).Poly(patch, (18, 5), (15, 5), (16, 8)), 0.55f);
+            Part(c, l => l.Ball(12, 11.5f, 6, 5, coat).Ellipse(10, 10, 2.6f, 2.2f, patch));
+            Part(c, l => l.Poly(coat.Mid, (10, 10), (12, 5), (14, 10)).Px(12, 6, coat.Light), 0.55f);
+        }
+        else
+        {
+            Part(c, l => l.Ball(12, 12, 6, 4.8f, coat).Ellipse(15, 13, 2.2f, 2, patch));
+            Horns();
+            Part(c, l => l.Poly(patch, (5, 6), (8, 6), (8, 9)).Poly(patch, (19, 6), (16, 6), (16, 9)), 0.55f);
+            Part(c, l => l.Ball(12, 7.5f, 3.8f, 4.4f, coat), 0.55f);
+            c.Rect(9, 6, 1, 2, "1c101c").Px(9, 6, "f4b830").Rect(14, 6, 1, 2, "1c101c").Px(14, 6, "f4b830");
+            Part(c, l => l.Rect(10, 9, 4, 3, coat.Light), 0.6f);
+            c.Px(10, 10, "6c3438").Px(13, 10, "6c3438").Rect(11, 12, 2, 3, coat.Light).Px(12, 14, coat.Dark);
+        }
+
+        c.Outline();
+    }
+
+    private static void PigFacing(Canvas c, int f, bool back)
+    {
+        Ramp skin = new("c4707c", "f09ca4", "fcc8c4");
+        Feet(c, f, 7, 15, 14, 18, skin.Dark, "6c3c44");
+
+        void Ears() => Part(c, l => l.Poly(skin.Mid, (6, 8), (6, 3), (10, 6)).Poly(skin.Mid, (18, 8), (18, 3), (14, 6)), 0.65f);
+
+        if (back)
+        {
+            Ears();
+            Part(c, l => l.Ball(12, 8, 4.4f, 4, skin), 0.55f);
+            Part(c, l => l.Ball(12, 12, 7.2f, 5.4f, skin));
+            c.Px(12, 9, skin.Dark).Px(13, 8, skin.Dark).Px(12, 7, skin.Dark).Px(11, 8, skin.Dark).Px(11, 9, skin.Light).Line(12, 14, 12, 16, skin.Dark);
+        }
+        else
+        {
+            Part(c, l => l.Ball(12, 12.5f, 7, 5, skin));
+            Ears();
+            Part(c, l => l.Ball(12, 9.5f, 5, 4.6f, skin), 0.55f);
+            Eyes(c, 9, 14, 7);
+            Part(c, l => l.Ellipse(12, 11.5f, 3, 2.2f, "f8b0b0").Px(11, 10, "ffd4cc"), 0.6f);
+            c.Rect(10, 11, 1, 2, "8c3c4c").Rect(13, 11, 1, 2, "8c3c4c");
+        }
+
+        c.Outline();
+    }
+
+    private static void RabbitFacing(Canvas c, int f, bool back, Ramp fur, Rgba tail)
+    {
+        Part(c, l => l.Rect(4, 13 - f, 3, 2, fur.Mid).Rect(9, 13, 3, 2, fur.Mid), 0.6f);
+
+        void Ears(bool inner) => Part(c, l =>
+        {
+            l.Rect(5, 1 + f, 2, 6 - f, fur.Mid).Rect(9, 1 + f, 2, 6 - f, fur.Mid);
+            if (inner)
+            {
+                l.Rect(6, 2 + f, 1, 4 - f, "f4a0ac").Rect(9, 2 + f, 1, 4 - f, "f4a0ac");
+            }
+        }, 0.6f);
+
+        if (back)
+        {
+            Ears(false);
+            Part(c, l => l.Ball(8, 7 - f, 3, 2.8f, fur), 0.55f);
+            Part(c, l => l.Ball(8, 10.5f - f, 4.8f, 3.8f, fur));
+            Part(c, l => l.Ball(8, 11.5f - f, 2, 2, Ramp.Of(tail)), 0.55f);
+        }
+        else
+        {
+            Part(c, l => l.Ball(8, 11 - f, 4.6f, 3.4f, fur));
+            Ears(true);
+            Part(c, l => l.Ball(8, 8 - f, 3.6f, 3.2f, fur), 0.55f);
+            Eyes(c, 6, 9, 7 - f);
+            c.Rect(7, 9 - f, 2, 1, "e87890").Px(8, 10 - f, "f8c0c4");
+        }
+
+        c.Outline();
+    }
+
+    private static void AlpacaFacing(Canvas c, int f, bool back)
+    {
+        Ramp coat = new("a87850", "d8ac78", "f4d4a4");
+        Ramp muzzle = new("c4a890", "f0dcc0", "fff4e0");
+        Feet(c, f, 8, 14, 17, 22, coat.Mid, "4c3030");
+
+        void Ears() => Part(c, l => l.Poly(coat.Mid, (8, 4), (8, 0), (11, 3)).Poly(coat.Mid, (16, 4), (16, 0), (13, 3)), 0.6f);
+
+        void Fleece() => Part(c, l =>
+        {
+            foreach ((float x, float y, float r) in new[] { (8f, 15f, 3.8f), (12f, 14f, 4.2f), (16f, 15f, 3.8f), (10f, 17f, 3.4f), (14f, 17f, 3.4f) })
+            {
+                l.Ball(x, y, r, r, coat);
+            }
+
+            foreach ((int x, int y) in new[] { (8, 14), (12, 16), (15, 13) })
+            {
+                l.Px(x, y, coat.Dark).Px(x + 1, y + 1, coat.Dark).Px(x, y - 1, coat.Light);
+            }
+        });
+
+        void Neck() => Part(c, l => l.Rect(10, 7, 4, 8, coat.Mid).Rect(10, 7, 1, 8, coat.Light), 0.55f);
+
+        Ears();
+        if (back)
+        {
+            Neck();
+            Part(c, l => l.Ball(12, 6, 3.4f, 3.4f, coat), 0.55f);
+            Fleece();
+            Part(c, l => l.Ball(12, 17.5f, 1.6f, 2.4f, new Ramp("8c603c", "bc8c60", "f4d4a4")), 0.55f);
+        }
+        else
+        {
+            Fleece();
+            Neck();
+            Part(c, l => l.Ball(12, 6, 3.6f, 3.6f, coat), 0.55f);
+            c.Ball(12, 3, 2.6f, 1.8f, muzzle);
+            Eyes(c, 10, 13, 5);
+            Part(c, l => l.Ball(12, 8.5f, 2.4f, 2, muzzle), 0.55f);
+            c.Px(11, 8, "6c3c44").Px(12, 8, "6c3c44").Px(11, 9, "8c5c50");
+        }
+
+        c.Outline();
+    }
+
+    private static void QuailFacing(Canvas c, int f, bool back)
+    {
+        Ramp plumage = new("5c4034", "8c6448", "b89068");
+        Ramp breast = new("8c6c70", "b4949c", "d8c0c0");
+        Feet(c, f, 5, 9, 12, 14, "d89048", "d89048");
+
+        void Knot() => c.Line(8, 3, 8, 2, "2b1a2c").Rect(8, 1, 2, 1, "2b1a2c");
+
+        if (back)
+        {
+            Part(c, l => l.Ball(8, 6.5f, 2.6f, 2.6f, plumage), 0.55f);
+            Knot();
+            Part(c, l => l.Ball(8, 10, 4.6f, 3.6f, plumage));
+            Part(c, l => l.Poly(plumage.Dark, (6, 9), (8, 6), (10, 9)), 0.55f);
+            c.Px(6, 10, "f4e4c8").Px(10, 10, "f4e4c8").Px(8, 12, "f4e4c8");
+        }
+        else
+        {
+            Part(c, l => l.Ball(8, 10, 4.6f, 3.6f, plumage).Ellipse(8, 10.5f, 2.8f, 2.6f, breast.Mid));
+            Part(c, l => l.Ball(8, 6.5f, 3, 2.8f, plumage), 0.55f);
+            Knot();
+            c.Rect(5, 5, 6, 1, "f4e4c8").Rect(6, 8, 4, 1, "f4e4c8");
+            Eyes(c, 6, 9, 6);
+            c.Rect(7, 7, 2, 1, "6c5450");
+        }
+
+        c.Outline();
+    }
+
+    private static void DogFacing(Canvas c, int f, bool back)
+    {
+        Ramp coat = new("8c5030", "c8823c", "ecb068");
+        Rgba cream = "f8e4c0";
+        Feet(c, f, 5, 9, 11, 14, coat.Mid, cream);
+
+        void Ears() => Part(c, l => l.Poly("6c3828", (3, 4), (6, 3), (5, 9), (3, 8)).Poly("6c3828", (13, 4), (10, 3), (11, 9), (13, 8)), 0.55f);
+
+        if (back)
+        {
+            Part(c, l => l.Ball(8, 6, 3.4f, 3.2f, coat), 0.55f);
+            Ears();
+            Part(c, l => l.Ball(8, 10, 4.4f, 3.4f, coat));
+            Part(c, l => l.Line(8, 9, 8 + f, 4, coat.Mid).Line(7, 9, 7 + f, 4, coat.Mid).Px(8 + f, 3, cream).Px(7 + f, 3, cream), 0.55f);
+        }
+        else
+        {
+            Part(c, l => l.Ball(8, 10.5f, 4.4f, 3.2f, coat).Ellipse(8, 11.5f, 2.2f, 1.8f, cream));
+            Part(c, l => l.Ball(8, 6.5f, 3.8f, 3.6f, coat), 0.55f);
+            Ears();
+            Eyes(c, 6, 9, 5);
+            Part(c, l => l.Rect(6, 7, 4, 3, cream), 0.6f);
+            c.Rect(7, 7, 2, 1, "2b1a2c").Px(8, 9, "e86c80").Rect(6, 10, 4, 1, "d8443c");
+        }
+
+        c.Outline();
+    }
+
+    private static void CatFacing(Canvas c, int f, bool back)
+    {
+        Ramp coat = new("4c4860", "7c7a8c", "aca8b0");
+        Rgba stripe = "46405a";
+        Rgba white = "f4f0ec";
+        Feet(c, f, 5, 9, 11, 14, coat.Mid, white);
+
+        void Head() => Part(c, l => l.Ball(8, 7, 3.8f, 3.2f, coat).Poly(coat.Mid, (4, 6), (4, 1), (8, 4)).Poly(coat.Mid, (12, 6), (12, 1), (8, 4)), 0.55f);
+
+        if (back)
+        {
+            Head();
+            c.Line(8, 4, 8, 6, stripe).Px(6, 5, stripe).Px(10, 5, stripe);
+            Part(c, l => l.Ball(8, 10.5f, 4, 3.2f, coat).Line(5, 10, 11, 10, stripe).Line(5, 12, 11, 12, stripe));
+            Part(c, l => l.Line(8, 10, 8, 4, coat.Mid).Line(9, 10, 9, 4, coat.Mid).Px(9 + f, 3, coat.Mid).Px(8 + f, 3, coat.Mid).Px(8, 7, stripe).Px(9, 5, stripe), 0.55f);
+        }
+        else
+        {
+            Part(c, l => l.Ball(8, 10.5f, 4, 3.2f, coat).Ellipse(8, 11, 2, 2.2f, white));
+            Head();
+            c.Px(5, 3, "e8869c").Px(11, 3, "e8869c").Line(8, 4, 8, 5, stripe);
+            c.Px(6, 6, "a4e450").Px(6, 7, "2b1a2c").Px(9, 6, "a4e450").Px(9, 7, "2b1a2c").Rect(7, 8, 2, 1, "e8869c").Rect(6, 9, 4, 1, white);
+        }
+
+        c.Outline();
+    }
+
+    private static void ParrotFacing(Canvas c, int f, bool back)
+    {
+        Ramp body = new("a82830", "dc4038", "f47860");
+        Ramp wing = new("24489c", "3e7ac2", "78b8ea");
+
+        // The wings are up on one beat and folded on the next.
+        if (f == 0)
+        {
+            Part(c, l => l.Poly(wing.Mid, (5, 7), (1, 2), (3, 8), (5, 10)).Poly(wing.Mid, (11, 7), (15, 2), (13, 8), (11, 10)).Px(2, 3, "4c9c3e").Px(14, 3, "4c9c3e"), 0.6f);
+        }
+
+        Part(c, l => l.Poly(wing.Mid, (6, 10), (8, 15), (10, 10)).Px(8, 12, "f0c638"), 0.55f);
+        Part(c, l => l.Ball(8, 8.5f, 3.4f, 3.8f, body));
+        if (f != 0)
+        {
+            Part(c, l => l.Poly(wing.Mid, (4, 6), (6, 7), (5, 12), (3, 10)).Poly(wing.Mid, (12, 6), (10, 7), (11, 12), (13, 10)).Px(4, 9, "4c9c3e").Px(12, 9, "4c9c3e"), 0.6f);
+        }
+
+        Part(c, l => l.Ball(8, 4.5f, 3, 2.8f, body), 0.55f);
+        if (!back)
+        {
+            c.Ellipse(6, 4.5f, 1.3f, 1.3f, "fcf6ec").Ellipse(10, 4.5f, 1.3f, 1.3f, "fcf6ec").Px(6, 4, "2b1a2c").Px(10, 4, "2b1a2c");
+            Part(c, l => l.Poly("f4c040", (7, 5), (9, 5), (8, 8)).Px(8, 7, "5c3c24"), 0.55f);
+        }
+
+        c.Outline();
+    }
+
+    private static void TurtleFacing(Canvas c, int f, bool back)
+    {
+        Ramp skin = new("3c7434", "64a444", "9cd064");
+        Ramp shell = new("5c3c24", "8c6434", "bc9450");
+        Part(c, l => l.Rect(2, 11 - f, 3, 3, skin.Mid).Rect(11, 11, 3, 3, skin.Mid), 0.55f);
+
+        if (back)
+        {
+            Part(c, l => l.Ball(8, 5, 2.6f, 2.4f, skin), 0.55f);
+            Part(c, l => l.Ball(8, 9.5f, 6, 4.2f, shell).Rect(2, 12, 12, 1, "d8b46c"), 0.65f);
+            c.Px(8, 14, skin.Mid);
+        }
+        else
+        {
+            Part(c, l => l.Ball(8, 8.5f, 6, 4.2f, shell).Rect(2, 11, 12, 1, "d8b46c"), 0.65f);
+            Part(c, l => l.Ball(8, 11, 3, 2.8f, skin), 0.55f);
+            c.Px(6, 10, "2b1a2c").Px(9, 10, "2b1a2c").Rect(7, 12, 2, 1, skin.Dark);
+        }
+
+        c.Line(5, 7, 7, 5, shell.Dark).Line(7, 5, 9, 5, shell.Dark).Line(9, 5, 11, 7, shell.Dark).Line(5, 7, 11, 7, shell.Dark);
+        c.Outline();
+    }
+
+    private static void Facings()
+    {
+        void Both(string name, int width, int height, Action<Canvas, int, bool> draw)
+        {
+            Add(name + "_down", Frames(width, height, (c, f) => draw(c, f, false)));
+            Add(name + "_up", Frames(width, height, (c, f) => draw(c, f, true)));
+        }
+
+        Both("animal_chicken", 16, 16, ChickenFacing);
+        Both("animal_duck", 16, 16, DuckFacing);
+        Both("animal_cow", 24, 20, CowFacing);
+        Both("animal_sheep", 24, 20, SheepFacing);
+        Both("animal_goat", 24, 20, GoatFacing);
+        Both("animal_pig", 24, 20, PigFacing);
+        Both("animal_rabbit", 16, 16, (c, f, back) => RabbitFacing(c, f, back, new Ramp("b0a0ac", "ece4e0", "ffffff"), "ffffff"));
+        Both("animal_alpaca", 24, 24, AlpacaFacing);
+        Both("animal_quail", 16, 16, QuailFacing);
+        Both("pet_dog", 16, 16, DogFacing);
+        Both("pet_cat", 16, 16, CatFacing);
+        Both("pet_rabbit", 16, 16, (c, f, back) => RabbitFacing(c, f, back, new Ramp("8a6a54", "c4a488", "ecd8bc"), "fcf6ec"));
+        Both("pet_parrot", 16, 16, ParrotFacing);
+        Both("pet_turtle", 16, 16, TurtleFacing);
     }
 }

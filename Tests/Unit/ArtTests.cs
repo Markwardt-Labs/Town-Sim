@@ -270,6 +270,13 @@ internal sealed class ArtTests(Node testScene) : TestClass(testScene)
         Have(services.Catalog.Items.Keys.Select(item => "item_" + item));
         Have(services.Catalog.Animals.Keys.Select(animal => "animal_" + animal));
         services.Catalog.Animals.Keys.ShouldAllBe(animal => art.Region("animal_" + animal).Size.X % 2 == 0);
+
+        // Seen head on and from behind, a beast keeps the size of its side view, so that turning does not move it.
+        foreach (string beast in services.Catalog.Animals.Keys.Select(animal => "animal_" + animal).Concat(services.Catalog.Pets.Select(pet => "pet_" + pet.Kind)))
+        {
+            art.Region(beast + "_down").Size.ShouldBe(art.Region(beast).Size, beast);
+            art.Region(beast + "_up").Size.ShouldBe(art.Region(beast).Size, beast);
+        }
         Have(services.Catalog.Fruits.Keys.Select(fruit => "tree_" + fruit));
         Have(["fruit_sapling", "tree_fruit", "tree_palm", "coop", "barn", "boat", "driftwood", "bunting", "lantern_post", "banquet_table"]);
     }
