@@ -1,17 +1,17 @@
 namespace Markwardt.TownSim;
 
-/// <summary>The screen where a player makes their character before a game: first on a machine, or whenever they ask on the title screen.</summary>
+/// <summary>The screen where a player makes their character for a campaign that does not have one of theirs.</summary>
 /// <param name="services">What screens draw on.</param>
-/// <param name="name">The player's name.</param>
+/// <param name="name">The name to begin with.</param>
 /// <param name="start">How the character looks to begin with.</param>
 internal sealed partial class CharacterCreator(ScreenServices services, string name, Appearance start) : Control
 {
     private AppearanceEditor editor = null!;
 
-    /// <summary>Gets or sets what is done with the look chosen.</summary>
-    public Action<Appearance>? Done { get; set; }
+    /// <summary>Gets or sets what is done with the character made.</summary>
+    public Action<Newcomer>? Done { get; set; }
 
-    /// <summary>Gets or sets what goes back to the title screen without choosing.</summary>
+    /// <summary>Gets or sets what goes back without making one.</summary>
     public Action? Back { get; set; }
 
     /// <summary>Gets the controls and the preview.</summary>
@@ -23,10 +23,7 @@ internal sealed partial class CharacterCreator(ScreenServices services, string n
         IUiKit ui = services.Ui;
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         Theme = ui.Theme;
-
-        TextureRect ground = new() { Texture = ImageTexture.CreateFromImage(services.Art.Get("grass0").GetImage()), StretchMode = TextureRect.StretchModeEnum.Tile };
-        ground.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        AddChild(ground);
+        AddChild(new TitleBackdrop(services.Art.Title));
 
         CenterContainer center = new();
         center.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
@@ -38,10 +35,9 @@ internal sealed partial class CharacterCreator(ScreenServices services, string n
 
         Label title = ui.Text("Make your character", 10, ui.Heading);
         title.HorizontalAlignment = HorizontalAlignment.Center;
-        title.TooltipText = $"This is how {name} looks to everyone in the game.";
         column.AddChild(title);
 
-        editor = new AppearanceEditor(services, start, "Done", () => Back?.Invoke()) { Accepted = look => Done?.Invoke(look) };
+        editor = new AppearanceEditor(services, start, "Done", () => Back?.Invoke(), name) { Accepted = look => Done?.Invoke(new Newcomer { Name = editor.Called.Length > 0 ? editor.Called : name, Look = look }) };
         column.AddChild(editor);
     }
 

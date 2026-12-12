@@ -15,6 +15,9 @@ internal sealed record NetMessage
     /// <summary>Gets how a joining player wants a character they have not made in this game to look.</summary>
     public Appearance? Look { get; init; }
 
+    /// <summary>Gets whether the game has no character for the player who greeted, who must name and make one.</summary>
+    public bool? Stranger { get; init; }
+
     /// <summary>Gets why a player was turned away.</summary>
     public string? Rejected { get; init; }
 

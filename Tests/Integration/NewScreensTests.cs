@@ -190,28 +190,29 @@ internal sealed class NewScreensTests(Node testScene) : TestClass(testScene)
         names.Where(name => !screens.Art.Has(name)).ShouldBeEmpty();
     }
 
-    /// <summary>The title screen with three saves, the local model and a long error fits the game's window.</summary>
+    /// <summary>Every page of the title screen fits the game's window, with many campaigns, the local model and a long error.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]
     public async Task TheTitleScreenFits()
     {
         string problem = string.Join(' ', Enumerable.Repeat("The game could not be started because the port is already in use.", 8));
-        MainMenu title = new(screens, ["settlement-one", "settlement-two", "settlement-three", "four"], new Settings { Ai = new AiSettings { Provider = AiProvider.Local } }, problem);
-        SubViewport window = new() { Size = new Vector2I(480, 270) };
-        TestScene.AddChild(window);
-        window.AddChild(title);
-        await TestScene.Frames(3);
+        string[] saves = [.. Enumerable.Range(1, 9).Select(number => "A very long campaign name " + number)];
 
-        PanelContainer panel = title.All<PanelContainer>().First();
-        title.Words().ShouldContain("Model");
-        title.Buttons("Continue settlement-three").Count.ShouldBe(1);
-        panel.GetCombinedMinimumSize().X.ShouldBeLessThanOrEqualTo(480);
-        panel.GetCombinedMinimumSize().Y.ShouldBeLessThanOrEqualTo(270);
-        panel.Size.Y.ShouldBeLessThanOrEqualTo(270);
-        new Rect2(0, 0, 480, 270).Encloses(panel.GetGlobalRect()).ShouldBeTrue(panel.GetGlobalRect().ToString());
+        foreach (TitlePage page in Enum.GetValues<TitlePage>())
+        {
+            MainMenu title = new(screens, saves, new Settings { Ai = new AiSettings { Provider = AiProvider.Local } }, "Fernhollow", problem, page);
+            SubViewport window = new() { Size = new Vector2I(480, 270) };
+            TestScene.AddChild(window);
+            window.AddChild(title);
+            await TestScene.Frames(3);
 
-        window.QueueFree();
-        await TestScene.Frames();
+            Control panel = title.All<PanelContainer>().First();
+            Control content = panel.GetParent<Control>();
+            new Rect2(0, 0, 480, 270).Encloses(content.GetGlobalRect()).ShouldBeTrue($"{page}: {content.GetGlobalRect()}");
+
+            window.QueueFree();
+            await TestScene.Frames();
+        }
     }
 
     /// <summary>A gamepad walks the title screen's buttons and presses them with A.</summary>
@@ -219,9 +220,10 @@ internal sealed class NewScreensTests(Node testScene) : TestClass(testScene)
     [Test]
     public async Task AGamepadWorksTheTitleScreen()
     {
-        List<string?> hosted = [];
+        List<string> resumed = [];
         List<Settings> joined = [];
-        MainMenu title = new(screens, ["old"], new Settings(), "") { Hosting = (save, _) => hosted.Add(save), Joining = joined.Add };
+        List<Settings> kept = [];
+        MainMenu title = new(screens, ["old"], new Settings(), "Fernhollow") { Resuming = (save, _) => resumed.Add(save), Joining = joined.Add, Kept = kept.Add };
         TestScene.AddChild(title);
         await TestScene.Frames();
         title.All<BaseButton>().ShouldAllBe(button => button.FocusMode == Control.FocusModeEnum.None);
@@ -230,14 +232,22 @@ internal sealed class NewScreensTests(Node testScene) : TestClass(testScene)
         BaseButton focused = title.GetViewport().GuiGetFocusOwner().ShouldBeAssignableTo<BaseButton>().ShouldNotBeNull();
         title.IsAncestorOf(focused).ShouldBeTrue();
 
-        title.Buttons("Continue old")[0].GrabFocus();
+        title.Buttons("Continue")[0].GrabFocus();
         title._Input(Pad());
-        hosted.ShouldBe(["old"]);
+        resumed.ShouldBe(["old"]);
 
+        title.Buttons("Settings")[0].GrabFocus();
+        title._Input(Pad());
         CheckBox music = title.All<CheckBox>().Single(box => box.Text == "Music");
         music.GrabFocus();
         title._Input(Pad());
         music.ButtonPressed.ShouldBeFalse();
+        title._Input(new InputEventJoypadButton { ButtonIndex = JoyButton.B, Pressed = true });
+        title.Page.ShouldBe(TitlePage.Home);
+        kept.ShouldHaveSingleItem().Music.ShouldBeFalse();
+
+        title.Buttons("Join")[0].GrabFocus();
+        title._Input(Pad());
         title.Buttons("Join")[0].GrabFocus();
         title._Input(Pad());
         joined.ShouldHaveSingleItem().Music.ShouldBeFalse();

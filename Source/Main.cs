@@ -145,8 +145,7 @@ internal sealed partial class Main : Node
     {
         Settings settings = Preferences.Load();
         string? Value(string key) => args.FirstOrDefault(arg => arg.StartsWith(key + "=", StringComparison.Ordinal))?[(key.Length + 1)..];
-
-        settings = settings with { Name = Value("--name") ?? settings.Name };
+        Newcomer? character = Value("--name") is { } name ? new Newcomer { Name = name } : null;
 
         if (Enum.TryParse(Value("--ai"), true, out AiProvider provider))
         {
@@ -160,15 +159,15 @@ internal sealed partial class Main : Node
 
         if (Value("--join") is { } address)
         {
-            Begin(Launcher.Join(address, settings), settings);
+            Begin(Launcher.Join(address, settings, character), settings, TitlePage.Join);
         }
         else if (Value("--continue") is { } save)
         {
-            Begin(Launcher.Host(save, false, settings), settings);
+            Begin(Launcher.Host(save, false, settings, character), settings, TitlePage.Load);
         }
         else if (args.Contains("--new"))
         {
-            Begin(Launcher.Host(Launcher.FreshName(), true, settings), settings);
+            Begin(Launcher.Host(Launcher.FreshName(), true, settings, character), settings, TitlePage.Home);
         }
         else
         {
@@ -176,57 +175,50 @@ internal sealed partial class Main : Node
         }
     }
 
-    private void ShowMenu(string problem)
+    private void ShowMenu(string problem, TitlePage page = TitlePage.Home, string? campaign = null)
     {
-        MainMenu menu = new(Screens, Saves.List(), Preferences.Load(), problem);
-        menu.Hosting = (save, chosen) => Prepare(chosen, ready =>
+        MainMenu menu = new(Screens, Saves.List(), Preferences.Load(), campaign ?? Launcher.FreshName(), problem, page);
+        menu.Kept = Preferences.Save;
+        menu.Founding = (name, chosen) =>
         {
-            Preferences.Save(ready);
-            Begin(Launcher.Host(save ?? Launcher.FreshName(), save is null, ready), ready);
-        });
-        menu.Joining = chosen => Prepare(chosen, ready =>
+            Preferences.Save(chosen);
+            Create(character => Begin(Launcher.Host(name, true, chosen, character), chosen, TitlePage.Home), () => ShowMenu("", TitlePage.Start, name));
+        };
+        menu.Resuming = (name, chosen) =>
         {
-            Preferences.Save(ready);
-            Begin(Launcher.Join(ready.Address, ready), ready);
-        });
-        menu.Customizing = chosen => Create(chosen, ready =>
+            Preferences.Save(chosen);
+            TitlePage from = menu.Page;
+
+            if (Launcher.Knows(name, chosen))
+            {
+                Begin(Launcher.Host(name, false, chosen, null), chosen, from);
+            }
+            else
+            {
+                // A campaign brought from another machine has no character of this one's yet.
+                Create(character => Begin(Launcher.Host(name, false, chosen, character), chosen, from), () => ShowMenu("", from));
+            }
+        };
+        menu.Joining = chosen =>
         {
-            Preferences.Save(ready);
-            ShowMenu("");
-        });
+            Preferences.Save(chosen);
+            Begin(Launcher.Join(chosen.Address, chosen, null), chosen, TitlePage.Join);
+        };
         Show(menu);
     }
 
-    // A machine that has never made a character is asked to before its first game.
-    private void Prepare(Settings chosen, Action<Settings> ready)
-    {
-        if (chosen.Look is null)
+    private void Create(Action<Newcomer> made, Action back)
+        => Show(new CharacterCreator(Screens, "Farmer", Appearances.Pleasant(Random.Shared, []))
         {
-            Create(chosen, ready);
-        }
-        else
-        {
-            ready(chosen);
-        }
-    }
+            Done = made,
+            Back = back,
+        });
 
-    private void Create(Settings chosen, Action<Settings> made)
-    {
-        // What the title screen held is kept at once, as the window may be closed from the creator.
-        Preferences.Save(chosen);
-        CharacterCreator creator = new(Screens, chosen.Name, chosen.Look ?? Appearances.Pleasant(Random.Shared, []))
-        {
-            Done = look => made(chosen with { Look = look }),
-            Back = () => ShowMenu(""),
-        };
-        Show(creator);
-    }
-
-    private void Begin((IGameSession? Session, string Problem) started, Settings settings)
+    private void Begin((IGameSession? Session, string Problem) started, Settings settings, TitlePage from)
     {
         if (started.Session is null)
         {
-            ShowMenu(started.Problem);
+            ShowMenu(started.Problem, from);
             return;
         }
 
@@ -234,8 +226,11 @@ internal sealed partial class Main : Node
         screen.Tuned = (tunes, effects) => Preferences.Save(Preferences.Load() with { Music = tunes, Sounds = effects });
         screen.Left = async reason =>
         {
+            bool hosted = screen.Session.IsHost;
             string trouble = await End();
-            ShowMenu(trouble.Length > 0 ? trouble : reason);
+            string problem = trouble.Length > 0 ? trouble : reason;
+            // A friend's game that failed is tried again from the page it was joined on.
+            ShowMenu(problem, hosted || problem.Length == 0 ? TitlePage.Home : TitlePage.Join);
         };
         Show(screen);
     }

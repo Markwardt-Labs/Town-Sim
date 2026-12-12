@@ -6,6 +6,9 @@ internal sealed class WorldFacts
     /// <summary>Gets or sets the name of the settlement.</summary>
     public string Name { get; set; } = "Fernhollow";
 
+    /// <summary>Gets or sets the identifier of the character the host last played, which continuing takes up again.</summary>
+    public string Host { get; set; } = "";
+
     /// <summary>Gets or sets the seed the world was made from.</summary>
     public int Seed { get; set; }
 

@@ -40,6 +40,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
     private float useSeconds;
     private bool swinging;
     private bool ended;
+    private CharacterCreator? creator;
 
     /// <summary>Gets or sets what returns to the main menu, with why when something went wrong.</summary>
     public Action<string>? Left { get; set; }
@@ -137,6 +138,12 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
 
         if (session.State is not { } state || Self is not { } self)
         {
+            if (session.NeedsCharacter && creator is null)
+            {
+                Create();
+            }
+
+            waiting.Visible = creator is null;
             return;
         }
 
@@ -431,6 +438,22 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         }
 
         return true;
+    }
+
+    // A game joined for the first time has no character of this player's: one is made while the connection waits.
+    private void Create()
+    {
+        creator = new CharacterCreator(services, "Farmer", Appearances.Pleasant(Random.Shared, []))
+        {
+            Done = made =>
+            {
+                session.Introduce(made);
+                creator?.QueueFree();
+                creator = null;
+            },
+            Back = () => Leave(""),
+        };
+        layer.AddChild(creator);
     }
 
     private bool Seated(GameState state, PlayerState self)

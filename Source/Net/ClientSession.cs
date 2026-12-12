@@ -1,7 +1,7 @@
 namespace Markwardt.TownSim;
 
 /// <summary>The session of a player who joined: a copy of the game kept up to date by the host.</summary>
-internal sealed class ClientSession(ITransport transport, IWire wire, IMovement movement, string name, string key, Appearance? look = null) : IGameSession
+internal sealed class ClientSession(ITransport transport, IWire wire, IMovement movement, string? name, string key, Appearance? look = null) : IGameSession
 {
     private (float X, float Y) heading;
     private float waited;
@@ -20,6 +20,9 @@ internal sealed class ClientSession(ITransport transport, IWire wire, IMovement 
 
     /// <inheritdoc />
     public string? Failure { get; private set; }
+
+    /// <inheritdoc />
+    public bool NeedsCharacter { get; private set; }
 
     /// <inheritdoc />
     public string Trouble => "";
@@ -42,6 +45,17 @@ internal sealed class ClientSession(ITransport transport, IWire wire, IMovement 
     }
 
     /// <inheritdoc />
+    public void Introduce(Newcomer character)
+    {
+        if (NeedsCharacter)
+        {
+            NeedsCharacter = false;
+            waited = 0;
+            Greet(character.Name, character.Look);
+        }
+    }
+
+    /// <inheritdoc />
     public IReadOnlyList<SimEvent> Update(float seconds)
     {
         List<SimEvent> events = [];
@@ -51,10 +65,10 @@ internal sealed class ClientSession(ITransport transport, IWire wire, IMovement 
             switch (happened.Kind)
             {
                 case TransportEventKind.Connected:
-                    transport.Send(1, wire.Pack(new NetMessage { Version = HostSession.Version, Name = name, Key = key, Look = look }));
+                    Greet(name, look);
                     break;
                 case TransportEventKind.Disconnected:
-                    Failure ??= State is null ? "Could not reach the host." : "The connection to the host was lost.";
+                    Failure ??= State is null && !NeedsCharacter ? "Could not reach the host." : "The connection to the host was lost.";
                     break;
                 case TransportEventKind.Data when wire.Unpack(happened.Data, 8_000_000) is { } message:
                     Apply(message, events);
@@ -64,7 +78,8 @@ internal sealed class ClientSession(ITransport transport, IWire wire, IMovement 
 
         if (State is null)
         {
-            waited += seconds;
+            // However long the player takes over their character, only the host's silence counts.
+            waited += NeedsCharacter ? 0 : seconds;
 
             if (waited > 15)
             {
@@ -84,6 +99,9 @@ internal sealed class ClientSession(ITransport transport, IWire wire, IMovement 
         transport.Dispose();
         return ValueTask.CompletedTask;
     }
+
+    private void Greet(string? called, Appearance? appearance)
+        => transport.Send(1, wire.Pack(new NetMessage { Version = HostSession.Version, Name = called, Key = key, Look = appearance }));
 
     private void Predict(float seconds)
     {
@@ -107,6 +125,11 @@ internal sealed class ClientSession(ITransport transport, IWire wire, IMovement 
         if (message.Rejected is not null)
         {
             Failure = message.Rejected;
+        }
+
+        if (message.Stranger is true)
+        {
+            NeedsCharacter = true;
         }
 
         if (message.State is not null)

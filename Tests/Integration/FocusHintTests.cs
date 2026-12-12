@@ -200,20 +200,27 @@ internal sealed class FocusHintTests(Node testScene) : TestClass(testScene)
         left.ShouldBe(1);
     }
 
-    /// <summary>The scenery of the title screen keeps to the edges of a screen wider than the game's own shape.</summary>
+    /// <summary>The painting behind the title screen covers a screen of any shape, in whole pixels along its bottom edge.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]
-    public async Task TheTitleSceneryKeepsToTheEdges()
+    public async Task TheTitleBackdropCoversAnyScreen()
     {
-        SubViewport wide = new() { Size = new Vector2I(640, 270) };
-        TestScene.AddChild(wide);
-        MainMenu title = new(screens, [], new Settings(), "");
-        wide.AddChild(title);
-        await TestScene.Frames(3);
-        List<float> across = [.. title.GetChildren().OfType<TextureRect>().Where(prop => prop.StretchMode != TextureRect.StretchModeEnum.Tile).Select(prop => prop.Position.X)];
-        wide.QueueFree();
+        foreach (Vector2I shape in (Vector2I[])[new(480, 270), new(640, 270), new(480, 360), new(1000, 300)])
+        {
+            SubViewport window = new() { Size = shape };
+            TestScene.AddChild(window);
+            MainMenu title = new(screens, [], new Settings(), "Fernhollow");
+            window.AddChild(title);
+            await TestScene.Frames(3);
+            TitleBackdrop backdrop = title.All<TitleBackdrop>().ShouldHaveSingleItem();
+            Rect2 area = backdrop.Area;
+            window.QueueFree();
 
-        across.Max().ShouldBe(640 - 56);
+            area.Encloses(new Rect2(Vector2.Zero, shape)).ShouldBeTrue($"{shape}: {area}");
+            area.End.Y.ShouldBe(shape.Y);
+            (area.Size.X / screens.Art.Title.GetWidth() % 1).ShouldBe(0);
+            await TestScene.Frames();
+        }
     }
 
     private async Task Show()

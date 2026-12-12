@@ -1,6 +1,6 @@
 // Generates all of the game's pixel art: Assets/Atlas.png (every sprite packed into one atlas),
-// Assets/Atlas.json (sprite name to [x, y, w, h]), Assets/Icon.png and the two pixel fonts
-// Assets/PixelFont.ttf, Assets/SmallPixelFont.ttf and Assets/BoldPixelFont.ttf. No packages, and the output is
+// Assets/Atlas.json (sprite name to [x, y, w, h]), Assets/Title.png (the title screen's backdrop), Assets/Icon.png
+// and the pixel fonts Assets/PixelFont.ttf, Assets/SmallPixelFont.ttf and Assets/BoldPixelFont.ttf. No packages, and the output is
 // deterministic (seeded randomness, same bytes every run). File-based app - run from the repo root:
 // `dotnet run --file Scripts/MakeArt.cs` (--file stops dotnet from running the game project instead).
 
@@ -494,6 +494,7 @@ static partial class Art
         Undyed("chest", "armchair", "armchair_front", "rocking_chair", "rocking_chair_front", "deck_chair", "deck_chair_front");
         Directory.CreateDirectory(folder);
         Pack(folder);
+        Png.Save(Path.Combine(folder, "Title.png"), Title());
         Png.Save(Path.Combine(folder, "Icon.png"), Icon());
         Lettering(folder);
     }
@@ -26462,6 +26463,7 @@ static class TrueType
     private static readonly Dictionary<char, string> Broad = new()
     {
         ['M'] = "##...## ###.### ####### ##.#.## ##...## ##...## ##...##",
+        ['N'] = "##...## ###..## ####.## ##.#### ##..### ##...## ##...##",
         ['W'] = "##...## ##...## ##...## ##.#.## ####### ###.### ##...##",
     };
 
@@ -27525,5 +27527,423 @@ static partial class Art
             c.Ellipse(8, 9, 4.8f, 1.8f, "c89058").Ellipse(9, 9, 1.8f, 0.9f, "fce488").Px(6, 8, "ecc08c");
             c.Rect(4, 11, 8, 1, "d8ac48");
         });
+    }
+}
+
+// The title screen's backdrop: a valley in the golden hour. It is painted larger than the game's window, so that wider and taller
+// screens see more of it; positions are those of the game's 480 by 270 window, which shows the middle of the bottom edge.
+static partial class Art
+{
+    private static readonly int TitleLeft = 80;
+    private static readonly int TitleTop = 90;
+
+    private static Canvas Title()
+    {
+        Canvas c = New(640, 360);
+        Random rng = Seeded("title");
+        Sky(c);
+        Sunburst(c, 392, 84);
+        foreach ((int x, int y, int wide) in ((int, int, int)[])[(-48, -50, 60), (70, -66, 44), (34, 40, 54), (150, -20, 70), (262, -58, 58), (300, 58, 36), (398, 24, 66), (470, -40, 50), (516, 62, 40)])
+        {
+            Cloud(c, x + TitleLeft, y + TitleTop, wide, rng);
+        }
+
+        Mountains(c, rng, 122, [(-60, 58, 90), (40, 76, 84), (128, 44, 70), (214, 64, 92), (300, 36, 60), (372, 50, 64), (452, 84, 96), (545, 56, 80)], "9396c8", "787cb4", "f2f0fa", "cfd2ee");
+        Hills(c, rng, 122, 17, 61, "6f94a4", "5e8298", "4a6e80", 7);
+        Hills(c, rng, 138, 13, 47, "6c9c6c", "5a8a62", "3c6a50", 9);
+        Meadow(c, rng, 146);
+        River(c, rng);
+        Trail(c, rng, [(72, 170), (92, 184), (128, 190), (166, 192), (214, 206), (236, 232), (232, 272)], 9, 17);
+        Trail(c, rng, [(166, 192), (228, 180), (282, 184), (338, 182)], 7, 7);
+        Trail(c, rng, [(396, 182), (428, 178), (462, 164), (500, 160)], 7, 5);
+        Bridge(c, 334, 400, 176);
+        Windmill(c, 424, 150);
+
+        List<(string Sprite, int X, int Foot, int Frame)> things =
+        [
+            ("tree_pine", -62, 160, 0), ("tree_oak", -36, 168, 0), ("tree_pine", -8, 148, 0), ("tree_pine", 14, 156, 0), ("tree_oak", 112, 152, 0), ("tree_pine", 138, 146, 0),
+            ("tree_pine", 312, 146, 0), ("tree_oak", 456, 152, 0), ("tree_pine", 486, 144, 0), ("tree_oak", 508, 166, 0), ("tree_pine", 540, 158, 0),
+            ("house_player_1", 34, 172, 0), ("mailbox", 108, 176, 0), ("bush", 6, 180, 0), ("bush_berry", 134, 166, 0), ("bush", 312, 170, 0),
+            ("well", 146, 174, 0), ("scarecrow", 138, 230, 0), ("animal_chicken", 100, 184, 16), ("animal_chicken", 120, 180, 16),
+            ("animal_cow", 436, 204, 24), ("animal_sheep", 424, 224, 24), ("animal_duck", 402, 232, 16), ("pet_cat", 178, 186, 16),
+            ("tree_oak", -44, 254, 0), ("tree_oak", -14, 282, 0), ("tree_pine", -76, 262, 0), ("tree_oak", 454, 268, 0), ("tree_pine", 492, 246, 0), ("tree_oak", 514, 280, 0),
+            ("bush", 14, 272, 0), ("bush_berry", 436, 276, 0), ("bush", 170, 286, 0), ("bush", 296, 284, 0), ("flower_bed", 70, 180, 0), ("flower_bed", 88, 179, 0),
+        ];
+        Field(c, 28, 194);
+        Fence(c, 26, 188, 7);
+        Fence(c, 424, 228, 5);
+
+        for (int tuft = 0; tuft < 90; tuft++)
+        {
+            int x = rng.Next(-70, 550);
+            things.Add(("tall_grass", x, rng.Next(268, 276) - (tuft % 3 == 0 && (x < 130 || x > 440) ? rng.Next(10, 40) : 0), 0));
+        }
+
+        foreach ((string sprite, int x, int foot, int frame) in things.OrderBy(thing => thing.Foot))
+        {
+            Place(c, sprite, x + TitleLeft, foot + TitleTop, frame);
+        }
+
+        foreach ((string sprite, int x, int y) in ((string, int, int)[])[("decor_flower0", 150, 200), ("decor_flower1", 262, 214), ("decor_flower2", 296, 236), ("decor_flower3", 186, 246), ("decor_flower0", 322, 204), ("decor_flower1", 162, 226), ("decor_flower2", 444, 244), ("decor_flower3", 12, 252), ("decor_flower0", 270, 252), ("decor_flower2", 204, 176), ("decor_flower1", 470, 188), ("decor_flower3", 330, 250)])
+        {
+            c.Blit(Sprites.Single(found => found.Name == sprite).Image, x + TitleLeft, y + TitleTop);
+        }
+
+        Smoke(c, 62 + TitleLeft, 92 + TitleTop);
+        foreach ((int x, int y) in ((int, int)[])[(250, 30), (262, 36), (240, 38), (96, 66), (108, 62)])
+        {
+            c.Stamp(x + TitleLeft, y + TitleTop, With(('1', "4a3c60")), "1...1", ".1.1.", "..1..");
+        }
+
+        return c;
+    }
+
+    // Banded from deep blue down to gold at the horizon, the bands stitched together with an ordered dither.
+    private static void Sky(Canvas c)
+    {
+        (int Y, Rgba Color)[] stops = [(0, "31528f"), (70, "4672b0"), (126, "73a2d2"), (162, "a9c6dc"), (188, "f2cdae"), (222, "ffdf9e"), (359, "ffe8b0")];
+        int[] bayer = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+
+        for (int y = 0; y < c.H; y++)
+        {
+            int next = Array.FindIndex(stops, stop => stop.Y > y);
+            (int Y, Rgba Color) above = next < 0 ? stops[^1] : stops[next - 1];
+            (int Y, Rgba Color) below = next < 0 ? stops[^1] : stops[next];
+            float along = below.Y == above.Y ? 0 : (y - above.Y) / (float)(below.Y - above.Y);
+
+            for (int x = 0; x < c.W; x++)
+            {
+                float stepped = along * 6;
+                float level = MathF.Floor(stepped) + (stepped - MathF.Floor(stepped) > (bayer[((y % 4) * 4) + (x % 4)] + 0.5f) / 16 ? 1 : 0);
+                c.Px(x, y, above.Color.Mix(below.Color, level / 6));
+            }
+        }
+    }
+
+    private static void Sunburst(Canvas c, int x, int y)
+    {
+        (x, y) = (x + TitleLeft, y + TitleTop);
+        foreach ((int radius, int alpha) in ((int, int)[])[(46, 22), (34, 30), (24, 44), (17, 70)])
+        {
+            c.Ellipse(x, y, radius, radius, Rgba.Hex("ffe9a8", alpha));
+        }
+
+        c.Ellipse(x, y, 12, 12, "ffe27a").Ellipse(x, y, 9.5f, 9.5f, "fff2b4").Ellipse(x - 2, y - 2, 4, 4, "fffbe0");
+    }
+
+    // A heap of puffs with a flat shaded belly, lit from above.
+    private static void Cloud(Canvas c, int x, int y, int wide, Random rng)
+    {
+        Canvas layer = New(wide + 40, 48);
+        List<(float X, float Y, float R)> puffs = [];
+        for (int i = 0; i < wide / 8; i++)
+        {
+            float at = (i + 0.5f) / (wide / 8);
+            puffs.Add((20 + (at * wide), 26 - (MathF.Sin(at * MathF.PI) * rng.Next(4, 11)), 5 + (MathF.Sin(at * MathF.PI) * 7) + rng.Next(3)));
+        }
+
+        foreach ((float px, float py, float r) in puffs)
+        {
+            layer.Ellipse(px, py + 2, r, r * 0.82f, "d9b6c8");
+        }
+
+        foreach ((float px, float py, float r) in puffs)
+        {
+            layer.Ellipse(px, py - 0.5f, r - 1, (r - 1) * 0.78f, "f7e2df");
+        }
+
+        foreach ((float px, float py, float r) in puffs)
+        {
+            layer.Ellipse(px - 1.5f, py - 2.5f, r * 0.55f, r * 0.42f, "fff6ea");
+        }
+
+        for (int row = 32; row < layer.H; row++)
+        {
+            for (int column = 0; column < layer.W; column++)
+            {
+                layer.Clear(column, row);
+            }
+        }
+
+        layer.Rect(24, 31, wide - 8, 1, "c9a2c0");
+        c.Blit(layer, x - 20, y - 26);
+    }
+
+    private static void Mountains(Canvas c, Random rng, int foot, (int X, int High, int Half)[] peaks, Rgba lit, Rgba shade, Rgba snow, Rgba snowShade)
+    {
+        float wander = 0;
+        for (int column = 0; column < c.W; column++)
+        {
+            int x = column - TitleLeft;
+            wander = Math.Clamp(wander + (rng.Next(3) - 1) * 0.8f, -3, 3);
+            (int X, int High, int Half) peak = peaks.MaxBy(found => found.High * (1 - (Math.Abs(x - found.X) / (float)found.Half)));
+            float high = Math.Max(10, peak.High * (1 - (Math.Abs(x - peak.X) / (float)peak.Half))) + wander;
+            int top = foot + TitleTop - (int)high;
+            bool shaded = x > peak.X + (wander * 1.5f);
+            float cap = peak.High > 40 ? high - (peak.High - 17) + ((column * 5 % 11) / 3) : 0;
+
+            for (int y = top; y < foot + TitleTop + 24; y++)
+            {
+                c.Px(column, y, y - top < cap ? (shaded ? snowShade : snow) : shaded ? shade : lit);
+            }
+        }
+    }
+
+    // A rolling crest with a fringe of far firs along it.
+    private static void Hills(Canvas c, Random rng, int crest, int roll, int length, Rgba lit, Rgba body, Rgba firs, int spacing)
+    {
+        int Top(int column) => crest + TitleTop - (int)((MathF.Sin(column / (float)length) * roll * 0.6f) + (MathF.Sin((column / (length * 0.43f)) + 2) * roll * 0.4f));
+
+        for (int column = 0; column < c.W; column++)
+        {
+            for (int y = Top(column); y < c.H; y++)
+            {
+                c.Px(column, y, y < Top(column) + 2 ? lit : body);
+            }
+        }
+
+        for (int column = 2; column < c.W; column += rng.Next(3, spacing))
+        {
+            int tall = rng.Next(5, 10);
+            int foot = Top(column) + rng.Next(2, 9);
+
+            for (int row = 0; row < tall; row++)
+            {
+                int half = (row / 3) + (row % 2);
+                c.Rect(column - half, foot - tall + row, (half * 2) + 1, 1, firs);
+            }
+        }
+    }
+
+    private static void Meadow(Canvas c, Random rng, int crest)
+    {
+        int Top(int column) => crest + TitleTop - (int)(MathF.Sin((column / 71f) + 1) * 5);
+
+        for (int column = 0; column < c.W; column++)
+        {
+            for (int y = Top(column); y < c.H; y++)
+            {
+                c.Px(column, y, y == Top(column) ? "a6d052" : "6fb031");
+            }
+        }
+
+        for (int patch = 0; patch < 240; patch++)
+        {
+            int x = rng.Next(c.W);
+            int y = rng.Next(crest + TitleTop + 8, c.H);
+            float wide = rng.Next(5, 18);
+            c.Ellipse(x, y, wide, wide * 0.28f, patch % 3 == 0 ? Rgba.Hex("8cc63c", 150) : patch % 3 == 1 ? Rgba.Hex("5c9a2c", 130) : Rgba.Hex("80bc34", 150));
+        }
+
+        for (int tuft = 0; tuft < 700; tuft++)
+        {
+            int x = rng.Next(c.W);
+            int y = rng.Next(crest + TitleTop + 6, c.H);
+            c.Stamp(x, y, With(('1', y > 300 ? "3f8a26" : "539a30"), ('2', "a8dc4c")), "2..2", ".11.");
+        }
+
+        for (int bloom = 0; bloom < 150; bloom++)
+        {
+            Rgba[] petals = ["fff4e0", "ffd84c", "f08cb0", "b48cf0"];
+            int x = rng.Next(c.W);
+            int y = rng.Next(crest + TitleTop + 14, c.H);
+            c.Px(x, y, petals[bloom % 4]).Px(x, y + 1, "4c8c2c");
+        }
+
+        // The foreground falls into a little shade, which frames what stands behind it.
+        for (int y = c.H - 34; y < c.H; y++)
+        {
+            c.Rect(0, y, c.W, 1, Rgba.Hex("123018", (y - (c.H - 34)) * 2));
+        }
+    }
+
+    // A winding band of one width to another, edged, along a smooth line through the points.
+    private static IEnumerable<(float X, float Y, float Half)> Course((int X, int Y)[] points, float from, float to)
+    {
+        for (int leg = 0; leg < points.Length - 1; leg++)
+        {
+            (int X, int Y) a = points[Math.Max(0, leg - 1)];
+            (int X, int Y) b = points[leg];
+            (int X, int Y) d = points[leg + 1];
+            (int X, int Y) e = points[Math.Min(points.Length - 1, leg + 2)];
+
+            for (int step = 0; step < 60; step++)
+            {
+                float t = step / 60f;
+                float Spline(int p0, int p1, int p2, int p3) => 0.5f * ((2 * p1) + ((p2 - p0) * t) + (((2 * p0) - (5 * p1) + (4 * p2) - p3) * t * t) + (((3 * p1) - p0 - (3 * p2) + p3) * t * t * t));
+                float along = (leg + t) / (points.Length - 1);
+                yield return (Spline(a.X, b.X, d.X, e.X) + TitleLeft, Spline(a.Y, b.Y, d.Y, e.Y) + TitleTop, float.Lerp(from, to, along) / 2);
+            }
+        }
+    }
+
+    private static void River(Canvas c, Random rng)
+    {
+        List<(float X, float Y, float Half)> course = [.. Course([(330, 148), (352, 154), (380, 164), (366, 180), (356, 200), (378, 222), (388, 246), (366, 278)], 7, 66)];
+
+        foreach ((float x, float y, float half) in course)
+        {
+            c.Ellipse(x, y, half + 3, (half * 0.4f) + 3, "d8bc7c");
+        }
+
+        foreach ((float x, float y, float half) in course)
+        {
+            c.Ellipse(x, y, half + 1, (half * 0.4f) + 1, "3a70b0");
+        }
+
+        foreach ((float x, float y, float half) in course)
+        {
+            c.Ellipse(x, y + 1, half - 1, Math.Max(1, (half * 0.4f) - 1), "4c94d4");
+        }
+
+        foreach ((float x, float y, float half) in course)
+        {
+            c.Ellipse(x + (half * 0.15f), y + 1, half * 0.45f, Math.Max(1, half * 0.14f), "62aee0");
+        }
+
+        for (int glint = 0; glint < 110; glint++)
+        {
+            (float x, float y, float half) = course[rng.Next(course.Count)];
+            int at = (int)(x + ((rng.NextSingle() - 0.5f) * half * 1.4f));
+            c.Rect(at, (int)y, rng.Next(2, 6), 1, glint % 3 == 0 ? "e8fbff" : "9cd4f4");
+        }
+    }
+
+    private static void Trail(Canvas c, Random rng, (int X, int Y)[] points, float from, float to)
+    {
+        List<(float X, float Y, float Half)> course = [.. Course(points, from, to)];
+
+        foreach ((float x, float y, float half) in course)
+        {
+            c.Ellipse(x, y, half + 1, (half * 0.55f) + 1, "a87c3c");
+        }
+
+        foreach ((float x, float y, float half) in course)
+        {
+            c.Ellipse(x, y, half, half * 0.55f, "dcb06c");
+        }
+
+        for (int grain = 0; grain < course.Count / 4; grain++)
+        {
+            (float x, float y, float half) = course[rng.Next(course.Count)];
+            c.Rect((int)(x + ((rng.NextSingle() - 0.5f) * half * 1.5f)), (int)y, rng.Next(1, 3), 1, grain % 2 == 0 ? "ecc884" : "c09050");
+        }
+    }
+
+    private static void Bridge(Canvas c, int from, int to, int deck)
+    {
+        (from, to, deck) = (from + TitleLeft, to + TitleLeft, deck + TitleTop);
+        Canvas layer = New(c.W, c.H);
+        layer.Rect(from, deck, to - from, 11, "b4763c").Rect(from, deck, to - from, 2, "d89c58").Rect(from, deck + 11, to - from, 3, "70442c");
+
+        for (int x = from + 4; x < to; x += 6)
+        {
+            layer.Rect(x, deck + 2, 1, 9, "8c5830");
+        }
+
+        foreach (int x in (int[])[from, from + 20, from + 42, to - 3])
+        {
+            layer.Rect(x, deck - 8, 3, 10, "9c6434").Rect(x, deck - 8, 3, 1, "e8b470");
+            layer.Rect(x, deck + 14, 3, 5, "5c3828");
+        }
+
+        layer.Rect(from, deck - 6, to - from, 2, "c48a48");
+        c.Blit(layer.Outline(0.75f), 0, 0);
+    }
+
+    private static void Windmill(Canvas c, int x, int foot)
+    {
+        (x, foot) = (x + TitleLeft, foot + TitleTop);
+        c.Ellipse(x, foot + 1, 26, 5, Rgba.Hex("123018", 90));
+        Canvas layer = New(c.W, c.H);
+        layer.Poly("ead4ac", (x - 15, foot), (x - 9, foot - 48), (x + 9, foot - 48), (x + 15, foot));
+        layer.Poly("c4a480", (x + 3, foot - 48), (x + 9, foot - 48), (x + 15, foot), (x + 7, foot));
+        layer.Poly("b8483c", (x - 13, foot - 47), (x, foot - 64), (x + 13, foot - 47));
+        layer.Poly("8c3038", (x + 1, foot - 62), (x + 13, foot - 47), (x + 5, foot - 47));
+        layer.Rect(x - 4, foot - 13, 8, 13, "7c4c34").Rect(x - 4, foot - 13, 8, 2, "a46c44").Px(x + 1, foot - 6, "f4d060");
+        layer.Rect(x - 3, foot - 29, 6, 6, "ffd878").Rect(x, foot - 29, 1, 6, "7c4c34").Rect(x - 3, foot - 26, 6, 1, "7c4c34");
+        c.Blit(layer.Outline(0.75f), 0, 0);
+
+        Canvas sails = New(c.W, c.H);
+        (int X, int Y) hub = (x, foot - 45);
+
+        foreach ((int dx, int dy) in ((int, int)[])[(1, -1), (1, 1), (-1, 1), (-1, -1)])
+        {
+            sails.Poly("f6ecd4", (hub.X + (dx * 7), hub.Y + (dy * 7)), (hub.X + (dx * 24), hub.Y + (dy * 24)), (hub.X + (dx * 29), hub.Y + (dy * 19)), (hub.X + (dx * 12), hub.Y + (dy * 2)));
+
+            for (int rung = 9; rung < 25; rung += 5)
+            {
+                sails.Line(hub.X + (dx * rung), hub.Y + (dy * rung), hub.X + (dx * (rung + 5)), hub.Y + (dy * (rung - 5)), "a88864");
+            }
+
+            sails.Line(hub.X, hub.Y, hub.X + (dx * 26), hub.Y + (dy * 26), "6c4430");
+        }
+
+        sails.Ellipse(hub.X + 0.5f, hub.Y + 0.5f, 3, 3, "6c4430").Px(hub.X, hub.Y, "e8b470");
+        c.Blit(sails.Outline(0.7f), 0, 0);
+    }
+
+    // Tilled rows of ripe crops.
+    private static void Field(Canvas c, int x, int y)
+    {
+        (x, y) = (x + TitleLeft, y + TitleTop);
+        c.Rect(x - 2, y - 1, 100, 52, "7c4c2c").Rect(x - 1, y, 98, 50, "9c6438");
+
+        for (int furrow = y + 6; furrow < y + 50; furrow += 8)
+        {
+            c.Rect(x - 1, furrow, 98, 2, "845030").Rect(x - 1, furrow + 2, 98, 1, "b47844");
+        }
+
+        string[] rows = ["crop_sunflower_3", "crop_tomato_3", "crop_pumpkin_3"];
+
+        for (int row = 0; row < rows.Length; row++)
+        {
+            Canvas crop = Sprites.Single(sprite => sprite.Name == rows[row]).Image;
+
+            for (int column = 0; column < 6; column++)
+            {
+                c.Blit(crop, x + (column * 16), y + ((row + 1) * 16) - crop.H);
+            }
+        }
+    }
+
+    private static void Fence(Canvas c, int x, int y, int lengths)
+    {
+        for (int i = 0; i < lengths; i++)
+        {
+            Place(c, "fence", x + TitleLeft + (i * 15), y + TitleTop, 0);
+        }
+    }
+
+    // A game sprite stood with its foot at a point, over its own soft shadow; one with frames side by side shows the first.
+    private static void Place(Canvas c, string name, int x, int foot, int frame)
+    {
+        Canvas sprite = Sprites.Single(found => found.Name == name).Image;
+        int wide = frame > 0 ? frame : sprite.W;
+
+        if (name.StartsWith("tree", StringComparison.Ordinal) || name.StartsWith("house", StringComparison.Ordinal))
+        {
+            c.Ellipse(x + (wide / 2f), foot - 3, wide * 0.42f, name.StartsWith("house", StringComparison.Ordinal) ? 7 : 5, Rgba.Hex("123018", 90));
+        }
+        else if (frame > 0)
+        {
+            c.Ellipse(x + (wide / 2f), foot - 1, wide * 0.32f, 2.5f, Rgba.Hex("123018", 80));
+        }
+
+        for (int row = 0; row < sprite.H; row++)
+        {
+            for (int column = 0; column < wide; column++)
+            {
+                c.Px(x + column, foot - sprite.H + row, sprite.Get(column, row));
+            }
+        }
+    }
+
+    private static void Smoke(Canvas c, int x, int y)
+    {
+        foreach ((int dx, int dy, float r, int alpha) in ((int, int, float, int)[])[(0, 0, 2.5f, 210), (3, -6, 3.5f, 180), (8, -12, 4.5f, 140), (15, -17, 5.5f, 100), (24, -20, 6, 60)])
+        {
+            c.Ellipse(x + dx, y + dy, r, r * 0.8f, Rgba.Hex("f4ecf0", alpha));
+        }
     }
 }

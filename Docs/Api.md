@@ -6,7 +6,7 @@ The game publishes no library. This document covers the surfaces its parts and i
 
 `Main` is the main scene. It shows the title screen, or starts a game straight from the command line, and runs one `GameScreen` over one `IGameSession`.
 
-`IGameLauncher` makes the session: `Host` for a new or saved settlement, `Join` for a friend's. Both return either a session or a message fit to show the player. The two kinds of session look the same to the screen, which is the central asymmetry of the design: the host's session runs an `ISimulation` and an `IStoryDirector`, and a joined player's session only holds a mirror of the `GameState` that the host keeps current.
+`IGameLauncher` makes the session: `Host` for a new or saved campaign, `Join` for a friend's. Both return either a session or a message fit to show the player. The two kinds of session look the same to the screen, which is the central asymmetry of the design: the host's session runs an `ISimulation` and an `IStoryDirector`, and a joined player's session only holds a mirror of the `GameState` that the host keeps current.
 
 `GameServices`, an autoload, is the composition root. Services follow the `IThing`/`Thing` convention and are registered by `Markwardt.GodotServices`; the data folder, the AI prompter and the art assets are registered by hand. In a Debug build, `--run-tests` runs the test suite in place of the game.
 
@@ -15,11 +15,11 @@ The game publishes no library. This document covers the surfaces its parts and i
 Read from the user arguments, those after `--`:
 
 - `--new`, `--continue=SAVE`, `--join=ADDRESS` start a game without the title screen.
-- `--name=NAME`, `--ai=off|claude|codex|local`, `--closed` override the saved settings for that run.
+- `--name=NAME` picks the character to play; `--ai=off|claude|codex|local` and `--closed` override the saved settings for that run.
 
 ## Flow
 
-Each frame, the screen drives its session:
+Until a joined game has arrived, a session whose `NeedsCharacter` is set has the screen show the creator, which answers with `IGameSession.Introduce`. Each frame after that, the screen drives its session:
 
 1. Input becomes a `PlayerCommand` given to `IGameSession.Send`. The host applies it at once; a joined player's session sends it to the host.
 2. `IGameSession.Update` advances the session and returns the `SimEvent`s meant for this player: sounds, effects, messages, which menu to open, a fish biting, a new day.
@@ -34,7 +34,7 @@ Commands are requests, not changes. The simulation ignores one that its rules do
 
 ## Simulation
 
-`ISimulation.IFactory` makes a new world from a seed and runs a world from its state, first adding whatever an older save lacks. The host calls `Join` (with the player's name and their machine's secret) and `Leave` for characters, `Apply` for commands and `Step` for time. Afterwards, `Context` holds what happened since last asked (events, talks awaiting an answer, changed tiles and maps), and `DayEnded` says that the day turned over.
+`ISimulation.IFactory` makes a new world from a seed and runs a world from its state, first adding whatever an older save lacks. The host calls `Join` (with a name and a machine's secret) or `Own` and `Resume` (to take up the character a machine already has) and `Leave` for characters, `Apply` for commands and `Step` for time. Afterwards, `Context` holds what happened since last asked (events, talks awaiting an answer, changed tiles and maps), and `DayEnded` says that the day turned over.
 
 ## Director tools
 

@@ -38,6 +38,25 @@ internal sealed class ReviewFixTests(Node testScene) : TestClass(testScene)
         game.Simulation.Playing("Pat", "same", id => id == "pat 2").ShouldBe("pat 2");
     }
 
+    /// <summary>A machine's character is found without its name: the one with a connection behind it, then the one the host played.</summary>
+    [Test]
+    public void AMachinesCharacterIsFoundWithoutItsName()
+    {
+        game.Simulation.Join("Pat", "same");
+        game.Simulation.Join("Sam", "same");
+
+        game.Simulation.Own("same").ShouldBeNull("both are being played");
+        game.Simulation.Own("same", id => id == "sam").ShouldBe("sam");
+        game.Simulation.Leave("sam");
+        game.Simulation.Leave("pat");
+        game.Simulation.Own("same").ShouldBe("pat");
+        game.World.Host = "sam";
+        game.Simulation.Own("same").ShouldBe("sam");
+        game.Simulation.Own("stranger").ShouldBeNull();
+        game.Simulation.Own(null).ShouldBeNull();
+        game.Simulation.Resume("sam", "same").Connected.ShouldBeTrue();
+    }
+
     /// <summary>Old mail is thrown out, but not while a present is unclaimed in it.</summary>
     [Test]
     public void UnreadPresentsAreNotThrownOut()

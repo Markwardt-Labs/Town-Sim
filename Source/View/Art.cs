@@ -9,6 +9,9 @@ internal interface IArt
     /// <summary>Gets the font size at which a pixel of a pixel font is one unit of the screen; text is drawn at no other.</summary>
     int LetteringSize { get; }
 
+    /// <summary>Gets the painting behind the title screen, once loaded.</summary>
+    Texture2D Title { get; }
+
     /// <summary>Loads the sheet; calling again does nothing.</summary>
     /// <returns>A task for the end of loading.</returns>
     Task Load();
@@ -38,11 +41,12 @@ internal interface IArt
 }
 
 /// <inheritdoc />
-internal sealed class Art([FromKeyedServices(TextureKeys.Atlas)] IAsset<Texture2D> sheet, [FromKeyedServices(DataKeys.AtlasMap)] IAsset<Json> map, [FromKeyedServices(FontKeys.PixelFont)] IAsset<FontFile> pixelFont, [FromKeyedServices(FontKeys.SmallPixelFont)] IAsset<FontFile> smallPixelFont, [FromKeyedServices(FontKeys.BoldPixelFont)] IAsset<FontFile> boldPixelFont) : IArt
+internal sealed class Art([FromKeyedServices(TextureKeys.Atlas)] IAsset<Texture2D> sheet, [FromKeyedServices(DataKeys.AtlasMap)] IAsset<Json> map, [FromKeyedServices(FontKeys.PixelFont)] IAsset<FontFile> pixelFont, [FromKeyedServices(FontKeys.SmallPixelFont)] IAsset<FontFile> smallPixelFont, [FromKeyedServices(FontKeys.BoldPixelFont)] IAsset<FontFile> boldPixelFont, [FromKeyedServices(TextureKeys.Title)] IAsset<Texture2D> title) : IArt
 {
     private readonly Dictionary<string, Rect2> regions = [];
     private readonly Dictionary<string, Texture2D> textures = [];
     private Texture2D? loaded;
+    private Texture2D? painting;
     private Font? regular;
     private Font? small;
     private Font? bold;
@@ -52,6 +56,9 @@ internal sealed class Art([FromKeyedServices(TextureKeys.Atlas)] IAsset<Texture2
 
     /// <inheritdoc />
     public int LetteringSize { get; } = 8;
+
+    /// <inheritdoc />
+    public Texture2D Title => painting ?? throw new InvalidOperationException("The art has not been loaded.");
 
     /// <inheritdoc />
     public async Task Load()
@@ -71,6 +78,7 @@ internal sealed class Art([FromKeyedServices(TextureKeys.Atlas)] IAsset<Texture2
         regular = Backed(await pixelFont.Load());
         small = Backed(await smallPixelFont.Load());
         bold = Backed(await boldPixelFont.Load());
+        painting = await title.Load();
         loaded = await sheet.Load();
     }
 

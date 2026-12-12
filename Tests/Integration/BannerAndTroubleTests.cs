@@ -172,8 +172,9 @@ internal sealed class BannerAndTroubleTests(Node testScene) : TestClass(testScen
         Mock<ISettingsStore> preferences = new Mock<ISettingsStore>();
         preferences.Setup(store => store.Load()).Returns(new Settings());
         saves.Setup(store => store.List()).Returns([]);
+        launcher.Setup(starter => starter.FreshName()).Returns("fresh");
         FakeSession joined = new() { Trouble = "The game could not be saved." };
-        launcher.Setup(starter => starter.Join("host", The<Settings>.IsAnyValue)).Returns((joined, ""));
+        launcher.Setup(starter => starter.Join("host", The<Settings>.IsAnyValue, The<Newcomer?>.IsAnyValue)).Returns((joined, ""));
         Main main = new()
         {
             Art = screens.Art,

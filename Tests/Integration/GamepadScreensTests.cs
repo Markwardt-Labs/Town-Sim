@@ -27,33 +27,39 @@ internal sealed class GamepadScreensTests(Node testScene) : TestClass(testScene)
         await TestScene.Frames();
     }
 
-    /// <summary>The focus walks past the title screen's text boxes, and every control there can be reached.</summary>
+    /// <summary>The focus walks past the title screen's text boxes, and every control of every page can be reached.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]
     public async Task TheTitleScreenIsNotStuckAtATextBox()
     {
-        title = new MainMenu(screens, ["old"], new Settings(), "");
-        TestScene.AddChild(title);
-        await TestScene.Frames();
-
-        await Pad(JoyButton.DpadDown);
-        await Pad(JoyButton.DpadDown);
-
-        Focused().ShouldBeOfType<Button>().Text.ShouldBe("Join");
-        List<Control> reached = [Focused()!];
-
-        for (int at = 0; at < reached.Count; at++)
+        foreach (TitlePage page in Enum.GetValues<TitlePage>())
         {
-            foreach (Side side in Enum.GetValues<Side>())
+            title = new MainMenu(screens, ["old"], new Settings { Ai = new AiSettings { Provider = AiProvider.Local } }, "Fernhollow", "", page);
+            TestScene.AddChild(title);
+            await TestScene.Frames();
+
+            await Pad(JoyButton.DpadDown);
+            await Pad(JoyButton.DpadDown);
+
+            List<Control> reached = [Focused().ShouldNotBeNull()];
+
+            for (int at = 0; at < reached.Count; at++)
             {
-                if (reached[at].FindValidFocusNeighbor(side) is { } next && !reached.Contains(next))
+                foreach (Side side in Enum.GetValues<Side>())
                 {
-                    reached.Add(next);
+                    if (reached[at].FindValidFocusNeighbor(side) is { } next && !reached.Contains(next))
+                    {
+                        reached.Add(next);
+                    }
                 }
             }
+
+            title.All<BaseButton>().ShouldAllBe(button => reached.Contains(button), page.ToString());
+            title.QueueFree();
+            await TestScene.Frames();
         }
 
-        title.All<BaseButton>().ShouldAllBe(button => reached.Contains(button));
+        title = null;
     }
 
     /// <summary>A step down from the tabs goes into a page whose first button is out of sight.</summary>

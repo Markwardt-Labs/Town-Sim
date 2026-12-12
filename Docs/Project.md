@@ -16,7 +16,7 @@ The game is a single project, `TownSim.csproj`, at the root beside its solution 
 
 - `Scripts/Run.cs` - builds, imports the assets and starts the game.
 - `Scripts/Reimport.cs` - clears Godot's imported assets and shader caches and imports again.
-- `Scripts/MakeArt.cs` - regenerates `Assets/Atlas.png`, `Assets/Atlas.json` and `Assets/Icon.png`; the same code always gives the same bytes. Import the assets again afterwards.
+- `Scripts/MakeArt.cs` - regenerates the art in `Assets/` (atlas, title backdrop, icon and pixel fonts); the same code always gives the same bytes. Import the assets again afterwards.
 - `Scripts/Publish.cs` - cuts a release (see Publishing below). A manual, human-only action; needs the `gh` command line tool.
 
 ## Publishing

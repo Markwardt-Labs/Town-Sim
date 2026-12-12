@@ -137,6 +137,78 @@ internal sealed class CharacterSessionTests(Node testScene) : TestClass(testScen
         new ActorStatus { Activity = seen.Activity, Held = seen.Held, Swings = seen.Swings, Act = seen.Act }.Animation.ShouldBe("axe");
     }
 
+    /// <summary>A greeting without a name has a stranger asked to make a character, however long that takes, and finds it again after.</summary>
+    /// <returns>A task for the end of the sessions.</returns>
+    [Test]
+    public async Task AStrangerIsAskedForACharacter()
+    {
+        client = new ClientSession(network.Connect(), game.Services.Wire, game.Services.Movement, null, "bo-key");
+        Pump(8);
+
+        client.NeedsCharacter.ShouldBeTrue();
+        client.State.ShouldBeNull();
+        host.State.Players.Keys.ShouldBe(["zed", "ada"], true);
+        client.Update(60);
+        client.Failure.ShouldBeNull();
+
+        client.Introduce(new Newcomer { Name = "Bo", Look = wanted });
+        Pump(8);
+
+        client.NeedsCharacter.ShouldBeFalse();
+        client.PlayerId.ShouldBe("bo");
+        host.State.Players["bo"].Appearance.ShouldBe(wanted);
+
+        await client.DisposeAsync();
+        Pump(3);
+        client = new ClientSession(network.Connect(), game.Services.Wire, game.Services.Movement, null, "bo-key");
+        Pump(8);
+
+        client.NeedsCharacter.ShouldBeFalse();
+        client.PlayerId.ShouldBe("bo");
+        host.State.Players.Count.ShouldBe(3);
+    }
+
+    /// <summary>A machine that comes back without a name before it was missed takes its character up again, and never the host's.</summary>
+    /// <returns>A task for the end of the sessions.</returns>
+    [Test]
+    public async Task ComingBackUnnamedTakesUpTheSameCharacter()
+    {
+        Join(wanted);
+        ClientSession again = new(network.Connect(), game.Services.Wire, game.Services.Movement, null, "bo-key");
+        ClientSession copy = new(network.Connect(), game.Services.Wire, game.Services.Movement, null, "ada-key");
+
+        for (int step = 0; step < 8; step++)
+        {
+            Pump(1);
+            again.Update(0.1f);
+            copy.Update(0.1f);
+        }
+
+        again.PlayerId.ShouldBe("bo");
+        client.Failure.ShouldBe("You joined again from this computer.");
+        copy.NeedsCharacter.ShouldBeTrue();
+        await again.DisposeAsync();
+        await copy.DisposeAsync();
+    }
+
+    /// <summary>Hosting a saved game again takes up the character the host last played.</summary>
+    /// <returns>A task for the end of the session.</returns>
+    [Test]
+    public async Task HostingAgainTakesUpTheSameCharacter()
+    {
+        GameState saved = game.Services.Json.Read<GameState>(game.Services.Json.Write(host.State));
+        saved.World.Host.ShouldBe("ada");
+        ISimulation resumed = game.Services.Simulations.Create(saved);
+        resumed.Join("Second", "ada-key");
+        resumed.Leave("second");
+        saved.World.Host = "second";
+
+        await using HostSession again = new(resumed, new FakeDirector(), null, game.Services.Wire, game.Services.Json, new SaveStore(game.Services.Json, folder.Data), "again", null, "ada-key");
+
+        again.PlayerId.ShouldBe("second");
+        saved.Players.Count.ShouldBe(3);
+    }
+
     private void Join(Appearance? look)
     {
         client = new ClientSession(network.Connect(), game.Services.Wire, game.Services.Movement, "Bo", "bo-key", look);

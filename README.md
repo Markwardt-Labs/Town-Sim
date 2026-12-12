@@ -20,7 +20,7 @@ Download the `.zip` for your platform from the latest [Release](https://github.c
 - **Windows** - extract `Markwardt.TownSim-windows.zip` and run `Markwardt.TownSim.exe`.
 - **Linux** - extract `Markwardt.TownSim-linux.zip`, mark the program executable if needed (`chmod +x Markwardt.TownSim.x86_64`), and run it.
 
-The AI storyteller is set to Claude until you change it on the title screen. Choose `Off` if you do not want the game to use an AI tool.
+The AI storyteller is set to Claude until you change it under **Settings** on the title screen. Choose `Off` if you do not want the game to use an AI tool.
 
 ## Documentation
 

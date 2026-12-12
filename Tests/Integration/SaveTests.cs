@@ -158,13 +158,22 @@ internal sealed class SaveTests(Node testScene) : TestClass(testScene)
         first.Key.ShouldNotBeEmpty();
         (first with { Key = "" }).ShouldBe(new Settings());
         settings.Load().Key.ShouldBe(first.Key);
-        Settings chosen = new() { Key = "mine", Name = "Bo", Open = false, Music = false, Address = "10.0.0.2", Ai = new AiSettings { Provider = AiProvider.Local } };
+        Settings chosen = new() { Key = "mine", Open = false, Music = false, Address = "10.0.0.2", Ai = new AiSettings { Provider = AiProvider.Local } };
 
         settings.Save(chosen);
         settings.Load().ShouldBe(chosen);
 
         File.WriteAllText(Path.Combine(folder.Root, "settings.json"), "nonsense");
         (settings.Load() with { Key = "" }).ShouldBe(new Settings());
+    }
+
+    /// <summary>Settings written when the name and look were kept with the machine still give up their secret, which holds its characters.</summary>
+    [Test]
+    public void EarlierSettingsKeepTheSecret()
+    {
+        File.WriteAllText(Path.Combine(folder.Root, "settings.json"), "{ \"Name\": \"Bo\", \"Look\": null, \"Key\": \"mine\" }");
+
+        new SettingsStore(json, folder.Data).Load().ShouldBe(new Settings { Key = "mine" });
     }
 
     /// <summary>A damaged settings file is set aside rather than written over, and none is left half written.</summary>

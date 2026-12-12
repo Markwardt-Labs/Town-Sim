@@ -19,7 +19,7 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
     {
         CharacterCreator creator = await Open();
 
-        foreach (string word in (string[])["Make your character", "Gender", "Build", "Skin", "Hairstyle", "Hair color", "Eyes", "Facial hair", "Top", "Top color", "Bottom", "Bottom color", "Shoes", "Shoe color", "Accessory"])
+        foreach (string word in (string[])["Make your character", "Name", "Gender", "Build", "Skin", "Hairstyle", "Hair color", "Eyes", "Facial hair", "Top", "Top color", "Bottom", "Bottom color", "Shoes", "Shoe color", "Accessory"])
         {
             creator.Words().ShouldContain(word);
         }
@@ -37,6 +37,34 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
         creator.Editor.Look.ShouldBe(start);
         creator.Editor.Preview.Look.ShouldBe(start);
         creator.Words().ShouldContain(Wardrobe.HairStyles[3]);
+        await Close(creator);
+    }
+
+    /// <summary>The character is named where they are made, and the arrows walk out of the name's box.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task TheCreatorAsksForAName()
+    {
+        List<Newcomer> made = [];
+        CharacterCreator creator = new(screens, "Bo", start) { Done = made.Add };
+        TestScene.AddChild(creator);
+        await TestScene.Frames(2);
+        LineEdit name = creator.All<LineEdit>().ShouldHaveSingleItem();
+        name.Text.ShouldBe("Bo");
+        name.MaxLength.ShouldBe(16);
+
+        name.GrabFocus();
+        name.Edit();
+        creator.Editor._Input(new InputEventKey { Keycode = Key.Down, Pressed = true });
+        creator.GetViewport().GuiGetFocusOwner().ShouldBeAssignableTo<BaseButton>();
+
+        name.Text = "  Wren ";
+        creator.Press("Done");
+        name.Text = "   ";
+        creator.Press("Done");
+
+        made.Select(one => one.Name).ShouldBe(["Wren", "Bo"], "a name left empty keeps the one offered");
+        made[0].Look.ShouldBe(start);
         await Close(creator);
     }
 
@@ -345,7 +373,7 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
 
     private async Task<CharacterCreator> Open(Action<Appearance>? done = null)
     {
-        CharacterCreator creator = new(screens, "Bo", start) { Done = done };
+        CharacterCreator creator = new(screens, "Bo", start) { Done = made => done?.Invoke(made.Look!) };
         TestScene.AddChild(creator);
         await TestScene.Frames(2);
         return creator;

@@ -10,18 +10,26 @@ internal interface IGameLauncher
     /// <returns>The name.</returns>
     string FreshName();
 
+    /// <summary>Gets whether a saved campaign has a character for this machine to take up.</summary>
+    /// <param name="save">The save's name.</param>
+    /// <param name="settings">The host's settings.</param>
+    /// <returns>False when one has to be made first; true also for a save that cannot be read, which hosting reports.</returns>
+    bool Knows(string save, Settings settings);
+
     /// <summary>Hosts a game, new or saved.</summary>
     /// <param name="save">The save's name.</param>
     /// <param name="fresh">Whether to start a new world.</param>
     /// <param name="settings">The host's settings.</param>
+    /// <param name="character">The character to play, or null to take up the host's own.</param>
     /// <returns>The session, or why there is none.</returns>
-    (IGameSession? Session, string Problem) Host(string save, bool fresh, Settings settings);
+    (IGameSession? Session, string Problem) Host(string save, bool fresh, Settings settings, Newcomer? character);
 
     /// <summary>Joins a friend's game.</summary>
     /// <param name="address">The host's address, optionally with ":port".</param>
-    /// <param name="settings">The joiner's settings: their name, how they look and the secret that keeps their character theirs.</param>
+    /// <param name="settings">The joiner's settings, with the secret that keeps their character theirs.</param>
+    /// <param name="character">The character to ask for, or null for the one the campaign has, which the host asks to be made when there is none.</param>
     /// <returns>The session, or why there is none.</returns>
-    (IGameSession? Session, string Problem) Join(string address, Settings settings);
+    (IGameSession? Session, string Problem) Join(string address, Settings settings, Newcomer? character);
 }
 
 /// <inheritdoc />
@@ -35,11 +43,22 @@ internal sealed class GameLauncher(ISimulation.IFactory simulations, IStoryDirec
     public string FreshName()
     {
         IReadOnlyList<string> used = saves.List();
-        return Enumerable.Range(1, 1000).Select(number => number == 1 ? "fernhollow" : $"fernhollow {number}").First(name => !used.Contains(name));
+        return Enumerable.Range(1, 1000).Select(number => number == 1 ? "Fernhollow" : $"Fernhollow {number}").First(name => !used.Contains(name, StringComparer.OrdinalIgnoreCase));
     }
 
     /// <inheritdoc />
-    public (IGameSession? Session, string Problem) Host(string save, bool fresh, Settings settings)
+    public bool Knows(string save, Settings settings)
+    {
+        if (saves.Load(save) is not { } state)
+        {
+            return true;
+        }
+
+        return simulations.Create(state).Own(settings.Key) is not null || state.Players.Values.Any(player => player.Key is null);
+    }
+
+    /// <inheritdoc />
+    public (IGameSession? Session, string Problem) Host(string save, bool fresh, Settings settings, Newcomer? character)
     {
         GameState? state = fresh ? simulations.NewWorld(Random.Shared.Next()) : saves.Load(save);
 
@@ -56,11 +75,11 @@ internal sealed class GameLauncher(ISimulation.IFactory simulations, IStoryDirec
         }
 
         IStoryDirector director = directors.Create(settings.Ai, Path.Combine(folder.Root, "ai", save));
-        return (new HostSession(simulations.Create(state), director, transport, wire, json, saves, save, settings.Name, settings.Key, settings.Look), "");
+        return (new HostSession(simulations.Create(state), director, transport, wire, json, saves, save, character?.Name, settings.Key, character?.Look), "");
     }
 
     /// <inheritdoc />
-    public (IGameSession? Session, string Problem) Join(string address, Settings settings)
+    public (IGameSession? Session, string Problem) Join(string address, Settings settings, Newcomer? character)
     {
         string[] parts = address.Trim().Split(':');
 
@@ -70,6 +89,6 @@ internal sealed class GameLauncher(ISimulation.IFactory simulations, IStoryDirec
         }
 
         ITransport? transport = transports.Join(parts[0], parts.Length == 2 ? int.Parse(parts[1]) : Port);
-        return transport is null ? (null, "That address cannot be reached.") : (new ClientSession(transport, wire, movement, settings.Name, settings.Key, settings.Look), "");
+        return transport is null ? (null, "That address cannot be reached.") : (new ClientSession(transport, wire, movement, character?.Name, settings.Key, character?.Look), "");
     }
 }

@@ -260,7 +260,7 @@ internal sealed class ArtTests(Node testScene) : TestClass(testScene)
     [Test]
     public async Task TheSheetIsLoadedOnce()
     {
-        Art fresh = new(new FileAsset<Texture2D>("res://Assets/Atlas.png"), new FileAsset<Json>("res://Assets/Atlas.json"), new FileAsset<FontFile>("res://Assets/PixelFont.ttf"), new FileAsset<FontFile>("res://Assets/SmallPixelFont.ttf"), new FileAsset<FontFile>("res://Assets/BoldPixelFont.ttf"));
+        Art fresh = new(new FileAsset<Texture2D>("res://Assets/Atlas.png"), new FileAsset<Json>("res://Assets/Atlas.json"), new FileAsset<FontFile>("res://Assets/PixelFont.ttf"), new FileAsset<FontFile>("res://Assets/SmallPixelFont.ttf"), new FileAsset<FontFile>("res://Assets/BoldPixelFont.ttf"), new FileAsset<Texture2D>("res://Assets/Title.png"));
         Should.Throw<InvalidOperationException>(() => fresh.Sheet);
         Should.Throw<InvalidOperationException>(() => fresh.Lettering(8));
         Should.Throw<InvalidOperationException>(() => fresh.Lettering(6));

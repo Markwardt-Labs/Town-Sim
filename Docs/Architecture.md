@@ -16,7 +16,7 @@ The transport is Godot's `ENetMultiplayerPeer` used as a packet pipe, not Godot'
 
 ## Characters belong to a machine
 
-There are no accounts, and a name alone would let anyone who types it take another's character, pack and friendships. Each installation therefore makes a secret on first run, and a character answers only to the name and secret it was made with. It is not authentication: the connection is unencrypted, so it guards against mistakes and casual impersonation among friends.
+There are no accounts, and a name alone would let anyone who types it take another's character, pack and friendships. Each installation therefore makes a secret on first run, and a character answers only to the secret it was made with, which finds it in each campaign without a name being typed. It is not authentication: the connection is unencrypted, so it guards against mistakes and casual impersonation among friends.
 
 ## Rules apart from nodes
 

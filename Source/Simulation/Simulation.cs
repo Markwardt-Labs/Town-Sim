@@ -23,6 +23,18 @@ internal interface ISimulation
     /// <returns>The character's identifier, or null when there is none.</returns>
     string? Playing(string name, string? key, Func<string, bool>? held = null);
 
+    /// <summary>Finds the character a machine has in this game, whatever its name: one with a connection behind it first, as when it comes back before it was missed, then the one the host last played.</summary>
+    /// <param name="key">The machine's secret.</param>
+    /// <param name="held">Which of those being played may be handed back.</param>
+    /// <returns>The character's identifier, or null when it has none to be had.</returns>
+    string? Own(string? key, Func<string, bool>? held = null);
+
+    /// <summary>Brings a character that is in the game back into play.</summary>
+    /// <param name="player">The identifier.</param>
+    /// <param name="key">The secret of the machine playing it, which claims it if no other has.</param>
+    /// <returns>The character.</returns>
+    PlayerState Resume(string player, string? key = null);
+
     /// <summary>Takes a player's character out of the world, keeping it for next time.</summary>
     /// <param name="player">The identifier.</param>
     void Leave(string player);
@@ -208,20 +220,39 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             player.Y = farm.Places["home"].Y + 1.5f;
         }
 
+        return Resume(id, key);
+    }
+
+    /// <inheritdoc />
+    public string? Own(string? key, Func<string, bool>? held = null)
+        => Claim(key) is { } claim
+            ? context.State.Players.Values
+                .Where(player => player.Key == claim && (!player.Connected || (held?.Invoke(player.Id) ?? false)))
+                .OrderByDescending(player => player.Connected)
+                .ThenByDescending(player => player.Id == context.State.World.Host)
+                .Select(player => player.Id)
+                .FirstOrDefault()
+            : null;
+
+    /// <inheritdoc />
+    public PlayerState Resume(string player, string? key = null)
+    {
+        PlayerState back = context.State.Players[player];
+
         // A dungeon floor of an earlier day no longer exists.
-        if (!context.State.Maps.ContainsKey(player.Map) && player.Map != "home")
+        if (!context.State.Maps.ContainsKey(back.Map) && back.Map != "home")
         {
-            actions.Travel(context, player, "home", null);
+            actions.Travel(context, back, "home", null);
         }
 
         // A boon won while they were away is theirs too.
-        skills.Refit(context, player);
-        player.Key ??= claim;
-        player.Mounted = false;
-        player.ReadyToMoveOn = false;
-        player.Connected = true;
-        context.Toast(null, $"{player.Name} is here.");
-        return player;
+        skills.Refit(context, back);
+        back.Key ??= Claim(key);
+        back.Mounted = false;
+        back.ReadyToMoveOn = false;
+        back.Connected = true;
+        context.Toast(null, $"{back.Name} is here.");
+        return back;
     }
 
     /// <inheritdoc />

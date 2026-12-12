@@ -26,10 +26,10 @@ internal sealed class HostSession : IGameSession
     /// <param name="json">The writing of state.</param>
     /// <param name="saves">Where the game is saved.</param>
     /// <param name="save">The name of the save.</param>
-    /// <param name="player">The host player's name.</param>
+    /// <param name="player">The name to play under, or null to take up the character the host has in the game.</param>
     /// <param name="key">The secret of the host's machine, which keeps their character theirs.</param>
     /// <param name="look">How the host's character looks if the save does not know them yet, or null to be given one.</param>
-    public HostSession(ISimulation simulation, IStoryDirector director, ITransport? transport, IWire wire, IGameJson json, ISaveStore saves, string save, string player, string key, Appearance? look = null)
+    public HostSession(ISimulation simulation, IStoryDirector director, ITransport? transport, IWire wire, IGameJson json, ISaveStore saves, string save, string? player, string key, Appearance? look = null)
     {
         this.simulation = simulation;
         this.director = director;
@@ -38,11 +38,15 @@ internal sealed class HostSession : IGameSession
         this.json = json;
         this.saves = saves;
         this.save = save;
-        PlayerId = simulation.Join(player, key, look).Id;
+        GameState state = simulation.Context.State;
+        // A save from before characters were claimed has the host's first, under no machine's secret.
+        string? own = player is null ? simulation.Own(key) ?? state.Players.Values.FirstOrDefault(found => found.Key is null)?.Id : null;
+        PlayerId = (own is null ? simulation.Join(player ?? "Farmer", key, look) : simulation.Resume(own, key)).Id;
+        state.World.Host = PlayerId;
     }
 
     /// <summary>Gets the version both sides must share.</summary>
-    public static string Version => "TownSim/55";
+    public static string Version => "TownSim/56";
 
     /// <inheritdoc />
     public GameState State => simulation.Context.State;
@@ -58,6 +62,9 @@ internal sealed class HostSession : IGameSession
 
     /// <inheritdoc />
     public string? Failure => null;
+
+    /// <inheritdoc />
+    public bool NeedsCharacter => false;
 
     /// <inheritdoc />
     public string Status => $"{(transport is null ? "Playing alone" : $"Hosting, {peers.Count} joined")}. {director.Status}";
@@ -87,6 +94,12 @@ internal sealed class HostSession : IGameSession
     /// <inheritdoc />
     public void Send(PlayerCommand command)
         => simulation.Apply(PlayerId, command);
+
+    /// <inheritdoc />
+    public void Introduce(Newcomer character)
+    {
+        // The host's character is settled before the session starts.
+    }
 
     /// <inheritdoc />
     public IReadOnlyList<SimEvent> Update(float seconds)
@@ -171,17 +184,26 @@ internal sealed class HostSession : IGameSession
             {
                 Refuse(happened.Peer, "The host runs a different version of the game.");
             }
-            else if (message.Name is { } name)
+            else
             {
+                // A greeting without a name asks for the character this machine already has here.
+                string? returning = message.Name is { } asked ? simulation.Playing(asked, message.Key, peers.ContainsValue) : simulation.Own(message.Key, peers.ContainsValue);
+
+                if (message.Name is null && returning is null)
+                {
+                    transport.Send(happened.Peer, wire.Pack(new NetMessage { Stranger = true }));
+                    continue;
+                }
+
                 // A machine that dropped out and came back before it was missed takes up where it was.
-                if (simulation.Playing(name, message.Key, peers.ContainsValue) is { } held && peers.FirstOrDefault(peer => peer.Value == held) is { Value: not null } stale)
+                if (returning is not null && peers.FirstOrDefault(peer => peer.Value == returning) is { Value: not null } stale)
                 {
                     peers.Remove(stale.Key);
-                    simulation.Leave(held);
+                    simulation.Leave(returning);
                     Refuse(stale.Key, "You joined again from this computer.");
                 }
 
-                PlayerState joined = simulation.Join(name, message.Key, message.Look);
+                PlayerState joined = message.Name is { } name ? simulation.Join(name, message.Key, message.Look) : simulation.Resume(returning!, message.Key);
                 peers[happened.Peer] = joined.Id;
                 MapRevision++;
                 // The newcomer's copy may differ from what was last sent, so a change back to that must go out again.

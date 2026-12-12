@@ -2,9 +2,20 @@
 
 The player guide.
 
-## Starting a settlement
+## Starting a campaign
 
-On the title screen, type your name, make your character (the first game on a computer asks for one), then choose **New settlement** or **Continue** a save (newest first, scroll for older ones). **Let friends join** decides whether others can connect, **Music** and **Sounds** turn the music and the sound effects on or off (the pause screen has both switches too, and either way they are remembered), and the **AI storyteller** button cycles through `Off`, `Claude`, `Codex` and `Local`.
+The title screen offers:
+
+| Choice | What it does |
+| --- | --- |
+| **Continue** | Takes up the campaign saved last; shown once there is one |
+| **Start** | Names a new campaign, has you make your character for it and begins |
+| **Load** | Lists every campaign, the latest first |
+| **Join** | Joins a friend's game at the address you type |
+| **Settings** | **Let friends join**, **Music**, **Sounds** and the **AI storyteller** (`Off`, `Claude`, `Codex` or `Local`, with its model and server), all remembered on this computer |
+| **Quit** | Closes the game |
+
+A campaign is one settlement and everyone's characters in it, saved under the name you give it when you start it (two cannot share a name). Esc or B goes back from any page to the first. The pause screen has the music and sound switches too.
 
 You begin on day 1 of spring with a tent, 500g, a hoe, watering can, axe, pickaxe, sword and fishing rod, 15 parsnip seeds and 3 bread. A first-days routine:
 
@@ -17,9 +28,11 @@ The game saves when a day ends and when you leave through **Save and quit to the
 
 ## Your character
 
-The creator opens before the first game on a computer, and again whenever you press **Character** beside your name on the title screen. A preview shows the character standing and facing you, at the size they have in the game, while you choose gender (feminine, masculine or neutral), build (slim, average or broad), skin tone, hairstyle and colour, eye colour, facial hair, top and its colour, bottom and its colour, shoes and their colour, and an accessory (glasses, freckles, a headband, a scarf, an eye patch or a muffler). The `<` and `>` buttons step through a style's names and a swatch picks a colour. **Randomize** makes a new pleasant look (never clothes in the colour of the skin, hair in the colour of the top, or a top and bottom of one colour), and **Done** keeps it. The arrow keys and Enter, or a gamepad's stick and A, walk the buttons; the mouse takes them back. Esc or B goes back to the title screen. A dress covers the legs, so the bottom is not seen with it.
+Every campaign has its own characters. The creator opens when you start a campaign, the first time you join a friend's, and for a campaign that has none of yours (one copied from another computer). There you type a name and choose gender (feminine, masculine or neutral), build (slim, average or broad), skin tone, hairstyle and colour, eye colour, facial hair, top and its colour, bottom and its colour, shoes and their colour, and an accessory (glasses, freckles, a headband, a scarf, an eye patch or a muffler), beside a preview of the character standing and facing you at the size they have in the game. The `<` and `>` buttons step through a style's names and a swatch picks a colour. **Randomize** makes a new pleasant look (never clothes in the colour of the skin, hair in the colour of the top, or a top and bottom of one colour), and **Done** keeps it. The arrow keys and Enter, or a gamepad's stick and A, walk the buttons; the mouse takes them back. Esc or B goes back to the title screen.
 
-The look is kept with the computer's settings and goes into every game that does not know your character yet. A character already in a game keeps the look they have there. At home, **Change appearance** on the pack page opens the same controls as a wardrobe; **Apply** changes how you look for everyone at once, and can be done again after a moment. A dyed outfit still tints the top, and children take their colouring from their parents.
+The character is kept in the campaign's save, the host's for friends too, and is yours again whenever you return from the same computer. A dress covers the legs, so the bottom is not seen with it.
+
+At home, **Change appearance** on the pack page opens the same controls as a wardrobe; **Apply** changes how you look for everyone at once, and can be done again after a moment. A dyed outfit still tints the top, and children take their colouring from their parents.
 
 ## Controls
 
@@ -1012,11 +1025,11 @@ The host runs and saves the game, and up to 7 friends join (8 players in all). P
 
 To hand something to a friend, hold it and interact with them where there is nothing else to do. The whole stack goes to them; tools and hats cannot be passed this way.
 
-1. The host starts or continues a settlement with **Let friends join** on. The pause screen (Esc) lists the host's network addresses.
-2. A friend enters an address under **Join a friend**, such as `192.168.1.20`, and presses **Join**.
+1. The host starts or continues a campaign with **Let friends join** on (under **Settings**). The pause screen (Esc) lists the host's network addresses.
+2. A friend chooses **Join**, enters an address such as `192.168.1.20` and presses **Join**; the first time, they then make their character.
 3. Across the internet, forward UDP port 24680 to the host, or use a VPN that puts everyone on one network. Allow the port through the host's firewall.
 
-A character belongs to its name and the computer it was made on, and a friend joining sees the look they chose in their own creator: join from there with the same name to get it back. Coming back after a dropped connection takes the character straight back, even before the host has noticed. Someone else using that name gets a new character with a number after the name. A new character always has the tools, but the seeds and bread come only with a computer's first character in a settlement, and only to its first eight characters.
+A character belongs to the computer it was made on: join the campaign from there again to get it back. Coming back after a dropped connection takes the character straight back, even before the host has noticed. Someone else choosing its name gets a character with a number after the name. A new character always has the tools, but the seeds and bread come only with a computer's first character in a settlement, and only to its first eight characters.
 
 There are no passwords and the connection is not encrypted, so only let people you trust reach the port. Everyone needs the same version of the game.
 
@@ -1029,7 +1042,7 @@ Only the host chooses and runs it. Joined players need nothing.
 | Off | Nothing. Villagers follow routines and say authored lines. |
 | Claude | The `claude` command line tool, installed and signed in. This is the default. |
 | Codex | The `codex` command line tool, installed and signed in. |
-| Local | The `opencode` command line tool (2.x) and a model server. The title screen asks for the model (default `qwen3:14b`) and the server (default `http://localhost:11434/v1`, Ollama). |
+| Local | The `opencode` command line tool (2.x) and a model server. **Settings** asks for the model (default `qwen3:14b`) and the server (default `http://localhost:11434/v1`, Ollama). |
 
 The AI plans villagers' days, posts requests and bounties, sends letters, starts encounters and festivals, chooses the weather (never over a Rain Song) and answers in talks. If it is slow or unavailable, villagers answer with authored lines and the pause screen says why. Changing the provider, or the local model or server, starts new conversations; what villagers remember about you is kept in the save.
 
@@ -1037,20 +1050,20 @@ Claude and Codex count play against your account's usage, and what is sent to th
 
 ## Command line
 
-Options go after `--` and start a game without the title screen.
+Options go after `--`; `--new`, `--continue` and `--join` start a game without the title screen.
 
 ```sh
 ./Markwardt.TownSim.x86_64 -- --new --name=Robin
-./Markwardt.TownSim.x86_64 -- --continue="fernhollow 2" --ai=off --closed
+./Markwardt.TownSim.x86_64 -- --continue="Fernhollow 2" --ai=off --closed
 ./Markwardt.TownSim.x86_64 -- --join=192.168.1.20 --name=Sam
 ```
 
 | Option | Meaning |
 | --- | --- |
-| `--new` | Start a new settlement. |
-| `--continue=SAVE` | Continue the save of that name. |
+| `--new` | Start a new campaign under the next free name. |
+| `--continue=SAVE` | Continue the campaign of that name. |
 | `--join=ADDRESS` | Join a host, as `host` or `host:port`. |
-| `--name=NAME` | Player name. |
+| `--name=NAME` | Play the character of that name, made with a random look if the campaign does not have it. Without it, your own character is taken up (a new campaign makes a `Farmer`). |
 | `--ai=off\|claude\|codex\|local` | Storyteller, when hosting. |
 | `--closed` | Do not let others join. |
 

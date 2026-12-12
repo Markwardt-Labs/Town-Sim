@@ -21,6 +21,9 @@ internal interface IGameSession : IAsyncDisposable
     /// <summary>Gets what went wrong as the game was left, such as a save that failed, or empty.</summary>
     string Trouble { get; }
 
+    /// <summary>Gets a value indicating whether the game waits for this player to make a character, having none of theirs.</summary>
+    bool NeedsCharacter { get; }
+
     /// <summary>Gets a line about the connection and the storyteller.</summary>
     string Status { get; }
 
@@ -30,6 +33,10 @@ internal interface IGameSession : IAsyncDisposable
     /// <summary>Asks the host to do something.</summary>
     /// <param name="command">What.</param>
     void Send(PlayerCommand command);
+
+    /// <summary>Gives the host the character asked for.</summary>
+    /// <param name="character">The character.</param>
+    void Introduce(Newcomer character);
 
     /// <summary>Advances the session; called every frame.</summary>
     /// <param name="seconds">The time passed.</param>

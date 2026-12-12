@@ -11,50 +11,92 @@ internal sealed class MainTests(Node testScene) : TestClass(testScene)
     public async Task Load()
         => screens = await TestScreens.Load();
 
-    /// <summary>The title screen offers the latest saves and passes on what was chosen.</summary>
+    /// <summary>The title screen offers to continue the latest campaign, and each page passes on what was chosen.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]
     public async Task TheTitleScreenPassesOnChoices()
     {
-        List<(string? Save, Settings Chosen)> hosted = [];
+        List<string> resumed = [];
+        List<string> founded = [];
         List<Settings> joined = [];
-        MainMenu menu = new(screens, ["a", "b", "c", "d"], new Settings(), "Port in use.")
+        List<Settings> kept = [];
+        MainMenu menu = new(screens, ["a", "b", "c", "d"], new Settings(), "Fernhollow", "Port in use.")
         {
-            Hosting = (save, chosen) => hosted.Add((save, chosen)),
+            Resuming = (save, _) => resumed.Add(save),
+            Founding = (name, _) => founded.Add(name),
             Joining = joined.Add,
+            Kept = kept.Add,
         };
         TestScene.AddChild(menu);
         await TestScene.Frames();
 
         menu.Words().ShouldContain("Fernhollow");
         menu.Words().ShouldContain("Port in use.");
-        menu.Buttons("Continue c").Count.ShouldBe(1);
-        menu.Buttons("Continue d").Count.ShouldBe(1);
-        menu.All<ScrollContainer>().ShouldHaveSingleItem().IsAncestorOf(menu.Buttons("Continue d")[0]).ShouldBeTrue("older saves are a scroll away");
+        menu.All<Button>().Select(button => button.Text).ShouldBe(["Continue", "Start", "Load", "Join", "Settings", "Quit"]);
+        menu.Press("Continue");
+        resumed.ShouldBe(["a"]);
 
-        menu.All<LineEdit>().First().Text = "  ";
-        menu.Press("New settlement");
-        menu.All<LineEdit>().First().Text = "Bo";
-        menu.Press("Continue b");
+        menu.Press("Load");
+        menu.Words().ShouldNotContain("Port in use.");
+        menu.Press("c");
+        resumed.ShouldBe(["a", "c"]);
+        menu.Press("Back");
+        menu.Page.ShouldBe(TitlePage.Home);
+
+        menu.Press("Start");
+        LineEdit name = menu.All<LineEdit>().ShouldHaveSingleItem();
+        name.Text.ShouldBe("Fernhollow");
+        name.Text = " . ";
+        menu.Press("Next");
+        menu.Words().ShouldContain("A campaign needs a name.");
+        name.Text = "B";
+        menu.Press("Next");
+        menu.Words().ShouldContain("There is already a campaign of that name.");
+        founded.ShouldBeEmpty();
+        name.Text = " My/New: Farm. ";
+        menu.Press("Next");
+        founded.ShouldBe(["MyNew Farm"]);
+        menu.Press("Back");
+
         menu.Press("Join");
+        menu.All<LineEdit>().ShouldHaveSingleItem().Text = " 10.0.0.2 ";
+        menu.Press("Join");
+        joined.ShouldHaveSingleItem().Address.ShouldBe("10.0.0.2");
+        menu.Press("Back");
+        kept.ShouldBeEmpty();
 
-        hosted[0].Save.ShouldBeNull();
-        hosted[0].Chosen.Name.ShouldBe("Farmer");
-        hosted[1].Save.ShouldBe("b");
-        hosted[1].Chosen.Name.ShouldBe("Bo");
-        joined.ShouldHaveSingleItem().Address.ShouldBe("127.0.0.1");
-
+        menu.Press("Settings");
+        menu.All<CheckBox>().Single(box => box.Text == "Music").ButtonPressed = false;
         List<AiProvider> seen = [];
 
         for (int turn = 0; turn < 4; turn++)
         {
             Button storyteller = menu.All<Button>().Single(button => button.Text.StartsWith("AI storyteller", StringComparison.Ordinal));
             storyteller.EmitSignal(BaseButton.SignalName.Pressed);
-            menu.Press("New settlement");
-            seen.Add(hosted[^1].Chosen.Ai.Provider);
+            seen.Add(menu.Chosen().Ai.Provider);
         }
 
         seen.Distinct().Count().ShouldBe(4);
+        menu.Press("Back");
+        kept.ShouldHaveSingleItem().Music.ShouldBeFalse();
+        kept[0].Address.ShouldBe("10.0.0.2");
+        menu.QueueFree();
+        await TestScene.Frames();
+    }
+
+    /// <summary>With no campaign there is nothing to continue or load.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task ContinueWaitsForACampaign()
+    {
+        MainMenu menu = new(screens, [], new Settings(), "Fernhollow");
+        TestScene.AddChild(menu);
+        await TestScene.Frames();
+
+        menu.Buttons("Continue").ShouldBeEmpty();
+        menu.Press("Load");
+
+        menu.Words().ShouldContain("No campaigns yet.");
         menu.QueueFree();
         await TestScene.Frames();
     }
@@ -64,64 +106,43 @@ internal sealed class MainTests(Node testScene) : TestClass(testScene)
     [Test]
     public async Task TheMainSceneStartsAndEndsGames()
     {
-        Settings seeded = new() { Look = Appearances.Farmer(4) };
+        Settings seeded = new() { Address = "127.0.0.1" };
         Mock<IGameLauncher> launcher = new Mock<IGameLauncher>();
         Mock<ISaveStore> saves = new Mock<ISaveStore>();
         Mock<ISettingsStore> preferences = new Mock<ISettingsStore>();
         preferences.Setup(store => store.Load()).Returns(seeded);
         saves.Setup(store => store.List()).Returns(["old"]);
         FakeSession joined = new();
-        launcher.Setup(starter => starter.Join("host", The<Settings>.IsAnyValue)).Returns((joined, ""));
-        launcher.Setup(starter => starter.Join("127.0.0.1", The<Settings>.IsAnyValue)).Returns((null, "No answer."));
-        launcher.Setup(starter => starter.Host(The<string>.IsAnyValue, The<bool>.IsAnyValue, The<Settings>.IsAnyValue)).Returns((null, "Port in use."));
+        launcher.Setup(starter => starter.Join("host", The<Settings>.IsAnyValue, The<Newcomer?>.IsAnyValue)).Returns((joined, ""));
+        launcher.Setup(starter => starter.Join("127.0.0.1", The<Settings>.IsAnyValue, The<Newcomer?>.IsAnyValue)).Returns((null, "No answer."));
+        launcher.Setup(starter => starter.Host(The<string>.IsAnyValue, The<bool>.IsAnyValue, The<Settings>.IsAnyValue, The<Newcomer?>.IsAnyValue)).Returns((null, "Port in use."));
+        launcher.Setup(starter => starter.Knows(The<string>.IsAnyValue, The<Settings>.IsAnyValue)).Returns(true);
         launcher.Setup(starter => starter.FreshName()).Returns("fresh");
-        Main main = new()
-        {
-            Art = screens.Art,
-            Characters = screens.Characters,
-            Catalog = screens.Catalog,
-            Ui = screens.Ui,
-            Sounds = screens.Sounds,
-            Economy = screens.Economy,
-            Settlement = screens.Settlement,
-            Ranch = screens.Ranch,
-            Pets = screens.Pets,
-            Merchant = screens.Merchant,
-            Alchemy = screens.Alchemy,
-            Hutch = screens.Hutch,
-            Displays = screens.Displays,
-            Supper = screens.Supper,
-            Shrine = screens.Shrine,
-            Errands = screens.Errands,
-            Neighbors = screens.Neighbors,
-            Launcher = launcher.Object,
-            Saves = saves.Object,
-            Preferences = preferences.Object,
-        };
+        Main main = Scene(launcher.Object, saves.Object, preferences.Object);
         TestScene.AddChild(main);
         await TestScene.Frames();
-        void Start(params string[] args)
-            => typeof(Main).GetMethod("Start", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(main, [args]);
 
-        Start("--new", "--name=Zed", "--ai=off", "--closed");
+        Settings offline = seeded with { Open = false, Ai = new AiSettings { Provider = AiProvider.Off } };
+        Start(main, "--new", "--name=Zed", "--ai=off", "--closed");
         main.Words().ShouldContain("Port in use.");
-        launcher.Assert(starter => starter.Host("fresh", true, new Settings { Look = seeded.Look, Name = "Zed", Open = false, Ai = new AiSettings { Provider = AiProvider.Off } }), Invoked.Once);
-        Start("--continue=old");
-        launcher.Assert(starter => starter.Host("old", false, seeded), Invoked.Once);
+        launcher.Assert(starter => starter.Host("fresh", true, offline, new Newcomer { Name = "Zed" }), Invoked.Once);
+        Start(main, "--continue=old");
+        launcher.Assert(starter => starter.Host("old", false, seeded, null), Invoked.Once);
+        main.All<MainMenu>().Single().Page.ShouldBe(TitlePage.Load);
 
-        Start();
+        Start(main);
         await TestScene.Frames();
-        MainMenu title = main.All<MainMenu>().Single();
-        title.Press("Join");
+        main.All<MainMenu>().Single().Press("Join");
+        main.All<MainMenu>().Single().Press("Join");
         await TestScene.Frames();
         main.Words().ShouldContain("No answer.");
+        main.All<MainMenu>().Single().Page.ShouldBe(TitlePage.Join);
         preferences.Assert(store => store.Save(seeded), Invoked.Once);
-        main.All<MainMenu>().Single().Press("New settlement");
-        main.All<MainMenu>().Single().Press("Continue old");
-        launcher.Assert(starter => starter.Host("fresh", true, seeded), Invoked.Once);
-        launcher.Assert(starter => starter.Host("old", false, seeded), Invoked.Exactly(2));
+        main.All<MainMenu>().Single().Press("Back");
+        main.All<MainMenu>().Single().Press("Continue");
+        launcher.Assert(starter => starter.Host("old", false, seeded, null), Invoked.Exactly(2));
 
-        Start("--join=host");
+        Start(main, "--join=host");
         await TestScene.Frames();
         GameScreen game = main.All<GameScreen>().Single();
         joined.Failure = "The connection to the host was lost.";
@@ -130,81 +151,130 @@ internal sealed class MainTests(Node testScene) : TestClass(testScene)
         joined.Disposed.ShouldBeTrue();
         main.All<GameScreen>().ShouldBeEmpty();
         main.Words().ShouldContain("The connection to the host was lost.");
+        main.All<MainMenu>().Single().Page.ShouldBe(TitlePage.Join);
         main.QueueFree();
         await TestScene.Frames();
     }
 
-    /// <summary>A machine that has never made a character is asked to before its first game, and can make or change one from the title screen.</summary>
+    /// <summary>A new campaign is named, then its character is made, and only then is it started.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]
-    public async Task TheCreatorComesBeforeTheFirstGame()
+    public async Task ANewCampaignIsNamedAndGivenACharacter()
     {
         Mock<IGameLauncher> launcher = new Mock<IGameLauncher>();
         Mock<ISaveStore> saves = new Mock<ISaveStore>();
         Mock<ISettingsStore> preferences = new Mock<ISettingsStore>();
         preferences.Setup(store => store.Load()).Returns(new Settings());
         saves.Setup(store => store.List()).Returns([]);
-        launcher.Setup(starter => starter.Host(The<string>.IsAnyValue, The<bool>.IsAnyValue, The<Settings>.IsAnyValue)).Returns((null, "Port in use."));
-        launcher.Setup(starter => starter.Join(The<string>.IsAnyValue, The<Settings>.IsAnyValue)).Returns((null, "No answer."));
+        launcher.Setup(starter => starter.Host(The<string>.IsAnyValue, The<bool>.IsAnyValue, The<Settings>.IsAnyValue, The<Newcomer?>.IsAnyValue)).Returns((null, "Port in use."));
         launcher.Setup(starter => starter.FreshName()).Returns("fresh");
-        Main main = new()
-        {
-            Art = screens.Art,
-            Characters = screens.Characters,
-            Catalog = screens.Catalog,
-            Ui = screens.Ui,
-            Sounds = screens.Sounds,
-            Economy = screens.Economy,
-            Settlement = screens.Settlement,
-            Ranch = screens.Ranch,
-            Pets = screens.Pets,
-            Merchant = screens.Merchant,
-            Alchemy = screens.Alchemy,
-            Hutch = screens.Hutch,
-            Displays = screens.Displays,
-            Supper = screens.Supper,
-            Shrine = screens.Shrine,
-            Errands = screens.Errands,
-            Neighbors = screens.Neighbors,
-            Launcher = launcher.Object,
-            Saves = saves.Object,
-            Preferences = preferences.Object,
-        };
+        Main main = Scene(launcher.Object, saves.Object, preferences.Object);
         TestScene.AddChild(main);
         await TestScene.Frames();
-        typeof(Main).GetMethod("Start", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(main, [Array.Empty<string>()]);
+        Start(main);
         await TestScene.Frames();
 
-        main.All<MainMenu>().Single().Buttons("Make character").ShouldHaveSingleItem();
-        main.All<MainMenu>().Single().All<LineEdit>().First().Text = "Pip";
-        main.All<MainMenu>().Single().Press("New settlement");
+        main.All<MainMenu>().Single().Press("Start");
+        main.All<MainMenu>().Single().All<LineEdit>().Single().Text = "Hollow Acre";
+        main.All<MainMenu>().Single().Press("Next");
         await TestScene.Frames();
-
-        // Closing the window from the creator must not lose what was changed on the title screen.
-        preferences.Assert(store => store.Save(new Settings { Name = "Pip" }), Invoked.Once);
 
         CharacterCreator creator = main.All<CharacterCreator>().ShouldHaveSingleItem();
         main.All<MainMenu>().ShouldBeEmpty();
-        launcher.Assert(starter => starter.Host(The<string>.IsAnyValue, The<bool>.IsAnyValue, The<Settings>.IsAnyValue), Invoked.Never);
-
         creator.Press("Back");
         await TestScene.Frames();
-        main.All<CharacterCreator>().ShouldBeEmpty();
-        main.All<MainMenu>().ShouldHaveSingleItem();
+        MainMenu title = main.All<MainMenu>().ShouldHaveSingleItem();
+        title.Page.ShouldBe(TitlePage.Start);
+        title.All<LineEdit>().Single().Text.ShouldBe("Hollow Acre");
+        launcher.Assert(starter => starter.Host(The<string>.IsAnyValue, The<bool>.IsAnyValue, The<Settings>.IsAnyValue, The<Newcomer?>.IsAnyValue), Invoked.Never);
 
-        main.All<MainMenu>().Single().Press("Join");
+        title.Press("Next");
         await TestScene.Frames();
         creator = main.All<CharacterCreator>().ShouldHaveSingleItem();
-        launcher.Assert(starter => starter.Join(The<string>.IsAnyValue, The<Settings>.IsAnyValue), Invoked.Never);
-
+        creator.All<LineEdit>().Single().Text = "Pip";
         creator.Editor.Update(Appearances.Farmer(6));
         creator.Press("Done");
         await TestScene.Frames();
 
-        launcher.Assert(starter => starter.Join("127.0.0.1", new Settings { Look = Appearances.Farmer(6) }), Invoked.Once);
-        preferences.Assert(store => store.Save(new Settings { Look = Appearances.Farmer(6) }), Invoked.Once);
-        main.Words().ShouldContain("No answer.");
+        launcher.Assert(starter => starter.Host("Hollow Acre", true, new Settings(), new Newcomer { Name = "Pip", Look = Appearances.Farmer(6) }), Invoked.Once);
+        main.Words().ShouldContain("Port in use.");
+        main.QueueFree();
+        await TestScene.Frames();
+    }
 
+    /// <summary>A campaign with no character for this machine has one made before it is taken up.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task ACampaignFromElsewhereAsksForACharacter()
+    {
+        Mock<IGameLauncher> launcher = new Mock<IGameLauncher>();
+        Mock<ISaveStore> saves = new Mock<ISaveStore>();
+        Mock<ISettingsStore> preferences = new Mock<ISettingsStore>();
+        preferences.Setup(store => store.Load()).Returns(new Settings());
+        saves.Setup(store => store.List()).Returns(["brought"]);
+        launcher.Setup(starter => starter.Host(The<string>.IsAnyValue, The<bool>.IsAnyValue, The<Settings>.IsAnyValue, The<Newcomer?>.IsAnyValue)).Returns((null, "Port in use."));
+        launcher.Setup(starter => starter.Knows(The<string>.IsAnyValue, The<Settings>.IsAnyValue)).Returns(false);
+        launcher.Setup(starter => starter.FreshName()).Returns("fresh");
+        Main main = Scene(launcher.Object, saves.Object, preferences.Object);
+        TestScene.AddChild(main);
+        await TestScene.Frames();
+        Start(main);
+        await TestScene.Frames();
+
+        main.All<MainMenu>().Single().Press("Load");
+        main.All<MainMenu>().Single().Press("brought");
+        await TestScene.Frames();
+        main.All<CharacterCreator>().ShouldHaveSingleItem().Press("Back");
+        await TestScene.Frames();
+        main.All<MainMenu>().Single().Page.ShouldBe(TitlePage.Load);
+
+        main.All<MainMenu>().Single().Press("brought");
+        await TestScene.Frames();
+        CharacterCreator creator = main.All<CharacterCreator>().ShouldHaveSingleItem();
+        creator.Editor.Update(Appearances.Farmer(3));
+        creator.Press("Done");
+        await TestScene.Frames();
+
+        launcher.Assert(starter => starter.Host("brought", false, new Settings(), new Newcomer { Name = "Farmer", Look = Appearances.Farmer(3) }), Invoked.Once);
+        main.QueueFree();
+        await TestScene.Frames();
+    }
+
+    /// <summary>A game joined for the first time has a character made while the connection waits.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task AJoinedCampaignAsksForACharacter()
+    {
+        Mock<IGameLauncher> launcher = new Mock<IGameLauncher>();
+        Mock<ISaveStore> saves = new Mock<ISaveStore>();
+        Mock<ISettingsStore> preferences = new Mock<ISettingsStore>();
+        preferences.Setup(store => store.Load()).Returns(new Settings());
+        saves.Setup(store => store.List()).Returns([]);
+        FakeSession joined = new() { NeedsCharacter = true };
+        launcher.Setup(starter => starter.Join("host", The<Settings>.IsAnyValue, The<Newcomer?>.IsAnyValue)).Returns((joined, ""));
+        launcher.Setup(starter => starter.FreshName()).Returns("fresh");
+        Main main = Scene(launcher.Object, saves.Object, preferences.Object);
+        TestScene.AddChild(main);
+        await TestScene.Frames();
+
+        Start(main, "--join=host");
+        await TestScene.Frames(3);
+        CharacterCreator creator = main.All<CharacterCreator>().ShouldHaveSingleItem();
+        creator.All<LineEdit>().Single().Text = "Bo";
+        creator.Editor.Update(Appearances.Farmer(5));
+        creator.Press("Done");
+        await TestScene.Frames(3);
+
+        joined.Introduced.ShouldBe([new Newcomer { Name = "Bo", Look = Appearances.Farmer(5) }]);
+        main.All<CharacterCreator>().ShouldBeEmpty();
+
+        joined.NeedsCharacter = true;
+        await TestScene.Frames(3);
+        main.All<CharacterCreator>().ShouldHaveSingleItem().Press("Back");
+        await TestScene.Frames(5);
+
+        joined.Disposed.ShouldBeTrue();
+        main.All<MainMenu>().ShouldHaveSingleItem();
         main.QueueFree();
         await TestScene.Frames();
     }
@@ -230,4 +300,32 @@ internal sealed class MainTests(Node testScene) : TestClass(testScene)
         TestScene.RemoveChild(services);
         services.Free();
     }
+
+    private void Start(Main main, params string[] args)
+        => typeof(Main).GetMethod("Start", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(main, [args]);
+
+    private Main Scene(IGameLauncher launcher, ISaveStore saves, ISettingsStore preferences)
+        => new()
+        {
+            Art = screens.Art,
+            Characters = screens.Characters,
+            Catalog = screens.Catalog,
+            Ui = screens.Ui,
+            Sounds = screens.Sounds,
+            Economy = screens.Economy,
+            Settlement = screens.Settlement,
+            Ranch = screens.Ranch,
+            Pets = screens.Pets,
+            Merchant = screens.Merchant,
+            Alchemy = screens.Alchemy,
+            Hutch = screens.Hutch,
+            Displays = screens.Displays,
+            Supper = screens.Supper,
+            Shrine = screens.Shrine,
+            Errands = screens.Errands,
+            Neighbors = screens.Neighbors,
+            Launcher = launcher,
+            Saves = saves,
+            Preferences = preferences,
+        };
 }

@@ -19,6 +19,12 @@ internal sealed class FakeSession : IGameSession
     public string? Failure { get; set; }
 
     /// <inheritdoc />
+    public bool NeedsCharacter { get; set; }
+
+    /// <summary>Gets the characters given when one was asked for.</summary>
+    public List<Newcomer> Introduced { get; } = [];
+
+    /// <inheritdoc />
     public string Trouble { get; set; } = "";
 
     /// <inheritdoc />
@@ -39,6 +45,13 @@ internal sealed class FakeSession : IGameSession
     /// <inheritdoc />
     public void Send(PlayerCommand command)
         => Sent.Add(command);
+
+    /// <inheritdoc />
+    public void Introduce(Newcomer character)
+    {
+        NeedsCharacter = false;
+        Introduced.Add(character);
+    }
 
     /// <inheritdoc />
     public IReadOnlyList<SimEvent> Update(float seconds)

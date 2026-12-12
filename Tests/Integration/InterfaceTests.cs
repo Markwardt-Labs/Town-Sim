@@ -25,52 +25,64 @@ internal sealed class InterfaceTests(Node testScene) : TestClass(testScene)
         await TestScene.Frames();
     }
 
-    /// <summary>The arrows walk every button of the title screen, the older settlements among them, and out of its text boxes.</summary>
+    /// <summary>The arrows walk every button of every page of the title screen, the older campaigns among them, and out of its text boxes.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]
     public async Task TheArrowsWalkTheTitleScreen()
     {
-        MainMenu title = new(screens, ["a", "b", "c", "d"], new Settings(), "");
-        TestScene.AddChild(title);
-        await TestScene.Frames(3);
+        string[] saves = ["a", "b", "c", "d", "e", "f", "g", "h"];
 
-        await Press(Key.Down);
-        Focused().ShouldBeOfType<Button>().Text.ShouldBe("New settlement");
-
-        List<Control> reached = [Focused()!];
-
-        for (int at = 0; at < reached.Count; at++)
+        foreach (TitlePage page in Enum.GetValues<TitlePage>())
         {
-            foreach (Key key in (Key[])[Key.Up, Key.Down, Key.Left, Key.Right])
+            MainMenu title = new(screens, saves, new Settings(), "Fernhollow", "", page);
+            TestScene.AddChild(title);
+            await TestScene.Frames(3);
+
+            await Press(Key.Down);
+            List<Control> reached = [Focused().ShouldNotBeNull()];
+
+            for (int at = 0; at < reached.Count; at++)
             {
-                reached[at].GrabFocus();
-
-                if (reached[at] is LineEdit field)
+                foreach (Key key in (Key[])[Key.Up, Key.Down, Key.Left, Key.Right])
                 {
-                    field.Edit();
-                    field.CaretColumn = key == Key.Left ? 0 : field.Text.Length;
-                }
+                    reached[at].GrabFocus();
 
-                await Press(key);
+                    if (reached[at] is LineEdit field)
+                    {
+                        field.Edit();
+                        field.CaretColumn = key == Key.Left ? 0 : field.Text.Length;
+                    }
 
-                if (Focused() is { } next && !reached.Contains(next))
-                {
-                    reached.Add(next);
+                    await Press(key);
+
+                    if (Focused() is { } next && !reached.Contains(next))
+                    {
+                        reached.Add(next);
+                    }
                 }
             }
+
+            title.All<BaseButton>().ShouldAllBe(button => reached.Contains(button), page.ToString());
+            title.QueueFree();
+            await TestScene.Frames();
         }
 
-        title.All<BaseButton>().ShouldAllBe(button => reached.Contains(button));
-
-        LineEdit name = title.All<LineEdit>().First();
+        MainMenu start = new(screens, saves, new Settings(), "Fernhollow", "", TitlePage.Start);
+        TestScene.AddChild(start);
+        await TestScene.Frames(3);
+        LineEdit name = start.All<LineEdit>().First();
         name.GrabFocus();
         name.Edit();
+        name.Deselect();
         name.CaretColumn = name.Text.Length;
         await Press(Key.Left);
         Focused().ShouldBe(name);
         name.CaretColumn.ShouldBe(name.Text.Length - 1);
 
-        title.QueueFree();
+        await Press(Key.Escape);
+        start.Page.ShouldBe(TitlePage.Home);
+
+        start.QueueFree();
         await TestScene.Frames();
     }
 

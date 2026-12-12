@@ -5,12 +5,14 @@ namespace Markwardt.TownSim;
 /// <param name="start">How the character looks now.</param>
 /// <param name="confirm">The words on the button that accepts the look.</param>
 /// <param name="back">What the Back button does, or null for a screen with no way back.</param>
-internal sealed partial class AppearanceEditor(ScreenServices services, Appearance start, string confirm, Action? back = null) : HBoxContainer
+/// <param name="called">The character's name to begin with, or null for a screen that does not ask for one.</param>
+internal sealed partial class AppearanceEditor(ScreenServices services, Appearance start, string confirm, Action? back = null, string? called = null) : HBoxContainer
 {
     private readonly List<Action> refreshers = [];
     private readonly string[] genders = ["Feminine", "Masculine", "Neutral"];
     private readonly string[] builds = ["Slim", "Average", "Broad"];
     private CharacterPreview preview = null!;
+    private LineEdit? name;
 
     /// <summary>Gets or sets what is done with the look when it is accepted.</summary>
     public Action<Appearance>? Accepted { get; set; }
@@ -20,6 +22,9 @@ internal sealed partial class AppearanceEditor(ScreenServices services, Appearan
 
     /// <summary>Gets the look as it is now.</summary>
     public Appearance Look { get; private set; } = Appearances.Grown(start);
+
+    /// <summary>Gets the name typed for the character, or empty when the screen does not ask for one.</summary>
+    public string Called => name?.Text.Trim() ?? "";
 
     /// <summary>Gets the preview, which shows the look.</summary>
     public CharacterPreview Preview => preview;
@@ -67,6 +72,15 @@ internal sealed partial class AppearanceEditor(ScreenServices services, Appearan
             return;
         }
 
+        // A text box holds on to the arrows, so the way out of the name's is walked here.
+        if (GetViewport().GuiGetFocusOwner() is LineEdit typed && (@event.IsActionPressed("ui_up", true) || @event.IsActionPressed("ui_down", true)))
+        {
+            services.Ui.Navigate(this, true);
+            typed.FindValidFocusNeighbor(@event.IsActionPressed("ui_up", true) ? Side.Top : Side.Bottom)?.GrabFocus();
+            GetViewport().SetInputAsHandled();
+            return;
+        }
+
         // As in the game's menus, buttons take focus only once a gamepad or the keys are used to walk them.
         if (@event is InputEventJoypadButton or InputEventJoypadMotion { AxisValue: > 0.5f or < -0.5f } || (@event is InputEventKey { Pressed: true } && (@event.IsActionPressed("ui_up") || @event.IsActionPressed("ui_down") || @event.IsActionPressed("ui_left") || @event.IsActionPressed("ui_right") || @event.IsActionPressed("ui_accept"))))
         {
@@ -101,6 +115,17 @@ internal sealed partial class AppearanceEditor(ScreenServices services, Appearan
         PanelContainer window = ui.Well();
         window.AddChild(preview);
         side.AddChild(window);
+
+        if (called is not null)
+        {
+            HBoxContainer who = ui.Row(2);
+            side.AddChild(who);
+            who.AddChild(ui.Text("Name", 7));
+            name = new LineEdit { Name = "CharacterName", Text = called, MaxLength = 16, SizeFlagsHorizontal = SizeFlags.ExpandFill, SelectAllOnFocus = true };
+            name.TextSubmitted += _ => name.ReleaseFocus();
+            who.AddChild(name);
+        }
+
         HBoxContainer actions = ui.Row(2);
         side.AddChild(actions);
         Button random = ui.Button("Randomize", () => Update(Appearances.Pleasant(Random.Shared, [])));

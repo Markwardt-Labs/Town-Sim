@@ -76,23 +76,43 @@ internal sealed class SessionEdgeTests(Node testScene) : TestClass(testScene)
         directors.Setup(factory => factory.Create(open.Ai, Path.Combine(folder.Root, "ai", "name"))).Returns(director);
         simulations.Setup(factory => factory.NewWorld(The<int>.IsAnyValue)).Returns(state);
         simulations.Setup(factory => factory.Create(state)).Returns(game.Simulation);
-        saves.Setup(store => store.List()).Returns(["fernhollow", "fernhollow 2"]);
+        saves.Setup(store => store.List()).Returns(["fernhollow", "Fernhollow 2"]);
         GameLauncher launcher = new(simulations.Object, directors.Object, transports.Object, services.Wire, services.Json, saves.Object, services.Movement, folder.Data);
 
         launcher.Port.ShouldBe(24680);
-        launcher.FreshName().ShouldBe("fernhollow 3");
-        launcher.Host("missing", false, open).Problem.ShouldBe("The save 'missing' could not be read.");
-        launcher.Host("name", true, open).Problem.ShouldContain("Port 24680 is in use");
+        launcher.FreshName().ShouldBe("Fernhollow 3");
+        launcher.Host("missing", false, open, null).Problem.ShouldBe("The save 'missing' could not be read.");
+        launcher.Host("name", true, open, null).Problem.ShouldContain("Port 24680 is in use");
 
-        (IGameSession? alone, _) = launcher.Host("name", true, open with { Open = false });
+        (IGameSession? alone, _) = launcher.Host("name", true, open with { Open = false }, null);
         alone.ShouldBeOfType<HostSession>().Status.ShouldStartWith("Playing alone");
         transports.Assert(factory => factory.Host(24680), Invoked.Once);
 
         transports.Setup(factory => factory.Host(24680)).Returns(new FakeTransport());
         saves.Setup(store => store.Load("name")).Returns(state);
-        (IGameSession? shared, string problem) = launcher.Host("name", false, open);
+        (IGameSession? shared, string problem) = launcher.Host("name", false, open, null);
         problem.ShouldBeEmpty();
         shared.ShouldBeOfType<HostSession>().Status.ShouldStartWith("Hosting, 0 joined.");
+    }
+
+    /// <summary>A campaign knows whose character it holds; one from another machine needs a character made, and one from before claims hands over its first.</summary>
+    [Test]
+    public void TheLauncherKnowsWhoseCharacterIsSaved()
+    {
+        using TempFolder folder = new();
+        SaveStore store = new(services.Json, folder.Data);
+        GameLauncher launcher = new(services.Simulations, new Mock<IStoryDirector.IFactory>().Object, new Mock<ITransport.IFactory>().Object, services.Wire, services.Json, store, services.Movement, folder.Data);
+        Settings mine = new() { Key = "mine" };
+        TestGame game = new();
+        store.Save("unclaimed", game.State);
+        game.State.Players.Clear();
+        game.Simulation.Join("Bo", "mine");
+        store.Save("claimed", game.State);
+
+        launcher.Knows("unclaimed", mine).ShouldBeTrue();
+        launcher.Knows("claimed", mine).ShouldBeTrue();
+        launcher.Knows("claimed", new Settings { Key = "theirs" }).ShouldBeFalse();
+        launcher.Knows("missing", mine).ShouldBeTrue("hosting it says what is wrong");
     }
 
     /// <summary>An address may carry a port; nonsense is refused.</summary>
@@ -106,16 +126,16 @@ internal sealed class SessionEdgeTests(Node testScene) : TestClass(testScene)
 
         foreach (string address in (string[])["", "  ", "host:port", "a:1:2", ":5"])
         {
-            (IGameSession? none, string why) = launcher.Join(address, new Settings { Name = "Bo" });
+            (IGameSession? none, string why) = launcher.Join(address, new Settings(), null);
             none.ShouldBeNull(address);
             why.ShouldBe("Enter an address such as 192.168.1.20");
         }
 
-        launcher.Join("elsewhere", new Settings { Name = "Bo" }).Problem.ShouldBe("That address cannot be reached.");
+        launcher.Join("elsewhere", new Settings(), null).Problem.ShouldBe("That address cannot be reached.");
 
         foreach (string address in (string[])[" host ", "host:99"])
         {
-            (IGameSession? session, string problem) = launcher.Join(address, new Settings { Name = "Bo" });
+            (IGameSession? session, string problem) = launcher.Join(address, new Settings(), null);
             problem.ShouldBeEmpty();
             await session.ShouldBeOfType<ClientSession>().DisposeAsync();
         }
