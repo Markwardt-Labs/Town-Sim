@@ -484,6 +484,7 @@ static partial class Art
         GardenTable();
         Tanks();
         Roasted();
+        Boating();
         Spreads();
         Rim();
         Autotiles();
@@ -6271,7 +6272,7 @@ static partial class Art
         Add("item_chest", Chest());
         Add("item_sprinkler", Sprinkler());
         Add("item_workbench", Workbench());
-        Add("item_path_stone", PathStone());
+        Add("item_path_stone", PathStone().Outline());
         Add("item_flower_pot", FlowerPot());
         Add("item_campfire", Campfire());
         Item("scarecrow",
@@ -11737,9 +11738,200 @@ static partial class Art
     }
 
     // Each cooked dish again, small enough for four to share a blanket, on a plate of its own.
+    // The rowboat, the things that float within its reach and what is made of them. The boat comes in two layers, what lies behind
+    // the rower and what stands before their legs, each with a row for every way faced; the front has a second frame for the oars.
+    private static void Boating()
+    {
+        Canvas back = New(32, 128);
+        Canvas front = New(64, 128);
+
+        for (int way = 0; way < 4; way++)
+        {
+            Canvas behind = Hull(way, false, 0);
+            back.Blit(behind, 0, way * 32);
+
+            for (int stroke = 0; stroke < 2; stroke++)
+            {
+                front.Blit(Hull(way, true, stroke), stroke * 32, way * 32);
+            }
+        }
+
+        Add("boat_back", back);
+        Add("boat_front", front);
+
+        Drawn("rowboat", c =>
+        {
+            c.Line(3, 2, 12, 11, Wood.Dark).Line(4, 2, 13, 11, PaleWood.Mid);
+            Part(c, l => l.Poly("a2683a", (1, 8), (12, 8), (15, 6), (13, 12), (10, 14), (4, 14), (1, 11)).Rect(2, 8, 11, 1, "e8bc7c").Line(2, 11, 13, 11, "6e4030"), 0.65f);
+            c.Rect(11, 11, 3, 3, PaleWood.Light).Rect(12, 12, 1, 2, PaleWood.Mid);
+        });
+
+        Drawn("watercress", c =>
+        {
+            c.Line(8, 15, 6, 8, "4c9c38").Line(8, 15, 10, 7, "4c9c38").Line(8, 15, 3, 10, "4c9c38").Line(8, 15, 13, 11, "4c9c38");
+
+            foreach ((int x, int y) in new[] { (6, 6), (10, 5), (3, 9), (13, 10), (8, 9), (11, 8), (5, 11) })
+            {
+                Part(c, l => l.Ellipse(x, y, 2.4f, 2.1f, "58b040"), 0.6f);
+                c.Px(x - 1, y - 1, "a8e070");
+            }
+        });
+
+        Drawn("water_lily", c =>
+        {
+            Part(c, l => l.Ellipse(8, 11.5f, 7, 3.6f, "4a9c48"), 0.65f);
+            c.Line(8, 12, 13, 14, "2e6c34").Ellipse(5, 11, 2.4f, 1.2f, "7cc458");
+
+            foreach ((int x, int y) in new[] { (4, 8), (12, 8), (5, 5), (11, 5), (8, 3) })
+            {
+                Part(c, l => l.Poly("f4b0cc", (8, 11), (x - 1, y + 1), (x, y), (x + 1, y + 1)), 0.6f);
+            }
+
+            Part(c, l => l.Ellipse(8, 8.5f, 3, 2.6f, "fce4ec"), 0.55f);
+            c.Rect(7, 7, 2, 2, "fce678").Px(8, 8, "e8b434");
+        });
+
+        Drawn("water_chestnut", c =>
+        {
+            foreach ((int x, int y) in new[] { (6, 10), (10, 8) })
+            {
+                Part(c, l => l.Ellipse(x, y, 4.4f, 3.6f, "6e3c2c").Poly("6e3c2c", (x - 2, y - 2), (x, y - 6), (x + 2, y - 2)), 0.65f);
+                c.Line(x - 3, y, x + 3, y, "4c281c").Line(x - 3, y + 2, x + 2, y + 2, "4c281c").Px(x - 2, y - 2, "b47c54").Px(x - 1, y - 2, "b47c54").Px(x, y - 5, "d8b080");
+            }
+        });
+
+        Drawn("sea_glass", c =>
+        {
+            Part(c, l => l.Poly("58c4a4", (2, 12), (3, 8), (7, 7), (9, 10), (7, 13), (4, 14)), 0.65f);
+            Part(c, l => l.Poly("6ca8e4", (7, 6), (9, 2), (13, 3), (14, 7), (11, 9)), 0.65f);
+            Part(c, l => l.Poly("b4dc7c", (9, 12), (11, 10), (14, 11), (14, 14), (10, 14)), 0.65f);
+            c.Px(4, 9, "d4fcec").Px(5, 9, "d4fcec").Px(9, 4, "d4ecfc").Px(10, 3, "d4ecfc").Px(11, 11, "f4fcd4");
+        });
+
+        Drawn("watercress_soup", c =>
+        {
+            Part(c, l => l.Poly("e8dcc8", (1, 8), (14, 8), (12, 13), (10, 14), (5, 14), (3, 13)).Rect(3, 11, 10, 1, "6c8cc4"), 0.65f);
+            c.Ellipse(8, 8, 6.4f, 2.6f, "f8f0e0").Ellipse(8, 8, 5.2f, 1.9f, "8cc454").Px(6, 7, "c8e88c").Px(7, 7, "c8e88c").Ellipse(10, 8, 1.2f, 1, "3c8c34").Px(5, 8, "3c8c34").Px(8, 9, "3c8c34");
+            c.Line(6, 4, 7, 2, "d8d8e8").Line(10, 5, 11, 3, "d8d8e8");
+        });
+
+        Drawn("chestnut_dumplings", c =>
+        {
+            Part(c, l => l.Ellipse(8, 12, 7, 2.8f, "c4ccd8"), 0.65f);
+
+            foreach ((int x, int y) in new[] { (5, 9), (11, 9), (8, 11) })
+            {
+                Part(c, l => l.Ellipse(x, y, 3.3f, 2.9f, "f0e0bc"), 0.6f);
+                c.Line(x - 1, y - 2, x + 1, y - 2, "c8a878").Px(x, y - 3, "c8a878").Px(x - 2, y - 1, "fcf4dc");
+            }
+        });
+
+        Drawn("sea_glass_lamp", c =>
+        {
+            Part(c, l => l.Rect(4, 13, 8, 2, Wood.Mid).Rect(5, 3, 6, 2, Wood.Mid).Rect(7, 1, 2, 2, Wood.Light), 0.65f);
+            Part(c, l => l.Rect(4, 5, 8, 8, "58c4a4").Rect(7, 5, 3, 4, "6ca8e4").Rect(4, 9, 4, 4, "b4dc7c"), 0.6f);
+            c.Ellipse(8, 9, 1.6f, 2.2f, "fcf8c8").Px(8, 8, "ffffff").Px(5, 6, "d4fcec").Line(7, 5, 7, 8, "3c7c74").Line(4, 9, 7, 9, "3c7c74");
+        });
+
+        Canvas lantern = New(16, 24);
+        Part(lantern, l => l.Rect(3, 20, 10, 3, Wood.Mid).Rect(3, 20, 10, 1, Wood.Light).Rect(6, 18, 4, 2, Wood.Dark), 0.65f);
+        Part(lantern, l => l.Ellipse(8, 12, 5.6f, 6.6f, "58c4a4").Poly("6ca8e4", (8, 6), (13, 9), (13, 14), (9, 12)).Poly("b4dc7c", (3, 13), (8, 12), (9, 18), (5, 17)), 0.6f);
+        lantern.Line(8, 6, 8, 11, "3c7c74").Line(3, 13, 8, 12, "3c7c74").Line(9, 12, 13, 14, "3c7c74").Line(8, 12, 9, 18, "3c7c74");
+        lantern.Ellipse(8, 12, 1.8f, 2.6f, "fcf8c8").Px(8, 11, "ffffff").Px(5, 9, "d4fcec").Px(5, 10, "d4fcec");
+        Part(lantern, l => l.Rect(5, 4, 6, 2, Wood.Mid).Rect(7, 2, 2, 2, Wood.Light), 0.65f);
+        Add("sea_glass_lamp", lantern);
+
+        // The ring of water about something that floats.
+        Canvas rings = New(16, 8);
+        rings.Line(3, 2, 5, 1, "c8ecfc").Line(10, 1, 12, 2, "c8ecfc").Line(1, 4, 2, 5, "c8ecfc").Line(14, 4, 13, 5, "c8ecfc").Line(4, 6, 11, 6, "a4d4f4");
+        Add("float_ring", rings);
+    }
+
+    // One layer of the boat as it faces one way: side on for left and right, end on for up and down.
+    private static Canvas Hull(int way, bool front, int stroke)
+    {
+        Canvas c = New(32, 32);
+
+        if (way is 1 or 2)
+        {
+            if (front)
+            {
+                Part(c, l => l.Poly("a2683a", (2, 20), (26, 20), (31, 17), (28, 23), (24, 27), (7, 27), (3, 24)), 0.65f);
+                c.Line(3, 20, 26, 20, PaleWood.Light).Line(3, 21, 26, 21, PaleWood.Mid).Line(26, 20, 30, 17, PaleWood.Light).Line(4, 23, 27, 23, Wood.Dark).Line(6, 25, 25, 25, Wood.Dark);
+                c.Line(1, 27, 6, 28, "a4d4f4").Line(9, 28, 22, 28, "c8ecfc").Line(25, 27, 29, 25, "c8ecfc").Px(stroke == 0 ? 12 : 18, 29, "c8ecfc").Px(stroke == 0 ? 20 : 8, 29, "a4d4f4");
+
+                // The oar runs from the hands down into the water, ahead on one stroke and astern on the next.
+                int blade = stroke == 0 ? 24 : 7;
+                c.Line(15, 17, blade, 28, Wood.Dark).Line(16, 17, blade + 1, 28, PaleWood.Mid);
+                c.Ellipse(blade + 1, 28, 2.4f, 1.6f, PaleWood.Light).Line(blade - 3, 30, blade + 4, 30, "c8ecfc");
+                c.Rect(15, 19, 2, 2, Iron.Mid);
+            }
+            else
+            {
+                Part(c, l => l.Poly("6e4030", (3, 19), (5, 15), (26, 15), (31, 17), (27, 21), (3, 21)), 0.65f);
+                c.Line(5, 15, 27, 15, PaleWood.Light).Line(5, 16, 27, 16, Wood.Mid).Line(6, 18, 27, 18, "54301c");
+            }
+
+            return way == 1 ? c.Flip() : c;
+        }
+
+        // Heading toward the viewer the point is at the bottom, and heading away it is at the top.
+        bool toward = way == 0;
+        (int, int)[] outline = toward
+            ? [(7, 11), (9, 9), (22, 9), (24, 11), (25, 20), (22, 26), (16, 31), (15, 31), (9, 26), (6, 20)]
+            : [(15, 7), (16, 7), (22, 12), (25, 18), (24, 27), (22, 29), (9, 29), (7, 27), (6, 18), (9, 12)];
+
+        if (!front)
+        {
+            Part(c, l => l.Poly("a2683a", outline), 0.65f);
+
+            if (toward)
+            {
+                c.Poly("6e4030", (9, 11), (22, 11), (23, 20), (20, 25), (16, 28), (15, 28), (11, 25), (8, 20)).Rect(9, 13, 14, 2, PaleWood.Mid).Line(9, 13, 22, 13, PaleWood.Light);
+                c.Line(8, 10, 22, 10, PaleWood.Light).Line(7, 12, 7, 20, PaleWood.Light).Line(24, 12, 24, 20, PaleWood.Mid);
+            }
+            else
+            {
+                c.Poly("6e4030", (15, 10), (16, 10), (21, 14), (23, 19), (22, 27), (9, 27), (8, 19), (10, 14)).Rect(10, 14, 12, 2, PaleWood.Mid).Line(10, 14, 21, 14, PaleWood.Light);
+                c.Line(15, 8, 9, 13, PaleWood.Light).Line(16, 8, 22, 13, PaleWood.Mid).Line(7, 18, 7, 26, PaleWood.Light).Line(24, 18, 24, 26, PaleWood.Mid);
+            }
+
+            return c;
+        }
+
+        if (toward)
+        {
+            Part(c, l => l.Poly("a2683a", (6, 21), (9, 21), (12, 23), (19, 23), (22, 21), (25, 21), (22, 26), (16, 31), (15, 31), (9, 26)), 0.65f);
+            c.Line(9, 22, 12, 23, PaleWood.Light).Line(12, 23, 19, 23, PaleWood.Light).Line(19, 23, 22, 22, PaleWood.Light).Line(9, 25, 15, 30, Wood.Dark).Line(22, 25, 16, 30, Wood.Dark).Line(15, 24, 15, 30, PaleWood.Mid);
+            c.Line(7, 27, 13, 31, "c8ecfc").Line(24, 27, 18, 31, "c8ecfc");
+        }
+        else
+        {
+            Part(c, l => l.Poly("a2683a", (6, 21), (9, 21), (11, 23), (20, 23), (22, 21), (25, 21), (24, 27), (22, 29), (9, 29), (7, 27)), 0.65f);
+            c.Line(11, 23, 20, 23, PaleWood.Light).Line(8, 25, 23, 25, Wood.Dark).Line(9, 27, 22, 27, Wood.Dark).Rect(14, 24, 4, 1, Iron.Mid);
+            c.Line(5, 29, 9, 31, "a4d4f4").Line(10, 31, 21, 31, "c8ecfc").Line(22, 31, 26, 29, "a4d4f4");
+        }
+
+        // End on, an oar reaches out from each side, its blade lifted on one stroke and dipped on the next.
+        int dip = stroke == 0 ? 18 : 24;
+
+        foreach ((int lock_, int tip, int reach) in new[] { (8, 3, 13), (23, 28, 18) })
+        {
+            c.Line(reach, 18, tip, dip, Wood.Dark).Line(reach, 19, tip, dip + 1, PaleWood.Mid);
+            c.Ellipse(tip + 0.5f, dip + 0.5f, 2.2f, 1.8f, PaleWood.Light).Rect(lock_, 18, 2, 3, Iron.Mid);
+
+            if (stroke == 1)
+            {
+                c.Line(tip - 2, dip + 3, tip + 3, dip + 3, "c8ecfc");
+            }
+        }
+
+        return c;
+    }
+
     private static void Spreads()
     {
-        foreach (string dish in (string[])["bread", "mushroom_soup", "fish_stew", "berry_tart", "salad", "pumpkin_pie", "health_potion", "energy_tonic", "omelet", "pancakes", "pizza", "fish_taco", "fruit_salad", "lotus_dumplings", "cloudberry_cream", "cattail_fritters", "cress_sandwich", "clifftop_omelet", "hot_pot", "chowder", "cranberry_sauce", "stuffed_pepper", "cheesecake", "ratatouille", "mushroom_risotto", "seafood_paella", "blueberry_muffin", "beet_salad", "melon_sorbet", "green_tea", "lemonade", "lemon_tart", "bruschetta", "garlic_bread", "carrot_cake", "borscht", "kale_soup", "grilled_char", "lobster_dinner", "mussel_soup", "oyster_stew", "maple_candy", "cactus_salad", "sunfruit_tart", "banana_bread", "pineapple_smoothie", "pineapple_rice", "frostberry_pie", "smelt_fry", "burbot_chowder", "winter_tonic", "kelp_broth", "urchin_roll", "ship_biscuit", "samphire_salad", "cod_stew", "onsen_egg", "steamed_bun", "yuzu_tea", "coffee_cup", "rice_pudding", "truffle_pasta", "cheese_salad", "deviled_eggs", "nest_noodles", "oat_cookies", "cornbread", "rye_bread", "poppy_cake", "rice_cakes", "yam_pie", "cucumber_sandwich", "leek_tart", "zucchini_bread", "turnip_stew", "strawberry_shortcake", "radish_slaw", "glazed_roots", "cabbage_rolls", "sushi", "caviar_toast", "hearth_pie", "jelly_pudding", "pumpkin_candy", "marshmallow", "toasted_marshmallow", "roast_corn", "baked_potato", "mushroom_skewer", "baked_apple", "spit_trout", "roast_hazelnuts", "snow_pea_stir_fry", "saffron_buns", "stuffed_artichoke"])
+        foreach (string dish in (string[])["bread", "mushroom_soup", "fish_stew", "berry_tart", "salad", "pumpkin_pie", "health_potion", "energy_tonic", "omelet", "pancakes", "pizza", "fish_taco", "fruit_salad", "lotus_dumplings", "cloudberry_cream", "cattail_fritters", "cress_sandwich", "clifftop_omelet", "hot_pot", "chowder", "cranberry_sauce", "stuffed_pepper", "cheesecake", "ratatouille", "mushroom_risotto", "seafood_paella", "blueberry_muffin", "beet_salad", "melon_sorbet", "green_tea", "lemonade", "lemon_tart", "bruschetta", "garlic_bread", "carrot_cake", "borscht", "kale_soup", "grilled_char", "lobster_dinner", "mussel_soup", "oyster_stew", "maple_candy", "cactus_salad", "sunfruit_tart", "banana_bread", "pineapple_smoothie", "pineapple_rice", "frostberry_pie", "smelt_fry", "burbot_chowder", "winter_tonic", "kelp_broth", "urchin_roll", "ship_biscuit", "samphire_salad", "cod_stew", "onsen_egg", "steamed_bun", "yuzu_tea", "coffee_cup", "rice_pudding", "truffle_pasta", "cheese_salad", "deviled_eggs", "nest_noodles", "oat_cookies", "cornbread", "rye_bread", "poppy_cake", "rice_cakes", "yam_pie", "cucumber_sandwich", "leek_tart", "zucchini_bread", "turnip_stew", "strawberry_shortcake", "radish_slaw", "glazed_roots", "cabbage_rolls", "sushi", "caviar_toast", "hearth_pie", "jelly_pudding", "pumpkin_candy", "marshmallow", "toasted_marshmallow", "roast_corn", "baked_potato", "mushroom_skewer", "baked_apple", "spit_trout", "roast_hazelnuts", "snow_pea_stir_fry", "saffron_buns", "stuffed_artichoke", "watercress_soup", "chestnut_dumplings"])
         {
             Canvas picture = Made($"item_{dish}");
             Canvas small = New(10, 10);
@@ -20919,6 +21111,12 @@ static partial class Art
                 c.Rect(6, 1, 4, 2, "8c5a38").Rect(5, 3, 6, 2, "d8ecf4");
                 Part(c, l => l.Rect(3, 5, 10, 9, "d8ecf4"), 0.65f);
                 c.Rect(4, 7, 8, 6, liquid.Mid).Rect(4, 7, 8, 1, liquid.Light).Rect(4, 12, 8, 1, liquid.Dark).Px(4, 5, "ffffff").Px(4, 6, "ffffff");
+
+                // Gold is told from plain yellow by its gleam.
+                if (id == "gold")
+                {
+                    c.Rect(12, 1, 1, 5, "fff6b8").Rect(10, 3, 5, 1, "fff6b8").Px(12, 3, "ffffff");
+                }
             });
         }
 
@@ -26129,13 +26327,21 @@ static class TrueType
 
     private sealed record Glyph(int Advance, List<List<(int X, int Y)>> Contours);
 
+    // Thickening would leave these lopsided, their inner strokes being too close to widen, so the bold face draws them by hand.
+    private static readonly Dictionary<char, string> Broad = new()
+    {
+        ['M'] = "##...## ###.### ####### ##.#.## ##...## ##...## ##...##",
+        ['W'] = "##...## ##...## ##...## ##.#.## ####### ###.### ##...##",
+    };
+
     public static void Save(string path, string family, (char Character, int Top, string Rows)[] letters, int space, int ascent, int descent, int capital, bool bold = false)
     {
         SortedDictionary<char, Glyph> mapped = new() { [' '] = new Glyph(space, []), ['\u00a0'] = new Glyph(space, []) };
 
         foreach ((char character, int top, string rows) in letters)
         {
-            string[] lines = rows.Split(' ');
+            bool broad = bold && Broad.ContainsKey(character);
+            string[] lines = (broad ? Broad[character] : rows).Split(' ');
             HashSet<(int X, int Y)> filled = [];
 
             for (int row = 0; row < lines.Length; row++)
@@ -26150,12 +26356,12 @@ static class TrueType
             }
 
             // A bold stroke is a pixel thicker on its right, except where that would close a gap one pixel wide, as between the legs of an m.
-            if (bold)
+            if (bold && !broad)
             {
                 filled.UnionWith([.. filled.Where(pixel => !filled.Contains((pixel.X + 2, pixel.Y))).Select(pixel => (pixel.X + 1, pixel.Y))]);
             }
 
-            mapped.Add(character, new Glyph(lines.Max(line => line.Length) + (bold ? 2 : 1), Trace(filled)));
+            mapped.Add(character, new Glyph(lines.Max(line => line.Length) + (bold && !broad ? 2 : 1), Trace(filled)));
         }
 
         // Glyph 0 stands for what is missing; the fallback fonts are asked before it is ever drawn.

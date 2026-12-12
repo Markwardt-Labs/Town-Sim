@@ -123,6 +123,12 @@ internal sealed class MapState
             || BuildingAt(cell) is not null
             || (ObjectAt(cell) is { } found && Blocks(found));
 
+    /// <summary>Tells whether a boat can be on a tile: water with nothing standing in it but what drifts there.</summary>
+    /// <param name="cell">The tile.</param>
+    /// <returns>Whether it is open to a boat.</returns>
+    public bool Floats(Cell cell)
+        => GroundAt(cell) == Ground.Water && BuildingAt(cell) is null && ObjectAt(cell) is null or { Kind: ObjectKind.Forage };
+
     /// <summary>Tells what comes down on the map: nothing under a roof, only snow on the peak, and never snow in the warm south.</summary>
     /// <param name="weather">The day's weather.</param>
     /// <returns>The weather as it is felt there.</returns>

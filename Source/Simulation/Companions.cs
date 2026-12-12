@@ -139,20 +139,28 @@ internal sealed class Companions(IMovement movement, ICombat combat, IMachines m
             _ => (0f, -1.3f),
         };
 
-        float dx = leader.X + behindX - villager.X;
-        float dy = leader.Y + behindY - villager.Y;
+        // Nobody wades after a boat: while their farmer is out on the water they make for the nearest bank and wait there.
+        (float atX, float atY) = leader.Afloat ? movement.Move(map, leader.X, leader.Y, 0, 0) : (leader.X, leader.Y);
+
+        if (leader.Afloat)
+        {
+            (behindX, behindY) = (0, 0);
+        }
+
+        float dx = atX + behindX - villager.X;
+        float dy = atY + behindY - villager.Y;
         float length = MathF.Sqrt((dx * dx) + (dy * dy));
 
         if (villager.Map != leader.Map || length > 7)
         {
             villager.Map = leader.Map;
-            villager.X = leader.X;
-            villager.Y = leader.Y;
+            villager.X = atX;
+            villager.Y = atY;
             return;
         }
 
         // Close enough is left alone, so that a farmer turning on the spot is not circled.
-        float apart = MathF.Sqrt(((leader.X - villager.X) * (leader.X - villager.X)) + ((leader.Y - villager.Y) * (leader.Y - villager.Y)));
+        float apart = MathF.Sqrt(((atX - villager.X) * (atX - villager.X)) + ((atY - villager.Y) * (atY - villager.Y)));
 
         if (length < 0.2f || (!leader.Moving && apart is > 0.9f and < 1.9f))
         {
@@ -221,7 +229,7 @@ internal sealed class Companions(IMovement movement, ICombat combat, IMachines m
             case CompanionKnack.Forage:
                 // The eggs of the hunt are for the farmers to find.
                 // What would not fit is left growing, rather than picked only to lie on the ground.
-                if (Nearest(map, villager, 4, map.Objects.Where(pair => pair.Value.Kind == ObjectKind.Forage && pair.Value.Item != "painted_egg" && leader.Inventory.HasRoom(context.Catalog.Items[pair.Value.Item])).Select(pair => pair.Key)) is not { } wild)
+                if (Nearest(map, villager, 4, map.Objects.Where(pair => pair.Value.Kind == ObjectKind.Forage && pair.Value.Item != "painted_egg" && map.GroundAt(map.CellAt(pair.Key)) != Ground.Water && leader.Inventory.HasRoom(context.Catalog.Items[pair.Value.Item])).Select(pair => pair.Key)) is not { } wild)
                 {
                     return 1;
                 }

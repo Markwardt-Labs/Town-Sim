@@ -18,6 +18,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     private readonly Sprite2D pointer = new() { ZIndex = 2, Visible = false };
     private readonly Dictionary<int, (string Text, Node2D Node)> shows = [];
     private readonly Dictionary<int, (string Sprite, Sprite2D Node)> objects = [];
+    private readonly Dictionary<int, Sprite2D> floating = [];
     private readonly Dictionary<string, Sprite2D> buildings = [];
 
     // The things tall enough to hide anyone, each with how faint it always is for what it covers on the map.
@@ -508,6 +509,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         }
 
         ground.Tick(state.TrapSeconds);
+        Bob();
         DrawActors(state, playerId, delta);
         DrawSeats();
         FadeCrowns(state, self, delta);
@@ -770,6 +772,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         }
 
         objects.Clear();
+        floating.Clear();
         tunes.Clear();
         revels.Clear();
 
@@ -965,6 +968,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                 // A snowman's hat is part of how it looks, so that a change of hats draws it anew.
                 name += found is { Kind: ObjectKind.Figure, Text: { } worn } ? "|hat_" + worn : "";
                 name += found is { Kind: ObjectKind.Placed, Dye: { } dyed } ? "|dye:" + dyed : "";
+                name += found.Kind == ObjectKind.Forage && map.GroundAt(cell) == Ground.Water ? "|afloat" : "";
                 if (Overhangs(map, cell, found, name))
                 {
                     // Every other one hangs a little lower, so that the edge is ragged rather than ruled.
@@ -1004,6 +1008,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         {
             objects[index].Node.QueueFree();
             objects.Remove(index);
+            floating.Remove(index);
         }
 
         foreach ((int index, (string name, Vector2 feet)) in wanted)
@@ -1026,6 +1031,13 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                     node.Offset += new Vector2(0, 5);
                 }
 
+                if (parts.Length > 1 && parts[1] == "afloat")
+                {
+                    Sprite2D ring = new() { Texture = art.Get("float_ring") };
+                    node.AddChild(ring);
+                    floating[index] = node;
+                }
+
                 Lean(node, parts[0], index < 0);
                 ambience.Canopy(node, parts[0], season);
 
@@ -1039,12 +1051,12 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                         node.Texture = art.Get(parts[0] + "_plain");
                     }
                 }
-                else if (parts.Length > 1 && parts[1] != "canopy")
+                else if (parts.Length > 1 && parts[1] is not ("canopy" or "afloat"))
                 {
                     node.AddChild(new Sprite2D { Texture = art.Sheet, RegionEnabled = true, RegionRect = new Rect2(art.Region(parts[1]).Position, new Vector2(16, 20)), Centered = false, Offset = node.Offset + new Vector2(0, -8) });
                 }
 
-                if (name is "torch" or "campfire" or "fireplace" or "supper_candelabra" or "lantern_post" or "lamp_post" or "floor_lamp" or "brass_lamp" or "waystone" or "jack_o_lantern" or "brazier" or "star_lamp" or "ice_lantern" or "stone_lantern" or "harbor_lamp" or "string_lights" or "lantern_line" or "star_lantern" or "jelly_lamp" or "jelly_lantern" or "prism_lamp" or "lava_lamp" or "tavern_table" or "fumarole" or "item_star_shard")
+                if (name is "torch" or "campfire" or "fireplace" or "supper_candelabra" or "lantern_post" or "lamp_post" or "floor_lamp" or "brass_lamp" or "waystone" or "jack_o_lantern" or "brazier" or "star_lamp" or "ice_lantern" or "stone_lantern" or "harbor_lamp" or "string_lights" or "lantern_line" or "star_lantern" or "jelly_lamp" or "sea_glass_lamp" or "jelly_lantern" or "prism_lamp" or "lava_lamp" or "tavern_table" or "fumarole" or "item_star_shard")
                 {
                     // A fallen shard only glimmers.
                     bool fire = name is "campfire" or "fireplace" or "torch" or "brazier";
@@ -1058,7 +1070,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
 
         shadows.Clear();
 
-        foreach ((string name, Vector2 feet) in wanted.Values.Where(_ => !map.IsIndoors))
+        foreach ((string name, Vector2 feet) in wanted.Values.Where(piece => !map.IsIndoors && !piece.Sprite.EndsWith("|afloat", StringComparison.Ordinal)))
         {
             shadows.Plant(name.Split('|')[0], feet);
         }
@@ -1173,7 +1185,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         return made;
     }
 
-    // Trees, bushes and tall crops sway in the breeze, the willow and the corn most and the conifers least.
+    // Trees, bushes, reeds, kelp and tall crops sway in the breeze, the willow and the corn most and the conifers least.
     private void Lean(Sprite2D node, string sprite, bool crop)
     {
         float height = art.Region(sprite).Size.Y;
@@ -1189,6 +1201,10 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         else if (sprite.StartsWith("bush", StringComparison.Ordinal))
         {
             breeze.Add(node, height, 0.7f);
+        }
+        else if (sprite.StartsWith("reeds", StringComparison.Ordinal) || sprite.StartsWith("kelp", StringComparison.Ordinal) || sprite == "banana_plant")
+        {
+            breeze.Add(node, height, 1.1f);
         }
     }
 
@@ -1265,6 +1281,15 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         Sprite2D node = new() { Texture = art.Get(name), Centered = false, Position = feet - new Vector2(0, 3), Offset = new Vector2(-region.Size.X / 2, -region.Size.Y + 3) };
         sorted.AddChild(node);
         return node;
+    }
+
+    // What floats rises and falls a pixel, no two of them quite together, inside its ring of water.
+    private void Bob()
+    {
+        foreach ((int index, Sprite2D node) in floating)
+        {
+            node.Offset = new Vector2(-8, -13 + ((int)((clock * 1.6f) + (index % 7 * 0.3f)) % 2));
+        }
     }
 
     // The arms of a chair are drawn over whoever sits in it, and a rocking chair rocks under them.
@@ -1817,7 +1842,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
 
     // Only somebody standing about with nothing else to do can dance.
     private bool Free(PlayerState player)
-        => player is { Moving: false, Mounted: false, Act: PlayerAct.None, Activity: PlayerActivity.Idle };
+        => player is { Moving: false, Mounted: false, Afloat: false, Act: PlayerAct.None, Activity: PlayerActivity.Idle };
 
     private bool Dancing(GameState state, float x, float y)
         => revels.Any(revel => MathF.Abs(revel.Tile.X - x) < 6.5f && MathF.Abs(revel.Tile.Y - y) < 6.5f)
@@ -1851,6 +1876,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             Moving = player.Moving,
             Map = shownMap,
             Mounted = player.Mounted,
+            Afloat = player.Afloat,
             Act = player.Act,
             Swings = player.Swings,
             Tethered = true,
@@ -1868,7 +1894,8 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         {
             Rect2 area = actor.NameArea;
 
-            while (written.FirstOrDefault(other => other.Intersects(area)) is { } over && over.HasArea())
+            // Names side by side keep a space between them, or two would read as one word.
+            while (written.FirstOrDefault(other => other.Intersects(area.GrowIndividual(3, 0, 3, 0))) is { } over && over.HasArea())
             {
                 float by = area.End.Y - over.Position.Y + 1;
                 actor.RaiseName(by);

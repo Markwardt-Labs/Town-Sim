@@ -117,6 +117,9 @@ internal interface ICatalog
     /// <summary>Gets the food nobody orders at supper, being physic rather than a dish.</summary>
     IReadOnlySet<string> NotSupper { get; }
 
+    /// <summary>Gets what drifts on the water out of reach from the bank in each season, by the season's number.</summary>
+    IReadOnlyList<IReadOnlyList<string>> DriftFinds { get; }
+
     /// <summary>Gets what can be picked up wild near home in each season, by the season's number.</summary>
     IReadOnlyList<IReadOnlyList<string>> ForageFinds { get; }
 
@@ -276,6 +279,11 @@ internal sealed class Catalog : ICatalog
         Add("mint_herb", "Wild Mint", ItemKind.Forage, 35, 10, 5);
         Add("glowcap", "Glowcap", ItemKind.Forage, 90, 20, 10);
         Add("snow_flower", "Snow Flower", ItemKind.Forage, 70);
+        Add("watercress", "Watercress", ItemKind.Forage, 40, 12, 5);
+        Add("water_lily", "Water Lily", ItemKind.Forage, 65);
+        Add("water_chestnut", "Water Chestnut", ItemKind.Forage, 55, 15, 6);
+        Add("sea_glass", "Sea Glass", ItemKind.Forage, 70);
+        Add("rowboat", "Rowboat", ItemKind.Special, 100, supply: true);
         Add("shell", "River Shell", ItemKind.Forage, 25);
         Add("sunfish", "Sunfish", ItemKind.Fish, 30, 10, 5);
         Add("carp", "Carp", ItemKind.Fish, 30, 10, 5);
@@ -295,6 +303,8 @@ internal sealed class Catalog : ICatalog
         Add("mushroom_soup", "Mushroom Soup", ItemKind.Food, 120, 90, 40, BuffKind.Miner);
         Add("fish_stew", "Fish Stew", ItemKind.Food, 160, 110, 50, BuffKind.Angler);
         Add("berry_tart", "Berry Tart", ItemKind.Food, 140, 80, 30, BuffKind.Speed);
+        Add("watercress_soup", "Watercress Soup", ItemKind.Food, 130, 70, 30);
+        Add("chestnut_dumplings", "Chestnut Dumplings", ItemKind.Food, 160, 85, 35, BuffKind.Speed);
         Add("salad", "Spring Salad", ItemKind.Food, 90, 60, 30);
         Add("pumpkin_pie", "Pumpkin Pie", ItemKind.Food, 450, 150, 70, BuffKind.Might);
         Add("health_potion", "Health Potion", ItemKind.Food, 80, 0, 75);
@@ -783,6 +793,7 @@ internal sealed class Catalog : ICatalog
         Add("pearl_ring", "Pearl Ring", ItemKind.Ring, 520);
         Add("flippers", "Diving Flippers", ItemKind.Boots, 250);
         Add("jelly_lamp", "Jelly Lamp", ItemKind.Placeable, 60);
+        Add("sea_glass_lamp", "Sea Glass Lamp", ItemKind.Placeable, 120);
         Add("ships_wheel", "Ship's Wheel", ItemKind.Placeable, 80);
 
         // What the volcano yields, and what is made of it. The opal comes after the collection, which it is no part of.
@@ -1089,6 +1100,7 @@ internal sealed class Catalog : ICatalog
             new() { Output = "path_stone", Count = 4, Ingredients = Cost(("stone", 4)) },
             new() { Output = "torch", Count = 2, Ingredients = Cost(("wood", 2), ("sap", 2)) },
             new() { Output = "workbench", Ingredients = Cost(("wood", 25), ("stone", 5)) },
+            new() { Output = "rowboat", NeedsWorkbench = true, Ingredients = Cost(("wood", 40), ("fiber", 15)) },
             new() { Output = "game_table", NeedsWorkbench = true, Ingredients = Cost(("wood", 30), ("fiber", 6)) },
             new() { Output = "campfire", Ingredients = Cost(("wood", 10), ("stone", 8)) },
             new() { Output = "bread", Ingredients = Cost(("wheat", 2)) },
@@ -1111,6 +1123,8 @@ internal sealed class Catalog : ICatalog
             new() { Output = "health_potion", Ingredients = Cost(("mint_herb", 2), ("slime_gel", 2)), Teacher = "elowen" },
             new() { Output = "energy_tonic", Ingredients = Cost(("mint_herb", 1), ("blackberry", 3)), Teacher = "elowen" },
             new() { Output = "mushroom_soup", Ingredients = Cost(("wild_mushroom", 3)), Teacher = "juniper" },
+            new() { Output = "watercress_soup", Ingredients = Cost(("watercress", 2), ("milk", 1)), Teacher = "elowen" },
+            new() { Output = "chestnut_dumplings", Ingredients = Cost(("water_chestnut", 2), ("flour", 1)), Teacher = "juniper" },
             new() { Output = "fish_stew", Ingredients = Cost(("carp", 1), ("potato", 1)), Teacher = "juniper" },
             new() { Output = "berry_tart", Ingredients = Cost(("blackberry", 4), ("wheat", 2)), Teacher = "juniper" },
             new() { Output = "pumpkin_pie", Ingredients = Cost(("pumpkin", 1), ("wheat", 3)), Teacher = "juniper" },
@@ -1240,6 +1254,7 @@ internal sealed class Catalog : ICatalog
             new() { Output = "pearl_ring", NeedsWorkbench = true, Ingredients = Cost(("pearl", 2), ("gold_bar", 1)), Teacher = "bram" },
             new() { Output = "flippers", NeedsWorkbench = true, Ingredients = Cost(("shark_tooth", 4), ("glow_jelly", 4)), Teacher = "finn" },
             new() { Output = "jelly_lamp", NeedsWorkbench = true, Ingredients = Cost(("glow_jelly", 4), ("copper_bar", 1)), Teacher = "tamsin" },
+            new() { Output = "sea_glass_lamp", NeedsWorkbench = true, Ingredients = Cost(("sea_glass", 4), ("copper_bar", 1)), Teacher = "finn" },
             new() { Output = "ships_wheel", NeedsWorkbench = true, Ingredients = Cost(("wood", 20), ("shark_tooth", 2), ("iron_bar", 1)), Teacher = "rowan" },
             new() { Output = "obsidian_blade", NeedsWorkbench = true, Ingredients = Cost(("obsidian", 15), ("fire_opal", 1), ("gold_bar", 3)), Teacher = "bram" },
             new() { Output = "fire_opal_ring", NeedsWorkbench = true, Ingredients = Cost(("fire_opal", 2), ("gold_bar", 1)), Teacher = "bram" },
@@ -1571,6 +1586,7 @@ internal sealed class Catalog : ICatalog
             Goal("kites", "Fair Winds", "Fly a kite on 10 breezy days between you", "kites", 10, 1200),
             Goal("bands", "Full Band", "Sound three different instruments together 5 times between you", "bands", 5, 800),
             Goal("roasts", "Round the Fire", "Toast 25 treats over a fire between you", "roasts", 25, 600),
+            Goal("drifted", "Out on the Water", "Gather 30 things afloat between you", "drifted", 30, 700),
             Goal("tabletop", "Four of a Kind", "Win 10 games of Acorns and Berries against neighbors between you", "table_wins", 10, 600),
             Goal("umbrellas", "Room for Two", "Hold your umbrella over a neighbor caught without one, 10 times between you", "shared_umbrellas", 10, 600),
             Goal("clouds", "Head in the Clouds", "Make out every shape in the clouds", "cloud_shapes", 10, 800),
@@ -1687,6 +1703,15 @@ internal sealed class Catalog : ICatalog
 
     /// <inheritdoc />
     public IReadOnlySet<string> NotSupper { get; } = new HashSet<string> { "health_potion", "energy_tonic", "winter_tonic" };
+
+    /// <inheritdoc />
+    public IReadOnlyList<IReadOnlyList<string>> DriftFinds { get; } =
+    [
+        ["watercress"],
+        ["water_lily"],
+        ["water_chestnut"],
+        ["sea_glass"],
+    ];
 
     /// <inheritdoc />
     public IReadOnlyList<IReadOnlyList<string>> ForageFinds { get; } =
@@ -2605,7 +2630,7 @@ internal sealed class Catalog : ICatalog
                 Story = "My grandmother swore she saw the Moonfin in the black pool at the ruins. I am going to see it too.",
                 Offers = "Bait, fishing lore that makes every catch easier, and a sailboat to Gull Isle once it is mended.",
                 ArrivalHint = "Repair the broken bridge to the river.",
-                Loved = ["legend_fish", "catfish", "mushroom_soup"], Liked = ["carp", "trout", "salmon", "bass", "shell", "tuna", "coconut", "old_compass", "cricket", "dragonfly", "koi", "water_strider", "clownfish", "parrotfish", "marlin"], Disliked = ["iron_bar", "bone"],
+                Loved = ["legend_fish", "catfish", "mushroom_soup"], Liked = ["sea_glass", "carp", "trout", "salmon", "bass", "shell", "tuna", "coconut", "old_compass", "cricket", "dragonfly", "koi", "water_strider", "clownfish", "parrotfish", "marlin"], Disliked = ["iron_bar", "bone"],
                 Stock = [Sells("spinner", 600), Sells("cork_bobber", 800), Sells("treasure_hook", 1500), Sells("bait", 5), Sells("fish_stew", 300, 3), Sells("crab_pot", 250), Sells("aquarium", 600)],
                 Room = new() { Wall = "wall_stripes", Rug = "blue" },
                 Furniture = ["aquarium", "anchor", "barrel", "buoy", "fish_smoker", "crate"],
@@ -2638,7 +2663,7 @@ internal sealed class Catalog : ICatalog
                 Story = "A hermit healer raised me. The last thing my teacher spoke of was a grove of glowcaps, and I am still looking for it.",
                 Offers = "Potions, healing and foraging wisdom.",
                 ArrivalHint = "With the forest open, forage 8 wild things.",
-                Loved = ["glowcap", "snow_flower", "wisp_dust"], Liked = ["mint_herb", "wild_mushroom", "daffodil", "blackberry", "honey", "hazelnut", "star_shard", "coral", "edelweiss", "tea_set", "garlic", "firefly", "lotus", "bog_myrtle", "damselfly", "lavender", "lavender_honey", "green_tea", "poppy", "aster", "star_poppy", "moon_aster", "leek", "leek_tart"], Disliked = ["boar_hide", "coal", "bat_wing"],
+                Loved = ["glowcap", "snow_flower", "wisp_dust"], Liked = ["watercress", "mint_herb", "wild_mushroom", "daffodil", "blackberry", "honey", "hazelnut", "star_shard", "coral", "edelweiss", "tea_set", "garlic", "firefly", "lotus", "bog_myrtle", "damselfly", "lavender", "lavender_honey", "green_tea", "poppy", "aster", "star_poppy", "moon_aster", "leek", "leek_tart"], Disliked = ["boar_hide", "coal", "bat_wing"],
                 Stock = [Sells("health_potion", 120), Sells("energy_tonic", 120), Sells("mint_herb", 70)],
                 Room = new() { Wall = "wall_panels", Rug = "green" },
                 Furniture = ["mushroom_log", "potted_fern", "clay_pot", "rocking_chair", "flower_pot", "garden_urn"],
@@ -2672,7 +2697,7 @@ internal sealed class Catalog : ICatalog
                 Story = "I ran a roadside inn until the road moved. I have been looking for a crowd ever since.",
                 Offers = "Hot meals, recipes and festivals.",
                 ArrivalHint = "Grow the settlement to a village: four neighbors and the well.",
-                Loved = ["pumpkin_pie", "legend_fish", "cauliflower"], Liked = ["blackberry", "tomato", "wild_mushroom", "eel", "wheat", "cheese", "wine_grape", "pizza", "garlic_bread", "cloudberry_jam", "rice_pudding", "truffle_pasta", "pineapple", "banana_bread", "pineapple_smoothie", "nest_noodles", "lemon", "olive_oil", "flour", "yam_pie", "poppy_cake", "cucumber_sandwich", "saffron", "artichoke", "saffron_buns"], Disliked = ["slime_gel", "old_boot", "tin_can", "sap"],
+                Loved = ["pumpkin_pie", "legend_fish", "cauliflower"], Liked = ["water_chestnut", "blackberry", "tomato", "wild_mushroom", "eel", "wheat", "cheese", "wine_grape", "pizza", "garlic_bread", "cloudberry_jam", "rice_pudding", "truffle_pasta", "pineapple", "banana_bread", "pineapple_smoothie", "nest_noodles", "lemon", "olive_oil", "flour", "yam_pie", "poppy_cake", "cucumber_sandwich", "saffron", "artichoke", "saffron_buns"], Disliked = ["slime_gel", "old_boot", "tin_can", "sap"],
                 Stock = [Sells("bread", 50), Sells("mushroom_soup", 220), Sells("berry_tart", 260), Sells("lantern_pendant", 2500), Sells("easel", 400), Sells("piano", 1500), Sells("party_hat", 300), Sells("marshmallow", 30)],
                 Room = new() { Wall = "wall_plaster", Floor = "floor_terracotta" },
                 Furniture = ["cask", "keg", "rocking_chair", "preserves_jar", "barrel", "cask"],
@@ -2974,7 +2999,7 @@ internal sealed class Catalog : ICatalog
                 Story = "I studied at a great apothecary's until a third small fire ended that. Elowen's letters about your odd growths did the rest.",
                 Offers = "The cauldron, in which two or three things from field, wood and monster become brews with strange gifts, and clues to the mixes nobody has found yet.",
                 ArrivalHint = "With a herbalist here, reach floor 6 of the mine: she has a correspondent who longs to boil what lives down there.",
-                Loved = ["wisp_dust", "toad_skin", "ruby", "prism_jelly"], Liked = ["slime_gel", "dew_jelly", "ember_jelly", "magma_jelly", "amber_jelly", "violet_jelly", "pearl_jelly", "bat_wing", "bone", "glowcap", "amethyst", "topaz", "emerald", "sulfur", "glow_jelly", "coffee_cup", "lotus", "geode"], Disliked = ["bread", "salad", "old_boot", "tin_can"],
+                Loved = ["wisp_dust", "toad_skin", "ruby", "prism_jelly"], Liked = ["water_lily", "slime_gel", "dew_jelly", "ember_jelly", "magma_jelly", "amber_jelly", "violet_jelly", "pearl_jelly", "bat_wing", "bone", "glowcap", "amethyst", "topaz", "emerald", "sulfur", "glow_jelly", "coffee_cup", "lotus", "geode"], Disliked = ["bread", "salad", "old_boot", "tin_can"],
                 Stock = [Sells("cauldron", 700), Sells("slime_jar", 120), Sells("slime_gel", 40), Sells("bat_wing", 70), Sells("bone", 80)],
                 Room = new() { Wall = "wall_panels", Floor = "floor_slate", Rug = "plum" },
                 Furniture = ["cauldron", "bookshelf", "lava_lamp", "cask", "mushroom_log", "potted_fern"],

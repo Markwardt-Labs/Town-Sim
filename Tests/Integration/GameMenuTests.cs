@@ -206,6 +206,29 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         view.Free();
     }
 
+    /// <summary>Those standing in one place are moved apart, so that each face can be seen and named.</summary>
+    [Test]
+    public void TheMapPartsFacesThatWouldCover()
+    {
+        game.Arrive("rowan", "bram", "finn");
+
+        foreach (string id in (string[])["rowan", "bram", "finn"])
+        {
+            (game.State.Villagers[id].X, game.State.Villagers[id].Y) = (20, 20);
+        }
+
+        (player.X, player.Y) = (20, 20);
+        MapView view = new(game.State, player, screens) { Size = new Vector2(game.Farm.Width * 3, game.Farm.Height * 3) };
+        List<Vector2> points = [.. Enumerable.Range(0, 80).SelectMany(x => Enumerable.Range(0, 80).Select(y => new Vector2(20 + x, 20 + y)))];
+
+        // A face not covered by any other answers over its whole 12 by 12.
+        List<int> shown = [.. points.Select(view._GetTooltip).Where(name => name.Length > 0).CountBy(name => name).Select(face => face.Value)];
+        shown.Count.ShouldBeGreaterThanOrEqualTo(4);
+        shown.ShouldAllBe(area => area == 144);
+        view._GetTooltip(new Vector2(60, 60)).ShouldBe(player.Name);
+        view.Free();
+    }
+
     /// <summary>The buttons of each page ask the host for what they say.</summary>
     [Test]
     public void ButtonsAskTheHost()

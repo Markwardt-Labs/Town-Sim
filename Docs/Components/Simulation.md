@@ -208,6 +208,12 @@ A visit is real state (`GameState.Birds`) and sent in snapshots, so every screen
 
 A skipped stone is also `Pastimes`: the host counts the open water ahead, rolls the hops and records the settlement's best, and the flight is only an effect whose value packs the hops and the facing, so there is no state for it.
 
+## The rowboat
+
+`Boating` puts a farmer on the water and takes them off it; in between they are only `PlayerState.Afloat`. Afloat, `Movement` asks the reverse of its usual question (is the whole of the wider hull on open water, `MapState.Floats`), so walking, prediction on a client and collision stay one piece of code. Everything that moves a player elsewhere (travel, being downed, a new day) clears the flag, and using or interacting from the boat is refused for all but the rod, food, floating finds, crab pots and the bank, so no other rule has to know about boats.
+
+The day turn drifts finds only onto water with water for two tiles all round, which keeps them out of reach from any bank. They are ordinary forage objects, and rowing over one gathers it.
+
 ## The sky
 
 `Sky` decides what happens overhead a day ahead, like the weather, so that it can be foretold: `WorldFacts` holds today's and tomorrow's. The day turn checks the foreseen one against the weather that came (and a forecast changed by the director clears one it has no room for). Each event belongs to one phase (mist in the morning, a rainbow in the afternoon, stars and lights in the evening), and `GameState.Overhead` answers what shows right now, which rules and screens both read so they cannot disagree.

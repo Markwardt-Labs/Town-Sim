@@ -82,12 +82,13 @@ internal sealed class MarshTests(Node testScene) : TestClass(testScene)
             game.World.Day = day;
             game.Services.Days.Advance(game.Context);
 
-            List<MapObject> forage = [.. marsh.Objects.Values.Where(found => found.Kind == ObjectKind.Forage)];
+            // What drifts on the open water comes by its own rule, and is left out here.
+            List<MapObject> forage = [.. Ashore(marsh).Where(found => found.Kind == ObjectKind.Forage)];
             forage.Count.ShouldBe(4);
             forage.ShouldAllBe(found => expected.Contains(found.Item));
             marsh.Objects.Values.Count(found => found.Kind == ObjectKind.Weed).ShouldBe(3);
             marsh.Objects.Values.Count(found => found.Kind == ObjectKind.DigSpot).ShouldBe(1);
-            marsh.Objects.Keys.ShouldAllBe(index => marsh.GroundAt(marsh.CellAt(index)) == Ground.Mud || marsh.GroundAt(marsh.CellAt(index)) == Ground.Grass);
+            marsh.Objects.Keys.Where(index => marsh.GroundAt(marsh.CellAt(index)) != Ground.Water).ShouldAllBe(index => marsh.GroundAt(marsh.CellAt(index)) == Ground.Mud || marsh.GroundAt(marsh.CellAt(index)) == Ground.Grass);
         }
 
         for (int night = 0; night < 30; night++)
@@ -95,7 +96,7 @@ internal sealed class MarshTests(Node testScene) : TestClass(testScene)
             game.Services.Days.Advance(game.Context);
         }
 
-        marsh.Objects.Values.Count(found => found.Kind == ObjectKind.Forage).ShouldBeLessThanOrEqualTo(17);
+        Ashore(marsh).Count(found => found.Kind == ObjectKind.Forage).ShouldBeLessThanOrEqualTo(17);
         marsh.Objects.Values.Count(found => found.Kind == ObjectKind.DigSpot).ShouldBeLessThanOrEqualTo(3);
     }
 
@@ -204,4 +205,7 @@ internal sealed class MarshTests(Node testScene) : TestClass(testScene)
 
     private string Encounter(string kind)
         => game.Services.Director.Encounter(game.Context, kind, "marsh", 2, "");
+
+    private IEnumerable<MapObject> Ashore(MapState map)
+        => map.Objects.Where(pair => map.GroundAt(map.CellAt(pair.Key)) != Ground.Water).Select(pair => pair.Value);
 }

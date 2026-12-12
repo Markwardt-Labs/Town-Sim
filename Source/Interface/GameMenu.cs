@@ -451,6 +451,12 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
                 .AppendJoin(',', supper.Menu).Append(world.Total("supper_renown")).Append(services.Supper.Refusal(new SimContext(state, services.Catalog, Random.Shared), self));
         }
 
+        // What the others earn at supper teaches the whole settlement new dishes.
+        if (Page == MenuPage.Craft)
+        {
+            now.Append('|').Append(world.Total("supper_renown"));
+        }
+
         if (Page == MenuPage.Songs)
         {
             now.Append('|').AppendJoin(',', self.Songs).Append('|').AppendJoin(',', self.Sung.Select(song => $"{song.Key}{song.Value}"));
@@ -496,6 +502,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             now.Append('|').Append(state.Arena.PaidDay).Append(':').Append(state.Arena.Paid).Append(':').Append(world.Total("arena_best"));
             now.Append('|').Append(world.Brews.Count).Append(world.Dyes.Count).Append(world.Commission?.Count).Append(world.Commission?.Dye);
             now.Append('|').Append(world.SlimeColours.Count).Append(world.Total("slime_feed")).AppendJoin(',', state.Slimes.Select(slime => slime.Colour));
+            now.Append('|').Append(world.Daydreams.Count).Append('|').Append(world.BeaconDay);
         }
 
         if (Page == MenuPage.Shrine)

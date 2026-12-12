@@ -141,8 +141,8 @@ internal sealed class Provisions : IProvisions
             return places.Any(map => Open(context, map)) || (depths.TryGetValue(item, out int floor) && context.State.World.Total("depth") >= floor);
         }
 
-        // A wild find of another season, an old relic that turns up by chance, or an insect with no net to take it.
-        if (catalog.ForageFinds.Any(finds => finds.Contains(item)) || catalog.Items[item].Kind == ItemKind.Artifact)
+        // A wild find of another season or one out of reach on the water, an old relic that turns up by chance, or an insect with no net to take it.
+        if (catalog.ForageFinds.Concat(catalog.DriftFinds).Any(finds => finds.Contains(item)) || catalog.Items[item].Kind == ItemKind.Artifact)
         {
             return false;
         }
@@ -176,13 +176,19 @@ internal sealed class Provisions : IProvisions
             _ => context.Catalog.Obstacles.Any(obstacle => obstacle.Area == map && context.State.World.Cleared.Contains(obstacle.Id)),
         };
 
+    // What floats out on open water can be had by whoever has a boat to fetch it in.
+    private bool Adrift(ISimContext context, string item)
+        => Stored(context, "rowboat")
+            && (context.Catalog.DriftFinds[(int)context.State.World.Season].Contains(item)
+                || (item == "sea_glass" && (Open(context, "coast") || Open(context, "isle") || Open(context, "headland"))));
+
     private bool Obtainable(ISimContext context, string item, bool growable, bool hopeful, int depth)
     {
         GameState state = context.State;
         ICatalog catalog = context.Catalog;
         Season season = state.World.Season;
 
-        if (Stored(context, item) || ForSale(context, item) || catalog.ForageFinds[(int)season].Contains(item))
+        if (Stored(context, item) || ForSale(context, item) || catalog.ForageFinds[(int)season].Contains(item) || Adrift(context, item))
         {
             return true;
         }

@@ -44,7 +44,7 @@ internal interface IActions
 /// <inheritdoc />
 internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing fishing, ISettlement settlement, ISocial social,
     ISkills skills, IRanch ranch, IMachines machines, IOrchard orchard, IFestivals festivals, IQuarry quarry, IBombs bombs,
-    IGiantCrops giants, IPets pets, ICritters critters, IArchery archery, IFamily family, IPages pages, IHoards hoards, IBottles bottles, IKeepsakes keepsakes, IDash dash, IVolcano volcano, IDisplays displays, IAlchemy alchemy, IHutch hutch, ILibrary library, IArena arena, IPastimes pastimes, IBirds birds, ISupper supper, IWeaving weaving, ILighthouse lighthouse, ILanternNight night, IBathhouse bathhouse, ISeating seating, IShoals shoals, IErrands errands, IEating eating, IPicnics picnics, IRecital recital, IRoasting roasting, ITabletop tabletop) : IActions
+    IGiantCrops giants, IPets pets, ICritters critters, IArchery archery, IFamily family, IPages pages, IHoards hoards, IBottles bottles, IKeepsakes keepsakes, IDash dash, IVolcano volcano, IDisplays displays, IAlchemy alchemy, IHutch hutch, ILibrary library, IArena arena, IPastimes pastimes, IBirds birds, ISupper supper, IWeaving weaving, ILighthouse lighthouse, ILanternNight night, IBathhouse bathhouse, ISeating seating, IShoals shoals, IErrands errands, IEating eating, IPicnics picnics, IRecital recital, IRoasting roasting, ITabletop tabletop, IBoating boating) : IActions
 {
     private readonly int tugsToUproot = 3;
 
@@ -59,6 +59,27 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         ItemInfo info = context.Catalog.Items[item];
         player.Mounted = false;
         Face(player, target);
+
+        if (item == "rowboat")
+        {
+            if (player.Afloat)
+            {
+                boating.Land(context, player, target);
+            }
+            else
+            {
+                boating.Launch(context, player, target);
+            }
+
+            return;
+        }
+
+        // In a boat there is room to fish and to eat, and for little else.
+        if (player.Afloat && !info.IsEdible && !item.StartsWith("rod", StringComparison.Ordinal))
+        {
+            context.Toast(player.Id, "Row ashore first.");
+            return;
+        }
         MapState map = context.State.Maps[player.Map];
         bool near = MathF.Abs(target.X + 0.5f - player.X) <= 1.7f && MathF.Abs(target.Y + 0.5f - player.Y) <= 1.9f;
 
@@ -251,6 +272,13 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             return;
         }
 
+        // From a boat only what is in the water can be reached; anything else means stepping ashore.
+        if (player.Afloat && map.ObjectAt(target) is not ({ Kind: ObjectKind.Forage } or { Item: "crab_pot" }))
+        {
+            boating.Land(context, player, target);
+            return;
+        }
+
         // A seat at supper is served before whoever sits in it is talked to.
         if (supper.Serve(context, player, target))
         {
@@ -321,6 +349,11 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 library.Seek(context, player, "hedgerow");
                 context.State.World.Count("forage");
                 skills.Practice(context, player, SkillKind.Foraging, 7);
+
+                if (map.GroundAt(target) == Ground.Water)
+                {
+                    context.State.World.Count("drifted");
+                }
 
                 if (found.Item == "pearl")
                 {
@@ -554,8 +587,9 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         player.Moving = false;
         context.Sound("door", map, player.X, player.Y);
 
-        // The horse waits outside.
+        // The horse waits outside, and the boat at the water.
         player.Mounted &= !target.IsIndoors;
+        player.Afloat = false;
 
         if (map.IsBarrow)
         {

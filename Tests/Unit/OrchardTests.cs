@@ -52,6 +52,21 @@ internal sealed class OrchardTests(Node testScene) : TestClass(testScene)
         game.State.Maps["home"].ObjectAt(new Cell(3, 4)).ShouldBeNull("only the settlement has orchards");
     }
 
+    /// <summary>No tree goes in over a neighbor's head, as nothing else solid does.</summary>
+    [Test]
+    public void ASaplingIsNotPlantedOnANeighbor()
+    {
+        game.Arrive("marigold");
+        VillagerState neighbor = game.State.Villagers["marigold"];
+        neighbor.X = spot.X + 0.5f;
+        neighbor.Y = spot.Y + 0.6f;
+
+        Use(spot);
+
+        game.Farm.ObjectAt(spot).ShouldBeNull();
+        player.Inventory.CountOf("cherry_sapling").ShouldBe(3);
+    }
+
     /// <summary>A grown tree bears up to three fruit in its season and none outside it.</summary>
     [Test]
     public void TreesBearInTheirSeason()

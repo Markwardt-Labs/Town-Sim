@@ -55,6 +55,25 @@ internal sealed class PetTests(Node testScene) : TestClass(testScene)
         game.Messages.ShouldContain("Bracken the dog has come to live on the farm.");
     }
 
+    /// <summary>A pet told to come along waits on the bank while its farmer is out in the boat.</summary>
+    [Test]
+    public void APetWaitsOnTheBankForARower()
+    {
+        Adopt("dog");
+        PetState dog = game.State.Pets.Single();
+        dog.Follows = player.Id;
+        game.Stand(player, new Cell(10, 30), "coast");
+        player.Afloat = true;
+        MapState coast = game.State.Maps["coast"];
+
+        for (int step = 0; step < 20; step++)
+        {
+            game.Run(0.1f);
+            dog.Map.ShouldBe("coast");
+            coast.GroundAt(new Cell((int)MathF.Floor(dog.X), (int)MathF.Floor(dog.Y))).ShouldNotBe(Ground.Water);
+        }
+    }
+
     /// <summary>There is only ever one dog and one cat.</summary>
     [Test]
     public void OnlyOneOfEachKind()

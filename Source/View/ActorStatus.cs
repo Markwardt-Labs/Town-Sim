@@ -18,6 +18,9 @@ internal readonly record struct ActorStatus
     /// <summary>Gets a value indicating whether they are on horseback.</summary>
     public bool Mounted { get; init; }
 
+    /// <summary>Gets a value indicating whether they are sitting in the rowboat.</summary>
+    public bool Afloat { get; init; }
+
     /// <summary>Gets a value indicating whether they have just been hit.</summary>
     public bool Hurt { get; init; }
 
@@ -71,6 +74,7 @@ internal readonly record struct ActorStatus
             PlayerActivity.Sitting when !Hurt => Reclining ? "sleep" : Act == PlayerAct.Eating ? "dine" : "sit",
             _ when Hurt => "hurt",
             _ when Mounted => "ride",
+            PlayerActivity.Idle when Afloat && Act == PlayerAct.None && Gesture is null => "sit",
             _ when Seated => Dining ? "dine" : "sit",
             PlayerActivity.Swinging => Swing,
             PlayerActivity.Casting => "wait",

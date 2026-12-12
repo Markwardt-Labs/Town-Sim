@@ -53,4 +53,7 @@ internal sealed record Mover
 
     /// <summary>Gets a value indicating whether a player is on horseback.</summary>
     public bool Mounted { get; init; }
+
+    /// <summary>Gets a value indicating whether they are in the rowboat.</summary>
+    public bool Afloat { get; init; }
 }

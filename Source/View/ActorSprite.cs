@@ -9,6 +9,7 @@ internal sealed partial class ActorSprite : Node2D
     private readonly Random fidgets;
     private readonly Sprite2D shadow;
     private readonly Sprite2D horse;
+    private readonly Sprite2D hull;
     private readonly Sprite2D toolBehind;
     private readonly Sprite2D body;
     private readonly Sprite2D toolInFront;
@@ -21,6 +22,8 @@ internal sealed partial class ActorSprite : Node2D
     private readonly Sprite2D ripple;
     private readonly Sprite2D prize;
     private readonly Rect2 mount;
+    private readonly Rect2 boatBack;
+    private readonly Rect2 boatFront;
     private readonly Label label = new();
     private readonly Label bubble = new() { Visible = false };
     private readonly Sprite2D tail;
@@ -37,6 +40,9 @@ internal sealed partial class ActorSprite : Node2D
     private Vector2 moved;
     private bool placed;
     private float horseStep;
+    private bool afloat;
+    private float oarStep;
+    private float bobbing;
     private string current = "";
     private string lead = "";
     private float leadLeft;
@@ -69,11 +75,15 @@ internal sealed partial class ActorSprite : Node2D
         fidgets = new Random(look.Code.Aggregate(17, (hash, letter) => (hash * 31) + letter));
         fidgetIn = 2 + (fidgets.NextSingle() * 6);
         mount = art.Region("horse");
+        boatBack = art.Region("boat_back");
+        boatFront = art.Region("boat_front");
         horse = new Sprite2D { Texture = art.Sheet, RegionEnabled = true, Centered = false, Offset = new Vector2(-16, -31), Visible = false };
         toolBehind = new Sprite2D { Centered = false, Visible = false };
         body = new Sprite2D { RegionEnabled = true, Centered = false, Offset = new Vector2(-8, -31) };
         toolInFront = new Sprite2D { Centered = false, Visible = false };
         hat = new Sprite2D { Texture = art.Sheet, RegionEnabled = true, Centered = false, Visible = false };
+        // The near side of a boat hangs on the body, so that it hides the legs and lies under whatever is held.
+        hull = new Sprite2D { Texture = art.Sheet, RegionEnabled = true, Centered = false, Offset = new Vector2(-16, -24), Visible = false };
         shaftArea = art.Region("umbrella_shaft");
         shaftBehind = new Sprite2D { Texture = art.Sheet, RegionEnabled = true, Centered = false, Visible = false };
         shaft = new Sprite2D { Texture = art.Sheet, RegionEnabled = true, Centered = false, Visible = false };
@@ -84,6 +94,7 @@ internal sealed partial class ActorSprite : Node2D
         AddChild(toolBehind);
         AddChild(shaftBehind);
         AddChild(body);
+        body.AddChild(hull);
         AddChild(shaft);
         AddChild(toolInFront);
         AddChild(hat);
@@ -324,6 +335,9 @@ internal sealed partial class ActorSprite : Node2D
     {
         elapsed += delta;
         horseStep = status.Moving ? horseStep + (delta * 7) : 0;
+        afloat = status.Afloat;
+        oarStep = status.Moving ? oarStep + (delta * 3) : 0;
+        bobbing = afloat ? bobbing + delta : 0;
 
         if (data is null)
         {
@@ -360,7 +374,9 @@ internal sealed partial class ActorSprite : Node2D
         FrameAnchors anchors = painted.Anchors[((int)view * painted.Frames) + frame];
         bool mounted = current == "ride";
         // A diver floats a little clear of the sea bed, and a bather sits down into the pool.
-        float rise = mounted ? 9 : status.Lift + current switch { "swim" => 3, "soak" => -5, _ => 0 };
+        // A boat rocks a pixel up and down on the water, and its rower with it.
+        float bob = afloat && (int)(bobbing * 1.6f) % 2 == 1 ? 1 : 0;
+        float rise = mounted ? 9 : status.Lift + current switch { "swim" => 3, "soak" => -5, _ => 0 } - bob;
         bool tucked = current == "sleep" && status.Tucked;
 
         body.Texture = strip;
@@ -382,13 +398,25 @@ internal sealed partial class ActorSprite : Node2D
         }
 
         body.Modulate = tint;
-        horse.Visible = mounted;
+        bool boating = afloat && !lying;
+        horse.Visible = mounted || boating;
+        hull.Visible = boating;
         ripple.Visible = current == "soak";
-        shadow.Visible = !tucked && current != "soak";
+        shadow.Visible = !tucked && !boating && current != "soak";
 
         if (mounted)
         {
+            horse.Offset = new Vector2(-16, -31);
+            horse.Position = Vector2.Zero;
             horse.RegionRect = new Rect2(mount.Position + new Vector2((int)horseStep % 2 * 32, (int)facing * 32), new Vector2(32, 32));
+        }
+        else if (boating)
+        {
+            horse.Offset = new Vector2(-16, -24);
+            horse.Position = new Vector2(0, bob);
+            horse.RegionRect = new Rect2(boatBack.Position + new Vector2(0, (int)facing * 32), new Vector2(32, 32));
+            hull.Position = new Vector2(0, bob);
+            hull.RegionRect = new Rect2(boatFront.Position + new Vector2((int)oarStep % 2 * 32, (int)facing * 32), new Vector2(32, 32));
         }
 
         string? held = status.Tethered && status.Held is { } rod && (rod == "rod" || rod.StartsWith("rod_", StringComparison.Ordinal)) ? "rod_bare" + rod["rod".Length..] : status.Held;

@@ -97,7 +97,7 @@ internal sealed class ClientSession(ITransport transport, IWire wire, IMovement 
         float length = MathF.Max(1, MathF.Sqrt((heading.X * heading.X) + (heading.Y * heading.Y)));
         float speed = self.Speed(State.Minutes);
         self.Facing = MathF.Abs(heading.X) > MathF.Abs(heading.Y) ? (heading.X < 0 ? Direction.Left : Direction.Right) : (heading.Y < 0 ? Direction.Up : Direction.Down);
-        (float x, float y) = movement.Move(map, self.X, self.Y, heading.X / length * speed * seconds, heading.Y / length * speed * seconds);
+        (float x, float y) = movement.Move(map, self.X, self.Y, heading.X / length * speed * seconds, heading.Y / length * speed * seconds, self.Afloat);
         self.Moving = x != self.X || y != self.Y;
         (self.X, self.Y) = (x, y);
     }
@@ -253,7 +253,7 @@ internal sealed class ClientSession(ITransport transport, IWire wire, IMovement 
 
             (player.Activity, player.ActivitySeconds, player.Invulnerable, player.Health, player.Energy) = (mover.Activity, mover.Seconds, mover.Invulnerable, mover.Health, mover.Energy);
             (player.Act, player.ActSeconds, player.ActItem, player.Swings) = (mover.Act, mover.ActSeconds, mover.ActItem, mover.Swings);
-            player.Mounted = mover.Mounted;
+            (player.Mounted, player.Afloat) = (mover.Mounted, mover.Afloat);
             player.DashSeconds = mover.DashSeconds;
         }
 

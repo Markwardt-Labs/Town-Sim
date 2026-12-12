@@ -179,6 +179,30 @@ internal sealed class ActorSpriteTests(Node testScene) : TestClass(testScene)
         horse.Visible.ShouldBeTrue();
     }
 
+    /// <summary>A rower sits between the two sides of the boat, with no shadow on the water, until they step out.</summary>
+    [Test]
+    public void ARowerSitsInTheBoat()
+    {
+        Sprite2D shadow = actor.GetChildren().OfType<Sprite2D>().First();
+        Sprite2D back = actor.GetChild<Sprite2D>(1);
+        Sprite2D front = actor.GetChild<Sprite2D>(4).GetChild<Sprite2D>(0);
+
+        actor.Pose(new Vector2(8, 8), Direction.Right, "", "", 0.1f);
+        actor.Animate(new ActorStatus { Afloat = true, Moving = true }, 0, 0.1f);
+
+        actor.Animation.ShouldBe("sit");
+        back.Visible.ShouldBeTrue();
+        front.Visible.ShouldBeTrue();
+        shadow.Visible.ShouldBeFalse();
+        front.RegionRect.Size.ShouldBe(new Vector2(32, 32));
+
+        actor.Animate(new ActorStatus(), 0, 0.1f);
+
+        back.Visible.ShouldBeFalse();
+        front.Visible.ShouldBeFalse();
+        shadow.Visible.ShouldBeTrue();
+    }
+
     /// <summary>The held tool is drawn only when the frame shows one.</summary>
     [Test]
     public void AToolIsDrawnWhereTheFrameSaysAndNowhereElse()

@@ -445,6 +445,14 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
             player.ActivitySeconds = 25;
             player.Moving = false;
             player.Mounted = false;
+
+            // Whoever falls in the boat is washed up on the nearest bank, where a friend can reach them.
+            if (player.Afloat && context.State.Maps.TryGetValue(player.Map, out MapState? water))
+            {
+                player.Afloat = false;
+                (player.X, player.Y) = movement.Move(water, player.X, player.Y, 0, 0);
+            }
+
             player.Conversation = null;
             // There is only someone to do the reaching when another is still on their feet.
             bool reachable = context.Active.Any(other => other.Id != player.Id && other.Activity != PlayerActivity.Downed);

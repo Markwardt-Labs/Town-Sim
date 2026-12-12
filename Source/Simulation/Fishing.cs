@@ -48,6 +48,12 @@ internal sealed class Fishing(ISkills skills, IFestivals festivals, IPages pages
             player.ActivitySeconds /= 2;
         }
 
+        // Out over deep water the fish are less wary.
+        if (player.Afloat)
+        {
+            player.ActivitySeconds *= 0.65f;
+        }
+
         if (player.Perks.Contains("patient"))
         {
             player.ActivitySeconds /= 2;

@@ -143,6 +143,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
             player.BrewUntil = 0;
             player.StrideUntil = 0;
             player.Mounted = false;
+            player.Afloat = false;
             player.Dash = null;
             player.Map = "home";
             // The first wakes right above the door, the others beside them.
@@ -352,6 +353,11 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
             }
         }
 
+        foreach (MapState map in context.State.Maps.Values.Where(map => map.Id is "settlement" or "forest" or "river" or "coast" or "marsh" or "isle" or "headland"))
+        {
+            Drift(context, map, season);
+        }
+
         foreach (MapState map in context.State.Maps.Values.Where(map => map.Id is "settlement" or "forest" or "river" or "ruins" or "coast" or "highlands" or "marsh" or "dunes" or "isle" or "frostpeak" or "headland" or "seacave" or "hollow"))
         {
             if (map.Id == "highlands")
@@ -469,6 +475,42 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
             Sprout(context, map, wild ? 3 : 2, () => new MapObject { Kind = ObjectKind.Rock, Item = "rock", Health = 2 }, 100);
             Sprout(context, map, 1, () => new MapObject { Kind = ObjectKind.DigSpot, Item = "dig_spot", Health = 1 }, 2);
         }
+    }
+
+    // A few things drift on open water each day, too far out to be had without a boat. Sea glass washes about the salt water all year.
+    private void Drift(ISimContext context, MapState map, Season season)
+    {
+        IReadOnlyList<string> finds = map.Id is "coast" or "isle" or "headland" ? [.. context.Catalog.DriftFinds[(int)season], "sea_glass"] : context.Catalog.DriftFinds[(int)season];
+        int afloat = map.Objects.Count(pair => pair.Value.Kind == ObjectKind.Forage && map.GroundAt(map.CellAt(pair.Key)) == Ground.Water);
+        int wanted = Math.Min(2, 5 - afloat);
+
+        for (int attempt = 0; attempt < 200 && wanted > 0; attempt++)
+        {
+            Cell cell = new(context.Random.Next(2, map.Width - 2), context.Random.Next(2, map.Height - 2));
+
+            if (map.ObjectAt(cell) is null && OpenWater(map, cell))
+            {
+                map.Objects[map.Index(cell)] = new MapObject { Kind = ObjectKind.Forage, Item = finds[context.Random.Next(finds.Count)], Health = 1 };
+                context.Touch(map, cell);
+                wanted--;
+            }
+        }
+    }
+
+    private bool OpenWater(MapState map, Cell cell)
+    {
+        for (int y = cell.Y - 2; y <= cell.Y + 2; y++)
+        {
+            for (int x = cell.X - 2; x <= cell.X + 2; x++)
+            {
+                if (map.GroundAt(new Cell(x, y)) != Ground.Water)
+                {
+                    return false;
+                }
+            }
+        }
+
+        return true;
     }
 
     private void Sprout(ISimContext context, MapState map, int count, Func<MapObject> make, int limit)

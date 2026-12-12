@@ -190,6 +190,10 @@ internal sealed class Ambience(IArt art) : IAmbience
             case Ground.Snow or Ground.Ice:
                 Dust(layer, at, new Color(0.96f, 0.98f, 1));
                 break;
+            case Ground.Water:
+                // A boat leaves a wake astern.
+                layer.AddChild(new Effect { Texture = art.Get("fx_ripple"), Position = feet - (Toward(facing) * 12) + new Vector2(0, 2), Life = 0.9f, Linger = 0.2f, Grow = 1.8f, Modulate = new Color(0.85f, 0.95f, 1) });
+                break;
             case Ground.Spring or Ground.Onsen or Ground.Brine:
                 layer.AddChild(new Effect { Texture = art.Get("fx_ripple"), Position = feet + new Vector2(0, -0.5f), Life = 0.6f, Linger = 0.1f, Grow = 1.8f, Scale = new Vector2(0.5f, 0.5f), Modulate = new Color(0.85f, 0.95f, 1) });
                 break;

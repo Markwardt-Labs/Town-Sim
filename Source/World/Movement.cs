@@ -7,8 +7,9 @@ internal interface IMovement
     /// <param name="map">The map.</param>
     /// <param name="x">The column position.</param>
     /// <param name="y">The row position.</param>
+    /// <param name="afloat">Whether they are in a boat, which keeps to open water.</param>
     /// <returns>True when nothing blocks.</returns>
-    bool Fits(MapState map, float x, float y);
+    bool Fits(MapState map, float x, float y, bool afloat = false);
 
     /// <summary>Moves as far as the way allows, sliding along what blocks one axis.</summary>
     /// <param name="map">The map.</param>
@@ -16,21 +17,27 @@ internal interface IMovement
     /// <param name="y">The row position.</param>
     /// <param name="dx">The wanted step.</param>
     /// <param name="dy">The wanted step.</param>
+    /// <param name="afloat">Whether they are in a boat, which keeps to open water.</param>
     /// <returns>The new position.</returns>
-    (float X, float Y) Move(MapState map, float x, float y, float dx, float dy);
+    (float X, float Y) Move(MapState map, float x, float y, float dx, float dy, bool afloat = false);
 }
 
 /// <inheritdoc />
 internal sealed class Movement : IMovement
 {
     /// <inheritdoc />
-    public bool Fits(MapState map, float x, float y)
+    public bool Fits(MapState map, float x, float y, bool afloat = false)
     {
+        // A boat is broader than whoever rows it.
+        float half = afloat ? 0.7f : 0.3f;
+
         for (int row = (int)MathF.Floor(y - 0.3f); row <= (int)MathF.Floor(y + 0.15f); row++)
         {
-            for (int column = (int)MathF.Floor(x - 0.3f); column <= (int)MathF.Floor(x + 0.3f); column++)
+            for (int column = (int)MathF.Floor(x - half); column <= (int)MathF.Floor(x + half); column++)
             {
-                if (map.IsBlocked(new Cell(column, row)))
+                Cell cell = new(column, row);
+
+                if (afloat ? !map.Floats(cell) : map.IsBlocked(cell))
                 {
                     return false;
                 }
@@ -41,21 +48,21 @@ internal sealed class Movement : IMovement
     }
 
     /// <inheritdoc />
-    public (float X, float Y) Move(MapState map, float x, float y, float dx, float dy)
+    public (float X, float Y) Move(MapState map, float x, float y, float dx, float dy, bool afloat = false)
     {
         // Something placed or grown on top of a character must not trap them: they are set down on the nearest
         // open tile. Letting them walk out instead would let them walk through whatever stands around.
-        if (!Fits(map, x, y))
+        if (!Fits(map, x, y, afloat))
         {
-            return Nearest(map, x, y);
+            return Nearest(map, x, y, afloat);
         }
 
-        if (dx != 0 && Fits(map, x + dx, y))
+        if (dx != 0 && Fits(map, x + dx, y, afloat))
         {
             x += dx;
         }
 
-        if (dy != 0 && Fits(map, x, y + dy))
+        if (dy != 0 && Fits(map, x, y + dy, afloat))
         {
             y += dy;
         }
@@ -64,7 +71,7 @@ internal sealed class Movement : IMovement
     }
 
     // Searches outward in rings from where they stand, which ends as soon as no farther ring can hold anything nearer, rather than weighing every tile of the map.
-    private (float X, float Y) Nearest(MapState map, float x, float y)
+    private (float X, float Y) Nearest(MapState map, float x, float y, bool afloat)
     {
         int originX = (int)MathF.Floor(x);
         int originY = (int)MathF.Floor(y);
@@ -98,7 +105,7 @@ internal sealed class Movement : IMovement
                     float distance = ((spot.X - x) * (spot.X - x)) + ((spot.Y - y) * (spot.Y - y));
                     int index = (row * map.Width) + column;
 
-                    if ((distance < bestDistance || (distance == bestDistance && index < bestIndex)) && Fits(map, spot.X, spot.Y))
+                    if ((distance < bestDistance || (distance == bestDistance && index < bestIndex)) && Fits(map, spot.X, spot.Y, afloat))
                     {
                         (best, bestDistance, bestIndex) = (spot, distance, index);
                     }

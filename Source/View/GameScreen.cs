@@ -176,7 +176,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         bool seated = Seated(state, self);
         bool busy = menu.IsOpen || self.Conversation is not null || fishing.IsPlaying || seated;
         (Cell Cell, string Prompt) nearby = Pick(state, self, map);
-        world.Highlight(!busy && self.Held is { } held && (held is "fertilizer" or "mulch" or "bone_meal" or "acorn" or "pinecone" or "bomb" or "slime_jar" or "gold_pan" || held.StartsWith("jar_", StringComparison.Ordinal) || services.Catalog.Items[held].Kind is ItemKind.Tool or ItemKind.Seed or ItemKind.Placeable or ItemKind.Sapling)
+        world.Highlight(!busy && !self.Afloat && self.Held is { } held && (held is "fertilizer" or "mulch" or "bone_meal" or "acorn" or "pinecone" or "bomb" or "slime_jar" or "gold_pan" || held.StartsWith("jar_", StringComparison.Ordinal) || services.Catalog.Items[held].Kind is ItemKind.Tool or ItemKind.Seed or ItemKind.Placeable or ItemKind.Sapling)
             ? held == "bow" && !menu.Pad ? world.MouseCell() : Ahead(self)
             : null);
         hud.Covered = menu.IsOpen || self.Conversation is not null || seated;
@@ -539,6 +539,12 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             return (new Cell((int)MathF.Floor(near.X), (int)MathF.Floor(near.Y)), $"E: {Approach(state, self, near.Id, name)}");
         }
 
+        // From a boat there is little to reach but what floats, and the bank.
+        if (self.Afloat)
+        {
+            return Rowing(state, self, map);
+        }
+
         if (self.Map == "home" && state.World.Children
             .Where(child => !child.Played.Contains(self.Id) && MathF.Abs(child.X - self.X) < 1.8f && MathF.Abs(child.Y - self.Y) < 1.8f)
             .OrderBy(child => MathF.Abs(child.X - self.X) + MathF.Abs(child.Y - self.Y))
@@ -614,7 +620,24 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             : self.Held == "gold_pan" && Glinting(state, map, ahead) ? "Space: Pan the glinting water"
             : self.Held == "toy_ball" && Fetcher(state, self) ? "Space: Throw the ball"
             : self.Held == "bubble_wand" ? "Space: Blow bubbles"
+            : self.Held == "rowboat" && map.GroundAt(ahead) == Ground.Water ? "Space: Launch the boat"
             : Gathering(state, self, map, ahead));
+    }
+
+    private (Cell Cell, string Text) Rowing(GameState state, PlayerState self, MapState map)
+    {
+        Cell ahead = Ahead(self);
+        Cell under = new((int)MathF.Floor(self.X), (int)MathF.Floor(self.Y - 0.1f));
+
+        foreach (Cell cell in (Cell[])[ahead, under, new(under.X, under.Y - 1), new(under.X - 1, under.Y), new(under.X + 1, under.Y), new(under.X, under.Y + 1)])
+        {
+            if (map.ObjectAt(cell) is { Kind: ObjectKind.Forage } or { Item: "crab_pot" } && Prompt(state, self, map, cell) is { Length: > 0 } prompt)
+            {
+                return (cell, "E: " + prompt);
+            }
+        }
+
+        return (ahead, ahead.X >= 0 && ahead.Y >= 0 && ahead.X < map.Width && ahead.Y < map.Height && map.GroundAt(ahead) != Ground.Water ? "E: Step ashore" : "");
     }
 
     // Whether there is a dog close enough to run after a ball, and room to throw one.

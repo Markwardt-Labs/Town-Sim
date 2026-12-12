@@ -4,6 +4,9 @@ namespace Markwardt.TownSim;
 internal sealed partial class MapView(GameState state, PlayerState self, ScreenServices services) : Control
 {
     private readonly float outline = 3;
+    private readonly Vector2 faceSize = new(12, 12);
+    // Every step a face may be moved off its owner, nearest first.
+    private readonly Vector2[] nudges = [.. Enumerable.Range(-30, 61).SelectMany(x => Enumerable.Range(-30, 61).Select(y => new Vector2(x * 2, y * 2))).OrderBy(nudge => nudge.LengthSquared())];
 
     /// <summary>Gets where the text of a label starts, so that it and its outline lie wholly inside the view.</summary>
     /// <param name="spot">The point the label is for.</param>
@@ -142,7 +145,17 @@ internal sealed partial class MapView(GameState state, PlayerState self, ScreenS
             DrawCircle(At(pet.X, pet.Y), 1.5f, new Color(0.85f, 0.6f, 0.35f));
         }
 
-        foreach ((Rect2 frame, Texture2D face, Color ring, _) in Faces(map))
+        List<(Rect2 Frame, Vector2 Spot, Texture2D Face, Color Ring, string Name)> faces = Faces(map);
+
+        // A face moved aside for others is tied to where its owner is, under every face.
+        foreach ((Rect2 frame, Vector2 spot, _, Color ring, _) in faces.Where(face => !face.Frame.Grow(1).HasPoint(face.Spot)))
+        {
+            DrawLine(spot, frame.GetCenter(), new Color(0.16f, 0.08f, 0.06f), 2);
+            DrawLine(spot, frame.GetCenter(), ring, 1);
+            DrawCircle(spot, 1.5f, ring);
+        }
+
+        foreach ((Rect2 frame, _, Texture2D face, Color ring, _) in faces)
         {
             DrawRect(frame.Grow(1), new Color(0.16f, 0.08f, 0.06f));
             DrawRect(frame, ring);
@@ -158,16 +171,29 @@ internal sealed partial class MapView(GameState state, PlayerState self, ScreenS
         Font font = services.Art.Lettering(7);
         int size = services.Art.LetteringSize;
 
+        foreach ((Vector2 spot, string name, Vector2 label, _) in Labels(map))
+        {
+            DrawCircle(spot, 2.5f, new Color(1, 0.9f, 0.4f));
+            DrawStringOutline(font, label, name, HorizontalAlignment.Left, -1, size, 3, Colors.Black);
+            DrawString(font, label, name, HorizontalAlignment.Left, -1, size);
+        }
+    }
+
+    private IEnumerable<(Vector2 Spot, string Name, Vector2 Label, Rect2 Area)> Labels(MapState map)
+    {
+        Font font = services.Art.Lettering(7);
+        int size = services.Art.LetteringSize;
+
         foreach (IGrouping<string, Warp> way in map.Warps.GroupBy(warp => warp.Map))
         {
             Cell from = way.First().From;
             string name = map.Id == "reef" ? "Surface" : way.Key.IsMine ? "Mine" : way.Key.IsBarrow ? "Barrow" : way.Key == "settlement" ? state.World.Name : way.Key == "isle" ? "Gull Isle" : way.Key == "headland" ? "Gannet Head" : way.Key == "seacave" ? "Sea cave" : way.Key == "hollow" ? "Steaming Hollow" : char.ToUpperInvariant(way.Key[0]) + way.Key[1..];
             Vector2 spot = Point(map, from.X + 0.5f, from.Y + 0.5f);
-            DrawCircle(spot, 2.5f, new Color(1, 0.9f, 0.4f));
             float width = font.GetStringSize(name, HorizontalAlignment.Left, -1, size).X;
-            Vector2 label = Place(spot, width, font.GetAscent(size), font.GetDescent(size));
-            DrawStringOutline(font, label, name, HorizontalAlignment.Left, -1, size, 3, Colors.Black);
-            DrawString(font, label, name, HorizontalAlignment.Left, -1, size);
+            float ascent = font.GetAscent(size);
+            float descent = font.GetDescent(size);
+            Vector2 label = Place(spot, width, ascent, descent);
+            yield return (spot, name, label, new Rect2(label.X, label.Y - ascent, width, ascent + descent).Grow(1));
         }
     }
 
@@ -177,20 +203,35 @@ internal sealed partial class MapView(GameState state, PlayerState self, ScreenS
     private Vector2 Point(MapState map, float x, float y)
         => new Vector2((Size.X - (map.Width * Scaled(map))) / 2, 0) + (new Vector2(x, y) * Scaled(map));
 
-    // Villagers first and farmers over them, this screen's own on top: each a face in a frame of the color that tells them apart.
-    private IEnumerable<(Rect2 Frame, Texture2D Face, Color Ring, string Name)> Faces(MapState map)
+    // Each a face in a frame of the color that tells them apart, listed as drawn: villagers, then farmers, this screen's own on top.
+    // They are placed in the reverse order, so that the most important stay nearest to where they are and none hides another or a way's name.
+    private List<(Rect2 Frame, Vector2 Spot, Texture2D Face, Color Ring, string Name)> Faces(MapState map)
     {
-        Vector2 size = new(12, 12);
-        Rect2 Framed(float x, float y) => new((Point(map, x, y) - (size / 2)).Clamp(Vector2.One, (Size - size - Vector2.One).Max(Vector2.One)), size);
+        List<(Vector2 Spot, Texture2D Face, Color Ring, string Name)> owners =
+        [
+            .. state.Villagers.Values.Where(villager => villager.Arrived && villager.Map == map.Id)
+                .Select(villager => (Point(map, villager.X, villager.Y), services.Art.Get("portrait_" + villager.Id), new Color(0.98f, 0.86f, 0.62f), services.Catalog.Villager(villager.Id)!.Name)),
+            .. state.Players.Values.Where(player => player.Connected && player.Map == map.Id).OrderBy(player => player == self)
+                .Select(player => (Point(map, player.X, player.Y), services.Characters.Portrait(player.Appearance), player == self ? Colors.White : new Color(0.4f, 0.85f, 1), player.Name)),
+        ];
 
-        foreach (VillagerState villager in state.Villagers.Values.Where(villager => villager.Arrived && villager.Map == map.Id))
+        List<Rect2> taken = [.. Labels(map).Select(label => label.Area)];
+        Rect2 view = new(Vector2.Zero, Size);
+        List<(Rect2 Frame, Vector2 Spot, Texture2D Face, Color Ring, string Name)> faces = [];
+
+        foreach ((Vector2 spot, Texture2D face, Color ring, string name) in Enumerable.Reverse(owners))
         {
-            yield return (Framed(villager.X, villager.Y), services.Art.Get("portrait_" + villager.Id), new Color(0.98f, 0.86f, 0.62f), services.Catalog.Villager(villager.Id)!.Name);
+            Rect2 own = new((spot - (faceSize / 2)).Clamp(Vector2.One, (Size - faceSize - Vector2.One).Max(Vector2.One)), faceSize);
+            // With nowhere left to go, a face stays where its owner is.
+            Rect2 frame = nudges.Select(nudge => new Rect2(own.Position + nudge, faceSize))
+                .Where(candidate => view.Encloses(candidate.Grow(1)) && !taken.Any(other => other.Intersects(candidate.Grow(1))))
+                .DefaultIfEmpty(own)
+                .First();
+            taken.Add(frame.Grow(1));
+            faces.Add((frame, spot, face, ring, name));
         }
 
-        foreach (PlayerState player in state.Players.Values.Where(player => player.Connected && player.Map == map.Id).OrderBy(player => player == self))
-        {
-            yield return (Framed(player.X, player.Y), services.Characters.Portrait(player.Appearance), player == self ? Colors.White : new Color(0.4f, 0.85f, 1), player.Name);
-        }
+        faces.Reverse();
+        return faces;
     }
 }

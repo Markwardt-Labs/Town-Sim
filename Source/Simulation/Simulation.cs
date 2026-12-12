@@ -54,7 +54,7 @@ internal interface ISimulation
     internal sealed class Factory(ICatalog catalog, IMapGenerator generator, IMovement movement, IActions actions, ICombat combat, IFishing fishing,
         ISettlement settlement, ISocial social, IEconomy economy, IVillagerLife villagers, IDayCycle days,
         IRanch ranch, IMuseum museum, IFestivals festivals, IWorldUpgrade upgrade, IBombs bombs, IAchievements achievements, IPets pets,
-        ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands, IOrders orders, IExpeditions expeditions, IWaystones waystones, INeighbors neighbors, ISunpetals sunpetals, ISky sky, ICompanions companions, IFarmStand stand, ISongs songs, IKeepsakes keepsakes, IDiving diving, IDash dash, IVolcano volcano, IDisplays displays, IAlchemy alchemy, IHutch hutch, IArena arena, ISupper supper, IBirds birds, IWeaving weaving, IBathhouse bathhouse, ISeating seating, IShoals shoals, IRecital recital, IRoasting roasting, ITabletop tabletop) : IFactory
+        ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands, IOrders orders, IExpeditions expeditions, IWaystones waystones, INeighbors neighbors, ISunpetals sunpetals, ISky sky, ICompanions companions, IFarmStand stand, ISongs songs, IKeepsakes keepsakes, IDiving diving, IDash dash, IVolcano volcano, IDisplays displays, IAlchemy alchemy, IHutch hutch, IArena arena, ISupper supper, IBirds birds, IWeaving weaving, IBathhouse bathhouse, ISeating seating, IShoals shoals, IRecital recital, IRoasting roasting, ITabletop tabletop, IBoating boating) : IFactory
     {
         /// <inheritdoc />
         public GameState NewWorld(int seed)
@@ -145,7 +145,7 @@ internal interface ISimulation
                 villagers.Plan(context);
             }
 
-            return new Simulation(context, movement, actions, combat, fishing, settlement, social, economy, villagers, days, ranch, museum, festivals, bombs, achievements, pets, critters, archery, shrine, skills, errands, orders, expeditions, waystones, neighbors, sunpetals, sky, companions, stand, songs, keepsakes, dash, displays, alchemy, hutch, arena, supper, birds, weaving, bathhouse, seating, shoals, recital, roasting, tabletop);
+            return new Simulation(context, movement, actions, combat, fishing, settlement, social, economy, villagers, days, ranch, museum, festivals, bombs, achievements, pets, critters, archery, shrine, skills, errands, orders, expeditions, waystones, neighbors, sunpetals, sky, companions, stand, songs, keepsakes, dash, displays, alchemy, hutch, arena, supper, birds, weaving, bathhouse, seating, shoals, recital, roasting, tabletop, boating);
         }
     }
 }
@@ -154,7 +154,7 @@ internal interface ISimulation
 internal sealed class Simulation(ISimContext context, IMovement movement, IActions actions, ICombat combat, IFishing fishing,
     ISettlement settlement, ISocial social, IEconomy economy, IVillagerLife villagers, IDayCycle days,
     IRanch ranch, IMuseum museum, IFestivals festivals, IBombs bombs, IAchievements achievements, IPets pets,
-    ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands, IOrders orders, IExpeditions expeditions, IWaystones waystones, INeighbors neighbors, ISunpetals sunpetals, ISky sky, ICompanions companions, IFarmStand stand, ISongs songs, IKeepsakes keepsakes, IDash dash, IDisplays displays, IAlchemy alchemy, IHutch hutch, IArena arena, ISupper supper, IBirds birds, IWeaving weaving, IBathhouse bathhouse, ISeating seating, IShoals shoals, IRecital recital, IRoasting roasting, ITabletop tabletop) : ISimulation
+    ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands, IOrders orders, IExpeditions expeditions, IWaystones waystones, INeighbors neighbors, ISunpetals sunpetals, ISky sky, ICompanions companions, IFarmStand stand, ISongs songs, IKeepsakes keepsakes, IDash dash, IDisplays displays, IAlchemy alchemy, IHutch hutch, IArena arena, ISupper supper, IBirds birds, IWeaving weaving, IBathhouse bathhouse, ISeating seating, IShoals shoals, IRecital recital, IRoasting roasting, ITabletop tabletop, IBoating boating) : ISimulation
 {
     private readonly Dictionary<string, (float X, float Y)> headings = [];
     private readonly HashSet<string> knocked = [];
@@ -633,9 +633,34 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
     private string? Claim(string? key)
         => key is { Length: > 0 } ? Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(key))) : null;
 
+    // Whatever the boat noses into is lifted aboard, while there is room for it.
+    private void Gather(PlayerState player, MapState map, Cell here)
+    {
+        foreach (int across in (ReadOnlySpan<int>)[0, -1, 1])
+        {
+            Cell cell = new(here.X + across, here.Y);
+
+            if (map.ObjectAt(cell) is { Kind: ObjectKind.Forage } found && map.GroundAt(cell) == Ground.Water && MathF.Abs(cell.X + 0.5f - player.X) < 1.1f
+                && player.Activity == PlayerActivity.Idle && player.Inventory.HasRoom(context.Catalog.Items[found.Item]))
+            {
+                Direction facing = player.Facing;
+                actions.Interact(context, player, cell);
+                player.Facing = facing;
+                return;
+            }
+        }
+    }
+
     private void Mount(PlayerState actor)
     {
-        if (actor.Mounted)
+        if (actor.Afloat)
+        {
+            if (actor.Activity == PlayerActivity.Idle && actor.Conversation is null)
+            {
+                boating.Land(context, actor, new Cell((int)MathF.Floor(actor.X), (int)MathF.Floor(actor.Y)));
+            }
+        }
+        else if (actor.Mounted)
         {
             actor.Mounted = false;
         }
@@ -863,7 +888,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
         MapState map = context.State.Maps[player.Map];
         player.Facing = MathF.Abs(heading.X) > MathF.Abs(heading.Y) ? (heading.X < 0 ? Direction.Left : Direction.Right) : (heading.Y < 0 ? Direction.Up : Direction.Down);
         float dy = heading.Y / length * speed * seconds;
-        (float x, float y) = movement.Move(map, player.X, player.Y, heading.X / length * speed * seconds, dy);
+        (float x, float y) = movement.Move(map, player.X, player.Y, heading.X / length * speed * seconds, dy, player.Afloat);
         player.Moving = x != player.X || y != player.Y;
 
         // Nobody carries on at the keys, or over a fire, after walking away.
@@ -888,6 +913,11 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
         player.X = x;
         player.Y = y;
         Cell here = new((int)MathF.Floor(x), (int)MathF.Floor(y));
+
+        if (player.Afloat)
+        {
+            Gather(player, map, here);
+        }
 
         if (map.Warps.FirstOrDefault(warp => warp.From == here) is { } exit)
         {

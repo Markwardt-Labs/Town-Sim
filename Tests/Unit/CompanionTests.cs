@@ -74,6 +74,26 @@ internal sealed class CompanionTests(Node testScene) : TestClass(testScene)
         rowan.Map.ShouldBe("home");
     }
 
+    /// <summary>A companion keeps to dry land while their farmer is far out in the boat.</summary>
+    [Test]
+    public void ACompanionWaitsOnTheBankForARower()
+    {
+        Join("rowan");
+        VillagerState rowan = game.State.Villagers["rowan"];
+        game.Stand(player, new Cell(10, 30), "coast");
+        player.Afloat = true;
+        MapState coast = game.State.Maps["coast"];
+
+        for (int step = 0; step < 20; step++)
+        {
+            game.Run(0.1f);
+            rowan.Map.ShouldBe("coast");
+            coast.GroundAt(new Cell((int)MathF.Floor(rowan.X), (int)MathF.Floor(rowan.Y))).ShouldNotBe(Ground.Water);
+        }
+
+        player.Afloat.ShouldBeTrue();
+    }
+
     /// <summary>A good spell together counts once a day, and toward the deed for the first time with each.</summary>
     [Test]
     public void TimeTogetherCountsOnceADay()
