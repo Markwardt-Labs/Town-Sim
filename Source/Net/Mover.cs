@@ -33,6 +33,9 @@ internal sealed record Mover
     /// <summary>Gets the seconds left of the gesture.</summary>
     public float ActSeconds { get; init; }
 
+    /// <summary>Gets what the gesture is made with, if not what is held.</summary>
+    public string? ActItem { get; init; }
+
     /// <summary>Gets how many swings a player has made.</summary>
     public int Swings { get; init; }
 

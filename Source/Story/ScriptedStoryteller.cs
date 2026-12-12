@@ -15,7 +15,7 @@ internal interface IScriptedStoryteller
 }
 
 /// <inheritdoc />
-internal sealed class ScriptedStoryteller(IDirectorActions actions) : IScriptedStoryteller
+internal sealed class ScriptedStoryteller(IDirectorActions actions, IErrands errands) : IScriptedStoryteller
 {
     /// <inheritdoc />
     public void PlanDay(ISimContext context)
@@ -83,7 +83,11 @@ internal sealed class ScriptedStoryteller(IDirectorActions actions) : IScriptedS
         else if (request.Said.Contains("need", StringComparison.OrdinalIgnoreCase))
         {
             RequestState? open = context.State.World.Requests.FirstOrDefault(wanted => wanted.Villager == request.Villager);
-            line = open?.Text ?? $"Nothing pressing. I am glad to offer what I can: {char.ToLowerInvariant(info.Offers[0])}{info.Offers[1..]}";
+            line = open?.Text
+                ?? errands.Open(context.Catalog, player, request.Villager)?.Ask
+                ?? (context.State.World.LostBy == request.Villager
+                    ? $"I have lost my {context.Catalog.Keepsakes.First(keepsake => keepsake.Villager == request.Villager).Name.ToLowerInvariant()}. If you come across it, I would be so glad."
+                    : $"Nothing pressing. I am glad to offer what I can: {char.ToLowerInvariant(info.Offers[0])}{info.Offers[1..]}");
         }
         else if (request.Said.Contains("settling", StringComparison.OrdinalIgnoreCase))
         {

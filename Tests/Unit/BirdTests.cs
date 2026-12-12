@@ -153,12 +153,14 @@ internal sealed class BirdTests(Node testScene) : TestClass(testScene)
         game.State.Birds[0].Phase.ShouldBe(DayPhase.Evening);
     }
 
-    /// <summary>Only so many come in a day, and a new day starts the count again.</summary>
+    /// <summary>Only so many come in a part of the day, so that the evening's birds still have their turn.</summary>
     [Test]
-    public void ADayBringsOnlyTwelve()
+    public void APartOfTheDayBringsOnlyFour()
     {
-        for (int day = 0; day < 2; day++)
+        foreach (DayPhase phase in Enum.GetValues<DayPhase>())
         {
+            game.State.Phase = phase;
+
             for (int visit = 0; visit < 30; visit++)
             {
                 Stock("birdseed", 10);
@@ -166,12 +168,10 @@ internal sealed class BirdTests(Node testScene) : TestClass(testScene)
                 Wait();
             }
 
-            game.World.BirdVisits.ShouldBe(12);
-            game.State.Phase = DayPhase.Morning;
-            game.World.Day++;
+            game.World.BirdVisits.ShouldBe(4);
         }
 
-        game.World.Total("bird_visits").ShouldBe(24);
+        game.World.Total("bird_visits").ShouldBe(12);
     }
 
     /// <summary>Taking a feeder up gives back its food.</summary>
@@ -197,6 +197,24 @@ internal sealed class BirdTests(Node testScene) : TestClass(testScene)
         game.Sleep();
 
         game.State.Birds.ShouldBeEmpty();
+    }
+
+    /// <summary>A feeder where no bird ever comes takes no food.</summary>
+    [Test]
+    public void NoBirdsComeIndoors()
+    {
+        MapState home = game.State.Maps["home"];
+        Cell cell = new(4, 4);
+        MapObject feeder = new() { Kind = ObjectKind.Placed, Item = "bird_feeder", Health = 1 };
+        home.Objects[home.Index(cell)] = feeder;
+        game.Stand(game.Player, new Cell(cell.X - 1, cell.Y), "home");
+        game.Hold(game.Player, "birdseed", 5);
+
+        game.Send(game.Player, CommandKind.Interact, cell);
+
+        feeder.Yield.ShouldBe(0);
+        game.Player.Inventory.CountOf("birdseed").ShouldBe(5);
+        game.Messages.ShouldContain("No birds come here.");
     }
 
     private MapObject Feeder => game.Farm.ObjectAt(spot)!;

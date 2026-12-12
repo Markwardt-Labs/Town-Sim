@@ -96,6 +96,12 @@ internal sealed class BannerAndTroubleTests(Node testScene) : TestClass(testScen
         banner.Visible.ShouldBeTrue();
         screen.All<Hud>().Single().GoalsShown.ShouldBeFalse();
         (messages.Position.Y + messages.Size.Y).ShouldBeLessThanOrEqualTo(clock.Position.Y);
+
+        screen.All<Hud>().Single().OpenChat();
+        screen._Process(0.05);
+        await TestScene.Frames();
+        LineEdit chat = screen.All<Hud>().Single().GetChildren().OfType<LineEdit>().Single();
+        chat.GetRect().Intersects(clock.GetRect()).ShouldBeFalse();
         screen.QueueFree();
         await TestScene.Frames();
     }

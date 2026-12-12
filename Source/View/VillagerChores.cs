@@ -48,7 +48,7 @@ internal sealed class VillagerChores : IVillagerChores
         if (!found.TryGetValue(activity, out Chore? chore))
         {
             string[] tokens = [.. activity.ToLowerInvariant().Split(' ', ',', '.', ';', '-', '\'', '"').Where(token => token.Length > 0)];
-            found[activity] = chore = rules.FirstOrDefault(rule => tokens.Any(token => rule.Words.Contains(token) || rule.Words.Any(word => word.Length >= 4 && token.StartsWith(word, StringComparison.Ordinal)))).Chore;
+            found[activity] = chore = rules.FirstOrDefault(rule => tokens.Any(token => rule.Words.Contains(token) || (!token.StartsWith("forget", StringComparison.Ordinal) && rule.Words.Any(word => word.Length >= 4 && token.StartsWith(word, StringComparison.Ordinal))))).Chore;
         }
 
         return chore;

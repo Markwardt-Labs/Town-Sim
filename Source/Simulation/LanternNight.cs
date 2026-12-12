@@ -287,7 +287,7 @@ internal sealed class LanternNight(ISocial social) : ILanternNight
                     return false;
                 }
 
-                if (map.BuildingAt(cell) is not null || map.SoilAt(cell) is not null || (map.ObjectAt(cell) is { } found && !found.Item.IsFlooring))
+                if (map.BuildingAt(cell) is not null || map.SoilAt(cell) is not null || (map.ObjectAt(cell) is { Kind: not (ObjectKind.Weed or ObjectKind.Forage or ObjectKind.DigSpot) } found && !found.Item.IsFlooring))
                 {
                     return false;
                 }

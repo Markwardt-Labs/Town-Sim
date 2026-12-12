@@ -58,6 +58,9 @@ internal sealed class PlayerState
     /// <summary>Gets or sets the seconds left of the gesture.</summary>
     public float ActSeconds { get; set; }
 
+    /// <summary>Gets or sets what the gesture is made with, when it has already left the hand or never was in it: the food being eaten or the present being given.</summary>
+    public string? ActItem { get; set; }
+
     /// <summary>Gets or sets how many swings they have made, whose odd and even turns are the two strokes of a sword; it is only drawn.</summary>
     public int Swings { get; set; }
 
@@ -143,8 +146,9 @@ internal sealed class PlayerState
     /// <summary>Starts a gesture that is only drawn and holds nothing else up.</summary>
     /// <param name="act">The gesture.</param>
     /// <param name="seconds">How long it lasts.</param>
-    public void Do(PlayerAct act, float seconds)
-        => (Act, ActSeconds) = (act, seconds);
+    /// <param name="item">What it is made with, if that is not what is held.</param>
+    public void Do(PlayerAct act, float seconds, string? item = null)
+        => (Act, ActSeconds, ActItem) = (act, seconds, item);
 
     /// <summary>Gets the effect of a brew still at work.</summary>
     /// <param name="minutes">The minute of the day.</param>
@@ -225,6 +229,12 @@ internal sealed class PlayerState
 
     /// <summary>Gets or sets the best medal paid for on that day, from bronze as one to gold as three.</summary>
     public int DashMedal { get; set; }
+
+    /// <summary>Gets or sets the day of the golds in <see cref="GoldPosts" />.</summary>
+    public int GoldDay { get; set; }
+
+    /// <summary>Gets or sets the posts a gold has been won at on that day.</summary>
+    public HashSet<Cell> GoldPosts { get; set; } = [];
 
     /// <summary>Gets or sets a value indicating whether the trophy for a first gold medal was handed over.</summary>
     public bool Trophied { get; set; }

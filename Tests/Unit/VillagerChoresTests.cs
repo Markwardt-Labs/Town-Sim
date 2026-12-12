@@ -201,6 +201,14 @@ internal sealed class VillagerChoresTests(Node testScene) : TestClass(testScene)
         Spells("child:1").ShouldBe(pip);
     }
 
+    /// <summary>Forgetting is not forging.</summary>
+    [Test]
+    public void ForgettingIsNotForging()
+    {
+        new VillagerChores().Find("tinkering and forgetting dinner")!.Held.ShouldBeNull();
+        new VillagerChores().Find("hammering at the forge")!.Held.ShouldBe("war_hammer");
+    }
+
     private ActorStatus Seen(Chore chore, float seconds)
     {
         for (float time = seconds; time < 60; time += 0.05f)

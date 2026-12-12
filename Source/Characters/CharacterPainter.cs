@@ -62,6 +62,7 @@ internal sealed class CharacterPainter : ICharacterPainter
         Pixmap sheet = new(info.Frames * 16, 128);
         FrameAnchors[] anchors = new FrameAnchors[4 * info.Frames];
         Pixmap? held = toolPainter.Has(tool) ? new Pixmap(info.Frames * toolPainter.CellWidth, 4 * toolPainter.CellHeight) : null;
+        (float X, float Y)[]? tips = held is null ? null : new (float X, float Y)[4 * info.Frames];
 
         for (int f = 0; f < info.Frames; f++)
         {
@@ -83,9 +84,17 @@ internal sealed class CharacterPainter : ICharacterPainter
             anchors[((int)Direction.Left * info.Frames) + f] = Anchor(side, pose, true);
             anchors[((int)Direction.Right * info.Frames) + f] = Anchor(side, pose, false);
             anchors[((int)Direction.Up * info.Frames) + f] = Anchor(back, pose, false, true);
+
+            if (tips is not null)
+            {
+                tips[((int)Direction.Down * info.Frames) + f] = front.Tip;
+                tips[((int)Direction.Left * info.Frames) + f] = (cw - side.Tip.X, side.Tip.Y);
+                tips[((int)Direction.Right * info.Frames) + f] = side.Tip;
+                tips[((int)Direction.Up * info.Frames) + f] = back.Tip;
+            }
         }
 
-        return new CharacterStrip { Info = info, Pixels = sheet.Pixels, Tools = held?.Pixels, ToolWidth = toolPainter.CellWidth, ToolHeight = toolPainter.CellHeight, Anchors = anchors };
+        return new CharacterStrip { Info = info, Pixels = sheet.Pixels, Tools = held?.Pixels, Tips = tips, ToolWidth = toolPainter.CellWidth, ToolHeight = toolPainter.CellHeight, Anchors = anchors };
     }
 
     /// <inheritdoc />

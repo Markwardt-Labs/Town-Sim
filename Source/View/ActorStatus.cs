@@ -45,6 +45,9 @@ internal readonly record struct ActorStatus
     /// <summary>Gets the item they have just caught or been given, which is held up over their head while they celebrate, or null.</summary>
     public string? Prize { get; init; }
 
+    /// <summary>Gets whether a float of their own is out on the water, so that the rod is drawn without one and its line is drawn to the float.</summary>
+    public bool Tethered { get; init; }
+
     /// <summary>Gets the seconds left of what they are doing, which a movement played once is stretched over.</summary>
     public float Seconds { get; init; }
 
@@ -66,9 +69,10 @@ internal readonly record struct ActorStatus
             PlayerActivity.Swinging => Swing,
             PlayerActivity.Casting => "wait",
             PlayerActivity.Reeling => "reel",
+            // Walking off takes over from whatever the hands were doing, so nobody glides.
+            _ when Moving => Map == "reef" ? "swim" : "walk",
             _ when Act != PlayerAct.None => Acting,
             _ when Gesture is not null => Gesture,
-            _ when Moving => Map == "reef" ? "swim" : "walk",
             _ => "idle",
         };
 

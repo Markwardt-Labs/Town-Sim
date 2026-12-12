@@ -107,6 +107,7 @@ internal sealed class WorldUpgrade(ICatalog catalog, IMapGenerator generator) : 
         Unwind(state);
         Thin(state);
         Muster(state);
+        Furnish(state);
 
         // Scenery once could wall in a corner of these for good, along with whatever came up there.
         foreach (string id in (string[])["dunes", "isle", "reef"])
@@ -126,6 +127,22 @@ internal sealed class WorldUpgrade(ICatalog catalog, IMapGenerator generator) : 
         foreach (MapObject reeds in state.Maps["marsh"].Objects.Values.Where(found => found is { Kind: ObjectKind.Scenery, Item: "reeds" }))
         {
             reeds.Kind = ObjectKind.Weed;
+        }
+    }
+
+    // Neighbors' homes once had nothing of their own in them; a home lacking the most telling piece is from then.
+    private void Furnish(GameState state)
+    {
+        foreach (VillagerInfo info in catalog.Villagers)
+        {
+            if (!state.Maps.TryGetValue("house_" + info.Id, out MapState? room) || room.Objects.Values.Any(found => found.Kind == ObjectKind.Scenery && found.Item == info.Furniture[0]))
+            {
+                continue;
+            }
+
+            List<Cell> taken = [.. state.Players.Values.Where(player => player.Map == room.Id).Select(player => new Cell((int)player.X, (int)player.Y))
+                .Concat(state.Villagers.Values.Where(villager => villager.Map == room.Id).Select(villager => new Cell((int)villager.X, (int)villager.Y)))];
+            generator.Furnish(room, info.Furniture, cell => !taken.Contains(cell));
         }
     }
 

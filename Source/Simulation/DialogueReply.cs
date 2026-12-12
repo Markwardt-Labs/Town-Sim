@@ -26,7 +26,7 @@ internal sealed record DialogueReply
         init => field = value ?? "";
     } = "";
 
-    /// <summary>Gets how the friendship changed, from -10 to 15.</summary>
+    /// <summary>Gets how the friendship changed, from 0 to 15.</summary>
     public int Affinity { get; init; }
 
     /// <summary>Gets something worth remembering about the exchange, or empty.</summary>

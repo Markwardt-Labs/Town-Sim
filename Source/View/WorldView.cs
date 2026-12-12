@@ -1338,12 +1338,13 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         => new()
         {
             Activity = player.Activity,
-            Held = player.Held,
+            Held = !player.Moving && player.Act != PlayerAct.None && player.ActItem is { } used ? used : player.Held,
             Moving = player.Moving,
             Map = shownMap,
             Mounted = player.Mounted,
             Act = player.Act,
             Swings = player.Swings,
+            Tethered = true,
             Gesture = shown is { Seconds: > 1.3f } now ? now.Icon switch { "emote_wave" => "wave", "emote_heart" or "emote_laugh" => "cheer", _ => null } : null,
             Prize = PrizeOf(player),
             Seconds = player.Activity == PlayerActivity.Swinging || player.Activity == PlayerActivity.Soaking ? player.ActivitySeconds : player.ActSeconds,
@@ -1839,6 +1840,18 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                 Sprite2D bobber = Extra("bobber:" + player.Id, "bobber", seen);
                 bool biting = player.Activity == PlayerActivity.Reeling;
                 bobber.Position = new Vector2((player.Bobber.X * 16) + 8, (player.Bobber.Y * 16) + 8 + MathF.Sin(clock * (biting ? 18 : 3)));
+
+                Line2D cord = Cord(bobber);
+                ActorSprite? angler = playerKeys.TryGetValue(player.Id, out (Appearance Look, string Key) known) ? actors.GetValueOrDefault(known.Key) : null;
+                cord.Visible = angler?.Tip is not null;
+
+                if (angler?.Tip is { } tip)
+                {
+                    // Slack while waiting, and drawn straight once something is on it.
+                    Vector2 from = angler.Position + tip - bobber.Position;
+                    Vector2 to = new(0, -3);
+                    cord.Points = [from, ((from + to) / 2) + new Vector2(0, biting ? 0 : 3), to];
+                }
             }
         }
 
@@ -1854,6 +1867,19 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         Sprite2D node = Extra(id, sprite, seen);
         node.Scale = new Vector2(0.7f, 0.7f);
         node.Position = position + new Vector2(0, MathF.Sin((clock * 3) + phase) * 1.5f);
+    }
+
+    // The line to a float belongs to the float, and goes when it does.
+    private Line2D Cord(Sprite2D bobber)
+    {
+        if (bobber.GetChildOrNull<Line2D>(0) is { } made)
+        {
+            return made;
+        }
+
+        Line2D cord = new() { Width = 0.5f, DefaultColor = new Color("ece8da", 0.9f) };
+        bobber.AddChild(cord);
+        return cord;
     }
 
     private Sprite2D Extra(string id, string sprite, HashSet<string> seen)

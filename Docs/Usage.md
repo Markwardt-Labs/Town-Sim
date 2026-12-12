@@ -122,7 +122,7 @@ A snowman stands as long as snow lies under it, so one on grass melts when winte
 
 Anyone can make a **bird feeder** at a workbench (10 wood, 5 fiber). Put one down anywhere out of doors and fill it by holding food and interacting: up to 10 of one kind at a time, with birdseed (Marigold sells it, 8g) or whatever else birds eat, such as sunflowers, corn, wheat, oats, berries, honey, nuts, fruit, shells, or eggs for the owl. Interacting with an empty hand tells what is left, and taking the feeder up gives its food back.
 
-While a farmer is on the map, every so often a bird that fits the place, season, part of the day and food comes to a feeder with food in it, using up one helping, and stays until the day moves on. Interact to **watch** it, once each, to get a feather (three from the rarer kinds) and a little foraging practice. The first watch of each kind is announced, and the journal lists all 16, with where, when and what each eats once seen and a hint until then. Shy birds (the robin and bluebird) only come when a bird bath stands within 5 tiles of the feeder. Only 12 visit between you in a day, and the day moving on sends them all off.
+While a farmer is on the map, every so often a bird that fits the place, season, part of the day and food comes to a feeder with food in it, using up one helping, and stays until the day moves on. Interact to **watch** it, once each, to get a feather (three from the rarer kinds) and a little foraging practice. The first watch of each kind is announced, and the journal lists all 16, with where, when and what each eats once seen and a hint until then. Shy birds (the robin and bluebird) only come when a bird bath stands within 5 tiles of the feeder. Only 4 visit between you in each part of the day (and none indoors, on Gannet Head, or in the sea cave or the Steaming Hollow, where a feeder takes no food), and the day moving on sends them all off.
 
 There are birds for the farm and forest (sparrow, robin, chickadee, goldfinch, cardinal, blue jay, bluebird, hummingbird, oriole, waxwing and woodpecker), the highlands and Frostpeak (snow bunting), the coast and Gull Isle (gull), Gull Isle (parrot), the Dunes (roadrunner) and, in the evening, the barn owl. Watching every kind and 60 visitors are achievements. 12 feathers and 10 fiber make a **feathered cap** at a workbench.
 
@@ -538,7 +538,7 @@ Villagers live by the parts of the day. Each has a place or two for the morning,
 
 At 2 and at 7 hearts a villager has something to tell you that they only tell friends, the next time you talk. Of the two answers offered, one means more to them than the other; typing something else just carries on the talk. The journal counts what each has told you.
 
-Talk to a villager to chat, ask what they need, or type anything. **Browse wares** opens their shop. Some goods appear only once the settlement has grown. You can walk into a villager's home in the morning or the afternoon, or at any time once they are a close friend.
+Talk to a villager to chat, ask what they need, or type anything. **Browse wares** opens their shop. Some goods appear only once the settlement has grown. You can walk into a villager's home in the morning or the afternoon, or at any time once they are a close friend. Each home is furnished to suit its owner, with more in it as it grows.
 
 ## Songs
 
@@ -763,7 +763,7 @@ Craft a starting post at a workbench and set it down anywhere outdoors but the v
 - Everyone running from the same post that day runs the same course, and the day's best time and its holder are shown at the start, runs and rides ranked apart. Each post has its own course, laid again the next day.
 - On foot or on horseback, each with its own medal times. Changing between the two ends the run, as do touching the post again, picking the post up, leaving the map (by any shortcut too), being knocked down or going to bed.
 - A bronze medal pays 40g, silver 80g and gold 150g into the shared money. Gold needs a run only 30% slower than the shortest way at plain walking speed (or riding speed), silver 70% and bronze 130% slower, so calm play with a straight route wins a medal, and boots and buffs help. Each player is paid once a day for their best medal, so a better one later pays the difference; farmers joining from the same computer count as one.
-- Your first gold brings a racing trophy to set wherever you like. It cannot be sold. Ten golds are an achievement (Fleet of Foot), which calm play along the shortest route can earn, with no time pressure beyond your own wish to beat a time.
+- Your first gold brings a racing trophy to set wherever you like. It cannot be sold. Ten golds are an achievement (Fleet of Foot), counting each post once a day, which calm play along the shortest route can earn, with no time pressure beyond your own wish to beat a time.
 - A post boxed in too tightly for a course says so.
 
 ## The forest shrine
@@ -823,7 +823,7 @@ Once two villagers live here, the first day of a week (the 8th, 15th and so on) 
 
 ## Trade runs
 
-Once Samira lives here, talk to them and choose **Trade runs** to send the wagons abroad. The goods come from the packs of everyone playing, and one run is out at a time. On the morning it returns, the money goes to the shared purse and a letter brings one thing found on the way.
+Once Samira lives here, talk to them and choose **Trade runs** to send the wagons abroad. Each run shows how much of its goods you are carrying between you. The goods come from the packs of everyone playing, and one run is out at a time. On the morning it returns, the money goes to the shared purse and a letter brings one thing found on the way.
 
 | Route | Load | Pays | Days | May bring back |
 | --- | --- | --- | --- | --- |
@@ -873,7 +873,7 @@ Once anyone has moved in, each season's day 14 and day 24 are festivals, and so 
 | Fall, day 24 | Spirit Night | Pumpkin spirits come out in the evening and leave candy. Whoever has seen off the most when the day ends wins the witch hat (500g if they have it), and everyone who got one takes home a jack-o'-lantern |
 | Winter, day 24 | Gift Exchange | In the evening, hold a present and interact with a villager. It counts three times over, and they give you something back, sometimes a snowman. Bouquets and pendants are given as usual |
 
-With two villagers here, the AI may also declare festivals on other days. In the evening each player can interact once with a villager, without a gift in hand, to share a bite: some food and warmer friendship.
+With two villagers here, the AI may also declare a festival on another day, at most once in 14 days; villagers gather for it at the tavern once it is built, and on the plaza before. In the evening each player can interact once with a villager, without a gift in hand, to share a bite: some food and warmer friendship.
 
 ## Lantern Night, lanterns, fireworks and kites
 
@@ -888,7 +888,7 @@ Lanterns, fireworks and kites are made for Lantern Night but can be used on any 
 
 **Paper lanterns.** Hold one and aim at water within reach, a river or a pond, to float it: it drifts away glowing. The first lantern each day also carries a wish, which warms one neighbor who lives here by a quarter of a heart. More lanterns the same day only look pretty. On Lantern Night, in the evening, hand one to a villager instead and the two of you send it up into the night, for half a heart and a line from them. That counts as your part in the festival, once.
 
-**Fireworks.** Aim one at open ground within reach. On an ordinary day, the five by five tiles around the spot must hold no buildings, soil, crops or placed things (paths and rugs do not count); on any festival evening they can go off anywhere outside. Never indoors or underground. A rocket climbs, bursts into colour and bangs. On Lantern Night on the settlement, in the evening, when 4 rockets have been lit (by one player or by all eight; the need does not grow), the sky puts on the show: a dozen bursts over the plaza, a fifth of a heart with every neighbor for every player, and a star lantern (a placeable that glows at night and cannot be sold) for each player who lit one before the show. Anyone who lit one and has no Lantern Bearer's hat yet is given that too. There is one show a night, and it pays no money.
+**Fireworks.** Aim one at open ground within reach. On an ordinary day, the five by five tiles around the spot must hold no buildings, soil, crops, trees, rocks or placed things (paths, rugs, weeds, wild finds and dig spots do not count); on any festival evening they can go off anywhere outside. Never indoors or underground. A rocket climbs, bursts into colour and bangs. On Lantern Night on the settlement, in the evening, when 4 rockets have been lit (by one player or by all eight; the need does not grow), the sky puts on the show: a dozen bursts over the plaza, a fifth of a heart with every neighbor for every player, and a star lantern (a placeable that glows at night and cannot be sold) for each player who lit one before the show. Anyone who lit one and has no Lantern Bearer's hat yet is given that too. There is one show a night, and it pays no money.
 
 **Kites.** The weathervane now tells tomorrow's wind as well as tomorrow's weather. Storms blow a gale, wet and snowy days are calm, and about two clear days in five are breezy. Hold a kite outdoors on a breezy day to fly it for a few seconds above you. The first flight each day puts the wind at your back, a quicker step for the rest of this part of the day and the next, and if a neighbor is near they run over to watch for another bit of friendship. Calm days and gales refuse it.
 
@@ -911,7 +911,7 @@ Money goes to the shared purse. Taking part warms the neighbors who competed.
 
 Each player has their own hearts with each villager, from 0 to 10.
 
-- The first talk of the day counts, and more on festival days. When the AI is voicing a villager, your first three answers of the day can also raise or lower regard.
+- The first talk of the day counts, and more on festival days. When the AI is voicing a villager, your first three answers of the day can also raise regard.
 - Hold an item and interact to give it: one gift a day, two a week, to each villager. Loved gifts count most and disliked ones earn nothing, though no one minds. The journal lists what each resident loves. Tools, seeds, saplings, placeable things, hats and supplies (hay, fertilizer, bait, bombs, arrows, treasure maps and the like) are not gifts.
 - A gift on a villager's birthday counts three times over and does not use up one of the week's two.
 - At 3, 6 and 9 hearts a villager gives you a present, the next time you talk.
@@ -978,7 +978,7 @@ Only the host chooses and runs it. Joined players need nothing.
 | Codex | The `codex` command line tool, installed and signed in. |
 | Local | The `opencode` command line tool (2.x) and a model server. The title screen asks for the model (default `qwen3:14b`) and the server (default `http://localhost:11434/v1`, Ollama). |
 
-The AI plans villagers' days, posts requests and bounties, sends letters, starts encounters and festivals, chooses the weather and answers in talks. If it is slow or unavailable, villagers answer with authored lines and the pause screen says why. Changing the provider, or the local model or server, starts new conversations; what villagers remember about you is kept in the save.
+The AI plans villagers' days, posts requests and bounties, sends letters, starts encounters and festivals, chooses the weather (never over a Rain Song) and answers in talks. If it is slow or unavailable, villagers answer with authored lines and the pause screen says why. Changing the provider, or the local model or server, starts new conversations; what villagers remember about you is kept in the save.
 
 Claude and Codex count play against your account's usage, and what is sent to them includes player names, what players say to villagers and what has happened in the settlement.
 

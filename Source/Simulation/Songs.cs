@@ -174,6 +174,7 @@ internal sealed class Songs(IActions actions) : ISongs
         }
 
         world.Forecast = Weather.Rain;
+        world.ForecastSung = world.Day;
 
         if (!world.SkyTomorrow.Suits(tomorrow, world.Weather, world.Forecast))
         {

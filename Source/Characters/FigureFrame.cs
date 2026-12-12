@@ -8,4 +8,5 @@ namespace Markwardt.TownSim;
 /// <param name="HandY">The row of the tool hand.</param>
 /// <param name="ToolAlpha">The degrees clockwise from up that the tool's business end points on the screen.</param>
 /// <param name="Tool">The held tool painted as a prop on a cell of the tool sheet, or null when none is.</param>
-internal sealed record FigureFrame(Pixmap Image, int HeadX, int HeadY, int HandX, int HandY, float ToolAlpha, Pixmap? Tool = null);
+/// <param name="Tip">Where the tool's business end lands on that cell, in pixels from its left and top.</param>
+internal sealed record FigureFrame(Pixmap Image, int HeadX, int HeadY, int HandX, int HandY, float ToolAlpha, Pixmap? Tool = null, (float X, float Y) Tip = default);

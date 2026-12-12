@@ -110,6 +110,12 @@ internal interface IMapGenerator
     /// <returns>The map.</returns>
     MapState Interior(string id, int tier, Cell outside);
 
+    /// <summary>Furnishes a villager's home with their own pieces along the back and side walls, as many as it has room for. What is already there is left as it was, and no piece stands in the way from the door to the middle of the room.</summary>
+    /// <param name="room">The home.</param>
+    /// <param name="pieces">What furnishes it, the most telling first.</param>
+    /// <param name="free">Whether nobody stands on a tile.</param>
+    void Furnish(MapState room, IReadOnlyList<string> pieces, Func<Cell, bool> free);
+
     /// <summary>Lays out the inside of the greenhouse.</summary>
     /// <param name="outside">Where its door leads.</param>
     /// <returns>The map.</returns>
@@ -572,6 +578,28 @@ internal sealed class MapGenerator : IMapGenerator
         Exit(map, [new(45, 18), new(45, 19)], "volcano", new Cell(2, 16), [new(42, 18), new(42, 19)], "craterpath");
         Unwall(map);
         return map;
+    }
+
+    /// <inheritdoc />
+    public void Furnish(MapState room, IReadOnlyList<string> pieces, Func<Cell, bool> free)
+    {
+        int right = room.Width - 2;
+        int low = room.Height - 3;
+
+        // The back wall from the right, leaving the bed its corner and the windows their light.
+        List<Cell> back = [.. Enumerable.Range(3, right - 2).Reverse().Where(column => (column - 2) % 4 != 0).Select(column => new Cell(column, 2)).Where(Open)];
+        List<Cell> spots = [.. back.Take(2), .. new Cell[] { new(1, low), new(right, low) }.Where(Open), .. back.Skip(2).Take(1), .. new Cell[] { new(right, low - 3) }.Where(Open)];
+
+        // A tent holds three pieces, a cottage five and anything larger all of them.
+        int space = room.Width < 12 ? 3 : room.Width < 15 ? 5 : spots.Count;
+
+        foreach ((Cell cell, string item) in spots.Take(space).Zip(pieces))
+        {
+            Put(room, cell, ObjectKind.Scenery, item);
+        }
+
+        bool Open(Cell cell)
+            => room.ObjectAt(cell) is null && !room.IsBlocked(cell) && free(cell);
     }
 
     /// <inheritdoc />

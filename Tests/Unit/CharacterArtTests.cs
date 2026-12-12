@@ -106,4 +106,19 @@ internal sealed class CharacterArtTests(Node testScene) : TestClass(testScene)
         placement.Offset.ShouldBe(new Vector2(-grip.X, -grip.Y));
         placement.Degrees.ShouldBe(30f + 45f - grip.BaseAngle);
     }
+    /// <summary>A rod is painted with or without its line, and the place of its tip is known either way.</summary>
+    [Test]
+    public void ABareRodHasATipToHangALineFrom()
+    {
+        CharacterArt art = new(new CharacterPainter());
+        Appearance look = Appearances.Plain;
+
+        byte[] tackled = art.Tool(look, "wait", "rod").ShouldNotBeNull().GetImage().GetData();
+        byte[] bare = art.Tool(look, "wait", "rod_bare").ShouldNotBeNull().GetImage().GetData();
+
+        bare.ShouldNotBe(tackled);
+        art.Tips(look, "wait", "rod_bare").ShouldNotBeNull().ShouldBe(art.Tips(look, "wait", "rod")!);
+        art.Tips(look, "idle", "hoe").ShouldBeNull();
+    }
+
 }

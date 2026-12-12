@@ -1920,8 +1920,13 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         foreach (RouteInfo route in services.Catalog.Routes)
         {
             HBoxContainer row = Entry(page, "item_" + route.Needs.Keys.First(), $"{char.ToUpperInvariant(route.Name[0])}{route.Name[1..]}: {route.Text}\n{Costs(route.Needs)} for {route.Pay}g, {route.Days} days.");
+            Dictionary<string, int> carried = route.Needs.Keys.ToDictionary(item => item, item => state.Players.Values.Where(player => player.Connected).Sum(player => player.Inventory.CountOf(item)));
+            bool lacking = route.Needs.Any(need => carried[need.Key] < need.Value);
+            Label held = services.Ui.Text("Carried " + string.Join(", ", route.Needs.Select(need => $"{Math.Min(carried[need.Key], need.Value)}/{need.Value}")), 7, lacking ? services.Ui.Bad : services.Ui.Good);
+            held.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+            row.AddChild(held);
             Button load = services.Ui.Button("Send", () => send(new PlayerCommand { Kind = CommandKind.Expedition, Text = route.Id }));
-            load.Disabled = route.Needs.Any(need => state.Players.Values.Where(player => player.Connected).Sum(player => player.Inventory.CountOf(need.Key)) < need.Value);
+            load.Disabled = lacking;
             row.AddChild(load);
         }
     }

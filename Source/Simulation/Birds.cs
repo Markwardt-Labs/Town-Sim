@@ -28,8 +28,8 @@ internal sealed class Birds(ISkills skills) : IBirds
 {
     private readonly int capacity = 10;
 
-    // A day only brings so many, so that a row of feeders is no business.
-    private readonly int daily = 12;
+    // Each part of the day only brings so many, so that a row of feeders is no business, and the morning cannot use up what the evening's owl comes on.
+    private readonly int visits = 4;
 
     private readonly int bathReach = 5;
 
@@ -40,15 +40,16 @@ internal sealed class Birds(ISkills skills) : IBirds
         state.Birds.RemoveAll(bird => bird.Phase != state.Phase
             || state.Maps[bird.Map].ObjectAt(new Cell(bird.X, bird.Y)) is not { Item: "bird_feeder" });
 
-        if (state.World.BirdDay != state.World.Day)
+        if (state.World.BirdDay != state.World.Day || state.World.BirdPhase != state.Phase)
         {
             state.World.BirdDay = state.World.Day;
+            state.World.BirdPhase = state.Phase;
             state.World.BirdVisits = 0;
         }
 
         foreach (string map in context.Active.Select(player => player.Map).Distinct())
         {
-            if (state.World.BirdVisits >= daily || context.Random.NextSingle() >= seconds * 0.5f)
+            if (state.World.BirdVisits >= visits || context.Random.NextSingle() >= seconds * 0.5f)
             {
                 continue;
             }
@@ -93,6 +94,12 @@ internal sealed class Birds(ISkills skills) : IBirds
 
     private void Fill(ISimContext context, PlayerState player, MapState map, Cell target, MapObject feeder, string item)
     {
+        if (!context.Catalog.Birds.Any(bird => bird.Maps.Contains(map.Id)))
+        {
+            context.Toast(player.Id, "No birds come here.");
+            return;
+        }
+
         if (feeder.Yield > 0 && feeder.Text != item)
         {
             context.Toast(player.Id, $"It still holds {context.Catalog.Items[feeder.Text ?? item].Name.ToLowerInvariant()}.");

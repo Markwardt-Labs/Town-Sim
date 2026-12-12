@@ -296,6 +296,24 @@ internal static class MapStateExtensions
                 }
             }
 
+            // A mat in the middle of a neighbor's tent, which has no rug laid as a house does.
+            if (map.Id.StartsWith("house_", StringComparison.Ordinal) && map.Places.TryGetValue("middle", out Cell middle))
+            {
+                for (int dy = 0; dy < 2; dy++)
+                {
+                    for (int dx = -1; dx <= 1; dx++)
+                    {
+                        Cell rug = new(middle.X + dx, middle.Y + dy - 1);
+
+                        if (map.GroundAt(rug) == Ground.Dirt)
+                        {
+                            int edges = (dy == 0 ? 1 : 0) | (dx == 1 ? 2 : 0) | (dy == 1 ? 4 : 0) | (dx == -1 ? 8 : 0);
+                            found.Add(new Furnishing { Cell = rug, Sprite = "decor_rug_" + edges });
+                        }
+                    }
+                }
+            }
+
             foreach (Warp exit in map.Warps)
             {
                 found.Add(new Furnishing { Cell = exit.From, Sprite = "decor_mat" });

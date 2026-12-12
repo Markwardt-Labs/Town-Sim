@@ -2375,6 +2375,7 @@ internal sealed class Catalog : ICatalog
                 ArrivalHint = "Gather 20 wood so there is something to build with.",
                 Loved = ["pumpkin_pie", "iron_bar", "berry_tart"], Liked = ["wood", "bread", "sap", "salad", "ale", "omelet", "apple"], Disliked = ["slime_gel", "old_boot", "tin_can", "bat_wing"],
                 Stock = [Sells("wood", 10), Sells("stone", 20), Sells("fence", 12), Sells("red_rug", 100), Sells("armchair", 150), Sells("floor_lamp", 180), Sells("dining_table", 220), Sells("bookshelf", 260)],
+                Furniture = ["workbench", "rocking_chair", "log_stool", "wooden_bucket", "bench", "crate"],
                 Lines = ["Measure twice, cut once. Then measure again, because I never trust myself.", "That tent of yours has character. A roof would have more.", "Good timber out here. I could live in a place like this.", "If you hear hammering at dawn, that is me. Sorry in advance."],
                 Routine =
                 [
@@ -2405,6 +2406,7 @@ internal sealed class Catalog : ICatalog
                 ArrivalHint = "Harvest 4 crops to show the soil here is good.",
                 Loved = ["cauliflower", "strawberry", "pumpkin", "melon"], Liked = ["daffodil", "parsnip", "blueberry", "salad", "cherry", "ladybug", "jam_strawberry", "honey", "sunflower", "carrot", "tulip", "sunflower_honey", "tulip_honey", "pineapple", "lemonade", "cucumber", "poppy", "pansy", "flame_tulip", "dusk_sunflower", "oat_cookies"], Disliked = ["stone", "coal", "bone"],
                 Stock = [Sells("parsnip_seeds", 20), Sells("potato_seeds", 45), Sells("cauliflower_seeds", 80), Sells("strawberry_seeds", 100), Sells("tomato_seeds", 60), Sells("blueberry_seeds", 90), Sells("wheat_seeds", 15), Sells("corn_seeds", 100), Sells("pumpkin_seeds", 100), Sells("winterroot_seeds", 40), Sells("radish_seeds", 30), Sells("garlic_seeds", 40), Sells("carrot_seeds", 25), Sells("sunflower_seeds", 110), Sells("onion_seeds", 40), Sells("beet_seeds", 55), Sells("kale_seeds", 60), Sells("melon_seeds", 90), Sells("pepper_seeds", 50), Sells("eggplant_seeds", 45), Sells("cranberry_seeds", 120), Sells("grape_seeds", 90), Sells("frost_cabbage_seeds", 70), Sells("fertilizer", 20), Sells("birdseed", 8), Sells("cherry_sapling", 800), Sells("peach_sapling", 1100), Sells("orange_sapling", 900, 2), Sells("apple_sapling", 900), Sells("apricot_sapling", 850), Sells("plum_sapling", 900), Sells("pomegranate_sapling", 1400, 2), Sells("lemon_sapling", 1000, 2), Sells("olive_sapling", 950, 2), Sells("tea_sapling", 900), Sells("bouquet", 200), Sells("net", 150), Sells("potted_fern", 90), Sells("coffee_seeds", 150), Sells("hops_seeds", 80), Sells("tulip_seeds", 30), Sells("rice_seeds", 35), Sells("lavender_seeds", 90), Sells("mulch", 15), Sells("bone_meal", 60), Sells("oats_seeds", 20), Sells("cucumber_seeds", 55), Sells("yam_seeds", 65), Sells("rye_seeds", 35), Sells("poppy_seeds", 40), Sells("aster_seeds", 50), Sells("pansy_seeds", 45)],
+                Furniture = ["seed_maker", "potted_fern", "garden_urn", "flower_pot", "compost_bin", "barrel"],
                 Lines = ["Did you water them today? They can tell, you know.", "I named your parsnips. I hope that is all right.", "Rain is just the sky doing my chores for me.", "One day this whole valley will smell like strawberries."],
                 Routine =
                 [
@@ -2435,6 +2437,7 @@ internal sealed class Catalog : ICatalog
                 ArrivalHint = "After Rowan arrives, gather 40 stone.",
                 Loved = ["gold_bar", "crystal", "fish_stew"], Liked = ["copper_bar", "iron_bar", "coal", "bread", "ale", "amethyst", "topaz", "geode", "onion", "pale_ale", "obsidian"], Disliked = ["daffodil", "salad"],
                 Stock = [Sells("coal", 40), Sells("copper_ore", 25), Sells("iron_ore", 60, 3), Sells("torch", 15), Sells("bomb", 60), Sells("firework", 50), Sells("war_hammer", 1500)],
+                Furniture = ["furnace", "anvil", "wooden_bucket", "barrel", "kiln", "crate"],
                 Lines = ["Hm. You again. Good.", "A dull tool is an insult to the arm that swings it.", "The forge is hot. State your business.", "Stone does not lie. People could learn from stone."],
                 Routine =
                 [
@@ -2463,8 +2466,9 @@ internal sealed class Catalog : ICatalog
                 Story = "I used to guard caravans. I lost one, and I have not forgiven myself. Keeping this place safe helps.",
                 Offers = "Weapons, remedies, safety at night and the wave bouts in the arena by the forest road.",
                 ArrivalHint = "Open the forest by clearing the fallen log.",
-                Loved = ["boar_hide", "pumpkin_pie", "golem_core"], Liked = ["bread", "health_potion", "bone", "blackberry", "cheese", "emerald", "silver_ring", "borscht", "deviled_eggs"], Disliked = ["bouquet", "daffodil", "berry_tart"],
+                Loved = ["boar_hide", "pumpkin_pie", "golem_core"], Liked = ["bread", "health_potion", "bone", "blackberry", "cheese", "emerald", "silver_ring", "borscht", "deviled_eggs"], Disliked = ["daffodil", "berry_tart"],
                 Stock = [Sells("sword", 150), Sells("bow", 600), Sells("arrow", 40, count: 10), Sells("health_potion", 150), Sells("bread", 60), Sells("spear", 900)],
+                Furniture = ["tapestry", "chest", "champion_standard", "armchair", "brass_lamp", "barrel"],
                 Lines = ["Keep your sword where you can reach it.", "Forest was quiet last night. I do not like quiet.", "You fight like someone who has only fought slimes.", "I checked the perimeter. Twice."],
                 Routine =
                 [
@@ -2495,6 +2499,7 @@ internal sealed class Catalog : ICatalog
                 ArrivalHint = "Repair the broken bridge to the river.",
                 Loved = ["legend_fish", "catfish", "mushroom_soup"], Liked = ["carp", "trout", "salmon", "bass", "shell", "tuna", "coconut", "old_compass", "cricket", "dragonfly", "koi", "water_strider", "clownfish", "parrotfish", "marlin"], Disliked = ["iron_bar", "bone"],
                 Stock = [Sells("spinner", 600), Sells("cork_bobber", 800), Sells("treasure_hook", 1500), Sells("bait", 5), Sells("fish_stew", 300, 3), Sells("crab_pot", 250), Sells("aquarium", 600)],
+                Furniture = ["aquarium", "anchor", "barrel", "buoy", "fish_smoker", "crate"],
                 Lines = ["The river was talking this morning. Mostly about carp.", "I once caught a trout so big it caught me back.", "No rush. The fish are not in one.", "Patience is just napping with a purpose."],
                 Routine =
                 [
@@ -2525,6 +2530,7 @@ internal sealed class Catalog : ICatalog
                 ArrivalHint = "With the forest open, forage 8 wild things.",
                 Loved = ["glowcap", "snow_flower", "wisp_dust"], Liked = ["mint_herb", "wild_mushroom", "daffodil", "blackberry", "honey", "hazelnut", "star_shard", "coral", "edelweiss", "tea_set", "garlic", "firefly", "lotus", "bog_myrtle", "damselfly", "lavender", "lavender_honey", "green_tea", "poppy", "aster", "star_poppy", "moon_aster"], Disliked = ["boar_hide", "coal", "bat_wing"],
                 Stock = [Sells("health_potion", 120), Sells("energy_tonic", 120), Sells("mint_herb", 70)],
+                Furniture = ["mushroom_log", "potted_fern", "clay_pot", "rocking_chair", "flower_pot", "garden_urn"],
                 Lines = ["You smell of mine dust. Chew some mint.", "The forest gives to those who do not grab.", "I was just listening to the moss.", "Rest is also medicine. I prescribe it."],
                 Routine =
                 [
@@ -2555,6 +2561,7 @@ internal sealed class Catalog : ICatalog
                 ArrivalHint = "Grow the settlement to a village: four neighbors and the well.",
                 Loved = ["pumpkin_pie", "legend_fish", "cauliflower"], Liked = ["blackberry", "tomato", "wild_mushroom", "eel", "wheat", "cheese", "wine_grape", "pizza", "garlic_bread", "cloudberry_jam", "rice_pudding", "truffle_pasta", "pineapple", "banana_bread", "pineapple_smoothie", "nest_noodles", "lemon", "olive_oil", "flour", "yam_pie", "poppy_cake", "cucumber_sandwich"], Disliked = ["slime_gel", "old_boot", "tin_can", "sap"],
                 Stock = [Sells("bread", 50), Sells("mushroom_soup", 220), Sells("berry_tart", 260), Sells("lantern_pendant", 2500), Sells("easel", 400), Sells("piano", 1500), Sells("party_hat", 300)],
+                Furniture = ["cask", "keg", "rocking_chair", "preserves_jar", "barrel", "cask"],
                 Lines = ["Sit! Eat! Tell me everything.", "I heard something about you. All good. Mostly.", "A town is not a town until someone burns a pie in it.", "You look thin. That is an emergency."],
                 Routine =
                 [
@@ -2585,6 +2592,7 @@ internal sealed class Catalog : ICatalog
                 ArrivalHint = "Reach the fifth floor of the mine.",
                 Loved = ["crystal", "golem_core", "legend_fish"], Liked = ["gold_bar", "energy_tonic", "glowcap", "salad", "fossil", "rune_tablet", "diamond", "geode", "star_shard", "stag_beetle", "coffee_cup", "tiki_charm", "atlas_moth", "green_tea", "fire_opal"], Disliked = ["fiber", "old_boot", "tin_can", "boar_hide"],
                 Stock = [Sells("crystal", 400, 4), Sells("energy_tonic", 140), Sells("lantern_pendant", 2000), Sells("globe", 500)],
+                Furniture = ["bookshelf", "grandfather_clock", "globe", "armchair", "brass_lamp", "bookshelf"],
                 Lines = ["Extraordinary! A completely ordinary pebble. Look at it.", "The ruins hummed in B flat last night. Troubling.", "I have been rude to the academy in a very long letter.", "Do you ever feel the ground is remembering something?"],
                 Routine =
                 [
@@ -2615,6 +2623,7 @@ internal sealed class Catalog : ICatalog
                 ArrivalHint = "With a seed merchant here, harvest 12 crops.",
                 Loved = ["cheesecake", "large_milk", "apple"], Liked = ["egg", "milk", "cheese", "omelet", "mayonnaise", "wheat", "kale", "carrot", "goat_cheese", "goat_milk", "banana", "quail_egg", "fleece", "oats", "cornbread"], Disliked = ["bat_wing", "slime_gel", "bone"],
                 Stock = [Sells("hay", 10), Sells("milk", 600), Sells("egg", 200), Sells("hay_bale", 60)],
+                Furniture = ["cheese_press", "hay_bale", "wooden_bucket", "mayo_maker", "rocking_chair", "hay_bale"],
                 Lines = ["The hens were up before me. Show-offs.", "A cow remembers who was kind to her. So do I.", "Smell that? No, the grass. Mostly the grass.", "If the sun is out they will feed themselves. Rain, you bring the hay."],
                 Routine =
                 [
@@ -2645,6 +2654,7 @@ internal sealed class Catalog : ICatalog
                 ArrivalHint = "With a blacksmith here, smelt 3 metal bars.",
                 Loved = ["old_compass", "cloth", "iron_bar"], Liked = ["copper_bar", "honey", "topaz", "ale", "fossil", "star_shard", "coal", "angora_cloth", "truffle_oil", "alpaca_cloth"], Disliked = ["fiber", "old_boot", "tin_can", "seaweed"],
                 Stock = [Sells("copper_bar", 150), Sells("coal", 45), Sells("preserves_jar", 900), Sells("keg", 1200, 3), Sells("grandfather_clock", 900)],
+                Furniture = ["workbench", "jelly_lamp", "recycling_machine", "lava_lamp", "music_box", "crate"],
                 Lines = ["Do not touch the lever. Any of the levers.", "Fermentation is just machinery that is very small.", "I slept! On a chair, but I slept.", "Everything is a prototype if you are brave enough."],
                 Routine =
                 [
@@ -2675,6 +2685,7 @@ internal sealed class Catalog : ICatalog
                 ArrivalHint = "With a rancher here, collect 5 animal goods.",
                 Loved = ["borscht", "large_egg", "edelweiss"], Liked = ["egg", "milk", "bone", "bread", "carrot_cake", "maple_syrup", "quail_egg", "lemon_tart"], Disliked = ["coal", "pufferfish"],
                 Stock = [Sells("hay", 12), Sells("signpost", 30), Sells("hay_bale", 55), Sells("health_potion", 140)],
+                Furniture = ["chest", "hay_bale", "wooden_bucket", "armchair", "potted_fern", "log_stool"],
                 Lines = ["Sit. Not you. Well, you can too.", "A dog knows who is lonely. Pay attention to where it lies down.", "The cat says you are acceptable. High praise.", "Pet them every day. They count."],
                 Routine =
                 [
@@ -2705,6 +2716,7 @@ internal sealed class Catalog : ICatalog
                 ArrivalHint = "With a blacksmith here, reach mine floor 8.",
                 Loved = ["grilled_char", "emerald", "gold_bar"], Liked = ["stone", "iron_bar", "kale_soup", "ale", "onion", "edelweiss", "cloudberry_jam", "rye_bread", "yam", "obsidian"], Disliked = ["daffodil", "jam_strawberry", "bat_wing"],
                 Stock = [Sells("stone", 18), Sells("geode", 150), Sells("iron_ore", 55), Sells("path_stone", 6), Sells("gravel_path", 6), Sells("stone_wall", 12), Sells("bomb", 55), Sells("banner", 150)],
+                Furniture = ["kiln", "garden_urn", "sundial", "clay_pot", "stone_lantern", "crate"],
                 Lines = ["Stone remembers every boot. Mind yours.", "Weather coming. My knee has opinions.", "Hand me a geode and twenty-five coins, and we shall see what the mountain hid.", "Forty years ago I laid that road. Badly, in places."],
                 Routine =
                 [
@@ -2735,6 +2747,7 @@ internal sealed class Catalog : ICatalog
                 ArrivalHint = "Dig out the buried caravan road to the desert.",
                 Loved = ["desert_rose", "sunfruit", "coffee_cup", "black_pearl"], Liked = ["cactus_fruit", "cactus_salad", "coconut", "coffee", "cloth", "maple_syrup", "honey", "silver_ring", "ancient_coin", "old_compass", "sunfruit_tart", "banana", "pineapple_rice", "blue_morpho", "alpaca_cloth", "olive", "green_tea", "rice_cakes"], Disliked = ["old_boot", "tin_can", "slime_gel", "seaweed"],
                 Stock = [Sells("coffee_cup", 320), Sells("coconut", 140), Sells("desert_rose", 280), Sells("cloth", 750)],
+                Furniture = ["carved_screen", "chest", "brass_lamp", "clay_pot", "crate", "barrel"],
                 Lines = ["I've counted your parsnips. Professionally. You're welcome.", "The wind's from the south. Somewhere down there a camel is complaining.", "Never buy the first price. Except mine. Mine is lovely.", "Sit still long enough and you start naming the hills. Dreadful habit."],
                 Routine =
                 [
@@ -2765,6 +2778,7 @@ internal sealed class Catalog : ICatalog
                 ArrivalHint = "Grow to a village with a scholar in it, who will write to an old colleague.",
                 Loved = ["star_shard", "rune_tablet", "green_tea", "tea_set"], Liked = ["crystal", "coffee_cup", "lavender", "lavender_honey", "glowcap", "snow_flower", "firefly", "atlas_moth", "star_ring", "pansy", "moon_aster"], Disliked = ["old_boot", "tin_can", "slime_gel", "coal"],
                 Stock = [Sells("star_shard", 450), Sells("star_lamp", 900), Sells("telescope", 1200), Sells("kite", 90)],
+                Furniture = ["telescope", "bookshelf", "globe", "star_lamp", "armchair", "brass_lamp"],
                 Lines = ["I keep strange hours. Either you are on time or I am off it. One of those.", "Look up tonight. Nobody does, and it's free.", "The moon is three days from full. Plan your arguments accordingly.", "I charted a new smudge. It was on the lens."],
                 Routine =
                 [
@@ -2795,6 +2809,7 @@ internal sealed class Catalog : ICatalog
                 ArrivalHint = "With an innkeeper here, build the tavern, so there is a room to sing in.",
                 Loved = ["maple_candy", "peach", "lavender_honey"], Liked = ["honey", "cherry", "apple", "lemonade", "green_tea", "berry_tart", "cricket", "shell", "tulip", "firefly", "maple_syrup", "wool"], Disliked = ["coal", "old_boot", "tin_can", "slime_gel"],
                 Stock = [Sells("music_stand", 150), Sells("lute", 600), Sells("music_box", 900), Sells("harp", 1800)],
+                Furniture = ["piano", "harp", "music_stand", "hand_drum", "lute", "armchair"],
                 Lines = ["There's a song in that watering can. A short one. Mostly drips.", "There is a tune in that gate hinge. A short one. Mostly squeak.", "I've been trying to rhyme Fernhollow all week. Swallow is the best I have, and it is not very good.", "Hum with me. Nobody's listening. Well, the hens."],
                 Routine =
                 [
@@ -2825,6 +2840,7 @@ internal sealed class Catalog : ICatalog
                 ArrivalHint = "With a herbalist here, reach floor 6 of the mine: she has a correspondent who longs to boil what lives down there.",
                 Loved = ["wisp_dust", "toad_skin", "ruby", "prism_jelly"], Liked = ["slime_gel", "dew_jelly", "ember_jelly", "magma_jelly", "amber_jelly", "violet_jelly", "pearl_jelly", "bat_wing", "bone", "glowcap", "amethyst", "topaz", "emerald", "sulfur", "glow_jelly", "coffee_cup", "lotus", "geode"], Disliked = ["bread", "salad", "old_boot", "tin_can"],
                 Stock = [Sells("cauldron", 700), Sells("slime_jar", 120), Sells("slime_gel", 40), Sells("bat_wing", 70), Sells("bone", 80)],
+                Furniture = ["cauldron", "bookshelf", "lava_lamp", "cask", "mushroom_log", "potted_fern"],
                 Lines = ["Don't be alarmed, that colour is intentional.", "Three hundred and eleven drops. I lost count at three hundred and twelve.", "Never taste anything of mine that is still moving.", "Two ordinary things in one pot can be something else entirely. Try it!"],
                 Routine =
                 [
@@ -2855,6 +2871,7 @@ internal sealed class Catalog : ICatalog
                 ArrivalHint = "With a tinker here, weave 3 lengths of cloth at a loom: Tamsin will pass the word to a tailor.",
                 Loved = ["dye_crimson", "alpaca_cloth", "angora_cloth"], Liked = ["cloth", "wool", "fleece", "angora", "linen_bolt", "dye_indigo", "dye_gold", "dye_silver", "poppy", "aster", "pansy", "tulip", "green_tea", "carrot_cake"], Disliked = ["slime_gel", "old_boot", "tin_can", "coal"],
                 Stock = [Sells("dye_vat", 700), Sells("linen_bolt", 90), Sells("woven_rug", 160), Sells("flag_garland", 140), Sells("pennant", 150), Sells("dress_form", 380)],
+                Furniture = ["loom", "dress_form", "dye_vat", "armchair", "dress_form", "potted_fern"],
                 Lines = ["Hold still. No, do not hold still on my account. I am only looking.", "That hem has been bothering me since Tuesday. Not yours. Somebody's.", "Grey is not a colour. It is a shrug.", "I apologize to every length of cloth before I cut it. It is the least I can do."],
                 Routine =
                 [
@@ -2885,6 +2902,7 @@ internal sealed class Catalog : ICatalog
                 ArrivalHint = "With a carpenter here, mend the washed-out sea stair on the coast: a keeper will hear that the old light can be reached.",
                 Loved = ["cod_stew", "moonstone", "lodestone"], Liked = ["cod", "wrasse", "blenny", "samphire_salad", "samphire", "limpet", "gannet_egg", "sea_salt", "coal", "coffee_cup", "pearl", "shell", "smoked_cod"], Disliked = ["slime_gel", "old_boot", "tin_can", "sap"],
                 Stock = [Sells("lamp_oil", 30), Sells("sea_salt", 40), Sells("buoy", 80), Sells("anchor", 140), Sells("harbor_lamp", 220), Sells("paper_lantern", 40)],
+                Furniture = ["ships_wheel", "harbor_lamp", "anchor", "buoy", "rocking_chair", "barrel"],
                 Lines = ["Fog before the next dawn. Feel it in the left knee. The knee has never once been wrong.", "A lamp that is not lit is only a very expensive lump of brass.", "Somewhere out there is a ship that is glad of the light and will never know whose.", "Two hundred and eleven steps. Do not ask me why I know."],
                 Routine =
                 [
@@ -2915,6 +2933,7 @@ internal sealed class Catalog : ICatalog
                 ArrivalHint = "With a stonemason here, clear the rockfall in the east of the highlands: a keeper will hear that the steaming hollow can be reached.",
                 Loved = ["onsen_egg", "yuzu", "steam_fern"], Liked = ["steamed_bun", "yuzu_tea", "onsen_cress", "mineral_salts", "sulfur", "steam_loach", "copper_koi", "green_tea", "tea_set", "honey", "egg", "mint_herb"], Disliked = ["slime_gel", "old_boot", "tin_can", "coal"],
                 Stock = [Sells("wooden_bucket", 20), Sells("bamboo_screen", 50), Sells("bath_tub", 200), Sells("steam_cooker", 420), Sells("mineral_salts", 50), Sells("onsen_egg", 120), Sells("steamed_bun", 150)],
+                Furniture = ["bamboo_screen", "bath_tub", "wooden_bucket", "potted_fern", "wooden_bucket", "bamboo_screen"],
                 Lines = ["Shoulders down. There. That is where they live.", "The water is ready when you are. It is always ready when you are.", "A hot egg and a cold sky. That is all the philosophy I have ever needed.", "Mind the east pool. It is hotter than it looks, and so is the gossip."],
                 Routine =
                 [

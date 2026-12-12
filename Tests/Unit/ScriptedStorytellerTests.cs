@@ -151,4 +151,20 @@ internal sealed class ScriptedStorytellerTests(Node testScene) : TestClass(testS
         await Should.ThrowAsync<OperationCanceledException>(async () => await dropped);
         ran.ShouldBeFalse();
     }
+    /// <summary>Asked what they need, a villager speaks of an open errand or a lost treasure before saying there is nothing.</summary>
+    [Test]
+    public void ANeedIsSpokenOf()
+    {
+        TestGame asked = new();
+        asked.Arrive("rowan");
+        string Say()
+            => asked.Services.Scripted.Talk(asked.Context, new TalkRequest { Player = asked.Player.Id, Villager = "rowan", Said = "Do you need anything?", Ticket = 1 }).Line;
+
+        asked.World.LostBy = "rowan";
+        Say().ShouldStartWith("I have lost my");
+
+        asked.Player.Relationship("rowan").Points = 1000;
+        Say().ShouldBe(asked.Services.Catalog.Errands.First(errand => errand.Villager == "rowan").Ask);
+    }
+
 }

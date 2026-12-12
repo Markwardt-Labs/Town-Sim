@@ -2238,6 +2238,19 @@ static partial class Art
         return Grounded(c.Outline(), 2, 2, 70);
     }
 
+    private static Canvas Anvil()
+    {
+        Canvas c = New(16, 16);
+        Part(c, l => l.Box(4, 9, 9, 6, Wood).Line(6, 11, 6, 14, Wood.Dark).Line(10, 11, 10, 14, Wood.Dark));
+        Part(c, l =>
+        {
+            l.Rect(1, 3, 3, 1, Iron.Mid).Rect(2, 4, 2, 1, Iron.Mid);
+            l.Rect(4, 3, 10, 3, Iron.Mid).Rect(4, 3, 10, 1, Iron.Light);
+            l.Rect(6, 6, 5, 2, Iron.Dark).Rect(5, 8, 7, 2, Iron.Mid).Rect(5, 8, 3, 1, Iron.Light);
+        });
+        return Grounded(c.Outline(), 2, 2, 70);
+    }
+
     private static Canvas Crate()
     {
         Canvas c = New(16, 16);
@@ -2659,6 +2672,7 @@ static partial class Art
         Add("ladder_up", LadderUp());
         Add("barrel", Barrel());
         Add("crate", Crate());
+        Add("anvil", Anvil());
         Add("flower_pot", FlowerPot());
         Add("campfire", Campfire());
         Add("table", Table());

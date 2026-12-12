@@ -228,6 +228,22 @@ internal sealed class DashTests(Node testScene) : TestClass(testScene)
         second.Inventory.CountOf("racing_trophy").ShouldBe(0);
     }
 
+    /// <summary>The first gold of the day at each post counts towards the achievement, though the purse pays once.</summary>
+    [Test]
+    public void EveryPostsGoldCounts()
+    {
+        Finish(player);
+        int money = game.World.Money;
+        CourseState first = game.World.Courses.Values.Single();
+
+        player.GoldPosts.Clear();
+        player.GoldPosts.Add(new Cell(first.Post.X + 9, first.Post.Y));
+        Finish(player);
+
+        game.World.Total("golds").ShouldBe(2);
+        game.World.Money.ShouldBe(money);
+    }
+
     private void Touch(PlayerState runner)
         => game.Send(runner, CommandKind.Interact, post);
 

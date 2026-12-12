@@ -84,6 +84,12 @@ internal sealed class WorldFacts
     /// <summary>Gets or sets each player's score in today's contest: fish caught, eggs found or spirits seen off.</summary>
     public Dictionary<string, int> Derby { get; set; } = [];
 
+    /// <summary>Gets or sets the day a festival was last declared apart from the calendar's, or 0 before the first.</summary>
+    public int FestivalDeclared { get; set; }
+
+    /// <summary>Gets or sets the day tomorrow's weather was last settled by a song, or 0 before the first.</summary>
+    public int ForecastSung { get; set; }
+
     /// <summary>Gets or sets whether today's festival has had its closing event.</summary>
     public bool FestivalClosed { get; set; }
 
@@ -189,7 +195,10 @@ internal sealed class WorldFacts
     /// <summary>Gets or sets the day on which birds have been coming to feeders, counted in <see cref="BirdVisits" />.</summary>
     public int BirdDay { get; set; }
 
-    /// <summary>Gets or sets how many birds have come to feeders on <see cref="BirdDay" />.</summary>
+    /// <summary>Gets or sets the part of that day in which they have been coming.</summary>
+    public DayPhase BirdPhase { get; set; }
+
+    /// <summary>Gets or sets how many birds have come to feeders in <see cref="BirdPhase" /> of <see cref="BirdDay" />.</summary>
     public int BirdVisits { get; set; }
 
     /// <summary>Gets or sets the kinds of insect netted at least once.</summary>

@@ -265,6 +265,38 @@ internal sealed class DirectorActionsTests(Node testScene) : TestClass(testScene
         game.State.Villagers["rowan"].Bubble.ShouldBe(new string('s', 69));
     }
 
+    /// <summary>A sung forecast stands for the day, whatever the storyteller would have.</summary>
+    [Test]
+    public void ASungForecastStands()
+    {
+        TestGame sung = new();
+        sung.World.Forecast = Weather.Rain;
+        sung.World.ForecastSung = sung.World.Day;
+
+        sung.Services.Director.SetForecast(sung.Context, Weather.Sunny).ShouldContain("sung");
+        sung.World.Forecast.ShouldBe(Weather.Rain);
+
+        sung.World.Day++;
+        sung.Services.Director.SetForecast(sung.Context, Weather.Sunny);
+        sung.World.Forecast.ShouldBe(Weather.Sunny);
+    }
+
+    /// <summary>The storyteller's own festivals are rare.</summary>
+    [Test]
+    public void DeclaredFestivalsAreRare()
+    {
+        TestGame gay = new();
+        gay.Arrive("rowan", "marigold");
+        gay.Services.Director.Festival(gay.Context, "Pie Day", "Pie for all.").ShouldStartWith("Declared");
+
+        gay.World.Festival = "";
+        gay.World.Day += 13;
+        gay.Services.Director.Festival(gay.Context, "Pie Day", "Again.").ShouldContain("not long ago");
+
+        gay.World.Day++;
+        gay.Services.Director.Festival(gay.Context, "Pie Day", "Again.").ShouldStartWith("Declared");
+    }
+
     private int Count(string kind, string map)
         => game.State.Enemies.Count(enemy => enemy.Kind == kind && enemy.Map == map);
 

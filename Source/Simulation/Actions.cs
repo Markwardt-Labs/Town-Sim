@@ -392,7 +392,12 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 alchemy.Tend(context, player, map, target, found);
                 break;
             case ObjectKind.Placed when context.Catalog.Dyeable.Contains(found.Item):
-                weaving.Colour(context, player, map, target, found);
+                // Whoever is standing on a rug is reached before it.
+                if (!found.Item.IsWalkThrough || (!Share(context, player, target) && !Greet(context, player, along) && !pets.Tend(context, player, target)))
+                {
+                    weaving.Colour(context, player, map, target, found);
+                }
+
                 break;
             case ObjectKind.Placed when machines.IsMachine(context, found.Item):
                 machines.Tend(context, player, map, target, found);
@@ -463,7 +468,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         }
 
         context.Sound("eat", player.Map, player.X, player.Y);
-        player.Do(PlayerAct.Eating, 0.9f);
+        player.Do(PlayerAct.Eating, 0.9f, stack.Item);
         alchemy.Drink(context, player, stack.Item);
 
         if (info.Buff != BuffKind.None)
@@ -638,6 +643,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             string owner = id["house_".Length..];
             Cell door = generator.DoorOf(owner);
             made = generator.Interior(id, context.State.Villagers[owner].HomeTier, new Cell(door.X, door.Y + 1));
+            generator.Furnish(made, context.Catalog.Villager(owner)!.Furniture, _ => true);
         }
 
         context.State.Maps[id] = made;

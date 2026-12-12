@@ -11,7 +11,7 @@ internal sealed class ToolPainter
         [3] = ("fff490", "f4c430", "b87c1c"),
     };
 
-    private readonly HashSet<string> families = ["hoe", "axe", "pickaxe", "sword", "rod", "watering_can", "net", "spear", "war_hammer", "khopesh", "gladius", "obsidian_blade"];
+    private readonly HashSet<string> families = ["hoe", "axe", "pickaxe", "sword", "rod", "rod_bare", "watering_can", "net", "spear", "war_hammer", "khopesh", "gladius", "obsidian_blade"];
 
     /// <summary>Gets how many pixels the tool sheet's cell is larger than the body's cell on every side but the bottom, which is the room a tool has to reach past the figure.</summary>
     public int Margin => 8;
@@ -45,7 +45,8 @@ internal sealed class ToolPainter
     /// <param name="direction">The way the business end points on the screen, right and down; it need not be a unit length.</param>
     /// <param name="reach">How much of its length shows, 1 for a tool pointing across the view and less when it points at or away from the viewer.</param>
     /// <param name="target">The cell, <see cref="CellWidth" /> by <see cref="CellHeight" />, whose body sits at <see cref="Margin" /> from the left and top.</param>
-    public void Paint(Scene s, string item, (float X, float Y) grip, (float X, float Y) direction, float reach, Pixmap target)
+    /// <returns>Where the business end lands on the cell, in pixels from its left and top.</returns>
+    public (float X, float Y) Paint(Scene s, string item, (float X, float Y) grip, (float X, float Y) direction, float reach, Pixmap target)
     {
         (string family, int tier) = Family(item);
         float length = MathF.Sqrt((direction.X * direction.X) + (direction.Y * direction.Y));
@@ -116,8 +117,8 @@ internal sealed class ToolPainter
                 Shaft(-2f, 10f, w);
                 Net(fine, At);
                 break;
-            case "rod":
-                Rod(fine, At, s, ax);
+            case "rod" or "rod_bare":
+                Rod(fine, At, s, ax, family == "rod");
                 break;
             default:
                 Can(wood, metal, fine, w, m, At, s, ax);
@@ -125,8 +126,9 @@ internal sealed class ToolPainter
         }
 
         metal.Commit(target);
-        wood.Commit(target, null, true, family is not ("rod" or "net"));
+        wood.Commit(target, null, true, family is not ("rod" or "rod_bare" or "net"));
         fine.Commit(target, null, false, false);
+        return At(16f, 0f);
     }
 
     private void Sword(string family, int tier, Layer wood, Layer metal, int w, int m, Func<float, float, (float X, float Y)> at)
@@ -155,7 +157,7 @@ internal sealed class ToolPainter
         }
     }
 
-    private void Rod(Layer fine, Func<float, float, (float X, float Y)> at, Scene s, float ax)
+    private void Rod(Layer fine, Func<float, float, (float X, float Y)> at, Scene s, float ax, bool tackled)
     {
         int tip = fine.Register(Ramp.Flat(Rgba.Parse("6c4428")));
         int reel = fine.Register(Ramp.Flat(Rgba.Parse("c4c8d4")));
@@ -168,7 +170,7 @@ internal sealed class ToolPainter
         (float rx, float ry) = at(0.5f, 1.4f);
         fine.Set((int)MathF.Floor(rx), (int)MathF.Floor(ry), reel);
 
-        if (s.Pose.Line > 0f)
+        if (tackled && s.Pose.Line > 0f)
         {
             Line(fine, s, tx, ty, ax);
         }

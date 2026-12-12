@@ -95,6 +95,8 @@ internal interface IDirectorActions
 /// <inheritdoc />
 internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IFestivals festivals, IMerchant merchant) : IDirectorActions
 {
+    private readonly int festivalRest = 14;
+
     /// <inheritdoc />
     public string SetSchedule(ISimContext context, string villager, IReadOnlyList<ScheduleEntry> plan)
     {
@@ -129,7 +131,15 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
         }
 
         // A phase that is not mentioned keeps the plan it had.
-        state.Schedule = [.. state.Schedule.Where(entry => valid.All(set => set.Phase != entry.Phase)).Concat(valid).OrderBy(entry => entry.Phase)];
+        List<ScheduleEntry> merged = [.. state.Schedule.Where(entry => valid.All(set => set.Phase != entry.Phase)).Concat(valid).OrderBy(entry => entry.Phase)];
+
+        if (married)
+        {
+            KeepHome(state.Schedule, merged, DayPhase.Morning);
+            KeepHome(state.Schedule, merged, DayPhase.Evening);
+        }
+
+        state.Schedule = merged;
 
         if (valid.Any(entry => entry.Phase == context.State.Phase))
         {
@@ -150,6 +160,12 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
         }
 
         WorldFacts world = context.State.World;
+
+        if (world.ForecastSung == world.Day)
+        {
+            return "Tomorrow's weather has already been sung for.";
+        }
+
         world.Forecast = weather;
 
         // What the new weather has no room for will not happen after all.
@@ -446,12 +462,20 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
             return "There is already a festival today, or it has no name.";
         }
 
+        WorldFacts world = context.State.World;
+
+        if (world.FestivalDeclared > 0 && world.Day - world.FestivalDeclared < festivalRest)
+        {
+            return $"A festival was declared not long ago. They come at most once every {festivalRest} days.";
+        }
+
         if (context.State.Villagers.Values.Count(villager => villager.Arrived) < 2 || context.State.Phase == DayPhase.Evening)
         {
             return "A festival needs at least two villagers and must be declared before the evening.";
         }
 
         context.State.World.Festival = Trim(name, 40);
+        context.State.World.FestivalDeclared = context.State.World.Day;
         string place = context.State.World.Projects.Contains("tavern") ? "tavern" : "plaza";
         festivals.Gather(context, place);
 
@@ -488,6 +512,23 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
     {
         context.State.World.Record(Trim(note, 200));
         return "Noted.";
+    }
+
+    // A husband or wife still starts the day at the players' door and ends it there, whatever else is planned around that.
+    private void KeepHome(IReadOnlyList<ScheduleEntry> before, List<ScheduleEntry> plan, DayPhase phase)
+    {
+        ScheduleEntry? home = before.FirstOrDefault(entry => entry.Phase == phase && entry.Place == "player_home");
+
+        if (home is null || plan.Any(entry => entry.Phase == phase && entry.Place == "player_home"))
+        {
+            return;
+        }
+
+        List<ScheduleEntry> day = [.. plan.Where(entry => entry.Phase == phase).Take(1)];
+        day.Insert(phase == DayPhase.Morning ? 0 : day.Count, home);
+        int at = plan.FindIndex(entry => entry.Phase >= phase);
+        plan.RemoveAll(entry => entry.Phase == phase);
+        plan.InsertRange(at < 0 ? plan.Count : at, day);
     }
 
     private bool Lives(ISimContext context, string villager, [NotNullWhen(true)] out VillagerState? state)

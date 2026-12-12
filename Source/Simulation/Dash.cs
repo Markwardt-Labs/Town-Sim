@@ -145,8 +145,6 @@ internal sealed class Dash : IDash
 
             if (medal == 3)
             {
-                context.State.World.Count("golds");
-
                 if (!same.Any(other => other.Trophied))
                 {
                     player.Trophied = true;
@@ -154,6 +152,19 @@ internal sealed class Dash : IDash
                     context.Toast(player.Id, "A first gold: the trophy is yours to set wherever you like.");
                 }
             }
+        }
+
+        // Every post's first gold of the day counts towards the achievement, though the purse only pays once.
+        if (medal == 3 && !same.Any(other => other.GoldDay == today && other.GoldPosts.Contains(course.Post)))
+        {
+            if (player.GoldDay != today)
+            {
+                player.GoldDay = today;
+                player.GoldPosts.Clear();
+            }
+
+            player.GoldPosts.Add(course.Post);
+            context.State.World.Count("golds");
         }
 
         // Riders and runners are ranked apart, as no one on foot could ever catch a horse.

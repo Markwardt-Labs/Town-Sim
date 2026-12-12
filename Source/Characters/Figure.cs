@@ -110,17 +110,18 @@ internal sealed class Figure
         (float tx, float ty) = arms.Project(view, pose.ToolDir, arms.Sign(view, true));
         float alpha = MathF.Abs(tx) + MathF.Abs(ty) < 0.01f ? 45f : MathF.Atan2(tx, -ty) * 180f / MathF.PI;
 
-        return new FigureFrame(canvas, s.HeadX + (side ? 5 : 6), s.HeadY, (int)MathF.Floor(hx), (int)MathF.Floor(hy - 0.6f), alpha, tool is not null && pose.ToolVisible && tools.Has(tool) ? HeldTool(s, canvas, tool, hx, hy) : null);
+        (Pixmap? prop, (float X, float Y) tip) = tool is not null && pose.ToolVisible && tools.Has(tool) ? HeldTool(s, canvas, tool, hx, hy) : default;
+        return new FigureFrame(canvas, s.HeadX + (side ? 5 : 6), s.HeadY, (int)MathF.Floor(hx), (int)MathF.Floor(hy - 0.6f), alpha, prop, tip);
     }
 
-    private Pixmap HeldTool(Scene s, Pixmap canvas, string tool, float hx, float hy)
+    private (Pixmap Cell, (float X, float Y) Tip) HeldTool(Scene s, Pixmap canvas, string tool, float hx, float hy)
     {
         Pixmap cell = new(tools.CellWidth, tools.CellHeight);
         (float tx, float ty) = arms.Project(s.View, s.Pose.ToolDir, arms.Sign(s.View, true));
         Vec3 d = s.Pose.ToolDir;
         float full = MathF.Sqrt((d.F * d.F) + (d.U * d.U) + (s.View == Facing.Side ? 0f : d.S * d.S));
         float reach = full < 0.01f ? 0.45f : MathF.Sqrt((tx * tx) + (ty * ty)) / full;
-        tools.Paint(s, tool, (hx, hy), (tx, ty), reach, cell);
+        (float X, float Y) tip = tools.Paint(s, tool, (hx, hy), (tx, ty), reach, cell);
 
         if (!s.Pose.ToolBehind)
         {
@@ -141,7 +142,7 @@ internal sealed class Figure
             }
         }
 
-        return cell;
+        return (cell, tip);
     }
 
     private void PaintArms(Pixmap canvas, Scene s, bool side)

@@ -99,12 +99,15 @@ internal sealed class ActorStatusTests(Node testScene) : TestClass(testScene)
         new ActorStatus { Hurt = true, Activity = PlayerActivity.Sleeping }.Animation.ShouldBe("sleep");
     }
 
-    /// <summary>A swing wins over a walk, and a gesture over a stroll.</summary>
+    /// <summary>A swing wins over a walk, and walking off takes over from a gesture, so nobody glides along standing.</summary>
     [Test]
-    public void BusyBeatsWalking()
+    public void OnlyASwingBeatsWalking()
     {
         new ActorStatus { Activity = PlayerActivity.Swinging, Held = "hoe", Moving = true }.Animation.ShouldBe("hoe");
-        new ActorStatus { Act = PlayerAct.Eating, Moving = true }.Animation.ShouldBe("eat");
-        new ActorStatus { Gesture = "wave", Moving = true }.Animation.ShouldBe("wave");
+        new ActorStatus { Act = PlayerAct.Eating, Moving = true, Map = "settlement" }.Animation.ShouldBe("walk");
+        new ActorStatus { Gesture = "wave", Moving = true, Map = "settlement" }.Animation.ShouldBe("walk");
+        new ActorStatus { Act = PlayerAct.Eating }.Animation.ShouldBe("eat");
+        new ActorStatus { Gesture = "wave" }.Animation.ShouldBe("wave");
     }
+
 }

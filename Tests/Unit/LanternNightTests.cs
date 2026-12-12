@@ -545,6 +545,21 @@ internal sealed class LanternNightTests(Node testScene) : TestClass(testScene)
         game.World.Launches.ShouldBeEmpty();
     }
 
+    /// <summary>Weeds, wild finds and dig spots are no hindrance to a rocket.</summary>
+    [Test]
+    public void WildGrowthDoesNotStopARocket()
+    {
+        game.Clear(game.Farm, spot, 5);
+        game.Stand(player, spot);
+        game.Hold(player, "firework", 3);
+        game.Farm.Objects[game.Farm.Index(new Cell(spot.X + 2, spot.Y + 1))] = new MapObject { Kind = ObjectKind.Weed, Health = 1 };
+        game.Farm.Objects[game.Farm.Index(new Cell(spot.X + 3, spot.Y))] = new MapObject { Kind = ObjectKind.DigSpot, Health = 1 };
+
+        game.Use(player, new Cell(spot.X + 1, spot.Y));
+
+        player.Inventory.CountOf("firework").ShouldBe(2);
+    }
+
     private void Begin(DayPhase phase)
     {
         game.World.Day = 47;

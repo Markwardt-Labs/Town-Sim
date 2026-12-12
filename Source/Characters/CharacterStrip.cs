@@ -15,6 +15,9 @@ internal sealed class CharacterStrip
     /// <summary>Gets the held tool painted as a prop, or null when none was asked for: a sheet <see cref="Frames" /> times 32 wide and 4 times 40 high whose cells hold the body's cell 8 pixels in from the left and down from the top, so that a tool can reach past the figure.</summary>
     public byte[]? Tools { get; init; }
 
+    /// <summary>Gets where the tool's business end lands on each cell of the tool sheet, indexed as <see cref="Anchors" /> are, or null when no tool was asked for.</summary>
+    public (float X, float Y)[]? Tips { get; init; }
+
     /// <summary>Gets the width of a cell of the tool sheet.</summary>
     public int ToolWidth { get; init; } = 32;
 

@@ -30,7 +30,8 @@ internal sealed class VillagerLife(IPathfinder pathfinder, IActions actions) : I
         {
             villager.Moving = false;
 
-            if (villager.BubbleSeconds > 0)
+            // What is said keeps until someone is there to see it.
+            if (villager.BubbleSeconds > 0 && context.Active.Any(player => player.Map == villager.Map))
             {
                 villager.BubbleSeconds -= seconds;
 

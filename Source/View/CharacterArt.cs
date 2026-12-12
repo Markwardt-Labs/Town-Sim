@@ -19,6 +19,14 @@ internal interface ICharacterArt
     /// <returns>The picture, or null when the item has no prop or the animation never shows a tool.</returns>
     Texture2D? Tool(Appearance appearance, string animation, string item, string? dye = null);
 
+    /// <summary>Gets where a prop's business end is in each frame, on its cell of the sheet <see cref="Tool" /> gives, indexed as the anchors of the strip are.</summary>
+    /// <param name="appearance">How the character looks.</param>
+    /// <param name="animation">The animation.</param>
+    /// <param name="item">The item held.</param>
+    /// <param name="dye">A hex colour that replaces the top's own, or null.</param>
+    /// <returns>The places, or null when no prop is painted.</returns>
+    (float X, float Y)[]? Tips(Appearance appearance, string animation, string item, string? dye = null);
+
     /// <summary>Gets how an item is held in the hand.</summary>
     /// <param name="item">The item.</param>
     /// <returns>Which pixel of its picture is held and how it is turned when held.</returns>
@@ -43,6 +51,7 @@ internal sealed class CharacterArt(ICharacterPainter painter) : ICharacterArt
     private readonly Dictionary<(Appearance Look, string Animation, string? Dye), (ImageTexture Texture, CharacterStrip Data)> strips = [];
     private readonly Dictionary<string, ImageTexture> portraits = [];
     private readonly Dictionary<(Appearance Look, string Animation, string? Dye, string Item), ImageTexture?> tools = [];
+    private readonly Dictionary<(Appearance Look, string Animation, string? Dye, string Item), (float X, float Y)[]?> tips = [];
 
     /// <inheritdoc />
     public Texture2D Strip(Appearance appearance, string animation, out CharacterStrip data, string? dye = null)
@@ -77,10 +86,15 @@ internal sealed class CharacterArt(ICharacterPainter painter) : ICharacterArt
             CharacterStrip strip = painter.Paint(appearance, name, dye, item);
             made = strip.Tools is null || !strip.Anchors.Any(anchors => anchors.ToolVisible) ? null : ImageTexture.CreateFromImage(Image.CreateFromData(strip.Frames * strip.ToolWidth, 4 * strip.ToolHeight, false, Image.Format.Rgba8, strip.Tools));
             tools[key] = made;
+            tips[key] = strip.Tips;
         }
 
         return made;
     }
+
+    /// <inheritdoc />
+    public (float X, float Y)[]? Tips(Appearance appearance, string animation, string item, string? dye = null)
+        => Tool(appearance, animation, item, dye) is null ? null : tips[(appearance, animation, dye, item)];
 
     /// <inheritdoc />
     public ToolGrip Grip(string item)

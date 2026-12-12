@@ -122,6 +122,35 @@ internal sealed class VillagerLifeTests(Node testScene) : TestClass(testScene)
         rowan.Map.ShouldBe("home");
     }
 
+    /// <summary>A new plan from the storyteller never takes a spouse away from the start and end of the day at home.</summary>
+    [Test]
+    public void APlanKeepsASpouseAtHome()
+    {
+        rowan.Partner = game.Player.Id;
+        game.Player.Relationship("rowan").Status = RelationshipStatus.Married;
+        game.Services.Villagers.Plan(game.Context);
+
+        game.Services.Director.SetSchedule(game.Context, "rowan", [.. Enum.GetValues<DayPhase>().Select(phase => new ScheduleEntry { Phase = phase, Place = "plaza" })]);
+
+        rowan.Schedule.Select(entry => (entry.Phase, entry.Place)).ShouldBe(
+            [(DayPhase.Morning, "player_home"), (DayPhase.Morning, "plaza"), (DayPhase.Afternoon, "plaza"), (DayPhase.Evening, "plaza"), (DayPhase.Evening, "player_home")]);
+    }
+
+    /// <summary>What a villager says keeps until someone is there to see it.</summary>
+    [Test]
+    public void ABubbleWaitsToBeSeen()
+    {
+        game.Stand(game.Player, new Cell(2, 3), "home");
+        game.Services.Director.Say(game.Context, "rowan", "Morning!");
+
+        Update(20);
+        rowan.Bubble.ShouldBe("Morning!");
+
+        game.Stand(game.Player, new Cell(30, 26));
+        Update(20);
+        rowan.Bubble.ShouldBeEmpty();
+    }
+
     private void Plan(string place)
         => rowan.Schedule = [new ScheduleEntry { Phase = DayPhase.Morning, Place = place }];
 

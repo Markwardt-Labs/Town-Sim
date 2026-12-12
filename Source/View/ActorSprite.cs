@@ -94,6 +94,9 @@ internal sealed partial class ActorSprite : Node2D
     /// <summary>Gets the name of the animation being played.</summary>
     public string Animation => current;
 
+    /// <summary>Gets where the business end of a painted tool is, from the feet, or null when none is shown.</summary>
+    public Vector2? Tip { get; private set; }
+
     /// <summary>Plays an animation now, whatever the character is doing, until something else is asked for.</summary>
     /// <param name="animation">The animation.</param>
     /// <param name="seconds">How long a movement that plays once takes.</param>
@@ -323,7 +326,8 @@ internal sealed partial class ActorSprite : Node2D
             horse.RegionRect = new Rect2(mount.Position + new Vector2((int)horseStep % 2 * 32, (int)facing * 32), new Vector2(32, 32));
         }
 
-        PlaceTool(status.Held, anchors, rise, frame, view, painted);
+        string? held = status.Tethered && status.Held is { } rod && (rod == "rod" || rod.StartsWith("rod_", StringComparison.Ordinal)) ? "rod_bare" + rod["rod".Length..] : status.Held;
+        PlaceTool(held, anchors, rise, frame, view, painted);
         PlacePrize(status.Prize, anchors, rise, frame);
         PlaceHat(anchors, rise, turned);
         PlaceLabels(painted, lying ? -11 : rise);
@@ -359,6 +363,7 @@ internal sealed partial class ActorSprite : Node2D
     {
         toolBehind.Visible = false;
         toolInFront.Visible = false;
+        Tip = null;
 
         if (held is null || !anchors.ToolVisible)
         {
@@ -379,6 +384,13 @@ internal sealed partial class ActorSprite : Node2D
             tool.Scale = Vector2.One;
             tool.RotationDegrees = 0;
             tool.Modulate = tint;
+
+            if (characters.Tips(look, current, held, dye) is { } tips)
+            {
+                (float x, float y) = tips[((int)view * painted.Frames) + frame];
+                Tip = tool.Offset + new Vector2(x, y);
+            }
+
             return;
         }
 
@@ -419,7 +431,9 @@ internal sealed partial class ActorSprite : Node2D
         FrameAnchors top = painted.Anchors[(int)facing * painted.Frames];
         float y = top.HeadY - 31 - rise - (hat.Visible ? 21 : 15);
         label.Position = new Vector2(-40, y);
-        bubble.Position = new Vector2(-48, y - 21);
+        // A control grows to fit its words but never shrinks again by itself, and it hangs from its foot, above the head.
+        bubble.Size = new Vector2(96, 18);
+        bubble.Position = new Vector2(-48, y - 3 - bubble.Size.Y);
         gesture.Position = new Vector2(0, y - 9);
         ripple.Position = new Vector2(0, current == "swim" ? -6 : -3);
     }

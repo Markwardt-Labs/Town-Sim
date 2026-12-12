@@ -389,6 +389,9 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
             : state.Supper.Running ? Service(state, self)
             : "";
         clock.Visible = timing.Length > 0;
+        // Nor may the timer be hidden under it: it moves along until the chat box closes.
+        clock.OffsetLeft = chat.Visible ? -10 : -120;
+        clock.OffsetRight = clock.OffsetLeft + 240;
         clock.Text = timing;
 
         if (goalSeconds <= 0)

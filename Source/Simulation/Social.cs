@@ -247,7 +247,7 @@ internal sealed class Social : ISocial
     private void Hand(ISimContext context, PlayerState player, VillagerState state, string item)
     {
         player.Inventory.Remove(item);
-        player.Do(PlayerAct.Gifting, 0.6f);
+        player.Do(PlayerAct.Gifting, 0.6f, item);
         context.Sound("gift", player.Map, player.X, player.Y);
         context.Effect("heart", player.Map, state.X, state.Y - 1.4f);
         player.Conversation = new Conversation { Villager = state.Id };

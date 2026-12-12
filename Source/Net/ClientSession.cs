@@ -250,7 +250,7 @@ internal sealed class ClientSession(ITransport transport, IWire wire, IMovement 
             }
 
             (player.Activity, player.ActivitySeconds, player.Invulnerable, player.Health, player.Energy) = (mover.Activity, mover.Seconds, mover.Invulnerable, mover.Health, mover.Energy);
-            (player.Act, player.ActSeconds, player.Swings) = (mover.Act, mover.ActSeconds, mover.Swings);
+            (player.Act, player.ActSeconds, player.ActItem, player.Swings) = (mover.Act, mover.ActSeconds, mover.ActItem, mover.Swings);
             player.Mounted = mover.Mounted;
             player.DashSeconds = mover.DashSeconds;
         }
