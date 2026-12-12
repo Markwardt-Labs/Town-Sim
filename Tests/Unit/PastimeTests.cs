@@ -323,4 +323,29 @@ internal sealed class PastimeTests(Node testScene) : TestClass(testScene)
             Cast(player);
         }
     }
+
+    /// <summary>Bubbles can be blown at any time of year, and once a day they delight whoever is near.</summary>
+    [Test]
+    public void BubblesDelightWhoeverIsNear()
+    {
+        game.Hold(player, "bubble_wand");
+        game.Use(player, field);
+        game.Context.Events.ShouldContain(happened => happened.Kind == SimEventKind.Effect && happened.Text == "bubbles");
+        player.Bubbled.ShouldBe(0);
+        game.Run(1);
+
+        game.Meet(player, "rowan");
+        int before = player.Relationship("rowan").Points;
+        game.Use(player, field);
+        player.Relationship("rowan").Points.ShouldBeGreaterThan(before);
+        player.Bubbled.ShouldBe(game.World.Day);
+        game.Run(1);
+
+        int after = player.Relationship("rowan").Points;
+        game.Context.Events.Clear();
+        game.Use(player, field);
+        player.Relationship("rowan").Points.ShouldBe(after);
+        game.Context.Events.ShouldContain(happened => happened.Kind == SimEventKind.Effect && happened.Text == "bubbles");
+        player.Inventory.CountOf("bubble_wand").ShouldBe(1);
+    }
 }

@@ -20235,6 +20235,8 @@ static partial class Art
     {
         Add("heath0", Heath("heath0", false));
         Add("heath1", Heath("heath1", true));
+        Add("heath_snow0", HeathSnow("heath_snow0", false));
+        Add("heath_snow1", HeathSnow("heath_snow1", true));
         Add("shingle0", Shingle("shingle0"));
         Add("shingle1", Shingle("shingle1"));
         Add("cliff", SeaCliff());
@@ -20274,6 +20276,27 @@ static partial class Art
             c.Wrap(12, 3, "f0d040");
             c.Wrap(6, 12, "f0d040");
             c.Wrap(13, 13, "d0a4dc");
+        }
+
+        return c;
+    }
+
+    // Winter heath is snow with the dead heather standing up out of it, which keeps the headland apart from a plain field.
+    private static Canvas HeathSnow(string name, bool clumped)
+    {
+        Random rng = Seeded(name);
+        Canvas c = New(16, 16).Rect(0, 0, 16, 16, "e4eaf2");
+        Speckle(c, rng, "d2dcea", 34);
+        Speckle(c, rng, "f4f8fc", 24);
+
+        foreach ((int x, int y) in clumped ? new (int, int)[] { (3, 5), (11, 12), (13, 3) } : [(6, 11), (12, 6)])
+        {
+            c.Wrap(x, y, "7c6658");
+            c.Wrap(x + 1, y - 1, "9a8272");
+            c.Wrap(x - 1, y - 1, "8c6e78");
+            c.Wrap(x, y - 2, "a88c94");
+            c.Wrap(x, y + 1, "b8c4d8");
+            c.Wrap(x + 1, y + 1, "b8c4d8");
         }
 
         return c;
@@ -23003,7 +23026,7 @@ static partial class Art
         Rgba body = "010101";
         Rgba rim = "020202";
 
-        foreach ((string kind, string source) in new[] { ("stone", "stone_floor"), ("basalt", "basalt0"), ("brine", "brine0"), ("dirt", "dirt"), ("snow_dirt", "snow_dirt"), ("mud", "mud0"), ("scree", "scree"), ("dune", "dune0"), ("ash", "ash0"), ("shingle", "shingle0"), ("seabed", "seabed0"), ("tuff_wet", "tuff_wet0"), ("tuff", "tuff0"), ("heath", "heath0"), ("tuff_snow", "tuff_snow0") })
+        foreach ((string kind, string source) in new[] { ("stone", "stone_floor"), ("basalt", "basalt0"), ("brine", "brine0"), ("dirt", "dirt"), ("snow_dirt", "snow_dirt"), ("mud", "mud0"), ("scree", "scree"), ("dune", "dune0"), ("ash", "ash0"), ("shingle", "shingle0"), ("seabed", "seabed0"), ("tuff_wet", "tuff_wet0"), ("tuff", "tuff0"), ("heath", "heath0"), ("heath_snow", "heath_snow0"), ("tuff_snow", "tuff_snow0") })
         {
             Canvas tile = Made(source);
 
@@ -23026,7 +23049,7 @@ static partial class Art
                 return mask;
             }
 
-            Rgba shade = kind == "tuff_snow" ? "3a4a78" : "3a2420";
+            Rgba shade = kind is "tuff_snow" or "heath_snow" ? "3a4a78" : "3a2420";
 
             for (int sides = 1; sides < 16; sides++)
             {
@@ -24161,9 +24184,83 @@ static partial class Art
         }
 
         Add("leaf_pile", heap.Outline(0.8f));
-        Add("leaf_scatter", scatter);
+        Add("leaf_pile_scatter", scatter);
         // One leaf in flight, pale so that it takes whatever colour it is given.
         Add("fx_leaf_bit", New(5, 4).Rect(1, 0, 3, 1, "ffffff").Rect(0, 1, 5, 1, "f4f4f4").Rect(1, 2, 3, 1, "d8d8d8").Px(2, 1, "c0c0c0").Px(0, 3, "a0a0a0"));
+    }
+
+    // What the other seasons leave lying, each with what is left of it once somebody has walked through, and the
+    // bits that fly from it.
+    private static void Meadows()
+    {
+        Canvas clocks = New(16, 14);
+        Canvas bare = New(16, 14);
+
+        foreach ((int x, int y) in ((int, int)[])[(3, 5), (9, 2), (12, 7)])
+        {
+            clocks.Line(x, y + 2, x, 12, "4c8c3c");
+            clocks.Rect(x - 1, y - 2, 3, 5, "e8ecf4").Rect(x - 2, y - 1, 5, 3, "e8ecf4").Rect(x - 1, y - 1, 3, 3, "ffffff").Px(x, y, "c4ccd8");
+            bare.Line(x, y + 2, x, 12, "4c8c3c").Rect(x - 1, y + 1, 3, 1, "a8a884").Px(x, y, "c8c4a0");
+        }
+
+        foreach (Canvas c in (Canvas[])[clocks, bare])
+        {
+            c.Line(5, 12, 2, 10, "68ac48").Line(6, 13, 10, 11, "4c8c3c").Line(10, 13, 14, 11, "68ac48");
+        }
+
+        clocks.Rect(6, 9, 3, 2, "f4c430").Px(7, 8, "fce468");
+        bare.Rect(6, 9, 3, 2, "f4c430").Px(7, 8, "fce468");
+        Add("dandelions", clocks.Outline(0.45f));
+        Add("dandelions_scatter", bare.Outline(0.45f));
+
+        Canvas tuft = New(16, 11);
+
+        foreach ((int x, int y) in ((int, int)[])[(2, 6), (5, 4), (8, 6), (11, 3), (13, 6), (7, 3)])
+        {
+            tuft.Line(x, y, x + 1, 10, "3c7c34").Line(x + 1, y + 1, x + 2, 9, "68ac48");
+        }
+
+        foreach ((int x, int y, int petal) in ((int, int, int)[])[(3, 4, 0), (7, 2, 1), (12, 2, 0), (10, 6, 1)])
+        {
+            string shade = petal == 0 ? "fcfcff" : "b48ce0";
+            tuft.Px(x - 1, y, shade).Px(x + 1, y, shade).Px(x, y - 1, shade).Px(x, y + 1, shade).Px(x, y, "f8c838");
+        }
+
+        Add("meadow_tuft", tuft.Outline(0.45f));
+        // The butterflies leave the flowers as they were.
+        Canvas left = New(16, 11);
+        left.Blit(tuft.Outline(0.45f), 0, 0);
+        Add("meadow_tuft_scatter", left);
+
+        Canvas drift = New(18, 10);
+        drift.Ellipse(9, 6.5f, 8, 3, "c4d4ec").Ellipse(8, 5, 5.5f, 3.4f, "e4ecf8").Ellipse(7, 4, 3, 2, "ffffff");
+        Add("snow_drift", drift.Outline(0.35f));
+        Canvas trodden = New(18, 10);
+        trodden.Ellipse(9, 7, 8, 2.4f, "d4e0f2").Ellipse(6, 7, 2, 1.2f, "a8bcdc").Ellipse(12, 6, 2, 1.2f, "a8bcdc").Px(2, 4, "ffffff").Px(15, 4, "ffffff").Px(9, 2, "ffffff");
+        Add("snow_drift_scatter", trodden);
+
+        Add("fx_seed", New(3, 3).Px(1, 0, "ffffff").Px(0, 1, "e8ecf4").Px(1, 1, "ffffff").Px(2, 1, "e8ecf4").Px(1, 2, "8c8468"));
+        Add("fx_flutter", New(5, 4).Rect(0, 0, 2, 2, "ffffff").Rect(3, 0, 2, 2, "ffffff").Px(1, 2, "e0e0e0").Px(3, 2, "e0e0e0").Rect(2, 0, 1, 4, "605050"));
+
+        // A soap bubble is all rim and glint, and leaves a ring of specks when it goes.
+        Canvas bubble = New(7, 7);
+        bubble.Ellipse(3.5f, 3.5f, 2.4f, 2.4f, Rgba.Hex("d8f4ff", 60));
+
+        foreach ((int x, int y, string shade) in ((int, int, string)[])[(2, 0, "bce8f8"), (3, 0, "bce8f8"), (4, 0, "d8c8f8"), (1, 1, "bce8f8"), (5, 1, "d8c8f8"), (0, 2, "a8dcf0"), (6, 2, "f4c8e8"), (0, 3, "a8dcf0"), (6, 3, "f4c8e8"), (0, 4, "b8ecd8"), (6, 4, "d8c8f8"), (1, 5, "b8ecd8"), (5, 5, "a8dcf0"), (2, 6, "b8ecd8"), (3, 6, "a8dcf0"), (4, 6, "a8dcf0")])
+        {
+            bubble.Px(x, y, Rgba.Hex(shade, 220));
+        }
+
+        bubble.Px(2, 2, "ffffff").Px(2, 1, "ffffff");
+        Add("fx_bubble", bubble);
+        Add("fx_pop", New(7, 7).Px(3, 0, "d8f4ff").Px(0, 3, "d8f4ff").Px(6, 3, "d8f4ff").Px(3, 6, "d8f4ff").Px(1, 1, "ffffff").Px(5, 1, "ffffff").Px(1, 5, "ffffff").Px(5, 5, "ffffff"));
+
+        Drawn("bubble_wand", c =>
+        {
+            c.Line(3, 13, 7, 9, Wood.Mid).Line(4, 14, 8, 10, Wood.Dark);
+            c.Rect(8, 3, 4, 1, "e87cb4").Rect(8, 9, 4, 1, "e87cb4").Rect(6, 5, 1, 3, "e87cb4").Rect(13, 5, 1, 3, "e87cb4").Px(7, 4, "e87cb4").Px(12, 4, "e87cb4").Px(7, 8, "e87cb4").Px(12, 8, "e87cb4");
+            c.Px(9, 5, "d8f4ff").Px(10, 6, "bce8f8").Px(3, 4, "bce8f8").Px(2, 5, "bce8f8").Px(4, 5, "bce8f8").Px(3, 6, "bce8f8").Px(3, 5, "ffffff");
+        });
     }
 
     private static void Seats()
@@ -24177,6 +24274,7 @@ static partial class Art
         Add("hammock_bed", Hammock(c => HammockCloth(c, false)));
         Add("hammock_edge", Hammock(c => HammockCloth(c, true)));
         LeafHeaps();
+        Meadows();
         Drawn("hammock", c =>
         {
             c.Rect(1, 3, 2, 11, Wood.Mid).Rect(13, 3, 2, 11, Wood.Dark);

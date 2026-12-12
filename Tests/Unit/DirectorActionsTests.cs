@@ -151,6 +151,8 @@ internal sealed class DirectorActionsTests(Node testScene) : TestClass(testScene
         request.Reward.ShouldBe(60);
 
         game.Arrive("marigold", "bram", "sable", "finn");
+        actions.PostRequest(game.Context, "marigold", "golem_core", 9, "x").ShouldStartWith("Nobody");
+        game.World.Cleared.Add("bramble");
         actions.PostRequest(game.Context, "marigold", "golem_core", 9, "x").ShouldBe("Posted.");
         game.World.Requests[1].Count.ShouldBe(2);
         actions.PostRequest(game.Context, "bram", "coal", 0, "x");

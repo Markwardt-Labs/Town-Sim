@@ -199,7 +199,7 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
         }
 
         // A treasure map is cheap to buy back but leads to far more, so it only ever has to be found.
-        bool allowed = gift is { Length: > 0 } && gift != "treasure_map" && !Prize(gift) && !Unbred(context, gift) && context.Catalog.Items.TryGetValue(gift, out ItemInfo? info) && info.Kind != ItemKind.Tool && info.Price is > 0 and <= 160;
+        bool allowed = gift is { Length: > 0 } && gift != "treasure_map" && context.Catalog.Items.TryGetValue(gift, out ItemInfo? info) && !info.IsAward && !Unbred(context, gift) && info.Kind != ItemKind.Tool && info.Price is > 0 and <= 160;
         context.State.World.LettersToday++;
         context.State.World.Letters.Add(new Letter { Id = context.State.World.NextId++, From = Trim(from, 30), Text = Lines(text, 500), Gift = allowed ? gift : null, Day = context.State.World.Day });
         context.Toast(null, "You have mail.");
@@ -214,7 +214,7 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
             return "No such villager lives here.";
         }
 
-        if (!context.Catalog.Items.TryGetValue(item, out ItemInfo? info) || info.Price <= 0 || info.Kind == ItemKind.Tool || Prize(item) || Unbred(context, item))
+        if (!context.Catalog.Items.TryGetValue(item, out ItemInfo? info) || info.Price <= 0 || info.Kind == ItemKind.Tool || info.IsAward || Unbred(context, item))
         {
             return "That item cannot be requested.";
         }
@@ -437,6 +437,8 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
             // What lies uncollected would otherwise pile up year on year.
             case "forage" or "meteor" when area.Objects.Values.Count(found => found.Kind == (kind == "forage" ? ObjectKind.Forage : ObjectKind.Ore)) >= 40:
                 return "There is already plenty lying about there.";
+            case "treasure" when area.Objects.Values.Any(found => found.Kind == ObjectKind.Treasure && found.Age == 2):
+                return "There is already a chest waiting there to be found.";
             case "treasure":
                 // Its age tells it apart from a floor's own chest, which is only filled again a week after it is opened.
                 nowhere = Place(context, area, 1, () => new MapObject { Kind = ObjectKind.Treasure, Item = "chest", Health = 1, Age = 2 }) == 0;
@@ -524,7 +526,21 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
     /// <inheritdoc />
     public string Remember(ISimContext context, string note)
     {
-        context.State.World.Record(Trim(note, 200));
+        string kept = Trim(note, 200);
+
+        if (kept.Length == 0)
+        {
+            return "There is nothing to note.";
+        }
+
+        // The chronicle only holds so much, so a storyteller that notes everything would crowd out what really happened.
+        if (context.State.World.NotesToday >= 4)
+        {
+            return "Nothing more is noted today.";
+        }
+
+        context.State.World.NotesToday++;
+        context.State.World.Record(kept);
         return "Noted.";
     }
 
@@ -555,10 +571,6 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
     // A letter keeps its lines, though not the empty ones, which would only push its words out of sight.
     private string Lines(string text, int length)
         => Cut(string.Join('\n', text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)), length);
-
-    // Won once and never again, so neither to be handed out nor asked for.
-    private bool Prize(string item)
-        => item is "show_rosette" or "racing_trophy";
 
     // A rare dye needs a cross-bred flower, so it is neither handed out nor asked for before the settlement has bred one, as the sewing circle never asks for it.
     private bool Unbred(ISimContext context, string item)

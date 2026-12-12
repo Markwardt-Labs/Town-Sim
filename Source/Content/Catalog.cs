@@ -530,6 +530,7 @@ internal sealed class Catalog : ICatalog
         Add("net", "Bug Net", ItemKind.Tool);
         Add("gold_pan", "Gold Pan", ItemKind.Special, 40, supply: true);
         Add("toy_ball", "Fetch Ball", ItemKind.Special, 10, supply: true);
+        Add("bubble_wand", "Bubble Wand", ItemKind.Special, 6, supply: true);
         Add("bow", "Bow", ItemKind.Tool);
         Add("arrow", "Arrow", ItemKind.Special, supply: true);
 
@@ -1049,6 +1050,7 @@ internal sealed class Catalog : ICatalog
             new() { Output = "salad", Ingredients = Cost(("parsnip", 1), ("mint_herb", 1)) },
             new() { Output = "bench", NeedsWorkbench = true, Ingredients = Cost(("wood", 20)), Teacher = "rowan" },
             new() { Output = "log_stool", Ingredients = Cost(("wood", 8)) },
+            new() { Output = "bubble_wand", Ingredients = Cost(("wood", 3), ("sap", 3)) },
             new() { Output = "rocking_chair", NeedsWorkbench = true, Ingredients = Cost(("wood", 18), ("fiber", 6)), Teacher = "rowan" },
             new() { Output = "garden_swing", NeedsWorkbench = true, Ingredients = Cost(("wood", 30), ("fiber", 12)), Teacher = "rowan" },
             new() { Output = "hammock", NeedsWorkbench = true, Ingredients = Cost(("wood", 16), ("fiber", 40)), Teacher = "finn" },
@@ -1266,9 +1268,9 @@ internal sealed class Catalog : ICatalog
         [
             new() { Id = "home_1", Name = "Cabin", Description = "Turns your tent into a wooden cabin, which can hold a spouse.", Gold = 500, Materials = Cost(("wood", 60), ("stone", 20)) },
             new() { Id = "home_2", Name = "Farmhouse", Description = "A roomy farmhouse with a kitchen.", Gold = 3000, Materials = Cost(("wood", 150), ("stone", 100)), Requires = "home_1" },
-            new() { Id = "home_3", Name = "Manor", Description = "The finest home in the valley.", Gold = 12000, Materials = Cost(("wood", 300), ("stone", 200), ("gold_bar", 5)), Requires = "home_2" },
             new() { Id = "well", Name = "Village Well", Description = "Clean water in the square. A village needs one.", Gold = 600, Materials = Cost(("stone", 60), ("wood", 20)) },
             new() { Id = "tavern", Name = "Tavern", Description = "A place to gather in the evenings and hold festivals.", Gold = 2000, Materials = Cost(("wood", 160), ("stone", 80)), Requires = "well" },
+            new() { Id = "home_3", Name = "Manor", Description = "The finest home in the valley.", Gold = 12000, Materials = Cost(("wood", 300), ("stone", 200), ("gold_bar", 5)), Requires = "home_2" },
             new() { Id = "coop", Name = "Coop", Description = "Room for six birds and rabbits.", Gold = 800, Materials = Cost(("wood", 80), ("stone", 40)), Needs = "hazel" },
             new() { Id = "barn", Name = "Barn", Description = "Room for six larger beasts, from cows to alpacas.", Gold = 2500, Materials = Cost(("wood", 150), ("stone", 80)), Requires = "coop", Needs = "hazel" },
             new() { Id = "market", Name = "Market Square", Description = "Stalls that raise the price of everything you sell.", Gold = 4000, Materials = Cost(("wood", 100), ("stone", 100), ("iron_bar", 5)), Requires = "tavern" },
@@ -1879,7 +1881,7 @@ internal sealed class Catalog : ICatalog
         new() { Id = "cardinal", Name = "Cardinal", Seasons = [Season.Fall, Season.Winter], Maps = ["settlement", "forest"], Diet = ["sunflower", "corn"], Hint = "A bright red flash against the snow.", Weight = 12 },
         new() { Id = "blue_jay", Name = "Blue Jay", Seasons = [Season.Spring, Season.Summer, Season.Fall, Season.Winter], Maps = ["settlement", "forest", "highlands"], Diet = ["corn", "wheat", "hazelnut"], Hint = "Loud, and fond of the bigger grains and nuts.", Weight = 10 },
         new() { Id = "bluebird", Name = "Bluebird", Seasons = [Season.Spring, Season.Summer], Maps = ["settlement", "forest", "highlands"], Diet = ["blueberry", "birdseed"], Hint = "Shy, and only where there is water to bathe in.", Bath = true, Weight = 8 },
-        new() { Id = "hummingbird", Name = "Hummingbird", Seasons = [Season.Spring, Season.Summer], Maps = ["settlement", "forest", "river"], Diet = ["honey"], Hint = "Something sweet, and a quiet part of the day.", Weight = 6 },
+        new() { Id = "hummingbird", Name = "Hummingbird", Seasons = [Season.Spring, Season.Summer], Maps = ["settlement", "forest", "river"], Diet = ["honey"], Hint = "Something sweet, by daylight.", Weight = 6 },
         new() { Id = "oriole", Name = "Oriole", Seasons = [Season.Summer], Maps = ["settlement", "forest"], Diet = ["blueberry", "melon", "grape"], Hint = "A summer visitor with a taste for soft fruit.", Weight = 6 },
         new() { Id = "waxwing", Name = "Waxwing", Seasons = [Season.Fall, Season.Winter], Maps = ["settlement", "forest", "highlands"], Diet = ["cranberry", "blueberry", "holly"], Hint = "Comes for berries once the cold sets in.", Weight = 6 },
         new() { Id = "woodpecker", Name = "Woodpecker", Seasons = [Season.Spring, Season.Summer, Season.Fall, Season.Winter], Maps = ["forest", "river", "ruins"], Diet = ["birdseed", "hazelnut", "sap"], Hint = "Only where the trees stand thick.", Weight = 10 },

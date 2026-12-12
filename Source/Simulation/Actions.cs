@@ -129,6 +129,12 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             return;
         }
 
+        if (item == "bubble_wand")
+        {
+            pastimes.Bubbles(context, player);
+            return;
+        }
+
         if (item == "toy_ball")
         {
             pets.Throw(context, player, map);

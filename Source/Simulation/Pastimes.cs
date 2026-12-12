@@ -18,6 +18,11 @@ internal interface IPastimes
     /// <param name="target">The tile of water the stone first touches.</param>
     void Skip(ISimContext context, PlayerState player, MapState map, Cell target);
 
+    /// <summary>Blows a wand's worth of bubbles, which a neighbor or a pet close by comes to enjoy.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="player">The player, facing the way the bubbles go.</param>
+    void Bubbles(ISimContext context, PlayerState player);
+
     /// <summary>Uses a handful: on a tile within reach it starts or heaps up a figure, and otherwise a snowball is thrown.</summary>
     /// <param name="context">The game.</param>
     /// <param name="player">The player, who holds it.</param>
@@ -53,6 +58,9 @@ internal sealed class Pastimes(ISocial social) : IPastimes
     private readonly int finished = 3;
     private readonly int armful = 20;
     private readonly int longest = 9;
+    // How close a neighbor or a pet has to be to enjoy bubbles, in tiles, and how much a neighbor warms for it.
+    private readonly float enjoyed = 6;
+    private readonly int delight = 20;
 
     /// <inheritdoc />
     public bool Gather(ISimContext context, PlayerState player, MapState map, Cell target)
@@ -113,6 +121,54 @@ internal sealed class Pastimes(ISocial social) : IPastimes
         else
         {
             context.Toast(player.Id, hops == 1 ? "Plop. Once." : $"The stone skips {hops} times.");
+        }
+    }
+
+    /// <inheritdoc />
+    public void Bubbles(ISimContext context, PlayerState player)
+    {
+        // One breath at a time.
+        if (player.Act == PlayerAct.Using)
+        {
+            return;
+        }
+
+        player.Do(PlayerAct.Using, 0.9f);
+        context.Effect("bubbles", player.Map, player.X, player.Y - 1.1f, (int)player.Facing);
+        context.Sound("bubbles", player.Map, player.X, player.Y);
+        int day = context.State.World.Day;
+
+        if (player.Bubbled == day)
+        {
+            return;
+        }
+
+        VillagerState? watching = context.State.Villagers.Values
+            .Where(villager => villager.Arrived && villager.Map == player.Map && Away(player, villager.X, villager.Y) <= enjoyed)
+            .OrderBy(villager => Away(player, villager.X, villager.Y))
+            .FirstOrDefault();
+        List<PetState> chasing = [.. context.State.Pets.Where(pet => pet.Map == player.Map && Away(player, pet.X, pet.Y) <= enjoyed)];
+
+        if (watching is null && chasing.Count == 0)
+        {
+            return;
+        }
+
+        player.Bubbled = day;
+
+        if (watching is not null)
+        {
+            social.Befriend(player, watching.Id, delight);
+            watching.Bubble = "Bubbles! Oh, do that again!";
+            watching.BubbleSeconds = 6;
+            context.Effect("heart", player.Map, watching.X, watching.Y - 1.4f);
+            context.Toast(player.Id, $"{context.Catalog.Villager(watching.Id)!.Name} stops to watch the bubbles go by.");
+        }
+
+        foreach (PetState pet in chasing)
+        {
+            pet.Affection = Math.Min(200, pet.Affection + 3);
+            context.Effect("heart", player.Map, pet.X, pet.Y - 1);
         }
     }
 
@@ -342,4 +398,7 @@ internal sealed class Pastimes(ISocial social) : IPastimes
 
     private bool Touches(float x, float y, float atX, float atY)
         => MathF.Abs(x - atX) < 0.55f && MathF.Abs(y - atY + 0.3f) < 0.7f;
+
+    private float Away(PlayerState player, float x, float y)
+        => MathF.Abs(x - player.X) + MathF.Abs(y - player.Y);
 }

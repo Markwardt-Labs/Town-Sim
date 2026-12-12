@@ -18,7 +18,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
     private readonly (int X, int Y)[] corners = [(-1, -1), (1, -1), (1, 1), (-1, 1)];
 
     // The kinds of ground that hang over one another, from the lowest to the highest.
-    private readonly string[] layers = ["path", "stone", "basalt", "brine", "dirt", "snow_dirt", "mud", "scree", "sand", "dune", "ash", "shingle", "seabed", "tuff_wet", "tuff", "heath", "alpine", "grass", "tuff_snow", "snow"];
+    private readonly string[] layers = ["path", "stone", "basalt", "brine", "dirt", "snow_dirt", "mud", "scree", "sand", "dune", "ash", "shingle", "seabed", "tuff_wet", "tuff", "heath", "alpine", "grass", "heath_snow", "tuff_snow", "snow"];
     private readonly List<string> lips = [];
 
     // The tiles of the headland that lead into the sea cave, which are drawn as the cliff they are cut into, with the mouth over them.
@@ -361,7 +361,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
             Ground.Shingle => "shingle",
             Ground.Seabed => "seabed",
             Ground.Tuff => season != Season.Winter ? "tuff" : map.BesidePool(cell) ? "tuff_wet" : "tuff_snow",
-            Ground.Heath => "heath",
+            Ground.Heath => Snowy() ? "heath_snow" : "heath",
             Ground.Alpine => season == Season.Winter ? "snow" : "alpine",
             Ground.Grass => Snowy() ? "snow" : "grass",
             Ground.Snow => "snow",
@@ -721,7 +721,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
             Ground.Crag => map.GroundAt(new Cell(x, y + 1)) is Ground.Crag or Ground.Void ? "crag" : "crag_face",
             Ground.Lava => "lava" + ((hash + water) % 2),
             Ground.Basalt => "basalt" + (hash % 2),
-            Ground.Heath => "heath" + (hash % 2),
+            Ground.Heath => (Snowy() ? "heath_snow" : "heath") + (hash % 2),
             Ground.Shingle => "shingle" + (hash % 2),
             // A sea cliff seen from the ground below it shows its face.
             Ground.Cliff => Seen(new Cell(x, y + 1)) is Ground.Cliff or Ground.Void ? "cliff" : "cliff_face",
@@ -1168,7 +1168,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
             int sy = higher.Y == cell.Y ? -dy : dy;
             Vector2 centre = new((dx > 0 ? 16 : 0) + (sx * 8), (dy > 0 ? 16 : 0) + (sy * 8));
             Cell source = higher == cell ? new Cell(cell.X + dx, cell.Y + dy) : cell;
-            Color shade = Surface(higher) is "snow" or "tuff_snow" ? new Color(0.23f, 0.29f, 0.47f, 0.35f) : new Color(0.29f, 0.17f, 0.09f, 0.35f);
+            Color shade = Surface(higher) is "snow" or "tuff_snow" or "heath_snow" ? new Color(0.23f, 0.29f, 0.47f, 0.35f) : new Color(0.29f, 0.17f, 0.09f, 0.35f);
             Color rim = new(0.1f, 0.14f, 0.1f, 0.3f);
             Vector2 origin = new(cell.X * 16, cell.Y * 16);
 

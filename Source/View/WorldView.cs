@@ -61,7 +61,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     private readonly Wildlife wildlife = new(art);
     private readonly Breeze breeze = new();
     private readonly Ambience ambience = new(art);
-    private readonly LeafPiles leaves = new(art);
+    private readonly Scatterings scatterings = new(art);
     private readonly CanvasItemMaterial radiant = new() { BlendMode = CanvasItemMaterial.BlendModeEnum.Add, LightMode = CanvasItemMaterial.LightModeEnum.Unshaded };
     private readonly Random sparks = new();
     private readonly Dictionary<string, Color> fireworks = new()
@@ -189,6 +189,12 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         if (name == "skip")
         {
             Skim(x, y, delay);
+            return;
+        }
+
+        if (name == "bubbles")
+        {
+            Blow(x, y, delay);
             return;
         }
 
@@ -392,6 +398,35 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         sorted.AddChild(hung);
     }
 
+    // A wand's worth of bubbles drifts off the way the farmer faces, rising and wobbling until each one pops.
+    private void Blow(float x, float y, int facing)
+    {
+        Vector2 way = (Direction)facing switch { Direction.Left => Vector2.Left, Direction.Right => Vector2.Right, Direction.Up => Vector2.Up, _ => Vector2.Down };
+        Vector2 mouth = (new Vector2(x, y) * 16) + (way * 7);
+
+        for (int bubble = 0; bubble < 11; bubble++)
+        {
+            float size = 0.7f + (sparks.Next(8) / 10f);
+            Effect blown = new()
+            {
+                Texture = art.Get("fx_bubble"),
+                Position = mouth + new Vector2(sparks.Next(-2, 3), sparks.Next(-2, 3)),
+                Drift = (way * sparks.Next(10, 30)) + new Vector2(sparks.Next(-9, 10), -sparks.Next(4, 14)),
+                Gravity = -4,
+                Wobble = 10,
+                Phase = sparks.NextSingle() * MathF.Tau,
+                Delay = bubble * 0.07f,
+                Visible = bubble == 0,
+                Life = 1.4f + (sparks.Next(12) / 10f),
+                Linger = 1.3f,
+                Scale = new Vector2(size, size),
+                ZIndex = 6,
+                Ended = gone => sorted.AddChild(new Effect { Texture = art.Get("fx_pop"), Position = gone, Life = 0.18f, Linger = 0.05f, Grow = 3, ZIndex = 6 }),
+            };
+            sorted.AddChild(blown);
+        }
+    }
+
     /// <summary>Tells whether a farmer is well down the screen, as one is near the bottom edge of a map where the camera stops.</summary>
     /// <param name="self">The farmer this screen follows.</param>
     /// <returns>Whether the foot of the screen should be left clear for them.</returns>
@@ -459,7 +494,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         breeze.Step(delta, state.World.Wind, state.World.Weather, view);
         ambience.Step(sorted, state, map, playerId, view, delta);
 
-        if (leaves.Step(sorted, state, map) is { } kicked && view.HasPoint(kicked))
+        if (scatterings.Step(sorted, state, map) is { } kicked && view.HasPoint(kicked))
         {
             Sounded?.Invoke("rustle");
         }
@@ -707,7 +742,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         wildlife.Clear();
         breeze.Clear();
         ambience.Clear();
-        leaves.Clear();
+        scatterings.Clear();
         shadows.Clear();
         idleHorse = null;
         decorations.Clear();

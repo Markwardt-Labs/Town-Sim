@@ -183,6 +183,9 @@ internal sealed class WorldFacts
     /// <summary>Gets or sets how much news the storyteller has announced today.</summary>
     public int AnnouncementsToday { get; set; }
 
+    /// <summary>Gets or sets how many notes the storyteller has added to the chronicle today.</summary>
+    public int NotesToday { get; set; }
+
     /// <summary>Gets or sets what the travelling merchant still has for sale.</summary>
     public List<ShopItem> Wares { get; set; } = [];
 

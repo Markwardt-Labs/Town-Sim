@@ -466,7 +466,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
         if (offered.Count == 0)
         {
-            Note(page, "Gems come out of rocks, deeper ones finer; relics are dug up with a hoe where the ground is disturbed.");
+            Note(page, "Gems come out of rocks, deeper ones finer; a hoe turns up relics; stars drop shards, and the sea off Gull Isle keeps pearls and gold.");
         }
     }
 

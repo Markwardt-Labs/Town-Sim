@@ -300,7 +300,7 @@ internal sealed class GroundLayerTests(Node testScene) : TestClass(testScene)
 
         layer.Show(game.Farm, Season.Winter, (0, 0));
 
-        foreach ((Ground ground, string kind) in ((Ground, string)[])[(Ground.Grass, "snow"), (Ground.Alpine, "snow"), (Ground.Tuff, "tuff_snow")])
+        foreach ((Ground ground, string kind) in ((Ground, string)[])[(Ground.Grass, "snow"), (Ground.Alpine, "snow"), (Ground.Heath, "heath_snow"), (Ground.Tuff, "tuff_snow")])
         {
             game.Farm.SetGround(field, ground);
             layer.Surface(field).ShouldBe(kind, ground.ToString());

@@ -140,4 +140,31 @@ internal sealed class PanningTests(Node testScene) : TestClass(testScene)
         rowan.Goal.ShouldNotBe(work);
         game.Farm.IsBlocked(rowan.Goal).ShouldBeFalse();
     }
+
+    /// <summary>What only falls from a creature, or lies past a way still shut, is asked for once it can be won, and a boss's token never.</summary>
+    [Test]
+    public void SpoilsAreAskedForOnceTheyCanBeWon()
+    {
+        IProvisions provisions = game.Services.Provisions;
+        string[] spoils = ["chitin", "yeti_fur", "tiki_charm", "frost_ore", "lodestone", "moonstone", "golem_core", "wyrm_scale", "king_seal"];
+
+        foreach (string spoil in spoils)
+        {
+            provisions.Requestable(game.Context, spoil).ShouldBeFalse(spoil);
+        }
+
+        foreach (string way in (string[])["dunegate", "icefall", "skiff", "seastair", "bramble", "rockslide"])
+        {
+            game.World.Cleared.Add(way);
+        }
+
+        game.World.Count("depth", 15);
+
+        foreach (string spoil in spoils.SkipLast(1))
+        {
+            provisions.Requestable(game.Context, spoil).ShouldBeTrue(spoil);
+        }
+
+        provisions.Requestable(game.Context, "king_seal").ShouldBeFalse();
+    }
 }

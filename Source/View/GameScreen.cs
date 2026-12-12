@@ -175,8 +175,9 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             : null);
         hud.Covered = menu.IsOpen || self.Conversation is not null;
         hud.Raised = !menu.IsOpen && world.NearsBottom(self);
-        // Whoever is asleep, knocked down or soaking is offered nothing, since nothing would answer.
-        hud.Refresh(state, self, busy || self.Activity is PlayerActivity.Sleeping or PlayerActivity.Downed or PlayerActivity.Soaking or PlayerActivity.Casting ? "" : Buttoned(nearby.Prompt));
+        // Whoever is asleep, knocked down or soaking is offered nothing, since nothing would answer; a line in the water can be drawn in.
+        string offered = self.Activity == PlayerActivity.Casting ? "Space: Reel in" : nearby.Prompt;
+        hud.Refresh(state, self, busy || self.Activity is PlayerActivity.Sleeping or PlayerActivity.Downed or PlayerActivity.Soaking ? "" : Buttoned(offered));
         dialogue.Refresh(state, self);
         menu.Refresh(state, self, session.Status);
         // On the peak whatever falls, falls as snow.
@@ -509,7 +510,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             .OrderBy(animal => MathF.Abs(animal.X - self.X) + MathF.Abs(animal.Y - self.Y))
             .FirstOrDefault() is { } beast)
         {
-            string deed = beast.Ready ? "Collect from " : beast.Petted ? "" : "Pet ";
+            string deed = beast.Ready ? "Collect from " : beast.Petted ? "Check on " : "Pet ";
             return (new Cell((int)MathF.Floor(beast.X), (int)MathF.Floor(beast.Y)), $"E: {deed}{beast.Name}");
         }
 
@@ -569,6 +570,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             : self.Held == "stone" && map.GroundAt(ahead) == Ground.Water && map.ObjectAt(ahead) is null ? "Space: Skip a stone"
             : self.Held == "gold_pan" && Glinting(state, map, ahead) ? "Space: Pan the glinting water"
             : self.Held == "toy_ball" && Fetcher(state, self) ? "Space: Throw the ball"
+            : self.Held == "bubble_wand" ? "Space: Blow bubbles"
             : Gathering(state, self, map, ahead));
     }
 
@@ -717,17 +719,17 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             return "Harvest";
         }
 
-        if (map.BuildingAt(cell) is { } building && (building.Id == "dive_raft" || (cell.Y == building.Y + building.Height - 1 && MathF.Abs(cell.X - building.Door.X) < 1)))
+        if (map.BuildingAt(cell) is { } building && (building.Id == "dive_raft" || cell.Y == building.Y + building.Height - 1))
         {
             return building.Id switch
             {
                 "home" or "greenhouse" => "Enter",
                 "merchant" => "Browse the cart",
                 "dive_raft" => "Dive to the reef",
-                "arena_gate" => state.Villagers["sable"].Arrived ? "Enter the arena" : "",
+                "arena_gate" => state.Villagers["sable"].Arrived ? "Enter the arena" : "Try the gate",
                 "caravan" => "Trade at the caravan",
                 "shrine" => "Make an offering",
-                "barrow" => state.World.Cleared.Contains("barrowdoor") ? "Enter the barrow" : "",
+                "barrow" => state.World.Cleared.Contains("barrowdoor") ? "Enter the barrow" : "Try the door",
                 "hot_spring" => "Soak in the spring",
                 "bathhouse" => state.Villagers["yarrow"].Arrived ? "Visit the bathhouse" : "",
                 "lighthouse" => state.World.BeaconLit ? "The beacon is lit" : state.Phase != DayPhase.Evening ? "Light the beacon in the evening" : "Light the beacon",
@@ -748,7 +750,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         {
             { Kind: ObjectKind.Forage or ObjectKind.Keepsake } => "Pick up",
             { Kind: ObjectKind.Bed } => "Sleep",
-            { Kind: ObjectKind.ShippingBin } => "Sell what you hold",
+            { Kind: ObjectKind.ShippingBin } => self.Held is { } sold && services.Catalog.Items[sold].Kind != ItemKind.Tool ? "Sell what you hold" : "Hold something to sell",
             { Kind: ObjectKind.Board } => "Read requests",
             { Kind: ObjectKind.Figure, Item: "snow_figure", Health: >= 3, Text: { } worn } => $"Take back the {services.Catalog.Items[worn].Name.ToLowerInvariant()}",
             { Kind: ObjectKind.Figure, Item: "snow_figure", Health: >= 3 } => self.Held is { } hat && services.Catalog.Items[hat].Kind == ItemKind.Hat ? "Give it the hat" : "",
@@ -762,7 +764,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             { Kind: ObjectKind.Placed, Item: "waystone" } => "Travel",
             { Kind: ObjectKind.Placed, Item: "race_post" } => self.Dash is null ? "Run the course" : "Give up the run",
             { Kind: ObjectKind.Placed, Item: "signpost" } => "Write on the sign",
-            { Kind: ObjectKind.Placed } woven when services.Catalog.Dyeable.Contains(woven.Item) && !woven.Item.IsSeat => services.Catalog.Dyes.Any(dye => dye.Item == self.Held) ? $"Dye the {services.Catalog.Items[woven.Item].Name.ToLowerInvariant()}" : "",
+            { Kind: ObjectKind.Placed } woven when services.Catalog.Dyeable.Contains(woven.Item) && !woven.Item.IsSeat => services.Catalog.Dyes.Any(dye => dye.Item == self.Held) ? $"Dye the {services.Catalog.Items[woven.Item].Name.ToLowerInvariant()}" : $"Look at the {services.Catalog.Items[woven.Item].Name.ToLowerInvariant()}",
             { Kind: ObjectKind.Placed } seat when seat.Item.IsSeat => seat.Item == "hammock" ? "Lie in the hammock" : "Sit down",
             { Kind: ObjectKind.Placed, Item: "pedestal", Text: { } shown } => $"Take the {services.Catalog.Items[shown].Name.ToLowerInvariant()}",
             { Kind: ObjectKind.Placed, Item: "pedestal" } => self.Held is { } held and not ("snowball" or "wet_sand") && services.Catalog.Items[held].Kind != ItemKind.Tool ? $"Show the {services.Catalog.Items[held].Name.ToLowerInvariant()}" : "",

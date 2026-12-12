@@ -54,7 +54,7 @@ A day has three parts, morning, afternoon and evening, named in the corner of th
 
 The hoe, watering can, axe, pickaxe and war hammer use energy. Restore energy and health by eating (use the item while holding it) or sleeping. Running out of energy never slows you down or costs you anything: the tools just wait, and each part of the day that passes gives back a third of your energy and health, while a night's sleep gives back all of it.
 
-Interact with a **bench, armchair, picnic blanket, rocking chair, log stool, deck chair, garden swing or hammock** to sit on it (the rocking chair rocks, the swing swings and the hammock sways with you lying in it); walk, or press use or interact, to get up. A few seconds of sitting gives back 20 energy and 10 health, once in each part of a day, and none is used up while you are already rested. A seat holds one farmer. In the fall, leaves heap under some of the broadleaf trees and fly apart when anyone walks through them. With Rowan living here, a workbench builds the garden swing from 30 wood and 12 fiber; with Finn, a hammock from 16 wood and 40 fiber.
+Interact with a **bench, armchair, picnic blanket, rocking chair, log stool, deck chair, garden swing or hammock** to sit on it (the rocking chair rocks, the swing swings and the hammock sways with you lying in it); walk, or press use or interact, to get up. A few seconds of sitting gives back 20 energy and 10 health, once in each part of a day, and none is used up while you are already rested. A seat holds one farmer. With Rowan living here, a workbench builds the garden swing from 30 wood and 12 fiber; with Finn, a hammock from 16 wood and 40 fiber.
 
 Blows show how hard they landed (on you in red), and a meal or a sit shows the energy it gave back. When a new morning comes, a board under the calendar lists what was done the day before: money earned or spent, crops, animal goods, fish, wild finds, monsters, dishes and neighbors helped.
 
@@ -119,6 +119,14 @@ With an empty hand, interact with clear ground to take up a handful: a **snowbal
 - Wet sand heaps into a **sandcastle** the same way, in three goes.
 
 A snowman stands as long as snow lies under it, so one on grass melts when winter ends and one on Frostpeak's snow stays; the tide takes every sandcastle overnight. An axe, pickaxe or bomb knocks either down sooner, and a snowman makes way for a new building, the merchant's cart or the town's new decorations. A hat is always left lying. Pedestals take neither snow nor sand. Ten finished snowmen and ten sandcastles are achievements.
+
+## Walking through the seasons
+
+Out of doors each season leaves something lying about, in new places every day, that flies apart when a farmer, neighbor or pet walks through it: **dandelion clocks** in spring, **meadow tufts** with butterflies resting in them in summer, **heaps of leaves** under some of the broadleaf trees in the fall, and **snow drifts** wherever snow lies. They are only there to be enjoyed.
+
+## Bubble wand
+
+A **bubble wand** is made from 3 wood and 3 sap. Hold it and press use to blow a stream of bubbles, anywhere and as often as you like. The first time each day that someone is near, the closest neighbor stops to watch and warms to you a little, and any pets nearby grow fonder.
 
 ## Birdwatching
 

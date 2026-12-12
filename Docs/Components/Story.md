@@ -32,3 +32,5 @@ Residents are listed with where they are now (`now`) and what they will do in ea
 ## What it writes
 
 What the AI writes lands in labels that grow with their text, so it is cut to length and its line breaks are flattened (a letter keeps its lines, without the empty ones) before it enters the state.
+
+What it leaves behind is bounded as well as what it says: one chest of its own waits to be found on a map at a time, only a few notes a day go into the chronicle so that they cannot crowd out what really happened, and awards are neither sent nor asked for.

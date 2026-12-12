@@ -266,7 +266,7 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
     public void PromptsSayWhatCanBeDone()
     {
         game.Hold(player, null);
-        Prompt(new Cell(26, 17), "E: Sell what you hold", new Cell(26, 16));
+        Prompt(new Cell(26, 17), "E: Hold something to sell", new Cell(26, 16));
         Prompt(new Cell(2, 3), "E: Sleep", new Cell(2, 2), "home");
         Prompt(new Cell(35, 22), "E: Read requests", new Cell(35, 21));
         Prompt(new Cell(18, 17), "E: Read mail", new Cell(18, 16));
@@ -719,7 +719,7 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         screen.Words().ShouldContain("E: Pet Clover");
         hen.Petted = true;
         Tick();
-        screen.Words().ShouldContain("E: Clover");
+        screen.Words().ShouldContain("E: Check on Clover");
         screen.Words().ShouldNotContain("E: Pet Clover");
     }
 
@@ -989,5 +989,23 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         screen.Words().ShouldContain("E: Get up");
         screen.Words().ShouldNotContain("E: Talk to Rowan");
         player.Activity = PlayerActivity.Idle;
+    }
+
+    /// <summary>A line in the water offers to be drawn in, and a wide building is offered anywhere along its front.</summary>
+    [Test]
+    public void PromptsFollowWhatCanActuallyBeDone()
+    {
+        game.Hold(player, "rod");
+        player.Activity = PlayerActivity.Casting;
+        Tick();
+        screen.Words().ShouldContain("Space: Reel in");
+        player.Activity = PlayerActivity.Idle;
+
+        game.Farm.Buildings.Add(new BuildingState { Id = "well", Sprite = "well", X = 27, Y = 26, Width = 2, Height = 2 });
+
+        foreach (int x in (int[])[27, 28])
+        {
+            Prompt(new Cell(x, 28), "E: Make a wish (50g)", new Cell(x, 27));
+        }
     }
 }

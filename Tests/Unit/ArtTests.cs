@@ -87,7 +87,7 @@ internal sealed class ArtTests(Node testScene) : TestClass(testScene)
             "snow_path", "ice0", "ice1", "spring0", "spring1",
             "seabed0", "seabed1", "seabed_sand", "chasm", "vent0", "vent1", "bubbles0", "bubbles1", "anchor_line",
             "ash0", "ash1", "crag", "crag_face", "lava0", "lava1", "basalt0", "basalt1", "arena_sand0", "arena_sand1", "arena_wall", "arena_face",
-            "heath0", "heath1", "shingle0", "shingle1", "cliff", "cliff_face", "brine0", "brine1",
+            "heath0", "heath1", "heath_snow0", "heath_snow1", "shingle0", "shingle1", "cliff", "cliff_face", "brine0", "brine1",
             "tuff0", "tuff1", "tuff_wet0", "tuff_wet1", "tuff_snow0", "tuff_snow1", "onsen0", "onsen1", "bluff", "bluff_face", "soak_ripple", "bathhouse", "bamboo"]);
 
     /// <summary>The faces, shades, trim and scattered details the ground layer lays over the tiles exist.</summary>
@@ -105,7 +105,7 @@ internal sealed class ArtTests(Node testScene) : TestClass(testScene)
     [Test]
     public void EveryEdgeAndCornerExists()
     {
-        string[] kinds = ["stone", "basalt", "brine", "dirt", "mud", "scree", "sand", "dune", "ash", "shingle", "seabed", "tuff_wet", "tuff", "heath", "alpine", "grass", "tuff_snow", "snow"];
+        string[] kinds = ["stone", "basalt", "brine", "dirt", "mud", "scree", "sand", "dune", "ash", "shingle", "seabed", "tuff_wet", "tuff", "heath", "alpine", "grass", "heath_snow", "tuff_snow", "snow"];
         string[] cornered = ["cave_wall", "cave_face", "deep_wall", "deep_face", "barrow_wall", "barrow_face", "arena_wall", "arena_face", "rug", "plank_path", "brick_path", "terracotta_tile", "roomframe"];
         Have([.. kinds.SelectMany(kind => Enumerable.Range(1, 15).SelectMany(sides => Enumerable.Range(0, 2).Select(variant => $"edge_{kind}{sides}_{variant}")))]);
         Have([.. kinds.SelectMany(kind => Enumerable.Range(0, 4).Select(corner => $"edge_{kind}_notch{corner}"))]);

@@ -200,7 +200,7 @@ internal sealed class Ambience(IArt art) : IAmbience
     // that whoever walks over it is drawn on top.
     private void Print(Node2D layer, Vector2 feet, Direction facing, bool left, Ground ground, bool snowbound)
     {
-        Color? tint = ground == Ground.Snow || (snowbound && ground is Ground.Grass or Ground.Alpine or Ground.Sand) ? new Color(0.42f, 0.52f, 0.76f)
+        Color? tint = ground == Ground.Snow || (snowbound && ground is Ground.Grass or Ground.Alpine or Ground.Heath or Ground.Sand) ? new Color(0.42f, 0.52f, 0.76f)
             : ground is Ground.Sand or Ground.Dune ? new Color(0.55f, 0.4f, 0.22f)
             : null;
 

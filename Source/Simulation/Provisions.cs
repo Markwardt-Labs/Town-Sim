@@ -26,7 +26,7 @@ internal interface IProvisions
 /// <inheritdoc />
 internal sealed class Provisions : IProvisions
 {
-    // What is only picked up or quarried in particular places.
+    // What is only picked up, quarried or taken off a creature in particular places. A boss alone carries what has nowhere named.
     private readonly Dictionary<string, string[]> haunts = new()
     {
         ["coconut"] = ["coast", "isle"],
@@ -44,7 +44,7 @@ internal sealed class Provisions : IProvisions
         ["frostberry"] = ["frostpeak"],
         ["pine_nut"] = ["frostpeak"],
         ["ice_bloom"] = ["frostpeak"],
-        ["frostite"] = ["frostpeak"],
+        ["frost_ore"] = ["frostpeak"],
         ["samphire"] = ["headland"],
         ["sea_thrift"] = ["headland"],
         ["limpet"] = ["headland"],
@@ -60,6 +60,31 @@ internal sealed class Provisions : IProvisions
         ["sulfur"] = ["volcano", "hollow"],
         ["obsidian"] = ["volcano"],
         ["fire_opal"] = ["volcano"],
+        ["boar_hide"] = ["forest", "hollow"],
+        ["bat_wing"] = ["mine", "volcano"],
+        ["bone"] = ["ruins", "frostpeak"],
+        ["wisp_dust"] = ["ruins"],
+        ["golem_core"] = ["ruins"],
+        ["toad_skin"] = ["marsh"],
+        ["chitin"] = ["dunes"],
+        ["serpent_scale"] = ["dunes"],
+        ["tiki_charm"] = ["isle"],
+        ["wolf_pelt"] = ["frostpeak"],
+        ["yeti_fur"] = ["frostpeak"],
+        ["glow_jelly"] = ["reef"],
+        ["shark_tooth"] = ["reef"],
+        ["ember_shard"] = ["volcano"],
+        ["salamander_hide"] = ["volcano"],
+        ["petrel_feather"] = ["headland"],
+        ["barnacle"] = ["headland"],
+        ["sea_salt"] = ["headland"],
+        ["lodestone"] = ["headland"],
+        ["moonstone"] = ["headland"],
+        ["linen_wrap"] = ["barrow1"],
+        ["scarab_shell"] = ["barrow1"],
+        ["spirit_ash"] = ["barrow1"],
+        ["king_seal"] = [],
+        ["wyrm_scale"] = [],
     };
 
     // Machines that only turn up a little of what is ordinarily gathered, so they say nothing about how it is come by.
@@ -68,8 +93,8 @@ internal sealed class Provisions : IProvisions
     // What has to be dug out of the mine, or bought or panned by someone the mine's arrival brings.
     private readonly string[] mined = ["copper_ore", "iron_ore", "gold_ore", "coal", "amethyst", "topaz", "emerald", "ruby", "diamond"];
 
-    // Veins that lie too far down the mine to be asked of anyone who has not been there.
-    private readonly Dictionary<string, int> depths = new() { ["gold_ore"] = 6, ["emerald"] = 6, ["ruby"] = 6, ["diamond"] = 8 };
+    // What lies or lives too far down the mine to be asked of anyone who has not been there.
+    private readonly Dictionary<string, int> depths = new() { ["bone"] = 3, ["gold_ore"] = 6, ["emerald"] = 6, ["ruby"] = 6, ["diamond"] = 8, ["ember_shard"] = 11, ["wyrm_scale"] = 15 };
 
     /// <inheritdoc />
     public bool Obtainable(ISimContext context, string item, bool growable)
@@ -95,7 +120,7 @@ internal sealed class Provisions : IProvisions
 
         if (haunts.TryGetValue(item, out string[]? places))
         {
-            return places.Any(map => Open(context, map));
+            return places.Any(map => Open(context, map)) || (depths.TryGetValue(item, out int floor) && context.State.World.Total("depth") >= floor);
         }
 
         // A wild find of another season, an old relic that turns up by chance, or an insect with no net to take it.

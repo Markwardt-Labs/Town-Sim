@@ -55,6 +55,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
         world.LettersToday = 0;
         world.EncountersToday = 0;
         world.AnnouncementsToday = 0;
+        world.NotesToday = 0;
 
         // Old mail is thrown out, though never while a present is still waiting in it.
         for (int index = 0; world.Letters.Count > 20 && index < world.Letters.Count;)

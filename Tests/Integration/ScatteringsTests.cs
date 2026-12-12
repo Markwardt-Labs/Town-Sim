@@ -1,12 +1,12 @@
 namespace Markwardt.TownSim;
 
-/// <summary>Tests of the heaps of leaves that lie under the trees in the fall.</summary>
-internal sealed class LeafPilesTests(Node testScene) : TestClass(testScene)
+/// <summary>Tests of what each season leaves lying about to be walked through.</summary>
+internal sealed class ScatteringsTests(Node testScene) : TestClass(testScene)
 {
     private Node2D layer = null!;
     private IArt art = null!;
     private TestGame game = null!;
-    private LeafPiles piles = null!;
+    private Scatterings piles = null!;
 
     /// <summary>Loads the art.</summary>
     /// <returns>A task for the end of loading.</returns>
@@ -32,7 +32,7 @@ internal sealed class LeafPilesTests(Node testScene) : TestClass(testScene)
             }
         }
 
-        piles = new LeafPiles(art);
+        piles = new Scatterings(art);
         layer = new Node2D();
         TestScene.AddChild(layer);
     }
@@ -56,14 +56,30 @@ internal sealed class LeafPilesTests(Node testScene) : TestClass(testScene)
         game.Player.Moving = true;
         piles.Step(layer, game.State, game.Farm).ShouldNotBeNull();
 
-        heap.Texture.ShouldBe(art.Get("leaf_scatter"));
+        heap.Texture.ShouldBe(art.Get("leaf_pile_scatter"));
         layer.GetChildren().OfType<Effect>().Count().ShouldBeGreaterThan(5);
         piles.Step(layer, game.State, game.Farm).ShouldBeNull();
 
         game.World.Season.ShouldBe(Season.Fall);
         game.World.Day = 61;
         piles.Step(layer, game.State, game.Farm);
-        Pictures("leaf_scatter").ShouldAllBe(picture => picture.IsQueuedForDeletion());
+        Pictures("leaf_pile_scatter").ShouldAllBe(picture => picture.IsQueuedForDeletion());
+    }
+
+    /// <summary>Each season leaves something of its own lying about out of doors, and nothing within.</summary>
+    [Test]
+    public void EverySeasonHasItsOwn()
+    {
+        foreach ((int day, string sprite) in (ReadOnlySpan<(int, string)>)[(1, "dandelions"), (30, "meadow_tuft"), (60, "leaf_pile"), (90, "snow_drift")])
+        {
+            game.World.Day = day;
+            piles.Step(layer, game.State, game.Farm);
+            Pictures(sprite).ShouldNotBeEmpty(sprite);
+        }
+
+        piles.Step(layer, game.State, game.Services.Actions.Map(game.Context, "home")).ShouldBeNull();
+
+        Pictures("snow_drift").ShouldAllBe(picture => picture.IsQueuedForDeletion());
     }
 
     /// <summary>There are no heaps out of the fall, and whatever is set down where one lay takes its place.</summary>

@@ -283,6 +283,9 @@ internal sealed class PlayerState
     /// <summary>Gets or sets the day a kite last brought its good fortune.</summary>
     public int Flown { get; set; }
 
+    /// <summary>Gets or sets the day bubbles last delighted somebody.</summary>
+    public int Bubbled { get; set; }
+
     /// <summary>Gets or sets the skill perks chosen.</summary>
     public HashSet<string> Perks { get; set; } = [];
 

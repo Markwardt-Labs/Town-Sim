@@ -25,7 +25,7 @@ internal sealed class TestGame
 
     /// <summary>Forgets what the director has done today, as a new day would.</summary>
     public void NewsDay()
-        => World.LettersToday = World.EncountersToday = World.AnnouncementsToday = 0;
+        => World.LettersToday = World.EncountersToday = World.AnnouncementsToday = World.NotesToday = 0;
 
     /// <summary>Gets the rules.</summary>
     public TestServices Services { get; }
