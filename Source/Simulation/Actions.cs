@@ -321,7 +321,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             return;
         }
 
-        if (map.ObjectAt(target) is not { } found)
+        if (map.ObjectAt(map.BedAt(target) ?? target) is not { } found)
         {
             if (!Share(context, player, target) && !Greet(context, player, along) && !pets.Tend(context, player, target))
             {

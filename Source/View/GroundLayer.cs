@@ -651,7 +651,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
                 Deck(cell, ground);
                 Causeway(cell, ground);
 
-                foreach (Furnishing piece in furnished[cell])
+                foreach (Furnishing piece in furnished[cell].Where(piece => Hung(piece.Sprite) == 0))
                 {
                     Tile(Coloured(piece.Sprite), cell, Colors.White);
                 }
@@ -703,6 +703,12 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
                     Tile(trap.Item + state, cell, Colors.White);
                 }
             }
+        }
+
+        // What hangs low on the wall reaches over its lower row, so it goes up once the whole wall is there.
+        foreach (Furnishing piece in furnished.SelectMany(pieces => pieces).Where(piece => Hung(piece.Sprite) > 0))
+        {
+            DrawTextureRectRegion(art.Sheet, new Rect2(piece.Cell.X * 16, (piece.Cell.Y * 16) + Hung(piece.Sprite), 16, 16), art.Region(Coloured(piece.Sprite)), Colors.White);
         }
 
         // Air streams up from a vent into the tile above it, over whatever that tile is.
@@ -1786,6 +1792,14 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
 
     private bool Flat(MapObject found)
         => found.Kind is ObjectKind.LadderDown or ObjectKind.DigSpot || found.Item.IsFlooring;
+
+    /// <summary>Gets how far below the top of its tile a furnishing is drawn. What is framed or shelved on the back wall hangs level, midway between the rail and the skirting; a pot hangs from the rail and everything else lies where its tile is.</summary>
+    /// <param name="sprite">The furnishing's picture.</param>
+    /// <returns>The drop in pixels.</returns>
+    internal int Hung(string sprite)
+        => sprite == "decor_window" || sprite.StartsWith("decor_trade_", StringComparison.Ordinal) ? 7
+            : sprite == "decor_wallshelf" || sprite.StartsWith("decor_frame", StringComparison.Ordinal) ? 5
+            : 0;
 
     private void Tile(string name, Cell cell, Color tint)
         => DrawTextureRectRegion(art.Sheet, new Rect2(cell.X * 16, cell.Y * 16, 16, 16), art.Region(name), tint);

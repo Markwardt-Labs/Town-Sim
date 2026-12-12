@@ -121,7 +121,16 @@ internal sealed class MapState
     public bool IsBlocked(Cell cell)
         => GroundAt(cell) is Ground.Water or Ground.Wall or Ground.Void or Ground.CaveWall or Ground.SandWall or Ground.Chasm or Ground.Crag or Ground.Lava or Ground.Cliff or Ground.Bluff
             || BuildingAt(cell) is not null
-            || (ObjectAt(cell) is { } found && Blocks(found));
+            || (ObjectAt(cell) is { } found && Blocks(found))
+            || BedAt(cell) is not null;
+
+    /// <summary>Finds the bed that covers a tile. A bed is two tiles deep, so as to lie on the floor clear of the wall it stands against: its head on the tile it is kept at and its foot on the one below.</summary>
+    /// <param name="cell">The tile.</param>
+    /// <returns>The tile the bed is kept at, or null where none lies.</returns>
+    public Cell? BedAt(Cell cell)
+        => ObjectAt(cell) is { Kind: ObjectKind.Bed } ? cell
+            : ObjectAt(new Cell(cell.X, cell.Y - 1)) is { Kind: ObjectKind.Bed } ? new Cell(cell.X, cell.Y - 1)
+            : null;
 
     /// <summary>Tells whether a boat can be on a tile: water with nothing standing in it but what drifts there.</summary>
     /// <param name="cell">The tile.</param>

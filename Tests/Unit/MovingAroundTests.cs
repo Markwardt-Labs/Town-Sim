@@ -215,6 +215,23 @@ internal sealed class MovingAroundTests(Node testScene) : TestClass(testScene)
         player.Held.ShouldBe("pickaxe");
     }
 
+    /// <summary>A bed lies over two tiles of floor, both solid, and either puts a farmer to bed.</summary>
+    [Test]
+    public void ABedIsTwoTilesDeep()
+    {
+        game.Stand(player, new Cell(2, 4), "home");
+        MapState home = game.State.Maps["home"];
+
+        home.BedAt(new Cell(2, 2)).ShouldBe(new Cell(2, 2));
+        home.BedAt(new Cell(2, 3)).ShouldBe(new Cell(2, 2));
+        home.BedAt(new Cell(2, 4)).ShouldBeNull();
+        game.Services.Movement.Fits(home, 2.5f, 3.6f).ShouldBeFalse();
+
+        game.Send(player, CommandKind.Interact, new Cell(2, 3));
+
+        player.Activity.ShouldBe(PlayerActivity.Sleeping);
+    }
+
     /// <summary>A sprint covers more ground than a walk and costs no energy, and ends when the feet stop.</summary>
     [Test]
     public void SprintingIsQuickerThanWalking()

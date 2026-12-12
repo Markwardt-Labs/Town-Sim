@@ -30,6 +30,21 @@ internal sealed class GroundLayerTests(Node testScene) : TestClass(testScene)
     public void Cleanup()
         => layer.QueueFree();
 
+    /// <summary>What hangs on a back wall is drawn clear of the rail above and the skirting below, pictures level with the windows.</summary>
+    [Test]
+    public void WallPiecesHangWithinTheWall()
+    {
+        foreach (string sprite in (string[])["decor_window", "decor_frame0", "decor_wallshelf", "decor_trade_rowan"])
+        {
+            layer.Hung(sprite).ShouldBeInRange(4, 8, sprite);
+        }
+
+        foreach (string sprite in (string[])["decor_hangpot", "decor_sconce", "decor_mat", "decor_hearth"])
+        {
+            layer.Hung(sprite).ShouldBe(0, sprite);
+        }
+    }
+
     /// <summary>A change that is not on the ground, such as a machine at work, a tree felled or a bird, does not draw it again.</summary>
     [Test]
     public void ChangesOffTheGroundLeaveItBe()

@@ -880,7 +880,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             return "Soak in the pool";
         }
 
-        return map.ObjectAt(cell) switch
+        return map.ObjectAt(map.BedAt(cell) ?? cell) switch
         {
             { Kind: ObjectKind.Forage or ObjectKind.Keepsake } => "Pick up",
             { Kind: ObjectKind.Bed } => "Sleep",

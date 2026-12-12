@@ -46,7 +46,7 @@ Tall grass is a weed with its own count and rule. It does not take the room of o
 
 ## Interiors and dungeon floors
 
-Maps for homes, the greenhouse and the floors of the mine and the barrow are made when first entered (`Actions.Map`). Rebuilding the players' home after an upgrade carries placed objects over, the starting chest taking the new chest's place. A villager's home is then furnished with their own pieces (`VillagerInfo.Furniture`, `IMapGenerator.Furnish`), which are scenery: along the back and side walls, more of them the larger the home, around whatever the generic layout already put there. A dungeon floor is generated from the world seed, the day and the floor, and lasts until the day ends. Since floors are made afresh, the day a floor's chest was opened is kept in the world totals, and the chest is left out for a week.
+Maps for homes, the greenhouse and the floors of the mine and the barrow are made when first entered (`Actions.Map`). A bed is one object two tiles deep (`MapState.BedAt`): the tile below it is its foot, which is as solid as its head and answers for it. Rebuilding the players' home after an upgrade carries placed objects over, the starting chest taking the new chest's place. A villager's home is then furnished with their own pieces (`VillagerInfo.Furniture`, `IMapGenerator.Furnish`), which are scenery: along the back and side walls, more of them the larger the home, around whatever the generic layout already put there. A dungeon floor is generated from the world seed, the day and the floor, and lasts until the day ends. Since floors are made afresh, the day a floor's chest was opened is kept in the world totals, and the chest is left out for a week.
 
 ## Combat
 

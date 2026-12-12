@@ -36,6 +36,26 @@ internal sealed class WorldUpgradeTests(Node testScene) : TestClass(testScene)
         river.ObjectAt(new Cell(44, 9))!.Item.ShouldBe("scarecrow");
     }
 
+    /// <summary>What was set down where the foot of a bed now lies is moved aside with all it holds.</summary>
+    [Test]
+    public void NothingIsLeftUnderTheFootOfABed()
+    {
+        GameState state = services.Simulations.NewWorld(5);
+        MapState home = state.Maps["home"];
+        Cell foot = new(1, 3);
+        MapObject chest = new() { Kind = ObjectKind.Placed, Item = "chest", Contents = [new ItemStack { Item = "wood", Count = 3 }] };
+        home.Objects[home.Index(foot)] = chest;
+
+        services.Upgrade.Apply(state);
+
+        home.ObjectAt(foot).ShouldBeNull();
+        Cell moved = home.CellAt(home.Objects.Single(pair => pair.Value == chest).Key);
+        home.BedAt(moved).ShouldBeNull();
+        Math.Abs(moved.X - foot.X).ShouldBeLessThan(3);
+        Math.Abs(moved.Y - foot.Y).ShouldBeLessThan(3);
+        chest.Contents![0]!.Count.ShouldBe(3);
+    }
+
     /// <summary>Applying the upgrade again, or to a new world, changes nothing.</summary>
     [Test]
     public void ApplyingTwiceChangesNothing()

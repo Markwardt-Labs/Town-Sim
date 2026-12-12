@@ -120,6 +120,7 @@ internal sealed class WorldUpgrade(ICatalog catalog, IMapGenerator generator) : 
         Thin(state);
         Muster(state);
         Furnish(state);
+        ClearBedFeet(state);
 
         // Scenery once could wall in a corner of these for good, along with whatever came up there.
         foreach (string id in (string[])["dunes", "isle", "reef"])
@@ -139,6 +140,24 @@ internal sealed class WorldUpgrade(ICatalog catalog, IMapGenerator generator) : 
         foreach (MapObject reeds in state.Maps["marsh"].Objects.Values.Where(found => found is { Kind: ObjectKind.Scenery, Item: "reeds" }))
         {
             reeds.Kind = ObjectKind.Weed;
+        }
+    }
+
+    // Beds once stood on a single tile, so that something may have been set down where the foot of one now lies.
+    private void ClearBedFeet(GameState state)
+    {
+        foreach (MapState room in state.Maps.Values.Where(map => map.Id.IsRoom))
+        {
+            foreach (int head in room.Objects.Where(pair => pair.Value.Kind == ObjectKind.Bed).Select(pair => pair.Key).ToList())
+            {
+                Cell foot = new(room.CellAt(head).X, room.CellAt(head).Y + 1);
+
+                if (room.ObjectAt(foot) is { } under)
+                {
+                    room.Objects.Remove(room.Index(foot));
+                    MoveAside(room, under, foot, free => !room.Warps.Any(warp => Math.Abs(warp.From.X - free.X) + Math.Abs(warp.From.Y - free.Y) < 2));
+                }
+            }
         }
     }
 

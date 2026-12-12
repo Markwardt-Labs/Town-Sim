@@ -166,7 +166,8 @@ internal sealed class MapGeneratorTests(Node testScene) : TestClass(testScene)
             home.Objects.Values.Count(found => found.Contents is not null).ShouldBe(1);
             HashSet<Cell> reached = Reach(home, home.Places["spawn"]);
             reached.ShouldContain(home.Warps.ShouldHaveSingleItem().From);
-            reached.ShouldContain(new Cell(1, 3), "there is room beside the bed");
+            reached.ShouldContain(new Cell(1, 4), "there is room at the foot of the bed");
+            home.IsBlocked(new Cell(1, 3)).ShouldBeTrue("a bed is two tiles deep");
 
             MapState house = generator.Interior("house_finn", tier, new Cell(10, 10));
             house.Objects.Values.Count(found => found.Kind == ObjectKind.Bed).ShouldBe(1);

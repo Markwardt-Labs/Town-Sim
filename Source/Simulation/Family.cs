@@ -182,7 +182,7 @@ internal sealed class Family : IFamily
 
     // The way in and the middle of the room, where a spouse stands, are left clear.
     private bool Open(MapState home, Cell cell)
-        => home.GroundAt(cell) is Ground.Floor or Ground.Rug && home.ObjectAt(cell) is null && home.BuildingAt(cell) is null
+        => home.GroundAt(cell) is Ground.Floor or Ground.Rug && !home.IsBlocked(cell) && home.ObjectAt(cell) is null
             && Apart(cell, home.Places["spawn"]) > 2 && Apart(cell, home.Places["middle"]) > 1;
 
     // A grown-up is reached from the tile above and below as well, so a child there could not be picked out.

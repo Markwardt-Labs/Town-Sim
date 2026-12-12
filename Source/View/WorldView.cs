@@ -1247,7 +1247,9 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     // A tall tree on the southern edge stands below the map, so that only its crown shows: whole, it would
     // hide the four rows above it, the animal yard among them.
     private int Sunk(MapState map, Cell cell, MapObject found, string sprite)
-        => found.Kind == ObjectKind.Scenery && !map.IsIndoors && cell.Y == map.Height - 1 && art.Has(sprite) && art.Region(sprite).Size.Y >= 48 ? 44 : 0;
+        // A bed's picture reaches down over the tile below the one it is kept at.
+        => found.Kind == ObjectKind.Bed ? 16
+            : found.Kind == ObjectKind.Scenery && !map.IsIndoors && cell.Y == map.Height - 1 && art.Has(sprite) && art.Region(sprite).Size.Y >= 48 ? 44 : 0;
 
     // A tree on the northern edge would show nothing but its trunk, a fence of bare posts, so only its crown is
     // drawn, hanging over the edge as the forest beyond it would.
@@ -1563,7 +1565,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
 
             if (player.Activity == PlayerActivity.Sleeping && BedBy(state.Maps[shownMap], player) is { } pillow)
             {
-                stands = new Vector2((pillow.X * 16) + 8, ((pillow.Y + 1) * 16) - 2);
+                stands = new Vector2((pillow.X * 16) + 8, ((pillow.Y + 2) * 16) - 2);
                 tucked = true;
             }
 
@@ -1664,7 +1666,8 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     {
         Cell at = new((int)MathF.Floor(player.X), (int)MathF.Floor(player.Y));
 
-        foreach ((int x, int y) in (ReadOnlySpan<(int, int)>)[(0, -1), (0, 0), (-1, 0), (1, 0), (0, 1), (-1, -1), (1, -1)])
+        // Whoever turned in may have stood beside either tile of the bed, or at its foot or a corner of it.
+        foreach ((int x, int y) in (ReadOnlySpan<(int, int)>)[(0, -2), (-1, 0), (1, 0), (-1, -1), (1, -1), (0, -1), (0, 0), (0, 1), (-1, -2), (1, -2)])
         {
             Cell cell = new(at.X + x, at.Y + y);
 
