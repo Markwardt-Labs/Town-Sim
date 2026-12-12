@@ -4,7 +4,7 @@ The player guide.
 
 ## Starting a settlement
 
-On the title screen, type your name, make your character (the first game on a computer asks for one), then choose **New settlement** or **Continue** a save (newest first, scroll for older ones). **Let friends join** decides whether others can connect, **Music** turns the music on or off, and the **AI storyteller** button cycles through `Off`, `Claude`, `Codex` and `Local`.
+On the title screen, type your name, make your character (the first game on a computer asks for one), then choose **New settlement** or **Continue** a save (newest first, scroll for older ones). **Let friends join** decides whether others can connect, **Music** and **Sounds** turn the music and the sound effects on or off (the pause screen has both switches too, and either way they are remembered), and the **AI storyteller** button cycles through `Off`, `Claude`, `Codex` and `Local`.
 
 You begin on day 1 of spring with a tent, 500g, a hoe, watering can, axe, pickaxe, sword and fishing rod, 15 parsnip seeds and 3 bread. A first-days routine:
 
@@ -26,7 +26,7 @@ The look is kept with the computer's settings and goes into every game that does
 | Action | Keyboard and mouse | Gamepad |
 | --- | --- | --- |
 | Walk | WASD or arrow keys | Left stick or D-pad |
-| Use the held item (tool, bow, seed, food, placeable) | Space, C or left click | X |
+| Use the held item (tool, bow, seed, food, placeable, a stone at the water) | Space, C or left click | X |
 | Talk, give, harvest, open, enter, sleep, sit, shake a tree | E, X or right click | A |
 | Pick a hotbar slot | 1-9, 0, -, = or mouse wheel | Shoulder buttons |
 | Pack | I or Tab | Y |
@@ -73,7 +73,7 @@ Star shards sell, count in the collection and make fine presents. With Ione livi
 
 ## Farming, gathering and fishing
 
-- Crops grow only on days they are watered, and rest, without growing or dying, once a season begins that they do not grow in. Seasons last 28 days. Sunfruit, a summer crop of 12 days whose seeds only the caravan stall sells, makes the dearest wine and jam. Strawberries, tomatoes, peppers, blueberries, corn, eggplants, cranberries, grapes, coffee, hops, lavender and cucumbers keep producing. Wheat, corn, rice, oats (spring) and rye (winter) are the grains a mill grinds.
+- Crops grow only on days they are watered, and rest, without growing or dying, once a season begins that they do not grow in. Seasons last 28 days. Sunfruit, a summer crop of 12 days whose seeds only the caravan stall sells, makes the dearest wine and jam. Strawberries, tomatoes, peppers, blueberries, corn, eggplants, cranberries, grapes, coffee, hops, lavender, cucumbers and zucchini keep producing, and a plant of these that has borne once can be pulled up with the pickaxe. Leeks (spring, 6 days) and turnips (fall, 4 days) are pulled once. Wheat, corn, rice, oats (spring) and rye (winter) are the grains a mill grinds.
 - A three by three square of ripe, not yet picked cauliflowers, melons or pumpkins, all of one kind, has a one in ten chance each night of growing into one giant crop (one in four if all nine are fertilized), in the greenhouse too. Chop it down with an axe, a better one in fewer swings, for 15 to 21 of the crop. A building going up over one brings the whole of it up, leaving 15.
 - Flowers cross. When two certain kinds are both in bloom on tiles that share a side, there is a one in five chance each night that a rarer flower comes up, ripe, on a bare tilled tile beside either of them, one a night on the farm and one in the greenhouse at most. On the farm it comes up only in a season it grows in. It has no seed, so growing the pair is the only way to get it. The journal lists those raised and the season of the rest.
 
@@ -89,6 +89,7 @@ Star shards sell, count in the collection and make fine presents. With Ione livi
 - Two more things work on tilled soil, also sold and taught by Marigold. Mulch leaves ground that was damp one day still damp the next as often as not. Bone meal brings an unripe crop a day further on, once for each planting.
 - A felled oak or pine sometimes drops an acorn or a pinecone. Use it on settlement grass or dirt to sow that tree, which comes up in four days, ready for a tapper or the axe.
 - Axe: trees give wood and sap, bushes give fiber and (outside winter) blackberries. Pickaxe: rocks give stone, ore and coal. Swinging any tool but the rod, net and bow cuts weeds for fiber. The axe or pickaxe also picks placed things back up.
+- Hold a stone, face open water and use it to skip it. It hops up to nine times, as far as the water runs, and seven hops in one throw is an achievement. Each throw spends the stone.
 - Interact with a grown oak or pine to shake it. Once a day each tree may let fall sap, an acorn or a pinecone, or now and then a wild find of the season.
 - Wild finds left unpicked go over when the season changes, apart from black pearls, and the new season's begin to come up.
 - Patches of disturbed ground outdoors can be dug with the hoe, mostly for relics, otherwise amethyst, topaz, ore or coal.
@@ -132,7 +133,7 @@ A **loom** turns 10 fiber into a bolt of linen (a day), beside its cloth from wo
 
 A **dye vat** (20 wood, 10 stone, 2 copper bars, taught by Teasel, who also sells it) presses what is held into one dye in a day. Common dyes (red, yellow, blue, green, purple, orange) come from several flowers, crops and wild plants, 2 or 3 of a kind. The rarest four (crimson, indigo, gold, silver) take one cross-bred flower each. The journal's dye book lists what is made and gives a hint for what is not; making every colour is an achievement. A dye sells for less than what goes into it.
 
-Teasel teaches, at a workbench, four decorations made of linen: a **woven rug** (4 bolts, walkable), a **flag garland** (2 bolts, 5 fiber), a **pennant** (2 bolts, 6 wood) and a **dress form** (1 cloth, 2 bolts, 10 wood). They are cream as made. Hold a dye and interact to colour one, using up the dye; anyone can recolour it, and taking a dyed one up gives its dye back. The same dyes colour clothes: once a colour has been made, **Change outfit** on the pack page steps through it and back to the clothes as they came, for that player alone, and everyone sees it.
+Teasel teaches, at a workbench, four decorations made of linen: a **woven rug** (4 bolts, walkable), a **flag garland** (2 bolts, 5 fiber), a **pennant** (2 bolts, 6 wood) and a **dress form** (1 cloth, 2 bolts, 10 wood). They are cream as made. Hold a dye and interact to colour one (or use the dye on it), using up the dye; anyone can recolour it, and taking a dyed one up gives its dye back. A dye used on a placed chest, armchair, rocking chair or deck chair colours it the same way (interacting with a chest opens it, so use the dye). The same dyes colour clothes: once a colour has been made, **Change outfit** on the pack page steps through it and back to the clothes as they came, for that player alone, and everyone sees it.
 
 Each 4th day of a week (the 4th, 11th and so on) the **sewing circle** may post a commission once Teasel lives here: dye for the whole settlement to bring, in a talk with Teasel (**Sewing circle** button), whenever suits, since it stays up until it is filled. It asks for 4 plus 2 for each farmer playing, or, for a rare colour, 2 plus 1 for each; a rare colour is asked only after its flower has been cross-bred. When it is full the settlement is paid twice the dye's price for each, everyone playing warms to Teasel, and a decoration comes by mail.
 
@@ -247,6 +248,7 @@ Orrin teaches how to build a harvest golem at a workbench (50 stone, 5 chitin, 1
 
 Tamsin teaches three more things to build at a workbench.
 
+- In a storm the sky flashes now and then and thunder follows a moment later. It is only for show.
 - A **lightning rod** left outdoors is struck by a storm and holds a battery the next morning. It takes one charge at a time, so build several.
 - A **great sprinkler** (1 battery, 2 iron bars, 1 gold bar) waters the five by five square around it.
 - An **auto petter** (3 batteries, 2 iron bars, 1 cloth), set down anywhere, makes every fed animal a little fonder each morning. One is enough, and petting by hand counts for more.
@@ -285,7 +287,7 @@ Each player has six skills, levels 0 to 10, raised by doing and listed in the jo
 | Combat | **Lifedrinker** (each monster you fell restores 5 health) or **Scavenger** (monsters sometimes drop twice as much) |
 | Cooking | **Gourmet** (boosts from what you eat last until the day ends) or **Thrifty** (one batch in five uses up nothing) |
 
-Juniper, Finn, Marigold and Hazel teach more dishes, among them ratatouille, melon sorbet and the four newest in the table below. What the mill grinds is baked into oat cookies (Marigold), cornbread (Hazel), rye bread (Orrin) and poppy seed cake, honey rice cakes and yam pie (Juniper, who also teaches the cucumber sandwich). The garden has a few more: strawberry shortcake (Marigold: 2 strawberries, flour, milk), radish slaw (Marigold: 2 radishes, carrot), glazed winter roots (Juniper: 2 winter roots, honey) and cabbage rolls (Juniper: frost cabbage, rice, egg). Far places have dishes of their own: lotus dumplings (Juniper: lotus, flour), cloudberry cream (Hazel: 3 cloudberries, milk), cattail fritters (Elowen: 3 cattails, flour), cress sandwich (Yarrow: 2 onsen cress, bread), Hollow hot pot (Yarrow: steam loach, onsen cress, steam fern) and clifftop omelet (Halvard: 2 gannet eggs, samphire).
+Juniper, Finn, Marigold and Hazel teach more dishes, among them ratatouille, melon sorbet and the four newest in the table below. What the mill grinds is baked into oat cookies (Marigold), cornbread (Hazel), rye bread (Orrin) and poppy seed cake, honey rice cakes and yam pie (Juniper, who also teaches the cucumber sandwich). The garden has a few more: strawberry shortcake (Marigold: 2 strawberries, flour, milk), radish slaw (Marigold: 2 radishes, carrot), glazed winter roots (Juniper: 2 winter roots, honey) and cabbage rolls (Juniper: frost cabbage, rice, egg). Far places have dishes of their own: lotus dumplings (Juniper: lotus, flour), cloudberry cream (Hazel: 3 cloudberries, milk), cattail fritters (Elowen: 3 cattails, flour), cress sandwich (Yarrow: 2 onsen cress, bread), Hollow hot pot (Yarrow: steam loach, onsen cress, steam fern) and clifftop omelet (Halvard: 2 gannet eggs, samphire). The newest crops go into leek tart (Elowen: 2 leeks, flour, egg), zucchini bread (Juniper: 2 zucchini, flour, egg) and turnip stew (Orrin: 2 turnips, potato, milk, which grants the Miner buff).
 
 Some meals also give a boost that lasts the rest of the current part of the day and the next (to the end of the day when taken after the morning), one at a time, shown under the date. More of a boost already running never cuts it short.
 
@@ -294,7 +296,7 @@ Some meals also give a boost that lasts the rest of the current part of the day 
 | Speed | Berry tart, honey pancakes, fruit salad, maple candy, carrot cake, goat cheese salad, deviled quail eggs, a cup of coffee, green tea, blueberry muffin, oat cookies, honey rice cakes, cactus salad, pineapple smoothie, frostberry pie, pumpkin candy, lotus dumplings, cress sandwich, strawberry shortcake | Walk faster |
 | Might | Pumpkin pie, stuffed pepper, cheesecake, lobster dinner, garlic bread, borscht, sushi, truffle pasta, bruschetta, beet salad, rye bread, yam pie, sunfruit tart, pineapple rice, urchin roll, hearth pie, clifftop omelet, cabbage rolls | Stronger weapons |
 | Angler | Fish stew, fish taco, mussel soup, grilled char, caviar toast, quail nest noodles, lemon tart, seafood paella, poppy seed cake, smelt fry, cloudberry cream | Easier fishing |
-| Miner | Mushroom soup, chowder, cranberry sauce, oyster stew, kale soup, rice pudding, mushroom risotto, cornbread, burbot chowder, cattail fritters, Hollow hot pot, glazed winter roots | Rocks break faster, extra ore |
+| Miner | Mushroom soup, chowder, cranberry sauce, oyster stew, kale soup, rice pudding, mushroom risotto, cornbread, burbot chowder, cattail fritters, Hollow hot pot, glazed winter roots, turnip stew | Rocks break faster, extra ore |
 
 ## The supper service
 
@@ -853,7 +855,7 @@ Twelve books of the valley's old library are scattered through its work, and eac
 
 ## Achievements
 
-The settlement has 72 achievements for harvests, fishing, foraging, monsters, mine depth, the cave wyrm, yetis, reef sharks, sea pearls, gem settings, the Barrow King, farm stand sales, machine goods, animal goods, fruit, requests, sales, giant crops, geodes, petting, insects, winning the Anglers' Cup, every message in a bottle, the shrine, errands, sunken chests, secrets heard, the founders' journal, every kind of fish, settlement orders, crawling floors cleared, festivals, skill mastery, cooking, trade runs, wishes, lost property returned, days spent with neighbors, cross-bred flowers, buried treasure, gold medals at starting posts, lava quenched, lava salamanders felled, nights the lighthouse beacon was lit, fish landed at Gannet Head, good brews bottled, filling the brew book, finding every lost book, building snowmen and sandcastles, watching every bird, making every dye, filling sewing circle commissions, gold rosettes at the Valley Show, diners fed and a supper with nobody turned away hungry, colours of slime raised, waves won in the arena, pieces fired on potter's wheels and in kilns, lanterns floated, Lantern Night shows, breezy days spent flying kites, days spent soaking in the Steaming Hollow and fish landed there. Each pays 300g to 5000g once. The journal lists them with their progress.
+The settlement has 73 achievements for harvests, fishing, foraging, monsters, mine depth, the cave wyrm, yetis, reef sharks, sea pearls, gem settings, the Barrow King, farm stand sales, machine goods, animal goods, fruit, requests, sales, giant crops, geodes, petting, insects, winning the Anglers' Cup, every message in a bottle, the shrine, errands, sunken chests, secrets heard, the founders' journal, every kind of fish, settlement orders, crawling floors cleared, festivals, skill mastery, cooking, trade runs, wishes, lost property returned, days spent with neighbors, cross-bred flowers, buried treasure, gold medals at starting posts, lava quenched, lava salamanders felled, nights the lighthouse beacon was lit, fish landed at Gannet Head, good brews bottled, filling the brew book, finding every lost book, building snowmen and sandcastles, watching every bird, making every dye, filling sewing circle commissions, gold rosettes at the Valley Show, diners fed and a supper with nobody turned away hungry, colours of slime raised, waves won in the arena, pieces fired on potter's wheels and in kilns, a stone skipped seven times, lanterns floated, Lantern Night shows, breezy days spent flying kites, days spent soaking in the Steaming Hollow and fish landed there. Each pays 300g to 5000g once. The journal lists them with their progress.
 
 ## Festivals
 

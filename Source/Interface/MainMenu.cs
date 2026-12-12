@@ -10,6 +10,7 @@ internal sealed partial class MainMenu(ScreenServices services, IReadOnlyList<st
     private LineEdit server = null!;
     private CheckBox open = null!;
     private CheckBox music = null!;
+    private CheckBox sounds = null!;
     private HBoxContainer local = null!;
     private Label about = null!;
 
@@ -96,6 +97,8 @@ internal sealed partial class MainMenu(ScreenServices services, IReadOnlyList<st
         toggles.AddChild(open);
         music = Toggle("Music", settings.Music);
         toggles.AddChild(music);
+        sounds = Toggle("Sounds", settings.Sounds);
+        toggles.AddChild(sounds);
 
         Button storyteller = null!;
         storyteller = ui.Button("", () =>
@@ -195,6 +198,7 @@ internal sealed partial class MainMenu(ScreenServices services, IReadOnlyList<st
             Address = address.Text.Trim(),
             Open = open.ButtonPressed,
             Music = music.ButtonPressed,
+            Sounds = sounds.ButtonPressed,
             Ai = new AiSettings { Provider = provider, LocalModel = model.Text.Trim(), LocalServer = server.Text.Trim() },
         };
 

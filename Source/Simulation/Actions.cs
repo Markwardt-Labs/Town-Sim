@@ -145,9 +145,30 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             return;
         }
 
+        bool skipping = item == "stone" && map.GroundAt(target) == Ground.Water && map.ObjectAt(target) is null;
+
+        // One throw at a time, so that each is watched across the water.
+        if (skipping && player.ActSeconds > 0)
+        {
+            return;
+        }
+
         if (info.Kind != ItemKind.Tool)
         {
             player.Do(PlayerAct.Using, 0.4f);
+        }
+
+        if (skipping)
+        {
+            pastimes.Skip(context, player, map, target);
+            return;
+        }
+
+        // A dye is daubed on something placed that takes a colour, which leaves interacting with it to do what it always does.
+        if (map.ObjectAt(target) is { Kind: ObjectKind.Placed } daubed && context.Catalog.Dyeable.Contains(daubed.Item) && context.Catalog.Dyes.Any(dye => dye.Item == item))
+        {
+            weaving.Colour(context, player, map, target, daubed);
+            return;
         }
 
         switch (info.Kind)
@@ -1426,6 +1447,15 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             if (map.SoilAt(target) is { Crop: null })
             {
                 map.Soil.Remove(map.Index(target));
+                context.Touch(map, target);
+            }
+            else if (map.SoilAt(target) is { Harvested: true } spent)
+            {
+                // A plant that keeps bearing would otherwise hold its tile for good.
+                (spent.Crop, spent.Days, spent.Harvested) = (null, 0, false);
+                (spent.Fertilized, spent.Mulched, spent.Fed) = (false, false, false);
+                context.Sound("dig", map.Id, target.X, target.Y);
+                context.Effect("leaf", map.Id, target.X + 0.5f, target.Y + 0.4f);
                 context.Touch(map, target);
             }
 

@@ -11,6 +11,13 @@ internal interface IPastimes
     /// <returns>Whether there was anything to gather.</returns>
     bool Gather(ISimContext context, PlayerState player, MapState map, Cell target);
 
+    /// <summary>Sends a stone skipping from a tile of water away from the farmer, as far as the throw and the water allow.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="player">The player, facing the way of the throw.</param>
+    /// <param name="map">Their map.</param>
+    /// <param name="target">The tile of water the stone first touches.</param>
+    void Skip(ISimContext context, PlayerState player, MapState map, Cell target);
+
     /// <summary>Uses a handful: on a tile within reach it starts or heaps up a figure, and otherwise a snowball is thrown.</summary>
     /// <param name="context">The game.</param>
     /// <param name="player">The player, who holds it.</param>
@@ -45,6 +52,7 @@ internal sealed class Pastimes(ISocial social) : IPastimes
 {
     private readonly int finished = 3;
     private readonly int armful = 20;
+    private readonly int longest = 9;
 
     /// <inheritdoc />
     public bool Gather(ISimContext context, PlayerState player, MapState map, Cell target)
@@ -68,6 +76,44 @@ internal sealed class Pastimes(ISocial social) : IPastimes
         context.Sound("pick", map.Id, target.X, target.Y);
         context.Effect(material == "snowball" ? "flurry" : "grit", map.Id, target.X + 0.5f, target.Y + 0.5f);
         return true;
+    }
+
+    /// <inheritdoc />
+    public void Skip(ISimContext context, PlayerState player, MapState map, Cell target)
+    {
+        (int x, int y) = player.Facing switch { Direction.Left => (-1, 0), Direction.Right => (1, 0), Direction.Up => (0, -1), _ => (0, 1) };
+        int room = 0;
+
+        while (room < longest && map.Contains(new Cell(target.X + (x * room), target.Y + (y * room))) && map.GroundAt(new Cell(target.X + (x * room), target.Y + (y * room))) == Ground.Water)
+        {
+            room++;
+        }
+
+        if (!player.Inventory.Remove("stone"))
+        {
+            return;
+        }
+
+        // A throw is good for some hops, but the stone runs aground when the water runs out.
+        int hops = Math.Min(room, 1 + context.Random.Next(5) + context.Random.Next(5));
+        context.Sound("swing", map.Id, player.X, player.Y);
+        context.Effect("skip", map.Id, target.X + 0.5f, target.Y + 0.5f, (hops * 4) + (int)player.Facing);
+        WorldFacts world = context.State.World;
+        int best = world.Total("best_skips");
+
+        if (hops > best)
+        {
+            world.Count("best_skips", hops - best);
+        }
+
+        if (hops > best && hops >= 5)
+        {
+            context.Announce($"{player.Name} skips a stone {hops} times, the best throw yet!");
+        }
+        else
+        {
+            context.Toast(player.Id, hops == 1 ? "Plop. Once." : $"The stone skips {hops} times.");
+        }
     }
 
     /// <inheritdoc />

@@ -3,6 +3,9 @@ namespace Markwardt.TownSim;
 /// <summary>Sound effects and music, synthesized when the game starts.</summary>
 internal interface ISoundBank
 {
+    /// <summary>Gets or sets a value indicating whether effects are silenced.</summary>
+    bool Muted { get; set; }
+
     /// <summary>Starts playing through players added under a node.</summary>
     /// <param name="parent">The node, which lives as long as the sound should.</param>
     void Attach(Node parent);
@@ -27,6 +30,9 @@ internal sealed class SoundBank : ISoundBank
     private int next;
 
     /// <inheritdoc />
+    public bool Muted { get; set; }
+
+    /// <inheritdoc />
     public void Attach(Node parent)
     {
         players.Clear();
@@ -46,7 +52,7 @@ internal sealed class SoundBank : ISoundBank
     /// <inheritdoc />
     public void Play(string name)
     {
-        if (players.Count == 0 || !GodotObject.IsInstanceValid(players[0]))
+        if (Muted || players.Count == 0 || !GodotObject.IsInstanceValid(players[0]))
         {
             return;
         }
@@ -91,6 +97,8 @@ internal sealed class SoundBank : ISoundBank
                 "rocket" => (500, 2300, 0.75f, 0.1f),
                 "burst" => (280, 45, 0.7f, 0.9f),
                 "gust" => (240, 520, 0.6f, 0.95f),
+                "skip" => (900, 1500, 0.07f, 0.35f),
+                "thunder" => (80, 28, 1.8f, 0.93f),
                 _ => (400, 400, 0.06f, 0),
             };
             effects[name] = sound = name.StartsWith("song_", StringComparison.Ordinal)

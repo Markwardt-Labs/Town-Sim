@@ -355,6 +355,21 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         menu.IsOpen.ShouldBeFalse();
     }
 
+    /// <summary>The pause page switches music and effects, each leaving the other alone.</summary>
+    [Test]
+    public void SoundCanBeSwitchedFromThePausePage()
+    {
+        List<(bool Music, bool Effects)> heard = [];
+        menu.Heard = (music, effects) => heard.Add((music, effects));
+        menu.Open(MenuPage.Pause);
+        Refresh();
+
+        menu.All<CheckBox>().Single(box => box.Text == "Music").ButtonPressed = false;
+        menu.All<CheckBox>().Single(box => box.Text == "Sound effects").ButtonPressed = false;
+
+        heard.ShouldBe([(false, true), (false, false)]);
+    }
+
     /// <summary>The map page draws every kind of area and follows who is on it.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]

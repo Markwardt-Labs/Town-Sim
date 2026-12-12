@@ -51,6 +51,12 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
 
     private PlayerState? Self => session.State?.Players.GetValueOrDefault(session.PlayerId);
 
+    /// <summary>Gets or sets a value indicating whether sound effects play.</summary>
+    public bool Effects { get; set; } = true;
+
+    /// <summary>Gets or sets what is told the player's choice of music and sound effects, to be remembered.</summary>
+    public Action<bool, bool>? Tuned { get; set; }
+
     /// <inheritdoc />
     public override void _Ready()
     {
@@ -60,7 +66,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         vignette.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         layer.AddChild(vignette);
         curtain.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-        weather = new WeatherOverlay();
+        weather = new WeatherOverlay { Thundered = () => services.Sounds.Play("thunder") };
         hud = new Hud(services, session.Send);
         dialogue = new DialoguePanel(services, session.Send);
         menu = new GameMenu(services, session.Send) { IsHost = session.IsHost, IsShared = session.IsShared };
@@ -76,6 +82,14 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         layer.AddChild(waiting);
         hud.Visible = false;
         menu.Quit = () => Leave("");
+        services.Sounds.Muted = !Effects;
+        menu.Hearing = (music, Effects);
+        menu.Heard = (tune, effects) =>
+        {
+            (music, Effects) = (tune, effects);
+            services.Sounds.Muted = !effects;
+            Tuned?.Invoke(tune, effects);
+        };
         dialogue.Shop = villager =>
         {
             session.Send(new PlayerCommand { Kind = CommandKind.EndTalk });
@@ -145,6 +159,13 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
 
         Steer(self, seconds);
         world.Refresh(state, session.PlayerId, session.MapRevision, seconds);
+
+        // Only now is the view on the map an arrival's effects belong to.
+        foreach (SimEvent happened in events.Where(happened => happened.Kind == SimEventKind.Effect && happened.Map == world.Map))
+        {
+            world.Spark(happened.Text, happened.X, happened.Y, happened.Value);
+        }
+
         tally.Watch(state.World);
         Unveil(self.Map, seconds);
         bool busy = menu.IsOpen || self.Conversation is not null || fishing.IsPlaying;
@@ -398,7 +419,10 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
     // The tile an interaction without the mouse is meant for, and the words that say so.
     // Prompts name the key that answers them, which on a gamepad is its A button.
     private string Buttoned(string prompt)
-        => menu.Pad && prompt.StartsWith("E: ", StringComparison.Ordinal) ? "A: " + prompt[3..] : prompt;
+        => !menu.Pad ? prompt
+            : prompt.StartsWith("E: ", StringComparison.Ordinal) ? "A: " + prompt[3..]
+            : prompt.StartsWith("Space: ", StringComparison.Ordinal) ? "X: " + prompt[7..]
+            : prompt;
 
     private (Cell Cell, string Prompt) Pick(GameState state, PlayerState self, MapState map)
     {
@@ -499,7 +523,9 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             return (new Cell((int)MathF.Floor(pet.X), (int)MathF.Floor(pet.Y)), $"E: {deed}{pet.Name}");
         }
 
-        return (ahead, Shaking(state, map, ahead) is { Length: > 0 } shake ? shake : Gathering(state, self, map, ahead));
+        return (ahead, Shaking(state, map, ahead) is { Length: > 0 } shake ? shake
+            : self.Held == "stone" && map.GroundAt(ahead) == Ground.Water && map.ObjectAt(ahead) is null ? "Space: Skip a stone"
+            : Gathering(state, self, map, ahead));
     }
 
     // Trees are all about, so only the one faced is offered, and only while it has not been shaken today.
@@ -668,7 +694,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             { Kind: ObjectKind.Figure, Item: "snow_figure", Health: >= 3, Text: { } worn } => $"Take back the {services.Catalog.Items[worn].Name.ToLowerInvariant()}",
             { Kind: ObjectKind.Figure, Item: "snow_figure", Health: >= 3 } => self.Held is { } hat && services.Catalog.Items[hat].Kind == ItemKind.Hat ? "Give it the hat" : "",
             { Kind: ObjectKind.Scenery, Item: "mailbox" } => "Read mail",
-            { Kind: ObjectKind.Placed, Item: "chest" } => "Open chest",
+            { Kind: ObjectKind.Placed, Item: "chest" } => services.Catalog.Dyes.Any(dye => dye.Item == self.Held) ? "Open chest (use to dye it)" : "Open chest",
             { Kind: ObjectKind.Placed, Item: "harvest_golem" } => "See what it gathered",
             { Kind: ObjectKind.Placed, Item: "farm_stand" } => "Stock the stand",
             { Kind: ObjectKind.Placed, Item: "bird_feeder" } => Feeder(state, self, cell),
@@ -677,7 +703,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             { Kind: ObjectKind.Placed, Item: "waystone" } => "Travel",
             { Kind: ObjectKind.Placed, Item: "race_post" } => self.Dash is null ? "Run the course" : "Give up the run",
             { Kind: ObjectKind.Placed, Item: "signpost" } => "Write on the sign",
-            { Kind: ObjectKind.Placed } woven when services.Catalog.Dyeable.Contains(woven.Item) => services.Catalog.Dyes.Any(dye => dye.Item == self.Held) ? $"Dye the {services.Catalog.Items[woven.Item].Name.ToLowerInvariant()}" : "",
+            { Kind: ObjectKind.Placed } woven when services.Catalog.Dyeable.Contains(woven.Item) && !woven.Item.IsSeat => services.Catalog.Dyes.Any(dye => dye.Item == self.Held) ? $"Dye the {services.Catalog.Items[woven.Item].Name.ToLowerInvariant()}" : "",
             { Kind: ObjectKind.Placed } seat when seat.Item.IsSeat => "Sit down",
             { Kind: ObjectKind.Placed, Item: "pedestal", Text: { } shown } => $"Take the {services.Catalog.Items[shown].Name.ToLowerInvariant()}",
             { Kind: ObjectKind.Placed, Item: "pedestal" } => self.Held is { } held and not ("snowball" or "wet_sand") && services.Catalog.Items[held].Kind != ItemKind.Tool ? $"Show the {services.Catalog.Items[held].Name.ToLowerInvariant()}" : "",
@@ -731,9 +757,6 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         {
             case SimEventKind.Sound when here:
                 services.Sounds.Play(happened.Text);
-                break;
-            case SimEventKind.Effect when here && happened.Map == world.Map:
-                world.Spark(happened.Text, happened.X, happened.Y, happened.Value);
                 break;
             // The calendar already shows the day and its part, so their passing is only noted with the other short messages.
             case SimEventKind.Toast:

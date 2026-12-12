@@ -222,7 +222,8 @@ internal sealed partial class Main : Node
             return;
         }
 
-        GameScreen screen = new(Screens, started.Session, settings.Music);
+        GameScreen screen = new(Screens, started.Session, settings.Music) { Effects = settings.Sounds };
+        screen.Tuned = (tunes, effects) => Preferences.Save(Preferences.Load() with { Music = tunes, Sounds = effects });
         screen.Left = async reason =>
         {
             string trouble = await End();

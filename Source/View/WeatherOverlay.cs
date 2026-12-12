@@ -1,6 +1,6 @@
 namespace Markwardt.TownSim;
 
-/// <summary>Rain, snow and the day's sky events drawn over the view.</summary>
+/// <summary>Rain, snow, lightning and the day's sky events drawn over the view.</summary>
 internal sealed partial class WeatherOverlay : Control
 {
     private readonly Color[] bows = [new(0.95f, 0.3f, 0.3f), new(0.98f, 0.6f, 0.2f), new(0.98f, 0.9f, 0.3f), new(0.35f, 0.85f, 0.4f), new(0.3f, 0.65f, 0.98f), new(0.4f, 0.4f, 0.9f), new(0.7f, 0.45f, 0.9f)];
@@ -9,6 +9,18 @@ internal sealed partial class WeatherOverlay : Control
     private SkyEvent shown;
     private float fade;
     private float time;
+    private readonly Random luck = new(5);
+    private float strikeIn = 4;
+    private float thunderIn;
+    private float flash;
+    private float boltAt;
+    private int bolts;
+
+    /// <summary>Gets or sets what is told when the thunder of a stroke of lightning reaches the ear.</summary>
+    public Action? Thundered { get; set; }
+
+    /// <summary>Gets how brightly the last stroke of lightning still shows, from 1 as it strikes to 0.</summary>
+    public float Flash => flash;
 
     /// <summary>Gets or sets what is falling.</summary>
     public Weather Falling
@@ -52,6 +64,8 @@ internal sealed partial class WeatherOverlay : Control
 
         fade = overhead == SkyEvent.None ? MathF.Max(0, fade - ((float)delta * 1.2f)) : MathF.Min(1, fade + ((float)delta * 1.2f));
         SelfModulate = new Color(1, 1, 1, weather == Weather.Sunny ? fade : 1);
+
+        Strike((float)delta);
 
         if (weather != Weather.Sunny || fade > 0)
         {
@@ -116,6 +130,73 @@ internal sealed partial class WeatherOverlay : Control
         if (!snow)
         {
             Splashes();
+        }
+
+        if (flash > 0)
+        {
+            Lightning();
+        }
+    }
+
+    // A storm strikes now and then, never often, and the thunder follows the light a moment behind.
+    private void Strike(float delta)
+    {
+        flash = MathF.Max(0, flash - (delta * 2.6f));
+
+        if (thunderIn > 0)
+        {
+            thunderIn -= delta;
+
+            if (thunderIn <= 0)
+            {
+                Thundered?.Invoke();
+            }
+        }
+
+        if (weather != Weather.Storm)
+        {
+            flash = 0;
+            return;
+        }
+
+        strikeIn -= delta;
+
+        if (strikeIn <= 0)
+        {
+            strikeIn = 9 + (luck.NextSingle() * 14);
+            thunderIn = 0.4f + (luck.NextSingle() * 0.9f);
+            boltAt = 0.36f + (luck.NextSingle() * 0.34f);
+            bolts++;
+            flash = 1;
+        }
+    }
+
+    // A soft flicker over everything, twice, and for the first instant a forked bolt at the top of the view.
+    private void Lightning()
+    {
+        float glare = flash > 0.75f ? (flash - 0.75f) * 1.6f : flash is > 0.3f and < 0.6f ? 0.22f : flash * 0.15f;
+        DrawRect(new Rect2(Vector2.Zero, Size), new Color(0.86f, 0.9f, 1, glare));
+
+        if (flash < 0.55f)
+        {
+            return;
+        }
+
+        List<Vector2> path = [new(MathF.Floor(Size.X * boltAt), 0)];
+
+        for (int joint = 1; joint <= 7; joint++)
+        {
+            float jag = (Scatter(joint, bolts, 41.17f) - 0.5f) * 18;
+            path.Add(new Vector2(MathF.Floor(path[^1].X + jag), MathF.Floor(Size.Y * 0.055f * joint)));
+        }
+
+        Color glow = new(0.7f, 0.78f, 1, flash * 0.55f);
+        Color core = new(1, 1, 0.94f, flash);
+
+        foreach ((Color colour, float width) in (ReadOnlySpan<(Color, float)>)[(glow, 4), (core, 1.5f)])
+        {
+            DrawPolyline([.. path], colour, width);
+            DrawPolyline([path[3], path[3] + new Vector2(14, 10), path[3] + new Vector2(18, 24)], colour, width * 0.6f);
         }
     }
 

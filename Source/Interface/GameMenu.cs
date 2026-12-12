@@ -39,6 +39,12 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     /// <summary>Gets or sets what leaves the game for the main menu.</summary>
     public Action? Quit { get; set; }
 
+    /// <summary>Gets or sets whether music and sound effects are on, as the pause page shows them.</summary>
+    public (bool Music, bool Effects) Hearing { get; set; } = (true, true);
+
+    /// <summary>Gets or sets what is told when either is switched on the pause page.</summary>
+    public Action<bool, bool>? Heard { get; set; }
+
     /// <inheritdoc />
     public override void _Ready()
     {
@@ -2039,7 +2045,21 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         }
 
         page.AddChild(gestures);
+        HBoxContainer sound = services.Ui.Row(10);
+        CheckBox tunes = new() { Text = "Music", ButtonPressed = Hearing.Music, FocusMode = FocusModeEnum.None };
+        CheckBox effects = new() { Text = "Sound effects", ButtonPressed = Hearing.Effects, FocusMode = FocusModeEnum.None };
+        tunes.Toggled += on => Switch((on, Hearing.Effects));
+        effects.Toggled += on => Switch((Hearing.Music, on));
+        sound.AddChild(tunes);
+        sound.AddChild(effects);
+        page.AddChild(sound);
         page.AddChild(services.Ui.Button("Resume", Close));
         page.AddChild(services.Ui.Button(IsHost ? "Save and quit to the main menu" : "Leave for the main menu", () => Quit?.Invoke()));
+    }
+
+    private void Switch((bool Music, bool Effects) choice)
+    {
+        Hearing = choice;
+        Heard?.Invoke(choice.Music, choice.Effects);
     }
 }

@@ -166,7 +166,7 @@ At most one keepsake is missing at a time, recorded on `WorldFacts` with where i
 
 ## Farm stand
 
-The stand is a placed object whose contents open like a chest. `FarmStand` sends at most one buyer when the afternoon begins and one when the evening begins (`WorldFacts.StandVisit`), tracked with the day's buyers on `WorldFacts` so that saving and loading cannot bring them round again. Because it pays above the shipping price, `Offer` caps what it pays at the cheapest way of getting the item for money (villagers' shops, the caravan stall or the merchant's cart), directly or through one recipe made only of such goods; without that, buying and reselling would make money.
+The stand is a placed object whose contents open like a chest. `FarmStand` sends at most one buyer when the afternoon begins and one when the evening begins (`WorldFacts.StandVisit`), tracked with the day's buyers on `WorldFacts` so that saving and loading cannot bring them round again. Because it pays above the shipping price, `Offer` caps what it pays at the cheapest way of getting the item for money (villagers' shops, the caravan stall or the merchant's cart), directly or by processing and cooking such goods, up to three steps deep; without that, buying and reselling would make money.
 
 ## Timed runs
 
@@ -201,6 +201,8 @@ A visit is real state (`GameState.Birds`) and sent in snapshots, so every screen
 ## Snow and sand
 
 `Pastimes` handles both, as one mechanic with two materials. A figure is an object of its own kind (`ObjectKind.Figure`) whose item says which it is and whose health how far it has been built, so no rule that treats placed things as property (reclaiming, moving when a room grows) takes it for one: it gives nothing back when knocked down, and only a hat on it has to be kept. A hoe knocks one down where treasure is buried under it, leaving the hat lying, so the dig is never blocked. It does not block, so it can never wall anyone in, and whatever needs its tile (a building, the merchant's cart, a town's new decorations) takes it, setting any hat down. Whether snow or sand lies on a tile is asked of `MapState`, which the screen's prompt asks too.
+
+A skipped stone is also `Pastimes`: the host counts the open water ahead, rolls the hops and records the settlement's best, and the flight is only an effect whose value packs the hops and the facing, so there is no state for it.
 
 ## The sky
 

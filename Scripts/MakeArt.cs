@@ -482,12 +482,50 @@ static partial class Art
         Rim();
         Autotiles();
         Edges();
+        Undyed("chest", "armchair", "armchair_front", "rocking_chair", "rocking_chair_front", "deck_chair", "deck_chair_front");
         Directory.CreateDirectory(folder);
         Pack(folder);
         Png.Save(Path.Combine(folder, "Icon.png"), Icon());
     }
 
     private static void Add(string name, Canvas image) => Sprites.Add((name, image));
+
+    // A pale copy of each, shading kept, so that a dye tints it its own colour rather than muddying the paint.
+    private static void Undyed(params string[] names)
+    {
+        foreach (string name in names)
+        {
+            Canvas painted = Sprites.Single(sprite => sprite.Name == name).Image;
+            Canvas pale = New(painted.W, painted.H);
+            float brightest = 1;
+
+            for (int y = 0; y < painted.H; y++)
+            {
+                for (int x = 0; x < painted.W; x++)
+                {
+                    brightest = painted.Solid(x, y) ? Math.Max(brightest, Luma(painted.Get(x, y))) : brightest;
+                }
+            }
+
+            for (int y = 0; y < painted.H; y++)
+            {
+                for (int x = 0; x < painted.W; x++)
+                {
+                    Rgba was = painted.Get(x, y);
+
+                    if (was.A > 0)
+                    {
+                        float light = MathF.Pow(Math.Min(1, Luma(was) / (brightest * 0.85f)), 0.6f);
+                        pale.Px(x, y, was.A < 160 ? was : Rgba.Hex("2b1a2c").Mix("fbf4e4", light).WithAlpha(was.A));
+                    }
+                }
+            }
+
+            Add(name + "_plain", pale);
+        }
+
+        static float Luma(Rgba c) => (c.R * 0.299f) + (c.G * 0.587f) + (c.B * 0.114f);
+    }
 
     // A stable per-name seed (string.GetHashCode differs between runs).
     private static Random Seeded(string name)
@@ -2727,6 +2765,9 @@ static partial class Art
             "onion" => new("2c6c54", "429c6c", "80cc90"),
             "beet" => new("2c5830", "42823c", "70b050"),
             "kale" => new("286048", "3e8a60", "84c888"),
+            "leek" => new("2c5c54", "448c74", "8cc4a0"),
+            "zucchini" => new("245428", "367c30", "68b044"),
+            "turnip" => new("346c30", "4c9c38", "8ccc50"),
             _ => CropLeaf,
         };
 
@@ -2859,7 +2900,7 @@ static partial class Art
         }
     }
 
-    private static readonly string[] CropIds = ["parsnip", "potato", "cauliflower", "wheat", "strawberry", "tomato", "blueberry", "corn", "pumpkin", "winterroot", "radish", "melon", "pepper", "eggplant", "cranberry", "grape", "frost_cabbage", "garlic", "carrot", "sunflower", "onion", "beet", "kale"];
+    private static readonly string[] CropIds = ["parsnip", "potato", "cauliflower", "wheat", "strawberry", "tomato", "blueberry", "corn", "pumpkin", "winterroot", "radish", "melon", "pepper", "eggplant", "cranberry", "grape", "frost_cabbage", "garlic", "carrot", "sunflower", "onion", "beet", "kale", "leek", "zucchini", "turnip"];
 
     private static void Crops()
     {
@@ -3041,6 +3082,50 @@ static partial class Art
                     : [(3f, 8f, 7f, 1.3f), (13f, 8f, 9f, 1.3f), (8f, 3.5f, 8f, 1.5f), (5.5f, 6f, 7.5f, 1.4f), (10.5f, 6f, 8.5f, 1.4f)])
                 {
                     KaleLeaf(c, bx, 14, tx, ty, width, leaf);
+                }
+
+                return true;
+            case "leek":
+                Ramp shank = new("b4c490", "eef4d4", "ffffff");
+                foreach (int x in new[] { 4, 12, 8 })
+                {
+                    int lift = x == 8 ? 0 : 1;
+                    Part(c, l => l.Line(x, 10, x - 3, 3 + lift, leaf.Mid).Line(x - 1, 10, x - 3, 5 + lift, leaf.Dark).Line(x, 10, x, (ripe ? 1 : 4) + lift, leaf.Light).Line(x + 1, 10, x + 3, 4 + lift, leaf.Mid), 0.5f);
+                    Part(c, l => l.Rect(x - 1, ripe ? 9 : 11, ripe ? 3 : 2, ripe ? 5 : 3, shank.Mid).Rect(x - 1, ripe ? 9 : 11, 1, ripe ? 5 : 3, shank.Light).Px(x, 14, shank.Dark), 0.5f);
+                }
+
+                return true;
+            case "zucchini":
+                Leaves(c, leaf, 3.8f, 3f, (3.5f, 7.5f), (12.5f, 7.5f), (6f, 4f), (10.5f, 4.5f), (8f, 8f));
+                if (ripe)
+                {
+                    Ramp skin = new("1c4c24", "358038", "84c454");
+                    Part(c, l => l.Ball(6, 11.5f, 5.4f, 2.1f, skin).Rect(11, 11, 2, 2, "a8c060"), 0.6f);
+                    c.Px(3, 10, "c8f088").Px(4, 10, "c8f088").Px(6, 11, "a4d86c").Px(8, 11, "a4d86c");
+                    Part(c, l => l.Ball(10.5f, 13.6f, 4.2f, 1.6f, skin), 0.6f);
+                    c.Px(8, 13, "c8f088").Px(9, 13, "c8f088");
+                    c.Stamp(12, 6, With(('1', "ffe870"), ('2', "f8a828")), ".1.", "121", ".1.");
+                }
+                else
+                {
+                    c.Stamp(6, 9, With(('1', "ffe870"), ('2', "f8a828")), "1.1", "121", ".2.");
+                    c.Stamp(10, 2, With(('1', "ffe870"), ('2', "f8a828")), ".1.", "121", ".1.");
+                }
+
+                return true;
+            case "turnip":
+                foreach ((float tx, float ty, float bx) in new[] { (2.5f, 4f, 7f), (13.5f, 4f, 9f), (6f, 1.5f, 7.5f), (10.5f, 2f, 8.5f) })
+                {
+                    KaleLeaf(c, bx, ripe ? 9 : 13, tx, ty, ripe ? 1.3f : 1.1f, leaf);
+                }
+
+                if (ripe)
+                {
+                    Ramp white = new("b4a4bc", "f0e8f0", "ffffff");
+                    Ramp crown = new("5c2874", "8c46a8", "c488d8");
+                    Part(c, l => l.Ball(8, 11.6f, 4.6f, 3.4f, white), 0.6f);
+                    Part(c, l => l.Ball(8, 10, 3.8f, 1.9f, crown), 0.3f);
+                    c.Px(6, 9, crown.Light).Px(7, 9, crown.Light).Px(5, 12, "ffffff").Px(8, 15, white.Dark);
                 }
 
                 return true;
@@ -5379,6 +5464,9 @@ static partial class Art
             ["onion"] = ["..Gg..", "..AA..", ".AOOo.", "AOAOop", "oOOoop", ".pppp."],
             ["beet"] = [".G..G.", "..qg..", ".jqqq.", "jqqqqi", ".qqqi.", "...i.."],
             ["kale"] = [".GgGg.", "GgGggf", "gGfgGf", ".ggfg.", "..GG..", "..G..."],
+            ["leek"] = ["...gG.", "..gGf.", ".eGf..", "eec...", "ec....", "z.z..."],
+            ["zucchini"] = ["....l.", "...gG.", "..gGf.", ".gGf..", "gGf...", "ff...."],
+            ["turnip"] = [".gGg..", "..g...", ".HhhH.", "hhhhhi", "eEEEec", ".eec.."],
         };
         foreach (string id in CropIds)
         {
@@ -7841,7 +7929,7 @@ static partial class Art
             ("parsnip", "e8d090"), ("potato", "c08850"), ("cauliflower", "f4f0dc"), ("tomato", "e4402c"), ("corn", "f8cc20"), ("pumpkin", "ec7c1c"),
             ("radish", "e8488c"), ("pepper", "68b428"), ("eggplant", "7c3c9c"), ("frost_cabbage", "98dcc8"), ("winterroot", "6898e0"),
             ("garlic", "e4dcc0"), ("carrot", "f8841c"), ("onion", "d89c40"), ("beet", "a01c54"), ("kale", "3c8840"),
-            ("cucumber", "5c9c34"), ("yam", "c4603c"),
+            ("cucumber", "5c9c34"), ("yam", "c4603c"), ("leek", "b8d890"), ("zucchini", "3c8030"), ("turnip", "c8a0d0"),
         })
         {
             Dictionary<char, Rgba> tint = Tinted(color);
@@ -10310,6 +10398,96 @@ static partial class Art
             "......Gg......",
             ".....zaaz.....",
             "......Gg......");
+        Item("leek",
+            "..........fG.g",
+            ".........fGgGg",
+            "......f.fGgGf.",
+            "......GfGgGf..",
+            ".......GgGfGg.",
+            "......eGGfGg..",
+            ".....EEeGf....",
+            "....EEeec.....",
+            "...EEeec......",
+            "..EEeec.......",
+            ".zEeec........",
+            "z.zcc.........",
+            "..z.z.........",
+            "..............");
+        Item("zucchini",
+            "..............",
+            "..........ll..",
+            ".........lO...",
+            "........gGf...",
+            ".......gGGff..",
+            "......gGgff...",
+            ".....gGgGff...",
+            "....gGgfff....",
+            "...gGGgff.....",
+            "..gGgGff......",
+            "..gGgff.......",
+            "..fgff........",
+            "...ff.........",
+            "..............");
+        Item("turnip",
+            "....G....G....",
+            "....gG..Gg....",
+            ".....gG.g.....",
+            "......ggf.....",
+            "....HHhhhh....",
+            "...HHhhhhhi...",
+            "..HHhhhhhhhi..",
+            "..hhhhhhhhii..",
+            "..EEhhhhhhee..",
+            "..EEEEEEEeec..",
+            "...EEEEEeec...",
+            "....EEEeec....",
+            "......ec......",
+            ".......c......");
+        Item("leek_tart",
+            "..............",
+            "..............",
+            "....aaaaaa....",
+            "..aaYYYYYYaa..",
+            ".aYYgGgYYYYYa.",
+            ".aYYGeGYgGgYa.",
+            ".aYYgGgYGeGYa.",
+            ".aYYYYgGggGYa.",
+            ".zaaYYGeGYaaz.",
+            ".zzaaaaaaaazz.",
+            "..zzzzzzzzzz..",
+            "..............",
+            "..............",
+            "..............");
+        Item("zucchini_bread",
+            "..............",
+            "..............",
+            "....aaaaaa....",
+            "..aaAAAAAAaa..",
+            ".aAAAAAAAAAAa.",
+            ".zAAgAAAAfAAz.",
+            ".zAAAAAgAAAAz.",
+            ".zAfAAAAAAgAz.",
+            ".zAAAAfAAAAAz.",
+            ".zAgAAAAAfAAz.",
+            ".zzzzzzzzzzzz.",
+            "..............",
+            "..............",
+            "..............");
+        Item("turnip_stew", With(('1', "f0cc88"), ('2', "c89458")),
+            "....c...c.....",
+            "...c...c......",
+            "....c...c.....",
+            "..............",
+            "...22222222...",
+            ".211EE11hh122.",
+            ".21EEe1hHh122.",
+            ".b221111Ee22b.",
+            ".bBBbbbbbbbdd.",
+            "..bEBbbbbbdd..",
+            "..bBbbbbbbdd..",
+            "...bbbbbbdd...",
+            "....dddddd....",
+            "..............");
         foreach (string fish in new[] { "char", "sturgeon", "golden_trout" })
         {
             SmokedFish(fish);

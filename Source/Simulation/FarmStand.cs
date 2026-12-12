@@ -133,14 +133,23 @@ internal sealed class FarmStand(IMerchant merchant) : IFarmStand
 
     /// <inheritdoc />
     public int? Cost(ISimContext context, string item)
+        => Cost(context, item, 3);
+
+    // Made goods are followed back far enough to reach what is sold: milk to cheese to aged cheese.
+    private int? Cost(ISimContext context, string item, int steps)
     {
+        if (steps == 0)
+        {
+            return Asked(context, item);
+        }
+
         // What comes up in a crab pot is caught, not made out of the bait.
         IEnumerable<int?> processed = context.Catalog.Machines
             .Where(recipe => recipe.Output == item && recipe.Input is not null && recipe.Machine != "crab_pot")
-            .Select(recipe => Asked(context, recipe.Input!) * recipe.InputCount);
+            .Select(recipe => Cost(context, recipe.Input!, steps - 1) * recipe.InputCount / recipe.Count);
         IEnumerable<int?> cooked = context.Catalog.Recipes
-            .Where(recipe => recipe.Output == item && recipe.Ingredients.Keys.All(part => Asked(context, part) is not null))
-            .Select(recipe => (int?)(recipe.Ingredients.Sum(part => Asked(context, part.Key)!.Value * part.Value) / recipe.Count));
+            .Where(recipe => recipe.Output == item)
+            .Select(recipe => recipe.Ingredients.Aggregate((int?)0, (sum, part) => sum + (Cost(context, part.Key, steps - 1) * part.Value)) / recipe.Count);
         return processed.Concat(cooked).Append(Asked(context, item)).Min();
     }
 

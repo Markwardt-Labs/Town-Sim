@@ -13,6 +13,7 @@ internal sealed class HostSession : IGameSession
     private readonly Dictionary<int, string> peers = [];
     private readonly HashSet<int> refused = [];
     private readonly Dictionary<string, string> sent = [];
+    private readonly Dictionary<string, string> placed = [];
     private float snapshotSeconds;
     private float syncSeconds;
 
@@ -40,7 +41,7 @@ internal sealed class HostSession : IGameSession
     }
 
     /// <summary>Gets the version both sides must share.</summary>
-    public static string Version => "TownSim/38";
+    public static string Version => "TownSim/39";
 
     /// <inheritdoc />
     public GameState State => simulation.Context.State;
@@ -228,8 +229,11 @@ internal sealed class HostSession : IGameSession
 
         List<string> gone = [.. context.ChangedMaps.Where(id => !State.Maps.ContainsKey(id))];
 
+        // A player who changed map is told at once, or the door they came through is heard on a map they think they are not on.
+        bool moved = State.Players.Values.Any(player => placed.GetValueOrDefault(player.Id) != player.Map);
+
         // Changes of state go out first, so an event that opens something finds it already there.
-        if (syncSeconds <= 0 || gone.Count > 0 || events.Any(happened => happened.Kind is not (SimEventKind.Sound or SimEventKind.Effect)))
+        if (syncSeconds <= 0 || gone.Count > 0 || moved || events.Any(happened => happened.Kind is not (SimEventKind.Sound or SimEventKind.Effect)))
         {
             syncSeconds = 0.1f;
             Sync("world", State.World, new NetMessage { World = State.World });
@@ -237,6 +241,7 @@ internal sealed class HostSession : IGameSession
             foreach (PlayerState player in State.Players.Values)
             {
                 Sync("p:" + player.Id, player, new NetMessage { Player = player });
+                placed[player.Id] = player.Map;
             }
 
             foreach (VillagerState villager in State.Villagers.Values)

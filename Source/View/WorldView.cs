@@ -171,6 +171,12 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             return;
         }
 
+        if (name == "skip")
+        {
+            Skim(x, y, delay);
+            return;
+        }
+
         if (name == "leaf")
         {
             breeze.Shake(new Vector2(x * 16, (y * 16) + 21));
@@ -207,6 +213,15 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                 Modulate = name == "splash" ? new Color(0.5f, 0.7f, 1.6f) : Colors.White,
             });
         }
+    }
+
+    // The host says where a skipped stone first touches, how often it does and which way it goes.
+    private void Skim(float x, float y, int told)
+    {
+        Vector2 way = (Direction)(told % 4) switch { Direction.Left => new Vector2(-1, 0), Direction.Right => new Vector2(1, 0), Direction.Up => new Vector2(0, -1), _ => new Vector2(0, 1) };
+        Vector2 first = new(x * 16, y * 16);
+        List<Vector2> touches = [.. Enumerable.Range(0, told / 4).Select(index => first + (way * index * 16))];
+        sorted.AddChild(new SkippingStone(touches, first - (way * 16) - new Vector2(0, 8), () => Sounded?.Invoke("skip")) { ZIndex = 5 });
     }
 
     // A blow says how hard it landed, on a beast in white and on a farmer in red, and a meal says in green what it gave back.
@@ -760,6 +775,12 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                 if (parts.Length > 1 && parts[1].StartsWith("dye:", StringComparison.Ordinal))
                 {
                     node.Modulate = Dyed(parts[1]["dye:".Length..]) ?? Colors.White;
+
+                    // What is painted has a pale copy to take the dye.
+                    if (art.Has(parts[0] + "_plain"))
+                    {
+                        node.Texture = art.Get(parts[0] + "_plain");
+                    }
                 }
                 else if (parts.Length > 1 && parts[1] != "canopy")
                 {
@@ -1010,6 +1031,9 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                 fronts[index] = front;
             }
 
+            bool dyed = chair.Sprite.Contains("|dye:", StringComparison.Ordinal);
+            front.Texture = art.Get(dyed && art.Has(item + "_front_plain") ? item + "_front_plain" : item + "_front");
+            front.Modulate = dyed ? chair.Node.Modulate : Colors.White;
             front.Rotation = tilt;
         }
 
