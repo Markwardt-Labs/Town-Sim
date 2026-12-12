@@ -777,6 +777,36 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         screen.All<WorldView>().Single().Map.ShouldBe("coast");
     }
 
+    /// <summary>Animals and enemies stand on a soft shadow that leans with the sun, and a child near the player waves at once and cheers now and again, while one far off only looks about.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task CreaturesHaveShadowsAndChildrenPlay()
+    {
+        game.State.Animals.Add(new AnimalState { Id = 710, Kind = "cow", Name = "Bess", X = 55.5f, Y = 43.6f });
+        game.State.Enemies.Add(new EnemyState { Id = 910, Kind = "slime", Map = "settlement", X = 58.5f, Y = 42.6f, Health = 3 });
+        game.Stand(player, new Cell(55, 43));
+        session.MapRevision++;
+        Tick();
+        await TestScene.Frames();
+
+        List<Sprite2D> shadows = [.. screen.All<Sprite2D>().Where(sprite => sprite.Name == "Shadow" && sprite.Texture == screens.Art.Get("shadow") && sprite.ShowBehindParent)];
+        shadows.Count.ShouldBe(2);
+        shadows.ShouldAllBe(shadow => shadow.Scale.X > 0.4f && shadow.GetParent<Sprite2D>().RegionEnabled);
+
+        game.World.Day = 50;
+        game.State.World.Children.Add(new ChildState { Id = 1, Name = "Pip", Born = 10, X = 4.5f, Y = 5.5f, Player = player.Id, Villager = "x" });
+        game.State.World.Children.Add(new ChildState { Id = 2, Name = "Wren", Born = 5, X = 1.5f, Y = 6.5f, Player = player.Id, Villager = "x" });
+        game.Stand(player, new Cell(5, 5), "home");
+        session.MapRevision++;
+        Tick();
+        await TestScene.Frames();
+        Tick();
+
+        List<string> shown = [.. screen.All<ActorSprite>().Select(actor => actor.Animation)];
+        shown.ShouldContain("wave");
+        shown.Count(animation => animation == "wave").ShouldBe(1);
+    }
+
     /// <summary>The daylight beam under a window is cut off at the edge of the room instead of falling into the void beside it.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]

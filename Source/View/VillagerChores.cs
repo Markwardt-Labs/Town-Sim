@@ -15,6 +15,12 @@ internal interface IVillagerChores
     /// <param name="time">The seconds the view has been running.</param>
     /// <returns>How they are shown at that moment.</returns>
     ActorStatus Pose(ActorStatus basis, Chore chore, string villager, float time);
+
+    /// <summary>Gives a child a short spell of play now and then, for as long as someone is by to see: a cheer, and a wave every third time, a little over a second every seven to thirteen seconds, which is different for each child and kept to the clock.</summary>
+    /// <param name="person">The child's identifier.</param>
+    /// <param name="time">The seconds the view has been running.</param>
+    /// <returns>The gesture to show, or null between spells.</returns>
+    string? Play(string person, float time);
 }
 
 /// <inheritdoc />
@@ -82,6 +88,15 @@ internal sealed class VillagerChores : IVillagerChores
             Swings = chore.Stroke > 0 ? Math.Min(strokes - 1, (int)(into / chore.Stroke)) : 0,
             Seconds = chore.Stroke,
         };
+    }
+
+    /// <inheritdoc />
+    public string? Play(string person, float time)
+    {
+        uint hash = Hash(person);
+        float period = 7 + (hash % 1000 / 999f * 6);
+        float into = time + (hash / 1000 % 1000 / 10f);
+        return into % period < 1.3f ? ((int)(into / period) % 3 == 1 ? "wave" : "cheer") : null;
     }
 
     private uint Hash(string text)

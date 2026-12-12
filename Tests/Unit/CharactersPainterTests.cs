@@ -547,6 +547,65 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         }
     }
 
+    /// <summary>Every hairstyle but the buzz cut and bald head catches a few bright strands of the hair's fourth tone on the crown or beside the face (in front or in profile), never more than a handful of pixels.</summary>
+    [Test]
+    public void HairCatchesSparseHighlights()
+    {
+        for (int color = 0; color < Wardrobe.HairColors.Count; color++)
+        {
+            Rgba highlight = new Palette(appearance with { HairColor = color }).HairHighlight;
+
+            for (int hair = 2; hair < Wardrobe.HairStyles.Count; hair++)
+            {
+                CharacterStrip strip = painter.Paint(appearance with { Hair = hair, HairColor = color }, "idle");
+                int front = Matching(strip, (int)Direction.Down, highlight);
+                int side = Matching(strip, (int)Direction.Right, highlight);
+                (front + side).ShouldBeGreaterThan(0, $"hair {hair} colour {color}");
+                front.ShouldBeLessThanOrEqualTo(14, $"hair {hair} colour {color}");
+                side.ShouldBeLessThanOrEqualTo(14, $"hair {hair} colour {color} side");
+            }
+        }
+
+    }
+
+    /// <summary>A bald head, a body and a face never take the hair's highlight colour in any view or frame.</summary>
+    [Test]
+    public void OnlyHairIsHighlighted()
+    {
+        for (int color = 0; color < Wardrobe.HairColors.Count; color++)
+        {
+            Appearance bare = appearance with { Hair = 0, HairColor = color };
+            Rgba highlight = new Palette(bare).HairHighlight;
+            CharacterStrip strip = painter.Paint(bare, "walk");
+
+            for (int dir = 0; dir < 4; dir++)
+            {
+                for (int frame = 0; frame < strip.Frames; frame++)
+                {
+                    Matching(strip, dir, highlight, frame).ShouldBe(0, $"colour {color} {dir} {frame}");
+                }
+            }
+        }
+    }
+
+    /// <summary>An adult's torso and legs stay in the split the reference farmers have in plain shirt and trousers: nine rows each, ending on the foot row.</summary>
+    [Test]
+    public void AdultProportionsMatchTheReference()
+    {
+        foreach (Build build in Enum.GetValues<Build>())
+        {
+            Rig rig = Rig.For(appearance with { Build = build });
+            rig.TorsoRows.ShouldBe(9);
+            (rig.FootY + 1 - rig.HipY).ShouldBe(9);
+            rig.HeadTop.ShouldBe(4);
+            (rig.HeadTop + rig.HeadRows).ShouldBe(rig.ShoulderY);
+        }
+
+        Rig child = Rig.For(appearance with { Child = true });
+        child.FootY.ShouldBe(29);
+        child.TorsoRows.ShouldBe(7);
+    }
+
     /// <summary>Bobs, shaggy cuts, long hair and pigtails reach well past the eight pixel head in front view, and no hair is ever drawn on the outer columns, which are left for the outline.</summary>
     [Test]
     public void HairReachesPastTheHeadWithinTheCell()
@@ -1067,6 +1126,22 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         }
 
         return (columns.Min(), columns.Max());
+    }
+
+    private static int Matching(CharacterStrip strip, int dir, Rgba color, int frame = 0)
+    {
+        byte[] cell = Cell(strip, dir, frame);
+        int count = 0;
+
+        for (int i = 0; i < cell.Length; i += 4)
+        {
+            if (cell[i + 3] != 0 && new Rgba(cell[i], cell[i + 1], cell[i + 2]) == color)
+            {
+                count++;
+            }
+        }
+
+        return count;
     }
 
     private static (int Top, int Bottom) Extent(CharacterStrip strip)

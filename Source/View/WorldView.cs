@@ -328,6 +328,16 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             actor.Cast(shadows.Aim.Lean, shadows.Aim.Length);
         }
 
+        foreach (Sprite2D body in animals.Values.Select(animal => animal.Body).Concat(enemies.Values))
+        {
+            if (body.GetNodeOrNull<Sprite2D>("Shadow") is { } shadow)
+            {
+                float wide = Math.Clamp(body.RegionRect.Size.X * 0.75f / 16, 0.5f, 1.6f);
+                shadow.Position = new Vector2(MathF.Round(shadows.Aim.Lean * shadows.Aim.Length * 2), 0);
+                shadow.Scale = new Vector2(wide * (0.65f + (0.35f * shadows.Aim.Length)), 1);
+            }
+        }
+
         Mist(map, delta);
         Frame(map, self);
         Shade(state, map, delta);
@@ -855,9 +865,14 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                 continue;
             }
 
-            bool near = MathF.Abs(child.X - self.X) < 3 && MathF.Abs(child.Y - self.Y) < 3;
-            actor.Pose(new Vector2(child.X * 16, (child.Y * 16) + 2), Direction.Down, near ? child.Name : "", "", delta);
-            actor.Animate(new ActorStatus { Fidgets = true }, 0, delta);
+            float across = self.X - child.X;
+            float down = self.Y - child.Y;
+            bool near = MathF.Abs(across) < 3 && MathF.Abs(down) < 3;
+            bool greeting = Greeting("child:" + child.Id, MathF.Abs(across) < 2.5f && MathF.Abs(down) < 2.5f && self.Conversation is null, delta);
+            string? gesture = greeting ? "wave" : near ? chores.Play("child:" + child.Id, clock) : null;
+            Direction facing = !near ? Direction.Down : MathF.Abs(across) > MathF.Abs(down) ? (across < 0 ? Direction.Left : Direction.Right) : (down < 0 ? Direction.Up : Direction.Down);
+            actor.Pose(new Vector2(child.X * 16, (child.Y * 16) + 2), facing, near ? child.Name : "", "", delta);
+            actor.Animate(new ActorStatus { Fidgets = true, Gesture = gesture }, 0, delta);
         }
 
         foreach (int gone in cradles.Keys.Where(id => !lying.Contains(id)).ToList())
@@ -964,13 +979,14 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             if (!enemies.TryGetValue(enemy.Id, out Sprite2D? node))
             {
                 enemies[enemy.Id] = node = new Sprite2D { Texture = art.Sheet, RegionEnabled = true, Centered = false, Offset = new Vector2(-frame.X / 2, -frame.Y + 3) };
+                node.AddChild(Footing());
                 node.Position = new Vector2(enemy.X * 16, enemy.Y * 16);
                 sorted.AddChild(node);
             }
 
             node.Position = node.Position.Lerp(new Vector2(enemy.X * 16, enemy.Y * 16), 0.5f);
             node.RegionRect = new Rect2(region.Position + new Vector2((int)((clock * 4) + enemy.Id) % 2 * frame.X, 0), frame);
-            node.Modulate = enemy.Hurt > 0 ? new Color(2, 0.8f, 0.8f) : Colors.White;
+            node.SelfModulate = enemy.Hurt > 0 ? new Color(2, 0.8f, 0.8f) : Colors.White;
         }
 
         foreach (int gone in enemies.Keys.Where(id => !seen.Contains(id)).ToList())
@@ -979,6 +995,10 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             enemies.Remove(gone);
         }
     }
+
+    // The soft shadow under a creature's feet, behind its picture so that it does not float.
+    private Sprite2D Footing()
+        => new() { Name = "Shadow", Texture = art.Get("shadow"), ShowBehindParent = true };
 
     private void DrawDrops(GameState state)
     {
@@ -1038,6 +1058,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                     LabelSettings = new LabelSettings { FontSize = 6, OutlineSize = 3, OutlineColor = new Color(0.1f, 0.07f, 0.1f) },
                 };
                 body.AddChild(name);
+                body.AddChild(Footing());
                 sorted.AddChild(body);
                 animals[animal.Id] = node = (body, name);
             }

@@ -1,6 +1,6 @@
 namespace Markwardt.TownSim;
 
-/// <summary>The small comings and goings of a map that only make it feel alive: smoke from chimneys, dust and ripples at every step, petals and leaves on the wind, drops from a watering can and an item hopping up when it is picked up. Nothing here is state, so each machine draws its own.</summary>
+/// <summary>The small comings and goings of a map that only make it feel alive: smoke from chimneys, dust and ripples at every step, petals and leaves on the wind, drops from a watering can, a puff of dirt where a seed goes in and an item hopping up when it is picked up. Nothing here is state, so each machine draws its own.</summary>
 internal interface IAmbience
 {
     /// <summary>Forgets everything seen of a map.</summary>
@@ -30,10 +30,12 @@ internal sealed class Ambience(IArt art) : IAmbience
     private readonly Dictionary<string, int> swings = [];
     private readonly Dictionary<string, int> pack = [];
     private readonly Dictionary<string, int> counted = [];
+    private readonly Dictionary<int, string> sown = [];
     private readonly List<(Sprite2D Node, bool Petals)> canopies = [];
     private readonly List<Effect> drifting = [];
     private readonly HashSet<string> present = [];
     private string owner = "";
+    private string sownMap = "";
     private float smokeWait;
     private float driftWait;
 
@@ -42,6 +44,8 @@ internal sealed class Ambience(IArt art) : IAmbience
     {
         walkers.Clear();
         swings.Clear();
+        sown.Clear();
+        sownMap = "";
         canopies.Clear();
         drifting.Clear();
     }
@@ -88,6 +92,7 @@ internal sealed class Ambience(IArt art) : IAmbience
             Pickups(layer, self);
         }
 
+        Sow(layer, map);
         smokeWait -= delta;
         driftWait -= delta;
 
@@ -239,6 +244,38 @@ internal sealed class Ambience(IArt art) : IAmbience
             for (int puff = 0; puff < 3; puff++)
             {
                 Dust(layer, new Vector2((target.X * 16) + 8, (target.Y * 16) + 11), new Color(0.58f, 0.42f, 0.3f), 0.9f);
+            }
+        }
+    }
+
+    // A crop that turns up in soil that had none throws up a puff of dirt, whoever sowed it; what stood when the map was first seen is only remembered.
+    private void Sow(Node2D layer, MapState map)
+    {
+        bool known = sownMap == map.Id;
+        sownMap = map.Id;
+
+        if (sown.Count > map.Soil.Count)
+        {
+            foreach (int gone in sown.Keys.Where(index => !map.Soil.ContainsKey(index)).ToList())
+            {
+                sown.Remove(gone);
+            }
+        }
+
+        foreach ((int index, SoilState soil) in map.Soil)
+        {
+            if (soil.Crop is null)
+            {
+                sown.Remove(index);
+            }
+            else if (sown.TryAdd(index, soil.Crop) && known)
+            {
+                Cell cell = map.CellAt(index);
+
+                for (int puff = 0; puff < 2; puff++)
+                {
+                    Dust(layer, new Vector2((cell.X * 16) + 8, (cell.Y * 16) + 11), new Color(0.58f, 0.42f, 0.3f), 0.8f);
+                }
             }
         }
     }

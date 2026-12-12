@@ -185,6 +185,22 @@ internal sealed class VillagerChoresTests(Node testScene) : TestClass(testScene)
         }
     }
 
+    /// <summary>A child plays for a little over a second every seven to thirteen seconds, a cheer and then now and again a wave, and each child at its own times.</summary>
+    [Test]
+    public void ChildrenPlayNowAndThen()
+    {
+        string Spells(string child)
+            => string.Concat(Enumerable.Range(0, 400).Select(step => chores.Play(child, step * 0.1f) switch { "cheer" => 'c', "wave" => 'w', _ => '.' }));
+
+        string pip = Spells("child:1");
+        pip.ShouldContain("c");
+        pip.ShouldContain("w");
+        pip.Count(letter => letter != '.').ShouldBeInRange(26, 90);
+        pip.Replace("w", "c").Split('.', StringSplitOptions.RemoveEmptyEntries)[1..^1].ShouldAllBe(spell => spell.Length >= 12 && spell.Length <= 14);
+        Spells("child:2").ShouldNotBe(pip);
+        Spells("child:1").ShouldBe(pip);
+    }
+
     private ActorStatus Seen(Chore chore, float seconds)
     {
         for (float time = seconds; time < 60; time += 0.05f)

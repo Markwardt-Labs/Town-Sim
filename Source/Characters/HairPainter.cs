@@ -50,7 +50,7 @@ internal sealed class HairPainter
             return null;
         }
 
-        Texture(l, hair, spec, s.HeadY, s.View, true);
+        Texture(l, hair, -1, spec, s.HeadY, s.View, true);
 
         return l;
     }
@@ -69,6 +69,7 @@ internal sealed class HairPainter
         Layer d = new(canvas, 32);
         int hair = d.Register(s.Palette.Hair);
         int accent = d.Register(Ramp.From(Wardrobe.ClothColors[s.Appearance.TopColor]));
+        int shine = d.Register(Ramp.Flat(s.Palette.HairHighlight));
         int x0 = s.HeadX + margin;
         int y0 = s.HeadY;
         IEnumerable<HairSpan> spans = s.View switch
@@ -94,7 +95,7 @@ internal sealed class HairPainter
 
         Fit(l);
 
-        Texture(l, hair, spec, y0, s.View, false);
+        Texture(l, hair, shine, spec, y0, s.View, false);
 
         return l;
     }
@@ -539,8 +540,10 @@ internal sealed class HairPainter
         return n;
     }
 
-    private void Texture(Layer l, int hair, HairSpec spec, int y0, Facing view, bool behind)
+    private void Texture(Layer l, int hair, int shine, HairSpec spec, int y0, Facing view, bool behind)
     {
+        List<(int X, int Y)> shines = [];
+
         for (int y = Math.Max(0, y0 - 5); y < 32; y++)
         {
             for (int x = 0; x < 16; x++)
@@ -573,13 +576,27 @@ internal sealed class HairPainter
                 {
                     tone = Tone.Dark;
                 }
+                else if (left == 0 && up >= 1 && down >= 2 && row >= 2 && view != Facing.Side && (y + row) % 3 == 0)
+                {
+                    shines.Add((x, y));
+                }
                 else if (up == 0)
                 {
                     tone = rel < 0.7f ? Tone.Light : Tone.Mid;
+
+                    if (crown && left >= 1 && rel is >= 0.15f and < 0.6f && (x + y) % 2 == 0)
+                    {
+                        shines.Add((x, y));
+                    }
                 }
                 else if (up <= 2 && rel < 0.65f && (x + (2 * y)) % 5 == 0)
                 {
                     tone = Tone.Light;
+
+                    if (up == 1)
+                    {
+                        shines.Add((x, y));
+                    }
                 }
                 else if (!crown && down >= 2 && up >= 1)
                 {
@@ -592,6 +609,11 @@ internal sealed class HairPainter
                     else if (strand == 1 && rel < 0.7f && view != Facing.Side)
                     {
                         tone = Tone.Light;
+
+                        if (y % 2 == 0)
+                        {
+                            shines.Add((x, y));
+                        }
                     }
                     else if (row >= 9 && down == 1)
                     {
@@ -605,6 +627,14 @@ internal sealed class HairPainter
                 }
 
                 l.Set(x, y, hair, tone);
+            }
+        }
+
+        if (shine > 0)
+        {
+            foreach ((int x, int y) in shines)
+            {
+                l.Set(x, y, shine, Tone.Mid);
             }
         }
     }

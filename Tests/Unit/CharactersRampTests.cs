@@ -17,6 +17,19 @@ internal sealed class CharactersRampTests(Node testScene) : TestClass(testScene)
         }
     }
 
+    /// <summary>The hair's highlight is brighter than its lit tone for every hair colour, and is the same every time.</summary>
+    [Test]
+    public void HairHighlightsAreBrighterThanTheLitTone()
+    {
+        for (int color = 0; color < Wardrobe.HairColors.Count; color++)
+        {
+            Palette palette = new(new Appearance { HairColor = color });
+            palette.HairHighlight.Luma.ShouldBeGreaterThan(palette.Hair.Light.Luma + 3f, color.ToString());
+            palette.HairHighlight.A.ShouldBe((byte)255);
+            new Palette(new Appearance { HairColor = color }).HairHighlight.ShouldBe(palette.HairHighlight);
+        }
+    }
+
     /// <summary>The same colour always gives the same ramp, shade leans cool and light leans warm.</summary>
     [Test]
     public void RampsAreDeterministicAndShiftHue()

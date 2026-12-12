@@ -96,6 +96,32 @@ internal sealed class AmbienceTests(Node testScene) : TestClass(testScene)
         Effects("fx_dust").ShouldBe(3);
     }
 
+    /// <summary>A seed that goes into soil that had no crop throws up dirt, and what was already growing when the map was first seen does not.</summary>
+    [Test]
+    public void SowingRaisesDirt()
+    {
+        PlayerState player = game.Player;
+        game.Stand(player, new Cell(20, 20));
+        game.Farm.Soil[game.Farm.Index(new Cell(30, 30))] = new SoilState { Crop = "parsnip" };
+        game.Farm.Soil[game.Farm.Index(new Cell(31, 30))] = new SoilState();
+        ambience.Step(layer, game.State, game.Farm, player.Id, view, 0.1f);
+        Effects("fx_dust").ShouldBe(0);
+
+        game.Farm.Soil[game.Farm.Index(new Cell(31, 30))].Crop = "corn";
+        ambience.Step(layer, game.State, game.Farm, player.Id, view, 0.1f);
+        Effects("fx_dust").ShouldBe(2);
+
+        ambience.Step(layer, game.State, game.Farm, player.Id, view, 0.1f);
+        Effects("fx_dust").ShouldBe(2);
+
+        game.Farm.Soil[game.Farm.Index(new Cell(31, 30))].Crop = null;
+        game.Farm.Soil.Remove(game.Farm.Index(new Cell(30, 30)));
+        ambience.Step(layer, game.State, game.Farm, player.Id, view, 0.1f);
+        game.Farm.Soil[game.Farm.Index(new Cell(30, 30))] = new SoilState { Crop = "kale" };
+        ambience.Step(layer, game.State, game.Farm, player.Id, view, 0.1f);
+        Effects("fx_dust").ShouldBe(4);
+    }
+
     /// <summary>What is picked up hops once, and what was already carried does not.</summary>
     [Test]
     public void PickingUpHops()

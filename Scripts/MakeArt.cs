@@ -21738,9 +21738,10 @@ static partial class Art
 
                 break;
             case "moss":
-                Rgba mossDeep = variant % 2 == 0 ? Rgba.Hex("2a5a3a") : Rgba.Hex("1f5a58");
-                Rgba mossMid = variant % 2 == 0 ? Rgba.Hex("3e8c54") : Rgba.Hex("2f8c82");
-                Rgba mossLit = variant % 2 == 0 ? Rgba.Hex("8ed084") : Rgba.Hex("7ee0d0");
+                Rgba mossDeep = variant % 2 == 0 ? Rgba.Hex("3c7a3c") : Rgba.Hex("2a7a72");
+                Rgba mossMid = variant % 2 == 0 ? Rgba.Hex("62b44c") : Rgba.Hex("40b8a4");
+                Rgba mossLit = variant % 2 == 0 ? Rgba.Hex("c4f478") : Rgba.Hex("a4f8e4");
+                Rgba spore = variant % 2 == 0 ? Rgba.Hex("f4ffb4", 190) : Rgba.Hex("d8fff4", 190);
                 if (variant < 2)
                 {
                     for (int blob = 0; blob < 3; blob++)
@@ -21761,6 +21762,14 @@ static partial class Art
                             c.Px(mx, my, speck % 2 == 0 ? mossLit : mossMid);
                         }
                     }
+
+                    for (int tuft = 0; tuft < 3; tuft++)
+                    {
+                        int tx = 3 + rng.Next(10);
+                        int ty = 5 + rng.Next(7);
+                        c.Px(tx, ty - 1, mossLit).Px(tx + (tuft % 2 == 0 ? 1 : -1), ty - 2, spore);
+                        c.Px(tx + 3 - (tuft * 3), ty - 3 - tuft, spore);
+                    }
                 }
                 else
                 {
@@ -21776,6 +21785,11 @@ static partial class Art
                             }
 
                             c.Px(start + dx, 5 + length, Rgba.Hex("0c1a10", 70));
+
+                            if (dx == span / 2)
+                            {
+                                c.Px(start + dx, 7 + length, spore);
+                            }
                         }
                     }
                 }
@@ -21814,12 +21828,12 @@ static partial class Art
         window.Px(4, 5, "ffffff").Px(5, 6, "ffffff").Px(10, 10, "fff4d0").Px(11, 9, "fff4d0");
         for (int y = 4; y < 12; y++)
         {
-            int w = y < 7 ? 2 : y < 9 ? 1 : 3;
+            int w = y < 6 ? 3 : 2;
             window.Rect(2, y, w, 1, "b4443c").Rect(14 - w, y, w, 1, "8a2c34");
             window.Px(2, y, y % 3 == 0 ? "d8645c" : "b4443c").Px(13, y, y % 3 == 1 ? "a03438" : "6c2028");
         }
 
-        window.Rect(2, 8, 2, 1, "e8bc7c").Rect(12, 8, 2, 1, "c89860");
+        window.Rect(2, 6, 2, 1, "e8bc7c").Rect(12, 6, 2, 1, "c89860");
         window.Rect(0, 1, 16, 2, "b4443c").Rect(0, 1, 16, 1, "d8645c").Rect(0, 3, 16, 1, "8a2c34");
         for (int x = 1; x < 16; x += 4)
         {
