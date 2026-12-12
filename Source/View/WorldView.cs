@@ -7,6 +7,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     private readonly Camera2D camera = new();
     private readonly Node2D sorted = new() { YSortEnabled = true };
     private readonly Node2D marks = new() { Name = "Marks" };
+    private readonly ShadowLayer shadows = new(art) { Name = "Shadows" };
     private readonly Dictionary<string, Sprite2D> crosses = [];
     private readonly Sprite2D cursor = new() { Centered = false, ZIndex = 1 };
     private readonly Sprite2D flag = new() { Centered = false, Offset = new Vector2(-7, -22), ZIndex = 1, Visible = false };
@@ -93,6 +94,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         };
         cursor.Texture = art.Get("cursor");
         AddChild(ground);
+        AddChild(shadows);
         AddChild(marks);
         AddChild(cursor);
         AddChild(sorted);
@@ -318,6 +320,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         Rect2 view = new(camera.Position - (seen / 2), seen);
         breeze.Step(delta, state.World.Wind, state.World.Weather, view);
         ambience.Step(sorted, state, map, playerId, view, delta);
+        shadows.Step(view, shadows.Light(state.Phase, state.World.Weather, map), delta);
         Mist(map, delta);
         Frame(map, self);
         Shade(state, map, delta);
@@ -413,6 +416,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         wildlife.Clear();
         breeze.Clear();
         ambience.Clear();
+        shadows.Clear();
         idleHorse = null;
         decorations.Clear();
         penPosts.Clear();
@@ -549,6 +553,13 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             }
         }
 
+        shadows.Clear();
+
+        foreach ((string name, Vector2 feet) in wanted.Values)
+        {
+            shadows.Plant(name.Split('|')[0], feet);
+        }
+
         foreach (Sprite2D node in buildings.Values)
         {
             node.QueueFree();
@@ -559,7 +570,9 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
 
         foreach (BuildingState building in map.Buildings)
         {
-            buildings[building.Id] = Standing(building.Sprite, new Vector2((building.X + (building.Width / 2f)) * 16, (building.Y + building.Height) * 16));
+            Vector2 foot = new((building.X + (building.Width / 2f)) * 16, (building.Y + building.Height) * 16);
+            buildings[building.Id] = Standing(building.Sprite, foot);
+            shadows.Building(foot, new Vector2(building.Width * 16, building.Height * 16), art.Region(building.Sprite).Size.X);
 
             if (Panes(building.Sprite) is { } panes)
             {
@@ -1384,18 +1397,21 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             size.Y <= view.Y ? size.Y / 2 : Math.Clamp(wanted.Y, view.Y / 2, size.Y - (view.Y / 2))).Round();
     }
 
-    private Color Look(DayPhase phase)
+    private Color Look(DayPhase phase, bool snowy)
         => phase switch
         {
             DayPhase.Morning => Colors.White,
             DayPhase.Afternoon => new Color(1, 0.92f, 0.78f),
-            _ => new Color(0.6f, 0.5f, 0.78f),
+            _ => snowy ? new Color(0.58f, 0.54f, 0.72f) : new Color(0.6f, 0.5f, 0.78f),
         };
+
+    private bool IsSnowy(MapState map, Season season)
+        => !map.IsIndoors && (map.Id == "frostpeak" || (season == Season.Winter && map.Id is not ("dunes" or "isle")));
 
     private void Shade(GameState state, MapState map, float delta)
     {
         Color color;
-        Color wanted = Look(state.Phase);
+        Color wanted = Look(state.Phase, IsSnowy(map, state.World.Season));
 
         // Each part of the day has its own still light, which the view eases into over a couple of seconds when the day moves on.
         outdoors = shaded ? outdoors.Lerp(wanted, Math.Min(1, delta * 1.5f)) : wanted;

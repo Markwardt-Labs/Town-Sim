@@ -9,7 +9,7 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
     private readonly List<(Label Label, float Left)> toasts = [];
     private readonly List<(Control Board, Label Label, string Item, int Count, float Left)> pickups = [];
     private readonly Dictionary<string, int> carried = [];
-    private readonly float goalWidth = 170;
+    private readonly float goalWidth = 130;
     private BoxContainer gained = null!;
     private bool counted;
     private VBoxContainer messages = null!;
@@ -57,16 +57,16 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         icons.AddChild(dial);
         sky = ui.Picture(services.Art.Get("ui_cloud"), new Vector2(12, 12));
         icons.AddChild(sky);
-        calendar = ui.Text("", 8, ui.Light);
+        calendar = ui.Text("", 7, ui.Light);
         calendar.HorizontalAlignment = HorizontalAlignment.Right;
         calendar.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         dates.AddChild(calendar);
         PanelContainer well = ui.Well();
         stack.AddChild(well);
-        purse = ui.Text("", 8, ui.Gold);
+        purse = ui.Text("", 7, ui.Gold);
         purse.HorizontalAlignment = HorizontalAlignment.Right;
         well.AddChild(purse);
-        Pin(corner, 1, 0, new Vector2(-120, 4), new Vector2(116, 40));
+        Pin(corner, 1, 0, new Vector2(-100, 4), new Vector2(96, 36));
 
         // A long festival name widens the panel into the screen rather than off its edge.
         corner.GrowHorizontal = GrowDirection.Begin;
@@ -101,24 +101,24 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         for (int index = 0; index < 12; index++)
         {
             int slot = index;
-            SlotButton button = new();
+            SlotButton button = new(true);
             button.Pressed += () => send(new PlayerCommand { Kind = CommandKind.Select, Number = slot });
             slots.Add(button);
             row.AddChild(button);
         }
 
-        Pin(bar, 0.5f, 1, new Vector2(-126, -35), new Vector2(252, 32));
+        Pin(bar, 0.5f, 1, new Vector2(-102, -31), new Vector2(204, 28));
 
-        Bar(health, new Color(0.85f, 0.25f, 0.25f), new Vector2(-32, -92), "HP", "heart");
-        Bar(energy, new Color(0.5f, 0.8f, 0.3f), new Vector2(-16, -92), "EN", "ui_energy");
+        Bar(health, new Color(0.85f, 0.25f, 0.25f), new Vector2(-32, -76), "HP", "heart");
+        Bar(energy, new Color(0.5f, 0.8f, 0.3f), new Vector2(-16, -76), "EN", "ui_energy");
 
         hint = Outlined(ui.Text("", 7, new Color(1, 0.95f, 0.7f)));
         hint.HorizontalAlignment = HorizontalAlignment.Center;
-        Pin(hint, 0.5f, 1, new Vector2(-120, -48), new Vector2(240, 12));
+        Pin(hint, 0.5f, 1, new Vector2(-120, -44), new Vector2(240, 12));
 
         clock = Outlined(ui.Text("", 8, new Color(1, 0.9f, 0.5f)));
         clock.HorizontalAlignment = HorizontalAlignment.Center;
-        Pin(clock, 0.5f, 1, new Vector2(-120, -62), new Vector2(240, 12));
+        Pin(clock, 0.5f, 1, new Vector2(-120, -58), new Vector2(240, 12));
 
         chat = new LineEdit { Visible = false, PlaceholderText = "Say something to the others...", MaxLength = 120 };
         chat.TextSubmitted += text =>
@@ -142,7 +142,7 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         float under = Math.Max(corner.Position.Y + corner.Size.Y, goalBoard.Visible ? goalBoard.Position.Y + goalBoard.Size.Y : 0);
         banner.OffsetTop = Math.Max(44, under + 2);
         banner.OffsetBottom = banner.OffsetTop;
-        messages.OffsetBottom = clock.Visible ? -63 : -50;
+        messages.OffsetBottom = clock.Visible ? -59 : -46;
 
         for (int index = toasts.Count - 1; index >= 0; index--)
         {
@@ -435,6 +435,6 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         bar.SizeFlagsVertical = SizeFlags.ExpandFill;
         column.AddChild(bar);
         column.AddChild(services.Ui.Picture(services.Art.Get(icon), new Vector2(9, 9)));
-        Pin(gauge, 1, 1, offset, new Vector2(15, 86));
+        Pin(gauge, 1, 1, offset, new Vector2(15, 70));
     }
 }

@@ -3,22 +3,36 @@ namespace Markwardt.TownSim;
 /// <summary>One inventory slot.</summary>
 internal sealed partial class SlotButton : Button
 {
-    private readonly TextureRect icon = new() { MouseFilter = MouseFilterEnum.Ignore, Position = new Vector2(2, 2), Size = new Vector2(16, 16) };
-    private readonly TextureRect gem = new() { MouseFilter = MouseFilterEnum.Ignore, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, Position = new Vector2(1, 11), Size = new Vector2(8, 8) };
-    private readonly Label count = new() { MouseFilter = MouseFilterEnum.Ignore, Position = new Vector2(0, 11), Size = new Vector2(19, 9), HorizontalAlignment = HorizontalAlignment.Right };
+    private readonly TextureRect icon = new() { MouseFilter = MouseFilterEnum.Ignore, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize };
+    private readonly TextureRect gem = new() { MouseFilter = MouseFilterEnum.Ignore, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, Size = new Vector2(8, 8) };
+    private readonly Label count = new() { MouseFilter = MouseFilterEnum.Ignore, HorizontalAlignment = HorizontalAlignment.Right };
     private string shown = "?";
 
     /// <summary>Makes an empty slot.</summary>
-    public SlotButton()
+    /// <param name="compact">Whether it is the small kind of the hotbar, 16 wide with its picture shrunk to 14, rather than the 20 of the pack, chests and shops with a picture of 16.</param>
+    public SlotButton(bool compact = false)
     {
-        CustomMinimumSize = new Vector2(20, 20);
+        Side = compact ? 16 : 20;
+        IconSide = compact ? 14 : 16;
+        CustomMinimumSize = new Vector2(Side, Side);
         FocusMode = FocusModeEnum.None;
         ThemeTypeVariation = "Slot";
+        icon.Position = new Vector2((Side - IconSide) / 2, (Side - IconSide) / 2);
+        icon.Size = new Vector2(IconSide, IconSide);
+        gem.Position = new Vector2(1, Side - 9);
+        count.Position = new Vector2(0, Side - 9);
+        count.Size = new Vector2(Side - 1, 9);
         count.LabelSettings = new LabelSettings { FontSize = 6, OutlineSize = 3, OutlineColor = Colors.Black };
         AddChild(icon);
         AddChild(gem);
         AddChild(count);
     }
+
+    /// <summary>Gets the width and height of the slot.</summary>
+    public int Side { get; }
+
+    /// <summary>Gets the width and height of the picture of what is held.</summary>
+    public int IconSide { get; }
 
     /// <summary>Shows what is in the slot.</summary>
     /// <param name="stack">The items, or null.</param>

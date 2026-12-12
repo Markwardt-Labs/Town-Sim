@@ -748,9 +748,10 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
 
             for (int frame = 0; frame < strip.Frames; frame++)
             {
-                Count(strip, frame, 0xe0, 0x44, 0x3c).ShouldBe(1, $"{animation} frame {frame}");
-                Count(strip, frame, 0xfa, 0xfa, 0xf2).ShouldBe(1, $"{animation} frame {frame}");
-                Count(strip, frame, 0xec, 0xe8, 0xda).ShouldBeGreaterThan(2, $"{animation} frame {frame}");
+                int line = animation == "cast" && frame == 0 ? 0 : 1;
+                Count(strip, frame, 0xe0, 0x44, 0x3c).ShouldBe(line, $"{animation} frame {frame}");
+                Count(strip, frame, 0xfa, 0xfa, 0xf2).ShouldBe(line, $"{animation} frame {frame}");
+                (Count(strip, frame, 0xec, 0xe8, 0xda) > 2).ShouldBe(line == 1, $"{animation} frame {frame}");
             }
         }
 
@@ -799,6 +800,54 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
 
         PoseBook book = new();
         book.Frames("cast")!.Concat(book.Frames("wait")!).Concat(book.Frames("reel")!).ShouldAllBe(pose => pose.ToolDir.S > 0.5f);
+    }
+
+    /// <summary>The cast winds the rod up behind the shoulder with no line out, then swings it forward, so that in profile the tip and the line are ahead of the hand, on the side the bobber lands.</summary>
+    [Test]
+    public void TheCastSwingsTheRodForward()
+    {
+        IReadOnlyList<Pose> frames = new PoseBook().Frames("cast")!;
+        frames[0].Line.ShouldBe(0f);
+        frames[0].ToolDir.F.ShouldBeLessThan(0f);
+        frames.Skip(1).ShouldAllBe(pose => pose.Line > 0f && pose.ToolDir.F > 0.5f);
+
+        CharacterStrip strip = painter.Paint(appearance, "cast", null, "rod");
+
+        foreach (Direction direction in (Direction[])[Direction.Left, Direction.Right])
+        {
+            float forward = direction == Direction.Right ? 1f : -1f;
+
+            for (int frame = 1; frame < strip.Frames; frame++)
+            {
+                int hand = strip.Anchors[((int)direction * strip.Frames) + frame].HandX + 8;
+                (int first, int last) = ThreadColumns(strip, (int)direction, frame);
+                (forward > 0f ? first : -last).ShouldBeGreaterThanOrEqualTo(forward > 0f ? hand : -hand, $"{direction} frame {frame} hangs the line behind the hand");
+            }
+        }
+    }
+
+    /// <summary>However long the hair, a sword stroke in profile never lifts any of it above where the crown rests, so that nothing but the weapon reads as a blade.</summary>
+    [Test]
+    public void SwordSwingsKeepTailsHanging()
+    {
+        foreach (int hair in (int[])[11, 12, 13, 14, 16])
+        {
+            Appearance look = appearance with { Hair = hair, HairColor = 11 };
+            int rest = TopRow(Cell(painter.Paint(look, "idle"), (int)Direction.Right, 0));
+
+            foreach (string name in (string[])["slash_a", "slash_b"])
+            {
+                CharacterStrip strip = painter.Paint(look, name);
+
+                foreach (Direction direction in (Direction[])[Direction.Left, Direction.Right])
+                {
+                    for (int frame = 0; frame < strip.Frames; frame++)
+                    {
+                        TopRow(Cell(strip, (int)direction, frame)).ShouldBeGreaterThanOrEqualTo(rest, $"hair {hair} {name} {direction} {frame}");
+                    }
+                }
+            }
+        }
     }
 
     /// <summary>A gift is offered with both hands in front of the belly, not crossed over it, and ends with a small bow.</summary>
@@ -879,6 +928,29 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         }
 
         return count;
+    }
+
+    private static int TopRow(byte[] cell)
+        => Enumerable.Range(0, 32).First(y => Enumerable.Range(0, 16).Any(x => cell[(((y * 16) + x) * 4) + 3] != 0));
+
+    private static (int First, int Last) ThreadColumns(CharacterStrip strip, int direction, int frame)
+    {
+        List<int> columns = [];
+
+        for (int y = 0; y < strip.ToolHeight; y++)
+        {
+            for (int x = 0; x < strip.ToolWidth; x++)
+            {
+                int at = ((((direction * strip.ToolHeight) + y) * strip.Frames * strip.ToolWidth) + (frame * strip.ToolWidth) + x) * 4;
+
+                if (strip.Tools![at + 3] != 0 && strip.Tools[at] == 0xec && strip.Tools[at + 1] == 0xe8 && strip.Tools[at + 2] == 0xda)
+                {
+                    columns.Add(x);
+                }
+            }
+        }
+
+        return (columns.Min(), columns.Max());
     }
 
     private static (int Top, int Bottom) Extent(CharacterStrip strip)

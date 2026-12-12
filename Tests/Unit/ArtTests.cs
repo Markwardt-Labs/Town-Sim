@@ -122,6 +122,31 @@ internal sealed class ArtTests(Node testScene) : TestClass(testScene)
     public void EveryVillagerPortraitIsFortyEightSquare()
         => services.Catalog.Villagers.ShouldAllBe(villager => art.Region("portrait_" + villager.Id).Size == new Vector2(48, 48));
 
+    /// <summary>The iron fence is light wrought iron with gaps between its bars in every join, not a dark block.</summary>
+    [Test]
+    public void TheIronFenceIsLightWithGapsBetweenItsBars()
+    {
+        Image sheet = art.Sheet.GetImage();
+        Have(Enumerable.Range(0, 16).Select(mask => "iron_fence_" + mask).Append("iron_fence"));
+
+        Rect2 run = art.Region("iron_fence_10");
+        int light = 0;
+        int gaps = 0;
+
+        for (int y = 0; y < 16; y++)
+        {
+            for (int x = 0; x < 16; x++)
+            {
+                Color pixel = sheet.GetPixel((int)run.Position.X + x, (int)run.Position.Y + y);
+                light += pixel.A > 0 && pixel.Luminance > 0.6f ? 1 : 0;
+                gaps += y == 8 && pixel.A == 0 ? 1 : 0;
+            }
+        }
+
+        light.ShouldBeGreaterThan(40);
+        gaps.ShouldBeGreaterThan(4);
+    }
+
     /// <summary>Every enemy has two frames.</summary>
     [Test]
     public void EveryEnemyExists()

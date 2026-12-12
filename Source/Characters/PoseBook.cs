@@ -218,9 +218,9 @@ internal sealed class PoseBook
     private Pose[] Cast()
         =>
         [
-            Swing(-1f, 0f, V(-1.5f, 3.5f), V(-0.8f, 1f, 1.3f), V(-0.5f, 2.5f, 0.5f), true) with { Line = 0.3f },
-            Swing(0f, 0f, V(1f, 4f), V(0.8f, 1f, 1.3f), V(1.5f, 3f, 0.5f)) with { Line = 0.45f },
-            Swing(1.5f, 0f, V(3f, 2.5f), V(1f, 0.7f, 0.9f), V(3f, 1.5f, 0.5f)) with { Line = 0.8f },
+            Swing(-1f, 0f, V(-1.5f, 1.2f), V(-0.8f, 1f, 1.3f), V(-0.5f, 1f, 0.5f), true),
+            Swing(0f, 0f, V(2.5f, 1.5f), V(0.9f, 0.8f, 1.2f), V(2f, 1f, 0.5f)) with { Line = 0.5f },
+            Swing(1.5f, 0f, V(3f, 1.5f), V(1f, 0.7f, 0.9f), V(3f, 1f, 0.5f)) with { Line = 0.8f },
             Swing(1f, 0f, V(3f, 1f), V(1f, 0.8f, 0.9f), V(2.5f, -0.5f, 0.5f)) with { Line = 1f },
         ];
 
