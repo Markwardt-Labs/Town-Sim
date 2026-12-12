@@ -935,10 +935,12 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
 
             bool near = MathF.Abs(villager.X - self.X) < 3 && MathF.Abs(villager.Y - self.Y) < 3;
             // A diner's order hangs where the name would, so the name waits for the meal to be over.
-            bool seated = Seated(state, villager.Id);
+            DinerState? meal = Meal(state, villager.Id);
+            bool seated = meal is not null;
+            bool dining = meal is { Waiting: false };
             actor.Pose(new Vector2(villager.X * 16, (villager.Y * 16) + 2), villager.Facing, near && !seated && villager.Bubble.Length == 0 ? resident.Info.Name : "", villager.Bubble, delta);
             bool greeting = Greeting(villager.Id, MathF.Abs(villager.X - self.X) < 2.5f && MathF.Abs(villager.Y - self.Y) < 2.5f && !villager.Moving && !seated && self.Conversation is null, delta);
-            ActorStatus status = new() { Moving = villager.Moving, Map = villager.Map, Gesture = greeting ? "wave" : null, Seated = seated, Fidgets = !seated };
+            ActorStatus status = new() { Moving = villager.Moving, Map = villager.Map, Gesture = greeting ? "wave" : null, Seated = seated, Dining = dining, Held = dining ? meal!.Dish : null, Fidgets = !seated };
             bool free = !villager.Moving && !greeting && !seated && villager.Following is null && villager.Bubble.Length == 0 && !Talking(state, villager.Id);
 
             // The plan's words only decide how a villager passes the time on the spot; the host knows nothing of it.
@@ -975,17 +977,17 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         }
     }
 
-    private bool Seated(GameState state, string villager)
+    private DinerState? Meal(GameState state, string villager)
     {
         foreach (DinerState diner in state.Supper.Diners)
         {
             if (diner.Villager == villager)
             {
-                return true;
+                return diner;
             }
         }
 
-        return false;
+        return null;
     }
 
     private bool Talking(GameState state, string villager)
@@ -1018,7 +1020,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             }
 
             actor.Pose(new Vector2((seat.X * 16) + 8, (seat.Y * 16) + 15.6f), diner.Seat % 2 == 0 ? Direction.Right : Direction.Left, "", diner.Waiting ? "" : "Lovely!", delta);
-            actor.Animate(new ActorStatus { Seated = true }, 0, delta);
+            actor.Animate(new ActorStatus { Seated = true, Dining = !diner.Waiting, Held = diner.Waiting ? null : diner.Dish }, 0, delta);
         }
     }
 

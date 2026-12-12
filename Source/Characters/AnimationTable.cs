@@ -36,6 +36,7 @@ internal sealed class AnimationTable
         Make("wave", 4, 6f, true),
         Make("cheer", 4, 6f, true),
         Make("sit", 4, 1.5f, true),
+        Make("dine", 6, 3f, true),
     ];
 
     /// <summary>Finds an animation by name.</summary>

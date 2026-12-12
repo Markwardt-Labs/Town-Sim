@@ -39,6 +39,7 @@ internal sealed class PoseBook
             ["wave"] = Wave,
             ["cheer"] = Cheer,
             ["sit"] = Sit,
+            ["dine"] = Dine,
         };
 
     /// <summary>Gets the postures of an animation.</summary>
@@ -362,6 +363,23 @@ internal sealed class PoseBook
             Eyes = i == 3 ? EyeState.Closed : EyeState.Open,
             Mouth = i == 2 ? MouthState.Smile : MouthState.Closed,
         })];
+
+    // At table: the fork hand lifts a bite from in front of them to the mouth and comes back to chew, while the other rests.
+    private Pose[] Dine()
+    {
+        Pose table = Sit()[0] with { ToolVisible = true, Ahead = true };
+        Vec3 rest = V(3f, -3.5f, 0.5f);
+
+        return
+        [
+            table with { HandR = rest },
+            table with { HandR = V(2.2f, 0f, -1.5f), Mouth = MouthState.Open },
+            table with { HandR = V(1f, 3.8f, -3.5f), Mouth = MouthState.Open, ToolVisible = false, ArmOver = true },
+            table with { HandR = V(2.5f, -2f, -0.5f), Eyes = EyeState.Happy },
+            table with { HandR = rest, Eyes = EyeState.Happy, Mouth = MouthState.Smile, HeadU = -0.5f },
+            table with { HandR = rest },
+        ];
+    }
 
     private Pose[] Wave()
     {

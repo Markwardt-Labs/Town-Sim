@@ -30,6 +30,9 @@ internal readonly record struct ActorStatus
     /// <summary>Gets the waving or cheering they were asked for, or null.</summary>
     public string? Gesture { get; init; }
 
+    /// <summary>Gets a value indicating whether what they sat down for is in front of them, which they eat.</summary>
+    public bool Dining { get; init; }
+
     /// <summary>Gets a value indicating whether they are seated, as a diner at a table is.</summary>
     public bool Seated { get; init; }
 
@@ -55,7 +58,7 @@ internal readonly record struct ActorStatus
             PlayerActivity.Sleeping => "sleep",
             _ when Hurt => "hurt",
             _ when Mounted => "ride",
-            _ when Seated => "sit",
+            _ when Seated => Dining ? "dine" : "sit",
             PlayerActivity.Swinging => Swing,
             PlayerActivity.Casting => "wait",
             PlayerActivity.Reeling => "reel",
