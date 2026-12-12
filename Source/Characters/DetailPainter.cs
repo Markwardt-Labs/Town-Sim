@@ -244,6 +244,11 @@ internal sealed class DetailPainter
     /// <returns>The layer, or null when there is no scarf.</returns>
     public Layer? Neckwear(Scene s)
     {
+        if (s.Appearance.Accessory == 7)
+        {
+            return Muffler(s);
+        }
+
         if (s.Appearance.Accessory != 5)
         {
             return null;
@@ -267,6 +272,31 @@ internal sealed class DetailPainter
             {
                 l.Rect(8, y + 2, 2, 3, cloth);
             }
+        }
+
+        return l;
+    }
+
+    // Wound thick under the chin, with its fringed end hanging in front, or behind from the side and the back.
+    private Layer Muffler(Scene s)
+    {
+        Layer l = new(16, 32);
+        int wool = l.Register(s.Palette.Wool);
+        int y = s.TorsoTop;
+
+        if (s.View == Facing.Side)
+        {
+            (int x, int w) = s.TorsoSpan(0);
+            l.Rect(x - 1, y, w + 2, 3, wool);
+            l.Rect(x - 1, y + 3, 1, 2, wool);
+            l.Row(y + 2, x, x + w - 1, wool, Tone.Dark);
+        }
+        else
+        {
+            l.Rect(4, y, 8, 3, wool);
+            l.Row(y + 2, 4, 11, wool, Tone.Dark);
+            l.Rect(s.View == Facing.Front ? 8 : 5, y + 3, 3, 5, wool);
+            l.Row(y + 6, s.View == Facing.Front ? 8 : 5, s.View == Facing.Front ? 10 : 7, wool, Tone.Light);
         }
 
         return l;

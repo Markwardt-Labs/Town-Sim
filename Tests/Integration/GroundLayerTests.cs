@@ -135,7 +135,7 @@ internal sealed class GroundLayerTests(Node testScene) : TestClass(testScene)
         game.Farm.SetGround(field, Ground.Water);
         game.Farm.Soil[game.Farm.Index(new Cell(field.X + 2, field.Y))] = new SoilState { Watered = true };
         game.Farm.Soil[game.Farm.Index(new Cell(field.X + 2, field.Y + 1))] = new SoilState();
-        List<MapState> maps = [game.Farm, generator.Frostpeak(3), generator.Headland(3), generator.Hollow(3), generator.Reef(3), generator.Volcano(3)];
+        List<MapState> maps = [game.Farm, generator.Frostpeak(3), generator.Headland(3), generator.Hollow(3), generator.Reef(3), generator.Volcano(3), generator.Ruins(3), generator.Highlands(3)];
 
         foreach (Season season in (Season[])[Season.Spring, Season.Winter])
         {
@@ -308,7 +308,7 @@ internal sealed class GroundLayerTests(Node testScene) : TestClass(testScene)
 
         game.Farm.SetGround(field, Ground.Tuff);
         game.Farm.SetGround(new Cell(field.X + 1, field.Y), Ground.Onsen);
-        layer.Surface(field).ShouldBe("tuff_wet");
+        layer.Surface(field).ShouldBe("tuff_snow", "the thawed stone is a sheet over the snow");
 
         MapState home = game.State.Maps["home"];
         Cell bed = new(3, 4);
@@ -496,6 +496,9 @@ internal sealed class GroundLayerTests(Node testScene) : TestClass(testScene)
         layer.DirtDecor(13 + 200, 0.1f).ShouldBe("decor_dirtstone2");
         layer.DirtDecor(16 + 300, 0.1f).ShouldBe("decor_print3");
         layer.DirtDecor(19 + 100, 0.1f).ShouldBe("decor_twig1");
+        layer.DirtDecor(20 + 100, 0.1f).ShouldBe("decor_gravel1");
+        layer.DirtDecor(25 + 200, 0.1f).ShouldBe("decor_dirttuft2");
+        ((string[])["dirt1", "dirt2", "dirt3", "decor_gravel2", "decor_dirttuft2"]).ShouldAllBe(name => screens.Art.Has(name));
         layer.DirtDecor(50, 0.1f).ShouldBeNull();
 
         layer.PathDecor(1 + 300).ShouldBe("decor_print3");

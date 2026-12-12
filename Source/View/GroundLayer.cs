@@ -18,7 +18,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
     private readonly (int X, int Y)[] corners = [(-1, -1), (1, -1), (1, 1), (-1, 1)];
 
     // The kinds of ground that hang over one another, from the lowest to the highest.
-    private readonly string[] layers = ["path", "stone", "basalt", "brine", "dirt", "snow_dirt", "mud", "scree", "sand", "dune", "ash", "shingle", "seabed", "tuff_wet", "tuff", "heath", "alpine", "grass", "heath_snow", "tuff_snow", "snow"];
+    private readonly string[] layers = ["path", "stone", "basalt", "brine", "dirt", "snow_dirt", "mud", "scree", "sand", "dune", "ash", "shingle", "seabed", "tuff", "heath", "alpine", "grass", "heath_snow", "tuff_snow", "snow"];
     private readonly List<string> lips = [];
 
     // The tiles of the headland that lead into the sea cave, which are drawn as the cliff they are cut into, with the mouth over them.
@@ -38,6 +38,9 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
     // The painted water and banks of the tiles at a shore, one for each frame, kept until the ground or the season changes.
     private readonly Dictionary<(int Index, int Frame), (Ground Liquid, ImageTexture Picture)?> shores = [];
     private int shored;
+
+    // The painted sheets of ice and thawed stone of the tiles they reach, kept as long as the banks are.
+    private readonly Dictionary<int, ImageTexture?> sheets = [];
     private Image? pixels;
     private readonly Node2D shimmer = new();
     private float clock;
@@ -81,6 +84,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
         {
             shored = fresh;
             shores.Clear();
+            sheets.Clear();
         }
 
         // A tiny change elsewhere on the map, such as a machine finishing, leaves what is drawn here exactly as it was.
@@ -208,7 +212,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
         };
     }
 
-    /// <summary>Picks what lies on a tile of bare earth out of doors: damp patches where the ground is wet, clods, pebbles, small stones, footprints and fallen twigs.</summary>
+    /// <summary>Picks what lies on a tile of bare earth out of doors: damp patches where the ground is wet, clods, pebbles, small stones, footprints, fallen twigs, scatters of grit and tufts of dry grass.</summary>
     /// <param name="roll">The tile's hash, not negative.</param>
     /// <param name="damp">The lushness noise at the tile, whose high stretches are damp.</param>
     /// <returns>The sprite name, or null for bare earth.</returns>
@@ -229,6 +233,8 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
             < 15 => "decor_dirtstone" + (pick % 3),
             < 18 => "decor_print" + (pick % 4),
             < 20 => "decor_twig" + (pick % 3),
+            < 25 => "decor_gravel" + (pick % 3),
+            < 30 => "decor_dirttuft" + (pick % 3),
             _ => null,
         };
     }
@@ -387,7 +393,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
             Ground.Ash => "ash",
             Ground.Shingle => "shingle",
             Ground.Seabed => "seabed",
-            Ground.Tuff => season != Season.Winter ? "tuff" : map.BesidePool(cell) ? "tuff_wet" : "tuff_snow",
+            Ground.Tuff => season == Season.Winter ? "tuff_snow" : "tuff",
             Ground.Heath => Snowy() ? "heath_snow" : "heath",
             Ground.Alpine => season == Season.Winter ? "snow" : "alpine",
             Ground.Grass => Snowy() ? "snow" : "grass",
@@ -569,22 +575,39 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
                 int hash = Speck(cell);
                 string tile = TileAt(cell);
 
+                // Ice is a sheet laid over the snow, so that it need not end on the edge of a tile.
+                if (ground == Ground.Ice)
+                {
+                    tile = "snow" + (hash % 2);
+                }
+
                 if (tile.Length > 0 && ground == Ground.Grass && Varies())
                 {
                     Shaded(tile, cell, grass, new Rect2(0, 0, 16, 16));
+                }
+                else if (tile.Length > 0 && Earthy(ground))
+                {
+                    Shaded(tile, cell, Colors.White, new Rect2(0, 0, 16, 16), true);
                 }
                 else if (tile.Length > 0)
                 {
                     Tile(tile, cell, ground == Ground.Grass && season != Season.Winter && map.Id is not ("dunes" or "isle") ? grass : Colors.White);
                 }
 
-                // Water, lava and the deep have curving banks of their own; ice, walls, the tops of cliffs and rugs have rounded ones.
+                // Water, lava and the deep have curving banks of their own; walls, the tops of cliffs and rugs have rounded ones.
                 if (Liquid(ground))
                 {
                     Underlie(cell, grass);
+
+                    // Only a tile at the rim of a pool shows any ground beside it.
+                    if (Joined(cell, beside => Wet(beside, ground)) != 255)
+                    {
+                        Spread(cell, ground);
+                    }
+
                     Lap(cell);
                 }
-                else if (ground is Ground.Ice or Ground.Rug || (Casts(ground) && (ground != Ground.Wall || map.Id == "arena")))
+                else if (ground == Ground.Rug || (Casts(ground) && (ground != Ground.Wall || map.Id == "arena")))
                 {
                     Banks(tile, cell, ground, grass);
                 }
@@ -605,6 +628,11 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
 
                 Overhang(cell, grass);
                 Round(cell, grass);
+
+                if (!Liquid(ground))
+                {
+                    Spread(cell, ground);
+                }
 
                 // A bank that curves reaches a little way onto the open ground beside it.
                 if (!Liquid(ground) && !Casts(ground) && ground is not (Ground.Void or Ground.Bridge or Ground.Ice or Ground.Rug))
@@ -814,7 +842,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
             Ground.Wall when wall.Length > 0 => wall,
             Ground.Dirt when map.Id == "greenhouse" => "bed_soil" + (hash % 2),
             // The tent stands on trodden earth, and bare ground out of doors freezes pale in winter.
-            Ground.Dirt => map.Id == "home" ? "earth_floor" : Snowy() ? "snow_dirt" : "dirt",
+            Ground.Dirt => map.Id == "home" ? "earth_floor" : Snowy() ? "snow_dirt" : Cut("dirt", cell),
             Ground.Path => frozen || Snowy() ? "snow_path" : "path",
             Ground.Snow => "snow" + (hash % 2),
             Ground.Ice => "ice" + (hash % 2),
@@ -830,13 +858,14 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
             Ground.Crag => map.GroundAt(new Cell(x, y + 1)) is Ground.Crag or Ground.Void ? "crag" : "crag_face",
             Ground.Lava => "lava" + ((hash + water) % 2),
             Ground.Basalt => "basalt" + (hash % 2),
-            Ground.Heath => (Snowy() ? "heath_snow" : "heath") + (hash % 2),
+            // The second cut, in flower or with dead heather standing out of the snow, is strewn thinly and unevenly.
+            Ground.Heath => (Snowy() ? "heath_snow" : "heath") + (Scramble(x, y) % 6 == 0 ? 1 : 0),
             Ground.Shingle => "shingle" + (hash % 2),
             // A sea cliff seen from the ground below it shows its face.
             Ground.Cliff => Seen(new Cell(x, y + 1)) is Ground.Cliff or Ground.Void ? "cliff" : "cliff_face",
             Ground.Brine => "brine" + (hash < 20 ? 1 : 0),
-            // Snow lies thick round the steaming hollow in winter, but the stone beside a pool stays bare and wet.
-            Ground.Tuff => season == Season.Winter ? (map.BesidePool(cell) ? "tuff_wet" + (hash % 2) : "tuff_snow" + (hash % 2)) : "tuff" + (hash % 2),
+            // Snow lies thick round the steaming hollow in winter.
+            Ground.Tuff => (season == Season.Winter ? "tuff_snow" : "tuff") + (hash % 2),
             Ground.Onsen => "onsen" + water,
             // The bluff seen from the floor below it shows its face.
             Ground.Bluff => map.GroundAt(new Cell(x, y + 1)) is Ground.Bluff or Ground.Void ? "bluff" : "bluff_face",
@@ -849,7 +878,8 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
             // A cave wall seen from the floor below it shows its face.
             Ground.CaveWall => map.GroundAt(new Cell(x, y + 1)) == Ground.Cave ? (deep ? "deep_face" : "cave_face") : (deep ? "deep_wall" : "cave_wall"),
             Ground.Bridge => DeckTile(cell),
-            Ground.Alpine => season == Season.Winter ? "snow" + (hash % 2) : "alpine_grass" + (hash % 2),
+            // The second cut is in flower, which is kept rare and uneven so that the blooms show no lattice.
+            Ground.Alpine => season == Season.Winter ? "snow" + (hash % 2) : "alpine_grass" + (Scramble(x, y) % 9 == 0 ? 1 : 0),
             Ground.Scree => "scree",
             Ground.Mud => "mud" + (hash % 2),
             Ground.Dune => "dune" + (Scramble(x, y) % 4),
@@ -860,7 +890,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
         };
     }
 
-    // Floorboards and flagstones come in several cuts, picked by the tile, so that their joints fall unevenly.
+    // Floorboards, flagstones and bare earth come in several cuts, picked by the tile, so that their joints and patches fall unevenly.
     private string Cut(string name, Cell cell)
         => (Scramble(cell.X, cell.Y) % 4) is int cut and > 0 && art.Has(name + cut) ? name + cut : name;
 
@@ -1058,15 +1088,19 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
             _ => ShoreKind.Earth,
         };
 
-    // Ripples everywhere and slow bays on open water, dying away beside paths and decks, whose edges stay true.
     private Func<int, int, float> Drift(Cell cell, Ground liquid)
+    {
+        bool sea = map!.Id is "coast" or "headland" or "isle";
+        return Wander(cell, liquid != Ground.Water || map.IsIndoors || map.Id == "frostpeak" ? 0 : sea ? 20 : 11);
+    }
+
+    // Ripples everywhere and slow bays as wide as asked, dying away beside paths and decks, whose edges stay true.
+    private Func<int, int, float> Wander(Cell cell, float bays)
     {
         float topLeft = Freedom(cell.X, cell.Y);
         float topRight = Freedom(cell.X + 1, cell.Y);
         float bottomLeft = Freedom(cell.X, cell.Y + 1);
         float bottomRight = Freedom(cell.X + 1, cell.Y + 1);
-        bool sea = map!.Id is "coast" or "headland" or "isle";
-        float bays = liquid != Ground.Water || map.IsIndoors || map.Id == "frostpeak" ? 0 : sea ? 20 : 11;
 
         return (x, y) =>
         {
@@ -1093,14 +1127,85 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
         return 1;
     }
 
-    // Draws the quarters of a tile of ice, rug, wall or cliff that lie at its rim: the neighbour's ground first, then the tile's own surface cut to shape with its bank. A wall or cliff stays square where it drops into water or the deep, and ice where it gives way to water, whose bank runs along it.
+    // Ice, and in winter the stone thawed bare round the hollow's pools, lie over the snow in ragged sheets that follow no tile edge.
+    private void Spread(Cell cell, Ground ground)
+    {
+        bool ice = ground is Ground.Ice or Ground.Snow;
+
+        if (!ice && (season != Season.Winter || ground is not (Ground.Tuff or Ground.Onsen)))
+        {
+            return;
+        }
+
+        int index = (cell.Y * map!.Width) + cell.X;
+
+        if (!sheets.TryGetValue(index, out ImageTexture? sheet))
+        {
+            sheets[index] = sheet = Sheeted(cell, ice);
+        }
+
+        if (sheet is not null)
+        {
+            DrawTexture(sheet, new Vector2(cell.X * 16, cell.Y * 16));
+        }
+    }
+
+    // The part of a tile a sheet covers, clear elsewhere, or nothing when it does not reach the tile.
+    private ImageTexture? Sheeted(Cell cell, bool ice)
+    {
+        int covered = 0;
+
+        for (int bit = 0; bit < 9; bit++)
+        {
+            Cell near = new(cell.X + (bit % 3) - 1, cell.Y + (bit / 3) - 1);
+            covered |= (ice ? Iced(near) : Thawed(near)) ? 1 << bit : 0;
+        }
+
+        if (covered == 0)
+        {
+            return null;
+        }
+
+        Span<float> depths = stackalloc float[256];
+        shoreline.Shape(covered, Wander(cell, 10), depths);
+        pixels ??= art.Sheet.GetImage();
+        Vector2I region = (Vector2I)art.Region((ice ? "ice" : "tuff_wet") + (Speck(cell) % 2)).Position;
+        ShoreKind kind = ice ? ShoreKind.Floe : ShoreKind.Thaw;
+        using Image picture = Image.CreateEmpty(16, 16, false, Image.Format.Rgba8);
+        bool any = false;
+
+        for (int y = 0; y < 16; y++)
+        {
+            for (int x = 0; x < 16; x++)
+            {
+                float depth = depths[(y * 16) + x];
+
+                if (depth >= 0)
+                {
+                    picture.SetPixel(x, y, shoreline.Paint(kind, depth, new Vector2I((cell.X * 16) + x, (cell.Y * 16) + y), 0, pixels.GetPixel(region.X + x, region.Y + y)));
+                    any = true;
+                }
+            }
+        }
+
+        return any ? ImageTexture.CreateFromImage(picture) : null;
+    }
+
+    // The holes cut in the ice lie within its sheet.
+    private bool Iced(Cell cell)
+        => map!.GroundAt(cell) == Ground.Ice || (map.GroundAt(cell) == Ground.Water && around.Any(side => map.GroundAt(new Cell(cell.X + side.X, cell.Y + side.Y)) == Ground.Ice));
+
+    private bool Thawed(Cell cell)
+        => map!.GroundAt(cell) == Ground.Onsen || (map.GroundAt(cell) == Ground.Tuff && map.BesidePool(cell));
+
+    // Draws the quarters of a tile of rug, wall or cliff that lie at its rim: the neighbour's ground first, then the tile's own surface cut to shape with its bank. A wall or cliff stays square where it drops into water or the deep.
     private void Banks(string tile, Cell cell, Ground ground, Color grass)
     {
         bool cliff = Casts(ground);
         // A face that stands on a path keeps a straight foot, or a sliver of the path would show in under it.
         bool footed = tile.EndsWith("_face", StringComparison.Ordinal) && Surface(new Cell(cell.X, cell.Y + 1)) == "path";
         int joined = Joined(cell, beside => !map!.Contains(beside) || Seen(beside) == ground || (footed && beside.Y == cell.Y + 1 && Surface(beside) == "path")
-            || (cliff ? Casts(Seen(beside)) || map.GroundAt(beside) is Ground.Void or Ground.Water or Ground.Spring or Ground.Onsen or Ground.Lava or Ground.Chasm : map.GroundAt(beside) == Ground.Bridge || (ground == Ground.Ice && map.GroundAt(beside) == Ground.Water)));
+            || (cliff ? Casts(Seen(beside)) || map.GroundAt(beside) is Ground.Void or Ground.Water or Ground.Spring or Ground.Onsen or Ground.Lava or Ground.Chasm : map.GroundAt(beside) == Ground.Bridge));
         for (int quarter = 0; quarter < quarters.Length; quarter++)
         {
             if (Piece(joined, quarter) is { } piece)
@@ -1137,6 +1242,10 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
         {
             Shaded(tile, cell, grass, part);
         }
+        else if (Earthy(ground))
+        {
+            Shaded(tile, cell, Colors.White, part, true);
+        }
         else
         {
             Rect2 region = art.Region(tile);
@@ -1168,14 +1277,27 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
     private bool Varies()
         => season != Season.Winter && !map!.IsIndoors && map.Id is not ("dunes" or "isle");
 
+    // Broad patches are a little yellower or bluer than the grass round them, as well as lighter or darker.
     private Color Lit(Color grass, float x, float y)
     {
         float light = Brightness(x, y);
-        return new Color(grass.R * light, grass.G * light, grass.B * light, grass.A);
+        float warm = 1 + (0.24f * (Noise(6, x, y, 5) - 0.5f));
+        return new Color(grass.R * light * warm, grass.G * light, grass.B * light, grass.A);
     }
 
-    // Part of a grass tile, its tint changing from one corner of the part to the next.
-    private void Shaded(string name, Cell cell, Color grass, Rect2 part)
+    // Bare earth out of doors, which is dry and pale in places and darker and browner in others.
+    private bool Earthy(Ground ground)
+        => ground == Ground.Dirt && !map!.IsIndoors && !Snowy();
+
+    private Color Earth(float x, float y)
+    {
+        float light = 1 + (0.34f * (Noise(7, x, y, 3.5f) - 0.5f));
+        float red = Noise(8, x, y, 6) - 0.5f;
+        return new Color(light, light * (1 - (0.08f * red)), light * (1 - (0.16f * red)));
+    }
+
+    // Part of a grass or earth tile, its tint changing from one corner of the part to the next.
+    private void Shaded(string name, Cell cell, Color grass, Rect2 part, bool earth = false)
     {
         Rect2 region = art.Region(name);
         Vector2 size = art.Sheet.GetSize();
@@ -1186,10 +1308,13 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
         float top = cell.Y + (part.Position.Y / 16);
         float right = cell.X + (part.End.X / 16);
         float bottom = cell.Y + (part.End.Y / 16);
+        Vector2[] uvs = [from, new Vector2(to.X, from.Y), to, new Vector2(from.X, to.Y)];
+        Color[] tints = earth ? [Earth(left, top), Earth(right, top), Earth(right, bottom), Earth(left, bottom)] : [Lit(grass, left, top), Lit(grass, right, top), Lit(grass, right, bottom), Lit(grass, left, bottom)];
+        Vector2[] points = [origin, origin + new Vector2(part.Size.X, 0), origin + part.Size, origin + new Vector2(0, part.Size.Y)];
         DrawPrimitive(
-            [origin, origin + new Vector2(part.Size.X, 0), origin + part.Size, origin + new Vector2(0, part.Size.Y)],
-            [Lit(grass, left, top), Lit(grass, right, top), Lit(grass, right, bottom), Lit(grass, left, bottom)],
-            [from, new Vector2(to.X, from.Y), to, new Vector2(from.X, to.Y)],
+            points,
+            tints,
+            uvs,
             art.Sheet);
     }
 
@@ -1313,6 +1438,46 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
             return;
         }
 
+        if (ground == Ground.Alpine && season != Season.Winter)
+        {
+            int high = Scramble(cell.X, cell.Y);
+            int kind = (high / 100) % 6;
+
+            if (high % 100 < 6)
+            {
+                Tile("decor_pebble" + (kind % 2), cell, Colors.White);
+            }
+            else if (high % 100 < 15)
+            {
+                // The lowland's tufts, dulled to the colour of the thin turf.
+                Tile("decor_grass" + kind, cell, new Color(0.82f, 0.86f, 0.9f));
+            }
+
+            return;
+        }
+
+        // The fallen court of the ruins is cracked, with weeds come up between its flags.
+        if (ground == Ground.Stone && map!.Id == "ruins")
+        {
+            int worn = Scramble(cell.X, cell.Y);
+            int kind = (worn / 100) % 6;
+
+            if (worn % 100 < 10)
+            {
+                Tile("decor_cavecrack" + (kind % 3), cell, new Color(1, 1, 1, 0.45f));
+            }
+            else if (worn % 100 < 18 && season != Season.Winter)
+            {
+                Tile("decor_grass" + kind, cell, new Color(0.8f, 0.85f, 0.8f));
+            }
+            else if (worn % 100 < 24)
+            {
+                Tile("decor_pebble" + (kind % 2), cell, Colors.White);
+            }
+
+            return;
+        }
+
         if (ground != Ground.Grass || map!.IsIndoors || map.Id is "dunes")
         {
             return;
@@ -1402,7 +1567,8 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
     }
 
     private Color Tint(string lip, Cell cell, Color grass)
-        => lip.StartsWith("edge_grass", StringComparison.Ordinal) && season != Season.Winter && map!.Id is not ("dunes" or "isle") ? (map.IsIndoors ? grass : Lit(grass, cell.X + 0.5f, cell.Y + 0.5f)) : Colors.White;
+        => lip.StartsWith("edge_grass", StringComparison.Ordinal) && season != Season.Winter && map!.Id is not ("dunes" or "isle") ? (map.IsIndoors ? grass : Lit(grass, cell.X + 0.5f, cell.Y + 0.5f))
+            : lip.StartsWith("edge_dirt", StringComparison.Ordinal) && !map!.IsIndoors ? Earth(cell.X + 0.5f, cell.Y + 0.5f) : Colors.White;
 
     // The outer corner of a patch of higher ground is cut to a curve, on the patch itself and on the lips it hangs over the three
     // tiles round the corner, with a dark rim inside the curve and the lip's shadow outside it. The curve is centred on the middle of

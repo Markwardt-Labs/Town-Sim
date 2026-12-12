@@ -15,6 +15,15 @@ internal sealed record VillagerInfo
     /// <summary>Gets how they look, from their build and hair to what they wear.</summary>
     public required Appearance Look { get; init; }
 
+    /// <summary>Gets the colour of the umbrella they carry in the rain, as a web colour, or null for one who goes without.</summary>
+    public string? Umbrella { get; init; }
+
+    /// <summary>Gets the hat they put on where snow lies, or null for none.</summary>
+    public string? WinterHat { get; init; }
+
+    /// <summary>Gets the hat they put on under a summer sun, or null for none.</summary>
+    public string? SummerHat { get; init; }
+
     /// <summary>Gets the personality, as told to the AI that voices them.</summary>
     public required string Personality { get; init; }
 

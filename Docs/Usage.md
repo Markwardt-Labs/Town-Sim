@@ -17,7 +17,7 @@ The game saves when a day ends and when you leave through **Save and quit to the
 
 ## Your character
 
-The creator opens before the first game on a computer, and again whenever you press **Character** beside your name on the title screen. A preview, drawn at the size the character has in the game, turns through the four ways to face while you choose gender (feminine, masculine or neutral), build (slim, average or broad), skin tone, hairstyle and colour, eye colour, facial hair, top and its colour, bottom and its colour, shoes and their colour, and an accessory (glasses, freckles, a headband, a scarf or an eye patch). The `<` and `>` buttons step through a style's names and a swatch picks a colour. **Randomize** makes a new pleasant look (never clothes in the colour of the skin, hair in the colour of the top, or a top and bottom of one colour), the buttons under the preview (idle, walk, hoe, axe, pickaxe, sword, bow, fishing, wave) play how the look moves, and **Done** keeps it. The arrow keys and Enter, or a gamepad's stick and A, walk the buttons; the mouse takes them back. Esc or B goes back to the title screen. A dress covers the legs, so the bottom is not seen with it.
+The creator opens before the first game on a computer, and again whenever you press **Character** beside your name on the title screen. A preview, drawn at the size the character has in the game, turns through the four ways to face while you choose gender (feminine, masculine or neutral), build (slim, average or broad), skin tone, hairstyle and colour, eye colour, facial hair, top and its colour, bottom and its colour, shoes and their colour, and an accessory (glasses, freckles, a headband, a scarf, an eye patch or a muffler). The `<` and `>` buttons step through a style's names and a swatch picks a colour. **Randomize** makes a new pleasant look (never clothes in the colour of the skin, hair in the colour of the top, or a top and bottom of one colour), the buttons under the preview (idle, walk, hoe, axe, pickaxe, sword, bow, fishing, wave) play how the look moves, and **Done** keeps it. The arrow keys and Enter, or a gamepad's stick and A, walk the buttons; the mouse takes them back. Esc or B goes back to the title screen. A dress covers the legs, so the bottom is not seen with it.
 
 The look is kept with the computer's settings and goes into every game that does not know your character yet. A character already in a game keeps the look they have there. At home, **Change appearance** on the pack page opens the same controls as a wardrobe; **Apply** changes how you look for everyone at once, and can be done again after a moment. A dyed outfit still tints the top, and children take their colouring from their parents.
 
@@ -538,6 +538,12 @@ Wear a hat from the pack and take it off there. It is worn alongside a ring, and
 
 Beside it, **Change floor** and **Change walls** step through six floors and six walls for the home, tent included (where the first floor is the bare earth), at no cost. The choice is shared by everyone and stays as the home grows.
 
+## Weather and dress
+
+Villagers dress for the day. In rain and storms most carry an umbrella of their own colour (and put their outdoor chores aside), where snow lies they wrap up in a muffler and some in a woolly cap, and on sunny summer days a few put on a straw or linen hat.
+
+Marigold sells an **Umbrella**. Held in hand out of doors, it opens over you in rain, storm and snow, in your outfit's dye or a colour of your own. To share it, talk to a villager who goes without (Bram, Finn, Lark, Orrin and Wren) in the rain while holding it, and once a day they warm to you a little more. Doing that 10 times between you is an achievement.
+
 ## Villagers
 
 A villager is noticed on the first morning after their condition is met and moves in the morning after that, one a day at most. With the AI on, it may welcome them sooner. The journal shows a hint for each one still to come.
@@ -580,7 +586,7 @@ Lark teaches songs to friends, one a talk, as each farmer's own hearts allow. Pl
 | Strider's Reel | 2 | You walk faster for the rest of this part of the day and the next, without adding to a meal's quicker feet |
 | Furrow Song | 3 | Waters the thirsty crops up to five tiles around you |
 | Cradle Lullaby | 4 | Monsters within six tiles doze for 8 seconds, the great ones for 3 |
-| Herding Call | 6 | On the farm, pets every animal not yet petted, and the pets there |
+| Herding Call | 6 | On the farm or inside the coop or barn, pets every animal not yet petted, and the pets there |
 | Rain Song | 8 | Brings rain tomorrow, unless tomorrow is in winter |
 
 ## Brewing
@@ -883,7 +889,7 @@ Twelve books of the valley's old library are scattered through its work, and eac
 
 ## Achievements
 
-The settlement has 78 achievements for harvests, fishing, foraging, monsters, mine depth, the cave wyrm, yetis, reef sharks, sea pearls, gem settings, the Barrow King, farm stand sales, machine goods, animal goods, fruit, requests, sales, giant crops, geodes, petting, insects, winning the Anglers' Cup, every message in a bottle, the shrine, errands, sunken chests, secrets heard, the founders' journal, every kind of fish, settlement orders, crawling floors cleared, festivals, skill mastery, cooking, trade runs, wishes, lost property returned, days spent with neighbors, cross-bred flowers, buried treasure, gold medals at starting posts, lava quenched, lava salamanders felled, nights the lighthouse beacon was lit, fish landed at Gannet Head, good brews bottled, filling the brew book, finding every lost book, building snowmen and sandcastles, watching every bird, making every dye, filling sewing circle commissions, gold rosettes at the Valley Show, diners fed and a supper with nobody turned away hungry, colours of slime raised, waves won in the arena, pieces fired on potter's wheels and in kilns, a stone skipped seven times, pans washed at glints, lanterns floated, Lantern Night shows, breezy days spent flying kites, days spent soaking in the Steaming Hollow, fish landed there, every cloud shape, every figure of stars, playing in bands and treats toasted over a fire. Each pays 300g to 5000g once. The journal lists them with their progress.
+The settlement has 79 achievements for harvests, fishing, foraging, monsters, mine depth, the cave wyrm, yetis, reef sharks, sea pearls, gem settings, the Barrow King, farm stand sales, machine goods, animal goods, fruit, requests, sales, giant crops, geodes, petting, insects, winning the Anglers' Cup, every message in a bottle, the shrine, errands, sunken chests, secrets heard, the founders' journal, every kind of fish, settlement orders, crawling floors cleared, festivals, skill mastery, cooking, trade runs, wishes, lost property returned, days spent with neighbors, cross-bred flowers, buried treasure, gold medals at starting posts, lava quenched, lava salamanders felled, nights the lighthouse beacon was lit, fish landed at Gannet Head, good brews bottled, filling the brew book, finding every lost book, building snowmen and sandcastles, watching every bird, making every dye, filling sewing circle commissions, gold rosettes at the Valley Show, diners fed and a supper with nobody turned away hungry, colours of slime raised, waves won in the arena, pieces fired on potter's wheels and in kilns, a stone skipped seven times, pans washed at glints, lanterns floated, Lantern Night shows, breezy days spent flying kites, days spent soaking in the Steaming Hollow, fish landed there, every cloud shape, every figure of stars, playing in bands and treats toasted over a fire. Each pays 300g to 5000g once. The journal lists them with their progress.
 
 ## Festivals
 

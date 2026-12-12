@@ -13,6 +13,10 @@ internal sealed partial class ActorSprite : Node2D
     private readonly Sprite2D body;
     private readonly Sprite2D toolInFront;
     private readonly Sprite2D hat;
+    private readonly Sprite2D shaftBehind;
+    private readonly Sprite2D shaft;
+    private readonly Sprite2D canopy;
+    private readonly Rect2 shaftArea;
     private readonly Sprite2D gesture;
     private readonly Sprite2D ripple;
     private readonly Sprite2D prize;
@@ -22,6 +26,7 @@ internal sealed partial class ActorSprite : Node2D
     private readonly Sprite2D tail;
     private string? hatWorn;
     private Rect2 hatArea;
+    private Color? shelter;
 
     // What the labels hold, since reading a label's text back makes a new string of it.
     private string named = "";
@@ -69,13 +74,20 @@ internal sealed partial class ActorSprite : Node2D
         body = new Sprite2D { RegionEnabled = true, Centered = false, Offset = new Vector2(-8, -31) };
         toolInFront = new Sprite2D { Centered = false, Visible = false };
         hat = new Sprite2D { Texture = art.Sheet, RegionEnabled = true, Centered = false, Visible = false };
+        shaftArea = art.Region("umbrella_shaft");
+        shaftBehind = new Sprite2D { Texture = art.Sheet, RegionEnabled = true, Centered = false, Visible = false };
+        shaft = new Sprite2D { Texture = art.Sheet, RegionEnabled = true, Centered = false, Visible = false };
+        canopy = new Sprite2D { Texture = art.Sheet, RegionEnabled = true, RegionRect = art.Region("umbrella_canopy"), Centered = false, Visible = false };
         shadow = new Sprite2D { Texture = art.Get("shadow"), Position = new Vector2(0, -1) };
         AddChild(shadow);
         AddChild(horse);
         AddChild(toolBehind);
+        AddChild(shaftBehind);
         AddChild(body);
+        AddChild(shaft);
         AddChild(toolInFront);
         AddChild(hat);
+        AddChild(canopy);
         Style(label, 6, Colors.White);
         label.Position = new Vector2(-40, -48);
         Style(bubble, 6, new Color(0.24f, 0.13f, 0.1f));
@@ -184,6 +196,14 @@ internal sealed partial class ActorSprite : Node2D
         hatWorn = worn;
         hatArea = worn is null ? default : art.Region("hat_" + worn);
     }
+
+    /// <summary>Gets a value indicating whether an open umbrella is over them.</summary>
+    public bool Sheltered => canopy.Visible;
+
+    /// <summary>Gives them an umbrella to hold open while standing or walking, or puts it away.</summary>
+    /// <param name="color">The colour of its cloth, or null for none.</param>
+    public void Shelter(Color? color)
+        => shelter = color;
 
     /// <summary>Dyes their clothes, or gives them back as they came.</summary>
     /// <param name="color">The colour, or null for none.</param>
@@ -372,9 +392,11 @@ internal sealed partial class ActorSprite : Node2D
         }
 
         string? held = status.Tethered && status.Held is { } rod && (rod == "rod" || rod.StartsWith("rod_", StringComparison.Ordinal)) ? "rod_bare" + rod["rod".Length..] : status.Held;
-        PlaceTool(held, anchors, rise, frame, view, painted);
+        bool open = shelter is not null && current is "idle" or "walk" or "wave" or "sit" or "ride";
+        PlaceTool(open && held == "umbrella" ? null : held, anchors, rise, frame, view, painted);
         PlacePrize(status.Prize, anchors, rise, frame);
         PlaceHat(anchors, rise, turned);
+        PlaceUmbrella(open, anchors, rise, turned);
         PlaceLabels(painted, tucked ? 0 : lying ? status.Lift - 11 : rise);
         Jolt();
     }
@@ -402,6 +424,9 @@ internal sealed partial class ActorSprite : Node2D
         toolBehind.Position += shake;
         toolInFront.Position += shake;
         hat.Position += shake;
+        shaft.Position += shake;
+        shaftBehind.Position += shake;
+        canopy.Position += shake;
     }
 
     private void PlaceTool(string? held, FrameAnchors anchors, float rise, int frame, Direction view, CharacterStrip painted)
@@ -473,10 +498,34 @@ internal sealed partial class ActorSprite : Node2D
         hat.Modulate = tint;
     }
 
+    // The canopy rides just clear of the head, or of the hat on it, and the shaft runs down from it to the hand.
+    private void PlaceUmbrella(bool open, FrameAnchors anchors, float rise, Direction turned)
+    {
+        canopy.Visible = open;
+        shaft.Visible = open && turned != Direction.Up;
+        shaftBehind.Visible = open && turned == Direction.Up;
+
+        if (!open)
+        {
+            return;
+        }
+
+        float side = turned == Direction.Left ? -1 : 1;
+        float top = anchors.HeadY - 43 - rise - (hat.Visible ? 3 : 0);
+        float length = MathF.Min(shaftArea.Size.Y, -8 - rise - (top + 8));
+        Sprite2D stick = turned == Direction.Up ? shaftBehind : shaft;
+        stick.RegionRect = new Rect2(shaftArea.Position + new Vector2(0, shaftArea.Size.Y - length), new Vector2(shaftArea.Size.X, length));
+        stick.FlipH = side < 0;
+        stick.Position = new Vector2(anchors.HeadX - 8 + (side * 5) - 2, top + 8);
+        stick.Modulate = tint;
+        canopy.Position = new Vector2(anchors.HeadX - 8 - 11 + side, top);
+        canopy.Modulate = shelter!.Value * tint;
+    }
+
     private void PlaceLabels(CharacterStrip painted, float rise)
     {
         FrameAnchors top = painted.Anchors[(int)facing * painted.Frames];
-        float y = top.HeadY - 31 - rise - (hat.Visible ? 21 : 15);
+        float y = top.HeadY - 31 - rise - (canopy.Visible ? hat.Visible ? 30 : 27 : hat.Visible ? 21 : 15);
         label.Position = new Vector2(-40, y);
         // A control grows to fit its words but never shrinks again by itself, and it hangs from its foot, above the head.
         bubble.Size = new Vector2(width, 10);

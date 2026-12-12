@@ -876,12 +876,6 @@ static partial class Art
             }
         }
 
-        if (variant % 2 == 1)
-        {
-            (int x, int y) = variant == 1 ? (6, 9) : (6, 14);
-            c.Px(x, y, "5c8440").Px(x + 1, y, "76a04c").Px(x - 1, y, "5c8440").Px(x, y - 1, "76a04c").Px(x, y + 1, "4c6c38");
-        }
-
         return c;
     }
 
@@ -1430,7 +1424,12 @@ static partial class Art
         Add("grass_flowers", Grass("grass_flowers", true));
         Add("snow0", Snow("snow0"));
         Add("snow1", Snow("snow1"));
-        Add("dirt", Soil("dirt", "cc8a1e", 4));
+        for (int i = 0; i < 4; i++)
+        {
+            string dirt = i == 0 ? "dirt" : "dirt" + i;
+            Add(dirt, Soil(dirt, "b88242", 4));
+        }
+
         Add("snow_dirt", Soil("snow_dirt", "ae9690", 4));
         Add("earth_floor", Soil("earth_floor", "a47650", 3));
         Add("path", Soil("path", "e0aa38", 7));
@@ -9915,15 +9914,6 @@ static partial class Art
             c.Wrap(x + 1, y, "4e8052");
             c.Wrap(x, y - 1, "86b472");
         });
-        (int X, int Y)[] stones = flowers ? [] : [(11, 10)];
-        foreach ((int x, int y) in stones)
-        {
-            c.Wrap(x, y, "9cac98");
-            c.Wrap(x + 1, y, "889884");
-            c.Wrap(x, y + 1, "4e7050");
-            c.Wrap(x + 1, y + 1, "4e7050");
-        }
-
         if (flowers)
         {
             foreach ((int x, int y, Rgba petal) in new[] { (4, 4, Rgba.Hex("e8ecf4")), (11, 11, Rgba.Hex("8c9ce8")) })
@@ -9976,7 +9966,7 @@ static partial class Art
 
         foreach ((int x, int y) in new[] { (16, 50), (29, 58), (15, 64), (28, 42), (22, 32) })
         {
-            c.Rect(x, y, 3, 4, "7c4c8c").Px(x, y, "b484c0").Px(x + 1, y, "b484c0").Px(x + 2, y + 3, "4c2c60").Px(x + 1, y + 3, "4c2c60");
+            c.Rect(x, y + 1, 2, 2, "6c4c60").Px(x, y, "947080").Px(x, y + 1, "947080").Px(x + 1, y + 3, "44303c");
         }
 
         return c;
@@ -12441,10 +12431,45 @@ static partial class Art
             "..............");
     }
 
+    // The cloth is painted pale so that each owner's colour can be laid over it, and the stick is drawn apart so that it keeps its own.
+    private static void Umbrellas()
+    {
+        Canvas cloth = New(22, 11);
+
+        for (int x = 1; x < 21; x++)
+        {
+            float across = (x - 10.5f) / 10.5f;
+            int top = 1 + (int)MathF.Round(6.5f * (1 - MathF.Sqrt(MathF.Max(0, 1 - (across * across)))));
+            int rib = Math.Min(Math.Abs(x - 1), Math.Min(Math.Abs(x - 7), Math.Min(Math.Abs(x - 14), Math.Abs(x - 20))));
+            int bottom = rib == 0 ? 9 : rib == 1 ? 8 : 7;
+            Rgba shade = x < 7 ? "ffffff" : x < 15 ? "dcdcdc" : "ababab";
+
+            for (int y = top; y <= bottom; y++)
+            {
+                cloth.Px(x, y, y == top && x < 15 ? "ffffff" : y >= bottom - 1 ? shade.Mix("606060", 0.3f) : shade);
+            }
+        }
+
+        cloth.Line(9, 3, 7, 7, "b4b4b4").Line(12, 3, 14, 7, "949494").Line(10, 0, 11, 0, "808080");
+        Add("umbrella_canopy", cloth.Outline());
+
+        Canvas stick = New(4, 24);
+        stick.Rect(1, 0, 1, 22, "d8b078").Rect(2, 0, 1, 22, "6a4430").Px(1, 22, "8a5a38").Px(2, 23, "6a4430").Px(3, 22, "6a4430").Px(3, 21, "8a5a38");
+        Add("umbrella_shaft", stick);
+
+        Drawn("umbrella", c =>
+        {
+            c.Poly("d8484c", (1, 8), (3, 4), (6, 2), (9, 2), (12, 4), (14, 8), (11, 7), (8, 8), (5, 7));
+            c.Line(4, 4, 6, 3, "f08880").Px(3, 5, "f08880").Line(12, 6, 11, 5, "a83440").Px(8, 1, "a83440");
+            c.Rect(7, 8, 1, 6, "d8b078").Px(8, 14, "8a5a38").Px(9, 13, "8a5a38");
+        });
+    }
+
     private static void Wardrobe()
     {
         Hats();
         PondGoods();
+        Umbrellas();
     }
 }
 
@@ -21115,7 +21140,7 @@ static partial class Art
         Speckle(c, rng, "d2dcea", 34);
         Speckle(c, rng, "f4f8fc", 24);
 
-        foreach ((int x, int y) in clumped ? new (int, int)[] { (3, 5), (11, 12), (13, 3) } : [(6, 11), (12, 6)])
+        foreach ((int x, int y) in clumped ? new (int, int)[] { (3, 5), (11, 12) } : [])
         {
             c.Wrap(x, y, "7c6658");
             c.Wrap(x + 1, y - 1, "9a8272");
@@ -22946,6 +22971,45 @@ static partial class Art
         return c;
     }
 
+    // A spill of grit: a few tiny stones, each a lit pixel or two over its shadow.
+    private static Canvas Gravel(int variant)
+    {
+        Random rng = Seeded("decor_gravel" + variant);
+        Canvas c = New(16, 16);
+
+        for (int i = 0; i < 4 + variant; i++)
+        {
+            int x = 2 + rng.Next(11);
+            int y = 3 + rng.Next(10);
+            c.Px(x, y, i % 2 == 0 ? "d8bc8c" : "b09a7c").Px(x, y + 1, Rgba.Hex("5a3a1a", 120));
+            if (i % 3 == 0)
+            {
+                c.Px(x + 1, y, "98825e").Px(x + 1, y + 1, Rgba.Hex("5a3a1a", 90));
+            }
+        }
+
+        return c;
+    }
+
+    // Short dry grass come up through the earth, too small and pale to be taken for a weed or anything to gather.
+    private static Canvas DirtTuft(int variant)
+    {
+        Random rng = Seeded("decor_dirttuft" + variant);
+        Canvas c = New(16, 16);
+
+        for (int tuft = 0; tuft <= (variant + 1) / 2; tuft++)
+        {
+            int x = 3 + rng.Next(9);
+            int y = 6 + rng.Next(7);
+            c.Px(x, y + 1, Rgba.Hex("5a3a1a", 90)).Px(x + 1, y + 1, Rgba.Hex("5a3a1a", 70));
+            c.Px(x, y, "7c6420").Px(x + 1, y, "8c7428");
+            c.Px(x - 1, y - 1, "b49c40").Px(x, y - 1, "94802c").Px(x + 2, y - 1, "b49c40");
+            c.Px(x - 2, y - 2, "d0bc60").Px(x + 1, y - 2, "c4ac4c").Px(x + 1, y - 3, "dcca70");
+        }
+
+        return c;
+    }
+
     // A darker patch of damp earth, soft at the edge.
     private static Canvas Damp(int variant)
     {
@@ -23530,6 +23594,8 @@ static partial class Art
             Add("decor_twig" + i, Twig(i));
             Add("decor_dirtstone" + i, DirtStone(i));
             Add("decor_damp" + i, Damp(i));
+            Add("decor_gravel" + i, Gravel(i));
+            Add("decor_dirttuft" + i, DirtTuft(i));
         }
 
         foreach ((string kind, int count) in new[] { ("stone", 3), ("crack", 3), ("bones", 2), ("shroom", 2), ("puddle", 2), ("crystal", 2), ("moss", 4) })
@@ -23840,7 +23906,7 @@ static partial class Art
         Rgba body = "010101";
         Rgba rim = "020202";
 
-        foreach ((string kind, string source) in new[] { ("stone", "stone_floor"), ("basalt", "basalt0"), ("brine", "brine0"), ("dirt", "dirt"), ("snow_dirt", "snow_dirt"), ("mud", "mud0"), ("scree", "scree"), ("dune", "dune0"), ("ash", "ash0"), ("shingle", "shingle0"), ("seabed", "seabed0"), ("tuff_wet", "tuff_wet0"), ("tuff", "tuff0"), ("heath", "heath0"), ("heath_snow", "heath_snow0"), ("tuff_snow", "tuff_snow0") })
+        foreach ((string kind, string source) in new[] { ("stone", "stone_floor"), ("basalt", "basalt0"), ("brine", "brine0"), ("dirt", "dirt"), ("snow_dirt", "snow_dirt"), ("mud", "mud0"), ("scree", "scree"), ("dune", "dune0"), ("ash", "ash0"), ("shingle", "shingle0"), ("seabed", "seabed0"), ("tuff", "tuff0"), ("heath", "heath0"), ("heath_snow", "heath_snow0"), ("tuff_snow", "tuff_snow0") })
         {
             Canvas tile = Made(source);
 

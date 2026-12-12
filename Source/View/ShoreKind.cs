@@ -1,6 +1,6 @@
 namespace Markwardt.TownSim;
 
-/// <summary>What the bank of a pool is made of.</summary>
+/// <summary>What the bank of a pool, or the edge of a sheet lying on the ground, is made of.</summary>
 internal enum ShoreKind
 {
     /// <summary>A rim of wet earth with foam along it.</summary>
@@ -29,4 +29,10 @@ internal enum ShoreKind
 
     /// <summary>The ledge of a drop into deep water.</summary>
     Deep,
+
+    /// <summary>The lip of snow round a sheet of ice.</summary>
+    Floe,
+
+    /// <summary>The melting edge of the snow round thawed stone.</summary>
+    Thaw,
 }

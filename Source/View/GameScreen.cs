@@ -184,10 +184,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         hud.Refresh(state, self, busy || self.Activity is PlayerActivity.Sleeping or PlayerActivity.Downed or PlayerActivity.Soaking ? "" : Buttoned(offered));
         dialogue.Refresh(state, self);
         menu.Refresh(state, self, session.Status);
-        // On the peak whatever falls, falls as snow.
-        weather.Falling = map.IsIndoors || (map.Id is "dunes" or "isle" or "volcano" && state.World.Weather == Weather.Snow) ? Weather.Sunny
-            : map.Id == "frostpeak" && state.World.Weather is Weather.Rain or Weather.Storm ? Weather.Snow
-            : state.World.Weather;
+        weather.Falling = map.Falling(state.World.Weather);
         weather.Overhead = map.IsIndoors ? SkyEvent.None : state.Overhead;
         vignette.Visible = map.Id.IsMine;
         services.Sounds.Music(music ? Mood(state, map) : "");
@@ -515,7 +512,8 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             return (new Cell((int)little.X, (int)little.Y), little.IsBaby(state.World.Day) ? $"E: Rock {little.Name}" : $"E: Play with {little.Name}");
         }
 
-        if (self.Map is "settlement" or "coop" or "barn" && !map.Buildings.Any(building => building.Id is "coop" or "barn" && building.Door == Ahead(self)) && state.Animals
+        // Whoever faces a shelter's door or hay rack is offered that, however near an animal stands.
+        if (self.Map is "settlement" or "coop" or "barn" && !map.Buildings.Any(building => building.Id is "coop" or "barn" && building.Door == Ahead(self)) && map.ObjectAt(Ahead(self)) is not { Item: "hay_rack" } && state.Animals
             .Where(animal => animal.Map == self.Map && MathF.Abs(animal.X - self.X) < 1.8f && MathF.Abs(animal.Y - self.Y) < 1.8f)
             .OrderBy(animal => MathF.Abs(animal.X - self.X) + MathF.Abs(animal.Y - self.Y))
             .FirstOrDefault() is { } beast)
@@ -705,6 +703,12 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             {
                 return $"Trade presents with {name}";
             }
+        }
+
+        if (held is { Id: "umbrella" } && services.Catalog.Villager(villager) is { Umbrella: null } && state.Maps[self.Map].Falling(world.Weather) is Weather.Rain or Weather.Storm
+            && world.Total($"covered_{self.Id}_{villager}") != world.Day)
+        {
+            return $"Share your umbrella with {name}";
         }
 
         return held is { IsGift: true } && !services.Errands.Awaits(services.Catalog, world, self, villager, held.Id) && Accepts(world, self, villager, held.Id) ? $"Give to {name}" : $"Talk to {name}";

@@ -21,6 +21,8 @@ internal sealed class Palette
         Bottom = Ramp.From(Wardrobe.ClothColors[a.BottomColor]);
         Shoe = Ramp.From(Wardrobe.ClothColors[a.ShoeColor]);
         White = Ramp.From("f4f0e4");
+        // Whichever of red and green stands out against the top.
+        Wool = Ramp.From(top.R > top.G + 50 && top.R > top.B + 30 ? "3c8c5c" : "d0483c");
     }
 
     /// <summary>Gets the skin.</summary>
@@ -46,6 +48,9 @@ internal sealed class Palette
 
     /// <summary>Gets a paler tone of the top's colour, for what is worn under or over it.</summary>
     public Ramp Under { get; }
+
+    /// <summary>Gets the bright wool of a muffler.</summary>
+    public Ramp Wool { get; }
 
     /// <summary>Gets the bottom.</summary>
     public Ramp Bottom { get; }

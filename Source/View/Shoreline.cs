@@ -1,6 +1,6 @@
 namespace Markwardt.TownSim;
 
-/// <summary>Shapes and colors the banks of pools, lava and coasts, so that they curve smoothly across tiles rather than follow their edges.</summary>
+/// <summary>Shapes and colors the banks of pools, lava and coasts, and the edges of ice and thawed ground, so that they curve smoothly across tiles rather than follow their edges.</summary>
 internal interface IShoreline
 {
     /// <summary>Measures how far each pixel of a tile lies inside the liquid, from the tile and the eight round it.</summary>
@@ -27,6 +27,8 @@ internal sealed class Shoreline : IShoreline
     {
         [ShoreKind.Earth] = [new("a98550"), new("6e5030"), new("d2eff8"), new("96d2eca0"), new("6eb4e050")],
         [ShoreKind.Frozen] = [new("e4f6ff"), new("b4dcf0"), new("6c9cc4"), new("2c5c8c")],
+        [ShoreKind.Floe] = [new("f8fcff"), new("8cb4d8"), new("a8ccea90")],
+        [ShoreKind.Thaw] = [new("eef2f8c0"), new("b8b4c0a0"), new("5c4a4060")],
         [ShoreKind.Lava] = [new("8c746c"), new("3c2830"), new("6c2418"), new("fcc030c8")],
         [ShoreKind.Deep] = [new("a8c4a4"), new("4c6c6c"), new("4c6c6c"), new("2c4058"), new("1c2c4c96"), new("3c5c7070"), new("3c5c7050"), new("3c5c7038"), new("3c5c7020")],
     };

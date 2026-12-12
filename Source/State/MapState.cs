@@ -123,6 +123,14 @@ internal sealed class MapState
             || BuildingAt(cell) is not null
             || (ObjectAt(cell) is { } found && Blocks(found));
 
+    /// <summary>Tells what comes down on the map: nothing under a roof, only snow on the peak, and never snow in the warm south.</summary>
+    /// <param name="weather">The day's weather.</param>
+    /// <returns>The weather as it is felt there.</returns>
+    public Weather Falling(Weather weather)
+        => IsIndoors || (Id is "dunes" or "isle" or "volcano" && weather == Weather.Snow) ? Weather.Sunny
+            : Id == "frostpeak" && weather is Weather.Rain or Weather.Storm ? Weather.Snow
+            : weather;
+
     /// <summary>Tells whether snow lies on a tile, to be gathered and built with.</summary>
     /// <param name="cell">The tile.</param>
     /// <param name="season">The season.</param>

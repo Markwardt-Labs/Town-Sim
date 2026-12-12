@@ -140,7 +140,7 @@ internal sealed class ActorSpriteTests(Node testScene) : TestClass(testScene)
     [Test]
     public void AHatSitsOnTheHead()
     {
-        Sprite2D hat = actor.GetChild<Sprite2D>(5);
+        Sprite2D hat = actor.GetChild<Sprite2D>(7);
         Rect2 region = screens.Art.Region("hat_crown");
 
         foreach (Direction facing in Enum.GetValues<Direction>())

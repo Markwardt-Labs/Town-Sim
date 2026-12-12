@@ -104,7 +104,7 @@ internal sealed class ArtTests(Node testScene) : TestClass(testScene)
     [Test]
     public void EveryEdgeAndCornerExists()
     {
-        string[] kinds = ["stone", "basalt", "brine", "dirt", "mud", "scree", "sand", "dune", "ash", "shingle", "seabed", "tuff_wet", "tuff", "heath", "alpine", "grass", "heath_snow", "tuff_snow", "snow"];
+        string[] kinds = ["stone", "basalt", "brine", "dirt", "mud", "scree", "sand", "dune", "ash", "shingle", "seabed", "tuff", "heath", "alpine", "grass", "heath_snow", "tuff_snow", "snow"];
         string[] cornered = ["cave_wall", "cave_face", "deep_wall", "deep_face", "barrow_wall", "barrow_face", "arena_wall", "arena_face", "rug", "plank_path", "brick_path", "terracotta_tile", "roomframe"];
         Have([.. kinds.SelectMany(kind => Enumerable.Range(1, 15).SelectMany(sides => Enumerable.Range(0, 2).Select(variant => $"edge_{kind}{sides}_{variant}")))]);
         Have([.. kinds.SelectMany(kind => Enumerable.Range(0, 4).Select(corner => $"edge_{kind}_notch{corner}"))]);

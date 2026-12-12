@@ -212,14 +212,12 @@ internal sealed partial class Main : Node
 
     private void Create(Settings chosen, Action<Settings> made)
     {
+        // What the title screen held is kept at once, as the window may be closed from the creator.
+        Preferences.Save(chosen);
         CharacterCreator creator = new(Screens, chosen.Name, chosen.Look ?? Appearances.Pleasant(Random.Shared, []))
         {
             Done = look => made(chosen with { Look = look }),
-            Back = () =>
-            {
-                Preferences.Save(chosen);
-                ShowMenu("");
-            },
+            Back = () => ShowMenu(""),
         };
         Show(creator);
     }

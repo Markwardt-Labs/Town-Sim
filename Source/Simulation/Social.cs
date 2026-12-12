@@ -58,6 +58,7 @@ internal sealed class Social : ISocial
             Befriend(player, villager, context.State.World.Festival.Length > 0 ? 50 : 20);
         }
 
+        Cover(context, player, villager);
         Present(context, player, villager);
         Teach(context, player, villager);
 
@@ -201,6 +202,31 @@ internal sealed class Social : ISocial
     {
         Relationship bond = player.Relationship(villager);
         bond.Points = Math.Clamp(bond.Points + points, 0, 2500);
+    }
+
+    // Holding an umbrella over somebody caught without one warms them to the holder, once a day.
+    private void Cover(ISimContext context, PlayerState player, string villager)
+    {
+        VillagerInfo info = context.Catalog.Villager(villager)!;
+        VillagerState state = context.State.Villagers[villager];
+        WorldFacts world = context.State.World;
+
+        if (info.Umbrella is not null || player.Held != "umbrella" || !context.State.Maps.TryGetValue(state.Map, out MapState? map) || map.Falling(world.Weather) is not (Weather.Rain or Weather.Storm))
+        {
+            return;
+        }
+
+        string covered = $"covered_{player.Id}_{villager}";
+
+        if (world.Total(covered) == world.Day)
+        {
+            return;
+        }
+
+        world.Count(covered, world.Day - world.Total(covered));
+        world.Count("shared_umbrellas");
+        Befriend(player, villager, 30);
+        context.Toast(player.Id, $"You hold your umbrella over {info.Name}, who is glad of it.");
     }
 
     // At three, six and nine hearts a friend has something put by, handed over the next time they talk.

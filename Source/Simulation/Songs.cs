@@ -140,7 +140,7 @@ internal sealed class Songs(IActions actions) : ISongs
 
     private string? Herd(ISimContext context, PlayerState player)
     {
-        if (player.Map != "settlement")
+        if (player.Map is not ("settlement" or "coop" or "barn"))
         {
             return "The animals are back on the farm.";
         }
@@ -151,7 +151,7 @@ internal sealed class Songs(IActions actions) : ISongs
         {
             animal.Petted = true;
             animal.Affection = Math.Min(200, animal.Affection + 10);
-            context.Effect("heart", player.Map, animal.X, animal.Y - 1);
+            context.Effect("heart", animal.Map, animal.X, animal.Y - 1);
             heard = true;
         }
 

@@ -29,7 +29,10 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     private readonly HashSet<Cell> beds = [];
     private readonly Dictionary<string, int> fishNow = [];
     private readonly Dictionary<string, (Appearance Look, string Key)> playerKeys = [];
-    private readonly Dictionary<string, (string Key, VillagerInfo Info)> residents = [];
+    private readonly Dictionary<string, (string Key, string Muffled, VillagerInfo Info, Appearance Wrapped)> residents = [];
+    // Farmers who have not dyed their clothes are told apart by these, in the order they joined.
+    private readonly string[] umbrellas = ["d8484c", "4878c8", "e8b838", "4c9c5c"];
+    private readonly int muffler = 7;
     private readonly Dictionary<string, ActorSprite> actors = [];
     private readonly Dictionary<string, (string Icon, float Seconds)> gestures = [];
     private readonly Dictionary<string, float> hums = [];
@@ -1388,9 +1391,16 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         }
 
         beds.Clear();
+        MapState ground = state.Maps[shownMap];
+        Weather falling = ground.Falling(state.World.Weather);
+        bool snowbound = ground.Snowbound(state.World.Season);
+        bool sunbaked = !ground.IsIndoors && !snowbound && state.World.Season == Season.Summer && falling == Weather.Sunny;
+        int order = -1;
 
         foreach (PlayerState player in state.Players.Values)
         {
+            order++;
+
             if (!player.Connected || player.Map != shownMap)
             {
                 continue;
@@ -1448,6 +1458,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             // Under the sea every farmer wears the helmet, whatever hat they chose above.
             actor.Wear(shownMap == "reef" ? "diving_helmet" : player.Hat);
             actor.Dress(Dyed(player.Outfit));
+            actor.Shelter(player.Held == "umbrella" && falling != Weather.Sunny ? Dyed(player.Outfit) ?? new Color(umbrellas[order % umbrellas.Length]) : null);
             actor.Gesture(gesturing ? art.Get(shown.Icon) : null);
             actor.Tint(player.Invulnerable > 0 && (int)(clock * 12) % 2 == 0 ? new Color(1.6f, 0.7f, 0.7f) : Colors.White);
             ActorStatus posed = StatusOf(player, gesturing ? shown : null) with { Lift = lift, Reclining = reclining, Tucked = tucked };
@@ -1461,15 +1472,21 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                 continue;
             }
 
-            if (!residents.TryGetValue(villager.Id, out (string Key, VillagerInfo Info) resident))
+            if (!residents.TryGetValue(villager.Id, out (string Key, string Muffled, VillagerInfo Info, Appearance Wrapped) resident))
             {
-                residents[villager.Id] = resident = ("villager:" + villager.Id, catalog.Villager(villager.Id)!);
+                VillagerInfo info = catalog.Villager(villager.Id)!;
+                residents[villager.Id] = resident = ("villager:" + villager.Id, "wrapped:" + villager.Id, info, info.Look.Accessory == 0 ? info.Look with { Accessory = muffler } : info.Look);
             }
 
-            if (Actor(resident.Key, resident.Info.Look, seen) is not { } actor)
+            // Where snow lies they wrap up, which needs a picture of its own.
+            if (Actor(snowbound ? resident.Muffled : resident.Key, snowbound ? resident.Wrapped : resident.Info.Look, seen) is not { } actor)
             {
                 continue;
             }
+
+            bool caught = falling is Weather.Rain or Weather.Storm;
+            actor.Wear(snowbound ? resident.Info.WinterHat : sunbaked ? resident.Info.SummerHat : null);
+            actor.Shelter(caught && resident.Info.Umbrella is { } cloth ? new Color(cloth) : null);
 
             bool near = MathF.Abs(villager.X - self.X) < 3 && MathF.Abs(villager.Y - self.Y) < 3;
             // A diner's order hangs where the name would, so the name waits for the meal to be over.
@@ -1485,7 +1502,8 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             bool free = !villager.Moving && !greeting && !seated && villager.Following is null && villager.Bubble.Length == 0 && !Talking(state, villager.Id);
 
             // The plan's words only decide how a villager passes the time on the spot; the host knows nothing of it.
-            if (free && villager.Stop(state.Phase) is { } stop && chores.Find(stop.Activity) is { } chore)
+            // Nobody sweeps or waters with an umbrella in one hand.
+            if (free && !(caught && resident.Info.Umbrella is not null) && villager.Stop(state.Phase) is { } stop && chores.Find(stop.Activity) is { } chore)
             {
                 status = chores.Pose(status, chore, villager.Id, clock);
             }

@@ -176,8 +176,12 @@ internal sealed class MainTests(Node testScene) : TestClass(testScene)
         await TestScene.Frames();
 
         main.All<MainMenu>().Single().Buttons("Make character").ShouldHaveSingleItem();
+        main.All<MainMenu>().Single().All<LineEdit>().First().Text = "Pip";
         main.All<MainMenu>().Single().Press("New settlement");
         await TestScene.Frames();
+
+        // Closing the window from the creator must not lose what was changed on the title screen.
+        preferences.Assert(store => store.Save(new Settings { Name = "Pip" }), Invoked.Once);
 
         CharacterCreator creator = main.All<CharacterCreator>().ShouldHaveSingleItem();
         main.All<MainMenu>().ShouldBeEmpty();

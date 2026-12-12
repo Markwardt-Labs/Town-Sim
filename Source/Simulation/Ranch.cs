@@ -88,7 +88,8 @@ internal sealed class Ranch(IMovement movement, ISkills skills, ILibrary library
         Settle(context, bought);
         context.State.Animals.Add(bought);
         context.Announce($"{name} the {info.Name.ToLowerInvariant()} has joined the farm.");
-        context.Sound(info.Call, bought.Map, bought.X, bought.Y);
+        // Heard where the buyer is, as the newcomer may have gone straight indoors.
+        context.Sound(info.Call, player.Map, player.X, player.Y);
     }
 
     /// <inheritdoc />
