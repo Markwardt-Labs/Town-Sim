@@ -690,8 +690,10 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             case SimEventKind.Effect when here && happened.Map == world.Map:
                 world.Spark(happened.Text, happened.X, happened.Y, happened.Value);
                 break;
+            // The calendar already shows the day and its part, so their passing is only noted with the other short messages.
             case SimEventKind.Toast:
             case SimEventKind.Chat:
+            case SimEventKind.PhaseChanged:
                 hud.Toast(happened.Text);
                 break;
             case SimEventKind.Announce:
@@ -701,10 +703,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
                 // The host forgets who was walking overnight, so a key still held is told again.
                 forgotten = true;
                 menu.Close();
-                hud.Announce(happened.Text);
-                break;
-            case SimEventKind.PhaseChanged:
-                hud.Announce(happened.Text);
+                hud.Toast(happened.Text);
                 break;
             case SimEventKind.OpenShop:
                 menu.Open(MenuPage.Shop, happened.Text);

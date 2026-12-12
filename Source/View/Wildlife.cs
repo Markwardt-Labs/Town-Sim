@@ -128,6 +128,13 @@ internal sealed class Wildlife(IArt art) : IWildlife
                     Position = feet,
                     Offset = new Vector2(0, 3 - (frame.Y / 2)),
                 };
+
+                // What lives on land has a small shadow under it; a fish has only the sea below.
+                if (map.Id != "reef")
+                {
+                    node.AddChild(new Sprite2D { Name = "WildShadow", Texture = art.Get("shadow"), Position = new Vector2(0, 1), Scale = new Vector2(0.6f, 0.8f), ShowBehindParent = true });
+                }
+
                 layer.AddChild(node);
                 creatures.Add(new Creature(kind, node, region.Position, frame));
                 return;
@@ -137,6 +144,7 @@ internal sealed class Wildlife(IArt art) : IWildlife
 
     private sealed class Creature(string kind, Sprite2D node, Vector2 corner, Vector2 frame)
     {
+        private readonly Node2D? shadow = node.GetNodeOrNull<Node2D>("WildShadow");
         private Vector2 target = node.Position;
         private Vector2 away;
         private float rest;
@@ -200,6 +208,12 @@ internal sealed class Wildlife(IArt art) : IWildlife
             // Birds take to the air; the rest run for it.
             Vector2 heading = Kind is "bird" or "gull" or "parrot" ? (away + new Vector2(0, -1.2f)).Normalized() : away;
             node.Position += heading * 90 * delta;
+
+            // Once in the air it leaves its shadow behind.
+            if (Kind is "bird" or "gull" or "parrot" && shadow is not null)
+            {
+                shadow.Visible = false;
+            }
             node.Modulate = new Color(1, 1, 1, Math.Clamp(2 - (fled * 1.4f), 0, 1));
             node.ZIndex = Kind is "bird" or "gull" or "parrot" ? 4 : 0;
             Show((int)(clock * 10) % 2 == 1);

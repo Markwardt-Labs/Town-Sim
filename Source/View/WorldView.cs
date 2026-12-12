@@ -7,6 +7,9 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     private readonly Camera2D camera = new();
     private readonly Node2D sorted = new() { YSortEnabled = true };
     private readonly Node2D marks = new() { Name = "Marks" };
+
+    // Kept, since naming a child by text makes a new path every time.
+    private readonly NodePath footing = new("Shadow");
     private readonly ShadowLayer shadows = new(art) { Name = "Shadows" };
     private readonly Dictionary<string, Sprite2D> crosses = [];
     private readonly Sprite2D cursor = new() { Centered = false, ZIndex = 1 };
@@ -16,6 +19,16 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     private readonly Dictionary<int, (string Text, Node2D Node)> shows = [];
     private readonly Dictionary<int, (string Sprite, Sprite2D Node)> objects = [];
     private readonly Dictionary<string, Sprite2D> buildings = [];
+
+    // The things tall enough to hide anyone, each with how faint it always is for what it covers on the map.
+    private readonly List<(Sprite2D Node, Vector2 Size, float Veil)> crowns = [];
+
+    // These are filled again every frame, and kept so that a frame makes no garbage of them.
+    private readonly List<(Vector2 Feet, float Alpha)> behind = [];
+    private readonly HashSet<string> present = [];
+    private readonly Dictionary<string, int> fishNow = [];
+    private readonly Dictionary<string, (Appearance Look, string Key)> playerKeys = [];
+    private readonly Dictionary<string, (string Key, VillagerInfo Info)> residents = [];
     private readonly Dictionary<string, ActorSprite> actors = [];
     private readonly Dictionary<string, (string Icon, float Seconds)> gestures = [];
     private readonly Dictionary<string, Dictionary<string, int>> fishPacks = [];
@@ -300,7 +313,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
 
         ground.Tick(state.TrapSeconds);
         DrawActors(state, playerId, delta);
-        FadeCrowns(state, map, self, delta);
+        FadeCrowns(state, self, delta);
         FadeBuildings(state, map, self, delta);
         DrawAnimals(state, self);
         DrawEnemies(state);
@@ -331,7 +344,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
 
         foreach (Sprite2D body in animals.Values.Select(animal => animal.Body).Concat(enemies.Values))
         {
-            if (body.GetNodeOrNull<Sprite2D>("Shadow") is { } shadow)
+            if (body.GetNodeOrNull<Sprite2D>(footing) is { } shadow)
             {
                 float wide = Math.Clamp(body.RegionRect.Size.X * 0.75f / 16, 0.5f, 1.6f);
                 shadow.Position = new Vector2(MathF.Round(shadows.Aim.Lean * shadows.Aim.Length * 2), 0);
@@ -344,47 +357,80 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         Shade(state, map, delta);
     }
 
-    // A tall tree whose crown hides the player, another farmer, a villager or a building, which all stand behind it, turns half transparent so that they can still be seen.
-    private void FadeCrowns(GameState state, MapState map, PlayerState self, float delta)
+    // A tall thing whose crown hides the player, another farmer or a villager turns partly transparent so that they can still be seen.
+    private void FadeCrowns(GameState state, PlayerState self, float delta)
     {
-        List<(Vector2 Feet, float Alpha)> behind = Watched(state, self, 0.3f, 0.4f, 0.45f, _ => true);
-        behind.AddRange(map.Buildings.Select(building => (new Vector2((building.Door.X * 16) + 8, (building.Door.Y * 16) + 10), 0.5f)));
-        List<Rect2> fronts = [.. map.Buildings.Select(Picture)];
+        Watch(state, self, 0.3f, 0.4f, 0.45f, false);
+
+        foreach ((Sprite2D node, Vector2 size, float veil) in crowns)
+        {
+            float bottom = node.Position.Y + 3;
+            float wanted = veil;
+
+            foreach ((Vector2 feet, float alpha) in behind)
+            {
+                if (Hides(node.Position.X, bottom, size, feet))
+                {
+                    wanted = MathF.Min(wanted, alpha);
+                }
+            }
+
+            Fade(node, wanted, delta);
+        }
+    }
+
+    private bool Hides(float middle, float bottom, Vector2 size, Vector2 feet)
+        => feet.Y < bottom - 2 && feet.Y > bottom - size.Y && MathF.Abs(feet.X - middle) < (size.X / 2) + 4;
+
+    // Which pictures are tall enough to hide anyone, and how faint each always is for the buildings behind it: half over the ground
+    // before a door, fainter for a tree whose crown covers walls, and very faint for a tree over a door itself, since several may stand
+    // one behind another there.
+    private void Survey(MapState map)
+    {
+        crowns.Clear();
 
         foreach ((string sprite, Sprite2D node) in objects.Values)
         {
-            if (!IsInstanceValid(node) || node.Texture is not { } texture)
-            {
-                continue;
-            }
-
-            Vector2 size = texture.GetSize();
+            Vector2 size = node.Texture.GetSize();
 
             if (size.Y < 48)
             {
                 continue;
             }
 
+            bool tree = sprite.StartsWith("tree_", StringComparison.Ordinal);
+            float middle = node.Position.X;
             float bottom = node.Position.Y + 3;
-            float wanted = 1;
+            // The leaves, without the empty margin of the picture or the trunk below them.
+            Rect2 crown = new(middle - (size.X / 2) + 6, bottom - size.Y + 6, size.X - 12, size.Y - 22);
+            Rect2 whole = new(middle - (size.X / 2) + 4, bottom - size.Y + 4, size.X - 8, size.Y - 4);
+            float veil = 1;
 
-            foreach ((Vector2 feet, float alpha) in behind)
+            foreach (BuildingState building in map.Buildings)
             {
-                if (feet.Y < bottom - 2 && feet.Y > bottom - size.Y && MathF.Abs(feet.X - node.Position.X) < (size.X / 2) + 4)
+                Rect2 front = Picture(building);
+
+                if (Hides(middle, bottom, size, new Vector2((building.Door.X * 16) + 8, (building.Door.Y * 16) + 10)))
                 {
-                    wanted = MathF.Min(wanted, alpha);
+                    veil = MathF.Min(veil, 0.5f);
+                }
+
+                if (!tree || bottom <= front.End.Y)
+                {
+                    continue;
+                }
+
+                if (whole.Intersects(new Rect2(building.Door.X * 16, front.End.Y - 30, 16, 30)))
+                {
+                    veil = MathF.Min(veil, 0.12f);
+                }
+                else if (front.Intersection(crown) is { Size: { X: >= 8, Y: >= 12 } })
+                {
+                    veil = MathF.Min(veil, 0.35f);
                 }
             }
 
-            // The leaves, without the empty margin of the picture or the trunk below them.
-            Rect2 crown = new(node.Position.X - (size.X / 2) + 6, bottom - size.Y + 6, size.X - 12, size.Y - 22);
-
-            if (sprite.StartsWith("tree_", StringComparison.Ordinal) && fronts.Any(front => bottom > front.End.Y && front.Intersection(crown) is { Size: { X: >= 8, Y: >= 12 } }))
-            {
-                wanted = MathF.Min(wanted, 0.35f);
-            }
-
-            Fade(node, wanted, delta);
+            crowns.Add((node, size, veil));
         }
     }
 
@@ -398,7 +444,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     // A building whose roof or upper walls hide the player, another farmer or a villager worth seeing, who stands north of its footprint, turns partly transparent. Feet just over the ridge are no cause.
     private void FadeBuildings(GameState state, MapState map, PlayerState self, float delta)
     {
-        List<(Vector2 Feet, float Alpha)> behind = Watched(state, self, 0.45f, 0.55f, 0.65f, villager => Noticed(state, villager));
+        Watch(state, self, 0.45f, 0.55f, 0.65f, true);
 
         foreach (BuildingState building in map.Buildings)
         {
@@ -424,17 +470,46 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
 
     // A villager at work behind a house would keep it faint all day, so only one who walks, talks or has a farmer close by counts.
     private bool Noticed(GameState state, VillagerState villager)
-        => villager.Moving || villager.Bubble.Length > 0 || state.Players.Values.Any(player => player.Conversation?.Villager == villager.Id
-            || (player.Connected && player.Map == villager.Map && MathF.Abs(player.X - villager.X) < 4 && MathF.Abs(player.Y - villager.Y) < 4));
+    {
+        if (villager.Moving || villager.Bubble.Length > 0)
+        {
+            return true;
+        }
 
-    // Where this farmer, the others and the villagers on this map stand, each with how faint a thing that hides them turns.
-    private List<(Vector2 Feet, float Alpha)> Watched(GameState state, PlayerState self, float own, float others, float villagers, Func<VillagerState, bool> counts)
-        =>
-        [
-            (new Vector2(self.X * 16, self.Y * 16), own),
-            .. state.Players.Values.Where(other => other != self && other.Connected && other.Map == shownMap).Select(other => (new Vector2(other.X * 16, other.Y * 16), others)),
-            .. state.Villagers.Values.Where(villager => villager.Arrived && villager.Map == shownMap && counts(villager)).Select(villager => (new Vector2(villager.X * 16, villager.Y * 16), villagers)),
-        ];
+        foreach (PlayerState player in state.Players.Values)
+        {
+            if (player.Conversation?.Villager == villager.Id
+                || (player.Connected && player.Map == villager.Map && MathF.Abs(player.X - villager.X) < 4 && MathF.Abs(player.Y - villager.Y) < 4))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    // Lists where this farmer, the others and the villagers on this map stand, each with how faint a thing that hides them turns.
+    private void Watch(GameState state, PlayerState self, float own, float others, float villagers, bool noticedOnly)
+    {
+        behind.Clear();
+        behind.Add((new Vector2(self.X * 16, self.Y * 16), own));
+
+        foreach (PlayerState other in state.Players.Values)
+        {
+            if (other != self && other.Connected && other.Map == shownMap)
+            {
+                behind.Add((new Vector2(other.X * 16, other.Y * 16), others));
+            }
+        }
+
+        foreach (VillagerState villager in state.Villagers.Values)
+        {
+            if (villager.Arrived && villager.Map == shownMap && (!noticedOnly || Noticed(state, villager)))
+            {
+                behind.Add((new Vector2(villager.X * 16, villager.Y * 16), villagers));
+            }
+        }
+    }
 
     private void Fade(Sprite2D node, float wanted, float delta)
     {
@@ -478,6 +553,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         }
 
         objects.Clear();
+        crowns.Clear();
         buildings.Clear();
         actors.Clear();
         cradles.Clear();
@@ -668,6 +744,8 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                 buildings[building.Id].AddChild(beacon);
             }
         }
+
+        Survey(map);
     }
 
     // The panes of a house are found on its finished picture by the colors the painter gave the glass, so that every house can light up at dusk without a second sprite for each.
@@ -682,45 +760,64 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
 
         if ((sprite.StartsWith("house_", StringComparison.Ordinal) || sprite == "tavern") && (sheetImage ??= art.Sheet.GetImage()) is { } sheet)
         {
-            Rect2I area = new((Vector2I)art.Region(sprite).Position, (Vector2I)art.Region(sprite).Size);
-            Image mask = Image.CreateEmpty(area.Size.X, area.Size.Y, false, Image.Format.Rgba8);
+            // The picture's bytes are read in one go, since asking the engine for one pixel at a time is slow across a whole village.
+            using Image cut = sheet.GetRegion(new Rect2I((Vector2I)art.Region(sprite).Position, (Vector2I)art.Region(sprite).Size));
+            cut.Convert(Image.Format.Rgba8);
+            byte[] pixels = cut.GetData();
+            byte[] mask = new byte[pixels.Length];
+            int wide = cut.GetWidth();
+            int high = cut.GetHeight();
             bool any = false;
+            bool Glazed(int at) => glass.Contains((uint)((pixels[at] << 24) | (pixels[at + 1] << 16) | (pixels[at + 2] << 8) | pixels[at + 3]));
+            void Glow(int at, byte red, byte green, byte blue, byte alpha) => (mask[at], mask[at + 1], mask[at + 2], mask[at + 3]) = (red, green, blue, alpha);
 
-            for (int y = 0; y < area.Size.Y; y++)
+            for (int at = 0; at < pixels.Length; at += 4)
             {
-                for (int x = 0; x < area.Size.X; x++)
+                if (!Glazed(at))
                 {
-                    Color pixel = sheet.GetPixel(area.Position.X + x, area.Position.Y + y);
+                    continue;
+                }
 
-                    if (pixel.A > 0.9f && glass.Contains(pixel.ToRgba32()))
-                    {
-                        mask.SetPixel(x, y, pixel.G > 0.8f ? new Color(1, 0.95f, 0.7f) : pixel.G < 0.45f ? new Color(0.96f, 0.66f, 0.3f) : new Color(1, 0.84f, 0.44f));
-                        any = true;
-                    }
+                any = true;
+
+                if (pixels[at + 1] > 204)
+                {
+                    Glow(at, 255, 242, 178, 255);
+                }
+                else if (pixels[at + 1] < 115)
+                {
+                    Glow(at, 244, 168, 76, 255);
+                }
+                else
+                {
+                    Glow(at, 255, 214, 112, 255);
                 }
             }
 
-            for (int y = 0; y < area.Size.Y; y++)
+            // The frame next to the glass catches a faint halo.
+            for (int y = 0; y < high; y++)
             {
-                for (int x = 0; x < area.Size.X; x++)
+                for (int x = 0; x < wide; x++)
                 {
-                    if (mask.GetPixel(x, y).A > 0 || sheet.GetPixel(area.Position.X + x, area.Position.Y + y).A < 0.9f)
+                    int at = ((y * wide) + x) * 4;
+
+                    if (mask[at + 3] > 0 || pixels[at + 3] < 230)
                     {
                         continue;
                     }
 
-                    foreach ((int dx, int dy) in ((int, int)[])[(-1, 0), (1, 0), (0, -1), (0, 1)])
+                    if ((x > 0 && Glazed(at - 4)) || (x < wide - 1 && Glazed(at + 4)) || (y > 0 && Glazed(at - (wide * 4))) || (y < high - 1 && Glazed(at + (wide * 4))))
                     {
-                        if (x + dx >= 0 && y + dy >= 0 && x + dx < area.Size.X && y + dy < area.Size.Y && glass.Contains(sheet.GetPixel(area.Position.X + x + dx, area.Position.Y + y + dy).ToRgba32()))
-                        {
-                            mask.SetPixel(x, y, new Color(1, 0.8f, 0.4f, 0.3f));
-                            break;
-                        }
+                        Glow(at, 255, 204, 102, 76);
                     }
                 }
             }
 
-            made = any ? ImageTexture.CreateFromImage(mask) : null;
+            if (any)
+            {
+                using Image drawn = Image.CreateFromData(wide, high, false, Image.Format.Rgba8, mask);
+                made = ImageTexture.CreateFromImage(drawn);
+            }
         }
 
         paneTextures[sprite] = made;
@@ -778,19 +875,36 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
 
     private void DrawActors(GameState state, string playerId, float delta)
     {
-        HashSet<string> seen = [];
+        HashSet<string> seen = present;
+        seen.Clear();
         PlayerState self = state.Players[playerId];
         spawned = 0;
+        int connected = 0;
 
-        foreach (PlayerState player in state.Players.Values.Where(player => player.Connected && player.Map == shownMap))
+        foreach (PlayerState player in state.Players.Values)
         {
-            // The appearance is part of the name, so that a change of clothes makes the character anew.
-            if (Actor($"player:{player.Id}:{player.Appearance.Code}", player.Appearance, seen) is not { } actor)
+            connected += player.Connected ? 1 : 0;
+        }
+
+        foreach (PlayerState player in state.Players.Values)
+        {
+            if (!player.Connected || player.Map != shownMap)
             {
                 continue;
             }
 
-            string name = state.Players.Values.Count(other => other.Connected) > 1 ? player.Name : "";
+            // The appearance is part of the name, so that a change of clothes makes the character anew.
+            if (!playerKeys.TryGetValue(player.Id, out (Appearance Look, string Key) known) || known.Look != player.Appearance)
+            {
+                playerKeys[player.Id] = known = (player.Appearance, $"player:{player.Id}:{player.Appearance.Code}");
+            }
+
+            if (Actor(known.Key, player.Appearance, seen) is not { } actor)
+            {
+                continue;
+            }
+
+            string name = connected > 1 ? player.Name : "";
             string status = player.Activity == PlayerActivity.Sleeping ? "Zzz" : player.Activity == PlayerActivity.Soaking ? "Ahh..." : player.Activity == PlayerActivity.Downed ? "Help!" : "";
             actor.Pose(new Vector2(player.X * 16, (player.Y * 16) + 2), player.Facing, name, status, player.Id == playerId ? 1 : delta);
             // Under the sea every farmer wears the helmet, whatever hat they chose above.
@@ -802,20 +916,30 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             actor.Animate(StatusOf(player, gesturing ? shown : null), player.Invulnerable, delta);
         }
 
-        foreach (VillagerState villager in state.Villagers.Values.Where(villager => villager.Arrived && villager.Map == shownMap))
+        foreach (VillagerState villager in state.Villagers.Values)
         {
-            if (Actor("villager:" + villager.Id, catalog.Villager(villager.Id)!.Look, seen) is not { } actor)
+            if (!villager.Arrived || villager.Map != shownMap)
+            {
+                continue;
+            }
+
+            if (!residents.TryGetValue(villager.Id, out (string Key, VillagerInfo Info) resident))
+            {
+                residents[villager.Id] = resident = ("villager:" + villager.Id, catalog.Villager(villager.Id)!);
+            }
+
+            if (Actor(resident.Key, resident.Info.Look, seen) is not { } actor)
             {
                 continue;
             }
 
             bool near = MathF.Abs(villager.X - self.X) < 3 && MathF.Abs(villager.Y - self.Y) < 3;
             // A diner's order hangs where the name would, so the name waits for the meal to be over.
-            bool seated = state.Supper.Diners.Any(diner => diner.Villager == villager.Id);
-            actor.Pose(new Vector2(villager.X * 16, (villager.Y * 16) + 2), villager.Facing, near && !seated && villager.Bubble.Length == 0 ? catalog.Villager(villager.Id)!.Name : "", villager.Bubble, delta);
+            bool seated = Seated(state, villager.Id);
+            actor.Pose(new Vector2(villager.X * 16, (villager.Y * 16) + 2), villager.Facing, near && !seated && villager.Bubble.Length == 0 ? resident.Info.Name : "", villager.Bubble, delta);
             bool greeting = Greeting(villager.Id, MathF.Abs(villager.X - self.X) < 2.5f && MathF.Abs(villager.Y - self.Y) < 2.5f && !villager.Moving && !seated && self.Conversation is null, delta);
             ActorStatus status = new() { Moving = villager.Moving, Map = villager.Map, Gesture = greeting ? "wave" : null, Seated = seated, Fidgets = !seated };
-            bool free = !villager.Moving && !greeting && !seated && villager.Following is null && villager.Bubble.Length == 0 && !state.Players.Values.Any(other => other.Conversation?.Villager == villager.Id);
+            bool free = !villager.Moving && !greeting && !seated && villager.Following is null && villager.Bubble.Length == 0 && !Talking(state, villager.Id);
 
             // The plan's words only decide how a villager passes the time on the spot; the host knows nothing of it.
             if (free && villager.Stop(state.Phase) is { } stop && chores.Find(stop.Activity) is { } chore)
@@ -829,7 +953,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         DrawChildren(state, self, seen, delta);
         DrawGuests(state, seen, delta);
 
-        foreach ((string id, (string icon, float seconds)) in gestures.ToList())
+        foreach ((string id, (string icon, float seconds)) in gestures.Count > 0 ? gestures.ToList() : [])
         {
             if (seconds <= delta)
             {
@@ -841,11 +965,40 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             }
         }
 
-        foreach (string gone in actors.Keys.Where(id => !seen.Contains(id)).ToList())
+        if (actors.Count > seen.Count)
         {
-            actors[gone].QueueFree();
-            actors.Remove(gone);
+            foreach (string gone in actors.Keys.Where(id => !present.Contains(id)).ToList())
+            {
+                actors[gone].QueueFree();
+                actors.Remove(gone);
+            }
         }
+    }
+
+    private bool Seated(GameState state, string villager)
+    {
+        foreach (DinerState diner in state.Supper.Diners)
+        {
+            if (diner.Villager == villager)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private bool Talking(GameState state, string villager)
+    {
+        foreach (PlayerState player in state.Players.Values)
+        {
+            if (player.Conversation?.Villager == villager)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     // Travellers at supper are no villagers, so they are drawn from their seats alone.
@@ -982,25 +1135,37 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     // A catch is held up over the head, and the state only says that something was caught, so it is the fish that came into the pack.
     private string? PrizeOf(PlayerState player)
     {
-        Dictionary<string, int> now = [];
+        fishNow.Clear();
 
         foreach (ItemStack? slot in player.Inventory)
         {
             if (slot is not null && catalog.Items.TryGetValue(slot.Item, out ItemInfo? info) && info.Kind == ItemKind.Fish)
             {
-                now[slot.Item] = now.GetValueOrDefault(slot.Item) + slot.Count;
+                fishNow[slot.Item] = fishNow.GetValueOrDefault(slot.Item) + slot.Count;
             }
         }
 
-        if (fishPacks.TryGetValue(player.Id, out Dictionary<string, int>? before))
+        if (!fishPacks.TryGetValue(player.Id, out Dictionary<string, int>? before))
         {
-            foreach ((string item, int count) in now.Where(pair => pair.Value > before.GetValueOrDefault(pair.Key)))
+            fishPacks[player.Id] = new Dictionary<string, int>(fishNow);
+        }
+        else
+        {
+            foreach ((string item, int count) in fishNow)
             {
-                prizes[player.Id] = item;
+                if (count > before.GetValueOrDefault(item))
+                {
+                    prizes[player.Id] = item;
+                }
+            }
+
+            before.Clear();
+
+            foreach ((string item, int count) in fishNow)
+            {
+                before[item] = count;
             }
         }
-
-        fishPacks[player.Id] = now;
 
         if (player.Act != PlayerAct.Catching)
         {

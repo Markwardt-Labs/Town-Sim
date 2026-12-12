@@ -543,6 +543,26 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         trees.Select(tree => tree.Modulate.A).ShouldBe([1f, 0.35f]);
     }
 
+    /// <summary>A tree standing over a door turns very faint, since several may stand one behind another there.</summary>
+    [Test]
+    public void ACrownOverADoorIsVeryFaint()
+    {
+        BuildingState home = game.Services.Generator.House("home", "house_player", 3, game.Services.Generator.DoorOf("player"));
+        game.Farm.Buildings.RemoveAll(building => building.Id == "home");
+        game.Farm.Buildings.Add(home);
+        game.Farm.Objects.Clear();
+        game.Farm.Objects[game.Farm.Index(new Cell(home.Door.X, home.Door.Y + 2))] = new MapObject { Kind = ObjectKind.Tree, Item = "tree_oak", Health = 6 };
+        session.MapRevision++;
+        game.Stand(player, new Cell(home.Door.X + 8, home.Door.Y + 4));
+
+        for (int frame = 0; frame < 6; frame++)
+        {
+            Tick();
+        }
+
+        screen.All<Sprite2D>().Single(sprite => sprite.Texture == screens.Art.Get("tree_oak")).Modulate.A.ShouldBe(0.12f, 0.001f);
+    }
+
     /// <summary>A position on a map that has not arrived yet is waited out.</summary>
     [Test]
     public void AMapNotYetReceivedIsWaitedFor()

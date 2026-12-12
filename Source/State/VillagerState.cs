@@ -131,7 +131,45 @@ internal static class VillagerStateExtensions
         /// <param name="phase">The phase.</param>
         /// <returns>The entry, or null with no plan.</returns>
         public ScheduleEntry? Stop(DayPhase phase)
-            => villager.Stops(phase) is { Count: > 0 } stops ? stops[villager.Turn % stops.Count] : null;
+        {
+            // The view asks every frame for every villager, so the entry is found without listing the stops.
+            for (int index = (int)phase; index >= 0; index--)
+            {
+                int count = 0;
+                ScheduleEntry? last = null;
+
+                foreach (ScheduleEntry entry in villager.Schedule)
+                {
+                    if (entry.Phase == (DayPhase)index)
+                    {
+                        count++;
+                        last = entry;
+                    }
+                }
+
+                if (count == 0)
+                {
+                    continue;
+                }
+
+                if (index != (int)phase)
+                {
+                    return last;
+                }
+
+                int wanted = villager.Turn % count;
+
+                foreach (ScheduleEntry entry in villager.Schedule)
+                {
+                    if (entry.Phase == phase && wanted-- == 0)
+                    {
+                        return entry;
+                    }
+                }
+            }
+
+            return villager.Schedule.Count > 0 ? villager.Schedule[0] : null;
+        }
 
         /// <summary>Gets how long they stay at a place before drifting on to the next, from 40 to 90 seconds; it depends on who they are, the phase and how often they have moved, so every machine agrees on it.</summary>
         /// <param name="phase">The phase.</param>

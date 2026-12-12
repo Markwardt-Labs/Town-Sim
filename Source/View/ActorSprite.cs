@@ -20,6 +20,11 @@ internal sealed partial class ActorSprite : Node2D
     private readonly Label label = new();
     private readonly Label bubble = new();
     private string? hatWorn;
+    private Rect2 hatArea;
+
+    // What the labels hold, since reading a label's text back makes a new string of it.
+    private string named = "";
+    private string said = "";
     private string? dye;
     private Color tint = Colors.White;
     private Direction facing;
@@ -113,14 +118,14 @@ internal sealed partial class ActorSprite : Node2D
         placed = true;
         facing = direction;
 
-        if (label.Text != name)
+        if (named != name)
         {
-            label.Text = name;
+            label.Text = named = name;
         }
 
-        if (bubble.Text != saying)
+        if (said != saying)
         {
-            bubble.Text = saying;
+            bubble.Text = said = saying;
         }
     }
 
@@ -136,7 +141,15 @@ internal sealed partial class ActorSprite : Node2D
     /// <summary>Puts a hat on them or takes it off.</summary>
     /// <param name="worn">The hat's item, or null for none.</param>
     public void Wear(string? worn)
-        => hatWorn = worn;
+    {
+        if (worn == hatWorn)
+        {
+            return;
+        }
+
+        hatWorn = worn;
+        hatArea = worn is null ? default : art.Region("hat_" + worn);
+    }
 
     /// <summary>Dyes their clothes, or gives them back as they came.</summary>
     /// <param name="color">The colour, or null for none.</param>
@@ -396,7 +409,7 @@ internal sealed partial class ActorSprite : Node2D
         }
 
         // The hat is drawn with its skull line on row 7 of its own picture.
-        hat.RegionRect = new Rect2(art.Region("hat_" + hatWorn).Position + new Vector2((int)turned * 16, 0), new Vector2(16, 20));
+        hat.RegionRect = new Rect2(hatArea.Position + new Vector2((int)turned * 16, 0), new Vector2(16, 20));
         hat.Position = new Vector2(anchors.HeadX - 16, anchors.HeadY - 38 - rise);
         hat.Modulate = tint;
     }

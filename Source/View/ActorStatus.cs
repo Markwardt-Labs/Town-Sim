@@ -43,7 +43,8 @@ internal readonly record struct ActorStatus
     public float Seconds { get; init; }
 
     /// <summary>Gets the kind of tool or weapon held, which is the start of its name.</summary>
-    public string Tool => Held is null ? "" : Held.Split('_')[0] switch { "watering" => "watering_can", "war" => "war_hammer", "obsidian" => "obsidian_blade", string first => first };
+    public string Tool
+        => Held is null ? "" : (Held.IndexOf('_') is int cut and >= 0 ? Held[..cut] : Held) switch { "watering" => "watering_can", "war" => "war_hammer", "obsidian" => "obsidian_blade", string first => first };
 
     /// <summary>Gets the name of the animation that shows all of this.</summary>
     public string Animation

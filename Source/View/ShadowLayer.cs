@@ -88,7 +88,7 @@ internal sealed partial class ShadowLayer(IArt art) : Node2D
         primed = false;
     }
 
-    /// <summary>Lays the shadow of a tree, a bush, a pole, a rock or any other thing that stands in the open, and nothing for any other picture.</summary>
+    /// <summary>Lays the shadow of a tree, a bush, a pole, a rock, a length of fence or any other thing that stands in the open, and nothing for any other picture.</summary>
     /// <param name="sprite">The picture of the thing.</param>
     /// <param name="feet">The middle of the foot of the thing.</param>
     public void Plant(string sprite, Vector2 feet)
@@ -101,6 +101,11 @@ internal sealed partial class ShadowLayer(IArt art) : Node2D
             float wide = art.Region(sprite).Size.X;
             Vector2 size = (art.Region(name).Size * wide / (tree ? 48 : 32)).Round();
             patches.Add(new Patch(name, feet, size, wide * (tree ? 0.2f : 0.16f)));
+        }
+        else if (sprite.StartsWith("fence", StringComparison.Ordinal) || sprite.StartsWith("iron_fence", StringComparison.Ordinal))
+        {
+            // Nearly a tile wide and low, so that the shadows of a run read as one strip.
+            patches.Add(new Patch("shadow_rock", feet, new Vector2(15, 5), 2));
         }
         else if (poles.Contains(sprite))
         {

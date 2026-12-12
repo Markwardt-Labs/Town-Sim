@@ -70,6 +70,28 @@ internal sealed class WildlifeTests(Node testScene) : TestClass(testScene)
         wildlife.Count.ShouldBeLessThan(count);
     }
 
+    /// <summary>What lives on land has a shadow under it, which a bird leaves behind as it takes to the air.</summary>
+    [Test]
+    public void LandAnimalsHaveShadows()
+    {
+        MapState map = game.State.Maps["coast"] = game.Services.Generator.Coast(3);
+        Wildlife wildlife = new(art);
+        game.State.Phase = DayPhase.Afternoon;
+        int before = layer.GetChildCount();
+        wildlife.Step(layer, game.State, map, 0.1f);
+        Sprite2D gull = layer.GetChild<Sprite2D>(before);
+        Sprite2D shadow = gull.GetNode<Sprite2D>("WildShadow");
+        shadow.Visible.ShouldBeTrue();
+
+        game.Player.Map = "coast";
+        game.Player.X = gull.Position.X / 16;
+        game.Player.Y = gull.Position.Y / 16;
+        wildlife.Step(layer, game.State, map, 0.1f);
+
+        shadow.Visible.ShouldBeFalse();
+        wildlife.Clear();
+    }
+
     /// <summary>Indoors there are none.</summary>
     [Test]
     public void NoneIndoors()

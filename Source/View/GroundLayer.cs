@@ -14,10 +14,17 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
     private readonly (int X, int Y)[] sides = [(0, -1), (1, 0), (0, 1), (-1, 0)];
     private readonly (int X, int Y)[] around = [(0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1)];
     private readonly Vector2[] quarters = [new(0, 0), new(8, 0), new(8, 8), new(0, 8)];
+    private readonly (int X, int Y)[] corners = [(-1, -1), (1, -1), (1, 1), (-1, 1)];
 
     // The kinds of ground that hang over one another, from the lowest to the highest.
     private readonly string[] layers = ["path", "stone", "basalt", "brine", "dirt", "mud", "scree", "sand", "dune", "ash", "shingle", "seabed", "tuff_wet", "tuff", "heath", "alpine", "grass", "tuff_snow", "snow"];
     private readonly List<string> lips = [];
+
+    // The tiles of the headland that lead into the sea cave, which are drawn as the cliff they are cut into, with the mouth over them.
+    private readonly List<Cell> mouths = [];
+
+    // The layer of every tile's ground, read once for a drawing since each is asked for by all the tiles round it, and empty at other times.
+    private int[] ranked = [];
     private readonly List<Cell> glints = [];
     private readonly Node2D shimmer = new();
     private float clock;
@@ -39,6 +46,8 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
         int now = Sign(shown, time);
         bool same = ReferenceEquals(map, shown) && now == signature;
         map = shown;
+        mouths.Clear();
+        mouths.AddRange(shown.Id == "headland" ? shown.Warps.Where(warp => warp.Map == "seacave").Select(warp => warp.From) : []);
         seed = shown.Id.Aggregate(17, (sum, letter) => unchecked((sum * 31) + letter));
         season = time;
         signature = now;
@@ -276,6 +285,53 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
         };
     }
 
+    /// <summary>Names the lips of higher ground that carry on over the ground shown past the rim of one quarter of a tile of the map in view, so that no sliver of the lower ground is left bare between them and the bank.</summary>
+    /// <param name="cell">The tile with the rim.</param>
+    /// <param name="quarter">The quarter.</param>
+    /// <param name="piece">The shape of the quarter, as <see cref="Piece"/> gives it.</param>
+    /// <returns>The sprite names, in a list that the next call of this or of <see cref="Lips"/> fills again.</returns>
+    internal IReadOnlyList<string> RimLips(Cell cell, int quarter, string piece)
+    {
+        lips.Clear();
+
+        if (piece == "inner")
+        {
+            return lips;
+        }
+
+        Cell beneath = Beneath(map!, cell, quarter, piece);
+        int lowest = Rank(beneath);
+
+        if (lowest < 0)
+        {
+            return lips;
+        }
+
+        int variant = (Speck(beneath) / 2) % 2;
+
+        foreach (int side in (ReadOnlySpan<int>)[quarter, (quarter + 3) % 4])
+        {
+            bool open = piece == "outer" || piece == (side == quarter ? "first" : "second");
+
+            // An open side of an outer corner is met beside the tile. Where only one side is open, the ground past it is met by the
+            // closed side's ground across the diagonal.
+            if (piece != "outer" && open)
+            {
+                continue;
+            }
+
+            (int dx, int dy) = around[open ? side * 2 : ((quarter * 2) + 7) % 8];
+            int rank = Rank(new Cell(cell.X + dx, cell.Y + dy));
+
+            if (rank > lowest)
+            {
+                lips.Add($"edge_{layers[rank]}{1 << side}_{variant}");
+            }
+        }
+
+        return lips;
+    }
+
     /// <summary>Names the kind of ground seen on a tile of the map in view, as it takes part in the overlapping of one ground over another.</summary>
     /// <param name="cell">The tile.</param>
     /// <returns>The kind, or null for a tile off the map and for water, rock, planks and anything else that nothing overlaps.</returns>
@@ -292,7 +348,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
             return "path";
         }
 
-        return map.GroundAt(cell) switch
+        return Seen(cell) switch
         {
             Ground.Path => "path",
             Ground.Stone => "stone",
@@ -315,25 +371,75 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
         };
     }
 
-    /// <summary>Names the lips that higher ground beside a tile of the map in view hangs over it, lowest first: one for the sides each kind of ground is on, and a notch for a corner it reaches only diagonally.</summary>
+    /// <summary>Finds the tile whose patch of higher ground turns an outer corner at one corner of a tile: it alone, of the four tiles that meet there, is higher than the other three, which are all of one kind.</summary>
+    /// <param name="cell">The tile.</param>
+    /// <param name="corner">The corner: 0 top left, 1 top right, 2 bottom right, 3 bottom left.</param>
+    /// <returns>The higher tile, or null when no patch turns there.</returns>
+    internal Cell? Turn(Cell cell, int corner)
+    {
+        (int dx, int dy) = corners[corner];
+        Span<Cell> met = [cell, new Cell(cell.X + dx, cell.Y), new Cell(cell.X, cell.Y + dy), new Cell(cell.X + dx, cell.Y + dy)];
+        int highest = -1;
+        int lowest = layers.Length;
+        int sum = 0;
+        Cell higher = cell;
+
+        foreach (Cell tile in met)
+        {
+            int rank = Rank(tile);
+
+            if (rank < 0)
+            {
+                return null;
+            }
+
+            sum += rank;
+            lowest = Math.Min(lowest, rank);
+
+            if (rank > highest)
+            {
+                highest = rank;
+                higher = tile;
+            }
+        }
+
+        if (highest == lowest || sum != highest + (lowest * 3))
+        {
+            return null;
+        }
+
+        foreach (Cell tile in met)
+        {
+            // Loose paving is drawn with its tile, which a rounding would wipe away.
+            if (map!.ObjectAt(tile) is { } lying && Loose(lying.Item))
+            {
+                return null;
+            }
+        }
+
+        return higher;
+    }
+
+    /// <summary>Names the lips that higher ground beside a tile of the map in view hangs over it, lowest first: one for the sides each kind of ground is on, a notch for a corner it reaches only diagonally, and a fillet where two kinds of higher ground meet in a corner.</summary>
     /// <param name="cell">The tile.</param>
     /// <returns>The sprite names, in a list that the next call fills again.</returns>
     internal IReadOnlyList<string> Lips(Cell cell)
     {
         lips.Clear();
 
-        if (Surface(cell) is not { } here)
+        int lowest = Rank(cell);
+
+        if (lowest < 0)
         {
             return lips;
         }
 
-        int lowest = Array.IndexOf(layers, here);
         int highest = lowest;
         Span<int> ranks = stackalloc int[around.Length];
 
         for (int step = 0; step < around.Length; step++)
         {
-            ranks[step] = Surface(new Cell(cell.X + around[step].X, cell.Y + around[step].Y)) is { } kind ? Array.IndexOf(layers, kind) : -1;
+            ranks[step] = Rank(new Cell(cell.X + around[step].X, cell.Y + around[step].Y));
             highest = Math.Max(highest, ranks[step]);
         }
 
@@ -365,6 +471,12 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
                 if (ranks[((corner * 2) + 7) % 8] == rank && first >= 0 && first < rank && second >= 0 && second < rank)
                 {
                     lips.Add($"edge_{layers[rank]}_notch{corner}");
+                }
+
+                // Two kinds of higher ground on two sides are two lips, so the corner between them is rounded on its own.
+                if (Math.Max(first, second) == rank && Math.Min(first, second) > lowest && first != second)
+                {
+                    lips.Add($"edge_{layers[rank]}_fillet{corner}");
                 }
             }
         }
@@ -419,6 +531,8 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
 
         glints.Clear();
         shimmer.QueueRedraw();
+        ranked = [];
+        ranked = [.. Enumerable.Range(0, map.Width * map.Height).Select(index => Rank(map.CellAt(index)))];
         ILookup<Cell, Furnishing> furnished = map.Furnishings().ToLookup(piece => piece.Cell);
 
         for (int y = 0; y < map.Height; y++)
@@ -426,7 +540,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
             for (int x = 0; x < map.Width; x++)
             {
                 Cell cell = new(x, y);
-                Ground ground = map.GroundAt(cell);
+                Ground ground = Seen(cell);
                 int hash = Speck(cell);
                 string tile = TileAt(cell);
 
@@ -460,6 +574,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
                 }
 
                 Overhang(cell, grass);
+                Round(cell, grass);
                 Shade(cell, ground);
 
                 foreach (Furnishing piece in furnished[cell])
@@ -486,9 +601,18 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
                     {
                         Tile("fertilizer", cell, Colors.White);
                     }
+                }
 
+                // The boards of the greenhouse's raised bed lie over the edge of its soil and under what grows in it.
+                if (ground == Ground.Dirt && map.Id == "greenhouse")
+                {
+                    Bed(cell, grass);
+                }
+
+                if (map.SoilAt(cell) is { } sown)
+                {
                     // A crop taller than its tile is a standing sprite of the world view, sorted with the actors.
-                    if (soil.CropSprite(catalog) is { } sprite && art.Region(sprite).Size.Y <= 16)
+                    if (sown.CropSprite(catalog) is { } sprite && art.Region(sprite).Size.Y <= 16)
                     {
                         Tile(sprite, cell, Colors.White);
                     }
@@ -519,11 +643,21 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
             }
         }
 
+        // The mouth of the sea cave stands over its own tiles and reaches up into the cliff above them.
+        if (mouths.Count > 0)
+        {
+            Rect2 region = art.Region("sea_cave_mouth");
+            Vector2 foot = new((mouths.Min(cell => cell.X) + mouths.Max(cell => cell.X) + 1) * 8, (mouths[0].Y + 1) * 16);
+            DrawTextureRectRegion(art.Sheet, new Rect2(foot - new Vector2(region.Size.X / 2, region.Size.Y), region.Size), region);
+        }
+
         // The anchor lines are the way back up.
         foreach (Warp exit in map.Id == "reef" ? map.Warps : [])
         {
             Tile("anchor_line", exit.From, Colors.White);
         }
+
+        ranked = [];
 
         if (map.Id.IsUnderground)
         {
@@ -534,6 +668,13 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
             }
         }
     }
+
+    // The ground a tile is drawn as, which is cliff where the sea cave's mouth is cut into it.
+    private Ground Seen(Cell cell)
+        => mouths.Contains(cell) ? Ground.Cliff : map!.GroundAt(cell);
+
+    private int Rank(Cell cell)
+        => ranked.Length > 0 && map!.Contains(cell) ? ranked[(cell.Y * map.Width) + cell.X] : Surface(cell) is { } kind ? Array.IndexOf(layers, kind) : -1;
 
     private int Speck(Cell cell)
         => (((cell.X * 73856093) ^ (cell.Y * 19349663)) & 0x7fffffff) % 100;
@@ -547,11 +688,11 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
     {
         int x = cell.X;
         int y = cell.Y;
-        Ground ground = map!.GroundAt(cell);
+        Ground ground = Seen(cell);
         int hash = Speck(cell);
 
         // Past the tenth floor the rock itself changes.
-        bool deep = map.Id.IsMine && map.Id.FloorNumber > 10;
+        bool deep = map!.Id.IsMine && map.Id.FloorNumber > 10;
 
         // The tracks and banks of the peak are snow and ice, not earth.
         bool frozen = map.Id == "frostpeak";
@@ -583,7 +724,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
             Ground.Heath => "heath" + (hash % 2),
             Ground.Shingle => "shingle" + (hash % 2),
             // A sea cliff seen from the ground below it shows its face.
-            Ground.Cliff => map.GroundAt(new Cell(x, y + 1)) is Ground.Cliff or Ground.Void ? "cliff" : "cliff_face",
+            Ground.Cliff => Seen(new Cell(x, y + 1)) is Ground.Cliff or Ground.Void ? "cliff" : "cliff_face",
             Ground.Brine => "brine" + (hash < 20 ? 1 : 0),
             // Snow lies thick round the steaming hollow in winter, but the stone beside a pool stays bare and wet.
             Ground.Tuff => season == Season.Winter ? (map.BesidePool(cell) ? "tuff_wet" + (hash % 2) : "tuff_snow" + (hash % 2)) : "tuff" + (hash % 2),
@@ -614,8 +755,10 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
     private void Banks(string tile, Cell cell, Ground ground, Color grass)
     {
         bool cliff = Casts(ground);
-        int joined = Joined(cell, beside => !map!.Contains(beside) || map.GroundAt(beside) == ground
-            || (cliff ? Casts(map.GroundAt(beside)) || map.GroundAt(beside) is Ground.Void or Ground.Water or Ground.Spring or Ground.Onsen or Ground.Lava or Ground.Chasm : map.GroundAt(beside) == Ground.Bridge || (ground == Ground.Ice && map.GroundAt(beside) == Ground.Water)));
+        // A face that stands on a path keeps a straight foot, or a sliver of the path would show in under it.
+        bool footed = tile.EndsWith("_face", StringComparison.Ordinal) && Surface(new Cell(cell.X, cell.Y + 1)) == "path";
+        int joined = Joined(cell, beside => !map!.Contains(beside) || Seen(beside) == ground || (footed && beside.Y == cell.Y + 1 && Surface(beside) == "path")
+            || (cliff ? Casts(Seen(beside)) || map.GroundAt(beside) is Ground.Void or Ground.Water or Ground.Spring or Ground.Onsen or Ground.Lava or Ground.Chasm : map.GroundAt(beside) == Ground.Bridge || (ground == Ground.Ice && map.GroundAt(beside) == Ground.Water)));
         string look = ground switch
         {
             Ground.Water when map!.Id == "frostpeak" || Snowy() => "ice_" + tile,
@@ -627,18 +770,24 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
         {
             if (Piece(joined, quarter) is { } piece)
             {
-                Past(Beneath(map!, cell, quarter, piece), cell, quarter, grass);
+                Past(Beneath(map!, cell, quarter, piece), cell, new Rect2(quarters[quarter], 8, 8), grass);
+
+                foreach (string lip in RimLips(cell, quarter, piece))
+                {
+                    Rect2 region = art.Region(lip);
+                    DrawTextureRectRegion(art.Sheet, new Rect2(new Vector2(cell.X * 16, cell.Y * 16) + quarters[quarter], 8, 8), new Rect2(region.Position + quarters[quarter], 8, 8), Tint(lip, cell, grass));
+                }
+
                 Quarter($"{look}_{piece}{quarter}", cell, quarter);
             }
         }
     }
 
-    // One quarter of a neighbour's ground, laid on this tile.
-    private void Past(Cell beside, Cell cell, int quarter, Color grass)
+    // Part of a neighbour's ground, laid on the same part of this tile.
+    private void Past(Cell beside, Cell cell, Rect2 part, Color grass)
     {
         string tile = TileAt(beside);
         Ground ground = map!.GroundAt(beside);
-        Rect2 part = new(quarters[quarter], 8, 8);
 
         if (tile.Length == 0)
         {
@@ -735,12 +884,12 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
             return;
         }
 
-        if (Casts(map!.GroundAt(new Cell(cell.X, cell.Y - 1))))
+        if (Casts(Seen(new Cell(cell.X, cell.Y - 1))))
         {
             Tile("wallshade_n", cell, Colors.White);
         }
 
-        if (Casts(map.GroundAt(new Cell(cell.X - 1, cell.Y))))
+        if (Casts(Seen(new Cell(cell.X - 1, cell.Y))))
         {
             Tile("wallshade_w", cell, Colors.White);
         }
@@ -915,8 +1064,89 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
     {
         foreach (string lip in Lips(cell))
         {
-            Color tint = lip.StartsWith("edge_grass", StringComparison.Ordinal) && season != Season.Winter && map!.Id is not ("dunes" or "isle") ? (map.IsIndoors ? grass : Lit(grass, cell.X + 0.5f, cell.Y + 0.5f)) : Colors.White;
-            Tile(lip, cell, tint);
+            Tile(lip, cell, Tint(lip, cell, grass));
+        }
+    }
+
+    private Color Tint(string lip, Cell cell, Color grass)
+        => lip.StartsWith("edge_grass", StringComparison.Ordinal) && season != Season.Winter && map!.Id is not ("dunes" or "isle") ? (map.IsIndoors ? grass : Lit(grass, cell.X + 0.5f, cell.Y + 0.5f)) : Colors.White;
+
+    // The outer corner of a patch of higher ground is cut to a curve, on the patch itself and on the lips it hangs over the three
+    // tiles round the corner, with a dark rim inside the curve and the lip's shadow outside it. The curve is centred on the middle of
+    // the higher tile and runs into the lips, which are two pixels deep at the ends of a tile.
+    private void Round(Cell cell, Color grass)
+    {
+        for (int corner = 0; corner < corners.Length; corner++)
+        {
+            if (Turn(cell, corner) is not { } higher)
+            {
+                continue;
+            }
+
+            (int dx, int dy) = corners[corner];
+            int sx = higher.X == cell.X ? -dx : dx;
+            int sy = higher.Y == cell.Y ? -dy : dy;
+            Vector2 centre = new((dx > 0 ? 16 : 0) + (sx * 8), (dy > 0 ? 16 : 0) + (sy * 8));
+            Cell source = higher == cell ? new Cell(cell.X + dx, cell.Y + dy) : cell;
+            Color shade = Surface(higher) is "snow" or "tuff_snow" ? new Color(0.23f, 0.29f, 0.47f, 0.35f) : new Color(0.29f, 0.17f, 0.09f, 0.35f);
+            Color rim = new(0.1f, 0.14f, 0.1f, 0.3f);
+            Vector2 origin = new(cell.X * 16, cell.Y * 16);
+
+            for (int y = 0; y < 16; y++)
+            {
+                float down = (centre.Y - (y + 0.5f)) * sy;
+
+                if (down is <= 0 or > 12)
+                {
+                    continue;
+                }
+
+                // The pixels beyond the curve in a row lie side by side, so they are laid in one stroke.
+                int from = 16;
+                int to = -1;
+
+                for (int x = 0; x < 16; x++)
+                {
+                    float across = (centre.X - (x + 0.5f)) * sx;
+
+                    if (across is > 0 and <= 12 && (across * across) + (down * down) > 100)
+                    {
+                        from = Math.Min(from, x);
+                        to = x;
+                    }
+                }
+
+                if (to >= 0)
+                {
+                    Past(source, cell, new Rect2(from, y, to - from + 1, 1), grass);
+                }
+
+                for (int x = 0; x < 16; x++)
+                {
+                    float across = (centre.X - (x + 0.5f)) * sx;
+                    float far = (across * across) + (down * down);
+
+                    if (across is > 0 and <= 12 && far is > 81 and <= 121)
+                    {
+                        DrawRect(new Rect2(origin + new Vector2(x, y), Vector2.One), far <= 100 ? rim : shade);
+                    }
+                }
+            }
+        }
+    }
+
+    // The boards round the raised bed of the greenhouse, rounded at its corners.
+    private void Bed(Cell cell, Color grass)
+    {
+        int joined = Joined(cell, beside => map!.GroundAt(beside) == Ground.Dirt);
+
+        for (int quarter = 0; quarter < quarters.Length; quarter++)
+        {
+            if (Piece(joined, quarter) is { } piece)
+            {
+                Past(Beneath(map!, cell, quarter, piece), cell, new Rect2(quarters[quarter], 8, 8), grass);
+                Quarter($"bedframe_{piece}{quarter}", cell, quarter);
+            }
         }
     }
 

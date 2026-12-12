@@ -42,6 +42,31 @@ internal sealed class BannerAndTroubleTests(Node testScene) : TestClass(testScen
         await TestScene.Frames();
     }
 
+    /// <summary>News raises the banner, while a new day or part of the day, which the calendar shows, is only noted with the short messages.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task OnlyNewsRaisesTheBanner()
+    {
+        TestGame game = new();
+        FakeSession session = new() { State = game.State, PlayerId = game.Player.Id, IsHost = true };
+        GameScreen screen = new(screens, session, false);
+        TestScene.AddChild(screen);
+        screen.SetProcess(false);
+        await TestScene.Frames();
+        session.Pending.Add(new SimEvent { Kind = SimEventKind.DayStarted, Text = "Day 2 of Spring" });
+        session.Pending.Add(new SimEvent { Kind = SimEventKind.PhaseChanged, Text = "Afternoon" });
+        screen._Process(0.05);
+        await TestScene.Frames();
+        Hud hud = screen.All<Hud>().Single();
+        VBoxContainer messages = hud.GetChildren().OfType<VBoxContainer>().Single();
+
+        messages.Words().ShouldContain("Day 2 of Spring");
+        messages.Words().ShouldContain("Afternoon");
+        hud.GetChildren().OfType<Label>().ShouldNotContain(label => label.Visible && (label.Text == "Day 2 of Spring" || label.Text == "Afternoon"));
+        screen.QueueFree();
+        await TestScene.Frames();
+    }
+
     /// <summary>The goals step aside while the banner shows, and a race's clock stays clear of messages.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]

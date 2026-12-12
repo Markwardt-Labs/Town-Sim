@@ -39,7 +39,7 @@ internal sealed class ShadowTests(Node testScene) : TestClass(testScene)
         layer.QueueFree();
     }
 
-    /// <summary>Trees, bushes, poles, rocks, ore and giant crops cast a shadow to the foot of their thing, flat things none, and a building casts one along its right side.</summary>
+    /// <summary>Trees, bushes, poles, rocks, ore, giant crops and fences cast a shadow to the foot of their thing, flat things none, and a building casts one along its right side.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]
     public async Task OnlyStandingThingsCastShadows()
@@ -56,14 +56,17 @@ internal sealed class ShadowTests(Node testScene) : TestClass(testScene)
         layer.Plant("ore_iron", new Vector2(240, 200));
         layer.Count.ShouldBe(6);
 
-        layer.Plant("fence_0", new Vector2(190, 200));
         layer.Plant("item_wood", new Vector2(190, 200));
         layer.Plant("campfire", new Vector2(190, 200));
         layer.Plant("sapling", new Vector2(190, 200));
         layer.Count.ShouldBe(6);
 
+        layer.Plant("fence_10", new Vector2(190, 200));
+        layer.Plant("iron_fence_2", new Vector2(206, 200));
+        layer.Count.ShouldBe(8);
+
         layer.Building(new Vector2(300, 320), new Vector2(80, 64), 80);
-        layer.Count.ShouldBe(7);
+        layer.Count.ShouldBe(9);
 
         layer.Clear();
         layer.Count.ShouldBe(0);

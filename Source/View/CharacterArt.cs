@@ -39,15 +39,16 @@ internal interface ICharacterArt
 /// <inheritdoc />
 internal sealed class CharacterArt(ICharacterPainter painter) : ICharacterArt
 {
-    private readonly Dictionary<string, (ImageTexture Texture, CharacterStrip Data)> strips = [];
+    // Keyed by the appearance itself, which compares by value, so that asking for a picture already made builds no text.
+    private readonly Dictionary<(Appearance Look, string Animation, string? Dye), (ImageTexture Texture, CharacterStrip Data)> strips = [];
     private readonly Dictionary<string, ImageTexture> portraits = [];
-    private readonly Dictionary<string, ImageTexture?> tools = [];
+    private readonly Dictionary<(Appearance Look, string Animation, string? Dye, string Item), ImageTexture?> tools = [];
 
     /// <inheritdoc />
     public Texture2D Strip(Appearance appearance, string animation, out CharacterStrip data, string? dye = null)
     {
         string name = painter.Find(animation)?.Name ?? "idle";
-        string key = $"{appearance.Code}|{name}|{dye}";
+        (Appearance, string, string?) key = (appearance, name, dye);
 
         if (!strips.TryGetValue(key, out (ImageTexture Texture, CharacterStrip Data) made))
         {
@@ -68,11 +69,11 @@ internal sealed class CharacterArt(ICharacterPainter painter) : ICharacterArt
             return null;
         }
 
-        string name = painter.Find(animation)?.Name ?? "idle";
-        string key = $"{appearance.Code}|{name}|{dye}|{item}";
+        (Appearance, string, string?, string) key = (appearance, animation, dye, item);
 
         if (!tools.TryGetValue(key, out ImageTexture? made))
         {
+            string name = painter.Find(animation)?.Name ?? "idle";
             CharacterStrip strip = painter.Paint(appearance, name, dye, item);
             made = strip.Tools is null || !strip.Anchors.Any(anchors => anchors.ToolVisible) ? null : ImageTexture.CreateFromImage(Image.CreateFromData(strip.Frames * strip.ToolWidth, 4 * strip.ToolHeight, false, Image.Format.Rgba8, strip.Tools));
             tools[key] = made;

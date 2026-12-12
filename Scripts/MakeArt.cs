@@ -1136,6 +1136,29 @@ static partial class Art
         return Overhung(cover, rng, body, dark, light, rim, shade);
     }
 
+    // The rounding of an inner corner where the lips of two different grounds meet, laid over both.
+    private static Canvas Fillet(string name, int corner, Rgba body, Rgba dark, Rgba light, Rgba rim, Rgba shade)
+    {
+        Random rng = Seeded(name);
+        bool[,] cover = new bool[16, 16];
+        bool right = corner is 1 or 2;
+        bool bottom = corner is 2 or 3;
+        float r = 4.5f;
+        float centre = 2 + r;
+
+        for (int y = 0; y < 16; y++)
+        {
+            for (int x = 0; x < 16; x++)
+            {
+                float dx = (right ? 15 - x : x) + 0.5f - centre;
+                float dy = (bottom ? 15 - y : y) + 0.5f - centre;
+                cover[x, y] = dx < 0 && dy < 0 && (dx * dx) + (dy * dy) > r * r;
+            }
+        }
+
+        return Overhung(cover, rng, body, dark, light, rim, shade);
+    }
+
     // A little notch of higher ground in the corner of a tile where only the diagonal neighbour has it.
     private static Canvas CornerLip(string name, int corner, Rgba body, Rgba dark, Rgba light, Rgba rim, Rgba shade)
     {
@@ -1180,6 +1203,8 @@ static partial class Art
             {
                 string name = $"edge_{kind}_notch{corner}";
                 Add(name, CornerLip(name, corner, body, dark, light, rim, shade));
+                string joint = $"edge_{kind}_fillet{corner}";
+                Add(joint, Fillet(joint, corner, body, dark, light, rim, shade));
             }
         }
     }
@@ -3571,7 +3596,7 @@ static partial class Art
 
                 l.Rect(8, h - 66, 84, 4, wall.Dark);
             });
-            Roof(c, roof, (1, h - 66), (16, 8), (84, 8), (99, h - 66));
+            Roof(c, roof, (4, h - 66), (16, 8), (84, 8), (96, h - 66));
             Ridge(c, 15, 6, 70, roof);
             Chimney(c, 15, 4, 9, 12, brick);
             Chimney(c, 78, 4, 9, 12, brick);
@@ -3826,7 +3851,7 @@ static partial class Art
             l.Box(6, 104, 104, 5, Wood);
             l.Rect(8, 66, 100, 4, plaster.Dark);
         });
-        Roof(c, roof, (1, 66), (18, 14), (98, 14), (115, 66));
+        Roof(c, roof, (3, 66), (18, 14), (98, 14), (113, 66));
         Ridge(c, 17, 12, 82, roof);
         Roof(c, roof, (34, 68), (58, 4), (82, 68));
         Part(c, l => l.Poly(plaster.Mid, (41, 66), (58, 21), (75, 66)).Rect(56, 23, 4, 43, Wood.Mid).Rect(42, 62, 33, 3, Wood.Mid));
@@ -19539,6 +19564,7 @@ static partial class Art
         Add("shingle1", Shingle("shingle1"));
         Add("cliff", SeaCliff());
         Add("cliff_face", SeaCliffFace());
+        Add("sea_cave_mouth", SeaCaveMouth());
         Add("brine0", Brine("brine0", false));
         Add("brine1", Brine("brine1", true));
 
@@ -19632,6 +19658,54 @@ static partial class Art
 
         c.Rect(6, 7, 1, 4, "d8dcdc").Rect(11, 8, 1, 3, "d8dcdc").Rect(0, 14, 16, 2, "2c4a44").Px(3, 14, "4c8458").Px(10, 14, "4c8458").Rect(0, 15, 16, 1, "1c262e");
         return Ledge(c, "aebcc8");
+    }
+
+    // The way into the sea cave, three tiles wide and two high with its foot on the bottom edge: a rounded dark opening with a wet
+    // floor, hung with teeth of stone and ringed by boulders, with nothing round them so that the cliff shows.
+    private static Canvas SeaCaveMouth()
+    {
+        Canvas c = New(48, 32);
+
+        for (int y = 9; y < 32; y++)
+        {
+            for (int x = 8; x < 40; x++)
+            {
+                float across = (x + 0.5f - 24) / 16f;
+                float up = MathF.Max(0, 23 - (y + 0.5f)) / 14f;
+                float far = (across * across) + (up * up);
+
+                if (far > 1)
+                {
+                    continue;
+                }
+
+                float depth = (across * across) + ((y - 19) * (y - 19) / 150f);
+                c.Px(x, y, depth < 0.2f ? "07080e" : depth < 0.5f ? "0e141c" : across > 0 ? "2a3640" : "17202a");
+            }
+        }
+
+        c.Rect(14, 27, 20, 1, "14262c").Rect(12, 28, 24, 2, "1e3a40").Rect(10, 30, 28, 2, "2c4e52");
+        c.Rect(16, 29, 4, 1, "4c7c80").Rect(27, 30, 5, 1, "6ca0a4").Px(22, 31, "a8d4d8").Px(30, 28, "4c7c80").Px(14, 31, "4c7c80");
+
+        foreach ((int x, int length) in new[] { (15, 4), (19, 2), (26, 5), (31, 3) })
+        {
+            c.Rect(x, 12, 2, length, "34404a").Rect(x, 12, 1, length + 1, "4c5a66");
+        }
+
+        Ramp rock = new("2c3640", "4c5a66", "7a8894");
+
+        foreach ((float x, float y, float rx, float ry) in new[] { (3.5f, 29f, 3.5f, 3f), (44.5f, 29f, 3.5f, 3f), (7f, 26f, 4f, 6f), (41f, 26f, 4f, 6f), (8f, 17f, 4.5f, 5f), (40f, 17f, 4.5f, 5f), (14f, 10.5f, 5.5f, 4.5f), (34f, 10.5f, 5.5f, 4.5f), (24f, 7.5f, 6.5f, 4.5f) })
+        {
+            Part(c, l => l.Ball(x, y, rx, ry, rock), 0.65f);
+        }
+
+        foreach ((int x, int y) in new[] { (5, 23), (11, 9), (22, 5), (35, 9), (41, 24), (38, 15) })
+        {
+            c.Px(x, y, "aebcc8").Px(x + 1, y, "aebcc8");
+        }
+
+        c.Rect(4, 30, 4, 1, "4c8458").Px(5, 29, "4c8458").Rect(41, 31, 5, 1, "4c8458").Px(43, 30, "4c8458").Px(8, 20, "d8dcdc").Px(39, 27, "d8dcdc");
+        return c;
     }
 
     private static Canvas Brine(string name, bool shine)
@@ -22195,6 +22269,42 @@ static partial class Art
         }
 
         Quarters("roomframe", New(16, 16), Beam);
+        Quarters("bedframe", Made("dirt"), Bed);
+    }
+
+    // The board round a raised bed, inside each open side of the soil: a dark edge, a lit top, its side and the shadow it drops on
+    // the soil. An outer corner is rounded, and the floor shows past it.
+    private static (Canvas Ground, Canvas Over) Bed(string piece)
+    {
+        Rgba[] wood = ["3a2218", "f0c888", "d09c5c", "8c5a34", "4c2c1c", Rgba.Hex("3a2216", 90)];
+        Canvas ground = New(8, 8);
+        Canvas over = New(8, 8);
+
+        for (int y = 0; y < 8; y++)
+        {
+            for (int x = 0; x < 8; x++)
+            {
+                float round = x < 6 && y < 6 ? 6 - MathF.Sqrt(((5.5f - x) * (5.5f - x)) + ((5.5f - y) * (5.5f - y))) : Math.Min(x, y);
+                int depth = piece switch
+                {
+                    "first" => y,
+                    "second" => x,
+                    "outer" => (int)MathF.Floor(round),
+                    _ => Math.Max(x, y),
+                };
+
+                if (depth < 0)
+                {
+                    ground.Px(x, y, "ffffff");
+                }
+                else if (depth < wood.Length)
+                {
+                    over.Px(x, y, wood[depth]);
+                }
+            }
+        }
+
+        return (ground, over);
     }
 
     private static Canvas Made(string name) => Sprites.First(sprite => sprite.Name == name).Image;
@@ -22244,6 +22354,8 @@ static partial class Art
             {
                 string name = $"edge_{kind}_notch{corner}";
                 Add(name, Textured(CornerLip(name, corner, body, body, body, rim, shade)));
+                string joint = $"edge_{kind}_fillet{corner}";
+                Add(joint, Textured(Fillet(joint, corner, body, body, body, rim, shade)));
             }
         }
     }

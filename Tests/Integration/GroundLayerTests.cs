@@ -166,10 +166,13 @@ internal sealed class GroundLayerTests(Node testScene) : TestClass(testScene)
         game.Farm.SetGround(corner, Ground.Path);
         game.Farm.SetGround(new Cell(field.X + 1, field.Y + 1), Ground.Snow);
         string[] lips = [.. layer.Lips(field)];
-        lips.Length.ShouldBe(3);
+        lips.Length.ShouldBe(4);
         lips[0].ShouldStartWith("edge_heath2_");
         lips[1].ShouldStartWith("edge_grass1_");
-        lips[2].ShouldBe("edge_snow_notch2");
+        lips[2].ShouldBe("edge_grass_fillet1");
+        lips[3].ShouldBe("edge_snow_notch2");
+        screens.Art.Has("edge_grass_fillet1").ShouldBeTrue();
+        screens.Art.Has("edge_tuff_fillet3").ShouldBeTrue();
 
         game.Farm.SetGround(east, Ground.Path);
         game.Farm.SetGround(north, Ground.Path);
@@ -181,6 +184,94 @@ internal sealed class GroundLayerTests(Node testScene) : TestClass(testScene)
         game.Farm.SetGround(field, Ground.Water);
         layer.Surface(field).ShouldBeNull();
         layer.Lips(field).ShouldBeEmpty();
+    }
+
+    /// <summary>Higher ground beside the lower ground shown past a water rim hangs over it there too, whether it lies beside the tile or across the diagonal.</summary>
+    [Test]
+    public void LipsCarryOnPastARim()
+    {
+        Cell north = new(field.X, field.Y - 1);
+        Cell east = new(field.X + 1, field.Y);
+        Cell corner = new(field.X + 1, field.Y - 1);
+        game.Farm.SetGround(field, Ground.Water);
+        game.Farm.SetGround(north, Ground.Grass);
+        game.Farm.SetGround(east, Ground.Path);
+        game.Farm.SetGround(corner, Ground.Path);
+        layer.Show(game.Farm, Season.Spring, (0, 0));
+
+        // An outer corner with grass to the north and path to the east and across the diagonal.
+        layer.RimLips(field, 1, "outer").ShouldHaveSingleItem().ShouldStartWith("edge_grass1_");
+        layer.RimLips(field, 1, "inner").ShouldBeEmpty();
+
+        // An open side to the east, water to the north and grass across the diagonal.
+        game.Farm.SetGround(north, Ground.Water);
+        game.Farm.SetGround(corner, Ground.Grass);
+        layer.RimLips(field, 1, "first").ShouldHaveSingleItem().ShouldStartWith("edge_grass1_");
+
+        // Where the two sides differ, the higher one hangs over the ground of the lower one shown past the corner.
+        game.Farm.SetGround(north, Ground.Grass);
+        game.Farm.SetGround(east, Ground.Heath);
+        game.Farm.SetGround(corner, Ground.Path);
+        layer.RimLips(field, 1, "outer").ShouldHaveSingleItem().ShouldStartWith("edge_grass1_");
+
+        // Nothing hangs over water or from ground no higher than what is shown.
+        game.Farm.SetGround(north, Ground.Path);
+        game.Farm.SetGround(east, Ground.Path);
+        game.Farm.SetGround(corner, Ground.Path);
+        layer.RimLips(field, 1, "outer").ShouldBeEmpty();
+        game.Farm.SetGround(north, Ground.Water);
+        game.Farm.SetGround(east, Ground.Water);
+        layer.RimLips(field, 1, "first").ShouldBeEmpty();
+    }
+
+    /// <summary>The headland's sea cave mouth is drawn as the cliff it is cut into, so no lip of its wet floor hangs over the path before it.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task TheSeaCaveMouthIsSetIntoTheCliff()
+    {
+        MapState headland = game.Services.Generator.Headland(3);
+        Cell mouth = headland.Warps.First(warp => warp.Map == "seacave").From;
+        headland.GroundAt(mouth).ShouldBe(Ground.Brine);
+        layer.Show(headland, Season.Spring, (0, 0));
+        layer.Surface(mouth).ShouldBeNull();
+        layer.Lips(new Cell(mouth.X, mouth.Y + 1)).ShouldNotContain(lip => lip.StartsWith("edge_brine", StringComparison.Ordinal));
+        screens.Art.Region("sea_cave_mouth").Size.ShouldBe(new Vector2(48, 32));
+        await TestScene.Frames(2);
+
+        layer.Show(game.Farm, Season.Spring, (0, 0));
+        layer.Surface(mouth).ShouldNotBeNull();
+    }
+
+    /// <summary>A patch of higher ground turns an outer corner where it alone of the four tiles meeting is higher, and the others are of one kind with no loose paving among them.</summary>
+    [Test]
+    public void PatchesTurnTheirOuterCorners()
+    {
+        Cell west = new(field.X - 1, field.Y);
+        Cell north = new(field.X, field.Y - 1);
+        Cell corner = new(field.X - 1, field.Y - 1);
+
+        foreach (Cell cell in (Cell[])[field, west, north, corner])
+        {
+            game.Farm.SetGround(cell, Ground.Path);
+        }
+
+        layer.Turn(field, 0).ShouldBeNull("one kind of ground");
+
+        game.Farm.SetGround(field, Ground.Grass);
+        layer.Turn(field, 0).ShouldBe(field);
+        layer.Turn(west, 1).ShouldBe(field, "the tile beside the patch rounds the lips over it");
+        layer.Turn(corner, 2).ShouldBe(field);
+
+        game.Farm.SetGround(west, Ground.Grass);
+        layer.Turn(field, 0).ShouldBeNull("the patch runs straight on");
+        game.Farm.SetGround(west, Ground.Sand);
+        layer.Turn(field, 0).ShouldBeNull("the lower kinds differ");
+        game.Farm.SetGround(west, Ground.Water);
+        layer.Turn(field, 0).ShouldBeNull();
+
+        game.Farm.SetGround(west, Ground.Path);
+        game.Farm.Objects[game.Farm.Index(west)] = new MapObject { Kind = ObjectKind.Placed, Item = "gravel_path" };
+        layer.Turn(field, 0).ShouldBeNull("loose paving is drawn with its tile");
     }
 
     /// <summary>The kind of ground on a tile follows the season, the home's floor and loose paving.</summary>

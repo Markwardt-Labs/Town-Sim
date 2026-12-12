@@ -256,5 +256,5 @@ internal sealed class HomeLifeScreensTests(Node testScene) : TestClass(testScene
     }
 
     private int Sprites()
-        => screen.All<Sprite2D>().Count(sprite => sprite.IsVisibleInTree() && sprite.GetParent().Name != "Wildlife");
+        => screen.All<Sprite2D>().Count(sprite => sprite.IsVisibleInTree() && sprite.GetParent().Name != "Wildlife" && sprite.Name != "WildShadow");
 }
