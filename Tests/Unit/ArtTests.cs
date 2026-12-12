@@ -117,6 +117,11 @@ internal sealed class ArtTests(Node testScene) : TestClass(testScene)
         Enumerable.Range(0, 8).ShouldAllBe(look => !art.Has("char_player" + look) && !art.Has("outfit_player" + look) && !art.Has("portrait_player" + look));
     }
 
+    /// <summary>Every villager portrait is a 48 by 48 bust, so the hairstyles added to the portrait painter never change the size.</summary>
+    [Test]
+    public void EveryVillagerPortraitIsFortyEightSquare()
+        => services.Catalog.Villagers.ShouldAllBe(villager => art.Region("portrait_" + villager.Id).Size == new Vector2(48, 48));
+
     /// <summary>Every enemy has two frames.</summary>
     [Test]
     public void EveryEnemyExists()

@@ -218,23 +218,23 @@ internal sealed class PoseBook
     private Pose[] Cast()
         =>
         [
-            Swing(-1f, 0f, V(-1.5f, 3.5f), V(-0.8f, 1f), V(-0.5f, 2.5f, 0.5f), true) with { Line = 0.3f },
-            Swing(0f, 0f, V(1f, 4f), V(0.8f, 1f), V(1.5f, 3f, 0.5f)) with { Line = 0.45f },
-            Swing(1.5f, 0f, V(3f, 2.5f), V(1f, 0.7f), V(3f, 1.5f, 0.5f)) with { Line = 0.8f },
-            Swing(1f, 0f, V(3f, 1f), V(1f, 0.8f), V(2.5f, -0.5f, 0.5f)) with { Line = 1f },
+            Swing(-1f, 0f, V(-1.5f, 3.5f), V(-0.8f, 1f, 1.3f), V(-0.5f, 2.5f, 0.5f), true) with { Line = 0.3f },
+            Swing(0f, 0f, V(1f, 4f), V(0.8f, 1f, 1.3f), V(1.5f, 3f, 0.5f)) with { Line = 0.45f },
+            Swing(1.5f, 0f, V(3f, 2.5f), V(1f, 0.7f, 0.9f), V(3f, 1.5f, 0.5f)) with { Line = 0.8f },
+            Swing(1f, 0f, V(3f, 1f), V(1f, 0.8f, 0.9f), V(2.5f, -0.5f, 0.5f)) with { Line = 1f },
         ];
 
     private Pose[] Wait()
         =>
         [
-            Swing(0.5f, 0f, V(3f, 0.5f), V(1f, 0.9f), V(2f, -1f, 0.5f)) with { Line = 1f },
-            Swing(0.5f, 0f, V(3f, 1.4f), V(1f, 1.2f), V(2f, -1f, 0.5f), eyes: EyeState.Closed) with { Line = 1f },
+            Swing(0.5f, 0f, V(3f, 0.5f), V(1f, 0.9f, 0.9f), V(2f, -1f, 0.5f)) with { Line = 1f },
+            Swing(0.5f, 0f, V(3f, 1.4f), V(1f, 1.2f, 0.9f), V(2f, -1f, 0.5f), eyes: EyeState.Closed) with { Line = 1f },
         ];
 
     private Pose[] Reel()
     {
         Vec3[] crank = [V(2.5f, 0.5f), V(3.5f, -0.5f), V(2.5f, -1.5f), V(1.5f, -0.5f)];
-        Vec3[] rod = [V(1f, 0.9f), V(1f, 0.7f), V(1f, 0.8f), V(1f, 1f)];
+        Vec3[] rod = [V(1f, 0.9f, 0.9f), V(1f, 0.7f, 0.9f), V(1f, 0.8f, 0.9f), V(1f, 1f, 0.9f)];
         float[] line = [0.9f, 0.8f, 0.7f, 0.8f];
 
         return [.. Enumerable.Range(0, 4).Select(i => Swing(1f, 0f, crank[i], rod[i], V(3.5f, 0.5f, 0.5f)) with { Line = line[i] })];
@@ -268,9 +268,9 @@ internal sealed class PoseBook
     private Pose[] Pickup()
         =>
         [
-            new Pose { Lean = 2f, Crouch = 2f, HandR = V(3f, -3.5f), HandL = V(2.5f, -3f, 0.5f), FootR = V(1.5f, 0f, 0.5f), FootL = V(-1.5f, 0f, 0.5f), HeadF = 0.5f },
-            new Pose { Lean = 2.5f, Crouch = 3f, HandR = V(3.5f, -5f), HandL = V(3f, -5f, 0.5f), FootR = V(1.5f, 0f, 1f), FootL = V(-1.5f, 0f, 1f), HeadF = 0.5f },
-            new Pose { Lean = 1f, Crouch = 1f, HandR = V(2f, -2f), HandL = V(1f, -3f, 0.5f), FootR = V(1f, 0f), FootL = V(-1f, 0f) },
+            new Pose { Lean = 1.5f, Crouch = 1f, HandR = V(3f, -3.5f), HandL = V(2f, -3f, 0.5f), FootR = V(1.5f, 0f, 0.5f), FootL = V(-2f, 0.5f, 0.5f), HeadF = 0.5f },
+            new Pose { Lean = 3f, Crouch = 3f, HandR = V(3.5f, -5f), HandL = V(1.5f, -3.5f, 0.5f), FootR = V(1f, 0f, 1f), FootL = V(-3.5f, 1.5f, 1f), HeadF = 0.5f, HeadU = -0.5f },
+            new Pose { Lean = 1f, Crouch = 1f, HandR = V(2f, -2f), HandL = V(1f, -3f, 0.5f), FootR = V(1f, 0f), FootL = V(-1.5f, 0.5f) },
         ];
 
     private Pose[] Play()
@@ -288,6 +288,7 @@ internal sealed class PoseBook
                 Eyes = i % 2 == 0 ? EyeState.Open : EyeState.Happy,
                 Mouth = MouthState.Smile,
                 Crouch = i % 2 == 0 ? 0f : 0.5f,
+                FootR = i == 1 ? V(1f, 1f) : V(1f, 0f),
             }),
         ];
     }
@@ -295,15 +296,15 @@ internal sealed class PoseBook
     private Pose[] Gift()
         =>
         [
-            Swing(0f, 0f, V(1.5f, -5f, -2f), V(0.15f, 1f), V(1.5f, -5f, -2f), mouth: MouthState.Smile, ahead: true),
-            Swing(0.5f, 0f, V(3f, -4.5f, -3f), V(0.15f, 1f), V(3f, -4.5f, -3f), mouth: MouthState.Smile, ahead: true),
-            Swing(0.5f, 0f, V(3.5f, -4.2f, -3.6f), V(0.15f, 1f), V(3.5f, -4.2f, -3.6f), eyes: EyeState.Happy, mouth: MouthState.Smile, ahead: true),
+            Swing(0f, 0f, V(1.5f, -5f, -1.5f), V(0.15f, 1f), V(1.5f, -5f, -1.5f), mouth: MouthState.Smile, ahead: true),
+            Swing(1f, 0f, V(3.2f, -4.5f, -1.5f), V(0.15f, 1f), V(3.2f, -4.5f, -1.5f), mouth: MouthState.Smile, ahead: true) with { HeadF = 0.8f },
+            Swing(1.5f, 1f, V(3.6f, -4.2f, -1.5f), V(0.15f, 1f), V(3.6f, -4.2f, -1.5f), eyes: EyeState.Happy, mouth: MouthState.Smile, ahead: true) with { HeadF = 1.2f },
         ];
 
     private Pose[] Hurt()
         =>
         [
-            new Pose { Lean = -2f, HeadF = -1.5f, HandR = V(-0.5f, -3.5f, 2.5f), HandL = V(-0.5f, -3.5f, 2.5f), FootR = V(-1.5f, 1f), FootL = V(1f, 0f), Eyes = EyeState.Closed, Mouth = MouthState.Open },
+            new Pose { Lean = -2f, Crouch = 1f, HeadF = -1.5f, HeadU = -1f, HandR = V(-0.5f, -3.5f, 2.5f), HandL = V(-0.5f, -3.5f, 2.5f), FootR = V(-1.5f, 1f), FootL = V(1f, 0f), Eyes = EyeState.Closed, Mouth = MouthState.Open },
             new Pose { Lean = -1f, HeadF = -0.5f, HandR = V(0f, -4f, 1.5f), HandL = V(0f, -4f, 1.5f), FootR = V(-1f, 0f), FootL = V(0.5f, 0f), Eyes = EyeState.Closed, Mouth = MouthState.Open },
         ];
 

@@ -1657,6 +1657,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     {
         PanelContainer cork = services.Ui.Corkboard();
         cork.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        cork.CustomMinimumSize = new Vector2(0, 150);
         page.AddChild(cork);
         GridContainer notes = new() { Columns = 2 };
         notes.AddThemeConstantOverride("h_separation", 6);

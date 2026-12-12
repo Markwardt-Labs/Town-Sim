@@ -441,7 +441,15 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         {
             if (piece.Sprite == "decor_window")
             {
-                Sprite2D beam = new() { Texture = art.Get("decor_beam"), Centered = false, Position = new Vector2((piece.Cell.X * 16) - 2, 32), Material = radiant, Visible = false };
+                Rect2 region = art.Region("decor_beam");
+                float fits = Math.Min(region.Size.X, ((map.Width - 1) * 16) - ((piece.Cell.X * 16) - 2));
+
+                if (fits <= 0)
+                {
+                    continue;
+                }
+
+                Sprite2D beam = new() { Texture = new AtlasTexture { Atlas = art.Sheet, Region = new Rect2(region.Position, fits, region.Size.Y), FilterClip = true }, Centered = false, Position = new Vector2((piece.Cell.X * 16) - 2, 32), Material = radiant, Visible = false };
                 ground.AddChild(beam);
                 roomNodes.Add(beam);
                 beams.Add(beam);

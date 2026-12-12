@@ -777,6 +777,25 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         screen.All<WorldView>().Single().Map.ShouldBe("coast");
     }
 
+    /// <summary>The daylight beam under a window is cut off at the edge of the room instead of falling into the void beside it.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task WindowBeamsStayInsideTheRoom()
+    {
+        game.Stand(player, new Cell(9, 11), "tavern_room");
+        session.MapRevision++;
+        Tick();
+        await TestScene.Frames();
+
+        MapState room = game.State.Maps["tavern_room"];
+        Rect2 beam = screens.Art.Region("decor_beam");
+        List<Sprite2D> beams = [.. screen.All<Sprite2D>().Where(sprite => sprite.Texture is AtlasTexture { Region: var region } && region.Position == beam.Position)];
+
+        beams.Count.ShouldBeGreaterThan(2);
+        beams.ShouldAllBe(sprite => sprite.Position.X + sprite.Texture.GetWidth() <= (room.Width - 1) * 16);
+        beams.ShouldContain(sprite => sprite.Texture.GetWidth() < beam.Size.X, "the window in the last column is clipped");
+    }
+
     /// <summary>A joined player moved to a map not yet received is not asked to act on it.</summary>
     [Test]
     public void InteractingWaitsForTheMap()

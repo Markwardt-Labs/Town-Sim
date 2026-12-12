@@ -3798,7 +3798,7 @@ static partial class Art
     }
 }
 
-sealed record Person(string Id, string Skin, string Hair, string Eyes, string Shirt, string Pants, string Boots, string Style)
+sealed record Person(string Id, string Skin, string Hair, string Eyes, string Shirt, string Pants, string Boots, int Style)
 {
     public bool Broad { get; init; }
 
@@ -3810,30 +3810,30 @@ static partial class Art
     // Each colour is the wardrobe's entry in the person's own look, so that the portrait and the figure agree.
     private static readonly Person[] People =
     [
-        new("rowan", "e0a678", "7e4824", "4a2c1a", "d0423a", "3a4aa4", "5e381e", "rowan") { Broad = true },
-        new("marigold", "f0be94", "de5c26", "3c6c3c", "f6c436", "40aa48", "94582c", "marigold") { Woman = true },
-        new("bram", "6c3c26", "22141c", "1c1418", "5e381e", "3c3648", "3c3648", "bald") { Broad = true },
-        new("sable", "e0a678", "3c2216", "3c6c3c", "4c6234", "3c3648", "1e1a28", "cropped") { Woman = true },
-        new("finn", "f0be94", "a8642e", "3c6ca8", "f6c436", "3478d0", "d0a468", "finn"),
-        new("elowen", "fbe3d0", "c8c8d6", "3c6c3c", "f6f0e2", "cfc6b6", "94582c", "long") { Woman = true },
-        new("juniper", "f0be94", "ac3424", "3c6c3c", "34907a", "843838", "5e381e", "curly") { Woman = true },
-        new("cassius", "f6d0b0", "22141c", "8c3c6c", "3a4aa4", "3a4aa4", "3c3648", "swept"),
-        new("hazel", "c98a5e", "7e4824", "4a2c1a", "3478d0", "3a4aa4", "94582c", "braids") { Woman = true },
-        new("tamsin", "f0be94", "50ac64", "8c3c6c", "f6c436", "3c3648", "3c3648", "tuft") { Woman = true },
-        new("wren", "e0a678", "5c361c", "3c6c3c", "4c6234", "5e381e", "5e381e", "pony") { Woman = true },
-        new("orrin", "b07048", "8c8a98", "3c6c3c", "94582c", "3c3648", "5e381e", "short") { Broad = true },
-        new("samira", "8c5232", "22141c", "4a2c1a", "34907a", "843838", "94582c", "scarf") { Woman = true },
-        new("ione", "f6d0b0", "e8e8f4", "3c6ca8", "3a4aa4", "3c3648", "3c3648", "bob"),
-        new("lark", "50291a", "22141c", "3c6c3c", "b850c0", "3a4aa4", "5e381e", "curly"),
-        new("odile", "f0be94", "b454c0", "3c6c3c", "40aa48", "3c3648", "3c3648", "pony") { Woman = true },
-        new("teasel", "f6d0b0", "3858b0", "4a2c1a", "6c44b0", "3c3648", "3c3648", "short"),
-        new("halvard", "e0a678", "e8e8f4", "3c6ca8", "3a4aa4", "4c6234", "3c3648", "short") { Broad = true },
-        new("yarrow", "f6d0b0", "ecc45e", "3c6c3c", "40bcd0", "34907a", "d0a468", "pony"),
+        new("rowan", "e0a678", "7e4824", "4a2c1a", "d0423a", "3a4aa4", "5e381e", 2) { Broad = true },
+        new("marigold", "f0be94", "de5c26", "3c6c3c", "f6c436", "40aa48", "94582c", 12) { Woman = true },
+        new("bram", "6c3c26", "22141c", "1c1418", "5e381e", "3c3648", "3c3648", 0) { Broad = true },
+        new("sable", "e0a678", "3c2216", "3c6c3c", "4c6234", "3c3648", "1e1a28", 10) { Woman = true },
+        new("finn", "f0be94", "a8642e", "3c6ca8", "f6c436", "3478d0", "d0a468", 4),
+        new("elowen", "fbe3d0", "c8c8d6", "3c6c3c", "f6f0e2", "cfc6b6", "94582c", 11) { Woman = true },
+        new("juniper", "f0be94", "ac3424", "3c6c3c", "34907a", "843838", "5e381e", 17) { Woman = true },
+        new("cassius", "f6d0b0", "22141c", "8c3c6c", "3a4aa4", "3a4aa4", "3c3648", 6),
+        new("hazel", "c98a5e", "7e4824", "4a2c1a", "3478d0", "3a4aa4", "94582c", 16) { Woman = true },
+        new("tamsin", "f0be94", "50ac64", "8c3c6c", "f6c436", "3c3648", "3c3648", 5) { Woman = true },
+        new("wren", "e0a678", "5c361c", "3c6c3c", "4c6234", "5e381e", "5e381e", 13) { Woman = true },
+        new("orrin", "b07048", "8c8a98", "3c6c3c", "94582c", "3c3648", "5e381e", 1) { Broad = true },
+        new("samira", "8c5232", "22141c", "4a2c1a", "34907a", "843838", "94582c", 15) { Woman = true },
+        new("ione", "f6d0b0", "e8e8f4", "3c6ca8", "3a4aa4", "3c3648", "3c3648", 9),
+        new("lark", "50291a", "22141c", "3c6c3c", "b850c0", "3a4aa4", "5e381e", 17),
+        new("odile", "f0be94", "b454c0", "3c6c3c", "40aa48", "3c3648", "3c3648", 13) { Woman = true },
+        new("teasel", "f6d0b0", "3858b0", "4a2c1a", "6c44b0", "3c3648", "3c3648", 7),
+        new("halvard", "e0a678", "e8e8f4", "3c6ca8", "3a4aa4", "4c6234", "3c3648", 2) { Broad = true },
+        new("yarrow", "f6d0b0", "ecc45e", "3c6c3c", "40bcd0", "34907a", "d0a468", 8),
         // Travellers who stop for supper at the tavern.
-        new("pedlar", "e0a678", "cc9034", "4a2c1a", "94582c", "4c6234", "5e381e", "short") { Broad = true },
-        new("pilgrim", "f6d0b0", "3c2216", "3c6ca8", "8c8796", "4c6234", "3c3648", "long") { Woman = true },
-        new("bargee", "b07048", "3c2216", "3c6c3c", "3478d0", "3c3648", "3c3648", "cropped"),
-        new("courier", "f6d0b0", "de5c26", "4a2c1a", "d0423a", "4c6234", "5e381e", "pony") { Woman = true },
+        new("pedlar", "e0a678", "cc9034", "4a2c1a", "94582c", "4c6234", "5e381e", 8) { Broad = true },
+        new("pilgrim", "f6d0b0", "3c2216", "3c6ca8", "8c8796", "4c6234", "3c3648", 14) { Woman = true },
+        new("bargee", "b07048", "3c2216", "3c6c3c", "3478d0", "3c3648", "3c3648", 1),
+        new("courier", "f6d0b0", "de5c26", "4a2c1a", "d0423a", "4c6234", "5e381e", 3) { Woman = true },
     ];
 
     private static readonly string[] HeadFront =
@@ -3928,13 +3928,40 @@ static partial class Art
     {
         switch (p.Style)
         {
-            case "long":
-                Part(c, l => l.Ellipse(24, 21, 17, 18, hair.Mid).Poly(hair.Mid, (8, 20), (40, 20), (43, 46), (33, 44), (15, 44), (5, 46)).Line(10, 24, 9, 43, hair.Light).Line(12, 26, 12, 40, hair.Light).Line(38, 24, 39, 43, hair.Dark).Line(36, 28, 36, 42, hair.Dark), 0.6f);
+            case 4:
+            case 6:
+            case 7:
+                Part(c, l => l.Ellipse(24, 20, 15, 14, hair.Mid), 0.6f);
                 break;
-            case "bob":
+            case 3:
+                Part(c, l => l.Ellipse(25, 19, 15, 15, hair.Mid).Poly(hair.Mid, (14, 20), (38, 18), (40, 31), (34, 34), (14, 30)), 0.6f);
+                break;
+            case 8:
+                Part(c, l => l.Ellipse(24, 20, 16, 15, hair.Mid).Poly(hair.Mid, (8, 20), (40, 20), (41, 33), (36, 30), (30, 34), (24, 31), (18, 34), (12, 30), (7, 33)), 0.6f);
+                break;
+            case 9:
                 Part(c, l => l.Ellipse(24, 20, 16.5f, 16, hair.Mid).Poly(hair.Mid, (8, 18), (40, 18), (42, 34), (36, 37), (12, 37), (6, 34)), 0.6f);
                 break;
-            case "curly":
+            case 11:
+                Part(c, l => l.Ellipse(24, 21, 17, 18, hair.Mid).Poly(hair.Mid, (8, 20), (40, 20), (43, 46), (33, 44), (15, 44), (5, 46)).Line(10, 24, 9, 43, hair.Light).Line(12, 26, 12, 40, hair.Light).Line(38, 24, 39, 43, hair.Dark).Line(36, 28, 36, 42, hair.Dark), 0.6f);
+                break;
+            case 12:
+                Part(c, l =>
+                {
+                    l.Ellipse(24, 21, 17, 18, hair.Mid).Poly(hair.Mid, (8, 20), (40, 20), (42, 30), (40, 38), (42, 46), (34, 44), (30, 47), (24, 45), (18, 47), (14, 44), (6, 46), (8, 38), (6, 30));
+                    l.Line(9, 26, 7, 31, hair.Light).Line(7, 31, 9, 37, hair.Light).Line(9, 37, 8, 43, hair.Light);
+                    l.Line(39, 26, 41, 31, hair.Dark).Line(41, 31, 39, 37, hair.Dark).Line(39, 37, 40, 43, hair.Dark);
+                }, 0.6f);
+                break;
+            case 13:
+                Part(c, l => l.Ball(39, 18, 6, 7, hair).Poly(hair.Mid, (36, 20), (45, 20), (46, 34), (41, 42), (39, 34)).Line(43, 22, 43, 36, hair.Dark), 0.6f);
+                break;
+            case 14:
+            case 15:
+            case 16:
+                Part(c, l => l.Ellipse(24, 19, 15, 14, hair.Mid), 0.6f);
+                break;
+            case 17:
                 Part(c, l =>
                 {
                     l.Ellipse(24, 20, 15, 15, hair.Mid);
@@ -3945,24 +3972,6 @@ static partial class Art
 
                     Curls(l, hair, (7, 19), (8, 26), (10, 33), (13, 29), (9, 12), (40, 19), (39, 26), (37, 33), (35, 28), (38, 12), (14, 37), (33, 37));
                 }, 0.6f);
-                break;
-            case "pony":
-                Part(c, l => l.Ball(39, 18, 6, 7, hair).Poly(hair.Mid, (36, 20), (45, 20), (46, 34), (41, 42), (39, 34)).Line(43, 22, 43, 36, hair.Dark), 0.6f);
-                break;
-            case "marigold":
-                Part(c, l => l.Ellipse(24, 20, 15, 14, hair.Mid), 0.6f);
-                break;
-            case "swept":
-                Part(c, l => l.Ellipse(25, 19, 15, 15, hair.Mid).Poly(hair.Mid, (14, 20), (38, 18), (40, 31), (34, 34), (14, 30)), 0.6f);
-                break;
-            case "braids":
-                Part(c, l => l.Ellipse(24, 20, 15, 14, hair.Mid), 0.6f);
-                break;
-            case "scarf":
-                Part(c, l => l.Ellipse(24, 19, 17, 17, "c87424").Poly("c87424", (8, 18), (40, 18), (43, 40), (37, 45), (11, 45), (5, 40)).Line(9, 26, 8, 40, "e8982c").Line(11, 30, 11, 42, "9c5020").Line(39, 26, 40, 40, "9c5020"), 0.6f);
-                break;
-            case "tuft":
-                Part(c, l => l.Ellipse(24, 18, 15.5f, 14, hair.Mid).Poly(hair.Mid, (9, 18), (39, 18), (40, 27), (35, 25), (13, 25), (8, 28)), 0.6f);
                 break;
         }
     }
@@ -4162,7 +4171,7 @@ static partial class Art
 
     private static void FrontHair(Canvas c, Person p, Ramp hair)
     {
-        void Locks(params (int X, int Y)[] points) => Part(c, l =>
+        void Locks(Action<Canvas>? extra, params (int X, int Y)[] points) => Part(c, l =>
         {
             l.Poly(hair.Mid, points);
             for (int y = 0; y < 48; y++)
@@ -4186,39 +4195,74 @@ static partial class Art
                     }
                 }
             }
+
+            extra?.Invoke(l);
         }, 0.62f);
 
         switch (p.Style)
         {
-            case "short":
-                Locks((11, 21), (10, 13), (14, 7), (20, 4), (30, 5), (36, 9), (38, 15), (37, 21), (35, 16), (31, 13), (27, 15), (22, 13), (18, 16), (14, 15), (13, 20));
+            case 0:
+                c.Ellipse(19, 10.5f, 4, 2, "f8d0ac").Px(17, 10, "fff4e4").Px(18, 9, "fff4e4");
                 break;
-            case "rowan":
-                Locks((11, 22), (10, 13), (14, 7), (21, 5), (30, 6), (36, 10), (38, 22), (35, 18), (33, 13), (26, 11), (19, 13), (14, 14), (13, 22));
+            case 1:
+                Locks(null, (12, 20), (11, 13), (14, 8), (21, 5), (28, 5), (34, 8), (37, 13), (36, 20), (34, 15), (30, 12), (24, 11), (18, 12), (14, 15));
                 break;
-            case "spiky":
-                Locks((11, 21), (6, 15), (11, 13), (8, 6), (16, 8), (17, 1), (23, 5), (29, 0), (31, 7), (40, 4), (37, 11), (43, 15), (37, 16), (37, 22), (34, 15), (30, 12), (28, 17), (24, 12), (19, 17), (17, 13), (13, 20));
+            case 2:
+                Locks(null, (11, 21), (10, 13), (14, 7), (20, 4), (30, 5), (36, 9), (38, 15), (37, 21), (35, 16), (31, 13), (27, 15), (22, 13), (18, 16), (14, 15), (13, 20));
                 break;
-            case "pony":
-                Locks((11, 25), (9, 14), (13, 7), (21, 4), (31, 5), (37, 11), (38, 21), (35, 16), (30, 12), (22, 11), (18, 15), (13, 19), (13, 25));
+            case 3:
+                Locks(l => l.Line(17, 6, 22, 12, hair.Dark).Line(18, 6, 23, 12, hair.Light), (11, 24), (10, 13), (14, 7), (21, 3), (31, 5), (37, 10), (39, 16), (37, 24), (35, 19), (34, 15), (28, 12), (22, 14), (18, 18), (15, 19), (13, 24));
+                break;
+            case 4:
+                Locks(null, (11, 22), (9, 14), (11, 10), (10, 6), (15, 7), (17, 3), (22, 6), (27, 2), (31, 6), (36, 4), (36, 9), (40, 12), (38, 17), (38, 22), (35, 17), (33, 14), (30, 17), (27, 13), (23, 17), (20, 13), (16, 17), (13, 16));
+                break;
+            case 5:
+                Locks(null, (11, 21), (6, 15), (11, 13), (8, 6), (16, 8), (17, 1), (23, 5), (29, 0), (31, 7), (40, 4), (37, 11), (43, 15), (37, 16), (37, 22), (34, 15), (30, 12), (28, 17), (24, 12), (19, 17), (17, 13), (13, 20));
+                break;
+            case 6:
+                Locks(l => l.Line(15, 11, 31, 8, hair.Light).Line(14, 14, 34, 11, hair.Light).Line(13, 17, 30, 14, hair.Dark), (11, 22), (10, 13), (14, 7), (21, 4), (30, 5), (36, 8), (38, 14), (37, 22), (35, 15), (31, 11), (24, 10), (17, 11), (13, 15));
+                break;
+            case 7:
+                Locks(null, (11, 26), (9, 15), (12, 8), (20, 4), (30, 4), (37, 8), (39, 15), (37, 26), (35, 24), (35, 16), (13, 16), (13, 24));
+                break;
+            case 8:
+                Locks(null, (10, 28), (9, 15), (12, 8), (20, 4), (30, 4), (37, 8), (39, 15), (38, 28), (36, 23), (35, 17), (32, 19), (30, 14), (27, 18), (24, 14), (21, 18), (18, 14), (15, 19), (13, 17), (12, 23));
+                break;
+            case 9:
+                Locks(null, (9, 34), (8, 17), (11, 9), (19, 4), (30, 4), (37, 10), (40, 19), (39, 34), (35, 32), (35, 16), (31, 15), (22, 16), (14, 15), (13, 20), (13, 32));
+                break;
+            case 10:
+                Locks(null, (11, 27), (10, 13), (14, 7), (22, 4), (32, 6), (37, 11), (38, 27), (35, 22), (34, 14), (29, 11), (23, 13), (19, 16), (16, 20), (14, 18), (13, 24));
+                break;
+            case 11:
+                Locks(null, (9, 36), (9, 16), (13, 8), (24, 5), (35, 8), (39, 16), (39, 36), (35, 33), (34, 18), (28, 11), (25, 9), (22, 11), (14, 18), (13, 33));
+                break;
+            case 12:
+                Locks(l => l.Line(9, 24, 7, 29, hair.Light).Line(8, 31, 10, 36, hair.Dark).Line(38, 24, 40, 29, hair.Dark).Line(39, 31, 37, 36, hair.Light), (10, 38), (8, 33), (10, 28), (8, 22), (9, 16), (13, 8), (24, 5), (35, 8), (39, 16), (40, 22), (38, 28), (40, 33), (38, 38), (35, 34), (34, 28), (33, 19), (29, 13), (24, 11), (19, 13), (15, 19), (14, 28), (13, 34));
+                break;
+            case 13:
+                Locks(null, (11, 25), (9, 14), (13, 7), (21, 4), (31, 5), (37, 11), (38, 21), (35, 16), (30, 12), (22, 11), (18, 15), (13, 19), (13, 25));
                 c.Rect(36, 12, 3, 4, "e8b840").Px(36, 12, "fce478");
                 break;
-            case "bob":
-                Locks((9, 34), (8, 17), (11, 9), (19, 4), (30, 4), (37, 10), (40, 19), (39, 34), (35, 32), (35, 16), (31, 15), (22, 16), (14, 15), (13, 20), (13, 32));
+            case 14:
+                Locks(null, (11, 25), (9, 14), (13, 8), (24, 5), (35, 8), (39, 14), (38, 25), (35, 17), (31, 13), (24, 12), (17, 13), (13, 18));
+                foreach (int x in new[] { 9, 39 })
+                {
+                    Part(c, l =>
+                    {
+                        l.Ball(x, 28, 3, 3, hair).Poly(hair.Mid, (x - 3, 29), (x + 3, 29), (x + 4, 38), (x + 2, 46), (x - 2, 46), (x - 4, 38)).Line(x - 1, 30, x - 1, 44, hair.Light).Line(x + 2, 30, x + 2, 44, hair.Dark);
+                        l.Rect(x - 3, 25, 6, 2, "e05040");
+                    }, 0.6f);
+                }
+
                 break;
-            case "marigold":
-                Locks((12, 22), (11, 13), (16, 9), (32, 9), (37, 13), (36, 22), (34, 17), (29, 14), (24, 17), (20, 13), (14, 19));
+            case 15:
+                Locks(null, (12, 21), (13, 13), (19, 10), (29, 10), (35, 13), (36, 21), (33, 15), (28, 14), (23, 13), (18, 16), (14, 17));
                 break;
-            case "cropped":
-                Locks((11, 24), (10, 13), (14, 7), (22, 4), (32, 6), (37, 11), (38, 24), (35, 20), (34, 14), (29, 13), (20, 17), (15, 18), (13, 24));
+            case 16:
+                Locks(null, (11, 24), (10, 13), (14, 8), (24, 6), (34, 8), (38, 13), (37, 24), (35, 18), (31, 14), (25, 13), (24, 17), (22, 13), (16, 15), (13, 19));
                 break;
-            case "finn":
-                Locks((12, 22), (11, 13), (36, 13), (36, 22), (34, 16), (28, 15), (24, 18), (21, 15), (16, 18), (14, 17));
-                break;
-            case "long":
-                Locks((9, 36), (9, 16), (13, 8), (24, 5), (35, 8), (39, 16), (39, 36), (35, 33), (34, 18), (28, 11), (25, 9), (22, 11), (14, 18), (13, 33));
-                break;
-            case "curly":
+            case 17:
                 Part(c, l =>
                 {
                     foreach ((int x, int y, int r) in new[] { (13, 15, 4), (17, 11, 5), (24, 9, 5), (31, 11, 5), (35, 16, 4), (11, 22, 3), (37, 22, 3) })
@@ -4228,21 +4272,6 @@ static partial class Art
 
                     Curls(l, hair, (11, 14), (16, 9), (22, 7), (29, 8), (34, 13), (20, 12), (27, 11), (11, 21), (36, 20));
                 }, 0.5f);
-                break;
-            case "swept":
-                Locks((10, 25), (9, 13), (15, 6), (25, 2), (36, 4), (40, 11), (39, 24), (36, 21), (35, 13), (30, 11), (24, 15), (16, 18), (14, 17), (13, 25));
-                break;
-            case "bald":
-                c.Ellipse(19, 10.5f, 4, 2, "f8d0ac").Px(17, 10, "fff4e4").Px(18, 9, "fff4e4");
-                break;
-            case "braids":
-                Locks((11, 24), (10, 13), (14, 8), (24, 6), (34, 8), (38, 13), (37, 24), (35, 18), (31, 14), (25, 13), (24, 17), (22, 13), (16, 15), (13, 19));
-                break;
-            case "scarf":
-                Locks((12, 21), (13, 13), (19, 10), (29, 10), (35, 13), (36, 21), (33, 15), (28, 14), (23, 13), (18, 16), (14, 17));
-                break;
-            case "tuft":
-                Locks((11, 25), (8, 14), (12, 7), (20, 3), (31, 0), (29, 4), (38, 6), (40, 13), (38, 24), (36, 17), (32, 15), (27, 12), (20, 17), (14, 20), (13, 25));
                 break;
         }
     }
@@ -4256,9 +4285,11 @@ static partial class Art
                 Ramp beard = p.Id == "bram" ? new Ramp("1e141e", "352832", "5c4a54") : new Ramp("4c2818", "7c4a2a", "a46c3c");
                 Part(c, l =>
                 {
-                    int low = p.Id == "bram" ? 44 : 41;
-                    l.Poly(beard.Mid, (12, 22), (15, 27), (19, 28), (24, 27), (29, 28), (33, 27), (36, 22), (37, 30), (34, 37), (28, low), (20, low), (14, 37), (11, 30));
-                    foreach ((int x, int y) in new[] { (15, 31), (18, 35), (23, 38), (29, 36), (33, 31), (26, 40), (20, 39) })
+                    bool full = p.Id == "bram";
+                    int low = full ? 44 : 38;
+                    int side = full ? 37 : 34;
+                    l.Poly(beard.Mid, (12, 22), (15, 27), (19, 28), (24, 27), (29, 28), (33, 27), (36, 22), (37, 30), (34, side), (28, low), (20, low), (14, side), (11, 30));
+                    foreach ((int x, int y) in new[] { (15, 31), (18, 35), (23, 38), (29, 36), (33, 31), (26, 40), (20, 39) }.Where(spot => full || spot.Item2 <= 35))
                     {
                         l.Line(x, y, x + 1, y + 2, beard.Dark);
                         l.Line(x - 1, y - 1, x, y, beard.Light);
@@ -4269,8 +4300,7 @@ static partial class Art
                 Part(c, l => l.Poly(beard.Mid, (24, 28), (29, 29), (32, 32), (27, 31), (24, 30), (21, 31), (16, 32), (19, 29)).Line(19, 29, 23, 28, beard.Light), 0.4f);
                 break;
             case "marigold":
-                Part(c, l => l.Ball(36, 29, 3.5f, 3.5f, hair).Ball(38, 34, 3.5f, 3.5f, hair).Ball(36, 39, 3.5f, 3.5f, hair).Rect(35, 42, 5, 2, "c8483c").Poly(hair.Mid, (35, 44), (40, 44), (39, 47), (36, 47)), 0.6f);
-                Part(c, l =>
+                                Part(c, l =>
                 {
                     l.Ellipse(24, 11, 22, 5, "e4bc50").Ellipse(23, 10, 20, 3.4f, "fce488");
                     l.Ellipse(24, 7, 12, 7, "e4bc50").Ellipse(22, 5.5f, 8, 4, "fce488");
@@ -4283,6 +4313,11 @@ static partial class Art
                 c.Px(17, 27, "b87050").Px(19, 28, "b87050").Px(30, 28, "b87050").Px(32, 27, "b87050");
                 break;
             case "finn":
+                foreach ((int x, int y) in new[] { (15, 30), (17, 33), (19, 35), (22, 34), (26, 34), (29, 35), (31, 33), (33, 30), (14, 27), (34, 27), (21, 32), (27, 32) })
+                {
+                    c.Px(x, y, hair.Dark.WithAlpha(150));
+                }
+
                 Part(c, l =>
                 {
                     l.Poly("3c7cc4", (13, 13), (15, 4), (20, 2), (29, 2), (34, 4), (36, 13)).Poly("78bcec", (15, 6), (19, 3), (24, 3), (18, 7), (15, 12), (14, 12));
@@ -4290,6 +4325,7 @@ static partial class Art
                 }, 0.65f);
                 break;
             case "sable":
+                c.Line(14, 19, 36, 12, "2c1c28").Line(14, 20, 36, 13, "2c1c28").Rect(15, 19, 7, 7, "2c1c28").Rect(16, 20, 4, 1, "4c3c4c");
                 c.Line(33, 17, 32, 19, "b86060").Line(31, 25, 29, 29, "b86060");
                 Part(c, l => l.Ellipse(11.5f, 29, 1.5f, 2, "d8c8a0").Ellipse(36.5f, 29, 1.5f, 2, "d8c8a0"), 0.6f);
                 break;
@@ -4323,6 +4359,7 @@ static partial class Art
                 break;
             case "samira":
                 CaravanPortrait(c);
+                Part(c, l => l.Ball(24, 3, 4.5f, 3.5f, hair).Rect(20, 5, 9, 1, "ac5824"), 0.6f);
                 break;
             case "ione":
                 AstronomerPortrait(c);
@@ -4334,7 +4371,6 @@ static partial class Art
                 AlchemistPortrait(c);
                 break;
             case "teasel":
-                TailorPortrait(c);
                 break;
             case "halvard":
                 HalvardPortrait(c);
@@ -4343,7 +4379,7 @@ static partial class Art
                 YarrowPortrait(c);
                 break;
             case "pedlar":
-                PedlarPortrait(c);
+                PedlarPortrait(c, hair);
                 break;
             case "pilgrim":
                 PilgrimPortrait(c);
@@ -5924,7 +5960,7 @@ static partial class Art
 
     private static void RancherPortrait(Canvas c, Ramp hair)
     {
-        foreach (int x in new[] { 12, 36 })
+        foreach (int x in new[] { 36 })
         {
             Part(c, l =>
             {
@@ -8965,16 +9001,15 @@ static partial class Art
         c.Line(14, 26, 16, 27, "a86454").Line(34, 26, 32, 27, "a86454").Px(13, 23, "a86454").Px(35, 23, "a86454");
         Part(c, l =>
         {
-            l.Poly(beard.Mid, (12, 22), (15, 27), (19, 28), (24, 27), (29, 28), (33, 27), (36, 22), (38, 31), (36, 39), (31, 45), (26, 47), (21, 46), (15, 41), (10, 31));
-            foreach ((int x, int y) in new[] { (14, 31), (18, 35), (22, 39), (28, 37), (33, 31), (26, 42), (19, 41), (31, 40), (23, 33) })
+            l.Poly(beard.Mid, (15, 30), (18, 27), (24, 28), (30, 27), (33, 30), (29, 29), (24, 29), (19, 29));
+            l.Poly(beard.Mid, (21, 32), (28, 32), (28, 37), (25, 41), (22, 37));
+            foreach ((int x, int y) in new[] { (22, 33), (24, 35), (26, 34), (23, 37), (25, 38) })
             {
-                l.Line(x, y, x + 1, y + 3, beard.Dark);
-                l.Line(x - 1, y - 1, x - 1, y + 1, beard.Light);
+                l.Line(x, y, x, y + 2, beard.Dark);
             }
 
-            l.Rect(20, 31, 9, 1, "8c3c44").Rect(21, 32, 7, 1, "c86870");
+            l.Line(21, 33, 21, 36, beard.Light);
         }, 0.6f);
-        Part(c, l => l.Poly(beard.Light, (24, 28), (30, 28), (34, 33), (28, 31), (24, 30), (20, 31), (14, 33), (18, 28)), 0.4f);
         Part(c, l => l.Line(14, 18, 20, 17, beard.Mid).Line(15, 16, 19, 16, beard.Light).Line(33, 18, 27, 17, beard.Mid).Line(32, 16, 28, 16, beard.Light), 0.35f);
         Part(c, l =>
         {
@@ -19408,15 +19443,6 @@ static partial class Art
         c.Px(17, 41, "7c5c28").Px(17, 45, "7c5c28").Px(30, 43, "7c5c28");
     }
 
-    private static void TailorPortrait(Canvas c)
-    {
-        // Round spectacles on a chain, and a neat grey moustache.
-        Rgba frame = "8c6c34";
-        c.Rect(14, 16, 8, 1, frame).Rect(14, 23, 8, 1, frame).Rect(14, 17, 1, 6, frame).Rect(21, 17, 1, 6, frame);
-        c.Rect(26, 16, 8, 1, frame).Rect(26, 23, 8, 1, frame).Rect(26, 17, 1, 6, frame).Rect(33, 17, 1, 6, frame).Rect(22, 18, 4, 1, frame);
-        Part(c, l => l.Poly("a4a0b0", (18, 31), (24, 29), (30, 31), (27, 34), (24, 33), (21, 34)), 0.6f);
-    }
-
 }
 
 // Gannet Head: the heath and shingle of the headland, its lighthouse and what is found around it, the sea cave and the keeper.
@@ -20598,12 +20624,9 @@ static partial class Art
         Part(c, l => l.Ellipse(9, 44, 4.5f, 4, "6c5034").Line(6, 42, 12, 46, "8c6c48").Line(6, 45, 12, 42, "4c3824"), 0.6f);
     }
 
-    private static void PedlarPortrait(Canvas c)
+    private static void PedlarPortrait(Canvas c, Ramp hair)
     {
-        foreach ((int x, int y) in new[] { (15, 30), (17, 33), (19, 35), (22, 34), (26, 34), (29, 35), (31, 33), (33, 30), (14, 27), (34, 27), (21, 32), (27, 32) })
-        {
-            c.Px(x, y, "6c4c38");
-        }
+        Part(c, l => l.Poly(hair.Mid.Mix(hair.Dark, 0.5f), (16, 30), (19, 27), (24, 28), (29, 27), (32, 30), (29, 29), (24, 29), (19, 29)).Line(19, 27, 24, 28, hair.Light), 0.4f);
 
         Part(c, l =>
         {

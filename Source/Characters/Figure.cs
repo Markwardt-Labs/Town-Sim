@@ -118,7 +118,7 @@ internal sealed class Figure
         Pixmap cell = new(tools.CellWidth, tools.CellHeight);
         (float tx, float ty) = arms.Project(s.View, s.Pose.ToolDir, arms.Sign(s.View, true));
         Vec3 d = s.Pose.ToolDir;
-        float full = MathF.Sqrt((d.F * d.F) + (d.U * d.U) + (d.S * d.S));
+        float full = MathF.Sqrt((d.F * d.F) + (d.U * d.U) + (s.View == Facing.Side ? 0f : d.S * d.S));
         float reach = full < 0.01f ? 0.45f : MathF.Sqrt((tx * tx) + (ty * ty)) / full;
         tools.Paint(s, tool, (hx, hy), (tx, ty), reach, cell);
 

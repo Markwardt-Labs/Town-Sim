@@ -106,6 +106,32 @@ internal sealed class BannerAndTroubleTests(Node testScene) : TestClass(testScen
         await TestScene.Frames();
     }
 
+    /// <summary>Walking through a door puts the goals away or brings them back at once, not at the next time they are read.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task TheGoalsFollowTheDoorAtOnce()
+    {
+        TestGame game = new();
+        Hud hud = new(screens, _ => { });
+        TestScene.AddChild(hud);
+        await TestScene.Frames();
+        hud.Refresh(game.State, game.Player, "");
+        hud._Process(0.05);
+        hud.GoalsShown.ShouldBeTrue();
+
+        game.Stand(game.Player, new Cell(9, 11), "tavern_room");
+        hud.Refresh(game.State, game.Player, "");
+        hud._Process(0.05);
+        hud.GoalsShown.ShouldBeFalse();
+
+        game.Stand(game.Player, new Cell(24, 20));
+        hud.Refresh(game.State, game.Player, "");
+        hud._Process(0.05);
+        hud.GoalsShown.ShouldBeTrue();
+        hud.QueueFree();
+        await TestScene.Frames();
+    }
+
     /// <summary>Leaving a game whose save failed says so on the title screen.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]

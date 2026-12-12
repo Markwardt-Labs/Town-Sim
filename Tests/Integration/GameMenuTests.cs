@@ -382,6 +382,19 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         menu.Words().ShouldContain("Collection 1/14: Ruby");
     }
 
+    /// <summary>A board with nothing pinned is still a board of cork, not a single note on bare parchment.</summary>
+    [Test]
+    public void AnEmptyBoardStillFillsWithCork()
+    {
+        game.World.Requests.Clear();
+        menu.Open(MenuPage.Board);
+        Refresh();
+
+        menu.Words().ShouldContain("Nothing pinned up today.");
+        PanelContainer cork = menu.All<PanelContainer>().First(panel => panel.ThemeTypeVariation == "Cork");
+        cork.CustomMinimumSize.Y.ShouldBeGreaterThanOrEqualTo(150f);
+    }
+
     /// <summary>A bounty is claimed from the board once it is filled.</summary>
     [Test]
     public void ABountyIsClaimedOnTheBoard()

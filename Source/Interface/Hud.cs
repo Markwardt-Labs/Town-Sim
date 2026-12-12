@@ -9,7 +9,7 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
     private readonly List<(Label Label, float Left)> toasts = [];
     private readonly List<(Control Board, Label Label, string Item, int Count, float Left)> pickups = [];
     private readonly Dictionary<string, int> carried = [];
-    private readonly float goalWidth = 140;
+    private readonly float goalWidth = 170;
     private BoxContainer gained = null!;
     private bool counted;
     private VBoxContainer messages = null!;
@@ -27,6 +27,7 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
     private float bannerSeconds;
     private float goalSeconds;
     private bool goalsWanted;
+    private bool goalsIndoors;
 
     /// <summary>Gets or sets a value indicating whether a menu covers the corner where the goals are, which puts them away.</summary>
     public bool Covered { get; set; }
@@ -137,7 +138,7 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
 
         // The corner grows with a festival's name or a meal's hour and the goals with their words, and the banner
         // keeps below both. A race's clock takes the line the newest messages would be on.
-        goalBoard.Visible = goalsWanted && !Covered;
+        goalBoard.Visible = goalsWanted && !Covered && !goalsIndoors;
         float under = Math.Max(corner.Position.Y + corner.Size.Y, goalBoard.Visible ? goalBoard.Position.Y + goalBoard.Size.Y : 0);
         banner.OffsetTop = Math.Max(44, under + 2);
         banner.OffsetBottom = banner.OffsetTop;
@@ -285,11 +286,12 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         {
             goalSeconds = 1;
             SimContext reading = new(state, services.Catalog, Random.Shared);
-            ShowGoals(string.Join('\n', services.Settlement.Goals(reading).Take(3).Select(goal => "- " + goal)));
-            goalsWanted = goals.Text.Length > 0 && !state.Maps[self.Map].IsIndoors;
+            ShowGoals(string.Join('\n', services.Settlement.Goals(reading).Take(2).Select(goal => "- " + goal)));
+            goalsWanted = goals.Text.Length > 0;
         }
 
-        goalBoard.Visible = goalsWanted && !Covered;
+        goalsIndoors = state.Maps[self.Map].IsIndoors;
+        goalBoard.Visible = goalsWanted && !Covered && !goalsIndoors;
     }
 
     // The board is as wide as its longest line, up to a limit that keeps it clear of the calendar, and wraps what is longer.

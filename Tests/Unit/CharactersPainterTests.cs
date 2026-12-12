@@ -783,6 +783,57 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         }
     }
 
+    /// <summary>From the front and the back the rod leaves the hand to the side, so it never lies across the eyes.</summary>
+    [Test]
+    public void TheRodPointsOutwardFromTheBody()
+    {
+        foreach (string animation in (string[])["cast", "wait", "reel"])
+        {
+            CharacterStrip strip = painter.Paint(appearance, animation, null, "rod");
+
+            for (int frame = 0; frame < strip.Frames; frame++)
+            {
+                ToolPixelsOverTheFace(strip, 0, frame).ShouldBe(0, $"{animation} {frame}");
+            }
+        }
+
+        PoseBook book = new();
+        book.Frames("cast")!.Concat(book.Frames("wait")!).Concat(book.Frames("reel")!).ShouldAllBe(pose => pose.ToolDir.S > 0.5f);
+    }
+
+    /// <summary>A gift is offered with both hands in front of the belly, not crossed over it, and ends with a small bow.</summary>
+    [Test]
+    public void AGiftIsOfferedWithBothHandsAndABow()
+    {
+        IReadOnlyList<Pose> frames = new PoseBook().Frames("gift")!;
+        frames.ShouldAllBe(pose => pose.HandR.S >= -2f && pose.HandR.S <= 0f && pose.HandL.S >= -2f && pose.HandL.S <= 0f);
+        frames.ShouldAllBe(pose => pose.HandR.F > 0f && pose.HandL.F > 0f);
+        frames[^1].Crouch.ShouldBeGreaterThan(0f);
+        frames[^1].HeadF.ShouldBeGreaterThan(frames[0].HeadF);
+    }
+
+    /// <summary>Picking something up bends over, reaches the hand to the ground and kicks the back foot up.</summary>
+    [Test]
+    public void PickingUpBendsAndKicksTheBackLeg()
+    {
+        IReadOnlyList<Pose> frames = new PoseBook().Frames("pickup")!;
+        Pose deepest = frames.MaxBy(pose => pose.Crouch)!;
+        deepest.HandR.U.ShouldBeLessThanOrEqualTo(-4.5f);
+        deepest.Lean.ShouldBeGreaterThanOrEqualTo(2f);
+        deepest.FootL.F.ShouldBeLessThan(-2f);
+        deepest.FootL.U.ShouldBeGreaterThan(1f);
+    }
+
+    /// <summary>A hit throws the head back with the eyes shut and squashes the body down for a single frame.</summary>
+    [Test]
+    public void HurtLeansBackAndSquashesForOneFrame()
+    {
+        IReadOnlyList<Pose> frames = new PoseBook().Frames("hurt")!;
+        frames.ShouldAllBe(pose => pose.Eyes == EyeState.Closed && pose.Lean < 0f);
+        frames.Count(pose => pose.Crouch > 0f).ShouldBe(1);
+        frames[0].Crouch.ShouldBeGreaterThan(0f);
+    }
+
     private static int Legs(CharacterStrip strip)
     {
         int count = 0;
@@ -808,6 +859,22 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
             {
                 int at = ((((2 * strip.ToolHeight) + y) * strip.Frames * strip.ToolWidth) + (frame * strip.ToolWidth) + x) * 4;
                 count += strip.Tools![at + 3] != 0 && strip.Tools[at] == red && strip.Tools[at + 1] == green && strip.Tools[at + 2] == blue ? 1 : 0;
+            }
+        }
+
+        return count;
+    }
+
+    private static int ToolPixelsOverTheFace(CharacterStrip strip, int direction, int frame)
+    {
+        int count = 0;
+
+        for (int y = 12; y < 18; y++)
+        {
+            for (int x = 15; x < 20; x++)
+            {
+                int at = ((((direction * strip.ToolHeight) + y) * strip.Frames * strip.ToolWidth) + (frame * strip.ToolWidth) + x) * 4;
+                count += strip.Tools![at + 3] != 0 ? 1 : 0;
             }
         }
 
