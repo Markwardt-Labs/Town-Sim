@@ -43,7 +43,9 @@ internal sealed class WildlifeTests(Node testScene) : TestClass(testScene)
 
         game.State.Phase = DayPhase.Evening;
         wildlife.Step(layer, game.State, map, 0.1f);
-        wildlife.Count.ShouldBeLessThanOrEqualTo(5);
+        // Five on land at most, and the ducks on the water are counted apart from them.
+        wildlife.Count.ShouldBeLessThanOrEqualTo(8);
+        layer.GetChildren().OfType<Sprite2D>().Where(node => !node.IsQueuedForDeletion()).ShouldNotContain(node => art.Region("wild_bird").Encloses(node.RegionRect));
         wildlife.Clear();
         wildlife.Count.ShouldBe(0);
     }
@@ -77,9 +79,16 @@ internal sealed class WildlifeTests(Node testScene) : TestClass(testScene)
         MapState map = game.State.Maps["coast"] = game.Services.Generator.Coast(3);
         Wildlife wildlife = new(art);
         game.State.Phase = DayPhase.Afternoon;
-        int before = layer.GetChildCount();
         wildlife.Step(layer, game.State, map, 0.1f);
-        Sprite2D gull = layer.GetChild<Sprite2D>(before);
+
+        // The shore is stocked with crabs as well, and now and then with nothing else.
+        for (int attempt = 0; attempt < 20 && !layer.GetChildren().OfType<Sprite2D>().Any(Gull); attempt++)
+        {
+            wildlife.Clear();
+            wildlife.Step(layer, game.State, map, 0.1f);
+        }
+
+        Sprite2D gull = layer.GetChildren().OfType<Sprite2D>().First(Gull);
         Sprite2D shadow = gull.GetNode<Sprite2D>("WildShadow");
         shadow.Visible.ShouldBeTrue();
 
@@ -139,4 +148,7 @@ internal sealed class WildlifeTests(Node testScene) : TestClass(testScene)
         ducks.ShouldAllBe(duck => duck.IsQueuedForDeletion());
         wildlife.Clear();
     }
+
+    private bool Gull(Sprite2D node)
+        => !node.IsQueuedForDeletion() && art.Region("wild_gull").Encloses(node.RegionRect);
 }

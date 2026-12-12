@@ -124,6 +124,19 @@ internal sealed class MapGeneratorTests(Node testScene) : TestClass(testScene)
         }
     }
 
+    /// <summary>Nothing on a mine floor is left standing in its pool, and the chest is never buried in the rock.</summary>
+    [Test]
+    public void MinePoolsAndChestsAreClear()
+    {
+        foreach (int seed in Enumerable.Range(0, 60))
+        {
+            MapState map = generator.Mine(5, seed);
+
+            map.Objects.Keys.ShouldAllBe(index => map.GroundAt(new Cell(index % map.Width, index / map.Width)) != Ground.Water, $"seed {seed}");
+            map.GroundAt(new Cell(15, 5)).ShouldBe(Ground.Cave, $"seed {seed}");
+        }
+    }
+
     /// <summary>Deeper floors hold richer ore.</summary>
     [Test]
     public void OreGetsRicherWithDepth()

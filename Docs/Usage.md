@@ -39,14 +39,14 @@ The look is kept with the computer's settings and goes into every game that does
 | Get on or off your horse | H | Press the left stick |
 | Map | M | Press the right stick |
 | Chat | Enter | none |
-| Gesture: wave, heart, laugh, look out | F1 to F4, or the pause screen | the pause screen |
+| Gesture: wave, heart, laugh, look out, dance | F1 to F5, or the pause screen | the pause screen |
 | Close, end a talk, pause | Esc | B |
 | Choose a reply in a talk | 1, 2, 3 or click | click |
 | Reel in a fish | Hold Space, C, E, X, left or right button | Hold X or A |
 
 On the title screen and in a game's menus and talks, a gamepad moves with the D-pad or left stick and presses with A; typing needs a keyboard. In a game, B closes, the shoulder buttons switch between Pack, Craft, Journal, Calendar, Build and Map, and the right stick scrolls a page. Holding the use button keeps swinging a tool. The map shows the area you are in, with the faces of players and villagers (point at one for the name), animals and the ways out. While you are near the bottom edge of a map the toolbar moves to the top of the screen, so that it covers nothing at your feet.
 
-Everyone is drawn doing what they do: each tool has its own swing, swords alternate two strokes, spears thrust and hammers smash, the bow is drawn and loosed, a cast, a wait and a reel are different poses, and eating, picking, gifts and songs, being hit, lying down, soaking, swimming in the reef and riding all have their own movement. The wave and cheer gestures are acted out too.
+Everyone is drawn doing what they do: each tool has its own swing, swords alternate two strokes, spears thrust and hammers smash, the bow is drawn and loosed, a cast, a wait and a reel are different poses, and eating, picking, gifts and songs, being hit, lying down, soaking, swimming in the reef and riding all have their own movement. The wave and cheer gestures are acted out too, and a dance sets the farmer turning and hopping among drifting notes for a few seconds, with neighbors and children standing close joining in until the dancer walks off.
 
 ## A day
 
@@ -132,7 +132,7 @@ There are birds for the farm and forest (sparrow, robin, chickadee, goldfinch, c
 
 A **loom** turns 10 fiber into a bolt of linen (a day), beside its cloth from wool. Teasel the tailor moves in once Tamsin lives here and three lengths of cloth or linen have been woven.
 
-A **dye vat** (20 wood, 10 stone, 2 copper bars, taught by Teasel, who also sells it) presses what is held into one dye in a day. Common dyes (red, yellow, blue, green, purple, orange) come from several flowers, crops and wild plants, 2 or 3 of a kind. The rarest four (crimson, indigo, gold, silver) take one cross-bred flower each. The journal's dye book lists what is made and gives a hint for what is not; making every colour is an achievement. A dye sells for less than what goes into it.
+A **dye vat** (20 wood, 10 stone, 2 copper bars, taught by Teasel, who also sells it) presses what is held into one dye in a day. Common dyes (red, yellow, blue, green, purple, orange) come from several flowers, crops and wild plants, 1 to 3 of a kind. The rarest four (crimson, indigo, gold, silver) take one cross-bred flower each. The journal's dye book lists what is made and gives a hint for what is not; making every colour is an achievement. A dye sells for less than what goes into it.
 
 Teasel teaches, at a workbench, four decorations made of linen: a **woven rug** (4 bolts, walkable), a **flag garland** (2 bolts, 5 fiber), a **pennant** (2 bolts, 6 wood) and a **dress form** (1 cloth, 2 bolts, 10 wood). They are cream as made. Hold a dye and interact to colour one (or use the dye on it), using up the dye; anyone can recolour it, and taking a dyed one up gives its dye back. A dye used on a placed chest, armchair, rocking chair or deck chair colours it the same way (interacting with a chest opens it, so use the dye). The same dyes colour clothes: once a colour has been made, **Change outfit** on the pack page steps through it and back to the clothes as they came, for that player alone, and everyone sees it.
 
@@ -258,6 +258,8 @@ Tamsin teaches three more things to build at a workbench.
 
 Wren keeps five pets, one of each for the settlement. Pet each once a day to make it fonder; interact again to have it follow you or run home. One that stays home waits on the porch in the morning, spends the afternoon at a place it likes (the farm, the well, the plaza or the pond) and is back on the porch for the evening. A very fond pet sometimes leaves a present on the doorstep.
 
+Wren also sells a fetch ball (40g). Hold it and use it to throw it the way you face, up to five tiles: a dog within a few steps runs it down and brings it back, and the first fetch of the day makes it a little fonder. The ball stays yours, and there is no throwing it again until the dog is back or gives up, which it does if you leave the area.
+
 | Pet | Price | What it does |
 | --- | --- | --- |
 | Dog | 1500g | Once very fond, goes for monsters near whoever it follows |
@@ -294,9 +296,9 @@ Some meals also give a boost that lasts the rest of the current part of the day 
 
 | Boost | Meals | Effect |
 | --- | --- | --- |
-| Speed | Berry tart, honey pancakes, fruit salad, maple candy, carrot cake, goat cheese salad, deviled quail eggs, a cup of coffee, green tea, blueberry muffin, oat cookies, honey rice cakes, cactus salad, pineapple smoothie, frostberry pie, pumpkin candy, lotus dumplings, cress sandwich, strawberry shortcake | Walk faster |
+| Speed | Berry tart, honey pancakes, fruit salad, maple candy, carrot cake, goat cheese salad, deviled quail eggs, a cup of coffee, green tea, blueberry muffin, oat cookies, honey rice cakes, cactus salad, pineapple smoothie, frostberry pie, pumpkin candy, lotus dumplings, cress sandwich, strawberry shortcake, yuzu honey tea, samphire salad | Walk faster |
 | Might | Pumpkin pie, stuffed pepper, cheesecake, lobster dinner, garlic bread, borscht, sushi, truffle pasta, bruschetta, beet salad, rye bread, yam pie, sunfruit tart, pineapple rice, urchin roll, hearth pie, clifftop omelet, cabbage rolls | Stronger weapons |
-| Angler | Fish stew, fish taco, mussel soup, grilled char, caviar toast, quail nest noodles, lemon tart, seafood paella, poppy seed cake, smelt fry, cloudberry cream | Easier fishing |
+| Angler | Fish stew, fish taco, mussel soup, grilled char, caviar toast, quail nest noodles, lemon tart, seafood paella, poppy seed cake, smelt fry, cloudberry cream, cod stew | Easier fishing |
 | Miner | Mushroom soup, chowder, cranberry sauce, oyster stew, kale soup, rice pudding, mushroom risotto, cornbread, burbot chowder, cattail fritters, Hollow hot pot, glazed winter roots, turnip stew | Rocks break faster, extra ore |
 
 ## The supper service

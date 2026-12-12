@@ -19,6 +19,12 @@ internal interface IPets
     /// <returns>Whether a pet was there.</returns>
     bool Tend(ISimContext context, PlayerState player, Cell target);
 
+    /// <summary>Throws a ball the way a player faces, for a dog nearby to bring back.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="player">Who throws.</param>
+    /// <param name="map">Where they stand.</param>
+    void Throw(ISimContext context, PlayerState player, MapState map);
+
     /// <summary>Walks the pets about.</summary>
     /// <param name="context">The game.</param>
     /// <param name="seconds">The time passed.</param>
@@ -33,6 +39,10 @@ internal interface IPets
 internal sealed class Pets(IMovement movement, ICombat combat, IMapGenerator generator, ISocial social, ICatalog catalog) : IPets
 {
     private readonly float pace = 5.5f;
+
+    // How many tiles a ball carries, and the seconds it is in the air before a dog can have it.
+    private readonly int cast = 5;
+    private readonly float aloft = 0.7f;
 
     /// <inheritdoc />
     public IReadOnlyDictionary<string, int> Prices { get; } = catalog.Pets.ToDictionary(pet => pet.Kind, pet => pet.Price);
@@ -87,6 +97,7 @@ internal sealed class Pets(IMovement movement, ICombat combat, IMapGenerator gen
         else if (pet.Follows == player.Id)
         {
             pet.Follows = null;
+            (pet.Fetching, pet.Carrying) = (null, false);
             context.Toast(player.Id, $"{pet.Name} runs off home.");
             Home(context, pet);
         }
@@ -97,6 +108,45 @@ internal sealed class Pets(IMovement movement, ICombat combat, IMapGenerator gen
         }
 
         return true;
+    }
+
+    /// <inheritdoc />
+    public void Throw(ISimContext context, PlayerState player, MapState map)
+    {
+        // There is only the one ball, so it has to come back before it can be thrown again.
+        if (context.State.Pets.Any(pet => pet.Fetching == player.Id))
+        {
+            return;
+        }
+
+        PetState? dog = context.State.Pets.FirstOrDefault(pet => pet.Kind == "dog" && pet.Map == map.Id && pet.Fetching is null && Distance(pet.X, pet.Y, player.X, player.Y) < 9);
+
+        if (dog is null)
+        {
+            context.Toast(player.Id, "There is no dog about to fetch it.");
+            return;
+        }
+
+        (int x, int y) = player.Facing switch { Direction.Left => (-1, 0), Direction.Right => (1, 0), Direction.Up => (0, -1), _ => (0, 1) };
+        Cell from = new((int)player.X, (int)player.Y);
+        int reach = 0;
+
+        while (reach < cast && Clear(map, new Cell(from.X + (x * (reach + 1)), from.Y + (y * (reach + 1)))))
+        {
+            reach++;
+        }
+
+        if (reach == 0)
+        {
+            context.Toast(player.Id, "There is no room to throw it that way.");
+            return;
+        }
+
+        player.Do(PlayerAct.Using, 0.4f);
+        context.Sound("swing", map.Id, player.X, player.Y);
+        (dog.Fetching, dog.Carrying, dog.Chased) = (player.Id, false, 0);
+        (dog.BallX, dog.BallY) = (from.X + (x * reach) + 0.5f, from.Y + (y * reach) + 0.6f);
+        context.Effect("toss", map.Id, from.X + 0.5f, from.Y + 0.6f, (reach * 4) + (int)player.Facing);
     }
 
     /// <inheritdoc />
@@ -111,6 +161,12 @@ internal sealed class Pets(IMovement movement, ICombat combat, IMapGenerator gen
             {
                 pet.Follows = null;
                 Home(context, pet);
+            }
+
+            if (pet.Fetching is not null)
+            {
+                Fetch(context, pet, seconds);
+                continue;
             }
 
             if (pet.Follows is null)
@@ -194,6 +250,8 @@ internal sealed class Pets(IMovement movement, ICombat combat, IMapGenerator gen
         foreach (PetState pet in context.State.Pets)
         {
             pet.Petted = false;
+            pet.Fetched = false;
+            (pet.Fetching, pet.Carrying) = (null, false);
             pet.Found = 0;
             pet.Sniffed = 0;
             pet.Greeted.Clear();
@@ -257,6 +315,57 @@ internal sealed class Pets(IMovement movement, ICombat combat, IMapGenerator gen
     {
         Cell cell = map.OpenNear(new Cell((int)x, (int)y));
         return cell == new Cell((int)x, (int)y) ? (x, y) : (cell.X + 0.5f, cell.Y + 0.6f);
+    }
+
+    private bool Clear(MapState map, Cell cell)
+        => map.Contains(cell) && !map.IsBlocked(cell);
+
+    // The dog runs out to where the ball lands and brings it back to whoever threw it.
+    private void Fetch(ISimContext context, PetState pet, float seconds)
+    {
+        // One that cannot get through, or whose friend has gone elsewhere, gives the game up.
+        if (pet.Fetching is not { } id || !context.State.Players.TryGetValue(id, out PlayerState? thrower) || !thrower.Connected
+            || thrower.Map != pet.Map || !context.State.Maps.TryGetValue(pet.Map, out MapState? map) || pet.Chased > 8)
+        {
+            (pet.Fetching, pet.Carrying) = (null, false);
+            return;
+        }
+
+        pet.Chased += seconds;
+
+        if (!pet.Carrying)
+        {
+            if (Distance(pet.X, pet.Y, pet.BallX, pet.BallY) > 0.4f)
+            {
+                // It watches the throw before it is off.
+                if (pet.Chased > 0.25f)
+                {
+                    Walk(map, pet, pet.BallX, pet.BallY, seconds);
+                }
+            }
+            else if (pet.Chased >= aloft)
+            {
+                pet.Carrying = true;
+            }
+
+            return;
+        }
+
+        if (Distance(pet.X, pet.Y, thrower.X, thrower.Y) > 1)
+        {
+            Walk(map, pet, thrower.X, thrower.Y, seconds);
+            return;
+        }
+
+        (pet.Fetching, pet.Carrying, pet.Stalled) = (null, false, 0);
+        context.Effect("heart", pet.Map, pet.X, pet.Y - 1);
+        context.Sound("pick", pet.Map, pet.X, pet.Y);
+
+        if (!pet.Fetched)
+        {
+            pet.Fetched = true;
+            pet.Affection = Math.Min(200, pet.Affection + 5);
+        }
     }
 
     private PetInfo Info(string kind)

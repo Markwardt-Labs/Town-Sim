@@ -42,6 +42,25 @@ internal sealed class PetState
     /// <summary>Gets or sets the neighbors a parrot has greeted today.</summary>
     public HashSet<string> Greeted { get; set; } = [];
 
+    /// <summary>Gets or sets the player whose ball a dog is out after, or null when none is thrown.</summary>
+    public string? Fetching { get; set; }
+
+    /// <summary>Gets or sets where the thrown ball lands, in tiles.</summary>
+    public float BallX { get; set; }
+
+    /// <summary>Gets or sets where the thrown ball lands, in tiles.</summary>
+    public float BallY { get; set; }
+
+    /// <summary>Gets or sets whether the dog has the ball in its mouth.</summary>
+    public bool Carrying { get; set; }
+
+    /// <summary>Gets or sets whether it has brought a ball back today.</summary>
+    public bool Fetched { get; set; }
+
+    /// <summary>Gets or sets how long it has been out after the ball.</summary>
+    [JsonIgnore]
+    public float Chased { get; set; }
+
     /// <summary>Gets or sets how long a rabbit has been out walking since its last find.</summary>
     [JsonIgnore]
     public float Sniffed { get; set; }

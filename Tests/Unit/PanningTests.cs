@@ -84,6 +84,24 @@ internal sealed class PanningTests(Node testScene) : TestClass(testScene)
         game.World.Requests.ShouldBeEmpty();
     }
 
+    /// <summary>A machine that now and then turns something up does not make it harder to ask for, and what is not yet to be had still is not.</summary>
+    [Test]
+    public void SideYieldsDoNotHideWhatIsGathered()
+    {
+        game.Services.Provisions.Requestable(game.Context, "fiber").ShouldBeTrue();
+        game.Services.Provisions.Requestable(game.Context, "wood").ShouldBeTrue();
+        game.Services.Provisions.Requestable(game.Context, "coal").ShouldBeFalse();
+        game.Services.Provisions.Requestable(game.Context, "cave_fish").ShouldBeFalse();
+        game.Services.Provisions.Requestable(game.Context, "black_pearl").ShouldBeFalse();
+        game.Services.Provisions.Requestable(game.Context, "large_egg").ShouldBeFalse();
+        game.Services.Provisions.Requestable(game.Context, "large_milk").ShouldBeFalse();
+
+        game.World.Cleared.Add("rockslide");
+
+        game.Services.Provisions.Requestable(game.Context, "coal").ShouldBeTrue();
+        game.Services.Provisions.Requestable(game.Context, "cave_fish").ShouldBeTrue();
+    }
+
     /// <summary>An order left over from a season that has passed comes down, paying for what was brought.</summary>
     [Test]
     public void AStaleOrderLapses()

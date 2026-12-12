@@ -159,19 +159,19 @@ internal sealed class HomeLifeScreensTests(Node testScene) : TestClass(testScene
         menu.Words().ShouldContain("sunken chests come up far more often");
     }
 
-    /// <summary>F1 to F4 and the pause page's buttons make the four gestures.</summary>
+    /// <summary>F1 to F5 and the pause page's buttons make the five gestures.</summary>
     [Test]
     public void GesturesAreAskedForByKeyAndButton()
     {
-        foreach (Key key in (Key[])[Key.F1, Key.F2, Key.F3, Key.F4])
+        foreach (Key key in (Key[])[Key.F1, Key.F2, Key.F3, Key.F4, Key.F5])
         {
             screen._UnhandledInput(new InputEventKey { Pressed = true, Keycode = key });
         }
 
         screen._UnhandledInput(new InputEventKey { Pressed = true, Echo = true, Keycode = Key.F1 });
-        session.Sent.Where(command => command.Kind == CommandKind.Emote).Select(command => command.Number).ShouldBe([0, 1, 2, 3]);
+        session.Sent.Where(command => command.Kind == CommandKind.Emote).Select(command => command.Number).ShouldBe([0, 1, 2, 3, 4]);
 
-        foreach ((string label, int number) in (ReadOnlySpan<(string, int)>)[("Wave", 0), ("Heart", 1), ("Laugh", 2), ("Look out!", 3)])
+        foreach ((string label, int number) in (ReadOnlySpan<(string, int)>)[("Wave", 0), ("Heart", 1), ("Laugh", 2), ("Look out!", 3), ("Dance", 4)])
         {
             sent.Clear();
             menu.Open(MenuPage.Pause);
@@ -180,6 +180,28 @@ internal sealed class HomeLifeScreensTests(Node testScene) : TestClass(testScene
             sent.ShouldHaveSingleItem().ShouldBe(new PlayerCommand { Kind = CommandKind.Emote, Number = number });
             menu.IsOpen.ShouldBeFalse();
         }
+    }
+
+    /// <summary>A dancer and whoever stands close by move together until the dancer walks off.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task NeighboursJoinADance()
+    {
+        game.Stand(player, new Cell(14, 34));
+        VillagerState rowan = game.State.Villagers["rowan"];
+        (rowan.Arrived, rowan.Map, rowan.X, rowan.Y) = (true, "settlement", player.X + 1.5f, player.Y);
+        await Settle();
+        session.Pending.Add(new SimEvent { Kind = SimEventKind.Emote, Text = player.Id, Value = 4 });
+        Tick();
+        Pass(0.2f);
+
+        Shown("emote_dance").ShouldBe(1);
+        screen.All<ActorSprite>().Count(actor => actor.Animation == "cheer").ShouldBe(2);
+
+        player.Moving = true;
+        Pass(0.2f);
+
+        screen.All<ActorSprite>().Count(actor => actor.Animation == "cheer").ShouldBe(0);
     }
 
     /// <summary>A gesture shows over the farmer for a moment and then goes.</summary>

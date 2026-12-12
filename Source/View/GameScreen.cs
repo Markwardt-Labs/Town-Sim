@@ -345,7 +345,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         {
             session.Send(new PlayerCommand { Kind = CommandKind.Select, Number = (self.Selected + 11) % 12 });
         }
-        else if (@event is InputEventKey { Pressed: true, Echo: false, Keycode: >= Key.F1 and <= Key.F4 } wave)
+        else if (@event is InputEventKey { Pressed: true, Echo: false, Keycode: >= Key.F1 and <= Key.F5 } wave)
         {
             session.Send(new PlayerCommand { Kind = CommandKind.Emote, Number = (int)(wave.Keycode - Key.F1) });
         }
@@ -535,8 +535,14 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         return (ahead, Shaking(state, map, ahead) is { Length: > 0 } shake ? shake
             : self.Held == "stone" && map.GroundAt(ahead) == Ground.Water && map.ObjectAt(ahead) is null ? "Space: Skip a stone"
             : self.Held == "gold_pan" && Glinting(state, map, ahead) ? "Space: Pan the glinting water"
+            : self.Held == "toy_ball" && Fetcher(state, self) ? "Space: Throw the ball"
             : Gathering(state, self, map, ahead));
     }
+
+    // Whether there is a dog close enough to run after a ball, and room to throw one.
+    private static bool Fetcher(GameState state, PlayerState self)
+        => self.Map != "tavern_room" && !state.Pets.Any(pet => pet.Fetching == self.Id)
+            && state.Pets.Any(dog => dog.Kind == "dog" && dog.Map == self.Map && dog.Fetching is null && new Vector2(dog.X - self.X, dog.Y - self.Y).Length() < 9);
 
     private static bool Glinting(GameState state, MapState map, Cell cell)
         => map.GroundAt(cell) == Ground.Water && state.Glints.TryGetValue(map.Id, out ShoalState? glint) && Math.Abs(glint.X - cell.X) <= 1 && Math.Abs(glint.Y - cell.Y) <= 1;

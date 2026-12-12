@@ -192,7 +192,7 @@ internal sealed class Orders(ISocial social, IProvisions provisions) : IOrders
     private bool Ripens(ISimContext context, OrderInfo order)
     {
         WorldFacts world = context.State.World;
-        return !context.Catalog.Crops.TryGetValue(order.Item, out CropInfo? crop) || world.Projects.Contains("greenhouse")
+        return !context.Catalog.Crops.TryGetValue(order.Item, out CropInfo? crop)
             || order.Seasons.Contains((Season)((((world.Day - 1) / 28) + 1) % 4)) || crop.Days <= 28 - world.DayOfSeason;
     }
 

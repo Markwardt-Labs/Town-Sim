@@ -13239,6 +13239,15 @@ static partial class Art
             "..........",
             "....32....",
             "....22....");
+        Emote("dance", With(('1', "3a2434"), ('2', "7c4cb4"), ('3', "c49cf0")),
+            "....111111",
+            "....122221",
+            "....1....1",
+            "....1....1",
+            "....1....1",
+            "..111..111",
+            ".1231.1231",
+            "..11...11.");
     }
 
     private static void Tackle()
@@ -24345,6 +24354,16 @@ static partial class Art
             "33333111111.2.",
             "..3333333...22",
             "....111.....2.").Outline());
+        // A stitched ball for the dog, and the same small for its flight and the dog's mouth.
+        Drawn("toy_ball", c =>
+        {
+            c.Ellipse(8, 8.5f, 5.5f, 5.5f, "b0303c").Ellipse(7.5f, 8, 4.6f, 4.6f, "e04848").Ellipse(6, 6.5f, 1.8f, 1.6f, "f89890");
+            c.Line(4, 11, 7, 9, "f8f0e0").Line(7, 9, 9, 8, "f8f0e0").Line(9, 8, 13, 6, "f8f0e0");
+        });
+        Canvas tossed = New(7, 7);
+        tossed.Ellipse(3.5f, 3.5f, 2.5f, 2.5f, "e04848").Px(2, 2, "f89890").Line(1, 4, 5, 2, "f8f0e0");
+        Add("fx_ball", tossed.Outline());
+
         Add("pan_shaken_0", PanFrame(-1));
         Add("pan_shaken_1", PanFrame(1));
     }

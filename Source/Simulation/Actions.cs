@@ -127,6 +127,12 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             return;
         }
 
+        if (item == "toy_ball")
+        {
+            pets.Throw(context, player, map);
+            return;
+        }
+
         // A snowball is thrown at whatever is aimed at, however far.
         if (item is "snowball" or "wet_sand")
         {

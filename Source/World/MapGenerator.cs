@@ -1034,7 +1034,7 @@ internal sealed class MapGenerator : IMapGenerator
 
         // The way in and out, and a corridor up from it, so no blob can seal the floor off.
         Fill(map, 14, 18, 3, 5, Ground.Cave);
-        Fill(map, 15, 6, 1, 14, Ground.Cave);
+        Fill(map, 15, 5, 1, 15, Ground.Cave);
         Fill(map, 15, 23, 2, 1, Ground.Cave);
         map.Warps.Add(new Warp { From = new Cell(15, 23), Map = "settlement", To = new Cell(31, 3) });
         map.Warps.Add(new Warp { From = new Cell(16, 23), Map = "settlement", To = new Cell(31, 3) });
@@ -1042,6 +1042,13 @@ internal sealed class MapGenerator : IMapGenerator
         bool Reserved(Cell cell) => map.GroundAt(cell) != Ground.Cave || (cell.X is >= 13 and <= 17 && cell.Y >= 17);
         // Drawn apart from the layout, so that what sets a floor apart does not move its walls.
         map.Theme = Theme(floor, new Random(unchecked(seed * 31 + 17)));
+
+        // Poured before anything is strewn about, so that no rock or ladder ends up standing in it.
+        if (floor >= 3)
+        {
+            Pool(map, 25, 18, 3, 2);
+        }
+
         Scatter(map, random, map.Theme == "grotto" ? 35 : 70, Reserved, () => new MapObject { Kind = ObjectKind.Rock, Item = "rock", Health = 2 });
         Scatter(map, random, map.Theme == "grotto" ? 7 : 14, Reserved, () => Ore(floor, random));
 
@@ -1061,11 +1068,6 @@ internal sealed class MapGenerator : IMapGenerator
         if (floor % 5 == 0)
         {
             Put(map, new Cell(15, 5), ObjectKind.Treasure, "chest");
-        }
-
-        if (floor >= 3)
-        {
-            Pool(map, 25, 18, 3, 2);
         }
 
         map.Places["spawn"] = new Cell(15, 20);
@@ -1368,14 +1370,19 @@ internal sealed class MapGenerator : IMapGenerator
 
     private void Oval(MapState map, int centerX, int centerY, int radiusX, int radiusY, Ground ground)
     {
+        // A true oval leaves a small pool shaped like a cross, so water also takes most of the corners, unevenly.
+        bool wet = ground is Ground.Water or Ground.Chasm;
+
         for (int row = centerY - radiusY; row <= centerY + radiusY; row++)
         {
             for (int column = centerX - radiusX; column <= centerX + radiusX; column++)
             {
-                float dx = (column - centerX) / (radiusX + 0.3f);
-                float dy = (row - centerY) / (radiusY + 0.3f);
+                float dx = MathF.Abs(column - centerX);
+                float dy = MathF.Abs(row - centerY);
+                bool within = MathF.Pow(dx / (radiusX + 0.3f), 2) + MathF.Pow(dy / (radiusY + 0.3f), 2) <= 1;
+                bool shore = wet && ((column * 5) + (row * 11)) % 4 != 0 && MathF.Pow(dx / (radiusX + 0.45f), 2.6f) + MathF.Pow(dy / (radiusY + 0.45f), 2.6f) <= 1;
 
-                if ((dx * dx) + (dy * dy) <= 1)
+                if (within || shore)
                 {
                     map.SetGround(new Cell(column, row), ground);
                 }

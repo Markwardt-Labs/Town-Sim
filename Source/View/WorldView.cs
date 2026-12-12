@@ -31,6 +31,8 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     private readonly Dictionary<string, (string Key, VillagerInfo Info)> residents = [];
     private readonly Dictionary<string, ActorSprite> actors = [];
     private readonly Dictionary<string, (string Icon, float Seconds)> gestures = [];
+    private readonly Dictionary<string, float> hums = [];
+    private readonly Dictionary<int, (Sprite2D Ball, float Thrown)> balls = [];
     private readonly Dictionary<string, Dictionary<string, int>> fishPacks = [];
     private readonly Dictionary<string, string> prizes = [];
     private readonly Dictionary<string, (float Wave, float Pause)> greetings = [];
@@ -183,6 +185,12 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             return;
         }
 
+        if (name == "toss")
+        {
+            Toss(x, y, delay);
+            return;
+        }
+
         if (name == "leaf")
         {
             breeze.Shake(new Vector2(x * 16, (y * 16) + 21));
@@ -230,6 +238,51 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         sorted.AddChild(new SkippingStone(touches, first - (way * 16) - new Vector2(0, 8), () => Sounded?.Invoke("skip")) { ZIndex = 5 });
     }
 
+    // The host says where a ball leaves the hand, how many tiles it carries and which way.
+    private void Toss(float x, float y, int told)
+    {
+        Vector2 way = (Direction)(told % 4) switch { Direction.Left => new Vector2(-1, 0), Direction.Right => new Vector2(1, 0), Direction.Up => new Vector2(0, -1), _ => new Vector2(0, 1) };
+        Vector2 from = new(x * 16, y * 16);
+        sorted.AddChild(new TossedBall(art.Get("fx_ball"), from, from + (way * (told / 4) * 16) - new Vector2(0, 3)) { ZIndex = 5 });
+    }
+
+    // A thrown ball lies where it fell until its dog has it, and then rides in the dog's mouth.
+    private void DrawBalls(GameState state)
+    {
+        HashSet<int> seen = [];
+
+        foreach (PetState pet in state.Pets)
+        {
+            if (pet.Fetching is null || pet.Map != shownMap || !animals.TryGetValue(pet.Id, out (Sprite2D Body, Label Name, Sprite2D Snooze) node))
+            {
+                continue;
+            }
+
+            seen.Add(pet.Id);
+
+            if (!balls.TryGetValue(pet.Id, out (Sprite2D Ball, float Thrown) shown))
+            {
+                Sprite2D made = new() { Texture = art.Get("fx_ball") };
+                sorted.AddChild(made);
+                balls[pet.Id] = shown = (made, clock);
+            }
+
+            int heading = Heading(pet.Id, new Vector2(pet.X * 16, pet.Y * 16));
+            // Carried, it is sorted just in front of its dog and raised to the mouth, so that whatever hides the dog hides it too.
+            Vector2 mouth = heading > 0 ? new Vector2(0, -4) : new Vector2(node.Body.FlipH ? -7 : 7, -5);
+            shown.Ball.Position = pet.Carrying ? node.Body.Position + new Vector2(mouth.X, 0.5f) : new Vector2(pet.BallX * 16, (pet.BallY * 16) - 3);
+            shown.Ball.Offset = pet.Carrying ? new Vector2(0, mouth.Y - 0.5f) : Vector2.Zero;
+            // Still in the air, or carried away from the screen and so hidden by the dog's own head.
+            shown.Ball.Visible = pet.Carrying ? heading >= 0 : clock - shown.Thrown > 0.7f;
+        }
+
+        foreach (int gone in balls.Keys.Where(id => !seen.Contains(id)).ToList())
+        {
+            balls[gone].Ball.QueueFree();
+            balls.Remove(gone);
+        }
+    }
+
     // A blow says how hard it landed, on a beast in white and on a farmer in red, and a meal says in green what it gave back.
     private void Figure(string kind, float x, float y, int amount)
     {
@@ -259,7 +312,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     /// <param name="player">The player.</param>
     /// <param name="index">Which gesture, from 0.</param>
     public void Gesture(string player, int index)
-        => gestures[player] = (new[] { "emote_wave", "emote_heart", "emote_laugh", "emote_alarm" }[Math.Clamp(index, 0, 3)], 2.5f);
+        => gestures[player] = (new[] { "emote_wave", "emote_heart", "emote_laugh", "emote_alarm", "emote_dance" }[Math.Clamp(index, 0, 4)], index == 4 ? 4 : 2.5f);
 
     // A rocket climbs a few tiles and bursts into sparks that spread, glow and fall.
     private void Rocket(string colour, float x, float y, float delay)
@@ -378,6 +431,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         FadeCrowns(state, self, delta);
         FadeBuildings(state, map, self, delta);
         DrawAnimals(state, self);
+        DrawBalls(state);
         DrawEnemies(state);
         DrawDrops(state);
         DrawDecorations(state);
@@ -631,6 +685,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         drops.Clear();
         extras.Clear();
         animals.Clear();
+        balls.Clear();
         bombs.Clear();
         critters.Clear();
         birds.Clear();
@@ -1092,14 +1147,24 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                 sat[state.Maps[shownMap].Index(on)] = (seat.Item, rock);
             }
 
-            actor.Pose(stands, player.Facing, name, status, player.Id == playerId ? 1 : delta);
+            bool gesturing = gestures.TryGetValue(player.Id, out (string Icon, float Seconds) shown);
+            bool dancing = gesturing && shown.Icon == "emote_dance" && Free(player);
+            Direction facing = player.Facing;
+
+            if (dancing)
+            {
+                (facing, lift) = Step(player.Id.Length);
+                Hum(player.Id, player.X, player.Y, delta);
+            }
+
+            actor.Pose(stands, facing, name, status, player.Id == playerId ? 1 : delta);
             // Under the sea every farmer wears the helmet, whatever hat they chose above.
             actor.Wear(shownMap == "reef" ? "diving_helmet" : player.Hat);
             actor.Dress(Dyed(player.Outfit));
-            bool gesturing = gestures.TryGetValue(player.Id, out (string Icon, float Seconds) shown);
             actor.Gesture(gesturing ? art.Get(shown.Icon) : null);
             actor.Tint(player.Invulnerable > 0 && (int)(clock * 12) % 2 == 0 ? new Color(1.6f, 0.7f, 0.7f) : Colors.White);
-            actor.Animate(StatusOf(player, gesturing ? shown : null) with { Lift = lift }, player.Invulnerable, delta);
+            ActorStatus posed = StatusOf(player, gesturing ? shown : null) with { Lift = lift };
+            actor.Animate(dancing ? posed with { Gesture = "cheer", Held = null } : posed, player.Invulnerable, delta);
         }
 
         foreach (VillagerState villager in state.Villagers.Values)
@@ -1124,7 +1189,10 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             DinerState? meal = Meal(state, villager.Id);
             bool seated = meal is not null;
             bool dining = meal is { Waiting: false };
-            actor.Pose(new Vector2(villager.X * 16, (villager.Y * 16) + 2), villager.Facing, near && !seated && villager.Bubble.Length == 0 ? resident.Info.Name : "", villager.Bubble, delta);
+            // Whoever stands close to somebody dancing joins in.
+            bool joining = !seated && !villager.Moving && !Talking(state, villager.Id) && Dancing(state, villager.X, villager.Y);
+            (Direction turned, float hop) = joining ? Step(villager.Id.Length) : (villager.Facing, 0);
+            actor.Pose(new Vector2(villager.X * 16, (villager.Y * 16) + 2), turned, near && !seated && villager.Bubble.Length == 0 ? resident.Info.Name : "", villager.Bubble, delta);
             bool greeting = Greeting(villager.Id, MathF.Abs(villager.X - self.X) < 2.5f && MathF.Abs(villager.Y - self.Y) < 2.5f && !villager.Moving && !seated && self.Conversation is null, delta);
             ActorStatus status = new() { Moving = villager.Moving, Map = villager.Map, Gesture = greeting ? "wave" : null, Seated = seated, Dining = dining, Held = dining ? meal!.Dish : null, Fidgets = !seated };
             bool free = !villager.Moving && !greeting && !seated && villager.Following is null && villager.Bubble.Length == 0 && !Talking(state, villager.Id);
@@ -1135,7 +1203,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                 status = chores.Pose(status, chore, villager.Id, clock);
             }
 
-            actor.Animate(status, 0, delta);
+            actor.Animate(joining ? status with { Gesture = "cheer", Lift = hop, Fidgets = false, Held = null } : status, 0, delta);
         }
 
         DrawChildren(state, self, seen, delta);
@@ -1273,8 +1341,10 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             bool greeting = Greeting("child:" + child.Id, MathF.Abs(across) < 2.5f && MathF.Abs(down) < 2.5f && self.Conversation is null, delta);
             string? gesture = greeting ? "wave" : near ? chores.Play("child:" + child.Id, clock) : null;
             Direction facing = !near ? Direction.Down : MathF.Abs(across) > MathF.Abs(down) ? (across < 0 ? Direction.Left : Direction.Right) : (down < 0 ? Direction.Up : Direction.Down);
-            actor.Pose(new Vector2(child.X * 16, (child.Y * 16) + 2), facing, near ? child.Name : "", "", delta);
-            actor.Animate(new ActorStatus { Fidgets = true, Gesture = gesture }, 0, delta);
+            bool joining = Dancing(state, child.X, child.Y);
+            (Direction turned, float hop) = joining ? Step(child.Id) : (facing, 0);
+            actor.Pose(new Vector2(child.X * 16, (child.Y * 16) + 2), turned, near ? child.Name : "", "", delta);
+            actor.Animate(new ActorStatus { Fidgets = !joining, Gesture = joining ? "cheer" : gesture, Lift = hop }, 0, delta);
         }
 
         foreach (int gone in cradles.Keys.Where(id => !lying.Contains(id)).ToList())
@@ -1361,6 +1431,38 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         }
 
         return prizes.GetValueOrDefault(player.Id);
+    }
+
+    // A turn to each side with a hop on every beat; the offset keeps a crowd from moving as one.
+    private (Direction Facing, float Lift) Step(int offset)
+    {
+        Direction[] turns = [Direction.Down, Direction.Left, Direction.Down, Direction.Right, Direction.Down, Direction.Left, Direction.Up, Direction.Right];
+        float beat = (clock * 3.5f) + offset;
+        return (turns[(int)beat % turns.Length], MathF.Round(MathF.Abs(MathF.Sin(beat * MathF.PI)) * 3));
+    }
+
+    // Only somebody standing about with nothing else to do can dance.
+    private bool Free(PlayerState player)
+        => player is { Moving: false, Mounted: false, Act: PlayerAct.None, Activity: PlayerActivity.Idle };
+
+    private bool Dancing(GameState state, float x, float y)
+        => gestures.Any(gesture => gesture.Value.Icon == "emote_dance" && state.Players.TryGetValue(gesture.Key, out PlayerState? dancer)
+            && dancer.Connected && Free(dancer) && dancer.Map == shownMap && MathF.Abs(dancer.X - x) < 3.5f && MathF.Abs(dancer.Y - y) < 3.5f);
+
+    // Notes drift up from a dancer twice a second.
+    private void Hum(string player, float x, float y, float delta)
+    {
+        float left = hums.GetValueOrDefault(player) - delta;
+
+        if (left <= 0)
+        {
+            // To one side or the other of the dancer, where they are not lost against the head.
+            float aside = sparks.Next(2) == 0 ? -1 : 1;
+            Spark("note", x + (aside * sparks.Next(10, 16) / 16f), y - 0.9f - (sparks.Next(8) / 16f));
+            left = 0.5f;
+        }
+
+        hums[player] = left;
     }
 
     // Waving and cheering last a little over a second of the gesture's two and a half.

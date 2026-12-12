@@ -529,6 +529,7 @@ internal sealed class Catalog : ICatalog
 
         Add("net", "Bug Net", ItemKind.Tool);
         Add("gold_pan", "Gold Pan", ItemKind.Special, 40);
+        Add("toy_ball", "Fetch Ball", ItemKind.Special, 10);
         Add("bow", "Bow", ItemKind.Tool);
         Add("arrow", "Arrow", ItemKind.Special, supply: true);
 
@@ -1649,7 +1650,7 @@ internal sealed class Catalog : ICatalog
     [
         new() { Id = "wellspring_cordial", Effect = BrewKind.Wellspring, Ingredients = ["wild_mushroom", "mint_herb"], Description = "A good dose of energy comes back to you each time the day moves on.", Teacher = "odile", Hearts = 2, Riddle = "Something that comes up in the dark and something that cools the tongue. Tiredness cannot stand the pair." },
         new() { Id = "quicksilver_tonic", Effect = BrewKind.Quicksilver, Ingredients = ["coffee", "bat_wing"], Description = "Your feet hardly touch the ground.", Teacher = "odile", Hearts = 3, Riddle = "What keeps a farmer awake, shaken up with something that never flies in a straight line." },
-        new() { Id = "stoneskin_brew", Effect = BrewKind.Stoneskin, Ingredients = ["bone", "boar_hide"], Description = "Blows hurt you a third less.", Teacher = "odile", Hearts = 3, Riddle = "What holds a body up and what keeps the weather off it, both off something that meant you harm." },
+        new() { Id = "stoneskin_brew", Effect = BrewKind.Stoneskin, Ingredients = ["bone", "boar_hide"], Description = "Blows hurt you 30% less.", Teacher = "odile", Hearts = 3, Riddle = "What holds a body up and what keeps the weather off it, both off something that meant you harm." },
         new() { Id = "lure_philtre", Effect = BrewKind.Lure, Ingredients = ["slime_gel", "shell"], Description = "Fish bite twice as soon.", Teacher = "odile", Hearts = 4, Riddle = "Fish are fools for a thing that wobbles. Give it the empty house of somebody from the water." },
         new() { Id = "gillwater", Effect = BrewKind.Gills, Ingredients = ["toad_skin", "seaweed"], Description = "You swim almost as fast as you walk under the sea.", Teacher = "odile", Hearts = 4, Riddle = "One who breathes through their coat, and a green thing that went under the sea and did not mind." },
         new() { Id = "fortune_draught", Effect = BrewKind.Fortune, Ingredients = ["glowcap", "topaz", "blackberry"], Description = "Luck is with you: monsters, ore veins and wild finds often give extra.", Teacher = "odile", Hearts = 5, Riddle = "Three: a light that grows, a yellow stone, and the sweetest thing a thorn guards." },
@@ -2696,7 +2697,7 @@ internal sealed class Catalog : ICatalog
                 Offers = "Dogs, cats, rabbits, a parrot and a turtle for the farm, and everything they need.",
                 ArrivalHint = "With a rancher here, collect 5 animal goods.",
                 Loved = ["borscht", "large_egg", "edelweiss"], Liked = ["egg", "milk", "bone", "bread", "carrot_cake", "maple_syrup", "quail_egg", "lemon_tart"], Disliked = ["coal", "pufferfish"],
-                Stock = [Sells("hay", 12), Sells("signpost", 30), Sells("hay_bale", 55), Sells("health_potion", 140)],
+                Stock = [Sells("hay", 12), Sells("toy_ball", 40), Sells("signpost", 30), Sells("hay_bale", 55), Sells("health_potion", 140)],
                 Furniture = ["chest", "hay_bale", "wooden_bucket", "armchair", "potted_fern", "log_stool"],
                 Lines = ["Sit. Not you. Well, you can too.", "A dog knows who is lonely. Pay attention to where it lies down.", "The cat says you are acceptable. High praise.", "Pet them every day. They count."],
                 Routine =

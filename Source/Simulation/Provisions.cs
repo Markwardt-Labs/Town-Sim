@@ -54,12 +54,19 @@ internal sealed class Provisions : IProvisions
         ["onsen_cress"] = ["hollow"],
         ["mineral_salts"] = ["hollow"],
         ["sea_urchin"] = ["reef"],
+        ["black_pearl"] = ["isle"],
         ["starfish"] = ["reef"],
         ["pearl"] = ["reef"],
         ["sulfur"] = ["volcano", "hollow"],
         ["obsidian"] = ["volcano"],
         ["fire_opal"] = ["volcano"],
     };
+
+    // Machines that only turn up a little of what is ordinarily gathered, so they say nothing about how it is come by.
+    private readonly string[] sidelines = ["crab_pot", "recycling_machine", "mushroom_log", "bird_house"];
+
+    // What has to be dug out of the mine, or bought or panned by someone the mine's arrival brings.
+    private readonly string[] mined = ["copper_ore", "iron_ore", "gold_ore", "coal", "amethyst", "topaz", "emerald", "ruby", "diamond"];
 
     // Veins that lie too far down the mine to be asked of anyone who has not been there.
     private readonly Dictionary<string, int> depths = new() { ["gold_ore"] = 6, ["emerald"] = 6, ["ruby"] = 6, ["diamond"] = 8 };
@@ -80,8 +87,8 @@ internal sealed class Provisions : IProvisions
 
         // Whatever is grown, raised, caught or made has already been judged by how it is come by.
         if (catalog.Crops.ContainsKey(item) || catalog.Fruits.ContainsKey(item) || catalog.Fish.Any(fish => fish.Id == item)
-            || catalog.Animals.Values.Any(animal => animal.Product == item) || catalog.Slimes.Any(slime => slime.Product == item)
-            || catalog.Recipes.Any(recipe => recipe.Output == item) || catalog.Machines.Any(recipe => recipe.Output == item && recipe.Machine != "crab_pot"))
+            || catalog.Animals.Values.Any(animal => animal.Product == item || animal.FineProduct == item) || catalog.Slimes.Any(slime => slime.Product == item)
+            || catalog.Recipes.Any(recipe => recipe.Output == item) || catalog.Machines.Any(recipe => recipe.Output == item && !sidelines.Contains(recipe.Machine) && !(recipe.Machine == "kiln" && item == "coal")))
         {
             return false;
         }
@@ -102,13 +109,23 @@ internal sealed class Provisions : IProvisions
             return insect.Seasons.Contains(context.State.World.Season) && insect.Maps.Any(map => Open(context, map)) && (Stored(context, "net") || ForSale(context, "net"));
         }
 
+        if (mined.Contains(item) && !Open(context, "mine"))
+        {
+            return false;
+        }
+
         return !depths.TryGetValue(item, out int depth) || context.State.World.Total("depth") >= depth;
     }
 
     /// <inheritdoc />
     public bool Open(ISimContext context, string map)
-        => map is "settlement" or "mine" || (map == "reef" ? context.State.CanDive
-            : context.Catalog.Obstacles.Any(obstacle => obstacle.Area == map && context.State.World.Cleared.Contains(obstacle.Id)));
+        => map switch
+        {
+            "settlement" => true,
+            "mine" => context.State.World.Cleared.Contains("rockslide"),
+            "reef" => context.State.CanDive,
+            _ => context.Catalog.Obstacles.Any(obstacle => obstacle.Area == map && context.State.World.Cleared.Contains(obstacle.Id)),
+        };
 
     private bool Obtainable(ISimContext context, string item, bool growable, bool hopeful, int depth)
     {
@@ -133,7 +150,7 @@ internal sealed class Provisions : IProvisions
             }
         }
 
-        if (catalog.Animals.Values.Any(animal => animal.Product == item && state.Animals.Any(kept => kept.Kind == animal.Id))
+        if (catalog.Animals.Values.Any(animal => (animal.Product == item || animal.FineProduct == item) && state.Animals.Any(kept => kept.Kind == animal.Id))
             || catalog.Slimes.Any(slime => slime.Product == item && state.Slimes.Any(kept => kept.Colour == slime.Id)))
         {
             return true;

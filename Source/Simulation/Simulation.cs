@@ -295,7 +295,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
         // A gesture is as good as a word, so even someone knocked down can make one.
         if (command.Kind == CommandKind.Emote)
         {
-            if (command.Number is >= 0 and < 4 && actor.Hushed <= 0)
+            if (command.Number is >= 0 and < 5 && actor.Hushed <= 0)
             {
                 actor.Hushed = 1;
                 context.Events.Add(new SimEvent { Kind = SimEventKind.Emote, Text = actor.Id, Value = command.Number, Map = actor.Map, X = actor.X, Y = actor.Y });
