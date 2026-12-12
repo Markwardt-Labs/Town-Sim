@@ -575,9 +575,9 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
     {
         (string Item, Cell[] Cells)[] sets = tier switch
         {
-            2 => [("torch", [new(30, 20), new(33, 20), new(30, 28), new(33, 28)])],
-            3 => [("flower_pot", [new(27, 21), new(37, 21)]), ("bench", [new(29, 21), new(35, 27)]), ("torch", [new(15, 22), new(48, 22), new(30, 38), new(33, 10)])],
-            _ => [("flower_pot", [new(27, 27), new(37, 27)]), ("torch", [new(6, 22), new(57, 22), new(30, 44), new(33, 4)])],
+            2 => [("torch", [new(30, 20), new(34, 20), new(30, 28), new(33, 28)])],
+            3 => [("flower_pot", [new(27, 21), new(37, 21)]), ("bench", [new(29, 21), new(35, 27)]), ("torch", [new(15, 24), new(48, 20), new(30, 38), new(33, 9)])],
+            _ => [("flower_pot", [new(27, 27), new(37, 27)]), ("torch", [new(6, 23), new(57, 22), new(30, 44), new(33, 4)])],
         };
 
         foreach ((string item, Cell[] cells) in sets)

@@ -65,6 +65,28 @@ internal sealed class MapGeneratorTests(Node testScene) : TestClass(testScene)
         }
     }
 
+    /// <summary>The ridge, the water and the treeline leave every plot that may one day be built on as open ground, and every villager's plot and doorstep as grass.</summary>
+    [Test]
+    public void BuildingPlotsAreLeftOpen()
+    {
+        Rect2I[] projects = [new(27, 26, 2, 2), new(51, 39, 4, 3), new(56, 39, 5, 3), new(34, 31, 5, 3), new(2, 28, 5, 3), new(2, 36, 4, 3), new(41, 29, 7, 4), new(35, 28, 3, 2), new(38, 28, 3, 2), new(27, 18, 3, 2), new(23, 19, 3, 2), new(34, 18, 3, 2)];
+
+        foreach (int seed in seeds)
+        {
+            MapState map = generator.Settlement(seed);
+            IEnumerable<Rect2I> homes = map.Places.Where(place => place.Key.StartsWith("door_") && place.Key != "door_player").Select(place => new Rect2I(place.Value.X - 3, place.Value.Y - 4, 6, 5));
+
+            foreach ((Rect2I plot, bool home) in projects.Select(plot => (plot, false)).Concat(homes.Select(plot => (plot, true))))
+            {
+                foreach (Cell cell in Enumerable.Range(plot.Position.X, plot.Size.X).SelectMany(x => Enumerable.Range(plot.Position.Y, plot.Size.Y).Select(y => new Cell(x, y))))
+                {
+                    map.GroundAt(cell).ShouldBeOneOf(home ? [Ground.Grass] : [Ground.Grass, Ground.Dirt, Ground.Path], $"{plot} {cell} with seed {seed}");
+                    map.ObjectAt(cell)?.Kind.ShouldNotBe(ObjectKind.Scenery, $"{plot} with seed {seed}");
+                }
+            }
+        }
+    }
+
     /// <summary>The wild areas are walkable from their entrance and lead back to the settlement.</summary>
     [Test]
     public void WildMapsAreConnectedToTheirExits()

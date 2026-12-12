@@ -191,12 +191,12 @@ internal sealed class MapGenerator : IMapGenerator
     {
         Random random = new(seed);
         MapState map = Blank("settlement", 64, 48, Ground.Grass);
-        Fill(map, 27, 21, 11, 7, Ground.Path);
-        Fill(map, 0, 23, 64, 2, Ground.Path);
-        Fill(map, 31, 0, 2, 48, Ground.Path);
-        Fill(map, 21, 17, 3, 7, Ground.Path);
-        Pool(map, 43, 41, 6, 3);
-        Fill(map, 8, 29, 20, 13, Ground.Dirt);
+
+        // The land first, then the water on it, then what people have trodden and tilled.
+        Ridge(map, seed);
+        Waters(map);
+        Field(map);
+        Ways(map);
 
         map.Buildings.Add(House("home", "house_player", 0, DoorOf("player")));
 
@@ -225,12 +225,6 @@ internal sealed class MapGenerator : IMapGenerator
         map.Places["ruins_gate"] = new Cell(59, 24);
         map.Places["ranch"] = new Cell(53, 42);
 
-        Border(map, "tree_pine");
-        Exit(map, [new(31, 0), new(32, 0)], "mine", new Cell(15, 20), [new(31, 1), new(32, 1)], "rockslide");
-        Exit(map, [new(0, 23), new(0, 24)], "forest", new Cell(45, 20), [new(1, 23), new(1, 24)], "log");
-        Exit(map, [new(31, 47), new(32, 47)], "river", new Cell(23, 2), [new(31, 46), new(32, 46)], "bridge");
-        Exit(map, [new(63, 23), new(63, 24)], "ruins", new Cell(3, 16), [new(62, 23), new(62, 24)], "bramble");
-
         // Clear ground is kept for the farm, the paths, every house plot and the shared projects.
         bool Reserved(Cell cell)
             => map.GroundAt(cell) != Ground.Grass
@@ -241,12 +235,32 @@ internal sealed class MapGenerator : IMapGenerator
                 || (cell.X is >= 29 and <= 34 && cell.Y is <= 4 or >= 43)
                 || (cell.X is >= 49 and <= 62 && cell.Y is >= 38 and <= 46);
 
-        Scatter(map, random, 190, Reserved, () => new MapObject { Kind = ObjectKind.Tree, Item = random.Next(3) == 0 ? "tree_pine" : "tree_oak", Health = 6 });
-        Scatter(map, random, 80, Reserved, () => new MapObject { Kind = ObjectKind.Rock, Item = "rock", Health = 2 });
-        Scatter(map, random, 130, Reserved, () => new MapObject { Kind = ObjectKind.Weed, Item = "weed", Health = 1 });
+        // The greenhouse and stable may be built over wild growth, but never over the treeline.
+        Treeline(map, seed, cell => Reserved(cell) || (cell.X <= 9 && cell.Y is >= 27 and <= 41));
+        Exit(map, [new(31, 0), new(32, 0)], "mine", new Cell(15, 20), [new(31, 1), new(32, 1)], "rockslide");
+        Exit(map, [new(0, 23), new(0, 24)], "forest", new Cell(45, 20), [new(1, 23), new(1, 24)], "log");
+        Exit(map, [new(31, 47), new(32, 47)], "river", new Cell(23, 2), [new(31, 46), new(32, 46)], "bridge");
+        Exit(map, [new(63, 23), new(63, 24)], "ruins", new Cell(3, 16), [new(62, 23), new(62, 24)], "bramble");
+
+        // Trees stand in groves with glades between them, and only a few on their own.
+        List<Cell> groves = Groves(map, random, 16, Reserved);
+        // Crowns reach up over the two rows behind them, so none stand where they would hide the water or the face of the ridge.
+        bool Treeless(Cell cell) => Reserved(cell) || Beside(map, cell, Ground.Water, 2) || Beside(map, cell, Ground.Cliff, 2);
+        bool Open(Cell cell) => Treeless(cell) || groves.All(grove => Math.Abs(grove.X - cell.X) + Math.Abs(grove.Y - cell.Y) > 4);
+        MapObject Tree() => new() { Kind = ObjectKind.Tree, Item = random.Next(3) == 0 ? "tree_pine" : "tree_oak", Health = 6 };
+        MapObject Rock() => new() { Kind = ObjectKind.Rock, Item = "rock", Health = 2 };
+        MapObject Weed() => new() { Kind = ObjectKind.Weed, Item = "weed", Health = 1 };
+        Scatter(map, random, 150, Open, Tree);
+        Scatter(map, random, 40, Treeless, Tree);
+        // Fallen stone lies along the foot of the ridge.
+        Scatter(map, random, 40, cell => Reserved(cell) || !Beside(map, cell, Ground.Cliff, 2), Rock);
+        Scatter(map, random, 40, Reserved, Rock);
+        Scatter(map, random, 130, Reserved, Weed);
         Scatter(map, random, 14, Reserved, () => new MapObject { Kind = ObjectKind.Bush, Item = "bush", Health = 4 });
-        Scatter(map, random, 40, cell => map.GroundAt(cell) != Ground.Dirt, () => new MapObject { Kind = ObjectKind.Weed, Item = "weed", Health = 1 });
-        Scatter(map, random, 14, cell => map.GroundAt(cell) != Ground.Dirt, () => new MapObject { Kind = ObjectKind.Rock, Item = "rock", Health = 2 });
+        Scatter(map, random, 18, cell => map.GroundAt(cell) != Ground.Grass || !Beside(map, cell, Ground.Water, 1), () => new MapObject { Kind = ObjectKind.Weed, Item = "reeds", Health = 1 });
+        // The plot to be farmed starts out grown over.
+        Scatter(map, random, 40, cell => map.GroundAt(cell) != Ground.Dirt, Weed);
+        Scatter(map, random, 14, cell => map.GroundAt(cell) != Ground.Dirt, Rock);
         Flowers(map, random);
         Meadows(map, seed, 12, Reserved);
         return map;
@@ -1412,6 +1426,156 @@ internal sealed class MapGenerator : IMapGenerator
             }
         }
     }
+
+    // The settlement backs on to hills: a ridge of uneven depth along the north, broken only where the road goes up to the mine. It stops short of every house plot.
+    private void Ridge(MapState map, int seed)
+    {
+        float phase = seed % 100;
+
+        for (int x = 0; x < map.Width; x++)
+        {
+            if (x is >= 30 and <= 33)
+            {
+                continue;
+            }
+
+            // The pass has square shoulders on both sides.
+            int depth = x is >= 27 and <= 36 ? 3 : Math.Clamp((int)MathF.Round(2.6f + MathF.Sin((x * 0.42f) + phase) + (0.8f * MathF.Sin((x * 0.17f) + (phase * 2.3f)))), 2, 4);
+            Fill(map, x, 0, 1, depth, Ground.Cliff);
+        }
+    }
+
+    // A lake in the south east drains by two brooks, to the east and to the south, and a spring pool lies in the west.
+    private void Waters(MapState map)
+    {
+        Pool(map, 43, 41, 6, 3);
+        Pool(map, 46, 43, 3, 2);
+        Pool(map, 15, 14, 2, 1);
+        Trace(map, 1, Ground.Water, [new(48, 39), new(49, 37), new(55, 37), new(58, 36), new(63, 35)]);
+        Trace(map, 2, Ground.Water, [new(42, 43), new(41, 45), new(39, 47)]);
+    }
+
+    // The old field: squarish enough to farm, with its corners worn off and its edges wandering.
+    private void Field(MapState map)
+    {
+        Fill(map, 10, 29, 16, 13, Ground.Dirt);
+        Fill(map, 8, 31, 20, 9, Ground.Dirt);
+        Fill(map, 9, 30, 18, 11, Ground.Dirt);
+        Fill(map, 11, 28, 7, 1, Ground.Dirt);
+        Fill(map, 28, 33, 1, 4, Ground.Dirt);
+    }
+
+    // Four roads wind in to a rounded green, and footpaths run from them past the house plots and down to the ranch.
+    private void Ways(MapState map)
+    {
+        Oval(map, 32, 24, 6, 3, Ground.Path);
+        Oval(map, 32, 25, 4, 4, Ground.Path);
+        Trace(map, 2, Ground.Path, [new(0, 23), new(4, 23), new(8, 25), new(13, 26), new(18, 25), new(22, 23), new(27, 23)]);
+        Trace(map, 2, Ground.Path, [new(36, 24), new(40, 23), new(43, 21), new(47, 21), new(51, 22), new(55, 23), new(63, 23)]);
+        Trace(map, 2, Ground.Path, [new(31, 0), new(31, 8), new(32, 13), new(33, 16), new(32, 19), new(31, 21)]);
+        Trace(map, 2, Ground.Path, [new(31, 28), new(30, 31), new(30, 35), new(31, 38), new(32, 41), new(31, 44), new(31, 46)]);
+        Trace(map, 2, Ground.Path, [new(21, 17), new(21, 19), new(23, 21), new(27, 23)]);
+        Trace(map, 1, Ground.Path, [new(30, 12), new(27, 11), new(23, 11), new(17, 12), new(12, 11), new(8, 12), new(4, 11)]);
+        Trace(map, 1, Ground.Path, [new(33, 11), new(37, 12), new(40, 11), new(43, 11)]);
+        Trace(map, 1, Ground.Path, [new(55, 23), new(55, 11), new(50, 11)]);
+        Trace(map, 1, Ground.Path, [new(55, 11), new(58, 11)]);
+        Trace(map, 1, Ground.Path, [new(49, 23), new(48, 27), new(50, 33), new(51, 35), new(51, 38)]);
+        // Paved last, so that no road cuts into it.
+        Oval(map, 32, 24, 2, 2, Ground.Stone);
+    }
+
+    // Lays ground from point to point, each step sharing a side with the last so that nothing is joined only corner to corner. A path that meets water crosses it on planks.
+    private void Trace(MapState map, int width, Ground ground, Cell[] way)
+    {
+        for (int leg = 1; leg < way.Length; leg++)
+        {
+            Cell from = way[leg - 1];
+            Cell to = way[leg];
+            int across = Math.Abs(to.X - from.X);
+            int down = Math.Abs(to.Y - from.Y);
+            (int x, int y) = (from.X, from.Y);
+
+            for (int sideways = 0, downward = 0; ;)
+            {
+                for (int row = y; row < y + width; row++)
+                {
+                    for (int column = x; column < x + width; column++)
+                    {
+                        Cell cell = new(column, row);
+
+                        if (map.Contains(cell))
+                        {
+                            map.SetGround(cell, ground == Ground.Path && map.GroundAt(cell) is Ground.Water or Ground.Bridge ? Ground.Bridge : ground);
+                        }
+                    }
+                }
+
+                if (sideways == across && downward == down)
+                {
+                    break;
+                }
+
+                if (downward == down || (sideways < across && (sideways + 0.5f) / across < (downward + 0.5f) / down))
+                {
+                    x += Math.Sign(to.X - from.X);
+                    sideways++;
+                }
+                else
+                {
+                    y += Math.Sign(to.Y - from.Y);
+                    downward++;
+                }
+            }
+        }
+    }
+
+    // The wall of trees round the map, which bulges into it here and thins there on the west, east and south, so that no side is ruled.
+    private void Treeline(MapState map, int seed, Func<Cell, bool> reserved)
+    {
+        float phase = seed % 100;
+
+        int Depth(int along, float side)
+            => Math.Clamp((int)MathF.Round(1.8f + (1.2f * MathF.Sin((along * 0.55f) + phase + side)) + MathF.Sin((along * 0.23f) + (side * 3))), 1, 4);
+
+        for (int y = 0; y < map.Height; y++)
+        {
+            for (int x = 0; x < map.Width; x++)
+            {
+                Cell cell = new(x, y);
+                bool edge = x == 0 || y == 0 || x == map.Width - 1 || y == map.Height - 1;
+                bool deep = x < Depth(y, 0) || x >= map.Width - Depth(y, 2) || y >= map.Height - Depth(x, 4);
+
+                // Pines also crown the higher parts of the ridge.
+                bool crest = y == 1 && map.GroundAt(cell) == Ground.Cliff && map.GroundAt(new Cell(x, 2)) == Ground.Cliff && ((x * 7) + seed) % 5 < 2;
+
+                if (crest || (map.GroundAt(cell) is not (Ground.Water or Ground.Cliff or Ground.Bridge) && (edge || (deep && !reserved(cell)))))
+                {
+                    Put(map, cell, ObjectKind.Scenery, !crest && ((x * 7) + (y * 13)) % 5 < 2 ? "tree_oak" : "tree_pine");
+                }
+            }
+        }
+    }
+
+    // Picks where the groves stand: spread apart, and only where there is room.
+    private List<Cell> Groves(MapState map, Random random, int count, Func<Cell, bool> reserved)
+    {
+        List<Cell> groves = [];
+
+        for (int attempt = 0; attempt < count * 100 && groves.Count < count; attempt++)
+        {
+            Cell cell = new(random.Next(3, map.Width - 3), random.Next(3, map.Height - 3));
+
+            if (!reserved(cell) && groves.All(grove => Math.Abs(grove.X - cell.X) + Math.Abs(grove.Y - cell.Y) >= 8))
+            {
+                groves.Add(cell);
+            }
+        }
+
+        return groves;
+    }
+
+    private bool Beside(MapState map, Cell cell, Ground ground, int reach)
+        => Enumerable.Range(-reach, (reach * 2) + 1).Any(y => Enumerable.Range(-reach, (reach * 2) + 1).Any(x => map.Contains(new Cell(cell.X + x, cell.Y + y)) && map.GroundAt(new Cell(cell.X + x, cell.Y + y)) == ground));
 
     private MapState Blank(string id, int width, int height, Ground ground)
         => new() { Id = id, Width = width, Height = height, Tiles = [.. Enumerable.Repeat((byte)ground, width * height)] };
