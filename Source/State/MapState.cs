@@ -119,10 +119,26 @@ internal sealed class MapState
     /// <param name="cell">The tile.</param>
     /// <returns>True when blocked.</returns>
     public bool IsBlocked(Cell cell)
-        => GroundAt(cell) is Ground.Water or Ground.Wall or Ground.Void or Ground.CaveWall or Ground.SandWall or Ground.Chasm or Ground.Crag or Ground.Lava or Ground.Cliff or Ground.Bluff
-            || BuildingAt(cell) is not null
-            || (ObjectAt(cell) is { } found && Blocks(found))
-            || BedAt(cell) is not null;
+        => Impassable(cell) || (ObjectAt(cell) is { } found && Blocks(found));
+
+    /// <summary>Tells whether a walker's feet at a height are behind the thing standing on a tile. Only the foot of a tree, a rock, a fence or the like is solid to farmers, so that they can step up close behind it; ground, buildings and beds fill their tiles.</summary>
+    /// <param name="cell">The tile.</param>
+    /// <param name="y">The row position of the feet.</param>
+    /// <returns>True when something stands there and the feet have not reached its foot.</returns>
+    public bool Behind(Cell cell, float y)
+        // The open strip and the box under a walker's feet must together stay shallower than that box, or it could
+        // slip between two things that stand one above the other.
+        => y < cell.Y + 0.25f && !Impassable(cell) && ObjectAt(cell) is { } found && Blocks(found);
+
+    /// <summary>Gets the tile a farmer stands on, which tools, prompts and throws are aimed from. One who has stepped up behind a thing is still on the tile above it.</summary>
+    /// <param name="x">The column position.</param>
+    /// <param name="y">The row position.</param>
+    /// <returns>The tile.</returns>
+    public Cell Underfoot(float x, float y)
+    {
+        Cell cell = new((int)MathF.Floor(x), (int)MathF.Floor(y - 0.1f));
+        return Behind(cell, y) ? cell with { Y = cell.Y - 1 } : cell;
+    }
 
     /// <summary>Finds the bed that covers a tile. A bed is two tiles deep, so as to lie on the floor clear of the wall it stands against: its head on the tile it is kept at and its foot on the one below.</summary>
     /// <param name="cell">The tile.</param>
@@ -201,6 +217,11 @@ internal sealed class MapState
                 .OrderBy(cell => Math.Abs(cell.X - wanted.X) + Math.Abs(cell.Y - wanted.Y))
                 .DefaultIfEmpty(wanted)
                 .First();
+
+    private bool Impassable(Cell cell)
+        => GroundAt(cell) is Ground.Water or Ground.Wall or Ground.Void or Ground.CaveWall or Ground.SandWall or Ground.Chasm or Ground.Crag or Ground.Lava or Ground.Cliff or Ground.Bluff
+            || BuildingAt(cell) is not null
+            || BedAt(cell) is not null;
 
     private bool Blocks(MapObject found)
         => found.Kind switch

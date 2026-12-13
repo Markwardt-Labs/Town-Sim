@@ -62,7 +62,7 @@ The home's floor and walls are not part of its map: `WorldFacts` holds the chose
 
 ## Walking
 
-Positions are in tiles, at the character's feet, and collision tests a small box there, one axis at a time, so characters slide along walls. A character already overlapping something blocked (a sapling that grew, a thing placed) is set down on the nearest open tile when next moved; letting them walk out would let them pass through whatever stands around.
+Positions are in tiles, at the character's feet, and collision tests a small box there, one axis at a time, so characters slide along walls. Ground, buildings and beds fill their tiles, but only the lower part of a standing object's tile is solid to farmers (`MapState.Behind`), so that they can step up behind a tree or a fence and be drawn behind it. That open strip and the box above the feet are together shallower than the box, so nobody slips between things stacked one above the other. A farmer in the strip still counts as standing on the tile above (`MapState.Underfoot`), which tools, prompts and throws are aimed from. Villagers, animals and enemies keep to whole tiles. A character already overlapping something blocked (a sapling that grew, a thing placed) is set down on the nearest open tile when next moved; letting them walk out would let them pass through whatever stands around.
 
 ## Villager paths
 

@@ -128,7 +128,7 @@ internal sealed class Pets(IMovement movement, ICombat combat, IMapGenerator gen
         }
 
         (int x, int y) = player.Facing switch { Direction.Left => (-1, 0), Direction.Right => (1, 0), Direction.Up => (0, -1), _ => (0, 1) };
-        Cell from = new((int)player.X, (int)player.Y);
+        Cell from = map.Underfoot(player.X, player.Y);
         int reach = 0;
 
         while (reach < cast && Clear(map, new Cell(from.X + (x * (reach + 1)), from.Y + (y * (reach + 1)))))

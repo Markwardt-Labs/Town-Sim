@@ -122,6 +122,39 @@ internal sealed class ShadowTests(Node testScene) : TestClass(testScene)
         layer.QueueFree();
     }
 
+    /// <summary>Every shadow begins under the foot of its thing and shows below it, so that nothing seems to hover.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task ShadowsStartUnderTheFoot()
+    {
+        TestGame game = new();
+        ShadowLayer layer = new(screens.Art);
+        TestScene.AddChild(layer);
+        await TestScene.Frames();
+        Rect2 view = new(0, 0, 480, 270);
+        Vector2 feet = new(100, 200);
+        string[] things = ["tree_oak", "bush", "rock", "chest", "fence_10", "lamp_post"];
+
+        foreach (string thing in things)
+        {
+            layer.Plant(thing, feet);
+        }
+
+        foreach (DayPhase phase in (DayPhase[])[DayPhase.Morning, DayPhase.Afternoon, DayPhase.Evening])
+        {
+            layer.Step(view, 1, layer.Slanting(phase, game.Farm), 10);
+
+            for (int index = 0; index < things.Length; index++)
+            {
+                Rect2 area = layer.Area(index);
+                area.Position.Y.ShouldBeLessThanOrEqualTo(feet.Y - 2, $"{things[index]} in the {phase}");
+                area.End.Y.ShouldBeGreaterThanOrEqualTo(feet.Y + 2, $"{things[index]} in the {phase}");
+            }
+        }
+
+        layer.QueueFree();
+    }
+
     /// <summary>The slant eases from one phase to the next, snaps on the first look, and moves the shadows as it goes.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]

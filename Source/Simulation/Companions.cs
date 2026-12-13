@@ -140,7 +140,7 @@ internal sealed class Companions(IMovement movement, ICombat combat, IMachines m
         };
 
         // Nobody wades after a boat: while their farmer is out on the water they make for the nearest bank and wait there.
-        (float atX, float atY) = leader.Afloat ? movement.Move(map, leader.X, leader.Y, 0, 0) : (leader.X, leader.Y);
+        (float atX, float atY) = leader.Afloat ? movement.Move(map, leader.X, leader.Y, 0, 0, close: true) : (leader.X, leader.Y);
 
         if (leader.Afloat)
         {

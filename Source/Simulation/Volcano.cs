@@ -114,7 +114,7 @@ internal sealed class Volcano(ICombat combat) : IVolcano
         }
 
         // The day's end has already carried everyone home; this is for anyone it has not, who must never wake in lava.
-        foreach (PlayerState player in context.State.Players.Values.Where(player => player.Map == volcano.Id && volcano.IsBlocked(new Cell((int)MathF.Floor(player.X), (int)MathF.Floor(player.Y - 0.1f)))))
+        foreach (PlayerState player in context.State.Players.Values.Where(player => player.Map == volcano.Id && volcano.IsBlocked(volcano.Underfoot(player.X, player.Y))))
         {
             (player.X, player.Y) = (entrance.X + 0.5f, entrance.Y + 0.6f);
         }

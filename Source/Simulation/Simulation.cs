@@ -824,7 +824,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
         foreach (PlayerState player in players)
         {
             if (player.Activity == PlayerActivity.Downed || !context.State.Maps.TryGetValue(player.Map, out MapState? map)
-                || !map.Warms(new Cell((int)MathF.Floor(player.X), (int)MathF.Floor(player.Y - 0.1f))))
+                || !map.Warms(map.Underfoot(player.X, player.Y)))
             {
                 soaking.Remove(player.Id);
                 continue;
@@ -922,7 +922,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
         MapState map = context.State.Maps[player.Map];
         player.Facing = MathF.Abs(heading.X) > MathF.Abs(heading.Y) ? (heading.X < 0 ? Direction.Left : Direction.Right) : (heading.Y < 0 ? Direction.Up : Direction.Down);
         float dy = heading.Y / length * speed * seconds;
-        (float x, float y) = movement.Move(map, player.X, player.Y, heading.X / length * speed * seconds, dy, player.Afloat);
+        (float x, float y) = movement.Move(map, player.X, player.Y, heading.X / length * speed * seconds, dy, player.Afloat, close: true);
         player.Moving = x != player.X || y != player.Y;
         player.Sprinting &= player.Moving;
 

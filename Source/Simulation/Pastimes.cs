@@ -329,8 +329,10 @@ internal sealed class Pastimes(ISocial social) : IPastimes
 
     private void Throw(ISimContext context, PlayerState player, MapState map, Cell target)
     {
+        Cell own = map.Underfoot(player.X, player.Y);
         float fromX = player.X;
-        float fromY = player.Y - 0.2f;
+        // Thrown from the tile stood on, even by one whose feet have stepped up behind what stands below it.
+        float fromY = MathF.Min(player.Y - 0.2f, own.Y + 0.99f);
         float acrossX = target.X + 0.5f - fromX;
         float acrossY = target.Y + 0.5f - fromY;
         float length = MathF.Sqrt((acrossX * acrossX) + (acrossY * acrossY));
@@ -346,7 +348,6 @@ internal sealed class Pastimes(ISocial social) : IPastimes
         player.Swings++;
         player.Moving = false;
         context.Sound("swing", map.Id, player.X, player.Y);
-        Cell own = new((int)player.X, (int)player.Y);
         float x = fromX;
         float y = fromY;
 

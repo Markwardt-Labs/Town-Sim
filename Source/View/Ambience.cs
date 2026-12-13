@@ -72,7 +72,7 @@ internal sealed class Ambience(IArt art) : IAmbience
         foreach (PlayerState player in state.Players.Values.Where(player => player.Connected && player.Map == map.Id))
         {
             Walk(layer, map, waters, state.World.Season, "player:" + player.Id, new Vector2(player.X, player.Y), player.Facing, player.Moving && player.Activity != PlayerActivity.Soaking);
-            Swing(layer, player);
+            Swing(layer, map, player);
         }
 
         foreach (VillagerState villager in state.Villagers.Values.Where(villager => villager.Arrived && villager.Map == map.Id))
@@ -246,7 +246,7 @@ internal sealed class Ambience(IArt art) : IAmbience
         });
 
     // A tool swung makes a mark where it lands: water falls from a can's spout and a hoe throws up dirt.
-    private void Swing(Node2D layer, PlayerState player)
+    private void Swing(Node2D layer, MapState map, PlayerState player)
     {
         bool known = swings.TryGetValue(player.Id, out int before);
         swings[player.Id] = player.Swings;
@@ -278,7 +278,8 @@ internal sealed class Ambience(IArt art) : IAmbience
         }
         else if (tool == "hoe")
         {
-            Cell target = new((int)MathF.Floor(player.X + way.X), (int)MathF.Floor(player.Y + way.Y));
+            Cell under = map.Underfoot(player.X, player.Y);
+            Cell target = new(under.X + (int)way.X, under.Y + (int)way.Y);
 
             for (int puff = 0; puff < 3; puff++)
             {

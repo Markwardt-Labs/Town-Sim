@@ -171,7 +171,7 @@ internal sealed class WorldUpgrade(ICatalog catalog, IMapGenerator generator) : 
                 continue;
             }
 
-            List<Cell> taken = [.. state.Players.Values.Where(player => player.Map == room.Id).Select(player => new Cell((int)player.X, (int)player.Y))
+            List<Cell> taken = [.. state.Players.Values.Where(player => player.Map == room.Id).Select(player => room.Underfoot(player.X, player.Y))
                 .Concat(state.Villagers.Values.Where(villager => villager.Map == room.Id).Select(villager => new Cell((int)villager.X, (int)villager.Y)))];
             generator.Furnish(room, info.Furniture, cell => !taken.Contains(cell));
         }
@@ -480,7 +480,7 @@ internal sealed class WorldUpgrade(ICatalog catalog, IMapGenerator generator) : 
         }
 
         // Anyone saved where the walls now stand would wake inside them.
-        foreach (PlayerState player in state.Players.Values.Where(player => player.Map == forest.Id && Taken(new Cell((int)MathF.Floor(player.X), (int)MathF.Floor(player.Y - 0.1f)))))
+        foreach (PlayerState player in state.Players.Values.Where(player => player.Map == forest.Id && Taken(forest.Underfoot(player.X, player.Y))))
         {
             (player.X, player.Y) = (gate.Door.X + 0.5f, gate.Door.Y + 1.6f);
         }

@@ -26,7 +26,7 @@ internal sealed class Boating(IMovement movement) : IBoating
     {
         MapState map = context.State.Maps[player.Map];
 
-        foreach (Cell cell in Around(player, target))
+        foreach (Cell cell in Around(map, player, target))
         {
             if (map.GroundAt(cell) != Ground.Water)
             {
@@ -59,7 +59,7 @@ internal sealed class Boating(IMovement movement) : IBoating
     {
         MapState map = context.State.Maps[player.Map];
 
-        foreach (Cell cell in Around(player, target))
+        foreach (Cell cell in Around(map, player, target))
         {
             (float x, float y) = (cell.X + 0.5f, cell.Y + 0.6f);
 
@@ -77,9 +77,9 @@ internal sealed class Boating(IMovement movement) : IBoating
     }
 
     // The tile pointed at if it is near, then straight ahead, then all round, nearest first.
-    private IEnumerable<Cell> Around(PlayerState player, Cell target)
+    private IEnumerable<Cell> Around(MapState map, PlayerState player, Cell target)
     {
-        Cell here = new((int)MathF.Floor(player.X), (int)MathF.Floor(player.Y));
+        Cell here = map.Underfoot(player.X, player.Y);
         (int faceX, int faceY) = player.Facing switch { Direction.Left => (-1, 0), Direction.Right => (1, 0), Direction.Up => (0, -1), _ => (0, 1) };
 
         if (MathF.Abs(target.X + 0.5f - player.X) <= reach && MathF.Abs(target.Y + 0.5f - player.Y) <= reach)

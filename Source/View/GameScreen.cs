@@ -530,7 +530,8 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
 
     private Cell Ahead(PlayerState self)
     {
-        Cell here = new((int)MathF.Floor(self.X), (int)MathF.Floor(self.Y - 0.1f));
+        // A quick update can name a map that has not arrived yet, on which there is nothing to stand behind.
+        Cell here = session.State?.Maps.GetValueOrDefault(self.Map) is { } map ? map.Underfoot(self.X, self.Y) : new((int)MathF.Floor(self.X), (int)MathF.Floor(self.Y - 0.1f));
         return self.Facing switch
         {
             Direction.Left => new Cell(here.X - 1, here.Y),
@@ -612,7 +613,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         }
 
         Cell ahead = Ahead(self);
-        Cell under = new((int)MathF.Floor(self.X), (int)MathF.Floor(self.Y - 0.1f));
+        Cell under = map.Underfoot(self.X, self.Y);
         PetState? pet = state.Pets
             .Where(pet => pet.Map == self.Map && MathF.Abs(pet.X - self.X) < 1.5f && MathF.Abs(pet.Y - self.Y) < 1.5f)
             .OrderBy(pet => MathF.Abs(pet.X - self.X) + MathF.Abs(pet.Y - self.Y))
@@ -665,7 +666,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
     private (Cell Cell, string Text) Rowing(GameState state, PlayerState self, MapState map)
     {
         Cell ahead = Ahead(self);
-        Cell under = new((int)MathF.Floor(self.X), (int)MathF.Floor(self.Y - 0.1f));
+        Cell under = map.Underfoot(self.X, self.Y);
 
         foreach (Cell cell in (Cell[])[ahead, under, new(under.X, under.Y - 1), new(under.X - 1, under.Y), new(under.X + 1, under.Y), new(under.X, under.Y + 1)])
         {
@@ -689,7 +690,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
     private string? Handing(GameState state, PlayerState self, Cell cell)
         => self.Held is { } handful && services.Catalog.Items[handful].Stacks
             && state.Players.Values.FirstOrDefault(other => other != self && other.Connected && other.Map == self.Map && other.Activity != PlayerActivity.Downed
-                && (int)MathF.Floor(other.X) == cell.X && (int)MathF.Floor(other.Y - 0.1f) == cell.Y) is { } friend
+                && session.State?.Maps.GetValueOrDefault(other.Map)?.Underfoot(other.X, other.Y) == cell) is { } friend
             ? $"E: Give {services.Catalog.Items[handful].Name.ToLowerInvariant()} to {friend.Name}"
             : null;
 

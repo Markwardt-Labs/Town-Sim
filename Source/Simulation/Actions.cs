@@ -103,7 +103,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         if (info.Kind == ItemKind.Tool && tool == "rod")
         {
             (int faceX, int faceY) = Ahead(player);
-            Cell here = new((int)player.X, (int)player.Y);
+            Cell here = map.Underfoot(player.X, player.Y);
 
             // A cast reaches a few tiles ahead, over the bank, and nowhere else.
             Cell? water = near && map.GroundAt(target) == Ground.Water
@@ -1389,7 +1389,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
     {
         if (player.Held is null || player.Inventory[player.Selected] is not { } stack || !context.Catalog.Items[stack.Item].Stacks
             || context.Active.FirstOrDefault(other => other != player && other.Map == player.Map && other.Activity != PlayerActivity.Downed
-                && (int)MathF.Floor(other.X) == target.X && (int)MathF.Floor(other.Y - 0.1f) == target.Y) is not { } friend)
+                && context.State.Maps[other.Map].Underfoot(other.X, other.Y) == target) is not { } friend)
         {
             return false;
         }

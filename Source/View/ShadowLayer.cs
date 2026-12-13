@@ -105,7 +105,7 @@ internal sealed partial class ShadowLayer(IArt art) : Node2D
         else if (sprite.StartsWith("fence", StringComparison.Ordinal) || sprite.StartsWith("iron_fence", StringComparison.Ordinal))
         {
             // Nearly a tile wide and low, so that the shadows of a run read as one strip.
-            patches.Add(new Patch("shadow_rock", feet, new Vector2(15, 5), 2));
+            patches.Add(new Patch("shadow_rock", feet, new Vector2(15, 6), 2));
         }
         else if (poles.Contains(sprite))
         {
@@ -115,7 +115,7 @@ internal sealed partial class ShadowLayer(IArt art) : Node2D
         else if (lumps.Contains(sprite) || sprite.StartsWith("gem_nursery_", StringComparison.Ordinal) || sprite.StartsWith("ore_", StringComparison.Ordinal) || sprite.StartsWith("giant_", StringComparison.Ordinal))
         {
             Vector2 picture = art.Region(sprite).Size;
-            Vector2 size = new((picture.X * 0.8f) + (picture.Y * 0.25f), Math.Clamp((picture.X * 0.28f) + (picture.Y * 0.06f), 5, 14));
+            Vector2 size = new((picture.X * 0.8f) + (picture.Y * 0.25f), Math.Clamp((picture.X * 0.35f) + (picture.Y * 0.08f), 6, 16));
             patches.Add(new Patch("shadow_rock", feet, size.Round(), (picture.X * 0.1f) + (picture.Y * 0.12f)));
         }
         else
@@ -189,7 +189,9 @@ internal sealed partial class ShadowLayer(IArt art) : Node2D
 
             Vector2 size = new Vector2(Size.X * stretch, Size.Y).Round();
             float reach = Sprite == "shadow_pole" ? size.X / 2 : Push * shift;
-            Vector2 middle = Feet + new Vector2(Sprite == "shadow_pole" ? reach * slant.Lean : reach, 1 + (drop * Size.Y * 0.3f));
+            // Its middle lies at the foot of the thing, which hides the far half: a shadow wholly below the foot reads as
+            // the thing hovering over it.
+            Vector2 middle = Feet + new Vector2(Sprite == "shadow_pole" ? reach * slant.Lean : reach, (drop * Size.Y * 0.15f) - 1);
             return new Rect2((middle - (size / 2)).Round(), size);
         }
     }

@@ -328,7 +328,7 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
             return;
         }
 
-        Cell under = new((int)MathF.Floor(player.X), (int)MathF.Floor(player.Y - 0.1f));
+        Cell under = map.Underfoot(player.X, player.Y);
 
         if (map.ObjectAt(under) is { Kind: ObjectKind.Trap } trap && under.TrapPhaseAt(context.State.TrapSeconds) == TrapPhase.Sprung)
         {
@@ -450,7 +450,7 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
             if (player.Afloat && context.State.Maps.TryGetValue(player.Map, out MapState? water))
             {
                 player.Afloat = false;
-                (player.X, player.Y) = movement.Move(water, player.X, player.Y, 0, 0);
+                (player.X, player.Y) = movement.Move(water, player.X, player.Y, 0, 0, close: true);
             }
 
             player.Conversation = null;
@@ -470,11 +470,20 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
     {
         MapState map = context.State.Maps[player.Map];
         Cell from = new((int)MathF.Floor(player.X), (int)MathF.Floor(player.Y));
+        float height = player.Y;
+
+        // One who has stepped up behind a thing strikes from the tile above it, or the thing would not be in the way.
+        if (map.Behind(from, height))
+        {
+            height = from.Y - 0.15f;
+            from = new Cell(from.X, from.Y - 1);
+        }
+
         Cell to = new((int)MathF.Floor(enemy.X), (int)MathF.Floor(enemy.Y));
 
         return ((float[])(distance > 2 ? [1f / 3, 0.5f, 2f / 3] : [0.5f])).Any(along =>
         {
-            Cell between = new((int)MathF.Floor(player.X + ((enemy.X - player.X) * along)), (int)MathF.Floor(player.Y + ((enemy.Y - player.Y) * along)));
+            Cell between = new((int)MathF.Floor(player.X + ((enemy.X - player.X) * along)), (int)MathF.Floor(height + ((enemy.Y - height) * along)));
             return between != from && between != to && map.Shields(between);
         });
     }

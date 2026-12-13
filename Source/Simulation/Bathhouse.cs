@@ -86,7 +86,7 @@ internal sealed class Bathhouse : IBathhouse
     /// <inheritdoc />
     public void Update(ISimContext context, PlayerState player, float seconds)
     {
-        if (!context.State.Maps.TryGetValue(player.Map, out MapState? map) || map.GroundAt(new Cell((int)MathF.Floor(player.X), (int)MathF.Floor(player.Y - 0.1f))) != Ground.Onsen)
+        if (!context.State.Maps.TryGetValue(player.Map, out MapState? map) || map.GroundAt(map.Underfoot(player.X, player.Y)) != Ground.Onsen)
         {
             Rise(player);
             return;

@@ -107,7 +107,7 @@ internal sealed class Songs(IActions actions) : ISongs
     private string? Furrow(ISimContext context, PlayerState player)
     {
         MapState map = context.State.Maps[player.Map];
-        Cell here = new((int)MathF.Floor(player.X), (int)MathF.Floor(player.Y - 0.1f));
+        Cell here = map.Underfoot(player.X, player.Y);
         List<Cell> dry = [.. map.Soil
             .Where(pair => pair.Value is { Crop: not null, Watered: false })
             .Select(pair => map.CellAt(pair.Key))
