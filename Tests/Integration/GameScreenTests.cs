@@ -580,9 +580,9 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         }
     }
 
-    /// <summary>A building turns partly transparent while the player or a walking villager stands behind its roof, not for a villager at work there, and is solid again once they are in front.</summary>
+    /// <summary>A building turns partly transparent only while this player stands behind its roof, and is solid again once they are in front, whoever else is behind it.</summary>
     [Test]
-    public void ABuildingFadesWhileSomeoneStandsBehindIt()
+    public void ABuildingFadesOnlyWhileThePlayerIsBehindIt()
     {
         BuildingState home = game.Services.Generator.House("home", "house_player", 3, game.Services.Generator.DoorOf("player"));
         game.Farm.Buildings.RemoveAll(building => building.Id == "home");
@@ -604,8 +604,7 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         }
 
         Settle(front).ShouldBe(1f);
-        float own = Settle(behind);
-        own.ShouldBeLessThan(0.6f);
+        Settle(behind).ShouldBe(0.65f, 0.001f);
         Settle(front).ShouldBe(1f);
 
         VillagerState villager = game.State.Villagers["rowan"];
@@ -613,65 +612,52 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         villager.Map = "settlement";
         villager.X = behind.X + 0.5f;
         villager.Y = behind.Y + 0.6f;
-
+        villager.Moving = true;
         Settle(front).ShouldBe(1f);
 
-        villager.Moving = true;
-        float other = Settle(front);
-        other.ShouldBeGreaterThan(own);
-        other.ShouldBeLessThan(1f);
-
-        villager.Moving = false;
-        villager.Bubble = "Hello";
-        Settle(front).ShouldBe(other);
-
-        villager.Bubble = "";
         Settle(new Cell(behind.X + 4, behind.Y)).ShouldBe(1f);
-        Settle(new Cell(behind.X + 3, behind.Y - 3)).ShouldBeLessThan(1f);
     }
 
-    /// <summary>A tree in front of a house turns faint where its crown covers the walls, even away from the door, and a tree clear of the house or behind it stays solid.</summary>
+    /// <summary>A tree over a house or its door stays solid until this player steps behind it, others behind it change nothing, and it is never so faint as to be lost.</summary>
     [Test]
-    public void ACrownOverAHouseFades()
+    public void ATreeFadesOnlyWhileThePlayerIsBehindIt()
     {
         BuildingState home = game.Services.Generator.House("home", "house_player", 3, game.Services.Generator.DoorOf("player"));
         game.Farm.Buildings.RemoveAll(building => building.Id == "home");
         game.Farm.Buildings.Add(home);
         game.Farm.Objects.Clear();
-        Cell covering = new(home.X, home.Y + home.Height);
-        Cell clear = new(home.X - 6, home.Y + home.Height);
-        game.Farm.Objects[game.Farm.Index(covering)] = new MapObject { Kind = ObjectKind.Tree, Item = "tree_oak", Health = 6 };
-        game.Farm.Objects[game.Farm.Index(clear)] = new MapObject { Kind = ObjectKind.Tree, Item = "tree_oak", Health = 6 };
+        Cell door = new(home.Door.X, home.Door.Y + 2);
+        Cell away = new(home.Door.X + 8, home.Door.Y + 4);
+        game.Farm.Objects[game.Farm.Index(door)] = new MapObject { Kind = ObjectKind.Tree, Item = "tree_oak", Health = 6 };
         session.MapRevision++;
-        game.Stand(player, new Cell(home.Door.X + 8, home.Door.Y + 4));
 
-        for (int frame = 0; frame < 6; frame++)
+        float[] Settle(Cell stand)
         {
-            Tick();
+            game.Stand(player, stand);
+
+            for (int frame = 0; frame < 6; frame++)
+            {
+                Tick();
+            }
+
+            return [.. screen.All<Sprite2D>().Where(sprite => sprite.Texture == screens.Art.Get("tree_oak")).Select(tree => tree.Modulate.A)];
         }
 
-        List<Sprite2D> trees = [.. screen.All<Sprite2D>().Where(sprite => sprite.Texture == screens.Art.Get("tree_oak")).OrderBy(sprite => sprite.Position.X)];
-        trees.Select(tree => tree.Modulate.A).ShouldBe([1f, 0.35f]);
-    }
+        Settle(away).ShouldBe([1f]);
+        Settle(new Cell(door.X, door.Y - 1))[0].ShouldBe(0.65f, 0.001f);
+        Settle(new Cell(door.X + 2, door.Y - 1)).ShouldBe([1f]);
 
-    /// <summary>A tree standing over a door turns very faint, since several may stand one behind another there.</summary>
-    [Test]
-    public void ACrownOverADoorIsVeryFaint()
-    {
-        BuildingState home = game.Services.Generator.House("home", "house_player", 3, game.Services.Generator.DoorOf("player"));
-        game.Farm.Buildings.RemoveAll(building => building.Id == "home");
-        game.Farm.Buildings.Add(home);
-        game.Farm.Objects.Clear();
-        game.Farm.Objects[game.Farm.Index(new Cell(home.Door.X, home.Door.Y + 2))] = new MapObject { Kind = ObjectKind.Tree, Item = "tree_oak", Health = 6 };
+        VillagerState villager = game.State.Villagers["rowan"];
+        villager.Arrived = true;
+        villager.Map = "settlement";
+        (villager.X, villager.Y, villager.Moving) = (door.X + 0.5f, door.Y - 0.4f, true);
+        Settle(away).ShouldBe([1f]);
+
+        game.Farm.Objects[game.Farm.Index(new Cell(door.X + 1, door.Y))] = new MapObject { Kind = ObjectKind.Tree, Item = "tree_oak", Health = 6 };
         session.MapRevision++;
-        game.Stand(player, new Cell(home.Door.X + 8, home.Door.Y + 4));
-
-        for (int frame = 0; frame < 6; frame++)
-        {
-            Tick();
-        }
-
-        screen.All<Sprite2D>().Single(sprite => sprite.Texture == screens.Art.Get("tree_oak")).Modulate.A.ShouldBe(0.12f, 0.001f);
+        float[] stacked = Settle(new Cell(door.X, door.Y - 1));
+        stacked.Length.ShouldBe(2);
+        stacked.ShouldAllBe(alpha => MathF.Abs(alpha - 0.45f) < 0.001f);
     }
 
     /// <summary>A position on a map that has not arrived yet is waited out.</summary>
