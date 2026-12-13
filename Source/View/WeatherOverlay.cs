@@ -1,6 +1,6 @@
 namespace Markwardt.TownSim;
 
-/// <summary>Rain, snow, lightning and the day's sky events drawn over the view.</summary>
+/// <summary>Rain, snow, lightning and the day's sky events drawn over the view, which stay where they are on the map as the view moves over it.</summary>
 internal sealed partial class WeatherOverlay : Control
 {
     private readonly Color[] bows = [new(0.95f, 0.3f, 0.3f), new(0.98f, 0.6f, 0.2f), new(0.98f, 0.9f, 0.3f), new(0.35f, 0.85f, 0.4f), new(0.3f, 0.65f, 0.98f), new(0.4f, 0.4f, 0.9f), new(0.7f, 0.45f, 0.9f)];
@@ -13,7 +13,7 @@ internal sealed partial class WeatherOverlay : Control
     private float strikeIn = 4;
     private float thunderIn;
     private float flash;
-    private float boltAt;
+    private Vector2 boltAt;
     private int bolts;
 
     /// <summary>Gets or sets what is told when the thunder of a stroke of lightning reaches the ear.</summary>
@@ -21,6 +21,9 @@ internal sealed partial class WeatherOverlay : Control
 
     /// <summary>Gets how brightly the last stroke of lightning still shows, from 1 as it strikes to 0.</summary>
     public float Flash => flash;
+
+    /// <summary>Gets or sets the point of the map, in pixels, at the top left of the screen.</summary>
+    public Vector2 Corner { get; set; }
 
     /// <summary>Gets or sets what is falling.</summary>
     public Weather Falling
@@ -108,8 +111,8 @@ internal sealed partial class WeatherOverlay : Control
         {
             int layer = drop % 3;
             float speed = snow ? 12 + (layer * 12) : 200 + (layer * 70);
-            float x = (((drop * 97.31f) + (snow ? MathF.Sin((time * (0.6f + (layer * 0.25f))) + drop) * (6 + (layer * 3)) : -time * speed * 0.35f)) % Size.X + Size.X) % Size.X;
-            float y = ((drop * 53.77f) + (time * speed)) % Size.Y;
+            float across = (drop * 97.31f) + (snow ? MathF.Sin((time * (0.6f + (layer * 0.25f))) + drop) * (6 + (layer * 3)) : -time * speed * 0.35f);
+            (float x, float y) = Anchored(new Vector2(across, (drop * 53.77f) + (time * speed)), new Vector2(8, 10));
 
             if (snow)
             {
@@ -165,7 +168,7 @@ internal sealed partial class WeatherOverlay : Control
         {
             strikeIn = 9 + (luck.NextSingle() * 14);
             thunderIn = 0.4f + (luck.NextSingle() * 0.9f);
-            boltAt = 0.36f + (luck.NextSingle() * 0.34f);
+            boltAt = Corner + new Vector2(MathF.Floor(Size.X * (0.36f + (luck.NextSingle() * 0.34f))), 0);
             bolts++;
             flash = 1;
         }
@@ -182,12 +185,12 @@ internal sealed partial class WeatherOverlay : Control
             return;
         }
 
-        List<Vector2> path = [new(MathF.Floor(Size.X * boltAt), 0)];
+        List<Vector2> path = [(boltAt - Corner).Floor()];
 
         for (int joint = 1; joint <= 7; joint++)
         {
             float jag = (Scatter(joint, bolts, 41.17f) - 0.5f) * 18;
-            path.Add(new Vector2(MathF.Floor(path[^1].X + jag), MathF.Floor(Size.Y * 0.055f * joint)));
+            path.Add(new Vector2(MathF.Floor(path[^1].X + jag), path[0].Y + MathF.Floor(Size.Y * 0.055f * joint)));
         }
 
         Color glow = new(0.7f, 0.78f, 1, flash * 0.55f);
@@ -208,8 +211,9 @@ internal sealed partial class WeatherOverlay : Control
             float turn = (time / (0.5f + (splash % 5 * 0.06f))) + (splash * 0.381f);
             float age = turn % 1;
             float round = MathF.Floor(turn);
-            float x = MathF.Floor(Scatter(splash, round, 12.9898f) * Size.X);
-            float y = MathF.Floor(Size.Y * (0.15f + (Scatter(splash, round, 78.233f) * 0.85f)));
+            Vector2 margin = new(8, 4);
+            Vector2 spot = new Vector2(Scatter(splash, round, 12.9898f), Scatter(splash, round, 78.233f)) * (Size + (margin * 2));
+            (float x, float y) = Anchored(spot, margin).Floor();
             int reach = (int)(age * 4) + 1;
             Color ring = new(0.82f, 0.92f, 1, (1 - age) * 0.85f);
             DrawRect(new Rect2(x - reach, y, 1, 1), ring);
@@ -218,6 +222,13 @@ internal sealed partial class WeatherOverlay : Control
             DrawRect(new Rect2(x - (reach / 2), y + 1, MathF.Max(1, reach), 1), ring);
         }
     }
+
+    /// <summary>Gets where on the screen something of the weather is drawn. The pattern repeats every screen and a little over, so that whatever leaves one side comes in again at the other.</summary>
+    /// <param name="at">Where it is on the map, in pixels.</param>
+    /// <param name="margin">How far past the screen's edges it goes before coming round, so that nothing is seen to jump.</param>
+    /// <returns>Where it is on the screen.</returns>
+    internal Vector2 Anchored(Vector2 at, Vector2 margin)
+        => (at - Corner + margin).PosMod(Size + (margin * 2)) - margin;
 
     private float Scatter(int index, float round, float seed)
     {
@@ -231,7 +242,7 @@ internal sealed partial class WeatherOverlay : Control
         for (int star = 0; star < 40; star++)
         {
             float shine = 0.3f + (0.3f * MathF.Sin((time * 2) + (star * 1.7f)));
-            DrawRect(new Rect2((star * 163.7f) % Size.X, (star * 71.3f) % Size.Y, 1, 1), new Color(1, 1, 0.9f, shine));
+            DrawRect(new Rect2(Anchored(new Vector2(star * 163.7f, star * 71.3f), Vector2.One).Floor(), Vector2.One), new Color(1, 1, 0.9f, shine));
         }
 
         for (int streak = 0; streak < 6; streak++)
@@ -246,8 +257,9 @@ internal sealed partial class WeatherOverlay : Control
             }
 
             // Each pass starts somewhere new.
-            float start = ((MathF.Floor(turn) * 217.9f) + (streak * 131.3f)) % Size.X;
-            Vector2 head = new Vector2(start + (Size.X * 0.15f), (streak * 29) % (Size.Y * 0.4f)) + (new Vector2(-150, 105) * along);
+            float start = (MathF.Floor(turn) * 217.9f) + (streak * 131.3f);
+            float height = (MathF.Floor(turn) * 97.7f) + (streak * 29);
+            Vector2 head = Anchored(new Vector2(start, height) + (new Vector2(-150, 105) * along), new Vector2(32, 24));
             float fade = MathF.Sin(along * MathF.PI);
             DrawLine(head, head + new Vector2(30, -21), new Color(0.65f, 0.85f, 1, 0.45f * fade), 1);
             DrawLine(head, head + new Vector2(12, -8.4f), new Color(1, 0.98f, 0.85f, fade), 1.5f);
@@ -255,19 +267,19 @@ internal sealed partial class WeatherOverlay : Control
         }
     }
 
-    // Two slow curtains of color hanging from the top of the screen.
+    // Two slow curtains of color hanging from the top of the screen, whose folds keep their places over the map.
     private void Lights()
     {
         for (int curtain = 0; curtain < 2; curtain++)
         {
             Color color = curtain == 0 ? new Color(0.3f, 1, 0.6f) : new Color(0.6f, 0.45f, 1);
 
-            for (float x = 0; x < Size.X; x += 8)
+            for (float x = -Mathf.PosMod(Corner.X, 8); x < Size.X; x += 8)
             {
                 float Hem(float at)
-                    => (Size.Y * (0.26f + (curtain * 0.1f))) + (MathF.Sin((at * 0.021f) + (time * 0.6f) + (curtain * 2)) * 22) + (MathF.Sin((at * 0.057f) - (time * 0.9f)) * 9);
+                    => (Size.Y * (0.26f + (curtain * 0.1f))) + (MathF.Sin(((at + Corner.X) * 0.021f) + (time * 0.6f) + (curtain * 2)) * 22) + (MathF.Sin(((at + Corner.X) * 0.057f) - (time * 0.9f)) * 9);
 
-                float strength = 0.2f + (0.12f * MathF.Sin((x * 0.09f) + (time * 1.3f) + curtain));
+                float strength = 0.2f + (0.12f * MathF.Sin(((x + Corner.X) * 0.09f) + (time * 1.3f) + curtain));
                 DrawPolygon(
                     [new(x, 0), new(x + 8, 0), new(x + 8, Hem(x + 8)), new(x, Hem(x))],
                     [color with { A = 0 }, color with { A = 0 }, color with { A = strength }, color with { A = strength }]);
@@ -295,10 +307,8 @@ internal sealed partial class WeatherOverlay : Control
 
         for (int patch = 0; patch < 18; patch++)
         {
-            float span = Size.X + 160;
-            float x = (((patch * 137.9f) + (time * (4 + (patch % 4 * 2)))) % span) - 80;
-            float y = (patch * 83.1f) % Size.Y;
-            DrawSetTransform(new Vector2(x, y), 0, new Vector2(2.4f, 1));
+            Vector2 drifting = new((patch * 137.9f) + (time * (4 + (patch % 4 * 2))), patch * 83.1f);
+            DrawSetTransform(Anchored(drifting, new Vector2(80, 32)), 0, new Vector2(2.4f, 1));
 
             for (int ring = 3; ring > 0; ring--)
             {

@@ -196,6 +196,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         dialogue.Refresh(state, self);
         table.Refresh(state, self);
         menu.Refresh(state, self, session.Status);
+        weather.Corner = world.Corner;
         weather.Falling = map.Falling(state.World.Weather);
         weather.Overhead = map.IsIndoors ? SkyEvent.None : state.Overhead;
         vignette.Visible = map.Id.IsMine;

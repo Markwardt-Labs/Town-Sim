@@ -403,6 +403,25 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         overlay.Falling.ShouldBe(Weather.Rain);
     }
 
+    /// <summary>The weather stays where it is on the map: as the view moves on, what was falling is drawn that much the other way on the screen.</summary>
+    [Test]
+    public void TheWeatherStaysPutAsTheViewMoves()
+    {
+        WeatherOverlay overlay = screen.All<WeatherOverlay>().Single();
+        game.World.Weather = Weather.Rain;
+        game.Stand(player, new Cell(24, 24));
+        Tick();
+        Vector2 before = overlay.Corner;
+        Vector2 drop = before + new Vector2(100, 80);
+        overlay.Anchored(drop, Vector2.Zero).DistanceTo(new Vector2(100, 80)).ShouldBeLessThan(0.01f);
+
+        game.Stand(player, new Cell(27, 26));
+        Tick();
+        Vector2 moved = overlay.Corner - before;
+        moved.ShouldBe(new Vector2(48, 32));
+        overlay.Anchored(drop, Vector2.Zero).DistanceTo(new Vector2(100, 80) - moved).ShouldBeLessThan(0.01f);
+    }
+
     /// <summary>Every kind of happening is shown without error.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]

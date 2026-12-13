@@ -480,6 +480,9 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         }
     }
 
+    /// <summary>Gets the point of the map, in pixels, that the camera puts at the top left of the screen.</summary>
+    public Vector2 Corner => camera.Position - (GetViewportRect().Size / 2);
+
     /// <summary>Tells whether a farmer is well down the screen, as one is near the bottom edge of a map where the camera stops.</summary>
     /// <param name="self">The farmer this screen follows.</param>
     /// <returns>Whether the foot of the screen should be left clear for them.</returns>
