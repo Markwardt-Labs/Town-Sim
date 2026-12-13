@@ -1,6 +1,6 @@
 namespace Markwardt.TownSim;
 
-/// <summary>Paints the head: the skull drawn row by row in its shape, its shading and mouth, and the eyes and eyebrows over whatever hair hangs near them.</summary>
+/// <summary>Paints the head: the skull drawn row by row in its shape, its shading and any smile or open mouth, and the eyes and eyebrows over whatever hair hangs near them.</summary>
 internal sealed class FacePainter
 {
     /// <summary>Paints the head and the face below the eyes for the scene's view.</summary>
@@ -74,7 +74,6 @@ internal sealed class FacePainter
     private void Front(Layer l, Scene s, int skin)
     {
         int y0 = s.HeadY;
-        int shade = l.Register(Ramp.Flat(Rgba.Mix(s.Palette.Skin.Mid, s.Palette.Skin.Dark, 0.7f)));
         int flank = l.Register(Ramp.Flat(Rgba.Mix(s.Palette.Skin.Mid, s.Palette.Skin.Dark, 0.55f)) with { Line = s.Palette.Skin.Line });
 
         // The sides of the face turn away from the light from the brow down, which keeps it from reading as broad as the skull.
@@ -85,7 +84,7 @@ internal sealed class FacePainter
             l.Set(right + s.HeadX, y0 + row, flank);
         }
 
-        Mouth(l, s, 7 + s.HeadX, y0 + s.Rig.MouthRow, shade);
+        Mouth(l, s, 7 + s.HeadX, y0 + s.Rig.MouthRow);
     }
 
     private void Side(Layer l, Scene s, int skin)
@@ -95,10 +94,8 @@ internal sealed class FacePainter
         int eyeY = y0 + s.Rig.EyeRow;
         l.Set(x0 + 6, eyeY, skin, Tone.Dark);
         l.Set(x0 + 6, eyeY + 1, skin, Tone.Dark);
-        l.Set(x0 + 11, eyeY + 1, skin, Tone.Light);
 
-        int shade = l.Register(Ramp.Flat(Rgba.Mix(s.Palette.Skin.Mid, s.Palette.Skin.Dark, 0.7f)));
-        Mouth(l, s, x0 + 8, y0 + s.Rig.MouthRow, shade);
+        Mouth(l, s, x0 + 8, y0 + s.Rig.MouthRow);
     }
 
     // An eye is a box of two by two: a column of white on the given side and a column of the eye's color beside it.
@@ -137,7 +134,7 @@ internal sealed class FacePainter
         l.Set(cx + 1, y + 2, line, Tone.Mid);
     }
 
-    private void Mouth(Layer l, Scene s, int x, int y, int shade)
+    private void Mouth(Layer l, Scene s, int x, int y)
     {
         int dark = l.Register(Ramp.Flat(Rgba.Parse("6c2434")));
 
@@ -148,9 +145,6 @@ internal sealed class FacePainter
                 break;
             case MouthState.Smile:
                 l.Row(y, x, x + 1, l.Register(s.Palette.Lip), Tone.Dark);
-                break;
-            default:
-                l.Row(y, x, x + 1, shade);
                 break;
         }
     }

@@ -12,14 +12,14 @@ internal static class Appearances
     /// <summary>Gets the eight looks farmers could once wear, as appearances; the index is the old look.</summary>
     public static IReadOnlyList<Appearance> Farmers { get; } =
     [
-        new() { Head = HeadShape.Square, Skin = 2, Hair = 2, HairColor = 3, Eyes = 1, Top = 0, TopColor = 5, Bottom = 0, BottomColor = 13, Shoes = 0, ShoeColor = 17, BrowColor = 3 },
-        new() { Head = HeadShape.Square, Skin = 1, Hair = 5, HairColor = 6, Eyes = 4, Top = 0, TopColor = 12, Bottom = 0, BottomColor = 21, Shoes = 0, ShoeColor = 3, BrowColor = 6 },
-        new() { Head = HeadShape.Tapered, Skin = 4, Hair = 13, HairColor = 1, Eyes = 1, Top = 0, TopColor = 9, Bottom = 0, BottomColor = 18, Shoes = 0, ShoeColor = 3, BrowColor = 1 },
-        new() { Head = HeadShape.Tapered, Skin = 1, Hair = 9, HairColor = 9, Eyes = 1, Top = 0, TopColor = 15, Bottom = 0, BottomColor = 3, Shoes = 0, ShoeColor = 17, BrowColor = 9 },
-        new() { Head = HeadShape.Square, Skin = 6, Hair = 1, HairColor = 1, Eyes = 0, Top = 0, TopColor = 6, Bottom = 0, BottomColor = 21, Shoes = 0, ShoeColor = 20, BrowColor = 1 },
-        new() { Head = HeadShape.Round, Skin = 3, Hair = 3, HairColor = 12, Eyes = 3, Top = 0, TopColor = 0, Bottom = 0, BottomColor = 17, Shoes = 0, ShoeColor = 3, BrowColor = 12 },
-        new() { Head = HeadShape.Tapered, Skin = 1, Hair = 11, HairColor = 13, Eyes = 4, Top = 0, TopColor = 16, Bottom = 0, BottomColor = 13, Shoes = 0, ShoeColor = 17, BrowColor = 13 },
-        new() { Head = HeadShape.Tapered, Skin = 5, Hair = 17, HairColor = 1, Eyes = 1, Top = 0, TopColor = 7, Bottom = 0, BottomColor = 13, Shoes = 0, ShoeColor = 20, BrowColor = 1 },
+        new() { Body = BodyType.Athletic, Skin = 2, Hair = 2, HairColor = 3, Eyes = 1, Top = 0, TopColor = 5, Bottom = 0, BottomColor = 13, Shoes = 0, ShoeColor = 17, BrowColor = 3 },
+        new() { Body = BodyType.Athletic, Skin = 1, Hair = 5, HairColor = 6, Eyes = 4, Top = 0, TopColor = 12, Bottom = 0, BottomColor = 21, Shoes = 0, ShoeColor = 3, BrowColor = 6 },
+        new() { Body = BodyType.Average, Skin = 4, Hair = 13, HairColor = 1, Eyes = 1, Top = 0, TopColor = 9, Bottom = 0, BottomColor = 18, Shoes = 0, ShoeColor = 3, BrowColor = 1 },
+        new() { Body = BodyType.Average, Skin = 1, Hair = 9, HairColor = 9, Eyes = 1, Top = 0, TopColor = 15, Bottom = 0, BottomColor = 3, Shoes = 0, ShoeColor = 17, BrowColor = 9 },
+        new() { Body = BodyType.Athletic, Skin = 6, Hair = 1, HairColor = 1, Eyes = 0, Top = 0, TopColor = 6, Bottom = 0, BottomColor = 21, Shoes = 0, ShoeColor = 20, BrowColor = 1 },
+        new() { Body = BodyType.Average, Skin = 3, Hair = 3, HairColor = 12, Eyes = 3, Top = 0, TopColor = 0, Bottom = 0, BottomColor = 17, Shoes = 0, ShoeColor = 3, BrowColor = 12 },
+        new() { Body = BodyType.Average, Skin = 1, Hair = 11, HairColor = 13, Eyes = 4, Top = 0, TopColor = 16, Bottom = 0, BottomColor = 13, Shoes = 0, ShoeColor = 17, BrowColor = 13 },
+        new() { Body = BodyType.Average, Skin = 5, Hair = 17, HairColor = 1, Eyes = 1, Top = 0, TopColor = 7, Bottom = 0, BottomColor = 13, Shoes = 0, ShoeColor = 20, BrowColor = 1 },
     ];
 
     /// <summary>Gets the look a farmer of an older save is given for the look they wore.</summary>
@@ -32,7 +32,7 @@ internal static class Appearances
     /// <param name="look">The appearance.</param>
     /// <returns>True when nothing is out of range.</returns>
     public static bool Valid(Appearance look)
-        => Enum.IsDefined(look.Head) && Enum.IsDefined(look.Build) && Enum.IsDefined(look.Brows)
+        => Enum.IsDefined(look.Body) && Enum.IsDefined(look.Brows)
             && look.BrowColor >= 0 && look.BrowColor < Wardrobe.HairColors.Count
             && look.Skin >= 0 && look.Skin < Wardrobe.SkinTones.Count
             && look.Hair >= 0 && look.Hair < Wardrobe.HairStyles.Count
@@ -75,7 +75,7 @@ internal static class Appearances
         return made;
     }
 
-    /// <summary>Draws again what a newcomer gets by chance, which is the person: the head, build, skin, hair, eyes and eyebrows. The clothes, accessory and facial hair stay as they are, the skin is never the color of the top, and the hair is never the color of the top or the skin.</summary>
+    /// <summary>Draws again what a newcomer gets by chance, which is the person: the body type, skin, hair, eyes and eyebrows. The clothes, accessory and facial hair stay as they are, the skin is never the color of the top, and the hair is never the color of the top or the skin.</summary>
     /// <param name="random">The chance.</param>
     /// <param name="look">The look to change.</param>
     /// <returns>The changed look.</returns>
@@ -93,8 +93,7 @@ internal static class Appearances
 
         return look with
         {
-            Head = (HeadShape)random.Next(Wardrobe.HeadShapes.Count),
-            Build = (Build)random.Next(3),
+            Body = (BodyType)random.Next(Wardrobe.Bodies.Count),
             Skin = skin,
             Hair = random.Next(20) == 0 ? 0 : random.Next(1, Wardrobe.HairStyles.Count),
             HairColor = hairColor,
@@ -123,8 +122,7 @@ internal static class Appearances
 
         return new Appearance
         {
-            Head = takesFirst ? first.Head : other.Head,
-            Build = Build.Slim,
+            Body = Young(takesFirst ? first.Body : other.Body),
             Child = true,
             Skin = Math.Clamp(skin, 0, Wardrobe.SkinTones.Count - 1),
             Hair = (girl ? girlHair : boyHair)[id % 6],
@@ -149,6 +147,10 @@ internal static class Appearances
         int[] tints = [0, 4, 9, 13, 18, 21];
         return guest with { TopColor = id % 3 == 0 ? guest.TopColor : tints[(guest.TopColor + id) % tints.Length], BottomColor = id % 2 == 0 ? guest.BottomColor : tints[(guest.BottomColor + id) % tints.Length] };
     }
+
+    // A child takes after a parent's body, though not after their age.
+    private static BodyType Young(BodyType parent)
+        => parent == BodyType.Elder ? BodyType.Average : parent;
 
     private static bool Near(string first, string second)
     {

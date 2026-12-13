@@ -129,6 +129,8 @@ internal sealed class TopPainter
 
         if (s.View == Facing.Back)
         {
+            Fall(l, s, top, main);
+
             if (top == 3)
             {
                 l.Row(y0, 5, 10, main, Tone.Dark);
@@ -192,7 +194,7 @@ internal sealed class TopPainter
                 l.Row(y0 + 1, 5, 10, pale, Tone.Mid);
                 l.Row(y0 + 1, 7, 8, skin);
                 l.Row(y0 + 3, left + 1, right - 1, main, Tone.Light);
-                l.Row(y0 + rows - 2, left, right, pale, Tone.Mid);
+                Band(l, s, rows - 2, pale, Tone.Mid);
                 break;
             case 7:
                 l.Rect(left + 1, y0 + 2, w1 - 2, rows - 2, main);
@@ -204,7 +206,7 @@ internal sealed class TopPainter
             case 8:
                 l.Row(y0 + 1, 7, 8, skin);
                 l.Column(7, y0 + 2, y0 + 3, pale, Tone.Light);
-                l.Row(y0 + 5, left, right, bottom, Tone.Dark);
+                Band(l, s, 5, bottom, Tone.Dark);
                 l.Set(8, y0 + 5, pale, Tone.Light);
                 break;
             case 9:
@@ -225,11 +227,30 @@ internal sealed class TopPainter
                 break;
             case 11:
                 l.Row(y0 + 1, 6, 9, skin);
-                l.Row(y0 + 5, left, right, main, Tone.Dark);
+                Band(l, s, 5, main, Tone.Dark);
                 break;
         }
 
         Details(l, s, top, main, pale);
+    }
+
+    private void Band(Layer l, Scene s, int row, int material, Tone tone)
+    {
+        (int x, int w) = s.TorsoSpan(row);
+        l.Row(s.TorsoTop + row, x, x + w - 1, material, tone);
+    }
+
+    // The back of a shirt hangs in a fold above the belt.
+    private void Fall(Layer l, Scene s, int top, int main)
+    {
+        if (hems[top] != 0 || top is not (0 or 1 or 3 or 4 or 5 or 6 or 10))
+        {
+            return;
+        }
+
+        int rows = s.Rig.TorsoRows;
+        (int x, int w) = s.TorsoSpan(rows - 2);
+        l.Row(s.TorsoTop + rows - 2, x + 1, x + w - 2, main, Tone.Dark);
     }
 
     private void Details(Layer l, Scene s, int top, int main, int pale)

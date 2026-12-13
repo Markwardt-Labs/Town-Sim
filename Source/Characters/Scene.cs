@@ -13,7 +13,7 @@ internal sealed class Scene
     public Scene(Appearance appearance, Rig rig, Palette palette, Pose pose, Facing view, HeadBook heads)
     {
         Heads = heads;
-        Head = heads.For(appearance.Head);
+        Head = heads.For(rig.Head);
         Appearance = appearance;
         Rig = rig;
         Palette = palette;
@@ -26,7 +26,7 @@ internal sealed class Scene
         HipRow = rig.HipY + Crouch;
         float lean = pose.ProfileLean ?? pose.Lean;
         Lean = view == Facing.Side ? (int)MathF.Round(lean) : 0;
-        HeadX = view == Facing.Side ? Math.Clamp((int)MathF.Round(lean + pose.HeadF), -2, 2) : 0;
+        HeadX = view == Facing.Side ? Math.Clamp((int)MathF.Round(lean + pose.HeadF) + rig.Stoop, -2, 2) : 0;
         HeadY = rig.HeadTop + Dy - (int)MathF.Round(pose.HeadU);
     }
 
@@ -115,7 +115,9 @@ internal sealed class Scene
     {
         if (View == Facing.Side)
         {
-            return (8 - (Rig.SideW / 2) + Shear(row), Rig.SideW);
+            (int left, int depth) = Rig.Depth(row);
+
+            return (left + Shear(row), depth);
         }
 
         int width = Rig.Width(row);

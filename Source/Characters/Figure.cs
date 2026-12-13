@@ -1,6 +1,6 @@
 namespace Markwardt.TownSim;
 
-/// <summary>Paints one character in a pose and view, by putting the parts on the canvas in the order that suits the view: in profile the far limbs go behind the torso and the near ones in front, from the front the arms hang over the torso, and from behind the arms are beyond it, so the torso covers them.</summary>
+/// <summary>Paints one character in a pose and view, by putting the parts on the canvas in the order that suits the view: in profile the far limbs go behind the torso and the near ones in front, from the front the arms hang over the torso, and from behind hanging arms lie over its edges, while arms reaching for something are beyond it, so the torso covers them.</summary>
 internal sealed class Figure
 {
     private readonly Appearance appearance;
@@ -60,8 +60,9 @@ internal sealed class Figure
             props.Behind(s)?.Commit(canvas, null, false, false);
         }
 
-        // A raised arm goes over the head, except one reaching to the face seen from behind, which the head hides.
-        bool over = pose.ArmOver && !(back && pose.HandR.S < 0f);
+        // A raised arm goes over the head, except one reaching to the face seen from behind, which the head hides, and a
+        // gesture seen in profile, which passes behind the head to leave the face clear.
+        bool over = pose.ArmOver && !(back && pose.HandR.S < 0f) && !(side && pose.ProfileR is not null);
 
         if (side)
         {
@@ -69,7 +70,8 @@ internal sealed class Figure
         }
         else if (back && !over)
         {
-            PaintArms(canvas, s, side);
+            // Seen from behind, what an arm reaches for is beyond the body, while one at the side lies over its edge.
+            PaintArms(canvas, s, side, right => arms.Reaches(s, right));
         }
 
         legs.Leg(s, false, side).Commit(canvas, null, false);
@@ -79,9 +81,9 @@ internal sealed class Figure
         details.Neckwear(s)?.Commit(canvas);
         props.Paint(s)?.Commit(canvas, null, pose.Prop == Prop.Lute, pose.Prop == Prop.Lute);
 
-        if (!back && !over)
+        if (!over)
         {
-            PaintArms(canvas, s, side);
+            PaintArms(canvas, s, side, right => !back || !arms.Reaches(s, right));
         }
 
         props.Over(s)?.Commit(canvas, null, false, false);
@@ -95,7 +97,7 @@ internal sealed class Figure
 
         if (over)
         {
-            PaintArms(canvas, s, side);
+            PaintArms(canvas, s, side, _ => true);
         }
 
         if (pose.Mode == BodyMode.Soaking)
@@ -108,7 +110,7 @@ internal sealed class Figure
         float alpha = MathF.Abs(tx) + MathF.Abs(ty) < 0.01f ? 45f : MathF.Atan2(tx, -ty) * 180f / MathF.PI;
 
         (Pixmap? prop, (float X, float Y) tip) = tool is not null && pose.ToolVisible && tools.Has(tool) ? HeldTool(s, canvas, tool, hx, hy) : default;
-        return new FigureFrame(canvas, s.HeadX + 8, s.HeadY + Math.Min(0, s.Head.Top), (int)MathF.Floor(hx), (int)MathF.Floor(hy - 0.6f), alpha, prop, tip);
+        return new FigureFrame(canvas, s.HeadX + 8, s.HeadY + s.Head.Top, (int)MathF.Floor(hx), (int)MathF.Floor(hy - 0.6f), alpha, prop, tip);
     }
 
     private (Pixmap Cell, (float X, float Y) Tip) HeldTool(Scene s, Pixmap canvas, string tool, float hx, float hy)
@@ -142,15 +144,19 @@ internal sealed class Figure
         return (cell, tip);
     }
 
-    private void PaintArms(Pixmap canvas, Scene s, bool side)
+    // An arm over the torso takes a firm line, to stand out from a shirt or skin of much the same colour. In profile only
+    // the near one is painted here.
+    private void PaintArms(Pixmap canvas, Scene s, bool side, Func<bool, bool> wanted)
     {
-        if (!side)
+        if (!side && wanted(false))
         {
-            arms.Arm(s, false, false).Commit(canvas, null, false);
+            arms.Arm(s, false, false).Commit(canvas, null, false, true, 0.85f);
         }
 
-        // In profile the near arm lies wholly over the torso, so it takes a firm line to stand out from it.
-        arms.Arm(s, true, false).Commit(canvas, null, false, true, side ? 0.9f : 0.62f);
+        if (side || wanted(true))
+        {
+            arms.Arm(s, true, false).Commit(canvas, null, false, true, 0.85f);
+        }
     }
 
     private static void Submerge(Pixmap canvas, int waterRow)

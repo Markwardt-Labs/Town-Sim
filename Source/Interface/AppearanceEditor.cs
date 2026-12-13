@@ -9,7 +9,6 @@ namespace Markwardt.TownSim;
 internal sealed partial class AppearanceEditor(ScreenServices services, Appearance start, string confirm, Action? back = null, string? called = null) : HBoxContainer
 {
     private readonly List<Action> refreshers = [];
-    private readonly string[] builds = ["Slim", "Average", "Broad"];
     private CharacterPreview preview = null!;
     private LineEdit? name;
 
@@ -40,8 +39,7 @@ internal sealed partial class AppearanceEditor(ScreenServices services, Appearan
         VBoxContainer body = ui.Column(1);
         columns.AddChild(body);
         body.AddChild(ui.Text("Body", 8, ui.Heading));
-        Toggles(body, "Build", builds, look => (int)look.Build, (look, value) => look with { Build = (Build)value });
-        Choice(body, "Head", Wardrobe.HeadShapes, look => (int)look.Head, (look, value) => look with { Head = (HeadShape)value });
+        Choice(body, "Body type", Wardrobe.Bodies, look => (int)look.Body, (look, value) => look with { Body = (BodyType)value });
         Swatches(body, "Skin", Wardrobe.SkinTones, 10, look => look.Skin, (look, value) => look with { Skin = value });
         Choice(body, "Hairstyle", Wardrobe.HairStyles, look => look.Hair, (look, value) => look with { Hair = value });
         Swatches(body, "Hair color", Wardrobe.HairColors, 8, look => look.HairColor, (look, value) => look with { HairColor = value });
@@ -155,25 +153,6 @@ internal sealed partial class AppearanceEditor(ScreenServices services, Appearan
         foreach (Action refresher in refreshers)
         {
             refresher();
-        }
-    }
-
-    private void Toggles(VBoxContainer column, string label, string[] names, Func<Appearance, int> get, Func<Appearance, int, Appearance> set)
-    {
-        IUiKit ui = services.Ui;
-        HBoxContainer row = ui.Row(2);
-        column.AddChild(row);
-        row.AddChild(ui.Text(label, 7));
-
-        for (int index = 0; index < names.Length; index++)
-        {
-            int value = index;
-            Button button = ui.Button(names[index], () => Update(set(Look, value)));
-            button.Name = $"{label}_{names[index]}";
-            button.ToggleMode = true;
-            button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-            row.AddChild(button);
-            refreshers.Add(() => button.SetPressedNoSignal(get(Look) == value));
         }
     }
 

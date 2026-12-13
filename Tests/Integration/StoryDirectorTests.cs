@@ -65,6 +65,8 @@ internal sealed class StoryDirectorTests(Node testScene) : TestClass(testScene)
         (await Call(tools, "set_schedule", new { villager = "rowan", entries = new object?[] { null } })).ShouldStartWith("No entry was valid.");
         (await Call(tools, "say", new { villager = "rowan", text = "Fine day." })).ShouldBe("Said.");
         (await Call(tools, "send_letter", new { from = "Rowan", text = "For you.", gift = "bread" })).ShouldBe("Sent.");
+        // The new day puts up requests by chance, which would leave no room for the director's.
+        game.World.Requests.Clear();
         (await Call(tools, "post_request", new { villager = "rowan", item = "wood", count = 4, text = "Wood please." })).ShouldBe("Posted.");
         game.World.Cleared.Add("log");
         (await Call(tools, "start_encounter", new { kind = "forage", map = "forest", count = 2, text = "Look!" })).ShouldBe("It happened.");

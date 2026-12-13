@@ -68,10 +68,9 @@ internal sealed class CharactersWardrobeTests(Node testScene) : TestClass(testSc
                 Appearance look = new()
                 {
                     Child = child,
-                    Head = (HeadShape)(i % Wardrobe.HeadShapes.Count),
+                    Body = (BodyType)(i % Wardrobe.Bodies.Count),
                     Brows = (BrowShape)(i % Wardrobe.BrowShapes.Count),
                     BrowColor = i % Wardrobe.HairColors.Count,
-                    Build = (Build)(i / 3 % 3),
                     Hair = i,
                     Beard = i % Wardrobe.Beards.Count,
                     Top = i % Wardrobe.Tops.Count,

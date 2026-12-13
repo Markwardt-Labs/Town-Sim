@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of how a character gets their appearance on joining and how they change it afterwards.</summary>
 internal sealed class CustomizeTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Appearance sailor = new() { Head = HeadShape.Square, Brows = BrowShape.Unibrow, BrowColor = 3, Build = Build.Broad, Skin = 7, Hair = 6, HairColor = 12, Beard = 5, Top = 6, TopColor = 13, Bottom = 4, BottomColor = 3, Shoes = 3, ShoeColor = 4, Accessory = 6 };
+    private readonly Appearance sailor = new() { Body = BodyType.Portly, Brows = BrowShape.Unibrow, BrowColor = 3, Skin = 7, Hair = 6, HairColor = 12, Beard = 5, Top = 6, TopColor = 13, Bottom = 4, BottomColor = 3, Shoes = 3, ShoeColor = 4, Accessory = 6 };
 
     /// <summary>Each new farmer is dressed in something valid, grown and unlike the others.</summary>
     [Test]
@@ -73,7 +73,7 @@ internal sealed class CustomizeTests(Node testScene) : TestClass(testScene)
         game.Send(player, CommandKind.Customize, text: sailor.Code);
         Appearance before = player.Appearance;
 
-        foreach (string text in (string[])["", " ", "hello", "1.2.3", "a.b.c.d.e.f.g.h.i.j.k.l.m.n.o", "1.1.0.1.1.1.1.1.1.1.1.1.1.1", "1.1.0.1.1.1.1.1.1.1.1.1.1.1.1.1", new string('9', 10000), string.Join('.', Enumerable.Repeat("1", 5000)), "\0\0\0"])
+        foreach (string text in (string[])["", " ", "hello", "1.2.3", "a.b.c.d.e.f.g.h.i.j.k.l.m.n.o", "1.1.0.1.1.1.1.1.1.1.1.1.1.1", "1.1.0.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1", new string('9', 10000), string.Join('.', Enumerable.Repeat("1", 5000)), "\0\0\0"])
         {
             game.Run(2);
             game.Send(player, CommandKind.Customize, text: text);

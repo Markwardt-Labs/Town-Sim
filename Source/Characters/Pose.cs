@@ -78,7 +78,7 @@ internal sealed record Pose
     /// <summary>Gets a value indicating whether the tool is held out in front of the body, so that seen from behind the body hides it.</summary>
     public bool Ahead { get; init; }
 
-    /// <summary>Gets a value indicating whether the arms are drawn over the head, as in a wave or a cheer, instead of behind it.</summary>
+    /// <summary>Gets a value indicating whether the arms are drawn over the head, as in a wave or a cheer, instead of behind it. In profile, an arm with its own profile target passes behind the head.</summary>
     public bool ArmOver { get; init; }
 
     /// <summary>Gets how far the bowstring is drawn back, in pixels.</summary>

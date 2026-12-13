@@ -13,8 +13,8 @@ internal static class Wardrobe
         "ac3424", "de5c26", "8c8a98", "c8c8d6", "e8e8f4", "3858b0", "50ac64", "b454c0",
     ];
 
-    /// <summary>Gets the names of the head shapes, in the order of <see cref="HeadShape" />.</summary>
-    public static IReadOnlyList<string> HeadShapes { get; } = ["Round", "Tapered", "Square", "Short", "Tall", "Wide"];
+    /// <summary>Gets the names of the body types, in the order of <see cref="BodyType" />.</summary>
+    public static IReadOnlyList<string> Bodies { get; } = ["Average", "Athletic", "Lanky", "Petite", "Curvy", "Stout", "Portly", "Elder"];
 
     /// <summary>Gets the names of the eyebrow shapes, in the order of <see cref="BrowShape" />.</summary>
     public static IReadOnlyList<string> BrowShapes { get; } = ["None", "Normal", "Long", "Unibrow"];

@@ -18,8 +18,11 @@ internal sealed record Rig
     /// <summary>Gets the last row of the feet; the line under them takes the row below.</summary>
     public int FootY { get; init; } = 29;
 
-    /// <summary>Gets the width of the torso seen from the front.</summary>
-    public required int TorsoW { get; init; }
+    /// <summary>Gets the width of each torso row seen from the front, from the neck down; every width is even.</summary>
+    public required IReadOnlyList<int> Front { get; init; }
+
+    /// <summary>Gets the first column and width of each torso row in profile, facing right, from the neck down.</summary>
+    public required IReadOnlyList<(int Left, int Width)> Profile { get; init; }
 
     /// <summary>Gets the width of an arm.</summary>
     public int ArmW { get; init; } = 2;
@@ -27,23 +30,23 @@ internal sealed record Rig
     /// <summary>Gets the width of a leg.</summary>
     public required int LegW { get; init; }
 
-    /// <summary>Gets the width of the torso in profile.</summary>
-    public required int SideW { get; init; }
+    /// <summary>Gets how many pixels the head is carried forward of the body, seen in profile.</summary>
+    public int Stoop { get; init; }
 
     /// <summary>Gets the length of an arm from shoulder to hand.</summary>
     public required float ArmLength { get; init; }
 
-    /// <summary>Gets a value indicating whether a hanging arm shows a pixel thinner from the front or behind.</summary>
-    public bool Lithe { get; init; }
-
     /// <summary>Gets a value indicating whether this is a child's body.</summary>
     public required bool Child { get; init; }
 
+    /// <summary>Gets the outline of the head.</summary>
+    public required HeadShape Head { get; init; }
+
     /// <summary>Gets the row of the top of the eyes relative to the top of the head.</summary>
-    public int EyeRow { get; init; } = 5;
+    public int EyeRow { get; init; } = 6;
 
     /// <summary>Gets the row of the mouth relative to the top of the head.</summary>
-    public int MouthRow { get; init; } = 7;
+    public int MouthRow { get; init; } = 8;
 
     /// <summary>Gets the number of torso rows.</summary>
     public int TorsoRows => HipY - ShoulderY + 1;
@@ -52,22 +55,46 @@ internal sealed record Rig
     /// <param name="a">The appearance.</param>
     /// <returns>The measurements.</returns>
     public static Rig For(Appearance a)
-    {
-        // Only the broad build is meant to look heavy. The slim one is told from the average by thinner arms and less depth.
-        bool broad = a.Build == Build.Broad;
-        int torso = broad ? 10 : 6;
-        int leg = broad ? 3 : 2;
-        int side = a.Build switch { Build.Slim => 5, Build.Average => 6, _ => 8 };
-        bool lithe = a.Build == Build.Slim;
+        => a.Child ? Small(a.Body) : Grown(a.Body);
 
-        return a.Child
-            ? new Rig { HeadTop = 9, HeadRows = 9, ShoulderY = 18, HipY = 23, TorsoW = broad ? 8 : 6, LegW = 2, SideW = Math.Max(5, side - 1), Lithe = lithe, ArmLength = 4f, Child = true }
-            : new Rig { HeadTop = 4, HeadRows = 9, ShoulderY = 13, HipY = 21, TorsoW = torso, LegW = leg, SideW = side, Lithe = lithe, ArmLength = 6f, Child = false };
+    /// <summary>Gets the width of a torso row seen from the front.</summary>
+    /// <param name="row">The row, 0 at the neck.</param>
+    /// <returns>The width in pixels.</returns>
+    public int Width(int row)
+        => Front[Math.Clamp(row, 0, Front.Count - 1)];
+
+    /// <summary>Gets where a torso row is in profile, before any lean.</summary>
+    /// <param name="row">The row, 0 at the neck.</param>
+    /// <returns>The first column and the width in pixels.</returns>
+    public (int Left, int Width) Depth(int row)
+        => Profile[Math.Clamp(row, 0, Profile.Count - 1)];
+
+    // The bodies differ by a row of height and a couple of pixels of width, told apart mostly by their heads and outline.
+    private static Rig Grown(BodyType body)
+        => body switch
+        {
+            BodyType.Athletic => Make(HeadShape.Square, 4, 13, [6, 8, 8, 8, 6, 6, 6, 6, 6, 6], [(5, 5), (5, 6), (5, 6), (5, 6), (5, 5), (5, 5), (5, 5), (5, 5), (5, 5), (5, 5)]),
+            BodyType.Lanky => Make(HeadShape.Long, 3, 13, [4, 6, 6, 6, 6, 6, 6, 6, 6, 6], Even(5, 10)),
+            BodyType.Petite => Make(HeadShape.Short, 5, 14, [4, 6, 6, 6, 6, 6, 6, 6, 6], Even(5, 9)),
+            BodyType.Curvy => Make(HeadShape.Soft, 4, 13, [4, 6, 6, 6, 6, 6, 6, 6, 6, 6], [(5, 5), (5, 5), (5, 6), (5, 6), (5, 5), (5, 5), (4, 6), (4, 6), (4, 6), (5, 5)]),
+            BodyType.Stout => Make(HeadShape.Square, 4, 13, [6, 8, 8, 8, 8, 8, 8, 8, 8, 8], Even(6, 10)),
+            BodyType.Portly => Make(HeadShape.Soft, 4, 13, [4, 6, 6, 8, 8, 8, 8, 8, 8, 8], [(5, 5), (5, 6), (5, 6), (5, 7), (5, 7), (5, 7), (5, 7), (5, 7), (5, 6), (5, 6)]),
+            BodyType.Elder => Make(HeadShape.Aged, 5, 14, [4, 6, 6, 6, 6, 6, 6, 6, 6], [(5, 5), (4, 6), (4, 6), (4, 6), (5, 5), (5, 5), (5, 5), (5, 5), (5, 5)]) with { Stoop = 1 },
+            _ => Make(HeadShape.Round, 4, 13, [4, 6, 6, 6, 6, 6, 6, 6, 6, 6], Even(5, 10)),
+        };
+
+    // Every child is built alike, apart from the head they take after and a sturdier chest on those who will be sturdy.
+    private static Rig Small(BodyType body)
+    {
+        bool sturdy = body is BodyType.Stout or BodyType.Portly;
+        int chest = sturdy ? 8 : 6;
+
+        return Make(Grown(body).Head, 9, 18, [chest - 2, chest, chest, chest, chest, chest], Even(sturdy ? 6 : 5, 6)) with { HipY = 23, ArmLength = 4f, Child = true };
     }
 
-    /// <summary>Gets the width of a torso row seen from the front: the shoulders slope in at the neck.</summary>
-    /// <param name="row">The row, 0 at the neck.</param>
-    /// <returns>The width in pixels, always even.</returns>
-    public int Width(int row)
-        => Math.Clamp(TorsoW + (row == 0 ? -2 : 0), 4, 12);
+    private static IReadOnlyList<(int Left, int Width)> Even(int width, int rows)
+        => [.. Enumerable.Repeat((7 - (width / 2), width), rows)];
+
+    private static Rig Make(HeadShape head, int headTop, int shoulderY, IReadOnlyList<int> front, IReadOnlyList<(int Left, int Width)> profile)
+        => new() { Head = head, HeadTop = headTop, HeadRows = 9, ShoulderY = shoulderY, HipY = 22, Front = front, Profile = profile, LegW = 2, ArmLength = 6f, Child = false };
 }

@@ -19,20 +19,25 @@ internal sealed class LegPainter
 
         if (s.View == Facing.Side)
         {
-            float hx = 8.2f + (right ? 0f : -0.8f);
+            // The body is seen turned a little toward the viewer, so the far leg stands ahead of the near one, and higher while
+            // both are planted.
+            float hx = right ? 7f : 9f;
+            float back = !right && !seated && Planted(foot) && Planted(Stance(s, true)) ? 1f : 0f;
 
-            return ((hx, hipY), (hx + (foot.F * scale), groundY - (seated ? 0f : foot.U * scale)));
+            return ((hx, hipY), (hx + (foot.F * scale), groundY - back - (seated ? 0f : foot.U * scale)));
         }
 
         float sign = (s.View == Facing.Front) == right ? -1f : 1f;
+        // The legs stand close at the hips and spread toward the feet.
         float x = 8f + (sign * (1f + (s.Rig.LegW / 2f)));
+        float hip = seated ? x : x - sign;
 
         // From the front and from behind alike, the leading foot takes the weight, crossing in under the body, and the trailing
         // one comes up off the ground. Judged by which is nearer the viewer instead, both would rise together seen from behind.
         float inward = !seated && foot.F >= 2.5f ? 1f : 0f;
         float lift = seated ? 0f : foot.U + (foot.F <= -2.5f ? 1f : 0f);
 
-        return ((x, hipY), (x + (sign * (foot.S - inward)), groundY - lift));
+        return ((hip, hipY), (x + (sign * (foot.S - inward)), groundY - lift));
     }
 
     /// <summary>Paints one leg with its trouser leg and shoe.</summary>
@@ -94,6 +99,9 @@ internal sealed class LegPainter
         return l;
     }
 
+    private static bool Planted(Vec3 foot)
+        => foot.F == 0f && foot.U == 0f;
+
     private static Vec3 Stance(Scene s, bool right)
         => (s.View == Facing.Side ? (right ? s.Pose.ProfileFootR : s.Pose.ProfileFootL) : null) ?? (right ? s.Pose.FootR : s.Pose.FootL);
 
@@ -102,7 +110,7 @@ internal sealed class LegPainter
 
     // Legs are shorter on a child, and their stride with them.
     private static float Scale(Rig rig)
-        => (rig.FootY - rig.HipY) / 8f;
+        => rig.Child ? 0.75f : 1f;
 
     // A foot kicked up behind hangs toes down, its sole turned back.
     private void Kicked(Layer l, Scene s, bool far, float fx, int row, int skin)
@@ -131,13 +139,6 @@ internal sealed class LegPainter
         bool outwardLeft = !side && (s.View == Facing.Front) == right;
         int toeFrom = outwardLeft ? left - 1 : left;
         int toeTo = side ? left + width + 1 : outwardLeft ? left + width - 1 : left + width;
-
-        // The heel of a foot seen from behind shows no toes.
-        if (s.View == Facing.Back)
-        {
-            toeFrom = left;
-            toeTo = left + width - 1;
-        }
 
         l.Row(row, toeFrom, toeTo, bare, Tone.Mid);
         l.Row(row - 1, left, side ? left + width : left + width - 1, shoes == 2 ? skin : bare, Tone.Light);

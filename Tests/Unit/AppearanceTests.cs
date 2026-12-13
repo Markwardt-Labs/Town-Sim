@@ -42,23 +42,44 @@ internal sealed class AppearanceTests(Node testScene) : TestClass(testScene)
 
         Appearances.Valid(widest).ShouldBeTrue();
         Appearances.Valid(least).ShouldBeTrue();
-        widest.Head.ShouldBe(HeadShape.Wide);
+        widest.Body.ShouldBe(BodyType.Stout);
         widest.Brows.ShouldBe(BrowShape.Unibrow);
-        least.Head.ShouldBe(HeadShape.Round);
+        least.Body.ShouldBe(BodyType.Average);
         least.Brows.ShouldBe(BrowShape.None);
+
+        Appearance.Parse(string.Join('.', Enumerable.Repeat("999", 16)))!.Body.ShouldBe(BodyType.Elder);
+        Appearance.Parse(string.Join('.', Enumerable.Repeat("-5", 16)))!.Body.ShouldBe(BodyType.Average);
     }
 
-    /// <summary>A code of an older save, which begins with one of three genders and ends at the accessory, becomes a head shape with plain brows the color of the hair.</summary>
+    /// <summary>A code of an older save, which gave a head and a build, becomes the nearest body type with everything else as it was.</summary>
+    [Test]
+    public void AHeadAndBuildBecomeABodyType()
+    {
+        (int Head, int Build, BodyType Body)[] expected =
+        [
+            (0, 0, BodyType.Average), (3, 0, BodyType.Petite), (4, 0, BodyType.Lanky), (2, 0, BodyType.Average),
+            (0, 1, BodyType.Average), (1, 1, BodyType.Average), (2, 1, BodyType.Athletic), (4, 1, BodyType.Lanky), (5, 1, BodyType.Average),
+            (0, 2, BodyType.Stout), (3, 2, BodyType.Stout), (5, 2, BodyType.Stout),
+        ];
+
+        foreach ((int head, int build, BodyType body) in expected)
+        {
+            Appearance read = Appearance.Parse($"{head}.{build}.1.4.5.6.3.1.2.3.4.5.1.7.2.3.9")!;
+
+            read.ShouldBe(new Appearance { Body = body, Child = true, Skin = 4, Hair = 5, HairColor = 6, Eyes = 3, Beard = 1, Top = 2, TopColor = 3, Bottom = 4, BottomColor = 5, Shoes = 1, ShoeColor = 7, Accessory = 2, Brows = BrowShape.Unibrow, BrowColor = 9 });
+            Appearance.Parse(read.Code).ShouldBe(read);
+        }
+    }
+
+    /// <summary>A code of an older save, which begins with one of three genders and ends at the accessory, becomes a body type with plain brows the color of the hair.</summary>
     [Test]
     public void AnOlderCodeIsStillRead()
     {
-        HeadShape[] heads = [HeadShape.Tapered, HeadShape.Square, HeadShape.Round];
-
-        for (int gender = 0; gender < heads.Length; gender++)
+        for (int gender = 0; gender < 3; gender++)
         {
             Appearance read = Appearance.Parse($"{gender}.2.0.4.5.6.3.1.2.3.4.5.1.7.2")!;
 
-            read.ShouldBe(new Appearance { Head = heads[gender], Build = Build.Broad, Skin = 4, Hair = 5, HairColor = 6, Eyes = 3, Beard = 1, Top = 2, TopColor = 3, Bottom = 4, BottomColor = 5, Shoes = 1, ShoeColor = 7, Accessory = 2, Brows = BrowShape.Normal, BrowColor = 6 });
+            read.ShouldBe(new Appearance { Body = BodyType.Stout, Skin = 4, Hair = 5, HairColor = 6, Eyes = 3, Beard = 1, Top = 2, TopColor = 3, Bottom = 4, BottomColor = 5, Shoes = 1, ShoeColor = 7, Accessory = 2, Brows = BrowShape.Normal, BrowColor = 6 });
         }
     }
 
@@ -135,8 +156,7 @@ internal sealed class AppearanceTests(Node testScene) : TestClass(testScene)
         }
 
         worn.Select(look => look.Skin).Distinct().Count().ShouldBe(Wardrobe.SkinTones.Count);
-        worn.Select(look => look.Head).Distinct().Count().ShouldBe(Wardrobe.HeadShapes.Count);
-        worn.Select(look => look.Build).Distinct().Count().ShouldBe(3);
+        worn.Select(look => look.Body).Distinct().Count().ShouldBe(Wardrobe.Bodies.Count);
         worn.Select(look => look.Brows).Distinct().Count().ShouldBeGreaterThanOrEqualTo(3);
         worn.Select(look => look.Eyes).Distinct().Count().ShouldBe(Wardrobe.EyeColors.Count);
     }
@@ -152,7 +172,7 @@ internal sealed class AppearanceTests(Node testScene) : TestClass(testScene)
         {
             Appearance made = Appearances.Reroll(random, outfit);
 
-            made.ShouldBe(outfit with { Head = made.Head, Build = made.Build, Skin = made.Skin, Hair = made.Hair, HairColor = made.HairColor, Eyes = made.Eyes, Brows = made.Brows, BrowColor = made.BrowColor });
+            made.ShouldBe(outfit with { Body = made.Body, Skin = made.Skin, Hair = made.Hair, HairColor = made.HairColor, Eyes = made.Eyes, Brows = made.Brows, BrowColor = made.BrowColor });
         }
     }
 
@@ -167,8 +187,8 @@ internal sealed class AppearanceTests(Node testScene) : TestClass(testScene)
     [Test]
     public void AChildTakesAfterTheirParents()
     {
-        Appearance mother = new() { Skin = 6, HairColor = 1, Eyes = 4, Head = HeadShape.Tall };
-        Appearance father = new() { Skin = 2, HairColor = 9, Eyes = 3, Head = HeadShape.Wide };
+        Appearance mother = new() { Skin = 6, HairColor = 1, Eyes = 4, Body = BodyType.Lanky };
+        Appearance father = new() { Skin = 2, HairColor = 9, Eyes = 3, Body = BodyType.Stout };
 
         foreach (int id in Enumerable.Range(0, 24))
         {
@@ -176,7 +196,7 @@ internal sealed class AppearanceTests(Node testScene) : TestClass(testScene)
 
             Appearances.Valid(child).ShouldBeTrue();
             child.Child.ShouldBeTrue();
-            child.Head.ShouldBe(id % 2 == 0 ? mother.Head : father.Head);
+            child.Body.ShouldBe(id % 2 == 0 ? mother.Body : father.Body);
             child.BrowColor.ShouldBe(child.HairColor);
             child.Skin.ShouldBeInRange(2, 6);
             new[] { 1, 9 }.ShouldContain(child.HairColor);
@@ -184,6 +204,7 @@ internal sealed class AppearanceTests(Node testScene) : TestClass(testScene)
             Appearances.Child(id % 2 == 1, mother, father, id).ShouldBe(child);
         }
 
+        Appearances.Child(false, new Appearance { Body = BodyType.Elder }, null, 3).Body.ShouldBe(BodyType.Average);
         Appearances.Child(false, mother, null, 3).Skin.ShouldBeInRange(6, 7);
         Enumerable.Range(0, 24).Select(id => Appearances.Child(false, mother, father, id).Code).Distinct().Count().ShouldBeGreaterThan(6);
     }
@@ -206,7 +227,7 @@ internal sealed class AppearanceTests(Node testScene) : TestClass(testScene)
         Appearances.Grown(new Appearance { Child = true }).Child.ShouldBeFalse();
         Appearances.Valid(new Appearance { Top = 12 }).ShouldBeFalse();
         Appearances.Valid(new Appearance { Skin = -1 }).ShouldBeFalse();
-        Appearances.Valid(new Appearance { Head = (HeadShape)7 }).ShouldBeFalse();
+        Appearances.Valid(new Appearance { Body = (BodyType)99 }).ShouldBeFalse();
         Appearances.Valid(new Appearance { Brows = (BrowShape)9 }).ShouldBeFalse();
         Appearances.Valid(new Appearance { BrowColor = -1 }).ShouldBeFalse();
         Appearances.Valid(new Appearance { Accessory = Wardrobe.Accessories.Count - 1 }).ShouldBeTrue();
