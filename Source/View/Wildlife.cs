@@ -9,13 +9,14 @@ internal interface IWildlife
     /// <summary>Takes every animal away.</summary>
     void Clear();
 
-    /// <summary>Moves them on, bringing out more where there are too few.</summary>
+    /// <summary>Moves them on, bringing out more where there are too few. None comes or goes where it can be seen: one chased off runs or flies somewhere else on the map, and one that is to go, or new, does so out of view.</summary>
     /// <param name="layer">The node they stand in.</param>
     /// <param name="state">The game.</param>
     /// <param name="map">The map being shown.</param>
     /// <param name="waters">Where that map's open water is, which ducks and fish keep to.</param>
+    /// <param name="view">The part of the map on the screen, in the layer's pixels.</param>
     /// <param name="delta">The seconds since the last call.</param>
-    void Step(Node2D layer, GameState state, MapState map, IWaters waters, float delta);
+    void Step(Node2D layer, GameState state, MapState map, IWaters waters, Rect2 view, float delta);
 }
 
 /// <inheritdoc />
@@ -65,7 +66,7 @@ internal sealed class Wildlife(IArt art) : IWildlife
     }
 
     /// <inheritdoc />
-    public void Step(Node2D layer, GameState state, MapState map, IWaters waters, float delta)
+    public void Step(Node2D layer, GameState state, MapState map, IWaters waters, Rect2 view, float delta)
     {
         List<Vector2> people = [.. state.Players.Values.Where(player => player.Connected && player.Map == map.Id).Select(player => new Vector2(player.X * 16, player.Y * 16))];
         List<Vector2> bread = [.. state.Players.Values.Where(player => player.Connected && player.Map == map.Id && player.Held == "bread").Select(player => new Vector2(player.X * 16, player.Y * 16))];
@@ -90,7 +91,7 @@ internal sealed class Wildlife(IArt art) : IWildlife
 
                     if (welcome.Length > 0)
                     {
-                        Arrive(layer, map, waters, welcome[random.Next(welcome.Length)], people);
+                        Arrive(layer, map, waters, welcome[random.Next(welcome.Length)], people, stocked ? view : null);
                     }
                 }
             }
@@ -103,16 +104,22 @@ internal sealed class Wildlife(IArt art) : IWildlife
         {
             Creature creature = creatures[index];
 
+            // One whose time is over (a bird at dusk, say) makes off, and is only taken away once out of sight.
+            if (!kinds.Contains(creature.Kind))
+            {
+                creature.Leaving = true;
+            }
+
             if (Paddles(creature.Kind))
             {
                 creature.Paddle(map, waters, people, bread, random, delta);
             }
             else
             {
-                creature.Move(map, people, random, delta);
+                creature.Move(map, people, view, random, delta);
             }
 
-            if (creature.Gone || !kinds.Contains(creature.Kind))
+            if (creature.Gone || (creature.Leaving && !creature.Seen(view)))
             {
                 creature.Node.QueueFree();
                 creatures.RemoveAt(index);
@@ -217,16 +224,25 @@ internal sealed class Wildlife(IArt art) : IWildlife
 
     // Whatever swims passes over coral and chasm alike.
     private static bool Open(MapState map, Cell cell)
-        => map.Id == "reef" ? map.Contains(cell) : !map.IsBlocked(cell);
+        => map.Contains(cell) && (map.Id == "reef" || !map.IsBlocked(cell));
 
-    private void Arrive(Node2D layer, MapState map, IWaters waters, string kind, List<Vector2> people)
+    // Where one stands with its feet in the middle of a tile.
+    private static Vector2 Feet(Cell cell)
+        => new((cell.X * 16) + 8, (cell.Y * 16) + 12);
+
+    private static Cell Under(Vector2 feet)
+        => new((int)MathF.Floor(feet.X / 16), (int)MathF.Floor((feet.Y - 4) / 16));
+
+    // A map first seen is stocked all over, as it comes into view with them; one that comes later comes where it is not seen.
+    private void Arrive(Node2D layer, MapState map, IWaters waters, string kind, List<Vector2> people, Rect2? hidden)
     {
         for (int attempt = 0; attempt < 30; attempt++)
         {
             Cell cell = new(random.Next(map.Width), random.Next(map.Height));
-            Vector2 feet = new((cell.X * 16) + 8, (cell.Y * 16) + 12);
+            Vector2 feet = Feet(cell);
 
-            if ((Paddles(kind) ? Swimmable(map, waters, feet) && Deep(map, feet + new Vector2(16, 0)) && Deep(map, feet - new Vector2(16, 0)) : Open(map, cell) && Suits(map, kind, cell)) && people.All(person => person.DistanceTo(feet) > 80))
+            if ((Paddles(kind) ? Swimmable(map, waters, feet) && Deep(map, feet + new Vector2(16, 0)) && Deep(map, feet - new Vector2(16, 0)) : Open(map, cell) && Suits(map, kind, cell)) && people.All(person => person.DistanceTo(feet) > 80)
+                && !(hidden is { } view && view.Grow(32).HasPoint(feet)))
             {
                 Rect2 region = art.Region("wild_" + kind);
                 Vector2 frame = new(region.Size.X / (kind is "deer" or "fox" or "snowfox" ? 3 : 2), region.Size.Y);
@@ -255,33 +271,67 @@ internal sealed class Wildlife(IArt art) : IWildlife
     private sealed class Creature(string kind, Sprite2D node, Vector2 corner, Vector2 frame)
     {
         private readonly Node2D? shadow = node.GetNodeOrNull<Node2D>("WildShadow");
+        private readonly float[] turns = [0f, 0.6f, -0.6f, 1.2f, -1.2f, 1.9f, -1.9f];
         private Vector2 target = node.Position;
         private Vector2 away;
         private float rest;
         private float clock;
-        private float fled;
+        private float running;
+        private float speed;
+        private bool flying;
 
         public string Kind => kind;
 
         public Sprite2D Node => node;
 
-        public bool Gone => fled > 1.5f;
+        public bool Leaving { get; set; }
+
+        public bool Gone { get; private set; }
 
         private bool Swims => Kind is "angelfish" or "bluetang" or "seahorse" or "turtle";
 
-        public void Move(MapState map, List<Vector2> people, Random random, float delta)
+        private bool Flies => Kind is "bird" or "gull" or "parrot";
+
+        private float Pace => Kind switch { "frog" => 30, "squirrel" => 40, "lizard" => 26, "deer" => 12, "fox" or "snowfox" => 22, "seahorse" => 6, "turtle" => 10, _ => 16 };
+
+        private float Dash => Kind switch { "deer" => 120, "crab" => 45, _ => 90 };
+
+        // Whether any of it could be on the screen.
+        public bool Seen(Rect2 view)
+            => view.Grow(Math.Max(frame.X, frame.Y) + 8).HasPoint(node.Position);
+
+        public void Move(MapState map, List<Vector2> people, Rect2 view, Random random, float delta)
         {
             clock += delta;
 
-            if (fled == 0 && people.FirstOrDefault(person => person.DistanceTo(node.Position) < 36, Vector2.Inf) is { } near && near != Vector2.Inf)
+            if (flying)
             {
-                away = near.DistanceTo(node.Position) < 1 ? Vector2.Right : (node.Position - near).Normalized();
-                fled = delta;
+                Fly(map, people, view, random, delta);
+                return;
             }
 
-            if (fled > 0)
+            bool startled = people.Any(person => person.DistanceTo(node.Position) < 36);
+
+            // Chased off, it makes for somewhere well away; sent off, it goes on its way where it will be out of sight.
+            if ((startled && (running == 0 || speed < Dash)) || (Leaving && running == 0))
             {
-                Flee(delta);
+                Vector2 near = people.Count == 0 ? node.Position - Vector2.Right : people.MinBy(person => person.DistanceTo(node.Position));
+                away = near.DistanceTo(node.Position) < 1 ? Vector2.Right : (node.Position - near).Normalized();
+
+                if (Flies)
+                {
+                    TakeOff();
+                    return;
+                }
+
+                target = Refuge(map, people, view, random, !startled);
+                speed = startled ? Dash : Pace * 2;
+                running = delta;
+            }
+
+            if (running > 0)
+            {
+                Run(map, random, delta);
                 return;
             }
 
@@ -295,7 +345,7 @@ internal sealed class Wildlife(IArt art) : IWildlife
                     Vector2 next = node.Position + new Vector2((random.NextSingle() * 48) - 24, Kind == "crab" ? (random.NextSingle() * 4) - 2 : (random.NextSingle() * 32) - 16);
                     rest = 1 + (random.NextSingle() * 4);
 
-                    if (Open(map, new Cell((int)MathF.Floor(next.X / 16), (int)MathF.Floor((next.Y - 4) / 16))))
+                    if (Open(map, Under(next)))
                     {
                         target = next;
                     }
@@ -306,7 +356,7 @@ internal sealed class Wildlife(IArt art) : IWildlife
             }
 
             node.FlipH = target.X > node.Position.X;
-            node.Position = node.Position.MoveToward(target, Kind switch { "frog" => 30, "squirrel" => 40, "lizard" => 26, "deer" => 12, "fox" or "snowfox" => 22, "seahorse" => 6, "turtle" => 10, _ => 16 } * delta);
+            node.Position = node.Position.MoveToward(target, Pace * delta);
             Show((int)(clock * 6) % 2);
         }
 
@@ -358,23 +408,116 @@ internal sealed class Wildlife(IArt art) : IWildlife
             Show(!moved && clock % (treat is null ? 7 : 1.6f) < (treat is null ? 1.2f : 0.7f) ? 1 : 0);
         }
 
-        private void Flee(float delta)
+        // Somewhere to run to: well away from everyone and not back past whoever it runs from, or, for one going for good,
+        // the nearest place out of sight. The nearest that will do is taken, so that it does not cross the whole map.
+        private Vector2 Refuge(MapState map, List<Vector2> people, Rect2 view, Random random, bool hiding)
         {
-            fled += delta;
-            node.FlipH = away.X > 0;
+            Vector2? best = null;
+            float bestRun = float.MaxValue;
 
-            // Birds take to the air; the rest run for it.
-            Vector2 heading = Kind is "bird" or "gull" or "parrot" ? (away + new Vector2(0, -1.2f)).Normalized() : away;
-            node.Position += heading * (Kind switch { "deer" => 120, "crab" => 45, _ => 90 }) * delta;
+            for (int attempt = 0; attempt < 60; attempt++)
+            {
+                Cell cell = new(random.Next(map.Width), random.Next(map.Height));
+                Vector2 feet = Feet(cell);
+                float run = feet.DistanceTo(node.Position);
+                bool fits = hiding
+                    ? !view.Grow(32).HasPoint(feet)
+                    : run >= 96 && people.All(person => person.DistanceTo(feet) >= 160) && (feet - node.Position).Normalized().Dot(away) > 0.2f;
 
-            // Once in the air it leaves its shadow behind.
-            if (Kind is "bird" or "gull" or "parrot" && shadow is not null)
+                if (fits && run < bestRun && Open(map, cell) && Suits(map, Kind, cell))
+                {
+                    best = feet;
+                    bestRun = run;
+                }
+            }
+
+            return best ?? node.Position + (away * 96);
+        }
+
+        // It runs for its refuge, turning aside from whatever is in the way, and settles there, or wherever it is cornered.
+        private void Run(MapState map, Random random, float delta)
+        {
+            running += delta;
+            Vector2 left = target - node.Position;
+            Vector2 heading = left.Length() < 2 || running > 8 ? Vector2.Zero : Clear(map, left.Normalized());
+
+            if (heading == Vector2.Zero)
+            {
+                running = 0;
+                target = node.Position;
+                rest = 1 + (random.NextSingle() * 3);
+                Show(Idling());
+                return;
+            }
+
+            node.FlipH = heading.X > 0;
+            node.Position += heading * MathF.Min(speed * delta, left.Length());
+            Show((int)(clock * (speed > Pace * 2 ? 10 : 6)) % 2);
+        }
+
+        // The way nearest the one wanted that is not straight into something.
+        private Vector2 Clear(MapState map, Vector2 wanted)
+        {
+            foreach (float turn in turns)
+            {
+                Vector2 way = wanted.Rotated(turn);
+
+                if (Open(map, Under(node.Position + (way * 8))))
+                {
+                    return way;
+                }
+            }
+
+            return Vector2.Zero;
+        }
+
+        // A bird takes to the air and leaves its shadow behind.
+        private void TakeOff()
+        {
+            flying = true;
+            node.ZIndex = 4;
+
+            if (shadow is not null)
             {
                 shadow.Visible = false;
             }
-            node.Modulate = new Color(1, 1, 1, Math.Clamp(2 - (fled * 1.4f), 0, 1));
-            node.ZIndex = Kind is "bird" or "gull" or "parrot" ? 4 : 0;
+        }
+
+        // It flies up and away until it is out of sight, and then comes down somewhere else out of sight, unless it is
+        // going for good or there is nowhere unseen to land.
+        private void Fly(MapState map, List<Vector2> people, Rect2 view, Random random, float delta)
+        {
+            node.FlipH = away.X > 0;
+            node.Position += (away + new Vector2(0, -1.2f)).Normalized() * Dash * delta;
             Show((int)(clock * 10) % 2);
+
+            if (Seen(view))
+            {
+                return;
+            }
+
+            for (int attempt = 0; attempt < 40 && !Leaving; attempt++)
+            {
+                Cell cell = new(random.Next(map.Width), random.Next(map.Height));
+                Vector2 feet = Feet(cell);
+
+                if (!view.Grow(32).HasPoint(feet) && Open(map, cell) && Suits(map, Kind, cell) && people.All(person => person.DistanceTo(feet) > 80))
+                {
+                    flying = false;
+                    node.Position = target = feet;
+                    node.ZIndex = 0;
+                    rest = 1 + (random.NextSingle() * 3);
+
+                    if (shadow is not null)
+                    {
+                        shadow.Visible = true;
+                    }
+
+                    return;
+                }
+            }
+
+            Gone = true;
         }
 
         private void Show(int beat)

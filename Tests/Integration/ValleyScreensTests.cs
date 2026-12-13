@@ -214,7 +214,7 @@ internal sealed class ValleyScreensTests(Node testScene) : TestClass(testScene)
         screen.Menu.Pad = false;
     }
 
-    /// <summary>Insects and arrows are drawn where they are, glow if they can, and go when they go.</summary>
+    /// <summary>Insects and arrows are drawn where they are and glow if they can. An insect that comes out in sight flies in from beyond the edge of the screen and one that goes flies off out of sight first, while an arrow goes when it goes.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]
     public async Task InsectsAndArrowsAreDrawn()
@@ -236,6 +236,21 @@ internal sealed class ValleyScreensTests(Node testScene) : TestClass(testScene)
         Sprites().ShouldBe(sprites + 3);
         screen.All<PointLight2D>().Count().ShouldBe(lights + 1);
         PointLight2D glow = screen.All<PointLight2D>().Single(light => light.TextureScale < 0.5f);
+        Sprite2D fly = glow.GetParent<Sprite2D>();
+        Vector2 perch = new(240, 544);
+        fly.Position.DistanceTo(perch).ShouldBeGreaterThan(48, "the map was already in sight, so it flies in");
+        float gap = fly.Position.DistanceTo(perch);
+        Tick();
+        fly.Position.DistanceTo(perch).ShouldBeLessThan(gap);
+
+        for (int tick = 0; tick < 300 && fly.Position.DistanceTo(perch) > 2; tick++)
+        {
+            Tick();
+        }
+
+        // Come in, it flutters about as the host has it.
+        Tick();
+
         glow.Energy.ShouldBeGreaterThan(0);
         glow.GetParent<Sprite2D>().FlipH.ShouldBeTrue();
         Sprite2D arrow = screen.All<Sprite2D>().Single(sprite => MathF.Abs(sprite.Rotation - (MathF.PI / 2)) < 0.001f);
@@ -251,9 +266,38 @@ internal sealed class ValleyScreensTests(Node testScene) : TestClass(testScene)
         game.State.Critters.Clear();
         game.State.Arrows.Clear();
         await Settle();
+        Sprites().ShouldBe(sprites + 2, "the insects fly off, still in sight");
+
+        for (int tick = 0; tick < 400 && Sprites() > sprites; tick++)
+        {
+            Tick();
+        }
+
         await Settle();
         Sprites().ShouldBe(sprites);
         screen.All<PointLight2D>().Count().ShouldBe(lights);
+    }
+
+    /// <summary>An insect netted goes into the net at once.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task ANettedInsectGoesAtOnce()
+    {
+        game.Stand(player, new Cell(14, 34));
+        player.Inventory[0] = new ItemStack { Item = "net", Count = 1 };
+        player.Selected = 0;
+        game.State.Critters.Add(new CritterState { Id = 600, Kind = "ladybug", Map = "settlement", X = 15.5f, Y = 34.5f });
+        await Settle();
+        int sprites = Sprites();
+
+        for (int tick = 0; tick < 300; tick++)
+        {
+            Tick();
+        }
+
+        game.State.Critters.Clear();
+        await Settle();
+        Sprites().ShouldBe(sprites - 1);
     }
 
     /// <summary>A beast walking toward or away from the screen is shown head on or from behind, keeps that way while it stands, and is flipped only when seen from the side.</summary>

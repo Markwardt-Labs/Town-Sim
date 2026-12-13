@@ -12,9 +12,9 @@ internal sealed class ValleyMendTests(Node testScene) : TestClass(testScene)
     public async Task Load()
         => screens = await TestScreens.Load();
 
-    /// <summary>Animals all chased off at once come back one at a time, not all together.</summary>
+    /// <summary>Animals all chased off at once run elsewhere on the map rather than going, and none fades.</summary>
     [Test]
-    public void ChasedAnimalsDriftBack()
+    public void ChasedAnimalsRunElsewhere()
     {
         TestGame game = new(7, "Ada", "Bo", "Cy", "Di", "Ed");
         List<PlayerState> players = [.. game.Context.Active];
@@ -29,14 +29,15 @@ internal sealed class ValleyMendTests(Node testScene) : TestClass(testScene)
         TestScene.AddChild(layer);
         Wildlife wildlife = new(screens.Art);
         game.State.Minutes = 12 * 60;
-        wildlife.Step(layer, game.State, game.Farm, waters, 0.1f);
+        Rect2 nowhere = new(-100000, -100000, 1, 1);
+        wildlife.Step(layer, game.State, game.Farm, waters, nowhere, 0.1f);
         // The ducks out on the water are not chased off, so only what stands on land is counted.
         List<Sprite2D> Landed() => [.. layer.GetChildren().OfType<Sprite2D>().Where(animal => animal.GetNodeOrNull("WildShadow") is not null)];
 
         // One can find no room on a pass, as a squirrel with no tree to hand does, so the rest are given time to turn up.
         for (int pass = 0; pass < 50 && Landed().Count < players.Count; pass++)
         {
-            wildlife.Step(layer, game.State, game.Farm, waters, 6);
+            wildlife.Step(layer, game.State, game.Farm, waters, nowhere, 6);
         }
 
         List<Sprite2D> animals = Landed();
@@ -49,12 +50,21 @@ internal sealed class ValleyMendTests(Node testScene) : TestClass(testScene)
             players[index].Y = animals[index].Position.Y / 16;
         }
 
-        for (int step = 0; step < 65; step++)
+        List<Vector2> chasers = [.. animals.Select(animal => animal.Position)];
+
+        for (int step = 0; step < 100; step++)
         {
-            wildlife.Step(layer, game.State, game.Farm, waters, 0.1f);
+            wildlife.Step(layer, game.State, game.Farm, waters, nowhere, 0.1f);
+            animals.ShouldAllBe(animal => animal.Modulate.A == 1);
         }
 
-        layer.GetChildren().OfType<Sprite2D>().Count(animal => !animal.IsQueuedForDeletion() && animal.GetNodeOrNull("WildShadow") is not null).ShouldBeLessThanOrEqualTo(1);
+        animals.ShouldAllBe(animal => !animal.IsQueuedForDeletion());
+
+        for (int index = 0; index < animals.Count; index++)
+        {
+            animals[index].Position.DistanceTo(chasers[index]).ShouldBeGreaterThan(64);
+        }
+
         layer.QueueFree();
     }
 

@@ -64,6 +64,9 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     private readonly List<Sprite2D> penPosts = [];
     private readonly Dictionary<int, Sprite2D> bombs = [];
     private readonly Dictionary<int, Sprite2D> critters = [];
+    private readonly HashSet<int> arriving = [];
+    private readonly List<(Sprite2D Node, Vector2 Away)> departing = [];
+    private readonly float wingSpeed = 70;
     private readonly Dictionary<int, Sprite2D> birds = [];
     private readonly Dictionary<int, Sprite2D> arrows = [];
     private readonly Wildlife wildlife = new(art);
@@ -104,6 +107,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     private PointLight2D? beacon;
     private Color outdoors = Colors.White;
     private bool shaded;
+    private bool crittersShown;
     private GroundLayer ground = null!;
     private Waters waters = null!;
     private Texture2D glow = null!;
@@ -547,7 +551,9 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         DrawIdleHorse(state);
         DrawPen(state);
         DrawBombs(state);
-        DrawCritters(state);
+        Vector2 seen = GetViewportRect().Size;
+        Rect2 view = new(camera.Position - (seen / 2), seen);
+        DrawCritters(state, view, delta);
         DrawBirds(state);
         DrawArrows(state);
         DrawExtras(state, map);
@@ -558,9 +564,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         DrawSpreads(state, map);
         PlayOn(map, delta);
         DrawOrders(state, map, self);
-        wildlife.Step(wild, state, map, waters, delta);
-        Vector2 seen = GetViewportRect().Size;
-        Rect2 view = new(camera.Position - (seen / 2), seen);
+        wildlife.Step(wild, state, map, waters, view, delta);
         breeze.Step(delta, state.World.Wind, state.World.Weather, view);
         ambience.Step(sorted, state, map, waters, playerId, view, delta);
 
@@ -724,6 +728,9 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         balls.Clear();
         bombs.Clear();
         critters.Clear();
+        arriving.Clear();
+        departing.Clear();
+        crittersShown = false;
         birds.Clear();
         arrows.Clear();
         shows.Clear();
@@ -2488,9 +2495,15 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         pointer.Position = feet + (way.Normalized() * 22);
     }
 
-    private void DrawCritters(GameState state)
+    // Insects come and go on the host's word, but nobody sees one pop into or out of the air: one that comes out where it can
+    // be seen flies in from beyond the edge of the screen, and one whose time is over flies off out of sight first. Those
+    // there as the map is first shown come with it, and one netted goes into the net.
+    private void DrawCritters(GameState state, Rect2 view, float delta)
     {
         HashSet<int> seen = [];
+        bool fresh = !crittersShown;
+        crittersShown = true;
+        Rect2 sight = view.Grow(16);
 
         foreach (CritterState critter in state.Critters.Where(critter => critter.Map == shownMap))
         {
@@ -2501,7 +2514,15 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
 
             if (!critters.TryGetValue(critter.Id, out Sprite2D? node))
             {
-                critters[critter.Id] = node = new Sprite2D { Texture = art.Sheet, RegionEnabled = true, Position = target };
+                Vector2 start = target;
+
+                if (!fresh && sight.HasPoint(target))
+                {
+                    start = Beyond(target, view);
+                    arriving.Add(critter.Id);
+                }
+
+                critters[critter.Id] = node = new Sprite2D { Texture = art.Sheet, RegionEnabled = true, Position = start };
                 sorted.AddChild(node);
 
                 // These two give themselves away in the dark.
@@ -2513,17 +2534,72 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                 }
             }
 
-            node.Position = node.Position.Lerp(target, 0.5f);
+            if (arriving.Contains(critter.Id))
+            {
+                node.FlipH = target.X < node.Position.X;
+                node.Position = node.Position.MoveToward(target, wingSpeed * delta);
+
+                if (node.Position.DistanceTo(target) < 2)
+                {
+                    arriving.Remove(critter.Id);
+                }
+            }
+            else
+            {
+                node.Position = node.Position.Lerp(target, 0.5f);
+                node.FlipH = critter.DriftX < 0;
+            }
+
             node.Offset = new Vector2(0, -4 + (MathF.Sin((clock * 5) + critter.Id) * 2));
-            node.FlipH = critter.DriftX < 0;
             node.RegionRect = new Rect2(region.Position + new Vector2((int)((clock * 7) + critter.Id) % 2 * frame.X, 0), frame);
         }
 
         foreach (int gone in critters.Keys.Where(id => !seen.Contains(id)).ToList())
         {
-            critters[gone].QueueFree();
+            Sprite2D node = critters[gone];
             critters.Remove(gone);
+            arriving.Remove(gone);
+            List<Vector2> people = [.. state.Players.Values.Where(player => player.Connected && player.Map == shownMap).Select(player => new Vector2(player.X * 16, player.Y * 16))];
+            bool netted = state.Players.Values.Any(player => player.Map == shownMap && player.Held == "net" && new Vector2(player.X * 16, player.Y * 16).DistanceTo(node.Position) < 40);
+
+            if (netted || !sight.HasPoint(node.Position))
+            {
+                node.QueueFree();
+                continue;
+            }
+
+            Vector2 from = people.Count == 0 ? node.Position + Vector2.Down : people.MinBy(person => person.DistanceTo(node.Position));
+            Vector2 away = from.DistanceTo(node.Position) < 1 ? Vector2.Right : (node.Position - from).Normalized();
+            departing.Add((node, (away + Vector2.Up).Normalized()));
         }
+
+        for (int index = departing.Count - 1; index >= 0; index--)
+        {
+            (Sprite2D node, Vector2 away) = departing[index];
+            node.Position += away * wingSpeed * delta;
+            node.FlipH = away.X < 0;
+
+            if (!sight.HasPoint(node.Position))
+            {
+                node.QueueFree();
+                departing.RemoveAt(index);
+            }
+        }
+    }
+
+    // The nearest place just past the edge of the screen to a point on it.
+    private Vector2 Beyond(Vector2 point, Rect2 view)
+    {
+        float margin = 24;
+        (float Gap, Vector2 Place)[] edges =
+        [
+            (point.X - view.Position.X, new Vector2(view.Position.X - margin, point.Y)),
+            (view.End.X - point.X, new Vector2(view.End.X + margin, point.Y)),
+            (point.Y - view.Position.Y, new Vector2(point.X, view.Position.Y - margin)),
+            (view.End.Y - point.Y, new Vector2(point.X, view.End.Y + margin)),
+        ];
+
+        return edges.MinBy(edge => edge.Gap).Place;
     }
 
     private void DrawBirds(GameState state)
