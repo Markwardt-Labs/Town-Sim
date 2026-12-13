@@ -122,6 +122,7 @@ internal sealed class CharacterSessionTests(Node testScene) : TestClass(testScen
         PlayerState ada = host.State.Players["ada"];
         ada.Inventory[3] = new ItemStack { Item = "axe", Count = 1 };
         ada.Selected = 3;
+        ada.Stowed = false;
         ada.Activity = PlayerActivity.Swinging;
         ada.ActivitySeconds = 0.8f;
         ada.Swings = 5;

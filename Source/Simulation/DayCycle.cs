@@ -145,6 +145,8 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
             player.Mounted = false;
             player.Afloat = false;
             player.Dash = null;
+            // Nobody wakes with a tool already in hand.
+            player.Stowed = true;
             player.Map = "home";
             // The first wakes right above the door, the others beside them.
             Cell spawn = home.Places["spawn"];

@@ -14,6 +14,21 @@ internal sealed class DayCycleTests(Node testScene) : TestClass(testScene)
         player = game.Player;
     }
 
+    /// <summary>Everyone wakes with nothing out in their hands, whatever they went to bed holding.</summary>
+    [Test]
+    public void EveryoneWakesEmptyHanded()
+    {
+        foreach (PlayerState player in game.Context.Active)
+        {
+            game.Take(player, 0);
+            player.Held.ShouldNotBeNull();
+        }
+
+        game.Sleep();
+
+        game.Context.Active.ShouldAllBe(player => player.Held == null && player.Stowed);
+    }
+
     /// <summary>The day only ends when everyone playing is in bed.</summary>
     [Test]
     public void EveryoneMustSleep()

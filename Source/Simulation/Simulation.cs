@@ -250,6 +250,8 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
         back.Key ??= Claim(key);
         back.Mounted = false;
         back.ReadyToMoveOn = false;
+        // A farmer starting out or coming back into a game has nothing out in their hands until they choose something.
+        back.Stowed = true;
         back.Connected = true;
         context.Toast(null, $"{back.Name} is here.");
         return back;
@@ -873,6 +875,9 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
 
                 if (player.ActivitySeconds <= 0 || allDowned)
                 {
+                    // One coming round, like one waking or arriving, has nothing out in their hands.
+                    player.Stowed = true;
+
                     // The arena's own lads carry a fallen farmer out to the gate rather than home.
                     if (player.Map == "arena")
                     {

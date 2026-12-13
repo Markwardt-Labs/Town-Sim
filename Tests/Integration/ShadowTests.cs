@@ -291,6 +291,7 @@ internal sealed class ShadowTests(Node testScene) : TestClass(testScene)
         PlayerState player = game.Player;
         player.Inventory[3] = new ItemStack { Item = "wood", Count = 48 };
         player.Selected = 3;
+        player.Stowed = false;
         Hud hud = new(screens, _ => { });
         TestScene.AddChild(hud);
         await TestScene.Frames();

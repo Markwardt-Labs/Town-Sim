@@ -20,6 +20,30 @@ internal sealed class RejoinTests(Node testScene) : TestClass(testScene)
         again.Name.ShouldBe("abcdefghijklmno");
     }
 
+    /// <summary>A farmer comes into a game with nothing out in their hands, whether new to it, back in it or in a loaded save, and picking the slot takes its tool out.</summary>
+    [Test]
+    public void EveryoneArrivesEmptyHanded()
+    {
+        TestGame game = new();
+        PlayerState fresh = game.Simulation.Join("Pat", "key");
+        fresh.Stowed.ShouldBeTrue();
+        fresh.Held.ShouldBeNull();
+        fresh.Inventory[fresh.Selected].ShouldNotBeNull();
+
+        game.Send(fresh, CommandKind.Select, number: fresh.Selected);
+        fresh.Held.ShouldNotBeNull();
+        game.Simulation.Leave(fresh.Id);
+        game.Simulation.Join("Pat", "key").Held.ShouldBeNull();
+
+        fresh.Stowed = false;
+        game.Simulation.Leave(fresh.Id);
+        GameState loaded = game.Services.Json.Read<GameState>(game.Services.Json.Write(game.State));
+        ISimulation again = game.Services.Simulations.Create(loaded);
+        string? owned = again.Own("key");
+        owned.ShouldBe(fresh.Id);
+        again.Resume(owned!, "key").Held.ShouldBeNull();
+    }
+
     /// <summary>One who drops out in the middle of a tune or a bite does not come back still at it.</summary>
     [Test]
     public void ComingBackDoesNotCarryOnWithWhatWasBeingDone()

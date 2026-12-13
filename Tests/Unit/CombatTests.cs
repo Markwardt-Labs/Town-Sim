@@ -85,6 +85,7 @@ internal sealed class CombatTests(Node testScene) : TestClass(testScene)
     [Test]
     public void ALonePlayerWakesAtHome()
     {
+        player.Stowed = false;
         player.Health = 1;
         Spawn("slime", here);
         game.Simulation.Step(0.1f);
@@ -96,6 +97,7 @@ internal sealed class CombatTests(Node testScene) : TestClass(testScene)
         player.Activity.ShouldBe(PlayerActivity.Idle);
         player.Map.ShouldBe("home");
         player.Health.ShouldBe(50);
+        player.Held.ShouldBeNull("nobody comes round with a tool still in hand");
         game.World.Money.ShouldBe(500);
         game.Messages.ShouldContain("You woke up at home, a little sore and none the poorer. Nothing was lost.");
     }

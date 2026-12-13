@@ -286,6 +286,7 @@ internal sealed class ValleyScreensTests(Node testScene) : TestClass(testScene)
         game.Stand(player, new Cell(14, 34));
         player.Inventory[0] = new ItemStack { Item = "net", Count = 1 };
         player.Selected = 0;
+        player.Stowed = false;
         game.State.Critters.Add(new CritterState { Id = 600, Kind = "ladybug", Map = "settlement", X = 15.5f, Y = 34.5f });
         await Settle();
         int sprites = Sprites();

@@ -240,6 +240,7 @@ internal sealed class WildlifeTests(Node testScene) : TestClass(testScene)
         game.Player.Y = start.Y / 16;
         game.Player.Inventory[11] = new ItemStack { Item = "bread", Count = 1 };
         game.Player.Selected = 11;
+        game.Player.Stowed = false;
 
         for (int step = 0; step < 30; step++)
         {

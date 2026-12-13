@@ -109,12 +109,15 @@ internal sealed class SessionTests(Node testScene) : TestClass(testScene)
     public void ChangesTravelBothWays()
     {
         Stand("bo", new Cell(plot.X - 1, plot.Y));
+        // Everyone comes into a game with empty hands, so the hoe in the first slot is taken out first.
+        client.Send(new PlayerCommand { Kind = CommandKind.Select, Number = 0 });
         client.Send(new PlayerCommand { Kind = CommandKind.Use, X = plot.X, Y = plot.Y });
         Pump(10);
         host.State.Maps["settlement"].SoilAt(plot).ShouldNotBeNull();
         client.State!.Maps["settlement"].SoilAt(plot).ShouldNotBeNull();
 
         Stand("ada", new Cell(plot.X - 1, plot.Y + 1));
+        host.Send(new PlayerCommand { Kind = CommandKind.Select, Number = 0 });
         host.Send(new PlayerCommand { Kind = CommandKind.Use, X = plot.X, Y = plot.Y + 1 });
         int revision = client.MapRevision;
         Pump(10);
