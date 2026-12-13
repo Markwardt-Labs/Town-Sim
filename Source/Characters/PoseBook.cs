@@ -271,9 +271,9 @@ internal sealed class PoseBook
     private Pose[] Use()
         =>
         [
-            Swing(0.5f, 0f, V(1.5f, -5f, 1f), V(0.15f, 1f), ahead: true),
-            Swing(1f, 0f, V(2.5f, -4.8f, 1.5f), V(0.15f, 1f), ahead: true),
-            Swing(0.5f, 0f, V(2f, -5f, 1f), V(0.15f, 1f), ahead: true),
+            Swing(0.5f, 0f, V(1.5f, -5.8f, 1f), V(0.15f, 1f), ahead: true),
+            Swing(1f, 0f, V(2.5f, -5.6f, 1.5f), V(0.15f, 1f), ahead: true),
+            Swing(0.5f, 0f, V(2f, -5.8f, 1f), V(0.15f, 1f), ahead: true),
         ];
 
     private Pose[] Pickup()
@@ -339,9 +339,9 @@ internal sealed class PoseBook
     private Pose[] Gift()
         =>
         [
-            Swing(0f, 0f, V(1.5f, -5f, -1.5f), V(0.15f, 1f), V(1.5f, -5f, -1.5f), mouth: MouthState.Smile, ahead: true),
-            Swing(1f, 0f, V(3.2f, -4.5f, -1.5f), V(0.15f, 1f), V(3.2f, -4.5f, -1.5f), mouth: MouthState.Smile, ahead: true) with { HeadF = 0.8f },
-            Swing(1.5f, 1f, V(3.6f, -4.2f, -1.5f), V(0.15f, 1f), V(3.6f, -4.2f, -1.5f), eyes: EyeState.Happy, mouth: MouthState.Smile, ahead: true) with { HeadF = 1.2f },
+            Swing(0f, 0f, V(1.5f, -5.8f, -1.5f), V(0.15f, 1f), V(1.5f, -5.8f, -1.5f), mouth: MouthState.Smile, ahead: true),
+            Swing(1f, 0f, V(2.8f, -5.2f, -1.2f), V(0.15f, 1f), V(2.8f, -5.2f, -1.2f), mouth: MouthState.Smile, ahead: true) with { HeadF = 0.8f },
+            Swing(1.5f, 1f, V(3.2f, -4.9f, -1.2f), V(0.15f, 1f), V(3.2f, -4.9f, -1.2f), eyes: EyeState.Happy, mouth: MouthState.Smile, ahead: true) with { HeadF = 1.2f },
         ];
 
     private Pose[] Hurt()

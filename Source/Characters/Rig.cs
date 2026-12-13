@@ -36,8 +36,8 @@ internal sealed record Rig
     /// <summary>Gets a value indicating whether this is a child's body.</summary>
     public required bool Child { get; init; }
 
-    /// <summary>Gets the row of the top of the irises relative to the top of the head.</summary>
-    public int EyeRow { get; init; } = 4;
+    /// <summary>Gets the row of the top of the eyes relative to the top of the head.</summary>
+    public int EyeRow { get; init; } = 5;
 
     /// <summary>Gets the row of the mouth relative to the top of the head.</summary>
     public int MouthRow { get; init; } = 7;
@@ -60,14 +60,9 @@ internal sealed record Rig
             : new Rig { HeadTop = 4, HeadRows = 9, ShoulderY = 13, HipY = 21, TorsoW = torso, LegW = leg, SideW = side, ArmLength = 6f, Child = false };
     }
 
-    /// <summary>Gets the width of a torso row seen from the front: the shoulders slope in at the neck, and a feminine body is narrower at the waist than at the shoulders and hips.</summary>
-    /// <param name="gender">The gender.</param>
+    /// <summary>Gets the width of a torso row seen from the front: the shoulders slope in at the neck.</summary>
     /// <param name="row">The row, 0 at the neck.</param>
     /// <returns>The width in pixels, always even.</returns>
-    public int Width(Gender gender, int row)
-    {
-        int delta = row == 0 ? -2 : gender == Gender.Feminine && row >= TorsoRows / 3 && row < TorsoRows - 3 ? -2 : 0;
-
-        return Math.Clamp(TorsoW + delta, 4, 12);
-    }
+    public int Width(int row)
+        => Math.Clamp(TorsoW + (row == 0 ? -2 : 0), 4, 12);
 }

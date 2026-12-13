@@ -45,8 +45,6 @@ internal sealed class AppearanceUpgradeTests(Node testScene) : TestClass(testSce
         ChildState girl = state.World.Children[1];
         boy.Dressed.ShouldBeTrue();
         boy.Appearance.Child.ShouldBeTrue();
-        boy.Appearance.Gender.ShouldBe(Gender.Masculine);
-        girl.Appearance.Gender.ShouldBe(Gender.Feminine);
         girl.Appearance.Child.ShouldBeTrue();
         boy.Appearance.ShouldBe(Appearances.Child(false, state.Players["ada"].Appearance, services.Catalog.Villager("rowan")!.Look, 4));
     }

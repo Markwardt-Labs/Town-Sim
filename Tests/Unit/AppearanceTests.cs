@@ -36,6 +36,30 @@ internal sealed class AppearanceTests(Node testScene) : TestClass(testScene)
         Appearances.Valid(negative).ShouldBeTrue();
         huge.Top.ShouldBe(Wardrobe.Tops.Count - 1);
         negative.Skin.ShouldBe(0);
+
+        Appearance widest = Appearance.Parse(string.Join('.', Enumerable.Repeat("999", 17)))!;
+        Appearance least = Appearance.Parse(string.Join('.', Enumerable.Repeat("-5", 17)))!;
+
+        Appearances.Valid(widest).ShouldBeTrue();
+        Appearances.Valid(least).ShouldBeTrue();
+        widest.Head.ShouldBe(HeadShape.Wide);
+        widest.Brows.ShouldBe(BrowShape.Unibrow);
+        least.Head.ShouldBe(HeadShape.Round);
+        least.Brows.ShouldBe(BrowShape.None);
+    }
+
+    /// <summary>A code of an older save, which begins with one of three genders and ends at the accessory, becomes a head shape with plain brows the color of the hair.</summary>
+    [Test]
+    public void AnOlderCodeIsStillRead()
+    {
+        HeadShape[] heads = [HeadShape.Tapered, HeadShape.Square, HeadShape.Round];
+
+        for (int gender = 0; gender < heads.Length; gender++)
+        {
+            Appearance read = Appearance.Parse($"{gender}.2.0.4.5.6.3.1.2.3.4.5.1.7.2")!;
+
+            read.ShouldBe(new Appearance { Head = heads[gender], Build = Build.Broad, Skin = 4, Hair = 5, HairColor = 6, Eyes = 3, Beard = 1, Top = 2, TopColor = 3, Bottom = 4, BottomColor = 5, Shoes = 1, ShoeColor = 7, Accessory = 2, Brows = BrowShape.Normal, BrowColor = 6 });
+        }
     }
 
     /// <summary>An appearance is a short string in a save and in every message.</summary>
@@ -97,14 +121,15 @@ internal sealed class AppearanceTests(Node testScene) : TestClass(testScene)
 
             Appearances.Valid(made).ShouldBeTrue();
             made.Child.ShouldBeFalse();
-            made.Beard.ShouldBe(made.Gender == Gender.Feminine ? 0 : made.Beard);
-            (made.Top == 11 ? made.Gender != Gender.Masculine : true).ShouldBeTrue();
+            (made.Top == 11 && made.Beard > 0).ShouldBeFalse();
+            made.BrowColor.ShouldBe(made.HairColor);
             worn.Any(other => other.Skin == made.Skin && other.Hair == made.Hair && other.HairColor == made.HairColor && other.Top == made.Top && other.TopColor == made.TopColor).ShouldBeFalse();
             worn.Add(made);
         }
 
         worn.Select(look => look.Skin).Distinct().Count().ShouldBeGreaterThan(5);
-        worn.Select(look => look.Gender).Distinct().Count().ShouldBe(3);
+        worn.Select(look => look.Head).Distinct().Count().ShouldBe(Wardrobe.HeadShapes.Count);
+        worn.Select(look => look.Brows).Distinct().Count().ShouldBeGreaterThanOrEqualTo(3);
     }
 
     /// <summary>A newcomer's look is the same for the same chance, so a game can be played again.</summary>
@@ -118,8 +143,8 @@ internal sealed class AppearanceTests(Node testScene) : TestClass(testScene)
     [Test]
     public void AChildTakesAfterTheirParents()
     {
-        Appearance mother = new() { Skin = 6, HairColor = 1, Eyes = 4 };
-        Appearance father = new() { Skin = 2, HairColor = 9, Eyes = 3 };
+        Appearance mother = new() { Skin = 6, HairColor = 1, Eyes = 4, Head = HeadShape.Tall };
+        Appearance father = new() { Skin = 2, HairColor = 9, Eyes = 3, Head = HeadShape.Wide };
 
         foreach (int id in Enumerable.Range(0, 24))
         {
@@ -127,7 +152,8 @@ internal sealed class AppearanceTests(Node testScene) : TestClass(testScene)
 
             Appearances.Valid(child).ShouldBeTrue();
             child.Child.ShouldBeTrue();
-            child.Gender.ShouldBe(id % 2 == 1 ? Gender.Feminine : Gender.Masculine);
+            child.Head.ShouldBe(id % 2 == 0 ? mother.Head : father.Head);
+            child.BrowColor.ShouldBe(child.HairColor);
             child.Skin.ShouldBeInRange(2, 6);
             new[] { 1, 9 }.ShouldContain(child.HairColor);
             new[] { 4, 3 }.ShouldContain(child.Eyes);
@@ -156,7 +182,9 @@ internal sealed class AppearanceTests(Node testScene) : TestClass(testScene)
         Appearances.Grown(new Appearance { Child = true }).Child.ShouldBeFalse();
         Appearances.Valid(new Appearance { Top = 12 }).ShouldBeFalse();
         Appearances.Valid(new Appearance { Skin = -1 }).ShouldBeFalse();
-        Appearances.Valid(new Appearance { Gender = (Gender)7 }).ShouldBeFalse();
+        Appearances.Valid(new Appearance { Head = (HeadShape)7 }).ShouldBeFalse();
+        Appearances.Valid(new Appearance { Brows = (BrowShape)9 }).ShouldBeFalse();
+        Appearances.Valid(new Appearance { BrowColor = -1 }).ShouldBeFalse();
         Appearances.Valid(new Appearance { Accessory = Wardrobe.Accessories.Count - 1 }).ShouldBeTrue();
     }
 

@@ -6,6 +6,7 @@ internal sealed class Figure
     private readonly Appearance appearance;
     private readonly Rig rig;
     private readonly Palette palette;
+    private readonly HeadBook heads;
     private readonly FacePainter face;
     private readonly HairPainter hair;
     private readonly TopPainter tops;
@@ -17,6 +18,7 @@ internal sealed class Figure
 
     /// <summary>Prepares to paint a character.</summary>
     /// <param name="appearance">Who to paint.</param>
+    /// <param name="heads">The head shapes.</param>
     /// <param name="face">The face painter.</param>
     /// <param name="hair">The hair painter.</param>
     /// <param name="tops">The top painter.</param>
@@ -24,9 +26,10 @@ internal sealed class Figure
     /// <param name="arms">The arm painter.</param>
     /// <param name="details">The beard and accessory painter.</param>
     /// <param name="dye">A hex colour that replaces the top's own, or null.</param>
-    public Figure(string? dye, Appearance appearance, FacePainter face, HairPainter hair, TopPainter tops, LegPainter legs, ArmPainter arms, DetailPainter details)
+    public Figure(string? dye, Appearance appearance, HeadBook heads, FacePainter face, HairPainter hair, TopPainter tops, LegPainter legs, ArmPainter arms, DetailPainter details)
     {
         this.appearance = appearance;
+        this.heads = heads;
         this.face = face;
         this.hair = hair;
         this.tops = tops;
@@ -45,7 +48,7 @@ internal sealed class Figure
     /// <returns>The picture and its anchors.</returns>
     public FigureFrame Draw(Pose pose, Facing view, string? tool = null)
     {
-        Scene s = new(appearance, rig, palette, pose, view);
+        Scene s = new(appearance, rig, palette, pose, view, heads);
         Pixmap canvas = new(16, 32);
         bool side = view == Facing.Side;
         bool back = view == Facing.Back;
@@ -105,7 +108,7 @@ internal sealed class Figure
         float alpha = MathF.Abs(tx) + MathF.Abs(ty) < 0.01f ? 45f : MathF.Atan2(tx, -ty) * 180f / MathF.PI;
 
         (Pixmap? prop, (float X, float Y) tip) = tool is not null && pose.ToolVisible && tools.Has(tool) ? HeldTool(s, canvas, tool, hx, hy) : default;
-        return new FigureFrame(canvas, s.HeadX + 8, s.HeadY, (int)MathF.Floor(hx), (int)MathF.Floor(hy - 0.6f), alpha, prop, tip);
+        return new FigureFrame(canvas, s.HeadX + 8, s.HeadY + Math.Min(0, s.Head.Top), (int)MathF.Floor(hx), (int)MathF.Floor(hy - 0.6f), alpha, prop, tip);
     }
 
     private (Pixmap Cell, (float X, float Y) Tip) HeldTool(Scene s, Pixmap canvas, string tool, float hx, float hy)

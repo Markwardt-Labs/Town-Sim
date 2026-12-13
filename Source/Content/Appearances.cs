@@ -3,22 +3,20 @@ namespace Markwardt.TownSim;
 /// <summary>How characters are first dressed: the presets of older saves, a pleasant random look for a newcomer, a child's inheritance and a traveller's variation.</summary>
 internal static class Appearances
 {
-    private static readonly int[] naturalHair = [0, 1, 2, 3, 3, 4, 5, 6, 7, 8, 9, 10, 11];
-
     /// <summary>Gets the look of someone who has none yet.</summary>
     public static Appearance Plain { get; } = new();
 
     /// <summary>Gets the eight looks farmers could once wear, as appearances; the index is the old look.</summary>
     public static IReadOnlyList<Appearance> Farmers { get; } =
     [
-        new() { Gender = Gender.Masculine, Skin = 2, Hair = 2, HairColor = 3, Eyes = 1, Top = 0, TopColor = 5, Bottom = 0, BottomColor = 13, Shoes = 0, ShoeColor = 17 },
-        new() { Gender = Gender.Masculine, Skin = 1, Hair = 5, HairColor = 6, Eyes = 4, Top = 0, TopColor = 12, Bottom = 0, BottomColor = 21, Shoes = 0, ShoeColor = 3 },
-        new() { Gender = Gender.Feminine, Skin = 4, Hair = 13, HairColor = 1, Eyes = 1, Top = 0, TopColor = 9, Bottom = 0, BottomColor = 18, Shoes = 0, ShoeColor = 3 },
-        new() { Gender = Gender.Feminine, Skin = 1, Hair = 9, HairColor = 9, Eyes = 1, Top = 0, TopColor = 15, Bottom = 0, BottomColor = 3, Shoes = 0, ShoeColor = 17 },
-        new() { Gender = Gender.Masculine, Skin = 6, Hair = 1, HairColor = 1, Eyes = 0, Top = 0, TopColor = 6, Bottom = 0, BottomColor = 21, Shoes = 0, ShoeColor = 20 },
-        new() { Gender = Gender.Neutral, Skin = 3, Hair = 3, HairColor = 12, Eyes = 3, Top = 0, TopColor = 0, Bottom = 0, BottomColor = 17, Shoes = 0, ShoeColor = 3 },
-        new() { Gender = Gender.Feminine, Skin = 1, Hair = 11, HairColor = 13, Eyes = 4, Top = 0, TopColor = 16, Bottom = 0, BottomColor = 13, Shoes = 0, ShoeColor = 17 },
-        new() { Gender = Gender.Feminine, Skin = 5, Hair = 17, HairColor = 1, Eyes = 1, Top = 0, TopColor = 7, Bottom = 0, BottomColor = 13, Shoes = 0, ShoeColor = 20 },
+        new() { Head = HeadShape.Square, Skin = 2, Hair = 2, HairColor = 3, Eyes = 1, Top = 0, TopColor = 5, Bottom = 0, BottomColor = 13, Shoes = 0, ShoeColor = 17, BrowColor = 3 },
+        new() { Head = HeadShape.Square, Skin = 1, Hair = 5, HairColor = 6, Eyes = 4, Top = 0, TopColor = 12, Bottom = 0, BottomColor = 21, Shoes = 0, ShoeColor = 3, BrowColor = 6 },
+        new() { Head = HeadShape.Tapered, Skin = 4, Hair = 13, HairColor = 1, Eyes = 1, Top = 0, TopColor = 9, Bottom = 0, BottomColor = 18, Shoes = 0, ShoeColor = 3, BrowColor = 1 },
+        new() { Head = HeadShape.Tapered, Skin = 1, Hair = 9, HairColor = 9, Eyes = 1, Top = 0, TopColor = 15, Bottom = 0, BottomColor = 3, Shoes = 0, ShoeColor = 17, BrowColor = 9 },
+        new() { Head = HeadShape.Square, Skin = 6, Hair = 1, HairColor = 1, Eyes = 0, Top = 0, TopColor = 6, Bottom = 0, BottomColor = 21, Shoes = 0, ShoeColor = 20, BrowColor = 1 },
+        new() { Head = HeadShape.Round, Skin = 3, Hair = 3, HairColor = 12, Eyes = 3, Top = 0, TopColor = 0, Bottom = 0, BottomColor = 17, Shoes = 0, ShoeColor = 3, BrowColor = 12 },
+        new() { Head = HeadShape.Tapered, Skin = 1, Hair = 11, HairColor = 13, Eyes = 4, Top = 0, TopColor = 16, Bottom = 0, BottomColor = 13, Shoes = 0, ShoeColor = 17, BrowColor = 13 },
+        new() { Head = HeadShape.Tapered, Skin = 5, Hair = 17, HairColor = 1, Eyes = 1, Top = 0, TopColor = 7, Bottom = 0, BottomColor = 13, Shoes = 0, ShoeColor = 20, BrowColor = 1 },
     ];
 
     /// <summary>Gets the look a farmer of an older save is given for the look they wore.</summary>
@@ -31,7 +29,8 @@ internal static class Appearances
     /// <param name="look">The appearance.</param>
     /// <returns>True when nothing is out of range.</returns>
     public static bool Valid(Appearance look)
-        => Enum.IsDefined(look.Gender) && Enum.IsDefined(look.Build)
+        => Enum.IsDefined(look.Head) && Enum.IsDefined(look.Build) && Enum.IsDefined(look.Brows)
+            && look.BrowColor >= 0 && look.BrowColor < Wardrobe.HairColors.Count
             && look.Skin >= 0 && look.Skin < Wardrobe.SkinTones.Count
             && look.Hair >= 0 && look.Hair < Wardrobe.HairStyles.Count
             && look.HairColor >= 0 && look.HairColor < Wardrobe.HairColors.Count
@@ -101,12 +100,13 @@ internal static class Appearances
 
         return new Appearance
         {
-            Gender = girl ? Gender.Feminine : Gender.Masculine,
+            Head = takesFirst ? first.Head : other.Head,
             Build = Build.Slim,
             Child = true,
             Skin = Math.Clamp(skin, 0, Wardrobe.SkinTones.Count - 1),
             Hair = (girl ? girlHair : boyHair)[id % 6],
             HairColor = takesFirst ? first.HairColor : other.HairColor,
+            BrowColor = takesFirst ? first.HairColor : other.HairColor,
             Eyes = takesFirst ? other.Eyes : first.Eyes,
             Top = (girl ? girlTops : boyTops)[id % (girl ? girlTops.Length : boyTops.Length)],
             TopColor = shirt[(id + (girl ? 3 : 0)) % shirt.Length],
@@ -156,22 +156,25 @@ internal static class Appearances
 
     private static Appearance Dress(Random random)
     {
-        Gender gender = random.Next(10) switch { < 4 => Gender.Feminine, < 8 => Gender.Masculine, _ => Gender.Neutral };
         int[] cloth = [0, 1, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23];
         int[] trousers = [2, 3, 4, 13, 17, 18, 20, 21];
         int[] leather = [3, 4, 17, 18, 20, 21];
-        bool dress = gender != Gender.Masculine && random.Next(4) == 0;
+        bool dress = random.Next(8) == 0;
         bool fantasy = random.Next(12) == 0;
+        int hairColor = fantasy ? random.Next(12, 16) : random.Next(0, 12);
+        BrowShape brows = random.Next(20) switch { < 3 => BrowShape.None, < 14 => BrowShape.Normal, < 19 => BrowShape.Long, _ => BrowShape.Unibrow };
 
         return new Appearance
         {
-            Gender = gender,
+            Head = (HeadShape)random.Next(Wardrobe.HeadShapes.Count),
             Build = (Build)random.Next(3),
             Skin = random.Next(10),
-            Hair = random.Next(20) == 0 ? 0 : (gender == Gender.Masculine ? naturalHair[random.Next(naturalHair.Length)] : random.Next(1, Wardrobe.HairStyles.Count)),
-            HairColor = fantasy ? random.Next(12, 16) : random.Next(0, 12),
+            Hair = random.Next(20) == 0 ? 0 : random.Next(1, Wardrobe.HairStyles.Count),
+            HairColor = hairColor,
+            Brows = brows,
+            BrowColor = hairColor,
             Eyes = random.Next(Wardrobe.EyeColors.Count),
-            Beard = gender != Gender.Feminine && random.Next(3) == 0 ? random.Next(1, Wardrobe.Beards.Count) : 0,
+            Beard = !dress && random.Next(5) == 0 ? random.Next(1, Wardrobe.Beards.Count) : 0,
             Top = dress ? 11 : random.Next(0, 11),
             TopColor = cloth[random.Next(cloth.Length)],
             Bottom = random.Next(Wardrobe.Bottoms.Count),

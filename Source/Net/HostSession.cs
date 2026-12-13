@@ -46,7 +46,7 @@ internal sealed class HostSession : IGameSession
     }
 
     /// <summary>Gets the version both sides must share.</summary>
-    public static string Version => "TownSim/58";
+    public static string Version => "TownSim/59";
 
     /// <inheritdoc />
     public GameState State => simulation.Context.State;

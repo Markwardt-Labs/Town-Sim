@@ -9,8 +9,11 @@ internal sealed class Scene
     /// <param name="palette">Their colours.</param>
     /// <param name="pose">The posture.</param>
     /// <param name="view">The view.</param>
-    public Scene(Appearance appearance, Rig rig, Palette palette, Pose pose, Facing view)
+    /// <param name="heads">The head shapes.</param>
+    public Scene(Appearance appearance, Rig rig, Palette palette, Pose pose, Facing view, HeadBook heads)
     {
+        Heads = heads;
+        Head = heads.For(appearance.Head);
         Appearance = appearance;
         Rig = rig;
         Palette = palette;
@@ -62,8 +65,41 @@ internal sealed class Scene
     /// <summary>Gets the top row of the head.</summary>
     public int HeadY { get; }
 
-    /// <summary>Gets the gender being drawn.</summary>
-    public Gender Gender => Appearance.Gender;
+    /// <summary>Gets the head shapes.</summary>
+    public HeadBook Heads { get; }
+
+    /// <summary>Gets the outline of their head.</summary>
+    public HeadArt Head { get; }
+
+    /// <summary>Gets the pixels of the eyebrows, which face the viewer above each eye; none from behind.</summary>
+    public IReadOnlyList<(int X, int Y)> Brows
+    {
+        get
+        {
+            BrowShape shape = Appearance.Brows;
+
+            if (shape == BrowShape.None || View == Facing.Back)
+            {
+                return [];
+            }
+
+            int y = HeadY + Rig.EyeRow - 1;
+            bool side = View == Facing.Side;
+            List<(int X, int Y)> pixels = side ? [(HeadX + 8, y), (HeadX + 9, y)] : [(HeadX + 5, y), (HeadX + 6, y), (HeadX + 9, y), (HeadX + 10, y)];
+
+            if (shape == BrowShape.Long)
+            {
+                pixels.AddRange(side ? [(HeadX + 7, y + 1)] : [(HeadX + 4, y + 1), (HeadX + 11, y + 1)]);
+            }
+
+            if (shape == BrowShape.Unibrow)
+            {
+                pixels.AddRange(side ? [(HeadX + 10, y)] : [(HeadX + 7, y), (HeadX + 8, y)]);
+            }
+
+            return pixels;
+        }
+    }
 
     /// <summary>Gets how far a torso row is shifted forward in profile by the lean.</summary>
     /// <param name="row">The row, 0 at the top of the torso.</param>
@@ -78,12 +114,10 @@ internal sealed class Scene
     {
         if (View == Facing.Side)
         {
-            int w = Rig.SideW + (Gender == Gender.Feminine && row is >= 1 and <= 3 ? 1 : 0);
-
-            return (8 - (Rig.SideW / 2) + Shear(row), w);
+            return (8 - (Rig.SideW / 2) + Shear(row), Rig.SideW);
         }
 
-        int width = Rig.Width(Gender, row);
+        int width = Rig.Width(row);
 
         return (8 - (width / 2), width);
     }

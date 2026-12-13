@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Smoke tests of the character creator, the controls it shares with the wardrobe page, and the way they are reached.</summary>
 internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Appearance start = new() { Gender = Gender.Neutral, Build = Build.Average, Skin = 2, Hair = 3, HairColor = 2, Eyes = 1, Beard = 0, Top = 0, TopColor = 5, Bottom = 0, BottomColor = 13, Shoes = 0, ShoeColor = 20, Accessory = 0 };
+    private readonly Appearance start = new() { Head = HeadShape.Round, Build = Build.Average, Skin = 2, Hair = 3, HairColor = 2, Eyes = 1, Beard = 0, Top = 0, TopColor = 5, Bottom = 0, BottomColor = 13, Shoes = 0, ShoeColor = 20, Accessory = 0 };
     private ScreenServices screens = null!;
 
     /// <summary>Loads the art.</summary>
@@ -19,7 +19,7 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
     {
         CharacterCreator creator = await Open();
 
-        foreach (string word in (string[])["Make your character", "Name", "Gender", "Build", "Skin", "Hairstyle", "Hair color", "Eyes", "Facial hair", "Top", "Top color", "Bottom", "Bottom color", "Shoes", "Shoe color", "Accessory"])
+        foreach (string word in (string[])["Make your character", "Name", "Head", "Build", "Skin", "Hairstyle", "Hair color", "Eyes", "Eyebrows", "Facial hair", "Top", "Top color", "Bottom", "Bottom color", "Shoes", "Shoe color", "Accessory"])
         {
             creator.Words().ShouldContain(word);
         }
@@ -78,6 +78,8 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
 
         (string Id, Func<Appearance, int> Get, int Count)[] choices =
         [
+            ("Head", look => (int)look.Head, Wardrobe.HeadShapes.Count),
+            ("Eyebrows", look => (int)look.Brows, Wardrobe.BrowShapes.Count),
             ("Hairstyle", look => look.Hair, Wardrobe.HairStyles.Count),
             ("Facial_hair", look => look.Beard, Wardrobe.Beards.Count),
             ("Top", look => look.Top, Wardrobe.Tops.Count),
@@ -105,6 +107,7 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
             ("Skin", look => look.Skin, Wardrobe.SkinTones.Count),
             ("Hair_color", look => look.HairColor, Wardrobe.HairColors.Count),
             ("Eyes", look => look.Eyes, Wardrobe.EyeColors.Count),
+            ("Brow_color", look => look.BrowColor, Wardrobe.HairColors.Count),
             ("Top_color", look => look.TopColor, Wardrobe.ClothColors.Count),
             ("Bottom_color", look => look.BottomColor, Wardrobe.ClothColors.Count),
             ("Shoe_color", look => look.ShoeColor, Wardrobe.ClothColors.Count),
@@ -117,12 +120,6 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
                 Press(editor, $"{id}_{index}");
                 get(editor.Look).ShouldBe(index, id);
             }
-        }
-
-        foreach (Gender gender in Enum.GetValues<Gender>())
-        {
-            Press(editor, "Gender_" + gender);
-            editor.Look.Gender.ShouldBe(gender);
         }
 
         foreach (Build build in Enum.GetValues<Build>())
@@ -263,9 +260,9 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
         editor._Input(new InputEventJoypadButton { ButtonIndex = JoyButton.A, Pressed = true });
         editor.Look.Skin.ShouldBe(5);
 
-        ((Button)editor.FindChild("Gender_Feminine", true, false)!).GrabFocus();
+        ((Button)editor.FindChild("Build_Slim", true, false)!).GrabFocus();
         editor._Input(new InputEventJoypadButton { ButtonIndex = JoyButton.A, Pressed = true });
-        editor.Look.Gender.ShouldBe(Gender.Feminine);
+        editor.Look.Build.ShouldBe(Build.Slim);
 
         ((Button)editor.FindChild("Accept", true, false)!).GrabFocus();
         editor._Input(new InputEventJoypadButton { ButtonIndex = JoyButton.A, Pressed = true });

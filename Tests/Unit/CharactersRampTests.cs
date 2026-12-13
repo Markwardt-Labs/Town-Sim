@@ -99,24 +99,21 @@ internal sealed class CharactersRampTests(Node testScene) : TestClass(testScene)
     [Test]
     public void RigsFitTheCell()
     {
-        foreach (Gender gender in Enum.GetValues<Gender>())
+        foreach (Build build in Enum.GetValues<Build>())
         {
-            foreach (Build build in Enum.GetValues<Build>())
+            foreach (bool child in new[] { false, true })
             {
-                foreach (bool child in new[] { false, true })
+                Rig rig = Rig.For(new Appearance { Build = build, Child = child });
+
+                for (int row = 0; row < rig.TorsoRows; row++)
                 {
-                    Rig rig = Rig.For(new Appearance { Gender = gender, Build = build, Child = child });
-
-                    for (int row = 0; row < rig.TorsoRows; row++)
-                    {
-                        int width = rig.Width(gender, row);
-                        (width % 2).ShouldBe(0);
-                        width.ShouldBeInRange(4, 12);
-                    }
-
-                    rig.FootY.ShouldBe(29);
-                    (rig.HipY < rig.FootY).ShouldBeTrue();
+                    int width = rig.Width(row);
+                    (width % 2).ShouldBe(0);
+                    width.ShouldBeInRange(4, 12);
                 }
+
+                rig.FootY.ShouldBe(29);
+                (rig.HipY < rig.FootY).ShouldBeTrue();
             }
         }
     }

@@ -9,7 +9,6 @@ namespace Markwardt.TownSim;
 internal sealed partial class AppearanceEditor(ScreenServices services, Appearance start, string confirm, Action? back = null, string? called = null) : HBoxContainer
 {
     private readonly List<Action> refreshers = [];
-    private readonly string[] genders = ["Feminine", "Masculine", "Neutral"];
     private readonly string[] builds = ["Slim", "Average", "Broad"];
     private CharacterPreview preview = null!;
     private LineEdit? name;
@@ -41,12 +40,14 @@ internal sealed partial class AppearanceEditor(ScreenServices services, Appearan
         VBoxContainer body = ui.Column(1);
         columns.AddChild(body);
         body.AddChild(ui.Text("Body", 8, ui.Heading));
-        Toggles(body, "Gender", genders, look => (int)look.Gender, (look, value) => look with { Gender = (Gender)value });
         Toggles(body, "Build", builds, look => (int)look.Build, (look, value) => look with { Build = (Build)value });
+        Choice(body, "Head", Wardrobe.HeadShapes, look => (int)look.Head, (look, value) => look with { Head = (HeadShape)value });
         Swatches(body, "Skin", Wardrobe.SkinTones, 10, look => look.Skin, (look, value) => look with { Skin = value });
         Choice(body, "Hairstyle", Wardrobe.HairStyles, look => look.Hair, (look, value) => look with { Hair = value });
         Swatches(body, "Hair color", Wardrobe.HairColors, 8, look => look.HairColor, (look, value) => look with { HairColor = value });
         Swatches(body, "Eyes", Wardrobe.EyeColors, 8, look => look.Eyes, (look, value) => look with { Eyes = value });
+        Choice(body, "Eyebrows", Wardrobe.BrowShapes, look => (int)look.Brows, (look, value) => look with { Brows = (BrowShape)value });
+        Swatches(body, "Brow color", Wardrobe.HairColors, 8, look => look.BrowColor, (look, value) => look with { BrowColor = value }, false);
         Choice(body, "Facial hair", Wardrobe.Beards, look => look.Beard, (look, value) => look with { Beard = value });
 
         VBoxContainer clothes = ui.Column(1);
@@ -160,9 +161,9 @@ internal sealed partial class AppearanceEditor(ScreenServices services, Appearan
     private void Toggles(VBoxContainer column, string label, string[] names, Func<Appearance, int> get, Func<Appearance, int, Appearance> set)
     {
         IUiKit ui = services.Ui;
-        column.AddChild(ui.Text(label, 7));
         HBoxContainer row = ui.Row(2);
         column.AddChild(row);
+        row.AddChild(ui.Text(label, 7));
 
         for (int index = 0; index < names.Length; index++)
         {
@@ -198,11 +199,17 @@ internal sealed partial class AppearanceEditor(ScreenServices services, Appearan
         refreshers.Add(() => value.Text = names[Math.Clamp(get(Look), 0, names.Count - 1)]);
     }
 
-    private void Swatches(VBoxContainer column, string label, IReadOnlyList<string> colors, int perRow, Func<Appearance, int> get, Func<Appearance, int, Appearance> set)
+    private void Swatches(VBoxContainer column, string label, IReadOnlyList<string> colors, int perRow, Func<Appearance, int> get, Func<Appearance, int, Appearance> set, bool titled = true)
     {
         IUiKit ui = services.Ui;
         string id = label.Replace(' ', '_');
-        column.AddChild(ui.Text(label, 7));
+
+        // Colors that belong to the choice right above them need no title of their own.
+        if (titled)
+        {
+            column.AddChild(ui.Text(label, 7));
+        }
+
         GridContainer grid = new() { Columns = perRow };
         grid.AddThemeConstantOverride("h_separation", 2);
         grid.AddThemeConstantOverride("v_separation", 2);

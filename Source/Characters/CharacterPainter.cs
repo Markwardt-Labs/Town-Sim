@@ -35,6 +35,7 @@ internal sealed class CharacterPainter : ICharacterPainter
 {
     private readonly AnimationTable table = new();
     private readonly PoseBook poses = new();
+    private readonly HeadBook heads = new();
     private readonly FacePainter face = new();
     private readonly HairPainter hair = new();
     private readonly TopPainter tops = new();
@@ -58,7 +59,7 @@ internal sealed class CharacterPainter : ICharacterPainter
 
         frames ??= poses.Frames("idle")!;
 
-        Figure figure = new(dye, appearance, face, hair, tops, legs, new ArmPainter(tops), details);
+        Figure figure = new(dye, appearance, heads, face, hair, tops, legs, new ArmPainter(tops), details);
         Pixmap sheet = new(info.Frames * 16, 128);
         FrameAnchors[] anchors = new FrameAnchors[4 * info.Frames];
         Pixmap? held = toolPainter.Has(tool) ? new Pixmap(info.Frames * toolPainter.CellWidth, 4 * toolPainter.CellHeight) : null;

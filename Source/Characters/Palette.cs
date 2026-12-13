@@ -15,6 +15,7 @@ internal sealed class Palette
         Hair = Ramp.From(Wardrobe.HairColors[a.HairColor]);
         HairHighlight = Rgba.Mix(Hair.Light, Rgba.Parse("fff8e6"), 0.5f);
         Eye = Ramp.From(Wardrobe.EyeColors[a.Eyes]);
+        Brow = Rgba.Parse(Wardrobe.HairColors[a.BrowColor]);
         Rgba top = Rgba.Parse(dye ?? Wardrobe.ClothColors[a.TopColor]);
         Top = Ramp.From(top);
         Under = Ramp.From(Rgba.Mix(top, Rgba.Parse("f4efe0"), 0.6f));
@@ -34,7 +35,7 @@ internal sealed class Palette
     /// <summary>Gets the colour of the mouth.</summary>
     public Ramp Lip { get; }
 
-    /// <summary>Gets the hair, beard and eyebrows.</summary>
+    /// <summary>Gets the hair and beard.</summary>
     public Ramp Hair { get; }
 
     /// <summary>Gets the fourth, brightest tone of the hair, the hair's own lit tone lifted toward warm cream, used sparingly for strands on the crown and beside the face.</summary>
@@ -42,6 +43,9 @@ internal sealed class Palette
 
     /// <summary>Gets the eyes.</summary>
     public Ramp Eye { get; }
+
+    /// <summary>Gets the colour of the eyebrows.</summary>
+    public Rgba Brow { get; }
 
     /// <summary>Gets the top.</summary>
     public Ramp Top { get; }

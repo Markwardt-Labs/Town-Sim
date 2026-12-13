@@ -76,7 +76,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
     [Test]
     public void PaintingIsDeterministic()
     {
-        Appearance other = new() { Gender = Gender.Feminine, Hair = 14, HairColor = 9, Top = 11, Accessory = 4 };
+        Appearance other = new() { Head = HeadShape.Tapered, Hair = 14, HairColor = 9, Top = 11, Accessory = 4 };
 
         foreach (AnimationInfo info in painter.Animations)
         {
@@ -161,7 +161,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
     {
         foreach (AnimationInfo info in painter.Animations)
         {
-            foreach (Appearance who in new[] { appearance, new Appearance { Child = true }, new Appearance { Gender = Gender.Masculine, Build = Build.Broad } })
+            foreach (Appearance who in new[] { appearance, new Appearance { Child = true }, new Appearance { Head = HeadShape.Tall, Build = Build.Broad } })
             {
                 foreach (FrameAnchors a in painter.Paint(who, info.Name).Anchors)
                 {
@@ -213,7 +213,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
     public void HeldItemsStayOffTheFace()
     {
         ToolGrip held = painter.Grip("parsnip");
-        int lowestEyeRow = 4 + 4 + 2;
+        int lowestEyeRow = 4 + 5 + 2;
 
         foreach (string name in new[] { "use", "gift", "eat" })
         {
@@ -407,24 +407,133 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         painter.Paint(appearance, "idle", null).Pixels.ShouldBe(baseline);
     }
 
-    /// <summary>All nine builds and genders look different, share a head size and put the hat anchor in the same place.</summary>
+    /// <summary>The three builds look different, share a head size and put the hat anchor in the same place.</summary>
     [Test]
     public void BodiesAreDistinctYetShareASkeleton()
     {
         List<byte[]> looks = [];
 
-        foreach (Gender gender in Enum.GetValues<Gender>())
+        foreach (Build build in Enum.GetValues<Build>())
         {
-            foreach (Build build in Enum.GetValues<Build>())
-            {
-                CharacterStrip strip = painter.Paint(appearance with { Gender = gender, Build = build }, "idle");
-                looks.Add(strip.Pixels);
-                strip.Anchors[0].HeadX.ShouldBe(8);
-                strip.Anchors[0].HeadY.ShouldBe(painter.Paint(appearance, "idle").Anchors[0].HeadY);
-            }
+            CharacterStrip strip = painter.Paint(appearance with { Build = build }, "idle");
+            looks.Add(strip.Pixels);
+            strip.Anchors[0].HeadX.ShouldBe(8);
+            strip.Anchors[0].HeadY.ShouldBe(painter.Paint(appearance, "idle").Anchors[0].HeadY);
         }
 
-        looks.Select(Convert.ToBase64String).Distinct().Count().ShouldBe(9);
+        looks.Select(Convert.ToBase64String).Distinct().Count().ShouldBe(3);
+    }
+
+    /// <summary>Every head shape looks different from the front and in profile, and only a higher crown moves where a hat sits.</summary>
+    [Test]
+    public void HeadShapesAreDistinct()
+    {
+        List<CharacterStrip> strips = [.. Enum.GetValues<HeadShape>().Select(head => painter.Paint(appearance with { Head = head, Hair = 0 }, "idle"))];
+
+        foreach (Direction direction in new[] { Direction.Down, Direction.Right })
+        {
+            strips.Select(strip => Convert.ToBase64String(Cell(strip, (int)direction, 0))).Distinct().Count().ShouldBe(strips.Count, direction.ToString());
+        }
+
+        int round = strips[(int)HeadShape.Round].Anchors[0].HeadY;
+
+        foreach (HeadShape head in Enum.GetValues<HeadShape>())
+        {
+            strips[(int)head].Anchors[0].HeadY.ShouldBe(head == HeadShape.Tall ? round - 1 : round, head.ToString());
+        }
+    }
+
+    /// <summary>Every head has the same eyes: two boxes of two by two, each a column of white outside a column of the eye's color.</summary>
+    [Test]
+    public void EveryHeadHasTheSameEyes()
+    {
+        Rgba white = Rgba.Parse("ffffff");
+        Rgba iris = Ramp.From(Wardrobe.EyeColors[appearance.Eyes]).Mid;
+
+        foreach (HeadShape head in Enum.GetValues<HeadShape>())
+        {
+            foreach (bool child in new[] { false, true })
+            {
+                Appearance look = appearance with { Head = head, Child = child };
+                CharacterStrip strip = painter.Paint(look, "idle");
+                byte[] front = Cell(strip, (int)Direction.Down, 0);
+                byte[] side = Cell(strip, (int)Direction.Right, 0);
+                int top = Rig.For(look).HeadTop + Rig.For(look).EyeRow;
+
+                for (int y = top; y <= top + 1; y++)
+                {
+                    new[] { PixelAt(front, 5, y), PixelAt(front, 10, y), PixelAt(side, 8, y) }.ShouldAllBe(pixel => pixel == white, head.ToString());
+                    new[] { PixelAt(front, 6, y), PixelAt(front, 9, y), PixelAt(side, 9, y) }.ShouldAllBe(pixel => pixel == iris, head.ToString());
+                }
+            }
+        }
+    }
+
+    /// <summary>Eyebrows are the color chosen for them: none, two pixels over each eye, those with one more turned down on the outer side, or those joined in the middle.</summary>
+    [Test]
+    public void EyebrowsFollowTheirShapeAndColor()
+    {
+        Appearance look = appearance with { Hair = 0, BrowColor = 13 };
+        Rgba ink = Rgba.Parse(Wardrobe.HairColors[13]);
+        int brow = Rig.For(look).HeadTop + Rig.For(look).EyeRow - 1;
+        Dictionary<BrowShape, ((int X, int Y)[] Front, (int X, int Y)[] Side)> expected = new()
+        {
+            [BrowShape.None] = ([], []),
+            [BrowShape.Normal] = ([(5, brow), (6, brow), (9, brow), (10, brow)], [(8, brow), (9, brow)]),
+            [BrowShape.Long] = ([(5, brow), (6, brow), (9, brow), (10, brow), (4, brow + 1), (11, brow + 1)], [(8, brow), (9, brow), (7, brow + 1)]),
+            [BrowShape.Unibrow] = ([(5, brow), (6, brow), (7, brow), (8, brow), (9, brow), (10, brow)], [(8, brow), (9, brow), (10, brow)]),
+        };
+
+        foreach ((BrowShape shape, ((int X, int Y)[] front, (int X, int Y)[] side)) in expected)
+        {
+            CharacterStrip strip = painter.Paint(look with { Brows = shape }, "idle");
+            Inked(Cell(strip, (int)Direction.Down, 0), ink).ShouldBe(front, true, shape.ToString());
+            Inked(Cell(strip, (int)Direction.Right, 0), ink).ShouldBe(side, true, shape.ToString());
+            Inked(Cell(strip, (int)Direction.Up, 0), ink).ShouldBeEmpty(shape.ToString());
+        }
+    }
+
+    /// <summary>Glasses leave the eyebrows to show over their frames.</summary>
+    [Test]
+    public void GlassesLeaveTheEyebrows()
+    {
+        Rgba ink = Rgba.Parse(Wardrobe.HairColors[13]);
+
+        foreach (HeadShape head in Enum.GetValues<HeadShape>())
+        {
+            Appearance look = appearance with { Head = head, Hair = 0, Brows = BrowShape.Unibrow, BrowColor = 13 };
+            int bare = Inked(Cell(painter.Paint(look, "idle"), 0, 0), ink).Length;
+
+            foreach (int glasses in new[] { 1, 2 })
+            {
+                Inked(Cell(painter.Paint(look with { Accessory = glasses }, "idle"), 0, 0), ink).Length.ShouldBe(bare, head.ToString());
+            }
+        }
+    }
+
+    /// <summary>Hair sits on every head: its top moves up with a higher crown and down with a lower one, and it spreads round fuller cheeks.</summary>
+    [Test]
+    public void HairFitsEveryHead()
+    {
+        HairPainter hair = new();
+        HeadBook heads = new();
+        Pose pose = new PoseBook().Frames("idle")![0];
+
+        Layer Over(HeadShape head, int style)
+        {
+            Appearance look = appearance with { Head = head, Hair = style };
+
+            return hair.Over(new Scene(look, Rig.For(look), new Palette(look, null), pose, Facing.Front, heads)).ShouldNotBeNull();
+        }
+
+        int Top(HeadShape head)
+            => Enumerable.Range(0, 32).First(y => Enumerable.Range(0, 16).Any(x => Over(head, 2).Has(x, y)));
+
+        Top(HeadShape.Tall).ShouldBe(Top(HeadShape.Round) - 1);
+        Top(HeadShape.Short).ShouldBe(Top(HeadShape.Round) + 1);
+        int cheek = Rig.For(appearance).HeadTop + 5;
+        Over(HeadShape.Round, 9).Has(2, cheek).ShouldBeFalse();
+        Over(HeadShape.Wide, 9).Has(2, cheek).ShouldBeTrue();
     }
 
     /// <summary>A child is drawn shorter than an adult.</summary>
@@ -502,7 +611,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
     [Test]
     public void BeardsShadeTheJawAndLeaveTheMouth()
     {
-        Appearance bare = appearance with { Gender = Gender.Masculine };
+        Appearance bare = appearance;
         byte[] none = Cell(painter.Paint(bare, "idle"), 0, 0);
 
         for (int beard = 1; beard < Wardrobe.Beards.Count; beard++)
@@ -517,6 +626,12 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
 
             changed.ShouldBeGreaterThan(4, "beard " + beard);
             changed.ShouldBeLessThan(80, "beard " + beard);
+
+            if (beard >= 4)
+            {
+                PixelAt(cell, 7, 11).ShouldBe(PixelAt(none, 7, 11), "beard " + beard);
+                PixelAt(cell, 8, 11).ShouldBe(PixelAt(none, 8, 11), "beard " + beard);
+            }
         }
     }
 
@@ -610,7 +725,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         child.TorsoRows.ShouldBe(6);
     }
 
-    /// <summary>Bobs, shaggy cuts, long hair and pigtails reach well past the eight pixel head in front view, and no hair is ever drawn on the outer columns, which are left for the outline.</summary>
+    /// <summary>Bobs, shaggy cuts, long hair and pigtails reach past the eight pixel head in front view, and no hair is ever drawn on the outer columns, which are left for the outline.</summary>
     [Test]
     public void HairReachesPastTheHeadWithinTheCell()
     {
@@ -621,12 +736,12 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         foreach (int style in new[] { 8, 9, 11, 12, 14 })
         {
             Appearance look = appearance with { Hair = style };
-            Layer layer = hair.Over(new Scene(look, Rig.For(look), new Palette(look, null), pose, Facing.Front)).ShouldNotBeNull();
+            Layer layer = hair.Over(new Scene(look, Rig.For(look), new Palette(look, null), pose, Facing.Front, new HeadBook())).ShouldNotBeNull();
             int left = Enumerable.Range(0, 16).First(x => Enumerable.Range(0, 32).Any(y => layer.Has(x, y)));
             int right = Enumerable.Range(0, 16).Last(x => Enumerable.Range(0, 32).Any(y => layer.Has(x, y)));
 
-            left.ShouldBeLessThanOrEqualTo(2, "hair " + style);
-            right.ShouldBeGreaterThanOrEqualTo(13, "hair " + style);
+            left.ShouldBeLessThanOrEqualTo(3, "hair " + style);
+            right.ShouldBeGreaterThanOrEqualTo(12, "hair " + style);
         }
 
         foreach (string name in new[] { "idle", "walk", "cheer", "hoe", "ride" })
@@ -641,7 +756,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
 
                         foreach (Facing view in Enum.GetValues<Facing>())
                         {
-                            Scene scene = new(look, Rig.For(look), new Palette(look, null), frame, view);
+                            Scene scene = new(look, Rig.For(look), new Palette(look, null), frame, view, new HeadBook());
 
                             foreach (Layer? layer in new[] { hair.Over(scene), hair.Behind(scene) })
                             {
@@ -658,17 +773,17 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         }
     }
 
-    /// <summary>The eyes are drawn over the hair, so no style, build, gender or size ever hides them from the front or in profile.</summary>
+    /// <summary>The eyes are drawn over the hair, so no style, head or size ever hides them from the front or in profile.</summary>
     [Test]
     public void HairLeavesTheEyesClear()
     {
         for (int style = 0; style < Wardrobe.HairStyles.Count; style++)
         {
-            foreach (Gender gender in Enum.GetValues<Gender>())
+            foreach (HeadShape head in Enum.GetValues<HeadShape>())
             {
                 foreach (bool child in new[] { false, true })
                 {
-                    Appearance look = appearance with { Hair = style, Child = child, Gender = gender };
+                    Appearance look = appearance with { Hair = style, Child = child, Head = head };
                     CharacterStrip strip = painter.Paint(look, "walk");
                     int eyeY = Rig.For(look).HeadTop + Rig.For(look).EyeRow;
 
@@ -677,18 +792,18 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
                         // A stride dips the body a row.
                         int y = eyeY + (frame % 2);
                         byte[] front = Cell(strip, (int)Direction.Down, frame);
-                        PixelAt(front, 5, y).ShouldBe(Rgba.Parse("fff6e8"), $"hair {style} {gender} {frame}");
-                        PixelAt(front, 10, y).ShouldBe(Rgba.Parse("fff6e8"), $"hair {style} {gender} {frame}");
-                        PixelAt(Cell(strip, (int)Direction.Right, frame), 9, y).ShouldBe(Rgba.Parse("fff6e8"), $"hair {style} {gender} {frame}");
+                        PixelAt(front, 5, y).ShouldBe(Rgba.Parse("ffffff"), $"hair {style} {head} {frame}");
+                        PixelAt(front, 10, y).ShouldBe(Rgba.Parse("ffffff"), $"hair {style} {head} {frame}");
+                        PixelAt(Cell(strip, (int)Direction.Right, frame), 8, y).ShouldBe(Rgba.Parse("ffffff"), $"hair {style} {head} {frame}");
                     }
                 }
             }
         }
     }
 
-    /// <summary>A bald head is round: narrow at the crown and the chin and widest between, ten pixels with its outline, which is what the hats are drawn to.</summary>
+    /// <summary>A bald head is ten pixels wide with its outline from the crown to the eyes, which is what the hats are drawn to, and narrows below them to a small chin.</summary>
     [Test]
-    public void TheHeadIsRound()
+    public void TheHeadNarrowsBelowTheEyes()
     {
         byte[] cell = Cell(painter.Paint(appearance with { Hair = 0 }, "idle"), (int)Direction.Down, 0);
         int[] widths = [.. Enumerable.Range(0, 32).Select(y => Enumerable.Range(0, 16).Count(x => cell[(((y * 16) + x) * 4) + 3] != 0))];
@@ -696,8 +811,9 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         widths[..3].ShouldAllBe(width => width == 0);
         widths[3].ShouldBe(6);
         widths[4].ShouldBe(8);
-        widths[5..12].ShouldAllBe(width => width == 10);
-        widths[12].ShouldBeInRange(8, 10);
+        widths[5..11].ShouldAllBe(width => width == 10);
+        widths[11].ShouldBe(8);
+        widths[12].ShouldBeInRange(6, 8);
     }
 
     /// <summary>Long hair falls to the shoulder blades and no further, so the shirt still shows from behind.</summary>
@@ -770,7 +886,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
     [Test]
     public void EyesShowWhiteAndIrisOnEverySkinTone()
     {
-        Rgba white = Rgba.Parse("fff6e8");
+        Rgba white = Rgba.Parse("ffffff");
 
         for (int tone = 0; tone < Wardrobe.SkinTones.Count; tone++)
         {
@@ -802,21 +918,20 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         }
     }
 
-    /// <summary>A resting face is not blank: a faint nose and mouth line are a little darker than the skin, and a masculine brow is a single pixel lighter than the hair's darkest tone rather than a heavy bar.</summary>
+    /// <summary>A resting face is calm: a faint mouth a little darker than the skin, sides that turn away into shade, and clear skin between the eyes.</summary>
     [Test]
-    public void ARestingFaceHasANoseAMouthAndALightBrow()
+    public void ARestingFaceHasAMouthAndShadedSides()
     {
-        Appearance look = appearance with { Skin = 2, Hair = 0, Gender = Gender.Masculine };
+        Appearance look = appearance with { Skin = 2, Hair = 0 };
         Ramp skin = Ramp.ForSkin(Rgba.Parse(Wardrobe.SkinTones[look.Skin]));
-        Ramp hair = Ramp.From(Wardrobe.HairColors[look.HairColor]);
         byte[] cell = Cell(painter.Paint(look, "idle"), (int)Direction.Down, 0);
 
-        PixelAt(cell, 8, 10).Luma.ShouldBeLessThan(skin.Mid.Luma);
         PixelAt(cell, 7, 11).Luma.ShouldBeLessThan(skin.Mid.Luma);
         PixelAt(cell, 8, 11).Luma.ShouldBeLessThan(skin.Mid.Luma);
-        PixelAt(cell, 6, 7).Luma.ShouldBeGreaterThan(hair.Dark.Luma);
-        PixelAt(cell, 6, 7).ShouldNotBe(skin.Mid);
-        PixelAt(cell, 5, 7).ShouldBe(skin.Mid);
+        PixelAt(cell, 4, 9).Luma.ShouldBeLessThan(skin.Mid.Luma);
+        PixelAt(cell, 11, 9).Luma.ShouldBeLessThan(skin.Mid.Luma);
+        PixelAt(cell, 7, 9).ShouldBe(skin.Mid);
+        PixelAt(cell, 8, 10).ShouldBe(skin.Mid);
     }
 
     /// <summary>Every top that leaves the waist showing has a belt with a brass buckle on the pelvis row, and the tops that hang over the hips have none.</summary>
@@ -990,6 +1105,9 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
 
         return (xs[0], xs[^1]);
     }
+
+    private static (int X, int Y)[] Inked(byte[] cell, Rgba ink)
+        => [.. Enumerable.Range(0, 32).SelectMany(y => Enumerable.Range(0, 16).Select(x => (X: x, Y: y))).Where(at => PixelAt(cell, at.X, at.Y) == ink)];
 
     private static Rgba PixelAt(byte[] cell, int x, int y)
     {

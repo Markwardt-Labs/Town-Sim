@@ -31,7 +31,8 @@ internal sealed class VillagerLookTests(Node testScene) : TestClass(testScene)
 
         cast.Select(look => look.Skin).Distinct().Count().ShouldBeGreaterThanOrEqualTo(5);
         cast.Select(look => look.Hair).Distinct().Count().ShouldBeGreaterThanOrEqualTo(8);
-        cast.Select(look => look.Gender).Distinct().Count().ShouldBe(3);
+        cast.Select(look => look.Head).Distinct().Count().ShouldBe(Wardrobe.HeadShapes.Count);
+        cast.Select(look => look.Brows).Distinct().Count().ShouldBeGreaterThanOrEqualTo(3);
         cast.Select(look => look.Build).Distinct().Count().ShouldBe(3);
         cast.Select(look => look.Beard).Distinct().Count().ShouldBeGreaterThanOrEqualTo(3);
         cast.Select(look => look.HairColor).Distinct().Count().ShouldBeGreaterThanOrEqualTo(8);
@@ -65,11 +66,11 @@ internal sealed class VillagerLookTests(Node testScene) : TestClass(testScene)
         Look("ione").Accessory.ShouldBe(1);
     }
 
-    /// <summary>A skirt or a dress is worn by someone drawn as feminine or neutral, and a beard by nobody drawn as feminine.</summary>
+    /// <summary>Nobody wears a beard with a dress, and everyone's eyebrows match their hair.</summary>
     [Test]
     public void LooksAreCoherent()
     {
-        catalog.Villagers.Where(villager => villager.Look.Beard > 0).ShouldAllBe(villager => villager.Look.Gender == Gender.Masculine);
-        catalog.Villagers.Where(villager => villager.Look.Top == 11).ShouldAllBe(villager => villager.Look.Gender != Gender.Masculine);
+        catalog.Villagers.Where(villager => villager.Look.Beard > 0).ShouldAllBe(villager => villager.Look.Top != 11);
+        catalog.Villagers.ShouldAllBe(villager => villager.Look.BrowColor == villager.Look.HairColor);
     }
 }

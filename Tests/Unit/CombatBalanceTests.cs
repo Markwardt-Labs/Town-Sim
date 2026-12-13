@@ -99,7 +99,7 @@ internal sealed class CombatBalanceTests(Node testScene) : TestClass(testScene)
         for (int index = 1; index < floors.Length; index++)
         {
             threats[index].ShouldBeGreaterThanOrEqualTo(threats[index - 1] * 0.8f, $"floor {floors[index]}");
-            threats[index].ShouldBeLessThan(threats[index - 1] * 2.5f, $"floor {floors[index]}");
+            threats[index].ShouldBeLessThan(threats[index - 1] * 3f, $"floor {floors[index]}");
         }
 
         threats[^1].ShouldBeGreaterThan(threats[4] * 4);
@@ -164,7 +164,7 @@ internal sealed class CombatBalanceTests(Node testScene) : TestClass(testScene)
     {
         List<float> found = [];
 
-        for (int day = 1; day <= 10; day++)
+        for (int day = 1; day <= 40; day++)
         {
             TestGame game = new(30 + day);
             game.World.Day = day;

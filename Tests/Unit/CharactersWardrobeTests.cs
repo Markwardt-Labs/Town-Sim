@@ -14,7 +14,7 @@ internal sealed class CharactersWardrobeTests(Node testScene) : TestClass(testSc
     /// <summary>Every facial hair style differs from the one before it.</summary>
     [Test]
     public void EveryBeardIsDrawn()
-        => Neighbours(Wardrobe.Beards.Count, i => appearance with { Gender = Gender.Masculine, Beard = i }, "beard");
+        => Neighbours(Wardrobe.Beards.Count, i => appearance with { Beard = i }, "beard");
 
     /// <summary>Every top differs from the one before it.</summary>
     [Test]
@@ -68,7 +68,9 @@ internal sealed class CharactersWardrobeTests(Node testScene) : TestClass(testSc
                 Appearance look = new()
                 {
                     Child = child,
-                    Gender = (Gender)(i % 3),
+                    Head = (HeadShape)(i % Wardrobe.HeadShapes.Count),
+                    Brows = (BrowShape)(i % Wardrobe.BrowShapes.Count),
+                    BrowColor = i % Wardrobe.HairColors.Count,
                     Build = (Build)(i / 3 % 3),
                     Hair = i,
                     Beard = i % Wardrobe.Beards.Count,
