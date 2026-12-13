@@ -12,7 +12,6 @@ internal sealed class ArmPainter(TopPainter tops)
         [ArmPump.Back] = (-4, ["....a0", "....b1", "...c2.", ".d33..", ".e4...", ".hh...", ".jj..."]),
         [ArmPump.Passing] = (0, ["a0...", "b1...", "c2...", ".d3..", ".e4..", "..5hh", "...jj"]),
         [ArmPump.Forward] = (0, ["a0.....", "b1.....", "c2.....", ".d3....", "..e4.hh", "...55jj"]),
-        [ArmPump.JogBack] = (-2, ["..a0", "..b1", ".c2.", ".d3.", ".e4.", "hh..", "jj.."]),
         [ArmPump.JogForward] = (-1, [".a0..", ".b1..", ".c2..", "d3...", "e4...", ".f5hh", "...jj"]),
     };
 
@@ -20,13 +19,14 @@ internal sealed class ArmPainter(TopPainter tops)
     // rows.
     private readonly Dictionary<int, (int Column, string[] Rows)> hung = new()
     {
-        [-1] = (-2, ["..a0", "..b1", "..c2", "..d3", ".e4.", ".f5.", ".g6.", "jh..", "jj.."]),
+        // Swinging, the whole arm leans from the shoulder, as a sprinter's does, rather than bending at the elbow.
+        [-1] = (-2, ["..a0", "..b1", "..c2", ".d3.", ".e4.", ".f5.", "g6..", "jh..", "jj.."]),
         // At rest it hangs straight down the back of the torso, curving in only over the shoulder.
         [0] = (-1, [".a0", ".b1", "c2.", "d3.", "e4.", "f5.", "g6.", "hhj", "jj."]),
-        [1] = (-2, ["..a0....", "..b1....", "..c2....", "...d3...", "....e4..", "....f5..", ".....g6.", "......jh", "......jj"]),
+        [1] = (-2, ["..a0.....", "..b1.....", "...c2....", "....d3...", "....e4...", ".....f5..", "......g6.", ".......jh", ".......jj"]),
     };
 
-    // In a walk or an easy run the far arm shows only as its fist past the chest, and only while it swings forward.
+    // The far arm held bent out before the chest shows only as its fist past it.
     private readonly string[] farFist = ["5.", "hh", "jj"];
 
     // The far arm, when both hang still, shows only as this much of it past the chest.
@@ -183,6 +183,7 @@ internal sealed class ArmPainter(TopPainter tops)
         {
             (int left, int top, string[] rows) = Pumping(s, right, pump);
             l.Stamp(rows, left, top, letter => Drawn(letter, skin, Cover));
+            Shoulder(l, s, rows, left, top, skin, Cover);
         }
         else if (Hangs(Target(s, right)))
         {
@@ -213,7 +214,7 @@ internal sealed class ArmPainter(TopPainter tops)
         return s.View switch
         {
             Facing.Side => pump,
-            Facing.Back when pump is not (ArmPump.JogBack or ArmPump.JogForward) => pump,
+            Facing.Back when pump is not ArmPump.JogForward => pump,
             _ => null,
         };
     }
@@ -276,6 +277,19 @@ internal sealed class ArmPainter(TopPainter tops)
             _ => (cover(letter - '0'), Tone.Mid),
         };
 
+    // A drawn arm in profile grows out of the top of the torso: its shoulder goes up into the torso's first row, so that the
+    // corner of the back is the arm's, with no line across the top where the two meet.
+    private void Shoulder(Layer l, Scene s, string[] rows, int left, int top, int skin, Func<float, int> cover)
+    {
+        if (s.View != Facing.Side || top != s.TorsoTop + 1)
+        {
+            return;
+        }
+
+        l.Stamp([rows[0]], left, s.TorsoTop, letter => Drawn(letter, skin, cover));
+        l.Seam = s.TorsoTop - 1;
+    }
+
     private void Carrying(Layer l, Scene s, bool right, int skin, Func<float, int> cover)
     {
         if (s.View == Facing.Side && !right)
@@ -300,6 +314,7 @@ internal sealed class ArmPainter(TopPainter tops)
         {
             (int left, int at, string[] rows) = Hung(s, right, swing);
             l.Stamp(rows, left, at, letter => Drawn(letter, skin, cover));
+            Shoulder(l, s, rows, left, at, skin, cover);
 
             return;
         }
@@ -391,10 +406,9 @@ internal sealed class ArmPainter(TopPainter tops)
 
         if (s.View == Facing.Side)
         {
-            if (!right && pump is ArmPump.JogForward or ArmPump.JogBack)
+            if (!right && pump == ArmPump.JogForward)
             {
-                // Swung back it is wholly behind the body.
-                return pump == ArmPump.JogForward ? (x + w + 1, s.TorsoTop + 3, farFist) : (x + 1, s.TorsoTop + 3, farFist);
+                return (x + w + 1, s.TorsoTop + 3, farFist);
             }
 
             (int column, string[] rows) = pumps[pump];

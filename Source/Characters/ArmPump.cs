@@ -12,9 +12,6 @@ internal enum ArmPump
     /// <summary>The fist is thrown forward, out past the chest.</summary>
     Forward,
 
-    /// <summary>The easier swing of a walk or an everyday run, with the arm stretched back behind the body.</summary>
-    JogBack,
-
-    /// <summary>The easier swing of a walk or an everyday run, with the elbow back and the hand brought across in front of the belly.</summary>
+    /// <summary>The elbow is back and the hand brought across in front of the belly, as the far arm is through a chop's wind-up.</summary>
     JogForward,
 }

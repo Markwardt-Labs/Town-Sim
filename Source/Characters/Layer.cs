@@ -19,6 +19,9 @@ internal sealed class Layer(int width, int height)
     /// <summary>Gets the height in pixels.</summary>
     public int Height { get; } = height;
 
+    /// <summary>Gets or sets a row the outline leaves out, where the part grows out of another, as an arm does from the shoulder.</summary>
+    public int? Seam { get; set; }
+
     /// <summary>Adds a material to the part.</summary>
     /// <param name="ramp">The tones the material is shaded with.</param>
     /// <returns>The material's number, to paint with.</returns>
@@ -225,6 +228,44 @@ internal sealed class Layer(int width, int height)
         }
     }
 
+    /// <summary>Paints a thick straight line one pixel at a time along its longer axis, so that it steps evenly and stays one thickness throughout, as a straight limb does.</summary>
+    /// <param name="x0">The start column, in pixel edges.</param>
+    /// <param name="y0">The start row, in pixel edges.</param>
+    /// <param name="x1">The end column.</param>
+    /// <param name="y1">The end row.</param>
+    /// <param name="thickness">The thickness in pixels.</param>
+    /// <param name="pick">Given the distance from the start, the material to paint, or 0 for none.</param>
+    public void Line(float x0, float y0, float x1, float y1, int thickness, Func<float, int> pick)
+    {
+        float length = MathF.Sqrt(((x1 - x0) * (x1 - x0)) + ((y1 - y0) * (y1 - y0)));
+        bool steep = MathF.Abs(y1 - y0) >= MathF.Abs(x1 - x0);
+        (float from, float to) = steep ? (y0, y1) : (x0, x1);
+        int first = (int)MathF.Floor(MathF.Min(from, to));
+        int last = (int)MathF.Floor(MathF.Max(from, to));
+
+        for (int i = first; i <= last; i++)
+        {
+            float t = to == from ? 0f : Math.Clamp((i + 0.5f - from) / (to - from), 0f, 1f);
+            int mat = pick(length * t);
+
+            if (mat == 0)
+            {
+                continue;
+            }
+
+            if (steep)
+            {
+                int left = (int)MathF.Floor(x0 + ((x1 - x0) * t) - (thickness / 2f) + 0.5f);
+                Row(i, left, left + thickness - 1, mat);
+            }
+            else
+            {
+                int upper = (int)MathF.Floor(y0 + ((y1 - y0) * t) - (thickness / 2f) + 0.5f);
+                Column(i, upper, upper + thickness - 1, mat);
+            }
+        }
+    }
+
     /// <summary>Paints a small drawing written as rows of letters, where a dot leaves the pixel alone.</summary>
     /// <param name="rows">The rows of the drawing, top first.</param>
     /// <param name="x">The column of the drawing's left edge.</param>
@@ -269,7 +310,7 @@ internal sealed class Layer(int width, int height)
             {
                 for (int x = Math.Max(0, minX - 1); x <= Math.Min(Width - 1, maxX + 1); x++)
                 {
-                    if (Has(x, y) || !(Has(x - 1, y) || Has(x + 1, y) || Has(x, y - 1) || Has(x, y + 1)))
+                    if (y == Seam || Has(x, y) || !(Has(x - 1, y) || Has(x + 1, y) || Has(x, y - 1) || Has(x, y + 1)))
                     {
                         continue;
                     }

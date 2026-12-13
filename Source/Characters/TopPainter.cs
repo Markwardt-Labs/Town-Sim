@@ -120,9 +120,9 @@ internal sealed class TopPainter
 
             switch (top)
             {
+                // The hood lies flat at the back of the collar, inside the line of the back.
                 case 3:
-                    l.Row(y0, fx - 1, fx + 1, main, Tone.Dark);
-                    l.Row(y0 + 1, fx, fx + 1, main, Tone.Dark);
+                    l.Row(y0, fx, fx + 1, main, Tone.Dark);
                     break;
                 case 7:
                 case 9:

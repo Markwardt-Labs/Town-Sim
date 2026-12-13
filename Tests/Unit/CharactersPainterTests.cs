@@ -848,8 +848,8 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
                 => [.. Enumerable.Range(0, 16).Where(x => PixelAt(cell, x, y) is Rgba pixel && (pixel == skin.Mid || pixel == skin.Light))];
 
             // An average adult's torso starts at row 13 and its front edge is column 9; a bare arm's shoulder fills columns 5
-            // and 6 below that.
-            Bare(13).ShouldBe([8, 9], Wardrobe.Tops[top]);
+            // and 6 from that row down.
+            Bare(13).Where(x => x >= 7).ShouldBe([8, 9], Wardrobe.Tops[top]);
             int[] below = [.. Bare(14).Where(x => x >= 7)];
             below.ShouldAllBe(x => x >= 8, Wardrobe.Tops[top]);
 
@@ -1312,12 +1312,12 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
     {
         CharacterStrip walk = painter.Paint(appearance, "walk");
 
-        // The lowest row drawn at either edge of the picture, where the arms hang.
+        // The lowest row drawn at either edge of the picture, where the arms hang, above the feet.
         (int Left, int Right) Lowest(Direction direction, int frame)
         {
             byte[] cell = Cell(walk, (int)direction, frame);
             int Edge(int from, int to)
-                => Enumerable.Range(0, 30).Last(y => Enumerable.Range(from, to - from).Any(x => cell[((y * 16) + x) * 4 + 3] != 0));
+                => Enumerable.Range(0, 26).Last(y => Enumerable.Range(from, to - from).Any(x => cell[((y * 16) + x) * 4 + 3] != 0));
             return (Edge(0, 4), Edge(12, 16));
         }
 
@@ -1332,7 +1332,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         (Lowest(Direction.Up, 1).Left > Lowest(Direction.Up, 1).Right).ShouldNotBe(Lowest(Direction.Up, 3).Left > Lowest(Direction.Up, 3).Right);
     }
 
-    /// <summary>A stride is not the same picture from behind as from the front: from the front the arm swung toward the viewer flares out past the body and the planted foot spreads its toe, while from behind the arm swung back hardly leaves the body and the feet show only their heels.</summary>
+    /// <summary>A stride is not the same picture from behind as from the front: from the front the arm swung toward the viewer flares out past the body and the planted foot spreads its toe, while from behind the arm swung back hardly leaves the body and each foot is the square end of its leg.</summary>
     [Test]
     public void AStrideFlaresFromTheFrontButNotFromBehind()
     {
@@ -1371,7 +1371,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
 
                 for (int y = 24; y < 31; y++)
                 {
-                    foreach (int x in (int[])[0, 1, 15])
+                    foreach (int x in (int[])[0, 15])
                     {
                         cell[(((y * 16) + x) * 4) + 3].ShouldBe((byte)0, $"{name} {frame} at {x}, {y}");
                     }
@@ -1413,21 +1413,21 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         backs.Distinct().Count().ShouldBe(1, string.Join(",", backs));
     }
 
-    /// <summary>Seen from the side a stride stands flat on the front foot with the back one kicked up, and the near arm comes forward on the first and goes back on the second.</summary>
+    /// <summary>Seen from the side a stride is a straight upturned V with both feet flat, and the arms swing whole from the shoulder rather than pumping.</summary>
     [Test]
-    public void AProfileStrideKicksUpTheBackFoot()
+    public void AProfileStrideStandsOnBothFeet()
     {
         IReadOnlyList<Pose> frames = new PoseBook().Frames("walk")!;
 
         foreach (Pose pose in (Pose[])[frames[1], frames[3]])
         {
-            Vec3[] feet = [.. ((Vec3[])[pose.ProfileFootR!.Value, pose.ProfileFootL!.Value]).OrderByDescending(foot => foot.F)];
-            feet[0].U.ShouldBe(0f);
-            feet[1].U.ShouldBeGreaterThan(0f);
+            pose.ProfileFootR!.Value.U.ShouldBe(0f);
+            pose.ProfileFootL!.Value.U.ShouldBe(0f);
+            pose.KneeR.ShouldBeNull();
+            pose.KneeL.ShouldBeNull();
+            pose.PumpR.ShouldBeNull();
+            pose.PumpL.ShouldBeNull();
         }
-
-        frames[1].PumpR.ShouldBe(ArmPump.JogForward);
-        frames[3].PumpR.ShouldBe(ArmPump.JogBack);
     }
 
     /// <summary>A heavy tool's blow leaves the ground from the front, and from behind lands in a squat.</summary>

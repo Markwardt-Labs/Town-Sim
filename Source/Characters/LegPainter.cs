@@ -28,19 +28,16 @@ internal sealed class LegPainter
         }
 
         float sign = (s.View == Facing.Front) == right ? -1f : 1f;
-        // The legs stand close at the hips and spread toward the feet.
         float x = 8f + (sign * (1f + (s.Rig.LegW / 2f)));
-        float hip = seated ? x : x - sign;
 
-        // A stepping foot is drawn by how near it comes to the viewer, as Stardew Valley's are: one coming toward them stays down,
-        // one going away rises and draws in under the body, and from behind, where it shows the sole, rises a row further. Otherwise the leading foot takes the weight and the trailing one
-        // comes up off the ground, and a sprinter's leading foot crosses in under the body.
+        // Each leg goes straight down from the hip, as Stardew Valley's do, and a stepping foot is drawn by how near it comes
+        // to the viewer: one coming toward them stays down, one going away rises, and from behind, where it shows the sole,
+        // rises a row further. Otherwise the leading foot takes the weight and the trailing one comes up off the ground.
         float toward = Toward(s, foot);
         bool stepping = Stepping(s, foot);
-        float inward = stepping ? (toward < 0f ? 1f : 0f) : !seated && foot.F >= 3.5f ? 1f : 0f;
         float lift = stepping ? foot.U + (toward >= 0f ? 0f : s.View == Facing.Back ? 3f : 2f) : foot.U + (!seated && foot.F <= -2.5f ? 1f : 0f);
 
-        return ((hip, hipY), (x + (sign * (foot.S - inward)), groundY - lift));
+        return ((x, hipY), (x + (sign * foot.S), groundY - lift));
     }
 
     /// <summary>Paints one leg with its trouser leg and shoe.</summary>
@@ -67,6 +64,8 @@ internal sealed class LegPainter
             => d < pantLen ? (bottomStyle == 4 && d > 2.4f ? cuff : pants) : skin;
 
         Vec3? knee = Running(s, right) ? (right ? s.Pose.KneeR : s.Pose.KneeL) : null;
+        // The leg ends in the middle of the foot's two rows, so that a leg flung out level does not show below it.
+        float ankle = fy - 0.5f;
 
         if (s.Pose.Mode == BodyMode.Sitting)
         {
@@ -80,12 +79,13 @@ internal sealed class LegPainter
             // A slanting shin carries the top of a boot with it, which drawn upright over the foot would miss it.
             float shaft = s.Appearance.Shoes switch { 0 => 1f, 3 => 2f, _ => 0f };
             int boot = l.Register(far ? p.Shoe.Dimmed() : p.Shoe);
-            l.Stroke(hx, hy, kx, ky, thickness, (d, e) => Cover(d));
-            l.Stroke(kx, ky, fx, fy, thickness, (d, e) => e < shaft ? boot : Cover(thigh + d));
+            float shin = MathF.Sqrt(((fx - kx) * (fx - kx)) + ((ankle - ky) * (ankle - ky)));
+            l.Line(hx, hy, kx, ky, thickness, Cover);
+            l.Line(kx, ky, fx, ankle, thickness, d => shin - d < shaft ? boot : Cover(thigh + d));
         }
         else
         {
-            l.Stroke(hx, hy, fx, fy, thickness, (d, e) => Cover(d));
+            l.Line(hx, hy, fx, ankle, thickness, Cover);
         }
 
         Vec3 stance = Stance(s, right);
@@ -96,12 +96,9 @@ internal sealed class LegPainter
         }
         else
         {
-            // From the front a foot stepping toward the viewer shows its toe further out. From behind no toe shows, and the
-            // foot lifting away shows only its heel, no wider than the leg.
-            bool stepping = Stepping(s, stance);
-            bool near = stepping && s.View == Facing.Front && Toward(s, stance) > 0f && stance.U == 0f;
-            bool heel = stepping && s.View == Facing.Back && Toward(s, stance) < 0f;
-            Foot(l, s, right, far, fx, (int)MathF.Floor(fy), skin, knee is null, near, heel);
+            // From the front a foot stepping toward the viewer shows its toe further out.
+            bool near = Stepping(s, stance) && s.View == Facing.Front && Toward(s, stance) > 0f && stance.U == 0f;
+            Foot(l, s, right, far, fx, (int)MathF.Floor(fy), skin, knee is null, near);
         }
 
         return l;
@@ -123,6 +120,10 @@ internal sealed class LegPainter
     private static bool Running(Scene s, bool right)
         => s.View == Facing.Side && (right ? s.Pose.KneeR : s.Pose.KneeL) is not null;
 
+    // A walk or run in profile, which a child takes in shorter strides.
+    private static bool Striding(Scene s, bool right)
+        => Running(s, right) || (s.View == Facing.Side && s.Pose.Steps && s.Pose.Mode != BodyMode.Sitting);
+
     // Legs are shorter on a child, and their stride with them.
     private static float Scale(Rig rig)
         => rig.Child ? 0.75f : 1f;
@@ -141,8 +142,9 @@ internal sealed class LegPainter
         l.Set(left + 1, row + 1, bare, Tone.Dark);
     }
 
-    // A foot two rows high and a pixel broader than its leg: toward the outside seen from the front or back, and toward the toes in profile.
-    private void Foot(Layer l, Scene s, bool right, bool far, float fx, int row, int skin, bool upright, bool near = false, bool heel = false)
+    // A foot two rows high: from the front a pixel broader than its leg toward the outside, in profile toward the toes, and
+    // from behind, as Stardew Valley's are, the square end of the leg with no toe showing.
+    private void Foot(Layer l, Scene s, bool right, bool far, float fx, int row, int skin, bool upright, bool near = false)
     {
         int shoes = s.Appearance.Shoes;
         Ramp ramp = far ? s.Palette.Shoe.Dimmed() : s.Palette.Shoe;
@@ -151,9 +153,10 @@ internal sealed class LegPainter
         int width = s.Rig.LegW;
         int left = (int)MathF.Floor(fx - (width / 2f) + 0.5f);
         bool side = s.View == Facing.Side;
+        bool square = s.View == Facing.Back;
         bool outwardLeft = !side && (s.View == Facing.Front) == right;
-        int toeFrom = heel ? left : outwardLeft ? left - 1 - (near ? 1 : 0) : left;
-        int toeTo = heel ? left + width - 1 : side ? left + width + 1 : outwardLeft ? left + width - 1 : left + width + (near ? 1 : 0);
+        int toeFrom = square ? left : outwardLeft ? left - 1 - (near ? 1 : 0) : left;
+        int toeTo = square ? left + width - 1 : side ? left + width + 1 : outwardLeft ? left + width - 1 : left + width + (near ? 1 : 0);
 
         // In profile a foot that is standing on its sole shows its heel behind the leg.
         l.Row(row, side && upright ? toeFrom - 1 : toeFrom, toeTo, bare, Tone.Mid);
@@ -198,7 +201,7 @@ internal sealed class LegPainter
         int rows = a.Bottom == 3 ? 4 : 3;
         (int x, int w) = s.TorsoSpan(s.Rig.TorsoRows - 1);
         // A running stride is longer than any cloth would follow.
-        float reach = Running(s, true) ? 2.5f : float.MaxValue;
+        float reach = Striding(s, true) ? 2.5f : float.MaxValue;
         float minFoot = Math.Clamp(MathF.Min(Stance(s, true).F, Stance(s, false).F), -reach, reach);
         float maxFoot = Math.Clamp(MathF.Max(Stance(s, true).F, Stance(s, false).F), -reach, reach);
 
