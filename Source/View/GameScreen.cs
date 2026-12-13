@@ -199,7 +199,9 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         weather.Corner = world.Corner;
         weather.Falling = map.Falling(state.World.Weather);
         weather.Overhead = map.IsIndoors ? SkyEvent.None : state.Overhead;
-        vignette.Visible = map.Id.IsMine;
+        // The edges of the screen close in down the mine, and more gently out of doors after dark.
+        vignette.Visible = map.Id.IsMine || world.Night > 0;
+        vignette.Modulate = Colors.White with { A = map.Id.IsMine ? 1 : world.Night * 0.8f };
         services.Sounds.Music(music ? Mood(state, map) : "");
 
         if (fishing.IsPlaying && self.Activity != PlayerActivity.Reeling && self.Activity != PlayerActivity.Casting)

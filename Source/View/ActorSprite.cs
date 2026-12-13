@@ -99,6 +99,9 @@ internal sealed partial class ActorSprite : Node2D
         AddChild(toolInFront);
         AddChild(hat);
         AddChild(canopy);
+        // Words and signs are read in the dark as well as by day.
+        CanvasItemMaterial unshaded = new() { LightMode = CanvasItemMaterial.LightModeEnum.Unshaded };
+        label.Material = bubble.Material = unshaded;
         Style(label, 6, Colors.White);
         label.Position = new Vector2(-40, -48);
         Style(bubble, 6, new Color(0.24f, 0.13f, 0.1f));
@@ -112,9 +115,9 @@ internal sealed partial class ActorSprite : Node2D
         bubble.GrowVertical = Control.GrowDirection.Begin;
         AddChild(label);
         AddChild(bubble);
-        tail = new Sprite2D { Texture = art.Get("ui_bubble_tail"), Centered = false, ZIndex = 20, Visible = false };
+        tail = new Sprite2D { Texture = art.Get("ui_bubble_tail"), Centered = false, Material = unshaded, ZIndex = 20, Visible = false };
         AddChild(tail);
-        gesture = new Sprite2D { ZIndex = 21, Visible = false };
+        gesture = new Sprite2D { Material = unshaded, ZIndex = 21, Visible = false };
         AddChild(gesture);
         ripple = new Sprite2D { Texture = art.Get("soak_ripple"), Position = new Vector2(0, -3), ZIndex = 1, Visible = false };
         AddChild(ripple);

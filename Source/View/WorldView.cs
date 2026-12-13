@@ -93,6 +93,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     private readonly Node2D wild = new() { YSortEnabled = true, Name = "Wildlife" };
     private Sprite2D? idleHorse;
     private readonly List<PointLight2D> lamps = [];
+    private readonly List<PointLight2D> carried = [];
     private readonly List<(Sprite2D Node, Texture2D[] Frames)> flames = [];
     private readonly List<Sprite2D> windows = [];
     private readonly List<Node> roomNodes = [];
@@ -120,6 +121,9 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     /// <summary>Gets the map being shown.</summary>
     public string Map => shownMap;
 
+    /// <summary>Gets how dark the night out of doors has grown, from 0 by day to 1.</summary>
+    public float Night { get; private set; }
+
     /// <summary>Gets or sets where the mouse is in the world, for when it is not the real one, as in a test.</summary>
     public Func<Vector2>? Mouse { get; set; }
 
@@ -141,6 +145,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             Gradient = new Gradient { Colors = [new Color(1, 0.85f, 0.6f, 0.85f), new Color(1, 0.7f, 0.4f, 0)], Offsets = [0, 1] },
         };
         cursor.Texture = art.Get("cursor");
+        cursor.Material = unshaded;
         AddChild(ground);
         AddChild(water);
         AddChild(lava);
@@ -356,6 +361,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         Color colour = kind switch { "harm" => new Color(1, 0.38f, 0.32f), "mend" => new Color(0.55f, 0.95f, 0.45f), _ => new Color(1, 0.96f, 0.86f) };
         rising.AddChild(new Label
         {
+            Material = unshaded,
             Text = kind == "mend" ? $"+{amount}" : amount.ToString(),
             Position = new Vector2(-24, -5),
             Size = new Vector2(48, 10),
@@ -1567,6 +1573,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                 continue;
             }
 
+            Carry(actor);
             string name = connected > 1 ? player.Name : "";
             string status = player.Activity == PlayerActivity.Sleeping ? "Zzz" : player.Activity == PlayerActivity.Sitting && player.Seat is { } bed && state.Maps[shownMap].ObjectAt(bed)?.Item == "hammock" ? "z z" : player.Activity == PlayerActivity.Soaking ? "Ahh..." : player.Activity == PlayerActivity.Downed ? "Help!" : "";
             Vector2 stands = new(player.X * 16, (player.Y * 16) + 2);
@@ -2143,6 +2150,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                 Sprite2D body = new() { Texture = art.Sheet, RegionEnabled = true, Centered = false, Offset = new Vector2(-frame.X / 2, -frame.Y + 3), Position = target };
                 Label name = new()
                 {
+                    Material = unshaded,
                     Position = new Vector2(-40, -frame.Y - 8),
                     Size = new Vector2(80, 10),
                     HorizontalAlignment = HorizontalAlignment.Center,
@@ -2519,6 +2527,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                     // Wrapping is asked for before the size, or one long line widens the label off to one side.
                     made.AddChild(new Label
                     {
+                        Material = unshaded,
                         AutowrapMode = TextServer.AutowrapMode.WordSmart,
                         LabelSettings = new LabelSettings { Font = art.Lettering(6), FontSize = art.LetteringSize, LineSpacing = 0, OutlineSize = 3, OutlineColor = new Color(0.1f, 0.07f, 0.1f) },
                         Text = text,
@@ -2778,10 +2787,27 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     private Color Look(DayPhase phase, bool snowy)
         => phase switch
         {
-            DayPhase.Morning => Colors.White,
-            DayPhase.Afternoon => new Color(1, 0.92f, 0.78f),
-            _ => snowy ? new Color(0.58f, 0.54f, 0.72f) : new Color(0.6f, 0.5f, 0.78f),
+            DayPhase.Morning => new Color(0.9f, 0.97f, 1.04f),
+            DayPhase.Afternoon => new Color(1, 0.84f, 0.6f),
+            _ => snowy ? new Color(0.27f, 0.33f, 0.53f) : new Color(0.23f, 0.25f, 0.48f),
         };
+
+    // Indoors takes a little of the sky's color by day, and is left to its lamps and hearth once it is dark.
+    private Color Sheltered()
+        => (new Color(1, 0.95f, 0.87f) * Colors.White.Lerp(outdoors, 0.35f)).Lerp(new Color(0.55f, 0.43f, 0.46f), Math.Clamp((0.9f - outdoors.Luminance) * 2.5f, 0, 1));
+
+    // Each farmer carries a faint pool of light, so that none is lost in the dark of the evening.
+    private void Carry(ActorSprite actor)
+    {
+        if (actor.HasNode("Glow"))
+        {
+            return;
+        }
+
+        PointLight2D lamp = new() { Name = "Glow", Texture = glow, TextureScale = 0.8f, Position = new Vector2(0, -12), Energy = 0 };
+        actor.AddChild(lamp);
+        carried.Add(lamp);
+    }
 
     private void Shade(GameState state, MapState map, float delta)
     {
@@ -2796,7 +2822,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         {
             color = map.Id.IsMine ? new Color(0.62f, 0.58f, 0.74f) : map.Id.IsBarrow ? new Color(0.78f, 0.68f, 0.6f)
                 : map.Id == "reef" ? new Color(0.6f, 0.8f, 0.96f)
-                : map.Id.IsRoom ? new Color(1, 0.95f, 0.87f).Lerp(new Color(0.7f, 0.58f, 0.56f), Math.Clamp((1 - outdoors.Luminance - 0.1f) * 2.5f, 0, 1))
+                : map.Id.IsRoom || map.Id is "greenhouse" or "coop" or "barn" ? Sheltered()
                 : new Color(1, 0.95f, 0.87f);
         }
         else
@@ -2805,7 +2831,8 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
 
             if (state.World.Weather is Weather.Rain or Weather.Storm)
             {
-                color *= new Color(0.66f, 0.72f, 0.88f);
+                // Cloud takes less from a light that is already low, or a wet evening could not be seen in.
+                color *= Colors.White.Lerp(new Color(0.66f, 0.72f, 0.88f), Math.Clamp(outdoors.Luminance, 0.3f, 1));
             }
 
             // The glow of the lava keeps the volcano warm, and never quite dark.
@@ -2817,7 +2844,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             // The northern lights wash the night with green.
             if (state.Overhead == SkyEvent.Aurora)
             {
-                color = color.Lerp(new Color(0.4f, 0.74f, 0.66f), 0.55f);
+                color = color.Lerp(new Color(0.3f, 0.6f, 0.54f), 0.55f);
             }
         }
 
@@ -2864,7 +2891,15 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         for (int index = 0; index < lamps.Count; index++)
         {
             float flicker = 1 + (0.07f * MathF.Sin((clock * 11) + (index * 2.3f))) + (0.05f * MathF.Sin((clock * 17.3f) + (index * 5.1f)));
-            lamps[index].Energy = Math.Clamp(dark * 1.8f, 0, 0.9f) * flicker;
+            lamps[index].Energy = Math.Clamp((dark - 0.1f) * 2.2f, 0, 0.9f) * flicker;
+        }
+
+        Night = map.IsIndoors ? 0 : Math.Clamp((dark - 0.4f) * 3, 0, 1);
+        carried.RemoveAll(lamp => !IsInstanceValid(lamp));
+
+        foreach (PointLight2D lamp in carried)
+        {
+            lamp.Energy = Night * 0.4f;
         }
 
         // The fires themselves lick about at a few frames a second, neighbours out of step.
