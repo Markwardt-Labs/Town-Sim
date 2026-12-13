@@ -31,7 +31,15 @@ internal sealed class ValleyMendTests(Node testScene) : TestClass(testScene)
         game.State.Minutes = 12 * 60;
         wildlife.Step(layer, game.State, game.Farm, waters, 0.1f);
         // The ducks out on the water are not chased off, so only what stands on land is counted.
-        List<Sprite2D> animals = [.. layer.GetChildren().OfType<Sprite2D>().Where(animal => animal.GetNodeOrNull("WildShadow") is not null)];
+        List<Sprite2D> Landed() => [.. layer.GetChildren().OfType<Sprite2D>().Where(animal => animal.GetNodeOrNull("WildShadow") is not null)];
+
+        // One can find no room on a pass, as a squirrel with no tree to hand does, so the rest are given time to turn up.
+        for (int pass = 0; pass < 50 && Landed().Count < players.Count; pass++)
+        {
+            wildlife.Step(layer, game.State, game.Farm, waters, 6);
+        }
+
+        List<Sprite2D> animals = Landed();
         animals.Count.ShouldBe(players.Count);
 
         for (int index = 0; index < animals.Count; index++)

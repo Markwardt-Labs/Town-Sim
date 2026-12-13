@@ -170,7 +170,7 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
         await Close(creator);
     }
 
-    /// <summary>Randomize makes a different valid look each time, and Back leaves without one.</summary>
+    /// <summary>Randomize makes a different person each time in the same clothes, accessory and facial hair, and Back leaves without one.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]
     public async Task RandomizeAndBack()
@@ -178,6 +178,8 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
         int left = 0;
         CharacterCreator creator = await Open();
         creator.Back = () => left++;
+        Appearance outfit = start with { Top = 6, TopColor = 9, Bottom = 1, BottomColor = 2, Shoes = 3, ShoeColor = 4, Accessory = 2, Beard = 3 };
+        creator.Editor.Update(outfit);
         HashSet<string> seen = [];
 
         for (int press = 0; press < 12; press++)
@@ -185,7 +187,9 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
             creator.Press("Randomize");
             Appearances.Valid(creator.Editor.Look).ShouldBeTrue();
             creator.Editor.Look.Child.ShouldBeFalse();
-            seen.Add(creator.Editor.Look.Code);
+            Appearance made = creator.Editor.Look;
+            made.ShouldBe(outfit with { Head = made.Head, Build = made.Build, Skin = made.Skin, Hair = made.Hair, HairColor = made.HairColor, Eyes = made.Eyes, Brows = made.Brows, BrowColor = made.BrowColor });
+            seen.Add(made.Code);
         }
 
         seen.Count.ShouldBeGreaterThan(8);

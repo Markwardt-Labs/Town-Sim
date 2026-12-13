@@ -1,10 +1,13 @@
 namespace Markwardt.TownSim;
 
-/// <summary>How characters are first dressed: the presets of older saves, a pleasant random look for a newcomer, a child's inheritance and a traveller's variation.</summary>
+/// <summary>How characters are first dressed: the presets of older saves, a random person in the starting clothes for a newcomer, a child's inheritance and a traveller's variation.</summary>
 internal static class Appearances
 {
     /// <summary>Gets the look of someone who has none yet.</summary>
     public static Appearance Plain { get; } = new();
+
+    /// <summary>Gets what a new character starts in: a dark blue T-shirt, black trousers and dark brown boots, with no accessory or facial hair.</summary>
+    public static Appearance Starting { get; } = new() { Top = 0, TopColor = 13, Bottom = 0, BottomColor = 4, Shoes = 0, ShoeColor = 20, Accessory = 0, Beard = 0 };
 
     /// <summary>Gets the eight looks farmers could once wear, as appearances; the index is the old look.</summary>
     public static IReadOnlyList<Appearance> Farmers { get; } =
@@ -50,20 +53,20 @@ internal static class Appearances
     public static Appearance Grown(Appearance look)
         => look with { Child = false };
 
-    /// <summary>Makes a pleasant look at random, which differs from the ones already worn while it can.</summary>
+    /// <summary>Makes a newcomer: a random person in the starting clothes, who differs from the ones already in the game while they can.</summary>
     /// <param name="random">The chance.</param>
-    /// <param name="worn">What the others wear.</param>
+    /// <param name="worn">How the others look.</param>
     /// <returns>The appearance.</returns>
     public static Appearance Pleasant(Random random, IEnumerable<Appearance> worn)
     {
         List<Appearance> taken = [.. worn];
-        Appearance made = Plain;
+        Appearance made = Starting;
 
         for (int attempt = 0; attempt < 24; attempt++)
         {
-            made = Make(random);
+            made = Reroll(random, Starting);
 
-            if (!taken.Any(other => other.Skin == made.Skin && other.Hair == made.Hair && other.HairColor == made.HairColor && other.Top == made.Top && other.TopColor == made.TopColor))
+            if (!taken.Any(other => other.Skin == made.Skin && other.Hair == made.Hair && other.HairColor == made.HairColor))
             {
                 break;
             }
@@ -72,14 +75,34 @@ internal static class Appearances
         return made;
     }
 
-    /// <summary>Tells whether a look is hard to read: clothes about the color of the skin they cover, hair about the color of the skin or of the top below it, or a top and bottom that melt into one.</summary>
-    /// <param name="look">The appearance.</param>
-    /// <returns>True when two parts that must stand apart are nearly the same colour.</returns>
-    public static bool Clashes(Appearance look)
-        => Near(Wardrobe.ClothColors[look.TopColor], Wardrobe.SkinTones[look.Skin])
-            || (look.Top != 11 && look.Bottom != 3 && Near(Wardrobe.ClothColors[look.BottomColor], Wardrobe.SkinTones[look.Skin]))
-            || (look.Hair != 0 && (Near(Wardrobe.HairColors[look.HairColor], Wardrobe.ClothColors[look.TopColor]) || Near(Wardrobe.HairColors[look.HairColor], Wardrobe.SkinTones[look.Skin])))
-            || (look.Top is not (9 or 11) && Near(Wardrobe.ClothColors[look.TopColor], Wardrobe.ClothColors[look.BottomColor]));
+    /// <summary>Draws again what a newcomer gets by chance, which is the person: the head, build, skin, hair, eyes and eyebrows. The clothes, accessory and facial hair stay as they are, the skin is never the color of the top, and the hair is never the color of the top or the skin.</summary>
+    /// <param name="random">The chance.</param>
+    /// <param name="look">The look to change.</param>
+    /// <returns>The changed look.</returns>
+    public static Appearance Reroll(Random random, Appearance look)
+    {
+        string top = Wardrobe.ClothColors[look.TopColor];
+        int[] skins = [.. Enumerable.Range(0, Wardrobe.SkinTones.Count).Where(tone => !Near(Wardrobe.SkinTones[tone], top))];
+        int skin = skins[random.Next(skins.Length)];
+
+        // The last four hair colors are the unnatural ones, which turn up now and then.
+        int natural = Wardrobe.HairColors.Count - 4;
+        bool fantasy = random.Next(12) == 0;
+        int[] colors = [.. Enumerable.Range(fantasy ? natural : 0, fantasy ? 4 : natural).Where(color => !Near(Wardrobe.HairColors[color], top) && !Near(Wardrobe.HairColors[color], Wardrobe.SkinTones[skin]))];
+        int hairColor = colors[random.Next(colors.Length)];
+
+        return look with
+        {
+            Head = (HeadShape)random.Next(Wardrobe.HeadShapes.Count),
+            Build = (Build)random.Next(3),
+            Skin = skin,
+            Hair = random.Next(20) == 0 ? 0 : random.Next(1, Wardrobe.HairStyles.Count),
+            HairColor = hairColor,
+            Eyes = random.Next(Wardrobe.EyeColors.Count),
+            Brows = random.Next(20) switch { < 3 => BrowShape.None, < 14 => BrowShape.Normal, < 19 => BrowShape.Long, _ => BrowShape.Unibrow },
+            BrowColor = hairColor,
+        };
+    }
 
     /// <summary>Gives a child the looks of their parents and the dress of the two children of older saves.</summary>
     /// <param name="girl">Whether they are drawn in the girl's clothes, which is the old second look.</param>
@@ -135,53 +158,5 @@ internal static class Appearances
         int green = ((one >> 8) & 255) - ((two >> 8) & 255);
         int blue = (one & 255) - (two & 255);
         return (red * red) + (green * green) + (blue * blue) < 45 * 45;
-    }
-
-    private static Appearance Make(Random random)
-    {
-        Appearance made = Plain;
-
-        for (int attempt = 0; attempt < 40; attempt++)
-        {
-            made = Dress(random);
-
-            if (!Clashes(made))
-            {
-                break;
-            }
-        }
-
-        return made;
-    }
-
-    private static Appearance Dress(Random random)
-    {
-        int[] cloth = [0, 1, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23];
-        int[] trousers = [2, 3, 4, 13, 17, 18, 20, 21];
-        int[] leather = [3, 4, 17, 18, 20, 21];
-        bool dress = random.Next(8) == 0;
-        bool fantasy = random.Next(12) == 0;
-        int hairColor = fantasy ? random.Next(12, 16) : random.Next(0, 12);
-        BrowShape brows = random.Next(20) switch { < 3 => BrowShape.None, < 14 => BrowShape.Normal, < 19 => BrowShape.Long, _ => BrowShape.Unibrow };
-
-        return new Appearance
-        {
-            Head = (HeadShape)random.Next(Wardrobe.HeadShapes.Count),
-            Build = (Build)random.Next(3),
-            Skin = random.Next(10),
-            Hair = random.Next(20) == 0 ? 0 : random.Next(1, Wardrobe.HairStyles.Count),
-            HairColor = hairColor,
-            Brows = brows,
-            BrowColor = hairColor,
-            Eyes = random.Next(Wardrobe.EyeColors.Count),
-            Beard = !dress && random.Next(5) == 0 ? random.Next(1, Wardrobe.Beards.Count) : 0,
-            Top = dress ? 11 : random.Next(0, 11),
-            TopColor = cloth[random.Next(cloth.Length)],
-            Bottom = random.Next(Wardrobe.Bottoms.Count),
-            BottomColor = trousers[random.Next(trousers.Length)],
-            Shoes = random.Next(8) == 0 ? 4 : random.Next(4),
-            ShoeColor = leather[random.Next(leather.Length)],
-            Accessory = random.Next(4) == 0 ? random.Next(1, Wardrobe.Accessories.Count) : 0,
-        };
     }
 }

@@ -129,7 +129,7 @@ internal sealed partial class AppearanceEditor(ScreenServices services, Appearan
 
         HBoxContainer actions = ui.Row(2);
         side.AddChild(actions);
-        Button random = ui.Button("Randomize", () => Update(Appearances.Pleasant(Random.Shared, [])));
+        Button random = ui.Button("Randomize", () => Update(Appearances.Reroll(Random.Shared, Look)));
         random.Name = "Randomize";
         random.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         actions.AddChild(random);

@@ -108,28 +108,52 @@ internal sealed class AppearanceTests(Node testScene) : TestClass(testScene)
         Appearances.Farmer(99).ShouldBe(Appearances.Farmers[7]);
     }
 
-    /// <summary>A newcomer is given something valid and grown that the others do not already wear.</summary>
+    /// <summary>A newcomer is a random grown person in the starting clothes, unlike the others.</summary>
     [Test]
-    public void ANewcomerIsGivenAPleasantLook()
+    public void ANewcomerIsARandomPersonInTheStartingClothes()
     {
         Random random = new(11);
         List<Appearance> worn = [];
 
-        for (int number = 0; number < 40; number++)
+        for (int number = 0; number < 120; number++)
         {
             Appearance made = Appearances.Pleasant(random, worn);
 
             Appearances.Valid(made).ShouldBeTrue();
             made.Child.ShouldBeFalse();
-            (made.Top == 11 && made.Beard > 0).ShouldBeFalse();
+            Wardrobe.Tops[made.Top].ShouldBe("T-shirt");
+            Wardrobe.ClothColors[made.TopColor].ShouldBe("3a4aa4");
+            Wardrobe.Bottoms[made.Bottom].ShouldBe("Trousers");
+            Wardrobe.ClothColors[made.BottomColor].ShouldBe("1e1a28");
+            Wardrobe.Shoes[made.Shoes].ShouldBe("Boots");
+            Wardrobe.ClothColors[made.ShoeColor].ShouldBe("5e381e");
+            made.Accessory.ShouldBe(0);
+            made.Beard.ShouldBe(0);
             made.BrowColor.ShouldBe(made.HairColor);
-            worn.Any(other => other.Skin == made.Skin && other.Hair == made.Hair && other.HairColor == made.HairColor && other.Top == made.Top && other.TopColor == made.TopColor).ShouldBeFalse();
+            worn.Any(other => other.Skin == made.Skin && other.Hair == made.Hair && other.HairColor == made.HairColor).ShouldBeFalse();
             worn.Add(made);
         }
 
-        worn.Select(look => look.Skin).Distinct().Count().ShouldBeGreaterThan(5);
+        worn.Select(look => look.Skin).Distinct().Count().ShouldBe(Wardrobe.SkinTones.Count);
         worn.Select(look => look.Head).Distinct().Count().ShouldBe(Wardrobe.HeadShapes.Count);
+        worn.Select(look => look.Build).Distinct().Count().ShouldBe(3);
         worn.Select(look => look.Brows).Distinct().Count().ShouldBeGreaterThanOrEqualTo(3);
+        worn.Select(look => look.Eyes).Distinct().Count().ShouldBe(Wardrobe.EyeColors.Count);
+    }
+
+    /// <summary>Drawing a person again keeps the clothes, the accessory and the facial hair.</summary>
+    [Test]
+    public void RerollingKeepsTheOutfit()
+    {
+        Random random = new(8);
+        Appearance outfit = new() { Top = 7, TopColor = 5, Bottom = 3, BottomColor = 9, Shoes = 2, ShoeColor = 1, Accessory = 4, Beard = 3 };
+
+        for (int count = 0; count < 100; count++)
+        {
+            Appearance made = Appearances.Reroll(random, outfit);
+
+            made.ShouldBe(outfit with { Head = made.Head, Build = made.Build, Skin = made.Skin, Hair = made.Hair, HairColor = made.HairColor, Eyes = made.Eyes, Brows = made.Brows, BrowColor = made.BrowColor });
+        }
     }
 
     /// <summary>A newcomer's look is the same for the same chance, so a game can be played again.</summary>
@@ -188,19 +212,27 @@ internal sealed class AppearanceTests(Node testScene) : TestClass(testScene)
         Appearances.Valid(new Appearance { Accessory = Wardrobe.Accessories.Count - 1 }).ShouldBeTrue();
     }
 
-    /// <summary>A random look never dresses someone in the colour of their skin or hair, nor makes the top and bottom one blur.</summary>
+    /// <summary>Whatever the top, a random person's skin is never its color, and their hair is never the color of the top or the skin.</summary>
     [Test]
-    public void ARandomLookIsReadable()
+    public void ARandomPersonIsReadable()
     {
-        Random random = new(11);
-
-        for (int count = 0; count < 600; count++)
+        static bool Near(string first, string second)
         {
-            Appearances.Clashes(Appearances.Pleasant(random, [])).ShouldBeFalse();
+            Rgba one = Rgba.Parse(first);
+            Rgba two = Rgba.Parse(second);
+
+            return ((one.R - two.R) * (one.R - two.R)) + ((one.G - two.G) * (one.G - two.G)) + ((one.B - two.B) * (one.B - two.B)) < 45 * 45;
         }
 
-        Appearances.Clashes(new Appearance { Skin = 4, TopColor = 19 }).ShouldBeTrue();
-        Appearances.Clashes(new Appearance { Skin = 0, TopColor = 3, BottomColor = 3 }).ShouldBeTrue();
-        Appearances.Clashes(new Appearance { Skin = 0, Hair = 3, HairColor = 4, TopColor = 12, Bottom = 3, BottomColor = 3 }).ShouldBeFalse();
+        Random random = new(11);
+
+        for (int count = 0; count < 1200; count++)
+        {
+            Appearance made = Appearances.Reroll(random, new Appearance { TopColor = count % Wardrobe.ClothColors.Count });
+
+            Near(Wardrobe.SkinTones[made.Skin], Wardrobe.ClothColors[made.TopColor]).ShouldBeFalse();
+            Near(Wardrobe.HairColors[made.HairColor], Wardrobe.ClothColors[made.TopColor]).ShouldBeFalse();
+            Near(Wardrobe.HairColors[made.HairColor], Wardrobe.SkinTones[made.Skin]).ShouldBeFalse();
+        }
     }
 }
