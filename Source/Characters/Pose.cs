@@ -36,7 +36,7 @@ internal sealed record Pose
     /// <summary>Gets where the left knee is in profile, from the hip, or null for a straight leg.</summary>
     public Vec3? KneeL { get; init; }
 
-    /// <summary>Gets where the right arm is in a pumping swing, which in profile is drawn as that instead of reaching for <see cref="HandR" />.</summary>
+    /// <summary>Gets where the right arm is in a pumping swing, which in profile and from behind is drawn as that instead of reaching for <see cref="HandR" />.</summary>
     public ArmPump? PumpR { get; init; }
 
     /// <summary>Gets where the left arm is in a pumping swing.</summary>

@@ -229,6 +229,24 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         Enumerable.Range(0, sprint.Frames).Select(Grounded).ShouldBe([true, true, false, true, true, false]);
     }
 
+    /// <summary>From behind a sprint's arms keep close by the body, with no scraps of sleeve sticking out, and the fist driven back hangs lower than the one thrown forward.</summary>
+    [Test]
+    public void ASprintFromBehindKeepsItsArmsIn()
+    {
+        CharacterStrip sprint = painter.Paint(appearance, "sprint");
+        FrameAnchors[] up = [.. sprint.Anchors.Skip((int)Direction.Up * sprint.Frames).Take(sprint.Frames)];
+
+        for (int frame = 0; frame < sprint.Frames; frame++)
+        {
+            foreach (int column in (int[])[0, 15])
+            {
+                Enumerable.Range(13, 8).ShouldAllBe(row => sprint.Pixels[(((((((int)Direction.Up * 32) + row) * sprint.Frames) * 16) + (frame * 16) + column) * 4) + 3] == 0, $"frame {frame} column {column}");
+            }
+        }
+
+        up[0].HandY.ShouldBeGreaterThan(up[3].HandY);
+    }
+
     /// <summary>Held items in use, gift and eat hang at the hip, out of the face in the front view, and the bow is a drawn prop, never an icon over the face.</summary>
     [Test]
     public void HeldItemsStayOffTheFace()

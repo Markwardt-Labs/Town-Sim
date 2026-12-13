@@ -11,6 +11,15 @@ internal sealed class ArmPainter(TopPainter tops)
         [ArmPump.Forward] = (0, ["00....", "11..hh", "22.4hh", ".33..."]),
     };
 
+    // From behind, the torso hides all but what stands clear of it, and columns count from two outside its edge inward.
+    // The fist thrown forward is out of sight past the body, and the one driven back hangs by the hip.
+    private readonly Dictionary<ArmPump, string[]> behind = new()
+    {
+        [ArmPump.Back] = [".0", "11", "22", "33", "hh", "hh"],
+        [ArmPump.Passing] = [".0", "11", "22", "33", "hh"],
+        [ArmPump.Forward] = [".0", "11", "22", "3."],
+    };
+
     /// <summary>Gets where the hand ends up on the canvas, which is also where a held tool is anchored.</summary>
     /// <param name="s">The scene.</param>
     /// <param name="right">Whether it is the character's right arm.</param>
@@ -34,10 +43,12 @@ internal sealed class ArmPainter(TopPainter tops)
 
         if (Pump(s, right) is { } pump)
         {
-            (int origin, string[] rows) = pumps[pump];
-            int row = Array.FindIndex(rows, line => line.Contains('h'));
+            (int left, string[] rows) = Shape(s, right, pump);
+            int fist = Array.FindIndex(rows, line => line.Contains('h'));
+            int row = fist < 0 ? rows.Length - 1 : fist;
+            int column = fist < 0 ? rows[row].Length - rows[row].TrimStart('.').Length : rows[row].IndexOf('h');
 
-            return ((sx, sy), (Column(s) + origin + rows[row].IndexOf('h') + 1f, s.TorsoTop + 2f + row));
+            return ((sx, sy), (left + column + 1f, s.TorsoTop + 2f + row));
         }
 
         if (Hangs(target))
@@ -111,7 +122,8 @@ internal sealed class ArmPainter(TopPainter tops)
 
         if (Pump(s, right) is { } pump)
         {
-            Pumping(l, s, right, pump, skin, Cover);
+            (int left, string[] rows) = Shape(s, right, pump);
+            l.Stamp(rows, left, s.TorsoTop + 1, letter => letter == 'h' ? (skin, Tone.Mid) : (Cover(letter - '0'), Tone.Mid));
         }
         else if (Hangs(Target(s, right)))
         {
@@ -129,7 +141,7 @@ internal sealed class ArmPainter(TopPainter tops)
         => (s.View == Facing.Side ? (right ? s.Pose.ProfileR : s.Pose.ProfileL) : null) ?? (right ? s.Pose.HandR : s.Pose.HandL);
 
     private static ArmPump? Pump(Scene s, bool right)
-        => s.View == Facing.Side ? (right ? s.Pose.PumpR : s.Pose.PumpL) : null;
+        => s.View == Facing.Front ? null : right ? s.Pose.PumpR : s.Pose.PumpL;
 
     private static bool Hangs(Vec3 target)
         => target.U <= -4.4f && MathF.Abs(target.S) <= 0.6f && MathF.Abs(target.F) <= 4f;
@@ -220,13 +232,22 @@ internal sealed class ArmPainter(TopPainter tops)
         }
     }
 
-    // Drawn out by hand like the hanging arm, as two bones this short bunch up into a bar across the chest. The far arm
-    // swings a pixel wider, so that its fist shows past the body.
-    private void Pumping(Layer l, Scene s, bool right, ArmPump pump, int skin, Func<float, int> cover)
+    // A pumping arm is drawn out by hand like a hanging one, as two bones this short bunch up into a bar across the chest
+    // or poke out from behind the back in scraps. In profile the far arm swings a pixel wider, so that its fist shows past
+    // the body.
+    private (int Left, string[] Rows) Shape(Scene s, bool right, ArmPump pump)
     {
-        (int origin, string[] rows) = pumps[pump];
-        int left = Column(s) + origin + (right || pump == ArmPump.Passing ? 0 : pump == ArmPump.Forward ? 1 : -1);
-        l.Stamp(rows, left, s.TorsoTop + 1, letter => letter == 'h' ? (skin, Tone.Mid) : (cover(letter - '0'), Tone.Mid));
+        if (s.View == Facing.Side)
+        {
+            (int origin, string[] rows) = pumps[pump];
+            int wider = right || pump == ArmPump.Passing ? 0 : pump == ArmPump.Forward ? 1 : -1;
+
+            return (Column(s) + origin + wider, rows);
+        }
+
+        (int x, int w) = s.TorsoSpan(1);
+
+        return Sign(s.View, right) < 0 ? (x - 2, behind[pump]) : (x + w, [.. behind[pump].Select(line => new string([.. line.Reverse()]))]);
     }
 
     private void Reaching(Layer l, Scene s, bool right, int skin, Func<float, int> cover)
