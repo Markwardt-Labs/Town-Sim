@@ -887,6 +887,32 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         }
     }
 
+    /// <summary>A stride keeps one foot on the ground from the front and from behind, the feet taking turns and the same one of the two rising in both views, so that nobody hops.</summary>
+    [Test]
+    public void AStrideLiftsOneFootAtATime()
+    {
+        CharacterStrip walk = painter.Paint(appearance, "walk");
+
+        // Which half of the picture has a foot on the lowest row.
+        (bool Left, bool Right) Grounded(Direction direction, int frame)
+        {
+            byte[] cell = Cell(walk, (int)direction, frame);
+            return (Enumerable.Range(0, 8).Any(x => cell[((30 * 16) + x) * 4 + 3] != 0), Enumerable.Range(8, 8).Any(x => cell[((30 * 16) + x) * 4 + 3] != 0));
+        }
+
+        Grounded(Direction.Up, 0).ShouldBe((true, true));
+
+        foreach (int frame in (int[])[1, 3])
+        {
+            (bool left, bool right) = Grounded(Direction.Up, frame);
+            left.ShouldNotBe(right, $"one foot down in frame {frame}");
+            // Turned about, the character's right foot is on the other side of the picture.
+            Grounded(Direction.Down, frame).ShouldBe((right, left), $"frame {frame}");
+        }
+
+        Grounded(Direction.Up, 1).ShouldNotBe(Grounded(Direction.Up, 3));
+    }
+
     /// <summary>A standing body is widest at the arms, which bow out from the shoulders and leave the torso showing between them.</summary>
     [Test]
     public void ArmsBowOutBesideTheTorso()

@@ -26,10 +26,10 @@ internal sealed class LegPainter
         float sign = (s.View == Facing.Front) == right ? -1f : 1f;
         float x = 8f + (sign * (1f + (s.Rig.LegW / 2f)));
 
-        // A foot striding toward the viewer crosses in under the body and stays down; the one left behind comes up off the ground.
-        float stride = s.View == Facing.Front ? foot.F : -foot.F;
-        float inward = !seated && stride >= 2.5f ? 1f : 0f;
-        float lift = seated ? 0f : foot.U + (stride <= -2.5f ? 1f : 0f);
+        // From the front and from behind alike, the leading foot takes the weight, crossing in under the body, and the trailing
+        // one comes up off the ground. Judged by which is nearer the viewer instead, both would rise together seen from behind.
+        float inward = !seated && foot.F >= 2.5f ? 1f : 0f;
+        float lift = seated ? 0f : foot.U + (foot.F <= -2.5f ? 1f : 0f);
 
         return ((x, hipY), (x + (sign * (foot.S - inward)), groundY - lift));
     }
