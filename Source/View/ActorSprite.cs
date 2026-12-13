@@ -21,6 +21,7 @@ internal sealed partial class ActorSprite : Node2D
     private readonly Sprite2D gesture;
     private readonly Sprite2D ripple;
     private readonly Sprite2D prize;
+    private readonly Sprite2D load;
     private readonly Rect2 mount;
     private readonly Rect2 boatBack;
     private readonly Rect2 boatFront;
@@ -55,6 +56,7 @@ internal sealed partial class ActorSprite : Node2D
     private float elapsed;
     private float duration;
     private float phase;
+    private float strides;
     private float lastSeconds;
     private int lastSwings;
     private float lastInvulnerable;
@@ -123,6 +125,8 @@ internal sealed partial class ActorSprite : Node2D
         AddChild(ripple);
         prize = new Sprite2D { Scale = new Vector2(0.5f, 0.5f), ZIndex = 21, Visible = false };
         AddChild(prize);
+        load = new Sprite2D { Visible = false };
+        AddChild(load);
     }
 
     /// <summary>Gets the name of the animation being played.</summary>
@@ -254,30 +258,33 @@ internal sealed partial class ActorSprite : Node2D
         string wanted = status.Animation;
 
         // A hit only recoils a figure that is standing or walking; anyone mid stroke keeps the stroke and is shaken instead.
-        if (hurtLeft > 0 && wanted is "idle" or "walk" or "sprint")
+        if (hurtLeft > 0 && wanted is "idle" or "walk" or "run" or "sprint")
         {
             status = status with { Hurt = true, Seconds = hurtLeft };
             wanted = status.Animation;
         }
 
-        if (leadLeft > 0 && wanted == "wait")
+        // Some movements are led into by another: a cast before the wait for a bite, a collapse before lying knocked out.
+        // Someone first seen already down has had theirs.
+        (string Animation, float Seconds)? opening = wanted switch { "wait" => ("cast", 0.4f), "down" when current.Length > 0 => ("fall", 0.9f), _ => null };
+
+        if (opening is not { } first)
+        {
+            leadLeft = 0;
+        }
+        else if (leadLeft > 0 && lead == first.Animation)
         {
             leadLeft -= delta;
             wanted = lead;
         }
-        else if (wanted == "wait" && current is not "wait" and not "cast")
+        else if (current != wanted && current != first.Animation)
         {
-            lead = "cast";
-            leadLeft = 0.4f;
+            (lead, leadLeft) = first;
             wanted = lead;
             Start(wanted, leadLeft);
         }
-        else if (wanted != "wait")
-        {
-            leadLeft = 0;
-        }
 
-        bool again = data is { Info.Loops: false } && wanted == current && (status.Swings != lastSwings || status.Seconds > lastSeconds + 0.02f);
+        bool again = leadLeft <= 0 && data is { Info.Loops: false } && wanted == current && (status.Swings != lastSwings || status.Seconds > lastSeconds + 0.02f);
 
         if (wanted != current || again)
         {
@@ -320,6 +327,7 @@ internal sealed partial class ActorSprite : Node2D
         current = data!.Info.Name;
         elapsed = 0;
         phase = 0;
+        strides = 0;
         duration = seconds > 0.05f ? seconds : data.Info.Frames / data.Info.Fps;
     }
 
@@ -351,6 +359,14 @@ internal sealed partial class ActorSprite : Node2D
         {
             phase = data.Info.FrameAt(elapsed / duration);
         }
+        else if (current == "run")
+        {
+            // A cycle covers the ground the everyday pace of 80 pixels a second does in the time its frames add up to, so
+            // the feet keep up at any speed and the frames keep their uneven timing.
+            float cycle = data.Info.Frames / data.Info.Fps;
+            strides += moved.Length() > 0.01f ? moved.Length() / (80f * cycle) : status.Moving ? delta * 0.5f / cycle : 0;
+            phase = data.Info.FrameAt(strides % 1f);
+        }
         else if (current is "walk" or "sprint" or "swim")
         {
             // A step lasts as far as the feet carry it, so a slow walk does not skate.
@@ -368,18 +384,22 @@ internal sealed partial class ActorSprite : Node2D
 
     private void Show(ActorStatus status = default)
     {
-        Fetch(current);
+        bool carrying = status.Carries && status.Held is { } thing && current is "idle" or "walk" or "run" or "sprint" && art.Has("item_" + thing);
+        Fetch(carrying ? "carry_" + current : current);
         CharacterStrip painted = data!;
         int frame = (int)phase % painted.Frames;
         bool lying = current is "down" or "sleep";
         Direction turned = fidgetLeft > 0 ? fidgetFacing : facing;
-        Direction view = lying ? Direction.Down : turned;
+        // As in Stardew Valley, eating, drinking, waving, laughing, playing and collapsing all face the viewer, whichever way they were turned.
+        Direction view = lying || current is "eat" or "drink" or "wave" or "play" or "laugh" or "fall" ? Direction.Down : turned;
         FrameAnchors anchors = painted.Anchors[((int)view * painted.Frames) + frame];
         bool mounted = current == "ride";
         // A diver floats a little clear of the sea bed, and a bather sits down into the pool.
         // A boat rocks a pixel up and down on the water, and its rower with it.
         float bob = afloat && (int)(bobbing * 1.6f) % 2 == 1 ? 1 : 0;
-        float rise = mounted ? 9 : status.Lift + current switch { "swim" => 3, "soak" => -5, _ => 0 } - bob;
+        // A seated figure is painted as tall as a standing one, so it is drawn lower to bring its hips to the seat.
+        float settled = current is "sit" or "dine" or "ride" ? 4 : 0;
+        float rise = (mounted ? 9 : status.Lift + current switch { "swim" => 3, "soak" => -5, _ => 0 } - bob) - settled;
         bool tucked = current == "sleep" && status.Tucked;
 
         body.Texture = strip;
@@ -423,9 +443,10 @@ internal sealed partial class ActorSprite : Node2D
         }
 
         string? held = status.Tethered && status.Held is { } rod && (rod == "rod" || rod.StartsWith("rod_", StringComparison.Ordinal)) ? "rod_bare" + rod["rod".Length..] : status.Held;
-        bool open = shelter is not null && current is "idle" or "walk" or "sprint" or "wave" or "sit" or "ride";
+        bool open = shelter is not null && current is "idle" or "walk" or "run" or "sprint" or "wave" or "sit" or "ride";
         PlaceTool(open && held == "umbrella" ? null : held, anchors, rise, frame, view, painted);
         PlacePrize(status.Prize, anchors, rise, frame);
+        PlaceLoad(carrying ? status.Held : null, anchors, rise);
         PlaceHat(anchors, rise, turned);
         PlaceUmbrella(open, anchors, rise, turned);
         PlaceLabels(painted, tucked ? 0 : lying ? status.Lift - 11 : rise);
@@ -434,12 +455,27 @@ internal sealed partial class ActorSprite : Node2D
 
     private void PlacePrize(string? item, FrameAnchors anchors, float rise, int frame)
     {
-        prize.Visible = item is not null && current == "catch" && frame > 0 && art.Has("item_" + item);
+        // A catch is held up from its second frame, and what is picked once it is over the head.
+        bool aloft = (current == "catch" && frame > 0) || (current == "pickup" && frame > 1);
+        prize.Visible = item is not null && aloft && art.Has("item_" + item);
 
         if (prize.Visible)
         {
             prize.Texture = art.Get("item_" + item);
             prize.Position = new Vector2(anchors.HeadX - 8, anchors.HeadY - 31 - rise - 12 - (frame == 1 ? 0 : 1));
+        }
+    }
+
+    // What is carried overhead is drawn full size between the raised hands, its foot on the hair, and higher over a hat.
+    private void PlaceLoad(string? item, FrameAnchors anchors, float rise)
+    {
+        load.Visible = item is not null;
+
+        if (load.Visible)
+        {
+            load.Texture = art.Get("item_" + item);
+            load.Position = new Vector2(anchors.HeadX - 8, anchors.HeadY - 31 - rise - 7 - (hatWorn is null ? 0 : 4));
+            load.Modulate = tint;
         }
     }
 
@@ -458,6 +494,7 @@ internal sealed partial class ActorSprite : Node2D
         shaft.Position += shake;
         shaftBehind.Position += shake;
         canopy.Position += shake;
+        load.Position += shake;
     }
 
     private void PlaceTool(string? held, FrameAnchors anchors, float rise, int frame, Direction view, CharacterStrip painted)
@@ -556,7 +593,7 @@ internal sealed partial class ActorSprite : Node2D
     private void PlaceLabels(CharacterStrip painted, float rise)
     {
         FrameAnchors top = painted.Anchors[(int)facing * painted.Frames];
-        float y = top.HeadY - 31 - rise - (canopy.Visible ? hat.Visible ? 30 : 27 : hat.Visible ? 21 : 15);
+        float y = top.HeadY - 31 - rise - (canopy.Visible ? hat.Visible ? 30 : 27 : load.Visible ? hat.Visible ? 30 : 26 : hat.Visible ? 21 : 15);
         label.Position = new Vector2(-40, y);
         // A control grows to fit its words but never shrinks again by itself, and it hangs from its foot, above the head.
         bubble.Size = new Vector2(width, 10);

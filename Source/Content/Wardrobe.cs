@@ -38,7 +38,7 @@ internal static class Wardrobe
     ];
 
     /// <summary>Gets the facial hair names; 0 is none.</summary>
-    public static IReadOnlyList<string> Beards { get; } = ["None", "Stubble", "Mustache", "Goatee", "Short beard", "Full beard"];
+    public static IReadOnlyList<string> Beards { get; } = ["None", "Mustache", "Goatee", "Short beard", "Full beard"];
 
     /// <summary>Gets the top names; the last, a dress, covers the legs as well.</summary>
     public static IReadOnlyList<string> Tops { get; } =

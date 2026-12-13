@@ -1926,24 +1926,33 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
 
     // Waving and cheering last a little over a second of the gesture's two and a half.
     private ActorStatus StatusOf(PlayerState player, (string Icon, float Seconds)? shown)
-        => new()
+    {
+        // Asked every time, whatever they are doing, as it tells a fresh catch by what has been added to the pack.
+        string? caught = PrizeOf(player);
+
+        return new()
         {
             Activity = player.Activity,
             // What is over the fire turns from raw to done about half way through.
             Held = !player.Moving && player.Act == PlayerAct.Roasting && player.ActItem is { } raw ? "skewer_" + (player.ActSeconds > 1.8f ? raw : catalog.Roasts.GetValueOrDefault(raw, raw))
-                : !player.Moving && player.Act != PlayerAct.None && player.ActItem is { } used ? used : player.Held,
+                    : !player.Moving && player.Act is not (PlayerAct.None or PlayerAct.Gathering) && player.ActItem is { } used ? used : player.Held,
             Moving = player.Moving,
             Sprinting = player.Sprinting,
+            Runs = true,
             Map = shownMap,
             Mounted = player.Mounted,
             Afloat = player.Afloat,
             Act = player.Act,
             Swings = player.Swings,
             Tethered = true,
-            Gesture = shown is { Seconds: > 1.3f } now ? now.Icon switch { "emote_wave" => "wave", "emote_heart" or "emote_laugh" => "cheer", _ => null } : null,
-            Prize = PrizeOf(player),
+            Drinking = player.Act == PlayerAct.Eating && player.ActItem is { } sipped && catalog.Drinks.Contains(sipped),
+            // As in Stardew Valley, tools (the pan among them) and hats stay out of sight and everything else goes over the head; an umbrella has its own look.
+            Carries = player.Held is { } load && load is not ("umbrella" or "gold_pan") && catalog.Items.TryGetValue(load, out ItemInfo? carried) && carried.Kind is not (ItemKind.Tool or ItemKind.Hat),
+            Gesture = shown is { Seconds: > 1.3f } now ? now.Icon switch { "emote_wave" => "wave", "emote_heart" => "cheer", "emote_laugh" => "laugh", _ => null } : null,
+            Prize = player.Act == PlayerAct.Gathering ? player.ActItem : caught,
             Seconds = player.Activity == PlayerActivity.Swinging || player.Activity == PlayerActivity.Soaking ? player.ActivitySeconds : player.ActSeconds,
         };
+    }
 
     // Those standing together would write their names over one another, so whoever is behind has theirs moved up.
     private void PartNames()

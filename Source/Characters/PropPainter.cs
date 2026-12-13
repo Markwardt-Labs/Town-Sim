@@ -9,13 +9,26 @@ internal sealed class PropPainter(ArmPainter arms)
     /// <param name="s">The scene.</param>
     /// <returns>The layer, or null when the pose has no prop in this view.</returns>
     public Layer? Paint(Scene s)
-        => s.Pose.Prop == Prop.Lute && s.View != Facing.Back ? Lute(s) : null;
+        => s.Pose.Prop switch
+        {
+            Prop.Lute when s.View != Facing.Back => Lute(s),
+            // As in Stardew Valley, the pan shows from behind too, or a farmer panning away from the viewer would only shuffle.
+            Prop.Pan => Pan(s),
+            Prop.Mug when s.Pose.Phase == 0f => Mug(s),
+            _ => null,
+        };
 
     /// <summary>Paints the part of a prop that lies over the arms, which is the bow an archer holds out, with a gap where the hand grips it.</summary>
     /// <param name="s">The scene.</param>
     /// <returns>The layer, or null when there is none.</returns>
     public Layer? Over(Scene s)
         => s.Pose.Prop == Prop.Bow && s.View != Facing.Back ? Bow(s) : null;
+
+    /// <summary>Paints the part of a prop that lies over everything, which is a mug tipped up before the face.</summary>
+    /// <param name="s">The scene.</param>
+    /// <returns>The layer, or null when there is none.</returns>
+    public Layer? Front(Scene s)
+        => s.Pose.Prop == Prop.Mug && s.Pose.Phase > 0f && s.View == Facing.Front ? Tipped(s) : null;
 
     /// <summary>Paints the part of a prop that lies behind the body, which is the bow an archer aims away from the viewer.</summary>
     /// <param name="s">The scene.</param>
@@ -44,6 +57,63 @@ internal sealed class PropPainter(ArmPainter arms)
             l.Ellipse(11f, y + 5f, 2.8f, 2.9f, wood);
             l.Set(11, y + 5, hole, Tone.Mid);
         }
+
+        return l;
+    }
+
+    // Held upright between the hands: a wooden mug with a band near the top and another near the foot.
+    private Layer Mug(Scene s)
+    {
+        Layer l = new(16, 32);
+        int wood = l.Register(Ramp.From("a85c30"));
+        int band = l.Register(Ramp.Flat(Rgba.Parse("e8943c")));
+        int brim = l.Register(Ramp.Flat(Rgba.Parse("3a1c0c")));
+        (_, (float _, float hy)) = arms.Points(s, true);
+        int rows = s.Rig.Child ? 5 : 7;
+        int top = (int)MathF.Round(hy) - (rows / 2) - 1;
+        l.Rect(5, top, 6, rows, wood);
+        l.Row(top, 6, 9, brim, Tone.Mid);
+        l.Row(top + 1, 5, 10, band, Tone.Mid);
+        l.Row(top + rows - 2, 5, 10, band, Tone.Mid);
+
+        return l;
+    }
+
+    // Tipped back over the face, so that the viewer sees up to its foot.
+    private Layer Tipped(Scene s)
+    {
+        Layer l = new(16, 32);
+        int wood = l.Register(Ramp.From("a85c30"));
+        int band = l.Register(Ramp.Flat(Rgba.Parse("e8943c")));
+        int foot = l.Register(Ramp.Flat(Rgba.Parse("6c3018")));
+        int y = s.HeadY + s.Head.Top + 4 - (int)(s.Pose.Phase - 1f);
+        l.Ellipse(8, y, 3.4f, 4.2f, wood);
+        l.Ellipse(8, y + 1.5f, 2.6f, 2.2f, foot);
+        l.Row(y - 1, 5, 10, band, Tone.Mid);
+
+        return l;
+    }
+
+    // The pan goes round as it is swilled, which the pose's phase says how far.
+    private Layer Pan(Scene s)
+    {
+        Layer l = new(16, 32);
+        int rim = l.Register(Ramp.From("e0a830"));
+        int bed = l.Register(Ramp.Flat(Rgba.Parse("8c5418")));
+        int water = l.Register(Ramp.Flat(Rgba.Parse("3c90d0")));
+        int glint = l.Register(Ramp.Flat(Rgba.Parse("a0e0e8")));
+        (_, (float _, float hy)) = arms.Points(s, true);
+        float turn = s.Pose.Phase * MathF.PI / 2f;
+        bool side = s.View == Facing.Side;
+        int x = (side ? 12 : 8) + (int)MathF.Round(MathF.Cos(turn));
+        // In profile it rides a row below the hand, so that the arm coming down to it does not cover the water.
+        int y = (int)MathF.Round(hy + (0.5f * MathF.Sin(turn))) + (side ? 1 : 0);
+        l.Ellipse(x, y, side ? 3.8f : 4.6f, 2.8f, rim);
+        l.Ellipse(x, y, side ? 2.6f : 3.3f, 1.6f, bed);
+        // The water shows from the far edge of the hand's reach in profile, and in the middle otherwise.
+        int wet = side ? x : x - 1;
+        l.Row(y, wet, wet + 2, water, Tone.Mid);
+        l.Set(wet + ((int)s.Pose.Phase % 3 == 2 ? 0 : (int)s.Pose.Phase % 3), y, glint, Tone.Mid);
 
         return l;
     }

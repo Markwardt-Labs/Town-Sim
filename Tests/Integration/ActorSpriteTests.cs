@@ -87,18 +87,56 @@ internal sealed class ActorSpriteTests(Node testScene) : TestClass(testScene)
         body.RegionRect.Position.X.ShouldNotBe(first);
     }
 
-    /// <summary>A sword's two strokes alternate and each swing restarts the movement.</summary>
+    /// <summary>A run keeps to the ground covered and lingers in its spring, which lasts twice as long as the strides about it.</summary>
     [Test]
-    public void SwordSwingsAlternate()
+    public void RunningLingersInItsSpring()
+    {
+        ActorStatus running = new() { Moving = true, Runs = true };
+        Step(running, Vector2.Zero, 0.1f);
+        actor.Animation.ShouldBe("run");
+        Sprite2D body = Body();
+        List<int> frames = [];
+
+        // A cycle is 0.66 seconds at 80 pixels a second, so each step here is 10 milliseconds of it.
+        for (int step = 1; step <= 66; step++)
+        {
+            Step(running, new Vector2(step * 0.8f, 0), 0.01f);
+            frames.Add((int)(body.RegionRect.Position.X / 16));
+        }
+
+        frames.Distinct().Order().ShouldBe(Enumerable.Range(0, 10));
+        frames.Count(frame => frame is 2 or 3).ShouldBeInRange(11, 13);
+        frames.Count(frame => frame == 1).ShouldBeInRange(5, 7);
+    }
+
+    /// <summary>Each swing of a sword restarts the movement.</summary>
+    [Test]
+    public void EachSwordSwingStartsOver()
     {
         ActorStatus swing = new() { Activity = PlayerActivity.Swinging, Held = "sword", Swings = 1, Seconds = 0.32f };
 
-        Step(swing, Vector2.Zero, 0.05f);
-        string first = actor.Animation;
-        Step(swing with { Swings = 2 }, Vector2.Zero, 0.05f);
-        string second = actor.Animation;
+        Step(swing, Vector2.Zero, 0);
+        float start = Body().RegionRect.Position.X;
+        Step(swing with { Seconds = 0.02f }, Vector2.Zero, 0.3f);
+        Body().RegionRect.Position.X.ShouldNotBe(start);
+        Step(swing with { Swings = 2 }, Vector2.Zero, 0);
 
-        new[] { first, second }.Order().ShouldBe(["slash_a", "slash_b"]);
+        actor.Animation.ShouldBe("slash");
+        Body().RegionRect.Position.X.ShouldBe(start);
+    }
+
+    /// <summary>Food is eaten facing the viewer, whichever way they were turned.</summary>
+    [Test]
+    public void EatingFacesTheViewer()
+    {
+        actor.Pose(Vector2.Zero, Direction.Left, "", "", 1);
+        actor.Animate(new ActorStatus(), 0, 0.05f);
+        Body().RegionRect.Position.Y.ShouldBe((int)Direction.Left * 32);
+
+        actor.Animate(new ActorStatus { Act = PlayerAct.Eating, Held = "bread", Seconds = 2 }, 0, 0.05f);
+
+        actor.Animation.ShouldBe("eat");
+        Body().RegionRect.Position.Y.ShouldBe((int)Direction.Down * 32);
     }
 
     /// <summary>A movement that plays once is stretched over the seconds given and holds its last frame.</summary>
@@ -178,6 +216,94 @@ internal sealed class ActorSpriteTests(Node testScene) : TestClass(testScene)
         actor.Wear("crown");
         actor.Animate(new ActorStatus { Activity = PlayerActivity.Sleeping }, 0, 0.01f);
         hat.Visible.ShouldBeFalse();
+    }
+
+    /// <summary>A seated figure is painted as tall as a standing one and drawn lower, so that its hips come to the seat.</summary>
+    [Test]
+    public void ASeatedFigureIsDrawnLower()
+    {
+        Step(new ActorStatus(), Vector2.Zero, 0.05f);
+        float standing = Body().Offset.Y;
+
+        Step(new ActorStatus { Seated = true }, Vector2.Zero, 0.05f);
+        Body().Offset.Y.ShouldBe(standing + 4);
+
+        Step(new ActorStatus { Seated = true, Dining = true }, Vector2.Zero, 0.05f);
+        Body().Offset.Y.ShouldBe(standing + 4);
+
+        Step(new ActorStatus { Seated = true, Lift = 3 }, Vector2.Zero, 0.05f);
+        Body().Offset.Y.ShouldBe(standing + 1);
+    }
+
+    /// <summary>What is carried goes over the head while standing or moving, and the name above it; hands that are busy put it out of sight.</summary>
+    [Test]
+    public void ACarriedThingGoesOverTheHead()
+    {
+        ActorStatus carrying = new() { Held = "salad", Carries = true };
+        Label name = actor.GetChildren().OfType<Label>().First();
+        Step(new ActorStatus { Held = "salad" }, Vector2.Zero, 0.05f);
+        float plain = name.Position.Y;
+        actor.GetChildren().OfType<Sprite2D>().Any(Loaded).ShouldBeFalse();
+
+        foreach (ActorStatus status in (ActorStatus[])[carrying, carrying with { Moving = true }, carrying with { Moving = true, Runs = true }, carrying with { Moving = true, Sprinting = true }])
+        {
+            Step(status, Vector2.Zero, 0.05f);
+            Sprite2D load = actor.GetChildren().OfType<Sprite2D>().Single(Loaded);
+            load.Position.Y.ShouldBeLessThan(-24);
+            name.Position.Y.ShouldBeLessThan(plain);
+            screens.Characters.Strip(look, "carry_" + actor.Animation, out _).ShouldBe(Body().Texture);
+        }
+
+        actor.Wear("straw_hat");
+        Step(carrying, Vector2.Zero, 0.05f);
+        float hatted = actor.GetChildren().OfType<Sprite2D>().Single(Loaded).Position.Y;
+        actor.Wear(null);
+        Step(carrying, Vector2.Zero, 0.05f);
+        actor.GetChildren().OfType<Sprite2D>().Single(Loaded).Position.Y.ShouldBeGreaterThan(hatted);
+
+        Step(carrying with { Seated = true }, Vector2.Zero, 0.05f);
+        actor.GetChildren().OfType<Sprite2D>().Any(Loaded).ShouldBeFalse();
+
+        bool Loaded(Sprite2D sprite)
+            => sprite.Visible && sprite.Texture == screens.Art.Get("item_salad") && sprite.Scale == Vector2.One;
+    }
+
+    /// <summary>A farmer knocked out collapses facing the viewer before lying down; one first seen already down is simply lying there.</summary>
+    [Test]
+    public void AKnockoutIsLedIntoByACollapse()
+    {
+        ActorStatus down = new() { Activity = PlayerActivity.Downed };
+
+        Step(down, Vector2.Zero, 0.05f);
+        actor.Animation.ShouldBe("down");
+
+        Step(new ActorStatus(), Vector2.Zero, 0.05f);
+        actor.Pose(Vector2.Zero, Direction.Left, "", "", 1);
+        actor.Animate(down, 0, 0.05f);
+        actor.Animation.ShouldBe("fall");
+        Body().RegionRect.Position.Y.ShouldBe((int)Direction.Down * 32);
+        Body().RotationDegrees.ShouldBe(0);
+
+        for (int step = 0; step < 24; step++)
+        {
+            actor.Animate(down, 0, 0.05f);
+        }
+
+        actor.Animation.ShouldBe("down");
+        Body().RotationDegrees.ShouldBe(-90);
+    }
+
+    /// <summary>Playing, laughing and drinking are done facing the viewer, whichever way the farmer was turned.</summary>
+    [Test]
+    public void PlayingAndLaughingFaceTheViewer()
+    {
+        foreach (ActorStatus status in (ActorStatus[])[new ActorStatus { Act = PlayerAct.Playing }, new ActorStatus { Gesture = "laugh" }, new ActorStatus { Act = PlayerAct.Eating, Drinking = true }])
+        {
+            actor.Pose(Vector2.Zero, Direction.Up, "", "", 1);
+            actor.Animate(status, 0, 0.05f);
+
+            Body().RegionRect.Position.Y.ShouldBe((int)Direction.Down * 32);
+        }
     }
 
     /// <summary>A rider is lifted onto the horse, which shows only while riding.</summary>
@@ -291,6 +417,32 @@ internal sealed class ActorSpriteTests(Node testScene) : TestClass(testScene)
 
         Step(new ActorStatus(), Vector2.Zero, 0.05f);
         prize.Visible.ShouldBeFalse();
+    }
+
+    /// <summary>What has been picked is held up over the head once the farmer has stood up with it.</summary>
+    [Test]
+    public void APickingIsHeldUpOverTheHead()
+    {
+        Sprite2D prize = actor.GetChildren().OfType<Sprite2D>().Single(sprite => sprite.ZIndex == 21 && sprite.Scale == new Vector2(0.5f, 0.5f));
+        ActorStatus picking = new() { Act = PlayerAct.Gathering, Prize = "parsnip", Seconds = 0.5f };
+
+        Step(picking, Vector2.Zero, 0.01f);
+        actor.Animation.ShouldBe("pickup");
+        prize.Visible.ShouldBeFalse();
+
+        Step(picking with { Seconds = 0.2f }, Vector2.Zero, 0.3f);
+        prize.Visible.ShouldBeTrue();
+    }
+
+    /// <summary>A wave is given facing the viewer, whichever way the figure was turned.</summary>
+    [Test]
+    public void AWaveFacesTheViewer()
+    {
+        actor.Pose(Vector2.Zero, Direction.Left, "", "", 1);
+        Step(new ActorStatus { Gesture = "wave" }, Vector2.Zero, 0.05f);
+
+        actor.Animation.ShouldBe("wave");
+        Body().RegionRect.Position.Y.ShouldBe((int)Direction.Down * 32);
     }
 
     /// <summary>A seated figure sits, and a villager who stands still now and then turns to look to the side and back.</summary>

@@ -48,6 +48,9 @@ internal sealed record Pose
     /// <summary>Gets how far the hips and everything above them are lowered.</summary>
     public float Crouch { get; init; }
 
+    /// <summary>Gets how many rows the hips are lowered in profile, or null for the same as the other views.</summary>
+    public float? ProfileCrouch { get; init; }
+
     /// <summary>Gets how far the shoulders are ahead of the hips.</summary>
     public float Lean { get; init; }
 
@@ -78,8 +81,20 @@ internal sealed record Pose
     /// <summary>Gets a value indicating whether the tool is held out in front of the body, so that seen from behind the body hides it.</summary>
     public bool Ahead { get; init; }
 
-    /// <summary>Gets a value indicating whether the arms are drawn over the head, as in a wave or a cheer, instead of behind it. In profile, an arm with its own profile target passes behind the head.</summary>
+    /// <summary>Gets a value indicating whether the right arm is tucked up at the waist with the elbow out, seen from the front or behind.</summary>
+    public bool TuckR { get; init; }
+
+    /// <summary>Gets a value indicating whether the left arm is tucked up at the waist with the elbow out, seen from the front or behind.</summary>
+    public bool TuckL { get; init; }
+
+    /// <summary>Gets a value indicating whether the arms are drawn over the head, as in a wave or a cheer, instead of behind it.</summary>
     public bool ArmOver { get; init; }
+
+    /// <summary>Gets a value indicating whether raised arms pass behind the head in profile all the same, to leave the face clear in a gesture.</summary>
+    public bool ArmBehindHead { get; init; }
+
+    /// <summary>Gets a value indicating whether both arms are raised to carry something over the head, whatever the hands are otherwise given.</summary>
+    public bool Carry { get; init; }
 
     /// <summary>Gets how far the bowstring is drawn back, in pixels.</summary>
     public float Draw { get; init; }
@@ -96,9 +111,15 @@ internal sealed record Pose
     /// <summary>Gets how strongly water pours from a watering can's rose, 0 for none and 1 for a full stream.</summary>
     public float Pour { get; init; }
 
+    /// <summary>Gets a value indicating whether the feet are stepping, so that seen from the front or behind a foot moving toward the viewer comes down and shows more of itself, and one moving away rises.</summary>
+    public bool Steps { get; init; }
+
     /// <summary>Gets how far loose hair swings back or forward, in pixels.</summary>
     public float Sway { get; init; }
 
     /// <summary>Gets a free number for modes that need one, such as the stroke of a swimmer.</summary>
     public float Phase { get; init; }
+
+    /// <summary>Gets the pose drawn from behind instead of this one, or null when it serves there too.</summary>
+    public Pose? FromBehind { get; init; }
 }

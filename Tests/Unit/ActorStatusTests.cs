@@ -9,6 +9,9 @@ internal sealed class ActorStatusTests(Node testScene) : TestClass(testScene)
     {
         new ActorStatus().Animation.ShouldBe("idle");
         new ActorStatus { Moving = true }.Animation.ShouldBe("walk");
+        new ActorStatus { Moving = true, Runs = true }.Animation.ShouldBe("run");
+        new ActorStatus { Moving = true, Runs = true, Sprinting = true }.Animation.ShouldBe("sprint");
+        new ActorStatus { Runs = true }.Animation.ShouldBe("idle");
     }
 
     /// <summary>A seated figure sits whatever else it carries, unless it is riding or has just been hit.</summary>
@@ -53,15 +56,14 @@ internal sealed class ActorStatusTests(Node testScene) : TestClass(testScene)
         new ActorStatus { Activity = PlayerActivity.Swinging }.Animation.ShouldBe("use");
     }
 
-    /// <summary>Swords alternate between the forehand and the backhand with each swing.</summary>
+    /// <summary>Every sword chops the same way, swing after swing.</summary>
     [Test]
-    public void SwordsAlternate()
+    public void SwordsChop()
     {
         foreach (string sword in new[] { "sword", "sword_1", "sword_2", "gladius", "khopesh", "obsidian_blade" })
         {
-            new ActorStatus { Activity = PlayerActivity.Swinging, Held = sword, Swings = 1 }.Animation.ShouldBe("slash_a", sword);
-            new ActorStatus { Activity = PlayerActivity.Swinging, Held = sword, Swings = 2 }.Animation.ShouldBe("slash_b", sword);
-            new ActorStatus { Activity = PlayerActivity.Swinging, Held = sword, Swings = 3 }.Animation.ShouldBe("slash_a", sword);
+            new ActorStatus { Activity = PlayerActivity.Swinging, Held = sword, Swings = 1 }.Animation.ShouldBe("slash", sword);
+            new ActorStatus { Activity = PlayerActivity.Swinging, Held = sword, Swings = 2 }.Animation.ShouldBe("slash", sword);
         }
     }
 
@@ -85,6 +87,9 @@ internal sealed class ActorStatusTests(Node testScene) : TestClass(testScene)
         new ActorStatus { Act = PlayerAct.Eating }.Animation.ShouldBe("eat");
         new ActorStatus { Act = PlayerAct.Gathering }.Animation.ShouldBe("pickup");
         new ActorStatus { Act = PlayerAct.Playing }.Animation.ShouldBe("play");
+        new ActorStatus { Act = PlayerAct.Using, Held = "gold_pan" }.Animation.ShouldBe("pan");
+        new ActorStatus { Act = PlayerAct.Using, Held = "toy_ball" }.Animation.ShouldBe("use");
+        new ActorStatus { Act = PlayerAct.Eating, Drinking = true }.Animation.ShouldBe("drink");
         new ActorStatus { Act = PlayerAct.Gifting }.Animation.ShouldBe("gift");
         new ActorStatus { Act = PlayerAct.Catching }.Animation.ShouldBe("catch");
         new ActorStatus { Act = PlayerAct.Using }.Animation.ShouldBe("use");

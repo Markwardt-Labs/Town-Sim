@@ -64,7 +64,7 @@ internal sealed class PlayerState
     /// <summary>Gets or sets what the gesture is made with, when it has already left the hand or never was in it: the food being eaten or the present being given.</summary>
     public string? ActItem { get; set; }
 
-    /// <summary>Gets or sets how many swings they have made, whose odd and even turns are the two strokes of a sword; it is only drawn.</summary>
+    /// <summary>Gets or sets how many swings they have made, which tells one stroke of a sword from the next; it is only drawn.</summary>
     public int Swings { get; set; }
 
     /// <summary>Gets or sets the health.</summary>

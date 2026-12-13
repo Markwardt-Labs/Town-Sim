@@ -12,7 +12,10 @@ internal readonly record struct ActorStatus
     /// <summary>Gets a value indicating whether they walk.</summary>
     public bool Moving { get; init; }
 
-    /// <summary>Gets a value indicating whether they walk at a run.</summary>
+    /// <summary>Gets a value indicating whether they go at a run as their everyday gait, as a player does.</summary>
+    public bool Runs { get; init; }
+
+    /// <summary>Gets a value indicating whether they hurry faster than their everyday gait.</summary>
     public bool Sprinting { get; init; }
 
     /// <summary>Gets the map they are on.</summary>
@@ -47,6 +50,12 @@ internal readonly record struct ActorStatus
 
     /// <summary>Gets a value indicating whether they sleep in a bed, which shows no more of them than their head on its pillow.</summary>
     public bool Tucked { get; init; }
+
+    /// <summary>Gets a value indicating whether what they are taking is a drink, which is tipped back from a mug rather than eaten.</summary>
+    public bool Drinking { get; init; }
+
+    /// <summary>Gets a value indicating whether what they hold is carried over the head while they stand or move about.</summary>
+    public bool Carries { get; init; }
 
     /// <summary>Gets a value indicating whether they are seated, as a diner at a table is.</summary>
     public bool Seated { get; init; }
@@ -83,7 +92,7 @@ internal readonly record struct ActorStatus
             PlayerActivity.Casting => "wait",
             PlayerActivity.Reeling => "reel",
             // Walking off takes over from whatever the hands were doing, so nobody glides.
-            _ when Moving => Map == "reef" ? "swim" : Sprinting ? "sprint" : "walk",
+            _ when Moving => Map == "reef" ? "swim" : Sprinting ? "sprint" : Runs ? "run" : "walk",
             _ when Act != PlayerAct.None => Acting,
             _ when Gesture is not null => Gesture,
             _ => "idle",
@@ -96,7 +105,7 @@ internal readonly record struct ActorStatus
             "watering_can" => "water",
             "axe" => "axe",
             "pickaxe" => "pickaxe",
-            "sword" or "gladius" or "khopesh" or "obsidian_blade" => Swings % 2 == 0 ? "slash_b" : "slash_a",
+            "sword" or "gladius" or "khopesh" or "obsidian_blade" => "slash",
             "spear" => "thrust",
             "war_hammer" => "hammer",
             "net" => "net",
@@ -107,13 +116,14 @@ internal readonly record struct ActorStatus
     private string Acting
         => Act switch
         {
-            PlayerAct.Eating => "eat",
+            PlayerAct.Eating => Drinking ? "drink" : "eat",
             PlayerAct.Gathering => "pickup",
             PlayerAct.Playing => "play",
             PlayerAct.Performing => "perform",
             PlayerAct.Roasting => "roast",
             PlayerAct.Gifting => "gift",
             PlayerAct.Catching => "catch",
+            PlayerAct.Using when Held == "gold_pan" => "pan",
             _ => "use",
         };
 }

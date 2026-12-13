@@ -17,9 +17,10 @@ internal sealed class Scene
         Appearance = appearance;
         Rig = rig;
         Palette = palette;
+        pose = view == Facing.Back ? pose.FromBehind ?? pose : pose;
         Pose = pose;
         View = view;
-        Crouch = (int)MathF.Round(pose.Crouch);
+        Crouch = (int)MathF.Round((view == Facing.Side ? pose.ProfileCrouch : null) ?? pose.Crouch);
         float depth = view switch { Facing.Front => 0.5f, Facing.Back => -0.5f, _ => 0f };
         Dy = Crouch + (int)MathF.Round(depth * pose.Lean);
         TorsoTop = rig.ShoulderY + Dy;
@@ -27,7 +28,8 @@ internal sealed class Scene
         float lean = pose.ProfileLean ?? pose.Lean;
         Lean = view == Facing.Side ? (int)MathF.Round(lean) : 0;
         HeadX = view == Facing.Side ? Math.Clamp((int)MathF.Round(lean + pose.HeadF) + rig.Stoop, -2, 2) : 0;
-        HeadY = rig.HeadTop + Dy - (int)MathF.Round(pose.HeadU);
+        // As Stardew Valley's farmer does, a grown character holds their head a row higher seen from the side.
+        HeadY = rig.HeadTop + Dy - (int)MathF.Round(pose.HeadU) - (view == Facing.Side && !rig.Child ? 1 : 0);
     }
 
     /// <summary>Gets who is drawn.</summary>

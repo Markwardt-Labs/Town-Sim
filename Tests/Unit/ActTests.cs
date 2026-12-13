@@ -29,10 +29,10 @@ internal sealed class ActTests(Node testScene) : TestClass(testScene)
         game.Send(player, CommandKind.Use, plot);
 
         player.Act.ShouldBe(PlayerAct.Eating);
-        player.ActSeconds.ShouldBe(0.9f, 0.01f);
+        player.ActSeconds.ShouldBe(2.05f, 0.01f);
         player.Activity.ShouldBe(PlayerActivity.Idle);
 
-        game.Run(1);
+        game.Run(2.2f);
 
         player.Act.ShouldBe(PlayerAct.None);
     }
@@ -46,6 +46,7 @@ internal sealed class ActTests(Node testScene) : TestClass(testScene)
         game.Send(player, CommandKind.Interact, plot);
 
         player.Act.ShouldBe(PlayerAct.Gathering);
+        player.ActItem.ShouldBe("parsnip");
         player.Activity.ShouldBe(PlayerActivity.Idle);
         float before = player.X;
         game.Walk(player, -1, 0);

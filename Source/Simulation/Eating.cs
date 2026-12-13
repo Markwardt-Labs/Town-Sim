@@ -45,7 +45,7 @@ internal sealed class Eating(ILibrary library, IAlchemy alchemy) : IEating
         }
 
         context.Sound("eat", player.Map, player.X, player.Y);
-        player.Do(PlayerAct.Eating, 0.9f, food.Id);
+        player.Do(PlayerAct.Eating, 2.05f, food.Id);
         alchemy.Drink(context, player, food.Id);
 
         if (food.Buff == BuffKind.None)

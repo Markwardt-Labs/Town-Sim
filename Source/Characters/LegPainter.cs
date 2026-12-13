@@ -32,10 +32,13 @@ internal sealed class LegPainter
         float x = 8f + (sign * (1f + (s.Rig.LegW / 2f)));
         float hip = seated ? x : x - sign;
 
-        // From the front and from behind alike, the leading foot takes the weight, crossing in under the body, and the trailing
-        // one comes up off the ground. Judged by which is nearer the viewer instead, both would rise together seen from behind.
-        float inward = !seated && foot.F >= 2.5f ? 1f : 0f;
-        float lift = seated ? 0f : foot.U + (foot.F <= -2.5f ? 1f : 0f);
+        // A stepping foot is drawn by how near it comes to the viewer, as Stardew Valley's are: one coming toward them stays down,
+        // one going away rises and draws in under the body, and from behind, where it shows the sole, rises a row further. Otherwise the leading foot takes the weight and the trailing one
+        // comes up off the ground, and a sprinter's leading foot crosses in under the body.
+        float toward = Toward(s, foot);
+        bool stepping = Stepping(s, foot);
+        float inward = stepping ? (toward < 0f ? 1f : 0f) : !seated && foot.F >= 3.5f ? 1f : 0f;
+        float lift = stepping ? foot.U + (toward >= 0f ? 0f : s.View == Facing.Back ? 3f : 2f) : foot.U + (!seated && foot.F <= -2.5f ? 1f : 0f);
 
         return ((hip, hipY), (x + (sign * (foot.S - inward)), groundY - lift));
     }
@@ -93,11 +96,23 @@ internal sealed class LegPainter
         }
         else
         {
-            Foot(l, s, right, far, fx, (int)MathF.Floor(fy), skin, knee is null);
+            // From the front a foot stepping toward the viewer shows its toe further out. From behind no toe shows, and the
+            // foot lifting away shows only its heel, no wider than the leg.
+            bool stepping = Stepping(s, stance);
+            bool near = stepping && s.View == Facing.Front && Toward(s, stance) > 0f && stance.U == 0f;
+            bool heel = stepping && s.View == Facing.Back && Toward(s, stance) < 0f;
+            Foot(l, s, right, far, fx, (int)MathF.Floor(fy), skin, knee is null, near, heel);
         }
 
         return l;
     }
+
+    // How far a foot is moved toward the viewer, seen from the front or behind.
+    private static float Toward(Scene s, Vec3 foot)
+        => s.View == Facing.Back ? -foot.F : foot.F;
+
+    private static bool Stepping(Scene s, Vec3 foot)
+        => s.Pose.Steps && s.View != Facing.Side && s.Pose.Mode != BodyMode.Sitting && MathF.Abs(foot.F) >= 2.5f;
 
     private static bool Planted(Vec3 foot)
         => foot.F == 0f && foot.U == 0f;
@@ -127,7 +142,7 @@ internal sealed class LegPainter
     }
 
     // A foot two rows high and a pixel broader than its leg: toward the outside seen from the front or back, and toward the toes in profile.
-    private void Foot(Layer l, Scene s, bool right, bool far, float fx, int row, int skin, bool upright)
+    private void Foot(Layer l, Scene s, bool right, bool far, float fx, int row, int skin, bool upright, bool near = false, bool heel = false)
     {
         int shoes = s.Appearance.Shoes;
         Ramp ramp = far ? s.Palette.Shoe.Dimmed() : s.Palette.Shoe;
@@ -137,10 +152,11 @@ internal sealed class LegPainter
         int left = (int)MathF.Floor(fx - (width / 2f) + 0.5f);
         bool side = s.View == Facing.Side;
         bool outwardLeft = !side && (s.View == Facing.Front) == right;
-        int toeFrom = outwardLeft ? left - 1 : left;
-        int toeTo = side ? left + width + 1 : outwardLeft ? left + width - 1 : left + width;
+        int toeFrom = heel ? left : outwardLeft ? left - 1 - (near ? 1 : 0) : left;
+        int toeTo = heel ? left + width - 1 : side ? left + width + 1 : outwardLeft ? left + width - 1 : left + width + (near ? 1 : 0);
 
-        l.Row(row, toeFrom, toeTo, bare, Tone.Mid);
+        // In profile a foot that is standing on its sole shows its heel behind the leg.
+        l.Row(row, side && upright ? toeFrom - 1 : toeFrom, toeTo, bare, Tone.Mid);
         l.Row(row - 1, left, side ? left + width : left + width - 1, shoes == 2 ? skin : bare, Tone.Light);
 
         if (shoes == 2)
@@ -219,7 +235,7 @@ internal sealed class LegPainter
 
     private void Seated(Layer l, int thickness, bool side, (float X, float Y) hip, (float X, float Y) foot, Func<float, int> cover)
     {
-        (float kx, float ky) = side ? (foot.X - 0.5f, hip.Y) : (hip.X + ((foot.X - hip.X) * 0.5f), hip.Y + 1.5f);
+        (float kx, float ky) = side ? (foot.X - 0.5f, hip.Y) : (hip.X + ((foot.X - hip.X) * 0.5f), hip.Y + 2f);
         float thigh = MathF.Sqrt(((kx - hip.X) * (kx - hip.X)) + ((ky - hip.Y) * (ky - hip.Y)));
 
         l.Stroke(hip.X, hip.Y, kx, ky, thickness + 1, (d, e) => cover(d));

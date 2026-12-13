@@ -290,6 +290,38 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         (player.Moving, player.Sprinting) = (true, true);
         Tick();
         screen.All<ActorSprite>().ShouldContain(actor => actor.Animation == "sprint");
+
+        player.Sprinting = false;
+        Tick();
+        screen.All<ActorSprite>().ShouldContain(actor => actor.Animation == "run");
+    }
+
+    /// <summary>An item in hand is carried over the farmer's head, and a tool is not.</summary>
+    [Test]
+    public void AnItemInHandIsCarriedOverhead()
+    {
+        Sprite2D[] Carried(string item)
+        {
+            game.Hold(player, item);
+            Tick();
+            Texture2D icon = screens.Art.Get("item_" + item);
+            return [.. screen.All<ActorSprite>().SelectMany(actor => actor.GetChildren().OfType<Sprite2D>()).Where(sprite => sprite.Visible && sprite.Texture == icon && sprite.Scale == Vector2.One)];
+        }
+
+        Carried("salad").ShouldHaveSingleItem();
+        Carried("hoe").ShouldBeEmpty();
+    }
+
+    /// <summary>A drink is tipped back and food is eaten.</summary>
+    [Test]
+    public void ADrinkIsDrunkAndFoodEaten()
+    {
+        foreach ((string item, string animation) in ((string, string)[])[("coffee_cup", "drink"), ("bread", "eat"), ("wine_apple", "drink")])
+        {
+            player.Do(PlayerAct.Eating, 2.05f, item);
+            Tick();
+            screen.All<ActorSprite>().ShouldContain(actor => actor.Animation == animation, item);
+        }
     }
 
     /// <summary>Shift, and either trigger of a gamepad, are bound to sprinting.</summary>

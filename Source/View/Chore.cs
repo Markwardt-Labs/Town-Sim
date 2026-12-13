@@ -20,4 +20,7 @@ internal sealed record Chore
 
     /// <summary>Gets a value indicating whether the end of each spell of work is a reel.</summary>
     public bool Reels { get; init; }
+
+    /// <summary>Gets a value indicating whether what is taken is a drink.</summary>
+    public bool Drinking { get; init; }
 }

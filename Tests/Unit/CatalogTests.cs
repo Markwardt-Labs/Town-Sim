@@ -5,6 +5,16 @@ internal sealed class CatalogTests(Node testScene) : TestClass(testScene)
 {
     private readonly Catalog catalog = new();
 
+    /// <summary>Everything drunk is an item that can be taken.</summary>
+    [Test]
+    public void EveryDrinkCanBeTaken()
+    {
+        catalog.Drinks.ShouldContain("coffee_cup");
+        catalog.Drinks.ShouldContain("juice_parsnip");
+        catalog.Drinks.ShouldNotContain("bread");
+        catalog.Drinks.ShouldAllBe(id => catalog.Items.ContainsKey(id) && catalog.Items[id].IsEdible);
+    }
+
     /// <summary>Every item named by a recipe, a shop, a gift list, a catch, a drop or a cost exists.</summary>
     [Test]
     public void EveryReferencedItemExists()

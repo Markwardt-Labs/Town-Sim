@@ -80,7 +80,7 @@ internal sealed class Pastimes(ISocial social) : IPastimes
         }
 
         context.Give(player, material);
-        player.Do(PlayerAct.Gathering, 0.5f);
+        player.Do(PlayerAct.Gathering, 0.5f, material);
         context.Sound("pick", map.Id, target.X, target.Y);
         context.Effect(material == "snowball" ? "flurry" : "grit", map.Id, target.X + 0.5f, target.Y + 0.5f);
         return true;

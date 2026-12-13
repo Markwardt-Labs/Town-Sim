@@ -11,4 +11,10 @@ internal enum Prop
 
     /// <summary>A bow held out at arm's length, with its string and an arrow.</summary>
     Bow,
+
+    /// <summary>A gold pan full of water, held at the waist in both hands.</summary>
+    Pan,
+
+    /// <summary>A mug held in both hands to drink from, seen tipped bottom first when the pose's phase is above zero.</summary>
+    Mug,
 }

@@ -7,6 +7,9 @@ internal sealed class TopPainter
     private readonly bool[] paleSleeves = [false, false, true, false, false, false, false, true, false, true, false, false];
     private readonly int[] hems = [0, 0, 0, 1, 0, 0, 1, 0, 2, 0, 1, 3];
 
+    // How wide each top opens to the skin below the neck from the front, row by row.
+    private readonly int[][] openings = [[2], [4, 2], [2], [2], [2], [4, 2], [2], [2], [2], [2], [], [4]];
+
     /// <summary>Gets how far down the arm the sleeve reaches, in pixels from the shoulder.</summary>
     /// <param name="a">The appearance.</param>
     /// <returns>The length, 0 for bare arms.</returns>
@@ -99,7 +102,21 @@ internal sealed class TopPainter
         {
             (int fx, int fw) = s.TorsoSpan(1);
             int front = fx + fw - 1;
-            l.Row(y0, fx + (fw / 2) - 1, fx + (fw / 2), skin);
+
+            // The neck and the opening of the collar are on the front of the chest, which in profile is its forward half: they
+            // show against the front edge, half as wide as they are seen from the front.
+            l.Row(y0, front - 2, front - 1, skin);
+
+            for (int row = 0; row < openings[top].Length; row++)
+            {
+                l.Row(y0 + 1 + row, openings[top][row] >= 4 ? front - 2 : front - 1, front - 1, skin);
+            }
+
+            // The head is carried a row higher in profile, on a longer neck.
+            if (!s.Rig.Child)
+            {
+                l.Row(y0 - 1, front - 2, front - 1, skin);
+            }
 
             switch (top)
             {

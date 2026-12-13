@@ -12,10 +12,10 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
     {
         (string Name, int Frames, float Fps, bool Loops)[] expected =
         [
-            ("idle", 6, 3f, true), ("walk", 4, 7f, true), ("sprint", 6, 12f, true), ("hoe", 5, 0f, false), ("water", 4, 0f, false), ("axe", 5, 0f, false), ("pickaxe", 5, 0f, false),
-            ("slash_a", 5, 0f, false), ("slash_b", 5, 0f, false), ("thrust", 4, 0f, false), ("hammer", 5, 0f, false), ("bow", 4, 0f, false), ("net", 4, 0f, false),
-            ("cast", 4, 0f, false), ("wait", 2, 2f, true), ("reel", 4, 8f, true), ("catch", 3, 0f, false), ("eat", 4, 0f, false), ("use", 3, 0f, false),
-            ("pickup", 3, 0f, false), ("play", 4, 6f, true), ("gift", 3, 0f, false), ("hurt", 2, 0f, false), ("down", 2, 2f, true), ("sleep", 2, 1f, true),
+            ("idle", 6, 3f, true), ("walk", 4, 7f, true), ("run", 10, 10f / 0.66f, true), ("sprint", 6, 12f, true), ("carry_idle", 6, 3f, true), ("carry_walk", 4, 7f, true), ("carry_run", 10, 10f / 0.66f, true), ("carry_sprint", 6, 12f, true), ("hoe", 5, 0f, false), ("water", 4, 0f, false), ("axe", 5, 0f, false), ("pickaxe", 5, 0f, false),
+            ("slash", 6, 0f, false), ("thrust", 4, 0f, false), ("hammer", 6, 0f, false), ("bow", 4, 0f, false), ("net", 4, 0f, false),
+            ("cast", 4, 0f, false), ("wait", 2, 2f, true), ("reel", 4, 8f, true), ("catch", 3, 0f, false), ("eat", 7, 0f, false), ("use", 3, 0f, false),
+            ("pickup", 4, 0f, false), ("play", 4, 6f, true), ("gift", 3, 0f, false), ("hurt", 2, 0f, false), ("down", 2, 2f, true), ("fall", 3, 0f, false), ("pan", 4, 8f, true), ("drink", 10, 0f, false), ("laugh", 2, 6f, true), ("sleep", 2, 1f, true),
             ("swim", 4, 6f, true), ("soak", 2, 1f, true), ("ride", 4, 8f, true), ("wave", 4, 6f, true), ("cheer", 4, 6f, true), ("sit", 4, 1.5f, true), ("dine", 6, 3f, true), ("perform", 4, 6f, true), ("roast", 4, 3f, true),
         ];
 
@@ -33,6 +33,76 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
                 info.Fps.ShouldBe(fps);
             }
         }
+    }
+
+    /// <summary>Carrying raises both arms beside the head over the same legs, from the front and behind, and the near arm behind the head in profile.</summary>
+    [Test]
+    public void CarryingRaisesTheArms()
+    {
+        foreach (string gait in (string[])["idle", "walk", "run", "sprint"])
+        {
+            CharacterStrip plain = painter.Paint(appearance, gait);
+            CharacterStrip carried = painter.Paint(appearance, "carry_" + gait);
+
+            foreach (Direction direction in Enum.GetValues<Direction>())
+            {
+                for (int frame = 0; frame < plain.Frames; frame++)
+                {
+                    byte[] raised = Cell(carried, (int)direction, frame);
+                    byte[] lowered = Cell(plain, (int)direction, frame);
+                    Width(raised, 9, 12).ShouldBeGreaterThanOrEqualTo(Width(lowered, 9, 12), $"{gait} {direction} {frame}");
+                    raised.AsSpan(27 * 16 * 4).SequenceEqual(lowered.AsSpan(27 * 16 * 4)).ShouldBeTrue($"{gait} {direction} {frame} legs");
+
+                    if (direction is Direction.Down or Direction.Up)
+                    {
+                        Width(raised, 9, 12).ShouldBeGreaterThan(Width(lowered, 9, 12) + 1, $"{gait} {direction} {frame}");
+                    }
+                }
+            }
+        }
+    }
+
+    /// <summary>A farmer knocked out drops the head, gives at the knees and slumps, each lower than the last.</summary>
+    [Test]
+    public void ACollapseSinksFrameByFrame()
+    {
+        CharacterStrip fall = painter.Paint(appearance, "fall");
+        int[] heads = [.. fall.Anchors.Take(fall.Frames).Select(anchor => anchor.HeadY)];
+
+        heads[1].ShouldBeGreaterThan(heads[0]);
+        heads[2].ShouldBeGreaterThan(heads[1]);
+    }
+
+    /// <summary>Panning shows the pan and its water from every side, going round.</summary>
+    [Test]
+    public void ThePanGoesRoundInSight()
+    {
+        CharacterStrip pan = painter.Paint(appearance, "pan");
+
+        foreach (Direction direction in Enum.GetValues<Direction>())
+        {
+            for (int frame = 0; frame < pan.Frames; frame++)
+            {
+                byte[] cell = Cell(pan, (int)direction, frame);
+                Enumerable.Range(0, 16 * 32).Any(i => cell[i * 4] == 0x3c && cell[(i * 4) + 1] == 0x90 && cell[(i * 4) + 2] == 0xd0).ShouldBeTrue($"{direction} {frame}");
+            }
+
+            Cell(pan, (int)direction, 0).ShouldNotBe(Cell(pan, (int)direction, 2), direction.ToString());
+        }
+    }
+
+    /// <summary>A drink is raised from the waist and tipped up over the face, then brought down again.</summary>
+    [Test]
+    public void AMugIsTippedOverTheFaceAndSetDown()
+    {
+        CharacterStrip drink = painter.Paint(appearance, "drink");
+        int down = (int)Direction.Down;
+
+        Cell(drink, down, 0).ShouldBe(Cell(drink, down, 9));
+        Cell(drink, down, 1).ShouldBe(Cell(drink, down, 8));
+        Cell(drink, down, 2).ShouldNotBe(Cell(drink, down, 3));
+        Enumerable.Range(0, drink.Frames).Select(frame => Convert.ToBase64String(Cell(drink, down, frame))).Distinct().Count().ShouldBe(4);
+        drink.Anchors.ShouldAllBe(anchor => !anchor.ToolVisible);
     }
 
     /// <summary>A diner sits, shows the dish except while it is at the mouth, and lifts the hand to eat it.</summary>
@@ -194,7 +264,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         painter.Paint(appearance, "walk").Anchors.ShouldAllBe(a => !a.ToolVisible);
         painter.Paint(appearance, "sprint").Anchors.ShouldAllBe(a => !a.ToolVisible);
 
-        foreach (string name in new[] { "hoe", "water", "axe", "pickaxe", "slash_a", "slash_b", "thrust", "hammer", "net", "cast", "wait", "reel" })
+        foreach (string name in new[] { "hoe", "water", "axe", "pickaxe", "slash", "thrust", "hammer", "net", "cast", "wait", "reel" })
         {
             CharacterStrip strip = painter.Paint(appearance, name);
             FrameAnchors[] side = [.. strip.Anchors.Skip((int)Direction.Right * strip.Frames).Take(strip.Frames)];
@@ -227,6 +297,47 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         }
 
         Enumerable.Range(0, sprint.Frames).Select(Grounded).ShouldBe([true, true, false, true, true, false]);
+    }
+
+    /// <summary>A run starts and turns about standing, mirrors its two strides, and springs with both feet off the ground in profile.</summary>
+    [Test]
+    public void ARunStandsStridesAndSprings()
+    {
+        CharacterStrip run = painter.Paint(appearance, "run");
+        CharacterStrip idle = painter.Paint(appearance, "idle");
+
+        foreach (Direction direction in Enum.GetValues<Direction>())
+        {
+            Cell(run, (int)direction, 0).ShouldBe(Cell(idle, (int)direction, 0), direction.ToString());
+            Cell(run, (int)direction, 5).ShouldBe(Cell(run, (int)direction, 0), direction.ToString());
+            Cell(run, (int)direction, 2).ShouldNotBe(Cell(run, (int)direction, 0), direction.ToString());
+        }
+
+        bool Grounded(int frame)
+        {
+            // The row under the soles, which takes the line round a planted foot.
+            int ground = ((int)Direction.Right * 32) + 30;
+
+            return Enumerable.Range(frame * 16, 16).Any(x => run.Pixels[(((ground * run.Frames * 16) + x) * 4) + 3] > 0);
+        }
+
+        // From the front each leg strides, springs for two frames and strides; in profile the long stride is the first
+        // two frames and the legs pass in the last two.
+        foreach (int half in (int[])[1, 6])
+        {
+            foreach (Direction direction in (Direction[])[Direction.Down, Direction.Up])
+            {
+                Cell(run, (int)direction, half + 3).ShouldBe(Cell(run, (int)direction, half), direction.ToString());
+                Cell(run, (int)direction, half + 2).ShouldBe(Cell(run, (int)direction, half + 1), direction.ToString());
+            }
+
+            Cell(run, (int)Direction.Right, half + 1).ShouldBe(Cell(run, (int)Direction.Right, half));
+            Cell(run, (int)Direction.Right, half + 3).ShouldBe(Cell(run, (int)Direction.Right, half + 2));
+            Grounded(half).ShouldBeFalse();
+            Grounded(half + 2).ShouldBeTrue();
+        }
+
+        Grounded(0).ShouldBeTrue();
     }
 
     /// <summary>From behind a sprint's arms keep close by the body, with no scraps of sleeve sticking out, and the fist driven back hangs lower than the one thrown forward.</summary>
@@ -291,7 +402,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         }
     }
 
-    /// <summary>Held items in use, gift and eat hang at the hip, out of the face in the front view, and the bow is a drawn prop, never an icon over the face.</summary>
+    /// <summary>Held items in use and gift hang at the hip and food is held up beside the head, all clear of the face in the front view, and the bow is a drawn prop, never an icon over the face.</summary>
     [Test]
     public void HeldItemsStayOffTheFace()
     {
@@ -308,7 +419,11 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
                 {
                     FrameAnchors anchor = strip.Anchors[(direction * strip.Frames) + frame];
 
-                    if (anchor.ToolVisible && (Direction)direction != Direction.Up)
+                    if (name == "eat" && anchor.ToolVisible && direction == (int)Direction.Down)
+                    {
+                        anchor.HandX.ShouldBeLessThan(4, $"frame {frame} holds the food before the face");
+                    }
+                    else if (name != "eat" && anchor.ToolVisible && (Direction)direction != Direction.Up)
                     {
                         (anchor.HandY - held.Y).ShouldBeGreaterThanOrEqualTo(lowestEyeRow, $"{name} direction {direction} frame {frame} holds the item over the face");
                     }
@@ -360,7 +475,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
     {
         (string Item, string Animation)[] tools =
         [
-            ("hoe", "hoe"), ("axe_1", "axe"), ("pickaxe_3", "pickaxe"), ("sword_2", "slash_a"), ("sword", "slash_b"), ("gladius", "slash_a"), ("khopesh", "slash_b"), ("obsidian_blade", "slash_a"),
+            ("hoe", "hoe"), ("axe_1", "axe"), ("pickaxe_3", "pickaxe"), ("sword_2", "slash"), ("sword", "slash"), ("gladius", "slash"), ("khopesh", "slash"), ("obsidian_blade", "slash"),
             ("spear", "thrust"), ("war_hammer", "hammer"), ("net", "net"), ("watering_can", "water"), ("rod", "cast"), ("rod_1", "wait"), ("rod_2", "reel"),
         ];
 
@@ -389,11 +504,14 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         }
     }
 
-    /// <summary>A seated figure is lowered onto its seat with its legs out in front, and a swimmer's strokes differ from frame to frame in every view.</summary>
+    /// <summary>A seated figure keeps its height with its legs bent, the game lowering it onto the seat, and a swimmer's strokes differ from frame to frame in every view.</summary>
     [Test]
     public void SeatedAndSwimmingFiguresAreDrawn()
     {
-        painter.Paint(appearance, "sit").Anchors[0].HeadY.ShouldBeGreaterThan(painter.Paint(appearance, "idle").Anchors[0].HeadY + 3);
+        CharacterStrip sit = painter.Paint(appearance, "sit");
+        CharacterStrip idle = painter.Paint(appearance, "idle");
+        sit.Anchors[0].HeadY.ShouldBe(idle.Anchors[0].HeadY);
+        Cell(sit, (int)Direction.Right, 0).ShouldNotBe(Cell(idle, (int)Direction.Right, 0));
 
         CharacterStrip swim = painter.Paint(appearance, "swim");
 
@@ -524,8 +642,10 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
 
                 for (int y = top; y <= top + 1; y++)
                 {
-                    new[] { PixelAt(front, 5, y), PixelAt(front, 10, y), PixelAt(side, 8 + stoop, y) }.ShouldAllBe(pixel => pixel == white, body.ToString());
-                    new[] { PixelAt(front, 6, y), PixelAt(front, 9, y), PixelAt(side, 9 + stoop, y) }.ShouldAllBe(pixel => pixel == iris, body.ToString());
+                    // A grown character's head is a row higher in profile.
+                    int sideY = child ? y : y - 1;
+                    new[] { PixelAt(front, 5, y), PixelAt(front, 10, y), PixelAt(side, 8 + stoop, sideY) }.ShouldAllBe(pixel => pixel == white, body.ToString());
+                    new[] { PixelAt(front, 6, y), PixelAt(front, 9, y), PixelAt(side, 9 + stoop, sideY) }.ShouldAllBe(pixel => pixel == iris, body.ToString());
                 }
             }
         }
@@ -538,19 +658,20 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         Appearance look = appearance with { Hair = 0, BrowColor = 13 };
         Rgba ink = Rgba.Parse(Wardrobe.HairColors[13]);
         int brow = Rig.For(look).HeadTop + Rig.For(look).EyeRow - 1;
+        int side = brow - 1;
         Dictionary<BrowShape, ((int X, int Y)[] Front, (int X, int Y)[] Side)> expected = new()
         {
             [BrowShape.None] = ([], []),
-            [BrowShape.Normal] = ([(5, brow), (6, brow), (9, brow), (10, brow)], [(8, brow), (9, brow)]),
-            [BrowShape.Long] = ([(5, brow), (6, brow), (9, brow), (10, brow), (4, brow + 1), (11, brow + 1)], [(8, brow), (9, brow), (7, brow + 1)]),
-            [BrowShape.Unibrow] = ([(5, brow), (6, brow), (7, brow), (8, brow), (9, brow), (10, brow)], [(8, brow), (9, brow), (10, brow)]),
+            [BrowShape.Normal] = ([(5, brow), (6, brow), (9, brow), (10, brow)], [(8, side), (9, side)]),
+            [BrowShape.Long] = ([(5, brow), (6, brow), (9, brow), (10, brow), (4, brow + 1), (11, brow + 1)], [(8, side), (9, side), (7, side + 1)]),
+            [BrowShape.Unibrow] = ([(5, brow), (6, brow), (7, brow), (8, brow), (9, brow), (10, brow)], [(8, side), (9, side), (10, side)]),
         };
 
-        foreach ((BrowShape shape, ((int X, int Y)[] front, (int X, int Y)[] side)) in expected)
+        foreach ((BrowShape shape, ((int X, int Y)[] front, (int X, int Y)[] profile)) in expected)
         {
             CharacterStrip strip = painter.Paint(look with { Brows = shape }, "idle");
             Inked(Cell(strip, (int)Direction.Down, 0), ink).ShouldBe(front, true, shape.ToString());
-            Inked(Cell(strip, (int)Direction.Right, 0), ink).ShouldBe(side, true, shape.ToString());
+            Inked(Cell(strip, (int)Direction.Right, 0), ink).ShouldBe(profile, true, shape.ToString());
             Inked(Cell(strip, (int)Direction.Up, 0), ink).ShouldBeEmpty(shape.ToString());
         }
     }
@@ -689,11 +810,73 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
             changed.ShouldBeGreaterThan(4, "beard " + beard);
             changed.ShouldBeLessThan(80, "beard " + beard);
 
-            if (beard >= 4)
+            if (beard >= 3)
             {
                 PixelAt(cell, 7, 11).ShouldBe(PixelAt(none, 7, 11), "beard " + beard);
                 PixelAt(cell, 8, 11).ShouldBe(PixelAt(none, 8, 11), "beard " + beard);
             }
+        }
+    }
+
+    /// <summary>In profile the neck and the opening of every top show against the front of the chest, narrower than from the front: two pixels at the neck and one below it.</summary>
+    [Test]
+    public void TheNeckOpensToTheFrontInProfile()
+    {
+        Ramp skin = Ramp.ForSkin(Rgba.Parse(Wardrobe.SkinTones[appearance.Skin]));
+
+        for (int top = 0; top < Wardrobe.Tops.Count; top++)
+        {
+            byte[] cell = Cell(painter.Paint(appearance with { Hair = 0, Top = top, Body = BodyType.Average }, "idle"), (int)Direction.Right, 0);
+
+            int[] Bare(int y)
+                => [.. Enumerable.Range(0, 16).Where(x => PixelAt(cell, x, y) is Rgba pixel && (pixel == skin.Mid || pixel == skin.Light))];
+
+            // An average adult's torso starts at row 13 and its front edge is column 9; a bare arm's shoulder fills columns 5
+            // and 6 below that.
+            Bare(13).ShouldBe([7, 8], Wardrobe.Tops[top]);
+            Bare(14).Where(x => x >= 7).ShouldAllBe(x => x == 8, Wardrobe.Tops[top]);
+        }
+    }
+
+    /// <summary>In profile the shoulder holds its place through a walk and a run, wherever the body dips: only the arm below it swings.</summary>
+    [Test]
+    public void TheShoulderHoldsStillInProfile()
+    {
+        Appearance bald = appearance with { Hair = 0 };
+        byte[] rest = Cell(painter.Paint(bald, "idle"), (int)Direction.Right, 0);
+        // An average adult's torso starts at row 13, and the arm's shoulder a row below that.
+        int shoulder = 14;
+
+        // The shoulder's two rows across the torso; the outline behind it follows the arm, and the far fist's in front.
+        string Rows(byte[] cell, int from)
+            => string.Join("|", Enumerable.Range(from, 2).Select(y => Convert.ToBase64String(cell[(((y * 16) + 5) * 4)..(((y * 16) + 10) * 4)])));
+
+        foreach (string name in (string[])["walk", "run"])
+        {
+            CharacterStrip strip = painter.Paint(bald, name);
+
+            for (int frame = 0; frame < strip.Frames; frame++)
+            {
+                byte[] cell = Cell(strip, (int)Direction.Right, frame);
+                Enumerable.Range(0, 3).Any(dip => Rows(cell, shoulder + dip) == Rows(rest, shoulder)).ShouldBeTrue($"{name} {frame}");
+            }
+        }
+    }
+
+    /// <summary>Every hairstyle with a fringe, which all but the cropped and slicked back ones have, brings it down to just above the eyes from the front, leaving at most a row of forehead under the line of the hair.</summary>
+    [Test]
+    public void FringesComeDownToTheBrow()
+    {
+        Appearance bare = appearance with { Brows = BrowShape.None, Hair = 0 };
+        byte[] bald = Cell(painter.Paint(bare, "idle"), (int)Direction.Down, 0);
+
+        foreach (int hair in Enumerable.Range(1, Wardrobe.HairStyles.Count - 1).Where(hair => Wardrobe.HairStyles[hair] is not ("Buzz" or "Spiky" or "Slicked back")))
+        {
+            byte[] cell = Cell(painter.Paint(bare with { Hair = hair }, "idle"), (int)Direction.Down, 0);
+            int eye = Enumerable.Range(0, 32).First(y => Enumerable.Range(0, 16).Any(x => PixelAt(cell, x, y) == Rgba.Parse("ffffff")));
+            int line = Enumerable.Range(0, eye).Last(y => Enumerable.Range(6, 4).Any(x => PixelAt(cell, x, y) != PixelAt(bald, x, y)));
+
+            (eye - line).ShouldBeLessThanOrEqualTo(2, Wardrobe.HairStyles[hair]);
         }
     }
 
@@ -1075,7 +1258,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         }
     }
 
-    /// <summary>A stride keeps one foot on the ground from the front and from behind, the feet taking turns and the same one of the two rising in both views, so that nobody hops.</summary>
+    /// <summary>A stride keeps one foot on the ground from the front and from behind, the feet taking turns and both views making the same picture, so that nobody hops.</summary>
     [Test]
     public void AStrideLiftsOneFootAtATime()
     {
@@ -1094,11 +1277,147 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         {
             (bool left, bool right) = Grounded(Direction.Up, frame);
             left.ShouldNotBe(right, $"one foot down in frame {frame}");
-            // Turned about, the character's right foot is on the other side of the picture.
-            Grounded(Direction.Down, frame).ShouldBe((right, left), $"frame {frame}");
+            // As in Stardew Valley, the foot on the same side of the picture is down from either way.
+            Grounded(Direction.Down, frame).ShouldBe((left, right), $"frame {frame}");
         }
 
         Grounded(Direction.Up, 1).ShouldNotBe(Grounded(Direction.Up, 3));
+    }
+
+    /// <summary>A stride swings one arm long toward the viewer and the other short away from them, from the front and from behind alike, so that walking away the arm swung forward goes out of sight beyond the body.</summary>
+    [Test]
+    public void AStrideSwingsOneArmShortAway()
+    {
+        CharacterStrip walk = painter.Paint(appearance, "walk");
+
+        // The lowest row drawn at either edge of the picture, where the arms hang.
+        (int Left, int Right) Lowest(Direction direction, int frame)
+        {
+            byte[] cell = Cell(walk, (int)direction, frame);
+            int Edge(int from, int to)
+                => Enumerable.Range(0, 30).Last(y => Enumerable.Range(from, to - from).Any(x => cell[((y * 16) + x) * 4 + 3] != 0));
+            return (Edge(0, 4), Edge(12, 16));
+        }
+
+        foreach (int frame in (int[])[1, 3])
+        {
+            (int left, int right) = Lowest(Direction.Up, frame);
+            Math.Abs(left - right).ShouldBeGreaterThanOrEqualTo(2, $"frame {frame}");
+            (int frontLeft, int frontRight) = Lowest(Direction.Down, frame);
+            (frontLeft > frontRight).ShouldBe(left > right, $"frame {frame}");
+        }
+
+        (Lowest(Direction.Up, 1).Left > Lowest(Direction.Up, 1).Right).ShouldNotBe(Lowest(Direction.Up, 3).Left > Lowest(Direction.Up, 3).Right);
+    }
+
+    /// <summary>A stride is not the same picture from behind as from the front: from the front the arm swung toward the viewer flares out past the body and the planted foot spreads its toe, while from behind the arm swung back hardly leaves the body and the feet show only their heels.</summary>
+    [Test]
+    public void AStrideFlaresFromTheFrontButNotFromBehind()
+    {
+        CharacterStrip walk = painter.Paint(appearance with { Hair = 0 }, "walk");
+
+        // How many pixels of the arms reach the outermost columns, and how wide the feet are on the ground.
+        (int Flare, int Feet) Measure(Direction direction, int frame)
+        {
+            byte[] cell = Cell(walk, (int)direction, frame);
+            bool Solid(int x, int y)
+                => cell[(((y * 16) + x) * 4) + 3] != 0;
+            int flare = Enumerable.Range(14, 12).Sum(y => Enumerable.Range(0, 16).Count(x => (x <= 1 || x >= 14) && Solid(x, y)));
+            return (flare, Enumerable.Range(0, 16).Count(x => Solid(x, 29)));
+        }
+
+        foreach (int frame in (int[])[1, 3])
+        {
+            (int frontFlare, int frontFeet) = Measure(Direction.Down, frame);
+            (int backFlare, int backFeet) = Measure(Direction.Up, frame);
+            frontFlare.ShouldBeGreaterThan(backFlare, $"frame {frame}");
+            frontFeet.ShouldBeGreaterThan(backFeet, $"frame {frame}");
+        }
+    }
+
+    /// <summary>Seen from the side, walking and running keep the feet in from the edges of the cell, even in the run's leap.</summary>
+    [Test]
+    public void StridesInProfileStayShort()
+    {
+        foreach (string name in (string[])["walk", "run"])
+        {
+            CharacterStrip strip = painter.Paint(appearance, name);
+
+            for (int frame = 0; frame < strip.Frames; frame++)
+            {
+                byte[] cell = Cell(strip, (int)Direction.Right, frame);
+
+                for (int y = 24; y < 31; y++)
+                {
+                    foreach (int x in (int[])[0, 1, 15])
+                    {
+                        cell[(((y * 16) + x) * 4) + 3].ShouldBe((byte)0, $"{name} {frame} at {x}, {y}");
+                    }
+                }
+            }
+        }
+    }
+
+    /// <summary>In profile the resting arm hangs straight down the back of the body, curving in only over the shoulder.</summary>
+    [Test]
+    public void TheRestingArmHangsStraightInProfile()
+    {
+        byte[] cell = Cell(painter.Paint(appearance, "idle"), (int)Direction.Right, 0);
+        int[] backs = [.. Enumerable.Range(16, 6).Select(y => Enumerable.Range(0, 16).First(x => cell[((y * 16) + x) * 4 + 3] != 0))];
+
+        backs.Distinct().Count().ShouldBe(1, string.Join(",", backs));
+    }
+
+    /// <summary>Seen from the side a stride stands flat on the front foot with the back one kicked up, and the near arm comes forward on the first and goes back on the second.</summary>
+    [Test]
+    public void AProfileStrideKicksUpTheBackFoot()
+    {
+        IReadOnlyList<Pose> frames = new PoseBook().Frames("walk")!;
+
+        foreach (Pose pose in (Pose[])[frames[1], frames[3]])
+        {
+            Vec3[] feet = [.. ((Vec3[])[pose.ProfileFootR!.Value, pose.ProfileFootL!.Value]).OrderByDescending(foot => foot.F)];
+            feet[0].U.ShouldBe(0f);
+            feet[1].U.ShouldBeGreaterThan(0f);
+        }
+
+        frames[1].PumpR.ShouldBe(ArmPump.JogForward);
+        frames[3].PumpR.ShouldBe(ArmPump.JogBack);
+    }
+
+    /// <summary>A heavy tool's blow leaves the ground from the front, and from behind lands in a squat.</summary>
+    [Test]
+    public void AHeavyBlowHopsAndLands()
+    {
+        foreach (string name in (string[])["hoe", "axe", "pickaxe"])
+        {
+            IReadOnlyList<Pose> frames = new PoseBook().Frames(name)!;
+
+            frames[3].Crouch.ShouldBeLessThan(0f, name);
+            frames[3].FootR.U.ShouldBeGreaterThan(0f, name);
+            frames[^1].FromBehind!.Crouch.ShouldBeGreaterThan(frames[^1].Crouch, name);
+        }
+    }
+
+    /// <summary>Seen from the side, an arm that reaches starts at the back of the torso, so that it shows longer than the pose's reach from the middle.</summary>
+    [Test]
+    public void AReachingArmInProfileStartsAtTheBack()
+    {
+        Scene scene = new(appearance, Rig.For(appearance), new Palette(appearance, null), new Pose { HandR = new(5f, 0f) }, Facing.Side, new HeadBook());
+
+        ((float X, float Y) shoulder, (float X, float Y) hand) = new ArmPainter(new TopPainter()).Points(scene, true);
+
+        (hand.X - shoulder.X).ShouldBeGreaterThan(6f);
+    }
+
+    /// <summary>Both hands are on the watering can from the front, and the can is held out from behind.</summary>
+    [Test]
+    public void WateringTakesBothHands()
+    {
+        IReadOnlyList<Pose> frames = new PoseBook().Frames("water")!;
+
+        frames.ShouldAllBe(pose => pose.HandR.S == -2f && pose.HandL.S == -2f);
+        frames.ShouldAllBe(pose => pose.FromBehind!.HandR.S > 0f);
     }
 
     /// <summary>Arms hang straight beside the torso and end in hands a pixel further out, with the shirt showing between them.</summary>
@@ -1259,15 +1578,15 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         drops[3].ShouldBeLessThan(drops[2]);
     }
 
-    /// <summary>A seated or riding figure has thick thighs and bent knees, which show as more leg than a standing one has below the waist.</summary>
+    /// <summary>A seated or riding figure brings its knees forward, so that in profile the legs reach further ahead than a standing figure's.</summary>
     [Test]
-    public void SeatedLegsAreThick()
+    public void SeatedKneesComeForward()
     {
         foreach (string animation in (string[])["sit", "ride"])
         {
             CharacterStrip seated = painter.Paint(appearance, animation);
             CharacterStrip standing = painter.Paint(appearance, "idle");
-            Legs(seated).ShouldBeGreaterThan(Legs(standing) + 10, animation);
+            Front(seated).ShouldBeGreaterThan(Front(standing) + 1, animation);
         }
     }
 
@@ -1322,7 +1641,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
             Appearance look = appearance with { Hair = hair, HairColor = 11 };
             int rest = TopRow(Cell(painter.Paint(look, "idle"), (int)Direction.Right, 0));
 
-            foreach (string name in (string[])["slash_a", "slash_b"])
+            foreach (string name in (string[])["slash", "hammer"])
             {
                 CharacterStrip strip = painter.Paint(look, name);
 
@@ -1348,16 +1667,33 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         frames[^1].HeadF.ShouldBeGreaterThan(frames[0].HeadF);
     }
 
-    /// <summary>Picking something up bends over, reaches the hand to the ground and kicks the back foot up.</summary>
+    /// <summary>Picking something up crouches to take it, then lifts it past the chest and holds it over the head.</summary>
     [Test]
-    public void PickingUpBendsAndKicksTheBackLeg()
+    public void PickingUpLiftsOverTheHead()
     {
         IReadOnlyList<Pose> frames = new PoseBook().Frames("pickup")!;
-        Pose deepest = frames.MaxBy(pose => pose.Crouch)!;
-        deepest.HandR.U.ShouldBeLessThanOrEqualTo(-4.5f);
-        deepest.Lean.ShouldBeGreaterThanOrEqualTo(2f);
-        deepest.FootL.F.ShouldBeLessThan(-2f);
-        deepest.FootL.U.ShouldBeGreaterThan(1f);
+
+        frames[0].Crouch.ShouldBe(frames.Max(pose => pose.Crouch));
+        frames.Select(pose => pose.HandR.U).ShouldBeInOrder();
+        frames[^1].HandR.U.ShouldBeGreaterThan(4f);
+        frames[^1].Crouch.ShouldBe(0f);
+        frames[2].FootR.U.ShouldBeGreaterThan(0f);
+        frames.ShouldAllBe(pose => !pose.ToolVisible);
+    }
+
+    /// <summary>A sword and a club chop from over the head down into a crouch with the feet set wide.</summary>
+    [Test]
+    public void AChopDropsIntoAWideCrouch()
+    {
+        foreach (string name in (string[])["slash", "hammer"])
+        {
+            IReadOnlyList<Pose> frames = new PoseBook().Frames(name)!;
+
+            frames[0].HandR.U.ShouldBeGreaterThan(3f, name);
+            frames[^1].HandR.U.ShouldBeLessThan(-2f, name);
+            frames[^1].Crouch.ShouldBeGreaterThan(frames[0].Crouch, name);
+            frames[^1].FootR.S.ShouldBeGreaterThan(frames[0].FootR.S, name);
+        }
     }
 
     /// <summary>A hit throws the head back with the eyes shut and squashes the body down for a single frame.</summary>
@@ -1370,20 +1706,12 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         frames[0].Crouch.ShouldBeGreaterThan(0f);
     }
 
-    private static int Legs(CharacterStrip strip)
-    {
-        int count = 0;
+    // How many columns are painted anywhere in some rows of one frame.
+    private static int Width(byte[] cell, int top, int bottom)
+        => Enumerable.Range(0, 16).Count(x => Enumerable.Range(top, bottom - top + 1).Any(y => cell[(((y * 16) + x) * 4) + 3] != 0));
 
-        for (int y = 24; y < 31; y++)
-        {
-            for (int x = 0; x < 16; x++)
-            {
-                count += strip.Pixels[((((2 * 32) + y) * strip.Frames * 16) + x) * 4 + 3] != 0 ? 1 : 0;
-            }
-        }
-
-        return count;
-    }
+    private static int Front(CharacterStrip strip)
+        => Enumerable.Range(0, 16).Last(x => Enumerable.Range(24, 7).Any(y => strip.Pixels[((((2 * 32) + y) * strip.Frames * 16) + x) * 4 + 3] != 0));
 
     private static int Count(CharacterStrip strip, int frame, int red, int green, int blue)
     {

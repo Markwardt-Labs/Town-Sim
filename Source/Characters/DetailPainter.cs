@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Paints facial hair and accessories: glasses, freckles, a headband, a scarf and an eye patch.</summary>
 internal sealed class DetailPainter
 {
-    /// <summary>Paints the beard over the lower face: stubble that shades the jaw, a mustache, a goatee, and a short and a full beard that follow the jaw and leave the mouth showing.</summary>
+    /// <summary>Paints the beard over the lower face: a mustache, a goatee, and a short and a full beard that follow the jaw and leave the mouth showing.</summary>
     /// <param name="s">The scene.</param>
     /// <returns>The layer, or null when there is no beard or it cannot be seen.</returns>
     public Layer? Beard(Scene s)
@@ -50,23 +50,11 @@ internal sealed class DetailPainter
             switch (style)
             {
                 case 1:
-                    for (int x = 3; x <= 8; x++)
-                    {
-                        if (x % 2 == 1)
-                        {
-                            Put(x, m, Tone.Dark);
-                        }
-                    }
-
-                    Put(4, m + 1, Tone.Dark);
-                    Put(7, m + 1, Tone.Dark);
-                    break;
-                case 2:
                     Span(4, 7, m);
                     Put(3, m, Tone.Dark);
                     Put(8, m, Tone.Dark);
                     break;
-                case 3:
+                case 2:
                     Span(4, 7, m);
                     Span(5, 6, m + 1);
                     Span(5, 6, m + 2, Tone.Dark);
@@ -80,7 +68,7 @@ internal sealed class DetailPainter
                     Span(7, 9, m);
                     Span(3, 8, m + 1);
 
-                    if (style == 5)
+                    if (style == 4)
                     {
                         Put(3, m - 1);
                         Put(8, m - 1);
@@ -101,20 +89,9 @@ internal sealed class DetailPainter
             switch (style)
             {
                 case 1:
-                    for (int x = 5; x <= 8; x++)
-                    {
-                        if (x % 2 == 1)
-                        {
-                            Put(x, m, Tone.Dark);
-                        }
-                    }
-
-                    Put(7, m + 1, Tone.Dark);
-                    break;
-                case 2:
                     Span(7, 9, m);
                     break;
-                case 3:
+                case 2:
                     Span(7, 9, m);
                     Put(8, m + 1);
                     Put(8, m + 2, Tone.Dark);
@@ -125,7 +102,7 @@ internal sealed class DetailPainter
                     Span(4, 7, m);
                     Span(5, 8, m + 1);
 
-                    if (style == 5)
+                    if (style == 4)
                     {
                         Span(4, 6, m + 1);
                         Span(6, 8, m + 2);

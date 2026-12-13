@@ -26,7 +26,7 @@ internal sealed class VillagerChoresTests(Node testScene) : TestClass(testScene)
             ("busking at the market", "play", ""),
             ("practising scales on the plaza", "play", ""),
             ("playing for the supper crowd", "play", ""),
-            ("cooling off with an ale", "eat", "ale"),
+            ("cooling off with an ale", "drink", "ale"),
             ("a quiet meal", "eat", "bread"),
             ("sweeping the porch", "use", ""),
             ("stirring the supper pot", "use", ""),

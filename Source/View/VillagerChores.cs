@@ -38,7 +38,7 @@ internal sealed class VillagerChores : IVillagerChores
         (["hammer", "forge", "smith", "anvil", "iron", "stone", "chisel", "mason", "nail"], new Chore { Activity = PlayerActivity.Swinging, Held = "war_hammer", Stroke = 1f }),
         (["gather", "forage", "herb", "collect", "feed", "pick", "harvest", "mushroom", "berries"], new Chore { Act = PlayerAct.Gathering, Stroke = 0.9f }),
         (["sweep", "tidy", "dust", "fold", "brush", "scrub", "wash", "clean", "polish", "mend", "sew", "stir", "boil", "brew", "cook", "grind", "whittling", "sawing", "sanding", "trim", "oil", "oiling", "tinker", "cut", "cutting", "sort", "hanging", "label", "copy", "copying", "scribble", "sketch", "write", "writing", "account", "milk", "milking", "muck", "mucking", "pump", "airing", "apart", "scrape", "scraping"], new Chore { Activity = PlayerActivity.Swinging, Stroke = 0.9f }),
-        (["drink", "ale", "cider", "sip", "sipping"], new Chore { Act = PlayerAct.Eating, Held = "ale", Stroke = 1.8f }),
+        (["drink", "ale", "cider", "sip", "sipping"], new Chore { Act = PlayerAct.Eating, Held = "ale", Drinking = true, Stroke = 1.8f }),
         (["eat", "eating", "meal", "bread", "lunch", "breakfast", "dinner", "snack", "feast"], new Chore { Act = PlayerAct.Eating, Held = "bread", Stroke = 1.8f }),
     ];
 
@@ -85,6 +85,7 @@ internal sealed class VillagerChores : IVillagerChores
             Activity = chore.Activity,
             Act = chore.Act,
             Held = chore.Held,
+            Drinking = chore.Drinking,
             Swings = chore.Stroke > 0 ? Math.Min(strokes - 1, (int)(into / chore.Stroke)) : 0,
             Seconds = chore.Stroke,
         };

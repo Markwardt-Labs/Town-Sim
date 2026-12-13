@@ -61,8 +61,9 @@ internal sealed class Figure
         }
 
         // A raised arm goes over the head, except one reaching to the face seen from behind, which the head hides, and a
-        // gesture seen in profile, which passes behind the head to leave the face clear.
-        bool over = pose.ArmOver && !(back && pose.HandR.S < 0f) && !(side && pose.ProfileR is not null);
+        // gesture seen in profile, which passes behind the head to leave the face clear. Arms that carry always do, or long
+        // hair would swallow them.
+        bool over = pose.Carry || (pose.ArmOver && !(back && pose.HandR.S < 0f) && !(side && pose.ArmBehindHead));
 
         if (side)
         {
@@ -79,7 +80,8 @@ internal sealed class Figure
         legs.Skirt(s)?.Commit(canvas);
         tops.Torso(s).Commit(canvas, null, false);
         details.Neckwear(s)?.Commit(canvas);
-        props.Paint(s)?.Commit(canvas, null, pose.Prop == Prop.Lute, pose.Prop == Prop.Lute);
+        bool solid = pose.Prop is Prop.Lute or Prop.Pan or Prop.Mug;
+        props.Paint(s)?.Commit(canvas, null, solid, solid);
 
         if (!over)
         {
@@ -99,6 +101,8 @@ internal sealed class Figure
         {
             PaintArms(canvas, s, side, _ => true);
         }
+
+        props.Front(s)?.Commit(canvas, null, false, true, 1f);
 
         if (pose.Mode == BodyMode.Soaking)
         {

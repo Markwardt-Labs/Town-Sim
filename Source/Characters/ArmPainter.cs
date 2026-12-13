@@ -5,22 +5,29 @@ internal sealed class ArmPainter(TopPainter tops)
 {
     // Profile arms pumping in a run, from the shoulder: digits are how far along the arm a pixel is, which the sleeve goes
     // by, the letters from a the same on its shaded side, h the fist and j its shade. Columns count from the column given,
-    // relative to the back of the torso.
+    // relative to the back of the torso. Every profile arm, these and the hanging ones, starts with the same two rows of
+    // shoulder in the same place, so that only the arm below it moves.
     private readonly Dictionary<ArmPump, (int Column, string[] Rows)> pumps = new()
     {
-        [ArmPump.Back] = (-4, ["....00", "...11.", ".c22..", ".d3...", ".hh...", ".jj..."]),
-        [ArmPump.Passing] = (0, ["00...", "11...", ".c2..", ".d3..", "..4hh", "...jj"]),
-        [ArmPump.Forward] = (0, ["00.....", "11.....", ".c2....", "..d3.hh", "...44jj"]),
+        [ArmPump.Back] = (-4, ["....a0", "....b1", "...c2.", ".d33..", ".e4...", ".hh...", ".jj..."]),
+        [ArmPump.Passing] = (0, ["a0...", "b1...", "c2...", ".d3..", ".e4..", "..5hh", "...jj"]),
+        [ArmPump.Forward] = (0, ["a0.....", "b1.....", "c2.....", ".d3....", "..e4.hh", "...55jj"]),
+        [ArmPump.JogBack] = (-4, ["....a0", "....b1", "...c2.", "..d3..", "e44...", "hh....", "jj...."]),
+        [ArmPump.JogForward] = (-1, [".a0..", ".b1..", ".c2..", "d3...", "e4...", ".f5hh", "...jj"]),
     };
 
     // Profile arms that hang or swing, keyed by the swing and written like the pumping ones, with the hand in the last two
     // rows.
     private readonly Dictionary<int, (int Column, string[] Rows)> hung = new()
     {
-        [-1] = (-3, ["...00", "...11", "..a2.", "..b3.", ".c4..", ".d5..", "jh...", "jj..."]),
-        [0] = (-2, ["..00", "..11", ".a2.", ".b3.", ".c4.", ".d5.", ".jhh", ".jj."]),
-        [1] = (-2, ["..00....", "..11....", "...a2...", "....b3..", "....c4..", ".....d5.", "......jh", "......jj"]),
+        [-1] = (-3, ["...a0", "...b1", "...c2", "..d3.", "..e4.", ".f5..", ".g6..", "jh...", "jj..."]),
+        // At rest it hangs straight down the back of the torso, curving in only over the shoulder.
+        [0] = (-1, [".a0", ".b1", "c2.", "d3.", "e4.", "f5.", "g6.", "hhj", "jj."]),
+        [1] = (-2, ["..a0....", "..b1....", "..c2....", "...d3...", "....e4..", "....f5..", ".....g6.", "......jh", "......jj"]),
     };
+
+    // In a walk or an easy run the far arm shows only as its fist past the chest, and only while it swings forward.
+    private readonly string[] farFist = ["5.", "hh", "jj"];
 
     // The far arm, when both hang still, shows only as this much of it past the chest.
     private readonly string[] sliver = ["5", "6", "h", "j"];
@@ -32,6 +39,23 @@ internal sealed class ArmPainter(TopPainter tops)
         [ArmPump.Back] = [".0a", "1b.", "1b.", "2c.", "3d.", ".hh", ".jj"],
         [ArmPump.Passing] = [".0a", "1b.", "2c.", "3d.", "hh.", "jj."],
         [ArmPump.Forward] = [".0a", "1b.", "2c.", "d.."],
+    };
+
+    // Arms raised to carry something over the head, placed as Stardew Valley's farmer holds them and written like the
+    // pumping ones: from the front and behind the left arm, in profile the near one, the far one being out of sight. Rows
+    // start the given number above the neck and columns that many before the torso.
+    private readonly Dictionary<Facing, (int Above, int Before, string[] Rows)> carrying = new()
+    {
+        [Facing.Front] = (4, 4, ["hh...", "hh...", "55...", "4e...", "33...", ".2c..", ".1b..", "..0a."]),
+        [Facing.Side] = (7, 5, ["hh...", "jhh..", ".5e..", "4e...", "4e...", "33...", "3c...", ".2c..", ".2c..", "..1b.", "..1b.", "...0a"]),
+        [Facing.Back] = (7, 4, ["hh...", "hh...", ".5e..", ".4e..", ".4e..", ".3d..", ".33..", "..2c.", "..2c.", "..1b.", "...0a"]),
+    };
+
+    private readonly Dictionary<Facing, (int Above, int Before, string[] Rows)> smallCarrying = new()
+    {
+        [Facing.Front] = (3, 3, ["hh..", "hh..", "3c..", "2c..", ".1b.", "..0a"]),
+        [Facing.Side] = (4, 4, [".hh..", ".jhh.", "..3c.", ".2c..", "..1b.", "...0a"]),
+        [Facing.Back] = (5, 3, ["hh..", "hh..", ".3c.", ".2c.", ".2c.", "..1b", "..0a"]),
     };
 
     /// <summary>Gets where the hand ends up on the canvas, which is also where a held tool is anchored.</summary>
@@ -82,14 +106,14 @@ internal sealed class ArmPainter(TopPainter tops)
                 return ((sx, sy), (left + rows[row].IndexOf('h'), top + row + 1f));
             }
 
-            float inward = swing > 0 ? -sign : 0f;
-
-            return ((sx, sy), (sx + inward + around, s.TorsoTop + hand + (swing < 0 ? 0 : 1)));
+            return ((sx, sy), (sx + around, s.TorsoTop + hand + (Toward(s, swing) < 0 ? 0 : 1)));
         }
 
         (float dx, float dy) = Project(s.View, target, sign);
-        // An arm thrown up over the head stretches a little, so that the hand clears the hair.
-        float reach = s.Rig.ArmLength + (s.Pose.ArmOver && target.U > 0f && target.S >= 0f ? 2f : 0f);
+        // An arm thrown up over the head stretches a little, so that the hand clears the hair. One held straight up to show
+        // something or to wave stretches further, to the top of the head, and one driven down into a blow to below the waist.
+        float stretch = s.Pose.ArmOver && target.U > 0f && target.S >= 0f ? (target.U >= 9f ? 4f : 2f) : target.U <= -9f ? 2f : 0f;
+        float reach = s.Rig.ArmLength + stretch;
         float len = MathF.Sqrt((dx * dx) + (dy * dy));
 
         if (len > reach)
@@ -98,7 +122,11 @@ internal sealed class ArmPainter(TopPainter tops)
             dy *= reach / len;
         }
 
-        return ((sx, sy), (sx + dx, sy + dy));
+        // In profile an arm that reaches starts at the back of the torso, as Stardew Valley's does, so that it shows long.
+        // The hand stays where the pose puts it from the middle.
+        float root = s.View == Facing.Side ? (s.Rig.Child ? 1f : 2f) : 0f;
+
+        return ((sx - root, sy), (sx + dx, sy + dy));
     }
 
     /// <summary>Tells whether an arm is out doing something, rather than hanging at the side or pumping in a run.</summary>
@@ -147,7 +175,11 @@ internal sealed class ArmPainter(TopPainter tops)
         int Cover(float along)
             => along >= length ? skin : along >= length - 1f && length > 2.5f ? cuff : sleeve;
 
-        if (Pump(s, right) is { } pump)
+        if (s.Pose.Carry)
+        {
+            Carrying(l, s, right, skin, Cover);
+        }
+        else if (Pump(s, right) is { } pump)
         {
             (int left, int top, string[] rows) = Pumping(s, right, pump);
             l.Stamp(rows, left, top, letter => Drawn(letter, skin, Cover));
@@ -167,8 +199,24 @@ internal sealed class ArmPainter(TopPainter tops)
     private static Vec3 Target(Scene s, bool right)
         => (s.View == Facing.Side ? (right ? s.Pose.ProfileR : s.Pose.ProfileL) : null) ?? (right ? s.Pose.HandR : s.Pose.HandL);
 
+    // The pumps are how arms look from the side, and the sprint's from behind too. Seen from the front or behind, an arm
+    // tucked up in a run is drawn like the one a sprint drives back.
     private static ArmPump? Pump(Scene s, bool right)
-        => s.View == Facing.Front ? null : right ? s.Pose.PumpR : s.Pose.PumpL;
+    {
+        if (s.View != Facing.Side && (right ? s.Pose.TuckR : s.Pose.TuckL))
+        {
+            return ArmPump.Back;
+        }
+
+        ArmPump? pump = right ? s.Pose.PumpR : s.Pose.PumpL;
+
+        return s.View switch
+        {
+            Facing.Side => pump,
+            Facing.Back when pump is not (ArmPump.JogBack or ArmPump.JogForward) => pump,
+            _ => null,
+        };
+    }
 
     private static bool Hangs(Vec3 target)
         => target.U <= -4.4f && MathF.Abs(target.S) <= 0.6f && MathF.Abs(target.F) <= 4f;
@@ -179,6 +227,10 @@ internal sealed class ArmPainter(TopPainter tops)
 
     private static int Swing(Vec3 target)
         => target.F >= 2f ? 1 : target.F <= -2f ? -1 : 0;
+
+    // Whether a swing brings the arm toward the viewer (1), away from them (-1) or neither, seen from the front or behind.
+    private static int Toward(Scene s, int swing)
+        => s.View == Facing.Back ? -swing : swing;
 
     // With the near arm busy elsewhere, a far one showing past the chest would look like a loose bar.
     private static bool Peeks(Scene s)
@@ -202,12 +254,13 @@ internal sealed class ArmPainter(TopPainter tops)
 
         if (!right && Peeks(s))
         {
-            return (x + w, s.TorsoTop + s.Rig.TorsoRows - sliver.Length, sliver);
+            return (x + w + 1, s.TorsoTop + s.Rig.TorsoRows - sliver.Length, sliver);
         }
 
         (int column, string[] rows) = hung[swing];
 
-        return (x + column + (right ? 0 : swing == 0 ? 2 : 1), s.TorsoTop + 2, Fit(rows, s.Rig.TorsoRows - 2));
+        // The shoulder is level with the one seen from the front.
+        return (x + column + (right ? 0 : 1), s.TorsoTop + 1, Fit(rows, s.Rig.TorsoRows - 1));
     }
 
     // A shorter torso takes rows out of the length of the arm, keeping the shoulder and the hand.
@@ -222,6 +275,21 @@ internal sealed class ArmPainter(TopPainter tops)
             >= 'a' => (cover(letter - 'a'), Tone.Dark),
             _ => (cover(letter - '0'), Tone.Mid),
         };
+
+    private void Carrying(Layer l, Scene s, bool right, int skin, Func<float, int> cover)
+    {
+        if (s.View == Facing.Side && !right)
+        {
+            return;
+        }
+
+        (int above, int before, string[] rows) = (s.Rig.Child ? smallCarrying : carrying)[s.View];
+        (int x, int w) = s.TorsoSpan(1);
+        bool mirrored = s.View != Facing.Side && Sign(s.View, right) > 0;
+        // The broadest bodies have no column to spare for the outline, so their arms stay a column in.
+        int left = mirrored ? Math.Min(15, x + w + before) - rows[0].Length : Math.Max(1, x - before);
+        l.Stamp(mirrored ? [.. rows.Select(line => new string([.. line.Reverse()]))] : rows, left, s.TorsoTop - above, letter => Drawn(letter, skin, cover));
+    }
 
     // Rows count down from the neck; the hand starts two rows above the pelvis, so that it shows beside the hips.
     private void Hanging(Layer l, Scene s, bool right, int skin, Func<float, int> cover)
@@ -250,7 +318,12 @@ internal sealed class ArmPainter(TopPainter tops)
             l.Set(sign < 0 ? Math.Max(1, x - 2 + column - around) : Math.Min(14, x + w + 1 - column + around), top + row, material, tone);
         }
 
-        int sleeveRows = swing == 0 ? hand - 1 : hand - 2;
+        // An arm swung toward the viewer shows long with its hand, flaring out above it from the front, while from behind,
+        // swung back, it only drops a little from where it hangs at rest. One swung away is shorter, and from behind its hand
+        // is out of sight beyond the body.
+        int toward = Toward(s, swing);
+        bool back = toward > 0 && s.View == Facing.Back;
+        int sleeveRows = swing == 0 || back ? hand - 1 : hand - 2;
 
         for (int row = 1; row <= sleeveRows; row++)
         {
@@ -270,15 +343,31 @@ internal sealed class ArmPainter(TopPainter tops)
             }
         }
 
-        if (swing > 0)
+        if (back)
         {
-            Put(hand - 1, 1, cover(hand - 2));
-            Put(hand - 1, 2, cover(hand - 2));
-            Put(hand, 1, skin);
-            Put(hand, 2, skin);
-            Put(hand + 1, 2, skin, Tone.Dark);
+            Put(hand, -1, skin);
+            Put(hand, 0, skin);
+            Put(hand + 1, -1, skin, Tone.Dark);
+            Put(hand + 1, 0, skin, Tone.Dark);
         }
-        else if (swing < 0)
+        else if (toward > 0)
+        {
+            Put(hand - 3, -1, cover(hand - 4));
+            Put(hand - 2, -1, cover(hand - 3));
+            Put(hand - 1, -1, cover(hand - 2));
+            Put(hand - 1, 0, cover(hand - 2));
+            Put(hand - 1, 1, cover(hand - 2));
+            Put(hand, -1, skin);
+            Put(hand, 0, skin);
+            Put(hand, 1, skin);
+            Put(hand + 1, 0, skin, Tone.Dark);
+            Put(hand + 1, 1, skin, Tone.Dark);
+        }
+        else if (toward < 0 && s.View == Facing.Back)
+        {
+            Put(hand - 1, 1, skin, Tone.Dark);
+        }
+        else if (toward < 0)
         {
             Put(hand - 1, 0, skin);
             Put(hand - 1, 1, skin);
@@ -302,13 +391,21 @@ internal sealed class ArmPainter(TopPainter tops)
 
         if (s.View == Facing.Side)
         {
-            (int column, string[] rows) = pumps[pump];
-            int wider = right || pump == ArmPump.Passing ? 0 : pump == ArmPump.Forward ? 1 : -1;
+            if (!right && pump is ArmPump.JogForward or ArmPump.JogBack)
+            {
+                // Swung back it is wholly behind the body.
+                return pump == ArmPump.JogForward ? (x + w + 1, s.TorsoTop + 3, farFist) : (x + 1, s.TorsoTop + 3, farFist);
+            }
 
-            return (x + column + wider, s.TorsoTop + (s.Rig.Child ? 1 : 2), rows);
+            (int column, string[] rows) = pumps[pump];
+            int wider = right ? 0 : pump switch { ArmPump.Forward => 1, ArmPump.Back => -1, _ => 0 };
+
+            // A child's shorter arm leaves out the top row of the shoulder.
+            return (x + column + wider, s.TorsoTop + 1, s.Rig.Child ? rows[1..] : rows);
         }
 
-        string[] drawn = behind[pump];
+        // A short torso has no room for all of the drawing, so rows come out of the arm.
+        string[] drawn = Fit(behind[pump], s.Rig.TorsoRows - 1);
 
         return Sign(s.View, right) < 0
             ? (x - 2, s.TorsoTop + 1, drawn)

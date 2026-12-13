@@ -345,7 +345,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                     || (map.Id != "reef" && context.State.Overhead == SkyEvent.Rainbow && context.Random.Next(3) == 0)
                     || (context.State.World.Books.Contains("hedgerow") && context.Random.Next(10) == 0);
                 context.Give(player, found.Item, twice ? 2 : 1);
-                player.Do(PlayerAct.Gathering, 0.5f);
+                player.Do(PlayerAct.Gathering, 0.5f, found.Item);
                 library.Seek(context, player, "hedgerow");
                 context.State.World.Count("forage");
                 skills.Practice(context, player, SkillKind.Foraging, 7);
@@ -1035,7 +1035,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             || (context.State.World.Books.Contains("farmers") && context.Random.Next(20) == 0);
         library.Seek(context, player, "farmers");
         context.Give(player, crop, twice ? 2 : 1);
-        player.Do(PlayerAct.Gathering, 0.5f);
+        player.Do(PlayerAct.Gathering, 0.5f, crop);
         context.State.World.Count("harvest");
         skills.Practice(context, player, SkillKind.Farming, 8);
 

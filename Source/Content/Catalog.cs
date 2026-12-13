@@ -6,6 +6,9 @@ internal interface ICatalog
     /// <summary>Gets every item by identifier.</summary>
     IReadOnlyDictionary<string, ItemInfo> Items { get; }
 
+    /// <summary>Gets the items that are drunk rather than eaten.</summary>
+    IReadOnlySet<string> Drinks { get; }
+
     /// <summary>Gets every crop by identifier.</summary>
     IReadOnlyDictionary<string, CropInfo> Crops { get; }
 
@@ -1478,6 +1481,8 @@ internal sealed class Catalog : ICatalog
         }
 
         Items = items.ToDictionary(item => item.Id);
+        HashSet<string> poured = ["milk", "large_milk", "goat_milk", "yak_milk", "ale", "pale_ale", "coffee_cup", "green_tea", "lemonade", "pineapple_smoothie", "yuzu_tea", "butter_tea", "health_potion", "energy_tonic", "winter_tonic"];
+        Drinks = items.Where(item => item.Kind == ItemKind.Brew || item.Id.StartsWith("wine_", StringComparison.Ordinal) || item.Id.StartsWith("juice_", StringComparison.Ordinal)).Select(item => item.Id).Concat(poured).ToHashSet();
 
         Villagers = BuildVillagers();
         Errands =
@@ -1615,6 +1620,9 @@ internal sealed class Catalog : ICatalog
     public IReadOnlyDictionary<string, ItemInfo> Items { get; }
 
     /// <inheritdoc />
+    public IReadOnlySet<string> Drinks { get; }
+
+    /// <inheritdoc />
     public IReadOnlyList<OrderInfo> Orders { get; }
 
     /// <inheritdoc />
@@ -1708,9 +1716,9 @@ internal sealed class Catalog : ICatalog
     /// <inheritdoc />
     public IReadOnlyList<SupperGuestInfo> SupperGuests { get; } =
     [
-        new() { Name = "A pedlar", Sprite = "char_pedlar", Look = new() { Body = BodyType.Portly, Skin = 3, Hair = 8, HairColor = 5, Eyes = 1, Beard = 2, Top = 2, TopColor = 18, Bottom = 6, BottomColor = 21, Shoes = 0, ShoeColor = 20, Accessory = 0, Brows = BrowShape.Long, BrowColor = 5 } },
+        new() { Name = "A pedlar", Sprite = "char_pedlar", Look = new() { Body = BodyType.Portly, Skin = 3, Hair = 8, HairColor = 5, Eyes = 1, Beard = 1, Top = 2, TopColor = 18, Bottom = 6, BottomColor = 21, Shoes = 0, ShoeColor = 20, Accessory = 0, Brows = BrowShape.Long, BrowColor = 5 } },
         new() { Name = "A pilgrim", Sprite = "char_pilgrim", Look = new() { Body = BodyType.Elder, Skin = 1, Hair = 14, HairColor = 1, Eyes = 4, Beard = 0, Top = 11, TopColor = 2, Bottom = 0, BottomColor = 21, Shoes = 2, ShoeColor = 3, Accessory = 5, BrowColor = 1 } },
-        new() { Name = "A bargee", Sprite = "char_bargee", Look = new() { Body = BodyType.Athletic, Skin = 5, Hair = 1, HairColor = 1, Eyes = 3, Beard = 1, Top = 0, TopColor = 12, Bottom = 4, BottomColor = 3, Shoes = 3, ShoeColor = 3, Accessory = 0, Brows = BrowShape.Unibrow, BrowColor = 1 } },
+        new() { Name = "A bargee", Sprite = "char_bargee", Look = new() { Body = BodyType.Athletic, Skin = 5, Hair = 1, HairColor = 1, Eyes = 3, Beard = 0, Top = 0, TopColor = 12, Bottom = 4, BottomColor = 3, Shoes = 3, ShoeColor = 3, Accessory = 0, Brows = BrowShape.Unibrow, BrowColor = 1 } },
         new() { Name = "A courier", Sprite = "char_courier", Look = new() { Body = BodyType.Petite, Skin = 1, Hair = 3, HairColor = 9, Eyes = 1, Beard = 0, Top = 10, TopColor = 5, Bottom = 0, BottomColor = 21, Shoes = 0, ShoeColor = 20, Accessory = 4, BrowColor = 9 } },
     ];
 
@@ -2502,7 +2510,7 @@ internal sealed class Catalog : ICatalog
             new()
             {
                 Id = "rowan", Name = "Rowan", Role = "Carpenter",
-                Look = new() { Body = BodyType.Stout, Skin = 3, Hair = 2, HairColor = 3, Eyes = 1, Beard = 4, Top = 1, TopColor = 5, Bottom = 4, BottomColor = 13, Shoes = 0, ShoeColor = 20, Accessory = 0, BrowColor = 3 },
+                Look = new() { Body = BodyType.Stout, Skin = 3, Hair = 2, HairColor = 3, Eyes = 1, Beard = 3, Top = 1, TopColor = 5, Bottom = 4, BottomColor = 13, Shoes = 0, ShoeColor = 20, Accessory = 0, BrowColor = 3 },
                 Umbrella = "4f8f4a",
                 Personality = "Warm, practical, slow-spoken, loves a bad pun, proud of honest joinery. Shy about feelings and fiddles with a pencil when nervous.",
                 Backstory = "Left a big city workshop after it started making flat-pack furniture. Wants to build one town properly before getting old.",
@@ -2569,7 +2577,7 @@ internal sealed class Catalog : ICatalog
             new()
             {
                 Id = "bram", Name = "Bram", Role = "Blacksmith",
-                Look = new() { Body = BodyType.Stout, Skin = 7, Hair = 0, HairColor = 0, Eyes = 0, Beard = 5, Top = 7, TopColor = 20, Bottom = 0, BottomColor = 3, Shoes = 3, ShoeColor = 3, Accessory = 0, Brows = BrowShape.Long, BrowColor = 0 },
+                Look = new() { Body = BodyType.Stout, Skin = 7, Hair = 0, HairColor = 0, Eyes = 0, Beard = 4, Top = 7, TopColor = 20, Bottom = 0, BottomColor = 3, Shoes = 3, ShoeColor = 3, Accessory = 0, Brows = BrowShape.Long, BrowColor = 0 },
                 Personality = "Gruff, blunt, secretly tender, writes poetry he hides, respects hard work more than charm.",
                 Backstory = "Forged weapons for a war he stopped believing in. Now he only makes tools, and means to keep it that way.",
                 Story = "I forged weapons once, for a war I stopped believing in. Tools are all I make now, and I mean to keep it that way.",
@@ -2635,7 +2643,7 @@ internal sealed class Catalog : ICatalog
             new()
             {
                 Id = "finn", Name = "Finn", Role = "Fisher",
-                Look = new() { Body = BodyType.Average, Skin = 2, Hair = 4, HairColor = 4, Eyes = 4, Beard = 1, Top = 0, TopColor = 7, Bottom = 1, BottomColor = 12, Shoes = 2, ShoeColor = 19, Accessory = 0, BrowColor = 4 },
+                Look = new() { Body = BodyType.Average, Skin = 2, Hair = 4, HairColor = 4, Eyes = 4, Beard = 0, Top = 0, TopColor = 7, Bottom = 1, BottomColor = 12, Shoes = 2, ShoeColor = 19, Accessory = 0, BrowColor = 4 },
                 SummerHat = "bamboo_hat",
                 Cunning = 55,
                 Personality = "Easygoing, daydreaming, tells enormous fish stories, kind, hates conflict, hums constantly.",
@@ -2871,7 +2879,7 @@ internal sealed class Catalog : ICatalog
             new()
             {
                 Id = "orrin", Name = "Orrin", Role = "Stonemason",
-                Look = new() { Body = BodyType.Elder, Skin = 5, Hair = 1, HairColor = 10, Eyes = 3, Beard = 3, Top = 2, TopColor = 18, Bottom = 6, BottomColor = 3, Shoes = 0, ShoeColor = 20, Accessory = 0, Brows = BrowShape.Unibrow, BrowColor = 10 },
+                Look = new() { Body = BodyType.Elder, Skin = 5, Hair = 1, HairColor = 10, Eyes = 3, Beard = 2, Top = 2, TopColor = 18, Bottom = 6, BottomColor = 3, Shoes = 0, ShoeColor = 20, Accessory = 0, Brows = BrowShape.Unibrow, BrowColor = 10 },
                 Personality = "Old, wry, unhurried, taps every stone he passes, full of mountain sayings he may be inventing.",
                 Backstory = "Built the pass road over the highlands forty years ago, and watched the rockfall close it. He wants to walk it once more.",
                 Story = "I built the pass road over the highlands forty years ago, and watched the rockfall close it. I would like to walk it once more.",
@@ -3071,7 +3079,7 @@ internal sealed class Catalog : ICatalog
             new()
             {
                 Id = "halvard", Name = "Halvard", Role = "Lighthouse keeper",
-                Look = new() { Body = BodyType.Stout, Skin = 3, Hair = 2, HairColor = 12, Eyes = 4, Beard = 5, Top = 6, TopColor = 13, Bottom = 6, BottomColor = 21, Shoes = 3, ShoeColor = 3, Accessory = 7, Brows = BrowShape.Long, BrowColor = 12 },
+                Look = new() { Body = BodyType.Stout, Skin = 3, Hair = 2, HairColor = 12, Eyes = 4, Beard = 4, Top = 6, TopColor = 13, Bottom = 6, BottomColor = 21, Shoes = 3, ShoeColor = 3, Accessory = 7, Brows = BrowShape.Long, BrowColor = 12 },
                 Umbrella = "e8c83c",
                 Personality = "Gruff, weathered and unhurried, speaks in short sentences with the sea in them, keeps time by the tides, trims every wick himself, is quietly proud of ships he has never met and a good deal gentler with strangers than he lets on.",
                 Backstory = "Kept a northern light for thirty years until it was made to run itself and nobody needed him to stay up. Heard that a cliff above the valley's coast still had a tower and a dead lamp, and came to see it burn again.",

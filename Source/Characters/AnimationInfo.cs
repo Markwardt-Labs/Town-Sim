@@ -15,7 +15,7 @@ internal sealed record AnimationInfo
     /// <summary>Gets a value indicating whether it repeats; otherwise it plays once.</summary>
     public required bool Loops { get; init; }
 
-    /// <summary>Gets how long each frame lasts relative to the others, or null for equal frames; a stroke winds up slowly, strikes fast and holds its last frame, as in Stardew Valley.</summary>
+    /// <summary>Gets how long each frame lasts relative to the others, or null for equal frames; a stroke winds up slowly, strikes fast and holds its last frame, and a run lingers in its spring, as in Stardew Valley.</summary>
     public IReadOnlyList<float>? Beats { get; init; }
 
     /// <summary>Gets which frame a one-shot animation is on, with its fraction, once part of it has played.</summary>

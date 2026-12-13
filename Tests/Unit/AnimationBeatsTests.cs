@@ -23,7 +23,7 @@ internal sealed class AnimationBeatsTests(Node testScene) : TestClass(testScene)
     [Test]
     public void StrokesWindUpSlowlyAndHold()
     {
-        foreach (string name in new[] { "hoe", "axe", "pickaxe", "hammer", "slash_a", "slash_b", "thrust", "bow" })
+        foreach (string name in new[] { "hoe", "axe", "pickaxe", "hammer", "slash", "thrust", "bow" })
         {
             AnimationInfo info = table.Find(name)!;
 
