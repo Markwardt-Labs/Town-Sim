@@ -129,7 +129,7 @@ internal sealed class AppearanceTests(Node testScene) : TestClass(testScene)
         Appearances.Farmer(99).ShouldBe(Appearances.Farmers[7]);
     }
 
-    /// <summary>A newcomer is a random grown person in the starting clothes, unlike the others.</summary>
+    /// <summary>A newcomer is a random grown person of average build with normal eyebrows in the starting clothes, unlike the others.</summary>
     [Test]
     public void ANewcomerIsARandomPersonInTheStartingClothes()
     {
@@ -142,6 +142,8 @@ internal sealed class AppearanceTests(Node testScene) : TestClass(testScene)
 
             Appearances.Valid(made).ShouldBeTrue();
             made.Child.ShouldBeFalse();
+            made.Body.ShouldBe(BodyType.Average);
+            made.Brows.ShouldBe(BrowShape.Normal);
             Wardrobe.Tops[made.Top].ShouldBe("T-shirt");
             Wardrobe.ClothColors[made.TopColor].ShouldBe("3a4aa4");
             Wardrobe.Bottoms[made.Bottom].ShouldBe("Trousers");
@@ -156,24 +158,48 @@ internal sealed class AppearanceTests(Node testScene) : TestClass(testScene)
         }
 
         worn.Select(look => look.Skin).Distinct().Count().ShouldBe(Wardrobe.SkinTones.Count);
-        worn.Select(look => look.Body).Distinct().Count().ShouldBe(Wardrobe.Bodies.Count);
-        worn.Select(look => look.Brows).Distinct().Count().ShouldBeGreaterThanOrEqualTo(3);
         worn.Select(look => look.Eyes).Distinct().Count().ShouldBe(Wardrobe.EyeColors.Count);
     }
 
-    /// <summary>Drawing a person again keeps the clothes, the accessory and the facial hair.</summary>
+    /// <summary>Drawing a look again keeps the parts locked and nothing else.</summary>
     [Test]
-    public void RerollingKeepsTheOutfit()
+    public void RerollingKeepsWhatIsLocked()
     {
         Random random = new(8);
         Appearance outfit = new() { Top = 7, TopColor = 5, Bottom = 3, BottomColor = 9, Shoes = 2, ShoeColor = 1, Accessory = 4, Beard = 3 };
+        AppearancePart clothes = AppearancePart.Top | AppearancePart.TopColor | AppearancePart.Bottom | AppearancePart.BottomColor | AppearancePart.Shoes | AppearancePart.ShoeColor | AppearancePart.Accessory | AppearancePart.Beard;
 
         for (int count = 0; count < 100; count++)
         {
-            Appearance made = Appearances.Reroll(random, outfit);
+            Appearance made = Appearances.Reroll(random, outfit, clothes);
 
             made.ShouldBe(outfit with { Body = made.Body, Skin = made.Skin, Hair = made.Hair, HairColor = made.HairColor, Eyes = made.Eyes, Brows = made.Brows, BrowColor = made.BrowColor });
         }
+
+        Appearance all = Appearances.Starting with { Skin = 3, Hair = 4, HairColor = 2, Eyes = 1, BrowColor = 2 };
+        AppearancePart everything = Enum.GetValues<AppearancePart>().Aggregate(AppearancePart.None, (sum, part) => sum | part);
+        Appearances.Reroll(random, all, everything).ShouldBe(all);
+    }
+
+    /// <summary>Drawing a look again with nothing locked changes every part of it, but never leaves it without eyebrows or with one joined across.</summary>
+    [Test]
+    public void RerollingChangesEverything()
+    {
+        Random random = new(5);
+        Appearance first = Appearances.Starting;
+        List<Appearance> made = [.. Enumerable.Range(0, 400).Select(_ => Appearances.Reroll(random, first))];
+
+        made.ShouldAllBe(look => Appearances.Valid(look) && (look.Brows == BrowShape.Normal || look.Brows == BrowShape.Long));
+        made.ShouldAllBe(look => look.BottomColor != look.TopColor);
+        made.Select(look => look.Body).Distinct().Count().ShouldBe(Wardrobe.Bodies.Count);
+        made.Select(look => look.Top).Distinct().Count().ShouldBe(Wardrobe.Tops.Count);
+        made.Select(look => look.Bottom).Distinct().Count().ShouldBe(Wardrobe.Bottoms.Count);
+        made.Select(look => look.Shoes).Distinct().Count().ShouldBe(Wardrobe.Shoes.Count);
+        made.Select(look => look.Accessory).Distinct().Count().ShouldBe(Wardrobe.Accessories.Count);
+        made.Select(look => look.Beard).Distinct().Count().ShouldBe(Wardrobe.Beards.Count);
+        made.Select(look => look.ShoeColor).Distinct().Count().ShouldBe(Wardrobe.ClothColors.Count);
+        made.Count(look => look.Accessory == 0).ShouldBeGreaterThan(made.Count / 2, "most people wear no accessory");
+        made.Count(look => look.Beard == 0).ShouldBeGreaterThan(made.Count / 2, "most people have no facial hair");
     }
 
     /// <summary>A newcomer's look is the same for the same chance, so a game can be played again.</summary>
@@ -233,7 +259,7 @@ internal sealed class AppearanceTests(Node testScene) : TestClass(testScene)
         Appearances.Valid(new Appearance { Accessory = Wardrobe.Accessories.Count - 1 }).ShouldBeTrue();
     }
 
-    /// <summary>Whatever the top, a random person's skin is never its color, and their hair is never the color of the top or the skin.</summary>
+    /// <summary>Whatever top or skin is locked, a random person's skin is never the color of the top, and their hair is never the color of the top or the skin.</summary>
     [Test]
     public void ARandomPersonIsReadable()
     {
@@ -249,7 +275,9 @@ internal sealed class AppearanceTests(Node testScene) : TestClass(testScene)
 
         for (int count = 0; count < 1200; count++)
         {
-            Appearance made = Appearances.Reroll(random, new Appearance { TopColor = count % Wardrobe.ClothColors.Count });
+            Appearance made = count % 2 == 0
+                ? Appearances.Reroll(random, new Appearance { TopColor = count / 2 % Wardrobe.ClothColors.Count }, AppearancePart.TopColor)
+                : Appearances.Reroll(random, new Appearance { Skin = count / 2 % Wardrobe.SkinTones.Count }, AppearancePart.Skin);
 
             Near(Wardrobe.SkinTones[made.Skin], Wardrobe.ClothColors[made.TopColor]).ShouldBeFalse();
             Near(Wardrobe.HairColors[made.HairColor], Wardrobe.ClothColors[made.TopColor]).ShouldBeFalse();

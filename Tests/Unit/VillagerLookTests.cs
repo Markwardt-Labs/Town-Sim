@@ -62,7 +62,7 @@ internal sealed class VillagerLookTests(Node testScene) : TestClass(testScene)
         Look("elowen").Top.ShouldBe(11);
         Look("bram").Hair.ShouldBe(0);
         Look("yarrow").Shoes.ShouldBe(4);
-        Look("ione").Accessory.ShouldBe(1);
+        Look("tamsin").Accessory.ShouldBe(1);
     }
 
     /// <summary>Nobody wears a beard with a dress, and everyone's eyebrows match their hair.</summary>

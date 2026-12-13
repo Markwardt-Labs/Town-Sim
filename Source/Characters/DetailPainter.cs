@@ -1,6 +1,6 @@
 namespace Markwardt.TownSim;
 
-/// <summary>Paints facial hair and accessories: glasses, freckles, a headband, a scarf and an eye patch.</summary>
+/// <summary>Paints facial hair and accessories: a headband, a scarf, an eye patch and a muffler.</summary>
 internal sealed class DetailPainter
 {
     /// <summary>Paints the beard over the lower face: a mustache, a goatee, and a short and a full beard that follow the jaw and leave the mouth showing.</summary>
@@ -120,108 +120,31 @@ internal sealed class DetailPainter
         return l;
     }
 
-    /// <summary>Paints glasses, freckles and an eye patch over the face.</summary>
+    /// <summary>Paints an eye patch over the face.</summary>
     /// <param name="s">The scene.</param>
     /// <returns>The layer, or null when there is nothing to draw.</returns>
     public Layer? Face(Scene s)
     {
-        int a = s.Appearance.Accessory;
-
-        if (a is 0 or 4 or 5 || s.View == Facing.Back)
+        if (s.Appearance.Accessory != 3 || s.View == Facing.Back)
         {
             return null;
         }
 
         Layer l = new(16, 32);
-        int line = l.Register(Ramp.Flat(a is 1 or 2 ? Rgba.Parse("7c6a8a") : Ramp.Outline));
-        int freckle = l.Register(s.Palette.Skin);
+        int line = l.Register(Ramp.Flat(Ramp.Outline));
         int x0 = s.HeadX + 2;
         int eyeY = s.HeadY + s.Rig.EyeRow;
-        (int left, int right) = s.Head.Span(s.View, s.Rig.EyeRow);
 
         if (s.View == Facing.Front)
         {
-            switch (a)
-            {
-                case 1:
-                case 2:
-                    l.Column(s.HeadX + 4, eyeY, eyeY + 1, line, Tone.Mid);
-                    l.Column(s.HeadX + 11, eyeY, eyeY + 1, line, Tone.Mid);
-                    l.Row(eyeY, s.HeadX + 7, s.HeadX + 8, line, Tone.Mid);
-
-                    // Square frames have corners; round ones only a rim under each eye, clear of the mouth between.
-                    foreach (int x in (int[])[5, 10])
-                    {
-                        l.Set(s.HeadX + x, eyeY + 2, line, Tone.Mid);
-                    }
-
-                    if (a == 2)
-                    {
-                        foreach (int x in (int[])[4, 11])
-                        {
-                            l.Set(s.HeadX + x, eyeY - 1, line, Tone.Mid);
-                            l.Set(s.HeadX + x, eyeY + 2, line, Tone.Mid);
-                        }
-                    }
-
-                    // The arms reach the temples of a head wider than the frames.
-                    for (int x = left; x < 4; x++)
-                    {
-                        l.Set(s.HeadX + x, eyeY, line, Tone.Mid);
-                    }
-
-                    for (int x = 12; x <= right; x++)
-                    {
-                        l.Set(s.HeadX + x, eyeY, line, Tone.Mid);
-                    }
-
-                    break;
-                case 3:
-                    (int cheek, int other) = s.Head.Span(s.View, s.Rig.MouthRow);
-                    l.Set(s.HeadX + Math.Max(cheek, 5), eyeY + 2, freckle, Tone.Dark);
-                    l.Set(s.HeadX + Math.Min(other, 10), eyeY + 2, freckle, Tone.Dark);
-                    break;
-                case 6:
-                    l.Rect(x0 + 2, eyeY, 4, 2, line, Tone.Mid);
-                    l.Stroke(s.HeadX + s.Head.Span(s.View, 1).Right + 0.5f, eyeY - 3f, s.HeadX + left + 0.5f, eyeY, 1, (d, e) => line);
-                    break;
-            }
+            (int left, _) = s.Head.Span(s.View, s.Rig.EyeRow);
+            l.Rect(x0 + 2, eyeY, 4, 2, line, Tone.Mid);
+            l.Stroke(s.HeadX + s.Head.Span(s.View, 1).Right + 0.5f, eyeY - 3f, s.HeadX + left + 0.5f, eyeY, 1, (d, e) => line);
         }
         else
         {
-            switch (a)
-            {
-                case 1:
-                case 2:
-                    l.Column(s.HeadX + 7, eyeY, eyeY + 1, line, Tone.Mid);
-                    l.Column(s.HeadX + 10, eyeY, eyeY + 1, line, Tone.Mid);
-                    l.Row(eyeY, s.HeadX + 5, s.HeadX + 6, line, Tone.Mid);
-
-                    if (a == 2)
-                    {
-                        l.Set(s.HeadX + 7, eyeY - 1, line, Tone.Mid);
-                        l.Set(s.HeadX + 7, eyeY + 2, line, Tone.Mid);
-                    }
-
-                    break;
-                case 3:
-                    l.Set(x0 + 5, eyeY + 2, freckle, Tone.Dark);
-                    l.Set(x0 + 8, eyeY + 2, freckle, Tone.Dark);
-                    break;
-                case 6:
-                    l.Rect(x0 + 5, eyeY, 3, 2, line, Tone.Mid);
-                    l.Row(eyeY - 2, s.HeadX + s.Head.Span(s.View, 2).Left + 1, x0 + 5, line, Tone.Mid);
-                    break;
-            }
-        }
-
-        // Eyebrows show over the frames of glasses, though not through an eye patch.
-        if (a is 1 or 2)
-        {
-            foreach ((int x, int y) in s.Brows)
-            {
-                l.Erase(x, y);
-            }
+            l.Rect(x0 + 5, eyeY, 3, 2, line, Tone.Mid);
+            l.Row(eyeY - 2, s.HeadX + s.Head.Span(s.View, 2).Left + 1, x0 + 5, line, Tone.Mid);
         }
 
         return l;
@@ -232,7 +155,7 @@ internal sealed class DetailPainter
     /// <returns>The layer, or null when there is no headband.</returns>
     public Layer? Headwear(Scene s)
     {
-        if (s.Appearance.Accessory != 4)
+        if (s.Appearance.Accessory != 1)
         {
             return null;
         }
@@ -251,12 +174,12 @@ internal sealed class DetailPainter
     /// <returns>The layer, or null when there is no scarf.</returns>
     public Layer? Neckwear(Scene s)
     {
-        if (s.Appearance.Accessory == 7)
+        if (s.Appearance.Accessory == 4)
         {
             return Muffler(s);
         }
 
-        if (s.Appearance.Accessory != 5)
+        if (s.Appearance.Accessory != 2)
         {
             return null;
         }

@@ -21,6 +21,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     private string shown = "";
     private bool fresh;
     private int newest = -1;
+    private MenuPage dressedFrom = MenuPage.Pack;
 
     /// <summary>Gets a value indicating whether the game runs and is saved on this machine.</summary>
     public bool IsHost { get; init; }
@@ -168,6 +169,12 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     /// <param name="cell">The tile of a chest.</param>
     public void Open(MenuPage page, string subject = "", Cell cell = default)
     {
+        // Leaving the wardrobe goes back to the page it was opened from.
+        if (page == MenuPage.Wardrobe && Page != MenuPage.Wardrobe)
+        {
+            dressedFrom = Page;
+        }
+
         Page = page;
         villager = subject;
         chest = cell;
@@ -192,6 +199,13 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     /// <param name="step">-1 for the one before, 1 for the one after.</param>
     public void Turn(int step)
     {
+        // The wardrobe's own tabs are turned in place of the menu's pages.
+        if (Page == MenuPage.Wardrobe && FindChildren("*", "", true, false).OfType<AppearanceEditor>().FirstOrDefault(found => !found.IsQueuedForDeletion()) is { } editor)
+        {
+            editor.Turn(step);
+            return;
+        }
+
         MenuPage[] pages = Tabbed();
         int at = Array.IndexOf(pages, Page);
 
@@ -401,13 +415,13 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
     private void Dressing(VBoxContainer page, PlayerState self)
     {
-        AppearanceEditor editor = new(services, self.Appearance, "Apply")
+        AppearanceEditor editor = new(services, self.Appearance, "Apply", () => Open(dressedFrom))
         {
             SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter,
             Accepted = look =>
             {
                 send(new PlayerCommand { Kind = CommandKind.Customize, Text = look.Code });
-                Open(MenuPage.Pack);
+                Open(dressedFrom);
             },
         };
         page.AddChild(editor);
@@ -858,11 +872,12 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             outfit.AddChild(services.Ui.Button("Change outfit", () => send(new PlayerCommand { Kind = CommandKind.Outfit, Text = next ?? "" })));
         }
 
-        // The wardrobe is at home.
+        // How someone looks can be changed wherever they are.
+        HBoxContainer wardrobe = Entry(page, services.Characters.Portrait(self.Appearance), "Change your hair, face and clothes whenever you like.", 24);
+        wardrobe.AddChild(services.Ui.Button("Change appearance", () => Open(MenuPage.Wardrobe)));
+
         if (self.Map == "home")
         {
-            HBoxContainer wardrobe = Entry(page, services.Characters.Portrait(self.Appearance), "Your wardrobe has other clothes in it.", 24);
-            wardrobe.AddChild(services.Ui.Button("Change appearance", () => Open(MenuPage.Wardrobe)));
             // A tent has no boards until some are laid: its first floor is the earth it stands on.
             IReadOnlyList<StyleInfo> floors = state.World.HomeTier == 0
                 ? [new() { Id = "dirt", Name = "Bare earth" }, .. services.Catalog.Floors.Skip(1)]
@@ -2299,6 +2314,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         sound.AddChild(effects);
         page.AddChild(sound);
         page.AddChild(services.Ui.Button("Resume", Close));
+        page.AddChild(services.Ui.Button("Change appearance", () => Open(MenuPage.Wardrobe)));
         page.AddChild(services.Ui.Button(IsHost ? "Save and quit to the main menu" : "Leave for the main menu", () => Quit?.Invoke()));
     }
 

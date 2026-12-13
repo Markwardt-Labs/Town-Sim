@@ -99,16 +99,12 @@ internal sealed class HomeLifeScreensTests(Node testScene) : TestClass(testScene
         menu.Words().ShouldContain($"Wardens' tallies 1/{game.Services.Catalog.Hunts.Count}");
     }
 
-    /// <summary>The wardrobe is offered only at home and opens the page for choosing how the farmer looks.</summary>
+    /// <summary>The wardrobe is offered away from home too, and opens the page for choosing how the farmer looks.</summary>
     [Test]
-    public void TheWardrobeIsAtHome()
+    public void TheWardrobeIsOfferedAnywhere()
     {
         game.Stand(player, new Cell(14, 34));
         menu.Open(MenuPage.Pack);
-        Refresh();
-        menu.Buttons("Change appearance").ShouldBeEmpty();
-
-        game.Stand(player, new Cell(5, 5), "home");
         Refresh();
         menu.Press("Change appearance");
         Refresh();

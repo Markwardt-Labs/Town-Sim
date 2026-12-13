@@ -53,5 +53,5 @@ internal static class Wardrobe
     public static IReadOnlyList<string> Shoes { get; } = ["Boots", "Shoes", "Sandals", "Tall boots", "Barefoot"];
 
     /// <summary>Gets the accessory names; 0 is none.</summary>
-    public static IReadOnlyList<string> Accessories { get; } = ["None", "Round glasses", "Square glasses", "Freckles", "Headband", "Scarf", "Eye patch", "Muffler"];
+    public static IReadOnlyList<string> Accessories { get; } = ["None", "Headband", "Scarf", "Eye patch", "Muffler"];
 }

@@ -103,13 +103,13 @@ internal sealed class TopPainter
             (int fx, int fw) = s.TorsoSpan(1);
             int front = fx + fw - 1;
 
-            // The neck and the opening of the collar are on the front of the chest, which in profile is its forward half: they
-            // show against the front edge, half as wide as they are seen from the front.
-            l.Row(y0, front - 2, front - 1, skin);
+            // The opening of the collar is on the front of the chest, so in profile it is the front edge itself, with no cloth
+            // ahead of it, half as wide as it is seen from the front. The neck above rises from just behind it.
+            l.Row(y0, front - 1, front, skin);
 
             for (int row = 0; row < openings[top].Length; row++)
             {
-                l.Row(y0 + 1 + row, openings[top][row] >= 4 ? front - 2 : front - 1, front - 1, skin);
+                l.Row(y0 + 1 + row, openings[top][row] >= 4 ? front - 1 : front, front, skin);
             }
 
             // The head is carried a row higher in profile, on a longer neck.

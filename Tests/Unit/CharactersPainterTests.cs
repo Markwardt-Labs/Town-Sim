@@ -146,7 +146,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
     [Test]
     public void PaintingIsDeterministic()
     {
-        Appearance other = new() { Body = BodyType.Elder, Hair = 14, HairColor = 9, Top = 11, Accessory = 4 };
+        Appearance other = new() { Body = BodyType.Elder, Hair = 14, HairColor = 9, Top = 11, Accessory = 1 };
 
         foreach (AnimationInfo info in painter.Animations)
         {
@@ -199,7 +199,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
     {
         foreach (AnimationInfo info in painter.Animations)
         {
-            CharacterStrip strip = painter.Paint(new Appearance { Hair = 13, Accessory = 6 }, info.Name);
+            CharacterStrip strip = painter.Paint(new Appearance { Hair = 13, Accessory = 3 }, info.Name);
             int width = strip.Frames * 16;
 
             for (int frame = 0; frame < strip.Frames; frame++)
@@ -676,24 +676,6 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         }
     }
 
-    /// <summary>Glasses leave the eyebrows to show over their frames.</summary>
-    [Test]
-    public void GlassesLeaveTheEyebrows()
-    {
-        Rgba ink = Rgba.Parse(Wardrobe.HairColors[13]);
-
-        foreach (BodyType body in Enum.GetValues<BodyType>())
-        {
-            Appearance look = appearance with { Body = body, Hair = 0, Brows = BrowShape.Unibrow, BrowColor = 13 };
-            int bare = Inked(Cell(painter.Paint(look, "idle"), 0, 0), ink).Length;
-
-            foreach (int glasses in new[] { 1, 2 })
-            {
-                Inked(Cell(painter.Paint(look with { Accessory = glasses }, "idle"), 0, 0), ink).Length.ShouldBe(bare, body.ToString());
-            }
-        }
-    }
-
     /// <summary>Hair sits on every head, its top following the crown.</summary>
     [Test]
     public void HairFitsEveryHead()
@@ -818,7 +800,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         }
     }
 
-    /// <summary>In profile the neck and the opening of every top show against the front of the chest, narrower than from the front: two pixels at the neck and one below it.</summary>
+    /// <summary>In profile the opening of every top is the front edge of the chest itself, with no cloth ahead of it, and narrower than from the front: two pixels at the collar and at most two below it.</summary>
     [Test]
     public void TheNeckOpensToTheFrontInProfile()
     {
@@ -833,8 +815,14 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
 
             // An average adult's torso starts at row 13 and its front edge is column 9; a bare arm's shoulder fills columns 5
             // and 6 below that.
-            Bare(13).ShouldBe([7, 8], Wardrobe.Tops[top]);
-            Bare(14).Where(x => x >= 7).ShouldAllBe(x => x == 8, Wardrobe.Tops[top]);
+            Bare(13).ShouldBe([8, 9], Wardrobe.Tops[top]);
+            int[] below = [.. Bare(14).Where(x => x >= 7)];
+            below.ShouldAllBe(x => x >= 8, Wardrobe.Tops[top]);
+
+            if (below.Length > 0)
+            {
+                below.ShouldContain(9, Wardrobe.Tops[top]);
+            }
         }
     }
 
@@ -1352,6 +1340,29 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
                     foreach (int x in (int[])[0, 1, 15])
                     {
                         cell[(((y * 16) + x) * 4) + 3].ShouldBe((byte)0, $"{name} {frame} at {x}, {y}");
+                    }
+                }
+            }
+        }
+    }
+
+    /// <summary>In profile an arm swung back on a walk or a run stays close behind the body, never reaching the cell's back edge.</summary>
+    [Test]
+    public void ArmsSwingShortBehindInProfile()
+    {
+        foreach (BodyType body in Enum.GetValues<BodyType>())
+        {
+            foreach (string name in (string[])["walk", "run"])
+            {
+                CharacterStrip strip = painter.Paint(appearance with { Body = body }, name);
+
+                for (int frame = 0; frame < strip.Frames; frame++)
+                {
+                    byte[] cell = Cell(strip, (int)Direction.Right, frame);
+
+                    for (int y = 12; y < 24; y++)
+                    {
+                        cell[((y * 16) * 4) + 3].ShouldBe((byte)0, $"{body} {name} {frame} at 0, {y}");
                     }
                 }
             }

@@ -19,12 +19,12 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
     {
         CharacterCreator creator = await Open();
 
-        foreach (string word in (string[])["Make your character", "Name", "Body type", "Skin", "Hairstyle", "Hair color", "Eyes", "Eyebrows", "Facial hair", "Top", "Top color", "Bottom", "Bottom color", "Shoes", "Shoe color", "Accessory"])
+        foreach (string word in (string[])["Make your character", "Name", "Body type", "Skin", "Hairstyle", "Hair color", "Eyes", "Eyebrows", "Brow color", "Facial hair", "Top", "Top color", "Bottom", "Bottom color", "Shoes", "Shoe color", "Accessory"])
         {
             creator.Words().ShouldContain(word);
         }
 
-        foreach (string button in (string[])["Randomize", "Done", "Back"])
+        foreach (string button in (string[])["Body", "Hair", "Clothes", "Randomize", "Undo", "Done", "Back"])
         {
             creator.Buttons(button).ShouldHaveSingleItem();
         }
@@ -164,7 +164,7 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
         await Close(creator);
     }
 
-    /// <summary>Randomize makes a different person each time in the same clothes, accessory and facial hair, and Back leaves without one.</summary>
+    /// <summary>Randomize draws every part of the look again, never with no eyebrows or one joined across, and Back leaves without one.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]
     public async Task RandomizeAndBack()
@@ -172,24 +172,121 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
         int left = 0;
         CharacterCreator creator = await Open();
         creator.Back = () => left++;
-        Appearance outfit = start with { Top = 6, TopColor = 9, Bottom = 1, BottomColor = 2, Shoes = 3, ShoeColor = 4, Accessory = 2, Beard = 3 };
-        creator.Editor.Update(outfit);
+        Appearance first = creator.Editor.Look;
         HashSet<string> seen = [];
+        List<Appearance> made = [];
 
-        for (int press = 0; press < 12; press++)
+        for (int press = 0; press < 40; press++)
         {
             creator.Press("Randomize");
             Appearances.Valid(creator.Editor.Look).ShouldBeTrue();
             creator.Editor.Look.Child.ShouldBeFalse();
-            Appearance made = creator.Editor.Look;
-            made.ShouldBe(outfit with { Body = made.Body, Skin = made.Skin, Hair = made.Hair, HairColor = made.HairColor, Eyes = made.Eyes, Brows = made.Brows, BrowColor = made.BrowColor });
-            seen.Add(made.Code);
+            creator.Editor.Look.Brows.ShouldBeOneOf(BrowShape.Normal, BrowShape.Long);
+            made.Add(creator.Editor.Look);
+            seen.Add(creator.Editor.Look.Code);
         }
 
-        seen.Count.ShouldBeGreaterThan(8);
+        seen.Count.ShouldBeGreaterThan(30);
+
+        foreach ((string part, Func<Appearance, int> get) in Parts())
+        {
+            made.ShouldContain(look => get(look) != get(first), part);
+        }
 
         creator.Press("Back");
         left.ShouldBe(1);
+        await Close(creator);
+    }
+
+    /// <summary>A part that is locked is kept as it is when the rest is randomized, until it is unlocked.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task LockedPartsAreKept()
+    {
+        CharacterCreator creator = await Open();
+        AppearanceEditor editor = creator.Editor;
+        Press(editor, "Top_Lock");
+        Press(editor, "Skin_Lock");
+        Press(editor, "Facial_hair_Lock");
+        editor.Locked.ShouldBe(AppearancePart.Top | AppearancePart.Skin | AppearancePart.Beard);
+        Appearance kept = editor.Look;
+
+        for (int press = 0; press < 20; press++)
+        {
+            creator.Press("Randomize");
+            editor.Look.Top.ShouldBe(kept.Top);
+            editor.Look.Skin.ShouldBe(kept.Skin);
+            editor.Look.Beard.ShouldBe(kept.Beard);
+        }
+
+        Press(editor, "Skin_Lock");
+        editor.Locked.ShouldBe(AppearancePart.Top | AppearancePart.Beard);
+        HashSet<int> skins = [];
+
+        for (int press = 0; press < 20; press++)
+        {
+            creator.Press("Randomize");
+            skins.Add(editor.Look.Skin);
+        }
+
+        skins.Count.ShouldBeGreaterThan(1);
+        await Close(creator);
+    }
+
+    /// <summary>Undo goes back through the changes made, one at a time, and is greyed out when there is nothing left to undo.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task UndoGoesBack()
+    {
+        CharacterCreator creator = await Open();
+        AppearanceEditor editor = creator.Editor;
+        Button undo = creator.Buttons("Undo").ShouldHaveSingleItem();
+        undo.Disabled.ShouldBeTrue();
+
+        Press(editor, "Skin_7");
+        Appearance skinned = editor.Look;
+        creator.Press("Randomize");
+        undo.Disabled.ShouldBeFalse();
+
+        Press(editor, "Undo");
+        editor.Look.ShouldBe(skinned);
+        editor.Preview.Look.ShouldBe(skinned);
+        Press(editor, "Undo");
+        editor.Look.ShouldBe(start);
+        undo.Disabled.ShouldBeTrue();
+        Press(editor, "Undo");
+        editor.Look.ShouldBe(start);
+
+        Press(editor, "Skin_" + start.Skin);
+        undo.Disabled.ShouldBeTrue("choosing what is already chosen is no change");
+        await Close(creator);
+    }
+
+    /// <summary>The choices are on three tabs: one shows at a time, picked by its own button or turned with the shoulder buttons.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task TheChoicesAreOnTabs()
+    {
+        CharacterCreator creator = await Open();
+        AppearanceEditor editor = creator.Editor;
+        editor.Showing.ShouldBe(0);
+        Visible(editor, "Body_type_Next").ShouldBeTrue();
+        Visible(editor, "Hairstyle_Next").ShouldBeFalse();
+        Visible(editor, "Top_Next").ShouldBeFalse();
+
+        Press(editor, "Tab_Hair");
+        editor.Showing.ShouldBe(1);
+        Visible(editor, "Hairstyle_Next").ShouldBeTrue();
+        Visible(editor, "Body_type_Next").ShouldBeFalse();
+
+        editor._Input(new InputEventJoypadButton { ButtonIndex = JoyButton.RightShoulder, Pressed = true });
+        editor.Showing.ShouldBe(2);
+        Visible(editor, "Top_Next").ShouldBeTrue();
+        editor._Input(new InputEventJoypadButton { ButtonIndex = JoyButton.RightShoulder, Pressed = true });
+        editor.Showing.ShouldBe(0);
+        editor._Input(new InputEventJoypadButton { ButtonIndex = JoyButton.LeftShoulder, Pressed = true });
+        editor.Showing.ShouldBe(2);
+        editor.Look.ShouldBe(start);
         await Close(creator);
     }
 
@@ -216,7 +313,7 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
         await Close(creator);
     }
 
-    /// <summary>The creator fits the game's window.</summary>
+    /// <summary>The creator fits the game's window on every tab, and keeps its size as they are turned.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]
     public async Task TheCreatorFitsTheWindow()
@@ -228,9 +325,17 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
         await TestScene.Frames(3);
 
         PanelContainer panel = creator.All<PanelContainer>().First();
-        panel.GetCombinedMinimumSize().X.ShouldBeLessThanOrEqualTo(480);
-        panel.GetCombinedMinimumSize().Y.ShouldBeLessThanOrEqualTo(270);
-        new Rect2(0, 0, 480, 270).Encloses(panel.GetGlobalRect()).ShouldBeTrue(panel.GetGlobalRect().ToString());
+        Vector2 size = panel.GetCombinedMinimumSize();
+
+        for (int tab = 0; tab < 3; tab++)
+        {
+            creator.Editor.Turn(1);
+            await TestScene.Frames(2);
+            panel.GetCombinedMinimumSize().ShouldBe(size);
+            panel.GetCombinedMinimumSize().X.ShouldBeLessThanOrEqualTo(480);
+            panel.GetCombinedMinimumSize().Y.ShouldBeLessThanOrEqualTo(270);
+            new Rect2(0, 0, 480, 270).Encloses(panel.GetGlobalRect()).ShouldBeTrue(panel.GetGlobalRect().ToString());
+        }
 
         window.QueueFree();
         await TestScene.Frames();
@@ -250,10 +355,13 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
         BaseButton focused = editor.GetViewport().GuiGetFocusOwner().ShouldBeAssignableTo<BaseButton>().ShouldNotBeNull();
         editor.IsAncestorOf(focused).ShouldBeTrue();
 
+        editor._Input(new InputEventJoypadButton { ButtonIndex = JoyButton.RightShoulder, Pressed = true });
+        editor.GetViewport().GuiGetFocusOwner().ShouldNotBeNull();
         ((Button)editor.FindChild("Hairstyle_Next", true, false)!).GrabFocus();
         editor._Input(new InputEventJoypadButton { ButtonIndex = JoyButton.A, Pressed = true });
         editor.Look.Hair.ShouldBe(4);
 
+        Press(editor, "Tab_Body");
         ((Button)editor.FindChild("Skin_5", true, false)!).GrabFocus();
         editor._Input(new InputEventJoypadButton { ButtonIndex = JoyButton.A, Pressed = true });
         editor.Look.Skin.ShouldBe(5);
@@ -275,7 +383,7 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
         await Close(creator);
     }
 
-    /// <summary>The wardrobe is opened from the pack at home, and applying sends the look for the host to check.</summary>
+    /// <summary>The wardrobe is opened from the pack, and applying sends the look for the host to check and goes back to the pack.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]
     public async Task TheWardrobePageSendsTheLook()
@@ -321,22 +429,43 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
         await TestScene.Frames();
     }
 
-    /// <summary>The wardrobe is offered only at home.</summary>
+    /// <summary>The wardrobe can be opened anywhere, from the pack or the pause page, and Back or Apply return to the page it was opened from.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]
-    public async Task TheWardrobeIsAtHome()
+    public async Task TheWardrobeIsEverywhere()
     {
+        List<PlayerCommand> sent = [];
         TestGame game = new();
         PlayerState player = game.Player;
-        GameMenu menu = new(screens, _ => { }) { IsHost = true };
+        GameMenu menu = new(screens, sent.Add) { IsHost = true };
         TestScene.AddChild(menu);
         await TestScene.Frames();
         game.Stand(player, new Cell(14, 34));
 
         menu.Open(MenuPage.Pack);
         menu.Refresh(game.State, player, "");
+        menu.Buttons("Change appearance").ShouldHaveSingleItem();
 
-        menu.Buttons("Change appearance").ShouldBeEmpty();
+        menu.Open(MenuPage.Pause);
+        menu.Refresh(game.State, player, "");
+        menu.Press("Change appearance");
+        menu.Refresh(game.State, player, "");
+        menu.Page.ShouldBe(MenuPage.Wardrobe);
+        menu.Press("Back");
+        menu.Page.ShouldBe(MenuPage.Pause);
+        sent.ShouldBeEmpty();
+        menu.Refresh(game.State, player, "");
+
+        menu.Press("Change appearance");
+        menu.Refresh(game.State, player, "");
+        AppearanceEditor editor = menu.All<AppearanceEditor>().ShouldHaveSingleItem();
+        menu.Turn(1);
+        editor.Showing.ShouldBe(1, "the shoulder buttons turn the wardrobe's tabs, not the menu's pages");
+        menu.Page.ShouldBe(MenuPage.Wardrobe);
+        Press(editor, "Hairstyle_Next");
+        menu.Press("Apply");
+        sent.ShouldHaveSingleItem().Kind.ShouldBe(CommandKind.Customize);
+        menu.Page.ShouldBe(MenuPage.Pause);
         menu.QueueFree();
         await TestScene.Frames();
     }
@@ -379,6 +508,29 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
         node.QueueFree();
         await TestScene.Frames();
     }
+
+    private bool Visible(Node root, string name)
+        => root.FindChild(name, true, false).ShouldBeAssignableTo<Control>().ShouldNotBeNull().IsVisibleInTree();
+
+    private (string Part, Func<Appearance, int> Get)[] Parts()
+        =>
+        [
+            ("body", look => (int)look.Body),
+            ("skin", look => look.Skin),
+            ("hair", look => look.Hair),
+            ("hair color", look => look.HairColor),
+            ("eyes", look => look.Eyes),
+            ("brows", look => (int)look.Brows),
+            ("brow color", look => look.BrowColor),
+            ("beard", look => look.Beard),
+            ("top", look => look.Top),
+            ("top color", look => look.TopColor),
+            ("bottom", look => look.Bottom),
+            ("bottom color", look => look.BottomColor),
+            ("shoes", look => look.Shoes),
+            ("shoe color", look => look.ShoeColor),
+            ("accessory", look => look.Accessory),
+        ];
 
     private void Press(Node root, string name)
     {

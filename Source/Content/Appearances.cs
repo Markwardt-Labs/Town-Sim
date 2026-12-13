@@ -6,8 +6,12 @@ internal static class Appearances
     /// <summary>Gets the look of someone who has none yet.</summary>
     public static Appearance Plain { get; } = new();
 
-    /// <summary>Gets what a new character starts in: a dark blue T-shirt, black trousers and dark brown boots, with no accessory or facial hair.</summary>
-    public static Appearance Starting { get; } = new() { Top = 0, TopColor = 13, Bottom = 0, BottomColor = 4, Shoes = 0, ShoeColor = 20, Accessory = 0, Beard = 0 };
+    /// <summary>Gets what a new character starts as: an average body with normal eyebrows, in a dark blue T-shirt, black trousers and dark brown boots, with no accessory or facial hair.</summary>
+    public static Appearance Starting { get; } = new() { Body = BodyType.Average, Brows = BrowShape.Normal, Top = 0, TopColor = 13, Bottom = 0, BottomColor = 4, Shoes = 0, ShoeColor = 20, Accessory = 0, Beard = 0 };
+
+    /// <summary>Gets the parts a new character starts with as <see cref="Starting" /> has them, rather than by chance.</summary>
+    public static AppearancePart StartingParts { get; } = AppearancePart.Body | AppearancePart.Brows | AppearancePart.Beard | AppearancePart.Top | AppearancePart.TopColor
+        | AppearancePart.Bottom | AppearancePart.BottomColor | AppearancePart.Shoes | AppearancePart.ShoeColor | AppearancePart.Accessory;
 
     /// <summary>Gets the eight looks farmers could once wear, as appearances; the index is the old look.</summary>
     public static IReadOnlyList<Appearance> Farmers { get; } =
@@ -53,7 +57,7 @@ internal static class Appearances
     public static Appearance Grown(Appearance look)
         => look with { Child = false };
 
-    /// <summary>Makes a newcomer: a random person in the starting clothes, who differs from the ones already in the game while they can.</summary>
+    /// <summary>Makes a newcomer: a random person with an average body and normal eyebrows in the starting clothes, who differs from the ones already in the game while they can.</summary>
     /// <param name="random">The chance.</param>
     /// <param name="worn">How the others look.</param>
     /// <returns>The appearance.</returns>
@@ -64,7 +68,7 @@ internal static class Appearances
 
         for (int attempt = 0; attempt < 24; attempt++)
         {
-            made = Reroll(random, Starting);
+            made = Reroll(random, Starting, StartingParts);
 
             if (!taken.Any(other => other.Skin == made.Skin && other.Hair == made.Hair && other.HairColor == made.HairColor))
             {
@@ -75,31 +79,56 @@ internal static class Appearances
         return made;
     }
 
-    /// <summary>Draws again what a newcomer gets by chance, which is the person: the body type, skin, hair, eyes and eyebrows. The clothes, accessory and facial hair stay as they are, the skin is never the color of the top, and the hair is never the color of the top or the skin.</summary>
+    /// <summary>Draws every part of a look again by chance but those kept. The eyebrows are always normal or long, the facial hair and the accessory more often none than not, the skin is never the color of the top, the hair never the color of the top or the skin, and the eyebrows take the hair's color.</summary>
     /// <param name="random">The chance.</param>
     /// <param name="look">The look to change.</param>
+    /// <param name="kept">The parts left as they are.</param>
     /// <returns>The changed look.</returns>
-    public static Appearance Reroll(Random random, Appearance look)
+    public static Appearance Reroll(Random random, Appearance look, AppearancePart kept = AppearancePart.None)
     {
-        string top = Wardrobe.ClothColors[look.TopColor];
+        bool Drawn(AppearancePart part)
+            => !kept.HasFlag(part);
+
+        int Any(int count)
+            => random.Next(count);
+
+        // Mostly none, otherwise any of the rest.
+        int Seldom(int count, int inFive)
+            => random.Next(5) < inFive ? random.Next(1, count) : 0;
+
+        int clothes = Wardrobe.ClothColors.Count;
+        string skinNow = Wardrobe.SkinTones[look.Skin];
+        int[] tops = [.. Enumerable.Range(0, clothes).Where(color => Drawn(AppearancePart.Skin) || !Near(Wardrobe.ClothColors[color], skinNow))];
+        int topColor = Drawn(AppearancePart.TopColor) ? tops[Any(tops.Length)] : look.TopColor;
+        string top = Wardrobe.ClothColors[topColor];
+
         int[] skins = [.. Enumerable.Range(0, Wardrobe.SkinTones.Count).Where(tone => !Near(Wardrobe.SkinTones[tone], top))];
-        int skin = skins[random.Next(skins.Length)];
+        int skin = Drawn(AppearancePart.Skin) && skins.Length > 0 ? skins[Any(skins.Length)] : look.Skin;
 
         // The last four hair colors are the unnatural ones, which turn up now and then.
         int natural = Wardrobe.HairColors.Count - 4;
         bool fantasy = random.Next(12) == 0;
         int[] colors = [.. Enumerable.Range(fantasy ? natural : 0, fantasy ? 4 : natural).Where(color => !Near(Wardrobe.HairColors[color], top) && !Near(Wardrobe.HairColors[color], Wardrobe.SkinTones[skin]))];
-        int hairColor = colors[random.Next(colors.Length)];
+        int hairColor = Drawn(AppearancePart.HairColor) && colors.Length > 0 ? colors[Any(colors.Length)] : look.HairColor;
+        int[] bottoms = [.. Enumerable.Range(0, clothes).Where(color => color != topColor)];
 
         return look with
         {
-            Body = (BodyType)random.Next(Wardrobe.Bodies.Count),
+            Body = Drawn(AppearancePart.Body) ? (BodyType)Any(Wardrobe.Bodies.Count) : look.Body,
             Skin = skin,
-            Hair = random.Next(20) == 0 ? 0 : random.Next(1, Wardrobe.HairStyles.Count),
+            Hair = !Drawn(AppearancePart.Hair) ? look.Hair : random.Next(20) == 0 ? 0 : random.Next(1, Wardrobe.HairStyles.Count),
             HairColor = hairColor,
-            Eyes = random.Next(Wardrobe.EyeColors.Count),
-            Brows = random.Next(20) switch { < 3 => BrowShape.None, < 14 => BrowShape.Normal, < 19 => BrowShape.Long, _ => BrowShape.Unibrow },
-            BrowColor = hairColor,
+            Eyes = Drawn(AppearancePart.Eyes) ? Any(Wardrobe.EyeColors.Count) : look.Eyes,
+            Brows = Drawn(AppearancePart.Brows) ? (random.Next(10) < 7 ? BrowShape.Normal : BrowShape.Long) : look.Brows,
+            BrowColor = Drawn(AppearancePart.BrowColor) ? hairColor : look.BrowColor,
+            Beard = Drawn(AppearancePart.Beard) ? Seldom(Wardrobe.Beards.Count, 2) : look.Beard,
+            Top = Drawn(AppearancePart.Top) ? Any(Wardrobe.Tops.Count) : look.Top,
+            TopColor = topColor,
+            Bottom = Drawn(AppearancePart.Bottom) ? Any(Wardrobe.Bottoms.Count) : look.Bottom,
+            BottomColor = Drawn(AppearancePart.BottomColor) ? bottoms[Any(bottoms.Length)] : look.BottomColor,
+            Shoes = Drawn(AppearancePart.Shoes) ? Any(Wardrobe.Shoes.Count) : look.Shoes,
+            ShoeColor = Drawn(AppearancePart.ShoeColor) ? Any(clothes) : look.ShoeColor,
+            Accessory = Drawn(AppearancePart.Accessory) ? Seldom(Wardrobe.Accessories.Count, 2) : look.Accessory,
         };
     }
 

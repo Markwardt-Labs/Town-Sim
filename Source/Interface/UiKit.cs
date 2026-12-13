@@ -356,7 +356,8 @@ internal sealed class UiKit(IArt art) : IUiKit
     {
         List<BaseButton> buttons = Buttons(root);
 
-        foreach (BaseButton button in buttons)
+        // Hidden ones as well, so that a tab or page shown later is walked, or left alone, as the rest are.
+        foreach (BaseButton button in root.FindChildren("*", "", true, false).OfType<BaseButton>().Where(button => !button.IsQueuedForDeletion()))
         {
             button.FocusMode = pad ? Control.FocusModeEnum.All : Control.FocusModeEnum.None;
         }

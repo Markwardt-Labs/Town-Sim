@@ -12,7 +12,7 @@ internal sealed class ArmPainter(TopPainter tops)
         [ArmPump.Back] = (-4, ["....a0", "....b1", "...c2.", ".d33..", ".e4...", ".hh...", ".jj..."]),
         [ArmPump.Passing] = (0, ["a0...", "b1...", "c2...", ".d3..", ".e4..", "..5hh", "...jj"]),
         [ArmPump.Forward] = (0, ["a0.....", "b1.....", "c2.....", ".d3....", "..e4.hh", "...55jj"]),
-        [ArmPump.JogBack] = (-4, ["....a0", "....b1", "...c2.", "..d3..", "e44...", "hh....", "jj...."]),
+        [ArmPump.JogBack] = (-2, ["..a0", "..b1", ".c2.", ".d3.", ".e4.", "hh..", "jj.."]),
         [ArmPump.JogForward] = (-1, [".a0..", ".b1..", ".c2..", "d3...", "e4...", ".f5hh", "...jj"]),
     };
 
@@ -20,7 +20,7 @@ internal sealed class ArmPainter(TopPainter tops)
     // rows.
     private readonly Dictionary<int, (int Column, string[] Rows)> hung = new()
     {
-        [-1] = (-3, ["...a0", "...b1", "...c2", "..d3.", "..e4.", ".f5..", ".g6..", "jh...", "jj..."]),
+        [-1] = (-2, ["..a0", "..b1", "..c2", "..d3", ".e4.", ".f5.", ".g6.", "jh..", "jj.."]),
         // At rest it hangs straight down the back of the torso, curving in only over the shoulder.
         [0] = (-1, [".a0", ".b1", "c2.", "d3.", "e4.", "f5.", "g6.", "hhj", "jj."]),
         [1] = (-2, ["..a0....", "..b1....", "..c2....", "...d3...", "....e4..", "....f5..", ".....g6.", "......jh", "......jj"]),

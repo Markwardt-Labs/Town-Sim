@@ -17143,14 +17143,8 @@ static partial class Art
 
     private static void AstronomerPortrait(Canvas c)
     {
-        // A crescent pin and round lenses on a cord.
+        // A crescent pin.
         Part(c, l => l.Ellipse(14, 11, 3.5f, 3.5f, "fce678").Ellipse(16, 10, 2.8f, 2.8f, "9090b4"), 0.5f);
-        foreach (int x in new[] { 15, 26 })
-        {
-            c.Rect(x + 1, 19, 5, 1, "d8d8f0").Rect(x + 1, 26, 5, 1, "8c8cb0").Rect(x, 20, 1, 6, "d8d8f0").Rect(x + 6, 20, 1, 6, "8c8cb0");
-        }
-
-        c.Rect(22, 21, 4, 1, "b0b0d0").Line(14, 22, 11, 28, "e8b434");
     }
 
     // A copper dome with a spyglass poking out, a star over the door and star charts beside it.
@@ -22730,6 +22724,8 @@ static partial class Art
         Add("ui_bar", Framed(8, outline, [("e8a458", "b86a2c"), ("c8742f", "8a4418")], "2a1608"));
         Add("ui_check", Check(false));
         Add("ui_checked", Check(true));
+        Add("ui_lock", Lock(true));
+        Add("ui_unlock", Lock(false));
         Add("ui_tab", Framed(10, outline, [("b8662a", "7e3b14"), ("a8561f", "8e4518")], "93491b"));
         Add("ui_tab_hover", Framed(10, outline, [("d98536", "7e3b14"), ("c4702e", "8e4518")], "a8561f"));
         Add("ui_tab_selected", Framed(10, outline, [("ffd98a", "e0a450"), ("fbe3b0", "f2c880")], "fbe3b0"));
@@ -23128,6 +23124,18 @@ static partial class Art
             c.Px(x == 0 ? 1 : size - 2, y == 0 ? 1 : size - 2, outline);
         }
 
+        return c;
+    }
+
+    // A padlock: shut and gold for a choice that is kept, open and grey for one left to chance.
+    private static Canvas Lock(bool shut)
+    {
+        Canvas c = New(8, 9);
+        (Rgba metal, Rgba rim, Rgba body, Rgba hole) = shut ? ((Rgba)"9c9cac", (Rgba)"7a4a10", (Rgba)"e8b030", (Rgba)"3a2008") : ("8c8494", "5c5660", "a8a0a8", "4a4450");
+        string[] rows = shut
+            ? ["........", "..1111..", ".1....1.", ".1....1.", ".222222.", ".233332.", ".234432.", ".233332.", ".222222."]
+            : ["..1111..", ".1....1.", ".1......", ".1......", ".222222.", ".233332.", ".234432.", ".233332.", ".222222."];
+        c.Stamp(0, 0, With(('1', metal), ('2', rim), ('3', body), ('4', hole)), rows);
         return c;
     }
 

@@ -170,7 +170,7 @@ internal sealed class FocusHintTests(Node testScene) : TestClass(testScene)
         fishing.Instruction.ShouldBe("Hold Space or X to reel");
     }
 
-    /// <summary>Every button of the character creator can be walked to, and B goes back.</summary>
+    /// <summary>Every button on each tab of the character creator can be walked to, the shoulder buttons turn the tabs, and B goes back.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]
     public async Task TheCreatorNeedsOnlyAGamepad()
@@ -181,20 +181,30 @@ internal sealed class FocusHintTests(Node testScene) : TestClass(testScene)
         TestScene.AddChild(creator);
         await TestScene.Frames(3);
         await Pad(JoyButton.DpadDown);
-        List<Control> reached = [Focused()!];
 
-        for (int at = 0; at < reached.Count; at++)
+        for (int tab = 0; tab < 3; tab++)
         {
-            foreach (Side side in Enum.GetValues<Side>())
+            if (tab > 0)
             {
-                if (reached[at].FindValidFocusNeighbor(side) is { } next && !reached.Contains(next))
+                await Pad(JoyButton.RightShoulder);
+            }
+
+            creator.Editor.Showing.ShouldBe(tab);
+            List<Control> reached = [Focused().ShouldNotBeNull()];
+
+            for (int at = 0; at < reached.Count; at++)
+            {
+                foreach (Side side in Enum.GetValues<Side>())
                 {
-                    reached.Add(next);
+                    if (reached[at].FindValidFocusNeighbor(side) is { } next && !reached.Contains(next))
+                    {
+                        reached.Add(next);
+                    }
                 }
             }
-        }
 
-        creator.All<BaseButton>().ShouldAllBe(button => reached.Contains(button));
+            creator.All<BaseButton>().Where(button => button.IsVisibleInTree()).ShouldAllBe(button => reached.Contains(button), $"tab {tab}");
+        }
 
         await Pad(JoyButton.B);
         left.ShouldBe(1);
