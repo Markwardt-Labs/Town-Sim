@@ -244,8 +244,8 @@ internal sealed class MapGenerator : IMapGenerator
 
         // Trees stand in groves with glades between them, and only a few on their own.
         List<Cell> groves = Groves(map, random, 16, Reserved);
-        // Crowns reach up over the two rows behind them, so none stand where they would hide the water or the face of the ridge.
-        bool Treeless(Cell cell) => Reserved(cell) || Beside(map, cell, Ground.Water, 2) || Beside(map, cell, Ground.Cliff, 2);
+        // Crowns reach up over the rows behind them, so none stand where they would hide the water or the rock of the ridge.
+        bool Treeless(Cell cell) => Reserved(cell) || Beside(map, cell, Ground.Water, 2) || Shades(map, cell, Ground.Cliff);
         bool Open(Cell cell) => Treeless(cell) || groves.All(grove => Math.Abs(grove.X - cell.X) + Math.Abs(grove.Y - cell.Y) > 4);
         MapObject Tree() => new() { Kind = ObjectKind.Tree, Item = random.Next(3) == 0 ? "tree_pine" : "tree_oak", Health = 6 };
         MapObject Rock() => new() { Kind = ObjectKind.Rock, Item = "rock", Health = 2 };
@@ -256,7 +256,8 @@ internal sealed class MapGenerator : IMapGenerator
         Scatter(map, random, 40, cell => Reserved(cell) || !Beside(map, cell, Ground.Cliff, 2), Rock);
         Scatter(map, random, 40, Reserved, Rock);
         Scatter(map, random, 130, Reserved, Weed);
-        Scatter(map, random, 14, Reserved, () => new MapObject { Kind = ObjectKind.Bush, Item = "bush", Health = 4 });
+        // A bush is two rows tall and two columns wide, and would hang over the rock of the ridge right below it.
+        Scatter(map, random, 14, cell => Reserved(cell) || Beside(map, cell, Ground.Cliff, 1), () => new MapObject { Kind = ObjectKind.Bush, Item = "bush", Health = 4 });
         Scatter(map, random, 18, cell => map.GroundAt(cell) != Ground.Grass || !Beside(map, cell, Ground.Water, 1), () => new MapObject { Kind = ObjectKind.Weed, Item = "reeds", Health = 1 });
         // The plot to be farmed starts out grown over.
         Scatter(map, random, 40, cell => map.GroundAt(cell) != Ground.Dirt, Weed);
@@ -1427,14 +1428,14 @@ internal sealed class MapGenerator : IMapGenerator
         }
     }
 
-    // The settlement backs on to hills: a ridge of uneven depth along the north, broken only where the road goes up to the mine. It stops short of every house plot.
+    // The settlement backs on to hills: a ridge of uneven depth along the north, broken only where the road goes up to the mine, with rock right up to the road on both sides so that nothing grows beside it in the pass. It stops short of every house plot.
     private void Ridge(MapState map, int seed)
     {
         float phase = seed % 100;
 
         for (int x = 0; x < map.Width; x++)
         {
-            if (x is >= 30 and <= 33)
+            if (x is 31 or 32)
             {
                 continue;
             }
@@ -1545,12 +1546,9 @@ internal sealed class MapGenerator : IMapGenerator
                 bool edge = x == 0 || y == 0 || x == map.Width - 1 || y == map.Height - 1;
                 bool deep = x < Depth(y, 0) || x >= map.Width - Depth(y, 2) || y >= map.Height - Depth(x, 4);
 
-                // Pines also crown the higher parts of the ridge.
-                bool crest = y == 1 && map.GroundAt(cell) == Ground.Cliff && map.GroundAt(new Cell(x, 2)) == Ground.Cliff && ((x * 7) + seed) % 5 < 2;
-
-                if (crest || (map.GroundAt(cell) is not (Ground.Water or Ground.Cliff or Ground.Bridge) && (edge || (deep && !reserved(cell)))))
+                if (map.GroundAt(cell) is not (Ground.Water or Ground.Bridge) && !Shades(map, cell, Ground.Cliff) && (edge || (deep && !reserved(cell))))
                 {
-                    Put(map, cell, ObjectKind.Scenery, !crest && ((x * 7) + (y * 13)) % 5 < 2 ? "tree_oak" : "tree_pine");
+                    Put(map, cell, ObjectKind.Scenery, ((x * 7) + (y * 13)) % 5 < 2 ? "tree_oak" : "tree_pine");
                 }
             }
         }
@@ -1573,6 +1571,10 @@ internal sealed class MapGenerator : IMapGenerator
 
         return groves;
     }
+
+    // Whether a tree's crown, which reaches four rows above its foot and a column to either side, would hang over some ground.
+    private bool Shades(MapState map, Cell cell, Ground ground)
+        => Enumerable.Range(-4, 5).Any(y => Enumerable.Range(-1, 3).Any(x => map.GroundAt(new Cell(cell.X + x, cell.Y + y)) == ground));
 
     private bool Beside(MapState map, Cell cell, Ground ground, int reach)
         => Enumerable.Range(-reach, (reach * 2) + 1).Any(y => Enumerable.Range(-reach, (reach * 2) + 1).Any(x => map.Contains(new Cell(cell.X + x, cell.Y + y)) && map.GroundAt(new Cell(cell.X + x, cell.Y + y)) == ground));
@@ -1658,7 +1660,14 @@ internal sealed class MapGenerator : IMapGenerator
 
             if (!reserved(cell) && map.ObjectAt(cell) is null && map.BuildingAt(cell) is null && map.GroundAt(cell) != Ground.Water && !map.Warps.Any(warp => Math.Abs(warp.From.X - cell.X) + Math.Abs(warp.From.Y - cell.Y) < 4))
             {
-                map.Objects[map.Index(cell)] = make();
+                MapObject made = make();
+
+                if (map.Tall(made) && map.Crowded(cell))
+                {
+                    continue;
+                }
+
+                map.Objects[map.Index(cell)] = made;
                 count--;
             }
         }

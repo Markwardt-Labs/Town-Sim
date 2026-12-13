@@ -62,7 +62,7 @@ internal sealed class ValleyMendTests(Node testScene) : TestClass(testScene)
 
         for (int index = 0; index < animals.Count; index++)
         {
-            animals[index].Position.DistanceTo(chasers[index]).ShouldBeGreaterThan(64);
+            animals[index].Position.DistanceTo(chasers[index]).ShouldBeGreaterThan(64, $"{animals[index].Name} from {chasers[index]} to {animals[index].Position}");
         }
 
         layer.QueueFree();

@@ -537,7 +537,14 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
 
             if (Fertile(context, map, cell))
             {
-                map.Objects[map.Index(cell)] = make();
+                MapObject made = make();
+
+                if (map.Tall(made) && map.Crowded(cell))
+                {
+                    continue;
+                }
+
+                map.Objects[map.Index(cell)] = made;
                 count--;
             }
         }

@@ -871,10 +871,16 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         }
 
         Dictionary<int, (string Sprite, Vector2 Feet)> wanted = [];
+        Dictionary<Cell, bool> crowns = [];
 
         foreach ((int index, MapObject found) in map.Objects)
         {
             Cell cell = map.CellAt(index);
+
+            if (found.Kind == ObjectKind.Scenery && map.Tall(found) && !Crowned(map, cell, crowns))
+            {
+                continue;
+            }
 
             if (found.Kind == ObjectKind.Obstacle)
             {
@@ -919,8 +925,11 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                 name += found.Kind == ObjectKind.Forage && map.GroundAt(cell) == Ground.Water ? "|afloat" : "";
                 if (Overhangs(map, cell, found, name))
                 {
-                    // Every other one hangs a little lower, so that the edge is ragged rather than ruled.
-                    wanted[index] = (name + (cell.X * 7 % 3 == 0 ? "|canopy|turned" : "|canopy"), new Vector2((cell.X * 16) + 8, ((cell.Y + 1) * 16) + 4 + (cell.X % 2 * 5)));
+                    // Every other one hangs a little lower, so that the edge is ragged rather than ruled. Beside a way out over
+                    // the edge a crown hangs back from the road, which would otherwise run on under leaves behind whatever
+                    // blocks it.
+                    float aside = map.Warps.Any(warp => warp.From.Y == 0 && warp.From.X == cell.X + 1) ? -16 : map.Warps.Any(warp => warp.From.Y == 0 && warp.From.X == cell.X - 1) ? 16 : 0;
+                    wanted[index] = (name + (cell.X * 7 % 3 == 0 ? "|canopy|turned" : "|canopy"), new Vector2((cell.X * 16) + 8 + aside, ((cell.Y + 1) * 16) + 4 + (cell.X % 2 * 5)));
                     continue;
                 }
 
@@ -1185,6 +1194,23 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
 
     private Color? Dyed(string? dye)
         => dye is not null && catalog.Dyes.FirstOrDefault(known => known.Id == dye) is { } found ? Color.FromHtml(found.Color) : null;
+
+    // A wall of woods has a tree in every row of a column, and a crown three rows tall drawn for each would run them together
+    // into one long smear. Working up each column from its foot, a tree of the woods' edge is drawn only where no drawn tree
+    // stands in the two rows below, whose crown covers it instead; one sunk below the southern edge covers only the row
+    // above it.
+    private bool Crowned(MapState map, Cell cell, Dictionary<Cell, bool> crowns)
+    {
+        if (crowns.TryGetValue(cell, out bool known))
+        {
+            return known;
+        }
+
+        bool drawn = map.ObjectAt(cell) is { Kind: not ObjectKind.Sapling } found && map.Tall(found)
+            && (found.Kind != ObjectKind.Scenery || !(Crowned(map, cell with { Y = cell.Y + 1 }, crowns) || (cell.Y + 2 < map.Height - 1 && Crowned(map, cell with { Y = cell.Y + 2 }, crowns))));
+        crowns[cell] = drawn;
+        return drawn;
+    }
 
     // A tall tree on the southern edge stands below the map, so that only its crown shows: whole, it would
     // hide the four rows above it, the animal yard among them.

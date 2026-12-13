@@ -399,6 +399,46 @@ internal sealed class ValleyScreensTests(Node testScene) : TestClass(testScene)
         crowns.ShouldAllBe(sprite => ((AtlasTexture)sprite.Texture).Region.Size.Y < 80);
     }
 
+    /// <summary>A wall of woods with a tree in every row of a column draws only every third, from the foot up, so that each crown shows whole rather than running into the next.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task AWallOfWoodsShowsSeparateCrowns()
+    {
+        MapState farm = game.Farm;
+        game.Clear(farm, new Cell(20, 27), 7);
+        game.Stand(player, new Cell(24, 28));
+
+        foreach (int y in Enumerable.Range(22, 9))
+        {
+            farm.Objects[farm.Index(new Cell(20, y))] = new MapObject { Kind = ObjectKind.Scenery, Item = "tree_oak", Health = 1 };
+        }
+
+        session.MapRevision++;
+        await Settle();
+
+        int[] drawn = [.. Enumerable.Range(22, 9).Where(y => screen.All<Sprite2D>().Any(sprite => sprite.Position == new Vector2((20 * 16) + 8, ((y + 1) * 16) - 3)))];
+        drawn.ShouldBe([24, 27, 30]);
+    }
+
+    /// <summary>Beside a way out over the northern edge the crowns hang back from the road, rather than over it behind whatever blocks it.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task CrownsHangBackFromAWayOut()
+    {
+        MapState farm = game.Farm;
+        game.Stand(player, new Cell(10, 6));
+        game.Clear(farm, new Cell(10, 1), 1);
+        farm.Warps.Add(new Warp { From = new Cell(10, 0), Map = "forest", To = new Cell(20, 20) });
+        farm.Objects[farm.Index(new Cell(9, 0))] = new MapObject { Kind = ObjectKind.Scenery, Item = "tree_oak", Health = 1 };
+        farm.Objects[farm.Index(new Cell(11, 0))] = new MapObject { Kind = ObjectKind.Scenery, Item = "tree_oak", Health = 1 };
+        session.MapRevision++;
+        await Settle();
+
+        List<Sprite2D> crowns = [.. screen.All<Sprite2D>().Where(sprite => sprite.Texture is AtlasTexture && sprite.Position.Y <= 25)];
+        crowns.ShouldContain(sprite => sprite.Position.X == (9 * 16) + 8 - 16);
+        crowns.ShouldContain(sprite => sprite.Position.X == (11 * 16) + 8 + 16);
+    }
+
     /// <summary>The forest walling a map turns with the year, as the trees within it do.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]

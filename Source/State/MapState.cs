@@ -78,6 +78,18 @@ internal sealed class MapState
     public MapObject? ObjectAt(Cell cell)
         => Contains(cell) && Objects.TryGetValue(Index(cell), out MapObject? found) ? found : null;
 
+    /// <summary>Tells whether a tree on a tile would stand within two rows of another in its column, where their crowns, each three rows tall, would run together into one smear.</summary>
+    /// <param name="cell">The tile.</param>
+    /// <returns>True when a tree, a fruit tree, a sapling or a tree of the woods' edge stands that close above or below.</returns>
+    public bool Crowded(Cell cell)
+        => Enumerable.Range(-2, 5).Any(dy => dy != 0 && ObjectAt(new Cell(cell.X, cell.Y + dy)) is { } other && Tall(other));
+
+    /// <summary>Tells whether something on the map is, or will grow into, a tree.</summary>
+    /// <param name="thing">The object.</param>
+    /// <returns>True for a tree, a fruit tree, a sapling and a tree of the woods' edge.</returns>
+    public bool Tall(MapObject thing)
+        => thing.Kind is ObjectKind.Tree or ObjectKind.FruitTree or ObjectKind.Sapling || (thing.Kind == ObjectKind.Scenery && thing.Item.StartsWith("tree_", StringComparison.Ordinal));
+
     /// <summary>Gets which neighbours of a fence, hedge or wall stand in the same run, so that a view can draw it running towards them.</summary>
     /// <param name="cell">The tile.</param>
     /// <returns>A bitmask of north 1, east 2, south 4 and west 8 for the neighbours of the same kind, or 0 when the tile holds nothing that joins.</returns>

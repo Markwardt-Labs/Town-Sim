@@ -43,6 +43,46 @@ internal sealed class MapGeneratorTests(Node testScene) : TestClass(testScene)
         }
     }
 
+    /// <summary>No tree comes up within two rows of another in its column, where their crowns would run together, on any wild map.</summary>
+    [Test]
+    public void TreesStandClearOfOneAnotherInAColumn()
+    {
+        foreach (int seed in seeds)
+        {
+            foreach (MapState map in (MapState[])[generator.Settlement(seed), generator.Forest(seed), generator.River(seed), generator.Ruins(seed), generator.Coast(seed), generator.Highlands(seed), generator.Marsh(seed), generator.Isle(seed), generator.Frostpeak(seed)])
+            {
+                foreach ((int index, MapObject tree) in map.Objects.Where(pair => pair.Value.Kind == ObjectKind.Tree))
+                {
+                    map.Crowded(map.CellAt(index)).ShouldBeFalse($"{map.Id} {map.CellAt(index)} with seed {seed}");
+                }
+            }
+        }
+    }
+
+    /// <summary>Nothing grows on the ridge, no crown or bush hangs over its rock, and the rock comes right up to the road in the pass, so nothing stands beside the rockslide either.</summary>
+    [Test]
+    public void TheRidgeIsBareRock()
+    {
+        foreach (int seed in seeds)
+        {
+            MapState map = generator.Settlement(seed);
+
+            foreach ((int index, MapObject found) in map.Objects.Where(pair => map.Tall(pair.Value) || pair.Value.Kind == ObjectKind.Bush))
+            {
+                Cell cell = map.CellAt(index);
+                int above = found.Kind == ObjectKind.Bush ? 1 : 4;
+                bool over = Enumerable.Range(-above, above + 1).Any(dy => Enumerable.Range(-1, 3).Any(dx => map.GroundAt(new Cell(cell.X + dx, cell.Y + dy)) == Ground.Cliff));
+                over.ShouldBeFalse($"{found.Item} at {cell} with seed {seed}");
+            }
+
+            foreach (int y in Enumerable.Range(0, 3))
+            {
+                map.GroundAt(new Cell(30, y)).ShouldBe(Ground.Cliff, $"seed {seed}");
+                map.GroundAt(new Cell(33, y)).ShouldBe(Ground.Cliff, $"seed {seed}");
+            }
+        }
+    }
+
     /// <summary>Every door and shared place can be walked to once trees, rocks and weeds are cleared away.</summary>
     [Test]
     public void DoorsAndPlacesAreReachable()

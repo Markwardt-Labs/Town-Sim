@@ -408,21 +408,27 @@ internal sealed class Wildlife(IArt art) : IWildlife
             Show(!moved && clock % (treat is null ? 7 : 1.6f) < (treat is null ? 1.2f : 0.7f) ? 1 : 0);
         }
 
-        // Somewhere to run to: well away from everyone and not back past whoever it runs from, or, for one going for good,
-        // the nearest place out of sight. The nearest that will do is taken, so that it does not cross the whole map.
+        // Somewhere to run to: well away from everyone and not back past whoever it runs from, or, cornered with nowhere
+        // ahead, anywhere well away; for one going for good, the nearest place out of sight. The nearest that will do is
+        // taken, so that it does not cross the whole map.
         private Vector2 Refuge(MapState map, List<Vector2> people, Rect2 view, Random random, bool hiding)
         {
             Vector2? best = null;
             float bestRun = float.MaxValue;
 
-            for (int attempt = 0; attempt < 60; attempt++)
+            for (int attempt = 0; attempt < 120; attempt++)
             {
+                if (attempt == 60 && best is not null)
+                {
+                    break;
+                }
+
                 Cell cell = new(random.Next(map.Width), random.Next(map.Height));
                 Vector2 feet = Feet(cell);
                 float run = feet.DistanceTo(node.Position);
                 bool fits = hiding
                     ? !view.Grow(32).HasPoint(feet)
-                    : run >= 96 && people.All(person => person.DistanceTo(feet) >= 160) && (feet - node.Position).Normalized().Dot(away) > 0.2f;
+                    : run >= 96 && people.All(person => person.DistanceTo(feet) >= 160) && (attempt >= 60 || (feet - node.Position).Normalized().Dot(away) > 0.2f);
 
                 if (fits && run < bestRun && Open(map, cell) && Suits(map, Kind, cell))
                 {
