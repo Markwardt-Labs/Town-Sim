@@ -83,6 +83,18 @@ internal sealed class MapGeneratorTests(Node testScene) : TestClass(testScene)
         }
     }
 
+    /// <summary>The roads and the green they meet at are trodden earth all through, with no patch of paving in the middle of them.</summary>
+    [Test]
+    public void TheRoadsAreUnpaved()
+    {
+        foreach (int seed in seeds)
+        {
+            MapState map = generator.Settlement(seed);
+            Enumerable.Range(0, map.Width * map.Height).Select(map.CellAt).ShouldNotContain(cell => map.GroundAt(cell) == Ground.Stone, $"seed {seed}");
+            map.GroundAt(new Cell(32, 24)).ShouldBe(Ground.Path);
+        }
+    }
+
     /// <summary>Every door and shared place can be walked to once trees, rocks and weeds are cleared away.</summary>
     [Test]
     public void DoorsAndPlacesAreReachable()

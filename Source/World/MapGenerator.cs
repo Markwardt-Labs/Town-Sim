@@ -1481,8 +1481,6 @@ internal sealed class MapGenerator : IMapGenerator
         Trace(map, 1, Ground.Path, [new(55, 23), new(55, 11), new(50, 11)]);
         Trace(map, 1, Ground.Path, [new(55, 11), new(58, 11)]);
         Trace(map, 1, Ground.Path, [new(49, 23), new(48, 27), new(50, 33), new(51, 35), new(51, 38)]);
-        // Paved last, so that no road cuts into it.
-        Oval(map, 32, 24, 2, 2, Ground.Stone);
     }
 
     // Lays ground from point to point, each step sharing a side with the last so that nothing is joined only corner to corner. A path that meets water crosses it on planks.
