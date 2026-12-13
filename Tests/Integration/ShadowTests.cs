@@ -39,7 +39,7 @@ internal sealed class ShadowTests(Node testScene) : TestClass(testScene)
         layer.QueueFree();
     }
 
-    /// <summary>Trees, bushes, poles, rocks, ore, giant crops and fences cast a shadow to the foot of their thing, flat things none, and a building casts one along its right side.</summary>
+    /// <summary>Trees, bushes, poles, rocks, ore, giant crops and fences cast a shadow at the foot of their thing, flat things none, and a building casts one along its front.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]
     public async Task OnlyStandingThingsCastShadows()
@@ -73,10 +73,10 @@ internal sealed class ShadowTests(Node testScene) : TestClass(testScene)
         layer.QueueFree();
     }
 
-    /// <summary>The sun throws shadows right and long in the morning, short and nearly down in the afternoon and long to the left at dusk, and nothing leans in a room.</summary>
+    /// <summary>Every shadow stays centred under its thing through the day, while the sun makes it long in the morning, short and lower in the afternoon and longest at dusk.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]
-    public async Task ShadowsLeanWithThePhase()
+    public async Task ShadowsStayCentredThroughTheDay()
     {
         TestGame game = new();
         ShadowLayer layer = new(screens.Art);
@@ -85,12 +85,13 @@ internal sealed class ShadowTests(Node testScene) : TestClass(testScene)
         MapState farm = game.Farm;
         Rect2 view = new(0, 0, 480, 270);
         Vector2 feet = new(100, 200);
+        Vector2 house = new(300, 320);
 
         layer.Plant("tree_oak", feet);
         layer.Plant("lamp_post", feet);
         layer.Plant("rock", feet);
-        layer.Plant("rock", feet);
-        layer.Building(new Vector2(300, 320), new Vector2(80, 64), 80);
+        layer.Plant("bush", feet);
+        layer.Building(house, new Vector2(80, 64), 80);
 
         Rect2[] looks = new Rect2[3 * 5];
 
@@ -102,20 +103,15 @@ internal sealed class ShadowTests(Node testScene) : TestClass(testScene)
             for (int index = 0; index < 5; index++)
             {
                 looks[(round * 5) + index] = layer.Area(index);
+                looks[(round * 5) + index].GetCenter().X.ShouldBe(index == 4 ? house.X : feet.X, $"shadow {index} in the {phase}");
             }
         }
 
         for (int index = 0; index < 4; index++)
         {
-            float Middle(int round) => looks[(round * 5) + index].GetCenter().X;
-            Middle(0).ShouldBeGreaterThan(feet.X, "morning leans right");
-            Middle(2).ShouldBeLessThan(feet.X, "evening leans left");
-            MathF.Abs(Middle(1) - feet.X).ShouldBeLessThan(MathF.Abs(Middle(0) - feet.X), "afternoon is nearer the foot");
             looks[(1 * 5) + index].GetCenter().Y.ShouldBeGreaterThanOrEqualTo(looks[index].GetCenter().Y, "afternoon is lower");
+            looks[(2 * 5) + index].Size.X.ShouldBeGreaterThan(looks[5 + index].Size.X, "dusk is longer than afternoon");
         }
-
-        looks[2 * 5].Size.X.ShouldBeGreaterThan(looks[5].Size.X, "dusk is longer than afternoon");
-        looks[10 + 4].Position.X.ShouldBeLessThan(looks[4].Position.X, "a building's shadow swings to the left");
 
         game.Services.Actions.Map(game.Context, "home");
         layer.Slanting(DayPhase.Evening, game.State.Maps["home"]).ShouldBe(new ShadowLayer.Slant(0, 1));
@@ -165,21 +161,21 @@ internal sealed class ShadowTests(Node testScene) : TestClass(testScene)
         await TestScene.Frames();
         Rect2 view = new(0, 0, 480, 270);
         ShadowLayer.Slant morning = new(1, 1.25f);
-        ShadowLayer.Slant evening = new(-1, 1.7f);
-        layer.Plant("rock", new Vector2(100, 200));
+        ShadowLayer.Slant afternoon = new(0.3f, 0.8f);
+        layer.Plant("tree_oak", new Vector2(100, 200));
 
         layer.Step(view, 1, morning, 0.05f);
         layer.Aim.ShouldBe(morning);
-        float before = layer.Area(0).Position.X;
+        Rect2 before = layer.Area(0);
 
-        layer.Step(view, 1, evening, 0.5f);
-        layer.Aim.Lean.ShouldBeInRange(-0.9f, 0.95f);
-        layer.Aim.Lean.ShouldBeLessThan(1f);
-        layer.Aim.Length.ShouldBeGreaterThan(1.25f);
-        layer.Area(0).Position.X.ShouldBeLessThan(before);
+        layer.Step(view, 1, afternoon, 0.5f);
+        layer.Aim.Low.ShouldBeInRange(0.31f, 0.99f);
+        layer.Aim.Length.ShouldBeInRange(0.81f, 1.24f);
+        layer.Area(0).Size.X.ShouldBeLessThan(before.Size.X);
+        layer.Area(0).GetCenter().X.ShouldBe(before.GetCenter().X);
 
-        layer.Step(view, 1, evening, 10);
-        layer.Aim.ShouldBe(evening);
+        layer.Step(view, 1, afternoon, 10);
+        layer.Aim.ShouldBe(afternoon);
         layer.QueueFree();
     }
 

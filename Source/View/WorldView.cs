@@ -582,7 +582,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
 
         foreach (ActorSprite actor in actors.Values)
         {
-            actor.Cast(shadows.Aim.Lean, shadows.Aim.Length);
+            actor.Cast(shadows.Aim.Length);
         }
 
         foreach (Sprite2D body in animals.Values.Select(animal => animal.Body).Concat(enemies.Values))
@@ -590,7 +590,6 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             if (body.GetNodeOrNull<Sprite2D>(footing) is { } shadow)
             {
                 float wide = Math.Clamp(body.RegionRect.Size.X * 0.75f / 16, 0.5f, 1.6f);
-                shadow.Position = new Vector2(MathF.Round(shadows.Aim.Lean * shadows.Aim.Length * 2), 0);
                 shadow.Scale = new Vector2(wide * (0.65f + (0.35f * shadows.Aim.Length)), 1);
             }
         }

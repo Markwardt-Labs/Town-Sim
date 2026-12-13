@@ -193,14 +193,10 @@ internal sealed partial class ActorSprite : Node2D
         }
     }
 
-    /// <summary>Throws the shadow under the feet the way the shadows of everything else fall.</summary>
-    /// <param name="lean">How far it leans, from -1 for left to 1 for right.</param>
+    /// <summary>Stretches the shadow under the feet the way the shadows of everything else are, keeping it centred under them.</summary>
     /// <param name="length">How long it is, where 1 is a plain shadow.</param>
-    public void Cast(float lean, float length)
-    {
-        shadow.Position = new Vector2(MathF.Round(lean * length * 2), -1);
-        shadow.Scale = new Vector2(0.65f + (0.35f * length), 1);
-    }
+    public void Cast(float length)
+        => shadow.Scale = new Vector2(0.65f + (0.35f * length), 1);
 
     /// <summary>Puts a hat on them or takes it off.</summary>
     /// <param name="worn">The hat's item, or null for none.</param>

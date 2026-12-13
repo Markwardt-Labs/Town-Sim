@@ -31,23 +31,23 @@ internal sealed class ActorSpriteTests(Node testScene) : TestClass(testScene)
         await TestScene.Frames();
     }
 
-    /// <summary>The shadow under the feet leans with the sun and stretches with the other shadows.</summary>
+    /// <summary>The shadow under the feet stretches with the other shadows and stays centred under them.</summary>
     [Test]
     public void TheShadowFollowsTheSun()
     {
         Sprite2D shadow = actor.GetChildren().OfType<Sprite2D>().First();
         Vector2 plain = shadow.Position;
 
-        actor.Cast(1, 1.25f);
-        shadow.Position.X.ShouldBeGreaterThan(plain.X);
+        actor.Cast(1.25f);
+        shadow.Position.ShouldBe(plain);
+        shadow.Position.X.ShouldBe(0f);
 
         float morning = shadow.Scale.X;
-        actor.Cast(-1, 1.7f);
-        shadow.Position.X.ShouldBeLessThan(plain.X);
+        actor.Cast(1.7f);
+        shadow.Position.ShouldBe(plain);
         shadow.Scale.X.ShouldBeGreaterThan(morning);
 
-        actor.Cast(0, 1);
-        shadow.Position.ShouldBe(plain);
+        actor.Cast(1);
         shadow.Scale.ShouldBe(Vector2.One);
     }
 

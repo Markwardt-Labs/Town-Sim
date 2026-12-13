@@ -1,6 +1,6 @@
 namespace Markwardt.TownSim;
 
-/// <summary>Soft shadows on the ground beside trees, bushes, buildings and the things that stand in the open, thrown by a sun that rises on the left, so they point right and down in the morning, fall short and mostly down in the afternoon and stretch left at dusk. They are purely cosmetic, drawn on each machine alone, under everything that stands.</summary>
+/// <summary>Soft shadows on the ground under trees, bushes, buildings and the things that stand in the open, each centred under its thing, and longer or shorter with the sun: long in the morning, short in the afternoon and longest at dusk. They are purely cosmetic, drawn on each machine alone, under everything that stands.</summary>
 internal sealed partial class ShadowLayer(IArt art) : Node2D
 {
     private readonly List<Patch> patches = [];
@@ -16,7 +16,7 @@ internal sealed partial class ShadowLayer(IArt art) : Node2D
     /// <summary>Gets how strong the shadows are now, from 0 for none to 1 for a bright morning.</summary>
     public float Strength { get; private set; }
 
-    /// <summary>Gets which way and how far the shadows are thrown now, easing between the looks of the phases.</summary>
+    /// <summary>Gets how low the sun is and how long the shadows are now, easing between the looks of the phases.</summary>
     public Slant Aim { get; private set; } = new(1, 1.25f);
 
     /// <inheritdoc />
@@ -66,10 +66,10 @@ internal sealed partial class ShadowLayer(IArt art) : Node2D
             ? 0
             : (phase switch { DayPhase.Morning => 1, DayPhase.Afternoon => 0.85f, _ => 0.3f }) * (weather == Weather.Snow ? 0.6f : 1);
 
-    /// <summary>Gets which way the shadows point and how long they are.</summary>
+    /// <summary>Gets how low the sun is and how long the shadows are.</summary>
     /// <param name="phase">The part of the day.</param>
     /// <param name="map">The map shown.</param>
-    /// <returns>Long and to the right in the morning, short and nearly straight down in the afternoon, longest and to the left in the evening, and plain in a room or a mine so that nothing there leans.</returns>
+    /// <returns>Low with long shadows in the morning, high with short ones in the afternoon, low with the longest in the evening, and plain in a room or a mine.</returns>
     public Slant Slanting(DayPhase phase, MapState map)
         => map.IsIndoors
             ? new Slant(0, 1)
@@ -77,7 +77,7 @@ internal sealed partial class ShadowLayer(IArt art) : Node2D
             {
                 DayPhase.Morning => new Slant(1, 1.25f),
                 DayPhase.Afternoon => new Slant(0.3f, 0.8f),
-                _ => new Slant(-1, 1.7f),
+                _ => new Slant(1, 1.7f),
             };
 
     /// <summary>Forgets every shadow.</summary>
@@ -100,23 +100,23 @@ internal sealed partial class ShadowLayer(IArt art) : Node2D
             string name = tree ? "shadow_tree" : "shadow_bush";
             float wide = art.Region(sprite).Size.X;
             Vector2 size = (art.Region(name).Size * wide / (tree ? 48 : 32)).Round();
-            patches.Add(new Patch(name, feet, size, wide * (tree ? 0.2f : 0.16f)));
+            patches.Add(new Patch(name, feet, size));
         }
         else if (sprite.StartsWith("fence", StringComparison.Ordinal) || sprite.StartsWith("iron_fence", StringComparison.Ordinal))
         {
             // Nearly a tile wide and low, so that the shadows of a run read as one strip.
-            patches.Add(new Patch("shadow_rock", feet, new Vector2(15, 6), 2));
+            patches.Add(new Patch("shadow_rock", feet, new Vector2(15, 6)));
         }
         else if (poles.Contains(sprite))
         {
             Vector2 picture = art.Region(sprite).Size;
-            patches.Add(new Patch("shadow_pole", feet, new Vector2(picture.Y * 0.75f, 4 + (picture.X * 0.1f)).Round(), 0));
+            patches.Add(new Patch("shadow_pole", feet, new Vector2(picture.Y * 0.75f, 4 + (picture.X * 0.1f)).Round()));
         }
         else if (lumps.Contains(sprite) || sprite.StartsWith("gem_nursery_", StringComparison.Ordinal) || sprite.StartsWith("ore_", StringComparison.Ordinal) || sprite.StartsWith("giant_", StringComparison.Ordinal))
         {
             Vector2 picture = art.Region(sprite).Size;
             Vector2 size = new((picture.X * 0.8f) + (picture.Y * 0.25f), Math.Clamp((picture.X * 0.35f) + (picture.Y * 0.08f), 6, 16));
-            patches.Add(new Patch("shadow_rock", feet, size.Round(), (picture.X * 0.1f) + (picture.Y * 0.12f)));
+            patches.Add(new Patch("shadow_rock", feet, size.Round()));
         }
         else
         {
@@ -126,7 +126,7 @@ internal sealed partial class ShadowLayer(IArt art) : Node2D
         covered = default;
     }
 
-    /// <summary>Lays the shadow of a building along its right side and its front.</summary>
+    /// <summary>Lays the shadow of a building along its front, centred under it.</summary>
     /// <param name="feet">The middle of the foot of the building.</param>
     /// <param name="footprint">The ground it stands on, in pixels.</param>
     /// <param name="wide">How wide its picture is.</param>
@@ -135,7 +135,7 @@ internal sealed partial class ShadowLayer(IArt art) : Node2D
         float half = MathF.Max(footprint.X, wide) / 2;
         float bottom = feet.Y + 3;
         float top = feet.Y - (footprint.Y * 0.7f) + 8;
-        patches.Add(new Patch("shadow_house", new Vector2(feet.X - half, top), new Vector2((half * 2) + 1, bottom - top), 6));
+        patches.Add(new Patch("shadow_house", new Vector2(feet.X - half, top), new Vector2(half * 2, bottom - top)));
         covered = default;
     }
 
@@ -148,7 +148,7 @@ internal sealed partial class ShadowLayer(IArt art) : Node2D
     {
         Slant before = Aim;
         Strength = primed ? Mathf.MoveToward(Strength, wanted, delta * 0.7f) : wanted;
-        Aim = primed ? new Slant(Mathf.MoveToward(before.Lean, slant.Lean, delta * 1.2f), Mathf.MoveToward(before.Length, slant.Length, delta * 0.6f)) : slant;
+        Aim = primed ? new Slant(Mathf.MoveToward(before.Low, slant.Low, delta * 1.2f), Mathf.MoveToward(before.Length, slant.Length, delta * 0.6f)) : slant;
         primed = true;
         Visible = Strength > 0.01f;
         Modulate = Colors.White with { A = Strength };
@@ -165,13 +165,13 @@ internal sealed partial class ShadowLayer(IArt art) : Node2D
         }
     }
 
-    /// <summary>Which way the shadows point and how long they are.</summary>
-    /// <param name="Lean">How far they lean from straight down, from -1 for left to 1 for right.</param>
+    /// <summary>How low the sun is and how long the shadows are.</summary>
+    /// <param name="Low">How low the sun is, from 0 overhead, when a shadow lies furthest below the foot of its thing, to 1 at the horizon.</param>
     /// <param name="Length">How long they are, where a bright morning is 1.25.</param>
-    internal readonly record struct Slant(float Lean, float Length);
+    internal readonly record struct Slant(float Low, float Length);
 
-    /// <summary>One shadow: its picture, where its thing stands, its size at a bright morning and how far it is pushed sideways by the sun.</summary>
-    private readonly record struct Patch(string Sprite, Vector2 Feet, Vector2 Size, float Push)
+    /// <summary>One shadow: its picture, where its thing stands and its size at a bright morning.</summary>
+    private readonly record struct Patch(string Sprite, Vector2 Feet, Vector2 Size)
     {
         /// <summary>Gets where and how big the shadow lies under a slant.</summary>
         /// <param name="slant">The slant of the shadows.</param>
@@ -179,19 +179,18 @@ internal sealed partial class ShadowLayer(IArt art) : Node2D
         public Rect2 Area(Slant slant)
         {
             float stretch = 0.5f + (0.4f * slant.Length);
-            float shift = slant.Lean * slant.Length / 1.25f;
-            float drop = 1 - MathF.Abs(slant.Lean);
+            float drop = 1 - slant.Low;
 
             if (Sprite == "shadow_house")
             {
-                return new Rect2((Feet + new Vector2(Push * shift, 0)).Round(), Size + new Vector2(0, drop * 3));
+                return new Rect2(Feet.Round(), Size + new Vector2(0, drop * 3));
             }
 
-            Vector2 size = new Vector2(Size.X * stretch, Size.Y).Round();
-            float reach = Sprite == "shadow_pole" ? size.X / 2 : Push * shift;
+            // An even width keeps the shadow's middle on the foot, which is on a pixel's edge.
+            Vector2 size = new(MathF.Round(Size.X * stretch / 2) * 2, MathF.Round(Size.Y));
             // Its middle lies at the foot of the thing, which hides the far half: a shadow wholly below the foot reads as
             // the thing hovering over it.
-            Vector2 middle = Feet + new Vector2(Sprite == "shadow_pole" ? reach * slant.Lean : reach, (drop * Size.Y * 0.15f) - 1);
+            Vector2 middle = Feet + new Vector2(0, (drop * Size.Y * 0.15f) - 1);
             return new Rect2((middle - (size / 2)).Round(), size);
         }
     }
