@@ -95,21 +95,51 @@ internal sealed class PoseBook
             Sway = -lead,
         };
 
-    // A run in six: a landing on one foot, the drive over it and a spring with both feet off the ground, then the same on the other side. The body leans into it, the trailing heel kicks high and the arms pump against the legs: bent at the elbow in profile, one up and one down from the front.
+    // A run in six: a landing on one foot, the drive over it and a spring with both feet off the ground, then the same on the other side. The body leans into it and the arms pump against the legs, one up and one down from the front. Profile has its own limbs, as a run only reads from the side by its bent knees, the heel kicked up behind and the elbows swinging past the body.
     private Pose[] Sprint()
     {
         Pose[] lead =
         [
-            Running(V(4f, 0f), V(-3.5f, 2.5f), 1f, -1f) with { HandR = V(-3f, -5f), HandL = V(2.5f, -2.5f), ProfileR = V(-3f, -3.5f), ProfileL = V(3.5f, -1.5f) },
-            Running(V(1f, 0f), V(-2f, 4f), 0f, -2f) with { HandR = V(-1f, -5f), HandL = V(1.5f, -3f), ProfileR = V(-1.5f, -4f), ProfileL = V(2f, -2.5f) },
-            Running(V(-3f, 1.5f), V(2.5f, 2.5f), -1f, -1f) with { HandR = V(1f, -4f), HandL = V(-1f, -5f), ProfileR = V(1f, -3.5f), ProfileL = V(-0.5f, -4f) },
+            Running(V(4f, 0f), V(-3.5f, 2.5f), 1f, -1f) with
+            {
+                HandR = V(-3f, -5f), HandL = V(2.5f, -2.5f),
+                ProfileFootR = V(4f, 0f), KneeR = V(2.5f, -4f), ProfileFootL = V(-5f, 4.5f), KneeL = V(-2.5f, -4f),
+                PumpR = ArmPump.Back, PumpL = ArmPump.Forward,
+            },
+            Running(V(1f, 0f), V(-2f, 4f), 0f, -2f) with
+            {
+                HandR = V(-1f, -5f), HandL = V(1.5f, -3f),
+                ProfileFootR = V(0f, 0f), KneeR = V(1.5f, -4f), ProfileFootL = V(-2.5f, 3f), KneeL = V(2.5f, -3f),
+                PumpR = ArmPump.Passing, PumpL = ArmPump.Passing,
+            },
+            Running(V(-3f, 1.5f), V(2.5f, 2.5f), -1f, -1f) with
+            {
+                HandR = V(1f, -4f), HandL = V(-1f, -5f),
+                ProfileFootR = V(-5f, 2f), KneeR = V(-2.5f, -4f), ProfileFootL = V(4f, 2f), KneeL = V(3.5f, -3f),
+                PumpR = ArmPump.Forward, PumpL = ArmPump.Back,
+            },
         ];
 
-        return [.. lead, .. lead.Select(pose => pose with { FootR = pose.FootL, FootL = pose.FootR, HandR = pose.HandL, HandL = pose.HandR, ProfileR = pose.ProfileL, ProfileL = pose.ProfileR })];
+        return [.. lead, .. lead.Select(Opposite)];
     }
 
+    private Pose Opposite(Pose pose)
+        => pose with
+        {
+            FootR = pose.FootL,
+            FootL = pose.FootR,
+            HandR = pose.HandL,
+            HandL = pose.HandR,
+            ProfileFootR = pose.ProfileFootL,
+            ProfileFootL = pose.ProfileFootR,
+            KneeR = pose.KneeL,
+            KneeL = pose.KneeR,
+            PumpR = pose.PumpL,
+            PumpL = pose.PumpR,
+        };
+
     private Pose Running(Vec3 footR, Vec3 footL, float crouch, float sway)
-        => new() { FootR = footR, FootL = footL, Crouch = crouch, Lean = 1f, HeadF = 1f, Sway = sway };
+        => new() { FootR = footR, FootL = footL, Crouch = crouch, Lean = 1f, ProfileLean = 2f, HeadF = 1f, Sway = sway };
 
     private Pose[] Hoe()
         =>

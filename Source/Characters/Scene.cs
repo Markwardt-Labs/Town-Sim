@@ -24,8 +24,9 @@ internal sealed class Scene
         Dy = Crouch + (int)MathF.Round(depth * pose.Lean);
         TorsoTop = rig.ShoulderY + Dy;
         HipRow = rig.HipY + Crouch;
-        Lean = view == Facing.Side ? (int)MathF.Round(pose.Lean) : 0;
-        HeadX = view == Facing.Side ? Math.Clamp((int)MathF.Round(pose.Lean + pose.HeadF), -2, 2) : 0;
+        float lean = pose.ProfileLean ?? pose.Lean;
+        Lean = view == Facing.Side ? (int)MathF.Round(lean) : 0;
+        HeadX = view == Facing.Side ? Math.Clamp((int)MathF.Round(lean + pose.HeadF), -2, 2) : 0;
         HeadY = rig.HeadTop + Dy - (int)MathF.Round(pose.HeadU);
     }
 

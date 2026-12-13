@@ -3,6 +3,14 @@ namespace Markwardt.TownSim;
 /// <summary>Paints an arm with its hand. An arm that hangs, at rest or swinging in a stride, has a fixed shape that bows out from the shoulder past the torso and ends in a mitten of a hand beside the hip; an arm doing something else is two bones from the shoulder to wherever the pose puts the hand.</summary>
 internal sealed class ArmPainter(TopPainter tops)
 {
+    // From the row under the neck down: digits are how far along the arm a pixel is, which the sleeve goes by, and 'h' is the fist.
+    private readonly Dictionary<ArmPump, (int Column, string[] Rows)> pumps = new()
+    {
+        [ArmPump.Back] = (-5, [".....00", "....11.", "..222..", "hh3....", "hh....."]),
+        [ArmPump.Passing] = (0, ["00..", "11..", ".22.", ".33.", "..hh", "..hh"]),
+        [ArmPump.Forward] = (0, ["00....", "11..hh", "22.4hh", ".33..."]),
+    };
+
     /// <summary>Gets where the hand ends up on the canvas, which is also where a held tool is anchored.</summary>
     /// <param name="s">The scene.</param>
     /// <param name="right">Whether it is the character's right arm.</param>
@@ -22,6 +30,14 @@ internal sealed class ArmPainter(TopPainter tops)
         {
             (int x, int w) = s.TorsoSpan(1);
             sx = sign < 0 ? Math.Max(2f, x - 1f) : Math.Min(14f, x + w + 1f);
+        }
+
+        if (Pump(s, right) is { } pump)
+        {
+            (int origin, string[] rows) = pumps[pump];
+            int row = Array.FindIndex(rows, line => line.Contains('h'));
+
+            return ((sx, sy), (Column(s) + origin + rows[row].IndexOf('h') + 1f, s.TorsoTop + 2f + row));
         }
 
         if (Hangs(target))
@@ -93,7 +109,11 @@ internal sealed class ArmPainter(TopPainter tops)
         int Cover(float along)
             => along >= length ? skin : along >= length - 1f ? cuff : sleeve;
 
-        if (Hangs(Target(s, right)))
+        if (Pump(s, right) is { } pump)
+        {
+            Pumping(l, s, right, pump, skin, Cover);
+        }
+        else if (Hangs(Target(s, right)))
         {
             Hanging(l, s, right, skin, Cover);
         }
@@ -107,6 +127,9 @@ internal sealed class ArmPainter(TopPainter tops)
 
     private static Vec3 Target(Scene s, bool right)
         => (s.View == Facing.Side ? (right ? s.Pose.ProfileR : s.Pose.ProfileL) : null) ?? (right ? s.Pose.HandR : s.Pose.HandL);
+
+    private static ArmPump? Pump(Scene s, bool right)
+        => s.View == Facing.Side ? (right ? s.Pose.PumpR : s.Pose.PumpL) : null;
 
     private static bool Hangs(Vec3 target)
         => target.U <= -4.4f && MathF.Abs(target.S) <= 0.6f && MathF.Abs(target.F) <= 4f;
@@ -195,6 +218,15 @@ internal sealed class ArmPainter(TopPainter tops)
             Put(hand + 1, 0, skin, Tone.Dark);
             Put(hand + 1, 1, skin);
         }
+    }
+
+    // Drawn out by hand like the hanging arm, as two bones this short bunch up into a bar across the chest. The far arm
+    // swings a pixel wider, so that its fist shows past the body.
+    private void Pumping(Layer l, Scene s, bool right, ArmPump pump, int skin, Func<float, int> cover)
+    {
+        (int origin, string[] rows) = pumps[pump];
+        int left = Column(s) + origin + (right || pump == ArmPump.Passing ? 0 : pump == ArmPump.Forward ? 1 : -1);
+        l.Stamp(rows, left, s.TorsoTop + 1, letter => letter == 'h' ? (skin, Tone.Mid) : (cover(letter - '0'), Tone.Mid));
     }
 
     private void Reaching(Layer l, Scene s, bool right, int skin, Func<float, int> cover)

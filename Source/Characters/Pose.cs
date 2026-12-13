@@ -24,6 +24,27 @@ internal sealed record Pose
     /// <summary>Gets where the left foot is, from where it stands at rest.</summary>
     public Vec3 FootL { get; init; }
 
+    /// <summary>Gets where the right foot is in profile when that differs from <see cref="FootR" />.</summary>
+    public Vec3? ProfileFootR { get; init; }
+
+    /// <summary>Gets where the left foot is in profile when that differs from <see cref="FootL" />.</summary>
+    public Vec3? ProfileFootL { get; init; }
+
+    /// <summary>Gets where the right knee is in profile, from the hip, or null for a straight leg.</summary>
+    public Vec3? KneeR { get; init; }
+
+    /// <summary>Gets where the left knee is in profile, from the hip, or null for a straight leg.</summary>
+    public Vec3? KneeL { get; init; }
+
+    /// <summary>Gets where the right arm is in a pumping swing, which in profile is drawn as that instead of reaching for <see cref="HandR" />.</summary>
+    public ArmPump? PumpR { get; init; }
+
+    /// <summary>Gets where the left arm is in a pumping swing.</summary>
+    public ArmPump? PumpL { get; init; }
+
+    /// <summary>Gets how far the shoulders are ahead of the hips in profile when that differs from <see cref="Lean" />.</summary>
+    public float? ProfileLean { get; init; }
+
     /// <summary>Gets how far the hips and everything above them are lowered.</summary>
     public float Crouch { get; init; }
 

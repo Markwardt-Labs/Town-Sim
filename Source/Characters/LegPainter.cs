@@ -11,7 +11,8 @@ internal sealed class LegPainter
     /// <returns>The hip point then the foot point.</returns>
     public ((float X, float Y) Hip, (float X, float Y) Foot) Points(Scene s, bool right)
     {
-        Vec3 foot = right ? s.Pose.FootR : s.Pose.FootL;
+        Vec3 foot = Stance(s, right);
+        float scale = Running(s, right) ? Scale(s.Rig) : 1f;
         float hipY = s.HipRow + 0.5f;
         float groundY = s.Rig.FootY + 0.5f;
         bool seated = s.Pose.Mode == BodyMode.Sitting;
@@ -20,7 +21,7 @@ internal sealed class LegPainter
         {
             float hx = 8.2f + (right ? 0f : -0.8f);
 
-            return ((hx, hipY), (hx + foot.F, groundY - (seated ? 0f : foot.U)));
+            return ((hx, hipY), (hx + (foot.F * scale), groundY - (seated ? 0f : foot.U * scale)));
         }
 
         float sign = (s.View == Facing.Front) == right ? -1f : 1f;
@@ -57,22 +58,68 @@ internal sealed class LegPainter
         int Cover(float d)
             => d < pantLen ? (bottomStyle == 4 && d > 2.4f ? cuff : pants) : skin;
 
+        Vec3? knee = Running(s, right) ? (right ? s.Pose.KneeR : s.Pose.KneeL) : null;
+
         if (s.Pose.Mode == BodyMode.Sitting)
         {
             Seated(l, thickness, s.View == Facing.Side, (hx, hy), (fx, fy), Cover);
+        }
+        else if (knee is { } bend)
+        {
+            float scale = Scale(s.Rig);
+            (float kx, float ky) = (hx + (bend.F * scale), hy - (bend.U * scale));
+            float thigh = MathF.Sqrt(((kx - hx) * (kx - hx)) + ((ky - hy) * (ky - hy)));
+            // A slanting shin carries the top of a boot with it, which drawn upright over the foot would miss it.
+            float shaft = s.Appearance.Shoes switch { 0 => 1f, 3 => 2f, _ => 0f };
+            int boot = l.Register(far ? p.Shoe.Dimmed() : p.Shoe);
+            l.Stroke(hx, hy, kx, ky, thickness, (d, e) => Cover(d));
+            l.Stroke(kx, ky, fx, fy, thickness, (d, e) => e < shaft ? boot : Cover(thigh + d));
         }
         else
         {
             l.Stroke(hx, hy, fx, fy, thickness, (d, e) => Cover(d));
         }
 
-        Foot(l, s, right, far, fx, (int)MathF.Floor(fy), skin);
+        Vec3 stance = Stance(s, right);
+
+        if (knee is not null && stance.U >= 2f && stance.F <= -2f)
+        {
+            Kicked(l, s, far, fx, (int)MathF.Floor(fy), skin);
+        }
+        else
+        {
+            Foot(l, s, right, far, fx, (int)MathF.Floor(fy), skin, knee is null);
+        }
 
         return l;
     }
 
+    private static Vec3 Stance(Scene s, bool right)
+        => (s.View == Facing.Side ? (right ? s.Pose.ProfileFootR : s.Pose.ProfileFootL) : null) ?? (right ? s.Pose.FootR : s.Pose.FootL);
+
+    private static bool Running(Scene s, bool right)
+        => s.View == Facing.Side && (right ? s.Pose.KneeR : s.Pose.KneeL) is not null;
+
+    // Legs are shorter on a child, and their stride with them.
+    private static float Scale(Rig rig)
+        => (rig.FootY - rig.HipY) / 8f;
+
+    // A foot kicked up behind hangs toes down, its sole turned back.
+    private void Kicked(Layer l, Scene s, bool far, float fx, int row, int skin)
+    {
+        int shoes = s.Appearance.Shoes;
+        Ramp ramp = far ? s.Palette.Shoe.Dimmed() : s.Palette.Shoe;
+        int shoe = l.Register(ramp);
+        int bare = shoes == 4 ? skin : shoe;
+        int left = (int)MathF.Floor(fx - 0.5f);
+
+        l.Row(row - 1, left, left + 1, bare, Tone.Light);
+        l.Row(row, left, left + 1, bare, Tone.Mid);
+        l.Set(left + 1, row + 1, bare, Tone.Dark);
+    }
+
     // A foot two rows high and a pixel broader than its leg: toward the outside seen from the front or back, and toward the toes in profile.
-    private void Foot(Layer l, Scene s, bool right, bool far, float fx, int row, int skin)
+    private void Foot(Layer l, Scene s, bool right, bool far, float fx, int row, int skin, bool upright)
     {
         int shoes = s.Appearance.Shoes;
         Ramp ramp = far ? s.Palette.Shoe.Dimmed() : s.Palette.Shoe;
@@ -99,11 +146,11 @@ internal sealed class LegPainter
         {
             l.Set(left, row - 1, shoe, Tone.Mid);
         }
-        else if (shoes == 0)
+        else if (shoes == 0 && upright)
         {
             l.Row(row - 2, left, left + width - 1, shoe, Tone.Mid);
         }
-        else if (shoes == 3)
+        else if (shoes == 3 && upright)
         {
             for (int y = row - 4; y <= row - 2; y++)
             {
@@ -133,8 +180,10 @@ internal sealed class LegPainter
         int mat = l.Register(p.Bottom);
         int rows = a.Bottom == 3 ? 4 : 3;
         (int x, int w) = s.TorsoSpan(s.Rig.TorsoRows - 1);
-        float minFoot = MathF.Min(s.Pose.FootR.F, s.Pose.FootL.F);
-        float maxFoot = MathF.Max(s.Pose.FootR.F, s.Pose.FootL.F);
+        // A running stride is longer than any cloth would follow.
+        float reach = Running(s, true) ? 2.5f : float.MaxValue;
+        float minFoot = Math.Clamp(MathF.Min(Stance(s, true).F, Stance(s, false).F), -reach, reach);
+        float maxFoot = Math.Clamp(MathF.Max(Stance(s, true).F, Stance(s, false).F), -reach, reach);
 
         for (int k = 1; k <= rows; k++)
         {

@@ -208,6 +208,27 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         axe[3].HandX.ShouldBeGreaterThan(axe[0].HandX);
     }
 
+    /// <summary>In profile a sprint pumps the fist from behind the hip to out past the chest, and both feet leave the ground in the spring of each stride.</summary>
+    [Test]
+    public void ASprintInProfilePumpsAndSprings()
+    {
+        CharacterStrip sprint = painter.Paint(appearance, "sprint");
+        FrameAnchors[] right = [.. sprint.Anchors.Skip((int)Direction.Right * sprint.Frames).Take(sprint.Frames)];
+
+        (right[2].HandX - right[0].HandX).ShouldBeGreaterThanOrEqualTo(8);
+        right[3].HandX.ShouldBe(right[2].HandX);
+
+        bool Grounded(int frame)
+        {
+            // The row under the soles, which takes the line round a planted foot.
+            int ground = ((int)Direction.Right * 32) + 30;
+
+            return Enumerable.Range(frame * 16, 16).Any(x => sprint.Pixels[(((ground * sprint.Frames * 16) + x) * 4) + 3] > 0);
+        }
+
+        Enumerable.Range(0, sprint.Frames).Select(Grounded).ShouldBe([true, true, false, true, true, false]);
+    }
+
     /// <summary>Held items in use, gift and eat hang at the hip, out of the face in the front view, and the bow is a drawn prop, never an icon over the face.</summary>
     [Test]
     public void HeldItemsStayOffTheFace()
