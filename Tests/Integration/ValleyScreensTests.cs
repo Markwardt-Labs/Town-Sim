@@ -359,7 +359,7 @@ internal sealed class ValleyScreensTests(Node testScene) : TestClass(testScene)
         Drawn("pet_dog_sleep").ShouldBeFalse();
     }
 
-    /// <summary>A tree on the southern edge stands below the map, and a farmer down there finds the toolbar moved out of the way to the top.</summary>
+    /// <summary>A tree on the southern edge stands below the map, each to its own depth so that the crowns are not a ruled hedge, and a farmer down there finds the toolbar moved out of the way to the top.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]
     public async Task TheFootOfAMapIsKeptClear()
@@ -378,7 +378,9 @@ internal sealed class ValleyScreensTests(Node testScene) : TestClass(testScene)
         }
 
         hud.Raised.ShouldBeTrue();
-        screen.All<Sprite2D>().ShouldContain(sprite => sprite.Position.Y == (game.Farm.Height * 16) + 41, "the border stands below the map");
+        List<float> sunk = [.. screen.All<Sprite2D>().Select(sprite => sprite.Position.Y - (game.Farm.Height * 16)).Where(depth => depth is >= 35 and <= 45)];
+        sunk.ShouldNotBeEmpty("the border stands below the map");
+        sunk.Distinct().Count().ShouldBeGreaterThan(2);
 
         menu = screen.All<GameMenu>().Single(found => found != menu);
         menu.Open(MenuPage.Pack);
@@ -397,6 +399,7 @@ internal sealed class ValleyScreensTests(Node testScene) : TestClass(testScene)
         List<Sprite2D> crowns = screen.All<Sprite2D>().Where(sprite => sprite.Texture is AtlasTexture && sprite.Position.Y <= 25).ToList();
         crowns.ShouldNotBeEmpty();
         crowns.ShouldAllBe(sprite => ((AtlasTexture)sprite.Texture).Region.Size.Y < 80);
+        crowns.Select(sprite => sprite.Position.Y).Distinct().Count().ShouldBeGreaterThan(2, "the crowns hang raggedly");
     }
 
     /// <summary>A wall of woods with a tree in every row of a column draws only every third, from the foot up, so that each crown shows whole rather than running into the next.</summary>

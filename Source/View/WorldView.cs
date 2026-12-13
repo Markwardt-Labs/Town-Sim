@@ -925,15 +925,21 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                 name += found.Kind == ObjectKind.Forage && map.GroundAt(cell) == Ground.Water ? "|afloat" : "";
                 if (Overhangs(map, cell, found, name))
                 {
-                    // Every other one hangs a little lower, so that the edge is ragged rather than ruled. Beside a way out over
-                    // the edge a crown hangs back from the road, which would otherwise run on under leaves behind whatever
-                    // blocks it.
+                    // Each hangs to its own depth and a little to one side, and some are turned about, unevenly, so that the
+                    // edge is ragged rather than ruled. Beside a way out over the edge a crown hangs back from the road, which would otherwise run on under
+                    // leaves behind whatever blocks it.
                     float aside = map.Warps.Any(warp => warp.From.Y == 0 && warp.From.X == cell.X + 1) ? -16 : map.Warps.Any(warp => warp.From.Y == 0 && warp.From.X == cell.X - 1) ? 16 : 0;
-                    wanted[index] = (name + (cell.X * 7 % 3 == 0 ? "|canopy|turned" : "|canopy"), new Vector2((cell.X * 16) + 8 + aside, ((cell.Y + 1) * 16) + 4 + (cell.X % 2 * 5)));
+                    wanted[index] = (name + (Roll(cell, 1) % 3 == 0 ? "|canopy|turned" : "|canopy"), new Vector2((cell.X * 16) + 8 + (aside == 0 ? (Roll(cell, 5) % 7) - 3 : aside), ((cell.Y + 1) * 16) + 4 + (Roll(cell, 2) % 8)));
                     continue;
                 }
 
                 float middle = (cell.X * 16) + 8;
+
+                // The trees walling the sides and foot of a map stand a little off the middles of their tiles, so that they do not line up like posts.
+                if (found.Kind == ObjectKind.Scenery && !map.IsIndoors && (cell.X == 0 || cell.X == map.Width - 1 || cell.Y == map.Height - 1) && map.Tall(found))
+                {
+                    middle += (Roll(cell, 3) % 7) - 3;
+                }
 
                 // Kelp roots off the middle of its tile, so that its stands do not line up in rows.
                 if (name.StartsWith("kelp", StringComparison.Ordinal))
@@ -1213,11 +1219,20 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     }
 
     // A tall tree on the southern edge stands below the map, so that only its crown shows: whole, it would
-    // hide the four rows above it, the animal yard among them.
+    // hide the four rows above it, the animal yard among them. Each stands to its own depth, so that the crowns
+    // do not make a ruled hedge.
     private int Sunk(MapState map, Cell cell, MapObject found, string sprite)
         // A bed's picture reaches down over the tile below the one it is kept at.
         => found.Kind == ObjectKind.Bed ? 16
-            : found.Kind == ObjectKind.Scenery && !map.IsIndoors && cell.Y == map.Height - 1 && art.Has(sprite) && art.Region(sprite).Size.Y >= 48 ? 44 : 0;
+            : found.Kind == ObjectKind.Scenery && !map.IsIndoors && cell.Y == map.Height - 1 && art.Has(sprite) && art.Region(sprite).Size.Y >= 48 ? 38 + (Roll(cell, 4) % 11) : 0;
+
+    // A number fixed by the tile and the purpose it is drawn for, unrelated to its neighbours', so that what it varies shows no lattice.
+    private int Roll(Cell cell, int salt)
+    {
+        int hash = (cell.X * 374761393) ^ (cell.Y * 668265263) ^ (salt * 1442695041);
+        hash = (hash ^ (hash >>> 13)) * 1274126177;
+        return (hash ^ (hash >>> 16)) & 0x7fffffff;
+    }
 
     // A tree on the northern edge would show nothing but its trunk, a fence of bare posts, so only its crown is
     // drawn, hanging over the edge as the forest beyond it would.

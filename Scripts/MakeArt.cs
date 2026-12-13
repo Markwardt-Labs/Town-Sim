@@ -20142,7 +20142,7 @@ static partial class Art
         return c;
     }
 
-    private static Canvas CliffFace() => RockFace(Cliff(), "crag_face", new Ramp("2e1c26", "4c343e", "80606a"), "3a2630", "a07c88");
+    private static Canvas CliffFace(int cut = 0) => RockFace(Cliff(), "crag_face", new Ramp("2e1c26", "4c343e", "80606a"), "3a2630", "a07c88", cut);
 
     // Slow bright rivers under a skin of darker crust.
     private static Canvas Molten(string name, int frame)
@@ -20408,7 +20408,10 @@ static partial class Art
         Add("ash0", Ash("ash0", false));
         Add("ash1", Ash("ash1", true));
         Add("crag", Cliff());
-        Add("crag_face", CliffFace());
+        for (int cut = 0; cut < Joints * Joints; cut++)
+        {
+            Add(Cut("crag_face", cut), CliffFace(cut));
+        }
         Add("lava0", Molten("lava", 0));
         Add("lava1", Molten("lava", 1));
         Add("basalt0", Cooled("basalt0", false));
@@ -21473,7 +21476,10 @@ static partial class Art
         Add("cliff", SeaCliff());
         Add("cliff1", SeaCliffCut("cliff1", false));
         Add("cliff2", SeaCliffCut("cliff2", true));
-        Add("cliff_face", SeaCliffFace());
+        for (int cut = 0; cut < Joints * Joints; cut++)
+        {
+            Add(Cut("cliff_face", cut), SeaCliffFace(cut));
+        }
         Add("sea_stack", SeaStack());
         Add("kerb_w", Kerb(true));
         Add("kerb_e", Kerb(false));
@@ -21581,12 +21587,15 @@ static partial class Art
         return c;
     }
 
-    private static Canvas SeaCliffFace()
+    // Moss clings in tufts along the foot of the face, wherever the cut puts them.
+    private static Canvas SeaCliffFace(int cut = 0)
     {
-        Canvas c = RockFace(SeaCliff(), "cliff_face", new Ramp("26303a", "42505c", "7a8a98"), "323e4a", "aebcc8");
-        foreach ((int x, int y) in new[] { (1, 15), (2, 15), (3, 14), (9, 15), (10, 14), (11, 15) })
+        Canvas c = RockFace(SeaCliff(), "cliff_face", new Ramp("26303a", "42505c", "7a8a98"), "323e4a", "aebcc8", cut);
+        Random rng = Seeded(Cut("cliff_face", cut) + "_moss");
+        for (int tuft = rng.Next(3); tuft > 0; tuft--)
         {
-            c.Px(x, y, y == 14 ? "4c8458" : "2c4a44");
+            int x = 1 + rng.Next(12);
+            c.Px(x, 15, "2c4a44").Px(x + 1, 14, "4c8458").Px(x + 2, 15, "2c4a44");
         }
 
         return c;
@@ -22097,7 +22106,10 @@ static partial class Art
         Add("onsen1", OnsenWater(1));
 
         Add("bluff", Bluff());
-        Add("bluff_face", BluffFace());
+        for (int cut = 0; cut < Joints * Joints; cut++)
+        {
+            Add(Cut("bluff_face", cut), BluffFace(cut));
+        }
         Add("bathhouse", Bathhouse());
         Add("bamboo", BambooClump());
         Add("ore_sulphur", SulphurOre());
@@ -22207,10 +22219,19 @@ static partial class Art
         return c;
     }
 
-    private static Canvas BluffFace()
+    // A fleck of ore glints in some cuts of the face.
+    private static Canvas BluffFace(int cut = 0)
     {
-        Canvas c = RockFace(Bluff(), "bluff_face", new Ramp("3c2a26", "5c443c", "906e5c"), "4c3630", "bc9680");
-        return c.Px(12, 12, "e8c460").Px(11, 13, "c89438");
+        Canvas c = RockFace(Bluff(), "bluff_face", new Ramp("3c2a26", "5c443c", "906e5c"), "4c3630", "bc9680", cut);
+        Random rng = Seeded(Cut("bluff_face", cut) + "_ore");
+        if (cut % 4 == 1)
+        {
+            int x = 2 + rng.Next(12);
+            int y = 8 + rng.Next(5);
+            c.Px(x, y, "e8c460").Px(x - 1, y + 1, "c89438");
+        }
+
+        return c;
     }
 
     private static Canvas SoakRipple()
@@ -23165,12 +23186,12 @@ static partial class Art
     }
 
     // Layers the edge of a cliff or wall face: the top surface catches the light along its brink, a jagged lit lip hangs over the face, the lip's shadow runs down the face and the foot sinks into darkness.
-    private static Canvas Ledge(Canvas c, Rgba lip, int row = 4)
+    private static Canvas Ledge(Canvas c, Rgba lip, int row = 4, Random? chips = null)
     {
         Rgba shadow = "1c1018";
         for (int x = 0; x < 16; x++)
         {
-            bool chip = ((x * 5) + (x / 3)) % 7 is 0 or 3;
+            bool chip = chips is null ? ((x * 5) + (x / 3)) % 7 is 0 or 3 : chips.Next(7) < 2;
             c.Px(x, row - 1, c.Get(x, row - 1).Mix(lip, 0.4f).WithAlpha(255));
             c.Px(x, row, lip);
             if (chip)
@@ -23191,10 +23212,13 @@ static partial class Art
         return c;
     }
 
-    // A rock face seen from the front: two courses of rounded stones of uneven size, each lit along its top and left and dark underneath, wrapped so that a run of cliff shows no seam.
-    private static Canvas RockFace(Canvas top, string name, Ramp rock, Rgba face, Rgba lip)
+    // A rock face seen from the front: two courses of rounded stones of uneven size, each lit along its top and left and dark underneath.
+    // The face comes in a cut for every pair of the joints it can have at its left and right edges, numbered left joint times Joints
+    // plus right joint, with the stone that straddles a joint the same on both sides of it: the ground layer picks a joint for every
+    // edge between two tiles of face, so that a run of face shows no seam and does not repeat.
+    private static Canvas RockFace(Canvas top, string name, Ramp rock, Rgba face, Rgba lip, int cut = 0)
     {
-        Random rng = Seeded(name);
+        Random rng = Seeded(Cut(name, cut));
         Canvas c = New(16, 16);
         for (int y = 0; y < 5; y++)
         {
@@ -23205,35 +23229,64 @@ static partial class Art
         }
 
         c.Rect(0, 5, 16, 11, face.Mix("0c0810", 0.4f));
-        foreach ((int course, int[] widths) in new (int, int[])[] { (6, [9, 7]), (11, [5, 6, 5]) })
+        foreach ((int course, int index) in new[] { (6, 0), (11, 1) })
         {
-            int left = rng.Next(16);
-            foreach (int width in widths)
+            (int Before, int After, int Lift, float Shade, int Crack) Joint(int joint)
             {
-                int y = course - rng.Next(2);
+                Random shared = Seeded($"{name}_joint{index}_{joint}");
+                return (2 + shared.Next(4), 2 + shared.Next(4), shared.Next(2), 0.35f + (shared.NextSingle() * 0.35f), shared.Next(64));
+            }
+
+            void Stone(int left, int width, int lift, float shade, int crack)
+            {
+                int y = course - lift;
                 int height = course + 4 - y;
-                Rgba tone = face.Mix(rock.Light, 0.35f + (rng.NextSingle() * 0.35f));
+                Rgba tone = face.Mix(rock.Light, shade);
                 for (int j = 0; j < height; j++)
                 {
                     for (int i = 0; i < width - 1; i++)
                     {
-                        if ((i == 0 || i == width - 2) && (j == 0 || j == height - 1))
+                        if (((i == 0 || i == width - 2) && (j == 0 || j == height - 1)) || left + i is < 0 or > 15)
                         {
                             continue;
                         }
 
                         Rgba color = j == 0 ? tone.Mix(rock.Light, 0.85f) : j == height - 1 || i == width - 2 ? tone.Mix("0c0810", 0.3f) : i == 0 ? tone.Mix(rock.Light, 0.4f) : tone;
-                        c.Wrap(left + i, y + j, color);
+                        c.Px(left + i, y + j, color);
                     }
                 }
 
-                c.Wrap(left + 1 + rng.Next(width - 3), y + 2, tone.Mix("0c0810", 0.25f));
-                left += width;
+                int split = left + 1 + (crack % (width - 3));
+                if (split is >= 0 and <= 15)
+                {
+                    c.Px(split, y + 2, tone.Mix("0c0810", 0.25f));
+                }
+            }
+
+            (int before, int after, int lift, float shade, int crack) = Joint(cut / Joints);
+            Stone(-before, before + after + 1, lift, shade, crack);
+            int start = after + 1;
+            (before, after, lift, shade, crack) = Joint(cut % Joints);
+            Stone(16 - before, before + after + 1, lift, shade, crack);
+
+            int span = 16 - before - start;
+            int first = span >= 9 && rng.Next(3) > 0 ? 4 + rng.Next(span - 7) : span;
+            Stone(start, first, rng.Next(2), 0.35f + (rng.NextSingle() * 0.35f), rng.Next(64));
+            if (first < span)
+            {
+                Stone(start + first, span - first, rng.Next(2), 0.35f + (rng.NextSingle() * 0.35f), rng.Next(64));
             }
         }
 
-        return Ledge(c, lip);
+        return Ledge(c, lip, chips: rng);
     }
+
+    // How many joints a rock face can have at each edge of a tile; it comes in Joints times Joints cuts.
+    private static readonly int Joints = 3;
+
+    // The name of one cut of a tile: the first keeps the plain name, so that whatever asks for the tile by it gets the first.
+    private static string Cut(string name, int cut)
+        => cut == 0 ? name : name + cut;
 
     private static Canvas Sand()
     {
@@ -23953,8 +24006,11 @@ static partial class Art
 
     private static void Terrain()
     {
-        Add("cave_face", RockFace(CaveWall(), "cave_face", new Ramp("3a2b37", "6c5662", "a8929a"), "46343f", "c8b0b6"));
-        Add("deep_face", RockFace(DeepWall(), "deep_face", new Ramp("261c30", "4c3c60", "827098"), "2e2238", "a08cb4"));
+        for (int cut = 0; cut < Joints * Joints; cut++)
+        {
+            Add(Cut("cave_face", cut), RockFace(CaveWall(), "cave_face", new Ramp("3a2b37", "6c5662", "a8929a"), "46343f", "c8b0b6", cut));
+            Add(Cut("deep_face", cut), RockFace(DeepWall(), "deep_face", new Ramp("261c30", "4c3c60", "827098"), "2e2238", "a08cb4", cut));
+        }
         Add("wallshade_n", WallShade(true));
         Add("wallshade_w", WallShade(false));
         Add("wallbase", Skirting(false));
@@ -24081,14 +24137,17 @@ static partial class Art
         Quarters("tilled", Tilled("tilled", false), piece => Banked(piece, [rim, rim.WithAlpha(120)], Furrows, shadow: rim.WithAlpha(60)));
         Quarters("tilled_wet", Tilled("tilled_wet", true), piece => Banked(piece, [rim.WithAlpha(230), rim.WithAlpha(100)], Furrows));
 
-        foreach ((string name, Canvas top, Canvas face, Rgba light) in new[] { ("crag", Cliff(), CliffFace(), (Rgba)"a07c88"), ("cliff", SeaCliff(), SeaCliffFace(), (Rgba)"aebcc8"), ("cliff1", SeaCliffCut("cliff1", false), SeaCliffFace(), (Rgba)"aebcc8"), ("cliff2", SeaCliffCut("cliff2", true), SeaCliffFace(), (Rgba)"aebcc8"), ("bluff", Bluff(), BluffFace(), (Rgba)"bc9680") })
+        foreach ((string name, Canvas top, Rgba light) in new[] { ("crag", Cliff(), (Rgba)"a07c88"), ("cliff", SeaCliff(), (Rgba)"aebcc8"), ("cliff1", SeaCliffCut("cliff1", false), (Rgba)"aebcc8"), ("cliff2", SeaCliffCut("cliff2", true), (Rgba)"aebcc8"), ("bluff", Bluff(), (Rgba)"bc9680") })
         {
             Quarters(name, top, piece => Banked(piece, ["1c1018", light, light.WithAlpha(120)]));
 
             // The other cuts of a crown have no face of their own.
             if (!char.IsDigit(name[^1]))
             {
-                Quarters(name + "_face", face, piece => Banked(piece, ["1c1018"]));
+                for (int cut = 0; cut < Joints * Joints; cut++)
+                {
+                    Quarters(Cut(name + "_face", cut), Made(Cut(name + "_face", cut)), piece => Banked(piece, ["1c1018"]));
+                }
             }
         }
     }
@@ -24224,7 +24283,10 @@ static partial class Art
 
         foreach ((string tile, Contour contour) in new[] { ("cave_face", Boulders), ("deep_face", Boulders), ("barrow_face", Brickwork), ("arena_face", Brickwork) })
         {
-            Quarters(tile, Made(tile), piece => Banked(piece, ["1c1018"], contour));
+            for (int cut = 0; cut < (contour == Boulders ? Joints * Joints : 1); cut++)
+            {
+                Quarters(Cut(tile, cut), Made(Cut(tile, cut)), piece => Banked(piece, ["1c1018"], contour));
+            }
         }
 
         Quarters("rug", Made("rug"), piece => Banked(piece, ["4c1826", "e8c070", "7c2434"], Weave));

@@ -873,7 +873,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
             Ground.Vent => "vent" + water,
             Ground.Ash => "ash" + (hash < 20 ? 1 : 0),
             // A cliff seen from the ground below it shows its face.
-            Ground.Crag => map.GroundAt(new Cell(x, y + 1)) is Ground.Crag or Ground.Void ? "crag" : "crag_face",
+            Ground.Crag => map.GroundAt(new Cell(x, y + 1)) is Ground.Crag or Ground.Void ? "crag" : Face("crag_face", cell),
             Ground.Lava => "lava" + ((hash + water) % 2),
             Ground.Basalt => "basalt" + (hash % 2),
             // The second cut, in flower or with dead heather standing out of the snow, is strewn thinly and unevenly.
@@ -882,13 +882,13 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
             // A sea cliff seen from the ground below it shows its face.
             // Its crown comes in three cuts, the one the birds have streaked strewn thinly so that the streaks show no lattice.
             Ground.Cliff when Seen(new Cell(x, y + 1)) is Ground.Cliff or Ground.Void => Scramble(x, y) % 11 == 0 ? "cliff2" : Scramble(x, y) % 2 == 0 ? "cliff1" : "cliff",
-            Ground.Cliff => "cliff_face",
+            Ground.Cliff => Face("cliff_face", cell),
             Ground.Brine => "brine" + (hash < 20 ? 1 : 0),
             // Snow lies thick round the steaming hollow in winter.
             Ground.Tuff => (season == Season.Winter ? "tuff_snow" : "tuff") + (hash % 2),
             Ground.Onsen => "onsen" + water,
             // The bluff seen from the floor below it shows its face.
-            Ground.Bluff => map.GroundAt(new Cell(x, y + 1)) is Ground.Bluff or Ground.Void ? "bluff" : "bluff_face",
+            Ground.Bluff => map.GroundAt(new Cell(x, y + 1)) is Ground.Bluff or Ground.Void ? "bluff" : Face("bluff_face", cell),
             Ground.Water => (Scramble(x, y) % 100 < 18 ? "water_crest" : "water") + water,
             Ground.Stone => Cut("stone_floor", cell),
             Ground.Floor => Cut("wood_floor", cell),
@@ -896,7 +896,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
             Ground.Wall => "wall",
             Ground.Cave => (deep ? "deep_floor" : "cave_floor") + (hash < 20 ? 1 : hash < 50 ? 2 : hash < 75 ? 3 : 0),
             // A cave wall seen from the floor below it shows its face.
-            Ground.CaveWall => map.GroundAt(new Cell(x, y + 1)) == Ground.Cave ? (deep ? "deep_face" : "cave_face") : (deep ? "deep_wall" : "cave_wall"),
+            Ground.CaveWall => map.GroundAt(new Cell(x, y + 1)) == Ground.Cave ? Face(deep ? "deep_face" : "cave_face", cell) : (deep ? "deep_wall" : "cave_wall"),
             Ground.Bridge => DeckTile(cell),
             // The second cut is in flower, which is kept rare and uneven so that the blooms show no lattice.
             Ground.Alpine => season == Season.Winter ? "snow" + (hash % 2) : "alpine_grass" + (Scramble(x, y) % 9 == 0 ? 1 : 0),
@@ -909,6 +909,14 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
             _ => "",
         };
     }
+
+    // A rock face comes in a cut for every pair of the three joints it can have at its left and right edges, numbered left joint times
+    // three plus right joint; each edge between two tiles takes its own joint, so that a run of face meets without a seam and does not repeat.
+    private string Face(string name, Cell cell)
+        => (Joint(cell.X, cell.Y) * 3) + Joint(cell.X + 1, cell.Y) is int cut and > 0 ? name + cut : name;
+
+    private int Joint(int x, int y)
+        => Scramble(unchecked((x * 7) + 3), unchecked((y * 13) + 101)) % 3;
 
     // Floorboards, flagstones and bare earth come in several cuts, picked by the tile, so that their joints and patches fall unevenly.
     private string Cut(string name, Cell cell)
@@ -1285,7 +1293,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
     {
         bool cliff = Casts(ground);
         // A face that stands on a path keeps a straight foot, or a sliver of the path would show in under it.
-        bool footed = tile.EndsWith("_face", StringComparison.Ordinal) && Surface(new Cell(cell.X, cell.Y + 1)) == "path";
+        bool footed = tile.Contains("_face", StringComparison.Ordinal) && Surface(new Cell(cell.X, cell.Y + 1)) == "path";
         int joined = Joined(cell, beside => !map!.Contains(beside) || Seen(beside) == ground || (footed && beside.Y == cell.Y + 1 && Surface(beside) == "path")
             || (cliff ? Casts(Seen(beside)) || map.GroundAt(beside) is Ground.Void or Ground.Water or Ground.Spring or Ground.Onsen or Ground.Lava or Ground.Chasm : map.GroundAt(beside) == Ground.Bridge));
         for (int quarter = 0; quarter < quarters.Length; quarter++)

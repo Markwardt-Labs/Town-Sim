@@ -1433,16 +1433,25 @@ internal sealed class MapGenerator : IMapGenerator
     {
         float phase = seed % 100;
 
+        // The pass has square shoulders on both sides; elsewhere the brink wanders in short, uneven runs, since long ones read as a wall.
+        int[] depths = [.. Enumerable.Range(0, map.Width).Select(x => x is >= 27 and <= 36 ? 3
+            : Math.Clamp((int)MathF.Round(2.9f + (0.9f * MathF.Sin((x * 0.7f) + phase)) + (0.6f * MathF.Sin((x * 0.29f) + (phase * 2.3f))) + (0.45f * MathF.Sin((x * 1.9f) + (phase * 0.7f)))), 2, 4))];
+
+        // A notch or spur a single column wide would be all rim and no face.
+        for (int x = 1; x < map.Width - 1; x++)
+        {
+            if (depths[x] != depths[x - 1] && depths[x] != depths[x + 1] && x is not (>= 27 and <= 36))
+            {
+                depths[x] = depths[x - 1];
+            }
+        }
+
         for (int x = 0; x < map.Width; x++)
         {
-            if (x is 31 or 32)
+            if (x is not (31 or 32))
             {
-                continue;
+                Fill(map, x, 0, 1, depths[x], Ground.Cliff);
             }
-
-            // The pass has square shoulders on both sides.
-            int depth = x is >= 27 and <= 36 ? 3 : Math.Clamp((int)MathF.Round(2.6f + MathF.Sin((x * 0.42f) + phase) + (0.8f * MathF.Sin((x * 0.17f) + (phase * 2.3f)))), 2, 4);
-            Fill(map, x, 0, 1, depth, Ground.Cliff);
         }
     }
 
@@ -1533,8 +1542,14 @@ internal sealed class MapGenerator : IMapGenerator
     {
         float phase = seed % 100;
 
+        Random random = new(seed + 41);
+
         int Depth(int along, float side)
             => Math.Clamp((int)MathF.Round(1.8f + (1.2f * MathF.Sin((along * 0.55f) + phase + side)) + MathF.Sin((along * 0.23f) + (side * 3))), 1, 4);
+
+        // Oaks and pines stand in stands of their own kind that drift into one another, rather than in a lattice.
+        string Kind(int x, int y)
+            => MathF.Sin((x * 0.31f) + phase) + MathF.Sin((y * 0.27f) - (phase * 1.7f)) + MathF.Sin(((x + y) * 0.19f) + (phase * 0.6f)) + ((random.NextSingle() - 0.5f) * 2.2f) > 0.5f ? "tree_oak" : "tree_pine";
 
         for (int y = 0; y < map.Height; y++)
         {
@@ -1546,7 +1561,7 @@ internal sealed class MapGenerator : IMapGenerator
 
                 if (map.GroundAt(cell) is not (Ground.Water or Ground.Bridge) && !Shades(map, cell, Ground.Cliff) && (edge || (deep && !reserved(cell))))
                 {
-                    Put(map, cell, ObjectKind.Scenery, ((x * 7) + (y * 13)) % 5 < 2 ? "tree_oak" : "tree_pine");
+                    Put(map, cell, ObjectKind.Scenery, Kind(x, y));
                 }
             }
         }

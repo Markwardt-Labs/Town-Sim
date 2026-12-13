@@ -62,8 +62,8 @@ internal sealed class ArtTests(Node testScene) : TestClass(testScene)
     [Test]
     public void EveryPatchHasItsQuartersAndTheyJoinUp()
     {
-        string[] patches = ["ice0", "ice1",
-            "tilled", "tilled_wet", "crag", "crag_face", "cliff", "cliff1", "cliff2", "cliff_face", "bluff", "bluff_face"];
+        string[] patches = ["ice0", "ice1", "tilled", "tilled_wet", "crag", "cliff", "cliff1", "cliff2", "bluff",
+            .. ((string[])["crag_face", "cliff_face", "bluff_face"]).SelectMany(face => Enumerable.Range(0, 9).Select(cut => cut == 0 ? face : face + cut))];
         Have(patches.SelectMany(patch => ((string[])["first", "second", "outer", "inner"]).SelectMany(piece => Enumerable.Range(0, 4).Select(quarter => $"{patch}_{piece}{quarter}"))));
 
         Image sheet = art.Sheet.GetImage();
@@ -79,6 +79,31 @@ internal sealed class ArtTests(Node testScene) : TestClass(testScene)
 
                 Ground(left, 7).ShouldBe(Ground(right, 0), patch);
                 Ground(left, 0).ShouldBe(Ground(right, 7), patch);
+            }
+        }
+    }
+
+    /// <summary>Every rock face comes in nine cuts, one for each pair of the three joints at its left and right edges, and the stones at a joint are the same in every cut that has it, so that any two cuts sharing a joint meet without a seam.</summary>
+    [Test]
+    public void RockFacesMeetAtSharedJoints()
+    {
+        Image sheet = art.Sheet.GetImage();
+
+        foreach (string face in (ReadOnlySpan<string>)["crag_face", "cliff_face", "bluff_face", "cave_face", "deep_face"])
+        {
+            string Cut(int left, int right) => (left * 3) + right == 0 ? face : face + ((left * 3) + right);
+            Color Pixel(string cut, int x, int y) => sheet.GetPixel((int)art.Region(cut).Position.X + x, (int)art.Region(cut).Position.Y + y);
+
+            for (int joint = 0; joint < 3; joint++)
+            {
+                for (int other = 1; other < 3; other++)
+                {
+                    for (int y = 9; y < 16; y++)
+                    {
+                        Pixel(Cut(other, joint), 15, y).ShouldBe(Pixel(Cut(0, joint), 15, y), $"{face} joint {joint}");
+                        Pixel(Cut(joint, other), 0, y).ShouldBe(Pixel(Cut(joint, 0), 0, y), $"{face} joint {joint}");
+                    }
+                }
             }
         }
     }
