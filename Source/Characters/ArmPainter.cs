@@ -168,7 +168,13 @@ internal sealed class ArmPainter(TopPainter tops)
 
         // Columns count from two outside the torso's edge and run inward.
         void Put(int row, int column, int material, Tone tone = Tone.Mid)
-            => l.Set(side ? column : sign < 0 ? Math.Max(1, x - 2 + column) : Math.Min(14, x + w + 1 - column), top + row, material, tone);
+        {
+            // A lithe arm does without the outermost of the columns.
+            if (side || column > 0 || !s.Rig.Lithe)
+            {
+                l.Set(side ? column : sign < 0 ? Math.Max(1, x - 2 + column) : Math.Min(14, x + w + 1 - column), top + row, material, tone);
+            }
+        }
 
         if (side)
         {
@@ -246,8 +252,9 @@ internal sealed class ArmPainter(TopPainter tops)
         }
 
         (int x, int w) = s.TorsoSpan(1);
+        string[] hung = s.Rig.Lithe ? [.. behind[pump].Select(line => "." + line[1..])] : behind[pump];
 
-        return Sign(s.View, right) < 0 ? (x - 2, behind[pump]) : (x + w, [.. behind[pump].Select(line => new string([.. line.Reverse()]))]);
+        return Sign(s.View, right) < 0 ? (x - 2, hung) : (x + w, [.. hung.Select(line => new string([.. line.Reverse()]))]);
     }
 
     private void Reaching(Layer l, Scene s, bool right, int skin, Func<float, int> cover)

@@ -247,6 +247,30 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         up[0].HandY.ShouldBeGreaterThan(up[3].HandY);
     }
 
+    /// <summary>Only the broad build is drawn heavy: the others stay trim at the waist from every side, the slim one trimmest.</summary>
+    [Test]
+    public void OnlyTheBroadBuildIsHeavy()
+    {
+        int[] Waist(Build build)
+        {
+            CharacterStrip idle = painter.Paint(appearance with { Build = build }, "idle");
+
+            return
+            [
+                .. ((Direction[])[Direction.Down, Direction.Right, Direction.Up]).Select(direction =>
+                {
+                    int row = ((int)direction * 32) + 19;
+
+                    return Enumerable.Range(0, 16).Count(x => idle.Pixels[(((row * idle.Frames * 16) + x) * 4) + 3] > 0);
+                }),
+            ];
+        }
+
+        Waist(Build.Slim).ShouldBe([10, 7, 10]);
+        Waist(Build.Average).ShouldBe([12, 8, 12]);
+        Waist(Build.Broad).ShouldBe([16, 10, 16]);
+    }
+
     /// <summary>Held items in use, gift and eat hang at the hip, out of the face in the front view, and the bow is a drawn prop, never an icon over the face.</summary>
     [Test]
     public void HeldItemsStayOffTheFace()
@@ -1076,7 +1100,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         Ramp shirt = Ramp.From(Wardrobe.ClothColors[look.TopColor]);
 
         (Extent(cell, 14).Right - Extent(cell, 14).Left).ShouldBeLessThan(Extent(cell, 18).Right - Extent(cell, 18).Left);
-        Enumerable.Range(5, 6).Count(x => PixelAt(cell, x, 17) == shirt.Mid || PixelAt(cell, x, 17) == shirt.Dark || PixelAt(cell, x, 17) == shirt.Light).ShouldBe(6);
+        Enumerable.Range(6, 4).Count(x => PixelAt(cell, x, 17) == shirt.Mid || PixelAt(cell, x, 17) == shirt.Dark || PixelAt(cell, x, 17) == shirt.Light).ShouldBe(4);
     }
 
     /// <summary>Seen from behind, what the hands do in front of the body is hidden by it.</summary>

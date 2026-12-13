@@ -33,6 +33,9 @@ internal sealed record Rig
     /// <summary>Gets the length of an arm from shoulder to hand.</summary>
     public required float ArmLength { get; init; }
 
+    /// <summary>Gets a value indicating whether a hanging arm shows a pixel thinner from the front or behind.</summary>
+    public bool Lithe { get; init; }
+
     /// <summary>Gets a value indicating whether this is a child's body.</summary>
     public required bool Child { get; init; }
 
@@ -50,14 +53,16 @@ internal sealed record Rig
     /// <returns>The measurements.</returns>
     public static Rig For(Appearance a)
     {
-        int build = (int)a.Build;
-        int torso = 6 + (build * 2);
-        int leg = build == 2 ? 3 : 2;
-        int side = 6 + build;
+        // Only the broad build is meant to look heavy. The slim one is told from the average by thinner arms and less depth.
+        bool broad = a.Build == Build.Broad;
+        int torso = broad ? 10 : 6;
+        int leg = broad ? 3 : 2;
+        int side = a.Build switch { Build.Slim => 5, Build.Average => 6, _ => 8 };
+        bool lithe = a.Build == Build.Slim;
 
         return a.Child
-            ? new Rig { HeadTop = 9, HeadRows = 9, ShoulderY = 18, HipY = 23, TorsoW = Math.Max(6, torso - 2), LegW = 2, SideW = side - 1, ArmLength = 4f, Child = true }
-            : new Rig { HeadTop = 4, HeadRows = 9, ShoulderY = 13, HipY = 21, TorsoW = torso, LegW = leg, SideW = side, ArmLength = 6f, Child = false };
+            ? new Rig { HeadTop = 9, HeadRows = 9, ShoulderY = 18, HipY = 23, TorsoW = broad ? 8 : 6, LegW = 2, SideW = Math.Max(5, side - 1), Lithe = lithe, ArmLength = 4f, Child = true }
+            : new Rig { HeadTop = 4, HeadRows = 9, ShoulderY = 13, HipY = 21, TorsoW = torso, LegW = leg, SideW = side, Lithe = lithe, ArmLength = 6f, Child = false };
     }
 
     /// <summary>Gets the width of a torso row seen from the front: the shoulders slope in at the neck.</summary>
