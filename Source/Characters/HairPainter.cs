@@ -20,12 +20,21 @@ internal sealed class HairPainter
         => Paint(s, s.View switch
         {
             Facing.Front => Art(s).Front,
-            Facing.Side => Art(s).Side,
+            Facing.Side => s.Turned && Art(s).OtherSide.Count > 0 ? Art(s).OtherSide : Art(s).Side,
             _ => Art(s).Back,
         });
 
+    /// <summary>Tells whether a hairstyle looks different from each side in profile, so that facing left must be painted on its own rather than as facing right turned around.</summary>
+    /// <param name="style">The hairstyle's index in the wardrobe.</param>
+    /// <returns>True for a style that differs from side to side.</returns>
+    public bool Sided(int style)
+        => Art(style).OtherSide.Count > 0;
+
     private HairArt Art(Scene s)
-        => book.Styles[Math.Clamp(s.Appearance.Hair, 0, book.Styles.Count - 1)];
+        => Art(s.Appearance.Hair);
+
+    private HairArt Art(int style)
+        => book.Styles[Math.Clamp(style, 0, book.Styles.Count - 1)];
 
     private Layer? Paint(Scene s, IReadOnlyList<string> rows)
     {

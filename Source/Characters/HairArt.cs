@@ -6,8 +6,11 @@ internal sealed record HairArt
     /// <summary>Gets the hair over the head seen from the front.</summary>
     public IReadOnlyList<string> Front { get; init; } = [];
 
-    /// <summary>Gets the hair seen in profile, facing right.</summary>
+    /// <summary>Gets the hair seen in profile, facing right, which shows the character's right side.</summary>
     public IReadOnlyList<string> Side { get; init; } = [];
+
+    /// <summary>Gets the hair of a style that differs from side to side as it is seen in profile facing left, which shows the character's left side, drawn facing right as the picture is before it is turned around; empty when that side is <see cref="Side" /> turned around.</summary>
+    public IReadOnlyList<string> OtherSide { get; init; } = [];
 
     /// <summary>Gets the hair seen from behind.</summary>
     public IReadOnlyList<string> Back { get; init; } = [];

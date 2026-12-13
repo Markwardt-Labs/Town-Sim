@@ -70,26 +70,28 @@ internal sealed class CharacterPainter : ICharacterPainter
             Pose pose = frames[Math.Min(f, frames.Count - 1)];
             FigureFrame front = figure.Draw(pose, Facing.Front, held is null ? null : tool);
             FigureFrame side = figure.Draw(pose, Facing.Side, held is null ? null : tool);
+            // Facing left is facing right turned around, but for hair that differs from side to side, which shows its other side.
+            FigureFrame left = hair.Sided(appearance.Hair) ? figure.Draw(pose, Facing.Side, held is null ? null : tool, true) : side;
             FigureFrame back = figure.Draw(pose, Facing.Back, held is null ? null : tool);
             front.Image.CopyTo(sheet, f * 16, 0);
-            side.Image.Mirrored().CopyTo(sheet, f * 16, 32);
+            left.Image.Mirrored().CopyTo(sheet, f * 16, 32);
             side.Image.CopyTo(sheet, f * 16, 64);
             back.Image.CopyTo(sheet, f * 16, 96);
             int cw = toolPainter.CellWidth;
             int ch = toolPainter.CellHeight;
             front.Tool?.CopyTo(held!, f * cw, 0);
-            side.Tool?.Mirrored().CopyTo(held!, f * cw, ch);
+            left.Tool?.Mirrored().CopyTo(held!, f * cw, ch);
             side.Tool?.CopyTo(held!, f * cw, 2 * ch);
             back.Tool?.CopyTo(held!, f * cw, 3 * ch);
             anchors[((int)Direction.Down * info.Frames) + f] = Anchor(front, pose, false);
-            anchors[((int)Direction.Left * info.Frames) + f] = Anchor(side, pose, true);
+            anchors[((int)Direction.Left * info.Frames) + f] = Anchor(left, pose, true);
             anchors[((int)Direction.Right * info.Frames) + f] = Anchor(side, pose, false);
             anchors[((int)Direction.Up * info.Frames) + f] = Anchor(back, pose, false, true);
 
             if (tips is not null)
             {
                 tips[((int)Direction.Down * info.Frames) + f] = front.Tip;
-                tips[((int)Direction.Left * info.Frames) + f] = (cw - side.Tip.X, side.Tip.Y);
+                tips[((int)Direction.Left * info.Frames) + f] = (cw - left.Tip.X, left.Tip.Y);
                 tips[((int)Direction.Right * info.Frames) + f] = side.Tip;
                 tips[((int)Direction.Up * info.Frames) + f] = back.Tip;
             }

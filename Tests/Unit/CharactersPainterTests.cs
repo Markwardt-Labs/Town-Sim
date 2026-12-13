@@ -225,6 +225,40 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         }
     }
 
+    /// <summary>A hairstyle that is not the same on both sides (a side part, a pixie's swept fringe, a braid over one shoulder) shows its other side facing left, where the rest of the figure is still the right turned around; every other style is turned around whole.</summary>
+    [Test]
+    public void OneSidedHairShowsItsOtherSideFacingLeft()
+    {
+        HairPainter hair = new();
+        string[] sided = ["Side part", "Pixie", "Braid"];
+
+        for (int style = 0; style < Wardrobe.HairStyles.Count; style++)
+        {
+            hair.Sided(style).ShouldBe(sided.Contains(Wardrobe.HairStyles[style]), Wardrobe.HairStyles[style]);
+            CharacterStrip strip = painter.Paint(appearance with { Hair = style }, "idle");
+            int different = 0;
+
+            for (int y = 0; y < 32; y++)
+            {
+                for (int x = 0; x < 16; x++)
+                {
+                    int left = (((((int)Direction.Left * 32) + y) * strip.Frames * 16) + x) * 4;
+                    int right = (((((int)Direction.Right * 32) + y) * strip.Frames * 16) + (15 - x)) * 4;
+
+                    if (!strip.Pixels.AsSpan(left, 4).SequenceEqual(strip.Pixels.AsSpan(right, 4)))
+                    {
+                        different++;
+
+                        // Only the hair and what it covers differ: nothing below the chest.
+                        y.ShouldBeLessThan(20, Wardrobe.HairStyles[style]);
+                    }
+                }
+            }
+
+            (different > 4).ShouldBe(hair.Sided(style), Wardrobe.HairStyles[style]);
+        }
+    }
+
     /// <summary>Anchors lie inside the cell and angles are in a sane range.</summary>
     [Test]
     public void AnchorsAreInsideTheCell()

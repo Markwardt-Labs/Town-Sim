@@ -10,8 +10,10 @@ internal sealed class Scene
     /// <param name="pose">The posture.</param>
     /// <param name="view">The view.</param>
     /// <param name="heads">The head shapes.</param>
-    public Scene(Appearance appearance, Rig rig, Palette palette, Pose pose, Facing view, HeadBook heads)
+    /// <param name="turned">Whether a profile is the one facing left, painted facing right and then turned around.</param>
+    public Scene(Appearance appearance, Rig rig, Palette palette, Pose pose, Facing view, HeadBook heads, bool turned = false)
     {
+        Turned = turned && view == Facing.Side;
         Heads = heads;
         Head = heads.For(rig.Head);
         Appearance = appearance;
@@ -46,6 +48,9 @@ internal sealed class Scene
 
     /// <summary>Gets the view.</summary>
     public Facing View { get; }
+
+    /// <summary>Gets a value indicating whether this is the profile facing left, which shows the character's left side and is painted facing right before it is turned around.</summary>
+    public bool Turned { get; }
 
     /// <summary>Gets how many rows the hips are lowered.</summary>
     public int Crouch { get; }

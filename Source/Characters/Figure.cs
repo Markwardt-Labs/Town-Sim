@@ -45,10 +45,11 @@ internal sealed class Figure
     /// <param name="pose">The posture.</param>
     /// <param name="view">The view.</param>
     /// <param name="tool">The tool or weapon held, which is painted as a prop beside the figure, or null.</param>
+    /// <param name="turned">Whether a profile is for facing left, painted facing right to be turned around afterward.</param>
     /// <returns>The picture and its anchors.</returns>
-    public FigureFrame Draw(Pose pose, Facing view, string? tool = null)
+    public FigureFrame Draw(Pose pose, Facing view, string? tool = null, bool turned = false)
     {
-        Scene s = new(appearance, rig, palette, pose, view, heads);
+        Scene s = new(appearance, rig, palette, pose, view, heads, turned);
         Pixmap canvas = new(16, 32);
         bool side = view == Facing.Side;
         bool back = view == Facing.Back;
