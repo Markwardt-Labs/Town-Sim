@@ -13,6 +13,7 @@ internal sealed class SoakWorld : IDisposable
     private readonly SoakMirror? mirror;
     private ISimulation simulation;
     private IStoryDirector director;
+    private int steps;
     private string last = "";
 
     /// <summary>Builds a settlement with everything in it.</summary>
@@ -50,6 +51,9 @@ internal sealed class SoakWorld : IDisposable
 
     /// <summary>Gets the game as the play has left it.</summary>
     public GameState Game => State;
+
+    /// <summary>Gets what has happened since whoever watches last cleared it.</summary>
+    public List<SimEvent> Happened { get; } = [];
 
     /// <summary>Gets a short mark of the whole game as it stands, the same for the same seed and length of play.</summary>
     public string Mark => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(services.Json.Write(State))))[..16];
@@ -91,6 +95,39 @@ internal sealed class SoakWorld : IDisposable
             }
         }
     }
+
+    /// <summary>Does one thing at random, as <see cref="Play"/> does many.</summary>
+    public void Step()
+        => Turn(steps++);
+
+    /// <summary>Does what a player asks, as their machine would send it.</summary>
+    /// <param name="player">Who asks.</param>
+    /// <param name="command">What.</param>
+    public void Apply(string player, PlayerCommand command)
+    {
+        last = $"{player}'s screen sends {command.Kind}";
+        simulation.Apply(player, command);
+        director.Update(simulation, 0);
+        Check(false);
+    }
+
+    /// <summary>Lets time pass.</summary>
+    /// <param name="seconds">How much.</param>
+    public void Pass(float seconds)
+        => Run(seconds);
+
+    /// <summary>Has a player come back who has left.</summary>
+    /// <param name="name">Their name.</param>
+    public void Return(string name)
+    {
+        simulation.Join(name, "key " + name);
+        Check(false);
+    }
+
+    /// <summary>Ends the day, saving and loading as <see cref="Play"/> does.</summary>
+    /// <param name="day">How many have ended before.</param>
+    public void Sleep(int day)
+        => End(day);
 
     /// <inheritdoc />
     public void Dispose()
@@ -1078,6 +1115,7 @@ internal sealed class SoakWorld : IDisposable
 
         Context.ChangedCells.Clear();
         Context.ChangedMaps.Clear();
+        Happened.AddRange(Context.Events);
         Context.Events.Clear();
         Context.Talks.Clear();
     }
@@ -1124,6 +1162,7 @@ internal sealed class SoakWorld : IDisposable
 
         Context.ChangedCells.Clear();
         Context.ChangedMaps.Clear();
+        Happened.AddRange(Context.Events);
         Context.Events.Clear();
         Context.Talks.Clear();
     }

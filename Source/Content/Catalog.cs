@@ -60,6 +60,21 @@ internal interface ICatalog
     /// <summary>Gets the shapes to be made out in the sky, in the order they are listed.</summary>
     IReadOnlyList<DaydreamInfo> Daydreams { get; }
 
+    /// <summary>Gets the flowers and sprigs that can stand in a vase, by item.</summary>
+    IReadOnlyDictionary<string, BloomInfo> Blooms { get; }
+
+    /// <summary>Gets how many blooms each kind of vase holds, by item.</summary>
+    IReadOnlyDictionary<string, int> Vases { get; }
+
+    /// <summary>Gets the named arrangements, the finest first.</summary>
+    IReadOnlyList<ArrangementInfo> Arrangements { get; }
+
+    /// <summary>Gets the ornaments that can be given another look once set down, and how many looks each has.</summary>
+    IReadOnlyDictionary<string, int> Looks { get; }
+
+    /// <summary>Gets what anyone might say to a farmer for what they have with them.</summary>
+    IReadOnlyList<HeldLine> HeldLines { get; }
+
     /// <summary>Gets what the shrine asks for.</summary>
     IReadOnlyList<OfferingInfo> Offerings { get; }
 
@@ -153,7 +168,7 @@ internal interface ICatalog
     /// <summary>Gets the rubbish that comes up on a line in place of a fish.</summary>
     IReadOnlyList<string> Junk { get; }
 
-    /// <summary>Gets what may be found to keep at the foot of a rainbow.</summary>
+    /// <summary>Gets what may lie to be kept at the foot of a rainbow, each with a picture of its own there.</summary>
     IReadOnlyList<string> RainbowFinds { get; }
 
     /// <summary>Gets what a fairy ring may leave at a dancer's feet, in each season that rings come up in.</summary>
@@ -545,6 +560,9 @@ internal sealed class Catalog : ICatalog
         Add("fish_smoker", "Fish Smoker", ItemKind.Placeable, 70);
         Add("tapper", "Tapper", ItemKind.Placeable, 40);
         Add("flower_bed", "Flower Bed", ItemKind.Placeable, 15);
+        Add("posy_jar", "Posy Jar", ItemKind.Placeable, 4);
+        Add("flower_basket", "Flower Basket", ItemKind.Placeable, 10);
+        Add("glazed_vase", "Glazed Vase", ItemKind.Placeable, 12);
         Add("hay_bale", "Hay Bale", ItemKind.Placeable, 8);
         Add("gnome", "Garden Gnome", ItemKind.Placeable, 40);
         Add("lamp_post", "Lamp Post", ItemKind.Placeable, 60);
@@ -1028,6 +1046,9 @@ internal sealed class Catalog : ICatalog
         Add("cucumber_sandwich", "Cucumber Sandwich", ItemKind.Food, 190, 80, 35);
         Add("leek_tart", "Leek Tart", ItemKind.Food, 400, 140, 60);
         Add("zucchini_bread", "Zucchini Bread", ItemKind.Food, 270, 110, 45);
+        Add("lavender_shortbread", "Lavender Shortbread", ItemKind.Food, 230, 100, 40, BuffKind.Speed);
+        Add("pansy_salad", "Pansy Salad", ItemKind.Food, 380, 120, 55, BuffKind.Angler);
+        Add("sunflower_loaf", "Sunflower Loaf", ItemKind.Food, 290, 120, 50, BuffKind.Miner);
         Add("turnip_stew", "Turnip Stew", ItemKind.Food, 420, 150, 70, BuffKind.Miner);
         Add("lettuce_wrap", "Lettuce Wraps", ItemKind.Food, 260, 90, 40, BuffKind.Speed);
         Add("asparagus_soup", "Asparagus Soup", ItemKind.Food, 320, 120, 55, BuffKind.Angler);
@@ -1149,6 +1170,9 @@ internal sealed class Catalog : ICatalog
             new() { Output = "radish_slaw", Ingredients = Cost(("radish", 2), ("carrot", 1)), Teacher = "marigold" },
             new() { Output = "leek_tart", Ingredients = Cost(("leek", 2), ("flour", 1), ("egg", 1)), Teacher = "elowen" },
             new() { Output = "zucchini_bread", Ingredients = Cost(("zucchini", 2), ("flour", 1), ("egg", 1)), Teacher = "juniper" },
+            new() { Output = "lavender_shortbread", Ingredients = Cost(("lavender", 2), ("flour", 1)), Teacher = "juniper" },
+            new() { Output = "pansy_salad", Ingredients = Cost(("pansy", 2), ("lettuce", 1)), Teacher = "marigold" },
+            new() { Output = "sunflower_loaf", Ingredients = Cost(("sunflower", 1), ("flour", 2)), Teacher = "hazel" },
             new() { Output = "turnip_stew", Ingredients = Cost(("turnip", 2), ("potato", 1), ("milk", 1)), Teacher = "orrin" },
             new() { Output = "glazed_roots", Ingredients = Cost(("winterroot", 2), ("honey", 1)), Teacher = "juniper" },
             new() { Output = "cabbage_rolls", Ingredients = Cost(("frost_cabbage", 1), ("rice", 1), ("egg", 1)), Teacher = "juniper" },
@@ -1196,6 +1220,9 @@ internal sealed class Catalog : ICatalog
             new() { Output = "salad", Ingredients = Cost(("parsnip", 1), ("mint_herb", 1)) },
             new() { Output = "bench", NeedsWorkbench = true, Ingredients = Cost(("wood", 20)), Teacher = "rowan" },
             new() { Output = "log_stool", Ingredients = Cost(("wood", 8)) },
+            new() { Output = "posy_jar", Ingredients = Cost(("stone", 4), ("fiber", 2)) },
+            new() { Output = "flower_basket", NeedsWorkbench = true, Ingredients = Cost(("wood", 6), ("fiber", 10)), Teacher = "marigold" },
+            new() { Output = "glazed_vase", NeedsWorkbench = true, Ingredients = Cost(("clay", 3), ("coal", 1)), Teacher = "elowen" },
             new() { Output = "bubble_wand", Ingredients = Cost(("wood", 3), ("sap", 3)) },
             new() { Output = "rocking_chair", NeedsWorkbench = true, Ingredients = Cost(("wood", 18), ("fiber", 6)), Teacher = "rowan" },
             new() { Output = "garden_swing", NeedsWorkbench = true, Ingredients = Cost(("wood", 30), ("fiber", 12)), Teacher = "rowan" },
@@ -1391,7 +1418,7 @@ internal sealed class Catalog : ICatalog
             new() { Id = "spider", Name = "Cave Spider", Health = 48, Damage = 12, Speed = 2.6f, Move = EnemyMove.Pounce, Drops = Loot(("fiber", 0.7f), ("coal", 0.3f), ("amethyst", 0.05f)) },
             new() { Id = "ghost", Name = "Hollow Ghost", Health = 70, Damage = 16, Speed = 1.6f, Drops = Loot(("wisp_dust", 0.6f), ("ancient_coin", 0.2f), ("ruby", 0.05f)) },
             new() { Id = "mimic", Name = "Mimic", Health = 70, Damage = 14, Speed = 2.1f, Drops = Loot(("iron_bar", 0.6f), ("topaz", 0.5f), ("amethyst", 0.5f), ("gold_bar", 0.3f)) },
-            new() { Id = "golem", Name = "Ruin Golem", Health = 360, Damage = 22, Speed = 1.1f, Drops = Loot(("golem_core", 1f), ("crystal", 1f), ("gold_bar", 1f)) },
+            new() { Id = "golem", Name = "Ruin Golem", Health = 360, Damage = 22, Speed = 1.1f, Move = EnemyMove.Slam, Drops = Loot(("golem_core", 1f), ("crystal", 1f), ("gold_bar", 1f)) },
             new() { Id = "ember", Name = "Ember Slime", Health = 80, Damage = 18, Speed = 1.8f, Drops = Loot(("ember_shard", 0.5f), ("coal", 0.4f), ("slime_gel", 0.4f)) },
             new() { Id = "shade", Name = "Deep Shade", Health = 100, Damage = 20, Speed = 2.3f, Drops = Loot(("ember_shard", 0.25f), ("wisp_dust", 0.5f), ("diamond", 0.03f)) },
             new() { Id = "ram", Name = "Mountain Ram", Health = 95, Damage = 15, Speed = 2.4f, Move = EnemyMove.Charge, Drops = Loot(("wool", 0.3f), ("geode", 0.3f)) },
@@ -1402,13 +1429,13 @@ internal sealed class Catalog : ICatalog
             new() { Id = "serpent", Name = "Sand Serpent", Health = 85, Damage = 16, Speed = 2.8f, Drops = Loot(("serpent_scale", 0.7f), ("gold_ore", 0.25f)) },
             new() { Id = "monkey", Name = "Cheeky Monkey", Health = 105, Damage = 16, Speed = 3f, Drops = Loot(("tiki_charm", 0.5f), ("banana", 0.6f)) },
             new() { Id = "frost_wolf", Name = "Frost Wolf", Health = 105, Damage = 18, Speed = 3f, Move = EnemyMove.Pounce, Drops = Loot(("wolf_pelt", 0.6f), ("bone", 0.2f)) },
-            new() { Id = "yeti", Name = "Yeti", Health = 220, Damage = 23, Speed = 1.5f, Drops = Loot(("yeti_fur", 0.7f), ("frost_ore", 0.4f)) },
+            new() { Id = "yeti", Name = "Yeti", Health = 220, Damage = 23, Speed = 1.5f, Move = EnemyMove.Spit, Shot = "snow", Drops = Loot(("yeti_fur", 0.7f), ("frost_ore", 0.4f)) },
             new() { Id = "jellyfish", Name = "Jellyfish", Health = 50, Damage = 14, Speed = 1.2f, Drops = Loot(("glow_jelly", 0.7f)) },
             new() { Id = "moray", Name = "Moray Eel", Health = 90, Damage = 17, Speed = 2.2f, Drops = Loot(("sea_urchin", 0.4f), ("pearl", 0.05f)) },
-            new() { Id = "shark", Name = "Reef Shark", Health = 200, Damage = 24, Speed = 2.7f, Drops = Loot(("shark_tooth", 0.8f)) },
+            new() { Id = "shark", Name = "Reef Shark", Health = 200, Damage = 24, Speed = 2.7f, Move = EnemyMove.Charge, Drops = Loot(("shark_tooth", 0.8f)) },
             new() { Id = "magma_slime", Name = "Magma Slime", Health = 130, Damage = 21, Speed = 1.5f, Move = EnemyMove.Spit, Shot = "ember", Drops = Loot(("sulfur", 0.5f), ("ember_shard", 0.3f), ("coal", 0.4f)) },
             new() { Id = "cinder_bat", Name = "Cinder Bat", Health = 80, Damage = 19, Speed = 3.1f, Drops = Loot(("sulfur", 0.5f), ("bat_wing", 0.4f)) },
-            new() { Id = "salamander", Name = "Lava Salamander", Health = 180, Damage = 25, Speed = 2.3f, Drops = Loot(("salamander_hide", 0.8f), ("obsidian", 0.4f), ("fire_opal", 0.03f)) },
+            new() { Id = "salamander", Name = "Lava Salamander", Health = 180, Damage = 25, Speed = 2.3f, Move = EnemyMove.Spit, Shot = "ember", Drops = Loot(("salamander_hide", 0.8f), ("obsidian", 0.4f), ("fire_opal", 0.03f)) },
             new() { Id = "petrel", Name = "Storm Petrel", Health = 60, Damage = 14, Speed = 3.2f, Drops = Loot(("petrel_feather", 0.7f), ("gannet_egg", 0.15f)) },
             new() { Id = "drowned", Name = "Drowned Sailor", Health = 150, Damage = 21, Speed = 1.4f, Drops = Loot(("barnacle", 0.7f), ("sea_salt", 0.4f), ("lamp_oil", 0.1f)) },
             new() { Id = "wrackling", Name = "Wrackling", Health = 125, Damage = 18, Speed = 1.7f, Drops = Loot(("sea_salt", 0.6f), ("barnacle", 0.4f), ("moonstone", 0.03f)) },
@@ -1417,15 +1444,15 @@ internal sealed class Catalog : ICatalog
             new() { Id = "mummy", Name = "Barrow Mummy", Health = 130, Damage = 20, Speed = 1.3f, Drops = Loot(("linen_wrap", 0.7f), ("ancient_coin", 0.08f)) },
             new() { Id = "scarab_swarm", Name = "Scarab Swarm", Health = 40, Damage = 11, Speed = 3.2f, Drops = Loot(("scarab_shell", 0.6f)) },
             new() { Id = "urn_spirit", Name = "Urn Spirit", Health = 90, Damage = 18, Speed = 2.4f, Drops = Loot(("spirit_ash", 0.7f), ("topaz", 0.05f)) },
-            new() { Id = "barrow_king", Name = "Barrow King", Health = 900, Damage = 30, Speed = 1.4f, Drops = Loot(("king_seal", 1f), ("spirit_ash", 1f), ("gold_bar", 1f)) },
+            new() { Id = "barrow_king", Name = "Barrow King", Health = 900, Damage = 30, Speed = 1.4f, Move = EnemyMove.Call, Calls = "scarab_swarm", Drops = Loot(("king_seal", 1f), ("spirit_ash", 1f), ("gold_bar", 1f)) },
             new() { Id = "spirit", Name = "Pumpkin Spirit", Health = 20, Damage = 5, Speed = 2f, Drops = Loot(("pumpkin_candy", 1f)) },
-            new() { Id = "wyrm", Name = "Cave Wyrm", Health = 650, Damage = 28, Speed = 1.5f, Drops = Loot(("wyrm_scale", 1f), ("diamond", 1f), ("ember_shard", 1f)) },
+            new() { Id = "wyrm", Name = "Cave Wyrm", Health = 650, Damage = 28, Speed = 1.5f, Move = EnemyMove.Spit, Shot = "ember", Volley = 3, Drops = Loot(("wyrm_scale", 1f), ("diamond", 1f), ("ember_shard", 1f)) },
 
             // The warden's own beasts, met only on her sand, where nothing drops.
             new() { Id = "pit_hound", Name = "Pit Hound", Health = 50, Damage = 11, Speed = 3f, Move = EnemyMove.Pounce, Drops = Loot() },
             new() { Id = "gladiator", Name = "Hollow Gladiator", Health = 130, Damage = 18, Speed = 1.9f, Drops = Loot() },
             new() { Id = "pit_brute", Name = "Pit Brute", Health = 220, Damage = 18, Speed = 1.7f, Move = EnemyMove.Charge, Drops = Loot() },
-            new() { Id = "iron_champion", Name = "Iron Champion", Health = 420, Damage = 22, Speed = 1.9f, Drops = Loot() },
+            new() { Id = "iron_champion", Name = "Iron Champion", Health = 420, Damage = 22, Speed = 1.9f, Move = EnemyMove.Slam, Drops = Loot() },
         }.ToDictionary(enemy => enemy.Id);
 
         Projects =
@@ -1701,6 +1728,7 @@ internal sealed class Catalog : ICatalog
             Goal("mastery", "Old Hand", "Raise a skill to level 10", "masteries", 1, 2000),
             Goal("rainbows", "Over the Rainbow", "Reach the end of the rainbow 5 times between you", "rainbows", 5, 1000),
             Goal("rings", "Light on Your Feet", "Dance in fairy rings 10 times between you", "rings", 10, 600),
+            Goal("arrangements", "Florist", "Make every named arrangement", "arrangements", Arrangements.Count, 1500),
         ];
     }
 
@@ -1839,7 +1867,7 @@ internal sealed class Catalog : ICatalog
     public IReadOnlyList<DyeInfo> Dyes { get; }
 
     /// <inheritdoc />
-    public IReadOnlySet<string> Dyeable { get; } = new HashSet<string> { "woven_rug", "flag_garland", "pennant", "dress_form", "clay_pot", "garden_urn", "chest", "armchair", "rocking_chair", "deck_chair" };
+    public IReadOnlySet<string> Dyeable { get; } = new HashSet<string> { "woven_rug", "flag_garland", "pennant", "dress_form", "clay_pot", "garden_urn", "chest", "armchair", "rocking_chair", "deck_chair", "flower_basket", "glazed_vase" };
 
     /// <inheritdoc />
     public IReadOnlyList<BrewInfo> Brews { get; } =
@@ -1852,6 +1880,78 @@ internal sealed class Catalog : ICatalog
         new() { Id = "fortune_draught", Effect = BrewKind.Fortune, Ingredients = ["glowcap", "topaz", "blackberry"], Description = "Luck is with you: monsters, ore veins and wild finds often give extra.", Teacher = "odile", Hearts = 5, Riddle = "Three: a light that grows, a yellow stone, and the sweetest thing a thorn guards." },
         new() { Id = "coldfire_tonic", Effect = BrewKind.Coldfire, Ingredients = ["snow_flower", "wisp_dust"], Description = "Quenching lava takes next to no effort.", Teacher = "odile", Hearts = 6, Riddle = "A bloom that opens in the cold, and what is left of a light that gives no heat." },
         new() { Id = "ogre_brew", Effect = BrewKind.Ogre, Ingredients = ["garlic", "boar_hide", "ruby"], Description = "Your blows and arrows land much harder.", Teacher = "odile", Hearts = 8, Riddle = "Three: breath that clears a room, the coat off something that charges, and a red stone." },
+    ];
+
+    /// <inheritdoc />
+    public IReadOnlyDictionary<string, BloomInfo> Blooms { get; } = new BloomInfo[]
+    {
+        new() { Id = "tulip", Season = Season.Spring },
+        new() { Id = "daffodil", Season = Season.Spring },
+        new() { Id = "flame_tulip", Season = Season.Spring },
+        new() { Id = "poppy", Season = Season.Summer },
+        new() { Id = "sunflower", Season = Season.Summer },
+        new() { Id = "lavender", Season = Season.Summer },
+        new() { Id = "elderflower", Season = Season.Summer },
+        new() { Id = "lotus", Season = Season.Summer },
+        new() { Id = "water_lily", Season = Season.Summer },
+        new() { Id = "star_poppy", Season = Season.Summer },
+        new() { Id = "dusk_sunflower", Season = Season.Summer },
+        new() { Id = "aster", Season = Season.Fall },
+        new() { Id = "saffron", Season = Season.Fall },
+        new() { Id = "moon_aster", Season = Season.Fall },
+        new() { Id = "pansy", Season = Season.Winter },
+        new() { Id = "snow_flower", Season = Season.Winter },
+        new() { Id = "holly", Season = Season.Winter },
+        new() { Id = "ice_bloom", Season = Season.Winter },
+        new() { Id = "edelweiss" },
+        new() { Id = "desert_rose" },
+        new() { Id = "sea_thrift" },
+        new() { Id = "cattail" },
+    }.ToDictionary(bloom => bloom.Id);
+
+    /// <inheritdoc />
+    public IReadOnlyDictionary<string, int> Vases { get; } = new Dictionary<string, int> { ["posy_jar"] = 3, ["glazed_vase"] = 4, ["flower_basket"] = 5 };
+
+    /// <inheritdoc />
+    public IReadOnlyList<ArrangementInfo> Arrangements { get; } =
+    [
+        new() { Id = "growers_pride", Name = "Grower's Pride", Hint = "Three different blooms that no seed packet ever held.", Reward = 400, Among = ["flame_tulip", "dusk_sunflower", "star_poppy", "moon_aster"], Kinds = 3 },
+        new() { Id = "far_places", Name = "Far Places", Hint = "One from the high rocks, one from the sand and one from the sea's edge.", Reward = 300, Stems = ["edelweiss", "desert_rose", "sea_thrift"] },
+        new() { Id = "winter_light", Name = "Winter Light", Hint = "Three things that do not mind the cold: white, red and blue.", Reward = 300, Stems = ["snow_flower", "holly", "ice_bloom"] },
+        new() { Id = "waters_edge", Name = "Water's Edge", Hint = "What floats, what rises from the mud and what stands about beside them.", Reward = 250, Stems = ["lotus", "water_lily", "cattail"] },
+        new() { Id = "four_seasons", Name = "Four Seasons", Hint = "A whole year in one vessel. It takes more room than a jar has.", Reward = 250, Seasons = 4 },
+        new() { Id = "sunrise", Name = "Sunrise", Hint = "Yellow trumpet, tall gold face and a tulip on fire.", Reward = 200, Stems = ["daffodil", "sunflower", "flame_tulip"] },
+        new() { Id = "twilight", Name = "Twilight", Hint = "Purples for the end of the day, one of them bred under the moon.", Reward = 200, Stems = ["lavender", "pansy", "moon_aster"] },
+        new() { Id = "harvest_home", Name = "Harvest Home", Hint = "What still blooms while the pumpkins come in, with a spice among it.", Reward = 150, Stems = ["aster", "saffron", "pansy"] },
+        new() { Id = "armful", Name = "A Great Armful", Hint = "Five, and no two alike.", Reward = 150, Kinds = 5 },
+        new() { Id = "high_summer", Name = "High Summer", Hint = "Gold, red and purple off the summer beds.", Reward = 100, Stems = ["sunflower", "poppy", "lavender"] },
+        new() { Id = "spring_morning", Name = "Spring Morning", Hint = "Two flowers of the first season and one red one sown beside them.", Reward = 100, Stems = ["tulip", "daffodil", "poppy"] },
+        new() { Id = "one_good_thing", Name = "One Good Thing", Hint = "Fill a vessel to the brim and never change your mind.", Reward = 50, FilledWithOne = true },
+        new() { Id = "mixed_posy", Name = "Mixed Posy", Hint = "Any three that differ.", Reward = 50, Kinds = 3 },
+    ];
+
+    /// <inheritdoc />
+    public IReadOnlyDictionary<string, int> Looks { get; } = new Dictionary<string, int> { ["gnome"] = 4, ["flower_pot"] = 4, ["flower_bed"] = 4, ["scarecrow"] = 3, ["hay_bale"] = 3 };
+
+    /// <inheritdoc />
+    public IReadOnlyList<HeldLine> HeldLines { get; } =
+    [
+        new("bloom", "Those are lovely. Are they going in water? Say they are going in water."),
+        new("bloom", "Somebody has been in the flower beds, and I approve."),
+        new("bloom", "You smell like a whole meadow just now."),
+        new("fish", "That one is still looking at me."),
+        new("fish", "Fresh off the line? I can tell. The whole valley can tell."),
+        new("fish", "Do not wave it about. Somebody's cat is watching."),
+        new("bug", "Is that alive? It is looking very alive."),
+        new("bug", "Count its legs for me. I never can while they move."),
+        new("gem", "Oh, that catches the light. Where did you dig that up?"),
+        new("gem", "Put that somewhere safe before a magpie has ideas."),
+        new("food", "Something smells good, and it is in your hand."),
+        new("food", "Is that for eating or for carrying around looking pleased?"),
+        new("rod", "Off to the water? Bring back a story, even if you bring back no fish."),
+        new("rod", "A rod over the shoulder. That is a good day spoken for."),
+        new("hat", "That hat suits you. I did not expect to think so."),
+        new("hat", "Now there is a hat with opinions."),
     ];
 
     /// <inheritdoc />
@@ -1980,7 +2080,7 @@ internal sealed class Catalog : ICatalog
     public IReadOnlyList<string> Junk { get; } = ["old_boot", "tin_can", "driftwood"];
 
     /// <inheritdoc />
-    public IReadOnlyList<string> RainbowFinds { get; } = ["topaz", "amethyst", "emerald", "ruby"];
+    public IReadOnlyList<string> RainbowFinds { get; } = ["topaz", "amethyst", "emerald", "ruby", "bouquet"];
 
     /// <inheritdoc />
     public IReadOnlyDictionary<Season, IReadOnlyList<string>> RingFavors { get; } = new Dictionary<Season, IReadOnlyList<string>>
@@ -2643,7 +2743,15 @@ internal sealed class Catalog : ICatalog
                 Stock = [Sells("wood", 10), Sells("stone", 20), Sells("fence", 12), Sells("red_rug", 100), Sells("armchair", 150), Sells("floor_lamp", 180), Sells("dining_table", 220), Sells("bookshelf", 260)],
                 Room = new() { Floor = "floor_birch", Rug = "green" },
                 Furniture = ["workbench", "rocking_chair", "log_stool", "wooden_bucket", "bench", "crate"],
-                Lines = ["Measure twice, cut once. Then measure again, because I never trust myself.", "Your place has character. I have been sketching what it could be.", "Good timber out here. I could live in a place like this.", "If you hear hammering at dawn, that is me. Sorry in advance."],
+                Lines = ["Measure twice, cut once. Then measure again, because I never trust myself.", "Your place has character. I have been sketching what it could be.", "Good timber out here. I could live in a place like this.", "If you hear hammering at dawn, that is me. Sorry in advance.", "My mother kept daffodils in a jug by the saw bench. I still look for them."],
+                Bloom = "daffodil",
+                SeasonLines =
+                [
+                    new(Season.Spring, "Spring wood is wet wood. I wait, and the daffodils keep me company."),
+                    new(Season.Summer, "Summer, so the doors all stick. I will plane them when it cools."),
+                    new(Season.Fall, "Fall is the honest season. Dry timber, clear air, pie."),
+                    new(Season.Winter, "Winter is for whittling. I have made eleven spoons and need none."),
+                ],
                 Routine =
                 [
                     new(DayPhase.Morning, "work", "sawing and sanding at the workshop"),
@@ -2677,7 +2785,15 @@ internal sealed class Catalog : ICatalog
                 Stock = [Sells("parsnip_seeds", 20), Sells("potato_seeds", 45), Sells("cauliflower_seeds", 80), Sells("strawberry_seeds", 100), Sells("tomato_seeds", 60), Sells("blueberry_seeds", 90), Sells("wheat_seeds", 15), Sells("corn_seeds", 100), Sells("pumpkin_seeds", 100), Sells("winterroot_seeds", 40), Sells("radish_seeds", 30), Sells("garlic_seeds", 40), Sells("carrot_seeds", 25), Sells("sunflower_seeds", 110), Sells("onion_seeds", 40), Sells("beet_seeds", 55), Sells("kale_seeds", 60), Sells("leek_seeds", 50), Sells("zucchini_seeds", 70), Sells("turnip_seeds", 30), Sells("melon_seeds", 90), Sells("pepper_seeds", 50), Sells("eggplant_seeds", 45), Sells("cranberry_seeds", 120), Sells("grape_seeds", 90), Sells("frost_cabbage_seeds", 70), Sells("fertilizer", 20), Sells("birdseed", 8), Sells("cherry_sapling", 800), Sells("peach_sapling", 1100), Sells("orange_sapling", 900, 2), Sells("apple_sapling", 900), Sells("apricot_sapling", 850), Sells("plum_sapling", 900), Sells("pomegranate_sapling", 1400, 2), Sells("pear_sapling", 950), Sells("fig_sapling", 1100), Sells("lemon_sapling", 1000, 2), Sells("olive_sapling", 950, 2), Sells("tea_sapling", 900), Sells("bouquet", 200), Sells("net", 150), Sells("potted_fern", 90), Sells("coffee_seeds", 150), Sells("hops_seeds", 80), Sells("tulip_seeds", 30), Sells("rice_seeds", 35), Sells("lavender_seeds", 90), Sells("mulch", 15), Sells("bone_meal", 60), Sells("oats_seeds", 20), Sells("cucumber_seeds", 55), Sells("yam_seeds", 65), Sells("rye_seeds", 35), Sells("poppy_seeds", 40), Sells("aster_seeds", 50), Sells("pansy_seeds", 45), Sells("snow_pea_seeds", 80), Sells("saffron_seeds", 80), Sells("artichoke_seeds", 90), Sells("lettuce_seeds", 35), Sells("asparagus_seeds", 90), Sells("raspberry_seeds", 110), Sells("broccoli_seeds", 70), Sells("umbrella", 350)],
                 Room = new() { Wall = "wall_roses", Rug = "green" },
                 Furniture = ["seed_maker", "potted_fern", "garden_urn", "flower_pot", "compost_bin", "barrel"],
-                Lines = ["Did you water them today? They can tell, you know.", "I named your parsnips. I hope that is all right.", "Rain is just the sky doing my chores for me.", "One day this whole valley will smell like strawberries."],
+                Lines = ["Did you water them today? They can tell, you know.", "I named your parsnips. I hope that is all right.", "Rain is just the sky doing my chores for me.", "One day this whole valley will smell like strawberries.", "If you ever stand tulips in a jar, I will find an excuse to come and stare."],
+                Bloom = "tulip",
+                SeasonLines =
+                [
+                    new(Season.Spring, "Spring! Everything is up and I have not slept."),
+                    new(Season.Summer, "Summer beds drink like Juniper's regulars. Water early."),
+                    new(Season.Fall, "Fall. Count your pumpkins, then count them again, then brag."),
+                    new(Season.Winter, "Winter is seed catalog season. I read them like novels."),
+                ],
                 Routine =
                 [
                     new(DayPhase.Morning, "farm", "talking encouragingly to the crops"),
@@ -2709,7 +2825,15 @@ internal sealed class Catalog : ICatalog
                 Stock = [Sells("coal", 40), Sells("copper_ore", 25), Sells("iron_ore", 60, 3), Sells("gold_pan", 200), Sells("torch", 15), Sells("bomb", 60), Sells("firework", 50), Sells("war_hammer", 1500)],
                 Room = new() { Wall = "wall_brick", Floor = "floor_slate", Rug = "ochre" },
                 Furniture = ["furnace", "anvil", "wooden_bucket", "barrel", "kiln", "crate"],
-                Lines = ["Hm. You again. Good.", "A dull tool is an insult to the arm that swings it.", "The forge is hot. State your business.", "Stone does not lie. People could learn from stone."],
+                Lines = ["Hm. You again. Good.", "A dull tool is an insult to the arm that swings it.", "The forge is hot. State your business.", "Stone does not lie. People could learn from stone.", "Poppies. Do not make anything of it. They are a good red."],
+                Bloom = "poppy",
+                SeasonLines =
+                [
+                    new(Season.Spring, "Spring mud gets into everything. The forge dries it out."),
+                    new(Season.Summer, "Too hot to work iron. I work it anyway."),
+                    new(Season.Fall, "Fall air draws the fire well. Good month."),
+                    new(Season.Winter, "Winter. The one season the whole town wants to visit a forge."),
+                ],
                 Routine =
                 [
                     new(DayPhase.Morning, "work", "hammering at the forge"),
@@ -2743,7 +2867,15 @@ internal sealed class Catalog : ICatalog
                 Stock = [Sells("sword", 150), Sells("bow", 600), Sells("arrow", 40, count: 10), Sells("health_potion", 150), Sells("bread", 60), Sells("spear", 900)],
                 Room = new() { Floor = "floor_walnut" },
                 Furniture = ["tapestry", "chest", "champion_standard", "armchair", "brass_lamp", "barrel"],
-                Lines = ["Keep your sword where you can reach it.", "Forest was quiet last night. I do not like quiet.", "You fight like someone who has only fought slimes.", "I checked the perimeter. Twice."],
+                Lines = ["Keep your sword where you can reach it.", "Forest was quiet last night. I do not like quiet.", "You fight like someone who has only fought slimes.", "I checked the perimeter. Twice.", "Edelweiss only grows where it is hard to stand. I respect that. I would keep some, if offered."],
+                Bloom = "edelweiss",
+                SeasonLines =
+                [
+                    new(Season.Spring, "Spring. Things wake up hungry. Stay on the path."),
+                    new(Season.Summer, "Long days mean short watches. I do not complain."),
+                    new(Season.Fall, "Fall fog hides too much. I walk the line twice."),
+                    new(Season.Winter, "Winter tracks tell you who came by. I read them every morning."),
+                ],
                 Routine =
                 [
                     new(DayPhase.Morning, "forest_edge", "walking the perimeter"),
@@ -2777,7 +2909,15 @@ internal sealed class Catalog : ICatalog
                 Stock = [Sells("spinner", 600), Sells("cork_bobber", 800), Sells("treasure_hook", 1500), Sells("bait", 5), Sells("fish_stew", 300, 3), Sells("crab_pot", 250), Sells("aquarium", 600)],
                 Room = new() { Wall = "wall_stripes", Rug = "blue" },
                 Furniture = ["aquarium", "anchor", "barrel", "buoy", "fish_smoker", "crate"],
-                Lines = ["The river was talking this morning. Mostly about carp.", "I once caught a trout so big it caught me back.", "No rush. The fish are not in one.", "Patience is just napping with a purpose."],
+                Lines = ["The river was talking this morning. Mostly about carp.", "I once caught a trout so big it caught me back.", "No rush. The fish are not in one.", "Patience is just napping with a purpose.", "A water lily in a jar is a whole pond you can keep on a table. Imagine."],
+                Bloom = "water_lily",
+                SeasonLines =
+                [
+                    new(Season.Spring, "Spring runoff. The fish are giddy, and so am I."),
+                    new(Season.Summer, "Summer is for fishing lying down."),
+                    new(Season.Fall, "Fall fish are fat and suspicious. Like me."),
+                    new(Season.Winter, "Winter fishing is mostly stamping your feet. Still counts."),
+                ],
                 Routine =
                 [
                     new(DayPhase.Morning, "pond", "fishing the pond at first light"),
@@ -2810,7 +2950,15 @@ internal sealed class Catalog : ICatalog
                 Stock = [Sells("health_potion", 120), Sells("energy_tonic", 120), Sells("mint_herb", 70)],
                 Room = new() { Wall = "wall_panels", Rug = "green" },
                 Furniture = ["mushroom_log", "potted_fern", "clay_pot", "rocking_chair", "flower_pot", "garden_urn"],
-                Lines = ["You smell of mine dust. Chew some mint.", "The forest gives to those who do not grab.", "I was just listening to the moss.", "Rest is also medicine. I prescribe it."],
+                Lines = ["You smell of mine dust. Chew some mint.", "The forest gives to those who do not grab.", "I was just listening to the moss.", "Rest is also medicine. I prescribe it.", "Elderflower in a vase keeps a room honest. Try it, and then ask me over."],
+                Bloom = "elderflower",
+                SeasonLines =
+                [
+                    new(Season.Spring, "Spring tonics are bitter. That is how you know they work."),
+                    new(Season.Summer, "The herbs are loud in summer. I pick at dawn while they are sleepy."),
+                    new(Season.Fall, "Fall is for drying bunches from every beam I own."),
+                    new(Season.Winter, "Under the snow, roots are busy. So am I."),
+                ],
                 Routine =
                 [
                     new(DayPhase.Morning, "forest_edge", "gathering herbs at the forest edge"),
@@ -2844,7 +2992,15 @@ internal sealed class Catalog : ICatalog
                 Stock = [Sells("bread", 50), Sells("mushroom_soup", 220), Sells("berry_tart", 260), Sells("lantern_pendant", 2500), Sells("easel", 400), Sells("piano", 1500), Sells("party_hat", 300), Sells("marshmallow", 30)],
                 Room = new() { Wall = "wall_plaster", Floor = "floor_terracotta" },
                 Furniture = ["cask", "keg", "rocking_chair", "preserves_jar", "barrel", "cask"],
-                Lines = ["Sit! Eat! Tell me everything.", "I heard something about you. All good. Mostly.", "A town is not a town until someone burns a pie in it.", "You look thin. That is an emergency."],
+                Lines = ["Sit! Eat! Tell me everything.", "I heard something about you. All good. Mostly.", "A town is not a town until someone burns a pie in it.", "You look thin. That is an emergency.", "Lavender on a table and people stay for a second cup. Ask any innkeeper."],
+                Bloom = "lavender",
+                SeasonLines =
+                [
+                    new(Season.Spring, "Spring cleaning! Nobody is safe, especially Cassius."),
+                    new(Season.Summer, "Summer evenings, doors open, everybody talking at once. Bliss."),
+                    new(Season.Fall, "Fall means soup, and soup means gossip."),
+                    new(Season.Winter, "Winter is why inns exist. Come in and thaw."),
+                ],
                 Routine =
                 [
                     new(DayPhase.Morning, "work", "airing the inn and starting the bread"),
@@ -2878,7 +3034,15 @@ internal sealed class Catalog : ICatalog
                 Stock = [Sells("crystal", 400, 4), Sells("energy_tonic", 140), Sells("lantern_pendant", 2000), Sells("globe", 500)],
                 Room = new() { Wall = "wall_panels", Floor = "floor_walnut", Rug = "ochre" },
                 Furniture = ["bookshelf", "grandfather_clock", "globe", "armchair", "brass_lamp", "bookshelf"],
-                Lines = ["Extraordinary! A completely ordinary pebble. Look at it.", "The ruins hummed in B flat last night. Troubling.", "I have been rude to the academy in a very long letter.", "Do you ever feel the ground is remembering something?"],
+                Lines = ["Extraordinary! A completely ordinary pebble. Look at it.", "The ruins hummed in B flat last night. Troubling.", "I have been rude to the academy in a very long letter.", "Do you ever feel the ground is remembering something?", "I read of an aster that blooms silver where its parents never could. I should dearly like to see one standing in water."],
+                Bloom = "moon_aster",
+                SeasonLines =
+                [
+                    new(Season.Spring, "Spring. The academy would call this pollen a nuisance. It is data."),
+                    new(Season.Summer, "In summer the ink dries before the thought is finished. Maddening."),
+                    new(Season.Fall, "Autumn! The one season that writes its own footnotes."),
+                    new(Season.Winter, "Winter nights are long enough for a proper letter. Three, in fact."),
+                ],
                 Routine =
                 [
                     new(DayPhase.Morning, "work", "copying notes in his best handwriting"),
@@ -2911,7 +3075,15 @@ internal sealed class Catalog : ICatalog
                 Stock = [Sells("hay", 10), Sells("milk", 600), Sells("egg", 200), Sells("hay_bale", 60)],
                 Room = new() { Rug = "ochre" },
                 Furniture = ["cheese_press", "hay_bale", "wooden_bucket", "mayo_maker", "rocking_chair", "hay_bale"],
-                Lines = ["The hens were up before me. Show-offs.", "A cow remembers who was kind to her. So do I.", "Smell that? No, the grass. Mostly the grass.", "A fine day outside winter, they feed themselves. Any other day, you bring the hay."],
+                Lines = ["The hens were up before me. Show-offs.", "A cow remembers who was kind to her. So do I.", "Smell that? No, the grass. Mostly the grass.", "A fine day outside winter, they feed themselves. Any other day, you bring the hay.", "A sunflower indoors! Silly, huge, takes up the whole table. I love it."],
+                Bloom = "sunflower",
+                SeasonLines =
+                [
+                    new(Season.Spring, "Spring chicks. I am not crying, it is feathers."),
+                    new(Season.Summer, "Summer, and the cows find the one shady spot and hold a meeting in it."),
+                    new(Season.Fall, "Fall hay smells better than any perfume. Fight me."),
+                    new(Season.Winter, "Winter mornings I warm my hands on a goat. The goat permits it."),
+                ],
                 Routine =
                 [
                     new(DayPhase.Morning, "ranch", "feeding the animals at the ranch"),
@@ -2945,7 +3117,15 @@ internal sealed class Catalog : ICatalog
                 Stock = [Sells("copper_bar", 150), Sells("coal", 45), Sells("preserves_jar", 900), Sells("keg", 1200, 3), Sells("grandfather_clock", 900)],
                 Room = new() { Wall = "wall_brick", Floor = "floor_check", Rug = "teal" },
                 Furniture = ["workbench", "jelly_lamp", "recycling_machine", "lava_lamp", "music_box", "crate"],
-                Lines = ["Do not touch the lever. Any of the levers.", "Fermentation is just machinery that is very small.", "I slept! On a chair, but I slept.", "Everything is a prototype if you are brave enough."],
+                Lines = ["Do not touch the lever. Any of the levers.", "Fermentation is just machinery that is very small.", "I slept! On a chair, but I slept.", "Everything is a prototype if you are brave enough.", "Have you seen a starburst poppy? It looks like my last experiment, only on purpose."],
+                Bloom = "star_poppy",
+                SeasonLines =
+                [
+                    new(Season.Spring, "Spring damp is terrible for contraptions. Wonderful for ideas."),
+                    new(Season.Summer, "Everything overheats in summer. Including me."),
+                    new(Season.Fall, "Fall, when every keg in the valley wants attention at once."),
+                    new(Season.Winter, "Cold metal sticks to your fingers. I keep relearning this."),
+                ],
                 Routine =
                 [
                     new(DayPhase.Morning, "work", "taking a clock apart"),
@@ -2979,7 +3159,15 @@ internal sealed class Catalog : ICatalog
                 Stock = [Sells("hay", 12), Sells("toy_ball", 40), Sells("signpost", 30), Sells("hay_bale", 55), Sells("health_potion", 140)],
                 Room = new() { Wall = "wall_plaster", Floor = "floor_birch", Rug = "ochre" },
                 Furniture = ["chest", "hay_bale", "wooden_bucket", "armchair", "potted_fern", "log_stool"],
-                Lines = ["Sit. Not you. Well, you can too.", "A dog knows who is lonely. Pay attention to where it lies down.", "The cat says you are acceptable. High praise.", "Pet them every day. They count."],
+                Lines = ["Sit. Not you. Well, you can too.", "A dog knows who is lonely. Pay attention to where it lies down.", "The cat says you are acceptable. High praise.", "Pet them every day. They count.", "Pansies have little faces. Anything with a little face is welcome in my house."],
+                Bloom = "pansy",
+                SeasonLines =
+                [
+                    new(Season.Spring, "Spring is shedding season. There is fur in my tea."),
+                    new(Season.Summer, "Hot days, shady floors. The dogs have the right idea."),
+                    new(Season.Fall, "Fall makes every animal hungry and a bit philosophical."),
+                    new(Season.Winter, "In winter they all pile on the bed, and I sleep on the edge. Happily."),
+                ],
                 Routine =
                 [
                     new(DayPhase.Morning, "ranch", "walking the dogs at the ranch"),
@@ -3011,7 +3199,15 @@ internal sealed class Catalog : ICatalog
                 Stock = [Sells("stone", 18), Sells("geode", 150), Sells("iron_ore", 55), Sells("path_stone", 6), Sells("gravel_path", 6), Sells("stone_wall", 12), Sells("bomb", 55), Sells("banner", 150)],
                 Room = new() { Wall = "wall_brick", Floor = "floor_slate", Rug = "teal" },
                 Furniture = ["kiln", "garden_urn", "sundial", "clay_pot", "stone_lantern", "crate"],
-                Lines = ["Stone remembers every boot. Mind yours.", "Weather coming. My knee has opinions.", "Hand me a geode and twenty-five coins, and we shall see what the mountain hid.", "Forty years ago I laid that road. Badly, in places."],
+                Lines = ["Stone remembers every boot. Mind yours.", "Weather coming. My knee has opinions.", "Hand me a geode and twenty-five coins, and we shall see what the mountain hid.", "Forty years ago I laid that road. Badly, in places.", "Snow flowers in a jar. My wife used to do that. Said the mountain could come indoors for once."],
+                Bloom = "snow_flower",
+                SeasonLines =
+                [
+                    new(Season.Spring, "Spring frost splits stone. Saves me the trouble."),
+                    new(Season.Summer, "Summer stone is warm enough to nap on. I have tested this."),
+                    new(Season.Fall, "Fall is for laying walls before the ground turns hard."),
+                    new(Season.Winter, "Winter. The mountain sleeps, and snores in rockfalls."),
+                ],
                 Routine =
                 [
                     new(DayPhase.Morning, "mine_entrance", "tapping the stone at the mine entrance"),
@@ -3044,7 +3240,15 @@ internal sealed class Catalog : ICatalog
                 Stock = [Sells("coffee_cup", 320), Sells("coconut", 140), Sells("desert_rose", 280), Sells("cloth", 750)],
                 Room = new() { Wall = "wall_plaster", Floor = "floor_terracotta", Rug = "plum" },
                 Furniture = ["carved_screen", "chest", "brass_lamp", "clay_pot", "crate", "barrel"],
-                Lines = ["I've counted your parsnips. Professionally. You're welcome.", "The wind's from the south. Somewhere down there a camel is complaining.", "Never buy the first price. Except mine. Mine is lovely.", "Sit still long enough and you start naming the hills. Dreadful habit."],
+                Lines = ["I've counted your parsnips. Professionally. You're welcome.", "The wind's from the south. Somewhere down there a camel is complaining.", "Never buy the first price. Except mine. Mine is lovely.", "Sit still long enough and you start naming the hills. Dreadful habit.", "A desert rose standing on a table. That would be home, two weeks' ride from here."],
+                Bloom = "desert_rose",
+                SeasonLines =
+                [
+                    new(Season.Spring, "Spring roads are all mud. Wagons hate mud. I hate wagons in mud."),
+                    new(Season.Summer, "This you call summer? Adorable."),
+                    new(Season.Fall, "Fall is when every market pays properly. Ship now."),
+                    new(Season.Winter, "Cold nights I knew from the desert. Cold days are just rude."),
+                ],
                 Routine =
                 [
                     new(DayPhase.Morning, "market", "setting out the caravan stalls"),
@@ -3078,7 +3282,15 @@ internal sealed class Catalog : ICatalog
                 Stock = [Sells("star_shard", 450), Sells("star_lamp", 900), Sells("telescope", 1200), Sells("kite", 90)],
                 Room = new() { Wall = "wall_stripes", Floor = "floor_walnut", Rug = "blue" },
                 Furniture = ["telescope", "bookshelf", "globe", "star_lamp", "armchair", "brass_lamp"],
-                Lines = ["I keep strange hours. Either you are on time or I am off it. One of those.", "Look up tonight. Nobody does, and it's free.", "The moon is three days from full. Plan your arguments accordingly.", "I charted a new smudge. It was on the lens."],
+                Lines = ["I keep strange hours. Either you are on time or I am off it. One of those.", "Look up tonight. Nobody does, and it's free.", "The moon is three days from full. Plan your arguments accordingly.", "I charted a new smudge. It was on the lens.", "An ice bloom looks like something that fell and decided to stay. I would watch one for hours."],
+                Bloom = "ice_bloom",
+                SeasonLines =
+                [
+                    new(Season.Spring, "Spring skies are restless. Clouds with no manners."),
+                    new(Season.Summer, "Short nights in summer. I ration them."),
+                    new(Season.Fall, "Fall air is clear as a lens. Stay up with me."),
+                    new(Season.Winter, "Winter has the best stars and the worst toes."),
+                ],
                 Routine =
                 [
                     new(DayPhase.Morning, "home", "sleeping in"),
@@ -3112,7 +3324,15 @@ internal sealed class Catalog : ICatalog
                 Stock = [Sells("music_stand", 150), Sells("lute", 600), Sells("music_box", 900), Sells("harp", 1800)],
                 Room = new() { Wall = "wall_roses", Floor = "floor_birch", Rug = "plum" },
                 Furniture = ["piano", "harp", "music_stand", "hand_drum", "lute", "armchair"],
-                Lines = ["There's a song in that watering can. A short one. Mostly drips.", "There is a tune in that gate hinge. A short one. Mostly squeak.", "I've been trying to rhyme Fernhollow all week. Swallow is the best I have, and it is not very good.", "Hum with me. Nobody's listening. Well, the hens."],
+                Lines = ["There's a song in that watering can. A short one. Mostly drips.", "There is a tune in that gate hinge. A short one. Mostly squeak.", "I've been trying to rhyme Fernhollow all week. Swallow is the best I have, and it is not very good.", "Hum with me. Nobody's listening. Well, the hens.", "Asters! Little stars on stems. Put some in a jar and I will write it a song."],
+                Bloom = "aster",
+                SeasonLines =
+                [
+                    new(Season.Spring, "Spring songs write themselves. Badly, but by themselves."),
+                    new(Season.Summer, "Summer is all choruses. Everybody knows the words."),
+                    new(Season.Fall, "Fall wants a slow tune in a low key."),
+                    new(Season.Winter, "Winter is for rounds by the fire. You take the second part."),
+                ],
                 Routine =
                 [
                     new(DayPhase.Morning, "plaza", "practicing scales on the plaza"),
@@ -3146,7 +3366,15 @@ internal sealed class Catalog : ICatalog
                 Stock = [Sells("cauldron", 700), Sells("slime_jar", 120), Sells("slime_gel", 40), Sells("bat_wing", 70), Sells("bone", 80)],
                 Room = new() { Wall = "wall_panels", Floor = "floor_slate", Rug = "plum" },
                 Furniture = ["cauldron", "bookshelf", "lava_lamp", "cask", "mushroom_log", "potted_fern"],
-                Lines = ["Don't be alarmed, that color is intentional.", "Three hundred and eleven drops. I lost count at three hundred and twelve.", "Never taste anything of mine that is still moving.", "Two ordinary things in one pot can be something else entirely. Try it!"],
+                Lines = ["Don't be alarmed, that color is intentional.", "Three hundred and eleven drops. I lost count at three hundred and twelve.", "Never taste anything of mine that is still moving.", "Two ordinary things in one pot can be something else entirely. Try it!", "A dusk sunflower turns colors no dye of mine can manage. Stand one in a vase where I can scowl at it."],
+                Bloom = "dusk_sunflower",
+                SeasonLines =
+                [
+                    new(Season.Spring, "Spring water has a different boiling temper. I am charting it."),
+                    new(Season.Summer, "In summer my mixtures ferment before I ask them to."),
+                    new(Season.Fall, "Fall fungi! Everything interesting is on the ground."),
+                    new(Season.Winter, "Winter windows stay shut, so the singeing lingers. Apologies."),
+                ],
                 Routine =
                 [
                     new(DayPhase.Morning, "river_path", "collecting river clay and reeds"),
@@ -3179,7 +3407,15 @@ internal sealed class Catalog : ICatalog
                 Stock = [Sells("dye_vat", 700), Sells("linen_bolt", 90), Sells("woven_rug", 160), Sells("flag_garland", 140), Sells("pennant", 150), Sells("dress_form", 380)],
                 Room = new() { Wall = "wall_roses", Floor = "floor_check", Rug = "teal" },
                 Furniture = ["loom", "dress_form", "dye_vat", "armchair", "dress_form", "potted_fern"],
-                Lines = ["Hold still. No, do not hold still on my account. I am only looking.", "That hem has been bothering me since Tuesday. Not yours. Somebody's.", "Gray is not a color. It is a shrug.", "I apologize to every length of cloth before I cut it. It is the least I can do."],
+                Lines = ["Hold still. No, do not hold still on my account. I am only looking.", "That hem has been bothering me since Tuesday. Not yours. Somebody's.", "Gray is not a color. It is a shrug.", "I apologize to every length of cloth before I cut it. It is the least I can do.", "Saffron, standing in water, with all that purple and that red thread. Forgive me, I need a moment."],
+                Bloom = "saffron",
+                SeasonLines =
+                [
+                    new(Season.Spring, "Spring linens. Pale, crisp, and ruined by noon."),
+                    new(Season.Summer, "In summer I recommend hats, loudly, to the unhatted."),
+                    new(Season.Fall, "Fall is the only season that dresses properly."),
+                    new(Season.Winter, "Winter. Scarves. Finally, people listen."),
+                ],
                 Routine =
                 [
                     new(DayPhase.Morning, "work", "cutting cloth"),
@@ -3212,7 +3448,15 @@ internal sealed class Catalog : ICatalog
                 Stock = [Sells("lamp_oil", 30), Sells("sea_salt", 40), Sells("buoy", 80), Sells("anchor", 140), Sells("harbor_lamp", 220), Sells("paper_lantern", 40)],
                 Room = new() { Wall = "wall_stripes", Floor = "floor_birch", Rug = "blue" },
                 Furniture = ["ships_wheel", "harbor_lamp", "anchor", "buoy", "rocking_chair", "barrel"],
-                Lines = ["Fog weather, says the left knee. The knee is not always right.", "A lamp that is not lit is only a very expensive lump of brass.", "Somewhere out there is a ship that is glad of the light and will never know whose.", "Two hundred and eleven steps. Do not ask me why I know."],
+                Lines = ["Fog weather, says the left knee. The knee is not always right.", "A lamp that is not lit is only a very expensive lump of brass.", "Somewhere out there is a ship that is glad of the light and will never know whose.", "Two hundred and eleven steps. Do not ask me why I know.", "Sea thrift in a tin cup on the sill. That was all the garden a light ever had."],
+                Bloom = "sea_thrift",
+                SeasonLines =
+                [
+                    new(Season.Spring, "Spring gales. The lamp earns its keep."),
+                    new(Season.Summer, "Summer seas lie flat and pretend. I do not believe them."),
+                    new(Season.Fall, "Fall brings the fog in by the armful."),
+                    new(Season.Winter, "In winter the glass frosts inside. You scrape, or ships guess."),
+                ],
                 Routine =
                 [
                     new(DayPhase.Morning, "pond", "reading the weather in the water"),
@@ -3245,7 +3489,15 @@ internal sealed class Catalog : ICatalog
                 Stock = [Sells("wooden_bucket", 20), Sells("bamboo_screen", 50), Sells("bath_tub", 200), Sells("steam_cooker", 420), Sells("mineral_salts", 50), Sells("onsen_egg", 120), Sells("steamed_bun", 150)],
                 Room = new() { Wall = "wall_plaster", Floor = "floor_check", Rug = "teal" },
                 Furniture = ["bamboo_screen", "bath_tub", "wooden_bucket", "potted_fern", "wooden_bucket", "bamboo_screen"],
-                Lines = ["Shoulders down. There. That is where they live.", "The water is ready when you are. It is always ready when you are.", "A hot egg and a cold sky. That is all the philosophy I have ever needed.", "Mind the east pool. It is hotter than it looks, and so is the gossip."],
+                Lines = ["Shoulders down. There. That is where they live.", "The water is ready when you are. It is always ready when you are.", "A hot egg and a cold sky. That is all the philosophy I have ever needed.", "Mind the east pool. It is hotter than it looks, and so is the gossip.", "A lotus on the bathhouse step makes people lower their voices. A kind thing to have in a vase."],
+                Bloom = "lotus",
+                SeasonLines =
+                [
+                    new(Season.Spring, "Spring rain on warm water. I could watch it all morning."),
+                    new(Season.Summer, "Even in summer, a warm soak. Trust me."),
+                    new(Season.Fall, "Fall leaves land on the pools. I fish them out, slowly."),
+                    new(Season.Winter, "Winter is our season. Steam, towels, no hurry."),
+                ],
                 Routine =
                 [
                     new(DayPhase.Morning, "work", "heating the bath water"),

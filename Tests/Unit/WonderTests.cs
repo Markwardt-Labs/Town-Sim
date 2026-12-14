@@ -67,14 +67,58 @@ internal sealed class WonderTests(Node testScene) : TestClass(testScene)
         game.Stand(player, new Cell(cell.X, cell.Y + 1), map.Id);
         game.Send(player, CommandKind.Interact, cell);
 
-        (game.World.Money - money).ShouldBeInRange(150, 350);
-        game.Services.Catalog.RainbowFinds.Sum(player.Inventory.CountOf).ShouldBe(1);
+        (game.World.Money - money).ShouldBeInRange(150, 500);
         game.World.Totals["rainbows"].ShouldBe(1);
         Sights(ObjectKind.RainbowEnd).ShouldBeEmpty();
 
         money = game.World.Money;
         game.Send(player, CommandKind.Interact, cell);
         game.World.Money.ShouldBe(money);
+    }
+
+    /// <summary>What lies there is settled as it comes down, and the finder keeps exactly that: nothing from a pot of gold, which holds more coins.</summary>
+    [Test]
+    public void TheFinderGetsWhatLiesThere()
+    {
+        HashSet<string> seen = [];
+
+        for (int turn = 0; turn < 80; turn++)
+        {
+            game.Services.Wonders.Arch(game.Context);
+            (MapState map, Cell cell) = Sights(ObjectKind.RainbowEnd).Single();
+            string hoard = map.ObjectAt(cell)!.Item;
+            seen.Add(hoard);
+            for (int slot = 0; slot < player.Inventory.Count; slot++)
+            {
+                player.Inventory[slot] = null;
+            }
+
+            int money = game.World.Money;
+            game.Stand(player, new Cell(cell.X, cell.Y + 1), map.Id);
+            game.Send(player, CommandKind.Interact, cell);
+
+            (game.World.Money - money).ShouldBeInRange(hoard.Length == 0 ? 300 : 150, hoard.Length == 0 ? 500 : 350);
+            player.Inventory.OfType<ItemStack>().Select(stack => (stack.Item, stack.Count)).ShouldBe(hoard.Length == 0 ? [] : [(hoard, 1)]);
+        }
+
+        seen.ShouldBe([.. game.Services.Catalog.RainbowFinds, ""], ignoreOrder: true);
+    }
+
+    /// <summary>Whoever arrives while a sight is about is told of it, and nobody else is told again.</summary>
+    [Test]
+    public void ArrivalsHearOfTheSights()
+    {
+        game.Simulation.Join("Cy");
+        game.Messages.ShouldNotContain(said => said.Contains("rainbow") || said.Contains("fairy ring"));
+
+        Rainbow();
+        Ring();
+        game.Context.Events.Clear();
+        game.Simulation.Join("Di");
+
+        game.Context.Events.Where(happened => happened.Player == "di").Select(happened => happened.Text).ShouldBe(
+            ["A rainbow has come down around the farm. Something still shimmers at its foot.", "A fairy ring is up around the farm."], ignoreOrder: true);
+        game.Context.Events.ShouldNotContain(happened => happened.Player != "di" && happened.Text.Contains("fairy ring"));
     }
 
     /// <summary>It is gone when the rainbow is, at evening or with the day.</summary>

@@ -7,6 +7,7 @@ internal sealed partial class FishingPanel(IUiKit ui) : Control
     private readonly StyleBox well = ui.Theme.GetStylebox("panel", "Well");
     private FishingGame? game;
     private Action<bool, bool>? done;
+    private readonly float height = 130;
     private float grace;
 
     /// <summary>Gets a value indicating whether a fish is being reeled in.</summary>
@@ -15,11 +16,19 @@ internal sealed partial class FishingPanel(IUiKit ui) : Control
     /// <summary>Gets or sets a value indicating whether a gamepad is in use.</summary>
     public bool Pad { get; set; }
 
+    /// <summary>Gets or sets a value indicating whether the gauge stands left of the middle, out of the way of a farmer who is right of it, as one is where the camera stops at the edge of a map.</summary>
+    public bool Aside { get; set; }
+
+    /// <summary>Gets where the gauge stands.</summary>
+    public Rect2 Gauge => new(Origin + new Vector2(-8, -8), new Vector2(42, height + 16));
+
     /// <summary>Gets the words that say how to reel.</summary>
     public string Instruction => Pad ? "Hold A or X to reel" : "Hold Space or X to reel";
 
     /// <summary>Gets the contest being played, or null.</summary>
     public FishingGame? Game => game;
+
+    private Vector2 Origin => new((Size.X / 2) + (Aside ? -62 : 36), (Size.Y / 2) - 80);
 
     /// <inheritdoc />
     public override void _Ready()
@@ -83,13 +92,12 @@ internal sealed partial class FishingPanel(IUiKit ui) : Control
             return;
         }
 
-        Vector2 origin = new((Size.X / 2) + 36, (Size.Y / 2) - 80);
-        float height = 130;
+        Vector2 origin = Origin;
         Font font = ui.Theme.DefaultFont;
         int size = ui.Theme.DefaultFontSize;
         float wave = Time.GetTicksMsec() / 1000f;
 
-        DrawStyleBox(plank, new Rect2(origin + new Vector2(-8, -8), new Vector2(42, height + 16)));
+        DrawStyleBox(plank, Gauge);
         DrawStyleBox(well, new Rect2(origin + new Vector2(-2, -2), new Vector2(22, height + 4)));
         DrawRect(new Rect2(origin, new Vector2(18, height)), new Color(0.2f, 0.45f, 0.72f));
         DrawRect(new Rect2(origin, new Vector2(18, 3)), new Color(0.15f, 0.36f, 0.62f));

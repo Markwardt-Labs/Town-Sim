@@ -155,7 +155,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         }
 
         // A shop, chest or board is left behind by whoever is knocked down or carried elsewhere, so its page is shut.
-        if ((self.Map != stood || self.Activity == PlayerActivity.Downed) && menu.IsOpen && menu.Page > MenuPage.Map && menu.Page is not (MenuPage.Pause or MenuPage.Songs or MenuPage.Bottle))
+        if ((self.Map != stood || self.Activity == PlayerActivity.Downed) && menu.IsOpen && menu.Page > MenuPage.Map && menu.Page is not (MenuPage.Pause or MenuPage.Songs or MenuPage.Bottle or MenuPage.Wardrobe))
         {
             menu.Close();
         }
@@ -195,12 +195,15 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         hud.Beside = menu.IsOpen ? menu.Edge : table.Edge;
         // At the game table the hotbar is away anyway, and the timer of a supper goes below the board.
         hud.Raised = !menu.IsOpen && (seated || world.NearsBottom(self));
+        fishing.Aside = world.NearsRight(self);
         // Whoever is asleep, knocked down or soaking is offered nothing, since nothing would answer; a line in the water can be drawn in.
         string offered = self.Activity == PlayerActivity.Casting ? "Space: Reel in" : nearby.Prompt;
         hud.Refresh(state, self, busy || self.Activity is PlayerActivity.Sleeping or PlayerActivity.Downed or PlayerActivity.Soaking ? "" : Buttoned(offered));
-        dialogue.Refresh(state, self);
         table.Refresh(state, self);
+        // A page can shut itself as it is drawn, which the talk under it has to know of.
         menu.Refresh(state, self, session.Status);
+        dialogue.Beneath = menu.IsOpen;
+        dialogue.Refresh(state, self);
         weather.Corner = world.Corner;
         weather.Falling = map.Falling(state.World.Weather);
         weather.Overhead = map.IsIndoors ? SkyEvent.None : state.Overhead;
@@ -337,7 +340,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
 
         if (self.Conversation is not null)
         {
-            if (@event is InputEventKey { Pressed: true, Keycode: >= Key.Key1 and <= Key.Key3 } pick)
+            if (!menu.IsOpen && @event is InputEventKey { Pressed: true, Keycode: >= Key.Key1 and <= Key.Key3 } pick)
             {
                 dialogue.Choose((int)(pick.Keycode - Key.Key1));
             }
@@ -858,6 +861,28 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         => item is "bouquet" or "lantern_pendant" || self.Relationships.GetValueOrDefault(villager) is not { } bond
             || (!bond.GiftedToday && (bond.GiftsThisWeek < 2 || services.Catalog.Villager(villager)!.BornOn(world)));
 
+    private string Vase(PlayerState self, MapObject vase)
+    {
+        IReadOnlyList<string> blooms = vase.Blooms;
+        string name = services.Catalog.Items[vase.Item].Name.ToLowerInvariant();
+
+        if (self.Held is { } held && services.Catalog.Blooms.ContainsKey(held))
+        {
+            string flower = services.Catalog.Items[held].Name.ToLowerInvariant();
+            return vase.IsDried ? $"Start afresh with the {flower}" : blooms.Count < services.Catalog.Vases[vase.Item] ? $"Stand the {flower} in the {name}" : "The vase is full";
+        }
+
+        if (blooms.Count == 0)
+        {
+            return $"Look at the {name}";
+        }
+
+        // What it makes is said over it, so that a farmer can tell a fine one from a mere bunch.
+        string? made = services.Catalog.Arrangements.FirstOrDefault(known => known.Fits(blooms, services.Catalog.Vases[vase.Item], services.Catalog.Blooms))?.Name;
+        string deed = vase.IsDried ? "Admire the dried flowers" : "Take a flower out";
+        return made is null ? deed : $"{deed} ({made})";
+    }
+
     private string Picnic(PlayerState self, MapObject blanket)
     {
         int laid = blanket.Contents?.Count(dish => dish is not null) ?? 0;
@@ -936,7 +961,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             { Kind: ObjectKind.Figure, Item: "snow_figure", Health: >= 3, Text: { } worn } => $"Take back the {services.Catalog.Items[worn].Name.ToLowerInvariant()}",
             { Kind: ObjectKind.Figure, Item: "snow_figure", Health: >= 3 } => self.Held is { } hat && services.Catalog.Items[hat].Kind == ItemKind.Hat ? "Give it the hat" : "",
             { Kind: ObjectKind.Placed, Item: "scarecrow", Text: { } lent } => $"Take back the {services.Catalog.Items[lent].Name.ToLowerInvariant()}",
-            { Kind: ObjectKind.Placed, Item: "scarecrow" } => self.Held is { } spare && services.Catalog.Items[spare].Kind == ItemKind.Hat ? "Give it the hat" : "",
+            { Kind: ObjectKind.Placed, Item: "scarecrow" } => self.Held is { } spare && services.Catalog.Items[spare].Kind == ItemKind.Hat ? "Give it the hat" : "Change its look",
             { Kind: ObjectKind.Scenery, Item: "mailbox" } => "Read mail",
             { Item: "game_table" } => state.Matches.FirstOrDefault(match => match.Map == map.Id && match.Table == cell) switch
             {
@@ -954,6 +979,8 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             { Kind: ObjectKind.Placed, Item: "waystone" } => "Travel",
             { Kind: ObjectKind.Placed, Item: "race_post" } => self.Dash is null ? "Run the course" : "Give up the run",
             { Kind: ObjectKind.Placed, Item: "signpost" } => "Write on the sign",
+            { Kind: ObjectKind.Placed } vessel when services.Catalog.Vases.ContainsKey(vessel.Item) && !(services.Catalog.Dyeable.Contains(vessel.Item) && services.Catalog.Dyes.Any(dye => dye.Item == self.Held)) => Vase(self, vessel),
+            { Kind: ObjectKind.Placed } ornament when services.Catalog.Looks.ContainsKey(ornament.Item) => "Change its look",
             { Kind: ObjectKind.Placed } woven when services.Catalog.Dyeable.Contains(woven.Item) && !woven.Item.IsSeat => services.Catalog.Dyes.Any(dye => dye.Item == self.Held) ? $"Dye the {services.Catalog.Items[woven.Item].Name.ToLowerInvariant()}" : $"Look at the {services.Catalog.Items[woven.Item].Name.ToLowerInvariant()}",
             { Kind: ObjectKind.Placed, Item: "picnic_blanket" } blanket => Picnic(self, blanket),
             { Kind: ObjectKind.Placed } seat when seat.Item.IsSeat => seat.Item == "hammock" ? "Lie in the hammock" : "Sit down",

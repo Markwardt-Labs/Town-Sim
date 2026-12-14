@@ -20,7 +20,7 @@ internal interface IDayCycle
 
 /// <inheritdoc />
 internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillagerLife villagers, IActions actions,
-    IRanch ranch, IMachines machines, IOrchard orchard, IFestivals festivals, IGiantCrops giants, IMerchant merchant, IPets pets, IFamily family, IOrders orders, IFarmhands farmhands, IExpeditions expeditions, ISky sky, ICompanions companions, ICrossBreeding crosses, IKeepsakes keepsakes, IDiving diving, IVolcano volcano, IShow show, IHutch hutch, IArena arena, IPastimes pastimes, ISupper supper, ILighthouse lighthouse, IWonders wonders) : IDayCycle
+    IRanch ranch, IMachines machines, IOrchard orchard, IFestivals festivals, IGiantCrops giants, IMerchant merchant, IPets pets, IFamily family, IOrders orders, IFarmhands farmhands, IExpeditions expeditions, ISky sky, ICompanions companions, ICrossBreeding crosses, IKeepsakes keepsakes, IDiving diving, IVolcano volcano, IShow show, IHutch hutch, IArena arena, IPastimes pastimes, ISupper supper, ILighthouse lighthouse, IWonders wonders, IFlorist florist) : IDayCycle
 {
     /// <inheritdoc />
     public void Advance(ISimContext context)
@@ -194,6 +194,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
         ranch.NewDay(context);
         hutch.NewDay(context);
         machines.NewDay(context, before);
+        florist.NewDay(context);
         orchard.NewDay(context);
         merchant.NewDay(context);
         pets.NewDay(context);

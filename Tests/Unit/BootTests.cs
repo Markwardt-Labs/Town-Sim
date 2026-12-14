@@ -147,7 +147,8 @@ internal sealed class BootTests(Node testScene) : TestClass(testScene)
     private int Struck(string? boots)
     {
         Dress(boots, null);
-        game.State.Enemies.Add(new EnemyState { Id = 500, Kind = "golem", Map = "settlement", X = player.X + 0.3f, Y = player.Y, Health = 360 });
+        // Still resting from a slam, so that what lands is its ordinary blow.
+        game.State.Enemies.Add(new EnemyState { Id = 500, Kind = "golem", Map = "settlement", X = player.X + 0.3f, Y = player.Y, Health = 360, Rest = 5 });
         game.Services.Combat.Update(game.Context, 0.05f);
         game.State.Enemies.Clear();
         return 100 - player.Health;

@@ -44,7 +44,7 @@ internal interface IActions
 /// <inheritdoc />
 internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing fishing, ISettlement settlement, ISocial social,
     ISkills skills, IRanch ranch, IMachines machines, IOrchard orchard, IFestivals festivals, IQuarry quarry, IBombs bombs,
-    IGiantCrops giants, IPets pets, ICritters critters, IArchery archery, IFamily family, IPages pages, IHoards hoards, IBottles bottles, IKeepsakes keepsakes, IDash dash, IVolcano volcano, IDisplays displays, IAlchemy alchemy, IHutch hutch, ILibrary library, IArena arena, IPastimes pastimes, IBirds birds, ISupper supper, IWeaving weaving, ILighthouse lighthouse, ILanternNight night, IBathhouse bathhouse, ISeating seating, IShoals shoals, IErrands errands, IEating eating, IPicnics picnics, IRecital recital, IRoasting roasting, ITabletop tabletop, IBoating boating, IWonders wonders) : IActions
+    IGiantCrops giants, IPets pets, ICritters critters, IArchery archery, IFamily family, IPages pages, IHoards hoards, IBottles bottles, IKeepsakes keepsakes, IDash dash, IVolcano volcano, IDisplays displays, IAlchemy alchemy, IHutch hutch, ILibrary library, IArena arena, IPastimes pastimes, IBirds birds, ISupper supper, IWeaving weaving, ILighthouse lighthouse, ILanternNight night, IBathhouse bathhouse, ISeating seating, IShoals shoals, IErrands errands, IEating eating, IPicnics picnics, IRecital recital, IRoasting roasting, ITabletop tabletop, IBoating boating, IWonders wonders, IFlorist florist) : IActions
 {
     private readonly int tugsToUproot = 3;
 
@@ -469,9 +469,20 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 displays.Keep(context, player, map, target, found);
                 break;
             case ObjectKind.Placed when found.Item == "scarecrow":
-                if (!pastimes.Dress(context, player, map, target, found) && !Share(context, player, target) && !Greet(context, player, along))
+                if (!pastimes.Dress(context, player, map, target, found) && !Share(context, player, target) && !Greet(context, player, along) && !pets.Tend(context, player, target))
                 {
-                    pets.Tend(context, player, target);
+                    Restyle(context, map, target, found);
+                }
+
+                break;
+            // A dye held to a vase colours it, as it does anything else that takes one.
+            case ObjectKind.Placed when context.Catalog.Vases.ContainsKey(found.Item) && (weaving.DyeOf(context.Catalog, player.Held) is null || !context.Catalog.Dyeable.Contains(found.Item)):
+                florist.Tend(context, player, map, target, found);
+                break;
+            case ObjectKind.Placed when context.Catalog.Looks.ContainsKey(found.Item):
+                if (!Share(context, player, target) && !Greet(context, player, along) && !pets.Tend(context, player, target))
+                {
+                    Restyle(context, map, target, found);
                 }
 
                 break;
@@ -1662,6 +1673,14 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         context.Touch(map, target);
     }
 
+    // An ornament steps through its looks, which everyone sees; taken up, it is as it was made again.
+    private void Restyle(ISimContext context, MapState map, Cell target, MapObject ornament)
+    {
+        ornament.Look = (ornament.Look + 1) % context.Catalog.Looks[ornament.Item];
+        context.Touch(map, target);
+        context.Sound("pickup", map.Id, target.X, target.Y);
+    }
+
     private void Reclaim(ISimContext context, PlayerState player, MapState map, Cell target, MapObject found)
     {
         if (found.Making is not null && found.Age == 0)
@@ -1683,9 +1702,10 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         }
 
         // What is left of a picnic comes up with the blanket, rather than having to be eaten first.
-        if (found.Item != "picnic_blanket" && found.Contents is not null && found.Contents.Any(slot => slot is not null))
+        // What has dried in a vase is not worth keeping, and goes as the vase is taken up.
+        if (found.Item != "picnic_blanket" && found.Contents is not null && found.Contents.Any(slot => slot is not null) && !(context.Catalog.Vases.ContainsKey(found.Item) && found.IsDried))
         {
-            context.Toast(player.Id, found.Item switch { "harvest_golem" => "Take what the golem has gathered first.", "farm_stand" => "Take your goods off the stand first.", "aquarium" => "Take the fish out first.", "terrarium" => "Let the insects out first.", _ => "Empty the chest first." });
+            context.Toast(player.Id, found.Item switch { "harvest_golem" => "Take what the golem has gathered first.", "farm_stand" => "Take your goods off the stand first.", "aquarium" => "Take the fish out first.", "terrarium" => "Let the insects out first.", var other when context.Catalog.Vases.ContainsKey(other) => "Take the flowers out first.", _ => "Empty the chest first." });
             return;
         }
 

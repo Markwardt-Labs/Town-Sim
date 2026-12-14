@@ -34,6 +34,12 @@ internal sealed record EnemyInfo
     /// <summary>Gets what it spits, which names the picture of it; null for one that spits nothing.</summary>
     public string? Shot { get; init; }
 
+    /// <summary>Gets how many it spits at once, fanned out.</summary>
+    public int Volley { get; init; } = 1;
+
+    /// <summary>Gets the kind it calls to its side; null for one that calls none.</summary>
+    public string? Calls { get; init; }
+
     /// <summary>Gets the items it can leave behind, with the chance of each.</summary>
     public required IReadOnlyDictionary<string, float> Drops { get; init; }
 }

@@ -1,6 +1,6 @@
 namespace Markwardt.TownSim;
 
-/// <summary>Tests of the charges, pounces and spitting of monsters.</summary>
+/// <summary>Tests of the charges, pounces, spitting, slams and calling of monsters.</summary>
 internal sealed class EnemyMoveTests(Node testScene) : TestClass(testScene)
 {
     private readonly Cell lair = new(40, 36);
@@ -134,6 +134,78 @@ internal sealed class EnemyMoveTests(Node testScene) : TestClass(testScene)
         player.Health.ShouldBe(player.MaxHealth);
     }
 
+    /// <summary>A golem rears up and brings its weight down on whoever stays in its reach.</summary>
+    [Test]
+    public void AGolemSlamsWhoeverStays()
+    {
+        game.Stand(player, new Cell(lair.X - 2, lair.Y));
+        Put("golem", lair);
+
+        game.Run(0.5f);
+        Foe.Act.ShouldBe(EnemyAct.Winding);
+        player.Health.ShouldBe(player.MaxHealth);
+
+        game.Run(0.7f);
+
+        (player.MaxHealth - player.Health).ShouldBeGreaterThan(game.Services.Catalog.Enemies["golem"].Damage);
+    }
+
+    /// <summary>One who steps out of the ring before it lands is not touched.</summary>
+    [Test]
+    public void SteppingOutOfTheRingEscapesASlam()
+    {
+        game.Stand(player, new Cell(lair.X - 2, lair.Y));
+        Put("golem", lair);
+        game.Run(0.5f);
+        game.Stand(player, new Cell(lair.X - 5, lair.Y));
+
+        game.Run(0.6f);
+
+        Foe.Act.ShouldBe(EnemyAct.None);
+        player.Health.ShouldBe(player.MaxHealth);
+    }
+
+    /// <summary>A wyrm spits three at once, fanned out.</summary>
+    [Test]
+    public void AWyrmFansItsFire()
+    {
+        Put("wyrm", lair);
+
+        game.Run(0.85f);
+
+        game.State.Shots.Count.ShouldBe(3);
+        game.State.Shots.Select(shot => shot.DriftY).Distinct().Count().ShouldBe(3);
+    }
+
+    /// <summary>The Barrow King calls scarabs to his side, but only a few times and never while plenty are about.</summary>
+    [Test]
+    public void TheKingCallsOnlySoOften()
+    {
+        Put("barrow_king", lair);
+        EnemyState king = Foe;
+        player.Invulnerable = 1000;
+
+        game.Run(1.3f);
+
+        Swarms().ShouldBe(2);
+        king.Called.ShouldBe(1);
+
+        for (int time = 0; time < 8; time++)
+        {
+            game.State.Enemies.RemoveAll(enemy => enemy.Kind == "scarab_swarm");
+            king.Rest = 0;
+            game.Run(1.3f);
+        }
+
+        king.Called.ShouldBe(3);
+        king.Rest = 0;
+        game.Run(1.3f);
+        Swarms().ShouldBe(0);
+    }
+
+    private int Swarms()
+        => game.State.Enemies.Count(enemy => enemy.Kind == "scarab_swarm" && enemy.Map == "settlement");
+
     /// <summary>Every kind that spits says what, and nothing else does.</summary>
     [Test]
     public void OnlySpittersHaveShots()
@@ -141,6 +213,7 @@ internal sealed class EnemyMoveTests(Node testScene) : TestClass(testScene)
         foreach (EnemyInfo info in game.Services.Catalog.Enemies.Values)
         {
             (info.Shot is not null).ShouldBe(info.Move == EnemyMove.Spit, info.Id);
+            (info.Calls is not null).ShouldBe(info.Move == EnemyMove.Call, info.Id);
         }
     }
 

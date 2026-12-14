@@ -12,8 +12,9 @@ internal interface IRecital
     void Play(ISimContext context, PlayerState player, MapState map, Cell target, MapObject instrument);
 
     /// <summary>Lets the music run on.</summary>
+    /// <param name="context">The game.</param>
     /// <param name="seconds">The time passed.</param>
-    void Update(float seconds);
+    void Update(ISimContext context, float seconds);
 }
 
 /// <inheritdoc />
@@ -24,12 +25,12 @@ internal sealed class Recital(ISocial social) : IRecital
     private readonly float tune = 4;
     private readonly float windUp = 0.3f;
     private readonly Dictionary<string, float> selfPlaying = new() { ["music_box"] = 10, ["wind_chime"] = 8 };
-    private readonly List<(string Map, Cell Cell, string Instrument, string Player, float Left)> sounding = [];
 
     /// <inheritdoc />
     public void Play(ISimContext context, PlayerState player, MapState map, Cell target, MapObject instrument)
     {
         string item = instrument.Item;
+        List<NoteState> sounding = context.State.Sounding;
         bool byItself = selfPlaying.TryGetValue(item, out float length);
 
         if (sounding.Any(note => note.Map == map.Id && note.Cell == target) || (!byItself && sounding.Any(note => note.Player == player.Id && !selfPlaying.ContainsKey(note.Instrument))))
@@ -39,7 +40,7 @@ internal sealed class Recital(ISocial social) : IRecital
 
         length = byItself ? length : tune;
         HashSet<string> others = [.. sounding.Where(note => note.Map == map.Id && Near(note.Cell, target)).Select(note => note.Instrument)];
-        sounding.Add((map.Id, target, item, player.Id, length));
+        sounding.Add(new NoteState { Map = map.Id, Cell = target, Instrument = item, Player = player.Id, Left = length });
         float x = target.X + 0.5f;
         float y = target.Y + 0.5f;
 
@@ -52,8 +53,10 @@ internal sealed class Recital(ISocial social) : IRecital
     }
 
     /// <inheritdoc />
-    public void Update(float seconds)
+    public void Update(ISimContext context, float seconds)
     {
+        List<NoteState> sounding = context.State.Sounding;
+
         for (int i = sounding.Count - 1; i >= 0; i--)
         {
             if (sounding[i].Left <= seconds)

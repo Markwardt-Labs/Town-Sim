@@ -251,7 +251,7 @@ internal sealed partial class AppearanceEditor(ScreenServices services, Appearan
             HBoxContainer who = ui.Row(2);
             side.AddChild(who);
             who.AddChild(ui.Text("Name", 7));
-            name = new LineEdit { Name = "CharacterName", Text = called, MaxLength = 16, SizeFlagsHorizontal = SizeFlags.ExpandFill, SelectAllOnFocus = true };
+            name = new LineEdit { Name = "CharacterName", Text = called, MaxLength = 16, SizeFlagsHorizontal = SizeFlags.ExpandFill, SelectAllOnFocus = true }.ShutMenuOnBack();
             name.TextSubmitted += _ => name.ReleaseFocus();
             who.AddChild(name);
         }

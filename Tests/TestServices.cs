@@ -55,10 +55,11 @@ internal sealed class TestServices
         Birds = new Birds(Skills);
         Recital = new Recital(Social);
         Roasting = new Roasting(Social, Skills);
+        Florist = new Florist(Social);
         Tabletop = new Tabletop(Social);
         Boating = new Boating(Movement);
         Wonders = new Wonders(Pathfinder);
-        Actions = new Actions(Generator, Combat, Fishing, Settlement, Social, Skills, Ranch, Machines, Orchard, Festivals, Quarry, Bombs, Giants, Pets, Critters, Archery, Family, Pages, Hoards, Bottles, Keepsakes, Dash, Volcano, Displays, Alchemy, Hutch, Library, Arena, Pastimes, Birds, Supper, Weaving, Lighthouse, LanternNight, Bathhouse, Seating, Shoals, Errands, Eating, Picnics, Recital, Roasting, Tabletop, Boating, Wonders);
+        Actions = new Actions(Generator, Combat, Fishing, Settlement, Social, Skills, Ranch, Machines, Orchard, Festivals, Quarry, Bombs, Giants, Pets, Critters, Archery, Family, Pages, Hoards, Bottles, Keepsakes, Dash, Volcano, Displays, Alchemy, Hutch, Library, Arena, Pastimes, Birds, Supper, Weaving, Lighthouse, LanternNight, Bathhouse, Seating, Shoals, Errands, Eating, Picnics, Recital, Roasting, Tabletop, Boating, Wonders, Florist);
         Waystones = new Waystones(Actions);
         Villagers = new VillagerLife(Pathfinder, Actions);
         Orders = new Orders(Social, Provisions);
@@ -70,7 +71,7 @@ internal sealed class TestServices
         Sky = new Sky(Wonders);
         Songs = new Songs(Actions);
         Diving = new Diving(Combat);
-        Days = new DayCycle(Settlement, Combat, Villagers, Actions, Ranch, Machines, Orchard, Festivals, Giants, Merchant, Pets, Family, Orders, Farmhands, Expeditions, Sky, Companions, Crosses, Keepsakes, Diving, Volcano, Show, Hutch, Arena, Pastimes, Supper, Lighthouse, Wonders);
+        Days = new DayCycle(Settlement, Combat, Villagers, Actions, Ranch, Machines, Orchard, Festivals, Giants, Merchant, Pets, Family, Orders, Farmhands, Expeditions, Sky, Companions, Crosses, Keepsakes, Diving, Volcano, Show, Hutch, Arena, Pastimes, Supper, Lighthouse, Wonders, Florist);
         Director = new DirectorActions(Settlement, Combat, Festivals, Merchant, Provisions);
         Upgrade = new WorldUpgrade(Catalog, Generator);
         Scripted = new ScriptedStoryteller(Director, Errands, Provisions);
@@ -90,6 +91,9 @@ internal sealed class TestServices
 
     /// <summary>Gets the music made on instruments.</summary>
     public Recital Recital { get; }
+
+    /// <summary>Gets the arranging of flowers.</summary>
+    public Florist Florist { get; }
 
     /// <summary>Gets the toasting over fires.</summary>
     public Roasting Roasting { get; }

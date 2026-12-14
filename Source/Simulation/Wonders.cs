@@ -12,7 +12,12 @@ internal interface IWonders
     /// <param name="before">The weather of the day that ended.</param>
     void NewDay(ISimContext context, Weather before);
 
-    /// <summary>Brings the rainbow down on a spot the farmers can walk to, and says where, unless it is down already.</summary>
+    /// <summary>Tells a farmer who has just arrived of whatever passing sight is still about.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="player">The arrival.</param>
+    void Greet(ISimContext context, PlayerState player);
+
+    /// <summary>Brings the rainbow down on a spot the farmers can walk to, with what it holds there settled and in view, and says where, unless it is down already.</summary>
     /// <param name="context">The game.</param>
     void Arch(ISimContext context);
 
@@ -41,6 +46,9 @@ internal sealed class Wonders(IPathfinder pathfinder) : IWonders
     private readonly float ringBeat = 4;
     private readonly int leastGold = 150;
     private readonly int mostGold = 350;
+    private readonly int leastPot = 300;
+    private readonly int mostPot = 500;
+    private readonly int potChance = 3;
     private readonly int attempts = 80;
     private readonly int margin = 3;
 
@@ -71,6 +79,25 @@ internal sealed class Wonders(IPathfinder pathfinder) : IWonders
     }
 
     /// <inheritdoc />
+    public void Greet(ISimContext context, PlayerState player)
+    {
+        foreach (MapState map in context.State.Maps.Values)
+        {
+            foreach (MapObject sight in map.Objects.Values)
+            {
+                if (sight.Kind == ObjectKind.RainbowEnd)
+                {
+                    context.Toast(player.Id, $"A rainbow has come down {map.Whereabouts}. Something still shimmers at its foot.");
+                }
+                else if (sight.Kind == ObjectKind.FairyRing)
+                {
+                    context.Toast(player.Id, $"A fairy ring is up {map.Whereabouts}.");
+                }
+            }
+        }
+    }
+
+    /// <inheritdoc />
     public void Arch(ISimContext context)
     {
         if (context.State.Maps.Values.Any(map => map.Objects.Values.Any(found => found.Kind == ObjectKind.RainbowEnd))
@@ -79,7 +106,9 @@ internal sealed class Wonders(IPathfinder pathfinder) : IWonders
             return;
         }
 
-        Put(context, found, at, ObjectKind.RainbowEnd);
+        // Nothing but a pot of gold, or a lesser share of coins with something to keep: settled now, so that the picture shows it.
+        string hoard = context.Random.Next(potChance) == 0 ? "" : context.Catalog.RainbowFinds[context.Random.Next(context.Catalog.RainbowFinds.Count)];
+        Put(context, found, at, ObjectKind.RainbowEnd, hoard);
         context.Effect("rainbow", found.Id, at.X + 0.5f, at.Y);
         context.Sound("rainbow", found.Id, at.X, at.Y);
         context.Announce($"The rainbow comes down {found.Whereabouts}. Something shimmers at its foot.");
@@ -92,22 +121,29 @@ internal sealed class Wonders(IPathfinder pathfinder) : IWonders
     /// <inheritdoc />
     public void Claim(ISimContext context, PlayerState player, MapState map, Cell target)
     {
-        if (map.ObjectAt(target) is not { Kind: ObjectKind.RainbowEnd })
+        if (map.ObjectAt(target) is not { Kind: ObjectKind.RainbowEnd } foot)
         {
             return;
         }
 
         map.Objects.Remove(map.Index(target));
         context.Touch(map, target);
-        int gold = 10 * context.Random.Next(leastGold / 10, (mostGold / 10) + 1);
-        string find = context.Catalog.RainbowFinds[context.Random.Next(context.Catalog.RainbowFinds.Count)];
+        string find = foot.Item;
+        int gold = find.Length == 0 ? Coins(context, leastPot, mostPot) : Coins(context, leastGold, mostGold);
         context.State.World.Money += gold;
         context.State.World.Count("rainbows");
-        context.Give(player, find);
-        player.Do(PlayerAct.Gathering, 0.5f, find);
+        string kept = "";
+
+        if (find.Length > 0)
+        {
+            context.Give(player, find);
+            kept = $", and {context.Catalog.Items[find].Name.ToLowerInvariant().WithArticle} to keep";
+        }
+
+        player.Do(PlayerAct.Gathering, 0.5f, find.Length > 0 ? find : null);
         context.Effect("rainbow", map.Id, target.X + 0.5f, target.Y);
         context.Sound("rainbow", map.Id, target.X, target.Y);
-        context.Toast(null, $"{player.Name} reached the end of the rainbow: {gold}g for the shared purse, and {context.Catalog.Items[find].Name.ToLowerInvariant()} to keep.");
+        context.Toast(null, $"{player.Name} reached the end of the rainbow: {gold}g for the shared purse{kept}.");
     }
 
     /// <inheritdoc />
@@ -167,6 +203,9 @@ internal sealed class Wonders(IPathfinder pathfinder) : IWonders
         return null;
     }
 
+    private int Coins(ISimContext context, int least, int most)
+        => 10 * context.Random.Next(least / 10, (most / 10) + 1);
+
     private string Favor(ISimContext context, PlayerState player)
     {
         IReadOnlyList<string> favors = context.Catalog.RingFavors[context.State.World.Season];
@@ -184,9 +223,9 @@ internal sealed class Wonders(IPathfinder pathfinder) : IWonders
     private IEnumerable<Cell> Block(Cell middle)
         => from y in Enumerable.Range(middle.Y - 1, 3) from x in Enumerable.Range(middle.X - 1, 3) select new Cell(x, y);
 
-    private void Put(ISimContext context, MapState map, Cell cell, ObjectKind kind)
+    private void Put(ISimContext context, MapState map, Cell cell, ObjectKind kind, string item = "")
     {
-        map.Objects[map.Index(cell)] = new MapObject { Kind = kind, Health = 1 };
+        map.Objects[map.Index(cell)] = new MapObject { Kind = kind, Item = item, Health = 1 };
         context.Touch(map, cell);
     }
 

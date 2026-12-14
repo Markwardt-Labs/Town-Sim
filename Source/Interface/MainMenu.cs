@@ -428,7 +428,7 @@ internal sealed partial class MainMenu(ScreenServices services, IReadOnlyList<st
     }
 
     private LineEdit Field(string text, int length)
-        => new() { Text = text, MaxLength = length, SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        => new LineEdit { Text = text, MaxLength = length, SizeFlagsHorizontal = SizeFlags.ExpandFill }.ShutMenuOnBack();
 
     private CheckBox Toggle(string text, bool on)
         => new() { Text = text, ButtonPressed = on, FocusMode = FocusModeEnum.None };

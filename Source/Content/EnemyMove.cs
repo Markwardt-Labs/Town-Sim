@@ -14,4 +14,10 @@ internal enum EnemyMove
 
     /// <summary>Draws back, then spits something that flies straight.</summary>
     Spit,
+
+    /// <summary>Rears up, then brings its weight down on everyone close by, within a ring shown on the ground.</summary>
+    Slam,
+
+    /// <summary>Calls others of another kind to its side, a few times in its life.</summary>
+    Call,
 }

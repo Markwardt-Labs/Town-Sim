@@ -32,4 +32,20 @@ internal sealed class MapObject
 
     /// <summary>Gets or sets the colour of dye a woven decoration has been given, or null for the plain cloth.</summary>
     public string? Dye { get; set; }
+
+    /// <summary>Gets or sets which of an ornament's looks it was last given, the first being zero.</summary>
+    public int Look { get; set; }
+}
+
+/// <summary>What is known of an object from what stands in it.</summary>
+internal static class MapObjectExtensions
+{
+    extension(MapObject vase)
+    {
+        /// <summary>Gets the blooms standing in a vase.</summary>
+        public IReadOnlyList<string> Blooms => vase.Contents is { } held ? [.. held.OfType<ItemStack>().Select(stack => stack.Item)] : [];
+
+        /// <summary>Gets a value indicating whether a vase's flowers have stood long enough to have dried, a week after the last went in.</summary>
+        public bool IsDried => vase.Age >= 7 && vase.Contents?.Any(slot => slot is not null) == true;
+    }
 }

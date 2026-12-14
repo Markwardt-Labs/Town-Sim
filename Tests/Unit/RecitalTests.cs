@@ -35,6 +35,22 @@ internal sealed class RecitalTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
+    public void MusicDoesNotCarryIntoAnotherGame()
+    {
+        TestGame game = Set();
+        Interact(game, harp);
+        game.State.Sounding.ShouldHaveSingleItem();
+
+        SimContext other = new(game.Services.Simulations.NewWorld(9), game.Services.Catalog, new Random(9));
+        game.Services.Recital.Play(other, game.Player, other.State.Maps["settlement"], harp, new MapObject { Kind = ObjectKind.Placed, Item = "harp" });
+
+        other.Events.ShouldContain(happened => happened.Kind == SimEventKind.Sound && happened.Text == "tune_harp");
+        game.Services.Json.Read<GameState>(game.Services.Json.Write(game.State)).Sounding.ShouldBeEmpty();
+        game.Run(5);
+        game.State.Sounding.ShouldBeEmpty();
+    }
+
+    [Test]
     public void ThreeKindsSoundingTogetherMakeABand()
     {
         TestGame game = Set("Ada", "Ben", "Cy");

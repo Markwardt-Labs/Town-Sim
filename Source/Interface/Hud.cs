@@ -135,7 +135,7 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         named.Visible = false;
         Pin(named, 0.5f, 1, new Vector2(-120, -44), new Vector2(240, 12));
 
-        chat = new LineEdit { Visible = false, PlaceholderText = "Say something to the others...", MaxLength = 120 };
+        chat = new LineEdit { Visible = false, PlaceholderText = "Say something to the others...", MaxLength = 120 }.ShutMenuOnBack();
         chat.TextSubmitted += text =>
         {
             send(new PlayerCommand { Kind = CommandKind.Chat, Text = text });

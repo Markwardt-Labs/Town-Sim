@@ -192,6 +192,31 @@ internal sealed class CombatTests(Node testScene) : TestClass(testScene)
         game.State.Enemies.ShouldNotContain(enemy => enemy.Map == "settlement");
     }
 
+    /// <summary>Saving and loading does not let an evening's slimes call again, nor start the wait for them over.</summary>
+    [Test]
+    public void ALoadedEveningRemembersItsSlimes()
+    {
+        game.World.Day = 2;
+        game.State.Phase = DayPhase.Evening;
+        game.Run(25);
+        game.State.SlimeVisits.ShouldBe(1);
+        float wait = game.State.SlimeSeconds;
+
+        GameState loaded = game.Services.Json.Read<GameState>(game.Services.Json.Write(game.State));
+        loaded.SlimeSeconds.ShouldBe(wait);
+        loaded.SlimeVisits = 2;
+        loaded.Enemies.Clear();
+        ISimulation again = game.Services.Simulations.Create(loaded);
+        again.Join(player.Name);
+
+        for (int second = 0; second < 100; second++)
+        {
+            again.Step(1);
+        }
+
+        loaded.Enemies.ShouldNotContain(enemy => enemy.Map == "settlement");
+    }
+
     /// <summary>The morning and afternoon, and any festival day, are free of slimes.</summary>
     [Test]
     public void OtherTimesAreSafe()

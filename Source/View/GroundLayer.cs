@@ -597,7 +597,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
                 // Ice is a sheet laid over the snow, so that it need not end on the edge of a tile.
                 if (ground == Ground.Ice)
                 {
-                    tile = "snow" + (hash % 2);
+                    tile = Snowfield(x, y, hash);
                 }
 
                 if (tile.Length > 0 && ground == Ground.Grass && Varies())
@@ -864,7 +864,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
         return ground switch
         {
             // No snow falls on the oasis or the island.
-            Ground.Grass when Snowy() => "snow" + (hash % 2),
+            Ground.Grass when Snowy() => Snowfield(x, y, hash),
             Ground.Grass => hash < 3 && season != Season.Fall ? "grass_flowers" : "grass" + (hash % 4),
             // A floor of one's choosing goes down over the bare earth of the tent too.
             Ground.Dirt or Ground.Floor when floor.Length > 0 => Cut(floor, cell),
@@ -873,7 +873,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
             // The tent stands on trodden earth, and bare ground out of doors freezes pale in winter.
             Ground.Dirt => map.Id == "home" ? "earth_floor" : Snowy() ? "snow_dirt" : Cut("dirt", cell),
             Ground.Path => Cut(frozen || Snowy() ? "snow_path" : "path", cell),
-            Ground.Snow => "snow" + (hash % 2),
+            Ground.Snow => Snowfield(x, y, hash),
             Ground.Ice => "ice" + (hash % 2),
             Ground.Spring => Scramble(x, y) % 5 == 0 ? "spring" + water : "spring_calm",
             Ground.Sand => map.Id == "reef" ? "seabed_sand" : map.Id == "arena" ? "arena_sand" + (hash < 18 ? 1 : 0) : Cut("sand", cell),
@@ -910,7 +910,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
             Ground.CaveWall => map.GroundAt(new Cell(x, y + 1)) == Ground.Cave ? Face(deep ? "deep_face" : "cave_face", cell) : (deep ? "deep_wall" : "cave_wall"),
             Ground.Bridge => DeckTile(cell),
             // The second cut is in flower, which is kept rare and uneven so that the blooms show no lattice.
-            Ground.Alpine => season == Season.Winter ? "snow" + (hash % 2) : "alpine_grass" + (Scramble(x, y) % 9 == 0 ? 1 : 0),
+            Ground.Alpine => season == Season.Winter ? Snowfield(x, y, hash) : "alpine_grass" + (Scramble(x, y) % 9 == 0 ? 1 : 0),
             Ground.Scree => "scree",
             Ground.Mud => "mud" + (hash % 2),
             Ground.Dune => "dune" + (Scramble(x, y) % 4),
@@ -929,6 +929,10 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
 
     private int Joint(int x, int y)
         => Scramble(unchecked((x * 7) + 3), unchecked((y * 13) + 101)) % 3;
+
+    // Wind ripples and drifts are strewn thinly and unevenly, since a mark seen often shows as a lattice.
+    private string Snowfield(int x, int y, int hash)
+        => "snow" + ((Scramble(x, y) % 9) is int rare and < 2 ? rare + 2 : hash % 2);
 
     // Floorboards, flagstones and bare earth come in several cuts, picked by the tile, so that their joints and patches fall unevenly.
     private string Cut(string name, Cell cell)

@@ -4,6 +4,7 @@ namespace Markwardt.TownSim;
 internal sealed partial class MapView(GameState state, PlayerState self, ScreenServices services) : Control
 {
     private readonly float outline = 3;
+    private readonly float mark = 6;
     private readonly Vector2 faceSize = new(12, 12);
     // Every step a face may be moved off its owner, nearest first.
     private readonly Vector2[] nudges = [.. Enumerable.Range(-30, 61).SelectMany(x => Enumerable.Range(-30, 61).Select(y => new Vector2(x * 2, y * 2))).OrderBy(nudge => nudge.LengthSquared())];
@@ -19,12 +20,12 @@ internal sealed partial class MapView(GameState state, PlayerState self, ScreenS
             Math.Clamp(spot.X - (width / 2), outline, MathF.Max(outline, Size.X - width - outline)),
             Math.Clamp(spot.Y - 3, ascent + outline, MathF.Max(ascent + outline, Size.Y - descent - outline)));
 
-    /// <summary>Names whoever's face is at a point of the view.</summary>
+    /// <summary>Names whoever's face, or whichever passing sight's mark, is at a point of the view.</summary>
     /// <param name="atPosition">The point.</param>
-    /// <returns>The name, or empty where nobody is.</returns>
+    /// <returns>The name, or empty where there is neither.</returns>
     public override string _GetTooltip(Vector2 atPosition)
         => state.Maps.TryGetValue(self.Map, out MapState? map)
-            ? Faces(map).LastOrDefault(face => face.Frame.HasPoint(atPosition)).Name ?? ""
+            ? Faces(map).LastOrDefault(face => face.Frame.HasPoint(atPosition)).Name ?? Sights(map).FirstOrDefault(sight => sight.Area.HasPoint(atPosition)).Name ?? ""
             : "";
 
     /// <inheritdoc />
@@ -116,6 +117,17 @@ internal sealed partial class MapView(GameState state, PlayerState self, ScreenS
             DrawCircle(At(lighthouse.X + (lighthouse.Width / 2f), lighthouse.Y + 0.6f), 3.5f, new Color(1, 0.9f, 0.4f));
         }
 
+        foreach ((Vector2 spot, ObjectKind kind, _, _) in Sights(map))
+        {
+            if (kind == ObjectKind.RainbowEnd)
+            {
+                Bow(spot);
+            }
+            else
+            {
+                Toadstools(spot);
+            }
+        }
 
         foreach (AnimalState animal in state.Animals.Where(animal => animal.Map == map.Id))
         {
@@ -163,6 +175,41 @@ internal sealed partial class MapView(GameState state, PlayerState self, ScreenS
         }
 
         Ways(map);
+    }
+
+    // Where the rainbow comes down and where fairy rings are up, each with the room its mark takes on the view.
+    private IEnumerable<(Vector2 Spot, ObjectKind Kind, string Name, Rect2 Area)> Sights(MapState map)
+    {
+        foreach ((int index, MapObject found) in map.Objects)
+        {
+            if (found.Kind is ObjectKind.RainbowEnd or ObjectKind.FairyRing)
+            {
+                Cell cell = map.CellAt(index);
+                Vector2 spot = Point(map, cell.X + 0.5f, cell.Y + 0.5f).Clamp(new Vector2(mark + 1, mark + 1), (Size - new Vector2(mark + 1, mark + 1)).Max(new Vector2(mark + 1, mark + 1)));
+                yield return (spot, found.Kind, found.Kind == ObjectKind.RainbowEnd ? "Rainbow's end" : "Fairy ring", new Rect2(spot - new Vector2(mark, mark), new Vector2(mark * 2, mark * 2)));
+            }
+        }
+    }
+
+    // A little bow of colors with its foot on the spot.
+    private void Bow(Vector2 spot)
+    {
+        Vector2 middle = spot + new Vector2(0, 2);
+        DrawArc(middle, 4.5f, MathF.PI, MathF.Tau, 12, new Color(0.16f, 0.08f, 0.06f), 6);
+        DrawArc(middle, 6, MathF.PI, MathF.Tau, 12, new Color(1, 0.35f, 0.3f), 1.5f);
+        DrawArc(middle, 4.5f, MathF.PI, MathF.Tau, 12, new Color(1, 0.86f, 0.3f), 1.5f);
+        DrawArc(middle, 3, MathF.PI, MathF.Tau, 12, new Color(0.35f, 0.65f, 1), 1.5f);
+    }
+
+    // A circle of little caps.
+    private void Toadstools(Vector2 spot)
+    {
+        DrawCircle(spot, mark, new Color(0.16f, 0.08f, 0.06f, 0.75f));
+
+        for (int cap = 0; cap < 6; cap++)
+        {
+            DrawCircle(spot + (Vector2.FromAngle(cap * MathF.Tau / 6) * (mark - 2)), 1.4f, new Color(1, 0.62f, 0.72f));
+        }
     }
 
     // One name for each way out, however wide it is, lettered last so that no face covers it.
@@ -215,7 +262,7 @@ internal sealed partial class MapView(GameState state, PlayerState self, ScreenS
                 .Select(player => (Point(map, player.X, player.Y), services.Characters.Portrait(player.Appearance), player == self ? Colors.White : new Color(0.4f, 0.85f, 1), player.Name)),
         ];
 
-        List<Rect2> taken = [.. Labels(map).Select(label => label.Area)];
+        List<Rect2> taken = [.. Labels(map).Select(label => label.Area), .. Sights(map).Select(sight => sight.Area)];
         Rect2 view = new(Vector2.Zero, Size);
         List<(Rect2 Frame, Vector2 Spot, Texture2D Face, Color Ring, string Name)> faces = [];
 

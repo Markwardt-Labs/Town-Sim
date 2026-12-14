@@ -17,6 +17,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     private readonly List<string> pot = [];
     private string? draft;
     private int picked = -1;
+    private string pickedItem = "";
     private string made = "";
     private string shown = "";
     private readonly int readStep = 40;
@@ -505,7 +506,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         now.AppendJoin(',', self.Inventory.Select(slot => slot is null ? "" : slot.Item + slot.Count));
         now.Append('|').AppendJoin(',', state.Villagers.Values.Select(other => $"{other.Arrived}{other.Mood}{self.Relationships.GetValueOrDefault(other.Id)?.Points}"));
         now.Append('|').AppendJoin(',', world.Requests.Select(request => $"{request.Id}:{request.Progress}"));
-        now.Append('|').Append($"{Page == MenuPage.Pause && Pad}|{world.Collection.Count}|{world.Total("hay")}|{self.Ring}|{world.Achievements.Count}|");
+        now.Append('|').Append($"{Page is MenuPage.Pause or MenuPage.Journal && Pad}|{world.Collection.Count}|{world.Total("hay")}|{self.Ring}|{world.Achievements.Count}|");
         now.AppendJoin(',', state.Animals.Select(animal => $"{animal.Id}:{animal.Affection}{animal.Fed}")).Append('|');
         now.AppendJoin(',', state.Pets.Select(pet => $"{pet.Id}:{pet.Affection}")).Append('|');
         now.AppendJoin(',', world.Wares.Select(ware => ware.Item)).Append('|');
@@ -577,7 +578,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             now.Append('|').Append(state.Arena.PaidDay).Append(':').Append(state.Arena.Paid).Append(':').Append(world.Total("arena_best"));
             now.Append('|').Append(world.Brews.Count).Append(world.Dyes.Count).Append(world.Commission?.Count).Append(world.Commission?.Dye);
             now.Append('|').Append(world.SlimeColours.Count).Append(world.Total("slime_feed")).AppendJoin(',', state.Slimes.Select(slime => slime.Colour));
-            now.Append('|').Append(world.Daydreams.Count).Append('|').Append(world.BeaconDay);
+            now.Append('|').Append(world.Daydreams.Count).Append('|').Append(world.BeaconDay).Append('|').Append(world.Arrangements.Count);
         }
 
         if (Page == MenuPage.Shrine)
@@ -780,8 +781,8 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     private void Pack(VBoxContainer page, GameState state, PlayerState self)
     {
         Note(page, "Click an item, then a slot to move it. The top row is your hotbar.");
-        // What was picked may since have been eaten or thrown away, and an empty slot is nothing to hold on to.
-        if (picked >= 0 && self.Inventory[picked] is null)
+        // What was picked may since have been eaten or thrown away, and whatever lands in its slot after it was never picked.
+        if (picked >= 0 && self.Inventory[picked]?.Item != pickedItem)
         {
             picked = -1;
         }
@@ -796,6 +797,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             else
             {
                 picked = picked == slot || self.Inventory[slot] is null ? -1 : slot;
+                pickedItem = self.Inventory[slot]?.Item ?? "";
             }
         });
 
@@ -972,6 +974,12 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             .Where(recipe => (recipe.Teacher is null || state.Villagers[recipe.Teacher].Arrived) && recipe.Renown <= state.World.Total("supper_renown"))
             .OrderBy(Shelf)];
         RecipeInfo chosen = known.FirstOrDefault(recipe => recipe.Output == made) ?? known.FirstOrDefault(recipe => self.Inventory.Covers(recipe.Ingredients)) ?? known[0];
+        // Once it can be made it is kept, so that what is picked up while the page is open does not put another recipe under a live Make button.
+        if (self.Inventory.Covers(chosen.Ingredients))
+        {
+            made = chosen.Output;
+        }
+
         Workings(self, chosen);
         Note(page, "Bars need a furnace nearby, food a campfire or fireplace, finer work a workbench. Neighbors teach more.");
 
@@ -1103,6 +1111,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         Birdwatching(page, state);
         Skywatching(page, state);
         Flowers(page, state);
+        Arranging(page, state);
         Slimes(page, state, self);
         Angling(page, state);
         Beacon(page, state);
@@ -1340,7 +1349,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         }
 
         Note(page, $"Dye book {state.World.Dyes.Count}/{services.Catalog.Dyes.Count}", 8, services.Ui.Heading);
-        Note(page, "A dye vat presses a flower, crop or wild plant into dye. Hold a dye and interact with a woven rug, flag garland, pennant, dress form, clay pot or garden urn to color it, or use the dye on a chest, armchair, rocking chair or deck chair, and every color made is open to every outfit on the pack page.");
+        Note(page, "A dye vat presses a flower, crop or wild plant into dye. Hold a dye and interact with a woven rug, flag garland, pennant, dress form, clay pot, garden urn, flower basket or glazed vase to color it, or use the dye on a chest, armchair, rocking chair or deck chair, and every color made is open to every outfit on the pack page.");
 
         foreach (DyeInfo dye in services.Catalog.Dyes)
         {
@@ -1636,6 +1645,20 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             Entry(page, seen ? "bird_" + bird.Id : "item_feather", seen
                 ? $"{bird.Name}: {where}; {when}, {Parts(bird.Phases)}; eats {eats}{(bird.Bath ? ", with a bird bath near" : "")}"
                 : $"???: {bird.Hint}");
+        }
+    }
+
+    private void Arranging(VBoxContainer page, GameState state)
+    {
+        Note(page, $"Arrangements {state.World.Arrangements.Count}/{services.Catalog.Arrangements.Count}", 8, services.Ui.Heading);
+        Note(page, "Set down a vase and interact with a flower in hand to stand it there; with none, take the last one back. Three or more may make a named arrangement, paid for the first time. Flowers dry after a week.");
+
+        foreach (ArrangementInfo arrangement in services.Catalog.Arrangements)
+        {
+            bool made = state.World.Arrangements.Contains(arrangement.Id);
+            Entry(page, made ? "item_flower_basket" : "item_posy_jar", made
+                ? $"{arrangement.Name}: {arrangement.Hint}"
+                : $"???: {arrangement.Hint} ({arrangement.Reward}g)");
         }
     }
 
@@ -2296,7 +2319,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             return;
         }
 
-        LineEdit words = new() { Text = draft ?? post.Text ?? "", MaxLength = 60, PlaceholderText = "What should it say?" };
+        LineEdit words = new LineEdit { Text = draft ?? post.Text ?? "", MaxLength = 60, PlaceholderText = "What should it say?" }.ShutMenuOnBack();
         words.TextChanged += text => draft = text;
         words.TextSubmitted += Write;
         page.AddChild(words);

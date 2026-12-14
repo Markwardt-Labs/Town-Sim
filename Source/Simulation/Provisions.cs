@@ -248,7 +248,7 @@ internal sealed class Provisions : IProvisions
 
     private bool Stored(ISimContext context, string item)
         => context.Active.Any(player => player.Inventory.CountOf(item) > 0)
-            || context.State.Maps.Values.Any(map => map.Objects.Values.Any(found => found.Contents?.CountOf(item) > 0));
+            || context.State.Maps.Values.Any(map => map.Objects.Values.Any(found => !found.IsDried && found.Contents?.CountOf(item) > 0));
 
     private bool ForSale(ISimContext context, string item)
         => context.Catalog.Villagers.Any(villager => context.State.Villagers[villager.Id].Arrived && villager.Stock.Any(ware => ware.Item == item && ware.Tier <= context.State.World.Tier))

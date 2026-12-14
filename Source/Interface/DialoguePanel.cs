@@ -26,6 +26,9 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
     /// <summary>Gets or sets a value indicating whether a gamepad is in use.</summary>
     public bool Pad { get; set; }
 
+    /// <summary>Gets or sets a value indicating whether a menu page lies over the talk, which has the focus and the keys.</summary>
+    public bool Beneath { get; set; }
+
     /// <summary>Gets how much of the foot of the screen the panel lies over, or nothing while it is put away.</summary>
     public float Covering => Visible ? Size.Y - holder.Position.Y : 0;
 
@@ -92,7 +95,7 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
 
         HBoxContainer input = ui.Row();
         column.AddChild(input);
-        line = new LineEdit { PlaceholderText = "Say anything...", MaxLength = 200, SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        line = new LineEdit { PlaceholderText = "Say anything...", MaxLength = 200, SizeFlagsHorizontal = SizeFlags.ExpandFill }.ShutMenuOnBack();
         line.TextSubmitted += Say;
         input.AddChild(line);
         input.AddChild(ui.Button("Say", () => Say(line.Text)));
@@ -167,7 +170,12 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
 
         Visible = true;
 
-        if (navigated != (Pad, keys))
+        if (Beneath)
+        {
+            // Taken up afresh once the page is shut.
+            navigated = default;
+        }
+        else if (navigated != (Pad, keys))
         {
             navigated = (Pad, keys);
             farewell.Text = Pad ? "Goodbye (B)" : "Goodbye (Esc)";
@@ -284,6 +292,11 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
             {
                 Deed("Ask about the sky", () => send(new PlayerCommand { Kind = CommandKind.Stargaze }));
             }
+        }
+
+        if (Beneath)
+        {
+            return;
         }
 
         services.Ui.Navigate(this, Pad || keys, Math.Max(0, held));

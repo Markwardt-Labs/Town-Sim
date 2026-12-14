@@ -77,6 +77,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     private readonly Dictionary<int, Sprite2D> birds = [];
     private readonly Dictionary<int, Sprite2D> arrows = [];
     private readonly Dictionary<int, Sprite2D> shots = [];
+    private readonly Dictionary<int, Sprite2D> slams = [];
     private readonly Wildlife wildlife = new(art);
     private readonly Breeze breeze = new();
     private readonly Ambience ambience = new(art);
@@ -89,6 +90,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     private readonly Puddles puddles = new(art);
     private readonly ObjectWatch watch = new();
     private readonly Dictionary<int, (string Kept, ulong Tank, List<Sprite2D> Living)> tanks = [];
+    private readonly Dictionary<int, (string Kept, ulong Vase, List<Sprite2D> Stems)> vases = [];
     private readonly Dictionary<int, (string Laid, Sprite2D Cloth, Node2D Dishes)> spreads = [];
     private readonly Node2D water = new() { Name = "Water" };
     private readonly LavaGlow lava = new() { Name = "Lava" };
@@ -292,6 +294,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             "splat_spore" => ("shot_spore", new Vector2(0, -6), 0.35f, 4),
             "splat_bog" => ("shot_bog", new Vector2(0, 14), 0.3f, 4),
             "splat_ember" => ("shot_ember", new Vector2(0, -10), 0.3f, 4),
+            "splat_snow" => ("shot_snow", new Vector2(0, 14), 0.3f, 4),
             "high_five" => ("fx_spark", new Vector2(0, -8), 0.55f, 4),
             "rainbow" => ("fx_spark", new Vector2(0, -22), 1.1f, 4),
             "fairy" => ("fx_spark", new Vector2(0, -16), 0.9f, 4),
@@ -533,6 +536,12 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     public bool NearsBottom(PlayerState self)
         => (self.Y * 16) - camera.Position.Y > GetViewportRect().Size.Y / 4;
 
+    /// <summary>Tells whether a farmer is well right of the middle of the screen, as one is near the right edge of a map where the camera stops.</summary>
+    /// <param name="self">The farmer this screen follows.</param>
+    /// <returns>Whether what stands just right of the middle would cover them.</returns>
+    public bool NearsRight(PlayerState self)
+        => (self.X * 16) - camera.Position.X > 20;
+
     /// <summary>Brings the picture up to date.</summary>
     /// <param name="state">The game.</param>
     /// <param name="playerId">This machine's player.</param>
@@ -599,6 +608,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         DrawCourse(self);
         DrawShows(map, self);
         DrawTanks(map);
+        DrawVases(map);
         DrawSpreads(state, map);
         PlayOn(map, delta);
         DrawOrders(state, map, self);
@@ -780,6 +790,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         scatterings.Clear();
         puddles.Clear();
         tanks.Clear();
+        vases.Clear();
 
         // The cloths lie below everything that stands, so they are not among what was just freed.
         foreach (int index in spreads.Keys.ToList())
@@ -982,7 +993,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                 }
                 else if (found is { Kind: ObjectKind.Placed, Item: "scarecrow", Text: { } lent })
                 {
-                    name = "scarecrow_bare|hat_" + lent;
+                    name = (found.Look > 0 ? $"scarecrow_bare_look{found.Look}" : "scarecrow_bare") + "|hat_" + lent;
                 }
 
                 name += found is { Kind: ObjectKind.Placed, Dye: { } dyed } ? "|dye:" + dyed : "";
@@ -1112,7 +1123,15 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
 
                 if (parts.Length > 1 && parts[1].StartsWith("dye:", StringComparison.Ordinal))
                 {
-                    node.Modulate = Dyed(parts[1]["dye:".Length..]) ?? Colors.White;
+                    // A vase takes the dye itself and not the flowers standing in it.
+                    if (catalog.Vases.ContainsKey(parts[0]))
+                    {
+                        node.SelfModulate = Dyed(parts[1]["dye:".Length..]) ?? Colors.White;
+                    }
+                    else
+                    {
+                        node.Modulate = Dyed(parts[1]["dye:".Length..]) ?? Colors.White;
+                    }
 
                     // What is painted has a pale copy to take the dye.
                     if (art.Has(parts[0] + "_plain"))
@@ -1123,7 +1142,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                 else if (parts.Length > 1 && parts[1] is not ("canopy" or "afloat" or "working" or "breezy" or "gale"))
                 {
                     // A scarecrow's head sits lower in its picture than a snowman's.
-                    node.AddChild(new Sprite2D { Texture = art.Sheet, RegionEnabled = true, RegionRect = new Rect2(art.Region(parts[1]).Position, new Vector2(16, 20)), Centered = false, Offset = node.Offset + new Vector2(0, parts[0] == "scarecrow_bare" ? -3 : -8) });
+                    node.AddChild(new Sprite2D { Texture = art.Sheet, RegionEnabled = true, RegionRect = new Rect2(art.Region(parts[1]).Position, new Vector2(16, 20)), Centered = false, Offset = node.Offset + new Vector2(0, parts[0].StartsWith("scarecrow_bare", StringComparison.Ordinal) ? -3 : -8) });
                 }
 
                 if (name is "torch" or "campfire" or "fireplace" or "supper_candelabra" or "lantern_post" or "lamp_post" or "floor_lamp" or "brass_lamp" or "waystone" or "jack_o_lantern" or "brazier" or "star_lamp" or "ice_lantern" or "stone_lantern" or "harbor_lamp" or "string_lights" or "lantern_line" or "star_lantern" or "jelly_lamp" or "sea_glass_lamp" or "jelly_lantern" or "prism_lamp" or "lava_lamp" or "tavern_table" or "fumarole" or "item_star_shard")
@@ -1137,7 +1156,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                 }
 
                 // A passing sight moves in every one of its shapes; other things only in their first.
-                if (Stirring(parts[0] is "rainbow_end" or "fairy_ring" ? picture : parts[0], parts.Length > 1 ? parts[1] : "") is { } motion)
+                if (Stirring(parts[0] == "fairy_ring" ? picture : parts[0], parts.Length > 1 ? parts[1] : "") is { } motion)
                 {
                     stirring.Add((node, [.. motion.Frames.Select(art.Get)], motion.Pace));
                 }
@@ -1322,6 +1341,9 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             "lamp_post" => (Swings(name), 3),
             "boat" => ([name, name + "_1", name + "_2", name + "_1"], 5),
             "boat_afloat" => ([name, name + "_1", name + "_2", name + "_3"], 2),
+            "obstacle_skiff" => ([name, name + "_1", name, name + "_2"], 4),
+            // Mostly bare: a sparrow drops in, looks about and is off again.
+            "signpost" => ([name, name, name, name, name, name, name, name, name, name, name + "_3", name + "_1", name + "_1", name + "_2", name + "_1", name + "_1", name + "_2", name + "_3"], 3),
             // The bucket swings, and now and then a drop falls from it.
             "well" => ([name, name + "_1", name, name + "_2", name, name + "_1", name, name + "_2", name + "_3"], 2),
             // The papers lie still for the most part, and one lifts in the air now and then.
@@ -1433,13 +1455,14 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             ObjectKind.Bush => season is Season.Summer or Season.Fall ? "bush_berry" : "bush",
             ObjectKind.Forage => "item_" + found.Item,
             ObjectKind.Keepsake => "item_keepsake_" + found.Item,
-            ObjectKind.RainbowEnd => "rainbow_end",
+            ObjectKind.RainbowEnd => found.Item.Length > 0 ? "rainbow_end_" + found.Item : "rainbow_end",
             ObjectKind.FairyRing => "fairy_ring",
             ObjectKind.Figure => $"{found.Item}_{Math.Clamp(found.Health, 1, 3)}",
             ObjectKind.LadderDown or ObjectKind.DigSpot or ObjectKind.Trap => null,
             ObjectKind.GiantCrop => found.Health > 0 ? "giant_" + found.Item : null,
             ObjectKind.FruitTree => found.Age < catalog.Fruits[found.Item].Days ? "fruit_sapling" : found.Fruit > 0 ? "tree_" + found.Item : found.Item == "tea" ? "bush_tea" : season switch { Season.Spring => "tree_fruit_spring", Season.Winter => "tree_fruit_winter", _ => "tree_fruit" },
             ObjectKind.Placed when found.Item.IsFlooring => null,
+            ObjectKind.Placed when found.Look > 0 && art.Has($"{found.Item}_look{found.Look}") => $"{found.Item}_look{found.Look}",
             ObjectKind.Placed when found.Item == "cauldron" && found.Making is not null => "cauldron_brewing",
             ObjectKind.Placed when found.Item == "drying_rack" && found.Making is not null => "drying_rack_full",
             ObjectKind.Placed when found.Item == "aquarium" => "aquarium_tank",
@@ -2283,6 +2306,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                 : Vector2.One;
             node.Offset = new Vector2((-frame.X / 2) + (enemy.Act == EnemyAct.Winding && (int)(clock * 20) % 2 == 0 ? 1 : 0), -frame.Y + 3);
             Mark(node.GetNode<Sprite2D>("Mark"), enemy, frame.Y);
+            Reach(enemy);
 
             // A blow that throws a monster back does not turn it around.
             float step = (enemy.X * 16) - node.Position.X;
@@ -2301,12 +2325,40 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             node.SelfModulate = enemy.Hurt > 0 ? new Color(2, 0.8f, 0.8f) : enemy.Act == EnemyAct.Winding ? new Color(1.35f, 1.1f, 0.8f) : Colors.White;
         }
 
+        foreach (int gone in slams.Keys.Where(id => !seen.Contains(id)).ToList())
+        {
+            slams[gone].QueueFree();
+            slams.Remove(gone);
+        }
+
         foreach (int gone in enemies.Keys.Where(id => !seen.Contains(id)).ToList())
         {
             enemies[gone].QueueFree();
             enemies.Remove(gone);
             leftward.Remove(gone);
         }
+    }
+
+    // Where a slam will come down, drawn on the ground while the monster rears up, clearer as the blow nears.
+    private void Reach(EnemyState enemy)
+    {
+        bool rearing = enemy.Act == EnemyAct.Winding && catalog.Enemies[enemy.Kind].Move == EnemyMove.Slam;
+
+        if (!slams.TryGetValue(enemy.Id, out Sprite2D? ring))
+        {
+            if (!rearing)
+            {
+                return;
+            }
+
+            slams[enemy.Id] = ring = new Sprite2D { Material = unshaded };
+            marks.AddChild(ring);
+        }
+
+        ring.Visible = rearing;
+        ring.Position = new Vector2(enemy.X * 16, enemy.Y * 16);
+        ring.Texture = art.Get((int)(clock * 8) % 2 == 0 ? "fx_slam_ring" : "fx_slam_ring_1");
+        ring.Modulate = new Color(1, 1, 1, Math.Clamp(1.1f - enemy.ActSeconds, 0.45f, 1));
     }
 
     // What a monster is about, shown over its head: an alarm while it gathers itself and circling stars while it is dazed.
@@ -2678,6 +2730,77 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         foreach (int gone in tanks.Keys.Where(index => !seen.Contains(index)).ToList())
         {
             Empty(gone);
+        }
+    }
+
+    // What stands in a vase fans out from its mouth, behind the vase itself so that the stalks go down into it, and nods a little in
+    // whatever air there is. Dried flowers are brown and hold still.
+    private void DrawVases(MapState map)
+    {
+        HashSet<int> seen = [];
+
+        foreach ((int index, MapObject found) in map.Objects)
+        {
+            if (found is not { Kind: ObjectKind.Placed, Contents: not null } || !catalog.Vases.ContainsKey(found.Item) || !objects.TryGetValue(index, out (string Sprite, Sprite2D Node) vase))
+            {
+                continue;
+            }
+
+            IReadOnlyList<string> blooms = found.Blooms;
+
+            if (blooms.Count == 0)
+            {
+                continue;
+            }
+
+            seen.Add(index);
+            bool dried = found.IsDried;
+            string kept = string.Join(',', blooms) + (dried ? "|dried" : "");
+
+            if (!vases.TryGetValue(index, out (string Kept, ulong Vase, List<Sprite2D> Stems) shown) || shown.Kept != kept || shown.Vase != vase.Node.GetInstanceId())
+            {
+                Wither(index);
+                shown = (kept, vase.Node.GetInstanceId(), []);
+
+                for (int number = 0; number < blooms.Count; number++)
+                {
+                    Sprite2D stem = new() { Texture = art.Get("bloom_" + blooms[number]), Centered = false, Offset = new Vector2(-4, -8), ShowBehindParent = true, SelfModulate = dried ? new Color(0.78f, 0.62f, 0.46f) : Colors.White };
+                    // The first stands tallest in the middle and the rest lean out on either side of it, lower as they go.
+                    vase.Node.AddChild(stem);
+                    shown.Stems.Add(stem);
+                }
+
+                vases[index] = shown;
+            }
+
+            float top = -art.Region(found.Item).Size.Y + 3;
+            float mouth = found.Item switch { "posy_jar" => 14, "glazed_vase" => 10, _ => 15 };
+
+            for (int number = 0; number < shown.Stems.Count; number++)
+            {
+                (int aside, int low) = (number % 5) switch { 0 => (0, 0), 1 => (-4, 2), 2 => (4, 2), 3 => (-6, 5), _ => (6, 5) };
+                float nod = dried ? 0 : MathF.Round(MathF.Sin((clock * 1.7f) + (number * 1.9f) + (index % 11)) * 0.7f);
+                shown.Stems[number].Position = new Vector2(aside + nod, top + mouth - 3 + low);
+            }
+        }
+
+        foreach (int gone in vases.Keys.Where(index => !seen.Contains(index)).ToList())
+        {
+            Wither(gone);
+        }
+    }
+
+    private void Wither(int index)
+    {
+        if (!vases.Remove(index, out (string Kept, ulong Vase, List<Sprite2D> Stems) shown))
+        {
+            return;
+        }
+
+        // A vase that has been drawn anew took its stems with it.
+        foreach (Sprite2D stem in shown.Stems.Where(IsInstanceValid))
+        {
+            stem.QueueFree();
         }
     }
 

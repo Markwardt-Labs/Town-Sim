@@ -49,6 +49,9 @@ internal sealed class EnemyState
     /// <summary>Gets or sets the seconds until it may make its move again.</summary>
     public float Rest { get; set; }
 
+    /// <summary>Gets or sets how many times it has called others to it.</summary>
+    public int Called { get; set; }
+
     /// <summary>Gets or sets the way its move goes, across.</summary>
     public float AimX { get; set; }
 

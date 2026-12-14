@@ -334,6 +334,9 @@ internal sealed class PlayerState
     /// <summary>Gets or sets the day a neighbor last looked up at the sky with them.</summary>
     public int Gazed { get; set; }
 
+    /// <summary>Gets or sets the day a neighbor last admired flowers they had arranged.</summary>
+    public int Admired { get; set; }
+
     /// <summary>Gets or sets the day a neighbor last joined them at a picnic.</summary>
     public int Picnicked { get; set; }
 

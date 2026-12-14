@@ -122,7 +122,7 @@ internal sealed partial class Main : Node
                 // What was changed on the title screen is kept, though no game was started with it.
                 if (shown is MainMenu menu)
                 {
-                    Preferences.Save(menu.Chosen());
+                    Keep(menu.Chosen());
                 }
 
                 await End();
@@ -178,15 +178,15 @@ internal sealed partial class Main : Node
     private void ShowMenu(string problem, TitlePage page = TitlePage.Home, string? campaign = null)
     {
         MainMenu menu = new(Screens, Saves.List(), Preferences.Load(), campaign ?? Launcher.FreshName(), problem, page);
-        menu.Kept = Preferences.Save;
+        menu.Kept = Keep;
         menu.Founding = (name, chosen) =>
         {
-            Preferences.Save(chosen);
+            Keep(chosen);
             Create(character => Begin(Launcher.Host(name, true, chosen, character), chosen, TitlePage.Home), () => ShowMenu("", TitlePage.Start, name));
         };
         menu.Resuming = (name, chosen) =>
         {
-            Preferences.Save(chosen);
+            Keep(chosen);
             TitlePage from = menu.Page;
 
             if (Launcher.Knows(name, chosen))
@@ -201,10 +201,23 @@ internal sealed partial class Main : Node
         };
         menu.Joining = chosen =>
         {
-            Preferences.Save(chosen);
+            Keep(chosen);
             Begin(Launcher.Join(chosen.Address, chosen, null), chosen, TitlePage.Join);
         };
         Show(menu);
+    }
+
+    // A disk that will not take the settings costs only their being remembered, never the press that changed them.
+    private void Keep(Settings settings)
+    {
+        try
+        {
+            Preferences.Save(settings);
+        }
+        catch (Exception failure) when (failure is IOException or UnauthorizedAccessException)
+        {
+            GD.PushWarning($"The settings could not be written: {failure.Message}");
+        }
     }
 
     private void Create(Action<Newcomer> made, Action back)
@@ -223,7 +236,7 @@ internal sealed partial class Main : Node
         }
 
         GameScreen screen = new(Screens, started.Session, settings.Music) { Effects = settings.Sounds };
-        screen.Tuned = (tunes, effects) => Preferences.Save(Preferences.Load() with { Music = tunes, Sounds = effects });
+        screen.Tuned = (tunes, effects) => Keep(Preferences.Load() with { Music = tunes, Sounds = effects });
         screen.Left = async reason =>
         {
             bool hosted = screen.Session.IsHost;
@@ -259,7 +272,19 @@ internal sealed partial class Main : Node
 
     private void Show(Node next)
     {
-        shown?.QueueFree();
+        // The screen left stays in the tree until the frame ends, so it is silenced, or a press already on its way could start a second game.
+        if (shown is not null)
+        {
+            shown.ProcessMode = ProcessModeEnum.Disabled;
+
+            if (shown is CanvasItem left)
+            {
+                left.Visible = false;
+            }
+
+            shown.QueueFree();
+        }
+
         shown = next;
         AddChild(next);
     }

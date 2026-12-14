@@ -104,6 +104,22 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         screen.All<Sprite2D>().ShouldNotContain(sprite => sprite.RegionEnabled && toward.Encloses(sprite.RegionRect));
     }
 
+    /// <summary>The reeling gauge crosses to the other side for a farmer whom the camera, stopped at a map's edge, has left where it would stand.</summary>
+    [Test]
+    public void TheFishingGaugeKeepsClearOfTheFarmer()
+    {
+        FishingPanel fishing = screen.All<FishingPanel>().Single();
+        game.Stand(player, new Cell(32, 30));
+        Tick();
+        fishing.Aside.ShouldBeFalse();
+        float right = fishing.Gauge.Position.X;
+
+        game.Stand(player, new Cell(game.Farm.Width - 6, 30));
+        Tick();
+        fishing.Aside.ShouldBeTrue();
+        fishing.Gauge.End.X.ShouldBeLessThan(right);
+    }
+
     /// <summary>The mine is darkened at its edges by a vignette that the open air does not have.</summary>
     [Test]
     public void TheMineHasAVignette()

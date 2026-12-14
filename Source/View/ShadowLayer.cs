@@ -93,6 +93,12 @@ internal sealed partial class ShadowLayer(IArt art) : Node2D
     /// <param name="feet">The middle of the foot of the thing.</param>
     public void Plant(string sprite, Vector2 feet)
     {
+        // Another look of an ornament stands as the ornament does.
+        if (sprite.IndexOf("_look", StringComparison.Ordinal) is > 0 and int look)
+        {
+            sprite = sprite[..look];
+        }
+
         bool tree = sprite.StartsWith("tree_", StringComparison.Ordinal);
 
         if (tree || sprite.StartsWith("bush", StringComparison.Ordinal))

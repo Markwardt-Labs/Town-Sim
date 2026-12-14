@@ -102,21 +102,33 @@ internal sealed class ScriptedStoryteller(IDirectorActions actions, IErrands err
         }
         else if (bond.Status == RelationshipStatus.Married)
         {
-            line = $"Good to see you, love. {Line(context, info)}";
+            line = $"Good to see you, love. {Line(context, info, player)}";
         }
         else
         {
-            line = Line(context, info);
+            line = Line(context, info, player);
         }
 
         bool first = request.Gift is null && request.Said.Length == 0;
         return new DialogueReply { Line = line, Choices = first ? ["How are you settling in?", "Do you need anything?", "See you around."] : [] };
     }
 
-    // What they say when nobody asks them anything: their own words, what suits this part of the day, and the weather when it is worth a remark.
-    private string Line(ISimContext context, VillagerInfo info)
+    // What they say when nobody asks them anything: their own words, what suits this part of the day and the season, the weather when it is
+    // worth a remark, and something about what the farmer they are talking to has with them.
+    private string Line(ISimContext context, VillagerInfo info, PlayerState? player = null)
     {
         List<string> words = [.. info.Lines];
+
+        foreach (SeasonLine remark in info.SeasonLines.Where(known => known.Season == context.State.World.Season))
+        {
+            words.AddRange(Enumerable.Repeat(remark.Text, 2));
+        }
+
+        if (player is not null)
+        {
+            HashSet<string?> sorts = [Sort(context.Catalog, player.Held), player.Hat is null ? null : "hat"];
+            words.AddRange(context.Catalog.HeldLines.Where(known => sorts.Contains(known.Sort)).Select(known => known.Text));
+        }
 
         foreach (PhaseLine greeting in info.Greetings.Where(known => known.Phase == context.State.Phase))
         {
@@ -129,5 +141,27 @@ internal sealed class ScriptedStoryteller(IDirectorActions actions, IErrands err
         }
 
         return words[context.Random.Next(words.Count)];
+    }
+
+    private string? Sort(ICatalog catalog, string? item)
+    {
+        if (item is null)
+        {
+            return null;
+        }
+
+        if (catalog.Blooms.ContainsKey(item))
+        {
+            return "bloom";
+        }
+
+        return catalog.Items[item].Kind switch
+        {
+            ItemKind.Fish => "fish",
+            ItemKind.Bug => "bug",
+            ItemKind.Gem => "gem",
+            ItemKind.Food => "food",
+            _ => item == "rod" ? "rod" : null,
+        };
     }
 }

@@ -177,9 +177,6 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
     private readonly Dictionary<string, float> chattered = [];
     private readonly HashSet<string> hushed = [];
     private readonly int burst = 5;
-    private float spawnSeconds = 20;
-    private int slimeDay;
-    private int slimeVisits;
 
     /// <inheritdoc />
     public ISimContext Context => context;
@@ -259,6 +256,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
         back.Stowed = true;
         back.Connected = true;
         context.Toast(null, $"{back.Name} is here.");
+        wonders.Greet(context, back);
         return back;
     }
 
@@ -656,7 +654,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             Soak(players, seconds);
             arena.Update(context, seconds);
             supper.Update(context, seconds);
-            recital.Update(seconds);
+            recital.Update(context, seconds);
             tabletop.Update(context, seconds);
         }
 
@@ -1149,21 +1147,23 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             return;
         }
 
-        if (slimeDay != context.State.World.Day)
+        GameState state = context.State;
+
+        if (state.SlimeDay != state.World.Day)
         {
-            slimeDay = context.State.World.Day;
-            slimeVisits = 0;
+            state.SlimeDay = state.World.Day;
+            state.SlimeVisits = 0;
         }
 
-        spawnSeconds -= seconds;
+        state.SlimeSeconds -= seconds;
 
-        if (spawnSeconds <= 0)
+        if (state.SlimeSeconds <= 0)
         {
-            spawnSeconds = 25;
+            state.SlimeSeconds = 25;
 
-            if (slimeVisits < 2 && context.State.Enemies.Count(enemy => enemy.Map == "settlement") < 2 && context.Active.Any(player => player.Map == "settlement"))
+            if (state.SlimeVisits < 2 && state.Enemies.Count(enemy => enemy.Map == "settlement") < 2 && context.Active.Any(player => player.Map == "settlement"))
             {
-                slimeVisits++;
+                state.SlimeVisits++;
                 combat.Scatter(context, "slime", context.State.Maps["settlement"], 1);
             }
         }
@@ -1246,10 +1246,10 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
         }
     }
 
-    // A tank's creatures and a picnic's dishes go in and out only by hand, where what may go there is checked.
+    // A tank's creatures, a vase's flowers and a picnic's dishes go in and out only by hand, where what may go there is checked.
     private List<ItemStack?>? ChestWithinReach(PlayerState actor, Cell cell)
         => MathF.Abs(cell.X - actor.X) <= 3 && MathF.Abs(cell.Y - actor.Y) <= 3
-            && context.State.Maps[actor.Map].ObjectAt(cell) is { Item: not ("aquarium" or "terrarium" or "picnic_blanket") } store ? store.Contents : null;
+            && context.State.Maps[actor.Map].ObjectAt(cell) is { Item: not ("aquarium" or "terrarium" or "picnic_blanket") } store && !context.Catalog.Vases.ContainsKey(store.Item) ? store.Contents : null;
 
     // Only what the chest already holds some of goes in, so a stack always has somewhere to join.
     private void Stow(PlayerState actor, List<ItemStack?> contents)

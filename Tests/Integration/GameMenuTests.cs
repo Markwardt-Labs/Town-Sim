@@ -228,6 +228,20 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         view.Free();
     }
 
+    /// <summary>The map marks where the rainbow comes down and where a fairy ring is up, and names each when pointed at.</summary>
+    [Test]
+    public void TheMapMarksPassingSights()
+    {
+        (player.X, player.Y) = (40, 30);
+        game.Farm.Objects[game.Farm.Index(new Cell(10, 10))] = new MapObject { Kind = ObjectKind.RainbowEnd };
+        game.Farm.Objects[game.Farm.Index(new Cell(20, 10))] = new MapObject { Kind = ObjectKind.FairyRing };
+        MapView view = new(game.State, player, screens) { Size = new Vector2(game.Farm.Width * 3, game.Farm.Height * 3) };
+
+        view._GetTooltip(new Vector2(31.5f, 31.5f)).ShouldBe("Rainbow's end");
+        view._GetTooltip(new Vector2(61.5f, 31.5f)).ShouldBe("Fairy ring");
+        view.Free();
+    }
+
     /// <summary>Those standing in one place are moved apart, so that each face can be seen and named.</summary>
     [Test]
     public void TheMapPartsFacesThatWouldCover()

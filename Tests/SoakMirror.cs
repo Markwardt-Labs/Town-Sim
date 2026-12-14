@@ -117,8 +117,10 @@ internal sealed class SoakMirror(TestServices services) : IDisposable
     // What a friend is not meant to have the same.
     private bool Unsent(JsonNode? ours, JsonNode? theirs, List<string> path)
     {
-        // The day's insect quota is only ever asked by the host, and a bubble is taken down by the host's clock.
-        if (path is ["Netted"] or ["Villagers", _, "BubbleSeconds"])
+        // The day's insect quota, the night's slime visits and what is sounding are only ever asked by the host, and a
+        // bubble is taken down by the host's clock.
+        if (path is [nameof(GameState.Netted) or nameof(GameState.SlimeDay) or nameof(GameState.SlimeVisits) or nameof(GameState.SlimeSeconds) or nameof(GameState.Sounding), ..]
+            or ["Villagers", _, "BubbleSeconds"])
         {
             return true;
         }

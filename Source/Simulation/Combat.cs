@@ -261,6 +261,9 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
         List<PlayerState> players = [.. context.Active];
         context.State.TrapSeconds += seconds;
 
+        // Whoever is called comes once all have had their turn, so as not to change who is being gone through.
+        List<(string Kind, MapState Map, Cell Cell)> called = [];
+
         foreach (EnemyState enemy in context.State.Enemies)
         {
             if (!context.State.Maps.TryGetValue(enemy.Map, out MapState? map) || !players.Any(player => player.Map == enemy.Map))
@@ -304,7 +307,7 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
                 .OrderBy(player => Distance(enemy, player))
                 .FirstOrDefault();
 
-            if (moves.Busy(context, map, enemy, target, seconds, (player, damage) => Hurt(context, player, damage, Learned(context))))
+            if (moves.Busy(context, map, enemy, target, seconds, (player, damage) => Hurt(context, player, damage, Learned(context)), (kind, cell) => called.Add((kind, map, cell))))
             {
                 continue;
             }
@@ -335,6 +338,11 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
             }
 
             Step(map, enemy, enemy.DriftX * seconds, enemy.DriftY * seconds);
+        }
+
+        foreach ((string kind, MapState map, Cell cell) in called)
+        {
+            Spawn(context, kind, map, cell);
         }
 
         moves.Fly(context, seconds, (player, damage) => Hurt(context, player, damage, Learned(context)));
