@@ -733,6 +733,45 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         }
     }
 
+    /// <summary>Seen from behind, every hairstyle covers the back of the head down to the nape on every body, so that no one looks bald from behind.</summary>
+    [Test]
+    public void HairCoversTheBackOfTheHead()
+    {
+        foreach (BodyType body in Enum.GetValues<BodyType>())
+        {
+            foreach (bool child in (bool[])[false, true])
+            {
+                Appearance look = appearance with { Body = body, Child = child };
+                CharacterStrip baldStrip = painter.Paint(look with { Hair = 0 }, "idle");
+                byte[] bald = Cell(baldStrip, (int)Direction.Up, 0);
+                int skull = baldStrip.Anchors[(int)Direction.Up * baldStrip.Frames].HeadY;
+
+                bool Opaque(byte[] cell, int x, int y)
+                    => x is >= 0 and < 16 && cell[((y * 16) + x) * 4 + 3] != 0;
+
+                for (int style = 1; style < Wardrobe.Hairs.Count; style++)
+                {
+                    byte[] cell = Cell(painter.Paint(look with { Hair = style }, "idle"), (int)Direction.Up, 0);
+
+                    // The row at the bottom of the skull is left for the nape, and the head's own outline for the hair's edge.
+                    for (int y = skull; y < skull + 7; y++)
+                    {
+                        for (int x = 0; x < 16; x++)
+                        {
+                            int at = ((y * 16) + x) * 4;
+                            bool inside = Opaque(bald, x, y) && Opaque(bald, x - 1, y) && Opaque(bald, x + 1, y);
+
+                            if (inside)
+                            {
+                                cell.AsSpan(at, 4).SequenceEqual(bald.AsSpan(at, 4)).ShouldBeFalse($"{Wardrobe.Hairs[style].Name} on {body}{(child ? " child" : "")} at {x},{y}");
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     /// <summary>A child is drawn shorter than an adult.</summary>
     [Test]
     public void ChildIsShorter()

@@ -177,6 +177,29 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
         await Close(creator);
     }
 
+    /// <summary>Stepping through every outfit keeps the colours chosen, even past an outfit with fewer parts, and starts each in its usual variant.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task SwitchingOutfitsKeepsTheColors()
+    {
+        CharacterCreator creator = await Open();
+        AppearanceEditor editor = creator.Editor;
+        Press(editor, "Outfit_Variant_Next");
+        Press(editor, "Outfit_Color_1_7");
+        Press(editor, "Outfit_Color_2_3");
+        Press(editor, "Outfit_Color_3_9");
+
+        for (int step = 0; step < Wardrobe.Outfits.Count; step++)
+        {
+            Press(editor, "Outfit_Next");
+            (editor.Look.OutfitColor, editor.Look.OutfitColor2, editor.Look.OutfitColor3).ShouldBe((7, 3, 9), Wardrobe.Outfits[editor.Look.Outfit].Name);
+            editor.Look.OutfitVariant.ShouldBe(0);
+        }
+
+        editor.Look.Outfit.ShouldBe(start.Outfit);
+        await Close(creator);
+    }
+
     /// <summary>Done hands back the look chosen, as the code the host will read.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]
@@ -192,7 +215,7 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
         Appearance made = done.ShouldHaveSingleItem();
         made.Skin.ShouldBe(7);
         made.Outfit.ShouldBe(1);
-        made.OutfitColor.ShouldBe(Wardrobe.Outfits[1].Colors[0]);
+        (made.OutfitColor, made.OutfitColor2, made.OutfitColor3).ShouldBe((start.OutfitColor, start.OutfitColor2, start.OutfitColor3), "changing the outfit keeps the colours");
         Appearance.Parse(made.Code).ShouldBe(made);
         await Close(creator);
     }

@@ -67,7 +67,7 @@ internal sealed partial class AppearanceEditor(ScreenServices services, Appearan
 
         VBoxContainer outfit = Page(choices, tabs, "Outfit");
         IReadOnlyList<string> outfits = [.. Wardrobe.Outfits.Select(entry => entry.Name)];
-        Choice(outfit, "Outfit", AppearancePart.Outfit, _ => outfits, look => look.Outfit, (look, value) => look.Dressed(value));
+        Choice(outfit, "Outfit", AppearancePart.Outfit, _ => outfits, look => look.Outfit, (look, value) => look with { Outfit = value, OutfitVariant = 0 });
         Choice(outfit, "Variant", AppearancePart.Outfit, look => [.. look.Outfitting.Variants.Select(variant => variant.Name)], look => look.OutfitVariant, (look, value) => look with { OutfitVariant = value }, "Outfit_Variant", look => look.Outfitting.Variants.Count > 1);
         AppearancePart[] colors = [AppearancePart.OutfitColor, AppearancePart.OutfitColor2, AppearancePart.OutfitColor3];
 
