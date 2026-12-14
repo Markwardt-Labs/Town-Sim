@@ -11138,15 +11138,24 @@ static partial class Art
     {
         Rgba leg = "2b1a2c";
         Ramp red = new("98242c", "dc3c34", "ff8058");
+        // Small and round, a bright dome with a few spots and a little head, its legs only stubs tucked under the shell that
+        // peep out by turns as it trots: long legs spread wide read as a spider's.
         Critter("ladybug", (c, f) =>
         {
-            c.Rect(6, 4, 4, 3, "3a2434").Ball(8, 9.5f, 4, 4, red);
-            c.Line(8, 6, 8, 13, "3a2434").Rect(5, 8, 2, 2, "3a2434").Rect(10, 7, 1, 2, "3a2434").Rect(10, 11, 2, 1, "3a2434").Px(6, 12, "3a2434");
-            c.Px(6, 5, "ffffff").Px(9, 5, "ffffff");
+            c.Rect(7, 6, 3, 2, "3a2434").Ball(8, 10, 3.4f, 3.2f, red);
+            c.Line(8, 8, 8, 12, "3a2434").Px(6, 9, "3a2434").Px(10, 9, "3a2434").Px(6, 11, "3a2434").Px(10, 11, "3a2434");
+            c.Px(6, 8, "ffc0a0");
+            c.Px(7, 6, "ffffff").Px(9, 6, "ffffff");
         }, (c, f) =>
         {
-            SixLegs(c, f, 2, 6, leg);
-            Pair(c, 5, 2 + f, leg);
+            // Each stub sits against the edge of the shell in its row, the two sides stepping out of turn.
+            (int X, int Y)[] stubs = [.. new[] { (9 + f, false), (11 + f, false), (10 - f, true), (12 - f, true) }
+                .Select(stub => (stub.Item2 ? Enumerable.Range(0, 16).Last(x => c.Solid(x, stub.Item1)) + 1 : Enumerable.Range(0, 16).First(x => c.Solid(x, stub.Item1)) - 1, stub.Item1))];
+
+            foreach ((int x, int y) in stubs)
+            {
+                c.Px(x, y, leg);
+            }
         });
         Specimen("ladybug", c =>
         {
