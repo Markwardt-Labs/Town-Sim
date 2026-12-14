@@ -25,7 +25,8 @@ internal interface IMachines
 
     /// <summary>Lets a day pass for every machine.</summary>
     /// <param name="context">The game.</param>
-    void NewDay(ISimContext context);
+    /// <param name="ended">The weather of the day just over, which is what a drying rack goes by.</param>
+    void NewDay(ISimContext context, Weather ended = Weather.Sunny);
 }
 
 /// <inheritdoc />
@@ -49,7 +50,8 @@ internal sealed class Machines(ILibrary library) : IMachines
             if (machine.Age > 0)
             {
                 string next = machine.Item == "gem_nursery" ? $" for the next {context.Catalog.Items[making].Name.ToLowerInvariant()}" : "";
-                context.Toast(player.Id, $"The {name} needs {machine.Age} more {(machine.Age == 1 ? "day" : "days")}{next}.");
+                string fair = machine.Item == "drying_rack" ? "dry " : "";
+                context.Toast(player.Id, $"The {name} needs {machine.Age} more {fair}{(machine.Age == 1 ? "day" : "days")}{next}.");
                 return;
             }
 
@@ -136,6 +138,13 @@ internal sealed class Machines(ILibrary library) : IMachines
             return;
         }
 
+        // Turned away before anything goes in, since a full rack cannot be taken up and stood somewhere better.
+        if (machine.Item == "drying_rack" && map.IsIndoors)
+        {
+            context.Toast(player.Id, "Nothing dries indoors. Stand the rack in the open.");
+            return;
+        }
+
         if (!player.Inventory.Remove(recipe.Input!, recipe.InputCount))
         {
             context.Toast(player.Id, $"Not enough {context.Catalog.Items[recipe.Input!].Name.ToLowerInvariant()} for the {name}: it takes {recipe.InputCount} at a time.");
@@ -148,7 +157,7 @@ internal sealed class Machines(ILibrary library) : IMachines
     }
 
     /// <inheritdoc />
-    public void NewDay(ISimContext context)
+    public void NewDay(ISimContext context, Weather ended = Weather.Sunny)
     {
         foreach (MapState map in context.State.Maps.Values)
         {
@@ -158,7 +167,7 @@ internal sealed class Machines(ILibrary library) : IMachines
                 {
                     Restart(context, map, map.CellAt(index), machine, true);
                 }
-                else if (machine.Age > 0)
+                else if (machine.Age > 0 && (machine.Item != "drying_rack" || (ended == Weather.Sunny && !map.IsIndoors)))
                 {
                     machine.Age--;
                 }
@@ -238,6 +247,7 @@ internal sealed class Machines(ILibrary library) : IMachines
         => machine switch
         {
             "seed_maker" => "a crop",
+            "drying_rack" => "some fruit or mushrooms",
             "cheese_press" => "some milk",
             "gem_nursery" => "a gem",
             "mill" => "a grain",

@@ -17,4 +17,7 @@ internal enum ShirtGraphic
 
     /// <summary>A small heart on the chest.</summary>
     Heart,
+
+    /// <summary>A checked weave front and back.</summary>
+    Check,
 }

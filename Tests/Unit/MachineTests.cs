@@ -176,6 +176,47 @@ internal sealed class MachineTests(Node testScene) : TestClass(testScene)
         game.Services.Machines.IsBusy(game.Context, bin).ShouldBeFalse();
     }
 
+    /// <summary>A drying rack makes headway only through a sunny day out of doors.</summary>
+    [Test]
+    public void ADryingRackWaitsForDryDays()
+    {
+        MapObject rack = Put("drying_rack");
+        game.Hold(player, "wild_mushroom", 4);
+        Interact();
+        rack.Making.ShouldBe("dried_mushrooms");
+        player.Inventory.CountOf("wild_mushroom").ShouldBe(1);
+
+        foreach (Weather wet in (Weather[])[Weather.Rain, Weather.Storm, Weather.Snow])
+        {
+            game.Services.Machines.NewDay(game.Context, wet);
+        }
+
+        rack.Age.ShouldBe(2);
+        Interact();
+        game.Messages.ShouldContain("The drying rack needs 2 more dry days.");
+
+        game.Services.Machines.NewDay(game.Context);
+        game.Services.Machines.NewDay(game.Context);
+        Interact();
+        player.Inventory.CountOf("dried_mushrooms").ShouldBe(1);
+        rack.Making.ShouldBeNull();
+    }
+
+    /// <summary>A drying rack stood indoors is given nothing, so that nothing is ever stuck in it.</summary>
+    [Test]
+    public void ADryingRackRefusesToBeFilledIndoors()
+    {
+        MapState room = game.State.Maps["home"];
+        MapObject rack = new() { Kind = ObjectKind.Placed, Item = "drying_rack" };
+        game.Hold(player, "grape", 2);
+
+        game.Services.Machines.Tend(game.Context, player, room, spot, rack);
+
+        rack.Making.ShouldBeNull();
+        player.Inventory.CountOf("grape").ShouldBe(2);
+        game.Messages.ShouldContain("Nothing dries indoors. Stand the rack in the open.");
+    }
+
     /// <summary>A bird house gathers what birds leave, but stands empty in winter.</summary>
     [Test]
     public void ABirdHouseWaitsForBirds()

@@ -925,6 +925,24 @@ internal sealed class Catalog : ICatalog
             new() { Machine = "recycling_machine", Input = "driftwood", Output = "coal", Count = 2, Weight = 1, Days = 1 },
         ]);
 
+        // A drying rack asks more of the weather than other machines do, and less of the farmer to build.
+        Add("drying_rack", "Drying Rack", ItemKind.Placeable, 40);
+        Add("raisins", "Raisins", ItemKind.Artisan, 170, 30, 10);
+        Add("dried_fruit", "Dried Fruit", ItemKind.Artisan, 300, 45, 15);
+        Add("dried_mushrooms", "Dried Mushrooms", ItemKind.Artisan, 220, 30, 10);
+        Add("trail_mix", "Trail Mix", ItemKind.Food, 560, 140, 50, BuffKind.Speed);
+        machines.AddRange(
+        [
+            new() { Machine = "drying_rack", Input = "grape", Output = "raisins", Days = 2 },
+            new() { Machine = "drying_rack", Input = "wild_mushroom", InputCount = 3, Output = "dried_mushrooms", Days = 2 },
+            new() { Machine = "drying_rack", Input = "glowcap", InputCount = 2, Output = "dried_mushrooms", Days = 2 },
+        ]);
+
+        foreach (string fruit in (string[])["apple", "cherry", "peach", "orange", "apricot", "plum"])
+        {
+            machines.Add(new MachineRecipe { Machine = "drying_rack", Input = fruit, InputCount = 2, Output = "dried_fruit", Days = 2 });
+        }
+
         // A gem nursery grows a copy of the gem set in it, over and over; the finer the stone, the longer it takes.
         foreach ((string gem, int days) in (ReadOnlySpan<(string, int)>)[("topaz", 3), ("amethyst", 3), ("star_shard", 3), ("emerald", 4), ("ruby", 4), ("moonstone", 5), ("fire_opal", 5), ("diamond", 6)])
         {
@@ -1174,6 +1192,8 @@ internal sealed class Catalog : ICatalog
             new() { Output = "fish_taco", Ingredients = Cost(("tuna", 1), ("pepper", 1), ("corn", 1)), Teacher = "finn" },
             new() { Output = "keg", NeedsWorkbench = true, Ingredients = Cost(("wood", 30), ("copper_bar", 1), ("sap", 4)), Teacher = "tamsin" },
             new() { Output = "preserves_jar", NeedsWorkbench = true, Ingredients = Cost(("wood", 40), ("stone", 8), ("coal", 3)), Teacher = "tamsin" },
+            new() { Output = "drying_rack", NeedsWorkbench = true, Ingredients = Cost(("wood", 25), ("fiber", 15)), Teacher = "juniper" },
+            new() { Output = "trail_mix", Ingredients = Cost(("raisins", 1), ("dried_fruit", 1), ("rolled_oats", 1)), Teacher = "juniper" },
             new() { Output = "mayo_maker", NeedsWorkbench = true, Ingredients = Cost(("wood", 15), ("stone", 15), ("copper_bar", 1)), Teacher = "tamsin" },
             new() { Output = "cheese_press", NeedsWorkbench = true, Ingredients = Cost(("wood", 35), ("stone", 10), ("copper_bar", 2)), Teacher = "tamsin" },
             new() { Output = "loom", NeedsWorkbench = true, Ingredients = Cost(("wood", 40), ("fiber", 30), ("iron_bar", 1)), Teacher = "tamsin" },
@@ -1802,7 +1822,7 @@ internal sealed class Catalog : ICatalog
         new() { Villager = "finn", Name = "grandmother's lure", Thanks = "Gran's lure! The Moonfin would never forgive me." },
         new() { Villager = "elowen", Name = "pressed flower", Thanks = "My teacher pressed this. How gently you carried it." },
         new() { Villager = "juniper", Name = "recipe card", Thanks = "Oh, my mother's own writing! Sit down, you're getting fed." },
-        new() { Villager = "cassius", Name = "reading spectacles", Thanks = "I have been reading with my nose touching the page. Marvellous." },
+        new() { Villager = "cassius", Name = "reading spectacles", Thanks = "I have been reading with my nose touching the page. Marvelous." },
         new() { Villager = "hazel", Name = "lucky cowbell", Thanks = "Clank! There she is. The herd's been asking." },
         new() { Villager = "tamsin", Name = "lucky cog", Thanks = "The first thing I ever took apart! It never went back. You're brilliant." },
         new() { Villager = "wren", Name = "dog whistle", Thanks = "Three days of shouting. You've saved my voice." },
@@ -2627,7 +2647,7 @@ internal sealed class Catalog : ICatalog
             new()
             {
                 Id = "sable", Name = "Sable", Role = "Warden",
-                Look = new() { Body = BodyType.Masculine, Skin = 3, Hair = 10, HairVariant = 3, HairColor = 1, Eyes = 3, Outfit = 5, OutfitColor = 21, OutfitColor2 = 3, OutfitColor3 = 4, Brows = BrowShape.Long, BrowColor = 1 },
+                Look = new() { Body = BodyType.Feminine, Skin = 3, Hair = 10, HairVariant = 3, HairColor = 1, Eyes = 3, Outfit = 5, OutfitColor = 21, OutfitColor2 = 3, OutfitColor3 = 4, Brows = BrowShape.Long, BrowColor = 1 },
                 Umbrella = "6a5a8c",
                 Cunning = 85,
                 Personality = "Dry, watchful, fearless, loyal once trusted, terrible at small talk, soft spot for animals.",
@@ -2728,7 +2748,7 @@ internal sealed class Catalog : ICatalog
             new()
             {
                 Id = "juniper", Name = "Juniper", Role = "Innkeeper",
-                Look = new() { Body = BodyType.Feminine, Skin = 2, Hair = 17, HairColor = 8, Eyes = 3, Outfit = 9, OutfitVariant = 1, OutfitColor = 10, OutfitColor2 = 0, OutfitColor3 = 17, BrowColor = 8 },
+                Look = new() { Body = BodyType.Feminine, Skin = 2, Hair = 17, HairColor = 8, Eyes = 3, Outfit = 17, OutfitColor = 10, OutfitColor2 = 0, OutfitColor3 = 17, BrowColor = 8 },
                 Umbrella = "d8584c", WinterHat = "knit_cap",
                 Cunning = 75,
                 Personality = "Boisterous, generous, nosy, remembers everyone's order and everyone's gossip, cries at festivals.",
@@ -2863,7 +2883,7 @@ internal sealed class Catalog : ICatalog
             new()
             {
                 Id = "wren", Name = "Wren", Role = "Kennel Keeper",
-                Look = new() { Body = BodyType.Masculine, Skin = 3, Hair = 13, HairColor = 2, Eyes = 3, Outfit = 10, OutfitColor = 21, OutfitColor2 = 0, OutfitColor3 = 20, BrowColor = 2 },
+                Look = new() { Body = BodyType.Feminine, Skin = 3, Hair = 13, HairColor = 2, Eyes = 3, Outfit = 10, OutfitColor = 21, OutfitColor2 = 0, OutfitColor3 = 20, BrowColor = 2 },
                 WinterHat = "knit_cap",
                 Cunning = 60,
                 Personality = "Calm, frank, better with animals than people, keeps treats in every pocket, laughs suddenly and loudly.",
@@ -2897,7 +2917,7 @@ internal sealed class Catalog : ICatalog
             new()
             {
                 Id = "orrin", Name = "Orrin", Role = "Stonemason",
-                Look = new() { Body = BodyType.Masculine, Skin = 5, Hair = 1, HairColor = 10, Eyes = 3, Beard = 2, Outfit = 4, OutfitVariant = 1, OutfitColor = 18, OutfitColor2 = 0, OutfitColor3 = 3, Brows = BrowShape.Unibrow, BrowColor = 10 },
+                Look = new() { Body = BodyType.Masculine, Skin = 5, Hair = 1, HairColor = 10, Eyes = 3, Beard = 2, Outfit = 14, OutfitVariant = 1, OutfitColor = 18, OutfitColor2 = 0, OutfitColor3 = 3, Brows = BrowShape.Unibrow, BrowColor = 10 },
                 Personality = "Old, wry, unhurried, taps every stone he passes, full of mountain sayings he may be inventing.",
                 Backstory = "Built the pass road over the highlands forty years ago, and watched the rockfall close it. He wants to walk it once more.",
                 Story = "I built the pass road over the highlands forty years ago, and watched the rockfall close it. I would like to walk it once more.",
@@ -2929,7 +2949,7 @@ internal sealed class Catalog : ICatalog
             new()
             {
                 Id = "samira", Name = "Samira", Role = "Caravan Master",
-                Look = new() { Body = BodyType.Feminine, Skin = 6, Hair = 15, HairColor = 0, Eyes = 1, Outfit = 11, OutfitColor = 10, OutfitColor2 = 17, OutfitColor3 = 18, Brows = BrowShape.Long, BrowColor = 0 },
+                Look = new() { Body = BodyType.Feminine, Skin = 6, Hair = 15, HairColor = 0, Eyes = 1, Outfit = 16, OutfitColor = 10, OutfitColor2 = 17, OutfitColor3 = 18, Brows = BrowShape.Long, BrowColor = 0 },
                 Umbrella = "a83c6a",
                 Personality = "Sharp, warm, well traveled, teases the people she likes, keeps exact accounts, haggles for sport and misses the open road.",
                 Backstory = "Led caravans across the dunes for twenty years until the sand buried the road. With it open again she has halted here, and is not sure for how long.",
@@ -2962,7 +2982,7 @@ internal sealed class Catalog : ICatalog
             new()
             {
                 Id = "ione", Name = "Ione", Role = "Astronomer",
-                Look = new() { Body = BodyType.Feminine, Skin = 1, Hair = 9, HairVariant = 2, HairColor = 12, HairAccent = 0, Eyes = 4, Outfit = 7, OutfitVariant = 1, OutfitColor = 13, OutfitColor2 = 0, OutfitColor3 = 3, BrowColor = 12 },
+                Look = new() { Body = BodyType.Feminine, Skin = 1, Hair = 9, HairVariant = 2, HairColor = 12, HairAccent = 0, Eyes = 4, Outfit = 15, OutfitVariant = 1, OutfitColor = 13, OutfitColor2 = 0, OutfitColor3 = 3, BrowColor = 12 },
                 Umbrella = "5a4aa8",
                 Cunning = 92,
                 Personality = "Quiet, exact, wakes at noon, dryly funny, speaks of stars as neighbors with habits, forgets which day it is but never which phase the moon is in.",
@@ -3064,9 +3084,9 @@ internal sealed class Catalog : ICatalog
             new()
             {
                 Id = "teasel", Name = "Teasel", Role = "Tailor",
-                Look = new() { Body = BodyType.Feminine, Skin = 1, Hair = 7, HairColor = 13, Eyes = 1, Outfit = 8, OutfitVariant = 1, OutfitColor = 14, OutfitColor2 = 3, OutfitColor3 = 3, BrowColor = 13 },
+                Look = new() { Body = BodyType.Masculine, Skin = 1, Hair = 7, HairColor = 13, Eyes = 1, Outfit = 8, OutfitVariant = 1, OutfitColor = 14, OutfitColor2 = 3, OutfitColor3 = 3, BrowColor = 13 },
                 Umbrella = "e87ca4", WinterHat = "knit_cap",
-                Personality = "Fussy, soft-spoken and secretly very kind, a tape round his neck and pins in his sleeve, measures everyone with a glance, apologizes to cloth before he cuts it, hums while he threads a needle and cannot let anyone walk past in grey by accident.",
+                Personality = "Fussy, soft-spoken and secretly very kind, a tape round his neck and pins in his sleeve, measures everyone with a glance, apologizes to cloth before he cuts it, hums while he threads a needle and cannot let anyone walk past in gray by accident.",
                 Backstory = "Cut and sewed for a grand city house until it began buying everything ready-made from a mill. Heard from Tamsin that a valley had looms and not a single tailor, and came to see who was wearing all that cloth.",
                 Story = "I sewed for a grand city house until it took to buying everything ready-made. Tamsin said there were looms here and not one tailor.",
                 Offers = "Dyes pressed from flowers, crops and wild plants, a dye vat, bolts of linen, woven rugs, flag garlands, pennants and dress forms, hats, and a sewing circle that takes a commission every week.",

@@ -86,7 +86,7 @@ Children are kept with the world, not the couple's relationship, because everyon
 
 A cross-bred flower is an ordinary crop whose `CropInfo` names two parents instead of having a seed, so harvesting, golems and the screen need no special case; only what would hand out a seed skips it, and no request is posted for one (nor for a great fish), since neither can be had to order. Crossing comes before the golems, which would otherwise carry off the blooms first. It draws chance only when some pair has room, and raises at most one per map a night, so that a large flower field is not a mint.
 
-A lightning rod is a machine that only a dawn can start: emptying it during a storm must not fill it again.
+A drying rack is the one machine that does not simply count nights: `DayCycle` hands `Machines.NewDay` the weather of the day just over, and a rack only moves on when that was sunny and it stands out of doors. It takes nothing indoors, since a loaded machine cannot be taken up and would be stuck there. A lightning rod is a machine that only a dawn can start: emptying it during a storm must not fill it again.
 
 Perks are kept per player and the shrine's boons per world. A fish pond is a machine that reloads itself with the same fish when its roe is taken, and gives the fish back when picked up. A gem nursery works the same way, its recipes putting out the very gem put in, so whatever walks recipes back to what a thing costs must bound its depth.
 
@@ -112,7 +112,7 @@ Bottle notes are read in a fixed order and counted in `WorldFacts`. No bottle co
 
 The merchant's cart is a building added to the settlement for the day, placed only on ground clear of everything but snowmen, so nothing of a player's is moved. What it still sells is in `WorldFacts.Wares`, one of each, and is bought through the same command as a shop's goods.
 
-What differs between kinds of pet (price, name, where it walks and waits, doorstep presents) is a row in the catalog; each knack is applied by the rule it changes (`Pets`, `Fishing`). Pets walk with the same `Movement` as players. One following a player is set down beside them when they change map or get far away; one whose leader leaves the game goes home. A pet is tended only when the tile interacted with holds nothing else that answers, so paths and lamps do not hide it. A thrown ball is held on the dog (`PetState.Fetching`) rather than as a drop, so it cannot be picked up, lost or sold in flight, and the dog gives it up if the thrower changes map, leaves or the way is blocked for too long; the fondness it brings counts once a day.
+What differs between kinds of pet (price, name, where it walks and waits, doorstep presents) is a row in the catalog; each knack is applied by the rule it changes (`Pets`, `Fishing`). Pets walk with the same `Movement` as players. One following a player is set down beside them when they change map or get far away, or on the nearest bank while they are out in the rowboat, where it waits; one whose leader leaves the game goes home. A pet is tended only when the tile interacted with holds nothing else that answers, so paths and lamps do not hide it. A thrown ball is held on the dog (`PetState.Fetching`) rather than as a drop, so it cannot be picked up, lost or sold in flight, and the dog gives it up if the thrower changes map, leaves or the way is blocked for too long; the fondness it brings counts once a day.
 
 ## Settlement orders
 

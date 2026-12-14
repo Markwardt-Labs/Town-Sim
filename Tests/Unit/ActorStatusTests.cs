@@ -38,6 +38,18 @@ internal sealed class ActorStatusTests(Node testScene) : TestClass(testScene)
         new ActorStatus { Sprinting = true, Map = "settlement" }.Animation.ShouldBe("idle");
     }
 
+    /// <summary>A rower keeps their seat while the boat goes, even with something just eaten or a gesture made.</summary>
+    [Test]
+    public void ARowerStaysSeated()
+    {
+        new ActorStatus { Afloat = true }.Animation.ShouldBe("sit");
+        new ActorStatus { Afloat = true, Moving = true, Runs = true }.Animation.ShouldBe("sit");
+        new ActorStatus { Afloat = true, Moving = true, Gesture = "wave" }.Animation.ShouldBe("sit");
+        new ActorStatus { Afloat = true, Moving = true, Act = PlayerAct.Eating }.Animation.ShouldBe("sit");
+        new ActorStatus { Afloat = true, Gesture = "wave" }.Animation.ShouldBe("wave");
+        new ActorStatus { Afloat = true, Act = PlayerAct.Eating }.Animation.ShouldBe("eat");
+    }
+
     /// <summary>Each tool has its own swing.</summary>
     [Test]
     public void EachToolSwingsItsOwnWay()

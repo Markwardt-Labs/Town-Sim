@@ -724,6 +724,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         drops.Clear();
         extras.Clear();
         animals.Clear();
+        headings.Clear();
         balls.Clear();
         bombs.Clear();
         critters.Clear();
@@ -1294,6 +1295,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             ObjectKind.FruitTree => found.Age < catalog.Fruits[found.Item].Days ? "fruit_sapling" : found.Fruit > 0 ? "tree_" + found.Item : found.Item == "tea" ? "bush_tea" : season switch { Season.Spring => "tree_fruit_spring", Season.Winter => "tree_fruit_winter", _ => "tree_fruit" },
             ObjectKind.Placed when found.Item.IsFlooring => null,
             ObjectKind.Placed when found.Item == "cauldron" && found.Making is not null => "cauldron_brewing",
+            ObjectKind.Placed when found.Item == "drying_rack" && found.Making is not null => "drying_rack_full",
             ObjectKind.Placed when found.Item == "aquarium" => "aquarium_tank",
             ObjectKind.Placed when found is { Item: "gem_nursery", Making: { } gem } => found.Age <= 0 ? $"gem_nursery_ready_{gem}" : $"gem_nursery_{gem}",
             _ => found.Item,
@@ -2109,10 +2111,10 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         // A pet out walking with somebody stays awake, and only what is out to pasture grazes.
         IEnumerable<(int Id, string Sprite, string Name, float X, float Y, bool Left, bool Moving, bool Settles, bool Feeds)> shown = state.Pets
             .Where(pet => pet.Map == shownMap)
-            .Select(pet => (pet.Id, "pet_" + pet.Kind, pet.Name, pet.X, pet.Y, pet.FacingLeft, pet.Moving, pet.Follows is null, false));
+            .Select(pet => (pet.Id, art.Coat("pet_" + pet.Kind, pet.Id), pet.Name, pet.X, pet.Y, pet.FacingLeft, pet.Moving, pet.Follows is null, false));
 
         // Only those out in the yard graze; inside, they stand about on the boards.
-        shown = shown.Concat(state.Animals.Where(animal => animal.Map == shownMap).Select(animal => (animal.Id, "animal_" + animal.Kind, animal.Name, animal.X, animal.Y, animal.FacingLeft, animal.Moving, true, animal.Map == "settlement")));
+        shown = shown.Concat(state.Animals.Where(animal => animal.Map == shownMap).Select(animal => (animal.Id, art.Coat("animal_" + animal.Kind, animal.Id), animal.Name, animal.X, animal.Y, animal.FacingLeft, animal.Moving, true, animal.Map == "settlement")));
 
         if (shownMap == "settlement")
         {

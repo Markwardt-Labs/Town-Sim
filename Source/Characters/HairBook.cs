@@ -851,5 +851,242 @@ internal sealed class HairBook
                 ".....d..d.d.....",
             ],
         },
+
+        // Afro
+        new()
+        {
+            Front =
+            [
+                "....LLLLmm......",
+                "..LLhhLLmmmmmd..",
+                ".LhhLLmmmmmmmmd.",
+                ".LLmmmdmmmmmdmd.",
+                ".Lmmmmmmmmmmmmd.",
+                ".Lmdmmmmmmmmmdd.",
+                ".Lmmmm....mmmmd.",
+                ".Lmm........mmd.",
+                ".dmm........mmd.",
+                "..dd........dd..",
+            ],
+            Side =
+            [
+                "...LLLLmm.......",
+                ".LLhhLLmmmmm....",
+                ".LhhLmmmmmmmm...",
+                ".Lmmmmmmmmmmmd..",
+                ".Lmmmdmmmmmmmd..",
+                ".Lmmmmmmmmmdd...",
+                ".Lmmmmmmd.......",
+                ".Lmmmmmd........",
+                ".dmmmmd.........",
+                "..dddd..........",
+            ],
+            Back =
+            [
+                "....LLLLmm......",
+                "..LLhhLLmmmmmd..",
+                ".LhhLLmmmmmmmmd.",
+                ".LLmmmdmmmmmdmd.",
+                ".Lmmmmmmmmmmmmd.",
+                ".Lmdmmmmmmdmmmd.",
+                ".Lmmmmmdmmmmmdd.",
+                ".Lmmmmmmmmmmmmd.",
+                ".dmmdmmmmmdmmdd.",
+                "..dddmmmmmmddd..",
+                "....ddddddd.....",
+            ],
+        },
+
+        // Mohawk
+        new()
+        {
+            Front =
+            [
+                ".......Lm.......",
+                ".......hm.......",
+                "......LhLm......",
+                ".....dLmmmd.....",
+                "....dd.mm.dd....",
+                "...dd......dd...",
+                "...d........d...",
+            ],
+            Side =
+            [
+                "........m.m.....",
+                ".....mmLLmLm....",
+                "....mLLmmmmmm...",
+                "...mmddddddd....",
+                "...mmddddd......",
+                "...mdddd........",
+                "...mddd.........",
+                "...ddd..........",
+                "....d...........",
+            ],
+            Back =
+            [
+                ".......Lm.......",
+                ".......hm.......",
+                "......LhLm......",
+                "....ddLhLmdd....",
+                "...dddLmmdddd...",
+                "...dddLmmdddd...",
+                "...dddLmmdddd...",
+                "...ddddmmdddd...",
+                "...ddddmmdddd...",
+                "....dddddddd....",
+            ],
+        },
+
+        // Space buns
+        new()
+        {
+            Front =
+            [
+                "..LLm......Lmm..",
+                ".LhmmdLLLmLhmmd.",
+                ".dmmdLhhLmmdmmd.",
+                "..aaLmmmmmmmaa..",
+                "...Lmmmmmmmmd...",
+                "...Lmmmmmmmmd...",
+                "...Lmmm....mm...",
+                "...mm......mm...",
+            ],
+            Side =
+            [
+                "......LLm.......",
+                ".....LhmmmLm....",
+                "....LhdmmdLmm...",
+                "...Lmmmaammmm...",
+                "...mmmmmmmmd....",
+                "...mmmmd.md.....",
+                "...dmmd.........",
+                "...dmmd.........",
+                "....dd..........",
+            ],
+            Back =
+            [
+                "..LLm......Lmm..",
+                ".LhmmdLLLmLhmmd.",
+                ".dmmmdhLmmdmmmd.",
+                "..aaLmmdmmmaa...",
+                "...Lmmmdmmmmd...",
+                "...mmmmdmmmmd...",
+                "...mmmmdmmmmd...",
+                "...dmmmdmmmdd...",
+                "...mmmmmmmmdd...",
+                "....dmdmmdmd....",
+            ],
+        },
+
+        // Curtains
+        new()
+        {
+            Front =
+            [
+                "................",
+                ".....LLL.mm.....",
+                "....LhhLdmmm....",
+                "...LLmmmdmmmd...",
+                "...Lmmmd.dmmd...",
+                "...Lmmd...dmd...",
+                "...Lmd.....md...",
+                "...Lm......md...",
+                "...md......dd...",
+            ],
+            Side =
+            [
+                "................",
+                ".....LLLmm......",
+                "....LhhLmmm.....",
+                "...Lmmmmmmmm....",
+                "...Lmmmmmmdmd...",
+                "...Lmmmmmd.md...",
+                "...Lmmmd....d...",
+                "...Lmmmd........",
+                "...ddmd.........",
+                "....dd..........",
+            ],
+            Back =
+            [
+                "................",
+                ".....LLLLmm.....",
+                "....LhhLmmmm....",
+                "...Lmmmmdmmmd...",
+                "...Lmmmmmmmmd...",
+                "...Lmmmmmmmmd...",
+                "...Lmmmmmmmmd...",
+                "...mmmmmmmmmd...",
+                "...dmmmmmmmdd...",
+                "....ddddddddd...",
+            ],
+        },
+
+        // Half-up
+        new()
+        {
+            Front =
+            [
+                "......LLmm......",
+                ".....LhmmmdL....",
+                "....LhhLmmmm....",
+                "...LLmmmmmmmd...",
+                "...Lmmmmmmmmd...",
+                "...Lmmmdmmmmd...",
+                "...Lmmm..mmmd...",
+                "...Lm......md...",
+                "...Lm......md...",
+                "...Lm......md...",
+                "...Lm......md...",
+                "...mm......md...",
+                "...dd......dd...",
+            ],
+            Behind =
+            [
+                "................",
+                "................",
+                "................",
+                "................",
+                "................",
+                "...dddddddddd...",
+                "...dddddddddd...",
+                "...dddddddddd...",
+                "...dddddddddd...",
+                "...dddddddddd...",
+                "...dddddddddd...",
+                "...dddddddddd...",
+            ],
+            Side =
+            [
+                "...Lmm..........",
+                "..LhmmdLLmm.....",
+                "...maaLhhLmmm...",
+                "...LLmmmmmmm....",
+                "...Lmmmmmmmm....",
+                "...Lmmmmmmmd....",
+                "...Lmmmd........",
+                "...Lmmmd........",
+                "...Lmmmd........",
+                "...Lmmmd........",
+                "...Lmmmd........",
+                "...mmmd.........",
+                "...ddd..........",
+            ],
+            Back =
+            [
+                "......LLmm......",
+                ".....LhLmmd.....",
+                "....LLmaammm....",
+                "...LLmaaaammd...",
+                "...Lmmmdmmmmd...",
+                "...Lmmmdmmmmd...",
+                "...Lmmmmdmmmd...",
+                "...Lmmmmmmdmd...",
+                "...Lmmmmmmdmd...",
+                "...Lmmmdmmmmd...",
+                "...mmmmdmmmmd...",
+                "...dmmmmmmdmd...",
+                "...ddddmddddd...",
+            ],
+        },
     ];
 }

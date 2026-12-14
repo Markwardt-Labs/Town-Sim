@@ -486,12 +486,14 @@ static partial class Art
         Tanks();
         Roasted();
         Boating();
+        Drying();
         Spreads();
         Rim();
         Autotiles();
         Edges();
         LabelProducts();
         Undyed("chest", "armchair", "armchair_front", "rocking_chair", "rocking_chair_front", "deck_chair", "deck_chair_front");
+        Coats();
         Directory.CreateDirectory(folder);
         Pack(folder);
         Png.Save(Path.Combine(folder, "Title.png"), Title());
@@ -12148,7 +12150,7 @@ static partial class Art
 
     private static void Spreads()
     {
-        foreach (string dish in (string[])["bread", "mushroom_soup", "fish_stew", "berry_tart", "salad", "pumpkin_pie", "health_potion", "energy_tonic", "omelet", "pancakes", "pizza", "fish_taco", "fruit_salad", "lotus_dumplings", "cloudberry_cream", "cattail_fritters", "cress_sandwich", "clifftop_omelet", "hot_pot", "chowder", "cranberry_sauce", "stuffed_pepper", "cheesecake", "ratatouille", "mushroom_risotto", "seafood_paella", "blueberry_muffin", "beet_salad", "melon_sorbet", "green_tea", "lemonade", "lemon_tart", "bruschetta", "garlic_bread", "carrot_cake", "borscht", "kale_soup", "grilled_char", "lobster_dinner", "mussel_soup", "oyster_stew", "maple_candy", "cactus_salad", "sunfruit_tart", "banana_bread", "pineapple_smoothie", "pineapple_rice", "frostberry_pie", "smelt_fry", "burbot_chowder", "winter_tonic", "kelp_broth", "urchin_roll", "ship_biscuit", "samphire_salad", "cod_stew", "onsen_egg", "steamed_bun", "yuzu_tea", "coffee_cup", "rice_pudding", "truffle_pasta", "cheese_salad", "deviled_eggs", "nest_noodles", "oat_cookies", "cornbread", "rye_bread", "poppy_cake", "rice_cakes", "yam_pie", "cucumber_sandwich", "leek_tart", "zucchini_bread", "turnip_stew", "strawberry_shortcake", "radish_slaw", "glazed_roots", "cabbage_rolls", "sushi", "caviar_toast", "hearth_pie", "jelly_pudding", "pumpkin_candy", "marshmallow", "toasted_marshmallow", "roast_corn", "baked_potato", "mushroom_skewer", "baked_apple", "spit_trout", "roast_hazelnuts", "snow_pea_stir_fry", "saffron_buns", "stuffed_artichoke", "watercress_soup", "chestnut_dumplings", "frittata", "butter_tea"])
+        foreach (string dish in (string[])["bread", "mushroom_soup", "fish_stew", "berry_tart", "salad", "pumpkin_pie", "health_potion", "energy_tonic", "omelet", "pancakes", "pizza", "fish_taco", "fruit_salad", "lotus_dumplings", "cloudberry_cream", "cattail_fritters", "cress_sandwich", "clifftop_omelet", "hot_pot", "chowder", "cranberry_sauce", "stuffed_pepper", "cheesecake", "ratatouille", "mushroom_risotto", "seafood_paella", "blueberry_muffin", "beet_salad", "melon_sorbet", "green_tea", "lemonade", "lemon_tart", "bruschetta", "garlic_bread", "carrot_cake", "borscht", "kale_soup", "grilled_char", "lobster_dinner", "mussel_soup", "oyster_stew", "maple_candy", "cactus_salad", "sunfruit_tart", "banana_bread", "pineapple_smoothie", "pineapple_rice", "frostberry_pie", "smelt_fry", "burbot_chowder", "winter_tonic", "kelp_broth", "urchin_roll", "ship_biscuit", "samphire_salad", "cod_stew", "onsen_egg", "steamed_bun", "yuzu_tea", "coffee_cup", "rice_pudding", "truffle_pasta", "cheese_salad", "deviled_eggs", "nest_noodles", "oat_cookies", "cornbread", "rye_bread", "poppy_cake", "rice_cakes", "yam_pie", "cucumber_sandwich", "leek_tart", "zucchini_bread", "turnip_stew", "strawberry_shortcake", "radish_slaw", "glazed_roots", "cabbage_rolls", "sushi", "caviar_toast", "hearth_pie", "jelly_pudding", "pumpkin_candy", "marshmallow", "toasted_marshmallow", "roast_corn", "baked_potato", "mushroom_skewer", "baked_apple", "spit_trout", "roast_hazelnuts", "snow_pea_stir_fry", "saffron_buns", "stuffed_artichoke", "watercress_soup", "chestnut_dumplings", "frittata", "butter_tea", "trail_mix"])
         {
             Canvas picture = Made($"item_{dish}");
             Canvas small = New(10, 10);
@@ -12490,13 +12492,13 @@ static partial class Art
         Dictionary<char, Rgba> velvet = Tones("6a3e9e", "f0c438", "f0c438");
         string[] witchBase = [Rb(4, 8), Rw(4, "bbbbbbbc"), Rb(2, 12, 3, 2), Rw(2, "MMMMMMMMMMMM"), Rw(3, "DDDDDDDDDD")];
         Hat("witch_hat",
-            Worn(velvet, 0, [Rw(9, "LD"), Rw(8, "LMD"), Rw(7, "LMMD"), Rw(6, "LLMMD"), Rb(5, 6), .. witchBase], c => c.Px(7, 6, "fdea80").Px(8, 6, "fdea80")),
-            Worn(velvet, 0, [Rw(9, "LD"), Rw(8, "LMD"), Rw(7, "LMMD"), Rw(6, "LLMMMD"), Rb(5, 7), Rb(4, 9), Rw(4, "bbbbbbbbc"), Rb(1, 13, 3, 2), Rw(1, "MMMMMMMMMMMMM"), Rw(2, "DDDDDDDDDDD")]),
-            Worn(velvet, 0, [Rw(9, "LD"), Rw(8, "LMD"), Rw(7, "LMMD"), Rw(6, "LLMMD"), Rb(5, 6), .. witchBase]));
+            Worn(velvet, 1, [Rw(9, "LD"), Rw(8, "LMD"), Rw(6, "LLMMD"), Rb(5, 6), .. witchBase], c => c.Px(7, 6, "fdea80").Px(8, 6, "fdea80")),
+            Worn(velvet, 1, [Rw(9, "LD"), Rw(8, "LMD"), Rw(6, "LLMMMD"), Rb(5, 7), Rb(4, 9), Rw(4, "bbbbbbbbc"), Rb(1, 13, 3, 2), Rw(1, "MMMMMMMMMMMMM"), Rw(2, "DDDDDDDDDDD")]),
+            Worn(velvet, 1, [Rw(9, "LD"), Rw(8, "LMD"), Rw(6, "LLMMD"), Rb(5, 6), .. witchBase]));
 
         Dictionary<char, Rgba> toque = Tones("f4f0e8");
-        string[] puff = [Rb(5, 6, 2, 1, 'W', 'W', 'w'), Rb(3, 10, 3, 2, 'W', 'W', 'w'), Rb(2, 12, 3, 3, 'W', 'W', 'w'), Rb(2, 12, 3, 3, 'W', 'w', 'v'), Rb(2, 12, 2, 3, 'W', 'w', 'v'), Rb(3, 10, 2, 3, 'W', 'w', 'v'), Rw(3, "WwWwWwWwWv"), Rw(3, "WwWwWwWwwv"), Rw(3, "vvvvvvvvvv")];
-        Hat("cook_toque", Worn(toque, 0, puff), Worn(toque, 0, puff), Worn(toque, 0, puff));
+        string[] puff = [Rb(5, 6, 2, 1, 'W', 'W', 'w'), Rb(3, 10, 3, 2, 'W', 'W', 'w'), Rb(2, 12, 3, 3, 'W', 'W', 'w'), Rb(2, 12, 2, 3, 'W', 'w', 'v'), Rb(3, 10, 2, 3, 'W', 'w', 'v'), Rw(3, "WwWwWwWwWv"), Rw(3, "WwWwWwWwwv"), Rw(3, "vvvvvvvvvv")];
+        Hat("cook_toque", Worn(toque, 1, puff), Worn(toque, 1, puff), Worn(toque, 1, puff));
 
         Dictionary<char, Rgba> party = Tones("f070a4", "40bcd0", "f6c436");
         string[] cone = [Rw(7, "GG"), Rw(7, "Gg"), Rw(7, "LD"), Rw(6, "LMMD"), Rw(6, "abbc"), Rw(5, "abbbbc"), Rw(5, "LMMMMD"), Rw(4, "LMMMMMMD"), Rw(4, "XxxxxxxZ")];
@@ -12531,16 +12533,16 @@ static partial class Art
 
         Dictionary<char, Rgba> fur = Tones("f8f4ec", "f4a0b8");
         Hat("bunny_ears",
-            Worn(fur, 0, [Rw(5, "LM..ML"), Rw(4, "LMD..LMD"), Rw(4, "LaD..LaD"), Rw(4, "LbD..LbD"), Rw(4, "LbD..LbD"), Rw(4, "LMMMMMMD"), Rw(3, "LMMMMMMMMD"), Rw(3, "bbbbbbbbbb"), Rw(3, "bcbcbcbcbc")]),
-            Worn(fur, 0, [Rw(6, "LM..LM"), Rw(6, "LMD.LMD"), Rw(6, "LaD.LaD"), Rw(6, "LbD.LbD"), Rw(6, "LbD.LbD"), Rw(5, "LMMMMMMD"), Rw(3, "LMMMMMMMMMD"), Rw(3, "bbbbbbbbbbb"), Rw(3, "bcbcbcbcbcb")]),
-            Worn(fur, 0, [Rw(5, "LM..ML"), Rw(4, "LMD..LMD"), Rw(4, "LMD..LMD"), Rw(4, "LMD..LMD"), Rw(4, "LMD..LMD"), Rw(4, "LMMMMMMD"), Rw(3, "LMMMMMMMMD"), Rw(3, "bbbbbbbbbb"), Rw(3, "bcbcbcbcbc")]));
+            Worn(fur, 1, [Rw(5, "LM..ML"), Rw(4, "LMD..LMD"), Rw(4, "LaD..LaD"), Rw(4, "LbD..LbD"), Rw(4, "LMMMMMMD"), Rw(3, "LMMMMMMMMD"), Rw(3, "bbbbbbbbbb"), Rw(3, "bcbcbcbcbc")]),
+            Worn(fur, 1, [Rw(6, "LM..LM"), Rw(6, "LMD.LMD"), Rw(6, "LaD.LaD"), Rw(6, "LbD.LbD"), Rw(5, "LMMMMMMD"), Rw(3, "LMMMMMMMMMD"), Rw(3, "bbbbbbbbbbb"), Rw(3, "bcbcbcbcbcb")]),
+            Worn(fur, 1, [Rw(5, "LM..ML"), Rw(4, "LMD..LMD"), Rw(4, "LMD..LMD"), Rw(4, "LMD..LMD"), Rw(4, "LMMMMMMD"), Rw(3, "LMMMMMMMMD"), Rw(3, "bbbbbbbbbb"), Rw(3, "bcbcbcbcbc")]));
 
         Dictionary<char, Rgba> brass = Tones("d49a3c", null, "d03c48");
         string[] helmDome = [Rb(4, 8, 3, 2), Rb(3, 10, 3, 2), Rb(3, 10, 2, 3), Rb(3, 10, 2, 3), Rw(3, "uuuuuuuuuu")];
         Hat("champion_helm",
-            Worn(brass, 0, [Rw(7, "Xx"), Rw(7, "Xx"), Rw(7, "Xz"), .. helmDome, Rw(3, "LM.uu..MD")]),
-            Worn(brass, 0, [Rw(6, "XXXXx"), Rw(5, "Xxxxxxz"), Rw(5, "xxz"), .. Side(helmDome), Rw(3, "LM")]),
-            Worn(brass, 0, [Rw(7, "Xx"), Rw(7, "Xx"), Rw(7, "Xz"), .. helmDome]));
+            Worn(brass, 1, [Rw(7, "Xx"), Rw(7, "Xz"), .. helmDome, Rw(3, "LM.uu..MD")]),
+            Worn(brass, 1, [Rw(5, "Xxxxxxz"), Rw(5, "xxz"), .. Side(helmDome), Rw(3, "LM")]),
+            Worn(brass, 1, [Rw(7, "Xx"), Rw(7, "Xz"), .. helmDome]));
 
         Dictionary<char, Rgba> hound = Tones("a8703c", "e83c4c", "f4a0b8");
         Hat("ear_band",
@@ -12551,9 +12553,9 @@ static partial class Art
         Dictionary<char, Rgba> plumed = Tones("f0e8d4", "8c7c60", "3cac60");
         string[] softcap = [Rb(5, 6, 2, 1, 'W', 'w', 'v'), Rb(4, 8, 3, 2, 'W', 'w', 'v'), Rb(3, 10, 3, 3, 'W', 'w', 'v'), Rb(3, 10, 2, 3, 'W', 'w', 'v'), Rw(3, "bbbbbbbbbc")];
         Hat("feathered_cap",
-            Worn(plumed, 4, softcap, c => c.Stamp(0, 0, plumed, "..............X.", ".............Xx.", "............Xxz.", "...........Xxz..", "..........Xxz...", "...........xz...")),
-            Worn(plumed, 4, [.. Side(softcap)], c => c.Stamp(0, 0, plumed, "..............X.", ".............Xx.", "............Xxz.", "...........Xxz..", "..........Xxz...", "...........xz...")),
-            Worn(plumed, 4, softcap, c => c.Stamp(0, 0, plumed, "..............X.", ".............Xx.", "............Xxz.", "...........Xxz..", "..........Xxz...", "...........xz...")));
+            Worn(plumed, 4, softcap, c => c.Stamp(0, 1, plumed, ".............Xx.", "............Xxz.", "...........Xxz..", "..........Xxz...", "...........xz...")),
+            Worn(plumed, 4, [.. Side(softcap)], c => c.Stamp(0, 1, plumed, ".............Xx.", "............Xxz.", "...........Xxz..", "..........Xxz...", "...........xz...")),
+            Worn(plumed, 4, softcap, c => c.Stamp(0, 1, plumed, ".............Xx.", "............Xxz.", "...........Xxz..", "..........Xxz...", "...........xz...")));
 
         Dictionary<char, Rgba> khaki = Tones("c4b078", "4c7c8c");
         string[] bucketTop = [Rb(5, 6, 2, 1), Rb(4, 8), Rb(4, 8), Rb(3, 10, 2, 2), Rw(3, "bbbbbbbbbc")];
@@ -12742,7 +12744,30 @@ static partial class Art
         {
             c.Rect(x, y, 2, 2, egg.Mid).Px(x, y, egg.Light.Mix("ffffff", 0.4f)).Px(x + 1, y + 1, egg.Dark);
         }
+
+        // Eggs and lids alone cannot tell so many jars apart, so each is labeled with its fish at half size, clear of the stack count.
+        Part(c, l => l.Blit(Halved(fish), 0, 8), 0.85f);
     });
+
+    // An item drawn at half size, taking the most colorful pixel of each block so that its outline does not swallow it.
+    private static Canvas Halved(string item)
+    {
+        Canvas full = Sprites.First(s => s.Name == $"item_{item}").Image;
+        Canvas half = New(8, 8);
+        for (int y = 0; y < 8; y++)
+        {
+            for (int x = 0; x < 8; x++)
+            {
+                List<Rgba> block = [.. new[] { full.Get(x * 2, y * 2), full.Get((x * 2) + 1, y * 2), full.Get(x * 2, (y * 2) + 1), full.Get((x * 2) + 1, (y * 2) + 1) }.Where(p => p.A >= 160)];
+                if (block.Count >= 2)
+                {
+                    half.Px(x, y, block.MaxBy(p => Math.Max(p.R, Math.Max(p.G, p.B)) + Math.Max(p.R, Math.Max(p.G, p.B)) - Math.Min(p.R, Math.Min(p.G, p.B))));
+                }
+            }
+        }
+
+        return half;
+    }
 
     private static void PondGoods()
     {
@@ -13615,7 +13640,7 @@ static partial class Art
     {
         Dictionary<string, string[]> emblems = new()
         {
-            ["coffee"] = ["..gg..", ".gGg..", "rR.rR.", "rq.rq.", "..rR..", "..rq.."],
+            ["coffee"] = [".ll...", "lvLl..", "lLvl..", ".ll.ll", "..lvLl", "..lLvl"],
             ["hops"] = ["..g...", "..gG..", ".GGgg.", "GgGggf", ".Gggf.", "..gf.."],
             ["tulip"] = ["r.rr.r", "rRrrrq", ".rRrq.", "..qq..", "g.g..g", ".gggg."],
             ["rice"] = ["..zA..", ".zAAz.", "AazzAA", ".EEEe.", "EEeEee", ".ceec."],
@@ -22001,7 +22026,7 @@ static partial class Art
             "..............",
             "..............");
         Item("wrasse", With(('1', "e8c898"), ('2', "58a468"), ('3', "2c6c48"), ('4', "e87c40"), ('5', "f8d878")), fish);
-        Item("cod", With(('1', "f0ecd8"), ('2', "a8985c"), ('3', "6c6034"), ('4', "8c8048"), ('5', "d8c890")), fish);
+        Item("cod", With(('1', "f0ecd8"), ('2', "9c948c"), ('3', "58504c"), ('4', "807470"), ('5', "e8e0c8")), fish);
         Item("conger", With(('1', "bcc4cc"), ('2', "5c6c7c"), ('3', "34404c"), ('4', "4c5c6c"), ('5', "8c9cac")),
             "..............",
             ".........3333.",
@@ -26068,6 +26093,173 @@ static partial class Art
                         sheet.Px(x, y, c.Mix(ink, 0.85f));
                     }
                 }
+            }
+        }
+    }
+}
+
+// The drying rack, what comes off it, and what is mixed from that.
+static partial class Art
+{
+    private static void Drying()
+    {
+        Ramp slice = new("d89c48", "f4cc70", "fce8a8");
+        Ramp cap = new("6c4430", "946440", "bc8c60");
+        Ramp raisin = new("2c1430", "542450", "80446c");
+
+        Add("drying_rack", DryingFrame());
+
+        // Fruit rings and mushrooms hang from the top rail, bunches of grapes from the lower.
+        Canvas hung = DryingFrame();
+
+        foreach (int x in (int[])[4, 8, 12])
+        {
+            hung.Line(x, 5, x, 6, "c4a878").Line(x, 14, x, 15, "c4a878");
+        }
+
+        Part(hung, l => l.Ball(4, 8.5f, 2, 2.2f, slice).Px(3, 8, "a8602c"), 0.6f);
+        Part(hung, l => l.Ellipse(8, 8, 2.4f, 1.6f, cap.Mid).Px(7, 7, cap.Light).Rect(7, 9, 2, 2, "ecdcc0"), 0.6f);
+        Part(hung, l => l.Ball(12, 8.5f, 2, 2.2f, slice).Px(11, 8, "a8602c"), 0.6f);
+        Part(hung, l => l.Ball(4, 17.5f, 1.8f, 2.4f, raisin).Px(3, 17, raisin.Light), 0.6f);
+        Part(hung, l => l.Ball(8, 17.5f, 2, 2.2f, slice).Px(7, 17, "a8602c"), 0.6f);
+        Part(hung, l => l.Ball(12, 17.5f, 1.8f, 2.4f, raisin).Px(11, 17, raisin.Light), 0.6f);
+        Add("drying_rack_full", hung);
+
+        Drawn("drying_rack", c =>
+        {
+            Part(c, l => l.Rect(2, 2, 2, 13, Wood.Mid).Rect(12, 2, 2, 13, Wood.Mid), 0.65f);
+            Part(c, l => l.Box(1, 2, 14, 2, PaleWood), 0.65f);
+            c.Line(6, 4, 6, 5, "c4a878").Line(10, 4, 10, 5, "c4a878");
+            Part(c, l => l.Ball(6, 8, 2, 2.4f, slice).Px(5, 7, "a8602c"), 0.6f);
+            Part(c, l => l.Ball(10, 8, 1.8f, 2.6f, raisin).Px(9, 7, raisin.Light), 0.6f);
+        });
+
+        Drawn("raisins", c =>
+        {
+            foreach ((int x, int y) in ((int, int)[])[(5, 7), (10, 6), (3, 11), (8, 10), (12, 11), (6, 13), (11, 14)])
+            {
+                Part(c, l => l.Ball(x, y, 2.2f, 1.8f, raisin).Px(x - 1, y - 1, raisin.Light).Px(x, y, raisin.Dark), 0.6f);
+            }
+        });
+
+        Drawn("dried_fruit", c =>
+        {
+            foreach ((int x, int y, string peel) in ((int, int, string)[])[(6, 5, "c8382c"), (11, 8, "e07820"), (5, 11, "a82c58")])
+            {
+                Part(c, l => l.Ellipse(x, y, 3.8f, 3.2f, peel).Ellipse(x, y, 2.8f, 2.2f, slice.Mid).Px(x - 1, y - 1, slice.Light).Px(x, y, "a8602c"), 0.6f);
+            }
+        });
+
+        Drawn("dried_mushrooms", c =>
+        {
+            foreach ((int x, int y) in ((int, int)[])[(5, 5), (11, 7), (6, 11)])
+            {
+                Part(c, l => l.Rect(x - 1, y, 2, 3, "d8c4a0").Ellipse(x, y - 0.5f, 3.6f, 2.2f, cap.Mid).Px(x - 2, y - 1, cap.Light).Px(x + 1, y, cap.Dark), 0.6f);
+            }
+        });
+
+        Drawn("trail_mix", c =>
+        {
+            Part(c, l => l.Poly("c4a064", (3, 8), (13, 8), (12, 15), (4, 15)).Line(4, 9, 5, 14, "e0c48c").Line(11, 14, 12, 9, "987840"), 0.65f);
+            Part(c, l => l.Ellipse(8, 7, 5.6f, 3, "7c5c30"), 0.65f);
+            c.Ball(5.5f, 6.5f, 1.6f, 1.4f, raisin).Ball(8.5f, 5.5f, 2, 1.6f, slice).Ball(11, 7, 1.6f, 1.4f, raisin).Px(7, 8, "f4e4bc").Px(9, 8, "f4e4bc").Px(10, 5, "c8382c").Px(4, 8, slice.Mid);
+            c.Rect(3, 9, 10, 1, "8c3c2c");
+        });
+    }
+
+    // Two posts and two rails, with nothing hung on them yet.
+    private static Canvas DryingFrame()
+    {
+        Canvas frame = New(16, 24);
+        Part(frame, l => l.Rect(1, 3, 2, 20, Wood.Mid).Rect(13, 3, 2, 20, Wood.Mid).Rect(1, 3, 1, 20, Wood.Light).Rect(13, 3, 1, 20, Wood.Light));
+        Part(frame, l => l.Box(0, 2, 16, 3, PaleWood));
+        Part(frame, l => l.Box(1, 12, 14, 2, Wood));
+        return frame;
+    }
+}
+
+// The same beasts in other coats, named <beast>~<number>: every pose repainted tone for tone.
+static partial class Art
+{
+    private static void Coats()
+    {
+        Coat("animal_chicken", ("c4b4c0 f4eee4 ffffff", "8c4c2c b87040 dc9c60"));
+        Coat("animal_chicken", ("c4b4c0 f4eee4 ffffff", "54546c 7c7c94 acacc0"));
+        Coat("animal_duck", ("6c4434 a07048 cc9c68", "c4b4c0 f4eee4 ffffff"), ("1c4c40 2c8058 5cbc78", "c4b4c0 f4eee4 ffffff"));
+        Coat("animal_duck", ("6c4434 a07048 cc9c68", "8c6c4c bc9c74 e0c498"), ("1c4c40 2c8058 5cbc78", "5c4030 8c6440 b48c60"));
+        Coat("animal_cow", ("bcacb4 f2ece0 ffffff", "8c5434 b87848 d89c64"), ("4c3038", "f2ece0"));
+        Coat("animal_cow", ("4c3038", "b05c30"));
+        Coat("animal_sheep", ("c0acac f0e6d4 fffaec a8949c dccfc0 c0a8b0", "6c4c3c 94705c b8947c 5c3c30 846050 6c4c3c"));
+        Coat("animal_sheep", ("2c2030 50404c 74606c 100810", "b4a4a8 e4d8cc fff4e8 5c4c54"));
+        Coat("animal_goat", ("a48468 dcc4a0 f8ecd4 8c5834", "6c6878 9c98a8 ccc8d4 54505c"));
+        Coat("animal_goat", ("a48468 dcc4a0 f8ecd4", "7c4428 a8643c d08c58"));
+        Coat("animal_pig", ("c4707c f09ca4 fcc8c4", "7c4c44 a86c60 d0948c"));
+        Coat("animal_pig", ("c4707c f09ca4 fcc8c4", "d8a0a0 f8d4c8 fff0e8"));
+        Coat("animal_rabbit", ("b0a0ac ece4e0 ffffff", "7c5c48 a88468 d0ac8c"));
+        Coat("animal_rabbit", ("b0a0ac ece4e0 ffffff", "68647c 9490a8 bcb8cc"));
+        Coat("animal_alpaca", ("a87850 d8ac78 f4d4a4 bc8c60", "bcb0b8 ece6e0 ffffff d4ccd0"), ("c4a890 f0dcc0 fff4e0", "c8bcc0 f4f0ec ffffff"));
+        Coat("animal_alpaca", ("a87850 d8ac78 f4d4a4 bc8c60", "5c3828 84543c ac7c5c 704430"), ("c4a890 f0dcc0 fff4e0", "a88870 d4b498 ecd4b8"));
+        Coat("animal_quail", ("5c4034 8c6448 b89068", "a08870 c8b090 e8d4b4"));
+        Coat("animal_quail", ("5c4034 8c6448 b89068", "484854 6c6c7c 9494a4"));
+        Coat("animal_goose", ("b4acc4 f0ece6 ffffff", "7c7068 a89c90 ccc0b0"), ("9894ac d4d2dc f4f4f8", "5c5048 847870 a89c90"));
+        Coat("animal_goose", ("9894ac d4d2dc f4f4f8", "6c5c4c 98846c bca890"));
+        Coat("animal_yak", ("341e1e 5a382c 8c6048", "1c1824 302c3c 4c485c"));
+        Coat("animal_yak", ("341e1e 5a382c 8c6048", "585060 807880 aca4ac"));
+        Coat("pet_dog", ("8c5030 c8823c ecb068 6c3828", "4c2c20 744830 9c6c48 341c18"));
+        Coat("pet_dog", ("8c5030 c8823c ecb068 6c3828", "b4a49c e8dccc fffaf0 a87850"));
+        Coat("pet_cat", ("4c4860 7c7a8c aca8b0 46405a", "a85420 d8782c f4a458 8c3c18"));
+        Coat("pet_cat", ("4c4860 7c7a8c aca8b0 46405a", "24202c 3c3848 5c5868 1c1824"));
+        Coat("pet_rabbit", ("8a6a54 c4a488 ecd8bc", "b0a0ac ece4e0 ffffff"));
+        Coat("pet_rabbit", ("8a6a54 c4a488 ecd8bc", "484050 6c6474 948c9c"));
+        Coat("pet_parrot", ("a82830 dc4038 f47860", "246c34 3c9c44 6ccc68"));
+        Coat("pet_parrot", ("a82830 dc4038 f47860", "24489c 3e7ac2 78b8ea"), ("24489c 3e7ac2 78b8ea", "a87818 e8b428 fce478"));
+        Coat("pet_turtle", ("5c3c24 8c6434 bc9450 d8b46c", "34543c 4c7c54 78a878 a8c890"));
+        Coat("pet_turtle", ("5c3c24 8c6434 bc9450 d8b46c", "6c2c24 a04830 cc7448 e8a070"));
+    }
+
+    // Each pair lists, space separated, the tones painted and the tones to paint instead. Outlines and inked edges are tones mixed with ink, so those are swapped to match.
+    private static void Coat(string beast, params (string From, string To)[] swaps)
+    {
+        Rgba ink = "2b1a2c";
+        Dictionary<Rgba, Rgba> swapped = [];
+        List<(Rgba From, Rgba To)> tones = [.. swaps.SelectMany(swap => swap.From.Split(' ').Zip(swap.To.Split(' '), (from, to) => (Rgba.Hex(from), Rgba.Hex(to))))];
+
+        foreach ((Rgba from, Rgba to) in tones)
+        {
+            swapped[from] = to;
+        }
+
+        foreach ((Rgba from, Rgba to) in tones)
+        {
+            foreach (float strength in (float[])[0.55f, 0.6f, 0.72f, 0.8f, 0.85f])
+            {
+                swapped.TryAdd(from.Mix(ink, strength), to.Mix(ink, strength));
+            }
+        }
+
+        int number = 1;
+
+        while (Sprites.Any(sprite => sprite.Name == $"{beast}~{number}"))
+        {
+            number++;
+        }
+
+        foreach (string pose in (string[])["", "_down", "_up", "_sleep", "_graze"])
+        {
+            foreach (Canvas painted in Sprites.Where(sprite => sprite.Name == beast + pose).Select(sprite => sprite.Image).ToList())
+            {
+                Canvas coat = New(painted.W, painted.H);
+
+                for (int y = 0; y < painted.H; y++)
+                {
+                    for (int x = 0; x < painted.W; x++)
+                    {
+                        Rgba was = painted.Get(x, y);
+                        coat.Px(x, y, swapped.GetValueOrDefault(was, was));
+                    }
+                }
+
+                Add($"{beast}~{number}{pose}", coat);
             }
         }
     }

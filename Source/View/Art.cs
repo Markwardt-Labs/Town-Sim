@@ -29,6 +29,12 @@ internal interface IArt
     /// <returns>True when there is.</returns>
     bool Has(string name);
 
+    /// <summary>Gets the sprite of a beast in the coat that is its own, the same on every screen.</summary>
+    /// <param name="beast">The plain sprite name; its other coats are named with a ~ and a number.</param>
+    /// <param name="id">The beast's identifier, which picks the coat.</param>
+    /// <returns>The sprite name, to which a pose may be added.</returns>
+    string Coat(string beast, int id);
+
     /// <summary>Gets where a sprite is on the sheet.</summary>
     /// <param name="name">The name; an unknown one gives the cursor sprite.</param>
     /// <returns>The area.</returns>
@@ -92,6 +98,19 @@ internal sealed class Art([FromKeyedServices(TextureKeys.Atlas)] IAsset<Texture2
     /// <inheritdoc />
     public bool Has(string name)
         => regions.ContainsKey(name);
+
+    /// <inheritdoc />
+    public string Coat(string beast, int id)
+    {
+        int coats = 1;
+
+        while (Has($"{beast}~{coats}"))
+        {
+            coats++;
+        }
+
+        return id % coats == 0 ? beast : $"{beast}~{id % coats}";
+    }
 
     /// <inheritdoc />
     public Rect2 Region(string name)

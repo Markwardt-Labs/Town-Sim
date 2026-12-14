@@ -194,14 +194,17 @@ internal sealed class Pets(IMovement movement, ICombat combat, IMapGenerator gen
                 continue;
             }
 
-            if (pet.Map != leader.Map || Distance(pet.X, pet.Y, leader.X, leader.Y) > 8)
-            {
-                Join(pet, leader);
-            }
-
-            if (!context.State.Maps.TryGetValue(pet.Map, out MapState? map))
+            if (!context.State.Maps.TryGetValue(leader.Map, out MapState? map))
             {
                 continue;
+            }
+
+            // No pet swims after a boat: while their farmer is out on the water they make for the nearest bank and wait there.
+            (float atX, float atY) = leader.Afloat ? movement.Move(map, leader.X, leader.Y, 0, 0) : (leader.X, leader.Y);
+
+            if (pet.Map != leader.Map || Distance(pet.X, pet.Y, atX, atY) > 8)
+            {
+                (pet.Map, pet.X, pet.Y) = (leader.Map, atX, atY);
             }
 
             // A fond dog goes for whatever comes near.
@@ -226,10 +229,11 @@ internal sealed class Pets(IMovement movement, ICombat combat, IMapGenerator gen
             else
             {
                 PetInfo info = Info(pet.Kind);
+                (float heelX, float heelY) = leader.Afloat ? (atX, atY) : (atX + info.HeelX, atY + info.HeelY);
 
-                if (Distance(pet.X, pet.Y, leader.X + info.HeelX, leader.Y + info.HeelY) > 0.15f)
+                if (Distance(pet.X, pet.Y, heelX, heelY) > 0.15f)
                 {
-                    Walk(map, pet, leader.X + info.HeelX, leader.Y + info.HeelY, seconds, leader.Hurry);
+                    Walk(map, pet, heelX, heelY, seconds, leader.Hurry);
                 }
             }
 
@@ -374,7 +378,7 @@ internal sealed class Pets(IMovement movement, ICombat combat, IMapGenerator gen
     // Out walking under the sky, a fond rabbit turns up something wild a few times a day.
     private void Sniff(ISimContext context, MapState map, PetState pet, PlayerState leader, float seconds)
     {
-        if (!leader.Moving || map.IsIndoors || map.Id.IsUnderground || pet.Found >= 3)
+        if (!leader.Moving || leader.Afloat || map.IsIndoors || map.Id.IsUnderground || pet.Found >= 3)
         {
             return;
         }

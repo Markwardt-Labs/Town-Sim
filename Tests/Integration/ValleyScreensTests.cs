@@ -485,10 +485,12 @@ internal sealed class ValleyScreensTests(Node testScene) : TestClass(testScene)
         }
     }
 
+    // A beast counts whichever of its coats it is drawn in.
     private bool Drawn(string picture)
     {
-        Rect2 region = screens.Art.Region(picture);
-        return screen.All<Sprite2D>().Any(sprite => sprite.Visible && sprite.RegionEnabled && region.HasPoint(sprite.RegionRect.Position));
+        string pose = ((string[])["_graze", "_sleep", "_down", "_up"]).FirstOrDefault(end => picture.EndsWith(end, StringComparison.Ordinal)) ?? "";
+        Rect2[] regions = [.. Enumerable.Range(0, 3).Select(id => screens.Art.Region(screens.Art.Coat(picture[..^pose.Length], id) + pose))];
+        return screen.All<Sprite2D>().Any(sprite => sprite.Visible && sprite.RegionEnabled && regions.Any(region => region.HasPoint(sprite.RegionRect.Position)));
     }
 
     // The one sprite drawn from a picture, its two frames side by side, and whether it is mirrored.

@@ -1,14 +1,14 @@
 namespace Markwardt.TownSim;
 
-/// <summary>Paints the twelve cuts of top that outfits are made from: the torso with its collar, trim and hem, and how far its sleeves reach down the arm.</summary>
+/// <summary>Paints the fourteen cuts of top that outfits are made from: the torso with its collar, trim and hem, and how far its sleeves reach down the arm.</summary>
 internal sealed class TopPainter
 {
-    private readonly float[] sleeves = [2f, 5.5f, 0f, 5.5f, 5.5f, 0f, 5.5f, 2f, 2.5f, 2f, 5.5f, 1.5f];
-    private readonly bool[] paleSleeves = [false, false, true, false, false, false, false, true, false, true, false, false];
-    private readonly int[] hems = [0, 0, 0, 1, 0, 0, 1, 0, 2, 0, 1, 3];
+    private readonly float[] sleeves = [2f, 5.5f, 0f, 5.5f, 5.5f, 0f, 5.5f, 2f, 2.5f, 2f, 5.5f, 1.5f, 5.5f, 5.5f];
+    private readonly bool[] paleSleeves = [false, false, true, false, false, false, false, true, false, true, false, false, false, false];
+    private readonly int[] hems = [0, 0, 0, 1, 0, 0, 1, 0, 2, 0, 1, 3, 0, 3];
 
     // How wide each top opens to the skin below the neck from the front, row by row.
-    private readonly int[][] openings = [[2], [4, 2], [2], [2], [2], [4, 2], [2], [2], [2], [2], [], [4]];
+    private readonly int[][] openings = [[2], [4, 2], [2], [2], [2], [4, 2], [2], [2], [2], [2], [], [4], [4, 2], []];
 
     /// <summary>Gets how far down the arm the sleeve reaches, in pixels from the shoulder.</summary>
     /// <param name="s">The scene.</param>
@@ -134,6 +134,20 @@ internal sealed class TopPainter
                 case 10:
                     l.Column(front, y0 + 1, y0 + rows - 2, pale);
                     break;
+
+                // The sailor's flap lies over the shoulder, and its knot hangs at the front.
+                case 12:
+                    l.Row(y0 + 1, fx, fx + 2, pale);
+                    l.Row(y0 + 2, fx, fx + 2, pale);
+                    l.Row(y0 + 3, fx, fx + 1, pale, Tone.Dark);
+                    l.Set(front, y0 + 3, pale, Tone.Dark);
+                    break;
+                case 13:
+                    l.Row(y0, fx, fx + 1, main, Tone.Light);
+                    l.Column(front, y0 + 2, y0 + rows - 2, main, Tone.Dark);
+                    l.Set(front, y0 + 3, pale);
+                    l.Set(front, y0 + 6, pale);
+                    break;
             }
 
             if (top is 8 or 11)
@@ -155,6 +169,16 @@ internal sealed class TopPainter
             {
                 l.Row(y0, 5, 10, main, Tone.Dark);
                 l.Row(y0 + 1, 5, 10, main, Tone.Dark);
+            }
+            else if (top == 12)
+            {
+                l.Rect(5, y0, 6, 4, pale, Tone.Mid);
+                l.Row(y0 + 3, 5, 10, pale, Tone.Dark);
+            }
+            else if (top == 13)
+            {
+                l.Row(y0 + 1, 5, 10, main, Tone.Light);
+                l.Column(7, y0 + rows - 3, y0 + rows - 1, main, Tone.Dark);
             }
             else if (top is 4 or 10 or 6)
             {
@@ -253,6 +277,24 @@ internal sealed class TopPainter
                 l.Row(y0 + 1, 6, 9, skin);
                 Band(l, s, 5, pale, Tone.Mid);
                 break;
+            case 12:
+                // A broad collar runs down in a V to a knotted neckerchief.
+                l.Row(y0 + 1, 5, 10, pale);
+                l.Row(y0 + 1, 6, 9, skin);
+                l.Row(y0 + 2, 5, 10, pale);
+                l.Row(y0 + 2, 7, 8, skin);
+                l.Row(y0 + 3, 6, 9, pale);
+                l.Row(y0 + 4, 7, 8, pale, Tone.Dark);
+                break;
+            case 13:
+                // Lapels turned out, then a closed front with two brass buttons.
+                l.Row(y0 + 1, 5, 6, main, Tone.Light);
+                l.Row(y0 + 1, 9, 10, main, Tone.Light);
+                l.Column(7, y0 + 1, y0 + rows - 1, main, Tone.Dark);
+                l.Set(8, y0 + 3, pale);
+                l.Set(8, y0 + 6, pale);
+                Band(l, s, rows - 2, main, Tone.Dark);
+                break;
         }
 
         Details(l, s, top, main, pale);
@@ -267,7 +309,7 @@ internal sealed class TopPainter
     // The back of a shirt hangs in a fold above the belt.
     private void Fall(Layer l, Scene s, int top, int main)
     {
-        if (hems[top] != 0 || top is not (0 or 1 or 3 or 4 or 5 or 6 or 10))
+        if (hems[top] != 0 || top is not (0 or 1 or 3 or 4 or 5 or 6 or 10 or 12))
         {
             return;
         }
@@ -284,7 +326,7 @@ internal sealed class TopPainter
         (int x, int w) = s.TorsoSpan(rows - 1);
         int last = y0 + rows - 2;
 
-        if (hems[top] == 0 && top is 0 or 1 or 3 or 4 or 5 or 6 or 10)
+        if (hems[top] == 0 && top is 0 or 1 or 3 or 4 or 5 or 6 or 10 or 12)
         {
             l.Row(last, x + 1, x + w - 2, main, Tone.Dark);
         }
@@ -409,6 +451,21 @@ internal sealed class TopPainter
                 for (int row = 2; row < rows - 2; row += 2)
                 {
                     Across(row);
+                }
+
+                break;
+            case ShirtGraphic.Check:
+                for (int row = 2; row < rows - 1; row++)
+                {
+                    (int x, int w) = s.TorsoSpan(row);
+
+                    for (int at = x; at < x + w; at++)
+                    {
+                        if (row % 3 == 0 || at % 3 == 0)
+                        {
+                            Print(at, y0 + row);
+                        }
+                    }
                 }
 
                 break;

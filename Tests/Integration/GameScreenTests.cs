@@ -81,6 +81,28 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         screen.Words().ShouldNotContain("Flag 1 of 1");
     }
 
+    /// <summary>A beast that wandered while the farmer was elsewhere is not drawn as though it had just walked that far.</summary>
+    [Test]
+    public void ABeastForgetsItsHeadingWithTheMap()
+    {
+        game.World.Weather = Weather.Rain;
+        AnimalState hen = new() { Id = 700, Kind = "chicken", Name = "Clover", X = 30.5f, Y = 20.5f };
+        game.State.Animals.Add(hen);
+        Tick();
+
+        game.Stand(player, new Cell(24, 20), "forest");
+        Tick();
+        hen.Y += 3;
+        game.Stand(player, new Cell(32, 24));
+        Tick();
+
+        string coat = screens.Art.Coat("animal_chicken", hen.Id);
+        Rect2 standing = screens.Art.Region(coat);
+        Rect2 toward = screens.Art.Region(coat + "_down");
+        screen.All<Sprite2D>().ShouldContain(sprite => sprite.RegionEnabled && standing.Encloses(sprite.RegionRect));
+        screen.All<Sprite2D>().ShouldNotContain(sprite => sprite.RegionEnabled && toward.Encloses(sprite.RegionRect));
+    }
+
     /// <summary>The mine is darkened at its edges by a vignette that the open air does not have.</summary>
     [Test]
     public void TheMineHasAVignette()

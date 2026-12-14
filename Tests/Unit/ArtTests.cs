@@ -361,6 +361,28 @@ internal sealed class ArtTests(Node testScene) : TestClass(testScene)
         Have(["fruit_sapling", "tree_fruit", "tree_palm", "coop", "barn", "boat", "driftwood", "bunting", "lantern_post", "banquet_table"]);
     }
 
+    /// <summary>Every animal and pet comes in three coats, each with all the poses of the plain one, and its identifier always picks the same.</summary>
+    [Test]
+    public void BeastsComeInSeveralCoats()
+    {
+        foreach (string beast in services.Catalog.Animals.Keys.Select(animal => "animal_" + animal).Concat(services.Catalog.Pets.Select(pet => "pet_" + pet.Kind)))
+        {
+            string[] coats = [.. Enumerable.Range(0, 3).Select(id => art.Coat(beast, id))];
+
+            coats.ShouldBe([beast, beast + "~1", beast + "~2"]);
+            art.Coat(beast, 4).ShouldBe(coats[1], beast);
+
+            foreach (string pose in (string[])["", "_down", "_up", "_sleep", "_graze"])
+            {
+                foreach (string coat in coats.Where(_ => art.Has(beast + pose)))
+                {
+                    art.Has(coat + pose).ShouldBeTrue(coat + pose);
+                    art.Region(coat + pose).Size.ShouldBe(art.Region(beast + pose).Size, coat + pose);
+                }
+            }
+        }
+    }
+
     private void Have(IEnumerable<string> names)
         => names.Distinct().Where(name => !art.Has(name)).ShouldBeEmpty();
 

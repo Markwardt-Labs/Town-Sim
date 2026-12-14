@@ -66,6 +66,11 @@ internal static class Wardrobe
         Hair("Bun", Tied, new HairVariant { Name = "Flower", Accessory = HairAccessory.Flower, Accent = "Flower" }),
         Hair("Braid", new HairVariant { Name = "Left", Accent = "Tie" }, new HairVariant { Name = "Right", Mirrored = true, Accent = "Tie" }),
         Hair("Curly", Plain, Banded, Flowered),
+        Hair("Afro", Plain, Banded, Flowered, Patched),
+        Hair("Mohawk", Plain, Patched),
+        Hair("Space buns", Tied, new HairVariant { Name = "Flower", Accessory = HairAccessory.Flower, Accent = "Flower" }),
+        Hair("Curtains", Plain, Banded, Clipped),
+        Hair("Half-up", Tied, new HairVariant { Name = "Bow", Accessory = HairAccessory.Bow, Accent = "Ribbon" }),
     ];
 
     /// <summary>Gets the facial hair names; 0 is none.</summary>
@@ -237,6 +242,53 @@ internal static class Wardrobe
             [
                 new() { Name = "Muffler", Top = 6, Shoes = 3, Neck = Neckwear.Muffler, BottomCloth = ClothSource.Third, ShoeCloth = ClothSource.Leather },
                 new() { Name = "Scarf", Top = 6, Shoes = 0, Neck = Neckwear.Scarf, BottomCloth = ClothSource.Third, ShoeCloth = ClothSource.Leather },
+            ],
+        },
+        new()
+        {
+            Name = "Flannel",
+            Parts = ["Shirt", "Trousers", "Check"],
+            Colors = [5, 13, 17],
+            Variants =
+            [
+                new() { Name = "Trousers", Top = 4, Graphic = ShirtGraphic.Check, ShoeCloth = ClothSource.Leather },
+                new() { Name = "Rolled up", Top = 4, Bottom = 4, Graphic = ShirtGraphic.Check, ShoeCloth = ClothSource.Leather },
+                new() { Name = "Skirt", Top = 4, Bottom = 2, Shoes = 3, Graphic = ShirtGraphic.Check, ShoeCloth = ClothSource.Leather },
+            ],
+        },
+        new()
+        {
+            Name = "Sailor",
+            Parts = ["Shirt", "Collar", "Shoes"],
+            Colors = [0, 13, 3],
+            Variants =
+            [
+                new() { Name = "Wide trousers", Top = 12, Bottom = 6, Shoes = 1, UnderCloth = ClothSource.Second },
+                new() { Name = "Skirt", Top = 12, Bottom = 2, Shoes = 1, UnderCloth = ClothSource.Second },
+                new() { Name = "Shorts", Top = 12, Bottom = 1, Shoes = 2, UnderCloth = ClothSource.Second },
+            ],
+        },
+        new()
+        {
+            Name = "Raincoat",
+            Parts = ["Coat", "Trousers", "Boots"],
+            Colors = [7, 3, 9],
+            Variants =
+            [
+                new() { Name = "Wellingtons", Top = 13, Shoes = 3 },
+                new() { Name = "Muffler", Top = 13, Shoes = 3, Neck = Neckwear.Muffler, NeckCloth = ClothSource.Third },
+                new() { Name = "Bare legs", Top = 13, Bottom = 1, Shoes = 3 },
+            ],
+        },
+        new()
+        {
+            Name = "Pinafore",
+            Parts = ["Pinafore", "Blouse", "Shoes"],
+            Colors = [17, 0, 20],
+            Variants =
+            [
+                new() { Name = "Knee length", Top = 9, Bottom = 2, Shoes = 1, UnderCloth = ClothSource.Second, BottomCloth = ClothSource.First },
+                new() { Name = "Long", Top = 9, Bottom = 3, Shoes = 1, UnderCloth = ClothSource.Second, BottomCloth = ClothSource.First },
             ],
         },
     ];

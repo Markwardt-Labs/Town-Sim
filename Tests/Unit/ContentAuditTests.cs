@@ -138,6 +138,36 @@ internal sealed class ContentAuditTests(Node testScene) : TestClass(testScene)
         }
     }
 
+    /// <summary>A bounty names more than one of a monster the way it is said.</summary>
+    [Test]
+    public void MonstersArePluralizedProperly()
+    {
+        catalog.Enemies["jellyfish"].Plural.ShouldBe("Jellyfish");
+        catalog.Enemies["mosquito"].Plural.ShouldBe("Marsh Mosquitoes");
+        catalog.Enemies["mummy"].Plural.ShouldBe("Barrow Mummies");
+        catalog.Enemies["frost_wolf"].Plural.ShouldBe("Frost Wolves");
+    }
+
+    /// <summary>Every jar of roe can be told from every other by its picture.</summary>
+    [Test]
+    public void EveryJarOfRoeLooksDifferent()
+    {
+        Image sheet = art.Sheet.GetImage();
+        List<string> jars = [.. catalog.Items.Keys.Where(item => item.StartsWith("roe_", StringComparison.Ordinal))];
+        bool Differs(string first, string second, int x, int y)
+        {
+            Color one = sheet.GetPixel((int)art.Region("item_" + first).Position.X + x, (int)art.Region("item_" + first).Position.Y + y);
+            Color other = sheet.GetPixel((int)art.Region("item_" + second).Position.X + x, (int)art.Region("item_" + second).Position.Y + y);
+            return Mathf.Abs(one.R - other.R) + Mathf.Abs(one.G - other.G) + Mathf.Abs(one.B - other.B) + Mathf.Abs(one.A - other.A) > 0.25f;
+        }
+
+        IEnumerable<string> alike = jars.SelectMany((jar, index) => jars.Skip(index + 1)
+            .Where(other => Enumerable.Range(0, 256).Count(pixel => Differs(jar, other, pixel % 16, pixel / 16)) < 10)
+            .Select(other => jar + " and " + other));
+
+        alike.ShouldBeEmpty();
+    }
+
     private void Collect(object? value, string[] skip, HashSet<string> found, int depth, HashSet<object> seen)
     {
         if (value is null || depth > 6)

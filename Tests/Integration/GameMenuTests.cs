@@ -48,6 +48,28 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         await TestScene.Frames();
     }
 
+    /// <summary>The open pack keeps count of who is ready to move on as friends go to bed and leave.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task ThePackFollowsWhoIsReady()
+    {
+        PlayerState friend = game.Simulation.Join("Friend");
+        menu.Open(MenuPage.Pack);
+        Refresh();
+        await TestScene.Frames(1);
+        menu.Words().ShouldNotContain("Ready:");
+
+        friend.Activity = PlayerActivity.Sleeping;
+        Refresh();
+        await TestScene.Frames(1);
+        menu.Words().ShouldContain("Ready: 1/2.");
+
+        friend.Connected = false;
+        Refresh();
+        await TestScene.Frames(1);
+        menu.Words().ShouldNotContain("Ready:");
+    }
+
     /// <summary>Nothing is drawn while the menu is shut.</summary>
     [Test]
     public void AClosedMenuStaysClosed()

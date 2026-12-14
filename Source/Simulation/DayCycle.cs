@@ -188,7 +188,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
         Birthdays(context);
         ranch.NewDay(context);
         hutch.NewDay(context);
-        machines.NewDay(context);
+        machines.NewDay(context, before);
         orchard.NewDay(context);
         merchant.NewDay(context);
         pets.NewDay(context);

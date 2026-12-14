@@ -1071,14 +1071,14 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         }
     }
 
-    /// <summary>Every hairstyle with a fringe, which all but the cropped and slicked back ones have, brings it down to just above the eyes from the front, leaving at most a row of forehead under the line of the hair.</summary>
+    /// <summary>Every hairstyle with a fringe, which all but the cropped, slicked back and shaved ones have, brings it down to just above the eyes from the front, leaving at most a row of forehead under the line of the hair.</summary>
     [Test]
     public void FringesComeDownToTheBrow()
     {
         Appearance bare = appearance with { Brows = BrowShape.None, Hair = 0 };
         byte[] bald = Cell(painter.Paint(bare, "idle"), (int)Direction.Down, 0);
 
-        foreach (int hair in Enumerable.Range(1, Wardrobe.Hairs.Count - 1).Where(hair => Wardrobe.Hairs[hair].Name is not ("Buzz" or "Spiky" or "Slicked back")))
+        foreach (int hair in Enumerable.Range(1, Wardrobe.Hairs.Count - 1).Where(hair => Wardrobe.Hairs[hair].Name is not ("Buzz" or "Spiky" or "Slicked back" or "Mohawk")))
         {
             byte[] cell = Cell(painter.Paint(bare with { Hair = hair }, "idle"), (int)Direction.Down, 0);
             int eye = Enumerable.Range(0, 32).First(y => Enumerable.Range(0, 16).Any(x => PixelAt(cell, x, y) == Rgba.Parse("ffffff")));
@@ -1401,7 +1401,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
     public void BareWaistsWearABelt()
     {
         Rgba brass = Rgba.Parse("e4bc4c");
-        int[] covered = [3, 6, 8, 10, 11];
+        int[] covered = [3, 6, 8, 10, 11, 13];
 
         for (int top = 0; top < Tops; top++)
         {

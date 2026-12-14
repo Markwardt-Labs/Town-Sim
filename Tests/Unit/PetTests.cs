@@ -74,6 +74,46 @@ internal sealed class PetTests(Node testScene) : TestClass(testScene)
         }
     }
 
+    /// <summary>A pet told to come along sits still on the nearest bank while its farmer rows far out.</summary>
+    [Test]
+    public void APetSitsStillOnTheBankWhileItsFarmerRowsFarOut()
+    {
+        Adopt("dog");
+        PetState dog = game.State.Pets.Single();
+        dog.Follows = player.Id;
+        game.Stand(player, new Cell(46, 31), "coast");
+        player.Afloat = true;
+        game.State.Enemies.Clear();
+        MapState coast = game.State.Maps["coast"];
+        game.Run(3);
+
+        for (int step = 0; step < 20; step++)
+        {
+            game.Run(0.1f);
+            dog.Moving.ShouldBeFalse();
+            dog.Map.ShouldBe("coast");
+            coast.GroundAt(new Cell((int)MathF.Floor(dog.X), (int)MathF.Floor(dog.Y))).ShouldNotBe(Ground.Water);
+        }
+    }
+
+    /// <summary>A rabbit noses nothing out while its farmer is rowing rather than walking.</summary>
+    [Test]
+    public void ARabbitFindsNothingWhileItsFarmerRows()
+    {
+        Adopt("rabbit");
+        PetState rabbit = game.State.Pets.Single();
+        rabbit.Follows = player.Id;
+        rabbit.Affection = 100;
+        game.Stand(player, new Cell(46, 31), "coast");
+        player.Afloat = true;
+        player.Moving = true;
+
+        Step(90);
+
+        rabbit.Found.ShouldBe(0);
+        game.State.Drops.ShouldBeEmpty();
+    }
+
     /// <summary>There is only ever one dog and one cat.</summary>
     [Test]
     public void OnlyOneOfEachKind()
