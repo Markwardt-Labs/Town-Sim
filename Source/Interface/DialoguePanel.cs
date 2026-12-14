@@ -107,6 +107,12 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
         {
             keys = false;
         }
+        else if (Visible && @event.IsArrow && services.Ui.StepOut(this, @event))
+        {
+            keys = true;
+            navigated = (Pad, keys);
+            GetViewport().SetInputAsHandled();
+        }
         else if (Visible && !keys && @event.IsArrow && GetViewport().GuiGetFocusOwner() is not LineEdit)
         {
             // The first arrow only shows where the focus is.

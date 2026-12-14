@@ -325,6 +325,20 @@ internal sealed class CompanionTests(Node testScene) : TestClass(testScene)
         player.Relationship("juniper").Servings.ShouldBe(0);
     }
 
+    /// <summary>A friend whose farmer leaves goes home even while everyone left is in a menu.</summary>
+    [Test]
+    public void ADepartedFarmersCompanionGoesHomeFromAPausedWorld()
+    {
+        PlayerState bo = game.Simulation.Join("Bo");
+        Join("rowan");
+        game.Send(bo, CommandKind.Menu, number: 1);
+
+        game.Simulation.Leave(player.Id);
+        game.Run(0.1f);
+
+        game.State.Villagers["rowan"].Following.ShouldBeNull();
+    }
+
     /// <summary>A day that ends with the farmer knocked down still counts the time spent together.</summary>
     [Test]
     public void ADayEndingOutTogetherStillCounts()

@@ -15,6 +15,9 @@ internal sealed class Letter
     /// <summary>Gets or sets an enclosed item, or null.</summary>
     public string? Gift { get; set; }
 
+    /// <summary>Gets or sets how many of the enclosed item there are.</summary>
+    public int Count { get; set; } = 1;
+
     /// <summary>Gets or sets the day it came.</summary>
     public int Day { get; set; }
 

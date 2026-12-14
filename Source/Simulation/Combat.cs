@@ -426,8 +426,9 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
         int dulled = player.Ring == "topaz_ring" ? damage * 7 / 10 : damage;
         dulled = player.ActiveBrew(context.State.Minutes) == BrewKind.Stoneskin ? dulled * 7 / 10 : dulled;
         int lamplit = context.Accompanied(player, CompanionKnack.Lantern) && (context.State.Phase == DayPhase.Evening || player.Map.IsUnderground || player.Map == "seacave") ? 20 : 0;
+        int bristled = context.State.Pets.Any(pet => pet.Kind == "hedgehog" && pet.Follows == player.Id && pet.Map == player.Map && pet.Affection >= 60) ? 15 : 0;
         int before = player.Health;
-        player.Health = Math.Max(0, player.Health - (dulled * (100 - player.Guard - learned - lamplit) / 100));
+        player.Health = Math.Max(0, player.Health - (dulled * (100 - player.Guard - learned - lamplit - bristled) / 100));
         player.Invulnerable = 1;
 
         if (player.Activity is PlayerActivity.Soaking or PlayerActivity.Sitting)

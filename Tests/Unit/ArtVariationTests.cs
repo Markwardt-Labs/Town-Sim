@@ -78,7 +78,7 @@ internal sealed class ArtVariationTests(Node testScene) : TestClass(testScene)
     [Test]
     public void TheStepReadsFromTheSide()
     {
-        foreach (string beast in (ReadOnlySpan<string>)["animal_chicken", "animal_duck", "animal_quail", "animal_goose", "animal_cow", "animal_sheep", "animal_goat", "animal_pig", "animal_alpaca", "animal_yak", "pet_dog", "pet_cat", "pet_turtle"])
+        foreach (string beast in (ReadOnlySpan<string>)["animal_chicken", "animal_duck", "animal_quail", "animal_goose", "animal_cow", "animal_sheep", "animal_goat", "animal_pig", "animal_alpaca", "animal_yak", "pet_dog", "pet_cat", "pet_turtle", "animal_turkey", "pet_hedgehog"])
         {
             using Image sheet = Cut(beast);
             int wide = sheet.GetWidth() / 2;

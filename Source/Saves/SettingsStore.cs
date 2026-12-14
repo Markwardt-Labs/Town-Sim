@@ -50,7 +50,15 @@ internal sealed class SettingsStore(IGameJson json, DataFolder folder) : ISettin
     {
         try
         {
-            return (File.Exists(Path) ? json.Read<Settings>(File.ReadAllText(Path)) : new Settings(), true);
+            if (!File.Exists(Path))
+            {
+                return (new Settings(), true);
+            }
+
+            // A hand edit may leave a member null, which is read as though it were left out.
+            Settings read = json.Read<Settings>(File.ReadAllText(Path));
+            Settings usual = new();
+            return (read with { Ai = read.Ai ?? usual.Ai, Address = read.Address ?? usual.Address, Key = read.Key ?? usual.Key }, true);
         }
         catch (JsonException failure)
         {

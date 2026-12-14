@@ -78,6 +78,13 @@ internal interface ISimContext
     /// <param name="item">The item.</param>
     /// <param name="count">How many.</param>
     void Give(PlayerState player, string item, int count = 1);
+
+    /// <summary>Hands out a prize as the day ends, sending it by mail when the pack is full, as its winner may not be there to pick it up.</summary>
+    /// <param name="player">The winner.</param>
+    /// <param name="giver">Who sends it, should it go by mail.</param>
+    /// <param name="item">The prize.</param>
+    /// <param name="count">How many.</param>
+    void Prize(PlayerState player, string giver, string item, int count = 1);
 }
 
 /// <inheritdoc />
@@ -159,6 +166,19 @@ internal sealed class SimContext(GameState state, ICatalog catalog, Random rando
             Drop(item, count, player.Map, player.X, player.Y + 1.2f);
             Toast(player.Id, "Your pack is full.");
         }
+    }
+
+    /// <inheritdoc />
+    public void Prize(PlayerState player, string giver, string item, int count = 1)
+    {
+        if (player.Inventory.Add(Catalog.Items[item], count))
+        {
+            return;
+        }
+
+        string prize = $"{Catalog.Items[item].Name}{(count > 1 ? $" x{count}" : "")}";
+        State.World.Letters.Add(new Letter { Id = State.World.NextId++, From = giver, Text = $"There was no room in your pack for your prize, so here it is: {prize}.", Gift = item, Count = count, Day = State.World.Day + 1, To = player.Id });
+        Toast(player.Id, "Your pack is full, so your prize was sent by mail.");
     }
 }
 

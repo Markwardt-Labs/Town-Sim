@@ -29,4 +29,7 @@ internal sealed record BirdInfo
 
     /// <summary>Gets how often it comes, against the others that would.</summary>
     public int Weight { get; init; } = 10;
+
+    /// <summary>Gets the things it may leave behind for whoever watches it, none for most birds.</summary>
+    public IReadOnlyList<string> Trinkets { get; init; } = [];
 }

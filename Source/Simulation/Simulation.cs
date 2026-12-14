@@ -619,6 +619,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
         stand.Update(context);
         // A cauldron and a sipped cordial follow the parts of the day too, which menus do not stop from passing.
         alchemy.Update(context);
+        companions.Forsake(context);
 
         if (!paused)
         {
@@ -703,7 +704,12 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
 
     // Words from another machine are kept to one line, so that none can stretch a name or a message down the screen.
     private string Plain(string words)
-        => new string([.. words.Where(letter => !char.IsControl(letter) && letter is not ('\u2028' or '\u2029'))]).Trim();
+    {
+        string kept = new string([.. words.Where(letter => !char.IsControl(letter) && letter is not ('\u2028' or '\u2029'))]).Trim();
+
+        // Characters that only shape their neighbors, with nothing to shape, would be a name nobody can see.
+        return kept.All(letter => char.IsWhiteSpace(letter) || char.GetUnicodeCategory(letter) == System.Globalization.UnicodeCategory.Format) ? "" : kept;
+    }
 
     private string? Claim(string? key)
         => key is { Length: > 0 } ? Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(key))) : null;
@@ -1194,7 +1200,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
 
             if (letter.Gift is not null)
             {
-                context.Give(actor, letter.Gift);
+                context.Give(actor, letter.Gift, letter.Count);
             }
         }
     }

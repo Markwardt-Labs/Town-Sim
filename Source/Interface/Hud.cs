@@ -6,7 +6,7 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
     private readonly List<SlotButton> slots = [];
     private readonly ProgressBar health = new();
     private readonly ProgressBar energy = new();
-    private readonly List<(Label Label, float Left, float Width)> toasts = [];
+    private readonly List<(Label Label, float Left, float Width, bool Said)> toasts = [];
     private readonly List<(Control Board, Label Label, string Item, int Count, float Left)> pickups = [];
     private readonly Dictionary<string, int> carried = [];
     private BoxContainer gained = null!;
@@ -21,6 +21,9 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
     // How far down the screen the messages may reach while a talk's panel is below them.
     private readonly float talkingFoot = 68;
     private readonly float talkingWidth = 180;
+    // Narrower than this, a message runs to a word or two a line; narrower than a sliver, to a letter.
+    private readonly float readableWidth = 120;
+    private readonly float sliver = 40;
     private string namedItem = "";
     private int selected = -1;
     private bool stowed;
@@ -165,11 +168,14 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
 
         for (int index = toasts.Count - 1; index >= 0; index--)
         {
-            (Label label, float left, float width) = toasts[index];
+            (Label label, float left, float width, bool said) = toasts[index];
             left -= (float)delta;
-            toasts[index] = (label, left, width);
-            // Those talking, a page and the board of a game stand in the middle, so the news keeps to its own side of them.
-            label.CustomMinimumSize = new Vector2(MathF.Min(width, room), 0);
+            toasts[index] = (label, left, width, said);
+            // Those talking, a page and the board of a game stand in the middle, so the news keeps to its own side of them,
+            // but what someone says is laid over the edge rather than squeezed past reading.
+            bool over = width > room && (room < sliver || (said && room < readableWidth));
+            label.CustomMinimumSize = new Vector2(MathF.Min(width, over ? talkingWidth : room), 0);
+            label.ZIndex = over ? 3 : 0;
             label.Modulate = Colors.White with { A = Math.Clamp(left, 0, 1) };
 
             if (left <= 0)
@@ -215,11 +221,12 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
 
     /// <summary>Shows a short message.</summary>
     /// <param name="text">The message.</param>
-    public void Toast(string text)
+    /// <param name="said">Whether a player typed it, which keeps it wide enough to read beside a page.</param>
+    public void Toast(string text, bool said = false)
     {
         Label label = services.Ui.Toast(text);
         messages.AddChild(label);
-        toasts.Add((label, 6, label.CustomMinimumSize.X));
+        toasts.Add((label, 6, label.CustomMinimumSize.X, said));
 
         while (toasts.Count > 7)
         {

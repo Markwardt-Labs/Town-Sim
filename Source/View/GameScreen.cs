@@ -1011,9 +1011,11 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
                 break;
             // The calendar already shows the day and its part, so their passing is only noted with the other short messages.
             case SimEventKind.Toast:
-            case SimEventKind.Chat:
             case SimEventKind.PhaseChanged:
                 hud.Toast(happened.Text);
+                break;
+            case SimEventKind.Chat:
+                hud.Toast(happened.Text, true);
                 break;
             case SimEventKind.Announce:
                 hud.Announce(happened.Text);

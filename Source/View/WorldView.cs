@@ -947,8 +947,8 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
 
                 name += found is { Kind: ObjectKind.Placed, Dye: { } dyed } ? "|dye:" + dyed : "";
                 name += found.Kind == ObjectKind.Forage && map.GroundAt(cell) == Ground.Water ? "|afloat" : "";
-                // The vane turns with the day's wind, and holds still in a calm.
-                name += found is { Kind: ObjectKind.Placed, Item: "weathervane" } && wind != Wind.Calm ? wind == Wind.Gale ? "|gale" : "|breezy" : "";
+                // The vane and the pinwheel turn with the day's wind, and hold still in a calm.
+                name += found is { Kind: ObjectKind.Placed, Item: "weathervane" or "pinwheel" } && wind != Wind.Calm ? wind == Wind.Gale ? "|gale" : "|breezy" : "";
                 // A machine part way through its work is drawn at it, and stands still again once what it made is ready.
                 name += found is { Kind: ObjectKind.Placed, Making: not null, Age: > 0 } && workshops.Contains(found.Item) ? "|working" : "";
                 if (Overhangs(map, cell, found, name))
@@ -1263,6 +1263,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             // A breeze swings the vane round now and then; a gale spins it.
             "weathervane" when state == "breezy" => ([name, name, name, name, name, name + "_1", name, name, name + "_1", name + "_2", name + "_2", name + "_1"], 2),
             "weathervane" when state == "gale" => ([name, name + "_1", name + "_2", name + "_1"], 8),
+            "pinwheel" when state is "breezy" or "gale" => ([name, name + "_1", name + "_2"], state == "gale" ? 18 : 6),
             "lantern_line" => (Swings(name), 2),
             "bunting" => (Swings(name), 3),
             "string_lights" => ([name + "_1", name + "_2"], 2),
@@ -2808,6 +2809,11 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             }
 
             node.Offset = new Vector2(0, MathF.Sin((clock * 4) + bird.Id) > 0.92f ? -1 : 0);
+
+            // Now and then it pecks twice or so at the tray; a hummingbird never stops beating its wings.
+            bool busy = bird.Kind == "hummingbird" || MathF.Sin((clock * 1.3f) + (bird.Id * 2.3f)) > 0.75f;
+            bool down = busy && (int)(clock * (bird.Kind == "hummingbird" ? 14 : 5)) % 2 == 0;
+            node.Texture = art.Get(down ? $"bird_{bird.Kind}_peck" : $"bird_{bird.Kind}");
         }
 
         foreach (int gone in birds.Keys.Where(id => !seen.Contains(id)).ToList())

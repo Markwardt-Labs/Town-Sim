@@ -370,7 +370,7 @@ internal sealed class PetTests(Node testScene) : TestClass(testScene)
             Beside(info.Kind);
         }
 
-        game.State.Pets.Select(pet => pet.Name).ShouldBe(["Bracken", "Soot", "Thistle", "Mango", "Pebble"]);
+        game.State.Pets.Select(pet => pet.Name).ShouldBe(["Bracken", "Soot", "Thistle", "Mango", "Pebble", "Conker"]);
         game.State.Pets.Select(pet => (pet.X, pet.Y)).ShouldBeUnique();
     }
 

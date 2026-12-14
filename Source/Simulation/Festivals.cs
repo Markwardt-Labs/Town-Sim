@@ -43,6 +43,8 @@ internal interface IFestivals
 /// <inheritdoc />
 internal sealed class Festivals(ISocial social, ICombat combat, IAnglersCup cup, ILanternNight night) : IFestivals
 {
+    private readonly string giver = "The whole valley";
+
     /// <inheritdoc />
     public void NewDay(ISimContext context)
     {
@@ -76,7 +78,7 @@ internal sealed class Festivals(ISocial social, ICombat combat, IAnglersCup cup,
 
         if (eve)
         {
-            world.Letters.Add(new Letter { Id = world.NextId++, From = "The whole valley", Day = world.Day, Text = $"Tomorrow is {name.AsOccasion}, on the plaza. {invitation}" });
+            world.Letters.Add(new Letter { Id = world.NextId++, From = giver, Day = world.Day, Text = $"Tomorrow is {name.AsOccasion}, on the plaza. {invitation}" });
             context.Toast(null, $"Tomorrow is {name.AsOccasion}.");
             return;
         }
@@ -283,7 +285,7 @@ internal sealed class Festivals(ISocial social, ICombat combat, IAnglersCup cup,
             (string id, int catches) = world.Derby.MaxBy(entry => entry.Value);
             world.Money += 600;
             world.Count("festivals", world.Derby.Count);
-            context.Give(context.State.Players[id], "bait", 10);
+            context.Prize(context.State.Players[id], giver, "bait", 10);
             context.Announce($"{context.State.Players[id].Name} wins the Fishing Derby with {catches} fish: 600g and fresh bait!");
         }
         else if (holiday == "Starlight Feast")
@@ -294,7 +296,7 @@ internal sealed class Festivals(ISocial social, ICombat combat, IAnglersCup cup,
 
             foreach (PlayerState player in context.Active)
             {
-                context.Give(player, gifts[context.Random.Next(gifts.Length)]);
+                context.Prize(player, giver, gifts[context.Random.Next(gifts.Length)]);
 
                 foreach (VillagerState villager in context.State.Villagers.Values.Where(villager => villager.Arrived))
                 {
@@ -388,14 +390,14 @@ internal sealed class Festivals(ISocial social, ICombat combat, IAnglersCup cup,
         }
         else
         {
-            context.Give(winner, hat);
+            context.Prize(winner, giver, hat);
         }
 
         if (keepsake is not null)
         {
             foreach ((PlayerState player, int _) in scores)
             {
-                context.Give(player, keepsake);
+                context.Prize(player, giver, keepsake);
             }
         }
 
@@ -428,7 +430,7 @@ internal sealed class Festivals(ISocial social, ICombat combat, IAnglersCup cup,
 
             if (world.Derby.ContainsKey(player.Id))
             {
-                context.Give(player, "energy_tonic");
+                context.Prize(player, giver, "energy_tonic");
             }
         }
 

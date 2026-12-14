@@ -93,6 +93,34 @@ internal sealed class CupTests(Node testScene) : TestClass(testScene)
         game.Services.Digest.World(game.Context).ShouldContain("competitive fishing, is tomorrow.");
     }
 
+    /// <summary>A winner who has left with a full pack is sent the prize, rather than having it left on the ground.</summary>
+    [Test]
+    public void AnAbsentWinnersPrizeComesByMail()
+    {
+        game.Services.Festivals.Caught(game.Context, player, "legend_fish", 5);
+
+        for (int slot = 0; slot < player.Inventory.Count; slot++)
+        {
+            player.Inventory[slot] ??= new ItemStack { Item = "wood", Count = 1 };
+        }
+
+        game.Simulation.Leave(player.Id);
+        game.Simulation.Join("Bo");
+        game.Sleep();
+
+        game.State.Drops.ShouldNotContain(drop => drop.Item == "treasure_hook" || drop.Item == "bait");
+        List<Letter> sent = [.. game.World.Letters.Where(letter => letter.To == player.Id)];
+        sent.Select(letter => (letter.Gift, letter.Count)).ShouldBe([("bait", 15), ("treasure_hook", 1)], ignoreOrder: true);
+
+        game.Simulation.Resume(player.Id);
+        player.Inventory[20] = null;
+        player.Inventory[21] = null;
+        game.Send(player, CommandKind.ReadMail);
+
+        player.Inventory.CountOf("bait").ShouldBe(15);
+        player.Inventory.CountOf("treasure_hook").ShouldBe(1);
+    }
+
     /// <summary>With nobody to fish against, no cup is held.</summary>
     [Test]
     public void NoCupWithoutRivals()

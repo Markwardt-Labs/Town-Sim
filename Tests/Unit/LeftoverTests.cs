@@ -33,6 +33,11 @@ internal sealed class LeftoverTests(Node testScene) : TestClass(testScene)
         game.Simulation.Join("Bo\u2029\r\nBee").Name.ShouldBe("BoBee");
     }
 
+    /// <summary>A name of characters that cannot be seen is no name.</summary>
+    [Test]
+    public void AnUnseenNameIsNone()
+        => game.Simulation.Join("\u200B\u200D \uFEFF").Name.ShouldBe("Farmer");
+
     /// <summary>A reply with no words does not leave the talk panel blank.</summary>
     [Test]
     public void AnEmptyReplyStillSaysSomething()

@@ -18,6 +18,10 @@ internal interface ICompanions
     /// <param name="villager">The villager, who may or may not be out with a farmer.</param>
     void Recall(ISimContext context, VillagerState villager);
 
+    /// <summary>Sends home those whose farmer has left the game, which is done even while the world holds still.</summary>
+    /// <param name="context">The game.</param>
+    void Forsake(ISimContext context);
+
     /// <summary>Keeps each companion at their farmer's side and at work, and sends home those whose farmer has gone to bed.</summary>
     /// <param name="context">The game.</param>
     /// <param name="seconds">The time passed.</param>
@@ -85,6 +89,15 @@ internal sealed class Companions(IMovement movement, ICombat combat, IMachines m
     public void Recall(ISimContext context, VillagerState villager)
     {
         if (villager.Following is not null)
+        {
+            Release(context, villager);
+        }
+    }
+
+    /// <inheritdoc />
+    public void Forsake(ISimContext context)
+    {
+        foreach (VillagerState villager in context.State.Villagers.Values.Where(villager => villager.Following is { } id && !context.Active.Any(player => player.Id == id)).ToList())
         {
             Release(context, villager);
         }

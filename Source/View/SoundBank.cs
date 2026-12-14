@@ -110,6 +110,7 @@ internal sealed class SoundBank : ISoundBank
             };
             effects[name] = sound = name.StartsWith("song_", StringComparison.Ordinal) ? Jingle(name)
                 : name.StartsWith("tune_", StringComparison.Ordinal) ? Recite(name)
+                : name == "gobble" ? Gobble()
                 : Synthesize(shape.From, shape.To, shape.Seconds, shape.Noise, name.Length);
         }
 
@@ -156,6 +157,25 @@ internal sealed class SoundBank : ISoundBank
             phase += float.Lerp(from, to, at) / rate;
             float wave = phase % 1 < 0.5f ? 0.35f : -0.35f;
             samples[index] = float.Lerp(wave, (random.NextSingle() - 0.5f) * 0.9f, noise) * (1 - at) * MathF.Min(1, index / 80f);
+        }
+
+        return Wave(samples, rate, false);
+    }
+
+    // A turkey's call breaks into quick pulses that tumble up and down as they fall away, which one sweep cannot say.
+    private AudioStreamWav Gobble()
+    {
+        int rate = 22050;
+        float[] samples = new float[(int)(rate * 0.55f)];
+        float phase = 0;
+
+        for (int index = 0; index < samples.Length; index++)
+        {
+            float at = (float)index / samples.Length;
+            float flutter = MathF.Sin(at * MathF.Tau * 8);
+            phase += (float.Lerp(520, 330, at) + (flutter * 170)) / rate;
+            float wave = phase % 1 < 0.5f ? 0.3f : -0.3f;
+            samples[index] = wave * (0.55f + (flutter * 0.45f)) * (1 - at) * MathF.Min(1, index / 80f);
         }
 
         return Wave(samples, rate, false);

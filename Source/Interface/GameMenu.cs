@@ -140,6 +140,13 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             pointing = false;
         }
 
+        if (Visible && @event.IsArrow && services.Ui.StepOut(panel, @event))
+        {
+            keys = steered = true;
+            GetViewport().SetInputAsHandled();
+            return;
+        }
+
         // The first arrow only shows where the focus is; a text box keeps its arrows for the caret.
         if (Visible && @event.IsArrow && GetViewport().GuiGetFocusOwner() is not LineEdit)
         {
@@ -2274,7 +2281,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             body.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             row.AddChild(body);
             body.AddChild(services.Ui.Text($"From {letter.From}, {state.World.Date(letter.Day)}", 8, services.Ui.Heading));
-            Label words = services.Ui.Text(letter.Text + (letter.Gift is null ? "" : $"  [Enclosed: {services.Catalog.Items[letter.Gift].Name}]"), 7);
+            Label words = services.Ui.Text(letter.Text + (letter.Gift is null ? "" : $"  [Enclosed: {services.Catalog.Items[letter.Gift].Name}{(letter.Count > 1 ? $" x{letter.Count}" : "")}]"), 7);
             words.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             body.AddChild(words);
         }
@@ -2343,7 +2350,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
         PanelContainer keys = services.Ui.Inset();
         page.AddChild(keys);
-        Label controls = services.Ui.Text(Pad ? "Left stick or D-pad walks, and holding a trigger sprints. X uses the held item, A interacts. The shoulder buttons pick from the hotbar, and turn pages in a menu. Y pack, Back build, Start journal, B closes or pauses. The left stick gets on or off your horse, the right stick opens the map. A keyboard is needed to chat." : "WASD move, and holding Shift sprints. Space or left click uses the held item (the bow shoots where you point). E or right click interacts. 1-9, 0, -, = or the wheel pick from the hotbar. I pack, R craft, B build, J journal, K calendar, M map, N songs, H horse, T move on, Enter chat, F1 to F5 gestures.", 7);
+        Label controls = services.Ui.Text(Pad ? "Left stick or D-pad walks, and holding a trigger sprints. X uses the held item, A interacts. The shoulder buttons pick from the hotbar, and turn pages in a menu. Y pack, Back build, Start journal, B closes or pauses. Pressing the left stick gets on or off your horse, pressing the right stick opens the map and tilting it scrolls a page. A keyboard is needed to chat." : "WASD move, and holding Shift sprints. Space or left click uses the held item (the bow shoots where you point). E or right click interacts. 1-9, 0, -, = or the wheel pick from the hotbar. I pack, R craft, B build, J journal, K calendar, M map, N songs, H horse, T move on, Enter chat, F1 to F5 gestures.", 7);
         controls.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         controls.CustomMinimumSize = new Vector2(280, 0);
         keys.AddChild(controls);

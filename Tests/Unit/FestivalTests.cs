@@ -161,6 +161,24 @@ internal sealed class FestivalTests(Node testScene) : TestClass(testScene)
         game.Messages.ShouldContain("Bo wins the Fishing Derby with 3 fish: 600g and fresh bait!");
     }
 
+    /// <summary>A derby winner with a full pack is mailed the bait.</summary>
+    [Test]
+    public void ADerbyPrizeForAFullPackComesByMail()
+    {
+        Hold(42, "Fishing Derby", DayPhase.Evening);
+        game.World.Derby[player.Id] = 3;
+
+        for (int slot = 0; slot < player.Inventory.Count; slot++)
+        {
+            player.Inventory[slot] ??= new ItemStack { Item = "wood", Count = 1 };
+        }
+
+        game.Services.Festivals.Conclude(game.Context);
+
+        game.State.Drops.ShouldBeEmpty();
+        game.World.Letters.ShouldContain(letter => letter.To == player.Id && letter.Gift == "bait" && letter.Count == 10);
+    }
+
     /// <summary>Two fish on one line count as two in the derby, as they do in the anglers' cup.</summary>
     [Test]
     public void ADoubleCatchCountsTwiceInTheDerby()

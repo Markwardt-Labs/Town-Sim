@@ -141,6 +141,12 @@ internal interface IUiKit
     /// <param name="pad">Whether a gamepad is in use.</param>
     /// <param name="index">The button to focus when none under the control has the focus.</param>
     void Navigate(Control root, bool pad, int index = 0);
+
+    /// <summary>Walks an arrow key out of a text box under a control, which holds on to the arrows and would otherwise keep the focus for good.</summary>
+    /// <param name="root">The control.</param>
+    /// <param name="input">The arrow pressed.</param>
+    /// <returns>Whether a text box had the focus and gave it up, or had nowhere to give it.</returns>
+    bool StepOut(Control root, InputEvent input);
 }
 
 /// <inheritdoc />
@@ -367,6 +373,30 @@ internal sealed class UiKit(IArt art) : IUiKit
         {
             buttons[Math.Clamp(index, 0, buttons.Count - 1)].GrabFocus();
         }
+    }
+
+    /// <inheritdoc />
+    public bool StepOut(Control root, InputEvent input)
+    {
+        if (root.GetViewport().GuiGetFocusOwner() is not LineEdit typed || !root.IsAncestorOf(typed))
+        {
+            return false;
+        }
+
+        Side side = input.IsActionPressed("ui_up", true) ? Side.Top
+            : input.IsActionPressed("ui_down", true) ? Side.Bottom
+            : input.IsActionPressed("ui_left", true) ? Side.Left
+            : Side.Right;
+
+        // Left and right are the caret's while typing, until it reaches the end of the line that way.
+        if (typed.IsEditing() && ((side == Side.Left && typed.CaretColumn > 0) || (side == Side.Right && typed.CaretColumn < typed.Text.Length)))
+        {
+            return false;
+        }
+
+        Navigate(root, true);
+        typed.FindValidFocusNeighbor(side)?.GrabFocus();
+        return true;
     }
 
     /// <inheritdoc />

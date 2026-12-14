@@ -22,6 +22,8 @@ internal interface IAnglersCup
 /// <inheritdoc />
 internal sealed class AnglersCup(ISocial social) : IAnglersCup
 {
+    private readonly string giver = "The valley anglers";
+
     /// <inheritdoc />
     public void NewDay(ISimContext context)
     {
@@ -38,7 +40,7 @@ internal sealed class AnglersCup(ISocial social) : IAnglersCup
 
         if (eve)
         {
-            world.Letters.Add(new Letter { Id = world.NextId++, From = "The valley anglers", Day = world.Day, Text = $"Tomorrow is the Anglers' Cup. {rules}" });
+            world.Letters.Add(new Letter { Id = world.NextId++, From = giver, Day = world.Day, Text = $"Tomorrow is the Anglers' Cup. {rules}" });
             context.Toast(null, "Tomorrow is the Anglers' Cup.");
             return;
         }
@@ -104,12 +106,12 @@ internal sealed class AnglersCup(ISocial social) : IAnglersCup
     {
         (int gold, int bait) = place switch { 0 => (800, 15), 1 => (400, 10), 2 => (200, 5), _ => (0, 3) };
         context.State.World.Money += gold;
-        context.Give(player, "bait", bait);
+        context.Prize(player, giver, "bait", bait);
 
         if (place == 0)
         {
             context.State.World.Count("cups");
-            context.Give(player, "treasure_hook");
+            context.Prize(player, giver, "treasure_hook");
         }
 
         foreach (string rival in context.State.World.CupRivals.Keys)

@@ -110,6 +110,8 @@ A mine floor's theme is drawn when it is made, apart from its layout, which depe
 
 The storyteller's limits for a day are kept in `WorldFacts`, so loading a save does not renew them.
 
+Prizes handed out as a day ends go through `ISimContext.Prize`, which mails what a full pack cannot take: the winner may have left the game and would never see it on the ground.
+
 The Anglers' Cup is separate from the festivals, so it never takes the `Festival` name or the villagers' evening. `Festivals` passes it the day turn and each catch, and the cup runs the whole day and is judged only at the day turn. A neighbor's finishing points are authored per season and fixed when the cup opens, so arrivals during the day do not change the field; the shown tally is derived from the phase (`GameState.CupStandings`: none of it in the morning, half in the afternoon, all by the evening), which lets every screen draw the same board with nothing more sent.
 
 Bottle notes are read in a fixed order and counted in `WorldFacts`. No bottle comes up once the unread notes are all spoken for by bottles in players' packs.
@@ -140,7 +142,7 @@ What each villager does for a friend is a row in the catalog, and `Neighbors` ca
 
 ## Companions
 
-A companion is a villager whose state names the player they follow, so it is saved and sent like any other part of them. While set, `VillagerLife` leaves their schedule alone and `Companions` walks them and does their chores; clearing it hands them back, and a villager left off the farm is brought home by the usual schedule. There is no hour limit on an outing. The day's end dismisses everyone before the phase resets, and a release counts the time together (once a day) when the day moved on since they set out or the day is ending. When interacting, a companion comes after whatever else is on the tile, unlike other villagers. Chores act through the same services a player's own actions do. Knacks that only improve what the player does (wood, stone, bites, practice, the lantern's guard against blows) are asked about where that rule runs, through `SimContext`'s `Accompanied`, which needs the friend to be on the same map.
+A companion is a villager whose state names the player they follow, so it is saved and sent like any other part of them. While set, `VillagerLife` leaves their schedule alone and `Companions` walks them and does their chores; clearing it hands them back, and a villager left off the farm is brought home by the usual schedule. There is no hour limit on an outing. One whose farmer leaves the game goes home even while the world is paused. The day's end dismisses everyone before the phase resets, and a release counts the time together (once a day) when the day moved on since they set out or the day is ending. When interacting, a companion comes after whatever else is on the tile, unlike other villagers. Chores act through the same services a player's own actions do. Knacks that only improve what the player does (wood, stone, bites, practice, the lantern's guard against blows) are asked about where that rule runs, through `SimContext`'s `Accompanied`, which needs the friend to be on the same map.
 
 ## Slimes
 

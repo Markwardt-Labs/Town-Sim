@@ -199,6 +199,35 @@ internal sealed class InterfaceTests(Node testScene) : TestClass(testScene)
         toast.GetGlobalRect().End.X.ShouldBeLessThanOrEqualTo(page);
     }
 
+    /// <summary>What a player says beside a page is laid over its edge, wide enough to read, and over the wardrobe no message is squeezed to nothing.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task ChatBesideAPageStaysReadable()
+    {
+        GameScreen screen = await Show(new Vector2I(480, 270));
+        Hud hud = screen.All<Hud>().Single();
+        screen.Menu.Open(MenuPage.Pack);
+        hud.Toast("Ada: could somebody bring the watering can down to the pumpkins by the river before evening?", true);
+        await TestScene.Frames(3);
+        screen._Process(0.1);
+        hud._Process(0.1);
+        await TestScene.Frames(3);
+
+        Label said = screen.All<Label>().First(label => label.Text.StartsWith("Ada:", StringComparison.Ordinal));
+        said.Size.X.ShouldBeGreaterThanOrEqualTo(150);
+        said.GetLineCount().ShouldBeLessThanOrEqualTo(5);
+        said.ZIndex.ShouldBeGreaterThan(screen.Menu.ZIndex);
+
+        screen.Menu.Open(MenuPage.Wardrobe);
+        hud.Toast("The day has turned to evening over the valley.");
+        await TestScene.Frames(3);
+        screen._Process(0.1);
+        hud._Process(0.1);
+        await TestScene.Frames(3);
+
+        screen.All<Label>().First(label => label.Text.StartsWith("The day has", StringComparison.Ordinal)).GetLineCount().ShouldBeLessThanOrEqualTo(3);
+    }
+
     /// <summary>A neighbor's entry in the journal reads as a sentence, with or without a tie to the farmer.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]

@@ -166,9 +166,9 @@ A **bubble wand** is made from 3 wood and 3 sap. Hold it and press use to blow a
 
 Anyone can make a **bird feeder** at a workbench (10 wood, 5 fiber). Put one down anywhere out of doors and fill it by holding food and interacting: up to 10 of one kind at a time, with birdseed (Marigold sells it, 8g) or whatever else birds eat, such as sunflowers, corn, wheat, oats, berries, honey, nuts, fruit, shells, or eggs for the owl. Interacting with an empty hand tells what is left, and taking the feeder up gives its food back.
 
-While a farmer is on the map, every so often a bird that fits the place, season, part of the day and food comes to a feeder with food in it, using up one helping, and stays until the day moves on. Interact to **watch** it, once each, to get a feather (three from the rarer kinds) and a little foraging practice. The first watch of each kind is announced, and the journal lists all 16, with where, when and what each eats once seen and a hint until then. Shy birds (the robin and bluebird) only come when a bird bath stands within 5 tiles of the feeder. Only 4 visit between you in each part of the day (and none indoors, on Gannet Head, or in the sea cave or the Steaming Hollow, where a feeder takes no food), and the day moving on sends them all off.
+While a farmer is on the map, every so often a bird that fits the place, season, part of the day and food comes to a feeder with food in it, using up one helping, and stays until the day moves on. Interact to **watch** it, once each, to get a feather (three from the rarer kinds) and a little foraging practice. The first watch of each kind is announced, and the journal lists all 20, with where, when and what each eats once seen and a hint until then. Shy birds (the robin and bluebird) only come when a bird bath stands within 5 tiles of the feeder. Only 4 visit between you in each part of the day (and none indoors, on Gannet Head, or in the sea cave or the Steaming Hollow, where a feeder takes no food), and the day moving on sends them all off.
 
-There are birds for the farm and forest (sparrow, robin, chickadee, goldfinch, cardinal, blue jay, bluebird, hummingbird, oriole, waxwing and woodpecker), the highlands and Frostpeak (snow bunting), the coast and Gull Isle (gull), Gull Isle (parrot), the Dunes (roadrunner) and, in the evening, the barn owl. Watching every kind and 60 visitors are achievements. 12 feathers and 10 fiber make a **feathered cap** at a workbench.
+There are birds for the farm and forest (sparrow, robin, chickadee, goldfinch, cardinal, blue jay, bluebird, hummingbird, oriole, waxwing and woodpecker), the highlands and Frostpeak (snow bunting), the coast and Gull Isle (gull), Gull Isle (parrot), the Dunes (roadrunner) and, in the evening, the barn owl. Crows come to the farm, highlands and ruins for corn, potatoes or oats, magpies to the farm, forest and river for nuts, apples or wheat (one watch in three, a magpie leaves a copper bar, topaz, amethyst or ancient coin), kingfishers to the water for a sunfish, perch or bluegill, and puffins to the coast and Gull Isle for sardines or mackerel. Watching every kind and 60 visitors are achievements. 12 feathers and 10 fiber make a **feathered cap** at a workbench.
 
 ## Dyes and weaving
 
@@ -224,6 +224,7 @@ Once Hazel lives here, Rowan can build a coop and a barn, each holding six anima
 | Alpaca | Barn | 2600g | Alpaca fleece every 3 days |
 | Goose | Coop | 1500g | A goose egg every 2 days |
 | Yak | Barn | 2800g | Yak milk every 2 days |
+| Turkey | Coop | 1800g | A turkey egg every 2 days |
 
 - On sunny days outside winter they graze. Otherwise each eats one hay from the store, which coop and barn share: hold hay and interact with either door or a hay rack inside (a rack also tells the count). Hazel sells hay and teaches the recipe.
 - Animals go inside for the evening, in rain, storm or snow and all winter, and come out again for a fine morning or afternoon. The coop and barn can be walked into at any time, with anything but hay in hand, and animals are petted and their goods collected there just as in the yard.
@@ -240,7 +241,7 @@ Tamsin teaches most machines (the cask among them), Cassius the gem nursery, Mar
 | Keg | Fruit into wine / vegetables into juice / wheat into ale / hops into pale ale / 5 coffee into a cup of coffee / 2 tea leaves into green tea | 3 / 2 / 2 / 2 / 1 / 1 |
 | Preserves jar | Fruit or cloudberries into jam, vegetables into pickles, sturgeon roe into caviar | 2 |
 | Cheese press | Milk into cheese (large milk makes two), goat milk into goat cheese, yak milk into yak cheese | 1 |
-| Mayonnaise churn | Eggs into mayonnaise (large eggs make two, duck and goose eggs finer kinds, quail eggs the plain one) | 1 |
+| Mayonnaise churn | Eggs into mayonnaise (large eggs make two and turkey eggs three, duck and goose eggs finer kinds, quail eggs the plain one) | 1 |
 | Loom | Wool into cloth, angora wool into angora cloth, alpaca fleece into alpaca cloth, 10 fiber into a bolt of linen | 1 / 2 / 2 / 1 |
 | Dye vat | A flower, crop or wild plant into a dye (see Dyes and weaving) | 1 |
 | Mill | 3 wheat, corn, rice, oats or rye into 3 flour, cornmeal, rice flour, rolled oats or rye flour | 1 |
@@ -304,7 +305,7 @@ Tamsin teaches three more things to build at a workbench.
 
 ## Pets
 
-Wren keeps five pets, one of each for the settlement. Each comes in one of three coats. Pet each once a day to make it fonder; interact again to have it follow you or run home. One that stays home waits on the porch in the morning, spends the afternoon at a place it likes (the farm, the well, the plaza or the pond) and is back on the porch for the evening. A very fond pet sometimes leaves a present on the doorstep.
+Wren keeps six pets, one of each for the settlement. Each comes in one of three coats. Pet each once a day to make it fonder; interact again to have it follow you or run home. One that stays home waits on the porch in the morning, spends the afternoon at a place it likes (the farm, the well, the plaza or the pond) and is back on the porch for the evening. A very fond pet sometimes leaves a present on the doorstep.
 
 Wren also sells a fetch ball (40g). Hold it and use it to throw it the way you face, up to five tiles: a dog within a few steps runs it down and brings it back, and the first fetch of the day makes it a little fonder. The ball stays yours, and there is no throwing it again until the dog is back or gives up, which it does if you leave the area.
 
@@ -315,6 +316,7 @@ Wren also sells a fetch ball (40g). Hold it and use it to throw it the way you f
 | Rabbit | 800g | Once very fond, noses out wild food while you walk outdoors with it, up to three times a day |
 | Parrot | 2000g | Once very fond, greets each neighbor you bring it to once a day, who warms to you |
 | Turtle | 1200g | Once very fond, makes fish fight less for whoever it follows |
+| Hedgehog | 900g | Once very fond, bristles at whatever threatens whoever it follows, so that blows hurt them 15% less |
 
 ## Skills and meals
 
@@ -338,14 +340,14 @@ Each player has six skills, levels 0 to 10, raised by doing and listed in the jo
 | Combat | **Lifedrinker** (each monster you fell restores 5 health) or **Scavenger** (monsters sometimes drop twice as much) |
 | Cooking | **Gourmet** (boosts from what you eat last until the day ends) or **Thrifty** (one batch in five uses up nothing) |
 
-Juniper, Finn, Marigold and Hazel teach more dishes, among them ratatouille and melon sorbet. What the mill grinds is baked into oat cookies (Marigold), cornbread (Hazel), rye bread (Orrin) and poppy seed cake, honey rice cakes and yam pie (Juniper, who also teaches the cucumber sandwich). The garden has a few more: strawberry shortcake (Marigold: 2 strawberries, flour, milk), radish slaw (Marigold: 2 radishes, carrot), glazed winter roots (Juniper: 2 winter roots, honey) and cabbage rolls (Juniper: frost cabbage, rice, egg). Far places have dishes of their own: lotus dumplings (Juniper: lotus, flour), cloudberry cream (Hazel: 3 cloudberries, milk), cattail fritters (Elowen: 3 cattails, flour), cress sandwich (Yarrow: 2 onsen cress, bread), Hollow hot pot (Yarrow: steam loach, onsen cress, steam fern) and clifftop omelet (Halvard: 2 gannet eggs, samphire). The newest crops go into leek tart (Elowen: 2 leeks, flour, egg), zucchini bread (Juniper: 2 zucchini, flour, egg), lettuce wraps (Juniper: 2 lettuces, egg), asparagus soup (Marigold: 2 asparagus, milk), raspberry fool (Hazel: 2 raspberries, milk), broccoli bake (Elowen: 2 broccoli, cheese, flour) and turnip stew (Orrin: 2 turnips, potato, milk, which grants the Miner buff). Snow pea stir-fry (Marigold: 3 snow peas, rice), two saffron buns (Juniper: saffron, 2 flour, egg) and stuffed artichoke (Hazel: 2 artichokes, bread, cheese) use the newest of all. The goose and yak have a dish each: goose egg frittata (Hazel: goose egg, onion, potato) and yak butter tea (Orrin: yak milk, 2 tea leaves). The pear and fig have a poached pear (Juniper: 2 pears, honey) and a fig tart (Hazel: 2 figs, flour, goat cheese).
+Juniper, Finn, Marigold and Hazel teach more dishes, among them ratatouille and melon sorbet. What the mill grinds is baked into oat cookies (Marigold), cornbread (Hazel), rye bread (Orrin) and poppy seed cake, honey rice cakes and yam pie (Juniper, who also teaches the cucumber sandwich). The garden has a few more: strawberry shortcake (Marigold: 2 strawberries, flour, milk), radish slaw (Marigold: 2 radishes, carrot), glazed winter roots (Juniper: 2 winter roots, honey) and cabbage rolls (Juniper: frost cabbage, rice, egg). Far places have dishes of their own: lotus dumplings (Juniper: lotus, flour), cloudberry cream (Hazel: 3 cloudberries, milk), cattail fritters (Elowen: 3 cattails, flour), cress sandwich (Yarrow: 2 onsen cress, bread), Hollow hot pot (Yarrow: steam loach, onsen cress, steam fern) and clifftop omelet (Halvard: 2 gannet eggs, samphire). The newest crops go into leek tart (Elowen: 2 leeks, flour, egg), zucchini bread (Juniper: 2 zucchini, flour, egg), lettuce wraps (Juniper: 2 lettuces, egg), asparagus soup (Marigold: 2 asparagus, milk), raspberry fool (Hazel: 2 raspberries, milk), broccoli bake (Elowen: 2 broccoli, cheese, flour) and turnip stew (Orrin: 2 turnips, potato, milk, which grants the Miner buff). Snow pea stir-fry (Marigold: 3 snow peas, rice), two saffron buns (Juniper: saffron, 2 flour, egg) and stuffed artichoke (Hazel: 2 artichokes, bread, cheese) use the newest of all. The goose and yak have a dish each: goose egg frittata (Hazel: goose egg, onion, potato) and yak butter tea (Orrin: yak milk, 2 tea leaves). Turkey eggs make maple custard (Hazel: turkey egg, milk, maple syrup) and cheese souffle (Juniper: turkey egg, cheese, flour). The pear and fig have a poached pear (Juniper: 2 pears, honey) and a fig tart (Hazel: 2 figs, flour, goat cheese).
 
 Some meals also give a boost that lasts the rest of the current part of the day and the next (to the end of the day when taken after the morning), one at a time, listed on the Pack page. More of a boost already running never cuts it short.
 
 | Boost | Meals | Effect |
 | --- | --- | --- |
-| Speed | Berry tart, honey pancakes, fruit salad, maple candy, carrot cake, goat cheese salad, deviled quail eggs, snow pea stir-fry, a cup of coffee, green tea, lettuce wraps, blueberry muffin, oat cookies, honey rice cakes, cactus salad, pineapple smoothie, frostberry pie, pumpkin candy, lotus dumplings, cress sandwich, strawberry shortcake, yuzu honey tea, samphire salad, chestnut dumplings, trail mix | Walk faster |
-| Might | Pumpkin pie, stuffed pepper, cheesecake, lobster dinner, garlic bread, borscht, sushi, truffle pasta, bruschetta, beet salad, rye bread, yam pie, sunfruit tart, pineapple rice, urchin roll, hearth pie, clifftop omelet, cabbage rolls, stuffed artichoke, broccoli bake, goose egg frittata, fig tart | Stronger weapons |
+| Speed | Berry tart, honey pancakes, fruit salad, maple candy, carrot cake, goat cheese salad, deviled quail eggs, snow pea stir-fry, a cup of coffee, green tea, lettuce wraps, blueberry muffin, oat cookies, honey rice cakes, cactus salad, pineapple smoothie, frostberry pie, pumpkin candy, lotus dumplings, cress sandwich, strawberry shortcake, yuzu honey tea, samphire salad, chestnut dumplings, trail mix, maple custard | Walk faster |
+| Might | Pumpkin pie, stuffed pepper, cheesecake, lobster dinner, garlic bread, borscht, sushi, truffle pasta, bruschetta, beet salad, rye bread, yam pie, sunfruit tart, pineapple rice, urchin roll, hearth pie, clifftop omelet, cabbage rolls, stuffed artichoke, broccoli bake, goose egg frittata, fig tart, cheese souffle | Stronger weapons |
 | Angler | Fish stew, fish taco, mussel soup, grilled char, caviar toast, quail nest noodles, lemon tart, seafood paella, poppy seed cake, smelt fry, cloudberry cream, cod stew, asparagus soup, poached pear | Easier fishing |
 | Miner | Mushroom soup, chowder, cranberry sauce, oyster stew, kale soup, rice pudding, mushroom risotto, cornbread, burbot chowder, cattail fritters, Hollow hot pot, glazed winter roots, turnip stew, saffron buns, yak butter tea | Rocks break faster, extra ore |
 
@@ -590,7 +592,7 @@ Villagers live by the parts of the day. Each has a place or two for the morning,
 | Cassius, scholar | Winter 24 | Floor 5 of the mine has been reached | The thorn ward, the barrow door, scarab ring and khopesh, the collection, crops sometimes gaining an extra day of growth, lantern pendants, globes |
 | Hazel, rancher | Spring 17 | Marigold lives here and 12 crops have been harvested | Coop and barn, the stable, animals, hay and hay bales, omelet and cheesecake |
 | Tamsin, tinker | Summer 26 | Bram lives here and 3 metal bars have been smelted | Machines, copper bars, coal, grandfather clocks |
-| Wren, kennel keeper | Fall 11 | Hazel lives here and 5 animal goods have been collected | Five kinds of pet, hay and hay bales, signposts, health potions, borscht |
+| Wren, kennel keeper | Fall 11 | Hazel lives here and 5 animal goods have been collected | Six kinds of pet, hay and hay bales, signposts, health potions, borscht |
 | Orrin, stonemason | Winter 16 | Bram lives here and floor 8 of the mine has been reached | The highlands, geode cracking and geodes, stone, iron ore, stone paths, bombs, banners, kale soup and grilled char |
 | Samira, caravan master | Summer 12 | The buried caravan road to the desert has been cleared | Cups of coffee, desert roses, coconuts, cloth and trade runs |
 | Ione, astronomer | Winter 9 | The settlement is a village and Cassius lives here | Word of the sky to come, star shards, star lamps, telescopes, and star lamp and star ring recipes |
@@ -863,7 +865,7 @@ Once Rowan has arrived, press B to build.
 | Cabin | 500g, 60 wood, 20 stone | | A bigger home, which allows marriage |
 | Farmhouse | 3000g, 150 wood, 100 stone | Cabin | A bigger home with a fireplace |
 | Manor | 12000g, 300 wood, 200 stone, 5 gold bars | Farmhouse | The finest home |
-| Coop | 800g, 80 wood, 40 stone | Hazel | Keeps chickens, ducks, geese, rabbits and quails |
+| Coop | 800g, 80 wood, 40 stone | Hazel | Keeps chickens, ducks, geese, turkeys, rabbits and quails |
 | Barn | 2500g, 150 wood, 80 stone | Coop, Hazel | Keeps cows, sheep, goats, pigs, alpacas and yaks |
 | Slime hutch | 1500g, 100 wood, 80 stone, 10 slime gel | Hazel | Keeps eight slimes |
 | Village well | 600g, 60 stone, 20 wood | | Needed for a village; takes wishes |
@@ -934,7 +936,7 @@ The settlement has 82 achievements for harvests, fishing, foraging, monsters, mi
 
 The calendar (K) shows the festivals, the Anglers' Cups (once a neighbor who fishes has moved in) and the residents' birthdays of the next four weeks. Everyone's part in them counts toward an achievement.
 
-Once anyone has moved in, each season's day 14 and day 24 are festivals, and so is summer's day 19 (Lantern Night), each announced the day before. Villagers gather on the plaza in the evening, which is when everything below can be done (the Fishing Derby alone counts the whole day's catches), and each festival closes, rewards and thanks as the day ends. Each player takes part in a dance, fair, potluck or exchange once.
+Once anyone has moved in, each season's day 14 and day 24 are festivals, and so is summer's day 19 (Lantern Night), each announced the day before. Villagers gather on the plaza in the evening, which is when everything below can be done (the Fishing Derby alone counts the whole day's catches), and each festival closes, rewards and thanks as the day ends (a prize from the day's end that does not fit in your pack comes by mail). Each player takes part in a dance, fair, potluck or exchange once.
 
 | When | Festival | What to do |
 | --- | --- | --- |
@@ -965,13 +967,15 @@ Lanterns, fireworks and kites are made for Lantern Night but can be used on any 
 
 **Fireworks.** Aim one at open ground within reach. On an ordinary day, the five by five tiles around the spot must hold no buildings, soil, crops, trees, rocks or placed things (paths, rugs, weeds, wild finds and dig spots do not count); on any festival evening they can go off anywhere outside but the volcano. Never indoors or underground. A rocket climbs, bursts into color and bangs. On Lantern Night on the settlement, in the evening, when 4 rockets have been lit (by one player or by all eight; the need does not grow), the sky puts on the show: a dozen bursts over the plaza, a fifth of a heart with every neighbor for every player, and a star lantern (a placeable that glows at night and cannot be sold) for each player who lit one before the show. Anyone who lit one and has no Lantern Bearer's hat yet is given that too. There is one show a night, and it pays no money.
 
+A **pinwheel** (5 wood, 6 fiber at a workbench, taught by Rowan) is a garden ornament that stands still in a calm, turns in a breeze and whirls in a gale.
+
 **Kites.** The weathervane now tells tomorrow's wind as well as tomorrow's weather. Storms blow a gale, wet and snowy days are calm, and about two clear days in five are breezy. Hold a kite outdoors on a breezy day to fly it for a few seconds above you, once a day. The flight puts the wind at your back, a quicker step for the rest of this part of the day and the next, and if a neighbor is near they run over to watch for another bit of friendship. Calm days and gales refuse it.
 
 Three achievements follow: floating 25 lanterns between you, lighting up a Lantern Night show and flying a kite on 10 breezy days.
 
 ## The Anglers' Cup
 
-Each season's day 7 is a fishing contest, announced the day before, whenever a neighbor who fishes lives here. Every fish landed during the day scores points equal to how hard it fights (a double catch scores twice). Neighbors compete with their own tallies, which mount with each part of the day and are highest for Finn. The request board shows the standings, during the day and until the next cup. The cup runs the whole day and is judged when the day ends, and a player ahead of or level with a neighbor takes the higher place.
+Each season's day 7 is a fishing contest, announced the day before, whenever a neighbor who fishes lives here. Every fish landed during the day scores points equal to how hard it fights (a double catch scores twice). Neighbors compete with their own tallies, which mount with each part of the day and are highest for Finn. The request board shows the standings, during the day and until the next cup. The cup runs the whole day and is judged when the day ends, and a player ahead of or level with a neighbor takes the higher place. A prize there is no room for comes by mail, even to a player who has left.
 
 | Place | Prize |
 | --- | --- |

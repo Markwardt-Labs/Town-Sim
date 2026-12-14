@@ -176,6 +176,18 @@ internal sealed class SaveTests(Node testScene) : TestClass(testScene)
         new SettingsStore(json, folder.Data).Load().ShouldBe(new Settings { Key = "mine" });
     }
 
+    /// <summary>A member a hand edit left null is read as though it were not there.</summary>
+    [Test]
+    public void NulledSettingsTakeTheirDefaults()
+    {
+        File.WriteAllText(Path.Combine(folder.Root, "settings.json"), "{ \"Ai\": null, \"Address\": null, \"Key\": null }");
+
+        Settings read = new SettingsStore(json, folder.Data).Load();
+
+        (read with { Key = "" }).ShouldBe(new Settings());
+        read.Key.ShouldNotBeEmpty();
+    }
+
     /// <summary>A damaged settings file is set aside rather than written over, and none is left half written.</summary>
     [Test]
     public void DamagedSettingsAreSetAside()

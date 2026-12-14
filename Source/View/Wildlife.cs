@@ -429,7 +429,7 @@ internal sealed class Wildlife(IArt art) : IWildlife
                 float run = feet.DistanceTo(node.Position);
                 bool fits = hiding
                     ? !view.Grow(32).HasPoint(feet)
-                    : run >= 96 && people.All(person => person.DistanceTo(feet) >= 160) && (attempt >= 60 || (feet - node.Position).Normalized().Dot(away) > 0.2f);
+                    : run >= 96 && people.All(person => person.DistanceTo(feet) >= 160) && (attempt >= 60 || ((feet - node.Position).Normalized().Dot(away) > 0.2f && Straight(map, feet)));
 
                 if (fits && run < bestRun && Open(map, cell) && Suits(map, Kind, cell))
                 {
@@ -440,6 +440,10 @@ internal sealed class Wildlife(IArt art) : IWildlife
 
             return best ?? node.Position + (away * 96);
         }
+
+        // Whether it could run there in a line, rather than being cornered behind something on the way.
+        private bool Straight(MapState map, Vector2 feet)
+            => Enumerable.Range(1, (int)(node.Position.DistanceTo(feet) / 8)).All(pace => Open(map, Under(node.Position.MoveToward(feet, pace * 8))));
 
         // It runs for its refuge, turning aside from whatever is in the way, and settles there, or wherever it is cornered.
         private void Run(MapState map, Random random, float delta)

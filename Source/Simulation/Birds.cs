@@ -171,6 +171,13 @@ internal sealed class Birds(ISkills skills) : IBirds
         context.Give(player, "feather", info.Weight <= 6 ? 3 : 1);
         context.Toast(player.Id, $"You watch the {info.Name.ToLowerInvariant()} for a while.");
 
+        if (info.Trinkets.Count > 0 && context.Random.Next(3) == 0)
+        {
+            string trinket = info.Trinkets[context.Random.Next(info.Trinkets.Count)];
+            context.Give(player, trinket);
+            context.Toast(player.Id, $"The {info.Name.ToLowerInvariant()} leaves something shiny behind: {context.Catalog.Items[trinket].Name.ToLowerInvariant()}.");
+        }
+
         if (context.State.World.Birds.Add(info.Id))
         {
             context.State.World.Count("bird_kinds");

@@ -448,6 +448,7 @@ static partial class Art
         Isle();
         Homestead();
         Barnyard();
+        Newfound();
         Grove();
         Barrow();
         Stargazing();
@@ -12296,7 +12297,7 @@ static partial class Art
 
     private static void Spreads()
     {
-        foreach (string dish in (string[])["bread", "mushroom_soup", "fish_stew", "berry_tart", "salad", "pumpkin_pie", "health_potion", "energy_tonic", "omelet", "pancakes", "pizza", "fish_taco", "fruit_salad", "lotus_dumplings", "cloudberry_cream", "cattail_fritters", "cress_sandwich", "clifftop_omelet", "hot_pot", "chowder", "cranberry_sauce", "stuffed_pepper", "cheesecake", "ratatouille", "mushroom_risotto", "seafood_paella", "blueberry_muffin", "beet_salad", "melon_sorbet", "green_tea", "lemonade", "lemon_tart", "bruschetta", "garlic_bread", "carrot_cake", "borscht", "kale_soup", "grilled_char", "lobster_dinner", "mussel_soup", "oyster_stew", "maple_candy", "cactus_salad", "sunfruit_tart", "banana_bread", "pineapple_smoothie", "pineapple_rice", "frostberry_pie", "smelt_fry", "burbot_chowder", "winter_tonic", "kelp_broth", "urchin_roll", "ship_biscuit", "samphire_salad", "cod_stew", "onsen_egg", "steamed_bun", "yuzu_tea", "coffee_cup", "rice_pudding", "truffle_pasta", "cheese_salad", "deviled_eggs", "nest_noodles", "oat_cookies", "cornbread", "rye_bread", "poppy_cake", "rice_cakes", "yam_pie", "cucumber_sandwich", "leek_tart", "zucchini_bread", "turnip_stew", "strawberry_shortcake", "radish_slaw", "glazed_roots", "cabbage_rolls", "sushi", "caviar_toast", "hearth_pie", "jelly_pudding", "pumpkin_candy", "marshmallow", "toasted_marshmallow", "roast_corn", "baked_potato", "mushroom_skewer", "baked_apple", "spit_trout", "roast_hazelnuts", "snow_pea_stir_fry", "saffron_buns", "stuffed_artichoke", "watercress_soup", "chestnut_dumplings", "frittata", "butter_tea", "trail_mix", "lettuce_wrap", "asparagus_soup", "raspberry_fool", "broccoli_bake", "poached_pear", "fig_tart"])
+        foreach (string dish in (string[])["bread", "mushroom_soup", "fish_stew", "berry_tart", "salad", "pumpkin_pie", "health_potion", "energy_tonic", "omelet", "pancakes", "pizza", "fish_taco", "fruit_salad", "lotus_dumplings", "cloudberry_cream", "cattail_fritters", "cress_sandwich", "clifftop_omelet", "hot_pot", "chowder", "cranberry_sauce", "stuffed_pepper", "cheesecake", "ratatouille", "mushroom_risotto", "seafood_paella", "blueberry_muffin", "beet_salad", "melon_sorbet", "green_tea", "lemonade", "lemon_tart", "bruschetta", "garlic_bread", "carrot_cake", "borscht", "kale_soup", "grilled_char", "lobster_dinner", "mussel_soup", "oyster_stew", "maple_candy", "cactus_salad", "sunfruit_tart", "banana_bread", "pineapple_smoothie", "pineapple_rice", "frostberry_pie", "smelt_fry", "burbot_chowder", "winter_tonic", "kelp_broth", "urchin_roll", "ship_biscuit", "samphire_salad", "cod_stew", "onsen_egg", "steamed_bun", "yuzu_tea", "coffee_cup", "rice_pudding", "truffle_pasta", "cheese_salad", "deviled_eggs", "nest_noodles", "oat_cookies", "cornbread", "rye_bread", "poppy_cake", "rice_cakes", "yam_pie", "cucumber_sandwich", "leek_tart", "zucchini_bread", "turnip_stew", "strawberry_shortcake", "radish_slaw", "glazed_roots", "cabbage_rolls", "sushi", "caviar_toast", "hearth_pie", "jelly_pudding", "pumpkin_candy", "marshmallow", "toasted_marshmallow", "roast_corn", "baked_potato", "mushroom_skewer", "baked_apple", "spit_trout", "roast_hazelnuts", "snow_pea_stir_fry", "saffron_buns", "stuffed_artichoke", "watercress_soup", "chestnut_dumplings", "frittata", "butter_tea", "trail_mix", "lettuce_wrap", "asparagus_soup", "raspberry_fool", "broccoli_bake", "poached_pear", "fig_tart", "maple_custard", "cheese_souffle"])
         {
             Canvas picture = Made($"item_{dish}");
             Canvas small = New(10, 10);
@@ -19958,11 +19959,76 @@ static partial class Art
             ".......L.L......", ".......L.L......", "......LL.LL.....", "................",
         ];
 
+        string[] longtail =
+        [
+            "................", "................", "................", "................",
+            "........HHHH....", ".......HHHHHH...", ".......HHHEHHKK.", ".......HHHHHHK..",
+            "......BBHHHbb...", ".....BBBBBBbbb..", "....WWWBBBbbbb..", "...TWWWWBBbbb...",
+            "..TTTWWBbbb.....", ".TTT...L..L.....", "TTT....L..L.....", "TT.....L..L.....",
+        ];
+        string[] diver =
+        [
+            "................", "................", "................", "......HHHH......",
+            ".....HHHHHH.....", ".....HFFFHKK....", ".....HFEFHKKK...", ".....HFFFFKKK...",
+            "....HHFFbbK.....", "...HHHbbbbb.....", "...WWHbbbbb.....", "...WWWbbbbb.....",
+            "...TWWbbbbb.....", "..TT.WWbbb......", "......L..L......", ".....LL.LL......",
+        ];
+
+        // The other frame of each shape: the head down at the tray, the wings down, or the eyes shut.
+        string[] plainPeck =
+        [
+            "................", "................", "................", "................",
+            "................", "................", "................", "................",
+            "....BBBB........", "...BBBBBBbHHH...", "..WWWBBBBbHHHH..", ".TWWWWWBBbHHEH..",
+            "TTTWWWWBbbbHHHK.", ".TT..WWbbb...KK.", ".....L..L....K..", ".....L..L.......",
+        ];
+        string[] crestedPeck =
+        [
+            "................", "................", "................", "................",
+            "................", "................", "................", "..........H.....",
+            "....BBBB...H....", "...BBBBBBbHHH...", "..WWWBBBBbHHHH..", ".TWWWWWBBbHHEH..",
+            "TTTWWWWBbbbHHHK.", ".TT..WWbbb...KK.", ".....L..L....K..", ".....L..L.......",
+        ];
+        string[] longtailPeck =
+        [
+            "................", "................", "................", "................",
+            "................", "................", "................", "................",
+            "......BBBB......", ".....BBBBBbHHH..", "....WWWBBBbHHHH.", "...TWWWWBBbHHEH.",
+            "..TTTWWBbbbbHHHK", ".TTT...L..L...KK", "TTT....L..L...K.", "TT.....L..L.....",
+        ];
+        string[] diverPeck =
+        [
+            "................", "................", "................", "................",
+            "................", "................", "................", "......HHHH......",
+            ".....HHHHHHH....", "...HHHbbHFFFH...", "...WWHbbHFEFHKK.", "...WWWbbHFFFKKK.",
+            "...TWWbbbbbbKKK.", "..TT.WWbbb...K..", "......L..L......", ".....LL.LL......",
+        ];
+        string[] hoverBeat =
+        [
+            "................", "................", "................", "................",
+            "................", ".....HHH........", "....HHHEKKKKK...", "....HHHH........",
+            "....BBBb........", "....BBBBbb......", "..WWWBBbbb......", ".WWWWBBbb.......",
+            ".WW.TBBb........", ".....TT.........", "................", "................",
+        ];
+        string[] uprightBlink = [.. upright.Select((row, line) => line == 5 ? row.Replace('E', 'B') : row)];
+        string[] runnerPeck =
+        [
+            "................", "................", "................", "................",
+            "................", "................", "................", "........H.......",
+            "...BBBBb..H.....", "..WBBBBBbbHHH...", ".TWWWBBBbbHHEH..", "TTWWWWBBbbHHHK..",
+            "TT...WBbb...KK..", ".......L.L...K..", ".......L.L......", "......LL.LL.....",
+        ];
+        Dictionary<string[], string[]> other = new()
+        {
+            [plain] = plainPeck, [crested] = crestedPeck, [hover] = hoverBeat, [upright] = uprightBlink, [runner] = runnerPeck, [longtail] = longtailPeck, [diver] = diverPeck,
+        };
+
         // Head, back, belly, wing, tail, beak, legs and a dark eye.
         void Bird(string id, string[] shape, string head, string back, string belly, string wing, string tail, string beak, string legs = "7c6c5c")
         {
             Dictionary<char, Rgba> palette = new() { ['H'] = head, ['B'] = back, ['b'] = belly, ['W'] = wing, ['T'] = tail, ['K'] = beak, ['L'] = legs, ['E'] = "1c1820", ['F'] = "f0e0c0" };
             Add("bird_" + id, New(16, 16).Stamp(0, 0, palette, shape).Outline(0.8f));
+            Add($"bird_{id}_peck", New(16, 16).Stamp(0, 0, palette, other[shape]).Outline(0.8f));
         }
 
         Bird("sparrow", plain, "8c5c34", "9c6c3c", "e8dcc0", "6c4424", "6c4424", "d8a860");
@@ -19981,6 +20047,10 @@ static partial class Art
         Bird("parrot", crested, "e83030", "e83030", "e8483c", "3c78e8", "3c78e8", "f0e0c0", "7c7c7c");
         Bird("roadrunner", runner, "7c5c3c", "6c5030", "d8c8a0", "5c4428", "5c4428", "d8a050", "d8a050");
         Bird("owl", upright, "8c6c44", "a07c4c", "e8dcc0", "7c5c3c", "7c5c3c", "e8b040", "d8a050");
+        Bird("crow", plain, "44445c", "2c2c3c", "3c3c4c", "202030", "202030", "6c6c74", "54545c");
+        Bird("magpie", longtail, "24242c", "24242c", "f4f4f4", "3858a0", "1c5464", "3c3c44", "3c3c44");
+        Bird("kingfisher", crested, "1c8cb4", "20a8d0", "f08838", "1878a0", "126080", "2c2c34", "e86030");
+        Bird("puffin", diver, "24242c", "24242c", "f4f4f4", "1c1c24", "24242c", "f07828", "f09030");
 
         Add("item_feather", New(16, 16).Stamp(0, 0, With(('a', "e8ecf4"), ('c', "9cb4d0"), ('d', "5c7494")),
             "................", ".............aa.", "...........aaac.", "..........aaacc.", ".........aaacc..", "........aaacc...",
@@ -26816,6 +26886,7 @@ static partial class Art
         Coat("pet_parrot", ("a82830 dc4038 f47860", "24489c 3e7ac2 78b8ea"), ("24489c 3e7ac2 78b8ea", "a87818 e8b428 fce478"));
         Coat("pet_turtle", ("5c3c24 8c6434 bc9450 d8b46c", "34543c 4c7c54 78a878 a8c890"));
         Coat("pet_turtle", ("5c3c24 8c6434 bc9450 d8b46c", "6c2c24 a04830 cc7448 e8a070"));
+        NewfoundCoats();
     }
 
     // Each pair lists, space separated, the tones painted and the tones to paint instead. Outlines and inked edges are tones mixed with ink, so those are swapped to match.
@@ -28868,6 +28939,7 @@ static partial class Art
             [
                 ("animal_chicken", 13), ("animal_duck", 13), ("animal_quail", 13), ("animal_cow", 17), ("animal_sheep", 17), ("animal_goat", 17),
                 ("animal_pig", 17), ("animal_alpaca", 21), ("animal_goose", 17), ("animal_yak", 21), ("pet_dog", 13), ("pet_cat", 13), ("pet_turtle", 13),
+                ("animal_turkey", 17), ("pet_hedgehog", 13),
             ])
         {
             foreach (string pose in (string[])["_down", "_up"])
@@ -29555,6 +29627,7 @@ static partial class Art
                 ("animal_cow", [(2, 4), (13, 3)]), ("animal_sheep", [(4, 3), (12, 3)]), ("animal_goat", [(3, 3), (12, 3)]),
                 ("animal_pig", [(3, 3), (12, 3)]), ("animal_alpaca", [(3, 3), (11, 3)]), ("animal_yak", [(6, 4), (17, 4)]),
                 ("pet_dog", [(1, 4), (11, 4)]), ("pet_cat", [(1, 3), (7, 3)]), ("pet_turtle", [(1, 4)]),
+                ("animal_turkey", [(6, 5)]), ("pet_hedgehog", [(2, 5)]),
             ])
         {
             Canvas sheet = Sprites.Single(sprite => sprite.Name == beast).Image;
@@ -29631,6 +29704,8 @@ static partial class Art
                 ("pet_rabbit", 1, [(12, 7)], 2, [(6, 7), (9, 7)], (6, 0, 9, 6), (-1, 0)),
                 ("pet_turtle", 1, [(13, 8)], 1, [(6, 10), (9, 10)], (12, 5, 4, 7), (-1, 0)),
                 ("pet_parrot", 1, [(11, 3)], 1, [(6, 4), (10, 4)], (7, 0, 9, 6), (0, 1)),
+                ("animal_turkey", 1, [(15, 5)], 1, [(8, 6), (11, 6)], (12, 0, 8, 12), (0, 1)),
+                ("pet_hedgehog", 1, [(11, 10)], 1, [(6, 10), (9, 10)], (12, 8, 4, 6), (0, -1)),
             ])
         {
             Fidget(beast, tall, eyes, part, by);
@@ -30173,6 +30248,7 @@ static partial class Art
         Canvas Still(string name) => Sprites.Single(sprite => sprite.Name == name).Image;
 
         Add("bunting_post", BuntingPost());
+        Pinwheels();
         Canvas vane = Still("weathervane");
         Add("weathervane_1", VaneEndOn(vane));
         Canvas about = New(vane.W, vane.H).Blit(vane, 0, 0);
@@ -30209,6 +30285,44 @@ static partial class Art
             Wink(winking, frame);
             Add("string_lights_" + frame, winking);
         }
+    }
+
+    // Four sails about a pin on a stick, red and cream by turns, so that a sixth of a turn a frame comes round in three.
+    private static void Pinwheels()
+    {
+        Canvas Wheel(int frame)
+        {
+            Canvas c = New(16, 24);
+            c.Rect(7, 9, 2, 14, "b08450").Rect(8, 9, 1, 14, "8c5c3c").Rect(6, 22, 4, 1, "6c3c28");
+
+            for (int y = 0; y < 16; y++)
+            {
+                for (int x = 0; x < 16; x++)
+                {
+                    float dx = x - 7.5f;
+                    float dy = y - 8f;
+                    float reach = MathF.Sqrt((dx * dx) + (dy * dy));
+                    float turn = ((MathF.Atan2(dy, dx) / (MathF.PI / 2)) - (frame / 1.5f) + 8) % 4;
+                    float into = turn % 1;
+
+                    // Each sail is widest a little way out and sweeps back to a point.
+                    if (reach < 7.4f && into < 0.7f && reach < 7.4f - (into * 3))
+                    {
+                        bool red = (int)turn % 2 == 0;
+                        c.Px(x, y, into < 0.22f ? red ? "ff8a78" : "fffcec" : red ? "d83c38" : "f4d888");
+                    }
+                }
+            }
+
+            c = c.Outline(0.7f);
+            c.Rect(7, 7, 2, 2, "f8cc38").Px(7, 7, "fff8b0");
+            return c;
+        }
+
+        Add("pinwheel", Wheel(0));
+        Add("pinwheel_1", Wheel(1));
+        Add("pinwheel_2", Wheel(2));
+        Add("item_pinwheel", New(16, 16).Blit(Wheel(0), 0, 0));
     }
 
     // Moves a block sideways by a pixel, leaving what it uncovers bare.
@@ -30287,5 +30401,270 @@ static partial class Art
         c.Ellipse(3, 38.5f, 3, 1.4f, Rgba.Hex("180c20", 60));
         Part(c, l => l.Rect(2, 1, 2, 38, Wood.Mid).Rect(2, 1, 1, 38, Wood.Light).Rect(1, 0, 4, 2, Wood.Dark), 0.65f);
         return c;
+    }
+}
+
+// The hedgehog and the turkey, every way they stand, walk, feed and doze, and what comes of the turkey.
+static partial class Art
+{
+    private static readonly Ramp Quills = new("4c3428", "74523c", "9c7450");
+    private static readonly Rgba QuillTip = "d8b484";
+    private static readonly Ramp HogFur = new("cca884", "f0d8b4", "fcecd0");
+
+    private static readonly Ramp TurkeyBronze = new("4c2c24", "7c4c30", "a87040");
+    private static readonly Ramp TurkeyBar = new("8c7468", "b8a088", "dcccb0");
+    private static readonly Rgba TurkeyBand = "2c1c20";
+    private static readonly Rgba TurkeyTip = "e8c890";
+    private static readonly Ramp TurkeySkin = new("5c80a8", "8cb0cc", "b4d0e0");
+    private static readonly Rgba TurkeyRed = "d83c40";
+
+    // A dome of quills, flecked with pale tips, whose upper edge stands out in points.
+    private static void Bristles(Canvas c, float cx, float cy, float rx, float ry) => Part(c, l =>
+    {
+        for (int degrees = 160; degrees <= 380; degrees += 22)
+        {
+            float angle = degrees * MathF.PI / 180;
+            l.Px((int)(cx + (MathF.Cos(angle) * (rx + 0.6f))), (int)(cy + (MathF.Sin(angle) * (ry + 0.6f))), Quills.Light);
+        }
+
+        l.Ball(cx, cy, rx, ry, Quills);
+
+        for (int y = (int)(cy - ry); y <= (int)(cy + ry); y++)
+        {
+            for (int x = (int)(cx - rx); x <= (int)(cx + rx); x++)
+            {
+                float dx = (x + 0.5f - cx) / (rx - 0.8f);
+                float dy = (y + 0.5f - cy) / (ry - 0.8f);
+
+                if ((dx * dx) + (dy * dy) <= 1 && ((x * 2) + (y * 3)) % 7 == 0)
+                {
+                    l.Px(x, y, QuillTip);
+                    l.Px(x + 1, y + 1, Quills.Dark);
+                }
+            }
+        }
+    });
+
+    private static void HogPaw(Canvas c, int x, int bottom) => c.Rect(x, 12, 2, bottom - 11, "b0706c").Px(x + 2, bottom, "b0706c");
+
+    // The pointed face in profile, its nose dipping by so much.
+    private static void HogSnout(Canvas c, int drop)
+    {
+        Part(c, l => l.Poly(HogFur.Mid, (9, 8 + drop), (11, 8 + drop), (15, 11 + drop), (13, 13 + drop), (10, 13)).Line(10, 9 + drop, 12, 10 + drop, HogFur.Light), 0.6f);
+        c.Rect(13, 10 + drop, 2, 2, "1c101c").Px(13, 10 + drop, "54404c");
+        Part(c, l => l.Ellipse(10, 8.5f + drop, 1.4f, 1.4f, HogFur.Dark), 0.55f);
+    }
+
+    private static void Hedgehog(Canvas c, int f)
+    {
+        HogPaw(c, 3 - f, 14);
+        HogPaw(c, 10 + f, 14);
+        Bristles(c, 6.8f, 10, 5.6f, 4.2f);
+        HogSnout(c, 0);
+        c.Px(11, 10, "1c101c");
+        c.Outline();
+    }
+
+    private static void HedgehogFacing(Canvas c, int f, bool back)
+    {
+        HogPaw(c, 4, f == 1 ? 13 : 14);
+        HogPaw(c, 10, 14);
+
+        if (back)
+        {
+            Part(c, l => l.Ellipse(5, 5.5f, 1.6f, 1.6f, HogFur.Dark).Ellipse(11, 5.5f, 1.6f, 1.6f, HogFur.Dark), 0.55f);
+            Bristles(c, 8, 9.5f, 6, 4.6f);
+            c.Line(8, 7, 8, 12, Quills.Dark).Px(7, 13, HogFur.Dark).Px(8, 13, HogFur.Mid);
+        }
+        else
+        {
+            Bristles(c, 8, 9, 6.4f, 4.8f);
+            Part(c, l => l.Ellipse(4.5f, 8, 1.6f, 1.6f, HogFur.Dark).Ellipse(11.5f, 8, 1.6f, 1.6f, HogFur.Dark), 0.55f);
+            Part(c, l => l.Ball(8, 10.8f, 4, 3.2f, HogFur), 0.6f);
+            c.Px(6, 10, "2b1a2c").Px(9, 10, "2b1a2c").Rect(7, 12, 2, 1, "2b1a2c");
+        }
+
+        c.Outline();
+    }
+
+    // Rolled up with only its nose showing, rising and falling as it breathes.
+    private static void HedgehogSleep(Canvas c, int f)
+    {
+        Bristles(c, 7.5f, 11 - (f * 0.5f), 6, 3.8f + (f * 0.5f));
+        Part(c, l => l.Poly(HogFur.Mid, (9, 11), (12, 11), (14, 13), (12, 14), (9, 14)).Line(9, 12, 11, 12, HogFur.Light), 0.6f);
+        c.Rect(12, 12, 2, 2, "1c101c");
+        ClosedEye(c, 9, 12);
+        c.Outline();
+    }
+
+    private static void TurkeyFoot(Canvas c, int x, int lean, int bottom)
+    {
+        Rgba leg = "d88878";
+        c.Line(x, 15, x + lean, bottom, leg).Line(x + 1, 15, x + 1 + lean, bottom, "b06458").Rect(x + lean - 1, bottom, 4, 1, leg);
+    }
+
+    // The fan spread upright: feathers barred dark near their pale ends.
+    private static void TurkeyFan(Canvas c, float cx, float cy, float rx, float ry) => Part(c, l =>
+    {
+        l.Ellipse(cx, cy, rx, ry, TurkeyTip).Ellipse(cx, cy + 0.3f, rx - 1.1f, ry - 1.1f, TurkeyBand).Ellipse(cx, cy + 0.6f, rx - 2.4f, ry - 2.4f, TurkeyBronze.Mid);
+
+        for (int degrees = 180; degrees <= 360; degrees += 30)
+        {
+            float angle = degrees * MathF.PI / 180;
+            l.Line((int)cx, (int)cy + 1, (int)(cx + (MathF.Cos(angle) * (rx - 1.6f))), (int)(cy + (MathF.Sin(angle) * (ry - 1.6f))), TurkeyBronze.Dark);
+        }
+    });
+
+    private static void TurkeyWing(Canvas c, int y) => Part(c, l => l.Poly(TurkeyBar.Mid, (6, y - 2), (12, y - 2), (11, y + 1), (8, y + 2), (3, y + 1)).Line(6, y - 1, 11, y - 1, TurkeyBar.Light)
+        .Line(5, y, 10, y, TurkeyBronze.Dark).Line(6, y + 1, 8, y + 1, TurkeyBar.Dark), 0.55f);
+
+    // The bare head in profile, with the beak, the snood draped over it and the wattle below.
+    private static void TurkeyHead(Canvas c, float x, float y)
+    {
+        int left = (int)x;
+        int top = (int)y;
+        Part(c, l => l.Ball(x, y, 2.3f, 2.3f, TurkeySkin), 0.55f);
+        Part(c, l => l.Rect(left + 2, top, 2, 1, "f0c060").Px(left + 2, top + 1, "c89030"), 0.55f);
+        c.Px(left + 2, top - 1, TurkeyRed).Px(left + 3, top + 1, TurkeyRed);
+        Part(c, l => l.Rect(left + 1, top + 2, 2, 2, TurkeyRed).Px(left + 1, top + 4, TurkeyRed), 0.55f);
+    }
+
+    private static void TurkeyNeck(Canvas c, params (int X, int Y)[] points) => Part(c, l => l.Poly(TurkeySkin.Mid, points), 0.55f);
+
+    // The ruff of body feathers the bare neck rises out of.
+    private static void TurkeyRuff(Canvas c, float x, float y, float rx) => Part(c, l => l.Ball(x, y, rx, 2.2f, TurkeyBronze), 0.55f);
+
+    private static void Turkey(Canvas c, int f)
+    {
+        TurkeyFoot(c, 8, -f, 18);
+        TurkeyFoot(c, 11, f, 18);
+        TurkeyFan(c, 6, 9, 5.6f, 6.4f);
+        Part(c, l => l.Ball(9.5f, 12.5f, 5.6f, 4.2f, TurkeyBronze));
+        TurkeyWing(c, 12);
+        TurkeyNeck(c, (12, 10), (14, 6 + f), (16, 6 + f), (15, 11), (14, 13));
+        TurkeyRuff(c, 13.5f, 12, 2.4f);
+        TurkeyHead(c, 15, 6 + f);
+        c.Px(15, 5 + f, "1c101c");
+        c.Outline();
+    }
+
+    private static void TurkeyFacing(Canvas c, int f, bool back)
+    {
+        TurkeyFoot(c, 7, 0, f == 1 ? 17 : 18);
+        TurkeyFoot(c, 12, 0, 18);
+
+        if (back)
+        {
+            TurkeyNeck(c, (9, 4 + f), (11, 4 + f), (12, 10), (8, 10));
+            Part(c, l => l.Ball(10, 4.5f + f, 2.3f, 2.3f, TurkeySkin), 0.55f);
+            Part(c, l => l.Ball(10, 13, 6, 4.2f, TurkeyBronze));
+            TurkeyFan(c, 10, 11, 8.6f, 5.8f);
+            Part(c, l => l.Ball(10, 14.5f, 3.6f, 2.4f, TurkeyBronze), 0.55f);
+        }
+        else
+        {
+            TurkeyFan(c, 10, 9, 9, 8);
+            Part(c, l => l.Ball(10, 13, 5.4f, 4.2f, TurkeyBronze));
+            Part(c, l => l.Poly(TurkeyBar.Mid, (4, 11), (6, 12), (7, 16), (5, 15)).Poly(TurkeyBar.Mid, (16, 11), (14, 12), (13, 16), (15, 15)), 0.55f);
+            TurkeyNeck(c, (9, 7 + f), (11, 7 + f), (12, 12), (8, 12));
+            TurkeyRuff(c, 10, 12.5f, 3);
+            Part(c, l => l.Ball(10, 6.4f + f, 2.7f, 2.5f, TurkeySkin), 0.55f);
+            c.Rect(9, 7 + f, 3, 1, "f0c060").Px(10, 8 + f, "c89030");
+            c.Px(8, 6 + f, "1c101c").Px(11, 6 + f, "1c101c").Px(10, 4 + f, TurkeyRed).Px(10, 5 + f, TurkeyRed);
+            Part(c, l => l.Rect(9, 9 + f, 2, 2, TurkeyRed).Px(9, 11 + f, TurkeyRed), 0.55f);
+        }
+
+        c.Outline();
+    }
+
+    private static void TurkeyGraze(Canvas c, int f)
+    {
+        TurkeyFoot(c, 8, 0, 18);
+        TurkeyFoot(c, 11, 0, 18);
+        TurkeyFan(c, 6, 8, 5.6f, 6.4f);
+        Part(c, l => l.Ball(9.5f, 12, 5.6f, 4.2f, TurkeyBronze));
+        TurkeyWing(c, 12);
+        TurkeyNeck(c, (12, 9), (15, 10), (17, 13 + f), (15, 15 + f), (14, 13), (12, 13));
+        TurkeyHead(c, 15.5f, 14 + f);
+        c.Px(16, 13 + f, "1c101c");
+        c.Outline();
+    }
+
+    private static void TurkeySleep(Canvas c, int f)
+    {
+        Part(c, l => l.Poly(TurkeyBronze.Mid, (6, 12), (1, 14), (1, 18), (7, 17)).Line(1, 15, 1, 17, TurkeyTip).Line(2, 14, 3, 17, TurkeyBand));
+        Part(c, l => l.Ball(9.5f, 14.5f - (f * 0.5f), 7, 3.8f + (f * 0.5f), TurkeyBronze));
+        TurkeyWing(c, 15);
+        Part(c, l => l.Ball(14, 11.5f - f, 2.4f, 2.4f, TurkeySkin), 0.55f);
+        Part(c, l => l.Rect(16, 12 - f, 2, 1, "f0c060").Px(16, 13 - f, "c89030"), 0.55f);
+        Part(c, l => l.Rect(14, 13 - f, 2, 2, TurkeyRed), 0.55f);
+        ClosedEye(c, 13, 11 - f);
+        c.Outline();
+    }
+
+    private static void Newfound()
+    {
+        foreach ((string name, int size, Action<Canvas, int> side, Action<Canvas, int, bool> facing, Action<Canvas, int> sleep) in
+            new (string, int, Action<Canvas, int>, Action<Canvas, int, bool>, Action<Canvas, int>)[]
+            {
+                ("pet_hedgehog", 16, Hedgehog, HedgehogFacing, HedgehogSleep),
+                ("animal_turkey", 20, Turkey, TurkeyFacing, TurkeySleep),
+            })
+        {
+            Add(name, Frames(size, size, side));
+            Add(name + "_down", Frames(size, size, (c, f) => facing(c, f, false)));
+            Add(name + "_up", Frames(size, size, (c, f) => facing(c, f, true)));
+            Add(name + "_sleep", Frames(size, size, sleep));
+        }
+
+        Add("animal_turkey_graze", Frames(20, 20, TurkeyGraze));
+
+        Drawn("pet_hedgehog", c =>
+        {
+            Bristles(c, 8, 8, 6.6f, 6);
+            Part(c, l => l.Ellipse(4, 6.5f, 1.8f, 1.8f, HogFur.Dark).Ellipse(12, 6.5f, 1.8f, 1.8f, HogFur.Dark), 0.6f);
+            Part(c, l => l.Ball(8, 10.5f, 4.6f, 4, HogFur), 0.65f);
+            c.Rect(5, 9, 2, 2, "2b1a2c").Rect(9, 9, 2, 2, "2b1a2c").Px(5, 9, "ffffff").Px(9, 9, "ffffff").Rect(7, 12, 2, 2, "2b1a2c").Px(4, 12, "f0a0a0").Px(11, 12, "f0a0a0");
+        });
+
+        // Larger than a hen's and freckled brown, bedded on a little straw.
+        Drawn("turkey_egg", c =>
+        {
+            c.Line(1, 13, 6, 15, "d8ac48").Line(9, 15, 15, 12, "d8ac48").Line(3, 15, 12, 13, "fcd874");
+            c.Ball(8, 8.5f, 5, 6.2f, new Ramp("c4a47c", "ecd8b8", "fff4e0"));
+
+            foreach ((int x, int y) in ((int, int)[])[(7, 4), (10, 6), (5, 8), (8, 8), (11, 10), (7, 11), (9, 12), (10, 3)])
+            {
+                c.Px(x, y, "9c6c48");
+            }
+
+            c.Line(4, 14, 7, 15, "fcd874").Line(10, 14, 13, 14, "d8ac48");
+        });
+        Drawn("maple_custard", c =>
+        {
+            Plate(c);
+            Part(c, l => l.Poly("e4dcd0", (3, 6), (13, 6), (12, 12), (4, 12)).Line(4, 7, 5, 11, "ffffff").Line(11, 11, 12, 7, "b8ac9c"), 0.65f);
+            Part(c, l => l.Ellipse(8, 6, 5.4f, 2.4f, "f8d464"), 0.65f);
+            c.Line(5, 6, 7, 5, "b06820").Line(7, 5, 9, 7, "b06820").Line(9, 7, 11, 5, "b06820").Px(6, 7, "fff0b0").Px(12, 8, "c87828").Px(12, 9, "c87828");
+        });
+        Drawn("cheese_souffle", c =>
+        {
+            Plate(c);
+            Part(c, l => l.Ball(8, 5.5f, 5.2f, 3.8f, new Ramp("c07c24", "f0b844", "fce488")), 0.65f);
+            c.Line(5, 4, 8, 3, "a86018").Px(10, 5, "a86018").Px(7, 6, "fff0a8");
+            Part(c, l => l.Box(3, 7, 10, 5, new Ramp("7c2c2c", "b44838", "dc7858")), 0.65f);
+            c.Rect(3, 7, 10, 1, "e8d4b0").Line(5, 8, 5, 10, "dc7858").Line(8, 8, 8, 10, "dc7858").Line(11, 8, 11, 10, "dc7858");
+        });
+    }
+
+    private static void NewfoundCoats()
+    {
+        // Silver grey, and pale apricot.
+        Coat("pet_hedgehog", ("4c3428 74523c 9c7450 d8b484", "34303c 54505c 7c7884 d0ccd8"), ("cca884 f0d8b4 fcecd0", "b8b0b4 e4dcdc f8f4f0"));
+        Coat("pet_hedgehog", ("4c3428 74523c 9c7450 d8b484", "a46c40 cc9864 ecc08c fff0d8"), ("cca884 f0d8b4 fcecd0", "e4c4b0 fce8dc fff8f0"));
+
+        // Chalk white, and the red of a Bourbon with its white tail ends.
+        Coat("animal_turkey", ("4c2c24 7c4c30 a87040", "b4acbc e8e4e4 ffffff"), ("8c7468 b8a088 dcccb0", "a49cac ccc4cc ece8ec"), ("2c1c20 e8c890", "8c8494 fffaf0"));
+        Coat("animal_turkey", ("4c2c24 7c4c30 a87040", "6c2418 a4401c d06830"), ("8c7468 b8a088 dcccb0", "b4947c dcc4a8 f8ecd4"), ("2c1c20 e8c890", "8c3c20 f8f0e4"));
     }
 }
