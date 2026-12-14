@@ -385,6 +385,12 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             _ => Page.ToString(),
         };
 
+        // The pack and its neighbors stay open to whoever is down, but the host hears none of their buttons.
+        if (self.Activity == PlayerActivity.Downed && Page is MenuPage.Pack or MenuPage.Craft or MenuPage.Build)
+        {
+            Note(page, "You are knocked down: nothing here can be done until you are back on your feet.", 8, services.Ui.Bad);
+        }
+
         switch (Page)
         {
             case MenuPage.Pack:
@@ -598,6 +604,8 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         if (Page == MenuPage.Journal)
         {
             // The chronicle stops growing at its limit, so its newest entry is what tells it has moved on.
+            // A goal can change with a total that nothing else here shows, such as the wood gathered.
+            now.Append('|').AppendJoin(',', services.Settlement.Goals(new SimContext(state, services.Catalog, Random.Shared)));
             now.Append('|').Append(world.Total("hiders_found")).Append(world.Journal.LastOrDefault()).Append('|').AppendJoin(',', state.Villagers.Values.Select(other => other.Partner));
             now.Append('|').AppendJoin(',', services.Catalog.Achievements.Select(goal => world.Total(goal.Total)));
             now.Append('|').AppendJoin(',', services.Catalog.Hunts.Select(hunt => world.Total("slain_" + hunt.Enemy)));
@@ -891,7 +899,10 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
             if (info.IsEdible)
             {
-                row.AddChild(services.Ui.Button(info.Kind == ItemKind.Brew ? "Drink" : "Eat", () => send(new PlayerCommand { Kind = CommandKind.Eat, Number = slot })));
+                Button eat = services.Ui.Button(info.Kind == ItemKind.Brew ? "Drink" : "Eat", () => send(new PlayerCommand { Kind = CommandKind.Eat, Number = slot }));
+                // Nobody eats in their sleep.
+                eat.Disabled = self.Activity == PlayerActivity.Sleeping;
+                row.AddChild(eat);
             }
 
             if (info.Stacks)
@@ -2316,6 +2327,13 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
     private void Waystones(VBoxContainer page, GameState state, PlayerState self)
     {
+        // A friend may take the stone up while its list is open.
+        if (state.Maps[self.Map].ObjectAt(chest) is not { Item: "waystone" })
+        {
+            Close();
+            return;
+        }
+
         List<(string Map, Cell Cell)> stones = [.. state.Waystones()];
         int others = 0;
 

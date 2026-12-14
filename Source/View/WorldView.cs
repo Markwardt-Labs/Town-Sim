@@ -1864,7 +1864,8 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             }
 
             bool caught = falling is Weather.Rain or Weather.Storm;
-            actor.Wear(snowbound ? resident.Info.WinterHat : sunbaked ? resident.Info.SummerHat : null);
+            // A wreath somebody set on them today stays on, whatever the weather would have them wear.
+            actor.Wear(villager.Crowned == state.World.Day ? villager.Wreath : snowbound ? resident.Info.WinterHat : sunbaked ? resident.Info.SummerHat : null);
             actor.Shelter(caught && resident.Info.Umbrella is { } cloth ? new Color(cloth) : null);
 
             bool near = MathF.Abs(villager.X - self.X) < 3 && MathF.Abs(villager.Y - self.Y) < 3;

@@ -71,6 +71,12 @@ internal sealed class VillagerState
     /// <summary>Gets or sets the seconds the bubble stays.</summary>
     public float BubbleSeconds { get; set; }
 
+    /// <summary>Gets or sets the flower wreath last set on them.</summary>
+    public string? Wreath { get; set; }
+
+    /// <summary>Gets or sets the day it was set on them, the only day they wear it.</summary>
+    public int Crowned { get; set; }
+
     /// <summary>Gets or sets their mood today, in a word or two.</summary>
     public string Mood { get; set; } = "content";
 

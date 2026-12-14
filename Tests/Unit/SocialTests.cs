@@ -17,6 +17,28 @@ internal sealed class SocialTests(Node testScene) : TestClass(testScene)
     }
 
     /// <summary>The first talk of a day builds friendship and asks the villager to answer.</summary>
+    /// <summary>A neighbor wears a wreath set on them for the day, and takes only the one.</summary>
+    [Test]
+    public void ANeighborWearsAWreathForTheDay()
+    {
+        game.Hold(player, "holly_wreath", 2);
+
+        Interact();
+
+        VillagerState neighbor = game.State.Villagers["rowan"];
+        neighbor.Wreath.ShouldBe("holly_wreath");
+        neighbor.Crowned.ShouldBe(game.World.Day);
+        player.Relationship("rowan").Points.ShouldBe(25);
+        player.Inventory.CountOf("holly_wreath").ShouldBe(1);
+        game.World.Total("wreaths").ShouldBe(1);
+        player.Conversation.ShouldBeNull();
+
+        Interact();
+
+        player.Inventory.CountOf("holly_wreath").ShouldBe(1);
+        player.Conversation.ShouldNotBeNull();
+    }
+
     [Test]
     public void TalkingStartsAConversation()
     {

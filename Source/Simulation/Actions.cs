@@ -1453,7 +1453,8 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         {
             quarry.Crack(context, player);
         }
-        else
+        // A wreath goes on their head before anything else is made of it, a festival dance included.
+        else if (!social.Crown(context, player, villager.Id))
         {
             // What a neighbor is waiting on is talked over rather than given away, at a festival table as much as anywhere. The Harvest Fair only looks.
             bool awaited = player.Held is { } held && errands.Awaits(context.Catalog, context.State.World, player, villager.Id, held);

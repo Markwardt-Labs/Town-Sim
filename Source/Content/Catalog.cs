@@ -6,6 +6,9 @@ internal interface ICatalog
     /// <summary>Gets every item by identifier.</summary>
     IReadOnlyDictionary<string, ItemInfo> Items { get; }
 
+    /// <summary>Gets the flower wreaths, one for each season, which a neighbor will wear for the day.</summary>
+    IReadOnlyList<string> Wreaths { get; }
+
     /// <summary>Gets how many stones can be balanced on a cairn's base.</summary>
     int CairnHeight { get; }
 
@@ -1106,6 +1109,7 @@ internal sealed class Catalog : ICatalog
             ("ear_band", "Dog Ear Band"), ("lamp_helmet", "Lamp Helmet"), ("crown", "Valley Crown"), ("horned_helm", "Horned Helm"), ("pirate_hat", "Pirate Hat"),
             ("bunny_ears", "Bunny Ears"), ("witch_hat", "Witch Hat"), ("party_hat", "Party Hat"), ("top_hat", "Top Hat"), ("bandana", "Bandana"), ("slime_cap", "Slime Cap"), ("bat_hood", "Bat Hood"), ("skull_mask", "Skull Mask"), ("frog_hat", "Frog Hat"), ("sun_veil", "Sun Veil"), ("silk_turban", "Silk Turban"), ("barrow_crown", "Barrow Crown"), ("stargazer_hat", "Stargazer's Hat"), ("minstrel_cap", "Minstrel's Cap"), ("singed_cap", "Singed Cap"), ("champion_helm", "Champion's Helm"), ("maitre_cap", "Maitre d's Cap"), ("feathered_cap", "Feathered Cap"),
             ("beret", "Beret"), ("sprout_cap", "Sprout Cap"), ("earmuffs", "Earmuffs"), ("nightcap", "Nightcap"),
+            ("blossom_wreath", "Blossom Wreath"), ("sunflower_wreath", "Sunflower Wreath"), ("rosehip_wreath", "Rosehip Wreath"), ("holly_wreath", "Holly Wreath"),
         ];
 
         // A hat is for wearing: it fetches nothing, so one given for a deed is never sold by mistake.
@@ -1403,6 +1407,10 @@ internal sealed class Catalog : ICatalog
             new() { Output = "nightcap", NeedsWorkbench = true, Ingredients = Cost(("linen_bolt", 2), ("fiber", 5)), Teacher = "teasel" },
             new() { Output = "sprout_cap", NeedsWorkbench = true, Ingredients = Cost(("fiber", 20), ("mint_herb", 2)), Teacher = "elowen" },
             new() { Output = "bug_hotel", NeedsWorkbench = true, Ingredients = Cost(("wood", 25), ("fiber", 10), ("clay", 3)), Teacher = "elowen" },
+            new() { Output = "blossom_wreath", Ingredients = Cost(("daffodil", 2), ("fiber", 3)) },
+            new() { Output = "sunflower_wreath", Ingredients = Cost(("sunflower", 1), ("fiber", 3)) },
+            new() { Output = "rosehip_wreath", Ingredients = Cost(("rosehip", 2), ("fiber", 3)) },
+            new() { Output = "holly_wreath", Ingredients = Cost(("holly", 2), ("fiber", 3)) },
             new() { Output = "sun_hat", NeedsWorkbench = true, Ingredients = Cost(("linen_bolt", 3), ("fiber", 5)), Teacher = "teasel" },
             new() { Output = "knit_cap", NeedsWorkbench = true, Ingredients = Cost(("cloth", 1), ("fiber", 5)), Teacher = "teasel" },
             new() { Output = "khopesh", NeedsWorkbench = true, Ingredients = Cost(("king_seal", 1), ("gold_bar", 2), ("spirit_ash", 3)), Teacher = "cassius" },
@@ -1753,6 +1761,7 @@ internal sealed class Catalog : ICatalog
             Goal("potter", "Muddy Hands", "Take 30 pieces from potter's wheels and kilns between you", "fired", 30, 1200),
             Goal("snowmen", "Frosty Company", "Build 10 snowmen between you", "snowmen", 10, 500),
             Goal("castles", "King of the Beach", "Build 10 sandcastles between you", "castles", 10, 500),
+            Goal("wreaths", "Garland Day", "Set flower wreaths on neighbors 20 times between you", "wreaths", 20, 600),
             Goal("angels", "Heavenly Host", "Make snow or sand angels on 10 days between you", "angels", 10, 500),
             Goal("supper", "Soup's On", "Feed 25 diners at the tavern's supper", "supper_served", 25, 600),
             Goal("supper_flawless", "Not an Empty Plate", "Get through a supper with everyone fed, and none with a dish they dislike", "supper_flawless", 1, 500),
@@ -1799,6 +1808,9 @@ internal sealed class Catalog : ICatalog
 
     /// <inheritdoc />
     public int Postage { get; } = 25;
+
+    /// <inheritdoc />
+    public IReadOnlyList<string> Wreaths { get; } = ["blossom_wreath", "sunflower_wreath", "rosehip_wreath", "holly_wreath"];
 
     /// <inheritdoc />
     public int CairnHeight { get; } = 8;

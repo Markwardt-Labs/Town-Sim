@@ -164,6 +164,7 @@ internal sealed class FocusReachTests(Node testScene) : TestClass(testScene)
                 MenuPage.Chest => [("", new Cell(30, 24)), ("", new Cell(31, 24))],
                 MenuPage.Sign => [("", new Cell(32, 24))],
                 MenuPage.Cauldron => [("", new Cell(33, 24))],
+                MenuPage.Travel => [("", new Cell(34, 24))],
                 MenuPage.Errand => [("rowan", default)],
                 _ => [("", default)],
             };

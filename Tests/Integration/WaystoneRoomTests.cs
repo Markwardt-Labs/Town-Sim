@@ -41,7 +41,10 @@ internal sealed class WaystoneRoomTests(Node testScene) : TestClass(testScene)
         MapState room = game.Services.Actions.Map(game.Context, "house_rowan");
         room.Objects[room.Index(new Cell(4, 4))] = new MapObject { Kind = ObjectKind.Placed, Item = "waystone", Health = 1 };
 
-        menu.Open(MenuPage.Travel, "", new Cell(0, 0));
+        // The list is read at a stone, and shuts where there is none.
+        Cell here = new(30, 24);
+        game.Farm.Objects[game.Farm.Index(here)] = new MapObject { Kind = ObjectKind.Placed, Item = "waystone", Health = 1 };
+        menu.Open(MenuPage.Travel, "", here);
         menu.Refresh(game.State, game.Player, "A test status.");
 
         menu.Words().ShouldContain("Rowan's home");

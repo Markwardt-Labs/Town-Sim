@@ -834,6 +834,11 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             return "Crack the geode (25g)";
         }
 
+        if (held is { } wreath && services.Catalog.Wreaths.Contains(wreath.Id) && state.Villagers[villager].Crowned != world.Day)
+        {
+            return $"Set the wreath on {name}";
+        }
+
         if (world.Festival.Length > 0 && state.Phase == DayPhase.Evening && !world.Attended.Contains(self.Id) && !(self.Key is { } key && world.Attended.Contains(key)))
         {
             if (world.Holiday is null)

@@ -23,14 +23,14 @@ internal sealed class Songs(IActions actions) : ISongs
     public void Play(ISimContext context, PlayerState player, string song)
     {
         if (context.Catalog.Songs.FirstOrDefault(known => known.Id == song) is not { } info || !player.Songs.Contains(info.Id)
-            || player.Activity is not (PlayerActivity.Idle or PlayerActivity.Sitting or PlayerActivity.Soaking) || player.Conversation is not null)
+            || player.Conversation is not null)
         {
             return;
         }
 
         if (player.Activity != PlayerActivity.Idle)
         {
-            context.Toast(player.Id, "Stand up first to play.");
+            context.Toast(player.Id, player.Activity is PlayerActivity.Sitting or PlayerActivity.Soaking ? "Stand up first to play." : "Your hands are full just now.");
             return;
         }
 

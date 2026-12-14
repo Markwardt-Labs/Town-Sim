@@ -220,6 +220,22 @@ internal sealed class PlayerState
     /// <summary>Gets or sets the day a high five last picked them up.</summary>
     public int HighFived { get; set; }
 
+    /// <summary>Gets or sets the seconds for which their bark boat is still under way, and can be raced.</summary>
+    [JsonIgnore]
+    public float Sailing { get; set; }
+
+    /// <summary>Gets or sets how many tiles that boat gets.</summary>
+    [JsonIgnore]
+    public int Voyage { get; set; }
+
+    /// <summary>Gets or sets whose boat theirs was set down to race, until the race is decided.</summary>
+    [JsonIgnore]
+    public string? Rival { get; set; }
+
+    /// <summary>Gets or sets how many tiles the rival's boat gets.</summary>
+    [JsonIgnore]
+    public int RivalVoyage { get; set; }
+
     /// <summary>Gets or sets the seconds for which their dance in a fairy ring can still be joined by another's.</summary>
     [JsonIgnore]
     public float Jigging { get; set; }

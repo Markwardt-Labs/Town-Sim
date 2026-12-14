@@ -13260,6 +13260,22 @@ static partial class Art
             Worn(vine, 6, [Rw(3, "MLMMLMMLMMM"), Rw(3, "DM.........D")], c => { Bloom(c, 5, 6, "ffffff", "f0a830"); Bloom(c, 9, 5, "f8a0bc", "fdea80"); Bloom(c, 12, 6, "b890e8", "fdea80"); }),
             Worn(vine, 6, [Rw(3, "MLMMLMMLMM"), Rw(3, "DMLMMLMMMD")], c => { Bloom(c, 5, 6, "b890e8", "fdea80"); Bloom(c, 10, 6, "f8a0bc", "fdea80"); c.Px(8, 4, "ffffff"); }));
 
+        // The wreaths the seasons make: the same band, with what each season has woven into it.
+        foreach ((string season, string band, Action<Canvas, int, int> sprig) in new (string, string, Action<Canvas, int, int>)[]
+        {
+            ("blossom", "68a848", (c, x, y) => Bloom(c, x, y, x % 8 == 0 ? "ffffff" : "f890b8", "fcec70")),
+            ("sunflower", "4c8c3c", (c, x, y) => Bloom(c, x, y, "f8c828", "7c4c24")),
+            ("rosehip", "a8702c", (c, x, y) => c.Rect(x - 1, y - 1, 2, 2, "d8382c").Px(x - 1, y - 1, "ff8878").Px(x + 1, y, "e89030").Px(x, y - 2, "e8b838")),
+            ("holly", "2c6844", (c, x, y) => c.Rect(x - 2, y - 1, 2, 1, "48985c").Rect(x + 1, y, 2, 1, "48985c").Rect(x - 1, y, 2, 2, "d82c3c").Px(x - 1, y, "ff8890")),
+        })
+        {
+            Dictionary<char, Rgba> woven = Tones(band);
+            Hat(season + "_wreath",
+                Worn(woven, 6, [Rw(3, "MLMMLMMLMM"), Rw(3, "DM......MD")], c => { sprig(c, 4, 7); sprig(c, 8, 5); sprig(c, 12, 7); }),
+                Worn(woven, 6, [Rw(3, "MLMMLMMLMMM"), Rw(3, "DM.........D")], c => { sprig(c, 5, 7); sprig(c, 9, 5); sprig(c, 13, 7); }),
+                Worn(woven, 6, [Rw(3, "MLMMLMMLMM"), Rw(3, "DMLMMLMMMD")], c => { sprig(c, 5, 7); sprig(c, 11, 7); sprig(c, 8, 5); }));
+        }
+
         Dictionary<char, Rgba> goggles = Tones("7c4c2c");
         Hat("forge_goggles",
             Worn(goggles, 7, [Rw(3, "LMMMMMMMMD"), Rw(4, "gg....gg"), Rw(2, "MgSsguugSsgM"), Rw(4, "gu....gu")]),
@@ -20788,6 +20804,54 @@ static partial class Art
             Add("snow_figure_" + stage, Figure(stage));
             Add("sand_castle_" + stage, Castle(stage));
         }
+
+        // A finished one comes out one of three ways, picked by where it stands. The head stays put, so that a hat still fits.
+        Canvas Scarfed()
+        {
+            Canvas c = Figure(2);
+            c.Ellipse(8, 6, 3.6f, 3.3f, shade).Ellipse(7.6f, 5.6f, 3, 2.7f, snow);
+            c.Line(3, 11, 0, 13, twig).Line(12, 11, 15, 13, twig);
+            c.Rect(4, 8, 8, 2, "3c9c6c").Rect(4, 8, 8, 1, "68c890").Rect(10, 10, 2, 4, "3c9c6c").Px(10, 13, "68c890");
+            c.Px(6, 4, coal).Px(9, 4, coal).Rect(6, 6, 1, 1, coal).Px(7, 7, coal).Px(8, 7, coal).Px(9, 6, coal);
+            c.Px(7, 12, coal).Px(7, 14, coal).Px(7, 17, coal);
+            return c.Outline(0.8f);
+        }
+
+        Canvas Cheerful()
+        {
+            Canvas c = Figure(2);
+            c.Ellipse(8, 6, 3.6f, 3.3f, shade).Ellipse(7.6f, 5.6f, 3, 2.7f, snow);
+            c.Line(3, 10, 0, 5, twig).Px(1, 8, twig).Line(12, 10, 15, 5, twig).Px(14, 8, twig);
+            c.Rect(4, 8, 8, 2, "d84850").Rect(4, 8, 8, 1, "f87880").Rect(11, 9, 4, 2, "d84850").Px(14, 11, "f87880");
+            c.Px(5, 5, coal).Px(6, 4, coal).Px(7, 5, coal).Px(9, 5, coal).Px(10, 4, coal).Px(11, 5, coal).Px(8, 6, carrot).Px(8, 7, carrot);
+            c.Px(8, 12, coal).Px(8, 16, coal).Px(8, 19, coal);
+            return c.Outline(0.8f);
+        }
+
+        Canvas Domed()
+        {
+            Canvas c = Castle(1);
+            Part(c, l => l.Rect(5, 16, 6, 5, sand).Rect(5, 15, 2, 1, sand).Rect(9, 15, 2, 1, sand).Rect(7, 18, 2, 3, grain), 0.7f);
+            Part(c, l => l.Rect(1, 13, 4, 8, sand).Ellipse(3, 13, 2.2f, 3, sand).Rect(1, 14, 4, 1, damp), 0.7f);
+            Part(c, l => l.Rect(11, 13, 4, 8, sand).Ellipse(13, 13, 2.2f, 3, sand).Rect(11, 14, 4, 1, damp), 0.7f);
+            // Shells pressed into the walls and one set on each dome.
+            c.Px(3, 9, "f8b8c0").Px(13, 9, "ffffff").Px(2, 18, "f8b8c0").Px(3, 18, "ffe0e4").Px(12, 17, "ffffff").Px(13, 17, "d8d0e8").Px(6, 17, "ffffff");
+            return c.Outline();
+        }
+
+        Canvas Keep()
+        {
+            Canvas c = Castle(2);
+            c.Rect(5, 8, 6, 13, sand).Rect(5, 7, 1, 1, sand).Rect(7, 7, 2, 1, sand).Rect(10, 7, 1, 1, sand).Rect(10, 8, 1, 13, damp);
+            c.Rect(7, 11, 1, 2, grain).Rect(7, 17, 2, 4, grain).Rect(2, 14, 2, 7, sand).Rect(12, 14, 2, 7, sand).Px(2, 13, sand).Px(13, 13, sand);
+            c.Rect(8, 2, 1, 5, twig).Rect(9, 2, 4, 2, "3c8ce8").Px(9, 4, "3c8ce8");
+            return c.Outline();
+        }
+
+        Add("snow_figure_3_v1", Scarfed());
+        Add("snow_figure_3_v2", Cheerful());
+        Add("sand_castle_3_v1", Domed());
+        Add("sand_castle_3_v2", Keep());
 
         Add("item_snowball", New(16, 16).Ellipse(8, 9, 5, 4.6f, shade).Ellipse(7.4f, 8.4f, 4, 3.6f, snow).Px(5, 7, "ffffff").Outline(0.8f));
         Add("item_wet_sand", New(16, 16).Ellipse(8, 11, 6, 3.4f, damp).Ellipse(7.6f, 9.6f, 4, 3, sand).Px(5, 11, grain).Px(10, 10, grain).Px(8, 8, grain).Outline());

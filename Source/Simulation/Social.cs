@@ -22,6 +22,13 @@ internal interface ISocial
     /// <returns>False when the item is not something to give, so the player talks instead.</returns>
     bool Give(ISimContext context, PlayerState player, string villager);
 
+    /// <summary>Sets the flower wreath held on a neighbor, who wears it for the rest of the day.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="player">The player.</param>
+    /// <param name="villager">The neighbor.</param>
+    /// <returns>Whether one was set on them; not when nothing of the kind is held or they wear one already.</returns>
+    bool Crown(ISimContext context, PlayerState player, string villager);
+
     /// <summary>Puts a villager's answer into the talk waiting for it.</summary>
     /// <param name="context">The game.</param>
     /// <param name="request">What was asked.</param>
@@ -151,6 +158,33 @@ internal sealed class Social : ISocial
         int worth = Appeal(context, villager, item);
         Befriend(player, villager, birthday ? worth * 3 : worth);
         Hand(context, player, state, item);
+        return true;
+    }
+
+    /// <inheritdoc />
+    public bool Crown(ISimContext context, PlayerState player, string villager)
+    {
+        VillagerState state = context.State.Villagers[villager];
+        int day = context.State.World.Day;
+
+        if (player.Held is not { } wreath || !context.Catalog.Wreaths.Contains(wreath) || state.Crowned == day || !player.Inventory.Remove(wreath))
+        {
+            return false;
+        }
+
+        (state.Wreath, state.Crowned) = (wreath, day);
+        Befriend(player, villager, 25);
+        context.State.World.Count("wreaths");
+        state.Bubble = wreath switch
+        {
+            "sunflower_wreath" => "I feel like the whole of summer!",
+            "rosehip_wreath" => "All the colors of the fall. Thank you.",
+            "holly_wreath" => "How festive! Mind the prickles.",
+            _ => "Spring on my head! Does it suit me?",
+        };
+        state.BubbleSeconds = 6;
+        context.Effect("heart", state.Map, state.X, state.Y - 1.4f);
+        context.Sound("pick", state.Map, state.X, state.Y);
         return true;
     }
 

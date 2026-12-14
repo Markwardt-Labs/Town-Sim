@@ -36,6 +36,12 @@ internal interface IPastimes
     /// <param name="water">The tile of water it is set on.</param>
     void Sail(ISimContext context, PlayerState player, MapState map, Cell water);
 
+    /// <summary>Lets a bark boat sail on, and says which got farther once a race between two is over.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="player">The player whose boat it is.</param>
+    /// <param name="seconds">The time passed.</param>
+    void Drift(ISimContext context, PlayerState player, float seconds);
+
     /// <summary>Sets another stone on a cairn. The taller it stands the likelier the lot comes down, and twice as likely in a gale.</summary>
     /// <param name="context">The game.</param>
     /// <param name="player">The player, who holds the stone.</param>
@@ -82,8 +88,9 @@ internal sealed class Pastimes(ISocial social) : IPastimes
     // How close a neighbor or a pet has to be to enjoy bubbles, in tiles, and how much a neighbor warms for it.
     private readonly float enjoyed = 6;
     private readonly int delight = 20;
-    // How far a bark boat gets in a gale, the hardest wind there is, in tiles.
+    // How far a bark boat gets in a gale, the hardest wind there is, in tiles, and the seconds it sails.
     private readonly int voyage = 9;
+    private readonly float afloat = 5;
     // How many stones a cairn stands safely with, and the added chance in a hundred of a fall with each one above those.
     private readonly int steady = 3;
     private readonly int wobble = 6;
@@ -194,6 +201,28 @@ internal sealed class Pastimes(ISocial social) : IPastimes
     }
 
     /// <inheritdoc />
+    public void Drift(ISimContext context, PlayerState player, float seconds)
+    {
+        player.Sailing = MathF.Max(0, player.Sailing - seconds);
+
+        if (player.Sailing > 0 || player.Rival is not { } id || !context.State.Players.TryGetValue(id, out PlayerState? rival))
+        {
+            return;
+        }
+
+        player.Rival = null;
+        (int own, int theirs) = (player.Voyage, player.RivalVoyage);
+        string result = own == theirs ? $"{player.Name}'s and {rival.Name}'s bark boats finish level, {Tiles(own)} each."
+            : own > theirs ? $"{player.Name}'s bark boat outsails {rival.Name}'s, {Tiles(own)} to {theirs}!"
+            : $"{rival.Name}'s bark boat outsails {player.Name}'s, {Tiles(theirs)} to {own}!";
+        context.Toast(player.Id, result);
+        context.Toast(rival.Id, result);
+    }
+
+    private string Tiles(int count)
+        => count == 1 ? "1 tile" : $"{count} tiles";
+
+    /// <inheritdoc />
     public void Stack(ISimContext context, PlayerState player, MapState map, Cell target, MapObject cairn)
     {
         // One stone at a time, each watched to see whether it stays.
@@ -274,6 +303,16 @@ internal sealed class Pastimes(ISocial social) : IPastimes
         if (tiles >= voyage)
         {
             context.State.World.Count("voyages");
+        }
+
+        // Set down while a friend's is still sailing close by, the two boats race.
+        PlayerState? rival = context.Active.FirstOrDefault(other => other != player && other.Map == map.Id && other.Sailing > 0 && other.Rival is null && Away(player, other.X, other.Y) <= enjoyed);
+        (player.Sailing, player.Voyage, player.Rival, player.RivalVoyage) = (afloat, tiles, rival?.Id, rival?.Voyage ?? 0);
+
+        if (rival is not null)
+        {
+            context.Toast(player.Id, $"Your boat races {rival.Name}'s!");
+            context.Toast(rival.Id, $"{player.Name}'s boat is racing yours!");
         }
 
         int day = context.State.World.Day;

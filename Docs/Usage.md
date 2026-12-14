@@ -151,7 +151,7 @@ With an empty hand, interact with clear ground to take up a handful: a **snowbal
 
 Lie down where snow or sand lies clear and **make an angel** (F6, or the pause screen): your farmer sweeps their arms and legs, and the shape stays for a minute after you get up. The first of each farmer's day is counted, and a neighbor standing near warms to you a little for it. Making them on 10 days between you is an achievement.
 
-A snowman stands as long as snow lies under it, so one on grass melts when winter ends and one on Frostpeak's snow stays; the tide takes every sandcastle overnight. An axe, pickaxe or bomb knocks either down sooner, and a snowman makes way for a new building, the merchant's cart or the town's new decorations. A hat is always left lying. Pedestals take neither snow nor sand. Ten finished snowmen and ten sandcastles are achievements.
+A snowman stands as long as snow lies under it, so one on grass melts when winter ends and one on Frostpeak's snow stays; the tide takes every sandcastle overnight. An axe, pickaxe or bomb knocks either down sooner, and a snowman makes way for a new building, the merchant's cart or the town's new decorations. A hat is always left lying. Pedestals take neither snow nor sand. Ten finished snowmen and ten sandcastles are achievements. A finished figure comes out one of three ways, by where it stands.
 
 ## Walking through the seasons
 
@@ -173,7 +173,7 @@ A **bubble wand** is made from 3 wood and 3 sap. Hold it and press use to blow a
 
 ## Bark boat
 
-A **bark boat** is made from 2 wood and 2 fiber. Hold it and press use facing open water to set it sailing the way you face. It goes 3 tiles on a still day, 6 in a breeze and 9 in a gale, stopping short at land or anything afloat, rocks there a moment and is drawn back in on its string. The first time each day that a neighbor is close, they wave it off and warm to you a little. Sending one its full nine tiles is an achievement.
+A **bark boat** is made from 2 wood and 2 fiber. Hold it and press use facing open water to set it sailing the way you face. It goes 3 tiles on a still day, 6 in a breeze and 9 in a gale, stopping short at land or anything afloat, rocks there a moment and is drawn back in on its string. The first time each day that a neighbor is close, they wave it off and warm to you a little. Sending one its full nine tiles is an achievement. Set one down within a few steps of a friend whose boat is still sailing and the two **race**: when yours comes to rest, you both hear which got farther.
 
 ## Flower arranging
 
@@ -638,6 +638,10 @@ Wear a hat from the pack and take it off there. It is worn alongside a ring, and
 - Yarrow teaches the bamboo hat, and a feathered cap is made from the feathers of watched birds, both sewn at a workbench.
 - The Egg Hunt awards bunny ears, Spirit Night a witch hat, the warden's arena a champion's helm and a Lantern Night show a Lantern Bearer's hat.
 
+## Flower wreaths
+
+Anyone can weave a wreath by hand: **blossom** (2 daffodils), **sunflower** (1 sunflower), **rosehip** (2 rosehips) or **holly** (2 holly), each with 3 fiber. Wear one like any hat, or hold it and interact with a neighbor to set it on their head. They wear it for the rest of the day, whatever the weather would have them wear, and warm to you a little. Each neighbor takes one a day. Setting 20 on neighbors is an achievement.
+
 ## Weather and dress
 
 Villagers dress for the day. In rain and storms most carry an umbrella of their own color (and put their outdoor chores aside), where snow lies they wrap up in a muffler and some in a woolly cap, and on sunny summer days a few put on a straw or linen hat.
@@ -1008,7 +1012,7 @@ Twelve books of the valley's old library are scattered through its work, and eac
 
 ## Achievements
 
-The settlement has 94 achievements for harvests, fishing, foraging, monsters, mine depth, the cave wyrm, yetis, reef sharks, sea pearls, gem settings, the Barrow King, farm stand sales, machine goods, animal goods, fruit, requests, sales, giant crops, geodes, petting, insects, winning the Anglers' Cup, every message in a bottle, the shrine, errands, sunken chests, secrets heard, the founders' journal, every kind of fish, settlement orders, crawling floors cleared, festivals, skill mastery, cooking, trade runs, wishes, lost property returned, days spent with neighbors, cross-bred flowers, buried treasure, gold medals at starting posts, lava quenched, lava salamanders felled, nights the lighthouse beacon was lit, fish landed at Gannet Head, good brews bottled, filling the brew book, finding every lost book, building snowmen and sandcastles, snow and sand angels, watching every bird, making every dye, filling sewing circle commissions, gold rosettes at the Valley Show, diners fed and a supper that sends nobody away unhappy, colors of slime raised, waves won in the arena, pieces fired on potter's wheels and in kilns, a stone skipped seven times, pans washed at glints, lanterns floated, Lantern Night shows, breezy days spent flying kites, days spent soaking in the Steaming Hollow, fish landed there, every cloud shape, every figure of stars, pressing every flower, painting views and pictures, finding neighbors at hide and seek, sharing an umbrella, winning at Acorns and Berries, gathering what floats, playing in bands and treats toasted over a fire, tufts of tall grass cut, rainbows followed to their end, dances in fairy rings every named flower arrangement, presents sent by post, a bark boat sailed its farthest and a cairn balanced to its full height. Each pays 300g to 5000g once. The journal lists them with their progress.
+The settlement has 95 achievements for harvests, fishing, foraging, monsters, mine depth, the cave wyrm, yetis, reef sharks, sea pearls, gem settings, the Barrow King, farm stand sales, machine goods, animal goods, fruit, requests, sales, giant crops, geodes, petting, insects, winning the Anglers' Cup, every message in a bottle, the shrine, errands, sunken chests, secrets heard, the founders' journal, every kind of fish, settlement orders, crawling floors cleared, festivals, skill mastery, cooking, trade runs, wishes, lost property returned, days spent with neighbors, cross-bred flowers, buried treasure, gold medals at starting posts, lava quenched, lava salamanders felled, nights the lighthouse beacon was lit, fish landed at Gannet Head, good brews bottled, filling the brew book, finding every lost book, building snowmen and sandcastles, snow and sand angels, watching every bird, making every dye, filling sewing circle commissions, gold rosettes at the Valley Show, diners fed and a supper that sends nobody away unhappy, colors of slime raised, waves won in the arena, pieces fired on potter's wheels and in kilns, a stone skipped seven times, pans washed at glints, lanterns floated, Lantern Night shows, breezy days spent flying kites, days spent soaking in the Steaming Hollow, fish landed there, every cloud shape, every figure of stars, pressing every flower, crowning neighbors with wreaths, painting views and pictures, finding neighbors at hide and seek, sharing an umbrella, winning at Acorns and Berries, gathering what floats, playing in bands and treats toasted over a fire, tufts of tall grass cut, rainbows followed to their end, dances in fairy rings every named flower arrangement, presents sent by post, a bark boat sailed its farthest and a cairn balanced to its full height. Each pays 300g to 5000g once. The journal lists them with their progress.
 
 ## Festivals
 

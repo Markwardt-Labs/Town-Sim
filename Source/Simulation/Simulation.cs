@@ -1052,6 +1052,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
     {
         player.Waving = MathF.Max(0, player.Waving - seconds);
         player.Jigging = MathF.Max(0, player.Jigging - seconds);
+        pastimes.Drift(context, player, seconds);
         player.Invulnerable = MathF.Max(0, player.Invulnerable - seconds);
         player.Hushed = MathF.Max(0, player.Hushed - seconds);
         player.Moving = false;

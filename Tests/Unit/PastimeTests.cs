@@ -448,6 +448,38 @@ internal sealed class PastimeTests(Node testScene) : TestClass(testScene)
     }
 
     /// <summary>Stones balance on a cairn until it takes no more or comes down, and none is ever lost.</summary>
+    /// <summary>Two boats set down close together race, and both farmers hear which got farther.</summary>
+    [Test]
+    public void BarkBoatsSetDownTogetherRace()
+    {
+        Cell beside = new((int)player.X, (int)player.Y);
+
+        foreach (int row in (int[])[0, 1])
+        {
+            for (int step = 1; step <= 12; step++)
+            {
+                Cell water = new(beside.X + step, beside.Y + row);
+                game.Farm.SetGround(water, step <= (row == 0 ? 2 : 12) ? Ground.Water : Ground.Grass);
+                game.Farm.Objects.Remove(game.Farm.Index(water));
+            }
+        }
+
+        game.Stand(Other, beside with { Y = beside.Y + 1 });
+        game.Hold(player, "bark_boat");
+        game.Hold(Other, "bark_boat");
+        (player.Facing, Other.Facing) = (Direction.Right, Direction.Right);
+        game.Use(player, beside with { X = beside.X + 1 });
+        game.Run(1);
+        game.Use(Other, new Cell(beside.X + 1, beside.Y + 1));
+        Other.Rival.ShouldBe(player.Id);
+        game.Context.Events.Clear();
+
+        game.Run(6);
+
+        game.Messages.ShouldContain($"{Other.Name}'s bark boat outsails {player.Name}'s, 3 tiles to 2!");
+        Other.Rival.ShouldBeNull();
+    }
+
     [Test]
     public void ACairnGrowsOrFallsAndLosesNoStone()
     {
