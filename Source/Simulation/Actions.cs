@@ -680,6 +680,12 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 {
                     combat.Scatter(context, kinds[context.Random.Next(kinds.Length)], made, 1);
                 }
+
+                // Never on a floor that has to be cleared, where one more chest to find would shut the way down.
+                if (floor >= 4 && context.Random.Next(4) == 0 && Open(made).ToList() is { Count: > 0 } corners)
+                {
+                    combat.Ambush(context, made, corners[context.Random.Next(corners.Count)]);
+                }
             }
 
             int looted = context.State.World.Total($"looted_{floor}");
@@ -969,7 +975,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
     }
 
     // Monsters are only put where a farmer can get to them, well away from the way in, or a floor could never be cleared.
-    private void Infest(ISimContext context, MapState map, IReadOnlyList<string> kinds, int count)
+    private IEnumerable<Cell> Open(MapState map)
     {
         Cell entrance = map.Places["spawn"];
         HashSet<Cell> reached = [entrance];
@@ -986,7 +992,12 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             }
         }
 
-        List<Cell> open = [.. reached.Where(cell => !map.IsBlocked(cell) && Math.Abs(cell.X - entrance.X) + Math.Abs(cell.Y - entrance.Y) >= 8).OrderBy(cell => map.Index(cell))];
+        return reached.Where(cell => !map.IsBlocked(cell) && Math.Abs(cell.X - entrance.X) + Math.Abs(cell.Y - entrance.Y) >= 8).OrderBy(cell => map.Index(cell));
+    }
+
+    private void Infest(ISimContext context, MapState map, IReadOnlyList<string> kinds, int count)
+    {
+        List<Cell> open = [.. Open(map)];
 
         for (; count > 0 && open.Count > 0; count--)
         {
@@ -1746,11 +1757,12 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         context.Sound("pick", map.Id, target.X, target.Y);
     }
 
-    // Whether someone stands on a tile, so that nothing solid may be put there.
+    // Whether someone or something stands on a tile, so that nothing solid may be put there.
     private bool Taken(ISimContext context, MapState map, Cell target)
         => context.Active.Any(other => other.Map == map.Id && other.Stands(target))
             || context.State.Villagers.Values.Any(villager => villager.Arrived && villager.Following is null && villager.Map == map.Id && new Cell((int)villager.X, (int)villager.Y) == target)
-            || (map.Id == "home" && context.State.World.Children.Any(child => new Cell((int)child.X, (int)child.Y) == target));
+            || (map.Id == "home" && context.State.World.Children.Any(child => new Cell((int)child.X, (int)child.Y) == target))
+            || context.State.HasBeastOn(map, target);
 
     private void Place(ISimContext context, PlayerState player, MapState map, Cell target, string item)
     {

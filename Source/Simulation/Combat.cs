@@ -10,6 +10,12 @@ internal interface ICombat
     /// <param name="cell">The tile.</param>
     void Spawn(ISimContext context, string kind, MapState map, Cell cell);
 
+    /// <summary>Lays a mimic on a tile, shut and still until someone comes too near or strikes it.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="map">The map.</param>
+    /// <param name="cell">The tile.</param>
+    void Ambush(ISimContext context, MapState map, Cell cell);
+
     /// <summary>Tells whether a wall or a rock stands between a farmer and an enemy, so that no blow can pass.</summary>
     /// <param name="context">The game.</param>
     /// <param name="player">The farmer.</param>
@@ -84,6 +90,13 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
             Health = health,
             Vigor = health,
         });
+    }
+
+    /// <inheritdoc />
+    public void Ambush(ISimContext context, MapState map, Cell cell)
+    {
+        Spawn(context, "mimic", map, cell);
+        context.State.Enemies[^1].Dozing = EnemyState.Lying;
     }
 
     /// <inheritdoc />
@@ -266,6 +279,12 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
                 enemy.PushY = MathF.Abs(enemy.PushY * decay) < 0.2f ? 0 : enemy.PushY * decay;
             }
 
+            if (enemy.Disguised)
+            {
+                Spring(context, enemy, players);
+                continue;
+            }
+
             if (enemy.Dozing > 0)
             {
                 Doze(context, enemy, seconds);
@@ -336,6 +355,27 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
         }
     }
 
+    // What lies in wait stirs for whoever comes within reach of its lid, or strikes it from farther off.
+    private void Spring(ISimContext context, EnemyState enemy, List<PlayerState> players)
+    {
+        PlayerState? near = players.FirstOrDefault(player => player.Map == enemy.Map && player.Activity != PlayerActivity.Downed && Distance(enemy, player) < 1.6f);
+
+        if (near is null && enemy.Health >= enemy.Vigor)
+        {
+            return;
+        }
+
+        // A moment's pause with its mouth open, to draw a blade or step back.
+        enemy.Dozing = 0;
+        enemy.Hurt = 0.6f;
+        context.Sound("hit", enemy.Map, enemy.X, enemy.Y);
+
+        if (near is not null)
+        {
+            context.Toast(near.Id, "That chest has teeth!");
+        }
+    }
+
     // A sleeper murmurs now and then, so that players can tell it from one standing still.
     private void Doze(ISimContext context, EnemyState enemy, float seconds)
     {
@@ -396,6 +436,16 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
         Cell entrance = floor.Places["spawn"];
         Cell chest = new(entrance.X - 1, entrance.Y - 2);
         Cell ladder = new(entrance.X + 1, entrance.Y - 2);
+
+        // A chest is solid, so it keeps off whoever fought their way back to its spot.
+        if (context.Occupied(floor, chest))
+        {
+            Cell wanted = chest;
+            chest = Enumerable.Range(0, floor.Width * floor.Height)
+                .Select(floor.CellAt)
+                .Where(cell => cell != ladder && !floor.IsBlocked(cell) && floor.ObjectAt(cell) is null && !context.Occupied(floor, cell))
+                .MinBy(cell => Math.Abs(cell.X - wanted.X) + Math.Abs(cell.Y - wanted.Y));
+        }
 
         // The storyteller can set more monsters on a floor already cleared, which must not pay again.
         if (floor.ObjectAt(ladder)?.Kind == ObjectKind.LadderDown)
@@ -519,6 +569,7 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
     private void Defeat(ISimContext context, PlayerState? player, EnemyState enemy)
     {
         context.State.Enemies.Remove(enemy);
+        context.Effect("defeat", enemy.Map, enemy.X, enemy.Y - 0.4f);
 
         // Sable's beasts leave nothing behind and count toward no bounty or tally, so a bout can never be farmed.
         if (enemy.Map == "arena")

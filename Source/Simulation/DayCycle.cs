@@ -459,9 +459,10 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
                 continue;
             }
 
-            foreach ((int _, MapObject sapling) in map.Objects.Where(pair => pair.Value.Kind == ObjectKind.Sapling).ToList())
+            foreach ((int index, MapObject sapling) in map.Objects.Where(pair => pair.Value.Kind == ObjectKind.Sapling).ToList())
             {
-                if (++sapling.Age >= 4)
+                // One with somebody sitting on it waits for another night.
+                if (++sapling.Age >= 4 && !context.Occupied(map, map.CellAt(index)))
                 {
                     sapling.Kind = ObjectKind.Tree;
                     // A sown one grows true to its seed; one that came up by itself is the tree that grows wild there.
@@ -560,6 +561,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
         return (ground is Ground.Grass or Ground.Alpine || (ground == Ground.Sand && map.Id is "coast" or "isle") || ground is Ground.Mud or Ground.Dune or Ground.Snow or Ground.Heath or Ground.Shingle || (ground == Ground.Brine && map.Id == "seacave") || (ground == Ground.Tuff && !map.BesidePool(cell)))
             && map.ObjectAt(cell) is null && map.SoilAt(cell) is null && map.BuildingAt(cell) is null
             && !context.State.IsWayThrough(map, cell)
+            && !context.Occupied(map, cell)
             && !(map.Id == "settlement" && ((cell.X is >= 7 and <= 38 && cell.Y is >= 13 and <= 43) || (cell.X is >= 49 and <= 62 && cell.Y is >= 38 and <= 46)
                 || (cell.X is >= 1 and <= 8 && cell.Y is >= 28 and <= 33) || (cell.X is >= 1 and <= 8 && cell.Y is >= 35 and <= 40) || (cell.X is >= 33 and <= 40 && cell.Y is >= 31 and <= 39)));
     }

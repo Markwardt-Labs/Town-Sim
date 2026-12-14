@@ -59,4 +59,4 @@ Talking is separate: the AI is asked for a `DialogueReply` (a line, up to three 
 
 ## Saves
 
-A save is the `GameState` as JSON in `user://saves/<name>.json`. Older saves are upgraded when loaded, and a file that holds no game is reported as unreadable. Settings are in `user://settings.json`, with the machine's secret, which is made on first run. They are written to a temporary file and moved into place, and a file that cannot be parsed is renamed to `settings.json.damaged`, not overwritten.
+A save is the `GameState` as JSON in `user://saves/<name>.json`. Older saves are upgraded when loaded, and a file that holds no game is reported as unreadable. Settings are in `user://settings.json`, with the machine's secret, which is made on first run. Saves and settings are written to a temporary file, flushed to disk and moved into place, and a settings file that cannot be parsed is renamed to `settings.json.damaged`, not overwritten.

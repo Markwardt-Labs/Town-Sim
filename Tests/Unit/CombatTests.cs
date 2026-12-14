@@ -36,6 +36,7 @@ internal sealed class CombatTests(Node testScene) : TestClass(testScene)
         game.World.Total("slain").ShouldBe(1);
         game.World.Total("slain_slime").ShouldBe(1);
         player.Energy.ShouldBe(player.MaxEnergy);
+        game.Context.Events.ShouldContain(happened => happened.Kind == SimEventKind.Effect && happened.Text == "defeat");
     }
 
     /// <summary>A blow misses what is behind or far away, and knocks back what it hits.</summary>

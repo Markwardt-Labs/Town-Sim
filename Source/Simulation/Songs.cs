@@ -130,7 +130,8 @@ internal sealed class Songs(IActions actions) : ISongs
 
         foreach (EnemyState enemy in near)
         {
-            enemy.Dozing = context.Catalog.Enemies[enemy.Kind].IsHeavy ? heavyLull : lull;
+            // What lies in wait is as still as it can be already, and is not to be woken into an ordinary doze.
+            enemy.Dozing = enemy.Disguised ? enemy.Dozing : context.Catalog.Enemies[enemy.Kind].IsHeavy ? heavyLull : lull;
             (enemy.PushX, enemy.PushY) = (0, 0);
             context.Effect("note", enemy.Map, enemy.X, enemy.Y - 0.8f);
         }

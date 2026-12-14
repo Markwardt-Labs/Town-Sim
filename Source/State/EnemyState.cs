@@ -3,6 +3,9 @@ namespace Markwardt.TownSim;
 /// <summary>A living enemy.</summary>
 internal sealed class EnemyState
 {
+    /// <summary>The dozing time of one that lies in wait, which no passing of time wears off.</summary>
+    public static readonly float Lying = 100000;
+
     /// <summary>Gets or sets the identifier.</summary>
     public int Id { get; set; }
 
@@ -32,6 +35,10 @@ internal sealed class EnemyState
 
     /// <summary>Gets or sets the seconds it is still asleep, neither moving nor hurting anyone.</summary>
     public float Dozing { get; set; }
+
+    /// <summary>Gets a value indicating whether it is lying in wait, looking like something else.</summary>
+    [JsonIgnore]
+    public bool Disguised => Dozing > Lying / 2;
 
     /// <summary>Gets or sets the knockback, in tiles per second.</summary>
     public float PushX { get; set; }

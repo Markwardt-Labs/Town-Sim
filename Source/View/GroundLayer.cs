@@ -861,11 +861,11 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
             Ground.Dirt when map.Id == "greenhouse" => "bed_soil" + (hash % 2),
             // The tent stands on trodden earth, and bare ground out of doors freezes pale in winter.
             Ground.Dirt => map.Id == "home" ? "earth_floor" : Snowy() ? "snow_dirt" : Cut("dirt", cell),
-            Ground.Path => frozen || Snowy() ? "snow_path" : "path",
+            Ground.Path => frozen || Snowy() ? "snow_path" : Cut("path", cell),
             Ground.Snow => "snow" + (hash % 2),
             Ground.Ice => "ice" + (hash % 2),
             Ground.Spring => Scramble(x, y) % 5 == 0 ? "spring" + water : "spring_calm",
-            Ground.Sand => map.Id == "reef" ? "seabed_sand" : map.Id == "arena" ? "arena_sand" + (hash < 18 ? 1 : 0) : "sand",
+            Ground.Sand => map.Id == "reef" ? "seabed_sand" : map.Id == "arena" ? "arena_sand" + (hash < 18 ? 1 : 0) : Cut("sand", cell),
             // The arena's wall shows its face to the sand below it.
             Ground.Wall when map.Id == "arena" => map.GroundAt(new Cell(x, y + 1)) == Ground.Sand ? "arena_face" : "arena_wall",
             Ground.Seabed => "seabed" + (hash < 30 ? 1 : 0),
@@ -903,7 +903,8 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
             Ground.Scree => "scree",
             Ground.Mud => "mud" + (hash % 2),
             Ground.Dune => "dune" + (Scramble(x, y) % 4),
-            Ground.Sandstone => "barrow_floor" + (hash < 25 ? 1 : 0),
+            // Mostly sound flags, with a cracked, mossy, bone strewn or sunken one here and there.
+            Ground.Sandstone => "barrow_floor" + (hash < 6 ? 2 : hash < 11 ? 3 : hash < 15 ? 4 : hash < 20 ? 5 : hash < 42 ? 1 : 0),
             // A wall seen from the room below it shows its face.
             Ground.SandWall => map.GroundAt(new Cell(x, y + 1)) == Ground.Sandstone ? "barrow_face" : "barrow_wall",
             _ => "",

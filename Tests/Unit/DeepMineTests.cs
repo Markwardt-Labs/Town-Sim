@@ -25,7 +25,7 @@ internal sealed class DeepMineTests(Node testScene) : TestClass(testScene)
             string id = $"mine{floor}";
             game.State.Enemies.Clear();
             game.Services.Actions.Map(game.Context, id);
-            kinds.UnionWith(game.State.Enemies.Where(enemy => enemy.Map == id && enemy.Kind != "wyrm").Select(enemy => enemy.Kind));
+            kinds.UnionWith(game.State.Enemies.Where(enemy => enemy.Map == id && enemy.Kind != "wyrm" && !enemy.Disguised).Select(enemy => enemy.Kind));
         }
 
         kinds.ShouldContain("ember");

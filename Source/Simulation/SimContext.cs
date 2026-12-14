@@ -187,6 +187,15 @@ internal static class SimContextExtensions
 {
     extension(ISimContext context)
     {
+        /// <summary>Tells whether anyone living is on a tile: a farmer, a neighbor, an animal, a slime or a pet.</summary>
+        /// <param name="map">The map.</param>
+        /// <param name="cell">The tile.</param>
+        /// <returns>Whether something solid coming up there would bury them.</returns>
+        public bool Occupied(MapState map, Cell cell)
+            => context.Active.Any(player => player.Map == map.Id && player.Stands(cell))
+                || context.State.Villagers.Values.Any(villager => villager.Arrived && villager.Following is null && villager.Map == map.Id && new Cell((int)villager.X, (int)villager.Y) == cell)
+                || context.State.HasBeastOn(map, cell);
+
         /// <summary>Gets whether a farmer has beside them a friend who helps in a certain way.</summary>
         /// <param name="player">The farmer.</param>
         /// <param name="knack">The way of helping.</param>

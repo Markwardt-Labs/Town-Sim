@@ -29,6 +29,7 @@ internal sealed class SkillTests(Node testScene) : TestClass(testScene)
         player.Level(SkillKind.Farming).ShouldBe(1);
         game.Messages.ShouldBe(["Farming is now level 1!"]);
         game.Context.Events.ShouldContain(happened => happened.Kind == SimEventKind.Sound && happened.Text == "level");
+        game.Context.Events.ShouldContain(happened => happened.Kind == SimEventKind.Effect && happened.Text == "levelup");
         player.MaxHealth.ShouldBe(100);
 
         game.Services.Skills.Practice(game.Context, player, SkillKind.Farming, -500);

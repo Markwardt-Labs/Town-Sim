@@ -167,10 +167,11 @@ internal sealed class WildlifeTests(Node testScene) : TestClass(testScene)
         game.State.Phase = DayPhase.Morning;
         int come = 0;
 
-        // Each is looked at on the step it comes, since once here it may wander into sight like any other.
-        for (int step = 0; step < 12; step++)
+        // Each is looked at on the step it comes, since once here it may wander into sight like any other, and the steps
+        // are short so that none has time to do so within the one that brought it.
+        for (int step = 0; step < 72; step++)
         {
-            wildlife.Step(layer, game.State, map, waters, view, 6);
+            wildlife.Step(layer, game.State, map, waters, view, 1);
             List<Sprite2D> arrived = [.. Shown().Where(node => stocked.Add(node))];
             arrived.ShouldAllBe(node => !view.Grow(16).HasPoint(node.Position));
             come += arrived.Count;

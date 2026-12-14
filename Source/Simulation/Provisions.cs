@@ -109,8 +109,11 @@ internal sealed class Provisions : IProvisions
 
     /// <inheritdoc />
     public bool Requestable(ISimContext context, string item)
+        => Requestable(context, item, 0);
+
+    private bool Requestable(ISimContext context, string item, int depth)
     {
-        if (Obtainable(context, item, true, true, 0))
+        if (Obtainable(context, item, true, true, depth))
         {
             return true;
         }
@@ -163,7 +166,7 @@ internal sealed class Provisions : IProvisions
             return false;
         }
 
-        return !depths.TryGetValue(item, out int depth) || context.State.World.Total("depth") >= depth;
+        return !depths.TryGetValue(item, out int needed) || context.State.World.Total("depth") >= needed;
     }
 
     /// <inheritdoc />
@@ -235,9 +238,10 @@ internal sealed class Provisions : IProvisions
                 && (recipe.Input is null || Part(context, recipe.Input, growable, hopeful, depth)));
     }
 
-    // For a notice an ingredient may be anything that can be gathered, such as ore for a bar.
+    // For a notice an ingredient may be anything that can be gathered, such as ore for a bar. The depth carries on through
+    // either way of asking, or two things made from each other would be asked after without end.
     private bool Part(ISimContext context, string item, bool growable, bool hopeful, int depth)
-        => Obtainable(context, item, growable, hopeful, depth + 1) || (hopeful && Requestable(context, item));
+        => Obtainable(context, item, growable, hopeful, depth + 1) || (hopeful && Requestable(context, item, depth + 1));
 
     private bool Known(ISimContext context, RecipeInfo recipe, int renown)
         => recipe.Renown <= renown && (recipe.Teacher is null || context.State.Villagers[recipe.Teacher].Arrived);

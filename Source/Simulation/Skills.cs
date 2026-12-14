@@ -59,6 +59,7 @@ internal sealed class Skills : ISkills
         }
 
         context.Toast(player.Id, $"{skill} is now level {level}!");
+        context.Effect("levelup", player.Map, player.X, player.Y - 1.9f);
         context.Sound("level", player.Map, player.X, player.Y);
     }
 

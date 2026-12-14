@@ -433,7 +433,7 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
             .Select(map.CellAt)
             .Where(cell => (placed.Kind != ObjectKind.FruitTree || map.GroundAt(cell) is Ground.Grass or Ground.Dirt) && !map.IsBlocked(cell) && map.ObjectAt(cell) is null && map.BuildingAt(cell) is null && map.SoilAt(cell) is null
                 && !map.Warps.Any(warp => Math.Abs(warp.From.X - cell.X) + Math.Abs(warp.From.Y - cell.Y) < 2)
-                && !context.State.IsDoorway(map, cell))
+                && !context.State.IsDoorway(map, cell) && !context.Occupied(map, cell))
             .MinBy(cell => ((cell.X - wanted.X) * (cell.X - wanted.X)) + ((cell.Y - wanted.Y) * (cell.Y - wanted.Y)));
         map.Objects[map.Index(free)] = placed;
     }
@@ -591,7 +591,17 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
                     context.Drop(worn, 1, map.Id, cell.X + 0.5f, cell.Y + 0.7f);
                 }
 
-                map.Objects[map.Index(cell)] = new MapObject { Kind = ObjectKind.Placed, Item = item, Health = 1 };
+                MapObject piece = new() { Kind = ObjectKind.Placed, Item = item, Health = 1 };
+
+                // Whoever is standing on its spot is not walled in: it goes beside them instead.
+                if (context.Occupied(map, cell))
+                {
+                    Settle(context, map, cell, piece);
+                }
+                else
+                {
+                    map.Objects[map.Index(cell)] = piece;
+                }
             }
         }
 

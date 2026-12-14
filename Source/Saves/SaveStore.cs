@@ -31,12 +31,7 @@ internal sealed class SaveStore(IGameJson json, DataFolder folder) : ISaveStore
 
     /// <inheritdoc />
     public void Save(string name, GameState state)
-    {
-        Directory.CreateDirectory(Folder);
-        string path = PathOf(name);
-        System.IO.File.WriteAllText(path + ".tmp", json.Write(state));
-        System.IO.File.Move(path + ".tmp", path, true);
-    }
+        => folder.Replace(PathOf(name), json.Write(state));
 
     /// <inheritdoc />
     public GameState? Load(string name)

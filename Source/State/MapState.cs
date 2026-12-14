@@ -314,9 +314,12 @@ internal static class MapStateExtensions
                 {
                     for (int x = 1; x < map.Width - 1; x++)
                     {
-                        if (((x * 7) + (y * 11)) % 9 < 3 && map.ObjectAt(new Cell(x, y)) is null)
+                        int strewn = (x * 374761393) ^ (y * 668265263);
+                        strewn = ((strewn ^ (strewn >>> 13)) * 1274126177) & 0x7fffffff;
+
+                        if (strewn % 100 < 32 && map.ObjectAt(new Cell(x, y)) is null)
                         {
-                            found.Add(new Furnishing { Cell = new Cell(x, y), Sprite = "decor_straw_" + ((x + y) % 2) });
+                            found.Add(new Furnishing { Cell = new Cell(x, y), Sprite = "decor_straw_" + (strewn / 100 % 6) });
                         }
                     }
                 }
@@ -330,7 +333,11 @@ internal static class MapStateExtensions
                 return [];
             }
 
-            bool Bare(int x) => x > 0 && x < map.Width - 1 && map.GroundAt(new Cell(x, 0)) == Ground.Wall && map.GroundAt(new Cell(x, 1)) == Ground.Wall && map.ObjectAt(new Cell(x, 2)) is null;
+            bool Open(int x) => x > 0 && x < map.Width - 1 && map.GroundAt(new Cell(x, 0)) == Ground.Wall && map.GroundAt(new Cell(x, 1)) == Ground.Wall && map.ObjectAt(new Cell(x, 2)) is null;
+
+            // A fireplace is two tiles wide, so it reaches half way across the wall on each side of it.
+            bool Hearth(int x) => map.ObjectAt(new Cell(x, 2)) is { Item: "fireplace" };
+            bool Bare(int x) => Open(x) && !Hearth(x - 1) && !Hearth(x + 1);
 
             // A neighbor hangs something of their trade on the first clear stretch of wall between the windows.
             int trade = 0;
@@ -347,7 +354,12 @@ internal static class MapStateExtensions
 
             for (int x = 1; x < map.Width - 1; x++)
             {
-                if (x == trade || !Bare(x))
+                bool paned = x >= 2 && (x - 2) % 4 == 0;
+
+                // A window the fireplace would stand in front of moves a tile along, away from it.
+                int column = !paned || !Open(x) ? x : Hearth(x - 1) ? x + 1 : Hearth(x + 1) ? x - 1 : x;
+
+                if (column == trade || !Bare(column))
                 {
                     continue;
                 }
@@ -357,9 +369,9 @@ internal static class MapStateExtensions
                 int chance = hash % 100;
                 int pick = (hash / 100) % 3;
 
-                if (x >= 2 && (x - 2) % 4 == 0)
+                if (paned)
                 {
-                    found.Add(new Furnishing { Cell = new Cell(x, 0), Sprite = "decor_window" });
+                    found.Add(new Furnishing { Cell = new Cell(column, 0), Sprite = "decor_window" });
                 }
                 else if (x % 4 == 0)
                 {

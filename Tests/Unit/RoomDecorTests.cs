@@ -158,6 +158,21 @@ internal sealed class RoomDecorTests(Node testScene) : TestClass(testScene)
         }
     }
 
+    /// <summary>A fireplace is two tiles wide, so nothing hangs beside it either, and the window that would have moves along instead.</summary>
+    [Test]
+    public void WallPiecesKeepClearOfTheWideFireplace()
+    {
+        foreach (MapState room in (MapState[])[generator.TavernRoom(default), generator.Interior("home", 2, default), generator.Interior("home", 3, default), generator.Interior("house_finn", 2, default), generator.Interior("house_finn", 3, default)])
+        {
+            int[] hearths = [.. room.Objects.Where(pair => pair.Value.Item == "fireplace").Select(pair => room.CellAt(pair.Key).X)];
+            Furnishing[] hung = [.. room.Furnishings().Where(piece => piece.Cell.Y <= 1)];
+
+            hearths.ShouldNotBeEmpty(room.Id);
+            hung.ShouldContain(piece => piece.Sprite == "decor_window", room.Id);
+            hung.ShouldNotContain(piece => hearths.Any(hearth => Math.Abs(piece.Cell.X - hearth) <= 1), room.Id);
+        }
+    }
+
     /// <summary>A room is furnished the same way every time, so that every player sees the same one.</summary>
     [Test]
     public void FurnishingsAreDeterministic()

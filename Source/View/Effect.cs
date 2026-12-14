@@ -6,6 +6,9 @@ internal sealed partial class Effect : Sprite2D
     private float age;
     private float fallen;
 
+    /// <summary>Gets or sets the pictures it goes through once over its life; a single one, or none, leaves its picture as it is.</summary>
+    public IReadOnlyList<Texture2D> Frames { get; set; } = [];
+
     /// <summary>Gets or sets the drift in pixels per second.</summary>
     public Vector2 Drift { get; set; }
 
@@ -57,6 +60,11 @@ internal sealed partial class Effect : Sprite2D
         if (Room is null || Room(next))
         {
             Position = next;
+        }
+
+        if (Frames.Count > 1)
+        {
+            Texture = Frames[Math.Min(Frames.Count - 1, (int)(age / Life * Frames.Count))];
         }
 
         if (Grow != 0)

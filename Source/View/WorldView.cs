@@ -108,6 +108,8 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     private readonly List<Sprite2D> windows = [];
     private readonly List<Node> roomNodes = [];
     private readonly List<Sprite2D> beams = [];
+    // What shows through each window of a room, over the glass as painted.
+    private readonly List<(Sprite2D Node, int Column)> views = [];
     private readonly Dictionary<string, Texture2D?> paneTextures = [];
     private readonly HashSet<uint> glass = [.. new[] { "3c648c", "4c80b0", "5c94c4", "86bce0", "b4dcf4", "d4eefc" }.Select(hex => Color.FromHtml(hex).ToRgba32())];
     private readonly CanvasItemMaterial unshaded = new() { LightMode = CanvasItemMaterial.LightModeEnum.Unshaded };
@@ -282,6 +284,8 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             "flurry" => ("fx_snow", new Vector2(0, 10), 0.45f, 4),
             "grit" => ("fx_sand", new Vector2(0, 10), 0.4f, 4),
             "high_five" => ("fx_spark", new Vector2(0, -8), 0.55f, 4),
+            "defeat" => ("fx_poof", new Vector2(0, -6), 0.45f, 1),
+            "levelup" => ("fx_levelup", new Vector2(0, -10), 1.2f, 1),
             _ => ("fx_leaf", new Vector2(0, 8), 0.3f, 2),
         };
 
@@ -291,11 +295,12 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             sorted.AddChild(new Effect
             {
                 Texture = art.Get(sprite),
+                Frames = Burst(sprite),
                 // A falling star begins up in the sky and ends where its shard lies.
                 Position = new Vector2(x * 16, y * 16) + spread + (name == "starfall" ? new Vector2(42, -90) : Vector2.Zero),
                 Drift = drift + (spread * 2),
                 Life = life,
-                Linger = name == "note" ? life * 0.6f : 0,
+                Linger = name == "note" || art.Has(sprite + "_1") ? life * 0.6f : 0,
                 ZIndex = 5,
                 Scale = name == "blast" ? new Vector2(2.2f, 2.2f) : Vector2.One,
                 Modulate = name == "splash" ? new Color(0.5f, 0.7f, 1.6f) : name == "high_five" ? new Color(1.2f, 1, 0.4f) : Colors.White,
@@ -553,6 +558,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         Bob();
         DrawActors(state, playerId, delta);
         DrawSeats();
+        RaiseFlag(state, playerId);
         FadeCrowns(self, delta);
         FadeBuildings(map, self, delta);
         DrawAnimals(state, self);
@@ -782,6 +788,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
 
         roomNodes.Clear();
         beams.Clear();
+        views.Clear();
     }
 
     // A felled tree goes over, a broken thing flies to pieces and a struck one rattles.
@@ -864,6 +871,11 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         {
             if (piece.Sprite == "decor_window")
             {
+                Sprite2D view = new() { Centered = false, Position = new Vector2(piece.Cell.X * 16, (piece.Cell.Y * 16) + ground.Hung(piece.Sprite)), Visible = false };
+                ground.AddChild(view);
+                roomNodes.Add(view);
+                views.Add((view, piece.Cell.X));
+
                 Rect2 region = art.Region("decor_beam");
                 float fits = Math.Min(region.Size.X, ((map.Width - 1) * 16) - ((piece.Cell.X * 16) - 2));
 
@@ -883,6 +895,11 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                 ground.AddChild(lamp);
                 roomNodes.Add(lamp);
                 lamps.Add(lamp);
+                // The flame burns over the one painted on the wall.
+                Sprite2D flame = new() { Texture = art.Get(piece.Sprite), Centered = false, Position = new Vector2(piece.Cell.X * 16, piece.Cell.Y * 16) };
+                ground.AddChild(flame);
+                roomNodes.Add(flame);
+                stirring.Add((flame, [art.Get(piece.Sprite), art.Get(piece.Sprite + "_1"), art.Get(piece.Sprite), art.Get(piece.Sprite + "_2")], 7));
             }
         }
 
@@ -2136,6 +2153,61 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         return new Rect2(body.Position + name.Position + new Vector2((name.Size.X - wide) / 2, 1), new Vector2(wide, 8));
     }
 
+    // An effect of several pictures (its name, then _1, _2 and so on) goes through them over its life.
+    private Texture2D[] Burst(string sprite)
+    {
+        List<Texture2D> frames = [art.Get(sprite)];
+
+        while (art.Has($"{sprite}_{frames.Count}"))
+        {
+            frames.Add(art.Get($"{sprite}_{frames.Count}"));
+        }
+
+        return [.. frames];
+    }
+
+    // What the windows of a room look out on, which is the part of the day and its weather; a fine afternoon is the window as it is painted.
+    private void LookOut(GameState state)
+    {
+        (string[] Frames, float Pace)? outside = state.World.Weather switch
+        {
+            Weather.Rain or Weather.Storm => (["window_rain", "window_rain_1"], 6),
+            Weather.Snow => (["window_snow", "window_snow_1"], 2),
+            _ => state.Phase switch
+            {
+                DayPhase.Morning => (["window_morning"], 1),
+                DayPhase.Evening => (["window_evening", "window_evening", "window_evening_1"], 1.3f),
+                _ => null,
+            },
+        };
+
+        views.RemoveAll(view => !IsInstanceValid(view.Node));
+
+        foreach ((Sprite2D node, int column) in views)
+        {
+            node.Visible = outside is not null;
+
+            if (outside is { } scene)
+            {
+                node.Texture = art.Get(scene.Frames[(int)((clock * scene.Pace) + (column * 0.7f)) % scene.Frames.Length]);
+            }
+        }
+    }
+
+    // The flag of the mailbox is up only while this player has something to read in it.
+    private void RaiseFlag(GameState state, string playerId)
+    {
+        bool waiting = state.World.Letters.Any(letter => !letter.Read && (letter.To is null || letter.To == playerId));
+
+        foreach ((string sprite, Sprite2D node) in objects.Values)
+        {
+            if (sprite == "mailbox")
+            {
+                node.Texture = art.Get(waiting ? "mailbox" : "mailbox_empty");
+            }
+        }
+    }
+
     private void DrawEnemies(GameState state)
     {
         HashSet<int> seen = [];
@@ -2145,7 +2217,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             seen.Add(enemy.Id);
             // The cave dwellers among the slimes show their own colour, which is what a jar will hold.
             // The other kinds met in numbers come in a few colours too, which are only for looks.
-            Rect2 region = art.Region(enemy.Kind == "slime" && shownMap.IsMine ? "enemy_slime_blue" : art.Coat("enemy_" + enemy.Kind, enemy.Id));
+            Rect2 region = art.Region(enemy.Disguised ? "enemy_mimic_doze" : enemy.Kind == "slime" && shownMap.IsMine ? "enemy_slime_blue" : art.Coat("enemy_" + enemy.Kind, enemy.Id));
             Vector2 frame = new(region.Size.X / 2, region.Size.Y);
 
             if (!enemies.TryGetValue(enemy.Id, out Sprite2D? node))
@@ -2155,6 +2227,9 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                 node.Position = new Vector2(enemy.X * 16, enemy.Y * 16);
                 sorted.AddChild(node);
             }
+
+            // A blow squashes it for the moment that it shows.
+            node.Scale = enemy.Hurt > 0 ? new Vector2(1.15f, 0.85f) : Vector2.One;
 
             // A blow that throws a monster back does not turn it around.
             float step = (enemy.X * 16) - node.Position.X;
@@ -2166,7 +2241,9 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
 
             node.FlipH = leftward.TryGetValue(enemy.Id, out bool left) && (left ? drawnRightward : drawnLeftward).Contains(enemy.Kind);
             node.Position = node.Position.Lerp(new Vector2(enemy.X * 16, enemy.Y * 16), 0.5f);
-            node.RegionRect = new Rect2(region.Position + new Vector2((int)((clock * 4) + enemy.Id) % 2 * frame.X, 0), frame);
+            // What lies in wait holds its second picture, the one that gives it away, for only a blink in every few seconds.
+            int beat = (int)((clock * 4) + enemy.Id);
+            node.RegionRect = new Rect2(region.Position + new Vector2((enemy.Disguised ? beat % 18 == 0 ? 1 : 0 : beat % 2) * frame.X, 0), frame);
             node.SelfModulate = enemy.Hurt > 0 ? new Color(2, 0.8f, 0.8f) : Colors.White;
         }
 
@@ -3089,6 +3166,8 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             beam.Visible = day > 0;
             beam.Modulate = new Color(1, 1, 1, day);
         }
+
+        LookOut(state);
 
         // Flames never burn quite steadily, each in its own rhythm.
         for (int index = 0; index < lamps.Count; index++)

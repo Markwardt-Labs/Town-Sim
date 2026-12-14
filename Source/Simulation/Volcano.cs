@@ -132,7 +132,7 @@ internal sealed class Volcano(ICombat combat) : IVolcano
             if (map.GroundAt(cell) == Ground.Ash && allowed(cell) && map.ObjectAt(cell) is null && map.BuildingAt(cell) is null
                 && Math.Abs(cell.X - entrance.X) + Math.Abs(cell.Y - entrance.Y) > 4
                 // The chest on the summit comes back to its own spot, which nothing else may take.
-                && cell != map.Places["summit"] && !context.State.IsWayThrough(map, cell))
+                && cell != map.Places["summit"] && !context.State.IsWayThrough(map, cell) && !context.Occupied(map, cell))
             {
                 map.Objects[map.Index(cell)] = new MapObject { Kind = kind, Item = item, Health = health };
                 context.Touch(map, cell);

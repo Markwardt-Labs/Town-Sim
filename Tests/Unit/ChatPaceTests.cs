@@ -1,0 +1,40 @@
+namespace Markwardt.TownSim;
+
+/// <summary>Tests that nobody can flood the others with talk.</summary>
+internal sealed class ChatPaceTests(Node testScene) : TestClass(testScene)
+{
+    /// <summary>A flood is cut off after a few messages, its sender told once, and they are heard again a little later.</summary>
+    [Test]
+    public void AFloodIsHeldBack()
+    {
+        TestGame game = new(3, "Ada", "Bo");
+        PlayerState player = game.Player;
+
+        for (int message = 0; message < 50; message++)
+        {
+            game.Send(player, CommandKind.Chat, text: "again");
+        }
+
+        game.Context.Events.Count(happened => happened.Kind == SimEventKind.Chat).ShouldBe(5);
+        game.Context.Events.Count(happened => happened.Kind == SimEventKind.Toast && happened.Player == player.Id).ShouldBe(1);
+        game.Run(1.1f);
+        game.Context.Events.Clear();
+        game.Send(player, CommandKind.Chat, text: "sorry");
+        game.Context.Events.ShouldContain(happened => happened.Kind == SimEventKind.Chat);
+    }
+
+    /// <summary>A quick typist, a line every second and a half, is never held back.</summary>
+    [Test]
+    public void AQuickTypistIsHeard()
+    {
+        TestGame game = new(3, "Ada");
+
+        for (int message = 0; message < 40; message++)
+        {
+            game.Send(game.Player, CommandKind.Chat, text: "and another thing");
+            game.Run(1.5f);
+        }
+
+        game.Context.Events.Count(happened => happened.Kind == SimEventKind.Chat).ShouldBe(40);
+    }
+}

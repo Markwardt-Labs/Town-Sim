@@ -117,6 +117,7 @@ Star shards sell, count in the collection and make fine presents. With Ione livi
 - Hold a stone, face open water and use it to skip it. It hops up to nine times, as far as the water runs, and seven hops in one throw is an achievement. Each throw spends the stone.
 - Now and then a spot in the shallows glints with gold. Buy a **gold pan** from Bram, hold it beside the sparkle and use it on the water. Each swill costs 2 energy and washes out stone, ore, coal or clay, now and then a geode or a gem, and a spot is good for two. Glints move when the part of the day changes. Washing 25 pans is an achievement.
 - Interact with a grown oak or pine to shake it. Once a day each tree may let fall sap, an acorn or a pinecone, or now and then a wild find of the season.
+- Each season has finds of its own, among them **nettle tops** in spring, **elderflower** in summer, **rosehips** in fall and **spruce tips** in winter, which cook into nettle soup (Elowen: 3 nettles, potato), elderflower cordial (Juniper: 3 elderflowers, honey), rosehip syrup (Marigold: 4 rosehips) and spruce tea (Hazel: 3 spruce tips). Nettles also press into green dye and rosehips into red.
 - Wild finds left unpicked go over when the season changes, apart from black pearls, and the new season's begin to come up.
 - Patches of disturbed ground outdoors can be dug with the hoe, mostly for relics, otherwise amethyst, topaz, ore or coal.
 - Everyone can build a **rowboat** (40 wood, 15 fiber at a workbench). Hold it, face water and use it to get in; row with the usual walking controls, and use it again, interact with the bank or press the horse key beside one to step ashore. From the boat you can only fish (fish bite sooner out there), eat and pick up what floats. The boat stays in your pack all the while, and everyone can have their own out at once. Pets and companions wait on the nearest bank. A boat can slip round a barrier, but the road beyond stays shut until the way is cleared.
@@ -168,7 +169,7 @@ Anyone can make a **bird feeder** at a workbench (10 wood, 5 fiber). Put one dow
 
 While a farmer is on the map, every so often a bird that fits the place, season, part of the day and food comes to a feeder with food in it, using up one helping, and stays until the day moves on. Interact to **watch** it, once each, to get a feather (three from the rarer kinds) and a little foraging practice. The first watch of each kind is announced, and the journal lists all 20, with where, when and what each eats once seen and a hint until then. Shy birds (the robin and bluebird) only come when a bird bath stands within 5 tiles of the feeder. Only 4 visit between you in each part of the day (and none indoors, on Gannet Head, or in the sea cave or the Steaming Hollow, where a feeder takes no food), and the day moving on sends them all off.
 
-There are birds for the farm and forest (sparrow, robin, chickadee, goldfinch, cardinal, blue jay, bluebird, hummingbird, oriole, waxwing and woodpecker), the highlands and Frostpeak (snow bunting), the coast and Gull Isle (gull), Gull Isle (parrot), the Dunes (roadrunner) and, in the evening, the barn owl. Crows come to the farm, highlands and ruins for corn, potatoes or oats, magpies to the farm, forest and river for nuts, apples or wheat (one watch in three, a magpie leaves a copper bar, topaz, amethyst or ancient coin), kingfishers to the water for a sunfish, perch or bluegill, and puffins to the coast and Gull Isle for sardines or mackerel. Watching every kind and 60 visitors are achievements. 12 feathers and 10 fiber make a **feathered cap** at a workbench.
+There are birds for the farm and forest (sparrow, robin, chickadee, goldfinch, cardinal, blue jay, bluebird, hummingbird, oriole and waxwing), the forest, river and ruins (woodpecker), the highlands and Frostpeak (snow bunting), the coast and Gull Isle (gull), Gull Isle (parrot), the Dunes (roadrunner) and, in the evening, the barn owl. Crows come to the farm, highlands and ruins for corn, potatoes or oats, magpies to the farm, forest and river for nuts, apples or wheat (one watch in three, a magpie leaves a copper bar, topaz, amethyst or ancient coin), kingfishers to the water for a sunfish, perch or bluegill, and puffins to the coast and Gull Isle for sardines or mackerel. Watching every kind and 60 visitors are achievements. 12 feathers and 10 fiber make a **feathered cap** at a workbench.
 
 ## Dyes and weaving
 
@@ -346,10 +347,10 @@ Some meals also give a boost that lasts the rest of the current part of the day 
 
 | Boost | Meals | Effect |
 | --- | --- | --- |
-| Speed | Berry tart, honey pancakes, fruit salad, maple candy, carrot cake, goat cheese salad, deviled quail eggs, snow pea stir-fry, a cup of coffee, green tea, lettuce wraps, blueberry muffin, oat cookies, honey rice cakes, cactus salad, pineapple smoothie, frostberry pie, pumpkin candy, lotus dumplings, cress sandwich, strawberry shortcake, yuzu honey tea, samphire salad, chestnut dumplings, trail mix, maple custard | Walk faster |
-| Might | Pumpkin pie, stuffed pepper, cheesecake, lobster dinner, garlic bread, borscht, sushi, truffle pasta, bruschetta, beet salad, rye bread, yam pie, sunfruit tart, pineapple rice, urchin roll, hearth pie, clifftop omelet, cabbage rolls, stuffed artichoke, broccoli bake, goose egg frittata, fig tart, cheese souffle | Stronger weapons |
-| Angler | Fish stew, fish taco, mussel soup, grilled char, caviar toast, quail nest noodles, lemon tart, seafood paella, poppy seed cake, smelt fry, cloudberry cream, cod stew, asparagus soup, poached pear | Easier fishing |
-| Miner | Mushroom soup, chowder, cranberry sauce, oyster stew, kale soup, rice pudding, mushroom risotto, cornbread, burbot chowder, cattail fritters, Hollow hot pot, glazed winter roots, turnip stew, saffron buns, yak butter tea | Rocks break faster, extra ore |
+| Speed | Berry tart, honey pancakes, fruit salad, maple candy, carrot cake, goat cheese salad, deviled quail eggs, snow pea stir-fry, a cup of coffee, green tea, lettuce wraps, blueberry muffin, oat cookies, honey rice cakes, cactus salad, pineapple smoothie, frostberry pie, pumpkin candy, lotus dumplings, cress sandwich, strawberry shortcake, yuzu honey tea, samphire salad, chestnut dumplings, trail mix, maple custard, elderflower cordial | Walk faster |
+| Might | Pumpkin pie, stuffed pepper, cheesecake, lobster dinner, garlic bread, borscht, sushi, truffle pasta, bruschetta, beet salad, rye bread, yam pie, sunfruit tart, pineapple rice, urchin roll, hearth pie, clifftop omelet, cabbage rolls, stuffed artichoke, broccoli bake, goose egg frittata, fig tart, rosehip syrup, cheese souffle | Stronger weapons |
+| Angler | Fish stew, fish taco, mussel soup, grilled char, caviar toast, quail nest noodles, lemon tart, seafood paella, poppy seed cake, smelt fry, cloudberry cream, cod stew, asparagus soup, poached pear, spruce tea | Easier fishing |
+| Miner | Mushroom soup, chowder, cranberry sauce, oyster stew, kale soup, rice pudding, mushroom risotto, cornbread, burbot chowder, cattail fritters, Hollow hot pot, glazed winter roots, turnip stew, saffron buns, yak butter tea, nettle soup | Rocks break faster, extra ore |
 
 ## The supper service
 
@@ -402,6 +403,8 @@ Some floors, from the second down and never a fifth one, are not like the others
 - An **old fossil bed** has patches to dig with the hoe.
 - A **crawling floor** (from floor 3) is full of monsters. No rock hides its ladder until all of them are gone, and then a chest and a ladder appear by the way in.
 - A **crystal hollow** (from floor 6) is full of crystal.
+
+From floor 4, about one floor in four (never a crawling one) has a **mimic** on it: a chest that is not a chest, which now and then opens an eye. It springs when someone comes near or strikes it, and beaten it may leave bars and gems.
 
 Bombs (made from Bram's recipe, or bought from him) are set down by using one on open ground, outdoors or in the sea cave, mine or barrow, and go off two seconds later. The blast breaks rocks, ore, weeds, bushes and urns (tall grass is left as hay), hurts monsters badly and also hurts players who stand close. Nothing built or planted is damaged.
 
@@ -529,6 +532,8 @@ Boots are made at a workbench, mostly from what monsters leave behind. Wear a pa
 | Fur | 5 yeti fur, 4 wolf pelts, 1 cloth | Sable | Slightly faster walking, hurt 30% less |
 | Salamander | 6 salamander hides, 5 sulfur, 2 iron bars | Sable | Faster walking, hurt 30% less |
 | Gel soles | 2 amber jelly, 2 violet jelly, 1 cloth | Odile | Faster walking, hurt 15% less |
+| Diving flippers | 4 shark teeth, 4 glow jelly | Finn | Faster swimming, hurt 15% less |
+| Sea boots | 8 barnacle clusters, 6 petrel feathers, 1 cloth | Halvard | Faster walking, hurt 20% less |
 
 ## Gem settings
 
@@ -567,6 +572,8 @@ Wear a hat from the pack and take it off there. It is worn alongside a ring, and
 - The wardens' tallies send a slime cap, bat hood, skull mask and frog hat.
 - Teasel teaches the linen sun hat (3 bolts of linen, 5 fiber) and the woolly cap (1 cloth, 5 fiber), sewn at a workbench.
 - Halvard teaches the oilskin hat (1 cloth, 3 lamp oil, 5 fiber), sewn at a workbench, and his errand gives a keeper's cap.
+- Yarrow teaches the bamboo hat, and a feathered cap is made from the feathers of watched birds, both sewn at a workbench.
+- The Egg Hunt awards bunny ears, Spirit Night a witch hat, the warden's arena a champion's helm and a Lantern Night show a Lantern Bearer's hat.
 
 ## Weather and dress
 

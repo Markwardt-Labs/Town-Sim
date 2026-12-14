@@ -74,7 +74,7 @@ internal sealed class Diving(ICombat combat) : IDiving
 
             if (map.GroundAt(cell) == Ground.Seabed && !map.BesideVent(cell) && map.ObjectAt(cell) is null && map.BuildingAt(cell) is null
                 // The currents' chest comes back to its own spot, which nothing else may take.
-                && cell != map.Places["wreck"] && !context.State.IsWayThrough(map, cell))
+                && cell != map.Places["wreck"] && !context.State.IsWayThrough(map, cell) && !context.Occupied(map, cell))
             {
                 map.Objects[map.Index(cell)] = make();
                 context.Touch(map, cell);

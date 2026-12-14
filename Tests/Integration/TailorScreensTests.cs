@@ -71,7 +71,7 @@ internal sealed class TailorScreensTests(Node testScene) : TestClass(testScene)
         menu.Refresh(game.State, game.Player, "A test status.");
 
         menu.Words().ShouldContain($"Dye book 1/{game.Services.Catalog.Dyes.Count}");
-        menu.Words().ShouldContain("Poppy Red: from poppy x2, cranberry x3, tomato x3.");
+        menu.Words().ShouldContain("Poppy Red: from poppy x2, cranberry x3, tomato x3, rosehip x3.");
         menu.Words().ShouldContain("???: Blue blooms and dark berries.");
         menu.Words().ShouldContain("The sewing circle wants 4 dusk indigo dye (1/4). Bring it to Teasel in a talk.");
 

@@ -172,6 +172,10 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
     private readonly HashSet<string> knocked = [];
     private readonly Dictionary<string, float> soaking = [];
     private readonly Dictionary<string, float> restyled = [];
+    // How many seconds of talk each has in hand against the next message, and who has been told to slow down.
+    private readonly Dictionary<string, float> chattered = [];
+    private readonly HashSet<string> hushed = [];
+    private readonly int burst = 5;
     private float spawnSeconds = 20;
     private int slimeDay;
     private int slimeVisits;
@@ -343,7 +347,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
                     cut--;
                 }
 
-                context.Events.Add(new SimEvent { Kind = SimEventKind.Chat, Text = $"{actor.Name}: {said[..cut]}" });
+                Say(actor, said[..cut]);
             }
 
             return;
@@ -591,6 +595,14 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             }
         }
 
+        foreach (string id in chattered.Keys.ToList())
+        {
+            if ((chattered[id] -= seconds) <= 0)
+            {
+                chattered.Remove(id);
+            }
+        }
+
         List<PlayerState> players = [.. context.Active];
 
         if (players.Count == 0)
@@ -700,6 +712,27 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
         }
 
         return length == 0 ? "Farmer" : trimmed[..length];
+    }
+
+    // A few messages may follow close on one another, and one a second after that, which no typist outruns.
+    private void Say(PlayerState actor, string words)
+    {
+        float owed = chattered.GetValueOrDefault(actor.Id);
+
+        if (owed > burst - 1)
+        {
+            // Told once for each flurry, or a flood would be answered with a flood.
+            if (hushed.Add(actor.Id))
+            {
+                context.Toast(actor.Id, "You are talking too fast. That message was not sent.");
+            }
+
+            return;
+        }
+
+        chattered[actor.Id] = owed + 1;
+        hushed.Remove(actor.Id);
+        context.Events.Add(new SimEvent { Kind = SimEventKind.Chat, Text = $"{actor.Name}: {words}" });
     }
 
     // Words from another machine are kept to one line, so that none can stretch a name or a message down the screen.

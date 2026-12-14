@@ -287,6 +287,10 @@ internal sealed class Catalog : ICatalog
         Add("daffodil", "Daffodil", ItemKind.Forage, 30);
         Add("blackberry", "Blackberry", ItemKind.Forage, 20, 15, 6);
         Add("mint_herb", "Wild Mint", ItemKind.Forage, 35, 10, 5);
+        Add("nettle", "Nettle Tops", ItemKind.Forage, 25);
+        Add("elderflower", "Elderflower", ItemKind.Forage, 30);
+        Add("rosehip", "Rosehip", ItemKind.Forage, 35, 12, 5);
+        Add("spruce_tips", "Spruce Tips", ItemKind.Forage, 30, 8, 3);
         Add("glowcap", "Glowcap", ItemKind.Forage, 90, 20, 10);
         Add("snow_flower", "Snow Flower", ItemKind.Forage, 70);
         Add("watercress", "Watercress", ItemKind.Forage, 40, 12, 5);
@@ -459,6 +463,10 @@ internal sealed class Catalog : ICatalog
         Add("blueberry_muffin", "Blueberry Muffin", ItemKind.Food, 130, 70, 25, BuffKind.Speed);
         Add("beet_salad", "Beet Salad", ItemKind.Food, 780, 130, 55, BuffKind.Might);
         Add("melon_sorbet", "Melon Sorbet", ItemKind.Food, 420, 120, 40);
+        Add("nettle_soup", "Nettle Soup", ItemKind.Food, 170, 100, 40, BuffKind.Miner);
+        Add("elderflower_cordial", "Elderflower Cordial", ItemKind.Food, 220, 80, 30, BuffKind.Speed);
+        Add("rosehip_syrup", "Rosehip Syrup", ItemKind.Food, 210, 90, 45, BuffKind.Might);
+        Add("spruce_tea", "Spruce Tea", ItemKind.Food, 160, 70, 30, BuffKind.Angler);
         Add("poached_pear", "Poached Pear", ItemKind.Food, 310, 110, 45, BuffKind.Angler);
         Add("fig_tart", "Fig Tart", ItemKind.Food, 520, 150, 60, BuffKind.Might);
         Add("olive_oil", "Olive Oil", ItemKind.Artisan, 260, 20, 8);
@@ -1213,6 +1221,10 @@ internal sealed class Catalog : ICatalog
             new() { Output = "lemon_tart", Ingredients = Cost(("lemon", 1), ("wheat", 2), ("egg", 1)), Teacher = "juniper" },
             new() { Output = "poached_pear", Ingredients = Cost(("pear", 2), ("honey", 1)), Teacher = "juniper" },
             new() { Output = "fig_tart", Ingredients = Cost(("fig", 2), ("flour", 1), ("goat_cheese", 1)), Teacher = "hazel" },
+            new() { Output = "nettle_soup", Ingredients = Cost(("nettle", 3), ("potato", 1)), Teacher = "elowen" },
+            new() { Output = "elderflower_cordial", Ingredients = Cost(("elderflower", 3), ("honey", 1)), Teacher = "juniper" },
+            new() { Output = "rosehip_syrup", Ingredients = Cost(("rosehip", 4)), Teacher = "marigold" },
+            new() { Output = "spruce_tea", Ingredients = Cost(("spruce_tips", 3)), Teacher = "hazel" },
             new() { Output = "bruschetta", Ingredients = Cost(("olive_oil", 1), ("tomato", 1), ("bread", 1)), Teacher = "juniper" },
             new() { Output = "ratatouille", Ingredients = Cost(("eggplant", 1), ("tomato", 1), ("pepper", 1), ("onion", 1)), Teacher = "juniper" },
             new() { Output = "mushroom_risotto", Ingredients = Cost(("rice", 1), ("wild_mushroom", 2), ("goat_cheese", 1)), Teacher = "juniper" },
@@ -1372,6 +1384,7 @@ internal sealed class Catalog : ICatalog
             new() { Id = "crab", Name = "Shore Crab", Health = 36, Damage = 9, Speed = 1.6f, Drops = Loot(("shell", 0.7f), ("coral", 0.25f)) },
             new() { Id = "spider", Name = "Cave Spider", Health = 48, Damage = 12, Speed = 2.6f, Drops = Loot(("fiber", 0.7f), ("coal", 0.3f), ("amethyst", 0.05f)) },
             new() { Id = "ghost", Name = "Hollow Ghost", Health = 70, Damage = 16, Speed = 1.6f, Drops = Loot(("wisp_dust", 0.6f), ("ancient_coin", 0.2f), ("ruby", 0.05f)) },
+            new() { Id = "mimic", Name = "Mimic", Health = 70, Damage = 14, Speed = 2.1f, Drops = Loot(("iron_bar", 0.6f), ("topaz", 0.5f), ("amethyst", 0.5f), ("gold_bar", 0.3f)) },
             new() { Id = "golem", Name = "Ruin Golem", Health = 360, Damage = 22, Speed = 1.1f, Drops = Loot(("golem_core", 1f), ("crystal", 1f), ("gold_bar", 1f)) },
             new() { Id = "ember", Name = "Ember Slime", Health = 80, Damage = 18, Speed = 1.8f, Drops = Loot(("ember_shard", 0.5f), ("coal", 0.4f), ("slime_gel", 0.4f)) },
             new() { Id = "shade", Name = "Deep Shade", Health = 100, Damage = 20, Speed = 2.3f, Drops = Loot(("ember_shard", 0.25f), ("wisp_dust", 0.5f), ("diamond", 0.03f)) },
@@ -1508,10 +1521,10 @@ internal sealed class Catalog : ICatalog
         // The tailor's dyes, which fetch well under the plants they were made from, and the cloth and woven things that take their colour.
         Dyes =
         [
-            new() { Id = "red", Name = "Poppy Red", Color = "d8483c", Price = 40, Hint = "Red flowers, berries and fruit.", Sources = Cost(("poppy", 2), ("cranberry", 3), ("tomato", 3)) },
+            new() { Id = "red", Name = "Poppy Red", Color = "d8483c", Price = 40, Hint = "Red flowers, berries and fruit.", Sources = Cost(("poppy", 2), ("cranberry", 3), ("tomato", 3), ("rosehip", 3)) },
             new() { Id = "yellow", Name = "Sunflower Yellow", Color = "f2d03c", Price = 40, Hint = "Golden blooms and wild spring flowers.", Sources = Cost(("sunflower", 2), ("daffodil", 3), ("corn", 3), ("saffron", 1)) },
             new() { Id = "blue", Name = "Cornflower Blue", Color = "4a88d8", Price = 40, Hint = "Blue blooms and dark berries.", Sources = Cost(("aster", 2), ("blueberry", 3), ("bog_myrtle", 3)) },
-            new() { Id = "green", Name = "Fern Green", Color = "56ac48", Price = 40, Hint = "Leafy crops and herbs.", Sources = Cost(("kale", 2), ("mint_herb", 3), ("cucumber", 3)) },
+            new() { Id = "green", Name = "Fern Green", Color = "56ac48", Price = 40, Hint = "Leafy crops and herbs.", Sources = Cost(("kale", 2), ("mint_herb", 3), ("cucumber", 3), ("nettle", 4)) },
             new() { Id = "purple", Name = "Heather Purple", Color = "9456c4", Price = 40, Hint = "Violet flowers, and crops that grow dark.", Sources = Cost(("pansy", 2), ("lavender", 2), ("eggplant", 2), ("grape", 3)) },
             new() { Id = "orange", Name = "Ochre Orange", Color = "ee8a2c", Price = 40, Hint = "Orange roots and squashes.", Sources = Cost(("carrot", 3), ("pumpkin", 1), ("tulip", 2)) },
             new() { Id = "crimson", Name = "Flame Crimson", Color = "b8203c", Price = 110, Rare = true, Hint = "Only a flower bred from two others burns this deep.", Sources = Cost(("flame_tulip", 1)) },
@@ -1808,10 +1821,10 @@ internal sealed class Catalog : ICatalog
     /// <inheritdoc />
     public IReadOnlyList<IReadOnlyList<string>> ForageFinds { get; } =
     [
-        ["daffodil", "mint_herb", "wild_mushroom"],
-        ["blackberry", "mint_herb", "shell"],
-        ["wild_mushroom", "blackberry", "glowcap", "hazelnut"],
-        ["snow_flower", "glowcap", "holly"],
+        ["daffodil", "mint_herb", "wild_mushroom", "nettle"],
+        ["blackberry", "mint_herb", "shell", "elderflower"],
+        ["wild_mushroom", "blackberry", "glowcap", "hazelnut", "rosehip"],
+        ["snow_flower", "glowcap", "holly", "spruce_tips"],
     ];
 
     /// <inheritdoc />
@@ -2774,7 +2787,7 @@ internal sealed class Catalog : ICatalog
                 Story = "A hermit healer raised me. The last thing my teacher spoke of was a grove of glowcaps, and I am still looking for it.",
                 Offers = "Potions, healing and foraging wisdom.",
                 ArrivalHint = "With the forest open, forage 8 wild things.",
-                Loved = ["glowcap", "snow_flower", "wisp_dust"], Liked = ["watercress", "mint_herb", "wild_mushroom", "daffodil", "blackberry", "honey", "hazelnut", "star_shard", "coral", "edelweiss", "tea_set", "garlic", "firefly", "lotus", "bog_myrtle", "damselfly", "lavender", "lavender_honey", "green_tea", "poppy", "aster", "star_poppy", "moon_aster", "leek", "leek_tart"], Disliked = ["boar_hide", "coal", "bat_wing"],
+                Loved = ["glowcap", "snow_flower", "wisp_dust"], Liked = ["watercress", "nettle", "elderflower", "nettle_soup", "mint_herb", "wild_mushroom", "daffodil", "blackberry", "honey", "hazelnut", "star_shard", "coral", "edelweiss", "tea_set", "garlic", "firefly", "lotus", "bog_myrtle", "damselfly", "lavender", "lavender_honey", "green_tea", "poppy", "aster", "star_poppy", "moon_aster", "leek", "leek_tart"], Disliked = ["boar_hide", "coal", "bat_wing"],
                 Stock = [Sells("health_potion", 120), Sells("energy_tonic", 120), Sells("mint_herb", 70)],
                 Room = new() { Wall = "wall_panels", Rug = "green" },
                 Furniture = ["mushroom_log", "potted_fern", "clay_pot", "rocking_chair", "flower_pot", "garden_urn"],
@@ -3076,7 +3089,7 @@ internal sealed class Catalog : ICatalog
                 Story = "Nine years I played inns and weddings and never stayed past the last verse. I heard this valley still sings. Maybe a song can have a home.",
                 Offers = "Songs that carry you home, quicken your step, water the fields, lull monsters, call the animals and bring rain, as well as instruments, music boxes and wind chimes.",
                 ArrivalHint = "With an innkeeper here, build the tavern, so there is a room to sing in.",
-                Loved = ["maple_candy", "peach", "lavender_honey"], Liked = ["honey", "cherry", "apple", "poached_pear", "blossom_honey", "lemonade", "green_tea", "berry_tart", "cricket", "shell", "tulip", "firefly", "maple_syrup", "wool", "maple_custard"], Disliked = ["coal", "old_boot", "tin_can", "slime_gel"],
+                Loved = ["maple_candy", "peach", "lavender_honey"], Liked = ["honey", "cherry", "apple", "rosehip", "elderflower_cordial", "poached_pear", "blossom_honey", "lemonade", "green_tea", "berry_tart", "cricket", "shell", "tulip", "firefly", "maple_syrup", "wool", "maple_custard"], Disliked = ["coal", "old_boot", "tin_can", "slime_gel"],
                 Stock = [Sells("music_stand", 150), Sells("lute", 600), Sells("music_box", 900), Sells("harp", 1800)],
                 Room = new() { Wall = "wall_roses", Floor = "floor_birch", Rug = "plum" },
                 Furniture = ["piano", "harp", "music_stand", "hand_drum", "lute", "armchair"],

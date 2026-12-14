@@ -83,6 +83,18 @@ internal static class GameStateExtensions
         /// <summary>Gets a value indicating whether the sunken reef can be got to: the sailboat is mended and a farmer has a diving helmet.</summary>
         public bool CanDive => state.World.Cleared.Contains("skiff") && state.Players.Values.Any(player => player.Inventory.CountOf("diving_helmet") > 0);
 
+        /// <summary>Tells whether any of a beast's feet are on a tile, so that nothing solid may be put there. A pet at a farmer's heels moves along with them.</summary>
+        /// <param name="map">The map.</param>
+        /// <param name="cell">The tile.</param>
+        /// <returns>Whether an animal, a slime or a pet at its leisure is on it.</returns>
+        public bool HasBeastOn(MapState map, Cell cell)
+        {
+            bool On(float x, float y) => cell.X >= (int)MathF.Floor(x - 0.3f) && cell.X <= (int)MathF.Floor(x + 0.3f) && cell.Y >= (int)MathF.Floor(y - 0.3f) && cell.Y <= (int)MathF.Floor(y + 0.15f);
+            return state.Animals.Any(animal => animal.Map == map.Id && On(animal.X, animal.Y))
+                || state.Pets.Any(pet => pet.Follows is null && pet.Map == map.Id && On(pet.X, pet.Y))
+                || (map.Id == "settlement" && state.Slimes.Any(slime => On(slime.X, slime.Y)));
+        }
+
         /// <summary>Tells whether a tile is a way in or out, or lies before a door, where nothing may come up of itself.</summary>
         /// <param name="map">The map.</param>
         /// <param name="cell">The tile.</param>

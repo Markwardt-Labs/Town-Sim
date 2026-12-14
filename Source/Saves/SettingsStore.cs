@@ -76,12 +76,7 @@ internal sealed class SettingsStore(IGameJson json, DataFolder folder) : ISettin
 
     /// <inheritdoc />
     public void Save(Settings settings)
-    {
-        // Written beside and moved into place, so a crash midway cannot cut the file short.
-        Directory.CreateDirectory(folder.Root);
-        File.WriteAllText(Path + ".tmp", json.Write(settings));
-        File.Move(Path + ".tmp", Path, true);
-    }
+        => folder.Replace(Path, json.Write(settings));
 
     private void SetAside()
     {

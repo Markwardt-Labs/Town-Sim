@@ -210,7 +210,7 @@ internal sealed class Pets(IMovement movement, ICombat combat, IMapGenerator gen
             // A fond dog goes for whatever comes near.
             EnemyState? quarry = pet.Kind == "dog" && pet.Affection >= 60
                 ? context.State.Enemies
-                    .Where(enemy => enemy.Map == pet.Map && Distance(enemy.X, enemy.Y, leader.X, leader.Y) < 4)
+                    .Where(enemy => enemy.Map == pet.Map && !enemy.Disguised && Distance(enemy.X, enemy.Y, leader.X, leader.Y) < 4)
                     .MinBy(enemy => Distance(enemy.X, enemy.Y, pet.X, pet.Y))
                 : null;
 

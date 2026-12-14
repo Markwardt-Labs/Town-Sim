@@ -4,7 +4,7 @@
 
 ## Commands
 
-A command comes off the network, so the host takes nothing in it on trust. What belongs to a screen (buying, selling, upgrades, animals, pets, the collection, errands, trade runs, the supper, the board and the mail) is heeded only from a player the host has let at that screen (`PlayerState.Visiting`): by opening a shop, board or mailbox (`ISimContext.Show`), or by talking with the villager, whose screens open once the talk has ended. It is not asked how near they stand now, since keepers walk off while the screen is up. The visit ends when the menu closes, and on a change of map, a fall, leaving or a new day.
+A command comes off the network, so the host takes nothing in it on trust. What belongs to a screen (buying, selling, upgrades, animals, pets, the collection, errands, trade runs, the supper, the board and the mail) is heeded only from a player the host has let at that screen (`PlayerState.Visiting`): by opening a shop, board or mailbox (`ISimContext.Show`), or by talking with the villager, whose screens open once the talk has ended. It is not asked how near they stand now, since keepers walk off while the screen is up. The visit ends when the menu closes, and on a change of map, a fall, leaving or a new day. Chat is paced on the host: five messages may follow close on one another and one a second after that, and the sender is told when one is held back.
 
 The reeling contest is played on the angler's own screen, so its outcome is the client's word. The host accepts a catch only for a fish it put on the line, and only once: a landing reported sooner than the gauge could fill is a fish that got away, and a chest is won only if one was snagged and there was time to hook it. That time is the line's own countdown, which waits while the world holds still; lag only ever makes a result arrive later.
 
@@ -49,6 +49,8 @@ The settlement's tier (camp, hamlet, village, town) only rises. Each new tier pl
 Raising a building clears growth and soil under it and in a margin beside and below it, but never the map's treeline; what was growing there is dropped beside it, since an upgrade can come overnight without anyone choosing it. Growing never destroys what players placed: a thing or fruit tree under the footprint, with its contents, moves to the nearest free tile, as does everything placed in a villager's home when it is rebuilt (whoever is inside steps out, and what lies on its floor is carried to the door).
 
 Tall grass is a weed with its own count and rule. It does not take the room of other weeds: the day turn creeps it from the tufts that stand and seeds a new patch once a map is down to under half its share, which also gives it to saves from before it existed.
+
+Nothing solid is put down where somebody stands (`ISimContext.Occupied`: a farmer, a villager, an animal, a slime or a pet at its leisure), whether it grows, falls from one of the storyteller's events, is left as a reward or goes up with a project. What was due there goes elsewhere or waits.
 
 ## Interiors and dungeon floors
 
@@ -156,7 +158,7 @@ A recipe is a row in the catalog, matched on the set of things put in, and `Alch
 
 A song is a row in the catalog naming its teacher and the hearts it takes, and `Songs` carries it out. What a player has learned and the day each was last played are kept on the player, so co-op farmers learn and play their own. The host refuses a song not learned, one already played that day, and one asked for while busy or talking; one that would change nothing is not used up. None makes goods or money, so they cannot be farmed.
 
-A dozing monster is skipped by `Combat` until its time runs out. The heaviest doze only briefly, so that the lullaby is no free kill on a boss, and the minstrel as a companion cannot lull them at all.
+A dozing monster is skipped by `Combat` until its time runs out. The heaviest doze only briefly, so that the lullaby is no free kill on a boss, and the minstrel as a companion cannot lull them at all. A mimic is a monster whose doze never runs out (`EnemyState.Lying`): coming near or hurting it wakes it, a lullaby leaves it as it is, and until then it is drawn as a chest.
 
 ## High fives
 
