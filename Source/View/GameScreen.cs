@@ -691,6 +691,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
 
         return (ahead, Shaking(state, map, ahead) is { Length: > 0 } shake ? shake
             : self.Held == "stone" && map.GroundAt(ahead) == Ground.Water && map.ObjectAt(ahead) is null ? "Space: Skip a stone"
+            : self.Held == "stone" && map.ObjectAt(ahead) is { Kind: ObjectKind.Placed, Item: "cairn" } pile && pile.Look < services.Catalog.CairnHeight ? "Space: Balance a stone"
             : self.Held == "gold_pan" && Glinting(state, map, ahead) ? "Space: Pan the glinting water"
             : self.Held == "toy_ball" && Fetcher(state, self) ? "Space: Throw the ball"
             : self.Held == "bubble_wand" && map.Id != "tavern_room" ? "Space: Blow bubbles"
@@ -954,10 +955,10 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
                 "caravan" => "Trade at the caravan",
                 "shrine" => "Make an offering",
                 "barrow" => state.World.Cleared.Contains("barrowdoor") ? "Enter the barrow" : "Try the door",
-                "hot_spring" => "Soak in the spring",
+                "hot_spring" => self.Bathed == state.World.Day ? "Soaked enough for today" : "Soak in the spring",
                 "bathhouse" => state.Villagers["yarrow"].Arrived ? "Visit the bathhouse" : "",
                 "lighthouse" => state.World.BeaconLit ? "The beacon is lit" : state.Phase != DayPhase.Evening ? "Light the beacon in the evening" : "Light the beacon",
-                "well" => "Make a wish (50g)",
+                "well" => self.Wished == state.World.Day ? "The well has heard your wish" : state.World.Money < 50 ? "A wish costs 50g" : "Make a wish (50g)",
                 "tavern" => state.Supper.Running ? "Join the supper" : state.Villagers["juniper"].Arrived ? "Visit the tavern" : "",
                 "coop" or "barn" => self.Held == "hay" ? "Store the hay" : "Enter",
                 "hutch" => self.Held == "fiber" ? "Fill the trough" : self.Held?.StartsWith("jar_", StringComparison.Ordinal) == true ? "Let it in" : "Look in on the hutch",

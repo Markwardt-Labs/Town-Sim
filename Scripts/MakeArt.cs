@@ -4733,6 +4733,34 @@ static partial class Art
         return Grounded(c);
     }
 
+    // The farmers' own home in the other colours it can be painted, each with the tin it comes in as its picture.
+    private static void HousePaints()
+    {
+        string[] paints = ["d86438", "3c6cb4", "58884c", "8c5494", "d8a428"];
+
+        for (int paint = 0; paint < paints.Length; paint++)
+        {
+            Ramp coat = Ramp.Of(paints[paint]);
+            Canvas tin = New(16, 16);
+            Part(tin, l => l.Box(3, 5, 10, 10, Iron).Rect(3, 8, 10, 4, coat.Mid).Rect(3, 8, 2, 4, coat.Light).Rect(11, 8, 2, 4, coat.Dark));
+            tin.Ellipse(8, 5, 5, 2, coat.Mid).Rect(5, 4, 4, 1, coat.Light).Rect(4, 6, 2, 2, coat.Mid).Line(4, 4, 8, 1, "8c8494").Line(8, 1, 12, 4, "8c8494");
+            Add("paint_" + paint, tin);
+
+            // The first is how it is built, and is drawn already.
+            if (paint == 0)
+            {
+                continue;
+            }
+
+            Add($"house_player_0_paint{paint}", Tent(paints[paint], 10));
+
+            for (int tier = 1; tier <= 3; tier++)
+            {
+                Add($"house_player_{tier}_paint{paint}", House("player", coat, tier));
+            }
+        }
+    }
+
     private static void Buildings()
     {
         foreach ((string owner, string color) in Owners)
@@ -12531,6 +12559,7 @@ static partial class Art
         string[][] bee = [[".LL.", "BfBe", ".ff."], ["....", "BfBe", "LLff"]];
 
         foreach ((string bug, string[][] frames, string body, string wing, string shine) in (ReadOnlySpan<(string, string[][], string, string, string)>)[
+            ("orange_tip", winged, "4a4450", "f4f4f0", "f08c24"), ("peacock_butterfly", winged, "3a1c24", "c8342c", "4c84e0"), ("cicada", winged, "5c6c2c", "d8f0f0", "c83c28"), ("hercules_beetle", beetle, "a89030", "2b1a2c", "e0cc60"),
             ("white_butterfly", winged, "4a4450", "f4f4f0", "c8d0e0"), ("swallowtail", winged, "3a2434", "f8dc50", "2b1a2c"), ("luna_moth", winged, "f4f4e8", "a0e8b8", "f8e870"), ("mantis", hopper, "58a838", "2c6c30", "a8dc54"), ("rose_chafer", beetle, "2c9c5c", "2b1a2c", "f0d860"), ("monarch", winged, "3a2420", "f08c24", "ffd060"), ("apollo", winged, "4a4450", "fdf6e0", "e04838"),
             ("blue_morpho", winged, "2a2440", "3c84f0", "90d0ff"), ("snow_moth", winged, "8890a8", "e8f4ff", "a8c4e8"), ("desert_moth", winged, "6c5030", "dcb474", "f4dca8"), ("atlas_moth", winged, "5c2c20", "b05434", "f0c890"),
             ("ladybug", beetle, "d83830", "2b1a2c", "2b1a2c"), ("stag_beetle", beetle, "5c3420", "2b1a2c", "9c6840"), ("glow_beetle", beetle, "2c6450", "2b1a2c", "90ffd0"), ("scarab", beetle, "2c8c80", "2b1a2c", "f4c430"), ("water_strider", beetle, "586878", "2b1a2c", "8cb4d0"), ("firefly", beetle, "4c3c30", "2b1a2c", "fcf470"),
@@ -13010,6 +13039,7 @@ static partial class Art
     {
         Butterflies();
         Beetles();
+        MoreBugs();
         Fliers();
         Hoppers();
         HuntingGear();
@@ -27252,6 +27282,102 @@ static partial class Art
     }
 }
 
+// A spring butterfly, a painted one, a singer and a giant.
+static partial class Art
+{
+    private static void MoreBugs()
+    {
+        Rgba feeler = "3a2434";
+
+        // A white butterfly with its forewings dipped in orange.
+        Dictionary<char, Rgba> tipped = With(('1', "ffffff"), ('2', "ece8dc"), ('3', "b8bccc"), ('d', "5e5a6c"), ('o', "f08c24"), ('O', "ffb850"));
+        string[] tipSpread = [".ooO....", ".ooOO11.", ".oO1d11k", ".1111112", "..11122k", "...2222k", "..11222k", "..1d223k", "..12233.", "...333.."];
+        Critter("orange_tip", (c, f) =>
+        {
+            if (f == 0)
+            {
+                Mirrored(c, 4, tipped, "..oOO...", "..ooO11.", "..1d111k", "...1112k", "....222k", "...1223k", "...2233.", "....33..");
+            }
+            else
+            {
+                Mirrored(c, 3, tipped, "....oO..", "....oO1.", "....1d1.", ".....11k", ".....12k", "......2k", ".....12k", ".....23.");
+            }
+        }, (c, f) =>
+        {
+            Pair(c, 6, 3 - f, feeler);
+            Pair(c, 5, 2 - f, feeler);
+        });
+        Specimen("orange_tip", c => Mirrored(c, 3, tipped, tipSpread), c =>
+        {
+            Pair(c, 6, 2, feeler);
+            Pair(c, 5, 1, feeler);
+        });
+
+        // Deep red with a great blue eye near the tip of each wing.
+        Dictionary<char, Rgba> peacock = With(('K', "3a1c24"), ('R', "c8342c"), ('r', "e8643c"), ('y', "f8e8a0"), ('b', "4c84e0"));
+        string[] peacockSpread = [".KKK....", ".KyyKKK.", ".KybyRRk", ".KyyyRrK", ".KKRRrrk", "...KRRrk", "..KRybKk", "..KRyyKk", "..KKRKK.", "...KKK.."];
+        Critter("peacock_butterfly", (c, f) =>
+        {
+            if (f == 0)
+            {
+                Mirrored(c, 4, peacock, ".KKK....", ".KybKK..", ".KyyRRKk", ".KKRRrrk", "...KRRrk", "..KRybrk", "..KRyRKk", "...KKK..");
+            }
+            else
+            {
+                Mirrored(c, 3, peacock, "...KK...", "...KybK.", "...KyRK.", "....KRRk", "....KRrk", ".....Kbk", "....KRrk", "....KKKk");
+            }
+        }, (c, f) =>
+        {
+            Pair(c, 6, 3 - f, feeler);
+            Pair(c, 5, 2 - f, feeler);
+        });
+        Specimen("peacock_butterfly", c => Mirrored(c, 3, peacock, peacockSpread), c =>
+        {
+            Pair(c, 6, 2, feeler);
+            Pair(c, 5, 1, feeler);
+        });
+
+        // Broad head with eyes set wide, and long glassy wings laid back along a stout body.
+        Dictionary<char, Rgba> cicada = With(('w', "d8f0f0"), ('v', "8cb4b4"), ('b', "5c6c2c"), ('h', "8c9c40"), ('e', "c83c28"));
+        Critter("cicada", (c, f) =>
+        {
+            if (f == 0)
+            {
+                Mirrored(c, 4, cicada, ".....ehh", ".....hhh", "....wbhb", "...wvbbb", "..wvw.bb", ".wvww.bh", ".www...b");
+            }
+            else
+            {
+                Mirrored(c, 4, cicada, ".....ehh", ".....hhh", "....wbhb", "....vbbb", "...wvwbb", "...wv.bh", "...ww..b");
+            }
+        }, (c, f) =>
+        {
+            Pair(c, 4, 6 + f, feeler);
+            Pair(c, 3, 7 + f, feeler);
+        });
+        Specimen("cicada", c => Mirrored(c, 2, cicada, ".....ehh", "....ehhh", ".....hhh", "....wbhb", "...wvbbb", "..wvwhbb", "..wvw.bh", ".wvww.bb", ".wvw...b", ".ww.....", ".......b"), c =>
+        {
+            Pair(c, 4, 2, feeler);
+            Pair(c, 3, 1, feeler);
+        });
+
+        // An olive giant with a long forked horn.
+        Ramp olive = new("5c4c18", "a89030", "e0cc60");
+        Ramp horn = new("2c2028", "4c3844", "806878");
+        void Giant(Canvas c, int f)
+        {
+            c.Ball(8, 11, 4.2f, 4.2f, olive).Line(8, 8, 8, 15, "3c3010");
+            c.Px(6, 10, "3c3010").Px(10, 12, "3c3010").Px(6, 13, "3c3010").Px(11, 10, "3c3010");
+            c.Ball(8, 7.5f, 3.4f, 2.2f, horn);
+            // The long horn sweeps out and hooks over at the tip, with a tine half way along.
+            c.Line(8, 6, 9, 3, horn.Mid).Line(9, 3, 8 - f, 1, horn.Light).Px(7 - f, 1, horn.Light).Px(6 - f, 2, horn.Mid).Px(10, 4, horn.Mid).Px(11, 3, horn.Light);
+            c.Px(5, 7, horn.Mid).Px(10, 7, horn.Mid);
+        }
+
+        Critter("hercules_beetle", Giant, (c, f) => SixLegs(c, f, 2, 8, horn.Dark));
+        Specimen("hercules_beetle", c => Giant(c, 0), c => SixLegs(c, 0, 2, 9, horn.Dark));
+    }
+}
+
 // The bug hotel, and more hats.
 static partial class Art
 {
@@ -31924,6 +32050,8 @@ static partial class Art
         Vases();
         Stems();
         OrnamentLooks();
+        Cairns();
+        HousePaints();
         FlowerDishes();
     }
 
@@ -32141,6 +32269,43 @@ static partial class Art
             "..123..",
             "..223..",
             "..233..");
+    }
+
+    // Flat stones balanced one on another, each a touch narrower and set a little off the one below, and a sprig of blossom on a full pile.
+    private static void Cairns()
+    {
+        Ramp[] rocks = [Stone, new Ramp("6c6474", "948ca0", "c4bccc"), new Ramp("746454", "a08c74", "d0bc9c")];
+        (int Width, int Lean)[] pile = [(12, 0), (10, 1), (9, -1), (8, 1), (8, -1), (7, 0), (6, 1), (6, -1), (5, 0), (4, 0)];
+
+        for (int extra = 0; extra <= 8; extra++)
+        {
+            Canvas c = New(16, 40);
+            int foot = 39;
+
+            // The base is two stones, and every one balanced after is another.
+            for (int index = 0; index < extra + 2; index++)
+            {
+                (int width, int lean) = pile[index];
+                Ramp rock = rocks[index % rocks.Length];
+                int left = 8 - (width / 2) + lean;
+                Part(c, l => l.Ellipse(left + (width / 2f), foot - 2, width / 2f, 2.3f, rock.Mid).Rect(left + 1, foot - 4, width - 3, 1, rock.Light).Rect(left + 2, foot - 1, width - 3, 1, rock.Dark), 0.8f);
+                foot -= 3;
+            }
+
+            if (extra == 8)
+            {
+                c.Line(8, foot, 8, foot - 3, "3c7c34").Px(7, foot - 4, "f86c8c").Px(9, foot - 4, "f86c8c").Px(8, foot - 5, "f86c8c").Px(8, foot - 3, "f86c8c").Px(8, foot - 4, "fbe068");
+            }
+
+            Add(extra == 0 ? "cairn" : "cairn_look" + extra, Grounded(c, 2, 2, 70));
+
+            if (extra == 1)
+            {
+                Canvas icon = New(16, 16);
+                icon.Blit(c, 0, -24);
+                Add("item_cairn", icon);
+            }
+        }
     }
 
     // Another look of the lamp post, with the same breathing glow.

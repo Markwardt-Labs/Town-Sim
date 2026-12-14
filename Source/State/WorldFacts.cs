@@ -45,6 +45,9 @@ internal sealed class WorldFacts
     /// <summary>Gets or sets which of the catalog's walls the players' home has.</summary>
     public int WallStyle { get; set; }
 
+    /// <summary>Gets or sets which colour the outside of the home is painted.</summary>
+    public int PaintStyle { get; set; }
+
     /// <summary>Gets or sets the projects built.</summary>
     public HashSet<string> Projects { get; set; } = [];
 

@@ -446,4 +446,30 @@ internal sealed class PastimeTests(Node testScene) : TestClass(testScene)
         player.Sailed.ShouldBe(game.World.Day);
         player.Inventory.CountOf("bark_boat").ShouldBe(1);
     }
+
+    /// <summary>Stones balance on a cairn until it takes no more or comes down, and none is ever lost.</summary>
+    [Test]
+    public void ACairnGrowsOrFallsAndLosesNoStone()
+    {
+        game.Farm.Objects[game.Farm.Index(field)] = new MapObject { Kind = ObjectKind.Placed, Item = "cairn", Health = 1 };
+        MapObject cairn = game.Farm.ObjectAt(field)!;
+        game.Hold(player, "stone", 99);
+        int tallest = 0;
+        bool fell = false;
+
+        for (int stone = 0; stone < 60; stone++)
+        {
+            int before = cairn.Look;
+            game.Use(player, field);
+            game.Run(0.6f);
+            tallest = Math.Max(tallest, cairn.Look);
+            fell |= cairn.Look == 0 && before > 0;
+
+            int lying = game.State.Drops.Where(drop => drop.Item == "stone").Sum(drop => drop.Count);
+            (player.Inventory.CountOf("stone") + cairn.Look + lying).ShouldBe(99);
+        }
+
+        fell.ShouldBeTrue();
+        tallest.ShouldBeInRange(3, 8);
+    }
 }

@@ -27,7 +27,7 @@ internal sealed class CritterTests(Node testScene) : TestClass(testScene)
 
         game.State.Critters.Count.ShouldBe(4);
         game.State.Critters.ShouldAllBe(critter => critter.Map == "settlement");
-        string[] abroad = ["white_butterfly", "ladybug", "bumblebee", "swallowtail", "rose_chafer"];
+        string[] abroad = ["white_butterfly", "ladybug", "bumblebee", "swallowtail", "rose_chafer", "orange_tip"];
         game.State.Critters.ShouldAllBe(critter => abroad.Contains(critter.Kind));
         game.State.Critters.Select(critter => critter.Id).ShouldBeUnique();
     }
@@ -207,7 +207,7 @@ internal sealed class CritterTests(Node testScene) : TestClass(testScene)
         game.World.Total("bugs").ShouldBe(1);
         game.World.Total("insect_kinds").ShouldBe(1);
         game.World.Insects.ShouldBe(["ladybug"]);
-        game.Context.Events.ShouldContain(happened => happened.Kind == SimEventKind.Announce && happened.Text == "Ada netted the valley's first ladybug! (1/22)");
+        game.Context.Events.ShouldContain(happened => happened.Kind == SimEventKind.Announce && happened.Text == "Ada netted the valley's first ladybug! (1/26)");
 
         game.Context.Events.Clear();
         Add("ladybug", target.X + 0.5f, target.Y + 0.5f);

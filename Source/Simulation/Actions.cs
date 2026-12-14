@@ -189,6 +189,12 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             return;
         }
 
+        if (item == "stone" && map.ObjectAt(target) is { Kind: ObjectKind.Placed, Item: "cairn" } cairn)
+        {
+            pastimes.Stack(context, player, map, target, cairn);
+            return;
+        }
+
         bool skipping = item == "stone" && map.GroundAt(target) == Ground.Water && map.ObjectAt(target) is null;
 
         bool panning = item == "gold_pan";
@@ -1765,6 +1771,12 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         if (found is { Item: "scarecrow", Text: { } lent })
         {
             context.Drop(lent, 1, map.Id, target.X + 0.5f, target.Y + 0.7f);
+        }
+
+        // A cairn comes apart into its base and the stones balanced on it.
+        if (found is { Item: "cairn", Look: > 0 })
+        {
+            context.Drop("stone", found.Look, map.Id, target.X + 0.5f, target.Y + 0.7f);
         }
 
         // What was in a feeder comes back out with it.

@@ -1306,6 +1306,10 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
         {
             context.State.World.WallStyle = style;
         }
+        else if (part == "paint" && style >= 0 && style < context.Catalog.Paints.Count)
+        {
+            context.State.World.PaintStyle = style;
+        }
     }
 
     private void ReadMail(PlayerState actor)

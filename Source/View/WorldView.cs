@@ -135,7 +135,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     private int shownWidth;
     private Season shownSeason;
     private Season foliage;
-    private (int Floor, int Wall) shownDecor;
+    private (int Floor, int Wall, int Paint) shownDecor;
     private (int Day, DayPhase Phase) shownTurn;
     private float clock;
     private float mistSeconds;
@@ -318,6 +318,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             "starfall" => ("fx_star", new Vector2(-70, 150), 0.6f, 1),
             "note" => ("fx_note", new Vector2(0, -12), 1f, 1),
             "parcel" => ("fx_parcel", new Vector2(14, -30), 1.1f, 1),
+            "tumble" => ("item_stone", new Vector2(0, 26), 0.6f, 5),
             "steam" => ("fx_steam", new Vector2(0, -16), 0.9f, 3),
             "flurry" => ("fx_snow", new Vector2(0, 10), 0.45f, 4),
             "grit" => ("fx_sand", new Vector2(0, 10), 0.4f, 4),
@@ -347,7 +348,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                 Life = life,
                 Linger = name == "note" || art.Has(sprite + "_1") ? life * 0.6f : 0,
                 ZIndex = 5,
-                Scale = name == "blast" ? new Vector2(2.2f, 2.2f) : Vector2.One,
+                Scale = name switch { "blast" => new Vector2(2.2f, 2.2f), "tumble" => new Vector2(0.6f, 0.6f), _ => Vector2.One },
                 Modulate = name switch
                 {
                     "splash" => new Color(0.5f, 0.7f, 1.6f),
@@ -609,7 +610,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         }
 
         // The home's decor comes with the shared facts, which leave the map revision as it was.
-        (int Floor, int Wall) decor = (state.World.FloorStyle, state.World.WallStyle);
+        (int Floor, int Wall, int Paint) decor = (state.World.FloorStyle, state.World.WallStyle, state.World.PaintStyle);
 
         (int Day, DayPhase Phase) turn = (state.World.Day, state.Phase);
 
@@ -944,7 +945,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     {
         // Where no snow lies in winter, and under a roof, what is in leaf stays green.
         foliage = map.Snowbound(season) ? Season.Winter : season == Season.Winter || map.IsIndoors ? Season.Summer : season;
-        ground.Show(map, season, shownDecor);
+        ground.Show(map, season, (shownDecor.Floor, shownDecor.Wall));
         lava.Show(map);
         Unfurnish();
 
@@ -1252,7 +1253,9 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         foreach (BuildingState building in map.Buildings)
         {
             Vector2 foot = new((building.X + (building.Width / 2f)) * 16, (building.Y + building.Height) * 16);
-            buildings[building.Id] = Standing(building.Sprite, foot);
+            // The farmers' own home stands in the paint they chose for it.
+            string painted = $"{building.Sprite}_paint{shownDecor.Paint}";
+            buildings[building.Id] = Standing(building.Id == "home" && art.Has(painted) ? painted : building.Sprite, foot);
 
             if (Stirring(building.Sprite, "") is { } turning)
             {
@@ -2849,7 +2852,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                 string kind = living.GetMeta("kind").AsString();
                 Rect2 region = art.Region("tank_" + kind);
                 Vector2 frame = new(region.Size.X / 2, region.Size.Y);
-                bool crawls = kind is "ladybug" or "stag_beetle" or "glow_beetle" or "cricket" or "grasshopper" or "scarab" or "water_strider" or "mantis" or "rose_chafer";
+                bool crawls = kind is "ladybug" or "stag_beetle" or "glow_beetle" or "cricket" or "grasshopper" or "scarab" or "water_strider" or "mantis" or "rose_chafer" or "hercules_beetle";
                 // Those on foot keep to the moss, and the rest flit about above it.
                 living.Position = crawls
                     ? new Vector2(MathF.Round(MathF.Sin(time * 0.5f) * 3) + ((number - 1) * 2), -8.5f)

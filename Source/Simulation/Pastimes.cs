@@ -30,6 +30,14 @@ internal interface IPastimes
     /// <param name="water">The tile of water it is set on.</param>
     void Sail(ISimContext context, PlayerState player, MapState map, Cell water);
 
+    /// <summary>Sets another stone on a cairn. The taller it stands the likelier the lot comes down, and twice as likely in a gale.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="player">The player, who holds the stone.</param>
+    /// <param name="map">Their map.</param>
+    /// <param name="target">The tile of the cairn.</param>
+    /// <param name="cairn">The cairn.</param>
+    void Stack(ISimContext context, PlayerState player, MapState map, Cell target, MapObject cairn);
+
     /// <summary>Uses a handful: on a tile within reach it starts or heaps up a figure, and otherwise a snowball is thrown.</summary>
     /// <param name="context">The game.</param>
     /// <param name="player">The player, who holds it.</param>
@@ -70,6 +78,9 @@ internal sealed class Pastimes(ISocial social) : IPastimes
     private readonly int delight = 20;
     // How far a bark boat gets in a gale, the hardest wind there is, in tiles.
     private readonly int voyage = 9;
+    // How many stones a cairn stands safely with, and the added chance in a hundred of a fall with each one above those.
+    private readonly int steady = 3;
+    private readonly int wobble = 6;
 
     /// <inheritdoc />
     public bool Gather(ISimContext context, PlayerState player, MapState map, Cell target)
@@ -131,6 +142,59 @@ internal sealed class Pastimes(ISocial social) : IPastimes
         {
             context.Toast(player.Id, hops == 1 ? "Plop. Once." : $"The stone skips {hops} times.");
         }
+    }
+
+    /// <inheritdoc />
+    public void Stack(ISimContext context, PlayerState player, MapState map, Cell target, MapObject cairn)
+    {
+        // One stone at a time, each watched to see whether it stays.
+        if (player.Act == PlayerAct.Using)
+        {
+            return;
+        }
+
+        if (cairn.Look >= context.Catalog.CairnHeight)
+        {
+            context.Toast(player.Id, "It will not take another stone.");
+            return;
+        }
+
+        if (!player.Inventory.Remove("stone"))
+        {
+            return;
+        }
+
+        player.Do(PlayerAct.Using, 0.8f);
+        int risk = Math.Max(0, cairn.Look - steady + 1) * wobble;
+
+        if (!map.IsIndoors && context.State.World.Wind == Wind.Gale)
+        {
+            risk *= 2;
+        }
+
+        if (context.Random.Next(100) < risk)
+        {
+            // Every stone is there to be picked up again, the last among them.
+            context.Drop("stone", cairn.Look + 1, map.Id, target.X + 0.5f, target.Y + 0.9f);
+            context.Effect("tumble", map.Id, target.X + 0.5f, target.Y - 0.5f);
+            context.Sound("mine", map.Id, target.X, target.Y);
+            context.Toast(player.Id, $"The cairn comes down, {cairn.Look + 1} stones high!");
+            cairn.Look = 0;
+        }
+        else
+        {
+            cairn.Look++;
+            context.Effect("chip", map.Id, target.X + 0.5f, target.Y - (cairn.Look * 0.18f));
+            context.Sound("pickup", map.Id, target.X, target.Y);
+
+            if (cairn.Look == context.Catalog.CairnHeight)
+            {
+                context.State.World.Count("cairns");
+                context.Announce($"{player.Name} has balanced a cairn as high as it will go!");
+            }
+        }
+
+        context.Touch(map, target);
     }
 
     /// <inheritdoc />

@@ -118,6 +118,8 @@ A mine floor's theme is drawn when it is made, apart from its layout, which depe
 
 The storyteller's limits for a day are kept in `WorldFacts`, so loading a save does not renew them.
 
+A cairn is a placed object whose `MapObject.Look` counts the stones balanced on it, so it is drawn by the same rule as an ornament's other looks without being one that can be cycled.
+
 `Post` keeps a present sent from the mailbox in `WorldFacts.Parcels` until `DayCycle` delivers it. The gift limits are spent when it is sent, so that posting and handing over cannot both count in one day, while the friendship and the thank-you letter come with delivery.
 
 Prizes handed out as a day ends go through `ISimContext.Prize`, which mails what a full pack cannot take: the winner may have left the game and would never see it on the ground.

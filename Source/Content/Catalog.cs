@@ -6,6 +6,9 @@ internal interface ICatalog
     /// <summary>Gets every item by identifier.</summary>
     IReadOnlyDictionary<string, ItemInfo> Items { get; }
 
+    /// <summary>Gets how many stones can be balanced on a cairn's base.</summary>
+    int CairnHeight { get; }
+
     /// <summary>Gets what it costs to send a present by post.</summary>
     int Postage { get; }
 
@@ -113,6 +116,9 @@ internal interface ICatalog
 
     /// <summary>Gets the walls the players' home can be given, the one it starts with first.</summary>
     IReadOnlyList<StyleInfo> Walls { get; }
+
+    /// <summary>Gets the colours the outside of the home can be painted, the first being as it was built.</summary>
+    IReadOnlyList<StyleInfo> Paints { get; }
 
     /// <summary>Gets what each villager is like to have along for a day.</summary>
     IReadOnlyList<CompanionInfo> Companions { get; }
@@ -637,6 +643,7 @@ internal sealed class Catalog : ICatalog
         Add("toy_ball", "Fetch Ball", ItemKind.Special, 10, supply: true);
         Add("bubble_wand", "Bubble Wand", ItemKind.Special, 6, supply: true);
         Add("bark_boat", "Bark Boat", ItemKind.Special, 8, supply: true);
+        Add("cairn", "Cairn", ItemKind.Placeable, 5);
         Add("umbrella", "Umbrella", ItemKind.Special, 60, supply: true);
         Add("bow", "Bow", ItemKind.Tool);
         Add("arrow", "Arrow", ItemKind.Special, supply: true);
@@ -667,7 +674,7 @@ internal sealed class Catalog : ICatalog
         Add("globe", "Globe", ItemKind.Placeable, 100);
         Add("banner", "Banner", ItemKind.Placeable, 30);
 
-        (string Id, string Name, int Price)[] insects = [("white_butterfly", "White Butterfly", 30), ("ladybug", "Ladybug", 40), ("bumblebee", "Bumblebee", 45), ("monarch", "Monarch", 80), ("dragonfly", "Dragonfly", 90), ("cricket", "Cricket", 50), ("firefly", "Firefly", 70), ("grasshopper", "Grasshopper", 45), ("stag_beetle", "Stag Beetle", 160), ("snow_moth", "Snow Moth", 120), ("glow_beetle", "Glow Beetle", 140), ("apollo", "Apollo Butterfly", 200), ("damselfly", "Damselfly", 75), ("water_strider", "Water Strider", 55), ("scarab", "Scarab", 150), ("desert_moth", "Desert Moth", 130), ("blue_morpho", "Blue Morpho", 220), ("atlas_moth", "Atlas Moth", 240), ("swallowtail", "Swallowtail", 85), ("rose_chafer", "Rose Chafer", 65), ("mantis", "Mantis", 110), ("luna_moth", "Luna Moth", 170)];
+        (string Id, string Name, int Price)[] insects = [("white_butterfly", "White Butterfly", 30), ("orange_tip", "Orange Tip", 50), ("peacock_butterfly", "Peacock Butterfly", 90), ("cicada", "Cicada", 65), ("hercules_beetle", "Hercules Beetle", 220), ("ladybug", "Ladybug", 40), ("bumblebee", "Bumblebee", 45), ("monarch", "Monarch", 80), ("dragonfly", "Dragonfly", 90), ("cricket", "Cricket", 50), ("firefly", "Firefly", 70), ("grasshopper", "Grasshopper", 45), ("stag_beetle", "Stag Beetle", 160), ("snow_moth", "Snow Moth", 120), ("glow_beetle", "Glow Beetle", 140), ("apollo", "Apollo Butterfly", 200), ("damselfly", "Damselfly", 75), ("water_strider", "Water Strider", 55), ("scarab", "Scarab", 150), ("desert_moth", "Desert Moth", 130), ("blue_morpho", "Blue Morpho", 220), ("atlas_moth", "Atlas Moth", 240), ("swallowtail", "Swallowtail", 85), ("rose_chafer", "Rose Chafer", 65), ("mantis", "Mantis", 110), ("luna_moth", "Luna Moth", 170)];
 
         foreach ((string id, string name, int price) in insects)
         {
@@ -702,6 +709,10 @@ internal sealed class Catalog : ICatalog
             new() { Id = "rose_chafer", Seasons = [Season.Spring, Season.Summer], Maps = ["settlement", "ruins"], Phases = daytime, Weight = 8 },
             new() { Id = "mantis", Seasons = bright, Maps = ["forest", "settlement"], Phases = daytime, Weight = 4 },
             new() { Id = "luna_moth", Seasons = summer, Maps = ["forest", "marsh"], Phases = evening, Weight = 4 },
+            new() { Id = "orange_tip", Seasons = [Season.Spring], Maps = meadows, Phases = daytime, Weight = 12 },
+            new() { Id = "peacock_butterfly", Seasons = bright, Maps = ["settlement", "forest", "ruins"], Phases = daytime, Weight = 8 },
+            new() { Id = "cicada", Seasons = summer, Maps = ["forest", "ruins", "river"], Phases = daytime, Weight = 8 },
+            new() { Id = "hercules_beetle", Seasons = all, Maps = ["isle"], Phases = evening, Weight = 3 },
         ];
 
         Offerings =
@@ -1242,6 +1253,7 @@ internal sealed class Catalog : ICatalog
             new() { Output = "glazed_vase", NeedsWorkbench = true, Ingredients = Cost(("clay", 3), ("coal", 1)), Teacher = "elowen" },
             new() { Output = "bubble_wand", Ingredients = Cost(("wood", 3), ("sap", 3)) },
             new() { Output = "bark_boat", Ingredients = Cost(("wood", 2), ("fiber", 2)) },
+            new() { Output = "cairn", Ingredients = Cost(("stone", 3)) },
             new() { Output = "rocking_chair", NeedsWorkbench = true, Ingredients = Cost(("wood", 18), ("fiber", 6)), Teacher = "rowan" },
             new() { Output = "garden_swing", NeedsWorkbench = true, Ingredients = Cost(("wood", 30), ("fiber", 12)), Teacher = "rowan" },
             new() { Output = "hammock", NeedsWorkbench = true, Ingredients = Cost(("wood", 16), ("fiber", 40)), Teacher = "finn" },
@@ -1760,6 +1772,7 @@ internal sealed class Catalog : ICatalog
             Goal("rings", "Light on Your Feet", "Dance in fairy rings 10 times between you", "rings", 10, 600),
             Goal("arrangements", "Florist", "Make every named arrangement", "arrangements", Arrangements.Count, 1500),
             Goal("parcels", "Special Delivery", "Send 20 presents by post between you", "parcels", 20, 600),
+            Goal("cairns", "Balancing Act", "Balance a cairn as high as it will go", "cairns", 1, 500),
             Goal("voyages", "Fair Winds", "Send a bark boat its farthest, in a gale", "voyages", 1, 300),
         ];
     }
@@ -1772,6 +1785,9 @@ internal sealed class Catalog : ICatalog
 
     /// <inheritdoc />
     public int Postage { get; } = 25;
+
+    /// <inheritdoc />
+    public int CairnHeight { get; } = 8;
 
     /// <inheritdoc />
     public IReadOnlySet<string> Drinks { get; }
@@ -2201,6 +2217,16 @@ internal sealed class Catalog : ICatalog
         new() { Id = "wall_roses", Name = "Rose paper" },
         new() { Id = "wall_panels", Name = "Green paneling" },
         new() { Id = "wall_brick", Name = "Red brick" },
+    ];
+
+    /// <inheritdoc />
+    public IReadOnlyList<StyleInfo> Paints { get; } =
+    [
+        new() { Id = "paint_0", Name = "Russet, as built" },
+        new() { Id = "paint_1", Name = "Harbor blue" },
+        new() { Id = "paint_2", Name = "Moss green" },
+        new() { Id = "paint_3", Name = "Plum" },
+        new() { Id = "paint_4", Name = "Sunflower gold" },
     ];
 
     /// <inheritdoc />
