@@ -238,6 +238,20 @@ internal sealed class FarmingTests(Node testScene) : TestClass(testScene)
         game.Messages.ShouldContain(message => message.Contains("too tired"));
     }
 
+    /// <summary>A ripe fruit on a plant that keeps bearing is not lost to the pickaxe.</summary>
+    [Test]
+    public void ThePickaxeSparesARipeRegrownCrop()
+    {
+        CropInfo crop = game.Services.Catalog.Crops["tomato"];
+        game.Farm.Soil[game.Farm.Index(plot)] = new SoilState { Crop = crop.Id, Days = 100, Harvested = true };
+        game.Farm.SoilAt(plot)!.Ripe(crop).ShouldBeTrue();
+        game.Hold(player, "pickaxe");
+
+        game.Use(player, plot);
+
+        game.Farm.SoilAt(plot)!.Crop.ShouldBe(crop.Id);
+    }
+
     private void Till()
     {
         game.Hold(player, "hoe");

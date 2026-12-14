@@ -49,6 +49,7 @@ internal sealed class HighlandsTests(Node testScene) : TestClass(testScene)
     public void TheForestLeadsUpToTheHighlands()
     {
         MapState forest = game.State.Maps["forest"];
+        game.World.Cleared.Add("rockfall");
         forest.Objects.Remove(forest.Index(new Cell(24, 1)));
         game.Stand(player, new Cell(24, 1), "forest");
         game.State.Enemies.Clear();

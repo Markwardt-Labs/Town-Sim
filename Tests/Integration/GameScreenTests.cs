@@ -98,8 +98,9 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
 
         string coat = screens.Art.Coat("animal_chicken", hen.Id);
         Rect2 standing = screens.Art.Region(coat);
+        Rect2 fidgeting = screens.Art.Region(coat + "_idle");
         Rect2 toward = screens.Art.Region(coat + "_down");
-        screen.All<Sprite2D>().ShouldContain(sprite => sprite.RegionEnabled && standing.Encloses(sprite.RegionRect));
+        screen.All<Sprite2D>().ShouldContain(sprite => sprite.RegionEnabled && (standing.Encloses(sprite.RegionRect) || fidgeting.Encloses(sprite.RegionRect)));
         screen.All<Sprite2D>().ShouldNotContain(sprite => sprite.RegionEnabled && toward.Encloses(sprite.RegionRect));
     }
 

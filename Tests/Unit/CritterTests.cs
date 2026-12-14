@@ -246,6 +246,43 @@ internal sealed class CritterTests(Node testScene) : TestClass(testScene)
         game.Messages.ShouldContain("Your pack is full.");
     }
 
+    /// <summary>A bug hotel lets a place hold more insects and give more in a day, and draws some round it, however many are built.</summary>
+    [Test]
+    public void ABugHotelDrawsMoreInsects()
+    {
+        Cell site = new(here.X + 3, here.Y);
+        game.Farm.Objects[game.Farm.Index(site)] = new MapObject { Kind = ObjectKind.Placed, Item = "bug_hotel", Health = 1 };
+        game.Farm.Objects[game.Farm.Index(new Cell(site.X, site.Y + 2))] = new MapObject { Kind = ObjectKind.Placed, Item = "bug_hotel", Health = 1 };
+
+        Update(400);
+
+        game.State.Critters.Count.ShouldBe(6);
+        game.State.Critters.ShouldContain(critter => MathF.Abs(critter.X - site.X) < 6 && MathF.Abs(critter.Y - site.Y) < 8);
+
+        game.State.Netted["settlement"] = 10;
+        Update(400);
+        game.State.Critters.ShouldNotBeEmpty();
+
+        game.State.Netted["settlement"] = 15;
+        Update(4);
+        game.State.Critters.ShouldBeEmpty();
+    }
+
+    /// <summary>Peeking into a bug hotel says whether anything is stirring.</summary>
+    [Test]
+    public void ABugHotelCanBePeekedInto()
+    {
+        Cell site = new(here.X + 1, here.Y);
+        game.Farm.Objects[game.Farm.Index(site)] = new MapObject { Kind = ObjectKind.Placed, Item = "bug_hotel", Health = 1 };
+
+        game.Send(player, CommandKind.Interact, site);
+        game.Messages.ShouldContain("All is quiet inside just now.");
+
+        Update(4);
+        game.Send(player, CommandKind.Interact, site);
+        game.Messages.ShouldContain("Something is rustling inside, and its neighbors are out and about.");
+    }
+
     /// <summary>A dear insect uses up more of a place's day than a plain one, so the rarest cannot be netted ten at a time for a fortune.</summary>
     [Test]
     public void DearInsectsUseUpMoreOfTheDay()

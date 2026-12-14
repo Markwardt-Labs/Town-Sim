@@ -822,6 +822,12 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
         return heading;
     }
 
+    // Only where the barrier itself stands, so the way back is never shut.
+    private bool Barred(MapState map, string area)
+        => context.Catalog.Obstacles.Any(obstacle => obstacle.Area == area
+            && !context.State.World.Cleared.Contains(obstacle.Id)
+            && map.Objects.Values.Any(barrier => barrier.Kind == ObjectKind.Obstacle && barrier.Item == obstacle.Id));
+
     private bool Slot(int slot)
         => slot is >= 0 and < 36;
 
@@ -996,7 +1002,15 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
 
         if (map.Warps.FirstOrDefault(warp => warp.From == here) is { } exit)
         {
-            actions.Travel(context, player, exit.Map, exit.To);
+            // A boat can get round a barrier, so the road onward asks after the way itself.
+            if (!Barred(map, exit.Map))
+            {
+                actions.Travel(context, player, exit.Map, exit.To);
+            }
+            else if (knocked.Add(player.Id))
+            {
+                context.Toast(player.Id, "The way there is still closed.");
+            }
         }
         else if (map.ObjectAt(here)?.Kind == ObjectKind.LadderDown)
         {

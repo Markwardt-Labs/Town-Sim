@@ -7,6 +7,7 @@ internal sealed partial class TablePanel(ScreenServices services, Action<PlayerC
     private readonly float drop = 0.09f;
     private readonly string[] pieces = ["table_acorn", "table_berry"];
     private readonly Color hollow = new(0.2f, 0.11f, 0.08f);
+    private PanelContainer panel = null!;
     private Label versus = null!;
     private Label status = null!;
     private Control frame = null!;
@@ -28,6 +29,9 @@ internal sealed partial class TablePanel(ScreenServices services, Action<PlayerC
     /// <summary>Gets the column the next piece will go down.</summary>
     public int Column => column;
 
+    /// <summary>Gets where the left edge of the panel lies on screen, or 0 while it is not shown.</summary>
+    public float Edge => Visible ? panel.GlobalPosition.X : 0;
+
     /// <inheritdoc />
     public override void _Ready()
     {
@@ -41,7 +45,7 @@ internal sealed partial class TablePanel(ScreenServices services, Action<PlayerC
         middle.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         // Clear of the pack along the foot of the screen.
         middle.OffsetBottom = -24;
-        PanelContainer panel = ui.Panel();
+        panel = ui.Panel();
         middle.AddChild(panel);
         VBoxContainer stack = ui.Column(2);
         panel.AddChild(stack);

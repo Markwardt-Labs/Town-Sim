@@ -191,7 +191,9 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         hud.Covered = menu.IsOpen || self.Conversation is not null || seated;
         hud.Paged = menu.IsOpen;
         hud.Talking = !menu.IsOpen && self.Conversation is not null;
-        hud.Raised = !menu.IsOpen && world.NearsBottom(self);
+        hud.Beside = menu.IsOpen ? 0 : table.Edge;
+        // At the game table the hotbar is away anyway, and the timer of a supper goes below the board.
+        hud.Raised = !menu.IsOpen && (seated || world.NearsBottom(self));
         // Whoever is asleep, knocked down or soaking is offered nothing, since nothing would answer; a line in the water can be drawn in.
         string offered = self.Activity == PlayerActivity.Casting ? "Space: Reel in" : nearby.Prompt;
         hud.Refresh(state, self, busy || self.Activity is PlayerActivity.Sleeping or PlayerActivity.Downed or PlayerActivity.Soaking ? "" : Buttoned(offered));
@@ -565,6 +567,12 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             return (new Cell((int)fallen.X, (int)fallen.Y), "E: Help " + fallen.Name + " up");
         }
 
+        // From a boat there is little to reach but what floats, and the bank; interacting with anyone ashore only steps out.
+        if (self.Afloat)
+        {
+            return Rowing(state, self, map);
+        }
+
         if (Table(state, self, map) is { } table)
         {
             return table;
@@ -580,12 +588,6 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         {
             string name = services.Catalog.Villager(near.Id)!.Name;
             return (new Cell((int)MathF.Floor(near.X), (int)MathF.Floor(near.Y)), $"E: {Approach(state, self, near.Id, name)}");
-        }
-
-        // From a boat there is little to reach but what floats, and the bank.
-        if (self.Afloat)
-        {
-            return Rowing(state, self, map);
         }
 
         if (self.Map == "home" && state.World.Children
@@ -627,7 +629,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         {
             if (Prompt(state, self, map, cell) is { Length: > 0 } prompt)
             {
-                return (cell, "E: " + prompt);
+                return (cell, OnTop(state, self, map, cell) ?? "E: " + prompt);
             }
         }
 
@@ -652,17 +654,16 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         // A pet is offered only where there is nothing else to do, as it is forever underfoot.
         if (pet is not null)
         {
-            string deed = !pet.Petted ? "Pet " : pet.Follows == self.Id ? "Send home " : "Call ";
             Cell there = new((int)MathF.Floor(pet.X), (int)MathF.Floor(pet.Y));
             // A friend on the same tile is handed what is held before any pet is reached.
-            return (there, Handing(state, self, there) ?? $"E: {deed}{pet.Name}");
+            return (there, Handing(state, self, there) ?? $"E: {Deed(self, pet)}{pet.Name}");
         }
 
         return (ahead, Shaking(state, map, ahead) is { Length: > 0 } shake ? shake
             : self.Held == "stone" && map.GroundAt(ahead) == Ground.Water && map.ObjectAt(ahead) is null ? "Space: Skip a stone"
             : self.Held == "gold_pan" && Glinting(state, map, ahead) ? "Space: Pan the glinting water"
             : self.Held == "toy_ball" && Fetcher(state, self) ? "Space: Throw the ball"
-            : self.Held == "bubble_wand" ? "Space: Blow bubbles"
+            : self.Held == "bubble_wand" && map.Id != "tavern_room" ? "Space: Blow bubbles"
             : self.Held == "rowboat" && map.GroundAt(ahead) == Ground.Water ? "Space: Launch the boat"
             : Gathering(state, self, map, ahead));
     }
@@ -697,6 +698,33 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
                 && session.State?.Maps.GetValueOrDefault(other.Map)?.Underfoot(other.X, other.Y) == cell) is { } friend
             ? $"E: Give {services.Catalog.Items[handful].Name.ToLowerInvariant()} to {friend.Name}"
             : null;
+
+    // Whoever is on a seat or a rug is reached before it: a friend who can be handed what is held, then a villager tagging along, then a pet.
+    private string? OnTop(GameState state, PlayerState self, MapState map, Cell cell)
+    {
+        if (map.ObjectAt(cell) is not { Kind: ObjectKind.Placed } under || !(under.Item.IsSeat || (under.Item.IsWalkThrough && services.Catalog.Dyeable.Contains(under.Item))))
+        {
+            return null;
+        }
+
+        if (Handing(state, self, cell) is { } gift)
+        {
+            return gift;
+        }
+
+        bool Within(float x, float y, float reach, float down)
+            => MathF.Abs(x - cell.X - 0.5f) < 0.9f && MathF.Abs(y - cell.Y - down) < reach && MathF.Abs(x - self.X) < 2.2f && MathF.Abs(y - self.Y) < 2.2f;
+
+        if (state.Villagers.Values.FirstOrDefault(villager => villager.Arrived && villager.Following is not null && villager.Map == self.Map && Within(villager.X, villager.Y, 1.3f, 0.7f)) is { } along)
+        {
+            return $"E: {Approach(state, self, along.Id, services.Catalog.Villager(along.Id)!.Name)}";
+        }
+
+        return state.Pets.FirstOrDefault(pet => pet.Map == self.Map && Within(pet.X, pet.Y, 1, 0.6f)) is { } found ? $"E: {Deed(self, found)}{found.Name}" : null;
+    }
+
+    private string Deed(PlayerState self, PetState pet)
+        => !pet.Petted ? "Pet " : pet.Follows == self.Id ? "Send home " : "Call ";
 
     // Trees are all about, so only the one faced is offered, and only while it has not been shaken today.
     private string Shaking(GameState state, MapState map, Cell cell)
@@ -908,6 +936,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             { Kind: ObjectKind.Placed, Item: "farm_stand" } => "Stock the stand",
             { Kind: ObjectKind.Placed, Item: "bird_feeder" } => Feeder(state, self, cell),
             { Kind: ObjectKind.Placed, Item: "weathervane" } => "Read the vane",
+            { Kind: ObjectKind.Placed, Item: "bug_hotel" } => "Peek inside",
             { Kind: ObjectKind.Placed, Item: "telescope" } => "Look through the telescope",
             { Kind: ObjectKind.Placed, Item: "waystone" } => "Travel",
             { Kind: ObjectKind.Placed, Item: "race_post" } => self.Dash is null ? "Run the course" : "Give up the run",

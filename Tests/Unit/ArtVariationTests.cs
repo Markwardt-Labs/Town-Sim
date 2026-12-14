@@ -4,6 +4,7 @@ namespace Markwardt.TownSim;
 internal sealed class ArtVariationTests(Node testScene) : TestClass(testScene)
 {
     private IArt art = null!;
+    private Image? atlas;
 
     /// <summary>Loads the sheet.</summary>
     /// <returns>A task for the loading.</returns>
@@ -73,6 +74,98 @@ internal sealed class ArtVariationTests(Node testScene) : TestClass(testScene)
         }
     }
 
+    /// <summary>Seen from the side, the second beat of a walking beast lifts a foot off the ground.</summary>
+    [Test]
+    public void TheStepReadsFromTheSide()
+    {
+        foreach (string beast in (ReadOnlySpan<string>)["animal_chicken", "animal_duck", "animal_quail", "animal_goose", "animal_cow", "animal_sheep", "animal_goat", "animal_pig", "animal_alpaca", "animal_yak", "pet_dog", "pet_cat", "pet_turtle"])
+        {
+            using Image sheet = Cut(beast);
+            int wide = sheet.GetWidth() / 2;
+            int Footing(int left) => Enumerable.Range(left, wide).Count(x => sheet.GetPixel(x, sheet.GetHeight() - 1).A > 0);
+
+            Footing(wide).ShouldBeLessThan(Footing(0), beast);
+        }
+    }
+
+    /// <summary>Every farm animal and pet, in every coat, has a blink and a stir for standing about, from the side and head on.</summary>
+    [Test]
+    public void StandingBeastsHaveABlinkAndAStir()
+    {
+        ICatalog catalog = new Catalog();
+
+        foreach (string beast in catalog.Animals.Keys.Select(animal => "animal_" + animal).Concat(catalog.Pets.Select(pet => "pet_" + pet.Kind)))
+        {
+            foreach (string name in Enumerable.Range(0, 3).SelectMany(id => ((string[])["", "_down"]).Select(pose => art.Coat(beast, id) + pose)))
+            {
+                art.Region(name + "_idle").Size.ShouldBe(art.Region(name).Size, name);
+                using Image walking = Cut(name);
+                using Image idle = Cut(name + "_idle");
+                int wide = idle.GetWidth() / 2;
+
+                foreach (int frame in (ReadOnlySpan<int>)[0, 1])
+                {
+                    Enumerable.Range(0, idle.GetHeight()).Sum(y => Enumerable.Range(0, wide).Count(x => idle.GetPixel((frame * wide) + x, y) != walking.GetPixel(x, y))).ShouldBeGreaterThan(0, $"{name} {frame}");
+                }
+            }
+        }
+    }
+
+    /// <summary>The monsters met in numbers come in several colours, each with both beats.</summary>
+    [Test]
+    public void MonstersComeInSeveralColours()
+    {
+        foreach ((string monster, int colours) in (ReadOnlySpan<(string, int)>)[("bat", 3), ("spider", 3), ("sporeling", 3), ("crab", 3), ("boar", 3), ("toad", 2), ("serpent", 2), ("scorpion", 2), ("frost_wolf", 2), ("jellyfish", 2)])
+        {
+            string[] coats = [.. Enumerable.Range(0, colours).Select(id => art.Coat("enemy_" + monster, id))];
+
+            coats.Select(Pixels).Distinct().Count().ShouldBe(colours, monster);
+            coats.ShouldAllBe(coat => art.Region(coat).Size == art.Region("enemy_" + monster).Size, monster);
+            art.Coat("enemy_" + monster, colours).ShouldBe("enemy_" + monster);
+        }
+    }
+
+    /// <summary>No monster's two beats are nearly the same picture.</summary>
+    [Test]
+    public void EveryMonsterMoves()
+    {
+        foreach (string monster in new Catalog().Enemies.Keys.Where(monster => monster != "wisp"))
+        {
+            using Image sheet = Cut("enemy_" + monster);
+            int wide = sheet.GetWidth() / 2;
+            int moved = Enumerable.Range(0, sheet.GetHeight()).Sum(y => Enumerable.Range(0, wide).Count(x => sheet.GetPixel(x, y) != sheet.GetPixel(x + wide, y)));
+
+            moved.ShouldBeGreaterThan(60, monster);
+        }
+    }
+
+    /// <summary>Orchard trees have three shapes of crown, the same number in every season and for every fruit, so that a tree keeps its shape.</summary>
+    [Test]
+    public void OrchardTreesComeInThreeShapes()
+    {
+        IEnumerable<string> trees = new Catalog().Fruits.Keys.Where(fruit => fruit != "tea").Select(fruit => "tree_" + fruit);
+
+        foreach (string tree in trees.Concat(["tree_fruit", "tree_fruit_spring", "tree_fruit_winter"]))
+        {
+            IReadOnlyList<string> looks = art.Looks(tree);
+
+            looks.Count.ShouldBe(3, tree);
+            looks.Select(Pixels).Distinct().Count().ShouldBe(3, tree);
+            looks.ShouldAllBe(look => art.Region(look).Size == art.Region(tree).Size, tree);
+        }
+    }
+
+    /// <summary>The worm, the clam, the flag and the tiki each have a second picture to stir with.</summary>
+    [Test]
+    public void SmallThingsStir()
+    {
+        foreach (string thing in (ReadOnlySpan<string>)["dig_spot", "giant_clam", "race_flag", "tiki"])
+        {
+            art.Region(thing + "_1").Size.ShouldBe(art.Region(thing).Size, thing);
+            Pixels(thing + "_1").ShouldNotBe(Pixels(thing), thing);
+        }
+    }
+
     /// <summary>Smoked fish that share a shape are told apart by far more than a shade.</summary>
     [Test]
     public void SmokedFishLookApart()
@@ -94,6 +187,10 @@ internal sealed class ArtVariationTests(Node testScene) : TestClass(testScene)
 
     private static float Distance(Color one, Color other)
         => new Vector3(one.R - other.R, one.G - other.G, one.B - other.B).Length();
+
+    private Image Cut(string sprite)
+        // The whole sheet is read back once, since reading it anew for every cut is slow.
+        => (atlas ??= art.Sheet.GetImage()).GetRegion((Rect2I)art.Region(sprite));
 
     private string Pixels(string sprite)
     {

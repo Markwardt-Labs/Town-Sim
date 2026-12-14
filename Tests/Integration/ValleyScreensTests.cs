@@ -327,6 +327,76 @@ internal sealed class ValleyScreensTests(Node testScene) : TestClass(testScene)
         Shows("animal_cow", true);
     }
 
+    /// <summary>A beast standing about blinks and stirs now and then, and does neither while it walks.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task StandingBeastsBlinkAndStir()
+    {
+        AnimalState cow = new() { Id = 900, Kind = "cow", Name = "Clover", X = 16, Y = 34 };
+        game.State.Animals.Add(cow);
+        // In rain nothing grazes, which would hide the standing picture.
+        game.World.Weather = Weather.Rain;
+        game.State.Phase = DayPhase.Morning;
+        await Settle();
+        Rect2 idle = screens.Art.Region(screens.Art.Coat("animal_cow", cow.Id) + "_idle");
+
+        IReadOnlyList<int> Fidgets()
+        {
+            HashSet<int> shown = [];
+
+            for (int tick = 0; tick < 130; tick++)
+            {
+                Tick();
+
+                foreach (Sprite2D sprite in screen.All<Sprite2D>().Where(sprite => sprite.RegionEnabled && idle.HasPoint(sprite.RegionRect.Position)))
+                {
+                    shown.Add((int)((sprite.RegionRect.Position.X - idle.Position.X) / (idle.Size.X / 2)));
+                }
+            }
+
+            return [.. shown.Order()];
+        }
+
+        Fidgets().ShouldBe([0, 1]);
+
+        cow.Moving = true;
+        Fidgets().ShouldBeEmpty();
+    }
+
+    /// <summary>A monster drawn in profile turns to face the way it goes, whichever way it was drawn, and a blow that throws it back does not turn it.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task MonstersTurnToFaceTheirWay()
+    {
+        EnemyState boar = new() { Id = 910, Kind = "boar", Map = "settlement", X = 16, Y = 34, Health = 10 };
+        EnemyState shark = new() { Id = 920, Kind = "shark", Map = "settlement", X = 22, Y = 34, Health = 10 };
+        game.State.Enemies.AddRange([boar, shark]);
+        await Settle();
+
+        bool Flipped(EnemyState enemy)
+        {
+            Rect2 region = screens.Art.Region(screens.Art.Coat("enemy_" + enemy.Kind, enemy.Id));
+            return screen.All<Sprite2D>().Single(sprite => sprite.RegionEnabled && region.HasPoint(sprite.RegionRect.Position)).FlipH;
+        }
+
+        boar.X -= 0.5f;
+        shark.X -= 0.5f;
+        await Settle();
+        Flipped(boar).ShouldBeTrue();
+        Flipped(shark).ShouldBeFalse();
+
+        boar.X += 0.5f;
+        shark.X += 0.5f;
+        await Settle();
+        Flipped(boar).ShouldBeFalse();
+        Flipped(shark).ShouldBeTrue();
+
+        boar.Hurt = 1;
+        boar.X -= 0.5f;
+        await Settle();
+        Flipped(boar).ShouldBeFalse();
+    }
+
     /// <summary>A standing beast puts its head down to feed now and then on a fine day, and it and a pet at home doze off in the evening.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]
@@ -489,16 +559,20 @@ internal sealed class ValleyScreensTests(Node testScene) : TestClass(testScene)
     private bool Drawn(string picture)
     {
         string pose = ((string[])["_graze", "_sleep", "_down", "_up"]).FirstOrDefault(end => picture.EndsWith(end, StringComparison.Ordinal)) ?? "";
-        Rect2[] regions = [.. Enumerable.Range(0, 3).Select(id => screens.Art.Region(screens.Art.Coat(picture[..^pose.Length], id) + pose))];
+        Rect2[] regions = [.. Enumerable.Range(0, 3).SelectMany(id => Standing(screens.Art.Coat(picture[..^pose.Length], id) + pose))];
         return screen.All<Sprite2D>().Any(sprite => sprite.Visible && sprite.RegionEnabled && regions.Any(region => region.HasPoint(sprite.RegionRect.Position)));
     }
 
     // The one sprite drawn from a picture, its two frames side by side, and whether it is mirrored.
     private void Shows(string picture, bool flipped)
     {
-        Rect2 region = screens.Art.Region(picture);
-        screen.All<Sprite2D>().Single(sprite => sprite.RegionEnabled && region.HasPoint(sprite.RegionRect.Position)).FlipH.ShouldBe(flipped, picture);
+        Rect2[] regions = [.. Standing(picture)];
+        screen.All<Sprite2D>().Single(sprite => sprite.RegionEnabled && regions.Any(region => region.HasPoint(sprite.RegionRect.Position))).FlipH.ShouldBe(flipped, picture);
     }
+
+    // A beast standing about shows its blinks and twitches from a sheet of their own.
+    private IEnumerable<Rect2> Standing(string picture)
+        => ((string[])[picture, picture + "_idle"]).Where(screens.Art.Has).Select(screens.Art.Region);
 
     /// <summary>A rug lies on the ground and a floor lamp gives light.</summary>
     /// <returns>A task for the frames.</returns>

@@ -338,6 +338,7 @@ internal sealed class Catalog : ICatalog
         Add("mayo_maker", "Mayonnaise Churn", ItemKind.Placeable, 30);
         Add("loom", "Loom", ItemKind.Placeable, 50);
         Add("bee_house", "Bee House", ItemKind.Placeable, 40);
+        Add("bug_hotel", "Bug Hotel", ItemKind.Placeable, 40);
         Add("hay", "Hay", ItemKind.Special, 3, supply: true);
         Add("fertilizer", "Fertilizer", ItemKind.Special, 5, supply: true);
         Add("snowball", "Snowball", ItemKind.Special, supply: true);
@@ -1014,6 +1015,7 @@ internal sealed class Catalog : ICatalog
             ("flower_crown", "Flower Crown"), ("cook_toque", "Cook's Toque"), ("scholar_hat", "Scholar's Hat"), ("rancher_hat", "Rancher's Hat"), ("propeller_cap", "Propeller Cap"),
             ("ear_band", "Dog Ear Band"), ("lamp_helmet", "Lamp Helmet"), ("crown", "Valley Crown"), ("horned_helm", "Horned Helm"), ("pirate_hat", "Pirate Hat"),
             ("bunny_ears", "Bunny Ears"), ("witch_hat", "Witch Hat"), ("party_hat", "Party Hat"), ("top_hat", "Top Hat"), ("bandana", "Bandana"), ("slime_cap", "Slime Cap"), ("bat_hood", "Bat Hood"), ("skull_mask", "Skull Mask"), ("frog_hat", "Frog Hat"), ("sun_veil", "Sun Veil"), ("silk_turban", "Silk Turban"), ("barrow_crown", "Barrow Crown"), ("stargazer_hat", "Stargazer's Hat"), ("minstrel_cap", "Minstrel's Cap"), ("singed_cap", "Singed Cap"), ("champion_helm", "Champion's Helm"), ("maitre_cap", "Maitre d's Cap"), ("feathered_cap", "Feathered Cap"),
+            ("beret", "Beret"), ("sprout_cap", "Sprout Cap"), ("earmuffs", "Earmuffs"), ("nightcap", "Nightcap"),
         ];
 
         // A hat is for wearing: it fetches nothing, so one given for a deed is never sold by mistake.
@@ -1285,6 +1287,10 @@ internal sealed class Catalog : ICatalog
             new() { Output = "flag_garland", NeedsWorkbench = true, Ingredients = Cost(("linen_bolt", 2), ("fiber", 5)), Teacher = "teasel" },
             new() { Output = "pennant", NeedsWorkbench = true, Ingredients = Cost(("linen_bolt", 2), ("wood", 6)), Teacher = "teasel" },
             new() { Output = "dress_form", NeedsWorkbench = true, Ingredients = Cost(("cloth", 1), ("linen_bolt", 2), ("wood", 10)), Teacher = "teasel" },
+            new() { Output = "earmuffs", NeedsWorkbench = true, Ingredients = Cost(("cloth", 1), ("wool", 1)), Teacher = "teasel" },
+            new() { Output = "nightcap", NeedsWorkbench = true, Ingredients = Cost(("linen_bolt", 2), ("fiber", 5)), Teacher = "teasel" },
+            new() { Output = "sprout_cap", NeedsWorkbench = true, Ingredients = Cost(("fiber", 20), ("mint_herb", 2)), Teacher = "elowen" },
+            new() { Output = "bug_hotel", NeedsWorkbench = true, Ingredients = Cost(("wood", 25), ("fiber", 10), ("clay", 3)), Teacher = "elowen" },
             new() { Output = "sun_hat", NeedsWorkbench = true, Ingredients = Cost(("linen_bolt", 3), ("fiber", 5)), Teacher = "teasel" },
             new() { Output = "knit_cap", NeedsWorkbench = true, Ingredients = Cost(("cloth", 1), ("fiber", 5)), Teacher = "teasel" },
             new() { Output = "khopesh", NeedsWorkbench = true, Ingredients = Cost(("king_seal", 1), ("gold_bar", 2), ("spirit_ash", 3)), Teacher = "cassius" },
@@ -2795,7 +2801,7 @@ internal sealed class Catalog : ICatalog
             {
                 Id = "cassius", Name = "Cassius", Role = "Scholar",
                 Look = new() { Body = BodyType.Masculine, Skin = 1, Hair = 6, HairColor = 0, Eyes = 7, Outfit = 3, OutfitVariant = 2, OutfitColor = 13, OutfitColor2 = 13, OutfitColor3 = 3, Brows = BrowShape.Long, BrowColor = 0 },
-                Umbrella = "3f5fa8",
+                Umbrella = "3f5fa8", WinterHat = "beret",
                 Cunning = 95,
                 Personality = "Eloquent, absent-minded, vain about his handwriting, genuinely awed by small wonders, lonely.",
                 Backstory = "Expelled from an academy for insisting the valley's ruins are still awake.",
@@ -2829,7 +2835,7 @@ internal sealed class Catalog : ICatalog
             {
                 Id = "hazel", Name = "Hazel", Role = "Rancher",
                 Look = new() { Body = BodyType.Feminine, Skin = 4, Hair = 16, HairColor = 3, Eyes = 1, Outfit = 1, OutfitColor = 12, OutfitColor2 = 0, OutfitColor3 = 18, BrowColor = 3 },
-                Umbrella = "b86a3a", SummerHat = "sun_hat",
+                Umbrella = "b86a3a", SummerHat = "sun_hat", WinterHat = "earmuffs",
                 Personality = "Sunny, stubborn, early riser, names every animal, plain-spoken, laughs with a snort and is embarrassed by it.",
                 Backstory = "Sold the family dairy to pay a brother's debts and kept only the milking stool. Means to start again.",
                 Story = "I sold the family dairy to pay my brother's debts and kept only the milking stool. I mean to start again.",

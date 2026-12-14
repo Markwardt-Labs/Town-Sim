@@ -41,6 +41,9 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
     /// <summary>Gets or sets a value indicating whether a talk's panel lies over the foot of the screen.</summary>
     public bool Talking { get; set; }
 
+    /// <summary>Gets or sets where the left edge of a board in the middle of the screen lies, which the news keeps clear of, or 0 when there is none.</summary>
+    public float Beside { get; set; }
+
     /// <summary>Gets a value indicating whether a chat line is being typed.</summary>
     public bool IsTyping => chat.Visible;
 
@@ -137,9 +140,10 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
     /// <inheritdoc />
     public override void _Process(double delta)
     {
-        // News waits for an open page to be shut, rather than peek out from behind it.
-        bannerSeconds -= Paged ? 0 : (float)delta;
-        banner.Visible = bannerSeconds > 0 && !Paged;
+        // News waits for an open page or board to be shut, rather than peek out from behind it.
+        bool hidden = Paged || Beside > 0;
+        bannerSeconds -= hidden ? 0 : (float)delta;
+        banner.Visible = bannerSeconds > 0 && !hidden;
 
         recapSeconds = MathF.Max(0, recapSeconds - (float)delta);
         // The board of the day gone steps aside for any page that is opened over it.
@@ -149,6 +153,10 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         // A talk's panel lies over the foot of the screen, so news is read at the top until it ends.
         messages.OffsetBottom = Talking ? talkingFoot - Size.Y : clock.Visible ? -59 : chat.Visible ? -53 : -46;
         gained.Visible = !chat.Visible;
+        // With the hotbar put away for a board, what is typed goes where it was, under the board rather than behind it.
+        chat.OffsetTop = Beside > 0 ? -18 : -50;
+        chat.OffsetBottom = chat.OffsetTop + 14;
+        float room = Beside > 0 ? Beside - messages.OffsetLeft - 3 : Talking ? talkingWidth : float.MaxValue;
         PlaceName((float)delta);
 
         for (int index = toasts.Count - 1; index >= 0; index--)
@@ -156,8 +164,8 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
             (Label label, float left, float width) = toasts[index];
             left -= (float)delta;
             toasts[index] = (label, left, width);
-            // Those talking stand in the middle, so the news keeps to its own side of them.
-            label.CustomMinimumSize = new Vector2(Talking ? MathF.Min(width, talkingWidth) : width, 0);
+            // Those talking and the board of a game stand in the middle, so the news keeps to its own side of them.
+            label.CustomMinimumSize = new Vector2(MathF.Min(width, room), 0);
             label.Modulate = Colors.White with { A = Math.Clamp(left, 0, 1) };
 
             if (left <= 0)

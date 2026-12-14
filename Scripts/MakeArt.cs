@@ -470,6 +470,8 @@ static partial class Art
         Fields();
         FarmVariety();
         Greens();
+        Lodgings();
+        Millinery();
         Slimekeeping();
         ArenaGrounds();
         SupperService();
@@ -491,6 +493,9 @@ static partial class Art
         SmokedCuts();
         Spreads();
         Gait();
+        Stride();
+        Fidgets();
+        MonsterBob();
         Rim();
         Autotiles();
         Edges();
@@ -499,6 +504,9 @@ static partial class Art
         Undyed("chest", "armchair", "armchair_front", "rocking_chair", "rocking_chair_front", "deck_chair", "deck_chair_front");
         Coats();
         WildColours();
+        MonsterColours();
+        CrownShapes();
+        Stirrings();
         Directory.CreateDirectory(folder);
         Pack(folder);
         Png.Save(Path.Combine(folder, "Title.png"), Title());
@@ -7364,14 +7372,13 @@ static partial class Art
 static partial class Art
 {
     // A compact, round-headed orchard tree; every kind shares the shape so fruit appears on the same tree.
-    private static Canvas OrchardTree(Action<Canvas, int, int>? fruit, int count = 8, int gap = 11)
+    private static Canvas OrchardTree(Action<Canvas, int, int>? fruit, int count = 8, int gap = 11, int look = 0)
     {
-        Random rng = Seeded("tree_fruit");
+        Random rng = Seeded(Look("tree_fruit", look));
         Ramp leaf = new("1c4c2a", "32902c", "8ad23c");
         Canvas c = New(48, 80);
         Trunk(c, 34);
-        (float X, float Y, float Rx, float Ry)[] blobs = [(24, 16, 12, 12), (14, 27, 9.5f, 9.5f), (34, 27, 9.5f, 9.5f), (24, 30, 14, 12), (16, 37, 8.5f, 8), (32, 37, 8.5f, 8)];
-        Canvas crown = Crown(48, 80, blobs, leaf, rng, 3f);
+        Canvas crown = Crown(48, 80, OrchardBlobs(look), leaf, rng, 3f);
         c.Blit(crown.Outline(0.6f), 0, 0);
         if (fruit is not null)
         {
@@ -7379,6 +7386,11 @@ static partial class Art
             {
                 fruit(c, x, y);
             }
+        }
+
+        if (look == 0)
+        {
+            Orchards.Add((c, fruit, count, gap));
         }
 
         return c;
@@ -7403,12 +7415,19 @@ static partial class Art
     }
 
     // A leafless orchard tree, its boughs forking from the top of the same trunk.
-    private static Canvas BareOrchardTree()
+    private static Canvas BareOrchardTree(int look = 0)
     {
-        Random rng = Seeded("tree_fruit_winter");
+        Random rng = Seeded(Look("tree_fruit_winter", look));
         Canvas c = New(48, 80);
         Trunk(c, 34);
-        foreach ((float x, float angle, float length) in new[] { (21f, 2.2f, 12f), (27f, 0.95f, 12f), (24f, 1.57f, 13f) })
+        (float X, float Angle, float Length)[] limbs = look switch
+        {
+            0 => [(21, 2.2f, 12), (27, 0.95f, 12), (24, 1.57f, 13)],
+            1 => [(21, 1.95f, 12), (27, 1.2f, 12), (24, 1.57f, 13.5f)],
+            _ => [(21, 2.55f, 13), (27, 0.6f, 13), (24, 1.7f, 11)],
+        };
+
+        foreach ((float x, float angle, float length) in limbs)
         {
             Boughs(c, rng, x, 36, angle, length, 3);
         }
@@ -26306,6 +26325,76 @@ static partial class Art
     }
 }
 
+// The bug hotel, and more hats.
+static partial class Art
+{
+    private static void Lodgings()
+    {
+        Canvas hotel = New(16, 32);
+        Part(hotel, l => l.Rect(3, 26, 2, 5, Wood.Mid).Rect(11, 26, 2, 5, Wood.Mid).Rect(3, 26, 1, 5, Wood.Light).Rect(11, 26, 1, 5, Wood.Light));
+        Part(hotel, l => l.Rect(2, 13, 12, 14, PaleWood.Mid).Rect(2, 13, 2, 14, PaleWood.Light).Rect(12, 13, 2, 14, PaleWood.Dark));
+        hotel.Rect(3, 14, 10, 12, "4a2c24").Rect(3, 19, 10, 1, PaleWood.Mid).Rect(8, 20, 1, 6, PaleWood.Mid);
+
+        // Hollow reeds above, straw in one hole and drilled logs in the other.
+        foreach ((int x, int y) in new[] { (3, 14), (6, 14), (9, 14), (4, 17), (7, 17), (10, 17) })
+        {
+            hotel.Rect(x, y, 3, 2, "d8a860").Px(x + 1, y, "f0cc80").Px(x + 1, y + 1, "4a2c24");
+        }
+
+        hotel.Line(3, 20, 7, 24, "f4d468").Line(3, 23, 6, 25, "d8a840").Line(4, 25, 7, 21, "e8c058").Line(3, 22, 5, 20, "d8a840");
+
+        foreach ((int x, int y) in new[] { (9, 20), (11, 22), (9, 24) })
+        {
+            hotel.Rect(x, y, 2, 2, "c89458").Px(x, y, "e8bc7c").Px(x + 1, y + 1, "4a2c24");
+        }
+
+        Part(hotel, l => l.Poly("b8483c", (8, 5), (16, 13), (0, 13)).Poly("d86c50", (8, 5), (8, 8), (3, 13), (0, 13)).Rect(0, 12, 16, 2, "8c3038"));
+        hotel.Px(11, 9, "e83c4c").Px(12, 9, "2a1826").Px(11, 8, "2a1826");
+        Add("bug_hotel", Grounded(hotel, 2, 2, 70));
+
+        Canvas icon = New(16, 16);
+        Part(icon, l => l.Rect(3, 7, 10, 8, PaleWood.Mid).Rect(3, 7, 1, 8, PaleWood.Light).Rect(12, 7, 1, 8, PaleWood.Dark));
+        icon.Rect(4, 8, 8, 6, "4a2c24").Rect(4, 11, 8, 1, PaleWood.Mid);
+
+        foreach ((int x, int y) in new[] { (4, 8), (7, 8), (10, 9), (4, 12), (9, 12) })
+        {
+            icon.Rect(x, y, 2, 2, "d8a860").Px(x + 1, y + 1, "4a2c24");
+        }
+
+        Part(icon, l => l.Poly("b8483c", (8, 1), (15, 8), (1, 8)).Rect(1, 6, 14, 2, "8c3038"));
+        Add("item_bug_hotel", icon.Outline());
+    }
+
+    private static void Millinery()
+    {
+        Dictionary<char, Rgba> wool = Tones("c03c50");
+        string[] beret = [Rw(9, "DD"), Rb(5, 7, 2, 2), Rb(3, 11, 3, 3), Rb(2, 12, 3, 3), Rw(4, "DDDDDDDD")];
+        Hat("beret",
+            Worn(wool, 3, beret),
+            Worn(wool, 3, [Rw(10, "DD"), .. Side(beret[1..])]),
+            Worn(wool, 3, beret));
+
+        Dictionary<char, Rgba> leaf = Tones("68a848", "4c8c38", "a4dc60");
+        string[] capped = [Rb(5, 6, 2, 1), Rb(4, 8), Rb(3, 10, 3, 2), Rw(3, "bbbbbbbbbc")];
+        Action<Canvas> sprig = c => c.Rect(7, 2, 1, 3, "4c8c38").Stamp(0, 0, leaf, "....aa....aa....", ".....aab.aab....", "......bb.bb.....");
+        Hat("sprout_cap", Worn(leaf, 5, capped, sprig), Worn(leaf, 5, [.. Side(capped)], sprig), Worn(leaf, 5, capped, sprig));
+
+        Dictionary<char, Rgba> fluff = Tones("f08ca8", "6c5c8c");
+        Hat("earmuffs",
+            Worn(fluff, 4, [Rw(4, "abbbbbbc"), Rw(3, "a........c"), Rw(3, "a........c"), Rw(2, "a..........c"), Rw(1, "LMM........LMM"), Rw(1, "LMMD......LMMD"), Rw(1, "LMDD......LMDD"), Rw(1, ".DD........DD")]),
+            Worn(fluff, 4, [Rw(5, "abbbbc"), Rw(7, "bc"), Rw(7, "bc"), Rw(7, "bc"), Rw(6, "LMMM"), Rw(5, "LLMMMD"), Rw(5, "LMMMDD"), Rw(6, "MDDD")]),
+            Worn(fluff, 4, [Rw(4, "abbbbbbc"), Rw(3, "a........c"), Rw(3, "a........c"), Rw(2, "a..........c"), Rw(1, "LMM........LMM"), Rw(1, "LMMD......LMMD"), Rw(1, "LMDD......LMDD"), Rw(1, ".DD........DD")]));
+
+        Dictionary<char, Rgba> flannel = Tones("5880c8", "f4f0e8");
+        string[] nightFront = [Rw(7, "LLMM"), Rw(6, "LLMMMD"), Rb(5, 9, 2, 2), Rb(4, 8, 2, 2), Rb(3, 10, 3, 2), Rw(3, "bbbbbbbbbb")];
+        Action<Canvas> bobble = c => c.Ellipse(14, 8, 2, 2, "f4f0e8").Px(13, 7, "ffffff");
+        Hat("nightcap",
+            Worn(flannel, 2, nightFront, bobble),
+            Worn(flannel, 2, [.. Side(nightFront)], c => c.Ellipse(14.5f, 8, 1.5f, 2, "f4f0e8")),
+            Worn(flannel, 2, nightFront, bobble));
+    }
+}
+
 // The drying rack, what comes off it, and what is mixed from that.
 static partial class Art
 {
@@ -26452,7 +26541,7 @@ static partial class Art
             number++;
         }
 
-        foreach (string pose in (string[])["", "_down", "_up", "_sleep", "_graze"])
+        foreach (string pose in (string[])["", "_down", "_up", "_sleep", "_graze", "_idle", "_down_idle"])
         {
             foreach (Canvas painted in Sprites.Where(sprite => sprite.Name == beast + pose).Select(sprite => sprite.Image).ToList())
             {
@@ -29137,5 +29226,261 @@ static partial class Art
         Coat("wild_seahorse", ("fcc060 ee8040 b04c28", "f8a0b8 e0688c a83c60"));
         Coat("wild_seahorse", ("fcc060 ee8040 b04c28", "fce870 e8c030 a88018"));
         Coat("wild_turtle", ("8c6c3c b89454 5c4428", "4c7c54 6ca06c 2c5434"));
+    }
+}
+
+// Seen from the side, a beast's walk only shifted its legs by a pixel, which hardly read: its second beat now bobs the
+// body and lifts one foot of each pair. Standing, it has a sheet of its own (<beast>_idle, and <beast>_down_idle head on),
+// whose first picture blinks and whose second nods, twitches an ear or flicks its tail.
+static partial class Art
+{
+    private static void Stride()
+    {
+        // The left column and width of each foot lifted: one of a bird's two, and one of each pair of a beast on four.
+        foreach ((string beast, (int Left, int Wide)[] feet) in (ReadOnlySpan<(string, (int, int)[])>)
+            [
+                ("animal_chicken", [(5, 3)]), ("animal_duck", [(5, 3)]), ("animal_quail", [(6, 3)]), ("animal_goose", [(5, 4)]),
+                ("animal_cow", [(2, 4), (13, 3)]), ("animal_sheep", [(4, 3), (12, 3)]), ("animal_goat", [(3, 3), (12, 3)]),
+                ("animal_pig", [(3, 3), (12, 3)]), ("animal_alpaca", [(3, 3), (11, 3)]), ("animal_yak", [(6, 4), (17, 4)]),
+                ("pet_dog", [(1, 4), (11, 4)]), ("pet_cat", [(1, 3), (7, 3)]), ("pet_turtle", [(1, 4)]),
+            ])
+        {
+            Canvas sheet = Sprites.Single(sprite => sprite.Name == beast).Image;
+            int wide = sheet.W / 2;
+            int hip = sheet.H - 3;
+
+            // One whose head or horns reach the top of its picture dips instead, or they would be cut off.
+            if (Enumerable.Range(wide, wide).Any(x => sheet.Solid(x, 0)))
+            {
+                Sink(sheet, wide, wide, hip);
+            }
+            else
+            {
+                Raise(sheet, wide, wide, 0, hip);
+            }
+
+            foreach ((int left, int across) in feet)
+            {
+                Lift(sheet, wide + left, across, hip);
+            }
+        }
+    }
+
+    // Each row of a stretch of columns, from the top down to bottom, takes the row above it.
+    private static void Sink(Canvas sheet, int left, int wide, int bottom)
+    {
+        for (int x = left; x < left + wide; x++)
+        {
+            for (int y = bottom; y >= 0; y--)
+            {
+                Put(sheet, x, y, sheet.Get(x, y - 1));
+            }
+        }
+    }
+
+    // Everything of a stretch of columns from top down rises a pixel, leaving the ground under it bare.
+    private static void Lift(Canvas sheet, int left, int wide, int top)
+    {
+        for (int x = left; x < left + wide; x++)
+        {
+            for (int y = top; y < sheet.H; y++)
+            {
+                Put(sheet, x, y, sheet.Get(x, y + 1));
+            }
+        }
+    }
+
+    // Sets a pixel outright, a clear one included, where Px would blend over what was there.
+    private static void Put(Canvas c, int x, int y, Rgba color)
+    {
+        c.Clear(x, y);
+        c.Px(x, y, color);
+    }
+
+    private static void Fidgets()
+    {
+        // For each beast: the top pixel of each eye seen from the side and how tall the eyes are, the same head on, and
+        // the part that moves (its left, top, width and height) and by how much.
+        foreach ((string beast, int tall, (int, int)[] eyes, int facingTall, (int, int)[] facing, (int X, int Y, int W, int H) part, (int X, int Y) by) in (ReadOnlySpan<(string, int, (int, int)[], int, (int, int)[], (int, int, int, int), (int, int))>)
+            [
+                ("animal_chicken", 1, [(12, 5)], 2, [(6, 4), (9, 4)], (9, 0, 7, 9), (0, 1)),
+                ("animal_duck", 1, [(12, 4)], 2, [(6, 3), (9, 3)], (9, 1, 7, 7), (0, 1)),
+                ("animal_quail", 1, [(11, 6)], 2, [(6, 6), (9, 6)], (8, 2, 8, 6), (0, 1)),
+                ("animal_goose", 1, [(14, 2)], 1, [(8, 2), (11, 2)], (10, 0, 10, 6), (0, 1)),
+                ("animal_cow", 2, [(19, 6)], 2, [(9, 6), (14, 6)], (13, 1, 11, 12), (0, 1)),
+                ("animal_sheep", 1, [(19, 9), (20, 9)], 2, [(10, 8), (13, 8)], (13, 4, 11, 10), (0, 1)),
+                ("animal_goat", 2, [(19, 5)], 2, [(9, 6), (14, 6)], (14, 0, 10, 11), (0, 1)),
+                ("animal_pig", 1, [(18, 10)], 2, [(9, 7), (14, 7)], (14, 2, 10, 13), (0, 1)),
+                ("animal_rabbit", 2, [(12, 7)], 2, [(6, 7), (9, 7)], (4, 0, 10, 6), (-1, 0)),
+                ("animal_alpaca", 2, [(17, 5)], 1, [(10, 5), (13, 5)], (12, 0, 11, 9), (0, 1)),
+                ("animal_yak", 2, [(23, 11)], 2, [(11, 12), (16, 12)], (18, 1, 10, 16), (0, 1)),
+                ("pet_dog", 1, [(12, 5)], 1, [(6, 5), (9, 5)], (0, 1, 4, 6), (1, 0)),
+                ("pet_cat", 2, [(11, 6), (14, 6)], 2, [(6, 6), (9, 6)], (0, 0, 6, 6), (1, 0)),
+                ("pet_rabbit", 1, [(12, 7)], 2, [(6, 7), (9, 7)], (6, 0, 9, 6), (-1, 0)),
+                ("pet_turtle", 1, [(13, 8)], 1, [(6, 10), (9, 10)], (12, 5, 4, 7), (-1, 0)),
+                ("pet_parrot", 1, [(11, 3)], 1, [(6, 4), (10, 4)], (7, 0, 9, 6), (0, 1)),
+            ])
+        {
+            Fidget(beast, tall, eyes, part, by);
+            Canvas front = Sprites.Single(sprite => sprite.Name == beast + "_down").Image;
+            // Head on, the top of the head tilts to one side.
+            Fidget(beast + "_down", facingTall, facing, (0, 0, front.W / 2, front.H * 2 / 5), (1, 0));
+        }
+    }
+
+    private static void Fidget(string name, int tall, (int X, int Y)[] eyes, (int X, int Y, int W, int H) part, (int X, int Y) by)
+    {
+        Canvas sheet = Sprites.Single(sprite => sprite.Name == name).Image;
+        int wide = sheet.W / 2;
+        Canvas standing = New(wide, sheet.H);
+
+        for (int y = 0; y < sheet.H; y++)
+        {
+            for (int x = 0; x < wide; x++)
+            {
+                standing.Px(x, y, sheet.Get(x, y));
+            }
+        }
+
+        Canvas blink = New(wide, sheet.H).Blit(standing, 0, 0);
+
+        foreach ((int x, int y) in eyes)
+        {
+            // The lid is the colour beside the eye, inked, which the other coats repaint along with that colour.
+            Rgba skin = blink.Get(x - 1, y);
+            Put(blink, x, y, tall > 1 ? skin : skin.Mix("2b1a2c", 0.55f));
+
+            if (tall > 1)
+            {
+                Put(blink, x, y + 1, skin.Mix("2b1a2c", 0.55f));
+            }
+        }
+
+        Add(name + "_idle", New(sheet.W, sheet.H).Blit(blink, 0, 0).Blit(Nudged(standing, part, by), wide, 0));
+    }
+
+    // A picture with one part of it moved over. Where the part leaves a gap at its own edge, what was there stays if the
+    // beast carries on beyond it, so that nothing is torn off the body.
+    private static Canvas Nudged(Canvas from, (int X, int Y, int W, int H) part, (int X, int Y) by)
+    {
+        bool Inside(int x, int y) => x >= part.X && x < part.X + part.W && y >= part.Y && y < part.Y + part.H;
+        Canvas c = New(from.W, from.H).Blit(from, 0, 0);
+
+        for (int y = part.Y; y < part.Y + part.H; y++)
+        {
+            for (int x = part.X; x < part.X + part.W; x++)
+            {
+                if (Inside(x - by.X, y - by.Y))
+                {
+                    Put(c, x, y, from.Get(x - by.X, y - by.Y));
+                }
+                else if (!from.Solid(x - by.X, y - by.Y))
+                {
+                    c.Clear(x, y);
+                }
+
+                if (!Inside(x + by.X, y + by.Y) && from.Get(x, y).A > 0)
+                {
+                    Put(c, x + by.X, y + by.Y, from.Get(x, y));
+                }
+            }
+        }
+
+        return c;
+    }
+}
+
+// Monsters: those whose two beats were nearly the same picture now heave as they go, and the kinds met in numbers come
+// in other colours, named enemy_<kind>~<number>.
+static partial class Art
+{
+    private static void MonsterBob()
+    {
+        foreach (string kind in (ReadOnlySpan<string>)["drowned", "mummy", "shark", "scorpion", "salamander", "pit_hound", "pit_brute", "iron_champion", "barrow_king"])
+        {
+            Canvas sheet = Sprites.Single(sprite => sprite.Name == "enemy_" + kind).Image;
+            Sink(sheet, sheet.W / 2, sheet.W / 2, sheet.H * 3 / 4);
+        }
+    }
+
+    private static void MonsterColours()
+    {
+        Coat("enemy_bat", ("583078 8454ac c090e0", "6c2838 a04454 d4808c"));
+        Coat("enemy_bat", ("583078 8454ac c090e0", "2c3c60 46608c 809cc4"));
+        Coat("enemy_spider", ("48285c 744c94 b894d4 9c74ac", "4c2c20 7c4c34 bc8c64 9c6c4c"));
+        Coat("enemy_spider", ("48285c 744c94 b894d4 9c74ac", "243c38 3c6058 78a090 588478"));
+        Coat("enemy_sporeling", ("5c2468 94409c c874c8", "8c2420 c84438 f07c60"));
+        Coat("enemy_sporeling", ("5c2468 94409c c874c8", "6c4c24 a87c3c d8ac64"));
+        Coat("enemy_crab", ("a02c24 e0542c ff9854", "8c5c20 d0942c fcc860"));
+        Coat("enemy_crab", ("a02c24 e0542c ff9854", "443c70 64589c 9c90cc"));
+        Coat("enemy_boar", ("4c2c28 7c4c34 a87048", "2c2830 4c4450 746c74"));
+        Coat("enemy_boar", ("4c2c28 7c4c34 a87048", "6c3820 a46434 cc9458"));
+        Coat("enemy_toad", ("3c4c24 6c7c34 a4ac50", "54402c 8c6c40 bc9c64"));
+        Coat("enemy_serpent", ("9c5c28 e0a448 fcdc80 7c3820", "3c6c30 6ca048 b4d880 2c4420"));
+        Coat("enemy_scorpion", ("f4a850 c8602c 8c3420 5c241c", "8c7c8c 5c4c64 3c2c48 281c30"));
+        Coat("enemy_frost_wolf", ("5c6c8c a8b8d0 eef5fb", "3c4458 6c7890 a8b4c8"));
+        Coat("enemy_jellyfish", ("9450a8 d880d0 ffc4ec", "3c6cb0 6ca4e0 b8e0ff"));
+    }
+}
+
+// Orchard trees in three shapes of crown, the same three for every season and fruit so that a tree keeps its shape, and
+// second pictures for the little things that stir: a worm, a clam, a racing flag and a tiki's eyes.
+static partial class Art
+{
+    private static readonly List<(Canvas Tree, Action<Canvas, int, int>? Fruit, int Count, int Gap)> Orchards = [];
+
+    private static (float X, float Y, float Rx, float Ry)[] OrchardBlobs(int look)
+        => look switch
+        {
+            0 => [(24, 16, 12, 12), (14, 27, 9.5f, 9.5f), (34, 27, 9.5f, 9.5f), (24, 30, 14, 12), (16, 37, 8.5f, 8), (32, 37, 8.5f, 8)],
+            1 => [(24, 12, 9.5f, 11), (18, 23, 10, 10), (30, 23, 10, 10), (24, 30, 12.5f, 12), (19, 38, 8, 7.5f), (29, 38, 8, 7.5f)],
+            _ => [(17, 21, 9, 9), (31, 20, 9, 9), (11, 30, 9, 8.5f), (37, 30, 9, 8.5f), (24, 30, 15, 12), (15, 37, 8, 7), (33, 37, 8, 7)],
+        };
+
+    private static void CrownShapes()
+    {
+        foreach ((Canvas tree, Action<Canvas, int, int>? fruit, int count, int gap) in Orchards.ToList())
+        {
+            string name = Sprites.Single(sprite => ReferenceEquals(sprite.Image, tree)).Name;
+
+            for (int look = 1; look <= 2; look++)
+            {
+                Add(Look(name, look), OrchardTree(fruit, count, gap, look));
+            }
+        }
+
+        for (int look = 1; look <= 2; look++)
+        {
+            Add(Look("tree_fruit_winter", look), BareOrchardTree(look));
+        }
+    }
+
+    private static void Stirrings()
+    {
+        Canvas Still(string name) => Sprites.Single(sprite => sprite.Name == name).Image;
+
+        // The worm leans the other way, the clam gapes and shows a glint, and the flag's free end drops.
+        Add("dig_spot_1", Nudged(Still("dig_spot"), (8, 1, 8, 5), (-1, 0)));
+        Canvas clam = Nudged(Still("giant_clam"), (0, 1, 16, 8), (0, -1));
+        clam.Px(7, 9, "ffffff").Px(8, 8, "ffffff").Px(7, 7, "d0fff8").Px(6, 9, "d0fff8").Px(9, 9, "d0fff8");
+        Add("giant_clam_1", clam);
+        Add("race_flag_1", Nudged(Still("race_flag"), (10, 5, 6, 8), (0, 1)));
+
+        Canvas tiki = Still("tiki");
+        Canvas glowing = New(tiki.W, tiki.H).Blit(tiki, 0, 0);
+        Rgba eye = "40d0c0";
+
+        for (int y = 0; y < tiki.H; y++)
+        {
+            for (int x = 0; x < tiki.W; x++)
+            {
+                if (tiki.Get(x, y) == eye)
+                {
+                    Put(glowing, x, y, "d0fff0");
+                }
+            }
+        }
+
+        Add("tiki_1", glowing);
     }
 }

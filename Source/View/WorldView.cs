@@ -49,6 +49,10 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     private readonly Dictionary<int, Sprite2D> cradles = [];
     private readonly Dictionary<int, (Node2D Node, Sprite2D Card, Sprite2D Dish)> orders = [];
     private readonly Dictionary<int, Sprite2D> enemies = [];
+    // Whether each monster was last seen heading left, and the kinds drawn in profile, which are turned about to face their way.
+    private readonly Dictionary<int, bool> leftward = [];
+    private readonly HashSet<string> drawnLeftward = ["moray", "shark", "salamander"];
+    private readonly HashSet<string> drawnRightward = ["boar", "wyrm", "ram", "toad", "mosquito", "scorpion", "serpent", "frost_wolf", "pit_hound", "tuskhog"];
     private readonly Dictionary<int, Sprite2D> drops = [];
     private readonly Dictionary<int, Sprite2D> fronts = [];
     private readonly Dictionary<int, (string Item, float Rock)> sat = [];
@@ -97,7 +101,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     private Sprite2D? idleHorse;
     private readonly List<PointLight2D> lamps = [];
     private readonly List<PointLight2D> carried = [];
-    private readonly List<(Sprite2D Node, Texture2D[] Frames)> flames = [];
+    private readonly List<(Sprite2D Node, Texture2D[] Frames, float Pace)> stirring = [];
     private readonly List<Sprite2D> windows = [];
     private readonly List<Node> roomNodes = [];
     private readonly List<Sprite2D> beams = [];
@@ -726,6 +730,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         cradles.Clear();
         orders.Clear();
         enemies.Clear();
+        leftward.Clear();
         drops.Clear();
         extras.Clear();
         animals.Clear();
@@ -758,7 +763,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         decorations.Clear();
         penPosts.Clear();
         lamps.Clear();
-        flames.Clear();
+        stirring.Clear();
         windows.Clear();
         Unfurnish();
     }
@@ -1069,9 +1074,9 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                     lamps.Add(lamp);
                 }
 
-                if (name is "torch" or "campfire" or "fireplace" or "brazier")
+                if (Stirring(name) is { } motion)
                 {
-                    flames.Add((node, [art.Get(name), art.Get(name + "_1"), art.Get(name + "_2")]));
+                    stirring.Add((node, [.. motion.Frames.Select(frame => art.Get(frame == 0 ? name : $"{name}_{frame}"))], motion.Pace));
                 }
             }
         }
@@ -1222,6 +1227,17 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
 
     private Color? Dyed(string? dye)
         => dye is not null && catalog.Dyes.FirstOrDefault(known => known.Id == dye) is { } found ? Color.FromHtml(found.Color) : null;
+
+    // The pictures a thing that stirs goes through, by the number after its name (0 for the plain one), and how many a second.
+    private (int[] Frames, float Pace)? Stirring(string name)
+        => name switch
+        {
+            "torch" or "campfire" or "fireplace" or "brazier" => ([0, 1, 2], 7),
+            "dig_spot" => ([0, 1], 2),
+            "giant_clam" => ([0, 0, 0, 0, 0, 1, 1], 2),
+            "tiki" => ([0, 0, 0, 0, 1], 2),
+            _ => null,
+        };
 
     // A wall of woods has a tree in every row of a column, and a crown three rows tall drawn for each would run them together
     // into one long smear. Working up each column from its foot, a tree of the woods' edge is drawn only where no drawn tree
@@ -2072,7 +2088,8 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         {
             seen.Add(enemy.Id);
             // The cave dwellers among the slimes show their own colour, which is what a jar will hold.
-            Rect2 region = art.Region(enemy.Kind == "slime" && shownMap.IsMine ? "enemy_slime_blue" : "enemy_" + enemy.Kind);
+            // The other kinds met in numbers come in a few colours too, which are only for looks.
+            Rect2 region = art.Region(enemy.Kind == "slime" && shownMap.IsMine ? "enemy_slime_blue" : art.Coat("enemy_" + enemy.Kind, enemy.Id));
             Vector2 frame = new(region.Size.X / 2, region.Size.Y);
 
             if (!enemies.TryGetValue(enemy.Id, out Sprite2D? node))
@@ -2083,6 +2100,15 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                 sorted.AddChild(node);
             }
 
+            // A blow that throws a monster back does not turn it around.
+            float step = (enemy.X * 16) - node.Position.X;
+
+            if (enemy.Hurt <= 0 && MathF.Abs(step) > 0.1f)
+            {
+                leftward[enemy.Id] = step < 0;
+            }
+
+            node.FlipH = leftward.TryGetValue(enemy.Id, out bool left) && (left ? drawnRightward : drawnLeftward).Contains(enemy.Kind);
             node.Position = node.Position.Lerp(new Vector2(enemy.X * 16, enemy.Y * 16), 0.5f);
             node.RegionRect = new Rect2(region.Position + new Vector2((int)((clock * 4) + enemy.Id) % 2 * frame.X, 0), frame);
             node.SelfModulate = enemy.Hurt > 0 ? new Color(2, 0.8f, 0.8f) : Colors.White;
@@ -2092,6 +2118,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         {
             enemies[gone].QueueFree();
             enemies.Remove(gone);
+            leftward.Remove(gone);
         }
     }
 
@@ -2172,11 +2199,19 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             string facing = Heading(animal.Id, target) switch { > 0 => "_down", < 0 => "_up", _ => "" };
             string rest = Repose(state, animal.Id, animal.Settles, animal.Feeds, animal.Moving);
             string pose = rest.Length > 0 && art.Has(animal.Sprite + rest) ? rest : facing.Length > 0 && art.Has(animal.Sprite + facing) ? facing : "";
-            Rect2 shownRegion = pose.Length > 0 ? art.Region(animal.Sprite + pose) : region;
             float pace = pose switch { "_sleep" => 0.8f, "_graze" => 3, _ => animal.Moving ? 4 : 0 };
             node.Body.FlipH = pose is not ("_down" or "_up") && animal.Left;
             // Standing is the first beat: the second is mid step.
-            node.Body.RegionRect = new Rect2(shownRegion.Position + new Vector2(pace > 0 ? (int)((clock * pace) + animal.Id) % 2 * frame.X : 0, 0), frame);
+            int beat = pace > 0 ? (int)((clock * pace) + animal.Id) % 2 : 0;
+
+            // Now and then one standing about blinks or stirs, where it has a picture for that.
+            if (!animal.Moving && Fidget(animal.Id) is { } fidget && art.Has(animal.Sprite + pose + "_idle"))
+            {
+                pose += "_idle";
+                beat = fidget;
+            }
+
+            node.Body.RegionRect = new Rect2(art.Region(animal.Sprite + pose).Position + new Vector2(beat * frame.X, 0), frame);
             node.Snooze.Visible = pose == "_sleep";
 
             if (node.Snooze.Visible)
@@ -2198,6 +2233,15 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             headings.Remove(gone);
         }
     }
+
+    // Which picture of its standing sheet a beast shows just now: 0 a blink, 1 a nod or a twitch, twice over, or neither.
+    private int? Fidget(int id)
+        => ((clock + (id * 1.7f)) % 6.2f) switch
+        {
+            < 0.15f => 0,
+            (>= 3 and < 3.2f) or (>= 3.4f and < 3.6f) => 1,
+            _ => null,
+        };
 
     // What a beast standing still does with itself: it dozes off for the evening, and on a fine day out of winter
     // it puts its head down to feed for a few seconds now and then, each in its own time.
@@ -2993,12 +3037,15 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             lamp.Energy = Night * 0.4f;
         }
 
-        // The fires themselves lick about at a few frames a second, neighbours out of step.
-        flames.RemoveAll(flame => !IsInstanceValid(flame.Node));
+        // The fires themselves lick about, and the few other things that stir do so at their own pace, neighbours out of step.
+        stirring.RemoveAll(thing => !IsInstanceValid(thing.Node));
 
-        for (int index = 0; index < flames.Count; index++)
+        for (int index = 0; index < stirring.Count; index++)
         {
-            flames[index].Node.Texture = flames[index].Frames[((int)(clock * 7) + index) % 3];
+            (Sprite2D node, Texture2D[] frames, float pace) = stirring[index];
+            node.Texture = frames[((int)(clock * pace) + index) % frames.Length];
         }
+
+        flag.Texture = following.Texture = art.Get((int)(clock * 3) % 2 == 0 ? "race_flag" : "race_flag_1");
     }
 }

@@ -25,19 +25,28 @@ internal sealed class Critters(ISkills skills) : ICritters
 
     private readonly int shareWorth = 50;
 
+    // What a bug hotel adds to a place: more abroad at once and more to net in a day, however many are built.
+    private readonly int lodged = 2;
+    private readonly int lodgedDaily = 5;
+    private readonly int homely = 3;
+
     /// <inheritdoc />
     public void Update(ISimContext context, float seconds)
     {
         List<PlayerState> players = [.. context.Active];
         context.State.Critters.RemoveAll(critter => !players.Any(player => player.Map == critter.Map) || !Abroad(context, context.Catalog.Critters.First(known => known.Id == critter.Kind), critter.Map)
-            || context.State.Netted.GetValueOrDefault(Place(critter.Map)) >= daily);
+            || Spent(context, critter.Map));
 
         foreach (string map in players.Select(player => player.Map).Distinct())
         {
+            Cell? hotel = Hotel(context, map);
+            int share = hotel is null ? room : room + lodged;
+            int left = (hotel is null ? daily : daily + lodgedDaily) - context.State.Netted.GetValueOrDefault(Place(map));
+
             // They turn up one a moment, until a map has its share.
-            if (context.State.Critters.Count(critter => critter.Map == map) < Math.Min(room, daily - context.State.Netted.GetValueOrDefault(Place(map))))
+            if (context.State.Critters.Count(critter => critter.Map == map) < Math.Min(share, left))
             {
-                Release(context, map);
+                Release(context, map, hotel);
             }
         }
 
@@ -64,7 +73,7 @@ internal sealed class Critters(ISkills skills) : ICritters
         ItemInfo info = context.Catalog.Items[caught.Kind];
 
         // Several dear insects can be out at once, so what is left of the day is checked at the net as well as when they come.
-        if (context.State.Netted.GetValueOrDefault(Place(player.Map)) >= daily)
+        if (Spent(context, player.Map))
         {
             return;
         }
@@ -103,7 +112,32 @@ internal sealed class Critters(ISkills skills) : ICritters
             && (mine || context.State.World.Weather is not (Weather.Rain or Weather.Storm));
     }
 
-    private void Release(ISimContext context, string map)
+    private bool Spent(ISimContext context, string map)
+    {
+        int netted = context.State.Netted.GetValueOrDefault(Place(map));
+        return netted >= daily && (netted >= daily + lodgedDaily || Hotel(context, map) is null);
+    }
+
+    private Cell? Hotel(ISimContext context, string map)
+    {
+        if (!context.State.Maps.TryGetValue(map, out MapState? area))
+        {
+            return null;
+        }
+
+        foreach ((int index, MapObject found) in area.Objects)
+        {
+            if (found is { Kind: ObjectKind.Placed, Item: "bug_hotel" })
+            {
+                return area.CellAt(index);
+            }
+        }
+
+        return null;
+    }
+
+    // Half of those that come out where a hotel stands come out round it.
+    private void Release(ISimContext context, string map, Cell? hotel)
     {
         List<CritterInfo> abroad = [.. context.Catalog.Critters.Where(info => Abroad(context, info, map))];
 
@@ -126,9 +160,13 @@ internal sealed class Critters(ISkills skills) : ICritters
             roll -= info.Weight;
         }
 
+        Cell? home = hotel is not null && context.Random.Next(2) == 0 ? hotel : null;
+
         for (int attempt = 0; attempt < 20; attempt++)
         {
-            Cell cell = new(context.Random.Next(1, area.Width - 1), context.Random.Next(1, area.Height - 1));
+            Cell cell = home is { } by
+                ? new(Math.Clamp(by.X + context.Random.Next(-homely, homely + 1), 1, area.Width - 2), Math.Clamp(by.Y + context.Random.Next(-homely, homely + 1), 1, area.Height - 2))
+                : new(context.Random.Next(1, area.Width - 1), context.Random.Next(1, area.Height - 1));
 
             if (!area.IsBlocked(cell))
             {

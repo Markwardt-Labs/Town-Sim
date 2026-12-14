@@ -468,6 +468,9 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 }
 
                 break;
+            case ObjectKind.Placed when found.Item == "bug_hotel":
+                context.Toast(player.Id, context.State.Critters.Any(critter => critter.Map == map.Id) ? "Something is rustling inside, and its neighbors are out and about." : "All is quiet inside just now.");
+                break;
             case ObjectKind.Placed when found.Item == "signpost":
                 Open(context, player, SimEventKind.OpenSign, target);
                 break;
@@ -1555,7 +1558,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 map.Soil.Remove(map.Index(target));
                 context.Touch(map, target);
             }
-            else if (map.SoilAt(target) is { Harvested: true } spent)
+            else if (map.SoilAt(target) is { Harvested: true } spent && !IsRipe(context, spent))
             {
                 // A plant that keeps bearing would otherwise hold its tile for good.
                 (spent.Crop, spent.Days, spent.Harvested) = (null, 0, false);

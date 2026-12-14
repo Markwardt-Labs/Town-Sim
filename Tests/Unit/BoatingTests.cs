@@ -184,6 +184,32 @@ internal sealed class BoatingTests(Node testScene) : TestClass(testScene)
         provisions.Requestable(game.Context, "watercress").ShouldBeFalse();
     }
 
+    /// <summary>A rower may land beyond a closed way, but the road on stays shut until the way is cleared.</summary>
+    [Test]
+    public void TheBoatDoesNotCarryAnyonePastAClosedWay()
+    {
+        foreach ((string from, string to, string obstacle) in new[] { ("river", "coast", "causeway"), ("coast", "isle", "skiff"), ("coast", "dunes", "dunegate"), ("isle", "volcano", "craterpath") })
+        {
+            MapState map = game.State.Maps[from];
+            Warp way = map.Warps.First(warp => warp.Map == to);
+            game.Stand(player, way.From, from);
+            game.Walk(player, 0.01f, 0);
+            game.Run(0.1f);
+            game.Run(0.1f);
+            game.Walk(player, 0, 0);
+            player.Map.ShouldBe(from);
+            game.Messages.ShouldContain("The way there is still closed.");
+            game.Context.Events.Clear();
+
+            game.World.Cleared.Add(obstacle);
+            game.Walk(player, 0.01f, 0);
+            game.Run(0.1f);
+            game.Walk(player, 0, 0);
+            player.Map.ShouldBe(to);
+        }
+
+    }
+
     private Cell Under()
         => new((int)MathF.Floor(player.X), (int)MathF.Floor(player.Y));
 }
