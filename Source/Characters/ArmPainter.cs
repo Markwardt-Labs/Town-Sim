@@ -365,13 +365,14 @@ internal sealed class ArmPainter(TopPainter tops)
         }
 
         int toward = Toward(s, swing);
+        int resting = s.Rig.HandsOut ? -1 : 0;
 
         // A walk is slow enough to read every pixel, so its arms keep their shape at rest and only end lower or higher.
         if (s.Pose.Stroll && toward != 0)
         {
             int at = toward > 0 ? hand + 1 : hand - 1;
             Sleeve(at - 1, at - hand);
-            Mitten(at, toward > 0 && s.View == Facing.Back ? -1 : 0);
+            Mitten(at, toward > 0 && s.View == Facing.Back ? resting : 0);
 
             return;
         }
@@ -384,7 +385,7 @@ internal sealed class ArmPainter(TopPainter tops)
 
         if (back)
         {
-            Mitten(hand, -1);
+            Mitten(hand, resting);
         }
         else if (toward > 0)
         {
@@ -411,7 +412,7 @@ internal sealed class ArmPainter(TopPainter tops)
         }
         else
         {
-            Mitten(hand, -1);
+            Mitten(hand, resting);
         }
     }
 

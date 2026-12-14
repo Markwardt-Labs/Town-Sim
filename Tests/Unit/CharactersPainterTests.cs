@@ -415,14 +415,55 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         }
     }
 
-    /// <summary>Both bodies stand the same height.</summary>
+    /// <summary>A feminine body stands a row shorter than a masculine one, all of it in the legs, with its feet on the same row.</summary>
     [Test]
-    public void BodiesStandTheSameHeight()
+    public void AFeminineBodyHasShorterLegs()
     {
         int Top(BodyType body)
             => Extent(painter.Paint(appearance with { Body = body, Hair = 0 }, "idle")).Item1;
 
-        Top(BodyType.Feminine).ShouldBe(Top(BodyType.Masculine));
+        Rig masculine = Rig.For(appearance with { Body = BodyType.Masculine });
+        Rig feminine = Rig.For(appearance with { Body = BodyType.Feminine });
+
+        Top(BodyType.Feminine).ShouldBe(Top(BodyType.Masculine) + 1);
+        feminine.TorsoRows.ShouldBe(masculine.TorsoRows);
+        (feminine.FootY - feminine.HipY).ShouldBe(masculine.FootY - masculine.HipY - 1);
+    }
+
+    /// <summary>Hanging hands turn out from the arms on a feminine body only: standing, seen from the front or behind, and walking away, a masculine one's hang straight down.</summary>
+    [Test]
+    public void OnlyFeminineHandsTurnOut()
+    {
+        // The columns of one side's skin below the chest, which in long sleeves and trousers is the hand and wrist.
+        int[] Columns(BodyType body, bool child, string animation, Direction direction, int frame, int from)
+        {
+            Appearance look = appearance with { Body = body, Child = child, Hair = 0, Outfit = 5, OutfitVariant = 0 };
+            Ramp skin = new Palette(look, null).Skin;
+            byte[] cell = Cell(painter.Paint(look, animation), (int)direction, frame);
+            int top = Rig.For(look).ShoulderY + 3;
+
+            return [.. Enumerable.Range(from, 8).Where(x => Enumerable.Range(top, 30 - top).Select(y => PixelAt(cell, x, y)).Any(pixel => pixel == skin.Light || pixel == skin.Mid || pixel == skin.Dark))];
+        }
+
+        foreach ((string animation, Direction direction, int frame) in ((string, Direction, int)[])[("idle", Direction.Down, 0), ("idle", Direction.Up, 0), ("walk", Direction.Up, 1), ("walk", Direction.Up, 3)])
+        {
+            foreach (int from in (int[])[0, 8])
+            {
+                string where = $"{animation} {direction} {frame} from {from}";
+                Columns(BodyType.Masculine, false, animation, direction, frame, from).Length.ShouldBe(2, where);
+            }
+
+            // Children are built alike, so a girl's hand reaches a column further out than a boy's where it hangs at rest.
+            if (animation == "idle")
+            {
+                Columns(BodyType.Feminine, true, animation, direction, frame, 0).Min().ShouldBe(Columns(BodyType.Masculine, true, animation, direction, frame, 0).Min() - 1, $"{animation} {direction} child");
+            }
+        }
+
+        foreach (Direction direction in (Direction[])[Direction.Down, Direction.Up])
+        {
+            Columns(BodyType.Feminine, false, "idle", direction, 0, 0).Length.ShouldBe(3, direction.ToString());
+        }
     }
 
     /// <summary>A walk swings the arms gently from the front and behind: each hand keeps the size it has at rest, and in each stride one ends two rows below the other.</summary>
@@ -1530,7 +1571,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         frames.ShouldAllBe(pose => pose.FromBehind!.HandR.S > 0f);
     }
 
-    /// <summary>Arms hang straight beside the torso and end in hands a pixel further out, with the shirt showing between them.</summary>
+    /// <summary>A masculine body's arms hang straight beside the torso down through the hands, with the shirt showing between them.</summary>
     [Test]
     public void ArmsHangStraightBesideTheTorso()
     {
@@ -1543,7 +1584,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
             (Extent(cell, row).Left, Extent(cell, row).Right).ShouldBe((2, 13), $"arm {row}");
         }
 
-        (Extent(cell, 22).Left, Extent(cell, 22).Right).ShouldBe((1, 14), "hands");
+        (Extent(cell, 22).Left, Extent(cell, 22).Right).ShouldBe((2, 13), "hands");
         Enumerable.Range(6, 4).Count(x => PixelAt(cell, x, 17) == shirt.Mid || PixelAt(cell, x, 17) == shirt.Dark || PixelAt(cell, x, 17) == shirt.Light).ShouldBe(4);
     }
 

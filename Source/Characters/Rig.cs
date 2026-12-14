@@ -33,6 +33,9 @@ internal sealed record Rig
     /// <summary>Gets a value indicating whether the body has a bust.</summary>
     public bool Bust { get; init; }
 
+    /// <summary>Gets a value indicating whether a hanging hand turns out a pixel from its arm, seen from the front or behind.</summary>
+    public bool HandsOut { get; init; }
+
     /// <summary>Gets the length of an arm from shoulder to hand.</summary>
     public required float ArmLength { get; init; }
 
@@ -55,7 +58,7 @@ internal sealed record Rig
     /// <param name="a">The appearance.</param>
     /// <returns>The measurements.</returns>
     public static Rig For(Appearance a)
-        => a.Child ? Small(a.Body) : Grown(a.Body);
+        => (a.Child ? Small(a.Body) : Grown(a.Body)) with { HandsOut = a.Body == BodyType.Feminine };
 
     /// <summary>Gets the width of a torso row seen from the front.</summary>
     /// <param name="row">The row, 0 at the neck.</param>
@@ -69,11 +72,11 @@ internal sealed record Rig
     public (int Left, int Width) Depth(int row)
         => Profile[Math.Clamp(row, 0, Profile.Count - 1)];
 
-    // A masculine body tapers from broad shoulders; a feminine one keeps its shoulders narrow and has a bust that stands forward in profile.
+    // A masculine body tapers from broad shoulders; a feminine one keeps its shoulders narrow, has a bust that stands forward in profile and stands a row shorter in the legs.
     private static Rig Grown(BodyType body)
         => body switch
         {
-            BodyType.Feminine => Make(HeadShape.Soft, [4, 6, 6, 6, 6, 6, 6, 6, 6, 6], [(5, 5), (5, 5), (5, 6), (5, 6), (5, 5), (5, 5), (5, 5), (5, 5), (5, 5), (5, 5)]) with { Bust = true },
+            BodyType.Feminine => Make(HeadShape.Soft, [4, 6, 6, 6, 6, 6, 6, 6, 6, 6], [(5, 5), (5, 5), (5, 6), (5, 6), (5, 5), (5, 5), (5, 5), (5, 5), (5, 5), (5, 5)]) with { Bust = true, HeadTop = 5, ShoulderY = 14, HipY = 23 },
             _ => Make(HeadShape.Round, [6, 8, 8, 8, 6, 6, 6, 6, 6, 6], Even(5, 10)),
         };
 
