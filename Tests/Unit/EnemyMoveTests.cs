@@ -1,0 +1,149 @@
+namespace Markwardt.TownSim;
+
+/// <summary>Tests of the charges, pounces and spitting of monsters.</summary>
+internal sealed class EnemyMoveTests(Node testScene) : TestClass(testScene)
+{
+    private readonly Cell lair = new(40, 36);
+    private TestGame game = null!;
+    private PlayerState player = null!;
+
+    /// <summary>Clears the ground about where a monster is put.</summary>
+    [Setup]
+    public void Setup()
+    {
+        game = new TestGame();
+        player = game.Player;
+        game.Clear(game.Farm, lair, 8);
+        game.Stand(player, new Cell(lair.X - 4, lair.Y));
+    }
+
+    private EnemyState Foe => game.State.Enemies[^1];
+
+    /// <summary>A boar gathers itself where it stands before it charges, which is the time to get out of the way.</summary>
+    [Test]
+    public void ABoarGathersItselfFirst()
+    {
+        Put("boar", lair);
+        float x = Foe.X;
+
+        game.Run(0.4f);
+
+        Foe.Act.ShouldBe(EnemyAct.Winding);
+        Foe.X.ShouldBe(x);
+        player.Health.ShouldBe(player.MaxHealth);
+    }
+
+    /// <summary>Its charge runs down whoever stands in its way, far sooner than it could walk there.</summary>
+    [Test]
+    public void ItsChargeRunsDownWhoeverStays()
+    {
+        Put("boar", lair);
+
+        game.Run(1.4f);
+
+        player.Health.ShouldBeLessThan(player.MaxHealth);
+    }
+
+    /// <summary>One who steps aside once the aim is set is run past.</summary>
+    [Test]
+    public void SteppingAsideDodgesIt()
+    {
+        Put("boar", lair);
+        game.Run(0.55f);
+        game.Stand(player, new Cell(lair.X - 4, lair.Y - 3));
+
+        game.Run(0.9f);
+
+        player.Health.ShouldBe(player.MaxHealth);
+        Foe.X.ShouldBeLessThan(lair.X - 3);
+    }
+
+    /// <summary>A charge that ends against something leaves it dazed, harming nobody for a while.</summary>
+    [Test]
+    public void ACollisionDazesIt()
+    {
+        Put("boar", lair);
+        game.Run(0.55f);
+        game.Stand(player, new Cell(lair.X - 4, lair.Y - 3));
+        game.Farm.Objects[game.Farm.Index(new Cell(lair.X - 2, lair.Y))] = new MapObject { Kind = ObjectKind.Rock, Item = "rock", Health = 2 };
+
+        game.Run(0.6f);
+
+        Foe.Act.ShouldBe(EnemyAct.Dazed);
+        game.Stand(player, new Cell((int)Foe.X, (int)Foe.Y));
+        game.Run(0.5f);
+        player.Health.ShouldBe(player.MaxHealth);
+    }
+
+    /// <summary>A blow while it gathers itself breaks the charge off.</summary>
+    [Test]
+    public void ABlowBreaksItOff()
+    {
+        Put("boar", lair);
+        game.Run(0.4f);
+
+        game.Services.Combat.Wound(game.Context, player, Foe, 1);
+        game.Run(0.1f);
+
+        Foe.Act.ShouldBe(EnemyAct.None);
+        Foe.Rest.ShouldBeGreaterThan(0);
+    }
+
+    /// <summary>Nothing charges through a wall of rock: it walks round like any other.</summary>
+    [Test]
+    public void ItNeedsAClearRun()
+    {
+        game.Farm.Objects[game.Farm.Index(new Cell(lair.X - 2, lair.Y))] = new MapObject { Kind = ObjectKind.Rock, Item = "rock", Health = 2 };
+        Put("boar", lair);
+
+        game.Run(0.1f);
+
+        Foe.Act.ShouldBe(EnemyAct.None);
+    }
+
+    /// <summary>A sporeling spits from a way off, and what it spits hurts whoever it meets and then is gone.</summary>
+    [Test]
+    public void ASporelingSpits()
+    {
+        Put("sporeling", lair);
+        bool flew = false;
+
+        for (int moment = 0; moment < 40 && player.Health == player.MaxHealth; moment++)
+        {
+            game.Run(0.05f);
+            flew |= game.State.Shots.Count > 0;
+        }
+
+        flew.ShouldBeTrue();
+        player.Health.ShouldBeLessThan(player.MaxHealth);
+        game.State.Shots.ShouldBeEmpty();
+        (player.MaxHealth - player.Health).ShouldBeLessThan(game.Services.Catalog.Enemies["sporeling"].Damage);
+    }
+
+    /// <summary>A rock stops what is spat.</summary>
+    [Test]
+    public void ARockStopsWhatIsSpat()
+    {
+        Put("sporeling", lair);
+        game.Run(0.6f);
+        game.Farm.Objects[game.Farm.Index(new Cell(lair.X - 2, lair.Y))] = new MapObject { Kind = ObjectKind.Rock, Item = "rock", Health = 2 };
+
+        game.Run(1);
+
+        game.State.Shots.ShouldBeEmpty();
+        player.Health.ShouldBe(player.MaxHealth);
+    }
+
+    /// <summary>Every kind that spits says what, and nothing else does.</summary>
+    [Test]
+    public void OnlySpittersHaveShots()
+    {
+        foreach (EnemyInfo info in game.Services.Catalog.Enemies.Values)
+        {
+            (info.Shot is not null).ShouldBe(info.Move == EnemyMove.Spit, info.Id);
+        }
+    }
+
+    private void Put(string kind, Cell cell)
+        => game.Services.Combat.Spawn(game.Context, kind, game.Farm, cell);
+}

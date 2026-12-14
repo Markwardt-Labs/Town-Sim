@@ -1,7 +1,7 @@
 namespace Markwardt.TownSim;
 
 /// <summary>A late game played at random by up to three farmers, which checks after everything done that the game is still sound.</summary>
-internal sealed class SoakWorld
+internal sealed class SoakWorld : IDisposable
 {
     private readonly TestServices services = new();
     private readonly Random random;
@@ -10,13 +10,15 @@ internal sealed class SoakWorld
     private readonly List<string> words = [];
     private readonly Dictionary<string, (int Day, string What)> faults = [];
     private readonly Dictionary<string, Dictionary<int, long>> shadow = [];
+    private readonly SoakMirror? mirror;
     private ISimulation simulation;
     private IStoryDirector director;
     private string last = "";
 
     /// <summary>Builds a settlement with everything in it.</summary>
     /// <param name="seed">The seed of the world and of every choice made in it.</param>
-    public SoakWorld(int seed)
+    /// <param name="shared">Whether a friend joins it, whose copy is held against the game after everything done.</param>
+    public SoakWorld(int seed, bool shared = false)
     {
         random = new(seed);
         GameState state = services.Simulations.NewWorld(seed);
@@ -31,6 +33,13 @@ internal sealed class SoakWorld
         Gather();
         Settle();
         Remember();
+
+        if (shared)
+        {
+            mirror = new(services);
+            simulation.Leave("ada");
+            mirror.Join(simulation, director, "Ada", "Di");
+        }
     }
 
     /// <summary>Gets what was found wrong, the first time each fault showed.</summary>
@@ -38,6 +47,12 @@ internal sealed class SoakWorld
 
     /// <summary>Gets how often each request changed something, to show that the play is real.</summary>
     public Dictionary<CommandKind, int> Done { get; } = [];
+
+    /// <summary>Gets the game as the play has left it.</summary>
+    public GameState Game => State;
+
+    /// <summary>Gets a short mark of the whole game as it stands, the same for the same seed and length of play.</summary>
+    public string Mark => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(services.Json.Write(State))))[..16];
 
     private ISimContext Context => simulation.Context;
 
@@ -76,6 +91,10 @@ internal sealed class SoakWorld
             }
         }
     }
+
+    /// <inheritdoc />
+    public void Dispose()
+        => mirror?.Dispose();
 
     private void Gather()
     {
@@ -312,6 +331,15 @@ internal sealed class SoakWorld
         }
 
         PlayerState player = Any(here);
+
+        // The host quits in the middle of whatever is going on, and takes the game up again.
+        if (random.Next(400) == 0)
+        {
+            last = "saving and loading";
+            Reload(true);
+            Check(false);
+            return;
+        }
 
         if (random.Next(250) == 0)
         {
@@ -927,9 +955,10 @@ internal sealed class SoakWorld
             simulation.Step(MathF.Min(0.1f, left));
             director.Update(simulation, MathF.Min(0.1f, left));
             Stepped(open);
-            Check(simulation.DayEnded);
+            bool ended = simulation.DayEnded;
+            Check(ended);
 
-            if (simulation.DayEnded)
+            if (ended)
             {
                 break;
             }
@@ -999,7 +1028,7 @@ internal sealed class SoakWorld
         }
     }
 
-    private long Mark(MapState map, int index)
+    private long Trace(MapState map, int index)
     {
         HashCode hash = new();
         hash.Add(map.Tiles[index]);
@@ -1031,7 +1060,7 @@ internal sealed class SoakWorld
         {
             if (index >= 0 && index < map.Tiles.Length)
             {
-                marks[index] = Mark(map, index);
+                marks[index] = Trace(map, index);
             }
         }
 
@@ -1104,7 +1133,20 @@ internal sealed class SoakWorld
 
     private void Check(bool dawn)
     {
-        Touched();
+        if (mirror is not { Joined: true })
+        {
+            Touched();
+        }
+        else
+        {
+            mirror.Update(0.1f);
+
+            foreach ((string where, string what) in mirror.Differences())
+            {
+                Fault("sync " + where, $"{what}: {last}");
+            }
+        }
+
         WorldFacts world = State.World;
 
         if (world.Money < 0)
@@ -1297,8 +1339,10 @@ internal sealed class SoakWorld
 
         string[] players = [.. Context.Active.Select(player => player.Id)];
         simulation = services.Simulations.Create(services.Json.Read<GameState>(saved));
+        // A shared game is taken up as the host takes it up, with the friend joining again.
+        mirror?.Join(simulation, director, "Ada", "Di");
 
-        foreach (string player in players)
+        foreach (string player in players.Where(player => !State.Players[player].Connected))
         {
             simulation.Resume(player, "key " + player);
         }

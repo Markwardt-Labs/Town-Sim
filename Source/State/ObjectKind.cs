@@ -71,4 +71,10 @@ internal enum ObjectKind
 
     /// <summary>A snowman or a sandcastle, whose item says which and whose health how far it has been built.</summary>
     Figure,
+
+    /// <summary>The foot of a rainbow, holding something until it is reached or the rainbow goes.</summary>
+    RainbowEnd,
+
+    /// <summary>The middle tile of a ring of toadstools, a tile across each way, to be danced in until the day ends.</summary>
+    FairyRing,
 }

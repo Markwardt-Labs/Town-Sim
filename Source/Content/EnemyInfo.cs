@@ -28,6 +28,12 @@ internal sealed record EnemyInfo
     /// <summary>Gets the speed in tiles per second.</summary>
     public required float Speed { get; init; }
 
+    /// <summary>Gets what it does besides walking up and touching.</summary>
+    public EnemyMove Move { get; init; }
+
+    /// <summary>Gets what it spits, which names the picture of it; null for one that spits nothing.</summary>
+    public string? Shot { get; init; }
+
     /// <summary>Gets the items it can leave behind, with the chance of each.</summary>
     public required IReadOnlyDictionary<string, float> Drops { get; init; }
 }

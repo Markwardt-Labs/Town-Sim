@@ -351,6 +351,7 @@ internal sealed class HostSession : IGameSession
             Shoals = State.Shoals,
             Glints = State.Glints,
             Arrows = State.Arrows,
+            Shots = State.Shots,
             Bombs = State.Bombs,
         };
 }

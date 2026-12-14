@@ -203,12 +203,12 @@ internal sealed class SaveTests(Node testScene) : TestClass(testScene)
         File.Exists(path + ".tmp").ShouldBeFalse();
     }
 
-    /// <summary>The fingerprint of a character ignores mere movement.</summary>
+    /// <summary>The fingerprint of a character who is about ignores mere movement.</summary>
     [Test]
     public void FingerprintsIgnoreMotion()
     {
-        PlayerState player = new() { Id = "a" };
-        VillagerState villager = new() { Id = "v" };
+        PlayerState player = new() { Id = "a", Connected = true };
+        VillagerState villager = new() { Id = "v", Arrived = true };
         string first = json.Fingerprint(player);
         string second = json.Fingerprint(villager);
 
@@ -224,6 +224,16 @@ internal sealed class SaveTests(Node testScene) : TestClass(testScene)
         player.Energy = 1;
         json.Fingerprint(player).ShouldNotBe(first);
         json.Write(player).ShouldContain("\"X\":5");
+
+        // Nothing else tells where one who is not about has been put, so it is a change like any other.
+        player.Connected = false;
+        villager.Arrived = false;
+        first = json.Fingerprint(player);
+        second = json.Fingerprint(villager);
+        player.X = 6;
+        villager.Y = 10;
+        json.Fingerprint(player).ShouldNotBe(first);
+        json.Fingerprint(villager).ShouldNotBe(second);
         Should.Throw<JsonException>(() => json.Read<GameState>("null"));
     }
 }

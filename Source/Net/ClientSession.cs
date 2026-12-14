@@ -252,6 +252,7 @@ internal sealed class ClientSession(ITransport transport, IWire wire, IMovement 
         State.Shoals = snapshot.Shoals;
         State.Glints = snapshot.Glints;
         State.Arrows = snapshot.Arrows;
+        State.Shots = snapshot.Shots;
         State.Bombs = snapshot.Bombs;
 
         foreach (PlayerState player in State.Players.Values)

@@ -73,7 +73,7 @@ internal interface ICombat
 }
 
 /// <inheritdoc />
-internal sealed class Combat(ILibrary library, IMovement movement, ISkills skills) : ICombat
+internal sealed class Combat(ILibrary library, IMovement movement, ISkills skills, IEnemyMoves moves) : ICombat
 {
     /// <inheritdoc />
     public void Spawn(ISimContext context, string kind, MapState map, Cell cell)
@@ -287,6 +287,7 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
 
             if (enemy.Dozing > 0)
             {
+                moves.Break(enemy);
                 Doze(context, enemy, seconds);
                 continue;
             }
@@ -294,6 +295,7 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
             // A great beast does not flinch, so a crowd swinging at it cannot hold it still.
             if (enemy.Hurt > 0 && !info.IsHeavy)
             {
+                moves.Break(enemy);
                 continue;
             }
 
@@ -301,6 +303,11 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
                 .Where(player => player.Map == enemy.Map && player.Activity != PlayerActivity.Downed && player.Activity != PlayerActivity.Sleeping)
                 .OrderBy(player => Distance(enemy, player))
                 .FirstOrDefault();
+
+            if (moves.Busy(context, map, enemy, target, seconds, (player, damage) => Hurt(context, player, damage, Learned(context))))
+            {
+                continue;
+            }
 
             // There is nowhere on the arena's sand to lie low.
             if (target is not null && (Distance(enemy, target) < 7 || enemy.Map == "arena"))
@@ -312,9 +319,7 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
 
                 if (length < 0.75f && target.Invulnerable <= 0)
                 {
-                    // The bestiary teaches about monsters, and nothing about traps or one's own bombs.
-                    int learned = context.State.World.Books.Contains("bestiary") ? 5 : 0;
-                    Hurt(context, target, info.Damage * (100 + enemy.Fierce) / 100, learned);
+                    Hurt(context, target, info.Damage * (100 + enemy.Fierce) / 100, Learned(context));
                 }
 
                 continue;
@@ -332,11 +337,17 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
             Step(map, enemy, enemy.DriftX * seconds, enemy.DriftY * seconds);
         }
 
+        moves.Fly(context, seconds, (player, damage) => Hurt(context, player, damage, Learned(context)));
+
         foreach (PlayerState player in players.Where(player => player.Map.IsBarrow))
         {
             Trip(context, player);
         }
     }
+
+    // The bestiary teaches about monsters, and nothing about traps or one's own bombs.
+    private int Learned(ISimContext context)
+        => context.State.World.Books.Contains("bestiary") ? 5 : 0;
 
     // Spikes and flames hurt whoever stands on them while they are sprung, unless a scarab ring turns them aside.
     private void Trip(ISimContext context, PlayerState player)

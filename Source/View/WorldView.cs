@@ -76,10 +76,12 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     private readonly float wingSpeed = 70;
     private readonly Dictionary<int, Sprite2D> birds = [];
     private readonly Dictionary<int, Sprite2D> arrows = [];
+    private readonly Dictionary<int, Sprite2D> shots = [];
     private readonly Wildlife wildlife = new(art);
     private readonly Breeze breeze = new();
     private readonly Ambience ambience = new(art);
     private readonly Sparkles sparkles = new(art);
+    private readonly Scraps scraps = new(art);
 
     // How far from where they are a rower or a bather is drawn, to keep them off the bank.
     private readonly Dictionary<string, Vector2> adrift = [];
@@ -125,6 +127,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     private int shownRevision = -1;
     private int shownWidth;
     private Season shownSeason;
+    private Season foliage;
     private (int Floor, int Wall) shownDecor;
     private (int Day, DayPhase Phase) shownTurn;
     private float clock;
@@ -270,12 +273,15 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             breeze.Shake(new Vector2(x * 16, (y * 16) + 21));
         }
 
+        if (scraps.Throw(sorted, name, new Vector2(x * 16, y * 16), foliage))
+        {
+            return;
+        }
+
         (string sprite, Vector2 drift, float life, int count) = name switch
         {
             "slash" => ("fx_slash", Vector2.Zero, 0.18f, 1),
             "hit" => ("fx_hit", Vector2.Zero, 0.2f, 1),
-            "leaf" => ("fx_leaf", new Vector2(0, 14), 0.6f, 4),
-            "chip" => ("fx_chip", new Vector2(0, 18), 0.4f, 4),
             "heart" => ("heart", new Vector2(0, -14), 1.2f, 1),
             "blast" => ("fx_blast", Vector2.Zero, 0.35f, 1),
             "starfall" => ("fx_star", new Vector2(-70, 150), 0.6f, 1),
@@ -283,7 +289,12 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             "steam" => ("fx_steam", new Vector2(0, -16), 0.9f, 3),
             "flurry" => ("fx_snow", new Vector2(0, 10), 0.45f, 4),
             "grit" => ("fx_sand", new Vector2(0, 10), 0.4f, 4),
+            "splat_spore" => ("shot_spore", new Vector2(0, -6), 0.35f, 4),
+            "splat_bog" => ("shot_bog", new Vector2(0, 14), 0.3f, 4),
+            "splat_ember" => ("shot_ember", new Vector2(0, -10), 0.3f, 4),
             "high_five" => ("fx_spark", new Vector2(0, -8), 0.55f, 4),
+            "rainbow" => ("fx_spark", new Vector2(0, -22), 1.1f, 4),
+            "fairy" => ("fx_spark", new Vector2(0, -16), 0.9f, 4),
             "defeat" => ("fx_poof", new Vector2(0, -6), 0.45f, 1),
             "levelup" => ("fx_levelup", new Vector2(0, -10), 1.2f, 1),
             _ => ("fx_leaf", new Vector2(0, 8), 0.3f, 2),
@@ -303,7 +314,14 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                 Linger = name == "note" || art.Has(sprite + "_1") ? life * 0.6f : 0,
                 ZIndex = 5,
                 Scale = name == "blast" ? new Vector2(2.2f, 2.2f) : Vector2.One,
-                Modulate = name == "splash" ? new Color(0.5f, 0.7f, 1.6f) : name == "high_five" ? new Color(1.2f, 1, 0.4f) : Colors.White,
+                Modulate = name switch
+                {
+                    "splash" => new Color(0.5f, 0.7f, 1.6f),
+                    "high_five" => new Color(1.2f, 1, 0.4f),
+                    "rainbow" => Color.FromHsv(index / 4f, 0.55f, 1),
+                    "fairy" => new Color(0.8f, 1.3f, 1),
+                    _ => Colors.White,
+                },
             });
         }
     }
@@ -575,6 +593,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         DrawCritters(state, view, delta);
         DrawBirds(state);
         DrawArrows(state);
+        DrawShots(state);
         DrawExtras(state, map);
         DrawMarks(state);
         DrawCourse(self);
@@ -863,6 +882,8 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
 
     private void Rebuild(MapState map, Season season, Wind wind)
     {
+        // Where no snow lies in winter, and under a roof, what is in leaf stays green.
+        foliage = map.Snowbound(season) ? Season.Winter : season == Season.Winter || map.IsIndoors ? Season.Summer : season;
         ground.Show(map, season, shownDecor);
         lava.Show(map);
         Unfurnish();
@@ -952,6 +973,8 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                 name = name == "tavern_counter" ? (cell.X % 4) switch { 0 => "tavern_counter_tap", 1 or 3 => "tavern_counter", _ => "tavern_counter_mugs" } : name;
                 name = name == "cactus" ? Cactus(map, cell) : name;
                 name = name == "kelp" ? Kelp(cell) : name;
+                // A boat on water rides it, and one drawn up on the sand lies still but for its pennant.
+                name = name == "boat" && map.GroundAt(cell) == Ground.Water ? "boat_afloat" : name;
                 // A hat on a snowman or a scarecrow is part of how it looks, so that a change of hats draws it anew.
                 if (found is { Kind: ObjectKind.Figure, Text: { } worn })
                 {
@@ -1061,6 +1084,13 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                     floating[index] = node;
                 }
 
+                // A ring lies flat over its tile and all about it, so it sorts from its far edge and whoever dances in it is drawn over it.
+                if (parts[0] == "fairy_ring")
+                {
+                    node.Position -= new Vector2(0, 29);
+                    node.Offset = new Vector2(node.Offset.X, 0);
+                }
+
                 if (parts[0].StartsWith("tall_grass", StringComparison.Ordinal))
                 {
                     // Every other tuft is turned about, so that a meadow is not one tuft over and over.
@@ -1106,7 +1136,8 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                     lamps.Add(lamp);
                 }
 
-                if (Stirring(parts[0], parts.Length > 1 ? parts[1] : "") is { } motion)
+                // A passing sight moves in every one of its shapes; other things only in their first.
+                if (Stirring(parts[0] is "rainbow_end" or "fairy_ring" ? picture : parts[0], parts.Length > 1 ? parts[1] : "") is { } motion)
                 {
                     stirring.Add((node, [.. motion.Frames.Select(art.Get)], motion.Pace));
                 }
@@ -1144,6 +1175,12 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         {
             Vector2 foot = new((building.X + (building.Width / 2f)) * 16, (building.Y + building.Height) * 16);
             buildings[building.Id] = Standing(building.Sprite, foot);
+
+            if (Stirring(building.Sprite, "") is { } turning)
+            {
+                stirring.Add((buildings[building.Id], [.. turning.Frames.Select(art.Get)], turning.Pace));
+            }
+
             // The lighthouse is a tower far narrower and taller than the ground it takes up, so its shadow keeps to its foot.
             bool tower = building.Id == "lighthouse";
             shadows.Building(foot, new Vector2(tower ? 48 : building.Width * 16, tower ? 32 : building.Height * 16), tower ? 48 : art.Region(building.Sprite).Size.X);
@@ -1281,7 +1318,14 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             "weathervane" when state == "breezy" => ([name, name, name, name, name, name + "_1", name, name, name + "_1", name + "_2", name + "_2", name + "_1"], 2),
             "weathervane" when state == "gale" => ([name, name + "_1", name + "_2", name + "_1"], 8),
             "pinwheel" when state is "breezy" or "gale" => ([name, name + "_1", name + "_2"], state == "gale" ? 18 : 6),
-            "lantern_line" => (Swings(name), 2),
+            "lantern_line" or "lantern_post" => (Swings(name), 2),
+            "lamp_post" => (Swings(name), 3),
+            "boat" => ([name, name + "_1", name + "_2", name + "_1"], 5),
+            "boat_afloat" => ([name, name + "_1", name + "_2", name + "_3"], 2),
+            // The bucket swings, and now and then a drop falls from it.
+            "well" => ([name, name + "_1", name, name + "_2", name, name + "_1", name, name + "_2", name + "_3"], 2),
+            // The papers lie still for the most part, and one lifts in the air now and then.
+            "quest_board" => ([name, name, name, name, name, name, name, name + "_1", name, name, name, name, name, name + "_2"], 3),
             "bunting" => (Swings(name), 3),
             "string_lights" => ([name + "_1", name + "_2"], 2),
             "torch" or "campfire" or "fireplace" or "brazier" => ([name, name + "_1", name + "_2"], 7),
@@ -1290,6 +1334,8 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             "banner" or "grandfather_clock" => (Turns(name), 2),
             "wind_chime" => (Turns(name), 1.5f),
             "dig_spot" => ([name, name + "_1"], 2),
+            _ when name.StartsWith("rainbow_end", StringComparison.Ordinal) => ([name, name + "_1", name + "_2", name + "_3"], 6),
+            _ when name.StartsWith("fairy_ring", StringComparison.Ordinal) => ([name, name + "_1", name + "_2", name + "_1"], 3),
             "giant_clam" => ([name, name, name, name, name, name + "_1", name + "_1"], 2),
             "tiki" => ([name, name, name, name, name + "_1"], 2),
             _ => null,
@@ -1387,6 +1433,8 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             ObjectKind.Bush => season is Season.Summer or Season.Fall ? "bush_berry" : "bush",
             ObjectKind.Forage => "item_" + found.Item,
             ObjectKind.Keepsake => "item_keepsake_" + found.Item,
+            ObjectKind.RainbowEnd => "rainbow_end",
+            ObjectKind.FairyRing => "fairy_ring",
             ObjectKind.Figure => $"{found.Item}_{Math.Clamp(found.Health, 1, 3)}",
             ObjectKind.LadderDown or ObjectKind.DigSpot or ObjectKind.Trap => null,
             ObjectKind.GiantCrop => found.Health > 0 ? "giant_" + found.Item : null,
@@ -2224,12 +2272,17 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             {
                 enemies[enemy.Id] = node = new Sprite2D { Texture = art.Sheet, RegionEnabled = true, Centered = false, Offset = new Vector2(-frame.X / 2, -frame.Y + 3) };
                 node.AddChild(Footing());
+                node.AddChild(new Sprite2D { Name = "Mark", Material = unshaded, ZIndex = 20, Visible = false });
                 node.Position = new Vector2(enemy.X * 16, enemy.Y * 16);
                 sorted.AddChild(node);
             }
 
-            // A blow squashes it for the moment that it shows.
-            node.Scale = enemy.Hurt > 0 ? new Vector2(1.15f, 0.85f) : Vector2.One;
+            // A blow squashes it for the moment that it shows; one gathering itself crouches, and one on the run stretches.
+            node.Scale = enemy.Hurt > 0 || enemy.Act == EnemyAct.Winding ? new Vector2(1.15f, 0.85f)
+                : enemy.Act == EnemyAct.Charging ? new Vector2(1.1f, 0.92f)
+                : Vector2.One;
+            node.Offset = new Vector2((-frame.X / 2) + (enemy.Act == EnemyAct.Winding && (int)(clock * 20) % 2 == 0 ? 1 : 0), -frame.Y + 3);
+            Mark(node.GetNode<Sprite2D>("Mark"), enemy, frame.Y);
 
             // A blow that throws a monster back does not turn it around.
             float step = (enemy.X * 16) - node.Position.X;
@@ -2242,9 +2295,10 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             node.FlipH = leftward.TryGetValue(enemy.Id, out bool left) && (left ? drawnRightward : drawnLeftward).Contains(enemy.Kind);
             node.Position = node.Position.Lerp(new Vector2(enemy.X * 16, enemy.Y * 16), 0.5f);
             // What lies in wait holds its second picture, the one that gives it away, for only a blink in every few seconds.
-            int beat = (int)((clock * 4) + enemy.Id);
+            // Legs go faster on a run and stand still in a daze.
+            int beat = (int)((clock * (enemy.Act == EnemyAct.Charging ? 14 : enemy.Act == EnemyAct.Winding ? 9 : enemy.Act == EnemyAct.Dazed ? 0 : 4)) + enemy.Id);
             node.RegionRect = new Rect2(region.Position + new Vector2((enemy.Disguised ? beat % 18 == 0 ? 1 : 0 : beat % 2) * frame.X, 0), frame);
-            node.SelfModulate = enemy.Hurt > 0 ? new Color(2, 0.8f, 0.8f) : Colors.White;
+            node.SelfModulate = enemy.Hurt > 0 ? new Color(2, 0.8f, 0.8f) : enemy.Act == EnemyAct.Winding ? new Color(1.35f, 1.1f, 0.8f) : Colors.White;
         }
 
         foreach (int gone in enemies.Keys.Where(id => !seen.Contains(id)).ToList())
@@ -2253,6 +2307,20 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             enemies.Remove(gone);
             leftward.Remove(gone);
         }
+    }
+
+    // What a monster is about, shown over its head: an alarm while it gathers itself and circling stars while it is dazed.
+    private void Mark(Sprite2D mark, EnemyState enemy, float height)
+    {
+        mark.Visible = enemy.Act is EnemyAct.Winding or EnemyAct.Dazed;
+
+        if (!mark.Visible)
+        {
+            return;
+        }
+
+        mark.Texture = art.Get(enemy.Act == EnemyAct.Winding ? "fx_alert" : (int)(clock * 8) % 2 == 0 ? "fx_dazed" : "fx_dazed_1");
+        mark.Position = new Vector2(0, enemy.Act == EnemyAct.Winding ? -height - 1 : 3 - height);
     }
 
     // The soft shadow under a creature's feet, behind its picture so that it does not float.
@@ -2420,7 +2488,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         {
             (string, float, float)[] pieces = [("bunting_post", 28, 22), ("bunting_post", 31, 22), ("bunting_post", 34, 22), ("bunting_post", 37, 22), ("bunting", 29.5f, 22), ("bunting", 32.5f, 22), ("bunting", 35.5f, 22), ("lantern_post", 28.5f, 25), ("lantern_post", 36.5f, 25), ("banquet_table", 32, 29)];
 
-            if (state.World.Festival == "Lantern Night")
+            if (state.World.Holiday == "Lantern Night")
             {
                 pieces = [.. pieces, ("lantern_line", 30.5f, 26), ("lantern_line", 32.5f, 26), ("lantern_line", 34.5f, 26)];
             }
@@ -2921,6 +2989,31 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         {
             arrows[gone].QueueFree();
             arrows.Remove(gone);
+        }
+    }
+
+    private void DrawShots(GameState state)
+    {
+        HashSet<int> seen = [];
+
+        foreach (ShotState shot in state.Shots.Where(shot => shot.Map == shownMap))
+        {
+            seen.Add(shot.Id);
+
+            if (!shots.TryGetValue(shot.Id, out Sprite2D? node))
+            {
+                shots[shot.Id] = node = new Sprite2D { ZIndex = 2, Material = shot.Kind == "ember" ? unshaded : null, Position = new Vector2(shot.X * 16, shot.Y * 16) };
+                sorted.AddChild(node);
+            }
+
+            node.Texture = art.Get((int)(clock * 8) % 2 == 0 ? "shot_" + shot.Kind : $"shot_{shot.Kind}_1");
+            node.Position = node.Position.Lerp(new Vector2(shot.X * 16, shot.Y * 16), 0.6f);
+        }
+
+        foreach (int gone in shots.Keys.Where(id => !seen.Contains(id)).ToList())
+        {
+            shots[gone].QueueFree();
+            shots.Remove(gone);
         }
     }
 

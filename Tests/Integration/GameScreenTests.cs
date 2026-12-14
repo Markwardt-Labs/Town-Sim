@@ -981,7 +981,7 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         Drawn("item_ale").ShouldBe(1);
         (Drawn("bunting") + Drawn("bunting_1") + Drawn("bunting_2")).ShouldBe(3);
         Drawn("bunting_post").ShouldBe(4);
-        Drawn("lantern_post").ShouldBe(2);
+        (Drawn("lantern_post") + Drawn("lantern_post_1") + Drawn("lantern_post_2")).ShouldBe(2);
         Drawn("banquet_table").ShouldBe(1);
         screen.Words().ShouldContain("Clover");
         screen.All<Sprite2D>().ShouldContain(sprite => sprite.FlipH && sprite.RegionEnabled);

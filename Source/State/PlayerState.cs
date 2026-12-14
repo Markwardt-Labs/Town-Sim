@@ -208,6 +208,16 @@ internal sealed class PlayerState
     /// <summary>Gets or sets the day a high five last picked them up.</summary>
     public int HighFived { get; set; }
 
+    /// <summary>Gets or sets the seconds for which their dance in a fairy ring can still be joined by another's.</summary>
+    [JsonIgnore]
+    public float Jigging { get; set; }
+
+    /// <summary>Gets or sets the day a fairy ring last rewarded their dancing.</summary>
+    public int RingDay { get; set; }
+
+    /// <summary>Gets or sets the day a fairy ring last rewarded them for dancing with another farmer.</summary>
+    public int RingShared { get; set; }
+
     /// <summary>Gets or sets the villagers whose errands they have run.</summary>
     public HashSet<string> Errands { get; set; } = [];
 

@@ -337,7 +337,7 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
     {
         foreach (Cell cell in from y in Enumerable.Range(top, height) from x in Enumerable.Range(left, width) select new Cell(x, y))
         {
-            if (map.ObjectAt(cell) is { Kind: ObjectKind.Tree or ObjectKind.Stump or ObjectKind.Rock or ObjectKind.Weed or ObjectKind.Bush or ObjectKind.Sapling or ObjectKind.Forage or ObjectKind.DigSpot or ObjectKind.Keepsake })
+            if (map.ObjectAt(cell) is { Kind: ObjectKind.Tree or ObjectKind.Stump or ObjectKind.Rock or ObjectKind.Weed or ObjectKind.Bush or ObjectKind.Sapling or ObjectKind.Forage or ObjectKind.DigSpot or ObjectKind.Keepsake or ObjectKind.RainbowEnd or ObjectKind.FairyRing })
             {
                 Refund(context, map, map.ObjectAt(cell)!, cell);
                 map.Objects.Remove(map.Index(cell));
@@ -584,7 +584,7 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
         foreach ((string item, Cell[] cells) in sets)
         {
             // A snowman is no reason to go without, though its hat is left where it stood.
-            foreach (Cell cell in cells.Where(cell => map.ObjectAt(cell) is null or { Kind: ObjectKind.Figure } && map.BuildingAt(cell) is null && map.SoilAt(cell) is null))
+            foreach (Cell cell in cells.Where(cell => map.ObjectAt(cell) is null or { Kind: ObjectKind.Figure or ObjectKind.RainbowEnd or ObjectKind.FairyRing } && map.BuildingAt(cell) is null && map.SoilAt(cell) is null))
             {
                 if (map.ObjectAt(cell) is { Text: { } worn })
                 {

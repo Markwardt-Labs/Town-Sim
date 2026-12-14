@@ -104,6 +104,8 @@ internal sealed class SoundBank : ISoundBank
                 "rustle" => (1600, 700, 0.22f, 0.94f),
                 "timber" => (130, 45, 0.45f, 0.8f),
                 "daydream" => (880, 1320, 0.45f, 0),
+                "rainbow" => (660, 1980, 0.8f, 0),
+                "fairy" => (1500, 2600, 0.35f, 0.04f),
                 "bubbles" => (700, 1700, 0.3f, 0.05f),
                 "thunder" => (80, 28, 1.8f, 0.93f),
                 _ => (400, 400, 0.06f, 0),

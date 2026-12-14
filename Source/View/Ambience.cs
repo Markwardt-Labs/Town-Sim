@@ -273,6 +273,8 @@ internal sealed class Ambience(IArt art) : IAmbience
                     Life = 0.35f + (random.NextSingle() * 0.15f),
                     Linger = 0.2f,
                     ZIndex = 4,
+                    // Each splashes where it comes down.
+                    Ended = landed => layer.AddChild(new Effect { Texture = art.Get("fx_ripple"), Position = landed, Life = 0.25f, Linger = 0.05f, Grow = 1.4f, Scale = new Vector2(0.3f, 0.3f), Modulate = new Color(0.75f, 0.9f, 1) }),
                 });
             }
         }
@@ -284,6 +286,21 @@ internal sealed class Ambience(IArt art) : IAmbience
             for (int puff = 0; puff < 3; puff++)
             {
                 Dust(layer, new Vector2((target.X * 16) + 8, (target.Y * 16) + 11), new Color(0.58f, 0.42f, 0.3f), 0.9f);
+            }
+
+            // Clods of earth are tossed back toward whoever swings.
+            for (int clod = 0; clod < 4; clod++)
+            {
+                layer.AddChild(new Effect
+                {
+                    Texture = art.Get("fx_clod"),
+                    Position = new Vector2((target.X * 16) + 5 + (clod * 2), (target.Y * 16) + 9),
+                    Drift = (way * -(8 + random.Next(16))) + new Vector2(random.Next(-22, 23), -(34 + random.Next(30))),
+                    Gravity = 230,
+                    Life = 0.34f + (random.NextSingle() * 0.12f),
+                    Linger = 0.26f,
+                    ZIndex = 4,
+                });
             }
         }
     }

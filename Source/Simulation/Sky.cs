@@ -27,7 +27,7 @@ internal interface ISky
 }
 
 /// <inheritdoc />
-internal sealed class Sky : ISky
+internal sealed class Sky(IWonders wonders) : ISky
 {
     private readonly string astronomer = "ione";
     private readonly string shard = "star_shard";
@@ -93,9 +93,15 @@ internal sealed class Sky : ISky
         {
             world.SkyShown = state.Phase;
 
+            if (overhead != SkyEvent.Rainbow)
+            {
+                wonders.Fade(context);
+            }
+
             if (overhead == SkyEvent.Rainbow)
             {
                 context.Announce("A rainbow stands over the valley!");
+                wonders.Arch(context);
             }
             else if (overhead == SkyEvent.MeteorShower)
             {

@@ -59,7 +59,7 @@ internal sealed class Keepsakes(IPathfinder pathfinder) : IKeepsakes
 
         world.LostBy = loser;
         world.LostFound = false;
-        context.Announce($"{context.Catalog.Villager(loser)!.Name} has lost their {Thing(context, loser)} somewhere {Where(world.LostMap)}.");
+        context.Announce($"{context.Catalog.Villager(loser)!.Name} has lost their {Thing(context, loser)} somewhere {context.State.Maps[world.LostMap].Whereabouts}.");
     }
 
     /// <inheritdoc />
@@ -110,21 +110,6 @@ internal sealed class Keepsakes(IPathfinder pathfinder) : IKeepsakes
 
     private string Thing(ISimContext context, string villager)
         => context.Catalog.Keepsakes.First(keepsake => keepsake.Villager == villager).Name;
-
-    private string Where(string map)
-        => map switch
-        {
-            "settlement" => "around the farm",
-            "isle" => "on Gull Isle",
-            "coast" => "on the coast",
-            "river" => "by the river",
-            "frostpeak" => "on Frostpeak",
-            "volcano" => "on the volcano",
-            "headland" => "on Gannet Head",
-            "seacave" => "in the sea cave",
-            "hollow" => "in the Steaming Hollow",
-            _ => $"in the {map}",
-        };
 
     private MapObject? Lying(ISimContext context)
         => context.State.Maps.TryGetValue(context.State.World.LostMap, out MapState? map) && map.ObjectAt(map.CellAt(context.State.World.LostCell)) is { Kind: ObjectKind.Keepsake } found ? found : null;

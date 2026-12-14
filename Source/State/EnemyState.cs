@@ -40,6 +40,21 @@ internal sealed class EnemyState
     [JsonIgnore]
     public bool Disguised => Dozing > Lying / 2;
 
+    /// <summary>Gets or sets where it is in a move of its own.</summary>
+    public EnemyAct Act { get; set; }
+
+    /// <summary>Gets or sets the seconds left of this part of its move.</summary>
+    public float ActSeconds { get; set; }
+
+    /// <summary>Gets or sets the seconds until it may make its move again.</summary>
+    public float Rest { get; set; }
+
+    /// <summary>Gets or sets the way its move goes, across.</summary>
+    public float AimX { get; set; }
+
+    /// <summary>Gets or sets the way its move goes, down.</summary>
+    public float AimY { get; set; }
+
     /// <summary>Gets or sets the knockback, in tiles per second.</summary>
     public float PushX { get; set; }
 

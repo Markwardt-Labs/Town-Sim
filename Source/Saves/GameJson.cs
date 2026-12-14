@@ -16,7 +16,7 @@ internal interface IGameJson
     /// <exception cref="JsonException">The text is not such a value.</exception>
     T Read<T>(string text);
 
-    /// <summary>Writes a value leaving out what changes with every step, to tell whether anything else changed.</summary>
+    /// <summary>Writes a value leaving out what changes with every step and is sent with what moves, to tell whether anything else changed.</summary>
     /// <typeparam name="T">Its type.</typeparam>
     /// <param name="value">The value.</param>
     /// <returns>The text.</returns>
@@ -40,7 +40,8 @@ internal sealed class GameJson : IGameJson
             {
                 foreach (System.Text.Json.Serialization.Metadata.JsonPropertyInfo property in type.Properties.Where(property => motion.Contains(property.Name)))
                 {
-                    property.ShouldSerialize = (_, _) => false;
+                    // Only those who are about are among what moves; where anyone else is put goes with the rest of them.
+                    property.ShouldSerialize = (who, _) => who is PlayerState { Connected: false } or VillagerState { Arrived: false };
                 }
             }
         });

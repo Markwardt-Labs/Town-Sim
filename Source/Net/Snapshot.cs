@@ -51,6 +51,9 @@ internal sealed record Snapshot
     /// <summary>Gets the arrows in flight.</summary>
     public required List<ArrowState> Arrows { get; init; }
 
+    /// <summary>Gets what enemies have spat that is still in flight.</summary>
+    public required List<ShotState> Shots { get; init; }
+
     /// <summary>Gets the items on the ground.</summary>
     public required List<DropState> Drops { get; init; }
 

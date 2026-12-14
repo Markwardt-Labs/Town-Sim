@@ -153,6 +153,12 @@ internal interface ICatalog
     /// <summary>Gets the rubbish that comes up on a line in place of a fish.</summary>
     IReadOnlyList<string> Junk { get; }
 
+    /// <summary>Gets what may be found to keep at the foot of a rainbow.</summary>
+    IReadOnlyList<string> RainbowFinds { get; }
+
+    /// <summary>Gets what a fairy ring may leave at a dancer's feet, in each season that rings come up in.</summary>
+    IReadOnlyDictionary<Season, IReadOnlyList<string>> RingFavors { get; }
+
     /// <summary>Gets what a guided ship may leave on the coast, none of which fetches anything worth the trouble.</summary>
     IReadOnlyList<Present> ShipGifts { get; }
 
@@ -1377,37 +1383,37 @@ internal sealed class Catalog : ICatalog
         {
             new() { Id = "slime", Name = "Slime", Health = 24, Damage = 6, Speed = 1.4f, Drops = Loot(("slime_gel", 0.8f), ("sap", 0.2f)) },
             new() { Id = "bat", Name = "Cave Bat", Health = 18, Damage = 7, Speed = 2.8f, Drops = Loot(("bat_wing", 0.5f), ("coal", 0.2f)) },
-            new() { Id = "boar", Name = "Wild Boar", Health = 45, Damage = 11, Speed = 2.2f, Drops = Loot(("boar_hide", 0.7f), ("wild_mushroom", 0.3f)) },
+            new() { Id = "boar", Name = "Wild Boar", Health = 45, Damage = 11, Speed = 2.2f, Move = EnemyMove.Charge, Drops = Loot(("boar_hide", 0.7f), ("wild_mushroom", 0.3f)) },
             new() { Id = "skeleton", Name = "Skeleton", Health = 60, Damage = 14, Speed = 1.8f, Drops = Loot(("bone", 0.7f), ("iron_ore", 0.3f)) },
             new() { Id = "wisp", Name = "Wisp", Health = 40, Damage = 13, Speed = 2.5f, Drops = Loot(("wisp_dust", 0.7f), ("crystal", 0.2f)) },
-            new() { Id = "sporeling", Name = "Sporeling", Health = 30, Damage = 8, Speed = 1.2f, Drops = Loot(("wild_mushroom", 0.7f), ("fiber", 0.4f)) },
+            new() { Id = "sporeling", Name = "Sporeling", Health = 30, Damage = 8, Speed = 1.2f, Move = EnemyMove.Spit, Shot = "spore", Drops = Loot(("wild_mushroom", 0.7f), ("fiber", 0.4f)) },
             new() { Id = "crab", Name = "Shore Crab", Health = 36, Damage = 9, Speed = 1.6f, Drops = Loot(("shell", 0.7f), ("coral", 0.25f)) },
-            new() { Id = "spider", Name = "Cave Spider", Health = 48, Damage = 12, Speed = 2.6f, Drops = Loot(("fiber", 0.7f), ("coal", 0.3f), ("amethyst", 0.05f)) },
+            new() { Id = "spider", Name = "Cave Spider", Health = 48, Damage = 12, Speed = 2.6f, Move = EnemyMove.Pounce, Drops = Loot(("fiber", 0.7f), ("coal", 0.3f), ("amethyst", 0.05f)) },
             new() { Id = "ghost", Name = "Hollow Ghost", Health = 70, Damage = 16, Speed = 1.6f, Drops = Loot(("wisp_dust", 0.6f), ("ancient_coin", 0.2f), ("ruby", 0.05f)) },
             new() { Id = "mimic", Name = "Mimic", Health = 70, Damage = 14, Speed = 2.1f, Drops = Loot(("iron_bar", 0.6f), ("topaz", 0.5f), ("amethyst", 0.5f), ("gold_bar", 0.3f)) },
             new() { Id = "golem", Name = "Ruin Golem", Health = 360, Damage = 22, Speed = 1.1f, Drops = Loot(("golem_core", 1f), ("crystal", 1f), ("gold_bar", 1f)) },
             new() { Id = "ember", Name = "Ember Slime", Health = 80, Damage = 18, Speed = 1.8f, Drops = Loot(("ember_shard", 0.5f), ("coal", 0.4f), ("slime_gel", 0.4f)) },
             new() { Id = "shade", Name = "Deep Shade", Health = 100, Damage = 20, Speed = 2.3f, Drops = Loot(("ember_shard", 0.25f), ("wisp_dust", 0.5f), ("diamond", 0.03f)) },
-            new() { Id = "ram", Name = "Mountain Ram", Health = 95, Damage = 15, Speed = 2.4f, Drops = Loot(("wool", 0.3f), ("geode", 0.3f)) },
+            new() { Id = "ram", Name = "Mountain Ram", Health = 95, Damage = 15, Speed = 2.4f, Move = EnemyMove.Charge, Drops = Loot(("wool", 0.3f), ("geode", 0.3f)) },
             new() { Id = "hawk", Name = "Crag Hawk", Health = 55, Damage = 12, Speed = 3f, Drops = Loot(("geode", 0.15f), ("cloudberry", 0.4f)) },
-            new() { Id = "toad", Name = "Bog Toad", Health = 75, Damage = 13, Speed = 1.7f, Drops = Loot(("toad_skin", 0.7f), ("cattail", 0.3f)) },
+            new() { Id = "toad", Name = "Bog Toad", Health = 75, Damage = 13, Speed = 1.7f, Move = EnemyMove.Spit, Shot = "bog", Drops = Loot(("toad_skin", 0.7f), ("cattail", 0.3f)) },
             new() { Id = "mosquito", Name = "Marsh Mosquito", Health = 32, Damage = 10, Speed = 3.1f, Drops = Loot(("sap", 0.4f), ("bog_myrtle", 0.2f)) },
             new() { Id = "scorpion", Name = "Scorpion", Health = 110, Damage = 17, Speed = 2f, Drops = Loot(("chitin", 0.7f), ("geode", 0.2f)) },
             new() { Id = "serpent", Name = "Sand Serpent", Health = 85, Damage = 16, Speed = 2.8f, Drops = Loot(("serpent_scale", 0.7f), ("gold_ore", 0.25f)) },
             new() { Id = "monkey", Name = "Cheeky Monkey", Health = 105, Damage = 16, Speed = 3f, Drops = Loot(("tiki_charm", 0.5f), ("banana", 0.6f)) },
-            new() { Id = "frost_wolf", Name = "Frost Wolf", Health = 105, Damage = 18, Speed = 3f, Drops = Loot(("wolf_pelt", 0.6f), ("bone", 0.2f)) },
+            new() { Id = "frost_wolf", Name = "Frost Wolf", Health = 105, Damage = 18, Speed = 3f, Move = EnemyMove.Pounce, Drops = Loot(("wolf_pelt", 0.6f), ("bone", 0.2f)) },
             new() { Id = "yeti", Name = "Yeti", Health = 220, Damage = 23, Speed = 1.5f, Drops = Loot(("yeti_fur", 0.7f), ("frost_ore", 0.4f)) },
             new() { Id = "jellyfish", Name = "Jellyfish", Health = 50, Damage = 14, Speed = 1.2f, Drops = Loot(("glow_jelly", 0.7f)) },
             new() { Id = "moray", Name = "Moray Eel", Health = 90, Damage = 17, Speed = 2.2f, Drops = Loot(("sea_urchin", 0.4f), ("pearl", 0.05f)) },
             new() { Id = "shark", Name = "Reef Shark", Health = 200, Damage = 24, Speed = 2.7f, Drops = Loot(("shark_tooth", 0.8f)) },
-            new() { Id = "magma_slime", Name = "Magma Slime", Health = 130, Damage = 21, Speed = 1.5f, Drops = Loot(("sulfur", 0.5f), ("ember_shard", 0.3f), ("coal", 0.4f)) },
+            new() { Id = "magma_slime", Name = "Magma Slime", Health = 130, Damage = 21, Speed = 1.5f, Move = EnemyMove.Spit, Shot = "ember", Drops = Loot(("sulfur", 0.5f), ("ember_shard", 0.3f), ("coal", 0.4f)) },
             new() { Id = "cinder_bat", Name = "Cinder Bat", Health = 80, Damage = 19, Speed = 3.1f, Drops = Loot(("sulfur", 0.5f), ("bat_wing", 0.4f)) },
             new() { Id = "salamander", Name = "Lava Salamander", Health = 180, Damage = 25, Speed = 2.3f, Drops = Loot(("salamander_hide", 0.8f), ("obsidian", 0.4f), ("fire_opal", 0.03f)) },
             new() { Id = "petrel", Name = "Storm Petrel", Health = 60, Damage = 14, Speed = 3.2f, Drops = Loot(("petrel_feather", 0.7f), ("gannet_egg", 0.15f)) },
             new() { Id = "drowned", Name = "Drowned Sailor", Health = 150, Damage = 21, Speed = 1.4f, Drops = Loot(("barnacle", 0.7f), ("sea_salt", 0.4f), ("lamp_oil", 0.1f)) },
             new() { Id = "wrackling", Name = "Wrackling", Health = 125, Damage = 18, Speed = 1.7f, Drops = Loot(("sea_salt", 0.6f), ("barnacle", 0.4f), ("moonstone", 0.03f)) },
             new() { Id = "vapor_wisp", Name = "Vapor Wisp", Health = 55, Damage = 13, Speed = 2.8f, Drops = Loot(("mineral_salts", 0.6f), ("sulfur", 0.2f)) },
-            new() { Id = "tuskhog", Name = "Hollow Tuskhog", Health = 160, Damage = 22, Speed = 1.9f, Drops = Loot(("boar_hide", 0.6f), ("sulfur", 0.35f), ("yuzu", 0.15f)) },
+            new() { Id = "tuskhog", Name = "Hollow Tuskhog", Health = 160, Damage = 22, Speed = 1.9f, Move = EnemyMove.Charge, Drops = Loot(("boar_hide", 0.6f), ("sulfur", 0.35f), ("yuzu", 0.15f)) },
             new() { Id = "mummy", Name = "Barrow Mummy", Health = 130, Damage = 20, Speed = 1.3f, Drops = Loot(("linen_wrap", 0.7f), ("ancient_coin", 0.08f)) },
             new() { Id = "scarab_swarm", Name = "Scarab Swarm", Health = 40, Damage = 11, Speed = 3.2f, Drops = Loot(("scarab_shell", 0.6f)) },
             new() { Id = "urn_spirit", Name = "Urn Spirit", Health = 90, Damage = 18, Speed = 2.4f, Drops = Loot(("spirit_ash", 0.7f), ("topaz", 0.05f)) },
@@ -1416,9 +1422,9 @@ internal sealed class Catalog : ICatalog
             new() { Id = "wyrm", Name = "Cave Wyrm", Health = 650, Damage = 28, Speed = 1.5f, Drops = Loot(("wyrm_scale", 1f), ("diamond", 1f), ("ember_shard", 1f)) },
 
             // The warden's own beasts, met only on her sand, where nothing drops.
-            new() { Id = "pit_hound", Name = "Pit Hound", Health = 50, Damage = 11, Speed = 3f, Drops = Loot() },
+            new() { Id = "pit_hound", Name = "Pit Hound", Health = 50, Damage = 11, Speed = 3f, Move = EnemyMove.Pounce, Drops = Loot() },
             new() { Id = "gladiator", Name = "Hollow Gladiator", Health = 130, Damage = 18, Speed = 1.9f, Drops = Loot() },
-            new() { Id = "pit_brute", Name = "Pit Brute", Health = 220, Damage = 18, Speed = 1.7f, Drops = Loot() },
+            new() { Id = "pit_brute", Name = "Pit Brute", Health = 220, Damage = 18, Speed = 1.7f, Move = EnemyMove.Charge, Drops = Loot() },
             new() { Id = "iron_champion", Name = "Iron Champion", Health = 420, Damage = 22, Speed = 1.9f, Drops = Loot() },
         }.ToDictionary(enemy => enemy.Id);
 
@@ -1693,6 +1699,8 @@ internal sealed class Catalog : ICatalog
             Goal("clouds", "Head in the Clouds", "Make out every shape in the clouds", "cloud_shapes", 10, 800),
             Goal("stars", "Star Chart", "Find every figure of stars, season by season", "constellations", 8, 1500),
             Goal("mastery", "Old Hand", "Raise a skill to level 10", "masteries", 1, 2000),
+            Goal("rainbows", "Over the Rainbow", "Reach the end of the rainbow 5 times between you", "rainbows", 5, 1000),
+            Goal("rings", "Light on Your Feet", "Dance in fairy rings 10 times between you", "rings", 10, 600),
         ];
     }
 
@@ -1970,6 +1978,17 @@ internal sealed class Catalog : ICatalog
 
     /// <inheritdoc />
     public IReadOnlyList<string> Junk { get; } = ["old_boot", "tin_can", "driftwood"];
+
+    /// <inheritdoc />
+    public IReadOnlyList<string> RainbowFinds { get; } = ["topaz", "amethyst", "emerald", "ruby"];
+
+    /// <inheritdoc />
+    public IReadOnlyDictionary<Season, IReadOnlyList<string>> RingFavors { get; } = new Dictionary<Season, IReadOnlyList<string>>
+    {
+        [Season.Spring] = ["wild_mushroom", "nettle", "daffodil", "four_leaf_clover"],
+        [Season.Summer] = ["wild_mushroom", "elderflower", "blackberry", "four_leaf_clover"],
+        [Season.Fall] = ["wild_mushroom", "hazelnut", "rosehip", "four_leaf_clover"],
+    };
 
     /// <inheritdoc />
     public IReadOnlyList<Present> ShipGifts { get; } = [new("ship_biscuit", 3), new("bait", 15), new("lamp_oil", 2)];

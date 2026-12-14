@@ -59,4 +59,7 @@ internal enum SimEventKind
 
     /// <summary>The day moved on to another part: Value is the phase and Text its name.</summary>
     PhaseChanged,
+
+    /// <summary>A chat line was refused for coming too fast: Text is what was typed, for its sender to send again.</summary>
+    ChatHeld,
 }

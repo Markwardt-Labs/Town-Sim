@@ -44,7 +44,7 @@ internal interface IActions
 /// <inheritdoc />
 internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing fishing, ISettlement settlement, ISocial social,
     ISkills skills, IRanch ranch, IMachines machines, IOrchard orchard, IFestivals festivals, IQuarry quarry, IBombs bombs,
-    IGiantCrops giants, IPets pets, ICritters critters, IArchery archery, IFamily family, IPages pages, IHoards hoards, IBottles bottles, IKeepsakes keepsakes, IDash dash, IVolcano volcano, IDisplays displays, IAlchemy alchemy, IHutch hutch, ILibrary library, IArena arena, IPastimes pastimes, IBirds birds, ISupper supper, IWeaving weaving, ILighthouse lighthouse, ILanternNight night, IBathhouse bathhouse, ISeating seating, IShoals shoals, IErrands errands, IEating eating, IPicnics picnics, IRecital recital, IRoasting roasting, ITabletop tabletop, IBoating boating) : IActions
+    IGiantCrops giants, IPets pets, ICritters critters, IArchery archery, IFamily family, IPages pages, IHoards hoards, IBottles bottles, IKeepsakes keepsakes, IDash dash, IVolcano volcano, IDisplays displays, IAlchemy alchemy, IHutch hutch, ILibrary library, IArena arena, IPastimes pastimes, IBirds birds, ISupper supper, IWeaving weaving, ILighthouse lighthouse, ILanternNight night, IBathhouse bathhouse, ISeating seating, IShoals shoals, IErrands errands, IEating eating, IPicnics picnics, IRecital recital, IRoasting roasting, ITabletop tabletop, IBoating boating, IWonders wonders) : IActions
 {
     private readonly int tugsToUproot = 3;
 
@@ -336,6 +336,12 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             case ObjectKind.Keepsake:
                 keepsakes.Find(context, player, map, target);
                 break;
+            case ObjectKind.RainbowEnd:
+                wonders.Claim(context, player, map, target);
+                break;
+            case ObjectKind.FairyRing:
+                context.Toast(player.Id, "A ring of toadstools. They say it is fond of dancing: step inside and dance (F5, or the pause screen).");
+                break;
             case ObjectKind.Forage:
                 map.Objects.Remove(map.Index(target));
                 context.Touch(map, target);
@@ -366,6 +372,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 }
 
                 context.Sound("pick", map.Id, target.X, target.Y);
+                context.Effect(map.GroundAt(target) == Ground.Water ? "splash" : "pluck", map.Id, target.X + 0.5f, target.Y + 0.5f);
                 break;
             case ObjectKind.Bed:
                 player.Mounted = false;
@@ -1069,7 +1076,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         }
 
         context.Sound("pick", map.Id, target.X, target.Y);
-        context.Effect("leaf", map.Id, target.X + 0.5f, target.Y + 0.4f);
+        context.Effect("harvest", map.Id, target.X + 0.5f, target.Y + 0.4f);
 
         if (context.Catalog.Crops[crop].Regrow > 0)
         {
@@ -1503,7 +1510,18 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         }
 
         context.Sound("chop", map.Id, target.X, target.Y);
-        context.Effect("leaf", map.Id, target.X + 0.5f, target.Y - 0.5f);
+
+        // Leaves shake down from what has them, and splinters fly from what is wood.
+        if (found.Kind != ObjectKind.Stump)
+        {
+            context.Effect("leaf", map.Id, target.X + 0.5f, target.Y - 0.5f);
+        }
+
+        if (found.Kind is ObjectKind.Tree or ObjectKind.FruitTree or ObjectKind.Stump)
+        {
+            context.Effect("splinter", map.Id, target.X + 0.5f, target.Y + 0.6f);
+        }
+
         found.Health -= 1 + tier;
         context.Touch(map, target);
 
@@ -1626,7 +1644,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         player.Tugs = player.Tugging == spot ? player.Tugs + 1 : 1;
         player.Tugging = spot;
         context.Sound("dig", map.Id, target.X, target.Y);
-        context.Effect("chip", map.Id, target.X + 0.5f, target.Y + 0.3f);
+        context.Effect("clods", map.Id, target.X + 0.5f, target.Y + 0.6f);
 
         if (player.Tugs == 1)
         {
@@ -1733,7 +1751,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         map.Objects.Remove(map.Index(target));
         context.Touch(map, target);
         context.Sound(sound, map.Id, target.X, target.Y);
-        context.Effect("leaf", map.Id, target.X + 0.5f, target.Y + 0.4f);
+        context.Effect("cut", map.Id, target.X + 0.5f, target.Y + 0.6f);
     }
 
     private void Plant(ISimContext context, PlayerState player, MapState map, Cell target, string crop)

@@ -104,7 +104,7 @@ internal sealed class MovementTests(Node testScene) : TestClass(testScene)
         foreach (ObjectKind kind in Enum.GetValues<ObjectKind>())
         {
             map.Objects[map.Index(cell)] = new MapObject { Kind = kind, Item = "x" };
-            map.IsBlocked(cell).ShouldBe(kind is not (ObjectKind.Weed or ObjectKind.Forage or ObjectKind.Sapling or ObjectKind.LadderDown or ObjectKind.DigSpot or ObjectKind.Trap or ObjectKind.Keepsake or ObjectKind.Figure), kind.ToString());
+            map.IsBlocked(cell).ShouldBe(kind is not (ObjectKind.Weed or ObjectKind.Forage or ObjectKind.Sapling or ObjectKind.LadderDown or ObjectKind.DigSpot or ObjectKind.Trap or ObjectKind.Keepsake or ObjectKind.Figure or ObjectKind.RainbowEnd or ObjectKind.FairyRing), kind.ToString());
         }
 
         map.Objects[map.Index(cell)] = new MapObject { Kind = ObjectKind.Placed, Item = "torch" };

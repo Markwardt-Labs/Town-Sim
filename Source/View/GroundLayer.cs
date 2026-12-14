@@ -135,6 +135,17 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
         };
     }
 
+    /// <summary>Picks what lies on a floor tile of a mine: litter or moss, and nothing in a way out, where it would look to be growing in the gap of the wall.</summary>
+    /// <param name="map">The mine.</param>
+    /// <param name="cell">The tile.</param>
+    /// <returns>The sprite name, or null for a bare tile.</returns>
+    internal string? Litter(MapState map, Cell cell)
+    {
+        int roll = Scramble(cell.X, cell.Y);
+
+        return map.Warps.Any(warp => warp.From == cell) ? null : CaveDecor(roll) ?? CaveMoss(roll, false);
+    }
+
     /// <summary>Picks whether moss grows on a cave tile, from a part of the tile's hash that the litter does not use: a patch on about one floor tile in twenty-five that has nothing else on it, and a hanging clump on about one wall face in five.</summary>
     /// <param name="roll">The tile's hash, not negative.</param>
     /// <param name="wall">Whether the tile is the face of a wall rather than a floor.</param>
@@ -861,7 +872,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
             Ground.Dirt when map.Id == "greenhouse" => "bed_soil" + (hash % 2),
             // The tent stands on trodden earth, and bare ground out of doors freezes pale in winter.
             Ground.Dirt => map.Id == "home" ? "earth_floor" : Snowy() ? "snow_dirt" : Cut("dirt", cell),
-            Ground.Path => frozen || Snowy() ? "snow_path" : Cut("path", cell),
+            Ground.Path => Cut(frozen || Snowy() ? "snow_path" : "path", cell),
             Ground.Snow => "snow" + (hash % 2),
             Ground.Ice => "ice" + (hash % 2),
             Ground.Spring => Scramble(x, y) % 5 == 0 ? "spring" + water : "spring_calm",
@@ -894,7 +905,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
             Ground.Floor => Cut("wood_floor", cell),
             Ground.Rug => rug.Length > 0 ? "rug_" + rug : "rug",
             Ground.Wall => "wall",
-            Ground.Cave => (deep ? "deep_floor" : "cave_floor") + (hash < 20 ? 1 : hash < 50 ? 2 : hash < 75 ? 3 : 0),
+            Ground.Cave => (deep ? "deep_floor" : "cave_floor") + (Scramble(x, y) % 8),
             // A cave wall seen from the floor below it shows its face.
             Ground.CaveWall => map.GroundAt(new Cell(x, y + 1)) == Ground.Cave ? Face(deep ? "deep_face" : "cave_face", cell) : (deep ? "deep_wall" : "cave_wall"),
             Ground.Bridge => DeckTile(cell),
@@ -1509,9 +1520,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
 
         if (ground == Ground.Cave && map!.Id.IsMine)
         {
-            int litter = Scramble(cell.X, cell.Y);
-
-            if ((CaveDecor(litter) ?? CaveMoss(litter, false)) is { } strewn)
+            if (Litter(map, cell) is { } strewn)
             {
                 Tile(strewn, cell, Colors.White);
             }

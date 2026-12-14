@@ -2,9 +2,13 @@
 
 `Simulation`, `SimContext` and the rule classes in `Source/Simulation/`. Together they are the only code that changes a game.
 
+## Chance
+
+The rules draw from one `Random` (`ISimContext.Random`), seeded from the world's seed and day when a game is taken up, so the same save given the same commands plays out the same way in any process.
+
 ## Commands
 
-A command comes off the network, so the host takes nothing in it on trust. What belongs to a screen (buying, selling, upgrades, animals, pets, the collection, errands, trade runs, the supper, the board and the mail) is heeded only from a player the host has let at that screen (`PlayerState.Visiting`): by opening a shop, board or mailbox (`ISimContext.Show`), or by talking with the villager, whose screens open once the talk has ended. It is not asked how near they stand now, since keepers walk off while the screen is up. The visit ends when the menu closes, and on a change of map, a fall, leaving or a new day. Chat is paced on the host: five messages may follow close on one another and one a second after that, and the sender is told when one is held back.
+A command comes off the network, so the host takes nothing in it on trust. What belongs to a screen (buying, selling, upgrades, animals, pets, the collection, errands, trade runs, the supper, the board and the mail) is heeded only from a player the host has let at that screen (`PlayerState.Visiting`): by opening a shop, board or mailbox (`ISimContext.Show`), or by talking with the villager, whose screens open once the talk has ended. It is not asked how near they stand now, since keepers walk off while the screen is up. The visit ends when the menu closes, and on a change of map, a fall, leaving or a new day. Chat is paced on the host: five messages may follow close on one another and one a second after that, and the sender is told when one is held back and gets the line back (a `ChatHeld` event) to send again.
 
 The reeling contest is played on the angler's own screen, so its outcome is the client's word. The host accepts a catch only for a fish it put on the line, and only once: a landing reported sooner than the gauge could fill is a fish that got away, and a chest is won only if one was snagged and there was time to hook it. That time is the line's own countdown, which waits while the world holds still; lag only ever makes a result arrive later.
 
@@ -65,6 +69,8 @@ Fighting is tuned as an ordinary action game, never a test of reflexes. Contact 
 A broken rock gives the same through `Quarry` whether a pickaxe or a bomb broke it, and `Quarry` also cracks geodes. A blast touches only rock, ore, weeds, bushes, urns and figures among map objects, so it cannot undo what players built or planted, and it leaves what cutting would (hay from tall grass).
 
 `Arena` runs the warden's bouts from `GameState.Arena`: a short readying before the first wave, then a wave that is won when no enemy is left on its map, and over when nobody connected is standing on it. Between waves nothing is timed: the next wave comes only when the gong calls it (`Countdown` is above zero only for those few seconds of readying), and every way of ending pays the pot; mid-wave only the day turn does. Falling there is answered by `CarryOut` instead of the usual wake at home, and loading a save settles whatever bout it was in. Wave enemies are stronger by their own `Fierce` and health, ignore the usual notice distance and yield nothing when felled (`Combat.Defeat` returns early), so they cannot be farmed. What can be had is bounded by the day's purse, kept in the saved state rather than per character, with combat practice paid only until as much again has been won, kept or not (so losing a pot on purpose earns no endless practice), and by the rewards being worth no money and given once.
+
+A kind's move beyond walking (`EnemyInfo.Move`: charge, pounce or spit) is carried out by `EnemyMoves`, which `Combat` asks before letting an enemy walk up. Its state is on the enemy (`EnemyState.Act`) and what it spits is in `GameState.Shots`, so clients only draw them. Every move is meant to be seen and stepped out of: it is gathered in the open, its aim is fixed shortly before it goes, a blow or a lullaby breaks it off, and it starts only with a clear run or shot, which also keeps a monster from being wedged against what it cannot pass.
 
 ## Traps
 
@@ -235,6 +241,8 @@ The day turn drifts finds only onto water with water for two tiles all round, wh
 `Sky` decides what happens overhead a day ahead, like the weather, so that it can be foretold: `WorldFacts` holds today's and tomorrow's. The day turn checks the foreseen one against the weather that came (and a forecast changed by the director clears one it has no room for). Each event belongs to one phase (mist in the morning, a rainbow in the afternoon, stars and lights in the evening), and `GameState.Overhead` answers what shows right now, which rules and screens both read so they cannot disagree.
 
 What a phase brings is welcomed once, as it begins, and `WorldFacts.SkyShown` remembers which phase that was so that loading a save does not repeat it: a rainbow is announced, and in the evening a fixed five stars fall near whoever is out and a star ring gives its energy. The northern lights rest each farmer outside once an evening (`PlayerState.AuroraDay`). Star shards are forage objects, so they are saved, sent and picked up like any wild find. Each dawn removes them before leaving a few from a shower slept through, and only six can lie in a place, so they cannot be stockpiled by staying up.
+
+`Wonders` owns the passing sights, the rainbow's foot and the fairy ring. Both are map objects nothing is blocked by, so they are saved and sent like any find, and each is set only on open ground that the pathfinder can reach from the way in, in an area the farmers have opened. `Sky` brings the foot down and takes it away with the rainbow. The day turn clears both before anything else is placed, and grows a ring last, so that it draws on chance only after everything else. A ring is rewarded through the dance gesture, checked on the host against where the dancer stands.
 
 ## Dyes and weaving
 

@@ -63,6 +63,32 @@ internal sealed class PromptScreensTests(Node testScene) : TestClass(testScene)
         game.State.Players[player.Id].Conversation.ShouldBeNull();
     }
 
+    /// <summary>A fairy ring is told of from outside, asks for a dance from inside until it has had one, and the foot of a rainbow is offered beside it.</summary>
+    /// <returns>A task for the test.</returns>
+    [Test]
+    public async Task PassingSightsSayWhatToDo()
+    {
+        Cell ring = new(spot.X, spot.Y + 1);
+        game.Farm.Objects[game.Farm.Index(ring)] = new MapObject { Kind = ObjectKind.FairyRing, Health = 1 };
+        game.Stand(player, new Cell(ring.X, ring.Y - 2));
+        session.MapRevision++;
+        await Show();
+        screen.Words().ShouldNotContain("Dance in the ring");
+
+        game.Stand(player, new Cell(ring.X, ring.Y - 1));
+        await Show();
+        screen.Words().ShouldContain("F5: Dance in the ring");
+
+        player.RingDay = game.World.Day;
+        await Show();
+        screen.Words().ShouldContain("E: Look at the toadstools");
+
+        game.Farm.Objects[game.Farm.Index(ring)] = new MapObject { Kind = ObjectKind.RainbowEnd, Health = 1 };
+        session.MapRevision++;
+        await Show();
+        screen.Words().ShouldContain("E: Reach into the light");
+    }
+
     /// <summary>Bubbles are offered out of doors and not among the tavern's tables, where the wand does nothing.</summary>
     /// <returns>A task for the test.</returns>
     [Test]

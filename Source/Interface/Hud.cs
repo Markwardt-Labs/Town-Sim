@@ -10,6 +10,7 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
     private readonly List<(Control Board, Label Label, string Item, int Count, float Left)> pickups = [];
     private readonly Dictionary<string, int> carried = [];
     private BoxContainer gained = null!;
+    private readonly List<string> unsent = [];
     private bool counted;
     private VBoxContainer messages = null!;
     private TextureRect dial = null!;
@@ -159,7 +160,7 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         // A talk's panel lies over the foot of the screen, so news is read at the top until it ends, above the name tab of a tall one.
         messages.OffsetBottom = Talking ? MathF.Min(talkingFoot, Size.Y - Under - 2) - Size.Y : clock.Visible ? -59 : chat.Visible ? -53 : -46;
         // What was just picked up would only peek out from behind a page.
-        gained.Visible = !chat.Visible && !Paged;
+        gained.Visible = !chat.Visible && !Paged && !Talking;
         // With the hotbar put away for a board, what is typed goes where it was, under the board rather than behind it.
         chat.OffsetTop = Beside > 0 ? -18 : -50;
         chat.OffsetBottom = chat.OffsetTop + 14;
@@ -190,7 +191,8 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         for (int index = pickups.Count - 1; index >= 0; index--)
         {
             (Control board, Label label, string item, int count, float left) = pickups[index];
-            left -= (float)delta;
+            // What is picked up in a talk is still news once it is over.
+            left -= Talking ? 0 : (float)delta;
             pickups[index] = (board, label, item, count, left);
             board.Modulate = Colors.White with { A = Math.Clamp(left * 2, 0, 1) };
 
@@ -209,14 +211,33 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         chat.GrabFocus();
         // Focus alone does not start the typing while a direction key is held.
         chat.Edit();
+        Refill();
     }
 
     /// <summary>Stops typing.</summary>
-    public void CloseChat()
+    /// <param name="keep">Whether what was typed is wanted the next time, as when the game takes the keys away rather than the player dropping the line.</param>
+    public void CloseChat(bool keep = false)
     {
+        if (keep && chat.Text.Length > 0)
+        {
+            unsent.Insert(0, chat.Text);
+        }
+
         chat.Clear();
         chat.ReleaseFocus();
         chat.Visible = false;
+    }
+
+    /// <summary>Puts a chat line that was not sent back in the chat box, or keeps it until the box is next empty.</summary>
+    /// <param name="line">What was typed.</param>
+    public void Restore(string line)
+    {
+        unsent.Add(line);
+
+        if (chat.Visible)
+        {
+            Refill();
+        }
     }
 
     /// <summary>Shows a short message.</summary>
@@ -399,6 +420,17 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         // A menu has its own pack to show, and the hotbar would only peek out from under it.
         toolbar.Visible = !Covered;
         dial.Visible = !Paged;
+    }
+
+    // Never over what is being typed.
+    private void Refill()
+    {
+        if (chat.Text.Length == 0 && unsent.Count > 0)
+        {
+            chat.Text = unsent[0];
+            chat.CaretColumn = chat.Text.Length;
+            unsent.RemoveAt(0);
+        }
     }
 
     // What is in the pack is compared from one refresh to the next, so that anything gained, from any source, is shown as a pickup; the first look only sets the baseline.

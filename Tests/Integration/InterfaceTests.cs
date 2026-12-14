@@ -280,6 +280,40 @@ internal sealed class InterfaceTests(Node testScene) : TestClass(testScene)
         hud.IsTyping.ShouldBeFalse("the line in the water needs the keys");
     }
 
+    /// <summary>A chat line the host would not take, or one the game took the keys from, is in the box again for its writer.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task AChatLineThatWasNotSentIsKept()
+    {
+        GameScreen screen = await Show(new Vector2I(480, 270));
+        Hud hud = screen.All<Hud>().Single();
+        LineEdit chat = hud.All<LineEdit>().Single();
+        session.Pending.Add(new SimEvent { Kind = SimEventKind.ChatHeld, Text = "first" });
+        session.Pending.Add(new SimEvent { Kind = SimEventKind.ChatHeld, Text = "second" });
+        await TestScene.Frames(3);
+        hud.IsTyping.ShouldBeFalse("the keys are not taken from whoever is walking");
+
+        hud.OpenChat();
+        chat.Text.ShouldBe("first");
+        chat.CaretColumn.ShouldBe(5);
+        hud.CloseChat();
+        hud.OpenChat();
+        chat.Text.ShouldBe("second");
+        hud.CloseChat();
+        hud.OpenChat();
+        chat.Text.ShouldBeEmpty();
+
+        chat.Text = "half typed";
+        session.Pending.Add(new SimEvent { Kind = SimEventKind.ChatHeld, Text = "third" });
+        await TestScene.Frames(3);
+        chat.Text.ShouldBe("half typed");
+
+        session.Pending.Add(new SimEvent { Kind = SimEventKind.FishBite, Value = 1 });
+        await TestScene.Frames(3);
+        hud.OpenChat();
+        chat.Text.ShouldBe("half typed");
+    }
+
     private async Task<GameScreen> Show(Vector2I size)
     {
         game = new TestGame();

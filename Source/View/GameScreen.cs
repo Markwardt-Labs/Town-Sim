@@ -660,6 +660,12 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             return (there, Handing(state, self, there) ?? $"E: {Deed(self, pet)}{pet.Name}");
         }
 
+        // Standing in a ring that has not yet had its dance out of them, unless there is something else to hand.
+        if (self.RingDay != state.World.Day && map.ObjectAt(ahead) is null or { Kind: ObjectKind.FairyRing } && InRing(map, map.Underfoot(self.X, self.Y)))
+        {
+            return (ahead, "F5: Dance in the ring");
+        }
+
         return (ahead, Shaking(state, map, ahead) is { Length: > 0 } shake ? shake
             : self.Held == "stone" && map.GroundAt(ahead) == Ground.Water && map.ObjectAt(ahead) is null ? "Space: Skip a stone"
             : self.Held == "gold_pan" && Glinting(state, map, ahead) ? "Space: Pan the glinting water"
@@ -668,6 +674,9 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             : self.Held == "rowboat" && map.GroundAt(ahead) == Ground.Water ? "Space: Launch the boat"
             : Gathering(state, self, map, ahead));
     }
+
+    private bool InRing(MapState map, Cell feet)
+        => Enumerable.Range(-1, 3).Any(y => Enumerable.Range(-1, 3).Any(x => map.ObjectAt(new Cell(feet.X + x, feet.Y + y)) is { Kind: ObjectKind.FairyRing }));
 
     private (Cell Cell, string Text) Rowing(GameState state, PlayerState self, MapState map)
     {
@@ -918,6 +927,9 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         return map.ObjectAt(map.BedAt(cell) ?? cell) switch
         {
             { Kind: ObjectKind.Forage or ObjectKind.Keepsake } => "Pick up",
+            { Kind: ObjectKind.RainbowEnd } => "Reach into the light",
+            // Whoever is inside one with their dance still to come is told of that instead.
+            { Kind: ObjectKind.FairyRing } => self.RingDay != state.World.Day && InRing(map, map.Underfoot(self.X, self.Y)) ? "" : "Look at the toadstools",
             { Kind: ObjectKind.Bed } => "Sleep",
             { Kind: ObjectKind.ShippingBin } => self.Held is { } sold && services.Catalog.Items[sold].Kind != ItemKind.Tool ? "Sell what you hold" : "Hold something to sell",
             { Kind: ObjectKind.Board } => "Read requests",
@@ -1017,6 +1029,9 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             case SimEventKind.Chat:
                 hud.Toast(happened.Text, true);
                 break;
+            case SimEventKind.ChatHeld:
+                hud.Restore(happened.Text);
+                break;
             case SimEventKind.Announce:
                 hud.Announce(happened.Text);
                 break;
@@ -1067,7 +1082,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             case SimEventKind.FishBite:
                 menu.Close();
                 // A half typed line would take the keys the line in the water is drawn in with.
-                hud.CloseChat();
+                hud.CloseChat(true);
                 fishing.Start(happened.Value, happened.Chest, (landed, lifted) => session.Send(new PlayerCommand { Kind = CommandKind.FishDone, Number = !landed ? 0 : lifted ? 2 : 1 }));
                 break;
         }

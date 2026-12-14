@@ -73,6 +73,9 @@ internal sealed class GameState
 
     /// <summary>Gets or sets the arrows in flight.</summary>
     public List<ArrowState> Arrows { get; set; } = [];
+
+    /// <summary>Gets or sets what enemies have spat that is still in flight.</summary>
+    public List<ShotState> Shots { get; set; } = [];
 }
 
 /// <summary>Questions asked of the whole game.</summary>

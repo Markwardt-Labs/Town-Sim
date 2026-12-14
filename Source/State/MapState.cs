@@ -238,7 +238,7 @@ internal sealed class MapState
     private bool Blocks(MapObject found)
         => found.Kind switch
         {
-            ObjectKind.Weed or ObjectKind.Forage or ObjectKind.Sapling or ObjectKind.LadderDown or ObjectKind.DigSpot or ObjectKind.Trap or ObjectKind.Keepsake or ObjectKind.Figure => false,
+            ObjectKind.Weed or ObjectKind.Forage or ObjectKind.Sapling or ObjectKind.LadderDown or ObjectKind.DigSpot or ObjectKind.Trap or ObjectKind.Keepsake or ObjectKind.Figure or ObjectKind.RainbowEnd or ObjectKind.FairyRing => false,
             ObjectKind.Placed => !found.Item.IsWalkThrough,
             ObjectKind.Scenery => found.Item != "desert_bones",
             _ => true,
@@ -276,6 +276,21 @@ internal static class MapStateExtensions
 
     extension(MapState map)
     {
+        /// <summary>Gets the words for where it is, as news of something lying there puts it.</summary>
+        public string Whereabouts => map.Id switch
+        {
+            "settlement" => "around the farm",
+            "isle" => "on Gull Isle",
+            "coast" => "on the coast",
+            "river" => "by the river",
+            "frostpeak" => "on Frostpeak",
+            "volcano" => "on the volcano",
+            "headland" => "on Gannet Head",
+            "seacave" => "in the sea cave",
+            "hollow" => "in the Steaming Hollow",
+            _ => $"in the {map.Id}",
+        };
+
         /// <summary>Gets whether something solid stands on a tile that stops an arrow or a blow: a wall of rock or wood, a building, a tree, a stone or the like. Water, lava and drops do not.</summary>
         /// <param name="cell">The tile.</param>
         /// <returns>True when nothing passes it.</returns>

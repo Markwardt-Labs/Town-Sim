@@ -20,7 +20,7 @@ internal interface IDayCycle
 
 /// <inheritdoc />
 internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillagerLife villagers, IActions actions,
-    IRanch ranch, IMachines machines, IOrchard orchard, IFestivals festivals, IGiantCrops giants, IMerchant merchant, IPets pets, IFamily family, IOrders orders, IFarmhands farmhands, IExpeditions expeditions, ISky sky, ICompanions companions, ICrossBreeding crosses, IKeepsakes keepsakes, IDiving diving, IVolcano volcano, IShow show, IHutch hutch, IArena arena, IPastimes pastimes, ISupper supper, ILighthouse lighthouse) : IDayCycle
+    IRanch ranch, IMachines machines, IOrchard orchard, IFestivals festivals, IGiantCrops giants, IMerchant merchant, IPets pets, IFamily family, IOrders orders, IFarmhands farmhands, IExpeditions expeditions, ISky sky, ICompanions companions, ICrossBreeding crosses, IKeepsakes keepsakes, IDiving diving, IVolcano volcano, IShow show, IHutch hutch, IArena arena, IPastimes pastimes, ISupper supper, ILighthouse lighthouse, IWonders wonders) : IDayCycle
 {
     /// <inheritdoc />
     public void Advance(ISimContext context)
@@ -164,6 +164,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
         state.Birds.Clear();
         state.Netted.Clear();
         state.Arrows.Clear();
+        state.Shots.Clear();
         state.Matches.Clear();
         // A full pack leaves things lying: what lay on a floor that is about to be lost is carried up to the doorstep, and only the newest of the rest are kept.
         Cell doorstep = state.Maps["settlement"].Places["door_player"];
@@ -183,6 +184,8 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
             state.Maps.Remove(floor);
         }
 
+        // Yesterday's passing sights go first, so that they stand in nothing's way this morning.
+        wonders.Clear(context);
         Populate(context);
         villagers.Plan(context);
         Wake(context, home);
@@ -203,6 +206,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
         diving.NewDay(context);
         show.Remind(context);
         volcano.NewDay(context);
+        wonders.NewDay(context, before);
 
         foreach (MapState map in state.Maps.Values)
         {

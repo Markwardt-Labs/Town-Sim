@@ -16,7 +16,7 @@ internal sealed class ArtVariationTests(Node testScene) : TestClass(testScene)
     [Test]
     public void SceneryComesInSeveralShapes()
     {
-        foreach (string sprite in (ReadOnlySpan<string>)["stump", "sapling", "sapling_snow", "fruit_sapling", "fruit_sapling_snow", "urn", "tall_grass", "tall_grass_summer", "tall_grass_fall", "tall_grass_winter", "bush_tea", "tree_tea", "banana_plant", "bamboo", "basalt_columns", "fumarole", "coral_red", "coral_gold", "coral_fan", "desert_bones", "dandelions", "meadow_tuft", "leaf_pile", "snow_drift", "ore_copper", "ore_iron", "ore_gold", "ore_crystal", "ore_frost", "ore_obsidian", "ore_opal", "ore_lodestone", "ore_moonstone", "ore_sulphur", "ore_saltcrust"])
+        foreach (string sprite in (ReadOnlySpan<string>)["stump", "sapling", "sapling_snow", "fruit_sapling", "fruit_sapling_snow", "urn", "tall_grass", "tall_grass_summer", "tall_grass_fall", "tall_grass_winter", "bush_tea", "tree_tea", "banana_plant", "bamboo", "basalt_columns", "fumarole", "coral_red", "coral_gold", "coral_fan", "desert_bones", "dandelions", "meadow_tuft", "leaf_pile", "snow_drift", "rainbow_end", "fairy_ring", "ore_copper", "ore_iron", "ore_gold", "ore_crystal", "ore_frost", "ore_obsidian", "ore_opal", "ore_lodestone", "ore_moonstone", "ore_sulphur", "ore_saltcrust"])
         {
             IReadOnlyList<string> looks = art.Looks(sprite);
 
@@ -37,7 +37,9 @@ internal sealed class ArtVariationTests(Node testScene) : TestClass(testScene)
             ["window_morning", "window_evening", "window_evening_1", "window_rain", "window_rain_1", "window_snow", "window_snow_1"],
             ["decor_straw_0", "decor_straw_1", "decor_straw_2", "decor_straw_3", "decor_straw_4", "decor_straw_5"],
             ["barrow_floor0", "barrow_floor1", "barrow_floor2", "barrow_floor3", "barrow_floor4", "barrow_floor5"],
-            ["sand", "sand1", "sand2", "sand3"], ["path", "path1", "path2", "path3"]])
+            ["sand", "sand1", "sand2", "sand3"], ["path", "path1", "path2", "path3"],
+            ["rainbow_end", "rainbow_end_1", "rainbow_end_2", "rainbow_end_3"], ["rainbow_end_v1", "rainbow_end_v1_1", "rainbow_end_v1_2", "rainbow_end_v1_3"], ["rainbow_end_v2", "rainbow_end_v2_1", "rainbow_end_v2_2", "rainbow_end_v2_3"],
+            ["fairy_ring", "fairy_ring_1", "fairy_ring_2"], ["fairy_ring_v1", "fairy_ring_v1_1", "fairy_ring_v1_2"], ["fairy_ring_v2", "fairy_ring_v2_1", "fairy_ring_v2_2"]])
         {
             set.ShouldAllBe(sprite => art.Has(sprite) && art.Region(sprite).Size == art.Region(set[0]).Size, set[0]);
             set.Select(Pixels).Distinct().Count().ShouldBe(set.Length, set[0]);
