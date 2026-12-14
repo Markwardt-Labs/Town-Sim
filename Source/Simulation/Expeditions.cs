@@ -58,7 +58,7 @@ internal sealed class Expeditions : IExpeditions
         }
 
         world.Expedition = new ExpeditionState { Route = info.Id, Back = world.Day + info.Days };
-        context.Announce($"The wagons set out on {info.Name}. Expected back {world.Date(world.Expedition.Back)}.");
+        context.Announce($"The wagons set out for {info.Destination}. Expected back {world.Date(world.Expedition.Back)}.");
     }
 
     /// <inheritdoc />
@@ -85,10 +85,10 @@ internal sealed class Expeditions : IExpeditions
         {
             Id = world.NextId++,
             From = context.Catalog.Villager(master)!.Name,
-            Text = $"Back from {info.Name} with every wheel still on. The goods fetched {info.Pay}g, and this caught my eye on the way.",
+            Text = $"Back from {info.Destination} with every wheel still on. The goods fetched {info.Pay}g, and this caught my eye on the way.",
             Gift = find,
             Day = world.Day,
         });
-        context.Announce($"The wagons are home from {info.Name}: {info.Pay}g. Check the mail.");
+        context.Announce($"The wagons are home from {info.Destination}: {info.Pay}g. Check the mail.");
     }
 }

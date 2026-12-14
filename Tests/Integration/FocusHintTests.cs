@@ -182,6 +182,65 @@ internal sealed class FocusHintTests(Node testScene) : TestClass(testScene)
         talk.Covering.ShouldBe(0);
     }
 
+    /// <summary>The longest of chat lines is read above the name tab of the tallest of talks, not across it.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task ALongMessageClearsTheNameTabOfATallTalk()
+    {
+        SubViewport window = new() { Size = new Vector2I(480, 270) };
+        TestScene.AddChild(window);
+        await Show(window);
+        game.Arrive("marigold");
+        VillagerState marigold = game.State.Villagers["marigold"];
+        game.Stand(player, new Cell(24, 20));
+        (marigold.Map, marigold.X, marigold.Y) = ("settlement", player.X, player.Y + 1);
+        string line = string.Join(' ', Enumerable.Repeat("The beans are coming up nicely this year.", 8));
+        player.Conversation = new Conversation { Villager = "marigold", Line = line, Choices = [line, line, line], Ticket = 3 };
+        string said = "Bartholomew: " + string.Join(' ', Enumerable.Repeat("wonderful", 12));
+        await TestScene.Frames(40);
+        session.Pending.Add(new SimEvent { Kind = SimEventKind.Chat, Text = said });
+        await TestScene.Frames(40);
+
+        Label news = screen!.All<Label>().Single(label => label.Text == said);
+        Control tab = screen!.All<DialoguePanel>().Single().All<Label>().Single(label => label.Text == "Marigold").GetParent<Control>();
+        news.GetGlobalRect().Intersects(tab.GetGlobalRect()).ShouldBeFalse();
+        news.GetGlobalRect().End.Y.ShouldBeLessThanOrEqualTo(tab.GetGlobalRect().Position.Y);
+        window.QueueFree();
+    }
+
+    /// <summary>Beasts crowding a neighbor do not write their names over one another, or over the neighbor's.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task BeastsNamesKeepClearOfOneAnother()
+    {
+        await Show();
+        game.Arrive("marigold");
+        VillagerState marigold = game.State.Villagers["marigold"];
+        game.Stand(player, new Cell(24, 20));
+        (marigold.Map, marigold.X, marigold.Y) = ("settlement", player.X, player.Y - 1);
+        string[] names = ["Clementine", "Buttercup", "Marmalade"];
+
+        foreach ((int index, string name) in names.Index())
+        {
+            game.State.Animals.Add(new AnimalState { Id = 900 + index, Kind = "chicken", Name = name, X = player.X + (index * 0.2f), Y = player.Y - 1, Map = "settlement" });
+        }
+
+        await TestScene.Frames(40);
+        List<Label> labels = [.. screen!.All<Label>().Where(label => names.Contains(label.Text) || label.Text == "Marigold")];
+        labels.Count.ShouldBe(4);
+        List<Rect2> written = [.. labels.Select(label =>
+        {
+            Vector2 size = label.LabelSettings.Font.GetStringSize(label.Text, HorizontalAlignment.Left, -1, label.LabelSettings.FontSize);
+            Node2D body = label.GetParent<Node2D>();
+            return new Rect2(body.Position + label.Position + new Vector2((label.Size.X - size.X) / 2, 1), new Vector2(size.X, 8));
+        })];
+
+        foreach ((int index, Rect2 area) in written.Index())
+        {
+            written.Skip(index + 1).ShouldAllBe(other => !other.Intersects(area));
+        }
+    }
+
     /// <summary>A day of the month takes the focus and tells what falls on it.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]
@@ -305,13 +364,13 @@ internal sealed class FocusHintTests(Node testScene) : TestClass(testScene)
         }
     }
 
-    private async Task Show()
+    private async Task Show(Node? under = null)
     {
         game = new TestGame();
         player = game.Player;
         session = new FakeSession { State = game.State, PlayerId = player.Id, IsHost = true };
         screen = new GameScreen(screens, session, false);
-        TestScene.AddChild(screen);
+        (under ?? TestScene).AddChild(screen);
         await TestScene.Frames();
     }
 

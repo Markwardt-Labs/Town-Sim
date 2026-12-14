@@ -746,7 +746,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     }
 
     private string Costs(IReadOnlyDictionary<string, int> costs, int gold = 0)
-        => string.Join(", ", costs.Select(cost => $"{cost.Value} {services.Catalog.Items[cost.Key].Name}").Concat(gold > 0 ? [$"{gold}g"] : []));
+        => string.Join(", ", costs.Select(cost => $"{services.Catalog.Items[cost.Key].Name} x{cost.Value}").Concat(gold > 0 ? [$"{gold}g"] : []));
 
     private GridContainer Grid(VBoxContainer page, IReadOnlyList<ItemStack?> slots, Action<int> pressed)
     {
@@ -1339,7 +1339,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         {
             if (state.World.Dyes.Contains(dye.Id))
             {
-                Entry(page, "item_" + dye.Item, $"{dye.Name}: from {string.Join(", ", dye.Sources.Select(source => $"{source.Value} {services.Catalog.Items[source.Key].Name.ToLowerInvariant()}"))}.");
+                Entry(page, "item_" + dye.Item, $"{dye.Name}: from {string.Join(", ", dye.Sources.Select(source => $"{services.Catalog.Items[source.Key].Name.ToLowerInvariant()} x{source.Value}"))}.");
                 continue;
             }
 
@@ -1348,7 +1348,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
         if (state.World.Commission is { } order && services.Catalog.Dyes.FirstOrDefault(dye => dye.Id == order.Dye) is { } wanted)
         {
-            Entry(page, "item_" + wanted.Item, $"The sewing circle wants {order.Count} {wanted.Name} dye ({order.Given}/{order.Count}). Bring it to Teasel in a talk.");
+            Entry(page, "item_" + wanted.Item, $"The sewing circle wants {order.Count} {wanted.Name.ToLowerInvariant()} dye ({order.Given}/{order.Count}). Bring it to Teasel in a talk.");
         }
     }
 
@@ -2223,8 +2223,8 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     {
         if (state.World.Expedition is { } run)
         {
-            string away = services.Catalog.Routes.FirstOrDefault(route => route.Id == run.Route)?.Name ?? "the road";
-            Note(page, $"The wagons are out on {away}, and are expected back {state.World.Date(run.Back)}.", 8);
+            string away = services.Catalog.Routes.FirstOrDefault(route => route.Id == run.Route)?.Destination ?? "distant parts";
+            Note(page, $"The wagons are away to {away}, and are expected back {state.World.Date(run.Back)}.", 8);
             return;
         }
 

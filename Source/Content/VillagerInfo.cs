@@ -83,4 +83,10 @@ internal sealed record VillagerInfo
     /// <returns>Whether it is.</returns>
     public bool BornOn(WorldFacts world)
         => world.Season == BirthSeason && world.DayOfSeason == BirthDay;
+
+    /// <summary>Tells whether the villager is glad to be given an item: one they like, or a four-leaf clover, which anybody is.</summary>
+    /// <param name="item">The item.</param>
+    /// <returns>Whether they are.</returns>
+    public bool Welcomes(string item)
+        => Liked.Contains(item) || item == "four_leaf_clover";
 }

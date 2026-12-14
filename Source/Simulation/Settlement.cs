@@ -171,7 +171,7 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
         }
 
         context.Sound("build", player.Map, player.X, player.Y);
-        context.Announce($"{helper.Name} helped clear the {info.Name.ToLowerInvariant()}. A new area is open!");
+        context.Announce($"{helper.Name} helped deal with the {info.Name.ToLowerInvariant()}. A new area is open!");
     }
 
     /// <inheritdoc />
@@ -314,7 +314,7 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
         {
             if (!world.Cleared.Contains(obstacle.Id) && (obstacle.After is null || world.Cleared.Contains(obstacle.After)) && context.State.Villagers[obstacle.Helper].Arrived)
             {
-                goals.Add($"Clear the {obstacle.Name.ToLowerInvariant()}: {Price(context, obstacle.Materials, obstacle.Gold)}.");
+                goals.Add($"Deal with the {obstacle.Name.ToLowerInvariant()}: {Price(context, obstacle.Materials, obstacle.Gold)}.");
             }
         }
 

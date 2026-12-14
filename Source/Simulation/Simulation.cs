@@ -521,7 +521,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
                 actor.Conversation = null;
                 break;
             case CommandKind.FishDone:
-                fishing.Finish(context, actor, command.Number >= 1, command.Number == 2);
+                fishing.Report(context, actor, command.Number >= 1, command.Number == 2);
                 break;
             case CommandKind.Fulfill:
                 Fulfill(actor, command.Number);
@@ -606,7 +606,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
 
         foreach (PlayerState player in players)
         {
-            Update(player, seconds, allDowned);
+            Update(player, seconds, allDowned, paused);
 
             // A clock holds with the world, unless its runner somehow still moves.
             if (!paused || player.Moving)
@@ -926,7 +926,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
         }
     }
 
-    private void Update(PlayerState player, float seconds, bool allDowned)
+    private void Update(PlayerState player, float seconds, bool allDowned, bool paused)
     {
         player.Waving = MathF.Max(0, player.Waving - seconds);
         player.Invulnerable = MathF.Max(0, player.Invulnerable - seconds);
@@ -982,7 +982,12 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
                 return;
             case PlayerActivity.Casting:
             case PlayerActivity.Reeling:
-                fishing.Update(context, player, seconds);
+                // A line waits with the world, so that the time of a fight counts only while it could be fought.
+                if (!paused)
+                {
+                    fishing.Update(context, player, seconds);
+                }
+
                 return;
             case PlayerActivity.Sleeping:
                 return;

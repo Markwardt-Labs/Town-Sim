@@ -300,7 +300,7 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
 
         game.Arrive("rowan");
         IReadOnlyList<string> later = game.Services.Settlement.Goals(game.Context);
-        later.ShouldContain(goal => goal.StartsWith("Clear the broken bridge", StringComparison.Ordinal));
+        later.ShouldContain(goal => goal.StartsWith("Deal with the broken bridge", StringComparison.Ordinal));
         later.ShouldContain(goal => goal.StartsWith("Build the cabin", StringComparison.Ordinal));
     }
 

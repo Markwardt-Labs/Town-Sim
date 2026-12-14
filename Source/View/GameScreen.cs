@@ -172,6 +172,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
 
         Steer(self, seconds);
         world.Covered = dialogue.Covering;
+        hud.Under = dialogue.Covering;
         world.Refresh(state, session.PlayerId, session.MapRevision, seconds);
 
         // Only now is the view on the map an arrival's effects belong to.

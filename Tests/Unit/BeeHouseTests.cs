@@ -1,6 +1,6 @@
 namespace Markwardt.TownSim;
 
-/// <summary>Tests of bee houses next to flowers.</summary>
+/// <summary>Tests of bee houses next to flowers and fruit trees.</summary>
 internal sealed class BeeHouseTests(Node testScene) : TestClass(testScene)
 {
     private readonly Cell hive = new(14, 34);
@@ -68,6 +68,60 @@ internal sealed class BeeHouseTests(Node testScene) : TestClass(testScene)
 
         player.Inventory.CountOf("honey").ShouldBe(Usual() * 2);
         bees.Yield.ShouldBe(Usual() * 2);
+    }
+
+    /// <summary>A fruit tree bearing close by doubles the comb and flavors it, unless a flower flavors it first.</summary>
+    [Test]
+    public void AFruitTreeInSeasonGivesBlossomHoney()
+    {
+        game.World.Day = 1;
+        Cell beside = new(hive.X + 2, hive.Y);
+        MapObject tree = new() { Kind = ObjectKind.FruitTree, Item = "cherry", Age = 20 };
+        game.Farm.Objects[game.Farm.Index(beside)] = tree;
+
+        Fill("blossom_honey").ShouldBe(Usual() * 2);
+
+        game.Farm.Soil[game.Farm.Index(new Cell(hive.X - 2, hive.Y))] = new SoilState { Crop = "tulip" };
+        Fill("tulip_honey").ShouldBe(Usual() * 2);
+        game.Farm.Soil.Clear();
+
+        tree.Age = 2;
+        Fill().ShouldBe(Usual(), "a sapling feeds nobody");
+        (tree.Item, tree.Age) = ("apple", 20);
+        Fill().ShouldBe(Usual(), "an apple tree is bare in spring");
+        tree.Item = "tea";
+        Fill().ShouldBe(Usual(), "tea is a bush, not an orchard");
+    }
+
+    /// <summary>Bees close by set a second fruit now and then, and never more than three hang.</summary>
+    [Test]
+    public void BeesHelpAFruitTreeBear()
+    {
+        game.World.Day = 1;
+        MapObject tree = new() { Kind = ObjectKind.FruitTree, Item = "cherry", Age = 20 };
+        game.Farm.Objects[game.Farm.Index(new Cell(hive.X + 2, hive.Y))] = tree;
+        List<int> set = [];
+
+        for (int day = 0; day < 40; day++)
+        {
+            tree.Fruit = 0;
+            game.Services.Orchard.NewDay(game.Context);
+            set.Add(tree.Fruit);
+        }
+
+        set.Distinct().Order().ShouldBe([1, 2]);
+        tree.Fruit = 2;
+        game.Services.Orchard.NewDay(game.Context);
+        tree.Fruit.ShouldBe(3);
+
+        game.Farm.Objects.Remove(game.Farm.Index(hive));
+
+        for (int day = 0; day < 20; day++)
+        {
+            tree.Fruit = 0;
+            game.Services.Orchard.NewDay(game.Context);
+            tree.Fruit.ShouldBe(1);
+        }
     }
 
     private int Usual()

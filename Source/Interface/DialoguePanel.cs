@@ -264,7 +264,7 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
             // The tailor takes the dye the sewing circle is waiting for.
             if (talk.Villager == "teasel" && state.World.Commission is { } circle && services.Catalog.Dyes.FirstOrDefault(dye => dye.Id == circle.Dye) is { } wanted)
             {
-                Deed($"Sewing circle: {circle.Given}/{circle.Count} {wanted.Name} dye", () => send(new PlayerCommand { Kind = CommandKind.Sew }));
+                Deed($"Sewing circle: {circle.Given}/{circle.Count} {wanted.Name.ToLowerInvariant()} dye", () => send(new PlayerCommand { Kind = CommandKind.Sew }));
             }
 
             // Any neighbor will sit down to a game, one farmer at a time.

@@ -109,7 +109,7 @@ Star shards sell, count in the collection and make fine presents. With Ione livi
 | Moonlit Aster | Aster and pansy | Fall | 300g |
 
 - Crossing needs room, so leave some tilled soil bare beside the pair and let the blooms stand: a harvest golem gathers them only after their night. Sprinklers keep the beds growing but cannot stand on the bare tile. The greenhouse crosses any pair in any season and keeps its bare beds. Flowers never grow giant.
-- **Tall grass** grows in patches on the farm, in the forest, by the river and about the ruins. Walk through it and it rustles round your legs. Cutting a tuft gives a bundle of **hay** for the coop and barn, and a sword (or a better blade) mows three abreast in one sweep. It creeps a few tiles each night outside winter and a mown place grows new patches, so it never runs out; in winter it stands as straw.
+- **Tall grass** grows in patches on the farm, in the forest, by the river and about the ruins. Walk through it and it rustles round your legs. Cutting a tuft gives a bundle of **hay** for the coop and barn, and a sword (or a better blade) mows three abreast in one sweep. It creeps a few tiles each night outside winter and a mown place grows new patches, so it never runs out; in winter it stands as straw. Outside winter a cut tuft now and then hides a **four-leaf clover**, a present any neighbor is glad of.
 - Fertilizer, used on tilled soil, gives a watered plant a one in three chance each night of an extra day's growth until the crop is gone. Marigold sells it and teaches the recipe.
 - Two more things work on tilled soil, also sold and taught by Marigold. Mulch leaves ground that was damp one day still damp the next as often as not. Bone meal brings an unripe crop a day further on, once for each planting.
 - A felled oak (oaks grow in the settlement and by the river) or pine (in the forest and the ruins) sometimes drops an acorn or a pinecone. Use it on settlement grass or dirt to sow that tree, which comes up in four days, ready for a tapper or the axe.
@@ -244,7 +244,7 @@ Tamsin teaches most machines (the cask among them), Cassius the gem nursery, Mar
 | Loom | Wool into cloth, angora wool into angora cloth, alpaca fleece into alpaca cloth, 10 fiber into a bolt of linen | 1 / 2 / 2 / 1 |
 | Dye vat | A flower, crop or wild plant into a dye (see Dyes and weaving) | 1 |
 | Mill | 3 wheat, corn, rice, oats or rye into 3 flour, cornmeal, rice flour, rolled oats or rye flour | 1 |
-| Bee house | Nothing into honey, by itself, not started in winter. Twice as much if a flower bed, flower pot or any planted flower is within two tiles when it starts, and with a sunflower, tulip or lavender it is that flower's own honey, worth more but no use where plain honey is asked for (pancakes, the shrine) | 3 |
+| Bee house | Nothing into honey, by itself, not started in winter. Twice as much if a flower bed, flower pot or any planted flower is within two tiles when it starts, and with a sunflower, tulip or lavender it is that flower's own honey, worth more but no use where plain honey is asked for (pancakes, the shrine). A grown fruit tree within two tiles, in its season, doubles it too and, with no such flower by, gives blossom honey | 3 |
 | Tapper | Maple syrup, by itself, with a tree (not a fruit tree) directly beside it, and nothing once the last one is felled | 4 |
 | Seed maker | A crop into two of its seeds | 1 |
 | Gem nursery | A gem (not a pearl), put in once, into copies of itself again and again; it stays, under a twinkling glass bell, until the nursery is picked up (40 stone, 2 copper bars, 2 iron bars, gold bar) | 3 for topaz, amethyst and star shard, 4 for emerald and ruby, 5 for moonstone and fire opal, 6 for diamond |
@@ -260,9 +260,9 @@ Tamsin teaches most machines (the cask among them), Cassius the gem nursery, Mar
 | Bird house | Nothing: feathers, acorns or pinecones, outdoors and not in winter | 2 |
 | Fish pond | A fish, put in once, into its roe again and again; it stays until the pond is picked up. Set it on open ground | 2, or 3 for harder fish |
 | Cask | Wine, cheese, goat cheese, yak cheese, ale or pale ale into an aged one worth twice as much | 7 |
-| Drying rack | A grape into raisins, 2 of an orchard fruit (apple, cherry, peach, orange, apricot or plum) into dried fruit, 3 wild mushrooms or 2 glowcaps into dried mushrooms. Only a sunny day counts, and only out of doors | 2 |
+| Drying rack | A grape into raisins, 2 of an orchard fruit (apple, cherry, peach, orange, apricot, plum, pear or fig) into dried fruit, 3 wild mushrooms or 2 glowcaps into dried mushrooms. Only a sunny day counts, and only out of doors | 2 |
 
-Marigold sells fruit saplings (orange, pomegranate, lemon and olive only in a hamlet or larger). Plant one on settlement grass or dirt with no tree on the eight tiles around it. It matures in 6 days, then bears a fruit a day, up to three, in its season: cherry and apricot in spring, peach, orange and plum in summer, apple, olive and pomegranate in fall, lemon in winter, and the tea bush in spring, summer and fall. Unpicked fruit stays on the tree until it is picked, even after the season ends. The axe fells it.
+Marigold sells fruit saplings (orange, pomegranate, lemon and olive only in a hamlet or larger). Plant one on settlement grass or dirt with no tree on the eight tiles around it. It matures in 6 days, then bears a fruit a day, up to three, in its season: cherry and apricot in spring, peach, orange, plum and fig in summer, apple, olive, pomegranate and pear in fall, lemon in winter, and the tea bush in spring, summer and fall. Unpicked fruit stays on the tree until it is picked, even after the season ends. The axe fells it. Outside winter a bee house within two tiles helps a fruit tree set a second fruit about one night in three.
 
 ## Slimes
 
@@ -338,15 +338,15 @@ Each player has six skills, levels 0 to 10, raised by doing and listed in the jo
 | Combat | **Lifedrinker** (each monster you fell restores 5 health) or **Scavenger** (monsters sometimes drop twice as much) |
 | Cooking | **Gourmet** (boosts from what you eat last until the day ends) or **Thrifty** (one batch in five uses up nothing) |
 
-Juniper, Finn, Marigold and Hazel teach more dishes, among them ratatouille and melon sorbet. What the mill grinds is baked into oat cookies (Marigold), cornbread (Hazel), rye bread (Orrin) and poppy seed cake, honey rice cakes and yam pie (Juniper, who also teaches the cucumber sandwich). The garden has a few more: strawberry shortcake (Marigold: 2 strawberries, flour, milk), radish slaw (Marigold: 2 radishes, carrot), glazed winter roots (Juniper: 2 winter roots, honey) and cabbage rolls (Juniper: frost cabbage, rice, egg). Far places have dishes of their own: lotus dumplings (Juniper: lotus, flour), cloudberry cream (Hazel: 3 cloudberries, milk), cattail fritters (Elowen: 3 cattails, flour), cress sandwich (Yarrow: 2 onsen cress, bread), Hollow hot pot (Yarrow: steam loach, onsen cress, steam fern) and clifftop omelet (Halvard: 2 gannet eggs, samphire). The newest crops go into leek tart (Elowen: 2 leeks, flour, egg), zucchini bread (Juniper: 2 zucchini, flour, egg), lettuce wraps (Juniper: 2 lettuces, egg), asparagus soup (Marigold: 2 asparagus, milk), raspberry fool (Hazel: 2 raspberries, milk), broccoli bake (Elowen: 2 broccoli, cheese, flour) and turnip stew (Orrin: 2 turnips, potato, milk, which grants the Miner buff). Snow pea stir-fry (Marigold: 3 snow peas, rice), two saffron buns (Juniper: saffron, 2 flour, egg) and stuffed artichoke (Hazel: 2 artichokes, bread, cheese) use the newest of all. The goose and yak have a dish each: goose egg frittata (Hazel: goose egg, onion, potato) and yak butter tea (Orrin: yak milk, 2 tea leaves).
+Juniper, Finn, Marigold and Hazel teach more dishes, among them ratatouille and melon sorbet. What the mill grinds is baked into oat cookies (Marigold), cornbread (Hazel), rye bread (Orrin) and poppy seed cake, honey rice cakes and yam pie (Juniper, who also teaches the cucumber sandwich). The garden has a few more: strawberry shortcake (Marigold: 2 strawberries, flour, milk), radish slaw (Marigold: 2 radishes, carrot), glazed winter roots (Juniper: 2 winter roots, honey) and cabbage rolls (Juniper: frost cabbage, rice, egg). Far places have dishes of their own: lotus dumplings (Juniper: lotus, flour), cloudberry cream (Hazel: 3 cloudberries, milk), cattail fritters (Elowen: 3 cattails, flour), cress sandwich (Yarrow: 2 onsen cress, bread), Hollow hot pot (Yarrow: steam loach, onsen cress, steam fern) and clifftop omelet (Halvard: 2 gannet eggs, samphire). The newest crops go into leek tart (Elowen: 2 leeks, flour, egg), zucchini bread (Juniper: 2 zucchini, flour, egg), lettuce wraps (Juniper: 2 lettuces, egg), asparagus soup (Marigold: 2 asparagus, milk), raspberry fool (Hazel: 2 raspberries, milk), broccoli bake (Elowen: 2 broccoli, cheese, flour) and turnip stew (Orrin: 2 turnips, potato, milk, which grants the Miner buff). Snow pea stir-fry (Marigold: 3 snow peas, rice), two saffron buns (Juniper: saffron, 2 flour, egg) and stuffed artichoke (Hazel: 2 artichokes, bread, cheese) use the newest of all. The goose and yak have a dish each: goose egg frittata (Hazel: goose egg, onion, potato) and yak butter tea (Orrin: yak milk, 2 tea leaves). The pear and fig have a poached pear (Juniper: 2 pears, honey) and a fig tart (Hazel: 2 figs, flour, goat cheese).
 
 Some meals also give a boost that lasts the rest of the current part of the day and the next (to the end of the day when taken after the morning), one at a time, listed on the Pack page. More of a boost already running never cuts it short.
 
 | Boost | Meals | Effect |
 | --- | --- | --- |
 | Speed | Berry tart, honey pancakes, fruit salad, maple candy, carrot cake, goat cheese salad, deviled quail eggs, snow pea stir-fry, a cup of coffee, green tea, lettuce wraps, blueberry muffin, oat cookies, honey rice cakes, cactus salad, pineapple smoothie, frostberry pie, pumpkin candy, lotus dumplings, cress sandwich, strawberry shortcake, yuzu honey tea, samphire salad, chestnut dumplings, trail mix | Walk faster |
-| Might | Pumpkin pie, stuffed pepper, cheesecake, lobster dinner, garlic bread, borscht, sushi, truffle pasta, bruschetta, beet salad, rye bread, yam pie, sunfruit tart, pineapple rice, urchin roll, hearth pie, clifftop omelet, cabbage rolls, stuffed artichoke, broccoli bake, goose egg frittata | Stronger weapons |
-| Angler | Fish stew, fish taco, mussel soup, grilled char, caviar toast, quail nest noodles, lemon tart, seafood paella, poppy seed cake, smelt fry, cloudberry cream, cod stew, asparagus soup | Easier fishing |
+| Might | Pumpkin pie, stuffed pepper, cheesecake, lobster dinner, garlic bread, borscht, sushi, truffle pasta, bruschetta, beet salad, rye bread, yam pie, sunfruit tart, pineapple rice, urchin roll, hearth pie, clifftop omelet, cabbage rolls, stuffed artichoke, broccoli bake, goose egg frittata, fig tart | Stronger weapons |
+| Angler | Fish stew, fish taco, mussel soup, grilled char, caviar toast, quail nest noodles, lemon tart, seafood paella, poppy seed cake, smelt fry, cloudberry cream, cod stew, asparagus soup, poached pear | Easier fishing |
 | Miner | Mushroom soup, chowder, cranberry sauce, oyster stew, kale soup, rice pudding, mushroom risotto, cornbread, burbot chowder, cattail fritters, Hollow hot pot, glazed winter roots, turnip stew, saffron buns, yak butter tea | Rocks break faster, extra ore |
 
 ## The supper service
@@ -481,6 +481,8 @@ Digging disturbed ground or hauling up a sunken chest sometimes brings up a trea
 
 ## Packs and chests
 
+While you are at home, the pack page has **Change floor** and **Change walls**, which step through six floors and six walls, tent included (where the first floor is the bare earth), at no cost. The choice is shared by everyone and stays as the home grows.
+
 **Sort pack** on the pack page joins like stacks and orders everything below the hotbar, which stays as you left it. A chest, a golem's basket or a farm stand has **Add to stacks**, which puts in whatever you carry that it already holds some of, and a button to sort what is in it.
 
 Point at anything in a pack, chest, shop or recipe to read its name, when a seed grows or a fish bites, what eating it does and what it is worth.
@@ -563,8 +565,6 @@ Wear a hat from the pack and take it off there. It is worn alongside a ring, and
 - The wardens' tallies send a slime cap, bat hood, skull mask and frog hat.
 - Teasel teaches the linen sun hat (3 bolts of linen, 5 fiber) and the woolly cap (1 cloth, 5 fiber), sewn at a workbench.
 - Halvard teaches the oilskin hat (1 cloth, 3 lamp oil, 5 fiber), sewn at a workbench, and his errand gives a keeper's cap.
-
-Beside it, **Change floor** and **Change walls** step through six floors and six walls for the home, tent included (where the first floor is the bare earth), at no cost. The choice is shared by everyone and stays as the home grows.
 
 ## Weather and dress
 

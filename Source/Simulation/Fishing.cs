@@ -16,6 +16,13 @@ internal interface IFishing
     /// <param name="seconds">The time passed.</param>
     void Update(ISimContext context, PlayerState player, float seconds);
 
+    /// <summary>Ends the reeling on the angler's word, as far as it could be true.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="player">The angler.</param>
+    /// <param name="landed">Whether the angler says the fish was landed.</param>
+    /// <param name="lifted">Whether the angler says a chest was won as well.</param>
+    void Report(ISimContext context, PlayerState player, bool landed, bool lifted);
+
     /// <summary>Ends the reeling.</summary>
     /// <param name="context">The game.</param>
     /// <param name="player">The angler.</param>
@@ -27,6 +34,12 @@ internal interface IFishing
 /// <inheritdoc />
 internal sealed class Fishing(ISkills skills, IFestivals festivals, IPages pages, IBottles bottles, ILibrary library, IShoals shoals) : IFishing
 {
+    private readonly float reelSeconds = 40;
+
+    // The reel is played on the angler's screen, where no catch takes under three seconds; lag only makes a result later.
+    private readonly float quickestCatch = 1.5f;
+    private readonly float quickestChest = 2.5f;
+
     /// <inheritdoc />
     public bool Cast(ISimContext context, PlayerState player, Cell water)
     {
@@ -126,7 +139,7 @@ internal sealed class Fishing(ISkills skills, IFestivals festivals, IPages pages
         FishInfo fish = Choose(context, player.Map);
         player.Hooked = fish.Id;
         player.Activity = PlayerActivity.Reeling;
-        player.ActivitySeconds = 40;
+        player.ActivitySeconds = reelSeconds;
 
         // A better rod, and Finn's advice, make the fight easier.
         int tier = player.Held is "rod_1" ? 1 : player.Held is "rod_2" ? 2 : player.Held is "rod_3" ? 3 : 0;
@@ -142,6 +155,13 @@ internal sealed class Fishing(ISkills skills, IFestivals festivals, IPages pages
         player.Snagged = fish.Id != "old_boot" && context.Random.Next(100) < odds;
         context.Sound("bite", player.Map, player.X, player.Y);
         context.Events.Add(new SimEvent { Kind = SimEventKind.FishBite, Player = player.Id, Text = fish.Id, Value = difficulty, Chest = player.Snagged });
+    }
+
+    /// <inheritdoc />
+    public void Report(ISimContext context, PlayerState player, bool landed, bool lifted)
+    {
+        float fought = reelSeconds - player.ActivitySeconds;
+        Finish(context, player, landed && fought >= quickestCatch, lifted && fought >= quickestChest);
     }
 
     /// <inheritdoc />

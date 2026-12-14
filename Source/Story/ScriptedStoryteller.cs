@@ -77,7 +77,7 @@ internal sealed class ScriptedStoryteller(IDirectorActions actions, IErrands err
             line = gift is "bouquet" ? "For me? Yes. Oh, yes."
                 : gift is "lantern_pendant" ? "A lantern pendant... then my light is yours. I will!"
                 : info.Loved.Contains(gift) ? "This is my absolute favorite. How did you know?"
-                : info.Liked.Contains(gift) ? "Oh, I like this very much. Thank you."
+                : info.Welcomes(gift) ? "Oh, I like this very much. Thank you."
                 : info.Disliked.Contains(gift) ? "Ah. Well. It is the thought, I suppose."
                 : "That is kind of you. Thank you.";
         }

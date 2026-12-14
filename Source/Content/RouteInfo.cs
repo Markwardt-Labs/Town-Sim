@@ -9,6 +9,9 @@ internal sealed record RouteInfo
     /// <summary>Gets the name.</summary>
     public required string Name { get; init; }
 
+    /// <summary>Gets where the wagons go, as it reads after "for", "to" or "from".</summary>
+    public required string Destination { get; init; }
+
     /// <summary>Gets what is said about it.</summary>
     public required string Text { get; init; }
 

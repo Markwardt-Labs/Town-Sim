@@ -112,6 +112,43 @@ internal sealed class ExpeditionTests(Node testScene) : TestClass(testScene)
         }
     }
 
+    /// <summary>What is said of a run going out and coming home names where it goes, never the route's own name, and reads as a sentence for every route.</summary>
+    [Test]
+    public void EveryRouteReadsAsASentence()
+    {
+        game.Arrive("samira");
+        Dictionary<string, string> places = new()
+        {
+            ["river_barges"] = "the mill towns",
+            ["market_round"] = "the village stalls",
+            ["salt_road"] = "the salt traders",
+            ["far_cities"] = "the far cities",
+        };
+
+        foreach (RouteInfo route in game.Services.Catalog.Routes)
+        {
+            string place = places[route.Id];
+            route.Destination.ShouldBe(place);
+
+            foreach ((string item, int count) in route.Needs)
+            {
+                Pack(player, item, count);
+            }
+
+            Send(route.Id);
+            game.Messages.ShouldContain(message => message.StartsWith($"The wagons set out for {place}. Expected back ", StringComparison.Ordinal), route.Id);
+
+            while (game.World.Expedition is not null)
+            {
+                game.Sleep();
+            }
+
+            game.Messages.ShouldContain($"The wagons are home from {place}: {route.Pay}g. Check the mail.", route.Id);
+            game.World.Letters.Last(sent => sent.Text.StartsWith("Back from", StringComparison.Ordinal)).Text
+                .ShouldStartWith($"Back from {place} with every wheel still on.");
+        }
+    }
+
     private void Pack(PlayerState owner, string item, int count)
     {
         owner.Inventory.Remove(item, owner.Inventory.CountOf(item));

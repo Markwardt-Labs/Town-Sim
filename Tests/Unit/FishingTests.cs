@@ -32,11 +32,65 @@ internal sealed class FishingTests(Node testScene) : TestClass(testScene)
         bite.Player.ShouldBe(player.Id);
         bite.Value.ShouldBeGreaterThanOrEqualTo(5);
 
+        game.Run(3);
         game.Send(player, CommandKind.FishDone, number: 1);
 
         player.Activity.ShouldBe(PlayerActivity.Idle);
         player.Inventory.CountOf(bite.Text).ShouldBe(1);
         game.World.Total("fish").ShouldBe(1);
+    }
+
+    /// <summary>A fish said to be landed sooner than any gauge could fill gets away, and a chest claimed too soon stays down.</summary>
+    [Test]
+    public void ALandingTooSoonToBeTrueIsRefused()
+    {
+        Cast();
+        string fish = Hook();
+        game.Run(0.5f);
+        game.Send(player, CommandKind.FishDone, number: 1);
+
+        player.Inventory.CountOf(fish).ShouldBe(0);
+        player.Activity.ShouldBe(PlayerActivity.Idle);
+        game.Messages.ShouldContain("It got away.");
+
+        Cast();
+        fish = Hook();
+        player.Snagged = true;
+        game.Run(2);
+        game.Send(player, CommandKind.FishDone, number: 2);
+
+        player.Inventory.CountOf(fish).ShouldBe(1);
+        game.World.Total("treasures").ShouldBe(0);
+
+        // A slow line never costs a catch, and the same fish is not landed twice.
+        Cast();
+        fish = Hook();
+        int held = player.Inventory.CountOf(fish);
+        game.Run(30);
+        game.Send(player, CommandKind.FishDone, number: 1);
+        game.Send(player, CommandKind.FishDone, number: 1);
+
+        player.Inventory.CountOf(fish).ShouldBe(held + 1);
+    }
+
+    /// <summary>A line in the water waits while the world holds still.</summary>
+    [Test]
+    public void TheLineWaitsWithTheWorld()
+    {
+        Cast();
+        float wait = player.ActivitySeconds;
+        player.InMenu = true;
+        game.Run(10);
+
+        player.Activity.ShouldBe(PlayerActivity.Casting);
+        player.ActivitySeconds.ShouldBe(wait);
+
+        player.InMenu = false;
+        Hook();
+        player.InMenu = true;
+        game.Run(60);
+
+        player.Activity.ShouldBe(PlayerActivity.Reeling);
     }
 
     /// <summary>Every catch is measured, and the longest of each kind is remembered with who landed it.</summary>
@@ -184,6 +238,18 @@ internal sealed class FishingTests(Node testScene) : TestClass(testScene)
                 game.Services.Catalog.Fish.ShouldContain(fish => fish.Waters.Contains(map) && fish.Seasons.Contains(season) && fish.Id != "old_boot", $"{map} in {season}");
             }
         }
+    }
+
+    // Waits for the bite and no longer, so that the fight has only just begun.
+    private string Hook()
+    {
+        for (int step = 0; step < 100 && player.Activity == PlayerActivity.Casting; step++)
+        {
+            game.Run(0.1f);
+        }
+
+        player.Activity.ShouldBe(PlayerActivity.Reeling);
+        return player.Hooked!;
     }
 
     private void Cast()

@@ -376,7 +376,7 @@ internal sealed class HeadlandTests(Node testScene) : TestClass(testScene)
         game.Hold(player, "rod");
 
         game.Send(player, CommandKind.Use, new Cell(shore.X, shore.Y + 1));
-        game.Run(8);
+        game.Run(10);
         game.Send(player, CommandKind.FishDone, number: 1);
 
         game.World.Total("headland_fish").ShouldBeGreaterThanOrEqualTo(1);

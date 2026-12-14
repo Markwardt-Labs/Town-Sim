@@ -141,8 +141,8 @@ internal sealed class Provisions : IProvisions
             return places.Any(map => Open(context, map)) || (depths.TryGetValue(item, out int floor) && context.State.World.Total("depth") >= floor);
         }
 
-        // A wild find of another season or one out of reach on the water, an old relic that turns up by chance, or an insect with no net to take it.
-        if (catalog.ForageFinds.Concat(catalog.DriftFinds).Any(finds => finds.Contains(item)) || catalog.Items[item].Kind == ItemKind.Artifact)
+        // A wild find of another season or one out of reach on the water, an old relic or a lucky clover that turns up by chance, or an insect with no net to take it.
+        if (catalog.ForageFinds.Concat(catalog.DriftFinds).Any(finds => finds.Contains(item)) || catalog.Items[item].Kind == ItemKind.Artifact || item == "four_leaf_clover")
         {
             return false;
         }

@@ -139,9 +139,20 @@ internal sealed class Orchard(ISkills skills) : IOrchard
             {
                 tree.Age = Math.Min(tree.Age + 1, 100);
                 FruitInfo info = context.Catalog.Fruits[tree.Item];
-                tree.Fruit = tree.Age >= info.Days && info.Seasons.Contains(season) ? Math.Min(3, tree.Fruit + 1) : tree.Fruit;
+
+                if (tree.Age >= info.Days && info.Seasons.Contains(season))
+                {
+                    // Bees from a hive close by set a second fruit one night in three, outside winter.
+                    int set = season != Season.Winter && tree.Item != "tea" && Hived(map, map.CellAt(index)) && context.Random.Next(3) == 0 ? 2 : 1;
+                    tree.Fruit = Math.Min(3, tree.Fruit + set);
+                }
+
                 context.Touch(map, map.CellAt(index));
             }
         }
     }
+
+    private bool Hived(MapState map, Cell at)
+        => (from y in Enumerable.Range(at.Y - 2, 5) from x in Enumerable.Range(at.X - 2, 5) select map.ObjectAt(new Cell(x, y)))
+            .Any(found => found?.Item == "bee_house");
 }

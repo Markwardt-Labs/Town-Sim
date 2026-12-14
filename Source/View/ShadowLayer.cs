@@ -126,6 +126,14 @@ internal sealed partial class ShadowLayer(IArt art) : Node2D
         covered = default;
     }
 
+    /// <summary>Lays the small shadow of something lying to be picked up, which would otherwise seem to float.</summary>
+    /// <param name="feet">The middle of the foot of the tile it lies on.</param>
+    public void Rest(Vector2 feet)
+    {
+        patches.Add(new Patch("shadow_rock", feet - new Vector2(0, 1), new Vector2(11, 5)));
+        covered = default;
+    }
+
     /// <summary>Lays the shadow of a building along its front, centred under it.</summary>
     /// <param name="feet">The middle of the foot of the building.</param>
     /// <param name="footprint">The ground it stands on, in pixels.</param>

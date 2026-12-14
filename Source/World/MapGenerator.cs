@@ -264,6 +264,7 @@ internal sealed class MapGenerator(ICatalog catalog) : IMapGenerator
         Scatter(map, random, 14, cell => map.GroundAt(cell) != Ground.Dirt, Rock);
         Flowers(map, random);
         Meadows(map, seed, 12, Reserved);
+        Seal(map);
         return map;
     }
 
@@ -1558,6 +1559,40 @@ internal sealed class MapGenerator(ICatalog catalog) : IMapGenerator
                 {
                     Put(map, cell, ObjectKind.Scenery, Native(map));
                 }
+            }
+        }
+    }
+
+    // Land only a boat comes near is flooded or wooded, so forage cannot come up there; no dice, so all else lies as before.
+    private void Seal(MapState map)
+    {
+        Cell[] Beside(Cell at) => [new(at.X - 1, at.Y), new(at.X + 1, at.Y), new(at.X, at.Y - 1), new(at.X, at.Y + 1)];
+        bool Land(Cell cell) => map.Contains(cell) && map.GroundAt(cell) is not (Ground.Water or Ground.Cliff) && map.BuildingAt(cell) is null && map.ObjectAt(cell) is not { Kind: ObjectKind.Scenery };
+
+        HashSet<Cell> reached = [.. map.Warps.Select(warp => warp.From)];
+        Queue<Cell> queue = new(reached);
+
+        while (queue.TryDequeue(out Cell at))
+        {
+            foreach (Cell next in Beside(at))
+            {
+                if (Land(next) && reached.Add(next))
+                {
+                    queue.Enqueue(next);
+                }
+            }
+        }
+
+        foreach (Cell cut in Enumerable.Range(0, map.Width * map.Height).Select(map.CellAt).Where(cell => Land(cell) && !reached.Contains(cell)).ToList())
+        {
+            if (Beside(cut).All(side => map.GroundAt(side) == Ground.Water))
+            {
+                map.Objects.Remove(map.Index(cut));
+                map.SetGround(cut, Ground.Water);
+            }
+            else
+            {
+                Put(map, cut, ObjectKind.Scenery, Native(map));
             }
         }
     }

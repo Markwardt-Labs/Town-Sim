@@ -26,6 +26,28 @@ internal sealed class FishingGameTests(Node testScene) : TestClass(testScene)
         }
     }
 
+    /// <summary>However well it is played, a catch takes long enough that the host, which refuses one reported at once, never refuses an honest one.</summary>
+    [Test]
+    public void NoCatchIsQuickerThanTheHostAllows()
+    {
+        foreach (int seed in Enumerable.Range(1, 20))
+        {
+            FishingGame game = new(5, seed);
+            float last = game.Bar;
+            float passed = 0;
+
+            while (game.Landed is null && passed < 60)
+            {
+                float speed = (game.Bar - last) * 60;
+                last = game.Bar;
+                game.Step(1f / 60, game.Bar + (game.BarSize / 2) + (speed * 0.25f) < game.Fish);
+                passed += 1f / 60;
+            }
+
+            passed.ShouldBeGreaterThan(2.3f, $"seed {seed}");
+        }
+    }
+
     /// <summary>Pulling without looking loses a hard fish, and the outcome is final.</summary>
     [Test]
     public void IgnoringTheFishLosesIt()

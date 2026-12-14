@@ -431,6 +431,7 @@ static partial class Art
         Ranch();
         Machines();
         Orchard();
+        OrchardNewcomers();
         Scenery();
         Frontier();
         Highlands();
@@ -510,6 +511,7 @@ static partial class Art
         CrownShapes();
         Stirrings();
         AtWork();
+        Swaying();
         Directory.CreateDirectory(folder);
         Pack(folder);
         Png.Save(Path.Combine(folder, "Title.png"), Title());
@@ -5812,6 +5814,8 @@ static partial class Art
         ["apricot"] = ["..wg..", ".OOpO.", "OAOpOo", "OOOpoo", ".Oopo.", "......"],
         ["plum"] = ["...wg.", "..w...", ".hHhi.", "hHhhhi", "hhhhii", ".iii.."],
         ["pomegranate"] = [".q..q.", ".qqqq.", "rRrrrq", "rrrrqq", "rrrqqq", ".qqqq."],
+        ["pear"] = ["...g..", "..w...", "..YY..", ".YEYy.", "YYYyyu", ".yyyu."],
+        ["fig"] = ["..gg..", "..hh..", ".hrrh.", "hrqqrh", "hrqqrh", ".hhhh."],
         ["lemon"] = ["....g.", "..YY..", ".YEYyy", "YYYyyu", ".yyyu.", "u....."],
         ["blackberry"] = [".gggg.", "..g...", "hisihi", "sihisi", ".hisi.", "..ih.."],
         ["cloudberry"] = [".g..g.", "..gg..", ".OYOY.", "OYOoOY", "oOYOoo", ".oooo."],
@@ -7503,6 +7507,107 @@ static partial class Art
     }
 }
 
+// Pears and figs, what is cooked from them, and the honey bees make in an orchard.
+static partial class Art
+{
+    private static void OrchardNewcomers()
+    {
+        Ramp pear = new("8c9c24", "c4cc3c", "f0f07c");
+        Add("tree_pear", OrchardTree((c, x, y) =>
+        {
+            Part(c, l => l.Ball(x + 0.5f, y + 2, 3.2f, 3, pear).Ball(x + 0.5f, y - 1, 1.9f, 2.2f, pear), 0.55f);
+            c.Px(x - 1, y + 1, "fcfcc0").Px(x, y, "fcfcc0").Px(x + 1, y - 4, "5a3428").Px(x + 2, y - 4, "8ccc50");
+        }));
+        Ramp fig = new("3c1c34", "6c3458", "a46488");
+        Add("tree_fig", OrchardTree((c, x, y) =>
+        {
+            Part(c, l => l.Ball(x + 0.5f, y + 1.5f, 3.3f, 2.9f, fig).Ball(x + 0.5f, y - 1, 1.4f, 1.8f, fig), 0.55f);
+            c.Px(x - 1, y + 1, "c488a4").Px(x + 1, y + 2, "c488a4").Px(x, y - 3, "8ccc50").Px(x + 1, y - 3, "8ccc50");
+        }));
+
+        Item("four_leaf_clover", With(('1', "a8e058"), ('2', "58b838"), ('3', "2c7c34"), ('4', "e0f8a0")),
+            "..............",
+            "...22...22....",
+            "..2412.2112...",
+            "..2112.2123...",
+            "..21122112.3..",
+            "...222112233..",
+            ".....21143....",
+            "...221122223..",
+            "..2112.31223..",
+            "..2123.32123..",
+            "...33...3323..",
+            "..........33..",
+            "...........3..",
+            "..............");
+
+        Item("pear", With(('1', "f4f488"), ('2', "c4cc3c"), ('3', "8c9c24"), ('4', "fcfcc8")),
+            "..............",
+            "........Gg....",
+            ".......vGg....",
+            "......v.......",
+            ".....2v22.....",
+            ".....4122.....",
+            "....211223....",
+            "...21412223...",
+            "..2114222223..",
+            "..2112222223..",
+            "..2222222233..",
+            "...22222333...",
+            ".....3333.....",
+            "..............");
+        Item("fig", With(('1', "a46488"), ('2', "6c3458"), ('3', "441c38"), ('4', "d8a0bc")),
+            "..............",
+            "......GG......",
+            "......vg......",
+            "......22......",
+            ".....2123.....",
+            "....214223....",
+            "...21412223...",
+            "..2141222223..",
+            "..2112222233..",
+            "..2122222233..",
+            "..2222222333..",
+            "...22223333...",
+            ".....3333.....",
+            "..............");
+
+        // The same tall jar as the other flower honeys, with a blossom on its label.
+        Item("blossom_honey", With(('1', "ffd070"), ('2', "f09c38"), ('3', "b45c18")),
+            "..............",
+            "....JJJJJj....",
+            "....jjjjjq....",
+            "...cEEEEEEc...",
+            "...E111122c...",
+            "...E1EJE22c...",
+            "...EEJYJE2c...",
+            "...EJYYYJ2c...",
+            "...EEJYJE3c...",
+            "...E1EJE23c...",
+            "...E122223c...",
+            "...E223333c...",
+            "....cccccc....",
+            "..............");
+
+        Drawn("poached_pear", c =>
+        {
+            Part(c, l => l.Ellipse(8, 12.5f, 7, 2.6f, "e8ecf4").Ellipse(8, 12, 5, 1.6f, "b4641c"), 0.6f);
+            Part(c, l => l.Ball(8, 9.5f, 3.6f, 3.2f, new Ramp("a85c1c", "e0942c", "ffcc60")).Ball(8, 6, 2.2f, 2.6f, new Ramp("a85c1c", "e0942c", "ffcc60")), 0.55f);
+            c.Px(6, 8, "fff0b0").Px(7, 7, "fff0b0").Px(8, 2, "5a3428").Px(8, 3, "5a3428").Px(9, 2, "8ccc50").Px(10, 2, "4c9c3e");
+        });
+        Drawn("fig_tart", c =>
+        {
+            Part(c, l => l.Poly("c88c48", (1, 8), (15, 8), (13, 13), (3, 13)).Rect(1, 8, 14, 1, "e8b468"), 0.6f);
+            Part(c, l => l.Ellipse(8, 8, 6.5f, 3, "f4e4b4"), 0.45f);
+            foreach ((int x, int y) in new[] { (5, 7), (10, 6), (9, 9) })
+            {
+                Part(c, l => l.Ball(x, y, 2.2f, 1.8f, fig), 0.5f);
+                c.Px(x, y, "f08090").Px(x - 1, y, "d85470");
+            }
+        });
+    }
+}
+
 static partial class Art
 {
     // Every look but the first sweeps each frond a pixel or two another way and hangs the nuts a little differently.
@@ -8044,6 +8149,8 @@ static partial class Art
             ("pomegranate", "b81c34", 2, "c0d058", "80a83c", "507a34"),
             ("lemon", "f8dc30", 4, "c8e468", "90c448", "5c9438"),
             ("olive", "6c7c34", 1, "c4d4a8", "8ca47c", "5c7c5c"),
+            ("pear", "c4cc3c", 3, "a0d458", "5ca83c", "34743c"),
+            ("fig", "6c3458", 4, "88c850", "54983c", "2c6438"),
         })
         {
             Dictionary<char, Rgba> palette = Tinted(color);
@@ -8308,7 +8415,7 @@ static partial class Art
         {
             ("apple", "e09c2c"), ("cherry", "a81438"), ("peach", "f8906c"), ("orange", "f87c14"), ("strawberry", "f04470"),
             ("blueberry", "4c64cc"), ("cranberry", "d42c2c"), ("grape", "8038a8"), ("melon", "8cc840"), ("blackberry", "4c2860"),
-            ("apricot", "f4a434"), ("plum", "6c3494"), ("pomegranate", "8c1430"), ("sunfruit", "fccc10"), ("lemon", "f0d424"), ("raspberry", "d02c60"),
+            ("apricot", "f4a434"), ("plum", "6c3494"), ("pomegranate", "8c1430"), ("sunfruit", "fccc10"), ("lemon", "f0d424"), ("raspberry", "d02c60"), ("pear", "d0d440"), ("fig", "7c2c50"),
         })
         {
             Item($"wine_{fruit}", Tinted(color), wine);
@@ -12189,7 +12296,7 @@ static partial class Art
 
     private static void Spreads()
     {
-        foreach (string dish in (string[])["bread", "mushroom_soup", "fish_stew", "berry_tart", "salad", "pumpkin_pie", "health_potion", "energy_tonic", "omelet", "pancakes", "pizza", "fish_taco", "fruit_salad", "lotus_dumplings", "cloudberry_cream", "cattail_fritters", "cress_sandwich", "clifftop_omelet", "hot_pot", "chowder", "cranberry_sauce", "stuffed_pepper", "cheesecake", "ratatouille", "mushroom_risotto", "seafood_paella", "blueberry_muffin", "beet_salad", "melon_sorbet", "green_tea", "lemonade", "lemon_tart", "bruschetta", "garlic_bread", "carrot_cake", "borscht", "kale_soup", "grilled_char", "lobster_dinner", "mussel_soup", "oyster_stew", "maple_candy", "cactus_salad", "sunfruit_tart", "banana_bread", "pineapple_smoothie", "pineapple_rice", "frostberry_pie", "smelt_fry", "burbot_chowder", "winter_tonic", "kelp_broth", "urchin_roll", "ship_biscuit", "samphire_salad", "cod_stew", "onsen_egg", "steamed_bun", "yuzu_tea", "coffee_cup", "rice_pudding", "truffle_pasta", "cheese_salad", "deviled_eggs", "nest_noodles", "oat_cookies", "cornbread", "rye_bread", "poppy_cake", "rice_cakes", "yam_pie", "cucumber_sandwich", "leek_tart", "zucchini_bread", "turnip_stew", "strawberry_shortcake", "radish_slaw", "glazed_roots", "cabbage_rolls", "sushi", "caviar_toast", "hearth_pie", "jelly_pudding", "pumpkin_candy", "marshmallow", "toasted_marshmallow", "roast_corn", "baked_potato", "mushroom_skewer", "baked_apple", "spit_trout", "roast_hazelnuts", "snow_pea_stir_fry", "saffron_buns", "stuffed_artichoke", "watercress_soup", "chestnut_dumplings", "frittata", "butter_tea", "trail_mix", "lettuce_wrap", "asparagus_soup", "raspberry_fool", "broccoli_bake"])
+        foreach (string dish in (string[])["bread", "mushroom_soup", "fish_stew", "berry_tart", "salad", "pumpkin_pie", "health_potion", "energy_tonic", "omelet", "pancakes", "pizza", "fish_taco", "fruit_salad", "lotus_dumplings", "cloudberry_cream", "cattail_fritters", "cress_sandwich", "clifftop_omelet", "hot_pot", "chowder", "cranberry_sauce", "stuffed_pepper", "cheesecake", "ratatouille", "mushroom_risotto", "seafood_paella", "blueberry_muffin", "beet_salad", "melon_sorbet", "green_tea", "lemonade", "lemon_tart", "bruschetta", "garlic_bread", "carrot_cake", "borscht", "kale_soup", "grilled_char", "lobster_dinner", "mussel_soup", "oyster_stew", "maple_candy", "cactus_salad", "sunfruit_tart", "banana_bread", "pineapple_smoothie", "pineapple_rice", "frostberry_pie", "smelt_fry", "burbot_chowder", "winter_tonic", "kelp_broth", "urchin_roll", "ship_biscuit", "samphire_salad", "cod_stew", "onsen_egg", "steamed_bun", "yuzu_tea", "coffee_cup", "rice_pudding", "truffle_pasta", "cheese_salad", "deviled_eggs", "nest_noodles", "oat_cookies", "cornbread", "rye_bread", "poppy_cake", "rice_cakes", "yam_pie", "cucumber_sandwich", "leek_tart", "zucchini_bread", "turnip_stew", "strawberry_shortcake", "radish_slaw", "glazed_roots", "cabbage_rolls", "sushi", "caviar_toast", "hearth_pie", "jelly_pudding", "pumpkin_candy", "marshmallow", "toasted_marshmallow", "roast_corn", "baked_potato", "mushroom_skewer", "baked_apple", "spit_trout", "roast_hazelnuts", "snow_pea_stir_fry", "saffron_buns", "stuffed_artichoke", "watercress_soup", "chestnut_dumplings", "frittata", "butter_tea", "trail_mix", "lettuce_wrap", "asparagus_soup", "raspberry_fool", "broccoli_bake", "poached_pear", "fig_tart"])
         {
             Canvas picture = Made($"item_{dish}");
             Canvas small = New(10, 10);
@@ -14645,7 +14752,7 @@ static partial class Art
 
     private static void AgedGoods()
     {
-        foreach (string fruit in new[] { "apple", "cherry", "peach", "orange", "strawberry", "blueberry", "cranberry", "grape", "melon", "blackberry", "apricot", "plum", "pomegranate", "sunfruit", "lemon", "raspberry" })
+        foreach (string fruit in new[] { "apple", "cherry", "peach", "orange", "strawberry", "blueberry", "cranberry", "grape", "melon", "blackberry", "apricot", "plum", "pomegranate", "sunfruit", "lemon", "raspberry", "pear", "fig" })
         {
             Canvas c = Copy($"item_wine_{fruit}");
             Rgba glass = c.Get(6, 12);
@@ -21533,17 +21640,26 @@ static partial class Art
             c.Rect(3, 6, 10, 1, rib).Rect(3, 10, 10, 1, rib).Rect(5, 12, 6, 2, cap).Px(8, 14, "f4c840").Px(8, 15, "f4c840");
         });
 
-        Canvas line = New(16, 24);
-        Part(line, l => l.Rect(1, 5, 2, 18, Wood.Mid).Rect(1, 5, 1, 18, Wood.Light).Rect(13, 5, 2, 18, Wood.Mid).Rect(13, 5, 1, 18, Wood.Light));
-        line.Line(2, 5, 4, 8, "3c3c48").Line(4, 8, 8, 9, "3c3c48").Line(8, 9, 12, 8, "3c3c48").Line(12, 8, 14, 5, "3c3c48");
-        (int X, int Y, string Tone, string Light)[] hung = [(2, 8, "e0402e", "f87c44"), (5, 10, "f2a62c", "ffd060"), (8, 11, "e0402e", "f87c44"), (11, 10, "f2a62c", "ffd060"), (13, 8, "e0402e", "f87c44")];
-
-        foreach ((int x, int y, string tone, string light) in hung)
+        // The three lanterns between the posts swing a pixel either way in the pictures that follow the first.
+        Canvas Strung(int sway)
         {
-            line.Blit(Lantern(x - 1, y, tone, light), 0, 0);
+            Canvas line = New(16, 24);
+            Part(line, l => l.Rect(1, 5, 2, 18, Wood.Mid).Rect(1, 5, 1, 18, Wood.Light).Rect(13, 5, 2, 18, Wood.Mid).Rect(13, 5, 1, 18, Wood.Light));
+            line.Line(2, 5, 4, 8, "3c3c48").Line(4, 8, 8, 9, "3c3c48").Line(8, 9, 12, 8, "3c3c48").Line(12, 8, 14, 5, "3c3c48");
+            (int X, int Y, string Tone, string Light)[] hung = [(2, 8, "e0402e", "f87c44"), (5, 10, "f2a62c", "ffd060"), (8, 11, "e0402e", "f87c44"), (11, 10, "f2a62c", "ffd060"), (13, 8, "e0402e", "f87c44")];
+
+            foreach ((int x, int y, string tone, string light) in hung)
+            {
+                line.Blit(Lantern(x - 1 + (x is > 2 and < 13 ? sway : 0), y, tone, light), 0, 0);
+            }
+
+            return line;
         }
 
+        Canvas line = Strung(0);
         Add("lantern_line", line);
+        Add("lantern_line_1", Strung(-1));
+        Add("lantern_line_2", Strung(1));
         Add("item_lantern_line", New(16, 16).Blit(line, 0, -4).Outline());
 
         Canvas star = New(16, 24);
@@ -28766,7 +28882,15 @@ static partial class Art
                     Raise(sheet, wide + foot, 6, hip, sheet.H - 1);
                 }
 
-                Raise(sheet, wide, wide, 0, hip);
+                // As seen from the side, a head or horns at the top of the picture dip instead, or the rise would cut them off.
+                if (Enumerable.Range(wide, wide).Any(x => sheet.Solid(x, 0)))
+                {
+                    Sink(sheet, wide, wide, hip);
+                }
+                else
+                {
+                    Raise(sheet, wide, wide, 0, hip);
+                }
             }
         }
     }
@@ -29954,10 +30078,10 @@ static partial class Art
         });
         Frames3("banner", "banner", (c, f) =>
         {
-            // A ripple runs down the cloth.
+            // A ripple runs down the cloth, which hangs still from its bar.
             Canvas still = New(c.W, c.H).Blit(c, 0, 0);
 
-            for (int y = 8; y < 27; y++)
+            for (int y = 14; y < 27; y++)
             {
                 int shift = ((y + (f * 4)) / 4 % 3) - 1;
 
@@ -30037,5 +30161,131 @@ static partial class Art
                 }
             }
         }
+    }
+}
+
+// What the wind moves, as numbered pictures the size of the first: the weathervane's head end on and turned about, the
+// festival bunting swinging either way, and the string lights winking.
+static partial class Art
+{
+    private static void Swaying()
+    {
+        Canvas Still(string name) => Sprites.Single(sprite => sprite.Name == name).Image;
+
+        Add("bunting_post", BuntingPost());
+        Canvas vane = Still("weathervane");
+        Add("weathervane_1", VaneEndOn(vane));
+        Canvas about = New(vane.W, vane.H).Blit(vane, 0, 0);
+
+        // Everything above the compass arms turns about the rod, which is the two middle columns.
+        for (int y = 0; y < 18; y++)
+        {
+            for (int x = 0; x < vane.W; x++)
+            {
+                Put(about, x, y, vane.Get(vane.W - 1 - x, y));
+            }
+        }
+
+        Add("weathervane_2", about);
+
+        for (int frame = 1; frame <= 2; frame++)
+        {
+            int way = frame == 1 ? -1 : 1;
+            Canvas bunting = Still("bunting");
+            Canvas flutter = New(bunting.W, bunting.H).Blit(bunting, 0, 0);
+
+            // Each pennant's point swings, the one beside it the other way, while the cord holds still.
+            for (int pennant = 0; pennant < 6; pennant++)
+            {
+                int left = 1 + (pennant * 8);
+                int cord = 2 + (int)MathF.Round(MathF.Sin((left + 4) / 47f * MathF.PI) * 4);
+                Shift(bunting, flutter, left, cord + 4, 8, bunting.H - cord - 4, pennant % 2 == 0 ? way : -way);
+            }
+
+            Add("bunting_" + frame, flutter);
+
+            Canvas lights = Still("string_lights");
+            Canvas winking = New(lights.W, lights.H).Blit(lights, 0, 0);
+            Wink(winking, frame);
+            Add("string_lights_" + frame, winking);
+        }
+    }
+
+    // Moves a block sideways by a pixel, leaving what it uncovers bare.
+    private static void Shift(Canvas from, Canvas to, int left, int top, int wide, int tall, int by)
+    {
+        for (int y = top; y < top + tall; y++)
+        {
+            for (int x = left; x < left + wide; x++)
+            {
+                to.Clear(x, y);
+            }
+        }
+
+        for (int y = top; y < top + tall; y++)
+        {
+            for (int x = left; x < left + wide; x++)
+            {
+                if (from.Get(x, y).A > 0)
+                {
+                    Put(to, x + by, y, from.Get(x, y));
+                }
+            }
+        }
+    }
+
+    // Every other bulb burns pale and the rest dim, one set and then the other.
+    private static void Wink(Canvas lights, int frame)
+    {
+        (int X, int Y)[] bulbs = [(3, 8), (5, 10), (8, 11), (11, 10), (13, 8)];
+
+        for (int index = 0; index < bulbs.Length; index++)
+        {
+            (int left, int top) = bulbs[index];
+            bool lit = index % 2 == frame - 1;
+
+            for (int y = top; y < top + 2; y++)
+            {
+                for (int x = left; x < left + 2; x++)
+                {
+                    Rgba was = lights.Get(x, y);
+                    Put(lights, x, y, was.Mix(lit ? "fffbe8" : "3c2438", lit ? 0.5f : 0.45f));
+                }
+            }
+        }
+    }
+
+    // The vane pointing toward the viewer: a narrow cock seen breast on over the arrow's head.
+    private static Canvas VaneEndOn(Canvas vane)
+    {
+        Canvas c = New(vane.W, vane.H).Blit(vane, 0, 0);
+
+        for (int y = 0; y < 17; y++)
+        {
+            for (int x = 0; x < c.W; x++)
+            {
+                c.Clear(x, y);
+            }
+        }
+
+        Ramp copper = new("8c4428", "d87c40", "ffbc78");
+        Part(c, l => l.Rect(7, 11, 2, 6, Iron.Mid), 0.6f);
+        Part(c, l => l.Poly(Gold.Mid, (6, 12), (10, 12), (11, 14), (8, 17), (5, 14)).Rect(7, 13, 2, 2, Gold.Light), 0.6f);
+        Part(c, l => l.Ball(8, 7.5f, 2.6f, 3, copper).Rect(7, 3, 2, 3, copper.Mid).Rect(7, 10, 1, 2, Gold.Mid).Rect(9, 10, 1, 2, Gold.Mid), 0.65f);
+        Part(c, l => l.Rect(7, 1, 2, 2, "cc463c"), 0.6f);
+        c.Px(6, 4, "2b1a2c").Px(9, 4, "2b1a2c").Rect(7, 5, 2, 1, Gold.Light);
+        return c;
+    }
+}
+
+// The stakes the festival bunting is strung between, without which it would hang in the air.
+static partial class Art
+{
+    private static Canvas BuntingPost()
+    {
+        Canvas c = New(6, 40);
+        c.Ellipse(3, 38.5f, 3, 1.4f, Rgba.Hex("180c20", 60));
+        Part(c, l => l.Rect(2, 1, 2, 38, Wood.Mid).Rect(2, 1, 1, 38, Wood.Light).Rect(1, 0, 4, 2, Wood.Dark), 0.65f);
+        return c;
     }
 }

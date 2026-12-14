@@ -979,7 +979,8 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         Drawn("crop_parsnip_3").ShouldBe(0);
         Drawn("item_egg").ShouldBe(1);
         Drawn("item_ale").ShouldBe(1);
-        Drawn("bunting").ShouldBe(3);
+        (Drawn("bunting") + Drawn("bunting_1") + Drawn("bunting_2")).ShouldBe(3);
+        Drawn("bunting_post").ShouldBe(4);
         Drawn("lantern_post").ShouldBe(2);
         Drawn("banquet_table").ShouldBe(1);
         screen.Words().ShouldContain("Clover");
@@ -1008,7 +1009,7 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         await TestScene.Frames();
         Drawn("tree_cherry").ShouldBe(1);
         Drawn("item_egg").ShouldBe(0);
-        Drawn("bunting").ShouldBe(0);
+        (Drawn("bunting") + Drawn("bunting_1") + Drawn("bunting_2") + Drawn("bunting_post")).ShouldBe(0);
         screen.Words().ShouldNotContain("Clover");
 
         game.State.Animals.Clear();

@@ -121,7 +121,7 @@ internal sealed class Shoals(ISkills skills) : IShoals
         skills.Practice(context, player, SkillKind.Mining, 5);
         context.Sound("splash", map.Id, water.X, water.Y);
         context.Effect("pan", map.Id, water.X + 0.5f, water.Y + 0.5f);
-        context.Toast(player.Id, $"In the pan: {count} {context.Catalog.Items[item].Name.ToLowerInvariant()}.");
+        context.Toast(player.Id, $"In the pan: {context.Catalog.Items[item].Name.ToLowerInvariant()} x{count}.");
 
         if (--glint.Left <= 0)
         {

@@ -151,7 +151,7 @@ internal sealed class FrontierTests(Node testScene) : TestClass(testScene)
         game.Services.Director.Encounter(game.Context, "forage", "coast", 1, "x").ShouldBe("The coast is still cut off.");
 
         game.Arrive("finn");
-        game.Services.Settlement.Goals(game.Context).ShouldContain(goal => goal.StartsWith("Clear the washed-out causeway", StringComparison.Ordinal));
+        game.Services.Settlement.Goals(game.Context).ShouldContain(goal => goal.StartsWith("Deal with the washed-out causeway", StringComparison.Ordinal));
         game.World.Money = 1000;
         player.Inventory[20] = new ItemStack { Item = "wood", Count = 60 };
         player.Inventory[21] = new ItemStack { Item = "stone", Count = 30 };

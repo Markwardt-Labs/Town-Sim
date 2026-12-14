@@ -19,6 +19,20 @@ internal sealed class WalledGroundTests(Node testScene) : TestClass(testScene)
         }
     }
 
+    /// <summary>No brook or treeline leaves a scrap of the settlement that only a boat comes near, where forage would come up.</summary>
+    [Test]
+    public void TheSettlementHasNoStrandedScraps()
+    {
+        MapGenerator generator = new(new Catalog());
+
+        for (int seed = 1; seed <= 200; seed++)
+        {
+            MapState map = generator.Settlement(seed);
+
+            Walled(map).Where(cell => map.GroundAt(cell) != Ground.Cliff).ShouldBeEmpty($"seed {seed}");
+        }
+    }
+
     /// <summary>A save with a find walled in by plants has the way to it cleared when it is continued.</summary>
     [Test]
     public void OlderSavesAreOpened()

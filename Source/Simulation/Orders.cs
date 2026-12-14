@@ -139,7 +139,7 @@ internal sealed class Orders(ISocial social, IProvisions provisions) : IOrders
 
         if (order.Given < order.Count)
         {
-            context.Toast(null, $"{player.Name} brought {count} {dye.Name} dye to the sewing circle ({order.Given}/{order.Count}).");
+            context.Toast(null, $"{player.Name} brought {count} {dye.Name.ToLowerInvariant()} dye to the sewing circle ({order.Given}/{order.Count}).");
             return;
         }
 
@@ -220,6 +220,6 @@ internal sealed class Orders(ISocial social, IProvisions provisions) : IOrders
         int company = Math.Max(1, context.Active.Count());
         int wanted = next.Rare ? 2 + company : 4 + (2 * company);
         world.Commission = new CommissionState { Dye = next.Id, Count = wanted };
-        context.Announce($"The sewing circle has a commission: {wanted} {next.Name} dye, which Teasel will take in a talk.");
+        context.Announce($"The sewing circle has a commission: {wanted} {next.Name.ToLowerInvariant()} dye, which Teasel will take in a talk.");
     }
 }

@@ -82,7 +82,7 @@ internal sealed class TradeScreensTests(Node testScene) : TestClass(testScene)
 
         game.World.Expedition = new ExpeditionState { Route = "market_round", Back = 3 };
         Refresh();
-        menu.Words().ShouldContain("The wagons are out on the market round");
+        menu.Words().ShouldContain("The wagons are away to the village stalls");
         menu.Buttons("Send").ShouldBeEmpty();
     }
 

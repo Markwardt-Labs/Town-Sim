@@ -41,6 +41,9 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
     /// <summary>Gets or sets a value indicating whether a talk's panel lies over the foot of the screen.</summary>
     public bool Talking { get; set; }
 
+    /// <summary>Gets or sets how much of the foot of the screen a talk's panel lies over.</summary>
+    public float Under { get; set; }
+
     /// <summary>Gets or sets where the left edge of a page or board in the middle of the screen lies, which the news keeps clear of, or 0 when there is none.</summary>
     public float Beside { get; set; }
 
@@ -150,8 +153,8 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         recap.Visible = recapSeconds > 0 && !Covered;
         recap.Modulate = Colors.White with { A = Math.Clamp(recapSeconds, 0, 1) };
         // A race's clock takes the newest messages' line.
-        // A talk's panel lies over the foot of the screen, so news is read at the top until it ends.
-        messages.OffsetBottom = Talking ? talkingFoot - Size.Y : clock.Visible ? -59 : chat.Visible ? -53 : -46;
+        // A talk's panel lies over the foot of the screen, so news is read at the top until it ends, above the name tab of a tall one.
+        messages.OffsetBottom = Talking ? MathF.Min(talkingFoot, Size.Y - Under - 2) - Size.Y : clock.Visible ? -59 : chat.Visible ? -53 : -46;
         // What was just picked up would only peek out from behind a page.
         gained.Visible = !chat.Visible && !Paged;
         // With the hotbar put away for a board, what is typed goes where it was, under the board rather than behind it.

@@ -205,13 +205,13 @@ internal sealed class Machines(ILibrary library) : IMachines
             Load(machine, Pick(context, recipe));
 
             // Bees with flowers close by fill the comb twice as fast.
-            if (machine.Item == "bee_house" && Flowery(map, at))
+            if (machine.Item == "bee_house" && (Flowery(map, at) || Blossoming(context, map, at)))
             {
                 machine.Yield *= 2;
             }
 
             // And a field of one flower gives the honey its own taste.
-            if (machine.Item == "bee_house" && Bloom(map, at) is { } flower)
+            if (machine.Item == "bee_house" && (Bloom(map, at) ?? (Blossoming(context, map, at) ? "blossom" : null)) is { } flower)
             {
                 machine.Making = flower + "_honey";
             }
@@ -251,6 +251,11 @@ internal sealed class Machines(ILibrary library) : IMachines
     private string? Bloom(MapState map, Cell at)
         => (from y in Enumerable.Range(at.Y - 2, 5) from x in Enumerable.Range(at.X - 2, 5) select map.SoilAt(new Cell(x, y))?.Crop)
             .FirstOrDefault(crop => crop is "sunflower" or "tulip" or "lavender");
+
+    // A fruit tree grown and in its season feeds the bees as well as any flower bed.
+    private bool Blossoming(ISimContext context, MapState map, Cell at)
+        => (from y in Enumerable.Range(at.Y - 2, 5) from x in Enumerable.Range(at.X - 2, 5) select map.ObjectAt(new Cell(x, y)))
+            .Any(found => found is { Kind: ObjectKind.FruitTree } && found.Item != "tea" && context.Catalog.Fruits[found.Item] is { } fruit && found.Age >= fruit.Days && fruit.Seasons.Contains(context.State.World.Season));
 
     // Where one input can give several things, as a pot's bait does, one is drawn by weight.
     private MachineRecipe Pick(ISimContext context, MachineRecipe first)

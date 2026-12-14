@@ -119,7 +119,7 @@ internal sealed class WorldDigest(ISettlement settlement, IErrands errands) : IW
         Relationship bond = player.Relationship(request.Villager);
         string? gift = request.Gift is null ? null : context.Catalog.Items[request.Gift].Name;
         string task = gift is not null
-            ? $"{player.Name} just gave you a {gift}. React to the gift."
+            ? $"{player.Name} just gave you {gift.WithArticle}. React to the gift."
             : request.Said.Length > 0
                 ? $"{player.Name} says to you: \"{request.Said}\". Answer them."
                 : $"{player.Name} walks up to you. Greet them or bring something up.";
@@ -127,7 +127,7 @@ internal sealed class WorldDigest(ISettlement settlement, IErrands errands) : IW
         return new
         {
             Task = task + " Reply in character as JSON.",
-            YouFeelAbout = gift is null ? null : info.Loved.Contains(request.Gift!) ? "you love it" : info.Liked.Contains(request.Gift!) ? "you like it" : info.Disliked.Contains(request.Gift!) ? "you dislike it" : "you appreciate it",
+            YouFeelAbout = gift is null ? null : info.Loved.Contains(request.Gift!) ? "you love it" : info.Welcomes(request.Gift!) ? "you like it" : info.Disliked.Contains(request.Gift!) ? "you dislike it" : "you appreciate it",
             Day = $"day {state.World.DayOfSeason} of {state.World.Season}, the {state.Phase.Label.ToLowerInvariant()}, {state.World.Weather}",
             Festival = state.World.Festival,
             AnglersCup = Cup(context),
@@ -148,7 +148,7 @@ internal sealed class WorldDigest(ISettlement settlement, IErrands errands) : IW
             SongsStillToTeach = context.Catalog.Songs.Where(song => song.Teacher == request.Villager && !player.Songs.Contains(song.Id)).Select(song => $"{song.Name} at {song.Hearts} hearts"),
             // Only who knows brewing is told the mixes still unfound, and only as riddles, so none is given away.
             RiddlesYouMayDrop = context.Catalog.Brews.Any(brew => brew.Teacher == request.Villager) ? context.Catalog.Brews.Where(brew => brew.Teacher == request.Villager && !state.World.Brews.Contains(brew.Id)).Select(brew => brew.Riddle) : null,
-            FarmAnimals = state.Animals.Select(animal => $"{animal.Name} the {animal.Kind}").Concat(state.Pets.Select(pet => $"{pet.Name} the {pet.Kind}")).Concat(state.Slimes.Select(slime => "a " + Kind(context, slime))),
+            FarmAnimals = state.Animals.Select(animal => $"{animal.Name} the {animal.Kind}").Concat(state.Pets.Select(pet => $"{pet.Name} the {pet.Kind}")).Concat(state.Slimes.Select(slime => Kind(context, slime).WithArticle)),
             YourMood = villager.Mood,
             YourActivity = villager.Following is null ? villager.Stop(state.Phase)?.Activity : $"out for the day with {state.Players.GetValueOrDefault(villager.Following)?.Name}",
             YourDayAhead = Ahead(villager, state.Phase),

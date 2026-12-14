@@ -1281,6 +1281,12 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 Break(context, map, cell, "weed_cut");
                 context.Drop("hay", 1, map.Id, cell.X + 0.5f, cell.Y + 0.7f);
                 context.State.World.Count("mown");
+
+                if (context.State.World.Season != Season.Winter && context.Random.Next(60) == 0)
+                {
+                    context.Drop("four_leaf_clover", 1, map.Id, cell.X + 0.5f, cell.Y + 0.7f);
+                    context.Toast(player.Id, "A four-leaf clover in the cuttings. Lucky you!");
+                }
             }
         }
     }

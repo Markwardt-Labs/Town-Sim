@@ -194,7 +194,7 @@ internal sealed class Social : ISocial
     public int Appeal(ISimContext context, string villager, string item)
     {
         VillagerInfo info = context.Catalog.Villager(villager)!;
-        return info.Loved.Contains(item) ? 80 : info.Liked.Contains(item) ? 45 : info.Disliked.Contains(item) ? 0 : 20;
+        return info.Loved.Contains(item) ? 80 : info.Welcomes(item) ? 45 : info.Disliked.Contains(item) ? 0 : 20;
     }
 
     /// <inheritdoc />
