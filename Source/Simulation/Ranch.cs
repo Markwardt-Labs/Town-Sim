@@ -143,6 +143,14 @@ internal sealed class Ranch(IMovement movement, ISkills skills, ILibrary library
             context.Toast(player.Id, $"{animal.Name} gave you: {context.Catalog.Items[product].Name.ToLowerInvariant()}.");
             context.Sound("pick", player.Map, animal.X, animal.Y);
         }
+        else if (!animal.Treated && player.Held is { } food && info.Treats.Contains(food))
+        {
+            animal.Treated = true;
+            animal.Munching = 2.5f;
+            animal.Affection = Math.Min(200, animal.Affection + 15);
+            context.Feed(player, animal.Map, animal.X, animal.Y);
+            context.Sound(info.Call, player.Map, animal.X, animal.Y);
+        }
         else if (!animal.Petted)
         {
             animal.Petted = true;
@@ -226,7 +234,7 @@ internal sealed class Ranch(IMovement movement, ISkills skills, ILibrary library
                 animal.Affection = Math.Min(200, animal.Affection + 4);
             }
 
-            animal.Petted = false;
+            (animal.Petted, animal.Treated, animal.Munching) = (false, false, 0);
             Settle(context, animal);
         }
 
@@ -267,7 +275,10 @@ internal sealed class Ranch(IMovement movement, ISkills skills, ILibrary library
                 continue;
             }
 
-            if (resting)
+            bool eating = animal.Munching > 0;
+            animal.Munching = MathF.Max(0, animal.Munching - seconds);
+
+            if (resting || eating)
             {
                 continue;
             }

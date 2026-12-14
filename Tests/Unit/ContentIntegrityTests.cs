@@ -97,12 +97,22 @@ internal sealed class ContentIntegrityTests(Node testScene) : TestClass(testScen
     [Test]
     public void AchievementsCountKeptTotals()
     {
-        string[] kept = ["mown", "harvest", "fish", "forage", "slain", "slain_wyrm", "depth", "artisan", "animal_goods", "fruit", "requests", "sold", "giant", "geodes", "pet_days", "bugs", "insect_kinds", "offerings", "errands", "treasures", "scenes", "pages", "fish_kinds", "orders", "cleared_floors", "festivals", "masteries", "expeditions", "meals", "hoards", "slain_barrow_king", "cups", "bottles", "companions", "stand_sales", "wishes", "keepsakes", "enchants", "golds", "show_golds", "books", "slime_kinds", "views_painted", "pictures_painted", "slain_yeti", "hybrids", "pearls", "slain_shark", "quenched", "slain_salamander", "brewed", "brews_found", "arena_best", "snowmen", "castles", "bird_kinds", "birds_watched", "supper_served", "supper_flawless", "dyes_found", "commissions", "beacons", "lanterns", "firework_shows", "kites", "headland_fish", "fired", "soaks", "hollow_fish", "best_skips", "panned", "cloud_shapes", "constellations", "bands", "roasts", "shared_umbrellas", "table_wins", "drifted", "rainbows", "rings", "arrangements", "hiders_found", "parcels", "voyages", "cairns", "angels", "pressed_kinds", "wreaths"];
+        string[] kept = ["mown", "harvest", "fish", "forage", "slain", "slain_wyrm", "depth", "artisan", "animal_goods", "fruit", "requests", "sold", "giant", "geodes", "pet_days", "bugs", "insect_kinds", "offerings", "errands", "treasures", "scenes", "pages", "fish_kinds", "orders", "cleared_floors", "festivals", "masteries", "expeditions", "meals", "hoards", "slain_barrow_king", "cups", "bottles", "companions", "stand_sales", "wishes", "keepsakes", "enchants", "golds", "show_golds", "books", "slime_kinds", "views_painted", "pictures_painted", "slain_yeti", "hybrids", "pearls", "slain_shark", "quenched", "slain_salamander", "brewed", "brews_found", "arena_best", "snowmen", "castles", "bird_kinds", "birds_watched", "supper_served", "supper_flawless", "dyes_found", "commissions", "beacons", "lanterns", "firework_shows", "kites", "headland_fish", "fired", "soaks", "hollow_fish", "best_skips", "panned", "cloud_shapes", "constellations", "bands", "roasts", "shared_umbrellas", "table_wins", "drifted", "rainbows", "rings", "arrangements", "hiders_found", "parcels", "voyages", "cairns", "angels", "pressed_kinds", "wreaths", "treats"];
 
         catalog.Achievements.Select(goal => goal.Id).ShouldBeUnique();
         catalog.Achievements.Select(goal => goal.Name).ShouldBeUnique();
         catalog.Achievements.ShouldAllBe(goal => goal.Goal > 0 && goal.Reward > 0);
         catalog.Achievements.Select(goal => goal.Total).Where(total => !kept.Contains(total)).ShouldBeEmpty();
+    }
+
+    /// <summary>Every pet and farm animal has treats, and each is something a farmer can hold.</summary>
+    [Test]
+    public void EveryBeastHasTreatsThatExist()
+    {
+        IReadOnlyList<string>[] treats = [.. catalog.Animals.Values.Select(animal => animal.Treats), .. catalog.Pets.Select(pet => pet.Treats)];
+
+        treats.ShouldAllBe(liked => liked.Count > 0);
+        treats.SelectMany(liked => liked).Where(item => !catalog.Items.ContainsKey(item)).ShouldBeEmpty();
     }
 
     /// <summary>Every ring has a recipe, and every fish but the boot can be smoked.</summary>

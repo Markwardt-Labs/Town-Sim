@@ -1907,7 +1907,9 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
             return;
         }
 
-        Tile(found.Item, cell, found.Dye is { } dyed && catalog.Dyes.FirstOrDefault(known => known.Id == dyed) is { } dye ? Color.FromHtml(dye.Color) : Colors.White);
+        // A rug given another look is laid in it.
+        string look = found.Look > 0 && art.Has($"{found.Item}_look{found.Look}") ? $"{found.Item}_look{found.Look}" : found.Item;
+        Tile(look, cell, found.Dye is { } dyed && catalog.Dyes.FirstOrDefault(known => known.Id == dyed) is { } dye ? Color.FromHtml(dye.Color) : Colors.White);
     }
 
     // Everything the drawing reads of a map, boiled down, so that it is only drawn again when something it shows has changed.
@@ -1948,6 +1950,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
                 hash.Add(index);
                 hash.Add(found.Item);
                 hash.Add(found.Dye);
+                hash.Add(found.Look);
                 trapped |= found.Kind == ObjectKind.Trap;
             }
         }

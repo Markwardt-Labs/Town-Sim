@@ -75,6 +75,22 @@ internal sealed class PetTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
+    public void APetStandsStillToEatATreat()
+    {
+        PetState dog = Beside("dog");
+        (float x, float y) = (dog.X, dog.Y);
+        dog.Follows = player.Id;
+        game.Stand(player, new Cell((int)x - 1, (int)y));
+        game.Hold(player, "bone", 1);
+
+        Tend(dog).ShouldBeTrue();
+
+        (dog.Treated, dog.Petted, dog.Affection, player.Inventory.CountOf("bone")).ShouldBe((true, false, 15, 0));
+        game.Services.Pets.Update(game.Context, 1);
+        (dog.X, dog.Y, dog.Moving).ShouldBe((x, y, false));
+    }
+
+    [Test]
     public void APetWaitsOnTheBankForARower()
     {
         Adopt("dog");

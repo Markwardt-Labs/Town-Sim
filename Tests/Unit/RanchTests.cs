@@ -42,6 +42,25 @@ internal sealed class RanchTests(Node testScene) : TestClass(testScene)
         hen.Name.ShouldBe("Biscuit");
     }
 
+    /// <summary>A favorite food handed over is eaten once a day, for more fondness than petting, and anything else is left in the hand.</summary>
+    [Test]
+    public void AnAnimalTakesAFavoriteFoodOnceADay()
+    {
+        AnimalState hen = new() { Id = 1, Kind = "chicken", Name = "Clover", X = yard.X + 0.5f, Y = yard.Y + 0.6f };
+        game.State.Animals.Add(hen);
+        game.Hold(player, "bread", 2);
+        int carried = player.Inventory.CountOf("bread");
+        Interact();
+        (hen.Petted, hen.Treated, player.Inventory.CountOf("bread")).ShouldBe((true, false, carried));
+
+        game.Hold(player, "corn", 3);
+        Interact();
+        (hen.Affection, player.Inventory.CountOf("corn"), game.World.Total("treats")).ShouldBe((25, 2, 1));
+        hen.Munching.ShouldBeGreaterThan(0);
+        Interact();
+        (hen.Affection, player.Inventory.CountOf("corn")).ShouldBe((25, 2));
+    }
+
     /// <summary>An animal is sold only by the rancher, into a building with room, for money.</summary>
     [Test]
     public void AnimalsNeedARancherAHomeAndMoney()

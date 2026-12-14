@@ -204,5 +204,26 @@ internal static class SimContextExtensions
         public bool Accompanied(PlayerState player, CompanionKnack knack)
             => context.Catalog.Companions.Any(companion => companion.Knack == knack
                 && context.State.Villagers.TryGetValue(companion.Villager, out VillagerState? friend) && friend.Following == player.Id && friend.Map == player.Map);
+
+        /// <summary>Takes one of what a farmer holds and hands it to a beast that stands at a point, for all to see.</summary>
+        /// <param name="player">The farmer, holding the food.</param>
+        /// <param name="map">The map the beast is on.</param>
+        /// <param name="x">Where it stands, across.</param>
+        /// <param name="y">Where it stands, down.</param>
+        public void Feed(PlayerState player, string map, float x, float y)
+        {
+            ItemStack stack = player.Inventory[player.Selected]!;
+            stack.Count--;
+
+            if (stack.Count <= 0)
+            {
+                player.Inventory[player.Selected] = null;
+            }
+
+            player.Do(PlayerAct.Gifting, 0.6f, stack.Item);
+            context.Effect("treat_" + stack.Item, map, x, y - 1);
+            context.Effect("heart", map, x, y - 1);
+            context.State.World.Count("treats");
+        }
     }
 }

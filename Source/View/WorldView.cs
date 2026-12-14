@@ -319,6 +319,8 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
 
         (string sprite, Vector2 drift, float life, int count) = name switch
         {
+            // A favorite food goes down from over a beast's head to its mouth.
+            _ when name.StartsWith("treat_", StringComparison.Ordinal) => ("item_" + name["treat_".Length..], new Vector2(0, 12), 0.8f, 1),
             "slash" => ("fx_slash", Vector2.Zero, 0.18f, 1),
             "hit" => ("fx_hit", Vector2.Zero, 0.2f, 1),
             "heart" => ("heart", new Vector2(0, -14), 1.2f, 1),
@@ -356,7 +358,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                 Life = life,
                 Linger = name == "note" || art.Has(sprite + "_1") ? life * 0.6f : 0,
                 ZIndex = 5,
-                Scale = name switch { "blast" => new Vector2(2.2f, 2.2f), "tumble" => new Vector2(0.6f, 0.6f), _ => Vector2.One },
+                Scale = name switch { "blast" => new Vector2(2.2f, 2.2f), "tumble" => new Vector2(0.6f, 0.6f), _ when name.StartsWith("treat_", StringComparison.Ordinal) => new Vector2(0.6f, 0.6f), _ => Vector2.One },
                 Modulate = name switch
                 {
                     "splash" => new Color(0.5f, 0.7f, 1.6f),
@@ -2568,19 +2570,19 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         HashSet<int> seen = [];
 
         // A pet out walking with somebody stays awake, and only what is out to pasture grazes.
-        IEnumerable<(int Id, string Sprite, string Name, float X, float Y, bool Left, bool Moving, bool Settles, bool Feeds)> shown = state.Pets
+        IEnumerable<(int Id, string Sprite, string Name, float X, float Y, bool Left, bool Moving, bool Settles, bool Feeds, bool Munches)> shown = state.Pets
             .Where(pet => pet.Map == shownMap)
-            .Select(pet => (pet.Id, art.Coat("pet_" + pet.Kind, pet.Id), pet.Name, pet.X, pet.Y, pet.FacingLeft, pet.Moving, pet.Follows is null, false));
+            .Select(pet => (pet.Id, art.Coat("pet_" + pet.Kind, pet.Id), pet.Name, pet.X, pet.Y, pet.FacingLeft, pet.Moving, pet.Follows is null, false, pet.Munching > 0));
 
         // Only those out in the yard graze; inside, they stand about on the boards.
-        shown = shown.Concat(state.Animals.Where(animal => animal.Map == shownMap).Select(animal => (animal.Id, art.Coat("animal_" + animal.Kind, animal.Id), animal.Name, animal.X, animal.Y, animal.FacingLeft, animal.Moving, true, animal.Map == "settlement")));
+        shown = shown.Concat(state.Animals.Where(animal => animal.Map == shownMap).Select(animal => (animal.Id, art.Coat("animal_" + animal.Kind, animal.Id), animal.Name, animal.X, animal.Y, animal.FacingLeft, animal.Moving, true, animal.Map == "settlement", animal.Munching > 0)));
 
         if (shownMap == "settlement")
         {
-            shown = shown.Concat(state.Slimes.Select(slime => (slime.Id, "slime_" + slime.Colour, "", slime.X, slime.Y, slime.FacingLeft, slime.Moving, false, false)));
+            shown = shown.Concat(state.Slimes.Select(slime => (slime.Id, "slime_" + slime.Colour, "", slime.X, slime.Y, slime.FacingLeft, slime.Moving, false, false, false)));
         }
 
-        foreach ((int Id, string Sprite, string Name, float X, float Y, bool Left, bool Moving, bool Settles, bool Feeds) animal in shown)
+        foreach ((int Id, string Sprite, string Name, float X, float Y, bool Left, bool Moving, bool Settles, bool Feeds, bool Munches) animal in shown)
         {
             seen.Add(animal.Id);
             Rect2 region = art.Region(animal.Sprite);
@@ -2609,15 +2611,18 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
 
             node.Body.Position = node.Body.Position.Lerp(target, 0.5f);
             string facing = Heading(animal.Id, target) switch { > 0 => "_down", < 0 => "_up", _ => "" };
-            string rest = Repose(state, animal.Id, animal.Settles, animal.Feeds, animal.Moving);
+            string rest = animal.Munches ? "_graze" : Repose(state, animal.Id, animal.Settles, animal.Feeds, animal.Moving);
             string pose = rest.Length > 0 && art.Has(animal.Sprite + rest) ? rest : facing.Length > 0 && art.Has(animal.Sprite + facing) ? facing : "";
             float pace = pose switch { "_sleep" => 0.8f, "_graze" => 3, _ => animal.Moving ? 4 : 0 };
             node.Body.FlipH = pose is not ("_down" or "_up") && animal.Left;
             // Standing is the first beat: the second is mid step.
             int beat = pace > 0 ? (int)((clock * pace) + animal.Id) % 2 : 0;
 
-            // Now and then one standing about blinks or stirs, where it has a picture for that.
-            if (!animal.Moving && Fidget(animal.Id) is { } fidget && art.Has(animal.Sprite + pose + "_idle"))
+            // Now and then one standing about blinks or stirs, where it has a picture for that. One eating with no picture
+            // for feeding bobs through those instead.
+            int? stir = animal.Munches && pose != "_graze" ? (int)(clock * 6) % 2 : Fidget(animal.Id);
+
+            if (!animal.Moving && stir is { } fidget && art.Has(animal.Sprite + pose + "_idle"))
             {
                 pose += "_idle";
                 beat = fidget;

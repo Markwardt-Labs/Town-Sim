@@ -17,6 +17,7 @@ internal sealed partial class TablePanel(ScreenServices services, Action<PlayerC
     private MatchState? match;
     private int side;
     private int column = 3;
+    private bool pushing;
     private int round;
     private int count;
     private int falling = -1;
@@ -25,6 +26,9 @@ internal sealed partial class TablePanel(ScreenServices services, Action<PlayerC
 
     /// <summary>Gets or sets a value indicating whether a gamepad is in use.</summary>
     public bool Pad { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether a chat line is open, while which nothing clicked here acts.</summary>
+    public bool Typing { get; set; }
 
     /// <summary>Gets the column the next piece will go down.</summary>
     public int Column => column;
@@ -119,6 +123,7 @@ internal sealed partial class TablePanel(ScreenServices services, Action<PlayerC
         house.Visible = !now.Matched;
         again.Visible = now.Matched && now.Result != 0 && falling < 0;
         leave.Text = Pad ? "Leave (B)" : "Leave (Esc)";
+        house.Disabled = again.Disabled = leave.Disabled = Typing;
         frame.QueueRedraw();
     }
 
@@ -132,7 +137,21 @@ internal sealed partial class TablePanel(ScreenServices services, Action<PlayerC
             return false;
         }
 
-        if (@event.IsActionPressed("move_left") || @event.IsActionPressed("move_right"))
+        bool across = @event.IsActionPressed("move_left") || @event.IsActionPressed("move_right");
+
+        // A stick reports every waver past its dead zone, so one push is one step until it comes back.
+        if (@event is InputEventJoypadMotion { Axis: JoyAxis.LeftX })
+        {
+            bool held = pushing;
+            pushing = across;
+
+            if (held)
+            {
+                return across;
+            }
+        }
+
+        if (across)
         {
             column = Mathf.PosMod(column + (@event.IsActionPressed("move_left") ? -1 : 1), MatchState.Columns);
             frame.QueueRedraw();
@@ -209,7 +228,7 @@ internal sealed partial class TablePanel(ScreenServices services, Action<PlayerC
         {
             column = Math.Clamp((int)(mouse.Position.X / cell), 0, MatchState.Columns - 1);
 
-            if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
+            if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } && !Typing)
             {
                 Play();
             }

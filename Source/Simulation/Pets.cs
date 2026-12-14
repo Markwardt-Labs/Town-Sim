@@ -95,7 +95,15 @@ internal sealed class Pets(IMovement movement, ICombat combat, IMapGenerator gen
             return false;
         }
 
-        if (!pet.Petted)
+        if (!pet.Treated && player.Held is { } food && Info(pet.Kind).Treats.Contains(food))
+        {
+            pet.Treated = true;
+            pet.Munching = 2.5f;
+            pet.Affection = Math.Min(200, pet.Affection + 15);
+            context.Feed(player, pet.Map, pet.X, pet.Y);
+            context.Sound("pick", pet.Map, pet.X, pet.Y);
+        }
+        else if (!pet.Petted)
         {
             pet.Petted = true;
             pet.Affection = Math.Min(200, pet.Affection + 10);
@@ -187,6 +195,13 @@ internal sealed class Pets(IMovement movement, ICombat combat, IMapGenerator gen
         {
             pet.Bite = MathF.Max(0, pet.Bite - seconds);
             pet.Moving = false;
+
+            // Nothing calls it away from a mouthful.
+            if (pet.Munching > 0)
+            {
+                pet.Munching = MathF.Max(0, pet.Munching - seconds);
+                continue;
+            }
 
             if (pet.Follows is { } id && (!context.State.Players.TryGetValue(id, out PlayerState? owner) || !owner.Connected))
             {
@@ -284,7 +299,7 @@ internal sealed class Pets(IMovement movement, ICombat combat, IMapGenerator gen
     {
         foreach (PetState pet in context.State.Pets)
         {
-            pet.Petted = false;
+            (pet.Petted, pet.Treated, pet.Munching) = (false, false, 0);
             pet.Fetched = false;
             (pet.Fetching, pet.Carrying) = (null, false);
             pet.Found = 0;

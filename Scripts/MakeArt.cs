@@ -509,6 +509,7 @@ static partial class Art
         MoreShapes();
         LabelProducts();
         Undyed("chest", "armchair", "armchair_front", "rocking_chair", "rocking_chair_front", "deck_chair", "deck_chair_front");
+        HouseAndHarborLooks();
         Coats();
         WildColours();
         MonsterColours();
@@ -27803,8 +27804,8 @@ static partial class Art
         FourthCoats();
     }
 
-    // Each pair lists, space separated, the tones painted and the tones to paint instead. Outlines and inked edges are tones mixed with ink, so those are swapped to match.
-    private static void Coat(string beast, params (string From, string To)[] swaps)
+    // Each pair's tones, and the outlines and inked edges mixed from them, matched to what is painted in their place.
+    private static Dictionary<Rgba, Rgba> Swaps((string From, string To)[] swaps)
     {
         Rgba ink = "2b1a2c";
         Dictionary<Rgba, Rgba> swapped = [];
@@ -27823,6 +27824,29 @@ static partial class Art
             }
         }
 
+        return swapped;
+    }
+
+    private static Canvas Repainted(Canvas painted, Dictionary<Rgba, Rgba> swapped)
+    {
+        Canvas copy = New(painted.W, painted.H);
+
+        for (int y = 0; y < painted.H; y++)
+        {
+            for (int x = 0; x < painted.W; x++)
+            {
+                Rgba was = painted.Get(x, y);
+                copy.Px(x, y, swapped.GetValueOrDefault(was, was));
+            }
+        }
+
+        return copy;
+    }
+
+    // Each pair lists, space separated, the tones painted and the tones to paint instead. Outlines and inked edges are tones mixed with ink, so those are swapped to match.
+    private static void Coat(string beast, params (string From, string To)[] swaps)
+    {
+        Dictionary<Rgba, Rgba> swapped = Swaps(swaps);
         int number = 1;
 
         while (Sprites.Any(sprite => sprite.Name == $"{beast}~{number}"))
@@ -27834,18 +27858,7 @@ static partial class Art
         {
             foreach (Canvas painted in Sprites.Where(sprite => sprite.Name == beast + pose).Select(sprite => sprite.Image).ToList())
             {
-                Canvas coat = New(painted.W, painted.H);
-
-                for (int y = 0; y < painted.H; y++)
-                {
-                    for (int x = 0; x < painted.W; x++)
-                    {
-                        Rgba was = painted.Get(x, y);
-                        coat.Px(x, y, swapped.GetValueOrDefault(was, was));
-                    }
-                }
-
-                Add($"{beast}~{number}{pose}", coat);
+                Add($"{beast}~{number}{pose}", Repainted(painted, swapped));
             }
         }
     }
@@ -32636,6 +32649,88 @@ static partial class Art
     {
         Add(name, still);
         LampBreathes(name);
+    }
+
+    // Rugs, greenery and a buoy that can be had in other colors and shapes once set down.
+    private static void HouseAndHarborLooks()
+    {
+        void Recolor(string name, params (string From, string To)[][] looks)
+        {
+            Canvas plain = Sprites.First(sprite => sprite.Name == name).Image;
+
+            for (int look = 0; look < looks.Length; look++)
+            {
+                Add($"{name}_look{look + 1}", Repainted(plain, Swaps(looks[look])));
+            }
+        }
+
+        Recolor("red_rug",
+            [("a83038 b83c40 8c2434 e8b040", "30508c 3c64a8 243c6c e8e0c8")],
+            [("a83038 b83c40 8c2434 e8b040", "2c6440 3c8454 1c4c30 e8c868")],
+            [("a83038 b83c40 8c2434 e8b040", "6c3888 8850a8 50286c f0b8c8")]);
+        Recolor("silk_rug",
+            [("7c2448 f0ac34 1c6c78 fcd468 b02c54 48b8b0", "242c5c b8c0d8 343c80 dce4f4 5c4ca8 8c9ce8")],
+            [("7c2448 f0ac34 1c6c78 fcd468 b02c54 48b8b0", "1c5c4c e88c64 e8dcc0 f8b490 2c8c6c e07858")]);
+        Recolor("buoy",
+            [("d8483c c8483c", "3c7cc0 346ca8")],
+            [("d8483c c8483c e8e4e0", "48a050 3c8c44 f4e4b0")]);
+
+        // A topiary clipped to a cone, to a spiral and to a heart, in the pot it came in.
+        Ramp leaf = new("2c6a34", "3c8c44", "5cb45c");
+        Ramp clay = new("8c4c34", "b8744c", "d89c6c");
+
+        Canvas Potted(Action<Canvas> clip)
+        {
+            Canvas c = New(16, 24);
+            c.Box(4, 19, 8, 4, clay).Rect(3, 19, 10, 1, clay.Light).Rect(7, 15, 2, 4, "6e4030");
+            clip(c);
+            return c.Outline();
+        }
+
+        Add("topiary_look1", Potted(c =>
+        {
+            for (int row = 0; row < 15; row++)
+            {
+                int half = 1 + (row * 5 / 14);
+                c.Rect(8 - half, 2 + row, half * 2, 1, leaf.Mid).Px(8 - half, 2 + row, leaf.Light).Px(7 + half, 2 + row, leaf.Dark);
+            }
+
+            c.Px(7, 6, "78d078").Px(9, 10, "78d078").Px(6, 13, "78d078");
+        }));
+        Add("topiary_look2", Potted(c => c.Rect(7, 4, 2, 12, "6e4030").Ball(8, 13.5f, 5, 2.4f, leaf).Ball(8, 9, 3.8f, 2.1f, leaf).Ball(8, 4.5f, 2.6f, 2, leaf).Px(6, 13, "78d078").Px(7, 8, "78d078").Px(7, 3, "78d078")));
+        Add("topiary_look3", Potted(c => c.Ball(5.5f, 6.5f, 3.6f, 3.6f, leaf).Ball(10.5f, 6.5f, 3.6f, 3.6f, leaf).Poly(leaf.Mid, (2, 8), (14, 8), (8, 15)).Px(4, 5, "78d078").Px(10, 5, "78d078").Px(7, 10, "f87c94").Px(10, 9, "f87c94")));
+
+        // The fern in flower, a snake plant in blue glaze and a little fan palm in a basket.
+        Canvas flowering = Repainted(Sprites.First(sprite => sprite.Name == "potted_fern").Image, []);
+
+        foreach ((int x, int y) in new[] { (3, 9), (12, 8), (8, 3), (6, 12), (11, 13) })
+        {
+            flowering.Px(x - 1, y, "f87cac").Px(x + 1, y, "f87cac").Px(x, y - 1, "f87cac").Px(x, y + 1, "f87cac").Px(x, y, "fbe068");
+        }
+
+        Add("potted_fern_look1", flowering);
+
+        Canvas snake = New(16, 24);
+
+        foreach ((int foot, int tip, int top) in new[] { (6, 3, 6), (10, 13, 5), (7, 6, 1), (9, 10, 3), (8, 8, 8) })
+        {
+            snake.Poly(leaf.Mid, (foot - 1, 17), (foot + 2, 17), (tip + 1, top), (tip, top)).Line(foot - 1, 16, tip, top, "d8d860").Line(foot, 16, tip, top + 3, leaf.Dark);
+        }
+
+        snake.Poly("3c6cb0", (4, 17), (12, 17), (11, 23), (5, 23)).Rect(3, 16, 10, 2, "548cd0").Rect(3, 16, 10, 1, "7cb0e8").Rect(10, 19, 1, 4, "2c4c88");
+        Add("potted_fern_look2", snake.Outline());
+
+        Canvas palm = New(16, 24);
+        palm.Rect(7, 9, 2, 8, "8c5c34").Px(7, 11, "b4844c").Px(7, 14, "b4844c");
+
+        // Each frond arches up from the crown and hangs its tip, clear of the ones beside it.
+        foreach ((int bendX, int bendY, int tipX, int tipY) in new[] { (5, 6, 1, 11), (11, 6, 15, 11), (4, 2, 1, 5), (12, 2, 15, 5), (8, 3, 6, 0) })
+        {
+            palm.Line(8, 9, bendX, bendY, leaf.Mid).Line(bendX, bendY, tipX, tipY, leaf.Light).Line(8, 8, bendX, bendY - 1, leaf.Light).Px(tipX, tipY + 1, leaf.Dark);
+        }
+
+        palm.Poly("c8a060", (4, 17), (12, 17), (11, 23), (5, 23)).Rect(3, 16, 10, 2, "e8c884").Line(4, 19, 11, 19, "8c6834").Line(5, 21, 10, 21, "8c6834");
+        Add("potted_fern_look3", palm.Outline());
     }
 
     private static void OrnamentLooks()

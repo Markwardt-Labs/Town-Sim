@@ -32,4 +32,7 @@ internal sealed record PetInfo
 
     /// <summary>Gets what it may leave on the doorstep.</summary>
     public required IReadOnlyList<string> Presents { get; init; }
+
+    /// <summary>Gets the foods it is fondest of being handed.</summary>
+    public required IReadOnlyList<string> Treats { get; init; }
 }

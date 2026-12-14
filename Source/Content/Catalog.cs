@@ -560,18 +560,18 @@ internal sealed class Catalog : ICatalog
 
         Animals = new AnimalInfo[]
         {
-            new() { Id = "chicken", Name = "Chicken", Home = "coop", Price = 400, Product = "egg", FineProduct = "large_egg", Days = 1, Call = "cluck" },
-            new() { Id = "duck", Name = "Duck", Home = "coop", Price = 700, Product = "duck_egg", Days = 2, Call = "quack" },
-            new() { Id = "cow", Name = "Cow", Home = "barn", Price = 1200, Product = "milk", FineProduct = "large_milk", Days = 1, Call = "moo" },
-            new() { Id = "sheep", Name = "Sheep", Home = "barn", Price = 1800, Product = "wool", Days = 3, Call = "baa" },
-            new() { Id = "rabbit", Name = "Rabbit", Home = "coop", Price = 900, Product = "angora", Days = 3, Call = "cluck" },
-            new() { Id = "goat", Name = "Goat", Home = "barn", Price = 1500, Product = "goat_milk", Days = 2, Call = "baa" },
-            new() { Id = "pig", Name = "Pig", Home = "barn", Price = 3200, Product = "truffle", Days = 2, Roots = true, Call = "moo" },
-            new() { Id = "quail", Name = "Quail", Home = "coop", Price = 600, Product = "quail_egg", Days = 1, Call = "cluck" },
-            new() { Id = "alpaca", Name = "Alpaca", Home = "barn", Price = 2600, Product = "fleece", Days = 3, Call = "baa" },
-            new() { Id = "goose", Name = "Goose", Home = "coop", Price = 1500, Product = "goose_egg", Days = 2, Call = "honk" },
-            new() { Id = "yak", Name = "Yak", Home = "barn", Price = 2800, Product = "yak_milk", Days = 2, Call = "grunt" },
-            new() { Id = "turkey", Name = "Turkey", Home = "coop", Price = 1800, Product = "turkey_egg", Days = 2, Call = "gobble" },
+            new() { Id = "chicken", Name = "Chicken", Home = "coop", Price = 400, Product = "egg", FineProduct = "large_egg", Days = 1, Call = "cluck", Treats = ["corn", "wheat"] },
+            new() { Id = "duck", Name = "Duck", Home = "coop", Price = 700, Product = "duck_egg", Days = 2, Call = "quack", Treats = ["lettuce", "oats"] },
+            new() { Id = "cow", Name = "Cow", Home = "barn", Price = 1200, Product = "milk", FineProduct = "large_milk", Days = 1, Call = "moo", Treats = ["apple", "turnip"] },
+            new() { Id = "sheep", Name = "Sheep", Home = "barn", Price = 1800, Product = "wool", Days = 3, Call = "baa", Treats = ["kale", "parsnip"] },
+            new() { Id = "rabbit", Name = "Rabbit", Home = "coop", Price = 900, Product = "angora", Days = 3, Call = "cluck", Treats = ["carrot", "lettuce"] },
+            new() { Id = "goat", Name = "Goat", Home = "barn", Price = 1500, Product = "goat_milk", Days = 2, Call = "baa", Treats = ["beet", "broccoli"] },
+            new() { Id = "pig", Name = "Pig", Home = "barn", Price = 3200, Product = "truffle", Days = 2, Roots = true, Call = "moo", Treats = ["yam", "acorn"] },
+            new() { Id = "quail", Name = "Quail", Home = "coop", Price = 600, Product = "quail_egg", Days = 1, Call = "cluck", Treats = ["rice", "blueberry"] },
+            new() { Id = "alpaca", Name = "Alpaca", Home = "barn", Price = 2600, Product = "fleece", Days = 3, Call = "baa", Treats = ["cucumber", "oats"] },
+            new() { Id = "goose", Name = "Goose", Home = "coop", Price = 1500, Product = "goose_egg", Days = 2, Call = "honk", Treats = ["zucchini", "cranberry"] },
+            new() { Id = "yak", Name = "Yak", Home = "barn", Price = 2800, Product = "yak_milk", Days = 2, Call = "grunt", Treats = ["rye", "pumpkin"] },
+            new() { Id = "turkey", Name = "Turkey", Home = "coop", Price = 1800, Product = "turkey_egg", Days = 2, Call = "gobble", Treats = ["cranberry", "hazelnut"] },
         }.ToDictionary(animal => animal.Id);
         Add("lantern_pendant", "Lantern Pendant", ItemKind.Special, 500);
         Add("bait", "Bait", ItemKind.Special, 1, supply: true);
@@ -1729,6 +1729,7 @@ internal sealed class Catalog : ICatalog
             Goal("salamander", "Fire Tamer", "Fell 10 lava salamanders", "slain_salamander", 10, 2000),
             Goal("barrow_king", "Kingbreaker", "Lay the Barrow King to rest", "slain_barrow_king", 1, 2000),
             Goal("artisan", "Artisan", "Collect 50 goods from machines", "artisan", 50, 800),
+            Goal("treats", "Soft Touch", "Hand 40 favorite foods to pets and farm animals", "treats", 40, 500),
             Goal("animals", "Farmhand", "Collect 40 animal goods", "animal_goods", 40, 600),
             Goal("fruit", "Orchardist", "Pick 40 fruit", "fruit", 40, 600),
             Goal("requests", "Good Neighbor", "Complete 15 requests and bounties", "requests", 15, 800),
@@ -1824,12 +1825,12 @@ internal sealed class Catalog : ICatalog
     /// <inheritdoc />
     public IReadOnlyList<PetInfo> Pets { get; } =
     [
-        new() { Kind = "dog", Name = "Bracken", Price = 1500, Knack = "guards you", HeelX = -1.2f, PorchX = -0.5f, Haunts = ["home", "farm", "home"], Presents = ["geode", "ancient_coin", "bone", "clay_idol", "wild_mushroom"] },
-        new() { Kind = "cat", Name = "Soot", Price = 1000, Knack = "leaves fish on the doorstep", HeelX = 1.2f, PorchX = 1.5f, Haunts = ["home", "well", "home"], Presents = ["sardine", "carp", "perch", "shell", "mint_herb"] },
-        new() { Kind = "rabbit", Name = "Thistle", Price = 800, Knack = "noses out wild food on your walks", HeelX = -2.1f, HeelY = 0.9f, PorchX = -0.5f, PorchY = 2.6f, Haunts = ["home", "farm", "home"], Presents = ["daffodil", "mint_herb", "blackberry", "hazelnut"] },
-        new() { Kind = "parrot", Name = "Mango", Price = 2000, Knack = "wins over the neighbors", HeelX = 2.1f, HeelY = -0.8f, PorchX = 1.5f, PorchY = 2.6f, Haunts = ["home", "plaza", "home"], Presents = ["hazelnut", "coconut", "banana", "blackberry"] },
-        new() { Kind = "turtle", Name = "Pebble", Price = 1200, Knack = "calms the fish on your line", HeelX = 0, HeelY = 1.1f, PorchX = 0.5f, PorchY = 3.5f, Haunts = ["home", "pond", "home"], Presents = ["shell", "snail", "mussel", "crayfish"] },
-        new() { Kind = "hedgehog", Name = "Conker", Price = 900, Knack = "blunts monsters' blows", HeelX = 2.1f, HeelY = 0.9f, PorchX = 2.5f, PorchY = 2.6f, Haunts = ["home", "farm", "home"], Presents = ["acorn", "pinecone", "snail", "blackberry", "wild_mushroom"] },
+        new() { Kind = "dog", Name = "Bracken", Price = 1500, Knack = "guards you", HeelX = -1.2f, PorchX = -0.5f, Haunts = ["home", "farm", "home"], Presents = ["geode", "ancient_coin", "bone", "clay_idol", "wild_mushroom"], Treats = ["bone", "egg"] },
+        new() { Kind = "cat", Name = "Soot", Price = 1000, Knack = "leaves fish on the doorstep", HeelX = 1.2f, PorchX = 1.5f, Haunts = ["home", "well", "home"], Presents = ["sardine", "carp", "perch", "shell", "mint_herb"], Treats = ["sardine", "perch"] },
+        new() { Kind = "rabbit", Name = "Thistle", Price = 800, Knack = "noses out wild food on your walks", HeelX = -2.1f, HeelY = 0.9f, PorchX = -0.5f, PorchY = 2.6f, Haunts = ["home", "farm", "home"], Presents = ["daffodil", "mint_herb", "blackberry", "hazelnut"], Treats = ["carrot", "parsnip"] },
+        new() { Kind = "parrot", Name = "Mango", Price = 2000, Knack = "wins over the neighbors", HeelX = 2.1f, HeelY = -0.8f, PorchX = 1.5f, PorchY = 2.6f, Haunts = ["home", "plaza", "home"], Presents = ["hazelnut", "coconut", "banana", "blackberry"], Treats = ["sunflower", "strawberry"] },
+        new() { Kind = "turtle", Name = "Pebble", Price = 1200, Knack = "calms the fish on your line", HeelX = 0, HeelY = 1.1f, PorchX = 0.5f, PorchY = 3.5f, Haunts = ["home", "pond", "home"], Presents = ["shell", "snail", "mussel", "crayfish"], Treats = ["lettuce", "melon"] },
+        new() { Kind = "hedgehog", Name = "Conker", Price = 900, Knack = "blunts monsters' blows", HeelX = 2.1f, HeelY = 0.9f, PorchX = 2.5f, PorchY = 2.6f, Haunts = ["home", "farm", "home"], Presents = ["acorn", "pinecone", "snail", "blackberry", "wild_mushroom"], Treats = ["snail", "blackberry"] },
     ];
 
     /// <inheritdoc />
@@ -2026,7 +2027,7 @@ internal sealed class Catalog : ICatalog
     ];
 
     /// <inheritdoc />
-    public IReadOnlyDictionary<string, int> Looks { get; } = new Dictionary<string, int> { ["gnome"] = 4, ["flower_pot"] = 4, ["flower_bed"] = 4, ["scarecrow"] = 3, ["hay_bale"] = 3, ["pinwheel"] = 4, ["lamp_post"] = 3, ["bird_bath"] = 3, ["jack_o_lantern"] = 4, ["stone_lantern"] = 3, ["garden_arch"] = 4, ["pressed_frame"] = 4 };
+    public IReadOnlyDictionary<string, int> Looks { get; } = new Dictionary<string, int> { ["gnome"] = 4, ["flower_pot"] = 4, ["flower_bed"] = 4, ["scarecrow"] = 3, ["hay_bale"] = 3, ["pinwheel"] = 4, ["lamp_post"] = 3, ["bird_bath"] = 3, ["jack_o_lantern"] = 4, ["stone_lantern"] = 3, ["garden_arch"] = 4, ["pressed_frame"] = 4, ["red_rug"] = 4, ["silk_rug"] = 3, ["topiary"] = 4, ["potted_fern"] = 4, ["buoy"] = 3 };
 
     /// <inheritdoc />
     public IReadOnlyList<HeldLine> HeldLines { get; } =

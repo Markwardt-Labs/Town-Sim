@@ -1689,7 +1689,8 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
     // on the soil stays for whatever is sown there next.
     private void Uproot(ISimContext context, PlayerState player, MapState map, Cell target, SoilState soil, string crop)
     {
-        string spot = $"{map.Id}:{target.X}:{target.Y}:{context.State.World.Day}";
+        // Told apart by what grows there, or swings at one plant would count against the next one sown on the tile.
+        string spot = $"{map.Id}:{target.X}:{target.Y}:{context.State.World.Day}:{crop}:{soil.Days}";
         player.Tugs = player.Tugging == spot ? player.Tugs + 1 : 1;
         player.Tugging = spot;
         context.Sound("dig", map.Id, target.X, target.Y);

@@ -663,7 +663,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             string room = built ? $"{kept}/{services.Ranch.Room} in the {animal.Home}" : $"needs a {animal.Home}";
             Rect2 strip = services.Art.Region("animal_" + animal.Id);
             AtlasTexture face = new() { Atlas = services.Art.Sheet, Region = new Rect2(strip.Position, new Vector2(strip.Size.X / 2, strip.Size.Y)) };
-            HBoxContainer row = Entry(page, face, $"{animal.Name}, gives {services.Catalog.Items[animal.Product].Name.ToLowerInvariant()} ({room})", Fit(face));
+            HBoxContainer row = Entry(page, face, $"{animal.Name}, gives {services.Catalog.Items[animal.Product].Name.ToLowerInvariant()} ({room}). Treats: {Listed(animal.Treats)}", Fit(face));
             Cost(row, state, animal.Price);
             Button buy = services.Ui.Button("Buy", () => send(new PlayerCommand { Kind = CommandKind.BuyAnimal, Text = animal.Id }));
             buy.Disabled = !built || kept >= services.Ranch.Room || state.World.Money < animal.Price;
@@ -672,6 +672,9 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
         Roll(page, "Names", [.. state.Animals.Select(animal => (animal.Id, "animal_" + animal.Kind, animal.Name))]);
     }
+
+    private string Listed(IReadOnlyList<string> items)
+        => string.Join(", ", items.Select(item => services.Catalog.Items[item].Name.ToLowerInvariant()));
 
     // Those already at home, each to be called something else: typed, or the next of the keeper's own suggestions.
     private void Roll(VBoxContainer page, string heading, IReadOnlyList<(int Id, string Sprite, string Name)> beasts)
@@ -725,16 +728,16 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
         foreach ((string kind, int price) in services.Pets.Prices)
         {
-            string knack = services.Catalog.Pets.First(pet => pet.Kind == kind).Knack;
+            PetInfo info = services.Catalog.Pets.First(pet => pet.Kind == kind);
             bool kept = state.Pets.Any(pet => pet.Kind == kind);
-            HBoxContainer row = Entry(page, "item_pet_" + kind, $"A {kind}, {knack} once fond of you{(kept ? " (yours already)" : "")}");
+            HBoxContainer row = Entry(page, "item_pet_" + kind, $"A {kind}, {info.Knack} once fond of you{(kept ? " (yours already)" : "")}. Treats: {Listed(info.Treats)}");
             Cost(row, state, price);
             Button take = services.Ui.Button("Adopt", () => send(new PlayerCommand { Kind = CommandKind.AdoptPet, Text = kind }));
             take.Disabled = kept || state.World.Money < price;
             row.AddChild(take);
         }
 
-        Note(page, "Pet them daily. Greet one a second time to have it follow you or head home.");
+        Note(page, "Pet them daily, and hand one a treat for more. Greet one a second time to have it follow you or head home.");
         Roll(page, "Names", [.. state.Pets.Select(pet => (pet.Id, "pet_" + pet.Kind, pet.Name))]);
     }
 

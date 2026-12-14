@@ -82,6 +82,26 @@ internal sealed class TablePanelTests(Node testScene) : TestClass(testScene)
     /// <summary>While the frame is up, messages keep to its left side and the banner waits, so neither is hidden behind it.</summary>
     /// <returns>A task for the test.</returns>
     [Test]
+    public async Task OnePushOfTheStickMovesOneColumn()
+    {
+        TablePanel panel = screen.FindChildren("*", "", true, false).OfType<TablePanel>().Single();
+        game.Send(player, CommandKind.Interact, table);
+        game.Send(player, CommandKind.Challenge, text: "house");
+        await TestScene.Frames(3);
+
+        foreach (float value in (float[])[0.5f, 0.8f, 1, 0.7f])
+        {
+            await Push(value);
+        }
+
+        panel.Column.ShouldBe(4);
+        await Push(0);
+        await Push(1);
+        panel.Column.ShouldBe(5);
+        await Push(0);
+    }
+
+    [Test]
     public async Task NewsKeepsClearOfTheFrame()
     {
         game.Send(player, CommandKind.Interact, table);
@@ -103,6 +123,12 @@ internal sealed class TablePanelTests(Node testScene) : TestClass(testScene)
         await TestScene.Frames(5);
         screen.All<Label>().Count(label => label.Text.StartsWith("The sewing circle", StringComparison.Ordinal) && label.IsVisibleInTree()).ShouldBe(2);
         said.Size.X.ShouldBeGreaterThan(edge);
+    }
+
+    private async Task Push(float across)
+    {
+        TestScene.GetViewport().PushInput(new InputEventJoypadMotion { Axis = JoyAxis.LeftX, AxisValue = across });
+        await TestScene.Frames(2);
     }
 
     private async Task Press(string action)

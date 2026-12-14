@@ -29,4 +29,7 @@ internal sealed record AnimalInfo
 
     /// <summary>Gets the sound it makes.</summary>
     public required string Call { get; init; }
+
+    /// <summary>Gets the foods it is fondest of being handed.</summary>
+    public required IReadOnlyList<string> Treats { get; init; }
 }

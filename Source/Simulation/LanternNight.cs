@@ -251,7 +251,8 @@ internal sealed class LanternNight(ISocial social) : ILanternNight
             });
         }
 
-        List<PlayerState> launchers = [.. context.Active.Where(player => world.Derby.ContainsKey(player.Id))];
+        // Whoever has left since lighting one is owed as much as those still watching.
+        List<PlayerState> launchers = [.. context.State.Players.Values.Where(player => world.Derby.ContainsKey(player.Id))];
 
         foreach (PlayerState player in context.Active)
         {
@@ -263,11 +264,11 @@ internal sealed class LanternNight(ISocial social) : ILanternNight
 
         foreach (PlayerState player in launchers)
         {
-            context.Give(player, "star_lantern");
+            context.Prize(player, "The Lantern Night committee", "star_lantern");
 
             if (player.Hat != "lantern_hat" && player.Inventory.CountOf("lantern_hat") == 0)
             {
-                context.Give(player, "lantern_hat");
+                context.Prize(player, "The Lantern Night committee", "lantern_hat");
             }
         }
 

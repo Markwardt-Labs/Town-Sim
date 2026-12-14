@@ -206,6 +206,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         // Whoever is asleep, knocked down or soaking is offered nothing, since nothing would answer; a line in the water can be drawn in.
         string offered = self.Activity == PlayerActivity.Casting ? "Space: Reel in" : nearby.Prompt;
         hud.Refresh(state, self, busy || self.Activity is PlayerActivity.Sleeping or PlayerActivity.Downed or PlayerActivity.Soaking ? "" : Buttoned(offered));
+        table.Typing = hud.IsTyping;
         table.Refresh(state, self);
         // A page can shut itself as it is drawn, which the talk under it has to know of.
         menu.Refresh(state, self, session.Status);
@@ -569,6 +570,8 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         => !menu.Pad ? prompt
             : prompt.StartsWith("E: ", StringComparison.Ordinal) ? "A: " + prompt[3..]
             : prompt.StartsWith("Space: ", StringComparison.Ordinal) ? "X: " + prompt[7..]
+            // A gamepad has no key for a gesture: they are on the pause screen.
+            : prompt.StartsWith("F5: ", StringComparison.Ordinal) ? "Pause menu: " + prompt[4..]
             : prompt;
 
     private (Cell Cell, string Prompt) Pick(GameState state, PlayerState self, MapState map)

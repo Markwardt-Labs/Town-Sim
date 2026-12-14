@@ -76,4 +76,10 @@ internal sealed class PetState
     /// <summary>Gets or sets the seconds until it can bite again.</summary>
     [JsonIgnore]
     public float Bite { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether it has had a favorite food today.</summary>
+    public bool Treated { get; set; }
+
+    /// <summary>Gets or sets the seconds left of eating what it was handed, which it stands still for.</summary>
+    public float Munching { get; set; }
 }
