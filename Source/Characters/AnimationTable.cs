@@ -44,6 +44,7 @@ internal sealed class AnimationTable
         Make("ride", 4, 8f, true),
         Make("wave", 4, 6f, true),
         Make("cheer", 4, 6f, true),
+        Make("alarm", 4, 8f, true),
         Make("sit", 4, 1.5f, true),
         Make("dine", 6, 3f, true),
         Make("perform", 4, 6f, true),

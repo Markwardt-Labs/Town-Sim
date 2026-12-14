@@ -191,7 +191,6 @@ internal sealed class HomeLifeScreensTests(Node testScene) : TestClass(testScene
         Tick();
         Pass(0.2f);
 
-        Shown("emote_dance").ShouldBe(1);
         screen.All<ActorSprite>().Count(actor => actor.Animation == "cheer").ShouldBe(2);
 
         player.Moving = true;
@@ -200,22 +199,25 @@ internal sealed class HomeLifeScreensTests(Node testScene) : TestClass(testScene
         screen.All<ActorSprite>().Count(actor => actor.Animation == "cheer").ShouldBe(0);
     }
 
-    /// <summary>A gesture shows over the farmer for a moment and then goes.</summary>
+    /// <summary>A gesture is shown by the farmer's pose alone, for a moment, with nothing drawn over their head.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]
     public async Task AGestureShowsForAMoment()
     {
         game.Stand(player, new Cell(14, 34));
         await Settle();
+        ActorSprite farmer = screen.All<ActorSprite>().Single(actor => actor.Position.DistanceTo(new Vector2(player.X * 16, (player.Y * 16) + 2)) < 1);
+        int parts = Parts(farmer);
         session.Pending.Add(new SimEvent { Kind = SimEventKind.Emote, Text = player.Id, Value = 1 });
         Tick();
 
-        Shown("emote_heart").ShouldBe(1);
+        farmer.Animation.ShouldBe("cheer");
+        Parts(farmer).ShouldBe(parts);
 
         Pass(2);
-        Shown("emote_heart").ShouldBe(1);
+        farmer.Animation.ShouldBe("cheer");
         Pass(1);
-        Shown("emote_heart").ShouldBe(0);
+        farmer.Animation.ShouldNotBe("cheer");
     }
 
     /// <summary>The longest talk, with every button, stays on a small screen.</summary>
@@ -249,8 +251,8 @@ internal sealed class HomeLifeScreensTests(Node testScene) : TestClass(testScene
     private string Wordy(int length)
         => string.Concat(Enumerable.Repeat("some words ", (length / 11) + 1))[..length];
 
-    private int Shown(string icon)
-        => screen.All<Sprite2D>().Count(sprite => sprite.Visible && sprite.Texture == screens.Art.Get(icon));
+    private int Parts(ActorSprite actor)
+        => actor.All<Sprite2D>().Count(sprite => sprite.Visible && sprite.Texture is not null);
 
     private void Refresh()
         => menu.Refresh(game.State, player, "A test status.");

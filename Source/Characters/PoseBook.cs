@@ -47,6 +47,7 @@ internal sealed class PoseBook
             ["ride"] = Ride,
             ["wave"] = Wave,
             ["cheer"] = Cheer,
+            ["alarm"] = Alarm,
             ["sit"] = Sit,
             ["dine"] = Dine,
             ["perform"] = Perform,
@@ -713,6 +714,26 @@ internal sealed class PoseBook
             Cheering(V(0f, 6f, 2.5f), V(6f, 4f), 1f, MouthState.Smile, V(0f, 0f, 0.5f), V(0f, 0f, 0.5f)),
             Cheering(V(0f, 7.5f, 2.5f), V(5.5f, 6f), 0f, MouthState.Open, V(-0.5f, 2f, 0.5f), V(0.5f, 2f, 0.5f)),
         ];
+
+    // A warning shouted to the others: both arms flung up and waved over the head by turns, eyes wide and mouth open.
+    private Pose[] Alarm()
+    {
+        Vec3 high = V(0.5f, 11f, 1.5f);
+        Vec3 low = V(0.5f, 9f, 4.5f);
+
+        return [.. Enumerable.Range(0, 4).Select(i => new Pose
+        {
+            HandR = i % 2 == 0 ? high : low,
+            HandL = i % 2 == 0 ? low : high,
+            ProfileR = i % 2 == 0 ? V(6.8f, 3f) : V(5.5f, 6.5f),
+            ProfileL = i % 2 == 0 ? V(5.5f, 6.5f) : V(6.8f, 3f),
+            ArmOver = true,
+            ArmBehindHead = true,
+            Eyes = EyeState.Open,
+            Mouth = MouthState.Open,
+            HeadU = i % 2 == 0 ? 0f : 0.5f,
+        })];
+    }
 
     private Pose Cheering(Vec3 hand, Vec3 profile, float crouch, MouthState mouth, Vec3 footR, Vec3 footL)
         => new() { HandR = hand, HandL = hand, ProfileR = profile, ProfileL = profile, ArmOver = true, ArmBehindHead = true, Mouth = mouth, Eyes = EyeState.Happy, Crouch = crouch, FootR = footR, FootL = footL };

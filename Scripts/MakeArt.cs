@@ -13949,7 +13949,7 @@ static partial class Art
     }
 }
 
-// Newer player looks, the children, emotes, fishing tackle, stone fruit, farm gadgets and monster hats.
+// Newer player looks, the children, fishing tackle, stone fruit, farm gadgets and monster hats.
 static partial class Art
 {
     private static void NewcomerShoulders(Canvas c, Person p, Ramp shirt)
@@ -13984,67 +13984,6 @@ static partial class Art
         Part(cradle, l => l.Box(2, 9, 12, 4, PaleWood).Rect(2, 8, 2, 1, PaleWood.Light).Rect(12, 8, 2, 1, PaleWood.Mid));
         cradle.Rect(5, 10, 1, 2, Wood.Mid).Rect(8, 10, 1, 2, Wood.Mid).Rect(11, 10, 1, 2, Wood.Mid);
         Add("child_baby", cradle);
-    }
-
-    // A speech bubble with a tail at the bottom; the picture sits inside the 10 by 8 white area.
-    private static void Emote(string name, Dictionary<char, Rgba> palette, params string[] rows)
-    {
-        Canvas c = New(14, 14);
-        c.Rect(2, 1, 10, 10, "fcf8f0").Rect(1, 2, 12, 8, "fcf8f0").Rect(5, 11, 3, 1, "fcf8f0").Px(5, 12, "fcf8f0");
-        c.Rect(2, 10, 10, 1, "dcd0d8").Px(12, 9, "dcd0d8");
-        c.Outline(0.85f);
-        c.Stamp(2, 2, palette, rows);
-        Add($"emote_{name}", c);
-    }
-
-    private static void Emotes()
-    {
-        Dictionary<char, Rgba> hand = With(('1', "f6c098"), ('2', "d88c68"), ('3', "5c2c34"), ('4', "5090d0"));
-        Emote("wave", hand,
-            "....3.3...",
-            ".4.313133.",
-            "4..3131313",
-            ".4.3111113",
-            "..33111113",
-            "..31111123",
-            "...311123.",
-            "....3333..");
-        Emote("heart", With(('1', "7c1c34"), ('2', "e83c54"), ('3', "ffb4bc")),
-            "..........",
-            ".11...11..",
-            "1321.1221.",
-            "1322122221",
-            "1222222221",
-            ".12222221.",
-            "..122221..",
-            "....11....");
-        Emote("laugh", With(('1', "3a2434"), ('2', "f8cc38"), ('3', "d89420"), ('4', "e8586c"), ('5', "fff0a0")),
-            "..333333..",
-            ".35522222.",
-            "3512222123",
-            "3121221213",
-            "3222222223",
-            "3211111123",
-            ".32144123.",
-            "..333333..");
-        Emote("alarm", With(('1', "8c1c28"), ('2', "e83c3c"), ('3', "ff9c80")),
-            "....11....",
-            "...1321...",
-            "...1321...",
-            "...1221...",
-            "....11....",
-            "..........",
-            "....32....",
-            "....22....");
-        Emote("dance", With(('1', "3a2434"), ('2', "7c4cb4"), ('3', "c49cf0")),
-            "....111111",
-            "....122221",
-            "....1....1",
-            "....1....1",
-            "....1....1",
-            "..111..111",
-            ".1231.1231",
-            "..11...11.");
     }
 
     private static void Tackle()
@@ -14243,7 +14182,6 @@ static partial class Art
     private static void Newcomers()
     {
         Children();
-        Emotes();
         Tackle();
         StoneFruit();
         Gadgets();

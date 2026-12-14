@@ -37,7 +37,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     private readonly string[] umbrellas = ["d8484c", "4878c8", "e8b838", "4c9c5c"];
     private readonly int muffler = 4;
     private readonly Dictionary<string, ActorSprite> actors = [];
-    private readonly Dictionary<string, (string Icon, float Seconds)> gestures = [];
+    private readonly Dictionary<string, (string Kind, float Seconds)> gestures = [];
     private readonly Dictionary<string, float> hums = [];
     private readonly Dictionary<Cell, (float Left, float Note)> tunes = [];
     private readonly List<(Vector2 Tile, float Left)> revels = [];
@@ -375,11 +375,11 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         sorted.AddChild(rising);
     }
 
-    /// <summary>Shows a player's gesture for a moment.</summary>
+    /// <summary>Shows a player making a gesture for a moment, by their pose alone: nothing is drawn over their head.</summary>
     /// <param name="player">The player.</param>
-    /// <param name="index">Which gesture, from 0.</param>
+    /// <param name="index">Which gesture, from 0: a wave, a heart (a cheer), a laugh, a warning and a dance.</param>
     public void Gesture(string player, int index)
-        => gestures[player] = (new[] { "emote_wave", "emote_heart", "emote_laugh", "emote_alarm", "emote_dance" }[Math.Clamp(index, 0, 4)], index == 4 ? 4 : 2.5f);
+        => gestures[player] = (new[] { "wave", "cheer", "laugh", "alarm", "dance" }[Math.Clamp(index, 0, 4)], index == 4 ? 4 : 2.5f);
 
     // A rocket climbs a few tiles and bursts into sparks that spread, glow and fall.
     private void Rocket(string colour, float x, float y, float delay)
@@ -1575,8 +1575,8 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                 tucked = true;
             }
 
-            bool gesturing = gestures.TryGetValue(player.Id, out (string Icon, float Seconds) shown);
-            bool dancing = gesturing && shown.Icon == "emote_dance" && Free(player);
+            bool gesturing = gestures.TryGetValue(player.Id, out (string Kind, float Seconds) shown);
+            bool dancing = gesturing && shown.Kind == "dance" && Free(player);
             Direction facing = player.Facing;
 
             if (dancing)
@@ -1591,7 +1591,6 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             actor.Wear(shownMap == "reef" ? "diving_helmet" : player.Hat);
             actor.Dress(Dyed(player.Outfit));
             actor.Shelter(player.Held == "umbrella" && falling != Weather.Sunny ? Dyed(player.Outfit) ?? new Color(umbrellas[order % umbrellas.Length]) : null);
-            actor.Gesture(gesturing ? art.Get(shown.Icon) : null);
             actor.Tint(player.Invulnerable > 0 && (int)(clock * 12) % 2 == 0 ? new Color(1.6f, 0.7f, 0.7f) : Colors.White);
             ActorStatus posed = StatusOf(player, gesturing ? shown : null) with { Lift = lift, Reclining = reclining, Tucked = tucked };
             actor.Animate(dancing ? posed with { Gesture = "cheer", Held = null } : posed, player.Invulnerable, delta);
@@ -1647,7 +1646,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         DrawGuests(state, seen, delta);
         PartNames();
 
-        foreach ((string id, (string icon, float seconds)) in gestures.Count > 0 ? gestures.ToList() : [])
+        foreach ((string id, (string kind, float seconds)) in gestures.Count > 0 ? gestures.ToList() : [])
         {
             if (seconds <= delta)
             {
@@ -1655,7 +1654,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             }
             else
             {
-                gestures[id] = (icon, seconds - delta);
+                gestures[id] = (kind, seconds - delta);
             }
         }
 
@@ -1974,7 +1973,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
 
     private bool Dancing(GameState state, float x, float y)
         => revels.Any(revel => MathF.Abs(revel.Tile.X - x) < 6.5f && MathF.Abs(revel.Tile.Y - y) < 6.5f)
-            || gestures.Any(gesture => gesture.Value.Icon == "emote_dance" && state.Players.TryGetValue(gesture.Key, out PlayerState? dancer)
+            || gestures.Any(gesture => gesture.Value.Kind == "dance" && state.Players.TryGetValue(gesture.Key, out PlayerState? dancer)
             && dancer.Connected && Free(dancer) && dancer.Map == shownMap && MathF.Abs(dancer.X - x) < 3.5f && MathF.Abs(dancer.Y - y) < 3.5f);
 
     // Notes drift up from a dancer twice a second.
@@ -1994,7 +1993,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     }
 
     // Waving and cheering last a little over a second of the gesture's two and a half.
-    private ActorStatus StatusOf(PlayerState player, (string Icon, float Seconds)? shown)
+    private ActorStatus StatusOf(PlayerState player, (string Kind, float Seconds)? shown)
     {
         // Asked every time, whatever they are doing, as it tells a fresh catch by what has been added to the pack.
         string? caught = PrizeOf(player);
@@ -2017,7 +2016,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             Drinking = player.Act == PlayerAct.Eating && player.ActItem is { } sipped && catalog.Drinks.Contains(sipped),
             // As in Stardew Valley, tools (the pan among them) and hats stay out of sight and everything else goes over the head; an umbrella has its own look.
             Carries = player.Held is { } load && load is not ("umbrella" or "gold_pan") && catalog.Items.TryGetValue(load, out ItemInfo? carried) && carried.Kind is not (ItemKind.Tool or ItemKind.Hat),
-            Gesture = shown is { Seconds: > 1.3f } now ? now.Icon switch { "emote_wave" => "wave", "emote_heart" => "cheer", "emote_laugh" => "laugh", _ => null } : null,
+            Gesture = shown is { Kind: not "dance" } now ? now.Kind : null,
             Prize = player.Act == PlayerAct.Gathering ? player.ActItem : caught,
             Seconds = player.Activity == PlayerActivity.Swinging || player.Activity == PlayerActivity.Soaking ? player.ActivitySeconds : player.ActSeconds,
         };

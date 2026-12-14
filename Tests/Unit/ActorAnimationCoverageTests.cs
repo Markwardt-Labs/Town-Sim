@@ -9,7 +9,7 @@ internal sealed class ActorAnimationCoverageTests(Node testScene) : TestClass(te
     {
         CharacterPainter painter = new();
         string[] helds = [null!, "hoe", "watering_can", "axe", "pickaxe", "sword", "sword_2", "gladius", "khopesh", "obsidian_blade", "spear", "war_hammer", "net", "bow", "rod", "rod_2", "snowball", "bread", "parsnip_seeds"];
-        string?[] gestures = [null, "wave", "cheer"];
+        string?[] gestures = [null, "wave", "cheer", "alarm"];
         int checkedCount = 0;
 
         foreach (PlayerActivity activity in Enum.GetValues<PlayerActivity>())

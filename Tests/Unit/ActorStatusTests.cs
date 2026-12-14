@@ -95,6 +95,7 @@ internal sealed class ActorStatusTests(Node testScene) : TestClass(testScene)
         new ActorStatus { Act = PlayerAct.Using }.Animation.ShouldBe("use");
         new ActorStatus { Gesture = "wave" }.Animation.ShouldBe("wave");
         new ActorStatus { Gesture = "cheer" }.Animation.ShouldBe("cheer");
+        new ActorStatus { Gesture = "alarm" }.Animation.ShouldBe("alarm");
     }
 
     /// <summary>Being hit interrupts walking and swinging but not being down or asleep.</summary>

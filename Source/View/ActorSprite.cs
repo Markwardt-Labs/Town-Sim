@@ -18,7 +18,6 @@ internal sealed partial class ActorSprite : Node2D
     private readonly Sprite2D shaft;
     private readonly Sprite2D canopy;
     private readonly Rect2 shaftArea;
-    private readonly Sprite2D gesture;
     private readonly Sprite2D ripple;
     private readonly Sprite2D prize;
     private readonly Sprite2D load;
@@ -119,8 +118,6 @@ internal sealed partial class ActorSprite : Node2D
         AddChild(bubble);
         tail = new Sprite2D { Texture = art.Get("ui_bubble_tail"), Centered = false, Material = unshaded, ZIndex = 20, Visible = false };
         AddChild(tail);
-        gesture = new Sprite2D { Material = unshaded, ZIndex = 21, Visible = false };
-        AddChild(gesture);
         ripple = new Sprite2D { Texture = art.Get("soak_ripple"), Position = new Vector2(0, -3), ZIndex = 1, Visible = false };
         AddChild(ripple);
         prize = new Sprite2D { Scale = new Vector2(0.5f, 0.5f), ZIndex = 21, Visible = false };
@@ -223,14 +220,6 @@ internal sealed partial class ActorSprite : Node2D
     /// <param name="color">The colour, or null for none.</param>
     public void Dress(Color? color)
         => dye = color?.ToHtml(false);
-
-    /// <summary>Shows a gesture over their head or takes it away.</summary>
-    /// <param name="icon">The gesture's picture, or null for none.</param>
-    public void Gesture(Texture2D? icon)
-    {
-        gesture.Visible = icon is not null;
-        gesture.Texture = icon;
-    }
 
     /// <summary>Tints the character, as a hit flashes it.</summary>
     /// <param name="color">The tint.</param>
@@ -387,7 +376,7 @@ internal sealed partial class ActorSprite : Node2D
         bool lying = current is "down" or "sleep";
         Direction turned = fidgetLeft > 0 ? fidgetFacing : facing;
         // As in Stardew Valley, eating, drinking, waving, laughing, playing and collapsing all face the viewer, whichever way they were turned.
-        Direction view = lying || current is "eat" or "drink" or "wave" or "play" or "laugh" or "fall" ? Direction.Down : turned;
+        Direction view = lying || current is "eat" or "drink" or "wave" or "alarm" or "play" or "laugh" or "fall" ? Direction.Down : turned;
         FrameAnchors anchors = painted.Anchors[((int)view * painted.Frames) + frame];
         bool mounted = current == "ride";
         // A diver floats a little clear of the sea bed, and a bather sits down into the pool.
@@ -597,7 +586,6 @@ internal sealed partial class ActorSprite : Node2D
         float foot = named.Length > 0 ? y - 4 : y + 4;
         bubble.Position = new Vector2(-MathF.Floor(width / 2), foot - bubble.Size.Y);
         tail.Position = new Vector2(-2, foot - 2);
-        gesture.Position = new Vector2(0, y - 9);
         ripple.Position = new Vector2(0, -3);
     }
 

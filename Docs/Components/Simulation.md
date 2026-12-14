@@ -152,7 +152,7 @@ A dozing monster is skipped by `Combat` until its time runs out. The heaviest do
 
 ## Gestures that are only drawn
 
-Some things a player does hold nothing else up and only change how they are drawn: eating, gathering or harvesting, playing a song for as long as its tune lasts, handing over a gift, lifting a landed fish and putting something to use (planting, placing, throwing). `PlayerState.Do` sets the gesture, its seconds and, for what has already left the hand (food eaten, a present given), the item to draw, `Simulation.Update` counts them down, and neither is kept in a save. They are not `PlayerActivity` values because those stop walking and other actions until they end. `PlayerState.Swings` counts every swing, which is how a client tells a sword's two strokes apart, and the snapshot carries all of them. Waving and cheering are not state at all: the clients draw them from the gesture event.
+Some things a player does hold nothing else up and only change how they are drawn: eating, gathering or harvesting, playing a song for as long as its tune lasts, handing over a gift, lifting a landed fish and putting something to use (planting, placing, throwing). `PlayerState.Do` sets the gesture, its seconds and, for what has already left the hand (food eaten, a present given), the item to draw, `Simulation.Update` counts them down, and neither is kept in a save. They are not `PlayerActivity` values because those stop walking and other actions until they end. `PlayerState.Swings` counts every swing, which is how a client tells a sword's two strokes apart, and the snapshot carries all of them. Gestures (waving, cheering and the rest) are not state at all: the clients draw them from the gesture event.
 
 ## Appearance
 
