@@ -425,7 +425,7 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
 
         ((Button)editor.FindChild("Body_type_Next", true, false)!).GrabFocus();
         editor._Input(new InputEventJoypadButton { ButtonIndex = JoyButton.A, Pressed = true });
-        editor.Look.Body.ShouldBe(BodyType.Broad);
+        editor.Look.Body.ShouldBe(BodyType.Feminine);
 
         ((Button)editor.FindChild("Accept", true, false)!).GrabFocus();
         editor._Input(new InputEventJoypadButton { ButtonIndex = JoyButton.A, Pressed = true });

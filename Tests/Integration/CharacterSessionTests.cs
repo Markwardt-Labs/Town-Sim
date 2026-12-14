@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests that how a character looks is sent when joining, kept with the character and kept current for everyone.</summary>
 internal sealed class CharacterSessionTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Appearance wanted = new() { Body = BodyType.Elder, Brows = BrowShape.Long, BrowColor = 9, Skin = 8, Hair = 9, HairVariant = 2, HairColor = 13, HairAccent = 4, Eyes = 5, Outfit = 7, OutfitVariant = 1, OutfitColor = 15, OutfitColor2 = 2, OutfitColor3 = 19 };
+    private readonly Appearance wanted = new() { Body = BodyType.Feminine, Brows = BrowShape.Long, BrowColor = 9, Skin = 8, Hair = 9, HairVariant = 2, HairColor = 13, HairAccent = 4, Eyes = 5, Outfit = 7, OutfitVariant = 1, OutfitColor = 15, OutfitColor2 = 2, OutfitColor3 = 19 };
     private TestGame game = null!;
     private TempFolder folder = null!;
     private FakeNetwork network = null!;

@@ -92,7 +92,7 @@ internal sealed class PoseBook
 
     // A stride in four: standing, one foot forward with the other arm, standing, then the other way about. The body dips on each stride.
     private Pose[] Walk()
-        => [Passing(), Stride(1f), Passing(), Stride(-1f)];
+        => [Passing(), Stride(1f) with { Stroll = true }, Passing(), Stride(-1f) with { Stroll = true }];
 
     private Pose Passing()
         => new() { FootR = V(0f, 0f), FootL = V(0f, 0f) };

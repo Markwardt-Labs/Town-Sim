@@ -106,10 +106,9 @@ internal sealed class CharactersWardrobeTests(Node testScene) : TestClass(testSc
             }
         }
 
-        Rig.For(appearance with { Body = BodyType.Feminine }).Bust.ShouldBe(1);
-        Rig.For(appearance with { Body = BodyType.Curvy }).Bust.ShouldBe(2);
-        Rig.For(appearance with { Body = BodyType.Masculine }).Bust.ShouldBe(0);
-        Rig.For(appearance with { Body = BodyType.Feminine, Child = true }).Bust.ShouldBe(0);
+        Rig.For(appearance with { Body = BodyType.Feminine }).Bust.ShouldBeTrue();
+        Rig.For(appearance with { Body = BodyType.Masculine }).Bust.ShouldBeFalse();
+        Rig.For(appearance with { Body = BodyType.Feminine, Child = true }).Bust.ShouldBeFalse();
     }
 
     /// <summary>Every colour of skin, hair and eyes looks different from the one before it.</summary>

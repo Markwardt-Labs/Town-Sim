@@ -146,7 +146,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
     [Test]
     public void PaintingIsDeterministic()
     {
-        Appearance other = new() { Body = BodyType.Elder, Hair = 14, HairVariant = 1, HairColor = 9, Outfit = 7 };
+        Appearance other = new() { Body = BodyType.Feminine, Hair = 14, HairVariant = 1, HairColor = 9, Outfit = 7 };
 
         foreach (AnimationInfo info in painter.Animations)
         {
@@ -265,7 +265,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
     {
         foreach (AnimationInfo info in painter.Animations)
         {
-            foreach (Appearance who in new[] { appearance, new Appearance { Child = true }, new Appearance { Body = BodyType.Feminine }, new Appearance { Body = BodyType.Broad } })
+            foreach (Appearance who in new[] { appearance, new Appearance { Child = true }, new Appearance { Body = BodyType.Feminine } })
             {
                 foreach (FrameAnchors a in painter.Paint(who, info.Name).Anchors)
                 {
@@ -392,7 +392,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         up[0].HandY.ShouldBeGreaterThan(up[3].HandY);
     }
 
-    /// <summary>Each body has its own shoulders, waist, hips and depth.</summary>
+    /// <summary>Each body has its own shoulders, waist and depth.</summary>
     [Test]
     public void BodiesDifferWhereTheyShould()
     {
@@ -407,10 +407,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
 
         Width(BodyType.Masculine, Direction.Down, 6).ShouldBe(12);
         Width(BodyType.Masculine, Direction.Down, 2).ShouldBeGreaterThan(Width(BodyType.Feminine, Direction.Down, 2));
-        Width(BodyType.Broad, Direction.Down, 6).ShouldBe(14);
-        Width(BodyType.Curvy, Direction.Down, 8).ShouldBeGreaterThan(Width(BodyType.Feminine, Direction.Down, 8));
         Rig.For(appearance with { Body = BodyType.Feminine }).Depth(2).Width.ShouldBeGreaterThan(Rig.For(appearance with { Body = BodyType.Feminine }).Depth(5).Width);
-        Rig.For(appearance with { Body = BodyType.Curvy }).Depth(7).Width.ShouldBeGreaterThan(Rig.For(appearance with { Body = BodyType.Feminine }).Depth(7).Width);
 
         foreach (BodyType body in Enum.GetValues<BodyType>())
         {
@@ -418,22 +415,47 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         }
     }
 
-    /// <summary>Some stand a row taller or shorter than the rest, and no more than that.</summary>
+    /// <summary>Both bodies stand the same height.</summary>
     [Test]
-    public void BodiesDifferLittleInHeight()
+    public void BodiesStandTheSameHeight()
     {
         int Top(BodyType body)
             => Extent(painter.Paint(appearance with { Body = body, Hair = 0 }, "idle")).Item1;
 
-        int usual = Top(BodyType.Masculine);
-        Top(BodyType.Broad).ShouldBe(usual);
-        Top(BodyType.Feminine).ShouldBe(usual);
-        Top(BodyType.Curvy).ShouldBe(usual);
-        Top(BodyType.Elder).ShouldBe(usual + 1);
+        Top(BodyType.Feminine).ShouldBe(Top(BodyType.Masculine));
+    }
 
+    /// <summary>A walk swings the arms gently from the front and behind: each hand keeps the size it has at rest, and in each stride one ends two rows below the other.</summary>
+    [Test]
+    public void WalkingSwingsTheArmsGently()
+    {
         foreach (BodyType body in Enum.GetValues<BodyType>())
         {
-            Top(body).ShouldBeInRange(usual - 1, usual + 1, body.ToString());
+            Appearance look = appearance with { Body = body, Hair = 0, Outfit = 5, OutfitVariant = 0 };
+            Ramp skin = new Palette(look, null).Skin;
+            CharacterStrip walk = painter.Paint(look, "walk");
+
+            // Long sleeves and trousers leave the hands as the only skin below the chest; this gives the rows of one side's.
+            int[] Hand(Direction direction, int frame, int from)
+            {
+                byte[] cell = Cell(walk, (int)direction, frame);
+
+                return [.. Enumerable.Range(17, 13).SelectMany(y => Enumerable.Range(from, 8).Select(x => PixelAt(cell, x, y)).Where(pixel => pixel == skin.Light || pixel == skin.Mid || pixel == skin.Dark).Select(_ => y))];
+            }
+
+            foreach (Direction direction in (Direction[])[Direction.Down, Direction.Up])
+            {
+                int rest = Hand(direction, 0, 0).Length;
+                rest.ShouldBeGreaterThan(0, $"{body} {direction}");
+
+                foreach (int frame in (int[])[1, 3])
+                {
+                    (int[] left, int[] right) = (Hand(direction, frame, 0), Hand(direction, frame, 8));
+                    left.Length.ShouldBe(rest, $"{body} {direction} {frame}");
+                    right.Length.ShouldBe(rest, $"{body} {direction} {frame}");
+                    Math.Abs(left.Max() - right.Max()).ShouldBe(2, $"{body} {direction} {frame}");
+                }
+            }
         }
     }
 
@@ -673,12 +695,11 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
                 byte[] front = Cell(strip, (int)Direction.Down, 0);
                 byte[] side = Cell(strip, (int)Direction.Right, 0);
                 int top = Rig.For(look).HeadTop + Rig.For(look).EyeRow;
-                int stoop = Rig.For(look).Stoop;
 
                 for (int y = top; y <= top + 1; y++)
                 {
-                    new[] { PixelAt(front, 5, y), PixelAt(front, 10, y), PixelAt(side, 8 + stoop, y) }.ShouldAllBe(pixel => pixel == white, body.ToString());
-                    new[] { PixelAt(front, 6, y), PixelAt(front, 9, y), PixelAt(side, 9 + stoop, y) }.ShouldAllBe(pixel => pixel == iris, body.ToString());
+                    new[] { PixelAt(front, 5, y), PixelAt(front, 10, y), PixelAt(side, 8, y) }.ShouldAllBe(pixel => pixel == white, body.ToString());
+                    new[] { PixelAt(front, 6, y), PixelAt(front, 9, y), PixelAt(side, 9, y) }.ShouldAllBe(pixel => pixel == iris, body.ToString());
                 }
             }
         }
@@ -1096,7 +1117,6 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
                     Appearance look = appearance with { Hair = style, Child = child, Body = body };
                     CharacterStrip strip = painter.Paint(look, "walk");
                     int eyeY = Rig.For(look).HeadTop + Rig.For(look).EyeRow;
-                    int stoop = Rig.For(look).Stoop;
 
                     for (int frame = 0; frame < strip.Frames; frame++)
                     {
@@ -1105,7 +1125,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
                         byte[] front = Cell(strip, (int)Direction.Down, frame);
                         PixelAt(front, 5, y).ShouldBe(Rgba.Parse("ffffff"), $"hair {style} {body} {frame}");
                         PixelAt(front, 10, y).ShouldBe(Rgba.Parse("ffffff"), $"hair {style} {body} {frame}");
-                        PixelAt(Cell(strip, (int)Direction.Right, frame), 8 + stoop, y).ShouldBe(Rgba.Parse("ffffff"), $"hair {style} {body} {frame}");
+                        PixelAt(Cell(strip, (int)Direction.Right, frame), 8, y).ShouldBe(Rgba.Parse("ffffff"), $"hair {style} {body} {frame}");
                     }
                 }
             }
@@ -1374,16 +1394,17 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         (Lowest(Direction.Up, 1).Left > Lowest(Direction.Up, 1).Right).ShouldNotBe(Lowest(Direction.Up, 3).Left > Lowest(Direction.Up, 3).Right);
     }
 
-    /// <summary>A stride is not the same picture from behind as from the front: from the front the arm swung toward the viewer flares out past the body and the planted foot spreads its toe, while from behind the arm swung back hardly leaves the body and each foot is the square end of its leg.</summary>
+    /// <summary>A stride is not the same picture from behind as from the front: from the front a run's arm swung toward the viewer flares out past the body and a walk's planted foot spreads its toe, while from behind the arm swung back hardly leaves the body and each foot is the square end of its leg.</summary>
     [Test]
     public void AStrideFlaresFromTheFrontButNotFromBehind()
     {
         CharacterStrip walk = painter.Paint(appearance with { Hair = 0 }, "walk");
+        CharacterStrip run = painter.Paint(appearance with { Hair = 0 }, "run");
 
         // How many pixels of the arms reach the outermost columns, and how wide the feet are on the ground.
-        (int Flare, int Feet) Measure(Direction direction, int frame)
+        (int Flare, int Feet) Measure(CharacterStrip strip, Direction direction, int frame)
         {
-            byte[] cell = Cell(walk, (int)direction, frame);
+            byte[] cell = Cell(strip, (int)direction, frame);
             bool Solid(int x, int y)
                 => cell[(((y * 16) + x) * 4) + 3] != 0;
             int flare = Enumerable.Range(14, 12).Sum(y => Enumerable.Range(0, 16).Count(x => (x <= 1 || x >= 14) && Solid(x, y)));
@@ -1392,10 +1413,12 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
 
         foreach (int frame in (int[])[1, 3])
         {
-            (int frontFlare, int frontFeet) = Measure(Direction.Down, frame);
-            (int backFlare, int backFeet) = Measure(Direction.Up, frame);
-            frontFlare.ShouldBeGreaterThan(backFlare, $"frame {frame}");
-            frontFeet.ShouldBeGreaterThan(backFeet, $"frame {frame}");
+            Measure(walk, Direction.Down, frame).Feet.ShouldBeGreaterThan(Measure(walk, Direction.Up, frame).Feet, $"frame {frame}");
+        }
+
+        foreach (int frame in (int[])[4, 9])
+        {
+            Measure(run, Direction.Down, frame).Flare.ShouldBeGreaterThan(Measure(run, Direction.Up, frame).Flare, $"frame {frame}");
         }
     }
 

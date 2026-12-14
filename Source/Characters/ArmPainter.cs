@@ -333,37 +333,58 @@ internal sealed class ArmPainter(TopPainter tops)
             l.Set(sign < 0 ? Math.Max(1, x - 2 + column - around) : Math.Min(14, x + w + 1 - column + around), top + row, material, tone);
         }
 
-        // An arm swung toward the viewer shows long with its hand, flaring out above it from the front, while from behind,
-        // swung back, it only drops a little from where it hangs at rest. One swung away is shorter, and from behind its hand
-        // is out of sight beyond the body.
-        int toward = Toward(s, swing);
-        bool back = toward > 0 && s.View == Facing.Back;
-        int sleeveRows = swing == 0 || back ? hand - 1 : hand - 2;
-
-        for (int row = 1; row <= sleeveRows; row++)
+        // Below the elbow the sleeve can be moved down or up, so that its cuff travels with a hand that does.
+        void Sleeve(int rows, int drop = 0)
         {
-            if (row >= elbow)
+            for (int row = 1; row <= rows; row++)
             {
-                Put(row, 0, cover(row - 1));
-                Put(row, 1, cover(row - 1), Tone.Dark);
-            }
-            else
-            {
-                Put(row, 1, cover(row - 1));
-            }
+                if (row >= elbow)
+                {
+                    int along = row - 1 >= elbow ? Math.Max(elbow, row - 1 - drop) : row - 1;
+                    Put(row, 0, cover(along));
+                    Put(row, 1, cover(along), Tone.Dark);
+                }
+                else
+                {
+                    Put(row, 1, cover(row - 1));
+                }
 
-            if (row == 1)
-            {
-                Put(row, 2, cover(0));
+                if (row == 1)
+                {
+                    Put(row, 2, cover(0));
+                }
             }
         }
 
+        void Mitten(int row, int column)
+        {
+            Put(row, column, skin);
+            Put(row, column + 1, skin);
+            Put(row + 1, column, skin, Tone.Dark);
+            Put(row + 1, column + 1, skin, Tone.Dark);
+        }
+
+        int toward = Toward(s, swing);
+
+        // A walk is slow enough to read every pixel, so its arms keep their shape at rest and only end lower or higher.
+        if (s.Pose.Stroll && toward != 0)
+        {
+            int at = toward > 0 ? hand + 1 : hand - 1;
+            Sleeve(at - 1, at - hand);
+            Mitten(at, toward > 0 && s.View == Facing.Back ? -1 : 0);
+
+            return;
+        }
+
+        // An arm swung toward the viewer shows long with its hand, flaring out above it from the front, while from behind,
+        // swung back, it only drops a little from where it hangs at rest. One swung away is shorter, and from behind its hand
+        // is out of sight beyond the body.
+        bool back = toward > 0 && s.View == Facing.Back;
+        Sleeve(swing == 0 || back ? hand - 1 : hand - 2);
+
         if (back)
         {
-            Put(hand, -1, skin);
-            Put(hand, 0, skin);
-            Put(hand + 1, -1, skin, Tone.Dark);
-            Put(hand + 1, 0, skin, Tone.Dark);
+            Mitten(hand, -1);
         }
         else if (toward > 0)
         {
@@ -390,10 +411,7 @@ internal sealed class ArmPainter(TopPainter tops)
         }
         else
         {
-            Put(hand, -1, skin);
-            Put(hand, 0, skin);
-            Put(hand + 1, -1, skin, Tone.Dark);
-            Put(hand + 1, 0, skin, Tone.Dark);
+            Mitten(hand, -1);
         }
     }
 

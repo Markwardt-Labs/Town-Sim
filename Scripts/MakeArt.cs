@@ -4599,8 +4599,6 @@ static partial class Art
 
 sealed record Person(string Id, string Skin, string Hair, string Eyes, string Shirt, string Pants, string Boots, int Style)
 {
-    public bool Broad { get; init; }
-
     public bool Woman { get; init; }
 }
 
@@ -4609,9 +4607,9 @@ static partial class Art
     // Each colour is the wardrobe's entry in the person's own look, so that the portrait and the figure agree.
     private static readonly Person[] People =
     [
-        new("rowan", "e0a678", "7e4824", "4a2c1a", "d0423a", "3a4aa4", "5e381e", 2) { Broad = true },
+        new("rowan", "e0a678", "7e4824", "4a2c1a", "d0423a", "3a4aa4", "5e381e", 2),
         new("marigold", "f0be94", "de5c26", "3c6c3c", "f6c436", "40aa48", "94582c", 12) { Woman = true },
-        new("bram", "6c3c26", "22141c", "1c1418", "5e381e", "3c3648", "3c3648", 0) { Broad = true },
+        new("bram", "6c3c26", "22141c", "1c1418", "5e381e", "3c3648", "3c3648", 0),
         new("sable", "e0a678", "3c2216", "3c6c3c", "4c6234", "3c3648", "1e1a28", 10) { Woman = true },
         new("finn", "f0be94", "a8642e", "3c6ca8", "f6c436", "3478d0", "d0a468", 4),
         new("elowen", "fbe3d0", "c8c8d6", "3c6c3c", "f6f0e2", "cfc6b6", "94582c", 11) { Woman = true },
@@ -4620,16 +4618,16 @@ static partial class Art
         new("hazel", "c98a5e", "7e4824", "4a2c1a", "3478d0", "3a4aa4", "94582c", 16) { Woman = true },
         new("tamsin", "f0be94", "50ac64", "8c3c6c", "f6c436", "3c3648", "3c3648", 5) { Woman = true },
         new("wren", "e0a678", "5c361c", "3c6c3c", "4c6234", "5e381e", "5e381e", 13) { Woman = true },
-        new("orrin", "b07048", "8c8a98", "3c6c3c", "94582c", "3c3648", "5e381e", 1) { Broad = true },
+        new("orrin", "b07048", "8c8a98", "3c6c3c", "94582c", "3c3648", "5e381e", 1),
         new("samira", "8c5232", "22141c", "4a2c1a", "34907a", "843838", "94582c", 15) { Woman = true },
         new("ione", "f6d0b0", "e8e8f4", "3c6ca8", "3a4aa4", "3c3648", "3c3648", 9),
         new("lark", "50291a", "22141c", "3c6c3c", "b850c0", "3a4aa4", "5e381e", 17),
         new("odile", "f0be94", "b454c0", "3c6c3c", "40aa48", "3c3648", "3c3648", 13) { Woman = true },
         new("teasel", "f6d0b0", "3858b0", "4a2c1a", "6c44b0", "3c3648", "3c3648", 7),
-        new("halvard", "e0a678", "e8e8f4", "3c6ca8", "3a4aa4", "4c6234", "3c3648", 2) { Broad = true },
-        new("yarrow", "f6d0b0", "ecc45e", "3c6c3c", "40bcd0", "34907a", "d0a468", 8),
+        new("halvard", "e0a678", "e8e8f4", "3c6ca8", "3a4aa4", "4c6234", "3c3648", 2),
+        new("yarrow", "f6d0b0", "ecc45e", "3c6c3c", "40bcd0", "34907a", "d0a468", 8) { Woman = true },
         // Travellers who stop for supper at the tavern.
-        new("pedlar", "e0a678", "cc9034", "4a2c1a", "94582c", "4c6234", "5e381e", 8) { Broad = true },
+        new("pedlar", "e0a678", "cc9034", "4a2c1a", "94582c", "4c6234", "5e381e", 8),
         new("pilgrim", "f6d0b0", "3c2216", "3c6ca8", "8c8796", "4c6234", "3c3648", 14) { Woman = true },
         new("bargee", "b07048", "3c2216", "3c6c3c", "3478d0", "3c3648", "3c3648", 1),
         new("courier", "f6d0b0", "de5c26", "4a2c1a", "d0423a", "4c6234", "5e381e", 3) { Woman = true },
@@ -4677,7 +4675,7 @@ static partial class Art
         Ramp shirt = Ramp.Of(p.Shirt);
         BackHair(c, p, hair);
         Shoulders(c, p, shirt, skin);
-        int jaw = p.Broad ? 12 : p.Woman ? 10 : 11;
+        int jaw = p.Woman ? 10 : 11;
 
         // Ears, then the head with soft side shading.
         Part(c, l => l.Ellipse(24 - jaw - 1, 23, 3, 3.5f, skin.Mid).Ellipse(24 + jaw + 1, 23, 3, 3.5f, skin.Dark), 0.55f);
@@ -4779,7 +4777,7 @@ static partial class Art
 
     private static void Shoulders(Canvas c, Person p, Ramp shirt, Ramp skin)
     {
-        int half = p.Broad ? 22 : p.Woman ? 16 : 19;
+        int half = p.Woman ? 16 : 19;
         Part(c, l => l.Rect(20, 30, 8, 10, skin.Dark).Rect(20, 30, 3, 10, skin.Mid), 0.55f);
         Part(c, l =>
         {

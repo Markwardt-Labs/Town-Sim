@@ -29,7 +29,7 @@ internal static class Wardrobe
     ];
 
     /// <summary>Gets the names of the body types, in the order of <see cref="BodyType" />.</summary>
-    public static IReadOnlyList<string> Bodies { get; } = ["Masculine", "Broad", "Feminine", "Curvy", "Elder"];
+    public static IReadOnlyList<string> Bodies { get; } = ["Masculine", "Feminine"];
 
     /// <summary>Gets the names of the eyebrow shapes, in the order of <see cref="BrowShape" />.</summary>
     public static IReadOnlyList<string> BrowShapes { get; } = ["None", "Normal", "Long", "Unibrow"];

@@ -33,92 +33,6 @@ internal sealed class HeadBook
             ],
         },
 
-        // Square
-        new()
-        {
-            Top = 1,
-            Front =
-            [
-                "....mmmmmmmm....",
-                "....mmmmmmmm....",
-                "....mmmmmmmm....",
-                "....mmmmmmmm....",
-                "....mmmmmmmm....",
-                "....mmmmmmmm....",
-                "....mmmmmmmm....",
-                ".....mmmmmm.....",
-            ],
-            Side =
-            [
-                "....mmmmmmm.....",
-                "....mmmmmmm.....",
-                "....mmmmmmm.....",
-                "....mmmmmmm.....",
-                "....mmmmmmm.....",
-                "....mmmmmmm.....",
-                "....mmmmmmm.....",
-                ".....mmmmmm.....",
-            ],
-        },
-
-        // Short
-        new()
-        {
-            Top = 1,
-            Front =
-            [
-                ".....mmmmmm.....",
-                "....mmmmmmmm....",
-                "....mmmmmmmm....",
-                "....mmmmmmmm....",
-                "....mmmmmmmm....",
-                "....mmmmmmmm....",
-                ".....mmmmmm.....",
-                "......mmmm......",
-            ],
-            Side =
-            [
-                ".....mmmmm......",
-                "....mmmmmmm.....",
-                "....mmmmmmm.....",
-                "....mmmmmmm.....",
-                "....mmmmmmm.....",
-                "....mmmmmmm.....",
-                ".....mmmmmm.....",
-                ".......mmm......",
-            ],
-        },
-
-        // Long
-        new()
-        {
-            Top = 1,
-            Front =
-            [
-                ".....mmmmmm.....",
-                ".....mmmmmm.....",
-                "....mmmmmmmm....",
-                "....mmmmmmmm....",
-                "....mmmmmmmm....",
-                "....mmmmmmmm....",
-                "....mmmmmmmm....",
-                ".....mmmmmm.....",
-                "......mmmm......",
-            ],
-            Side =
-            [
-                ".....mmmmm......",
-                "....mmmmmmm.....",
-                "....mmmmmmm.....",
-                "....mmmmmmm.....",
-                "....mmmmmmm.....",
-                "....mmmmmmm.....",
-                "....mmmmmmm.....",
-                ".....mmmmmm.....",
-                ".......mmm......",
-            ],
-        },
-
         // Soft
         new()
         {
@@ -144,34 +58,6 @@ internal sealed class HeadBook
                 "....mmmmmmm.....",
                 "....mmmmmmm.....",
                 "......mmmm......",
-            ],
-        },
-
-        // Aged
-        new()
-        {
-            Top = 1,
-            Front =
-            [
-                ".....mmmmmm.....",
-                "....mmmmmmmm....",
-                "....mmmmmmmm....",
-                "....mmmmmmmm....",
-                "....mmmmmmmm....",
-                ".....mmmmmm.....",
-                ".....mmmmmm.....",
-                "......mmmm......",
-            ],
-            Side =
-            [
-                ".....mmmmm......",
-                "....mmmmmmm.....",
-                "....mmmmmmm.....",
-                "....mmmmmmm.....",
-                "....mmmmmmm.....",
-                ".....mmmmmm.....",
-                ".....mmmmmm.....",
-                ".......mmm......",
             ],
         },
     ];

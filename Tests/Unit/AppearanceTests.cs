@@ -38,7 +38,7 @@ internal sealed class AppearanceTests(Node testScene) : TestClass(testScene)
         huge.Outfit.ShouldBe(Wardrobe.Outfits.Count - 1);
         huge.OutfitVariant.ShouldBe(Wardrobe.Outfits[^1].Variants.Count - 1);
         huge.HairVariant.ShouldBe(Wardrobe.Hairs[^1].Variants.Count - 1);
-        huge.Body.ShouldBe(BodyType.Elder);
+        huge.Body.ShouldBe(BodyType.Feminine);
         huge.Brows.ShouldBe(BrowShape.Unibrow);
         negative.Skin.ShouldBe(0);
         negative.Body.ShouldBe(BodyType.Masculine);
@@ -49,10 +49,10 @@ internal sealed class AppearanceTests(Node testScene) : TestClass(testScene)
     [Test]
     public void EveryPartIsRead()
     {
-        Appearance read = Appearance.Parse("3.1.4.9.2.6.7.3.2.5.1.11.1.8.9.10")!;
+        Appearance read = Appearance.Parse("1.1.4.9.2.6.7.3.2.5.1.11.1.8.9.10")!;
 
-        read.ShouldBe(new Appearance { Body = BodyType.Curvy, Child = true, Skin = 4, Hair = 9, HairVariant = 2, HairColor = 6, HairAccent = 7, Eyes = 3, Brows = BrowShape.Long, BrowColor = 5, Beard = 1, Outfit = 11, OutfitVariant = 1, OutfitColor = 8, OutfitColor2 = 9, OutfitColor3 = 10 });
-        read.Code.ShouldBe("3.1.4.9.2.6.7.3.2.5.1.11.1.8.9.10");
+        read.ShouldBe(new Appearance { Body = BodyType.Feminine, Child = true, Skin = 4, Hair = 9, HairVariant = 2, HairColor = 6, HairAccent = 7, Eyes = 3, Brows = BrowShape.Long, BrowColor = 5, Beard = 1, Outfit = 11, OutfitVariant = 1, OutfitColor = 8, OutfitColor2 = 9, OutfitColor3 = 10 });
+        read.Code.ShouldBe("1.1.4.9.2.6.7.3.2.5.1.11.1.8.9.10");
     }
 
     /// <summary>An appearance is a short string in a save and in every message.</summary>
@@ -180,12 +180,12 @@ internal sealed class AppearanceTests(Node testScene) : TestClass(testScene)
         Appearances.Pleasant(new Random(3), []).ShouldBe(Appearances.Pleasant(new Random(3), []));
     }
 
-    /// <summary>A child looks like the two they came from, small and in a child's outfit, with a girl's or boy's build unless they take after a broad parent.</summary>
+    /// <summary>A child looks like the two they came from, small and in a child's outfit, with a girl's or boy's build.</summary>
     [Test]
     public void AChildTakesAfterTheirParents()
     {
         Appearance mother = new() { Skin = 6, HairColor = 1, Eyes = 4, Body = BodyType.Feminine };
-        Appearance father = new() { Skin = 2, HairColor = 9, Eyes = 3, Body = BodyType.Broad };
+        Appearance father = new() { Skin = 2, HairColor = 9, Eyes = 3, Body = BodyType.Masculine };
 
         foreach (int id in Enumerable.Range(0, 24))
         {
@@ -194,7 +194,7 @@ internal sealed class AppearanceTests(Node testScene) : TestClass(testScene)
 
             Appearances.Valid(child).ShouldBeTrue();
             child.Child.ShouldBeTrue();
-            child.Body.ShouldBe(id % 2 == 0 ? BodyType.Masculine : BodyType.Broad);
+            child.Body.ShouldBe(girl ? BodyType.Feminine : BodyType.Masculine);
             child.BrowColor.ShouldBe(child.HairColor);
             child.Skin.ShouldBeInRange(2, 6);
             new[] { 1, 9 }.ShouldContain(child.HairColor);
@@ -202,8 +202,8 @@ internal sealed class AppearanceTests(Node testScene) : TestClass(testScene)
             Appearances.Child(girl, mother, father, id).ShouldBe(child);
         }
 
-        Appearances.Child(true, new Appearance { Body = BodyType.Elder }, null, 3).Body.ShouldBe(BodyType.Feminine);
-        Appearances.Child(false, new Appearance { Body = BodyType.Elder }, null, 3).Body.ShouldBe(BodyType.Masculine);
+        Appearances.Child(true, new Appearance { Body = BodyType.Masculine }, null, 3).Body.ShouldBe(BodyType.Feminine);
+        Appearances.Child(false, new Appearance { Body = BodyType.Feminine }, null, 3).Body.ShouldBe(BodyType.Masculine);
         Appearances.Child(false, mother, null, 3).Skin.ShouldBeInRange(6, 7);
         Enumerable.Range(0, 24).Select(id => Appearances.Child(false, mother, father, id).Code).Distinct().Count().ShouldBeGreaterThan(6);
     }

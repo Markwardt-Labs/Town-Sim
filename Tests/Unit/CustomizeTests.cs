@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of how a character gets their appearance on joining and how they change it afterwards.</summary>
 internal sealed class CustomizeTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Appearance sailor = new() { Body = BodyType.Broad, Brows = BrowShape.Unibrow, BrowColor = 3, Skin = 7, Hair = 8, HairVariant = 1, HairColor = 12, Beard = 4, Outfit = 13, OutfitVariant = 1, OutfitColor = 13, OutfitColor2 = 3, OutfitColor3 = 4 };
+    private readonly Appearance sailor = new() { Body = BodyType.Masculine, Brows = BrowShape.Unibrow, BrowColor = 3, Skin = 7, Hair = 8, HairVariant = 1, HairColor = 12, Beard = 4, Outfit = 13, OutfitVariant = 1, OutfitColor = 13, OutfitColor2 = 3, OutfitColor3 = 4 };
 
     /// <summary>Each new farmer is dressed in something valid, grown and unlike the others.</summary>
     [Test]

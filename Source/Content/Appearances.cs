@@ -19,10 +19,10 @@ internal static class Appearances
         new() { Body = BodyType.Masculine, Skin = 1, Hair = 5, HairColor = 6, Eyes = 4, OutfitColor = 12, OutfitColor2 = 21, OutfitColor3 = 3, BrowColor = 6 },
         new() { Body = BodyType.Feminine, Skin = 4, Hair = 13, HairColor = 1, Eyes = 1, HairAccent = 16, Outfit = 8, OutfitColor = 0, OutfitColor2 = 9, OutfitColor3 = 3, BrowColor = 1 },
         new() { Body = BodyType.Feminine, Skin = 1, Hair = 9, HairColor = 9, Eyes = 1, Outfit = 1, OutfitColor = 13, OutfitColor2 = 0, OutfitColor3 = 17, BrowColor = 9 },
-        new() { Body = BodyType.Broad, Skin = 6, Hair = 1, HairColor = 1, Eyes = 0, OutfitColor = 6, OutfitColor2 = 21, OutfitColor3 = 20, BrowColor = 1 },
+        new() { Body = BodyType.Masculine, Skin = 6, Hair = 1, HairColor = 1, Eyes = 0, OutfitColor = 6, OutfitColor2 = 21, OutfitColor3 = 20, BrowColor = 1 },
         new() { Body = BodyType.Masculine, Skin = 3, Hair = 3, HairColor = 12, Eyes = 3, Outfit = 3, OutfitColor = 0, OutfitColor2 = 17, OutfitColor3 = 3, BrowColor = 12 },
         new() { Body = BodyType.Feminine, Skin = 1, Hair = 11, HairColor = 13, Eyes = 4, Outfit = 7, OutfitVariant = 0, OutfitColor = 16, OutfitColor2 = 0, BrowColor = 13 },
-        new() { Body = BodyType.Curvy, Skin = 5, Hair = 17, HairColor = 1, Eyes = 1, Outfit = 6, OutfitVariant = 1, OutfitColor = 7, OutfitColor2 = 13, OutfitColor3 = 20, BrowColor = 1 },
+        new() { Body = BodyType.Feminine, Skin = 5, Hair = 17, HairColor = 1, Eyes = 1, Outfit = 6, OutfitVariant = 1, OutfitColor = 7, OutfitColor2 = 13, OutfitColor3 = 20, BrowColor = 1 },
     ];
 
     /// <summary>Gets the look a farmer of an older save is given for the look they wore.</summary>
@@ -59,7 +59,7 @@ internal static class Appearances
     public static Appearance Grown(Appearance look)
         => look with { Child = false };
 
-    /// <summary>Makes a newcomer: a random person with a masculine or feminine body and normal eyebrows in the starting outfit, who differs from the ones already in the game while they can.</summary>
+    /// <summary>Makes a newcomer: a random person with normal eyebrows in the starting outfit, who differs from the ones already in the game while they can.</summary>
     /// <param name="random">The chance.</param>
     /// <param name="worn">How the others look.</param>
     /// <returns>The appearance.</returns>
@@ -70,7 +70,7 @@ internal static class Appearances
 
         for (int attempt = 0; attempt < 24; attempt++)
         {
-            made = Reroll(random, Starting, StartingParts | AppearancePart.Body) with { Body = random.Next(2) == 0 ? BodyType.Masculine : BodyType.Feminine };
+            made = Reroll(random, Starting, StartingParts);
 
             if (!taken.Any(other => other.Skin == made.Skin && other.Hair == made.Hair && other.HairColor == made.HairColor))
             {
@@ -159,7 +159,7 @@ internal static class Appearances
 
         return dressed with
         {
-            Body = Young(takesFirst ? first.Body : other.Body, girl),
+            Body = girl ? BodyType.Feminine : BodyType.Masculine,
             Child = true,
             Skin = Math.Clamp(skin, 0, Wardrobe.SkinTones.Count - 1),
             Hair = (girl ? girlHair : boyHair)[id % 6],
@@ -181,10 +181,6 @@ internal static class Appearances
         int[] tints = [0, 4, 9, 13, 18, 21];
         return guest with { OutfitColor = id % 3 == 0 ? guest.OutfitColor : tints[(guest.OutfitColor + id) % tints.Length], OutfitColor2 = id % 2 == 0 ? guest.OutfitColor2 : tints[(guest.OutfitColor2 + id) % tints.Length] };
     }
-
-    // A child takes after a parent's build, though not after their age, and a girl's or boy's own shape.
-    private static BodyType Young(BodyType parent, bool girl)
-        => parent == BodyType.Broad ? BodyType.Broad : girl ? BodyType.Feminine : BodyType.Masculine;
 
     private static bool Near(string first, string second)
     {

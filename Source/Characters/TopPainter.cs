@@ -334,11 +334,11 @@ internal sealed class TopPainter
         }
     }
 
-    // A bust shows from the front as a lit curve with a shade beneath it, which a curvy body carries a pixel wider, and in
+    // A bust shows from the front as a lit curve with a shade beneath it, and in
     // profile as the chest standing forward, which the rig's depths draw, with a shade under it.
     private void Bust(Layer l, Scene s, int skin)
     {
-        if (s.Rig.Bust == 0 || s.View == Facing.Back)
+        if (!s.Rig.Bust || s.View == Facing.Back)
         {
             return;
         }
@@ -362,7 +362,6 @@ internal sealed class TopPainter
             return;
         }
 
-        bool full = s.Rig.Bust > 1;
         Shade(6, y0 + 2, Tone.Light);
         Shade(9, y0 + 2, Tone.Light);
         Shade(7, y0 + 3, Tone.Dark);
@@ -373,14 +372,6 @@ internal sealed class TopPainter
         // The waist is drawn in by shade at its sides, as narrowing the outline would part the arms from the body.
         Shade(5, y0 + 5, Tone.Dark);
         Shade(10, y0 + 5, Tone.Dark);
-
-        if (full)
-        {
-            Shade(5, y0 + 2, Tone.Light);
-            Shade(10, y0 + 2, Tone.Light);
-            Shade(5, y0 + 4, Tone.Dark);
-            Shade(10, y0 + 4, Tone.Dark);
-        }
     }
 
     // A print goes over the cloth only, never over skin showing at a collar. Stripes and a band go all round; a picture is on
