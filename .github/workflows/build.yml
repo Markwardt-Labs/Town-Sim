@@ -56,8 +56,8 @@ jobs:
       - name: Build export configuration
         run: dotnet build -c ExportRelease -p:NuGetLockFilePath=${{ runner.temp }}/export-release.lock.json
 
-      # Only checks - never fixes or commits. The verification steps in AGENTS.md apply formatting fixes
-      # and the coverage badge locally, to be committed and pushed before dispatching a publish.
+      # Only checks - never fixes or commits. The verification steps in AGENTS.md fix only whitespace
+      # locally, so this is where code style and analyzer rules are checked.
       - name: Verify formatting
         run: dotnet format TownSim.csproj --verify-no-changes
 
@@ -66,11 +66,11 @@ jobs:
       - name: Import project
         run: godot --headless --import
 
+      # The only place the whole suite runs: locally only the suites covering a change do.
       - name: Test
         run: |
           dotnet build
-          dotnet tool restore
-          dotnet tool run coverlet .godot/mono/temp/bin/Debug --target godot --targetargs "--path . --headless --run-tests --coverage --quit-on-finish" --format cobertura --output coverage.cobertura.xml --exclude-by-file "**/Tests/**/*.cs" --exclude-by-file "**/Godot.SourceGenerators/**/*.cs"
+          godot --path . --headless --run-tests --quit-on-finish
 
   publish:
     needs: build-and-test

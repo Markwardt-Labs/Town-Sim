@@ -1,7 +1,6 @@
 [![Release](https://img.shields.io/github/v/release/Markwardt-Labs/Town-Sim?label=Release)](https://github.com/Markwardt-Labs/Town-Sim/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Build](https://github.com/Markwardt-Labs/Town-Sim/actions/workflows/build.yml/badge.svg)](https://github.com/Markwardt-Labs/Town-Sim/actions/workflows/build.yml)
-![Coverage](.github/badges/badge_linecoverage.svg)
 
 # Town Sim
 

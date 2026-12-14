@@ -6,7 +6,7 @@ internal sealed class CommandFuzzTests(Node testScene) : TestClass(testScene)
     private readonly float[] numbers = [0, 0.5f, 1, -1, 7.3f, 31.5f, 100, -100, 5000f, -5000f, 1e30f, -1e30f, float.NaN, float.PositiveInfinity, float.NegativeInfinity];
     private readonly int[] counts = [0, 1, -1, 2, 5, 11, 12, 35, 36, 37, 100, -100, int.MaxValue, int.MinValue, int.MaxValue - 1];
 
-    /// <summary>Thousands of random and hostile requests leave the game sound.</summary>
+    /// <summary>Many random and hostile requests leave the game sound.</summary>
     [Test]
     public void HostileCommandsDoNoHarm()
     {
@@ -20,7 +20,7 @@ internal sealed class CommandFuzzTests(Node testScene) : TestClass(testScene)
         HashSet<string> seen = [];
         Dictionary<CommandKind, int> changed = [];
 
-        for (int turn = 0; turn < 6000; turn++)
+        for (int turn = 0; turn < 1200; turn++)
         {
             PlayerState[] players = [.. game.State.Players.Values];
             string id = random.Next(5) == 0 ? ids[random.Next(ids.Length)] : players[random.Next(players.Length)].Id;

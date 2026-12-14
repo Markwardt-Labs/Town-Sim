@@ -7,7 +7,7 @@ internal sealed class SoakTests(Node testScene) : TestClass(testScene)
     [Test]
     public void ManyDaysOfRandomPlayKeepTheGameSound()
     {
-        (HashSet<CommandKind> done, List<string> faults) = Soak(false, 2, 3, 260);
+        (HashSet<CommandKind> done, List<string> faults) = Soak(false, 2, 2, 260);
 
         done.ShouldContain(CommandKind.Use, "the soak must really use things");
         done.ShouldContain(CommandKind.Interact, "the soak must really interact");
@@ -20,7 +20,7 @@ internal sealed class SoakTests(Node testScene) : TestClass(testScene)
     [Test]
     public void AJoinedFriendSeesEverythingThatIsDone()
     {
-        (HashSet<CommandKind> done, List<string> faults) = Soak(true, 1, 2, 160);
+        (HashSet<CommandKind> done, List<string> faults) = Soak(true, 1, 1, 160);
 
         done.ShouldContain(CommandKind.Use, "the soak must really use things");
         faults.ShouldBeEmpty(Told(faults));

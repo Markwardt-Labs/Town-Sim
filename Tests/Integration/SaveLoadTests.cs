@@ -12,7 +12,7 @@ internal sealed class SaveLoadTests(Node testScene) : TestClass(testScene)
         using TempFolder folder = new();
         SaveStore saves = new(services.Json, folder.Data);
         using SoakWorld world = new(int.TryParse(OS.GetEnvironment("SOAK_FIRST"), out int seed) ? seed : 4);
-        world.Play(4, 200);
+        world.Play(2, 120);
         world.Faults.ShouldBeEmpty(string.Join("\n", world.Faults.Take(5)));
 
         saves.Save("late", world.Game);

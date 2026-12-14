@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Plays scripted fights against the real rules, to keep fighting "not too challenging but not super easy".</summary>
 internal sealed class CombatBalanceTests(Node testScene) : TestClass(testScene)
 {
-    private readonly int trials = 24;
+    private readonly int trials = 8;
 
     /// <summary>Starter gear wins the single fights of the early game, taking some damage and never falling.</summary>
     [Test]

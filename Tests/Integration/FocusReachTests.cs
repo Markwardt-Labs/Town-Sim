@@ -9,12 +9,24 @@ internal sealed class FocusReachTests(Node testScene) : TestClass(testScene)
     private PlayerState player = null!;
     private Node? shown;
     private bool keys;
+    private int idle;
 
-    /// <summary>Loads the art.</summary>
+    /// <summary>Loads the art, and stops the sleep after each frame: the walks wait for thousands of them and none waits for time to pass.</summary>
     /// <returns>A task for the loading.</returns>
     [SetupAll]
     public async Task Load()
-        => screens = await TestScreens.Load();
+    {
+        screens = await TestScreens.Load();
+
+        // Godot sleeps after every frame it cannot draw, which headless is all of them.
+        idle = OS.LowProcessorUsageModeSleepUsec;
+        OS.LowProcessorUsageModeSleepUsec = 100;
+    }
+
+    /// <summary>Gives the other suites their frames back as they were.</summary>
+    [CleanupAll]
+    public void Restore()
+        => OS.LowProcessorUsageModeSleepUsec = idle;
 
     /// <summary>Removes what was shown.</summary>
     /// <returns>A task for its removal.</returns>

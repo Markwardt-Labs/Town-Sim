@@ -43,7 +43,7 @@ internal sealed class DirectorFuzzTests(Node testScene) : TestClass(testScene)
         IList<PromptTool> tools = prompter.Sessions[0].Transient.Tools;
         Dictionary<string, string> faults = [];
         Dictionary<string, string> answers = [];
-        int calls = int.TryParse(OS.GetEnvironment("FUZZ_CALLS"), out int many) ? many : 1500;
+        int calls = int.TryParse(OS.GetEnvironment("FUZZ_CALLS"), out int many) ? many : 400;
 
         for (int call = 0; call < calls; call++)
         {

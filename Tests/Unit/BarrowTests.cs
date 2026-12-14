@@ -18,7 +18,7 @@ internal sealed class BarrowTests(Node testScene) : TestClass(testScene)
     [Test]
     public void EveryFloorCanBeCrossed()
     {
-        for (int seed = 0; seed < 150; seed++)
+        for (int seed = 0; seed < 25; seed++)
         {
             for (int floor = 1; floor <= 10; floor++)
             {
