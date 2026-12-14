@@ -449,14 +449,39 @@ internal sealed class ValleyScreensTests(Node testScene) : TestClass(testScene)
     {
         game.Stand(player, new Cell(20, 4));
 
-        foreach ((int day, string tree) in (ValueTuple<int, string>[])[(3, "tree_pine"), (87, "tree_snow")])
+        foreach ((int day, string tree) in (ValueTuple<int, string>[])[(3, "tree_oak"), (87, "tree_oak_winter")])
         {
             game.World.Day = day;
             session.MapRevision++;
             await Settle();
 
-            Rect2 region = screens.Art.Region(tree);
-            screen.All<Sprite2D>().ShouldContain(sprite => sprite.Texture is AtlasTexture && ((AtlasTexture)sprite.Texture).Region.Position == region.Position);
+            screen.All<Sprite2D>().ShouldContain(sprite => screens.Art.IsCutFrom(sprite.Texture, tree));
+        }
+    }
+
+    /// <summary>The oaks of a wood are drawn in several looks of the one tree, picked by their tiles, and stand bare in winter rather than turning into another tree.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task AWoodIsDrawnInSeveralLooksOfOneTree()
+    {
+        MapState farm = game.Farm;
+        game.Clear(farm, new Cell(24, 28), 6);
+        game.Stand(player, new Cell(24, 32));
+
+        foreach (int x in Enumerable.Range(19, 11))
+        {
+            farm.Objects[farm.Index(new Cell(x, 26 + (x % 2 * 3)))] = new MapObject { Kind = ObjectKind.Tree, Item = "tree_oak", Health = 6 };
+        }
+
+        foreach ((int day, string look) in (ValueTuple<int, string>[])[(3, "tree_oak"), (87, "tree_oak_winter")])
+        {
+            game.World.Day = day;
+            session.MapRevision++;
+            await Settle();
+
+            List<Texture2D> drawn = [.. screen.All<Sprite2D>().Where(sprite => screens.Art.IsLookOf(sprite.Texture, look)).Select(sprite => sprite.Texture)];
+            drawn.Count.ShouldBeGreaterThanOrEqualTo(11, look);
+            drawn.Distinct().Count().ShouldBeGreaterThan(1, look);
         }
     }
 

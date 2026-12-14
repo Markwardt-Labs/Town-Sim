@@ -213,15 +213,15 @@ internal sealed class LooseEndScreensTests(Node testScene) : TestClass(testScene
         screen._Process(0.05);
         await TestScene.Frames();
 
-        screen.All<Sprite2D>().ShouldContain(sprite => sprite.Texture == screens.Art.Get("weed_snow"));
-        screen.All<Sprite2D>().ShouldContain(sprite => sprite.Texture == screens.Art.Get("bush_snow"));
+        screen.All<Sprite2D>().ShouldContain(sprite => screens.Art.IsLookOf(sprite.Texture, "weed_snow"));
+        screen.All<Sprite2D>().ShouldContain(sprite => screens.Art.IsLookOf(sprite.Texture, "bush_snow"));
 
         game.World.Day = 10;
         session.MapRevision++;
         screen._Process(0.05);
         await TestScene.Frames();
 
-        screen.All<Sprite2D>().ShouldNotContain(sprite => sprite.Texture == screens.Art.Get("weed_snow") && !sprite.IsQueuedForDeletion());
+        screen.All<Sprite2D>().ShouldNotContain(sprite => screens.Art.IsLookOf(sprite.Texture, "weed_snow") && !sprite.IsQueuedForDeletion());
         screen.QueueFree();
         await TestScene.Frames();
     }

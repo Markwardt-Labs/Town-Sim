@@ -8,7 +8,7 @@ internal sealed class WalledGroundTests(Node testScene) : TestClass(testScene)
     public void NothingIsWalledIn()
     {
         TestServices services = new();
-        MapGenerator generator = new();
+        MapGenerator generator = new(new Catalog());
 
         for (int seed = 1; seed <= 300; seed++)
         {

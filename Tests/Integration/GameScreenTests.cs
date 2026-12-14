@@ -672,7 +672,7 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
                 Tick();
             }
 
-            return [.. screen.All<Sprite2D>().Where(sprite => sprite.Texture == screens.Art.Get("tree_oak")).Select(tree => tree.Modulate.A)];
+            return [.. screen.All<Sprite2D>().Where(sprite => screens.Art.IsLookOf(sprite.Texture, "tree_oak")).Select(tree => tree.Modulate.A)];
         }
 
         Settle(away).ShouldBe([1f]);

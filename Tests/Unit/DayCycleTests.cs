@@ -126,6 +126,7 @@ internal sealed class DayCycleTests(Node testScene) : TestClass(testScene)
         }
 
         forest.ObjectAt(new Cell(5, 5))!.Kind.ShouldBe(ObjectKind.Tree);
+        forest.ObjectAt(new Cell(5, 5))!.Item.ShouldBe("tree_pine", "one that came up by itself is the tree of the pinewood");
         forest.Objects.Values.ShouldContain(found => found.Kind == ObjectKind.Forage);
         forest.Objects.Values.ShouldContain(found => found.Kind == ObjectKind.Rock);
         game.Farm.Objects.Keys.Where(index => game.Farm.CellAt(index) is { X: >= 7 and <= 38, Y: >= 13 and <= 43 })

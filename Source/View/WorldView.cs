@@ -18,6 +18,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     private readonly Sprite2D pointer = new() { ZIndex = 2, Visible = false };
     private readonly Dictionary<int, (string Text, Node2D Node)> shows = [];
     private readonly Dictionary<int, (string Sprite, Sprite2D Node)> objects = [];
+    private readonly Dictionary<string, int> looks = [];
     private readonly Dictionary<int, Sprite2D> floating = [];
     private readonly HashSet<int> tufts = [];
     private readonly Dictionary<string, int> wading = [];
@@ -987,12 +988,13 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             if (!objects.ContainsKey(index))
             {
                 string[] parts = name.Split('|');
-                Sprite2D node = Standing(parts[0], feet);
+                string picture = index >= 0 ? Look(parts[0], map.CellAt(index)) : parts[0];
+                Sprite2D node = Standing(picture, feet);
                 objects[index] = (name, node);
 
                 if (parts.Length > 1 && parts[1] == "canopy")
                 {
-                    Crown(node, parts[0]);
+                    Crown(node, parts[0], picture);
                     node.FlipH = parts.Length > 2;
                 }
 
@@ -1226,6 +1228,25 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         => found.Kind == ObjectKind.Bed ? 16
             : found.Kind == ObjectKind.Scenery && !map.IsIndoors && cell.Y == map.Height - 1 && art.Has(sprite) && art.Region(sprite).Size.Y >= 48 ? 38 + (Roll(cell, 4) % 11) : 0;
 
+    // A wild tree, bush, stone, weed or stand of reeds is drawn in one of the looks of its picture (its name and _v1, _v2 and so on), picked by
+    // its tile, so that a wood or a meadow is never one picture over and over. All the looks of a thing are the same size and
+    // differ only a little, so everything else goes by the plain picture.
+    private string Look(string sprite, Cell cell)
+    {
+        if (!looks.TryGetValue(sprite, out int count))
+        {
+            count = 0;
+            while (art.Has($"{sprite}_v{count + 1}"))
+            {
+                count++;
+            }
+
+            looks[sprite] = count;
+        }
+
+        return Roll(cell, 6) % (count + 1) is int look and > 0 ? $"{sprite}_v{look}" : sprite;
+    }
+
     // A number fixed by the tile and the purpose it is drawn for, unrelated to its neighbours', so that what it varies shows no lattice.
     private int Roll(Cell cell, int salt)
     {
@@ -1239,9 +1260,9 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     private bool Overhangs(MapState map, Cell cell, MapObject found, string sprite)
         => found.Kind is ObjectKind.Scenery or ObjectKind.Tree && !map.IsIndoors && cell.Y <= (sprite == "tree_palm" || sprite.StartsWith("tree_willow", StringComparison.Ordinal) ? 2 : 1) && art.Has(sprite) && art.Region(sprite).Size.Y >= 48;
 
-    private void Crown(Sprite2D node, string sprite)
+    private void Crown(Sprite2D node, string sprite, string picture)
     {
-        Rect2 region = art.Region(sprite);
+        Rect2 region = art.Region(picture);
         // The rows of each picture above its bare stem: a palm and a willow show theirs high up, a conifer almost to the ground.
         float keep = sprite switch { "tree_palm" or "tree_willow" or "tree_willow_fall" or "tree_willow_snow" => 36, "tree_pine" or "tree_fir" or "tree_fir_snow" or "tree_snow" => 68, _ => 54 };
         node.Texture = new AtlasTexture { Atlas = art.Sheet, Region = new Rect2(region.Position, region.Size.X, keep), FilterClip = true };
@@ -1251,7 +1272,8 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     private string Seasonal(string tree, Season season)
         => (tree, season) switch
         {
-            ("tree_oak" or "tree_pine", Season.Winter) => "tree_snow",
+            ("tree_oak", Season.Winter) => "tree_oak_winter",
+            ("tree_pine", Season.Winter) => "tree_snow",
             ("tree_fir", Season.Winter) => "tree_fir_snow",
             ("tree_willow", Season.Winter) => "tree_willow_snow",
             ("tree_oak", Season.Fall) => "tree_oak_fall",

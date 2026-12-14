@@ -4,7 +4,7 @@ namespace Markwardt.TownSim;
 internal sealed class MapGeneratorTests(Node testScene) : TestClass(testScene)
 {
     private static readonly int[] seeds = [1, 7, 42, 1234, 99999];
-    private readonly MapGenerator generator = new();
+    private readonly MapGenerator generator = new(new Catalog());
     private readonly Pathfinder pathfinder = new();
 
     /// <summary>The same seed always makes the same world, and another seed another.</summary>
@@ -40,6 +40,24 @@ internal sealed class MapGeneratorTests(Node testScene) : TestClass(testScene)
 
             HashSet<Cell> after = Reach(map, home);
             map.Warps.ShouldAllBe(warp => after.Contains(warp.From), $"seed {seed}");
+        }
+    }
+
+    /// <summary>Every tree that grows wild in an area, and every one walling it in, is the one kind of its country, so that no area mixes oaks with pines or palms with firs.</summary>
+    [Test]
+    public void EachAreaGrowsOnlyItsOwnTree()
+    {
+        Catalog catalog = new();
+
+        foreach (int seed in seeds)
+        {
+            foreach (MapState map in (MapState[])[generator.Settlement(seed), generator.Forest(seed), generator.River(seed), generator.Ruins(seed), generator.Coast(seed), generator.Highlands(seed), generator.Marsh(seed), generator.Dunes(seed), generator.Isle(seed), generator.Frostpeak(seed)])
+            {
+                BiomeInfo biome = catalog.Biomes[map.Id];
+                List<string> trees = [.. map.Objects.Values.Where(found => found.Kind is ObjectKind.Tree or ObjectKind.Scenery && found.Item.StartsWith("tree_", StringComparison.Ordinal)).Select(found => found.Item)];
+                trees.ShouldNotBeEmpty(map.Id);
+                trees.ShouldAllBe(tree => tree == biome.Tree, $"{map.Id} with seed {seed}");
+            }
         }
     }
 

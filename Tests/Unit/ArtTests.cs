@@ -108,6 +108,18 @@ internal sealed class ArtTests(Node testScene) : TestClass(testScene)
         }
     }
 
+    /// <summary>Every wild tree, bush, stone, weed and reed comes in several looks, each the size of the plain picture, so that one can stand for another.</summary>
+    [Test]
+    public void WildThingsComeInLooksOfOneSize()
+    {
+        foreach (string sprite in (ReadOnlySpan<string>)["tree_oak", "tree_oak_fall", "tree_oak_winter", "tree_pine", "tree_snow", "tree_fir", "tree_fir_snow", "tree_willow", "tree_willow_fall", "tree_willow_snow", "tree_palm", "bush", "bush_berry", "bush_snow", "weed", "weed_snow", "reeds", "reeds_snow", "rock"])
+        {
+            IReadOnlyList<string> looks = art.Looks(sprite);
+            looks.Count.ShouldBeGreaterThanOrEqualTo(sprite == "rock" ? 8 : 4, sprite);
+            looks.ShouldAllBe(look => art.Region(look).Size == art.Region(sprite).Size, sprite);
+        }
+    }
+
     /// <summary>Every ground tile and soil exists.</summary>
     [Test]
     public void EveryGroundTileExists()
@@ -163,7 +175,7 @@ internal sealed class ArtTests(Node testScene) : TestClass(testScene)
             .Select(found => found.Kind == ObjectKind.Forage ? "item_" + found.Item : found.Item);
         IEnumerable<string> placeable = services.Catalog.Items.Values.Where(item => item.Kind == ItemKind.Placeable).Select(item => item.Id);
 
-        Have(onMaps.Concat(placeable).Concat(["tree_oak", "tree_pine", "tree_oak_fall", "tree_snow", "sapling", "stump", "bush", "bush_berry", "rock", "weed", "ore_copper", "ore_iron", "ore_gold", "ore_crystal", "chest", "ladder_down", "ore_obsidian", "ore_opal", "ore_lodestone", "ore_moonstone", "lighthouse", "lighthouse_lit"]));
+        Have(onMaps.Concat(placeable).Concat(["tree_oak", "tree_pine", "tree_oak_fall", "tree_oak_winter", "tree_snow", "sapling", "stump", "bush", "bush_berry", "rock", "weed", "ore_copper", "ore_iron", "ore_gold", "ore_crystal", "chest", "ladder_down", "ore_obsidian", "ore_opal", "ore_lodestone", "ore_moonstone", "lighthouse", "lighthouse_lit"]));
         Have(services.Catalog.Obstacles.Select(obstacle => obstacle.Id == "bridge" ? "bridge_broken" : "obstacle_" + obstacle.Id));
     }
 

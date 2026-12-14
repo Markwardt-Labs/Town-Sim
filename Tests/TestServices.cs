@@ -6,6 +6,7 @@ internal sealed class TestServices
     /// <summary>Builds the object graph.</summary>
     public TestServices()
     {
+        Generator = new(Catalog);
         Library = new Library(Skills);
         Pastimes = new Pastimes(Social);
         Machines = new Machines(Library);
@@ -195,7 +196,7 @@ internal sealed class TestServices
     public Waystones Waystones { get; }
 
     /// <summary>Gets the map builder.</summary>
-    public MapGenerator Generator { get; } = new();
+    public MapGenerator Generator { get; }
 
     /// <summary>Gets walking.</summary>
     public Movement Movement { get; } = new();

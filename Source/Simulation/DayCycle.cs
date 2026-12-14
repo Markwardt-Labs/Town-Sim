@@ -462,8 +462,8 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
                 if (++sapling.Age >= 4)
                 {
                     sapling.Kind = ObjectKind.Tree;
-                    // A sown one grows true to its seed; one that came up by itself may be either.
-                    sapling.Item = sapling.Yield == 2 || (sapling.Yield == 0 && context.Random.Next(3) == 0) ? "tree_pine" : "tree_oak";
+                    // A sown one grows true to its seed; one that came up by itself is the tree that grows wild there.
+                    sapling.Item = sapling.Yield switch { 1 => "tree_oak", 2 => "tree_pine", _ => context.Catalog.Biomes.TryGetValue(map.Id, out BiomeInfo? biome) ? biome.Tree : "tree_oak" };
                     sapling.Yield = 0;
                     sapling.Health = 6;
                 }

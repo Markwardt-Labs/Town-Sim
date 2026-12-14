@@ -141,6 +141,9 @@ internal interface ICatalog
     /// <summary>Gets what the headland's beacon can burn, and how much of each a night takes.</summary>
     IReadOnlyDictionary<string, int> Fuels { get; }
 
+    /// <summary>Gets the kind of country each area where trees grow wild is, by the area's identifier.</summary>
+    IReadOnlyDictionary<string, BiomeInfo> Biomes { get; }
+
     /// <summary>Gets what anyone might say about the weather, while it lasts.</summary>
     IReadOnlyList<WeatherLine> WeatherLines { get; }
 
@@ -1839,6 +1842,21 @@ internal sealed class Catalog : ICatalog
 
     /// <inheritdoc />
     public IReadOnlyDictionary<string, int> Fuels { get; } = new Dictionary<string, int> { ["lamp_oil"] = 1, ["coal"] = 2, ["sap"] = 10 };
+
+    /// <inheritdoc />
+    public IReadOnlyDictionary<string, BiomeInfo> Biomes { get; } = new Dictionary<string, BiomeInfo>
+    {
+        ["settlement"] = new() { Name = "Oak woodland", Tree = "tree_oak" },
+        ["river"] = new() { Name = "Oak woodland", Tree = "tree_oak" },
+        ["forest"] = new() { Name = "Pinewood", Tree = "tree_pine" },
+        ["ruins"] = new() { Name = "Pinewood", Tree = "tree_pine" },
+        ["highlands"] = new() { Name = "Fir uplands", Tree = "tree_fir" },
+        ["frostpeak"] = new() { Name = "Snowfield", Tree = "tree_snow" },
+        ["marsh"] = new() { Name = "Willow fen", Tree = "tree_willow" },
+        ["coast"] = new() { Name = "Palm shore", Tree = "tree_palm" },
+        ["isle"] = new() { Name = "Palm shore", Tree = "tree_palm" },
+        ["dunes"] = new() { Name = "Desert", Tree = "tree_palm", Wall = "cactus" },
+    };
 
     /// <inheritdoc />
     public IReadOnlyList<WeatherLine> WeatherLines { get; } =
