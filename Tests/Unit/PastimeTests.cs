@@ -414,4 +414,36 @@ internal sealed class PastimeTests(Node testScene) : TestClass(testScene)
         game.Context.Events.ShouldContain(happened => happened.Kind == SimEventKind.Effect && happened.Text == "bubbles");
         player.Inventory.CountOf("bubble_wand").ShouldBe(1);
     }
+
+    /// <summary>A bark boat sails only on water, its full nine tiles in a gale, and a neighbor close by waves it off once a day.</summary>
+    [Test]
+    public void ABarkBoatSailsFartherInAGale()
+    {
+        game.Meet(player, "rowan");
+        game.Hold(player, "bark_boat");
+        game.Use(player, field);
+        game.Context.Events.ShouldNotContain(happened => happened.Text == "bark_boat");
+
+        Cell beside = new((int)player.X, (int)player.Y);
+        player.Facing = Direction.Right;
+
+        for (int step = 1; step <= 12; step++)
+        {
+            Cell water = beside with { X = beside.X + step };
+            game.Farm.SetGround(water, Ground.Water);
+            game.Farm.Objects.Remove(game.Farm.Index(water));
+        }
+
+        game.Run(1);
+        game.World.Weather = Weather.Storm;
+        int before = player.Relationship("rowan").Points;
+        game.Use(player, beside with { X = beside.X + 1 });
+
+        // The distance and the way it goes travel as one number.
+        game.Context.Events.ShouldContain(happened => happened.Text == "bark_boat" && happened.Value == (9 * 4) + (int)Direction.Right);
+        game.World.Total("voyages").ShouldBe(1);
+        player.Relationship("rowan").Points.ShouldBeGreaterThan(before);
+        player.Sailed.ShouldBe(game.World.Day);
+        player.Inventory.CountOf("bark_boat").ShouldBe(1);
+    }
 }

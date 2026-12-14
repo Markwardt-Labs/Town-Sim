@@ -6,6 +6,9 @@ internal interface ICatalog
     /// <summary>Gets every item by identifier.</summary>
     IReadOnlyDictionary<string, ItemInfo> Items { get; }
 
+    /// <summary>Gets what it costs to send a present by post.</summary>
+    int Postage { get; }
+
     /// <summary>Gets the items that are drunk rather than eaten.</summary>
     IReadOnlySet<string> Drinks { get; }
 
@@ -633,6 +636,7 @@ internal sealed class Catalog : ICatalog
         Add("gold_pan", "Gold Pan", ItemKind.Special, 40, supply: true);
         Add("toy_ball", "Fetch Ball", ItemKind.Special, 10, supply: true);
         Add("bubble_wand", "Bubble Wand", ItemKind.Special, 6, supply: true);
+        Add("bark_boat", "Bark Boat", ItemKind.Special, 8, supply: true);
         Add("umbrella", "Umbrella", ItemKind.Special, 60, supply: true);
         Add("bow", "Bow", ItemKind.Tool);
         Add("arrow", "Arrow", ItemKind.Special, supply: true);
@@ -1237,6 +1241,7 @@ internal sealed class Catalog : ICatalog
             new() { Output = "flower_basket", NeedsWorkbench = true, Ingredients = Cost(("wood", 6), ("fiber", 10)), Teacher = "marigold" },
             new() { Output = "glazed_vase", NeedsWorkbench = true, Ingredients = Cost(("clay", 3), ("coal", 1)), Teacher = "elowen" },
             new() { Output = "bubble_wand", Ingredients = Cost(("wood", 3), ("sap", 3)) },
+            new() { Output = "bark_boat", Ingredients = Cost(("wood", 2), ("fiber", 2)) },
             new() { Output = "rocking_chair", NeedsWorkbench = true, Ingredients = Cost(("wood", 18), ("fiber", 6)), Teacher = "rowan" },
             new() { Output = "garden_swing", NeedsWorkbench = true, Ingredients = Cost(("wood", 30), ("fiber", 12)), Teacher = "rowan" },
             new() { Output = "hammock", NeedsWorkbench = true, Ingredients = Cost(("wood", 16), ("fiber", 40)), Teacher = "finn" },
@@ -1725,7 +1730,7 @@ internal sealed class Catalog : ICatalog
             Goal("snowmen", "Frosty Company", "Build 10 snowmen between you", "snowmen", 10, 500),
             Goal("castles", "King of the Beach", "Build 10 sandcastles between you", "castles", 10, 500),
             Goal("supper", "Soup's On", "Feed 25 diners at the tavern's supper", "supper_served", 25, 600),
-            Goal("supper_flawless", "Not an Empty Plate", "Get through a supper with nobody leaving hungry", "supper_flawless", 1, 500),
+            Goal("supper_flawless", "Not an Empty Plate", "Get through a supper with everyone fed, and none with a dish they dislike", "supper_flawless", 1, 500),
             Goal("rosettes", "Best in Show", "Win 3 gold rosettes at the Valley Show", "show_golds", 3, 2000),
             Goal("gems", "Gem Setter", "Have Bram set gems 8 times between you", "enchants", 8, 1500),
             Goal("keepsakes", "Finder's Honor", "Bring back 10 lost keepsakes between you", "keepsakes", 10, 2000),
@@ -1754,6 +1759,8 @@ internal sealed class Catalog : ICatalog
             Goal("rainbows", "Over the Rainbow", "Reach the end of the rainbow 5 times between you", "rainbows", 5, 1000),
             Goal("rings", "Light on Your Feet", "Dance in fairy rings 10 times between you", "rings", 10, 600),
             Goal("arrangements", "Florist", "Make every named arrangement", "arrangements", Arrangements.Count, 1500),
+            Goal("parcels", "Special Delivery", "Send 20 presents by post between you", "parcels", 20, 600),
+            Goal("voyages", "Fair Winds", "Send a bark boat its farthest, in a gale", "voyages", 1, 300),
         ];
     }
 
@@ -1762,6 +1769,9 @@ internal sealed class Catalog : ICatalog
 
     /// <inheritdoc />
     public IReadOnlyDictionary<string, ItemInfo> Items { get; }
+
+    /// <inheritdoc />
+    public int Postage { get; } = 25;
 
     /// <inheritdoc />
     public IReadOnlySet<string> Drinks { get; }
@@ -1974,7 +1984,7 @@ internal sealed class Catalog : ICatalog
     ];
 
     /// <inheritdoc />
-    public IReadOnlyDictionary<string, int> Looks { get; } = new Dictionary<string, int> { ["gnome"] = 4, ["flower_pot"] = 4, ["flower_bed"] = 4, ["scarecrow"] = 3, ["hay_bale"] = 3 };
+    public IReadOnlyDictionary<string, int> Looks { get; } = new Dictionary<string, int> { ["gnome"] = 4, ["flower_pot"] = 4, ["flower_bed"] = 4, ["scarecrow"] = 3, ["hay_bale"] = 3, ["pinwheel"] = 4, ["lamp_post"] = 3, ["bird_bath"] = 3 };
 
     /// <inheritdoc />
     public IReadOnlyList<HeldLine> HeldLines { get; } =
@@ -2836,6 +2846,7 @@ internal sealed class Catalog : ICatalog
                 BirthSeason = Season.Fall,
                 BirthDay = 6,
                 Presents = [new("wood", 50), new("bench", 2), new("lamp_post", 2)],
+                PostThanks = "the parcel was packed so well I nearly kept the box. What was inside is even better. I am not saying I did a little dance in the sawdust, but the sawdust knows.",
             },
             new()
             {
@@ -2878,6 +2889,7 @@ internal sealed class Catalog : ICatalog
                 BirthSeason = Season.Spring,
                 BirthDay = 8,
                 Presents = [new("fertilizer", 10), new("peach_sapling", 1), new("sprinkler", 3)],
+                PostThanks = "it came! It came and it is perfect! I showed it to the seedlings and they are very jealous. You are officially my favorite postmark.",
             },
             new()
             {
@@ -2918,6 +2930,7 @@ internal sealed class Catalog : ICatalog
                 BirthSeason = Season.Winter,
                 BirthDay = 3,
                 Presents = [new("coal", 10), new("bomb", 5), new("gold_bar", 2)],
+                PostThanks = "it arrived. It is good. Very good. I may have written four lines about it. You will not be shown them.",
             },
             new()
             {
@@ -2960,6 +2973,7 @@ internal sealed class Catalog : ICatalog
                 BirthSeason = Season.Fall,
                 BirthDay = 21,
                 Presents = [new("health_potion", 3), new("bomb", 5), new("ruby_ring", 1)],
+                PostThanks = "got your parcel. Checked it for traps out of habit. There were none, only something I badly wanted. Thank you. Mean it.",
             },
             new()
             {
@@ -3002,6 +3016,7 @@ internal sealed class Catalog : ICatalog
                 BirthSeason = Season.Summer,
                 BirthDay = 5,
                 Presents = [new("bait", 20), new("crab_pot", 2), new("fish_smoker", 1)],
+                PostThanks = "your parcel floated up to my door, well, the postman did. It is as fine as anything I ever pulled from the river, and I once pulled out a whole piano.",
             },
             new()
             {
@@ -3043,6 +3058,7 @@ internal sealed class Catalog : ICatalog
                 BirthSeason = Season.Spring,
                 BirthDay = 22,
                 Presents = [new("energy_tonic", 3), new("glowcap", 3), new("amethyst_ring", 1)],
+                PostThanks = "what a lovely thing to find on the step. I did not tell anyone I wanted it, which makes me wonder how you listen.",
             },
             new()
             {
@@ -3085,6 +3101,7 @@ internal sealed class Catalog : ICatalog
                 BirthSeason = Season.Summer,
                 BirthDay = 19,
                 Presents = [new("bread", 5), new("pizza", 3), new("cheesecake", 2)],
+                PostThanks = "I opened it at the bar and cried on the spot, and now the whole tavern knows your taste is excellent. Your next cider is on the house, in spirit.",
             },
             new()
             {
@@ -3127,6 +3144,7 @@ internal sealed class Catalog : ICatalog
                 BirthSeason = Season.Winter,
                 BirthDay = 24,
                 Presents = [new("amethyst", 2), new("topaz_ring", 1), new("diamond", 1)],
+                PostThanks = "a parcel, and what a marvel within! I have catalogued it, admired it, and written this reply twice to get the capital letters right.",
             },
             new()
             {
@@ -3168,6 +3186,7 @@ internal sealed class Catalog : ICatalog
                 BirthSeason = Season.Spring,
                 BirthDay = 17,
                 Presents = [new("hay", 20), new("cheese", 3), new("hay_bale", 4)],
+                PostThanks = "it got here and I snorted out loud, right in front of the chickens. Happiest snort all week. Thank you!",
             },
             new()
             {
@@ -3210,6 +3229,7 @@ internal sealed class Catalog : ICatalog
                 BirthSeason = Season.Summer,
                 BirthDay = 26,
                 Presents = [new("keg", 1), new("tapper", 2), new("seed_maker", 2)],
+                PostThanks = "PARCEL! I took the wrapping apart to see how you folded it, then saw what was inside and forgot all about folding. Brilliant. Just brilliant.",
             },
             new()
             {
@@ -3252,6 +3272,7 @@ internal sealed class Catalog : ICatalog
                 BirthSeason = Season.Fall,
                 BirthDay = 11,
                 Presents = [new("hay", 15), new("health_potion", 3), new("carrot_cake", 3)],
+                PostThanks = "it came. I laughed so suddenly the dogs barked. That is high praise from both of us.",
             },
             new()
             {
@@ -3292,6 +3313,7 @@ internal sealed class Catalog : ICatalog
                 BirthSeason = Season.Winter,
                 BirthDay = 16,
                 Presents = [new("geode", 3), new("bomb", 5), new("emerald", 2)],
+                PostThanks = "as we say on the mountain, a gift that walks to your door has good legs. We may not say that. We do now.",
             },
             new()
             {
@@ -3333,6 +3355,7 @@ internal sealed class Catalog : ICatalog
                 BirthSeason = Season.Summer,
                 BirthDay = 12,
                 Presents = [new("coffee_cup", 3), new("sunfruit_seeds", 6), new("diamond", 1)],
+                PostThanks = "I have opened parcels in a dozen ports and seldom one so well judged. I have entered it in my accounts under debts, and I pay those.",
             },
             new()
             {
@@ -3375,6 +3398,7 @@ internal sealed class Catalog : ICatalog
                 BirthSeason = Season.Winter,
                 BirthDay = 9,
                 Presents = [new("star_shard", 2), new("star_lamp", 1), new("star_ring", 1)],
+                PostThanks = "your parcel arrived at dawn, which is my bedtime, and I stayed up to look at it. The stars can wait an hour.",
             },
             new()
             {
@@ -3417,6 +3441,7 @@ internal sealed class Catalog : ICatalog
                 BirthSeason = Season.Fall,
                 BirthDay = 18,
                 Presents = [new("maple_candy", 3), new("wind_chime", 1), new("harp", 1)],
+                PostThanks = "a parcel, a parcel, so bright on my sill, I rhymed it at breakfast and rhyme of it still. Sorry. I love it. Plainly: I love it.",
             },
             new()
             {
@@ -3459,6 +3484,7 @@ internal sealed class Catalog : ICatalog
                 BirthSeason = Season.Spring,
                 BirthDay = 13,
                 Presents = [new("wellspring_cordial", 2), new("fortune_draught", 2), new("diamond", 1)],
+                PostThanks = "result of opening your parcel: heart rate up by eleven beats, smile lasting well over a minute. An excellent result. Please repeat the experiment.",
             },
             new()
             {
@@ -3500,6 +3526,7 @@ internal sealed class Catalog : ICatalog
                 BirthSeason = Season.Fall,
                 BirthDay = 2,
                 Presents = [new("linen_bolt", 10), new("dye_indigo", 2), new("flag_garland", 2)],
+                PostThanks = "such neat string on it! I measured the string. Then I saw what it held and had to sit down among the pins, which I do not recommend.",
             },
             new()
             {
@@ -3541,6 +3568,7 @@ internal sealed class Catalog : ICatalog
                 BirthSeason = Season.Winter,
                 BirthDay = 20,
                 Presents = [new("lamp_oil", 5), new("harbor_lamp", 1), new("moonstone", 1)],
+                PostThanks = "parcel came on the morning tide. Good thing inside. Kept it by the lamp. That is all, and it is a lot.",
             },
             new()
             {
@@ -3582,6 +3610,7 @@ internal sealed class Catalog : ICatalog
                 BirthSeason = Season.Winter,
                 BirthDay = 12,
                 Presents = [new("onsen_egg", 6), new("mineral_salts", 8), new("bath_tub", 1)],
+                PostThanks = "your parcel waited on a warm towel until I had a quiet moment. It was worth sitting down for. Come and soak whenever you like.",
             },
         ];
 }

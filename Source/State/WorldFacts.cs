@@ -273,6 +273,9 @@ internal sealed class WorldFacts
     /// <summary>Gets or sets the AI session that directs the world.</summary>
     public string? DirectorSessionId { get; set; }
 
+    /// <summary>Gets the presents on their way by post.</summary>
+    public List<ParcelState> Parcels { get; set; } = [];
+
     /// <summary>Gets the season.</summary>
     [JsonIgnore]
     public Season Season => (Season)((Day - 1) / 28 % 4);

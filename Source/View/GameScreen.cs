@@ -695,6 +695,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             : self.Held == "toy_ball" && Fetcher(state, self) ? "Space: Throw the ball"
             : self.Held == "bubble_wand" && map.Id != "tavern_room" ? "Space: Blow bubbles"
             : self.Held == "rowboat" && map.GroundAt(ahead) == Ground.Water ? "Space: Launch the boat"
+            : self.Held == "bark_boat" && map.GroundAt(ahead) == Ground.Water && map.ObjectAt(ahead) is null ? "Space: Float your bark boat"
             : Gathering(state, self, map, ahead));
     }
 

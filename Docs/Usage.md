@@ -169,6 +169,10 @@ Sit or lie on any seat out of doors in fair weather and, after a few seconds, yo
 
 A **bubble wand** is made from 3 wood and 3 sap. Hold it and press use to blow a stream of bubbles, anywhere and as often as you like. The first time each day that someone is near, the closest neighbor stops to watch and warms to you a little, and any pets nearby grow fonder.
 
+## Bark boat
+
+A **bark boat** is made from 2 wood and 2 fiber. Hold it and press use facing open water to set it sailing the way you face. It goes 3 tiles on a still day, 6 in a breeze and 9 in a gale, stopping short at land or anything afloat, rocks there a moment and is drawn back in on its string. The first time each day that a neighbor is close, they wave it off and warm to you a little. Sending one its full nine tiles is an achievement.
+
 ## Flower arranging
 
 Vases are set down like other decorations, indoors or out. Hold a flower and interact to stand it in one, where everyone sees that very flower; with anything else in hand, the last one comes back out.
@@ -238,7 +242,7 @@ Fourteen pieces dress a farm, all placed like other decorations (an axe or picka
 
 Orrin also sells gravel paths and stone walls. The stone lantern and string lights glow in the evening. Nothing here sells for more than its materials.
 
-Five things can be given another look once set down, by interacting with them (with nothing in hand that they or a friend beside them would take): a **garden gnome** (4 looks), a **flower pot** (4), a **flower bed** (4), a **scarecrow** (3, its hat still lent and taken back as before) and a **hay bale** (3). Everyone sees the look, and a piece taken up is plain again.
+Eight things can be given another look once set down, by interacting with them (with nothing in hand that they or a friend beside them would take): a **garden gnome** (4 looks), a **flower pot** (4), a **flower bed** (4), a **scarecrow** (3, its hat still lent and taken back as before), a **hay bale** (3), a **pinwheel** (4 colors), a **lamp post** (3) and a **bird bath** (3, each with its own bird). Everyone sees the look, and a piece taken up is plain again.
 
 ## Pottery
 
@@ -990,7 +994,7 @@ Twelve books of the valley's old library are scattered through its work, and eac
 
 ## Achievements
 
-The settlement has 88 achievements for harvests, fishing, foraging, monsters, mine depth, the cave wyrm, yetis, reef sharks, sea pearls, gem settings, the Barrow King, farm stand sales, machine goods, animal goods, fruit, requests, sales, giant crops, geodes, petting, insects, winning the Anglers' Cup, every message in a bottle, the shrine, errands, sunken chests, secrets heard, the founders' journal, every kind of fish, settlement orders, crawling floors cleared, festivals, skill mastery, cooking, trade runs, wishes, lost property returned, days spent with neighbors, cross-bred flowers, buried treasure, gold medals at starting posts, lava quenched, lava salamanders felled, nights the lighthouse beacon was lit, fish landed at Gannet Head, good brews bottled, filling the brew book, finding every lost book, building snowmen and sandcastles, watching every bird, making every dye, filling sewing circle commissions, gold rosettes at the Valley Show, diners fed and a supper with nobody turned away hungry, colors of slime raised, waves won in the arena, pieces fired on potter's wheels and in kilns, a stone skipped seven times, pans washed at glints, lanterns floated, Lantern Night shows, breezy days spent flying kites, days spent soaking in the Steaming Hollow, fish landed there, every cloud shape, every figure of stars, playing in bands and treats toasted over a fire, tufts of tall grass cut, rainbows followed to their end, dances in fairy rings and every named flower arrangement. Each pays 300g to 5000g once. The journal lists them with their progress.
+The settlement has 91 achievements for harvests, fishing, foraging, monsters, mine depth, the cave wyrm, yetis, reef sharks, sea pearls, gem settings, the Barrow King, farm stand sales, machine goods, animal goods, fruit, requests, sales, giant crops, geodes, petting, insects, winning the Anglers' Cup, every message in a bottle, the shrine, errands, sunken chests, secrets heard, the founders' journal, every kind of fish, settlement orders, crawling floors cleared, festivals, skill mastery, cooking, trade runs, wishes, lost property returned, days spent with neighbors, cross-bred flowers, buried treasure, gold medals at starting posts, lava quenched, lava salamanders felled, nights the lighthouse beacon was lit, fish landed at Gannet Head, good brews bottled, filling the brew book, finding every lost book, building snowmen and sandcastles, watching every bird, making every dye, filling sewing circle commissions, gold rosettes at the Valley Show, diners fed and a supper that sends nobody away unhappy, colors of slime raised, waves won in the arena, pieces fired on potter's wheels and in kilns, a stone skipped seven times, pans washed at glints, lanterns floated, Lantern Night shows, breezy days spent flying kites, days spent soaking in the Steaming Hollow, fish landed there, every cloud shape, every figure of stars, playing in bands and treats toasted over a fire, tufts of tall grass cut, rainbows followed to their end, dances in fairy rings every named flower arrangement, presents sent by post and a bark boat sailed its farthest. Each pays 300g to 5000g once. The journal lists them with their progress.
 
 ## Festivals
 
@@ -1059,6 +1063,8 @@ To marry:
 
 1. At 8 hearts, give a **bouquet** (Marigold sells them) to start courting.
 2. At 10 hearts, with at least a cabin, give a **lantern pendant** (sold by Juniper and Cassius).
+
+**By post.** Open your mailbox holding a present to send it to any neighbor for 25g. It arrives the next morning with a letter of thanks, in their own words if they love it. A posted present counts half what one handed over does (three times that if it arrives on their birthday) and uses up the day's gift and one of the week's two. A bouquet or a lantern pendant must be given in person.
 
 Any villager can be courted. A villager courts only one player, and a player marries only one villager. A spouse starts and ends the day in your home, and each marriage waters up to 8 thirsty plants every morning.
 

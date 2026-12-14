@@ -574,6 +574,12 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             now.Append('|').Append(self.Map).Append('|').AppendJoin(',', state.Waystones());
         }
 
+        // Who can be sent a present turns on what is held and who has had one.
+        if (Page == MenuPage.Mail)
+        {
+            now.Append('|').Append(self.Held).Append('|').AppendJoin(',', self.Relationships.Select(bond => $"{bond.Key}{bond.Value.GiftedToday}{bond.Value.GiftsThisWeek}"));
+        }
+
         // The wagons are loaded from everyone's packs, so what the others carry matters here.
         if (Page is MenuPage.Expedition or MenuPage.Build)
         {
@@ -1072,7 +1078,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
         // Both are always there, so that a gamepad's place in the grid below does not shift as the pack changes.
         Button make = services.Ui.Button("Make", () => Make(recipe, 1));
-        make.Disabled = !self.Inventory.Covers(recipe.Ingredients);
+        make.Disabled = !self.Inventory.Covers(recipe.Ingredients) || (item.Kind == ItemKind.Tool && self.Inventory.CarriesTool(recipe.Output));
         Button handful = services.Ui.Button("x5", () => Make(recipe, 5));
         handful.Disabled = !services.Catalog.Items[recipe.Output].Stacks || !self.Inventory.Covers(recipe.Ingredients.ToDictionary(cost => cost.Key, cost => cost.Value * 2));
 
@@ -2066,7 +2072,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             string bundle = offer.Count > 1 ? $" x{offer.Count}" : "";
             HBoxContainer row = Offer(page, "item_" + offer.Item, $"{info.Name}{bundle}{season}", offer.Price, state.World.Money >= offer.Price);
             Button buy = services.Ui.Button("Buy", () => send(new PlayerCommand { Kind = CommandKind.Buy, Target = villager, Text = offer.Item }));
-            buy.Disabled = state.World.Money < offer.Price;
+            buy.Disabled = state.World.Money < offer.Price || (info.Kind == ItemKind.Tool && self.Inventory.CarriesTool(offer.Item));
             row.AddChild(buy);
         }
 
@@ -2371,6 +2377,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         }
 
         newest = latest;
+        Posting(page, state, self);
 
         if (!state.World.Letters.Any(letter => letter.To is null || letter.To == self.Id))
         {
@@ -2392,6 +2399,43 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             Label words = services.Ui.Text(letter.Text + (letter.Gift is null ? "" : $"  [Enclosed: {services.Catalog.Items[letter.Gift].Name}{(letter.Count > 1 ? $" x{letter.Count}" : "")}]"), 7);
             words.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             body.AddChild(words);
+        }
+    }
+
+    // What is held can be sent from here to any neighbor who has not had presents enough.
+    private void Posting(VBoxContainer page, GameState state, PlayerState self)
+    {
+        List<VillagerInfo> neighbors = [.. services.Catalog.Villagers.Where(info => state.Villagers.TryGetValue(info.Id, out VillagerState? living) && living.Arrived)];
+
+        if (neighbors.Count == 0)
+        {
+            return;
+        }
+
+        if (self.Held is not { } item || !services.Catalog.Items[item].CanPost)
+        {
+            Note(page, "Hold a present as you open the mailbox to send it to a neighbor.", 7);
+            return;
+        }
+
+        List<VillagerInfo> waiting = [.. neighbors.Where(info => self.Relationships.GetValueOrDefault(info.Id) is not { } bond || (!bond.GiftedToday && bond.GiftsThisWeek < 2))];
+        string name = services.Catalog.Items[item].Name.ToLowerInvariant();
+
+        if (waiting.Count == 0)
+        {
+            Note(page, $"Every neighbor has had presents enough from you, so your {name} stays with you.", 7);
+            return;
+        }
+
+        Note(page, $"Post your {name} to a neighbor ({services.Catalog.Postage}g). It arrives in the morning.", 8, services.Ui.Heading);
+        GridContainer addresses = new() { Columns = 5 };
+        page.AddChild(addresses);
+
+        foreach (VillagerInfo info in waiting)
+        {
+            Button address = services.Ui.Button(info.Name, () => send(new PlayerCommand { Kind = CommandKind.SendParcel, Text = info.Id }));
+            address.Disabled = state.World.Money < services.Catalog.Postage;
+            addresses.AddChild(address);
         }
     }
 

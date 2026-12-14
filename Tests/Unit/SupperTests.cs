@@ -203,7 +203,7 @@ internal sealed class SupperTests(Node testScene) : TestClass(testScene)
         Supper.Missed.ShouldBe(1);
         game.World.Money.ShouldBe(money);
         game.World.Total("supper_flawless").ShouldBe(0);
-        game.Messages.ShouldContain(message => message.StartsWith("Supper is over: 0 fed, 1 missed out", StringComparison.Ordinal));
+        game.Messages.ShouldContain(message => message.StartsWith("Supper is over: 0 fed, 1 went away unhappy", StringComparison.Ordinal));
     }
 
     /// <summary>Whatever money alone can get, serving it never pays more than it costs.</summary>

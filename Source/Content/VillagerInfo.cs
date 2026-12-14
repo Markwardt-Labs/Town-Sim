@@ -84,6 +84,9 @@ internal sealed record VillagerInfo
     /// <summary>Gets what is handed to a friend at three, six and nine hearts, in that order.</summary>
     public required IReadOnlyList<Present> Presents { get; init; }
 
+    /// <summary>Gets what they write when something they love comes by post, following "Dear so and so, ".</summary>
+    public required string PostThanks { get; init; }
+
     /// <summary>Tells whether today is the birthday.</summary>
     /// <param name="world">The world, for the date.</param>
     /// <returns>Whether it is.</returns>

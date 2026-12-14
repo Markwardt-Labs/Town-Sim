@@ -33,6 +33,9 @@ internal sealed record ItemInfo
     /// <summary>Gets a value indicating whether it can be given to a villager.</summary>
     public bool IsGift => !IsSupply && Kind is not (ItemKind.Tool or ItemKind.Seed or ItemKind.Placeable or ItemKind.Sapling or ItemKind.Hat);
 
+    /// <summary>Gets a value indicating whether it can be sent to a villager by post: a present, but not one that asks to be answered to one's face.</summary>
+    public bool CanPost => IsGift && Id is not ("bouquet" or "lantern_pendant");
+
     /// <summary>Gets a value indicating whether eating or using it consumes it for a restore.</summary>
     public bool IsEdible => Energy > 0 || Health > 0 || Kind == ItemKind.Brew;
 

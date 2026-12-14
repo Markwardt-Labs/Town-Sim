@@ -118,6 +118,8 @@ A mine floor's theme is drawn when it is made, apart from its layout, which depe
 
 The storyteller's limits for a day are kept in `WorldFacts`, so loading a save does not renew them.
 
+`Post` keeps a present sent from the mailbox in `WorldFacts.Parcels` until `DayCycle` delivers it. The gift limits are spent when it is sent, so that posting and handing over cannot both count in one day, while the friendship and the thank-you letter come with delivery.
+
 Prizes handed out as a day ends go through `ISimContext.Prize`, which mails what a full pack cannot take: the winner may have left the game and would never see it on the ground.
 
 The Anglers' Cup is separate from the festivals, so it never takes the `Festival` name or the villagers' evening. `Festivals` passes it the day turn and each catch, and the cup runs the whole day and is judged only at the day turn. A neighbor's finishing points are authored per season and fixed when the cup opens, so arrivals during the day do not change the field; the shown tally is derived from the phase (`GameState.CupStandings`: none of it in the morning, half in the afternoon, all by the evening), which lets every screen draw the same board with nothing more sent.

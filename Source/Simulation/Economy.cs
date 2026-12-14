@@ -85,7 +85,7 @@ internal sealed class Economy(ISkills skills) : IEconomy
         ItemInfo wanted = context.Catalog.Items[item];
 
         // What takes a slot of its own cannot be thrown away or sold, so it is made one at a time and a tool only once.
-        if (wanted.Kind == ItemKind.Tool && player.Inventory.CountOf(item) > 0)
+        if (wanted.Kind == ItemKind.Tool && player.Inventory.CarriesTool(item))
         {
             context.Toast(player.Id, "You already carry one.");
             return;
@@ -160,7 +160,7 @@ internal sealed class Economy(ISkills skills) : IEconomy
         }
 
         // Tools cannot be thrown away or sold, so a second one would only ever be in the way.
-        if (context.Catalog.Items[item].Kind == ItemKind.Tool && player.Inventory.Any(slot => slot is not null && (slot.Item == item || slot.Item.StartsWith(item + "_", StringComparison.Ordinal))))
+        if (context.Catalog.Items[item].Kind == ItemKind.Tool && player.Inventory.CarriesTool(item))
         {
             context.Toast(player.Id, "You already carry one.");
             return;

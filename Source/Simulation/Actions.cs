@@ -156,6 +156,15 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             return;
         }
 
+        if (item == "bark_boat")
+        {
+            // Set down where aimed, or on the water just ahead.
+            (int aheadX, int aheadY) = Ahead(player);
+            Cell under = map.Underfoot(player.X, player.Y);
+            pastimes.Sail(context, player, map, near && map.GroundAt(target) == Ground.Water ? target : new Cell(under.X + aheadX, under.Y + aheadY));
+            return;
+        }
+
         if (item == "toy_ball")
         {
             pets.Throw(context, player, map);

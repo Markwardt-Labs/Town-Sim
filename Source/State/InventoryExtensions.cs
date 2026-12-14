@@ -69,6 +69,12 @@ internal static class InventoryExtensions
             }
         }
 
+        /// <summary>Tells whether a tool is already carried, as it is or in a better grade.</summary>
+        /// <param name="tool">The tool.</param>
+        /// <returns>Whether a second one would only be in the way.</returns>
+        public bool CarriesTool(string tool)
+            => slots.Any(slot => slot is not null && (slot.Item == tool || slot.Item.StartsWith(tool + "_", StringComparison.Ordinal)));
+
         /// <summary>Removes items, from the last slots first.</summary>
         /// <param name="item">The item.</param>
         /// <param name="count">How many.</param>

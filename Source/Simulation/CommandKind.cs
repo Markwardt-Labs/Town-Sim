@@ -170,4 +170,7 @@ internal enum CommandKind
 
     /// <summary>Play hide and seek with the villager named in the text, who is being talked to.</summary>
     HideAndSeek,
+
+    /// <summary>Send what is held by post to the villager named in the text.</summary>
+    SendParcel,
 }

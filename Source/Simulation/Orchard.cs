@@ -38,10 +38,7 @@ internal sealed class Orchard(ISkills skills) : IOrchard
     /// <inheritdoc />
     public void Plant(ISimContext context, PlayerState player, MapState map, Cell target, string sapling)
     {
-        if (map.Id != "settlement" || map.GroundAt(target) is not (Ground.Grass or Ground.Dirt) || map.ObjectAt(target) is not null || map.SoilAt(target) is not null || map.BuildingAt(target) is not null
-            || context.Active.Any(other => other.Map == map.Id && other.Stands(target))
-            || context.State.Villagers.Values.Any(villager => villager.Arrived && villager.Following is null && villager.Map == map.Id && new Cell((int)villager.X, (int)villager.Y) == target)
-            || context.State.HasBeastOn(map, target))
+        if (map.Id != "settlement" || map.GroundAt(target) is not (Ground.Grass or Ground.Dirt) || map.ObjectAt(target) is not null || map.SoilAt(target) is not null || map.BuildingAt(target) is not null || context.Occupied(map, target))
         {
             return;
         }
@@ -73,8 +70,7 @@ internal sealed class Orchard(ISkills skills) : IOrchard
     /// <inheritdoc />
     public void Sow(ISimContext context, PlayerState player, MapState map, Cell target, string seed)
     {
-        if (map.Id != "settlement" || map.GroundAt(target) is not (Ground.Grass or Ground.Dirt) || map.ObjectAt(target) is not null || map.SoilAt(target) is not null || map.BuildingAt(target) is not null
-            || context.Active.Any(other => other.Map == map.Id && other.Stands(target)))
+        if (map.Id != "settlement" || map.GroundAt(target) is not (Ground.Grass or Ground.Dirt) || map.ObjectAt(target) is not null || map.SoilAt(target) is not null || map.BuildingAt(target) is not null || context.Occupied(map, target))
         {
             return;
         }

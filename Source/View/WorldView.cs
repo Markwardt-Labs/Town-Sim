@@ -269,6 +269,12 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             return;
         }
 
+        if (name == "bark_boat")
+        {
+            Launch(x, y, delay);
+            return;
+        }
+
         if (name == "toss")
         {
             Toss(x, y, delay);
@@ -311,6 +317,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             "blast" => ("fx_blast", Vector2.Zero, 0.35f, 1),
             "starfall" => ("fx_star", new Vector2(-70, 150), 0.6f, 1),
             "note" => ("fx_note", new Vector2(0, -12), 1f, 1),
+            "parcel" => ("fx_parcel", new Vector2(14, -30), 1.1f, 1),
             "steam" => ("fx_steam", new Vector2(0, -16), 0.9f, 3),
             "flurry" => ("fx_snow", new Vector2(0, 10), 0.45f, 4),
             "grit" => ("fx_sand", new Vector2(0, 10), 0.4f, 4),
@@ -360,6 +367,18 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         Vector2 first = new(x * 16, y * 16);
         List<Vector2> touches = [.. Enumerable.Range(0, told / 4).Select(index => waters.Clear(first + (way * index * 16), new Vector2(9, 5), 10))];
         sorted.AddChild(new SkippingStone(touches, first - (way * 16) - new Vector2(0, 8), () => Sounded?.Invoke("skip")) { ZIndex = 5 });
+    }
+
+    // The host says where a bark boat is set down, how far it gets and which way, packed as for a skipped stone.
+    private void Launch(float x, float y, int told)
+    {
+        Vector2 way = (Direction)(told % 4) switch { Direction.Left => Vector2.Left, Direction.Right => Vector2.Right, Direction.Up => Vector2.Up, _ => Vector2.Down };
+        Vector2 first = new(x * 16, y * 16);
+
+        // The color of the sail goes by the tile, so that everyone sees the same boat.
+        int sail = (((int)x * 7) + ((int)y * 13)) % 3;
+        Texture2D picture = art.Get(sail == 0 ? "boat_toy" : "boat_toy_" + sail);
+        sorted.AddChild(new ToyBoat(picture, first, first + (way * ((told / 4) - 1) * 16), first - (way * 12) - new Vector2(0, 7)) { ZIndex = 5 });
     }
 
     // The host says where a ball leaves the hand, how many tiles it carries and which way.
@@ -1182,12 +1201,15 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                     node.AddChild(new Sprite2D { Texture = art.Sheet, RegionEnabled = true, RegionRect = new Rect2(art.Region(parts[1]).Position, new Vector2(16, 20)), Centered = false, Offset = node.Offset + new Vector2(0, parts[0].StartsWith("scarecrow_bare", StringComparison.Ordinal) ? -3 : -8) });
                 }
 
-                if (name is "torch" or "campfire" or "fireplace" or "supper_candelabra" or "lantern_post" or "lamp_post" or "floor_lamp" or "brass_lamp" or "waystone" or "jack_o_lantern" or "brazier" or "star_lamp" or "ice_lantern" or "stone_lantern" or "harbor_lamp" or "string_lights" or "lantern_line" or "star_lantern" or "jelly_lamp" or "sea_glass_lamp" or "jelly_lantern" or "prism_lamp" or "lava_lamp" or "tavern_table" or "fumarole" or "item_star_shard")
+                // Another look of a lamp shines as the lamp does.
+                string lit = name.Split("_look")[0];
+
+                if (lit is "torch" or "campfire" or "fireplace" or "supper_candelabra" or "lantern_post" or "lamp_post" or "floor_lamp" or "brass_lamp" or "waystone" or "jack_o_lantern" or "brazier" or "star_lamp" or "ice_lantern" or "stone_lantern" or "harbor_lamp" or "string_lights" or "lantern_line" or "star_lantern" or "jelly_lamp" or "sea_glass_lamp" or "jelly_lantern" or "prism_lamp" or "lava_lamp" or "tavern_table" or "fumarole" or "item_star_shard")
                 {
                     // A fallen shard only glimmers.
-                    bool fire = name is "campfire" or "fireplace" or "torch" or "brazier";
-                    bool warm = fire || name is "lantern_post" or "lamp_post" or "floor_lamp" or "brass_lamp" or "stone_lantern" or "harbor_lamp" or "supper_candelabra" or "string_lights" or "lantern_line" or "jack_o_lantern" or "tavern_table";
-                    PointLight2D lamp = new() { Texture = glow, TextureScale = name == "item_star_shard" ? 0.35f : name == "tavern_table" ? 0.6f : name == "campfire" ? 1.3f : 1, Color = fire ? new Color(1, 0.72f, 0.4f) : warm ? new Color(1, 0.88f, 0.6f) : Colors.White, Position = new Vector2(0, -10), Energy = 0 };
+                    bool fire = lit is "campfire" or "fireplace" or "torch" or "brazier";
+                    bool warm = fire || lit is "lantern_post" or "lamp_post" or "floor_lamp" or "brass_lamp" or "stone_lantern" or "harbor_lamp" or "supper_candelabra" or "string_lights" or "lantern_line" or "jack_o_lantern" or "tavern_table";
+                    PointLight2D lamp = new() { Texture = glow, TextureScale = lit == "item_star_shard" ? 0.35f : lit == "tavern_table" ? 0.6f : lit == "campfire" ? 1.3f : 1, Color = fire ? new Color(1, 0.72f, 0.4f) : warm ? new Color(1, 0.88f, 0.6f) : Colors.White, Position = new Vector2(0, -10), Energy = 0 };
                     node.AddChild(lamp);
                     lamps.Add(lamp);
                 }
@@ -1373,9 +1395,9 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             // A breeze swings the vane round now and then; a gale spins it.
             "weathervane" when state == "breezy" => ([name, name, name, name, name, name + "_1", name, name, name + "_1", name + "_2", name + "_2", name + "_1"], 2),
             "weathervane" when state == "gale" => ([name, name + "_1", name + "_2", name + "_1"], 8),
-            "pinwheel" when state is "breezy" or "gale" => ([name, name + "_1", name + "_2"], state == "gale" ? 18 : 6),
+            _ when state is "breezy" or "gale" && name.StartsWith("pinwheel", StringComparison.Ordinal) => ([name, name + "_1", name + "_2"], state == "gale" ? 18 : 6),
             "lantern_line" or "lantern_post" => (Swings(name), 2),
-            "lamp_post" => (Swings(name), 3),
+            _ when name.StartsWith("lamp_post", StringComparison.Ordinal) => (Swings(name), 3),
             "boat" => ([name, name + "_1", name + "_2", name + "_1"], 5),
             "boat_afloat" => ([name, name + "_1", name + "_2", name + "_3"], 2),
             "obstacle_skiff" => ([name, name + "_1", name, name + "_2"], 4),

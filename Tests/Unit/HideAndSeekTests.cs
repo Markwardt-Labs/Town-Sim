@@ -350,6 +350,26 @@ internal sealed class HideAndSeekTests(Node testScene) : TestClass(testScene)
         tells.Count.ShouldBeGreaterThanOrEqualTo(3);
     }
 
+    /// <summary>Nothing is planted where somebody is hiding.</summary>
+    [Test]
+    public void NoSaplingGoesInOnAHider()
+    {
+        Begin();
+        HiderState hider = Seek.Hiders[0];
+        hider.Map.ShouldBe("settlement");
+        MapState map = game.State.Maps[hider.Map];
+        game.Stand(game.Player, new Cell(hider.Spot.X, hider.Spot.Y + 1), hider.Map);
+
+        foreach (string seed in (string[])["acorn", "apple_sapling"])
+        {
+            game.Hold(game.Player, seed);
+            game.Send(game.Player, CommandKind.Use, hider.Spot);
+
+            map.ObjectAt(hider.Spot).ShouldBeNull(seed);
+            game.Player.Inventory.CountOf(seed).ShouldBe(1);
+        }
+    }
+
     private void Ask(PlayerState player, string villager)
     {
         player.Conversation = new Conversation { Villager = villager };

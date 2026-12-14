@@ -23,6 +23,13 @@ internal interface IPastimes
     /// <param name="player">The player, facing the way the bubbles go.</param>
     void Bubbles(ISimContext context, PlayerState player);
 
+    /// <summary>Sets a bark boat on the water, which sails the way the player faces, farther the harder the wind blows.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="player">The player.</param>
+    /// <param name="map">Their map.</param>
+    /// <param name="water">The tile of water it is set on.</param>
+    void Sail(ISimContext context, PlayerState player, MapState map, Cell water);
+
     /// <summary>Uses a handful: on a tile within reach it starts or heaps up a figure, and otherwise a snowball is thrown.</summary>
     /// <param name="context">The game.</param>
     /// <param name="player">The player, who holds it.</param>
@@ -61,6 +68,8 @@ internal sealed class Pastimes(ISocial social) : IPastimes
     // How close a neighbor or a pet has to be to enjoy bubbles, in tiles, and how much a neighbor warms for it.
     private readonly float enjoyed = 6;
     private readonly int delight = 20;
+    // How far a bark boat gets in a gale, the hardest wind there is, in tiles.
+    private readonly int voyage = 9;
 
     /// <inheritdoc />
     public bool Gather(ISimContext context, PlayerState player, MapState map, Cell target)
@@ -122,6 +131,61 @@ internal sealed class Pastimes(ISocial social) : IPastimes
         {
             context.Toast(player.Id, hops == 1 ? "Plop. Once." : $"The stone skips {hops} times.");
         }
+    }
+
+    /// <inheritdoc />
+    public void Sail(ISimContext context, PlayerState player, MapState map, Cell water)
+    {
+        // One launch at a time.
+        if (player.Act == PlayerAct.Using)
+        {
+            return;
+        }
+
+        int reach = context.State.World.Wind switch { Wind.Gale => voyage, Wind.Breezy => 6, _ => 3 };
+        (int across, int down) = player.Facing switch { Direction.Left => (-1, 0), Direction.Right => (1, 0), Direction.Up => (0, -1), _ => (0, 1) };
+        int tiles = Enumerable.Range(0, reach)
+            .TakeWhile(step => new Cell(water.X + (across * step), water.Y + (down * step)) is Cell at && map.GroundAt(at) == Ground.Water && map.ObjectAt(at) is null)
+            .Count();
+
+        if (tiles == 0)
+        {
+            context.Toast(player.Id, "Set the boat on open water.");
+            return;
+        }
+
+        player.Do(PlayerAct.Using, 0.9f);
+        context.Effect("bark_boat", map.Id, water.X + 0.5f, water.Y + 0.5f, (tiles * 4) + (int)player.Facing);
+        context.Sound("splash", map.Id, water.X, water.Y);
+
+        if (tiles >= voyage)
+        {
+            context.State.World.Count("voyages");
+        }
+
+        int day = context.State.World.Day;
+
+        if (player.Sailed == day)
+        {
+            return;
+        }
+
+        VillagerState? watching = context.State.Villagers.Values
+            .Where(villager => villager.Arrived && villager.Map == player.Map && Away(player, villager.X, villager.Y) <= enjoyed)
+            .OrderBy(villager => Away(player, villager.X, villager.Y))
+            .FirstOrDefault();
+
+        if (watching is null)
+        {
+            return;
+        }
+
+        player.Sailed = day;
+        social.Befriend(player, watching.Id, delight);
+        watching.Bubble = "Bon voyage, little boat!";
+        watching.BubbleSeconds = 6;
+        context.Effect("heart", player.Map, watching.X, watching.Y - 1.4f);
+        context.Toast(player.Id, $"{context.Catalog.Villager(watching.Id)!.Name} waves your boat off.");
     }
 
     /// <inheritdoc />

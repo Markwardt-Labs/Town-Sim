@@ -512,6 +512,6 @@ internal sealed class Supper(ISocial social, IEconomy economy, IFarmStand stand,
             context.State.World.Count("supper_flawless");
         }
 
-        context.Announce($"Supper is over: {supper.Served} fed{(supper.Missed > 0 ? $", {supper.Missed} missed out" : "")}, {supper.Takings}g for dishes and {supper.Tips}g in tips.");
+        context.Announce($"Supper is over: {supper.Served} fed{(supper.Missed > 0 ? $", {supper.Missed} went away unhappy" : "")}, {supper.Takings}g for dishes and {supper.Tips}g in tips.");
     }
 }
