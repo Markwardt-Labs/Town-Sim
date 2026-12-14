@@ -5,6 +5,7 @@ internal sealed class ClientSession(ITransport transport, IWire wire, IMovement 
 {
     private (float X, float Y) heading;
     private bool sprint;
+    private readonly string garbled = "The host sent something this game could not read.";
     private float waited;
 
     /// <inheritdoc />
@@ -136,16 +137,29 @@ internal sealed class ClientSession(ITransport transport, IWire wire, IMovement 
             NeedsCharacter = true;
         }
 
+        // Nothing is taken from a message that does not fit the game held, or the screen would trip over it from then on.
         if (message.State is not null)
         {
+            if (!message.State.IsWhole || !message.State.Players.TryGetValue(message.PlayerId ?? "", out PlayerState? mine) || !message.State.Maps.ContainsKey(mine.Map))
+            {
+                Failure ??= garbled;
+                return;
+            }
+
             State = message.State;
-            PlayerId = message.PlayerId ?? "";
+            PlayerId = mine.Id;
             MapRevision++;
             return;
         }
 
         if (State is null)
         {
+            return;
+        }
+
+        if (!Fits(message))
+        {
+            Failure ??= garbled;
             return;
         }
 
@@ -228,6 +242,12 @@ internal sealed class ClientSession(ITransport transport, IWire wire, IMovement 
         }
     }
 
+    private bool Fits(NetMessage message)
+        => (message.Map is not { } map || map.IsWhole)
+            && (message.Cells is not { } cells || cells.All(cell => !State!.Maps.TryGetValue(cell.Map, out MapState? target) || target.Holds(cell.Index)))
+            && (message.Player is not { } player || player.IsWhole)
+            && (message.Snapshot is not { } snapshot || snapshot.Matches.All(match => match.IsWhole));
+
     // The host's word is always a little old, and the faster the walker the further behind it lies.
     private bool Close(PlayerState self, float x, float y)
     {
@@ -241,6 +261,7 @@ internal sealed class ClientSession(ITransport transport, IWire wire, IMovement 
         State.TrapSeconds = snapshot.TrapSeconds;
         State.Arena = snapshot.Arena;
         State.Supper = snapshot.Supper;
+        State.Seek = snapshot.Seek;
         State.Matches = [.. snapshot.Matches];
         State.Enemies = snapshot.Enemies;
         State.Drops = snapshot.Drops;

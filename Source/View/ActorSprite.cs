@@ -581,6 +581,9 @@ internal sealed partial class ActorSprite : Node2D
         float y = top.HeadY - 31 - rise - (canopy.Visible ? hat.Visible ? 30 : 27 : load.Visible ? hat.Visible ? 30 : 26 : hat.Visible ? 21 : 15);
         label.Position = new Vector2(-40, y);
         // A control grows to fit its words but never shrinks again by itself, and it hangs from its foot, above the head.
+        // Its least height is that of the words wrapped to the width it has, so the width is given before the height is asked.
+        bubble.Size = new Vector2(width, 10);
+        bubble.UpdateMinimumSize();
         bubble.Size = new Vector2(width, 10);
         // It comes down to the head when no name is in the way.
         float foot = named.Length > 0 ? y - 4 : y + 4;

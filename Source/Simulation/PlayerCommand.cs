@@ -19,6 +19,7 @@ internal sealed record PlayerCommand
     public int Other { get; init; }
 
     /// <summary>Gets words or an identifier.</summary>
+    [AllowNull]
     public string Text
     {
         get;
@@ -26,6 +27,7 @@ internal sealed record PlayerCommand
     } = "";
 
     /// <summary>Gets whom the request is addressed to.</summary>
+    [AllowNull]
     public string Target
     {
         get;

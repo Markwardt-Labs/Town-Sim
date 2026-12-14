@@ -167,4 +167,7 @@ internal enum CommandKind
 
     /// <summary>Get up from a table game.</summary>
     LeaveTable,
+
+    /// <summary>Play hide and seek with the villager named in the text, who is being talked to.</summary>
+    HideAndSeek,
 }

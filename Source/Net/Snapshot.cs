@@ -15,6 +15,9 @@ internal sealed record Snapshot
     /// <summary>Gets the supper service.</summary>
     public required SupperState Supper { get; init; }
 
+    /// <summary>Gets the game of hide and seek.</summary>
+    public required SeekState Seek { get; init; }
+
     /// <summary>Gets the table games under way.</summary>
     public required IReadOnlyList<MatchState> Matches { get; init; }
 

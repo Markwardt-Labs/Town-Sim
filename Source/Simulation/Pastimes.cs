@@ -301,7 +301,8 @@ internal sealed class Pastimes(ISocial social) : IPastimes
 
     private bool Peopled(ISimContext context, MapState map, Cell target)
         => context.Active.Any(other => other.Map == map.Id && other.Stands(target))
-            || context.State.Villagers.Values.Any(villager => villager.Arrived && villager.Map == map.Id && new Cell((int)villager.X, (int)villager.Y) == target);
+            || context.State.Villagers.Values.Any(villager => villager.Arrived && villager.Map == map.Id && new Cell((int)villager.X, (int)villager.Y) == target)
+            || context.State.Seek.Hiders.Any(hider => hider.Map == map.Id && hider.Spot == target);
 
     private void Heap(ISimContext context, PlayerState player, MapState map, Cell target, MapObject figure, string material)
     {

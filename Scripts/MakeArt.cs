@@ -426,6 +426,7 @@ static partial class Art
         Portraits();
         Enemies();
         Effects();
+        Hiding();
         Ambience();
         Items();
         Ranch();
@@ -5442,8 +5443,8 @@ static partial class Art
     private static void Boar(Canvas c, int f)
     {
         Ramp fur = new("4c2c28", "7c4c34", "a87048");
-        int bob = f;
-        int a = f == 0 ? 0 : 1;
+        int bob = 1 - f;
+        int a = 2 * f;
         foreach ((int x, int lean) in new[] { (4, -a), (8, a), (13, -a), (16, a) })
         {
             c.Line(x, 11, x + lean, 14, fur.Dark).Line(x + 1, 11, x + 1 + lean, 14, fur.Dark).Rect(x + lean, 14, 2, 1, "2c1c20");
@@ -5481,7 +5482,7 @@ static partial class Art
         Ramp rock = new("4c4458", "787080", "a8a0a4");
         Ramp moss = new("3c6c30", "5c9434", "98c448");
         int bob = f;
-        Part(c, l => l.Box(8, 23, 6, 8, rock).Box(18, 23, 6, 8, rock).Rect(7, 29, 8, 2, rock.Dark).Rect(17, 29, 8, 2, rock.Dark));
+        Part(c, l => l.Box(8, 23, 6, 8 - (2 * f), rock).Box(18, 23, 6, 8, rock).Rect(7, 29 - (2 * f), 8, 2, rock.Dark).Rect(17, 29, 8, 2, rock.Dark));
         Part(c, l =>
         {
             l.Poly(rock.Mid, (8, 10 + bob), (24, 10 + bob), (27, 16 + bob), (22, 25), (10, 25), (5, 16 + bob));
@@ -5489,12 +5490,12 @@ static partial class Art
             l.Poly(rock.Dark, (27, 16 + bob), (22, 25), (13, 25), (22, 20));
             l.Line(11, 14 + bob, 13, 18 + bob, rock.Dark).Line(22, 13 + bob, 20, 16 + bob, rock.Dark);
         });
-        int swing = f == 0 ? 0 : 1;
+        int swing = 2 * f;
         Part(c, l => l.Ball(5, 13 + bob, 4.5f, 4.5f, rock).Ball(4, 21 + bob + swing, 3.5f, 4.5f, rock));
         Part(c, l => l.Ball(27, 13 + bob, 4.5f, 4.5f, rock).Ball(28, 22 - swing + bob, 3.5f, 4.5f, rock));
         Part(c, l => l.Poly(rock.Mid, (11, 3 + bob), (21, 3 + bob), (23, 7 + bob), (22, 14 + bob), (10, 14 + bob), (9, 7 + bob)).Poly(rock.Light, (11, 3 + bob), (18, 3 + bob), (11, 7 + bob), (9, 7 + bob)).Rect(11, 7 + bob, 11, 2, rock.Dark));
         c.Rect(12, 9 + bob, 3, 2, "40e8d0").Rect(18, 9 + bob, 3, 2, "40e8d0").Px(12, 9 + bob, "e8fffc").Px(18, 9 + bob, "e8fffc");
-        c.Poly("40d8c8", (16, 16 + bob), (19, 19 + bob), (16, 23 + bob), (13, 19 + bob)).Line(16, 17 + bob, 14, 19 + bob, "d0fff8");
+        c.Poly(f == 0 ? "40d8c8" : "8cfce8", (16, 16 + bob), (19, 19 + bob), (16, 23 + bob), (13, 19 + bob)).Line(16, 17 + bob, 14, 19 + bob, "d0fff8");
         c.Ball(7, 9 + bob, 4, 2, moss).Ball(23, 9 + bob, 3, 1.8f, moss).Ball(16, 3 + bob, 4, 1.8f, moss);
         c.Rect(5, 11 + bob, 1, 3, moss.Mid).Rect(19, 4 + bob, 1, 2, moss.Mid);
     }
@@ -5511,6 +5512,63 @@ static partial class Art
         Add("enemy_sporeling", Frames(16, 16, Sporeling));
         Add("enemy_ghost", Frames(16, 24, Ghost));
         Add("enemy_crab", Frames(16, 16, Crab));
+    }
+
+    // What goes with hide and seek: leaves stirred up round a hider, a giggle that gives one away and the burst as one is found.
+    private static void Hiding()
+    {
+        Rgba leaf = "58a838";
+        Rgba lit = "98d850";
+        Rgba shade = "2c6c34";
+        Canvas tuft = New(16, 8);
+
+        foreach ((int x, int y, int lean) in ((int, int, int)[])[(1, 3, -1), (4, 5, 1), (11, 4, -1), (14, 2, 1)])
+        {
+            tuft.Ellipse(x + 0.5f, y + 1f, 2f, 1.4f, leaf).Px(x + lean, y - 1, leaf).Px(x, y, lit).Px(x - lean, y + 1, shade);
+        }
+
+        Add("hide_leaves", tuft.Outline());
+
+        Canvas giggle = New(18, 14);
+        giggle.Ellipse(9, 6, 8, 5.4f, "fffaf0").Poly("fffaf0", (5, 10), (9, 10), (5, 13));
+        giggle.Outline();
+
+        // Two eyes shut with glee over an open grin, between rosy cheeks.
+        foreach (int eye in (int[])[5, 11])
+        {
+            giggle.Px(eye, 5, "2b1a2c").Px(eye + 1, 4, "2b1a2c").Px(eye + 2, 5, "2b1a2c");
+        }
+
+        giggle.Rect(7, 7, 5, 1, "2b1a2c").Rect(8, 8, 3, 1, "e83c54").Px(7, 8, "2b1a2c").Px(11, 8, "2b1a2c").Rect(8, 9, 3, 1, "2b1a2c");
+        giggle.Rect(3, 7, 2, 1, "f8a0a8").Rect(13, 7, 2, 1, "f8a0a8");
+        Add("hide_giggle", giggle);
+
+        for (int frame = 0; frame < 4; frame++)
+        {
+            Canvas burst = New(24, 24);
+            float reach = 6 + (frame * 1.8f);
+
+            for (int ray = 0; ray < 8; ray++)
+            {
+                // The rays straight up and down would only run into the mark.
+                if (frame < 3 && ray is 2 or 6)
+                {
+                    continue;
+                }
+
+                float turn = ray * MathF.Tau / 8;
+                float length = ray % 2 == 0 ? 3.5f : 2;
+                (float across, float down) = (MathF.Cos(turn), MathF.Sin(turn));
+                burst.Line((int)MathF.Round(11.5f + (across * reach)), (int)MathF.Round(11.5f + (down * reach)), (int)MathF.Round(11.5f + (across * MathF.Min(11.5f, reach + length - frame))), (int)MathF.Round(11.5f + (down * MathF.Min(11.5f, reach + length - frame))), ray % 2 == 0 ? "fcd430" : "fff8a0");
+            }
+
+            if (frame < 3)
+            {
+                burst.Rect(10, 6, 4, 8, "fcd430").Rect(11, 14, 2, 1, "fcd430").Rect(10, 16, 4, 3, "fcd430").Rect(11, 7, 1, 6, "fff8a0").Px(11, 17, "fff8a0");
+            }
+
+            Add(frame == 0 ? "fx_found" : $"fx_found_{frame}", burst.Outline());
+        }
     }
 
     private static void Effects()
@@ -5657,6 +5715,81 @@ static partial class Art
 
     private static void Item(string name, params string[] rows) => Item(name, P, rows);
 
+    // Each tier is another pole, so that the four are told apart by shape and not only by the reel: plain bamboo, wood with copper bands, steel with a wide reel and gold with a red grip.
+    private static string[] RodShape(string suffix) => suffix switch
+    {
+        "" =>
+        [
+            "............Bc",
+            "...........Bbc",
+            "..........nn.c",
+            ".........Bb..c",
+            "........Bb...c",
+            ".......Bb....c",
+            "......nn.....c",
+            ".....Bb......c",
+            "....Bb.......c",
+            "...Bb........c",
+            "..nn........c.",
+            "..Bb.......rR.",
+            ".Bb........rr.",
+            "Bb.........ee.",
+        ],
+        "_1" =>
+        [
+            "............12",
+            "...........wvc",
+            "..........wv.c",
+            ".........12..c",
+            "........wv...c",
+            ".......wv....c",
+            "......12.....c",
+            ".....wv......c",
+            "..11wv.......c",
+            ".1223........c",
+            ".1233.......c.",
+            "..3Wv......rR.",
+            "..12.......rr.",
+            ".23........ee.",
+        ],
+        "_2" =>
+        [
+            "............12",
+            "...........23c",
+            "..........23.c",
+            ".........23..c",
+            "........23...c",
+            ".......23....c",
+            ".111..23.....c",
+            "1222123......c",
+            "12kk223......c",
+            "12kk23.......c",
+            "1222333.....c.",
+            ".333t......rR.",
+            "..tk.......rr.",
+            ".tk........ee.",
+        ],
+        _ =>
+        [
+            ".E.........112",
+            "EEE.......123c",
+            ".E.......123.c",
+            "........123..c",
+            ".......123...c",
+            "......123....c",
+            "..111123.....c",
+            ".1222233.....c",
+            ".12EE23......c",
+            ".12EE23......c",
+            ".122223.....c.",
+            "..333r.....rR.",
+            "..rq.......rr.",
+            ".rq........ee.",
+        ],
+    };
+
+    private static Dictionary<char, Rgba> RodColors(Dictionary<char, Rgba> tier) => new(tier) { ['B'] = "e4d070", ['b'] = "a89438", ['n'] = "6c5424" };
+
     private static void Tools()
     {
         (string Suffix, Rgba Light, Rgba Mid, Rgba Dark)[] tiers =
@@ -5729,21 +5862,8 @@ static partial class Art
                 ".wWv..........",
                 "wWv...........",
                 "vv............");
-            Item($"rod{suffix}", t,
-                "............12",
-                "...........wvc",
-                "..........wv.c",
-                ".........wv..c",
-                "........wv...c",
-                ".......wv....c",
-                "......wv.....c",
-                ".....wv......c",
-                "..11wv.......c",
-                ".1223........c",
-                ".1233.......c.",
-                "..3Wv......rR.",
-                "..Wv.......rr.",
-                ".Wv........ee.");
+            Item($"rod{suffix}", RodColors(t), RodShape(suffix));
+
             // A gold blade needs a ruby guard to stay apart from it.
             if (suffix == "_3")
             {
@@ -5924,6 +6044,11 @@ static partial class Art
 
     private static readonly Dictionary<string, string[]> CropMarks = [];
 
+    private static readonly string[] OliveMark = [".gg...", "..gv..", ".hh.GG", "hHhiGg", "hhhiff", ".ii.f."];
+
+    // Green, since the yellow pear on a bottle would pass for a lemon where no label tells them apart.
+    private static readonly string[] PearSaplingMark = ["...w..", "...w..", "..GG..", ".GEGg.", "GGGGgg", ".gggg."];
+
     // The tree and wild fruit that have no seed packet to lend them a mark.
     private static readonly Dictionary<string, string[]> FruitMarks = new()
     {
@@ -5970,9 +6095,9 @@ static partial class Art
         Dictionary<string, string[]> emblems = new()
         {
             ["parsnip"] = ["..gGg.", "...g..", ".AAAz.", ".AAaz.", "..Az..", "..z..."],
-            ["potato"] = ["......", ".zzz..", "zlLLz.", "zLlLLz", ".zLLlz", "..zzz."],
+            ["potato"] = ["..g...", ".zgzz.", "zaAaaz", "zalaaz", "zaaalz", ".zzzz."],
             ["cauliflower"] = [".cEEc.", "cEeEEc", "GeEeeG", "GgeegG", ".gGGg.", "......"],
-            ["wheat"] = [".u..u.", "uyuuyu", ".uyyu.", "..uu..", ".uyyu.", "..uu.."],
+            ["wheat"] = ["...y..", ".y.y.y", ".yuyuy", ".yuuuy", "..yuy.", "...u.."],
             ["strawberry"] = [".gggg.", "rRggrr", "rrYrrr", ".rrrY.", ".rYrr.", "..rr.."],
             ["tomato"] = ["..gg..", ".rggr.", "rRRrrr", "rRrrrr", "rrrrrq", ".qqqq."],
             ["blueberry"] = ["...g..", "..bg..", ".bBbbb", ".bbbBb", "bBbbbd", "bbd.d."],
@@ -6492,11 +6617,11 @@ static partial class Art
             "..............",
             "..............");
         Item("mushroom_soup",
-            "....c...c.....",
-            ".....c...c....",
-            "....c...c.....",
-            "..............",
-            "...AAAAAAAA...",
+            "...c..........",
+            "..c....lLLl...",
+            "...c..lLELLl..",
+            ".......zeez...",
+            "...AAAAAeeAA..",
             ".AAAlAAAzAAAA.",
             ".AzLEzAAlLEzA.",
             ".bBaAAzaAAaAb.",
@@ -8484,18 +8609,21 @@ static partial class Art
             palette['G'] = light;
             palette['g'] = mid;
             palette['f'] = dark;
-            Item($"{fruit}_sapling", palette,
+            Canvas sapling = New(16, 16).Stamp(1, 1, palette,
                 [
                     .. crowns[crown],
-                    ".......v..11..",
-                    ".......v.1223.",
-                    ".......v.2233.",
-                    "...zAAAvAA33..",
+                    ".......v......",
+                    ".......v......",
+                    ".......v......",
+                    "...zAAAvAAAz..",
                     "...AaaaaaaaA..",
                     "...zaarraazz..",
                     "....zaaaazz...",
                     ".....zzzz.....",
-                ]);
+                ]).Outline();
+            // A larger fruit than the crown could bear, shaped as the one it grows, so that the pots are told apart.
+            sapling.Blit(New(8, 8).Stamp(1, 1, P, fruit == "pear" ? PearSaplingMark : FruitMarks.GetValueOrDefault(fruit, OliveMark)).Outline(1f), 8, 6);
+            Add($"item_{fruit}_sapling", sapling);
         }
 
         Item("fertilizer",
@@ -9934,7 +10062,7 @@ static partial class Art
         Ramp belly = new("8c78bc", "c4b0e4", "ece4fc");
         Ramp crystal = new("7c48b4", "d070e8", "fcd0ff");
         int bob = f;
-        int sway = f;
+        int sway = 2 * f;
         void Spike(Canvas l, int x, int y, int tipX, int tipY) => l.Poly(crystal.Mid, (x - 2, y), (tipX, tipY), (x + 2, y)).Line(x - 1, y, tipX, tipY, crystal.Light);
 
         // Tail tip and the lower coil.
@@ -9974,9 +10102,9 @@ static partial class Art
             Spike(l, 19, 4 + bob, 17, bob);
             l.Ball(20, 8 + bob, 6, 5, scale);
             l.Poly(scale.Mid, (22, 5 + bob), (30, 8 + bob), (30, 11 + bob), (22, 11 + bob)).Line(23, 6 + bob, 29, 8 + bob, scale.Light);
-            l.Poly(belly.Mid, (21, 13 + bob), (29, 14 + bob + f), (23, 15 + bob + f), (20, 14 + bob));
+            l.Poly(belly.Mid, (21, 13 + bob), (29, 14 + bob + (2 * f)), (23, 15 + bob + (2 * f)), (20, 14 + bob));
         });
-        c.Rect(23, 12 + bob, 6, 1 + f, "5c1c48").Px(24, 12 + bob, "ffffff").Px(28, 12 + bob, "ffffff").Px(26, 12 + bob + f, "ffffff");
+        c.Rect(23, 12 + bob, 6, 1 + (2 * f), "5c1c48").Px(24, 12 + bob, "ffffff").Px(28, 12 + bob, "ffffff").Px(26, 12 + bob + (2 * f), "ffffff");
         c.Rect(21, 7 + bob, 3, 2, "fce050").Px(22, 7 + bob, "fffbd0").Px(23, 8 + bob, "3a1420").Line(20, 5 + bob, 24, 6 + bob, "1c2450").Px(29, 9 + bob, "1c2450");
         c.Px(3 + (f * 3), 8, "ffffff").Px(28 - f, 19 + (f * 2), "fcd0ff").Px(5, 29 - (f * 2), "d0fcff");
     }
@@ -10200,11 +10328,11 @@ static partial class Art
             "....ffffff....",
             "..............");
         Item("oyster_stew", With(('1', "f8ecc8"), ('2', "a8a49c"), ('3', "706c70")),
-            "....c...c.....",
-            "...c...c......",
-            "....c...c.....",
-            "..............",
-            "...22....22...",
+            "...c..........",
+            "..c....2.2....",
+            "...c..23232...",
+            ".....2323232..",
+            "...22.22322...",
             ".11211r11211..",
             ".1e222111222e.",
             ".d1333111333d.",
@@ -11378,11 +11506,11 @@ static partial class Art
             "..............",
             "..............");
         Item("turnip_stew", With(('1', "f0cc88"), ('2', "c89458")),
-            "....c...c.....",
-            "...c...c......",
-            "....c...c.....",
-            "..............",
-            "...22222222...",
+            "...c...G.g....",
+            "..c.....gg....",
+            "...c...hHHh...",
+            ".......hEEe...",
+            "...22222Ee22..",
             ".211EE11hh122.",
             ".21EEe1hHh122.",
             ".b221111Ee22b.",
@@ -17549,7 +17677,12 @@ static partial class Art
         c.Rect(12, 7, 8, 3, "2b1a2c").Rect(13, 8, 2, 1, f == 0 ? "f83c2c" : "fc9c3c").Rect(17, 8, 2, 1, f == 0 ? "f83c2c" : "fc9c3c").Line(13, 11, 19, 11, Linen.Dark);
         Part(c, l => l.Rect(10, 3, 12, 2, Gilt.Mid).Poly(Gilt.Light, (14, 3), (16, 0), (18, 3)), 0.6f);
         c.Px(16, 2, "20a868");
-        Part(c, l => l.Rect(2 + f, 16, 7, 3, Linen.Light).Rect(23 - f, 16, 7, 3, Linen.Mid), 0.65f);
+        Part(c, l => l.Rect(2 + f, 16 - (2 * f), 7, 3, Linen.Light).Rect(23 - f, 16 - (2 * f), 7, 3, Linen.Mid), 0.65f);
+        if (f == 1)
+        {
+            c.Ellipse(4, 5, 4.5f, 4.5f, Rgba.Hex("6ce4cc", 110));
+        }
+
         Part(c, l => l.Rect(2 + f, 6, 2, 24, Gilt.Dark).Ball(3 + f, 5, 2.8f, 2.8f, new Ramp("0c4c48", "18847c", "6ce4cc")), 0.65f);
     }
 
@@ -18123,7 +18256,8 @@ static partial class Art
     {
         Ramp coat = new("5c6c8c", "a8b8d0", "eef5fb");
         int a = f;
-        foreach ((int x, int lean) in new[] { (5, -a), (8, a), (13, -a), (16, a) })
+        int stride = 2 * f;
+        foreach ((int x, int lean) in new[] { (5, -stride), (8, stride), (13, -stride), (16, stride) })
         {
             c.Line(x, 10, x + lean, 14, coat.Dark).Line(x + 1, 10, x + 1 + lean, 14, coat.Mid);
         }
@@ -18140,15 +18274,16 @@ static partial class Art
     {
         Ramp fur = new("8c9cbc", "dce6f4", "ffffff");
         int a = f;
-        Part(c, l => l.Rect(6, 18, 4, 5 - a, fur.Mid).Rect(5, 22 - a, 5, 2, fur.Dark));
+        int step = 2 * f;
+        Part(c, l => l.Rect(6, 18, 4, 5 - step, fur.Mid).Rect(5, 22 - step, 5, 2, fur.Dark));
         Part(c, l => l.Rect(14, 18, 4, 4 + a, fur.Mid).Rect(14, 21 + a, 5, 2, fur.Dark));
         Part(c, l => l.Ball(12, 14, 7.5f, 7, fur));
         Part(c, l => l.Ball(12, 6 + a, 5.5f, 5, fur));
         Part(c, l => l.Ellipse(12, 7 + a, 3.5f, 3, "8c94c8"), 0.5f);
         c.Rect(10, 6 + a, 1, 2, "1c101c").Rect(14, 6 + a, 1, 2, "1c101c").Rect(11, 9 + a, 3, 1, "3a2434").Px(11, 10 + a, "ffffff").Px(13, 10 + a, "ffffff");
         c.Line(9, 4 + a, 11, 5 + a, "4c5c80").Line(15, 4 + a, 13, 5 + a, "4c5c80");
-        Part(c, l => l.Ball(4, 14 + a, 3, 5, fur).Ellipse(4, 19 + a, 2.4f, 2, "8c94c8"), 0.6f);
-        Part(c, l => l.Ball(20, 14 - a, 3, 5, fur).Ellipse(20, 19 - a, 2.4f, 2, "8c94c8"), 0.6f);
+        Part(c, l => l.Ball(4, 14 + step, 3, 5, fur).Ellipse(4, 19 + step, 2.4f, 2, "8c94c8"), 0.6f);
+        Part(c, l => l.Ball(20, 14 - step, 3, 5, fur).Ellipse(20, 19 - step, 2.4f, 2, "8c94c8"), 0.6f);
         c.Line(11, 13, 11, 15, fur.Dark).Line(13, 16, 13, 18, fur.Dark).Px(12, 1 + a, fur.Light);
         c.Outline();
     }
@@ -18270,18 +18405,18 @@ static partial class Art
             "..............");
         Item("smelt", With(('1', "ffffff"), ('2', "b8d8e8"), ('3', "5c8cac"), ('4', "8cb0c8")),
             "..............",
+            "4..333........",
+            "44333333......",
+            ".4222222k3....",
+            "441111112.....",
+            "4..111........",
             "..............",
             "..............",
-            "..............",
-            "4....3333.....",
-            "44.33333333...",
-            ".4422222222k3.",
-            "442111111112..",
-            "4....1111.....",
-            ".......4......",
-            "..............",
-            "..............",
-            "..............",
+            "...4..333.....",
+            "...44333333...",
+            "....4222222k3.",
+            "...441111112..",
+            "...4..111.....",
             "..............");
         Item("burbot", With(('1', "e8d8a8"), ('2', "9c8448"), ('3', "5c4c28"), ('4', "c4ac64"), ('5', "44341c")),
             "..............",
@@ -18355,12 +18490,12 @@ static partial class Art
             "..ccccccccccc.",
             "..............",
             "..............");
-        Item("burbot_chowder", With(('1', "f8f0d8"), ('2', "e4d4a8")),
-            "....c...c.....",
-            ".....c...c....",
-            "....c...c.....",
-            "..............",
-            "...dddddddd...",
+        Item("burbot_chowder", With(('1', "f8f0d8"), ('2', "e4d4a8"), ('4', "9c8448"), ('5', "5c4c28")),
+            "...c...4...4..",
+            "..c....44.44..",
+            "...c....454...",
+            ".........45...",
+            "...dddddd45d..",
             ".dd11AA11g1dd.",
             ".b11g11AA111d.",
             ".bBd222222dbb.",
@@ -18846,10 +18981,10 @@ static partial class Art
             }
         }
 
-        SeedPacket("oats", ["..z...", ".zAzz.", "zAzzA.", ".zzAz.", "..z...", "..z..."]);
+        SeedPacket("oats", ["..zz..", ".z.zz.", "az.z.a", "u..z.u", "..az..", "..uz.."]);
         SeedPacket("cucumber", [".gggg.", "gGeGGf", "gegGeg", "gGegGg", "gGGeGf", ".ffff."]);
         SeedPacket("yam", ["...g..", "..oOo.", ".oOOop", "oOOopp", ".oopp.", "..p..."]);
-        SeedPacket("rye", [".z..z.", "zazzaz", ".azza.", "..zz..", ".azza.", "..zz.."]);
+        SeedPacket("rye", ["s..s..", ".st.s.", "..tSs.", "s..tSs", ".s..ft", "....f."]);
         SeedPacket("poppy", [".rRRr.", "rRttRr", "rrttrr", ".rrrr.", "..g...", "..g..."]);
         SeedPacket("aster", ["h.hh.h", ".hHHh.", "hHyyHh", ".hHHh.", "h.hh.h", "..g..."]);
         SeedPacket("pansy", [".hh.hh", "hHhhHh", ".hkkh.", "yykkyy", "yYyyYy", ".yyyy."]);
@@ -23024,8 +23159,8 @@ static partial class Art
     private static void Tuskhog(Canvas c, int f)
     {
         Ramp fur = new("4c3c38", "7c665c", "ac9484");
-        int bob = f;
-        int a = f == 0 ? 0 : 1;
+        int bob = 1 - f;
+        int a = 2 * f;
 
         foreach ((int x, int lean) in new[] { (4, -a), (8, a), (13, -a), (16, a) })
         {
@@ -26729,9 +26864,9 @@ static partial class Art
             }
         }
 
-        SeedPacket("lettuce", [".GgGg.", "GGEGGg", "gEGGEG", "GGEEGg", ".gGGf.", "..ff.."]);
+        SeedPacket("lettuce", ["G.G.G.", "GGGGGG", ".GgeG.", "gGGeGg", ".ggeg.", "..ee.."]);
         SeedPacket("asparagus", [".h..h.", ".G..G.", "hG.hGh", "Gg.GgG", "gg.ggg", ".g..g."]);
-        SeedPacket("raspberry", ["..gg..", ".rggq.", "rjrrrq", "rrrjrq", ".rrrq.", "..qq.."]);
+        SeedPacket("raspberry", [".g..g.", "..gg..", ".jqjq.", "jqjqjq", "qjqjqq", ".qjqq."]);
         SeedPacket("broccoli", [".gGgg.", "gGgfGg", "fggGgf", ".fGGf.", "..GG..", "..GG.."]);
         GreenGoods();
     }

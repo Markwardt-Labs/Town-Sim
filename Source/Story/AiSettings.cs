@@ -4,11 +4,24 @@ namespace Markwardt.TownSim;
 internal sealed record AiSettings
 {
     /// <summary>Gets the tool.</summary>
-    public AiProvider Provider { get; init; } = AiProvider.Claude;
+    public AiProvider Provider
+    {
+        get;
+        // A number edited into the file that names no tool must not start one.
+        init => field = Enum.IsDefined(value) ? value : AiProvider.Off;
+    } = AiProvider.Claude;
 
     /// <summary>Gets the model run when the provider is local.</summary>
-    public string LocalModel { get; init; } = "qwen3:14b";
+    public string LocalModel
+    {
+        get;
+        init => field = value ?? "qwen3:14b";
+    } = "qwen3:14b";
 
     /// <summary>Gets the model server when the provider is local.</summary>
-    public string LocalServer { get; init; } = "http://localhost:11434/v1";
+    public string LocalServer
+    {
+        get;
+        init => field = value ?? "http://localhost:11434/v1";
+    } = "http://localhost:11434/v1";
 }

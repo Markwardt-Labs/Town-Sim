@@ -4,10 +4,18 @@ namespace Markwardt.TownSim;
 internal sealed record Settings
 {
     /// <summary>Gets the storyteller used when hosting.</summary>
-    public AiSettings Ai { get; init; } = new();
+    public AiSettings Ai
+    {
+        get;
+        init => field = value ?? new();
+    } = new();
 
     /// <summary>Gets the last address joined.</summary>
-    public string Address { get; init; } = "127.0.0.1";
+    public string Address
+    {
+        get;
+        init => field = value ?? "127.0.0.1";
+    } = "127.0.0.1";
 
     /// <summary>Gets whether friends can join games hosted here.</summary>
     public bool Open { get; init; } = true;
@@ -19,5 +27,9 @@ internal sealed record Settings
     public bool Sounds { get; init; } = true;
 
     /// <summary>Gets the secret that marks the characters played from this machine as its own.</summary>
-    public string Key { get; init; } = "";
+    public string Key
+    {
+        get;
+        init => field = value ?? "";
+    } = "";
 }

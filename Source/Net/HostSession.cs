@@ -12,6 +12,9 @@ internal sealed class HostSession : IGameSession
     private readonly string save;
     private readonly Dictionary<int, string> peers = [];
     private readonly HashSet<int> refused = [];
+    // Connections that have said nothing that could be read, and for how long, each of which holds one of the few places.
+    private readonly Dictionary<int, float> silent = [];
+    private readonly float patience = 10;
     private readonly Dictionary<string, string> sent = [];
     private readonly Dictionary<string, string> placed = [];
     private float snapshotSeconds;
@@ -104,7 +107,7 @@ internal sealed class HostSession : IGameSession
     /// <inheritdoc />
     public IReadOnlyList<SimEvent> Update(float seconds)
     {
-        Receive();
+        Receive(seconds);
         simulation.Step(seconds);
         director.Update(simulation, seconds);
         ISimContext context = simulation.Context;
@@ -146,7 +149,7 @@ internal sealed class HostSession : IGameSession
         await director.DisposeAsync();
     }
 
-    private void Receive()
+    private void Receive(float seconds)
     {
         if (transport is null)
         {
@@ -158,6 +161,7 @@ internal sealed class HostSession : IGameSession
             if (happened.Kind == TransportEventKind.Disconnected)
             {
                 refused.Remove(happened.Peer);
+                silent.Remove(happened.Peer);
 
                 if (peers.Remove(happened.Peer, out string? gone))
                 {
@@ -167,11 +171,19 @@ internal sealed class HostSession : IGameSession
                 continue;
             }
 
+            if (happened.Kind == TransportEventKind.Connected)
+            {
+                silent[happened.Peer] = 0;
+                continue;
+            }
+
             // Whatever one already turned away still had on the way is not listened to.
             if (happened.Kind != TransportEventKind.Data || refused.Contains(happened.Peer) || wire.Unpack(happened.Data, 16384) is not { } message)
             {
                 continue;
             }
+
+            silent.Remove(happened.Peer);
 
             if (peers.TryGetValue(happened.Peer, out string? player))
             {
@@ -203,12 +215,28 @@ internal sealed class HostSession : IGameSession
                     Refuse(stale.Key, "You joined again from this computer.");
                 }
 
+                if (returning is null && message.Name is { } unknown && !simulation.Room(unknown, message.Key))
+                {
+                    Refuse(happened.Peer, "This campaign has no room for another farmer.");
+                    continue;
+                }
+
                 PlayerState joined = message.Name is { } name ? simulation.Join(name, message.Key, message.Look) : simulation.Resume(returning!, message.Key);
                 peers[happened.Peer] = joined.Id;
                 MapRevision++;
                 // The newcomer's copy may differ from what was last sent, so a change back to that must go out again.
                 sent.Clear();
                 transport.Send(happened.Peer, wire.Pack(new NetMessage { PlayerId = joined.Id, State = State }));
+            }
+        }
+
+        // A newcomer may take as long as they like making a character, which comes after their first word.
+        foreach (int peer in silent.Keys.ToList())
+        {
+            if ((silent[peer] += seconds) > patience)
+            {
+                silent.Remove(peer);
+                Refuse(peer, "Nothing was heard from you.");
             }
         }
     }
@@ -341,6 +369,7 @@ internal sealed class HostSession : IGameSession
             Arena = State.Arena,
             Supper = State.Supper,
             Matches = State.Matches,
+            Seek = State.Seek,
             Enemies = State.Enemies,
             Drops = State.Drops,
             Animals = State.Animals,

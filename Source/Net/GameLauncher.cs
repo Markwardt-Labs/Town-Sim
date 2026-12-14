@@ -49,12 +49,12 @@ internal sealed class GameLauncher(ISimulation.IFactory simulations, IStoryDirec
     /// <inheritdoc />
     public bool Knows(string save, Settings settings)
     {
-        if (saves.Load(save) is not { } state)
+        if (saves.Load(save) is not { } state || Run(save, state) is not { } simulation)
         {
             return true;
         }
 
-        return simulations.Create(state).Own(settings.Key) is not null || state.Players.Values.Any(player => player.Key is null);
+        return simulation.Own(settings.Key) is not null || state.Players.Values.Any(player => player.Key is null);
     }
 
     /// <inheritdoc />
@@ -62,7 +62,8 @@ internal sealed class GameLauncher(ISimulation.IFactory simulations, IStoryDirec
     {
         GameState? state = fresh ? simulations.NewWorld(Random.Shared.Next()) : saves.Load(save);
 
-        if (state is null)
+        // Before the port is taken, so that a game that cannot be run leaves it free.
+        if (state is null || Run(save, state) is not { } simulation)
         {
             return (null, $"The save '{save}' could not be read.");
         }
@@ -75,7 +76,7 @@ internal sealed class GameLauncher(ISimulation.IFactory simulations, IStoryDirec
         }
 
         IStoryDirector director = directors.Create(settings.Ai, Path.Combine(folder.Root, "ai", save));
-        return (new HostSession(simulations.Create(state), director, transport, wire, json, saves, save, character?.Name, settings.Key, character?.Look), "");
+        return (new HostSession(simulation, director, transport, wire, json, saves, save, character?.Name, settings.Key, character?.Look), "");
     }
 
     /// <inheritdoc />
@@ -90,5 +91,19 @@ internal sealed class GameLauncher(ISimulation.IFactory simulations, IStoryDirec
 
         ITransport? transport = transports.Join(parts[0], parts.Length == 2 ? int.Parse(parts[1]) : Port);
         return transport is null ? (null, "That address cannot be reached.") : (new ClientSession(transport, wire, movement, character?.Name, settings.Key, character?.Look), "");
+    }
+
+    // A file can be read and still hold what the rules trip over; whatever it is, there has to be a title screen to say so on.
+    private ISimulation? Run(string save, GameState state)
+    {
+        try
+        {
+            return simulations.Create(state);
+        }
+        catch (Exception failure)
+        {
+            GD.PushWarning($"The save '{save}' could not be run: {failure}");
+            return null;
+        }
     }
 }

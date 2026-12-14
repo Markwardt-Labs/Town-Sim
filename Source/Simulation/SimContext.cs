@@ -194,6 +194,7 @@ internal static class SimContextExtensions
         public bool Occupied(MapState map, Cell cell)
             => context.Active.Any(player => player.Map == map.Id && player.Stands(cell))
                 || context.State.Villagers.Values.Any(villager => villager.Arrived && villager.Following is null && villager.Map == map.Id && new Cell((int)villager.X, (int)villager.Y) == cell)
+                || context.State.Seek.Hiders.Any(hider => hider.Map == map.Id && hider.Spot == cell)
                 || context.State.HasBeastOn(map, cell);
 
         /// <summary>Gets whether a farmer has beside them a friend who helps in a certain way.</summary>

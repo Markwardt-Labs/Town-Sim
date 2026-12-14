@@ -152,7 +152,7 @@ internal sealed partial class MainMenu(ScreenServices services, IReadOnlyList<st
             error.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             error.CustomMinimumSize = new Vector2(220, 0);
             error.HorizontalAlignment = HorizontalAlignment.Center;
-            error.MaxLinesVisible = 2;
+            error.MaxLinesVisible = 3;
             error.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
             error.TooltipText = trouble;
             column.AddChild(error);

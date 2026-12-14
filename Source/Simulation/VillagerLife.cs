@@ -42,7 +42,7 @@ internal sealed class VillagerLife(IPathfinder pathfinder, IActions actions) : I
             }
 
             // Someone out with a farmer keeps to the farmer instead of their own plans, as one at the supper keeps their seat.
-            if (villager.Following is not null || context.State.Supper.Holds(villager.Id))
+            if (villager.Following is not null || context.State.Supper.Holds(villager.Id) || context.State.Seek.Holds(villager.Id))
             {
                 continue;
             }

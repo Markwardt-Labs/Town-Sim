@@ -41,7 +41,7 @@ internal sealed class SaveStore(IGameJson json, DataFolder folder) : ISaveStore
             GameState? state = json.Read<GameState>(System.IO.File.ReadAllText(PathOf(name)));
 
             // A file can parse and still be no game: whatever has no farm cannot be played.
-            if (state is { World: not null, Players: not null, Villagers: not null, Maps: not null } && state.Maps.ContainsKey("settlement"))
+            if (state.IsWhole)
             {
                 return state;
             }

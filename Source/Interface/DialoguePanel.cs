@@ -182,7 +182,7 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
             services.Ui.Navigate(this, Pad || keys);
         }
 
-        string now = $"{talk.Villager}:{talk.Ticket}:{talk.Thinking}:{self.Kindnesses.GetValueOrDefault(talk.Villager)}:{state.Villagers.GetValueOrDefault(talk.Villager)?.Following}:{state.World.LostBy}:{state.World.LostFound}:{state.World.Commission?.Dye}{state.World.Commission?.Given}:{state.Matches.Any(match => match.Neighbor == talk.Villager)}:{state.Supper.Holds(talk.Villager)}";
+        string now = $"{talk.Villager}:{talk.Ticket}:{talk.Thinking}:{self.Kindnesses.GetValueOrDefault(talk.Villager)}:{state.Villagers.GetValueOrDefault(talk.Villager)?.Following}:{state.World.LostBy}:{state.World.LostFound}:{state.World.Commission?.Dye}{state.World.Commission?.Given}:{state.Matches.Any(match => match.Neighbor == talk.Villager)}:{state.Supper.Holds(talk.Villager)}:{state.SeekRefusal}";
 
         if (now == shown)
         {
@@ -285,6 +285,12 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
             if (!state.Matches.Any(match => match.Neighbor == talk.Villager))
             {
                 Deed("Play Acorns and Berries", () => send(new PlayerCommand { Kind = CommandKind.Challenge, Text = talk.Villager }));
+            }
+
+            if (services.Catalog.Hiders.Any(hider => hider.Villager == talk.Villager) && state.SeekRefusal is null
+                && state.Villagers.GetValueOrDefault(talk.Villager) is { } playful && state.FreeToHide(playful))
+            {
+                Deed("Play hide and seek", () => send(new PlayerCommand { Kind = CommandKind.HideAndSeek, Text = talk.Villager }));
             }
 
             // The astronomer is the one to ask what is coming overhead.

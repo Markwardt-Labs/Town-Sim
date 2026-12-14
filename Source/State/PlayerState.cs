@@ -444,3 +444,13 @@ internal sealed class PlayerState
     private int[] Steps()
         => [50, 150, 300, 500, 750, 1100, 1500, 2000, 2600, 3300];
 }
+
+/// <summary>What can be told about a farmer as read from a file or a host.</summary>
+internal static class PlayerStateExtensions
+{
+    extension(PlayerState player)
+    {
+        /// <summary>Gets a value indicating whether the pack is of the right size and what is held is a slot of its hotbar.</summary>
+        public bool IsWhole => player.Inventory.Count == 36 && player.Selected is >= 0 and < 12;
+    }
+}

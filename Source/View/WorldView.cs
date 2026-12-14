@@ -55,6 +55,9 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     private readonly Dictionary<int, bool> leftward = [];
     private readonly HashSet<string> drawnLeftward = ["moray", "shark", "salamander"];
     private readonly HashSet<string> drawnRightward = ["boar", "wyrm", "ram", "toad", "mosquito", "scorpion", "serpent", "frost_wolf", "pit_hound", "tuskhog"];
+    private readonly HashSet<string> airborne = ["bat", "wisp", "ghost", "shade", "spirit", "hawk", "mosquito", "cinder_bat", "vapor_wisp", "petrel", "jellyfish"];
+    private readonly List<(Vector2 At, float When)> defeats = [];
+    private readonly List<(Vector2 At, float When, Rect2 Region, Vector2 Offset, bool Flip)> departed = [];
     private readonly Dictionary<int, Sprite2D> drops = [];
     private readonly Dictionary<int, Sprite2D> fronts = [];
     private readonly Dictionary<int, (string Item, float Rock)> sat = [];
@@ -80,6 +83,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     private readonly Dictionary<int, Sprite2D> slams = [];
     private readonly Wildlife wildlife = new(art);
     private readonly Breeze breeze = new();
+    private readonly HidingPeeks peeks = new(art, characters);
     private readonly Ambience ambience = new(art);
     private readonly Sparkles sparkles = new(art);
     private readonly Scraps scraps = new(art);
@@ -271,6 +275,24 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             return;
         }
 
+        if (name == "defeat")
+        {
+            // The effect is told a little above where the monster stood.
+            Beaten(new Vector2(x * 16, (y + 0.4f) * 16));
+        }
+
+        if (name is "hide_rustle" or "hide_giggle")
+        {
+            peeks.Tell(new Cell((int)x, (int)y), name == "hide_giggle");
+
+            if (name == "hide_rustle")
+            {
+                Spark("leaf", x + 0.5f, y + 0.2f, delay);
+            }
+
+            return;
+        }
+
         if (name == "leaf")
         {
             breeze.Shake(new Vector2(x * 16, (y * 16) + 21));
@@ -300,6 +322,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             "rainbow" => ("fx_spark", new Vector2(0, -22), 1.1f, 4),
             "fairy" => ("fx_spark", new Vector2(0, -16), 0.9f, 4),
             "defeat" => ("fx_poof", new Vector2(0, -6), 0.45f, 1),
+            "found" => ("fx_found", new Vector2(0, -8), 0.9f, 1),
             "levelup" => ("fx_levelup", new Vector2(0, -10), 1.2f, 1),
             _ => ("fx_leaf", new Vector2(0, 8), 0.3f, 2),
         };
@@ -589,6 +612,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         RaiseFlag(state, playerId);
         FadeCrowns(self, delta);
         FadeBuildings(map, self, delta);
+        DrawHiders(state, map, delta);
         DrawAnimals(state, self);
         PartNames();
         DrawBalls(state);
@@ -773,6 +797,8 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         orders.Clear();
         enemies.Clear();
         leftward.Clear();
+        defeats.Clear();
+        departed.Clear();
         drops.Clear();
         extras.Clear();
         animals.Clear();
@@ -788,6 +814,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         shows.Clear();
         wildlife.Clear();
         breeze.Clear();
+        peeks.Clear();
         ambience.Clear();
         scatterings.Clear();
         puddles.Clear();
@@ -1847,6 +1874,33 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         }
     }
 
+    // Who hides at hide and seek is drawn from what they are behind rather than as a figure standing about.
+    private void DrawHiders(GameState state, MapState map, float delta)
+    {
+        if (state.Seek.Hiders.Count == 0 && peeks.Areas.Count == 0)
+        {
+            return;
+        }
+
+        bool snowbound = map.Snowbound(state.World.Season);
+        bool sunbaked = !map.IsIndoors && !snowbound && state.World.Season == Season.Summer && map.Falling(state.World.Weather) == Weather.Sunny;
+
+        peeks.Step(sorted, state, shownMap,
+            hider => hider.Building is { } building ? buildings.GetValueOrDefault(building)
+                : objects.TryGetValue(map.Index(hider.Cover), out (string Sprite, Sprite2D Node) found) ? found.Node
+                : null,
+            villager =>
+            {
+                VillagerInfo info = catalog.Villager(villager)!;
+                Appearance look = snowbound && info.Look.Clothes.Neck == Neckwear.None ? info.Look with { Wrapped = true } : info.Look;
+                return (look, snowbound ? info.WinterHat : sunbaked ? info.SummerHat : null);
+            },
+            delta);
+    }
+
+    /// <summary>Gets where each neighbor hiding on the map shown can be seen, in pixels of the world, by villager.</summary>
+    public IReadOnlyDictionary<string, Rect2> Peeking => peeks.Areas;
+
     private Cell? BedBy(MapState map, PlayerState player)
     {
         Cell at = new((int)MathF.Floor(player.X), (int)MathF.Floor(player.Y));
@@ -2316,7 +2370,9 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             node.Scale = enemy.Hurt > 0 || enemy.Act == EnemyAct.Winding ? new Vector2(1.15f, 0.85f)
                 : enemy.Act == EnemyAct.Charging ? new Vector2(1.1f, 0.92f)
                 : Vector2.One;
-            node.Offset = new Vector2((-frame.X / 2) + (enemy.Act == EnemyAct.Winding && (int)(clock * 20) % 2 == 0 ? 1 : 0), -frame.Y + 3);
+            // What flies rises and sinks over its shadow, unless it is too dazed to stay up.
+            float hover = airborne.Contains(enemy.Kind) && enemy.Act != EnemyAct.Dazed ? MathF.Round(MathF.Sin((clock * 3.5f) + enemy.Id) * 1.5f) - 2 : 0;
+            node.Offset = new Vector2((-frame.X / 2) + (enemy.Act == EnemyAct.Winding && (int)(clock * 20) % 2 == 0 ? 1 : 0), -frame.Y + 3 + hover);
             Mark(node.GetNode<Sprite2D>("Mark"), enemy, frame.Y);
             Reach(enemy);
 
@@ -2343,12 +2399,54 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             slams.Remove(gone);
         }
 
+        defeats.RemoveAll(defeat => clock - defeat.When > 0.5f);
+        departed.RemoveAll(left => clock - left.When > 0.5f);
+
         foreach (int gone in enemies.Keys.Where(id => !seen.Contains(id)).ToList())
         {
+            Depart(enemies[gone]);
             enemies[gone].QueueFree();
             enemies.Remove(gone);
             leftward.Remove(gone);
         }
+    }
+
+    // The word of a defeat and the state without the monster come in either order, so each is kept a moment for the other.
+    private void Beaten(Vector2 at)
+    {
+        int found = departed.FindIndex(left => left.At.DistanceTo(at) < 14);
+
+        if (found < 0)
+        {
+            defeats.Add((at, clock));
+            return;
+        }
+
+        Collapse(departed[found].At, departed[found].Region, departed[found].Offset, departed[found].Flip);
+        departed.RemoveAt(found);
+    }
+
+    // One beaten goes down where it stood, while one that merely left is simply taken away.
+    private void Depart(Sprite2D node)
+    {
+        if (defeats.Any(defeat => defeat.At.DistanceTo(node.Position) < 14))
+        {
+            Collapse(node.Position, node.RegionRect, node.Offset, node.FlipH);
+            return;
+        }
+
+        departed.Add((node.Position, clock, node.RegionRect, node.Offset, node.FlipH));
+    }
+
+    // Flattens and whitens what is left of a beaten monster under its puff of smoke.
+    private void Collapse(Vector2 at, Rect2 region, Vector2 offset, bool flip)
+    {
+        Sprite2D node = new() { Texture = art.Sheet, RegionEnabled = true, RegionRect = region, Centered = false, Offset = offset, FlipH = flip, Position = at, SelfModulate = new Color(2.2f, 2.2f, 2.2f) };
+        sorted.AddChild(node);
+        Tween tween = node.CreateTween().SetParallel();
+        tween.TweenProperty(node, "scale", new Vector2(1.4f, 0.15f), 0.22f);
+        tween.TweenProperty(node, "self_modulate", new Color(1, 1, 1, 0.3f), 0.22f);
+        tween.Chain().TweenCallback(Callable.From(node.QueueFree));
     }
 
     // Where a slam will come down, drawn on the ground while the monster rears up, clearer as the blow nears.

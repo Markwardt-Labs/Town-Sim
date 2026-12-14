@@ -669,6 +669,14 @@ Move along the columns with left and right and drop with use or interact, or cli
 
 A finished game with a neighbor, won or lost, raises their friendship a little once a day, and 10 wins against neighbors between you is an achievement.
 
+## Hide and seek
+
+Finn, Marigold, Elowen, Tamsin, Wren, Lark and Samira are up for a game. Talk to one and choose **Play hide and seek**; now and then one of them asks first and waits for you to come and talk. There is one game a day, in a morning or afternoon of sunny weather that is not a festival.
+
+After a count of 8 seconds, the neighbor you asked and up to two others have hidden behind a tree, bush, rock, stump or building on the farm, or by the river. Each stays partly in sight: a head over a bush or rock, or a figure leaning out from a trunk or wall. Now and then their cover rustles or a giggle escapes, more often when you are near, and the clock line says how warm you are (Hot, Warm, Cool or Cold, or that nobody hides on this map). Interact with a hider or what hides them, from close by, to find them. The finder warms to them and is handed a small present.
+
+The game ends when everyone is found or the part of the day moves on, and whoever is still hidden has won. A hider who is needed elsewhere (supper, a table game, going along as a companion, or losing what hides them) drops out. A game is not taken up again from a save, though it still counts as the day's. The journal keeps count of finds and hiding places, and 12 finds between you is an achievement.
+
 ## Songs
 
 Lark teaches songs to friends, one a talk, as each farmer's own hearts allow. Play a learned song with N, from the journal or with **Play a song** while talking to Lark. Each can be played once a day by each player, and one with nothing to work on is kept for later.
@@ -982,7 +990,7 @@ Twelve books of the valley's old library are scattered through its work, and eac
 
 ## Achievements
 
-The settlement has 85 achievements for harvests, fishing, foraging, monsters, mine depth, the cave wyrm, yetis, reef sharks, sea pearls, gem settings, the Barrow King, farm stand sales, machine goods, animal goods, fruit, requests, sales, giant crops, geodes, petting, insects, winning the Anglers' Cup, every message in a bottle, the shrine, errands, sunken chests, secrets heard, the founders' journal, every kind of fish, settlement orders, crawling floors cleared, festivals, skill mastery, cooking, trade runs, wishes, lost property returned, days spent with neighbors, cross-bred flowers, buried treasure, gold medals at starting posts, lava quenched, lava salamanders felled, nights the lighthouse beacon was lit, fish landed at Gannet Head, good brews bottled, filling the brew book, finding every lost book, building snowmen and sandcastles, watching every bird, making every dye, filling sewing circle commissions, gold rosettes at the Valley Show, diners fed and a supper with nobody turned away hungry, colors of slime raised, waves won in the arena, pieces fired on potter's wheels and in kilns, a stone skipped seven times, pans washed at glints, lanterns floated, Lantern Night shows, breezy days spent flying kites, days spent soaking in the Steaming Hollow, fish landed there, every cloud shape, every figure of stars, playing in bands and treats toasted over a fire, tufts of tall grass cut, rainbows followed to their end, dances in fairy rings and every named flower arrangement. Each pays 300g to 5000g once. The journal lists them with their progress.
+The settlement has 88 achievements for harvests, fishing, foraging, monsters, mine depth, the cave wyrm, yetis, reef sharks, sea pearls, gem settings, the Barrow King, farm stand sales, machine goods, animal goods, fruit, requests, sales, giant crops, geodes, petting, insects, winning the Anglers' Cup, every message in a bottle, the shrine, errands, sunken chests, secrets heard, the founders' journal, every kind of fish, settlement orders, crawling floors cleared, festivals, skill mastery, cooking, trade runs, wishes, lost property returned, days spent with neighbors, cross-bred flowers, buried treasure, gold medals at starting posts, lava quenched, lava salamanders felled, nights the lighthouse beacon was lit, fish landed at Gannet Head, good brews bottled, filling the brew book, finding every lost book, building snowmen and sandcastles, watching every bird, making every dye, filling sewing circle commissions, gold rosettes at the Valley Show, diners fed and a supper with nobody turned away hungry, colors of slime raised, waves won in the arena, pieces fired on potter's wheels and in kilns, a stone skipped seven times, pans washed at glints, lanterns floated, Lantern Night shows, breezy days spent flying kites, days spent soaking in the Steaming Hollow, fish landed there, every cloud shape, every figure of stars, playing in bands and treats toasted over a fire, tufts of tall grass cut, rainbows followed to their end, dances in fairy rings and every named flower arrangement. Each pays 300g to 5000g once. The journal lists them with their progress.
 
 ## Festivals
 
@@ -1086,7 +1094,7 @@ Those who first settled the valley left 12 pages behind, found in order: sometim
 
 ## Playing together
 
-The host runs and saves the game, and up to 7 friends join (8 players in all). Progress, money, the home, projects, pets, shrine boons, the field guide, the notes from bottles, the wardens' tallies and the mailbox are shared. Each player has their own inventory, energy, health, skills, friendships and errands.
+The host runs and saves the game, and up to 7 friends join (8 players in all). A campaign holds up to 64 characters. Progress, money, the home, projects, pets, shrine boons, the field guide, the notes from bottles, the wardens' tallies and the mailbox are shared. Each player has their own inventory, energy, health, skills, friendships and errands.
 
 Wave (F1) beside a friend who is waving too and you **high five**: the first of each day gives each of you 10 energy.
 

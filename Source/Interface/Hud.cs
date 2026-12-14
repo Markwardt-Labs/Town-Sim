@@ -6,6 +6,7 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
     private readonly List<SlotButton> slots = [];
     private readonly ProgressBar health = new();
     private readonly ProgressBar energy = new();
+    private readonly List<Control> gauges = [];
     private readonly List<(Label Label, float Left, float Width, bool Said)> toasts = [];
     private readonly List<(Control Board, Label Label, string Item, int Count, float Left)> pickups = [];
     private readonly Dictionary<string, int> carried = [];
@@ -44,6 +45,9 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
 
     /// <summary>Gets or sets a value indicating whether a talk's panel lies over the foot of the screen.</summary>
     public bool Talking { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether a line is being reeled in, whose panel stands beside the middle of the screen.</summary>
+    public bool Reeling { get; set; }
 
     /// <summary>Gets or sets how much of the foot of the screen a talk's panel lies over.</summary>
     public float Under { get; set; }
@@ -148,13 +152,21 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
     public override void _Process(double delta)
     {
         // News waits for an open page or board to be shut, rather than peek out from behind it.
-        bool hidden = Paged || Beside > 0;
+        bool hidden = Paged || Beside > 0 || Reeling || (Talking && Crowded());
         bannerSeconds -= hidden ? 0 : (float)delta;
         banner.Visible = bannerSeconds > 0 && !hidden;
+
+        foreach (Control gauge in gauges)
+        {
+            // A wide page reaches over the bars, and half a bar would only peek out from behind it.
+            gauge.Visible = !(Paged && Beside > 0 && Size.X - Beside > gauge.Position.X);
+        }
 
         recapSeconds = MathF.Max(0, recapSeconds - (float)delta);
         // The board of the day gone steps aside for any page that is opened over it.
         recap.Visible = recapSeconds > 0 && !Covered;
+        // Long news hangs further down than the board starts.
+        recap.OffsetTop = recap.OffsetBottom = banner.Visible ? MathF.Max(46, banner.OffsetTop + banner.Size.Y + 2) : 46;
         recap.Modulate = Colors.White with { A = Math.Clamp(recapSeconds, 0, 1) };
         // A race's clock takes the newest messages' line.
         // A talk's panel lies over the foot of the screen, so news is read at the top until it ends, above the name tab of a tall one.
@@ -164,7 +176,9 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         // With the hotbar put away for a board, what is typed goes where it was, under the board rather than behind it.
         chat.OffsetTop = Beside > 0 ? -18 : -50;
         chat.OffsetBottom = chat.OffsetTop + 14;
-        float room = Beside > 0 ? Beside - messages.OffsetLeft - 3 : Talking ? talkingWidth : float.MaxValue;
+        float room = Beside > 0 ? Beside - messages.OffsetLeft - 3 : Talking || Reeling ? talkingWidth : float.MaxValue;
+        // Nor does the news run under the board of the day gone.
+        room = recap.Visible ? MathF.Min(room, recap.Position.X - messages.OffsetLeft - 3) : room;
         PlaceName((float)delta);
 
         for (int index = toasts.Count - 1; index >= 0; index--)
@@ -280,6 +294,10 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
             messages.OffsetBottom = MathF.Min(messages.OffsetBottom, top - 1);
         }
     }
+
+    // A tall talk leaves the news less room than the banner takes, which then waits until it is over.
+    private bool Crowded()
+        => toasts.Count > 0 && Size.Y + messages.OffsetBottom - messages.GetCombinedMinimumSize().Y < banner.OffsetTop + banner.Size.Y + 2;
 
     // The oldest messages make way where the pile would reach the banner or a raised hotbar. A new one is
     // only measured once its words have been wrapped.
@@ -410,6 +428,7 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         string timing = self.Dash is { } run ? $"{(run.Next == run.Flags.Count - 1 ? "Back to the post" : $"Flag {run.Next + 1} of {run.Flags.Count - 1}")}   {self.DashSeconds:0.0}s   Gold {run.Gold:0.0}s"
             : self.Map == "arena" ? Bout(state)
             : state.Supper.Running ? Service(state, self)
+            : state.Seek.Running ? Seeking(state, self)
             : "";
         clock.Visible = timing.Length > 0;
         // Nor may the timer be hidden under it: it moves along until the chat box closes.
@@ -420,6 +439,20 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         // A menu has its own pack to show, and the hotbar would only peek out from under it.
         toolbar.Visible = !Covered;
         dial.Visible = !Paged;
+    }
+
+    // How a game of hide and seek stands, and how near this farmer is to whoever is hidden.
+    private string Seeking(GameState state, PlayerState self)
+    {
+        SeekState seek = state.Seek;
+
+        if (seek.Count > 0)
+        {
+            return $"Hide and seek! No peeking... {MathF.Ceiling(seek.Count):0}";
+        }
+
+        string warmth = seek.Warmth(self.Map, self.X, self.Y) switch { 4 => "Hot!", 3 => "Warm", 2 => "Cool", 1 => "Cold", _ => "Nobody hides here" };
+        return $"Found {seek.Found} of {seek.Total}   {warmth}";
     }
 
     // Never over what is being typed.
@@ -562,5 +595,6 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         column.AddChild(bar);
         column.AddChild(services.Ui.Picture(services.Art.Get(icon), new Vector2(9, 9)));
         Pin(gauge, 1, 1, offset, new Vector2(15, 70));
+        gauges.Add(gauge);
     }
 }

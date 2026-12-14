@@ -283,6 +283,16 @@ internal static class MapStateExtensions
 
     extension(MapState map)
     {
+        /// <summary>Gets a value indicating whether it has a size, a tile for every cell of it and nothing outside it.</summary>
+        public bool IsWhole => map.Width > 0 && map.Height > 0 && map.Tiles.LongLength == (long)map.Width * map.Height
+            && map.Objects.Keys.Concat(map.Soil.Keys).All(map.Holds);
+
+        /// <summary>Tells whether an index is that of one of its tiles.</summary>
+        /// <param name="index">The index.</param>
+        /// <returns>True when it is.</returns>
+        public bool Holds(int index)
+            => index >= 0 && index < map.Tiles.Length;
+
         /// <summary>Gets the words for where it is, as news of something lying there puts it.</summary>
         public string Whereabouts => map.Id switch
         {

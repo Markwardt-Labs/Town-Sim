@@ -31,6 +31,27 @@ internal sealed class ActorSpriteTests(Node testScene) : TestClass(testScene)
         await TestScene.Frames();
     }
 
+    /// <summary>A long speech bubble is its wrapped height from the first frame it shows, not only from the next.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task ABubbleIsItsRightHeightAtOnce()
+    {
+        string words = "A very long thing to say that must wrap across several lines of the bubble, and then a little more of it.";
+        Label bubble = actor.GetChildren().OfType<Label>().Last();
+
+        foreach (string said in (string[])["Hi.", words, "Yes.", words])
+        {
+            actor.Pose(Vector2.Zero, Direction.Down, "Name", said, 0.1f);
+            actor.Animate(new ActorStatus(), 0, 0.1f);
+            float first = bubble.Size.Y;
+
+            await TestScene.Frames(1);
+            actor.Animate(new ActorStatus(), 0, 0.1f);
+
+            first.ShouldBe(bubble.Size.Y, said);
+        }
+    }
+
     /// <summary>The shadow under the feet stretches with the other shadows and stays centred under them.</summary>
     [Test]
     public void TheShadowFollowsTheSun()

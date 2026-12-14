@@ -27,9 +27,10 @@ internal interface IGameJson
 internal sealed class GameJson : IGameJson
 {
     private readonly JsonSerializerOptions options = new() { Converters = { new JsonStringEnumConverter() } };
+    private readonly JsonSerializerOptions reading;
     private readonly JsonSerializerOptions still;
 
-    /// <summary>Builds the two ways of writing.</summary>
+    /// <summary>Builds the ways of writing and reading.</summary>
     public GameJson()
     {
         string[] motion = ["X", "Y", "Facing", "Moving", "Sprinting", "ActivitySeconds", "Invulnerable", "BubbleSeconds", "DashSeconds", "Act", "ActSeconds", "ActItem", "Swings"];
@@ -46,6 +47,18 @@ internal sealed class GameJson : IGameJson
             }
         });
         still = new JsonSerializerOptions(options) { TypeInfoResolver = resolver };
+
+        // A game or a message may come from another machine or an edited file, so a null where the game expects something is refused.
+        System.Text.Json.Serialization.Metadata.DefaultJsonTypeInfoResolver whole = new();
+        whole.Modifiers.Add(type =>
+        {
+            // An empty slot of a pack or a chest is the one thing a collection holds nothing for.
+            if (type.Kind is System.Text.Json.Serialization.Metadata.JsonTypeInfoKind.Enumerable or System.Text.Json.Serialization.Metadata.JsonTypeInfoKind.Dictionary && type.ElementType != typeof(ItemStack))
+            {
+                type.OnDeserialized = Fill;
+            }
+        });
+        reading = new JsonSerializerOptions(options) { TypeInfoResolver = whole, RespectNullableAnnotations = true };
     }
 
     /// <inheritdoc />
@@ -54,9 +67,22 @@ internal sealed class GameJson : IGameJson
 
     /// <inheritdoc />
     public T Read<T>(string text)
-        => JsonSerializer.Deserialize<T>(text, options) ?? throw new JsonException("Nothing was there to read.");
+        => JsonSerializer.Deserialize<T>(text, typeof(T) == typeof(GameState) || typeof(T) == typeof(NetMessage) ? reading : options) ?? throw new JsonException("Nothing was there to read.");
 
     /// <inheritdoc />
     public string Fingerprint<T>(T value)
         => JsonSerializer.Serialize(value, still);
+
+    private void Fill(object collection)
+    {
+        System.Collections.IEnumerable entries = collection is System.Collections.IDictionary map ? map.Values : (System.Collections.IEnumerable)collection;
+
+        foreach (object? entry in entries)
+        {
+            if (entry is null)
+            {
+                throw new JsonException("Something is missing from a list.");
+            }
+        }
+    }
 }

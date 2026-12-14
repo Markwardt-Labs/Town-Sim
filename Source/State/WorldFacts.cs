@@ -295,6 +295,9 @@ internal sealed class WorldFacts
     /// <summary>Gets or sets the lost books found for the settlement's library.</summary>
     public HashSet<string> Books { get; set; } = [];
 
+    /// <summary>Gets or sets the kinds of hiding place a neighbor has been found at.</summary>
+    public HashSet<string> HidingPlaces { get; set; } = [];
+
     /// <summary>Gets today's festival when it is one the calendar holds, rather than one the storyteller declared.</summary>
     [JsonIgnore]
     public string? Holiday => Festival.Length > 0 && Festival == Season.FestivalOn(DayOfSeason) ? Festival : null;

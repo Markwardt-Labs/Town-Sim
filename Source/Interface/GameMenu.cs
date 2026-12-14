@@ -24,6 +24,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     private bool fresh;
     private int newest = -1;
     private MenuPage dressedFrom = MenuPage.Pack;
+    private Tween? fade;
 
     /// <summary>Gets a value indicating whether the game runs and is saved on this machine.</summary>
     public bool IsHost { get; init; }
@@ -246,6 +247,12 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         // A new page starts from its own first button, not from wherever the last one's focus happened to be.
         fresh = true;
         newest = -1;
+
+        if (!Visible && IsInsideTree())
+        {
+            FadeIn();
+        }
+
         Visible = true;
         scroll.ScrollVertical = 0;
 
@@ -253,6 +260,15 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         {
             send(new PlayerCommand { Kind = CommandKind.ReadMail });
         }
+    }
+
+    // Only the opacity moves, so that buttons are where they will stay from the first frame and can be pressed at once.
+    private void FadeIn()
+    {
+        fade?.Kill();
+        Modulate = Colors.White with { A = 0 };
+        fade = CreateTween();
+        fade.TweenProperty(this, "modulate:a", 1f, 0.1f);
     }
 
     /// <summary>Goes to the tab beside this one.</summary>
@@ -576,7 +592,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         if (Page == MenuPage.Journal)
         {
             // The chronicle stops growing at its limit, so its newest entry is what tells it has moved on.
-            now.Append('|').Append(world.Journal.LastOrDefault()).Append('|').AppendJoin(',', state.Villagers.Values.Select(other => other.Partner));
+            now.Append('|').Append(world.Total("hiders_found")).Append(world.Journal.LastOrDefault()).Append('|').AppendJoin(',', state.Villagers.Values.Select(other => other.Partner));
             now.Append('|').AppendJoin(',', services.Catalog.Achievements.Select(goal => world.Total(goal.Total)));
             now.Append('|').AppendJoin(',', services.Catalog.Hunts.Select(hunt => world.Total("slain_" + hunt.Enemy)));
             now.Append('|').Append(state.Arena.PaidDay).Append(':').Append(state.Arena.Paid).Append(':').Append(world.Total("arena_best"));
@@ -1122,6 +1138,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         Beacon(page, state);
         BrewBook(page, state, self);
         DyeBook(page, state);
+        HideAndSeek(page, state);
         Note(page, $"Collection {state.World.Collection.Count}/{services.Catalog.Collectibles.Count}{(state.World.Collection.Count > 0 ? ": " + string.Join(", ", state.World.Collection.Select(item => services.Catalog.Items[item].Name)) : "")}");
 
         if (state.Animals.Count > 0)
@@ -1189,6 +1206,20 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         {
             Note(page, entry);
         }
+    }
+
+    private void HideAndSeek(VBoxContainer page, GameState state)
+    {
+        int found = state.World.Total("hiders_found");
+
+        if (found == 0)
+        {
+            return;
+        }
+
+        Note(page, "Hide and seek", 8, services.Ui.Heading);
+        Note(page, $"Neighbors found: {found}. Hiding places seen through: {string.Join(", ", state.World.HidingPlaces.Order(StringComparer.Ordinal))}.");
+        Note(page, $"{string.Join(", ", services.Catalog.Hiders.Select(hider => services.Catalog.Villager(hider.Villager)!.Name))} will play, once a day, in a fair morning or afternoon.");
     }
 
     // A tab turns to whatever is added to the page next, which an empty marker holds the place of.
@@ -1294,8 +1325,14 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         }
 
         Note(page, "From your pack", 8, services.Ui.Heading);
+        List<string> usable = [.. self.Inventory.OfType<ItemStack>().Select(stack => stack.Item).Distinct().Where(item => !pot.Contains(item) && services.Alchemy.Refusal(services.Catalog, item) is null)];
 
-        foreach (string item in self.Inventory.OfType<ItemStack>().Select(stack => stack.Item).Distinct().Where(item => !pot.Contains(item) && services.Alchemy.Refusal(services.Catalog, item) is null))
+        if (usable.Count == 0)
+        {
+            Note(page, pot.Count == 0 ? "Nothing you carry will go in." : "Nothing else you carry will go in.");
+        }
+
+        foreach (string item in usable)
         {
             HBoxContainer row = Entry(page, "item_" + item, $"{services.Catalog.Items[item].Name} ({self.Inventory.CountOf(item)})");
             Button add = services.Ui.Button("Add", () => pot.Add(item));

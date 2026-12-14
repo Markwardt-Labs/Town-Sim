@@ -39,6 +39,9 @@ internal sealed class GameState
     /// <summary>Gets or sets the tavern's bill of fare and supper service.</summary>
     public SupperState Supper { get; set; } = new();
 
+    /// <summary>Gets or sets the neighbors' game of hide and seek.</summary>
+    public SeekState Seek { get; set; } = new();
+
     /// <summary>Gets or sets the table games under way.</summary>
     public List<MatchState> Matches { get; set; } = [];
 
@@ -96,6 +99,13 @@ internal static class GameStateExtensions
 {
     extension(GameState state)
     {
+        /// <summary>Gets a value indicating whether it holds together as a game: what is read from a file or a host need not.</summary>
+        public bool IsWhole => state.World.Day >= 1 && state.Maps.ContainsKey("settlement")
+            && state.Maps.All(pair => pair.Key == pair.Value.Id && pair.Value.IsWhole)
+            && state.Players.All(pair => pair.Key == pair.Value.Id && pair.Value.IsWhole)
+            && state.Villagers.All(pair => pair.Key == pair.Value.Id)
+            && state.Matches.All(match => match.IsWhole);
+
         /// <summary>Gets a value indicating whether the sunken reef can be got to: the sailboat is mended and a farmer has a diving helmet.</summary>
         public bool CanDive => state.World.Cleared.Contains("skiff") && state.Players.Values.Any(player => player.Inventory.CountOf("diving_helmet") > 0);
 

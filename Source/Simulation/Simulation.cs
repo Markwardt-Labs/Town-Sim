@@ -16,6 +16,12 @@ internal interface ISimulation
     /// <returns>The character.</returns>
     PlayerState Join(string name, string? key = null, Appearance? look = null);
 
+    /// <summary>Tells whether someone joining under a name can be taken in: a game only holds so many characters.</summary>
+    /// <param name="name">The player's name.</param>
+    /// <param name="key">The secret of the joiner's machine.</param>
+    /// <returns>True when the name takes up a character already there, or there is room for another.</returns>
+    bool Room(string name, string? key);
+
     /// <summary>Finds the character this machine is already playing under a name, as when it comes back before it was missed.</summary>
     /// <param name="name">The name asked for.</param>
     /// <param name="key">The machine's secret.</param>
@@ -66,7 +72,7 @@ internal interface ISimulation
     internal sealed class Factory(ICatalog catalog, IMapGenerator generator, IMovement movement, IActions actions, ICombat combat, IFishing fishing,
         ISettlement settlement, ISocial social, IEconomy economy, IVillagerLife villagers, IDayCycle days,
         IRanch ranch, IMuseum museum, IFestivals festivals, IWorldUpgrade upgrade, IBombs bombs, IAchievements achievements, IPets pets,
-        ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands, IOrders orders, IExpeditions expeditions, IWaystones waystones, INeighbors neighbors, ISunpetals sunpetals, ISky sky, ICompanions companions, IFarmStand stand, ISongs songs, IKeepsakes keepsakes, IDiving diving, IDash dash, IVolcano volcano, IDisplays displays, IAlchemy alchemy, IHutch hutch, IArena arena, ISupper supper, IBirds birds, IWeaving weaving, IBathhouse bathhouse, ISeating seating, IShoals shoals, IRecital recital, IRoasting roasting, ITabletop tabletop, IBoating boating, IWonders wonders, IEasels easels) : IFactory
+        ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands, IOrders orders, IExpeditions expeditions, IWaystones waystones, INeighbors neighbors, ISunpetals sunpetals, ISky sky, ICompanions companions, IFarmStand stand, ISongs songs, IKeepsakes keepsakes, IDiving diving, IDash dash, IVolcano volcano, IDisplays displays, IAlchemy alchemy, IHutch hutch, IArena arena, ISupper supper, IBirds birds, IWeaving weaving, IBathhouse bathhouse, ISeating seating, IShoals shoals, IRecital recital, IRoasting roasting, ITabletop tabletop, IBoating boating, IWonders wonders, IEasels easels, IHideAndSeek hideAndSeek) : IFactory
     {
         /// <inheritdoc />
         public GameState NewWorld(int seed)
@@ -122,6 +128,11 @@ internal interface ISimulation
         /// <inheritdoc />
         public ISimulation Create(GameState state)
         {
+            if (Unknown(state) is { } strange)
+            {
+                throw new InvalidDataException($"The game holds '{strange}', which there is no such thing as.");
+            }
+
             upgrade.Apply(state);
             // Not HashCode, which differs from one process to the next: a save plays on the same way wherever it is loaded.
             SimContext context = new(state, catalog, new Random(unchecked((state.World.Seed * 397) ^ state.World.Day)));
@@ -152,14 +163,25 @@ internal interface ISimulation
             // Nobody is left at a game table by a saved game.
             state.Matches.Clear();
             arena.Restore(context);
+            // Nor is anyone left in hiding.
+            hideAndSeek.Abandon(context);
 
             if (state.Villagers.Values.All(villager => villager.Schedule.Count == 0))
             {
                 villagers.Plan(context);
             }
 
-            return new Simulation(context, movement, actions, combat, fishing, settlement, social, economy, villagers, days, ranch, museum, festivals, bombs, achievements, pets, critters, archery, shrine, skills, errands, orders, expeditions, waystones, neighbors, sunpetals, sky, companions, stand, songs, keepsakes, dash, displays, alchemy, hutch, arena, supper, birds, weaving, bathhouse, seating, shoals, recital, roasting, tabletop, boating, wonders, easels);
+            return new Simulation(context, movement, actions, combat, fishing, settlement, social, economy, villagers, days, ranch, museum, festivals, bombs, achievements, pets, critters, archery, shrine, skills, errands, orders, expeditions, waystones, neighbors, sunpetals, sky, companions, stand, songs, keepsakes, dash, displays, alchemy, hutch, arena, supper, birds, weaving, bathhouse, seating, shoals, recital, roasting, tabletop, boating, wonders, easels, hideAndSeek);
         }
+
+        // A name edited into a save that nothing answers to would break the game each time it was looked up.
+        private string? Unknown(GameState state)
+            => state.Villagers.Keys.FirstOrDefault(villager => catalog.Villagers.All(known => known.Id != villager))
+                ?? state.Players.Values.SelectMany(player => player.Inventory.OfType<ItemStack>().Select(stack => stack.Item)
+                        .Concat(new[] { player.Ring, player.Hat, player.Boots, player.Tackle }.OfType<string>()))
+                    .Concat(state.Maps.Values.SelectMany(map => map.Objects.Values).SelectMany(found => found.Contents?.OfType<ItemStack>() ?? []).Select(stack => stack.Item))
+                    .Concat(state.Drops.Select(drop => drop.Item))
+                    .FirstOrDefault(item => !catalog.Items.ContainsKey(item));
     }
 }
 
@@ -167,16 +189,18 @@ internal interface ISimulation
 internal sealed class Simulation(ISimContext context, IMovement movement, IActions actions, ICombat combat, IFishing fishing,
     ISettlement settlement, ISocial social, IEconomy economy, IVillagerLife villagers, IDayCycle days,
     IRanch ranch, IMuseum museum, IFestivals festivals, IBombs bombs, IAchievements achievements, IPets pets,
-    ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands, IOrders orders, IExpeditions expeditions, IWaystones waystones, INeighbors neighbors, ISunpetals sunpetals, ISky sky, ICompanions companions, IFarmStand stand, ISongs songs, IKeepsakes keepsakes, IDash dash, IDisplays displays, IAlchemy alchemy, IHutch hutch, IArena arena, ISupper supper, IBirds birds, IWeaving weaving, IBathhouse bathhouse, ISeating seating, IShoals shoals, IRecital recital, IRoasting roasting, ITabletop tabletop, IBoating boating, IWonders wonders, IEasels easels) : ISimulation
+    ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands, IOrders orders, IExpeditions expeditions, IWaystones waystones, INeighbors neighbors, ISunpetals sunpetals, ISky sky, ICompanions companions, IFarmStand stand, ISongs songs, IKeepsakes keepsakes, IDash dash, IDisplays displays, IAlchemy alchemy, IHutch hutch, IArena arena, ISupper supper, IBirds birds, IWeaving weaving, IBathhouse bathhouse, ISeating seating, IShoals shoals, IRecital recital, IRoasting roasting, ITabletop tabletop, IBoating boating, IWonders wonders, IEasels easels, IHideAndSeek hideAndSeek) : ISimulation
 {
     private readonly Dictionary<string, (float X, float Y, bool Sprint)> headings = [];
     private readonly HashSet<string> knocked = [];
     private readonly Dictionary<string, float> soaking = [];
     private readonly Dictionary<string, float> restyled = [];
-    // How many seconds of talk each has in hand against the next message, and who has been told to slow down.
-    private readonly Dictionary<string, float> chattered = [];
+    // How many seconds each owes for what everyone else was made to see or hear of them lately, and who has been told to slow down.
+    private readonly Dictionary<(string Player, CommandKind Kind), float> chattered = [];
     private readonly HashSet<string> hushed = [];
     private readonly int burst = 5;
+    // Far more than ever play together, but a machine that joined under name after name must not swell the game without end.
+    private readonly int characters = 64;
 
     /// <inheritdoc />
     public ISimContext Context => context;
@@ -188,14 +212,8 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
     public PlayerState Join(string name, string? key = null, Appearance? look = null)
     {
         string clean = Clean(name);
-        string id = clean.ToLowerInvariant();
         string? claim = Claim(key);
-
-        // A name gives the character made under it only to the machine that made it, so nobody can take another's by typing it.
-        for (int number = 2; context.State.Players.TryGetValue(id, out PlayerState? taken) && (taken.Connected || (taken.Key is not null && taken.Key != claim)); number++)
-        {
-            id = $"{clean.ToLowerInvariant()} {number}";
-        }
+        string id = Place(clean, claim);
 
         if (!context.State.Players.TryGetValue(id, out PlayerState? player))
         {
@@ -224,6 +242,10 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
 
         return Resume(id, key);
     }
+
+    /// <inheritdoc />
+    public bool Room(string name, string? key)
+        => context.State.Players.Count < characters || context.State.Players.ContainsKey(Place(Clean(name), Claim(key)));
 
     /// <inheritdoc />
     public string? Own(string? key, Func<string, bool>? held = null)
@@ -303,6 +325,11 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
 
             arena.Withdraw(context, leaving);
             tabletop.Leave(context, leaving);
+
+            if (!context.Active.Any())
+            {
+                hideAndSeek.Abandon(context);
+            }
 
             context.Toast(null, $"{leaving.Name} left.");
         }
@@ -437,9 +464,14 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             case CommandKind.Trash when Slot(command.Number) && actor.Inventory[command.Number] is { } waste && context.Catalog.Items[waste.Item].Stacks:
                 actor.Inventory[command.Number] = null;
                 break;
-            case CommandKind.MoveOn:
+            case CommandKind.MoveOn when actor.ReadyToMoveOn != (command.Number != 0):
                 actor.ReadyToMoveOn = command.Number != 0;
-                context.Toast(null, actor.ReadyToMoveOn ? $"{actor.Name} is ready for {(context.State.Phase == DayPhase.Evening ? "bed" : "the day to move on")}." : $"{actor.Name} would like a little longer.");
+
+                if (Spend(actor, CommandKind.MoveOn))
+                {
+                    context.Toast(null, actor.ReadyToMoveOn ? $"{actor.Name} is ready for {(context.State.Phase == DayPhase.Evening ? "bed" : "the day to move on")}." : $"{actor.Name} would like a little longer.");
+                }
+
                 break;
             case CommandKind.Sort when command.Number == 0:
                 actor.Inventory.Tidy(context.Catalog.Items, 12);
@@ -473,6 +505,9 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
                 break;
             case CommandKind.Companion:
                 companions.Ask(context, actor, command.Text);
+                break;
+            case CommandKind.HideAndSeek:
+                hideAndSeek.Ask(context, actor, command.Text);
                 break;
             case CommandKind.Stargaze:
                 sky.Foretell(context, actor);
@@ -598,7 +633,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             }
         }
 
-        foreach (string id in chattered.Keys.ToList())
+        foreach ((string Player, CommandKind Kind) id in chattered.Keys.ToList())
         {
             if ((chattered[id] -= seconds) <= 0)
             {
@@ -638,6 +673,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
 
         if (!paused)
         {
+            hideAndSeek.Update(context, seconds);
             villagers.Update(context, seconds);
             companions.Update(context, seconds);
             combat.Update(context, seconds);
@@ -720,9 +756,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
     // A few messages may follow close on one another, and one a second after that, which no typist outruns.
     private void Say(PlayerState actor, string words)
     {
-        float owed = chattered.GetValueOrDefault(actor.Id);
-
-        if (owed > burst - 1)
+        if (!Spend(actor, CommandKind.Chat))
         {
             // Told once for each flurry, or a flood would be answered with a flood.
             if (hushed.Add(actor.Id))
@@ -735,9 +769,22 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             return;
         }
 
-        chattered[actor.Id] = owed + 1;
         hushed.Remove(actor.Id);
         context.Events.Add(new SimEvent { Kind = SimEventKind.Chat, Text = $"{actor.Name}: {words}" });
+    }
+
+    // What one farmer can make everyone else see or hear is rationed, or a held-down button would bury their screens.
+    private bool Spend(PlayerState actor, CommandKind kind)
+    {
+        float owed = chattered.GetValueOrDefault((actor.Id, kind));
+
+        if (owed > burst - 1)
+        {
+            return false;
+        }
+
+        chattered[(actor.Id, kind)] = owed + 1;
+        return true;
     }
 
     // Words from another machine are kept to one line, so that none can stretch a name or a message down the screen.
@@ -747,6 +794,19 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
 
         // Characters that only shape their neighbors, with nothing to shape, would be a name nobody can see.
         return kept.All(letter => char.IsWhiteSpace(letter) || char.GetUnicodeCategory(letter) == System.Globalization.UnicodeCategory.Format) ? "" : kept;
+    }
+
+    // A name gives the character made under it only to the machine that made it, so nobody can take another's by typing it.
+    private string Place(string clean, string? claim)
+    {
+        string id = clean.ToLowerInvariant();
+
+        for (int number = 2; context.State.Players.TryGetValue(id, out PlayerState? taken) && (taken.Connected || (taken.Key is not null && taken.Key != claim)); number++)
+        {
+            id = $"{clean.ToLowerInvariant()} {number}";
+        }
+
+        return id;
     }
 
     private string? Claim(string? key)
@@ -798,7 +858,11 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
         else if (actor.Activity == PlayerActivity.Idle && actor.Conversation is null)
         {
             actor.Mounted = true;
-            context.Sound("horse", actor.Map, actor.X, actor.Y);
+
+            if (Spend(actor, CommandKind.Mount))
+            {
+                context.Sound("horse", actor.Map, actor.X, actor.Y);
+            }
         }
     }
 
@@ -870,7 +934,11 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
         }
 
         Wear(actor, kind, stack.Item);
-        context.Sound("craft", actor.Map, actor.X, actor.Y);
+
+        if (Spend(actor, CommandKind.Equip))
+        {
+            context.Sound("craft", actor.Map, actor.X, actor.Y);
+        }
     }
 
     private void Wear(PlayerState actor, ItemKind kind, string? item)

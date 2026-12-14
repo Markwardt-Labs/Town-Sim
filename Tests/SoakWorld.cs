@@ -410,6 +410,12 @@ internal sealed class SoakWorld : IDisposable
             return;
         }
 
+        if (random.Next(State.Seek.Running ? 8 : 150) == 0)
+        {
+            Seek(player);
+            return;
+        }
+
         if (random.Next(5) == 0)
         {
             Chore(player);
@@ -484,6 +490,36 @@ internal sealed class SoakWorld : IDisposable
         };
         Stepped(open);
         Check(false);
+    }
+
+    // A game of hide and seek is got up, or somebody in one is gone looking for.
+    private void Seek(PlayerState player)
+    {
+        if (!State.Seek.Running)
+        {
+            State.World.Weather = Weather.Sunny;
+            State.Seek.Day = 0;
+            string asked = Any(Catalog.Hiders).Villager;
+            player.Conversation = new Conversation { Villager = asked, Line = "A game?" };
+            Send(player, new PlayerCommand { Kind = CommandKind.HideAndSeek, Text = asked });
+            return;
+        }
+
+        if (random.Next(2) == 0)
+        {
+            Run(random.Next(1, 10));
+        }
+
+        List<HiderState> unfound = [.. State.Seek.Hiders.Where(hider => !hider.Found)];
+
+        if (unfound.Count == 0)
+        {
+            return;
+        }
+
+        HiderState sought = Any(unfound);
+        Stand(player, sought.Map, sought.Spot);
+        Act(player, CommandKind.Interact, random.Next(2) == 0 ? sought.Spot : sought.Cover);
     }
 
     private void Chore(PlayerState player)
@@ -949,12 +985,15 @@ internal sealed class SoakWorld : IDisposable
             case CommandKind.Errand or CommandKind.Kindness or CommandKind.Companion or CommandKind.Challenge or CommandKind.ReturnKeepsake:
                 text = Any(Catalog.Villagers).Id;
 
-                if (random.Next(2) == 0 && State.Villagers[text] is { } friend)
+                if (random.Next(2) == 0 && State.Villagers[text] is { } friend && State.Maps.ContainsKey(friend.Map))
                 {
                     Stand(player, friend.Map, new Cell((int)friend.X - 1, (int)friend.Y));
                     Check(false);
                 }
 
+                break;
+            case CommandKind.HideAndSeek:
+                text = Any(Catalog.Hiders).Villager;
                 break;
             case CommandKind.Build:
                 text = Any(Catalog.Projects).Id;
@@ -1290,12 +1329,17 @@ internal sealed class SoakWorld : IDisposable
         foreach ((string name, int count, int limit) in (ReadOnlySpan<(string, int, int)>)[
             ("drops", State.Drops.Count, 600), ("letters", world.Letters.Count, 80), ("journal", world.Journal.Count, 400), ("requests", world.Requests.Count, 40),
             ("enemies", State.Enemies.Count, 400), ("critters", State.Critters.Count, 100), ("birds", State.Birds.Count, 60), ("arrows", State.Arrows.Count, 40), ("bombs", State.Bombs.Count, 40),
-            ("animals", State.Animals.Count, 40), ("slimes", State.Slimes.Count, 40), ("matches", State.Matches.Count, 8), ("children", world.Children.Count, 8), ("maps", State.Maps.Count, 90), ("launches", world.Launches.Count, 100)])
+            ("animals", State.Animals.Count, 40), ("slimes", State.Slimes.Count, 40), ("matches", State.Matches.Count, 8), ("children", world.Children.Count, 8), ("hiders", State.Seek.Hiders.Count, 3), ("maps", State.Maps.Count, 90), ("launches", world.Launches.Count, 100)])
         {
             if (count > limit)
             {
                 Fault("many " + name, $"there are {count} {name}: {last}");
             }
+        }
+
+        foreach (VillagerState lost in State.Villagers.Values.Where(villager => villager.Map == "hiding" && (dawn || !State.Seek.Holds(villager.Id))))
+        {
+            Fault("hidden " + lost.Id, $"{lost.Id} is still hiding with no game on: {last}");
         }
 
         foreach (KeyValuePair<string, int> total in world.Totals.Where(total => total.Value < 0))

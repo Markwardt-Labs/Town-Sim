@@ -113,6 +113,8 @@ internal sealed class SoundBank : ISoundBank
             effects[name] = sound = name.StartsWith("song_", StringComparison.Ordinal) ? Jingle(name)
                 : name.StartsWith("tune_", StringComparison.Ordinal) ? Recite(name)
                 : name == "gobble" ? Gobble()
+                : name == "giggle" ? Giggle()
+                : name == "found" ? Jingle(name)
                 : Synthesize(shape.From, shape.To, shape.Seconds, shape.Noise, name.Length);
         }
 
@@ -164,6 +166,25 @@ internal sealed class SoundBank : ISoundBank
         return Wave(samples, rate, false);
     }
 
+    // Three short hoots that climb, each falling away, as of somebody trying not to laugh.
+    private AudioStreamWav Giggle()
+    {
+        int rate = 22050;
+        float[] samples = new float[(int)(rate * 0.36f)];
+        float phase = 0;
+
+        for (int index = 0; index < samples.Length; index++)
+        {
+            float at = (float)index / samples.Length * 3;
+            float within = at % 1;
+            phase += (880 + ((int)at * 130) - (within * 260)) / rate;
+            float wave = phase % 1 < 0.5f ? 0.22f : -0.22f;
+            samples[index] = wave * MathF.Sin(within * MathF.PI) * MathF.Min(1, index / 80f);
+        }
+
+        return Wave(samples, rate, false);
+    }
+
     // A turkey's call breaks into quick pulses that tumble up and down as they fall away, which one sweep cannot say.
     private AudioStreamWav Gobble()
     {
@@ -189,6 +210,7 @@ internal sealed class SoundBank : ISoundBank
         int rate = 22050;
         (float Beat, float[] Notes) phrase = name switch
         {
+            "found" => (0.09f, [523.3f, 659.3f, 784, 1046.5f]),
             "song_homeward" => (0.2f, [392, 523.3f, 493.9f, 392, 329.6f, 392]),
             "song_strider" => (0.12f, [392, 440, 493.9f, 587.3f, 493.9f, 587.3f, 659.3f, 784]),
             "song_furrow" => (0.18f, [329.6f, 392, 440, 392, 523.3f, 440]),

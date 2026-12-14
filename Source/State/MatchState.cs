@@ -120,3 +120,13 @@ internal sealed record MatchState
         return [];
     }
 }
+
+/// <summary>What can be told about a table game as read from a file or a host.</summary>
+internal static class MatchStateExtensions
+{
+    extension(MatchState match)
+    {
+        /// <summary>Gets a value indicating whether the board has all its places.</summary>
+        public bool IsWhole => match.Board.Length == 42;
+    }
+}

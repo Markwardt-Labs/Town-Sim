@@ -202,6 +202,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         // At the game table the hotbar is away anyway, and the timer of a supper goes below the board.
         hud.Raised = !menu.IsOpen && (seated || world.NearsBottom(self));
         fishing.Aside = world.NearsRight(self);
+        hud.Reeling = fishing.IsPlaying;
         // Whoever is asleep, knocked down or soaking is offered nothing, since nothing would answer; a line in the water can be drawn in.
         string offered = self.Activity == PlayerActivity.Casting ? "Space: Reel in" : nearby.Prompt;
         hud.Refresh(state, self, busy || self.Activity is PlayerActivity.Sleeping or PlayerActivity.Downed or PlayerActivity.Soaking ? "" : Buttoned(offered));
@@ -591,6 +592,14 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         if (Table(state, self, map) is { } table)
         {
             return table;
+        }
+
+        // Only what is faced or stood on gives a hider away, never mere nearness.
+        if (state.Seek.Count <= 0 && state.Seek.Hiders.FirstOrDefault(hider => !hider.Found && hider.Map == self.Map
+            && MathF.Abs(hider.Spot.X + 0.5f - self.X) <= 2.4f && MathF.Abs(hider.Spot.Y + 0.6f - self.Y) <= 2.4f
+            && (Ahead(self) == hider.Spot || Ahead(self) == hider.Cover || map.Underfoot(self.X, self.Y) == hider.Spot)) is { } hidden)
+        {
+            return (hidden.Cover, "E: Found you!");
         }
 
         VillagerState? near = state.Villagers.Values

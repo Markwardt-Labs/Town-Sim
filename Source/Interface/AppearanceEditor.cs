@@ -248,7 +248,8 @@ internal sealed partial class AppearanceEditor(ScreenServices services, Appearan
 
         if (called is not null)
         {
-            HBoxContainer who = ui.Row(2);
+            // The label stands over the box, which needs the whole width for the longest name.
+            VBoxContainer who = ui.Column(1);
             side.AddChild(who);
             who.AddChild(ui.Text("Name", 7));
             name = new LineEdit { Name = "CharacterName", Text = called, MaxLength = 16, SizeFlagsHorizontal = SizeFlags.ExpandFill, SelectAllOnFocus = true }.ShutMenuOnBack();

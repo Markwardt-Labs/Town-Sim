@@ -114,6 +114,9 @@ internal interface ICatalog
     /// <summary>Gets what each villager is like to have along for a day.</summary>
     IReadOnlyList<CompanionInfo> Companions { get; }
 
+    /// <summary>Gets the neighbors who like a game of hide and seek.</summary>
+    IReadOnlyList<HiderInfo> Hiders { get; }
+
     /// <summary>Gets the songs villagers teach, in the order they are learned.</summary>
     IReadOnlyList<SongInfo> Songs { get; }
 
@@ -1728,6 +1731,7 @@ internal sealed class Catalog : ICatalog
             Goal("keepsakes", "Finder's Honor", "Bring back 10 lost keepsakes between you", "keepsakes", 10, 2000),
             Goal("wishes", "Wishful Thinking", "Make 20 wishes at the well between you", "wishes", 20, 800),
             Goal("company", "Good Company", "Spend a good while out with 5 different neighbors", "companions", 5, 1500),
+            Goal("seeker", "Ready or Not", "Find 12 neighbors at hide and seek", "hiders_found", 12, 1000),
             Goal("beacon", "Keeper of the Flame", "Light the headland's beacon on 14 nights", "beacons", 14, 1500),
             Goal("headland_fish", "Cliff Angler", "Land 25 fish at Gannet Head", "headland_fish", 25, 1200),
             Goal("soaks", "Thoroughly Steeped", "Soak long enough to feel it on 14 days between you", "soaks", 14, 1200),
@@ -1825,6 +1829,18 @@ internal sealed class Catalog : ICatalog
         new() { Id = "barrow", Deed = "See the king of the barrow laid to rest" },
         new() { Id = "museum", Deed = "Complete the collection" },
         new() { Id = "shrine", Deed = "Make every offering at the shrine" },
+    ];
+
+    /// <inheritdoc />
+    public IReadOnlyList<HiderInfo> Hiders { get; } =
+    [
+        new() { Villager = "finn", Invite = "Psst! Fancy hide and seek?", Start = "Count slow. I'm a big fish to fit anywhere!", Found = "Ha! You reeled me in.", Unfound = "The one that got away!", Presents = ["shell", "sea_glass"] },
+        new() { Villager = "marigold", Invite = "Ooh, play hide and seek with me?", Start = "No peeking! Not even a little!", Found = "Eek! You found me!", Unfound = "I stayed hidden! I won!", Presents = ["daffodil", "blackberry"] },
+        new() { Villager = "elowen", Invite = "Can you find what hides in plain sight?", Start = "Close your eyes. The leaves will mind me.", Found = "The bushes told on me, did they?", Unfound = "Nobody sees the quiet ones.", Presents = ["mint_herb", "elderflower"] },
+        new() { Villager = "tamsin", Invite = "Hide and seek? I have a theory to test!", Start = "Starting the experiment. Count!", Found = "Data point! You're very good.", Unfound = "Theory proven: undetectable!", Presents = ["hazelnut", "bread"] },
+        new() { Villager = "wren", Invite = "The dogs want hide and seek. So do I.", Start = "Count! And no sniffing me out.", Found = "Good nose! Good, good nose.", Unfound = "Not even the dogs found me.", Presents = ["blackberry", "hazelnut"] },
+        new() { Villager = "lark", Invite = "A round of hide and seek, to a tune?", Start = "Count in time, and I shall vanish!", Found = "Alas! Discovered mid-verse.", Unfound = "A ballad of the unfound!", Presents = ["rosehip", "daffodil"] },
+        new() { Villager = "samira", Invite = "Care to wager you can't find me?", Start = "I have hidden from worse than you. Count!", Found = "Sharp eyes. The wager is yours.", Unfound = "Too slow! I keep the wager.", Presents = ["coconut", "honey"] },
     ];
 
     /// <inheritdoc />

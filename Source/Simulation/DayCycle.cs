@@ -20,7 +20,7 @@ internal interface IDayCycle
 
 /// <inheritdoc />
 internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillagerLife villagers, IActions actions,
-    IRanch ranch, IMachines machines, IOrchard orchard, IFestivals festivals, IGiantCrops giants, IMerchant merchant, IPets pets, IFamily family, IOrders orders, IFarmhands farmhands, IExpeditions expeditions, ISky sky, ICompanions companions, ICrossBreeding crosses, IKeepsakes keepsakes, IDiving diving, IVolcano volcano, IShow show, IHutch hutch, IArena arena, IPastimes pastimes, ISupper supper, ILighthouse lighthouse, IWonders wonders, IFlorist florist) : IDayCycle
+    IRanch ranch, IMachines machines, IOrchard orchard, IFestivals festivals, IGiantCrops giants, IMerchant merchant, IPets pets, IFamily family, IOrders orders, IFarmhands farmhands, IExpeditions expeditions, ISky sky, ICompanions companions, ICrossBreeding crosses, IKeepsakes keepsakes, IDiving diving, IVolcano volcano, IShow show, IHutch hutch, IArena arena, IPastimes pastimes, ISupper supper, ILighthouse lighthouse, IWonders wonders, IFlorist florist, IHideAndSeek hideAndSeek) : IDayCycle
 {
     /// <inheritdoc />
     public void Advance(ISimContext context)
@@ -30,6 +30,8 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
         MapState farm = state.Maps["settlement"];
         // Before the day turns, so that the pot counts against today's purse.
         arena.Close(context);
+        // Whoever is still hidden has won, and comes out before anyone is sent home.
+        hideAndSeek.End(context);
         // The tables are cleared before anyone is sent home for the night.
         supper.Close(context);
         festivals.Conclude(context);
@@ -227,6 +229,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
             return;
         }
 
+        hideAndSeek.End(context);
         state.Phase = next;
 
         foreach (PlayerState player in state.Players.Values)
