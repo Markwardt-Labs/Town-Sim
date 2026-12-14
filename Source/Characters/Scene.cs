@@ -30,8 +30,7 @@ internal sealed class Scene
         float lean = pose.ProfileLean ?? pose.Lean;
         Lean = view == Facing.Side ? (int)MathF.Round(lean) : 0;
         HeadX = view == Facing.Side ? Math.Clamp((int)MathF.Round(lean + pose.HeadF) + rig.Stoop, -2, 2) : 0;
-        // As Stardew Valley's farmer does, a grown character holds their head a row higher seen from the side.
-        HeadY = rig.HeadTop + Dy - (int)MathF.Round(pose.HeadU) - (view == Facing.Side && !rig.Child ? 1 : 0);
+        HeadY = rig.HeadTop + Dy - (int)MathF.Round(pose.HeadU);
     }
 
     /// <summary>Gets who is drawn.</summary>

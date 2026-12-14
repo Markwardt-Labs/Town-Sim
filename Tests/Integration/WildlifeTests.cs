@@ -165,15 +165,18 @@ internal sealed class WildlifeTests(Node testScene) : TestClass(testScene)
         wildlife.Step(layer, game.State, map, waters, nowhere, 0.1f);
         HashSet<Sprite2D> stocked = [.. Shown()];
         game.State.Phase = DayPhase.Morning;
+        int come = 0;
 
+        // Each is looked at on the step it comes, since once here it may wander into sight like any other.
         for (int step = 0; step < 12; step++)
         {
             wildlife.Step(layer, game.State, map, waters, view, 6);
+            List<Sprite2D> arrived = [.. Shown().Where(node => stocked.Add(node))];
+            arrived.ShouldAllBe(node => !view.Grow(16).HasPoint(node.Position));
+            come += arrived.Count;
         }
 
-        List<Sprite2D> come = [.. Shown().Where(node => !stocked.Contains(node))];
-        come.ShouldNotBeEmpty();
-        come.ShouldAllBe(node => !view.Grow(16).HasPoint(node.Position));
+        come.ShouldBeGreaterThan(0);
         wildlife.Clear();
     }
 

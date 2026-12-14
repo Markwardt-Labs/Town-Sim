@@ -112,12 +112,6 @@ internal sealed class TopPainter
                 l.Row(y0 + 1 + row, openings[top][row] >= 4 ? front - 1 : front, front, skin);
             }
 
-            // The head is carried a row higher in profile, on a longer neck.
-            if (!s.Rig.Child)
-            {
-                l.Row(y0 - 1, front - 2, front - 1, skin);
-            }
-
             switch (top)
             {
                 // The hood lies flat at the back of the collar, inside the line of the back.

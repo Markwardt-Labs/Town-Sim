@@ -676,10 +676,8 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
 
                 for (int y = top; y <= top + 1; y++)
                 {
-                    // A grown character's head is a row higher in profile.
-                    int sideY = child ? y : y - 1;
-                    new[] { PixelAt(front, 5, y), PixelAt(front, 10, y), PixelAt(side, 8 + stoop, sideY) }.ShouldAllBe(pixel => pixel == white, body.ToString());
-                    new[] { PixelAt(front, 6, y), PixelAt(front, 9, y), PixelAt(side, 9 + stoop, sideY) }.ShouldAllBe(pixel => pixel == iris, body.ToString());
+                    new[] { PixelAt(front, 5, y), PixelAt(front, 10, y), PixelAt(side, 8 + stoop, y) }.ShouldAllBe(pixel => pixel == white, body.ToString());
+                    new[] { PixelAt(front, 6, y), PixelAt(front, 9, y), PixelAt(side, 9 + stoop, y) }.ShouldAllBe(pixel => pixel == iris, body.ToString());
                 }
             }
         }
@@ -692,13 +690,12 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         Appearance look = appearance with { Hair = 0, BrowColor = 13 };
         Rgba ink = Rgba.Parse(Wardrobe.HairColors[13]);
         int brow = Rig.For(look).HeadTop + Rig.For(look).EyeRow - 1;
-        int side = brow - 1;
         Dictionary<BrowShape, ((int X, int Y)[] Front, (int X, int Y)[] Side)> expected = new()
         {
             [BrowShape.None] = ([], []),
-            [BrowShape.Normal] = ([(5, brow), (6, brow), (9, brow), (10, brow)], [(8, side), (9, side)]),
-            [BrowShape.Long] = ([(5, brow), (6, brow), (9, brow), (10, brow), (4, brow + 1), (11, brow + 1)], [(8, side), (9, side), (7, side + 1)]),
-            [BrowShape.Unibrow] = ([(5, brow), (6, brow), (7, brow), (8, brow), (9, brow), (10, brow)], [(8, side), (9, side), (10, side)]),
+            [BrowShape.Normal] = ([(5, brow), (6, brow), (9, brow), (10, brow)], [(8, brow), (9, brow)]),
+            [BrowShape.Long] = ([(5, brow), (6, brow), (9, brow), (10, brow), (4, brow + 1), (11, brow + 1)], [(8, brow), (9, brow), (7, brow + 1)]),
+            [BrowShape.Unibrow] = ([(5, brow), (6, brow), (7, brow), (8, brow), (9, brow), (10, brow)], [(8, brow), (9, brow), (10, brow)]),
         };
 
         foreach ((BrowShape shape, ((int X, int Y)[] front, (int X, int Y)[] profile)) in expected)
@@ -839,6 +836,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
     public void TheNeckOpensToTheFrontInProfile()
     {
         Ramp skin = Ramp.ForSkin(Rgba.Parse(Wardrobe.SkinTones[appearance.Skin]));
+        Rgba[]? neck = null;
 
         for (int top = 0; top < Wardrobe.Tops.Count; top++)
         {
@@ -847,9 +845,13 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
             int[] Bare(int y)
                 => [.. Enumerable.Range(0, 16).Where(x => PixelAt(cell, x, y) is Rgba pixel && (pixel == skin.Mid || pixel == skin.Light))];
 
-            // An average adult's torso starts at row 13 and its front edge is column 9; a bare arm's shoulder fills columns 5
-            // and 6 from that row down.
-            Bare(13).Where(x => x >= 7).ShouldBe([8, 9], Wardrobe.Tops[top]);
+            // An average adult's torso starts at row 13, under the chin, and its front edge is column 9; a bare arm's shoulder
+            // fills columns 5 and 6 from that row down. The neck there and the chin's outline ahead of it are the same whatever
+            // the top, which has no cloth ahead of the neck.
+            Rgba[] throat = [PixelAt(cell, 8, 13), PixelAt(cell, 9, 13), PixelAt(cell, 10, 13)];
+            neck ??= throat;
+            throat.ShouldBe(neck, Wardrobe.Tops[top]);
+            throat[0].ShouldBe(throat[1], Wardrobe.Tops[top]);
             int[] below = [.. Bare(14).Where(x => x >= 7)];
             below.ShouldAllBe(x => x >= 8, Wardrobe.Tops[top]);
 
