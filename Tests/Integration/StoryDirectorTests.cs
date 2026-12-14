@@ -188,6 +188,38 @@ internal sealed class StoryDirectorTests(Node testScene) : TestClass(testScene)
         prompter.Created.ShouldBeEmpty();
     }
 
+    /// <summary>A turn still running when the day ends was planned from the day before, and its tools do nothing to the new one.</summary>
+    /// <returns>A task for the turn.</returns>
+    [Test]
+    public async Task AToolCalledAfterTheDayEndedDoesNothing()
+    {
+        game.Arrive("rowan");
+        StoryWorld world = new();
+        await using IAiStoryteller storyteller = new IAiStoryteller.Factory(prompter, game.Services.Director, game.Services.Digest)
+            .Create(world, new AiSettings(), folder.Root)!;
+        await Pumped(world, storyteller.PlanDay());
+        PromptTool say = prompter.Sessions[0].Transient.Tools.Single(tool => tool.Name == "say");
+        game.World.Day++;
+
+        Task<string> answered = say.Handler(JsonSerializer.SerializeToElement(new { villager = "rowan", text = "Late." }), CancellationToken.None);
+        await Pumped(world, answered);
+
+        (await answered).ShouldStartWith("That day is over");
+        game.State.Villagers["rowan"].Bubble.ShouldNotBe("Late.");
+    }
+
+    private async Task Pumped(StoryWorld world, Task task)
+    {
+        for (int attempt = 0; attempt < 600 && !task.IsCompleted; attempt++)
+        {
+            world.Pump(game.Context);
+            await Task.Delay(5);
+        }
+
+        task.IsCompleted.ShouldBeTrue();
+        await task;
+    }
+
     /// <summary>A conversation still opening when the game closes is closed as soon as it opens.</summary>
     /// <returns>A task for the test.</returns>
     [Test]

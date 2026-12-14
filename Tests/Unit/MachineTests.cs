@@ -57,6 +57,26 @@ internal sealed class MachineTests(Node testScene) : TestClass(testScene)
         keg.Making.ShouldBeNull();
     }
 
+    /// <summary>Flowers press flat in a day, and each kind goes into the flower book once.</summary>
+    [Test]
+    public void AFlowerPressFillsTheFlowerBook()
+    {
+        MapObject press = Put("flower_press");
+
+        for (int stem = 0; stem < 2; stem++)
+        {
+            game.Hold(player, "tulip");
+            Interact();
+            press.Making.ShouldBe("pressed_flower");
+            game.Services.Machines.NewDay(game.Context);
+            Interact();
+        }
+
+        player.Inventory.CountOf("pressed_flower").ShouldBe(2);
+        game.World.Pressed.ShouldBe(["tulip"]);
+        game.World.Total("pressed_kinds").ShouldBe(1);
+    }
+
     /// <summary>A machine with something inside cannot be taken up; an empty one can.</summary>
     [Test]
     public void ABusyMachineStaysPut()

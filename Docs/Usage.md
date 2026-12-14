@@ -165,7 +165,7 @@ On about one morning in three after rain or a storm, spring to fall, a ring of t
 
 ## Daydreams
 
-Sit or lie on any seat out of doors in fair weather and, after a few seconds, you look up. By day you make out a **cloud shape** (there are 10, passing at any time of year), and in the evening a **figure of stars** (8, two for each season). Each farmer is shown one in each part of a day, and the settlement's journal keeps every shape anyone has found. Friends sitting within a few steps see the same one, and once a day a neighbor standing near looks up with you and warms to you a little. Rain, snow, fog and roofs leave nothing to see.
+Sit or lie on any seat out of doors in fair weather and, after a few seconds, you look up. By day you make out a **cloud shape** (there are 14, passing at any time of year), and in the evening a **figure of stars** (12, three for each season). Each farmer is shown one in each part of a day, and the settlement's journal keeps every shape anyone has found. Friends sitting within a few steps see the same one, and once a day a neighbor standing near looks up with you and warms to you a little. Rain, snow, fog and roofs leave nothing to see.
 
 ## Bubble wand
 
@@ -192,6 +192,10 @@ Three or more stems may make a **named arrangement**. The journal lists all 13 w
 The first time each day that you stand a flower among at least two others with a neighbor near, the closest one admires it and warms to you a little, and much more if their favorite flower is in it. Each neighbor drops a hint of theirs in ordinary talk.
 
 A week after the last stem went in, the flowers have **dried**: they stand brown for as long as you like, cannot be taken back, and are thrown out when you stand a fresh flower there or take the vase up. A vase with fresh flowers in it cannot be picked up.
+
+## Pressed flowers
+
+Elowen teaches the **flower press** (10 wood, 5 stone, 5 fiber, at a workbench). Hold any flower a vase takes and interact with it: a day later it gives a **pressed flower**, worth 80g, which Marigold and Elowen like as a present. Elowen also teaches the **pressed flower frame** (2 pressed flowers, 5 wood) to stand one in. Each kind of flower that goes under the boards is entered in the settlement's **flower book** in the journal, and pressing every one is an achievement.
 
 ## Painting
 
@@ -248,7 +252,11 @@ Fourteen pieces dress a farm, all placed like other decorations (an axe or picka
 
 Orrin also sells gravel paths and stone walls. The stone lantern and string lights glow in the evening. Nothing here sells for more than its materials.
 
-Eight things can be given another look once set down, by interacting with them (with nothing in hand that they or a friend beside them would take): a **garden gnome** (4 looks), a **flower pot** (4), a **flower bed** (4), a **scarecrow** (3, its hat still lent and taken back as before), a **hay bale** (3), a **pinwheel** (4 colors), a **lamp post** (3) and a **bird bath** (3, each with its own bird). Everyone sees the look, and a piece taken up is plain again.
+Twelve things can be given another look once set down, by interacting with them (with nothing in hand that they or a friend beside them would take): a **garden gnome** (4 looks), a **flower pot** (4), a **flower bed** (4), a **scarecrow** (3, its hat still lent and taken back as before), a **hay bale** (3), a **pinwheel** (4 colors), a **lamp post** (3), a **bird bath** (3, each with its own bird), a **jack-o'-lantern** (4 faces), a **stone lantern** (3 shapes), a **garden arch** (roses, wisteria, fall leaves or winter berries) and a **pressed flower frame** (4 flowers). Everyone sees the look, and a piece taken up is plain again.
+
+## Carving pumpkins
+
+Marigold teaches the **jack-o'-lantern** (1 pumpkin, 1 coal, at a workbench), which glows after dark. Spirit Night's winner is given one too.
 
 ## Pottery
 
@@ -702,7 +710,7 @@ Lark teaches songs to friends, one a talk, as each farmer's own hearts allow. Pl
 
 ## Brewing
 
-Odile sells a **cauldron**, and teaches how to make one (2 iron bars and 20 stone at a workbench). Set it down, interact with it and choose two or three different things from your pack: wild finds, crops, fruit, monster remains, and amethyst, topaz, emerald or ruby. Tools, meals, bars, diamonds, relics and other treasures are never taken, and stones will not brew on their own. Once the day has moved on, interact again to bottle it.
+Odile sells a **cauldron**, and teaches how to make one (2 iron bars and 20 stone at a workbench). Set it down, interact with it and choose two or three different things from your pack: wild finds, crops, fruit, monster remains, and amethyst, topaz, emerald or ruby. Tools, meals, bars, diamonds, relics and other treasures are never taken, nor is anything else worth over 250g (a pumpkin, say), and stones will not brew on their own. Once the day has moved on, interact again to bottle it.
 
 A true mix makes a brew, and the first bottling of each enters the settlement's **brew book** in the journal, which everyone shares. Any other mix makes only a murky draught, good for a little energy: its gems come back, and the cauldron remembers it and warns you next time. The book gives a riddle for each brew still unfound, and Odile names one part of it once you are close enough to them.
 
@@ -876,7 +884,7 @@ With the highlands opened and Orrin living here, the steaming rockfall at the ea
 
 **The bathhouse.** Knock at its door once Yarrow has arrived to buy what a soak is better for: wooden buckets, bamboo screens, bath tubs, steam cookers, mineral salts, onsen eggs and steamed buns. Yarrow's favor draws you a bath (the same once-a-day glow), and as a companion Yarrow pours hot tea for a flagging farmer, up to twice a day.
 
-**What is found there.** Steam ferns, yuzu and onsen cress are foraged; sulphur and salt crust veins are broken with a pickaxe (sulfur and mineral salts); bamboo grows in clumps, and there are rocks and spots to dig. Vapor wisps drift over the pools and tuskhogs root about the rock. Three fish bite only in the hollow (steam loach, copper koi and hollow catfish, the last not in spring), and all of them can be smoked and raised in a pond. Landing 20 here is an achievement, as is soaking to the end on 14 days.
+**What is found there.** Steam ferns, yuzu and onsen cress are foraged; sulphur and salt crust veins are broken with a pickaxe (sulfur and mineral salts); bamboo grows in clumps, and there are rocks and spots to dig. Vapor wisps drift over the pools and tuskhogs root about the rock. Three fish bite only in the hollow (steam loach, copper koi, not in summer, and hollow catfish, not in spring), and all of them can be smoked and raised in a pond. Landing 20 here is an achievement, as is soaking to the end on 14 days.
 
 | Made from the hollow | Of | Taught by |
 | --- | --- | --- |
@@ -1000,7 +1008,7 @@ Twelve books of the valley's old library are scattered through its work, and eac
 
 ## Achievements
 
-The settlement has 93 achievements for harvests, fishing, foraging, monsters, mine depth, the cave wyrm, yetis, reef sharks, sea pearls, gem settings, the Barrow King, farm stand sales, machine goods, animal goods, fruit, requests, sales, giant crops, geodes, petting, insects, winning the Anglers' Cup, every message in a bottle, the shrine, errands, sunken chests, secrets heard, the founders' journal, every kind of fish, settlement orders, crawling floors cleared, festivals, skill mastery, cooking, trade runs, wishes, lost property returned, days spent with neighbors, cross-bred flowers, buried treasure, gold medals at starting posts, lava quenched, lava salamanders felled, nights the lighthouse beacon was lit, fish landed at Gannet Head, good brews bottled, filling the brew book, finding every lost book, building snowmen and sandcastles, snow and sand angels, watching every bird, making every dye, filling sewing circle commissions, gold rosettes at the Valley Show, diners fed and a supper that sends nobody away unhappy, colors of slime raised, waves won in the arena, pieces fired on potter's wheels and in kilns, a stone skipped seven times, pans washed at glints, lanterns floated, Lantern Night shows, breezy days spent flying kites, days spent soaking in the Steaming Hollow, fish landed there, every cloud shape, every figure of stars, playing in bands and treats toasted over a fire, tufts of tall grass cut, rainbows followed to their end, dances in fairy rings every named flower arrangement, presents sent by post, a bark boat sailed its farthest and a cairn balanced to its full height. Each pays 300g to 5000g once. The journal lists them with their progress.
+The settlement has 94 achievements for harvests, fishing, foraging, monsters, mine depth, the cave wyrm, yetis, reef sharks, sea pearls, gem settings, the Barrow King, farm stand sales, machine goods, animal goods, fruit, requests, sales, giant crops, geodes, petting, insects, winning the Anglers' Cup, every message in a bottle, the shrine, errands, sunken chests, secrets heard, the founders' journal, every kind of fish, settlement orders, crawling floors cleared, festivals, skill mastery, cooking, trade runs, wishes, lost property returned, days spent with neighbors, cross-bred flowers, buried treasure, gold medals at starting posts, lava quenched, lava salamanders felled, nights the lighthouse beacon was lit, fish landed at Gannet Head, good brews bottled, filling the brew book, finding every lost book, building snowmen and sandcastles, snow and sand angels, watching every bird, making every dye, filling sewing circle commissions, gold rosettes at the Valley Show, diners fed and a supper that sends nobody away unhappy, colors of slime raised, waves won in the arena, pieces fired on potter's wheels and in kilns, a stone skipped seven times, pans washed at glints, lanterns floated, Lantern Night shows, breezy days spent flying kites, days spent soaking in the Steaming Hollow, fish landed there, every cloud shape, every figure of stars, pressing every flower, painting views and pictures, finding neighbors at hide and seek, sharing an umbrella, winning at Acorns and Berries, gathering what floats, playing in bands and treats toasted over a fire, tufts of tall grass cut, rainbows followed to their end, dances in fairy rings every named flower arrangement, presents sent by post, a bark boat sailed its farthest and a cairn balanced to its full height. Each pays 300g to 5000g once. The journal lists them with their progress.
 
 ## Festivals
 

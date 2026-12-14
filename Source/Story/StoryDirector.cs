@@ -155,12 +155,9 @@ internal sealed class StoryDirector(IScriptedStoryteller scripted, ISocial socia
         CancellationToken cancellation = closing.Token;
         _ = Task.Run(async () =>
         {
-            using CancellationTokenSource limit = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
-            limit.CancelAfter(TimeSpan.FromMinutes(4));
-
             try
             {
-                await work(limit.Token);
+                await work(cancellation);
                 await world.Run(_ => Succeeded(), cancellation);
             }
             catch (Exception failure) when (!cancellation.IsCancellationRequested)

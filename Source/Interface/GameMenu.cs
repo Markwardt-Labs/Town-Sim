@@ -604,7 +604,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             now.Append('|').Append(state.Arena.PaidDay).Append(':').Append(state.Arena.Paid).Append(':').Append(world.Total("arena_best"));
             now.Append('|').Append(world.Brews.Count).Append(world.Dyes.Count).Append(world.Commission?.Count).Append(world.Commission?.Dye);
             now.Append('|').Append(world.SlimeColours.Count).Append(world.Total("slime_feed")).AppendJoin(',', state.Slimes.Select(slime => slime.Colour));
-            now.Append('|').Append(world.Daydreams.Count).Append('|').Append(world.BeaconDay).Append('|').Append(world.Arrangements.Count).Append('|').Append(world.Paintings.Count);
+            now.Append('|').Append(world.Daydreams.Count).Append('|').Append(world.BeaconDay).Append('|').Append(world.Arrangements.Count).Append('|').Append(world.Paintings.Count).Append('|').Append(world.Pressed.Count);
         }
 
         if (Page == MenuPage.Shrine)
@@ -1145,6 +1145,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         Beacon(page, state);
         BrewBook(page, state, self);
         DyeBook(page, state);
+        FlowerBook(page, state);
         HideAndSeek(page, state);
         Note(page, $"Collection {state.World.Collection.Count}/{services.Catalog.Collectibles.Count}{(state.World.Collection.Count > 0 ? ": " + string.Join(", ", state.World.Collection.Select(item => services.Catalog.Items[item].Name)) : "")}");
 
@@ -1266,7 +1267,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         }
 
         pot.RemoveAll(item => self.Inventory.CountOf(item) == 0);
-        Note(page, "Pick two or three different things and light the fire. Wild finds, crops, fruit, monster remains and lesser gems go in; tools, meals and treasures stay out.");
+        Note(page, "Pick two or three different things and light the fire. Wild finds, crops, fruit, monster remains and lesser gems go in; tools, meals, treasures and anything else worth over 250g stay out.");
 
         PanelContainer shelf = services.Ui.Strip();
         pinned.AddChild(shelf);
@@ -1414,6 +1415,25 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         if (state.World.Commission is { } order && services.Catalog.Dyes.FirstOrDefault(dye => dye.Id == order.Dye) is { } wanted)
         {
             Entry(page, "item_" + wanted.Item, $"The sewing circle wants {order.Count} {wanted.Name.ToLowerInvariant()} dye ({order.Given}/{order.Count}). Bring it to Teasel in a talk.");
+        }
+    }
+
+    // The flowers pressed, shown once somebody can teach the press or anything has been pressed.
+    private void FlowerBook(VBoxContainer page, GameState state)
+    {
+        if (!state.Villagers["elowen"].Arrived && state.World.Pressed.Count == 0)
+        {
+            return;
+        }
+
+        Note(page, $"Flower book {state.World.Pressed.Count}/{services.Catalog.Blooms.Count}", 8, services.Ui.Heading);
+        Note(page, "Hold a flower and interact with a flower press. It comes out flat a day later, to sell, to give or to frame.");
+
+        foreach (BloomInfo bloom in services.Catalog.Blooms.Values)
+        {
+            bool pressed = state.World.Pressed.Contains(bloom.Id);
+            string when = bloom.Season is { } season ? season.ToString().ToLowerInvariant() : "no one season";
+            Entry(page, pressed ? "item_" + bloom.Id : "item_pressed_flower", $"{(pressed ? services.Catalog.Items[bloom.Id].Name : "???")}: {when}");
         }
     }
 

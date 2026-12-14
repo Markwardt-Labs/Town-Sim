@@ -1054,6 +1054,12 @@ internal sealed class Catalog : ICatalog
         Add("farm_stand", "Farm Stand", ItemKind.Placeable, 60);
         machines.Add(new MachineRecipe { Machine = "lightning_rod", Output = "battery", Days = 1 });
 
+        // Every flower a vase takes will press as well, and each new one goes into the settlement's flower book.
+        foreach (string bloom in Blooms.Keys)
+        {
+            machines.Add(new MachineRecipe { Machine = "flower_press", Input = bloom, Output = "pressed_flower", Days = 1 });
+        }
+
         // The mill grinds three of a grain at a time, and what it makes is for baking.
         Add("mill", "Mill", ItemKind.Placeable, 50);
 
@@ -1344,6 +1350,9 @@ internal sealed class Catalog : ICatalog
             new() { Output = "iron_fence", Count = 4, NeedsWorkbench = true, Ingredients = Cost(("iron_bar", 1)), Teacher = "bram" },
             new() { Output = "stone_lantern", NeedsWorkbench = true, Ingredients = Cost(("stone", 12), ("coal", 1)), Teacher = "rowan" },
             new() { Output = "garden_arch", NeedsWorkbench = true, Ingredients = Cost(("wood", 15), ("fiber", 10)), Teacher = "marigold" },
+            new() { Output = "jack_o_lantern", NeedsWorkbench = true, Ingredients = Cost(("pumpkin", 1), ("coal", 1)), Teacher = "marigold" },
+            new() { Output = "flower_press", NeedsWorkbench = true, Ingredients = Cost(("wood", 10), ("stone", 5), ("fiber", 5)), Teacher = "elowen" },
+            new() { Output = "pressed_frame", NeedsWorkbench = true, Ingredients = Cost(("pressed_flower", 2), ("wood", 5)), Teacher = "elowen" },
             new() { Output = "sundial", NeedsWorkbench = true, Ingredients = Cost(("stone", 15), ("iron_bar", 1)), Teacher = "ione" },
             new() { Output = "string_lights", Count = 4, NeedsWorkbench = true, Ingredients = Cost(("copper_bar", 1), ("fiber", 4)), Teacher = "tamsin" },
             new() { Output = "potters_wheel", NeedsWorkbench = true, Ingredients = Cost(("wood", 20), ("stone", 10), ("iron_bar", 1)), Teacher = "elowen" },
@@ -1536,7 +1545,10 @@ internal sealed class Catalog : ICatalog
         // What the second festival of each season hands out.
         Add("painted_egg", "Painted Egg", ItemKind.Forage, 20, 10, 4);
         Add("pumpkin_candy", "Pumpkin Candy", ItemKind.Food, 30, 60, 10, BuffKind.Speed);
-        Add("jack_o_lantern", "Jack-o'-Lantern", ItemKind.Placeable);
+        Add("jack_o_lantern", "Jack-o'-Lantern", ItemKind.Placeable, 30);
+        Add("flower_press", "Flower Press", ItemKind.Placeable, 20);
+        Add("pressed_flower", "Pressed Flower", ItemKind.Artisan, 80);
+        Add("pressed_frame", "Pressed Flower Frame", ItemKind.Placeable, 60);
         Add("snowman", "Snowman", ItemKind.Placeable);
 
         // What Lantern Night is made of: lanterns to float and hang, rockets for the evening show and a kite for a breezy day. All fetch less than their makings.
@@ -1766,15 +1778,16 @@ internal sealed class Catalog : ICatalog
             Goal("mown", "Make Hay", "Cut 100 tufts of tall grass between you", "mown", 100, 500),
             Goal("tabletop", "Four of a Kind", "Win 10 games of Acorns and Berries against neighbors between you", "table_wins", 10, 600),
             Goal("umbrellas", "Room for Two", "Hold your umbrella over a neighbor caught without one, 10 times between you", "shared_umbrellas", 10, 600),
-            Goal("clouds", "Head in the Clouds", "Make out every shape in the clouds", "cloud_shapes", 10, 800),
-            Goal("stars", "Star Chart", "Find every figure of stars, season by season", "constellations", 8, 1500),
+            Goal("clouds", "Head in the Clouds", "Make out every shape in the clouds", "cloud_shapes", Daydreams.Count(shape => !shape.Stars), 800),
+            Goal("stars", "Star Chart", "Find every figure of stars, season by season", "constellations", Daydreams.Count(shape => shape.Stars), 1500),
+            Goal("pressed", "Between the Pages", "Press every kind of flower", "pressed_kinds", Blooms.Count, 2000),
             Goal("mastery", "Old Hand", "Raise a skill to level 10", "masteries", 1, 2000),
             Goal("rainbows", "Over the Rainbow", "Reach the end of the rainbow 5 times between you", "rainbows", 5, 1000),
             Goal("rings", "Light on Your Feet", "Dance in fairy rings 10 times between you", "rings", 10, 600),
             Goal("arrangements", "Florist", "Make every named arrangement", "arrangements", Arrangements.Count, 1500),
             Goal("parcels", "Special Delivery", "Send 20 presents by post between you", "parcels", 20, 600),
             Goal("cairns", "Balancing Act", "Balance a cairn as high as it will go", "cairns", 1, 500),
-            Goal("voyages", "Fair Winds", "Send a bark boat its farthest, in a gale", "voyages", 1, 300),
+            Goal("voyages", "Full Sail", "Send a bark boat its farthest, in a gale", "voyages", 1, 300),
         ];
     }
 
@@ -2001,7 +2014,7 @@ internal sealed class Catalog : ICatalog
     ];
 
     /// <inheritdoc />
-    public IReadOnlyDictionary<string, int> Looks { get; } = new Dictionary<string, int> { ["gnome"] = 4, ["flower_pot"] = 4, ["flower_bed"] = 4, ["scarecrow"] = 3, ["hay_bale"] = 3, ["pinwheel"] = 4, ["lamp_post"] = 3, ["bird_bath"] = 3 };
+    public IReadOnlyDictionary<string, int> Looks { get; } = new Dictionary<string, int> { ["gnome"] = 4, ["flower_pot"] = 4, ["flower_bed"] = 4, ["scarecrow"] = 3, ["hay_bale"] = 3, ["pinwheel"] = 4, ["lamp_post"] = 3, ["bird_bath"] = 3, ["jack_o_lantern"] = 4, ["stone_lantern"] = 3, ["garden_arch"] = 4, ["pressed_frame"] = 4 };
 
     /// <inheritdoc />
     public IReadOnlyList<HeldLine> HeldLines { get; } =
@@ -2307,6 +2320,10 @@ internal sealed class Catalog : ICatalog
         new() { Id = "fish", Name = "Fish", Line = "The one that got away is up there, looking smug." },
         new() { Id = "mushroom", Name = "Mushroom", Line = "A fat little mushroom has sprouted in the blue." },
         new() { Id = "duck", Name = "Duck", Line = "A duck paddles past without so much as a quack." },
+        new() { Id = "snail", Name = "Snail", Line = "A snail of a cloud, in no hurry to be anywhere." },
+        new() { Id = "acorn", Name = "Acorn", Line = "An acorn hangs up there with its cap on." },
+        new() { Id = "boot", Name = "Boot", Line = "Somebody has lost a boot, and it is drifting east." },
+        new() { Id = "dragon", Name = "Dragon", Line = "A small and friendly dragon is puffing smaller clouds." },
         new() { Id = "watering_can", Name = "The Watering Can", Season = Season.Spring, Line = "There is the Watering Can, tipped over the spring fields." },
         new() { Id = "great_hen", Name = "The Great Hen", Season = Season.Spring, Line = "The Great Hen is settling down for the night." },
         new() { Id = "little_boat", Name = "The Little Boat", Season = Season.Summer, Line = "The Little Boat rides high on a warm evening." },
@@ -2315,6 +2332,10 @@ internal sealed class Catalog : ICatalog
         new() { Id = "sleeping_fox", Name = "The Sleeping Fox", Season = Season.Fall, Line = "The Sleeping Fox lies curled above the orchard." },
         new() { Id = "long_bow", Name = "The Long Bow", Season = Season.Winter, Line = "The Long Bow stands sharp in the cold air." },
         new() { Id = "winter_crown", Name = "The Winter Crown", Season = Season.Winter, Line = "The Winter Crown glitters right overhead." },
+        new() { Id = "sprout", Name = "The Sprout", Season = Season.Spring, Line = "The Sprout has put up two leaves in the eastern sky." },
+        new() { Id = "firefly", Name = "The Firefly", Season = Season.Summer, Line = "The Firefly blinks among the summer stars." },
+        new() { Id = "hedgehog", Name = "The Hedgehog", Season = Season.Fall, Line = "The Hedgehog is bristling over the western hills." },
+        new() { Id = "snow_hare", Name = "The Snow Hare", Season = Season.Winter, Line = "The Snow Hare is leaping clean over the frost." },
     ];
 
     /// <inheritdoc />
@@ -2890,7 +2911,7 @@ internal sealed class Catalog : ICatalog
                 Story = "I am the youngest of nine from an orchard family. I packed a cart full of seeds to find soil of my own.",
                 Offers = "Seeds, farming know-how, bouquets, sprinklers and scarecrows.",
                 ArrivalHint = "Harvest 4 crops to show the soil here is good.",
-                Loved = ["cauliflower", "strawberry", "pumpkin", "melon"], Liked = ["daffodil", "parsnip", "blueberry", "salad", "cherry", "ladybug", "jam_strawberry", "honey", "sunflower", "carrot", "tulip", "sunflower_honey", "tulip_honey", "pineapple", "lemonade", "cucumber", "poppy", "pansy", "flame_tulip", "dusk_sunflower", "oat_cookies", "snow_pea", "saffron", "lettuce", "asparagus", "raspberry_fool", "pear", "blossom_honey"], Disliked = ["stone", "coal", "bone"],
+                Loved = ["cauliflower", "strawberry", "pumpkin", "melon"], Liked = ["pressed_flower", "daffodil", "parsnip", "blueberry", "salad", "cherry", "ladybug", "jam_strawberry", "honey", "sunflower", "carrot", "tulip", "sunflower_honey", "tulip_honey", "pineapple", "lemonade", "cucumber", "poppy", "pansy", "flame_tulip", "dusk_sunflower", "oat_cookies", "snow_pea", "saffron", "lettuce", "asparagus", "raspberry_fool", "pear", "blossom_honey"], Disliked = ["stone", "coal", "bone"],
                 Stock = [Sells("parsnip_seeds", 20), Sells("potato_seeds", 45), Sells("cauliflower_seeds", 80), Sells("strawberry_seeds", 100), Sells("tomato_seeds", 60), Sells("blueberry_seeds", 90), Sells("wheat_seeds", 15), Sells("corn_seeds", 100), Sells("pumpkin_seeds", 100), Sells("winterroot_seeds", 40), Sells("radish_seeds", 30), Sells("garlic_seeds", 40), Sells("carrot_seeds", 25), Sells("sunflower_seeds", 110), Sells("onion_seeds", 40), Sells("beet_seeds", 55), Sells("kale_seeds", 60), Sells("leek_seeds", 50), Sells("zucchini_seeds", 70), Sells("turnip_seeds", 30), Sells("melon_seeds", 90), Sells("pepper_seeds", 50), Sells("eggplant_seeds", 45), Sells("cranberry_seeds", 120), Sells("grape_seeds", 90), Sells("frost_cabbage_seeds", 70), Sells("fertilizer", 20), Sells("birdseed", 8), Sells("cherry_sapling", 800), Sells("peach_sapling", 1100), Sells("orange_sapling", 900, 2), Sells("apple_sapling", 900), Sells("apricot_sapling", 850), Sells("plum_sapling", 900), Sells("pomegranate_sapling", 1400, 2), Sells("pear_sapling", 950), Sells("fig_sapling", 1100), Sells("lemon_sapling", 1000, 2), Sells("olive_sapling", 950, 2), Sells("tea_sapling", 900), Sells("bouquet", 200), Sells("net", 150), Sells("potted_fern", 90), Sells("coffee_seeds", 150), Sells("hops_seeds", 80), Sells("tulip_seeds", 30), Sells("rice_seeds", 35), Sells("lavender_seeds", 90), Sells("mulch", 15), Sells("bone_meal", 60), Sells("oats_seeds", 20), Sells("cucumber_seeds", 55), Sells("yam_seeds", 65), Sells("rye_seeds", 35), Sells("poppy_seeds", 40), Sells("aster_seeds", 50), Sells("pansy_seeds", 45), Sells("snow_pea_seeds", 80), Sells("saffron_seeds", 80), Sells("artichoke_seeds", 90), Sells("lettuce_seeds", 35), Sells("asparagus_seeds", 90), Sells("raspberry_seeds", 110), Sells("broccoli_seeds", 70), Sells("umbrella", 350)],
                 Room = new() { Wall = "wall_roses", Rug = "green" },
                 Furniture = ["seed_maker", "potted_fern", "garden_urn", "flower_pot", "compost_bin", "barrel"],
@@ -3059,7 +3080,7 @@ internal sealed class Catalog : ICatalog
                 Story = "A hermit healer raised me. The last thing my teacher spoke of was a grove of glowcaps, and I am still looking for it.",
                 Offers = "Potions, healing and foraging wisdom.",
                 ArrivalHint = "With the forest open, forage 8 wild things.",
-                Loved = ["glowcap", "snow_flower", "wisp_dust"], Liked = ["watercress", "nettle", "elderflower", "nettle_soup", "mint_herb", "wild_mushroom", "daffodil", "blackberry", "honey", "hazelnut", "star_shard", "coral", "edelweiss", "tea_set", "garlic", "firefly", "lotus", "bog_myrtle", "damselfly", "lavender", "lavender_honey", "green_tea", "poppy", "aster", "star_poppy", "moon_aster", "leek", "leek_tart"], Disliked = ["boar_hide", "coal", "bat_wing"],
+                Loved = ["glowcap", "snow_flower", "wisp_dust"], Liked = ["pressed_flower", "watercress", "nettle", "elderflower", "nettle_soup", "mint_herb", "wild_mushroom", "daffodil", "blackberry", "honey", "hazelnut", "star_shard", "coral", "edelweiss", "tea_set", "garlic", "firefly", "lotus", "bog_myrtle", "damselfly", "lavender", "lavender_honey", "green_tea", "poppy", "aster", "star_poppy", "moon_aster", "leek", "leek_tart"], Disliked = ["boar_hide", "coal", "bat_wing"],
                 Stock = [Sells("health_potion", 120), Sells("energy_tonic", 120), Sells("mint_herb", 70)],
                 Room = new() { Wall = "wall_panels", Rug = "green" },
                 Furniture = ["mushroom_log", "potted_fern", "clay_pot", "rocking_chair", "flower_pot", "garden_urn"],

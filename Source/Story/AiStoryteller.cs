@@ -50,6 +50,8 @@ internal sealed class AiStoryteller(IPrompter prompter, IDirectorActions actions
     private readonly ConcurrentDictionary<string, SemaphoreSlim> speaking = new();
     private readonly Lock sessions = new();
     private IPromptSession? director;
+    // The day the turn now running was planned from.
+    private int? thinking;
     private bool closed;
 
     /// <inheritdoc />
@@ -164,9 +166,16 @@ internal sealed class AiStoryteller(IPrompter prompter, IDirectorActions actions
 
         try
         {
-            IPromptSession session = await Director(cancellation);
-            string state = await world.Run(digest.World, cancellation);
-            await session.Request(prompt(state), cancellation: cancellation);
+            // The limit is on the turn itself, so that waiting for the one before it is not counted against it.
+            using CancellationTokenSource limit = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
+            limit.CancelAfter(TimeSpan.FromMinutes(4));
+            IPromptSession session = await Director(limit.Token);
+            string state = await world.Run(context =>
+            {
+                thinking = context.State.World.Day;
+                return digest.World(context);
+            }, limit.Token);
+            await session.Request(prompt(state), cancellation: limit.Token);
         }
         finally
         {
@@ -298,8 +307,9 @@ internal sealed class AiStoryteller(IPrompter prompter, IDirectorActions actions
         return await prompter.Create(setup, cancellation);
     }
 
+    // A turn still running when the players go to bed was planned from the day before, and must not spend the new one's.
     private Task<string> Act(Func<ISimContext, string> action, CancellationToken cancellation)
-        => world.Run(action, cancellation);
+        => world.Run(context => thinking is { } day && day != context.State.World.Day ? "That day is over, so nothing was done." : action(context), cancellation);
 
     [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "The game is not trimmed.")]
     [UnconditionalSuppressMessage("AOT", "IL3050", Justification = "The game is not compiled ahead of time.")]

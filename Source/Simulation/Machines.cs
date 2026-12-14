@@ -161,6 +161,13 @@ internal sealed class Machines(ILibrary library) : IMachines
         Load(machine, Pick(context, recipe));
         context.Touch(map, target);
         context.Sound("craft", map.Id, target.X, target.Y);
+
+        // The first of each flower to go under the boards is noted as it goes in, since every one comes out a pressed flower.
+        if (machine.Item == "flower_press" && context.State.World.Pressed.Add(recipe.Input!))
+        {
+            context.State.World.Count("pressed_kinds");
+            context.Toast(player.Id, $"{context.Catalog.Items[recipe.Input!].Name} goes into the flower book.");
+        }
     }
 
     /// <inheritdoc />
@@ -295,6 +302,7 @@ internal sealed class Machines(ILibrary library) : IMachines
             "mayo_maker" => "an egg",
             "loom" => "wool, fleece or fiber",
             "dye_vat" => "a flower, crop or wild plant",
+            "flower_press" => "a flower",
             _ => "a fruit, vegetable or other ingredient",
         };
 

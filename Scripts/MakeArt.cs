@@ -516,6 +516,7 @@ static partial class Art
         Stirrings();
         Wonders();
         Paintings();
+        FlowerPress();
         AtWork();
         Swaying();
         Polish();
@@ -15442,7 +15443,8 @@ static partial class Art
         Part(c, l => l.Ball(cx, cy, rx * 0.64f, ry, Pumpkin), 0.35f);
     }
 
-    private static Canvas JackOLantern()
+    // The faces a carved pumpkin can wear: the toothy grin, a surprised one, a wink and a fierce pair of slanted eyes.
+    private static Canvas JackOLantern(int face)
     {
         Canvas c = New(16, 16);
         Gourd(c, 8, 9.5f, 7.4f, 5.4f);
@@ -15452,13 +15454,43 @@ static partial class Art
         Rgba glow = "fde45c";
         Rgba core = "fffcc8";
         Rgba cut = "6c2410";
-        foreach (int x in new[] { 4, 9 })
+        switch (face)
         {
-            c.Px(x + 1, 6, glow).Rect(x, 7, 3, 2, glow).Px(x, 6, cut).Px(x + 2, 6, cut).Px(x + 1, 7, core);
+            case 1:
+                foreach (int x in new[] { 4, 10 })
+                {
+                    c.Rect(x, 7, 2, 2, glow).Px(x, 7, core).Rect(x, 6, 2, 1, cut);
+                }
+
+                c.Rect(7, 10, 2, 4, glow).Rect(6, 11, 4, 2, glow).Rect(7, 11, 2, 2, core).Px(6, 10, cut).Px(9, 10, cut);
+                break;
+            case 2:
+                c.Px(5, 6, glow).Rect(4, 7, 3, 2, glow).Px(5, 7, core);
+                c.Rect(9, 8, 4, 1, glow).Px(9, 7, cut).Px(12, 7, cut);
+                c.Px(3, 10, glow).Px(4, 11, glow).Rect(5, 12, 6, 1, glow).Px(11, 11, glow).Px(12, 10, glow).Rect(9, 13, 2, 1, "f87868");
+                break;
+            case 3:
+                c.Px(4, 6, glow).Rect(4, 7, 2, 1, glow).Rect(4, 8, 3, 1, glow).Px(11, 6, glow).Rect(10, 7, 2, 1, glow).Rect(9, 8, 3, 1, glow);
+                c.Px(5, 7, core).Px(10, 7, core).Px(7, 9, glow).Px(8, 9, glow);
+
+                for (int x = 3; x < 13; x++)
+                {
+                    c.Px(x, 11 + (x % 2), glow).Px(x, 12 - (x % 2 == 0 ? 0 : 0), glow);
+                }
+
+                c.Rect(5, 11, 6, 1, core);
+                break;
+            default:
+                foreach (int x in new[] { 4, 9 })
+                {
+                    c.Px(x + 1, 6, glow).Rect(x, 7, 3, 2, glow).Px(x, 6, cut).Px(x + 2, 6, cut).Px(x + 1, 7, core);
+                }
+
+                c.Px(3, 10, glow).Rect(4, 11, 8, 1, glow).Px(12, 10, glow).Rect(5, 12, 6, 1, glow).Rect(6, 11, 4, 1, core);
+                c.Px(6, 11, cut).Px(9, 11, cut).Px(8, 12, cut).Rect(5, 13, 6, 1, cut);
+                break;
         }
 
-        c.Px(3, 10, glow).Rect(4, 11, 8, 1, glow).Px(12, 10, glow).Rect(5, 12, 6, 1, glow).Rect(6, 11, 4, 1, core);
-        c.Px(6, 11, cut).Px(9, 11, cut).Px(8, 12, cut).Rect(5, 13, 6, 1, cut);
         return c;
     }
 
@@ -15546,8 +15578,13 @@ static partial class Art
             });
             c.Px(5, 6, "ffffff");
         });
-        Add("jack_o_lantern", JackOLantern());
-        Add("item_jack_o_lantern", JackOLantern());
+        Add("jack_o_lantern", JackOLantern(0));
+        Add("item_jack_o_lantern", JackOLantern(0));
+
+        for (int face = 1; face < 4; face++)
+        {
+            Add("jack_o_lantern_look" + face, JackOLantern(face));
+        }
         Add("snowman", Snowman());
         Drawn("snowman", c =>
         {
@@ -20384,22 +20421,67 @@ static partial class Art
         Part(lantern, l => l.Poly(rock.Mid, (1, 6), (8, 1), (15, 6)).Rect(1, 6, 14, 1, rock.Light).Px(8, 0, rock.Dark));
         Standing("stone_lantern", lantern, 4);
 
-        Canvas arch = New(16, 24);
-        Part(arch, l => l.Rect(0, 8, 3, 15, Wood.Mid).Rect(0, 8, 1, 15, Wood.Light).Rect(13, 8, 3, 15, Wood.Mid).Rect(13, 8, 1, 15, Wood.Light));
-        Part(arch, l => l.Rect(0, 4, 16, 4, Wood.Mid).Rect(1, 3, 14, 1, Wood.Mid).Rect(3, 2, 10, 1, Wood.Mid).Rect(0, 4, 16, 1, Wood.Light));
-        Part(arch, l =>
-        {
-            foreach ((int x, int y) in new[] { (1, 6), (3, 4), (6, 3), (9, 3), (12, 4), (14, 6), (0, 11), (2, 15), (14, 11), (13, 16), (5, 5), (11, 6) })
-            {
-                l.Rect(x, y, 2, 2, leaf.Mid).Px(x, y, leaf.Light);
-            }
+        // A round snow-viewing lantern on three feet, and a tall square one that moss has taken to.
+        Canvas round = New(16, 24);
+        Part(round, l => l.Rect(2, 18, 2, 5, rock.Mid).Rect(12, 18, 2, 5, rock.Mid).Rect(7, 19, 2, 4, rock.Dark).Box(2, 16, 12, 3, rock));
+        Part(round, l => l.Box(4, 10, 8, 6, rock).Rect(6, 11, 4, 4, "f8d860").Rect(6, 11, 4, 1, "fff0a0").Rect(8, 11, 1, 4, rock.Dark));
+        Part(round, l => l.Ellipse(8, 9, 7.6f, 2.8f, rock.Mid).Ellipse(8, 8, 5.4f, 2.2f, rock.Light).Rect(7, 4, 2, 3, rock.Mid));
+        Add("stone_lantern_look1", round);
 
-            foreach ((int x, int y) in new[] { (2, 5), (8, 3), (13, 5), (1, 13), (14, 14) })
+        Canvas tall = New(16, 24);
+        Part(tall, l => l.Box(3, 20, 10, 3, rock).Box(5, 13, 6, 7, rock));
+        Part(tall, l => l.Box(4, 5, 8, 8, rock).Rect(6, 7, 4, 4, "f8d860").Rect(6, 7, 4, 1, "fff0a0"));
+        Part(tall, l => l.Poly(rock.Mid, (2, 5), (8, 2), (14, 5)).Rect(2, 5, 12, 1, rock.Light).Rect(7, 0, 2, 2, rock.Mid));
+        Part(tall, l => l.Rect(3, 20, 4, 2, leaf.Mid).Rect(5, 17, 2, 3, leaf.Mid).Rect(9, 3, 3, 2, leaf.Mid).Px(10, 5, leaf.Mid).Px(3, 20, leaf.Light).Px(10, 3, leaf.Light));
+        Add("stone_lantern_look2", tall);
+
+        // One frame and four things to grow up it: roses, hanging wisteria, turned leaves and winter berries.
+        Canvas Arch(int growth)
+        {
+            Canvas c = New(16, 24);
+            Part(c, l => l.Rect(0, 8, 3, 15, Wood.Mid).Rect(0, 8, 1, 15, Wood.Light).Rect(13, 8, 3, 15, Wood.Mid).Rect(13, 8, 1, 15, Wood.Light));
+            Part(c, l => l.Rect(0, 4, 16, 4, Wood.Mid).Rect(1, 3, 14, 1, Wood.Mid).Rect(3, 2, 10, 1, Wood.Mid).Rect(0, 4, 16, 1, Wood.Light));
+            Part(c, l =>
             {
-                l.Px(x, y, x % 2 == 0 ? "f8c8d8" : "fcec70");
-            }
-        });
-        Standing("garden_arch", arch, 4);
+                foreach ((int x, int y) in new[] { (1, 6), (3, 4), (6, 3), (9, 3), (12, 4), (14, 6), (0, 11), (2, 15), (14, 11), (13, 16), (5, 5), (11, 6) })
+                {
+                    Rgba green = growth switch { 2 => (x + y) % 3 == 0 ? "c8481c" : (x + y) % 3 == 1 ? "e89030" : "e8c040", 3 => "2c6844", _ => leaf.Mid };
+                    l.Rect(x, y, 2, 2, green).Px(x, y, green.Mix("fff1bd", 0.34f));
+                }
+
+                if (growth == 0)
+                {
+                    foreach ((int x, int y) in new[] { (2, 5), (8, 3), (13, 5), (1, 13), (14, 14) })
+                    {
+                        l.Px(x, y, x % 2 == 0 ? "f8c8d8" : "fcec70");
+                    }
+                }
+                else if (growth == 1)
+                {
+                    foreach ((int x, int y, int drop) in new[] { (4, 6, 5), (7, 5, 3), (10, 7, 4), (1, 10, 3), (14, 8, 3) })
+                    {
+                        l.Rect(x, y, 2, drop - 1, "9c6cd4").Px(x, y, "c8a0f0").Px(x, y + drop - 1, "7c4cb0").Px(x + 1, y + 1, "c8a0f0");
+                    }
+                }
+                else if (growth == 3)
+                {
+                    foreach ((int x, int y) in new[] { (2, 6), (7, 4), (12, 5), (1, 14), (14, 12) })
+                    {
+                        l.Rect(x, y, 2, 2, "d82c3c").Px(x, y, "ff8890");
+                    }
+
+                    l.Rect(3, 2, 10, 1, "f4f8ff").Px(5, 3, "f4f8ff").Px(10, 3, "f4f8ff").Px(1, 3, "f4f8ff").Px(14, 3, "f4f8ff");
+                }
+            });
+            return c;
+        }
+
+        Standing("garden_arch", Arch(0), 4);
+
+        for (int growth = 1; growth < 4; growth++)
+        {
+            Add("garden_arch_look" + growth, Arch(growth));
+        }
 
         Canvas sundial = New(16, 16);
         Part(sundial, l => l.Box(5, 9, 6, 5, rock).Rect(4, 13, 8, 2, rock.Dark));
@@ -26580,6 +26662,46 @@ static partial class Art
             "....SWWWWWWWS..",
             "......SSSSS....");
 
+        Cloud("snail",
+            ".......WWWW.....",
+            ".....WWSSSSWW...",
+            "WW..WWSWWWWSWW..",
+            "WDW.WWSWSSWSWW..",
+            "WWW.WWSWWWSSWW..",
+            ".WWWWWWSSSSWWWW.",
+            "SSWWWWWWWWWWWWWW",
+            ".SSSSSSSSSSSSSS.");
+        Cloud("acorn",
+            "......WW....",
+            ".....WW.....",
+            "..WWWWWWWW..",
+            ".WWSWSWSWWW.",
+            "WWSWSWSWSWWW",
+            "SSSSSSSSSSSS",
+            ".WWWWWWWWWW.",
+            ".WWWWWWWWSW.",
+            "..WWWWWWSS..",
+            "....SWWS....");
+        Cloud("boot",
+            "..WWWWWW.......",
+            "..SSSSSS.......",
+            "..WWWWWW.......",
+            "..WWWWWW.......",
+            "..WWWWWWWWWW...",
+            "..WWWWWWWWWWWW.",
+            "..WWWWWWWWWWWWW",
+            "..SSSSSSSSSSSSS",
+            "..SS.....SSS...");
+        Cloud("dragon",
+            "..W.W.............",
+            ".WWWW.....WW......",
+            "WDWWWW...WWWW.....",
+            "WWWWWW..WWSSWW..W.",
+            "...WWWWWWWWWWWWWW.",
+            "....WWWWWWWWWWSS..",
+            "....SSWWSSSWWS....",
+            ".....WW....WW.....");
+
         Stars("watering_can", [(6, 9), (9, 7), (9, 13), (16, 13), (16, 7), (20, 5)], [(0, 1), (1, 2), (2, 3), (3, 4), (4, 1), (4, 5)]);
         Stars("great_hen", [(6, 7), (10, 6), (11, 11), (17, 11), (20, 6), (13, 15), (16, 15)], [(0, 1), (1, 2), (2, 3), (3, 4), (2, 5), (3, 6)]);
         Stars("little_boat", [(5, 11), (9, 15), (17, 15), (21, 11), (13, 11), (13, 4), (18, 8)], [(0, 1), (1, 2), (2, 3), (3, 0), (4, 5), (5, 6), (6, 4)]);
@@ -26588,6 +26710,11 @@ static partial class Art
         Stars("sleeping_fox", [(5, 12), (8, 8), (10, 11), (15, 7), (20, 10), (18, 15), (11, 15)], [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (5, 6), (6, 0)]);
         Stars("long_bow", [(9, 3), (15, 6), (17, 10), (15, 14), (9, 17), (5, 10), (21, 10)], [(0, 1), (1, 2), (2, 3), (3, 4), (0, 4), (5, 6)]);
         Stars("winter_crown", [(6, 13), (6, 6), (10, 10), (13, 4), (16, 10), (20, 6), (20, 13)], [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (5, 6), (6, 0)]);
+
+        Stars("sprout", [(13, 16), (13, 10), (8, 8), (6, 4), (18, 7), (21, 4)], [(0, 1), (1, 2), (2, 3), (1, 4), (4, 5)]);
+        Stars("firefly", [(13, 6), (10, 10), (16, 10), (13, 14), (7, 5), (19, 5)], [(0, 1), (0, 2), (1, 3), (2, 3), (1, 4), (2, 5)]);
+        Stars("hedgehog", [(4, 14), (7, 10), (11, 7), (15, 7), (19, 10), (21, 14), (12, 14), (9, 3), (17, 3)], [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (5, 6), (6, 0), (2, 7), (3, 8)]);
+        Stars("snow_hare", [(5, 13), (9, 10), (14, 11), (18, 8), (17, 3), (21, 4), (20, 15), (7, 16)], [(0, 1), (1, 2), (2, 3), (3, 4), (3, 5), (2, 6), (0, 7)]);
 
         Canvas unseen = Daydream(false);
         unseen.Stamp(10, 5, new() { ['W'] = "ffffff" }, ".WWWW.", "WW..WW", "....WW", "...WW.", "..WW..", "......", "..WW..");
@@ -30619,8 +30746,72 @@ static partial class Art
 // same of the hearths, waters and hangings that are never quite still. All are the size of the picture they come from.
 static partial class Art
 {
+    // Two boards drawn together by a pair of screws, what they make, and a little frame to stand it in.
+    private static void FlowerPress()
+    {
+        Canvas press = New(16, 24);
+        Part(press, l => l.Rect(2, 19, 2, 4, Wood.Dark).Rect(12, 19, 2, 4, Wood.Dark));
+        Part(press, l => l.Box(1, 16, 14, 4, Wood));
+        Part(press, l => l.Rect(2, 13, 12, 3, "f4ecd8").Rect(2, 14, 12, 1, "d8ccac").Px(1, 14, "e8588c").Px(1, 13, "f890b4").Px(14, 15, "68ac48"));
+        Part(press, l => l.Box(1, 9, 14, 4, PaleWood));
+        Part(press, l => l.Rect(3, 4, 2, 5, Iron.Mid).Rect(11, 4, 2, 5, Iron.Mid).Rect(2, 4, 4, 2, Iron.Light).Rect(10, 4, 4, 2, Iron.Light), 0.6f);
+        Add("flower_press", press.Outline(0.8f));
+        Add("item_flower_press", New(16, 16).Blit(press, 0, -4).Outline());
+
+        Canvas card = New(16, 16);
+        Part(card, l => l.Rect(3, 2, 10, 12, "f4ecd8").Rect(3, 2, 10, 1, "fffaf0").Rect(12, 2, 1, 12, "d8ccac"), 0.6f);
+        card.Line(8, 8, 7, 12, "5c8c48").Px(9, 10, "8cac60").Px(10, 9, "8cac60").Px(6, 11, "8cac60");
+        card.Rect(6, 4, 4, 4, "c8649c").Rect(5, 5, 6, 2, "c8649c").Px(6, 4, "e8a0c4").Px(5, 5, "e8a0c4").Rect(7, 5, 2, 2, "f0c848");
+        Add("item_pressed_flower", card.Outline());
+
+        foreach ((int look, string petal, string heart) in new[] { (0, "d8486c", "f0c848"), (1, "8c68c8", "c8a0f0"), (2, "f0c030", "e87820"), (3, "4c90d0", "fcecc0") })
+        {
+            Canvas frame = New(16, 24);
+            Part(frame, l => l.Line(8, 12, 8, 22, Wood.Dark).Rect(4, 21, 9, 2, Wood.Mid));
+            Part(frame, l => l.Box(2, 6, 12, 14, Wood));
+            frame.Rect(4, 8, 8, 10, "f4ecd8").Rect(4, 17, 8, 1, "d8ccac");
+            frame.Line(8, 13, 7, 16, "5c8c48").Px(9, 15, "8cac60").Px(10, 14, "8cac60");
+
+            // Each look is a different flower under the glass.
+            if (look == 1)
+            {
+                foreach ((int x, int y) in new[] { (8, 9), (7, 10), (9, 10), (8, 11), (7, 12), (9, 12), (8, 13) })
+                {
+                    frame.Px(x, y, y % 2 == 0 ? heart : petal);
+                }
+            }
+            else
+            {
+                frame.Rect(7, 9, 3, 5, petal).Rect(6, 10, 5, 3, petal).Rect(7, 10, 3, 3, heart);
+
+                if (look == 2)
+                {
+                    frame.Px(6, 9, petal).Px(10, 9, petal).Px(6, 13, petal).Px(10, 13, petal).Rect(7, 10, 3, 3, "8c5428").Px(8, 11, heart);
+                }
+            }
+
+            frame.Px(5, 9, "ffffff");
+            frame.Outline(0.8f);
+
+            if (look == 0)
+            {
+                Add("pressed_frame", frame);
+                Add("item_pressed_frame", New(16, 16).Blit(frame, 0, -6).Outline());
+            }
+            else
+            {
+                Add("pressed_frame_look" + look, frame);
+            }
+        }
+    }
+
     private static void AtWork()
     {
+        Frames3("flower_press", "flower_press", (c, f) =>
+        {
+            // The screws are turned down a little at a time.
+            Part(c, l => l.Rect(2 + f, 2, 3, 2, Iron.Light).Rect(11 - f, 2, 3, 2, Iron.Light), 0.6f);
+        });
         Frames3("keg", "keg", (c, f) =>
         {
             (int X, int Y)[][] froth = [[(6, 7), (9, 4)], [(8, 6), (5, 3), (10, 1)], [(6, 4), (9, 2), (8, 8)]];

@@ -240,6 +240,9 @@ internal sealed class WorldFacts
     /// <summary>Gets or sets the cross-bred flowers raised at least once.</summary>
     public HashSet<string> Hybrids { get; set; } = [];
 
+    /// <summary>Gets or sets the flowers that have gone into a flower press, which the whole settlement's flower book shows.</summary>
+    public HashSet<string> Pressed { get; set; } = [];
+
     /// <summary>Gets or sets the brews discovered, which the whole settlement's brew book shows.</summary>
     public HashSet<string> Brews { get; set; } = [];
 

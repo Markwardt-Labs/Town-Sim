@@ -129,6 +129,31 @@ internal sealed class SecondFestivalTests(Node testScene) : TestClass(testScene)
         game.World.Journal.ShouldContain(entry => entry.EndsWith("The Egg Hunt ends with nothing to show for it.", StringComparison.Ordinal));
     }
 
+    /// <summary>What a neighbor is waiting on for an errand stays in the pack rather than going into the pot.</summary>
+    [Test]
+    public void AnErrandsBreadStaysOutOfThePot()
+    {
+        game.Arrive("juniper");
+        Begin(52, DayPhase.Evening);
+        player.Relationship("juniper").Points = 1000;
+        Cell beside = game.Meet(player, "juniper");
+
+        // Nobody else is to hand, or the bread might be offered to them instead.
+        foreach (VillagerState other in game.State.Villagers.Values.Where(other => other.Id != "juniper"))
+        {
+            other.X = 2;
+        }
+
+        game.Hold(player, "bread", 2);
+        int carried = player.Inventory.CountOf("bread");
+
+        game.Send(player, CommandKind.Interact, beside);
+
+        // A fond neighbor may press a gift on them in the talk that follows, so there is never less.
+        player.Inventory.CountOf("bread").ShouldBeGreaterThanOrEqualTo(carried);
+        game.World.Pot.ShouldBe(0);
+    }
+
     /// <summary>A dish goes into the pot once, and the supper served as the day ends warms everyone and thanks the cook.</summary>
     [Test]
     public void ThePotluck()

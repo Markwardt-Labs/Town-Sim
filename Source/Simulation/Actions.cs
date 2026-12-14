@@ -1453,11 +1453,16 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         {
             quarry.Crack(context, player);
         }
-        // What a neighbor is waiting on is talked over rather than given away as a present.
-        else if (!festivals.Join(context, player, villager.Id)
-            && ((player.Held is { } held && errands.Awaits(context.Catalog, context.State.World, player, villager.Id, held)) || !social.Give(context, player, villager.Id)))
+        else
         {
-            social.Talk(context, player, villager.Id);
+            // What a neighbor is waiting on is talked over rather than given away, at a festival table as much as anywhere. The Harvest Fair only looks.
+            bool awaited = player.Held is { } held && errands.Awaits(context.Catalog, context.State.World, player, villager.Id, held);
+            bool spared = awaited && context.State.World.Holiday is "Potluck" or "Gift Exchange";
+
+            if ((spared || !festivals.Join(context, player, villager.Id)) && (awaited || !social.Give(context, player, villager.Id)))
+            {
+                social.Talk(context, player, villager.Id);
+            }
         }
 
         return true;
