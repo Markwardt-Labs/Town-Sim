@@ -472,4 +472,31 @@ internal sealed class PastimeTests(Node testScene) : TestClass(testScene)
         fell.ShouldBeTrue();
         tallest.ShouldBeInRange(3, 8);
     }
+
+    /// <summary>An angel wants clear snow or sand to lie in, and only the first of a day counts.</summary>
+    [Test]
+    public void AnAngelWantsSnowOrSand()
+    {
+        game.Stand(player, field);
+        game.World.Day = 1;
+        Angel();
+        game.World.Total("angels").ShouldBe(0);
+        game.Messages.ShouldContain("An angel wants clear snow or sand to lie down in.");
+        game.Context.Events.ShouldNotContain(happened => happened.Kind == SimEventKind.Emote);
+
+        game.World.Day = 85;
+        Angel();
+        Angel();
+
+        game.World.Total("angels").ShouldBe(1);
+        game.Context.Events.ShouldContain(happened => happened.Kind == SimEventKind.Effect && happened.Text == "angel_snow");
+        game.Context.Events.ShouldContain(happened => happened.Kind == SimEventKind.Emote && happened.Value == 5);
+    }
+
+    private void Angel()
+    {
+        // Gestures are paced, so each waits out the last.
+        game.Run(1.1f);
+        game.Send(player, CommandKind.Emote, number: 5);
+    }
 }

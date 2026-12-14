@@ -337,7 +337,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
                 hud.OpenChat();
                 GetViewport().SetInputAsHandled();
             }
-            else if (@event is InputEventKey { Pressed: true, Echo: false, Keycode: >= Key.F1 and <= Key.F5 } gesture)
+            else if (@event is InputEventKey { Pressed: true, Echo: false, Keycode: >= Key.F1 and <= Key.F6 } gesture)
             {
                 session.Send(new PlayerCommand { Kind = CommandKind.Emote, Number = (int)(gesture.Keycode - Key.F1) });
             }
@@ -418,7 +418,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         {
             session.Send(new PlayerCommand { Kind = CommandKind.Select, Number = (self.Selected + 11) % 12 });
         }
-        else if (@event is InputEventKey { Pressed: true, Echo: false, Keycode: >= Key.F1 and <= Key.F5 } wave)
+        else if (@event is InputEventKey { Pressed: true, Echo: false, Keycode: >= Key.F1 and <= Key.F6 } wave)
         {
             session.Send(new PlayerCommand { Kind = CommandKind.Emote, Number = (int)(wave.Keycode - Key.F1) });
         }

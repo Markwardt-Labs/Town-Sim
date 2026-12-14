@@ -493,6 +493,22 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         overlay.Anchored(drop, Vector2.Zero).DistanceTo(new Vector2(100, 80) - moved).ShouldBeLessThan(0.01f);
     }
 
+    /// <summary>A sky event that has faded right out is not brought back by the next day's rain.</summary>
+    [Test]
+    public void RainDoesNotBringBackAFadedSky()
+    {
+        WeatherOverlay overlay = screen.All<WeatherOverlay>().Single();
+        overlay.Overhead = SkyEvent.Rainbow;
+        overlay._Process(2);
+        overlay.Showing.ShouldBe(SkyEvent.Rainbow);
+
+        overlay.Overhead = SkyEvent.None;
+        overlay.Falling = Weather.Rain;
+        overlay._Process(2);
+
+        overlay.Showing.ShouldBe(SkyEvent.None);
+    }
+
     /// <summary>Every kind of happening is shown without error.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]

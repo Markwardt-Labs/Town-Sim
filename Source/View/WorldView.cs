@@ -239,6 +239,14 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             return;
         }
 
+        if (name is "angel_snow" or "angel_sand")
+        {
+            // Sorted a tile above where it lies, so that whoever made it is drawn over it.
+            Vector2 sunk = new(0, 16);
+            sorted.AddChild(new Effect { Texture = art.Get(name), Position = new Vector2(x * 16, (y * 16) - 12) - sunk, Offset = sunk, Life = 60, Linger = 45 });
+            return;
+        }
+
         if (name == "pan")
         {
             sorted.AddChild(new SwilledPan(art.Get("pan_shaken_0"), art.Get("pan_shaken_1")) { Position = new Vector2(x * 16, (y * 16) + 2), ZIndex = 1 });
@@ -455,9 +463,9 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
 
     /// <summary>Shows a player making a gesture for a moment, by their pose alone: nothing is drawn over their head.</summary>
     /// <param name="player">The player.</param>
-    /// <param name="index">Which gesture, from 0: a wave, a heart (a cheer), a laugh, a warning and a dance.</param>
+    /// <param name="index">Which gesture, from 0: a wave, a heart (a cheer), a laugh, a warning, a dance and an angel in the snow or sand.</param>
     public void Gesture(string player, int index)
-        => gestures[player] = (new[] { "wave", "cheer", "laugh", "alarm", "dance" }[Math.Clamp(index, 0, 4)], index == 4 ? 4 : 2.5f);
+        => gestures[player] = (new[] { "wave", "cheer", "laugh", "alarm", "dance", "angel" }[Math.Clamp(index, 0, 5)], index switch { 4 => 4, 5 => 3, _ => 2.5f });
 
     // A rocket climbs a few tiles and bursts into sparks that spread, glow and fall.
     private void Rocket(string colour, float x, float y, float delay)
@@ -1808,6 +1816,14 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             }
 
             bool gesturing = gestures.TryGetValue(player.Id, out (string Kind, float Seconds) shown);
+
+            // Walking off leaves the angel where it was made rather than carrying on with it somewhere else.
+            if (gesturing && shown.Kind == "angel" && player.Moving)
+            {
+                gestures.Remove(player.Id);
+                gesturing = false;
+            }
+
             bool dancing = gesturing && shown.Kind == "dance" && Free(player);
             Direction facing = player.Facing;
 
@@ -2256,12 +2272,15 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         // Asked every time, whatever they are doing, as it tells a fresh catch by what has been added to the pack.
         string? caught = PrizeOf(player);
 
+        // Both arms are busy in the snow, so nothing is held or carried while they sweep.
+        bool sweeping = shown is { Kind: "angel" };
+
         return new()
         {
             Activity = player.Activity,
             // What is over the fire turns from raw to done about half way through.
             // A painter's hands are full of palette and brush.
-            Held = !player.Moving && player.Act == PlayerAct.Painting ? null
+            Held = sweeping || (!player.Moving && player.Act == PlayerAct.Painting) ? null
                     : !player.Moving && player.Act == PlayerAct.Roasting && player.ActItem is { } raw ? "skewer_" + (player.ActSeconds > 1.8f ? raw : catalog.Roasts.GetValueOrDefault(raw, raw))
                     : !player.Moving && player.Act is not (PlayerAct.None or PlayerAct.Gathering) && player.ActItem is { } used ? used : player.Held,
             Moving = player.Moving,
@@ -2275,7 +2294,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             Tethered = true,
             Drinking = player.Act == PlayerAct.Eating && player.ActItem is { } sipped && catalog.Drinks.Contains(sipped),
             // As in Stardew Valley, tools (the pan among them) and hats stay out of sight and everything else goes over the head; an umbrella has its own look.
-            Carries = player.Held is { } load && load is not ("umbrella" or "gold_pan") && catalog.Items.TryGetValue(load, out ItemInfo? carried) && carried.Kind is not (ItemKind.Tool or ItemKind.Hat),
+            Carries = !sweeping && player.Held is { } load && load is not ("umbrella" or "gold_pan") && catalog.Items.TryGetValue(load, out ItemInfo? carried) && carried.Kind is not (ItemKind.Tool or ItemKind.Hat),
             Gesture = shown is { Kind: not "dance" } now ? now.Kind : null,
             Prize = player.Act == PlayerAct.Gathering ? player.ActItem : caught,
             Seconds = player.Activity == PlayerActivity.Swinging || player.Activity == PlayerActivity.Soaking ? player.ActivitySeconds : player.ActSeconds,

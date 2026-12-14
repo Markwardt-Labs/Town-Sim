@@ -47,6 +47,9 @@ internal sealed partial class WeatherOverlay : Control
         }
     }
 
+    /// <summary>Gets the sky event still drawn, which outlasts <see cref="Overhead"/> while it fades.</summary>
+    public SkyEvent Showing => shown;
+
     /// <inheritdoc />
     public override void _Ready()
     {
@@ -66,6 +69,13 @@ internal sealed partial class WeatherOverlay : Control
         }
 
         fade = overhead == SkyEvent.None ? MathF.Max(0, fade - ((float)delta * 1.2f)) : MathF.Min(1, fade + ((float)delta * 1.2f));
+
+        // Once faded right out it is forgotten, or rain and snow, which show at full strength, would bring it back.
+        if (fade == 0 && shown != SkyEvent.None)
+        {
+            shown = SkyEvent.None;
+            QueueRedraw();
+        }
         SelfModulate = new Color(1, 1, 1, weather == Weather.Sunny ? fade : 1);
 
         Strike((float)delta);

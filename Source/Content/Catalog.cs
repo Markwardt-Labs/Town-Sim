@@ -1741,6 +1741,7 @@ internal sealed class Catalog : ICatalog
             Goal("potter", "Muddy Hands", "Take 30 pieces from potter's wheels and kilns between you", "fired", 30, 1200),
             Goal("snowmen", "Frosty Company", "Build 10 snowmen between you", "snowmen", 10, 500),
             Goal("castles", "King of the Beach", "Build 10 sandcastles between you", "castles", 10, 500),
+            Goal("angels", "Heavenly Host", "Make snow or sand angels on 10 days between you", "angels", 10, 500),
             Goal("supper", "Soup's On", "Feed 25 diners at the tavern's supper", "supper_served", 25, 600),
             Goal("supper_flawless", "Not an Empty Plate", "Get through a supper with everyone fed, and none with a dish they dislike", "supper_flawless", 1, 500),
             Goal("rosettes", "Best in Show", "Win 3 gold rosettes at the Valley Show", "show_golds", 3, 2000),
@@ -2338,6 +2339,10 @@ internal sealed class Catalog : ICatalog
         new() { Id = "crow", Name = "Crow", Seasons = [Season.Spring, Season.Summer, Season.Fall, Season.Winter], Maps = ["settlement", "highlands", "ruins"], Diet = ["corn", "potato", "oats"], Hint = "Black and clever, and after whatever the field grows.", Weight = 14 },
         new() { Id = "magpie", Name = "Magpie", Seasons = [Season.Spring, Season.Summer, Season.Fall, Season.Winter], Maps = ["settlement", "forest", "river"], Diet = ["hazelnut", "apple", "wheat"], Hint = "It cannot leave a shiny thing alone, but it has to eat too.", Weight = 6, Trinkets = ["copper_bar", "topaz", "amethyst", "ancient_coin"] },
         new() { Id = "kingfisher", Name = "Kingfisher", Seasons = [Season.Spring, Season.Summer, Season.Fall], Maps = ["river", "marsh", "settlement"], Diet = ["sunfish", "perch", "bluegill"], Hint = "A blue dart near the water, with a taste for little fish.", Weight = 6 },
+        new() { Id = "nuthatch", Name = "Nuthatch", Seasons = [Season.Fall, Season.Winter, Season.Spring], Maps = ["settlement", "forest", "highlands"], Diet = ["hazelnut", "pine_nut", "birdseed"], Hint = "It comes down the trunk head first, after nuts in the colder months.", Weight = 12 },
+        new() { Id = "swallow", Name = "Swallow", Seasons = [Season.Spring, Season.Summer], Maps = ["settlement", "river", "coast"], Diet = ["bait"], Hint = "Quick on the wing, and after anything that wriggles.", Weight = 10 },
+        new() { Id = "heron", Name = "Heron", Seasons = [Season.Spring, Season.Summer, Season.Fall], Maps = ["river", "marsh"], Diet = ["carp", "catfish", "crayfish"], Hint = "Tall and patient at the water's edge, waiting for a big fish.", Weight = 8 },
+        new() { Id = "hoopoe", Name = "Hoopoe", Seasons = [Season.Summer], Maps = ["dunes", "ruins", "isle"], Diet = ["bait"], Hint = "A summer bird of warm stony places, with a crown it can raise.", Weight = 8 },
         new() { Id = "puffin", Name = "Puffin", Seasons = [Season.Spring, Season.Summer], Maps = ["coast", "isle"], Diet = ["sardine", "mackerel"], Hint = "A round sea bird that wants its fish from the sea.", Weight = 10 },
     ];
 

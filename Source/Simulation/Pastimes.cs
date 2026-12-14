@@ -23,6 +23,12 @@ internal interface IPastimes
     /// <param name="player">The player, facing the way the bubbles go.</param>
     void Bubbles(ISimContext context, PlayerState player);
 
+    /// <summary>Lies a player down to sweep an angel into the snow or sand under their feet.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="player">The player.</param>
+    /// <returns>Whether there was anywhere to make one.</returns>
+    bool Angel(ISimContext context, PlayerState player);
+
     /// <summary>Sets a bark boat on the water, which sails the way the player faces, farther the harder the wind blows.</summary>
     /// <param name="context">The game.</param>
     /// <param name="player">The player.</param>
@@ -142,6 +148,49 @@ internal sealed class Pastimes(ISocial social) : IPastimes
         {
             context.Toast(player.Id, hops == 1 ? "Plop. Once." : $"The stone skips {hops} times.");
         }
+    }
+
+    /// <inheritdoc />
+    public bool Angel(ISimContext context, PlayerState player)
+    {
+        MapState map = context.State.Maps[player.Map];
+        Cell under = map.Underfoot(player.X, player.Y);
+        Season season = context.State.World.Season;
+        bool snow = map.SnowLies(under, season);
+
+        if (player is not { Activity: PlayerActivity.Idle, Moving: false, Mounted: false, Afloat: false, Act: PlayerAct.None }
+            || (!snow && !map.SandLies(under, season)) || !Clear(map, under))
+        {
+            context.Toast(player.Id, "An angel wants clear snow or sand to lie down in.");
+            return false;
+        }
+
+        context.Effect(snow ? "angel_snow" : "angel_sand", map.Id, player.X, player.Y);
+        context.Sound("rustle", map.Id, player.X, player.Y);
+        int day = context.State.World.Day;
+
+        // Only the first of a farmer's day counts, or a moment's rolling about would settle the whole tally.
+        if (player.Angeled == day)
+        {
+            return true;
+        }
+
+        player.Angeled = day;
+        context.State.World.Count("angels");
+        VillagerState? watching = context.State.Villagers.Values
+            .Where(villager => villager.Arrived && villager.Map == player.Map && Away(player, villager.X, villager.Y) <= enjoyed)
+            .OrderBy(villager => Away(player, villager.X, villager.Y))
+            .FirstOrDefault();
+
+        if (watching is not null)
+        {
+            social.Befriend(player, watching.Id, delight);
+            watching.Bubble = "An angel! I haven't done that in years.";
+            watching.BubbleSeconds = 6;
+            context.Effect("heart", player.Map, watching.X, watching.Y - 1.4f);
+        }
+
+        return true;
     }
 
     /// <inheritdoc />

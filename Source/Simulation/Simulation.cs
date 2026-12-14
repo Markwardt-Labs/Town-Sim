@@ -72,7 +72,7 @@ internal interface ISimulation
     internal sealed class Factory(ICatalog catalog, IMapGenerator generator, IMovement movement, IActions actions, ICombat combat, IFishing fishing,
         ISettlement settlement, ISocial social, IEconomy economy, IVillagerLife villagers, IDayCycle days,
         IRanch ranch, IMuseum museum, IFestivals festivals, IWorldUpgrade upgrade, IBombs bombs, IAchievements achievements, IPets pets,
-        ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands, IOrders orders, IExpeditions expeditions, IWaystones waystones, INeighbors neighbors, ISunpetals sunpetals, ISky sky, ICompanions companions, IFarmStand stand, ISongs songs, IKeepsakes keepsakes, IDiving diving, IDash dash, IVolcano volcano, IDisplays displays, IAlchemy alchemy, IHutch hutch, IArena arena, ISupper supper, IBirds birds, IWeaving weaving, IBathhouse bathhouse, ISeating seating, IShoals shoals, IRecital recital, IRoasting roasting, ITabletop tabletop, IBoating boating, IWonders wonders, IEasels easels, IHideAndSeek hideAndSeek, IPost post) : IFactory
+        ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands, IOrders orders, IExpeditions expeditions, IWaystones waystones, INeighbors neighbors, ISunpetals sunpetals, ISky sky, ICompanions companions, IFarmStand stand, ISongs songs, IKeepsakes keepsakes, IDiving diving, IDash dash, IVolcano volcano, IDisplays displays, IAlchemy alchemy, IHutch hutch, IArena arena, ISupper supper, IBirds birds, IWeaving weaving, IBathhouse bathhouse, ISeating seating, IShoals shoals, IRecital recital, IRoasting roasting, ITabletop tabletop, IBoating boating, IWonders wonders, IEasels easels, IHideAndSeek hideAndSeek, IPost post, IPastimes pastimes) : IFactory
     {
         /// <inheritdoc />
         public GameState NewWorld(int seed)
@@ -171,7 +171,7 @@ internal interface ISimulation
                 villagers.Plan(context);
             }
 
-            return new Simulation(context, movement, actions, combat, fishing, settlement, social, economy, villagers, days, ranch, museum, festivals, bombs, achievements, pets, critters, archery, shrine, skills, errands, orders, expeditions, waystones, neighbors, sunpetals, sky, companions, stand, songs, keepsakes, dash, displays, alchemy, hutch, arena, supper, birds, weaving, bathhouse, seating, shoals, recital, roasting, tabletop, boating, wonders, easels, hideAndSeek, post);
+            return new Simulation(context, movement, actions, combat, fishing, settlement, social, economy, villagers, days, ranch, museum, festivals, bombs, achievements, pets, critters, archery, shrine, skills, errands, orders, expeditions, waystones, neighbors, sunpetals, sky, companions, stand, songs, keepsakes, dash, displays, alchemy, hutch, arena, supper, birds, weaving, bathhouse, seating, shoals, recital, roasting, tabletop, boating, wonders, easels, hideAndSeek, post, pastimes);
         }
 
         // A name edited into a save that nothing answers to would break the game each time it was looked up.
@@ -189,7 +189,7 @@ internal interface ISimulation
 internal sealed class Simulation(ISimContext context, IMovement movement, IActions actions, ICombat combat, IFishing fishing,
     ISettlement settlement, ISocial social, IEconomy economy, IVillagerLife villagers, IDayCycle days,
     IRanch ranch, IMuseum museum, IFestivals festivals, IBombs bombs, IAchievements achievements, IPets pets,
-    ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands, IOrders orders, IExpeditions expeditions, IWaystones waystones, INeighbors neighbors, ISunpetals sunpetals, ISky sky, ICompanions companions, IFarmStand stand, ISongs songs, IKeepsakes keepsakes, IDash dash, IDisplays displays, IAlchemy alchemy, IHutch hutch, IArena arena, ISupper supper, IBirds birds, IWeaving weaving, IBathhouse bathhouse, ISeating seating, IShoals shoals, IRecital recital, IRoasting roasting, ITabletop tabletop, IBoating boating, IWonders wonders, IEasels easels, IHideAndSeek hideAndSeek, IPost post) : ISimulation
+    ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands, IOrders orders, IExpeditions expeditions, IWaystones waystones, INeighbors neighbors, ISunpetals sunpetals, ISky sky, ICompanions companions, IFarmStand stand, ISongs songs, IKeepsakes keepsakes, IDash dash, IDisplays displays, IAlchemy alchemy, IHutch hutch, IArena arena, ISupper supper, IBirds birds, IWeaving weaving, IBathhouse bathhouse, ISeating seating, IShoals shoals, IRecital recital, IRoasting roasting, ITabletop tabletop, IBoating boating, IWonders wonders, IEasels easels, IHideAndSeek hideAndSeek, IPost post, IPastimes pastimes) : ISimulation
 {
     private readonly Dictionary<string, (float X, float Y, bool Sprint)> headings = [];
     private readonly HashSet<string> knocked = [];
@@ -382,9 +382,16 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
         // A gesture is as good as a word, so even someone knocked down can make one.
         if (command.Kind == CommandKind.Emote)
         {
-            if (command.Number is >= 0 and < 5 && actor.Hushed <= 0)
+            if (command.Number is >= 0 and < 6 && actor.Hushed <= 0)
             {
                 actor.Hushed = 1;
+
+                // An angel needs somewhere to be made, so it is turned down before anyone is shown making one.
+                if (command.Number == 5 && !pastimes.Angel(context, actor))
+                {
+                    return;
+                }
+
                 context.Events.Add(new SimEvent { Kind = SimEventKind.Emote, Text = actor.Id, Value = command.Number, Map = actor.Map, X = actor.X, Y = actor.Y });
 
                 if (command.Number == 0 && actor.Activity != PlayerActivity.Downed)

@@ -20614,6 +20614,10 @@ static partial class Art
         Bird("magpie", longtail, "24242c", "24242c", "f4f4f4", "3858a0", "1c5464", "3c3c44", "3c3c44");
         Bird("kingfisher", crested, "1c8cb4", "20a8d0", "f08838", "1878a0", "126080", "2c2c34", "e86030");
         Bird("puffin", diver, "24242c", "24242c", "f4f4f4", "1c1c24", "24242c", "f07828", "f09030");
+        Bird("nuthatch", plain, "2c3448", "6c8cb0", "e8a868", "546c8c", "54647c", "3c3c44", "a87c54");
+        Bird("swallow", longtail, "24407c", "24488c", "f4e8d8", "182c5c", "182c5c", "2c2c34", "5c4c44");
+        Bird("heron", runner, "e8ecf4", "8c9cb0", "d0d8e0", "54647c", "54647c", "f0b830", "c89c50");
+        Bird("hoopoe", crested, "e89850", "e0a060", "f0c898", "2c2c34", "f4f4f4", "5c4c44", "8c7c6c");
 
         Add("item_feather", New(16, 16).Stamp(0, 0, With(('a', "e8ecf4"), ('c', "9cb4d0"), ('d', "5c7494")),
             "................", ".............aa.", "...........aaac.", "..........aaacc.", ".........aaacc..", "........aaacc...",
@@ -24946,6 +24950,45 @@ static partial class Art
         Canvas along = New(6, 4);
         along.Rect(0, 1, 1, 2, rim).Rect(1, 0, 2, 4, rim).Rect(1, 1, 2, 2, deep).Rect(4, 0, 2, 4, rim).Rect(4, 1, 2, 2, deep);
         Add("fx_print_side", along);
+
+        // What is left by someone who swept their arms and legs lying down: a head, two fanned wings and a skirt, sunk into the ground, with the far rim catching the light.
+        foreach ((string ground, string hollow, string lip) in new[] { ("snow", "8ca4c8", "ffffff"), ("sand", "a87c3c", "fbe8b8") })
+        {
+            bool Pressed(int x, int y)
+            {
+                (float dx, float dy) = (MathF.Abs(x + 0.5f - 15), y + 0.5f);
+                bool head = (dx * dx) + ((dy - 7) * (dy - 7)) <= 20;
+                bool trunk = dx <= 4.5f && dy is >= 11 and <= 21;
+                float reach = MathF.Sqrt((dx * dx) + ((dy - 14) * (dy - 14)));
+                bool wing = reach <= 14 && MathF.Atan2(14 - dy, dx) is > -0.55f and < 0.85f;
+                float span = MathF.Sqrt((dx * dx) + ((dy - 17) * (dy - 17)));
+                bool skirt = dy > 19 && span <= 13 && dx <= (dy - 17) * 0.75f;
+                return head || trunk || wing || skirt;
+            }
+
+            Canvas angel = New(30, 31);
+
+            for (int y = 0; y < 31; y++)
+            {
+                for (int x = 0; x < 30; x++)
+                {
+                    if (!Pressed(x, y))
+                    {
+                        continue;
+                    }
+
+                    // Ribs fan out along the wings, one for each pass of the arms.
+                    float turn = MathF.Atan2(14 - (y + 0.5f), MathF.Abs(x + 0.5f - 15));
+                    bool rib = MathF.Abs(x + 0.5f - 15) > 5.5f && y < 22 && (int)MathF.Floor((turn + 0.55f) / 0.23f) % 2 == 0;
+                    Rgba shade = !Pressed(x, y - 1) || !Pressed(x - 1, y) ? Rgba.Hex(hollow, 220)
+                        : !Pressed(x, y + 1) || !Pressed(x + 1, y) ? Rgba.Hex(lip, 235)
+                        : Rgba.Hex(hollow, rib ? 150 : 95);
+                    angel.Px(x, y, shade);
+                }
+            }
+
+            Add("angel_" + ground, angel);
+        }
 
         Canvas ripple = New(12, 6);
         for (int y = 0; y < 6; y++)

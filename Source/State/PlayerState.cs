@@ -340,6 +340,9 @@ internal sealed class PlayerState
     /// <summary>Gets or sets the day bubbles last delighted somebody.</summary>
     public int Bubbled { get; set; }
 
+    /// <summary>Gets or sets the day their last snow or sand angel was counted.</summary>
+    public int Angeled { get; set; }
+
     /// <summary>Gets or sets the day their bark boat last delighted somebody.</summary>
     public int Sailed { get; set; }
 

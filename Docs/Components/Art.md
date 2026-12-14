@@ -44,6 +44,8 @@ A smoked fish's icon is made from the fresh one, keeping enough of its own colou
 
 A swing is drawn in parts while someone sits on it: the still `garden_swing_frame`, with `garden_swing_seat` behind the sitter and `garden_swing_ropes` in front, both turning about the beam and the sitter carried with them.
 
+A snow or sand angel is the `angel` movement, a figure facing the viewer with arms and legs sweeping and no shadow, which from above reads as lying down, over an `angel_snow` or `angel_sand` imprint that is an effect like a footprint: sorted a tile above where it lies, and gone after a minute.
+
 Snow and sand keep footprints (`fx_print`, `fx_print_side`): `Ambience` sets one down at each stride, to one side and then the other, and it fades after some seconds. A print is sorted a tile above where it lies, so walkers are drawn over it.
 
 A hammock is drawn in parts the same way (`hammock_posts`, with `hammock_bed` behind the sleeper and `hammock_edge` in front, both swaying), and whoever is in it is posed asleep (`ActorStatus.Reclining`). A farmer asleep in a bed is instead drawn upright with only the head and shoulders above the blanket (`ActorStatus.Tucked`), each in a bed of their own while there are enough. A bed's picture is two tiles tall and hangs from the foot of the tile below the one the bed is kept at, so that it lies on the floor rather than climbing the wall. The furnishings of a back wall (`MapState.Furnishings`) are placed on its upper row and drawn lower (`GroundLayer.Hung`), so that windows, pictures and shelves sit level, midway between the rail and the skirting.

@@ -76,6 +76,7 @@ internal sealed class SoundBank : ISoundBank
                 "eat" => (200, 320, 0.2f, 0.4f),
                 "door" => (160, 120, 0.18f, 0.2f),
                 "gift" => (700, 1400, 0.35f, 0),
+                "chime" => (1568, 1568, 0.35f, 0),
                 "bite" => (1000, 1000, 0.2f, 0),
                 "catch" => (500, 1500, 0.4f, 0),
                 "chirp" => (2600, 3600, 0.12f, 0),
@@ -114,7 +115,7 @@ internal sealed class SoundBank : ISoundBank
                 : name.StartsWith("tune_", StringComparison.Ordinal) ? Recite(name)
                 : name == "gobble" ? Gobble()
                 : name == "giggle" ? Giggle()
-                : name == "found" ? Jingle(name)
+                : name is "found" or "fanfare" ? Jingle(name)
                 : Synthesize(shape.From, shape.To, shape.Seconds, shape.Noise, name.Length);
         }
 
@@ -211,6 +212,7 @@ internal sealed class SoundBank : ISoundBank
         (float Beat, float[] Notes) phrase = name switch
         {
             "found" => (0.09f, [523.3f, 659.3f, 784, 1046.5f]),
+            "fanfare" => (0.13f, [392, 523.3f, 659.3f, 784, 659.3f, 784, 1046.5f]),
             "song_homeward" => (0.2f, [392, 523.3f, 493.9f, 392, 329.6f, 392]),
             "song_strider" => (0.12f, [392, 440, 493.9f, 587.3f, 493.9f, 587.3f, 659.3f, 784]),
             "song_furrow" => (0.18f, [329.6f, 392, 440, 392, 523.3f, 440]),

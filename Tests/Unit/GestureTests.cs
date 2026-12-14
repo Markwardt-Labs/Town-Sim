@@ -34,12 +34,12 @@ internal sealed class GestureTests(Node testScene) : TestClass(testScene)
         Gestures().Count.ShouldBe(2);
     }
 
-    /// <summary>Only the five gestures there are can be made.</summary>
+    /// <summary>Only the six gestures there are can be made.</summary>
     [Test]
     public void UnknownGesturesAreIgnored()
     {
         Wave(-1);
-        Wave(5);
+        Wave(6);
 
         Gestures().ShouldBeEmpty();
         player.Hushed.ShouldBe(0);

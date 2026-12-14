@@ -47,6 +47,7 @@ internal sealed class PoseBook
             ["ride"] = Ride,
             ["wave"] = Wave,
             ["cheer"] = Cheer,
+            ["angel"] = Angel,
             ["alarm"] = Alarm,
             ["sit"] = Sit,
             ["dine"] = Dine,
@@ -739,6 +740,25 @@ internal sealed class PoseBook
             Cheering(V(0f, 6f, 2.5f), V(6f, 4f), 1f, MouthState.Smile, V(0f, 0f, 0.5f), V(0f, 0f, 0.5f)),
             Cheering(V(0f, 7.5f, 2.5f), V(5.5f, 6f), 0f, MouthState.Open, V(-0.5f, 2f, 0.5f), V(0.5f, 2f, 0.5f)),
         ];
+
+    // Lying on their back, which seen from above is a figure facing the viewer: the arms sweep from their sides to over the head and back while the legs open and close.
+    private Pose[] Angel()
+    {
+        Vec3[] arm = [V(0f, -3.5f, 3f), V(0f, 0f, 5.5f), V(0f, 5f, 4.5f), V(0f, 0f, 5.5f)];
+        float[] spread = [0f, 1.5f, 3f, 1.5f];
+
+        return [.. Enumerable.Range(0, 4).Select(i => new Pose
+        {
+            HandR = arm[i],
+            HandL = arm[i],
+            FootR = V(0f, 0f, spread[i]),
+            FootL = V(0f, 0f, spread[i]),
+            ArmOver = true,
+            ArmBehindHead = true,
+            Eyes = EyeState.Happy,
+            Mouth = i == 2 ? MouthState.Open : MouthState.Smile,
+        })];
+    }
 
     // A warning shouted to the others: both arms flung up and waved over the head by turns, eyes wide and mouth open.
     private Pose[] Alarm()

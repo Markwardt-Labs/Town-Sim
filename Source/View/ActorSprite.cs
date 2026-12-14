@@ -376,7 +376,7 @@ internal sealed partial class ActorSprite : Node2D
         bool lying = current is "down" or "sleep";
         Direction turned = fidgetLeft > 0 ? fidgetFacing : facing;
         // As in Stardew Valley, eating, drinking, waving, laughing, playing and collapsing all face the viewer, whichever way they were turned.
-        Direction view = lying || current is "eat" or "drink" or "wave" or "alarm" or "play" or "laugh" or "fall" ? Direction.Down : turned;
+        Direction view = lying || current is "eat" or "drink" or "wave" or "alarm" or "play" or "laugh" or "fall" or "angel" ? Direction.Down : turned;
         FrameAnchors anchors = painted.Anchors[((int)view * painted.Frames) + frame];
         bool mounted = current == "ride";
         // A diver floats a little clear of the sea bed, and a bather sits down into the pool.
@@ -410,7 +410,8 @@ internal sealed partial class ActorSprite : Node2D
         horse.Visible = mounted || boating;
         hull.Visible = boating;
         ripple.Visible = current == "soak";
-        shadow.Visible = !tucked && !boating && current != "soak";
+        // Whoever is making an angel lies flat, seen from above, and casts none.
+        shadow.Visible = !tucked && !boating && current is not ("soak" or "angel");
 
         if (mounted)
         {

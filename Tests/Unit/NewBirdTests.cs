@@ -1,6 +1,6 @@
 namespace Markwardt.TownSim;
 
-/// <summary>Tests of the crow, magpie, kingfisher and puffin.</summary>
+/// <summary>Tests of the birds that came to the feeders later.</summary>
 internal sealed class NewBirdTests(Node testScene) : TestClass(testScene)
 {
     private readonly Cell spot = new(40, 36);
@@ -25,7 +25,7 @@ internal sealed class NewBirdTests(Node testScene) : TestClass(testScene)
     {
         ICatalog catalog = game.Services.Catalog;
 
-        foreach (string id in (ReadOnlySpan<string>)["crow", "magpie", "kingfisher", "puffin"])
+        foreach (string id in (ReadOnlySpan<string>)["crow", "magpie", "kingfisher", "puffin", "nuthatch", "swallow", "heron", "hoopoe"])
         {
             BirdInfo bird = catalog.Birds.Single(known => known.Id == id);
             bird.Diet.ShouldAllBe(food => catalog.Items.ContainsKey(food));
