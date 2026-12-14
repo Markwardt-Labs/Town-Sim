@@ -146,7 +146,7 @@ internal sealed class Bathhouse : IBathhouse
     {
         if (context.State.Villagers.TryGetValue("yarrow", out VillagerState? keeper) && keeper.Arrived)
         {
-            context.Events.Add(new SimEvent { Kind = SimEventKind.OpenShop, Player = player.Id, Text = "yarrow" });
+            context.Show(player, new SimEvent { Kind = SimEventKind.OpenShop, Player = player.Id, Text = "yarrow" });
             return;
         }
 

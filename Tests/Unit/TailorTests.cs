@@ -326,7 +326,7 @@ internal sealed class TailorTests(Node testScene) : TestClass(testScene)
     [Test]
     public void ACommissionIsNotPostedForPlantsThatCannotRipen()
     {
-        game.Arrive("teasel");
+        game.Arrive("teasel", "marigold");
 
         HashSet<string> Posted(int day)
         {
@@ -360,7 +360,7 @@ internal sealed class TailorTests(Node testScene) : TestClass(testScene)
         big.World.Commission!.Count.ShouldBe(4 + (2 * 8));
 
         TestGame alone = new(7, "A");
-        alone.Arrive("teasel");
+        alone.Arrive("teasel", "marigold");
         alone.World.Day = 4;
         alone.Services.Orders.NewDay(alone.Context);
         alone.World.Commission!.Count.ShouldBe(6);

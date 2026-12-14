@@ -376,6 +376,10 @@ internal sealed class Catalog : ICatalog
 
         Add("pike", "Pike", ItemKind.Fish, 110, 15, 8);
         Add("perch", "Perch", ItemKind.Fish, 45, 10, 5);
+        Add("bluegill", "Bluegill", ItemKind.Fish, 50, 10, 5);
+        Add("walleye", "Walleye", ItemKind.Fish, 130, 15, 8);
+        Add("flounder", "Flounder", ItemKind.Fish, 100, 15, 8);
+        Add("grayling", "Grayling", ItemKind.Fish, 110, 15, 8);
         Add("glowfish", "Glowfish", ItemKind.Fish, 180, 20, 10);
         Add("sardine", "Sardine", ItemKind.Fish, 40, 10, 5);
         Add("mackerel", "Mackerel", ItemKind.Fish, 60, 10, 5);
@@ -610,7 +614,7 @@ internal sealed class Catalog : ICatalog
         Add("globe", "Globe", ItemKind.Placeable, 100);
         Add("banner", "Banner", ItemKind.Placeable, 30);
 
-        (string Id, string Name, int Price)[] insects = [("white_butterfly", "White Butterfly", 30), ("ladybug", "Ladybug", 40), ("bumblebee", "Bumblebee", 45), ("monarch", "Monarch", 80), ("dragonfly", "Dragonfly", 90), ("cricket", "Cricket", 50), ("firefly", "Firefly", 70), ("grasshopper", "Grasshopper", 45), ("stag_beetle", "Stag Beetle", 160), ("snow_moth", "Snow Moth", 120), ("glow_beetle", "Glow Beetle", 140), ("apollo", "Apollo Butterfly", 200), ("damselfly", "Damselfly", 75), ("water_strider", "Water Strider", 55), ("scarab", "Scarab", 150), ("desert_moth", "Desert Moth", 130), ("blue_morpho", "Blue Morpho", 220), ("atlas_moth", "Atlas Moth", 240)];
+        (string Id, string Name, int Price)[] insects = [("white_butterfly", "White Butterfly", 30), ("ladybug", "Ladybug", 40), ("bumblebee", "Bumblebee", 45), ("monarch", "Monarch", 80), ("dragonfly", "Dragonfly", 90), ("cricket", "Cricket", 50), ("firefly", "Firefly", 70), ("grasshopper", "Grasshopper", 45), ("stag_beetle", "Stag Beetle", 160), ("snow_moth", "Snow Moth", 120), ("glow_beetle", "Glow Beetle", 140), ("apollo", "Apollo Butterfly", 200), ("damselfly", "Damselfly", 75), ("water_strider", "Water Strider", 55), ("scarab", "Scarab", 150), ("desert_moth", "Desert Moth", 130), ("blue_morpho", "Blue Morpho", 220), ("atlas_moth", "Atlas Moth", 240), ("swallowtail", "Swallowtail", 85), ("rose_chafer", "Rose Chafer", 65), ("mantis", "Mantis", 110), ("luna_moth", "Luna Moth", 170)];
 
         foreach ((string id, string name, int price) in insects)
         {
@@ -641,6 +645,10 @@ internal sealed class Catalog : ICatalog
             new() { Id = "desert_moth", Seasons = all, Maps = ["dunes"], Phases = evening, Weight = 10 },
             new() { Id = "blue_morpho", Seasons = all, Maps = ["isle"], Phases = daytime, Weight = 10 },
             new() { Id = "atlas_moth", Seasons = all, Maps = ["isle"], Phases = evening, Weight = 10 },
+            new() { Id = "swallowtail", Seasons = [Season.Spring, Season.Summer], Maps = ["settlement", "river", "highlands"], Phases = daytime, Weight = 8 },
+            new() { Id = "rose_chafer", Seasons = [Season.Spring, Season.Summer], Maps = ["settlement", "ruins"], Phases = daytime, Weight = 8 },
+            new() { Id = "mantis", Seasons = bright, Maps = ["forest", "settlement"], Phases = daytime, Weight = 4 },
+            new() { Id = "luna_moth", Seasons = summer, Maps = ["forest", "marsh"], Phases = evening, Weight = 4 },
         ];
 
         Offerings =
@@ -697,51 +705,55 @@ internal sealed class Catalog : ICatalog
 
         Fish =
         [
-            new() { Id = "sunfish", Waters = ["settlement", "river"], Seasons = [Season.Spring, Season.Summer], Difficulty = 20, Weight = 20 },
-            new() { Id = "carp", Waters = ["settlement", "river", "forest", "highlands", "marsh"], Seasons = all, Difficulty = 25, Weight = 20 },
-            new() { Id = "trout", Waters = ["river", "forest"], Seasons = [Season.Summer], Difficulty = 40 },
-            new() { Id = "salmon", Waters = ["river"], Seasons = fall, Difficulty = 50 },
-            new() { Id = "catfish", Waters = ["river", "forest"], Seasons = warm, Difficulty = 70, Weight = 5 },
-            new() { Id = "bass", Waters = ["river"], Seasons = warm, Difficulty = 45 },
-            new() { Id = "eel", Waters = ["river", "ruins", "marsh"], Seasons = [Season.Spring, Season.Fall], Difficulty = 60, Weight = 6 },
-            new() { Id = "icefish", Waters = ["settlement", "river", "forest"], Seasons = [Season.Winter], Difficulty = 45 },
-            new() { Id = "cave_fish", Waters = ["mine"], Seasons = all, Difficulty = 65 },
-            new() { Id = "legend_fish", Waters = ["ruins"], Seasons = all, Difficulty = 90, Weight = 2, Legendary = true },
-            new() { Id = "pike", Waters = ["river", "forest"], Seasons = [Season.Fall, Season.Winter], Difficulty = 60, Weight = 7 },
-            new() { Id = "perch", Waters = ["settlement", "forest", "highlands"], Seasons = all, Difficulty = 30, Weight = 12 },
-            new() { Id = "glowfish", Waters = ["mine"], Seasons = all, Difficulty = 75, Weight = 5 },
-            new() { Id = "sardine", Waters = ["coast"], Seasons = all, Difficulty = 30, Weight = 20 },
-            new() { Id = "mackerel", Waters = ["coast"], Seasons = [Season.Summer, Season.Fall, Season.Winter], Difficulty = 40, Weight = 14 },
-            new() { Id = "tuna", Waters = ["coast"], Seasons = [Season.Summer, Season.Winter], Difficulty = 70, Weight = 7 },
-            new() { Id = "pufferfish", Waters = ["coast"], Seasons = summer, Difficulty = 80, Weight = 4 },
-            new() { Id = "octopus", Waters = ["coast"], Seasons = [Season.Fall, Season.Winter], Difficulty = 80, Weight = 4 },
-            new() { Id = "snapper", Waters = ["coast"], Seasons = [Season.Spring, Season.Summer, Season.Fall], Difficulty = 50, Weight = 10 },
-            new() { Id = "char", Waters = ["highlands"], Seasons = [Season.Spring, Season.Fall, Season.Winter], Difficulty = 55, Weight = 14 },
-            new() { Id = "golden_trout", Waters = ["highlands"], Seasons = [Season.Spring, Season.Summer], Difficulty = 80, Weight = 5 },
-            new() { Id = "sturgeon", Waters = ["highlands"], Seasons = [Season.Summer, Season.Winter], Difficulty = 85, Weight = 4 },
-            new() { Id = "mudfish", Waters = ["marsh"], Seasons = all, Difficulty = 35, Weight = 20 },
-            new() { Id = "koi", Waters = ["marsh"], Seasons = warm, Difficulty = 65, Weight = 8 },
-            new() { Id = "snakehead", Waters = ["marsh"], Seasons = [Season.Summer, Season.Fall, Season.Winter], Difficulty = 80, Weight = 6 },
-            new() { Id = "sand_darter", Waters = ["dunes"], Seasons = all, Difficulty = 40, Weight = 20 },
-            new() { Id = "oasis_perch", Waters = ["dunes"], Seasons = warm, Difficulty = 62, Weight = 10 },
-            new() { Id = "dune_eel", Waters = ["dunes"], Seasons = [Season.Summer, Season.Fall, Season.Winter], Difficulty = 82, Weight = 6 },
-            new() { Id = "clownfish", Waters = ["isle"], Seasons = all, Difficulty = 38, Weight = 20 },
-            new() { Id = "parrotfish", Waters = ["isle"], Seasons = [Season.Spring, Season.Summer], Difficulty = 58, Weight = 12 },
-            new() { Id = "marlin", Waters = ["isle"], Seasons = [Season.Summer, Season.Fall, Season.Winter], Difficulty = 88, Weight = 6 },
-            new() { Id = "smelt", Waters = ["frostpeak"], Seasons = all, Difficulty = 40, Weight = 20 },
-            new() { Id = "burbot", Waters = ["frostpeak"], Seasons = [Season.Spring, Season.Fall, Season.Winter], Difficulty = 62, Weight = 10 },
-            new() { Id = "lake_trout", Waters = ["frostpeak"], Seasons = [Season.Spring, Season.Summer, Season.Winter], Difficulty = 84, Weight = 6 },
-            new() { Id = "blenny", Waters = ["headland"], Seasons = all, Difficulty = 28, Weight = 22 },
-            new() { Id = "wrasse", Waters = ["headland"], Seasons = [Season.Spring, Season.Summer, Season.Fall], Difficulty = 46, Weight = 14 },
-            new() { Id = "cod", Waters = ["headland"], Seasons = [Season.Fall, Season.Winter, Season.Spring], Difficulty = 62, Weight = 10 },
-            new() { Id = "conger", Waters = ["headland"], Seasons = [Season.Summer, Season.Fall, Season.Winter], Difficulty = 84, Weight = 5 },
-            new() { Id = "steam_loach", Waters = ["hollow"], Seasons = all, Difficulty = 30, Weight = 22 },
-            new() { Id = "copper_koi", Waters = ["hollow"], Seasons = [Season.Spring, Season.Fall, Season.Winter], Difficulty = 56, Weight = 12 },
-            new() { Id = "hollow_catfish", Waters = ["hollow"], Seasons = [Season.Summer, Season.Fall, Season.Winter], Difficulty = 82, Weight = 5 },
-            new() { Id = "ironjaw", Waters = ["river"], Seasons = [Season.Winter], Difficulty = 95, Weight = 1, Legendary = true },
-            new() { Id = "emperor_koi", Waters = ["marsh"], Seasons = summer, Difficulty = 92, Weight = 1, Legendary = true },
-            new() { Id = "tidewarden", Waters = ["coast"], Seasons = fall, Difficulty = 96, Weight = 1, Legendary = true },
-            new() { Id = "old_boot", Waters = ["settlement", "river", "forest", "ruins", "mine", "coast", "highlands", "marsh", "dunes", "isle", "frostpeak", "headland", "hollow"], Seasons = all, Difficulty = 5, Weight = 3 },
+            new() { Id = "sunfish", Waters = ["settlement", "river"], Seasons = [Season.Spring, Season.Summer], Length = 18, Difficulty = 20, Weight = 20 },
+            new() { Id = "carp", Waters = ["settlement", "river", "forest", "highlands", "marsh"], Seasons = all, Length = 50, Difficulty = 25, Weight = 20 },
+            new() { Id = "trout", Waters = ["river", "forest"], Seasons = [Season.Summer], Length = 35, Difficulty = 40 },
+            new() { Id = "salmon", Waters = ["river"], Seasons = fall, Length = 70, Difficulty = 50 },
+            new() { Id = "catfish", Waters = ["river", "forest"], Seasons = warm, Length = 80, Difficulty = 70, Weight = 5 },
+            new() { Id = "bass", Waters = ["river"], Seasons = warm, Length = 40, Difficulty = 45 },
+            new() { Id = "eel", Waters = ["river", "ruins", "marsh"], Seasons = [Season.Spring, Season.Fall], Length = 75, Difficulty = 60, Weight = 6 },
+            new() { Id = "icefish", Waters = ["settlement", "river", "forest"], Seasons = [Season.Winter], Length = 25, Difficulty = 45 },
+            new() { Id = "cave_fish", Waters = ["mine"], Seasons = all, Length = 22, Difficulty = 65 },
+            new() { Id = "legend_fish", Waters = ["ruins"], Seasons = all, Length = 150, Difficulty = 90, Weight = 2, Legendary = true },
+            new() { Id = "pike", Waters = ["river", "forest"], Seasons = [Season.Fall, Season.Winter], Length = 85, Difficulty = 60, Weight = 7 },
+            new() { Id = "perch", Waters = ["settlement", "forest", "highlands"], Seasons = all, Length = 25, Difficulty = 30, Weight = 12 },
+            new() { Id = "glowfish", Waters = ["mine"], Seasons = all, Length = 20, Difficulty = 75, Weight = 5 },
+            new() { Id = "sardine", Waters = ["coast"], Seasons = all, Length = 15, Difficulty = 30, Weight = 20 },
+            new() { Id = "mackerel", Waters = ["coast"], Seasons = [Season.Summer, Season.Fall, Season.Winter], Length = 35, Difficulty = 40, Weight = 14 },
+            new() { Id = "tuna", Waters = ["coast"], Seasons = [Season.Summer, Season.Winter], Length = 130, Difficulty = 70, Weight = 7 },
+            new() { Id = "pufferfish", Waters = ["coast"], Seasons = summer, Length = 30, Difficulty = 80, Weight = 4 },
+            new() { Id = "octopus", Waters = ["coast"], Seasons = [Season.Fall, Season.Winter], Length = 60, Difficulty = 80, Weight = 4 },
+            new() { Id = "snapper", Waters = ["coast"], Seasons = [Season.Spring, Season.Summer, Season.Fall], Length = 55, Difficulty = 50, Weight = 10 },
+            new() { Id = "char", Waters = ["highlands"], Seasons = [Season.Spring, Season.Fall, Season.Winter], Length = 40, Difficulty = 55, Weight = 14 },
+            new() { Id = "golden_trout", Waters = ["highlands"], Seasons = [Season.Spring, Season.Summer], Length = 38, Difficulty = 80, Weight = 5 },
+            new() { Id = "sturgeon", Waters = ["highlands"], Seasons = [Season.Summer, Season.Winter], Length = 160, Difficulty = 85, Weight = 4 },
+            new() { Id = "mudfish", Waters = ["marsh"], Seasons = all, Length = 45, Difficulty = 35, Weight = 20 },
+            new() { Id = "koi", Waters = ["marsh"], Seasons = warm, Length = 55, Difficulty = 65, Weight = 8 },
+            new() { Id = "snakehead", Waters = ["marsh"], Seasons = [Season.Summer, Season.Fall, Season.Winter], Length = 65, Difficulty = 80, Weight = 6 },
+            new() { Id = "bluegill", Waters = ["settlement", "river", "forest"], Seasons = [Season.Spring, Season.Summer], Length = 20, Difficulty = 24, Weight = 12 },
+            new() { Id = "walleye", Waters = ["river", "highlands"], Seasons = [Season.Fall, Season.Winter], Length = 55, Difficulty = 58, Weight = 8 },
+            new() { Id = "flounder", Waters = ["coast"], Seasons = all, Length = 40, Difficulty = 46, Weight = 10 },
+            new() { Id = "grayling", Waters = ["highlands", "frostpeak"], Seasons = [Season.Spring, Season.Summer, Season.Fall], Length = 36, Difficulty = 52, Weight = 9 },
+            new() { Id = "sand_darter", Waters = ["dunes"], Seasons = all, Length = 8, Difficulty = 40, Weight = 20 },
+            new() { Id = "oasis_perch", Waters = ["dunes"], Seasons = warm, Length = 24, Difficulty = 62, Weight = 10 },
+            new() { Id = "dune_eel", Waters = ["dunes"], Seasons = [Season.Summer, Season.Fall, Season.Winter], Length = 90, Difficulty = 82, Weight = 6 },
+            new() { Id = "clownfish", Waters = ["isle"], Seasons = all, Length = 10, Difficulty = 38, Weight = 20 },
+            new() { Id = "parrotfish", Waters = ["isle"], Seasons = [Season.Spring, Season.Summer], Length = 45, Difficulty = 58, Weight = 12 },
+            new() { Id = "marlin", Waters = ["isle"], Seasons = [Season.Summer, Season.Fall, Season.Winter], Length = 240, Difficulty = 88, Weight = 6 },
+            new() { Id = "smelt", Waters = ["frostpeak"], Seasons = all, Length = 14, Difficulty = 40, Weight = 20 },
+            new() { Id = "burbot", Waters = ["frostpeak"], Seasons = [Season.Spring, Season.Fall, Season.Winter], Length = 60, Difficulty = 62, Weight = 10 },
+            new() { Id = "lake_trout", Waters = ["frostpeak"], Seasons = [Season.Spring, Season.Summer, Season.Winter], Length = 75, Difficulty = 84, Weight = 6 },
+            new() { Id = "blenny", Waters = ["headland"], Seasons = all, Length = 12, Difficulty = 28, Weight = 22 },
+            new() { Id = "wrasse", Waters = ["headland"], Seasons = [Season.Spring, Season.Summer, Season.Fall], Length = 32, Difficulty = 46, Weight = 14 },
+            new() { Id = "cod", Waters = ["headland"], Seasons = [Season.Fall, Season.Winter, Season.Spring], Length = 90, Difficulty = 62, Weight = 10 },
+            new() { Id = "conger", Waters = ["headland"], Seasons = [Season.Summer, Season.Fall, Season.Winter], Length = 180, Difficulty = 84, Weight = 5 },
+            new() { Id = "steam_loach", Waters = ["hollow"], Seasons = all, Length = 16, Difficulty = 30, Weight = 22 },
+            new() { Id = "copper_koi", Waters = ["hollow"], Seasons = [Season.Spring, Season.Fall, Season.Winter], Length = 50, Difficulty = 56, Weight = 12 },
+            new() { Id = "hollow_catfish", Waters = ["hollow"], Seasons = [Season.Summer, Season.Fall, Season.Winter], Length = 110, Difficulty = 82, Weight = 5 },
+            new() { Id = "ironjaw", Waters = ["river"], Seasons = [Season.Winter], Length = 190, Difficulty = 95, Weight = 1, Legendary = true },
+            new() { Id = "emperor_koi", Waters = ["marsh"], Seasons = summer, Length = 100, Difficulty = 92, Weight = 1, Legendary = true },
+            new() { Id = "tidewarden", Waters = ["coast"], Seasons = fall, Length = 260, Difficulty = 96, Weight = 1, Legendary = true },
+            new() { Id = "old_boot", Waters = ["settlement", "river", "forest", "ruins", "mine", "coast", "highlands", "marsh", "dunes", "isle", "frostpeak", "headland", "hollow"], Seasons = all, Length = 30, Difficulty = 5, Weight = 3 },
         ];
 
         Add("ironjaw", "Old Ironjaw", ItemKind.Fish, 800, 40, 20);
@@ -1635,7 +1647,7 @@ internal sealed class Catalog : ICatalog
             Goal("beacon", "Keeper of the Flame", "Light the headland's beacon on 14 nights", "beacons", 14, 1500),
             Goal("headland_fish", "Cliff Angler", "Land 25 fish at Gannet Head", "headland_fish", 25, 1200),
             Goal("soaks", "Thoroughly Steeped", "Soak long enough to feel it on 14 days between you", "soaks", 14, 1200),
-            Goal("hollow_fish", "Hot Water Angler", "Land 20 fish in the steaming hollow", "hollow_fish", 20, 1000),
+            Goal("hollow_fish", "Hot Water Angler", "Land 20 fish in the Steaming Hollow", "hollow_fish", 20, 1000),
             Goal("expeditions", "Trade Winds", "Welcome home 10 trade runs", "expeditions", 10, 3000),
             Goal("cleared", "Exterminator", "Clear 5 infested mine floors", "cleared_floors", 5, 2500),
             Goal("festivals", "Life of the Party", "Take part in festivals 12 times", "festivals", 12, 2000),
@@ -2198,8 +2210,8 @@ internal sealed class Catalog : ICatalog
             Line = "I hum so nobody asks what I'm thinking. Mostly it's whether I've wasted the lot of it, sitting on a bank while other people built things.",
             Warm = "The bank is better with you on it.",
             WarmReply = "...Huh. Nobody's ever put it that way. Sit down, then. No talking. This is the good bit.",
-            Plain = "You built the way to the coast.",
-            PlainReply = "I stood about pointing at it while you hauled the timber. Still. I did point very well.",
+            Plain = "Every place needs someone who knows the water.",
+            PlainReply = "Huh. I could tell you where every trout in this valley sleeps. Suppose that is a thing somebody built. Slowly.",
         },
         new()
         {
@@ -3134,7 +3146,7 @@ internal sealed class Catalog : ICatalog
             },
             new()
             {
-                Id = "halvard", Name = "Halvard", Role = "Lighthouse keeper",
+                Id = "halvard", Name = "Halvard", Role = "Lighthouse Keeper",
                 Look = new() { Body = BodyType.Masculine, Skin = 3, Hair = 2, HairColor = 12, Eyes = 4, Beard = 4, Outfit = 13, OutfitColor = 13, OutfitColor2 = 5, OutfitColor3 = 21, Brows = BrowShape.Long, BrowColor = 12 },
                 Umbrella = "e8c83c",
                 Personality = "Gruff, weathered and unhurried, speaks in short sentences with the sea in them, keeps time by the tides, trims every wick himself, is quietly proud of ships he has never met and a good deal gentler with strangers than he lets on.",
@@ -3167,14 +3179,14 @@ internal sealed class Catalog : ICatalog
             },
             new()
             {
-                Id = "yarrow", Name = "Yarrow", Role = "Bathhouse keeper",
+                Id = "yarrow", Name = "Yarrow", Role = "Bathhouse Keeper",
                 Look = new() { Body = BodyType.Feminine, Skin = 1, Hair = 8, HairColor = 6, Eyes = 3, Outfit = 12, OutfitVariant = 1, OutfitColor = 11, OutfitColor2 = 10, OutfitColor3 = 19, BrowColor = 6 },
                 Umbrella = "6ab4d8", SummerHat = "bamboo_hat",
                 Personality = "Soft-spoken, unhurried and warm as the water, always in the middle of folding a towel, believes most troubles dissolve in a hot soak and a sit-down, quietly stubborn about people resting, and a little shy about being thanked.",
                 Backstory = "Kept a grand city bathhouse until every home had its own tub and the doors stayed shut. Heard of a hollow in the highlands where the ground steams and the water runs hot and for free, and came to keep it for anyone who wants an hour of quiet.",
                 Story = "I kept a grand city bathhouse until every home had its own tub. Up in the hollow the water runs hot for free, so anyone can have an hour of quiet.",
-                Offers = "The keeping of the steaming hollow's pools and bathhouse, steam vent cookers for onsen eggs and buns, wooden tubs, bamboo screens and buckets, bamboo hats and yuzu tea.",
-                ArrivalHint = "With a stonemason here, clear the rockfall in the east of the highlands: a keeper will hear that the steaming hollow can be reached.",
+                Offers = "The keeping of the Steaming Hollow's pools and bathhouse, steam vent cookers for onsen eggs and buns, wooden tubs, bamboo screens and buckets, bamboo hats and yuzu tea.",
+                ArrivalHint = "With a stonemason here, clear the rockfall in the east of the highlands: a keeper will hear that the Steaming Hollow can be reached.",
                 Loved = ["onsen_egg", "yuzu", "steam_fern"], Liked = ["steamed_bun", "yuzu_tea", "onsen_cress", "mineral_salts", "sulfur", "steam_loach", "copper_koi", "green_tea", "tea_set", "honey", "egg", "mint_herb", "snow_pea", "snow_pea_stir_fry"], Disliked = ["slime_gel", "old_boot", "tin_can", "coal"],
                 Stock = [Sells("wooden_bucket", 20), Sells("bamboo_screen", 50), Sells("bath_tub", 200), Sells("steam_cooker", 420), Sells("mineral_salts", 50), Sells("onsen_egg", 120), Sells("steamed_bun", 150)],
                 Room = new() { Wall = "wall_plaster", Floor = "floor_check", Rug = "teal" },

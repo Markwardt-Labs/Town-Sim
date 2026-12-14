@@ -233,7 +233,7 @@ internal sealed class ShadowTests(Node testScene) : TestClass(testScene)
         layer.GetParent().ShouldBeOfType<WorldView>();
 
         int shadows = layer.Count;
-        int nodes = screen.All<Node>().Count();
+        int nodes = screen.All<Node>().Count(node => node is not Effect);
 
         for (int round = 0; round < 4; round++)
         {
@@ -243,7 +243,7 @@ internal sealed class ShadowTests(Node testScene) : TestClass(testScene)
         }
 
         layer.Count.ShouldBe(shadows);
-        screen.All<Node>().Count().ShouldBe(nodes);
+        screen.All<Node>().Count(node => node is not Effect).ShouldBe(nodes);
 
         MapState farm = game.Farm;
         int tree = farm.Objects.First(pair => pair.Value.Kind == ObjectKind.Tree).Key;

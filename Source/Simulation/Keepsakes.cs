@@ -122,7 +122,7 @@ internal sealed class Keepsakes(IPathfinder pathfinder) : IKeepsakes
             "volcano" => "on the volcano",
             "headland" => "on Gannet Head",
             "seacave" => "in the sea cave",
-            "hollow" => "in the steaming hollow",
+            "hollow" => "in the Steaming Hollow",
             _ => $"in the {map}",
         };
 

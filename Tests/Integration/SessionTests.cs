@@ -208,6 +208,7 @@ internal sealed class SessionTests(Node testScene) : TestClass(testScene)
         host.State.World.Money = 500;
         Pump();
 
+        host.State.Players["bo"].Visiting = "caravan";
         client.Send(new PlayerCommand { Kind = CommandKind.Buy, Target = "caravan", Text = "sunfruit_seeds" });
         Pump(5);
 
@@ -248,6 +249,7 @@ internal sealed class SessionTests(Node testScene) : TestClass(testScene)
         client.State!.World.Money.ShouldBe(520);
 
         game.Arrive("rowan");
+        host.State.Players["ada"].Visiting = "rowan";
         host.Send(new PlayerCommand { Kind = CommandKind.Buy, Target = "rowan", Text = "wood" });
         Pump(5);
         client.State.World.Money.ShouldBe(510);
@@ -472,7 +474,10 @@ internal sealed class SessionTests(Node testScene) : TestClass(testScene)
         game.World.Money = 1000;
         host.State.Players["bo"].Inventory[20] = new ItemStack { Item = "ruby", Count = 1 };
 
+        host.State.Players["bo"].Visiting = "hazel";
         client.Send(new PlayerCommand { Kind = CommandKind.BuyAnimal, Text = "chicken" });
+        Pump(5);
+        host.State.Players["bo"].Visiting = "cassius";
         client.Send(new PlayerCommand { Kind = CommandKind.Donate, Number = 20 });
         Pump(5);
 

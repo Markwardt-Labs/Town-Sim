@@ -41,7 +41,7 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
     /// <summary>Gets or sets a value indicating whether a talk's panel lies over the foot of the screen.</summary>
     public bool Talking { get; set; }
 
-    /// <summary>Gets or sets where the left edge of a board in the middle of the screen lies, which the news keeps clear of, or 0 when there is none.</summary>
+    /// <summary>Gets or sets where the left edge of a page or board in the middle of the screen lies, which the news keeps clear of, or 0 when there is none.</summary>
     public float Beside { get; set; }
 
     /// <summary>Gets a value indicating whether a chat line is being typed.</summary>
@@ -152,7 +152,8 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         // A race's clock takes the newest messages' line.
         // A talk's panel lies over the foot of the screen, so news is read at the top until it ends.
         messages.OffsetBottom = Talking ? talkingFoot - Size.Y : clock.Visible ? -59 : chat.Visible ? -53 : -46;
-        gained.Visible = !chat.Visible;
+        // What was just picked up would only peek out from behind a page.
+        gained.Visible = !chat.Visible && !Paged;
         // With the hotbar put away for a board, what is typed goes where it was, under the board rather than behind it.
         chat.OffsetTop = Beside > 0 ? -18 : -50;
         chat.OffsetBottom = chat.OffsetTop + 14;
@@ -164,7 +165,7 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
             (Label label, float left, float width) = toasts[index];
             left -= (float)delta;
             toasts[index] = (label, left, width);
-            // Those talking and the board of a game stand in the middle, so the news keeps to its own side of them.
+            // Those talking, a page and the board of a game stand in the middle, so the news keeps to its own side of them.
             label.CustomMinimumSize = new Vector2(MathF.Min(width, room), 0);
             label.Modulate = Colors.White with { A = Math.Clamp(left, 0, 1) };
 

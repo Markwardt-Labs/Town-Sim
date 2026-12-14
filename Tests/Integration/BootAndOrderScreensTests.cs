@@ -121,6 +121,11 @@ internal sealed class BootAndOrderScreensTests(Node testScene) : TestClass(testS
         menu.Words().ShouldContain($"Fish 2/{kinds}");
         menu.Words().ShouldContain("Old Ironjaw (a great fish): river; Winter");
         menu.Words().ShouldContain("Sunfish: farm, river; Spring/Summer");
+
+        game.World.Records["sunfish"] = new FishRecord { Length = 21, Angler = "Ada" };
+        Refresh();
+
+        menu.Words().ShouldContain("Sunfish: farm, river; Spring/Summer; best 21 cm, Ada");
     }
 
     private void Refresh()

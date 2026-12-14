@@ -46,6 +46,7 @@ internal sealed class SupperSessionTests(Node testScene) : TestClass(testScene)
         bo.Inventory.Add(game.Services.Catalog.Items["salad"]);
         Pump(4);
 
+        bo.Visiting = "juniper";
         client.Send(new PlayerCommand { Kind = CommandKind.Supper });
 
         for (int step = 0; step < 60 && host.State.Supper.Diners.Count == 0; step++)

@@ -132,6 +132,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
             }
 
             player.Conversation = null;
+            player.Visiting = null;
             player.ReadyToMoveOn = false;
             player.Hooked = null;
             player.Activity = PlayerActivity.Idle;

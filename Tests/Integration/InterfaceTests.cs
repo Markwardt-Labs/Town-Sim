@@ -180,6 +180,43 @@ internal sealed class InterfaceTests(Node testScene) : TestClass(testScene)
         banner.Visible.ShouldBeTrue();
     }
 
+    /// <summary>What is said while a page is open wraps beside it instead of running on underneath.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task MessagesKeepClearOfAnOpenPage()
+    {
+        GameScreen screen = await Show(new Vector2I(480, 270));
+        Hud hud = screen.All<Hud>().Single();
+        screen.Menu.Open(MenuPage.Pack);
+        hud.Toast("That does not fit in your pack, which is full to the brim.");
+        await TestScene.Frames(3);
+        screen._Process(0.1);
+        hud._Process(0.1);
+        await TestScene.Frames(3);
+
+        float page = screen.Menu.All<PanelContainer>().First().GetGlobalRect().Position.X;
+        Label toast = screen.All<Label>().First(label => label.Text.StartsWith("That does not fit", StringComparison.Ordinal));
+        toast.GetGlobalRect().End.X.ShouldBeLessThanOrEqualTo(page);
+    }
+
+    /// <summary>A neighbor's entry in the journal reads as a sentence, with or without a tie to the farmer.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task ANeighborsSecretsAreToldWithoutAStrayComma()
+    {
+        GameScreen screen = await Show(new Vector2I(480, 270));
+        game.Arrive("rowan", "marigold", "halvard");
+        player.Relationships["rowan"] = new Relationship { Heard = 1 };
+        player.Relationships["marigold"] = new Relationship { Heard = 1, Status = RelationshipStatus.Married };
+        screen.Menu.Open(MenuPage.Journal);
+        await TestScene.Frames(3);
+
+        string words = screen.Menu.Words();
+        words.ShouldContain("Rowan the Carpenter has told you 1 of 2 secrets.");
+        words.ShouldContain("Marigold the Seed Merchant, married to you, has told you 1 of 2 secrets.");
+        words.ShouldContain("Halvard the Lighthouse Keeper.");
+    }
+
     /// <summary>While a chat line is typed, what the box lets through does nothing in the game.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]

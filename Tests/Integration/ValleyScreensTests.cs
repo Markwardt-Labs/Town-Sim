@@ -110,14 +110,14 @@ internal sealed class ValleyScreensTests(Node testScene) : TestClass(testScene)
     {
         menu.Open(MenuPage.Journal);
         Refresh();
-        menu.Words().ShouldContain("Insects 0/18");
+        menu.Words().ShouldContain("Insects 0/22");
         menu.Words().ShouldContain("???: farm, forest; Spring/Summer, morning and afternoon");
         menu.Words().ShouldContain("???: mine; Spring/Summer/Fall/Winter, all day");
 
         game.World.Insects.Add("white_butterfly");
         Refresh();
 
-        menu.Words().ShouldContain("Insects 1/18");
+        menu.Words().ShouldContain("Insects 1/22");
         menu.Words().ShouldContain("White Butterfly: farm, forest");
     }
 
@@ -627,5 +627,5 @@ internal sealed class ValleyScreensTests(Node testScene) : TestClass(testScene)
     }
 
     private int Sprites()
-        => screen.All<Sprite2D>().Count(sprite => sprite.IsVisibleInTree() && sprite.GetParent().Name != "Wildlife" && sprite.Name != "WildShadow");
+        => screen.All<Sprite2D>().Count(sprite => sprite is not Effect && sprite.IsVisibleInTree() && sprite.GetParent().Name != "Wildlife" && sprite.Name != "WildShadow");
 }

@@ -191,7 +191,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         hud.Covered = menu.IsOpen || self.Conversation is not null || seated;
         hud.Paged = menu.IsOpen;
         hud.Talking = !menu.IsOpen && self.Conversation is not null;
-        hud.Beside = menu.IsOpen ? 0 : table.Edge;
+        hud.Beside = menu.IsOpen ? menu.Edge : table.Edge;
         // At the game table the hotbar is away anyway, and the timer of a supper goes below the board.
         hud.Raised = !menu.IsOpen && (seated || world.NearsBottom(self));
         // Whoever is asleep, knocked down or soaking is offered nothing, since nothing would answer; a line in the water can be drawn in.

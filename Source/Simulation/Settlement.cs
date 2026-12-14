@@ -426,7 +426,7 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
         }
     }
 
-    // Puts a placed thing or a fruit tree, with anything in it, on the free tile nearest the one wanted, so growing never destroys it.
+    // Puts a placed thing, a fruit tree or a treasure chest, with anything in it, on the free tile nearest the one wanted, so growing never destroys it.
     private void Settle(ISimContext context, MapState map, Cell wanted, MapObject placed)
     {
         Cell free = Enumerable.Range(0, map.Width * map.Height)
@@ -461,7 +461,7 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
                 bool border = column <= 0 || row <= 0 || column >= map.Width - 1 || row >= map.Height - 1;
 
                 if (!border && map.ObjectAt(cell) is { Kind: not (ObjectKind.ShippingBin or ObjectKind.Board or ObjectKind.Obstacle) } found && found.Item != "mailbox"
-                    && (found.Kind is not (ObjectKind.Placed or ObjectKind.FruitTree) || building.Covers(cell) || (cell == front && map.IsBlocked(cell))))
+                    && (found.Kind is not (ObjectKind.Placed or ObjectKind.FruitTree or ObjectKind.Treasure) || building.Covers(cell) || (cell == front && map.IsBlocked(cell))))
                 {
                     map.Objects.Remove(map.Index(cell));
 
@@ -473,7 +473,8 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
                         context.Drop(worn, 1, map.Id, front.X + 0.5f, front.Y + 0.5f);
                     }
 
-                    if (found.Kind is ObjectKind.Placed or ObjectKind.FruitTree)
+                    // A chest nobody has opened yet keeps what is in it until somebody does.
+                    if (found.Kind is ObjectKind.Placed or ObjectKind.FruitTree or ObjectKind.Treasure)
                     {
                         Settle(context, map, new Cell(building.X - 1, building.Y + building.Height), found);
                     }

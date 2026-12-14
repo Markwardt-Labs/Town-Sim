@@ -48,6 +48,25 @@ internal sealed class CommandFuzzTests(Node testScene) : TestClass(testScene)
             command = random.Next(5) < 2 ? Guided(game, random, someone, command, texts) : command;
             try
             {
+                if (random.Next(2) == 0 && game.State.Players.TryGetValue(id, out PlayerState? asking))
+                {
+                    asking.Visiting = command.Kind switch
+                    {
+                        CommandKind.Buy => command.Target,
+                        CommandKind.Sell => "merchant",
+                        CommandKind.Upgrade or CommandKind.Enchant => "bram",
+                        CommandKind.BuyAnimal => "hazel",
+                        CommandKind.AdoptPet => "wren",
+                        CommandKind.Donate => "cassius",
+                        CommandKind.Supper => "juniper",
+                        CommandKind.Expedition => "samira",
+                        CommandKind.Errand => command.Text,
+                        CommandKind.Fulfill or CommandKind.TakeDown or CommandKind.GiveOrder => "board",
+                        CommandKind.ReadMail => "mail",
+                        _ => asking.Visiting,
+                    };
+                }
+
                 game.Simulation.Apply(id, command);
 
                 if (before != game.Services.Json.Fingerprint(game.State))

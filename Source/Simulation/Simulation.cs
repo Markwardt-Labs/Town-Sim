@@ -283,6 +283,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
         {
             leaving.Connected = false;
             leaving.Conversation = null;
+            leaving.Visiting = null;
             leaving.InMenu = false;
             leaving.ReadyToMoveOn = false;
             leaving.Moving = false;
@@ -312,9 +313,21 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             return;
         }
 
+        // A talk is a visit too: the screens it offers are opened after it has ended.
+        if (actor.Conversation is { } talk)
+        {
+            actor.Visiting = talk.Villager;
+        }
+
         if (command.Kind == CommandKind.Menu)
         {
             actor.InMenu = command.Number == 1;
+
+            if (!actor.InMenu)
+            {
+                actor.Visiting = null;
+            }
+
             return;
         }
 
@@ -361,6 +374,11 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
                 Head(player, command);
             }
 
+            return;
+        }
+
+        if (!Admitted(actor, command))
+        {
             return;
         }
 
@@ -651,6 +669,24 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
         }
     }
 
+    // A command comes off the network, so what belongs to a screen is heeded only from whoever the host showed it to. It is not asked how near they are now, as keepers walk off while the screen is up.
+    private bool Admitted(PlayerState actor, PlayerCommand command)
+        => command.Kind switch
+        {
+            CommandKind.Buy => actor.Visiting == command.Target,
+            CommandKind.Sell => actor.Visiting is { } at && (at is "merchant" or "caravan" || context.Catalog.Villager(at) is { Stock.Count: > 0 }),
+            CommandKind.Upgrade or CommandKind.Enchant => actor.Visiting == "bram",
+            CommandKind.BuyAnimal => actor.Visiting == "hazel",
+            CommandKind.AdoptPet => actor.Visiting == "wren",
+            CommandKind.Donate => actor.Visiting == "cassius",
+            CommandKind.Supper => actor.Visiting == "juniper",
+            CommandKind.Expedition => actor.Visiting == "samira",
+            CommandKind.Errand => actor.Visiting == command.Text,
+            CommandKind.Fulfill or CommandKind.TakeDown or CommandKind.GiveOrder => actor.Visiting == "board",
+            CommandKind.ReadMail => actor.Visiting == "mail",
+            _ => true,
+        };
+
     private string Clean(string name)
     {
         string trimmed = Plain(name);
@@ -912,6 +948,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
         switch (player.Activity)
         {
             case PlayerActivity.Downed:
+                player.Visiting = null;
                 player.ActivitySeconds -= seconds;
 
                 if (player.ActivitySeconds <= 0 || allDowned)

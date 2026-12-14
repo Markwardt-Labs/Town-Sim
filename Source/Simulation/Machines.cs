@@ -27,6 +27,12 @@ internal interface IMachines
     /// <param name="context">The game.</param>
     /// <param name="ended">The weather of the day just over, which is what a drying rack goes by.</param>
     void NewDay(ISimContext context, Weather ended = Weather.Sunny);
+
+    /// <summary>Empties the tappers left with no tree when one beside them is felled.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="map">The map.</param>
+    /// <param name="tree">Where the tree stood.</param>
+    void Felled(ISimContext context, MapState map, Cell tree);
 }
 
 /// <inheritdoc />
@@ -44,6 +50,7 @@ internal sealed class Machines(ILibrary library) : IMachines
     public void Tend(ISimContext context, PlayerState player, MapState map, Cell target, MapObject machine)
     {
         string name = context.Catalog.Items[machine.Item].Name.ToLowerInvariant();
+        Unhitch(map, target, machine);
 
         if (machine.Making is { } making)
         {
@@ -163,6 +170,8 @@ internal sealed class Machines(ILibrary library) : IMachines
         {
             foreach ((int index, MapObject machine) in map.Objects.Where(pair => pair.Value.Kind == ObjectKind.Placed && IsMachine(context, pair.Value.Item)))
             {
+                Unhitch(map, map.CellAt(index), machine);
+
                 if (machine.Making is null)
                 {
                     Restart(context, map, map.CellAt(index), machine, true);
@@ -184,7 +193,7 @@ internal sealed class Machines(ILibrary library) : IMachines
     {
         bool able = machine.Item switch
         {
-            "tapper" => ((Cell[])[new(at.X - 1, at.Y), new(at.X + 1, at.Y), new(at.X, at.Y - 1), new(at.X, at.Y + 1)]).Any(cell => map.ObjectAt(cell)?.Kind == ObjectKind.Tree),
+            "tapper" => Tapping(map, at),
             "lightning_rod" => dawn && !map.IsIndoors && context.State.World.Weather == Weather.Storm,
             "bird_house" => !map.IsIndoors && context.State.World.Season != Season.Winter,
             "worm_bin" => true,
@@ -205,6 +214,31 @@ internal sealed class Machines(ILibrary library) : IMachines
             if (machine.Item == "bee_house" && Bloom(map, at) is { } flower)
             {
                 machine.Making = flower + "_honey";
+            }
+        }
+    }
+
+    private bool Tapping(MapState map, Cell at)
+        => ((Cell[])[new(at.X - 1, at.Y), new(at.X + 1, at.Y), new(at.X, at.Y - 1), new(at.X, at.Y + 1)]).Any(cell => map.ObjectAt(cell)?.Kind == ObjectKind.Tree);
+
+    // Sap comes out of the tree, so with the last one beside it gone the bucket has nothing to give.
+    private void Unhitch(MapState map, Cell at, MapObject machine)
+    {
+        if (machine.Item == "tapper" && !Tapping(map, at))
+        {
+            (machine.Making, machine.Yield, machine.Age) = (null, 0, 0);
+        }
+    }
+
+    /// <inheritdoc />
+    public void Felled(ISimContext context, MapState map, Cell tree)
+    {
+        foreach (Cell cell in (ReadOnlySpan<Cell>)[new(tree.X - 1, tree.Y), new(tree.X + 1, tree.Y), new(tree.X, tree.Y - 1), new(tree.X, tree.Y + 1)])
+        {
+            if (map.ObjectAt(cell) is { Kind: ObjectKind.Placed, Item: "tapper" } tapper)
+            {
+                Unhitch(map, cell, tapper);
+                context.Touch(map, cell);
             }
         }
     }

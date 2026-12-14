@@ -41,6 +41,11 @@ internal interface ISimContext
     /// <param name="text">The message.</param>
     void Toast(string? player, string text);
 
+    /// <summary>Opens a shop, the request board or the mailbox for a player, who may then use it.</summary>
+    /// <param name="player">The player.</param>
+    /// <param name="screen">What is to be opened, naming the keeper of a shop in its text.</param>
+    void Show(PlayerState player, SimEvent screen);
+
     /// <summary>Shows a banner to everyone and writes it in the journal.</summary>
     /// <param name="text">The news.</param>
     void Announce(string text);
@@ -109,6 +114,19 @@ internal sealed class SimContext(GameState state, ICatalog catalog, Random rando
     /// <inheritdoc />
     public void Touch(MapState map)
         => ChangedMaps.Add(map.Id);
+
+    /// <inheritdoc />
+    public void Show(PlayerState player, SimEvent screen)
+    {
+        player.Visiting = screen.Kind switch
+        {
+            SimEventKind.OpenShop => screen.Text,
+            SimEventKind.OpenBoard => "board",
+            SimEventKind.OpenMail => "mail",
+            _ => player.Visiting,
+        };
+        Events.Add(screen);
+    }
 
     /// <inheritdoc />
     public void Toast(string? player, string text)

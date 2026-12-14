@@ -395,7 +395,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
 
                 break;
             case ObjectKind.Scenery when found.Item == "tavern_counter":
-                context.Events.Add(new SimEvent { Kind = SimEventKind.OpenShop, Player = player.Id, Text = "juniper" });
+                context.Show(player, new SimEvent { Kind = SimEventKind.OpenShop, Player = player.Id, Text = "juniper" });
                 break;
             case ObjectKind.Scenery when found.Item == "war_gong":
                 arena.Ring(context, player);
@@ -562,6 +562,8 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
     /// <inheritdoc />
     public void Travel(ISimContext context, PlayerState player, string map, Cell? cell)
     {
+        player.Visiting = null;
+
         // A shortcut would make nothing of a course, even one that ends on the same map.
         if (player.Dash is not null)
         {
@@ -849,11 +851,11 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         }
         else if (building.Id == "merchant")
         {
-            context.Events.Add(new SimEvent { Kind = SimEventKind.OpenShop, Player = player.Id, Text = "merchant" });
+            context.Show(player, new SimEvent { Kind = SimEventKind.OpenShop, Player = player.Id, Text = "merchant" });
         }
         else if (building.Id == "caravan")
         {
-            context.Events.Add(new SimEvent { Kind = SimEventKind.OpenShop, Player = player.Id, Text = "caravan" });
+            context.Show(player, new SimEvent { Kind = SimEventKind.OpenShop, Player = player.Id, Text = "caravan" });
         }
         else if (building.Id == "well")
         {
@@ -885,7 +887,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         }
         else if (building.Id == "tavern" && context.State.Villagers["juniper"].Arrived)
         {
-            context.Events.Add(new SimEvent { Kind = SimEventKind.OpenShop, Player = player.Id, Text = "juniper" });
+            context.Show(player, new SimEvent { Kind = SimEventKind.OpenShop, Player = player.Id, Text = "juniper" });
         }
     }
 
@@ -1025,7 +1027,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
     }
 
     private void Open(ISimContext context, PlayerState player, SimEventKind kind, Cell cell)
-        => context.Events.Add(new SimEvent { Kind = kind, Player = player.Id, Map = player.Map, X = cell.X, Y = cell.Y });
+        => context.Show(player, new SimEvent { Kind = kind, Player = player.Id, Map = player.Map, X = cell.X, Y = cell.Y });
 
     private bool IsRipe(ISimContext context, SoilState soil)
     {
@@ -1500,6 +1502,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         {
             case ObjectKind.Tree:
                 map.Objects[map.Index(target)] = new MapObject { Kind = ObjectKind.Stump, Item = "stump", Health = 3 };
+                machines.Felled(context, map, target);
                 int wood = context.Random.Next(8, 13) + (player.Perks.Contains("lumberjack") ? 5 : 0) + (context.Accompanied(player, CompanionKnack.Timber) ? 4 : 0);
                 Gather(context, "wood", (player.Enchanted("heartwood") ? wood * 3 / 2 : wood) + (context.State.World.Books.Contains("almanac") ? 2 : 0), map, x, y);
                 library.Seek(context, player, "almanac");

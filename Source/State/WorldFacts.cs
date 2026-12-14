@@ -216,6 +216,9 @@ internal sealed class WorldFacts
     /// <summary>Gets or sets the kinds of fish landed at least once.</summary>
     public HashSet<string> Fish { get; set; } = [];
 
+    /// <summary>Gets or sets the longest of each kind of fish landed so far.</summary>
+    public Dictionary<string, FishRecord> Records { get; set; } = [];
+
     /// <summary>Gets or sets the settlement order pinned up, or null.</summary>
     public OrderState? Order { get; set; }
 

@@ -33,6 +33,9 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     /// <summary>Gets a value indicating whether a menu is open.</summary>
     public bool IsOpen => Visible;
 
+    /// <summary>Gets where the left edge of the page lies on screen, or 0 while none is open.</summary>
+    public float Edge => Visible ? panel.GlobalPosition.X : 0;
+
     private bool steered;
     private bool keys;
     private bool pointing;
@@ -503,7 +506,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         now.Append('|').Append(self.Petals.Count).Append('|').AppendJoin(',', self.Perks).Append('|').Append(world.Insects.Count).Append('|').Append(world.Birds.Count).Append('|').Append(world.Boons.Count);
         now.Append('|').Append(self.Hat).Append('|').Append(self.Errands.Count).Append('|').Append(state.World.Books.Count);
         now.Append('|').Append(self.Outfit).Append(world.Dyes.Count).Append(world.Commission?.Given).Append('|').Append(self.Tackle).Append('|').Append(self.Appearance.Code).Append('|').Append(world.FloorStyle).Append(world.WallStyle).Append('|').Append(self.Map == "home").Append('|').Append(world.Children.Count).Append('|').Append(world.Pages);
-        now.Append('|').Append(self.Boots).Append('|').Append(world.Fish.Count).Append('|').Append(world.Order?.Id).Append(world.Order?.Given);
+        now.Append('|').Append(self.Boots).Append('|').Append(world.Fish.Count).Append('|').Append(world.Records.Values.Sum(record => record.Length)).Append('|').Append(world.Order?.Id).Append(world.Order?.Given);
         now.Append('|').Append(state.Phase).Append(self.ReadyToMoveOn);
         now.AppendJoin(',', state.Players.Values.Select(other => $"{other.Connected}{other.Activity is PlayerActivity.Downed}{other.ReadyToMoveOn || other.Activity == PlayerActivity.Sleeping}"));
         now.Append('|').Append(world.Expedition?.Route).Append('|').Append(world.Bottles).Append('|').Append(world.LostBy).Append(world.LostFound).Append('|').AppendJoin(',', self.Enchants.Values);
@@ -1146,7 +1149,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
             Relationship? bond = self.Relationships.GetValueOrDefault(info.Id);
             string love = bond?.Status switch { RelationshipStatus.Dating => ", courting you", RelationshipStatus.Married => ", married to you", _ => other.Partner is null ? "" : ", spoken for" };
-            HBoxContainer neighbor = Entry(page, "portrait_" + info.Id, $"{info.Name} the {info.Role}{love}{(bond?.Heard > 0 ? $", has told you {bond.Heard} of {services.Catalog.Scenes.Count(scene => scene.Villager == info.Id)} secrets" : "")}. Feeling {other.Mood}. Loves {string.Join(", ", info.Loved.Select(item => services.Catalog.Items[item].Name))}.");
+            HBoxContainer neighbor = Entry(page, "portrait_" + info.Id, $"{info.Name} the {info.Role}{love}{(bond?.Heard > 0 ? $"{(love.Length > 0 ? "," : "")} has told you {bond.Heard} of {services.Catalog.Scenes.Count(scene => scene.Villager == info.Id)} secrets" : "")}. Feeling {other.Mood}. Loves {string.Join(", ", info.Loved.Select(item => services.Catalog.Items[item].Name))}.");
             Label account = (Label)neighbor.GetChild(1);
             VBoxContainer beside = services.Ui.Column(2);
             beside.SizeFlagsHorizontal = SizeFlags.ExpandFill;
@@ -1499,7 +1502,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
         string thing = services.Catalog.Keepsakes.First(keepsake => keepsake.Villager == owner).Name;
         string where = state.World.LostFound ? "found, and waiting to be given back"
-            : "lost " + (state.World.LostMap switch { "settlement" => "around the farm", "isle" => "on Gull Isle", "coast" => "on the coast", "river" => "by the river", "frostpeak" => "on Frostpeak", "reef" => "on the sunken reef", "volcano" => "on the volcano", "headland" => "on Gannet Head", "seacave" => "in the sea cave", "hollow" => "in the steaming hollow", _ => "in the " + state.World.LostMap });
+            : "lost " + (state.World.LostMap switch { "settlement" => "around the farm", "isle" => "on Gull Isle", "coast" => "on the coast", "river" => "by the river", "frostpeak" => "on Frostpeak", "reef" => "on the sunken reef", "volcano" => "on the volcano", "headland" => "on Gannet Head", "seacave" => "in the sea cave", "hollow" => "in the Steaming Hollow", _ => "in the " + state.World.LostMap });
         Note(page, "Lost property", 8, services.Ui.Heading);
         Entry(page, "item_keepsake_" + owner, $"{services.Catalog.Villager(owner)!.Name}'s {thing}, {where}");
     }
@@ -1606,7 +1609,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         foreach (CritterInfo critter in services.Catalog.Critters)
         {
             bool caught = state.World.Insects.Contains(critter.Id);
-            string where = string.Join(", ", critter.Maps.Select(place => place switch { "settlement" => "farm", "isle" => "Gull Isle", "frostpeak" => "Frostpeak", "headland" => "Gannet Head", "seacave" => "the sea cave", "hollow" => "the steaming hollow", _ => place }));
+            string where = string.Join(", ", critter.Maps.Select(place => place switch { "settlement" => "farm", "isle" => "Gull Isle", "frostpeak" => "Frostpeak", "headland" => "Gannet Head", "seacave" => "the sea cave", "hollow" => "the Steaming Hollow", _ => place }));
             string when = $"{string.Join("/", critter.Seasons)}, {Parts(critter.Phases)}";
             Entry(page, caught ? "item_" + critter.Id : "item_net", $"{(caught ? services.Catalog.Items[critter.Id].Name : "???")}: {where}; {when}");
         }
@@ -1620,7 +1623,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         foreach (BirdInfo bird in services.Catalog.Birds)
         {
             bool seen = state.World.Birds.Contains(bird.Id);
-            string where = string.Join(", ", bird.Maps.Select(place => place switch { "settlement" => "farm", "isle" => "Gull Isle", "frostpeak" => "Frostpeak", "headland" => "Gannet Head", "seacave" => "the sea cave", "hollow" => "the steaming hollow", _ => place }));
+            string where = string.Join(", ", bird.Maps.Select(place => place switch { "settlement" => "farm", "isle" => "Gull Isle", "frostpeak" => "Frostpeak", "headland" => "Gannet Head", "seacave" => "the sea cave", "hollow" => "the Steaming Hollow", _ => place }));
             string eats = string.Join(", ", bird.Diet.Select(food => services.Catalog.Items[food].Name.ToLowerInvariant()));
             string when = bird.Seasons.Count == 4 ? "all year" : string.Join("/", bird.Seasons);
             Entry(page, seen ? "bird_" + bird.Id : "item_feather", seen
@@ -1680,7 +1683,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         {
             bool raised = state.World.Hybrids.Contains(flower.Id);
             string parents = string.Join(" beside ", flower.Parents.Select(parent => services.Catalog.Crops[parent].Name.ToLowerInvariant()));
-            Entry(page, raised ? "item_" + flower.Id : "item_flower_pot", $"{(raised ? $"{flower.Name}: {parents}" : "???")}; {string.Join("/", flower.Seasons)}");
+            Entry(page, raised ? "item_" + flower.Id : "item_flower_pot", $"{(raised ? $"{flower.Name}: {parents}" : "???")}{(raised ? ";" : ":")} {string.Join("/", flower.Seasons)}");
         }
     }
 
@@ -1693,9 +1696,10 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         foreach (FishInfo fish in kinds)
         {
             bool caught = state.World.Fish.Contains(fish.Id);
-            string where = string.Join(", ", fish.Waters.Select(place => place switch { "settlement" => "farm", "isle" => "Gull Isle", "frostpeak" => "Frostpeak", "headland" => "Gannet Head", "seacave" => "the sea cave", "hollow" => "the steaming hollow", _ => place }));
+            string where = string.Join(", ", fish.Waters.Select(place => place switch { "settlement" => "farm", "isle" => "Gull Isle", "frostpeak" => "Frostpeak", "headland" => "Gannet Head", "seacave" => "the sea cave", "hollow" => "the Steaming Hollow", _ => place }));
             string when = fish.Seasons.Count == 4 ? "any season" : string.Join("/", fish.Seasons);
-            Entry(page, caught ? "item_" + fish.Id : "item_rod", $"{(caught ? services.Catalog.Items[fish.Id].Name : "???")}{(fish.Legendary ? " (a great fish)" : "")}: {where}; {when}");
+            string best = state.World.Records.TryGetValue(fish.Id, out FishRecord? record) ? $"; best {record.Length} cm, {record.Angler}" : "";
+            Entry(page, caught ? "item_" + fish.Id : "item_rod", $"{(caught ? services.Catalog.Items[fish.Id].Name : "???")}{(fish.Legendary ? " (a great fish)" : "")}: {where}; {when}{best}");
         }
     }
 
@@ -2183,7 +2187,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
                 "frostpeak" => "Frostpeak",
                 "headland" => "Gannet Head",
                 "seacave" => "The sea cave",
-                "hollow" => "The steaming hollow",
+                "hollow" => "The Steaming Hollow",
                 _ when place.Key.StartsWith("house_", StringComparison.Ordinal) => services.Catalog.Villager(place.Key["house_".Length..])!.Name + "'s home",
                 _ => "The " + place.Key,
             };

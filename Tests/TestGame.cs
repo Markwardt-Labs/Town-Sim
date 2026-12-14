@@ -100,7 +100,7 @@ internal sealed class TestGame
         player.Stowed = false;
     }
 
-    /// <summary>Asks the game for something.</summary>
+    /// <summary>Asks the game for something, as from the screen that asks it, which the player is taken to have open.</summary>
     /// <param name="player">Who asks.</param>
     /// <param name="kind">What.</param>
     /// <param name="cell">The tile, if any.</param>
@@ -109,7 +109,24 @@ internal sealed class TestGame
     /// <param name="text">The words.</param>
     /// <param name="target">Whom it concerns.</param>
     public void Send(PlayerState player, CommandKind kind, Cell cell = default, int number = 0, int other = 0, string text = "", string target = "")
-        => Simulation.Apply(player.Id, new PlayerCommand { Kind = kind, X = cell.X, Y = cell.Y, Number = number, Other = other, Text = text, Target = target });
+    {
+        player.Visiting = kind switch
+        {
+            CommandKind.Buy => target,
+            CommandKind.Sell => "merchant",
+            CommandKind.Upgrade or CommandKind.Enchant => "bram",
+            CommandKind.BuyAnimal => "hazel",
+            CommandKind.AdoptPet => "wren",
+            CommandKind.Donate => "cassius",
+            CommandKind.Supper => "juniper",
+            CommandKind.Expedition => "samira",
+            CommandKind.Errand => text,
+            CommandKind.Fulfill or CommandKind.TakeDown or CommandKind.GiveOrder => "board",
+            CommandKind.ReadMail => "mail",
+            _ => player.Visiting,
+        };
+        Simulation.Apply(player.Id, new PlayerCommand { Kind = kind, X = cell.X, Y = cell.Y, Number = number, Other = other, Text = text, Target = target });
+    }
 
     /// <summary>Walks in a direction.</summary>
     /// <param name="player">The player.</param>

@@ -50,7 +50,9 @@ internal sealed class Orders(ISocial social, IProvisions provisions) : IOrders
         List<OrderInfo> open = [.. context.Catalog.Orders.Where(order => order.Seasons.Contains(world.Season)
             && context.State.Villagers[order.Villager].Arrived
             && (order.Project is null || world.Projects.Contains(order.Project))
-            && Ripens(context, order))];
+            && Ripens(context, order)
+            // An animal can be bought for what a building is there for; anything else has to be had as things stand.
+            && (order.Project is not null || provisions.Requestable(context, order.Item)))];
 
         if (open.Count == 0)
         {
@@ -167,7 +169,7 @@ internal sealed class Orders(ISocial social, IProvisions provisions) : IOrders
 
     // A colour is worth asking for while something that makes it can still be grown or gathered.
     private bool InSeason(ISimContext context, string source)
-        => context.Catalog.Crops.TryGetValue(source, out CropInfo? crop)
+        => context.Catalog.Crops.TryGetValue(source, out CropInfo? crop) && crop.IsHybrid
             ? context.State.World.Projects.Contains("greenhouse") || (crop.Seasons.Contains(context.State.World.Season) && crop.CanStillRipen(context.State.World)) || provisions.Obtainable(context, source, false)
             : provisions.Requestable(context, source);
 

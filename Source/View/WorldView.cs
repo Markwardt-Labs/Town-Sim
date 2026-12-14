@@ -19,6 +19,8 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     private readonly Sprite2D pointer = new() { ZIndex = 2, Visible = false };
     private readonly Dictionary<int, (string Text, Node2D Node)> shows = [];
     private readonly Dictionary<int, (string Sprite, Sprite2D Node)> objects = [];
+    // The machines with pictures of themselves at work.
+    private readonly HashSet<string> workshops = ["keg", "preserves_jar", "cheese_press", "mayo_maker", "loom", "seed_maker", "kiln", "fish_smoker", "oil_press", "mill", "cask", "recycling_machine", "potters_wheel", "dye_vat", "steam_cooker", "worm_bin", "compost_bin", "bee_house"];
     private readonly Dictionary<string, int> looks = [];
     private readonly Dictionary<int, Sprite2D> floating = [];
     private readonly HashSet<int> tufts = [];
@@ -77,6 +79,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     private readonly Wildlife wildlife = new(art);
     private readonly Breeze breeze = new();
     private readonly Ambience ambience = new(art);
+    private readonly Sparkles sparkles = new(art);
 
     // How far from where they are a rower or a bather is drawn, to keep them off the bank.
     private readonly Dictionary<string, Vector2> adrift = [];
@@ -576,6 +579,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         wildlife.Step(wild, state, map, waters, view, delta);
         breeze.Step(delta, state.World.Wind, state.World.Weather, view);
         ambience.Step(sorted, state, map, waters, playerId, view, delta);
+        sparkles.Step(water, state, map, waters, view, delta);
 
         if (scatterings.Step(sorted, state, map) is { } kicked && view.HasPoint(kicked))
         {
@@ -942,6 +946,8 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
 
                 name += found is { Kind: ObjectKind.Placed, Dye: { } dyed } ? "|dye:" + dyed : "";
                 name += found.Kind == ObjectKind.Forage && map.GroundAt(cell) == Ground.Water ? "|afloat" : "";
+                // A machine part way through its work is drawn at it, and stands still again once what it made is ready.
+                name += found is { Kind: ObjectKind.Placed, Making: not null, Age: > 0 } && workshops.Contains(found.Item) ? "|working" : "";
                 if (Overhangs(map, cell, found, name))
                 {
                     // Each hangs to its own depth and a little to one side, and some are turned about, unevenly, so that the
@@ -1058,7 +1064,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                         node.Texture = art.Get(parts[0] + "_plain");
                     }
                 }
-                else if (parts.Length > 1 && parts[1] is not ("canopy" or "afloat"))
+                else if (parts.Length > 1 && parts[1] is not ("canopy" or "afloat" or "working"))
                 {
                     // A scarecrow's head sits lower in its picture than a snowman's.
                     node.AddChild(new Sprite2D { Texture = art.Sheet, RegionEnabled = true, RegionRect = new Rect2(art.Region(parts[1]).Position, new Vector2(16, 20)), Centered = false, Offset = node.Offset + new Vector2(0, parts[0] == "scarecrow_bare" ? -3 : -8) });
@@ -1074,9 +1080,9 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                     lamps.Add(lamp);
                 }
 
-                if (Stirring(name) is { } motion)
+                if (Stirring(parts[0], parts.Contains("working")) is { } motion)
                 {
-                    stirring.Add((node, [.. motion.Frames.Select(frame => art.Get(frame == 0 ? name : $"{name}_{frame}"))], motion.Pace));
+                    stirring.Add((node, [.. motion.Frames.Select(art.Get)], motion.Pace));
                 }
             }
         }
@@ -1228,16 +1234,24 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     private Color? Dyed(string? dye)
         => dye is not null && catalog.Dyes.FirstOrDefault(known => known.Id == dye) is { } found ? Color.FromHtml(found.Color) : null;
 
-    // The pictures a thing that stirs goes through, by the number after its name (0 for the plain one), and how many a second.
-    private (int[] Frames, float Pace)? Stirring(string name)
+    // The pictures a thing runs through, and how many of them a second.
+    private (string[] Frames, float Pace)? Stirring(string name, bool working)
         => name switch
         {
-            "torch" or "campfire" or "fireplace" or "brazier" => ([0, 1, 2], 7),
-            "dig_spot" => ([0, 1], 2),
-            "giant_clam" => ([0, 0, 0, 0, 0, 1, 1], 2),
-            "tiki" => ([0, 0, 0, 0, 1], 2),
+            _ when working || name is "cauldron_brewing" => (Turns(name), 4),
+            "torch" or "campfire" or "fireplace" or "brazier" => ([name, name + "_1", name + "_2"], 7),
+            "furnace" => (Turns(name), 7),
+            "fountain" => (Turns(name), 6),
+            "banner" or "grandfather_clock" => (Turns(name), 2),
+            "wind_chime" => (Turns(name), 1.5f),
+            "dig_spot" => ([name, name + "_1"], 2),
+            "giant_clam" => ([name, name, name, name, name, name + "_1", name + "_1"], 2),
+            "tiki" => ([name, name, name, name, name + "_1"], 2),
             _ => null,
         };
+
+    private string[] Turns(string name)
+        => [name + "_work0", name + "_work1", name + "_work2"];
 
     // A wall of woods has a tree in every row of a column, and a crown three rows tall drawn for each would run them together
     // into one long smear. Working up each column from its foot, a tree of the woods' edge is drawn only where no drawn tree
@@ -2457,7 +2471,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                 string kind = living.GetMeta("kind").AsString();
                 Rect2 region = art.Region("tank_" + kind);
                 Vector2 frame = new(region.Size.X / 2, region.Size.Y);
-                bool crawls = kind is "ladybug" or "stag_beetle" or "glow_beetle" or "cricket" or "grasshopper" or "scarab" or "water_strider";
+                bool crawls = kind is "ladybug" or "stag_beetle" or "glow_beetle" or "cricket" or "grasshopper" or "scarab" or "water_strider" or "mantis" or "rose_chafer";
                 // Those on foot keep to the moss, and the rest flit about above it.
                 living.Position = crawls
                     ? new Vector2(MathF.Round(MathF.Sin(time * 0.5f) * 3) + ((number - 1) * 2), -8.5f)

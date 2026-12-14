@@ -39,6 +39,39 @@ internal sealed class FishingTests(Node testScene) : TestClass(testScene)
         game.World.Total("fish").ShouldBe(1);
     }
 
+    /// <summary>Every catch is measured, and the longest of each kind is remembered with who landed it.</summary>
+    [Test]
+    public void TheLongestOfEachKindIsRemembered()
+    {
+        FishInfo carp = game.Services.Catalog.Fish.Single(fish => fish.Id == "carp");
+
+        Land("carp");
+
+        FishRecord first = game.World.Records["carp"];
+        first.Angler.ShouldBe(player.Name);
+        first.Length.ShouldBeInRange((int)(carp.Length * 0.69f), (int)(carp.Length * 1.31f));
+        game.Messages.ShouldContain($"You caught: Carp, {first.Length} cm!");
+        game.Messages.ShouldNotContain(message => message.Contains("record"));
+
+        game.World.Records["carp"] = first with { Length = 1 };
+        Land("carp");
+
+        int longer = game.World.Records["carp"].Length;
+        longer.ShouldBeGreaterThan(1);
+        game.Messages.ShouldContain($"{player.Name} set a new valley record: carp, {longer} cm!");
+
+        game.World.Records["carp"] = first with { Length = 1000, Angler = "Old Timer" };
+        Land("carp");
+        game.World.Records["carp"].Angler.ShouldBe("Old Timer");
+    }
+
+    private void Land(string fish)
+    {
+        player.Activity = PlayerActivity.Reeling;
+        player.Hooked = fish;
+        game.Send(player, CommandKind.FishDone, number: 1);
+    }
+
     /// <summary>A lost fight, or one that goes on too long, loses the fish.</summary>
     [Test]
     public void AFishCanGetAway()

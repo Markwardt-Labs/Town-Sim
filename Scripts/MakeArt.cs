@@ -472,6 +472,8 @@ static partial class Art
         Greens();
         Lodgings();
         Millinery();
+        NewWaters();
+        NewWings();
         Slimekeeping();
         ArenaGrounds();
         SupperService();
@@ -507,6 +509,7 @@ static partial class Art
         MonsterColours();
         CrownShapes();
         Stirrings();
+        AtWork();
         Directory.CreateDirectory(folder);
         Pack(folder);
         Png.Save(Path.Combine(folder, "Title.png"), Title());
@@ -5420,6 +5423,7 @@ static partial class Art
         Add("fx_hit", hit);
 
         Add("fx_leaf", New(8, 8).Stamp(0, 0, P, "........", "....GGG.", "..GGGgg.", ".GGGgGg.", ".GGgGgf.", ".Ggggf..", ".vfff...", "v......."));
+        Add("fx_sparkle", New(5, 5).Px(2, 0, Rgba.Hex("d8f4ff", 150)).Px(2, 4, Rgba.Hex("d8f4ff", 150)).Px(0, 2, Rgba.Hex("d8f4ff", 150)).Px(4, 2, Rgba.Hex("d8f4ff", 150)).Rect(2, 1, 1, 3, "ffffff").Rect(1, 2, 3, 1, "ffffff"));
         Add("fx_chip", New(8, 8).Stamp(0, 0, P, "........", "...SS...", "..SSSs..", ".SSSsss.", ".Sssstt.", "..sstt..", "...tt...", "........").Outline());
 
         string[] heart = [".11..11.", "13211221", "13222221", "12222221", ".122221.", "..1221..", "...11...", "........"];
@@ -11886,11 +11890,11 @@ static partial class Art
         string[] round = ["...ff...", "f.DDDD..", "fBBBBeBB", "f.BBBBB.", "..LLLL.."];
         string[] tentacled = ["..DDD..", ".BBBBB.", ".BeBeB.", "..BBB..", ".f.f.f."];
 
-        foreach (string fish in (string[])["sunfish", "carp", "trout", "salmon", "catfish", "bass", "eel", "icefish", "cave_fish", "legend_fish", "pike", "perch", "glowfish", "sardine", "mackerel", "tuna", "pufferfish", "octopus", "snapper", "char", "golden_trout", "sturgeon", "mudfish", "koi", "snakehead", "sand_darter", "oasis_perch", "dune_eel", "clownfish", "parrotfish", "marlin", "smelt", "burbot", "lake_trout", "blenny", "wrasse", "cod", "conger", "steam_loach", "copper_koi", "hollow_catfish", "ironjaw", "emperor_koi", "tidewarden"])
+        foreach (string fish in (string[])["sunfish", "carp", "trout", "salmon", "catfish", "bass", "eel", "icefish", "cave_fish", "legend_fish", "pike", "perch", "glowfish", "sardine", "mackerel", "tuna", "pufferfish", "octopus", "snapper", "char", "golden_trout", "sturgeon", "mudfish", "koi", "snakehead", "sand_darter", "oasis_perch", "dune_eel", "clownfish", "parrotfish", "marlin", "smelt", "burbot", "lake_trout", "blenny", "wrasse", "cod", "conger", "steam_loach", "copper_koi", "hollow_catfish", "ironjaw", "emperor_koi", "tidewarden", "bluegill", "walleye", "flounder", "grayling"])
         {
             (Rgba body, Rgba fin) = Colors(Made($"item_{fish}"));
             Dictionary<char, Rgba> paint = new() { ['B'] = body, ['D'] = body.Mix("2b1a3c", 0.4f), ['f'] = fin, ['L'] = body.Mix("ffffff", 0.45f), ['e'] = "1c1020" };
-            string[] shape = fish is "eel" or "dune_eel" or "conger" or "steam_loach" ? slim : fish is "sunfish" or "pufferfish" or "parrotfish" ? round : fish == "octopus" ? tentacled : plain;
+            string[] shape = fish is "eel" or "dune_eel" or "conger" or "steam_loach" ? slim : fish is "sunfish" or "bluegill" or "pufferfish" or "parrotfish" ? round : fish == "octopus" ? tentacled : plain;
             Add($"tank_{fish}", New(shape[0].Length, shape.Length).Stamp(0, 0, paint, shape));
         }
 
@@ -11907,7 +11911,7 @@ static partial class Art
         string[][] bee = [[".LL.", "BfBe", ".ff."], ["....", "BfBe", "LLff"]];
 
         foreach ((string bug, string[][] frames, string body, string wing, string shine) in (ReadOnlySpan<(string, string[][], string, string, string)>)[
-            ("white_butterfly", winged, "4a4450", "f4f4f0", "c8d0e0"), ("monarch", winged, "3a2420", "f08c24", "ffd060"), ("apollo", winged, "4a4450", "fdf6e0", "e04838"),
+            ("white_butterfly", winged, "4a4450", "f4f4f0", "c8d0e0"), ("swallowtail", winged, "3a2434", "f8dc50", "2b1a2c"), ("luna_moth", winged, "f4f4e8", "a0e8b8", "f8e870"), ("mantis", hopper, "58a838", "2c6c30", "a8dc54"), ("rose_chafer", beetle, "2c9c5c", "2b1a2c", "f0d860"), ("monarch", winged, "3a2420", "f08c24", "ffd060"), ("apollo", winged, "4a4450", "fdf6e0", "e04838"),
             ("blue_morpho", winged, "2a2440", "3c84f0", "90d0ff"), ("snow_moth", winged, "8890a8", "e8f4ff", "a8c4e8"), ("desert_moth", winged, "6c5030", "dcb474", "f4dca8"), ("atlas_moth", winged, "5c2c20", "b05434", "f0c890"),
             ("ladybug", beetle, "d83830", "2b1a2c", "2b1a2c"), ("stag_beetle", beetle, "5c3420", "2b1a2c", "9c6840"), ("glow_beetle", beetle, "2c6450", "2b1a2c", "90ffd0"), ("scarab", beetle, "2c8c80", "2b1a2c", "f4c430"), ("water_strider", beetle, "586878", "2b1a2c", "8cb4d0"), ("firefly", beetle, "4c3c30", "2b1a2c", "fcf470"),
             ("cricket", hopper, "7c5c34", "2b1a2c", "a88454"), ("grasshopper", hopper, "68ac40", "3c6c28", "a4d868"),
@@ -26325,6 +26329,190 @@ static partial class Art
     }
 }
 
+// Four fish for the pond, the rivers, the coast and the high water, and what is made of them.
+static partial class Art
+{
+    private static void NewWaters()
+    {
+        // Round and blue, orange underneath, with a dark flap behind the eye.
+        Item("bluegill", Fishy("f8a848", "5488bc", "2c4c7c", "385c94", "141830"),
+            "..............",
+            "..............",
+            "......4444....",
+            "....4333333...",
+            "4..433232233..",
+            "44.3222225223.",
+            ".4322222255k2.",
+            ".4222222221122",
+            "44.2111111112.",
+            "4...11111111..",
+            "......4..4....",
+            "..............",
+            "..............",
+            "..............");
+
+        // Long and olive, two fins along its back and a pale glassy eye.
+        Item("walleye", Fishy("f4f0d0", "b89c48", "74602c", "d0b860", "3c3018"),
+            "..............",
+            "..............",
+            "..............",
+            ".....4.4..44..",
+            "4....444..444.",
+            "44..3353353333",
+            ".4422522522W52",
+            ".4422222222k22",
+            "44.11111111111",
+            "4....11111....",
+            "......44..4...",
+            "..............",
+            "..............",
+            "..............");
+
+        // Flat as a plate, both eyes on top, speckled like the sea floor.
+        Item("flounder", Fishy("f4ecd4", "c09c68", "8c6c44", "a8885c", "e89040"),
+            "..............",
+            "..............",
+            "......444.....",
+            "....44333344..",
+            "4..4332522334.",
+            "44.33222232k3.",
+            ".4322252222223",
+            ".43222222522k3",
+            "44.32252222232",
+            "4..4332225334.",
+            "....44333344..",
+            "......444.....",
+            "..............",
+            "..............");
+
+        // Silver gray under a great spotted sail.
+        Item("grayling", Fishy("ecf0f4", "98acc4", "586890", "a85ca8", "48dcc0"),
+            "..............",
+            "....444444....",
+            "...4454545....",
+            "...4444444....",
+            "4..4545454....",
+            "44..33333333..",
+            ".44222222222k2",
+            ".4422222222222",
+            "44.11111111111",
+            "4....11111....",
+            "......44..4...",
+            "..............",
+            "..............",
+            "..............");
+
+        foreach (string fish in (string[])["bluegill", "walleye", "flounder", "grayling"])
+        {
+            SmokedFish(fish);
+        }
+
+        Roe("bluegill", "f8a848", "2c4c7c");
+        Roe("walleye", "e8c860", "74602c");
+        Roe("flounder", "e89858", "8c6c44");
+        Roe("grayling", "f4b0d0", "586890");
+    }
+
+    // Belly, back and sides, ridge, fins and markings, with the dark eye every fish has and a pale one.
+    private static Dictionary<char, Rgba> Fishy(Rgba belly, Rgba side, Rgba back, Rgba fin, Rgba marking)
+        => With(('1', belly), ('2', side), ('3', back), ('4', fin), ('5', marking), ('k', "1c1020"), ('W', "f8f4d8"));
+
+    private static void NewWings()
+    {
+        Rgba feeler = "3a2434";
+        Rgba leg = "2b1a2c";
+
+        // Yellow barred with black, blue and red at the foot, and a tail on each hind wing.
+        Dictionary<char, Rgba> yellow = With(('K', "2b1a2c"), ('Y', "fce060"), ('y', "e8b430"), ('B', "4488e0"), ('R', "e05038"), ('k', "3a2434"));
+        string[] spread = [".KKK....", ".KYYKK..", ".KYKYyKk", ".KKyKYyk", "...KKyyk", "..KyKyyk", "..KBRyKk", "..KKKK..", "..K.....", ".KK....."];
+        Critter("swallowtail", (c, f) =>
+        {
+            if (f == 0)
+            {
+                Mirrored(c, 3, yellow, spread);
+            }
+            else
+            {
+                Mirrored(c, 3, yellow, "...KK...", "...KYYK.", "...KYKK.", "....KYKk", "....Kyyk", ".....Kyk", "....KyBk", "....KRKk", "....K...");
+            }
+        }, (c, f) =>
+        {
+            Pair(c, 6, 2 - f, feeler);
+            Pair(c, 5, 1 - f, feeler);
+        });
+        Specimen("swallowtail", c => Mirrored(c, 3, yellow, spread), c =>
+        {
+            Pair(c, 6, 2, feeler);
+            Pair(c, 5, 1, feeler);
+        });
+
+        // Pale green with an eye on each wing and long trailing tails.
+        Dictionary<char, Rgba> moon = With(('m', "8c5c8c"), ('G', "c4f4cc"), ('g', "88d4a4"), ('e', "f8e870"), ('k', "f4f4e8"));
+        string[] wide = ["mmmm....", "mGGGmm..", ".GGGGGmk", ".gGeGGGk", "..gGGGgk", "....gGGk", "...gGeGk", "...gGGg.", "..gg....", "..g....."];
+        Critter("luna_moth", (c, f) =>
+        {
+            if (f == 0)
+            {
+                Mirrored(c, 3, moon, wide);
+            }
+            else
+            {
+                Mirrored(c, 3, moon, "...mm...", "...mGGm.", "...GGGGk", "....GeGk", "....gGGk", ".....gGk", "....gGGk", "....gg..", "....g...");
+            }
+        }, (c, f) =>
+        {
+            Pair(c, 6, 2 - f, feeler);
+            Pair(c, 5, 1 - f, feeler);
+        });
+        Specimen("luna_moth", c => Mirrored(c, 3, moon, wide), c =>
+        {
+            Pair(c, 6, 2, feeler);
+            Pair(c, 5, 1, feeler);
+        });
+
+        // Upright on four thin legs with its forearms folded before it, turning its head from side to side.
+        Ramp stem = new("2c6c30", "58a838", "a8dc54");
+        void Mantis(Canvas c, int f)
+        {
+            c.Poly(stem.Mid, (1, 12), (7, 9), (9, 9), (8, 12), (3, 13)).Line(2, 12, 8, 9, stem.Light);
+            c.Line(8, 10, 10, 6, stem.Mid).Line(9, 10, 11, 6, stem.Dark);
+            c.Poly(stem.Light, (9 + f, 3), (14 + f, 3), (12 + f, 6), (11 + f, 6)).Px(10 + f, 4, "f8d850").Px(13 + f, 4, "f8d850");
+        }
+
+        void Limbs(Canvas c, int f)
+        {
+            c.Line(10, 8, 13, 9 - f, stem.Dark).Line(13, 9 - f, 11, 10, stem.Light).Px(12, 11, stem.Dark);
+            c.Line(6, 12, 4 + f, 15, leg).Line(8, 11, 10 - f, 15, leg).Line(3, 13, 1 + f, 15, leg);
+            c.Line(10 + f, 3, 8 + f, 1, leg).Line(13 + f, 3, 15, 1, leg);
+        }
+
+        Critter("mantis", Mantis, Limbs);
+        Specimen("mantis", c => Mantis(c, 0), c => Limbs(c, 0));
+
+        // A rounded green beetle with a gold sheen.
+        Ramp jade = new("145c34", "2c9c5c", "88e098");
+        void Chafer(Canvas c)
+        {
+            c.Ball(8, 10, 4.6f, 4.8f, jade).Line(8, 7, 8, 14, "145c34");
+            c.Rect(5, 4, 6, 3, jade.Mid).Rect(5, 4, 6, 1, jade.Light).Rect(6, 3, 4, 1, "145c34");
+            c.Px(6, 8, "f8e870").Px(5, 9, "f8e870").Px(6, 9, "fffcd0").Px(10, 11, "f8e870").Px(7, 5, "d8fce0");
+        }
+
+        Critter("rose_chafer", (c, _) => Chafer(c), (c, f) =>
+        {
+            SixLegs(c, f, 3, 7, leg);
+            Pair(c, 5, 2 - f, leg);
+            Pair(c, 4, 1 - f, leg);
+        });
+        Specimen("rose_chafer", Chafer, c =>
+        {
+            SixLegs(c, 0, 3, 7, leg);
+            Pair(c, 5, 2, leg);
+            Pair(c, 4, 1, leg);
+        });
+    }
+}
+
 // The bug hotel, and more hats.
 static partial class Art
 {
@@ -29482,5 +29670,372 @@ static partial class Art
         }
 
         Add("tiki_1", glowing);
+    }
+}
+
+// What is busy looks busy: three more pictures of each machine while it works, named <machine>_work0 to _work2, and the
+// same of the hearths, waters and hangings that are never quite still. All are the size of the picture they come from.
+static partial class Art
+{
+    private static void AtWork()
+    {
+        Frames3("keg", "keg", (c, f) =>
+        {
+            (int X, int Y)[][] froth = [[(6, 7), (9, 4)], [(8, 6), (5, 3), (10, 1)], [(6, 4), (9, 2), (8, 8)]];
+
+            foreach ((int x, int y) in froth[f])
+            {
+                Bubble(c, x, y, "fff4d0");
+            }
+        });
+        Frames3("preserves_jar", "preserves_jar", (c, f) =>
+        {
+            // The cloth lid hops as the jar ferments, and bubbles climb through the fruit.
+            if (f == 1)
+            {
+                c.Blit(Nudged(c, (1, 7, 15, 7), (0, -1)), 0, 0);
+            }
+
+            foreach (int x in (int[])[4, 7, 10])
+            {
+                int y = 23 - (((f * 2) + x) % 6);
+                c.Px(x, y, "fff0f4").Px(x + 1, y, "f8a8bc").Px(x, y + 1, "f8a8bc");
+            }
+        });
+        Frames3("cheese_press", "cheese_press", (c, f) =>
+        {
+            // The screw drives the plate down on the curd and the whey runs off.
+            if (f > 0)
+            {
+                Part(c, l => l.Box(4, 19, 8, 3, Iron));
+            }
+
+            Part(c, l => l.Rect(3 + f, 6, 10 - (2 * f), 2, Iron.Mid).Rect(3 + f, 6, 10 - (2 * f), 1, Iron.Light), 0.6f);
+            int drop = 27 + (f * 2);
+            c.Px(3, drop, "fce878").Px(3, drop - 1, "f4c840").Px(12, 31 - (f * 2), "fce878");
+        });
+        Frames3("mayo_maker", "mayo_maker", (c, f) =>
+        {
+            // The eggs tumble in the funnel while the crank goes round.
+            c.Blit(Nudged(c, f == 1 ? (3, 6, 6, 5) : (8, 7, 6, 4), (0, f == 0 ? 0 : -1)), 0, 0);
+
+            for (int y = 15; y < 22; y++)
+            {
+                c.Clear(15, y);
+            }
+
+            (int x, int y)[] knob = [(14, 14), (14, 19), (14, 22)];
+            Part(c, l => l.Line(13, 20, knob[f].x, knob[f].y + 1, Iron.Light).Rect(knob[f].x, knob[f].y, 2, 2, "cc463c"), 0.6f);
+            c.Rect(6, 20, 4, 4, "f4f0e4").Rect(6 + f, 21, 2, 2, "f8c838");
+        });
+        Frames3("loom", "loom", (c, f) =>
+        {
+            // The shuttle flies from side to side and the beater rises and falls after it.
+            Part(c, l => l.Box(2, 16 - (f == 1 ? 1 : 0), 12, 2, Wood));
+            int x = 5 + (f * 3);
+            Part(c, l => l.Ellipse(x, 18.5f, 2.6f, 1.2f, "d86450"), 0.5f);
+            c.Rect(3, 19, Math.Max(0, x - 5), 1, "f8d878");
+        });
+        Frames3("seed_maker", "seed_maker", (c, f) =>
+        {
+            for (int y = 15; y < 22; y++)
+            {
+                c.Clear(15, y);
+            }
+
+            int knob = 14 + (f * 3);
+            Part(c, l => l.Line(13, 20, 14, knob + 1, Iron.Light).Rect(14, knob, 2, 2, "cc463c"), 0.6f);
+            (int X, int Y)[] tossed = [(5, 2), (8, 1), (10, 3)];
+            Part(c, l => l.Rect(tossed[f].X, tossed[f].Y, 2, 2, "f0c638").Rect(tossed[(f + 1) % 3].X + 1, tossed[(f + 1) % 3].Y + 2, 1, 2, "e8bc7c"), 0.6f);
+            c.Px(7 + (f % 2), 27 + f, "f4ecd8").Px(8 - (f % 2), 29 - f, "e8bc7c");
+        });
+        Frames3("kiln", "kiln", (c, f) =>
+        {
+            Smoke(c, f, 10, 0);
+            c.Rect(5, 23, 6, 3, "2c1420").Rect(5, 25 - (f % 2), 6, 3 + (f % 2), "e2542c").Rect(5 + (f % 2), 25, 5, 2, "f89a30");
+            (int X, int Y)[] tongues = [(6, 23), (9, 22), (8, 23)];
+            c.Rect(tongues[f].X, tongues[f].Y, 1, 3, "fde060").Px(7 + f, 26, "fffbd0").Px(10 - f, 24, "f89a30");
+        });
+        Frames3("fish_smoker", "fish_smoker", (c, f) =>
+        {
+            Smoke(c, f, 10, 0);
+            c.Rect(6, 27, 4, 2, "2c1420").Rect(6, 28, 4, 1, "e2542c").Px(6 + f, 27, "fde060").Px(9 - f, 27, "f89a30").Px(7 + (f % 2), 26, "f89a30");
+        });
+        Frames3("oil_press", "oil_press", (c, f) =>
+        {
+            if (f > 0)
+            {
+                Part(c, l => l.Box(4, 16, 8, 3, PaleWood));
+            }
+
+            Part(c, l => l.Rect(3 + f, 3, 10 - (2 * f), 2, Iron.Mid).Rect(3 + f, 3, 10 - (2 * f), 1, Iron.Light), 0.6f);
+            c.Rect(8, 25, 1, 3, "c89028").Rect(8, 25 + f, 1, 2, "fdea80").Px(3, 25 + f, "f0c638").Px(12, 27 - f, "f0c638");
+        });
+        Frames3("mill", "mill", (c, f) =>
+        {
+            // The handle is wound round the stones, and flour sifts into the sack.
+            for (int y = 12; y < 16; y++)
+            {
+                for (int x = 13; x < 16; x++)
+                {
+                    c.Clear(x, y);
+                }
+            }
+
+            int x0 = 13 - (f * 5);
+            Part(c, l => l.Rect(x0, 13, 1, 4, Iron.Mid).Rect(x0 - (f == 0 ? 0 : 1), 12, 3, 2, Wood.Light), 0.6f);
+            c.Px(2 + f, 23 + f, "f8f4e8").Px(13 - f, 25 - f, "f8f4e8").Px(4, 24 + f, "ffffff").Px(11, 26 - f, "ffffff").Px(7 + f, 5 - (f % 2), "fce478");
+        });
+        Frames3("cask", "cask", (c, f) =>
+        {
+            (int X, int Y)[] sighs = [(9, 14), (12, 12), (7, 11)];
+            Bubble(c, sighs[f].X, sighs[f].Y, "e8c8f0");
+            int drip = 26 + (f * 2);
+            c.Px(5, drip, "b0348c").Px(5, drip + 1, "b0348c");
+        });
+        Frames3("recycling_machine", "recycling_machine", (c, f) =>
+        {
+            // What was tipped in jostles, and the sign lights up one side after another.
+            c.Blit(Nudged(c, (5, 4, 8, 6), (0, f == 1 ? -1 : 0)), 0, 0);
+            c.Rect(6, 20, 5, 3, "1c3430").Line(6, 22, 8, 20, f == 0 ? "ffffff" : "4c8c6c").Line(8, 20, 10, 22, f == 1 ? "ffffff" : "4c8c6c").Line(6, 22, 10, 22, f == 2 ? "ffffff" : "4c8c6c");
+            c.Rect(4 + (f * 3), 15, 2, 2, "fde060");
+        });
+        Frames3("potters_wheel", "potters_wheel", (c, f) =>
+        {
+            // The pot is thrown: tall, then wide, then drawn in at the neck, under wet hands of light.
+            Ramp clay = new("8c5c3c", "b88458", "dca87c");
+
+            for (int y = 0; y < 15; y++)
+            {
+                for (int x = 0; x < 16; x++)
+                {
+                    c.Clear(x, y);
+                }
+            }
+
+            (float Cy, float Rx, float Ry)[] shape = [(9.5f, 2.6f, 4.8f), (11.5f, 4.6f, 3f), (10.5f, 3.6f, 3.6f)];
+            (float cy, float rx, float ry) = shape[f];
+            Part(c, l => l.Ellipse(8, 14.5f, 4.2f, 1.6f, clay.Mid).Ball(8, cy, rx, ry, clay));
+            c.Px(5 + (f * 2), 11, clay.Light).Px(5 + (f * 2), 12, clay.Light).Rect(6 + f, 15, 2, 1, clay.Dark);
+        });
+        Frames3("dye_vat", "dye_vat", (c, f) =>
+        {
+            // The paddle goes round the tub.
+            for (int y = 0; y < 8; y++)
+            {
+                for (int x = 0; x < 16; x++)
+                {
+                    c.Clear(x, y);
+                }
+            }
+
+            c.Ellipse(8, 11, 5.5f, 2, "7c4c9c").Ellipse(4 + (f * 3), 10.5f + (f % 2), 2, 0.8f, "b48ce0");
+            int foot = 5 + (f * 3);
+            int head = 3 + (f * 4);
+            Part(c, l => l.Line(head, 1, foot, 11, Wood.Mid).Line(head + 1, 1, foot + 1, 11, Wood.Light), 0.55f);
+        });
+        Frames3("steam_cooker", "steam_cooker", (c, f) =>
+        {
+            for (int y = 0; y < 4; y++)
+            {
+                for (int x = 0; x < 16; x++)
+                {
+                    c.Clear(x, y);
+                }
+            }
+
+            Smoke(c, f, 6, 2);
+            c.Rect(3, 17, 10, 3, "3c3c48").Rect(4, 18, 8, 1, f == 1 ? "fffbd0" : "f8c850").Px(5 + (f * 2), 17, "f89a30");
+        });
+        Frames3("worm_bin", "worm_bin", (c, f) =>
+        {
+            // The painted worms are covered over and drawn again, stretched further or less.
+            c.Rect(5, 9, 8, 3, "5c3c2c").Rect(10, 12, 2, 1, "3c2418").Rect(6, 7, 7, 2, Wood.Dark).Rect(2, 7, 12, 1, Wood.Mid);
+            c.Line(7, 12, 6 + f, 10, "f08c94").Px(7 + f - (f / 2), 9 + (f % 2), "f8b4b8").Line(11, 11, 13 - f, 9 + (f % 2), "f08c94");
+        });
+        Frames3("compost_bin", "compost_bin", (c, f) =>
+        {
+            // Warm with rotting, it steams and draws flies.
+            (int X, int Y)[][] flies = [[(3, 8), (12, 6)], [(5, 6), (11, 9)], [(2, 10), (13, 8)]];
+
+            foreach ((int x, int y) in flies[f])
+            {
+                c.Px(x, y, "2b1a2c").Px(x - 1, y - 1, "e8f8ff").Px(x + 1, y - 1, "e8f8ff");
+            }
+
+            Smoke(c, f, 6, 7);
+        });
+        Frames3("bee_house", "bee_house", (c, f) =>
+        {
+            // The bees are out: the painted ones leave their places and circle.
+            foreach ((int x, int y) in ((int, int)[])[(3, 4), (11, 2), (12, 23)])
+            {
+                for (int dx = 0; dx < 3; dx++)
+                {
+                    c.Clear(x + dx, y - 1);
+                    c.Clear(x + dx, y);
+                }
+            }
+
+            Part(c, l => l.Box(2, 21, 12, 7, new Ramp("c8a050", "f4dc88", "fff4c0")));
+            c.Rect(5, 25, 6, 1, "3a2434").Rect(4, 27, 8, 1, PaleWood.Light);
+            (int X, int Y)[][] bees = [[(2, 4), (11, 2), (12, 22)], [(4, 2), (12, 5), (9, 24)], [(1, 7), (8, 1), (11, 18)]];
+
+            foreach ((int x, int y) in bees[f])
+            {
+                c.Px(x, y, "fcd030").Px(x + 1, y, "3a2434").Px(x + 2, y, "fcd030").Px(x + (f % 2), y - 1, "e8f8ff").Px(x + 1 + (f % 2), y - 1, "e8f8ff");
+            }
+        });
+        Frames3("cauldron_brewing", "cauldron_brewing", (c, f) =>
+        {
+            for (int y = 0; y < 7; y++)
+            {
+                for (int x = 0; x < 16; x++)
+                {
+                    c.Clear(x, y);
+                }
+            }
+
+            (float X, float Y, float R)[][] boil = [[(6, 5, 2), (10, 4, 1.6f), (8, 1.5f, 1.2f)], [(7, 4, 1.6f), (11, 5.5f, 1.8f), (5, 1.5f, 1.2f)], [(5, 5.5f, 1.4f), (9, 4.5f, 2.2f), (10, 1.5f, 1)]];
+
+            foreach ((float x, float y, float r) in boil[f])
+            {
+                Part(c, l => l.Ellipse(x, y, r, r, "5cc45c").Px((int)x - 1, (int)y - 1, "d8fcb0"), 0.65f);
+            }
+
+            c.Rect(4, 7, 8, 2, "5cc45c").Rect(5 + (f * 2), 7, 2, 1, "a4ec78").Px(5 + f, 16 + (f % 2) + 3, "fde060").Px(10 - f, 18, "fcc848");
+        });
+        Frames3("furnace", "furnace", (c, f) =>
+        {
+            c.Rect(4, 21, 8, 7, "2a1826");
+            c.Rect(5, 25 - (f == 1 ? 1 : 0), 6, 3 + (f == 1 ? 1 : 0), "e2542c").Rect(5 + (f == 2 ? 2 : 1), 24, 4, 3, "f89a30").Rect(6 + f, 25, 2, 2, "fde060");
+            (int X, int Y)[] tongues = [(6, 23), (9, 22), (7, 22)];
+            c.Rect(tongues[f].X, tongues[f].Y, 1, 2, "f89a30").Px(10 - (f * 2), 21 + (f % 2), "e2542c");
+        });
+        Frames3("fountain", "fountain", (c, f) =>
+        {
+            // The foam runs down each spill, and the jet leaps and falls back.
+            Rgba water = "5ca4d8";
+            Rgba foam = "d4f0fc";
+
+            foreach (int x in (int[])[2, 13])
+            {
+                for (int y = 14; y < 22; y++)
+                {
+                    c.Px(x, y, (y + 6 - (f * 2)) % 6 < 2 ? foam : water);
+                }
+
+                c.Px(x - 1, 22, f == 1 ? water : foam).Px(x + 1, 22, f == 2 ? water : foam);
+            }
+
+            c.Px(7, 0, f == 1 ? foam : default).Px(8, 0, f == 2 ? default : foam).Px(7, 2 + f, foam).Px(8, 4 - f, foam);
+            c.Px(5 - (f % 2), 3 + f, foam).Px(10 + (f % 2), 5 - f, foam);
+            c.Px(4 + (f * 3), 23, foam).Px(12 - (f * 2), 24, foam);
+        });
+        Frames3("wind_chime", "wind_chime", (c, f) =>
+        {
+            // The tubes swing a pixel, one way and the other, and catch the light as they go.
+            for (int y = 14; y < 26; y++)
+            {
+                for (int x = 6; x < 15; x++)
+                {
+                    c.Clear(x, y);
+                }
+            }
+
+            int tube = 0;
+
+            foreach ((int x, int length) in ((int, int)[])[(7, 8), (9, 11), (11, 9), (13, 7)])
+            {
+                int sway = f == 0 ? tube % 2 : f == 1 ? -(tube % 2) : 1 - (tube % 2);
+                c.Line(x, 11, x + sway, 14, "8c8494").Rect(x + sway, 14, 1, length - 1, Gold.Mid).Px(x + sway, 14 + ((tube + (f * 2)) % 6), "fffbd0");
+                tube++;
+            }
+        });
+        Frames3("banner", "banner", (c, f) =>
+        {
+            // A ripple runs down the cloth.
+            Canvas still = New(c.W, c.H).Blit(c, 0, 0);
+
+            for (int y = 8; y < 27; y++)
+            {
+                int shift = ((y + (f * 4)) / 4 % 3) - 1;
+
+                for (int x = 1; x < 16; x++)
+                {
+                    if (x is 7 or 8 && y > 21)
+                    {
+                        continue;
+                    }
+
+                    Put(c, x, y, still.Get(x - shift, y));
+                }
+            }
+        });
+        Frames3("grandfather_clock", "grandfather_clock", (c, f) =>
+        {
+            c.Rect(6, 15, 4, 10, "2c1824");
+            int bob = 6 + f + (f / 2);
+            c.Line(8, 15, bob, 21, Gold.Dark).Ellipse(bob, 22, 1.6f, 2, Gold.Mid).Px(bob - 1, 21, Gold.Light).Px(6, 16, Rgba.Hex("ffffff", 90));
+        });
+        TailFlicks();
+    }
+
+    private static void Frames3(string from, string name, Action<Canvas, int> draw)
+    {
+        Canvas still = Sprites.Single(sprite => sprite.Name == from).Image;
+
+        for (int frame = 0; frame < 3; frame++)
+        {
+            Canvas moving = New(still.W, still.H).Blit(still, 0, 0);
+            draw(moving, frame);
+            Add(name + "_work" + frame, moving);
+        }
+    }
+
+    private static void Bubble(Canvas c, int x, int y, Rgba color)
+        => Part(c, l => l.Rect(x, y, 2, 2, color), 0.6f);
+
+    // Puffs rising and thinning, three of them a third of the way apart.
+    private static void Smoke(Canvas c, int frame, int x, int y)
+    {
+        (int X, int Y)[] rise = [(x + 1, y + 2), (x + 2, y + 1), (x + 3, y)];
+        (int px, int py) = rise[frame];
+        (int qx, int qy) = rise[(frame + 2) % 3];
+        c.Rect(px, py, 2, 2, Rgba.Hex("e8e4e8", 210)).Px(qx - 1, qy, Rgba.Hex("e8e4e8", 140));
+    }
+
+    // The reef fish beat their tails: up on one stroke and down on the other, which their own two pictures barely showed.
+    private static void TailFlicks()
+    {
+        foreach ((string name, Canvas image) in Sprites.Where(sprite => sprite.Name.StartsWith("wild_angelfish", StringComparison.Ordinal) || sprite.Name.StartsWith("wild_bluetang", StringComparison.Ordinal)).ToList())
+        {
+            Canvas was = New(image.W, image.H).Blit(image, 0, 0);
+            int width = image.W / 2;
+
+            for (int frame = 0; frame < 2; frame++)
+            {
+                // The tail is the last three columns of the fish, which swims to the left.
+                int right = 0;
+
+                for (int x = 0; x < width; x++)
+                {
+                    for (int y = 0; y < image.H; y++)
+                    {
+                        right = was.Get((frame * width) + x, y).A > 0 ? x : right;
+                    }
+                }
+
+                int lift = frame == 0 ? -1 : 1;
+
+                for (int x = right - 2; x <= right; x++)
+                {
+                    for (int y = 0; y < image.H; y++)
+                    {
+                        Put(image, (frame * width) + x, y, was.Get((frame * width) + x, y - lift));
+                    }
+                }
+            }
+        }
     }
 }

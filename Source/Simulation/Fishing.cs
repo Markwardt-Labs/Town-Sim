@@ -171,7 +171,8 @@ internal sealed class Fishing(ISkills skills, IFestivals festivals, IPages pages
         context.Give(player, caught, pair ? 2 : 1);
         shoals.Take(context, player.Map, player.Bobber);
         player.Do(PlayerAct.Catching, 0.9f);
-        context.Toast(player.Id, $"You caught: {context.Catalog.Items[caught].Name}!");
+        int length = fish == "old_boot" ? 0 : Measure(context, fish);
+        context.Toast(player.Id, length == 0 ? $"You caught: {context.Catalog.Items[caught].Name}!" : $"You caught: {context.Catalog.Items[caught].Name}, {length} cm!");
         context.Sound("catch", player.Map, player.X, player.Y);
 
         if (fish != "old_boot")
@@ -193,6 +194,8 @@ internal sealed class Fishing(ISkills skills, IFestivals festivals, IPages pages
                 context.State.World.Count("fish_kinds");
             }
 
+            Record(context, player, fish, length);
+
             skills.Practice(context, player, SkillKind.Fishing, (context.Catalog.Fish.First(known => known.Id == fish).Difficulty / 3) + 3);
             festivals.Caught(context, player, fish, pair ? 2 : 1);
             bottles.Find(context, player);
@@ -207,6 +210,32 @@ internal sealed class Fishing(ISkills skills, IFestivals festivals, IPages pages
         if (legend)
         {
             context.Announce($"{player.Name} landed the legendary {context.Catalog.Items[fish].Name}!");
+        }
+    }
+
+    // Most come out near the usual length for their kind, and now and then one far longer or shorter.
+    private int Measure(ISimContext context, string fish)
+    {
+        float share = 0.7f + (0.3f * (context.Random.NextSingle() + context.Random.NextSingle()));
+        return Math.Max(1, (int)MathF.Round(context.Catalog.Fish.First(known => known.Id == fish).Length * share));
+    }
+
+    // The first of a kind sets the mark quietly; beating one is news.
+    private void Record(ISimContext context, PlayerState player, string fish, int length)
+    {
+        Dictionary<string, FishRecord> records = context.State.World.Records;
+        bool set = records.TryGetValue(fish, out FishRecord? best);
+
+        if (set && length <= best!.Length)
+        {
+            return;
+        }
+
+        records[fish] = new FishRecord { Length = length, Angler = player.Name };
+
+        if (set)
+        {
+            context.Toast(null, $"{player.Name} set a new valley record: {context.Catalog.Items[fish].Name.ToLowerInvariant()}, {length} cm!");
         }
     }
 

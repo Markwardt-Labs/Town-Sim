@@ -15,6 +15,9 @@ internal sealed record FishInfo
     /// <summary>Gets how hard the catch is, from 1 to 100.</summary>
     public required int Difficulty { get; init; }
 
+    /// <summary>Gets how long one usually is, in centimeters; each catch is a little shorter or longer.</summary>
+    public required int Length { get; init; }
+
     /// <summary>Gets how common it is compared with the others.</summary>
     public int Weight { get; init; } = 10;
 

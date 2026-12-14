@@ -112,6 +112,10 @@ internal sealed class PlayerState
     /// <summary>Gets or sets the talk in progress, or null.</summary>
     public Conversation? Conversation { get; set; }
 
+    /// <summary>Gets or sets the screen the host last let them at: whose shop or business it is, or "board" or "mail". What such a screen asks for is granted only to them.</summary>
+    [JsonIgnore]
+    public string? Visiting { get; set; }
+
     /// <summary>Gets or sets the water tile the line is in.</summary>
     public Cell Bobber { get; set; }
 
