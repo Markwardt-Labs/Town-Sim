@@ -40,7 +40,7 @@ internal sealed class TopPainter
         int main = l.Register(p.Top);
         int pale = l.Register(p.Under);
         int bottom = l.Register(p.Bottom);
-        int rows = s.Rig.TorsoRows;
+        int rows = s.TorsoRows;
         int hem = hems[top];
         bool dress = top == 11;
         int baseMat = top is 7 or 9 ? pale : main;
@@ -52,10 +52,13 @@ internal sealed class TopPainter
             l.Row(s.TorsoTop + r, x, x + w - 1, r == rows - 1 ? pelvis : baseMat);
         }
 
-        for (int h = 1; h <= hem; h++)
+        // A dress ends at the same height from every side, so it is longer below a profile's higher hips.
+        int rise = s.Rig.TorsoRows - rows;
+
+        for (int h = 1; h <= (dress ? hem + rise : hem); h++)
         {
             (int x, int w) = s.TorsoSpan(rows - 1);
-            int flare = dress ? h : 0;
+            int flare = dress ? Math.Max(0, h - rise) : 0;
             int extra = s.View == Facing.Side ? flare : flare * 2 / 2;
             int xx = x - (s.View == Facing.Side ? 0 : extra);
             int ww = w + (s.View == Facing.Side ? extra : extra * 2);
@@ -76,8 +79,8 @@ internal sealed class TopPainter
 
     private void Belt(Layer l, Scene s)
     {
-        int row = s.TorsoTop + s.Rig.TorsoRows - 1;
-        (int x, int w) = s.TorsoSpan(s.Rig.TorsoRows - 1);
+        int row = s.TorsoTop + s.TorsoRows - 1;
+        (int x, int w) = s.TorsoSpan(s.TorsoRows - 1);
         int leather = l.Register(Ramp.Flat(s.Palette.Belt.Mid));
         int brass = l.Register(Ramp.Flat(Rgba.Parse("e4bc4c")));
         l.Row(row, x, x + w - 1, leather, Tone.Mid);
@@ -95,7 +98,7 @@ internal sealed class TopPainter
     private void NeckAndDetail(Layer l, Scene s, int top, int skin, int main, int pale, int belt)
     {
         int y0 = s.TorsoTop;
-        int rows = s.Rig.TorsoRows;
+        int rows = s.TorsoRows;
         (int x1, int w1) = s.TorsoSpan(1);
         int left = x1;
         int right = x1 + w1 - 1;
@@ -269,7 +272,7 @@ internal sealed class TopPainter
             return;
         }
 
-        int rows = s.Rig.TorsoRows;
+        int rows = s.TorsoRows;
         (int x, int w) = s.TorsoSpan(rows - 2);
         l.Row(s.TorsoTop + rows - 2, x + 1, x + w - 2, main, Tone.Dark);
     }
@@ -277,7 +280,7 @@ internal sealed class TopPainter
     private void Details(Layer l, Scene s, int top, int main, int pale)
     {
         int y0 = s.TorsoTop;
-        int rows = s.Rig.TorsoRows;
+        int rows = s.TorsoRows;
         (int x, int w) = s.TorsoSpan(rows - 1);
         int last = y0 + rows - 2;
 
@@ -380,7 +383,7 @@ internal sealed class TopPainter
     {
         ShirtGraphic graphic = s.Clothes.Graphic;
         int y0 = s.TorsoTop;
-        int rows = s.Rig.TorsoRows;
+        int rows = s.TorsoRows;
 
         void Print(int x, int y)
         {

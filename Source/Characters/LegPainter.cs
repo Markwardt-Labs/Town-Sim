@@ -58,10 +58,12 @@ internal sealed class LegPainter
         Ramp bottom = far ? p.Bottom.Dimmed() : p.Bottom;
         int cuff = l.Register(Ramp.Flat(bottom.Light) with { Line = bottom.Line });
         int thickness = Math.Max(2, s.Rig.LegW + (bottomStyle == 6 ? 1 : 0));
+        // Trouser legs end at the same height from every side, however high the hips they hang from.
+        int rise = s.Rig.TorsoRows - s.TorsoRows;
         ((float hx, float hy), (float fx, float fy)) = Points(s, right);
 
         int Cover(float d)
-            => d < pantLen ? (bottomStyle == 4 && d > 2.4f ? cuff : pants) : skin;
+            => pantLen > 0f && d < pantLen + rise ? (bottomStyle == 4 && d > 2.4f + rise ? cuff : pants) : skin;
 
         Vec3? knee = Running(s, right) ? (right ? s.Pose.KneeR : s.Pose.KneeL) : null;
         // The leg ends in the middle of the foot's two rows, so that a leg flung out level does not show below it.
@@ -198,8 +200,9 @@ internal sealed class LegPainter
         Palette p = s.Palette;
         Layer l = new(16, 32);
         int mat = l.Register(p.Bottom);
-        int rows = a.Bottom == 3 ? 4 : 3;
-        (int x, int w) = s.TorsoSpan(s.Rig.TorsoRows - 1);
+        int rise = s.Rig.TorsoRows - s.TorsoRows;
+        int rows = (a.Bottom == 3 ? 4 : 3) + rise;
+        (int x, int w) = s.TorsoSpan(s.TorsoRows - 1);
         // A running stride is longer than any cloth would follow.
         float reach = Striding(s, true) ? 2.5f : float.MaxValue;
         float minFoot = Math.Clamp(MathF.Min(Stance(s, true).F, Stance(s, false).F), -reach, reach);
@@ -207,7 +210,7 @@ internal sealed class LegPainter
 
         for (int k = 1; k <= rows; k++)
         {
-            int flare = (k + 1) / 2;
+            int flare = (Math.Max(1, k - rise) + 1) / 2;
             int left;
             int right;
 

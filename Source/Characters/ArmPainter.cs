@@ -185,7 +185,7 @@ internal sealed class ArmPainter(TopPainter tops)
             l.Stamp(rows, left, top, letter => Drawn(letter, skin, Cover));
             Shoulder(l, s, rows, left, top, skin, Cover);
         }
-        else if (Hangs(Target(s, right)))
+        else if (Hangs(Target(s, right)) || Tucked(s, right))
         {
             Hanging(l, s, right, skin, Cover);
         }
@@ -198,7 +198,18 @@ internal sealed class ArmPainter(TopPainter tops)
     }
 
     private static Vec3 Target(Scene s, bool right)
-        => (s.View == Facing.Side ? (right ? s.Pose.ProfileR : s.Pose.ProfileL) : null) ?? (right ? s.Pose.HandR : s.Pose.HandL);
+    {
+        Vec3 target = (s.View == Facing.Side ? (right ? s.Pose.ProfileR : s.Pose.ProfileL) : null) ?? (right ? s.Pose.HandR : s.Pose.HandL);
+
+        // A profile sitter's shoulders come down towards the hips, but what their hands reach for below the chest does not.
+        bool reachingDown = s.View == Facing.Side && s.Pose.Mode == BodyMode.Sitting && !Hangs(target) && target.U <= -3f;
+
+        return reachingDown ? target with { U = target.U + s.Rig.TorsoRows - s.TorsoRows } : target;
+    }
+
+    // How many torso rows a hanging arm is drawn along: an arm keeps its length over a profile's longer legs, but not over a seat.
+    private static int Along(Scene s)
+        => s.Pose.Mode == BodyMode.Sitting ? s.TorsoRows : s.Rig.TorsoRows;
 
     // The pumps are how arms look from the side, and the sprint's from behind too. Seen from the front or behind, an arm
     // tucked up in a run is drawn like the one a sprint drives back.
@@ -218,6 +229,10 @@ internal sealed class ArmPainter(TopPainter tops)
             _ => null,
         };
     }
+
+    // Two bones throw the elbow of a fist raised in a sprint out past a masculine body's shoulders, so from the front that arm is drawn tucked in instead.
+    private static bool Tucked(Scene s, bool right)
+        => s.View == Facing.Front && !s.Rig.HandsOut && (right ? s.Pose.PumpR : s.Pose.PumpL) is not null && !Hangs(Target(s, right));
 
     private static bool Hangs(Vec3 target)
         => target.U <= -4.4f && MathF.Abs(target.S) <= 0.6f && MathF.Abs(target.F) <= 4f;
@@ -255,13 +270,13 @@ internal sealed class ArmPainter(TopPainter tops)
 
         if (!right && Peeks(s))
         {
-            return (x + w + 1, s.TorsoTop + s.Rig.TorsoRows - sliver.Length, sliver);
+            return (x + w + 1, s.TorsoTop + Along(s) - sliver.Length, sliver);
         }
 
         (int column, string[] rows) = hung[swing];
 
         // The shoulder is level with the one seen from the front.
-        return (x + column + (right ? 0 : 1), s.TorsoTop + 1, Fit(rows, s.Rig.TorsoRows - 1));
+        return (x + column + (right ? 0 : 1), s.TorsoTop + 1, Fit(rows, Along(s) - 1));
     }
 
     // A shorter torso takes rows out of the length of the arm, keeping the shoulder and the hand.
@@ -362,6 +377,19 @@ internal sealed class ArmPainter(TopPainter tops)
             Put(row, column + 1, skin);
             Put(row + 1, column, skin, Tone.Dark);
             Put(row + 1, column + 1, skin, Tone.Dark);
+        }
+
+        // The elbow stays where the arm hangs at rest, and the higher the fist the further it comes in across the chest.
+        if (Tucked(s, right))
+        {
+            int fist = Math.Max(2, hand - (int)MathF.Round((Target(s, right).U + 4.5f) * 2f));
+            Sleeve(fist - 1);
+            Put(fist, 0, cover(fist - 1), Tone.Dark);
+            Put(fist, 1, cover(fist - 1));
+            Put(fist + 1, 1, cover(fist - 1), Tone.Dark);
+            Mitten(fist, fist <= 5 ? 2 : 1);
+
+            return;
         }
 
         int toward = Toward(s, swing);

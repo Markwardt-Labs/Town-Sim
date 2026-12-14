@@ -466,6 +466,88 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         }
     }
 
+    /// <summary>A masculine body's arms stay within the width it has at rest all through a sprint seen from the front, rather than throwing an elbow out past the shoulders.</summary>
+    [Test]
+    public void AMasculineSprintKeepsTheElbowsIn()
+    {
+        Appearance look = appearance with { Body = BodyType.Masculine, Hair = 0 };
+        byte[] still = Cell(painter.Paint(look, "idle"), (int)Direction.Down, 0);
+        int[] rows = [.. Enumerable.Range(15, 9)];
+        (int left, int right) = (rows.Min(row => Extent(still, row).Left), rows.Max(row => Extent(still, row).Right));
+        CharacterStrip sprint = painter.Paint(look, "sprint");
+
+        for (int frame = 0; frame < sprint.Frames; frame++)
+        {
+            byte[] cell = Cell(sprint, (int)Direction.Down, frame);
+
+            foreach (int row in rows)
+            {
+                Extent(cell, row).Left.ShouldBeGreaterThanOrEqualTo(left, $"{frame} row {row}");
+                Extent(cell, row).Right.ShouldBeLessThanOrEqualTo(right, $"{frame} row {row}");
+            }
+        }
+    }
+
+    /// <summary>Profile legs are longer than they are from the front: the belt sits higher from the side, by more on an adult, while the head and a dress's hem stay at the same height.</summary>
+    [Test]
+    public void ProfileLegsAreLonger()
+    {
+        int First(CharacterStrip strip, Direction direction, Rgba colour)
+            => Enumerable.Range(0, 32).First(y => Enumerable.Range(0, 16).Any(x => PixelAt(Cell(strip, (int)direction, 0), x, y) == colour));
+
+        foreach (BodyType body in Enum.GetValues<BodyType>())
+        {
+            foreach (bool child in (bool[])[false, true])
+            {
+                Appearance look = appearance with { Body = body, Child = child, Hair = 0 };
+                CharacterStrip idle = painter.Paint(look, "idle");
+                Rgba leather = new Palette(look, null).Belt.Mid;
+
+                (First(idle, Direction.Down, leather) - First(idle, Direction.Right, leather)).ShouldBe(child ? 1 : 2, $"{body} {child}");
+                idle.Anchors[(int)Direction.Right * idle.Frames].HeadY.ShouldBe(idle.Anchors[(int)Direction.Down * idle.Frames].HeadY, $"{body} {child}");
+            }
+        }
+
+        Appearance dressed = appearance with { Outfit = 7, OutfitVariant = 0, Hair = 0 };
+        Ramp dress = new Palette(dressed, null).Top;
+        CharacterStrip worn = painter.Paint(dressed, "idle");
+
+        int Hem(Direction direction)
+            => Enumerable.Range(0, 32).Last(y => Enumerable.Range(0, 16).Select(x => PixelAt(Cell(worn, (int)direction, 0), x, y)).Any(pixel => pixel == dress.Light || pixel == dress.Mid || pixel == dress.Dark));
+
+        Hem(Direction.Right).ShouldBe(Hem(Direction.Down));
+    }
+
+    /// <summary>Seen from the side, a sitter's hands stay above the seat, though the shoulders come down towards it.</summary>
+    [Test]
+    public void SeatedHandsStayAboveTheSeat()
+    {
+        foreach (BodyType body in Enum.GetValues<BodyType>())
+        {
+            Appearance look = appearance with { Body = body, Hair = 0, Outfit = 0, OutfitVariant = 0 };
+            Ramp skin = new Palette(look, null).Skin;
+
+            foreach (string animation in (string[])["sit", "dine", "ride"])
+            {
+                CharacterStrip strip = painter.Paint(look, animation);
+
+                for (int frame = 0; frame < strip.Frames; frame++)
+                {
+                    byte[] cell = Cell(strip, (int)Direction.Right, frame);
+
+                    for (int y = Rig.For(look).HipY + 1; y < 32; y++)
+                    {
+                        for (int x = 0; x < 16; x++)
+                        {
+                            Rgba pixel = PixelAt(cell, x, y);
+                            (pixel == skin.Light || pixel == skin.Mid || pixel == skin.Dark).ShouldBeFalse($"{body} {animation} {frame} at {x},{y}");
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     /// <summary>A walk swings the arms gently from the front and behind: each hand keeps the size it has at rest, and in each stride one ends two rows below the other.</summary>
     [Test]
     public void WalkingSwingsTheArmsGently()

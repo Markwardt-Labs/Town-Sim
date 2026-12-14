@@ -27,9 +27,13 @@ internal sealed class Scene
         View = view;
         Crouch = (int)MathF.Round((view == Facing.Side ? pose.ProfileCrouch : null) ?? pose.Crouch);
         float depth = view switch { Facing.Front => 0.5f, Facing.Back => -0.5f, _ => 0f };
-        Dy = Crouch + (int)MathF.Round(depth * pose.Lean);
+        // A profile's legs are longer than a front view's. A sitter's hips stay on the seat, so there the upper body comes down instead.
+        int rise = view == Facing.Side ? rig.ProfileRise : 0;
+        bool seated = pose.Mode == BodyMode.Sitting;
+        Dy = Crouch + (int)MathF.Round(depth * pose.Lean) + (seated ? rise : 0);
         TorsoTop = rig.ShoulderY + Dy;
-        HipRow = rig.HipY + Crouch;
+        TorsoRows = rig.TorsoRows - rise;
+        HipRow = rig.HipY + Crouch - (seated ? 0 : rise);
         float lean = pose.ProfileLean ?? pose.Lean;
         Lean = view == Facing.Side ? (int)MathF.Round(lean) : 0;
         HeadX = view == Facing.Side ? Math.Clamp((int)MathF.Round(lean + pose.HeadF), -2, 2) : 0;
@@ -71,6 +75,9 @@ internal sealed class Scene
 
     /// <summary>Gets the last row of the torso.</summary>
     public int HipRow { get; }
+
+    /// <summary>Gets the number of torso rows drawn in this view.</summary>
+    public int TorsoRows { get; }
 
     /// <summary>Gets how far the top of the torso leans forward in profile, in pixels.</summary>
     public int Lean { get; }
@@ -121,7 +128,7 @@ internal sealed class Scene
     /// <param name="row">The row, 0 at the top of the torso.</param>
     /// <returns>The shift in pixels.</returns>
     public int Shear(int row)
-        => Rig.TorsoRows <= 1 ? 0 : (int)MathF.Round(Lean * (Rig.TorsoRows - 1 - row) / (float)(Rig.TorsoRows - 1));
+        => TorsoRows <= 1 ? 0 : (int)MathF.Round(Lean * Math.Max(0, TorsoRows - 1 - row) / (float)(TorsoRows - 1));
 
     /// <summary>Gets the left column of a torso row, and its width.</summary>
     /// <param name="row">The row, 0 at the top of the torso.</param>

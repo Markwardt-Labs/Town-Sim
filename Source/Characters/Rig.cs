@@ -36,6 +36,9 @@ internal sealed record Rig
     /// <summary>Gets a value indicating whether a hanging hand turns out a pixel from its arm, seen from the front or behind.</summary>
     public bool HandsOut { get; init; }
 
+    /// <summary>Gets how many rows shorter the torso is in profile than from the front, which the legs gain.</summary>
+    public int ProfileRise { get; init; } = 2;
+
     /// <summary>Gets the length of an arm from shoulder to hand.</summary>
     public required float ArmLength { get; init; }
 
@@ -51,7 +54,7 @@ internal sealed record Rig
     /// <summary>Gets the row of the mouth relative to the top of the head.</summary>
     public int MouthRow { get; init; } = 8;
 
-    /// <summary>Gets the number of torso rows.</summary>
+    /// <summary>Gets the number of torso rows seen from the front, which also sets the length of the arms.</summary>
     public int TorsoRows => HipY - ShoulderY + 1;
 
     /// <summary>Measures the body an appearance has.</summary>
@@ -82,7 +85,7 @@ internal sealed record Rig
 
     // Every child is built alike, apart from the head they take after.
     private static Rig Small(BodyType body)
-        => Make(Grown(body).Head, [4, 6, 6, 6, 6, 6], Even(5, 6)) with { HeadTop = 9, ShoulderY = 18, HipY = 23, ArmLength = 4f, Child = true };
+        => Make(Grown(body).Head, [4, 6, 6, 6, 6, 6], Even(5, 6)) with { HeadTop = 9, ShoulderY = 18, HipY = 23, ArmLength = 4f, ProfileRise = 1, Child = true };
 
     private static IReadOnlyList<(int Left, int Width)> Even(int width, int rows)
         => [.. Enumerable.Repeat((7 - (width / 2), width), rows)];
