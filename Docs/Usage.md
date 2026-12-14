@@ -287,7 +287,8 @@ Once Hazel lives here, Rowan can build a coop and a barn, each holding six anima
 - An animal with nothing to eat simply waits and makes no progress; it never loses trust or goes without its goods, which stay ready until you collect them. Petting once a day builds trust, and a very fond chicken or cow gives large eggs or milk half the time.
 - Interact with an animal to collect what it has ready, or to pet it.
 - A standing animal puts its head down to feed now and then out in the yard, and in the evening they all doze off, as a pet at home does.
-- Every animal comes in one of three coats (a hen may be white, brown or speckled gray), its own for life.
+- Every animal comes in one of four coats (a hen may be white, brown, gray or black), its own for life.
+- Every animal arrives with a name. Hazel's page lists your own below the ones for sale: type another (up to 16 letters) and **Call it that**, or press **Suggest** for the next of Hazel's ideas.
 
 Tamsin teaches most machines (the cask among them), Cassius the gem nursery, Marigold the compost bin, Elowen the mushroom log, Rowan the bird house, Juniper the drying rack (and trail mix, made of raisins, dried fruit and rolled oats) and Finn the crab pot, fish smoker, fish pond and worm bin, all built at a workbench. Tamsin also sells preserves jars, and kegs once the settlement is a village; Finn sells crab pots. Hold an ingredient and interact to load one, then interact again when its product floats above it. A loaded machine cannot be picked up, but a bee house, tapper, mushroom log, worm bin, bird house, fish pond or gem nursery can once anything it has ready is collected.
 
@@ -360,7 +361,7 @@ Tamsin teaches three more things to build at a workbench.
 
 ## Pets
 
-Wren keeps six pets, one of each for the settlement. Each comes in one of three coats. Pet each once a day to make it fonder; interact again to have it follow you or run home. One that stays home waits on the porch in the morning, spends the afternoon at a place it likes (the farm, the well, the plaza or the pond) and is back on the porch for the evening. A very fond pet sometimes leaves a present on the doorstep.
+Wren keeps six pets, one of each for the settlement. Each comes in one of four coats, and can be renamed from Wren's page as animals are from Hazel's. Pet each once a day to make it fonder; interact again to have it follow you or run home. One that stays home waits on the porch in the morning, spends the afternoon at a place it likes (the farm, the well, the plaza or the pond) and is back on the porch for the evening. A very fond pet sometimes leaves a present on the doorstep.
 
 Wren also sells a fetch ball (40g). Hold it and use it to throw it the way you face, up to five tiles: a dog within a few steps runs it down and brings it back, and the first fetch of the day makes it a little fonder. The ball stays yours, and there is no throwing it again until the dog is back or gives up, which it does if you leave the area.
 

@@ -617,6 +617,11 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             case CommandKind.SendParcel:
                 post.Send(context, actor, command.Text);
                 break;
+            case CommandKind.Christen:
+                string given = Clip(command.Text, 16);
+                ranch.Christen(context, actor, command.Number, given);
+                pets.Christen(context, actor, command.Number, given);
+                break;
             case CommandKind.Write:
                 displays.Write(context, actor, command.Cell, command.Text);
                 break;
@@ -740,6 +745,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             CommandKind.Upgrade or CommandKind.Enchant => actor.Visiting == "bram",
             CommandKind.BuyAnimal => actor.Visiting == "hazel",
             CommandKind.AdoptPet => actor.Visiting == "wren",
+            CommandKind.Christen => actor.Visiting == (context.State.Pets.Any(pet => pet.Id == command.Number) ? "wren" : "hazel"),
             CommandKind.Donate => actor.Visiting == "cassius",
             CommandKind.Supper => actor.Visiting == "juniper",
             CommandKind.Expedition => actor.Visiting == "samira",
@@ -750,17 +756,20 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
         };
 
     private string Clean(string name)
-    {
-        string trimmed = Plain(name);
-        int length = Math.Min(16, trimmed.Length);
+        => Clip(name, 16) is { Length: > 0 } clipped ? clipped : "Farmer";
 
-        // Half an emoji is saved as another character, under which the player would not be found again.
+    private string Clip(string words, int most)
+    {
+        string trimmed = Plain(words);
+        int length = Math.Min(most, trimmed.Length);
+
+        // Half an emoji is saved as another character, under which a player would not be found again.
         if (length > 0 && char.IsHighSurrogate(trimmed[length - 1]))
         {
             length--;
         }
 
-        return length == 0 ? "Farmer" : trimmed[..length];
+        return trimmed[..length];
     }
 
     // A few messages may follow close on one another, and one a second after that, which no typist outruns.

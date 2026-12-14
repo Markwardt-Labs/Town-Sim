@@ -367,10 +367,10 @@ internal sealed class ArtTests(Node testScene) : TestClass(testScene)
     {
         foreach (string beast in services.Catalog.Animals.Keys.Select(animal => "animal_" + animal).Concat(services.Catalog.Pets.Select(pet => "pet_" + pet.Kind)))
         {
-            string[] coats = [.. Enumerable.Range(0, 3).Select(id => art.Coat(beast, id))];
+            string[] coats = [.. Enumerable.Range(0, 4).Select(id => art.Coat(beast, id))];
 
-            coats.ShouldBe([beast, beast + "~1", beast + "~2"]);
-            art.Coat(beast, 4).ShouldBe(coats[1], beast);
+            coats.ShouldBe([beast, beast + "~1", beast + "~2", beast + "~3"]);
+            art.Coat(beast, 5).ShouldBe(coats[1], beast);
 
             foreach (string pose in (string[])["", "_down", "_up", "_sleep", "_graze"])
             {

@@ -124,7 +124,7 @@ internal sealed class ArtVariationTests(Node testScene) : TestClass(testScene)
 
         foreach (string beast in catalog.Animals.Keys.Select(animal => "animal_" + animal).Concat(catalog.Pets.Select(pet => "pet_" + pet.Kind)))
         {
-            foreach (string name in Enumerable.Range(0, 3).SelectMany(id => ((string[])["", "_down"]).Select(pose => art.Coat(beast, id) + pose)))
+            foreach (string name in Enumerable.Range(0, 4).SelectMany(id => ((string[])["", "_down"]).Select(pose => art.Coat(beast, id) + pose)))
             {
                 art.Region(name + "_idle").Size.ShouldBe(art.Region(name).Size, name);
                 using Image walking = Cut(name);

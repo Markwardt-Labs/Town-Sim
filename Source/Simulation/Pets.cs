@@ -19,6 +19,13 @@ internal interface IPets
     /// <returns>Whether a pet was there.</returns>
     bool Tend(ISimContext context, PlayerState player, Cell target);
 
+    /// <summary>Gives a pet a new name, or does nothing when the identifier is of none.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="player">Who names it.</param>
+    /// <param name="id">Which pet.</param>
+    /// <param name="name">The name, already made safe to show, or nothing for the next suggestion.</param>
+    void Christen(ISimContext context, PlayerState player, int id, string name);
+
     /// <summary>Throws a ball the way a player faces, for a dog nearby to bring back.</summary>
     /// <param name="context">The game.</param>
     /// <param name="player">Who throws.</param>
@@ -45,6 +52,8 @@ internal sealed class Pets(IMovement movement, ICombat combat, IMapGenerator gen
     private readonly float aloft = 0.7f;
 
     /// <inheritdoc />
+    private readonly string[] names = ["Bracken", "Soot", "Thistle", "Mango", "Pebble", "Conker", "Scout", "Moss", "Pickle", "Ziggy", "Noodle", "Tansy", "Rusty", "Bean", "Domino", "Sprout"];
+
     public IReadOnlyDictionary<string, int> Prices { get; } = catalog.Pets.ToDictionary(pet => pet.Kind, pet => pet.Price);
 
     /// <inheritdoc />
@@ -111,6 +120,28 @@ internal sealed class Pets(IMovement movement, ICombat combat, IMapGenerator gen
     }
 
     /// <inheritdoc />
+    public void Christen(ISimContext context, PlayerState player, int id, string name)
+    {
+        if (context.State.Pets.FirstOrDefault(other => other.Id == id) is not { } pet)
+        {
+            return;
+        }
+
+        int at = Array.IndexOf(names, pet.Name);
+        string[] following = [.. Enumerable.Range(1, names.Length).Select(step => names[(at + step) % names.Length])];
+        string chosen = name.Length > 0 ? name : following.FirstOrDefault(free => context.State.Pets.All(other => other.Name != free)) ?? following[0];
+
+        if (chosen == pet.Name)
+        {
+            return;
+        }
+
+        pet.Name = chosen;
+        context.Toast(player.Id, $"The {pet.Kind} answers to {chosen} now.");
+        context.Effect("heart", pet.Map, pet.X, pet.Y - 1);
+        context.Sound("pick", player.Map, player.X, player.Y);
+    }
+
     public void Throw(ISimContext context, PlayerState player, MapState map)
     {
         // There is only the one ball, so it has to come back before it can be thrown again.

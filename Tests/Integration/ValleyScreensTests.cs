@@ -559,7 +559,7 @@ internal sealed class ValleyScreensTests(Node testScene) : TestClass(testScene)
     private bool Drawn(string picture)
     {
         string pose = ((string[])["_graze", "_sleep", "_down", "_up"]).FirstOrDefault(end => picture.EndsWith(end, StringComparison.Ordinal)) ?? "";
-        Rect2[] regions = [.. Enumerable.Range(0, 3).SelectMany(id => Standing(screens.Art.Coat(picture[..^pose.Length], id) + pose))];
+        Rect2[] regions = [.. Enumerable.Range(0, 4).SelectMany(id => Standing(screens.Art.Coat(picture[..^pose.Length], id) + pose))];
         return screen.All<Sprite2D>().Any(sprite => sprite.Visible && sprite.RegionEnabled && regions.Any(region => region.HasPoint(sprite.RegionRect.Position)));
     }
 

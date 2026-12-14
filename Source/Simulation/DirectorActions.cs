@@ -307,6 +307,14 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
             }
         }
 
+        foreach (string raw in context.Catalog.Roasts.Where(roast => roast.Value == item).Select(roast => roast.Key))
+        {
+            if (Cost(raw) is { } each)
+            {
+                ways.Add(each);
+            }
+        }
+
         return ways.Count > 0 ? ways.Min() : null;
     }
 

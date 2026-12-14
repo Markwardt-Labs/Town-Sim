@@ -83,9 +83,15 @@ internal sealed partial class ShadowLayer(IArt art) : Node2D
     /// <summary>Forgets every shadow.</summary>
     public void Clear()
     {
+        Uproot();
+        primed = false;
+    }
+
+    /// <summary>Takes up every shadow to be laid anew on the same map, leaving the light to carry on easing from where it is.</summary>
+    public void Uproot()
+    {
         patches.Clear();
         covered = default;
-        primed = false;
     }
 
     /// <summary>Lays the shadow of a tree, a bush, a pole, a rock, a length of fence or any other thing that stands in the open, and nothing for any other picture.</summary>

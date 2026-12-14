@@ -448,7 +448,7 @@ internal sealed class Catalog : ICatalog
         Add("lotus_dumplings", "Lotus Dumplings", ItemKind.Food, 165, 100, 45, BuffKind.Speed);
         Add("cloudberry_cream", "Cloudberry Cream", ItemKind.Food, 300, 130, 60, BuffKind.Angler);
         Add("marshmallow", "Marshmallow", ItemKind.Food, 10, 10, 4);
-        Add("toasted_marshmallow", "Toasted Marshmallow", ItemKind.Food, 25, 35, 14);
+        Add("toasted_marshmallow", "Toasted Marshmallow", ItemKind.Food, 20, 35, 14);
         Add("roast_corn", "Roast Corn", ItemKind.Food, 100, 50, 22);
         Add("baked_potato", "Baked Potato", ItemKind.Food, 120, 55, 24);
         Add("mushroom_skewer", "Mushroom Skewer", ItemKind.Food, 55, 45, 20);
@@ -3348,7 +3348,7 @@ internal sealed class Catalog : ICatalog
                 Offers = "The way up to the highlands, digging out the caravan road to the desert, geode cracking and hearty mountain cooking.",
                 ArrivalHint = "With a blacksmith here, reach mine floor 8.",
                 Loved = ["grilled_char", "emerald", "gold_bar"], Liked = ["stone", "iron_bar", "kale_soup", "ale", "onion", "edelweiss", "cloudberry_jam", "rye_bread", "yam", "obsidian", "turnip", "turnip_stew", "yak_cheese", "butter_tea"], Disliked = ["daffodil", "jam_strawberry", "bat_wing"],
-                Stock = [Sells("stone", 18), Sells("geode", 150), Sells("iron_ore", 55), Sells("path_stone", 6), Sells("gravel_path", 6), Sells("stone_wall", 12), Sells("bomb", 55), Sells("banner", 150)],
+                Stock = [Sells("stone", 18), Sells("geode", 180), Sells("iron_ore", 55), Sells("path_stone", 6), Sells("gravel_path", 6), Sells("stone_wall", 12), Sells("bomb", 55), Sells("banner", 150)],
                 Room = new() { Wall = "wall_brick", Floor = "floor_slate", Rug = "teal" },
                 Furniture = ["kiln", "garden_urn", "sundial", "clay_pot", "stone_lantern", "crate"],
                 Lines = ["Stone remembers every boot. Mind yours.", "Weather coming. My knee has opinions.", "Hand me a geode and twenty-five coins, and we shall see what the mountain hid.", "Forty years ago I laid that road. Badly, in places.", "Snow flowers in a jar. My wife used to do that. Said the mountain could come indoors for once."],

@@ -36,6 +36,19 @@ internal sealed class BuilderRescueTests(Node testScene) : TestClass(testScene)
 
     /// <summary>With nothing growing there, builders say nothing of it.</summary>
     [Test]
+    public void AYoungCrossBredFlowerHasNoSeedToGiveBack()
+    {
+        CropInfo hybrid = game.Services.Catalog.Crops.Values.First(crop => crop.IsHybrid);
+        Cell young = new(28, 27);
+        game.Farm.Soil[game.Farm.Index(young)] = new SoilState { Crop = hybrid.Id, Days = 1 };
+
+        Build("well");
+
+        game.Farm.SoilAt(young).ShouldBeNull();
+        game.State.Drops.ShouldNotContain(drop => drop.Item == hybrid.Id + "_seeds");
+    }
+
+    [Test]
     public void EmptyBedsAreNotMentioned()
     {
         game.Farm.Soil[game.Farm.Index(new Cell(27, 26))] = new SoilState();

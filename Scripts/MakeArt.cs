@@ -27800,6 +27800,7 @@ static partial class Art
         Coat("pet_turtle", ("5c3c24 8c6434 bc9450 d8b46c", "34543c 4c7c54 78a878 a8c890"));
         Coat("pet_turtle", ("5c3c24 8c6434 bc9450 d8b46c", "6c2c24 a04830 cc7448 e8a070"));
         NewfoundCoats();
+        FourthCoats();
     }
 
     // Each pair lists, space separated, the tones painted and the tones to paint instead. Outlines and inked edges are tones mixed with ink, so those are swapped to match.
@@ -31681,6 +31682,30 @@ static partial class Art
         // Chalk white, and the red of a Bourbon with its white tail ends.
         Coat("animal_turkey", ("4c2c24 7c4c30 a87040", "b4acbc e8e4e4 ffffff"), ("8c7468 b8a088 dcccb0", "a49cac ccc4cc ece8ec"), ("2c1c20 e8c890", "8c8494 fffaf0"));
         Coat("animal_turkey", ("4c2c24 7c4c30 a87040", "6c2418 a4401c d06830"), ("8c7468 b8a088 dcccb0", "b4947c dcc4a8 f8ecd4"), ("2c1c20 e8c890", "8c3c20 f8f0e4"));
+    }
+
+    // One coat more for every beast that comes home to the farm, so that a full coop or barn seldom shows two alike.
+    private static void FourthCoats()
+    {
+        Coat("animal_chicken", ("c4b4c0 f4eee4 ffffff", "241c2c 3c3444 645870"));
+        Coat("animal_duck", ("6c4434 a07048 cc9c68", "3c4058 5c647c 8c94ac"), ("1c4c40 2c8058 5cbc78", "24242c 3c3c48 646478"));
+        Coat("animal_cow", ("bcacb4 f2ece0 ffffff", "94785c c4a884 e0ccac"), ("4c3038", "6c4838"));
+        Coat("animal_sheep", ("c0acac f0e6d4 fffaec a8949c dccfc0 c0a8b0", "9c6c44 c89464 e4b488 84583c b47c50 a87048"));
+        Coat("animal_goat", ("a48468 dcc4a0 f8ecd4 8c5834", "24202c 3c3844 605c6c b4a494"));
+        Coat("animal_pig", ("c4707c f09ca4 fcc8c4", "38303c 544c58 7c7484"));
+        Coat("animal_rabbit", ("b0a0ac ece4e0 ffffff", "a86828 d49440 f0bc6c"));
+        Coat("animal_alpaca", ("a87850 d8ac78 f4d4a4 bc8c60", "6c6874 9894a0 c0bcc8 807c88"), ("c4a890 f0dcc0 fff4e0", "b0acb8 d8d4dc f4f0f4"));
+        Coat("animal_quail", ("5c4034 8c6448 b89068", "96682c c49440 e4c070"));
+        Coat("animal_goose", ("b4acc4 f0ece6 ffffff", "2c2830 48444c 6c6870"), ("9894ac d4d2dc f4f4f8", "201c24 38343c 5c5860"));
+        Coat("animal_yak", ("341e1e 5a382c 8c6048", "a49484 d4c8b8 f4ece0"));
+        Coat("animal_turkey", ("4c2c24 7c4c30 a87040", "1c1c28 2c2c3c 4c4c64"), ("8c7468 b8a088 dcccb0", "5c5868 84808c b0acb8"), ("2c1c20 e8c890", "101018 b0acc0"));
+
+        Coat("pet_dog", ("8c5030 c8823c ecb068 6c3828", "38343c 54505c 7c7888 2c2830"));
+        Coat("pet_cat", ("4c4860 7c7a8c aca8b0 46405a", "b09880 e0d0b8 fcf4e4 988068"));
+        Coat("pet_rabbit", ("8a6a54 c4a488 ecd8bc", "9c5424 cc7c3c ecac6c"));
+        Coat("pet_parrot", ("a82830 dc4038 f47860", "54307c 7c4cac b084dc"));
+        Coat("pet_turtle", ("5c3c24 8c6434 bc9450 d8b46c", "24344c 3c5470 6484a0 90b0c4"));
+        Coat("pet_hedgehog", ("4c3428 74523c 9c7450 d8b484", "24180c 3c2c20 5c4434 a89070"), ("cca884 f0d8b4 fcecd0", "a48468 c8a888 e0c8a8"));
     }
 }
 

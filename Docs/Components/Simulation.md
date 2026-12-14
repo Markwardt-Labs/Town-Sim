@@ -300,7 +300,7 @@ The wind is derived, not stored: `WorldFacts.WindOn` makes a storm a gale, wet d
 
 ## Money that cannot be farmed
 
-Players share the purse, so what would otherwise pay out again for no work is limited: a request pays no more than a shop or the merchant's cart charges for the goods or for what goes into them, an order no more than a shop does, a computer's later characters get no starting seeds and bread, its characters share a day's flag-run prizes and one racing trophy, a festival prize goes once per character and per machine, the Valley Show pays little for what stood on show the week before, a dye sells for less than the plants that made it, and the chests of the mine and the barrow refill weekly.
+Players share the purse, so what would otherwise pay out again for no work is limited: a request pays no more than a shop or the merchant's cart charges for the goods or for what goes into them (machine, recipe or campfire), an order no more than a shop does, a computer's later characters get no starting seeds and bread, its characters share a day's flag-run prizes and one racing trophy, a festival prize goes once per character and per machine, the Valley Show pays little for what stood on show the week before, a dye sells for less than the plants that made it, and the chests of the mine and the barrow refill weekly.
 
 ## The supper
 

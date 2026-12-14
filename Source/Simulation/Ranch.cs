@@ -19,6 +19,13 @@ internal interface IRanch
     /// <returns>False when no animal stands there.</returns>
     bool Tend(ISimContext context, PlayerState player, Cell target);
 
+    /// <summary>Gives a farm animal a new name, or does nothing when the identifier is of none.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="player">Who names it.</param>
+    /// <param name="id">Which farm animal.</param>
+    /// <param name="name">The name, already made safe to show, or nothing for the next suggestion.</param>
+    void Christen(ISimContext context, PlayerState player, int id, string name);
+
     /// <summary>Puts the held hay in the store of a coop or barn, or says how much is in it.</summary>
     /// <param name="context">The game.</param>
     /// <param name="player">The player.</param>
@@ -53,6 +60,8 @@ internal sealed class Ranch(IMovement movement, ISkills skills, ILibrary library
     };
 
     /// <inheritdoc />
+    private readonly string[] names = ["Clover", "Biscuit", "Maple", "Daisy", "Nutmeg", "Button", "Pudding", "Marble", "Poppy", "Toffee", "Mabel", "Bramble", "Olive", "Crumpet", "Fennel", "Dumpling", "Sorrel", "Waffle", "Primrose", "Barley"];
+
     public int Room => 6;
 
     /// <inheritdoc />
@@ -82,7 +91,6 @@ internal sealed class Ranch(IMovement movement, ISkills skills, ILibrary library
         }
 
         context.State.World.Money -= info.Price;
-        string[] names = ["Clover", "Biscuit", "Maple", "Daisy", "Nutmeg", "Button", "Pudding", "Marble", "Poppy", "Toffee", "Mabel", "Bramble", "Olive", "Crumpet"];
         string name = names.FirstOrDefault(free => context.State.Animals.All(animal => animal.Name != free)) ?? "Pip";
         AnimalState bought = new() { Id = context.State.World.NextId++, Kind = kind, Name = name };
         Settle(context, bought);
@@ -151,6 +159,28 @@ internal sealed class Ranch(IMovement movement, ISkills skills, ILibrary library
     }
 
     /// <inheritdoc />
+    public void Christen(ISimContext context, PlayerState player, int id, string name)
+    {
+        if (context.State.Animals.FirstOrDefault(other => other.Id == id) is not { } animal)
+        {
+            return;
+        }
+
+        int at = Array.IndexOf(names, animal.Name);
+        string[] following = [.. Enumerable.Range(1, names.Length).Select(step => names[(at + step) % names.Length])];
+        string chosen = name.Length > 0 ? name : following.FirstOrDefault(free => context.State.Animals.All(other => other.Name != free)) ?? following[0];
+
+        if (chosen == animal.Name)
+        {
+            return;
+        }
+
+        animal.Name = chosen;
+        context.Toast(player.Id, $"The {context.Catalog.Animals[animal.Kind].Name.ToLowerInvariant()} answers to {chosen} now.");
+        context.Effect("heart", animal.Map, animal.X, animal.Y - 1);
+        context.Sound(context.Catalog.Animals[animal.Kind].Call, player.Map, player.X, player.Y);
+    }
+
     public void Store(ISimContext context, PlayerState player, string building)
     {
         if (player.Held == "hay" && player.Inventory[player.Selected] is { } stack)

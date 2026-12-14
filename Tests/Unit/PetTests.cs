@@ -57,6 +57,24 @@ internal sealed class PetTests(Node testScene) : TestClass(testScene)
 
     /// <summary>A pet told to come along waits on the bank while its farmer is out in the boat.</summary>
     [Test]
+    public void APetCanBeNamedAtTheKennelKeepersCounter()
+    {
+        Adopt("dog");
+        PetState dog = game.State.Pets.Single();
+
+        player.Visiting = "hazel";
+        game.Send(player, CommandKind.Christen, number: dog.Id, text: "Rex");
+        dog.Name.ShouldBe("Bracken");
+
+        player.Visiting = "wren";
+        game.Send(player, CommandKind.Christen, number: dog.Id, text: "Rex");
+        dog.Name.ShouldBe("Rex");
+        game.Messages.ShouldContain("The dog answers to Rex now.");
+        game.Send(player, CommandKind.Christen, number: dog.Id, text: "");
+        dog.Name.ShouldBe("Bracken");
+    }
+
+    [Test]
     public void APetWaitsOnTheBankForARower()
     {
         Adopt("dog");

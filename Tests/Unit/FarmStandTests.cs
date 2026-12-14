@@ -191,6 +191,11 @@ internal sealed class FarmStandTests(Node testScene) : TestClass(testScene)
             Weigh(gains, recipe.Output, recipe.Count, recipe.Ingredients.Sum(part => cheapest[part.Key] * part.Value));
         }
 
+        foreach ((string raw, string roasted) in game.Services.Catalog.Roasts.Where(roast => cheapest.ContainsKey(roast.Key)))
+        {
+            Weigh(gains, roasted, 1, cheapest[raw]);
+        }
+
         gains.ShouldBeEmpty();
     }
 

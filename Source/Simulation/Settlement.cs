@@ -516,10 +516,10 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
         context.Touch(map);
     }
 
-    // What the builders find growing is not thrown away: a ripe plant is picked, a young one gives back its seed.
+    // What the builders find growing is not thrown away: a ripe plant is picked, a young one gives back its seed, if its kind has one.
     private void Rescue(ISimContext context, MapState map, Cell cell, Dictionary<string, int> saved)
     {
-        if (map.SoilAt(cell) is { Crop: { } crop } soil)
+        if (map.SoilAt(cell) is { Crop: { } crop } soil && (soil.Ripe(context.Catalog.Crops[crop]) || !context.Catalog.Crops[crop].IsHybrid))
         {
             string item = soil.Ripe(context.Catalog.Crops[crop]) ? crop : crop + "_seeds";
             saved[item] = saved.GetValueOrDefault(item) + 1;

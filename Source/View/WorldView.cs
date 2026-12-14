@@ -1231,7 +1231,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             }
         }
 
-        shadows.Clear();
+        shadows.Uproot();
 
         foreach ((int index, (string name, Vector2 feet)) in wanted)
         {
@@ -1250,6 +1250,9 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             }
         }
 
+        // A building someone stands behind stays seen through while it is drawn anew.
+        Dictionary<string, float> faded = buildings.ToDictionary(shown => shown.Key, shown => shown.Value.Modulate.A);
+
         foreach (Sprite2D node in buildings.Values)
         {
             node.QueueFree();
@@ -1264,6 +1267,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             // The farmers' own home stands in the paint they chose for it.
             string painted = $"{building.Sprite}_paint{shownDecor.Paint}";
             buildings[building.Id] = Standing(building.Id == "home" && art.Has(painted) ? painted : building.Sprite, foot);
+            buildings[building.Id].Modulate = buildings[building.Id].Modulate with { A = faded.GetValueOrDefault(building.Id, 1) };
 
             if (Stirring(building.Sprite, "") is { } turning)
             {
@@ -3077,8 +3081,8 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
 
         foreach ((int index, MapObject found) in map.Objects)
         {
-            // A scarecrow wears its hat rather than showing it.
-            if (found is not { Kind: ObjectKind.Placed, Text: { } text } || found.Item == "scarecrow")
+            // A scarecrow wears its hat rather than showing it, and a bird feeder's food is in its tray.
+            if (found is not { Kind: ObjectKind.Placed, Text: { } text } || found.Item is "scarecrow" or "bird_feeder")
             {
                 continue;
             }

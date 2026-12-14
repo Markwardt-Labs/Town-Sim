@@ -10,7 +10,7 @@ internal sealed class NoticeContentTests(Node testScene) : TestClass(testScene)
     public void ANewSettlementIsOnlyAskedForWhatItCanGet()
     {
         TestGame game = new();
-        string[] made = ["bread", "parsnip_seeds", "fence", "chest", "workbench", "torch", "path_stone", "campfire", "gravel_path", "plank_path", "log_stool", "bubble_wand", "signpost", "bird_feeder", "race_post", "pedestal", "game_table", "rowboat", "posy_jar"];
+        string[] made = ["bread", "parsnip_seeds", "fence", "chest", "workbench", "torch", "path_stone", "campfire", "gravel_path", "plank_path", "log_stool", "bubble_wand", "signpost", "bird_feeder", "race_post", "pedestal", "game_table", "rowboat", "posy_jar", "bark_boat", "cairn"];
         string[] about = ["wood", "stone", "fiber", "sap", "acorn", "pinecone", "feather", "carp", "perch", "old_boot", "tin_can", "driftwood"];
 
         foreach (int day in (int[])[1, 29, 57, 85])

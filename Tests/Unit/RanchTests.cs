@@ -18,6 +18,30 @@ internal sealed class RanchTests(Node testScene) : TestClass(testScene)
         game.World.Money = 100_000;
     }
 
+    /// <summary>An animal answers to a typed name, cut to fit, or to the next of the rancher's suggestions, from whoever is at the counter.</summary>
+    [Test]
+    public void AnAnimalCanBeNamedAtTheRanchersCounter()
+    {
+        game.Arrive("hazel");
+        game.World.Projects.Add("coop");
+        Buy("chicken");
+        AnimalState hen = game.State.Animals.Single();
+
+        player.Visiting = null;
+        Christen(hen.Id, "Henrietta");
+        hen.Name.ShouldBe("Clover");
+
+        player.Visiting = "hazel";
+        Christen(hen.Id, "  Henrietta\nthe Magnificent  ");
+        hen.Name.ShouldBe("Henriettathe Mag");
+        Christen(hen.Id, "");
+        hen.Name.ShouldBe("Clover");
+        Christen(hen.Id, "");
+        hen.Name.ShouldBe("Biscuit");
+        Christen(-5, "Nobody");
+        hen.Name.ShouldBe("Biscuit");
+    }
+
     /// <summary>An animal is sold only by the rancher, into a building with room, for money.</summary>
     [Test]
     public void AnimalsNeedARancherAHomeAndMoney()
@@ -297,6 +321,9 @@ internal sealed class RanchTests(Node testScene) : TestClass(testScene)
         game.State.Animals.Add(animal);
         return animal;
     }
+
+    private void Christen(int id, string name)
+        => game.Send(player, CommandKind.Christen, number: id, text: name);
 
     private void Buy(string kind)
         => game.Send(player, CommandKind.BuyAnimal, text: kind);

@@ -16,6 +16,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     private Cell chest;
     private readonly List<string> pot = [];
     private string? draft;
+    private readonly Dictionary<int, string> naming = [];
     private int picked = -1;
     private string pickedItem = "";
     private string made = "";
@@ -240,6 +241,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         villager = subject;
         chest = cell;
         draft = null;
+        naming.Clear();
         pot.Clear();
         picked = -1;
         made = "";
@@ -533,8 +535,8 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         now.Append('|').AppendJoin(',', state.Villagers.Values.Select(other => $"{other.Arrived}{other.Mood}{self.Relationships.GetValueOrDefault(other.Id)?.Points}"));
         now.Append('|').AppendJoin(',', world.Requests.Select(request => $"{request.Id}:{request.Progress}"));
         now.Append('|').Append($"{Page is MenuPage.Pause or MenuPage.Journal && Pad}|{world.Collection.Count}|{world.Total("hay")}|{self.Ring}|{world.Achievements.Count}|");
-        now.AppendJoin(',', state.Animals.Select(animal => $"{animal.Id}:{animal.Affection}{animal.Fed}")).Append('|');
-        now.AppendJoin(',', state.Pets.Select(pet => $"{pet.Id}:{pet.Affection}")).Append('|');
+        now.AppendJoin(',', state.Animals.Select(animal => $"{animal.Id}:{animal.Affection}{animal.Fed}{animal.Name}")).Append('|');
+        now.AppendJoin(',', state.Pets.Select(pet => $"{pet.Id}:{pet.Affection}{pet.Name}")).Append('|');
         now.AppendJoin(',', world.Wares.Select(ware => ware.Item)).Append('|');
         now.AppendJoin(',', self.Practice.Select(practiced => $"{practiced.Key}{practiced.Value}"));
         now.Append('|').Append(self.Petals.Count).Append('|').AppendJoin(',', self.Perks).Append('|').Append(world.Insects.Count).Append('|').Append(world.Birds.Count).Append('|').Append(world.Boons.Count);
@@ -667,6 +669,46 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             buy.Disabled = !built || kept >= services.Ranch.Room || state.World.Money < animal.Price;
             row.AddChild(buy);
         }
+
+        Roll(page, "Names", [.. state.Animals.Select(animal => (animal.Id, "animal_" + animal.Kind, animal.Name))]);
+    }
+
+    // Those already at home, each to be called something else: typed, or the next of the keeper's own suggestions.
+    private void Roll(VBoxContainer page, string heading, IReadOnlyList<(int Id, string Sprite, string Name)> beasts)
+    {
+        if (beasts.Count == 0)
+        {
+            return;
+        }
+
+        Note(page, heading, 8, services.Ui.Heading);
+
+        foreach ((int id, string sprite, string name) in beasts)
+        {
+            Rect2 strip = services.Art.Region(services.Art.Coat(sprite, id));
+            AtlasTexture face = new() { Atlas = services.Art.Sheet, Region = new Rect2(strip.Position, new Vector2(strip.Size.X / 2, strip.Size.Y)) };
+            PanelContainer frame = services.Ui.Strip();
+            page.AddChild(frame);
+            HBoxContainer row = services.Ui.Row(5);
+            frame.AddChild(row);
+            row.AddChild(services.Ui.Picture(face, new Vector2(Fit(face), Fit(face))));
+            LineEdit word = new LineEdit { Text = naming.GetValueOrDefault(id, name), MaxLength = 16, SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ShrinkCenter }.ShutMenuOnBack();
+            word.TextChanged += text => naming[id] = text;
+            word.TextSubmitted += text => Christen(id, text);
+            row.AddChild(word);
+
+            foreach (Button button in (Button[])[services.Ui.Button("Call it that", () => Christen(id, word.Text)), services.Ui.Button("Suggest", () => Christen(id, ""))])
+            {
+                button.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+                row.AddChild(button);
+            }
+        }
+    }
+
+    private void Christen(int id, string name)
+    {
+        naming.Remove(id);
+        send(new PlayerCommand { Kind = CommandKind.Christen, Number = id, Text = name });
     }
 
     // A price beside what it buys, in red when the purse cannot meet it, as on every other shelf.
@@ -693,6 +735,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         }
 
         Note(page, "Pet them daily. Greet one a second time to have it follow you or head home.");
+        Roll(page, "Names", [.. state.Pets.Select(pet => (pet.Id, "pet_" + pet.Kind, pet.Name))]);
     }
 
     private void Collection(VBoxContainer page, GameState state, PlayerState self)

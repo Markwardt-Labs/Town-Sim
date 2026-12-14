@@ -150,7 +150,10 @@ internal sealed class FarmStand(IMerchant merchant) : IFarmStand
         IEnumerable<int?> cooked = context.Catalog.Recipes
             .Where(recipe => recipe.Output == item)
             .Select(recipe => recipe.Ingredients.Aggregate((int?)0, (sum, part) => sum + (Cost(context, part.Key, steps - 1) * part.Value)) / recipe.Count);
-        return processed.Concat(cooked).Append(Asked(context, item)).Min();
+        IEnumerable<int?> roasted = context.Catalog.Roasts
+            .Where(roast => roast.Value == item)
+            .Select(roast => Cost(context, roast.Key, steps - 1));
+        return processed.Concat(cooked).Concat(roasted).Append(Asked(context, item)).Min();
     }
 
     private int? Asked(ISimContext context, string item)
