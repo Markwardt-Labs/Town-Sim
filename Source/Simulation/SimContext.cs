@@ -205,6 +205,18 @@ internal static class SimContextExtensions
             => context.Catalog.Companions.Any(companion => companion.Knack == knack
                 && context.State.Villagers.TryGetValue(companion.Villager, out VillagerState? friend) && friend.Following == player.Id && friend.Map == player.Map);
 
+        /// <summary>Writes a dish into the settlement's cookbook, the first time anyone cooks it.</summary>
+        /// <param name="player">Who cooked it.</param>
+        /// <param name="dish">The dish's item.</param>
+        public void Cooked(PlayerState player, string dish)
+        {
+            if (context.State.World.Dishes.Add(dish))
+            {
+                context.State.World.Count("dishes");
+                context.Toast(player.Id, $"A first for the cookbook: {context.Catalog.Items[dish].Name.ToLowerInvariant()}.");
+            }
+        }
+
         /// <summary>Takes one of what a farmer holds and hands it to a beast that stands at a point, for all to see.</summary>
         /// <param name="player">The farmer, holding the food.</param>
         /// <param name="map">The map the beast is on.</param>

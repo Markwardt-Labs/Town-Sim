@@ -91,6 +91,7 @@ internal sealed class Roasting(ISocial social, ISkills skills) : IRoasting
         }
 
         int practice = 8 + (treat.Price / 40);
+        context.Cooked(player, done);
         skills.Practice(context, player, SkillKind.Cooking, player.ToastedInCompany || beside.Count > 0 ? practice * 2 : practice);
         context.Sound("pickup", player.Map, player.X, player.Y);
         context.Effect("steam", player.Map, player.X, player.Y - 1.2f);

@@ -20,6 +20,27 @@ internal sealed class RoastingTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
+    public void EachDishIsWrittenInTheCookbookOnce()
+    {
+        TestGame game = Set();
+        game.Hold(game.Player, "corn", 2);
+        game.Send(game.Player, CommandKind.Interact, fire);
+        game.Run(4);
+        game.Hold(game.Player, "corn", 2);
+        game.Send(game.Player, CommandKind.Interact, fire);
+        game.Run(4);
+        game.Hold(game.Player, "wild_mushroom", 3);
+        game.Send(game.Player, CommandKind.Craft, text: "mushroom_soup");
+
+        game.World.Dishes.ShouldBe(["roast_corn"], ignoreOrder: true, "no one teaches the soup yet");
+        game.Arrive("juniper");
+        game.Send(game.Player, CommandKind.Craft, text: "mushroom_soup");
+        game.World.Dishes.ShouldBe(["roast_corn", "mushroom_soup"], ignoreOrder: true);
+        game.World.Total("dishes").ShouldBe(2);
+        game.Messages.Count(message => message.StartsWith("A first for the cookbook", StringComparison.Ordinal)).ShouldBe(2);
+    }
+
+    [Test]
     public void OneOfAStackIsToastedAtATime()
     {
         TestGame game = Set();

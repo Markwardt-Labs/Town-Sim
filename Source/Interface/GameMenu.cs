@@ -558,7 +558,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         // What the others earn at supper teaches the whole settlement new dishes.
         if (Page == MenuPage.Craft)
         {
-            now.Append('|').Append(world.Total("supper_renown"));
+            now.Append('|').Append(world.Total("supper_renown")).Append('|').Append(world.Dishes.Count);
         }
 
         if (Page == MenuPage.Songs)
@@ -1064,12 +1064,14 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             made = chosen.Output;
         }
 
-        Workings(self, chosen);
+        Workings(state, self, chosen);
         Note(page, "Bars need a furnace nearby, food a campfire or fireplace, finer work a workbench. Neighbors teach more.");
 
         foreach (IGrouping<int, RecipeInfo> shelf in known.GroupBy(Shelf))
         {
-            Note(page, shelf.Key switch { 0 => "Kitchen", 1 => "Machines", 2 => "Things to set down", _ => "Gear and supplies" }, 8, services.Ui.Heading);
+            // Everything that can be cooked, at a fire or on a stick before it.
+            int dishes = services.Catalog.Recipes.Where(recipe => services.Catalog.Items[recipe.Output].Kind == ItemKind.Food).Select(recipe => recipe.Output).Union(services.Catalog.Roasts.Values).Count();
+            Note(page, shelf.Key switch { 0 => $"Kitchen ({state.World.Dishes.Count} of {dishes} dishes cooked)", 1 => "Machines", 2 => "Things to set down", _ => "Gear and supplies" }, 8, services.Ui.Heading);
             GridContainer grid = new() { Columns = 13 };
             grid.AddThemeConstantOverride("h_separation", 1);
             grid.AddThemeConstantOverride("v_separation", 1);
@@ -1101,7 +1103,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     }
 
     // The card over the grid: what is picked, what goes into it against what is carried, and the making of it.
-    private void Workings(PlayerState self, RecipeInfo recipe)
+    private void Workings(GameState state, PlayerState self, RecipeInfo recipe)
     {
         ItemInfo item = services.Catalog.Items[recipe.Output];
         PanelContainer strip = services.Ui.Strip();
@@ -1131,7 +1133,8 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
         if (beside is not null)
         {
-            words.AddChild(services.Ui.Text($"Needs {beside} nearby.", 6));
+            string untried = item.Kind == ItemKind.Food && !state.World.Dishes.Contains(recipe.Output) ? " Not yet in the cookbook." : "";
+            words.AddChild(services.Ui.Text($"Needs {beside} nearby.{untried}", 6));
         }
 
         // Both are always there, so that a gamepad's place in the grid below does not shift as the pack changes.
