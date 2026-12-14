@@ -5,6 +5,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
 {
     private readonly CanvasModulate light = new();
     private readonly Camera2D camera = new();
+    private float raised;
     private readonly Node2D sorted = new() { YSortEnabled = true };
     private readonly Node2D marks = new() { Name = "Marks" };
 
@@ -273,6 +274,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             "steam" => ("fx_steam", new Vector2(0, -16), 0.9f, 3),
             "flurry" => ("fx_snow", new Vector2(0, 10), 0.45f, 4),
             "grit" => ("fx_sand", new Vector2(0, 10), 0.4f, 4),
+            "high_five" => ("fx_spark", new Vector2(0, -8), 0.55f, 4),
             _ => ("fx_leaf", new Vector2(0, 8), 0.3f, 2),
         };
 
@@ -289,7 +291,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                 Linger = name == "note" ? life * 0.6f : 0,
                 ZIndex = 5,
                 Scale = name == "blast" ? new Vector2(2.2f, 2.2f) : Vector2.One,
-                Modulate = name == "splash" ? new Color(0.5f, 0.7f, 1.6f) : Colors.White,
+                Modulate = name == "splash" ? new Color(0.5f, 0.7f, 1.6f) : name == "high_five" ? new Color(1.2f, 1, 0.4f) : Colors.White,
             });
         }
     }
@@ -489,6 +491,9 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         }
     }
 
+    /// <summary>Gets or sets how much of the foot of the screen lies under a talk, which the camera keeps those talking above.</summary>
+    public float Covered { get; set; }
+
     /// <summary>Gets the point of the map, in pixels, that the camera puts at the top left of the screen.</summary>
     public Vector2 Corner => camera.Position - (GetViewportRect().Size / 2);
 
@@ -596,7 +601,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
 
         Rustle(state, map, playerId);
         Mist(map, delta);
-        Frame(map, self);
+        Frame(state, map, self, delta);
         Shade(state, map, delta);
     }
 
@@ -920,8 +925,16 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                 name = name == "tavern_counter" ? (cell.X % 4) switch { 0 => "tavern_counter_tap", 1 or 3 => "tavern_counter", _ => "tavern_counter_mugs" } : name;
                 name = name == "cactus" ? Cactus(map, cell) : name;
                 name = name == "kelp" ? Kelp(cell) : name;
-                // A snowman's hat is part of how it looks, so that a change of hats draws it anew.
-                name += found is { Kind: ObjectKind.Figure, Text: { } worn } ? "|hat_" + worn : "";
+                // A hat on a snowman or a scarecrow is part of how it looks, so that a change of hats draws it anew.
+                if (found is { Kind: ObjectKind.Figure, Text: { } worn })
+                {
+                    name += "|hat_" + worn;
+                }
+                else if (found is { Kind: ObjectKind.Placed, Item: "scarecrow", Text: { } lent })
+                {
+                    name = "scarecrow_bare|hat_" + lent;
+                }
+
                 name += found is { Kind: ObjectKind.Placed, Dye: { } dyed } ? "|dye:" + dyed : "";
                 name += found.Kind == ObjectKind.Forage && map.GroundAt(cell) == Ground.Water ? "|afloat" : "";
                 if (Overhangs(map, cell, found, name))
@@ -981,6 +994,12 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             objects.Remove(index);
             floating.Remove(index);
             tufts.Remove(index);
+
+            // What was drawn over a sitter was made for the seat that has gone, and is made anew for what stands there now.
+            if (fronts.Remove(index, out Sprite2D? front))
+            {
+                front.QueueFree();
+            }
         }
 
         foreach ((int index, (string name, Vector2 feet)) in wanted)
@@ -1036,7 +1055,8 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                 }
                 else if (parts.Length > 1 && parts[1] is not ("canopy" or "afloat"))
                 {
-                    node.AddChild(new Sprite2D { Texture = art.Sheet, RegionEnabled = true, RegionRect = new Rect2(art.Region(parts[1]).Position, new Vector2(16, 20)), Centered = false, Offset = node.Offset + new Vector2(0, -8) });
+                    // A scarecrow's head sits lower in its picture than a snowman's.
+                    node.AddChild(new Sprite2D { Texture = art.Sheet, RegionEnabled = true, RegionRect = new Rect2(art.Region(parts[1]).Position, new Vector2(16, 20)), Centered = false, Offset = node.Offset + new Vector2(0, parts[0] == "scarecrow_bare" ? -3 : -8) });
                 }
 
                 if (name is "torch" or "campfire" or "fireplace" or "supper_candelabra" or "lantern_post" or "lamp_post" or "floor_lamp" or "brass_lamp" or "waystone" or "jack_o_lantern" or "brazier" or "star_lamp" or "ice_lantern" or "stone_lantern" or "harbor_lamp" or "string_lights" or "lantern_line" or "star_lantern" or "jelly_lamp" or "sea_glass_lamp" or "jelly_lantern" or "prism_lamp" or "lava_lamp" or "tavern_table" or "fumarole" or "item_star_shard")
@@ -2155,7 +2175,8 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             Rect2 shownRegion = pose.Length > 0 ? art.Region(animal.Sprite + pose) : region;
             float pace = pose switch { "_sleep" => 0.8f, "_graze" => 3, _ => animal.Moving ? 4 : 0 };
             node.Body.FlipH = pose is not ("_down" or "_up") && animal.Left;
-            node.Body.RegionRect = new Rect2(shownRegion.Position + new Vector2((int)((clock * pace) + animal.Id) % 2 * frame.X, 0), frame);
+            // Standing is the first beat: the second is mid step.
+            node.Body.RegionRect = new Rect2(shownRegion.Position + new Vector2(pace > 0 ? (int)((clock * pace) + animal.Id) % 2 * frame.X : 0, 0), frame);
             node.Snooze.Visible = pose == "_sleep";
 
             if (node.Snooze.Visible)
@@ -2483,7 +2504,8 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
 
         foreach ((int index, MapObject found) in map.Objects)
         {
-            if (found is not { Kind: ObjectKind.Placed, Text: { } text })
+            // A scarecrow wears its hat rather than showing it.
+            if (found is not { Kind: ObjectKind.Placed, Text: { } text } || found.Item == "scarecrow")
             {
                 continue;
             }
@@ -2826,14 +2848,31 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         return node;
     }
 
-    private void Frame(MapState map, PlayerState self)
+    private void Frame(GameState state, MapState map, PlayerState self, float delta)
     {
         Vector2 view = GetViewportRect().Size;
         Vector2 size = new(map.Width * 16, map.Height * 16);
         Vector2 wanted = new(self.X * 16, (self.Y * 16) - 8);
-        camera.Position = new Vector2(
+        Vector2 framed = new(
             size.X <= view.X ? size.X / 2 : Math.Clamp(wanted.X, view.X / 2, size.X - (view.X / 2)),
-            size.Y <= view.Y ? size.Y / 2 : Math.Clamp(wanted.Y, view.Y / 2, size.Y - (view.Y / 2))).Round();
+            size.Y <= view.Y ? size.Y / 2 : Math.Clamp(wanted.Y, view.Y / 2, size.Y - (view.Y / 2)));
+        raised = Mathf.MoveToward(raised, Rise(state, self, framed.Y - (view.Y / 2), view.Y - Covered), delta * 400);
+        camera.Position = (framed + new Vector2(0, raised)).Round();
+    }
+
+    // While a talk covers the foot of the screen, the view moves down the map until both of those talking stand
+    // clear of it, though never so far that the one further up leaves the top.
+    private float Rise(GameState state, PlayerState self, float top, float clear)
+    {
+        if (Covered <= 0 || self.Conversation is not { } talk)
+        {
+            return 0;
+        }
+
+        float other = state.Villagers.GetValueOrDefault(talk.Villager) is { } villager && villager.Map == self.Map ? villager.Y : self.Y;
+        float lowest = (MathF.Max(self.Y, other) * 16) + 6;
+        float highest = (MathF.Min(self.Y, other) * 16) - 30;
+        return Math.Clamp(lowest - (top + clear), 0, MathF.Max(0, highest - top));
     }
 
     private Color Look(DayPhase phase, bool snowy)

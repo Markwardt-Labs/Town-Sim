@@ -52,6 +52,12 @@ internal sealed class Companions(IMovement movement, ICombat combat, IMachines m
 
         string name = context.Catalog.Villager(villager)!.Name;
 
+        if (context.State.Matches.Any(match => match.Neighbor == villager))
+        {
+            context.Toast(player.Id, $"{name} is in the middle of a game.");
+            return;
+        }
+
         // Only one at a time, so asking another sends the first home.
         foreach (VillagerState other in context.State.Villagers.Values.Where(other => other.Following == player.Id).ToList())
         {

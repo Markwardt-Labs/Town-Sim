@@ -244,7 +244,8 @@ internal sealed class Wildlife(IArt art) : IWildlife
             if ((Paddles(kind) ? Swimmable(map, waters, feet) && Deep(map, feet + new Vector2(16, 0)) && Deep(map, feet - new Vector2(16, 0)) : Open(map, cell) && Suits(map, kind, cell)) && people.All(person => person.DistanceTo(feet) > 80)
                 && !(hidden is { } view && view.Grow(32).HasPoint(feet)))
             {
-                Rect2 region = art.Region("wild_" + kind);
+                // Each is one of its kind's colours, which is as much its own as where it sits.
+                Rect2 region = art.Region(art.Coat("wild_" + kind, random.Next(64)));
                 Vector2 frame = new(region.Size.X / (kind is "deer" or "fox" or "snowfox" ? 3 : 2), region.Size.Y);
                 Sprite2D node = new()
                 {

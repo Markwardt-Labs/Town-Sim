@@ -85,6 +85,72 @@ internal sealed class PastimeTests(Node testScene) : TestClass(testScene)
         (player.Inventory.CountOf("straw_hat") + game.State.Drops.Count(drop => drop.Item == "straw_hat")).ShouldBe(1);
     }
 
+    /// <summary>Two farmers who wave at each other close by slap hands, which picks each up once a day.</summary>
+    [Test]
+    public void TwoWavesMakeAHighFive()
+    {
+        game.Stand(Other, new Cell(field.X + 1, field.Y));
+        game.Stand(player, field);
+        player.Energy = 40;
+        Other.Energy = 40;
+
+        game.Send(player, CommandKind.Emote, number: 0);
+        player.Energy.ShouldBe(40);
+        game.Send(Other, CommandKind.Emote, number: 0);
+
+        player.Energy.ShouldBe(50);
+        Other.Energy.ShouldBe(50);
+        game.Context.Events.ShouldContain(happened => happened.Kind == SimEventKind.Effect && happened.Text == "high_five");
+
+        game.Run(2);
+        game.Send(player, CommandKind.Emote, number: 0);
+        game.Send(Other, CommandKind.Emote, number: 0);
+        player.Energy.ShouldBe(50);
+    }
+
+    /// <summary>A wave met from across the field, or long after, is only a wave.</summary>
+    [Test]
+    public void AWaveOutOfReachOrTooLateIsOnlyAWave()
+    {
+        game.Stand(player, field);
+        game.Stand(Other, new Cell(field.X + 4, field.Y));
+        player.Energy = 40;
+
+        game.Send(player, CommandKind.Emote, number: 0);
+        game.Send(Other, CommandKind.Emote, number: 0);
+        player.Energy.ShouldBe(40);
+
+        game.Run(4);
+        game.Stand(Other, new Cell(field.X + 1, field.Y));
+        game.Send(Other, CommandKind.Emote, number: 0);
+        player.Energy.ShouldBe(40);
+    }
+
+    /// <summary>A scarecrow can be lent a hat, which is taken back by hand or left behind when the scarecrow is picked up.</summary>
+    [Test]
+    public void AScarecrowWearsAHat()
+    {
+        MapObject scarecrow = new() { Kind = ObjectKind.Placed, Item = "scarecrow", Health = 1 };
+        game.Farm.Objects[game.Farm.Index(field)] = scarecrow;
+        game.Hold(player, "straw_hat");
+        game.Send(player, CommandKind.Interact, field);
+        scarecrow.Text.ShouldBe("straw_hat");
+        player.Inventory.CountOf("straw_hat").ShouldBe(0);
+
+        game.Hold(player, null);
+        game.Send(player, CommandKind.Interact, field);
+        scarecrow.Text.ShouldBeNull();
+        player.Inventory.CountOf("straw_hat").ShouldBe(1);
+
+        Select(player, "straw_hat");
+        game.Send(player, CommandKind.Interact, field);
+        game.Hold(player, "axe");
+        game.Use(player, field);
+
+        game.Farm.ObjectAt(field).ShouldBeNull();
+        (player.Inventory.CountOf("straw_hat") + game.State.Drops.Count(drop => drop.Item == "straw_hat")).ShouldBe(1);
+    }
+
     /// <summary>A snowman stands through the winter and melts when it ends, leaving its hat; snowballs never last the night.</summary>
     [Test]
     public void SnowMeltsWhenWinterEnds()

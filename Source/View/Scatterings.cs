@@ -126,7 +126,7 @@ internal sealed class Scatterings(IArt art) : IScatterings
             }
 
             // It is sorted near the top of its tile, so that whoever stands in it is drawn over it.
-            Sprite2D picture = new() { Texture = art.Get(scattered.Contains((map.Id, cell)) ? kind + "_scatter" : kind), Position = new Vector2((cell.X * 16) + 8, (cell.Y * 16) + 6), Offset = new Vector2(0, 4) };
+            Sprite2D picture = new() { Texture = art.Get(scattered.Contains((map.Id, cell)) ? Look(kind, cell) + "_scatter" : Look(kind, cell)), Position = new Vector2((cell.X * 16) + 8, (cell.Y * 16) + 6), Offset = new Vector2(0, 4) };
             layer.AddChild(picture);
             lying[cell] = picture;
         }
@@ -141,7 +141,7 @@ internal sealed class Scatterings(IArt art) : IScatterings
             return null;
         }
 
-        picture.Texture = art.Get(kind + "_scatter");
+        picture.Texture = art.Get(Look(kind, cell) + "_scatter");
         Vector2 at = picture.Position + picture.Offset;
         int pieces = kind == "meadow_tuft" ? 3 : 12;
 
@@ -151,6 +151,20 @@ internal sealed class Scatterings(IArt art) : IScatterings
         }
 
         return at;
+    }
+
+    // Each comes in a few arrangements (its name and _v1, _v2 and so on), picked by the tile it lies on.
+    private string Look(string kind, Cell cell)
+    {
+        int count = 1;
+
+        while (art.Has($"{kind}_v{count}"))
+        {
+            count++;
+        }
+
+        int look = (((cell.X * 374761393) ^ (cell.Y * 668265263)) >>> 7) % count;
+        return look > 0 ? $"{kind}_v{look}" : kind;
     }
 
     private Effect Piece(string kind, Vector2 at)

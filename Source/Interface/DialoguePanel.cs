@@ -3,6 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>The talk with a villager: their face and words, answers to pick, and a line to say anything.</summary>
 internal sealed partial class DialoguePanel(ScreenServices services, Action<PlayerCommand> send) : Control
 {
+    private VBoxContainer holder = null!;
     private TextureRect face = null!;
     private Label title = null!;
     private HBoxContainer standing = null!;
@@ -25,6 +26,9 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
     /// <summary>Gets or sets a value indicating whether a gamepad is in use.</summary>
     public bool Pad { get; set; }
 
+    /// <summary>Gets how much of the foot of the screen the panel lies over, or nothing while it is put away.</summary>
+    public float Covering => Visible ? Size.Y - holder.Position.Y : 0;
+
     /// <inheritdoc />
     public override void _Ready()
     {
@@ -33,7 +37,7 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
         MouseFilter = MouseFilterEnum.Ignore;
         Visible = false;
 
-        VBoxContainer holder = ui.Column(-2);
+        holder = ui.Column(-2);
         AddChild(holder);
         holder.AnchorLeft = holder.AnchorRight = 0.5f;
         holder.AnchorTop = holder.AnchorBottom = 1;
@@ -119,8 +123,14 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
     /// <inheritdoc />
     public override void _Process(double delta)
     {
-        // As tall as what is in it, up to what the screen has room for; wrapped text settles a frame late.
-        scroll.CustomMinimumSize = new Vector2(310, MathF.Min(talked.GetCombinedMinimumSize().Y, 172));
+        // As tall as what is in it, up to what leaves those talking in sight above; wrapped text settles a frame late.
+        scroll.CustomMinimumSize = new Vector2(310, MathF.Min(talked.GetCombinedMinimumSize().Y, Math.Clamp(Size.Y - 142, 96, 200)));
+
+        // Walking back up to the first answer brings what was said back into view with it.
+        if ((Pad || keys) && choices.GetChildCount() > 0 && choices.GetChild<Control>(0) is { } top && top.HasFocus() && choices.Position.Y + top.Position.Y + top.Size.Y <= scroll.Size.Y)
+        {
+            scroll.ScrollVertical = 0;
+        }
 
         if (thinking && Visible)
         {

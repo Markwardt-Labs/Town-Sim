@@ -97,6 +97,37 @@ internal sealed class SeatingScreensTests(Node testScene) : TestClass(testScene)
         Shown("garden_swing_ropes").ShouldBe(0);
     }
 
+    /// <summary>A swing swapped for a hammock, or the other way, while someone is on it is drawn anew.</summary>
+    /// <returns>A task for the test.</returns>
+    [Test]
+    public async Task ASeatSwappedUnderItsSitterIsDrawnAnew()
+    {
+        IArt art = screens.Art;
+        int Shown(string sprite)
+            => screen.FindChildren("*", "Sprite2D", true, false).OfType<Sprite2D>().Count(picture => picture.Texture == art.Get(sprite));
+
+        async Task Put(string item)
+        {
+            game.Farm.Objects[game.Farm.Index(seat)] = new MapObject { Kind = ObjectKind.Placed, Item = item, Health = 1 };
+            session.MapRevision++;
+            await TestScene.Frames(3);
+        }
+
+        await Put("garden_swing");
+        game.Services.Seating.Sit(game.Context, player, game.Farm, seat).ShouldBeTrue();
+        await TestScene.Frames(3);
+
+        await Put("hammock");
+        Shown("hammock_posts").ShouldBe(1);
+        Shown("hammock_edge").ShouldBe(1);
+        Shown("garden_swing_ropes").ShouldBe(0);
+
+        await Put("garden_swing");
+        Shown("garden_swing_frame").ShouldBe(1);
+        Shown("garden_swing_ropes").ShouldBe(1);
+        Shown("hammock_edge").ShouldBe(0);
+    }
+
     /// <summary>A hammock is lain in: its cloth hangs apart from its posts, and the one in it is drawn asleep.</summary>
     /// <returns>A task for the test.</returns>
     [Test]

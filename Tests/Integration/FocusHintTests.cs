@@ -110,6 +110,78 @@ internal sealed class FocusHintTests(Node testScene) : TestClass(testScene)
         screen.Menu.Hinting.ShouldBeEmpty();
     }
 
+    /// <summary>The arrow keys read through a long page, scrolling it between buttons that lie far apart and back again.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task TheArrowKeysReadALongPage()
+    {
+        await Show();
+        for (int number = 0; number < 10; number++)
+        {
+            game.World.Letters.Add(new Letter { Id = 100 + number, From = "Marigold", Text = "The beans are coming up nicely this year, and the hens are laying.", Day = 1 });
+        }
+
+        screen!.Menu.Open(MenuPage.Mail);
+        await Press(Key.Down);
+        await TestScene.Frames(3);
+        ScrollContainer scroll = screen.Menu.All<ScrollContainer>().Single();
+        VScrollBar bar = scroll.GetVScrollBar();
+        int was = 0;
+        (bar.MaxValue - bar.Page).ShouldBeGreaterThan(0, "the page is long enough to need reading through");
+
+        for (int step = 0; step < 200 && bar.Value + bar.Page < bar.MaxValue - 1; step++)
+        {
+            await Press(Key.Down);
+            ((double)(scroll.ScrollVertical - was)).ShouldBeLessThanOrEqualTo(bar.Page, "nothing is skipped over");
+            was = scroll.ScrollVertical;
+        }
+
+        (bar.Value + bar.Page).ShouldBeGreaterThanOrEqualTo(bar.MaxValue - 1);
+
+        for (int step = 0; step < 200 && scroll.ScrollVertical > 0; step++)
+        {
+            await Press(Key.Up);
+            ((double)(was - scroll.ScrollVertical)).ShouldBeLessThanOrEqualTo(bar.Page, "nothing is skipped over");
+            was = scroll.ScrollVertical;
+        }
+
+        scroll.ScrollVertical.ShouldBe(0);
+    }
+
+    /// <summary>A talk, however long, leaves the farmer and the villager in sight above its panel.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task ATallTalkLeavesBothInSight()
+    {
+        await Show();
+        game.Arrive("marigold");
+        VillagerState marigold = game.State.Villagers["marigold"];
+        game.Stand(player, new Cell(24, 20));
+        (marigold.Map, marigold.X, marigold.Y) = ("settlement", player.X, player.Y + 1);
+        string line = string.Join(' ', Enumerable.Repeat("The beans are coming up nicely this year.", 4));
+        player.Conversation = new Conversation { Villager = "marigold", Line = line, Choices = [line, line, line], Ticket = 2 };
+        session.Pending.Add(new SimEvent { Kind = SimEventKind.Chat, Text = "Has anyone seen the watering can?" });
+        await TestScene.Frames(40);
+        Label news = screen!.All<Label>().Single(label => label.Text == "Has anyone seen the watering can?");
+
+        DialoguePanel talk = screen!.All<DialoguePanel>().Single();
+        Vector2 corner = screen!.All<WorldView>().Single().Corner;
+        float clear = talk.Size.Y - talk.Covering;
+        talk.Covering.ShouldBeGreaterThan(0);
+        news.GetGlobalRect().End.Y.ShouldBeLessThan(clear, "news is not hidden behind the talk");
+        news.GetGlobalRect().End.X.ShouldBeLessThan((player.X * 16) - corner.X - 8, "nor does it lie over those talking");
+
+        foreach ((float x, float y) in (ReadOnlySpan<(float, float)>)[(player.X, player.Y), (marigold.X, marigold.Y)])
+        {
+            ((y * 16) - corner.Y).ShouldBeLessThanOrEqualTo(clear);
+            ((y * 16) - 24 - corner.Y).ShouldBeGreaterThanOrEqualTo(0);
+        }
+
+        player.Conversation = null;
+        await TestScene.Frames(40);
+        talk.Covering.ShouldBe(0);
+    }
+
     /// <summary>A day of the month takes the focus and tells what falls on it.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]

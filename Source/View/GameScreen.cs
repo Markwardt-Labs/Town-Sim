@@ -171,6 +171,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         }
 
         Steer(self, seconds);
+        world.Covered = dialogue.Covering;
         world.Refresh(state, session.PlayerId, session.MapRevision, seconds);
 
         // Only now is the view on the map an arrival's effects belong to.
@@ -189,6 +190,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             : null);
         hud.Covered = menu.IsOpen || self.Conversation is not null || seated;
         hud.Paged = menu.IsOpen;
+        hud.Talking = !menu.IsOpen && self.Conversation is not null;
         hud.Raised = !menu.IsOpen && world.NearsBottom(self);
         // Whoever is asleep, knocked down or soaking is offered nothing, since nothing would answer; a line in the water can be drawn in.
         string offered = self.Activity == PlayerActivity.Casting ? "Space: Reel in" : nearby.Prompt;
@@ -892,6 +894,8 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             { Kind: ObjectKind.Board } => "Read requests",
             { Kind: ObjectKind.Figure, Item: "snow_figure", Health: >= 3, Text: { } worn } => $"Take back the {services.Catalog.Items[worn].Name.ToLowerInvariant()}",
             { Kind: ObjectKind.Figure, Item: "snow_figure", Health: >= 3 } => self.Held is { } hat && services.Catalog.Items[hat].Kind == ItemKind.Hat ? "Give it the hat" : "",
+            { Kind: ObjectKind.Placed, Item: "scarecrow", Text: { } lent } => $"Take back the {services.Catalog.Items[lent].Name.ToLowerInvariant()}",
+            { Kind: ObjectKind.Placed, Item: "scarecrow" } => self.Held is { } spare && services.Catalog.Items[spare].Kind == ItemKind.Hat ? "Give it the hat" : "",
             { Kind: ObjectKind.Scenery, Item: "mailbox" } => "Read mail",
             { Item: "game_table" } => state.Matches.FirstOrDefault(match => match.Map == map.Id && match.Table == cell) switch
             {

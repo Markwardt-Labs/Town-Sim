@@ -343,6 +343,11 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             {
                 actor.Hushed = 1;
                 context.Events.Add(new SimEvent { Kind = SimEventKind.Emote, Text = actor.Id, Value = command.Number, Map = actor.Map, X = actor.X, Y = actor.Y });
+
+                if (command.Number == 0 && actor.Activity != PlayerActivity.Downed)
+                {
+                    Wave(actor);
+                }
             }
 
             return;
@@ -850,8 +855,38 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
         }
     }
 
+    // Two farmers who wave at each other from within reach slap hands, and once a day it picks each of them up.
+    private void Wave(PlayerState waver)
+    {
+        PlayerState? other = context.State.Players.Values.FirstOrDefault(other => other != waver && other.Connected && other.Waving > 0 && other.Activity != PlayerActivity.Downed
+            && other.Map == waver.Map && MathF.Abs(other.X - waver.X) <= 1.6f && MathF.Abs(other.Y - waver.Y) <= 1.6f);
+
+        if (other is null)
+        {
+            waver.Waving = 2.5f;
+            return;
+        }
+
+        waver.Waving = 0;
+        other.Waving = 0;
+        context.Effect("high_five", waver.Map, (waver.X + other.X) / 2, ((waver.Y + other.Y) / 2) - 1.2f);
+        context.Sound("gift", waver.Map, waver.X, waver.Y);
+        int day = context.State.World.Day;
+
+        foreach ((PlayerState player, PlayerState partner) in (ReadOnlySpan<(PlayerState, PlayerState)>)[(waver, other), (other, waver)])
+        {
+            if (player.HighFived != day)
+            {
+                player.HighFived = day;
+                player.Energy = Math.Min(player.MaxEnergy, player.Energy + 10);
+                context.Toast(player.Id, $"High five with {partner.Name}! That puts a spring in your step.");
+            }
+        }
+    }
+
     private void Update(PlayerState player, float seconds, bool allDowned)
     {
+        player.Waving = MathF.Max(0, player.Waving - seconds);
         player.Invulnerable = MathF.Max(0, player.Invulnerable - seconds);
         player.Hushed = MathF.Max(0, player.Hushed - seconds);
         player.Moving = false;

@@ -56,7 +56,7 @@ internal sealed class ScatteringsTests(Node testScene) : TestClass(testScene)
         game.Player.Moving = true;
         piles.Step(layer, game.State, game.Farm).ShouldNotBeNull();
 
-        heap.Texture.ShouldBe(art.Get("leaf_pile_scatter"));
+        art.Looks("leaf_pile").Select(look => art.Get(look + "_scatter")).ShouldContain(heap.Texture);
         layer.GetChildren().OfType<Effect>().Count().ShouldBeGreaterThan(5);
         piles.Step(layer, game.State, game.Farm).ShouldBeNull();
 
@@ -102,5 +102,9 @@ internal sealed class ScatteringsTests(Node testScene) : TestClass(testScene)
     }
 
     private IReadOnlyList<Sprite2D> Pictures(string sprite)
-        => [.. layer.GetChildren().OfType<Sprite2D>().Where(picture => picture.Texture == art.Get(sprite))];
+        => [.. layer.GetChildren().OfType<Sprite2D>().Where(picture => Looks(sprite).Any(look => picture.Texture == art.Get(look)))];
+
+    // The scattered pictures are named for the look that lay there, so the looks of one are those of its heap with "_scatter" after.
+    private IEnumerable<string> Looks(string sprite)
+        => sprite.EndsWith("_scatter", StringComparison.Ordinal) ? art.Looks(sprite[..^"_scatter".Length]).Select(look => look + "_scatter") : art.Looks(sprite);
 }

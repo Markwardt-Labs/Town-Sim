@@ -212,6 +212,48 @@ internal sealed class TabletopTests(Node testScene) : TestClass(testScene)
         dining.ObjectAt(corner)!.Item.ShouldBe("game_table");
     }
 
+    /// <summary>A neighbor in a game stays for it, whatever another farmer asks of them.</summary>
+    [Test]
+    public void ANeighborAtPlayIsNotInvitedAway()
+    {
+        game.Services.Social.Talk(game.Context, ada, "finn");
+        game.Send(ada, CommandKind.Challenge, text: "finn");
+        game.Stand(bea, new Cell(table.X - 1, table.Y + 2));
+        bea.Relationship("finn").Points = 1250;
+        game.Services.Social.Talk(game.Context, bea, "finn");
+
+        game.Send(bea, CommandKind.Companion, text: "finn");
+        game.Run(0.2f);
+
+        game.State.Villagers["finn"].Following.ShouldBeNull();
+        Match().Neighbor.ShouldBe("finn");
+        game.Messages.ShouldContain("Finn is in the middle of a game.");
+    }
+
+    /// <summary>A game does not carry over to the next morning, even at a table beside where farmers wake.</summary>
+    [Test]
+    public void TheNightEndsTheGame()
+    {
+        MapState home = game.State.Maps["home"];
+        Cell spawn = home.Places["spawn"];
+        Cell beside = new(spawn.X, spawn.Y - 1);
+        game.Clear(home, beside);
+        home.Objects[home.Index(beside)] = new MapObject { Kind = ObjectKind.Placed, Item = "game_table", Health = 1 };
+        game.Stand(ada, spawn, "home");
+        game.Send(ada, CommandKind.Interact, beside);
+        game.Send(ada, CommandKind.Challenge, text: "house");
+        Match().Neighbor.ShouldBe("house");
+        int day = game.World.Day;
+        game.State.Phase = DayPhase.Evening;
+
+        game.Send(ada, CommandKind.MoveOn, number: 1);
+        game.Send(bea, CommandKind.MoveOn, number: 1);
+        game.Run(0.2f);
+
+        game.World.Day.ShouldBe(day + 1);
+        game.State.Matches.ShouldBeEmpty();
+    }
+
     private void Join()
     {
         game.Send(ada, CommandKind.Interact, table);

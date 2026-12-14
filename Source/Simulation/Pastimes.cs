@@ -32,12 +32,12 @@ internal interface IPastimes
     /// <param name="near">Whether the tile is within reach.</param>
     void Use(ISimContext context, PlayerState player, MapState map, Cell target, string material, bool near);
 
-    /// <summary>Puts the hat held on a finished snowman, or takes back the one it wears.</summary>
+    /// <summary>Puts the hat held on a finished snowman or a scarecrow, or takes back the one it wears.</summary>
     /// <param name="context">The game.</param>
     /// <param name="player">The player.</param>
     /// <param name="map">Their map.</param>
     /// <param name="target">The tile of the figure.</param>
-    /// <param name="figure">The figure.</param>
+    /// <param name="figure">The snowman or scarecrow.</param>
     /// <returns>Whether a hat changed hands; when none did, interacting goes on to whatever else is there.</returns>
     bool Dress(ISimContext context, PlayerState player, MapState map, Cell target, MapObject figure);
 
@@ -208,7 +208,7 @@ internal sealed class Pastimes(ISocial social) : IPastimes
     /// <inheritdoc />
     public bool Dress(ISimContext context, PlayerState player, MapState map, Cell target, MapObject figure)
     {
-        if (figure.Item != "snow_figure" || figure.Health < finished)
+        if (figure is not { Kind: ObjectKind.Placed, Item: "scarecrow" } && (figure.Item != "snow_figure" || figure.Health < finished))
         {
             return false;
         }

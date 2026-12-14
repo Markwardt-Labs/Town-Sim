@@ -1084,7 +1084,7 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
     }
 
     private int Drawn(string name)
-        => screen.All<Sprite2D>().Count(sprite => sprite.Texture == screens.Art.Get(name));
+        => screen.All<Sprite2D>().Count(sprite => screens.Art.IsLookOf(sprite.Texture, name));
 
     private void Pad(JoyButton button)
     {

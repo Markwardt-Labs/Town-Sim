@@ -6,7 +6,7 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
     private readonly List<SlotButton> slots = [];
     private readonly ProgressBar health = new();
     private readonly ProgressBar energy = new();
-    private readonly List<(Label Label, float Left)> toasts = [];
+    private readonly List<(Label Label, float Left, float Width)> toasts = [];
     private readonly List<(Control Board, Label Label, string Item, int Count, float Left)> pickups = [];
     private readonly Dictionary<string, int> carried = [];
     private BoxContainer gained = null!;
@@ -18,6 +18,9 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
     private Label banner = null!;
     private Label named = null!;
     private float namedSeconds;
+    // How far down the screen the messages may reach while a talk's panel is below them.
+    private readonly float talkingFoot = 68;
+    private readonly float talkingWidth = 180;
     private string namedItem = "";
     private int selected = -1;
     private bool stowed;
@@ -34,6 +37,9 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
 
     /// <summary>Gets or sets a value indicating whether a menu page is open.</summary>
     public bool Paged { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether a talk's panel lies over the foot of the screen.</summary>
+    public bool Talking { get; set; }
 
     /// <summary>Gets a value indicating whether a chat line is being typed.</summary>
     public bool IsTyping => chat.Visible;
@@ -140,15 +146,18 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         recap.Visible = recapSeconds > 0 && !Covered;
         recap.Modulate = Colors.White with { A = Math.Clamp(recapSeconds, 0, 1) };
         // A race's clock takes the newest messages' line.
-        messages.OffsetBottom = clock.Visible ? -59 : chat.Visible ? -53 : -46;
+        // A talk's panel lies over the foot of the screen, so news is read at the top until it ends.
+        messages.OffsetBottom = Talking ? talkingFoot - Size.Y : clock.Visible ? -59 : chat.Visible ? -53 : -46;
         gained.Visible = !chat.Visible;
         PlaceName((float)delta);
 
         for (int index = toasts.Count - 1; index >= 0; index--)
         {
-            (Label label, float left) = toasts[index];
+            (Label label, float left, float width) = toasts[index];
             left -= (float)delta;
-            toasts[index] = (label, left);
+            toasts[index] = (label, left, width);
+            // Those talking stand in the middle, so the news keeps to its own side of them.
+            label.CustomMinimumSize = new Vector2(Talking ? MathF.Min(width, talkingWidth) : width, 0);
             label.Modulate = Colors.White with { A = Math.Clamp(left, 0, 1) };
 
             if (left <= 0)
@@ -198,7 +207,7 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
     {
         Label label = services.Ui.Toast(text);
         messages.AddChild(label);
-        toasts.Add((label, 6));
+        toasts.Add((label, 6, label.CustomMinimumSize.X));
 
         while (toasts.Count > 7)
         {

@@ -461,6 +461,13 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             case ObjectKind.Placed when found.Item is "aquarium" or "terrarium":
                 displays.Keep(context, player, map, target, found);
                 break;
+            case ObjectKind.Placed when found.Item == "scarecrow":
+                if (!pastimes.Dress(context, player, map, target, found) && !Share(context, player, target) && !Greet(context, player, along))
+                {
+                    pets.Tend(context, player, target);
+                }
+
+                break;
             case ObjectKind.Placed when found.Item == "signpost":
                 Open(context, player, SimEventKind.OpenSign, target);
                 break;
@@ -1665,6 +1672,12 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         if (found is { Item: "gem_nursery", Making: { } gem })
         {
             context.Drop(gem, 1, map.Id, target.X + 0.5f, target.Y + 0.7f);
+        }
+
+        // A scarecrow does not take its borrowed hat with it.
+        if (found is { Item: "scarecrow", Text: { } lent })
+        {
+            context.Drop(lent, 1, map.Id, target.X + 0.5f, target.Y + 0.7f);
         }
 
         // What was in a feeder comes back out with it.

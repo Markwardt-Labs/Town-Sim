@@ -40,6 +40,18 @@ internal sealed class PastimeScreensTests(Node testScene) : TestClass(testScene)
         screen.Words().ShouldContain($"E: Take back the {game.Services.Catalog.Items["straw_hat"].Name.ToLowerInvariant()}");
         screen.All<Sprite2D>().ShouldContain(sprite => sprite.RegionEnabled && sprite.RegionRect.Position == screens.Art.Region("hat_straw_hat").Position && sprite.Visible);
 
+        // A scarecrow wears a lent hat on its bare head, rather than showing it over itself as a pedestal would.
+        game.Farm.Objects[game.Farm.Index(spot)] = new MapObject { Kind = ObjectKind.Placed, Item = "scarecrow", Health = 1, Text = "top_hat" };
+        game.Context.Touch(game.Farm, spot);
+        session.MapRevision++;
+        screen._Process(0.05);
+        await TestScene.Frames();
+
+        screen.Words().ShouldContain($"E: Take back the {game.Services.Catalog.Items["top_hat"].Name.ToLowerInvariant()}");
+        screen.All<Sprite2D>().ShouldContain(sprite => sprite.Texture == screens.Art.Get("scarecrow_bare"));
+        screen.All<Sprite2D>().Count(sprite => sprite.RegionEnabled && sprite.RegionRect.Position == screens.Art.Region("hat_top_hat").Position).ShouldBe(1);
+        screen.All<Sprite2D>().ShouldNotContain(sprite => sprite.Texture == screens.Art.Get("item_top_hat") && sprite.Scale.X < 1);
+
         screen.QueueFree();
         await TestScene.Frames();
     }

@@ -19,6 +19,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     private int picked = -1;
     private string made = "";
     private string shown = "";
+    private readonly int readStep = 40;
     private bool fresh;
     private int newest = -1;
     private MenuPage dressedFrom = MenuPage.Pack;
@@ -148,7 +149,55 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
                 services.Ui.Navigate(panel, true);
                 GetViewport().SetInputAsHandled();
             }
+            else if (GetViewport().GuiGetFocusOwner() is { } owner && IsAncestorOf(owner) && ReadOn(@event, owner))
+            {
+                GetViewport().SetInputAsHandled();
+            }
         }
+    }
+
+    // The arrows only walk from button to button, so where the next one up or down is well out of sight, or there is
+    // none, they scroll the page instead, and everything written between is read on the way.
+    private bool ReadOn(InputEvent @event, Control owner)
+    {
+        int way = @event.IsActionPressed("ui_down", true) ? 1 : @event.IsActionPressed("ui_up", true) ? -1 : 0;
+        VScrollBar bar = scroll.GetVScrollBar();
+
+        if (way == 0 || (way > 0 ? bar.Value + bar.Page >= bar.MaxValue - 1 : bar.Value <= 0))
+        {
+            return false;
+        }
+
+        Control? next = owner.FindValidFocusNeighbor(way > 0 ? Side.Bottom : Side.Top);
+
+        if (scroll.IsAncestorOf(owner))
+        {
+            if (next is not null && scroll.IsAncestorOf(next) && InReach(next))
+            {
+                return false;
+            }
+        }
+        else if (way > 0)
+        {
+            // Down from above the page goes to another button up here, or to one of the page's that is near.
+            if ((next is not null && !scroll.IsAncestorOf(next)) || Under(scroll).Any(InReach))
+            {
+                return false;
+            }
+        }
+        else if (tabs.IsAncestorOf(owner))
+        {
+            return false;
+        }
+
+        scroll.ScrollVertical += way * readStep;
+        return true;
+    }
+
+    private bool InReach(Control control)
+    {
+        Rect2 near = scroll.GetGlobalRect().Grow(readStep);
+        return control.GlobalPosition.Y >= near.Position.Y && control.GlobalPosition.Y + control.Size.Y <= near.End.Y;
     }
 
     /// <inheritdoc />

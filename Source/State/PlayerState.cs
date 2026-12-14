@@ -197,6 +197,13 @@ internal sealed class PlayerState
     [JsonIgnore]
     public float Hushed { get; set; }
 
+    /// <summary>Gets or sets the seconds for which their wave can still be met with another, as a high five.</summary>
+    [JsonIgnore]
+    public float Waving { get; set; }
+
+    /// <summary>Gets or sets the day a high five last picked them up.</summary>
+    public int HighFived { get; set; }
+
     /// <summary>Gets or sets the villagers whose errands they have run.</summary>
     public HashSet<string> Errands { get; set; } = [];
 

@@ -334,6 +334,28 @@ internal sealed class SupperTests(Node testScene) : TestClass(testScene)
         Supper.Running.ShouldBeTrue();
     }
 
+    /// <summary>A neighbor at a game with another farmer is not sat down to supper out of it.</summary>
+    [Test]
+    public void ANeighborAtPlayIsNotSeated()
+    {
+        Open("Ada", "Bo");
+        PlayerState friend = game.State.Players.Values.Last();
+        Cell table = new(30, 30);
+        game.Clear(game.Farm, table);
+        game.Farm.Objects[game.Farm.Index(table)] = new MapObject { Kind = ObjectKind.Placed, Item = "game_table", Health = 1 };
+        game.Stand(friend, new Cell(table.X - 1, table.Y));
+        VillagerState rowan = game.State.Villagers["rowan"];
+        (rowan.Map, rowan.X, rowan.Y) = ("settlement", friend.X, friend.Y + 1);
+        game.Services.Social.Talk(game.Context, friend, "rowan");
+        game.Send(friend, CommandKind.Challenge, text: "rowan");
+
+        DinerState diner = FirstDiner();
+
+        diner.Villager.ShouldBeNull();
+        rowan.Map.ShouldBe("settlement");
+        game.State.Matches.ShouldHaveSingleItem().Neighbor.ShouldBe("rowan");
+    }
+
     /// <summary>The door leads to the tables while a service is on, and to the counter otherwise.</summary>
     [Test]
     public void FriendsComeInAtTheDoor()

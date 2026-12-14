@@ -48,7 +48,7 @@ internal sealed class WildlifeTests(Node testScene) : TestClass(testScene)
             wildlife.Step(layer, game.State, map, waters, view, 0.1f);
         }
 
-        List<Sprite2D> birds = [.. Shown().Where(node => art.Region("wild_bird").Encloses(node.RegionRect))];
+        List<Sprite2D> birds = [.. Shown().Where(node => Is(node, "wild_bird"))];
 
         // Stand where nothing would startle them, so that only the evening sends them off.
         game.Player.X = -50;
@@ -67,7 +67,7 @@ internal sealed class WildlifeTests(Node testScene) : TestClass(testScene)
         birds.ShouldAllBe(bird => bird.IsQueuedForDeletion());
         // Five on land at most, and the ducks on the water are counted apart from them.
         wildlife.Count.ShouldBeLessThanOrEqualTo(8);
-        Shown().ShouldNotContain(node => art.Region("wild_bird").Encloses(node.RegionRect));
+        Shown().ShouldNotContain(node => Is(node, "wild_bird"));
         wildlife.Clear();
         wildlife.Count.ShouldBe(0);
     }
@@ -124,7 +124,7 @@ internal sealed class WildlifeTests(Node testScene) : TestClass(testScene)
         {
             wildlife.Clear();
             wildlife.Step(layer, game.State, map, waters, nowhere, 0.1f);
-            bird = Shown().FirstOrDefault(node => art.Region("wild_bird").Encloses(node.RegionRect));
+            bird = Shown().FirstOrDefault(node => Is(node, "wild_bird"));
         }
 
         bird.ShouldNotBeNull();
@@ -267,8 +267,12 @@ internal sealed class WildlifeTests(Node testScene) : TestClass(testScene)
     private IEnumerable<Sprite2D> Shown()
         => layer.GetChildren().OfType<Sprite2D>().Where(node => !node.IsQueuedForDeletion());
 
+    // Whether it is one of an animal's colours.
+    private bool Is(Sprite2D node, string sprite)
+        => Enumerable.Range(0, 4).Any(id => art.Region(art.Coat(sprite, id)).Encloses(node.RegionRect));
+
     private bool Gull(Sprite2D node)
-        => !node.IsQueuedForDeletion() && art.Region("wild_gull").Encloses(node.RegionRect);
+        => !node.IsQueuedForDeletion() && Is(node, "wild_gull");
 
     /// <summary>Ducks come out and paddle only where the water, and not merely the tile, is all under them.</summary>
     [Test]
@@ -288,7 +292,7 @@ internal sealed class WildlifeTests(Node testScene) : TestClass(testScene)
             wildlife.Step(pond, game.State, river, banked, nowhere, 0.1f);
         }
 
-        List<Sprite2D> ducks = [.. pond.GetChildren().OfType<Sprite2D>().Where(node => art.Region("wild_duck").Encloses(node.RegionRect) || art.Region("wild_whiteduck").Encloses(node.RegionRect))];
+        List<Sprite2D> ducks = [.. pond.GetChildren().OfType<Sprite2D>().Where(node => Is(node, "wild_duck") || Is(node, "wild_whiteduck"))];
         ducks.ShouldNotBeEmpty();
         ducks.ShouldAllBe(node => banked.Holds(node.Position - new Vector2(0, 1), new Vector2(8, 4)));
         wildlife.Clear();

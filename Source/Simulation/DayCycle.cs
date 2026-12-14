@@ -163,6 +163,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
         state.Birds.Clear();
         state.Netted.Clear();
         state.Arrows.Clear();
+        state.Matches.Clear();
         // A full pack leaves things lying: what lay on a floor that is about to be lost is carried up to the doorstep, and only the newest of the rest are kept.
         Cell doorstep = state.Maps["settlement"].Places["door_player"];
 

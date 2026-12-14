@@ -150,6 +150,10 @@ A song is a row in the catalog naming its teacher and the hearts it takes, and `
 
 A dozing monster is skipped by `Combat` until its time runs out. The heaviest doze only briefly, so that the lullaby is no free kill on a boss, and the minstrel as a companion cannot lull them at all.
 
+## High fives
+
+A wave is a `SimEvent` like any gesture, and also leaves `PlayerState.Waving` running for a moment on the host. A second farmer waving within reach while it runs turns the pair into a high five, so neither has to time it better than a couple of seconds. Only `HighFived`, the day its energy was last given, is kept.
+
 ## Gestures that are only drawn
 
 Some things a player does hold nothing else up and only change how they are drawn: eating, gathering or harvesting, playing a song for as long as its tune lasts, handing over a gift, lifting a landed fish and putting something to use (planting, placing, throwing). `PlayerState.Do` sets the gesture, its seconds and, for what has already left the hand (food eaten, a present given), the item to draw, `Simulation.Update` counts them down, and neither is kept in a save. They are not `PlayerActivity` values because those stop walking and other actions until they end. `PlayerState.Swings` counts every swing, which is how a client tells a sword's two strokes apart, and the snapshot carries all of them. Gestures (waving, cheering and the rest) are not state at all: the clients draw them from the gesture event.

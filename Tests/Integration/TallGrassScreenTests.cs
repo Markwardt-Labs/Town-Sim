@@ -26,8 +26,7 @@ internal sealed class TallGrassScreenTests(Node testScene) : TestClass(testScene
         TestScene.AddChild(screen);
         screen._Process(0.05);
         await TestScene.Frames();
-        Rect2 region = screens.Art.Region("tall_grass");
-        Sprite2D tuft = screen.All<Sprite2D>().First(sprite => (sprite.Texture as AtlasTexture)?.Region == region);
+        Sprite2D tuft = screen.All<Sprite2D>().First(sprite => screens.Art.IsLookOf(sprite.Texture, "tall_grass"));
 
         game.Player.X = spot.X + 0.5f;
         float most = 0;
@@ -43,7 +42,7 @@ internal sealed class TallGrassScreenTests(Node testScene) : TestClass(testScene
         game.World.Day = 90;
         screen._Process(0.05);
         await TestScene.Frames();
-        screen.All<Sprite2D>().Any(sprite => (sprite.Texture as AtlasTexture)?.Region == screens.Art.Region("tall_grass_winter")).ShouldBeTrue();
+        screen.All<Sprite2D>().Any(sprite => screens.Art.IsLookOf(sprite.Texture, "tall_grass_winter")).ShouldBeTrue();
 
         screen.QueueFree();
         await TestScene.Frames();

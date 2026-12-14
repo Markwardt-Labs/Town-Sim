@@ -345,7 +345,8 @@ internal sealed class Supper(ISocial social, IEconomy economy, IFarmStand stand,
         List<int> free = [.. Enumerable.Range(0, seats).Where(seat => supper.Diners.All(diner => diner.Seat != seat))];
         List<VillagerState> neighbors = [.. context.State.Villagers.Values
             .Where(villager => villager.Arrived && villager.Id != host && villager.Following is null && !supper.Dined.Contains(villager.Id)
-                && !context.Active.Any(player => player.Conversation?.Villager == villager.Id))
+                && !context.Active.Any(player => player.Conversation?.Villager == villager.Id)
+                && !context.State.Matches.Any(match => match.Neighbor == villager.Id))
             .OrderBy(villager => villager.Id, StringComparer.Ordinal)];
         DinerState diner = new() { Id = (world.Day * 1000) + supper.Arrived, Seat = free[random.Next(free.Count)] };
 
