@@ -15,6 +15,7 @@ internal sealed class PropPainter(ArmPainter arms)
             // As in Stardew Valley, the pan shows from behind too, or a farmer panning away from the viewer would only shuffle.
             Prop.Pan => Pan(s),
             Prop.Mug when s.Pose.Phase == 0f => Mug(s),
+            Prop.Palette when s.View != Facing.Back => Palette(s),
             _ => null,
         };
 
@@ -22,7 +23,12 @@ internal sealed class PropPainter(ArmPainter arms)
     /// <param name="s">The scene.</param>
     /// <returns>The layer, or null when there is none.</returns>
     public Layer? Over(Scene s)
-        => s.Pose.Prop == Prop.Bow && s.View != Facing.Back ? Bow(s) : null;
+        => s.Pose.Prop switch
+        {
+            Prop.Bow when s.View != Facing.Back => Bow(s),
+            Prop.Palette => Brush(s),
+            _ => null,
+        };
 
     /// <summary>Paints the part of a prop that lies over everything, which is a mug tipped up before the face.</summary>
     /// <param name="s">The scene.</param>
@@ -34,7 +40,60 @@ internal sealed class PropPainter(ArmPainter arms)
     /// <param name="s">The scene.</param>
     /// <returns>The layer, or null when there is none.</returns>
     public Layer? Behind(Scene s)
-        => s.Pose.Prop == Prop.Bow && s.View == Facing.Back ? Bow(s) : null;
+        => s.Pose.Prop switch
+        {
+            Prop.Bow when s.View == Facing.Back => Bow(s),
+            // Held before the painter, the palette only peeks out past them from behind.
+            Prop.Palette when s.View == Facing.Back => Palette(s),
+            _ => null,
+        };
+
+    // A thin board with its blobs of colour, resting on the left hand.
+    private Layer Palette(Scene s)
+    {
+        Layer l = new(16, 32);
+        int wood = l.Register(Ramp.From("d8a868"));
+        int red = l.Register(Ramp.Flat(Rgba.Parse("d8403c")));
+        int blue = l.Register(Ramp.Flat(Rgba.Parse("3c78d0")));
+        int yellow = l.Register(Ramp.Flat(Rgba.Parse("f4d040")));
+        int white = l.Register(Ramp.Flat(Rgba.Parse("fff8ec")));
+        (_, (float hx, float hy)) = arms.Points(s, false);
+        int x = Math.Clamp((int)MathF.Round(hx) + (s.View == Facing.Side ? 1 : s.View == Facing.Front ? 1 : -2), 3, 12);
+        // From behind it hangs a little low, so that its edge shows under the hand that holds it.
+        int y = (int)MathF.Round(hy) + (s.View == Facing.Back ? 2 : 0);
+        l.Ellipse(x, y, 3.4f, 2.4f, wood);
+        l.Set(x - 2, y, red, Tone.Mid);
+        l.Set(x - 1, y - 1, yellow, Tone.Mid);
+        l.Set(x + 1, y - 1, blue, Tone.Mid);
+        l.Set(x + 1, y + 1, white, Tone.Mid);
+
+        return l;
+    }
+
+    // The brush stands up out of the right hand toward the canvas, a dab of a new colour on it now and then.
+    private Layer Brush(Scene s)
+    {
+        Layer l = new(16, 32);
+        int handle = l.Register(Ramp.Flat(Rgba.Parse("8a5430")));
+        int band = l.Register(Ramp.Flat(Rgba.Parse("c4c8d4")));
+        string[] paints = ["d8403c", "3c78d0", "f4d040", "4ca048"];
+        int tip = l.Register(Ramp.Flat(Rgba.Parse(paints[(int)s.Pose.Phase % paints.Length])));
+        (_, (float hx, float hy)) = arms.Points(s, true);
+        int x = (int)MathF.Round(hx);
+        int y = (int)MathF.Round(hy);
+        // It leans the way the painter faces in profile, in toward the middle seen from before, and out past the head seen from behind.
+        int lean = s.View == Facing.Side || (s.View == Facing.Front) == (x < 8) ? 1 : -1;
+
+        for (int step = 1; step <= 3; step++)
+        {
+            l.Set(Math.Clamp(x + (lean * step), 0, 15), y - step, step == 3 ? band : handle, Tone.Mid);
+        }
+
+        l.Set(Math.Clamp(x + (lean * 4), 0, 15), y - 4, tip, Tone.Mid);
+        l.Set(Math.Clamp(x + (lean * 4), 0, 15), y - 5, tip, Tone.Mid);
+
+        return l;
+    }
 
     private static Layer Lute(Scene s)
     {

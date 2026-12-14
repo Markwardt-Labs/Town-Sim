@@ -52,6 +52,7 @@ internal sealed class PoseBook
             ["dine"] = Dine,
             ["perform"] = Perform,
             ["roast"] = Roast,
+            ["paint"] = Paint,
         };
 
     /// <summary>Gets the postures of an animation.</summary>
@@ -531,6 +532,30 @@ internal sealed class PoseBook
         [
             .. Enumerable.Range(0, 4).Select(i => Swing(1f, 2f, hand[i], V(1f, -0.35f, 0.8f), V(2f, -3f, 0.5f), footR: V(1.5f, 0f, 0.5f), footL: V(-2f, 0.5f, 0.5f),
                 eyes: i == 3 ? EyeState.Happy : EyeState.Open, mouth: i == 3 ? MouthState.Smile : MouthState.Closed)),
+        ];
+    }
+
+    private Pose[] Paint()
+    {
+        Vec3[] brush = [V(3.5f, -1f, 2.5f), V(3.5f, 0.5f, 3f), V(3.5f, -0.5f, 2f), V(2f, -2.5f, 2.5f)];
+
+        // Dabbing here and there at the canvas with the palette held low, then easing back to judge it.
+        return
+        [
+            .. Enumerable.Range(0, 4).Select(i => new Pose
+            {
+                Prop = Prop.Palette,
+                Phase = i,
+                HandR = brush[i],
+                HandL = V(1.5f, -4f, 1.5f),
+                Ahead = true,
+                Lean = i == 3 ? -0.5f : 0.5f,
+                HeadF = i == 3 ? -0.5f : 0f,
+                FootR = V(1f, 0f),
+                FootL = V(-1f, 0f),
+                Eyes = i == 3 ? EyeState.Happy : EyeState.Open,
+                Mouth = i == 3 ? MouthState.Smile : MouthState.Closed,
+            }),
         ];
     }
 

@@ -88,6 +88,14 @@ internal sealed class Supper(ISocial social, IEconomy economy, IFarmStand stand,
 
         // She cannot cook from the other end of the valley, so the supper calls her home from any outing.
         companions.Recall(context, innkeeper);
+
+        // Whoever she was playing against is told, or the board would only vanish from under them.
+        foreach (MatchState match in context.State.Matches.Where(match => match.Neighbor == host).ToList())
+        {
+            context.State.Matches.Remove(match);
+            context.Toast(match.Player, $"{context.Catalog.Villager(host)!.Name} leaves your game to cook the supper.");
+        }
+
         Place(innkeeper, inside.Places["host"], Direction.Down);
         context.Sound("bell", room, player.X, player.Y);
         context.Announce($"{player.Name} opens the supper service. Come to the tavern!");

@@ -331,6 +331,21 @@ internal sealed class LanternNightTests(Node testScene) : TestClass(testScene)
         player.Relationship("rowan").Points.ShouldBe(30);
     }
 
+    /// <summary>Whoever took part is thanked as the day ends, though they have left the game by then.</summary>
+    [Test]
+    public void AGuestWhoHasLeftIsStillThanked()
+    {
+        PlayerState other = game.Simulation.Join("Bo");
+        Begin(DayPhase.Evening);
+        game.World.Attended.Add(other.Id);
+
+        game.Simulation.Leave(other.Id);
+        game.Services.Festivals.Conclude(game.Context);
+
+        other.Relationship("rowan").Points.ShouldBe(30);
+        player.Relationship("rowan").Points.ShouldBe(0);
+    }
+
     /// <summary>The wind follows the weather: storms blow a gale, wet days are calm, clear days are breezy on some days.</summary>
     [Test]
     public void TheWindFollowsTheWeather()

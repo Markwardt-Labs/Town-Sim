@@ -17,4 +17,7 @@ internal enum Prop
 
     /// <summary>A mug held in both hands to drink from, seen tipped bottom first when the pose's phase is above zero.</summary>
     Mug,
+
+    /// <summary>A painter's palette in the left hand and a brush in the right, whose paint the pose's phase picks.</summary>
+    Palette,
 }

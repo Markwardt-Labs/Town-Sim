@@ -42,6 +42,9 @@ internal sealed class FakeSession : IGameSession
     /// <summary>Gets a value indicating whether the session was closed.</summary>
     public bool Disposed { get; private set; }
 
+    /// <summary>Gets or sets what goes wrong when the session is closed.</summary>
+    public Exception? Failing { get; set; }
+
     /// <inheritdoc />
     public void Send(PlayerCommand command)
         => Sent.Add(command);
@@ -65,6 +68,6 @@ internal sealed class FakeSession : IGameSession
     public ValueTask DisposeAsync()
     {
         Disposed = true;
-        return ValueTask.CompletedTask;
+        return Failing is null ? ValueTask.CompletedTask : ValueTask.FromException(Failing);
     }
 }

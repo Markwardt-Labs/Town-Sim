@@ -85,7 +85,7 @@ internal sealed class LanternNight(ISocial social) : ILanternNight
     public void Conclude(ISimContext context)
     {
         WorldFacts world = context.State.World;
-        List<PlayerState> guests = [.. context.Active.Where(player => world.Attended.Contains(player.Id) || world.Derby.ContainsKey(player.Id))];
+        List<PlayerState> guests = [.. context.State.Players.Values.Where(player => world.Attended.Contains(player.Id) || world.Derby.ContainsKey(player.Id))];
 
         foreach (PlayerState player in guests)
         {

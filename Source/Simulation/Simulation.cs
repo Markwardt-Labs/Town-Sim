@@ -66,7 +66,7 @@ internal interface ISimulation
     internal sealed class Factory(ICatalog catalog, IMapGenerator generator, IMovement movement, IActions actions, ICombat combat, IFishing fishing,
         ISettlement settlement, ISocial social, IEconomy economy, IVillagerLife villagers, IDayCycle days,
         IRanch ranch, IMuseum museum, IFestivals festivals, IWorldUpgrade upgrade, IBombs bombs, IAchievements achievements, IPets pets,
-        ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands, IOrders orders, IExpeditions expeditions, IWaystones waystones, INeighbors neighbors, ISunpetals sunpetals, ISky sky, ICompanions companions, IFarmStand stand, ISongs songs, IKeepsakes keepsakes, IDiving diving, IDash dash, IVolcano volcano, IDisplays displays, IAlchemy alchemy, IHutch hutch, IArena arena, ISupper supper, IBirds birds, IWeaving weaving, IBathhouse bathhouse, ISeating seating, IShoals shoals, IRecital recital, IRoasting roasting, ITabletop tabletop, IBoating boating, IWonders wonders) : IFactory
+        ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands, IOrders orders, IExpeditions expeditions, IWaystones waystones, INeighbors neighbors, ISunpetals sunpetals, ISky sky, ICompanions companions, IFarmStand stand, ISongs songs, IKeepsakes keepsakes, IDiving diving, IDash dash, IVolcano volcano, IDisplays displays, IAlchemy alchemy, IHutch hutch, IArena arena, ISupper supper, IBirds birds, IWeaving weaving, IBathhouse bathhouse, ISeating seating, IShoals shoals, IRecital recital, IRoasting roasting, ITabletop tabletop, IBoating boating, IWonders wonders, IEasels easels) : IFactory
     {
         /// <inheritdoc />
         public GameState NewWorld(int seed)
@@ -158,7 +158,7 @@ internal interface ISimulation
                 villagers.Plan(context);
             }
 
-            return new Simulation(context, movement, actions, combat, fishing, settlement, social, economy, villagers, days, ranch, museum, festivals, bombs, achievements, pets, critters, archery, shrine, skills, errands, orders, expeditions, waystones, neighbors, sunpetals, sky, companions, stand, songs, keepsakes, dash, displays, alchemy, hutch, arena, supper, birds, weaving, bathhouse, seating, shoals, recital, roasting, tabletop, boating, wonders);
+            return new Simulation(context, movement, actions, combat, fishing, settlement, social, economy, villagers, days, ranch, museum, festivals, bombs, achievements, pets, critters, archery, shrine, skills, errands, orders, expeditions, waystones, neighbors, sunpetals, sky, companions, stand, songs, keepsakes, dash, displays, alchemy, hutch, arena, supper, birds, weaving, bathhouse, seating, shoals, recital, roasting, tabletop, boating, wonders, easels);
         }
     }
 }
@@ -167,7 +167,7 @@ internal interface ISimulation
 internal sealed class Simulation(ISimContext context, IMovement movement, IActions actions, ICombat combat, IFishing fishing,
     ISettlement settlement, ISocial social, IEconomy economy, IVillagerLife villagers, IDayCycle days,
     IRanch ranch, IMuseum museum, IFestivals festivals, IBombs bombs, IAchievements achievements, IPets pets,
-    ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands, IOrders orders, IExpeditions expeditions, IWaystones waystones, INeighbors neighbors, ISunpetals sunpetals, ISky sky, ICompanions companions, IFarmStand stand, ISongs songs, IKeepsakes keepsakes, IDash dash, IDisplays displays, IAlchemy alchemy, IHutch hutch, IArena arena, ISupper supper, IBirds birds, IWeaving weaving, IBathhouse bathhouse, ISeating seating, IShoals shoals, IRecital recital, IRoasting roasting, ITabletop tabletop, IBoating boating, IWonders wonders) : ISimulation
+    ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands, IOrders orders, IExpeditions expeditions, IWaystones waystones, INeighbors neighbors, ISunpetals sunpetals, ISky sky, ICompanions companions, IFarmStand stand, ISongs songs, IKeepsakes keepsakes, IDash dash, IDisplays displays, IAlchemy alchemy, IHutch hutch, IArena arena, ISupper supper, IBirds birds, IWeaving weaving, IBathhouse bathhouse, ISeating seating, IShoals shoals, IRecital recital, IRoasting roasting, ITabletop tabletop, IBoating boating, IWonders wonders, IEasels easels) : ISimulation
 {
     private readonly Dictionary<string, (float X, float Y, bool Sprint)> headings = [];
     private readonly HashSet<string> knocked = [];
@@ -986,6 +986,10 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             {
                 roasting.Finish(context, player);
             }
+            else if (player.Act == PlayerAct.Painting)
+            {
+                easels.Finish(context, player);
+            }
 
             player.Act = PlayerAct.None;
         }
@@ -1059,8 +1063,8 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
         player.Moving = x != player.X || y != player.Y;
         player.Sprinting &= player.Moving;
 
-        // Nobody carries on at the keys, or over a fire, after walking away.
-        if (player.Moving && player.Act is PlayerAct.Performing or PlayerAct.Roasting)
+        // Nobody carries on at the keys, over a fire or at an easel after walking away.
+        if (player.Moving && player.Act is PlayerAct.Performing or PlayerAct.Roasting or PlayerAct.Painting)
         {
             player.Act = PlayerAct.None;
             player.ActSeconds = 0;

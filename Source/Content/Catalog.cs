@@ -189,6 +189,12 @@ internal interface ICatalog
     /// <summary>Gets the notes that come up in bottles, in the order they are read.</summary>
     IReadOnlyList<BottleInfo> Bottles { get; }
 
+    /// <summary>Gets the views that can be painted, in the order the journal lists them.</summary>
+    IReadOnlyList<ViewInfo> Views { get; }
+
+    /// <summary>Gets every picture that can be painted, by the item it is.</summary>
+    IReadOnlyDictionary<string, PaintingInfo> Paintings { get; }
+
     /// <summary>Finds a villager.</summary>
     /// <param name="id">The identifier.</param>
     /// <returns>The villager, or null.</returns>
@@ -644,7 +650,9 @@ internal sealed class Catalog : ICatalog
         Add("brass_lamp", "Brass Lamp", ItemKind.Placeable, 120);
         Add("carved_screen", "Carved Screen", ItemKind.Placeable, 160);
         Add("potted_fern", "Potted Fern", ItemKind.Placeable, 18);
-        Add("easel", "Painting on an Easel", ItemKind.Placeable, 80);
+        Add("easel", "Easel", ItemKind.Placeable, 80);
+        Add("canvas", "Blank Canvas", ItemKind.Special, 20, supply: true);
+        Add("gilded_palette", "Gilded Palette", ItemKind.Placeable, 100, award: true);
         Add("grandfather_clock", "Grandfather Clock", ItemKind.Placeable, 180);
         Add("piano", "Piano", ItemKind.Placeable, 300);
         Add("aquarium", "Aquarium", ItemKind.Placeable, 120);
@@ -1150,6 +1158,8 @@ internal sealed class Catalog : ICatalog
 
         Recipes =
         [
+            new() { Output = "easel", NeedsWorkbench = true, Ingredients = Cost(("wood", 20), ("linen_bolt", 2)) },
+            new() { Output = "canvas", NeedsWorkbench = true, Ingredients = Cost(("linen_bolt", 1), ("wood", 2)) },
             new() { Output = "slime_jar", NeedsWorkbench = true, Ingredients = Cost(("stone", 5), ("sap", 3), ("copper_ore", 3)) },
             new() { Output = "hearth_pie", Ingredients = Cost(("wheat", 2), ("wild_mushroom", 2), ("egg", 1)), Teacher = "juniper", Renown = 60 },
             new() { Output = "jelly_pudding", Ingredients = Cost(("dew_jelly", 1), ("milk", 1)), Teacher = "juniper" },
@@ -1596,6 +1606,14 @@ internal sealed class Catalog : ICatalog
             machines.Add(new MachineRecipe { Machine = "cask", Input = young, Output = "aged_" + young, Days = 7 });
         }
 
+        Paintings = Views.SelectMany(view => view.Moods.Select(mood => new PaintingInfo { Id = view.Painting(mood), View = view, Mood = mood })).ToDictionary(painting => painting.Id);
+
+        foreach (PaintingInfo painting in Paintings.Values)
+        {
+            int price = painting.Mood switch { PaintingMood.Rainbow or PaintingMood.Aurora => 220, PaintingMood.Dusk or PaintingMood.Rain => 150, _ => 100 };
+            Add(painting.Id, painting.Name, ItemKind.Painting, price);
+        }
+
         Items = items.ToDictionary(item => item.Id);
         HashSet<string> poured = ["milk", "large_milk", "goat_milk", "yak_milk", "ale", "pale_ale", "coffee_cup", "green_tea", "lemonade", "pineapple_smoothie", "yuzu_tea", "butter_tea", "health_potion", "energy_tonic", "winter_tonic"];
         Drinks = items.Where(item => item.Kind == ItemKind.Brew || item.Id.StartsWith("wine_", StringComparison.Ordinal) || item.Id.StartsWith("juice_", StringComparison.Ordinal)).Select(item => item.Id).Concat(poured).ToHashSet();
@@ -1644,6 +1662,9 @@ internal sealed class Catalog : ICatalog
         ];
         Achievements =
         [
+            Goal("sketches", "Open Air", "Paint 5 different views between you", "views_painted", 5, 500),
+            Goal("landscapes", "Landscape Painter", "Paint every view", "views_painted", Views.Count, 2500),
+            Goal("gallery", "A Whole Gallery", "Paint 40 different pictures between you", "pictures_painted", 40, 3000),
             Goal("dyes", "True Colors", "Make every color of dye", "dyes_found", Dyes.Count, 3000),
             Goal("commissions", "Well Stitched", "Fill 5 commissions for the sewing circle", "commissions", 5, 2000),
             Goal("brewed", "Bubbling Over", "Bottle 20 brews that work between you", "brewed", 20, 800),
@@ -1784,6 +1805,12 @@ internal sealed class Catalog : ICatalog
         new() { Text = "From a castaway on a very small rock: the isle's tide sometimes leaves a black pearl in the sand. I left mine behind for the next soul.", Gift = "black_pearl" },
         new() { Text = "The old road over the highlands was good road. Someone ought to clear it and walk it again, for those of us who laid it." },
         new() { Text = "I buried something and my knees will not take me back to it. The map is yours. Dig kindly.", Gift = "treasure_map" },
+        new() { Text = "Seven hops! I threw one more for luck and it went straight to the bottom. Here is a pocketful of good flat ones.", Gift = "stone", Count = 5 },
+        new() { Text = "Cut the tall grass slowly and look before you bundle it. I have found four leaves where there should be three. Take my spare.", Gift = "four_leaf_clover" },
+        new() { Text = "When the great golem rears up, do not stand your ground to admire it. Watch the ring it draws, and be somewhere else.", Gift = "health_potion" },
+        new() { Text = "A magpie came to my feeder and paid for its supper with this. I have been buying better nuts ever since.", Gift = "topaz" },
+        new() { Text = "After rain, look for a ring of toadstools. Dance in it, and take a friend if you have one. I ate most of what I got.", Gift = "wild_mushroom", Count = 3 },
+        new() { Text = "Lay a blanket and set a dish on it for two. Food shared with company goes half as far again, and so does an afternoon.", Gift = "berry_tart" },
         new() { Text = "If you have read all of ours, write one of your own and give it to the water. Someone will be glad of it.", Gift = "diamond" },
     ];
 
@@ -1952,6 +1979,8 @@ internal sealed class Catalog : ICatalog
         new("rod", "A rod over the shoulder. That is a good day spoken for."),
         new("hat", "That hat suits you. I did not expect to think so."),
         new("hat", "Now there is a hat with opinions."),
+        new("painting", "Did you paint that? Hold it still, I am looking."),
+        new("painting", "A picture under your arm. Somebody has been standing very still."),
     ];
 
     /// <inheritdoc />
@@ -2147,6 +2176,28 @@ internal sealed class Catalog : ICatalog
         new() { Id = "wall_panels", Name = "Green paneling" },
         new() { Id = "wall_brick", Name = "Red brick" },
     ];
+
+    /// <inheritdoc />
+    public IReadOnlyList<ViewInfo> Views { get; } =
+    [
+        new() { Id = "settlement", Name = "The Farm", Short = "Farm", Hint = "Set an easel up at home, out among the fields.", Admirers = ["marigold", "hazel"] },
+        new() { Id = "forest", Name = "The Deep Woods", Short = "Woodland", Hint = "Somewhere the trees close in to the west.", Admirers = ["elowen", "rowan"] },
+        new() { Id = "river", Name = "The River Bend", Short = "River", Hint = "Follow the water south of the farm.", Admirers = ["finn", "lark"] },
+        new() { Id = "ruins", Name = "The Old Stones", Short = "Ruins", Hint = "Where somebody built long ago.", Admirers = ["cassius"] },
+        new() { Id = "coast", Name = "The Shore", Short = "Shore", Hint = "Past the end of the river, where the sand starts.", Admirers = ["finn", "halvard"] },
+        new() { Id = "highlands", Name = "The High Meadows", Short = "Highland", Hint = "Up where the grass is thin and the air is too.", Admirers = ["orrin", "bram"] },
+        new() { Id = "marsh", Name = "The Marsh", Short = "Marsh", Hint = "Where the ground will not make up its mind.", Admirers = ["odile"] },
+        new() { Id = "dunes", Name = "The Dunes", Short = "Dune", Hint = "Far off, where it never snows.", Admirers = ["samira"] },
+        new() { Id = "isle", Name = "Gull Isle", Short = "Gull Isle", Hint = "Across the water from the shore.", Admirers = ["tamsin"] },
+        new() { Id = "frostpeak", Name = "Frostpeak", Short = "Frostpeak", Hint = "Above the high meadows, where winter stays.", Admirers = ["sable", "ione"] },
+        new() { Id = "headland", Name = "Gannet Head", Short = "Headland", Hint = "Where a lamp looks out to sea.", Admirers = ["halvard", "ione"] },
+        new() { Id = "hollow", Name = "The Steaming Hollow", Short = "Hollow", Hint = "Where the ground breathes warm.", Admirers = ["yarrow"] },
+        new() { Id = "home", Name = "By the Hearth", Short = "Hearth", Hint = "Some views are under your own roof.", Indoors = true, Admirers = ["juniper", "wren"] },
+        new() { Id = "greenhouse", Name = "Under Glass", Short = "Glasshouse", Hint = "Where things grow whatever the weather.", Indoors = true, Admirers = ["teasel", "marigold"] },
+    ];
+
+    /// <inheritdoc />
+    public IReadOnlyDictionary<string, PaintingInfo> Paintings { get; }
 
     /// <inheritdoc />
     public IReadOnlyDictionary<string, CropInfo> Crops { get; }
@@ -2989,7 +3040,7 @@ internal sealed class Catalog : ICatalog
                 Offers = "Hot meals, recipes and festivals.",
                 ArrivalHint = "Grow the settlement to a village: four neighbors and the well.",
                 Loved = ["pumpkin_pie", "legend_fish", "cauliflower"], Liked = ["water_chestnut", "blackberry", "tomato", "wild_mushroom", "eel", "wheat", "cheese", "wine_grape", "pizza", "garlic_bread", "cloudberry_jam", "rice_pudding", "truffle_pasta", "pineapple", "banana_bread", "pineapple_smoothie", "nest_noodles", "lemon", "olive_oil", "flour", "yam_pie", "poppy_cake", "cucumber_sandwich", "saffron", "artichoke", "saffron_buns", "goose_egg", "goose_mayonnaise", "frittata", "cheese_souffle", "turkey_egg"], Disliked = ["slime_gel", "old_boot", "tin_can", "sap"],
-                Stock = [Sells("bread", 50), Sells("mushroom_soup", 220), Sells("berry_tart", 260), Sells("lantern_pendant", 2500), Sells("easel", 400), Sells("piano", 1500), Sells("party_hat", 300), Sells("marshmallow", 30)],
+                Stock = [Sells("bread", 50), Sells("mushroom_soup", 220), Sells("berry_tart", 260), Sells("lantern_pendant", 2500), Sells("easel", 400), Sells("canvas", 60), Sells("piano", 1500), Sells("party_hat", 300), Sells("marshmallow", 30)],
                 Room = new() { Wall = "wall_plaster", Floor = "floor_terracotta" },
                 Furniture = ["cask", "keg", "rocking_chair", "preserves_jar", "barrel", "cask"],
                 Lines = ["Sit! Eat! Tell me everything.", "I heard something about you. All good. Mostly.", "A town is not a town until someone burns a pie in it.", "You look thin. That is an emergency.", "Lavender on a table and people stay for a second cup. Ask any innkeeper."],
@@ -3558,6 +3609,16 @@ internal static class CatalogExtensions
             if (info.Buff != BuffKind.None)
             {
                 lines.Add(info.Buff switch { BuffKind.Speed => "Quickens your step", BuffKind.Might => "Strengthens your blows", BuffKind.Angler => "Calms the fish", _ => "Sharpens your eye for ore" });
+            }
+
+            if (item == "canvas")
+            {
+                lines.Add("For painting at an easel");
+            }
+
+            if (info.Kind == ItemKind.Painting)
+            {
+                lines.Add("Hang it indoors, or give it away");
             }
 
             if (info.Price > 0 && !info.IsAward && info.Kind != ItemKind.Tool)

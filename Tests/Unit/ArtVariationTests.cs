@@ -16,7 +16,7 @@ internal sealed class ArtVariationTests(Node testScene) : TestClass(testScene)
     [Test]
     public void SceneryComesInSeveralShapes()
     {
-        foreach (string sprite in (ReadOnlySpan<string>)["stump", "sapling", "sapling_snow", "fruit_sapling", "fruit_sapling_snow", "urn", "tall_grass", "tall_grass_summer", "tall_grass_fall", "tall_grass_winter", "bush_tea", "tree_tea", "banana_plant", "bamboo", "basalt_columns", "fumarole", "coral_red", "coral_gold", "coral_fan", "desert_bones", "dandelions", "meadow_tuft", "leaf_pile", "snow_drift", "fairy_ring", "ore_copper", "ore_iron", "ore_gold", "ore_crystal", "ore_frost", "ore_obsidian", "ore_opal", "ore_lodestone", "ore_moonstone", "ore_sulphur", "ore_saltcrust"])
+        foreach (string sprite in (ReadOnlySpan<string>)["stump", "sapling", "sapling_snow", "fruit_sapling", "fruit_sapling_snow", "urn", "tall_grass", "tall_grass_summer", "tall_grass_fall", "tall_grass_winter", "bush_tea", "tree_tea", "banana_plant", "bamboo", "basalt_columns", "fumarole", "coral_red", "coral_gold", "coral_fan", "desert_bones", "dandelions", "meadow_tuft", "leaf_pile", "snow_drift", "fairy_ring", "ore_copper", "ore_iron", "ore_gold", "ore_crystal", "ore_frost", "ore_obsidian", "ore_opal", "ore_lodestone", "ore_moonstone", "ore_sulphur", "ore_saltcrust", "cactus", "cactus_barrel", "cactus_pear", "reef_rock", "giant_clam", "sea_stack"])
         {
             IReadOnlyList<string> looks = art.Looks(sprite);
 
@@ -41,6 +41,12 @@ internal sealed class ArtVariationTests(Node testScene) : TestClass(testScene)
             ["rainbow_end", "rainbow_end_1", "rainbow_end_2", "rainbow_end_3"], ["rainbow_end_topaz", "rainbow_end_topaz_1", "rainbow_end_topaz_2", "rainbow_end_topaz_3"], ["rainbow_end_bouquet", "rainbow_end_bouquet_1", "rainbow_end_bouquet_2", "rainbow_end_bouquet_3"],
             ["rainbow_end", "rainbow_end_topaz", "rainbow_end_amethyst", "rainbow_end_emerald", "rainbow_end_ruby", "rainbow_end_bouquet"],
             ["snow0", "snow1", "snow2", "snow3"], ["signpost", "signpost_1", "signpost_2", "signpost_3"], ["obstacle_skiff", "obstacle_skiff_1", "obstacle_skiff_2"],
+            ["fx_lava_bubble", "fx_lava_bubble_1", "fx_lava_bubble_2", "fx_lava_bubble_3"], ["lava0", "lava1", "lava2", "lava3", "lava4", "lava5"],
+            ["chasm", "chasm1", "chasm2", "chasm3"], ["snow_dirt", "snow_dirt1", "snow_dirt2", "snow_dirt3"], ["ice0", "ice1", "ice2", "ice3"],
+            ["decor_seabed0", "decor_seabed1", "decor_seabed2", "decor_seabed3", "decor_seabed4", "decor_seabed5"],
+            ["decor_brine0", "decor_brine1", "decor_brine2", "decor_brine3", "decor_brine4"], ["decor_ash0", "decor_ash1", "decor_ash2", "decor_ash3", "decor_ash4"],
+            ["decor_fringe_w0", "decor_fringe_w1", "decor_fringe_w2", "decor_fringe_e0", "decor_fringe_e1", "decor_fringe_e2"],
+            ["decor_fringe_n0", "decor_fringe_n1", "decor_fringe_n2", "decor_fringe_s0", "decor_fringe_s1", "decor_fringe_s2"],
             ["fairy_ring", "fairy_ring_1", "fairy_ring_2"], ["fairy_ring_v1", "fairy_ring_v1_1", "fairy_ring_v1_2"], ["fairy_ring_v2", "fairy_ring_v2_1", "fairy_ring_v2_2"]])
         {
             set.ShouldAllBe(sprite => art.Has(sprite) && art.Region(sprite).Size == art.Region(set[0]).Size, set[0]);
@@ -181,7 +187,7 @@ internal sealed class ArtVariationTests(Node testScene) : TestClass(testScene)
     [Test]
     public void SmallThingsStir()
     {
-        foreach (string thing in (ReadOnlySpan<string>)["dig_spot", "giant_clam", "race_flag", "tiki"])
+        foreach (string thing in (ReadOnlySpan<string>)["dig_spot", "giant_clam", "giant_clam_v1", "giant_clam_v2", "race_flag", "tiki"])
         {
             art.Region(thing + "_1").Size.ShouldBe(art.Region(thing).Size, thing);
             Pixels(thing + "_1").ShouldNotBe(Pixels(thing), thing);

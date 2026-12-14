@@ -651,6 +651,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
 
                 Overhang(cell, grass);
                 Round(cell, grass);
+                Fringe(cell, grass);
 
                 if (!Liquid(ground))
                 {
@@ -749,7 +750,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
 
         foreach (Cell stack in stacks)
         {
-            Rect2 region = art.Region("sea_stack");
+            Rect2 region = art.Region((Scramble(stack.X, stack.Y) % 3) is int shape and > 0 ? "sea_stack_v" + shape : "sea_stack");
             Vector2 foot = new((stack.X * 16) + 8, (stack.Y + 2) * 16);
             DrawTextureRectRegion(art.Sheet, new Rect2(foot - new Vector2(region.Size.X / 2, region.Size.Y), region.Size), region);
         }
@@ -871,7 +872,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
             Ground.Wall when wall.Length > 0 => wall,
             Ground.Dirt when map.Id == "greenhouse" => "bed_soil" + (hash % 2),
             // The tent stands on trodden earth, and bare ground out of doors freezes pale in winter.
-            Ground.Dirt => map.Id == "home" ? "earth_floor" : Snowy() ? "snow_dirt" : Cut("dirt", cell),
+            Ground.Dirt => map.Id == "home" ? "earth_floor" : Cut(Snowy() ? "snow_dirt" : "dirt", cell),
             Ground.Path => Cut(frozen || Snowy() ? "snow_path" : "path", cell),
             Ground.Snow => Snowfield(x, y, hash),
             Ground.Ice => "ice" + (hash % 2),
@@ -880,12 +881,12 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
             // The arena's wall shows its face to the sand below it.
             Ground.Wall when map.Id == "arena" => map.GroundAt(new Cell(x, y + 1)) == Ground.Sand ? "arena_face" : "arena_wall",
             Ground.Seabed => "seabed" + (hash < 30 ? 1 : 0),
-            Ground.Chasm => "chasm",
+            Ground.Chasm => Cut("chasm", cell),
             Ground.Vent => "vent" + water,
             Ground.Ash => "ash" + (hash < 20 ? 1 : 0),
             // A cliff seen from the ground below it shows its face.
             Ground.Crag => map.GroundAt(new Cell(x, y + 1)) is Ground.Crag or Ground.Void ? "crag" : Face("crag_face", cell),
-            Ground.Lava => "lava" + ((hash + water) % 2),
+            Ground.Lava => "lava" + ((Skin(x, y) * 2) + ((hash + water) % 2)),
             Ground.Basalt => "basalt" + (hash % 2),
             // The second cut, in flower or with dead heather standing out of the snow, is strewn thinly and unevenly.
             Ground.Heath => (Snowy() ? "heath_snow" : "heath") + (Scramble(x, y) % 6 == 0 ? 1 : 0),
@@ -922,6 +923,10 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
         };
     }
 
+    // Most of a melt is plain; here and there a seam splits it, and more rarely a plate of crust floats on it.
+    private int Skin(int x, int y)
+        => (Scramble(x, y) % 32) switch { < 24 => 0, < 30 => 1, _ => 2 };
+
     // A rock face comes in a cut for every pair of the three joints it can have at its left and right edges, numbered left joint times
     // three plus right joint; each edge between two tiles takes its own joint, so that a run of face meets without a seam and does not repeat.
     private string Face(string name, Cell cell)
@@ -937,6 +942,31 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
     // Floorboards, flagstones and bare earth come in several cuts, picked by the tile, so that their joints and patches fall unevenly.
     private string Cut(string name, Cell cell)
         => (Scramble(cell.X, cell.Y) % 4) is int cut and > 0 && art.Has(name + cut) ? name + cut : name;
+
+    /// <summary>Lists the grass straying onto a tile of sand on the map last shown from the meadows beside it, which breaks the ruled line a straight run of tiles would draw.</summary>
+    /// <param name="cell">The tile.</param>
+    /// <returns>The sprite names, one for each side a meadow lies on; none indoors, under snow or on other ground.</returns>
+    internal IReadOnlyList<string> Strays(Cell cell)
+    {
+        if (Seen(cell) is not (Ground.Sand or Ground.Dune) || map!.IsIndoors || Snowy())
+        {
+            return [];
+        }
+
+        List<string> strays = [];
+
+        foreach ((string side, int x, int y) in (ReadOnlySpan<(string, int, int)>)[("w", -1, 0), ("e", 1, 0), ("n", 0, -1), ("s", 0, 1)])
+        {
+            Cell beside = new(cell.X + x, cell.Y + y);
+
+            if (map.Contains(beside) && Seen(beside) == Ground.Grass)
+            {
+                strays.Add($"decor_fringe_{side}{Scramble(cell.X, cell.Y) % 3}");
+            }
+        }
+
+        return strays;
+    }
 
     /// <summary>Picks the tile of a deck on the map last shown: whether it runs up and down ("v") or across ("h"), whichever way more of it carries on, and which of its two sides carry a beam, every side but one that more deck or a path leads onto.</summary>
     /// <param name="cell">A tile of the deck.</param>
@@ -1256,6 +1286,10 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
         }
     }
 
+    // One tile of ice in four is cracked, two ways, so that the cracks fall unevenly across a sheet.
+    private string Glaze(Cell cell)
+        => "ice" + ((Scramble(cell.X, cell.Y) % 8) switch { 0 => 0, 1 => 1, 2 or 3 or 4 => 2, _ => 3 });
+
     // The part of a tile a sheet covers, clear elsewhere, or nothing when it does not reach the tile.
     private ImageTexture? Sheeted(Cell cell, bool ice)
     {
@@ -1275,7 +1309,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
         Span<float> depths = stackalloc float[256];
         shoreline.Shape(covered, Wander(cell, 10), depths);
         pixels ??= art.Sheet.GetImage();
-        Vector2I region = (Vector2I)art.Region((ice ? "ice" : "tuff_wet") + (Speck(cell) % 2)).Position;
+        Vector2I region = (Vector2I)art.Region(ice ? Glaze(cell) : "tuff_wet" + (Speck(cell) % 2)).Position;
         ShoreKind kind = ice ? ShoreKind.Floe : ShoreKind.Thaw;
         using Image picture = Image.CreateEmpty(16, 16, false, Image.Format.Rgba8);
         bool any = false;
@@ -1502,6 +1536,16 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
             return;
         }
 
+        if (ground is Ground.Seabed or Ground.Brine or Ground.Ash)
+        {
+            if (FloorLitter(ground, Scramble(cell.X, cell.Y)) is { } washed)
+            {
+                Tile(washed, cell, Colors.White);
+            }
+
+            return;
+        }
+
         if (ground == Ground.Dirt && !map!.IsIndoors && !Snowy())
         {
             if (DirtDecor(Scramble(cell.X, cell.Y), Lushness(cell.X + 0.5f, cell.Y + 0.5f)) is { } soil)
@@ -1606,6 +1650,23 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
         {
             Tile(lying, cell, lying.StartsWith("decor_grass", StringComparison.Ordinal) || lying.StartsWith("decor_clump", StringComparison.Ordinal) || lying.StartsWith("decor_weed", StringComparison.Ordinal) ? Lit(grass, x, y) : Colors.White);
         }
+    }
+
+    /// <summary>Picks what the floor of the reef, the wet rock of the sea cave or the ash of the volcano lies strewn with on a tile.</summary>
+    /// <param name="ground">The tile's ground.</param>
+    /// <param name="roll">The tile's hashed number.</param>
+    /// <returns>The sprite name, or null for a bare tile.</returns>
+    internal string? FloorLitter(Ground ground, int roll)
+    {
+        int pick = roll / 100;
+
+        return ground switch
+        {
+            Ground.Seabed when roll % 100 < 14 => "decor_seabed" + (pick % 6),
+            Ground.Brine when roll % 100 < 16 => "decor_brine" + (pick % 5),
+            Ground.Ash when roll % 100 < 11 => "decor_ash" + (pick % 5),
+            _ => null,
+        };
     }
 
     // Open water darkens away from the shore. Tiles at a shore stay untinted, so that they meet the painted banks without a seam.
@@ -1726,6 +1787,14 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
         foreach (string lip in Lips(cell))
         {
             Tile(lip, cell, Tint(lip, cell, grass));
+        }
+    }
+
+    private void Fringe(Cell cell, Color grass)
+    {
+        foreach (string strayed in Strays(cell))
+        {
+            Tile(strayed, cell, map!.Id is "dunes" or "isle" ? Colors.White : Lit(grass, cell.X + 0.5f, cell.Y + 0.5f));
         }
     }
 

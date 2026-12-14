@@ -25,7 +25,11 @@ internal sealed class MainTests(Node testScene) : TestClass(testScene)
             Resuming = (save, _) => resumed.Add(save),
             Founding = (name, _) => founded.Add(name),
             Joining = joined.Add,
-            Kept = kept.Add,
+            Kept = chosen =>
+            {
+                kept.Add(chosen);
+                return "";
+            },
         };
         TestScene.AddChild(menu);
         await TestScene.Frames();

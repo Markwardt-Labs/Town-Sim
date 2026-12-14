@@ -166,6 +166,13 @@ internal sealed class MapState
     public bool Floats(Cell cell)
         => GroundAt(cell) == Ground.Water && BuildingAt(cell) is null && ObjectAt(cell) is null or { Kind: ObjectKind.Forage };
 
+    /// <summary>Tells whether a picture can hang on a tile: a wall under a roof with floor to stand on below it.</summary>
+    /// <param name="cell">The tile.</param>
+    /// <returns>Whether it is such a wall.</returns>
+    public bool HangsAt(Cell cell)
+        => IsIndoors && !Id.IsUnderground && Contains(cell) && GroundAt(cell) == Ground.Wall
+            && Contains(cell with { Y = cell.Y + 1 }) && GroundAt(cell with { Y = cell.Y + 1 }) is not (Ground.Wall or Ground.Void);
+
     /// <summary>Tells what comes down on the map: nothing under a roof, only snow on the peak, and never snow in the warm south.</summary>
     /// <param name="weather">The day's weather.</param>
     /// <returns>The weather as it is felt there.</returns>
@@ -305,12 +312,18 @@ internal static class MapStateExtensions
         {
             List<Furnishing> found = [];
 
+            // A painting hung on the wall takes the place of whatever the room would otherwise have there.
+            bool Covered(int x) => map.GroundAt(new Cell(x, 1)) == Ground.Wall && map.ObjectAt(new Cell(x, 1)) is not null;
+
             // The greenhouse is glazed all along its back wall, with plants hung between the panes.
             if (map.Id == "greenhouse")
             {
                 for (int x = 1; x < map.Width - 1; x++)
                 {
-                    found.Add(new Furnishing { Cell = new Cell(x, 0), Sprite = x % 3 == 0 ? "decor_hangpot" : "decor_window" });
+                    if (!Covered(x))
+                    {
+                        found.Add(new Furnishing { Cell = new Cell(x, 0), Sprite = x % 3 == 0 ? "decor_hangpot" : "decor_window" });
+                    }
                 }
 
                 found.AddRange(map.Warps.Select(exit => new Furnishing { Cell = exit.From, Sprite = "decor_mat" }));
@@ -322,7 +335,10 @@ internal static class MapStateExtensions
             {
                 for (int x = 2; x < map.Width - 1; x += 4)
                 {
-                    found.Add(new Furnishing { Cell = new Cell(x, 0), Sprite = "decor_window" });
+                    if (!Covered(x))
+                    {
+                        found.Add(new Furnishing { Cell = new Cell(x, 0), Sprite = "decor_window" });
+                    }
                 }
 
                 for (int y = 3; y < map.Height - 1; y++)
@@ -348,7 +364,7 @@ internal static class MapStateExtensions
                 return [];
             }
 
-            bool Open(int x) => x > 0 && x < map.Width - 1 && map.GroundAt(new Cell(x, 0)) == Ground.Wall && map.GroundAt(new Cell(x, 1)) == Ground.Wall && map.ObjectAt(new Cell(x, 2)) is null;
+            bool Open(int x) => x > 0 && x < map.Width - 1 && map.GroundAt(new Cell(x, 0)) == Ground.Wall && map.GroundAt(new Cell(x, 1)) == Ground.Wall && !Covered(x) && map.ObjectAt(new Cell(x, 2)) is null;
 
             // A fireplace is two tiles wide, so it reaches half way across the wall on each side of it.
             bool Hearth(int x) => map.ObjectAt(new Cell(x, 2)) is { Item: "fireplace" };

@@ -44,7 +44,7 @@ internal interface IActions
 /// <inheritdoc />
 internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing fishing, ISettlement settlement, ISocial social,
     ISkills skills, IRanch ranch, IMachines machines, IOrchard orchard, IFestivals festivals, IQuarry quarry, IBombs bombs,
-    IGiantCrops giants, IPets pets, ICritters critters, IArchery archery, IFamily family, IPages pages, IHoards hoards, IBottles bottles, IKeepsakes keepsakes, IDash dash, IVolcano volcano, IDisplays displays, IAlchemy alchemy, IHutch hutch, ILibrary library, IArena arena, IPastimes pastimes, IBirds birds, ISupper supper, IWeaving weaving, ILighthouse lighthouse, ILanternNight night, IBathhouse bathhouse, ISeating seating, IShoals shoals, IErrands errands, IEating eating, IPicnics picnics, IRecital recital, IRoasting roasting, ITabletop tabletop, IBoating boating, IWonders wonders, IFlorist florist) : IActions
+    IGiantCrops giants, IPets pets, ICritters critters, IArchery archery, IFamily family, IPages pages, IHoards hoards, IBottles bottles, IKeepsakes keepsakes, IDash dash, IVolcano volcano, IDisplays displays, IAlchemy alchemy, IHutch hutch, ILibrary library, IArena arena, IPastimes pastimes, IBirds birds, ISupper supper, IWeaving weaving, ILighthouse lighthouse, ILanternNight night, IBathhouse bathhouse, ISeating seating, IShoals shoals, IErrands errands, IEating eating, IPicnics picnics, IRecital recital, IRoasting roasting, ITabletop tabletop, IBoating boating, IWonders wonders, IFlorist florist, IEasels easels) : IActions
 {
     private readonly int tugsToUproot = 3;
 
@@ -223,6 +223,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 Plant(context, player, map, target, item[..^6]);
                 break;
             case ItemKind.Placeable:
+            case ItemKind.Painting:
                 Place(context, player, map, target, item);
                 break;
             case ItemKind.Sapling:
@@ -485,6 +486,16 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                     Restyle(context, map, target, found);
                 }
 
+                break;
+            case ObjectKind.Placed when found.Item == "easel":
+                if (!Share(context, player, target) && !Greet(context, player, along) && !pets.Tend(context, player, target))
+                {
+                    easels.Start(context, player, map, target);
+                }
+
+                break;
+            case ObjectKind.Placed when context.Catalog.Paintings.ContainsKey(found.Item):
+                context.Show(player, new SimEvent { Kind = SimEventKind.OpenPainting, Player = player.Id, Text = found.Item });
                 break;
             case ObjectKind.Placed when found.Item == "bug_hotel":
                 context.Toast(player.Id, context.State.Critters.Any(critter => critter.Map == map.Id) ? "Something is rustling inside, and its neighbors are out and about." : "All is quiet inside just now.");
@@ -1747,9 +1758,10 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             context.Drop(fed, found.Yield, map.Id, target.X + 0.5f, target.Y + 0.7f);
         }
 
-        // Something taken out of the water is landed at the taker's feet.
+        // Something taken out of the water is landed at the taker's feet, and what is taken off a wall comes down to the floor.
         bool afloat = map.GroundAt(target) == Ground.Water;
-        context.Drop(found.Item, 1, map.Id, afloat ? player.X : target.X + 0.5f, afloat ? player.Y : target.Y + 0.7f);
+        float low = map.HangsAt(target) ? 1.5f : 0.7f;
+        context.Drop(found.Item, 1, map.Id, afloat ? player.X : target.X + 0.5f, afloat ? player.Y : target.Y + low);
 
         // The dye is not wasted: its worth cannot be farmed by dyeing and taking up again, and the rare ones took a bred flower.
         if (found.Dye is { } dyed && context.Catalog.Dyes.FirstOrDefault(known => known.Id == dyed) is { } dye)
@@ -1822,6 +1834,17 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             return;
         }
 
+        // A painting hangs indoors, on the row of wall that meets the floor or standing on the floor itself.
+        bool picture = context.Catalog.Paintings.ContainsKey(item);
+
+        if (picture && !map.IsIndoors)
+        {
+            context.Toast(player.Id, "A painting would not last out of doors. Hang it indoors.");
+            return;
+        }
+
+        bool hung = picture && map.HangsAt(target);
+
         // A crab pot goes in water that can be reached from the bank, and everything else on open ground.
         bool pot = item == "crab_pot";
 
@@ -1843,7 +1866,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             return;
         }
 
-        bool occupied = (!pot && map.IsBlocked(target)) || map.ObjectAt(target) is not null || map.SoilAt(target) is not null
+        bool occupied = (!pot && !hung && map.IsBlocked(target)) || map.ObjectAt(target) is not null || map.SoilAt(target) is not null
             || map.Warps.Any(warp => Math.Abs(warp.From.X - target.X) + Math.Abs(warp.From.Y - target.Y) < 2)
             || (!item.IsWalkThrough && Taken(context, map, target));
 
@@ -1858,7 +1881,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             return;
         }
 
-        if (!item.IsWalkThrough && context.State.IsDoorway(map, target))
+        if (!hung && !item.IsWalkThrough && context.State.IsDoorway(map, target))
         {
             context.Toast(player.Id, "That would block the way.");
             return;

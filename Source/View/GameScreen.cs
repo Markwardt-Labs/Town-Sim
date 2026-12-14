@@ -42,6 +42,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
     private bool swinging;
     private bool ended;
     private CharacterCreator? creator;
+    private readonly (string Action, MenuPage Page)[] keyed = [("inventory", MenuPage.Pack), ("crafting", MenuPage.Craft), ("build_menu", MenuPage.Build), ("journal", MenuPage.Journal), ("calendar", MenuPage.Calendar), ("map", MenuPage.Map), ("songs", MenuPage.Songs)];
 
     /// <summary>Gets or sets what returns to the main menu, with why when something went wrong.</summary>
     public Action<string>? Left { get; set; }
@@ -59,6 +60,11 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
 
     /// <summary>Gets or sets what is told the player's choice of music and sound effects, to be remembered.</summary>
     public Action<bool, bool>? Tuned { get; set; }
+
+    /// <summary>Tells the player something that has gone wrong on this machine.</summary>
+    /// <param name="words">What to tell them.</param>
+    public void Warn(string words)
+        => hud.Toast(words);
 
     /// <inheritdoc />
     public override void _Ready()
@@ -344,11 +350,16 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             {
                 dialogue.Choose((int)(pick.Keycode - Key.Key1));
             }
+            else if (menu.IsOpen && keyed.Any(pair => pair.Page == menu.Page && @event.IsActionPressed(pair.Action)))
+            {
+                menu.Close();
+                GetViewport().SetInputAsHandled();
+            }
 
             return;
         }
 
-        foreach ((string action, MenuPage page) in (ReadOnlySpan<(string, MenuPage)>)[("inventory", MenuPage.Pack), ("crafting", MenuPage.Craft), ("build_menu", MenuPage.Build), ("journal", MenuPage.Journal), ("calendar", MenuPage.Calendar), ("map", MenuPage.Map), ("songs", MenuPage.Songs)])
+        foreach ((string action, MenuPage page) in keyed)
         {
             if (@event.IsActionPressed(action))
             {
@@ -524,7 +535,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         => services.Catalog.Items[held].Kind switch
         {
             ItemKind.Tool => held is "net" or "bow" || held.Split('_')[0] is "hoe" or "watering" or "axe" or "pickaxe",
-            ItemKind.Seed or ItemKind.Placeable or ItemKind.Sapling => true,
+            ItemKind.Seed or ItemKind.Placeable or ItemKind.Sapling or ItemKind.Painting => true,
             _ => held is "fertilizer" or "mulch" or "bone_meal" or "acorn" or "pinecone" or "bomb" or "slime_jar" or "gold_pan" || held.StartsWith("jar_", StringComparison.Ordinal),
         };
 
@@ -975,6 +986,8 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             { Kind: ObjectKind.Placed, Item: "bird_feeder" } => Feeder(state, self, cell),
             { Kind: ObjectKind.Placed, Item: "weathervane" } => "Read the vane",
             { Kind: ObjectKind.Placed, Item: "bug_hotel" } => "Peek inside",
+            { Kind: ObjectKind.Placed, Item: "easel" } => self.Act == PlayerAct.Painting ? "" : services.Catalog.Views.Any(view => view.Id == map.Id) ? self.Inventory.CountOf("canvas") > 0 ? "Paint the view" : "Look at the easel (a blank canvas would let you paint)" : "Look at the easel",
+            { Kind: ObjectKind.Placed } picture when services.Catalog.Paintings.ContainsKey(picture.Item) => "Look at the painting",
             { Kind: ObjectKind.Placed, Item: "telescope" } => "Look through the telescope",
             { Kind: ObjectKind.Placed, Item: "waystone" } => "Travel",
             { Kind: ObjectKind.Placed, Item: "race_post" } => self.Dash is null ? "Run the course" : "Give up the run",
@@ -1090,6 +1103,9 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
                 break;
             case SimEventKind.OpenCauldron:
                 menu.Open(MenuPage.Cauldron, "", new Cell((int)happened.X, (int)happened.Y));
+                break;
+            case SimEventKind.OpenPainting:
+                menu.Open(MenuPage.Painting, happened.Text);
                 break;
             case SimEventKind.OpenSign:
                 menu.Open(MenuPage.Sign, "", new Cell((int)happened.X, (int)happened.Y));

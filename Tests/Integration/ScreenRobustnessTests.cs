@@ -86,6 +86,48 @@ internal sealed class ScreenRobustnessTests(Node testScene) : TestClass(testScen
         screen.All<Hud>().Single().IsTyping.ShouldBeFalse();
     }
 
+    /// <summary>A page lying over a talk is shut by its own key, and the talk is left as it was.</summary>
+    [Test]
+    public void APageOverATalkIsShutByItsOwnKey()
+    {
+        screen.Menu.Open(MenuPage.Pack);
+        player.Conversation = new Conversation { Villager = "rowan", Ticket = 1, Line = "Fine day.", Choices = ["Yes", "No"] };
+        Tick();
+
+        screen._UnhandledInput(new InputEventAction { Action = "journal", Pressed = true });
+        screen.Menu.IsOpen.ShouldBeTrue("another page's key does nothing over a talk");
+
+        screen._UnhandledInput(new InputEventAction { Action = "inventory", Pressed = true });
+        screen.Menu.IsOpen.ShouldBeFalse();
+        session.Sent.ShouldNotContain(command => command.Kind == CommandKind.EndTalk);
+    }
+
+    /// <summary>A game that fails to close still leaves a title screen, which says what happened.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task AGameThatFailsToCloseStillReturnsToTheTitle()
+    {
+        Mock<ISettingsStore> preferences = new Mock<ISettingsStore>();
+        preferences.Setup(store => store.Load()).Returns(new Settings());
+        FakeSession failing = new() { State = game.State, PlayerId = player.Id, IsHost = true, Failing = new InvalidOperationException("the port would not let go") };
+        Mock<IGameLauncher> launcher = Launcher(failing);
+        // The game screen of the other tests would hear the presses too.
+        TestScene.RemoveChild(screen);
+        (Main main, MainMenu title) = await Title(launcher.Object, preferences.Object);
+        title.Press("Continue");
+        await TestScene.Frames();
+
+        main.All<GameScreen>().Single().Left!.Invoke("");
+        await TestScene.Frames();
+
+        failing.Disposed.ShouldBeTrue();
+        main.All<GameScreen>().ShouldBeEmpty();
+        main.All<MainMenu>().ShouldHaveSingleItem().All<Label>().ShouldContain(label => label.Text.Contains("the port would not let go"));
+        main.QueueFree();
+        TestScene.AddChild(screen);
+        await TestScene.Frames();
+    }
+
     /// <summary>A page that names the keys of the device in hand is drawn again when the device changes.</summary>
     [Test]
     public void TheJournalNamesTheDeviceInHand()
@@ -179,6 +221,7 @@ internal sealed class ScreenRobustnessTests(Node testScene) : TestClass(testScen
         title.Press("Settings");
         title.Press("Back");
         title.Page.ShouldBe(TitlePage.Home);
+        title.All<Label>().ShouldContain(label => label.Text.Contains("could not be saved"), "the player is told");
         title.Press("Continue");
         await TestScene.Frames();
 

@@ -24,8 +24,8 @@ internal sealed partial class MainMenu(ScreenServices services, IReadOnlyList<st
     /// <summary>Gets or sets what joins a friend's game with the settings chosen.</summary>
     public Action<Settings>? Joining { get; set; }
 
-    /// <summary>Gets or sets what remembers the settings once they have been changed.</summary>
-    public Action<Settings>? Kept { get; set; }
+    /// <summary>Gets or sets what remembers the settings once they have been changed, answering with what went wrong or nothing.</summary>
+    public Func<Settings, string>? Kept { get; set; }
 
     /// <summary>Gets the page shown.</summary>
     public TitlePage Page { get; private set; } = opening;
@@ -99,13 +99,9 @@ internal sealed partial class MainMenu(ScreenServices services, IReadOnlyList<st
         Settings chosen = Chosen();
         harvest = null;
 
-        if (Page == TitlePage.Settings)
-        {
-            Kept?.Invoke(chosen);
-        }
-
+        string trouble = Page == TitlePage.Settings ? Kept?.Invoke(chosen) ?? "" : "";
         Page = page;
-        Build("");
+        Build(trouble);
     }
 
     private void Build(string trouble)

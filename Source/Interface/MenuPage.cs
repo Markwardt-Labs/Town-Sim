@@ -62,4 +62,7 @@ internal enum MenuPage
 
     /// <summary>Choosing how the character looks.</summary>
     Wardrobe,
+
+    /// <summary>A hung painting, looked at closely.</summary>
+    Painting,
 }

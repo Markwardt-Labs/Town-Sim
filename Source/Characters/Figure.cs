@@ -81,7 +81,7 @@ internal sealed class Figure
         legs.Skirt(s)?.Commit(canvas);
         tops.Torso(s).Commit(canvas, null, false);
         details.Neckwear(s)?.Commit(canvas);
-        bool solid = pose.Prop is Prop.Lute or Prop.Pan or Prop.Mug;
+        bool solid = pose.Prop is Prop.Lute or Prop.Pan or Prop.Mug or Prop.Palette;
         props.Paint(s)?.Commit(canvas, null, solid, solid);
 
         if (!over)

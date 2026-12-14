@@ -208,15 +208,17 @@ internal sealed partial class Main : Node
     }
 
     // A disk that will not take the settings costs only their being remembered, never the press that changed them.
-    private void Keep(Settings settings)
+    private string Keep(Settings settings)
     {
         try
         {
             Preferences.Save(settings);
+            return "";
         }
         catch (Exception failure) when (failure is IOException or UnauthorizedAccessException)
         {
             GD.PushWarning($"The settings could not be written: {failure.Message}");
+            return "Your settings could not be saved, so they will not be remembered.";
         }
     }
 
@@ -236,7 +238,15 @@ internal sealed partial class Main : Node
         }
 
         GameScreen screen = new(Screens, started.Session, settings.Music) { Effects = settings.Sounds };
-        screen.Tuned = (tunes, effects) => Keep(Preferences.Load() with { Music = tunes, Sounds = effects });
+        screen.Tuned = (tunes, effects) =>
+        {
+            string trouble = Keep(Preferences.Load() with { Music = tunes, Sounds = effects });
+
+            if (trouble.Length > 0)
+            {
+                screen.Warn(trouble);
+            }
+        };
         screen.Left = async reason =>
         {
             bool hosted = screen.Session.IsHost;
@@ -263,6 +273,12 @@ internal sealed partial class Main : Node
         {
             await screen.Session.DisposeAsync();
             return screen.Session.Trouble;
+        }
+        // Whatever goes wrong, there has to be a title screen to come back to.
+        catch (Exception failure)
+        {
+            GD.PushWarning($"The game was not closed cleanly: {failure}");
+            return $"The game was not closed cleanly: {failure.Message}";
         }
         finally
         {

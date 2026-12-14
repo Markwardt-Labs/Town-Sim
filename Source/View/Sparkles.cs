@@ -1,9 +1,9 @@
 namespace Markwardt.TownSim;
 
-/// <summary>The sun winking off open water, here and there, while there is sun to wink. Nothing here is state, so each machine draws its own.</summary>
+/// <summary>The sun winking off open water, here and there, while there is sun to wink, and bubbles breaking out of lava at any hour. Nothing here is state, so each machine draws its own.</summary>
 internal interface ISparkles
 {
-    /// <summary>Lets time pass, lighting a sparkle on the water in view now and then.</summary>
+    /// <summary>Lets time pass, lighting a sparkle on the water and raising a bubble from the lava in view now and then.</summary>
     /// <param name="layer">The node the sparkles are put in, which lies over the water.</param>
     /// <param name="state">The game.</param>
     /// <param name="map">The map being shown.</param>
@@ -21,11 +21,14 @@ internal sealed class Sparkles(IArt art) : ISparkles
     private readonly float every = 0.15f;
     // Points tried each time, so that a map with little water in view sparkles less than a lake does.
     private readonly int tries = 4;
+    private readonly float bubbling = 0.3f;
     private float wait;
+    private float bubbleWait;
 
     /// <inheritdoc />
     public void Step(Node2D layer, GameState state, MapState map, IWaters waters, Rect2 view, float delta)
     {
+        Bubble(layer, map, view, delta);
         wait -= delta;
 
         if (wait > 0)
@@ -54,4 +57,35 @@ internal sealed class Sparkles(IArt art) : ISparkles
             return;
         }
     }
+
+    // Only well inside a pool, so that no bubble bursts over its crust or the rock beside it.
+    private void Bubble(Node2D layer, MapState map, Rect2 view, float delta)
+    {
+        bubbleWait -= delta;
+
+        if (bubbleWait > 0)
+        {
+            return;
+        }
+
+        bubbleWait = bubbling;
+
+        for (int attempt = 0; attempt < tries * 2; attempt++)
+        {
+            Vector2 at = view.Position + new Vector2(random.NextSingle() * view.Size.X, random.NextSingle() * view.Size.Y);
+            Cell cell = new((int)MathF.Floor(at.X / 16), (int)MathF.Floor(at.Y / 16));
+
+            if (!Molten(map, cell) || !Molten(map, new Cell(cell.X - 1, cell.Y)) || !Molten(map, new Cell(cell.X + 1, cell.Y)) || !Molten(map, new Cell(cell.X, cell.Y - 1)) || !Molten(map, new Cell(cell.X, cell.Y + 1)))
+            {
+                continue;
+            }
+
+            Texture2D[] frames = [art.Get("fx_lava_bubble"), art.Get("fx_lava_bubble_1"), art.Get("fx_lava_bubble_2"), art.Get("fx_lava_bubble_3")];
+            layer.AddChild(new Effect { Texture = frames[0], Frames = frames, Position = new Vector2((cell.X * 16) + 8, (cell.Y * 16) + 8), Life = 1, Linger = 0.8f });
+            return;
+        }
+    }
+
+    private bool Molten(MapState map, Cell cell)
+        => map.Contains(cell) && map.GroundAt(cell) == Ground.Lava;
 }

@@ -93,6 +93,30 @@ internal sealed class AtWorkTests(Node testScene) : TestClass(testScene)
         layer.GetChildCount().ShouldBe(1);
     }
 
+    /// <summary>Lava bubbles at any hour, but only well inside a pool, and nothing else does.</summary>
+    [Test]
+    public void LavaBubblesWellInsideAPool()
+    {
+        Sparkles sparkles = new(screens.Art);
+        Waters none = new(_ => 0);
+        Cell pool = new(20, 20);
+        Rect2 view = new(pool.X * 16, pool.Y * 16, 16, 16);
+        game.State.Phase = DayPhase.Evening;
+        game.Farm.SetGround(pool, Ground.Lava);
+
+        sparkles.Step(layer, game.State, game.Farm, none, view, 1);
+        layer.GetChildCount().ShouldBe(0);
+
+        foreach (Cell side in (Cell[])[new(pool.X - 1, pool.Y), new(pool.X + 1, pool.Y), new(pool.X, pool.Y - 1), new(pool.X, pool.Y + 1)])
+        {
+            game.Farm.SetGround(side, Ground.Lava);
+        }
+
+        sparkles.Step(layer, game.State, game.Farm, none, view, 1);
+        layer.GetChildCount().ShouldBe(1);
+        layer.GetChild<Effect>(0).Frames.Count.ShouldBe(4);
+    }
+
     // The pictures the one thing of its sort on the map is drawn with over a couple of seconds.
     private List<string> Seen(string sprite, int looks)
     {

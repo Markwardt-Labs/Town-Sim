@@ -194,6 +194,13 @@ internal sealed class Social : ISocial
     public int Appeal(ISimContext context, string villager, string item)
     {
         VillagerInfo info = context.Catalog.Villager(villager)!;
+
+        // Any picture is a fine present, and one of a view they are fond of is a treasure.
+        if (context.Catalog.Paintings.TryGetValue(item, out PaintingInfo? painting))
+        {
+            return painting.View.Admirers.Contains(villager) ? 80 : 45;
+        }
+
         return info.Loved.Contains(item) ? 80 : info.Welcomes(item) ? 45 : info.Disliked.Contains(item) ? 0 : 20;
     }
 

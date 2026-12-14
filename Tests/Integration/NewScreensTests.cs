@@ -223,7 +223,7 @@ internal sealed class NewScreensTests(Node testScene) : TestClass(testScene)
         List<string> resumed = [];
         List<Settings> joined = [];
         List<Settings> kept = [];
-        MainMenu title = new(screens, ["old"], new Settings(), "Fernhollow") { Resuming = (save, _) => resumed.Add(save), Joining = joined.Add, Kept = kept.Add };
+        MainMenu title = new(screens, ["old"], new Settings(), "Fernhollow") { Resuming = (save, _) => resumed.Add(save), Joining = joined.Add, Kept = chosen => { kept.Add(chosen); return ""; } };
         TestScene.AddChild(title);
         await TestScene.Frames();
         title.All<BaseButton>().ShouldAllBe(button => button.FocusMode == Control.FocusModeEnum.None);

@@ -514,10 +514,12 @@ static partial class Art
         CrownShapes();
         Stirrings();
         Wonders();
+        Paintings();
         AtWork();
         Swaying();
         Polish();
         SceneryLife();
+        Varieties();
         Directory.CreateDirectory(folder);
         Pack(folder);
         Png.Save(Path.Combine(folder, "Title.png"), Title());
@@ -1886,15 +1888,24 @@ static partial class Art
 
     // What is left of a weed in winter: a few straw stalks, apart enough for the snow to show between them.
     private static Canvas DryTuft(int look = 0)
-        => look % 2 == 1 ? DryTuft().Flip() : DryTuft();
-
-    private static Canvas DryTuft()
     {
+        string[] rows = look switch
+        {
+            // Bent over by the wind.
+            1 => ["............", "........s...", ".....s...t..", "...s..t.t..s", "....t.t.t.t.", ".s..t.t.tt..", "..tt.ttt....", "...dddtt....", "....dddd...."],
+            // A few stiff stems with their seed heads still on.
+            2 => ["..s.....s...", "..d..s..d...", "..t..d..t...", "..t..t..t.s.", "..t..t.t..d.", "...t.t.t.t..", "...tttttt...", "....dddd....", "............"],
+            // Trodden flat.
+            3 => ["............", "............", "............", ".s........s.", "..tt.s..tt..", "s..ttt.tt..s", ".ttt.ttt.tt.", "...ddddddt..", "....dddd...."],
+            _ => ["..s......s..", "..t..s...t..", "s..t.t..t...", "t..t.t..t..s", ".t..tt.t..t.", "..t.dt.t.t..", "...tdddtt...", "....dddd....", "............"],
+        };
+
         Canvas c = New(16, 16);
-        c.Stamp(2, 5, With(('s', "f6faff"), ('t', "c8ac7c"), ('d', "8c7052")),
-            "..s......s..", "..t..s...t..", "s..t.t..t...", "t..t.t..t..s", ".t..tt.t..t.", "..t.dt.t.t..", "...tdddtt...", "....dddd....", "...........");
+        c.Stamp(2, 5, With(('s', "f6faff"), ('t', "c8ac7c"), ('d', "8c7052")), rows);
         c.Outline(0.55f);
-        c.Rect(3, 14, 10, 1, "f6faff").Rect(4, 15, 8, 1, "c4d4ea");
+
+        // The snow banked at its foot, a ragged little drift rather than a ruled line.
+        c.Rect(4, 14, 8, 1, "f6faff").Px(3 + (look % 2), 14, "f6faff").Px(12, 14, look < 2 ? "f6faff" : "c4d4ea").Rect(5, 15, 6, 1, "c4d4ea").Px(6 + look, 13, "f6faff");
         return c;
     }
 
@@ -5980,7 +5991,7 @@ static partial class Art
             ["sunflower"] = [".yyyy.", "yYllYy", "ylLllu", "yllllu", "uyyyyu", ".uuuu."],
             ["onion"] = ["..Gg..", "..AA..", ".AOOo.", "AOAOop", "oOOoop", ".pppp."],
             ["beet"] = [".G..G.", "..qg..", ".jqqq.", "jqqqqi", ".qqqi.", "...i.."],
-            ["kale"] = [".GgGg.", "GgGggf", "gGfgGf", ".ggfg.", "..GG..", "..G..."],
+            ["kale"] = ["f.ff.f", "gfGGfg", "fgeGgf", ".feef.", "..ee..", "..cc.."],
             ["leek"] = ["...gG.", "..gGf.", ".eGf..", "eec...", "ec....", "z.z..."],
             ["zucchini"] = ["....l.", "...gG.", "..gGf.", ".gGf..", "gGf...", "ff...."],
             ["turnip"] = [".gGg..", "..g...", ".HhhH.", "hhhhhi", "eEEEec", ".eec.."],
@@ -19408,13 +19419,14 @@ static partial class Art
         return c;
     }
 
-    private static Canvas GiantClam()
+    private static Canvas GiantClam() => GiantClam(new("707898", "a8b4c8", "e4ecf4"), "6c2c7c", "c46cd4", "46c4c0");
+
+    private static Canvas GiantClam(Ramp shell, Rgba mantle, Rgba frill, Rgba fleck)
     {
         Canvas c = New(16, 16);
-        Ramp shell = new("707898", "a8b4c8", "e4ecf4");
         Part(c, l => l.Poly(shell.Mid, (1, 9), (2, 4), (5, 2), (8, 4), (11, 2), (14, 4), (15, 9)), 0.65f);
         c.Line(5, 3, 7, 8, shell.Dark).Line(11, 3, 9, 8, shell.Dark).Line(2, 5, 4, 8, shell.Light);
-        c.Rect(2, 9, 12, 2, "6c2c7c").Px(4, 9, "c46cd4").Px(8, 10, "46c4c0").Px(11, 9, "c46cd4");
+        c.Rect(2, 9, 12, 2, mantle).Px(4, 9, frill).Px(8, 10, fleck).Px(11, 9, frill);
         Part(c, l => l.Poly(shell.Mid, (0, 11), (4, 10), (8, 12), (12, 10), (16, 11), (13, 15), (3, 15)), 0.65f);
         c.Line(3, 12, 5, 14, shell.Dark).Line(12, 12, 10, 14, shell.Dark).Px(8, 9, "ffffff").Px(7, 9, "f2ecdc");
         return c;
@@ -30227,9 +30239,7 @@ static partial class Art
 
         // The worm leans the other way, the clam gapes and shows a glint, and the flag's free end drops.
         Add("dig_spot_1", Nudged(Still("dig_spot"), (8, 1, 8, 5), (-1, 0)));
-        Canvas clam = Nudged(Still("giant_clam"), (0, 1, 16, 8), (0, -1));
-        clam.Px(7, 9, "ffffff").Px(8, 8, "ffffff").Px(7, 7, "d0fff8").Px(6, 9, "d0fff8").Px(9, 9, "d0fff8");
-        Add("giant_clam_1", clam);
+        Add("giant_clam_1", Gaping(Still("giant_clam")));
         Add("race_flag_1", Nudged(Still("race_flag"), (10, 5, 6, 8), (0, 1)));
 
         Canvas tiki = Still("tiki");
@@ -30248,6 +30258,17 @@ static partial class Art
         }
 
         Add("tiki_1", glowing);
+    }
+}
+
+static partial class Art
+{
+    // A clam with its lid lifted and a glint in it.
+    private static Canvas Gaping(Canvas shut)
+    {
+        Canvas clam = Nudged(shut, (0, 1, 16, 8), (0, -1));
+        clam.Px(7, 9, "ffffff").Px(8, 8, "ffffff").Px(7, 7, "d0fff8").Px(6, 9, "d0fff8").Px(9, 9, "d0fff8");
+        return clam;
     }
 }
 
@@ -32034,6 +32055,1946 @@ static partial class Art
             {
                 c.Px(x, y, "4c3420").Px(x + 1, y, "f4ecd8");
             }
+        });
+    }
+}
+
+// Further shapes for what stood about as one picture over and over, litter for the floors that lay bare, and more churn and
+// bubbles for the lava.
+static partial class Art
+{
+    private static void Varieties()
+    {
+        Add("cactus_v1", OneArmed());
+        Add("cactus_v2", Candelabra());
+        Add("cactus_v3", TwinColumns());
+        Add("cactus_barrel_v1", BarrelPair());
+        Add("cactus_barrel_v2", TallBarrel());
+        Add("cactus_pear_v1", Mirrored(PricklyPear()));
+        Add("cactus_pear_v2", YoungPear());
+        Add("reef_rock_v1", ReefPillar());
+        Add("reef_rock_v2", ReefShelf());
+        More("giant_clam", look => look == 1
+            ? GiantClam(new("8c6478", "c89cac", "f8dce0"), "24507c", "48b8d0", "f8e070")
+            : GiantClam(new("5c7c6c", "94b4a0", "d8ecd8"), "8c3c2c", "f08850", "f8e8a0"));
+
+        for (int look = 1; look <= 2; look++)
+        {
+            Add(Look("giant_clam", look) + "_1", Gaping(Painted(Look("giant_clam", look))));
+        }
+
+        Add("sea_stack_v1", SlimStack());
+        Add("sea_stack_v2", SplitStack());
+
+        for (int cut = 1; cut <= 3; cut++)
+        {
+            Add("chasm" + cut, Abyss(cut));
+        }
+
+        for (int frame = 2; frame < 6; frame++)
+        {
+            Add("lava" + frame, frame < 4 ? Fissured(frame - 2) : Crusted(frame - 4));
+        }
+
+        for (int frame = 0; frame < 4; frame++)
+        {
+            Add(frame == 0 ? "fx_lava_bubble" : "fx_lava_bubble_" + frame, LavaBubble(frame));
+        }
+
+        SeabedLitter();
+        CaveShoreLitter();
+        CinderLitter();
+        FrozenEarth();
+        Fringes();
+        Add("ice2", ClearIce("ice2", false));
+        Add("ice3", ClearIce("ice3", true));
+    }
+
+    // Unmarked ice for most of a sheet, since a crack on every tile reads as a lattice; one cut keeps a small gleam.
+    private static Canvas ClearIce(string name, bool gleam)
+    {
+        Random rng = Seeded(name);
+        Canvas c = New(16, 16).Rect(0, 0, 16, 16, "a8d4ec");
+        Mottle(c, rng, "a8d4ec", 0.05f, 2);
+        Speckle(c, rng, "a0cce8", 16);
+        Speckle(c, rng, "b4dcf0", 12);
+
+        if (gleam)
+        {
+            c.Px(5, 10, "d8f0fc").Px(6, 9, "e4f6ff").Px(7, 8, "d8f0fc").Px(11, 4, "cceaf8");
+        }
+
+        return c;
+    }
+
+    // Grass spilling unevenly onto the sand beside it, three cuts for each side a meadow can lie on, so that where the two
+    // meet along a straight run of tiles the edge still wanders: in rounded tongues, broad and few, since points close together
+    // read as a saw.
+    private static void Fringes()
+    {
+        int[][] reaches = [[2, 2, 3, 4, 5, 5, 5, 4, 3, 3, 2, 2, 2, 2, 2, 2], [2, 2, 2, 2, 2, 2, 3, 3, 4, 5, 6, 6, 5, 4, 3, 2], [2, 3, 3, 3, 2, 2, 2, 2, 2, 3, 3, 3, 3, 2, 2, 2]];
+
+        foreach ((string side, int which) in new[] { ("w", 0), ("e", 1), ("n", 2), ("s", 3) })
+        {
+            for (int cut = 0; cut < 3; cut++)
+            {
+                Random rng = Seeded("fringe" + side + cut);
+                Canvas c = New(16, 16);
+
+                // Along the side and inward from it, turned to whichever side it is.
+                void Put(int along, int inward, Rgba color)
+                {
+                    (int x, int y) = which switch { 0 => (inward, along), 1 => (15 - inward, along), 2 => (along, inward), _ => (along, 15 - inward) };
+                    c.Px(x, y, color);
+                }
+
+                for (int along = 0; along < 16; along++)
+                {
+                    int reach = reaches[cut][which % 2 == 0 ? along : 15 - along];
+
+                    for (int inward = 0; inward < reach; inward++)
+                    {
+                        Put(along, inward, inward == reach - 1 ? "4c9028" : rng.Next(6) switch { 0 => "58a424", 1 => "7cc634", _ => "66b52a" });
+                    }
+
+                    Put(along, reach, Rgba.Hex("5c3c10", 60));
+
+                    if (rng.Next(12) == 0)
+                    {
+                        Put(along, reach + 2, "4c9028");
+                    }
+                }
+
+                Add($"decor_fringe_{side}{cut}", c);
+            }
+        }
+    }
+
+    // Further cuts of frozen ground, so that a winter field is not one tile over and over: a patch of rime, frost cracks, and
+    // stones with a little snow caught by them.
+    private static void FrozenEarth()
+    {
+        for (int cut = 1; cut <= 3; cut++)
+        {
+            Canvas c = Soil("snow_dirt" + cut, "ae9690", cut == 2 ? 5 : 3);
+            Random rng = Seeded("frost" + cut);
+
+            if (cut == 1)
+            {
+                Blob(c, rng, 6, 7, 3.2f, 2f, "bcacb0");
+                Blob(c, rng, 6, 7, 1.6f, 1f, "ccc2ca");
+            }
+            else if (cut == 2)
+            {
+                c.Line(3, 5, 6, 6, "9c888a").Line(6, 6, 7, 9, "9c888a").Line(6, 6, 9, 5, "9c888a").Px(4, 6, "bca69e").Px(7, 8, "bca69e");
+            }
+            else
+            {
+                c.Rect(4, 10, 2, 1, "c4b4b4").Rect(4, 11, 2, 1, "8c787c").Px(11, 4, "dcd8e4").Px(12, 4, "dcd8e4").Px(11, 5, "a8969a").Px(9, 13, "c8c0cc");
+            }
+
+            Add("snow_dirt" + cut, c);
+        }
+    }
+
+    private static Canvas Mirrored(Canvas from)
+    {
+        Canvas turned = New(from.W, from.H);
+
+        for (int y = 0; y < from.H; y++)
+        {
+            for (int x = 0; x < from.W; x++)
+            {
+                turned.Px(x, y, from.Get(from.W - 1 - x, y));
+            }
+        }
+
+        return turned;
+    }
+
+    private static void Spines(Canvas c, params (int X, int Y)[] at)
+    {
+        foreach ((int x, int y) in at)
+        {
+            c.Px(x, y, "f4f0c0");
+        }
+    }
+
+    private static void Roots(Canvas c) =>
+        Part(c, l => l.Rect(2, c.H - 2, 3, 2, "b87c48").Px(2, c.H - 2, "f0c074").Rect(11, c.H - 3, 3, 2, "b87c48").Px(11, c.H - 3, "f0c074").Px(13, c.H - 1, "b87c48"), 0.55f);
+
+    // A younger saguaro with the one arm.
+    private static Canvas OneArmed()
+    {
+        Canvas c = New(16, 32);
+        Ramp skin = new("2c6444", "4c9450", "8cc464");
+        Part(c, l => l.Rect(11, 12, 4, 8, skin.Mid).Rect(12, 11, 2, 1, skin.Mid).Rect(11, 12, 1, 6, skin.Light).Rect(14, 12, 1, 8, skin.Dark).Rect(8, 17, 5, 4, skin.Mid).Rect(8, 20, 6, 1, skin.Dark), 0.6f);
+        Part(c, l => l.Rect(5, 10, 6, 21, skin.Mid).Rect(6, 9, 4, 1, skin.Mid).Rect(5, 10, 1, 21, skin.Light).Rect(6, 9, 1, 21, skin.Light).Rect(8, 10, 1, 21, skin.Dark).Rect(10, 10, 1, 21, skin.Dark), 0.6f);
+        Spines(c, (7, 12), (9, 15), (7, 18), (9, 23), (7, 25), (9, 28), (13, 13), (12, 16));
+        Roots(c);
+        return c;
+    }
+
+    // A broad old one, its two arms held high and yellow with bloom.
+    private static Canvas Candelabra()
+    {
+        Canvas c = New(16, 32);
+        Ramp skin = new("346c40", "58a04c", "98cc68");
+        Part(c, l => l.Rect(1, 7, 3, 12, skin.Mid).Rect(2, 6, 1, 1, skin.Mid).Rect(1, 7, 1, 11, skin.Light).Rect(3, 17, 4, 3, skin.Mid).Rect(2, 19, 4, 1, skin.Dark), 0.6f);
+        Part(c, l => l.Rect(12, 10, 3, 13, skin.Mid).Rect(13, 9, 1, 1, skin.Mid).Rect(14, 10, 1, 12, skin.Dark).Rect(9, 21, 4, 3, skin.Mid).Rect(10, 23, 4, 1, skin.Dark), 0.6f);
+        Part(c, l => l.Rect(5, 8, 6, 23, skin.Mid).Rect(6, 7, 4, 1, skin.Mid).Rect(5, 8, 1, 23, skin.Light).Rect(6, 7, 1, 23, skin.Light).Rect(8, 8, 1, 23, skin.Dark).Rect(10, 8, 1, 23, skin.Dark), 0.6f);
+        Spines(c, (7, 10), (9, 13), (7, 16), (9, 19), (7, 22), (9, 26), (7, 28), (2, 9), (2, 13), (13, 12), (13, 17));
+        Part(c, l => l.Rect(6, 5, 4, 2, "f0a030").Px(7, 4, "fce060").Px(9, 4, "fce060").Rect(1, 4, 3, 2, "f0a030").Px(2, 4, "fce060").Rect(12, 7, 3, 2, "f0a030").Px(13, 7, "fce060"), 0.55f);
+        Roots(c);
+        return c;
+    }
+
+    // Two ribbed columns grown from one root, one taller than the other.
+    private static Canvas TwinColumns()
+    {
+        Canvas c = New(16, 32);
+        Ramp skin = new("286050", "448c68", "84c490");
+        Part(c, l => l.Rect(8, 14, 5, 17, skin.Mid).Rect(9, 13, 3, 1, skin.Mid).Rect(8, 14, 1, 17, skin.Light).Rect(10, 14, 1, 17, skin.Dark).Rect(12, 14, 1, 17, skin.Dark), 0.6f);
+        Part(c, l => l.Rect(3, 6, 5, 25, skin.Mid).Rect(4, 5, 3, 1, skin.Mid).Rect(3, 6, 1, 25, skin.Light).Rect(5, 6, 1, 25, skin.Dark).Rect(7, 6, 1, 25, skin.Dark), 0.6f);
+        Spines(c, (4, 8), (6, 11), (4, 14), (6, 17), (4, 20), (6, 23), (4, 26), (9, 16), (11, 19), (9, 22), (11, 25), (9, 28));
+        Part(c, l => l.Rect(4, 3, 3, 2, "f4f0e0").Px(5, 3, "fce060").Px(3, 3, "f8c8d8"), 0.55f);
+        Roots(c);
+        return c;
+    }
+
+    private static Canvas BarrelPair()
+    {
+        Canvas c = New(16, 16);
+        Ramp skin = new("2c6444", "4c9450", "8cc464");
+        Part(c, l => l.Ball(5.5f, 9.5f, 4.5f, 5f, skin), 0.65f);
+        Part(c, l => l.Ball(11.5f, 11f, 3.8f, 3.8f, skin), 0.65f);
+        c.Line(5, 5, 4, 13, skin.Dark).Line(11, 8, 12, 14, skin.Dark);
+        Spines(c, (3, 8), (6, 7), (7, 11), (3, 12), (10, 9), (13, 11), (10, 13));
+        Part(c, l => l.Rect(4, 3, 3, 2, "e8547c").Px(5, 3, "ffa8c0").Rect(11, 6, 2, 2, "e8547c"), 0.55f);
+        Part(c, l => l.Rect(1, 14, 3, 2, "b87c48").Px(1, 14, "f0c074").Rect(12, 14, 3, 2, "b87c48").Px(12, 14, "f0c074"), 0.55f);
+        return c;
+    }
+
+    // A golden barrel grown upright, all spines and no flower.
+    private static Canvas TallBarrel()
+    {
+        Canvas c = New(16, 16);
+        Ramp skin = new("40682c", "6c9c3c", "b4cc5c");
+        Part(c, l => l.Ball(8, 8.5f, 4.6f, 6.5f, skin), 0.65f);
+
+        foreach ((int x, int bow) in new[] { (6, -1), (8, 0), (10, 1) })
+        {
+            c.Line(x, 3, x + bow, 8, skin.Dark).Line(x + bow, 8, x, 14, skin.Dark);
+        }
+
+        foreach ((int x, int y) in new[] { (5, 5), (7, 4), (9, 6), (11, 9), (4, 10), (7, 11), (9, 12), (11, 5), (4, 7) })
+        {
+            c.Px(x, y, "f8d860");
+        }
+
+        c.Rect(6, 2, 5, 1, "f8e890").Px(7, 1, "f8d860").Px(9, 1, "f8d860");
+        Part(c, l => l.Rect(2, 14, 3, 2, "b87c48").Px(2, 14, "f0c074").Rect(11, 13, 3, 2, "b87c48").Px(11, 13, "f0c074"), 0.55f);
+        return c;
+    }
+
+    private static Canvas YoungPear()
+    {
+        Canvas c = New(16, 24);
+        Ramp skin = new("346c3c", "58a04c", "9ccc68");
+        Part(c, l => l.Ball(7.5f, 18, 4f, 5f, skin), 0.65f);
+        Part(c, l => l.Ball(10, 12, 3.4f, 4.2f, skin), 0.65f);
+        Spines(c, (6, 16), (8, 19), (5, 20), (9, 11), (11, 13), (10, 15));
+        Part(c, l => l.Rect(9, 6, 2, 3, "f0a030").Px(9, 6, "fce060").Rect(12, 8, 2, 2, "d83c64").Rect(3, 13, 2, 2, "d83c64"), 0.55f);
+        Part(c, l => l.Rect(2, 21, 3, 2, "b87c48").Px(2, 21, "f0c074").Rect(11, 22, 3, 2, "b87c48").Px(11, 22, "f0c074"), 0.55f);
+        return c;
+    }
+
+    private static Canvas ReefPillar()
+    {
+        Canvas c = New(16, 24);
+        Ramp rock = new("2c3c54", "48606c", "6c8c88");
+        Part(c, l => l.Poly(rock.Mid, (0, 23), (1, 15), (4, 12), (3, 6), (7, 1), (10, 3), (11, 11), (15, 14), (15, 23)), 0.7f);
+        Part(c, l => l.Ball(10.5f, 18, 5, 5, rock), 0.6f);
+        Part(c, l => l.Ball(4, 20, 3.6f, 3.4f, rock), 0.6f);
+        c.Line(5, 5, 6, 12, rock.Light).Line(8, 6, 9, 13, rock.Dark);
+
+        foreach ((int x, int y) in new[] { (7, 8), (12, 16), (3, 18) })
+        {
+            c.Px(x, y, "c4d8c4").Px(x + 1, y, "8ca8a0");
+        }
+
+        // A sea star clinging to it and a tuft of pink weed.
+        c.Px(8, 17, "f8b048").Rect(7, 18, 3, 1, "e2862c").Px(7, 19, "e2862c").Px(9, 19, "e2862c").Px(13, 11, "e8869c").Px(14, 10, "e8869c").Px(14, 12, "c4567c");
+        return c;
+    }
+
+    private static Canvas ReefShelf()
+    {
+        Canvas c = New(16, 24);
+        Ramp rock = new("34344c", "545874", "808c9c");
+        Part(c, l => l.Poly(rock.Mid, (2, 23), (3, 17), (0, 14), (3, 11), (12, 10), (15, 13), (13, 17), (15, 23)), 0.7f);
+        Part(c, l => l.Ball(7.5f, 12.5f, 7, 3.5f, rock), 0.6f);
+        Part(c, l => l.Ball(5, 20, 4.5f, 3.5f, rock), 0.6f);
+        Part(c, l => l.Ball(12, 21, 3.2f, 2.8f, rock), 0.6f);
+        c.Line(4, 16, 11, 16, rock.Dark);
+
+        foreach ((int x, int y) in new[] { (4, 10), (10, 13), (11, 20) })
+        {
+            c.Px(x, y, "c4d8c4").Px(x + 1, y, "8ca8a0");
+        }
+
+        // Tube sponges standing on the shelf.
+        Part(c, l => l.Rect(9, 4, 2, 7, "c4567c").Rect(9, 4, 1, 7, "e8869c").Rect(12, 6, 2, 5, "c4567c").Rect(12, 6, 1, 5, "e8869c"), 0.6f);
+        c.Px(9, 4, "5c2448").Px(10, 4, "5c2448").Px(12, 6, "5c2448").Px(13, 6, "5c2448");
+        return c;
+    }
+
+    // The surf every stack stands in.
+    private static void Surf(Canvas c, params (int X, int Y, int Wide)[] breakers)
+    {
+        foreach ((int x, int y, int wide) in breakers)
+        {
+            c.Rect(x, y, wide, 2, "d4eefc").Px(x + 1, y - 1, "d4eefc").Px(x + wide - 2, y - 1, "d4eefc");
+        }
+    }
+
+    private static void Weather(Canvas c, Ramp rock, string seed, int count)
+    {
+        Random rng = Seeded(seed);
+
+        for (int i = 0; i < count; i++)
+        {
+            int x = rng.Next(6, 44);
+            int y = rng.Next(4, 46);
+
+            if (c.Solid(x, y))
+            {
+                c.Px(x, y, c.Get(x, y).Mix(i % 2 == 0 ? rock.Dark : rock.Light, 0.45f));
+            }
+        }
+    }
+
+    // A tall thin stack with a knob of a head.
+    private static Canvas SlimStack()
+    {
+        Canvas c = New(48, 56);
+        Ramp rock = new("26303a", "4c5862", "8c9aa8");
+        c.Ellipse(24, 47, 18, 7f, Rgba.Hex("b4e4f6", 130)).Ellipse(24, 46, 15, 5.5f, Rgba.Hex("d4eefc", 200));
+        Part(c, l => l.Poly(rock.Mid, (13, 45), (16, 34), (15, 26), (19, 18), (17, 8), (22, 2), (29, 3), (32, 10), (29, 19), (31, 29), (35, 45), (28, 49), (19, 49)), 0.8f);
+        c.Poly(rock.Light, (18, 9), (22, 3), (25, 4), (21, 12), (22, 22), (19, 32), (18, 43), (15, 43), (18, 34), (17, 26), (20, 19));
+        c.Poly(rock.Dark, (29, 4), (31, 10), (28, 19), (30, 29), (33, 44), (28, 46), (26, 30), (24, 20), (27, 10));
+        c.Line(17, 27, 29, 26, rock.Dark).Line(18, 38, 31, 36, rock.Dark).Line(18, 18, 27, 19, rock.Dark).Line(17, 26, 25, 25, rock.Light).Line(18, 37, 27, 35, rock.Light);
+        Weather(c, rock, "sea_stack_v1", 50);
+        c.Rect(22, 4, 5, 2, "d8dcdc").Px(24, 6, "d8dcdc").Rect(14, 44, 6, 2, "3c6c50").Rect(28, 46, 7, 2, "3c6c50");
+        Surf(c, (9, 45, 7), (15, 48, 8), (25, 49, 8), (33, 45, 6));
+        return c;
+    }
+
+    // Two low rocks the sea has parted.
+    private static Canvas SplitStack()
+    {
+        Canvas c = New(48, 56);
+        Ramp rock = new("2a2e38", "545660", "94989c");
+        c.Ellipse(24, 47, 23, 7.5f, Rgba.Hex("b4e4f6", 130)).Ellipse(15, 46, 13, 5.5f, Rgba.Hex("d4eefc", 200)).Ellipse(36, 48, 10, 4.5f, Rgba.Hex("d4eefc", 200));
+        Part(c, l => l.Poly(rock.Mid, (4, 46), (6, 34), (10, 30), (11, 21), (17, 17), (21, 22), (20, 30), (26, 37), (26, 46), (19, 49), (9, 49)), 0.8f);
+        Part(c, l => l.Poly(rock.Mid, (28, 48), (30, 39), (34, 33), (40, 32), (43, 39), (45, 48), (39, 51), (32, 51)), 0.8f);
+        c.Poly(rock.Light, (11, 22), (16, 18), (18, 20), (14, 27), (13, 35), (8, 43), (7, 36), (11, 31));
+        c.Poly(rock.Dark, (17, 19), (20, 22), (19, 30), (25, 37), (25, 45), (19, 47), (17, 34));
+        c.Poly(rock.Light, (34, 34), (38, 33), (35, 39), (32, 46), (30, 46), (31, 39));
+        c.Poly(rock.Dark, (40, 33), (42, 39), (44, 47), (39, 49), (38, 40));
+        c.Line(9, 34, 18, 33, rock.Dark).Line(10, 41, 22, 40, rock.Dark).Line(32, 42, 41, 41, rock.Dark).Line(9, 33, 16, 32, rock.Light);
+        Weather(c, rock, "sea_stack_v2", 50);
+        c.Rect(13, 19, 4, 1, "d8dcdc").Px(36, 34, "d8dcdc").Rect(37, 34, 2, 1, "d8dcdc").Rect(7, 45, 8, 2, "3c6c50").Rect(31, 47, 7, 2, "3c6c50");
+        Surf(c, (2, 46, 6), (8, 49, 8), (19, 47, 7), (27, 50, 8), (39, 49, 7));
+        return c;
+    }
+
+    // Further cuts of the deep: soft swells of darker water, and here and there the lamps of something far down.
+    private static Canvas Abyss(int cut)
+    {
+        Random rng = Seeded("chasm" + cut);
+        Canvas c = New(16, 16).Rect(0, 0, 16, 16, "142a50");
+        Speckle(c, rng, "102448", 36);
+        Speckle(c, rng, "1c3866", 12);
+        Blob(c, rng, 4 + (cut * 3), 5 + (cut * 2), 4, 2.6f, "112446");
+
+        if (cut == 1)
+        {
+            c.Px(5, 9, "58d8c8").Px(8, 9, "58d8c8").Px(5, 10, "1c5c68").Px(8, 10, "1c5c68");
+        }
+        else if (cut == 2)
+        {
+            foreach ((int x, int y) in new[] { (4, 4), (11, 8), (7, 12) })
+            {
+                c.Px(x, y, "7cb4e0").Px(x + 1, y, "2c5c8c").Px(x, y + 1, "2c5c8c");
+            }
+        }
+        else
+        {
+            c.Line(2, 12, 6, 10, "1c3866").Line(6, 10, 11, 11, "1c3866").Px(12, 4, "d8a0e8").Px(12, 5, "4c3468");
+        }
+
+        return c;
+    }
+
+    // Lava split by a bright fissure running across it.
+    private static Canvas Fissured(int frame)
+    {
+        Random rng = Seeded("lava_fissure");
+        Canvas c = New(16, 16).Rect(0, 0, 16, 16, "e85c1c");
+        Speckle(c, rng, "dc501a", 14);
+        (int X, int Y)[] seam = frame == 0 ? [(2, 4), (5, 5), (7, 8), (10, 9), (13, 12)] : [(13, 3), (10, 5), (9, 8), (5, 9), (3, 12)];
+
+        for (int i = 0; i + 1 < seam.Length; i++)
+        {
+            c.Line(seam[i].X, seam[i].Y + 1, seam[i + 1].X, seam[i + 1].Y + 1, "f47420").Line(seam[i].X, seam[i].Y - 1, seam[i + 1].X, seam[i + 1].Y - 1, "d04818");
+            c.Line(seam[i].X, seam[i].Y, seam[i + 1].X, seam[i + 1].Y, "fcac2c");
+        }
+
+        foreach ((int x, int y) in seam)
+        {
+            c.Px(x, y, "fcd850");
+        }
+
+        c.Rect(frame == 0 ? 10 : 2, 2, 3, 1, "b83418").Rect(frame == 0 ? 2 : 9, 13, 4, 1, "b83418");
+        return c;
+    }
+
+    // Lava with a skin of cooling crust afloat on it, cracked so that the heat shows through; it rides a pixel along between frames.
+    private static Canvas Crusted(int frame)
+    {
+        Random rng = Seeded("lava_crust");
+        Canvas c = New(16, 16).Rect(0, 0, 16, 16, "e85c1c");
+        Speckle(c, rng, "dc501a", 14);
+        int x = 1 + frame;
+        c.Poly("f47420", (x, 7), (x + 3, 2), (x + 7, 3), (x + 9, 2), (x + 13, 6), (x + 12, 10), (x + 8, 14), (x + 5, 12), (x + 2, 13));
+        c.Poly("a83018", (x + 1, 7), (x + 4, 3), (x + 7, 4), (x + 9, 3), (x + 12, 6), (x + 11, 10), (x + 8, 13), (x + 5, 11), (x + 2, 12));
+        c.Line(x + 3, 5, x + 6, 5, "bc4020").Line(x + 2, 8, x + 4, 9, "8c2818").Line(x + 8, 10, x + 10, 9, "8c2818");
+        c.Line(x + 7, 4, x + 6, 7, "f47420").Line(x + 6, 7, x + 8, 9, "fc8c24").Line(x + 6, 7, x + 4, 8, "f47420").Line(x + 8, 9, x + 8, 12, "f47420");
+        c.Px(x + 6, 7, "fcac2c");
+        return c;
+    }
+
+    // Small stones worn round by the water.
+    private static void ReefPebbles(Canvas c)
+    {
+        foreach ((int x, int y, int wide) in new[] { (3, 9, 3), (8, 11, 2), (11, 6, 2), (6, 13, 2) })
+        {
+            c.Rect(x, y, wide, 1, "a8c4bc").Rect(x, y + 1, wide, 1, "7c9ca0").Line(x, y + 2, x + wide - 1, y + 2, "4c8488");
+        }
+    }
+
+    // Splinters of black glass thrown out of the mountain.
+    private static void GlassShards(Canvas c)
+    {
+        foreach ((int x, int y) in new[] { (4, 8), (9, 11), (11, 6) })
+        {
+            c.Px(x, y, "a89cc8").Px(x, y + 1, "34244c").Px(x + 1, y + 1, "54407c").Px(x + 1, y + 2, "221830").Px(x - 1, y + 1, "221830");
+        }
+    }
+
+    // A bubble that swells out of the melt and bursts.
+    private static Canvas LavaBubble(int frame)
+    {
+        Canvas c = New(16, 16);
+
+        switch (frame)
+        {
+            case 0:
+                c.Ellipse(8, 9, 2.2f, 1.6f, "fc8c24").Px(7, 8, "fcd850");
+                break;
+            case 1:
+                c.Ellipse(8, 9.5f, 3.6f, 2.4f, "a82c18").Ellipse(8, 8.5f, 3.2f, 2.8f, "f47420").Ellipse(7.5f, 7.8f, 1.8f, 1.4f, "fcac2c").Px(6, 7, "fff4b0");
+                break;
+            case 2:
+                c.Ellipse(8, 10, 4.8f, 2.2f, "a82c18").Ellipse(8, 10, 3.2f, 1.2f, "f47420");
+
+                foreach ((int x, int y) in new[] { (3, 6), (7, 4), (12, 6), (5, 8), (11, 9) })
+                {
+                    c.Px(x, y, "fcd850").Px(x, y + 1, "fc8c24");
+                }
+
+                break;
+            default:
+                foreach ((int x, int y) in new[] { (2, 9), (6, 6), (13, 9), (10, 7) })
+                {
+                    c.Px(x, y, "fcac2c");
+                }
+
+                c.Ellipse(8, 10, 3.5f, 1.4f, Rgba.Hex("a82c18", 150));
+                break;
+        }
+
+        return c;
+    }
+
+    // What lies on the floor of the reef: ripples in the sand, pebbles, shells, little anemones and fallen stars.
+    private static void SeabedLitter()
+    {
+        for (int i = 0; i < 6; i++)
+        {
+            Canvas c = New(16, 16);
+
+            switch (i)
+            {
+                case 0:
+                case 1:
+                    foreach ((int x, int y, int wide) in i == 0 ? new[] { (1, 4, 6), (7, 9, 7), (3, 13, 5) } : [(6, 3, 7), (2, 8, 5), (8, 12, 6)])
+                    {
+                        c.Line(x + 1, y, x + wide - 1, y, "a8ccc0").Px(x, y + 1, "a8ccc0").Px(x + wide, y + 1, "a8ccc0").Line(x + 1, y + 1, x + wide - 1, y + 1, "4c8488");
+                    }
+
+                    break;
+                case 2:
+                    ReefPebbles(c);
+                    break;
+                case 3:
+                    Part(c, l => l.Rect(6, 8, 4, 2, "e8a8b8").Rect(7, 7, 2, 1, "f8d0d8").Px(7, 10, "c4788c").Px(8, 10, "c4788c"), 0.55f);
+                    c.Px(12, 12, "f0ecd8").Px(3, 5, "f0ecd8").Px(4, 5, "c4c0b4");
+                    break;
+                case 4:
+                    c.Line(8, 12, 8, 7, "c4567c").Line(8, 12, 5, 8, "c4567c").Line(8, 12, 11, 8, "c4567c").Px(8, 6, "f8a8c0").Px(5, 7, "f8a8c0").Px(11, 7, "f8a8c0").Rect(6, 12, 5, 2, "7c3c64");
+                    break;
+                default:
+                    c.Line(5, 13, 4, 8, "3c7c54").Line(7, 13, 8, 6, "58a068").Line(9, 13, 11, 9, "3c7c54").Px(8, 5, "8cc88c").Rect(4, 14, 7, 1, Rgba.Hex("2c5c60", 130));
+                    break;
+            }
+
+            Add("decor_seabed" + i, c);
+        }
+    }
+
+    // What the tide leaves on the wet rock of the sea cave: barnacles, a standing pool, strands of weed, broken shell and drips.
+    private static void CaveShoreLitter()
+    {
+        for (int i = 0; i < 5; i++)
+        {
+            Canvas c = New(16, 16);
+
+            switch (i)
+            {
+                case 0:
+                    foreach ((int x, int y) in new[] { (4, 6), (7, 8), (5, 10), (10, 5), (11, 11) })
+                    {
+                        c.Rect(x, y, 3, 2, "a8a89c").Px(x + 1, y - 1, "d0ccc0").Px(x + 1, y, "3c4c50").Line(x, y + 2, x + 2, y + 2, "3c5858");
+                    }
+
+                    break;
+                case 1:
+                    c.Ellipse(8, 9, 6, 3.6f, "3c5c64").Ellipse(8, 9.4f, 5, 2.8f, "446c78").Line(5, 8, 7, 8, "a8d4d8").Px(11, 10, "7cacb4");
+                    break;
+                case 2:
+                    c.Line(3, 11, 6, 9, "3c6444").Line(6, 9, 9, 11, "3c6444").Line(9, 11, 13, 8, "3c6444").Line(4, 12, 8, 12, "587c44").Px(13, 7, "789c54").Px(2, 11, "789c54").Px(8, 10, "789c54");
+                    break;
+                case 3:
+                    Part(c, l => l.Rect(4, 9, 3, 2, "c8b4a0").Px(5, 8, "e4d4c0").Rect(10, 6, 2, 2, "b8a8b0").Px(9, 12, "e4d4c0").Px(10, 12, "c8b4a0"), 0.55f);
+                    break;
+                default:
+                    foreach ((int x, int y) in new[] { (4, 4), (10, 9), (6, 12) })
+                    {
+                        c.Line(x, y, x + 2, y, "3c5c64").Px(x + 1, y - 1, "a8d4d8").Px(x + 3, y + 1, "7cacb4");
+                    }
+
+                    break;
+            }
+
+            Add("decor_brine" + i, c);
+        }
+    }
+
+    // Cracks with the fire still in them, pumice and cinders on the ash of the volcano.
+    private static void CinderLitter()
+    {
+        for (int i = 0; i < 5; i++)
+        {
+            Canvas c = New(16, 16);
+
+            switch (i)
+            {
+                case 0:
+                case 1:
+                    (int X, int Y)[] crack = i == 0 ? [(2, 6), (5, 7), (7, 10), (11, 10), (13, 13)] : [(13, 3), (10, 5), (9, 8), (5, 9), (4, 12)];
+
+                    for (int step = 0; step + 1 < crack.Length; step++)
+                    {
+                        c.Line(crack[step].X, crack[step].Y + 1, crack[step + 1].X, crack[step + 1].Y + 1, "7c686c").Line(crack[step].X, crack[step].Y, crack[step + 1].X, crack[step + 1].Y, "34222c");
+                    }
+
+                    c.Px(crack[1].X, crack[1].Y, "e85c1c").Px(crack[2].X, crack[2].Y, "fcac2c").Px(crack[2].X + 1, crack[2].Y, "e85c1c");
+                    break;
+                case 2:
+                    Part(c, l => l.Ball(5, 8, 2.6f, 2.1f, new("4c3c48", "847078", "b4a0a4")).Ball(10, 10, 2f, 1.6f, new("4c3c48", "847078", "b4a0a4")), 0.6f);
+                    c.Px(12, 6, "a89498").Px(3, 12, "a89498").Px(5, 8, "4c3c48");
+                    break;
+                case 3:
+                    foreach ((int x, int y) in new[] { (4, 5), (6, 9), (11, 7), (9, 12), (13, 11) })
+                    {
+                        c.Px(x, y, "2c1c24").Px(x + 1, y, "3c2c34").Px(x, y + 1, "8c787c");
+                    }
+
+                    c.Px(7, 9, "e85c1c");
+                    break;
+                default:
+                    GlassShards(c);
+                    break;
+            }
+
+            Add("decor_ash" + i, c);
+        }
+    }
+}
+
+// The easel's pictures. Each is a view (a map) caught in a mood (a season, or something rarer), composed here once at
+// 44 by 32 and then framed: large for the journal, and boiled down to a miniature for the pack and the wall.
+static partial class Art
+{
+    private static readonly int SceneW = 44;
+    private static readonly int SceneH = 32;
+
+    private sealed class Daub(string view, string mood)
+    {
+        public string View { get; } = view;
+
+        public string Mood { get; } = mood;
+
+        // What the land is dressed for: rarer moods borrow the colours of a season.
+        public string Season { get; } = mood switch { "dusk" or "rain" => "summer", "rainbow" => "spring", "aurora" => "winter", _ => mood };
+
+        public Canvas Land { get; } = New(SceneW, SceneH);
+
+        // Windows, lamps and flames, which are laid on after the light of the hour and so shine through it.
+        public List<(int X, int Y, Rgba Color)> Lights { get; } = [];
+
+        public Random Rng { get; } = Seeded("painting_" + view);
+
+        public bool Spring => Season == "spring";
+
+        public bool Summer => Season == "summer";
+
+        public bool Fall => Season == "fall";
+
+        public bool Winter => Season == "winter";
+
+        public bool Dim => Mood is "dusk" or "aurora";
+
+        public bool Snow => Winter && View is not ("dunes" or "isle");
+
+        public Rgba Grass => Snow ? "e4ecf8" : Season switch { "spring" => "84cc54", "summer" => "5cac3c", "fall" => "c8a44c", _ => "a8b884" };
+
+        public Rgba Shade => Snow ? "b4c4e0" : Season switch { "spring" => "58a844", "summer" => "3c8838", "fall" => "a87834", _ => "849468" };
+
+        public Rgba Leaf => Season switch { "spring" => "6cb848", "summer" => "34903c", "fall" => "dc7428", _ => "3c6454" };
+
+        public Rgba LeafDark => Season switch { "spring" => "3c8840", "summer" => "206438", "fall" => "a84424", _ => "28483c" };
+
+        public Rgba LeafLight => Season switch { "spring" => "a4dc64", "summer" => "64b844", "fall" => "f4b034", _ => "e4ecf8" };
+
+        public Rgba Bloom => Season switch { "spring" => "f8a0c4", "summer" => "fce050", "fall" => "c83c2c", _ => "c84858" };
+
+        public Rgba Water => Season switch { "winter" => "7898c0", "fall" => "4c80a8", _ => "4c9cd8" };
+
+        public (Rgba Top, Rgba Low) Sky => Mood switch
+        {
+            "spring" or "rainbow" => ("78bcf0", "d4f0fc"),
+            "summer" => ("3888e0", "a0dcf8"),
+            "fall" => ("6c98cc", "f8d8a4"),
+            "winter" => ("8ca4c8", "e0e8f4"),
+            "dusk" => ("503078", "fcb450"),
+            "rain" => ("48546c", "98a4b4"),
+            _ => ("0c1030", "203860"),
+        };
+    }
+
+    private static void Paintings()
+    {
+        string[] views = ["settlement", "forest", "river", "ruins", "coast", "highlands", "marsh", "dunes", "isle", "frostpeak", "headland", "hollow", "home", "greenhouse"];
+        string[] seasons = ["spring", "summer", "fall", "winter"];
+        string[] rare = ["dusk", "rain", "rainbow", "aurora"];
+
+        foreach (string view in views)
+        {
+            bool indoors = view is "home" or "greenhouse";
+
+            foreach (string mood in indoors ? seasons : [.. seasons, .. rare])
+            {
+                // Rain never reaches the peak.
+                if (view == "frostpeak" && mood == "rain")
+                {
+                    continue;
+                }
+
+                Picture($"painting_{view}_{mood}", Paint(view, mood), mood);
+            }
+        }
+
+        EaselStages();
+        PaintingSundries();
+    }
+
+    private static void Picture(string name, Canvas scene, string mood)
+    {
+        // Wood for a season, silver for an uncommon hour and gold for the rarest skies.
+        Ramp frame = mood switch { "rainbow" or "aurora" => new("a86c1c", "e8ac34", "fce47c"), "dusk" or "rain" => new("6c7088", "a8b0c4", "e4ecf8"), _ => new("5c3428", "8c5834", "c08850") };
+
+        Canvas large = New(48, 36);
+        large.Box(0, 0, 48, 36, frame).Rect(1, 1, 46, 34, frame.Mid).Rect(1, 1, 46, 1, frame.Light).Rect(2, 2, 44, 32, frame.Dark);
+        large.Blit(scene, 2, 2);
+        Add("view_" + name, large);
+
+        Canvas small = Miniature(scene, 12, 9);
+
+        Canvas icon = New(16, 16);
+        icon.Box(1, 2, 14, 11, frame).Blit(small, 2, 3);
+        Add("item_" + name, icon.Outline());
+
+        // Stood on the floor it rests on two little feet.
+        Canvas stood = New(16, 18);
+        stood.Rect(3, 12, 2, 5, Wood.Mid).Rect(11, 12, 2, 5, Wood.Dark).Box(1, 2, 14, 11, frame).Blit(small, 2, 3);
+        Add(name, stood.Outline());
+
+        // Hung, it has its cord and nail.
+        Canvas hung = New(16, 16);
+        hung.Line(4, 3, 7, 1, "8c6c58").Line(11, 3, 8, 1, "8c6c58").Px(7, 0, "c4c8d4").Px(8, 0, "6c7088").Box(1, 4, 14, 11, frame).Blit(small, 2, 5);
+        Add(name + "_wall", hung.Outline(0.6f));
+    }
+
+    // Each little pixel takes the average of the patch it stands for, with the colour pushed a touch so that it does not turn to mud.
+    private static Canvas Miniature(Canvas scene, int width, int height)
+    {
+        Canvas small = New(width, height);
+
+        for (int y = 0; y < height; y++)
+        {
+            for (int x = 0; x < width; x++)
+            {
+                int left = x * scene.W / width;
+                int right = (x + 1) * scene.W / width;
+                int top = y * scene.H / height;
+                int bottom = (y + 1) * scene.H / height;
+                float r = 0;
+                float g = 0;
+                float b = 0;
+                int count = 0;
+
+                for (int j = top; j < bottom; j++)
+                {
+                    for (int i = left; i < right; i++)
+                    {
+                        Rgba at = scene.Get(i, j);
+                        r += at.R;
+                        g += at.G;
+                        b += at.B;
+                        count++;
+                    }
+                }
+
+                r /= count;
+                g /= count;
+                b /= count;
+                float grey = (r + g + b) / 3;
+
+                static byte Push(float value, float grey) => (byte)Math.Clamp(grey + ((value - grey) * 1.25f), 0, 255);
+
+                small.Px(x, y, new Rgba(Push(r, grey), Push(g, grey), Push(b, grey)));
+            }
+        }
+
+        return small;
+    }
+
+    private static Canvas Paint(string view, string mood)
+    {
+        Daub d = new(view, mood);
+        Canvas scene = New(SceneW, SceneH);
+
+        if (view == "home")
+        {
+            Hearth(d);
+        }
+        else if (view == "greenhouse")
+        {
+            Glasshouse(d);
+        }
+        else
+        {
+            Heavens(d, scene);
+
+            Action<Daub> land = view switch
+            {
+                "settlement" => Homestead,
+                "forest" => Woodland,
+                "river" => RiverBend,
+                "ruins" => OldStones,
+                "coast" => Seaside,
+                "highlands" => HighMeadows,
+                "marsh" => Fen,
+                "dunes" => Desert,
+                "isle" => GullIsle,
+                "frostpeak" => Peak,
+                "headland" => Headland,
+                _ => SteamingHollow,
+            };
+            land(d);
+        }
+
+        // The light of the hour falls on the land.
+        (Rgba Tone, float Weight) light = d.Mood switch { "dusk" => ("8c2c4c", 0.3f), "rain" => ("3c4864", 0.34f), "aurora" => ("101c48", 0.48f), _ => ("ffffff", 0f) };
+
+        for (int y = 0; y < SceneH; y++)
+        {
+            for (int x = 0; x < SceneW; x++)
+            {
+                if (d.Land.Get(x, y).A > 0)
+                {
+                    Rgba was = d.Land.Get(x, y);
+                    Rgba lit = was.Mix(light.Tone, light.Weight);
+                    scene.Px(x, y, was.A == 255 ? lit : lit.WithAlpha(was.A));
+                }
+            }
+        }
+
+        if (d.Mood == "aurora")
+        {
+            // The snow gives back a little of the green overhead.
+            for (int y = SceneH / 2; y < SceneH; y++)
+            {
+                for (int x = 0; x < SceneW; x++)
+                {
+                    if (d.Land.Get(x, y) is { A: 255, R: > 200, G: > 200 })
+                    {
+                        scene.Px(x, y, Rgba.Hex("48e8a8", 40));
+                    }
+                }
+            }
+        }
+
+        foreach ((int x, int y, Rgba color) in d.Lights)
+        {
+            scene.Px(x, y, d.Dim || d.Mood == "rain" || d.Winter ? color : color.Mix("506078", 0.4f));
+        }
+
+        if (view is not ("home" or "greenhouse"))
+        {
+            Falling(d, scene);
+        }
+
+        return scene;
+    }
+
+    private static void Gradient(Canvas c, int y0, int y1, Rgba top, Rgba bottom, int bands = 7)
+    {
+        for (int y = y0; y < y1; y++)
+        {
+            float t = (y - y0) / (float)Math.Max(1, y1 - y0 - 1);
+            float band = MathF.Floor(t * (bands - 0.01f)) / (bands - 1);
+            c.Rect(0, y, c.W, 1, top.Mix(bottom, band));
+        }
+    }
+
+    private static void Cloud(Canvas c, int x, int y, Rgba light, Rgba shade)
+    {
+        c.Rect(x + 1, y + 2, 10, 1, shade).Rect(x, y + 1, 11, 1, light).Rect(x + 2, y, 4, 1, light).Rect(x + 3, y - 1, 2, 1, light).Rect(x + 7, y, 2, 1, light);
+    }
+
+    private static void Heavens(Daub d, Canvas c)
+    {
+        (Rgba top, Rgba low) = d.Sky;
+        Gradient(c, 0, 22, top, low);
+
+        switch (d.Mood)
+        {
+            case "spring":
+                Cloud(c, 4, 3, "ffffff", "c4dcf4");
+                Cloud(c, 26, 7, "ffffff", "c4dcf4");
+                break;
+            case "summer":
+                c.Ellipse(35, 6, 4.5f, 4.5f, Rgba.Hex("fcf0a0", 110)).Ellipse(35, 6, 3, 3, "fce868").Ellipse(34.4f, 5.4f, 1.5f, 1.5f, "fffce0");
+                Cloud(c, 6, 8, "ffffff", "b8dcf4");
+                break;
+            case "fall":
+                Cloud(c, 8, 4, "fcecd0", "d8b4a4");
+                Cloud(c, 28, 2, "fcecd0", "d8b4a4");
+                c.Line(20, 8, 21, 7, "584458").Line(21, 7, 22, 8, "584458").Line(25, 6, 26, 5, "584458").Line(26, 5, 27, 6, "584458");
+                break;
+            case "winter":
+                c.Ellipse(10, 6, 2.5f, 2.5f, "fcfcf0");
+                Cloud(c, 22, 4, "f4f8fc", "c0cce0");
+                Cloud(c, 1, 11, "f4f8fc", "c0cce0");
+                break;
+            case "dusk":
+                c.Ellipse(14, 15, 7, 7, Rgba.Hex("fcd878", 90)).Ellipse(14, 16, 4.5f, 4.5f, "fce070").Ellipse(14, 16, 3, 3, "fff4b8");
+                c.Rect(2, 5, 14, 1, "c8588c").Rect(5, 4, 7, 1, "c8588c").Rect(24, 9, 16, 1, "ec7460").Rect(28, 8, 8, 1, "ec7460").Rect(30, 3, 9, 1, "94488c");
+                break;
+            case "rain":
+                Cloud(c, -2, 2, "6c7890", "505c74");
+                Cloud(c, 12, 4, "7c88a0", "586480");
+                Cloud(c, 25, 2, "6c7890", "505c74");
+                Cloud(c, 34, 5, "7c88a0", "586480");
+                break;
+            case "rainbow":
+                Cloud(c, 1, 3, "ffffff", "c4dcf4");
+                string[] bands = ["e85458", "f49840", "f8e054", "68c858", "4ca0e8", "8464d0"];
+
+                for (int y = 0; y < 22; y++)
+                {
+                    for (int x = 0; x < SceneW; x++)
+                    {
+                        float out_ = MathF.Sqrt(((x + 0.5f - 24) * (x + 0.5f - 24)) + ((y + 0.5f - 26) * (y + 0.5f - 26)));
+                        int band = (int)MathF.Floor((24 - out_) / 1.5f);
+
+                        if (band >= 0 && band < bands.Length)
+                        {
+                            c.Px(x, y, Rgba.Hex(bands[band], 225));
+                        }
+                    }
+                }
+
+                break;
+            default:
+                for (int star = 0; star < 26; star++)
+                {
+                    c.Px(d.Rng.Next(SceneW), d.Rng.Next(16), star % 5 == 0 ? "ffffff" : Rgba.Hex("c8d8ff", 170));
+                }
+
+                // Curtains of light hang in folds.
+                for (int x = 0; x < SceneW; x++)
+                {
+                    int head = 3 + (int)MathF.Round((MathF.Sin(x * 0.21f) * 2.5f) + (MathF.Sin(x * 0.07f) * 2));
+                    int drop = 7 + (int)MathF.Round(MathF.Sin(x * 0.5f) * 2);
+
+                    for (int step = 0; step < drop; step++)
+                    {
+                        Rgba glow = step < 2 ? "d868c8" : "48f0a0";
+                        c.Px(x, head + step, glow.WithAlpha(Math.Max(30, 220 - (step * 24) - (x % 3 * 25))));
+                    }
+                }
+
+                break;
+        }
+    }
+
+    private static void Falling(Daub d, Canvas c)
+    {
+        if (d.Mood == "rain")
+        {
+            for (int drop = 0; drop < 46; drop++)
+            {
+                int x = d.Rng.Next(SceneW + 4);
+                int y = d.Rng.Next(SceneH - 2);
+                c.Px(x, y, Rgba.Hex("d8ecfc", 150)).Px(x - 1, y + 1, Rgba.Hex("d8ecfc", 150)).Px(x - 1, y + 2, Rgba.Hex("d8ecfc", 90));
+            }
+        }
+        else if (d.Mood == "winter" && d.View is not ("dunes" or "isle"))
+        {
+            for (int flake = 0; flake < (d.View == "frostpeak" ? 40 : 18); flake++)
+            {
+                c.Px(d.Rng.Next(SceneW), d.Rng.Next(SceneH), Rgba.Hex("ffffff", 220));
+            }
+        }
+    }
+
+    // A rolling line of land, filled to the foot of the picture.
+    private static void Ridge(Canvas c, int level, float swell, float length, float shift, Rgba color, Rgba? crest = null)
+    {
+        for (int x = 0; x < c.W; x++)
+        {
+            int top = level + (int)MathF.Round(MathF.Sin((x / length) + shift) * swell);
+            c.Rect(x, top, 1, c.H - top, color);
+
+            if (crest is { } edge)
+            {
+                c.Px(x, top, edge);
+            }
+        }
+    }
+
+    private static void Pine(Daub d, int x, int foot, int height)
+    {
+        Canvas c = d.Land;
+        c.Rect(x, foot - 1, 1, 2, "5c3828");
+
+        for (int row = 0; row < height; row++)
+        {
+            int half = (row + 1) / 2;
+            int y = foot - 2 - height + row + 1;
+            c.Rect(x - half, y, (half * 2) + 1, 1, row % 2 == 0 ? d.Winter ? "2c5448" : "206438" : d.Winter ? "3c6454" : "34823c");
+
+            if (d.Snow && row % 3 == 0)
+            {
+                c.Rect(x - half, y, half + 1, 1, "eef4fc");
+            }
+        }
+    }
+
+    private static void Tree(Daub d, int x, int foot, int radius)
+    {
+        Canvas c = d.Land;
+        c.Rect(x - (radius > 4 ? 1 : 0), foot - radius, radius > 4 ? 3 : 1, radius + 1, "6c4430");
+
+        if (d.Winter)
+        {
+            c.Line(x, foot - radius, x - radius + 1, foot - (radius * 2), "6c4430").Line(x, foot - radius, x + radius - 1, foot - (radius * 2) + 1, "6c4430").Line(x, foot - radius, x, foot - (radius * 2) - 1, "6c4430");
+            c.Px(x - radius + 1, foot - (radius * 2) - 1, "eef4fc").Px(x + radius - 1, foot - (radius * 2), "eef4fc").Px(x, foot - (radius * 2) - 2, "eef4fc");
+            return;
+        }
+
+        float cy = foot - radius - (radius * 0.7f);
+        c.Ellipse(x + 0.5f, cy, radius + 0.3f, radius, d.LeafDark).Ellipse(x, cy - 0.5f, radius - 0.6f, radius - 0.8f, d.Leaf).Ellipse(x - (radius / 3f), cy - (radius / 3f), radius / 2.2f, radius / 2.6f, d.LeafLight);
+
+        if (d.Spring)
+        {
+            for (int bud = 0; bud < radius; bud++)
+            {
+                c.Px(x - radius + 1 + d.Rng.Next(radius * 2 - 1), (int)cy - radius + 1 + d.Rng.Next(radius * 2 - 1), bud % 2 == 0 ? "fcd0e4" : "f8a0c4");
+            }
+        }
+    }
+
+    // Small things sprinkled over a patch of ground.
+    private static void Sprinkle(Daub d, int x, int y, int width, int height, int count, params Rgba[] colors)
+    {
+        for (int i = 0; i < count; i++)
+        {
+            d.Land.Px(x + d.Rng.Next(width), y + d.Rng.Next(height), colors[i % colors.Length]);
+        }
+    }
+
+    private static void Homestead(Daub d)
+    {
+        Canvas c = d.Land;
+        Ridge(c, 17, 2, 6, 1, d.Snow ? "ccd8ee" : d.Shade.Mix("6c98b8", 0.45f));
+        Ridge(c, 20, 1.5f, 9, 3, d.Grass);
+
+        // The house on the right, with its chimney.
+        c.Rect(34, 8, 2, 5, "8c5448");
+        c.Rect(27, 15, 13, 8, "f0dcb4").Rect(38, 15, 2, 8, "c8a880");
+        c.Poly("b8443c", (25, 16), (33, 9), (42, 16)).Line(26, 15, 33, 9, "e07058");
+
+        if (d.Snow)
+        {
+            c.Line(26, 15, 33, 9, "f4f8fc").Line(27, 15, 33, 10, "f4f8fc").Line(33, 9, 41, 15, "dce4f4").Rect(34, 7, 2, 1, "f4f8fc");
+        }
+
+        c.Rect(32, 18, 3, 5, "6c3c28").Px(34, 20, "f4c840");
+        d.Lights.AddRange([(29, 17, "fcd850"), (30, 17, "fcd850"), (29, 18, "f0b030"), (30, 18, "f0b030"), (37, 17, "fcd850"), (37, 18, "f0b030")]);
+
+        if (d.Winter || d.Fall || d.Mood == "dusk")
+        {
+            c.Px(35, 6, Rgba.Hex("e8e4ec", 220)).Px(36, 5, Rgba.Hex("e8e4ec", 200)).Px(36, 4, Rgba.Hex("e8e4ec", 180)).Px(37, 3, Rgba.Hex("e8e4ec", 140)).Px(38, 2, Rgba.Hex("e8e4ec", 100));
+        }
+
+        Tree(d, 8, 23, 6);
+
+        // Furrows run down to the painter's feet.
+        Rgba soil = d.Snow ? "d0dcf0" : "a86c44";
+        Rgba furrow = d.Snow ? "b4c4e0" : "845034";
+        c.Poly(soil, (2, 24), (26, 24), (30, 32), (0, 32));
+
+        for (int row = 0; row < 5; row++)
+        {
+            c.Line(4 + (row * 5), 24, (row * 7) - 1, 31, furrow);
+        }
+
+        for (int row = 0; row < 4; row++)
+        {
+            for (int step = 0; step < 3; step++)
+            {
+                int x = 6 + (row * 5) + (int)((row - 2.2f) * step * 0.9f);
+                int y = 25 + (step * 3);
+
+                switch (d.Season)
+                {
+                    case "spring":
+                        c.Px(x, y, "a4e464").Px(x + 1, y - 1, "64b844");
+                        break;
+                    case "summer":
+                        c.Rect(x, y, 1, 2, "34903c").Rect(x - 1, y - 2, 3, 2, "fcd838").Px(x, y - 1, "784020");
+                        break;
+                    case "fall":
+                        c.Rect(x - 1, y, 3, 2, "f08428").Px(x - 1, y, "fcac48").Px(x, y - 1, "4c7830");
+                        break;
+                    default:
+                        c.Px(x, y, "f8fcff");
+                        break;
+                }
+            }
+        }
+
+        if (d.Winter)
+        {
+            c.Ellipse(36, 27, 3, 3, "ffffff").Ellipse(36, 23, 2, 2, "ffffff").Px(35, 22, "302430").Px(37, 22, "302430").Px(36, 23, "f08428").Rect(34, 25, 5, 1, "c8403c").Px(38, 26, "b4c4e0").Px(37, 29, "b4c4e0");
+        }
+        else
+        {
+            for (int x = 31; x < 44; x += 4)
+            {
+                c.Rect(x, 26, 1, 5, "d8b084");
+            }
+
+            c.Rect(31, 27, 13, 1, "e8c89c");
+            Sprinkle(d, 31, 29, 13, 3, 10, d.Bloom, "ffffff", d.Shade);
+        }
+    }
+
+    private static void Woodland(Daub d)
+    {
+        Canvas c = d.Land;
+        Rgba far = d.Snow ? "8ca4bc" : d.Season switch { "spring" => "5c9460", "summer" => "3c7454", "fall" => "a06448", _ => "607c84" };
+
+        for (int x = 0; x < SceneW; x += 4)
+        {
+            int top = 6 + ((x * 7) % 5);
+            c.Poly(far, (x - 3, 20), (x + 2, top), (x + 6, 20));
+        }
+
+        Ridge(c, 19, 1, 5, 0, d.Snow ? "e4ecf8" : d.Shade);
+
+        Pine(d, 12, 22, 10);
+        Pine(d, 31, 23, 12);
+        Tree(d, 18, 21, 4);
+        Tree(d, 26, 20, 3);
+
+        // The path winds in toward the dark between the trunks.
+        Rgba path = d.Snow ? "c4d0e8" : d.Fall ? "d89c5c" : "d4b074";
+        c.Poly(path, (21, 20), (23, 20), (27, 25), (22, 28), (28, 32), (16, 32), (18, 27), (23, 24));
+
+        // Two old trunks frame the view, their boughs across the top.
+        c.Rect(2, 4, 4, 28, "5c3c2c").Rect(2, 4, 1, 28, "8c6044").Line(5, 14, 9, 10, "5c3c2c").Rect(39, 2, 4, 30, "4c3028").Rect(39, 2, 1, 30, "7c5040").Line(39, 11, 35, 8, "4c3028");
+
+        if (d.Winter)
+        {
+            c.Rect(5, 11, 4, 1, "f4f8fc").Rect(35, 7, 4, 1, "f4f8fc").Rect(2, 30, 6, 2, "f4f8fc").Rect(37, 30, 7, 2, "f4f8fc");
+            c.Line(4, 4, 10, 1, "5c3c2c").Line(39, 3, 32, 1, "4c3028").Line(10, 1, 14, 3, "5c3c2c");
+            // A fox crosses the snow.
+            c.Rect(29, 27, 5, 2, "e87830").Rect(33, 25, 3, 3, "e87830").Px(33, 24, "a84424").Px(35, 24, "a84424").Px(35, 27, "fcf4e4").Rect(27, 26, 2, 2, "e87830").Px(27, 26, "fcf4e4").Px(29, 29, "4c3028").Px(33, 29, "4c3028");
+        }
+        else
+        {
+            c.Ellipse(4, 2, 10, 5, d.LeafDark).Ellipse(2, 1, 7, 3.5f, d.Leaf).Ellipse(41, 1, 11, 5.5f, d.LeafDark).Ellipse(39, 0, 7, 3.5f, d.Leaf).Ellipse(14, 0, 5, 3, d.LeafDark);
+            Sprinkle(d, 0, 0, 15, 5, 14, d.LeafLight);
+            Sprinkle(d, 30, 0, 14, 5, 14, d.LeafLight);
+
+            switch (d.Season)
+            {
+                case "spring":
+                    Sprinkle(d, 6, 25, 11, 7, 18, "f8a0c4", "ffffff", "fce050");
+                    Sprinkle(d, 29, 25, 10, 7, 14, "c49cf4", "ffffff");
+                    break;
+                case "summer":
+                    // Light falls through the leaves in bars.
+                    for (int y = 4; y < 27; y++)
+                    {
+                        c.Px(30 - (y / 2), y, Rgba.Hex("fcf8b0", 90)).Px(31 - (y / 2), y, Rgba.Hex("fcf8b0", 90)).Px(37 - (y / 2), y, Rgba.Hex("fcf8b0", 70));
+                    }
+
+                    c.Rect(32, 26, 1, 3, "f4e4c8").Rect(30, 25, 5, 2, "d83c38").Px(31, 25, "ffffff").Px(33, 26, "ffffff").Rect(35, 28, 1, 2, "f4e4c8").Rect(34, 27, 3, 1, "d83c38");
+                    break;
+                default:
+                    Sprinkle(d, 4, 22, 36, 10, 50, "e86c24", "f4ac30", "b83c24");
+                    Sprinkle(d, 6, 6, 32, 16, 14, "f4ac30", "e86c24");
+                    break;
+            }
+        }
+    }
+
+    private static void RiverBend(Daub d)
+    {
+        Canvas c = d.Land;
+        Ridge(c, 15, 2.5f, 7, 4, d.Snow ? "bccce4" : d.Shade.Mix("6490b4", 0.5f));
+        Ridge(c, 19, 1, 8, 1, d.Grass);
+        Rgba water = d.Winter ? "a8cce8" : d.Water.Mix(d.Sky.Low, 0.3f);
+        Rgba glint = d.Winter ? "e4f4fc" : "e4f8ff";
+        c.Poly(d.Winter ? "f4f8fc" : "c8b078", (24, 18), (27, 18), (24, 22), (34, 27), (33, 32), (11, 32), (21, 26), (19, 22));
+        c.Poly(water, (25, 18), (26, 18), (23, 22), (32, 27), (30, 32), (14, 32), (23, 26), (21, 22));
+
+        foreach ((int x, int y, int length) in (ReadOnlySpan<(int, int, int)>)[(23, 21, 2), (27, 26, 3), (20, 29, 4), (25, 31, 3), (23, 24, 2)])
+        {
+            c.Rect(x, y, length, 1, glint);
+        }
+
+        if (d.Winter)
+        {
+            c.Line(22, 25, 27, 28, "7898c0").Line(27, 28, 25, 31, "7898c0").Line(27, 28, 30, 29, "7898c0");
+        }
+
+        // The arched footbridge.
+        c.Poly("8c5834", (14, 25), (20, 21), (30, 21), (37, 25), (37, 27), (31, 24), (20, 24), (14, 27));
+        c.Line(14, 24, 20, 20, "c89058").Line(20, 20, 30, 20, "c89058").Line(30, 20, 37, 24, "c89058");
+
+        foreach (int x in (ReadOnlySpan<int>)[16, 21, 26, 31, 35])
+        {
+            int rail = x < 20 ? 23 - ((x - 14) * 2 / 3) : x > 30 ? 19 + ((x - 30) * 2 / 3) : 19;
+            c.Rect(x, rail - 1, 1, 4, "704428");
+        }
+
+        c.Line(14, 22, 20, 18, "a87048").Line(20, 18, 30, 18, "a87048").Line(30, 18, 37, 22, "a87048");
+
+        if (d.Snow)
+        {
+            c.Line(20, 17, 30, 17, "f4f8fc").Line(15, 21, 19, 18, "f4f8fc");
+        }
+
+        // A willow trails over the near bank.
+        c.Rect(6, 12, 3, 17, "6c4430").Line(7, 14, 11, 9, "6c4430").Line(7, 13, 3, 9, "6c4430");
+
+        if (d.Winter)
+        {
+            foreach (int x in (ReadOnlySpan<int>)[1, 4, 7, 10, 13])
+            {
+                c.Line(x, 8, x - 1, 17, Rgba.Hex("8c6450", 200)).Px(x, 7, "f4f8fc");
+            }
+        }
+        else
+        {
+            c.Ellipse(7, 8, 8, 5, d.LeafDark).Ellipse(6, 7, 5.5f, 3.5f, d.Leaf);
+
+            for (int x = 0; x < 16; x += 2)
+            {
+                c.Line(x, 8 + (x % 3), x, 14 + ((x * 5) % 7), x % 4 == 0 ? d.Leaf : d.LeafLight);
+            }
+        }
+
+        foreach (int x in (ReadOnlySpan<int>)[36, 38, 41, 43])
+        {
+            c.Line(x, 31, x, 26 + (x % 3), d.Snow ? "a89c84" : d.Fall ? "b89040" : "4c8c34").Rect(x, 24 + (x % 3), 1, 2, "7c4828");
+        }
+
+        if (d.Spring)
+        {
+            Sprinkle(d, 0, 29, 13, 3, 12, "f8a0c4", "ffffff");
+        }
+        else if (d.Summer)
+        {
+            c.Rect(27, 29, 3, 1, "48a050").Px(28, 28, "fcfcfc").Rect(22, 22, 2, 1, "48a050").Px(22, 21, "f8a0c4");
+        }
+        else if (d.Fall)
+        {
+            Sprinkle(d, 14, 22, 18, 10, 14, "e86c24", "f4ac30");
+        }
+    }
+
+    private static void OldStones(Daub d)
+    {
+        Canvas c = d.Land;
+        Ridge(c, 18, 1.5f, 6, 2, d.Snow ? "ccd8ee" : d.Shade.Mix("7488ac", 0.45f));
+        Ridge(c, 23, 2, 14, -1.6f, d.Grass, d.Snow ? "ffffff" : d.LeafLight);
+        Rgba stone = "b4acbc";
+        Rgba dark = "787088";
+        Rgba light = "dcd4e0";
+
+        // A broken arch and the columns that went with it.
+        c.Rect(10, 8, 5, 17, stone).Rect(10, 8, 1, 17, light).Rect(14, 8, 1, 17, dark);
+        c.Rect(25, 8, 5, 16, stone).Rect(25, 8, 1, 16, light).Rect(29, 8, 1, 16, dark);
+        c.Poly(stone, (9, 9), (12, 4), (17, 2), (22, 2), (21, 5), (17, 6), (15, 9)).Poly(stone, (26, 9), (25, 6), (27, 5), (30, 9)).Line(12, 4, 17, 2, light).Line(17, 2, 22, 2, light).Line(17, 6, 21, 5, dark);
+        c.Rect(9, 23, 7, 2, dark).Rect(24, 22, 7, 2, dark);
+        c.Rect(35, 16, 4, 8, stone).Rect(35, 16, 1, 8, light).Line(35, 16, 38, 14, stone).Rect(38, 15, 1, 9, dark);
+        c.Rect(2, 26, 8, 4, stone).Rect(2, 26, 8, 1, light).Rect(2, 29, 8, 1, dark).Rect(31, 27, 5, 3, dark).Rect(31, 27, 5, 1, stone);
+
+        foreach ((int x, int y) in (ReadOnlySpan<(int, int)>)[(11, 12), (12, 17), (27, 14), (26, 19), (13, 20), (36, 20)])
+        {
+            c.Rect(x, y, 3, 1, dark);
+        }
+
+        if (d.Snow)
+        {
+            c.Line(10, 8, 17, 2, "ffffff").Rect(17, 1, 6, 1, "ffffff").Rect(25, 5, 5, 1, "ffffff").Rect(35, 14, 4, 2, "ffffff").Rect(2, 25, 8, 1, "ffffff").Rect(31, 26, 5, 1, "ffffff");
+            c.Line(20, 24, 17, 31, "b4c4e0").Px(18, 27, "8c9cc0").Px(21, 29, "8c9cc0").Px(19, 31, "8c9cc0");
+        }
+        else
+        {
+            // Ivy climbs, and turns with the year.
+            Rgba ivy = d.Fall ? "c84428" : d.Summer ? "2c7c34" : "58a844";
+
+            foreach ((int x, int y) in (ReadOnlySpan<(int, int)>)[(11, 22), (10, 19), (12, 18), (11, 15), (13, 12), (12, 9), (15, 5), (28, 21), (29, 18), (28, 16), (37, 21), (3, 27)])
+            {
+                c.Rect(x, y, 2, 2, ivy).Px(x + 1, y - 1, d.LeafLight);
+            }
+
+            Sprinkle(d, 14, 24, 20, 8, 22, d.Bloom, d.Spring ? "ffffff" : d.Shade, d.Spring ? "fce050" : d.LeafDark);
+        }
+
+        if (d.Summer)
+        {
+            c.Px(20, 14, "fca030").Px(21, 15, "4c2c20").Px(22, 14, "fca030").Px(32, 11, "ffffff").Px(33, 12, "4c2c20").Px(34, 11, "ffffff");
+        }
+
+        Tree(d, 41, 21, 4);
+
+        // Something still glows under the arch of an evening.
+        d.Lights.AddRange([(19, 19, "8cf4e0"), (20, 20, "d0fcf4"), (19, 20, "58c8c0")]);
+    }
+
+    private static void Seaside(Daub d)
+    {
+        Canvas c = d.Land;
+        Rgba sea = d.Winter ? "4c6c94" : d.Fall ? "2c7490" : "2c84c4";
+        sea = sea.Mix(d.Sky.Low, 0.22f);
+        c.Rect(0, 16, 44, 16, sea).Rect(0, 16, 44, 1, sea.Mix("ffffff", 0.35f));
+
+        for (int i = 0; i < 22; i++)
+        {
+            c.Rect(d.Rng.Next(42), 18 + d.Rng.Next(8), 2 + (i % 2), 1, sea.Mix(d.Sky.Low, 0.55f));
+        }
+
+        // A headland across the bay, and a sail.
+        c.Poly(d.Snow ? "a8b8d4" : d.Shade.Mix("587ca8", 0.55f), (28, 17), (33, 12), (38, 13), (44, 9), (44, 17));
+        c.Poly("fcf4e4", (11, 10), (11, 17), (6, 17)).Poly("e07058", (12, 12), (12, 17), (15, 17)).Rect(5, 18, 12, 1, "6c4430");
+
+        // The sand curves up from the right, edged with foam.
+        Rgba sand = d.Snow ? "e8e4ec" : d.Fall ? "e0b478" : "f4d898";
+        c.Poly("ffffff", (0, 31), (10, 28), (22, 26), (32, 22), (44, 20), (44, 32), (0, 32));
+        c.Poly(sand, (2, 32), (12, 29), (23, 27), (33, 23), (44, 21), (44, 32));
+        c.Line(0, 27, 9, 25, Rgba.Hex("ffffff", 170)).Line(14, 24, 22, 22, Rgba.Hex("ffffff", 170));
+        Sprinkle(d, 20, 28, 23, 4, 14, sand.Mix("804820", 0.35f), "ffffff");
+
+        switch (d.Season)
+        {
+            case "spring":
+                // A rowboat drawn up.
+                c.Poly("c86038", (26, 25), (40, 24), (37, 29), (29, 29)).Rect(27, 25, 13, 1, "fcf4e4").Line(33, 19, 35, 25, "8c5834");
+
+                foreach ((int x, int y) in (ReadOnlySpan<(int, int)>)[(20, 7), (26, 10), (17, 12)])
+                {
+                    c.Line(x, y, x + 2, y + 1, "ffffff").Line(x + 2, y + 1, x + 4, y, "ffffff");
+                }
+
+                break;
+            case "summer":
+                c.Line(34, 19, 36, 30, "8c5834").Poly("e8484c", (25, 20), (29, 15), (36, 14), (41, 18), (42, 21)).Poly("fcf4e4", (31, 20), (33, 15), (36, 20)).Rect(24, 29, 9, 2, "3c9cd4").Rect(26, 29, 2, 2, "fcf4e4").Ellipse(39.5f, 28.5f, 2, 2, "fce050");
+                break;
+            case "fall":
+                c.Line(25, 28, 39, 25, "9c7454").Line(26, 29, 40, 26, "7c5844").Line(31, 27, 29, 23, "9c7454").Line(36, 26, 39, 23, "9c7454");
+
+                foreach (int x in (ReadOnlySpan<int>)[39, 40, 41, 42, 43])
+                {
+                    c.Line(x, 25 + (x % 3), x + (x % 2), 19 + (x % 4), x % 2 == 0 ? "c87c28" : "e0a830");
+                }
+
+                Sprinkle(d, 22, 29, 18, 3, 6, "c83c2c", "e87830");
+                break;
+            default:
+                c.Ball(35, 25, 6, 3.5f, new Ramp("484860", "6c6c84", "9498ac")).Rect(30, 21, 10, 2, "f4f8fc").Ball(27, 28, 3, 2, new Ramp("484860", "6c6c84", "9498ac")).Rect(25, 26, 5, 1, "f4f8fc");
+                c.Rect(2, 22, 5, 1, "e4f0fc").Rect(3, 23, 3, 1, "c4d8ec").Rect(16, 20, 4, 1, "e4f0fc");
+                break;
+        }
+    }
+
+    private static void HighMeadows(Daub d)
+    {
+        Canvas c = d.Land;
+        Rgba rock = d.Fall ? "8c7090" : "7888b4";
+        c.Poly(rock, (-4, 22), (10, 6), (24, 22)).Poly(rock.Mix("283058", 0.25f), (14, 22), (30, 3), (48, 22));
+        c.Poly("f4f8fc", (6, 11), (10, 6), (14, 11), (12, 10), (10, 12), (8, 10)).Poly("f4f8fc", (25, 9), (30, 3), (36, 10), (33, 9), (31, 11), (28, 8));
+
+        if (d.Winter)
+        {
+            c.Poly("f4f8fc", (3, 14), (10, 6), (17, 14), (13, 13), (10, 17), (7, 13)).Poly("f4f8fc", (22, 13), (30, 3), (40, 14), (35, 13), (31, 18), (27, 12));
+        }
+
+        Ridge(c, 20, 3, 7, 2.5f, d.Grass, d.Snow ? "ffffff" : d.LeafLight);
+        Ridge(c, 26, 2, 9, 0.5f, d.Snow ? "d4e0f4" : d.Shade, d.Snow ? "ffffff" : d.Grass);
+
+        // A cairn on the near slope, and a wind bent pine.
+        c.Ellipse(34, 27, 4, 2, "8c849c").Ellipse(34, 24.5f, 3, 1.8f, "a8a0b4").Ellipse(34.5f, 22.5f, 2, 1.4f, "c4bcd0").Rect(34, 17, 1, 5, "6c4430").Poly(d.Spring ? "3c9ce0" : d.Fall ? "f4ac30" : "e8484c", (35, 17), (40, 18), (35, 20));
+        c.Line(6, 29, 7, 21, "6c4430").Line(7, 22, 12, 19, "6c4430");
+        Rgba needle = d.Winter ? "2c5448" : "20603c";
+        c.Ellipse(11, 18, 6, 2.2f, needle).Ellipse(9, 15, 4, 1.8f, needle).Ellipse(14, 21, 3, 1.5f, needle);
+
+        if (d.Snow)
+        {
+            c.Rect(7, 14, 5, 1, "f4f8fc").Rect(7, 16, 9, 1, "f4f8fc").Rect(13, 20, 3, 1, "f4f8fc").Rect(31, 25, 5, 1, "ffffff").Rect(33, 21, 3, 1, "ffffff");
+        }
+
+        // Sheep, two of them, wherever there is grazing.
+        foreach ((int x, int y) in (ReadOnlySpan<(int, int)>)[(18, 24), (25, 28)])
+        {
+            c.Ellipse(x, y, 3, 2, d.Snow ? "d8d0c4" : "fcf4ec").Rect(x + 2, y - 2, 2, 2, "3c2c34").Px(x - 2, y + 2, "3c2c34").Px(x + 1, y + 2, "3c2c34");
+        }
+
+        if (d.Spring)
+        {
+            Sprinkle(d, 0, 24, 44, 8, 40, "f8a0c4", "ffffff", "8ca0f4");
+        }
+        else if (d.Summer)
+        {
+            Sprinkle(d, 0, 23, 44, 9, 46, "fce050", "ffffff", "c474e4");
+        }
+        else if (d.Fall)
+        {
+            Sprinkle(d, 0, 22, 44, 10, 36, "c84c2c", "e8c454", "84502c");
+        }
+    }
+
+    private static void Fen(Daub d)
+    {
+        Canvas c = d.Land;
+        Rgba far = d.Snow ? "b4c0d8" : d.Season switch { "spring" => "6c9c74", "summer" => "4c7c60", "fall" => "94704c", _ => "7c8c98" };
+
+        for (int x = 1; x < 44; x += 5)
+        {
+            c.Ellipse(x + ((x * 3) % 4), 17, 3.5f, 2 + ((x * 7) % 3), far);
+        }
+
+        Rgba mud = d.Snow ? "dce4f4" : d.Season switch { "spring" => "789c48", "summer" => "5c8438", "fall" => "a08440", _ => "8c8c6c" };
+        c.Rect(0, 18, 44, 14, mud);
+        Rgba water = d.Winter ? "98bcd8" : d.Sky.Low.Mix("2c5c5c", 0.5f);
+        c.Ellipse(24, 23, 15, 3, water).Ellipse(12, 29, 14, 3.5f, water).Ellipse(36, 30, 10, 2.5f, water);
+        c.Rect(17, 22, 7, 1, water.Mix("ffffff", 0.45f)).Rect(6, 29, 5, 1, water.Mix("ffffff", 0.45f)).Rect(32, 30, 4, 1, water.Mix("ffffff", 0.45f));
+
+        // A dead tree stands in it.
+        c.Line(31, 24, 30, 8, "4c3c3c").Line(32, 24, 31, 10, "4c3c3c").Line(30, 13, 25, 8, "4c3c3c").Line(31, 11, 36, 6, "4c3c3c").Line(25, 8, 24, 5, "4c3c3c").Line(34, 8, 38, 9, "4c3c3c").Line(30, 8, 28, 4, "4c3c3c");
+        c.Line(30, 25, 31, 27, Rgba.Hex("382c3c", 150)).Line(32, 25, 29, 28, Rgba.Hex("382c3c", 120));
+
+        // Planks lead out across the water.
+        for (int plank = 0; plank < 6; plank++)
+        {
+            int y = 31 - (plank * 2);
+            int width = 9 - plank;
+            c.Rect(17 + plank + (plank / 2), y, width, 1, d.Snow ? "e8ecf8" : "b48054").Rect(17 + plank + (plank / 2), y + 1, width, 1, "70482c");
+        }
+
+        foreach ((int x, int top) in (ReadOnlySpan<(int, int)>)[(2, 17), (4, 14), (7, 19), (38, 19), (41, 15), (43, 20), (10, 21)])
+        {
+            c.Line(x, 27, x, top, d.Winter ? "a89470" : d.Fall ? "c8a048" : "3c7830").Rect(x, top, 1, 4, "6c3c24").Px(x, top - 1, d.Winter ? "f4f8fc" : "d8c078");
+        }
+
+        switch (d.Season)
+        {
+            case "spring":
+                c.Rect(10, 29, 3, 1, "58a844").Rect(27, 22, 3, 1, "58a844").Rect(36, 30, 3, 1, "58a844").Ellipse(8, 31, 2, 1, "fcf4ec").Rect(9, 29, 2, 2, "fcf4ec").Px(11, 29, "f08428").Px(5, 31, "fce050").Px(3, 31, "fce050");
+                break;
+            case "summer":
+                c.Rect(8, 29, 4, 1, "2c8c44").Px(10, 28, "f878b4").Px(9, 28, "fcc0dc").Rect(26, 23, 4, 1, "2c8c44").Px(28, 22, "f878b4").Rect(34, 29, 4, 1, "2c8c44");
+                c.Px(14, 14, "40d8d0").Px(15, 14, "207890").Px(13, 13, Rgba.Hex("ffffff", 200)).Px(16, 13, Rgba.Hex("ffffff", 200));
+                break;
+            case "fall":
+                Sprinkle(d, 6, 21, 34, 10, 24, "e87830", "c84424", "f4c040");
+                c.Line(9, 8, 11, 7, "4c3c3c").Line(11, 7, 13, 8, "4c3c3c").Line(15, 10, 17, 9, "4c3c3c").Line(17, 9, 19, 10, "4c3c3c");
+                break;
+            default:
+                c.Line(9, 28, 15, 30, "e8f4fc").Line(24, 22, 29, 24, "e8f4fc").Rect(30, 7, 2, 1, "f4f8fc").Rect(25, 7, 3, 1, "f4f8fc");
+                break;
+        }
+
+        // Mist, and lights that wander when it is dim.
+        c.Rect(0, 18, 20, 1, Rgba.Hex("e8f4f4", 130)).Rect(22, 19, 22, 1, Rgba.Hex("e8f4f4", 100)).Rect(8, 16, 14, 1, Rgba.Hex("e8f4f4", 80));
+
+        if (d.Mood is "dusk" or "aurora" or "summer")
+        {
+            d.Lights.AddRange([(13, 18, "e8fc70"), (22, 15, "e8fc70"), (37, 23, "e8fc70"), (5, 24, "e8fc70")]);
+        }
+    }
+
+    private static void Desert(Daub d)
+    {
+        Canvas c = d.Land;
+        (Rgba far, Rgba mid, Rgba near, Rgba shade) = d.Season switch
+        {
+            "spring" => ((Rgba)"d89c8c", (Rgba)"f0c478", (Rgba)"f8d890", (Rgba)"d8a060"),
+            "summer" => ("c87858", "f4b450", "fcd068", "d08838"),
+            "fall" => ("a85860", "d88444", "eca454", "a85c34"),
+            _ => ("8c7ca8", "c0a0a8", "dcc4c0", "9c84a0"),
+        };
+
+        // A table mountain far off.
+        c.Poly(far, (4, 20), (8, 11), (17, 11), (19, 15), (22, 15), (25, 20)).Rect(8, 11, 9, 1, far.Mix("fff0d0", 0.4f));
+        Ridge(c, 20, 3, 8, 1.2f, mid, mid.Mix("fff4d0", 0.45f));
+        Ridge(c, 26, 3, 10, 4f, near, near.Mix("ffffff", 0.45f));
+
+        for (int y = 0; y < 5; y++)
+        {
+            c.Rect(24 + (y * 2), 26 + y, 12 - y, 1, shade);
+        }
+
+        // The tall cactus.
+        Rgba cactus = d.Winter ? "547c68" : "3c8844";
+        c.Rect(33, 12, 4, 17, cactus).Rect(34, 11, 2, 1, cactus).Rect(29, 17, 2, 6, cactus).Rect(29, 22, 5, 2, cactus).Rect(39, 14, 2, 7, cactus).Rect(36, 20, 4, 2, cactus).Rect(34, 12, 1, 16, "70b860").Px(29, 17, "70b860").Px(39, 14, "70b860").Rect(32, 29, 9, 1, shade);
+
+        switch (d.Season)
+        {
+            case "spring":
+                c.Rect(34, 9, 2, 2, "f878b4").Rect(29, 15, 2, 2, "f878b4").Rect(39, 12, 2, 2, "fce050");
+                Sprinkle(d, 0, 24, 28, 8, 26, "f878b4", "fce050", "58a844");
+                break;
+            case "summer":
+                // A string of camels in the heat.
+                foreach (int x in (ReadOnlySpan<int>)[7, 17])
+                {
+                    c.Rect(x, 21, 6, 3, "844c34").Px(x + 1, 20, "844c34").Px(x + 3, 20, "844c34").Line(x + 5, 21, x + 7, 18, "844c34").Rect(x + 7, 18, 2, 1, "844c34").Line(x, 24, x, 26, "844c34").Line(x + 2, 24, x + 1, 26, "844c34").Line(x + 5, 24, x + 5, 26, "844c34").Rect(x + 2, 21, 2, 2, "d84848");
+                }
+
+                c.Rect(3, 18, 8, 1, Rgba.Hex("ffffff", 90)).Rect(20, 16, 10, 1, Rgba.Hex("ffffff", 90));
+                break;
+            case "fall":
+                c.Ellipse(12, 27, 4, 4, Rgba.Hex("8c5430", 140)).Line(9, 24, 15, 30, "84502c").Line(15, 24, 9, 30, "84502c").Line(12, 23, 12, 30, "a87040").Line(8, 27, 16, 27, "a87040");
+                c.Line(2, 26, 6, 26, Rgba.Hex("fcecd0", 180)).Line(1, 29, 5, 29, Rgba.Hex("fcecd0", 180));
+                Sprinkle(d, 0, 27, 30, 5, 10, shade);
+                break;
+            default:
+                // Pale bones, and a thin moon.
+                c.Ellipse(12, 27, 2.5f, 2, "fcf4e4").Px(11, 27, "5c4860").Px(13, 27, "5c4860").Line(10, 26, 8, 24, "fcf4e4").Line(14, 26, 16, 24, "fcf4e4").Rect(16, 28, 6, 1, "ecdcd4").Px(17, 27, "ecdcd4").Px(19, 27, "ecdcd4").Px(21, 27, "ecdcd4");
+                c.Ellipse(8, 5, 2.8f, 2.8f, "fcfcf0").Ellipse(9.4f, 4.4f, 2.3f, 2.3f, d.Sky.Top.Mix(d.Sky.Low, 0.15f));
+                break;
+        }
+    }
+
+    private static void GullIsle(Daub d)
+    {
+        Canvas c = d.Land;
+        Rgba sea = d.Winter ? "547494" : d.Fall ? "1c808c" : "18a0b8";
+        sea = sea.Mix(d.Sky.Low, 0.2f);
+        c.Rect(0, 17, 44, 15, sea).Rect(0, 17, 44, 1, sea.Mix("ffffff", 0.4f));
+
+        for (int i = 0; i < 26; i++)
+        {
+            c.Rect(d.Rng.Next(42), 19 + d.Rng.Next(13), 2 + (i % 2), 1, sea.Mix("e8fcff", 0.4f));
+        }
+
+        // The isle itself, ringed with shallows.
+        c.Ellipse(21, 26, 18, 4.5f, sea.Mix("a0f8e8", 0.55f)).Ellipse(21, 26, 15, 3.5f, "ffffff");
+        c.Ellipse(21, 25, 14, 4, d.Winter ? "e0d4bc" : "f8dc98").Ellipse(19, 23, 9, 3, d.Winter ? "849470" : d.Fall ? "a0a040" : "50ac40");
+
+        // Two palms lean apart.
+        c.Line(18, 23, 15, 15, "8c5c38").Line(19, 23, 16, 15, "a87448").Line(15, 15, 16, 10, "a87448").Line(22, 24, 26, 18, "8c5c38").Line(26, 18, 27, 15, "8c5c38");
+        Rgba frond = d.Fall ? "b8a030" : d.Winter ? "4c7c58" : "2c9840";
+        Rgba bright = d.Fall ? "e8c040" : d.Winter ? "74a470" : "64cc48";
+
+        foreach ((int x, int y, int dx, int dy) in (ReadOnlySpan<(int, int, int, int)>)[(16, 9, -9, 4), (16, 9, -7, -2), (16, 9, 1, -5), (16, 9, 8, -1), (16, 9, 9, 4), (27, 14, -5, 3), (27, 14, -2, -4), (27, 14, 6, -2), (27, 14, 7, 3)])
+        {
+            c.Line(x, y, x + (dx / 2), y + (dy / 2) - 2, bright).Line(x + (dx / 2), y + (dy / 2) - 2, x + dx, y + dy, frond).Line(x, y + 1, x + (dx / 2), y + (dy / 2) - 1, frond);
+        }
+
+        c.Ellipse(15.5f, 11, 1.4f, 1.4f, "784428").Ellipse(17.8f, 11, 1.4f, 1.4f, "8c5430");
+
+        foreach ((int x, int y) in (ReadOnlySpan<(int, int)>)[(31, 6), (36, 10), (5, 4)])
+        {
+            c.Line(x, y, x + 2, y + 1, "ffffff").Line(x + 2, y + 1, x + 4, y, "ffffff");
+        }
+
+        switch (d.Season)
+        {
+            case "spring":
+                c.Px(14, 22, "f878b4").Px(17, 21, "ffffff").Px(23, 22, "f878b4").Px(20, 23, "fce050").Px(12, 23, "fce050");
+                c.Rect(2, 14, 1, 4, "8c5834").Poly("fcf4e4", (3, 14), (3, 17), (7, 17)).Rect(0, 18, 8, 1, "6c4430");
+                break;
+            case "summer":
+                c.Poly("fcf4e4", (37, 12), (37, 19), (32, 19)).Poly("e8484c", (38, 14), (38, 19), (42, 19)).Rect(31, 20, 12, 1, "8c4c30").Rect(32, 21, 10, 1, "6c3820");
+                c.Rect(28, 25, 6, 2, "e8484c").Rect(30, 25, 2, 2, "fcf4e4").Px(10, 26, "f08040").Px(9, 27, "f08040").Px(11, 27, "f08040");
+                break;
+            case "fall":
+                c.Ellipse(29, 25, 2.5f, 2, "a86c3c").Rect(27, 24, 5, 1, "6c4020").Line(9, 26, 13, 27, "9c7454");
+                Sprinkle(d, 10, 22, 22, 6, 12, "e87830", "c84424");
+                break;
+            default:
+                // Swell breaks over the near rocks.
+                c.Ball(6, 29, 4, 3, new Ramp("383850", "585870", "808098")).Ball(38, 28, 5, 3.5f, new Ramp("383850", "585870", "808098"));
+                Sprinkle(d, 1, 23, 11, 5, 18, "ffffff", "d8ecfc");
+                Sprinkle(d, 32, 22, 11, 5, 18, "ffffff", "d8ecfc");
+                break;
+        }
+    }
+
+    private static void Peak(Daub d)
+    {
+        Canvas c = d.Land;
+        Rgba rock = d.Season switch { "spring" => "8c7cac", "summer" => "5c74a4", "fall" => "846c8c", _ => "7488b0" };
+        c.Poly(rock.Mix("e8f0fc", 0.35f), (-6, 24), (8, 11), (20, 24)).Poly(rock.Mix("e8f0fc", 0.3f), (28, 24), (38, 9), (50, 24));
+        c.Poly(rock, (4, 25), (22, 1), (40, 25)).Poly(rock.Mix("181c40", 0.25f), (22, 1), (40, 25), (24, 25), (27, 16), (22, 9));
+
+        // The cap reaches further down the colder it gets.
+        int reach = d.Season switch { "summer" => 9, "spring" => 12, "fall" => 11, _ => 17 };
+        c.Poly("f8fcff", (22, 1), (22 - (reach * 3 / 4), reach + 1), (19, reach - 2), (21, reach + 3), (24, reach - 1), (27, reach + 2), (22 + (reach * 3 / 4), reach + 1)).Poly(d.Spring ? "fcd8e4" : "c8d8f4", (22, 1), (22 + (reach * 3 / 4), reach + 1), (27, reach + 2), (24, reach - 1), (25, reach - 4));
+        c.Poly("f8fcff", (33, 16), (38, 9), (43, 16), (40, 14), (38, 17), (36, 14)).Poly("f8fcff", (4, 15), (8, 11), (12, 15), (10, 14), (8, 17), (6, 14));
+
+        Rgba low = d.Season switch { "spring" => "b0d490", "summer" => "6cac50", "fall" => "c49c58", _ => "eef4fc" };
+        Ridge(c, 24, 1.5f, 6, 1, low, "ffffff");
+
+        if (!d.Winter)
+        {
+            c.Ellipse(8, 29, 6, 2, "f4f8fc").Ellipse(37, 27, 5, 1.6f, "f4f8fc");
+        }
+
+        if (d.Summer)
+        {
+            // Meltwater comes down to a tarn.
+            c.Line(21, 15, 19, 21, "8cd0f4").Line(19, 21, 22, 27, "8cd0f4").Ellipse(23, 29, 8, 2.5f, "4ca4dc").Rect(19, 29, 5, 1, "d4f4fc");
+        }
+
+        foreach ((int x, int foot, int height) in (ReadOnlySpan<(int, int, int)>)[(3, 30, 9), (8, 28, 6), (40, 31, 11), (35, 28, 6)])
+        {
+            if (d.Fall)
+            {
+                c.Rect(x, foot - 1, 1, 2, "5c3828");
+
+                for (int row = 0; row < height; row++)
+                {
+                    int half = (row + 1) / 2;
+                    c.Rect(x - half, foot - height - 1 + row, (half * 2) + 1, 1, row % 2 == 0 ? "c88820" : "f4b830");
+                }
+            }
+            else
+            {
+                Pine(d, x, foot, height);
+            }
+        }
+
+        if (d.Spring)
+        {
+            Sprinkle(d, 10, 27, 24, 5, 22, "f878b4", "ffffff", "8ca0f4");
+        }
+        else if (d.Winter)
+        {
+            // Something large has walked by.
+            foreach ((int x, int y) in (ReadOnlySpan<(int, int)>)[(30, 31), (27, 29), (28, 27), (25, 26), (25, 24)])
+            {
+                c.Rect(x, y, 2, 1, "a0b4dc");
+            }
+
+            c.Rect(14, 24, 6, 4, "8c5430").Poly("eef4fc", (12, 25), (17, 21), (22, 25));
+            d.Lights.AddRange([(16, 26, "fcd850"), (17, 26, "f0b030")]);
+        }
+        else if (d.Fall)
+        {
+            Sprinkle(d, 10, 26, 24, 6, 22, "c84c2c", "84502c", "e8c454");
+        }
+    }
+
+    private static void Headland(Daub d)
+    {
+        Canvas c = d.Land;
+        Rgba sea = d.Winter ? "405c84" : d.Fall ? "28607c" : "2870ac";
+        sea = sea.Mix(d.Sky.Low, 0.2f);
+        c.Rect(0, 19, 44, 13, sea).Rect(0, 19, 44, 1, sea.Mix("ffffff", 0.35f));
+
+        for (int i = 0; i < 16; i++)
+        {
+            c.Rect(d.Rng.Next(22), 21 + d.Rng.Next(10), 3, 1, sea.Mix("e8fcff", 0.35f));
+        }
+
+        // The cliff, with grass along its crown.
+        c.Poly("9c7c70", (20, 32), (23, 23), (21, 19), (27, 16), (44, 14), (44, 32)).Poly("745864", (30, 32), (33, 22), (31, 18), (36, 24), (38, 32));
+        c.Line(23, 25, 29, 25, "b89888").Line(36, 21, 43, 21, "b89888").Line(24, 29, 30, 29, "745864");
+        c.Poly(d.Grass, (21, 19), (27, 16), (44, 14), (44, 17), (33, 18), (28, 20), (23, 20)).Line(27, 16, 44, 14, d.Snow ? "ffffff" : d.LeafLight);
+
+        // The lamp.
+        c.Poly("f8f4ec", (33, 17), (34, 6), (39, 6), (40, 17)).Rect(34, 8, 6, 2, "d8403c").Rect(33, 13, 7, 2, "d8403c").Rect(38, 6, 1, 11, Rgba.Hex("5c4868", 90)).Rect(35, 15, 2, 2, "5c3428").Rect(33, 5, 8, 1, "3c3448").Rect(35, 2, 4, 3, "8cd8f0").Poly("b83830", (34, 2), (37, -1), (40, 2));
+        d.Lights.AddRange([(36, 3, "fff4a0"), (37, 3, "fff4a0"), (36, 4, "fcd850"), (37, 4, "fcd850")]);
+
+        if (d.Dim || d.Mood == "rain")
+        {
+            for (int x = 1; x < 34; x++)
+            {
+                int spread = (34 - x) / 6;
+
+                for (int y = 3 - spread; y <= 4 + spread; y++)
+                {
+                    d.Lights.Add((x, y, Rgba.Hex("fff0a0", 45 + (x * 2))));
+                }
+            }
+        }
+
+        // Surf at the foot.
+        Sprinkle(d, 14, 28, 12, 4, d.Winter ? 34 : 18, "ffffff", "d4ecfc");
+
+        switch (d.Season)
+        {
+            case "spring":
+                Sprinkle(d, 23, 17, 10, 3, 14, "f878b4", "ffffff");
+
+                foreach ((int x, int y) in (ReadOnlySpan<(int, int)>)[(7, 6), (15, 10), (20, 4), (10, 13)])
+                {
+                    c.Line(x, y, x + 2, y + 1, "ffffff").Line(x + 2, y + 1, x + 4, y, "ffffff");
+                }
+
+                break;
+            case "summer":
+                c.Poly("fcf4e4", (10, 14), (10, 23), (4, 23)).Poly("e8c040", (11, 16), (11, 23), (15, 23)).Rect(3, 24, 14, 1, "8c4c30").Rect(5, 25, 10, 1, "6c3820");
+                Sprinkle(d, 23, 16, 10, 4, 8, "fce050");
+                break;
+            case "fall":
+                c.Rect(23, 16, 3, 3, "c87028").Rect(27, 15, 3, 2, "a84424").Rect(30, 14, 2, 3, "d89830").Rect(41, 12, 3, 3, "c87028");
+                // A spout far out.
+                c.Ellipse(8, 25, 5, 1.5f, "243c54").Line(8, 23, 8, 20, "e8fcff").Line(8, 20, 6, 18, "e8fcff").Line(8, 20, 10, 18, "e8fcff");
+                break;
+            default:
+                c.Poly("e4f0fc", (2, 22), (6, 19), (9, 22)).Poly("e4f0fc", (12, 26), (15, 24), (19, 26)).Rect(2, 22, 8, 1, "a8c8e8").Rect(12, 26, 8, 1, "a8c8e8").Rect(33, 4, 8, 1, "f4f8fc");
+                break;
+        }
+    }
+
+    private static void SteamingHollow(Daub d)
+    {
+        Canvas c = d.Land;
+        Rgba wall = d.Snow ? "8c849c" : "a0705c";
+        Rgba dark = d.Snow ? "605874" : "704850";
+        c.Poly(wall, (0, 6), (7, 8), (10, 14), (15, 17), (16, 22), (0, 24)).Poly(dark, (44, 3), (36, 7), (34, 13), (29, 16), (28, 22), (44, 24));
+        c.Poly(wall.Mix("382848", 0.35f), (10, 20), (15, 12), (21, 15), (26, 10), (33, 20));
+        c.Line(0, 6, 7, 8, d.Snow ? "ffffff" : d.LeafLight).Line(36, 7, 44, 3, d.Snow ? "ffffff" : d.LeafLight).Line(2, 14, 8, 15, dark).Line(35, 16, 42, 14, wall);
+        c.Rect(0, 21, 44, 11, d.Snow ? "d8e0f0" : "b89078");
+
+        // The warm pool, ringed with stones.
+        c.Ellipse(22, 26, 17, 5.5f, "787084").Ellipse(22, 25.5f, 15, 4.2f, "38b8b8").Ellipse(22, 26, 11, 2.8f, "68dcd0").Rect(16, 25, 6, 1, "d0fcf4").Rect(24, 28, 7, 1, "d0fcf4");
+
+        foreach ((int x, int y) in (ReadOnlySpan<(int, int)>)[(6, 27), (9, 30), (18, 31), (29, 31), (37, 28), (33, 22), (11, 22)])
+        {
+            c.Ball(x, y, 3, 2, new Ramp("585068", "8c8498", "b8b0c4"));
+
+            if (d.Snow)
+            {
+                c.Rect(x - 1, y - 2, 3, 1, "ffffff");
+            }
+        }
+
+        // A maple leans out over the water.
+        c.Line(38, 24, 35, 14, "5c3828").Line(39, 24, 36, 14, "5c3828").Line(35, 15, 30, 10, "5c3828");
+
+        if (d.Winter)
+        {
+            c.Line(35, 14, 37, 7, "5c3828").Line(30, 10, 26, 9, "5c3828").Line(36, 11, 41, 8, "5c3828").Px(26, 8, "ffffff").Px(37, 6, "ffffff").Px(41, 7, "ffffff").Px(30, 9, "ffffff");
+
+            // A snow monkey takes the waters.
+            c.Ellipse(20, 24, 3, 3, "8c7464").Ellipse(20, 24.5f, 2, 2, "f0a898").Px(19, 24, "3c2430").Px(21, 24, "3c2430").Rect(18, 20, 5, 1, "ffffff").Rect(16, 27, 9, 1, "68dcd0");
+        }
+        else
+        {
+            Rgba leaf = d.Spring ? "f4a0c0" : d.Summer ? "3c9840" : "e0442c";
+            Rgba tip = d.Spring ? "fcd4e4" : d.Summer ? "78c850" : "f89030";
+            c.Ellipse(31, 8, 8, 4, leaf).Ellipse(38, 11, 6, 4, leaf).Ellipse(29, 7, 4.5f, 2.5f, tip);
+            Sprinkle(d, 24, 4, 19, 11, 16, tip);
+            Sprinkle(d, 10, 23, 24, 6, d.Summer ? 3 : 10, leaf);
+        }
+
+        // A stone lantern, and the steam.
+        c.Rect(6, 18, 2, 6, "a8a0b4").Rect(4, 15, 6, 3, "c4bcd0").Poly("787084", (3, 15), (7, 11), (11, 15)).Rect(5, 24, 4, 1, "787084");
+        d.Lights.AddRange([(6, 16, "fcd850"), (7, 16, "f0b030")]);
+
+        if (d.Snow)
+        {
+            c.Line(4, 13, 7, 10, "ffffff").Line(7, 10, 10, 13, "ffffff");
+        }
+
+        foreach ((int x, int y) in (ReadOnlySpan<(int, int)>)[(15, 22), (23, 20), (29, 22)])
+        {
+            for (int step = 0; step < (d.Winter ? 11 : 7); step++)
+            {
+                int drift = (int)MathF.Round(MathF.Sin((step * 0.9f) + x));
+                c.Px(x + drift, y - step, Rgba.Hex("ffffff", 190 - (step * 15))).Px(x + drift + 1, y - step, Rgba.Hex("ffffff", 140 - (step * 11)));
+            }
+        }
+    }
+
+    private static void Window(Daub d, Canvas c, int x, int y, int width, int height)
+    {
+        (Rgba top, Rgba low) = d.Sky;
+        c.Rect(x - 1, y - 1, width + 2, height + 2, "5c3428");
+        Canvas outside = New(width, height);
+        Gradient(outside, 0, height, top, low, 4);
+
+        switch (d.Season)
+        {
+            case "spring":
+                outside.Ellipse(3, height - 1, 4, 3, "6cb848").Ellipse(width - 2, height - 3, 4, 4, "f8a0c4").Px(width - 3, height - 5, "fcd0e4");
+                break;
+            case "summer":
+                outside.Ellipse(width - 3, 2.5f, 2, 2, "fce868").Ellipse(3, height, 6, 4, "34903c");
+                break;
+            case "fall":
+                outside.Ellipse(2, height - 1, 4, 4, "dc7428").Ellipse(width - 2, height, 4, 3, "a84424").Px(6, 2, "f4ac30").Px(8, 4, "e87830");
+                break;
+            default:
+                outside.Ellipse(3, height, 7, 3, "eef4fc").Ellipse(width - 2, height - 1, 4, 2, "eef4fc").Px(2, 1, "ffffff").Px(6, 3, "ffffff").Px(9, 1, "ffffff").Px(4, 5, "ffffff").Px(10, 5, "ffffff");
+                break;
+        }
+
+        c.Blit(outside, x, y).Rect(x + (width / 2), y, 1, height, "8c5834").Rect(x, y + (height / 2), width, 1, "8c5834").Rect(x - 2, y + height + 1, width + 4, 1, "c08850");
+    }
+
+    // A still life on the table by the fire.
+    private static void Hearth(Daub d)
+    {
+        Canvas c = d.Land;
+        Rgba wall = d.Season switch { "spring" => "a8c4a0", "summer" => "e4d09c", "fall" => "b87458", _ => "54688c" };
+        c.Rect(0, 0, 44, 32, wall);
+
+        for (int x = 2; x < 44; x += 6)
+        {
+            c.Rect(x, 0, 1, 23, wall.Mix("fff4d0", 0.18f));
+        }
+
+        Window(d, c, 27, 4, 12, 11);
+        c.Poly("b83c48", (23, 1), (27, 2), (26, 15), (23, 18)).Poly("b83c48", (43, 1), (39, 2), (40, 15), (43, 18));
+        c.Rect(0, 23, 44, 9, "8c5834").Rect(0, 23, 44, 1, "c08850").Rect(0, 26, 44, 1, "70442c");
+        Rgba cloth = d.Season switch { "spring" => "fcf4ec", "summer" => "8cc4e8", "fall" => "e8b050", _ => "c83c48" };
+        c.Poly(cloth, (8, 23), (36, 23), (39, 29), (5, 29)).Line(10, 26, 34, 26, cloth.Mix("ffffff", 0.4f));
+
+        // The vase and what the season puts in it.
+        c.Ellipse(15, 20, 4, 4.5f, "3c6cb8").Rect(13, 13, 4, 4, "3c6cb8").Rect(12, 12, 6, 1, "8cb4ec").Rect(12, 18, 1, 4, "8cb4ec");
+
+        switch (d.Season)
+        {
+            case "spring":
+                foreach ((int x, int y, string color) in (ReadOnlySpan<(int, int, string)>)[(9, 6, "e8484c"), (15, 3, "f878b4"), (20, 7, "fce050"), (12, 8, "fce050"), (18, 10, "e8484c")])
+                {
+                    c.Line(15, 12, x + 1, y + 3, "4c9c3c").Poly(color, (x - 1, y), (x, y + 2), (x + 1, y), (x + 2, y + 2), (x + 3, y), (x + 3, y + 4), (x - 1, y + 4));
+                }
+
+                foreach (int x in (ReadOnlySpan<int>)[23, 27, 31])
+                {
+                    c.Ellipse(x, 22, 2, 2.4f, x == 27 ? "a8d8f0" : "f4d8a8").Px(x - 1, 21, "ffffff");
+                }
+
+                break;
+            case "summer":
+                foreach ((int x, int y) in (ReadOnlySpan<(int, int)>)[(10, 7), (17, 4), (20, 11)])
+                {
+                    c.Line(15, 12, x, y + 2, "3c8c34").Ellipse(x, y, 3.6f, 3.6f, "fcc828").Ellipse(x, y, 2.6f, 2.6f, "fce050").Ellipse(x, y, 1.4f, 1.4f, "784020");
+                }
+
+                c.Poly("e8485c", (23, 18), (34, 18), (29, 24)).Poly("58a844", (23, 18), (34, 18), (34, 19), (23, 19)).Px(27, 20, "3c1c28").Px(30, 20, "3c1c28").Px(28, 22, "3c1c28");
+                break;
+            case "fall":
+                foreach ((int x, int y, string color) in (ReadOnlySpan<(int, int, string)>)[(9, 7, "c84428"), (14, 3, "e87830"), (20, 6, "f4ac30"), (18, 11, "c84428"), (11, 11, "f4ac30")])
+                {
+                    c.Line(15, 13, x, y, "6c4430").Ellipse(x, y, 2.4f, 2, color).Px(x, y - 2, color);
+                }
+
+                c.Ellipse(27, 21, 5, 3.5f, "f08428").Ellipse(27, 21, 2, 3.5f, "fca040").Rect(26, 16, 2, 2, "4c7830").Ellipse(34, 23, 2.2f, 2.2f, "d8383c").Px(33, 22, "ff8c70").Ellipse(22, 24, 2, 2, "e8c040");
+                break;
+            default:
+                foreach ((int x, int y) in (ReadOnlySpan<(int, int)>)[(10, 8), (15, 4), (20, 8), (18, 12)])
+                {
+                    c.Line(15, 13, x, y, "2c5438").Poly("2c7c44", (x - 3, y), (x, y - 2), (x + 3, y), (x, y + 2)).Px(x, y, "e83840").Px(x + 1, y + 1, "e83840");
+                }
+
+                c.Rect(27, 16, 3, 8, "f4ecd8").Rect(29, 16, 1, 8, "d8ccb8").Rect(25, 23, 7, 1, "c89830").Ellipse(28.5f, 11, 5, 5, Rgba.Hex("fce080", 60));
+                d.Lights.AddRange([(28, 13, "fcd850"), (28, 14, "fff4a0"), (29, 14, "f09030"), (28, 15, "f09030")]);
+                break;
+        }
+
+        // The fire's light on the left in the cold months.
+        if (d.Fall || d.Winter)
+        {
+            c.Rect(0, 9, 7, 14, "78747c").Rect(0, 8, 8, 2, "a8a4ac").Rect(0, 13, 5, 10, "302030").Poly("f08428", (0, 22), (1, 15), (3, 19), (4, 16), (5, 22)).Poly("fce050", (1, 22), (2, 18), (4, 22)).Rect(0, 22, 6, 1, "6c3c28");
+        }
+    }
+
+    // Under glass, the beds hold whatever the season likes best, with the weather beyond the panes.
+    private static void Glasshouse(Daub d)
+    {
+        Canvas c = d.Land;
+        (Rgba top, Rgba low) = d.Sky;
+        Gradient(c, 0, 22, top.Mix("c0f0e0", 0.3f), low.Mix("e0fcf0", 0.3f), 5);
+
+        Rgba beyond = d.Season switch { "spring" => "94cc7c", "summer" => "58a458", "fall" => "c88c48", _ => "e4ecf8" };
+        Ridge(c, 17, 2, 5, 1, beyond);
+
+        // Iron ribs rise to a ridge.
+        c.Line(0, 9, 22, 0, "f4f8fc").Line(22, 0, 43, 9, "f4f8fc").Rect(0, 9, 44, 1, "f4f8fc");
+
+        for (int x = 0; x < 44; x += 7)
+        {
+            c.Rect(x, 9, 1, 14, "e4ecf0");
+            c.Line(22, 0, x, 9, Rgba.Hex("f4f8fc", 170));
+        }
+
+        c.Line(9, 12, 4, 20, Rgba.Hex("ffffff", 120)).Line(31, 11, 27, 18, Rgba.Hex("ffffff", 120));
+
+        if (d.Winter)
+        {
+            c.Rect(0, 8, 44, 1, "ffffff").Line(2, 7, 20, 0, "ffffff").Line(24, 0, 41, 7, "ffffff");
+            Sprinkle(d, 1, 10, 42, 9, 24, "ffffff");
+        }
+
+        c.Rect(0, 22, 44, 10, "c89470");
+
+        for (int x = 0; x < 44; x += 4)
+        {
+            c.Rect(x, 22, 1, 10, "a87450");
+        }
+
+        // Two raised beds and a basket of lemons hanging between.
+        c.Rect(1, 24, 18, 6, "8c5834").Rect(2, 24, 16, 2, "5c3424").Rect(1, 29, 18, 1, "5c3424").Rect(25, 24, 18, 6, "8c5834").Rect(26, 24, 16, 2, "5c3424").Rect(25, 29, 18, 1, "5c3424");
+        c.Line(22, 1, 22, 9, "8c7460").Ellipse(22, 11, 4, 2.5f, "2c8440").Line(19, 12, 18, 16, "3c9c48").Line(25, 12, 26, 15, "3c9c48").Poly("c86c40", (19, 12), (25, 12), (24, 15), (20, 15));
+
+        for (int i = 0; i < 4; i++)
+        {
+            int left = 3 + (i * 4);
+            int right = 27 + (i * 4);
+
+            switch (d.Season)
+            {
+                case "spring":
+                    c.Rect(left, 20, 1, 4, "4c9c3c").Rect(left - 1, 18, 3, 3, i % 2 == 0 ? "e8484c" : "f878b4").Rect(right, 21, 1, 3, "4c9c3c").Ellipse(right + 0.5f, 20, 2, 1.8f, "fcf4ec").Px(right, 20, "fce050");
+                    break;
+                case "summer":
+                    c.Rect(left, 17, 1, 7, "3c8c34").Ellipse(left + 0.5f, 17, 2, 2, "fce050").Px(left, 17, "784020").Ellipse(right + 0.5f, 21, 2.4f, 2.6f, "2c8438").Px(right - 1, 20, "e8383c").Px(right + 1, 22, "e8383c").Px(right, 23, "f08040");
+                    break;
+                case "fall":
+                    c.Ellipse(left + 0.5f, 22, 2.2f, 2, "f08428").Px(left, 19, "4c7830").Px(left, 20, "4c7830").Rect(right, 18, 1, 6, "8c6c30").Ellipse(right + 0.5f, 18, 1.6f, 2.6f, "e8c454").Px(right - 1, 21, "c84428");
+                    break;
+                default:
+                    c.Ellipse(left + 0.5f, 22, 2.2f, 2.2f, "5ca488").Ellipse(left + 0.5f, 22, 1, 1, "b0dcc4").Rect(right, 20, 1, 4, "3c7c50").Rect(right - 1, 18, 3, 2, "8c9cf4").Px(right, 19, "fce050");
+                    break;
+            }
+        }
+
+        foreach ((int x, int y) in (ReadOnlySpan<(int, int)>)[(20, 16), (23, 17), (25, 16)])
+        {
+            c.Ellipse(x, y, 1.4f, 1.4f, "fce050");
+        }
+
+        // A watering can left on the floor.
+        c.Rect(19, 26, 5, 4, "7898c0").Rect(19, 26, 5, 1, "a8c8e8").Line(24, 28, 27, 25, "7898c0").Line(18, 26, 17, 29, "587098");
+    }
+
+    private static void EaselStages()
+    {
+        for (int stage = 0; stage < 3; stage++)
+        {
+            Canvas c = New(16, 32);
+            c.Rect(2, 7, 12, 13, "f8f4e8");
+
+            if (stage == 0)
+            {
+                // A few lines of charcoal.
+                c.Line(2, 14, 13, 14, "8c8090").Line(3, 14, 6, 10, "8c8090").Line(6, 10, 9, 14, "8c8090").Line(9, 14, 11, 11, "8c8090").Line(11, 11, 13, 14, "8c8090").Line(5, 19, 8, 15, "8c8090");
+            }
+            else
+            {
+                c.Rect(2, 7, 12, 7, "8cc8f0").Rect(2, 14, 12, 4, "6cac48").Poly("6c74a8", (3, 14), (6, 10), (9, 14));
+
+                if (stage == 1)
+                {
+                    // The foot of the canvas is still bare, and the brush has left its edge ragged.
+                    c.Px(3, 18, "6cac48").Px(6, 18, "6cac48").Px(7, 18, "6cac48").Px(11, 18, "6cac48");
+                }
+                else
+                {
+                    c.Rect(2, 18, 12, 2, "58983c").Ellipse(11, 10, 1.8f, 1.8f, "fdea80").Poly("4c9c3e", (8, 15), (11, 12), (14, 15)).Line(5, 19, 8, 15, "e8d49c").Px(3, 17, "e8869c").Px(11, 18, "fdea80");
+                }
+            }
+
+            Add($"easel_stage{stage}", c);
+        }
+    }
+
+    private static void PaintingSundries()
+    {
+        Drawn("canvas", c =>
+        {
+            c.Rect(3, 2, 10, 12, "c89c6c").Rect(4, 3, 8, 10, "f8f4e8").Rect(4, 3, 8, 1, "ffffff").Rect(11, 3, 1, 10, "d8d0c0").Rect(3, 2, 10, 1, "e8c094").Px(4, 3, "8c6444").Px(11, 3, "8c6444").Px(4, 12, "8c6444").Px(11, 12, "8c6444");
+        });
+
+        Canvas stand = New(16, 24);
+        Part(stand, l => l.Rect(7, 12, 2, 10, Wood.Mid).Rect(4, 21, 8, 2, Wood.Dark));
+        Part(stand, l => l.Ball(8, 8, 7, 6, Gold).Ellipse(10.5f, 10, 1.6f, 1.3f, Gold.Dark));
+        stand.Rect(3, 6, 2, 2, "d8403c").Rect(6, 3, 2, 2, "f4d040").Rect(10, 4, 2, 2, "3c78d0").Rect(12, 7, 2, 2, "4ca048").Rect(5, 10, 2, 2, "fcf8ec").Line(11, 13, 14, 1, "8a5430").Rect(14, 0, 1, 2, "d8403c");
+        Add("gilded_palette", stand);
+
+        Drawn("gilded_palette", c =>
+        {
+            c.Ball(8, 8, 7, 6, Gold).Ellipse(10.5f, 10, 1.6f, 1.3f, "2b1a2c");
+            c.Rect(3, 6, 2, 2, "d8403c").Rect(6, 4, 2, 2, "f4d040").Rect(10, 4, 2, 2, "3c78d0").Rect(12, 7, 2, 2, "4ca048").Rect(5, 10, 2, 2, "fcf8ec");
         });
     }
 }

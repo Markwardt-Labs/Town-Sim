@@ -49,6 +49,21 @@ internal sealed class SupperTests(Node testScene) : TestClass(testScene)
         game.State.Villagers["juniper"].Map.ShouldBe("tavern_room");
     }
 
+    /// <summary>A game Juniper is playing ends when the supper calls her in, and whoever she played is told.</summary>
+    [Test]
+    public void AGameWithJuniperEndsWithAWord()
+    {
+        game.State.Phase = DayPhase.Evening;
+        game.State.Matches.Add(new MatchState { Player = player.Id, Map = "settlement", Neighbor = "juniper" });
+        game.Stand(player, Door);
+
+        Ring();
+
+        Supper.Running.ShouldBeTrue();
+        game.State.Matches.ShouldBeEmpty();
+        game.Messages.ShouldContain("Juniper leaves your game to cook the supper.");
+    }
+
     /// <summary>A day has one service, also for a game saved and loaded again.</summary>
     [Test]
     public void ItIsServedOnceADay()

@@ -141,6 +141,43 @@ internal sealed class GroundLayerTests(Node testScene) : TestClass(testScene)
         layer.Beneath(game.Farm, field, 0, "outer").ShouldBe(north);
     }
 
+    /// <summary>Grass strays onto sand from each side a meadow lies on, but not under snow.</summary>
+    [Test]
+    public void GrassStraysOntoSand()
+    {
+        Cell west = new(field.X - 1, field.Y);
+        Cell north = new(field.X, field.Y - 1);
+        game.Farm.SetGround(field, Ground.Sand);
+        game.Farm.SetGround(west, Ground.Grass);
+        game.Farm.SetGround(north, Ground.Grass);
+        game.Farm.SetGround(new Cell(field.X + 1, field.Y), Ground.Sand);
+        game.Farm.SetGround(new Cell(field.X, field.Y + 1), Ground.Path);
+
+        layer.Show(game.Farm, Season.Summer, (0, 0));
+        string[] strays = [.. layer.Strays(field)];
+        strays.Length.ShouldBe(2);
+        strays[0].ShouldStartWith("decor_fringe_w");
+        strays[1].ShouldStartWith("decor_fringe_n");
+        strays.ShouldAllBe(name => screens.Art.Has(name));
+        layer.Strays(west).ShouldBeEmpty();
+
+        layer.Show(game.Farm, Season.Winter, (0, 0));
+        layer.Strays(field).ShouldBeEmpty();
+    }
+
+    /// <summary>The reef's floor, the sea cave and the volcano are each strewn with pictures of their own, and most tiles lie bare.</summary>
+    [Test]
+    public void BareFloorsAreStrewn()
+    {
+        foreach (Ground ground in (Ground[])[Ground.Seabed, Ground.Brine, Ground.Ash])
+        {
+            string?[] tiles = [.. Enumerable.Range(0, 1000).Select(roll => layer.FloorLitter(ground, roll))];
+            tiles.Count(tile => tile is null).ShouldBeGreaterThan(700, $"{ground}");
+            tiles.OfType<string>().Distinct().Count().ShouldBeGreaterThanOrEqualTo(5, $"{ground}");
+            tiles.OfType<string>().ShouldAllBe(tile => screens.Art.Has(tile));
+        }
+    }
+
     /// <summary>Ponds, soil, ice, lava, the deep and cliffs draw with their rounded rims in every season.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]

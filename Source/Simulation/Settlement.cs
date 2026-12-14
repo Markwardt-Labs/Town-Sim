@@ -415,7 +415,15 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
         {
             foreach (MapObject placed in inside.Objects.Values.Where(found => found.Kind == ObjectKind.Placed))
             {
-                Settle(context, outside, door, placed);
+                // A painting would not last out of doors, so it is left by the door to be picked up.
+                if (context.Catalog.Paintings.ContainsKey(placed.Item))
+                {
+                    context.Drop(placed.Item, 1, outside.Id, door.X + 0.5f, door.Y + 0.5f);
+                }
+                else
+                {
+                    Settle(context, outside, door, placed);
+                }
             }
 
             context.State.Maps.Remove(room);
@@ -436,6 +444,16 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
                 && !context.State.IsDoorway(map, cell) && !context.Occupied(map, cell))
             .MinBy(cell => ((cell.X - wanted.X) * (cell.X - wanted.X)) + ((cell.Y - wanted.Y) * (cell.Y - wanted.Y)));
         map.Objects[map.Index(free)] = placed;
+    }
+
+    // What hung on the old wall goes up on the free stretch of the new one nearest where it was. A new home is never narrower, so there is room.
+    private void Hang(MapState map, Cell wanted, MapObject picture)
+    {
+        Cell free = Enumerable.Range(0, map.Width * map.Height)
+            .Select(map.CellAt)
+            .Where(cell => map.HangsAt(cell) && map.ObjectAt(cell) is null)
+            .MinBy(cell => Math.Abs(cell.X - wanted.X));
+        map.Objects[map.Index(free)] = picture;
     }
 
     private void Raise(ISimContext context, MapState map, BuildingState building)
@@ -537,7 +555,14 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
 
         foreach ((int index, MapObject placed) in old.Objects.Where(pair => pair.Value.Kind == ObjectKind.Placed).OrderByDescending(pair => pair.Key == start))
         {
-            Settle(context, fresh, index == start ? fresh.CellAt(spot) : old.CellAt(index), placed);
+            if (old.HangsAt(old.CellAt(index)))
+            {
+                Hang(fresh, old.CellAt(index), placed);
+            }
+            else
+            {
+                Settle(context, fresh, index == start ? fresh.CellAt(spot) : old.CellAt(index), placed);
+            }
         }
 
         context.State.Maps["home"] = fresh;

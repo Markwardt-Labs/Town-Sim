@@ -62,4 +62,7 @@ internal enum SimEventKind
 
     /// <summary>A chat line was refused for coming too fast: Text is what was typed, for its sender to send again.</summary>
     ChatHeld,
+
+    /// <summary>Look closely at a hung painting: Text is which picture it is.</summary>
+    OpenPainting,
 }

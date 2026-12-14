@@ -62,4 +62,7 @@ internal enum ItemKind
 
     /// <summary>Something bottled out of a cauldron, which is drunk.</summary>
     Brew,
+
+    /// <summary>A landscape painted at an easel, which is hung indoors, given or sold.</summary>
+    Painting,
 }

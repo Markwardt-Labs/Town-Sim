@@ -361,6 +361,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             MenuPage.Bottle => "A message in a bottle",
             MenuPage.Songs => "Songs",
             MenuPage.Sign => "Signpost",
+            MenuPage.Painting => "Painting",
             MenuPage.Cauldron => "Cauldron",
             MenuPage.Pause => "Paused",
             MenuPage.Chest => state.Maps[self.Map].ObjectAt(chest)?.Item switch { "farm_stand" => "Farm stand", "harvest_golem" => "Golem", _ => "Chest" },
@@ -420,6 +421,9 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
                 break;
             case MenuPage.Sign:
                 Sign(page, state, self);
+                break;
+            case MenuPage.Painting:
+                Picture(page);
                 break;
             case MenuPage.Cauldron:
                 Cauldron(page, state, self);
@@ -578,7 +582,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             now.Append('|').Append(state.Arena.PaidDay).Append(':').Append(state.Arena.Paid).Append(':').Append(world.Total("arena_best"));
             now.Append('|').Append(world.Brews.Count).Append(world.Dyes.Count).Append(world.Commission?.Count).Append(world.Commission?.Dye);
             now.Append('|').Append(world.SlimeColours.Count).Append(world.Total("slime_feed")).AppendJoin(',', state.Slimes.Select(slime => slime.Colour));
-            now.Append('|').Append(world.Daydreams.Count).Append('|').Append(world.BeaconDay).Append('|').Append(world.Arrangements.Count);
+            now.Append('|').Append(world.Daydreams.Count).Append('|').Append(world.BeaconDay).Append('|').Append(world.Arrangements.Count).Append('|').Append(world.Paintings.Count);
         }
 
         if (Page == MenuPage.Shrine)
@@ -1112,6 +1116,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         Skywatching(page, state);
         Flowers(page, state);
         Arranging(page, state);
+        Gallery(page, state);
         Slimes(page, state, self);
         Angling(page, state);
         Beacon(page, state);
@@ -1646,6 +1651,49 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
                 ? $"{bird.Name}: {where}; {when}, {Parts(bird.Phases)}; eats {eats}{(bird.Bath ? ", with a bird bath near" : "")}"
                 : $"???: {bird.Hint}");
         }
+    }
+
+    // Every picture painted hangs under the view it was painted of, and a view still unpainted says where to look.
+    private void Gallery(VBoxContainer page, GameState state)
+    {
+        int views = services.Catalog.Views.Count(view => view.Moods.Any(mood => state.World.Paintings.Contains(view.Painting(mood))));
+        Note(page, $"Gallery {views}/{services.Catalog.Views.Count} views, {state.World.Paintings.Count}/{services.Catalog.Paintings.Count} pictures", 8, services.Ui.Heading);
+        Note(page, "Set up an easel (Juniper sells one, or make it at a workbench) and interact with it, a blank canvas in your pack, to paint the view: two pictures a day. The season changes it, and so may the evening, rain or something rarer overhead.");
+
+        foreach (ViewInfo view in services.Catalog.Views)
+        {
+            List<PaintingMood> painted = [.. view.Moods.Where(mood => state.World.Paintings.Contains(view.Painting(mood)))];
+            Entry(page, painted.Count > 0 ? "item_" + view.Painting(painted[0]) : "item_canvas", painted.Count > 0 ? $"{view.Name}: {painted.Count}/{view.Moods.Count}" : $"???: {view.Hint}");
+
+            if (painted.Count == 0)
+            {
+                continue;
+            }
+
+            HFlowContainer wall = new() { CustomMinimumSize = new Vector2(290, 0) };
+
+            foreach (PaintingMood mood in painted)
+            {
+                wall.AddChild(services.Ui.Picture(services.Art.Get("view_" + view.Painting(mood)), new Vector2(48, 36)));
+            }
+
+            page.AddChild(wall);
+        }
+    }
+
+    // One hung painting, at twice its size.
+    private void Picture(VBoxContainer page)
+    {
+        if (!services.Catalog.Paintings.TryGetValue(villager, out PaintingInfo? painting))
+        {
+            return;
+        }
+
+        TextureRect canvas = services.Ui.Picture(services.Art.Get("view_" + painting.Id), new Vector2(192, 144));
+        canvas.SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
+        page.AddChild(canvas);
+        Note(page, painting.Name, 8, services.Ui.Heading);
+        Note(page, $"{painting.View.Name}, painted by hand. Take it down with an axe or a pickaxe.");
     }
 
     private void Arranging(VBoxContainer page, GameState state)

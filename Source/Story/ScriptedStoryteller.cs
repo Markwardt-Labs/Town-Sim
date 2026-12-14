@@ -76,6 +76,8 @@ internal sealed class ScriptedStoryteller(IDirectorActions actions, IErrands err
         {
             line = gift is "bouquet" ? "For me? Yes. Oh, yes."
                 : gift is "lantern_pendant" ? "A lantern pendant... then my light is yours. I will!"
+                : context.Catalog.Paintings.TryGetValue(gift, out PaintingInfo? painting)
+                    ? painting.View.Admirers.Contains(info.Id) ? "Oh! That is a place close to my heart. I will hang it where I can see it." : "You painted this yourself? I like it very much. Thank you."
                 : info.Loved.Contains(gift) ? "This is my absolute favorite. How did you know?"
                 : info.Welcomes(gift) ? "Oh, I like this very much. Thank you."
                 : info.Disliked.Contains(gift) ? "Ah. Well. It is the thought, I suppose."
@@ -161,6 +163,7 @@ internal sealed class ScriptedStoryteller(IDirectorActions actions, IErrands err
             ItemKind.Bug => "bug",
             ItemKind.Gem => "gem",
             ItemKind.Food => "food",
+            ItemKind.Painting => "painting",
             _ => item == "rod" ? "rod" : null,
         };
     }

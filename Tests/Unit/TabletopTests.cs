@@ -230,6 +230,28 @@ internal sealed class TabletopTests(Node testScene) : TestClass(testScene)
         game.Messages.ShouldContain("Finn is in the middle of a game.");
     }
 
+    /// <summary>A neighbor out with one farmer stays for another's game, and catches their own farmer up afterwards.</summary>
+    [Test]
+    public void ACompanionStaysForAnotherFarmersGame()
+    {
+        VillagerState finn = game.State.Villagers["finn"];
+        finn.Following = bea.Id;
+        game.Services.Social.Talk(game.Context, ada, "finn");
+        game.Send(ada, CommandKind.Challenge, text: "finn");
+        (float x, float y) = (finn.X, finn.Y);
+
+        game.Clear(game.Farm, new Cell(table.X + 12, table.Y));
+        game.Stand(bea, new Cell(table.X + 12, table.Y));
+        game.Run(1);
+
+        Match().Neighbor.ShouldBe("finn");
+        (finn.X, finn.Y).ShouldBe((x, y));
+
+        game.Send(ada, CommandKind.LeaveTable);
+        game.Run(0.2f);
+        MathF.Abs(finn.X - bea.X).ShouldBeLessThan(3);
+    }
+
     /// <summary>A game does not carry over to the next morning, even at a table beside where farmers wake.</summary>
     [Test]
     public void TheNightEndsTheGame()

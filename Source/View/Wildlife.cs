@@ -346,7 +346,7 @@ internal sealed class Wildlife(IArt art) : IWildlife
                     Vector2 next = node.Position + new Vector2((random.NextSingle() * 48) - 24, Kind == "crab" ? (random.NextSingle() * 4) - 2 : (random.NextSingle() * 32) - 16);
                     rest = 1 + (random.NextSingle() * 4);
 
-                    if (Open(map, Under(next)))
+                    if (Open(map, Under(next)) && Straight(map, next))
                     {
                         target = next;
                     }
@@ -450,7 +450,8 @@ internal sealed class Wildlife(IArt art) : IWildlife
         {
             running += delta;
             Vector2 left = target - node.Position;
-            Vector2 heading = left.Length() < 2 || running > 8 ? Vector2.Zero : Clear(map, left.Normalized());
+            float stride = MathF.Min(speed * delta, left.Length());
+            Vector2 heading = left.Length() < 2 || running > 8 ? Vector2.Zero : Clear(map, left.Normalized(), stride);
 
             if (heading == Vector2.Zero)
             {
@@ -462,18 +463,19 @@ internal sealed class Wildlife(IArt art) : IWildlife
             }
 
             node.FlipH = heading.X > 0;
-            node.Position += heading * MathF.Min(speed * delta, left.Length());
+            node.Position += heading * stride;
             Show((int)(clock * (speed > Pace * 2 ? 10 : 6)) % 2);
         }
 
         // The way nearest the one wanted that is not straight into something.
-        private Vector2 Clear(MapState map, Vector2 wanted)
+        private Vector2 Clear(MapState map, Vector2 wanted, float stride)
         {
             foreach (float turn in turns)
             {
                 Vector2 way = wanted.Rotated(turn);
 
-                if (Open(map, Under(node.Position + (way * 8))))
+                // A dash covers more than the look ahead in one frame, so where the frame's step lands is looked at too.
+                if (Open(map, Under(node.Position + (way * 8))) && Open(map, Under(node.Position + (way * stride))))
                 {
                     return way;
                 }

@@ -116,7 +116,7 @@ internal sealed class Companions(IMovement movement, ICombat combat, IMachines m
                 continue;
             }
 
-            if (context.Active.Any(player => player.Conversation?.Villager == villager.Id))
+            if (context.Active.Any(player => player.Conversation?.Villager == villager.Id) || context.State.Matches.Any(match => match.Neighbor == villager.Id))
             {
                 villager.Moving = false;
                 continue;

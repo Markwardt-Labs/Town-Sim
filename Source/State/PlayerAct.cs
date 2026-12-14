@@ -29,4 +29,7 @@ internal enum PlayerAct
 
     /// <summary>Holding a treat on a stick over a fire.</summary>
     Roasting,
+
+    /// <summary>Painting the view at an easel.</summary>
+    Painting,
 }

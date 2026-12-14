@@ -195,6 +195,9 @@ internal sealed class WorldFacts
     /// <summary>Gets or sets the kinds of bird watched at least once.</summary>
     public HashSet<string> Birds { get; set; } = [];
 
+    /// <summary>Gets or sets the pictures anyone has painted at least once, by item.</summary>
+    public HashSet<string> Paintings { get; set; } = [];
+
     /// <summary>Gets or sets the named arrangements anyone has made in a vase.</summary>
     public HashSet<string> Arrangements { get; set; } = [];
 

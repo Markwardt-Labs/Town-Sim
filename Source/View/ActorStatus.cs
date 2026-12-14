@@ -122,6 +122,7 @@ internal readonly record struct ActorStatus
             PlayerAct.Playing => "play",
             PlayerAct.Performing => "perform",
             PlayerAct.Roasting => "roast",
+            PlayerAct.Painting => "paint",
             PlayerAct.Gifting => "gift",
             PlayerAct.Catching => "catch",
             PlayerAct.Using when Held == "gold_pan" => "pan",

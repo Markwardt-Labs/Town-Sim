@@ -127,7 +127,7 @@ internal sealed class WorldDigest(ISettlement settlement, IErrands errands) : IW
         return new
         {
             Task = task + " Reply in character as JSON.",
-            YouFeelAbout = gift is null ? null : info.Loved.Contains(request.Gift!) ? "you love it" : info.Welcomes(request.Gift!) ? "you like it" : info.Disliked.Contains(request.Gift!) ? "you dislike it" : "you appreciate it",
+            YouFeelAbout = gift is null ? null : context.Catalog.Paintings.TryGetValue(request.Gift!, out PaintingInfo? painting) ? painting.View.Admirers.Contains(info.Id) ? "you love it, a picture of a place dear to you" : "you like it, a picture painted by hand" : info.Loved.Contains(request.Gift!) ? "you love it" : info.Welcomes(request.Gift!) ? "you like it" : info.Disliked.Contains(request.Gift!) ? "you dislike it" : "you appreciate it",
             Day = $"day {state.World.DayOfSeason} of {state.World.Season}, the {state.Phase.Label.ToLowerInvariant()}, {state.World.Weather}",
             Festival = state.World.Festival,
             AnglersCup = Cup(context),

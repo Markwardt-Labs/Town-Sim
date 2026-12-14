@@ -488,7 +488,7 @@ internal sealed class SoakWorld : IDisposable
 
     private void Chore(PlayerState player)
     {
-        switch (random.Next(10))
+        switch (random.Next(11))
         {
             case 0 or 1:
                 Farm(player);
@@ -514,9 +514,56 @@ internal sealed class SoakWorld : IDisposable
             case 8:
                 Make(player);
                 break;
+            case 9:
+                Paint(player);
+                break;
             default:
                 Visit(player);
                 break;
+        }
+    }
+
+    // Paints at an easel on the map, setting one down first where there is none, and now and then walks off from it.
+    private void Paint(PlayerState player)
+    {
+        MapState map = State.Maps[player.Map];
+        List<int> easels = [.. map.Objects.Where(pair => pair.Value is { Kind: ObjectKind.Placed, Item: "easel" }).Select(pair => pair.Key).Order()];
+
+        if (easels.Count == 0)
+        {
+            Cell clear = new(random.Next(map.Width), random.Next(map.Height));
+
+            if (map.IsBlocked(clear) || !Beside(player, map, clear))
+            {
+                return;
+            }
+
+            Hold(player, "easel", 1);
+            player.Stowed = false;
+            Act(player, CommandKind.Use, clear);
+            return;
+        }
+
+        Cell easel = map.CellAt(Any(easels));
+
+        if (!Beside(player, map, easel))
+        {
+            return;
+        }
+
+        Hold(player, "canvas", random.Next(1, 4));
+        player.Stowed = false;
+        Act(player, CommandKind.Interact, easel);
+
+        if (random.Next(4) == 0)
+        {
+            Send(player, new PlayerCommand { Kind = CommandKind.Move, X = random.Next(-1, 2), Y = random.Next(-1, 2) });
+            Run(0.3f);
+            Send(player, new PlayerCommand { Kind = CommandKind.Move });
+        }
+        else
+        {
+            Run(random.Next(1, 40) * 0.2f);
         }
     }
 

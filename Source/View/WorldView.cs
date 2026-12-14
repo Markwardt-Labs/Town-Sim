@@ -91,6 +91,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     private readonly ObjectWatch watch = new();
     private readonly Dictionary<int, (string Kept, ulong Tank, List<Sprite2D> Living)> tanks = [];
     private readonly Dictionary<int, (string Kept, ulong Vase, List<Sprite2D> Stems)> vases = [];
+    private readonly Dictionary<int, Sprite2D> canvases = [];
     private readonly Dictionary<int, (string Laid, Sprite2D Cloth, Node2D Dishes)> spreads = [];
     private readonly Node2D water = new() { Name = "Water" };
     private readonly LavaGlow lava = new() { Name = "Lava" };
@@ -609,6 +610,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         DrawShows(map, self);
         DrawTanks(map);
         DrawVases(map);
+        DrawCanvases(state, map);
         DrawSpreads(state, map);
         PlayOn(map, delta);
         DrawOrders(state, map, self);
@@ -791,6 +793,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         puddles.Clear();
         tanks.Clear();
         vases.Clear();
+        canvases.Clear();
 
         // The cloths lie below everything that stands, so they are not among what was just freed.
         foreach (int index in spreads.Keys.ToList())
@@ -1034,6 +1037,13 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
 
                 Vector2 footing = new(middle, ((cell.Y + 1) * 16) + Sunk(map, cell, found, name));
 
+                // A picture on a wall is its frame alone, hung up where it can be seen.
+                if (found.Kind == ObjectKind.Placed && map.HangsAt(cell) && art.Has(name + "_wall"))
+                {
+                    name += "_wall";
+                    footing.Y -= 4;
+                }
+
                 if (map.GroundAt(cell) == Ground.Water && (found.Kind == ObjectKind.Forage || found.Item == "crab_pot"))
                 {
                     footing = Waterborne(footing, new Vector2(0, -3), new Vector2(8, 4)).Round();
@@ -1156,7 +1166,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                 }
 
                 // A passing sight moves in every one of its shapes; other things only in their first.
-                if (Stirring(parts[0] == "fairy_ring" ? picture : parts[0], parts.Length > 1 ? parts[1] : "") is { } motion)
+                if (Stirring(parts[0] is "fairy_ring" or "giant_clam" ? picture : parts[0], parts.Length > 1 ? parts[1] : "") is { } motion)
                 {
                     stirring.Add((node, [.. motion.Frames.Select(art.Get)], motion.Pace));
                 }
@@ -1358,7 +1368,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             "dig_spot" => ([name, name + "_1"], 2),
             _ when name.StartsWith("rainbow_end", StringComparison.Ordinal) => ([name, name + "_1", name + "_2", name + "_3"], 6),
             _ when name.StartsWith("fairy_ring", StringComparison.Ordinal) => ([name, name + "_1", name + "_2", name + "_1"], 3),
-            "giant_clam" => ([name, name, name, name, name, name + "_1", name + "_1"], 2),
+            _ when name.StartsWith("giant_clam", StringComparison.Ordinal) => ([name, name, name, name, name, name + "_1", name + "_1"], 2),
             "tiki" => ([name, name, name, name, name + "_1"], 2),
             _ => null,
         };
@@ -2171,7 +2181,9 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         {
             Activity = player.Activity,
             // What is over the fire turns from raw to done about half way through.
-            Held = !player.Moving && player.Act == PlayerAct.Roasting && player.ActItem is { } raw ? "skewer_" + (player.ActSeconds > 1.8f ? raw : catalog.Roasts.GetValueOrDefault(raw, raw))
+            // A painter's hands are full of palette and brush.
+            Held = !player.Moving && player.Act == PlayerAct.Painting ? null
+                    : !player.Moving && player.Act == PlayerAct.Roasting && player.ActItem is { } raw ? "skewer_" + (player.ActSeconds > 1.8f ? raw : catalog.Roasts.GetValueOrDefault(raw, raw))
                     : !player.Moving && player.Act is not (PlayerAct.None or PlayerAct.Gathering) && player.ActItem is { } used ? used : player.Held,
             Moving = player.Moving,
             Sprinting = player.Sprinting,
@@ -2730,6 +2742,49 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         foreach (int gone in tanks.Keys.Where(index => !seen.Contains(index)).ToList())
         {
             Empty(gone);
+        }
+    }
+
+    // While someone paints at an easel, the finished scene on it gives way to a canvas that fills in as they work.
+    private void DrawCanvases(GameState state, MapState map)
+    {
+        HashSet<int> seen = [];
+
+        foreach (PlayerState painter in state.Players.Values.Where(player => player.Connected && player.Map == shownMap && player.Act == PlayerAct.Painting))
+        {
+            int index = map.Index(painter.Easel);
+
+            if (map.ObjectAt(painter.Easel) is not { Kind: ObjectKind.Placed, Item: "easel" } || !objects.TryGetValue(index, out (string Sprite, Sprite2D Node) easel))
+            {
+                continue;
+            }
+
+            seen.Add(index);
+            // A third each: bare sketch, sky and ground laid in, and the details.
+            Texture2D stage = art.Get($"easel_stage{(painter.ActSeconds > 4 ? 0 : painter.ActSeconds > 2 ? 1 : 2)}");
+
+            if (!canvases.TryGetValue(index, out Sprite2D? wet) || !IsInstanceValid(wet) || wet.GetParent() != easel.Node)
+            {
+                Dry(index);
+                canvases[index] = wet = new Sprite2D { Centered = false, Offset = easel.Node.Offset };
+                easel.Node.AddChild(wet);
+            }
+
+            wet.Texture = stage;
+        }
+
+        foreach (int gone in canvases.Keys.Where(index => !seen.Contains(index)).ToList())
+        {
+            Dry(gone);
+        }
+    }
+
+    private void Dry(int index)
+    {
+        // An easel that has been drawn anew took the canvas with it.
+        if (canvases.Remove(index, out Sprite2D? wet) && IsInstanceValid(wet))
+        {
+            wet.QueueFree();
         }
     }
 

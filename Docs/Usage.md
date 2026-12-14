@@ -130,7 +130,7 @@ Star shards sell, count in the collection and make fine presents. With Ione livi
 - In each part of the day some waters begin to bubble, with fish circling under them. A line cast in or beside the patch is taken far sooner and is twice as likely to snag a sunken chest. It settles after three fish, or when the part of the day ends.
 - A bite sometimes snags a sunken chest, shown beside the line a moment into the fight. Hold the green bar over it until it is hooked, then land the fish, and it comes up too, holding bait, ore, a geode, gems, bombs, an old trinket, a treasure map or, rarely, a pirate hat.
 - Three great fish bite very seldom and fight hard, never two at a time: Old Ironjaw (the river in winter), the Emperor Koi (the marsh in summer) and the Tidewarden (the coast in fall), besides the Moonfin of the ruins. The journal lists where and when every fish bites, naming those anyone has landed.
-- Now and then a catch brings up a message in a bottle. Hold it and use it to read a short note, sometimes with a present rolled up inside. There are 12, shared by everyone and listed in the journal.
+- Now and then a catch brings up a message in a bottle. Hold it and use it to read a short note, sometimes with a present rolled up inside. There are 18, shared by everyone and listed in the journal.
 - Finn sells tackle, one piece fitted to your rod at a time from the pack: a spinner (600g, fish bite sooner), a cork bobber (800g, fish fight less) or a treasure hook (1500g, sunken chests snagged three times as often). It does not wear out.
 
 ## Wildlife
@@ -186,6 +186,16 @@ Three or more stems may make a **named arrangement**. The journal lists all 13 w
 The first time each day that you stand a flower among at least two others with a neighbor near, the closest one admires it and warms to you a little, and much more if their favorite flower is in it. Each neighbor drops a hint of theirs in ordinary talk.
 
 A week after the last stem went in, the flowers have **dried**: they stand brown for as long as you like, cannot be taken back, and are thrown out when you stand a fresh flower there or take the vase up. A vase with fresh flowers in it cannot be picked up.
+
+## Painting
+
+An **easel** (Juniper sells one, or 20 wood and 2 bolts of linen at a workbench) paints the view from wherever it stands. With a **blank canvas** in your pack (Juniper, 60g, or 1 bolt of linen and 2 wood at a workbench), interact with it and hold still for 6 seconds; walking off stops you and the canvas is kept. Each farmer finishes two pictures a day, and each easel takes one painter at a time.
+
+There are 14 views: the farm, forest, river, ruins, coast, highlands, Frostpeak, marsh, Dunes, Gull Isle, Gannet Head, the Steaming Hollow, and indoors your home and the greenhouse. Every view looks different in each season. Out of doors, a rainbow, an aurora, rain or storm, or an evening (except in winter) gives a rarer picture instead; Frostpeak has no rain picture.
+
+A painting is an item. It can be sold (100g, 150g for a rain or evening one, 220g with a rainbow or aurora) or given away: every neighbor likes one, and much more if the view is close to their heart. It can also be placed indoors, standing on the floor or hung on the wall above it (not out of doors); interact to look at it large, and take it down with an axe or pickaxe. Pictures stay on the wall when your home grows.
+
+The journal's gallery, shared by the settlement, shows every picture painted and gives a hint for each view not yet painted. Juniper writes with more canvas at the fifth view and sends a **gilded palette**, a decoration, once all 14 are painted. Five views, every view and 40 pictures are achievements. The first time each day that you finish a picture with a neighbor close by, they warm to you.
 
 ## Birdwatching
 
@@ -531,7 +541,7 @@ Point at anything in a pack, chest, shop or recipe to read its name, when a seed
 
 Press R to craft. What you know is laid out as a grid (kitchen, machines, things to set down, then gear and supplies), faint where something is missing. Pick one to see what goes into it against what you carry, then **Make** it, or **x5** for up to five batches at once. Tools and hats are made one at a time, and a tool you already carry not at all. Bread, salad, other food and potions need a campfire or fireplace nearby (one stands beside your tent). Metal bars need a furnace nearby, and the bench, sprinkler, scarecrow, furnace, machines, great sprinkler, auto petter, rings and decorations (flower pot, flower bed, hay bale, garden gnome, lamp post, bird bath, signpost, starting post, display pedestal, terrarium) need a workbench. Villagers teach further recipes. A lamp post lights up in the evening.
 
-There are 12 pieces of furniture to buy from villagers and place indoors or out: armchair, dining table, bookshelf, floor lamp, red rug, potted fern, painting on an easel, grandfather clock, piano, aquarium, globe and banner. The floor lamp lights up in the evening and the rug can be walked over; anything solid needs a spot nobody is standing on. Nothing solid, trees included, can go right in front of a door or where a way from another area comes out. Trade runs bring home three rarer pieces: a silk rug, a brass lamp and a carved screen. Samira teaches how to hang a woven tapestry from alpaca cloth and wood at a workbench. Lark sells a music stand, a lute, a music box and a harp, and teaches a hand drum (15 wood, 2 boar hide) and a wind chime (1 copper bar, 3 shells), both made at a workbench. Seats to make: a log stool (8 wood, known from the start), a rocking chair (Rowan: 18 wood, 6 fiber) and a deck chair (Teasel: 2 bolts of linen, 6 wood), the last two at a workbench.
+There are 12 pieces of furniture to buy from villagers and place indoors or out: armchair, dining table, bookshelf, floor lamp, red rug, potted fern, easel, grandfather clock, piano, aquarium, globe and banner. The floor lamp lights up in the evening and the rug can be walked over; anything solid needs a spot nobody is standing on. Nothing solid, trees included, can go right in front of a door or where a way from another area comes out. Trade runs bring home three rarer pieces: a silk rug, a brass lamp and a carved screen. Samira teaches how to hang a woven tapestry from alpaca cloth and wood at a workbench. Lark sells a music stand, a lute, a music box and a harp, and teaches a hand drum (15 wood, 2 boar hide) and a wind chime (1 copper bar, 3 shells), both made at a workbench. Seats to make: a log stool (8 wood, known from the start), a rocking chair (Rowan: 18 wood, 6 fiber) and a deck chair (Teasel: 2 bolts of linen, 6 wood), the last two at a workbench.
 
 The aquarium and the terrarium (10 wood, 10 fiber, 1 copper bar, made at a workbench) keep living things on show. Set one down, hold a fish (for the aquarium) or a netted insect (for the terrarium) and interact to let it in, up to three in each, where it swims or flits about for everyone to see. Interact with anything else in hand to take the last one back. A tank must be empty before it can be picked up.
 
@@ -630,7 +640,7 @@ Villagers live by the parts of the day. Each has a place or two for the morning,
 | Sable, warden | Fall 21 | The forest is open (fallen log cleared) | Swords, the spear, the bow and arrows, potions and bread, the warden's arena, no more slimes at night |
 | Finn, fisher | Summer 5 | The broken bridge is repaired | Bait, easier fishing, crab pots, aquariums, the fish smoker and fish pond, chowder, fish taco and sushi, the causeway and the sailboat |
 | Elowen, herbalist | Spring 22 | The forest is open and 8 wild things have been foraged | Potion, mushroom log and linen boot recipes, potions, the sunken boardwalk, sometimes double forage |
-| Juniper, innkeeper | Summer 19 | Four villagers live here and the well is built | Meal (caviar toast among them) and garden gnome recipes, hot meals, party hats, lantern pendants, easels, pianos and marshmallows, shop at the tavern door and the evening supper service |
+| Juniper, innkeeper | Summer 19 | Four villagers live here and the well is built | Meal (caviar toast among them) and garden gnome recipes, hot meals, party hats, lantern pendants, easels, blank canvases, pianos and marshmallows, shop at the tavern door and the evening supper service |
 | Cassius, scholar | Winter 24 | Floor 5 of the mine has been reached | The thorn ward, the barrow door, scarab ring and khopesh, the collection, crops sometimes gaining an extra day of growth, lantern pendants, globes |
 | Hazel, rancher | Spring 17 | Marigold lives here and 12 crops have been harvested | Coop and barn, the stable, animals, hay and hay bales, omelet and cheesecake |
 | Tamsin, tinker | Summer 26 | Bram lives here and 3 metal bars have been smelted | Machines, copper bars, coal, grandfather clocks |
@@ -652,7 +662,7 @@ Talk to a villager to chat, ask what they need, or type anything. **Browse wares
 
 **Acorns and Berries** is four in a row in an upright frame: each side in turn drops a piece down one of seven columns, and the first to line up four across, down or slantwise wins. There is no clock, and the world carries on around the players.
 
-- **With a neighbor:** talk to any villager and choose **Play Acorns and Berries**. They stay put for the game, and cannot be asked along or sit down to supper until it is over. Some think harder than others (Cassius and Ione are sharp; Finn and Lark play for the company).
+- **With a neighbor:** talk to any villager and choose **Play Acorns and Berries**. They stay put for the game, and cannot be asked along or sit down to supper until it is over (only Juniper leaves it, when the supper service needs its cook). Some think harder than others (Cassius and Ione are sharp; Finn and Lark play for the company).
 - **With another farmer:** interact with a game table to sit down, and have them interact with the same table. A farmer alone there can **Play the house**. One table stands in the tavern's dining room, and more can be made at a workbench (30 wood, 6 fiber).
 
 Move along the columns with left and right and drop with use or interact, or click a column. Esc (B) gets up, which ends the game, as does walking off or falling asleep. When a round is over, **Play again** gives the other side the first move.

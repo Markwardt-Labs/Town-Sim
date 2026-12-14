@@ -106,6 +106,18 @@ internal sealed class PlayerState
     /// <summary>Gets or sets whether what is in the held slot is put away, leaving the hands empty.</summary>
     public bool Stowed { get; set; }
 
+    /// <summary>Gets or sets the tile of the easel they are painting at, meaningful only while they paint.</summary>
+    public Cell Easel { get; set; }
+
+    /// <summary>Gets or sets the day of the paintings counted in <see cref="Paintings" />.</summary>
+    public int PaintingDay { get; set; }
+
+    /// <summary>Gets or sets how many pictures they finished on that day.</summary>
+    public int Paintings { get; set; }
+
+    /// <summary>Gets or sets the day a neighbor last admired their painting at the easel.</summary>
+    public int Sketched { get; set; }
+
     /// <summary>Gets or sets what each villager thinks of them.</summary>
     public Dictionary<string, Relationship> Relationships { get; set; } = [];
 
