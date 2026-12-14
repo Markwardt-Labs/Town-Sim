@@ -48,10 +48,10 @@ internal sealed class LegPainter
     public Layer Leg(Scene s, bool right, bool far)
     {
         Palette p = s.Palette;
-        Appearance a = s.Appearance;
-        bool dress = a.Top == 11;
+        OutfitVariant clothes = s.Clothes;
+        bool dress = clothes.Top == 11;
         Layer l = new(16, 32);
-        int bottomStyle = dress ? 2 : a.Bottom;
+        int bottomStyle = dress ? 2 : clothes.Bottom;
         float pantLen = dress ? 0f : pantLengths[bottomStyle];
         int skin = l.Register(far ? p.Skin.Dimmed() : p.Skin);
         int pants = l.Register(far ? p.Bottom.Dimmed() : p.Bottom);
@@ -77,7 +77,7 @@ internal sealed class LegPainter
             (float kx, float ky) = (hx + (bend.F * scale), hy - (bend.U * scale));
             float thigh = MathF.Sqrt(((kx - hx) * (kx - hx)) + ((ky - hy) * (ky - hy)));
             // A slanting shin carries the top of a boot with it, which drawn upright over the foot would miss it.
-            float shaft = s.Appearance.Shoes switch { 0 => 1f, 3 => 2f, _ => 0f };
+            float shaft = s.Clothes.Shoes switch { 0 => 1f, 3 => 2f, _ => 0f };
             int boot = l.Register(far ? p.Shoe.Dimmed() : p.Shoe);
             float shin = MathF.Sqrt(((fx - kx) * (fx - kx)) + ((ankle - ky) * (ankle - ky)));
             l.Line(hx, hy, kx, ky, thickness, Cover);
@@ -131,7 +131,7 @@ internal sealed class LegPainter
     // A foot kicked up behind hangs toes down, its sole turned back.
     private void Kicked(Layer l, Scene s, bool far, float fx, int row, int skin)
     {
-        int shoes = s.Appearance.Shoes;
+        int shoes = s.Clothes.Shoes;
         Ramp ramp = far ? s.Palette.Shoe.Dimmed() : s.Palette.Shoe;
         int shoe = l.Register(ramp);
         int bare = shoes == 4 ? skin : shoe;
@@ -146,7 +146,7 @@ internal sealed class LegPainter
     // from behind, as Stardew Valley's are, the square end of the leg with no toe showing.
     private void Foot(Layer l, Scene s, bool right, bool far, float fx, int row, int skin, bool upright, bool near = false)
     {
-        int shoes = s.Appearance.Shoes;
+        int shoes = s.Clothes.Shoes;
         Ramp ramp = far ? s.Palette.Shoe.Dimmed() : s.Palette.Shoe;
         int shoe = l.Register(ramp);
         int bare = shoes == 4 ? skin : shoe;
@@ -188,7 +188,7 @@ internal sealed class LegPainter
     /// <returns>The layer, or null when the legs are bare of skirts.</returns>
     public Layer? Skirt(Scene s)
     {
-        Appearance a = s.Appearance;
+        OutfitVariant a = s.Clothes;
 
         if (a.Top == 11 || a.Bottom is not (2 or 3 or 7))
         {

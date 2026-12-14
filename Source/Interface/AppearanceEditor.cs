@@ -51,25 +51,31 @@ internal sealed partial class AppearanceEditor(ScreenServices services, Appearan
         choices.AddChild(tabs);
 
         VBoxContainer body = Page(choices, tabs, "Body");
-        Choice(body, "Body type", AppearancePart.Body, Wardrobe.Bodies, look => (int)look.Body, (look, value) => look with { Body = (BodyType)value });
+        Choice(body, "Body type", AppearancePart.Body, _ => Wardrobe.Bodies, look => (int)look.Body, (look, value) => look with { Body = (BodyType)value });
         Swatches(body, "Skin", AppearancePart.Skin, Wardrobe.SkinTones, 10, look => look.Skin, (look, value) => look with { Skin = value });
         Swatches(body, "Eyes", AppearancePart.Eyes, Wardrobe.EyeColors, 8, look => look.Eyes, (look, value) => look with { Eyes = value });
-        Choice(body, "Eyebrows", AppearancePart.Brows, Wardrobe.BrowShapes, look => (int)look.Brows, (look, value) => look with { Brows = (BrowShape)value });
+        Choice(body, "Eyebrows", AppearancePart.Brows, _ => Wardrobe.BrowShapes, look => (int)look.Brows, (look, value) => look with { Brows = (BrowShape)value });
         Swatches(body, "Brow color", AppearancePart.BrowColor, Wardrobe.HairColors, 8, look => look.BrowColor, (look, value) => look with { BrowColor = value });
 
         VBoxContainer hair = Page(choices, tabs, "Hair");
-        Choice(hair, "Hairstyle", AppearancePart.Hair, Wardrobe.HairStyles, look => look.Hair, (look, value) => look with { Hair = value });
+        IReadOnlyList<string> hairstyles = [.. Wardrobe.Hairs.Select(style => style.Name)];
+        Choice(hair, "Hairstyle", AppearancePart.Hair, _ => hairstyles, look => look.Hair, (look, value) => look with { Hair = value, HairVariant = 0 });
+        Choice(hair, "Variant", AppearancePart.Hair, look => [.. look.Hairstyle.Variants.Select(variant => variant.Name)], look => look.HairVariant, (look, value) => look with { HairVariant = value }, "Hair_Variant", look => look.Hairstyle.Variants.Count > 1);
         Swatches(hair, "Hair color", AppearancePart.HairColor, Wardrobe.HairColors, 8, look => look.HairColor, (look, value) => look with { HairColor = value });
-        Choice(hair, "Facial hair", AppearancePart.Beard, Wardrobe.Beards, look => look.Beard, (look, value) => look with { Beard = value });
+        Swatches(hair, "Accent", AppearancePart.HairAccent, Wardrobe.ClothColors, 12, look => look.HairAccent, (look, value) => look with { HairAccent = value }, "Hair_Accent", look => look.Hairdo.Accent is not null, look => look.Hairdo.Accent ?? "Accent");
+        Choice(hair, "Facial hair", AppearancePart.Beard, _ => Wardrobe.Beards, look => look.Beard, (look, value) => look with { Beard = value });
 
-        VBoxContainer clothes = Page(choices, tabs, "Clothes");
-        Choice(clothes, "Top", AppearancePart.Top, Wardrobe.Tops, look => look.Top, (look, value) => look with { Top = value });
-        Swatches(clothes, "Top color", AppearancePart.TopColor, Wardrobe.ClothColors, 12, look => look.TopColor, (look, value) => look with { TopColor = value });
-        Choice(clothes, "Bottom", AppearancePart.Bottom, Wardrobe.Bottoms, look => look.Bottom, (look, value) => look with { Bottom = value });
-        Swatches(clothes, "Bottom color", AppearancePart.BottomColor, Wardrobe.ClothColors, 12, look => look.BottomColor, (look, value) => look with { BottomColor = value });
-        Choice(clothes, "Shoes", AppearancePart.Shoes, Wardrobe.Shoes, look => look.Shoes, (look, value) => look with { Shoes = value });
-        Swatches(clothes, "Shoe color", AppearancePart.ShoeColor, Wardrobe.ClothColors, 12, look => look.ShoeColor, (look, value) => look with { ShoeColor = value });
-        Choice(clothes, "Accessory", AppearancePart.Accessory, Wardrobe.Accessories, look => look.Accessory, (look, value) => look with { Accessory = value });
+        VBoxContainer outfit = Page(choices, tabs, "Outfit");
+        IReadOnlyList<string> outfits = [.. Wardrobe.Outfits.Select(entry => entry.Name)];
+        Choice(outfit, "Outfit", AppearancePart.Outfit, _ => outfits, look => look.Outfit, (look, value) => look.Dressed(value));
+        Choice(outfit, "Variant", AppearancePart.Outfit, look => [.. look.Outfitting.Variants.Select(variant => variant.Name)], look => look.OutfitVariant, (look, value) => look with { OutfitVariant = value }, "Outfit_Variant", look => look.Outfitting.Variants.Count > 1);
+        AppearancePart[] colors = [AppearancePart.OutfitColor, AppearancePart.OutfitColor2, AppearancePart.OutfitColor3];
+
+        for (int index = 0; index < colors.Length; index++)
+        {
+            int part = index;
+            Swatches(outfit, $"Color {part + 1}", colors[part], Wardrobe.ClothColors, 12, look => look.OutfitColorOf(part), (look, value) => look.WithOutfitColor(part, value), $"Outfit_Color_{part + 1}", look => look.Outfitting.Parts.Count > part, look => look.Outfitting.Parts[Math.Min(part, look.Outfitting.Parts.Count - 1)]);
+        }
 
         Refresh();
 
@@ -297,11 +303,12 @@ internal sealed partial class AppearanceEditor(ScreenServices services, Appearan
         }
     }
 
-    private HBoxContainer Row(VBoxContainer page, string label, AppearancePart part)
+    // A row named by what is chosen can change its title, or hide, as the hairstyle or outfit does.
+    private HBoxContainer Row(VBoxContainer page, string label, AppearancePart part, string id, Func<Appearance, bool>? shown, Func<Appearance, string>? titled)
     {
         IUiKit ui = services.Ui;
-        string id = label.Replace(' ', '_');
         HBoxContainer row = ui.Row(2);
+        row.Name = id;
         page.AddChild(row);
 
         Button padlock = ui.Button("", () => Toggle(part));
@@ -317,43 +324,47 @@ internal sealed partial class AppearanceEditor(ScreenServices services, Appearan
         }
 
         row.AddChild(padlock);
-        refreshers.Add(() =>
-        {
-            bool kept = Locked.HasFlag(part);
-            padlock.Icon = services.Art.Get(kept ? "ui_lock" : "ui_unlock");
-            padlock.TooltipText = kept ? $"{label} is locked: Randomize keeps it" : $"Lock {label.ToLowerInvariant()} to keep it when randomizing";
-        });
-
         Label title = ui.Text(label, 7);
         title.CustomMinimumSize = new Vector2(58, 0);
         title.SizeFlagsVertical = SizeFlags.ShrinkBegin;
         row.AddChild(title);
+
+        refreshers.Add(() =>
+        {
+            string named = titled?.Invoke(Look) ?? label;
+            bool kept = Locked.HasFlag(part);
+            title.Text = named;
+            row.Visible = shown?.Invoke(Look) ?? true;
+            padlock.Icon = services.Art.Get(kept ? "ui_lock" : "ui_unlock");
+            padlock.TooltipText = kept ? $"{named} is locked: Randomize keeps it" : $"Lock {named.ToLowerInvariant()} to keep it when randomizing";
+        });
+
         return row;
     }
 
-    private void Choice(VBoxContainer page, string label, AppearancePart part, IReadOnlyList<string> names, Func<Appearance, int> get, Func<Appearance, int, Appearance> set)
+    private void Choice(VBoxContainer page, string label, AppearancePart part, Func<Appearance, IReadOnlyList<string>> names, Func<Appearance, int> get, Func<Appearance, int, Appearance> set, string? id = null, Func<Appearance, bool>? shown = null)
     {
         IUiKit ui = services.Ui;
-        string id = label.Replace(' ', '_');
-        HBoxContainer row = Row(page, label, part);
-        Button previous = ui.Button("<", () => Update(set(Look, (get(Look) + names.Count - 1) % names.Count)));
-        previous.Name = id + "_Previous";
+        string key = id ?? label.Replace(' ', '_');
+        HBoxContainer row = Row(page, label, part, key, shown, null);
+        Button previous = ui.Button("<", () => Update(set(Look, (get(Look) + names(Look).Count - 1) % names(Look).Count)));
+        previous.Name = key + "_Previous";
         row.AddChild(previous);
         Label value = ui.Text("", 7);
         value.CustomMinimumSize = new Vector2(74, 0);
         value.HorizontalAlignment = HorizontalAlignment.Center;
         row.AddChild(value);
-        Button next = ui.Button(">", () => Update(set(Look, (get(Look) + 1) % names.Count)));
-        next.Name = id + "_Next";
+        Button next = ui.Button(">", () => Update(set(Look, (get(Look) + 1) % names(Look).Count)));
+        next.Name = key + "_Next";
         row.AddChild(next);
-        refreshers.Add(() => value.Text = names[Math.Clamp(get(Look), 0, names.Count - 1)]);
+        refreshers.Add(() => value.Text = names(Look)[Math.Clamp(get(Look), 0, names(Look).Count - 1)]);
     }
 
-    private void Swatches(VBoxContainer page, string label, AppearancePart part, IReadOnlyList<string> colors, int perRow, Func<Appearance, int> get, Func<Appearance, int, Appearance> set)
+    private void Swatches(VBoxContainer page, string label, AppearancePart part, IReadOnlyList<string> colors, int perRow, Func<Appearance, int> get, Func<Appearance, int, Appearance> set, string? id = null, Func<Appearance, bool>? shown = null, Func<Appearance, string>? titled = null)
     {
         IUiKit ui = services.Ui;
-        string id = label.Replace(' ', '_');
-        HBoxContainer row = Row(page, label, part);
+        string key = id ?? label.Replace(' ', '_');
+        HBoxContainer row = Row(page, label, part, key, shown, titled);
         GridContainer grid = new() { Columns = perRow };
         grid.AddThemeConstantOverride("h_separation", 2);
         grid.AddThemeConstantOverride("v_separation", 2);
@@ -364,11 +375,14 @@ internal sealed partial class AppearanceEditor(ScreenServices services, Appearan
             int value = index;
             Color color = Color.FromHtml(colors[index]);
             Button swatch = ui.Button("", () => Update(set(Look, value)));
-            swatch.Name = $"{id}_{index}";
+            swatch.Name = $"{key}_{index}";
             swatch.CustomMinimumSize = new Vector2(11, 11);
-            swatch.TooltipText = $"{label} {index + 1}";
             grid.AddChild(swatch);
-            refreshers.Add(() => Paint(swatch, color, get(Look) == value));
+            refreshers.Add(() =>
+            {
+                swatch.TooltipText = $"{titled?.Invoke(Look) ?? label} {value + 1}";
+                Paint(swatch, color, get(Look) == value);
+            });
         }
     }
 

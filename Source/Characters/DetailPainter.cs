@@ -1,6 +1,6 @@
 namespace Markwardt.TownSim;
 
-/// <summary>Paints facial hair and accessories: a headband, a scarf, an eye patch and a muffler.</summary>
+/// <summary>Paints facial hair, what is worn in the hair (a headband, bow, flower, clip or eye patch) and what an outfit wears about the neck (a scarf or muffler).</summary>
 internal sealed class DetailPainter
 {
     /// <summary>Paints the beard over the lower face: a mustache, a goatee, and a short and a full beard that follow the jaw and leave the mouth showing.</summary>
@@ -125,7 +125,7 @@ internal sealed class DetailPainter
     /// <returns>The layer, or null when there is nothing to draw.</returns>
     public Layer? Face(Scene s)
     {
-        if (s.Appearance.Accessory != 3 || s.View == Facing.Back)
+        if (s.Hairdo.Accessory != HairAccessory.EyePatch || s.View == Facing.Back)
         {
             return null;
         }
@@ -150,42 +150,78 @@ internal sealed class DetailPainter
         return l;
     }
 
-    /// <summary>Paints the headband over the hair.</summary>
+    /// <summary>Paints what is worn in the hair, in the accent colour: a band across the head, a bow or a flower on the wearer's left, or a clip in the fringe.</summary>
     /// <param name="s">The scene.</param>
-    /// <returns>The layer, or null when there is no headband.</returns>
+    /// <returns>The layer, or null when nothing is worn there.</returns>
     public Layer? Headwear(Scene s)
     {
-        if (s.Appearance.Accessory != 1)
+        HairAccessory worn = s.Hairdo.Accessory;
+
+        if (worn is HairAccessory.None or HairAccessory.EyePatch)
         {
             return null;
         }
 
         Layer l = new(16, 32);
-        int band = l.Register(s.Palette.Top);
+        int accent = l.Register(s.Palette.Accent);
+        int center = l.Register(Ramp.From("f8dc6c"));
         int row = 2 + Math.Min(0, s.Head.Top);
         (int left, int right) = s.Head.Span(s.View, row);
-        l.Row(s.HeadY + row, s.HeadX + left - 1, s.HeadX + right + 1, band);
+
+        // The wearer's left is on the right seen from the front and on the left seen from behind; in profile what is worn
+        // there sits at the back of the crown.
+        int edge = s.HeadX + (s.View switch { Facing.Front => right, Facing.Back => left, _ => left + 1 });
+
+        switch (worn)
+        {
+            case HairAccessory.Headband:
+                l.Row(s.HeadY + row, s.HeadX + left - 1, s.HeadX + right + 1, accent);
+                break;
+            case HairAccessory.Bow:
+                int by = s.HeadY + row + 1;
+                l.Set(edge - 1, by - 1, accent, Tone.Light);
+                l.Set(edge + 1, by - 1, accent, Tone.Light);
+                l.Row(by, edge - 1, edge + 1, accent, Tone.Mid);
+                l.Set(edge, by, accent, Tone.Dark);
+                l.Set(edge - 1, by + 1, accent, Tone.Mid);
+                l.Set(edge + 1, by + 1, accent, Tone.Mid);
+                break;
+            case HairAccessory.Flower:
+                int fy = s.HeadY + row;
+                l.Set(edge, fy - 1, accent, Tone.Light);
+                l.Set(edge - 1, fy, accent, Tone.Mid);
+                l.Set(edge + 1, fy, accent, Tone.Mid);
+                l.Set(edge, fy + 1, accent, Tone.Dark);
+                l.Set(edge, fy, center, Tone.Light);
+                break;
+            case HairAccessory.Clip when s.View != Facing.Back:
+                int cx = s.View == Facing.Front ? s.HeadX + right - 3 : s.HeadX + right - 2;
+                l.Row(s.HeadY + row + 1, cx, cx + 1, accent, Tone.Light);
+                break;
+            default:
+                return null;
+        }
 
         return l;
     }
 
-    /// <summary>Paints the scarf around the neck, over the torso and under the chin.</summary>
+    /// <summary>Paints what the outfit wears about the neck, over the torso and under the chin.</summary>
     /// <param name="s">The scene.</param>
-    /// <returns>The layer, or null when there is no scarf.</returns>
+    /// <returns>The layer, or null when nothing is worn there.</returns>
     public Layer? Neckwear(Scene s)
     {
-        if (s.Appearance.Accessory == 4)
+        if (s.Clothes.Neck == TownSim.Neckwear.Muffler)
         {
             return Muffler(s);
         }
 
-        if (s.Appearance.Accessory != 2)
+        if (s.Clothes.Neck != TownSim.Neckwear.Scarf)
         {
             return null;
         }
 
         Layer l = new(16, 32);
-        int cloth = l.Register(s.Palette.Under);
+        int cloth = l.Register(s.Palette.Neck);
         int y = s.TorsoTop;
 
         if (s.View == Facing.Side)
@@ -211,7 +247,7 @@ internal sealed class DetailPainter
     private Layer Muffler(Scene s)
     {
         Layer l = new(16, 32);
-        int wool = l.Register(s.Palette.Wool);
+        int wool = l.Register(s.Palette.Neck);
         int y = s.TorsoTop;
 
         if (s.View == Facing.Side)

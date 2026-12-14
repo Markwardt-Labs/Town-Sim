@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Smoke tests of the character creator, the controls it shares with the wardrobe page, and the way they are reached.</summary>
 internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Appearance start = new() { Body = BodyType.Average, Skin = 2, Hair = 3, HairColor = 2, Eyes = 1, Beard = 0, Top = 0, TopColor = 5, Bottom = 0, BottomColor = 13, Shoes = 0, ShoeColor = 20, Accessory = 0 };
+    private readonly Appearance start = new() { Body = BodyType.Masculine, Skin = 2, Hair = 3, HairColor = 2, Eyes = 1, Beard = 0, Outfit = 0, OutfitColor = 5, OutfitColor2 = 13, OutfitColor3 = 20 };
     private ScreenServices screens = null!;
 
     /// <summary>Loads the art.</summary>
@@ -19,12 +19,12 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
     {
         CharacterCreator creator = await Open();
 
-        foreach (string word in (string[])["Make your character", "Name", "Body type", "Skin", "Hairstyle", "Hair color", "Eyes", "Eyebrows", "Brow color", "Facial hair", "Top", "Top color", "Bottom", "Bottom color", "Shoes", "Shoe color", "Accessory"])
+        foreach (string word in (string[])["Make your character", "Name", "Body type", "Skin", "Hairstyle", "Hair color", "Eyes", "Eyebrows", "Brow color", "Facial hair", "Outfit", "Variant", "Shirt", "Trousers", "Boots"])
         {
             creator.Words().ShouldContain(word);
         }
 
-        foreach (string button in (string[])["Body", "Hair", "Clothes", "Randomize", "Undo", "Done", "Back"])
+        foreach (string button in (string[])["Body", "Hair", "Outfit", "Randomize", "Undo", "Done", "Back"])
         {
             creator.Buttons(button).ShouldHaveSingleItem();
         }
@@ -36,7 +36,7 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
 
         creator.Editor.Look.ShouldBe(start);
         creator.Editor.Preview.Look.ShouldBe(start);
-        creator.Words().ShouldContain(Wardrobe.HairStyles[3]);
+        creator.Words().ShouldContain(Wardrobe.Hairs[3].Name);
         await Close(creator);
     }
 
@@ -80,12 +80,11 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
         [
             ("Body_type", look => (int)look.Body, Wardrobe.Bodies.Count),
             ("Eyebrows", look => (int)look.Brows, Wardrobe.BrowShapes.Count),
-            ("Hairstyle", look => look.Hair, Wardrobe.HairStyles.Count),
+            ("Hairstyle", look => look.Hair, Wardrobe.Hairs.Count),
+            ("Hair_Variant", look => look.HairVariant, Wardrobe.Hairs[3].Variants.Count),
             ("Facial_hair", look => look.Beard, Wardrobe.Beards.Count),
-            ("Top", look => look.Top, Wardrobe.Tops.Count),
-            ("Bottom", look => look.Bottom, Wardrobe.Bottoms.Count),
-            ("Shoes", look => look.Shoes, Wardrobe.Shoes.Count),
-            ("Accessory", look => look.Accessory, Wardrobe.Accessories.Count),
+            ("Outfit", look => look.Outfit, Wardrobe.Outfits.Count),
+            ("Outfit_Variant", look => look.OutfitVariant, Wardrobe.Outfits[0].Variants.Count),
         ];
 
         foreach ((string id, Func<Appearance, int> get, int count) in choices)
@@ -108,9 +107,10 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
             ("Hair_color", look => look.HairColor, Wardrobe.HairColors.Count),
             ("Eyes", look => look.Eyes, Wardrobe.EyeColors.Count),
             ("Brow_color", look => look.BrowColor, Wardrobe.HairColors.Count),
-            ("Top_color", look => look.TopColor, Wardrobe.ClothColors.Count),
-            ("Bottom_color", look => look.BottomColor, Wardrobe.ClothColors.Count),
-            ("Shoe_color", look => look.ShoeColor, Wardrobe.ClothColors.Count),
+            ("Hair_Accent", look => look.HairAccent, Wardrobe.ClothColors.Count),
+            ("Outfit_Color_1", look => look.OutfitColor, Wardrobe.ClothColors.Count),
+            ("Outfit_Color_2", look => look.OutfitColor2, Wardrobe.ClothColors.Count),
+            ("Outfit_Color_3", look => look.OutfitColor3, Wardrobe.ClothColors.Count),
         ];
 
         foreach ((string id, Func<Appearance, int> get, int count) in swatches)
@@ -127,6 +127,37 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
         await Close(creator);
     }
 
+    /// <summary>The variant and colour rows follow what is chosen: a choice with one way of wearing it shows no variant, the accent row shows only for a hairdo with something to colour and is named for it, and the outfit's colours are named for its parts, as many as it has.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task RowsFollowTheChoice()
+    {
+        CharacterCreator creator = await Open();
+        AppearanceEditor editor = creator.Editor;
+
+        Visible(editor, "Hair_Variant").ShouldBeFalse("the hair tab is not shown yet");
+        Press(editor, "Tab_Hair");
+        Visible(editor, "Hair_Variant").ShouldBeTrue();
+        Visible(editor, "Hair_Accent").ShouldBeFalse();
+
+        editor.Update(editor.Look with { Hair = 0 });
+        Visible(editor, "Hair_Variant").ShouldBeFalse();
+
+        int ponytail = Wardrobe.Hairs.ToList().FindIndex(style => style.Name == "Ponytail");
+        editor.Update(editor.Look with { Hair = ponytail });
+        Visible(editor, "Hair_Accent").ShouldBeTrue();
+        creator.Words().ShouldContain(Wardrobe.Hairs[ponytail].Variants[0].Accent!);
+
+        Press(editor, "Tab_Outfit");
+        int summer = Wardrobe.Outfits.ToList().FindIndex(outfit => outfit.Parts.Count == 2);
+        editor.Update(editor.Look.Dressed(summer));
+        Visible(editor, "Outfit_Color_1").ShouldBeTrue();
+        Visible(editor, "Outfit_Color_2").ShouldBeTrue();
+        Visible(editor, "Outfit_Color_3").ShouldBeFalse();
+        creator.Words().ShouldContain(Wardrobe.Outfits[summer].Parts[1]);
+        await Close(creator);
+    }
+
     /// <summary>The words beside a choice name what is chosen, and the preview follows the look.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]
@@ -136,11 +167,12 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
         AppearanceEditor editor = creator.Editor;
 
         Press(editor, "Hairstyle_Next");
-        Press(editor, "Top_Previous");
-        Press(editor, "Top_Previous");
+        Press(editor, "Outfit_Previous");
+        Press(editor, "Outfit_Previous");
 
-        creator.Words().ShouldContain(Wardrobe.HairStyles[4]);
-        creator.Words().ShouldContain(Wardrobe.Tops[Wardrobe.Tops.Count - 2]);
+        creator.Words().ShouldContain(Wardrobe.Hairs[4].Name);
+        creator.Words().ShouldContain(Wardrobe.Outfits[^2].Name);
+        creator.Words().ShouldContain(Wardrobe.Outfits[^2].Parts[0]);
         editor.Preview.Look.ShouldBe(editor.Look);
         await Close(creator);
     }
@@ -154,12 +186,13 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
         CharacterCreator creator = await Open(done.Add);
 
         Press(creator.Editor, "Skin_7");
-        Press(creator.Editor, "Top_Next");
+        Press(creator.Editor, "Outfit_Next");
         creator.Press("Done");
 
         Appearance made = done.ShouldHaveSingleItem();
         made.Skin.ShouldBe(7);
-        made.Top.ShouldBe(1);
+        made.Outfit.ShouldBe(1);
+        made.OutfitColor.ShouldBe(Wardrobe.Outfits[1].Colors[0]);
         Appearance.Parse(made.Code).ShouldBe(made);
         await Close(creator);
     }
@@ -205,22 +238,23 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
     {
         CharacterCreator creator = await Open();
         AppearanceEditor editor = creator.Editor;
-        Press(editor, "Top_Lock");
+        Press(editor, "Outfit_Lock");
         Press(editor, "Skin_Lock");
         Press(editor, "Facial_hair_Lock");
-        editor.Locked.ShouldBe(AppearancePart.Top | AppearancePart.Skin | AppearancePart.Beard);
+        editor.Locked.ShouldBe(AppearancePart.Outfit | AppearancePart.Skin | AppearancePart.Beard);
         Appearance kept = editor.Look;
 
         for (int press = 0; press < 20; press++)
         {
             creator.Press("Randomize");
-            editor.Look.Top.ShouldBe(kept.Top);
+            editor.Look.Outfit.ShouldBe(kept.Outfit);
+            editor.Look.OutfitVariant.ShouldBe(kept.OutfitVariant);
             editor.Look.Skin.ShouldBe(kept.Skin);
             editor.Look.Beard.ShouldBe(kept.Beard);
         }
 
         Press(editor, "Skin_Lock");
-        editor.Locked.ShouldBe(AppearancePart.Top | AppearancePart.Beard);
+        editor.Locked.ShouldBe(AppearancePart.Outfit | AppearancePart.Beard);
         HashSet<int> skins = [];
 
         for (int press = 0; press < 20; press++)
@@ -272,7 +306,7 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
         editor.Showing.ShouldBe(0);
         Visible(editor, "Body_type_Next").ShouldBeTrue();
         Visible(editor, "Hairstyle_Next").ShouldBeFalse();
-        Visible(editor, "Top_Next").ShouldBeFalse();
+        Visible(editor, "Outfit_Next").ShouldBeFalse();
 
         Press(editor, "Tab_Hair");
         editor.Showing.ShouldBe(1);
@@ -281,7 +315,7 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
 
         editor._Input(new InputEventJoypadButton { ButtonIndex = JoyButton.RightShoulder, Pressed = true });
         editor.Showing.ShouldBe(2);
-        Visible(editor, "Top_Next").ShouldBeTrue();
+        Visible(editor, "Outfit_Next").ShouldBeTrue();
         editor._Input(new InputEventJoypadButton { ButtonIndex = JoyButton.RightShoulder, Pressed = true });
         editor.Showing.ShouldBe(0);
         editor._Input(new InputEventJoypadButton { ButtonIndex = JoyButton.LeftShoulder, Pressed = true });
@@ -368,7 +402,7 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
 
         ((Button)editor.FindChild("Body_type_Next", true, false)!).GrabFocus();
         editor._Input(new InputEventJoypadButton { ButtonIndex = JoyButton.A, Pressed = true });
-        editor.Look.Body.ShouldBe(BodyType.Athletic);
+        editor.Look.Body.ShouldBe(BodyType.Broad);
 
         ((Button)editor.FindChild("Accept", true, false)!).GrabFocus();
         editor._Input(new InputEventJoypadButton { ButtonIndex = JoyButton.A, Pressed = true });
@@ -523,13 +557,12 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
             ("brows", look => (int)look.Brows),
             ("brow color", look => look.BrowColor),
             ("beard", look => look.Beard),
-            ("top", look => look.Top),
-            ("top color", look => look.TopColor),
-            ("bottom", look => look.Bottom),
-            ("bottom color", look => look.BottomColor),
-            ("shoes", look => look.Shoes),
-            ("shoe color", look => look.ShoeColor),
-            ("accessory", look => look.Accessory),
+            ("hair accent", look => look.HairAccent),
+            ("outfit", look => look.Outfit),
+            ("outfit variant", look => look.OutfitVariant),
+            ("first color", look => look.OutfitColor),
+            ("second color", look => look.OutfitColor2),
+            ("third color", look => look.OutfitColor3),
         ];
 
     private void Press(Node root, string name)

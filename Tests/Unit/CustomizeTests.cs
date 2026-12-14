@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of how a character gets their appearance on joining and how they change it afterwards.</summary>
 internal sealed class CustomizeTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Appearance sailor = new() { Body = BodyType.Portly, Brows = BrowShape.Unibrow, BrowColor = 3, Skin = 7, Hair = 6, HairColor = 12, Beard = 4, Top = 6, TopColor = 13, Bottom = 4, BottomColor = 3, Shoes = 3, ShoeColor = 4, Accessory = 3 };
+    private readonly Appearance sailor = new() { Body = BodyType.Broad, Brows = BrowShape.Unibrow, BrowColor = 3, Skin = 7, Hair = 8, HairVariant = 1, HairColor = 12, Beard = 4, Outfit = 13, OutfitVariant = 1, OutfitColor = 13, OutfitColor2 = 3, OutfitColor3 = 4 };
 
     /// <summary>Each new farmer is dressed in something valid, grown and unlike the others.</summary>
     [Test]
@@ -13,7 +13,7 @@ internal sealed class CustomizeTests(Node testScene) : TestClass(testScene)
 
         game.State.Players.Values.ShouldAllBe(player => player.Dressed && Appearances.Valid(player.Appearance) && !player.Appearance.Child);
         game.State.Players.Values.Select(player => player.Appearance.Code).Distinct().Count().ShouldBe(8);
-        game.State.Players.Values.Select(player => (player.Appearance.Skin, player.Appearance.Hair, player.Appearance.HairColor, player.Appearance.Top, player.Appearance.TopColor)).Distinct().Count().ShouldBe(8);
+        game.State.Players.Values.Select(player => (player.Appearance.Skin, player.Appearance.Hair, player.Appearance.HairColor, player.Appearance.Outfit, player.Appearance.OutfitColor)).Distinct().Count().ShouldBe(8);
     }
 
     /// <summary>A player who brings a look is given it, as a grown person, and a character already in the game keeps theirs.</summary>
@@ -56,11 +56,11 @@ internal sealed class CustomizeTests(Node testScene) : TestClass(testScene)
         game.Send(player, CommandKind.Customize, text: (sailor with { Child = true }).Code);
         player.Appearance.ShouldBe(sailor);
         game.Run(2);
-        game.Send(player, CommandKind.Customize, text: string.Join('.', Enumerable.Repeat("500", 15)));
+        game.Send(player, CommandKind.Customize, text: string.Join('.', Enumerable.Repeat("500", 16)));
 
         Appearances.Valid(player.Appearance).ShouldBeTrue();
         player.Appearance.Child.ShouldBeFalse();
-        player.Appearance.Top.ShouldBe(Wardrobe.Tops.Count - 1);
+        player.Appearance.Outfit.ShouldBe(Wardrobe.Outfits.Count - 1);
         player.Outfit.ShouldBe("red");
     }
 

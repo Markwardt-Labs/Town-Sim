@@ -17,6 +17,9 @@ internal sealed class Scene
         Heads = heads;
         Head = heads.For(rig.Head);
         Appearance = appearance;
+        OutfitVariant clothes = appearance.Clothes;
+        Clothes = appearance.Wrapped && clothes.Neck == Neckwear.None ? clothes with { Neck = Neckwear.Muffler } : clothes;
+        Hairdo = appearance.Hairdo;
         Rig = rig;
         Palette = palette;
         pose = view == Facing.Back ? pose.FromBehind ?? pose : pose;
@@ -35,6 +38,12 @@ internal sealed class Scene
 
     /// <summary>Gets who is drawn.</summary>
     public Appearance Appearance { get; }
+
+    /// <summary>Gets what is worn below the neck, with a muffler added for a villager wrapped up against the snow.</summary>
+    public OutfitVariant Clothes { get; }
+
+    /// <summary>Gets the way the hair is worn.</summary>
+    public HairVariant Hairdo { get; }
 
     /// <summary>Gets their body.</summary>
     public Rig Rig { get; }

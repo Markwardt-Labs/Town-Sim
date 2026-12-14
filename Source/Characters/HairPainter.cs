@@ -31,7 +31,11 @@ internal sealed class HairPainter
         => Art(style).OtherSide.Count > 0;
 
     private HairArt Art(Scene s)
-        => Art(s.Appearance.Hair);
+    {
+        HairArt art = Art(s.Appearance.Hair);
+
+        return s.Hairdo.Mirrored ? art.Mirrored() : art;
+    }
 
     private HairArt Art(int style)
         => book.Styles[Math.Clamp(style, 0, book.Styles.Count - 1)];
@@ -46,7 +50,7 @@ internal sealed class HairPainter
         Layer l = new(16, 32);
         int hair = l.Register(s.Palette.Hair);
         int shine = l.Register(Ramp.Flat(s.Palette.HairHighlight) with { Line = s.Palette.Hair.Line });
-        int tie = l.Register(s.Palette.Top);
+        int tie = l.Register(s.Palette.Accent);
 
         for (int j = 0; j < rows.Count; j++)
         {

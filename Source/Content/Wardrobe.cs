@@ -3,6 +3,21 @@ namespace Markwardt.TownSim;
 /// <summary>What a character can be dressed in and coloured with. The indexes in an appearance point into these lists, so entries are only ever added at the end.</summary>
 internal static class Wardrobe
 {
+    // These come first: static properties are made in the order they are written, and the hairstyles below use them.
+    private static HairVariant Plain { get; } = new() { Name = "Plain" };
+
+    private static HairVariant Banded { get; } = new() { Name = "Headband", Accessory = HairAccessory.Headband, Accent = "Headband" };
+
+    private static HairVariant Bowed { get; } = new() { Name = "Bow", Accessory = HairAccessory.Bow, Accent = "Ribbon" };
+
+    private static HairVariant Clipped { get; } = new() { Name = "Clip", Accessory = HairAccessory.Clip, Accent = "Clip" };
+
+    private static HairVariant Flowered { get; } = new() { Name = "Flower", Accessory = HairAccessory.Flower, Accent = "Flower" };
+
+    private static HairVariant Patched { get; } = new() { Name = "Eye patch", Accessory = HairAccessory.EyePatch };
+
+    private static HairVariant Tied { get; } = new() { Name = "Ties", Accent = "Ties" };
+
     /// <summary>Gets the skin tones as hex colours, from palest to deepest.</summary>
     public static IReadOnlyList<string> SkinTones { get; } = ["fbe3d0", "f6d0b0", "f0be94", "e0a678", "c98a5e", "b07048", "8c5232", "6c3c26", "50291a", "3c1f15"];
 
@@ -14,7 +29,7 @@ internal static class Wardrobe
     ];
 
     /// <summary>Gets the names of the body types, in the order of <see cref="BodyType" />.</summary>
-    public static IReadOnlyList<string> Bodies { get; } = ["Average", "Athletic", "Lanky", "Petite", "Curvy", "Stout", "Portly", "Elder"];
+    public static IReadOnlyList<string> Bodies { get; } = ["Masculine", "Broad", "Feminine", "Curvy", "Elder"];
 
     /// <summary>Gets the names of the eyebrow shapes, in the order of <see cref="BrowShape" />.</summary>
     public static IReadOnlyList<string> BrowShapes { get; } = ["None", "Normal", "Long", "Unibrow"];
@@ -30,28 +45,202 @@ internal static class Wardrobe
         "f070a4", "843838", "94582c", "d0a468", "5e381e", "4c6234", "e0aaa0", "98bce0",
     ];
 
-    /// <summary>Gets the hairstyle names; 0 is bald.</summary>
-    public static IReadOnlyList<string> HairStyles { get; } =
+    /// <summary>Gets the hairstyles with their variants, each drawn by the hair book entry of the same index; 0 is bald.</summary>
+    public static IReadOnlyList<HairInfo> Hairs { get; } =
     [
-        "Bald", "Buzz", "Short crop", "Side part", "Messy", "Spiky", "Slicked back", "Bowl", "Shaggy",
-        "Bob", "Pixie", "Long straight", "Long wavy", "Ponytail", "Twin tails", "Bun", "Braid", "Curly",
+        Hair("Bald"),
+        Hair("Buzz", Plain, Patched),
+        Hair("Short crop", Plain, Banded),
+        Hair("Side part", new HairVariant { Name = "Left" }, new HairVariant { Name = "Right", Mirrored = true }, new HairVariant { Name = "Left, headband", Accessory = HairAccessory.Headband, Accent = "Headband" }, new HairVariant { Name = "Right, headband", Mirrored = true, Accessory = HairAccessory.Headband, Accent = "Headband" }),
+        Hair("Messy", Plain, Banded, Patched),
+        Hair("Spiky", Plain, Banded),
+        Hair("Slicked back", Plain),
+        Hair("Bowl", Plain, Clipped),
+        Hair("Shaggy", Plain, Patched),
+        Hair("Bob", Plain, Banded, Bowed, Clipped),
+        Hair("Pixie", Plain, Clipped, Flowered, Patched),
+        Hair("Long straight", Plain, Banded, Flowered, Bowed),
+        Hair("Long wavy", Plain, Flowered, Banded),
+        Hair("Ponytail", Tied, new HairVariant { Name = "Bow", Accessory = HairAccessory.Bow, Accent = "Ribbon" }),
+        Hair("Twin tails", Tied, new HairVariant { Name = "Ties and clip", Accessory = HairAccessory.Clip, Accent = "Ties" }),
+        Hair("Bun", Tied, new HairVariant { Name = "Flower", Accessory = HairAccessory.Flower, Accent = "Flower" }),
+        Hair("Braid", new HairVariant { Name = "Left", Accent = "Tie" }, new HairVariant { Name = "Right", Mirrored = true, Accent = "Tie" }),
+        Hair("Curly", Plain, Banded, Flowered),
     ];
 
     /// <summary>Gets the facial hair names; 0 is none.</summary>
     public static IReadOnlyList<string> Beards { get; } = ["None", "Mustache", "Goatee", "Short beard", "Full beard"];
 
-    /// <summary>Gets the top names; the last, a dress, covers the legs as well.</summary>
-    public static IReadOnlyList<string> Tops { get; } =
+    /// <summary>Gets the outfits, each dressing everything below the neck.</summary>
+    public static IReadOnlyList<OutfitInfo> Outfits { get; } =
     [
-        "T-shirt", "Long sleeves", "Vest", "Hoodie", "Buttoned shirt", "Tank top", "Sweater", "Apron", "Tunic", "Overalls", "Jacket", "Dress",
+        new()
+        {
+            Name = "Farmhand",
+            Parts = ["Shirt", "Trousers", "Boots"],
+            Colors = [5, 13, 20],
+            Variants =
+            [
+                new() { Name = "Trousers", Top = 0 },
+                new() { Name = "Rolled up", Top = 0, Bottom = 4 },
+                new() { Name = "Shorts", Top = 0, Bottom = 1 },
+            ],
+        },
+        new()
+        {
+            Name = "Overalls",
+            Parts = ["Overalls", "Shirt", "Boots"],
+            Colors = [13, 0, 20],
+            Variants =
+            [
+                new() { Name = "Long", Top = 9, UnderCloth = ClothSource.Second, BottomCloth = ClothSource.First },
+                new() { Name = "Rolled up", Top = 9, Bottom = 4, UnderCloth = ClothSource.Second, BottomCloth = ClothSource.First },
+                new() { Name = "Short", Top = 9, Bottom = 1, UnderCloth = ClothSource.Second, BottomCloth = ClothSource.First },
+            ],
+        },
+        new()
+        {
+            Name = "Graphic tee",
+            Parts = ["Shirt", "Trousers", "Print"],
+            Colors = [0, 13, 5],
+            Variants =
+            [
+                new() { Name = "Star", Top = 0, Shoes = 1, Graphic = ShirtGraphic.Star, ShoeCloth = ClothSource.Dark },
+                new() { Name = "Heart", Top = 0, Shoes = 1, Graphic = ShirtGraphic.Heart, ShoeCloth = ClothSource.Dark },
+                new() { Name = "Band", Top = 0, Shoes = 1, Graphic = ShirtGraphic.Band, ShoeCloth = ClothSource.Dark },
+                new() { Name = "Stripes", Top = 0, Shoes = 1, Graphic = ShirtGraphic.Stripes, ShoeCloth = ClothSource.Dark },
+                new() { Name = "Star, shorts", Top = 0, Bottom = 1, Shoes = 1, Graphic = ShirtGraphic.Star, ShoeCloth = ClothSource.Dark },
+            ],
+        },
+        new()
+        {
+            Name = "Button-up",
+            Parts = ["Shirt", "Trousers", "Shoes"],
+            Colors = [23, 3, 20],
+            Variants =
+            [
+                new() { Name = "Trousers", Top = 4, Shoes = 1 },
+                new() { Name = "Rolled up", Top = 4, Bottom = 4, Shoes = 1 },
+                new() { Name = "Kilt", Top = 4, Bottom = 7, Shoes = 3 },
+                new() { Name = "Shorts", Top = 4, Bottom = 1, Shoes = 2 },
+            ],
+        },
+        new()
+        {
+            Name = "Waistcoat",
+            Parts = ["Waistcoat", "Shirt", "Trousers"],
+            Colors = [17, 0, 3],
+            Variants =
+            [
+                new() { Name = "Trousers", Top = 2, Shoes = 1, UnderCloth = ClothSource.Second, BottomCloth = ClothSource.Third, ShoeCloth = ClothSource.Leather },
+                new() { Name = "Wide trousers", Top = 2, Bottom = 6, Shoes = 0, UnderCloth = ClothSource.Second, BottomCloth = ClothSource.Third, ShoeCloth = ClothSource.Leather },
+            ],
+        },
+        new()
+        {
+            Name = "Hoodie",
+            Parts = ["Hoodie", "Trousers", "Shoes"],
+            Colors = [10, 13, 0],
+            Variants =
+            [
+                new() { Name = "Trousers", Top = 3, Bottom = 6, Shoes = 1 },
+                new() { Name = "Shorts", Top = 3, Bottom = 1, Shoes = 1 },
+            ],
+        },
+        new()
+        {
+            Name = "Sweater",
+            Parts = ["Sweater", "Trousers", "Boots"],
+            Colors = [9, 20, 18],
+            Variants =
+            [
+                new() { Name = "Trousers", Top = 6 },
+                new() { Name = "Skirt", Top = 6, Bottom = 2, Shoes = 1 },
+                new() { Name = "Long skirt", Top = 6, Bottom = 3, Shoes = 1 },
+            ],
+        },
+        new()
+        {
+            Name = "Sundress",
+            Parts = ["Dress", "Sash"],
+            Colors = [22, 0],
+            Variants =
+            [
+                new() { Name = "Sandals", Top = 11, Shoes = 2, UnderCloth = ClothSource.Second, ShoeCloth = ClothSource.Leather },
+                new() { Name = "Shoes", Top = 11, Shoes = 1, UnderCloth = ClothSource.Second, ShoeCloth = ClothSource.Second },
+                new() { Name = "Barefoot", Top = 11, Shoes = 4, UnderCloth = ClothSource.Second },
+            ],
+        },
+        new()
+        {
+            Name = "Blouse and skirt",
+            Parts = ["Blouse", "Skirt", "Shoes"],
+            Colors = [0, 13, 3],
+            Variants =
+            [
+                new() { Name = "Knee skirt", Top = 1, Bottom = 2, Shoes = 1 },
+                new() { Name = "Long skirt", Top = 1, Bottom = 3, Shoes = 1 },
+                new() { Name = "Trousers", Top = 1, Bottom = 0, Shoes = 1 },
+            ],
+        },
+        new()
+        {
+            Name = "Apron",
+            Parts = ["Apron", "Shirt", "Trousers"],
+            Colors = [0, 23, 3],
+            Variants =
+            [
+                new() { Name = "Trousers", Top = 7, Shoes = 1, UnderCloth = ClothSource.Second, BottomCloth = ClothSource.Third, ShoeCloth = ClothSource.Leather },
+                new() { Name = "Long skirt", Top = 7, Bottom = 3, Shoes = 1, UnderCloth = ClothSource.Second, BottomCloth = ClothSource.Third, ShoeCloth = ClothSource.Leather },
+            ],
+        },
+        new()
+        {
+            Name = "Jacket",
+            Parts = ["Jacket", "Shirt", "Trousers"],
+            Colors = [21, 0, 3],
+            Variants =
+            [
+                new() { Name = "Trousers", Top = 10, Shoes = 3, UnderCloth = ClothSource.Second, BottomCloth = ClothSource.Third, ShoeCloth = ClothSource.Leather },
+                new() { Name = "Rolled up", Top = 10, Bottom = 4, Shoes = 0, UnderCloth = ClothSource.Second, BottomCloth = ClothSource.Third, ShoeCloth = ClothSource.Leather },
+            ],
+        },
+        new()
+        {
+            Name = "Tunic",
+            Parts = ["Tunic", "Leggings", "Boots"],
+            Colors = [10, 20, 18],
+            Variants =
+            [
+                new() { Name = "Leggings", Top = 8, Bottom = 5, Shoes = 3 },
+                new() { Name = "Trousers", Top = 8, Bottom = 0, Shoes = 0 },
+            ],
+        },
+        new()
+        {
+            Name = "Summer",
+            Parts = ["Top", "Shorts"],
+            Colors = [11, 13],
+            Variants =
+            [
+                new() { Name = "Sandals", Top = 5, Bottom = 1, Shoes = 2, ShoeCloth = ClothSource.Leather },
+                new() { Name = "Barefoot", Top = 5, Bottom = 1, Shoes = 4 },
+                new() { Name = "Long skirt", Top = 5, Bottom = 3, Shoes = 2, ShoeCloth = ClothSource.Leather },
+            ],
+        },
+        new()
+        {
+            Name = "Winter",
+            Parts = ["Sweater", "Muffler", "Trousers"],
+            Colors = [13, 5, 3],
+            Variants =
+            [
+                new() { Name = "Muffler", Top = 6, Shoes = 3, Neck = Neckwear.Muffler, BottomCloth = ClothSource.Third, ShoeCloth = ClothSource.Leather },
+                new() { Name = "Scarf", Top = 6, Shoes = 0, Neck = Neckwear.Scarf, BottomCloth = ClothSource.Third, ShoeCloth = ClothSource.Leather },
+            ],
+        },
     ];
 
-    /// <summary>Gets the bottom names.</summary>
-    public static IReadOnlyList<string> Bottoms { get; } = ["Trousers", "Shorts", "Knee skirt", "Long skirt", "Cuffed trousers", "Leggings", "Baggy trousers", "Kilt"];
-
-    /// <summary>Gets the footwear names.</summary>
-    public static IReadOnlyList<string> Shoes { get; } = ["Boots", "Shoes", "Sandals", "Tall boots", "Barefoot"];
-
-    /// <summary>Gets the accessory names; 0 is none.</summary>
-    public static IReadOnlyList<string> Accessories { get; } = ["None", "Headband", "Scarf", "Eye patch", "Muffler"];
+    private static HairInfo Hair(string name, params HairVariant[] variants)
+        => new() { Name = name, Variants = variants.Length == 0 ? [Plain] : variants };
 }

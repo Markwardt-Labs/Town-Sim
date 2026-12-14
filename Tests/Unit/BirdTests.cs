@@ -94,8 +94,9 @@ internal sealed class BirdTests(Node testScene) : TestClass(testScene)
         game.Run(120);
         game.State.Birds.Count.ShouldBe(1);
 
+        // No time passes, so that no new bird can come in the same moment and only the leaving is seen.
         game.State.Phase = DayPhase.Afternoon;
-        game.Services.Birds.Update(game.Context, 0.1f);
+        game.Services.Birds.Update(game.Context, 0f);
         game.State.Birds.ShouldBeEmpty();
 
         Wait();

@@ -74,11 +74,11 @@ internal sealed class AppearanceUpgradeTests(Node testScene) : TestClass(testSce
         GameState state = Old(_ => { });
         services.Upgrade.Apply(state);
         PlayerState player = state.Players.Values.First();
-        player.Appearance = new Appearance { Hair = 15, Top = 11 };
+        player.Appearance = new Appearance { Hair = 15, Outfit = 7 };
 
         services.Upgrade.Apply(state);
 
-        player.Appearance.ShouldBe(new Appearance { Hair = 15, Top = 11 });
+        player.Appearance.ShouldBe(new Appearance { Hair = 15, Outfit = 7 });
     }
 
     /// <summary>A save written now carries every look, and is not touched when it is loaded.</summary>

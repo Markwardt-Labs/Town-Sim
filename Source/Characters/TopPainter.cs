@@ -1,6 +1,6 @@
 namespace Markwardt.TownSim;
 
-/// <summary>Paints the twelve tops in the wardrobe: the torso with its collar, trim and hem, and how far its sleeves reach down the arm.</summary>
+/// <summary>Paints the twelve cuts of top that outfits are made from: the torso with its collar, trim and hem, and how far its sleeves reach down the arm.</summary>
 internal sealed class TopPainter
 {
     private readonly float[] sleeves = [2f, 5.5f, 0f, 5.5f, 5.5f, 0f, 5.5f, 2f, 2.5f, 2f, 5.5f, 1.5f];
@@ -11,22 +11,22 @@ internal sealed class TopPainter
     private readonly int[][] openings = [[2], [4, 2], [2], [2], [2], [4, 2], [2], [2], [2], [2], [], [4]];
 
     /// <summary>Gets how far down the arm the sleeve reaches, in pixels from the shoulder.</summary>
-    /// <param name="a">The appearance.</param>
+    /// <param name="s">The scene.</param>
     /// <returns>The length, 0 for bare arms.</returns>
-    public float SleeveLength(Appearance a)
-        => sleeves[a.Top];
+    public float SleeveLength(Scene s)
+        => sleeves[s.Clothes.Top];
 
     /// <summary>Gets the colours the sleeves are made of.</summary>
     /// <param name="s">The scene.</param>
     /// <returns>The sleeve ramp.</returns>
     public Ramp SleeveRamp(Scene s)
-        => paleSleeves[s.Appearance.Top] ? s.Palette.Under : s.Palette.Top;
+        => paleSleeves[s.Clothes.Top] ? s.Palette.Under : s.Palette.Top;
 
     /// <summary>Gets how many rows the top hangs below the pelvis.</summary>
     /// <param name="a">The appearance.</param>
     /// <returns>The number of rows.</returns>
     public int HemRows(Appearance a)
-        => hems[a.Top];
+        => hems[a.Clothes.Top];
 
     /// <summary>Paints the torso with the neck, the top and the pelvis row in the bottom's colour.</summary>
     /// <param name="s">The scene.</param>
@@ -35,7 +35,7 @@ internal sealed class TopPainter
     {
         Palette p = s.Palette;
         Layer l = new(16, 32);
-        int top = s.Appearance.Top;
+        int top = s.Clothes.Top;
         int skin = l.Register(p.Skin);
         int main = l.Register(p.Top);
         int pale = l.Register(p.Under);
@@ -43,7 +43,7 @@ internal sealed class TopPainter
         int rows = s.Rig.TorsoRows;
         int hem = hems[top];
         bool dress = top == 11;
-        int baseMat = top is 2 or 7 or 9 ? pale : main;
+        int baseMat = top is 7 or 9 ? pale : main;
         int pelvis = dress || hem > 0 ? baseMat : bottom;
 
         for (int r = 0; r < rows; r++)
@@ -62,7 +62,9 @@ internal sealed class TopPainter
             l.Row(s.HipRow + h, xx, xx + ww - 1, baseMat);
         }
 
-        NeckAndDetail(l, s, top, skin, main, pale, bottom);
+        NeckAndDetail(l, s, top, skin, main, pale, l.Register(p.Belt));
+        Bust(l, s, skin);
+        Graphic(l, s, skin, l.Register(p.Print));
 
         if (hem == 0 && !dress)
         {
@@ -76,7 +78,7 @@ internal sealed class TopPainter
     {
         int row = s.TorsoTop + s.Rig.TorsoRows - 1;
         (int x, int w) = s.TorsoSpan(s.Rig.TorsoRows - 1);
-        int leather = l.Register(Ramp.Flat(Rgba.Parse("6a4426")));
+        int leather = l.Register(Ramp.Flat(s.Palette.Belt.Mid));
         int brass = l.Register(Ramp.Flat(Rgba.Parse("e4bc4c")));
         l.Row(row, x, x + w - 1, leather, Tone.Mid);
 
@@ -90,7 +92,7 @@ internal sealed class TopPainter
         }
     }
 
-    private void NeckAndDetail(Layer l, Scene s, int top, int skin, int main, int pale, int bottom)
+    private void NeckAndDetail(Layer l, Scene s, int top, int skin, int main, int pale, int belt)
     {
         int y0 = s.TorsoTop;
         int rows = s.Rig.TorsoRows;
@@ -114,6 +116,10 @@ internal sealed class TopPainter
 
             switch (top)
             {
+                case 2:
+                    l.Column(front, y0 + 1, y0 + rows - 3, pale);
+                    break;
+
                 // The hood lies flat at the back of the collar, inside the line of the back.
                 case 3:
                     l.Row(y0, fx, fx + 1, main, Tone.Dark);
@@ -130,7 +136,7 @@ internal sealed class TopPainter
             if (top is 8 or 11)
             {
                 (int bx, int bw) = s.TorsoSpan(5);
-                l.Row(y0 + 5, bx, bx + bw - 1, top == 11 ? main : bottom, Tone.Dark);
+                l.Row(y0 + 5, bx, bx + bw - 1, top == 11 ? pale : belt, Tone.Mid);
             }
 
             return;
@@ -174,9 +180,13 @@ internal sealed class TopPainter
                 l.Row(y0 + 2, 7, 8, skin);
                 break;
             case 2:
-                l.Rect(left + 2, y0 + 1, w1 - 4, rows - 2, pale);
+                // The waistcoat's two fronts close over a strip of the shirt, whose collar points show above them.
+                l.Rect(7, y0 + 1, 2, rows - 3, pale);
                 l.Row(y0 + 1, 7, 8, skin);
-                l.Column(7, y0 + 3, y0 + rows - 2, main, Tone.Dark);
+                l.Set(6, y0 + 1, pale, Tone.Light);
+                l.Set(9, y0 + 1, pale, Tone.Light);
+                l.Set(6, y0 + 4, main, Tone.Light);
+                l.Set(6, y0 + 6, main, Tone.Light);
                 break;
             case 3:
                 l.Row(y0 + 1, 5, 10, main, Tone.Dark);
@@ -217,7 +227,7 @@ internal sealed class TopPainter
             case 8:
                 l.Row(y0 + 1, 7, 8, skin);
                 l.Column(7, y0 + 2, y0 + 3, pale, Tone.Light);
-                Band(l, s, 5, bottom, Tone.Dark);
+                Band(l, s, 5, belt, Tone.Mid);
                 l.Set(8, y0 + 5, pale, Tone.Light);
                 break;
             case 9:
@@ -238,7 +248,7 @@ internal sealed class TopPainter
                 break;
             case 11:
                 l.Row(y0 + 1, 6, 9, skin);
-                Band(l, s, 5, main, Tone.Dark);
+                Band(l, s, 5, pale, Tone.Mid);
                 break;
         }
 
@@ -292,8 +302,6 @@ internal sealed class TopPainter
                 l.Row(y0 + 4, x + w - 3, x + w - 2, main, Tone.Dark);
                 break;
             case 2:
-                l.Set(8, y0 + 3, main, Tone.Light);
-                l.Set(8, y0 + 5, main, Tone.Light);
                 l.Row(last - 1, x + 1, Math.Min(x + 2, 6), main, Tone.Dark);
                 l.Row(last - 1, Math.Max(x + w - 3, 9), x + w - 2, main, Tone.Dark);
                 break;
@@ -323,6 +331,117 @@ internal sealed class TopPainter
                 l.Set(7, y0 + 5, pale, Tone.Dark);
                 l.Set(9, y0 + 5, pale, Tone.Light);
                 break;
+        }
+    }
+
+    // A bust shows from the front as a lit curve with a shade beneath it, which a curvy body carries a pixel wider, and in
+    // profile as the chest standing forward, which the rig's depths draw, with a shade under it.
+    private void Bust(Layer l, Scene s, int skin)
+    {
+        if (s.Rig.Bust == 0 || s.View == Facing.Back)
+        {
+            return;
+        }
+
+        int y0 = s.TorsoTop;
+
+        void Shade(int x, int y, Tone tone)
+        {
+            if (l.Has(x, y) && l.At(x, y) != skin)
+            {
+                l.Set(x, y, l.At(x, y), tone);
+            }
+        }
+
+        if (s.View == Facing.Side)
+        {
+            (int x, int w) = s.TorsoSpan(3);
+            Shade(x + w - 1, y0 + 3, Tone.Dark);
+            Shade(x + w - 2, y0 + 4, Tone.Dark);
+            Shade(x + w - 1, y0 + 2, Tone.Light);
+            return;
+        }
+
+        bool full = s.Rig.Bust > 1;
+        Shade(6, y0 + 2, Tone.Light);
+        Shade(9, y0 + 2, Tone.Light);
+        Shade(7, y0 + 3, Tone.Dark);
+        Shade(8, y0 + 3, Tone.Dark);
+        Shade(6, y0 + 4, Tone.Dark);
+        Shade(9, y0 + 4, Tone.Dark);
+
+        // The waist is drawn in by shade at its sides, as narrowing the outline would part the arms from the body.
+        Shade(5, y0 + 5, Tone.Dark);
+        Shade(10, y0 + 5, Tone.Dark);
+
+        if (full)
+        {
+            Shade(5, y0 + 2, Tone.Light);
+            Shade(10, y0 + 2, Tone.Light);
+            Shade(5, y0 + 4, Tone.Dark);
+            Shade(10, y0 + 4, Tone.Dark);
+        }
+    }
+
+    // A print goes over the cloth only, never over skin showing at a collar. Stripes and a band go all round; a picture is on
+    // the front alone.
+    private void Graphic(Layer l, Scene s, int skin, int print)
+    {
+        ShirtGraphic graphic = s.Clothes.Graphic;
+        int y0 = s.TorsoTop;
+        int rows = s.Rig.TorsoRows;
+
+        void Print(int x, int y)
+        {
+            if (l.Has(x, y) && l.At(x, y) != skin)
+            {
+                l.Set(x, y, print, Tone.Mid);
+            }
+        }
+
+        void Across(int row)
+        {
+            (int x, int w) = s.TorsoSpan(row);
+
+            for (int at = x; at < x + w; at++)
+            {
+                Print(at, y0 + row);
+            }
+        }
+
+        switch (graphic)
+        {
+            case ShirtGraphic.Stripes:
+                for (int row = 2; row < rows - 2; row += 2)
+                {
+                    Across(row);
+                }
+
+                break;
+            case ShirtGraphic.Band:
+                Across(3);
+                Across(4);
+                break;
+            case ShirtGraphic.Star when s.View == Facing.Front:
+                Stamp(Print, y0 + 3, ".##.", "####", ".##.", "#..#");
+                break;
+            case ShirtGraphic.Heart when s.View == Facing.Front:
+                Stamp(Print, y0 + 3, "#..#", "####", "####", ".##.");
+                break;
+        }
+    }
+
+    private void Stamp(Action<int, int> print, int top, params string[] rows)
+    {
+        for (int r = 0; r < rows.Length; r++)
+        {
+            for (int c = 0; c < rows[r].Length; c++)
+            {
+                if (rows[r][c] == '#')
+                {
+                    print(6 + c, top + r);
+                }
+            }
         }
     }
 }

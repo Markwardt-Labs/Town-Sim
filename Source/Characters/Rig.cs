@@ -33,6 +33,9 @@ internal sealed record Rig
     /// <summary>Gets how many pixels the head is carried forward of the body, seen in profile.</summary>
     public int Stoop { get; init; }
 
+    /// <summary>Gets how much of a bust the body has: 0 none, 1 a feminine one, 2 a fuller one.</summary>
+    public int Bust { get; init; }
+
     /// <summary>Gets the length of an arm from shoulder to hand.</summary>
     public required float ArmLength { get; init; }
 
@@ -69,27 +72,25 @@ internal sealed record Rig
     public (int Left, int Width) Depth(int row)
         => Profile[Math.Clamp(row, 0, Profile.Count - 1)];
 
-    // The bodies differ by a row of height and a couple of pixels of width, told apart mostly by their heads and outline.
+    // A masculine body tapers from broad shoulders; a feminine one keeps its shoulders narrow and has a bust that stands
+    // forward in profile, and a curvy one adds hips that spread out from the front and back from the side.
     private static Rig Grown(BodyType body)
         => body switch
         {
-            BodyType.Athletic => Make(HeadShape.Square, 4, 13, [6, 8, 8, 8, 6, 6, 6, 6, 6, 6], [(5, 5), (5, 6), (5, 6), (5, 6), (5, 5), (5, 5), (5, 5), (5, 5), (5, 5), (5, 5)]),
-            BodyType.Lanky => Make(HeadShape.Long, 3, 13, [4, 6, 6, 6, 6, 6, 6, 6, 6, 6], Even(5, 10)),
-            BodyType.Petite => Make(HeadShape.Short, 5, 14, [4, 6, 6, 6, 6, 6, 6, 6, 6], Even(5, 9)),
-            BodyType.Curvy => Make(HeadShape.Soft, 4, 13, [4, 6, 6, 6, 6, 6, 6, 6, 6, 6], [(5, 5), (5, 5), (5, 6), (5, 6), (5, 5), (5, 5), (4, 6), (4, 6), (4, 6), (5, 5)]),
-            BodyType.Stout => Make(HeadShape.Square, 4, 13, [6, 8, 8, 8, 8, 8, 8, 8, 8, 8], Even(6, 10)),
-            BodyType.Portly => Make(HeadShape.Soft, 4, 13, [4, 6, 6, 8, 8, 8, 8, 8, 8, 8], [(5, 5), (5, 6), (5, 6), (5, 7), (5, 7), (5, 7), (5, 7), (5, 7), (5, 6), (5, 6)]),
+            BodyType.Broad => Make(HeadShape.Square, 4, 13, [6, 8, 8, 8, 8, 8, 8, 8, 8, 8], Even(6, 10)),
+            BodyType.Feminine => Make(HeadShape.Soft, 4, 13, [4, 6, 6, 6, 6, 6, 6, 6, 6, 6], [(5, 5), (5, 5), (5, 6), (5, 6), (5, 5), (5, 5), (5, 5), (5, 5), (5, 5), (5, 5)]) with { Bust = 1 },
+            BodyType.Curvy => Make(HeadShape.Soft, 4, 13, [4, 6, 6, 6, 6, 6, 6, 8, 8, 8], [(5, 5), (5, 5), (5, 6), (5, 6), (5, 5), (5, 5), (4, 6), (4, 6), (4, 6), (5, 5)]) with { Bust = 2 },
             BodyType.Elder => Make(HeadShape.Aged, 5, 14, [4, 6, 6, 6, 6, 6, 6, 6, 6], [(5, 5), (4, 6), (4, 6), (4, 6), (5, 5), (5, 5), (5, 5), (5, 5), (5, 5)]) with { Stoop = 1 },
-            _ => Make(HeadShape.Round, 4, 13, [4, 6, 6, 6, 6, 6, 6, 6, 6, 6], Even(5, 10)),
+            _ => Make(HeadShape.Round, 4, 13, [6, 8, 8, 8, 6, 6, 6, 6, 6, 6], Even(5, 10)),
         };
 
     // Every child is built alike, apart from the head they take after and a sturdier chest on those who will be sturdy.
     private static Rig Small(BodyType body)
     {
-        bool sturdy = body is BodyType.Stout or BodyType.Portly;
+        bool sturdy = body == BodyType.Broad;
         int chest = sturdy ? 8 : 6;
 
-        return Make(Grown(body).Head, 9, 18, [chest - 2, chest, chest, chest, chest, chest], Even(sturdy ? 6 : 5, 6)) with { HipY = 23, ArmLength = 4f, Child = true };
+        return Make(Grown(body).Head, 9, 18, [chest - 2, chest, chest, chest, chest, chest], Even(sturdy ? 6 : 5, 6)) with { HipY = 23, ArmLength = 4f, Child = true, Bust = 0 };
     }
 
     private static IReadOnlyList<(int Left, int Width)> Even(int width, int rows)

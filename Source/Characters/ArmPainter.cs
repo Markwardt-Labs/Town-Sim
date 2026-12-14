@@ -169,7 +169,7 @@ internal sealed class ArmPainter(TopPainter tops)
         int skin = l.Register(skinRamp);
         int sleeve = l.Register(far ? cloth.Dimmed() : cloth);
         int cuff = l.Register(Ramp.Flat(far ? cloth.Line : cloth.Dark) with { Line = cloth.Line });
-        float length = tops.SleeveLength(s.Appearance);
+        float length = tops.SleeveLength(s);
 
         // A sleeve only a couple of pixels long is all cuff, which would leave none of its own colour to see.
         int Cover(float along)

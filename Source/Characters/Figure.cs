@@ -25,7 +25,7 @@ internal sealed class Figure
     /// <param name="legs">The leg painter.</param>
     /// <param name="arms">The arm painter.</param>
     /// <param name="details">The beard and accessory painter.</param>
-    /// <param name="dye">A hex colour that replaces the top's own, or null.</param>
+    /// <param name="dye">A hex colour that replaces the outfit's first colour, or null.</param>
     public Figure(string? dye, Appearance appearance, HeadBook heads, FacePainter face, HairPainter hair, TopPainter tops, LegPainter legs, ArmPainter arms, DetailPainter details)
     {
         this.appearance = appearance;

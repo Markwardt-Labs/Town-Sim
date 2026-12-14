@@ -20,7 +20,7 @@ internal sealed class VillagerLookTests(Node testScene) : TestClass(testScene)
         List<Appearance> everyone = [.. catalog.Villagers.Select(villager => villager.Look), .. catalog.SupperGuests.Select(guest => guest.Look)];
 
         everyone.Select(look => look.Code).Distinct().Count().ShouldBe(everyone.Count);
-        catalog.Villagers.Select(villager => (villager.Look.Skin, villager.Look.Hair, villager.Look.HairColor, villager.Look.Top, villager.Look.TopColor)).Distinct().Count().ShouldBe(catalog.Villagers.Count);
+        catalog.Villagers.Select(villager => (villager.Look.Skin, villager.Look.Hair, villager.Look.HairColor, villager.Look.Outfit, villager.Look.OutfitColor)).Distinct().Count().ShouldBe(catalog.Villagers.Count);
     }
 
     /// <summary>The cast has many skin tones, hairstyles, builds and kinds of body.</summary>
@@ -37,16 +37,15 @@ internal sealed class VillagerLookTests(Node testScene) : TestClass(testScene)
         cast.Select(look => look.HairColor).Distinct().Count().ShouldBeGreaterThanOrEqualTo(8);
     }
 
-    /// <summary>Between them the villagers wear every top, bottom and pair of shoes, and every accessory there is.</summary>
+    /// <summary>Between them the villagers wear every outfit, several ways of wearing them and several things in their hair.</summary>
     [Test]
     public void TheWholeWardrobeIsWorn()
     {
         IEnumerable<Appearance> cast = catalog.Villagers.Select(villager => villager.Look);
 
-        cast.Select(look => look.Top).Distinct().Order().ShouldBe(Enumerable.Range(0, Wardrobe.Tops.Count));
-        cast.Select(look => look.Bottom).Distinct().Order().ShouldBe(Enumerable.Range(0, Wardrobe.Bottoms.Count));
-        cast.Select(look => look.Shoes).Distinct().Order().ShouldBe(Enumerable.Range(0, Wardrobe.Shoes.Count));
-        cast.Select(look => look.Accessory).Distinct().Order().ShouldBe(Enumerable.Range(0, Wardrobe.Accessories.Count));
+        cast.Select(look => look.Outfit).Distinct().Order().ShouldBe(Enumerable.Range(0, Wardrobe.Outfits.Count));
+        cast.Select(look => look.Hairdo.Accessory).Distinct().Count().ShouldBeGreaterThanOrEqualTo(4);
+        cast.Count(look => look.OutfitVariant > 0).ShouldBeGreaterThanOrEqualTo(4);
     }
 
     /// <summary>The roles read in how people are dressed.</summary>
@@ -56,20 +55,21 @@ internal sealed class VillagerLookTests(Node testScene) : TestClass(testScene)
         Appearance Look(string id)
             => catalog.Villager(id)!.Look;
 
-        Look("hazel").Top.ShouldBe(9);
-        Look("bram").Top.ShouldBe(7);
-        Look("sable").Top.ShouldBe(3);
-        Look("elowen").Top.ShouldBe(11);
+        Look("hazel").Outfitting.Name.ShouldBe("Overalls");
+        Look("bram").Outfitting.Name.ShouldBe("Apron");
+        Look("sable").Outfitting.Name.ShouldBe("Hoodie");
+        Look("elowen").Outfitting.Name.ShouldBe("Sundress");
         Look("bram").Hair.ShouldBe(0);
-        Look("yarrow").Shoes.ShouldBe(4);
-        Look("tamsin").Accessory.ShouldBe(1);
+        Look("yarrow").Clothes.Shoes.ShouldBe(4);
+        Look("tamsin").Hairdo.Accessory.ShouldBe(HairAccessory.Headband);
+        Look("sable").Hairdo.Accessory.ShouldBe(HairAccessory.EyePatch);
     }
 
-    /// <summary>Nobody wears a beard with a dress, and everyone's eyebrows match their hair.</summary>
+    /// <summary>Nobody wears a beard with a sundress, and everyone's eyebrows match their hair.</summary>
     [Test]
     public void LooksAreCoherent()
     {
-        catalog.Villagers.Where(villager => villager.Look.Beard > 0).ShouldAllBe(villager => villager.Look.Top != 11);
+        catalog.Villagers.Where(villager => villager.Look.Beard > 0).Select(villager => villager.Look.Outfitting.Name).ShouldNotContain("Sundress");
         catalog.Villagers.ShouldAllBe(villager => villager.Look.BrowColor == villager.Look.HairColor);
     }
 }

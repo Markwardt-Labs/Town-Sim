@@ -14,7 +14,7 @@ internal interface ICharacterPainter
     /// <summary>Paints one animation of a character in all four directions.</summary>
     /// <param name="appearance">Who to paint.</param>
     /// <param name="animation">The animation's name; an unknown or undrawn one is painted as idle.</param>
-    /// <param name="dye">A hex colour that replaces the top's own, or null.</param>
+    /// <param name="dye">A hex colour that replaces the outfit's first colour, or null.</param>
     /// <param name="tool">A tool or weapon held, whose prop is painted on the strip's tool sheet, or null.</param>
     /// <returns>The strip.</returns>
     CharacterStrip Paint(Appearance appearance, string animation, string? dye = null, string? tool = null);

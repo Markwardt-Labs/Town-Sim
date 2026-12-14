@@ -7,7 +7,7 @@ internal interface ICharacterArt
     /// <param name="appearance">How the character looks.</param>
     /// <param name="animation">The animation; an unknown one gives the idle strip.</param>
     /// <param name="data">The strip's frame count and where the hand and head are in each frame.</param>
-    /// <param name="dye">The colour the top is dyed, as hex, or null for the colour it was made with.</param>
+    /// <param name="dye">The colour the outfit's first part is dyed, as hex, or null for the colour it was made with.</param>
     /// <returns>The picture.</returns>
     Texture2D Strip(Appearance appearance, string animation, out CharacterStrip data, string? dye = null);
 
@@ -15,7 +15,7 @@ internal interface ICharacterArt
     /// <param name="appearance">How the character looks.</param>
     /// <param name="animation">The animation; an unknown one gives the idle strip.</param>
     /// <param name="item">The tool or weapon held.</param>
-    /// <param name="dye">The colour the top is dyed, as hex, or null.</param>
+    /// <param name="dye">The colour the outfit's first part is dyed, as hex, or null.</param>
     /// <returns>The picture, or null when the item has no prop or the animation never shows a tool.</returns>
     Texture2D? Tool(Appearance appearance, string animation, string item, string? dye = null);
 
@@ -23,7 +23,7 @@ internal interface ICharacterArt
     /// <param name="appearance">How the character looks.</param>
     /// <param name="animation">The animation.</param>
     /// <param name="item">The item held.</param>
-    /// <param name="dye">A hex colour that replaces the top's own, or null.</param>
+    /// <param name="dye">A hex colour that replaces the outfit's first colour, or null.</param>
     /// <returns>The places, or null when no prop is painted.</returns>
     (float X, float Y)[]? Tips(Appearance appearance, string animation, string item, string? dye = null);
 

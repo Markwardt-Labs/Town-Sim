@@ -17,4 +17,14 @@ internal sealed record HairArt
 
     /// <summary>Gets the hair that shows behind the neck and shoulders seen from the front.</summary>
     public IReadOnlyList<string> Behind { get; init; } = [];
+
+    /// <summary>Gives the same style worn the other way round: the front and back drawings reversed and the two profiles swapped, so that a parting or a braid falls on the other side.</summary>
+    /// <returns>The mirrored drawings.</returns>
+    public HairArt Mirrored()
+        => OtherSide.Count == 0
+            ? this with { Front = Reverse(Front), Back = Reverse(Back), Behind = Reverse(Behind) }
+            : this with { Front = Reverse(Front), Back = Reverse(Back), Behind = Reverse(Behind), Side = OtherSide, OtherSide = Side };
+
+    private IReadOnlyList<string> Reverse(IReadOnlyList<string> rows)
+        => [.. rows.Select(row => new string([.. row.PadRight(16, '.').Reverse()]))];
 }

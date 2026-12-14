@@ -700,7 +700,7 @@ internal sealed class PoseBook
 
     private Pose[] Wave()
     {
-        Vec3[] arm = [V(0.5f, 10f, 2f), V(0.5f, 9.5f, 4f), V(0.5f, 9f, 5.5f), V(0.5f, 9.5f, 4f)];
+        Vec3[] arm = [V(0.5f, 10f, 0.5f), V(0.5f, 9.5f, 2f), V(0.5f, 9f, 3.5f), V(0.5f, 9.5f, 2f)];
         Vec3[] profile = [V(6f, 5f), V(6.4f, 4f), V(6.8f, 3f), V(6.4f, 4f)];
 
         return [.. Enumerable.Range(0, 4).Select(i => new Pose { HandR = arm[i], ProfileR = profile[i], ArmOver = true, ArmBehindHead = true, Eyes = EyeState.Open, Mouth = MouthState.Smile, HeadU = i % 2 == 0 ? 0f : -0.5f, Lean = i == 2 ? 0.5f : 0f })];

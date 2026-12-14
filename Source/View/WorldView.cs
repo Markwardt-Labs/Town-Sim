@@ -35,7 +35,6 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     private readonly Dictionary<string, (string Key, string Muffled, VillagerInfo Info, Appearance Wrapped)> residents = [];
     // Farmers who have not dyed their clothes are told apart by these, in the order they joined.
     private readonly string[] umbrellas = ["d8484c", "4878c8", "e8b838", "4c9c5c"];
-    private readonly int muffler = 4;
     private readonly Dictionary<string, ActorSprite> actors = [];
     private readonly Dictionary<string, (string Kind, float Seconds)> gestures = [];
     private readonly Dictionary<string, float> hums = [];
@@ -1606,7 +1605,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             if (!residents.TryGetValue(villager.Id, out (string Key, string Muffled, VillagerInfo Info, Appearance Wrapped) resident))
             {
                 VillagerInfo info = catalog.Villager(villager.Id)!;
-                residents[villager.Id] = resident = ("villager:" + villager.Id, "wrapped:" + villager.Id, info, info.Look.Accessory == 0 ? info.Look with { Accessory = muffler } : info.Look);
+                residents[villager.Id] = resident = ("villager:" + villager.Id, "wrapped:" + villager.Id, info, info.Look.Clothes.Neck == Neckwear.None ? info.Look with { Wrapped = true } : info.Look);
             }
 
             // Where snow lies they wrap up, which needs a picture of its own.
