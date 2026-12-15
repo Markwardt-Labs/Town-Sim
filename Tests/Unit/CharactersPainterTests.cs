@@ -909,28 +909,45 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         }
     }
 
-    /// <summary>Eyebrows are the color chosen for them: none, two pixels over each eye, those with one more turned down on the outer side, or those joined in the middle.</summary>
+    /// <summary>A masculine body has two pixels of eyebrow over each eye and a feminine one has one more turned down on the outer side, in a much darker shade of the hair color, nothing from behind.</summary>
     [Test]
-    public void EyebrowsFollowTheirShapeAndColor()
+    public void EyebrowsFollowTheBodyAndTheHair()
     {
-        Appearance look = appearance with { Hair = 0, BrowColor = 13 };
-        Rgba ink = Rgba.Parse(Wardrobe.HairColors[13]);
-        int brow = Rig.For(look).HeadTop + Rig.For(look).EyeRow - 1;
-        Dictionary<BrowShape, ((int X, int Y)[] Front, (int X, int Y)[] Side)> expected = new()
+        foreach (BodyType body in Enum.GetValues<BodyType>())
         {
-            [BrowShape.None] = ([], []),
-            [BrowShape.Normal] = ([(5, brow), (6, brow), (9, brow), (10, brow)], [(8, brow), (9, brow)]),
-            [BrowShape.Long] = ([(5, brow), (6, brow), (9, brow), (10, brow), (4, brow + 1), (11, brow + 1)], [(8, brow), (9, brow), (7, brow + 1)]),
-            [BrowShape.Unibrow] = ([(5, brow), (6, brow), (7, brow), (8, brow), (9, brow), (10, brow)], [(8, brow), (9, brow), (10, brow)]),
-        };
+            Appearance look = appearance with { Body = body, Hair = 0, HairColor = 13 };
+            Rgba ink = new Palette(look).Brow;
+            int brow = Rig.For(look).HeadTop + Rig.For(look).EyeRow - 1;
+            bool feminine = body == BodyType.Feminine;
+            (int X, int Y)[] front = feminine ? [(5, brow), (6, brow), (9, brow), (10, brow), (4, brow + 1), (11, brow + 1)] : [(5, brow), (6, brow), (9, brow), (10, brow)];
+            (int X, int Y)[] profile = feminine ? [(8, brow), (9, brow), (7, brow + 1)] : [(8, brow), (9, brow)];
+            CharacterStrip strip = painter.Paint(look, "idle");
 
-        foreach ((BrowShape shape, ((int X, int Y)[] front, (int X, int Y)[] profile)) in expected)
-        {
-            CharacterStrip strip = painter.Paint(look with { Brows = shape }, "idle");
-            Inked(Cell(strip, (int)Direction.Down, 0), ink).ShouldBe(front, true, shape.ToString());
-            Inked(Cell(strip, (int)Direction.Right, 0), ink).ShouldBe(profile, true, shape.ToString());
-            Inked(Cell(strip, (int)Direction.Up, 0), ink).ShouldBeEmpty(shape.ToString());
+            Inked(Cell(strip, (int)Direction.Down, 0), ink).ShouldBe(front, true, body.ToString());
+            Inked(Cell(strip, (int)Direction.Right, 0), ink).ShouldBe(profile, true, body.ToString());
+            Inked(Cell(strip, (int)Direction.Up, 0), ink).ShouldBeEmpty(body.ToString());
         }
+    }
+
+    /// <summary>Eyebrows are always almost black with a slight tint of the hair color.</summary>
+    [Test]
+    public void EyebrowsAreAMuchDarkerHair()
+    {
+        List<Rgba> brows = [];
+
+        for (int color = 0; color < Wardrobe.HairColors.Count; color++)
+        {
+            Rgba hair = Rgba.Parse(Wardrobe.HairColors[color]);
+            Rgba brow = new Palette(appearance with { HairColor = color }).Brow;
+
+            brow.R.ShouldBeLessThanOrEqualTo((byte)48, color.ToString());
+            brow.G.ShouldBeLessThanOrEqualTo((byte)48, color.ToString());
+            brow.B.ShouldBeLessThanOrEqualTo((byte)48, color.ToString());
+            (brow.R + brow.G + brow.B).ShouldBeLessThanOrEqualTo(hair.R + hair.G + hair.B, color.ToString());
+            brows.Add(brow);
+        }
+
+        brows.Distinct().Count().ShouldBeGreaterThan(Wardrobe.HairColors.Count / 2);
     }
 
     /// <summary>Hair sits on every head, its top following the crown.</summary>
@@ -1139,7 +1156,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
     [Test]
     public void FringesComeDownToTheBrow()
     {
-        Appearance bare = appearance with { Brows = BrowShape.None, Hair = 0 };
+        Appearance bare = appearance with { Hair = 0 };
         byte[] bald = Cell(painter.Paint(bare, "idle"), (int)Direction.Down, 0);
 
         foreach (int hair in Enumerable.Range(1, Wardrobe.Hairs.Count - 1).Where(hair => Wardrobe.Hairs[hair].Name is not ("Buzz" or "Spiky" or "Slicked back" or "Mohawk")))

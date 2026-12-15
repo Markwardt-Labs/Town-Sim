@@ -32,7 +32,6 @@ internal sealed class VillagerLookTests(Node testScene) : TestClass(testScene)
         cast.Select(look => look.Skin).Distinct().Count().ShouldBeGreaterThanOrEqualTo(5);
         cast.Select(look => look.Hair).Distinct().Count().ShouldBeGreaterThanOrEqualTo(8);
         cast.Select(look => look.Body).Distinct().Count().ShouldBe(Wardrobe.Bodies.Count);
-        cast.Select(look => look.Brows).Distinct().Count().ShouldBeGreaterThanOrEqualTo(3);
         cast.Select(look => look.Beard).Distinct().Count().ShouldBeGreaterThanOrEqualTo(3);
         cast.Select(look => look.HairColor).Distinct().Count().ShouldBeGreaterThanOrEqualTo(8);
     }
@@ -70,6 +69,5 @@ internal sealed class VillagerLookTests(Node testScene) : TestClass(testScene)
     public void LooksAreCoherent()
     {
         catalog.Villagers.Where(villager => villager.Look.Beard > 0).Select(villager => villager.Look.Outfitting.Name).ShouldNotContain("Sundress");
-        catalog.Villagers.ShouldAllBe(villager => villager.Look.BrowColor == villager.Look.HairColor);
     }
 }

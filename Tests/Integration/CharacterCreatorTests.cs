@@ -19,7 +19,7 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
     {
         CharacterCreator creator = await Open();
 
-        foreach (string word in (string[])["Make your character", "Name", "Body type", "Skin", "Hairstyle", "Hair color", "Eyes", "Eyebrows", "Brow color", "Facial hair", "Outfit", "Variant", "Shirt", "Trousers", "Boots"])
+        foreach (string word in (string[])["Make your character", "Name", "Body type", "Skin", "Hairstyle", "Hair color", "Eyes", "Facial hair", "Outfit", "Variant", "Shirt", "Trousers", "Boots"])
         {
             creator.Words().ShouldContain(word);
         }
@@ -79,7 +79,6 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
         (string Id, Func<Appearance, int> Get, int Count)[] choices =
         [
             ("Body_type", look => (int)look.Body, Wardrobe.Bodies.Count),
-            ("Eyebrows", look => (int)look.Brows, Wardrobe.BrowShapes.Count),
             ("Hairstyle", look => look.Hair, Wardrobe.Hairs.Count),
             ("Hair_Variant", look => look.HairVariant, Wardrobe.Hairs[3].Variants.Count),
             ("Facial_hair", look => look.Beard, Wardrobe.Beards.Count),
@@ -106,7 +105,6 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
             ("Skin", look => look.Skin, Wardrobe.SkinTones.Count),
             ("Hair_color", look => look.HairColor, Wardrobe.HairColors.Count),
             ("Eyes", look => look.Eyes, Wardrobe.EyeColors.Count),
-            ("Brow_color", look => look.BrowColor, Wardrobe.HairColors.Count),
             ("Hair_Accent", look => look.HairAccent, Wardrobe.ClothColors.Count),
             ("Outfit_Color_1", look => look.OutfitColor, Wardrobe.ClothColors.Count),
             ("Outfit_Color_2", look => look.OutfitColor2, Wardrobe.ClothColors.Count),
@@ -237,7 +235,6 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
             creator.Press("Randomize");
             Appearances.Valid(creator.Editor.Look).ShouldBeTrue();
             creator.Editor.Look.Child.ShouldBeFalse();
-            creator.Editor.Look.Brows.ShouldBeOneOf(BrowShape.Normal, BrowShape.Long);
             made.Add(creator.Editor.Look);
             seen.Add(creator.Editor.Look.Code);
         }
@@ -593,8 +590,6 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
             ("hair", look => look.Hair),
             ("hair color", look => look.HairColor),
             ("eyes", look => look.Eyes),
-            ("brows", look => (int)look.Brows),
-            ("brow color", look => look.BrowColor),
             ("beard", look => look.Beard),
             ("hair accent", look => look.HairAccent),
             ("outfit", look => look.Outfit),

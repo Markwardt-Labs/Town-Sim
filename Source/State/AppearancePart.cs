@@ -25,12 +25,6 @@ internal enum AppearancePart
     /// <summary>The eye colour.</summary>
     Eyes = 1 << 5,
 
-    /// <summary>The eyebrow shape.</summary>
-    Brows = 1 << 6,
-
-    /// <summary>The eyebrow colour.</summary>
-    BrowColor = 1 << 7,
-
     /// <summary>The facial hair.</summary>
     Beard = 1 << 8,
 

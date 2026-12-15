@@ -31,9 +31,6 @@ internal static class Wardrobe
     /// <summary>Gets the names of the body types, in the order of <see cref="BodyType" />.</summary>
     public static IReadOnlyList<string> Bodies { get; } = ["Masculine", "Feminine"];
 
-    /// <summary>Gets the names of the eyebrow shapes, in the order of <see cref="BrowShape" />.</summary>
-    public static IReadOnlyList<string> BrowShapes { get; } = ["None", "Normal", "Long", "Unibrow"];
-
     /// <summary>Gets the eye colours as hex colours.</summary>
     public static IReadOnlyList<string> EyeColors { get; } = ["1c1418", "4a2c1a", "7a5028", "3c6c3c", "3c6ca8", "6c8cb8", "7a7a84", "8c3c6c"];
 

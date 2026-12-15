@@ -6,23 +6,23 @@ internal static class Appearances
     /// <summary>Gets the look of someone who has none yet.</summary>
     public static Appearance Plain { get; } = new();
 
-    /// <summary>Gets what a new character starts as: normal eyebrows and no facial hair, in the farmhand's outfit in a dark blue shirt, black trousers and dark brown boots.</summary>
-    public static Appearance Starting { get; } = new() { Brows = BrowShape.Normal, Beard = 0, Outfit = 0, OutfitVariant = 0, OutfitColor = 13, OutfitColor2 = 4, OutfitColor3 = 20 };
+    /// <summary>Gets what a new character starts as: no facial hair, in the farmhand's outfit in a dark blue shirt, black trousers and dark brown boots.</summary>
+    public static Appearance Starting { get; } = new() { Beard = 0, Outfit = 0, OutfitVariant = 0, OutfitColor = 13, OutfitColor2 = 4, OutfitColor3 = 20 };
 
     /// <summary>Gets the parts a new character starts with as <see cref="Starting" /> has them, rather than by chance.</summary>
-    public static AppearancePart StartingParts { get; } = AppearancePart.Brows | AppearancePart.Beard | AppearancePart.Outfit | AppearancePart.OutfitColor | AppearancePart.OutfitColor2 | AppearancePart.OutfitColor3;
+    public static AppearancePart StartingParts { get; } = AppearancePart.Beard | AppearancePart.Outfit | AppearancePart.OutfitColor | AppearancePart.OutfitColor2 | AppearancePart.OutfitColor3;
 
     /// <summary>Gets the eight looks farmers could once wear, as appearances; the index is the old look.</summary>
     public static IReadOnlyList<Appearance> Farmers { get; } =
     [
-        new() { Body = BodyType.Masculine, Skin = 2, Hair = 2, HairColor = 3, Eyes = 1, OutfitColor = 5, OutfitColor2 = 13, OutfitColor3 = 17, BrowColor = 3 },
-        new() { Body = BodyType.Masculine, Skin = 1, Hair = 5, HairColor = 6, Eyes = 4, OutfitColor = 12, OutfitColor2 = 21, OutfitColor3 = 3, BrowColor = 6 },
-        new() { Body = BodyType.Feminine, Skin = 4, Hair = 13, HairColor = 1, Eyes = 1, HairAccent = 16, Outfit = 8, OutfitColor = 0, OutfitColor2 = 9, OutfitColor3 = 3, BrowColor = 1 },
-        new() { Body = BodyType.Feminine, Skin = 1, Hair = 9, HairColor = 9, Eyes = 1, Outfit = 1, OutfitColor = 13, OutfitColor2 = 0, OutfitColor3 = 17, BrowColor = 9 },
-        new() { Body = BodyType.Masculine, Skin = 6, Hair = 1, HairColor = 1, Eyes = 0, OutfitColor = 6, OutfitColor2 = 21, OutfitColor3 = 20, BrowColor = 1 },
-        new() { Body = BodyType.Masculine, Skin = 3, Hair = 3, HairColor = 12, Eyes = 3, Outfit = 3, OutfitColor = 0, OutfitColor2 = 17, OutfitColor3 = 3, BrowColor = 12 },
-        new() { Body = BodyType.Feminine, Skin = 1, Hair = 11, HairColor = 13, Eyes = 4, Outfit = 7, OutfitVariant = 0, OutfitColor = 16, OutfitColor2 = 0, BrowColor = 13 },
-        new() { Body = BodyType.Feminine, Skin = 5, Hair = 17, HairColor = 1, Eyes = 1, Outfit = 6, OutfitVariant = 1, OutfitColor = 7, OutfitColor2 = 13, OutfitColor3 = 20, BrowColor = 1 },
+        new() { Body = BodyType.Masculine, Skin = 2, Hair = 2, HairColor = 3, Eyes = 1, OutfitColor = 5, OutfitColor2 = 13, OutfitColor3 = 17 },
+        new() { Body = BodyType.Masculine, Skin = 1, Hair = 5, HairColor = 6, Eyes = 4, OutfitColor = 12, OutfitColor2 = 21, OutfitColor3 = 3 },
+        new() { Body = BodyType.Feminine, Skin = 4, Hair = 13, HairColor = 1, Eyes = 1, HairAccent = 16, Outfit = 8, OutfitColor = 0, OutfitColor2 = 9, OutfitColor3 = 3 },
+        new() { Body = BodyType.Feminine, Skin = 1, Hair = 9, HairColor = 9, Eyes = 1, Outfit = 1, OutfitColor = 13, OutfitColor2 = 0, OutfitColor3 = 17 },
+        new() { Body = BodyType.Masculine, Skin = 6, Hair = 1, HairColor = 1, Eyes = 0, OutfitColor = 6, OutfitColor2 = 21, OutfitColor3 = 20 },
+        new() { Body = BodyType.Masculine, Skin = 3, Hair = 3, HairColor = 12, Eyes = 3, Outfit = 3, OutfitColor = 0, OutfitColor2 = 17, OutfitColor3 = 3 },
+        new() { Body = BodyType.Feminine, Skin = 1, Hair = 11, HairColor = 13, Eyes = 4, Outfit = 7, OutfitVariant = 0, OutfitColor = 16, OutfitColor2 = 0 },
+        new() { Body = BodyType.Feminine, Skin = 5, Hair = 17, HairColor = 1, Eyes = 1, Outfit = 6, OutfitVariant = 1, OutfitColor = 7, OutfitColor2 = 13, OutfitColor3 = 20 },
     ];
 
     /// <summary>Gets the look a farmer of an older save is given for the look they wore.</summary>
@@ -39,8 +39,7 @@ internal static class Appearances
         bool Cloth(int color)
             => color >= 0 && color < Wardrobe.ClothColors.Count;
 
-        return Enum.IsDefined(look.Body) && Enum.IsDefined(look.Brows)
-            && look.BrowColor >= 0 && look.BrowColor < Wardrobe.HairColors.Count
+        return Enum.IsDefined(look.Body)
             && look.Skin >= 0 && look.Skin < Wardrobe.SkinTones.Count
             && look.Hair >= 0 && look.Hair < Wardrobe.Hairs.Count
             && look.HairVariant >= 0 && look.HairVariant < Wardrobe.Hairs[look.Hair].Variants.Count
@@ -131,8 +130,6 @@ internal static class Appearances
             HairColor = hairColor,
             HairAccent = Drawn(AppearancePart.HairAccent) ? Any(clothes) : look.HairAccent,
             Eyes = Drawn(AppearancePart.Eyes) ? Any(Wardrobe.EyeColors.Count) : look.Eyes,
-            Brows = Drawn(AppearancePart.Brows) ? (random.Next(10) < 7 ? BrowShape.Normal : BrowShape.Long) : look.Brows,
-            BrowColor = Drawn(AppearancePart.BrowColor) ? hairColor : look.BrowColor,
             Beard = Drawn(AppearancePart.Beard) ? (random.Next(5) < 2 ? random.Next(1, Wardrobe.Beards.Count) : 0) : look.Beard,
             Outfit = outfit,
             OutfitVariant = Drawn(AppearancePart.Outfit) ? Any(Wardrobe.Outfits[outfit].Variants.Count) : look.OutfitVariant,
@@ -169,7 +166,6 @@ internal static class Appearances
             Hair = (girl ? girlHair : boyHair)[id % 6],
             HairColor = takesFirst ? first.HairColor : other.HairColor,
             HairAccent = shirt[(id + 2) % shirt.Length],
-            BrowColor = takesFirst ? first.HairColor : other.HairColor,
             Eyes = takesFirst ? other.Eyes : first.Eyes,
             OutfitVariant = id % 3 == 0 ? Wardrobe.Outfits[outfit].Variants.Count - 1 : 0,
             OutfitColor = shirt[(id + (girl ? 3 : 0)) % shirt.Length],

@@ -15,7 +15,7 @@ internal sealed class Palette
         Hair = Ramp.From(Wardrobe.HairColors[a.HairColor]);
         HairHighlight = Rgba.Mix(Hair.Light, Rgba.Parse("fff8e6"), 0.5f);
         Eye = Ramp.From(Wardrobe.EyeColors[a.Eyes]);
-        Brow = Rgba.Parse(Wardrobe.HairColors[a.BrowColor]);
+        Brow = Rgba.Mix(Rgba.Parse(Wardrobe.HairColors[a.HairColor]), Rgba.Parse("0e0c0e"), 0.88f);
         Accent = Ramp.From(Wardrobe.ClothColors[Math.Clamp(a.HairAccent, 0, Wardrobe.ClothColors.Count - 1)]);
 
         OutfitVariant clothes = a.Clothes;

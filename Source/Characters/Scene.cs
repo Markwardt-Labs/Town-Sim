@@ -99,9 +99,7 @@ internal sealed class Scene
     {
         get
         {
-            BrowShape shape = Appearance.Brows;
-
-            if (shape == BrowShape.None || View == Facing.Back)
+            if (View == Facing.Back)
             {
                 return [];
             }
@@ -110,14 +108,9 @@ internal sealed class Scene
             bool side = View == Facing.Side;
             List<(int X, int Y)> pixels = side ? [(HeadX + 8, y), (HeadX + 9, y)] : [(HeadX + 5, y), (HeadX + 6, y), (HeadX + 9, y), (HeadX + 10, y)];
 
-            if (shape == BrowShape.Long)
+            if (Appearance.Body == BodyType.Feminine)
             {
                 pixels.AddRange(side ? [(HeadX + 7, y + 1)] : [(HeadX + 4, y + 1), (HeadX + 11, y + 1)]);
-            }
-
-            if (shape == BrowShape.Unibrow)
-            {
-                pixels.AddRange(side ? [(HeadX + 10, y)] : [(HeadX + 7, y), (HeadX + 8, y)]);
             }
 
             return pixels;

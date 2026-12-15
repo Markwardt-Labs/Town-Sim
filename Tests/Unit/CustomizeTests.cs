@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of how a character gets their appearance on joining and how they change it afterwards.</summary>
 internal sealed class CustomizeTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Appearance sailor = new() { Body = BodyType.Masculine, Brows = BrowShape.Unibrow, BrowColor = 3, Skin = 7, Hair = 8, HairVariant = 1, HairColor = 12, Beard = 4, Outfit = 13, OutfitVariant = 1, OutfitColor = 13, OutfitColor2 = 3, OutfitColor3 = 4 };
+    private readonly Appearance sailor = new() { Body = BodyType.Masculine, Skin = 7, Hair = 8, HairVariant = 1, HairColor = 12, Beard = 4, Outfit = 13, OutfitVariant = 1, OutfitColor = 13, OutfitColor2 = 3, OutfitColor3 = 4 };
 
     /// <summary>Each new farmer is dressed in something valid, grown and unlike the others.</summary>
     [Test]
@@ -56,7 +56,7 @@ internal sealed class CustomizeTests(Node testScene) : TestClass(testScene)
         game.Send(player, CommandKind.Customize, text: (sailor with { Child = true }).Code);
         player.Appearance.ShouldBe(sailor);
         game.Run(2);
-        game.Send(player, CommandKind.Customize, text: string.Join('.', Enumerable.Repeat("500", 16)));
+        game.Send(player, CommandKind.Customize, text: string.Join('.', Enumerable.Repeat("500", 14)));
 
         Appearances.Valid(player.Appearance).ShouldBeTrue();
         player.Appearance.Child.ShouldBeFalse();
@@ -73,7 +73,7 @@ internal sealed class CustomizeTests(Node testScene) : TestClass(testScene)
         game.Send(player, CommandKind.Customize, text: sailor.Code);
         Appearance before = player.Appearance;
 
-        foreach (string text in (string[])["", " ", "hello", "1.2.3", "a.b.c.d.e.f.g.h.i.j.k.l.m.n.o", "1.1.0.1.1.1.1.1.1.1.1.1.1.1", "1.1.0.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1", new string('9', 10000), string.Join('.', Enumerable.Repeat("1", 5000)), "\0\0\0"])
+        foreach (string text in (string[])["", " ", "hello", "1.2.3", "a.b.c.d.e.f.g.h.i.j.k.l.m.n.o", "1.1.0.1.1.1.1.1.1.1.1.1.1", "1.1.0.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1", new string('9', 10000), string.Join('.', Enumerable.Repeat("1", 5000)), "\0\0\0"])
         {
             game.Run(2);
             game.Send(player, CommandKind.Customize, text: text);

@@ -50,12 +50,12 @@ internal sealed class AppearanceTests(Node testScene) : TestClass(testScene)
         Appearance.Parse("").ShouldBeNull();
         Appearance.Parse("hello").ShouldBeNull();
         Appearance.Parse("1.2.3").ShouldBeNull();
-        Appearance.Parse(string.Join('.', Enumerable.Repeat("x", 16))).ShouldBeNull();
-        Appearance.Parse(string.Join('.', Enumerable.Repeat("9999999999999", 16))).ShouldBeNull();
-        Appearance.Parse(string.Join('.', Enumerable.Repeat("1", 15))).ShouldBeNull();
+        Appearance.Parse(string.Join('.', Enumerable.Repeat("x", 14))).ShouldBeNull();
+        Appearance.Parse(string.Join('.', Enumerable.Repeat("9999999999999", 14))).ShouldBeNull();
+        Appearance.Parse(string.Join('.', Enumerable.Repeat("1", 13))).ShouldBeNull();
 
-        Appearance huge = Appearance.Parse(string.Join('.', Enumerable.Repeat("999", 16)))!;
-        Appearance negative = Appearance.Parse(string.Join('.', Enumerable.Repeat("-5", 16)))!;
+        Appearance huge = Appearance.Parse(string.Join('.', Enumerable.Repeat("999", 14)))!;
+        Appearance negative = Appearance.Parse(string.Join('.', Enumerable.Repeat("-5", 14)))!;
 
         Appearances.Valid(huge).ShouldBeTrue();
         Appearances.Valid(negative).ShouldBeTrue();
@@ -63,20 +63,18 @@ internal sealed class AppearanceTests(Node testScene) : TestClass(testScene)
         huge.OutfitVariant.ShouldBe(Wardrobe.Outfits[^1].Variants.Count - 1);
         huge.HairVariant.ShouldBe(Wardrobe.Hairs[^1].Variants.Count - 1);
         huge.Body.ShouldBe(BodyType.Feminine);
-        huge.Brows.ShouldBe(BrowShape.Unibrow);
         negative.Skin.ShouldBe(0);
         negative.Body.ShouldBe(BodyType.Masculine);
-        negative.Brows.ShouldBe(BrowShape.None);
     }
 
     /// <summary>Every part of the code lands in its own place.</summary>
     [Test]
     public void EveryPartIsRead()
     {
-        Appearance read = Appearance.Parse("1.1.4.9.2.6.7.3.2.5.1.11.1.8.9.10")!;
+        Appearance read = Appearance.Parse("1.1.4.9.2.6.7.3.1.11.1.8.9.10")!;
 
-        read.ShouldBe(new Appearance { Body = BodyType.Feminine, Child = true, Skin = 4, Hair = 9, HairVariant = 2, HairColor = 6, HairAccent = 7, Eyes = 3, Brows = BrowShape.Long, BrowColor = 5, Beard = 1, Outfit = 11, OutfitVariant = 1, OutfitColor = 8, OutfitColor2 = 9, OutfitColor3 = 10 });
-        read.Code.ShouldBe("1.1.4.9.2.6.7.3.2.5.1.11.1.8.9.10");
+        read.ShouldBe(new Appearance { Body = BodyType.Feminine, Child = true, Skin = 4, Hair = 9, HairVariant = 2, HairColor = 6, HairAccent = 7, Eyes = 3, Beard = 1, Outfit = 11, OutfitVariant = 1, OutfitColor = 8, OutfitColor2 = 9, OutfitColor3 = 10 });
+        read.Code.ShouldBe("1.1.4.9.2.6.7.3.1.11.1.8.9.10");
     }
 
     /// <summary>An appearance is a short string in a save and in every message.</summary>
@@ -125,7 +123,7 @@ internal sealed class AppearanceTests(Node testScene) : TestClass(testScene)
         Appearances.Farmer(99).ShouldBe(Appearances.Farmers[7]);
     }
 
-    /// <summary>A newcomer is a random grown person of masculine or feminine build with normal eyebrows in the starting outfit, unlike the others.</summary>
+    /// <summary>A newcomer is a random grown person of masculine or feminine build in the starting outfit, unlike the others.</summary>
     [Test]
     public void ANewcomerIsARandomPersonInTheStartingClothes()
     {
@@ -139,14 +137,12 @@ internal sealed class AppearanceTests(Node testScene) : TestClass(testScene)
             Appearances.Valid(made).ShouldBeTrue();
             made.Child.ShouldBeFalse();
             new[] { BodyType.Masculine, BodyType.Feminine }.ShouldContain(made.Body);
-            made.Brows.ShouldBe(BrowShape.Normal);
             made.Outfitting.Name.ShouldBe("Farmhand");
             made.OutfitVariant.ShouldBe(0);
             Wardrobe.ClothColors[made.OutfitColor].ShouldBe("3a4aa4");
             Wardrobe.ClothColors[made.OutfitColor2].ShouldBe("1e1a28");
             Wardrobe.ClothColors[made.OutfitColor3].ShouldBe("5e381e");
             made.Beard.ShouldBe(0);
-            made.BrowColor.ShouldBe(made.HairColor);
             worn.Any(other => other.Skin == made.Skin && other.Hair == made.Hair && other.HairColor == made.HairColor).ShouldBeFalse();
             worn.Add(made);
         }
@@ -168,15 +164,15 @@ internal sealed class AppearanceTests(Node testScene) : TestClass(testScene)
         {
             Appearance made = Appearances.Reroll(random, outfit, clothes);
 
-            made.ShouldBe(outfit with { Body = made.Body, Skin = made.Skin, Hair = made.Hair, HairVariant = made.HairVariant, HairColor = made.HairColor, HairAccent = made.HairAccent, Eyes = made.Eyes, Brows = made.Brows, BrowColor = made.BrowColor });
+            made.ShouldBe(outfit with { Body = made.Body, Skin = made.Skin, Hair = made.Hair, HairVariant = made.HairVariant, HairColor = made.HairColor, HairAccent = made.HairAccent, Eyes = made.Eyes });
         }
 
-        Appearance all = Appearances.Starting with { Skin = 3, Hair = 9, HairVariant = 2, HairColor = 2, HairAccent = 4, Eyes = 1, BrowColor = 2 };
+        Appearance all = Appearances.Starting with { Skin = 3, Hair = 9, HairVariant = 2, HairColor = 2, HairAccent = 4, Eyes = 1 };
         AppearancePart everything = Enum.GetValues<AppearancePart>().Aggregate(AppearancePart.None, (sum, part) => sum | part);
         Appearances.Reroll(random, all, everything).ShouldBe(all);
     }
 
-    /// <summary>Drawing a look again with nothing locked changes every part of it, but never leaves it without eyebrows or with one joined across, nor with two of the outfit's colours alike.</summary>
+    /// <summary>Drawing a look again with nothing locked changes every part of it, but never with two of the outfit's colours alike.</summary>
     [Test]
     public void RerollingChangesEverything()
     {
@@ -184,7 +180,7 @@ internal sealed class AppearanceTests(Node testScene) : TestClass(testScene)
         Appearance first = Appearances.Starting;
         List<Appearance> made = [.. Enumerable.Range(0, 600).Select(_ => Appearances.Reroll(random, first))];
 
-        made.ShouldAllBe(look => Appearances.Valid(look) && (look.Brows == BrowShape.Normal || look.Brows == BrowShape.Long));
+        made.ShouldAllBe(look => Appearances.Valid(look));
         made.ShouldAllBe(look => look.OutfitColor2 != look.OutfitColor && look.OutfitColor3 != look.OutfitColor && look.OutfitColor3 != look.OutfitColor2);
         made.Select(look => look.Body).Distinct().Count().ShouldBe(Wardrobe.Bodies.Count);
         made.Select(look => look.Outfit).Distinct().Count().ShouldBe(Wardrobe.Outfits.Count);
@@ -219,7 +215,6 @@ internal sealed class AppearanceTests(Node testScene) : TestClass(testScene)
             Appearances.Valid(child).ShouldBeTrue();
             child.Child.ShouldBeTrue();
             child.Body.ShouldBe(girl ? BodyType.Feminine : BodyType.Masculine);
-            child.BrowColor.ShouldBe(child.HairColor);
             child.Skin.ShouldBeInRange(2, 6);
             new[] { 1, 9 }.ShouldContain(child.HairColor);
             new[] { 4, 3 }.ShouldContain(child.Eyes);
@@ -255,8 +250,6 @@ internal sealed class AppearanceTests(Node testScene) : TestClass(testScene)
         Appearances.Valid(new Appearance { OutfitColor3 = -1 }).ShouldBeFalse();
         Appearances.Valid(new Appearance { Skin = -1 }).ShouldBeFalse();
         Appearances.Valid(new Appearance { Body = (BodyType)99 }).ShouldBeFalse();
-        Appearances.Valid(new Appearance { Brows = (BrowShape)9 }).ShouldBeFalse();
-        Appearances.Valid(new Appearance { BrowColor = -1 }).ShouldBeFalse();
         Appearances.Valid(new Appearance { Hair = 9, HairVariant = Wardrobe.Hairs[9].Variants.Count - 1 }).ShouldBeTrue();
     }
 

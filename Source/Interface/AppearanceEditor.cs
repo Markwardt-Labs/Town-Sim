@@ -57,8 +57,6 @@ internal sealed partial class AppearanceEditor(ScreenServices services, Appearan
         Choice(body, "Body type", AppearancePart.Body, _ => Wardrobe.Bodies, look => (int)look.Body, (look, value) => look with { Body = (BodyType)value });
         Swatches(body, "Skin", AppearancePart.Skin, Wardrobe.SkinTones, 10, look => look.Skin, (look, value) => look with { Skin = value });
         Swatches(body, "Eyes", AppearancePart.Eyes, Wardrobe.EyeColors, 8, look => look.Eyes, (look, value) => look with { Eyes = value });
-        Choice(body, "Eyebrows", AppearancePart.Brows, _ => Wardrobe.BrowShapes, look => (int)look.Brows, (look, value) => look with { Brows = (BrowShape)value });
-        Swatches(body, "Brow color", AppearancePart.BrowColor, Wardrobe.HairColors, 8, look => look.BrowColor, (look, value) => look with { BrowColor = value });
 
         VBoxContainer hair = Page(choices, tabs, "Hair");
         IReadOnlyList<string> hairstyles = [.. Wardrobe.Hairs.Select(style => style.Name)];
