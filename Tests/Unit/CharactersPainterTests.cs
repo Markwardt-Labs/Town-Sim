@@ -464,7 +464,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
 
         Width(BodyType.Masculine, Direction.Down, 6).ShouldBe(12);
         Width(BodyType.Masculine, Direction.Down, 2).ShouldBeGreaterThan(Width(BodyType.Feminine, Direction.Down, 2));
-        Rig.For(appearance with { Body = BodyType.Feminine }).Depth(2).Width.ShouldBeGreaterThan(Rig.For(appearance with { Body = BodyType.Feminine }).Depth(5).Width);
+        Rig.For(appearance with { Body = BodyType.Feminine }).Depth(2).Width.ShouldBeGreaterThan(Rig.For(appearance with { Body = BodyType.Feminine }).Depth(4).Width);
 
         foreach (BodyType body in Enum.GetValues<BodyType>())
         {
@@ -472,9 +472,9 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         }
     }
 
-    /// <summary>A feminine body stands a row shorter than a masculine one, all of it in the legs, with its feet on the same row.</summary>
+    /// <summary>A feminine body stands a row shorter than a masculine one, all of it in the torso, with its legs as long and its feet on the same row.</summary>
     [Test]
-    public void AFeminineBodyHasShorterLegs()
+    public void AFeminineBodyHasAShorterTorso()
     {
         int Top(BodyType body)
             => Extent(painter.Paint(appearance with { Body = body, Hair = 0 }, "idle")).Item1;
@@ -483,8 +483,8 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         Rig feminine = Rig.For(appearance with { Body = BodyType.Feminine });
 
         Top(BodyType.Feminine).ShouldBe(Top(BodyType.Masculine) + 1);
-        feminine.TorsoRows.ShouldBe(masculine.TorsoRows);
-        (feminine.FootY - feminine.HipY).ShouldBe(masculine.FootY - masculine.HipY - 1);
+        feminine.TorsoRows.ShouldBe(masculine.TorsoRows - 1);
+        (feminine.FootY - feminine.HipY).ShouldBe(masculine.FootY - masculine.HipY);
     }
 
     /// <summary>A girl's hanging hands turn out from her arms, standing and seen from the front or behind, while a masculine body's hang straight down and a grown feminine body's are a column slimmer.</summary>
