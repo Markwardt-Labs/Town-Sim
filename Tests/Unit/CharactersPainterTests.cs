@@ -410,7 +410,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
 
         foreach (BodyType body in Enum.GetValues<BodyType>())
         {
-            Width(body, Direction.Down, 6).ShouldBeInRange(12, 14, body.ToString());
+            Width(body, Direction.Down, 6).ShouldBeInRange(body == BodyType.Feminine ? 10 : 12, 14, body.ToString());
         }
     }
 
@@ -429,9 +429,9 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         (feminine.FootY - feminine.HipY).ShouldBe(masculine.FootY - masculine.HipY - 1);
     }
 
-    /// <summary>Hanging hands turn out from the arms on a feminine body only: standing, seen from the front or behind, and walking away, a masculine one's hang straight down.</summary>
+    /// <summary>A girl's hanging hands turn out from her arms, standing and seen from the front or behind, while a masculine body's hang straight down and a grown feminine body's are a column slimmer.</summary>
     [Test]
-    public void OnlyFeminineHandsTurnOut()
+    public void OnlyAGirlsHandsTurnOut()
     {
         // The columns of one side's skin below the chest, which in long sleeves and trousers is the hand and wrist.
         int[] Columns(BodyType body, bool child, string animation, Direction direction, int frame, int from)
@@ -461,7 +461,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
 
         foreach (Direction direction in (Direction[])[Direction.Down, Direction.Up])
         {
-            Columns(BodyType.Feminine, false, "idle", direction, 0, 0).Length.ShouldBe(3, direction.ToString());
+            Columns(BodyType.Feminine, false, "idle", direction, 0, 0).Length.ShouldBe(1, direction.ToString());
         }
     }
 

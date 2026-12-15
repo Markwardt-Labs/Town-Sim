@@ -26,7 +26,7 @@ internal sealed class ArmPainter(TopPainter tops)
     private readonly string[] farFist = ["5.", "hh", "jj"];
 
     // The far arm, when both hang still, shows only as this much of it past the chest.
-    private readonly string[] sliver = ["5", "6", "h", "j"];
+    private readonly string[] sliver = ["h", "j"];
 
     // From behind, columns count from two outside the torso's edge inward, so that the elbow juts out past the body. The fist thrown forward is out of sight beyond it, and the one driven back comes in to the hip.
     private readonly Dictionary<ArmPump, string[]> behind = new()
@@ -343,8 +343,13 @@ internal sealed class ArmPainter(TopPainter tops)
                 if (row >= elbow)
                 {
                     int along = row - 1 >= elbow ? Math.Max(elbow, row - 1 - drop) : row - 1;
-                    Put(row, 0, cover(along));
-                    Put(row, 1, cover(along), Tone.Dark);
+
+                    if (!s.Rig.Slim)
+                    {
+                        Put(row, 0, cover(along));
+                    }
+
+                    Put(row, 1, cover(along), s.Rig.Slim ? Tone.Mid : Tone.Dark);
                 }
                 else
                 {
@@ -360,6 +365,14 @@ internal sealed class ArmPainter(TopPainter tops)
 
         void Mitten(int row, int column)
         {
+            if (s.Rig.Slim)
+            {
+                Put(row, Math.Max(1, column), skin);
+                Put(row + 1, Math.Max(1, column), skin, Tone.Dark);
+
+                return;
+            }
+
             Put(row, column, skin);
             Put(row, column + 1, skin);
             Put(row + 1, column, skin, Tone.Dark);
@@ -380,7 +393,7 @@ internal sealed class ArmPainter(TopPainter tops)
         }
 
         int toward = Toward(s, swing);
-        int resting = s.Rig.HandsOut ? -1 : 0;
+        int resting = s.Rig.HandsOut && !s.Rig.Slim ? -1 : 0;
 
         // A walk is slow enough to read every pixel, so its arms keep their shape at rest and only end lower or higher.
         if (s.Pose.Stroll && toward != 0)
