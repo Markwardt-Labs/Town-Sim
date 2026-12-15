@@ -41,8 +41,9 @@ internal sealed class LegPainter
     /// <param name="s">The scene.</param>
     /// <param name="right">Whether it is the character's right leg.</param>
     /// <param name="far">Whether it is the far leg in profile, which is drawn darker.</param>
+    /// <param name="feetOnly">Whether to paint only the foot, to go over a skirt that would hide it.</param>
     /// <returns>The leg layer.</returns>
-    public Layer Leg(Scene s, bool right, bool far)
+    public Layer Leg(Scene s, bool right, bool far, bool feetOnly = false)
     {
         Palette p = s.Palette;
         OutfitVariant clothes = s.Clothes;
@@ -66,11 +67,11 @@ internal sealed class LegPainter
         // The leg ends in the middle of the foot's two rows, so that a leg flung out level does not show below it.
         float ankle = fy - 0.5f;
 
-        if (s.Pose.Mode == BodyMode.Sitting)
+        if (!feetOnly && s.Pose.Mode == BodyMode.Sitting)
         {
             Seated(l, thickness, s.View == Facing.Side, (hx, hy), (fx, fy), Cover);
         }
-        else if (knee is { } bend)
+        else if (!feetOnly && knee is { } bend)
         {
             float scale = Scale(s.Rig);
             (float kx, float ky) = (hx + (bend.F * scale), hy - (bend.U * scale));
@@ -82,7 +83,7 @@ internal sealed class LegPainter
             l.Line(hx, hy, kx, ky, thickness, Cover);
             l.Line(kx, ky, fx, ankle, thickness, d => shin - d < shaft ? boot : Cover(thigh + d));
         }
-        else
+        else if (!feetOnly)
         {
             l.Line(hx, hy, fx, ankle, thickness, Cover);
         }
@@ -199,6 +200,8 @@ internal sealed class LegPainter
         int mat = l.Register(p.Bottom);
         int rise = s.Rig.TorsoRows - s.TorsoRows;
         int rows = (a.Bottom == 3 ? 4 : 3) + rise;
+        // A crouch lowers the hips but not the hem, or the cloth would swallow feet that are only a row or two below it.
+        rows = s.Pose.Mode == BodyMode.Sitting ? rows : Math.Min(rows, s.Rig.HipY + (a.Bottom == 3 ? 4 : 3) - s.HipRow);
         (int x, int w) = s.TorsoSpan(s.TorsoRows - 1);
         // A running stride is longer than any cloth would follow.
         float reach = Striding(s, true) ? 2.5f : float.MaxValue;

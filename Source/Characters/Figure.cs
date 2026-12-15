@@ -76,7 +76,15 @@ internal sealed class Figure
 
         legs.Leg(s, false, side).Commit(canvas, null, false);
         legs.Leg(s, true, false).Commit(canvas, null, false);
-        legs.Skirt(s)?.Commit(canvas);
+        Layer? skirt = legs.Skirt(s);
+
+        if (skirt is not null)
+        {
+            skirt.Commit(canvas);
+            legs.Leg(s, false, side, true).Commit(canvas, null, false);
+            legs.Leg(s, true, false, true).Commit(canvas, null, false);
+        }
+
         tops.Torso(s).Commit(canvas, null, false);
         details.Neckwear(s)?.Commit(canvas);
         bool solid = pose.Prop is Prop.Lute or Prop.Pan or Prop.Mug or Prop.Palette;

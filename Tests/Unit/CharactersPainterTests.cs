@@ -324,6 +324,34 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         }
     }
 
+    /// <summary>A skirt never hides the feet: in every frame of a walk, run and sprint, from every side, a knee skirt leaves some of the shoes showing.</summary>
+    [Test]
+    public void AKneeSkirtLeavesTheFeetShowing()
+    {
+        int outfit = Wardrobe.Outfits.ToList().FindIndex(item => item.Name == "Blouse and skirt");
+
+        foreach (BodyType body in Enum.GetValues<BodyType>())
+        {
+            Appearance look = appearance with { Body = body, Hair = 0, Outfit = outfit, OutfitVariant = 0 };
+            Ramp shoe = new Palette(look, null).Shoe;
+
+            foreach (string animation in (string[])["idle", "walk", "run", "sprint", "carry_run"])
+            {
+                CharacterStrip strip = painter.Paint(look, animation);
+
+                for (int direction = 0; direction < 4; direction++)
+                {
+                    for (int frame = 0; frame < strip.Frames; frame++)
+                    {
+                        byte[] cell = Cell(strip, direction, frame);
+
+                        Enumerable.Range(0, 32).Any(y => Enumerable.Range(0, 16).Any(x => PixelAt(cell, x, y) is { } pixel && (pixel == shoe.Light || pixel == shoe.Mid || pixel == shoe.Dark))).ShouldBeTrue($"{body} {animation} {direction} {frame}");
+                    }
+                }
+            }
+        }
+    }
+
     /// <summary>The arms of a feminine body hang straight down past its waist, front and back, rather than bending in with it.</summary>
     [Test]
     public void FeminineArmsHangStraightPastTheWaist()
