@@ -267,7 +267,7 @@ internal sealed class InterfaceTests(Node testScene) : TestClass(testScene)
             screen._UnhandledInput(new InputEventMouseButton { ButtonIndex = button, Pressed = true });
         }
 
-        foreach (string action in (string[])["inventory", "mount", "move_on", "use_tool", "interact"])
+        foreach (string action in (string[])["inventory", "mount", "next_ride", "move_on", "use_tool", "interact"])
         {
             screen._UnhandledInput(new InputEventAction { Action = action, Pressed = true });
         }

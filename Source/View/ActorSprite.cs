@@ -40,6 +40,10 @@ internal sealed partial class ActorSprite : Node2D
     private Vector2 moved;
     private bool placed;
     private float horseStep;
+    private string? driving;
+    private Rect2 vehicleBack;
+    private Rect2 vehicleFront;
+    private bool aloft;
     private bool afloat;
     private float oarStep;
     private float bobbing;
@@ -359,7 +363,8 @@ internal sealed partial class ActorSprite : Node2D
         }
         else if (current == "ride")
         {
-            phase += status.Moving ? delta * data.Info.Fps : 0;
+            // A rotor turns whether or not it is going anywhere.
+            phase += status.Moving || status.Driving == "gyrocopter" ? delta * data.Info.Fps : 0;
         }
         else
         {
@@ -384,7 +389,12 @@ internal sealed partial class ActorSprite : Node2D
         float bob = afloat && (int)(bobbing * 1.6f) % 2 == 1 ? 1 : 0;
         // A seated figure is painted as tall as a standing one, so it is drawn lower to bring its hips to the seat.
         float settled = current is "sit" or "dine" or "ride" ? 4 : 0;
-        float rise = (mounted ? 9 : status.Lift + current switch { "swim" => 3, "soak" => -5, _ => 0 } - bob) - settled;
+        string? vehicle = mounted ? status.Driving : null;
+        Board(vehicle);
+        // A gyrocopter and whoever flies it hang clear of the ground, over their own shadow.
+        float lift = vehicle == "gyrocopter" ? 14 : 0;
+        float seat = vehicle switch { "velocipede" => 5, "tractor" => 9, "strider" => 13, "gyrocopter" => 7, _ => 5 };
+        float rise = mounted ? seat + lift : status.Lift + current switch { "swim" => 3, "soak" => -5, _ => 0 } - bob - settled;
         bool tucked = current == "sleep" && status.Tucked;
 
         body.Texture = strip;
@@ -408,12 +418,21 @@ internal sealed partial class ActorSprite : Node2D
         body.Modulate = tint;
         bool boating = afloat && !lying;
         horse.Visible = mounted || boating;
-        hull.Visible = boating;
+        hull.Visible = boating || vehicle is not null;
         ripple.Visible = current == "soak";
         // Whoever is making an angel lies flat, seen from above, and casts none.
         shadow.Visible = !tucked && !boating && current is not ("soak" or "angel");
 
-        if (mounted)
+        if (vehicle is not null)
+        {
+            // The far side of it lies behind the driver and the near side hangs on them, as a boat's does.
+            Vector2 cell = new((int)phase % 4 * 48, (int)facing * 48);
+            horse.Offset = hull.Offset = new Vector2(-24, -46);
+            horse.Position = hull.Position = new Vector2(0, -lift);
+            horse.RegionRect = new Rect2(vehicleBack.Position + cell, new Vector2(48, 48));
+            hull.RegionRect = new Rect2(vehicleFront.Position + cell, new Vector2(48, 48));
+        }
+        else if (mounted)
         {
             horse.Offset = new Vector2(-16, -31);
             horse.Position = Vector2.Zero;
@@ -424,19 +443,43 @@ internal sealed partial class ActorSprite : Node2D
             horse.Offset = new Vector2(-16, -24);
             horse.Position = new Vector2(0, bob);
             horse.RegionRect = new Rect2(boatBack.Position + new Vector2(0, (int)facing * 32), new Vector2(32, 32));
+            hull.Offset = new Vector2(-16, -24);
             hull.Position = new Vector2(0, bob);
             hull.RegionRect = new Rect2(boatFront.Position + new Vector2((int)oarStep % 2 * 32, (int)facing * 32), new Vector2(32, 32));
         }
 
         string? held = status.Tethered && status.Held is { } rod && (rod == "rod" || rod.StartsWith("rod_", StringComparison.Ordinal)) ? "rod_bare" + rod["rod".Length..] : status.Held;
-        bool open = shelter is not null && current is "idle" or "walk" or "run" or "sprint" or "wave" or "sit" or "ride";
+        // Both hands are on the levers of an engine.
+        held = vehicle is null ? held : null;
+        bool open = vehicle is null && shelter is not null && current is "idle" or "walk" or "run" or "sprint" or "wave" or "sit" or "ride";
         PlaceTool(open && held == "umbrella" ? null : held, anchors, rise, frame, view, painted);
         PlacePrize(status.Prize, anchors, rise, frame);
         PlaceLoad(carrying ? status.Held : null, anchors, rise);
         PlaceHat(anchors, rise, turned);
         PlaceUmbrella(open, anchors, rise, turned);
-        PlaceLabels(painted, tucked ? 0 : lying ? status.Lift - 11 : rise);
+        // The rotor stands higher than any hat, so a name goes above it.
+        PlaceLabels(painted, tucked ? 0 : lying ? status.Lift - 11 : rise + (lift > 0 ? 8 : 0));
         Jolt();
+    }
+
+    // The pictures of a vehicle are looked up as they get on it, and whoever is up in the air is drawn over what is below.
+    private void Board(string? vehicle)
+    {
+        if (vehicle != driving && vehicle is not null)
+        {
+            vehicleBack = art.Region($"ride_{vehicle}_back");
+            vehicleFront = art.Region($"ride_{vehicle}_front");
+        }
+
+        driving = vehicle;
+        shadow.Scale = vehicle is null ? Vector2.One : new Vector2(2, 1.5f);
+        bool flying = vehicle == "gyrocopter";
+
+        if (flying != aloft)
+        {
+            aloft = flying;
+            ZIndex += flying ? 5 : -5;
+        }
     }
 
     private void PlacePrize(string? item, FrameAnchors anchors, float rise, int frame)

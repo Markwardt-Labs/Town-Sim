@@ -45,6 +45,22 @@ internal interface IActions
     /// <param name="id">The map.</param>
     /// <returns>The map.</returns>
     MapState Map(ISimContext context, string id);
+
+    /// <summary>Does a tractor's work on a tile: picks what is ripe and waters what is dry, and with a hoe, seeds or fertilizer in hand tills, sows or feeds.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="player">Who drives.</param>
+    /// <param name="map">The map.</param>
+    /// <param name="cell">The tile.</param>
+    /// <returns>Whether there was anything to do there.</returns>
+    bool Farm(ISimContext context, PlayerState player, MapState map, Cell cell);
+
+    /// <summary>Strikes what a walking engine breaks: rock, ore, stumps, bushes, weeds and urns, and trees while an axe is held.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="player">Who drives.</param>
+    /// <param name="map">The map.</param>
+    /// <param name="cell">The tile.</param>
+    /// <returns>Whether anything was struck.</returns>
+    bool Clear(ISimContext context, PlayerState player, MapState map, Cell cell);
 }
 
 /// <inheritdoc />
@@ -59,6 +75,12 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
     {
         if (player.Activity != PlayerActivity.Idle || player.Conversation is not null || player.Held is not { } item)
         {
+            return;
+        }
+
+        if (player.Flying)
+        {
+            context.Toast(player.Id, "Land first.");
             return;
         }
 
@@ -276,6 +298,12 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
     {
         if (player.Activity != PlayerActivity.Idle || player.Conversation is not null)
         {
+            return;
+        }
+
+        if (player.Flying)
+        {
+            context.Toast(player.Id, "Land first.");
             return;
         }
 
@@ -695,8 +723,8 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         player.Moving = false;
         context.Sound("door", map, player.X, player.Y);
 
-        // The horse waits outside, and the boat at the water.
-        player.Mounted &= !target.IsIndoors;
+        // The horse waits outside, and the boat at the water. A walking engine will go down a dungeon stair.
+        player.Mounted &= !target.IsIndoors || (player.Driving == "strider" && target.Id.IsUnderground);
         player.Afloat = false;
 
         if (map.IsBarrow)
@@ -1218,6 +1246,100 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
 
     private void Open(ISimContext context, PlayerState player, SimEventKind kind, Cell cell)
         => context.Show(player, new SimEvent { Kind = kind, Player = player.Id, Map = player.Map, X = cell.X, Y = cell.Y });
+
+    /// <inheritdoc />
+    public bool Farm(ISimContext context, PlayerState player, MapState map, Cell cell)
+    {
+        string held = player.Held ?? "";
+        bool sowing = held.EndsWith("_seeds", StringComparison.Ordinal) && context.Catalog.Crops.ContainsKey(held[..^6]);
+        bool breaking = sowing || held == "hoe" || held.StartsWith("hoe_", StringComparison.Ordinal);
+        bool worked = false;
+        PlayerAct act = player.Act;
+        float actSeconds = player.ActSeconds;
+
+        if (map.ObjectAt(cell) is { Kind: ObjectKind.Weed } weed)
+        {
+            if (!breaking || map.Id is not ("settlement" or "greenhouse"))
+            {
+                return false;
+            }
+
+            Break(context, map, cell, "weed_cut");
+            context.Drop(weed.Item == "tall_grass" ? "hay" : "fiber", 1, map.Id, cell.X + 0.5f, cell.Y + 0.7f);
+            return true;
+        }
+
+        if (map.SoilAt(cell) is { Crop: { } ripe } bearing && IsRipe(context, bearing) && player.Inventory.HasRoom(context.Catalog.Items[ripe]))
+        {
+            Harvest(context, player, map, cell, bearing, ripe);
+            // The driver's hands stay on the levers.
+            (player.Act, player.ActSeconds) = (act, actSeconds);
+            worked = true;
+        }
+
+        if (breaking && map.SoilAt(cell) is null)
+        {
+            Till(context, player, map, cell, 0);
+            worked |= map.SoilAt(cell) is not null;
+        }
+
+        if (map.SoilAt(cell) is not { } soil)
+        {
+            return worked;
+        }
+
+        if (sowing && soil.Crop is null && map.ObjectAt(cell) is null
+            && (map.Id == "greenhouse" || context.State.World.Heated || context.Catalog.Crops[held[..^6]].Seasons.Contains(context.State.World.Season)))
+        {
+            Plant(context, player, map, cell, held[..^6]);
+            worked = true;
+        }
+
+        if (held == "fertilizer" && !soil.Fertilized)
+        {
+            Fertilize(context, player, map, cell);
+            worked = true;
+        }
+
+        if (!soil.Watered)
+        {
+            soil.Watered = true;
+            context.Touch(map, cell);
+            context.Effect("splash", map.Id, cell.X + 0.5f, cell.Y + 0.5f);
+            worked = true;
+        }
+
+        return worked;
+    }
+
+    /// <inheritdoc />
+    public bool Clear(ISimContext context, PlayerState player, MapState map, Cell cell)
+    {
+        if (map.ObjectAt(cell) is not { } found)
+        {
+            return false;
+        }
+
+        switch (found.Kind)
+        {
+            case ObjectKind.Rock or ObjectKind.Ore:
+                Mine(context, player, map, cell, found, 2);
+                return true;
+            case ObjectKind.Stump or ObjectKind.Bush:
+            case ObjectKind.Tree when player.Held is { } held && (held == "axe" || held.StartsWith("axe_", StringComparison.Ordinal)):
+                Chop(context, player, map, cell, found, 2);
+                return true;
+            case ObjectKind.Weed:
+                Break(context, map, cell, "weed_cut");
+                context.Drop(found.Item is "tall_grass" ? "hay" : found.Item == "kelp" ? "kelp" : "fiber", 1, map.Id, cell.X + 0.5f, cell.Y + 0.7f);
+                return true;
+            case ObjectKind.Urn:
+                combat.Smash(context, player, map, cell);
+                return true;
+            default:
+                return false;
+        }
+    }
 
     private bool IsRipe(ISimContext context, SoilState soil)
     {

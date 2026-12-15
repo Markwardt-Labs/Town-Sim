@@ -82,6 +82,14 @@ Progress is three things in `WorldFacts`: the machines sketched (`Studies`), the
 
 A finished work has no object of its own to consult: whatever it changes asks `Works` (the day's share of healing, ore and bar yields, machine times, the farm's watering, and `WorldFacts.Heated` for everything that asks about seasons). The airship's course is one more fact (`WorldFacts.Voyage`), read when she comes home. Its structure in the settlement is a building raised on finishing, and the lamps are scenery put only where their places are still clear, so nothing a player made is lost.
 
+## Rides and steam vehicles
+
+A vehicle is a horse with a different `PlayerState.Ride`: `Mounted` means aboard either, so everything that already puts a farmer off their horse (bed, a fall, a song, a seat) does the same for an engine. `Driving` and `Flying` derive from the two and are all the rest of the rules ask. Vehicles are built through `Inventions` in the same single place in the workshop as a great work (`WorldFacts.Underway` holds either), and then belong to the settlement (`WorldFacts.Vehicles`).
+
+`Motors` owns boarding, coal and work. `PlayerState.Steam` counts what is left of the last lump in whatever unit the vehicle spends (tiles, blows or seconds), and coal is only taken when something is actually done. The work itself is in `Actions` (`Farm`, `Clear`), so a machine reaps, sows, chops and mines by the same rules as a hand does.
+
+Flying is a flag to `Movement` that leaves only the map's edge in the way, passed by the host and by a client predicting its walk. Since a flight can be ended by anything that clears `Mounted`, `Motors` remembers who was up and sets them down on the nearest open tile the next step.
+
 ## Friendship
 
 Points are per player and villager, 250 to a heart, up to 2500. Talk replies carry a ticket; a reply for an older ticket, or for a talk that has ended, is dropped. A reply's change in regard applies only to answers after a talk's opening, three per villager per day. A villager's presents at 3, 6 and 9 hearts are counted on the relationship, so each is handed over once, at a talk with room in the pack.

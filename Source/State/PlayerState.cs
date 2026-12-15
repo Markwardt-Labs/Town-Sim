@@ -249,8 +249,22 @@ internal sealed class PlayerState
     /// <summary>Gets or sets the villagers whose errands they have run.</summary>
     public HashSet<string> Errands { get; set; } = [];
 
-    /// <summary>Gets or sets a value indicating whether they are on horseback.</summary>
+    /// <summary>Gets or sets a value indicating whether they are on horseback or aboard a vehicle.</summary>
     public bool Mounted { get; set; }
+
+    /// <summary>Gets or sets what they get on when they mount: "horse" or a vehicle.</summary>
+    public string Ride { get; set; } = "horse";
+
+    /// <summary>Gets or sets how much work is left in the coal already in the boiler of what they drive.</summary>
+    public int Steam { get; set; }
+
+    /// <summary>Gets the vehicle they are aboard, if any; on horseback or on foot there is none.</summary>
+    [JsonIgnore]
+    public string? Driving => Mounted && Ride != "horse" ? Ride : null;
+
+    /// <summary>Gets a value indicating whether they are up in the air, over whatever stands below.</summary>
+    [JsonIgnore]
+    public bool Flying => Driving == "gyrocopter";
 
     /// <summary>Gets or sets a value indicating whether they are out in the rowboat.</summary>
     public bool Afloat { get; set; }
@@ -441,7 +455,7 @@ internal sealed class PlayerState
     /// <returns>Tiles a second.</returns>
     public float Speed(float minutes)
         // Water drags at every step, which flippers more than make up for, and a pearl ring or gillwater makes up for in part.
-        => Afloat ? (Strider ? 4.5f : 4.2f) : (Mounted ? 8f : Map == "reef" ? Boots == "flippers" ? 5.5f : Ring == "pearl_ring" || ActiveBrew(minutes) == BrewKind.Gills ? 4.6f : 4f : 5f) + (ActiveBrew(minutes) == BrewKind.Quicksilver ? 2.3f : ActiveBuff(minutes) == BuffKind.Speed || minutes < StrideUntil ? 1.5f : 0) + Hurry + (Ring == "emerald_ring" ? 0.8f : 0) + (Strider ? 0.3f : 0) + (Mellow(minutes) ? 0.6f : 0)
+        => Afloat ? (Strider ? 4.5f : 4.2f) : (Mounted ? Driving switch { "velocipede" => 11f, "tractor" => 5f, "strider" => 4.5f, "gyrocopter" => 10f, _ => 8f } : Map == "reef" ? Boots == "flippers" ? 5.5f : Ring == "pearl_ring" || ActiveBrew(minutes) == BrewKind.Gills ? 4.6f : 4f : 5f) + (ActiveBrew(minutes) == BrewKind.Quicksilver ? 2.3f : ActiveBuff(minutes) == BuffKind.Speed || minutes < StrideUntil ? 1.5f : 0) + Hurry + (Ring == "emerald_ring" ? 0.8f : 0) + (Strider ? 0.3f : 0) + (Mellow(minutes) ? 0.6f : 0)
             + Boots switch { "springheel_boots" => 0.7f, "wyrmscale_boots" => 0.5f, "linen_boots" => 0.6f, "fur_boots" => 0.4f, "salamander_boots" => 0.5f, "gel_boots" => 0.6f, "sea_boots" => 0.5f, "piston_boots" => 0.8f, _ => 0f };
 
     /// <summary>Tells whether any of their feet are on a tile, so that nothing solid may be put there.</summary>

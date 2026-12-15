@@ -429,6 +429,7 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
             : self.Map == "arena" ? Bout(state)
             : state.Supper.Running ? Service(state, self)
             : state.Seek.Running ? Seeking(state, self)
+            : services.Catalog.Vehicle(self.Driving) is { Fuel: > 0 } ? $"Boiler {self.Steam}   Coal {self.Inventory.CountOf("coal")}"
             : "";
         clock.Visible = timing.Length > 0;
         // Nor may the timer be hidden under it: it moves along until the chat box closes.

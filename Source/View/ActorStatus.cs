@@ -21,8 +21,11 @@ internal readonly record struct ActorStatus
     /// <summary>Gets the map they are on.</summary>
     public string Map { get; init; }
 
-    /// <summary>Gets a value indicating whether they are on horseback.</summary>
+    /// <summary>Gets a value indicating whether they are on horseback or aboard a vehicle.</summary>
     public bool Mounted { get; init; }
+
+    /// <summary>Gets the steam vehicle they are aboard, or null on horseback or on foot.</summary>
+    public string? Driving { get; init; }
 
     /// <summary>Gets a value indicating whether they are sitting in the rowboat.</summary>
     public bool Afloat { get; init; }

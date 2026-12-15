@@ -204,7 +204,10 @@ internal sealed class WorldFacts
     /// <summary>Gets or sets the great works that stand.</summary>
     public HashSet<string> Works { get; set; } = [];
 
-    /// <summary>Gets or sets the great work being built, or empty when none is.</summary>
+    /// <summary>Gets or sets the steam vehicles that have been built.</summary>
+    public HashSet<string> Vehicles { get; set; } = [];
+
+    /// <summary>Gets or sets the great work or vehicle being built, or empty when none is.</summary>
     public string Underway { get; set; } = "";
 
     /// <summary>Gets or sets the day the work being built is finished.</summary>

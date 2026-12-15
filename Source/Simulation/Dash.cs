@@ -39,6 +39,12 @@ internal sealed class Dash : IDash
             return;
         }
 
+        if (player.Driving is not null)
+        {
+            context.Toast(player.Id, "Courses are run on foot or on horseback.");
+            return;
+        }
+
         string key = $"{map.Id}:{map.Index(post)}";
 
         if (!context.State.World.Courses.TryGetValue(key, out CourseState? course))
@@ -77,7 +83,7 @@ internal sealed class Dash : IDash
             return;
         }
 
-        if (player.Mounted != run.Mounted)
+        if (player.Mounted != run.Mounted || player.Driving is not null)
         {
             End(context, player, "Changing between horse and foot ends the run.");
             return;

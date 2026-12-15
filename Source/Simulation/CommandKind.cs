@@ -72,7 +72,7 @@ internal enum CommandKind
     /// <summary>Give slot Number to the collection.</summary>
     Donate,
 
-    /// <summary>Get on or off the horse.</summary>
+    /// <summary>Get on or off the horse, or the chosen steam vehicle.</summary>
     Mount,
 
     /// <summary>Wear the ring, hat, tackle or boots in the slot numbered; -1, -2, -3 and -4 take them off in that order.</summary>
@@ -177,7 +177,7 @@ internal enum CommandKind
     /// <summary>Name the pet or farm animal whose identifier is the number: the text, or the next name of the host's own when it is empty. Heeded from whoever is at its keeper's counter.</summary>
     Christen,
 
-    /// <summary>Have a villager build the great work in Text.</summary>
+    /// <summary>Have a villager build the great work or vehicle in Text.</summary>
     Commission,
 
     /// <summary>Sets the airship's course, named by the text.</summary>
@@ -185,4 +185,7 @@ internal enum CommandKind
 
     /// <summary>Go up from the airship's mast to Skyholm.</summary>
     Ascend,
+
+    /// <summary>Choose what to get on, named by the text, or the next one when it is empty.</summary>
+    PickRide,
 }

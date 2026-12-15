@@ -394,7 +394,7 @@ static class Png
 
 static partial class Art
 {
-    private const int AtlasWidth = 1024;
+    private const int AtlasWidth = 2048;
     private static readonly List<(string Name, Canvas Image)> Sprites = [];
 
     // Shared palette for hand drawn string art.
@@ -530,6 +530,7 @@ static partial class Art
         Polish();
         SceneryLife();
         Varieties();
+        Vehicles();
         Directory.CreateDirectory(folder);
         Pack(folder);
         Png.Save(Path.Combine(folder, "Title.png"), Title());
@@ -28725,6 +28726,648 @@ static partial class Art
         TrueType.Save(Path.Combine(folder, "PixelFont.ttf"), "Fernhollow Pixel", [.. Body, .. Accented(Body)], 3, 9, 2, 7);
         TrueType.Save(Path.Combine(folder, "SmallPixelFont.ttf"), "Fernhollow Small", [.. Small, .. Accented(Small)], 2, 7, 2, 5);
         TrueType.Save(Path.Combine(folder, "BoldPixelFont.ttf"), "Fernhollow Bold", [.. Body, .. Accented(Body)], 3, 9, 2, 7, bold: true);
+    }
+}
+
+// Steampunk mounts in 48 pixel cells (frames across; down, left, right, up), in layers behind and before the seated rider, ground at (24, 46).
+// The rider's cell stands at x 16, higher than on foot by the seat: velocipede 5, tractor 9, strider 13, gyrocopter 7.
+static partial class Art
+{
+    private static readonly Ramp Tyre = new("262232", "403c50", "68647c");
+    private static readonly Ramp Saddlery = new("5c241c", "94402c", "c46840");
+    private static readonly Ramp Wickerwork = new("8c5830", "bc8448", "e4b870");
+    private static readonly Ramp Livery = new("1e4c40", "2f7a54", "64b470");
+    private static readonly Ramp Vermilion = new("7c2430", "b83c38", "e87860");
+    private static readonly Ramp Sailcloth = new("a8906c", "e0cca0", "fcf0d0");
+    private static readonly Rgba Steam = "ece8f0";
+
+    private static void Vehicles()
+    {
+        Vehicle("velocipede", Velocipede);
+        Vehicle("tractor", Tractor);
+        Vehicle("strider", Strider);
+        Vehicle("gyrocopter", Gyrocopter);
+        VehicleIcons();
+    }
+
+    // The painter is given the layer behind the rider, the one before them, the view (0 toward, 1 side facing left, 2 away) and the frame.
+    private static void Vehicle(string id, Action<Canvas, Canvas, int, int> paint)
+    {
+        Canvas back = New(192, 192);
+        Canvas front = New(192, 192);
+
+        for (int frame = 0; frame < 4; frame++)
+        {
+            for (int view = 0; view < 3; view++)
+            {
+                Canvas behind = New(48, 48);
+                Canvas before = New(48, 48);
+                paint(behind, before, view, frame);
+                int row = view switch { 0 => 0, 1 => 1, _ => 3 };
+                back.Blit(behind, frame * 48, row * 48);
+                front.Blit(before, frame * 48, row * 48);
+
+                if (view == 1)
+                {
+                    back.Blit(behind.Flip(), frame * 48, 96);
+                    front.Blit(before.Flip(), frame * 48, 96);
+                }
+            }
+        }
+
+        Add($"ride_{id}_back", back);
+        Add($"ride_{id}_front", front);
+    }
+
+    // A rod two pixels thick, lit along its upper or left side.
+    private static void Rod(Canvas c, int x0, int y0, int x1, int y1, Ramp r)
+        => Part(c, l =>
+        {
+            bool steep = Math.Abs(y1 - y0) > Math.Abs(x1 - x0);
+            l.Line(x0 + (steep ? 1 : 0), y0 + (steep ? 0 : 1), x1 + (steep ? 1 : 0), y1 + (steep ? 0 : 1), r.Dark).Line(x0, y0, x1, y1, r.Light);
+        }, 0.65f);
+
+    private static void Ring(Canvas c, float cx, float cy, float outer, float inner, Ramp r)
+    {
+        for (int y = (int)(cy - outer) - 1; y <= (int)(cy + outer) + 1; y++)
+        {
+            for (int x = (int)(cx - outer) - 1; x <= (int)(cx + outer) + 1; x++)
+            {
+                float dx = x + 0.5f - cx;
+                float dy = y + 0.5f - cy;
+                float far = MathF.Sqrt((dx * dx) + (dy * dy));
+
+                if (far <= outer && far > inner)
+                {
+                    float lit = (-dx - dy) * 0.707f / outer;
+                    c.Px(x, y, lit > 0.34f ? r.Light : lit < -0.34f ? r.Dark : r.Mid);
+                }
+            }
+        }
+    }
+
+    // A spoked wheel seen side on, rolling leftward a quarter of the way from one spoke to the next each frame.
+    private static void Spoked(Canvas c, float cx, float cy, float radius, float tyre, int spokes, int frame, Ramp rim)
+    {
+        Part(c, l => Ring(l, cx, cy, radius, radius - tyre, Tyre), 0.7f);
+        Ring(c, cx, cy, radius - tyre, radius - tyre - 1, rim);
+
+        for (int spoke = 0; spoke < spokes; spoke++)
+        {
+            float angle = (spoke - (frame / 4f)) * MathF.Tau / spokes;
+            float reach = radius - tyre - 0.8f;
+            c.Line((int)MathF.Floor(cx), (int)MathF.Floor(cy), (int)MathF.Floor(cx + (MathF.Cos(angle) * reach)), (int)MathF.Floor(cy + (MathF.Sin(angle) * reach)), spoke % 2 == 0 ? rim.Light : rim.Mid);
+        }
+
+        Part(c, l => l.Ball(cx, cy, 2, 2, rim).Px((int)MathF.Floor(cx), (int)MathF.Floor(cy), "2b1a2c"), 0.65f);
+    }
+
+    // A wheel seen end on: a rounded tyre whose lugs run down the face that comes toward the viewer (roll 1) or up it going away (roll -1).
+    private static void Tread(Canvas c, int x, int y, int w, int h, int frame, int roll, Ramp? hubcap = null)
+        => Part(c, l =>
+        {
+            l.Rect(x + 1, y, w - 2, h, Tyre.Mid).Rect(x, y + 1, w, h - 2, Tyre.Mid);
+            l.Rect(x, y + 1, 1, h - 2, Tyre.Light).Rect(x + w - 1, y + 1, 1, h - 2, Tyre.Dark);
+
+            for (int row = 1; row < h - 1; row++)
+            {
+                if (((row - (roll * frame)) % 4 + 4) % 4 == 0)
+                {
+                    l.Rect(x + 1, y + row, w - 2, 1, Tyre.Light).Rect(x + 1, y + row + 1, w - 2, 1, Tyre.Dark);
+                }
+            }
+
+            if (hubcap is Ramp cap)
+            {
+                l.Rect(x + (w / 2) - 1, y + (h / 2) - 2, 2, 4, cap.Mid).Rect(x + (w / 2) - 1, y + (h / 2) - 2, 2, 1, cap.Light);
+            }
+        }, 0.72f);
+
+    // A smokestack with a flared cap, its puffs trailing off to one side.
+    private static void Stack(Canvas c, int x, int top, int foot, int frame, int drift, int rise)
+    {
+        Part(c, l => l.Rect(x, top, 3, foot - top, Riveted.Mid).Rect(x, top, 1, foot - top, Riveted.Light).Rect(x + 2, top, 1, foot - top, Riveted.Dark)
+            .Rect(x - 1, top, 5, 2, Brass.Mid).Rect(x - 1, top, 5, 1, Brass.Light).Rect(x, top + 4, 3, 1, Brass.Mid), 0.68f);
+
+        for (int puff = 0; puff < 3; puff++)
+        {
+            float age = (puff + (frame / 4f)) / 3f;
+            float radius = 1.3f + (age * 1.7f);
+            c.Ellipse(x + 1 + (drift * age * 7) + (puff % 2), top - 3 - (age * rise), radius, radius * 0.85f, Steam.WithAlpha((int)(230 - (age * 170))));
+        }
+    }
+
+    // A lamp in a brass collar.
+    private static void Headlamp(Canvas c, float cx, float cy, float radius)
+        => Part(c, l => l.Ball(cx, cy, radius, radius, Brass).Ellipse(cx, cy, radius - 1, radius - 1, "fce478").Px((int)(cx - 1), (int)(cy - 1), "fffbe0"), 0.68f);
+
+    private static void Velocipede(Canvas back, Canvas front, int view, int frame)
+    {
+        if (view == 1)
+        {
+            Spoked(back, 11, 37.5f, 8.5f, 2, 6, frame, Brass);
+            Spoked(back, 36, 37.5f, 8.5f, 2, 6, frame, Brass);
+            Rod(back, 14, 29, 11, 37, Iron);
+            Rod(back, 15, 31, 27, 34, Brass);
+            Rod(back, 15, 32, 22, 39, Brass);
+            Rod(back, 27, 34, 23, 40, Brass);
+            Rod(back, 27, 34, 36, 37, Brass);
+            Rod(back, 29, 34, 31, 29, Iron);
+            Stack(back, 36, 16, 24, frame, 1, 10);
+            Part(back, l =>
+            {
+                l.Rect(31, 23, 9, 7, Copper.Mid).Rect(31, 23, 9, 2, Copper.Light).Rect(31, 28, 9, 2, Copper.Dark);
+                l.Ball(31.5f, 26.5f, 2.5f, 3.5f, Copper).Ball(39.5f, 26.5f, 2.5f, 3.5f, Copper);
+                l.Rect(33, 23, 1, 7, Brass.Mid).Rect(38, 23, 1, 7, Brass.Mid).Px(33, 23, Brass.Light).Px(38, 23, Brass.Light);
+            });
+            back.Rect(35, 26, 2, 2, "f89a30").Px(35 + (frame % 2), 26, "fde060");
+
+            // The rod that drives the back wheel.
+            float turn = -frame * MathF.PI / 2;
+            int crankX = 36 + (int)MathF.Round(MathF.Cos(turn) * 3);
+            int crankY = 37 + (int)MathF.Round(MathF.Sin(turn) * 3);
+            Rod(back, 28, 39, crankX, crankY, Iron);
+            Part(back, l => l.Box(24, 37, 5, 4, Brass), 0.65f);
+            Part(back, l => l.Rect(crankX - 1, crankY - 1, 2, 2, Brass.Light), 0.6f);
+
+            Part(back, l => l.Poly(Saddlery.Mid, (21, 33), (31, 32), (31, 34), (26, 36), (23, 35)).Line(21, 33, 30, 32, Saddlery.Light), 0.65f);
+            Rod(back, 14, 29, 18, 28, Brass);
+            Headlamp(back, 11.5f, 30, 2.8f);
+            Part(back, l => l.Ball(23, 40, 2.5f, 2.5f, Iron), 0.65f);
+
+            // Only the near grip and the pedal under the boot come before the rider.
+            Part(front, l => l.Rect(15, 28, 4, 2, Saddlery.Mid).Rect(15, 28, 4, 1, Saddlery.Light).Px(14, 28, Brass.Light).Px(14, 29, Brass.Mid), 0.65f);
+            Rod(front, 23, 40, 20, 41, Iron);
+            Part(front, l => l.Rect(16, 41, 6, 2, Brass.Mid).Rect(16, 41, 6, 1, Brass.Light), 0.65f);
+            return;
+        }
+
+        if (view == 0)
+        {
+            Stack(back, 33, 19, 32, frame, 1, 12);
+            Tread(back, 21, 29, 6, 14, frame, 1);
+            Part(back, l =>
+            {
+                l.Rect(15, 30, 18, 7, Copper.Mid).Rect(15, 30, 18, 2, Copper.Light).Rect(15, 35, 18, 2, Copper.Dark);
+                l.Rect(18, 30, 1, 7, Brass.Mid).Rect(29, 30, 1, 7, Brass.Mid);
+            });
+
+            Part(front, l => l.Rect(16, 39, 5, 2, Brass.Mid).Rect(16, 39, 5, 1, Brass.Light).Rect(27, 39, 5, 2, Brass.Mid).Rect(27, 39, 5, 1, Brass.Light), 0.65f);
+            Tread(front, 21, 33, 6, 13, frame, 1);
+            Rod(front, 19, 31, 19, 40, Iron);
+            Rod(front, 27, 31, 27, 40, Iron);
+            Part(front, l => l.Rect(21, 32, 6, 3, Copper.Mid).Rect(21, 32, 6, 1, Copper.Light).Rect(20, 34, 2, 1, Copper.Mid).Rect(26, 34, 2, 1, Copper.Dark), 0.65f);
+            Part(front, l => l.Rect(14, 29, 20, 2, Brass.Mid).Rect(14, 29, 20, 1, Brass.Light), 0.65f);
+            Part(front, l => l.Rect(11, 28, 4, 3, Saddlery.Mid).Rect(11, 28, 4, 1, Saddlery.Light).Rect(33, 28, 4, 3, Saddlery.Mid).Rect(33, 28, 4, 1, Saddlery.Light), 0.65f);
+            Headlamp(front, 24, 31, 3.4f);
+            return;
+        }
+
+        // Going away: the far wheel and the handlebars beyond the rider, the back wheel and the boiler before them.
+        Tread(back, 21, 28, 6, 15, frame, -1);
+        Part(back, l => l.Rect(11, 27, 26, 2, Brass.Mid).Rect(11, 27, 26, 1, Brass.Light), 0.65f);
+        Part(back, l => l.Rect(9, 26, 4, 3, Saddlery.Mid).Rect(9, 26, 4, 1, Saddlery.Light).Rect(35, 26, 4, 3, Saddlery.Mid).Rect(35, 26, 4, 1, Saddlery.Light), 0.65f);
+        Part(back, l => l.Rect(21, 32, 6, 4, Saddlery.Mid), 0.65f);
+
+        Part(front, l => l.Rect(16, 39, 5, 2, Brass.Mid).Rect(16, 39, 5, 1, Brass.Light).Rect(27, 39, 5, 2, Brass.Mid).Rect(27, 39, 5, 1, Brass.Light), 0.65f);
+        Tread(front, 21, 34, 6, 12, frame, -1);
+        Rod(front, 19, 36, 19, 41, Iron);
+        Rod(front, 27, 36, 27, 41, Iron);
+        Stack(front, 33, 22, 34, frame, 1, 12);
+        Part(front, l => l.Rect(29, 33, 5, 2, Copper.Mid).Rect(29, 33, 5, 1, Copper.Light), 0.65f);
+        Part(front, l => l.Ball(24, 35, 7, 4.6f, Copper), 0.72f);
+        Part(front, l => l.Ellipse(24, 35, 3.4f, 2.6f, Riveted.Mid).Rect(21, 33, 6, 1, Riveted.Light), 0.65f);
+        front.Rect(22, 35, 4, 1, "f89a30").Px(22 + frame, 35, "fde060").Px(18, 35, Brass.Light).Px(29, 35, Brass.Light).Rect(22, 39, 4, 1, "c8343c");
+    }
+
+    // The seed drum dragged behind the tractor, side on: tines turning about a hub.
+    private static void Reel(Canvas c, float cx, float cy, int frame)
+    {
+        for (int tine = 0; tine < 6; tine++)
+        {
+            float angle = (tine - (frame / 4f)) * MathF.Tau / 6;
+            int x = (int)MathF.Floor(cx + (MathF.Cos(angle) * 4.6f));
+            int y = (int)MathF.Floor(cy + (MathF.Sin(angle) * 4.6f));
+            Part(c, l => l.Line((int)cx, (int)cy, x, y, Iron.Light), 0.6f);
+        }
+
+        Part(c, l => l.Ball(cx, cy, 3, 3, Vermilion).Px((int)cx, (int)cy, Brass.Light), 0.65f);
+    }
+
+    private static void Tractor(Canvas back, Canvas front, int view, int frame)
+    {
+        int chug = frame % 2;
+
+        if (view == 1)
+        {
+            // The far wheels show a little past the near ones.
+            Part(back, l => Ring(l, 35.5f, 34, 9.5f, 4, Tyre), 0.75f);
+            Part(back, l => Ring(l, 13, 39, 6, 2, Tyre), 0.75f);
+            Rod(back, 36, 36, 42, 40, Iron);
+            Reel(back, 42, 40.5f, frame);
+            Stack(back, 7, 11, 25, frame, 1, 6);
+            Part(back, l => l.Rect(10, 33, 28, 4, Riveted.Mid).Rect(10, 33, 28, 1, Riveted.Light));
+            Part(back, l => l.Rect(29, 22, 4, 10, Saddlery.Mid).Rect(29, 22, 1, 10, Saddlery.Light).Rect(28, 21, 5, 2, Saddlery.Light), 0.65f);
+            Part(back, l =>
+            {
+                l.Rect(6, 24, 14, 10, Brass.Mid).Rect(6, 24, 14, 2, Brass.Light).Rect(6, 31, 14, 3, Brass.Dark);
+                l.Rect(10, 24, 1, 10, Copper.Mid).Rect(16, 24, 1, 10, Copper.Mid);
+            });
+            Part(back, l => l.Rect(3, 25, 4, 8, Riveted.Mid).Rect(4, 24, 3, 10, Riveted.Mid).Rect(3, 25, 1, 8, Riveted.Light).Px(5, 26, Brass.Light).Px(5, 31, Brass.Light));
+            Gauge(back, 13.5f, 24, 3, -2.2f + (chug * 0.8f));
+            Part(back, l => l.Rect(14, 37, 14, 2, Livery.Mid).Rect(14, 37, 14, 1, Livery.Light), 0.65f);
+            Rod(back, 20, 28, 17, 23, Iron);
+            back.Rect(19, 29, 3, 3, "f89a30").Px(19 + (frame % 3), 30, "fde060");
+
+            Part(front, l => l.Line(15, 21, 19, 26, Riveted.Light).Line(14, 21, 18, 26, Riveted.Mid), 0.65f);
+            Spoked(front, 10, 39.5f, 6, 2, 5, frame, Vermilion);
+            Spoked(front, 32, 36, 9.5f, 2.6f, 6, frame, Vermilion);
+            Part(front, l =>
+            {
+                Ring(l, 32, 36, 12, 9.8f, Livery);
+
+                for (int y = 34; y < 48; y++)
+                {
+                    for (int x = 0; x < 48; x++)
+                    {
+                        l.Clear(x, y);
+                    }
+                }
+            }, 0.7f);
+            front.Px(25, 28, Brass.Light).Px(32, 24, Brass.Light).Px(39, 28, Brass.Light);
+            return;
+        }
+
+        if (view == 0)
+        {
+            Tread(back, 6, 25, 8, 21, frame, 1);
+            Tread(back, 34, 25, 8, 21, frame, 1);
+            Part(back, l => l.Rect(5, 23, 10, 4, Livery.Mid).Rect(6, 22, 8, 2, Livery.Light).Rect(33, 23, 10, 4, Livery.Mid).Rect(34, 22, 8, 2, Livery.Light));
+            Part(back, l => l.Rect(17, 18, 14, 12, Saddlery.Mid).Rect(18, 17, 12, 2, Saddlery.Light).Rect(30, 18, 1, 12, Saddlery.Dark));
+            Part(back, l => l.Rect(13, 31, 22, 5, Riveted.Mid).Rect(13, 31, 22, 1, Riveted.Light));
+
+            Stack(front, 11, 11 + chug, 31, frame, -1, 6);
+            Part(front, l => l.Rect(13, 30, 5, 3, Riveted.Mid).Rect(13, 30, 5, 1, Riveted.Light), 0.65f);
+            Part(front, l => l.Rect(12, 39, 24, 3, Riveted.Mid).Rect(12, 39, 24, 1, Riveted.Light), 0.65f);
+            Tread(front, 11, 35, 6, 11, frame, 1, Vermilion);
+            Tread(front, 31, 35, 6, 11, frame, 1, Vermilion);
+            Part(front, l => l.Ball(24, 32.5f, 8.5f, 8, Brass), 0.75f);
+            Part(front, l => l.Ball(24, 33, 5.5f, 5.2f, Riveted), 0.7f);
+            front.Rect(22, 33, 4, 1, Brass.Light).Rect(23, 32, 2, 3, Brass.Mid).Rect(21, 36, 6, 1, "f89a30").Px(21 + frame, 36, "fde060");
+
+            foreach ((int x, int y) in ((int, int)[])[(17, 30), (30, 30), (17, 35), (30, 35), (20, 39), (27, 39)])
+            {
+                front.Px(x, y, Brass.Light);
+            }
+
+            Part(front, l => Ring(l, 24, 23.8f, 6, 4.4f, Iron), 0.65f);
+
+            for (int y = 16; y < 23; y++)
+            {
+                for (int x = 17; x < 31; x++)
+                {
+                    front.Clear(x, y);
+                }
+            }
+
+            Headlamp(front, 24, 27, 2.6f);
+            return;
+        }
+
+        // Going away: the boiler and stack ahead of the rider, the drum and the great wheels nearest.
+        Tread(back, 12, 33, 6, 11, frame, -1);
+        Tread(back, 30, 33, 6, 11, frame, -1);
+        Stack(back, 13, 10 + chug, 26, frame, -1, 5);
+        Part(back, l => l.Rect(14, 24, 20, 12, Brass.Mid).Rect(14, 24, 20, 2, Brass.Light).Rect(14, 33, 20, 3, Brass.Dark).Rect(18, 24, 1, 12, Copper.Mid).Rect(29, 24, 1, 12, Copper.Mid));
+        Part(back, l => l.Ball(24, 23.5f, 7, 3.5f, Riveted));
+
+        Tread(front, 6, 25, 8, 21, frame, -1);
+        Tread(front, 34, 25, 8, 21, frame, -1);
+        Part(front, l => l.Rect(13, 38, 22, 7, Vermilion.Mid).Rect(13, 38, 22, 2, Vermilion.Light).Rect(13, 43, 22, 2, Vermilion.Dark));
+
+        for (int row = 39; row < 43; row++)
+        {
+            if ((row + frame) % 4 == 0)
+            {
+                front.Rect(14, row, 20, 1, Vermilion.Light).Rect(14, row + 1, 20, 1, Vermilion.Dark);
+
+                for (int x = 15; x < 33; x += 4)
+                {
+                    front.Rect(x, row, 2, 2, Iron.Light).Px(x + 1, row + 1, Iron.Dark);
+                }
+            }
+        }
+
+        Part(front, l => l.Rect(12, 37, 2, 9, Iron.Mid).Rect(34, 37, 2, 9, Iron.Mid));
+        Part(front, l => l.Rect(15, 28, 18, 9, Livery.Mid).Rect(15, 28, 18, 2, Livery.Light).Rect(15, 35, 18, 2, Livery.Dark));
+        Part(front, l => l.Rect(18, 26, 12, 4, Saddlery.Mid).Rect(18, 26, 12, 1, Saddlery.Light), 0.65f);
+        front.Rect(20, 32, 8, 2, Brass.Mid).Rect(20, 32, 8, 1, Brass.Light).Px(17, 31, Brass.Light).Px(30, 31, Brass.Light).Px(17, 34, "f8a838").Px(30, 34, "f8a838");
+        Part(front, l => l.Rect(5, 23, 10, 4, Livery.Mid).Rect(6, 22, 8, 2, Livery.Light).Rect(33, 23, 10, 4, Livery.Mid).Rect(34, 22, 8, 2, Livery.Light));
+    }
+
+    // One leg of the walker from hip to foot, its knee bent back by so many pixels.
+    private static void Stilt(Canvas c, int hipX, int hipY, int footX, int footY, int bend, int toe, Ramp limb, Ramp shin)
+    {
+        int kneeX = ((hipX + footX) / 2) + bend;
+        int kneeY = ((hipY + footY) / 2) - 1;
+        Part(c, l => l.Line(kneeX, kneeY, footX, footY - 2, shin.Mid).Line(kneeX + 1, kneeY, footX + 1, footY - 2, shin.Dark).Line(kneeX - 1, kneeY, footX - 1, footY - 2, shin.Light), 0.7f);
+        Part(c, l =>
+        {
+            for (int thick = -2; thick <= 1; thick++)
+            {
+                l.Line(hipX + thick, hipY, kneeX + thick, kneeY, thick == -2 ? limb.Light : thick == 1 ? limb.Dark : limb.Mid);
+            }
+        }, 0.7f);
+        Part(c, l => l.Ball(kneeX, kneeY + 0.5f, 2.4f, 2.4f, Copper).Px(kneeX, kneeY, Brass.Light), 0.68f);
+        Part(c, l => l.Rect(footX - 3 - toe, footY - 1, 7 + toe, 3, limb.Mid).Rect(footX - 2 - toe, footY - 2, 5 + toe, 1, limb.Light).Rect(footX - 3 - toe, footY + 1, 7 + toe, 1, limb.Dark), 0.7f);
+    }
+
+    // A drill whose thread winds as it turns, running from its collar to its point.
+    private static void Drill(Canvas c, int x, int y, int alongX, int alongY, int frame)
+        => Part(c, l =>
+        {
+            for (int step = 0; step < 8; step++)
+            {
+                int half = 3 - (step / 2);
+
+                for (int side = -half; side <= half; side++)
+                {
+                    bool thread = ((step + side + frame) % 4 + 4) % 4 < 2;
+                    l.Px(x + (alongX * step) + (alongY * side), y + (alongY * step) + (alongX * side), thread ? Iron.Light : Iron.Dark);
+                }
+            }
+
+            l.Px(x + (alongX * 8), y + (alongY * 8), BrightSteel.Light);
+        }, 0.7f);
+
+    private static void Strider(Canvas back, Canvas front, int view, int frame)
+    {
+        // The body rides a pixel higher as one foot passes the other, as the rider does.
+        int up = frame % 2;
+
+        if (view == 1)
+        {
+            (int near, int nearLift) = frame switch { 0 => (-7, 0), 1 => (0, 0), 2 => (7, 0), _ => (0, 4) };
+            (int far, int farLift) = frame switch { 0 => (7, 0), 1 => (0, 4), 2 => (-7, 0), _ => (0, 0) };
+            Stilt(back, 25, 31 - up, 24 + far, 44 - farLift, 6, 2, Ramp.Of("8c6034"), Riveted);
+            Stack(back, 37, 11 - up, 18 - up, frame, 1, 5);
+            Part(back, l => l.Ball(36.5f, 22 - up, 5.5f, 7, Copper).Rect(32, 19 - up, 10, 1, Brass.Mid).Rect(32, 25 - up, 10, 1, Brass.Mid), 0.72f);
+            Rod(back, 17, 25 - up, 17, 20 - up, Iron);
+            Part(back, l => l.Ball(17.5f, 20 - up, 1.8f, 1.8f, Vermilion), 0.65f);
+            Part(back, l => l.Rect(31, 17 - up, 3, 9, Saddlery.Mid).Rect(31, 17 - up, 1, 9, Saddlery.Light), 0.65f);
+
+            Stilt(front, 26, 31 - up, 24 + near, 44 - nearLift, 6, 2, Brass, Iron);
+            Rod(front, 15, 28 - up, 10, 31 - up, Iron);
+            Drill(front, 9, 32 - up, -1, 0, frame);
+            Part(front, l => l.Rect(9, 29 - up, 3, 7, Copper.Mid).Rect(9, 29 - up, 3, 1, Copper.Light), 0.68f);
+            Part(front, l =>
+            {
+                l.Poly(Brass.Mid, (12, 25 - up), (16, 23 - up), (32, 23 - up), (36, 20 - up), (36, 30 - up), (31, 34 - up), (18, 34 - up), (12, 30 - up));
+                l.Poly(Brass.Dark, (13, 31 - up), (35, 29 - up), (31, 34 - up), (18, 34 - up));
+                l.Line(12, 25 - up, 16, 23 - up, Brass.Light).Rect(16, 23 - up, 16, 2, Brass.Light).Line(32, 23 - up, 35, 20 - up, Brass.Light);
+                l.Rect(21, 25 - up, 1, 9, Copper.Mid);
+            }, 0.75f);
+            Cog(front, 27, 31 - up, 3.6f, 7, frame / 4f, Copper);
+
+            foreach ((int x, int y) in ((int, int)[])[(15, 27), (19, 27), (32, 27), (34, 24), (24, 27)])
+            {
+                front.Px(x, y - up, "fce8a8");
+            }
+
+            Headlamp(front, 14, 26.5f - up, 2.4f);
+            return;
+        }
+
+        // Head on or from behind, the legs stand side by side and lift by turns.
+        int left = frame == 1 ? 4 : 0;
+        int right = frame == 3 ? 4 : 0;
+        Stilt(back, 17, 31 - up, 14, 44 - left, -3, 0, Brass, Iron);
+        Stilt(back, 30, 31 - up, 33, 44 - right, 3, 0, Brass, Iron);
+
+        if (view == 0)
+        {
+            Stack(back, 35, 10 - up, 20 - up, frame, 1, 4);
+            Part(back, l => l.Ball(14, 21 - up, 4.5f, 7, Copper).Ball(34, 21 - up, 4.5f, 7, Copper).Rect(10, 20 - up, 8, 1, Brass.Mid).Rect(30, 20 - up, 8, 1, Brass.Mid), 0.72f);
+            Part(back, l => l.Rect(17, 16 - up, 14, 10, Saddlery.Mid).Rect(18, 15 - up, 12, 1, Saddlery.Light), 0.68f);
+
+            Part(front, l =>
+            {
+                l.Poly(Brass.Mid, (13, 23 - up), (35, 23 - up), (34, 30 - up), (30, 35 - up), (18, 35 - up), (14, 30 - up));
+                l.Poly(Brass.Dark, (14, 31 - up), (34, 31 - up), (30, 35 - up), (18, 35 - up));
+                l.Rect(13, 23 - up, 22, 2, Brass.Light).Rect(18, 25 - up, 1, 10, Copper.Mid).Rect(29, 25 - up, 1, 10, Copper.Mid);
+            }, 0.75f);
+            Cog(front, 17, 32 - up, 2.6f, 6, frame / 4f, Copper);
+            Cog(front, 31, 32 - up, 2.6f, 6, -frame / 4f, Copper);
+            Headlamp(front, 24, 29 - up, 3.4f);
+            front.Px(15, 26 - up, "fce8a8").Px(32, 26 - up, "fce8a8").Px(21, 33 - up, "fce8a8").Px(26, 33 - up, "fce8a8");
+            Rod(front, 13, 27 - up, 6, 29 - up, Iron);
+            Part(front, l => l.Rect(3, 29 - up, 7, 3, Copper.Mid).Rect(3, 29 - up, 7, 1, Copper.Light), 0.68f);
+            Drill(front, 6, 32 - up, 0, 1, frame);
+            return;
+        }
+
+        Rod(back, 33, 26 - up, 39, 23 - up, Iron);
+        Part(back, l => l.Rect(37, 20 - up, 7, 3, Copper.Mid).Rect(37, 20 - up, 7, 1, Copper.Light), 0.68f);
+        Drill(back, 40, 19 - up, 0, -1, frame);
+        Part(back, l => l.Rect(13, 22 - up, 22, 4, Brass.Dark).Rect(13, 22 - up, 22, 1, Brass.Light));
+
+        Part(front, l =>
+        {
+            l.Poly(Brass.Mid, (13, 23 - up), (35, 23 - up), (34, 30 - up), (30, 35 - up), (18, 35 - up), (14, 30 - up));
+            l.Poly(Brass.Dark, (14, 31 - up), (34, 31 - up), (30, 35 - up), (18, 35 - up));
+            l.Rect(13, 23 - up, 22, 2, Brass.Light);
+        }, 0.75f);
+        Stack(front, 34, 12 - up, 26 - up, frame, 1, 8);
+        Part(front, l => l.Ball(24, 29.5f - up, 7.5f, 5.5f, Copper), 0.72f);
+        Part(front, l => l.Rect(19, 24 - up, 1, 11, Brass.Mid).Rect(28, 24 - up, 1, 11, Brass.Mid), 0.6f);
+        Part(front, l => l.Ellipse(24, 30 - up, 3, 2.6f, Riveted.Mid).Rect(22, 28 - up, 4, 1, Riveted.Light), 0.65f);
+        front.Rect(22, 30 - up, 4, 1, "f89a30").Px(22 + frame, 30 - up, "fde060").Px(15, 27 - up, "fce8a8").Px(32, 27 - up, "fce8a8");
+    }
+
+    // The great rotor seen a little from above: three sailcloth blades sweeping a faint round.
+    private static void Rotor(Canvas c, float cx, float cy, float reach, int frame)
+    {
+        c.Ellipse(cx, cy + 0.5f, reach, reach * 0.17f, Rgba.Hex("e8f0fc", 60));
+
+        for (int blade = 0; blade < 3; blade++)
+        {
+            float angle = (blade + (frame / 4f)) * MathF.Tau / 3;
+            float cos = MathF.Cos(angle);
+            float sin = MathF.Sin(angle);
+            int tipX = (int)MathF.Round(cx + (cos * reach) - 0.5f);
+            int tipY = (int)MathF.Round(cy + (sin * reach * 0.17f) - 0.5f);
+            int midX = (int)MathF.Round(cx + (cos * reach * 0.72f) - 0.5f);
+            int midY = (int)MathF.Round(cy + (sin * reach * 0.12f) - 0.5f);
+            Part(c, l => l.Line((int)cx, (int)cy, tipX, tipY, Sailcloth.Light).Line((int)cx, (int)cy + 1, tipX, tipY + 1, Sailcloth.Mid).Line(midX, midY, tipX, tipY, Vermilion.Light).Line(midX, midY + 1, tipX, tipY + 1, Vermilion.Mid), 0.65f);
+        }
+
+        Part(c, l => l.Ball(cx, cy + 0.5f, 2.6f, 2.4f, Brass).Rect((int)cx - 1, (int)cy - 3, 2, 2, Brass.Light), 0.68f);
+    }
+
+    // The pusher screw, two wooden blades turning behind the seat; squeeze narrows it where it is seen from the side.
+    private static void Screw(Canvas c, float cx, float cy, float reach, float squeeze, int frame)
+    {
+        c.Ellipse(cx, cy, reach * squeeze, reach, Rgba.Hex("e8f0fc", 54));
+        float angle = (frame / 4f * MathF.PI) + 1.3f;
+
+        for (int blade = 0; blade < 2; blade++)
+        {
+            float turn = angle + (blade * MathF.PI);
+            int x = (int)MathF.Floor(cx + (MathF.Cos(turn) * (reach - 1) * squeeze));
+            int y = (int)MathF.Floor(cy + (MathF.Sin(turn) * (reach - 1)));
+            Part(c, l => l.Line((int)cx, (int)cy, x, y, PaleWood.Light).Line((int)cx + 1, (int)cy, x + 1, y, PaleWood.Mid).Px(x, y, Brass.Light).Px(x + 1, y, Brass.Mid), 0.65f);
+        }
+
+        Part(c, l => l.Ball(cx + 0.5f, cy + 0.5f, 1.8f, 1.8f, Brass), 0.65f);
+    }
+
+    // A woven basket with a brass rim: the wicker is laid in staggered courses.
+    private static void Basket(Canvas c, int rim, params (int X, int Y)[] outline)
+        => Part(c, l =>
+        {
+            l.Poly(Wickerwork.Mid, outline);
+
+            for (int y = 0; y < l.H; y++)
+            {
+                for (int x = 0; x < l.W; x++)
+                {
+                    if (l.Solid(x, y))
+                    {
+                        int weave = ((x + (y / 2 * 2)) % 4 + 4) % 4;
+                        l.Px(x, y, y % 2 == 1 && weave > 1 ? Wickerwork.Dark : weave == 0 ? Wickerwork.Light : weave == 3 ? Wickerwork.Dark : Wickerwork.Mid);
+                    }
+                }
+            }
+
+            int left = outline.Min(point => point.X);
+            int right = outline.Max(point => point.X);
+
+            for (int x = left; x <= right; x++)
+            {
+                if (l.Solid(x, rim + 1))
+                {
+                    l.Px(x, rim, Brass.Light).Px(x, rim + 1, Brass.Mid);
+                }
+            }
+        }, 0.75f);
+
+    private static void Gyrocopter(Canvas back, Canvas front, int view, int frame)
+    {
+        if (view == 1)
+        {
+            Rod(back, 29, 33, 27, 6, Iron);
+            Rod(back, 33, 33, 28, 6, Brass);
+            Rod(back, 29, 38, 43, 35, Brass);
+            Rod(back, 30, 33, 43, 33, Brass);
+            Part(back, l => l.Poly(Sailcloth.Mid, (39, 35), (43, 24), (47, 24), (46, 31), (47, 39), (42, 37)).Line(43, 24, 39, 34, Sailcloth.Light).Poly(Vermilion.Mid, (43, 24), (47, 24), (47, 28), (41, 28)).Line(43, 24, 46, 24, Vermilion.Light), 0.72f);
+            Rod(back, 30, 33, 35, 31, Iron);
+            Screw(back, 35.5f, 31, 10, 0.28f, frame);
+            Part(back, l => l.Rect(29, 24, 3, 9, Saddlery.Mid).Rect(29, 24, 1, 9, Saddlery.Light), 0.65f);
+            Rod(back, 17, 33, 18, 28, Iron);
+
+            Rod(front, 14, 41, 13, 43, Iron);
+            Rod(front, 27, 41, 28, 43, Iron);
+            Spoked(front, 13, 43, 3, 1.4f, 4, frame, Brass);
+            Spoked(front, 28, 43, 3, 1.4f, 4, frame, Brass);
+            Basket(front, 31, (8, 35), (13, 31), (29, 31), (32, 33), (30, 40), (27, 42), (14, 42), (9, 38));
+            Part(front, l => l.Rect(14, 41, 15, 2, Wood.Mid).Rect(14, 41, 15, 1, Wood.Light), 0.65f);
+            Headlamp(front, 9.5f, 36, 2.6f);
+            Cog(front, 25, 37, 2.8f, 7, frame / 4f, Brass);
+            Part(front, l => l.Rect(16, 27, 4, 2, Saddlery.Mid).Rect(16, 27, 4, 1, Saddlery.Light), 0.65f);
+            Rotor(front, 27, 5, 19, frame);
+            return;
+        }
+
+        if (view == 0)
+        {
+            Screw(back, 23.5f, 28, 14, 1, frame);
+            Rod(back, 14, 33, 22, 6, Iron);
+            Rod(back, 33, 33, 25, 6, Iron);
+            Part(back, l => l.Rect(17, 24, 14, 10, Saddlery.Mid).Rect(18, 23, 12, 1, Saddlery.Light), 0.68f);
+
+            Rod(front, 16, 39, 11, 42, Iron);
+            Rod(front, 30, 39, 35, 42, Iron);
+            Tread(front, 8, 39, 5, 7, frame, 1, Brass);
+            Tread(front, 35, 39, 5, 7, frame, 1, Brass);
+            Tread(front, 22, 40, 4, 6, frame, 1);
+            Basket(front, 31, (13, 31), (35, 31), (34, 37), (30, 42), (18, 42), (14, 37));
+            Part(front, l => l.Rect(19, 28, 10, 2, Brass.Mid).Rect(19, 28, 10, 1, Brass.Light).Rect(23, 29, 2, 3, Iron.Mid), 0.65f);
+            Headlamp(front, 24, 36.5f, 3.4f);
+            Rotor(front, 24, 5, 21, frame);
+            return;
+        }
+
+        // Going away: the basket's back, then the screw and the tail nearest of all.
+        Rod(back, 14, 33, 22, 6, Iron);
+        Rod(back, 33, 33, 25, 6, Iron);
+        Tread(back, 22, 40, 4, 6, frame, -1);
+        Part(back, l => l.Rect(14, 28, 20, 4, Wickerwork.Dark).Rect(14, 28, 20, 1, Brass.Mid), 0.68f);
+
+        Rod(front, 16, 39, 11, 42, Iron);
+        Rod(front, 30, 39, 35, 42, Iron);
+        Tread(front, 8, 39, 5, 7, frame, -1, Brass);
+        Tread(front, 35, 39, 5, 7, frame, -1, Brass);
+        Basket(front, 30, (13, 30), (35, 30), (34, 37), (30, 42), (18, 42), (14, 37));
+        Screw(front, 23.5f, 36, 10, 1, frame);
+        Rod(front, 19, 38, 23, 43, Brass);
+        Rod(front, 28, 38, 24, 43, Brass);
+        Part(front, l => l.Rect(14, 42, 20, 3, Sailcloth.Mid).Rect(14, 42, 20, 1, Sailcloth.Light).Rect(14, 42, 4, 3, Vermilion.Mid).Rect(30, 42, 4, 3, Vermilion.Mid).Rect(14, 42, 4, 1, Vermilion.Light).Rect(30, 42, 4, 1, Vermilion.Light), 0.72f);
+        Part(front, l => l.Poly(Sailcloth.Mid, (22, 36), (26, 36), (27, 45), (21, 45)).Line(22, 36, 21, 44, Sailcloth.Light).Poly(Vermilion.Mid, (22, 36), (26, 36), (26, 39), (22, 39)).Rect(22, 36, 4, 1, Vermilion.Light), 0.75f);
+        Rotor(front, 24, 5, 21, frame);
+    }
+
+    private static void VehicleIcons()
+    {
+        Dictionary<char, Rgba> paint = new()
+        {
+            ['t'] = Tyre.Mid, ['H'] = Tyre.Dark, ['B'] = Brass.Light, ['b'] = Brass.Mid, ['y'] = Brass.Dark, ['C'] = Copper.Light, ['c'] = Copper.Mid,
+            ['S'] = Riveted.Light, ['s'] = Riveted.Mid, ['D'] = Riveted.Dark, ['L'] = Saddlery.Mid, ['g'] = Livery.Mid, ['r'] = Vermilion.Mid, ['R'] = Vermilion.Light, ['e'] = Steam,
+        };
+
+        Add("item_ride_velocipede", New(16, 16).Stamp(1, 1, paint,
+            "............e.",
+            "...........e..",
+            ".........Ss...",
+            ".LL......Ss...",
+            "..B.....CCCCC.",
+            "..B.....ccccc.",
+            "..bbLLLbbbb...",
+            ".tttbb..btttt.",
+            "tyBByt..tyBByt",
+            "tBHHBtbbtBHHBt",
+            "tBHHBt..tBHHBt",
+            "tyBByt..tyBByt",
+            ".tttt....tttt.").Outline());
+
+        Add("item_ride_tractor", New(16, 16).Stamp(1, 1, paint,
+            ".e............",
+            "..e...........",
+            ".BBBB.........",
+            "..Ss......LL..",
+            "..Ss......LL..",
+            "..Ss..gggggg..",
+            "DBBBbggttttgg.",
+            "DbbbbgttRRtt..",
+            "DyyyytrrRRrrt.",
+            ".ttt.tRRHHRRt.",
+            "trRrttRRHHRRt.",
+            "tRHRttrrRRrrt.",
+            "trRrt.ttRRtt..",
+            ".ttt....tt....").Outline());
+
+        Canvas walker = New(16, 16);
+        walker.Line(6, 9, 3, 11, Iron.Light).Line(3, 11, 4, 13, Iron.Mid).Line(10, 9, 13, 11, Iron.Light).Line(13, 11, 12, 13, Iron.Mid);
+        walker.Rect(2, 13, 4, 2, Brass.Mid).Rect(2, 13, 4, 1, Brass.Light).Rect(10, 13, 4, 2, Brass.Mid).Rect(10, 13, 4, 1, Brass.Light);
+        walker.Rect(4, 5, 9, 4, Brass.Mid).Rect(5, 9, 7, 1, Brass.Dark).Rect(4, 5, 9, 1, Brass.Light).Rect(11, 2, 3, 3, Copper.Mid).Rect(11, 2, 3, 1, Copper.Light);
+        walker.Rect(7, 3, 3, 2, Saddlery.Mid).Ellipse(8.5f, 7.5f, 1.4f, 1.4f, "fce478").Rect(3, 6, 1, 3, Iron.Mid).Px(2, 7, Iron.Light).Px(1, 7, BrightSteel.Light).Px(2, 6, Iron.Mid).Px(2, 8, Iron.Dark);
+        Add("item_ride_strider", walker.Outline());
+
+        Canvas flyer = New(16, 16);
+        flyer.Rect(1, 2, 14, 1, Sailcloth.Light).Rect(1, 2, 3, 1, Vermilion.Light).Rect(12, 2, 3, 1, Vermilion.Light).Rect(7, 1, 2, 1, Brass.Light);
+        flyer.Rect(8, 3, 1, 6, Iron.Light).Rect(3, 9, 8, 4, Wickerwork.Mid).Rect(4, 13, 6, 1, Wickerwork.Dark).Rect(3, 9, 8, 1, Brass.Light);
+        flyer.Px(4, 11, Wickerwork.Light).Px(6, 11, Wickerwork.Light).Px(8, 11, Wickerwork.Light).Px(5, 12, Wickerwork.Dark).Px(7, 12, Wickerwork.Dark).Px(2, 10, "fce478");
+        flyer.Rect(11, 10, 3, 1, Brass.Mid).Rect(13, 6, 2, 5, Sailcloth.Mid).Rect(13, 8, 2, 1, Vermilion.Mid).Px(4, 14, Tyre.Light).Px(9, 14, Tyre.Light);
+        Add("item_ride_gyrocopter", flyer.Outline());
     }
 }
 

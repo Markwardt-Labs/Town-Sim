@@ -72,7 +72,7 @@ internal sealed class Ambience(IArt art) : IAmbience
 
         foreach (PlayerState player in state.Players.Values.Where(player => player.Connected && player.Map == map.Id))
         {
-            Walk(layer, map, waters, state.World.Season, "player:" + player.Id, new Vector2(player.X, player.Y), player.Facing, player.Moving && player.Activity != PlayerActivity.Soaking);
+            Walk(layer, map, waters, state.World.Season, "player:" + player.Id, new Vector2(player.X, player.Y), player.Facing, player.Moving && !player.Flying && player.Activity != PlayerActivity.Soaking);
             Swing(layer, map, player);
         }
 

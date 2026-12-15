@@ -54,8 +54,11 @@ internal sealed record Mover
     /// <summary>Gets the time on a player's clock while running a course.</summary>
     public float DashSeconds { get; init; }
 
-    /// <summary>Gets a value indicating whether a player is on horseback.</summary>
+    /// <summary>Gets a value indicating whether a player is on horseback or aboard a vehicle.</summary>
     public bool Mounted { get; init; }
+
+    /// <summary>Gets what a player gets on when they mount.</summary>
+    public string Ride { get; init; } = "horse";
 
     /// <summary>Gets a value indicating whether they are in the rowboat.</summary>
     public bool Afloat { get; init; }

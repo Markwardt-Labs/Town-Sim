@@ -192,7 +192,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         bool seated = Seated(state, self);
         bool busy = menu.IsOpen || self.Conversation is not null || fishing.IsPlaying || seated;
         (Cell Cell, string Prompt) nearby = Pick(state, self, map);
-        world.Highlight(!busy && !self.Afloat && self.Held is { } held && Aims(held)
+        world.Highlight(!busy && !self.Afloat && !self.Flying && self.Held is { } held && Aims(held)
             ? held == "bow" && !menu.Pad ? world.MouseCell() : Ahead(self)
             : null);
         hud.Covered = menu.IsOpen || self.Conversation is not null || seated;
@@ -394,6 +394,11 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             session.Send(new PlayerCommand { Kind = CommandKind.Mount });
             GetViewport().SetInputAsHandled();
         }
+        else if (@event.IsActionPressed("next_ride"))
+        {
+            session.Send(new PlayerCommand { Kind = CommandKind.PickRide });
+            GetViewport().SetInputAsHandled();
+        }
         else if (@event.IsActionPressed("chat"))
         {
             hud.OpenChat();
@@ -571,12 +576,19 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         => !menu.Pad ? prompt
             : prompt.StartsWith("E: ", StringComparison.Ordinal) ? "A: " + prompt[3..]
             : prompt.StartsWith("Space: ", StringComparison.Ordinal) ? "X: " + prompt[7..]
+            : prompt.StartsWith("H: ", StringComparison.Ordinal) ? "Left stick: " + prompt[3..]
             // A gamepad has no key for a gesture: they are on the pause screen.
             : prompt.StartsWith("F5: ", StringComparison.Ordinal) ? "Pause menu: " + prompt[4..]
             : prompt;
 
     private (Cell Cell, string Prompt) Pick(GameState state, PlayerState self, MapState map)
     {
+        // Nothing on the ground is in reach from the air.
+        if (self.Flying)
+        {
+            return (Ahead(self), "H: Set down");
+        }
+
         if (self.Activity == PlayerActivity.Sitting)
         {
             return (self.Seat ?? Ahead(self), "E: Get up");

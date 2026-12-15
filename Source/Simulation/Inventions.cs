@@ -1,6 +1,6 @@
 namespace Markwardt.TownSim;
 
-/// <summary>What is made of the Aurel's ruins: their old machines sketched, and built anew by the villagers as great works for the settlement.</summary>
+/// <summary>What is made of the Aurel's ruins: their old machines sketched, and built anew by the villagers as great works for the settlement and steam vehicles to drive.</summary>
 internal interface IInventions
 {
     /// <summary>Sketches the old machine a farmer stands before.</summary>
@@ -9,10 +9,10 @@ internal interface IInventions
     /// <param name="study">The study.</param>
     void Study(ISimContext context, PlayerState player, string study);
 
-    /// <summary>Has a villager start on a great work, paid for from the purse and the packs of everyone playing.</summary>
+    /// <summary>Has a villager start on a great work or a vehicle, paid for from the purse and the packs of everyone playing.</summary>
     /// <param name="context">The game.</param>
     /// <param name="player">Who asked.</param>
-    /// <param name="work">The work.</param>
+    /// <param name="work">The work or vehicle.</param>
     void Commission(ISimContext context, PlayerState player, string work);
 
     /// <summary>Sets the course the airship flies, once there is one.</summary>
@@ -21,7 +21,7 @@ internal interface IInventions
     /// <param name="voyage">The course.</param>
     void Steer(ISimContext context, PlayerState player, string voyage);
 
-    /// <summary>Finishes a work that is due, brings the airship home and lets the tinker tell of what was found.</summary>
+    /// <summary>Finishes a work or vehicle that is due, brings the airship home and lets the tinker tell of what was found.</summary>
     /// <param name="context">The game.</param>
     void NewDay(ISimContext context);
 }
@@ -58,28 +58,14 @@ internal sealed class Inventions(ISettlement settlement, ISocial social) : IInve
     /// <inheritdoc />
     public void Commission(ISimContext context, PlayerState player, string work)
     {
-        if (context.Catalog.Works.FirstOrDefault(known => known.Id == work) is not { } info)
+        if (context.Catalog.Works.FirstOrDefault(known => known.Id == work) is { } info)
         {
-            return;
+            Start(context, player, info.Id, info.Villager, info.Mention, info.Materials, info.Gold, info.Days, info.Refusal(context.State, context.Catalog));
         }
-
-        if (info.Refusal(context.State, context.Catalog) is { } refusal)
+        else if (context.Catalog.Vehicle(work) is { } vehicle)
         {
-            context.Toast(player.Id, refusal);
-            return;
+            Start(context, player, vehicle.Id, vehicle.Villager, vehicle.Mention, vehicle.Materials, vehicle.Gold, vehicle.Days, vehicle.Refusal(context.State, context.Catalog));
         }
-
-        if (!settlement.Pay(context, player, info.Materials, info.Gold))
-        {
-            context.Toast(player.Id, $"You need {settlement.Price(context, info.Materials, info.Gold)}.");
-            return;
-        }
-
-        WorldFacts world = context.State.World;
-        world.Underway = info.Id;
-        world.UnderwayDue = world.Day + info.Days;
-        context.Sound("build", player.Map, player.X, player.Y);
-        context.Announce($"{context.Catalog.Villager(info.Villager)!.Name} has set to work on {info.Mention}. It will be ready in {info.Days} {(info.Days == 1 ? "morning" : "mornings")}.");
     }
 
     /// <inheritdoc />
@@ -104,7 +90,14 @@ internal sealed class Inventions(ISettlement settlement, ISocial social) : IInve
 
         if (world.Underway.Length > 0 && world.Day >= world.UnderwayDue)
         {
-            Finish(context, context.Catalog.Works.First(known => known.Id == world.Underway));
+            if (context.Catalog.Vehicle(world.Underway) is { } vehicle)
+            {
+                Deliver(context, vehicle);
+            }
+            else
+            {
+                Finish(context, context.Catalog.Works.First(known => known.Id == world.Underway));
+            }
         }
 
         if (world.Works.Contains("airship") && world.Day - world.Total("airship_day") >= 7)
@@ -118,6 +111,50 @@ internal sealed class Inventions(ISettlement settlement, ISocial social) : IInve
             world.Count("vault_letter");
             Mail(context, "tamsin", "Have you heard it? Up the north road of the forest, something under the hill is ticking. There is a brass hatch there, seized fast. Bring copper and stone and I will work it loose. I think the old makers left their things behind.", null);
         }
+    }
+
+    private void Start(ISimContext context, PlayerState player, string id, string villager, string mention, IReadOnlyDictionary<string, int> materials, int gold, int days, string? refusal)
+    {
+        if (refusal is not null)
+        {
+            context.Toast(player.Id, refusal);
+            return;
+        }
+
+        if (!settlement.Pay(context, player, materials, gold))
+        {
+            context.Toast(player.Id, $"You need {settlement.Price(context, materials, gold)}.");
+            return;
+        }
+
+        WorldFacts world = context.State.World;
+        world.Underway = id;
+        world.UnderwayDue = world.Day + days;
+        context.Sound("build", player.Map, player.X, player.Y);
+        context.Announce($"{context.Catalog.Villager(villager)!.Name} has set to work on {mention}. It will be ready in {days} {(days == 1 ? "morning" : "mornings")}.");
+    }
+
+    // A new machine is for everyone, and is what each of them on foot gets on next.
+    private void Deliver(ISimContext context, VehicleInfo vehicle)
+    {
+        WorldFacts world = context.State.World;
+        world.Underway = "";
+        world.Vehicles.Add(vehicle.Id);
+        world.Count("vehicles");
+
+        foreach (PlayerState player in context.State.Players.Values)
+        {
+            social.Befriend(player, vehicle.Villager, 100);
+
+            if (!player.Mounted)
+            {
+                player.Ride = vehicle.Id;
+            }
+        }
+
+        Mail(context, vehicle.Villager, vehicle.Thanks, null);
+        context.State.Villagers[vehicle.Villager].Remember($"Day {world.Day}: I finished building {vehicle.Mention} for {world.Name}.");
+        context.Announce($"{char.ToUpperInvariant(vehicle.Mention[0])}{vehicle.Mention[1..]} is ready!");
     }
 
     private void Finish(ISimContext context, WorkInfo work)

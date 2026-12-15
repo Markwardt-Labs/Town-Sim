@@ -52,7 +52,8 @@ Anywhere in the game, **Change appearance** on the pack page or the pause page o
 | Journal | J | Start |
 | Calendar | K | Shoulder buttons from another page |
 | Songs | N | **Play a song** in the journal |
-| Get on or off your horse | H | Press the left stick |
+| Get on or off your horse or steam vehicle | H | Press the left stick |
+| Change which you ride | G | **Choose** on the build page |
 | Map | M | Press the right stick |
 | Chat | Enter | none |
 | Gesture: wave, heart, laugh, look out, dance, angel | F1 to F6, or the pause screen | the pause screen |
@@ -571,6 +572,25 @@ Once the Skylark is built, her mast also has a **lift balloon** that goes up to 
 
 Juniper teaches skyberry tart and cloud cap broth. Tamsin teaches the cloud globe and the **storm bell**: interact with it while holding a skystone to turn tomorrow from fair to rain (snow in winter), or from wet to clear. The sky can be asked only once a day, by bell or by song, and interacting empty handed tells what tomorrow holds.
 
+### Steam vehicles
+
+With the workshop standing, four machines can be built once the matching great work stands, from the same page and in the same way: they take the workshop's one place, are paid for the same way and serve everyone. A farmer on foot takes a new one next.
+
+| Vehicle | Builder | Needs | Cost | Nights | What it does |
+| --- | --- | --- | --- | --- | --- |
+| Steam velocipede | Bram | Foundry | 2500g, 4 brass bars, 4 springs, 6 cogs | 1 | The fastest way along the ground, faster than a horse, with no coal |
+| Steam tractor | Tamsin | Pump | 5000g, 6 brass bars, 3 piston rods, 8 cogs, 60 wood | 2 | Works three tiles abreast as it drives |
+| Brass strider | Bram | Drill | 6000g, 8 brass bars, 4 piston rods, 4 valves, 8 iron bars | 2 | A walking engine that breaks things and takes half the hurt |
+| Gyrocopter | Rowan | Airship | 12000g, 3 aether cells, 2 thinking drums, 4 cloth, 6 brass bars | 3 | Flies |
+
+H gets you on and off the one you have chosen, and G goes to the next of those built (and your horse, with a stable), changing over at once if you are aboard. Using what you hold gets you off first, as on a horse. Vehicles are left outside, as horses are, and none runs on the reef.
+
+**Coal** from your pack fires a boiler a lump at a time, and the screen shows what is left while you drive. The velocipede needs none.
+
+- **Tractor** (a lump works 40 tiles): as it drives it picks ripe crops and waters dry soil. With a hoe in hand it also tills and cuts weeds, with seeds it tills and sows, and with fertilizer it feeds. It costs no energy.
+- **Strider** (30 blows): as you push on it breaks rock, ore, stumps, bushes, weeds and crates ahead, and strikes monsters. Trees fall only while an axe is in hand. It alone goes down into the mine, barrow and Undervault.
+- **Gyrocopter** (30 seconds aloft): flies over water, walls and woods, where nothing on the ground can hurt you, and will not lift without coal. While flying you can use and touch nothing. Set down over open ground; out of coal it glides until there is some under you.
+
 ## The wardens' tallies
 
 The journal keeps count of monsters seen off, by anyone. A full tally brings a present by mail, once.
@@ -995,7 +1015,7 @@ Every seventh day (the 7th, 14th, 21st and 28th of a season) a judge scores the 
 Craft a starting post at a workbench and set it down anywhere outdoors but the volcano and the arena. Interact with it to take on the day's course: five flags to touch in turn, then back to the post. The clock starts with your first step. It is an optional pastime for a personal best: there is no failure, no hurry and no time limit, and a run can be left whenever you like. The next flag stands bright with the one after it faint, an arrow points the way, and the bottom of the screen shows the flag, your time and the time that wins gold.
 
 - Everyone running from the same post that day runs the same course, and the day's best time and its holder are shown at the start, runs and rides ranked apart. Each post has its own course, laid again the next day.
-- On foot or on horseback, each with its own medal times. Changing between the two ends the run, as do touching the post again, picking the post up, leaving the map (by any shortcut too), being knocked down or going to bed.
+- On foot or on horseback, each with its own medal times (no courses are run on a steam vehicle). Changing between the two ends the run, as do touching the post again, picking the post up, leaving the map (by any shortcut too), being knocked down or going to bed.
 - A bronze medal pays 40g, silver 80g and gold 150g into the shared money. Gold needs a run only 30% slower than the shortest way at plain sprinting speed (or riding speed), silver 70% and bronze 130% slower, so calm play with a straight route wins a medal, and boots and buffs help. Each player is paid once a day for their best medal, so a better one later pays the difference; farmers joining from the same computer count as one.
 - Your first gold brings a racing trophy to set wherever you like. It cannot be sold. Ten golds are an achievement (Fleet of Foot), counting each post once a day, which calm play along the shortest route can earn, with no time pressure beyond your own wish to beat a time.
 - A post boxed in too tightly for a course says so.
@@ -1088,7 +1108,7 @@ Twelve books of the valley's old library are scattered through its work, and eac
 
 ## Achievements
 
-The settlement has 103 achievements for riding updrafts, seeing the airship home, the Brass Colossus, sketching every old machine, building every great work, harvests, fishing, foraging, monsters, mine depth, the cave wyrm, yetis, reef sharks, sea pearls, gem settings, the Barrow King, farm stand sales, machine goods, animal goods, fruit, requests, sales, giant crops, geodes, petting, insects, winning the Anglers' Cup, every message in a bottle, the shrine, errands, sunken chests, secrets heard, the founders' journal, every kind of fish, settlement orders, crawling floors cleared, festivals, skill mastery, cooking, trade runs, wishes, lost property returned, days spent with neighbors, cross-bred flowers, buried treasure, gold medals at starting posts, lava quenched, lava salamanders felled, nights the lighthouse beacon was lit, fish landed at Gannet Head, good brews bottled, filling the brew book, finding every lost book, building snowmen and sandcastles, snow and sand angels, watching every bird, making every dye, filling sewing circle commissions, gold rosettes at the Valley Show, diners fed and a supper that sends nobody away unhappy, colors of slime raised, waves won in the arena, pieces fired on potter's wheels and in kilns, a stone skipped seven times, pans washed at glints, lanterns floated, Lantern Night shows, breezy days spent flying kites, days spent soaking in the Steaming Hollow, fish landed there, every cloud shape, every figure of stars, pressing every flower, crowning neighbors with wreaths, painting views and pictures, finding neighbors at hide and seek, sharing an umbrella, winning at Acorns and Berries, gathering what floats, playing in bands and treats toasted over a fire, tufts of tall grass cut, rainbows followed to their end, dances in fairy rings every named flower arrangement, presents sent by post, a bark boat sailed its farthest and a cairn balanced to its full height. Each pays 300g to 5000g once. The journal lists them with their progress.
+The settlement has 104 achievements for building all four steam vehicles, riding updrafts, seeing the airship home, the Brass Colossus, sketching every old machine, building every great work, harvests, fishing, foraging, monsters, mine depth, the cave wyrm, yetis, reef sharks, sea pearls, gem settings, the Barrow King, farm stand sales, machine goods, animal goods, fruit, requests, sales, giant crops, geodes, petting, insects, winning the Anglers' Cup, every message in a bottle, the shrine, errands, sunken chests, secrets heard, the founders' journal, every kind of fish, settlement orders, crawling floors cleared, festivals, skill mastery, cooking, trade runs, wishes, lost property returned, days spent with neighbors, cross-bred flowers, buried treasure, gold medals at starting posts, lava quenched, lava salamanders felled, nights the lighthouse beacon was lit, fish landed at Gannet Head, good brews bottled, filling the brew book, finding every lost book, building snowmen and sandcastles, snow and sand angels, watching every bird, making every dye, filling sewing circle commissions, gold rosettes at the Valley Show, diners fed and a supper that sends nobody away unhappy, colors of slime raised, waves won in the arena, pieces fired on potter's wheels and in kilns, a stone skipped seven times, pans washed at glints, lanterns floated, Lantern Night shows, breezy days spent flying kites, days spent soaking in the Steaming Hollow, fish landed there, every cloud shape, every figure of stars, pressing every flower, crowning neighbors with wreaths, painting views and pictures, finding neighbors at hide and seek, sharing an umbrella, winning at Acorns and Berries, gathering what floats, playing in bands and treats toasted over a fire, tufts of tall grass cut, rainbows followed to their end, dances in fairy rings every named flower arrangement, presents sent by post, a bark boat sailed its farthest and a cairn balanced to its full height. Each pays 300g to 5000g once. The journal lists them with their progress.
 
 ## Festivals
 

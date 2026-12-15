@@ -78,7 +78,7 @@ internal static class WorkInfoExtensions
                 return $"Sketch first, in the Undervault: {string.Join(", ", missing)}.";
             }
 
-            return world.Underway.Length > 0 ? $"The workshop is busy with {catalog.Works.First(other => other.Id == world.Underway).Mention}." : null;
+            return world.Underway.Length > 0 ? $"The workshop is busy with {catalog.Undertaking(world.Underway)}." : null;
         }
     }
 }

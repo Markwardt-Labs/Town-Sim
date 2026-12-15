@@ -45,6 +45,9 @@ internal interface ICatalog
     /// <summary>Gets the old machines that can be sketched in the Undervault, by floor.</summary>
     IReadOnlyList<StudyInfo> Studies { get; }
 
+    /// <summary>Gets the steam vehicles that can be built once the great works stand, in the order they can first be had.</summary>
+    IReadOnlyList<VehicleInfo> Vehicles { get; }
+
     /// <summary>Gets the courses the airship can fly.</summary>
     IReadOnlyList<VoyageInfo> Voyages { get; }
 
@@ -1658,6 +1661,14 @@ internal sealed class Catalog : ICatalog
             new() { Id = "airship", Name = "The Skylark", Villager = "rowan", Studies = ["envelope", "helm", "orrery"], Gold = 10000, Days = 4, Materials = Cost(("aurel_heart", 1), ("aether_cell", 4), ("logic_drum", 3), ("cloth", 6), ("wood", 200)), Boon = "The settlement's own airship, which flies home every seventh morning with gold and goods in her hold.", Thanks = "I have built a great many roofs and never one that floated. Look up, neighbor. She is ours." },
         ];
 
+        Vehicles =
+        [
+            new() { Id = "velocipede", Name = "Steam Velocipede", Villager = "bram", Requires = "foundry", Gold = 2500, Days = 1, Speed = 11f, Fuel = 0, Materials = Cost(("brass_bar", 4), ("coil_spring", 4), ("brass_cog", 6)), Boon = "Two wheels and a spring drive: faster than any horse, and it eats no coal.", Thanks = "Sprung the wheels twice over so your teeth stay in. Mind the corners." },
+            new() { Id = "tractor", Name = "Steam Tractor", Villager = "tamsin", Requires = "pump", Gold = 5000, Days = 2, Speed = 5f, Fuel = 40, Materials = Cost(("brass_bar", 6), ("piston_rod", 3), ("brass_cog", 8), ("wood", 60)), Boon = "Works three rows at once as you drive: picks what is ripe and waters what is dry, and with a hoe, seeds or fertilizer in hand it tills, sows or feeds.", Thanks = "She drinks coal and leaves furrows straighter than any I could. Keep your toes clear of the tines." },
+            new() { Id = "strider", Name = "Brass Strider", Villager = "bram", Requires = "drill", Gold = 6000, Days = 2, Speed = 4.5f, Fuel = 30, Materials = Cost(("brass_bar", 8), ("piston_rod", 4), ("pressure_valve", 4), ("iron_bar", 8)), Boon = "A walking engine that breaks rock and ore as it goes, takes half the hurt of any blow and can be walked into the dungeons. Trees fall to it while you hold an axe.", Thanks = "I built it to stand where I would not. Walk it gently indoors. There is no walking it gently indoors." },
+            new() { Id = "gyrocopter", Name = "Gyrocopter", Villager = "rowan", Requires = "airship", Gold = 12000, Days = 3, Speed = 10f, Fuel = 30, Materials = Cost(("aether_cell", 3), ("logic_drum", 2), ("cloth", 4), ("brass_bar", 6)), Boon = "Flies over water, walls and woods alike, out of reach of anything on the ground. Set it down on open ground to get off.", Thanks = "The little sister of the Skylark. Do not look down, and if you do, do not wave." },
+        ];
+
         Obstacles =
         [
             new() { Id = "bridge", Name = "Broken Bridge", Area = "river", Helper = "rowan", Materials = Cost(("wood", 50), ("stone", 15)) },
@@ -1889,6 +1900,7 @@ internal sealed class Catalog : ICatalog
             Goal("flights", "Skyfarer", "See the airship home eight times", "flights", 8, 3000),
             Goal("updrafts", "Windborne", "Ride forty updrafts on Skyholm", "updrafts", 40, 1200),
             Goal("great_works", "City of Brass", "Build all seven great works", "great_works", 7, 5000),
+            Goal("vehicles", "Full Steam", "Have all four steam vehicles built", "vehicles", 4, 4000),
             Goal("artisan", "Artisan", "Collect 50 goods from machines", "artisan", 50, 800),
             Goal("dishes", "Home Cooking", "Cook 25 different dishes between you", "dishes", 25, 600),
             Goal("cookbook", "The Fernhollow Cookbook", "Cook 70 different dishes between you", "dishes", 70, 2500),
@@ -2467,6 +2479,9 @@ internal sealed class Catalog : ICatalog
 
     /// <inheritdoc />
     public IReadOnlyList<StudyInfo> Studies { get; }
+
+    /// <inheritdoc />
+    public IReadOnlyList<VehicleInfo> Vehicles { get; }
 
     /// <inheritdoc />
     public IReadOnlyList<VoyageInfo> Voyages { get; }

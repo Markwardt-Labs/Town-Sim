@@ -409,7 +409,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
                 Calendar(page, state);
                 break;
             case MenuPage.Build:
-                Build(page, state);
+                Build(page, state, self);
                 break;
             case MenuPage.Map:
                 Map(page, state, self);
@@ -601,7 +601,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         // Sketches, works and the airship's course all change what these two pages offer.
         if (Page is MenuPage.Build or MenuPage.Voyage)
         {
-            now.Append('|').Append(world.Studies.Count).Append('|').Append(world.Works.Count).Append(world.Underway).Append(world.Voyage).Append(world.Total("airship_day"));
+            now.Append('|').Append(world.Studies.Count).Append('|').Append(world.Works.Count).Append(world.Underway).Append(world.Voyage).Append(world.Total("airship_day")).Append('|').Append(world.Vehicles.Count).Append(self.Ride);
         }
 
         // The map follows everyone as they walk.
@@ -2090,7 +2090,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         }
     }
 
-    private void Build(VBoxContainer page, GameState state)
+    private void Build(VBoxContainer page, GameState state, PlayerState self)
     {
         if (!state.Villagers["rowan"].Arrived)
         {
@@ -2104,7 +2104,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
         if (tinkering)
         {
-            GreatWorks(page, state);
+            GreatWorks(page, state, self);
             Note(page, "The settlement", 8, services.Ui.Heading);
         }
 
@@ -2127,7 +2127,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
         if (!tinkering && state.World.Cleared.Contains("vaultdoor"))
         {
-            GreatWorks(page, state);
+            GreatWorks(page, state, self);
         }
     }
 
@@ -2135,7 +2135,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         => state.World.Money < gold || materials.Any(need => state.Players.Values.Where(player => player.Connected).Sum(player => player.Inventory.CountOf(need.Key)) < need.Value);
 
     // The machines of the old makers that a villager can build anew, each with what stands in the way of it.
-    private void GreatWorks(VBoxContainer page, GameState state)
+    private void GreatWorks(VBoxContainer page, GameState state, PlayerState self)
     {
         Note(page, "Great works", 8, services.Ui.Heading);
         Note(page, $"Old machines sketched in the Undervault: {state.World.Studies.Count} of {services.Catalog.Studies.Count}.");
@@ -2155,6 +2155,50 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
                 row.AddChild(start);
             }
         }
+
+        Garage(page, state, self);
+    }
+
+    // The steam vehicles, each built once its great work stands, and which of them this farmer gets on.
+    private void Garage(VBoxContainer page, GameState state, PlayerState self)
+    {
+        Note(page, "Steam vehicles", 8, services.Ui.Heading);
+        Note(page, "Get on and off as with a horse, and change between what you have with the next ride key. A lump of coal from your pack fires a boiler.");
+
+        if (state.World.Vehicles.Count > 0 && state.World.Projects.Contains("stable"))
+        {
+            // One horse, side on, out of the sheet of all the ways it faces.
+            AtlasTexture horse = new() { Atlas = services.Art.Sheet, Region = new Rect2(services.Art.Region("horse").Position + new Vector2(0, 32), new Vector2(32, 32)) };
+            Ride(Entry(page, horse, "Horse: the old way, and no coal needed.", 36), self, "horse");
+        }
+
+        foreach (VehicleInfo vehicle in services.Catalog.Vehicles)
+        {
+            bool built = state.World.Vehicles.Contains(vehicle.Id);
+            string? refusal = vehicle.Refusal(state, services.Catalog);
+            string terms = built ? "" : $"\n{Costs(vehicle.Materials, vehicle.Gold)}; {services.Catalog.Villager(vehicle.Villager)!.Name}, {vehicle.Days} {(vehicle.Days == 1 ? "night" : "nights")}";
+            HBoxContainer row = Entry(page, services.Art.Get(vehicle.Icon), $"{vehicle.Name}: {vehicle.Boon}{terms}{(refusal is null ? "" : "\n" + refusal)}", 36);
+
+            if (built)
+            {
+                Ride(row, self, vehicle.Id);
+            }
+            else if (refusal is null)
+            {
+                Button start = services.Ui.Button("Build", () => send(new PlayerCommand { Kind = CommandKind.Commission, Text = vehicle.Id }));
+                start.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+                start.Disabled = Unaffordable(state, vehicle.Materials, vehicle.Gold);
+                row.AddChild(start);
+            }
+        }
+    }
+
+    private void Ride(HBoxContainer row, PlayerState self, string ride)
+    {
+        Button choose = services.Ui.Button(self.Ride == ride ? "Chosen" : "Choose", () => send(new PlayerCommand { Kind = CommandKind.PickRide, Text = ride }));
+        choose.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        choose.Disabled = self.Ride == ride;
+        row.AddChild(choose);
     }
 
     private void Shop(VBoxContainer page, GameState state, PlayerState self)
@@ -2675,7 +2719,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
         PanelContainer keys = services.Ui.Inset();
         page.AddChild(keys);
-        Label controls = services.Ui.Text(Pad ? "Left stick or D-pad walks, and holding a trigger sprints. X uses the held item, A interacts. The shoulder buttons pick from the hotbar, and turn pages in a menu. Y pack, Back build, Start journal, B closes or pauses. Pressing the left stick gets on or off your horse, pressing the right stick opens the map and tilting it scrolls a page. A keyboard is needed to chat." : "WASD move, and holding Shift sprints. Space or left click uses the held item (the bow shoots where you point). E or right click interacts. 1-9, 0, -, = or the wheel pick from the hotbar. I pack, R craft, B build, J journal, K calendar, M map, N songs, H horse, T move on, Enter chat, F1 to F6 gestures.", 7);
+        Label controls = services.Ui.Text(Pad ? "Left stick or D-pad walks, and holding a trigger sprints. X uses the held item, A interacts. The shoulder buttons pick from the hotbar, and turn pages in a menu. Y pack, Back build, Start journal, B closes or pauses. Pressing the left stick gets on or off your horse or vehicle (choose which on the build page), pressing the right stick opens the map and tilting it scrolls a page. A keyboard is needed to chat." : "WASD move, and holding Shift sprints. Space or left click uses the held item (the bow shoots where you point). E or right click interacts. 1-9, 0, -, = or the wheel pick from the hotbar. I pack, R craft, B build, J journal, K calendar, M map, N songs, H horse or vehicle, G next ride, T move on, Enter chat, F1 to F6 gestures.", 7);
         controls.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         controls.CustomMinimumSize = new Vector2(280, 0);
         keys.AddChild(controls);

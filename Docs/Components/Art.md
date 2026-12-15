@@ -44,6 +44,8 @@ A smoked fish's icon is made from the fresh one, keeping enough of its own colou
 
 A swing is drawn in parts while someone sits on it: the still `garden_swing_frame`, with `garden_swing_seat` behind the sitter and `garden_swing_ropes` in front, both turning about the beam and the sitter carried with them.
 
+A steam vehicle is two 192x192 sheets, `ride_<vehicle>_back` behind its driver and `ride_<vehicle>_front` over them, in 48 pixel cells: four frames across and a row for each way faced, with the ground 46 pixels down. The driver is the seated `ride` pose raised by the vehicle's seat height (`ActorSprite`), stepping in time with it, and a gyrocopter is lifted clear of its shadow.
+
 A snow or sand angel is the `angel` movement, a figure facing the viewer with arms and legs sweeping and no shadow, which from above reads as lying down, over an `angel_snow` or `angel_sand` imprint that is an effect like a footprint: sorted a tile above where it lies, and gone after a minute.
 
 Snow and sand keep footprints (`fx_print`, `fx_print_side`): `Ambience` sets one down at each stride, to one side and then the other, and it fades after some seconds. A print is sorted a tile above where it lies, so walkers are drawn over it.

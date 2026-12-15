@@ -110,7 +110,8 @@ internal sealed class WorldDigest(ISettlement settlement, IErrands errands) : IW
                 deepestFloor = world.Total("vault_depth"),
                 machinesSketched = context.Catalog.Studies.Where(study => world.Studies.Contains(study.Id)).Select(study => study.Name),
                 greatWorksBuilt = context.Catalog.Works.Where(work => world.Works.Contains(work.Id)).Select(work => work.Name),
-                beingBuilt = context.Catalog.Works.FirstOrDefault(work => work.Id == world.Underway)?.Name,
+                beingBuilt = context.Catalog.Works.FirstOrDefault(work => work.Id == world.Underway)?.Name ?? context.Catalog.Vehicle(world.Underway)?.Name,
+                steamVehicles = context.Catalog.Vehicles.Where(vehicle => world.Vehicles.Contains(vehicle.Id)).Select(vehicle => vehicle.Name),
             },
             // Dungeon floors only exist once someone has been down to them that day.
             floorsToday = state.Maps.Keys.Where(id => id.IsUnderground).Order(StringComparer.Ordinal),

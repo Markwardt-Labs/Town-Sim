@@ -72,7 +72,7 @@ internal interface ISimulation
     internal sealed class Factory(ICatalog catalog, IMapGenerator generator, IMovement movement, IActions actions, ICombat combat, IFishing fishing,
         ISettlement settlement, ISocial social, IEconomy economy, IVillagerLife villagers, IDayCycle days,
         IRanch ranch, IMuseum museum, IFestivals festivals, IWorldUpgrade upgrade, IBombs bombs, IAchievements achievements, IPets pets,
-        ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands, IOrders orders, IExpeditions expeditions, IWaystones waystones, INeighbors neighbors, ISunpetals sunpetals, ISky sky, ICompanions companions, IFarmStand stand, ISongs songs, IKeepsakes keepsakes, IDiving diving, IDash dash, IVolcano volcano, IDisplays displays, IAlchemy alchemy, IHutch hutch, IArena arena, ISupper supper, IBirds birds, IWeaving weaving, IBathhouse bathhouse, ISeating seating, IShoals shoals, IRecital recital, IRoasting roasting, ITabletop tabletop, IBoating boating, IWonders wonders, IEasels easels, IHideAndSeek hideAndSeek, IPost post, IPastimes pastimes, IInventions inventions, ISkyward skyward) : IFactory
+        ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands, IOrders orders, IExpeditions expeditions, IWaystones waystones, INeighbors neighbors, ISunpetals sunpetals, ISky sky, ICompanions companions, IFarmStand stand, ISongs songs, IKeepsakes keepsakes, IDiving diving, IDash dash, IVolcano volcano, IDisplays displays, IAlchemy alchemy, IHutch hutch, IArena arena, ISupper supper, IBirds birds, IWeaving weaving, IBathhouse bathhouse, ISeating seating, IShoals shoals, IRecital recital, IRoasting roasting, ITabletop tabletop, IBoating boating, IWonders wonders, IEasels easels, IHideAndSeek hideAndSeek, IPost post, IPastimes pastimes, IInventions inventions, ISkyward skyward, IMotors motors) : IFactory
     {
         /// <inheritdoc />
         public GameState NewWorld(int seed)
@@ -171,7 +171,7 @@ internal interface ISimulation
                 villagers.Plan(context);
             }
 
-            return new Simulation(context, movement, actions, combat, fishing, settlement, social, economy, villagers, days, ranch, museum, festivals, bombs, achievements, pets, critters, archery, shrine, skills, errands, orders, expeditions, waystones, neighbors, sunpetals, sky, companions, stand, songs, keepsakes, dash, displays, alchemy, hutch, arena, supper, birds, weaving, bathhouse, seating, shoals, recital, roasting, tabletop, boating, wonders, easels, hideAndSeek, post, pastimes, inventions, skyward);
+            return new Simulation(context, movement, actions, combat, fishing, settlement, social, economy, villagers, days, ranch, museum, festivals, bombs, achievements, pets, critters, archery, shrine, skills, errands, orders, expeditions, waystones, neighbors, sunpetals, sky, companions, stand, songs, keepsakes, dash, displays, alchemy, hutch, arena, supper, birds, weaving, bathhouse, seating, shoals, recital, roasting, tabletop, boating, wonders, easels, hideAndSeek, post, pastimes, inventions, skyward, motors);
         }
 
         // A name edited into a save that nothing answers to would break the game each time it was looked up.
@@ -189,7 +189,7 @@ internal interface ISimulation
 internal sealed class Simulation(ISimContext context, IMovement movement, IActions actions, ICombat combat, IFishing fishing,
     ISettlement settlement, ISocial social, IEconomy economy, IVillagerLife villagers, IDayCycle days,
     IRanch ranch, IMuseum museum, IFestivals festivals, IBombs bombs, IAchievements achievements, IPets pets,
-    ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands, IOrders orders, IExpeditions expeditions, IWaystones waystones, INeighbors neighbors, ISunpetals sunpetals, ISky sky, ICompanions companions, IFarmStand stand, ISongs songs, IKeepsakes keepsakes, IDash dash, IDisplays displays, IAlchemy alchemy, IHutch hutch, IArena arena, ISupper supper, IBirds birds, IWeaving weaving, IBathhouse bathhouse, ISeating seating, IShoals shoals, IRecital recital, IRoasting roasting, ITabletop tabletop, IBoating boating, IWonders wonders, IEasels easels, IHideAndSeek hideAndSeek, IPost post, IPastimes pastimes, IInventions inventions, ISkyward skyward) : ISimulation
+    ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands, IOrders orders, IExpeditions expeditions, IWaystones waystones, INeighbors neighbors, ISunpetals sunpetals, ISky sky, ICompanions companions, IFarmStand stand, ISongs songs, IKeepsakes keepsakes, IDash dash, IDisplays displays, IAlchemy alchemy, IHutch hutch, IArena arena, ISupper supper, IBirds birds, IWeaving weaving, IBathhouse bathhouse, ISeating seating, IShoals shoals, IRecital recital, IRoasting roasting, ITabletop tabletop, IBoating boating, IWonders wonders, IEasels easels, IHideAndSeek hideAndSeek, IPost post, IPastimes pastimes, IInventions inventions, ISkyward skyward, IMotors motors) : ISimulation
 {
     private readonly Dictionary<string, (float X, float Y, bool Sprint)> headings = [];
     private readonly HashSet<string> knocked = [];
@@ -570,6 +570,9 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
                 }
 
                 break;
+            case CommandKind.PickRide:
+                motors.Pick(context, actor, command.Text);
+                break;
             case CommandKind.Steer:
                 inventions.Steer(context, actor, command.Text);
                 break;
@@ -685,6 +688,13 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
         foreach (PlayerState player in players)
         {
             Update(player, seconds, allDowned, paused);
+
+            // Coal burns only while the world runs.
+            if (!paused)
+            {
+                (float x, float y, bool _) = headings.GetValueOrDefault(player.Id);
+                motors.Update(context, player, seconds, (x, y));
+            }
 
             // A clock holds with the world, unless its runner somehow still moves.
             if (!paused || player.Moving)
@@ -872,30 +882,9 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
                 boating.Land(context, actor, new Cell((int)MathF.Floor(actor.X), (int)MathF.Floor(actor.Y)));
             }
         }
-        else if (actor.Mounted)
+        else if (motors.Mount(context, actor) is { } sound && Spend(actor, CommandKind.Mount))
         {
-            actor.Mounted = false;
-        }
-        else if (!context.State.World.Projects.Contains("stable"))
-        {
-            context.Toast(actor.Id, "You have no horse. The carpenter can build a stable.");
-        }
-        else if (actor.Map == "reef")
-        {
-            context.Toast(actor.Id, "A horse is no diver.");
-        }
-        else if (context.State.Maps[actor.Map].IsIndoors)
-        {
-            context.Toast(actor.Id, "The horse will not come in here.");
-        }
-        else if (actor.Activity == PlayerActivity.Idle && actor.Conversation is null)
-        {
-            actor.Mounted = true;
-
-            if (Spend(actor, CommandKind.Mount))
-            {
-                context.Sound("horse", actor.Map, actor.X, actor.Y);
-            }
+            context.Sound(sound, actor.Map, actor.X, actor.Y);
         }
     }
 
@@ -1161,7 +1150,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
         MapState map = context.State.Maps[player.Map];
         player.Facing = MathF.Abs(heading.X) > MathF.Abs(heading.Y) ? (heading.X < 0 ? Direction.Left : Direction.Right) : (heading.Y < 0 ? Direction.Up : Direction.Down);
         float dy = heading.Y / length * speed * seconds;
-        (float x, float y) = movement.Move(map, player.X, player.Y, heading.X / length * speed * seconds, dy, player.Afloat, close: true);
+        (float x, float y) = movement.Move(map, player.X, player.Y, heading.X / length * speed * seconds, dy, player.Afloat, close: true, aloft: player.Flying);
         player.Moving = x != player.X || y != player.Y;
         player.Sprinting &= player.Moving;
 
@@ -1173,7 +1162,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
         }
 
         // Walking up into a door goes in. The well is no door: a coin is only tossed in on purpose.
-        if (!player.Moving && heading.Y < 0 && map.BuildingAt(new Cell((int)player.X, (int)MathF.Floor(player.Y - 0.3f + dy))) is { Id: not "well" } building && MathF.Abs(player.X - building.Door.X - 0.5f) < 0.6f)
+        if (!player.Moving && !player.Flying && heading.Y < 0 && map.BuildingAt(new Cell((int)player.X, (int)MathF.Floor(player.Y - 0.3f + dy))) is { Id: not "well" } building && MathF.Abs(player.X - building.Door.X - 0.5f) < 0.6f)
         {
             // Once for each push, so a shut door is not tried every step.
             if (knocked.Add(player.Id))
@@ -1193,15 +1182,15 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             Gather(player, map, here);
         }
 
-        if (map.Warps.FirstOrDefault(warp => warp.From == here) is { } exit)
+        // A way that lets out on the map it is on is an updraft, which whoever is flying has no need of.
+        if (map.Warps.FirstOrDefault(warp => warp.From == here && !(player.Flying && warp.Map == map.Id)) is { } exit)
         {
-            // A way that lets out on the map it is on is an updraft.
             if (exit.Map == map.Id)
             {
                 skyward.Ride(context, player, exit);
             }
             // A boat can get round a barrier, so the road onward asks after the way itself.
-            if (!Barred(map, exit.Map))
+            else if (!Barred(map, exit.Map))
             {
                 actions.Travel(context, player, exit.Map, exit.To);
             }
@@ -1210,7 +1199,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
                 context.Toast(player.Id, "The way there is still closed.");
             }
         }
-        else if (map.ObjectAt(here)?.Kind == ObjectKind.LadderDown)
+        else if (!player.Flying && map.ObjectAt(here)?.Kind == ObjectKind.LadderDown)
         {
             // Told once for each time they step on it, as at a barred road.
             bool barred = map.Id.IsVault && ((map.Id.FloorNumber == 3 && !context.State.World.Works.Contains("drill")) || (map.Id.FloorNumber == 6 && !context.State.World.Works.Contains("pump")));

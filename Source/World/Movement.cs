@@ -9,8 +9,9 @@ internal interface IMovement
     /// <param name="y">The row position.</param>
     /// <param name="afloat">Whether they are in a boat, which keeps to open water.</param>
     /// <param name="close">Whether they may step up close behind a thing that stands, as farmers do.</param>
+    /// <param name="aloft">Whether they are flying, when only the edge of the map stops them.</param>
     /// <returns>True when nothing blocks.</returns>
-    bool Fits(MapState map, float x, float y, bool afloat = false, bool close = false);
+    bool Fits(MapState map, float x, float y, bool afloat = false, bool close = false, bool aloft = false);
 
     /// <summary>Moves as far as the way allows, sliding along what blocks one axis.</summary>
     /// <param name="map">The map.</param>
@@ -20,16 +21,22 @@ internal interface IMovement
     /// <param name="dy">The wanted step.</param>
     /// <param name="afloat">Whether they are in a boat, which keeps to open water.</param>
     /// <param name="close">Whether they may step up close behind a thing that stands, as farmers do.</param>
+    /// <param name="aloft">Whether they are flying, when only the edge of the map stops them.</param>
     /// <returns>The new position.</returns>
-    (float X, float Y) Move(MapState map, float x, float y, float dx, float dy, bool afloat = false, bool close = false);
+    (float X, float Y) Move(MapState map, float x, float y, float dx, float dy, bool afloat = false, bool close = false, bool aloft = false);
 }
 
 /// <inheritdoc />
 internal sealed class Movement : IMovement
 {
     /// <inheritdoc />
-    public bool Fits(MapState map, float x, float y, bool afloat = false, bool close = false)
+    public bool Fits(MapState map, float x, float y, bool afloat = false, bool close = false, bool aloft = false)
     {
+        if (aloft)
+        {
+            return x >= 0.3f && y >= 0.3f && x < map.Width - 0.3f && y < map.Height - 0.15f;
+        }
+
         // A boat is broader than whoever rows it.
         float half = afloat ? 0.7f : 0.3f;
 
@@ -50,21 +57,21 @@ internal sealed class Movement : IMovement
     }
 
     /// <inheritdoc />
-    public (float X, float Y) Move(MapState map, float x, float y, float dx, float dy, bool afloat = false, bool close = false)
+    public (float X, float Y) Move(MapState map, float x, float y, float dx, float dy, bool afloat = false, bool close = false, bool aloft = false)
     {
         // Something placed or grown on top of a character must not trap them: they are set down on the nearest
         // open tile. Letting them walk out instead would let them walk through whatever stands around.
-        if (!Fits(map, x, y, afloat, close))
+        if (!aloft && !Fits(map, x, y, afloat, close))
         {
             return Nearest(map, x, y, afloat, close);
         }
 
-        if (dx != 0 && Fits(map, x + dx, y, afloat, close))
+        if (dx != 0 && Fits(map, x + dx, y, afloat, close, aloft))
         {
             x += dx;
         }
 
-        if (dy != 0 && Fits(map, x, y + dy, afloat, close))
+        if (dy != 0 && Fits(map, x, y + dy, afloat, close, aloft))
         {
             y += dy;
         }

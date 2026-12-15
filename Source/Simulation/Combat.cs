@@ -539,7 +539,14 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
 
     private void Hurt(ISimContext context, PlayerState player, int damage, int learned = 0)
     {
+        // Nothing on the ground reaches a gyrocopter, and a strider's plate takes half of what gets through.
+        if (player.Flying)
+        {
+            return;
+        }
+
         int dulled = player.Ring == "topaz_ring" ? damage * 7 / 10 : damage;
+        dulled = player.Driving == "strider" ? dulled / 2 : dulled;
         dulled = player.ActiveBrew(context.State.Minutes) == BrewKind.Stoneskin ? dulled * 7 / 10 : dulled;
         int lamplit = context.Accompanied(player, CompanionKnack.Lantern) && (context.State.Phase == DayPhase.Evening || player.Map.IsUnderground || player.Map == "seacave") ? 20 : 0;
         int bristled = context.State.Pets.Any(pet => pet.Kind == "hedgehog" && pet.Follows == player.Id && pet.Map == player.Map && pet.Affection >= 60) ? 15 : 0;

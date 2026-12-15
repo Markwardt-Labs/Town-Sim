@@ -2372,6 +2372,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             Runs = true,
             Map = shownMap,
             Mounted = player.Mounted,
+            Driving = player.Driving,
             Afloat = player.Afloat,
             Act = player.Act,
             Swings = player.Swings,
@@ -2836,7 +2837,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     // The horse waits by the stable while nobody is out riding.
     private void DrawIdleHorse(GameState state)
     {
-        bool waiting = shownMap == "settlement" && state.World.Projects.Contains("stable") && !state.Players.Values.Any(player => player.Connected && player.Mounted);
+        bool waiting = shownMap == "settlement" && state.World.Projects.Contains("stable") && !state.Players.Values.Any(player => player.Connected && player.Mounted && player.Ride == "horse");
 
         if (waiting && idleHorse is null)
         {
