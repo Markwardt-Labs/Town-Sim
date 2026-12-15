@@ -864,6 +864,8 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             {
                 context.Sound("splash", player.Map, player.X, player.Y);
                 Travel(context, player, "reef", null);
+                // The diver is under before the splash is heard up there, so they are played it too.
+                context.Events.Add(new SimEvent { Kind = SimEventKind.Sound, Player = player.Id, Text = "splash" });
             }
             else
             {

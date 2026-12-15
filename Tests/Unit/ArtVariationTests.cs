@@ -73,7 +73,7 @@ internal sealed class ArtVariationTests(Node testScene) : TestClass(testScene)
     [Test]
     public void WildAnimalsComeInSeveralColours()
     {
-        foreach ((string animal, int colours) in (ReadOnlySpan<(string, int)>)[("bird", 4), ("squirrel", 3), ("rabbit", 3), ("duck", 3), ("whiteduck", 2), ("frog", 3), ("lizard", 3), ("crab", 3), ("gull", 3), ("parrot", 3), ("deer", 2), ("angelfish", 3), ("seahorse", 3), ("turtle", 2)])
+        foreach ((string animal, int colours) in (ReadOnlySpan<(string, int)>)[("bird", 4), ("squirrel", 3), ("rabbit", 3), ("duck", 3), ("whiteduck", 2), ("frog", 3), ("lizard", 3), ("crab", 3), ("gull", 3), ("parrot", 3), ("deer", 2), ("angelfish", 3), ("seahorse", 3), ("turtle", 2), ("swan", 2), ("heron", 2), ("hedgehog", 2), ("goat", 3)])
         {
             string[] coats = [.. Enumerable.Range(0, colours).Select(id => art.Coat("wild_" + animal, id))];
 

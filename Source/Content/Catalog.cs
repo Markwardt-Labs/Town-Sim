@@ -360,7 +360,7 @@ internal sealed class Catalog : ICatalog
         Add("mushroom_soup", "Mushroom Soup", ItemKind.Food, 120, 90, 40, BuffKind.Miner);
         Add("fish_stew", "Fish Stew", ItemKind.Food, 160, 110, 50, BuffKind.Angler);
         Add("berry_tart", "Berry Tart", ItemKind.Food, 140, 80, 30, BuffKind.Speed);
-        Add("watercress_soup", "Watercress Soup", ItemKind.Food, 130, 70, 30);
+        Add("watercress_soup", "Watercress Soup", ItemKind.Food, 220, 70, 30);
         Add("chestnut_dumplings", "Chestnut Dumplings", ItemKind.Food, 160, 85, 35, BuffKind.Speed);
         Add("salad", "Spring Salad", ItemKind.Food, 90, 60, 30);
         Add("pumpkin_pie", "Pumpkin Pie", ItemKind.Food, 450, 150, 70, BuffKind.Might);
@@ -440,7 +440,7 @@ internal sealed class Catalog : ICatalog
         Add("coral", "Coral", ItemKind.Forage, 90);
         Add("seaweed", "Seaweed", ItemKind.Forage, 25, 10, 5);
 
-        Add("omelet", "Omelet", ItemKind.Food, 160, 90, 40);
+        Add("omelet", "Omelet", ItemKind.Food, 240, 90, 40);
         Add("pancakes", "Honey Pancakes", ItemKind.Food, 220, 100, 40, BuffKind.Speed);
         Add("pizza", "Pizza", ItemKind.Food, 420, 150, 60);
         Add("fish_taco", "Fish Taco", ItemKind.Food, 300, 120, 55, BuffKind.Angler);
@@ -868,7 +868,7 @@ internal sealed class Catalog : ICatalog
         Add("frostberry_pie", "Frostberry Pie", ItemKind.Food, 320, 140, 60, BuffKind.Speed);
         Add("smelt_fry", "Smelt Fry", ItemKind.Food, 280, 130, 60, BuffKind.Angler);
         Add("burbot_chowder", "Burbot Chowder", ItemKind.Food, 420, 160, 75, BuffKind.Miner);
-        Add("winter_tonic", "Ice Bloom Tonic", ItemKind.Food, 120, 120, 75);
+        Add("winter_tonic", "Ice Bloom Tonic", ItemKind.Food, 270, 120, 75);
         Add("fur_boots", "Fur Boots", ItemKind.Boots, 350);
         Add("ice_lantern", "Ice Lantern", ItemKind.Placeable, 60);
         Add("ice_sculpture", "Ice Sculpture", ItemKind.Placeable, 150);
@@ -1533,7 +1533,7 @@ internal sealed class Catalog : ICatalog
         Projects =
         [
             new() { Id = "home_1", Name = "Cabin", Description = "Turns your tent into a wooden cabin, which can hold a spouse.", Gold = 500, Materials = Cost(("wood", 60), ("stone", 20)) },
-            new() { Id = "home_2", Name = "Farmhouse", Description = "A roomy farmhouse with a kitchen.", Gold = 3000, Materials = Cost(("wood", 150), ("stone", 100)), Requires = "home_1" },
+            new() { Id = "home_2", Name = "Farmhouse", Description = "A roomy farmhouse with a fireplace.", Gold = 3000, Materials = Cost(("wood", 150), ("stone", 100)), Requires = "home_1" },
             new() { Id = "well", Name = "Village Well", Description = "Clean water in the square. A village needs one.", Gold = 600, Materials = Cost(("stone", 60), ("wood", 20)) },
             new() { Id = "tavern", Name = "Tavern", Description = "A place to gather in the evenings and hold festivals.", Gold = 2000, Materials = Cost(("wood", 160), ("stone", 80)), Requires = "well" },
             new() { Id = "home_3", Name = "Manor", Description = "The finest home in the valley.", Gold = 12000, Materials = Cost(("wood", 300), ("stone", 200), ("gold_bar", 5)), Requires = "home_2" },

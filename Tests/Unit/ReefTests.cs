@@ -30,6 +30,7 @@ internal sealed class ReefTests(Node testScene) : TestClass(testScene)
 
         player.Map.ShouldBe("reef");
         game.State.CanDive.ShouldBeTrue();
+        game.Context.Events.ShouldContain(happened => happened.Kind == SimEventKind.Sound && happened.Player == player.Id && happened.Text == "splash");
     }
 
     /// <summary>A diver can stay below as long as they like: nothing counts down, and nothing is lost.</summary>

@@ -60,6 +60,13 @@ internal sealed class Songs(IActions actions) : ISongs
         player.Do(PlayerAct.Playing, lengths.GetValueOrDefault(info.Id, 1.5f));
         context.Toast(player.Id, $"You play the {info.Name}.");
         context.Sound("song_" + info.Id, map, x, y);
+
+        // A tune that carries its player off is over there before it is heard here, so they are played it too.
+        if (player.Map != map)
+        {
+            context.Events.Add(new SimEvent { Kind = SimEventKind.Sound, Player = player.Id, Text = "song_" + info.Id });
+        }
+
         context.Effect("note", map, x, y - 1.4f);
     }
 

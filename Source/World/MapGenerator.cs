@@ -773,6 +773,7 @@ internal sealed class MapGenerator(ICatalog catalog) : IMapGenerator
         map.Objects[map.Index(new Cell(21, 26))] = new MapObject { Kind = ObjectKind.Ore, Item = "ore_opal", Health = 8 };
         Put(map, map.Places["summit"], ObjectKind.Treasure, "chest");
         map.Places["spawn"] = new Cell(3, 16);
+        Unwall(map);
         return map;
     }
 
@@ -828,12 +829,12 @@ internal sealed class MapGenerator(ICatalog catalog) : IMapGenerator
         // The natural scenery that may go; the rim of a map stays whole.
         bool Growth(Cell cell)
             => cell.X > 0 && cell.Y > 0 && cell.X < map.Width - 1 && cell.Y < map.Height - 1
-                && map.ObjectAt(cell) is { Kind: ObjectKind.Scenery, Item: "banana_plant" or "tiki" or "cactus" or "coral_red" or "coral_gold" or "coral_fan" or "giant_clam" or "bamboo" };
+                && map.ObjectAt(cell) is { Kind: ObjectKind.Scenery, Item: "banana_plant" or "tiki" or "cactus" or "coral_red" or "coral_gold" or "coral_fan" or "giant_clam" or "bamboo" or "basalt_columns" };
 
         // Whatever a tool or a hand takes away is as good as open ground.
         bool Open(Cell cell)
             => cell.X >= 0 && cell.Y >= 0 && cell.X < map.Width && cell.Y < map.Height && map.BuildingAt(cell) is null
-                && map.GroundAt(cell) is not (Ground.Water or Ground.Chasm or Ground.Bluff)
+                && map.GroundAt(cell) is not (Ground.Water or Ground.Chasm or Ground.Bluff or Ground.Crag)
                 && map.ObjectAt(cell) is not { Kind: ObjectKind.Scenery, Item: not "desert_bones" };
 
         // Searched from the ways in, going around growth where that can be done at all.

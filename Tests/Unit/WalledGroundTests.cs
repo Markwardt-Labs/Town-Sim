@@ -12,7 +12,7 @@ internal sealed class WalledGroundTests(Node testScene) : TestClass(testScene)
 
         for (int seed = 1; seed <= 300; seed++)
         {
-            foreach (MapState map in (MapState[])[generator.Isle(seed), generator.Dunes(seed), generator.Reef(seed)])
+            foreach (MapState map in (MapState[])[generator.Isle(seed), generator.Dunes(seed), generator.Reef(seed), generator.Volcano(seed)])
             {
                 Walled(map).ShouldBeEmpty($"{map.Id} of seed {seed}");
             }
@@ -60,7 +60,7 @@ internal sealed class WalledGroundTests(Node testScene) : TestClass(testScene)
     {
         bool Open(Cell cell)
             => cell.X >= 0 && cell.Y >= 0 && cell.X < map.Width && cell.Y < map.Height && map.BuildingAt(cell) is null
-                && map.GroundAt(cell) is not (Ground.Water or Ground.Chasm)
+                && map.GroundAt(cell) is not (Ground.Water or Ground.Chasm or Ground.Crag)
                 && map.ObjectAt(cell) is not { Kind: ObjectKind.Scenery, Item: not "desert_bones" };
 
         HashSet<Cell> reached = [.. map.Warps.Select(warp => warp.From)];

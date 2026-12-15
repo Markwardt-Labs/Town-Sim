@@ -262,6 +262,90 @@ internal sealed class WildlifeTests(Node testScene) : TestClass(testScene)
         wildlife.Clear();
     }
 
+    /// <summary>A shy animal steps up to whoever holds out what it likes, instead of running from them.</summary>
+    [Test]
+    public void ComesUpForWhatItLikes()
+    {
+        MapState map = game.Farm;
+        game.State.Phase = DayPhase.Afternoon;
+        Wildlife wildlife = new(art);
+        (Sprite2D rabbit, Vector2 aside) = Meet(wildlife, map, "wild_rabbit");
+        Vector2 start = rabbit.Position;
+        Hold("carrot", start + aside);
+
+        for (int step = 0; step < 100; step++)
+        {
+            wildlife.Step(layer, game.State, map, waters, nowhere, 0.1f);
+        }
+
+        rabbit.Position.DistanceTo(start + aside).ShouldBeLessThan(24);
+        wildlife.Clear();
+    }
+
+    /// <summary>A hedgehog rolls up when walked up to, unless it is offered a blackberry.</summary>
+    [Test]
+    public void HedgehogsRollUp()
+    {
+        MapState map = game.Farm;
+        game.State.Phase = DayPhase.Evening;
+        Wildlife wildlife = new(art);
+        (Sprite2D hedgehog, Vector2 aside) = Meet(wildlife, map, "wild_hedgehog");
+        Vector2 start = hedgehog.Position;
+        Hold("blackberry", start + (aside / 2));
+        wildlife.Step(layer, game.State, map, waters, nowhere, 0.1f);
+        Rolled(hedgehog).ShouldBeFalse();
+
+        Hold("hoe", hedgehog.Position + new Vector2(12, 0));
+        wildlife.Step(layer, game.State, map, waters, nowhere, 0.1f);
+        Rolled(hedgehog).ShouldBeTrue();
+        wildlife.Clear();
+    }
+
+    // Stocks the map until one of a kind is out with open ground to one side of it, and says how far to that side.
+    private (Sprite2D Animal, Vector2 Aside) Meet(Wildlife wildlife, MapState map, string sprite)
+    {
+        game.Player.X = 0;
+        game.Player.Y = 0;
+
+        for (int attempt = 0; attempt < 200; attempt++)
+        {
+            wildlife.Clear();
+            wildlife.Step(layer, game.State, map, waters, nowhere, 0.1f);
+
+            foreach (Sprite2D animal in Shown().Where(node => Is(node, sprite)))
+            {
+                foreach (int way in (ReadOnlySpan<int>)[1, -1])
+                {
+                    if (Enumerable.Range(0, 5).All(pace => Open(map, animal.Position + new Vector2(pace * way * 16, -4))))
+                    {
+                        return (animal, new Vector2(way * 64, 0));
+                    }
+                }
+            }
+        }
+
+        throw new InvalidOperationException($"No {sprite} came out in the open.");
+    }
+
+    private bool Open(MapState map, Vector2 at)
+    {
+        Cell cell = new((int)MathF.Floor(at.X / 16), (int)MathF.Floor(at.Y / 16));
+        return map.Contains(cell) && !map.IsBlocked(cell);
+    }
+
+    private void Hold(string item, Vector2 at)
+    {
+        game.Player.X = at.X / 16;
+        game.Player.Y = at.Y / 16;
+        game.Player.Inventory[11] = new ItemStack { Item = item, Count = 1 };
+        game.Player.Selected = 11;
+        game.Player.Stowed = false;
+    }
+
+    // Whether a hedgehog shows its third picture, which is the ball.
+    private bool Rolled(Sprite2D hedgehog)
+        => Enumerable.Range(0, 4).Any(id => art.Region(art.Coat("wild_hedgehog", id)).Position + new Vector2(32, 0) == hedgehog.RegionRect.Position);
+
     private Rect2 Around(PlayerState player)
         => new(new Vector2(player.X * 16, player.Y * 16) - new Vector2(240, 135), new Vector2(480, 270));
 

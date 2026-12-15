@@ -156,6 +156,7 @@ internal sealed class MinstrelTests(Node testScene) : TestClass(testScene)
         player.Map.ShouldBe("home");
         player.Mounted.ShouldBeFalse();
         game.Context.Events.ShouldContain(happened => happened.Kind == SimEventKind.Sound && happened.Map == "forest");
+        game.Context.Events.ShouldContain(happened => happened.Kind == SimEventKind.Sound && happened.Player == player.Id && happened.Text == "song_homeward");
 
         player.Sung.Clear();
         Play("homeward");
