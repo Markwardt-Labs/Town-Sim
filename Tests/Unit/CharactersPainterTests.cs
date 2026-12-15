@@ -193,13 +193,13 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         }
     }
 
-    /// <summary>The left strip is the right strip turned around, cell for cell.</summary>
+    /// <summary>The left strip is the right strip turned around, cell for cell, for a look with nothing worn on one side.</summary>
     [Test]
     public void LeftIsTheMirrorOfRight()
     {
         foreach (AnimationInfo info in painter.Animations)
         {
-            CharacterStrip strip = painter.Paint(new Appearance { Hair = 4, HairVariant = 2 }, info.Name);
+            CharacterStrip strip = painter.Paint(new Appearance { Hair = 4, HairVariant = 1 }, info.Name);
             int width = strip.Frames * 16;
 
             for (int frame = 0; frame < strip.Frames; frame++)
@@ -256,6 +256,41 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
             }
 
             (different > 4).ShouldBe(hair.Sided(style), Wardrobe.Hairs[style].Name);
+        }
+    }
+
+    /// <summary>A bow, flower, clip or eye patch is worn on one side of the head, so it shows facing one way only, while a headband and a plain style look alike from both sides.</summary>
+    [Test]
+    public void AnAccessoryOnOneSideShowsFromOneSideOnly()
+    {
+        HairPainter hair = new();
+        DetailPainter details = new();
+
+        for (int style = 0; style < Wardrobe.Hairs.Count; style++)
+        {
+            if (hair.Sided(style))
+            {
+                continue;
+            }
+
+            for (int variant = 0; variant < Wardrobe.Hairs[style].Variants.Count; variant++)
+            {
+                Appearance look = appearance with { Hair = style, HairVariant = variant };
+                CharacterStrip strip = painter.Paint(look, "idle");
+                int different = 0;
+
+                for (int y = 0; y < 32; y++)
+                {
+                    for (int x = 0; x < 16; x++)
+                    {
+                        int left = (((((int)Direction.Left * 32) + y) * strip.Frames * 16) + x) * 4;
+                        int right = (((((int)Direction.Right * 32) + y) * strip.Frames * 16) + (15 - x)) * 4;
+                        different += strip.Pixels.AsSpan(left, 4).SequenceEqual(strip.Pixels.AsSpan(right, 4)) ? 0 : 1;
+                    }
+                }
+
+                (different > 0).ShouldBe(details.Sided(look), $"{Wardrobe.Hairs[style].Name} {Wardrobe.Hairs[style].Variants[variant].Name}");
+            }
         }
     }
 

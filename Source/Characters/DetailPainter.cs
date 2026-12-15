@@ -120,7 +120,13 @@ internal sealed class DetailPainter
         return l;
     }
 
-    /// <summary>Paints an eye patch over the face.</summary>
+    /// <summary>Tells whether something is worn on one side of the head only, so that facing left must be painted on its own rather than as facing right turned around.</summary>
+    /// <param name="appearance">Who is drawn.</param>
+    /// <returns>True for a bow, flower, clip or eye patch.</returns>
+    public bool Sided(Appearance appearance)
+        => appearance.Hairdo.Accessory is HairAccessory.Bow or HairAccessory.Flower or HairAccessory.Clip or HairAccessory.EyePatch;
+
+    /// <summary>Paints an eye patch over the face, worn over the right eye, whose side is seen facing right; facing left shows only its strap across the brow.</summary>
     /// <param name="s">The scene.</param>
     /// <returns>The layer, or null when there is nothing to draw.</returns>
     public Layer? Face(Scene s)
@@ -143,14 +149,18 @@ internal sealed class DetailPainter
         }
         else
         {
-            l.Rect(x0 + 5, eyeY, 3, 2, line, Tone.Mid);
+            if (!s.Turned)
+            {
+                l.Rect(x0 + 5, eyeY, 3, 2, line, Tone.Mid);
+            }
+
             l.Row(eyeY - 2, s.HeadX + s.Head.Span(s.View, 2).Left + 1, x0 + 5, line, Tone.Mid);
         }
 
         return l;
     }
 
-    /// <summary>Paints what is worn in the hair, in the accent colour: a band across the head, a bow or a flower on the wearer's left, or a clip in the fringe.</summary>
+    /// <summary>Paints what is worn in the hair, in the accent colour: a band across the head, a bow, a flower or a clip on the wearer's left, seen in profile only facing left.</summary>
     /// <param name="s">The scene.</param>
     /// <returns>The layer, or null when nothing is worn there.</returns>
     public Layer? Headwear(Scene s)
@@ -158,6 +168,12 @@ internal sealed class DetailPainter
         HairAccessory worn = s.Hairdo.Accessory;
 
         if (worn is HairAccessory.None or HairAccessory.EyePatch)
+        {
+            return null;
+        }
+
+        // What is worn on the wearer's left is out of sight in the profile that shows their right.
+        if (s.View == Facing.Side && !s.Turned && worn != HairAccessory.Headband)
         {
             return null;
         }

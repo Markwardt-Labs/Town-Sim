@@ -70,8 +70,8 @@ internal sealed class CharacterPainter : ICharacterPainter
             Pose pose = frames[Math.Min(f, frames.Count - 1)];
             FigureFrame front = figure.Draw(pose, Facing.Front, held is null ? null : tool);
             FigureFrame side = figure.Draw(pose, Facing.Side, held is null ? null : tool);
-            // Facing left is facing right turned around, but for hair that differs from side to side, which shows its other side.
-            FigureFrame left = hair.Sided(appearance.Hair) ? figure.Draw(pose, Facing.Side, held is null ? null : tool, true) : side;
+            // Facing left is facing right turned around, but for hair or a hair accessory that differs from side to side, which shows its other side.
+            FigureFrame left = hair.Sided(appearance.Hair) || details.Sided(appearance) ? figure.Draw(pose, Facing.Side, held is null ? null : tool, true) : side;
             FigureFrame back = figure.Draw(pose, Facing.Back, held is null ? null : tool);
             front.Image.CopyTo(sheet, f * 16, 0);
             left.Image.Mirrored().CopyTo(sheet, f * 16, 32);
