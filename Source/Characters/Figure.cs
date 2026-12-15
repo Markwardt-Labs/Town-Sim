@@ -70,8 +70,8 @@ internal sealed class Figure
         }
         else if (back && !over)
         {
-            // Seen from behind, what an arm reaches for is beyond the body, while one at the side lies over its edge.
-            PaintArms(canvas, s, side, right => arms.Reaches(s, right));
+            // Seen from behind, what an arm reaches for is beyond the body, as is an arm pumping in a sprint, while one at the side lies over its edge.
+            PaintArms(canvas, s, side, right => arms.Reaches(s, right) || arms.PumpsBehind(s, right));
         }
 
         legs.Leg(s, false, side).Commit(canvas, null, false);
@@ -84,7 +84,7 @@ internal sealed class Figure
 
         if (!over)
         {
-            PaintArms(canvas, s, side, right => !back || !arms.Reaches(s, right));
+            PaintArms(canvas, s, side, right => !back || !(arms.Reaches(s, right) || arms.PumpsBehind(s, right)));
         }
 
         props.Over(s)?.Commit(canvas, null, false, false);

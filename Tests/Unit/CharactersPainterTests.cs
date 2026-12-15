@@ -294,6 +294,28 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         }
     }
 
+    /// <summary>Seen from behind, the pumping arms of a sprint swing behind the body, while a walk's and every other view's are drawn as they were.</summary>
+    [Test]
+    public void SprintingAwayPutsTheArmsBehindTheBody()
+    {
+        ArmPainter arms = new(new TopPainter());
+        Appearance look = appearance with { Hair = 0 };
+
+        bool Behind(string animation, Facing view)
+            => new PoseBook().Frames(animation)!.Any(frame =>
+            {
+                Scene scene = new(look, Rig.For(look), new Palette(look, null), frame, view, new HeadBook());
+
+                return arms.PumpsBehind(scene, true) || arms.PumpsBehind(scene, false);
+            });
+
+        Behind("sprint", Facing.Back).ShouldBeTrue();
+        Behind("sprint", Facing.Front).ShouldBeFalse();
+        Behind("sprint", Facing.Side).ShouldBeFalse();
+        Behind("walk", Facing.Back).ShouldBeFalse();
+        Behind("idle", Facing.Back).ShouldBeFalse();
+    }
+
     /// <summary>Anchors lie inside the cell and angles are in a sane range.</summary>
     [Test]
     public void AnchorsAreInsideTheCell()
