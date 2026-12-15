@@ -110,6 +110,18 @@ internal sealed class Ambience(IArt art) : IAmbience
             return;
         }
 
+        // Above the clouds no leaf or petal falls; wisps of cloud blow past instead.
+        if (map.Id == "skyholm")
+        {
+            if (driftWait <= 0)
+            {
+                driftWait = 1.2f;
+                Wisp(layer, view);
+            }
+
+            return;
+        }
+
         if (smokeWait <= 0)
         {
             smokeWait = 0.5f;
@@ -479,6 +491,18 @@ internal sealed class Ambience(IArt art) : IAmbience
     }
 
     // Blossom petals in spring and fallen leaves in the fall let go of a tree now and then, and are carried a little by the wind as they sink.
+    private void Wisp(Node2D layer, Rect2 view)
+        => layer.AddChild(new Effect
+        {
+            Texture = art.Get("cloud_wisp_" + random.Next(3)),
+            Position = view.Position + new Vector2((random.NextSingle() * view.Size.X) - 32, random.NextSingle() * view.Size.Y),
+            Drift = new Vector2(14 + (random.NextSingle() * 10), 0),
+            Life = 7,
+            Linger = 2.5f,
+            Modulate = new Color(1, 1, 1, 0.85f),
+            ZIndex = 6,
+        });
+
     private void Drift(Node2D layer, Season season, Rect2 view)
     {
         canopies.RemoveAll(canopy => !GodotObject.IsInstanceValid(canopy.Node));

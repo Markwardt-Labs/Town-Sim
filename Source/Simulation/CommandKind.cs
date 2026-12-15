@@ -182,4 +182,7 @@ internal enum CommandKind
 
     /// <summary>Sets the airship's course, named by the text.</summary>
     Steer,
+
+    /// <summary>Go up from the airship's mast to Skyholm.</summary>
+    Ascend,
 }

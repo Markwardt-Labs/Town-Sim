@@ -639,6 +639,12 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
                     Frame(cell);
                 }
 
+                // The rocky underside of an islet hangs into the sky below its southern rim.
+                if (ground == Ground.Chasm && map.Id == "skyholm" && map.GroundAt(new Cell(x, y - 1)) is Ground.Grass or Ground.Path)
+                {
+                    Tile(Cut("sky_cliff", cell), cell, Colors.White);
+                }
+
                 Trim(cell, ground);
                 Decorate(cell, ground, grass);
                 MapObject? flat = map.ObjectAt(cell) is { } found && Flat(found) ? found : null;
@@ -881,7 +887,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
             // The arena's wall shows its face to the sand below it.
             Ground.Wall when map.Id == "arena" => map.GroundAt(new Cell(x, y + 1)) == Ground.Sand ? "arena_face" : "arena_wall",
             Ground.Seabed => "seabed" + (hash < 30 ? 1 : 0),
-            Ground.Chasm => Cut("chasm", cell),
+            Ground.Chasm => Cut(map.Id == "skyholm" ? "sky" : "chasm", cell),
             Ground.Vent => "vent" + water,
             Ground.Ash => "ash" + (hash < 20 ? 1 : 0),
             // A cliff seen from the ground below it shows its face.
@@ -1222,7 +1228,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
         => liquid switch
         {
             Ground.Lava => ShoreKind.Lava,
-            Ground.Chasm => ShoreKind.Deep,
+            Ground.Chasm => map!.Id == "skyholm" ? ShoreKind.Rock : ShoreKind.Deep,
             Ground.Spring => ShoreKind.Spring,
             Ground.Onsen => season == Season.Winter ? ShoreKind.SnowBath : ShoreKind.Bath,
             _ when map!.Id.IsMine => map.Id.FloorNumber > 10 ? ShoreKind.DeepRock : ShoreKind.Rock,

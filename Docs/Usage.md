@@ -256,7 +256,7 @@ Fourteen pieces dress a farm, all placed like other decorations (an axe or picka
 
 Orrin also sells gravel paths and stone walls. The stone lantern and string lights glow in the evening. Nothing here sells for more than its materials.
 
-Twenty-one things can be given another look once set down, by interacting with them (with nothing in hand that they or a friend beside them would take): a **garden gnome** (4 looks), a **flower pot** (4), a **flower bed** (4), a **scarecrow** (3, its hat still lent and taken back as before), a **hay bale** (3), a **pinwheel** (4 colors), a **lamp post** (3), a **bird bath** (3, each with its own bird), a **jack-o'-lantern** (4 faces), a **stone lantern** (3 shapes), a **garden arch** (roses, wisteria, fall leaves or winter berries) a **pressed flower frame** (4 flowers), a **red rug** (4 colors), a **silk rug** (3), a **topiary** (ball, cone, spiral or heart), a **potted fern** (also in flower, or a snake plant or a little palm) a **painted buoy** (3 colors), and a **gear lamp**, **clockwork bird**, **brass orrery** and **steam fountain** (3 each). Everyone sees the look, and a piece taken up is plain again.
+Twenty-two things can be given another look once set down, by interacting with them (with nothing in hand that they or a friend beside them would take): a **cloud globe** (3 looks), a **garden gnome** (4), a **flower pot** (4), a **flower bed** (4), a **scarecrow** (3, its hat still lent and taken back as before), a **hay bale** (3), a **pinwheel** (4 colors), a **lamp post** (3), a **bird bath** (3, each with its own bird), a **jack-o'-lantern** (4 faces), a **stone lantern** (3 shapes), a **garden arch** (roses, wisteria, fall leaves or winter berries) a **pressed flower frame** (4 flowers), a **red rug** (4 colors), a **silk rug** (3), a **topiary** (ball, cone, spiral or heart), a **potted fern** (also in flower, or a snake plant or a little palm) a **painted buoy** (3 colors), and a **gear lamp**, **clockwork bird**, **brass orrery** and **steam fountain** (3 each). Everyone sees the look, and a piece taken up is plain again.
 
 ## Carving pumpkins
 
@@ -548,7 +548,7 @@ Tamsin also teaches two machines. A **salvage sorter** turns 3 scrap brass into 
 
 ### Where the Skylark flies
 
-Interact with her mast to set her course, any day before she is due home.
+Interact with her mast to set her course, any day before she is due home, or to go up to Skyholm.
 
 | Course | Gold | Also brings |
 | --- | --- | --- |
@@ -558,6 +558,18 @@ Interact with her mast to set her course, any day before she is due home.
 | The Far Markets | 1800g to 2600g | Nothing else |
 
 No shop sells the seed of those three crops, though a seed maker makes more from what is grown: **sky melons** (summer, 9 days), **ember chili** (summer and fall, 7 days, keeps producing) and **silver beans** (spring, 6 days, keeps producing). Juniper teaches sky melon sorbet, ember stew and a silver bean bake.
+
+### Skyholm
+
+Once the Skylark is built, her mast also has a **lift balloon** that goes up to Skyholm, four islets adrift above the clouds. Come down by the balloon or by walking off the end of the pier.
+
+- **Updrafts**: step into a column of wind to be carried to another islet. The landing has one for each of the orchard (west), the tarn (east) and the aerie (north), and each blows back.
+- **Weather**: it is always spring up here, with no rain or snow.
+- **To gather**: skyberries, cloud caps and drift down grow back overnight, and pale veins hold skystone.
+- **To catch**: cloud minnows, glass carp and sky rays in the tarn, cloud moths with a net, and sky swifts at a feeder filled with skyberries or birdseed.
+- **Creatures**: gustlings drift anywhere, even over the drop, and weathercocks, old clockwork roosters, peck on the ground. There is a chest in the aerie.
+
+Juniper teaches skyberry tart and cloud cap broth. Tamsin teaches the cloud globe and the **storm bell**: interact with it while holding a skystone to turn tomorrow from fair to rain (snow in winter), or from wet to clear. The sky can be asked only once a day, by bell or by song, and interacting empty handed tells what tomorrow holds.
 
 ## The wardens' tallies
 
@@ -596,6 +608,8 @@ The journal keeps count of monsters seen off, by anyone. A full tally brings a p
 | Cog beetle | 30 | Brass goggles |
 | Brass sentry | 20 | Sentry helm |
 | Boiler sprite | 20 | Aether cell |
+| Gustling | 25 | Cloud hood |
+| Weathercock | 15 | Vane cap |
 
 ## Waystones
 
@@ -692,7 +706,7 @@ Wear a hat from the pack and take it off there. It is worn alongside a ring, and
 - Juniper sells a party hat, and the traveling merchant sometimes has a top hat or a bandana.
 - The supper service earns a maitre d's cap once the tavern is a Valley Table.
 - Tamsin teaches the sun veil, sewn at a workbench from 5 serpent scales and 1 cloth.
-- The wardens' tallies send a slime cap, bat hood, skull mask and frog hat.
+- The wardens' tallies send a slime cap, bat hood, skull mask, frog hat, brass goggles, sentry helm, cloud hood and vane cap.
 - Teasel teaches the linen sun hat (3 bolts of linen, 5 fiber) and the woolly cap (1 cloth, 5 fiber), sewn at a workbench.
 - Halvard teaches the oilskin hat (1 cloth, 3 lamp oil, 5 fiber), sewn at a workbench, and his errand gives a keeper's cap.
 - Yarrow teaches the bamboo hat, and a feathered cap is made from the feathers of watched birds, both sewn at a workbench.
@@ -1036,7 +1050,7 @@ The board by the plaza holds up to four notices, one per villager. A notice stay
 
 Opening the mailbox hands you the presents in new letters. Only about the 20 latest letters are kept, but never at the cost of an unread present.
 
-With Cassius here, his shop takes gems and relics for the settlement's collection, one of each of the 19, five of which are curios found only in the Undervault. Every third piece earns a reward, and completing it earns 5000g.
+With Cassius here, his shop takes gems and relics for the settlement's collection, one of each of the 19, five of which are curios that only come out of the Undervault, or home from it aboard the airship. Every third piece earns a reward, and completing it earns 5000g.
 
 ## Settlement orders
 
@@ -1074,7 +1088,7 @@ Twelve books of the valley's old library are scattered through its work, and eac
 
 ## Achievements
 
-The settlement has 102 achievements for seeing the airship home, the Brass Colossus, sketching every old machine, building every great work, harvests, fishing, foraging, monsters, mine depth, the cave wyrm, yetis, reef sharks, sea pearls, gem settings, the Barrow King, farm stand sales, machine goods, animal goods, fruit, requests, sales, giant crops, geodes, petting, insects, winning the Anglers' Cup, every message in a bottle, the shrine, errands, sunken chests, secrets heard, the founders' journal, every kind of fish, settlement orders, crawling floors cleared, festivals, skill mastery, cooking, trade runs, wishes, lost property returned, days spent with neighbors, cross-bred flowers, buried treasure, gold medals at starting posts, lava quenched, lava salamanders felled, nights the lighthouse beacon was lit, fish landed at Gannet Head, good brews bottled, filling the brew book, finding every lost book, building snowmen and sandcastles, snow and sand angels, watching every bird, making every dye, filling sewing circle commissions, gold rosettes at the Valley Show, diners fed and a supper that sends nobody away unhappy, colors of slime raised, waves won in the arena, pieces fired on potter's wheels and in kilns, a stone skipped seven times, pans washed at glints, lanterns floated, Lantern Night shows, breezy days spent flying kites, days spent soaking in the Steaming Hollow, fish landed there, every cloud shape, every figure of stars, pressing every flower, crowning neighbors with wreaths, painting views and pictures, finding neighbors at hide and seek, sharing an umbrella, winning at Acorns and Berries, gathering what floats, playing in bands and treats toasted over a fire, tufts of tall grass cut, rainbows followed to their end, dances in fairy rings every named flower arrangement, presents sent by post, a bark boat sailed its farthest and a cairn balanced to its full height. Each pays 300g to 5000g once. The journal lists them with their progress.
+The settlement has 103 achievements for riding updrafts, seeing the airship home, the Brass Colossus, sketching every old machine, building every great work, harvests, fishing, foraging, monsters, mine depth, the cave wyrm, yetis, reef sharks, sea pearls, gem settings, the Barrow King, farm stand sales, machine goods, animal goods, fruit, requests, sales, giant crops, geodes, petting, insects, winning the Anglers' Cup, every message in a bottle, the shrine, errands, sunken chests, secrets heard, the founders' journal, every kind of fish, settlement orders, crawling floors cleared, festivals, skill mastery, cooking, trade runs, wishes, lost property returned, days spent with neighbors, cross-bred flowers, buried treasure, gold medals at starting posts, lava quenched, lava salamanders felled, nights the lighthouse beacon was lit, fish landed at Gannet Head, good brews bottled, filling the brew book, finding every lost book, building snowmen and sandcastles, snow and sand angels, watching every bird, making every dye, filling sewing circle commissions, gold rosettes at the Valley Show, diners fed and a supper that sends nobody away unhappy, colors of slime raised, waves won in the arena, pieces fired on potter's wheels and in kilns, a stone skipped seven times, pans washed at glints, lanterns floated, Lantern Night shows, breezy days spent flying kites, days spent soaking in the Steaming Hollow, fish landed there, every cloud shape, every figure of stars, pressing every flower, crowning neighbors with wreaths, painting views and pictures, finding neighbors at hide and seek, sharing an umbrella, winning at Acorns and Berries, gathering what floats, playing in bands and treats toasted over a fire, tufts of tall grass cut, rainbows followed to their end, dances in fairy rings every named flower arrangement, presents sent by post, a bark boat sailed its farthest and a cairn balanced to its full height. Each pays 300g to 5000g once. The journal lists them with their progress.
 
 ## Festivals
 

@@ -1657,7 +1657,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
         string thing = services.Catalog.Keepsakes.First(keepsake => keepsake.Villager == owner).Name;
         string where = state.World.LostFound ? "found, and waiting to be given back"
-            : "lost " + (state.World.LostMap switch { "settlement" => "around the farm", "isle" => "on Gull Isle", "coast" => "on the coast", "river" => "by the river", "frostpeak" => "on Frostpeak", "reef" => "on the sunken reef", "volcano" => "on the volcano", "headland" => "on Gannet Head", "seacave" => "in the sea cave", "hollow" => "in the Steaming Hollow", _ => "in the " + state.World.LostMap });
+            : "lost " + (state.World.LostMap switch { "settlement" => "around the farm", "isle" => "on Gull Isle", "coast" => "on the coast", "river" => "by the river", "frostpeak" => "on Frostpeak", "reef" => "on the sunken reef", "volcano" => "on the volcano", "headland" => "on Gannet Head", "seacave" => "in the sea cave", "hollow" => "in the Steaming Hollow", "skyholm" => "on Skyholm", _ => "in the " + state.World.LostMap });
         Note(page, "Lost property", 8, services.Ui.Heading);
         Entry(page, "item_keepsake_" + owner, $"{services.Catalog.Villager(owner)!.Name}'s {thing}, {where}");
     }
@@ -1764,7 +1764,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         foreach (CritterInfo critter in services.Catalog.Critters)
         {
             bool caught = state.World.Insects.Contains(critter.Id);
-            string where = string.Join(", ", critter.Maps.Select(place => place switch { "settlement" => "farm", "isle" => "Gull Isle", "frostpeak" => "Frostpeak", "headland" => "Gannet Head", "seacave" => "the sea cave", "hollow" => "the Steaming Hollow", _ => place }));
+            string where = string.Join(", ", critter.Maps.Select(place => place switch { "settlement" => "farm", "isle" => "Gull Isle", "frostpeak" => "Frostpeak", "headland" => "Gannet Head", "seacave" => "the sea cave", "hollow" => "the Steaming Hollow", "skyholm" => "Skyholm", _ => place }));
             string when = $"{string.Join("/", critter.Seasons)}, {Parts(critter.Phases)}";
             Entry(page, caught ? "item_" + critter.Id : "item_net", $"{(caught ? services.Catalog.Items[critter.Id].Name : "???")}: {where}; {when}");
         }
@@ -1778,7 +1778,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         foreach (BirdInfo bird in services.Catalog.Birds)
         {
             bool seen = state.World.Birds.Contains(bird.Id);
-            string where = string.Join(", ", bird.Maps.Select(place => place switch { "settlement" => "farm", "isle" => "Gull Isle", "frostpeak" => "Frostpeak", "headland" => "Gannet Head", "seacave" => "the sea cave", "hollow" => "the Steaming Hollow", _ => place }));
+            string where = string.Join(", ", bird.Maps.Select(place => place switch { "settlement" => "farm", "isle" => "Gull Isle", "frostpeak" => "Frostpeak", "headland" => "Gannet Head", "seacave" => "the sea cave", "hollow" => "the Steaming Hollow", "skyholm" => "Skyholm", _ => place }));
             string eats = string.Join(", ", bird.Diet.Select(food => services.Catalog.Items[food].Name.ToLowerInvariant()));
             string when = bird.Seasons.Count == 4 ? "all year" : string.Join("/", bird.Seasons);
             Entry(page, seen ? "bird_" + bird.Id : "item_feather", seen
@@ -1908,7 +1908,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         foreach (FishInfo fish in kinds)
         {
             bool caught = state.World.Fish.Contains(fish.Id);
-            string where = string.Join(", ", fish.Waters.Select(place => place switch { "vault" => "the Undervault", "settlement" => "farm", "isle" => "Gull Isle", "frostpeak" => "Frostpeak", "headland" => "Gannet Head", "seacave" => "the sea cave", "hollow" => "the Steaming Hollow", _ => place }));
+            string where = string.Join(", ", fish.Waters.Select(place => place switch { "vault" => "the Undervault", "settlement" => "farm", "isle" => "Gull Isle", "frostpeak" => "Frostpeak", "headland" => "Gannet Head", "seacave" => "the sea cave", "hollow" => "the Steaming Hollow", "skyholm" => "Skyholm", _ => place }));
             string when = fish.Seasons.Count == 4 ? "any season" : string.Join("/", fish.Seasons);
             string best = state.World.Records.TryGetValue(fish.Id, out FishRecord? record) ? $"; best {record.Length} cm, {record.Angler}" : "";
             Entry(page, caught ? "item_" + fish.Id : "item_rod", $"{(caught ? services.Catalog.Items[fish.Id].Name : "???")}{(fish.Legendary ? " (a great fish)" : "")}: {where}; {when}{best}");
@@ -2447,6 +2447,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
                 "headland" => "Gannet Head",
                 "seacave" => "The sea cave",
                 "hollow" => "The Steaming Hollow",
+                "skyholm" => "Skyholm",
                 _ when place.Key.StartsWith("house_", StringComparison.Ordinal) => services.Catalog.Villager(place.Key["house_".Length..])!.Name + "'s home",
                 _ => "The " + place.Key,
             };
@@ -2514,6 +2515,15 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             Note(page, "There is no airship to send anywhere yet.");
             return;
         }
+
+        HBoxContainer lift = Entry(page, "item_skystone", "Skyholm: take the lift balloon up to the islets adrift over the valley.");
+        Button rise = services.Ui.Button("Go up", () =>
+        {
+            send(new PlayerCommand { Kind = CommandKind.Ascend });
+            Close();
+        });
+        rise.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        lift.AddChild(rise);
 
         int left = Math.Max(1, world.Total("airship_day") + 7 - world.Day);
         Note(page, $"She is due home in {left} {(left == 1 ? "morning" : "mornings")}, with whatever the place she is bound for has to give.", 8);

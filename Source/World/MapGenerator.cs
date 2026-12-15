@@ -68,6 +68,11 @@ internal interface IMapGenerator
     /// <returns>The map.</returns>
     MapState Hollow(int seed);
 
+    /// <summary>Lays out Skyholm, four islets adrift above the clouds that updrafts join, with a pier at which the lift balloon waits.</summary>
+    /// <param name="seed">The world's seed.</param>
+    /// <returns>The map.</returns>
+    MapState Skyholm(int seed);
+
     /// <summary>Lays out the sunken reef that lies off Gull Isle.</summary>
     /// <param name="seed">The world's seed.</param>
     /// <returns>The map.</returns>
@@ -1089,6 +1094,69 @@ internal sealed class MapGenerator(ICatalog catalog) : IMapGenerator
         map.Places["spawn"] = new Cell(3, 14);
         map.Places["bathhouse"] = new Cell(map.Buildings[0].Door.X, map.Buildings[0].Door.Y + 1);
         return map;
+    }
+
+    /// <inheritdoc />
+    public MapState Skyholm(int seed)
+    {
+        Random random = new(seed + 21);
+        // Open sky is a drop like any other, and nothing walks on it.
+        MapState map = Blank("skyholm", 48, 36, Ground.Chasm);
+
+        // The landing to the south, the orchard to the west, the tarn to the east and the aerie to the north.
+        foreach ((int x, int y, int across, int down) in (ReadOnlySpan<(int, int, int, int)>)[(24, 25, 9, 6), (19, 27, 4, 3), (29, 23, 4, 3),
+            (7, 15, 6, 5), (5, 18, 3, 3), (40, 16, 6, 6), (42, 20, 3, 3), (24, 7, 9, 4), (18, 8, 4, 3), (31, 6, 3, 3)])
+        {
+            Oval(map, x, y, across, down, Ground.Grass);
+        }
+
+        Oval(map, 40, 14, 3, 2, Ground.Water);
+
+        // The pier runs out over the drop to where the lift balloon waits to go down.
+        Fill(map, 23, 31, 2, 4, Ground.Bridge);
+        Fill(map, 23, 21, 2, 10, Ground.Path);
+        Fill(map, 17, 24, 15, 2, Ground.Path);
+        map.Warps.Add(new Warp { From = new Cell(23, 34), Map = "settlement", To = new Cell(59, 31) });
+        map.Warps.Add(new Warp { From = new Cell(24, 34), Map = "settlement", To = new Cell(59, 31) });
+
+        // Each updraft sets a traveller down beside the one that blows back.
+        Draft(new(17, 24), new(10, 16), new(11, 16), new(18, 24));
+        Draft(new(31, 25), new(37, 18), new(36, 18), new(30, 25));
+        Draft(new(24, 21), new(24, 8), new(24, 9), new(24, 22));
+
+        Put(map, new Cell(30, 6), ObjectKind.Treasure, "chest");
+        Put(map, new Cell(21, 30), ObjectKind.Scenery, "lift_balloon");
+
+        foreach (Cell pillar in (Cell[])[new(21, 5), new(28, 5), new(19, 21), new(5, 12), new(43, 21)])
+        {
+            Put(map, pillar, ObjectKind.Scenery, "aurel_pillar");
+        }
+
+        bool Near(Cell cell, Func<Cell, bool> found) => Enumerable.Range(-1, 3).Any(y => Enumerable.Range(-1, 3).Any(x => found(new Cell(cell.X + x, cell.Y + y))));
+        // Kept clear: the ways, the banks of the tarn and the rim of every islet, so that nothing solid walls anything off.
+        bool Reserved(Cell cell) => map.GroundAt(cell) != Ground.Grass
+            || Near(cell, beside => map.GroundAt(beside) is not Ground.Grass || map.Warps.Any(warp => warp.From == beside || (warp.Map == map.Id && warp.To == beside)));
+        bool Loose(Cell cell) => map.GroundAt(cell) != Ground.Grass || map.Warps.Any(warp => warp.From == cell || (warp.Map == map.Id && warp.To == cell));
+        bool Lofty(Cell cell) => Reserved(cell) || cell.Y > 12;
+
+        Scatter(map, random, 14, Reserved, () => new MapObject { Kind = ObjectKind.Scenery, Item = "sky_tree", Health = 1 });
+        Scatter(map, random, 5, Lofty, () => new MapObject { Kind = ObjectKind.Ore, Item = "ore_skystone", Health = 6 });
+        Scatter(map, random, 3, Reserved, () => new MapObject { Kind = ObjectKind.Ore, Item = "ore_skystone", Health = 6 });
+        Scatter(map, random, 6, Reserved, () => new MapObject { Kind = ObjectKind.Rock, Item = "rock", Health = 2 });
+        Scatter(map, random, 6, Reserved, () => new MapObject { Kind = ObjectKind.Bush, Item = "bush", Health = 4 });
+        Scatter(map, random, 22, Loose, () => new MapObject { Kind = ObjectKind.Weed, Item = "weed", Health = 1 });
+        string[] wild = ["skyberry", "cloud_cap", "drift_down", "skyberry"];
+        Scatter(map, random, 14, Loose, () => new MapObject { Kind = ObjectKind.Forage, Item = wild[random.Next(wild.Length)], Health = 1 });
+        Scatter(map, random, 2, Loose, () => new MapObject { Kind = ObjectKind.DigSpot, Item = "dig_spot", Health = 1 });
+        Unwall(map);
+        map.Places["spawn"] = new Cell(23, 29);
+        return map;
+
+        void Draft(Cell here, Cell beyond, Cell there, Cell back)
+        {
+            map.Warps.Add(new Warp { From = here, Map = map.Id, To = beyond });
+            map.Warps.Add(new Warp { From = there, Map = map.Id, To = back });
+        }
     }
 
     /// <inheritdoc />

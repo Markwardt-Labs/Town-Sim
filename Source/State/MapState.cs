@@ -177,7 +177,7 @@ internal sealed class MapState
     /// <param name="weather">The day's weather.</param>
     /// <returns>The weather as it is felt there.</returns>
     public Weather Falling(Weather weather)
-        => IsIndoors || (Id is "dunes" or "isle" or "volcano" && weather == Weather.Snow) ? Weather.Sunny
+        => IsIndoors || Id == "skyholm" || (Id is "dunes" or "isle" or "volcano" && weather == Weather.Snow) ? Weather.Sunny
             : Id == "frostpeak" && weather is Weather.Rain or Weather.Storm ? Weather.Snow
             : weather;
 
@@ -204,7 +204,7 @@ internal sealed class MapState
     /// <param name="season">The season.</param>
     /// <returns>Whether the ground is under snow.</returns>
     public bool Snowbound(Season season)
-        => !IsIndoors && (Id == "frostpeak" || (season == Season.Winter && Id is not ("dunes" or "isle")));
+        => !IsIndoors && (Id == "frostpeak" || (season == Season.Winter && Id is not ("dunes" or "isle" or "skyholm")));
 
     /// <summary>Gets whether one standing on a tile is in or beside a hot spring.</summary>
     /// <param name="cell">The tile stood on.</param>
@@ -308,6 +308,7 @@ internal static class MapStateExtensions
             "headland" => "on Gannet Head",
             "seacave" => "in the sea cave",
             "hollow" => "in the Steaming Hollow",
+            "skyholm" => "on Skyholm",
             _ => $"in the {map.Id}",
         };
 

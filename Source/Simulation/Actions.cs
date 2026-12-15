@@ -50,7 +50,7 @@ internal interface IActions
 /// <inheritdoc />
 internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing fishing, ISettlement settlement, ISocial social,
     ISkills skills, IRanch ranch, IMachines machines, IOrchard orchard, IFestivals festivals, IQuarry quarry, IBombs bombs,
-    IGiantCrops giants, IPets pets, ICritters critters, IArchery archery, IFamily family, IPages pages, IHoards hoards, IBottles bottles, IKeepsakes keepsakes, IDash dash, IVolcano volcano, IDisplays displays, IAlchemy alchemy, IHutch hutch, ILibrary library, IArena arena, IPastimes pastimes, IBirds birds, ISupper supper, IWeaving weaving, ILighthouse lighthouse, ILanternNight night, IBathhouse bathhouse, ISeating seating, IShoals shoals, IErrands errands, IEating eating, IPicnics picnics, IRecital recital, IRoasting roasting, ITabletop tabletop, IBoating boating, IWonders wonders, IFlorist florist, IEasels easels, IHideAndSeek hideAndSeek, IInventions inventions) : IActions
+    IGiantCrops giants, IPets pets, ICritters critters, IArchery archery, IFamily family, IPages pages, IHoards hoards, IBottles bottles, IKeepsakes keepsakes, IDash dash, IVolcano volcano, IDisplays displays, IAlchemy alchemy, IHutch hutch, ILibrary library, IArena arena, IPastimes pastimes, IBirds birds, ISupper supper, IWeaving weaving, ILighthouse lighthouse, ILanternNight night, IBathhouse bathhouse, ISeating seating, IShoals shoals, IErrands errands, IEating eating, IPicnics picnics, IRecital recital, IRoasting roasting, ITabletop tabletop, IBoating boating, IWonders wonders, IFlorist florist, IEasels easels, IHideAndSeek hideAndSeek, IInventions inventions, ISkyward skyward) : IActions
 {
     private readonly int tugsToUproot = 3;
 
@@ -539,6 +539,12 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             case ObjectKind.Placed when found.Item == "waystone":
                 Open(context, player, SimEventKind.OpenWaystone, target);
                 break;
+            case ObjectKind.Scenery when found.Item == "lift_balloon":
+                Travel(context, player, "settlement", new Cell(59, 31));
+                break;
+            case ObjectKind.Placed when found.Item == "storm_bell":
+                skyward.Ring(context, player);
+                break;
             case ObjectKind.Placed when found.Item == "weathervane":
                 string coming = context.State.World.Forecast switch { Weather.Rain => "rain", Weather.Storm => "a storm", Weather.Snow => "snow", _ => "a clear sky" };
                 context.Toast(player.Id, $"The vane swings round: {coming} tomorrow. It points to {context.State.World.WindTomorrow.Omen}.");
@@ -828,6 +834,12 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         {
             made = ranch.Shelter(context, id);
         }
+        else if (id == "skyholm")
+        {
+            made = generator.Skyholm(context.State.World.Seed);
+            combat.Scatter(context, "gustling", made, 4);
+            combat.Scatter(context, "weathercock", made, 2);
+        }
         else if (id == "greenhouse")
         {
             BuildingState building = context.State.Maps["settlement"].Buildings.First(known => known.Id == id);
@@ -992,7 +1004,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         }
         else if (building.Id == "work_airship")
         {
-            context.Events.Add(new SimEvent { Kind = SimEventKind.OpenVoyage, Player = player.Id });
+            context.Show(player, new SimEvent { Kind = SimEventKind.OpenVoyage, Player = player.Id });
         }
         else if (context.Catalog.Works.FirstOrDefault(work => building.Id == "work_" + work.Id) is { } standing)
         {
@@ -1291,7 +1303,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         }
 
         // The barrow's chests hold what was buried with its dead, and the king's is the richest.
-        string[] finds = kings ? ["diamond"] : map.Id.IsVault ? (map.Id.FloorNumber > 6 ? ["aether_cell", "logic_drum"] : ["pressure_valve", "piston_rod", "brass_bar"]) : map.Id.IsBarrow ? ["gold_bar", "emerald", "ruby", "spirit_ash", "energy_tonic"] : map.Id == "reef" && !stray ? ["pearl", "doubloon", "gold_bar"] : map.Id == "volcano" && !stray ? ["fire_opal", "diamond", "gold_bar"] : ["gold_bar", "crystal", "iron_bar", "pumpkin_pie", "energy_tonic"];
+        string[] finds = kings ? ["diamond"] : map.Id.IsVault ? (map.Id.FloorNumber > 6 ? ["aether_cell", "logic_drum"] : ["pressure_valve", "piston_rod", "brass_bar"]) : map.Id.IsBarrow ? ["gold_bar", "emerald", "ruby", "spirit_ash", "energy_tonic"] : map.Id == "reef" && !stray ? ["pearl", "doubloon", "gold_bar"] : map.Id == "volcano" && !stray ? ["fire_opal", "diamond", "gold_bar"] : map.Id == "skyholm" && !stray ? ["skystone", "diamond", "gold_bar"] : ["gold_bar", "crystal", "iron_bar", "pumpkin_pie", "energy_tonic"];
         string item = finds[context.Random.Next(finds.Length)];
         int money = kings ? context.Random.Next(600, 1000) : context.Random.Next(100, 400);
         context.State.World.Money += money;
@@ -1618,7 +1630,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         context.Touch(map, target);
         int roll = context.Random.Next(100);
         // Doubloons are only to be had from the sea.
-        string[] relics = [.. context.Catalog.Collectibles.Where(id => context.Catalog.Items[id].Kind == ItemKind.Artifact && (id != "doubloon" || map.Id == "reef"))];
+        string[] relics = [.. context.Catalog.Collectibles.Where(id => context.Catalog.Items[id].Kind == ItemKind.Artifact && (id != "doubloon" || map.Id == "reef") && !context.Catalog.Curios.Contains(id))];
         string[] gems = ["amethyst", "topaz"];
         string[] ordinary = ["coal", "gold_ore", "copper_ore", "iron_ore"];
         string find = roll < 55 ? relics[context.Random.Next(relics.Length)] : roll < 75 ? gems[context.Random.Next(gems.Length)] : ordinary[context.Random.Next(ordinary.Length)];

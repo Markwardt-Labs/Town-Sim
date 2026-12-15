@@ -458,6 +458,7 @@ static partial class Art
         Cisterns();
         GreatWorks();
         Tinkering();
+        Skyholm();
         Stargazing();
         Kennelmates();
         Stall();
@@ -12582,12 +12583,20 @@ static partial class Art
         string[] slim = ["f.......", ".fDDDDeD", "f.LLLL.."];
         string[] round = ["...ff...", "f.DDDD..", "fBBBBeBB", "f.BBBBB.", "..LLLL.."];
         string[] tentacled = ["..DDD..", ".BBBBB.", ".BeBeB.", "..BBB..", ".f.f.f."];
+        string[] winged = ["...fBf..", "..DDDDe.", "DDLBBBBB", "..DDDDe.", "...fBf.."];
 
-        foreach (string fish in (string[])["sunfish", "carp", "trout", "salmon", "catfish", "bass", "eel", "icefish", "cave_fish", "legend_fish", "pike", "perch", "glowfish", "sardine", "mackerel", "tuna", "pufferfish", "octopus", "snapper", "char", "golden_trout", "sturgeon", "mudfish", "koi", "snakehead", "sand_darter", "oasis_perch", "dune_eel", "clownfish", "parrotfish", "marlin", "smelt", "burbot", "lake_trout", "blenny", "wrasse", "cod", "conger", "steam_loach", "copper_koi", "hollow_catfish", "ironjaw", "emperor_koi", "tidewarden", "bluegill", "walleye", "flounder", "grayling", "gearfin", "lamp_eel", "brass_coelacanth"])
+        foreach (string fish in (string[])["sunfish", "carp", "trout", "salmon", "catfish", "bass", "eel", "icefish", "cave_fish", "legend_fish", "pike", "perch", "glowfish", "sardine", "mackerel", "tuna", "pufferfish", "octopus", "snapper", "char", "golden_trout", "sturgeon", "mudfish", "koi", "snakehead", "sand_darter", "oasis_perch", "dune_eel", "clownfish", "parrotfish", "marlin", "smelt", "burbot", "lake_trout", "blenny", "wrasse", "cod", "conger", "steam_loach", "copper_koi", "hollow_catfish", "ironjaw", "emperor_koi", "tidewarden", "bluegill", "walleye", "flounder", "grayling", "gearfin", "lamp_eel", "brass_coelacanth", "cloud_minnow", "glass_carp", "sky_ray"])
         {
-            (Rgba body, Rgba fin) = Colors(Made($"item_{fish}"));
+            // A very pale fish is mostly outline by count, so the sky's own are given their colours.
+            (Rgba body, Rgba fin) = fish switch
+            {
+                "cloud_minnow" => (Rgba.Hex("e4f4ff"), Rgba.Hex("7ca8e0")),
+                "glass_carp" => (Rgba.Hex("a8e8e4"), Rgba.Hex("4c9ca8")),
+                "sky_ray" => (Rgba.Hex("5c8cd4"), Rgba.Hex("a8d4f4")),
+                _ => Colors(Made($"item_{fish}")),
+            };
             Dictionary<char, Rgba> paint = new() { ['B'] = body, ['D'] = body.Mix("2b1a3c", 0.4f), ['f'] = fin, ['L'] = body.Mix("ffffff", 0.45f), ['e'] = "1c1020" };
-            string[] shape = fish is "eel" or "dune_eel" or "conger" or "steam_loach" or "lamp_eel" ? slim : fish is "sunfish" or "bluegill" or "pufferfish" or "parrotfish" ? round : fish == "octopus" ? tentacled : plain;
+            string[] shape = fish is "eel" or "dune_eel" or "conger" or "steam_loach" or "lamp_eel" ? slim : fish is "sunfish" or "bluegill" or "pufferfish" or "parrotfish" ? round : fish == "octopus" ? tentacled : fish == "sky_ray" ? winged : plain;
             Add($"tank_{fish}", New(shape[0].Length, shape.Length).Stamp(0, 0, paint, shape));
         }
 
@@ -12606,7 +12615,7 @@ static partial class Art
         foreach ((string bug, string[][] frames, string body, string wing, string shine) in (ReadOnlySpan<(string, string[][], string, string, string)>)[
             ("orange_tip", winged, "4a4450", "f4f4f0", "f08c24"), ("peacock_butterfly", winged, "3a1c24", "c8342c", "4c84e0"), ("cicada", winged, "5c6c2c", "d8f0f0", "c83c28"), ("hercules_beetle", beetle, "a89030", "2b1a2c", "e0cc60"),
             ("white_butterfly", winged, "4a4450", "f4f4f0", "c8d0e0"), ("swallowtail", winged, "3a2434", "f8dc50", "2b1a2c"), ("luna_moth", winged, "f4f4e8", "a0e8b8", "f8e870"), ("mantis", hopper, "58a838", "2c6c30", "a8dc54"), ("rose_chafer", beetle, "2c9c5c", "2b1a2c", "f0d860"), ("monarch", winged, "3a2420", "f08c24", "ffd060"), ("apollo", winged, "4a4450", "fdf6e0", "e04838"),
-            ("blue_morpho", winged, "2a2440", "3c84f0", "90d0ff"), ("snow_moth", winged, "8890a8", "e8f4ff", "a8c4e8"), ("desert_moth", winged, "6c5030", "dcb474", "f4dca8"), ("atlas_moth", winged, "5c2c20", "b05434", "f0c890"),
+            ("blue_morpho", winged, "2a2440", "3c84f0", "90d0ff"), ("snow_moth", winged, "8890a8", "e8f4ff", "a8c4e8"), ("desert_moth", winged, "6c5030", "dcb474", "f4dca8"), ("cloud_moth", winged, "8894c8", "f4f8ff", "8cdcec"), ("atlas_moth", winged, "5c2c20", "b05434", "f0c890"),
             ("ladybug", beetle, "d83830", "2b1a2c", "2b1a2c"), ("stag_beetle", beetle, "5c3420", "2b1a2c", "9c6840"), ("glow_beetle", beetle, "2c6450", "2b1a2c", "90ffd0"), ("scarab", beetle, "2c8c80", "2b1a2c", "f4c430"), ("water_strider", beetle, "586878", "2b1a2c", "8cb4d0"), ("firefly", beetle, "4c3c30", "2b1a2c", "fcf470"),
             ("cricket", hopper, "7c5c34", "2b1a2c", "a88454"), ("grasshopper", hopper, "68ac40", "3c6c28", "a4d868"),
             ("dragonfly", darter, "d85838", "2b1a2c", "d8f0ff"), ("damselfly", darter, "3ca8d0", "2b1a2c", "e8fcff"), ("bumblebee", bee, "f4c430", "2b1a2c", "e8f4ff")])
@@ -12883,7 +12892,7 @@ static partial class Art
 
     private static void Spreads()
     {
-        foreach (string dish in (string[])["bread", "mushroom_soup", "fish_stew", "berry_tart", "salad", "pumpkin_pie", "health_potion", "energy_tonic", "omelet", "pancakes", "pizza", "fish_taco", "fruit_salad", "lotus_dumplings", "cloudberry_cream", "cattail_fritters", "cress_sandwich", "clifftop_omelet", "hot_pot", "chowder", "cranberry_sauce", "stuffed_pepper", "cheesecake", "ratatouille", "mushroom_risotto", "seafood_paella", "blueberry_muffin", "beet_salad", "melon_sorbet", "green_tea", "lemonade", "lemon_tart", "bruschetta", "garlic_bread", "carrot_cake", "borscht", "kale_soup", "grilled_char", "lobster_dinner", "mussel_soup", "oyster_stew", "maple_candy", "cactus_salad", "sunfruit_tart", "banana_bread", "pineapple_smoothie", "pineapple_rice", "frostberry_pie", "smelt_fry", "burbot_chowder", "winter_tonic", "kelp_broth", "urchin_roll", "ship_biscuit", "samphire_salad", "cod_stew", "onsen_egg", "steamed_bun", "yuzu_tea", "coffee_cup", "rice_pudding", "truffle_pasta", "cheese_salad", "deviled_eggs", "nest_noodles", "oat_cookies", "cornbread", "rye_bread", "poppy_cake", "rice_cakes", "yam_pie", "cucumber_sandwich", "leek_tart", "zucchini_bread", "turnip_stew", "strawberry_shortcake", "radish_slaw", "glazed_roots", "cabbage_rolls", "sushi", "caviar_toast", "hearth_pie", "jelly_pudding", "pumpkin_candy", "marshmallow", "toasted_marshmallow", "roast_corn", "baked_potato", "mushroom_skewer", "baked_apple", "spit_trout", "roast_hazelnuts", "snow_pea_stir_fry", "saffron_buns", "stuffed_artichoke", "watercress_soup", "chestnut_dumplings", "frittata", "butter_tea", "trail_mix", "lettuce_wrap", "asparagus_soup", "raspberry_fool", "broccoli_bake", "poached_pear", "fig_tart", "maple_custard", "cheese_souffle", "nettle_soup", "elderflower_cordial", "rosehip_syrup", "spruce_tea", "lavender_shortbread", "pansy_salad", "sunflower_loaf", "jam_roll", "apricot_turnover", "cloudberry_crepes", "honey_cake", "coconut_macaroon", "coconut_curry", "potato_salad", "egg_sandwich", "ploughmans_plate", "truffle_fries", "garlic_snails", "mushroom_broth", "roe_rolls", "salmon_toast", "sky_sorbet", "ember_stew", "silver_bake"])
+        foreach (string dish in (string[])["bread", "mushroom_soup", "fish_stew", "berry_tart", "salad", "pumpkin_pie", "health_potion", "energy_tonic", "omelet", "pancakes", "pizza", "fish_taco", "fruit_salad", "lotus_dumplings", "cloudberry_cream", "cattail_fritters", "cress_sandwich", "clifftop_omelet", "hot_pot", "chowder", "cranberry_sauce", "stuffed_pepper", "cheesecake", "ratatouille", "mushroom_risotto", "seafood_paella", "blueberry_muffin", "beet_salad", "melon_sorbet", "green_tea", "lemonade", "lemon_tart", "bruschetta", "garlic_bread", "carrot_cake", "borscht", "kale_soup", "grilled_char", "lobster_dinner", "mussel_soup", "oyster_stew", "maple_candy", "cactus_salad", "sunfruit_tart", "banana_bread", "pineapple_smoothie", "pineapple_rice", "frostberry_pie", "smelt_fry", "burbot_chowder", "winter_tonic", "kelp_broth", "urchin_roll", "ship_biscuit", "samphire_salad", "cod_stew", "onsen_egg", "steamed_bun", "yuzu_tea", "coffee_cup", "rice_pudding", "truffle_pasta", "cheese_salad", "deviled_eggs", "nest_noodles", "oat_cookies", "cornbread", "rye_bread", "poppy_cake", "rice_cakes", "yam_pie", "cucumber_sandwich", "leek_tart", "zucchini_bread", "turnip_stew", "strawberry_shortcake", "radish_slaw", "glazed_roots", "cabbage_rolls", "sushi", "caviar_toast", "hearth_pie", "jelly_pudding", "pumpkin_candy", "marshmallow", "toasted_marshmallow", "roast_corn", "baked_potato", "mushroom_skewer", "baked_apple", "spit_trout", "roast_hazelnuts", "snow_pea_stir_fry", "saffron_buns", "stuffed_artichoke", "watercress_soup", "chestnut_dumplings", "frittata", "butter_tea", "trail_mix", "lettuce_wrap", "asparagus_soup", "raspberry_fool", "broccoli_bake", "poached_pear", "fig_tart", "maple_custard", "cheese_souffle", "nettle_soup", "elderflower_cordial", "rosehip_syrup", "spruce_tea", "lavender_shortbread", "pansy_salad", "sunflower_loaf", "jam_roll", "apricot_turnover", "cloudberry_crepes", "honey_cake", "coconut_macaroon", "coconut_curry", "potato_salad", "egg_sandwich", "ploughmans_plate", "truffle_fries", "garlic_snails", "mushroom_broth", "roe_rolls", "salmon_toast", "sky_sorbet", "ember_stew", "silver_bake", "skyberry_tart", "cloud_broth"])
         {
             Canvas picture = Made($"item_{dish}");
             Canvas small = New(10, 10);
@@ -20724,9 +20733,23 @@ static partial class Art
             "...BBBBb..H.....", "..WBBBBBbbHHH...", ".TWWWBBBbbHHEH..", "TTWWWWBBbbHHHK..",
             "TT...WBbb...KK..", ".......L.L...K..", ".......L.L......", "......LL.LL.....",
         ];
+        string[] swift =
+        [
+            "................", "................", "................", "................",
+            "................", "................", ".......HHHH.....", "......HHHHHH....",
+            "......HHHEHHKK..", ".....BBHbbbbK...", "...WWWWBbbbb....", ".WWWWWWWbbb.....",
+            "WWWWWWWBbb......", "TT.WW.L..L......", "T.....L..L......", "TT..............",
+        ];
+        string[] swiftPeck =
+        [
+            "................", "................", "................", "................",
+            "................", "................", "................", "................",
+            "......BBBB......", "...WWWWBBBbHHH..", ".WWWWWWWBbHHHH..", "WWWWWWWBbbHHEH..",
+            "TT.WWWbbbbbHHHK.", "T.....L..L...KK.", "TT....L..L...K..", "......L..L......",
+        ];
         Dictionary<string[], string[]> other = new()
         {
-            [plain] = plainPeck, [crested] = crestedPeck, [hover] = hoverBeat, [upright] = uprightBlink, [runner] = runnerPeck, [longtail] = longtailPeck, [diver] = diverPeck,
+            [swift] = swiftPeck, [plain] = plainPeck, [crested] = crestedPeck, [hover] = hoverBeat, [upright] = uprightBlink, [runner] = runnerPeck, [longtail] = longtailPeck, [diver] = diverPeck,
         };
 
         // Head, back, belly, wing, tail, beak, legs and a dark eye.
@@ -20737,6 +20760,7 @@ static partial class Art
             Add($"bird_{id}_peck", New(16, 16).Stamp(0, 0, palette, other[shape]).Outline(0.8f));
         }
 
+        Bird("sky_swift", swift, "4c8ce0", "3c6cc4", "f4f8ff", "24387c", "24387c", "f0b840");
         Bird("sparrow", plain, "8c5c34", "9c6c3c", "e8dcc0", "6c4424", "6c4424", "d8a860");
         Bird("robin", plain, "5c4c44", "7c6c5c", "e8783c", "5c4c44", "5c4c44", "e8c040");
         Bird("chickadee", plain, "2c2c34", "8c9098", "f0ece0", "6c7078", "6c7078", "2c2c34", "3c3c44");
@@ -31145,6 +31169,10 @@ static partial class Art
         Coat("enemy_moray", ("3c6c34 6c9c3c b4cc5c", "48285c 784c90 b488c8"));
         Coat("enemy_moray", ("3c6c34 6c9c3c b4cc5c", "6c4c1c a87c28 e0bc50"));
         Coat("enemy_mosquito", ("342430 5c4450 8c6c70", "1c3034 2c5458 5c8c8c"));
+        Coat("enemy_gustling", ("7c9cd0 bcd8f4 f4fcff", "54507c 8884ac c4c0dc"));
+        Coat("enemy_gustling", ("7c9cd0 bcd8f4 f4fcff", "c87c8c f8b8a0 fff0d8"));
+        Coat("enemy_weathercock", ("8c5a24 c8903c f4d07c", "2c6c5c 48a088 98dcc0"), ("843428 bc603c ec9c68", "8c5a24 c8903c f4d07c"));
+        Coat("enemy_weathercock", ("8c5a24 c8903c f4d07c", "5c6480 94a0b6 e4ecf8"), ("843428 bc603c ec9c68", "34406c 5870a8 a4c0ec"));
     }
 }
 
@@ -37414,5 +37442,904 @@ static partial class Art
         Canvas deepFace = Deepened(face, steel, silver, bright);
         deepFace.Rect(0, 10, 16, 1, "46c4c0").Rect(0, 9, 16, 1, "1c7c84").Rect(0, 11, 16, 1, "145058").Rect(11, 8, 2, 5, silver[2]).Rect(11, 8, 2, 1, silver[3]).Rect(11, 10, 2, 1, "c4fcf0").Px(5, 10, "8cf4e4");
         Add("vault_deep_face", deepFace);
+    }
+}
+
+// Skyholm, the isle above the clouds: its sky and hanging rock, what stands and grows there, what is caught, cooked and worn
+// there, and the creatures that ride its winds.
+static partial class Art
+{
+    private static readonly Rgba SkyBlue = "84c4ee";
+
+    private static void Skyholm()
+    {
+        SkyGround();
+        SkyScenery();
+        SkyGoods();
+        SkyFish();
+        SkyOrnaments();
+        SkyHats();
+        SkyBeasts();
+    }
+
+    private static void SkyGround()
+    {
+        // The open sky is one flat blue to the edge of every tile, so that any two meet unseen; each cut has its own faint
+        // cloud far below, kept clear of the edges.
+        for (int kind = 0; kind < 4; kind++)
+        {
+            Canvas c = New(16, 16).Rect(0, 0, 16, 16, SkyBlue);
+
+            if (kind == 0)
+            {
+                c.Px(4, 5, "8cc8ee").Px(5, 5, "8cc8ee").Px(11, 11, "8cc8ee").Px(12, 11, "8cc8ee");
+            }
+            else if (kind == 1)
+            {
+                FarCloud(c, (5.5f, 6, 3.6f, 1.9f), (8, 5, 2.6f, 2), (10, 6.5f, 2.8f, 1.4f));
+                c.Px(11, 12, "8cc8ee").Px(12, 12, "8cc8ee").Px(13, 12, "8cc8ee");
+            }
+            else if (kind == 2)
+            {
+                FarCloud(c, (9, 11.5f, 3.4f, 1.7f), (11.5f, 10.5f, 2.6f, 1.8f));
+                c.Px(2, 4, "90caf0").Px(3, 4, "98cef0").Px(4, 4, "90caf0");
+            }
+            else
+            {
+                FarCloud(c, (4.5f, 10.5f, 2.6f, 1.3f));
+                FarCloud(c, (11, 4, 2.4f, 1.2f));
+                c.Line(6, 13, 10, 13, "8ccaee").Line(8, 12, 9, 12, "8ccaee");
+            }
+
+            Add(kind == 0 ? "sky" : $"sky{kind}", c);
+        }
+
+        for (int kind = 0; kind < 4; kind++)
+        {
+            Add(kind == 0 ? "sky_cliff" : $"sky_cliff{kind}", SkyCliff(kind));
+        }
+
+        for (int frame = 0; frame < 4; frame++)
+        {
+            Add($"updraft_{frame}", Updraft(frame));
+        }
+
+        for (int kind = 0; kind < 3; kind++)
+        {
+            Add($"cloud_wisp_{kind}", CloudWisp(kind));
+        }
+    }
+
+    // A soft heap of cloud seen from above and a long way down: a shaded underside with a paler crown.
+    private static void FarCloud(Canvas c, params (float X, float Y, float Rx, float Ry)[] heaps)
+    {
+        void Layer(float dx, float dy, float shrink, Rgba tone)
+        {
+            Canvas layer = New(c.W, c.H);
+
+            foreach ((float x, float y, float rx, float ry) in heaps)
+            {
+                layer.Ellipse(x + dx, y + dy, rx * shrink, ry * shrink, tone);
+            }
+
+            c.Blit(layer, 0, 0);
+        }
+
+        Layer(0.4f, 0.9f, 1, "7cbce8");
+        Layer(0, 0, 1, "a4d4f4");
+        Layer(-0.4f, -0.4f, 0.62f, "c0e2f8");
+    }
+
+    // The underside of the isle, hung below the edge of the land: a lip of turf and earth over broken rock that ends ragged,
+    // with a root or two trailing. The two columns at each side are alike in every cut, so that any two cuts join.
+    private static Canvas SkyCliff(int kind)
+    {
+        int[] depth = kind switch
+        {
+            1 => [9, 9, 11, 13, 14, 13, 10, 8, 7, 9, 10, 9, 8, 7, 9, 9],
+            2 => [9, 9, 8, 7, 9, 11, 10, 12, 15, 14, 12, 9, 10, 11, 9, 9],
+            3 => [9, 9, 10, 9, 7, 6, 8, 10, 9, 8, 11, 13, 12, 10, 9, 9],
+            _ => [9, 9, 10, 12, 11, 8, 9, 11, 12, 10, 8, 10, 12, 11, 9, 9],
+        };
+        Canvas c = New(16, 16);
+
+        for (int x = 0; x < 16; x++)
+        {
+            c.Rect(x, 0, 1, depth[x], "74586c");
+        }
+
+        void Stone(float cx, float cy, float rx, float ry)
+        {
+            for (int y = (int)(cy - ry) - 1; y <= (int)(cy + ry) + 1; y++)
+            {
+                for (int x = (int)(cx - rx) - 1; x <= (int)(cx + rx) + 1; x++)
+                {
+                    float dx = (x + 0.5f - cx) / rx;
+                    float dy = (y + 0.5f - cy) / ry;
+                    int at = (x + 16) % 16;
+
+                    if ((dx * dx) + (dy * dy) <= 1 && y >= 0 && y < depth[at])
+                    {
+                        float lit = (-dx - dy) * 0.707f;
+                        c.Px(at, y, lit > 0.4f ? "b4968c" : lit < -0.45f ? "5c4460" : "8c7074");
+                    }
+                }
+            }
+        }
+
+        // The stones at the seam are the same in every cut.
+        Stone(0, 5.5f, 2.6f, 2.4f);
+        Stone(16, 5.5f, 2.6f, 2.4f);
+
+        (float X, float Y, float Rx, float Ry)[] stones = kind switch
+        {
+            1 => [(5, 7, 3.2f, 3), (10.5f, 5, 2.8f, 2), (4.5f, 11.5f, 2, 2.4f), (10.5f, 8.5f, 2, 1.8f)],
+            2 => [(5, 5.5f, 2.6f, 2.2f), (9.5f, 9, 3.4f, 3.6f), (13, 5.5f, 1.8f, 2), (8.5f, 13, 1.6f, 2)],
+            3 => [(4.5f, 6, 2.4f, 2.2f), (8.5f, 6.5f, 2.6f, 2.6f), (11.5f, 9.5f, 2.8f, 3)],
+            _ => [(4, 7.5f, 2.8f, 3), (8.5f, 6, 2.4f, 2.4f), (12, 8.5f, 2.6f, 2.8f), (8, 10.5f, 2, 1.8f)],
+        };
+
+        foreach ((float x, float y, float rx, float ry) in stones)
+        {
+            Stone(x, y, rx, ry);
+        }
+
+        // Turf over a band of brown earth that dips unevenly into the rock.
+        for (int x = 0; x < 16; x++)
+        {
+            int soil = x is 3 or 4 or 9 or 13 ? 4 : x is 6 or 11 ? 2 : 3;
+            c.Px(x, 0, x % 5 == 2 ? "5c8c3c" : "3c6c38").Rect(x, 1, 1, soil - 1, "7c5038").Px(x, soil, "4c3040");
+
+            if (x % 4 == 1)
+            {
+                c.Px(x, 1, "4c7c3c");
+            }
+
+            if (x % 6 == 3)
+            {
+                c.Px(x, 2, "a87850");
+            }
+        }
+
+        // The ragged foot falls into shadow and is edged dark.
+        for (int x = 0; x < 16; x++)
+        {
+            c.Px(x, depth[x] - 2, c.Get(x, depth[x] - 2).Mix("2b1a3c", 0.25f));
+            c.Px(x, depth[x] - 1, c.Get(x, depth[x] - 1).Mix("2b1a3c", 0.5f));
+            c.Px(x, depth[x], "2b1a2c");
+        }
+
+        (int X, int Length, int Lean)[] roots = kind switch
+        {
+            1 => [(7, 5, 1), (12, 3, -1)],
+            2 => [(3, 6, -1), (12, 4, 1)],
+            3 => [(2, 3, 1), (6, 7, 1)],
+            _ => [(5, 5, -1), (10, 3, 1)],
+        };
+
+        foreach ((int x, int length, int lean) in roots)
+        {
+            for (int step = 0; step < length && depth[x] + step < 16; step++)
+            {
+                int at = x + (step > length / 2 ? lean : 0);
+                c.Px(at, depth[x] + step, step == length - 1 ? "c49464" : "8c6040");
+            }
+        }
+
+        return c;
+    }
+
+    // A column of rising air: two streaks wound round each other, those in front brighter than those behind, a ring of
+    // stirred dust at the foot and a couple of leaves carried up. Four pictures make one seamless climb.
+    private static Canvas Updraft(int frame)
+    {
+        Canvas c = New(16, 32);
+
+        float Reach(float y) => 3.2f + ((30 - y) / 30f * 2.6f);
+        float Fade(int y) => y < 8 ? (y + 1) / 9f : 1;
+
+        for (int y = 1; y < 30; y++)
+        {
+            float half = Reach(y);
+
+            for (int x = (int)(8 - half + 1); x < (int)(8 + half - 1); x++)
+            {
+                c.Px(x, y, Rgba.Hex("e4fcff", (int)(30 * Fade(y))));
+            }
+        }
+
+        for (int strand = 0; strand < 3; strand++)
+        {
+            for (int step = 0; step < 31 * 4; step++)
+            {
+                float y = step / 4f;
+                float a = (MathF.Tau * (y + (frame * 4)) / 16f) + (strand * MathF.Tau / 3);
+                float x = 8 + (MathF.Sin(a) * Reach(y));
+                bool front = MathF.Cos(a) > 0;
+                int px = (int)x;
+                int py = (int)y;
+                Rgba tone = front ? Rgba.Hex(strand == 1 ? "b4f4ec" : "ffffff", (int)(215 * Fade(py))) : Rgba.Hex("a8e4ec", (int)(100 * Fade(py)));
+
+                if (c.Get(px, py).A < tone.A)
+                {
+                    c.Clear(px, py);
+                    c.Px(px, py, tone);
+                }
+            }
+        }
+
+        foreach ((int start, float turn, Rgba leaf, Rgba dark) in ((int, float, Rgba, Rgba)[])[(26, 0.6f, "8ccc50", "3c7838"), (10, 3.9f, "f0c048", "a86c28")])
+        {
+            int y = ((start - (frame * 8)) % 32 + 32) % 32;
+            float a = turn + (frame * MathF.PI / 2);
+            int x = (int)(8 + (MathF.Cos(a) * 4));
+            c.Px(x, y, leaf).Px(x + 1, y, leaf).Px(x + 1, y - 1, leaf).Px(x, y + 1, dark).Px(x - 1, y + 1, dark);
+        }
+
+        c.Ellipse(8, 29.5f, 6.5f, 2.2f, Rgba.Hex("e8fcff", 90)).Ellipse(8, 29.5f, 3.6f, 1.1f, Rgba.Hex("ffffff", 120));
+
+        for (int speck = 0; speck < 6; speck++)
+        {
+            float a = (speck * MathF.Tau / 6) + (frame * MathF.Tau / 24);
+            c.Px((int)(8 + (MathF.Cos(a) * 6.6f)), (int)(29.5f + (MathF.Sin(a) * 2)), Rgba.Hex("ffffff", 210));
+        }
+
+        return c;
+    }
+
+    private static Canvas CloudWisp(int kind)
+    {
+        Canvas c = New(32, 12);
+        (float X, float Y, float Rx, float Ry)[] heaps = kind switch
+        {
+            1 => [(9, 7.5f, 7.5f, 2.6f), (15, 5.5f, 5.5f, 3.6f), (22, 7, 8, 2.4f)],
+            2 => [(8, 5.5f, 5.5f, 2.2f), (13, 6.5f, 7, 2.8f), (23, 6, 5, 2), (20, 7.5f, 6, 1.8f)],
+            _ => [(11, 7, 7, 3), (18, 5.5f, 6, 3.8f), (24, 7.5f, 5.5f, 2.4f)],
+        };
+
+        void Layer(float dy, float shrink, Rgba tone)
+        {
+            Canvas layer = New(32, 12);
+
+            foreach ((float x, float y, float rx, float ry) in heaps)
+            {
+                layer.Ellipse(x, y + dy, rx * shrink, ry * shrink, tone);
+            }
+
+            for (int py = 0; py < 12; py++)
+            {
+                for (int px = 0; px < 32; px++)
+                {
+                    Rgba was = layer.Get(px, py);
+
+                    if (was.A > 0)
+                    {
+                        c.Px(px, py, was);
+                    }
+                }
+            }
+        }
+
+        Layer(0.6f, 1, Rgba.Hex("c4dcf4", 80));
+        Layer(-0.2f, 0.78f, Rgba.Hex("f0f8ff", 100));
+        Layer(-1, 0.45f, Rgba.Hex("ffffff", 130));
+
+        // Trailing threads where the wind draws it out.
+        (int X, int Y, int Length)[] trails = kind switch
+        {
+            1 => [(1, 8, 4), (27, 6, 4)],
+            2 => [(0, 6, 4), (25, 8, 6), (15, 10, 5)],
+            _ => [(1, 7, 4), (3, 9, 5), (27, 9, 3)],
+        };
+
+        foreach ((int x, int y, int length) in trails)
+        {
+            c.Line(x, y, x + length - 1, y, Rgba.Hex("e8f4ff", 80));
+        }
+
+        return c;
+    }
+
+    private static void SkyScenery()
+    {
+        for (int look = 0; look <= 2; look++)
+        {
+            Add(Look("aurel_pillar", look), AurelPillar(look));
+            Add(Look("sky_tree", look), SkyTree(look));
+        }
+
+        Add("lift_balloon", LiftBalloon());
+        Add("lift_balloon_1", LiftBalloon(-1));
+        Add("lift_balloon_2", LiftBalloon(1));
+
+        Shapes("ore_skystone", SkystoneOre);
+        Drawn("skystone", c =>
+        {
+            c.Ellipse(8, 8.5f, 7.8f, 7.4f, Rgba.Hex("a8e8ff", 70));
+            Part(c, l => l.Poly("8cc4f0", (3, 10), (5, 4), (9, 2), (13, 6), (13, 11), (9, 14), (5, 13)), 0.6f);
+            c.Poly("d4f4ff", (5, 5), (9, 3), (8, 8), (4, 10)).Poly("5c8cd0", (13, 7), (13, 11), (9, 13), (8, 8)).Line(8, 8, 9, 3, "ffffff").Line(8, 8, 12, 6, "b4e0fc").Px(6, 6, "ffffff").Px(7, 5, "ffffff").Px(7, 11, "c4ecff");
+            c.Px(2, 3, "e4faff").Px(14, 2, "e4faff").Px(14, 3, "ffffff").Px(13, 3, "e4faff").Px(15, 3, "e4faff").Px(14, 4, "e4faff").Px(2, 13, "c4ecff");
+        });
+    }
+
+    // A broken column of the old builders, pale and fluted, with a thread of aether still alight in its face.
+    private static Canvas AurelPillar(int look)
+    {
+        Canvas c = New(16, 32);
+        Ramp marble = new("8c8494", "c4bcb8", "ece4d4");
+        (int X, int Y)[] top = look switch
+        {
+            1 => [(4, 11), (6, 14), (8, 12), (9, 15), (12, 13)],
+            2 => [(4, 6), (6, 5), (7, 2), (9, 6), (12, 8)],
+            _ => [(4, 8), (6, 4), (8, 7), (10, 6), (12, 10)],
+        };
+
+        Part(c, l => l.Poly(marble.Mid, [.. top, (12, 27), (4, 27)]), 0.7f);
+
+        // The broken head catches the light; below it the flutes turn from lit to shaded.
+        for (int x = 4; x < 12; x++)
+        {
+            int head = 0;
+
+            while (head < 27 && c.Get(x, head) != marble.Mid)
+            {
+                head++;
+            }
+
+            for (int y = head; y < 27 && c.Get(x, y) == marble.Mid; y++)
+            {
+                c.Px(x, y, y == head ? marble.Light.Mix("ffffff", 0.45f) : x is 4 or 5 ? marble.Light : x is 9 or 11 ? marble.Dark : marble.Mid);
+            }
+        }
+
+        // A collar of brass, and the plinth it stands on.
+        Part(c, l => l.Box(3, 22, 10, 3, Brass), 0.65f);
+        Part(c, l => l.Box(3, 26, 10, 3, marble).Box(2, 28, 12, 3, marble), 0.7f);
+        c.Px(5, 23, "fff0b0").Px(10, 23, "5c3818");
+
+        int from = look == 1 ? 17 : look == 2 ? 10 : 12;
+
+        c.Ellipse(7.5f, (from + 21) / 2f, 2.4f, ((21 - from) / 2f) + 2, Rgba.Hex("6ce4d4", 50));
+        c.Rect(7, from, 1, 22 - from, Aether.Mid);
+
+        for (int y = from + 1; y < 21; y += 4)
+        {
+            c.Px(6, y, Aether.Dark).Px(7, y, Aether.Light).Px(8, y, Aether.Mid).Px(7, y + 1, Aether.Light);
+        }
+
+        c.Px(7, from, Aether.Light).Px(7, 29, Aether.Mid).Px(8, 29, Aether.Light);
+
+        // Cracks, a creeper and a fallen piece.
+        if (look == 2)
+        {
+            c.Line(10, 12, 9, 15, marble.Dark).Line(9, 15, 10, 18, marble.Dark).Line(4, 27, 5, 21, "5c9c4c").Px(4, 23, "8ccc60").Px(6, 20, "8ccc60").Px(5, 18, "5c9c4c");
+        }
+        else
+        {
+            c.Line(11, 13, 9, 17, marble.Dark).Px(5, 19, marble.Dark).Px(10, 19, "8c8494").Line(12, 27, 11, 21, "5c9c4c").Px(12, 23, "8ccc60").Px(10, 20, "8ccc60");
+        }
+
+        if (look != 2)
+        {
+            Part(c, l => l.Poly(marble.Mid, (0, 27), (3, 26), (5, 29), (3, 31), (0, 31)).Line(1, 28, 3, 27, marble.Light), 0.65f);
+        }
+
+        return Grounded(c, 1, 2, 70);
+    }
+
+    // A tree bent by a wind that never drops: a leaning trunk with every bough and leaf streaming off to one side.
+    private static Canvas SkyTree(int look)
+    {
+        Canvas c = New(32, 46);
+        Ramp bark = new("4c3448", "7c5c5c", "a88478");
+        Ramp leaf = new("24606c", "3c9c8c", "98dcb4");
+        int lean = look == 1 ? 3 : 0;
+        int rise = look == 2 ? -3 : 0;
+
+        Part(c, l =>
+        {
+            l.Poly(bark.Mid, (7, 44), (10, 40), (11, 33), (13, 26), (17 + lean, 19 + rise), (20 + lean, 20 + rise), (16, 28), (14, 35), (15, 41), (19, 44));
+            l.Line(12, 30, 7, 24, bark.Mid).Line(12, 29, 7, 23, bark.Mid);
+            l.Line(17 + lean, 20 + rise, 24 + lean, 16 + rise, bark.Mid).Line(17 + lean, 19 + rise, 24 + lean, 15 + rise, bark.Mid);
+            l.Line(16 + lean, 20 + rise, 14 + lean, 11 + rise, bark.Mid).Line(17 + lean, 20 + rise, 15 + lean, 11 + rise, bark.Mid);
+        }, 0.7f);
+        c.Line(11, 39, 12, 32, bark.Light).Line(12, 31, 17 + lean, 21 + rise, bark.Light).Line(14, 40, 13, 35, bark.Dark).Line(14, 34, 16, 28, bark.Dark);
+        c.Line(10, 44, 4, 45, bark.Dark).Line(16, 44, 22, 45, bark.Dark);
+
+        // Flat pads of leaves, each drawn out to leeward in a point.
+        void Pad(float x, float y, float rx, float ry)
+        {
+            Part(c, l => l.Ball(x, y, rx, ry, leaf).Poly(leaf.Mid, ((int)(x + rx - 3), (int)(y - ry + 1)), ((int)MathF.Min(31, x + rx + 4), (int)y), ((int)(x + rx - 3), (int)(y + ry - 1))), 0.62f);
+
+            for (int streak = 0; streak < 4; streak++)
+            {
+                int sx = (int)(x - (rx * 0.6f) + (streak * rx * 0.42f));
+                int sy = (int)(y - (ry * 0.4f) + (streak % 2 * ry * 0.7f));
+                c.Px(sx, sy, leaf.Light).Px(sx + 1, sy, leaf.Light).Px(sx + 2, sy + 1, leaf.Dark).Px(sx + 3, sy + 1, leaf.Dark);
+            }
+        }
+
+        if (look == 2)
+        {
+            Pad(7, 23, 5.5f, 3.4f);
+            Pad(22, 18, 7.5f, 4);
+            Pad(14, 12, 8, 4.6f);
+            Pad(20, 6, 7, 3.6f);
+        }
+        else
+        {
+            Pad(7, 23, 6, 3.8f);
+            Pad(23 + lean, 17 + rise, 6.5f, 4.2f);
+            Pad(14 + lean, 11 + rise, 8.5f, 5);
+            Pad(21 + lean, 6 + rise, 6, 3.6f);
+        }
+
+        // Loose leaves carried away.
+        c.Px(29, 26, leaf.Mid).Px(30, 25, leaf.Light).Px(26, 30 + rise, leaf.Light).Px(27, 30 + rise, leaf.Mid);
+
+        return Grounded(c, 3, 2, 70);
+    }
+
+    // A patched gas bag netted in brass, a wicker basket under it and a line to a peg that keeps it from leaving.
+    // The bag drifts a pixel to either side on its ropes while the basket stays put.
+    private static Canvas LiftBalloon(int lean = 0)
+    {
+        Canvas c = New(32, 46);
+        Canvas bag = New(32, 46);
+        Ramp wicker = new("6c4428", "a87440", "d8a860");
+
+        Part(bag, l => l.Ball(15, 13, 13, 12.4f, Canvaswork).Poly(Canvaswork.Mid, (6, 20), (24, 20), (19, 27), (11, 27)).Poly(Canvaswork.Dark, (20, 20), (24, 20), (19, 27), (16, 27)), 0.72f);
+
+        // Gores follow the curve of the bag.
+        foreach (float rib in (float[])[-0.68f, -0.26f, 0.26f, 0.68f])
+        {
+            for (int y = 2; y < 26; y++)
+            {
+                float dy = (y + 0.5f - 13) / 12.4f;
+                float wide = y > 20 ? 9 - ((y - 20) * 0.75f) : 13 * MathF.Sqrt(MathF.Max(0, 1 - (dy * dy)));
+                int x = (int)(15 + (rib * wide));
+
+                if (bag.Solid(x, y))
+                {
+                    bag.Px(x, y, Canvaswork.Dark);
+                }
+            }
+        }
+
+        // Patches stitched on over the years.
+        foreach ((int x, int y, int w, int h, Rgba tone, Rgba shade) in ((int, int, int, int, Rgba, Rgba)[])[(5, 9, 5, 5, "cc5c48", "943c40"), (19, 6, 4, 4, "5c8cb4", "3c5c8c"), (17, 16, 6, 4, "8cac5c", "5c7c44")])
+        {
+            bag.Rect(x, y, w, h, tone).Rect(x, y + h - 1, w, 1, shade).Rect(x + w - 1, y, 1, h, shade);
+
+            for (int stitch = 0; stitch < w; stitch += 2)
+            {
+                bag.Px(x + stitch, y - 1, "6c4c3c").Px(x + stitch, y + h, "6c4c3c");
+            }
+        }
+
+        // A brass band about the middle and a valve cap on top.
+        Part(bag, l => l.Rect(3, 13, 25, 2, Brass.Mid).Rect(3, 13, 25, 1, Brass.Light), 0.6f);
+        Rivets(bag, 5, 14, 6, 4, "fff0b0", "5c3818");
+        Part(bag, l => l.Box(12, 0, 7, 3, Brass), 0.65f);
+        Part(bag, l => l.Box(10, 27, 11, 2, Brass), 0.65f);
+
+        c.Blit(bag, lean, 0);
+
+        // Ropes to the basket, and a little burner between them.
+        c.Line(11 + lean, 29, 9, 35, "8c6c4c").Line(19 + lean, 29, 21, 35, "8c6c4c").Line(13 + lean, 29, 13, 35, "6c5038").Line(17 + lean, 29, 17, 35, "6c5038");
+        Part(c, l => l.Rect(14, 31, 3, 3, Copper.Mid).Rect(14, 31, 3, 1, Copper.Light), 0.6f);
+        c.Px(15, 29, "ffe068").Px(15, 30, "fc9c2c");
+
+        Part(c, l => l.Poly(wicker.Mid, (8, 35), (23, 35), (21, 43), (10, 43)), 0.72f);
+
+        for (int y = 36; y < 43; y += 2)
+        {
+            for (int x = 10; x < 21; x++)
+            {
+                c.Px(x, y, (x + (y / 2)) % 3 == 0 ? wicker.Dark : wicker.Light);
+                c.Px(x, y + 1, (x + (y / 2)) % 3 == 0 ? wicker.Mid : wicker.Dark);
+            }
+        }
+
+        Part(c, l => l.Box(7, 34, 17, 3, wicker), 0.7f);
+        Part(c, l => l.Ball(8, 40, 2, 2.4f, new Ramp("8c7450", "b8a074", "dcc898")), 0.65f);
+        c.Line(8, 34, 8, 38, "6c5038");
+
+        // The mooring line and its peg.
+        c.Line(23, 37, 28, 41, "c4a878").Line(28, 41, 29, 43, "a8885c");
+        Part(c, l => l.Rect(28, 41, 2, 4, Iron.Mid).Rect(27, 41, 4, 1, Iron.Light), 0.65f);
+
+        return Grounded(c, 2, 2, 70);
+    }
+
+    private static Canvas SkystoneOre(int look = 0)
+    {
+        Canvas c = OreStone("ore_skystone", new Ramp("3c4468", "606c94", "92a0c0"), look);
+
+        // Pointed shards stand out of the stone, a pale light about each.
+        foreach ((int x, int y) in Veins(look, [(5, 9), (10, 7), (9, 12)]))
+        {
+            c.Ellipse(x + 0.5f, y - 1, 2.6f, 3.4f, Rgba.Hex("b4ecff", 60));
+            Part(c, l => l.Poly("8cc8f8", (x - 2, y), (x, y - 5), (x + 1, y - 5), (x + 2, y - 1), (x + 1, y + 2), (x - 1, y + 2)).Px(x, y - 4, "8cc8f8"), 0.5f);
+            c.Line(x - 1, y, x, y - 3, "e4f8ff").Px(x, y - 4, "ffffff").Px(x, y, "c4ecff").Px(x + 1, y - 1, "5c8cd8").Px(x + 1, y, "5c8cd8").Px(x, y + 1, "6ca0e4");
+        }
+
+        c.Px(12, 12, "c4ecff").Px(3, 12, "c4ecff");
+        return c;
+    }
+
+    private static void SkyGoods()
+    {
+        // Berries the blue of a clear morning, in a cluster under two leaves.
+        Drawn("skyberry", c =>
+        {
+            Part(c, l => l.Line(8, 2, 8, 6, "5c7c3c").Poly("6cb454", (8, 4), (4, 1), (2, 3), (4, 5)).Poly("4c9448", (8, 4), (12, 1), (14, 3), (11, 6)).Line(4, 3, 7, 4, "a8dc70"), 0.6f);
+
+            foreach ((float x, float y, float r) in ((float, float, float)[])[(5.2f, 8, 2.8f), (10.8f, 8, 2.8f), (8, 11.6f, 3.1f)])
+            {
+                Part(c, l => l.Ball(x, y, r, r, new Ramp("2c5cac", "4c9ce4", "a8e4fc")), 0.62f);
+                c.Px((int)x - 1, (int)y - 1, "ffffff").Px((int)x, (int)y + 1, "2c4c94");
+            }
+        });
+
+        // A mushroom whose cap is heaped like fair weather cloud.
+        Drawn("cloud_cap", c =>
+        {
+            Part(c, l => l.Poly("e8d8c4", (6, 8), (10, 8), (11, 14), (5, 14)).Line(6, 9, 6, 13, "fcf4e4").Line(9, 9, 10, 13, "c4ac9c"), 0.65f);
+            Ramp puff = new("9cb4dc", "dce8fc", "ffffff");
+            Part(c, l => l.Ball(4.5f, 7.5f, 3.4f, 2.8f, puff).Ball(11.5f, 7.5f, 3.4f, 2.8f, puff).Ball(8, 5, 4.4f, 3.8f, puff).Rect(4, 8, 8, 2, puff.Mid).Rect(5, 9, 6, 1, puff.Dark), 0.65f);
+            c.Px(6, 3, "ffffff").Px(7, 3, "ffffff").Px(10, 7, "b4c8ec").Px(5, 7, "b4c8ec").Px(3, 14, "7cb454").Px(4, 13, "5c9444").Px(12, 14, "7cb454");
+        });
+
+        // A tuft of thistle silk with its seed still hanging under it.
+        Drawn("drift_down", c =>
+        {
+            for (int ray = 0; ray < 13; ray++)
+            {
+                float a = MathF.PI + (ray * MathF.PI * 1.34f / 12) - (MathF.PI * 0.17f);
+                float length = ray % 2 == 0 ? 6.4f : 5;
+                c.Line(8, 8, (int)MathF.Round(8 + (MathF.Cos(a) * length)), (int)MathF.Round(8 + (MathF.Sin(a) * length)), ray % 2 == 0 ? "e4ecf8" : "ffffff");
+            }
+
+            c.Ellipse(8, 7, 3.2f, 2.8f, "f4f8ff").Ellipse(7.4f, 6.4f, 1.6f, 1.4f, "ffffff").Px(9, 8, "c4d0e8").Px(10, 7, "c4d0e8");
+            c.Line(8, 9, 8, 11, "c4b49c");
+            Part(c, l => l.Ellipse(8, 12.8f, 1.6f, 2.2f, "9c7448"), 0.6f);
+            c.Px(7, 12, "c49c64");
+        });
+
+        Drawn("skyberry_tart", c =>
+        {
+            Part(c, l => l.Ellipse(8, 11, 7.2f, 3.8f, "b4783c").Rect(1, 8, 14, 3, "b4783c").Ellipse(8, 8, 7.2f, 3.8f, "ecb868"), 0.68f);
+            c.Ellipse(8, 8, 5.6f, 2.7f, "fcf0d8");
+
+            foreach (int x in (int[])[2, 4, 6, 8, 10, 12])
+            {
+                c.Px(x, 11, "d89c54").Px(x + 1, 12, "8c5428");
+            }
+
+            foreach ((float x, float y) in ((float, float)[])[(5, 7), (11, 7), (8, 6), (7, 9), (10.5f, 9.2f)])
+            {
+                Part(c, l => l.Ball(x, y, 1.7f, 1.6f, new Ramp("2c5cac", "4c9ce4", "a8e4fc")), 0.55f);
+                c.Px((int)x - 1, (int)y - 1, "e8faff");
+            }
+
+            c.Px(8, 3, "6cb454").Px(9, 2, "a8dc70").Px(10, 3, "4c9448").Px(3, 6, "ffd890").Px(4, 5, "ffd890");
+        });
+
+        Drawn("cloud_broth", c =>
+        {
+            Bowl(c, "f0d890", "5c7cb4", "3c5488");
+            c.Ellipse(8, 8, 5.8f, 2.2f, "bce4e4");
+            Ramp puff = new("b4c4e0", "e8f0fc", "ffffff");
+            Part(c, l => l.Ball(6, 7.4f, 2.4f, 1.9f, puff).Ball(9, 6.8f, 2.6f, 2.3f, puff).Ball(11.4f, 8, 1.8f, 1.5f, puff), 0.45f);
+            c.Px(4, 8, "5c9c4c").Px(5, 9, "8ccc60").Px(10, 9, "4c9ce4").Px(8, 6, "ffffff");
+            c.Px(5, 3, Rgba.Hex("fffaf4", 150)).Px(6, 2, Rgba.Hex("fffaf4", 135)).Px(5, 1, Rgba.Hex("fffaf4", 110)).Px(10, 2, Rgba.Hex("fffaf4", 145)).Px(11, 1, Rgba.Hex("fffaf4", 115));
+        });
+    }
+
+    private static void SkyFish()
+    {
+        // A little white darter with fins as ragged as a scrap of cloud.
+        Item("cloud_minnow", Fishy("ffffff", "c8e4f8", "6c9cd4", "eef8ff", "9cc4ec"),
+            "..............",
+            "..............",
+            "..............",
+            "..............",
+            "......444.....",
+            "44...33333....",
+            ".44.3322233...",
+            "..44225255k2..",
+            ".44.2222222W..",
+            "44...11111....",
+            "......44.4....",
+            "..............",
+            "..............",
+            "..............");
+
+        // Deep bodied and clear as a windowpane, so that its spine and ribs show.
+        Dictionary<char, Rgba> glass = Fishy(Rgba.Hex("e4fcf8", 170), Rgba.Hex("a8e4e4", 175), "4c9ca8", "88d4dc", "ffffff");
+        Item("glass_carp", glass,
+            "..............",
+            "..............",
+            "......444.....",
+            ".....33333....",
+            "4...3322533...",
+            "44.32252252W..",
+            "444225225222k.",
+            ".4455555555222",
+            "4442252252222.",
+            "44.12252251j..",
+            "4...1111111...",
+            "......44.44...",
+            "..............",
+            "..............");
+
+        // Wide wings, pale at the tips and spotted like stars, and a long whip of a tail.
+        Item("sky_ray", Fishy("d4ecfc", "4c7cc4", "2c4484", "8cc0ec", "f4f8ff"),
+            "..............",
+            "......44......",
+            ".....4224.....",
+            "....422224....",
+            "...42k22k24...",
+            "..4225222224..",
+            ".422222252224.",
+            "42252222222224",
+            "4223322332224.",
+            ".44..3333..44.",
+            "......33......",
+            ".......3......",
+            "........3.....",
+            ".........333..");
+
+        foreach (string fish in (string[])["cloud_minnow", "glass_carp", "sky_ray"])
+        {
+            SmokedFish(fish);
+        }
+
+        Roe("cloud_minnow", "e4f4ff", "6c9cd4");
+        Roe("glass_carp", "a8ecd8", "2c7c8c");
+        Roe("sky_ray", "8cb4f0", "2c3c74");
+    }
+
+    private static void SkyOrnaments()
+    {
+        for (int frame = 0; frame <= 2; frame++)
+        {
+            Add(frame == 0 ? "storm_bell" : $"storm_bell_{frame}", StormBell(frame));
+        }
+
+        Drawn("storm_bell", c =>
+        {
+            Part(c, l => l.Rect(2, 3, 2, 12, Wood.Mid).Rect(2, 3, 1, 12, Wood.Light).Rect(12, 3, 2, 12, Wood.Dark).Rect(1, 2, 14, 2, Wood.Mid).Rect(1, 2, 14, 1, Wood.Light), 0.7f);
+            Part(c, l => l.Poly(Brass.Mid, (6, 5), (10, 5), (11, 10), (12, 11), (4, 11), (5, 10)).Line(6, 6, 6, 9, Brass.Light).Line(9, 6, 10, 10, Brass.Dark).Rect(4, 11, 8, 1, Brass.Light), 0.65f);
+            c.Px(8, 4, Brass.Dark).Px(8, 12, "5c3818").Px(8, 13, Brass.Mid).Px(7, 6, "fff8d0");
+        });
+
+        for (int look = 0; look <= 2; look++)
+        {
+            string name = look == 0 ? "cloud_globe" : $"cloud_globe_look{look}";
+
+            for (int frame = 0; frame <= 3; frame++)
+            {
+                Add(frame == 0 ? name : $"{name}_{frame}", CloudGlobe(look, frame));
+            }
+        }
+
+        Drawn("cloud_globe", c =>
+        {
+            Part(c, l => l.Ellipse(8, 7, 6.2f, 6.2f, "a8d8f4"), 0.6f);
+            c.Ellipse(8, 7.4f, 5, 5, "bce4fa");
+            c.Rect(5, 8, 6, 1, "6cb454").Rect(6, 9, 4, 1, "8c5c40").Rect(7, 10, 2, 1, "6c4438").Px(9, 6, "3c8c48").Px(9, 7, "3c8c48").Px(8, 7, "5cac58");
+            c.Ellipse(5.8f, 4.8f, 2.4f, 1.4f, "ffffff").Ellipse(7.4f, 4.2f, 1.6f, 1.4f, "ffffff").Px(4, 3, "ffffff").Px(3, 5, "ffffff").Px(3, 6, "e8f8ff").Px(11, 10, "e8f8ff");
+            Part(c, l => l.Poly(Brass.Mid, (5, 13), (11, 13), (12, 15), (4, 15)).Rect(5, 13, 6, 1, Brass.Light), 0.7f);
+        });
+    }
+
+    // A brass bell slung in a wooden frame under a little roof, with a weather dial on the sill. It swings to one side and the other.
+    private static Canvas StormBell(int frame)
+    {
+        Canvas c = New(16, 24);
+        int swing = frame switch { 1 => -2, 2 => 2, _ => 0 };
+
+        Part(c, l => l.Rect(1, 5, 2, 17, Wood.Mid).Rect(1, 5, 1, 17, Wood.Light).Rect(13, 5, 2, 17, Wood.Dark), 0.65f);
+        Part(c, l => l.Rect(1, 5, 14, 2, Wood.Mid).Rect(1, 5, 14, 1, Wood.Light), 0.65f);
+        Part(c, l => l.Poly(Copper.Mid, (0, 5), (8, 0), (16, 5)).Line(1, 4, 7, 1, Copper.Light).Rect(1, 4, 14, 1, Copper.Dark), 0.7f);
+        Part(c, l => l.Box(0, 21, 5, 2, Stone).Box(11, 21, 5, 2, Stone), 0.65f);
+
+        // The bell hangs from the beam, its mouth carried out to the side it swings to.
+        Part(c, l =>
+        {
+            for (int y = 7; y <= 14; y++)
+            {
+                int half = y switch { 7 => 2, >= 8 and <= 12 => 3, 13 => 4, _ => 5 };
+                int at = 8 + (int)MathF.Round(swing * (y - 6) / 8f);
+                l.Rect(at - half, y, half * 2, 1, Brass.Mid).Px(at - half + 1, y, Brass.Light).Px(at + half - 1, y, Brass.Dark).Px(at + half - 2, y, y > 8 ? Brass.Dark : Brass.Mid);
+            }
+        }, 0.7f);
+        c.Rect(8 + (swing / 2) - 3, 12, 6, 1, Copper.Mid);
+        c.Px(8 + (swing / 2) - 1, 8, "fff8d0");
+
+        // The clapper lags behind the bell.
+        int tongue = 8 + swing + (swing == 0 ? 0 : -Math.Sign(swing));
+        c.Px(tongue, 15, "5c3818").Rect(tongue - 1, 16, 2, 1, Brass.Light);
+
+        // The weather dial, its needle over to fair, rain or storm.
+        Part(c, l => l.Ellipse(8, 20.5f, 3, 2.8f, Brass.Mid), 0.65f);
+        c.Rect(6, 19, 4, 3, "f4ecd8").Px(9, 21, "5c8cd0");
+        (int nx, int ny) = frame switch { 1 => (6, 19), 2 => (9, 19), _ => (7, 19) };
+        c.Line(8, 21, nx, ny, "c43c34").Px(8, 21, "2b1a2c");
+        return Grounded(c, 1, 2, 70);
+    }
+
+    // A globe on a stand with a little isle afloat inside and a cloud that goes round it.
+    private static Canvas CloudGlobe(int look, int frame)
+    {
+        Canvas c = New(16, 24);
+        Ramp metal = look switch { 1 => BrightSteel, 2 => Copper, _ => Brass };
+        Ramp foot = look switch { 1 => BluedSteel, 2 => Stone, _ => Wood };
+        (Rgba high, Rgba low, Rgba rim) = look switch
+        {
+            1 => (Rgba.Hex("e88c9c"), Rgba.Hex("fcc884"), Rgba.Hex("fce4d0")),
+            2 => (Rgba.Hex("24285c"), Rgba.Hex("4c4c94"), Rgba.Hex("8c90cc")),
+            _ => (Rgba.Hex("7cbcf0"), Rgba.Hex("c4e8fc"), Rgba.Hex("e8f8ff")),
+        };
+
+        Part(c, l => l.Box(3, 20, 10, 3, foot).Poly(metal.Mid, (5, 20), (7, 16), (9, 16), (11, 20)).Rect(5, 19, 6, 1, metal.Light).Rect(7, 16, 1, 4, metal.Light), 0.7f);
+        Part(c, l => l.Ellipse(8, 9, 7, 7, rim), 0.6f);
+
+        for (int y = 3; y < 15; y++)
+        {
+            for (int x = 2; x < 14; x++)
+            {
+                float dx = x + 0.5f - 8;
+                float dy = y + 0.5f - 9;
+
+                if ((dx * dx) + (dy * dy) <= 36)
+                {
+                    c.Px(x, y, high.Mix(low, Math.Clamp((y - 4) / 9f, 0, 1)));
+                }
+            }
+        }
+
+        if (look == 2)
+        {
+            foreach ((int x, int y, int at) in ((int, int, int)[])[(4, 7, 0), (11, 5, 1), (12, 10, 2), (5, 12, 3), (8, 4, 2)])
+            {
+                c.Px(x, y, at == frame ? "ffffff" : "a8b0e0");
+            }
+        }
+
+        // The isle rides up and down; its underside hangs to a point.
+        int bob = frame is 1 or 2 ? -1 : 0;
+        c.Rect(5, 10 + bob, 7, 1, "6cb454").Px(5, 10 + bob, "a8dc70").Px(6, 10 + bob, "a8dc70").Rect(6, 11 + bob, 5, 1, "8c5c40").Rect(7, 12 + bob, 3, 1, "6c4438").Px(8, 13 + bob, "4c3040");
+        c.Px(9, 9 + bob, "7c5434").Px(9, 8 + bob, "3c8c48").Px(10, 8 + bob, "3c8c48").Px(9, 7 + bob, "5cac58").Px(8, 8 + bob, "5cac58");
+        c.Px(6, 9 + bob, "f4d07c").Px(6, 8 + bob, "e4a854");
+
+        (int cx, int cy) = frame switch { 1 => (9, 4), 2 => (10, 7), 3 => (5, 7), _ => (5, 5) };
+        Rgba puff = look == 2 ? "c4c8ec" : "ffffff";
+        c.Rect(cx - 1, cy, 4, 2, puff).Rect(cx, cy - 1, 2, 1, puff).Px(cx - 2, cy + 1, puff).Px(cx + 3, cy + 1, puff).Rect(cx - 1, cy + 1, 4, 1, puff.Mix(high, 0.3f));
+
+        // Light on the glass, and a band of the stand's metal that holds it.
+        c.Line(3, 8, 4, 5, Rgba.Hex("ffffff", 210)).Px(5, 4, Rgba.Hex("ffffff", 210)).Px(12, 12, Rgba.Hex("ffffff", 150)).Px(11, 13, Rgba.Hex("ffffff", 150));
+        Part(c, l => l.Rect(5, 15, 6, 2, metal.Mid).Rect(5, 15, 6, 1, metal.Light), 0.65f);
+        Part(c, l => l.Rect(7, 0, 2, 2, metal.Light), 0.65f);
+        return Grounded(c, 1, 2, 70);
+    }
+
+    private static void SkyHats()
+    {
+        Dictionary<char, Rgba> cloud = Tones("cce0f8");
+        Hat("cloud_hood",
+            Worn(cloud, 3, HoodFront(), c => c.Px(5, 8, "ffffff").Px(6, 7, "ffffff").Px(7, 8, "ffffff").Px(8, 7, "ffffff").Px(9, 8, "ffffff").Px(10, 7, "ffffff").Px(4, 16, "ffffff").Px(7, 17, "ffffff").Px(11, 16, "ffffff")),
+            Worn(cloud, 3, HoodSide(), c => c.Px(4, 8, "ffffff").Px(5, 7, "ffffff").Px(6, 8, "ffffff").Px(7, 7, "ffffff").Px(8, 8, "ffffff").Px(5, 16, "ffffff").Px(9, 16, "ffffff")),
+            Worn(cloud, 3, HoodBack(), c => c.Px(5, 6, "ffffff").Px(6, 5, "ffffff").Px(4, 16, "ffffff").Px(7, 17, "ffffff").Px(11, 16, "ffffff")));
+
+        Dictionary<char, Rgba> leather = Tones("8c5434", "d49a3c", "46c4c0");
+
+        // The vane stands on a short rod at the crown, its arrow one way and its tail the other.
+        string[] front = [Rw(7, "GG"), Rw(3, "G...gu...u"), Rw(2, "GGggggggggu"), Rw(3, "G...gu...u"), Rw(7, "gu")];
+        string[] crown = [Rw(6, "LLMM"), Rb(4, 8, 3, 2), Rb(3, 10, 3, 2)];
+        Hat("vane_cap",
+            Worn(leather, 1, [.. front, .. crown, Rw(3, "uGggXxggGu"), Rw(2, "cbbbbbbbbbbc"), Rw(2, "MD........MD"), Rw(2, "MD........MD"), Rw(2, "DD........DD")]),
+            Worn(leather, 1, [Rw(7, "GG"), Rw(3, "u...gu...G"), Rw(3, "uggggggggGG"), Rw(3, "u...gu...G"), Rw(7, "gu"), .. crown, Rw(3, "uGggggXxgM"), Rw(3, "MMMMMMMMbbbc"), Rw(3, "LMMMD"), Rw(3, "LMMMD"), Rw(4, "LMD")]),
+            Worn(leather, 1, [.. front, .. crown, Rw(3, "LMMMDMMMMD"), Rw(3, "uGggggggGu"), Rw(3, "LMMMMMMMMD"), Rw(3, "MD......MD")]));
+    }
+
+    private static void SkyBeasts()
+    {
+        Add("enemy_gustling", Frames(16, 16, Gustling));
+        Add("enemy_weathercock", Frames(20, 22, Weathercock));
+
+        Dictionary<char, Rgba> down = With(('1', "ffffff"), ('2', "dcecfc"), ('3', "a8bcec"), ('4', "6ccce0"), ('k', "6c70b4"));
+        Critter("cloud_moth", (c, f) =>
+        {
+            if (f == 0)
+            {
+                Mirrored(c, 4, down, ".111....", ".12211..", ".124211k", ".122221k", "..33221k", "..112233", ".1121..3", ".1111...");
+            }
+            else
+            {
+                Mirrored(c, 3, down, "...11...", "...121..", "...1421.", "...1222k", "....322k", "....1223", "...121.3", "...111..");
+            }
+        }, (c, f) =>
+        {
+            Pair(c, 6, 3 - f, "8ca0d8");
+            Pair(c, 5, 2 - f, "8ca0d8");
+            Pair(c, 4, 2 - f, "c8d8f8");
+            c.Px(2 + (f * 2), 13, "c8e4fc").Px(13 - (f * 2), 14 - f, "c8e4fc");
+        });
+        Specimen("cloud_moth", c => Mirrored(c, 3, down, ".11.....", ".1211...", ".124211.", ".122421k", "..12222k", "..33322k", "..111223", ".11211.3", ".1111...", "..11...."), c =>
+        {
+            Pair(c, 6, 2, "8ca0d8");
+            Pair(c, 5, 1, "8ca0d8");
+            Pair(c, 4, 1, "c8d8f8");
+        });
+    }
+
+    // A scrap of wind that has woken up: a round head of cloud with bright eyes, curls of air at its sides and a twisting tail.
+    private static void Gustling(Canvas c, int f)
+    {
+        Ramp gust = new("7c9cd0", "bcd8f4", "f4fcff");
+        int lift = f;
+
+        Part(c, l => l.Poly(gust.Mid, (5, 9), (12, 9), (10, 12), (8 - (f * 2), 13), (9 - f, 15), (5 - (f * 2), 14), (6 - f, 12)).Line(6, 11, 5 - f, 13, gust.Dark).Line(10, 10, 8 - f, 12, gust.Dark), 0.6f);
+        Part(c, l => l.Ball(8, 6.5f + lift, 5.2f, 4.6f, gust).Ball(5, 4.5f + lift, 2.2f, 2, gust).Ball(9.5f, 3 + lift, 2.4f, 2, gust), 0.65f);
+
+        // Curls of air, raised on one beat and swept down on the other.
+        int arm = f == 0 ? 0 : 3;
+        Part(c, l => l.Line(3, 8 + lift, 1, 5 + arm, gust.Mid).Line(1, 5 + arm, 2, 3 + (arm * 2), gust.Light).Line(13, 8 + lift, 14, 6 + arm, gust.Mid).Line(14, 6 + arm, 13, 4 + (arm * 2), gust.Light), 0.55f);
+
+        c.Rect(4, 6 + lift, 3, 3, "2c3c6c").Rect(9, 6 + lift, 3, 3, "2c3c6c").Rect(5, 7 + lift, 2, 2, "fcf470").Rect(9, 7 + lift, 2, 2, "fcf470").Px(5, 7 + lift, "ffffff").Px(9, 7 + lift, "ffffff");
+        c.Line(7, 2 + lift, 10, 2 + lift, gust.Dark).Px(11, 3 + lift, gust.Dark).Px(10, 4 + lift, gust.Dark).Px(9, 4 + lift, gust.Dark);
+        c.Px(14 - (f * 13), 12, gust.Light).Px(13 - (f * 11), 13, gust.Mid).Px(2 + (f * 12), 14, gust.Light);
+    }
+
+    // A rooster off a weathervane that got down and walked: a brass hull, a comb of copper, a tail of flat vanes and a
+    // coiled spring for each leg. It faces to the right.
+    private static void Weathercock(Canvas c, int f)
+    {
+        int sink = f * 2;
+
+        // The tail: three flat vanes fanned out behind.
+        Part(c, l => l.Poly(Copper.Mid, (6, 10 + sink), (1, 3 + sink + f), (4, 2 + sink + f), (8, 9 + sink)).Line(2, 3 + sink + f, 6, 9 + sink, Copper.Light), 0.65f);
+        Part(c, l => l.Poly(Brass.Mid, (6, 11 + sink), (0, 7 + sink), (0, 10 + sink), (7, 13 + sink)).Line(1, 8 + sink, 6, 11 + sink, Brass.Light), 0.65f);
+        Part(c, l => l.Poly(Riveted.Light, (6, 12 + sink), (1, 12 + sink + f), (2, 15 + sink), (7, 14 + sink)), 0.65f);
+
+        // Each leg is a zigzag of spring, squeezed on the second beat, over a splayed iron foot.
+        foreach ((int hip, int foot) in ((int, int)[])[(8, 7 - f), (12, 13 + f)])
+        {
+            int top = 14 + sink;
+            int length = 20 - top;
+
+            Part(c, l =>
+            {
+                for (int step = 0; step <= length; step++)
+                {
+                    int at = (int)MathF.Round(hip + ((foot - hip) * (step / (float)Math.Max(1, length))));
+                    if (step % 2 == 0)
+                    {
+                        l.Rect(at - 1, top + step, 3, 1, Iron.Light);
+                    }
+                    else
+                    {
+                        l.Px(at, top + step, Riveted.Mid);
+                    }
+                }
+
+                l.Rect(foot - 1, 20, 4, 1, Brass.Dark);
+            }, 0.6f);
+        }
+
+        Part(c, l => l.Ball(10, 12 + sink, 5, 3.8f, Brass).Poly(Brass.Mid, (11, 11 + sink), (13, 6 + sink), (16, 7 + sink), (15, 12 + sink)), 0.72f);
+        Part(c, l => l.Poly(Copper.Mid, (6, 11 + sink), (11, 10 + sink), (12, 13 + sink), (9, 14 + sink - (f * 2))).Line(7, 11 + sink, 10, 11 + sink, Copper.Light), 0.6f);
+        Cog(c, 9, 12.5f + sink, 1.8f, 6, f / 2f, Riveted);
+        Part(c, l => l.Ball(14.5f, 6 + sink, 3, 2.8f, Brass), 0.7f);
+
+        // Comb, wattle and beak.
+        Part(c, l => l.Rect(12, 2 + sink, 2, 2, "d83c34").Rect(14, 1 + sink, 2, 3, "d83c34").Rect(16, 3 + sink, 1, 2, "d83c34").Px(14, 1 + sink, "fc7c60"), 0.6f);
+        Part(c, l => l.Rect(15, 8 + sink, 2, 2, "b82c30"), 0.6f);
+        Part(c, l => l.Poly("fcc040", (17, 5 + sink), (20, 6 + sink + (f == 0 ? 0 : -1)), (17, 7 + sink)).Line(17, 7 + sink, 19, 7 + sink + f, "d8902c"), 0.6f);
+        c.Rect(15, 5 + sink, 2, 2, "2b1a2c").Px(15, 5 + sink, Aether.Light).Px(16, 5 + sink, Aether.Mid);
+        c.Px(8, 10 + sink, "fff0b0").Px(12, 14 + sink, "5c3818").Px(13, 11 + sink, "fff0b0");
     }
 }

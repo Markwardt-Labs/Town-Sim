@@ -54,8 +54,8 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     // Whether each monster was last seen heading left, and the kinds drawn in profile, which are turned about to face their way.
     private readonly Dictionary<int, bool> leftward = [];
     private readonly HashSet<string> drawnLeftward = ["moray", "shark", "salamander"];
-    private readonly HashSet<string> drawnRightward = ["boar", "wyrm", "ram", "toad", "mosquito", "scorpion", "serpent", "frost_wolf", "pit_hound", "tuskhog", "brass_sentry"];
-    private readonly HashSet<string> airborne = ["bat", "wisp", "ghost", "shade", "spirit", "hawk", "mosquito", "cinder_bat", "vapor_wisp", "petrel", "jellyfish", "boiler_sprite"];
+    private readonly HashSet<string> drawnRightward = ["boar", "wyrm", "ram", "toad", "mosquito", "scorpion", "serpent", "frost_wolf", "pit_hound", "tuskhog", "brass_sentry", "weathercock"];
+    private readonly HashSet<string> airborne = ["bat", "wisp", "ghost", "shade", "spirit", "hawk", "mosquito", "cinder_bat", "vapor_wisp", "petrel", "gustling", "jellyfish", "boiler_sprite"];
     private readonly List<(Vector2 At, float When)> defeats = [];
     private readonly List<(Vector2 At, float When, Rect2 Region, Vector2 Offset, bool Flip)> departed = [];
     private readonly Dictionary<int, Sprite2D> drops = [];
@@ -966,8 +966,9 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     private void Rebuild(MapState map, Season season, Wind wind)
     {
         // Where no snow lies in winter, and under a roof, what is in leaf stays green.
-        foliage = map.Snowbound(season) ? Season.Winter : season == Season.Winter || map.IsIndoors ? Season.Summer : season;
-        ground.Show(map, season, (shownDecor.Floor, shownDecor.Wall));
+        foliage = map.Snowbound(season) ? Season.Winter : season == Season.Winter || map.IsIndoors || map.Id == "skyholm" ? Season.Summer : season;
+        // It is always spring above the clouds.
+        ground.Show(map, map.Id == "skyholm" ? Season.Spring : season, (shownDecor.Floor, shownDecor.Wall));
         lava.Show(map);
         Unfurnish();
 
@@ -1483,6 +1484,9 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             _ when name.StartsWith("gear_lamp", StringComparison.Ordinal) => (Swings(name), 3),
             _ when name.StartsWith("steam_fountain", StringComparison.Ordinal) => ([name, name + "_1", name + "_2"], 5),
             _ when name.StartsWith("brass_orrery", StringComparison.Ordinal) => ([name, name + "_1", name + "_2", name + "_3"], 2),
+            _ when name.StartsWith("cloud_globe", StringComparison.Ordinal) => ([name, name + "_1", name + "_2", name + "_3"], 3),
+            "storm_bell" => ([name, name, name, name, name, name + "_1", name, name + "_2"], 3),
+            "lift_balloon" => (Swings(name), 2),
             // It sits still, then turns its head and lifts its wings.
             _ when name.StartsWith("clockwork_bird", StringComparison.Ordinal) => ([name, name, name, name, name, name, name + "_1", name, name + "_2", name + "_1"], 3),
             "broken_automaton" => ([name, name, name, name, name, name, name, name, name, name + "_1", name, name + "_1"], 3),
@@ -3440,6 +3444,15 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             // Sorted from just in front of the nursery, and drawn up over its bell.
             twinkle.Position = new Vector2((cell.X * 16) + 8, (cell.Y * 16) + 14);
             twinkle.Offset = new Vector2(0, -15);
+        }
+
+        // Each updraft is a column of rising wind, sorted as though it stood on its tile.
+        foreach (Warp draft in map.Warps.Where(warp => warp.Map == map.Id))
+        {
+            Sprite2D column = Extra("draft:" + map.Index(draft.From), "updraft_" + ((int)((clock * 8) + draft.From.X) % 4), seen);
+            column.ZIndex = 0;
+            column.Position = new Vector2((draft.From.X * 16) + 8, (draft.From.Y * 16) + 10);
+            column.Offset = new Vector2(0, -11);
         }
 
         foreach (AnimalState animal in state.Animals.Where(animal => animal.Ready && animal.Map == shownMap))

@@ -24,6 +24,10 @@ Floors one to nine are six rooms, one to a part of the map, dug and joined in a 
 
 Floors one to nine are a middle chamber ringed by five rooms and a landing, each joined to the middle by a passage (now and then two neighbours to each other as well), so they are connected by construction. The stair goes in the room farthest to walk to, and the floor's old machine (`Catalog.Studies`, a `relic_` fixture) stands in the middle chamber, where nobody can miss it. A two by two cistern is dug last, only where a ring of clear floor is left all round it, so it can cut nothing off. The tenth is a fixed hall with the colossus at `core`. Its hatch is a building up the forest's north road, sealed by an obstacle in front like the barrow's.
 
+## Skyholm
+
+Skyholm is four islets in open sky (`Ground.Chasm`, drawn as sky here), made from the world seed the first time anyone goes up and kept from then on, so a campaign needs nothing added to reach it. Its updrafts are warps whose target is the map they are on: each sets a traveller down beside the warp that blows back, never on one, so nobody is bounced to and fro. The pier's two warps are the way down, as is the balloon beside it. Nothing solid is scattered on a path, a rim, a bank of the tarn or beside an updraft, and `MapGenerator.Unwall` opens whatever is walled in anyway.
+
 ## Frostpeak ground
 
 Snow, ice and spring water are grounds of their own, all walkable. Ice fishing needs no rule of its own: the holes in the lake are ordinary water tiles. A tile warms (`MapState.Warms`) when it or one of the eight around it is spring water, so the hot spring is only a matter of ground, with no object to keep.

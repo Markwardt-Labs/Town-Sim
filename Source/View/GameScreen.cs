@@ -492,7 +492,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             : map.Id is "reef" or "volcano" or "arena" ? map.Id
             : map.Id == "seacave" ? "mine"
             : state.Phase == DayPhase.Evening ? "night"
-            : map.Id is "coast" or "marsh" or "dunes" or "isle" or "frostpeak" or "headland" or "hollow" ? map.Id
+            : map.Id is "coast" or "marsh" or "dunes" or "isle" or "frostpeak" or "headland" or "hollow" or "skyholm" ? map.Id
             : state.World.Season.ToString().ToLowerInvariant();
 
     private void Leave(string reason)
@@ -1010,6 +1010,8 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             { Kind: ObjectKind.Placed, Item: "farm_stand" } => "Stock the stand",
             { Kind: ObjectKind.Placed, Item: "bird_feeder" } => Feeder(state, self, cell),
             { Kind: ObjectKind.Placed, Item: "weathervane" } => "Read the vane",
+            { Kind: ObjectKind.Placed, Item: "storm_bell" } => self.Held == "skystone" ? "Ring the bell" : "Listen to the sky",
+            { Kind: ObjectKind.Scenery, Item: "lift_balloon" } => "Take the balloon down",
             { Kind: ObjectKind.Placed, Item: "bug_hotel" } => "Peek inside",
             { Kind: ObjectKind.Placed, Item: "easel" } => self.Act == PlayerAct.Painting ? "" : services.Catalog.Views.Any(view => view.Id == map.Id) ? self.Inventory.CountOf("canvas") > 0 ? "Paint the view" : "Look at the easel (a blank canvas would let you paint)" : "Look at the easel",
             { Kind: ObjectKind.Placed } picture when services.Catalog.Paintings.ContainsKey(picture.Item) => "Look at the painting",

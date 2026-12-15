@@ -375,7 +375,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
             Drift(context, map, season);
         }
 
-        foreach (MapState map in context.State.Maps.Values.Where(map => map.Id is "settlement" or "forest" or "river" or "ruins" or "coast" or "highlands" or "marsh" or "dunes" or "isle" or "frostpeak" or "headland" or "seacave" or "hollow"))
+        foreach (MapState map in context.State.Maps.Values.Where(map => map.Id is "settlement" or "forest" or "river" or "ruins" or "coast" or "highlands" or "marsh" or "dunes" or "isle" or "frostpeak" or "headland" or "seacave" or "hollow" or "skyholm"))
         {
             if (map.Id == "highlands")
             {
@@ -393,6 +393,16 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
                 Sprout(context, map, 2, () => new MapObject { Kind = ObjectKind.Rock, Item = "rock", Health = 2 }, 40);
                 Sprout(context, map, 2, () => new MapObject { Kind = ObjectKind.Ore, Item = "ore_lodestone", Health = 5 }, 10);
                 Sprout(context, map, 1, () => new MapObject { Kind = ObjectKind.DigSpot, Item = "dig_spot", Health = 1 }, 3);
+                continue;
+            }
+
+            if (map.Id == "skyholm")
+            {
+                string[] airy = ["skyberry", "cloud_cap", "drift_down", "skyberry"];
+                Sprout(context, map, 4, () => new MapObject { Kind = ObjectKind.Forage, Item = airy[context.Random.Next(airy.Length)], Health = 1 }, 16);
+                Sprout(context, map, 1, () => new MapObject { Kind = ObjectKind.Rock, Item = "rock", Health = 2 }, 10);
+                Sprout(context, map, 2, () => new MapObject { Kind = ObjectKind.Ore, Item = "ore_skystone", Health = 6 }, 8);
+                Sprout(context, map, 1, () => new MapObject { Kind = ObjectKind.DigSpot, Item = "dig_spot", Health = 1 }, 2);
                 continue;
             }
 
@@ -653,6 +663,13 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
         combat.Scatter(context, "wrackling", maps["seacave"], 4);
         combat.Scatter(context, "vapor_wisp", maps["hollow"], 4);
         combat.Scatter(context, "tuskhog", maps["hollow"], 2);
+
+        // Skyholm is only laid out once someone has been up.
+        if (maps.TryGetValue("skyholm", out MapState? sky))
+        {
+            combat.Scatter(context, "gustling", sky, 4);
+            combat.Scatter(context, "weathercock", sky, 2);
+        }
 
         // The golem returns a week after it falls.
         if (context.State.World.Total("golem_day") == 0 || context.State.World.Day - context.State.World.Total("golem_day") >= 7)

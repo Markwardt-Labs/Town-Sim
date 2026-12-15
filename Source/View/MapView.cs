@@ -64,7 +64,7 @@ internal sealed partial class MapView(GameState state, PlayerState self, ScreenS
                 Ground.Ice => new Color(0.65f, 0.82f, 0.92f),
                 Ground.Spring => new Color(0.3f, 0.75f, 0.75f),
                 Ground.Seabed => new Color(0.34f, 0.55f, 0.6f),
-                Ground.Chasm => new Color(0.06f, 0.12f, 0.24f),
+                Ground.Chasm => map.Id == "skyholm" ? new Color(0.62f, 0.8f, 0.95f) : new Color(0.06f, 0.12f, 0.24f),
                 Ground.Vent => new Color(0.82f, 0.97f, 1),
                 Ground.Ash => new Color(0.42f, 0.37f, 0.38f),
                 Ground.Crag => new Color(0.2f, 0.13f, 0.15f),
@@ -233,7 +233,8 @@ internal sealed partial class MapView(GameState state, PlayerState self, ScreenS
         Font font = services.Art.Lettering(7);
         int size = services.Art.LetteringSize;
 
-        foreach (IGrouping<string, Warp> way in map.Warps.GroupBy(warp => warp.Map))
+        // An updraft leads nowhere but here, so it is not named as a way out.
+        foreach (IGrouping<string, Warp> way in map.Warps.Where(warp => warp.Map != map.Id).GroupBy(warp => warp.Map))
         {
             Cell from = way.First().From;
             string name = map.Id == "reef" ? "Surface" : way.Key.IsMine ? "Mine" : way.Key.IsBarrow ? "Barrow" : way.Key.IsVault ? "Undervault" : way.Key == "settlement" ? state.World.Name : way.Key == "isle" ? "Gull Isle" : way.Key == "headland" ? "Gannet Head" : way.Key == "seacave" ? "Sea cave" : way.Key == "hollow" ? "Steaming Hollow" : char.ToUpperInvariant(way.Key[0]) + way.Key[1..];

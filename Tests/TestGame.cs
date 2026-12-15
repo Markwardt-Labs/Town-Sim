@@ -13,7 +13,7 @@ internal sealed class TestGame
         Context = new SimContext(state, Services.Catalog, new Random(seed));
         Services.Villagers.Plan(Context);
         Simulation = new Simulation(Context, Services.Movement, Services.Actions, Services.Combat, Services.Fishing, Services.Settlement,
-            Services.Social, Services.Economy, Services.Villagers, Services.Days, Services.Ranch, Services.Museum, Services.Festivals, Services.Bombs, Services.Achievements, Services.Pets, Services.Critters, Services.Archery, Services.Shrine, Services.Skills, Services.Errands, Services.Orders, Services.Expeditions, Services.Waystones, Services.Neighbors, Services.Sunpetals, Services.Sky, Services.Companions, Services.Stand, Services.Songs, Services.Keepsakes, Services.Dash, Services.Displays, Services.Alchemy, Services.Hutch, Services.Arena, Services.Supper, Services.Birds, Services.Weaving, Services.Bathhouse, Services.Seating, Services.Shoals, Services.Recital, Services.Roasting, Services.Tabletop, Services.Boating, Services.Wonders, Services.Easels, Services.HideAndSeek, Services.Post, Services.Pastimes, Services.Inventions);
+            Services.Social, Services.Economy, Services.Villagers, Services.Days, Services.Ranch, Services.Museum, Services.Festivals, Services.Bombs, Services.Achievements, Services.Pets, Services.Critters, Services.Archery, Services.Shrine, Services.Skills, Services.Errands, Services.Orders, Services.Expeditions, Services.Waystones, Services.Neighbors, Services.Sunpetals, Services.Sky, Services.Companions, Services.Stand, Services.Songs, Services.Keepsakes, Services.Dash, Services.Displays, Services.Alchemy, Services.Hutch, Services.Arena, Services.Supper, Services.Birds, Services.Weaving, Services.Bathhouse, Services.Seating, Services.Shoals, Services.Recital, Services.Roasting, Services.Tabletop, Services.Boating, Services.Wonders, Services.Easels, Services.HideAndSeek, Services.Post, Services.Pastimes, Services.Inventions, Services.Skyward);
 
         foreach (string name in players.Length == 0 ? ["Ada"] : players)
         {
@@ -123,6 +123,7 @@ internal sealed class TestGame
             CommandKind.Errand => text,
             CommandKind.Fulfill or CommandKind.TakeDown or CommandKind.GiveOrder => "board",
             CommandKind.ReadMail => "mail",
+            CommandKind.Steer or CommandKind.Ascend => "airship",
             _ => player.Visiting,
         };
         Simulation.Apply(player.Id, new PlayerCommand { Kind = kind, X = cell.X, Y = cell.Y, Number = number, Other = other, Text = text, Target = target });

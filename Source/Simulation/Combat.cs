@@ -107,7 +107,7 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
             Cell cell = new(context.Random.Next(1, map.Width - 1), context.Random.Next(1, map.Height - 1));
 
             // Whoever is on the way down counts as much as whoever is there, so nothing comes up by the way in to a mine or the reef.
-            bool doorstep = (map.Id.IsUnderground || map.Id == "reef") && map.Places.TryGetValue("spawn", out Cell way) && Math.Abs(way.X - cell.X) + Math.Abs(way.Y - cell.Y) < 8;
+            bool doorstep = (map.Id.IsUnderground || map.Id is "reef" or "skyholm") && map.Places.TryGetValue("spawn", out Cell way) && Math.Abs(way.X - cell.X) + Math.Abs(way.Y - cell.Y) < 8;
 
             if (!doorstep && !map.IsBlocked(cell) && !context.Active.Any(player => player.Map == map.Id && MathF.Abs(player.X - cell.X) + MathF.Abs(player.Y - cell.Y) < 9))
             {
@@ -458,7 +458,7 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
     private void Step(MapState map, EnemyState enemy, float dx, float dy)
     {
         // Flying things cross water and rocks.
-        if (enemy.Kind is "cinder_bat" or "bat" or "wisp" or "ghost" or "shade" or "hawk" or "mosquito" or "urn_spirit" or "petrel" or "vapor_wisp")
+        if (enemy.Kind is "cinder_bat" or "bat" or "wisp" or "ghost" or "shade" or "hawk" or "mosquito" or "urn_spirit" or "petrel" or "vapor_wisp" or "gustling")
         {
             enemy.X = Math.Clamp(enemy.X + dx, 1, map.Width - 1);
             enemy.Y = Math.Clamp(enemy.Y + dy, 1, map.Height - 1);

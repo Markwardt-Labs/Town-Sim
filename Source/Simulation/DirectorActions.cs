@@ -163,7 +163,7 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
 
         if (world.ForecastSung == world.Day)
         {
-            return "Tomorrow's weather has already been sung for.";
+            return "Tomorrow's weather has already been sung or rung for.";
         }
 
         world.Forecast = weather;
@@ -199,7 +199,7 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
         }
 
         // A treasure map is cheap to buy back but leads to far more, so it only ever has to be found.
-        bool allowed = gift is { Length: > 0 } && gift != "treasure_map" && context.Catalog.Items.TryGetValue(gift, out ItemInfo? info) && !info.IsAward && !Unbred(context, gift) && !Flown(context, gift) && info.Kind is not (ItemKind.Tool or ItemKind.Painting) && info.Price is > 0 and <= 160;
+        bool allowed = gift is { Length: > 0 } && gift != "treasure_map" && context.Catalog.Items.TryGetValue(gift, out ItemInfo? info) && !info.IsAward && !Unbred(context, gift) && !Flown(context, gift) && !context.Catalog.Curios.Contains(gift) && info.Kind is not (ItemKind.Tool or ItemKind.Painting) && info.Price is > 0 and <= 160;
         context.State.World.LettersToday++;
         context.State.World.Letters.Add(new Letter { Id = context.State.World.NextId++, From = Words(from, 30, "A neighbor"), Text = Lines(text, 500), Gift = allowed ? gift : null, Day = context.State.World.Day });
         context.Toast(null, "You have mail.");
@@ -386,6 +386,11 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
         Open("seastair", "petrel", "drowned", "wrackling");
         Open("hollowfall", "vapor_wisp", "tuskhog");
 
+        if (context.State.World.Works.Contains("airship"))
+        {
+            prey.AddRange(["gustling", "weathercock"]);
+        }
+
         if (context.State.CanDive)
         {
             prey.AddRange(["jellyfish", "moray", "shark"]);
@@ -425,7 +430,7 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
 
         if (!context.State.Maps.TryGetValue(map, out MapState? area) || area.IsIndoors && !map.IsUnderground && map != "reef")
         {
-            return "Unknown outdoor map. Use settlement, forest, river, ruins, coast, highlands, marsh, dunes, isle, frostpeak, headland, hollow, volcano or reef.";
+            return "Unknown outdoor map. Use settlement, forest, river, ruins, coast, highlands, marsh, dunes, isle, frostpeak, headland, hollow, volcano, reef or skyholm.";
         }
 
         // News of trouble somewhere nobody can get to would only puzzle the players.
@@ -452,7 +457,7 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
         switch (kind)
         {
             case "monsters" when map != "settlement" || (context.State.Phase == DayPhase.Evening && context.State.World.Festival.Length == 0):
-                combat.Scatter(context, map.IsBarrow ? "scarab_swarm" : map.IsVault ? "cog_beetle" : map == "ruins" ? "wisp" : map == "coast" ? "crab" : map == "highlands" ? "ram" : map == "marsh" ? "toad" : map == "dunes" ? "scorpion" : map == "isle" ? "monkey" : map == "frostpeak" ? "frost_wolf" : map == "headland" ? "petrel" : map == "hollow" ? "vapor_wisp" : map == "reef" ? "jellyfish" : map == "volcano" ? "magma_slime" : map == "forest" && amount > 2 ? "boar" : "slime", area, amount);
+                combat.Scatter(context, map.IsBarrow ? "scarab_swarm" : map.IsVault ? "cog_beetle" : map == "ruins" ? "wisp" : map == "coast" ? "crab" : map == "highlands" ? "ram" : map == "marsh" ? "toad" : map == "dunes" ? "scorpion" : map == "isle" ? "monkey" : map == "frostpeak" ? "frost_wolf" : map == "headland" ? "petrel" : map == "hollow" ? "vapor_wisp" : map == "skyholm" ? "gustling" : map == "reef" ? "jellyfish" : map == "volcano" ? "magma_slime" : map == "forest" && amount > 2 ? "boar" : "slime", area, amount);
                 break;
             case "monsters":
                 return "Monsters only come to the settlement in the evening, and never on a festival day.";
@@ -468,7 +473,7 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
                 nowhere = Place(context, area, 1, () => new MapObject { Kind = ObjectKind.Treasure, Item = "chest", Health = 1, Age = 2 }) == 0;
                 break;
             case "forage":
-                string[] finds = map == "coast" ? ["coconut", "coral", "seaweed", "shell"] : map == "highlands" ? ["edelweiss", "cloudberry"] : map == "marsh" ? ["cattail", "lotus", "bog_myrtle"] : map == "dunes" ? ["cactus_fruit", "desert_rose"] : map == "isle" ? ["pineapple", "banana"] : map == "frostpeak" ? ["frostberry", "pine_nut"] : map == "headland" ? ["samphire", "sea_thrift", "limpet"] : map == "hollow" ? ["steam_fern", "yuzu", "onsen_cress"] : map == "reef" ? ["sea_urchin", "starfish"] : map == "volcano" ? ["sulfur"] : ["daffodil", "wild_mushroom", "blackberry", "mint_herb"];
+                string[] finds = map == "coast" ? ["coconut", "coral", "seaweed", "shell"] : map == "highlands" ? ["edelweiss", "cloudberry"] : map == "marsh" ? ["cattail", "lotus", "bog_myrtle"] : map == "dunes" ? ["cactus_fruit", "desert_rose"] : map == "isle" ? ["pineapple", "banana"] : map == "frostpeak" ? ["frostberry", "pine_nut"] : map == "headland" ? ["samphire", "sea_thrift", "limpet"] : map == "hollow" ? ["steam_fern", "yuzu", "onsen_cress"] : map == "skyholm" ? ["skyberry", "cloud_cap", "drift_down"] : map == "reef" ? ["sea_urchin", "starfish"] : map == "volcano" ? ["sulfur"] : ["daffodil", "wild_mushroom", "blackberry", "mint_herb"];
                 // Nothing turns up out of its season; the heights under snow have their own.
                 string[] ripe = [.. finds.Where(find => find.IsInSeason(context.State.World.Season))];
                 string[] turned = ripe.Length > 0 ? ripe : ["snow_flower", "holly"];

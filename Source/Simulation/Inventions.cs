@@ -29,7 +29,6 @@ internal interface IInventions
 /// <inheritdoc />
 internal sealed class Inventions(ISettlement settlement, ISocial social) : IInventions
 {
-    private readonly string[] curios = ["aurel_coin", "glass_eye", "tuning_fork", "windup_dancer", "star_plate"];
     private readonly List<Cell> lamps = [new(30, 6), new(30, 10), new(34, 13), new(30, 15), new(12, 22), new(17, 22), new(45, 20), new(56, 22), new(34, 44), new(30, 40), new(6, 22), new(47, 27)];
 
     /// <inheritdoc />
@@ -207,8 +206,10 @@ internal sealed class Inventions(ISettlement settlement, ISocial social) : IInve
         // Now and then a relic of the old makers comes home from the cities they left.
         if (course.Id == "cities" && context.Random.Next(3) == 0)
         {
-            string curio = curios[context.Random.Next(curios.Length)];
-            Mail(context, "cassius", $"Rowan's crew hauled this out of a drowned library: {context.Catalog.Items[curio].Name}. It belongs with a collection, I think.", curio);
+            string curio = context.Catalog.Curios[context.Random.Next(context.Catalog.Curios.Count)];
+            // Cassius only writes once they are living here to do it.
+            bool scholar = context.State.Villagers["cassius"].Arrived;
+            Mail(context, scholar ? "cassius" : "rowan", $"{(scholar ? "Rowan's crew" : "My crew")} hauled this out of a drowned library: {context.Catalog.Items[curio].Name}. It belongs with a collection, I think.", curio);
         }
 
         context.Announce($"The Skylark is home with {money}g in her hold!");
