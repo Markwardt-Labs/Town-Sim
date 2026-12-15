@@ -153,11 +153,12 @@ internal sealed class LegPainter
         bool side = s.View == Facing.Side;
         bool square = s.View == Facing.Back;
         bool outwardLeft = !side && (s.View == Facing.Front) == right;
-        int toeFrom = square ? left : outwardLeft ? left - 1 - (near ? 1 : 0) : left;
-        int toeTo = square ? left + width - 1 : side ? left + width + 1 : outwardLeft ? left + width - 1 : left + width + (near ? 1 : 0);
+        bool dainty = s.Rig.Slim;
+        int toeFrom = square || dainty ? left : outwardLeft ? left - 1 - (near ? 1 : 0) : left;
+        int toeTo = square || dainty ? left + width - (side ? 0 : 1) : side ? left + width + 1 : outwardLeft ? left + width - 1 : left + width + (near ? 1 : 0);
 
         // In profile a foot that is standing on its sole shows its heel behind the leg.
-        l.Row(row, side && upright ? toeFrom - 1 : toeFrom, toeTo, bare, Tone.Mid);
+        l.Row(row, side && upright && !dainty ? toeFrom - 1 : toeFrom, toeTo, bare, Tone.Mid);
         l.Row(row - 1, left, side ? left + width : left + width - 1, shoes == 2 ? skin : bare, Tone.Light);
 
         if (shoes == 2)

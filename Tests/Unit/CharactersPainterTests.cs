@@ -496,7 +496,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         }
     }
 
-    /// <summary>A feminine body stands a row shorter than a masculine one, all of it in the torso, with its legs as long and its feet on the same row.</summary>
+    /// <summary>A feminine body stands two rows shorter than a masculine one, a row of it in the torso and a row in the legs, with its feet on the same row.</summary>
     [Test]
     public void AFeminineBodyHasAShorterTorso()
     {
@@ -506,9 +506,9 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         Rig masculine = Rig.For(appearance with { Body = BodyType.Masculine });
         Rig feminine = Rig.For(appearance with { Body = BodyType.Feminine });
 
-        Top(BodyType.Feminine).ShouldBe(Top(BodyType.Masculine) + 1);
+        Top(BodyType.Feminine).ShouldBe(Top(BodyType.Masculine) + 2);
         feminine.TorsoRows.ShouldBe(masculine.TorsoRows - 1);
-        (feminine.FootY - feminine.HipY).ShouldBe(masculine.FootY - masculine.HipY);
+        (feminine.FootY - feminine.HipY).ShouldBe(masculine.FootY - masculine.HipY - 1);
     }
 
     /// <summary>A girl's hanging hands turn out from her arms, standing and seen from the front or behind, while a masculine body's hang straight down (from behind with only the outer column of each past the body) and a grown feminine body's are a column slimmer.</summary>
@@ -584,7 +584,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
                 CharacterStrip idle = painter.Paint(look, "idle");
                 Rgba leather = new Palette(look, null).Belt.Mid;
 
-                (First(idle, Direction.Down, leather) - First(idle, Direction.Right, leather)).ShouldBe(child ? 1 : 2, $"{body} {child}");
+                (First(idle, Direction.Down, leather) - First(idle, Direction.Right, leather)).ShouldBe(child || body == BodyType.Feminine ? 1 : 2, $"{body} {child}");
                 idle.Anchors[(int)Direction.Right * idle.Frames].HeadY.ShouldBe(idle.Anchors[(int)Direction.Down * idle.Frames].HeadY, $"{body} {child}");
             }
         }
@@ -638,13 +638,14 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
             Appearance look = appearance with { Body = body, Hair = 0, Outfit = 5, OutfitVariant = 0 };
             Ramp skin = new Palette(look, null).Skin;
             CharacterStrip walk = painter.Paint(look, "walk");
+            int top = Rig.For(look).ShoulderY + 3;
 
             // Long sleeves and trousers leave the hands as the only skin below the chest; this gives the rows of one side's.
             int[] Hand(Direction direction, int frame, int from)
             {
                 byte[] cell = Cell(walk, (int)direction, frame);
 
-                return [.. Enumerable.Range(17, 13).SelectMany(y => Enumerable.Range(from, 8).Select(x => PixelAt(cell, x, y)).Where(pixel => pixel == skin.Light || pixel == skin.Mid || pixel == skin.Dark).Select(_ => y))];
+                return [.. Enumerable.Range(top, 30 - top).SelectMany(y => Enumerable.Range(from, 8).Select(x => PixelAt(cell, x, y)).Where(pixel => pixel == skin.Light || pixel == skin.Mid || pixel == skin.Dark).Select(_ => y))];
             }
 
             foreach (Direction direction in (Direction[])[Direction.Down, Direction.Up])
