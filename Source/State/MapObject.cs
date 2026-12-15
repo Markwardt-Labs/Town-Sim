@@ -40,12 +40,15 @@ internal sealed class MapObject
 /// <summary>What is known of an object from what stands in it.</summary>
 internal static class MapObjectExtensions
 {
-    extension(MapObject vase)
+    extension(MapObject found)
     {
         /// <summary>Gets the blooms standing in a vase.</summary>
-        public IReadOnlyList<string> Blooms => vase.Contents is { } held ? [.. held.OfType<ItemStack>().Select(stack => stack.Item)] : [];
+        public IReadOnlyList<string> Blooms => found.Contents is { } held ? [.. held.OfType<ItemStack>().Select(stack => stack.Item)] : [];
+
+        /// <summary>Gets the seed a sapling was sown from, or null for one that came up by itself and for anything else.</summary>
+        public string? Sown => found.Kind == ObjectKind.Sapling && found.Yield > 0 ? found.Yield == 2 ? "pinecone" : "acorn" : null;
 
         /// <summary>Gets a value indicating whether a vase's flowers have stood long enough to have dried, a week after the last went in.</summary>
-        public bool IsDried => vase.Age >= 7 && vase.Contents?.Any(slot => slot is not null) == true;
+        public bool IsDried => found.Age >= 7 && found.Contents?.Any(slot => slot is not null) == true;
     }
 }

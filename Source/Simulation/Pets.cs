@@ -32,6 +32,12 @@ internal interface IPets
     /// <param name="map">Where they stand.</param>
     void Throw(ISimContext context, PlayerState player, MapState map);
 
+    /// <summary>Has the pets close by take notice of a gesture: a very fond one does a trick, and the first of a day makes it a little fonder.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="player">Who made the gesture.</param>
+    /// <param name="gesture">Which gesture, from 0, in the order of <see cref="PetTrick"/> after none.</param>
+    void Answer(ISimContext context, PlayerState player, int gesture);
+
     /// <summary>Walks the pets about.</summary>
     /// <param name="context">The game.</param>
     /// <param name="seconds">The time passed.</param>
@@ -43,44 +49,49 @@ internal interface IPets
 }
 
 /// <inheritdoc />
-internal sealed class Pets(IMovement movement, ICombat combat, IMapGenerator generator, ISocial social, ICatalog catalog) : IPets
+internal sealed class Pets(IMovement movement, ICombat combat, IMapGenerator generator, ISocial social, ICatalog catalog, ISettlement settlement) : IPets
 {
     private readonly float pace = 5.5f;
+
+    // How fond a pet must be to do a trick, how close its farmer must stand, and the seconds a trick lasts.
+    private readonly int fond = 60;
+    private readonly float earshot = 3;
+    private readonly float show = 2.4f;
 
     // How many tiles a ball carries, and the seconds it is in the air before a dog can have it.
     private readonly int cast = 5;
     private readonly float aloft = 0.7f;
 
-    /// <inheritdoc />
     private readonly string[] names = ["Bracken", "Soot", "Thistle", "Mango", "Pebble", "Conker", "Scout", "Moss", "Pickle", "Ziggy", "Noodle", "Tansy", "Rusty", "Bean", "Domino", "Sprout"];
 
-    public IReadOnlyDictionary<string, int> Prices { get; } = catalog.Pets.ToDictionary(pet => pet.Kind, pet => pet.Price);
+    /// <inheritdoc />
+    public IReadOnlyDictionary<string, int> Prices { get; } = catalog.Pets.Where(pet => pet.Builder is null).ToDictionary(pet => pet.Kind, pet => pet.Price);
 
     /// <inheritdoc />
     public void Adopt(ISimContext context, PlayerState player, string kind)
     {
-        if (!context.State.Villagers["wren"].Arrived || !Prices.TryGetValue(kind, out int price))
+        if (catalog.Pets.FirstOrDefault(pet => pet.Kind == kind) is not { } wanted || !context.State.Villagers[wanted.Builder ?? "wren"].Arrived
+            || (wanted.Builder is not null && !context.State.World.Projects.Contains("workshop")))
         {
             return;
         }
 
         if (context.State.Pets.Any(pet => pet.Kind == kind))
         {
-            context.Toast(player.Id, $"You already have a {kind}.");
+            context.Toast(player.Id, $"You already have a {wanted.Species}.");
             return;
         }
 
-        if (context.State.World.Money < price)
+        if (!settlement.Pay(context, player, wanted.Materials ?? new Dictionary<string, int>(), wanted.Price))
         {
-            context.Toast(player.Id, "Not enough money.");
+            context.Toast(player.Id, wanted.Materials is null ? "Not enough money." : "Not enough money or materials.");
             return;
         }
 
-        context.State.World.Money -= price;
         PetState adopted = new() { Id = context.State.World.NextId++, Kind = kind, Name = Info(kind).Name };
         Home(context, adopted);
         context.State.Pets.Add(adopted);
-        context.Announce($"{adopted.Name} the {kind} has come to live on the farm.");
+        context.Announce($"{adopted.Name} the {wanted.Species} has come to live on the farm.");
     }
 
     /// <inheritdoc />
@@ -109,7 +120,13 @@ internal sealed class Pets(IMovement movement, ICombat combat, IMapGenerator gen
             pet.Affection = Math.Min(200, pet.Affection + 10);
             context.State.World.Count("pet_days");
             context.Effect("heart", pet.Map, pet.X, pet.Y - 1);
-            context.Sound("pick", pet.Map, pet.X, pet.Y);
+            bool clockwork = Info(pet.Kind).Builder is not null;
+            context.Sound(clockwork ? "ratchet" : "pick", pet.Map, pet.X, pet.Y);
+
+            if (clockwork)
+            {
+                context.Toast(player.Id, $"You wind {pet.Name} up for the day.");
+            }
         }
         else if (pet.Follows == player.Id)
         {
@@ -145,11 +162,12 @@ internal sealed class Pets(IMovement movement, ICombat combat, IMapGenerator gen
         }
 
         pet.Name = chosen;
-        context.Toast(player.Id, $"The {pet.Kind} answers to {chosen} now.");
+        context.Toast(player.Id, $"The {Info(pet.Kind).Species} answers to {chosen} now.");
         context.Effect("heart", pet.Map, pet.X, pet.Y - 1);
         context.Sound("pick", player.Map, player.X, player.Y);
     }
 
+    /// <inheritdoc />
     public void Throw(ISimContext context, PlayerState player, MapState map)
     {
         // There is only the one ball, so it has to come back before it can be thrown again.
@@ -189,6 +207,33 @@ internal sealed class Pets(IMovement movement, ICombat combat, IMapGenerator gen
     }
 
     /// <inheritdoc />
+    public void Answer(ISimContext context, PlayerState player, int gesture)
+    {
+        foreach (PetState pet in context.State.Pets.Where(pet => pet.Map == player.Map && pet.Fetching is null && pet.Munching <= 0 && Distance(pet.X, pet.Y, player.X, player.Y) <= earshot))
+        {
+            pet.FacingLeft = player.X < pet.X;
+
+            if (pet.Affection < fond)
+            {
+                continue;
+            }
+
+            (pet.Trick, pet.Performing) = ((PetTrick)(gesture + 1), show);
+
+            if (!pet.Showed)
+            {
+                pet.Showed = true;
+                pet.Affection = Math.Min(200, pet.Affection + 3);
+                context.Effect("heart", pet.Map, pet.X, pet.Y - 1);
+            }
+            else if (pet.Trick == PetTrick.Love)
+            {
+                context.Effect("heart", pet.Map, pet.X, pet.Y - 1);
+            }
+        }
+    }
+
+    /// <inheritdoc />
     public void Update(ISimContext context, float seconds)
     {
         foreach (PetState pet in context.State.Pets)
@@ -200,6 +245,13 @@ internal sealed class Pets(IMovement movement, ICombat combat, IMapGenerator gen
             if (pet.Munching > 0)
             {
                 pet.Munching = MathF.Max(0, pet.Munching - seconds);
+                continue;
+            }
+
+            if (pet.Performing > 0)
+            {
+                pet.Performing = MathF.Max(0, pet.Performing - seconds);
+                pet.Trick = pet.Performing > 0 ? pet.Trick : PetTrick.None;
                 continue;
             }
 
@@ -245,8 +297,8 @@ internal sealed class Pets(IMovement movement, ICombat combat, IMapGenerator gen
                 continue;
             }
 
-            // No pet swims after a boat: while their farmer is out on the water they make for the nearest bank and wait there.
-            (float atX, float atY) = leader.Afloat ? movement.Move(map, leader.X, leader.Y, 0, 0) : (leader.X, leader.Y);
+            // No pet swims after a boat or takes to the air: while their farmer is out on the water or aloft they make for the nearest open ground.
+            (float atX, float atY) = leader.Afloat || leader.Flying ? movement.Move(map, leader.X, leader.Y, 0, 0) : (leader.X, leader.Y);
 
             if (pet.Map != leader.Map || Distance(pet.X, pet.Y, atX, atY) > 8)
             {
@@ -300,6 +352,7 @@ internal sealed class Pets(IMovement movement, ICombat combat, IMapGenerator gen
         foreach (PetState pet in context.State.Pets)
         {
             (pet.Petted, pet.Treated, pet.Munching) = (false, false, 0);
+            (pet.Trick, pet.Performing, pet.Showed) = (PetTrick.None, 0, false);
             pet.Fetched = false;
             (pet.Fetching, pet.Carrying) = (null, false);
             pet.Found = 0;

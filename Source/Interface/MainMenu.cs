@@ -355,7 +355,13 @@ internal sealed partial class MainMenu(ScreenServices services, IReadOnlyList<st
 
     // A campaign's name is its file's too, so what no system could keep in one is taken out.
     private string Tidy(string name)
-        => new string([.. name.Where(letter => !char.IsControl(letter) && !"/\\:*?\"<>|".Contains(letter))]).Trim(' ', '.');
+    {
+        string kept = new string([.. name.Where(letter => !char.IsControl(letter) && !"/\\:*?\"<>|".Contains(letter))]).Trim(' ', '.');
+        string[] devices = ["CON", "PRN", "AUX", "NUL", .. Enumerable.Range(1, 9).Select(number => "COM" + number), .. Enumerable.Range(1, 9).Select(number => "LPT" + number)];
+
+        // Windows keeps these names for devices, whatever follows the first dot.
+        return devices.Contains(kept.Split('.')[0].ToUpperInvariant()) ? kept + "_" : kept;
+    }
 
     // The engine's text boxes hold on to the arrows, so the title screen walks them itself.
     private void Walk(InputEvent input)

@@ -44,8 +44,21 @@ internal sealed class Quarry(ISkills skills, ILibrary library) : IQuarry
                 + (player?.ActiveBrew(context.State.Minutes) == BrewKind.Fortune ? 1 : 0)
                 + (player?.Perks.Contains("miner") == true ? 1 : 0) + (context.State.World.Boons.Contains("delver") ? 1 : 0)
                 + (guided ? 1 : 0) + gleam + (context.State.World.Works.Contains("drill") ? 1 : 0);
-            // A fire opal or a moonstone is too fine a thing for any amount of skill to get more than one more out of a seam.
-            context.Drop(ore, rock.Item is "ore_opal" or "ore_moonstone" ? 1 + Math.Min(1, extra) : (rock.Item == "ore_crystal" ? 1 : context.Random.Next(2, 5)) + extra, map.Id, x - 0.3f, y);
+            if (rock.Item == "ore_cogs")
+            {
+                // Whole parts come out of it, so skill gets no more than one extra, and now and then a spring is still coiled inside.
+                context.Drop("brass_cog", 1 + Math.Min(1, extra), map.Id, x - 0.3f, y);
+
+                if (context.Random.Next(3) == 0)
+                {
+                    context.Drop("coil_spring", 1, map.Id, x, y - 0.2f);
+                }
+            }
+            else
+            {
+                // A fire opal or a moonstone is too fine a thing for any amount of skill to get more than one more out of a seam.
+                context.Drop(ore, rock.Item is "ore_opal" or "ore_moonstone" ? 1 + Math.Min(1, extra) : (rock.Item == "ore_crystal" ? 1 : context.Random.Next(2, 5)) + extra, map.Id, x - 0.3f, y);
+            }
         }
 
         if (player is not null)

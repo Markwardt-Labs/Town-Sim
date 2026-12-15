@@ -35,6 +35,19 @@ internal sealed class RecitalTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
+    public void WalkingOffStopsAnInstrument()
+    {
+        TestGame game = Set();
+        Interact(game, harp);
+
+        game.Walk(game.Player, 0, 1);
+        game.Run(0.2f);
+
+        game.Player.Act.ShouldBe(PlayerAct.None);
+        game.State.Sounding.ShouldBeEmpty();
+    }
+
+    [Test]
     public void MusicDoesNotCarryIntoAnotherGame()
     {
         TestGame game = Set();

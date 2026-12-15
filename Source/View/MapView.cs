@@ -1,13 +1,16 @@
 namespace Markwardt.TownSim;
 
 /// <summary>A small picture of the map a player is on, with whose face is where and where the ways lead.</summary>
-internal sealed partial class MapView(GameState state, PlayerState self, ScreenServices services) : Control
+internal sealed partial class MapView(GameState state, PlayerState first, ScreenServices services) : Control
 {
+    private readonly string selfId = first.Id;
     private readonly float outline = 3;
     private readonly float mark = 6;
     private readonly Vector2 faceSize = new(12, 12);
     // Every step a face may be moved off its owner, nearest first.
     private readonly Vector2[] nudges = [.. Enumerable.Range(-30, 61).SelectMany(x => Enumerable.Range(-30, 61).Select(y => new Vector2(x * 2, y * 2))).OrderBy(nudge => nudge.LengthSquared())];
+
+    private PlayerState Self => state.Players.GetValueOrDefault(selfId) ?? first;
 
     /// <summary>Gets where the text of a label starts, so that it and its outline lie wholly inside the view.</summary>
     /// <param name="spot">The point the label is for.</param>
@@ -24,14 +27,14 @@ internal sealed partial class MapView(GameState state, PlayerState self, ScreenS
     /// <param name="atPosition">The point.</param>
     /// <returns>The name, or empty where there is neither.</returns>
     public override string _GetTooltip(Vector2 atPosition)
-        => state.Maps.TryGetValue(self.Map, out MapState? map)
+        => state.Maps.TryGetValue(Self.Map, out MapState? map)
             ? Faces(map).LastOrDefault(face => face.Frame.HasPoint(atPosition)).Name ?? Sights(map).FirstOrDefault(sight => sight.Area.HasPoint(atPosition)).Name ?? ""
             : "";
 
     /// <inheritdoc />
     public override void _Draw()
     {
-        if (!state.Maps.TryGetValue(self.Map, out MapState? map))
+        if (!state.Maps.TryGetValue(Self.Map, out MapState? map))
         {
             return;
         }
@@ -253,16 +256,15 @@ internal sealed partial class MapView(GameState state, PlayerState self, ScreenS
     private Vector2 Point(MapState map, float x, float y)
         => new Vector2((Size.X - (map.Width * Scaled(map))) / 2, 0) + (new Vector2(x, y) * Scaled(map));
 
-    // Each a face in a frame of the color that tells them apart, listed as drawn: villagers, then farmers, this screen's own on top.
-    // They are placed in the reverse order, so that the most important stay nearest to where they are and none hides another or a way's name.
+    // Each a face in a frame of the color that tells them apart, listed as drawn: villagers, then farmers, this screen's own on top. They are placed in the reverse order, so that the most important stay nearest to where they are and none hides another or a way's name.
     private List<(Rect2 Frame, Vector2 Spot, Texture2D Face, Color Ring, string Name)> Faces(MapState map)
     {
         List<(Vector2 Spot, Texture2D Face, Color Ring, string Name)> owners =
         [
             .. state.Villagers.Values.Where(villager => villager.Arrived && villager.Map == map.Id)
                 .Select(villager => (Point(map, villager.X, villager.Y), services.Art.Get("portrait_" + villager.Id), new Color(0.98f, 0.86f, 0.62f), services.Catalog.Villager(villager.Id)!.Name)),
-            .. state.Players.Values.Where(player => player.Connected && player.Map == map.Id).OrderBy(player => player == self)
-                .Select(player => (Point(map, player.X, player.Y), services.Characters.Portrait(player.Appearance), player == self ? Colors.White : new Color(0.4f, 0.85f, 1), player.Name)),
+            .. state.Players.Values.Where(player => player.Connected && player.Map == map.Id).OrderBy(player => player.Id == selfId)
+                .Select(player => (Point(map, player.X, player.Y), services.Characters.Portrait(player.Appearance), player.Id == selfId ? Colors.White : new Color(0.4f, 0.85f, 1), player.Name)),
         ];
 
         List<Rect2> taken = [.. Labels(map).Select(label => label.Area), .. Sights(map).Select(sight => sight.Area)];

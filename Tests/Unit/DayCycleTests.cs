@@ -14,6 +14,25 @@ internal sealed class DayCycleTests(Node testScene) : TestClass(testScene)
         player = game.Player;
     }
 
+    /// <summary>A grandfather clock strikes as the day moves on and as a new one starts, where it stands.</summary>
+    [Test]
+    public void AGrandfatherClockStrikesTheHours()
+    {
+        Cell spot = new(20, 30);
+        game.Clear(game.Farm, spot);
+        game.Farm.Objects[game.Farm.Index(spot)] = new MapObject { Kind = ObjectKind.Placed, Item = "grandfather_clock", Health = 1 };
+
+        game.Services.Days.NextPhase(game.Context);
+
+        SimEvent strike = game.Context.Events.Single(happened => happened.Kind == SimEventKind.Sound && happened.Text == "bell");
+        (strike.Map, strike.X, strike.Y).ShouldBe(("settlement", 20.5f, 30.5f));
+
+        game.Context.Events.Clear();
+        game.Sleep();
+
+        game.Context.Events.Count(happened => happened.Kind == SimEventKind.Sound && happened.Text == "bell").ShouldBe(1);
+    }
+
     /// <summary>Everyone wakes with nothing out in their hands, whatever they went to bed holding.</summary>
     [Test]
     public void EveryoneWakesEmptyHanded()

@@ -19,6 +19,23 @@ internal sealed class CritterTests(Node testScene) : TestClass(testScene)
         game.State.Phase = DayPhase.Morning;
     }
 
+    /// <summary>The far places have insects of their own, and weather does not reach those in the sea cave.</summary>
+    [Test]
+    public void TheFarPlacesHaveInsects()
+    {
+        foreach (string map in (string[])["volcano", "headland", "hollow", "frostpeak", "seacave", "skyholm"])
+        {
+            game.Services.Catalog.Critters.Where(critter => critter.Maps.Contains(map)).ShouldNotBeEmpty(map);
+        }
+
+        game.Stand(player, new Cell(6, 8), "seacave");
+        game.World.Weather = Weather.Rain;
+        Update(200);
+
+        game.State.Critters.ShouldNotBeEmpty();
+        game.State.Critters.ShouldAllBe(critter => critter.Kind == "cave_weta");
+    }
+
     /// <summary>A map with someone on it fills with its share of insects of the season and part of the day.</summary>
     [Test]
     public void InsectsComeOutUpToTheirShare()
@@ -90,6 +107,20 @@ internal sealed class CritterTests(Node testScene) : TestClass(testScene)
         game.State.Phase = DayPhase.Evening;
         game.Services.Critters.Update(game.Context, 0);
         game.State.Critters.ShouldBeEmpty();
+    }
+
+    /// <summary>Above the clouds it never rains, so the moths stay out.</summary>
+    [Test]
+    public void SkyholmIsAlwaysDry()
+    {
+        MapState sky = game.Services.Actions.Map(game.Context, "skyholm");
+        player.Map = sky.Id;
+        game.World.Weather = Weather.Storm;
+
+        Update(400);
+
+        game.State.Critters.ShouldNotBeEmpty();
+        game.State.Critters.ShouldAllBe(critter => critter.Kind == "cloud_moth" && critter.Map == "skyholm");
     }
 
     /// <summary>The mine keeps its glow beetles whatever the weather above.</summary>
@@ -207,7 +238,7 @@ internal sealed class CritterTests(Node testScene) : TestClass(testScene)
         game.World.Total("bugs").ShouldBe(1);
         game.World.Total("insect_kinds").ShouldBe(1);
         game.World.Insects.ShouldBe(["ladybug"]);
-        game.Context.Events.ShouldContain(happened => happened.Kind == SimEventKind.Announce && happened.Text == "Ada netted the valley's first ladybug! (1/26)");
+        game.Context.Events.ShouldContain(happened => happened.Kind == SimEventKind.Announce && happened.Text == "Ada netted the valley's first ladybug! (1/40)");
 
         game.Context.Events.Clear();
         Add("ladybug", target.X + 0.5f, target.Y + 0.5f);

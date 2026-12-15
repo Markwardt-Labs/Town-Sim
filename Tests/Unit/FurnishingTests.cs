@@ -98,7 +98,7 @@ internal sealed class FurnishingTests(Node testScene) : TestClass(testScene)
         ScreenServices screens = await TestScreens.Load();
         ICatalog catalog = screens.Catalog;
 
-        catalog.Critters.Count.ShouldBe(26);
+        catalog.Critters.Count.ShouldBe(40);
         catalog.Critters.Select(critter => critter.Id).ShouldBeUnique();
         catalog.Offerings.Count.ShouldBe(6);
         catalog.Offerings.Select(offering => offering.Id).ShouldBeUnique();

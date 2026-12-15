@@ -1,6 +1,6 @@
 namespace Markwardt.TownSim;
 
-/// <summary>The sun winking off open water, here and there, while there is sun to wink, and bubbles breaking out of lava at any hour. Nothing here is state, so each machine draws its own.</summary>
+/// <summary>The sun winking off open water, here and there, while there is sun to wink, the full moon doing the same in silver, and bubbles breaking out of lava at any hour. Nothing here is state, so each machine draws its own.</summary>
 internal interface ISparkles
 {
     /// <summary>Lets time pass, lighting a sparkle on the water and raising a bubble from the lava in view now and then.</summary>
@@ -38,7 +38,9 @@ internal sealed class Sparkles(IArt art) : ISparkles
 
         wait = every;
 
-        if (map.IsIndoors || state.World.Weather != Weather.Sunny || state.Phase == DayPhase.Evening)
+        bool moonlit = state.Phase == DayPhase.Evening && state.World.Moon == MoonPhase.Full;
+
+        if (map.IsIndoors || map.Falling(state.World.Weather) != Weather.Sunny || (state.Phase == DayPhase.Evening && !moonlit))
         {
             return;
         }
@@ -53,7 +55,7 @@ internal sealed class Sparkles(IArt art) : ISparkles
                 continue;
             }
 
-            layer.AddChild(new Effect { Texture = art.Get("fx_sparkle"), Position = at + new Vector2(0.5f, 0.5f), Life = 0.7f, Linger = 0.2f });
+            layer.AddChild(new Effect { Texture = art.Get("fx_sparkle"), Position = at + new Vector2(0.5f, 0.5f), Life = 0.7f, Linger = 0.2f, Modulate = moonlit ? new Color(0.78f, 0.88f, 1f) : Colors.White });
             return;
         }
     }

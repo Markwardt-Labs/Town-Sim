@@ -42,6 +42,13 @@ internal interface IRanch
     /// <returns>The map.</returns>
     MapState Shelter(ISimContext context, string building);
 
+    /// <summary>Counts the places taken in a shelter, by those in it and those on the way.</summary>
+    /// <param name="animals">Every farm animal.</param>
+    /// <param name="catalog">The content.</param>
+    /// <param name="home">"coop" or "barn".</param>
+    /// <returns>The number of places spoken for.</returns>
+    int Taken(IReadOnlyList<AnimalState> animals, ICatalog catalog, string home);
+
     /// <summary>Moves the animals between yard and shelter as the day and the weather turn, and lets them wander.</summary>
     /// <param name="context">The game.</param>
     /// <param name="seconds">The time passed.</param>
@@ -59,10 +66,14 @@ internal sealed class Ranch(IMovement movement, ISkills skills, ILibrary library
         ["barn"] = (2, 4, 12, 5),
     };
 
-    /// <inheritdoc />
     private readonly string[] names = ["Clover", "Biscuit", "Maple", "Daisy", "Nutmeg", "Button", "Pudding", "Marble", "Poppy", "Toffee", "Mabel", "Bramble", "Olive", "Crumpet", "Fennel", "Dumpling", "Sorrel", "Waffle", "Primrose", "Barley"];
 
+    /// <inheritdoc />
     public int Room => 6;
+
+    /// <inheritdoc />
+    public int Taken(IReadOnlyList<AnimalState> animals, ICatalog catalog, string home)
+        => animals.Where(animal => catalog.Animals[animal.Kind].Home == home).Sum(animal => animal.Expecting ? 2 : 1);
 
     /// <inheritdoc />
     public void Buy(ISimContext context, PlayerState player, string kind)
@@ -78,7 +89,7 @@ internal sealed class Ranch(IMovement movement, ISkills skills, ILibrary library
             return;
         }
 
-        if (context.State.Animals.Count(animal => context.Catalog.Animals[animal.Kind].Home == info.Home) >= Room)
+        if (Taken(context.State.Animals, context.Catalog, info.Home) >= Room)
         {
             context.Toast(player.Id, $"The {info.Home} is full.");
             return;
@@ -91,7 +102,7 @@ internal sealed class Ranch(IMovement movement, ISkills skills, ILibrary library
         }
 
         context.State.World.Money -= info.Price;
-        string name = names.FirstOrDefault(free => context.State.Animals.All(animal => animal.Name != free)) ?? "Pip";
+        string name = FreeName(context);
         AnimalState bought = new() { Id = context.State.World.NextId++, Kind = kind, Name = name };
         Settle(context, bought);
         context.State.Animals.Add(bought);
@@ -124,17 +135,20 @@ internal sealed class Ranch(IMovement movement, ISkills skills, ILibrary library
 
         if (animal.Ready)
         {
-            // A fond animal gives its finer goods half the time.
-            string product = info.FineProduct is { } fine && animal.Affection >= 100 && context.Random.Next(2) == 0 ? fine : info.Product;
+            // A fond animal gives its finer goods half the time. There must be room for either before it is settled which, or a pack that only takes the finer one would get it every time.
+            string? fine = animal.Affection >= 100 || animal.Golden ? info.FineProduct : null;
 
-            if (!player.Inventory.HasRoom(context.Catalog.Items[product]))
+            if (!player.Inventory.HasRoom(context.Catalog.Items[info.Product]) || (fine is not null && !player.Inventory.HasRoom(context.Catalog.Items[fine])))
             {
                 context.Toast(player.Id, "Your pack is full.");
                 return true;
             }
 
+            string product = fine is not null && context.Random.Next(2) == 0 ? fine : info.Product;
+
             animal.Ready = false;
-            int count = (player.Perks.Contains("rancher") && context.Random.Next(4) == 0) || (context.State.World.Books.Contains("keeper") && context.Random.Next(10) == 0) ? 2 : 1;
+            int count = (player.Perks.Contains("rancher") && context.Random.Next(4) == 0) || (context.State.World.Books.Contains("keeper") && context.Random.Next(10) == 0)
+                || (animal.Golden && info.FineProduct is null && context.Random.Next(2) == 0) ? 2 : 1;
             library.Seek(context, player, "keeper");
             context.Give(player, product, count);
             player.Do(PlayerAct.Gathering, 0.5f, product);
@@ -142,6 +156,10 @@ internal sealed class Ranch(IMovement movement, ISkills skills, ILibrary library
             skills.Practice(context, player, SkillKind.Farming, 5);
             context.Toast(player.Id, $"{animal.Name} gave you: {context.Catalog.Items[product].Name.ToLowerInvariant()}.");
             context.Sound("pick", player.Map, animal.X, animal.Y);
+        }
+        else if (player.Held == "sweet_mash")
+        {
+            Coax(context, player, animal);
         }
         else if (!animal.Treated && player.Held is { } food && info.Treats.Contains(food))
         {
@@ -189,6 +207,7 @@ internal sealed class Ranch(IMovement movement, ISkills skills, ILibrary library
         context.Sound(context.Catalog.Animals[animal.Kind].Call, player.Map, player.X, player.Y);
     }
 
+    /// <inheritdoc />
     public void Store(ISimContext context, PlayerState player, string building)
     {
         if (player.Held == "hay" && player.Inventory[player.Selected] is { } stack)
@@ -213,6 +232,11 @@ internal sealed class Ranch(IMovement movement, ISkills skills, ILibrary library
         {
             animal.Fed = graze || world.Total("hay") > 0;
 
+            if (animal.Born > 0 && world.Day - animal.Born == 5)
+            {
+                context.Toast(null, $"{animal.Name} is all grown up.");
+            }
+
             if (!graze && animal.Fed)
             {
                 world.Count("hay", -1);
@@ -222,7 +246,7 @@ internal sealed class Ranch(IMovement movement, ISkills skills, ILibrary library
             {
                 hungry++;
             }
-            else if (!animal.Ready && (graze || !context.Catalog.Animals[animal.Kind].Roots) && ++animal.Days >= context.Catalog.Animals[animal.Kind].Days)
+            else if (!animal.Ready && !animal.IsYoung(world.Day) && (graze || !context.Catalog.Animals[animal.Kind].Roots) && ++animal.Days >= context.Catalog.Animals[animal.Kind].Days)
             {
                 animal.Ready = true;
                 animal.Days = 0;
@@ -238,10 +262,63 @@ internal sealed class Ranch(IMovement movement, ISkills skills, ILibrary library
             Settle(context, animal);
         }
 
+        foreach (AnimalState parent in context.State.Animals.Where(animal => animal.Expecting).ToList())
+        {
+            Deliver(context, parent);
+        }
+
         if (hungry > 0)
         {
             context.Toast(null, $"{hungry} of your animals {(hungry == 1 ? "is waiting for hay. It carries" : "are waiting for hay. They carry")} on once there is some in the coop or barn.");
         }
+    }
+
+    private string FreeName(ISimContext context)
+        => names.FirstOrDefault(free => context.State.Animals.All(animal => animal.Name != free)) ?? "Pip";
+
+    // A fond, grown animal with one of its own kind about will bring a young one, if there is room for it.
+    private void Coax(ISimContext context, PlayerState player, AnimalState animal)
+    {
+        AnimalInfo info = context.Catalog.Animals[animal.Kind];
+        int day = context.State.World.Day;
+        string? refusal = animal.IsYoung(day) ? $"{animal.Name} is still too little for that."
+            : animal.Expecting ? $"{animal.Name} is already expecting."
+            : animal.Affection < 100 ? $"{animal.Name} is not settled enough yet. Win them over first."
+            : !context.State.Animals.Any(other => other.Id != animal.Id && other.Kind == animal.Kind && !other.IsYoung(day)) ? $"It takes two: there is no other grown {info.Name.ToLowerInvariant()} on the farm."
+            : Taken(context.State.Animals, context.Catalog, info.Home) >= Room ? $"There is no room in the {info.Home} for another."
+            : null;
+
+        if (refusal is not null)
+        {
+            context.Toast(player.Id, refusal);
+            return;
+        }
+
+        animal.Expecting = true;
+        animal.Munching = 2.5f;
+        context.Feed(player, animal.Map, animal.X, animal.Y);
+        context.Sound(info.Call, player.Map, animal.X, animal.Y);
+        context.Toast(player.Id, $"{animal.Name} is expecting. Look again in the morning.");
+    }
+
+    private void Deliver(ISimContext context, AnimalState parent)
+    {
+        parent.Expecting = false;
+        AnimalState young = new()
+        {
+            Id = context.State.World.NextId++,
+            Kind = parent.Kind,
+            Name = FreeName(context),
+            Born = context.State.World.Day,
+            Look = parent.Look ?? parent.Id,
+            Golden = context.Random.Next(parent.Golden ? 4 : 16) == 0,
+            Fed = true,
+        };
+        Settle(context, young);
+        context.State.Animals.Add(young);
+        context.State.World.Count("births");
+        string golden = young.Golden ? "golden " : "";
+        context.Announce($"{parent.Name} has a {golden}young one: meet {young.Name}.");
     }
 
     /// <inheritdoc />

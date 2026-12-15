@@ -34,6 +34,9 @@ internal sealed partial class AppearanceEditor(ScreenServices services, Appearan
     /// <summary>Gets the name typed for the character, or empty when the screen does not ask for one.</summary>
     public string Called => name?.Text.Trim() ?? "";
 
+    /// <summary>Gets the colour, as a hex code, the clothes are dyed in the world, or null as they came.</summary>
+    public string? Dye { get; init; }
+
     /// <summary>Gets the preview, which shows the look.</summary>
     public CharacterPreview Preview => preview;
 
@@ -42,7 +45,7 @@ internal sealed partial class AppearanceEditor(ScreenServices services, Appearan
     {
         IUiKit ui = services.Ui;
         AddThemeConstantOverride("separation", 8);
-        preview = new CharacterPreview(services) { Look = Look };
+        preview = new CharacterPreview(services) { Look = Look, Dye = Dye };
         AddChild(Sidebar());
 
         VBoxContainer choices = ui.Column(3);
@@ -207,8 +210,7 @@ internal sealed partial class AppearanceEditor(ScreenServices services, Appearan
             pages[i].Tab.ThemeTypeVariation = i == index ? "TabSelected" : "Tab";
         }
 
-        // The buttons of a tab that was hidden when the walking began could not take the focus until now, and a focus
-        // that was on the tab turned away from is lost, so it goes to the tab shown.
+        // The buttons of a tab that was hidden when the walking began could not take the focus until now, and a focus that was on the tab turned away from is lost, so it goes to the tab shown.
         if (pad && IsInsideTree())
         {
             bool lost = GetViewport().GuiGetFocusOwner() is not { } owner || !IsAncestorOf(owner) || !owner.IsVisibleInTree();

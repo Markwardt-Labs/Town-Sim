@@ -36,7 +36,7 @@ internal sealed class FarmStandTests(Node testScene) : TestClass(testScene)
         stand.Contents[0]!.Count.ShouldBe(2);
         game.World.Money.ShouldBe(money + (price * 130 / 100 * 3));
         game.World.Total("stand_sales").ShouldBe(3);
-        game.Messages.ShouldContain($"Rowan bought 3 Parsnip from the farm stand for {price * 130 / 100 * 3}g.");
+        game.Messages.ShouldContain($"Rowan bought Parsnip x3 from the farm stand for {price * 130 / 100 * 3}g.");
 
         Pass(DayPhase.Evening);
         stand.Contents[0]!.Count.ShouldBe(2);

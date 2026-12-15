@@ -82,7 +82,16 @@ internal sealed class AiStoryteller(IPrompter prompter, IDirectorActions actions
 
         // One answer at a time for each villager, since two players may talk to the same one.
         SemaphoreSlim speech = speaking.GetOrAdd(request.Villager, _ => new SemaphoreSlim(1, 1));
-        await speech.WaitAsync(cancellation);
+        bool queued = speech.CurrentCount == 0;
+
+        try
+        {
+            await speech.WaitAsync(cancellation);
+        }
+        catch (OperationCanceledException)
+        {
+            throw new StillSpeakingException();
+        }
 
         try
         {
@@ -97,6 +106,11 @@ internal sealed class AiStoryteller(IPrompter prompter, IDirectorActions actions
 #pragma warning disable IL2026, IL3050
             return await session.Request<DialogueReply>(input, cancellation: cancellation);
 #pragma warning restore IL2026, IL3050
+        }
+        catch (OperationCanceledException) when (queued && cancellation.IsCancellationRequested)
+        {
+            // Most of its patience went on waiting its turn, which is no fault of the AI's.
+            throw new StillSpeakingException();
         }
         finally
         {
@@ -160,7 +174,7 @@ internal sealed class AiStoryteller(IPrompter prompter, IDirectorActions actions
     }
 
     // The director is one conversation, so a new day waits for a reaction still being made.
-    private async Task Ask(Func<string, string> prompt, CancellationToken cancellation)
+    private async Task Ask(Func<string, string> prompt, CancellationToken cancellation = default)
     {
         await turn.WaitAsync(cancellation);
 
@@ -183,7 +197,7 @@ internal sealed class AiStoryteller(IPrompter prompter, IDirectorActions actions
         }
     }
 
-    private async Task<IPromptSession> Director(CancellationToken cancellation)
+    private async Task<IPromptSession> Director(CancellationToken cancellation = default)
     {
         await gate.WaitAsync(cancellation);
 
@@ -226,7 +240,7 @@ internal sealed class AiStoryteller(IPrompter prompter, IDirectorActions actions
         }
     }
 
-    private async Task<IPromptSession> Voice(string villager, string persona, string? stored, CancellationToken cancellation)
+    private async Task<IPromptSession> Voice(string villager, string persona, string? stored, CancellationToken cancellation = default)
     {
         await gate.WaitAsync(cancellation);
 
@@ -274,7 +288,7 @@ internal sealed class AiStoryteller(IPrompter prompter, IDirectorActions actions
         }
     }
 
-    private async Task<IPromptSession> Open(string? stored, string role, CancellationToken cancellation)
+    private async Task<IPromptSession> Open(string? stored, string role, CancellationToken cancellation = default)
     {
         if (stored is not null)
         {
@@ -309,7 +323,7 @@ internal sealed class AiStoryteller(IPrompter prompter, IDirectorActions actions
     }
 
     // A turn still running when the players go to bed was planned from the day before, and must not spend the new one's.
-    private Task<string> Act(Func<ISimContext, string> action, CancellationToken cancellation)
+    private Task<string> Act(Func<ISimContext, string> action, CancellationToken cancellation = default)
         => world.Run(context => thinking is { } day && day != context.State.World.Day ? "That day is over, so nothing was done." : action(context), cancellation);
 
     [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "The game is not trimmed.")]
@@ -329,7 +343,7 @@ internal sealed class AiStoryteller(IPrompter prompter, IDirectorActions actions
         yield return PromptTool.Create<RequestInput, string>("post_request", "Pins a resident's request for items (an item id such as wood, parsnip, carp or copper_ore) to the board, with the words they wrote.",
             (input, cancellation) => Act(context => actions.PostRequest(context, input.Villager, input.Item, input.Count, input.Text), cancellation));
         yield return PromptTool.Create<BountyInput, string>("post_bounty",
-            "Pins a resident's bounty on monsters to the board (enemy: slime, bat, boar, sporeling, spider, skeleton, wisp, ghost, crab, ram, hawk, toad, mosquito, scorpion, serpent, monkey, magma_slime, cinder_bat, salamander, frost_wolf, yeti, petrel, drowned, wrackling, mummy, scarab_swarm, urn_spirit, vapor_wisp, tuskhog, cog_beetle, brass_sentry, boiler_sprite, jellyfish, moray or shark; count 1 to 8), with the words they wrote. Choose monsters the players can reach.",
+            "Pins a resident's bounty on monsters to the board (enemy: slime, bat, boar, sporeling, spider, skeleton, wisp, ghost, crab, ram, hawk, toad, mosquito, scorpion, serpent, monkey, magma_slime, cinder_bat, salamander, frost_wolf, yeti, petrel, drowned, wrackling, mummy, scarab_swarm, urn_spirit, vapor_wisp, tuskhog, cog_beetle, brass_sentry, boiler_sprite, gustling, weathercock, jellyfish, moray or shark; count 1 to 8), with the words they wrote. Choose monsters the players can reach.",
             (input, cancellation) => Act(context => actions.PostBounty(context, input.Villager, input.Enemy, input.Count, input.Text), cancellation));
         yield return PromptTool.Create<EncounterInput, string>("start_encounter",
             "Makes something happen on a map: the settlement, or an area already opened (forest, river, ruins, coast, highlands, marsh, dunes, isle (Gull Isle), frostpeak (the snowbound peak above the highlands), headland (Gannet Head, with the lighthouse, north of the coast), hollow (the steaming hollow of hot pools and a bathhouse, east of the highlands), reef (the sunken reef dived to off Gull Isle), volcano (the lava slopes reached by a causeway from Gull Isle), skyholm (the floating islets the airship's lift balloon goes up to), as listed in areasOpen) or a mine, barrow or Undervault floor listed in floorsToday. Kinds: monsters, treasure, forage, meteor. Count 1 to 5. The text is announced to the players.",

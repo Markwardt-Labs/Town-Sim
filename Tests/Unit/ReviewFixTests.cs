@@ -27,6 +27,16 @@ internal sealed class ReviewFixTests(Node testScene) : TestClass(testScene)
         game.Simulation.Playing("Rex", null).ShouldBeNull();
     }
 
+    /// <summary>A second copy of the game on the host's own machine is never handed the host's character.</summary>
+    [Test]
+    public void TheHostsCharacterIsNotTakenOver()
+    {
+        game.Simulation.Join("Sam", "shared");
+        game.World.Host = "sam";
+
+        game.Simulation.Playing("Sam", "shared").ShouldBeNull();
+    }
+
     /// <summary>Of two farmers of one machine, the one with a connection behind it is chosen.</summary>
     [Test]
     public void TheConnectedOfTwoIsChosen()

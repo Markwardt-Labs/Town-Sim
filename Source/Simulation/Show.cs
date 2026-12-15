@@ -36,6 +36,7 @@ internal sealed class Show : IShow
 
         if (best.Count == 0)
         {
+            world.Shown = standing;
             return;
         }
 

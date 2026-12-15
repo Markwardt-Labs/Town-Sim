@@ -278,6 +278,7 @@ internal sealed class Arena(ICombat combat, ISkills skills) : IArena
     {
         ArenaState bout = context.State.Arena;
         context.State.Enemies.RemoveAll(enemy => enemy.Map == "arena");
+        Still(context);
         (bout.Running, bout.Fighting, bout.Wave, bout.Countdown, bout.Pot, bout.Champion) = (false, false, 0, 0, 0, 0);
 
         foreach (PlayerState player in Fighters(context).Where(player => player.Activity == PlayerActivity.Downed))
@@ -292,6 +293,10 @@ internal sealed class Arena(ICombat combat, ISkills skills) : IArena
             }
         }
     }
+
+    // A spit still in the air when the sand is cleared must not down anyone afterwards.
+    private void Still(ISimContext context)
+        => context.State.Shots.RemoveAll(shot => shot.Map == "arena");
 
     // Every fifth wave brings a champion with a few followers; the rest are a crowd that grows and hardens.
     private void Send(ISimContext context, int fighters)
@@ -357,6 +362,7 @@ internal sealed class Arena(ICombat combat, ISkills skills) : IArena
         bout.Fighting = false;
         bout.Champion = 0;
         bout.Countdown = 0;
+        Still(context);
 
         if (bout.TrainedDay != world.Day)
         {

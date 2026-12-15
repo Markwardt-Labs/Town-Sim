@@ -173,8 +173,7 @@ internal sealed class Orders(ISocial social, IProvisions provisions) : IOrders
             ? context.State.World.Projects.Contains("greenhouse") || context.State.World.Heated || (crop.Seasons.Contains(context.State.World.Season) && crop.CanStillRipen(context.State.World)) || provisions.Obtainable(context, source, false)
             : provisions.Requestable(context, source);
 
-    // An order for what only one season gives would otherwise hold the board until that season came round again. It is
-    // put by with what was brought toward it, so that nothing is ever lost to the calendar.
+    // An order for what only one season gives would otherwise hold the board until that season came round again. It is put by with what was brought toward it, so that nothing is ever lost to the calendar.
     private void PutBy(ISimContext context)
     {
         WorldFacts world = context.State.World;

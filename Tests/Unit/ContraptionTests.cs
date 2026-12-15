@@ -1,6 +1,6 @@
 namespace Markwardt.TownSim;
 
-/// <summary>Tests of the lightning rod, the great sprinkler and the auto petter.</summary>
+/// <summary>Tests of the lightning rod, the windcatcher, the great sprinkler and the auto petter.</summary>
 internal sealed class ContraptionTests(Node testScene) : TestClass(testScene)
 {
     private readonly Cell spot = new(14, 34);
@@ -67,6 +67,37 @@ internal sealed class ContraptionTests(Node testScene) : TestClass(testScene)
         NewDay();
 
         rod.Making.ShouldBeNull();
+    }
+
+    /// <summary>A windcatcher holds a battery once the wind has blown enough, a gale counting for two days of breeze.</summary>
+    [Test]
+    public void AWindcatcherChargesOnWindyDays()
+    {
+        MapObject sails = Put(game.Farm, spot, "windcatcher");
+        NewDay();
+        sails.Making.ShouldBe("battery");
+        int needed = sails.Age;
+
+        game.Services.Machines.NewDay(game.Context, Weather.Rain);
+        sails.Age.ShouldBe(needed, "a wet day is calm");
+
+        game.Services.Machines.NewDay(game.Context, Weather.Storm);
+        sails.Age.ShouldBe(needed - 2);
+
+        game.Services.Machines.NewDay(game.Context, Weather.Storm);
+        sails.Age.ShouldBe(0);
+    }
+
+    /// <summary>A windcatcher under a roof gathers nothing.</summary>
+    [Test]
+    public void AWindcatcherIndoorsNeverStarts()
+    {
+        MapState home = game.Services.Actions.Map(game.Context, "home");
+        MapObject sails = Put(home, new Cell(4, 5), "windcatcher");
+
+        game.Services.Machines.NewDay(game.Context, Weather.Storm);
+
+        sails.Making.ShouldBeNull();
     }
 
     /// <summary>A great sprinkler waters five tiles square, where a plain one waters three.</summary>

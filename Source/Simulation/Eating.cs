@@ -23,8 +23,7 @@ internal sealed class Eating(ILibrary library, IAlchemy alchemy) : IEating
 {
     /// <inheritdoc />
     public bool Wants(ISimContext context, PlayerState player, ItemInfo food)
-        // A brew that only works its effect is worth drinking on a full stomach.
-        => food.Buff != BuffKind.None || (food.Kind == ItemKind.Brew && food.Energy <= 0) || player.Energy < player.MaxEnergy || player.Health < player.MaxHealth;
+        => player.Wants(food);
 
     /// <inheritdoc />
     public void Swallow(ISimContext context, PlayerState player, ItemInfo food, int generosity = 100)

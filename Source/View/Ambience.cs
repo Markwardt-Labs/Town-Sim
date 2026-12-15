@@ -26,6 +26,16 @@ internal interface IAmbience
 /// <inheritdoc />
 internal sealed class Ambience(IArt art) : IAmbience
 {
+    // The mouth of each engine's exhaust in its 48 pixel cell, facing down, left, right and up, with the ground at (24, 46).
+    private readonly Dictionary<string, Vector2[]> exhausts = new()
+    {
+        ["tractor"] = [new(12, 11), new(8, 11), new(39, 11), new(14, 10)],
+        ["strider"] = [new(36, 10), new(38, 11), new(9, 11), new(35, 12)],
+    };
+
+    private readonly Dictionary<string, float> puffing = [];
+    private readonly Dictionary<string, bool> airborne = [];
+    private IReadOnlyList<Texture2D> clouds = [];
     private readonly Random random = new();
     private readonly Dictionary<string, (Vector2 Last, float Walked, bool Left)> walkers = [];
     private readonly Dictionary<string, int> swings = [];
@@ -45,6 +55,8 @@ internal sealed class Ambience(IArt art) : IAmbience
     public void Clear()
     {
         walkers.Clear();
+        puffing.Clear();
+        airborne.Clear();
         swings.Clear();
         sown.Clear();
         sownMap = "";
@@ -72,13 +84,20 @@ internal sealed class Ambience(IArt art) : IAmbience
 
         foreach (PlayerState player in state.Players.Values.Where(player => player.Connected && player.Map == map.Id))
         {
-            Walk(layer, map, waters, state.World.Season, "player:" + player.Id, new Vector2(player.X, player.Y), player.Facing, player.Moving && !player.Flying && player.Activity != PlayerActivity.Soaking);
+            Walk(layer, map, waters, state.World.Season, "player:" + player.Id, new Vector2(player.X, player.Y), player.Facing, player.Moving && !player.Flying && player.Activity != PlayerActivity.Soaking, player.Mounted ? player.Ride : null);
+            Engine(layer, player, delta);
             Swing(layer, map, player);
+        }
+
+        // One who has gone elsewhere is met afresh, so that coming back throws up nothing.
+        foreach (string gone in airborne.Keys.Where(id => !state.Players.TryGetValue(id, out PlayerState? player) || !player.Connected || player.Map != map.Id).ToList())
+        {
+            airborne.Remove(gone);
         }
 
         foreach (VillagerState villager in state.Villagers.Values.Where(villager => villager.Arrived && villager.Map == map.Id))
         {
-            Walk(layer, map, waters, state.World.Season, "villager:" + villager.Id, new Vector2(villager.X, villager.Y), villager.Facing, villager.Moving);
+            Walk(layer, map, waters, state.World.Season, "villager:" + villager.Id, new Vector2(villager.X, villager.Y), villager.Facing, villager.Moving, null);
         }
 
         if (walkers.Count > present.Count)
@@ -169,8 +188,64 @@ internal sealed class Ambience(IArt art) : IAmbience
         return tier > 0 && parts[1] == "bram" ? [.. stacks, tier switch { 1 => new Vector2(16.5f, 4), 2 => new Vector2(20.5f, 4), _ => new Vector2(35.5f, 2) }] : stacks;
     }
 
+    // A boiler breathes out of its pipe, faster under way, and a gyrocopter's rotor throws up dust as it leaves or meets the ground.
+    private void Engine(Node2D layer, PlayerState player, float delta)
+    {
+        Vector2 feet = new Vector2(player.X, player.Y) * 16;
+
+        // Only a change seen happen raises dust, not the first sight of one already aloft.
+        if (airborne.TryGetValue(player.Id, out bool was) && was != player.Flying)
+        {
+            foreach (Vector2 way in (Vector2[])[new(-1, 0), new(1, 0), new(-0.7f, 0.5f), new(0.7f, 0.5f), new(-0.7f, -0.5f), new(0.7f, -0.5f)])
+            {
+                Cloud(layer, feet + (way * 9), way * 22, new Color(1, 1, 1));
+            }
+        }
+
+        airborne[player.Id] = player.Flying;
+
+        if (player.Driving is not { } driven || !exhausts.TryGetValue(driven, out Vector2[]? mouths))
+        {
+            return;
+        }
+
+        float left = puffing.GetValueOrDefault(player.Id) - delta;
+
+        if (left <= 0)
+        {
+            left = player.Moving ? 0.22f : 0.9f;
+            Vector2 mouth = mouths[(int)player.Facing] - new Vector2(24, 46);
+            layer.AddChild(new Effect
+            {
+                Texture = art.Get("fx_puff"),
+                Position = feet + mouth - new Vector2(0, 2),
+                Drift = new Vector2(random.Next(-4, 5), -14),
+                Life = 1.1f,
+                Linger = 0.3f,
+                Grow = 0.7f,
+                Scale = new Vector2(0.65f, 0.65f),
+                Modulate = new Color(0.8f, 0.8f, 0.85f, 0.95f),
+                ZIndex = 5,
+            });
+        }
+
+        puffing[player.Id] = left;
+    }
+
+    // A billow of dust that spreads through its three pictures as it goes.
+    private void Cloud(Node2D layer, Vector2 at, Vector2 drift, Color tint)
+    {
+        if (clouds.Count == 0)
+        {
+            Rect2 strip = art.Region("fx_dust");
+            clouds = [.. Enumerable.Range(0, 3).Select(frame => new AtlasTexture { Atlas = art.Sheet, Region = new Rect2(strip.Position + new Vector2(frame * 16, 0), new Vector2(16, 16)) })];
+        }
+
+        layer.AddChild(new Effect { Texture = clouds[0], Frames = clouds, Position = at - new Vector2(0, 5), Drift = drift, Life = 0.55f, Linger = 0.3f, Modulate = tint });
+    }
+
     // A footstep is felt about every stride, and what it raises depends on the ground.
-    private void Walk(Node2D layer, MapState map, IWaters waters, Season season, string id, Vector2 tiles, Direction facing, bool moving)
+    private void Walk(Node2D layer, MapState map, IWaters waters, Season season, string id, Vector2 tiles, Direction facing, bool moving, string? ride)
     {
         present.Add(id);
         Vector2 feet = tiles * 16;
@@ -180,13 +255,20 @@ internal sealed class Ambience(IArt art) : IAmbience
         // A jump across the map is a teleport, not a stride.
         walked = moving && step < 24 ? walked + step : 0;
 
-        if (walked >= 14)
+        // A wheel marks the ground all the way along, where a foot only does at each step.
+        if (walked >= ride switch { "velocipede" => 5, "tractor" => 6, "strider" => 16, _ => 14 })
         {
             walked = 0;
             left = !left;
             Ground ground = map.GroundAt(new Cell((int)MathF.Floor(tiles.X), (int)MathF.Floor(tiles.Y)));
             Tread(layer, waters, feet, facing, ground);
-            Print(layer, feet, facing, left, ground, map.Snowbound(season));
+            Print(layer, feet, facing, left, ground, map.Snowbound(season), ride);
+
+            // The heavy machines raise a cloud of their own where the ground is loose.
+            if (ride is "tractor" or "strider" && left && ground is Ground.Dirt or Ground.Path or Ground.Sand or Ground.Dune)
+            {
+                Cloud(layer, feet - (Toward(facing) * 10), new Vector2(random.Next(-4, 5), -6), new Color(1, 1, 1, 0.8f));
+            }
         }
 
         walkers[id] = (feet, walked, left);
@@ -230,9 +312,8 @@ internal sealed class Ambience(IArt art) : IAmbience
         }
     }
 
-    // Snow and sand keep the print of each foot for a while. A print is sorted as though it lay a tile further up, so
-    // that whoever walks over it is drawn on top.
-    private void Print(Node2D layer, Vector2 feet, Direction facing, bool left, Ground ground, bool snowbound)
+    // Snow and sand keep the print of each foot for a while. A print is sorted as though it lay a tile further up, so that whoever walks over it is drawn on top.
+    private void Print(Node2D layer, Vector2 feet, Direction facing, bool left, Ground ground, bool snowbound, string? ride)
     {
         Color? tint = ground == Ground.Snow || (snowbound && ground is Ground.Grass or Ground.Alpine or Ground.Heath or Ground.Sand) ? new Color(0.42f, 0.52f, 0.76f)
             : ground is Ground.Sand or Ground.Dune ? new Color(0.55f, 0.4f, 0.22f)
@@ -244,23 +325,31 @@ internal sealed class Ambience(IArt art) : IAmbience
         }
 
         Vector2 way = Toward(facing);
-        Vector2 beside = new Vector2(-way.Y, way.X) * (left ? 3 : -3);
+        string mark = ride switch { "horse" => "fx_hoof", "velocipede" => "fx_wheel", "tractor" => "fx_tread", "strider" => "fx_stomp", _ => "fx_print" };
+        // Wheels run in one line, or one to each side; feet fall to one side and then the other.
+        float aside = ride switch { "velocipede" => 0, "tractor" => 7, "strider" => 5, _ => 3 };
+        Vector2 across = new(-way.Y, way.X);
+        Vector2 beside = across * (ride == "tractor" ? aside : left ? aside : -aside);
         Vector2 sunk = new(0, 16);
-        layer.AddChild(new Effect
+        // A tractor leaves both its treads at once.
+        foreach (Vector2 at in ride == "tractor" ? [beside, -beside] : (Vector2[])[beside])
         {
-            Texture = art.Get(way.X == 0 ? "fx_print" : "fx_print_side"),
-            Position = (feet + beside - (way * 3) - new Vector2(0, 2)).Round() - sunk,
-            Offset = sunk,
-            Life = 9,
-            Linger = 6,
-            Modulate = shade,
-        });
+            layer.AddChild(new Effect
+            {
+                Texture = art.Get(way.X == 0 ? mark : mark + "_side"),
+                Position = (feet + at - (way * 3) - new Vector2(0, 2)).Round() - sunk,
+                Offset = sunk,
+                Life = 9,
+                Linger = 6,
+                Modulate = shade,
+            });
+        }
     }
 
     private void Dust(Node2D layer, Vector2 at, Color tint, float size = 0.7f)
         => layer.AddChild(new Effect
         {
-            Texture = art.Get("fx_dust"),
+            Texture = art.Get("fx_mote"),
             Position = at + new Vector2(random.Next(-2, 3), random.Next(-1, 2)),
             Drift = new Vector2(random.Next(-4, 5), -5),
             Life = 0.5f,

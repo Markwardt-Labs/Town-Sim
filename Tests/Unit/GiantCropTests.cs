@@ -74,6 +74,12 @@ internal sealed class GiantCropTests(Node testScene) : TestClass(testScene)
 
         Patch("parsnip");
         Stays();
+
+        // Nothing solid may stand before a door.
+        game.Farm.Soil.Clear();
+        game.Farm.Buildings.Add(new BuildingState { Id = "shed", X = corner.X, Y = corner.Y - 3, Width = 3, Height = 3 });
+        Patch("pumpkin");
+        Stays();
     }
 
     /// <summary>Sprouting happens overnight on the farm.</summary>

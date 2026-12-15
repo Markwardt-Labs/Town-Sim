@@ -387,9 +387,9 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
     // A sapling somebody sowed gives its seed back when the builders pull it up; one that came up by itself does not.
     private void Refund(ISimContext context, MapState map, MapObject found, Cell at)
     {
-        if (found is { Kind: ObjectKind.Sapling, Yield: > 0 })
+        if (found.Sown is { } seed)
         {
-            context.Drop(found.Yield == 2 ? "pinecone" : "acorn", 1, map.Id, at.X + 0.5f, at.Y + 0.5f);
+            context.Drop(seed, 1, map.Id, at.X + 0.5f, at.Y + 0.5f);
         }
     }
 
@@ -517,7 +517,7 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
                 // The treeline around the map is its wall, and stays whole.
                 bool border = column <= 0 || row <= 0 || column >= map.Width - 1 || row >= map.Height - 1;
 
-                if (!border && map.ObjectAt(cell) is { Kind: not (ObjectKind.ShippingBin or ObjectKind.Board or ObjectKind.Obstacle) } found && found.Item != "mailbox"
+                if (!border && map.ObjectAt(cell) is { Kind: not (ObjectKind.ShippingBin or ObjectKind.Board or ObjectKind.Obstacle) } found && found.Item is not ("mailbox" or "aether_lamp")
                     && (found.Kind is not (ObjectKind.Placed or ObjectKind.FruitTree or ObjectKind.Treasure) || building.Covers(cell) || (cell == front && map.IsBlocked(cell))))
                 {
                     map.Objects.Remove(map.Index(cell));
@@ -558,7 +558,7 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
     // What the builders find growing is not thrown away: a ripe plant is picked, a young one gives back its seed, if its kind has one.
     private void Rescue(ISimContext context, MapState map, Cell cell, Dictionary<string, int> saved)
     {
-        if (map.SoilAt(cell) is { Crop: { } crop } soil && (soil.Ripe(context.Catalog.Crops[crop]) || !context.Catalog.Crops[crop].IsHybrid))
+        if (map.SoilAt(cell) is { Crop: { } crop } soil && (soil.Ripe(context.Catalog.Crops[crop]) || (!soil.Harvested && !context.Catalog.Crops[crop].IsHybrid)))
         {
             string item = soil.Ripe(context.Catalog.Crops[crop]) ? crop : crop + "_seeds";
             saved[item] = saved.GetValueOrDefault(item) + 1;
@@ -641,8 +641,8 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
         (string Item, Cell[] Cells)[] sets = tier switch
         {
             2 => [("torch", [new(30, 20), new(34, 20), new(30, 28), new(33, 28)])],
-            3 => [("flower_pot", [new(27, 21), new(37, 21)]), ("bench", [new(29, 21), new(35, 27)]), ("torch", [new(15, 24), new(48, 20), new(30, 38), new(33, 9)])],
-            _ => [("flower_pot", [new(27, 27), new(37, 27)]), ("torch", [new(6, 23), new(57, 22), new(30, 44), new(33, 4)])],
+            3 => [("flower_pot", [new(27, 21), new(37, 21)]), ("bench", [new(29, 21), new(35, 27)]), ("torch", [new(15, 24), new(48, 20), new(30, 38), new(32, 9)])],
+            _ => [("flower_pot", [new(26, 27), new(38, 27)]), ("torch", [new(6, 23), new(57, 22), new(30, 44), new(33, 4)])],
         };
 
         foreach ((string item, Cell[] cells) in sets)

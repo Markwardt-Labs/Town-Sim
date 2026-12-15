@@ -397,8 +397,7 @@ internal sealed class Supper(ISocial social, IEconomy economy, IFarmStand stand,
         }
     }
 
-    // A dish pays what selling it would, and a tip while the night's jar has room. What money alone could get is never
-    // paid more for than it costs, so nothing bought to be served makes a profit.
+    // A dish pays what selling it would, and a tip while the night's jar has room. What money alone could get is never paid more for than it costs, so nothing bought to be served makes a profit.
     private void Fed(ISimContext context, PlayerState player, DinerState diner, Cell seat)
     {
         SupperState supper = context.State.Supper;
@@ -477,7 +476,7 @@ internal sealed class Supper(ISocial social, IEconomy economy, IFarmStand stand,
             if (info.Hat is { } hat && !player.Honors.Contains(hat) && Carry(context, player, hat))
             {
                 player.Honors.Add(hat);
-                context.Toast(player.Id, $"Juniper ties you into {context.Catalog.Items[hat].Name.WithArticle}.");
+                context.Toast(player.Id, $"Juniper sets {context.Catalog.Items[hat].Name.WithArticle} on your head.");
             }
         }
     }

@@ -41,6 +41,22 @@ internal sealed class PanningTests(Node testScene) : TestClass(testScene)
         game.State.Glints.ShouldNotContainKey("settlement");
     }
 
+    /// <summary>A full pack still spends the swill, so that nobody can turn down washes until the one they want comes up.</summary>
+    [Test]
+    public void AFullPackDoesNotPickTheWash()
+    {
+        for (int slot = 0; slot < player.Inventory.Count; slot++)
+        {
+            player.Inventory[slot] ??= new ItemStack { Item = "sword", Count = 1 };
+        }
+
+        game.Hold(player, "gold_pan");
+        game.Send(player, CommandKind.Use, water);
+
+        game.World.Total("panned").ShouldBe(1);
+        game.State.Glints["settlement"].Left.ShouldBe(1);
+    }
+
     /// <summary>A second swill waits for the first to finish.</summary>
     [Test]
     public void OneSwillAtATime()

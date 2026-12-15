@@ -59,6 +59,7 @@ internal sealed class RoundTripTests(Node testScene) : TestClass(testScene)
             Pets = state.Pets,
             Critters = state.Critters,
             Birds = state.Birds,
+            Balloons = state.Balloons,
             Shoals = state.Shoals,
             Glints = state.Glints,
             Arrows = state.Arrows,

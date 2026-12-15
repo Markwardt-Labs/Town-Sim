@@ -352,8 +352,7 @@ internal sealed class HideAndSeek(ISocial social) : IHideAndSeek
     {
         int column = cover.X + side;
 
-        // What stands level with the cover is drawn over one peeking from behind it, but under one leaning out before it.
-        // The cover is looked at too, or somebody would seem to peek out of whatever hides it.
+        // What stands level with the cover is drawn over one peeking from behind it, but under one leaning out before it. The cover is looked at too, or somebody would seem to peek out of whatever hides it.
         for (int row = cover.Y + Math.Abs(side); row <= cover.Y + 4; row++)
         {
             for (int across = Math.Min(column, cover.X) - 1; across <= Math.Max(column, cover.X) + 1; across++)

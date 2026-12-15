@@ -509,6 +509,35 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         overlay.Showing.ShouldBe(SkyEvent.None);
     }
 
+    /// <summary>A roof puts the sky out of sight at once, without a fade.</summary>
+    [Test]
+    public void ARoofHidesTheSkyAtOnce()
+    {
+        WeatherOverlay overlay = screen.All<WeatherOverlay>().Single();
+        overlay.Overhead = SkyEvent.Rainbow;
+        overlay._Process(2);
+
+        overlay.Dismiss();
+
+        overlay.Showing.ShouldBe(SkyEvent.None);
+    }
+
+    /// <summary>What happens while the map of the player has not arrived yet is shown once it has, not lost.</summary>
+    [Test]
+    public void HappeningsWaitForTheMap()
+    {
+        string home = player.Map;
+        MapState map = game.State.Maps[home];
+        game.State.Maps.Remove(home);
+        Happen(new SimEvent { Kind = SimEventKind.Toast, Text = "Early news." });
+        screen.Words().ShouldNotContain("Early news.");
+
+        game.State.Maps[home] = map;
+        Tick();
+
+        screen.Words().ShouldContain("Early news.");
+    }
+
     /// <summary>Every kind of happening is shown without error.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]

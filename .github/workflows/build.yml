@@ -17,7 +17,7 @@ env:
 # Avoids redundant runs piling up on the same ref, and cancels superseded PR runs since those are safe to
 # throw away mid-run.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -28,6 +28,8 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
 
       # A private install keeps .NET 10 the only runtime in sight: Godot rolls forward to the newest one it
       # finds, and the runner image's .NET 11 crashes it on exit, failing a run whose tests all passed.
@@ -102,6 +104,8 @@ jobs:
           exit 1
 
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
 
       # A private install keeps .NET 10 the only runtime in sight: Godot rolls forward to the newest one it
       # finds, and the runner image's .NET 11 crashes it on exit, failing a run whose tests all passed.

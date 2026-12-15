@@ -69,9 +69,9 @@ internal sealed class Festivals(ISocial social, ICombat combat, IAnglersCup cup,
             "Fishing Derby" => "Land as many fish as you can during the day. The best angler wins a prize when the day ends.",
             "Harvest Fair" => "In the evening, hold your finest produce, artisan good or animal good and show it to a neighbor.",
             "Starlight Feast" => "In the evening, everyone at the table gets a present when the day ends.",
-            "Egg Hunt" => "In the evening painted eggs are hidden around the plaza. Whoever finds the most wins when the day ends.",
+            "Egg Hunt" => "In the evening, painted eggs are hidden around the plaza. Whoever finds the most wins when the day ends.",
             "Potluck" => "In the evening, hold a dish and show it to a neighbor to add it to the pot, which is served when the day ends.",
-            "Spirit Night" => "In the evening pumpkin spirits come out to play. Whoever sees off the most wins when the day ends.",
+            "Spirit Night" => "In the evening, pumpkin spirits come out to play. Whoever sees off the most wins when the day ends.",
             "Lantern Night" => "In the evening, hold a paper lantern and send it up with a neighbor. Light fireworks on the plaza: with enough together the sky puts on a show.",
             _ => "In the evening, hold a present and hand it to a neighbor, and take one home.",
         };
@@ -292,9 +292,11 @@ internal sealed class Festivals(ISocial social, ICombat combat, IAnglersCup cup,
         {
             world.FestivalClosed = true;
             string[] gifts = ["pumpkin_pie", "cheesecake", "energy_tonic"];
-            world.Count("festivals", context.Active.Count());
+            HashSet<string> fed = [];
+            List<PlayerState> guests = [.. context.Active.Where(player => player.Key is null || fed.Add(player.Key))];
+            world.Count("festivals", guests.Count);
 
-            foreach (PlayerState player in context.Active)
+            foreach (PlayerState player in guests)
             {
                 context.Prize(player, giver, gifts[context.Random.Next(gifts.Length)]);
 

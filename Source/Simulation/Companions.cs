@@ -158,10 +158,11 @@ internal sealed class Companions(IMovement movement, ICombat combat, IMachines m
             _ => (0f, -1.3f),
         };
 
-        // Nobody wades after a boat: while their farmer is out on the water they make for the nearest bank and wait there.
-        (float atX, float atY) = leader.Afloat ? movement.Move(map, leader.X, leader.Y, 0, 0, close: true) : (leader.X, leader.Y);
+        // Nobody wades after a boat or takes to the air: while their farmer is out on the water or aloft they make for the nearest open ground.
+        bool away = leader.Afloat || leader.Flying;
+        (float atX, float atY) = away ? movement.Move(map, leader.X, leader.Y, 0, 0, close: true) : (leader.X, leader.Y);
 
-        if (leader.Afloat)
+        if (away)
         {
             (behindX, behindY) = (0, 0);
         }
@@ -246,8 +247,7 @@ internal sealed class Companions(IMovement movement, ICombat combat, IMachines m
                 context.Sound("water", map.Id, dry.X, dry.Y);
                 return 1.5f;
             case CompanionKnack.Forage:
-                // The eggs of the hunt are for the farmers to find.
-                // What would not fit is left growing, rather than picked only to lie on the ground.
+                // The eggs of the hunt are for the farmers to find. What would not fit is left growing, rather than picked only to lie on the ground.
                 if (Nearest(map, villager, 4, map.Objects.Where(pair => pair.Value.Kind == ObjectKind.Forage && pair.Value.Item != "painted_egg" && map.GroundAt(map.CellAt(pair.Key)) != Ground.Water && leader.Inventory.HasRoom(context.Catalog.Items[pair.Value.Item])).Select(pair => pair.Key)) is not { } wild)
                 {
                     return 1;

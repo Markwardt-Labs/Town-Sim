@@ -552,6 +552,22 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
         await TestScene.Frames();
     }
 
+    /// <summary>A dyed outfit shows in the preview as it does in the world, and a plain one does not change it.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task ThePreviewTakesTheOutfitDye()
+    {
+        AppearanceEditor editor = new(screens, start, "Apply", () => { }) { Dye = "40a0ff" };
+        TestScene.AddChild(editor);
+        await TestScene.Frames(2);
+
+        editor.Preview.Dye.ShouldBe("40a0ff");
+        screens.Characters.Strip(start, "idle", out CharacterStrip plain);
+        screens.Characters.Strip(start, "idle", out CharacterStrip dyed, "40a0ff");
+        dyed.Pixels.ShouldNotBe(plain.Pixels);
+        await Close(editor);
+    }
+
     private async Task<CharacterCreator> Open(Action<Appearance>? done = null)
     {
         CharacterCreator creator = new(screens, "Bo", start) { Done = made => done?.Invoke(made.Look!) };

@@ -61,9 +61,7 @@ internal sealed class Figure
             props.Behind(s)?.Commit(canvas, null, false, false);
         }
 
-        // A raised arm goes over the head, except one reaching to the face seen from behind, which the head hides, and a
-        // gesture seen in profile, which passes behind the head to leave the face clear. Arms that carry always do, or long
-        // hair would swallow them.
+        // A raised arm goes over the head, except one reaching to the face seen from behind, which the head hides, and a gesture seen in profile, which passes behind the head to leave the face clear. Arms that carry always do, or long hair would swallow them.
         bool over = pose.Carry || (pose.ArmOver && !(back && pose.HandR.S < 0f) && !(side && pose.ArmBehindHead));
 
         if (side)
@@ -149,8 +147,7 @@ internal sealed class Figure
         return (cell, tip);
     }
 
-    // An arm over the torso takes a firm line, to stand out from a shirt or skin of much the same colour. In profile only
-    // the near one is painted here.
+    // An arm over the torso takes a firm line, to stand out from a shirt or skin of much the same colour. In profile only the near one is painted here.
     private void PaintArms(Pixmap canvas, Scene s, bool side, Func<bool, bool> wanted)
     {
         if (!side && wanted(false))

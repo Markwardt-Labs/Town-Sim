@@ -69,7 +69,7 @@ internal sealed class AtWorkTests(Node testScene) : TestClass(testScene)
         Seen("fountain", 30).Order().ShouldBe(["fountain_work0", "fountain_work1", "fountain_work2"]);
     }
 
-    /// <summary>Open water sparkles on a sunny day and at no other time, and dry land never does.</summary>
+    /// <summary>Open water sparkles on a sunny day, and in the evening only under a full moon, and dry land never does.</summary>
     [Test]
     public void SunnyWaterSparkles()
     {
@@ -91,6 +91,28 @@ internal sealed class AtWorkTests(Node testScene) : TestClass(testScene)
         game.Farm.SetGround(pool, Ground.Grass);
         sparkles.Step(layer, game.State, game.Farm, open, view, 1);
         layer.GetChildCount().ShouldBe(1);
+    }
+
+    /// <summary>The full moon makes the water glint silver in the evening, and no other evening does.</summary>
+    [Test]
+    public void MoonlitWaterGlintsSilver()
+    {
+        Sparkles sparkles = new(screens.Art);
+        Waters open = new(_ => 16);
+        Cell pool = new(20, 20);
+        Rect2 view = new(pool.X * 16, pool.Y * 16, 16, 16);
+        game.Farm.SetGround(pool, Ground.Water);
+        game.State.Phase = DayPhase.Evening;
+        game.World.Day = 19;
+
+        sparkles.Step(layer, game.State, game.Farm, open, view, 1);
+        layer.GetChildCount().ShouldBe(0);
+
+        game.World.Day = 20;
+        sparkles.Step(layer, game.State, game.Farm, open, view, 1);
+
+        layer.GetChildCount().ShouldBe(1);
+        layer.GetChild<Effect>(0).Modulate.B.ShouldBeGreaterThan(layer.GetChild<Effect>(0).Modulate.R);
     }
 
     /// <summary>Lava bubbles at any hour, but only well inside a pool, and nothing else does.</summary>

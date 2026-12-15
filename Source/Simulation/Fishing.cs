@@ -34,7 +34,7 @@ internal interface IFishing
 /// <inheritdoc />
 internal sealed class Fishing(ISkills skills, IFestivals festivals, IPages pages, IBottles bottles, ILibrary library, IShoals shoals) : IFishing
 {
-    private readonly float reelSeconds = 40;
+    private readonly float reelSeconds = 120;
 
     // The reel is played on the angler's screen, where no catch takes under three seconds; lag only makes a result later.
     private readonly float quickestCatch = 1.5f;
@@ -95,6 +95,11 @@ internal sealed class Fishing(ISkills skills, IFestivals festivals, IPages pages
         if (context.State.Overhead == SkyEvent.Fog)
         {
             player.ActivitySeconds *= 0.6f;
+        }
+
+        if (context.State.Phase == DayPhase.Evening && context.State.World.Moon == MoonPhase.Full)
+        {
+            player.ActivitySeconds *= 0.8f;
         }
 
         if (player.ActiveBrew(context.State.Minutes) == BrewKind.Lure)

@@ -182,7 +182,7 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
             services.Ui.Navigate(this, Pad || keys);
         }
 
-        string now = $"{talk.Villager}:{talk.Ticket}:{talk.Thinking}:{self.Kindnesses.GetValueOrDefault(talk.Villager)}:{state.Villagers.GetValueOrDefault(talk.Villager)?.Following}:{state.World.LostBy}:{state.World.LostFound}:{state.World.Commission?.Dye}{state.World.Commission?.Given}:{state.Matches.Any(match => match.Neighbor == talk.Villager)}:{state.Supper.Holds(talk.Villager)}:{state.SeekRefusal}";
+        string now = $"{talk.Villager}:{talk.Ticket}:{talk.Thinking}:{self.Kindnesses.GetValueOrDefault(talk.Villager)}:{state.Villagers.GetValueOrDefault(talk.Villager)?.Following}:{state.World.LostBy}:{state.World.LostFound}:{state.World.Commission?.Dye}{state.World.Commission?.Given}:{state.Matches.Any(match => match.Neighbor == talk.Villager)}:{state.Supper.Holds(talk.Villager)}:{state.SeekRefusal}:{self.Errands.Count}:{self.Relationships.GetValueOrDefault(talk.Villager)?.Points}";
 
         if (now == shown)
         {
@@ -282,9 +282,9 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
             }
 
             // Any neighbor will sit down to a game, one farmer at a time.
-            if (!state.Matches.Any(match => match.Neighbor == talk.Villager))
+            if (!state.Matches.Any(match => match.Neighbor == talk.Villager) && !state.Supper.Holds(talk.Villager))
             {
-                Deed("Play Acorns and Berries", () => send(new PlayerCommand { Kind = CommandKind.Challenge, Text = talk.Villager }));
+                Deed("Play a table game", () => send(new PlayerCommand { Kind = CommandKind.Challenge, Text = talk.Villager }));
             }
 
             if (services.Catalog.Hiders.Any(hider => hider.Villager == talk.Villager) && state.SeekRefusal is null

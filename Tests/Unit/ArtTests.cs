@@ -12,6 +12,15 @@ internal sealed class ArtTests(Node testScene) : TestClass(testScene)
     public async Task Load()
         => art = (await TestScreens.Load()).Art;
 
+    /// <summary>Lets the sheet and fonts go while the engine is still up, which otherwise may crash as it quits.</summary>
+    [CleanupAll]
+    public void Release()
+    {
+        art = null!;
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+    }
+
     /// <summary>Every item has an icon.</summary>
     [Test]
     public void EveryItemHasAnIcon()
@@ -357,6 +366,7 @@ internal sealed class ArtTests(Node testScene) : TestClass(testScene)
 
         services.Catalog.Animals.Keys.ShouldAllBe(animal => art.Region("animal_" + animal + "_graze").Size == art.Region("animal_" + animal).Size);
         Have(["snooze", "recycling_machine"]);
+        Have(((string[])["step_spring", "step_summer", "step_fall", "door_wreath"]).SelectMany(set => (string[])[set + "_0", set + "_1"]));
         Have(services.Catalog.Fruits.Keys.Select(fruit => "tree_" + fruit));
         Have(["fruit_sapling", "tree_fruit", "tree_palm", "coop", "barn", "boat", "driftwood", "bunting", "lantern_post", "banquet_table"]);
     }
@@ -372,7 +382,7 @@ internal sealed class ArtTests(Node testScene) : TestClass(testScene)
             coats.ShouldBe([beast, beast + "~1", beast + "~2", beast + "~3"]);
             art.Coat(beast, 5).ShouldBe(coats[1], beast);
 
-            foreach (string pose in (string[])["", "_down", "_up", "_sleep", "_graze"])
+            foreach (string pose in (string[])["", "_down", "_up", "_sleep", "_graze", "_sit", "_down_sit"])
             {
                 foreach (string coat in coats.Where(_ => art.Has(beast + pose)))
                 {

@@ -108,8 +108,7 @@ internal sealed class TopPainter
             (int fx, int fw) = s.TorsoSpan(1);
             int front = fx + fw - 1;
 
-            // The opening of the collar is on the front of the chest, so in profile it is the front edge itself, with no cloth
-            // ahead of it, half as wide as it is seen from the front. The neck above rises from just behind it.
+            // The opening of the collar is on the front of the chest, so in profile it is the front edge itself, with no cloth ahead of it, half as wide as it is seen from the front. The neck above rises from just behind it.
             l.Row(y0, front - 1, front, skin);
 
             for (int row = 0; row < openings[top].Length; row++)
@@ -223,7 +222,7 @@ internal sealed class TopPainter
                 l.Set(6, y0 + 3, pale, Tone.Light);
                 l.Set(9, y0 + 3, pale, Tone.Light);
                 l.Row(y0 + 5, 5, 10, main, Tone.Dark);
-                l.Column(7, y0 + 6, y0 + 7, main, Tone.Dark);
+                l.Column(7, y0 + 6, y0 + Math.Min(7, rows - 1 + hems[top]), main, Tone.Dark);
                 break;
             case 4:
                 l.Row(y0 + 1, 6, 9, pale, Tone.Light);
@@ -364,8 +363,8 @@ internal sealed class TopPainter
                 break;
             case 9:
                 l.Row(y0 + 5, 6, 9, main, Tone.Dark);
-                l.Set(6, y0 + 6, main, Tone.Dark);
-                l.Set(9, y0 + 6, main, Tone.Dark);
+                l.Set(6, y0 + Math.Min(6, rows - 1), main, Tone.Dark);
+                l.Set(9, y0 + Math.Min(6, rows - 1), main, Tone.Dark);
                 break;
             case 10:
                 l.Set(5, last - 1, main, Tone.Dark);
@@ -379,8 +378,7 @@ internal sealed class TopPainter
         }
     }
 
-    // A bust shows from the front as a lit curve with a shade beneath it, and in
-    // profile as the chest standing forward, which the rig's depths draw, with a shade under it.
+    // A bust shows from the front as a lit curve with a shade beneath it, and in profile as the chest standing forward, which the rig's depths draw, with a shade under it.
     private void Bust(Layer l, Scene s, int skin)
     {
         if (!s.Rig.Bust || s.View == Facing.Back)
@@ -419,8 +417,7 @@ internal sealed class TopPainter
         Shade(10, y0 + 5, Tone.Dark);
     }
 
-    // A print goes over the cloth only, never over skin showing at a collar. Stripes and a band go all round; a picture is on
-    // the front alone.
+    // A print goes over the cloth only, never over skin showing at a collar. Stripes and a band go all round; a picture is on the front alone.
     private void Graphic(Layer l, Scene s, int skin, int print)
     {
         ShirtGraphic graphic = s.Clothes.Graphic;

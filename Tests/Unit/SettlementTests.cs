@@ -177,6 +177,22 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
         }
     }
 
+    /// <summary>A house that grows past the aether lamps beside it leaves them standing.</summary>
+    [Test]
+    public void AGrowingHouseLeavesTheAetherLamps()
+    {
+        game.Arrive("tamsin");
+        game.World.Tier = 4;
+        game.World.Day += 3;
+        game.Farm.Objects[game.Farm.Index(new Cell(30, 10))] = new MapObject { Kind = ObjectKind.Scenery, Item = "aether_lamp" };
+        game.Farm.Objects[game.Farm.Index(new Cell(30, 6))] = new MapObject { Kind = ObjectKind.Scenery, Item = "aether_lamp" };
+
+        game.Services.Settlement.Grow(game.Context);
+
+        game.State.Villagers["tamsin"].HomeTier.ShouldBe(3);
+        game.Farm.Objects.Values.Count(found => found.Item == "aether_lamp").ShouldBe(2);
+    }
+
     /// <summary>The settlement grows from camp to town, with homes growing a couple of days behind.</summary>
     [Test]
     public void TiersFollowWhatHasBeenAchieved()
@@ -204,6 +220,7 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
         game.World.Tier.ShouldBe(4);
         game.Messages.ShouldContain("Fernhollow has grown into a town!");
         game.Farm.Objects.Values.ShouldContain(found => found.Item == "bench");
+        game.Farm.Objects.Values.Count(found => found.Item == "flower_pot").ShouldBe(4, "the village's pair and the town's");
     }
 
     /// <summary>Building the cabin moves the home into a bigger room with its chest and what is in it.</summary>

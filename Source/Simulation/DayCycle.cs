@@ -20,7 +20,7 @@ internal interface IDayCycle
 
 /// <inheritdoc />
 internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillagerLife villagers, IActions actions,
-    IRanch ranch, IMachines machines, IOrchard orchard, IFestivals festivals, IGiantCrops giants, IMerchant merchant, IPets pets, IFamily family, IOrders orders, IFarmhands farmhands, IExpeditions expeditions, ISky sky, ICompanions companions, ICrossBreeding crosses, IKeepsakes keepsakes, IDiving diving, IVolcano volcano, IShow show, IHutch hutch, IArena arena, IPastimes pastimes, ISupper supper, ILighthouse lighthouse, IWonders wonders, IFlorist florist, IHideAndSeek hideAndSeek, IPost post, IInventions inventions) : IDayCycle
+    IRanch ranch, IMachines machines, IOrchard orchard, IFestivals festivals, IGiantCrops giants, IMerchant merchant, IPets pets, IFamily family, IOrders orders, IFarmhands farmhands, IExpeditions expeditions, ISky sky, ICompanions companions, ICrossBreeding crosses, IKeepsakes keepsakes, IDiving diving, IVolcano volcano, IShow show, IHutch hutch, IArena arena, IPastimes pastimes, ISupper supper, ILighthouse lighthouse, IWonders wonders, IFlorist florist, IHideAndSeek hideAndSeek, IPost post, IInventions inventions, IBalloons balloons, ITidePools tidePools) : IDayCycle
 {
     /// <inheritdoc />
     public void Advance(ISimContext context)
@@ -52,6 +52,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
         world.Day++;
         state.Phase = DayPhase.Morning;
         world.Weather = world.Forecast;
+        Chime(context);
         world.Forecast = Roll(context, (Season)(world.Day / 28 % 4));
         world.Festival = "";
         world.LettersToday = 0;
@@ -73,6 +74,8 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
         }
 
         inventions.NewDay(context);
+        // After the workshop, so that they are up the very morning there is something to catch them with.
+        balloons.NewDay(context);
         Water(context, farm, true);
 
         if (glass is not null)
@@ -178,7 +181,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
             (left.Map, left.X, left.Y) = ("settlement", doorstep.X + 0.5f, doorstep.Y + 0.5f);
         }
 
-        HashSet<DropState> stale = [.. state.Drops.Where(drop => context.Catalog.Items[drop.Item].Stacks && drop.Item != "champion_standard").SkipLast(60)];
+        HashSet<DropState> stale = [.. state.Drops.Where(drop => context.Catalog.Items[drop.Item] is { Stacks: true, IsAward: false } && drop.Item != "champion_standard").SkipLast(60)];
         state.Drops.RemoveAll(stale.Contains);
 
         foreach (string floor in state.Maps.Keys.Where(id => id.IsUnderground).ToList())
@@ -195,6 +198,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
         Wake(context, home);
         festivals.NewDay(context);
         Birthdays(context);
+        MarketCalls(context);
         ranch.NewDay(context);
         hutch.NewDay(context);
         machines.NewDay(context, before);
@@ -212,6 +216,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
         show.Remind(context);
         volcano.NewDay(context);
         wonders.NewDay(context, before);
+        tidePools.NewDay(context);
 
         foreach (MapState map in state.Maps.Values)
         {
@@ -245,6 +250,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
 
         state.Critters.Clear();
         state.Birds.Clear();
+        Chime(context);
         family.NextPhase(context, actions.Map(context, "home"));
         context.Toast(null, next == DayPhase.Afternoon ? "The day settles into the afternoon." : state.World.Works.Contains("lamps") ? "Evening comes on, and the aether lamps wake along the roads." : "Evening comes on, and the lamps are lit.");
         context.Events.Add(new SimEvent { Kind = SimEventKind.PhaseChanged, Value = (int)next, Text = next.Label });
@@ -257,6 +263,19 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
         return season == Season.Winter
             ? (roll < 40 ? Weather.Snow : Weather.Sunny)
             : roll < 4 ? Weather.Storm : roll < 22 ? Weather.Rain : Weather.Sunny;
+    }
+
+    // A grandfather clock strikes wherever it stands as the day turns on, which the players near it hear.
+    private void Chime(ISimContext context)
+    {
+        foreach (MapState map in context.State.Maps.Values)
+        {
+            foreach (int index in map.Objects.Where(pair => pair.Value is { Kind: ObjectKind.Placed, Item: "grandfather_clock" }).Select(pair => pair.Key).Take(6))
+            {
+                Cell at = map.CellAt(index);
+                context.Sound("bell", map.Id, at.X + 0.5f, at.Y + 0.5f);
+            }
+        }
     }
 
     // Husbands and wives start the day indoors with their families, not out at their old doors.
@@ -350,6 +369,17 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
         foreach (VillagerInfo info in context.Catalog.Villagers.Where(info => context.State.Villagers[info.Id].Arrived && info.BornOn(context.State.World)))
         {
             context.Announce($"It is {info.Name}'s birthday. A gift would mean a lot today.");
+        }
+    }
+
+    // The first morning of a week, the open market says what it wants, and what it will want after that.
+    private void MarketCalls(ISimContext context)
+    {
+        WorldFacts world = context.State.World;
+
+        if ((world.Day - 1) % 7 == 0 && world.Called(context.Catalog, world.Week) is { } called && world.Called(context.Catalog, world.Week + 1) is { } coming)
+        {
+            context.Announce($"The market is calling for {called.Name} this week, and pays half as much again for it. Next week: {coming.Name}.");
         }
     }
 

@@ -362,8 +362,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
         {
             bool open = piece == "outer" || piece == (side == quarter ? "first" : "second");
 
-            // An open side of an outer corner is met beside the tile. Where only one side is open, the ground past it is met by the
-            // closed side's ground across the diagonal.
+            // An open side of an outer corner is met beside the tile. Where only one side is open, the ground past it is met by the closed side's ground across the diagonal.
             if (piece != "outer" && open)
             {
                 continue;
@@ -897,8 +896,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
             // The second cut, in flower or with dead heather standing out of the snow, is strewn thinly and unevenly.
             Ground.Heath => (Snowy() ? "heath_snow" : "heath") + (Scramble(x, y) % 6 == 0 ? 1 : 0),
             Ground.Shingle => "shingle" + (hash % 2),
-            // A sea cliff seen from the ground below it shows its face.
-            // Its crown comes in three cuts, the one the birds have streaked strewn thinly so that the streaks show no lattice.
+            // A sea cliff seen from the ground below it shows its face. Its crown comes in three cuts, the one the birds have streaked strewn thinly so that the streaks show no lattice.
             Ground.Cliff when Seen(new Cell(x, y + 1)) is Ground.Cliff or Ground.Void => Scramble(x, y) % 11 == 0 ? "cliff2" : Scramble(x, y) % 2 == 0 ? "cliff1" : "cliff",
             Ground.Cliff => Face("cliff_face", cell),
             Ground.Brine => "brine" + (hash < 20 ? 1 : 0),
@@ -940,8 +938,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
     private int Skin(int x, int y)
         => (Scramble(x, y) % 32) switch { < 24 => 0, < 30 => 1, _ => 2 };
 
-    // A rock face comes in a cut for every pair of the three joints it can have at its left and right edges, numbered left joint times
-    // three plus right joint; each edge between two tiles takes its own joint, so that a run of face meets without a seam and does not repeat.
+    // A rock face comes in a cut for every pair of the three joints it can have at its left and right edges, numbered left joint times three plus right joint; each edge between two tiles takes its own joint, so that a run of face meets without a seam and does not repeat.
     private string Face(string name, Cell cell)
         => (Joint(cell.X, cell.Y) * 3) + Joint(cell.X + 1, cell.Y) is int cut and > 0 ? name + cut : name;
 
@@ -1815,9 +1812,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
         => lip.StartsWith("edge_grass", StringComparison.Ordinal) && season != Season.Winter && map!.Id is not ("dunes" or "isle") ? (map.IsIndoors ? grass : Lit(grass, cell.X + 0.5f, cell.Y + 0.5f))
             : lip.StartsWith("edge_dirt", StringComparison.Ordinal) && !map!.IsIndoors ? Earth(cell.X + 0.5f, cell.Y + 0.5f) : Colors.White;
 
-    // The outer corner of a patch of higher ground is cut to a curve, on the patch itself and on the lips it hangs over the three
-    // tiles round the corner, with a dark rim inside the curve and the lip's shadow outside it. The curve is centred on the middle of
-    // the higher tile and runs into the lips, which are two pixels deep at the ends of a tile.
+    // The outer corner of a patch of higher ground is cut to a curve, on the patch itself and on the lips it hangs over the three tiles round the corner, with a dark rim inside the curve and the lip's shadow outside it. The curve is centred on the middle of the higher tile and runs into the lips, which are two pixels deep at the ends of a tile.
     private void Round(Cell cell, Color grass)
     {
         for (int corner = 0; corner < corners.Length; corner++)
@@ -1937,6 +1932,19 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
         hash.Add(wall);
         hash.Add(rug);
         hash.Add(shown.Warps.Count);
+
+        foreach (Warp warp in shown.Warps)
+        {
+            hash.Add(warp.From);
+        }
+
+        foreach (BuildingState building in shown.Buildings)
+        {
+            hash.Add(building.Id);
+            hash.Add(building.X);
+            hash.Add(building.Y);
+        }
+
         hash.AddBytes(shown.Tiles);
         animated = shown.Tiles.AsSpan().ContainsAny(moving);
         trapped = false;

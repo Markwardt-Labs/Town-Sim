@@ -20,7 +20,7 @@ The host takes up its own character the same way when it continues a campaign, p
 | World facts, players, villagers | Every 0.1s, or at once when a player changes map or with an event other than a sound or effect, and only those that differ from what was last sent | Reliable |
 | A thrown-away map's name | A map marked as changed no longer exists (a neighbor's room outgrown), after the players who were moved out of it | Reliable |
 | Events | Each step, to the players they concern | Reliable |
-| Snapshot of positions, activity, drawn gestures and swings, riding, health, energy, a runner's clock, the trap clock, the minute standing for the part of the day, enemies, fishing spots, gold glints, farm animals, hutch slimes, pets, insects, arrows, what monsters spit, lit bombs, drops, the arena bout and the supper service | Every 0.05s | Unreliable, ordered |
+| Snapshot of positions, activity, drawn gestures and swings, riding, health, energy, a runner's clock, the trap clock, the minute standing for the part of the day, enemies, fishing spots (shoals), gold glints, farm animals, hutch slimes, pets, insects, birds at feeders, weather balloons, arrows, what monsters spit, lit bombs, drops, table game matches, hide and seek, the arena bout and the supper service | Every 0.05s | Unreliable, ordered |
 
 State is sent before events, so an event that opens a menu finds its data in place. `EnetTransport` puts both kinds of delivery on one ENet channel, where ENet keeps them in the order sent: a snapshot never overtakes the map it moves someone to. The new hour leads so that a client never draws what a night cleared away as though it were breaking now.
 
@@ -38,4 +38,4 @@ The rules check money, items and ownership. Shopping (selling and buying animals
 
 ## Leaving
 
-A disconnected peer's character leaves the world but stays in the save. A client that loses the host returns to the title screen.
+A disconnected peer's character leaves the world but stays in the save, set down on open ground if it was flying. The transport hands over disconnections after the packets of the same poll, so that a greeting read late cannot bring back someone already gone. A client that loses the host returns to the title screen.

@@ -138,7 +138,7 @@ internal sealed class Family : IFamily
 
                 string item = chore.Finds[context.Random.Next(chore.Finds.Count)];
                 context.Give(parent, item, chore.Count);
-                context.Toast(parent.Id, $"{child.Name} {chore.Deed}: {chore.Count} {context.Catalog.Items[item].Name}.");
+                context.Toast(parent.Id, $"{child.Name} {chore.Deed}: {context.Catalog.Items[item].Name} x{chore.Count}.");
                 break;
         }
     }

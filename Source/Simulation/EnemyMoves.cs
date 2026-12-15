@@ -28,8 +28,7 @@ internal interface IEnemyMoves
 /// <inheritdoc />
 internal sealed class EnemyMoves(IMovement movement) : IEnemyMoves
 {
-    // How near and far it starts from, how long it gathers itself and then runs, how many times its own speed it runs at
-    // and how long it waits before the next.
+    // How near and far it starts from, how long it gathers itself and then runs, how many times its own speed it runs at and how long it waits before the next.
     private readonly Dictionary<EnemyMove, (float Near, float Far, float Windup, float Run, float Pace, float Wait)> gaits = new()
     {
         [EnemyMove.Charge] = (2.2f, 6, 0.7f, 0.75f, 3.2f, 3.5f),

@@ -49,7 +49,7 @@ internal sealed class TablePanelTests(Node testScene) : TestClass(testScene)
     public async Task TheFrameIsPlayedByKey()
     {
         TablePanel panel = screen.FindChildren("*", "", true, false).OfType<TablePanel>().Single();
-        screen.Words().ShouldContain("Play Acorns and Berries");
+        screen.Words().ShouldContain("Play a table game");
         panel.Visible.ShouldBeFalse();
 
         game.Send(player, CommandKind.Interact, table);
@@ -77,6 +77,30 @@ internal sealed class TablePanelTests(Node testScene) : TestClass(testScene)
         game.Send(player, CommandKind.LeaveTable);
         await TestScene.Frames(3);
         panel.Visible.ShouldBeFalse();
+    }
+
+    /// <summary>Tab changes the game to the paddock, where the keys pick a rail and lay it.</summary>
+    /// <returns>A task for the test.</returns>
+    [Test]
+    public async Task ThePaddockIsPlayedByKey()
+    {
+        TablePanel panel = screen.FindChildren("*", "", true, false).OfType<TablePanel>().Single();
+        game.Send(player, CommandKind.Interact, table);
+        game.Send(player, CommandKind.Challenge, text: "house");
+        await TestScene.Frames(3);
+
+        await Press("inventory");
+        session.Sent.Last().Kind.ShouldBe(CommandKind.ChangeGame);
+        game.Send(player, CommandKind.ChangeGame);
+        await TestScene.Frames(3);
+        screen.Words().ShouldContain("Fences and Fields");
+
+        int first = panel.Rail;
+        await Press("move_down");
+        await Press("move_right");
+        panel.Rail.ShouldNotBe(first);
+        await Press("use_tool");
+        session.Sent.Last().ShouldBe(new PlayerCommand { Kind = CommandKind.Drop, Number = panel.Rail });
     }
 
     /// <summary>While the frame is up, messages keep to its left side and the banner waits, so neither is hidden behind it.</summary>

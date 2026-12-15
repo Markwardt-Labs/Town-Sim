@@ -33,7 +33,7 @@ internal sealed class ChoreTests(Node testScene) : TestClass(testScene)
         Dawn();
         player.Inventory.CountOf("wood").ShouldBe(8);
         child.Played.ShouldBeEmpty();
-        game.Messages.ShouldContain($"{child.Name} stacked offcuts from the workshop: 8 Wood.");
+        game.Messages.ShouldContain($"{child.Name} stacked offcuts from the workshop: Wood x8.");
     }
 
     /// <summary>The day a child becomes old enough is announced.</summary>

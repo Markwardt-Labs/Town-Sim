@@ -35,12 +35,11 @@ internal sealed class Hoards : IHoards
     {
         if (player.Treasure is not null)
         {
-            context.Toast(player.Id, "Dig up what you are already hunting first. It is marked on your map (M).");
+            context.Toast(player.Id, "Dig up what you are already hunting first. It is marked on your map (M, or the right stick).");
             return;
         }
 
-        // Only places that can be walked to hold anything worth the reading.
-        // The reef counts only once a farmer can dive to it.
+        // Only places that can be walked to hold anything worth the reading. The reef counts only once a farmer can dive to it.
         List<MapState> open = [.. places
             .Concat(context.State.CanDive ? ["reef"] : [])
             .Where(id => context.State.Maps.ContainsKey(id)
@@ -64,7 +63,7 @@ internal sealed class Hoards : IHoards
         Cell spot = spots[context.Random.Next(spots.Count)];
         player.Treasure = new TreasureState { Map = map.Id, X = spot.X, Y = spot.Y };
         string where = map.Id switch { "isle" => "on Gull Isle", "coast" => "on the coast", "river" => "by the river", "frostpeak" => "on Frostpeak", "reef" => "on the sunken reef", "volcano" => "on the volcano", "headland" => "on Gannet Head", "hollow" => "in the Steaming Hollow", _ => $"in the {map.Id}" };
-        context.Toast(player.Id, $"An X {where}. Open the map (M) there and bring a hoe.");
+        context.Toast(player.Id, $"An X {where}. Open the map (M, or the right stick) there and bring a hoe.");
         context.Sound("pick", player.Map, player.X, player.Y);
     }
 

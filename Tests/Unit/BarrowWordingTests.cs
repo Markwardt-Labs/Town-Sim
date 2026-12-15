@@ -58,8 +58,8 @@ internal sealed class BarrowWordingTests(Node testScene) : TestClass(testScene)
 
         game.Services.Achievements.Check(game.Context);
 
-        game.World.Letters.ShouldContain(letter => letter.Text.Contains("times an urn spirit has"));
-        game.World.Letters.ShouldContain(letter => letter.Text.Contains("times a barrow mummy has"));
+        game.World.Letters.ShouldContain(letter => letter.Text.StartsWith("An urn spirit has", StringComparison.Ordinal));
+        game.World.Letters.ShouldContain(letter => letter.Text.StartsWith("A barrow mummy has", StringComparison.Ordinal));
     }
 
     /// <summary>A bush that bears in three seasons lists them as a sentence would.</summary>

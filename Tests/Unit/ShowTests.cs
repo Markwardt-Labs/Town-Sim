@@ -73,6 +73,26 @@ internal sealed class ShowTests(Node testScene) : TestClass(testScene)
         game.World.Money.ShouldBe(first, "a display left standing wins nothing again");
     }
 
+    /// <summary>A week with nothing on show lets the same things count as fresh the week after.</summary>
+    [Test]
+    public void AnEmptyWeekClearsWhatWasSeen()
+    {
+        Stand("diamond", "truffle_oil", "tidewarden", "cheesecake", "truffle");
+        game.Services.Show.Judge(game.Context);
+        int first = game.World.Money;
+
+        game.World.Day = 14;
+        game.Farm.Objects.Clear();
+        game.Services.Show.Judge(game.Context);
+
+        game.World.Day = 21;
+        Stand("diamond", "truffle_oil", "tidewarden", "cheesecake", "truffle");
+        game.Services.Show.Judge(game.Context);
+
+        first.ShouldBeGreaterThan(0);
+        game.World.Money.ShouldBeGreaterThan(first);
+    }
+
     /// <summary>A display wider than the five that count does not take turns with itself.</summary>
     [Test]
     public void ALeftDisplayOfTenWinsOnce()

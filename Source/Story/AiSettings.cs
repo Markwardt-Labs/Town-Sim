@@ -22,6 +22,6 @@ internal sealed record AiSettings
     public string LocalServer
     {
         get;
-        init => field = value ?? "http://localhost:11434/v1";
+        init => field = value is { Length: > 0 } && Uri.TryCreate(value, UriKind.Absolute, out Uri? address) && address.Scheme is "http" or "https" ? value : "http://localhost:11434/v1";
     } = "http://localhost:11434/v1";
 }

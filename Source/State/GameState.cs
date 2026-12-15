@@ -78,6 +78,9 @@ internal sealed class GameState
     /// <summary>Gets or sets the birds at feeders.</summary>
     public List<BirdState> Birds { get; set; } = [];
 
+    /// <summary>Gets or sets the weather balloons adrift today.</summary>
+    public List<BalloonState> Balloons { get; set; } = [];
+
     /// <summary>Gets or sets the patch of stirring water on each map that has one.</summary>
     public Dictionary<string, ShoalState> Shoals { get; set; } = [];
 
@@ -106,6 +109,9 @@ internal static class GameStateExtensions
             && state.Villagers.All(pair => pair.Key == pair.Value.Id)
             && state.Matches.All(match => match.IsWhole);
 
+        /// <summary>Gets the name of the picture on the clock: the sun or the part of the day, and in the evening the moon as it shows tonight.</summary>
+        public string Dial => state.Phase == DayPhase.Evening ? state.World.Moon.Icon : state.Phase.Icon;
+
         /// <summary>Gets a value indicating whether the sunken reef can be got to: the sailboat is mended and a farmer has a diving helmet.</summary>
         public bool CanDive => state.World.Cleared.Contains("skiff") && state.Players.Values.Any(player => player.Inventory.CountOf("diving_helmet") > 0);
 
@@ -120,6 +126,12 @@ internal static class GameStateExtensions
                 || state.Pets.Any(pet => pet.Follows is null && pet.Map == map.Id && On(pet.X, pet.Y))
                 || (map.Id == "settlement" && state.Slimes.Any(slime => On(slime.X, slime.Y)));
         }
+
+        /// <summary>Tells whether a farmer has the wind-up owl at their side, wound for the day.</summary>
+        /// <param name="player">The farmer.</param>
+        /// <returns>Whether it lights their way and draws things to them.</returns>
+        public bool HasOwl(PlayerState player)
+            => state.Pets.Any(pet => pet.Kind == "cogowl" && pet.Petted && pet.Follows == player.Id && pet.Map == player.Map);
 
         /// <summary>Tells whether a tile is a way in or out, or lies before a door, where nothing may come up of itself.</summary>
         /// <param name="map">The map.</param>
@@ -139,8 +151,9 @@ internal static class GameStateExtensions
                 // The dive raft is boarded from the side, off the pier.
                 || map.Buildings.Any(building => building.Id == "dive_raft" && cell.X == building.X + building.Width && cell.Y == building.Door.Y)
                 || state.Maps.Values.Any(from => from.Warps.Any(warp => warp.Map == map.Id && warp.To == cell))
-                // Dungeon floors come and go, so where they let out is named here as well.
-                || (map.Id == "settlement" && cell == new Cell(31, 3))
+                // Dungeon floors come and go, and the sky isles are only made once visited, so where they let out is named here as well.
+                || (map.Id == "settlement" && (cell == new Cell(31, 3) || cell == new Cell(59, 31)))
+                || (map.Id == "forest" && cell == new Cell(40, 9))
                 || (map.Id == "dunes" && cell == new Cell(35, 6));
 
         /// <summary>Ranks everyone in the latest Anglers' Cup, a player ahead of a neighbor with as many points.</summary>

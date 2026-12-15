@@ -49,7 +49,7 @@ internal sealed class AmbienceTests(Node testScene) : TestClass(testScene)
         }
 
         Walk(player, 20, 20, 10);
-        Effects("fx_dust").ShouldBeGreaterThan(2);
+        Effects("fx_mote").ShouldBeGreaterThan(2);
 
         layer.GetChildren().ToList().ForEach(child => child.Free());
         game.Stand(player, new Cell(20, 22));
@@ -121,7 +121,7 @@ internal sealed class AmbienceTests(Node testScene) : TestClass(testScene)
         game.Hold(player, "hoe");
         player.Swings++;
         ambience.Step(layer, game.State, game.Farm, waters, player.Id, view, 0.1f);
-        Effects("fx_dust").ShouldBe(3);
+        Effects("fx_mote").ShouldBe(3);
     }
 
     /// <summary>A seed that goes into soil that had no crop throws up dirt, and what was already growing when the map was first seen does not.</summary>
@@ -133,21 +133,21 @@ internal sealed class AmbienceTests(Node testScene) : TestClass(testScene)
         game.Farm.Soil[game.Farm.Index(new Cell(30, 30))] = new SoilState { Crop = "parsnip" };
         game.Farm.Soil[game.Farm.Index(new Cell(31, 30))] = new SoilState();
         ambience.Step(layer, game.State, game.Farm, waters, player.Id, view, 0.1f);
-        Effects("fx_dust").ShouldBe(0);
+        Effects("fx_mote").ShouldBe(0);
 
         game.Farm.Soil[game.Farm.Index(new Cell(31, 30))].Crop = "corn";
         ambience.Step(layer, game.State, game.Farm, waters, player.Id, view, 0.1f);
-        Effects("fx_dust").ShouldBe(2);
+        Effects("fx_mote").ShouldBe(2);
 
         ambience.Step(layer, game.State, game.Farm, waters, player.Id, view, 0.1f);
-        Effects("fx_dust").ShouldBe(2);
+        Effects("fx_mote").ShouldBe(2);
 
         game.Farm.Soil[game.Farm.Index(new Cell(31, 30))].Crop = null;
         game.Farm.Soil.Remove(game.Farm.Index(new Cell(30, 30)));
         ambience.Step(layer, game.State, game.Farm, waters, player.Id, view, 0.1f);
         game.Farm.Soil[game.Farm.Index(new Cell(30, 30))] = new SoilState { Crop = "kale" };
         ambience.Step(layer, game.State, game.Farm, waters, player.Id, view, 0.1f);
-        Effects("fx_dust").ShouldBe(4);
+        Effects("fx_mote").ShouldBe(4);
     }
 
     /// <summary>What is picked up hops once, and what was already carried does not.</summary>

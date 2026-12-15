@@ -27,7 +27,7 @@ internal sealed class HuntTests(Node testScene) : TestClass(testScene)
 
         Letter letter = Letters().ShouldHaveSingleItem();
         letter.Gift.ShouldBe("slime_cap");
-        letter.Text.ShouldStartWith("40 times a ");
+        letter.Text.ShouldContain("seen off 40 times over");
         letter.Day.ShouldBe(game.World.Day);
         game.World.Hunted.ShouldBe(["slime"]);
         game.Messages.Count(message => message == "The wardens have sent something. Check the mailbox.").ShouldBe(1);

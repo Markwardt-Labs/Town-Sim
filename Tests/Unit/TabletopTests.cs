@@ -276,6 +276,84 @@ internal sealed class TabletopTests(Node testScene) : TestClass(testScene)
         game.State.Matches.ShouldBeEmpty();
     }
 
+    /// <summary>The game is changed before the first move or after a round, never to get out of one.</summary>
+    [Test]
+    public void TheGameChangesOnlyBetweenRounds()
+    {
+        Join();
+        game.Send(bea, CommandKind.ChangeGame);
+        Match().Game.ShouldBe(TableGame.Fences);
+        Match().IsWhole.ShouldBeTrue();
+
+        game.Send(ada, CommandKind.Drop, number: 0);
+        game.Send(bea, CommandKind.ChangeGame);
+
+        Match().Game.ShouldBe(TableGame.Fences);
+        Match().Board[0].ShouldBe(1);
+    }
+
+    /// <summary>Whoever lays the fourth rail takes the field and goes again, and no rail is laid twice or off the paddock.</summary>
+    [Test]
+    public void ClosingAFieldEarnsAnotherRail()
+    {
+        Join();
+        game.Send(ada, CommandKind.ChangeGame);
+        game.Send(ada, CommandKind.Drop, number: 0);
+        game.Send(bea, CommandKind.Drop, number: 0);
+
+        foreach (int rail in (int[])[-1, MatchState.Rails, int.MaxValue])
+        {
+            game.Send(bea, CommandKind.Drop, number: rail);
+        }
+
+        Match().Turn.ShouldBe(2);
+        game.Send(bea, CommandKind.Drop, number: 5);
+        game.Send(ada, CommandKind.Drop, number: 30);
+        game.Send(bea, CommandKind.Drop, number: 31);
+
+        Match().Tally(2).ShouldBe(1);
+        Match().Turn.ShouldBe(2);
+    }
+
+    /// <summary>The last field closed ends the round, the fuller paddock winning.</summary>
+    [Test]
+    public void TheFullerPaddockWins()
+    {
+        Join();
+        game.Send(ada, CommandKind.ChangeGame);
+        Array.Fill(Match().Board, 2);
+        Array.Fill(Match().Board, 1, MatchState.Rails, 13);
+        Match().Board[0] = Match().Board[MatchState.Rails] = 0;
+
+        game.Send(ada, CommandKind.Drop, number: 0);
+
+        Match().Result.ShouldBe(1);
+        game.Send(bea, CommandKind.ChangeGame);
+        Match().Game.ShouldBe(TableGame.Acorns);
+        Match().Turn.ShouldBe(2);
+        Match().IsBlank.ShouldBeTrue();
+    }
+
+    /// <summary>A sharp neighbor closes what lies open, and otherwise gives no third side away.</summary>
+    [Test]
+    public void ASharpNeighborMindsTheFences()
+    {
+        MatchState match = new() { Player = "ada", Map = "farm", Game = TableGame.Fences };
+        match.Clear();
+        match.Lay(0, 1);
+        match.Lay(30, 1);
+
+        foreach (int seed in Enumerable.Range(0, 20))
+        {
+            int rail = game.Services.Tabletop.Choose(match, 2, 1, new Random(seed));
+            match.Beside(rail).ShouldAllBe(field => match.Sides(field) < 2);
+        }
+
+        match.Lay(5, 1);
+
+        game.Services.Tabletop.Choose(match, 2, 1, new Random(1)).ShouldBe(31);
+    }
+
     private void Join()
     {
         game.Send(ada, CommandKind.Interact, table);

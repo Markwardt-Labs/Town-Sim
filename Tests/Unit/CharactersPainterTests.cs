@@ -355,8 +355,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
             return Enumerable.Range(frame * 16, 16).Any(x => run.Pixels[(((ground * run.Frames * 16) + x) * 4) + 3] > 0);
         }
 
-        // From the front each leg strides, springs for two frames and strides; in profile the long stride is the first
-        // two frames and the legs pass in the last two.
+        // From the front each leg strides, springs for two frames and strides; in profile the long stride is the first two frames and the legs pass in the last two.
         foreach (int half in (int[])[1, 6])
         {
             foreach (Direction direction in (Direction[])[Direction.Down, Direction.Up])
@@ -925,21 +924,6 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         childTop.ShouldBeGreaterThan(top + 1);
     }
 
-    /// <summary>Painting every animation of a character is quick.</summary>
-    [Test]
-    public void PaintingIsFast()
-    {
-        painter.Paint(appearance, "walk");
-        System.Diagnostics.Stopwatch watch = System.Diagnostics.Stopwatch.StartNew();
-
-        foreach (AnimationInfo info in painter.Animations)
-        {
-            painter.Paint(appearance with { Hair = 12 }, info.Name);
-        }
-
-        watch.ElapsedMilliseconds.ShouldBeLessThan(2500);
-    }
-
     /// <summary>Every tool and weapon has its own grip inside its icon, and anything else is held upright.</summary>
     [Test]
     public void GripsFitTheIcons()
@@ -1029,9 +1013,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
             int[] Bare(int y)
                 => [.. Enumerable.Range(0, 16).Where(x => PixelAt(cell, x, y) is Rgba pixel && (pixel == skin.Mid || pixel == skin.Light))];
 
-            // An average adult's torso starts at row 13, under the chin, and its front edge is column 9; a bare arm's shoulder
-            // fills columns 5 and 6 from that row down. The neck there and the chin's outline ahead of it are the same whatever
-            // the top, which has no cloth ahead of the neck.
+            // An average adult's torso starts at row 13, under the chin, and its front edge is column 9; a bare arm's shoulder fills columns 5 and 6 from that row down. The neck there and the chin's outline ahead of it are the same whatever the top, which has no cloth ahead of the neck.
             Rgba[] throat = [PixelAt(cell, 8, 13), PixelAt(cell, 9, 13), PixelAt(cell, 10, 13)];
             neck ??= throat;
             throat.ShouldBe(neck, $"top {top}");

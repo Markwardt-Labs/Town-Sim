@@ -4,6 +4,7 @@ namespace Markwardt.TownSim;
 internal sealed partial class GameScreen(ScreenServices services, IGameSession session, bool music) : Node
 {
     private readonly CanvasLayer layer = new();
+    private readonly List<SimEvent> pending = [];
     private readonly Label waiting = new() { Text = "Connecting to the host... (Esc cancels)" };
     private WorldView world = null!;
     private readonly TextureRect vignette = new()
@@ -76,7 +77,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         vignette.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         layer.AddChild(vignette);
         curtain.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-        weather = new WeatherOverlay { Thundered = () => services.Sounds.Play("thunder") };
+        weather = new WeatherOverlay { Art = services.Art, Thundered = () => services.Sounds.Play("thunder") };
         hud = new Hud(services, session.Send);
         dialogue = new DialoguePanel(services, session.Send);
         menu = new GameMenu(services, session.Send) { IsHost = session.IsHost, IsShared = session.IsShared };
@@ -135,7 +136,12 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         }
 
         float seconds = MathF.Min((float)delta, 0.1f);
-        IReadOnlyList<SimEvent> events = session.Update(seconds);
+        pending.AddRange(session.Update(seconds));
+
+        if (pending.Count > 200)
+        {
+            pending.RemoveRange(0, pending.Count - 200);
+        }
 
         if (session.Failure is { } failure)
         {
@@ -170,6 +176,9 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
 
         waiting.Visible = false;
         hud.Visible = true;
+
+        SimEvent[] events = [.. pending];
+        pending.Clear();
 
         foreach (SimEvent happened in events)
         {
@@ -214,10 +223,18 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         dialogue.Refresh(state, self);
         weather.Corner = world.Corner;
         weather.Falling = map.Falling(state.World.Weather);
-        weather.Overhead = map.IsIndoors ? SkyEvent.None : state.Overhead;
+        if (map.IsIndoors)
+        {
+            weather.Dismiss();
+        }
+        else
+        {
+            weather.Overhead = state.Overhead;
+        }
         // The edges of the screen close in down the mine, and more gently out of doors after dark.
         vignette.Visible = map.Id.IsMine || map.Id.IsVault || world.Night > 0;
-        vignette.Modulate = Colors.White with { A = map.Id.IsMine ? 1 : map.Id.IsVault ? 0.7f : world.Night * 0.8f };
+        // The wind-up owl's lantern pushes the dark back.
+        vignette.Modulate = Colors.White with { A = (map.Id.IsMine ? 1 : map.Id.IsVault ? 0.7f : world.Night * 0.8f) * (state.HasOwl(self) ? 0.35f : 1) };
         services.Sounds.Music(music ? Mood(state, map) : "");
 
         if (fishing.IsPlaying && self.Activity != PlayerActivity.Reeling && self.Activity != PlayerActivity.Casting)
@@ -570,8 +587,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         };
     }
 
-    // The tile an interaction without the mouse is meant for, and the words that say so.
-    // Prompts name the key that answers them, which on a gamepad is its A button.
+    // The tile an interaction without the mouse is meant for, and the words that say so. Prompts name the key that answers them, which on a gamepad is its A button.
     private string Buttoned(string prompt)
         => !menu.Pad ? prompt
             : prompt.StartsWith("E: ", StringComparison.Ordinal) ? "A: " + prompt[3..]
@@ -644,7 +660,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             .OrderBy(animal => MathF.Abs(animal.X - self.X) + MathF.Abs(animal.Y - self.Y))
             .FirstOrDefault() is { } beast)
         {
-            string deed = beast.Ready ? "Collect from " : beast.Petted ? "Check on " : "Pet ";
+            string deed = beast.Ready ? "Collect from " : self.Held == "sweet_mash" ? "Offer sweet mash to " : beast.Petted ? "Check on " : "Pet ";
             return (new Cell((int)MathF.Floor(beast.X), (int)MathF.Floor(beast.Y)), $"E: {deed}{beast.Name}");
         }
 
@@ -700,12 +716,12 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         }
 
         // Standing in a ring that has not yet had its dance out of them, unless there is something else to hand.
-        if (self.RingDay != state.World.Day && map.ObjectAt(ahead) is null or { Kind: ObjectKind.FairyRing } && InRing(map, map.Underfoot(self.X, self.Y)))
+        if (!self.Mounted && self.RingDay != state.World.Day && map.ObjectAt(ahead) is null or { Kind: ObjectKind.FairyRing } && InRing(map, map.Underfoot(self.X, self.Y)))
         {
             return (ahead, "F5: Dance in the ring");
         }
 
-        return (ahead, Shaking(state, map, ahead) is { Length: > 0 } shake ? shake
+        (Cell Cell, string Text) offer = (ahead, Shaking(state, map, ahead) is { Length: > 0 } shake ? shake
             : self.Held == "stone" && map.GroundAt(ahead) == Ground.Water && map.ObjectAt(ahead) is null ? "Space: Skip a stone"
             : self.Held == "stone" && map.ObjectAt(ahead) is { Kind: ObjectKind.Placed, Item: "cairn" } pile && pile.Look < services.Catalog.CairnHeight ? "Space: Balance a stone"
             : self.Held == "gold_pan" && Glinting(state, map, ahead) ? "Space: Pan the glinting water"
@@ -714,6 +730,16 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             : self.Held == "rowboat" && map.GroundAt(ahead) == Ground.Water ? "Space: Launch the boat"
             : self.Held == "bark_boat" && map.GroundAt(ahead) == Ground.Water && map.ObjectAt(ahead) is null ? "Space: Float your bark boat"
             : Gathering(state, self, map, ahead));
+
+        // The whales are only mentioned where there is nothing nearer to do, as they pass all afternoon.
+        if (offer.Text.Length > 0 || map.IsIndoors || self.Mounted)
+        {
+            return offer;
+        }
+
+        return state.Phase == DayPhase.Evening && state.World.Moon == MoonPhase.Full && self.MoonDay != state.World.Day ? (ahead, "F5: Dance in the moonlight")
+            : state.Overhead == SkyEvent.Whales && self.WhaleDay != state.World.Day ? (ahead, "F5: Dance for the sky whales")
+            : offer;
     }
 
     private bool InRing(MapState map, Cell feet)
@@ -879,12 +905,12 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
                 return $"Send a lantern up with {name}";
             }
 
-            if (world.Holiday == "Potluck" && held is { Kind: ItemKind.Food } && !world.FestivalClosed)
+            if (world.Holiday == "Potluck" && held is { Kind: ItemKind.Food } && !world.FestivalClosed && !services.Errands.Awaits(services.Catalog, world, self, villager, held.Id))
             {
                 return "Add it to the pot";
             }
 
-            if (world.Holiday == "Gift Exchange" && held is { IsGift: true, Id: not ("bouquet" or "lantern_pendant") })
+            if (world.Holiday == "Gift Exchange" && held is { IsGift: true, Id: not ("bouquet" or "lantern_pendant") } && !services.Errands.Awaits(services.Catalog, world, self, villager, held.Id))
             {
                 return $"Trade presents with {name}";
             }
@@ -978,7 +1004,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
                 "barrow" => state.World.Cleared.Contains("barrowdoor") ? "Enter the barrow" : "Try the door",
                 "vault_gate" => state.World.Cleared.Contains("vaultdoor") ? "Enter the Undervault" : "Try the hatch",
                 "workshop" => "Visit the workshop",
-                "work_airship" => "Set the Skylark's course",
+                "work_airship" => "Board at the mast",
                 _ when building.Id.StartsWith("work_", StringComparison.Ordinal) => "Look over the machine",
                 "hot_spring" => self.Bathed == state.World.Day ? "Soaked enough for today" : "Soak in the spring",
                 "bathhouse" => state.Villagers["yarrow"].Arrived ? "Visit the bathhouse" : "",
@@ -1000,6 +1026,8 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         {
             { Kind: ObjectKind.Forage or ObjectKind.Keepsake } => "Pick up",
             { Kind: ObjectKind.RainbowEnd } => "Reach into the light",
+            { Kind: ObjectKind.TidePool, Item: "hermit" } when self.Held == "shell" => "Offer the hermit crab your shell",
+            { Kind: ObjectKind.TidePool } => "Peer into the pool",
             // Whoever is inside one with their dance still to come is told of that instead.
             { Kind: ObjectKind.FairyRing } => self.RingDay != state.World.Day && InRing(map, map.Underfoot(self.X, self.Y)) ? "" : "Look at the toadstools",
             { Kind: ObjectKind.Bed } => "Sleep",
@@ -1013,7 +1041,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             { Kind: ObjectKind.Scenery } old when old.Item.StartsWith("relic_", StringComparison.Ordinal) => state.World.Studies.Contains(old.Item["relic_".Length..]) ? "Already sketched" : "Sketch the old machine",
             { Item: "game_table" } => state.Matches.FirstOrDefault(match => match.Map == map.Id && match.Table == cell) switch
             {
-                null => "Play Acorns and Berries",
+                null => "Play a table game",
                 { Matched: false } => "Join the game",
                 _ => "Table in use",
             },
@@ -1021,13 +1049,15 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             { Kind: ObjectKind.Placed, Item: "harvest_golem" } => "See what it gathered",
             { Kind: ObjectKind.Placed, Item: "farm_stand" } => "Stock the stand",
             { Kind: ObjectKind.Placed, Item: "bird_feeder" } => Feeder(state, self, cell),
-            { Kind: ObjectKind.Placed, Item: "weathervane" } => "Read the vane",
+            { Kind: ObjectKind.Placed, Item: "weathervane" or "whale_vane" } => "Read the vane",
             { Kind: ObjectKind.Placed, Item: "storm_bell" } => self.Held == "skystone" ? "Ring the bell" : "Listen to the sky",
             { Kind: ObjectKind.Scenery, Item: "lift_balloon" } => "Take the balloon down",
             { Kind: ObjectKind.Placed, Item: "bug_hotel" } => "Peek inside",
             { Kind: ObjectKind.Placed, Item: "easel" } => self.Act == PlayerAct.Painting ? "" : services.Catalog.Views.Any(view => view.Id == map.Id) ? self.Inventory.CountOf("canvas") > 0 ? "Paint the view" : "Look at the easel (a blank canvas would let you paint)" : "Look at the easel",
             { Kind: ObjectKind.Placed } picture when services.Catalog.Paintings.ContainsKey(picture.Item) => "Look at the painting",
             { Kind: ObjectKind.Placed, Item: "telescope" } => "Look through the telescope",
+            { Kind: ObjectKind.Placed, Item: "grandfather_clock" } => "Read the clock and change its look",
+            { Kind: ObjectKind.Placed, Item: "moon_dial" } => "Read the dial",
             { Kind: ObjectKind.Placed, Item: "waystone" } => "Travel",
             { Kind: ObjectKind.Placed, Item: "race_post" } => self.Dash is null ? "Run the course" : "Give up the run",
             { Kind: ObjectKind.Placed, Item: "signpost" } => "Write on the sign",
@@ -1098,7 +1128,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         switch (happened.Kind)
         {
             case SimEventKind.Sound when here:
-                services.Sounds.Play(happened.Text);
+                services.Sounds.Play(happened.Text, happened.Map.Length == 0 ? 0 : MathF.Sqrt(((happened.X - self.X) * (happened.X - self.X)) + ((happened.Y - self.Y) * (happened.Y - self.Y))));
                 break;
             // The calendar already shows the day and its part, so their passing is only noted with the other short messages.
             case SimEventKind.Toast:
@@ -1119,6 +1149,12 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
                 forgotten = true;
                 menu.Close();
                 hud.Toast(happened.Text);
+
+                if (session.State is { } morning)
+                {
+                    tally.Watch(morning.World);
+                }
+
                 hud.Recap(tally.Close());
                 // A new day dawns slowly out of the dark.
                 curtain.Color = curtain.Color with { A = 1 };

@@ -49,6 +49,21 @@ internal sealed class DirectorActionsTests(Node testScene) : TestClass(testScene
         rowan.Schedule.Count.ShouldBe(6);
     }
 
+    /// <summary>Until the tavern is built, a plan for it sends the villager to the plaza with a matching activity.</summary>
+    [Test]
+    public void ATavernPlanWaitsForTheTavern()
+    {
+        VillagerState rowan = game.State.Villagers["rowan"];
+        actions.SetSchedule(game.Context, "rowan", [Entry(DayPhase.Evening, "tavern", "having a pint")]).ShouldBe("Planned 1 entries.");
+        ScheduleEntry evening = rowan.Schedule.Single(entry => entry.Phase == DayPhase.Evening);
+        evening.Place.ShouldBe("plaza");
+        evening.Activity.ShouldBe("relaxing on the plaza");
+
+        game.World.Projects.Add("tavern");
+        actions.SetSchedule(game.Context, "rowan", [Entry(DayPhase.Evening, "tavern", "having a pint")]);
+        rowan.Schedule.Single(entry => entry.Phase == DayPhase.Evening).Place.ShouldBe("tavern");
+    }
+
     /// <summary>A phase left out keeps its plan, the villager sets out for a changed phase at once, and the home of a spouse is for spouses.</summary>
     [Test]
     public void ASchedulePlansOnlyThePhasesItNames()
@@ -121,6 +136,10 @@ internal sealed class DirectorActionsTests(Node testScene) : TestClass(testScene
         game.World.LettersToday = 0;
         actions.SendLetter(game.Context, "A", "hello", "sky_melon_seeds").ShouldStartWith("Sent without the gift");
         actions.SendLetter(game.Context, "A", "hello", "aurel_coin").ShouldStartWith("Sent without the gift");
+
+        game.World.LettersToday = 0;
+        actions.SendLetter(game.Context, "A", "hello", "skystone").ShouldStartWith("Sent without the gift", customMessage: "nobody has been up to Skyholm");
+        actions.SendLetter(game.Context, "A", "hello", "silk_rug").ShouldStartWith("Sent without the gift", customMessage: "the trade runs bring those");
     }
 
     /// <summary>A prize that is won once is neither sent as a present nor asked for on the board.</summary>

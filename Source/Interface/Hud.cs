@@ -168,8 +168,7 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         // Long news hangs further down than the board starts.
         recap.OffsetTop = recap.OffsetBottom = banner.Visible ? MathF.Max(46, banner.OffsetTop + banner.Size.Y + 2) : 46;
         recap.Modulate = Colors.White with { A = Math.Clamp(recapSeconds, 0, 1) };
-        // A race's clock takes the newest messages' line.
-        // A talk's panel lies over the foot of the screen, so news is read at the top until it ends, above the name tab of a tall one.
+        // A race's clock takes the newest messages' line. A talk's panel lies over the foot of the screen, so news is read at the top until it ends, above the name tab of a tall one.
         messages.OffsetBottom = Talking ? MathF.Min(talkingFoot, Size.Y - Under - 2) - Size.Y : clock.Visible ? -59 : chat.Visible ? -53 : -46;
         // What was just picked up would only peek out from behind a page.
         gained.Visible = !chat.Visible && !Paged && !Talking;
@@ -186,8 +185,7 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
             (Label label, float left, float width, bool said) = toasts[index];
             left -= (float)delta;
             toasts[index] = (label, left, width, said);
-            // Those talking, a page and the board of a game stand in the middle, so the news keeps to its own side of them,
-            // but what someone says is laid over the edge rather than squeezed past reading.
+            // Those talking, a page and the board of a game stand in the middle, so the news keeps to its own side of them, but what someone says is laid over the edge rather than squeezed past reading.
             bool over = width > room && (room < sliver || (said && room < readableWidth));
             label.CustomMinimumSize = new Vector2(MathF.Min(width, over ? talkingWidth : room), 0);
             label.ZIndex = over ? 3 : 0;
@@ -299,8 +297,7 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
     private bool Crowded()
         => toasts.Count > 0 && Size.Y + messages.OffsetBottom - messages.GetCombinedMinimumSize().Y < banner.OffsetTop + banner.Size.Y + 2;
 
-    // The oldest messages make way where the pile would reach the banner or a raised hotbar. A new one is
-    // only measured once its words have been wrapped.
+    // The oldest messages make way where the pile would reach the banner or a raised hotbar. A new one is only measured once its words have been wrapped.
     private void TrimToasts()
     {
         if (toasts.Count < 2 || toasts[^1].Left > 5.9f)
@@ -408,7 +405,7 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
     /// <param name="prompt">What can be done here, or empty.</param>
     public void Refresh(GameState state, PlayerState self, string prompt)
     {
-        dial.Texture = services.Art.Get(state.Phase.Icon);
+        dial.Texture = services.Art.Get(state.Dial);
 
         Gain(self);
         NameHeld(self);

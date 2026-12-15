@@ -202,7 +202,7 @@ internal sealed class StoryDirector(IScriptedStoryteller scripted, ISocial socia
                     game =>
                     {
                         social.Deliver(game, request, scripted.Talk(game, request));
-                        return Failed(failure);
+                        return failure is StillSpeakingException || Failed(failure);
                     },
                     cancellation);
             }

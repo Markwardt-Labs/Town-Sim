@@ -49,7 +49,7 @@ internal sealed class Scraps(IArt art) : IScraps
                 Fling(layer, at, 4, ["fx_blade", "fx_blade_b"], 24, (25, 45), 160, 0.45f, Colors.White, 4);
                 Glint(layer, at, 3, Colors.White);
                 return true;
-            case "glitter":
+            case "glitter" or "sparkle":
                 Glint(layer, at, 7, gold);
                 return true;
             default:

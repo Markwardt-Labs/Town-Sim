@@ -37,4 +37,4 @@ The export presets are in `export_presets.cfg`.
 
 ## Local exports
 
-Exporting from a local checkout (`godot --headless --export-release ...`) restores the smaller `ExportRelease` package set over `packages.lock.json`. Discard that change (`git restore packages.lock.json`) before committing; the publish job is unaffected, since it exports from a fresh checkout.
+Exporting from a local checkout (`godot --headless --export-release ...`) restores the smaller `ExportRelease` package set over `packages.lock.json`. Discard that change (`git restore packages.lock.json`) before committing; the publish job is unaffected, since it exports from a fresh checkout. An `ExportDebug` build keeps the test packages and `Tests/`, as `Debug` does, because Godot defines `DEBUG` for it and the `#if DEBUG` code would not compile without them.

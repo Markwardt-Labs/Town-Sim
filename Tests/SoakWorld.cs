@@ -206,7 +206,8 @@ internal sealed class SoakWorld : IDisposable
         int column = 10;
         int row = 15;
 
-        foreach (ItemInfo item in Catalog.Items.Values.Where(item => item.Kind is ItemKind.Placeable or ItemKind.Sapling))
+        // A second chest at the end, since the ground under one of them may not take it.
+        foreach (ItemInfo item in Catalog.Items.Values.Where(item => item.Kind is ItemKind.Placeable or ItemKind.Sapling).Append(Catalog.Items["chest"]))
         {
             Cell cell = new(column, row);
             farm.Objects.Remove(farm.Index(cell));
@@ -282,7 +283,7 @@ internal sealed class SoakWorld : IDisposable
     private void Store(PlayerState player)
     {
         MapState farm = State.Maps["settlement"];
-        List<int> chests = [.. farm.Objects.Where(pair => pair.Value.Contents is not null).Select(pair => pair.Key).Order()];
+        List<int> chests = [.. farm.Objects.Where(pair => pair.Value.Contents is not null || pair.Value.Item == "chest").Select(pair => pair.Key).Order()];
 
         if (chests.Count == 0)
         {
@@ -296,6 +297,8 @@ internal sealed class SoakWorld : IDisposable
             return;
         }
 
+        // A chest holds nothing until it has been opened.
+        Send(player, new PlayerCommand { Kind = CommandKind.Interact, X = chest.X, Y = chest.Y });
         Hold(player, Any<ItemInfo>([.. Catalog.Items.Values]).Id, random.Next(1, 20));
         Send(player, new PlayerCommand { Kind = CommandKind.ChestPut, X = chest.X, Y = chest.Y, Number = 11 });
         Send(player, new PlayerCommand { Kind = CommandKind.ChestTake, X = chest.X, Y = chest.Y, Number = random.Next(36) });

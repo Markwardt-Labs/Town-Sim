@@ -87,6 +87,57 @@ internal sealed class MovingAroundTests(Node testScene) : TestClass(testScene)
         float.IsFinite(player.Y).ShouldBeTrue();
     }
 
+    /// <summary>Nothing solid can be set where the cistern stair and the sky balloon set people down.</summary>
+    [Test]
+    public void TheStairAndBalloonLandingsStayClear()
+    {
+        game.State.IsDoorway(game.State.Maps["forest"], new Cell(40, 9)).ShouldBeTrue();
+        game.State.IsDoorway(game.State.Maps["settlement"], new Cell(59, 31)).ShouldBeTrue();
+    }
+
+    /// <summary>Nothing solid is set on the only bridge to the ranch, though a rug may lie on it.</summary>
+    [Test]
+    public void TheRanchBridgeStaysOpen()
+    {
+        Cell bridge = new(51, 37);
+        game.Farm.GroundAt(bridge).ShouldBe(Ground.Bridge);
+        game.Stand(player, new Cell(51, 36));
+        game.Hold(player, "fence", 2);
+
+        game.Use(player, bridge);
+
+        game.Farm.ObjectAt(bridge).ShouldBeNull();
+        game.Messages.ShouldContain("That would block the way.");
+
+        game.Hold(player, "red_rug");
+        game.Use(player, bridge);
+        game.Farm.ObjectAt(bridge).ShouldNotBeNull();
+    }
+
+    /// <summary>The nearest open tile is what a scan of every tile, nearest first and top to bottom among equals, would pick.</summary>
+    [Test]
+    public void TheNearestOpenTileIsTheNearest()
+    {
+        foreach (Cell wanted in (Cell[])[new(0, 0), new(63, 47), new(30, 20), new(31, 3), new(14, 34), new(2, 40)])
+        {
+            Cell found = game.Farm.OpenNear(wanted);
+            Cell expected = Enumerable.Range(0, game.Farm.Width * game.Farm.Height).Select(game.Farm.CellAt).Where(cell => !game.Farm.IsBlocked(cell))
+                .OrderBy(cell => Math.Abs(cell.X - wanted.X) + Math.Abs(cell.Y - wanted.Y)).First();
+
+            found.ShouldBe(game.Farm.IsBlocked(wanted) ? expected : wanted);
+        }
+
+        game.Clear(game.Farm, new Cell(20, 30), 3);
+        Cell middle = new(20, 30);
+        foreach (Cell cell in (Cell[])[new(19, 30), new(21, 30), new(20, 29), new(20, 31)])
+        {
+            game.Farm.Objects[game.Farm.Index(cell)] = new MapObject { Kind = ObjectKind.Rock, Item = "rock", Health = 1 };
+        }
+
+        game.Farm.Objects[game.Farm.Index(middle)] = new MapObject { Kind = ObjectKind.Rock, Item = "rock", Health = 1 };
+        game.Farm.OpenNear(middle).ShouldBe(new Cell(20, 28));
+    }
+
     /// <summary>Walking up into the door of home goes inside, and the doorway leads back out.</summary>
     [Test]
     public void WalkingIntoADoorEntersTheHouse()

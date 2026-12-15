@@ -114,7 +114,7 @@ internal sealed class CaravanMasterTests(Node testScene) : TestClass(testScene)
         foreach (ShopItem offer in catalog.Villager("samira")!.Stock)
         {
             game.World.SaleOf(catalog.Items[offer.Item].Price).ShouldBeLessThan(offer.Price, offer.Item);
-            catalog.Machines.ShouldNotContain(recipe => recipe.Input == offer.Item, offer.Item);
+            catalog.Machines.ShouldNotContain(recipe => recipe.Input == offer.Item && game.World.SaleOf(catalog.Items[recipe.Output].Price * recipe.Count) >= offer.Price * recipe.InputCount, offer.Item);
 
             foreach (RecipeInfo recipe in catalog.Recipes.Where(recipe => recipe.Ingredients.ContainsKey(offer.Item)))
             {

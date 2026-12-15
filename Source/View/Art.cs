@@ -35,6 +35,12 @@ internal interface IArt
     /// <returns>The sprite name, to which a pose may be added.</returns>
     string Coat(string beast, int id);
 
+    /// <summary>Gets the sprite of a farm animal: little or grown, in the coat it was born to.</summary>
+    /// <param name="animal">The animal.</param>
+    /// <param name="day">Today.</param>
+    /// <returns>The sprite name, to which a pose may be added.</returns>
+    string Beast(AnimalState animal, int day);
+
     /// <summary>Gets where a sprite is on the sheet.</summary>
     /// <param name="name">The name; an unknown one gives the cursor sprite.</param>
     /// <returns>The area.</returns>
@@ -98,6 +104,13 @@ internal sealed class Art([FromKeyedServices(TextureKeys.Atlas)] IAsset<Texture2
     /// <inheritdoc />
     public bool Has(string name)
         => regions.ContainsKey(name);
+
+    /// <inheritdoc />
+    public string Beast(AnimalState animal, int day)
+    {
+        string plain = (animal.IsYoung(day) ? "young_" : "animal_") + animal.Kind;
+        return animal.Golden ? plain + "_gold" : Coat(plain, animal.Look ?? animal.Id);
+    }
 
     /// <inheritdoc />
     public string Coat(string beast, int id)

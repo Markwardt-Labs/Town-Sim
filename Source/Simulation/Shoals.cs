@@ -107,12 +107,7 @@ internal sealed class Shoals(ISkills skills) : IShoals
             }
         }
 
-        if (!player.Inventory.HasRoom(context.Catalog.Items[item]))
-        {
-            context.Toast(player.Id, "Your pack is full.");
-            return;
-        }
-
+        // What a full pack cannot take falls at their feet: turning it away would let a farmer pick what they wash up.
         int count = 1 + context.Random.Next(most);
         player.Energy -= effort;
         player.Do(PlayerAct.Using, 0.9f, "gold_pan");

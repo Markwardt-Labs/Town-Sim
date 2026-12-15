@@ -15,7 +15,7 @@ internal sealed class ArtAtWorkTests(Node testScene) : TestClass(testScene)
     [Test]
     public void WhatIsBusyHasThreePicturesOfItsOwn()
     {
-        foreach (string sprite in (ReadOnlySpan<string>)["keg", "preserves_jar", "cheese_press", "mayo_maker", "loom", "seed_maker", "kiln", "fish_smoker", "oil_press", "mill", "cask", "recycling_machine", "potters_wheel", "dye_vat", "steam_cooker", "worm_bin", "compost_bin", "bee_house", "cauldron_brewing", "furnace", "fountain", "wind_chime", "banner", "grandfather_clock"])
+        foreach (string sprite in (ReadOnlySpan<string>)["keg", "preserves_jar", "cheese_press", "mayo_maker", "loom", "seed_maker", "kiln", "fish_smoker", "oil_press", "mill", "cask", "recycling_machine", "potters_wheel", "dye_vat", "steam_cooker", "worm_bin", "compost_bin", "bee_house", "flower_press", "aether_condenser", "salvage_sorter", "drying_rack_full", "fish_pond", "gem_nursery_ruby", "tapper", "mushroom_log", "crab_pot", "bird_house", "cauldron_brewing", "furnace", "fountain", "wind_chime", "banner", "grandfather_clock"])
         {
             string[] turns = [sprite + "_work0", sprite + "_work1", sprite + "_work2"];
 

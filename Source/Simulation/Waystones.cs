@@ -18,7 +18,7 @@ internal sealed class Waystones(IActions actions) : IWaystones
     public void Travel(ISimContext context, PlayerState player, string map, Cell stone)
     {
         // The destination must be another stone, and the player must have one under their hand.
-        if (player.Activity != PlayerActivity.Idle || !context.State.Maps.TryGetValue(map, out MapState? target)
+        if (player.Activity != PlayerActivity.Idle || player.Conversation is not null || !context.State.Maps.TryGetValue(map, out MapState? target)
             || target.ObjectAt(stone) is not { Kind: ObjectKind.Placed, Item: "waystone" }
             || !context.State.Waystones().Any(near => near.Map == player.Map && (near.Map != map || near.Cell != stone)
                 && MathF.Abs(near.Cell.X + 0.5f - player.X) <= 3 && MathF.Abs(near.Cell.Y + 0.5f - player.Y) <= 3))

@@ -168,8 +168,7 @@ internal sealed class DetailPainter
         int row = 2 + Math.Min(0, s.Head.Top);
         (int left, int right) = s.Head.Span(s.View, row);
 
-        // The wearer's left is on the right seen from the front and on the left seen from behind; in profile what is worn
-        // there sits at the back of the crown.
+        // The wearer's left is on the right seen from the front and on the left seen from behind; in profile what is worn there sits at the back of the crown.
         int edge = s.HeadX + (s.View switch { Facing.Front => right, Facing.Back => left, _ => left + 1 });
 
         switch (worn)

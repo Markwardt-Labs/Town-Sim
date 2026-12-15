@@ -122,9 +122,11 @@ internal sealed class SessionEdgeTests(Node testScene) : TestClass(testScene)
         Mock<ITransport.IFactory> transports = new Mock<ITransport.IFactory>();
         transports.Setup(factory => factory.Join("host", 24680)).Returns(new FakeTransport());
         transports.Setup(factory => factory.Join("host", 99)).Returns(new FakeTransport());
+        transports.Setup(factory => factory.Join("::1", 24680)).Returns(new FakeTransport());
+        transports.Setup(factory => factory.Join("fe80::2", 7)).Returns(new FakeTransport());
         GameLauncher launcher = new(services.Simulations, new Mock<IStoryDirector.IFactory>().Object, transports.Object, services.Wire, services.Json, new Mock<ISaveStore>().Object, services.Movement, new DataFolder { Root = "unused" });
 
-        foreach (string address in (string[])["", "  ", "host:port", "a:1:2", ":5"])
+        foreach (string address in (string[])["", "  ", "host:port", "a:1:2", ":5", "host:0", "host:70000", "[::1]:"])
         {
             (IGameSession? none, string why) = launcher.Join(address, new Settings(), null);
             none.ShouldBeNull(address);
@@ -133,7 +135,7 @@ internal sealed class SessionEdgeTests(Node testScene) : TestClass(testScene)
 
         launcher.Join("elsewhere", new Settings(), null).Problem.ShouldBe("That address cannot be reached.");
 
-        foreach (string address in (string[])[" host ", "host:99"])
+        foreach (string address in (string[])[" host ", "host:99", "::1", "[::1]", "[fe80::2]:7"])
         {
             (IGameSession? session, string problem) = launcher.Join(address, new Settings(), null);
             problem.ShouldBeEmpty();

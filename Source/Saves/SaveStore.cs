@@ -31,14 +31,35 @@ internal sealed class SaveStore(IGameJson json, DataFolder folder) : ISaveStore
 
     /// <inheritdoc />
     public void Save(string name, GameState state)
-        => folder.Replace(PathOf(name), json.Write(state));
+    {
+        string path = PathOf(name);
+        string text = json.Write(state);
+
+        // The save before this one is kept, so that a state that was written but cannot be run does not destroy the only copy.
+        if (System.IO.File.Exists(path))
+        {
+            try
+            {
+                System.IO.File.Copy(path, path + ".bak", true);
+            }
+            catch (Exception failure) when (failure is IOException or UnauthorizedAccessException)
+            {
+                GD.PushWarning($"The save '{name}' could not be backed up: {failure.Message}");
+            }
+        }
+
+        folder.Replace(path, text);
+    }
 
     /// <inheritdoc />
     public GameState? Load(string name)
+        => Read(name, PathOf(name)) ?? (System.IO.File.Exists(PathOf(name) + ".bak") ? Read(name, PathOf(name) + ".bak") : null);
+
+    private GameState? Read(string name, string path)
     {
         try
         {
-            GameState? state = json.Read<GameState>(System.IO.File.ReadAllText(PathOf(name)));
+            GameState? state = json.Read<GameState>(System.IO.File.ReadAllText(path));
 
             // A file can parse and still be no game: whatever has no farm cannot be played.
             if (state.IsWhole)

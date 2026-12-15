@@ -34,6 +34,20 @@ internal sealed class VillagerHomeTests(Node testScene) : TestClass(testScene)
         }
     }
 
+    /// <summary>The largest home has room for every piece its owner keeps, besides the crate and shelf it is built with.</summary>
+    [Test]
+    public void TheLargestHomeHoldsAllItsFurniture()
+    {
+        foreach (VillagerInfo info in game.Services.Catalog.Villagers)
+        {
+            MapState room = game.Services.Generator.Interior("house_" + info.Id, 3, new Cell(5, 5));
+            int built = room.Objects.Values.Count(found => found.Kind == ObjectKind.Scenery);
+            game.Services.Generator.Furnish(room, info.Furniture, _ => true);
+
+            (room.Objects.Values.Count(found => found.Kind == ObjectKind.Scenery) - built).ShouldBe(info.Furniture.Count, info.Id);
+        }
+    }
+
     /// <summary>No two neighbors keep the same home.</summary>
     [Test]
     public void NoTwoHomesAreAlike()

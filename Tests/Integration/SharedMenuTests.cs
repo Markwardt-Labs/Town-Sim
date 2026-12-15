@@ -102,7 +102,7 @@ internal sealed class SharedMenuTests(Node testScene) : TestClass(testScene)
         await TestScene.Frames();
         panel.Refresh(client.State!, client.State!.Players["bo"]);
         await TestScene.Frames();
-        panel.Buttons("Play Acorns and Berries").ShouldBeEmpty();
+        panel.Buttons("Play a table game").ShouldBeEmpty();
 
         host.Send(new PlayerCommand { Kind = CommandKind.LeaveTable });
         Pump();
@@ -110,7 +110,7 @@ internal sealed class SharedMenuTests(Node testScene) : TestClass(testScene)
         panel.Refresh(client.State, client.State.Players["bo"]);
         await TestScene.Frames();
 
-        panel.Buttons("Play Acorns and Berries").ShouldNotBeEmpty();
+        panel.Buttons("Play a table game").ShouldNotBeEmpty();
         panel.QueueFree();
         await TestScene.Frames();
     }

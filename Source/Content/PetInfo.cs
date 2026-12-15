@@ -9,6 +9,15 @@ internal sealed record PetInfo
     /// <summary>Gets the name it comes with.</summary>
     public required string Name { get; init; }
 
+    /// <summary>Gets what sort of creature it is called, when its kind does not read well.</summary>
+    public string? Title { get; init; }
+
+    /// <summary>Gets the villager who builds one at the tinker's workshop, or none for one the kennel keeper rehomes.</summary>
+    public string? Builder { get; init; }
+
+    /// <summary>Gets what goes into building one, besides the price.</summary>
+    public IReadOnlyDictionary<string, int>? Materials { get; init; }
+
     /// <summary>Gets what it costs to take in.</summary>
     public required int Price { get; init; }
 
@@ -35,4 +44,14 @@ internal sealed record PetInfo
 
     /// <summary>Gets the foods it is fondest of being handed.</summary>
     public required IReadOnlyList<string> Treats { get; init; }
+}
+
+/// <summary>Questions asked of a kind of pet.</summary>
+internal static class PetInfoExtensions
+{
+    extension(PetInfo pet)
+    {
+        /// <summary>Gets what it is called in a sentence.</summary>
+        public string Species => pet.Title ?? pet.Kind;
+    }
 }

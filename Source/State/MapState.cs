@@ -6,7 +6,7 @@ internal sealed class MapState
     /// <summary>Gets or sets the identifier.</summary>
     public string Id { get; set; } = "";
 
-    /// <summary>Gets or sets what sets a mine floor apart: "grotto", "crystal", "fossil", "infested", or empty.</summary>
+    /// <summary>Gets or sets what sets a mine floor apart: "grotto", "crystal", "fossil", "infested", "flooded", "clockwork", or empty.</summary>
     public string Theme { get; set; } = "";
 
     /// <summary>Gets or sets the width in tiles.</summary>
@@ -138,8 +138,7 @@ internal sealed class MapState
     /// <param name="y">The row position of the feet.</param>
     /// <returns>True when something stands there and the feet have not reached its foot.</returns>
     public bool Behind(Cell cell, float y)
-        // The open strip and the box under a walker's feet must together stay shallower than that box, or it could
-        // slip between two things that stand one above the other.
+        // The open strip and the box under a walker's feet must together stay shallower than that box, or it could slip between two things that stand one above the other.
         => y < cell.Y + 0.25f && !Impassable(cell) && ObjectAt(cell) is { } found && Blocks(found);
 
     /// <summary>Gets the tile a farmer stands on, which tools, prompts and throws are aimed from. One who has stepped up behind a thing is still on the tile above it.</summary>
@@ -186,7 +185,7 @@ internal sealed class MapState
     /// <param name="season">The season.</param>
     /// <returns>Whether the ground there is under snow.</returns>
     public bool SnowLies(Cell cell, Season season)
-        => !IsIndoors && Id is not ("dunes" or "isle") && GroundAt(cell) switch
+        => !IsIndoors && Id is not ("dunes" or "isle" or "skyholm") && GroundAt(cell) switch
         {
             Ground.Snow => true,
             Ground.Grass or Ground.Alpine => season == Season.Winter,
@@ -228,14 +227,33 @@ internal sealed class MapState
     /// <param name="wanted">The tile wanted.</param>
     /// <returns>The tile.</returns>
     public Cell OpenNear(Cell wanted)
-        => !IsBlocked(wanted)
-            ? wanted
-            : Enumerable.Range(0, Width * Height)
-                .Select(CellAt)
-                .Where(cell => !IsBlocked(cell))
-                .OrderBy(cell => Math.Abs(cell.X - wanted.X) + Math.Abs(cell.Y - wanted.Y))
-                .DefaultIfEmpty(wanted)
-                .First();
+    {
+        if (!IsBlocked(wanted))
+        {
+            return wanted;
+        }
+
+        // Ring by ring outward, top row first and left before right, which is the order a sorted scan of every tile would give.
+        for (int reach = 1; reach <= Width + Height; reach++)
+        {
+            for (int dy = -reach; dy <= reach; dy++)
+            {
+                int dx = reach - Math.Abs(dy);
+
+                foreach (int step in dx == 0 ? (int[])[0] : [-dx, dx])
+                {
+                    Cell cell = new(wanted.X + step, wanted.Y + dy);
+
+                    if (Contains(cell) && !IsBlocked(cell))
+                    {
+                        return cell;
+                    }
+                }
+            }
+        }
+
+        return wanted;
+    }
 
     private bool Impassable(Cell cell)
         => GroundAt(cell) is Ground.Water or Ground.Wall or Ground.Void or Ground.CaveWall or Ground.SandWall or Ground.Chasm or Ground.Crag or Ground.Lava or Ground.Cliff or Ground.Bluff or Ground.Bulkhead
@@ -245,7 +263,7 @@ internal sealed class MapState
     private bool Blocks(MapObject found)
         => found.Kind switch
         {
-            ObjectKind.Weed or ObjectKind.Forage or ObjectKind.Sapling or ObjectKind.LadderDown or ObjectKind.DigSpot or ObjectKind.Trap or ObjectKind.Keepsake or ObjectKind.Figure or ObjectKind.RainbowEnd or ObjectKind.FairyRing => false,
+            ObjectKind.Weed or ObjectKind.Forage or ObjectKind.Sapling or ObjectKind.LadderDown or ObjectKind.DigSpot or ObjectKind.Trap or ObjectKind.Keepsake or ObjectKind.Figure or ObjectKind.RainbowEnd or ObjectKind.FairyRing or ObjectKind.TidePool => false,
             ObjectKind.Placed => !found.Item.IsWalkThrough,
             ObjectKind.Scenery => found.Item != "desert_bones",
             _ => true,

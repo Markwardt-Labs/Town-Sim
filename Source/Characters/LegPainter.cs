@@ -19,8 +19,7 @@ internal sealed class LegPainter
 
         if (s.View == Facing.Side)
         {
-            // The body is seen turned a little toward the viewer, so the far leg stands ahead of the near one, and higher while
-            // both are planted.
+            // The body is seen turned a little toward the viewer, so the far leg stands ahead of the near one, and higher while both are planted.
             float hx = right ? 7f : 9f;
             float back = !right && !seated && Planted(foot) && Planted(Stance(s, true)) ? 1f : 0f;
 
@@ -30,9 +29,7 @@ internal sealed class LegPainter
         float sign = (s.View == Facing.Front) == right ? -1f : 1f;
         float x = 8f + (sign * (1f + (s.Rig.LegW / 2f)));
 
-        // Each leg goes straight down from the hip, as Stardew Valley's do, and a stepping foot is drawn by how near it comes
-        // to the viewer: one coming toward them stays down, one going away rises, and from behind, where it shows the sole,
-        // rises a row further. Otherwise the leading foot takes the weight and the trailing one comes up off the ground.
+        // Each leg goes straight down from the hip, as Stardew Valley's do, and a stepping foot is drawn by how near it comes to the viewer: one coming toward them stays down, one going away rises, and from behind, where it shows the sole, rises a row further. Otherwise the leading foot takes the weight and the trailing one comes up off the ground.
         float toward = Toward(s, foot);
         bool stepping = Stepping(s, foot);
         float lift = stepping ? foot.U + (toward >= 0f ? 0f : s.View == Facing.Back ? 3f : 2f) : foot.U + (!seated && foot.F <= -2.5f ? 1f : 0f);
@@ -144,8 +141,7 @@ internal sealed class LegPainter
         l.Set(left + 1, row + 1, bare, Tone.Dark);
     }
 
-    // A foot two rows high: from the front a pixel broader than its leg toward the outside, in profile toward the toes, and
-    // from behind, as Stardew Valley's are, the square end of the leg with no toe showing.
+    // A foot two rows high: from the front a pixel broader than its leg toward the outside, in profile toward the toes, and from behind, as Stardew Valley's are, the square end of the leg with no toe showing.
     private void Foot(Layer l, Scene s, bool right, bool far, float fx, int row, int skin, bool upright, bool near = false)
     {
         int shoes = s.Clothes.Shoes;

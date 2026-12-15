@@ -15,6 +15,9 @@ internal sealed class HostSession : IGameSession
     // Connections that have said nothing that could be read, and for how long, each of which holds one of the few places.
     private readonly Dictionary<int, float> silent = [];
     private readonly float patience = 10;
+    // Newcomers told to make a character, who may take their time over it but not for ever.
+    private readonly Dictionary<int, float> creating = [];
+    private readonly float creatingPatience = 900;
     private readonly Dictionary<string, string> sent = [];
     private readonly Dictionary<string, string> placed = [];
     private float snapshotSeconds;
@@ -87,7 +90,8 @@ internal sealed class HostSession : IGameSession
             saves.Save(save, State);
             return true;
         }
-        catch (Exception failure) when (failure is IOException or UnauthorizedAccessException)
+        // Writing the state can fail for more than the disk's reasons, and shutting down must not stop short for any of them.
+        catch (Exception failure)
         {
             GD.PushWarning($"The game could not be saved: {failure.Message}");
             return false;
@@ -114,7 +118,10 @@ internal sealed class HostSession : IGameSession
         List<SimEvent> events = [.. context.Events];
         context.Events.Clear();
 
-        if (context.ChangedCells.Count > 0 || context.ChangedMaps.Count > 0)
+        // Only what changes on the map the host is looking at needs its view drawn again.
+        string shown = State.Players.TryGetValue(PlayerId, out PlayerState? self) ? self.Map : "";
+
+        if (context.ChangedMaps.Contains(shown) || context.ChangedCells.Any(cell => cell.Map == shown))
         {
             MapRevision++;
         }
@@ -135,18 +142,23 @@ internal sealed class HostSession : IGameSession
     /// <inheritdoc />
     public async ValueTask DisposeAsync()
     {
-        foreach (string player in peers.Values)
+        try
         {
-            simulation.Leave(player);
-        }
+            foreach (string player in peers.Values)
+            {
+                simulation.Leave(player);
+            }
 
-        if (!Save())
+            if (!Save())
+            {
+                Trouble = "The game could not be saved. Check the disk and the saves folder.";
+            }
+        }
+        finally
         {
-            Trouble = "The game could not be saved. Check the disk and the saves folder.";
+            transport?.Dispose();
+            await director.DisposeAsync();
         }
-
-        transport?.Dispose();
-        await director.DisposeAsync();
     }
 
     private void Receive(float seconds)
@@ -162,6 +174,7 @@ internal sealed class HostSession : IGameSession
             {
                 refused.Remove(happened.Peer);
                 silent.Remove(happened.Peer);
+                creating.Remove(happened.Peer);
 
                 if (peers.Remove(happened.Peer, out string? gone))
                 {
@@ -185,6 +198,12 @@ internal sealed class HostSession : IGameSession
 
             silent.Remove(happened.Peer);
 
+            // Greeting again without a character does not start the time to make one afresh.
+            if (message.Name is not null || peers.ContainsKey(happened.Peer))
+            {
+                creating.Remove(happened.Peer);
+            }
+
             if (peers.TryGetValue(happened.Peer, out string? player))
             {
                 if (message.Command is { } command)
@@ -204,6 +223,7 @@ internal sealed class HostSession : IGameSession
                 if (message.Name is null && returning is null)
                 {
                     transport.Send(happened.Peer, wire.Pack(new NetMessage { Stranger = true }));
+                    creating.TryAdd(happened.Peer, 0);
                     continue;
                 }
 
@@ -237,6 +257,15 @@ internal sealed class HostSession : IGameSession
             {
                 silent.Remove(peer);
                 Refuse(peer, "Nothing was heard from you.");
+            }
+        }
+
+        foreach (int peer in creating.Keys.ToList())
+        {
+            if ((creating[peer] += seconds) > creatingPatience)
+            {
+                creating.Remove(peer);
+                Refuse(peer, "You took too long to make your character.");
             }
         }
     }
@@ -277,7 +306,7 @@ internal sealed class HostSession : IGameSession
         }
 
         List<CellUpdate> cells = [.. context.ChangedCells
-            .Where(cell => !context.ChangedMaps.Contains(cell.Map) && State.Maps.ContainsKey(cell.Map))
+            .Where(cell => !context.ChangedMaps.Contains(cell.Map) && State.Maps.TryGetValue(cell.Map, out MapState? touched) && touched.Holds(cell.Index))
             .Select(cell => new CellUpdate { Map = cell.Map, Index = cell.Index, Ground = (Ground)State.Maps[cell.Map].Tiles[cell.Index], Object = State.Maps[cell.Map].Objects.GetValueOrDefault(cell.Index), Soil = State.Maps[cell.Map].Soil.GetValueOrDefault(cell.Index) })];
 
         if (cells.Count > 0)
@@ -377,6 +406,7 @@ internal sealed class HostSession : IGameSession
             Pets = State.Pets,
             Critters = State.Critters,
             Birds = State.Birds,
+            Balloons = State.Balloons,
             Shoals = State.Shoals,
             Glints = State.Glints,
             Arrows = State.Arrows,

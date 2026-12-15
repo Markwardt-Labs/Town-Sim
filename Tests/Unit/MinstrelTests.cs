@@ -313,6 +313,23 @@ internal sealed class MinstrelTests(Node testScene) : TestClass(testScene)
         player.Sung.ShouldBeEmpty();
     }
 
+    /// <summary>An encore frees the songs but leaves the Rain Song asked for, so it cannot be sung twice for one forecast.</summary>
+    [Test]
+    public void AnEncoreLeavesTheRainSongSung()
+    {
+        Cell cell = game.Meet(player, "lark");
+        player.Relationship("lark").Points = 2500;
+        player.Songs.Add("strider");
+        player.Sung["rain"] = game.World.Day;
+        player.Sung["strider"] = game.World.Day;
+
+        Talk(cell);
+        game.Send(player, CommandKind.Kindness, text: "lark");
+
+        player.Kindnesses.ShouldContainKey("lark");
+        player.Sung.Keys.ShouldBe(["rain"]);
+    }
+
     /// <summary>Out for the day, the minstrel hums a monster that comes close to sleep.</summary>
     [Test]
     public void TheyHumMonstersToSleepAsACompanion()

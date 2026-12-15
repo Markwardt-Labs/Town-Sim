@@ -68,7 +68,7 @@ internal sealed class Scatterings(IArt art) : IScatterings
 
         Vector2? burst = null;
 
-        foreach (PlayerState player in state.Players.Values.Where(player => player.Connected && player.Map == map.Id && player.Moving))
+        foreach (PlayerState player in state.Players.Values.Where(player => player.Connected && player.Map == map.Id && player.Moving && !player.Flying))
         {
             burst = Kick(layer, map, kind, player.X, player.Y) ?? burst;
         }
@@ -89,6 +89,8 @@ internal sealed class Scatterings(IArt art) : IScatterings
     // The kind is also the name of its picture, and of the one left behind with "_scatter" after it.
     private string? Kind(Season season, MapState map)
         => map.IsIndoors ? null
+            // It is always spring above the clouds.
+            : map.Id == "skyholm" ? "dandelions"
             : map.Snowbound(season) ? "snow_drift"
             : season switch { Season.Spring => "dandelions", Season.Summer => "meadow_tuft", Season.Fall => "leaf_pile", _ => null };
 
@@ -96,13 +98,12 @@ internal sealed class Scatterings(IArt art) : IScatterings
         => map.Contains(cell) && map.GroundAt(cell) is Ground.Grass or Ground.Alpine or Ground.Heath or Ground.Snow
             && map.ObjectAt(cell) is null && map.SoilAt(cell) is null && map.BuildingAt(cell) is null;
 
-    // Leaves fall where there are trees to drop them: about one broadleaf tree in three has a heap below it, a little to
-    // one side or the other. The rest are dotted about the open ground, in other places each day.
+    // Leaves fall where there are trees to drop them: about one broadleaf tree in three has a heap below it, a little to one side or the other. The rest are dotted about the open ground, in other places each day.
     private IEnumerable<Cell> Spots(MapState map, string kind)
     {
         if (kind != "leaf_pile")
         {
-            return Enumerable.Range(0, map.Width * map.Height).Select(map.CellAt).Where(cell => Math.Abs((cell.X * 73856093) ^ (cell.Y * 19349663) ^ (day * 83492791)) % sparse == 0);
+            return Enumerable.Range(0, map.Width * map.Height).Select(map.CellAt).Where(cell => (((cell.X * 73856093) ^ (cell.Y * 19349663) ^ (day * 83492791)) & int.MaxValue) % sparse == 0);
         }
 
         return map.Objects
@@ -173,7 +174,7 @@ internal sealed class Scatterings(IArt art) : IScatterings
             // Seeds drift off slowly and are a long while coming down.
             "dandelions" => new Effect { Texture = art.Get("fx_seed"), Position = at, Drift = new Vector2(random.Next(-6, 19), -random.Next(8, 22)), Gravity = 3, Wobble = 9, Phase = random.NextSingle() * MathF.Tau, Life = 1.8f + random.NextSingle(), Linger = 1.2f, ZIndex = 5 },
             "meadow_tuft" => new Effect { Texture = art.Get("fx_flutter"), Position = at, Drift = new Vector2(random.Next(-18, 19), -random.Next(14, 26)), Wobble = 34, Sway = 4, Phase = random.NextSingle() * MathF.Tau, Life = 2.6f + random.NextSingle(), Linger = 1.8f, Modulate = wings[random.Next(wings.Length)], ZIndex = 5 },
-            "snow_drift" => new Effect { Texture = art.Get("fx_dust"), Position = at, Drift = new Vector2(random.Next(-30, 31), -random.Next(16, 46)), Gravity = 130, Life = 0.4f + (random.NextSingle() * 0.3f), Linger = 0.2f, Modulate = new Color(0.94f, 0.97f, 1), ZIndex = 4 },
+            "snow_drift" => new Effect { Texture = art.Get("fx_mote"), Position = at, Drift = new Vector2(random.Next(-30, 31), -random.Next(16, 46)), Gravity = 130, Life = 0.4f + (random.NextSingle() * 0.3f), Linger = 0.2f, Modulate = new Color(0.94f, 0.97f, 1), ZIndex = 4 },
             _ => new Effect { Texture = art.Get("fx_leaf_bit"), Position = at, Drift = new Vector2(random.Next(-34, 35), -random.Next(30, 75)), Gravity = 140, Wobble = 10, Phase = random.NextSingle() * MathF.Tau, Life = 0.7f + (random.NextSingle() * 0.5f), Linger = 0.45f, Modulate = leaves[random.Next(leaves.Length)], ZIndex = 4 },
         };
 }

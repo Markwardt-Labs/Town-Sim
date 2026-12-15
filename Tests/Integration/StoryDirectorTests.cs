@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of the AI directing and voicing the world through a fake AI.</summary>
 internal sealed class StoryDirectorTests(Node testScene) : TestClass(testScene)
 {
-    private const string TalkReply = """{"line":"Well met.","choices":["Hello","Bye"],"mood":"merry","affinity":5,"memory":"They said hello."}""";
+    private readonly string talkReply = """{"line":"Well met.","choices":["Hello","Bye"],"mood":"merry","affinity":5,"memory":"They said hello."}""";
 
     private TestGame game = null!;
     private PlayerState player = null!;
@@ -19,7 +19,7 @@ internal sealed class StoryDirectorTests(Node testScene) : TestClass(testScene)
         game = new TestGame();
         player = game.Player;
         folder = new TempFolder();
-        answer = prompt => prompt.Schema is null ? "Done." : TalkReply;
+        answer = prompt => prompt.Schema is null ? "Done." : talkReply;
         prompter = new FakePrompter { OnCreate = session => session.ReplyWith(prompt => [new PromptMessageEvent { Text = answer(prompt) }]) };
         director = Make(new AiSettings());
     }
@@ -274,7 +274,7 @@ internal sealed class StoryDirectorTests(Node testScene) : TestClass(testScene)
         player.Conversation.Choices.Count.ShouldBe(3);
         director.Status.ShouldBe("AI unavailable: boom");
 
-        answer = _ => TalkReply;
+        answer = _ => talkReply;
         TalkTo("rowan");
         await Until(() => !player.Conversation!.Thinking);
         director.Status.ShouldBe("AI ready");
@@ -314,7 +314,7 @@ internal sealed class StoryDirectorTests(Node testScene) : TestClass(testScene)
         player.Conversation!.Thinking.ShouldBeFalse("answered at once");
         prompter.Sessions.Sum(session => session.Prompts.Count).ShouldBe(asked);
 
-        answer = _ => TalkReply;
+        answer = _ => talkReply;
         director.Update(game.Simulation, 601);
         TalkTo("rowan");
         await Until(() => !player.Conversation!.Thinking);

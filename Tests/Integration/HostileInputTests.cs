@@ -185,6 +185,13 @@ internal sealed class HostileInputTests(Node testScene) : TestClass(testScene)
 
         mute.Links.ShouldBeEmpty();
         newcomer.Links.ShouldNotBeEmpty();
+
+        for (int minute = 0; minute < 16; minute++)
+        {
+            host.Update(60);
+        }
+
+        newcomer.Links.ShouldBeEmpty();
     }
 
     /// <summary>Real messages bent at random, cut short or filled with noise break neither the host nor a client. HOSTILE_ROUNDS and HOSTILE_SEED make it run longer or elsewhere.</summary>
@@ -213,7 +220,7 @@ internal sealed class HostileInputTests(Node testScene) : TestClass(testScene)
             new() { Villager = game.State.Villagers["bram"] },
             new() { World = game.World },
             new() { Events = [new SimEvent { Kind = SimEventKind.Toast, Text = "hi" }] },
-            new() { Snapshot = new Snapshot { Arena = new(), Supper = new(), Seek = new(), Matches = [], Players = [new Mover { Id = "ada", Map = "home", X = 2, Y = 3 }], Villagers = [], Enemies = [], Animals = [], Slimes = [], Pets = [], Critters = [], Birds = [], Shoals = [], Glints = [], Arrows = [], Shots = [], Drops = [], Bombs = [] } },
+            new() { Snapshot = new Snapshot { Arena = new(), Supper = new(), Seek = new(), Matches = [], Players = [new Mover { Id = "ada", Map = "home", X = 2, Y = 3 }], Villagers = [], Enemies = [], Animals = [], Slimes = [], Pets = [], Critters = [], Birds = [], Balloons = [], Shoals = [], Glints = [], Arrows = [], Shots = [], Drops = [], Bombs = [] } },
         ];
         string[] hostSamples = [.. toHost.Select(services.Json.Write)];
         string[] clientSamples = [.. toClient.Select(services.Json.Write)];

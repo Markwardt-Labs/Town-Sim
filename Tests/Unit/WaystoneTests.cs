@@ -50,6 +50,17 @@ internal sealed class WaystoneTests(Node testScene) : TestClass(testScene)
         player.X.ShouldBe(here.X - 3.5f);
     }
 
+    /// <summary>Nobody is carried off from the middle of a talk.</summary>
+    [Test]
+    public void NoOneTravelsMidTalk()
+    {
+        player.Conversation = new Conversation { Villager = "rowan" };
+
+        Go("settlement", far);
+
+        player.X.ShouldBe(here.X + 0.5f);
+    }
+
     /// <summary>A stone hemmed in on every side takes nobody.</summary>
     [Test]
     public void ACrowdedStoneTakesNobody()

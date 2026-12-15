@@ -59,8 +59,7 @@ internal sealed class Movement : IMovement
     /// <inheritdoc />
     public (float X, float Y) Move(MapState map, float x, float y, float dx, float dy, bool afloat = false, bool close = false, bool aloft = false)
     {
-        // Something placed or grown on top of a character must not trap them: they are set down on the nearest
-        // open tile. Letting them walk out instead would let them walk through whatever stands around.
+        // Something placed or grown on top of a character must not trap them: they are set down on the nearest open tile. Letting them walk out instead would let them walk through whatever stands around.
         if (!aloft && !Fits(map, x, y, afloat, close))
         {
             return Nearest(map, x, y, afloat, close);

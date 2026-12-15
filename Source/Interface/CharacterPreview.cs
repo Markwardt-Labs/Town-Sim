@@ -8,6 +8,9 @@ internal sealed partial class CharacterPreview(ScreenServices services) : Contro
     /// <summary>Gets or sets how the character looks.</summary>
     public Appearance Look { get; set; } = Appearances.Plain;
 
+    /// <summary>Gets or sets the colour, as a hex code, the clothes are dyed, or null as they came.</summary>
+    public string? Dye { get; set; }
+
     /// <summary>Gets the frame of the idle animation being shown.</summary>
     public int Frame { get; private set; }
 
@@ -30,7 +33,7 @@ internal sealed partial class CharacterPreview(ScreenServices services) : Contro
     /// <inheritdoc />
     public override void _Draw()
     {
-        Texture2D strip = services.Characters.Strip(Look, "idle", out CharacterStrip data);
+        Texture2D strip = services.Characters.Strip(Look, "idle", out CharacterStrip data, Dye);
         Frame = (int)(time * data.Info.Fps) % data.Frames;
 
         Vector2 origin = new(MathF.Floor((Size.X - 16) / 2), MathF.Floor((Size.Y - 32) / 2));

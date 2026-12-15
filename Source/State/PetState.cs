@@ -82,4 +82,13 @@ internal sealed class PetState
 
     /// <summary>Gets or sets the seconds left of eating what it was handed, which it stands still for.</summary>
     public float Munching { get; set; }
+
+    /// <summary>Gets or sets the trick it is in the middle of.</summary>
+    public PetTrick Trick { get; set; }
+
+    /// <summary>Gets or sets the seconds left of the trick, which it stands still for.</summary>
+    public float Performing { get; set; }
+
+    /// <summary>Gets or sets whether it has done a trick today.</summary>
+    public bool Showed { get; set; }
 }

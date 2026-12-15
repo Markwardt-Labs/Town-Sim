@@ -66,7 +66,7 @@ internal interface IActions
 /// <inheritdoc />
 internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing fishing, ISettlement settlement, ISocial social,
     ISkills skills, IRanch ranch, IMachines machines, IOrchard orchard, IFestivals festivals, IQuarry quarry, IBombs bombs,
-    IGiantCrops giants, IPets pets, ICritters critters, IArchery archery, IFamily family, IPages pages, IHoards hoards, IBottles bottles, IKeepsakes keepsakes, IDash dash, IVolcano volcano, IDisplays displays, IAlchemy alchemy, IHutch hutch, ILibrary library, IArena arena, IPastimes pastimes, IBirds birds, ISupper supper, IWeaving weaving, ILighthouse lighthouse, ILanternNight night, IBathhouse bathhouse, ISeating seating, IShoals shoals, IErrands errands, IEating eating, IPicnics picnics, IRecital recital, IRoasting roasting, ITabletop tabletop, IBoating boating, IWonders wonders, IFlorist florist, IEasels easels, IHideAndSeek hideAndSeek, IInventions inventions, ISkyward skyward) : IActions
+    IGiantCrops giants, IPets pets, ICritters critters, IArchery archery, IFamily family, IPages pages, IHoards hoards, IBottles bottles, IKeepsakes keepsakes, IDash dash, IVolcano volcano, IDisplays displays, IAlchemy alchemy, IHutch hutch, ILibrary library, IArena arena, IPastimes pastimes, IBirds birds, ISupper supper, IWeaving weaving, ILighthouse lighthouse, ILanternNight night, IBathhouse bathhouse, ISeating seating, IShoals shoals, IErrands errands, IEating eating, IPicnics picnics, IRecital recital, IRoasting roasting, ITabletop tabletop, IBoating boating, IWonders wonders, IFlorist florist, IEasels easels, IHideAndSeek hideAndSeek, IInventions inventions, ISkyward skyward, ITidePools tidePools) : IActions
 {
     private readonly int tugsToUproot = 3;
 
@@ -395,8 +395,11 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             case ObjectKind.RainbowEnd:
                 wonders.Claim(context, player, map, target);
                 break;
+            case ObjectKind.TidePool:
+                tidePools.Peer(context, player, map, target);
+                break;
             case ObjectKind.FairyRing:
-                context.Toast(player.Id, "A ring of toadstools. They say it is fond of dancing: step inside and dance (F5, or the pause screen).");
+                context.Toast(player.Id, "A ring of toadstools. They say it is fond of dancing: step inside and dance (the pause menu has the dance).");
                 break;
             case ObjectKind.Forage:
                 map.Objects.Remove(map.Index(target));
@@ -440,6 +443,12 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 if (player.Held is not null && context.Catalog.Items[player.Held].Kind != ItemKind.Tool)
                 {
                     Ship(context, player);
+
+                    // The lid goes up for what was taken in, and stays shut for what was refused.
+                    if (player.Held is null)
+                    {
+                        context.Effect("lid", map.Id, target.X, target.Y);
+                    }
                 }
                 else
                 {
@@ -483,8 +492,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
 
                 break;
             case ObjectKind.Placed when found.Item.IsSeat:
-                // Whoever is standing about on a blanket is reached first.
-                // A dish in hand is set out on a picnic blanket; anything else sits down.
+                // Whoever is standing about on a blanket is reached first. A dish in hand is set out on a picnic blanket; anything else sits down.
                 if (!Share(context, player, target) && !Greet(context, player, along) && !pets.Tend(context, player, target) && !picnics.Lay(context, player, map, target, found))
                 {
                     seating.Sit(context, player, map, target);
@@ -506,6 +514,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             case ObjectKind.Placed when found.Item == "chest":
                 found.Contents ??= [.. Enumerable.Repeat<ItemStack?>(null, 36)];
                 context.Touch(map, target);
+                context.Effect("lid", map.Id, target.X, target.Y);
                 Open(context, player, SimEventKind.OpenChest, target);
                 break;
             case ObjectKind.FruitTree:
@@ -542,6 +551,11 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 if (!Share(context, player, target) && !Greet(context, player, along) && !pets.Tend(context, player, target))
                 {
                     Restyle(context, map, target, found);
+
+                    if (found.Item == "grandfather_clock")
+                    {
+                        context.Toast(player.Id, $"The clock ticks on. {context.State.World.CalendarNews}");
+                    }
                 }
 
                 break;
@@ -573,12 +587,16 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             case ObjectKind.Placed when found.Item == "storm_bell":
                 skyward.Ring(context, player);
                 break;
-            case ObjectKind.Placed when found.Item == "weathervane":
+            case ObjectKind.Placed when found.Item is "weathervane" or "whale_vane":
                 string coming = context.State.World.Forecast switch { Weather.Rain => "rain", Weather.Storm => "a storm", Weather.Snow => "snow", _ => "a clear sky" };
                 context.Toast(player.Id, $"The vane swings round: {coming} tomorrow. It points to {context.State.World.WindTomorrow.Omen}.");
                 break;
+            case ObjectKind.Placed when found.Item == "moon_dial":
+                context.Toast(player.Id, context.State.World.MoonNews);
+                break;
             case ObjectKind.Placed when found.Item == "telescope":
                 context.Toast(player.Id, $"Through the glass you read the sky. Tomorrow, {context.State.World.SkyTomorrow.Omen}.");
+                context.Toast(player.Id, context.State.World.MoonNews);
                 break;
             case ObjectKind.Placed when found.Item == "cauldron":
                 alchemy.Tend(context, player, map, target, found);
@@ -610,6 +628,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 Descend(context, player, map.Id);
                 break;
             case ObjectKind.Treasure:
+                context.Effect("looted", map.Id, target.X, target.Y);
                 Loot(context, player, map, target);
                 break;
             case ObjectKind.Urn:
@@ -767,6 +786,8 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 "grotto" => ": a mushroom grotto",
                 "crystal" => ": a crystal hollow",
                 "fossil" => ": an old fossil bed",
+                "flooded" => ": a flooded gallery",
+                "clockwork" => ": the Aurel's clockwork breaks through the rock",
                 "infested" when context.State.Enemies.Any(enemy => enemy.Map == map) => ": it is crawling! Clear it out",
                 _ => "",
             };
@@ -775,6 +796,11 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         else if (map == "volcano")
         {
             context.Toast(player.Id, "Lava bars the way. A watering can will quench it to stone until it flows back overnight.");
+        }
+
+        if (context.State.Enemies.Any(enemy => enemy.Map == map && enemy.Champion))
+        {
+            context.Toast(player.Id, "A champion prowls here.");
         }
     }
 
@@ -823,6 +849,11 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                     combat.Scatter(context, kinds[context.Random.Next(kinds.Length)], made, 1);
                 }
 
+                if (made.Theme == "clockwork")
+                {
+                    combat.Scatter(context, "cog_beetle", made, 3);
+                }
+
                 // Never on a floor that has to be cleared, where one more chest to find would shut the way down.
                 if (floor >= 4 && context.Random.Next(4) == 0 && Open(made).ToList() is { Count: > 0 } corners)
                 {
@@ -856,6 +887,11 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 native.Health = native.Health * (100 + (3 * depth)) / 100;
                 native.Vigor = native.Health;
                 native.Fierce += 2 * depth;
+            }
+
+            if (floor >= 3)
+            {
+                combat.Crown(context, made);
             }
         }
         else if (id is "coop" or "barn")
@@ -909,6 +945,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         {
             string[] kinds = floor < 3 ? ["cog_beetle"] : floor < 4 ? ["cog_beetle", "brass_sentry"] : ["cog_beetle", "brass_sentry", "boiler_sprite"];
             Infest(context, made, kinds, Math.Min(9, 3 + (floor / 2)));
+            combat.Crown(context, made);
             return made;
         }
 
@@ -943,6 +980,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         {
             string[] kinds = floor < 4 ? ["mummy", "scarab_swarm"] : ["mummy", "scarab_swarm", "urn_spirit"];
             Infest(context, made, kinds, Math.Min(9, 3 + (floor / 2)));
+            combat.Crown(context, made);
             return made;
         }
 
@@ -1264,8 +1302,16 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 return false;
             }
 
-            Break(context, map, cell, "weed_cut");
-            context.Drop(weed.Item == "tall_grass" ? "hay" : "fiber", 1, map.Id, cell.X + 0.5f, cell.Y + 0.7f);
+            if (weed.Item == "tall_grass")
+            {
+                Tuft(context, player, map, cell);
+            }
+            else
+            {
+                Break(context, map, cell, "weed_cut");
+                context.Drop("fiber", 1, map.Id, cell.X + 0.5f, cell.Y + 0.7f);
+            }
+
             return true;
         }
 
@@ -1329,9 +1375,12 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             case ObjectKind.Tree when player.Held is { } held && (held == "axe" || held.StartsWith("axe_", StringComparison.Ordinal)):
                 Chop(context, player, map, cell, found, 2);
                 return true;
+            case ObjectKind.Weed when found.Item == "tall_grass":
+                Tuft(context, player, map, cell);
+                return true;
             case ObjectKind.Weed:
                 Break(context, map, cell, "weed_cut");
-                context.Drop(found.Item is "tall_grass" ? "hay" : found.Item == "kelp" ? "kelp" : "fiber", 1, map.Id, cell.X + 0.5f, cell.Y + 0.7f);
+                context.Drop(found.Item == "kelp" ? "kelp" : "fiber", 1, map.Id, cell.X + 0.5f, cell.Y + 0.7f);
                 return true;
             case ObjectKind.Urn:
                 combat.Smash(context, player, map, cell);
@@ -1400,10 +1449,10 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             return;
         }
 
-        int total = context.State.World.SaleOf(price) * (100 + player.Premium(context.Catalog.Items[stack.Item].Kind)) / 100 * stack.Count;
+        int total = context.State.World.SaleOf(price) * (100 + player.Premium(context.Catalog.Items[stack.Item].Kind) + context.State.World.CallPremium(context.Catalog, stack.Item)) / 100 * stack.Count;
         context.State.World.Money += total;
         context.State.World.Count("sold", stack.Count);
-        context.Toast(null, $"{player.Name} shipped {stack.Count} {context.Catalog.Items[stack.Item].Name} for {total}g.");
+        context.Toast(null, $"{player.Name} shipped {context.Catalog.Items[stack.Item].Name} x{stack.Count} for {total}g.");
         context.Sound("coin", player.Map, player.X, player.Y);
         player.Inventory[player.Selected] = null;
     }
@@ -1590,16 +1639,22 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
 
             if (map.ObjectAt(cell) is { Kind: ObjectKind.Weed, Item: "tall_grass" })
             {
-                Break(context, map, cell, "weed_cut");
-                context.Drop("hay", 1, map.Id, cell.X + 0.5f, cell.Y + 0.7f);
-                context.State.World.Count("mown");
-
-                if (context.State.World.Season != Season.Winter && context.Random.Next(60) == 0)
-                {
-                    context.Drop("four_leaf_clover", 1, map.Id, cell.X + 0.5f, cell.Y + 0.7f);
-                    context.Toast(player.Id, "A four-leaf clover in the cuttings. Lucky you!");
-                }
+                Tuft(context, player, map, cell);
             }
+        }
+    }
+
+    // One tuft of tall grass, however it came to be cut.
+    private void Tuft(ISimContext context, PlayerState player, MapState map, Cell cell)
+    {
+        Break(context, map, cell, "weed_cut");
+        context.Drop("hay", 1, map.Id, cell.X + 0.5f, cell.Y + 0.7f);
+        context.State.World.Count("mown");
+
+        if (context.State.World.Season != Season.Winter && context.Random.Next(60) == 0)
+        {
+            context.Drop("four_leaf_clover", 1, map.Id, cell.X + 0.5f, cell.Y + 0.7f);
+            context.Toast(player.Id, "A four-leaf clover in the cuttings. Lucky you!");
         }
     }
 
@@ -1679,9 +1734,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         }
     }
 
-    // The villager at a tile and in reach, either one about their own day or one out with a farmer. A diner is only
-    // served, so that none is talked into leaving their seat to come along. Of two close together, the one standing on
-    // the tile and nearest to the farmer answers, as that is the one the prompt names.
+    // The villager at a tile and in reach, either one about their own day or one out with a farmer. A diner is only served, so that none is talked into leaving their seat to come along. Of two close together, the one standing on the tile and nearest to the farmer answers, as that is the one the prompt names.
     private VillagerState? Neighbor(ISimContext context, PlayerState player, Cell target, bool following)
         => context.State.Villagers.Values
             .Where(other => other.Arrived && other.Map == player.Map && (other.Following is not null) == following
@@ -1936,8 +1989,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         }
     }
 
-    // It takes a few swings at the same plant, so that one stray blow of the pickaxe never costs a crop. What was spread
-    // on the soil stays for whatever is sown there next.
+    // It takes a few swings at the same plant, so that one stray blow of the pickaxe never costs a crop. What was spread on the soil stays for whatever is sown there next.
     private void Uproot(ISimContext context, PlayerState player, MapState map, Cell target, SoilState soil, string crop)
     {
         // Told apart by what grows there, or swings at one plant would count against the next one sown on the tile.
@@ -1991,8 +2043,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             return;
         }
 
-        // What is left of a picnic comes up with the blanket, rather than having to be eaten first.
-        // What has dried in a vase is not worth keeping, and goes as the vase is taken up.
+        // What is left of a picnic comes up with the blanket, rather than having to be eaten first. What has dried in a vase is not worth keeping, and goes as the vase is taken up.
         if (found.Item != "picnic_blanket" && found.Contents is not null && found.Contents.Any(slot => slot is not null) && !(context.Catalog.Vases.ContainsKey(found.Item) && found.IsDried))
         {
             context.Toast(player.Id, found.Item switch { "harvest_golem" => "Take what the golem has gathered first.", "farm_stand" => "Take your goods off the stand first.", "aquarium" => "Take the fish out first.", "terrarium" => "Let the insects out first.", var other when context.Catalog.Vases.ContainsKey(other) => "Take the flowers out first.", _ => "Empty the chest first." });
@@ -2168,7 +2219,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             return;
         }
 
-        if (!hung && !item.IsWalkThrough && context.State.IsDoorway(map, target))
+        if (!hung && !item.IsWalkThrough && (context.State.IsDoorway(map, target) || map.GroundAt(target) == Ground.Bridge))
         {
             context.Toast(player.Id, "That would block the way.");
             return;

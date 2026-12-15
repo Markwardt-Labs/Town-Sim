@@ -190,6 +190,12 @@ internal sealed class Songs(IActions actions) : ISongs
             return "Rain is on its way already.";
         }
 
+        // A bell has had the day's answer, and a song does not overrule it.
+        if (world.ForecastSung == world.Day)
+        {
+            return "The sky has been asked once today.";
+        }
+
         world.Forecast = Weather.Rain;
         world.ForecastSung = world.Day;
 

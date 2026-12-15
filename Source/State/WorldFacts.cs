@@ -198,6 +198,9 @@ internal sealed class WorldFacts
     /// <summary>Gets or sets the kinds of bird watched at least once.</summary>
     public HashSet<string> Birds { get; set; } = [];
 
+    /// <summary>Gets or sets the creatures anyone has found in a tide pool.</summary>
+    public HashSet<string> TideFinds { get; set; } = [];
+
     /// <summary>Gets or sets the old machines of the Aurel anyone has sketched.</summary>
     public HashSet<string> Studies { get; set; } = [];
 
@@ -206,6 +209,9 @@ internal sealed class WorldFacts
 
     /// <summary>Gets or sets the steam vehicles that have been built.</summary>
     public HashSet<string> Vehicles { get; set; } = [];
+
+    /// <summary>Gets or sets the paints bought for the vehicles, each as "vehicle:paint".</summary>
+    public HashSet<string> Liveries { get; set; } = [];
 
     /// <summary>Gets or sets the great work or vehicle being built, or empty when none is.</summary>
     public string Underway { get; set; } = "";
@@ -311,6 +317,40 @@ internal sealed class WorldFacts
     [JsonIgnore]
     public Season Season => (Season)((Day - 1) / 28 % 4);
 
+    /// <summary>Gets how much of the moon shows tonight, in a cycle of eight days.</summary>
+    [JsonIgnore]
+    public MoonPhase Moon => (MoonPhase)(Day % 8);
+
+    /// <summary>Gets how much of the moon will show tomorrow night.</summary>
+    [JsonIgnore]
+    public MoonPhase MoonTomorrow => (MoonPhase)((Day + 1) % 8);
+
+    /// <summary>Gets a sentence about tonight's moon and tomorrow's.</summary>
+    [JsonIgnore]
+    public string MoonNews => $"The moon is {Moon.Label} tonight, and will be {MoonTomorrow.Label} tomorrow.";
+
+    /// <summary>Gets a sentence about where the year stands and the next festival.</summary>
+    [JsonIgnore]
+    public string CalendarNews
+    {
+        get
+        {
+            for (int ahead = 0; ahead <= 112; ahead++)
+            {
+                int day = Day + ahead;
+                string? festival = ((Season)((day - 1) / 28 % 4)).FestivalOn(((day - 1) % 28) + 1);
+
+                if (festival is not null)
+                {
+                    string when = ahead == 0 ? "today" : ahead == 1 ? "tomorrow" : $"in {ahead} days";
+                    return $"It is {Season} {DayOfSeason}, year {Year}. The {festival} is {when}.";
+                }
+            }
+
+            return $"It is {Season} {DayOfSeason}, year {Year}.";
+        }
+    }
+
     /// <summary>Gets the day within the season, from 1.</summary>
     [JsonIgnore]
     public int DayOfSeason => ((Day - 1) % 28) + 1;
@@ -386,5 +426,39 @@ internal sealed class WorldFacts
         {
             Journal.RemoveAt(0);
         }
+    }
+}
+
+/// <summary>What the open market asks of the fields, a crop at a time.</summary>
+internal static class WorldFactsExtensions
+{
+    extension(WorldFacts world)
+    {
+        /// <summary>Gets the week the world is in, counted from 0.</summary>
+        public int Week => (world.Day - 1) / 7;
+
+        /// <summary>Picks the crop the market calls for in a week: one that grows in that week's season and whose seed somebody sells, fixed by the world's seed so that it can be told ahead and planted for.</summary>
+        /// <param name="catalog">The catalog.</param>
+        /// <param name="week">The week, counted from 0.</param>
+        /// <returns>The crop, or null before the market is built.</returns>
+        public CropInfo? Called(ICatalog catalog, int week)
+        {
+            if (!world.Projects.Contains("market"))
+            {
+                return null;
+            }
+
+            Season season = (Season)(week / 4 % 4);
+            HashSet<string> sold = [.. catalog.Villagers.SelectMany(villager => villager.Stock).Select(offer => offer.Item)];
+            List<CropInfo> grown = [.. catalog.Crops.Values.Where(crop => !crop.IsHybrid && crop.Seasons.Contains(season) && sold.Contains(crop.Id + "_seeds")).OrderBy(crop => crop.Id, StringComparer.Ordinal)];
+            return grown.Count == 0 ? null : grown[new Random(unchecked((world.Seed * 48611) + (week * 7907) + 17)).Next(grown.Count)];
+        }
+
+        /// <summary>Gets how much more an item sells for because the market calls for it this week.</summary>
+        /// <param name="catalog">The catalog.</param>
+        /// <param name="item">The item.</param>
+        /// <returns>The hundredths added to its price.</returns>
+        public int CallPremium(ICatalog catalog, string item)
+            => world.Called(catalog, world.Week)?.Id == item ? 50 : 0;
     }
 }

@@ -14,7 +14,7 @@
     <PackageReference Include="Markwardt.LiveAi" Version="2.2.5" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.14" />
   </ItemGroup>
-  <ItemGroup Condition="'$(Configuration)' == 'Debug'">
+  <ItemGroup Condition="'$(Configuration)' == 'Debug' Or '$(Configuration)' == 'ExportDebug'">
     <PackageReference Include="Chickensoft.GoDotTest" Version="2.0.52" />
     <PackageReference Include="LightMock.Generator" Version="1.2.3" />
     <PackageReference Include="LightMoq" Version="0.1.0" />
@@ -22,6 +22,6 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Remove="Scripts/**/*.cs" />
-    <Compile Remove="Tests/**/*.cs" Condition="'$(Configuration)' != 'Debug'" />
+    <Compile Remove="Tests/**/*.cs" Condition="'$(Configuration)' != 'Debug' And '$(Configuration)' != 'ExportDebug'" />
   </ItemGroup>
 </Project>

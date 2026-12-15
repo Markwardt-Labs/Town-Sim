@@ -92,6 +92,7 @@ internal sealed class CustomizeTests(Node testScene) : TestClass(testScene)
         game.Send(player, CommandKind.Customize, text: sailor.Code);
         game.Send(player, CommandKind.Customize, text: other.Code);
         player.Appearance.ShouldBe(sailor);
+        game.Messages.ShouldContain("Give it a moment before changing again.");
 
         game.Run(0.5f);
         game.Send(player, CommandKind.Customize, text: other.Code);

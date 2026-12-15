@@ -99,6 +99,17 @@ internal sealed class SkyholmTests(Node testScene) : TestClass(testScene)
         game.World.Forecast.ShouldBe(Weather.Rain);
         player.Inventory.CountOf("skystone").ShouldBe(1);
 
+        // What a bell has cleared, the Rain Song does not bring back.
+        game.World.ForecastSung = 0;
+        game.World.Forecast = Weather.Rain;
+        game.Hold(player, "skystone", 3);
+        game.Services.Skyward.Ring(game.Context, player);
+        game.World.Forecast.ShouldBe(Weather.Sunny);
+        player.Songs.Add("rain");
+        game.Send(player, CommandKind.PlaySong, text: "rain");
+        game.World.Forecast.ShouldBe(Weather.Sunny);
+        game.Messages.ShouldContain(message => message.Contains("asked once today"));
+
         // The last day of the fall rings in a winter morning.
         game.World.Day = 84;
         game.World.Forecast = Weather.Sunny;
@@ -114,6 +125,7 @@ internal sealed class SkyholmTests(Node testScene) : TestClass(testScene)
 
         sky.Falling(Weather.Storm).ShouldBe(Weather.Sunny);
         sky.Snowbound(Season.Winter).ShouldBeFalse();
+        Enumerable.Range(0, sky.Width * sky.Height).Select(sky.CellAt).ShouldAllBe(cell => !sky.SnowLies(cell, Season.Winter));
 
         foreach (int index in sky.Objects.Where(pair => pair.Value.Kind == ObjectKind.Forage).Select(pair => pair.Key).ToList())
         {

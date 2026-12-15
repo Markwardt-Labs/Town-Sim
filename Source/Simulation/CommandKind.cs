@@ -188,4 +188,10 @@ internal enum CommandKind
 
     /// <summary>Choose what to get on, named by the text, or the next one when it is empty.</summary>
     PickRide,
+
+    /// <summary>Put the coat or paint in the target on the ride named by the text.</summary>
+    Paint,
+
+    /// <summary>Change which table game is being played, before the first move or once a round is over.</summary>
+    ChangeGame,
 }

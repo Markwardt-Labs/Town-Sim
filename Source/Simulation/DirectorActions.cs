@@ -33,6 +33,12 @@ internal interface IDirectorActions
     /// <returns>What happened.</returns>
     string SendLetter(ISimContext context, string from, string text, string? gift);
 
+    /// <summary>Tells whether an item is small enough, and close enough to hand, to go in a letter.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="item">The item.</param>
+    /// <returns>True when a letter may carry it.</returns>
+    bool Giftable(ISimContext context, string item);
+
     /// <summary>Pins a villager's request to the board.</summary>
     /// <param name="context">The game.</param>
     /// <param name="villager">Who asks.</param>
@@ -114,9 +120,17 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
             return "No entry was valid. Phases: morning, afternoon, evening. Places: " + string.Join(", ", places);
         }
 
+        bool tavern = context.State.World.Projects.Contains("tavern");
+
         foreach (ScheduleEntry entry in valid)
         {
             entry.Activity = Trim(entry.Activity, 60);
+
+            if (entry.Place == "tavern" && !tavern)
+            {
+                entry.Place = "plaza";
+                entry.Activity = "relaxing on the plaza";
+            }
         }
 
         // Nobody is planned away from a festival.
@@ -191,6 +205,11 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
     }
 
     /// <inheritdoc />
+    public bool Giftable(ISimContext context, string item)
+        // A treasure map is cheap to buy back but leads to far more, so it only ever has to be found.
+        => item is not ("treasure_map" or "windsock" or "balloon_bunch") && context.Catalog.Items.TryGetValue(item, out ItemInfo? info) && !info.IsAward && !provisions.Shut(context, item) && !BroughtHome(context, item, info) && !Unbred(context, item) && !Flown(context, item) && !context.Catalog.Curios.Contains(item) && info.Kind is not (ItemKind.Tool or ItemKind.Painting) && info.Price is > 0 and <= 160 && !Costly(context, item);
+
+    /// <inheritdoc />
     public string SendLetter(ISimContext context, string from, string text, string? gift)
     {
         if (string.IsNullOrWhiteSpace(text) || context.State.World.LettersToday >= 3)
@@ -198,13 +217,22 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
             return "Not sent: empty, or enough letters today.";
         }
 
-        // A treasure map is cheap to buy back but leads to far more, so it only ever has to be found.
-        bool allowed = gift is { Length: > 0 } && gift != "treasure_map" && context.Catalog.Items.TryGetValue(gift, out ItemInfo? info) && !info.IsAward && !Unbred(context, gift) && !Flown(context, gift) && !context.Catalog.Curios.Contains(gift) && info.Kind is not (ItemKind.Tool or ItemKind.Painting) && info.Price is > 0 and <= 160;
+        bool allowed = gift is { Length: > 0 } && Giftable(context, gift);
         context.State.World.LettersToday++;
         context.State.World.Letters.Add(new Letter { Id = context.State.World.NextId++, From = Words(from, 30, "A neighbor"), Text = Lines(text, 500), Gift = allowed ? gift : null, Day = context.State.World.Day });
         context.Toast(null, "You have mail.");
         return gift is { Length: > 0 } && !allowed ? "Sent without the gift, which is too valuable or unknown." : "Sent.";
     }
+
+    // Much of what is bought or built sells for far less than it took to come by, so that is weighed too.
+    private bool Costly(ISimContext context, string item)
+        => context.Catalog.Villagers.SelectMany(villager => villager.Stock).Concat(context.Catalog.Caravan).Any(offer => offer.Item == item && offer.Price / offer.Count > 160)
+            || merchant.PriceOf(item) > 160
+            || context.Catalog.Recipes.Any(recipe => recipe.Output == item && recipe.Ingredients.Sum(part => context.Catalog.Items[part.Key].Price * part.Value) / recipe.Count > 200);
+
+    // The finer pieces the trade runs bring home are theirs to bring.
+    private bool BroughtHome(ISimContext context, string item, ItemInfo info)
+        => info.Kind == ItemKind.Placeable && context.Catalog.Routes.Any(route => route.Finds.Contains(item));
 
     /// <inheritdoc />
     public string PostRequest(ISimContext context, string villager, string item, int count, string text)
@@ -245,7 +273,8 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
             Item = item,
             Count = wanted,
             Reward = Worth(context, info, wanted),
-            Text = Words(text, 200, $"Could someone bring me these: {info.Name.ToLowerInvariant()} x{wanted}? I would be grateful."),
+            // Words written for another number would ask for one thing while the board wants another.
+            Text = Words(wanted == count ? text : "", 200, $"Could someone bring me these: {info.Name.ToLowerInvariant()} x{wanted}? I would be grateful."),
         });
         context.Toast(null, $"{context.Catalog.Villager(villager)!.Name} posted a request on the board.");
         return "Posted.";
@@ -346,7 +375,7 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
             Enemy = enemy,
             Count = wanted,
             Reward = Math.Max(100, info.Health * wanted * 2),
-            Text = Words(text, 200, $"Too many {info.Plural.ToLowerInvariant()} about. Thin them out and I will pay."),
+            Text = Words(wanted == count ? text : "", 200, $"Too many {info.Plural.ToLowerInvariant()} about. Thin them out and I will pay."),
         });
         context.Toast(null, $"{context.Catalog.Villager(villager)!.Name} posted a bounty on the board.");
         return "Posted.";
@@ -428,6 +457,11 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
             return "Enough has happened today.";
         }
 
+        if (map == "skyholm" && !context.State.Maps.ContainsKey(map))
+        {
+            return "Nobody has been up to Skyholm yet.";
+        }
+
         if (!context.State.Maps.TryGetValue(map, out MapState? area) || area.IsIndoors && !map.IsUnderground && map != "reef")
         {
             return "Unknown outdoor map. Use settlement, forest, river, ruins, coast, highlands, marsh, dunes, isle, frostpeak, headland, hollow, volcano, reef or skyholm.";
@@ -457,7 +491,7 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
         switch (kind)
         {
             case "monsters" when map != "settlement" || (context.State.Phase == DayPhase.Evening && context.State.World.Festival.Length == 0):
-                combat.Scatter(context, map.IsBarrow ? "scarab_swarm" : map.IsVault ? "cog_beetle" : map == "ruins" ? "wisp" : map == "coast" ? "crab" : map == "highlands" ? "ram" : map == "marsh" ? "toad" : map == "dunes" ? "scorpion" : map == "isle" ? "monkey" : map == "frostpeak" ? "frost_wolf" : map == "headland" ? "petrel" : map == "hollow" ? "vapor_wisp" : map == "skyholm" ? "gustling" : map == "reef" ? "jellyfish" : map == "volcano" ? "magma_slime" : map == "forest" && amount > 2 ? "boar" : "slime", area, amount);
+                nowhere = combat.Scatter(context, map.IsBarrow ? "scarab_swarm" : map.IsVault ? "cog_beetle" : map == "ruins" ? "wisp" : map == "coast" ? "crab" : map == "highlands" ? "ram" : map == "marsh" ? "toad" : map == "dunes" ? "scorpion" : map == "isle" ? "monkey" : map == "frostpeak" ? "frost_wolf" : map == "headland" ? "petrel" : map == "hollow" ? "vapor_wisp" : map == "skyholm" ? "gustling" : map == "reef" ? "jellyfish" : map == "volcano" ? "magma_slime" : map == "forest" && amount > 2 ? "boar" : "slime", area, amount) == 0;
                 break;
             case "monsters":
                 return "Monsters only come to the settlement in the evening, and never on a festival day.";
@@ -630,7 +664,7 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
             bool open = ground is Ground.Grass or Ground.Alpine or Ground.Cave or Ground.Mud or Ground.Dune or Ground.Sandstone or Ground.Plating or Ground.Snow or Ground.Seabed or Ground.Ash or Ground.Heath or Ground.Shingle or Ground.Tuff
                 || (ground == Ground.Sand && map.Id is "coast" or "isle");
 
-            if (open && !map.BesidePool(cell) && map.ObjectAt(cell) is null && map.SoilAt(cell) is null && map.BuildingAt(cell) is null
+            if (open && !map.BesidePool(cell) && !map.BesideVent(cell) && map.ObjectAt(cell) is null && map.SoilAt(cell) is null && map.BuildingAt(cell) is null
                 && cell != summit && !context.State.IsWayThrough(map, cell)
                 // Nothing lands on anyone, even across the lava.
                 && !context.Occupied(map, cell))

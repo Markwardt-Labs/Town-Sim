@@ -42,6 +42,17 @@ internal sealed partial class CharacterCreator(ScreenServices services, string n
     }
 
     /// <inheritdoc />
+    public override void _Input(InputEvent @event)
+    {
+        // A box being typed in takes Escape for itself, so it is answered before the box sees it.
+        if (@event is InputEventKey && @event.IsActionPressed("menu_close") && GetViewport().GuiGetFocusOwner() is LineEdit)
+        {
+            GetViewport().SetInputAsHandled();
+            Back?.Invoke();
+        }
+    }
+
+    /// <inheritdoc />
     public override void _UnhandledInput(InputEvent @event)
     {
         // Esc, or B on a gamepad, goes back as it closes a menu in the game.

@@ -106,12 +106,15 @@ internal sealed class InventionsTests(Node testScene) : TestClass(testScene)
         game.Send(player, CommandKind.Commission, text: "lamps");
         game.World.Underway.ShouldBe("lamps");
         game.World.Money.ShouldBe(0);
+        // Somebody has sown a pinecone where a lamp is to stand.
+        game.Farm.Objects[game.Farm.Index(new Cell(30, 6))] = new MapObject { Kind = ObjectKind.Sapling, Item = "sapling", Health = 1, Yield = 2 };
 
         game.Sleep();
 
         game.World.Works.ShouldContain("lamps");
         game.World.Underway.ShouldBeEmpty();
         game.Farm.Objects.Values.Count(found => found.Item == "aether_lamp").ShouldBeGreaterThan(6);
+        game.State.Drops.ShouldContain(drop => drop.Item == "pinecone");
     }
 
     /// <summary>Each great work that stands in the settlement finds room for its structure on a fresh farm.</summary>

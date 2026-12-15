@@ -95,6 +95,12 @@ internal static class VehicleInfoExtensions
         public string Undertaking(string id)
             => catalog.Works.FirstOrDefault(work => work.Id == id)?.Mention ?? catalog.Vehicle(id)?.Mention ?? id;
 
+        /// <summary>Gets the coats or paints a ride can be had in, the usual first.</summary>
+        /// <param name="ride">"horse" or a vehicle.</param>
+        /// <returns>The choices.</returns>
+        public IReadOnlyList<PaintInfo> Paints(string ride)
+            => ride == "horse" ? catalog.Coats : catalog.Liveries;
+
         /// <summary>Finds a vehicle.</summary>
         /// <param name="id">The identifier.</param>
         /// <returns>The vehicle, or null when there is none of that name.</returns>

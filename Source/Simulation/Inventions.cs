@@ -171,13 +171,13 @@ internal sealed class Inventions(ISettlement settlement, ISocial social) : IInve
                 Light(context, map);
                 break;
             case "drill":
-                settlement.Erect(context, map, Structure(work, 34, 4, 3, 2));
+                settlement.Erect(context, map, Structure(work, 34, 3, 3, 2));
                 break;
             case "foundry":
                 settlement.Erect(context, map, Structure(work, 42, 34, 4, 2));
                 break;
             case "pump":
-                settlement.Erect(context, map, Structure(work, 46, 36, 3, 2));
+                settlement.Erect(context, map, Structure(work, 46, 35, 3, 2));
                 break;
             case "boiler":
                 settlement.Erect(context, map, Structure(work, 2, 43, 3, 2));
@@ -216,6 +216,12 @@ internal sealed class Inventions(ISettlement settlement, ISocial social) : IInve
             if (map.ObjectAt(cell) is null or { Kind: ObjectKind.Weed or ObjectKind.Tree or ObjectKind.Rock or ObjectKind.Stump or ObjectKind.Bush or ObjectKind.Sapling or ObjectKind.Forage }
                 && map.BuildingAt(cell) is null && map.SoilAt(cell) is null && !context.State.IsDoorway(map, cell))
             {
+                // A seed somebody sowed there is handed back.
+                if (map.ObjectAt(cell)?.Sown is { } seed)
+                {
+                    context.Drop(seed, 1, map.Id, cell.X + 0.5f, cell.Y + 0.5f);
+                }
+
                 map.Objects[map.Index(cell)] = new MapObject { Kind = ObjectKind.Scenery, Item = "aether_lamp", Health = 1 };
                 context.Touch(map, cell);
             }

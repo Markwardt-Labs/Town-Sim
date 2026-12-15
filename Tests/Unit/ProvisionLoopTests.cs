@@ -32,4 +32,19 @@ internal sealed class ProvisionLoopTests(Node testScene) : TestClass(testScene)
 
         answered.ShouldBeGreaterThan(0);
     }
+
+    /// <summary>The sea cave counts as reached once the headland is, so what lives only there can be asked for.</summary>
+    [Test]
+    public void TheSeaCaveOpensWithTheHeadland()
+    {
+        TestGame game = new();
+        game.Arrive("marigold");
+        game.Services.Provisions.Open(game.Context, "seacave").ShouldBeFalse();
+        game.Services.Provisions.Requestable(game.Context, "cave_weta").ShouldBeFalse();
+
+        game.World.Cleared.Add("seastair");
+
+        game.Services.Provisions.Open(game.Context, "seacave").ShouldBeTrue();
+        game.Services.Provisions.Requestable(game.Context, "cave_weta").ShouldBeTrue();
+    }
 }

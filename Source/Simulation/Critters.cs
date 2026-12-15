@@ -104,12 +104,12 @@ internal sealed class Critters(ISkills skills) : ICritters
 
     private bool Abroad(ISimContext context, CritterInfo info, string map)
     {
-        bool mine = Place(map) == "mine";
+        bool dry = Place(map) is "mine" or "seacave" or "skyholm";
 
-        // Rain sends everything under a leaf, though it is always dry down the mine.
+        // Rain sends everything under a leaf, though it is always dry underground and above the clouds.
         return info.Maps.Contains(Place(map)) && info.Seasons.Contains(context.State.World.Season)
             && info.Phases.Contains(context.State.Phase)
-            && (mine || context.State.World.Weather is not (Weather.Rain or Weather.Storm));
+            && (dry || context.State.World.Weather is not (Weather.Rain or Weather.Storm));
     }
 
     private bool Spent(ISimContext context, string map)

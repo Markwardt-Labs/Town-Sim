@@ -10,9 +10,14 @@ internal interface ISoundBank
     /// <param name="parent">The node, which lives as long as the sound should.</param>
     void Attach(Node parent);
 
-    /// <summary>Plays an effect; unknown names are silent.</summary>
+    /// <summary>Plays an effect; one with no sound of its own is a soft blip.</summary>
     /// <param name="name">The effect.</param>
     void Play(string name);
+
+    /// <summary>Plays an effect heard from some way off, quieter the further it is and not at all beyond earshot.</summary>
+    /// <param name="name">The effect.</param>
+    /// <param name="distance">The tiles between the listener and where it sounded.</param>
+    void Play(string name, float distance);
 
     /// <summary>Changes the tune.</summary>
     /// <param name="mood">"spring", "summer", "fall", "winter", "coast", "marsh", "dunes", "isle", "frostpeak", "headland", "hollow", "skyholm", "reef", "volcano", "arena", "festival", "night", "mine", "barrow", "vault" or empty for none.</param>
@@ -22,6 +27,8 @@ internal interface ISoundBank
 /// <inheritdoc />
 internal sealed class SoundBank : ISoundBank
 {
+    private readonly float nearby = 8;
+    private readonly float earshot = 24;
     private readonly Dictionary<string, AudioStreamWav> effects = [];
     private readonly Dictionary<string, AudioStreamWav> tunes = [];
     private readonly List<AudioStreamPlayer> players = [];
@@ -51,8 +58,12 @@ internal sealed class SoundBank : ISoundBank
 
     /// <inheritdoc />
     public void Play(string name)
+        => Play(name, 0);
+
+    /// <inheritdoc />
+    public void Play(string name, float distance)
     {
-        if (Muted || players.Count == 0 || !GodotObject.IsInstanceValid(players[0]))
+        if (distance > earshot || Muted || players.Count == 0 || !GodotObject.IsInstanceValid(players[0]))
         {
             return;
         }
@@ -109,19 +120,24 @@ internal sealed class SoundBank : ISoundBank
                 "fairy" => (1500, 2600, 0.35f, 0.04f),
                 "bubbles" => (700, 1700, 0.3f, 0.05f),
                 "thunder" => (80, 28, 1.8f, 0.93f),
+                "paper" => (1400, 800, 0.14f, 0.97f),
                 _ => (400, 400, 0.06f, 0),
             };
             effects[name] = sound = name.StartsWith("song_", StringComparison.Ordinal) ? Jingle(name)
                 : name.StartsWith("tune_", StringComparison.Ordinal) ? Recite(name)
                 : name == "gobble" ? Gobble()
                 : name == "giggle" ? Giggle()
+                : name == "ratchet" ? Ratchet()
+                : name == "whale" ? Whale()
                 : name is "found" or "fanfare" ? Jingle(name)
                 : Synthesize(shape.From, shape.To, shape.Seconds, shape.Noise, name.Length);
         }
 
-        players[next].Stream = sound;
-        players[next].Play();
-        next = (next + 1) % players.Count;
+        int voice = Enumerable.Range(0, players.Count).Select(offset => (next + offset) % players.Count).FirstOrDefault(index => !players[index].Playing, next);
+        players[voice].Stream = sound;
+        players[voice].VolumeDb = -8 - (Math.Max(0, distance - nearby) / (earshot - nearby) * 16);
+        players[voice].Play();
+        next = (voice + 1) % players.Count;
     }
 
     /// <inheritdoc />
@@ -162,6 +178,45 @@ internal sealed class SoundBank : ISoundBank
             phase += float.Lerp(from, to, at) / rate;
             float wave = phase % 1 < 0.5f ? 0.35f : -0.35f;
             samples[index] = float.Lerp(wave, (random.NextSingle() - 0.5f) * 0.9f, noise) * (1 - at) * MathF.Min(1, index / 80f);
+        }
+
+        return Wave(samples, rate, false);
+    }
+
+    // A key turned in a clockwork back: a run of clicks, each a little higher than the last as the spring tightens.
+    private AudioStreamWav Ratchet()
+    {
+        int rate = 22050;
+        float[] samples = new float[(int)(rate * 0.42f)];
+        float phase = 0;
+
+        for (int index = 0; index < samples.Length; index++)
+        {
+            float at = (float)index / samples.Length * 6;
+            float within = at % 1;
+            phase += (700 + ((int)at * 110)) / (float)rate;
+            float wave = phase % 1 < 0.5f ? 0.3f : -0.3f;
+            samples[index] = wave * MathF.Max(0, 1 - (within * 4)) * MathF.Min(1, index / 40f);
+        }
+
+        return Wave(samples, rate, false);
+    }
+
+    // Two long calls from high up, each rising and sinking away with a slow waver in it.
+    private AudioStreamWav Whale()
+    {
+        int rate = 22050;
+        float[] samples = new float[(int)(rate * 2.4f)];
+        float phase = 0;
+
+        for (int index = 0; index < samples.Length; index++)
+        {
+            float at = (float)index / samples.Length * 2;
+            float within = at % 1;
+            float pitch = ((int)at == 0 ? 150 : 190) + (MathF.Sin(within * MathF.PI) * 110) + (MathF.Sin(within * 38) * 7);
+            phase += pitch / rate;
+            float wave = (MathF.Sin(phase * MathF.Tau) * 0.3f) + (MathF.Sin(phase * MathF.Tau * 2) * 0.1f);
+            samples[index] = wave * MathF.Sin(within * MathF.PI);
         }
 
         return Wave(samples, rate, false);

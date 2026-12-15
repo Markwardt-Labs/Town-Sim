@@ -21,7 +21,7 @@ internal sealed partial class ActorSprite : Node2D
     private readonly Sprite2D ripple;
     private readonly Sprite2D prize;
     private readonly Sprite2D load;
-    private readonly Rect2 mount;
+    private Rect2 mount;
     private readonly Rect2 boatBack;
     private readonly Rect2 boatFront;
     private readonly Label label = new();
@@ -41,6 +41,8 @@ internal sealed partial class ActorSprite : Node2D
     private bool placed;
     private float horseStep;
     private string? driving;
+    private float cast = 1;
+    private string livery = "";
     private Rect2 vehicleBack;
     private Rect2 vehicleFront;
     private bool aloft;
@@ -197,7 +199,10 @@ internal sealed partial class ActorSprite : Node2D
     /// <summary>Stretches the shadow under the feet the way the shadows of everything else are, keeping it centred under them.</summary>
     /// <param name="length">How long it is, where 1 is a plain shadow.</param>
     public void Cast(float length)
-        => shadow.Scale = new Vector2(0.65f + (0.35f * length), 1);
+    {
+        cast = length;
+        Shade();
+    }
 
     /// <summary>Puts a hat on them or takes it off.</summary>
     /// <param name="worn">The hat's item, or null for none.</param>
@@ -253,8 +258,7 @@ internal sealed partial class ActorSprite : Node2D
             wanted = status.Animation;
         }
 
-        // Some movements are led into by another: a cast before the wait for a bite, a collapse before lying knocked out.
-        // Someone first seen already down has had theirs.
+        // Some movements are led into by another: a cast before the wait for a bite, a collapse before lying knocked out. Someone first seen already down has had theirs.
         (string Animation, float Seconds)? opening = wanted switch { "wait" => ("cast", 0.4f), "down" when current.Length > 0 => ("fall", 0.9f), _ => null };
 
         if (opening is not { } first)
@@ -350,8 +354,7 @@ internal sealed partial class ActorSprite : Node2D
         }
         else if (current == "run")
         {
-            // A cycle covers the ground the everyday pace of 80 pixels a second does in the time its frames add up to, so
-            // the feet keep up at any speed and the frames keep their uneven timing.
+            // A cycle covers the ground the everyday pace of 80 pixels a second does in the time its frames add up to, so the feet keep up at any speed and the frames keep their uneven timing.
             float cycle = data.Info.Frames / data.Info.Fps;
             strides += moved.Length() > 0.01f ? moved.Length() / (80f * cycle) : status.Moving ? delta * 0.5f / cycle : 0;
             phase = data.Info.FrameAt(strides % 1f);
@@ -384,13 +387,12 @@ internal sealed partial class ActorSprite : Node2D
         Direction view = lying || current is "eat" or "drink" or "wave" or "alarm" or "play" or "laugh" or "fall" or "angel" ? Direction.Down : turned;
         FrameAnchors anchors = painted.Anchors[((int)view * painted.Frames) + frame];
         bool mounted = current == "ride";
-        // A diver floats a little clear of the sea bed, and a bather sits down into the pool.
-        // A boat rocks a pixel up and down on the water, and its rower with it.
+        // A diver floats a little clear of the sea bed, and a bather sits down into the pool. A boat rocks a pixel up and down on the water, and its rower with it.
         float bob = afloat && (int)(bobbing * 1.6f) % 2 == 1 ? 1 : 0;
         // A seated figure is painted as tall as a standing one, so it is drawn lower to bring its hips to the seat.
-        float settled = current is "sit" or "dine" or "ride" ? 4 : 0;
+        float settled = current is "sit" or "dine" or "ride" || (afloat && !lying) ? 4 : 0;
         string? vehicle = mounted ? status.Driving : null;
-        Board(vehicle);
+        Board(vehicle, status.RidePaint ?? "");
         // A gyrocopter and whoever flies it hang clear of the ground, over their own shadow.
         float lift = vehicle == "gyrocopter" ? 14 : 0;
         float seat = vehicle switch { "velocipede" => 5, "tractor" => 9, "strider" => 13, "gyrocopter" => 7, _ => 5 };
@@ -416,6 +418,7 @@ internal sealed partial class ActorSprite : Node2D
         }
 
         body.Modulate = tint;
+        horse.Modulate = tint;
         bool boating = afloat && !lying;
         horse.Visible = mounted || boating;
         hull.Visible = boating || vehicle is not null;
@@ -455,24 +458,32 @@ internal sealed partial class ActorSprite : Node2D
         PlaceTool(open && held == "umbrella" ? null : held, anchors, rise, frame, view, painted);
         PlacePrize(status.Prize, anchors, rise, frame);
         PlaceLoad(carrying ? status.Held : null, anchors, rise);
-        PlaceHat(anchors, rise, turned);
-        PlaceUmbrella(open, anchors, rise, turned);
+        PlaceHat(anchors, rise, view);
+        PlaceUmbrella(open, anchors, rise, view);
         // The rotor stands higher than any hat, so a name goes above it.
         PlaceLabels(painted, tucked ? 0 : lying ? status.Lift - 11 : rise + (lift > 0 ? 8 : 0));
         Jolt();
     }
 
     // The pictures of a vehicle are looked up as they get on it, and whoever is up in the air is drawn over what is below.
-    private void Board(string? vehicle)
+    private void Board(string? vehicle, string paint)
     {
-        if (vehicle != driving && vehicle is not null)
+        if (vehicle != driving || paint != livery)
         {
-            vehicleBack = art.Region($"ride_{vehicle}_back");
-            vehicleFront = art.Region($"ride_{vehicle}_front");
+            if (vehicle is null)
+            {
+                mount = art.Region("horse".Painted(paint));
+            }
+            else
+            {
+                vehicleBack = art.Region($"ride_{vehicle}_back".Painted(paint));
+                vehicleFront = art.Region($"ride_{vehicle}_front".Painted(paint));
+            }
         }
 
         driving = vehicle;
-        shadow.Scale = vehicle is null ? Vector2.One : new Vector2(2, 1.5f);
+        livery = paint;
+        Shade();
         bool flying = vehicle == "gyrocopter";
 
         if (flying != aloft)
@@ -481,6 +492,10 @@ internal sealed partial class ActorSprite : Node2D
             ZIndex += flying ? 5 : -5;
         }
     }
+
+    // The shadow of a vehicle is broader than that of whoever walks.
+    private void Shade()
+        => shadow.Scale = new Vector2(0.65f + (0.35f * cast), 1) * (driving is null ? Vector2.One : new Vector2(2, 1.5f));
 
     private void PlacePrize(string? item, FrameAnchors anchors, float rise, int frame)
     {
@@ -517,6 +532,7 @@ internal sealed partial class ActorSprite : Node2D
 
         Vector2 shake = new((int)(hurtLeft * 40) % 2 == 0 ? 1 : -1, 0);
         body.Position += shake;
+        horse.Position += shake;
         toolBehind.Position += shake;
         toolInFront.Position += shake;
         hat.Position += shake;
@@ -622,10 +638,9 @@ internal sealed partial class ActorSprite : Node2D
     private void PlaceLabels(CharacterStrip painted, float rise)
     {
         FrameAnchors top = painted.Anchors[(int)facing * painted.Frames];
-        float y = top.HeadY - 31 - rise - (canopy.Visible ? hat.Visible ? 30 : 27 : load.Visible ? hat.Visible ? 30 : 26 : hat.Visible ? 21 : 15);
+        float y = top.HeadY - 31 - rise - (canopy.Visible ? hat.Visible ? 30 : 27 : load.Visible ? hat.Visible ? 30 : 26 : hat.Visible ? 21 : 15) - (prize.Visible ? 12 : 0);
         label.Position = new Vector2(-40, y);
-        // A control grows to fit its words but never shrinks again by itself, and it hangs from its foot, above the head.
-        // Its least height is that of the words wrapped to the width it has, so the width is given before the height is asked.
+        // A control grows to fit its words but never shrinks again by itself, and it hangs from its foot, above the head. Its least height is that of the words wrapped to the width it has, so the width is given before the height is asked.
         bubble.Size = new Vector2(width, 10);
         bubble.UpdateMinimumSize();
         bubble.Size = new Vector2(width, 10);

@@ -149,6 +149,24 @@ internal sealed class SaveTests(Node testScene) : TestClass(testScene)
         }
     }
 
+    /// <summary>The save before the latest is kept, and stands in when the latest cannot be read, without showing up as a game of its own.</summary>
+    [Test]
+    public void TheLastSaveBacksUpTheOneBefore()
+    {
+        TestGame game = new();
+        game.World.Money = 111;
+        saves.Save("run", game.State);
+        game.World.Money = 222;
+        saves.Save("run", game.State);
+
+        saves.List().ShouldBe(["run"]);
+        saves.Load("run")!.World.Money.ShouldBe(222);
+
+        File.WriteAllText(Path.Combine(folder.Root, "saves", "run.json"), "{ \"World\": ");
+
+        saves.Load("run")!.World.Money.ShouldBe(111);
+    }
+
     /// <summary>Settings are kept, and defaults are given when there are none or they are damaged.</summary>
     [Test]
     public void SettingsAreRemembered()

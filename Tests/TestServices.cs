@@ -29,7 +29,7 @@ internal sealed class TestServices
         Shoals = new Shoals(Skills);
         Fishing = new Fishing(Skills, Festivals, Pages, Bottles, Library, Shoals);
         Giants = new GiantCrops(Skills);
-        Pets = new Pets(Movement, Combat, Generator, Social, Catalog);
+        Pets = new Pets(Movement, Combat, Generator, Social, Catalog, Settlement);
         Critters = new Critters(Skills);
         Archery = new Archery(Combat);
         Shrine = new Shrine(Skills);
@@ -63,8 +63,10 @@ internal sealed class TestServices
         HideAndSeek = new HideAndSeek(Social);
         Post = new Post(Social);
         Inventions = new Inventions(Settlement, Social);
+        Balloons = new Balloons();
         Skyward = new Skyward();
-        Actions = new Actions(Generator, Combat, Fishing, Settlement, Social, Skills, Ranch, Machines, Orchard, Festivals, Quarry, Bombs, Giants, Pets, Critters, Archery, Family, Pages, Hoards, Bottles, Keepsakes, Dash, Volcano, Displays, Alchemy, Hutch, Library, Arena, Pastimes, Birds, Supper, Weaving, Lighthouse, LanternNight, Bathhouse, Seating, Shoals, Errands, Eating, Picnics, Recital, Roasting, Tabletop, Boating, Wonders, Florist, Easels, HideAndSeek, Inventions, Skyward);
+        TidePools = new TidePools(Pathfinder, Skills);
+        Actions = new Actions(Generator, Combat, Fishing, Settlement, Social, Skills, Ranch, Machines, Orchard, Festivals, Quarry, Bombs, Giants, Pets, Critters, Archery, Family, Pages, Hoards, Bottles, Keepsakes, Dash, Volcano, Displays, Alchemy, Hutch, Library, Arena, Pastimes, Birds, Supper, Weaving, Lighthouse, LanternNight, Bathhouse, Seating, Shoals, Errands, Eating, Picnics, Recital, Roasting, Tabletop, Boating, Wonders, Florist, Easels, HideAndSeek, Inventions, Skyward, TidePools);
         Motors = new Motors(Movement, Actions, Combat);
         Waystones = new Waystones(Actions);
         Villagers = new VillagerLife(Pathfinder, Actions);
@@ -77,13 +79,13 @@ internal sealed class TestServices
         Sky = new Sky(Wonders);
         Songs = new Songs(Actions);
         Diving = new Diving(Combat);
-        Days = new DayCycle(Settlement, Combat, Villagers, Actions, Ranch, Machines, Orchard, Festivals, Giants, Merchant, Pets, Family, Orders, Farmhands, Expeditions, Sky, Companions, Crosses, Keepsakes, Diving, Volcano, Show, Hutch, Arena, Pastimes, Supper, Lighthouse, Wonders, Florist, HideAndSeek, Post, Inventions);
+        Days = new DayCycle(Settlement, Combat, Villagers, Actions, Ranch, Machines, Orchard, Festivals, Giants, Merchant, Pets, Family, Orders, Farmhands, Expeditions, Sky, Companions, Crosses, Keepsakes, Diving, Volcano, Show, Hutch, Arena, Pastimes, Supper, Lighthouse, Wonders, Florist, HideAndSeek, Post, Inventions, Balloons, TidePools);
         Director = new DirectorActions(Settlement, Combat, Festivals, Merchant, Provisions);
         Upgrade = new WorldUpgrade(Catalog, Generator);
         Scripted = new ScriptedStoryteller(Director, Errands, Provisions);
         Digest = new WorldDigest(Settlement, Errands);
         Wire = new Wire(Json);
-        Simulations = new ISimulation.Factory(Catalog, Generator, Movement, Actions, Combat, Fishing, Settlement, Social, Economy, Villagers, Days, Ranch, Museum, Festivals, Upgrade, Bombs, Achievements, Pets, Critters, Archery, Shrine, Skills, Errands, Orders, Expeditions, Waystones, Neighbors, Sunpetals, Sky, Companions, Stand, Songs, Keepsakes, Diving, Dash, Volcano, Displays, Alchemy, Hutch, Arena, Supper, Birds, Weaving, Bathhouse, Seating, Shoals, Recital, Roasting, Tabletop, Boating, Wonders, Easels, HideAndSeek, Post, Pastimes, Inventions, Skyward, Motors);
+        Simulations = new ISimulation.Factory(Catalog, Generator, Movement, Actions, Combat, Fishing, Settlement, Social, Economy, Villagers, Days, Ranch, Museum, Festivals, Upgrade, Bombs, Achievements, Pets, Critters, Archery, Shrine, Skills, Errands, Orders, Expeditions, Waystones, Neighbors, Sunpetals, Sky, Companions, Stand, Songs, Keepsakes, Diving, Dash, Volcano, Displays, Alchemy, Hutch, Arena, Supper, Birds, Weaving, Bathhouse, Seating, Shoals, Recital, Roasting, Tabletop, Boating, Wonders, Easels, HideAndSeek, Post, Pastimes, Inventions, Skyward, Motors, Balloons);
     }
 
     /// <summary>Gets hide and seek.</summary>
@@ -118,6 +120,9 @@ internal sealed class TestServices
 
     /// <summary>Gets the rowing.</summary>
     public Boating Boating { get; }
+
+    /// <summary>Gets the rules of the tide pools.</summary>
+    public TidePools TidePools { get; }
 
     /// <summary>Gets the rules of passing sights.</summary>
     public Wonders Wonders { get; }
@@ -316,6 +321,9 @@ internal sealed class TestServices
 
     /// <summary>Gets the boarding and work of the horse and the steam vehicles.</summary>
     public Motors Motors { get; }
+
+    /// <summary>Gets the weather balloons.</summary>
+    public Balloons Balloons { get; }
 
     /// <summary>Gets the songs players play.</summary>
     public Songs Songs { get; }

@@ -118,7 +118,7 @@ internal sealed class LooseEndScreensTests(Node testScene) : TestClass(testScene
         Refresh();
 
         menu.Words().ShouldContain("Ready: 1/1.");
-        menu.Words().ShouldContain("Speed until the evening.");
+        menu.Words().ShouldContain("Quickens your step until the evening.");
     }
 
     /// <summary>The hotbar is put away under a menu.</summary>

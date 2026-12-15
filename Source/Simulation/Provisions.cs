@@ -16,6 +16,12 @@ internal interface IProvisions
     /// <returns>True when a notice for it could be filled.</returns>
     bool Requestable(ISimContext context, string item);
 
+    /// <summary>Tells whether an item is only come by in places the settlement cannot reach yet.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="item">The item.</param>
+    /// <returns>True when every place it is found is still shut.</returns>
+    bool Shut(ISimContext context, string item);
+
     /// <summary>Tells whether an area can be reached yet.</summary>
     /// <param name="context">The game.</param>
     /// <param name="map">The area's map.</param>
@@ -103,6 +109,7 @@ internal sealed class Provisions : IProvisions
         ["aurel_heart"] = [],
         ["wyrm_scale"] = [],
         ["star_shard"] = [],
+        ["cloud_amber"] = [],
         ["painted_egg"] = [],
     };
 
@@ -182,6 +189,10 @@ internal sealed class Provisions : IProvisions
     }
 
     /// <inheritdoc />
+    public bool Shut(ISimContext context, string item)
+        => haunts.TryGetValue(item, out string[]? places) && places.Length > 0 && !places.Any(map => Open(context, map));
+
+    /// <inheritdoc />
     public bool Open(ISimContext context, string map)
         => map switch
         {
@@ -189,6 +200,7 @@ internal sealed class Provisions : IProvisions
             "mine" => context.State.World.Cleared.Contains("rockslide"),
             "reef" => context.State.CanDive,
             "skyholm" => context.State.World.Works.Contains("airship"),
+            "seacave" => Open(context, "headland"),
             "vault" or "vault1" => context.State.World.Cleared.Contains("vaultdoor"),
             "vault4" => context.State.World.Total("vault_depth") >= 4,
             "vault7" => context.State.World.Total("vault_depth") >= 7,
@@ -254,8 +266,7 @@ internal sealed class Provisions : IProvisions
                 && (recipe.Input is null || Part(context, recipe.Input, growable, hopeful, depth)));
     }
 
-    // For a notice an ingredient may be anything that can be gathered, such as ore for a bar. The depth carries on through
-    // either way of asking, or two things made from each other would be asked after without end.
+    // For a notice an ingredient may be anything that can be gathered, such as ore for a bar. The depth carries on through either way of asking, or two things made from each other would be asked after without end.
     private bool Part(ISimContext context, string item, bool growable, bool hopeful, int depth)
         => Obtainable(context, item, growable, hopeful, depth + 1) || (hopeful && Requestable(context, item, depth + 1));
 

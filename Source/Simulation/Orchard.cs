@@ -53,7 +53,7 @@ internal sealed class Orchard(ISkills skills) : IOrchard
         {
             for (int dx = -1; dx <= 1; dx++)
             {
-                if (map.ObjectAt(new Cell(target.X + dx, target.Y + dy)) is { Kind: ObjectKind.Tree or ObjectKind.FruitTree })
+                if (map.ObjectAt(new Cell(target.X + dx, target.Y + dy)) is { Kind: ObjectKind.Tree or ObjectKind.FruitTree or ObjectKind.Sapling })
                 {
                     context.Toast(player.Id, "A fruit tree needs room around it.");
                     return;

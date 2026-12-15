@@ -33,6 +33,11 @@ internal sealed class OrchardTests(Node testScene) : TestClass(testScene)
         game.Messages.ShouldContain("A fruit tree needs room around it.");
         game.Farm.Objects.Remove(game.Farm.Index(new Cell(spot.X + 1, spot.Y + 1)));
 
+        game.Farm.Objects[game.Farm.Index(new Cell(spot.X - 1, spot.Y + 1))] = new MapObject { Kind = ObjectKind.Sapling, Item = "sapling_oak" };
+        Use(spot);
+        game.Farm.ObjectAt(spot).ShouldBeNull("a seedling counts as a tree for room");
+        game.Farm.Objects.Remove(game.Farm.Index(new Cell(spot.X - 1, spot.Y + 1)));
+
         Use(new Cell(spot.X - 1, spot.Y));
         game.Farm.ObjectAt(new Cell(spot.X - 1, spot.Y)).ShouldBeNull("nobody is planted in");
         player.Inventory.CountOf("cherry_sapling").ShouldBe(3);

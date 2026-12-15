@@ -16,7 +16,7 @@ internal interface ISky
     /// <param name="before">The weather of the day that ended.</param>
     void NewDay(ISimContext context, Weather before);
 
-    /// <summary>Welcomes the sky of the phase the day has reached, once: a rainbow in the afternoon, and in the evening falling stars and a rest under the lights.</summary>
+    /// <summary>Welcomes the sky of the phase the day has reached, once: a rainbow or sky whales in the afternoon, and in the evening falling stars and a rest under the lights.</summary>
     /// <param name="context">The game.</param>
     void Update(ISimContext context);
 
@@ -24,6 +24,11 @@ internal interface ISky
     /// <param name="context">The game.</param>
     /// <param name="player">Who asks.</param>
     void Foretell(ISimContext context, PlayerState player);
+
+    /// <summary>Has the sky whales answer a farmer who dances beneath them, once in a day.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="player">Who dances.</param>
+    void Hail(ISimContext context, PlayerState player);
 }
 
 /// <inheritdoc />
@@ -31,11 +36,14 @@ internal sealed class Sky(IWonders wonders) : ISky
 {
     private readonly string astronomer = "ione";
     private readonly string shard = "star_shard";
+    private readonly string amber = "cloud_amber";
     private readonly int mostLying = 6;
     private readonly int fallen = 5;
     private readonly int leftByDawn = 3;
     private readonly int auroraEnergy = 20;
     private readonly int ringEnergy = 10;
+    private readonly int moonEnergy = 25;
+    private readonly int moonHealth = 10;
 
     /// <inheritdoc />
     public SkyEvent Roll(ISimContext context, Season season, Weather before, Weather weather)
@@ -54,8 +62,8 @@ internal sealed class Sky(IWonders wonders) : ISky
         return season switch
         {
             Season.Winter => roll < 22 ? SkyEvent.Aurora : roll < 30 ? SkyEvent.MeteorShower : SkyEvent.None,
-            Season.Summer => roll < 12 ? SkyEvent.MeteorShower : SkyEvent.None,
-            _ => roll < 12 ? SkyEvent.Fog : roll < 19 ? SkyEvent.MeteorShower : SkyEvent.None,
+            Season.Summer => roll < 12 ? SkyEvent.MeteorShower : roll < 23 ? SkyEvent.Whales : SkyEvent.None,
+            _ => roll < 12 ? SkyEvent.Fog : roll < 19 ? SkyEvent.MeteorShower : roll < 29 ? SkyEvent.Whales : SkyEvent.None,
         };
     }
 
@@ -63,7 +71,7 @@ internal sealed class Sky(IWonders wonders) : ISky
     public void NewDay(ISimContext context, Weather before)
     {
         WorldFacts world = context.State.World;
-        bool starlit = world.Sky == SkyEvent.MeteorShower;
+        bool starlit = world.Sky == SkyEvent.MeteorShower && world.SkyShown == DayPhase.Evening;
         world.Sky = world.SkyTomorrow.Suits(world.Season, before, world.Weather) ? world.SkyTomorrow : SkyEvent.None;
         // The day was already advanced, so this is the season of the day after it.
         world.SkyTomorrow = Roll(context, (Season)(world.Day / 28 % 4), world.Weather, world.Forecast);
@@ -108,6 +116,15 @@ internal sealed class Sky(IWonders wonders) : ISky
                 context.Announce("Stars are falling! Look for their shards on the ground.");
                 Shower(context);
             }
+            else if (overhead == SkyEvent.Whales)
+            {
+                context.Announce("Sky whales are passing over the valley! Dance beneath them and they may answer (the pause menu has the dance).");
+
+                foreach (PlayerState player in context.Active.Where(player => !state.Maps[player.Map].IsIndoors))
+                {
+                    context.Sound("whale", player.Map, player.X, player.Y);
+                }
+            }
             else if (overhead == SkyEvent.Aurora)
             {
                 context.Announce("The northern lights are out. Stand under them a while.");
@@ -119,6 +136,8 @@ internal sealed class Sky(IWonders wonders) : ISky
                 {
                     player.Energy = Math.Min(player.MaxEnergy, player.Energy + ringEnergy);
                 }
+
+                Moonrise(context);
             }
         }
 
@@ -146,6 +165,69 @@ internal sealed class Sky(IWonders wonders) : ISky
         WorldFacts world = context.State.World;
         string tonight = world.Sky.IsNightly && context.State.Phase != DayPhase.Evening ? $"Tonight, {world.Sky.Omen}. " : "";
         context.Toast(player.Id, $"{context.Catalog.Villager(astronomer)!.Name}: \"{tonight}Tomorrow, {world.SkyTomorrow.Omen}.\"");
+        context.Toast(player.Id, world.MoonNews);
+    }
+
+    /// <inheritdoc />
+    public void Hail(ISimContext context, PlayerState player)
+    {
+        MapState map = context.State.Maps[player.Map];
+        int day = context.State.World.Day;
+
+        if (map.IsIndoors || player.Activity != PlayerActivity.Idle || player.Mounted || player.Afloat)
+        {
+            return;
+        }
+
+        if (context.State.Phase == DayPhase.Evening && context.State.World.Moon == MoonPhase.Full && player.MoonDay != day)
+        {
+            player.MoonDay = day;
+            player.Energy = Math.Min(player.MaxEnergy, player.Energy + moonEnergy);
+            player.Health = Math.Min(player.MaxHealth, player.Health + moonHealth);
+            context.Effect("fairy", map.Id, player.X, player.Y - 1);
+            context.Sound("chime", map.Id, player.X, player.Y);
+            context.Toast(player.Id, "You dance in the moonlight, and feel mended.");
+            return;
+        }
+
+        if (context.State.Overhead != SkyEvent.Whales || player.WhaleDay == day)
+        {
+            return;
+        }
+
+        player.WhaleDay = day;
+        Cell feet = map.Underfoot(player.X, player.Y);
+        context.State.World.Count("whales");
+        context.Sound("whale", map.Id, feet.X, feet.Y);
+        context.Effect("starfall", map.Id, feet.X + 0.5f, feet.Y + 0.5f);
+        context.Drop(amber, 1, map.Id, feet.X + 0.5f, feet.Y + 0.5f);
+        context.Toast(player.Id, "A whale dips low and sings back to you, and lets fall a warm lump of cloud amber.");
+    }
+
+    // The full moon is welcomed, and on the darkest night a lone star falls for each farmer out to see it.
+    private void Moonrise(ISimContext context)
+    {
+        GameState state = context.State;
+
+        if (state.World.Moon == MoonPhase.Full)
+        {
+            context.Announce("A full moon rises over the valley. Fish bite sooner by its light, and a dance beneath it mends you (the pause menu has the dance).");
+        }
+        else if (state.World.Moon == MoonPhase.New)
+        {
+            context.Announce("There is no moon tonight, and the stars burn sharp.");
+
+            foreach (PlayerState player in context.Active.Where(player => !state.Maps[player.Map].IsIndoors && state.Overhead != SkyEvent.MeteorShower))
+            {
+                MapState map = state.Maps[player.Map];
+
+                if (Fall(context, map, player) is { } landed)
+                {
+                    context.Effect("starfall", map.Id, landed.X + 0.5f, landed.Y + 0.5f);
+                    context.Sound("starfall", map.Id, landed.X, landed.Y);
+                }
+            }
+        }
     }
 
     // A star comes down near somebody who is out to see it, or else on the farm.

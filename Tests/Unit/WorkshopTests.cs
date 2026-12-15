@@ -57,6 +57,14 @@ internal sealed class WorkshopTests(Node testScene) : TestClass(testScene)
         player.Inventory.CountOf("wood").ShouldBe(0);
     }
 
+    /// <summary>A crop worth less than its seed gives one seed, so that making seeds never pays more than selling the crop would.</summary>
+    [Test]
+    public void ADearSeedMakesOnlyOne()
+    {
+        game.Services.Catalog.Machines.Single(recipe => recipe.Machine == "seed_maker" && recipe.Input == "strawberry").Count.ShouldBe(1);
+        game.Services.Catalog.Machines.Single(recipe => recipe.Machine == "seed_maker" && recipe.Input == "parsnip").Count.ShouldBe(2);
+    }
+
     /// <summary>A seed maker turns one crop into two of its seeds.</summary>
     [Test]
     public void ASeedMakerGivesTwoSeeds()

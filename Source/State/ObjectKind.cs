@@ -77,4 +77,7 @@ internal enum ObjectKind
 
     /// <summary>The middle tile of a ring of toadstools, a tile across each way, to be danced in until the day ends.</summary>
     FairyRing,
+
+    /// <summary>A pool the tide left behind, with something living in it.</summary>
+    TidePool,
 }

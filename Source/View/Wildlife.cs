@@ -24,25 +24,25 @@ internal sealed class Wildlife(IArt art) : IWildlife
 {
     private readonly Dictionary<string, string[]> homes = new()
     {
-        ["settlement"] = ["bird", "rabbit", "squirrel", "duck", "whiteduck", "hedgehog"],
-        ["forest"] = ["bird", "rabbit", "squirrel", "deer", "fox", "duck", "hedgehog"],
-        ["river"] = ["frog", "bird", "duck", "whiteduck", "swan", "heron"],
-        ["coast"] = ["gull", "crab"],
+        ["settlement"] = ["bird", "rabbit", "squirrel", "duck", "whiteduck", "hedgehog", "raccoon", "moonhare"],
+        ["forest"] = ["bird", "rabbit", "squirrel", "deer", "fox", "duck", "hedgehog", "raccoon", "moonhare"],
+        ["river"] = ["frog", "bird", "duck", "whiteduck", "swan", "heron", "otter"],
+        ["coast"] = ["gull", "crab", "seal"],
         ["marsh"] = ["frog", "duck", "swan", "heron"],
-        ["dunes"] = ["lizard"],
+        ["dunes"] = ["lizard", "fennec"],
         ["isle"] = ["parrot", "gull", "crab"],
-        ["highlands"] = ["bird", "deer", "fox", "goat"],
-        ["frostpeak"] = ["bird", "fox", "goat"],
-        ["headland"] = ["gull", "crab"],
-        ["hollow"] = ["bird"],
-        ["skyholm"] = ["bird"],
-        ["ruins"] = ["lizard"],
+        ["highlands"] = ["bird", "deer", "fox", "goat", "moonhare"],
+        ["frostpeak"] = ["bird", "fox", "goat", "penguin"],
+        ["headland"] = ["gull", "crab", "seal", "puffin"],
+        ["hollow"] = ["bird", "capybara"],
+        ["skyholm"] = ["bird", "cogmouse"],
+        ["ruins"] = ["lizard", "cogmouse"],
         ["reef"] = ["angelfish", "bluetang", "seahorse", "turtle"],
         ["volcano"] = ["lizard"],
     };
 
     // The shyer ones are never seen in a crowd.
-    private readonly Dictionary<string, int> scarce = new() { ["deer"] = 2, ["fox"] = 1, ["snowfox"] = 1, ["swan"] = 2, ["heron"] = 1, ["hedgehog"] = 2, ["goat"] = 2 };
+    private readonly Dictionary<string, int> scarce = new() { ["deer"] = 2, ["fox"] = 1, ["snowfox"] = 1, ["swan"] = 2, ["heron"] = 1, ["hedgehog"] = 2, ["goat"] = 2, ["raccoon"] = 1, ["seal"] = 2, ["penguin"] = 3, ["otter"] = 1, ["capybara"] = 3, ["fennec"] = 2, ["puffin"] = 3, ["cogmouse"] = 2, ["moonhare"] = 1 };
 
     // What each will come up for, so that whoever holds it out does not startle it. Ducks and swans are seen to apart.
     private readonly Dictionary<string, string[]> cravings = new()
@@ -58,6 +58,15 @@ internal sealed class Wildlife(IArt art) : IWildlife
         ["bird"] = ["birdseed"],
         ["parrot"] = ["birdseed"],
         ["gull"] = ["bread"],
+        ["raccoon"] = ["cheese"],
+        ["seal"] = ["sardine"],
+        ["penguin"] = ["smelt"],
+        ["otter"] = ["crayfish"],
+        ["capybara"] = ["melon"],
+        ["fennec"] = ["cactus_fruit"],
+        ["puffin"] = ["sardine"],
+        ["cogmouse"] = ["coal"],
+        ["moonhare"] = ["carrot"],
     };
 
     private readonly List<Creature> creatures = [];
@@ -88,6 +97,7 @@ internal sealed class Wildlife(IArt art) : IWildlife
         List<Vector2> people = [.. state.Players.Values.Where(player => player.Connected && player.Map == map.Id).Select(player => new Vector2(player.X * 16, player.Y * 16))];
         List<(Vector2 At, string Item)> offered = [.. state.Players.Values.Where(player => player.Connected && player.Map == map.Id && player.Held is not null).Select(player => (new Vector2(player.X * 16, player.Y * 16), player.Held!))];
         List<Vector2> bread = [.. offered.Where(held => held.Item == "bread").Select(held => held.At)];
+        List<Vector2> crayfish = [.. offered.Where(held => held.Item == "crayfish").Select(held => held.At)];
         string[] kinds = homes.TryGetValue(map.Id, out string[]? found) ? [.. found.Where(kind => IsOut(kind, state, map.Id == "volcano")).Select(kind => Dressed(kind, state, map.Id))] : [];
         wait -= delta;
         Leap(layer, state, map, waters, people, delta);
@@ -98,8 +108,8 @@ internal sealed class Wildlife(IArt art) : IWildlife
         // A map is stocked when first seen; after that, ones that were chased off drift back slowly.
         if (wait <= 0 && kinds.Length > 0)
         {
-            // Ducks keep to the water and are counted apart from whatever is on land.
-            foreach ((string[] flock, int most) in (ReadOnlySpan<(string[], int)>)[([.. kinds.Where(kind => !Paddles(kind))], crowd), ([.. kinds.Where(Paddles)], 3)])
+            // Ducks keep to the water and are counted apart from whatever is on land, and an otter takes none of their room.
+            foreach ((string[] flock, int most) in (ReadOnlySpan<(string[], int)>)[([.. kinds.Where(kind => !Paddles(kind))], crowd), ([.. kinds.Where(kind => Paddles(kind) && kind != "otter")], 3), ([.. kinds.Where(kind => kind == "otter")], 1)])
             {
                 int about = creatures.Count(creature => flock.Contains(creature.Kind));
 
@@ -130,7 +140,7 @@ internal sealed class Wildlife(IArt art) : IWildlife
 
             if (Paddles(creature.Kind))
             {
-                creature.Paddle(map, waters, people, bread, random, delta);
+                creature.Paddle(map, waters, people, creature.Kind == "otter" ? crayfish : bread, random, delta);
             }
             else
             {
@@ -161,6 +171,9 @@ internal sealed class Wildlife(IArt art) : IWildlife
             "bird" or "gull" or "parrot" => state.Phase != DayPhase.Evening,
             "frog" or "duck" or "whiteduck" or "swan" => state.World.Season != Season.Winter,
             "heron" => state.World.Season != Season.Winter && state.Phase != DayPhase.Evening,
+            "otter" => state.World.Season != Season.Winter,
+            // The raccoon waits for the light to go, and dozes through the cold.
+            "raccoon" => state.Phase == DayPhase.Evening && state.World.Season != Season.Winter,
             // Hedgehogs come out as the light goes, and sleep through the cold.
             "hedgehog" => state.Phase == DayPhase.Evening && state.World.Season != Season.Winter,
             // The volcano stays warm enough for lizards all year.
@@ -170,6 +183,11 @@ internal sealed class Wildlife(IArt art) : IWildlife
             "deer" => state.Phase != DayPhase.Afternoon,
             "fox" => state.Phase == DayPhase.Evening,
             "crab" => state.World.Season != Season.Winter,
+            // The fennec lies up through the heat of the day, and the puffin is at sea all winter.
+            "fennec" => state.Phase != DayPhase.Afternoon,
+            "puffin" => state.World.Season != Season.Winter && state.Phase != DayPhase.Evening,
+            // The moon hare is only abroad on the evening of a full moon.
+            "moonhare" => state.Phase == DayPhase.Evening && state.World.Moon == MoonPhase.Full,
             _ => true,
         };
 
@@ -180,15 +198,15 @@ internal sealed class Wildlife(IArt art) : IWildlife
         return kind switch { "rabbit" when snowy => "snowrabbit", "fox" when snowy => "snowfox", _ => kind };
     }
 
-    // Squirrels keep to the trees, and crabs and herons to the water's edge.
+    // Squirrels keep to the trees, and crabs, herons and seals to the water's edge.
     private static bool Suits(MapState map, string kind, Cell cell)
     {
-        if (kind is not ("squirrel" or "crab" or "heron"))
+        if (kind is not ("squirrel" or "crab" or "heron" or "seal" or "puffin"))
         {
             return true;
         }
 
-        int reach = kind switch { "crab" => 3, "heron" => 2, _ => 1 };
+        int reach = kind switch { "crab" or "puffin" => 3, "heron" or "seal" => 2, _ => 1 };
 
         for (int y = cell.Y - reach; y <= cell.Y + reach; y++)
         {
@@ -196,7 +214,7 @@ internal sealed class Wildlife(IArt art) : IWildlife
             {
                 Cell near = new(x, y);
 
-                if (map.Contains(near) && (kind is "crab" or "heron" ? map.GroundAt(near) == Ground.Water : map.ObjectAt(near) is { Kind: ObjectKind.Tree }))
+                if (map.Contains(near) && (kind is "crab" or "heron" or "seal" or "puffin" ? map.GroundAt(near) == Ground.Water : map.ObjectAt(near) is { Kind: ObjectKind.Tree }))
                 {
                     return true;
                 }
@@ -239,7 +257,7 @@ internal sealed class Wildlife(IArt art) : IWildlife
     }
 
     private static bool Paddles(string kind)
-        => kind is "duck" or "whiteduck" or "swan";
+        => kind is "duck" or "whiteduck" or "swan" or "otter";
 
     // Whether a duck there has water under all of it, its own ripples included.
     private static bool Swimmable(MapState map, IWaters waters, Vector2 feet)
@@ -254,7 +272,7 @@ internal sealed class Wildlife(IArt art) : IWildlife
 
     // Whatever swims passes over coral and chasm alike.
     private static bool Open(MapState map, Cell cell)
-        => map.Contains(cell) && (map.Id == "reef" || !map.IsBlocked(cell));
+        => map.Contains(cell) && (map.Id == "reef" ? map.BuildingAt(cell) is null : !map.IsBlocked(cell));
 
     // Where one stands with its feet in the middle of a tile.
     private static Vector2 Feet(Cell cell)
@@ -276,7 +294,7 @@ internal sealed class Wildlife(IArt art) : IWildlife
             {
                 // Each is one of its kind's colours, which is as much its own as where it sits.
                 Rect2 region = art.Region(art.Coat("wild_" + kind, random.Next(64)));
-                int pictures = kind switch { "heron" => 4, "deer" or "goat" or "fox" or "snowfox" or "hedgehog" => 3, _ => 2 };
+                int pictures = kind switch { "heron" => 4, "deer" or "goat" or "fox" or "snowfox" or "hedgehog" or "raccoon" or "seal" or "penguin" or "capybara" or "fennec" or "puffin" or "cogmouse" or "moonhare" => 3, _ => 2 };
                 Vector2 frame = new(region.Size.X / pictures, region.Size.Y);
                 Sprite2D node = new()
                 {
@@ -308,6 +326,7 @@ internal sealed class Wildlife(IArt art) : IWildlife
         private Vector2 away;
         private float rest;
         private float clock;
+        private float lingered;
         private float running;
         private float speed;
         private bool flying;
@@ -325,9 +344,9 @@ internal sealed class Wildlife(IArt art) : IWildlife
 
         private bool Flies => Kind is "bird" or "gull" or "parrot" or "heron";
 
-        private float Pace => Kind switch { "frog" => 30, "squirrel" => 40, "lizard" => 26, "deer" or "goat" => 12, "fox" or "snowfox" => 22, "hedgehog" => 14, "heron" => 7, "seahorse" => 6, "turtle" => 10, _ => 16 };
+        private float Pace => Kind switch { "frog" => 30, "squirrel" => 40, "lizard" => 26, "deer" or "goat" => 12, "fox" or "snowfox" => 22, "hedgehog" => 14, "heron" or "seal" => 7, "capybara" => 8, "penguin" or "puffin" => 12, "cogmouse" => 34, "seahorse" => 6, "turtle" => 10, _ => 16 };
 
-        private float Dash => Kind switch { "deer" or "goat" => 120, "crab" => 45, _ => 90 };
+        private float Dash => Kind switch { "deer" or "goat" => 120, "crab" or "penguin" or "puffin" => 45, "seal" or "capybara" => 30, _ => 90 };
 
         // Whether any of it could be on the screen.
         public bool Seen(Rect2 view)
@@ -437,7 +456,7 @@ internal sealed class Wildlife(IArt art) : IWildlife
             target = node.Position;
         }
 
-        // What one does standing still: a fish fins, a bird pecks, a crab waves, a deer puts its head down to graze and a fox sits.
+        // What one does standing still: a fish fins, a bird pecks, a crab waves, a deer puts its head down to graze, a fox, a fennec or a raccoon sits up, a seal barks, a penguin or a puffin flaps, a capybara settles down with its eyes shut, a clockwork mouse stops to look about and a moon hare sits up to look at the moon.
         private int Idling()
             => Kind switch
             {
@@ -446,7 +465,12 @@ internal sealed class Wildlife(IArt art) : IWildlife
                 "crab" => (int)(clock * 3) % 9 < 2 ? 1 : 0,
                 "deer" or "goat" => rest > 0.8f ? 2 : 0,
                 "heron" => clock % 6 < 0.6f ? 1 : 0,
-                "fox" or "snowfox" => rest > 1.5f ? 2 : 0,
+                "fox" or "snowfox" or "raccoon" or "fennec" or "capybara" => rest > 1.5f ? 2 : 0,
+                "puffin" => clock % 4 < 0.5f ? 2 : 0,
+                "cogmouse" => clock % 3 < 0.8f ? 2 : 0,
+                "moonhare" => clock % 7 < 5.5f ? 2 : 0,
+                "seal" => clock % 5 < 1.2f ? 2 : 0,
+                "penguin" => clock % 4 < 0.5f ? 2 : 0,
                 _ => 0,
             };
 
@@ -455,6 +479,13 @@ internal sealed class Wildlife(IArt art) : IWildlife
         {
             clock += delta;
             rest -= delta;
+
+            // A paddler cannot walk out of sight, so one that has had its time is simply gone after a while.
+            if (Leaving && (lingered += delta) > 25)
+            {
+                Gone = true;
+            }
+
             Vector2? treat = bread.Cast<Vector2?>().FirstOrDefault(holder => holder!.Value.DistanceTo(node.Position) < 120);
             Vector2? crowding = treat is null ? people.Cast<Vector2?>().FirstOrDefault(person => person!.Value.DistanceTo(node.Position) < 28) : null;
 
@@ -486,9 +517,7 @@ internal sealed class Wildlife(IArt art) : IWildlife
             Show(!moved && clock % (treat is null ? 7 : 1.6f) < (treat is null ? 1.2f : 0.7f) ? 1 : 0);
         }
 
-        // Somewhere to run to: well away from everyone and not back past whoever it runs from, or, cornered with nowhere
-        // ahead, anywhere well away; for one going for good, the nearest place out of sight. The nearest that will do is
-        // taken, so that it does not cross the whole map.
+        // Somewhere to run to: well away from everyone and not back past whoever it runs from, or, cornered with nowhere ahead, anywhere well away; for one going for good, the nearest place out of sight. The nearest that will do is taken, so that it does not cross the whole map.
         private Vector2 Refuge(MapState map, List<Vector2> people, Rect2 view, Random random, bool hiding)
         {
             Vector2? best = null;
@@ -573,8 +602,7 @@ internal sealed class Wildlife(IArt art) : IWildlife
             }
         }
 
-        // It flies up and away until it is out of sight, and then comes down somewhere else out of sight, unless it is
-        // going for good or there is nowhere unseen to land.
+        // It flies up and away until it is out of sight, and then comes down somewhere else out of sight, unless it is going for good or there is nowhere unseen to land.
         private void Fly(MapState map, List<Vector2> people, Rect2 view, Random random, float delta)
         {
             node.FlipH = away.X > 0;

@@ -99,9 +99,7 @@ internal sealed class PoseBook
     private Pose Passing()
         => new() { FootR = V(0f, 0f), FootL = V(0f, 0f) };
 
-    // In profile, as in Stardew Valley, the legs are a straight upturned V with both feet flat, whichever leg leads, and each
-    // arm swings whole from the shoulder against its leg. The far hip is two pixels ahead of the near one, which the legs'
-    // reach makes up for, so that the feet land in the same places on either stride.
+    // In profile, as in Stardew Valley, the legs are a straight upturned V with both feet flat, whichever leg leads, and each arm swings whole from the shoulder against its leg. The far hip is two pixels ahead of the near one, which the legs' reach makes up for, so that the feet land in the same places on either stride.
     private Pose Stride(float lead)
     {
         bool right = lead > 0f;
@@ -121,9 +119,7 @@ internal sealed class PoseBook
         };
     }
 
-    // The everyday run, timed as Stardew Valley's. From the front and behind each leg has a stride, a long spring and the
-    // stride again; in profile it has a long stride with both feet off the ground and then a shorter one with the legs
-    // passing. The frames are cut where either of the two changes: standing, then four for each leg.
+    // The everyday run, timed as Stardew Valley's. From the front and behind each leg has a stride, a long spring and the stride again; in profile it has a long stride with both feet off the ground and then a shorter one with the legs passing. The frames are cut where either of the two changes: standing, then four for each leg.
     private Pose[] Run()
         => [Passing(), .. Half(1f), Passing(), .. Half(-1f)];
 
@@ -163,8 +159,7 @@ internal sealed class PoseBook
             ProfileFootL = right ? back : front,
         };
 
-        // Seen from behind the spring is off the ground, with the body a pixel higher than from the front, and the arms
-        // swing at the sides, never in over the back.
+        // Seen from behind the spring is off the ground, with the body a pixel higher than from the front, and the arms swing at the sides, never in over the back.
         return spring with { FromBehind = spring with { Crouch = 1f, FootR = Airborne(spring.FootR), FootL = Airborne(spring.FootL), TuckR = false, TuckL = false } };
     }
 
@@ -224,9 +219,7 @@ internal sealed class PoseBook
     private static Vec3 Planted(float forward, float spread)
         => V(forward, 0f, spread);
 
-    // As in Stardew Valley, every heavy tool goes the same way: up over the right shoulder with the other hand across the
-    // chest, then both hands together down to the waist with a hop. A tool differs only in how far the body leans into the
-    // blow in profile, and in which way its head points and whether it is behind the body.
+    // As in Stardew Valley, every heavy tool goes the same way: up over the right shoulder with the other hand across the chest, then both hands together down to the waist with a hop. A tool differs only in how far the body leans into the blow in profile, and in which way its head points and whether it is behind the body.
     private Pose[] Heavy(params (float Lean, Vec3 Tool, bool Behind)[] swing)
     {
         Vec3[] right = [V(-0.5f, 5f, 2f), V(1f, 1f, -2f), V(2f, -2f, -2f), V(2f, -10f, -1.5f), V(2f, -6f, -1.5f)];
@@ -294,8 +287,7 @@ internal sealed class PoseBook
     private Pose[] Pickaxe()
         => Heavy((0f, V(0.3f, 1f), false), (-1f, V(-0.8f, 1f), true), (1f, V(1f, 0.6f), false), (2f, V(0.8f, -1f), false), (1f, V(0.8f, -0.9f), false));
 
-    // Crouched with the can, lifting it, and then a long pour, cut in two so that the water moves. As in Stardew Valley,
-    // both hands are on the can from the front.
+    // Crouched with the can, lifting it, and then a long pour, cut in two so that the water moves. As in Stardew Valley, both hands are on the can from the front.
     private Pose[] Water()
     {
         Pose Pouring(Pose profile, float height, float crouch, float headUp = 0f)
@@ -315,8 +307,7 @@ internal sealed class PoseBook
         ];
     }
 
-    // The two handed chop of a Stardew Valley sword or club: up to the brow, down past the chest and into a wide crouch.
-    // From the front both hands are together before the body; in profile the arms come over from behind the head.
+    // The two handed chop of a Stardew Valley sword or club: up to the brow, down past the chest and into a wide crouch. From the front both hands are together before the body; in profile the arms come over from behind the head.
     private Pose[] Chop()
     {
         Vec3[] front = [V(1f, 4f, -2f), V(1.5f, 1.5f, -2f), V(2f, -1f, -2f), V(2f, -4f, -2f), V(2f, -3f, -2f), V(2f, -3f, -2f)];
@@ -403,8 +394,7 @@ internal sealed class PoseBook
     private Pose Facing(Pose profile, Vec3 right, Vec3 left)
         => profile with { HandR = right, HandL = left, ProfileR = profile.HandR, ProfileL = profile.HandL };
 
-    // The rod goes the way a heavy tool does in Stardew Valley: over the shoulder and down, the arms coming from over the
-    // head in profile and staying up beside the shoulders from behind until the body drops at the end.
+    // The rod goes the way a heavy tool does in Stardew Valley: over the shoulder and down, the arms coming from over the head in profile and staying up beside the shoulders from behind until the body drops at the end.
     private Pose[] Cast()
     {
         Pose Thrown(Pose profile, (float Front, float FrontUp, float Back, float BackUp) step, Vec3 right, Vec3 left, float hands, float crouch, Vec3 drawn, Vec3 planted)
@@ -618,8 +608,7 @@ internal sealed class PoseBook
         ];
     }
 
-    // As in Stardew Valley: the mug comes up from the waist to the chest, is tipped back and sipped from three times over,
-    // and comes down again.
+    // As in Stardew Valley: the mug comes up from the waist to the chest, is tipped back and sipped from three times over, and comes down again.
     private Pose[] Drink()
     {
         Pose low = new() { Prop = Prop.Mug, HandR = V(1.5f, -5f, 1.6f), HandL = V(1.5f, -5f, 1.6f), Crouch = 1f, HeadU = -0.5f };
@@ -666,9 +655,7 @@ internal sealed class PoseBook
             new Pose { Mode = BodyMode.Soaking, Crouch = 6f, HandR = V(0.5f, -1.5f, 3.5f), HandL = V(0.5f, -1.5f, 3.5f), Eyes = EyeState.Closed, Mouth = MouthState.Smile },
         ];
 
-    // As in Stardew Valley, a seated figure sits as tall as a standing one, and the game draws it lower so that the hips
-    // come to the seat and the shins hang in front of it. Behind the body the legs run away from the viewer, so that the
-    // feet show higher from there than from the front.
+    // As in Stardew Valley, a seated figure sits as tall as a standing one, and the game draws it lower so that the hips come to the seat and the shins hang in front of it. Behind the body the legs run away from the viewer, so that the feet show higher from there than from the front.
     private Pose Seated(float crouch, float spread, Vec3 hands, Vec3 reach)
     {
         Pose facing = new()

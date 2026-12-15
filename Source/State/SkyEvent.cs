@@ -17,9 +17,12 @@ internal enum SkyEvent
 
     /// <summary>Mist over the morning.</summary>
     Fog,
+
+    /// <summary>A pod of sky whales drifting over on a clear afternoon.</summary>
+    Whales,
 }
 
-/// <summary>When each sky event can happen and which part of the day it shows in: mist in the morning, a rainbow in the afternoon, and stars and lights in the evening.</summary>
+/// <summary>When each sky event can happen and which part of the day it shows in: mist in the morning, a rainbow or sky whales in the afternoon, and stars and lights in the evening.</summary>
 internal static class SkyEventExtensions
 {
     extension(SkyEvent sky)
@@ -34,6 +37,7 @@ internal static class SkyEventExtensions
             SkyEvent.Aurora => "the northern lights will come out in the evening",
             SkyEvent.Rainbow => "a rainbow will stand over the afternoon, with easy fish and generous woods",
             SkyEvent.Fog => "mist will lie over the morning, and fish bite quickly in it",
+            SkyEvent.Whales => "sky whales will drift over in the afternoon, and they answer whoever dances below",
             _ => "a quiet sky, with nothing to mark",
         };
 
@@ -44,6 +48,7 @@ internal static class SkyEventExtensions
             SkyEvent.Aurora => "Aurora",
             SkyEvent.Rainbow => "Rainbow",
             SkyEvent.Fog => "Morning mist",
+            SkyEvent.Whales => "Sky whales",
             _ => "",
         };
 
@@ -59,6 +64,7 @@ internal static class SkyEventExtensions
                 SkyEvent.Aurora => weather == Weather.Sunny && season == Season.Winter,
                 SkyEvent.Rainbow => weather == Weather.Sunny && season != Season.Winter && before is Weather.Rain or Weather.Storm,
                 SkyEvent.Fog => weather == Weather.Sunny && season is Season.Spring or Season.Fall,
+                SkyEvent.Whales => weather == Weather.Sunny && season != Season.Winter,
                 _ => true,
             };
     }
@@ -71,6 +77,7 @@ internal static class SkyEventExtensions
             SkyEvent.MeteorShower or SkyEvent.Aurora when state.Phase == DayPhase.Evening => state.World.Sky,
             SkyEvent.Rainbow when state.Phase == DayPhase.Afternoon => SkyEvent.Rainbow,
             SkyEvent.Fog when state.Phase == DayPhase.Morning => SkyEvent.Fog,
+            SkyEvent.Whales when state.Phase == DayPhase.Afternoon => SkyEvent.Whales,
             _ => SkyEvent.None,
         };
     }

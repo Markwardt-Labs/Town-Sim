@@ -75,21 +75,38 @@ internal sealed class GameLauncher(ISimulation.IFactory simulations, IStoryDirec
             return (null, $"Port {Port} is in use. Close the other game or turn off 'Let friends join'.");
         }
 
-        IStoryDirector director = directors.Create(settings.Ai, Path.Combine(folder.Root, "ai", save));
-        return (new HostSession(simulation, director, transport, wire, json, saves, save, character?.Name, settings.Key, character?.Look), "");
+        try
+        {
+            IStoryDirector director = directors.Create(settings.Ai, Path.Combine(folder.Root, "ai", save));
+            return (new HostSession(simulation, director, transport, wire, json, saves, save, character?.Name, settings.Key, character?.Look), "");
+        }
+        catch (Exception)
+        {
+            transport?.Dispose();
+            throw;
+        }
     }
 
     /// <inheritdoc />
     public (IGameSession? Session, string Problem) Join(string address, Settings settings, Newcomer? character)
     {
-        string[] parts = address.Trim().Split(':');
+        string text = address.Trim();
+        int split = text.StartsWith('[') ? text.IndexOf("]:", StringComparison.Ordinal) : text.Count(letter => letter == ':') == 1 ? text.IndexOf(':') : -1;
+        string host = split < 0 ? text.Trim('[', ']') : text[..split].Trim('[', ']');
 
-        if (parts[0].Length == 0 || parts.Length > 2 || (parts.Length == 2 && !int.TryParse(parts[1], out _)))
+        if (!text.StartsWith('[') && text.Count(letter => letter == ':') > 1 && !System.Net.IPAddress.TryParse(text, out _))
+        {
+            host = "";
+        }
+
+        string? port = split < 0 ? null : text[(split + (text.StartsWith('[') ? 2 : 1))..];
+
+        if (host.Length == 0 || (port is not null && (!int.TryParse(port, out int chosen) || chosen is < 1 or > 65535)))
         {
             return (null, "Enter an address such as 192.168.1.20");
         }
 
-        ITransport? transport = transports.Join(parts[0], parts.Length == 2 ? int.Parse(parts[1]) : Port);
+        ITransport? transport = transports.Join(host, port is null ? Port : int.Parse(port));
         return transport is null ? (null, "That address cannot be reached.") : (new ClientSession(transport, wire, movement, character?.Name, settings.Key, character?.Look), "");
     }
 

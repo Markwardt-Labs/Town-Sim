@@ -34,7 +34,20 @@ internal sealed class BuilderRescueTests(Node testScene) : TestClass(testScene)
         game.Messages.ShouldContain("The builders dug up what was planted in their way and left it by the door.");
     }
 
-    /// <summary>With nothing growing there, builders say nothing of it.</summary>
+    /// <summary>A regrowing plant that has already paid out gives no seed back to the builders.</summary>
+    [Test]
+    public void APlantThatHasAlreadyYieldedGivesNoSeedBack()
+    {
+        Cell spent = new(28, 27);
+        game.Farm.Soil[game.Farm.Index(spent)] = new SoilState { Crop = "pumpkin", Days = 1, Harvested = true };
+
+        Build("well");
+
+        game.Farm.SoilAt(spent).ShouldBeNull();
+        Dropped("pumpkin_seeds").ShouldBe(0);
+    }
+
+    /// <summary>A young cross-bred flower has no seed to give back.</summary>
     [Test]
     public void AYoungCrossBredFlowerHasNoSeedToGiveBack()
     {

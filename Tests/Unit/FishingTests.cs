@@ -139,7 +139,7 @@ internal sealed class FishingTests(Node testScene) : TestClass(testScene)
         Cast();
         Bite();
         game.Context.Events.Clear();
-        game.Run(41);
+        game.Run(121);
         player.Activity.ShouldBe(PlayerActivity.Idle);
         game.Messages.ShouldContain("It got away.");
 

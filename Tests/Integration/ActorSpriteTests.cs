@@ -239,6 +239,32 @@ internal sealed class ActorSpriteTests(Node testScene) : TestClass(testScene)
         hat.Visible.ShouldBeFalse();
     }
 
+    /// <summary>A hat faces the viewer when the body does, as when eating, whichever way the farmer was turned.</summary>
+    [Test]
+    public void AHatFacesTheViewerWithTheBody()
+    {
+        Sprite2D hat = actor.GetChild<Sprite2D>(7);
+        Rect2 region = screens.Art.Region("hat_crown");
+        actor.Wear("crown");
+        actor.Pose(Vector2.Zero, Direction.Left, "", "", 1);
+        actor.Animate(new ActorStatus { Act = PlayerAct.Eating, Held = "bread" }, 0, 0.01f);
+
+        actor.Animation.ShouldBe("eat");
+        hat.RegionRect.Position.X.ShouldBe(region.Position.X + ((int)Direction.Down * 16));
+    }
+
+    /// <summary>Whoever is in a boat stays as low in it when they fish or eat as when they row.</summary>
+    [Test]
+    public void ARowerKeepsDownInTheBoat()
+    {
+        Step(new ActorStatus { Afloat = true }, Vector2.Zero, 0.05f);
+        float rowing = Body().Offset.Y;
+
+        Step(new ActorStatus { Afloat = true, Act = PlayerAct.Eating, Held = "bread" }, Vector2.Zero, 0.05f);
+
+        Body().Offset.Y.ShouldBe(rowing);
+    }
+
     /// <summary>A seated figure is painted as tall as a standing one and drawn lower, so that its hips come to the seat.</summary>
     [Test]
     public void ASeatedFigureIsDrawnLower()

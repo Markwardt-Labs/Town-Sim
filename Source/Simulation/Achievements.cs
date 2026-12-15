@@ -31,7 +31,7 @@ internal sealed class Achievements : IAchievements
             {
                 string enemy = context.Catalog.Enemies[hunt.Enemy].Name.ToLowerInvariant();
                 string article = "aeiou".Contains(enemy[0]) ? "an" : "a";
-                world.Letters.Add(new Letter { Id = world.NextId++, From = "The valley wardens", Text = $"{hunt.Goal} times {article} {enemy} has troubled the valley and been seen off. With our thanks, something for your trouble.", Gift = hunt.Gift, Day = world.Day });
+                world.Letters.Add(new Letter { Id = world.NextId++, From = "The valley wardens", Text = $"{char.ToUpperInvariant(article[0])}{article[1..]} {enemy} has troubled the valley and been seen off {hunt.Goal} times over. With our thanks, something for your trouble.", Gift = hunt.Gift, Day = world.Day });
                 context.Toast(null, "The wardens have sent something. Check the mailbox.");
             }
         }

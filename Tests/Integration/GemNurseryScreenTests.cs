@@ -36,7 +36,7 @@ internal sealed class GemNurseryScreenTests(Node testScene) : TestClass(testScen
         screen._Process(0.05);
 
         Drawn(screen, "gem_nursery").ShouldBe(1);
-        Drawn(screen, "gem_nursery_emerald").ShouldBe(1);
+        Enumerable.Range(0, 3).Sum(frame => Drawn(screen, "gem_nursery_emerald_work" + frame)).ShouldBe(1, "a growing gem is drawn at its work");
         Drawn(screen, "gem_nursery_ready_ruby").ShouldBe(1);
         Drawn(screen, "item_ruby").ShouldBe(1);
         Enumerable.Range(0, 12).Sum(frame => Drawn(screen, "fx_twinkle_" + frame)).ShouldBe(2);

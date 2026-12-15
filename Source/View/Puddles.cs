@@ -45,10 +45,10 @@ internal sealed class Puddles(IArt art) : IPuddles
     /// <inheritdoc />
     public Vector2? Step(Node2D ground, Node2D layer, GameState state, MapState map, Rect2 view, float delta)
     {
-        bool raining = state.World.Weather is Weather.Rain or Weather.Storm;
+        bool raining = map.Falling(state.World.Weather) is Weather.Rain or Weather.Storm;
 
         // The water still stands under the rainbow that follows a wet day.
-        if ((!raining && state.Overhead != SkyEvent.Rainbow) || map.IsIndoors || map.Id is "dunes" or "volcano" || map.Snowbound(state.World.Season))
+        if ((!raining && state.Overhead != SkyEvent.Rainbow) || map.IsIndoors || map.Id is "dunes" or "volcano" or "skyholm" || map.Snowbound(state.World.Season))
         {
             Clear();
             return null;
@@ -75,7 +75,7 @@ internal sealed class Puddles(IArt art) : IPuddles
 
         foreach (PlayerState player in state.Players.Values.Where(player => player.Connected && player.Map == map.Id))
         {
-            splash = Wade(layer, "player:" + player.Id, player.X, player.Y, player.Moving) ?? splash;
+            splash = Wade(layer, "player:" + player.Id, player.X, player.Y, player.Moving && !player.Flying) ?? splash;
         }
 
         foreach (VillagerState villager in state.Villagers.Values.Where(villager => villager.Arrived && villager.Map == map.Id))
@@ -85,7 +85,7 @@ internal sealed class Puddles(IArt art) : IPuddles
 
         foreach (PetState pet in state.Pets.Where(pet => pet.Map == map.Id))
         {
-            splash = Wade(layer, "pet:" + pet.Name, pet.X, pet.Y, pet.Moving) ?? splash;
+            splash = Wade(layer, "pet:" + pet.Id, pet.X, pet.Y, pet.Moving) ?? splash;
         }
 
         return splash;

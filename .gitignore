@@ -37,6 +37,6 @@ export.cfg
 
 # Mono-specific ignores
 mono_crash.*.json
-data_*/
+/Build/**/data_*/
 
 .liveai-temp/

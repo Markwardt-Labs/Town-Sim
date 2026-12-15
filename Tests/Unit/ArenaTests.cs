@@ -101,6 +101,19 @@ internal sealed class ArenaTests(Node testScene) : TestClass(testScene)
         game.World.Money.ShouldBe(600);
     }
 
+    /// <summary>A spit still in the air when the wave is won goes out with it.</summary>
+    [Test]
+    public void AWonWaveLeavesNothingInTheAir()
+    {
+        Ring();
+        Fight();
+        game.State.Shots.Add(new ShotState { Id = game.World.NextId++, Map = "arena", Kind = "spit", X = player.X, Y = player.Y, Life = 5, Power = 500 });
+        Win();
+
+        game.State.Shots.ShouldBeEmpty();
+        Bout.Running.ShouldBeTrue();
+    }
+
     /// <summary>The strongbox and the gong only answer a farmer standing beside them in the arena.</summary>
     [Test]
     public void NothingIsClaimedFromAfar()
@@ -527,6 +540,17 @@ internal sealed class ArenaTests(Node testScene) : TestClass(testScene)
         EndDay();
 
         game.State.Drops.ShouldContain(drop => drop.Item == "champion_standard");
+
+        // Nor is any other award, though it lies under a heap of newer things.
+        game.Context.Drop("racing_trophy", 1, "settlement", bo.X, bo.Y);
+
+        for (int spare = 0; spare < 61; spare++)
+        {
+            game.Context.Drop("wood", 1, "settlement", bo.X, bo.Y);
+        }
+
+        game.Services.Days.Advance(game.Context);
+        game.State.Drops.ShouldContain(drop => drop.Item == "racing_trophy");
     }
 
     /// <summary>A farmer lying on the sand pays no fee, even when the others' going to bed is what ends the day.</summary>

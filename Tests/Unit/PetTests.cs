@@ -62,9 +62,12 @@ internal sealed class PetTests(Node testScene) : TestClass(testScene)
         Adopt("dog");
         PetState dog = game.State.Pets.Single();
 
-        player.Visiting = "hazel";
-        game.Send(player, CommandKind.Christen, number: dog.Id, text: "Rex");
-        dog.Name.ShouldBe("Bracken");
+        foreach (string? elsewhere in (string?[])[null, "hazel"])
+        {
+            player.Visiting = elsewhere;
+            game.Send(player, CommandKind.Christen, number: dog.Id, text: "Rex");
+            dog.Name.ShouldBe("Bracken");
+        }
 
         player.Visiting = "wren";
         game.Send(player, CommandKind.Christen, number: dog.Id, text: "Rex");
@@ -399,13 +402,54 @@ internal sealed class PetTests(Node testScene) : TestClass(testScene)
     [Test]
     public void EveryKindCanBeTakenIn()
     {
-        foreach (PetInfo info in game.Services.Catalog.Pets)
+        foreach (PetInfo info in game.Services.Catalog.Pets.Where(pet => pet.Builder is null))
         {
             Beside(info.Kind);
         }
 
         game.State.Pets.Select(pet => pet.Name).ShouldBe(["Bracken", "Soot", "Thistle", "Mango", "Pebble", "Conker"]);
         game.State.Pets.Select(pet => (pet.X, pet.Y)).ShouldBeUnique();
+    }
+
+    /// <summary>The tinker builds a wind-up owl from parts, which draws things in from farther off once wound and at heel.</summary>
+    [Test]
+    public void AWoundOwlDrawsThingsIn()
+    {
+        game.Arrive("tamsin");
+        game.World.Projects.Add("workshop");
+        Adopt("cogowl");
+        game.State.Pets.ShouldBeEmpty("there are no parts for it yet");
+
+        game.Hold(player, "brass_bar", 3);
+        player.Inventory.Add(game.Context.Catalog.Items["brass_cog"], 10);
+        player.Inventory.Add(game.Context.Catalog.Items["coil_spring"], 6);
+        Adopt("cogowl");
+
+        PetState owl = game.State.Pets.Single();
+        player.Visiting = "tamsin";
+        game.Send(player, CommandKind.Christen, number: owl.Id, text: "Ticker");
+        owl.Name.ShouldBe("Ticker", "its builder can name it, whether or not the pet keeper has moved in");
+        game.Send(player, CommandKind.Christen, number: owl.Id, text: "Tick");
+        (game.World.Money, player.Inventory.CountOf("brass_cog")).ShouldBe((8500, 0));
+        game.State.HasOwl(player).ShouldBeFalse();
+
+        player.Inventory[player.Selected] = null;
+        game.Stand(player, new Cell((int)owl.X - 1, (int)owl.Y));
+        Tend(owl);
+        game.Messages.ShouldContain("You wind Tick up for the day.");
+        Tend(owl);
+        game.Run(0.2f);
+        game.State.HasOwl(player).ShouldBeTrue();
+
+        game.Clear(game.Farm, field, 8);
+        game.Stand(player, field);
+        game.Context.Drop("wood", 1, "settlement", player.X + 5, player.Y);
+        DropState drop = game.State.Drops.Last();
+        game.Run(0.2f);
+        drop.X.ShouldBeLessThan(player.X + 5);
+
+        game.Services.Pets.NewDay(game.Context);
+        game.State.HasOwl(player).ShouldBeFalse("it has wound down overnight");
     }
 
     /// <summary>A fond rabbit out walking noses out wild food, a few times a day at most.</summary>
@@ -476,6 +520,39 @@ internal sealed class PetTests(Node testScene) : TestClass(testScene)
 
     private void Adopt(string kind)
         => game.Send(player, CommandKind.AdoptPet, text: kind);
+
+    /// <summary>A very fond pet answers a gesture with a trick, stands still for it, and grows fonder by the first of the day.</summary>
+    [Test]
+    public void AFondPetAnswersAGestureWithATrick()
+    {
+        PetState dog = Beside("dog");
+        dog.Affection = 60;
+
+        game.Send(player, CommandKind.Emote, number: 4);
+
+        dog.Trick.ShouldBe(PetTrick.Spin);
+        dog.Affection.ShouldBe(63);
+        Step(3);
+        dog.Trick.ShouldBe(PetTrick.None);
+
+        game.Run(1.1f);
+        game.Send(player, CommandKind.Emote, number: 0);
+        dog.Trick.ShouldBe(PetTrick.Greet);
+        dog.Affection.ShouldBe(63, "only the first of a day");
+    }
+
+    /// <summary>A pet that hardly knows its farmer only looks.</summary>
+    [Test]
+    public void AShyPetDoesNoTricks()
+    {
+        PetState dog = Beside("dog");
+        dog.Affection = 20;
+
+        game.Send(player, CommandKind.Emote, number: 0);
+
+        dog.Trick.ShouldBe(PetTrick.None);
+        dog.Affection.ShouldBe(20);
+    }
 
     /// <summary>A pet standing on a path stone can still be petted.</summary>
     [Test]

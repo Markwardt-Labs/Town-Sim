@@ -359,6 +359,8 @@ internal sealed class HideAndSeekTests(Node testScene) : TestClass(testScene)
         hider.Map.ShouldBe("settlement");
         MapState map = game.State.Maps[hider.Map];
         game.Stand(game.Player, new Cell(hider.Spot.X, hider.Spot.Y + 1), hider.Map);
+        // A weed may well be growing where they stand.
+        map.Objects.Remove(map.Index(hider.Spot));
 
         foreach (string seed in (string[])["acorn", "apple_sapling"])
         {

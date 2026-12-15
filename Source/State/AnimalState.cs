@@ -56,4 +56,22 @@ internal sealed class AnimalState
 
     /// <summary>Gets or sets the seconds left of eating what it was handed, which it stands still for.</summary>
     public float Munching { get; set; }
+
+    /// <summary>Gets or sets whether a young one is on the way, to be there in the morning.</summary>
+    public bool Expecting { get; set; }
+
+    /// <summary>Gets or sets the day it was born on the farm; 0 for one that was bought.</summary>
+    public int Born { get; set; }
+
+    /// <summary>Gets or sets the number that picks its coat in place of its own, handed down from the one it takes after.</summary>
+    public int? Look { get; set; }
+
+    /// <summary>Gets or sets whether it has the rare golden coat, and gives finer goods for it.</summary>
+    public bool Golden { get; set; }
+
+    /// <summary>Tells whether it is still little, and gives nothing yet.</summary>
+    /// <param name="day">Today.</param>
+    /// <returns>Whether it was born too lately to be grown.</returns>
+    public bool IsYoung(int day)
+        => Born > 0 && day - Born < 5;
 }

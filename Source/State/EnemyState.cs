@@ -30,6 +30,9 @@ internal sealed class EnemyState
     /// <summary>Gets or sets how much harder than usual it hits, in hundredths; none outside the arena.</summary>
     public int Fierce { get; set; }
 
+    /// <summary>Gets or sets whether it is a champion: bigger of health and blow than its kind, and worth more.</summary>
+    public bool Champion { get; set; }
+
     /// <summary>Gets or sets the seconds it is still flinching.</summary>
     public float Hurt { get; set; }
 

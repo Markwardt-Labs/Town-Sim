@@ -255,6 +255,9 @@ internal sealed class PlayerState
     /// <summary>Gets or sets what they get on when they mount: "horse" or a vehicle.</summary>
     public string Ride { get; set; } = "horse";
 
+    /// <summary>Gets or sets the coat or paint this farmer has on each ride, where it is not the usual.</summary>
+    public Dictionary<string, string> Paints { get; set; } = [];
+
     /// <summary>Gets or sets how much work is left in the coal already in the boiler of what they drive.</summary>
     public int Steam { get; set; }
 
@@ -265,6 +268,10 @@ internal sealed class PlayerState
     /// <summary>Gets a value indicating whether they are up in the air, over whatever stands below.</summary>
     [JsonIgnore]
     public bool Flying => Driving == "gyrocopter";
+
+    /// <summary>Gets the coat or paint of what they are aboard, empty for the usual and on foot.</summary>
+    [JsonIgnore]
+    public string RidePaint => Mounted ? PaintOf(Ride) : "";
 
     /// <summary>Gets or sets a value indicating whether they are out in the rowboat.</summary>
     public bool Afloat { get; set; }
@@ -345,6 +352,12 @@ internal sealed class PlayerState
 
     /// <summary>Gets or sets the day the northern lights last rested them.</summary>
     public int AuroraDay { get; set; }
+
+    /// <summary>Gets or sets the day a sky whale last answered their dancing.</summary>
+    public int WhaleDay { get; set; }
+
+    /// <summary>Gets or sets the day they last danced under a full moon.</summary>
+    public int MoonDay { get; set; }
 
     /// <summary>Gets or sets the day of the last wish made at the well.</summary>
     public int Wished { get; set; }
@@ -458,6 +471,12 @@ internal sealed class PlayerState
         => Afloat ? (Strider ? 4.5f : 4.2f) : (Mounted ? Driving switch { "velocipede" => 11f, "tractor" => 5f, "strider" => 4.5f, "gyrocopter" => 10f, _ => 8f } : Map == "reef" ? Boots == "flippers" ? 5.5f : Ring == "pearl_ring" || ActiveBrew(minutes) == BrewKind.Gills ? 4.6f : 4f : 5f) + (ActiveBrew(minutes) == BrewKind.Quicksilver ? 2.3f : ActiveBuff(minutes) == BuffKind.Speed || minutes < StrideUntil ? 1.5f : 0) + Hurry + (Ring == "emerald_ring" ? 0.8f : 0) + (Strider ? 0.3f : 0) + (Mellow(minutes) ? 0.6f : 0)
             + Boots switch { "springheel_boots" => 0.7f, "wyrmscale_boots" => 0.5f, "linen_boots" => 0.6f, "fur_boots" => 0.4f, "salamander_boots" => 0.5f, "gel_boots" => 0.6f, "sea_boots" => 0.5f, "piston_boots" => 0.8f, _ => 0f };
 
+    /// <summary>Gets the coat or paint this farmer has on a ride.</summary>
+    /// <param name="ride">"horse" or a vehicle.</param>
+    /// <returns>The paint, empty for the usual.</returns>
+    public string PaintOf(string ride)
+        => Paints.GetValueOrDefault(ride, "");
+
     /// <summary>Tells whether any of their feet are on a tile, so that nothing solid may be put there.</summary>
     /// <param name="cell">The tile.</param>
     /// <returns>Whether they are on it.</returns>
@@ -486,6 +505,13 @@ internal static class PlayerStateExtensions
 {
     extension(PlayerState player)
     {
+        /// <summary>Tells whether there is any point in them having something to eat or drink.</summary>
+        /// <param name="food">What it is.</param>
+        /// <returns>False when they are full and it would do nothing else for them.</returns>
+        public bool Wants(ItemInfo food)
+            // A brew that only works its effect is worth drinking on a full stomach.
+            => food.Buff != BuffKind.None || (food.Kind == ItemKind.Brew && food.Energy <= 0) || player.Energy < player.MaxEnergy || player.Health < player.MaxHealth;
+
         /// <summary>Gets a value indicating whether the pack is of the right size and what is held is a slot of its hotbar.</summary>
         public bool IsWhole => player.Inventory.Count == 36 && player.Selected is >= 0 and < 12;
     }

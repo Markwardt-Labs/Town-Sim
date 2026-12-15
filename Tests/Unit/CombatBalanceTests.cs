@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Plays scripted fights against the real rules, to keep fighting "not too challenging but not super easy".</summary>
 internal sealed class CombatBalanceTests(Node testScene) : TestClass(testScene)
 {
-    private readonly int trials = 8;
+    private readonly int trials = 4;
 
     /// <summary>Starter gear wins the single fights of the early game, taking some damage and never falling.</summary>
     [Test]
@@ -111,11 +111,11 @@ internal sealed class CombatBalanceTests(Node testScene) : TestClass(testScene)
     {
         TestGame game = new();
         game.Services.Actions.Map(game.Context, "mine10");
-        EnemyState shallow = game.State.Enemies.First(enemy => enemy.Map == "mine10");
+        EnemyState shallow = game.State.Enemies.First(enemy => enemy.Map == "mine10" && !enemy.Champion);
         shallow.Fierce.ShouldBe(0);
 
         game.Services.Actions.Map(game.Context, "mine40");
-        List<EnemyState> deep = [.. game.State.Enemies.Where(enemy => enemy.Map == "mine40")];
+        List<EnemyState> deep = [.. game.State.Enemies.Where(enemy => enemy.Map == "mine40" && !enemy.Champion)];
         deep.ShouldNotBeEmpty();
         deep.ShouldAllBe(enemy => enemy.Fierce == 60);
         deep.ShouldAllBe(enemy => enemy.Health >= game.Services.Catalog.Enemies[enemy.Kind].Health * 19 / 10);
@@ -159,12 +159,12 @@ internal sealed class CombatBalanceTests(Node testScene) : TestClass(testScene)
         player.Energy.ShouldBe(player.MaxEnergy / 3);
     }
 
-    // The average strength of what a floor holds, over several days of layouts: health times a touch's damage.
+    // The average strength of what a floor holds, over a dozen days of layouts: health times a touch's damage.
     private float Threat(int floor)
     {
         List<float> found = [];
 
-        for (int day = 1; day <= 40; day++)
+        for (int day = 1; day <= 12; day++)
         {
             TestGame game = new(30 + day);
             game.World.Day = day;

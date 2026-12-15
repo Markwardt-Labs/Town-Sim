@@ -57,7 +57,7 @@ internal sealed class ScriptedStoryteller(IDirectorActions actions, IErrands err
                 actions.Encounter(context, "forage", context.State.World.Cleared.Contains("causeway") && context.Random.Next(2) == 0 ? "coast" : context.State.World.Cleared.Contains("log") ? "forest" : "settlement", 3, "The morning dew brought up a crop of wild things.");
                 break;
             case 2:
-                actions.SendLetter(context, info.Name, "I found a spare one of these. Thought of you.", info.Stock.FirstOrDefault(offer => context.Catalog.Items[offer.Item] is { Kind: not ItemKind.Tool, Price: > 0 and <= 100 })?.Item ?? "bread");
+                actions.SendLetter(context, info.Name, "I found a spare one of these. Thought of you.", info.Stock.FirstOrDefault(offer => context.Catalog.Items[offer.Item].Price <= 100 && actions.Giftable(context, offer.Item))?.Item ?? "bread");
                 break;
         }
 
@@ -115,8 +115,7 @@ internal sealed class ScriptedStoryteller(IDirectorActions actions, IErrands err
         return new DialogueReply { Line = line, Choices = first ? ["How are you settling in?", "Do you need anything?", "See you around."] : [] };
     }
 
-    // What they say when nobody asks them anything: their own words, what suits this part of the day and the season, the weather when it is
-    // worth a remark, and something about what the farmer they are talking to has with them.
+    // What they say when nobody asks them anything: their own words, what suits this part of the day and the season, the weather when it is worth a remark, and something about what the farmer they are talking to has with them.
     private string Line(ISimContext context, VillagerInfo info, PlayerState? player = null)
     {
         List<string> words = [.. info.Lines];

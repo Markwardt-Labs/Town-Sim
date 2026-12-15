@@ -22,8 +22,10 @@ internal sealed class MineThemeTests(Node testScene) : TestClass(testScene)
 
         made.Where(entry => entry.Floor == 1 || entry.Floor % 5 == 0).ShouldAllBe(entry => entry.Theme.Length == 0);
         made.Where(entry => entry.Theme == "infested").ShouldAllBe(entry => entry.Floor >= 3);
+        made.Where(entry => entry.Theme == "flooded").ShouldAllBe(entry => entry.Floor >= 3);
+        made.Where(entry => entry.Theme == "clockwork").ShouldAllBe(entry => entry.Floor >= 4);
         made.Where(entry => entry.Theme == "crystal").ShouldAllBe(entry => entry.Floor >= 6);
-        made.Select(entry => entry.Theme).Distinct().Order().ShouldBe(["", "crystal", "fossil", "grotto", "infested"]);
+        made.Select(entry => entry.Theme).Distinct().Order().ShouldBe(["", "clockwork", "crystal", "flooded", "fossil", "grotto", "infested"]);
         made.Count(entry => entry.Theme.Length == 0).ShouldBeGreaterThan(made.Count / 2);
     }
 
@@ -41,7 +43,17 @@ internal sealed class MineThemeTests(Node testScene) : TestClass(testScene)
         crystal.Objects.Values.Count(found => found.Item == "ore_crystal").ShouldBeGreaterThanOrEqualTo(8);
         fossil.Objects.Values.Count(found => found.Kind == ObjectKind.DigSpot).ShouldBeGreaterThan(0);
         plain.Objects.Values.ShouldNotContain(found => found.Kind == ObjectKind.DigSpot);
+
+        MapState clockwork = Generated("clockwork");
+        clockwork.Objects.Values.Count(found => found.Item == "ore_cogs").ShouldBeGreaterThan(0);
+        clockwork.Objects.Values.Count(found => found.Item == "salvage").ShouldBeGreaterThan(0);
+
+        MapState flooded = Generated("flooded");
+        Water(flooded).ShouldBeGreaterThan(Water(plain));
     }
+
+    private int Water(MapState map)
+        => Enumerable.Range(0, map.Width * map.Height).Count(index => map.GroundAt(map.CellAt(index)) == Ground.Water);
 
     /// <summary>The same world lays out the same floor on the same day, and another day another.</summary>
     [Test]
@@ -60,7 +72,7 @@ internal sealed class MineThemeTests(Node testScene) : TestClass(testScene)
     [Test]
     public void EnteringNamesTheTheme()
     {
-        foreach ((string theme, string words) in (ReadOnlySpan<(string, string)>)[("grotto", ": a mushroom grotto"), ("crystal", ": a crystal hollow"), ("fossil", ": an old fossil bed"), ("infested", ": it is crawling! Clear it out"), ("", "")])
+        foreach ((string theme, string words) in (ReadOnlySpan<(string, string)>)[("grotto", ": a mushroom grotto"), ("crystal", ": a crystal hollow"), ("fossil", ": an old fossil bed"), ("infested", ": it is crawling! Clear it out"), ("flooded", ": a flooded gallery"), ("clockwork", ": the Aurel's clockwork breaks through the rock"), ("", "")])
         {
             int floor = Seek(theme);
             game.Context.Events.Clear();
@@ -69,6 +81,28 @@ internal sealed class MineThemeTests(Node testScene) : TestClass(testScene)
 
             game.Messages.ShouldContain($"Mine floor {floor}{words}");
         }
+    }
+
+    /// <summary>A cog vein gives whole cogs, and the scrap heaps beside it are picked over as they are in the Undervault.</summary>
+    [Test]
+    public void ClockworkGivesUpItsParts()
+    {
+        MapState mine = game.Services.Actions.Map(game.Context, $"mine{Seek("clockwork")}");
+        game.State.Enemies.Clear();
+        Cell vein = new(15, 12);
+        game.Stand(player, new Cell(vein.X, vein.Y + 1), mine.Id);
+        mine.Objects[mine.Index(vein)] = new MapObject { Kind = ObjectKind.Ore, Item = "ore_cogs", Health = 1 };
+        game.Hold(player, "pickaxe");
+
+        game.Use(player, vein);
+
+        (player.Inventory.CountOf("brass_cog") + game.State.Drops.Count(drop => drop.Item == "brass_cog")).ShouldBeGreaterThan(0);
+
+        mine.Objects[mine.Index(vein)] = new MapObject { Kind = ObjectKind.Urn, Item = "salvage", Health = 1 };
+        game.Services.Combat.Smash(game.Context, player, mine, vein);
+
+        mine.ObjectAt(vein).ShouldBeNull();
+        game.World.Total("urns").ShouldBe(1);
     }
 
     /// <summary>The monsters of an infested floor can all be walked to, once the rocks are out of the way.</summary>

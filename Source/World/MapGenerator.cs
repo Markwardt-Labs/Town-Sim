@@ -394,8 +394,7 @@ internal sealed class MapGenerator(ICatalog catalog) : IMapGenerator
         return map;
     }
 
-    // An old floor has broken up round its edges: here the grass has eaten into it, there a flag or two lies out in the turf.
-    // The way in off the path is left whole, and no dice are thrown, so that all else lies as it would have.
+    // An old floor has broken up round its edges: here the grass has eaten into it, there a flag or two lies out in the turf. The way in off the path is left whole, and no dice are thrown, so that all else lies as it would have.
     private void Crumble(MapState map, int left, int top, int width, int height)
     {
         int right = left + width - 1;
@@ -588,8 +587,7 @@ internal sealed class MapGenerator(ICatalog catalog) : IMapGenerator
         Pool(map, 31, 24, 4, 3);
         Fill(map, 23, 0, 2, 7, Ground.Bridge);
 
-        // Winding tracks, which nothing grows or stands on, lead from the landing to every shore. Each is two wide and
-        // steps aside by no more than one at a time, so it never breaks.
+        // Winding tracks, which nothing grows or stands on, lead from the landing to every shore. Each is two wide and steps aside by no more than one at a time, so it never breaks.
         for (int row = 7; row <= 30; row++)
         {
             Fill(map, 23 + (int)MathF.Round(MathF.Sin((row - 7) / 3f)), row, 2, 1, Ground.Path);
@@ -653,7 +651,7 @@ internal sealed class MapGenerator(ICatalog catalog) : IMapGenerator
 
         // The back wall from the right, leaving the bed its corner and the windows their light.
         List<Cell> back = [.. Enumerable.Range(3, right - 2).Reverse().Where(column => (column - 2) % 4 != 0).Select(column => new Cell(column, 2)).Where(Open)];
-        List<Cell> spots = [.. back.Take(2), .. new Cell[] { new(1, low), new(right, low) }.Where(Open), .. back.Skip(2).Take(1), .. new Cell[] { new(right, low - 3) }.Where(Open)];
+        List<Cell> spots = [.. back.Take(2), .. new Cell[] { new(1, low), new(right, low) }.Where(Open), .. back.Skip(2).Take(1), .. new Cell[] { new(right, low - 3), new(1, low - 3) }.Where(Open)];
 
         // A tent holds three pieces, a cottage five and anything larger all of them.
         int space = room.Width < 12 ? 3 : room.Width < 15 ? 5 : spots.Count;
@@ -1192,10 +1190,24 @@ internal sealed class MapGenerator(ICatalog catalog) : IMapGenerator
             Pool(map, 25, 18, 3, 2);
         }
 
+        if (map.Theme == "flooded")
+        {
+            Flood(map, random);
+        }
+
         Scatter(map, random, map.Theme == "grotto" ? 35 : 70, Reserved, () => new MapObject { Kind = ObjectKind.Rock, Item = "rock", Health = 2 });
         Scatter(map, random, map.Theme == "grotto" ? 7 : 14, Reserved, () => Ore(floor, random));
 
-        if (map.Theme == "grotto")
+        if (map.Theme == "flooded")
+        {
+            Scatter(map, random, 5, Reserved, () => new MapObject { Kind = ObjectKind.Forage, Item = "glowcap", Health = 1 });
+        }
+        else if (map.Theme == "clockwork")
+        {
+            Scatter(map, random, 8, Reserved, () => new MapObject { Kind = ObjectKind.Ore, Item = "ore_cogs", Health = 5 });
+            Scatter(map, random, 4, Reserved, () => new MapObject { Kind = ObjectKind.Urn, Item = "salvage", Health = 1 });
+        }
+        else if (map.Theme == "grotto")
         {
             Scatter(map, random, 12, Reserved, () => new MapObject { Kind = ObjectKind.Forage, Item = random.Next(4) == 0 ? "glowcap" : "wild_mushroom", Health = 1 });
         }
@@ -1922,6 +1934,59 @@ internal sealed class MapGenerator(ICatalog catalog) : IMapGenerator
         }
     }
 
+    // Pools lie about a flooded floor, though never so as to cut off any of it from the way in.
+    private void Flood(MapState map, Random random)
+    {
+        int poured = 0;
+
+        for (int attempt = 0; attempt < 40 && poured < 4; attempt++)
+        {
+            Cell centre = new(random.Next(4, map.Width - 4), random.Next(4, 16));
+
+            // The corridor up from the way in is left dry.
+            if (Math.Abs(centre.X - 15) < 5)
+            {
+                continue;
+            }
+
+            List<(Cell Cell, Ground Ground)> before = [.. from y in Enumerable.Range(centre.Y - 2, 5) from x in Enumerable.Range(centre.X - 3, 7) select (new Cell(x, y), map.GroundAt(new Cell(x, y)))];
+            HashSet<Cell> reached = Walkable(map, new Cell(15, 20));
+            Pool(map, centre.X, centre.Y, 2, 1);
+            reached.RemoveWhere(cell => map.GroundAt(cell) != Ground.Cave);
+
+            if (reached.IsSubsetOf(Walkable(map, new Cell(15, 20))))
+            {
+                poured++;
+                continue;
+            }
+
+            foreach ((Cell cell, Ground ground) in before)
+            {
+                map.SetGround(cell, ground);
+            }
+        }
+    }
+
+    // The bare floor that can be walked to from a tile of it.
+    private HashSet<Cell> Walkable(MapState map, Cell from)
+    {
+        HashSet<Cell> reached = [from];
+        Queue<Cell> next = new([from]);
+
+        while (next.TryDequeue(out Cell at))
+        {
+            foreach (Cell side in (Cell[])[new(at.X - 1, at.Y), new(at.X + 1, at.Y), new(at.X, at.Y - 1), new(at.X, at.Y + 1)])
+            {
+                if (map.Contains(side) && map.GroundAt(side) == Ground.Cave && reached.Add(side))
+                {
+                    next.Enqueue(side);
+                }
+            }
+        }
+
+        return reached;
+    }
+
     private void Pool(MapState map, int centerX, int centerY, int radiusX, int radiusY)
         => Oval(map, centerX, centerY, radiusX, radiusY, Ground.Water);
 
@@ -2044,7 +2109,7 @@ internal sealed class MapGenerator(ICatalog catalog) : IMapGenerator
     // Floors with a landing chest, and the way in, are always plain.
     private string Theme(int floor, Random random)
     {
-        if (floor < 2 || floor % 5 == 0 || random.Next(100) >= 24)
+        if (floor < 2 || floor % 5 == 0 || random.Next(100) >= 32)
         {
             return "";
         }
@@ -2054,6 +2119,12 @@ internal sealed class MapGenerator(ICatalog catalog) : IMapGenerator
         if (floor >= 3)
         {
             themes.Add("infested");
+            themes.Add("flooded");
+        }
+
+        if (floor >= 4)
+        {
+            themes.Add("clockwork");
         }
 
         if (floor >= 6)

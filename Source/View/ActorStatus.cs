@@ -27,6 +27,9 @@ internal readonly record struct ActorStatus
     /// <summary>Gets the steam vehicle they are aboard, or null on horseback or on foot.</summary>
     public string? Driving { get; init; }
 
+    /// <summary>Gets the coat or paint of what they are aboard, empty or null for the usual.</summary>
+    public string? RidePaint { get; init; }
+
     /// <summary>Gets a value indicating whether they are sitting in the rowboat.</summary>
     public bool Afloat { get; init; }
 
@@ -86,7 +89,7 @@ internal readonly record struct ActorStatus
             PlayerActivity.Downed => "down",
             PlayerActivity.Soaking => "soak",
             PlayerActivity.Sleeping => "sleep",
-            PlayerActivity.Sitting when !Hurt => Reclining ? "sleep" : Act == PlayerAct.Eating ? "dine" : "sit",
+            PlayerActivity.Sitting when !Hurt => Reclining ? "sleep" : Act == PlayerAct.Eating && !Drinking ? "dine" : "sit",
             _ when Hurt => "hurt",
             _ when Mounted => "ride",
             // A rower stays in their seat while the boat goes, whatever their hands were doing.

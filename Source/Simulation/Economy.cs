@@ -99,7 +99,7 @@ internal sealed class Economy(ISkills skills) : IEconomy
             return;
         }
 
-        if (!HasRoom(player, recipe, context.Catalog.Items[item]))
+        if (!player.Inventory.HasRoomAfter(recipe.Ingredients, context.Catalog.Items[item]))
         {
             context.Toast(player.Id, "Your pack is full.");
             return;
@@ -109,7 +109,7 @@ internal sealed class Economy(ISkills skills) : IEconomy
         int served = 0;
         bool cooked = context.Catalog.Items[item].Kind == ItemKind.Food;
 
-        while (made < times && player.Inventory.Covers(recipe.Ingredients) && HasRoom(player, recipe, context.Catalog.Items[item]))
+        while (made < times && player.Inventory.Covers(recipe.Ingredients) && player.Inventory.HasRoomAfter(recipe.Ingredients, context.Catalog.Items[item]))
         {
             // A thrifty cook now and then manages without using anything up, but not when it is the using up that makes room.
             if (!(cooked && player.Perks.Contains("thrifty") && player.Inventory.HasRoom(context.Catalog.Items[item]) && context.Random.Next(5) == 0))
@@ -303,21 +303,12 @@ internal sealed class Economy(ISkills skills) : IEconomy
     public int ValueOf(ISimContext context, PlayerState player, string item)
     {
         ItemInfo info = context.Catalog.Items[item];
-        return info.IsAward ? 0 : context.State.World.SaleOf(info.Price) * (100 + player.Premium(info.Kind)) / 100;
+        return info.IsAward ? 0 : context.State.World.SaleOf(info.Price) * (100 + player.Premium(info.Kind) + context.State.World.CallPremium(context.Catalog, item)) / 100;
     }
 
     private bool Near(MapState map, PlayerState player, Func<MapObject, bool> wanted)
         => map.Objects.Any(pair => wanted(pair.Value) && Math.Abs(map.CellAt(pair.Key).X - player.X) <= 3.5f && Math.Abs(map.CellAt(pair.Key).Y - player.Y) <= 3.5f);
 
     // Paying for a thing may empty the very slot it then goes into.
-    private bool HasRoom(PlayerState player, RecipeInfo recipe, ItemInfo made)
-    {
-        if (player.Inventory.HasRoom(made))
-        {
-            return true;
-        }
 
-        List<ItemStack?> after = [.. player.Inventory.Select(slot => slot is null ? null : new ItemStack { Item = slot.Item, Count = slot.Count })];
-        return after.Pay(recipe.Ingredients) && after.HasRoom(made);
-    }
 }

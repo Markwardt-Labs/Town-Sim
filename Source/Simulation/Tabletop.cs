@@ -1,6 +1,6 @@
 namespace Markwardt.TownSim;
 
-/// <summary>Games of Acorns and Berries: got up at a game table or with a neighbor, and played turn by turn with no clock.</summary>
+/// <summary>Table games, Acorns and Berries and Fences and Fields: got up at a game table or with a neighbor, and played turn by turn with no clock.</summary>
 internal interface ITabletop
 {
     /// <summary>Sits a farmer down at a game table, opening a game there or joining the one waiting.</summary>
@@ -16,11 +16,16 @@ internal interface ITabletop
     /// <param name="neighbor">The villager, or "house".</param>
     void Challenge(ISimContext context, PlayerState player, string neighbor);
 
-    /// <summary>Drops a farmer's piece down a column, when it is their turn.</summary>
+    /// <summary>Makes a farmer's move, when it is their turn: a piece down a column, or a rail in the paddock.</summary>
     /// <param name="context">The game.</param>
     /// <param name="player">The farmer.</param>
-    /// <param name="column">The column, from the left.</param>
-    void Drop(ISimContext context, PlayerState player, int column);
+    /// <param name="move">The column, from the left, or the rail.</param>
+    void Drop(ISimContext context, PlayerState player, int move);
+
+    /// <summary>Changes which game a farmer's table is playing, before the first move or once a round is over.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="player">The farmer.</param>
+    void Change(ISimContext context, PlayerState player);
 
     /// <summary>Clears the frame for another round once one is over, the other side opening this time.</summary>
     /// <param name="context">The game.</param>
@@ -37,7 +42,7 @@ internal interface ITabletop
     /// <param name="side">The side to move.</param>
     /// <param name="cunning">How often it looks ahead, from 0 to 1.</param>
     /// <param name="random">Chance.</param>
-    /// <returns>A column with room in it, or -1 when the frame is full.</returns>
+    /// <returns>A column with room in it or an empty rail, or -1 when the board is full.</returns>
     int Choose(MatchState match, int side, float cunning, Random random);
 
     /// <summary>Ends games somebody has left, and lets the computer take its turns.</summary>
@@ -111,6 +116,13 @@ internal sealed class Tabletop(ISocial social) : ITabletop
             return;
         }
 
+        // The cook and the diners are spoken for until the supper is over, though the host may still talk with them.
+        if (context.State.Supper.Holds(neighbor))
+        {
+            context.Toast(player.Id, $"{context.Catalog.Villager(neighbor)!.Name} is busy with the supper.");
+            return;
+        }
+
         Leave(context, player);
         player.Mounted = false;
         context.State.Matches.Add(new MatchState { Player = player.Id, Map = villager.Map, Neighbor = neighbor });
@@ -118,12 +130,31 @@ internal sealed class Tabletop(ISocial social) : ITabletop
     }
 
     /// <inheritdoc />
-    public void Drop(ISimContext context, PlayerState player, int column)
+    public void Drop(ISimContext context, PlayerState player, int move)
     {
         if (Of(context, player.Id) is { Matched: true, Result: 0 } match && match.SideOf(player.Id) == match.Turn)
         {
-            Place(context, match, column);
+            Place(context, match, move);
         }
+    }
+
+    /// <inheritdoc />
+    public void Change(ISimContext context, PlayerState player)
+    {
+        // A round under way is played out, so that nobody wriggles out of losing it.
+        if (Of(context, player.Id) is not { } match || (match.Result == 0 && !match.IsBlank))
+        {
+            return;
+        }
+
+        if (match.Result != 0)
+        {
+            match.Opener = 3 - match.Opener;
+        }
+
+        match.Game = match.Game == TableGame.Acorns ? TableGame.Fences : TableGame.Acorns;
+        Start(match);
+        context.Sound("knock", player.Map, player.X, player.Y);
     }
 
     /// <inheritdoc />
@@ -135,12 +166,7 @@ internal sealed class Tabletop(ISocial social) : ITabletop
         }
 
         match.Opener = 3 - match.Opener;
-        match.Turn = match.Opener;
-        match.Board = new int[MatchState.Columns * MatchState.Rows];
-        match.Last = -1;
-        match.Result = 0;
-        match.Round++;
-        match.Thinking = thought;
+        Start(match);
     }
 
     /// <inheritdoc />
@@ -163,6 +189,11 @@ internal sealed class Tabletop(ISocial social) : ITabletop
     /// <inheritdoc />
     public int Choose(MatchState match, int side, float cunning, Random random)
     {
+        if (match.Game == TableGame.Fences)
+        {
+            return Rail(match, cunning, random);
+        }
+
         List<int> open = [.. Enumerable.Range(0, MatchState.Columns).Where(column => match.Landing(column) >= 0)];
 
         if (open.Count == 0)
@@ -246,8 +277,97 @@ internal sealed class Tabletop(ISocial social) : ITabletop
                 && player.Activity == PlayerActivity.Idle && MathF.Abs(player.X - x) < near && MathF.Abs(player.Y - y) < near;
     }
 
+    // A fresh board for the game in hand, the opener to move.
+    private void Start(MatchState match)
+    {
+        match.Clear();
+        match.Turn = match.Opener;
+        match.Last = -1;
+        match.Result = 0;
+        match.Round++;
+        match.Thinking = thought;
+    }
+
+    // Closing a field earns another rail; the fuller paddock wins once the last is closed.
+    private void Lay(ISimContext context, MatchState match, int rail)
+    {
+        if (!match.CanLay(rail))
+        {
+            return;
+        }
+
+        int closed = match.Lay(rail, match.Turn);
+        match.Last = rail;
+        int acorns = match.Tally(1);
+        int berries = match.Tally(2);
+
+        if (acorns + berries == MatchState.Fields * MatchState.Fields)
+        {
+            match.Result = acorns > berries ? 1 : berries > acorns ? 2 : 3;
+            Finish(context, match);
+            return;
+        }
+
+        if (closed == 0)
+        {
+            match.Turn = 3 - match.Turn;
+        }
+
+        match.Thinking = closed == 0 ? thought : thought / 2;
+    }
+
+    // A field with three sides is seldom left lying, and a careful player gives no third side away until they must.
+    private int Rail(MatchState match, float cunning, Random random)
+    {
+        List<int> open = [.. Enumerable.Range(0, MatchState.Rails).Where(match.CanLay)];
+
+        if (open.Count == 0)
+        {
+            return -1;
+        }
+
+        List<int> closing = [.. open.Where(rail => match.Beside(rail).Any(field => match.Sides(field) == 3))];
+
+        if (closing.Count > 0 && random.NextSingle() < 0.5f + (cunning / 2))
+        {
+            return closing[random.Next(closing.Count)];
+        }
+
+        if (random.NextSingle() >= cunning)
+        {
+            return open[random.Next(open.Count)];
+        }
+
+        List<int> safe = [.. open.Where(rail => match.Beside(rail).All(field => match.Sides(field) < 2))];
+
+        return safe.Count > 0
+            ? safe[random.Next(safe.Count)]
+            : open.MinBy(rail => Given(match, rail) + (random.NextSingle() / 2));
+    }
+
+    // How many fields the other side could close one after another once a rail is laid.
+    private int Given(MatchState match, int rail)
+    {
+        MatchState trial = match with { Board = [.. match.Board] };
+        trial.Lay(rail, 1);
+        int given = 0;
+
+        while (Enumerable.Range(0, MatchState.Rails).Where(next => trial.CanLay(next) && trial.Beside(next).Any(field => trial.Sides(field) == 3)).Select(next => (int?)next).FirstOrDefault() is { } closer)
+        {
+            given += trial.Lay(closer, 2);
+        }
+
+        return given;
+    }
+
     private void Place(ISimContext context, MatchState match, int column)
     {
+        if (match.Game == TableGame.Fences)
+        {
+            Lay(context, match, column);
+            return;
+        }
+
         int place = match.Landing(column);
 
         if (place < 0)

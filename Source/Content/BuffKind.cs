@@ -18,3 +18,13 @@ internal enum BuffKind
     /// <summary>Rock breaks faster and gives up more ore and gems.</summary>
     Miner,
 }
+
+/// <summary>Questions asked of a lasting effect.</summary>
+internal static class BuffKindExtensions
+{
+    extension(BuffKind buff)
+    {
+        /// <summary>Gets what it does, as the pack and an item's description tell it.</summary>
+        public string Telling => buff switch { BuffKind.Speed => "Quickens your step", BuffKind.Might => "Strengthens your blows", BuffKind.Angler => "Calms the fish", BuffKind.Miner => "Sharpens your eye for ore", _ => "" };
+    }
+}

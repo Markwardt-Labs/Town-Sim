@@ -110,14 +110,14 @@ internal sealed class ValleyScreensTests(Node testScene) : TestClass(testScene)
     {
         menu.Open(MenuPage.Journal);
         Refresh();
-        menu.Words().ShouldContain("Insects 0/26");
+        menu.Words().ShouldContain("Insects 0/40");
         menu.Words().ShouldContain("???: farm, forest; Spring/Summer, morning and afternoon");
         menu.Words().ShouldContain("???: mine; Spring/Summer/Fall/Winter, all day");
 
         game.World.Insects.Add("white_butterfly");
         Refresh();
 
-        menu.Words().ShouldContain("Insects 1/26");
+        menu.Words().ShouldContain("Insects 1/40");
         menu.Words().ShouldContain("White Butterfly: farm, forest");
     }
 
@@ -429,6 +429,39 @@ internal sealed class ValleyScreensTests(Node testScene) : TestClass(testScene)
         Drawn("pet_dog_sleep").ShouldBeFalse();
     }
 
+    /// <summary>A house has the season set out by its door and a wreath on it in winter, and a pet that has stood a moment sits.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task DoorstepsFollowTheSeasonAndRestingPetsSit()
+    {
+        game.Stand(player, new Cell(20, 34));
+        BuildingState home = game.Farm.Buildings.Single(building => building.Id == "home");
+        (home.Sprite, home.Width, home.Height) = ("house_player_1", 4, 3);
+        game.State.Pets.Add(new PetState { Id = 950, Kind = "dog", Name = "Biscuit", X = player.X + 1, Y = player.Y, Follows = player.Id });
+        game.World.Day = 60;
+        session.MapRevision++;
+        await Settle();
+
+        Dressed("step_fall_1").ShouldBeTrue();
+        Drawn("pet_dog_sit").ShouldBeFalse();
+
+        foreach (int frame in Enumerable.Range(0, 32))
+        {
+            screen._Process(0.1);
+        }
+
+        Drawn("pet_dog_sit").ShouldBeTrue();
+
+        game.World.Day = 87;
+        session.MapRevision++;
+        await Settle();
+        Dressed("door_wreath_1").ShouldBeTrue();
+        Dressed("step_fall_1").ShouldBeFalse();
+    }
+
+    private bool Dressed(string picture)
+        => screen.All<Sprite2D>().Any(sprite => !sprite.IsQueuedForDeletion() && screens.Art.IsLookOf(sprite.Texture, picture));
+
     /// <summary>A tree on the southern edge stands below the map, each to its own depth so that the crowns are not a ruled hedge, and a farmer down there finds the toolbar moved out of the way to the top.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]
@@ -558,7 +591,7 @@ internal sealed class ValleyScreensTests(Node testScene) : TestClass(testScene)
     // A beast counts whichever of its coats it is drawn in.
     private bool Drawn(string picture)
     {
-        string pose = ((string[])["_graze", "_sleep", "_down", "_up"]).FirstOrDefault(end => picture.EndsWith(end, StringComparison.Ordinal)) ?? "";
+        string pose = ((string[])["_graze", "_sleep", "_down_sit", "_sit", "_down", "_up"]).FirstOrDefault(end => picture.EndsWith(end, StringComparison.Ordinal)) ?? "";
         Rect2[] regions = [.. Enumerable.Range(0, 4).SelectMany(id => Standing(screens.Art.Coat(picture[..^pose.Length], id) + pose))];
         return screen.All<Sprite2D>().Any(sprite => sprite.Visible && sprite.RegionEnabled && regions.Any(region => region.HasPoint(sprite.RegionRect.Position)));
     }

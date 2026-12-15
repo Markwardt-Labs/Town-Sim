@@ -57,7 +57,7 @@ internal sealed class Machines(ILibrary library) : IMachines
             if (machine.Age > 0)
             {
                 string next = machine.Item == "gem_nursery" ? $" for the next {context.Catalog.Items[making].Name.ToLowerInvariant()}" : "";
-                string fair = machine.Item == "drying_rack" ? "dry " : "";
+                string fair = machine.Item == "drying_rack" ? "dry " : machine.Item == "windcatcher" ? "windy " : "";
                 context.Toast(player.Id, $"The {name} needs {machine.Age} more {fair}{(machine.Age == 1 ? "day" : "days")}{next}.");
                 return;
             }
@@ -68,8 +68,8 @@ internal sealed class Machines(ILibrary library) : IMachines
                 return;
             }
 
-            // The tinker's manual coaxes out one more now and then, though never of what swims in a pond.
-            int yielded = machine.Yield + (machine.Item != "fish_pond" && context.State.World.Books.Contains("manual") && context.Random.Next(10) == 0 ? 1 : 0);
+            // The tinker's manual coaxes out one more now and then, though never of what a pond or nursery keeps.
+            int yielded = machine.Yield + (!Keeps(machine.Item) && context.State.World.Books.Contains("manual") && context.Random.Next(10) == 0 ? 1 : 0);
             context.Give(player, making, yielded);
             context.State.World.Count("artisan", yielded);
 
@@ -120,6 +120,8 @@ internal sealed class Machines(ILibrary library) : IMachines
                 ("tapper", _) => "The tapper needs a tree beside it.",
                 ("lightning_rod", _) => "The rod is waiting for a storm.",
                 ("worm_bin", _) => "The worms get to digging.",
+                ("windcatcher", null) => "Its sails need the open sky.",
+                ("windcatcher", _) => "The sails wait on a windy day.",
                 ("bird_house", null) when map.IsIndoors => "No bird will find it indoors.",
                 ("bird_house", null) => "The birds have gone south.",
                 ("bird_house", _) => "A bird looks the house over.",
@@ -183,6 +185,10 @@ internal sealed class Machines(ILibrary library) : IMachines
                 {
                     Restart(context, map, map.CellAt(index), machine, true);
                 }
+                else if (machine.Item == "windcatcher")
+                {
+                    machine.Age = Math.Max(0, machine.Age - Gathered(context, map, ended));
+                }
                 else if (machine.Age > 0 && (machine.Item != "drying_rack" || (ended == Weather.Sunny && !map.IsIndoors)))
                 {
                     machine.Age--;
@@ -193,9 +199,11 @@ internal sealed class Machines(ILibrary library) : IMachines
         }
     }
 
-    // A machine that takes nothing starts over by itself: bees need winter over, a tapper needs a tree, a bird house
-    // needs the open sky too, and a rod is only struck in the night of a storm, so it never fills again by being
-    // emptied. Worms in their bin work the year round.
+    // What the sails gathered from the day just gone: nothing in a calm or under a roof, and twice as much in a gale.
+    private int Gathered(ISimContext context, MapState map, Weather ended)
+        => map.IsIndoors ? 0 : context.State.World.WindOn(context.State.World.Day - 1, ended) switch { Wind.Gale => 2, Wind.Breezy => 1, _ => 0 };
+
+    // A machine that takes nothing starts over by itself: bees need winter over, a tapper needs a tree, a bird house needs the open sky too, and a rod is only struck in the night of a storm, so it never fills again by being emptied. Worms in their bin work the year round.
     private void Restart(ISimContext context, MapState map, Cell at, MapObject machine, bool dawn)
     {
         bool able = machine.Item switch
@@ -204,6 +212,7 @@ internal sealed class Machines(ILibrary library) : IMachines
             "lightning_rod" => dawn && !map.IsIndoors && context.State.World.Weather == Weather.Storm,
             "bird_house" => !map.IsIndoors && context.State.World.Season != Season.Winter,
             "worm_bin" => true,
+            "windcatcher" => !map.IsIndoors,
             _ => context.State.World.Season != Season.Winter,
         };
 

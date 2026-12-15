@@ -30,6 +30,18 @@ internal sealed class GroundLayerTests(Node testScene) : TestClass(testScene)
     public void Cleanup()
         => layer.QueueFree();
 
+    /// <summary>A building raised, or a way out moved, is drawn again even where no tile changed.</summary>
+    [Test]
+    public void BuildingsAndWaysOutAreNoticed()
+    {
+        game.Farm.Buildings.Add(new BuildingState { Id = "shed", Sprite = "shed", X = 3, Y = 3, Width = 2, Height = 2 });
+        layer.Show(game.Farm, Season.Spring, (0, 0)).ShouldBeTrue();
+        layer.Show(game.Farm, Season.Spring, (0, 0)).ShouldBeFalse();
+
+        game.Farm.Warps[0].From = new Cell(game.Farm.Warps[0].From.X + 1, game.Farm.Warps[0].From.Y);
+        layer.Show(game.Farm, Season.Spring, (0, 0)).ShouldBeTrue();
+    }
+
     /// <summary>What hangs on a back wall is drawn clear of the rail above and the skirting below, pictures level with the windows.</summary>
     [Test]
     public void WallPiecesHangWithinTheWall()

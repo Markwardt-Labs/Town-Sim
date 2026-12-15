@@ -205,7 +205,7 @@ internal sealed class Social : ISocial
         // Only the first few answers of a day move the friendship, so chatting cannot be farmed.
         Relationship bond = player.Relationship(request.Villager);
 
-        if (talk.Turns > 1 && bond.Chats < 3)
+        if (talk.Turns > 1 && bond.Chats < 3 && reply.Affinity > 0)
         {
             bond.Chats++;
             Befriend(player, request.Villager, Math.Clamp(reply.Affinity, 0, 15));

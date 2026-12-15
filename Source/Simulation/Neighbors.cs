@@ -98,6 +98,11 @@ internal sealed class Neighbors : INeighbors
                 player.MellowUntil = context.State.World.GlowEnds(context.State.Phase);
                 return true;
             case KindnessKind.Drill:
+                if (player.ActiveBuff(context.State.Minutes) == BuffKind.Might && player.BuffUntil >= 26 * 60)
+                {
+                    return false;
+                }
+
                 player.Buff = BuffKind.Might;
                 player.BuffUntil = 26 * 60;
                 return true;
@@ -108,7 +113,7 @@ internal sealed class Neighbors : INeighbors
 
     private bool Encore(ISimContext context, PlayerState player)
     {
-        List<string> played = [.. player.Sung.Where(song => song.Value == context.State.World.Day).Select(song => song.Key)];
+        List<string> played = [.. player.Sung.Where(song => song.Value == context.State.World.Day && song.Key != "rain").Select(song => song.Key)];
 
         foreach (string song in played)
         {

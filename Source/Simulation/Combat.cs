@@ -28,7 +28,13 @@ internal interface ICombat
     /// <param name="kind">The kind.</param>
     /// <param name="map">The map.</param>
     /// <param name="count">How many.</param>
-    void Scatter(ISimContext context, string kind, MapState map, int count);
+    /// <returns>How many found a place.</returns>
+    int Scatter(ISimContext context, string kind, MapState map, int count);
+
+    /// <summary>Now and then makes a champion of one of the monsters on a floor.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="map">The floor.</param>
+    void Crown(ISimContext context, MapState map);
 
     /// <summary>Swings a sword in the direction the player faces.</summary>
     /// <param name="context">The game.</param>
@@ -36,7 +42,8 @@ internal interface ICombat
     /// <param name="power">The damage.</param>
     /// <param name="reach">How far it hits, in tiles.</param>
     /// <param name="spread">How narrow it is: -1 hits all around, nearer 1 only straight ahead.</param>
-    void Strike(ISimContext context, PlayerState player, int power, float reach = 1.8f, float spread = 0.35f);
+    /// <returns>Whether it hit anything.</returns>
+    bool Strike(ISimContext context, PlayerState player, int power, float reach = 1.8f, float spread = 0.35f);
 
     /// <summary>Hurts everything near an explosion, players included.</summary>
     /// <param name="context">The game.</param>
@@ -100,9 +107,12 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
     }
 
     /// <inheritdoc />
-    public void Scatter(ISimContext context, string kind, MapState map, int count)
+    public int Scatter(ISimContext context, string kind, MapState map, int count)
     {
-        for (int attempt = 0; attempt < count * 40 && count > 0; attempt++)
+        int placed = 0;
+        int attempts = count * 40;
+
+        for (int attempt = 0; attempt < attempts && placed < count; attempt++)
         {
             Cell cell = new(context.Random.Next(1, map.Width - 1), context.Random.Next(1, map.Height - 1));
 
@@ -112,14 +122,34 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
             if (!doorstep && !map.IsBlocked(cell) && !context.Active.Any(player => player.Map == map.Id && MathF.Abs(player.X - cell.X) + MathF.Abs(player.Y - cell.Y) < 9))
             {
                 Spawn(context, kind, map, cell);
-                count--;
+                placed++;
             }
         }
+
+        return placed;
     }
 
     /// <inheritdoc />
-    public void Strike(ISimContext context, PlayerState player, int power, float reach = 1.8f, float spread = 0.35f)
+    public void Crown(ISimContext context, MapState map)
     {
+        List<EnemyState> plain = [.. context.State.Enemies.Where(enemy => enemy.Map == map.Id && !enemy.Champion && !enemy.Disguised && !context.Catalog.Enemies[enemy.Kind].IsHeavy)];
+
+        if (plain.Count == 0 || context.Random.Next(5) != 0)
+        {
+            return;
+        }
+
+        EnemyState champion = plain[context.Random.Next(plain.Count)];
+        champion.Champion = true;
+        champion.Health = champion.Health * 5 / 2;
+        champion.Vigor = champion.Health;
+        champion.Fierce += 25;
+    }
+
+    /// <inheritdoc />
+    public bool Strike(ISimContext context, PlayerState player, int power, float reach = 1.8f, float spread = 0.35f)
+    {
+        bool struck = false;
         (float faceX, float faceY) = player.Facing switch { Direction.Left => (-1f, 0f), Direction.Right => (1f, 0f), Direction.Up => (0f, -1f), _ => (0f, 1f) };
         context.Effect("slash", player.Map, player.X + (faceX * 0.8f), player.Y - 0.5f + (faceY * 0.8f));
 
@@ -134,6 +164,7 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
                 continue;
             }
 
+            struck = true;
             // A great beast is barely moved by a blow and does not flinch, so a boss cannot be held off by swinging alone.
             bool heavy = context.Catalog.Enemies[enemy.Kind].IsHeavy;
             float push = heavy ? 2.5f : 7;
@@ -156,6 +187,8 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
                 }
             }
         }
+
+        return struck;
     }
 
     /// <inheritdoc />
@@ -219,12 +252,13 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
     /// <inheritdoc />
     public void Smash(ISimContext context, PlayerState? owner, MapState map, Cell target)
     {
-        if (map.ObjectAt(target) is not { Kind: ObjectKind.Urn })
+        if (map.ObjectAt(target) is not { Kind: ObjectKind.Urn } heap)
         {
             return;
         }
 
-        if (map.Id.IsVault)
+        // The same heaps of old scrap turn up where the makers' works break into the mine.
+        if (map.Id.IsVault || heap.Item == "salvage")
         {
             Salvage(context, map, target);
             return;
@@ -588,8 +622,7 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
     public bool Shielded(ISimContext context, PlayerState player, EnemyState enemy)
         => Walled(context, player, enemy, MathF.Sqrt(((enemy.X - player.X) * (enemy.X - player.X)) + ((enemy.Y - player.Y) * (enemy.Y - player.Y))));
 
-    // A blow does not go through a wall or a rock. Only the middle of its path is looked at, and the thirds of a long one,
-    // so that a swing past the corner of a stone still lands.
+    // A blow does not go through a wall or a rock. Only the middle of its path is looked at, and the thirds of a long one, so that a swing past the corner of a stone still lands.
     private bool Walled(ISimContext context, PlayerState player, EnemyState enemy, float distance)
     {
         MapState map = context.State.Maps[player.Map];
@@ -639,6 +672,21 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
         }
     }
 
+    private void Plunder(ISimContext context, PlayerState? player, EnemyState enemy)
+    {
+        int purse = 50 + context.Random.Next(101);
+        context.State.World.Money += purse;
+        context.State.World.Count("champions");
+        context.Toast(null, $"A champion has fallen, and left a purse of {purse}g.");
+
+        if (context.Random.Next(3) == 0)
+        {
+            string[] gems = ["amethyst", "topaz", "emerald", "ruby"];
+            (float x, float y) = Landing(context, player, enemy, enemy.X);
+            context.Drop(gems[context.Random.Next(gems.Length)], 1, enemy.Map, x, y);
+        }
+    }
+
     private void Defeat(ISimContext context, PlayerState? player, EnemyState enemy)
     {
         context.State.Enemies.Remove(enemy);
@@ -679,9 +727,15 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
         int share = (player?.Perks.Contains("scavenger") == true && context.Random.Next(4) == 0)
             || (player?.ActiveBrew(context.State.Minutes) == BrewKind.Fortune && context.Random.Next(100) < 30) ? 2 : 1;
 
+        if (enemy.Champion)
+        {
+            Plunder(context, player, enemy);
+        }
+
         foreach ((string item, float chance) in context.Catalog.Enemies[enemy.Kind].Drops)
         {
-            if (context.Random.NextSingle() < chance)
+            // A champion has had longer to gather things up.
+            if (context.Random.NextSingle() < (enemy.Champion ? chance * 2 : chance))
             {
                 (float x, float y) = Landing(context, player, enemy, enemy.X + context.Random.NextSingle() - 0.5f);
                 context.Drop(item, share, enemy.Map, x, y);

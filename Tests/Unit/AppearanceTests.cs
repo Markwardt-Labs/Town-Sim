@@ -5,6 +5,30 @@ internal sealed class AppearanceTests(Node testScene) : TestClass(testScene)
 {
     private readonly TestServices services = new();
 
+    /// <summary>A look from another machine that the wardrobe does not have is replaced by a made one, never stored.</summary>
+    [Test]
+    public void AnImpossibleLookIsNotKept()
+    {
+        TestGame game = new();
+        Appearance odd = Appearances.Starting with { Skin = 999 };
+
+        PlayerState joined = game.Simulation.Join("Odd", look: odd);
+        Appearances.Valid(joined.Appearance).ShouldBeTrue();
+
+        PlayerState fine = game.Simulation.Join("Fine", look: Appearances.Starting with { Child = true });
+        fine.Appearance.Child.ShouldBeFalse();
+    }
+
+    /// <summary>A model server that is not a web address falls back to the usual one.</summary>
+    [Test]
+    public void ABadModelServerIsReplaced()
+    {
+        new AiSettings { LocalServer = "" }.LocalServer.ShouldBe("http://localhost:11434/v1");
+        new AiSettings { LocalServer = "not an address" }.LocalServer.ShouldBe("http://localhost:11434/v1");
+        new AiSettings { LocalServer = "file:///etc" }.LocalServer.ShouldBe("http://localhost:11434/v1");
+        new AiSettings { LocalServer = "http://models:1/v1" }.LocalServer.ShouldBe("http://models:1/v1");
+    }
+
     /// <summary>An appearance is read back from its code, whatever it is.</summary>
     [Test]
     public void TheCodeRoundTrips()

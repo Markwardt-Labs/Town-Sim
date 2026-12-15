@@ -96,7 +96,11 @@ internal static class Appearances
 
         int clothes = Wardrobe.ClothColors.Count;
         string skinNow = Wardrobe.SkinTones[look.Skin];
-        int[] firsts = [.. Enumerable.Range(0, clothes).Where(color => Drawn(AppearancePart.Skin) || !Near(Wardrobe.ClothColors[color], skinNow))];
+        // A padlocked color is kept clear of by those drawn around it.
+        bool Free(AppearancePart part, int held, int color)
+            => Drawn(part) || color != held;
+
+        int[] firsts = [.. Enumerable.Range(0, clothes).Where(color => (Drawn(AppearancePart.Skin) || !Near(Wardrobe.ClothColors[color], skinNow)) && Free(AppearancePart.OutfitColor2, look.OutfitColor2, color) && Free(AppearancePart.OutfitColor3, look.OutfitColor3, color))];
         int first = Drawn(AppearancePart.OutfitColor) ? firsts[Any(firsts.Length)] : look.OutfitColor;
         string top = Wardrobe.ClothColors[first];
 
@@ -108,7 +112,7 @@ internal static class Appearances
         bool fantasy = random.Next(12) == 0;
         int[] colors = [.. Enumerable.Range(fantasy ? natural : 0, fantasy ? 4 : natural).Where(color => !Near(Wardrobe.HairColors[color], top) && !Near(Wardrobe.HairColors[color], Wardrobe.SkinTones[skin]))];
         int hairColor = Drawn(AppearancePart.HairColor) && colors.Length > 0 ? colors[Any(colors.Length)] : look.HairColor;
-        int[] seconds = [.. Enumerable.Range(0, clothes).Where(color => color != first)];
+        int[] seconds = [.. Enumerable.Range(0, clothes).Where(color => color != first && Free(AppearancePart.OutfitColor3, look.OutfitColor3, color))];
         int second = Drawn(AppearancePart.OutfitColor2) ? seconds[Any(seconds.Length)] : look.OutfitColor2;
         int[] thirds = [.. Enumerable.Range(0, clothes).Where(color => color != first && color != second)];
 

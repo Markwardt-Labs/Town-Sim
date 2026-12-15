@@ -101,7 +101,7 @@ internal sealed class FarmStand(IMerchant merchant) : IFarmStand
         context.Touch(farm, at);
         context.Sound("coin", farm.Id, at.X, at.Y);
         context.Effect("heart", farm.Id, at.X + 0.5f, at.Y - 0.5f);
-        context.Toast(null, $"{taste.Name} bought {count} {item.Name} from the farm stand for {total}g.");
+        context.Toast(null, $"{taste.Name} bought {item.Name} x{count} from the farm stand for {total}g.");
 
         if (!fond)
         {

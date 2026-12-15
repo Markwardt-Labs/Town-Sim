@@ -14,8 +14,7 @@ internal sealed class EnetTransport : ITransport
     public EnetTransport(ENetMultiplayerPeer peer)
     {
         this.peer = peer;
-        // Godot keeps reliable and unreliable packets on separate channels, so a quick update could overtake the map it
-        // moves someone to. On one channel of its own, ENet delivers everything in the order it was sent.
+        // Godot keeps reliable and unreliable packets on separate channels, so a quick update could overtake the map it moves someone to. On one channel of its own, ENet delivers everything in the order it was sent.
         peer.TransferChannel = 1;
         peer.PeerConnected += id => pending.Add(new TransportEvent(TransportEventKind.Connected, Joined((int)id), []));
         peer.PeerDisconnected += id =>
@@ -50,7 +49,8 @@ internal sealed class EnetTransport : ITransport
         }
 
         status = now;
-        List<TransportEvent> happened = [.. pending];
+        // A peer's goodbye can be signalled before its last packets are read, and one handled first would leave them to join a game nobody will ever take them out of again.
+        List<TransportEvent> happened = [.. pending.OrderBy(happening => happening.Kind == TransportEventKind.Disconnected)];
         pending.Clear();
         return happened;
     }

@@ -20,6 +20,8 @@ internal sealed class ActorStatusTests(Node testScene) : TestClass(testScene)
     {
         new ActorStatus { Seated = true }.Animation.ShouldBe("sit");
         new ActorStatus { Seated = true, Dining = true, Held = "bread" }.Animation.ShouldBe("dine");
+        new ActorStatus { Activity = PlayerActivity.Sitting, Act = PlayerAct.Eating, Held = "bread" }.Animation.ShouldBe("dine");
+        new ActorStatus { Activity = PlayerActivity.Sitting, Act = PlayerAct.Eating, Drinking = true, Held = "ale" }.Animation.ShouldBe("sit", "a fork is not raised to a mug");
         new ActorStatus { Seated = true, Fidgets = true, Prize = "carp" }.Animation.ShouldBe("sit");
         new ActorStatus { Seated = true, Mounted = true }.Animation.ShouldBe("ride");
         new ActorStatus { Seated = true, Hurt = true }.Animation.ShouldBe("hurt");

@@ -1,6 +1,6 @@
 namespace Markwardt.TownSim;
 
-/// <summary>A game of Acorns and Berries: four in a row in an upright frame, the acorns against the berries.</summary>
+/// <summary>A game at a table, the acorns against the berries: four in a row in an upright frame, or fields fenced in turn.</summary>
 internal sealed record MatchState
 {
     /// <summary>Gets how many columns the frame has.</summary>
@@ -8,6 +8,15 @@ internal sealed record MatchState
 
     /// <summary>Gets how many rows the frame has.</summary>
     public static int Rows => 6;
+
+    /// <summary>Gets how many fields lie along each side of the paddock.</summary>
+    public static int Fields => 5;
+
+    /// <summary>Gets how many rails the paddock takes.</summary>
+    public static int Rails => 2 * Fields * (Fields + 1);
+
+    /// <summary>Gets or sets which game is being played.</summary>
+    public TableGame Game { get; set; }
 
     /// <summary>Gets the farmer who opened the game, who plays the acorns.</summary>
     public required string Player { get; init; }
@@ -24,7 +33,7 @@ internal sealed record MatchState
     /// <summary>Gets the table the game is played at, or null for a game got up with a neighbor where they stand.</summary>
     public Cell? Table { get; init; }
 
-    /// <summary>Gets or sets the pieces, row by row from the top: 0 empty, 1 acorn, 2 berry.</summary>
+    /// <summary>Gets or sets what lies on the board: 0 nothing, 1 acorn, 2 berry. Four in a row holds the pieces row by row from the top. The paddock holds the rails running across, row by row, then those running down, then whose each field is.</summary>
     public int[] Board { get; set; } = new int[42];
 
     /// <summary>Gets or sets whose move it is, 1 or 2.</summary>
@@ -48,6 +57,10 @@ internal sealed record MatchState
     /// <summary>Gets a value indicating whether there is somebody to play against.</summary>
     [JsonIgnore]
     public bool Matched => Rival is not null || Neighbor is not null;
+
+    /// <summary>Gets a value indicating whether nothing has been played this round.</summary>
+    [JsonIgnore]
+    public bool IsBlank => Board.All(piece => piece == 0);
 
     /// <summary>Gets a value indicating whether a farmer takes part.</summary>
     /// <param name="player">The farmer.</param>
@@ -119,6 +132,61 @@ internal sealed record MatchState
 
         return [];
     }
+
+    /// <summary>Clears the board and lays it out for the game being played.</summary>
+    public void Clear()
+        => Board = new int[Game == TableGame.Fences ? Rails + (Fields * Fields) : Columns * Rows];
+
+    /// <summary>Tells whether a rail can still be laid.</summary>
+    /// <param name="rail">The rail.</param>
+    /// <returns>Whether there is such a rail and its place is empty.</returns>
+    public bool CanLay(int rail)
+        => rail >= 0 && rail < Rails && Board[rail] == 0;
+
+    /// <summary>Gets the rails around a field.</summary>
+    /// <param name="field">The field, row by row from the top.</param>
+    /// <returns>The rails above, below, to the left and to the right.</returns>
+    public IReadOnlyList<int> Around(int field)
+    {
+        int row = field / Fields;
+        int left = (Fields * (Fields + 1)) + (row * (Fields + 1)) + (field % Fields);
+        return [field, field + Fields, left, left + 1];
+    }
+
+    /// <summary>Gets the fields a rail is a side of.</summary>
+    /// <param name="rail">The rail.</param>
+    /// <returns>One field at the edge of the paddock, and two within it.</returns>
+    public IEnumerable<int> Beside(int rail)
+        => Enumerable.Range(0, Fields * Fields).Where(field => Around(field).Contains(rail));
+
+    /// <summary>Counts the rails laid around a field.</summary>
+    /// <param name="field">The field.</param>
+    /// <returns>From none to four.</returns>
+    public int Sides(int field)
+        => Around(field).Count(rail => Board[rail] != 0);
+
+    /// <summary>Lays a rail, giving any field it closes to the side that laid it.</summary>
+    /// <param name="rail">A rail that can be laid.</param>
+    /// <param name="side">The side laying it.</param>
+    /// <returns>How many fields it closed.</returns>
+    public int Lay(int rail, int side)
+    {
+        Board[rail] = side;
+        List<int> closed = [.. Beside(rail).Where(field => Sides(field) == 4)];
+
+        foreach (int field in closed)
+        {
+            Board[Rails + field] = side;
+        }
+
+        return closed.Count;
+    }
+
+    /// <summary>Counts the fields that are a side's.</summary>
+    /// <param name="side">The side.</param>
+    /// <returns>How many it has closed; nothing for the other game.</returns>
+    public int Tally(int side)
+        => Game == TableGame.Fences ? Board.Skip(Rails).Count(owner => owner == side) : 0;
 }
 
 /// <summary>What can be told about a table game as read from a file or a host.</summary>
@@ -127,6 +195,6 @@ internal static class MatchStateExtensions
     extension(MatchState match)
     {
         /// <summary>Gets a value indicating whether the board has all its places.</summary>
-        public bool IsWhole => match.Board.Length == 42;
+        public bool IsWhole => match.Board.Length == (match.Game == TableGame.Fences ? 85 : 42);
     }
 }

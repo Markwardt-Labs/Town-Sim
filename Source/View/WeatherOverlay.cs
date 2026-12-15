@@ -16,6 +16,9 @@ internal sealed partial class WeatherOverlay : Control
     private Vector2 boltAt;
     private int bolts;
 
+    /// <summary>Gets or sets where the pictures of what passes overhead come from.</summary>
+    public IArt? Art { get; set; }
+
     /// <summary>Gets or sets what is told when the thunder of a stroke of lightning reaches the ear.</summary>
     public Action? Thundered { get; set; }
 
@@ -49,6 +52,18 @@ internal sealed partial class WeatherOverlay : Control
 
     /// <summary>Gets the sky event still drawn, which outlasts <see cref="Overhead"/> while it fades.</summary>
     public SkyEvent Showing => shown;
+
+    /// <summary>Puts the sky event out of sight at once, as under a roof, where it has no time to fade.</summary>
+    public void Dismiss()
+    {
+        overhead = SkyEvent.None;
+
+        if (shown != SkyEvent.None)
+        {
+            (shown, fade) = (SkyEvent.None, 0);
+            QueueRedraw();
+        }
+    }
 
     /// <inheritdoc />
     public override void _Ready()
@@ -102,6 +117,9 @@ internal sealed partial class WeatherOverlay : Control
                 break;
             case SkyEvent.Fog:
                 Mist();
+                break;
+            case SkyEvent.Whales:
+                Whales();
                 break;
         }
 
@@ -169,6 +187,7 @@ internal sealed partial class WeatherOverlay : Control
         if (weather != Weather.Storm)
         {
             flash = 0;
+            thunderIn = 0;
             return;
         }
 
@@ -307,6 +326,39 @@ internal sealed partial class WeatherOverlay : Control
         for (int band = 0; band < bows.Length; band++)
         {
             DrawArc(center, (Size.Y * 0.72f) - (band * 4), MathF.PI * 1.04f, MathF.PI * 1.96f, 96, bows[band] with { A = 0.3f }, 4, true);
+        }
+    }
+
+    // A pod of sky whales swimming slowly west, their shadows sliding over the ground far below them.
+    private void Whales()
+    {
+        if (Art is null)
+        {
+            return;
+        }
+
+        ReadOnlySpan<(string Kind, Vector2 At, float Speed)> pod =
+        [
+            ("sky_whale0", new(60, 34), 13),
+            ("sky_calf0", new(140, 82), 13),
+            ("sky_whale1", new(420, 150), 10),
+            ("sky_calf2", new(330, 250), 16),
+            ("sky_whale2", new(700, 290), 8),
+        ];
+        Vector2 margin = new(110, 90);
+
+        for (int whale = 0; whale < pod.Length; whale++)
+        {
+            (string kind, Vector2 at, float speed) = pod[whale];
+            Texture2D picture = Art.Get($"{kind}_{(int)((time * 2.2f) + (whale * 1.3f)) % 4}");
+            Vector2 size = picture.GetSize();
+            Vector2 swimming = at + new Vector2(-time * speed, MathF.Sin((time * 0.45f) + (whale * 2.1f)) * 7);
+            Vector2 spot = Anchored(swimming, margin).Floor();
+            DrawSetTransform(spot + new Vector2(size.X * 0.62f, size.Y + 48), 0, new Vector2(1, 0.35f));
+            DrawCircle(Vector2.Zero, size.X * 0.34f, new Color(0.05f, 0.08f, 0.18f, 0.16f));
+            DrawSetTransform(Vector2.Zero);
+            // Far enough off that the ground still shows through them.
+            DrawTexture(picture, spot, new Color(1, 1, 1, 0.82f));
         }
     }
 

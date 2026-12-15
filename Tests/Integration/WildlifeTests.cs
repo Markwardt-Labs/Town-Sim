@@ -81,7 +81,8 @@ internal sealed class WildlifeTests(Node testScene) : TestClass(testScene)
         game.State.Phase = DayPhase.Evening;
         int before = layer.GetChildCount();
         wildlife.Step(layer, game.State, map, waters, nowhere, 0.1f);
-        Sprite2D first = layer.GetChildren().OfType<Sprite2D>().Skip(before).First(node => node.GetNodeOrNull("WildShadow") is not null);
+        // A hedgehog rolls up where it is rather than running, so it is not the one to chase.
+        Sprite2D first = layer.GetChildren().OfType<Sprite2D>().Skip(before).First(node => node.GetNodeOrNull("WildShadow") is not null && !Is(node, "wild_hedgehog"));
         Vector2 chaser = first.Position;
         game.Player.X = chaser.X / 16;
         game.Player.Y = chaser.Y / 16;
@@ -167,8 +168,7 @@ internal sealed class WildlifeTests(Node testScene) : TestClass(testScene)
         game.State.Phase = DayPhase.Morning;
         int come = 0;
 
-        // Each is looked at on the step it comes, since once here it may wander into sight like any other, and the steps
-        // are short so that none has time to do so within the one that brought it.
+        // Each is looked at on the step it comes, since once here it may wander into sight like any other, and the steps are short so that none has time to do so within the one that brought it.
         for (int step = 0; step < 72; step++)
         {
             wildlife.Step(layer, game.State, map, waters, view, 1);
@@ -233,7 +233,7 @@ internal sealed class WildlifeTests(Node testScene) : TestClass(testScene)
         game.Player.X = 0;
         game.Player.Y = 0;
         wildlife.Step(layer, game.State, river, waters, nowhere, 0.1f);
-        List<Sprite2D> ducks = [.. layer.GetChildren().OfType<Sprite2D>().Skip(before).Where(sprite => sprite.GetNodeOrNull("WildShadow") is null)];
+        List<Sprite2D> ducks = [.. layer.GetChildren().OfType<Sprite2D>().Skip(before).Where(sprite => sprite.GetNodeOrNull("WildShadow") is null && !Is(sprite, "wild_otter"))];
         ducks.Count.ShouldBe(3);
         ducks.ShouldAllBe(duck => river.GroundAt(new Cell((int)(duck.Position.X / 16), (int)((duck.Position.Y - 4) / 16))) == Ground.Water);
 
@@ -262,6 +262,30 @@ internal sealed class WildlifeTests(Node testScene) : TestClass(testScene)
         wildlife.Clear();
     }
 
+    /// <summary>Ducks that have had their season do not stay paddling in plain sight all winter.</summary>
+    [Test]
+    public void DucksLeaveEvenWhenWatched()
+    {
+        MapState river = game.State.Maps["river"];
+        Wildlife wildlife = new(art);
+        game.State.Phase = DayPhase.Afternoon;
+        game.Player.Map = "river";
+        wildlife.Step(layer, game.State, river, waters, nowhere, 0.1f);
+        List<Sprite2D> ducks = [.. layer.GetChildren().OfType<Sprite2D>().Where(sprite => sprite.GetNodeOrNull("WildShadow") is null && !Is(sprite, "wild_otter"))];
+        ducks.Count.ShouldBeGreaterThan(0);
+
+        game.World.Day = 100;
+        Rect2 everywhere = new(-9999, -9999, 20000, 20000);
+
+        for (int step = 0; step < 300; step++)
+        {
+            wildlife.Step(layer, game.State, river, waters, everywhere, 0.1f);
+        }
+
+        ducks.ShouldAllBe(duck => !GodotObject.IsInstanceValid(duck) || duck.IsQueuedForDeletion());
+        wildlife.Clear();
+    }
+
     /// <summary>A shy animal steps up to whoever holds out what it likes, instead of running from them.</summary>
     [Test]
     public void ComesUpForWhatItLikes()
@@ -279,6 +303,61 @@ internal sealed class WildlifeTests(Node testScene) : TestClass(testScene)
         }
 
         rabbit.Position.DistanceTo(start + aside).ShouldBeLessThan(24);
+        wildlife.Clear();
+    }
+
+    /// <summary>The farther places have animals of their own, each coming up for what it likes.</summary>
+    [Test]
+    public void FartherPlacesHaveTheirOwn()
+    {
+        game.State.Phase = DayPhase.Morning;
+
+        foreach ((string id, string sprite, string liked) in (ReadOnlySpan<(string, string, string)>)[("hollow", "wild_capybara", "melon"), ("dunes", "wild_fennec", "cactus_fruit"), ("headland", "wild_puffin", "sardine"), ("ruins", "wild_cogmouse", "coal")])
+        {
+            MapState map = game.State.Maps[id];
+            game.Player.Map = id;
+            Wildlife wildlife = new(art);
+            (Sprite2D animal, Vector2 aside) = Meet(wildlife, map, sprite);
+            Vector2 start = animal.Position;
+            Hold(liked, start + aside);
+
+            for (int step = 0; step < 100; step++)
+            {
+                wildlife.Step(layer, game.State, map, waters, nowhere, 0.1f);
+            }
+
+            animal.Position.DistanceTo(start + aside).ShouldBeLessThan(24, sprite);
+            wildlife.Clear();
+        }
+    }
+
+    /// <summary>The moon hare is abroad only on the evening of a full moon, and comes up for a carrot.</summary>
+    [Test]
+    public void TheMoonHareKeepsToTheFullMoon()
+    {
+        MapState map = game.Farm;
+        game.State.Phase = DayPhase.Evening;
+        game.World.Day = 19;
+        Wildlife wildlife = new(art);
+
+        for (int attempt = 0; attempt < 20; attempt++)
+        {
+            wildlife.Clear();
+            wildlife.Step(layer, game.State, map, waters, nowhere, 0.1f);
+            Shown().ShouldNotContain(node => Is(node, "wild_moonhare"));
+        }
+
+        game.World.Day = 20;
+        (Sprite2D hare, Vector2 aside) = Meet(wildlife, map, "wild_moonhare");
+        Vector2 start = hare.Position;
+        Hold("carrot", start + aside);
+
+        for (int step = 0; step < 100; step++)
+        {
+            wildlife.Step(layer, game.State, map, waters, nowhere, 0.1f);
+        }
+
+        hare.Position.DistanceTo(start + aside).ShouldBeLessThan(24);
         wildlife.Clear();
     }
 

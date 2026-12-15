@@ -15,6 +15,11 @@ internal interface IRecital
     /// <param name="context">The game.</param>
     /// <param name="seconds">The time passed.</param>
     void Update(ISimContext context, float seconds);
+
+    /// <summary>Stops whatever a farmer was playing by hand, as when they walk away from it.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="player">The farmer.</param>
+    void Quiet(ISimContext context, PlayerState player);
 }
 
 /// <inheritdoc />
@@ -69,6 +74,10 @@ internal sealed class Recital(ISocial social) : IRecital
             }
         }
     }
+
+    /// <inheritdoc />
+    public void Quiet(ISimContext context, PlayerState player)
+        => context.State.Sounding.RemoveAll(note => note.Player == player.Id && !selfPlaying.ContainsKey(note.Instrument));
 
     private void Gather(ISimContext context, PlayerState player, MapState map, Cell target, string item, HashSet<string> others)
     {

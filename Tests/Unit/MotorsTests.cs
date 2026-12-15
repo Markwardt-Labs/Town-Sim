@@ -17,6 +17,21 @@ internal sealed class MotorsTests(Node testScene) : TestClass(testScene)
         game.Clear(game.Farm, field, 6);
     }
 
+    /// <summary>Someone who leaves while flying is set down on open ground.</summary>
+    [Test]
+    public void LeavingTheGameInTheAirEndsOnTheGround()
+    {
+        Cell tree = new(field.X + 3, field.Y);
+        game.Farm.Objects[game.Farm.Index(tree)] = new MapObject { Kind = ObjectKind.Tree, Item = "tree_oak", Health = 6 };
+        game.World.Vehicles.Add("gyrocopter");
+        (player.Ride, player.Mounted, player.X, player.Y) = ("gyrocopter", true, tree.X + 0.5f, tree.Y + 0.5f);
+
+        game.Simulation.Leave(player.Id);
+
+        player.Mounted.ShouldBeFalse();
+        game.Farm.IsBlocked(new Cell((int)player.X, (int)player.Y)).ShouldBeFalse();
+    }
+
     /// <summary>A vehicle waits on its great work, is built over the days it takes and is then what a farmer gets on.</summary>
     [Test]
     public void AVehicleIsBuiltOnceItsGreatWorkStands()
@@ -140,6 +155,18 @@ internal sealed class MotorsTests(Node testScene) : TestClass(testScene)
         player.Steam.ShouldBe(game.Services.Catalog.Vehicle("strider")!.Fuel - 1);
     }
 
+    /// <summary>Nobody walks, or flies, while a menu is open, whatever heading is still being sent.</summary>
+    [Test]
+    public void NoOneMovesWithAMenuOpen()
+    {
+        (float x, float y) = (player.X, player.Y);
+        player.InMenu = true;
+        game.Walk(player, 0, 1);
+        game.Run(0.5f);
+
+        (player.X, player.Y).ShouldBe((x, y));
+    }
+
     /// <summary>A gyrocopter will not lift without coal, then flies over what blocks, out of reach, and only lands on open ground.</summary>
     [Test]
     public void AGyrocopterFliesOverWhatBlocks()
@@ -217,6 +244,80 @@ internal sealed class MotorsTests(Node testScene) : TestClass(testScene)
         game.Send(player, CommandKind.Mount);
         player.Mounted.ShouldBeFalse();
         game.Messages.ShouldContain("There is no room for the brass strider in here.");
+    }
+
+    /// <summary>Changing over while aboard passes by what cannot be boarded on the spot, rather than leaving a farmer on foot.</summary>
+    [Test]
+    public void ChangingRidesNeverLeavesAFarmerOnFoot()
+    {
+        game.World.Projects.Add("stable");
+        game.World.Vehicles.Add("tractor");
+        game.World.Vehicles.Add("gyrocopter");
+        player.Ride = "tractor";
+        game.Send(player, CommandKind.Mount);
+
+        game.Send(player, CommandKind.PickRide);
+        player.Mounted.ShouldBeTrue();
+        player.Ride.ShouldBe("horse");
+
+        game.Send(player, CommandKind.PickRide, text: "gyrocopter");
+        player.Mounted.ShouldBeTrue();
+        player.Ride.ShouldBe("horse");
+        game.Messages.ShouldContain(message => message.Contains("wants coal"));
+    }
+
+    /// <summary>Time aloft adds up across landings, so that hopping does not fly for nothing.</summary>
+    [Test]
+    public void HoppingStillBurnsCoal()
+    {
+        Own("gyrocopter");
+        player.Inventory.Add(game.Services.Catalog.Items["coal"], 1);
+
+        for (int hop = 0; hop < 4; hop++)
+        {
+            game.Send(player, CommandKind.Mount);
+            game.Run(0.4f);
+            game.Send(player, CommandKind.Mount);
+        }
+
+        player.Inventory.CountOf("coal").ShouldBe(0);
+        player.Steam.ShouldBe(game.Services.Catalog.Vehicle("gyrocopter")!.Fuel - 1);
+    }
+
+    /// <summary>A pet does not follow its farmer into the air, but waits on the ground below.</summary>
+    [Test]
+    public void FollowersKeepToTheGround()
+    {
+        Own("gyrocopter");
+        player.Steam = 30;
+        int row = Wall();
+        PetState pet = new() { Id = 9001, Kind = "dog", Name = "Biscuit", Map = "settlement", X = field.X, Y = field.Y, Follows = player.Id };
+        game.State.Pets.Add(pet);
+        game.Send(player, CommandKind.Mount);
+        player.Y = row + 0.6f;
+        game.Run(1);
+
+        game.Services.Movement.Fits(game.Farm, pet.X, pet.Y).ShouldBeTrue();
+    }
+
+    /// <summary>The slide before the mine shuts the way from the air as it does on foot.</summary>
+    [Test]
+    public void TheRockslideStopsAFlyerToo()
+    {
+        Own("gyrocopter");
+        player.Steam = 30;
+        game.Send(player, CommandKind.Mount);
+        (player.X, player.Y) = (31.5f, 2.6f);
+        game.Walk(player, 0, -1);
+        game.Run(0.5f);
+
+        player.Map.ShouldBe("settlement");
+        game.Messages.ShouldContain("The way there is still closed.");
+
+        game.World.Cleared.Add("rockslide");
+        (player.X, player.Y) = (31.5f, 2.6f);
+        game.Run(0.5f);
+        player.Map.ShouldNotBe("settlement");
     }
 
     private void Own(string vehicle)

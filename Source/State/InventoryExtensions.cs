@@ -17,6 +17,21 @@ internal static class InventoryExtensions
         public bool HasRoom(ItemInfo info)
             => slots.Any(slot => slot is null || (info.Stacks && slot.Item == info.Id));
 
+        /// <summary>Tells whether something made would fit, counting the room that paying for it opens up.</summary>
+        /// <param name="costs">What goes into it.</param>
+        /// <param name="made">What comes out.</param>
+        /// <returns>True when it fits as things are, or once the costs are paid.</returns>
+        public bool HasRoomAfter(IReadOnlyDictionary<string, int> costs, ItemInfo made)
+        {
+            if (slots.HasRoom(made))
+            {
+                return true;
+            }
+
+            List<ItemStack?> after = [.. slots.Select(slot => slot is null ? null : new ItemStack { Item = slot.Item, Count = slot.Count })];
+            return after.Pay(costs) && after.HasRoom(made);
+        }
+
         /// <summary>Adds items to a matching stack or an empty slot.</summary>
         /// <param name="info">The item.</param>
         /// <param name="count">How many.</param>

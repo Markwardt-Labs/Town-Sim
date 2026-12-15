@@ -19,8 +19,8 @@ internal sealed class SkyTests(Node testScene) : TestClass(testScene)
     public void EachEventKeepsToItsSeasonAndWeather()
     {
         Rolled(Season.Winter, Weather.Sunny, Weather.Sunny).ShouldBe([SkyEvent.None, SkyEvent.Aurora, SkyEvent.MeteorShower], ignoreOrder: true);
-        Rolled(Season.Summer, Weather.Sunny, Weather.Sunny).ShouldBe([SkyEvent.None, SkyEvent.MeteorShower], ignoreOrder: true);
-        Rolled(Season.Spring, Weather.Sunny, Weather.Sunny).ShouldBe([SkyEvent.None, SkyEvent.Fog, SkyEvent.MeteorShower], ignoreOrder: true);
+        Rolled(Season.Summer, Weather.Sunny, Weather.Sunny).ShouldBe([SkyEvent.None, SkyEvent.MeteorShower, SkyEvent.Whales], ignoreOrder: true);
+        Rolled(Season.Spring, Weather.Sunny, Weather.Sunny).ShouldBe([SkyEvent.None, SkyEvent.Fog, SkyEvent.MeteorShower, SkyEvent.Whales], ignoreOrder: true);
         Rolled(Season.Fall, Weather.Storm, Weather.Sunny).ShouldContain(SkyEvent.Rainbow);
         Rolled(Season.Winter, Weather.Rain, Weather.Sunny).ShouldNotContain(SkyEvent.Rainbow);
         Rolled(Season.Summer, Weather.Sunny, Weather.Rain).ShouldBe([SkyEvent.None]);
@@ -103,11 +103,22 @@ internal sealed class SkyTests(Node testScene) : TestClass(testScene)
     public void SomeShardsAreLeftByDawnAndBurnOutTheNext()
     {
         game.World.Sky = SkyEvent.MeteorShower;
+        game.State.Phase = DayPhase.Evening;
         game.Sleep();
 
         Shards(game.Farm).Count.ShouldBe(3);
 
         game.World.Sky = SkyEvent.None;
+        game.Sleep();
+
+        Shards(game.Farm).ShouldBeEmpty();
+    }
+
+    /// <summary>A shower that never began, because the day was slept through, leaves no shards.</summary>
+    [Test]
+    public void ASleptThroughShowerLeavesNoShards()
+    {
+        game.World.Sky = SkyEvent.MeteorShower;
         game.Sleep();
 
         Shards(game.Farm).ShouldBeEmpty();
@@ -199,6 +210,26 @@ internal sealed class SkyTests(Node testScene) : TestClass(testScene)
 
         game.World.SkyTomorrow.ShouldBe(SkyEvent.None);
     }
+
+    /// <summary>A sky whale answers a farmer who dances under the pod, once in a day, and only while it passes.</summary>
+    [Test]
+    public void AWhaleAnswersADancer()
+    {
+        game.World.Sky = SkyEvent.Whales;
+        game.State.Phase = DayPhase.Morning;
+        game.Send(player, CommandKind.Emote, number: 4);
+        Amber().ShouldBe(0);
+
+        game.State.Phase = DayPhase.Afternoon;
+        game.Send(player, CommandKind.Emote, number: 4);
+        game.Services.Sky.Hail(game.Context, player);
+
+        Amber().ShouldBe(1);
+        player.WhaleDay.ShouldBe(game.World.Day);
+    }
+
+    private int Amber()
+        => player.Inventory.CountOf("cloud_amber") + game.State.Drops.Where(drop => drop.Item == "cloud_amber").Sum(drop => drop.Count);
 
     /// <summary>The sky is saved and sent with the rest of the world.</summary>
     [Test]

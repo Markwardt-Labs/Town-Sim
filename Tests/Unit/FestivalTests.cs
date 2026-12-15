@@ -221,6 +221,21 @@ internal sealed class FestivalTests(Node testScene) : TestClass(testScene)
         game.Messages.Count(message => message == "The Starlight Feast is served. There is a present for everyone!").ShouldBe(1);
     }
 
+    /// <summary>Two characters from one machine share a single present at the feast.</summary>
+    [Test]
+    public void TheFeastGivesOnePresentToAMachine()
+    {
+        game.Simulation.Join("Twin", "same-machine");
+        game.Simulation.Join("Twin", "same-machine");
+        Hold(98, "Starlight Feast", DayPhase.Evening);
+        game.Services.Festivals.Update(game.Context);
+
+        game.Services.Festivals.Conclude(game.Context);
+
+        game.Context.Active.Count(someone => someone.Name.StartsWith("Twin", StringComparison.Ordinal)).ShouldBe(2);
+        game.World.Total("festivals").ShouldBe(game.Context.Active.Select(someone => someone.Key ?? someone.Id).Distinct().Count());
+    }
+
     /// <summary>A new day forgets who took part.</summary>
     [Test]
     public void ANewDayForgetsTheLastFestival()

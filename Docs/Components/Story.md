@@ -15,7 +15,7 @@ AI work runs on other threads and reaches the game only through `StoryWorld.Run`
 
 ## Failure
 
-A talk waits at most 45 seconds before the authored line is used; planning and reactions are cancelled after 4 minutes of their own turn, not counting the wait for the one before, and the tools of a turn still running once its day has ended do nothing. A part of an answer the model sends as null reads as empty. After 3 failures in a row the AI is left alone for 10 minutes. The reason shows on the pause screen. Closing a game cancels running work and disposes the sessions without waiting.
+A talk waits at most 45 seconds before the authored line is used (running out after waiting behind another player does not count as a failure of the AI); planning and reactions are cancelled after 4 minutes of their own turn, not counting the wait for the one before, and the tools of a turn still running once its day has ended do nothing. A part of an answer the model sends as null reads as empty. After 3 failures in a row the AI is left alone for 10 minutes. The reason shows on the pause screen. Closing a game cancels running work and disposes the sessions without waiting.
 
 ## Sessions
 
@@ -30,6 +30,8 @@ The director gets a JSON digest of the settlement, which names the part of the d
 Residents are listed with where they are now (`now`) and what they will do in each later part of the day (`later`), and a voice is told the same as `YourActivity` and `YourDayAhead`, so that the director can plan around the day. `set_schedule` takes entries by phase, at most two places for each, and a phase it leaves out keeps its plan; a festival's evening cannot be planned over and `player_home` is only for spouses. Without the AI, `ScriptedStoryteller` answers a greeting from the villager's own lines, with the greetings that fit the current phase (`VillagerInfo.Greetings`) three times as likely as one of those, and each line for the season (`VillagerInfo.SeasonLines`) and remark about the weather (`Catalog.WeatherLines`) twice as likely while it lasts. In a talk, remarks about what the farmer has with them (`Catalog.HeldLines`: a flower, fish, insect, gem, dish or rod in hand, or a hat on) join in.
 
 ## What it writes
+
+A letter from the AI may enclose only something small (`IDirectorActions.Giftable`, which the authored storyteller asks too): nothing won as a prize, found only where the way is still shut (`IProvisions.Shut`) or brought home by a trade run, and nothing that sells cheap but is dear to buy or build. A request or bounty whose number has to be cut drops the AI's wording, which would ask for another number. What a voice is sent is written out as JSON while still on the game's thread, since the request leaves from another.
 
 What the AI writes lands in labels that grow with their text, so it is cut to length and its line breaks are flattened (a letter keeps its lines, without the empty ones) before it enters the state.
 

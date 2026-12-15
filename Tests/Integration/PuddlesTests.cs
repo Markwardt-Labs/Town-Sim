@@ -92,6 +92,20 @@ internal sealed class PuddlesTests(Node testScene) : TestClass(testScene)
         puddle.IsQueuedForDeletion().ShouldBeTrue();
     }
 
+    /// <summary>A farmer flying over a puddle leaves it be.</summary>
+    [Test]
+    public void FliersDoNotSplash()
+    {
+        Step(game.Farm);
+        Cell cell = At(Water().First());
+        game.Player.Moving = true;
+        (game.Player.Mounted, game.Player.Ride) = (true, "gyrocopter");
+
+        Stand(cell.X, cell.Y);
+
+        Step(game.Farm).ShouldBeNull();
+    }
+
     private Vector2? Step(MapState map)
         => puddles.Step(ground, layer, game.State, map, everywhere, 0.2f);
 
