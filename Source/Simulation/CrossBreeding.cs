@@ -51,7 +51,7 @@ internal sealed class CrossBreeding : ICrossBreeding
                 if (Bloom(context, map, second) is not { } other
                     || hybrids.FirstOrDefault(hybrid => one != other && hybrid.Parents.Contains(one) && hybrid.Parents.Contains(other)
                         // Out of doors a cross comes up only in its own season, as its parents did.
-                        && (map.Id == "greenhouse" || hybrid.Seasons.Contains(context.State.World.Season))) is not { } child)
+                        && (map.Id == "greenhouse" || context.State.World.Heated || hybrid.Seasons.Contains(context.State.World.Season))) is not { } child)
                 {
                     continue;
                 }

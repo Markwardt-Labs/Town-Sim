@@ -1975,6 +1975,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             "flippers" => "you swim faster and are hurt a little less",
             "salamander_boots" => "monsters and bombs hurt you nearly a third less and you walk faster",
             "fur_boots" => "monsters and bombs hurt you nearly a third less and you walk a little faster",
+            "piston_boots" => "monsters and bombs hurt you a quarter less and you walk much faster",
             "sea_boots" => "monsters and bombs hurt you a fifth less and you walk faster",
             _ => "monsters and bombs hurt you a little less",
         };
@@ -2088,6 +2089,14 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         }
 
         Note(page, "Materials come from the packs of everyone playing, money from the shared purse.");
+        // Once the workshop stands its work leads the page, and until then it waits below what must be built first.
+        bool tinkering = state.World.Projects.Contains("workshop");
+
+        if (tinkering)
+        {
+            GreatWorks(page, state);
+            Note(page, "The settlement", 8, services.Ui.Heading);
+        }
 
         foreach (ProjectInfo project in services.Catalog.Projects)
         {
@@ -2101,8 +2110,39 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             {
                 Button build = services.Ui.Button("Build", () => send(new PlayerCommand { Kind = CommandKind.Build, Text = project.Id }));
                 build.SizeFlagsVertical = SizeFlags.ShrinkCenter;
-                build.Disabled = waiting || (project.Requires is not null && !state.World.Projects.Contains(project.Requires)) || state.World.Money < project.Gold || project.Materials.Any(need => state.Players.Values.Where(player => player.Connected).Sum(player => player.Inventory.CountOf(need.Key)) < need.Value);
+                build.Disabled = waiting || (project.Requires is not null && !state.World.Projects.Contains(project.Requires)) || Unaffordable(state, project.Materials, project.Gold);
                 row.AddChild(build);
+            }
+        }
+
+        if (!tinkering && state.World.Cleared.Contains("vaultdoor"))
+        {
+            GreatWorks(page, state);
+        }
+    }
+
+    private bool Unaffordable(GameState state, IReadOnlyDictionary<string, int> materials, int gold)
+        => state.World.Money < gold || materials.Any(need => state.Players.Values.Where(player => player.Connected).Sum(player => player.Inventory.CountOf(need.Key)) < need.Value);
+
+    // The machines of the old makers that a villager can build anew, each with what stands in the way of it.
+    private void GreatWorks(VBoxContainer page, GameState state)
+    {
+        Note(page, "Great works", 8, services.Ui.Heading);
+        Note(page, $"Old machines sketched in the Undervault: {state.World.Studies.Count} of {services.Catalog.Studies.Count}.");
+
+        foreach (WorkInfo work in services.Catalog.Works)
+        {
+            bool built = state.World.Works.Contains(work.Id);
+            string? refusal = work.Refusal(state, services.Catalog);
+            string terms = built ? "" : $"\n{Costs(work.Materials, work.Gold)}; {services.Catalog.Villager(work.Villager)!.Name}, {work.Days} {(work.Days == 1 ? "night" : "nights")}";
+            HBoxContainer row = Entry(page, services.Art.Get(work.Sprite), $"{work.Name}: {work.Boon}{terms}{(refusal is null ? "" : "\n" + refusal)}", 36);
+
+            if (refusal is null)
+            {
+                Button start = services.Ui.Button("Build", () => send(new PlayerCommand { Kind = CommandKind.Commission, Text = work.Id }));
+                start.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+                start.Disabled = Unaffordable(state, work.Materials, work.Gold);
+                row.AddChild(start);
             }
         }
     }

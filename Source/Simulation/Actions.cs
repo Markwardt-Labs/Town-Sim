@@ -34,6 +34,12 @@ internal interface IActions
     /// <param name="cell">The tile, or null for the map's own entrance.</param>
     void Travel(ISimContext context, PlayerState player, string map, Cell? cell);
 
+    /// <summary>Takes a player down the stair of a dungeon floor, unless something of the old works still bars it.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="player">The player.</param>
+    /// <param name="from">The floor they stand on.</param>
+    void Descend(ISimContext context, PlayerState player, string from);
+
     /// <summary>Gets a map, building a dungeon floor or an interior the first time it is needed.</summary>
     /// <param name="context">The game.</param>
     /// <param name="id">The map.</param>
@@ -44,7 +50,7 @@ internal interface IActions
 /// <inheritdoc />
 internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing fishing, ISettlement settlement, ISocial social,
     ISkills skills, IRanch ranch, IMachines machines, IOrchard orchard, IFestivals festivals, IQuarry quarry, IBombs bombs,
-    IGiantCrops giants, IPets pets, ICritters critters, IArchery archery, IFamily family, IPages pages, IHoards hoards, IBottles bottles, IKeepsakes keepsakes, IDash dash, IVolcano volcano, IDisplays displays, IAlchemy alchemy, IHutch hutch, ILibrary library, IArena arena, IPastimes pastimes, IBirds birds, ISupper supper, IWeaving weaving, ILighthouse lighthouse, ILanternNight night, IBathhouse bathhouse, ISeating seating, IShoals shoals, IErrands errands, IEating eating, IPicnics picnics, IRecital recital, IRoasting roasting, ITabletop tabletop, IBoating boating, IWonders wonders, IFlorist florist, IEasels easels, IHideAndSeek hideAndSeek) : IActions
+    IGiantCrops giants, IPets pets, ICritters critters, IArchery archery, IFamily family, IPages pages, IHoards hoards, IBottles bottles, IKeepsakes keepsakes, IDash dash, IVolcano volcano, IDisplays displays, IAlchemy alchemy, IHutch hutch, ILibrary library, IArena arena, IPastimes pastimes, IBirds birds, ISupper supper, IWeaving weaving, ILighthouse lighthouse, ILanternNight night, IBathhouse bathhouse, ISeating seating, IShoals shoals, IErrands errands, IEating eating, IPicnics picnics, IRecital recital, IRoasting roasting, ITabletop tabletop, IBoating boating, IWonders wonders, IFlorist florist, IEasels easels, IHideAndSeek hideAndSeek, IInventions inventions) : IActions
 {
     private readonly int tugsToUproot = 3;
 
@@ -423,6 +429,9 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 }
 
                 break;
+            case ObjectKind.Scenery when found.Item.StartsWith("relic_", StringComparison.Ordinal):
+                inventions.Study(context, player, found.Item["relic_".Length..]);
+                break;
             case ObjectKind.Scenery when found.Item == "tavern_counter":
                 context.Show(player, new SimEvent { Kind = SimEventKind.OpenShop, Player = player.Id, Text = "juniper" });
                 break;
@@ -564,7 +573,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 settlement.Clear(context, player, found.Item);
                 break;
             case ObjectKind.LadderDown:
-                Travel(context, player, map.Id.IsBarrow ? $"barrow{map.Id.FloorNumber + 1}" : $"mine{map.Id.FloorNumber + 1}", null);
+                Descend(context, player, map.Id);
                 break;
             case ObjectKind.Treasure:
                 Loot(context, player, map, target);
@@ -610,6 +619,31 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
     }
 
     /// <inheritdoc />
+    public void Descend(ISimContext context, PlayerState player, string from)
+    {
+        if (!from.IsVault)
+        {
+            Travel(context, player, from.IsBarrow ? $"barrow{from.FloorNumber + 1}" : $"mine{from.FloorNumber + 1}", null);
+            return;
+        }
+
+        WorldFacts world = context.State.World;
+
+        if (from.FloorNumber == 3 && !world.Works.Contains("drill"))
+        {
+            context.Toast(player.Id, "A fall of old masonry chokes the stair. Nothing short of a steam drill will shift it.");
+        }
+        else if (from.FloorNumber == 6 && !world.Works.Contains("pump"))
+        {
+            context.Toast(player.Id, "Black water stands to the top of the stair. A great pump could drain it.");
+        }
+        else
+        {
+            Travel(context, player, $"vault{from.FloorNumber + 1}", null);
+        }
+    }
+
+    /// <inheritdoc />
     public void Travel(ISimContext context, PlayerState player, string map, Cell? cell)
     {
         player.Visiting = null;
@@ -630,6 +664,12 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         else if (map == "barrow")
         {
             map = context.State.World.Total("barrow_depth") >= 5 ? "barrow5" : "barrow1";
+            cell = null;
+        }
+        else if (map == "vault")
+        {
+            int reached = context.State.World.Total("vault_depth");
+            map = reached >= 7 ? "vault7" : reached >= 4 ? "vault4" : "vault1";
             cell = null;
         }
 
@@ -664,6 +704,20 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
 
             string within = context.State.Enemies.Any(enemy => enemy.Map == map && enemy.Kind == "barrow_king") ? ": the Barrow King stirs" : "";
             context.Toast(player.Id, $"Barrow floor {floor}{within}");
+        }
+        else if (map.IsVault)
+        {
+            int floor = map.FloorNumber;
+
+            if (floor > context.State.World.Total("vault_depth"))
+            {
+                context.State.World.Count("vault_depth", floor - context.State.World.Total("vault_depth"));
+            }
+
+            string sight = context.State.Enemies.Any(enemy => enemy.Map == map && enemy.Kind == "brass_colossus") ? ": something vast is walking"
+                : context.Catalog.Studies.Any(study => study.Floor == floor && !context.State.World.Studies.Contains(study.Id)) ? ": an old machine stands here, waiting to be sketched"
+                : "";
+            context.Toast(player.Id, $"Undervault floor {floor}{sight}");
         }
         else if (map.IsMine)
         {
@@ -703,6 +757,10 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         if (id.IsBarrow)
         {
             made = Barrow(context, id.FloorNumber);
+        }
+        else if (id.IsVault)
+        {
+            made = Vault(context, id.FloorNumber);
         }
         else if (id.IsMine)
         {
@@ -790,6 +848,40 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
 
         context.State.Maps[id] = made;
         context.Touch(made);
+        return made;
+    }
+
+    // A floor of the Undervault is laid out for the day too, and its automatons are at their rounds again.
+    private MapState Vault(ISimContext context, int floor)
+    {
+        MapState made = generator.Vault(floor, unchecked((context.State.World.Seed * 7919) + (context.State.World.Day * 104729) + (floor * 1299709) + 9973));
+        int looted = context.State.World.Total($"looted_vault_{floor}");
+
+        if (looted > 0 && context.State.World.Day - looted < 7)
+        {
+            foreach (int chest in made.Objects.Where(pair => pair.Value.Kind == ObjectKind.Treasure).Select(pair => pair.Key).ToList())
+            {
+                made.Objects.Remove(chest);
+            }
+        }
+
+        if (floor < 10)
+        {
+            string[] kinds = floor < 3 ? ["cog_beetle"] : floor < 4 ? ["cog_beetle", "brass_sentry"] : ["cog_beetle", "brass_sentry", "boiler_sprite"];
+            Infest(context, made, kinds, Math.Min(9, 3 + (floor / 2)));
+            return made;
+        }
+
+        // The colossus is wound again a week after it is stilled.
+        int felled = context.State.World.Total("colossus_day");
+
+        if (felled == 0 || context.State.World.Day - felled >= 7)
+        {
+            combat.Spawn(context, "brass_colossus", made, made.Places["core"]);
+            combat.Spawn(context, "cog_beetle", made, new Cell(12, 9));
+            combat.Spawn(context, "cog_beetle", made, new Cell(23, 9));
+        }
+
         return made;
     }
 
@@ -882,6 +974,25 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             {
                 context.Toast(player.Id, "The barrow's door is sealed.");
             }
+        }
+        else if (building.Id == "vault_gate")
+        {
+            if (context.State.World.Cleared.Contains("vaultdoor"))
+            {
+                Travel(context, player, "vault", null);
+            }
+            else
+            {
+                context.Toast(player.Id, "A great brass hatch, seized fast. Something under it is ticking.");
+            }
+        }
+        else if (building.Id == "workshop")
+        {
+            context.Events.Add(new SimEvent { Kind = SimEventKind.OpenBuild, Player = player.Id });
+        }
+        else if (context.Catalog.Works.FirstOrDefault(work => building.Id == "work_" + work.Id) is { } standing)
+        {
+            context.Toast(player.Id, $"{standing.Name}. {standing.Boon}");
         }
         else if (building.Id == "arena_gate")
         {
@@ -1037,7 +1148,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         {
             foreach (Cell side in (Cell[])[new(cell.X - 1, cell.Y), new(cell.X + 1, cell.Y), new(cell.X, cell.Y - 1), new(cell.X, cell.Y + 1)])
             {
-                if (map.GroundAt(side) is Ground.Cave or Ground.Sandstone && !(map.ObjectAt(side) is { Kind: ObjectKind.Urn or ObjectKind.Scenery }) && reached.Add(side))
+                if (map.GroundAt(side) is Ground.Cave or Ground.Sandstone or Ground.Plating && !(map.ObjectAt(side) is { Kind: ObjectKind.Urn or ObjectKind.Scenery }) && reached.Add(side))
                 {
                     next.Enqueue(side);
                 }
@@ -1171,12 +1282,12 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         // A dungeon floor is laid out afresh each day, so its chest is only filled again a week later.
         if (map.Id.IsUnderground && !stray)
         {
-            string looted = (map.Id.IsBarrow ? "looted_barrow_" : "looted_") + map.Id.FloorNumber;
+            string looted = (map.Id.IsBarrow ? "looted_barrow_" : map.Id.IsVault ? "looted_vault_" : "looted_") + map.Id.FloorNumber;
             context.State.World.Count(looted, context.State.World.Day - context.State.World.Total(looted));
         }
 
         // The barrow's chests hold what was buried with its dead, and the king's is the richest.
-        string[] finds = kings ? ["diamond"] : map.Id.IsBarrow ? ["gold_bar", "emerald", "ruby", "spirit_ash", "energy_tonic"] : map.Id == "reef" && !stray ? ["pearl", "doubloon", "gold_bar"] : map.Id == "volcano" && !stray ? ["fire_opal", "diamond", "gold_bar"] : ["gold_bar", "crystal", "iron_bar", "pumpkin_pie", "energy_tonic"];
+        string[] finds = kings ? ["diamond"] : map.Id.IsVault ? (map.Id.FloorNumber > 6 ? ["aether_cell", "logic_drum"] : ["pressure_valve", "piston_rod", "brass_bar"]) : map.Id.IsBarrow ? ["gold_bar", "emerald", "ruby", "spirit_ash", "energy_tonic"] : map.Id == "reef" && !stray ? ["pearl", "doubloon", "gold_bar"] : map.Id == "volcano" && !stray ? ["fire_opal", "diamond", "gold_bar"] : ["gold_bar", "crystal", "iron_bar", "pumpkin_pie", "energy_tonic"];
         string item = finds[context.Random.Next(finds.Length)];
         int money = kings ? context.Random.Next(600, 1000) : context.Random.Next(100, 400);
         context.State.World.Money += money;
@@ -1829,7 +1940,8 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             return;
         }
 
-        if (map.Id != "greenhouse" && !context.Catalog.Crops[crop].Seasons.Contains(context.State.World.Season))
+        // Over the boiler house's warm pipes, the farm takes any seed at any time.
+        if (map.Id != "greenhouse" && !context.State.World.Heated && !context.Catalog.Crops[crop].Seasons.Contains(context.State.World.Season))
         {
             context.Toast(player.Id, $"{context.Catalog.Crops[crop].Name} will not grow in {context.State.World.Season.ToString().ToLowerInvariant()}.");
             return;

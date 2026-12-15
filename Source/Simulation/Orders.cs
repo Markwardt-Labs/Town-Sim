@@ -170,7 +170,7 @@ internal sealed class Orders(ISocial social, IProvisions provisions) : IOrders
     // A colour is worth asking for while something that makes it can still be grown or gathered.
     private bool InSeason(ISimContext context, string source)
         => context.Catalog.Crops.TryGetValue(source, out CropInfo? crop) && crop.IsHybrid
-            ? context.State.World.Projects.Contains("greenhouse") || (crop.Seasons.Contains(context.State.World.Season) && crop.CanStillRipen(context.State.World)) || provisions.Obtainable(context, source, false)
+            ? context.State.World.Projects.Contains("greenhouse") || context.State.World.Heated || (crop.Seasons.Contains(context.State.World.Season) && crop.CanStillRipen(context.State.World)) || provisions.Obtainable(context, source, false)
             : provisions.Requestable(context, source);
 
     // An order for what only one season gives would otherwise hold the board until that season came round again. It is

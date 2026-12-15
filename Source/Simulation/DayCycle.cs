@@ -20,7 +20,7 @@ internal interface IDayCycle
 
 /// <inheritdoc />
 internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillagerLife villagers, IActions actions,
-    IRanch ranch, IMachines machines, IOrchard orchard, IFestivals festivals, IGiantCrops giants, IMerchant merchant, IPets pets, IFamily family, IOrders orders, IFarmhands farmhands, IExpeditions expeditions, ISky sky, ICompanions companions, ICrossBreeding crosses, IKeepsakes keepsakes, IDiving diving, IVolcano volcano, IShow show, IHutch hutch, IArena arena, IPastimes pastimes, ISupper supper, ILighthouse lighthouse, IWonders wonders, IFlorist florist, IHideAndSeek hideAndSeek, IPost post) : IDayCycle
+    IRanch ranch, IMachines machines, IOrchard orchard, IFestivals festivals, IGiantCrops giants, IMerchant merchant, IPets pets, IFamily family, IOrders orders, IFarmhands farmhands, IExpeditions expeditions, ISky sky, ICompanions companions, ICrossBreeding crosses, IKeepsakes keepsakes, IDiving diving, IVolcano volcano, IShow show, IHutch hutch, IArena arena, IPastimes pastimes, ISupper supper, ILighthouse lighthouse, IWonders wonders, IFlorist florist, IHideAndSeek hideAndSeek, IPost post, IInventions inventions) : IDayCycle
 {
     /// <inheritdoc />
     public void Advance(ISimContext context)
@@ -41,7 +41,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
         // Before the day turns back to morning, so that the day spent together is still counted.
         companions.Dismiss(context);
         MapState? glass = state.Maps.GetValueOrDefault("greenhouse");
-        Grow(context, farm, false);
+        Grow(context, farm, context.State.World.Heated);
 
         if (glass is not null)
         {
@@ -96,6 +96,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
         post.Deliver(context);
         orders.NewDay(context);
         expeditions.NewDay(context);
+        inventions.NewDay(context);
         world.StandBuyers.Clear();
         world.StandVisit = 0;
 
@@ -232,18 +233,20 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
 
         hideAndSeek.End(context);
         state.Phase = next;
+        // Under the aether lamps everyone picks up sooner.
+        int share = state.World.Works.Contains("lamps") ? 2 : 3;
 
         foreach (PlayerState player in state.Players.Values)
         {
             player.ReadyToMoveOn = false;
-            player.Energy = Math.Min(player.MaxEnergy, player.Energy + (player.MaxEnergy / 3));
-            player.Health = Math.Min(player.MaxHealth, player.Health + (player.MaxHealth / 3));
+            player.Energy = Math.Min(player.MaxEnergy, player.Energy + (player.MaxEnergy / share));
+            player.Health = Math.Min(player.MaxHealth, player.Health + (player.MaxHealth / share));
         }
 
         state.Critters.Clear();
         state.Birds.Clear();
         family.NextPhase(context, actions.Map(context, "home"));
-        context.Toast(null, next == DayPhase.Afternoon ? "The day settles into the afternoon." : "Evening comes on, and the lamps are lit.");
+        context.Toast(null, next == DayPhase.Afternoon ? "The day settles into the afternoon." : state.World.Works.Contains("lamps") ? "Evening comes on, and the aether lamps wake along the roads." : "Evening comes on, and the lamps are lit.");
         context.Events.Add(new SimEvent { Kind = SimEventKind.PhaseChanged, Value = (int)next, Text = next.Label });
     }
 
@@ -307,7 +310,8 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
 
     private void Water(ISimContext context, MapState farm, bool open)
     {
-        bool rain = open && context.State.World.Weather is Weather.Rain or Weather.Storm;
+        // The steam pump reaches every bed on the farm; those under glass are fed as ever by sprinklers.
+        bool rain = open && (context.State.World.Weather is Weather.Rain or Weather.Storm || context.State.World.Works.Contains("pump"));
 
         foreach (SoilState soil in farm.Soil.Values)
         {
@@ -315,10 +319,10 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
             soil.Watered = rain || (soil.Mulched && soil.Watered && context.Random.Next(2) == 0);
         }
 
-        foreach ((int index, MapObject sprinkler) in farm.Objects.Where(pair => pair.Value.Item is "sprinkler" or "great_sprinkler"))
+        foreach ((int index, MapObject sprinkler) in farm.Objects.Where(pair => pair.Value.Item is "sprinkler" or "great_sprinkler" or "clockwork_sprinkler"))
         {
             Cell at = farm.CellAt(index);
-            int reach = sprinkler.Item == "great_sprinkler" ? 2 : 1;
+            int reach = sprinkler.Item switch { "clockwork_sprinkler" => 3, "great_sprinkler" => 2, _ => 1 };
 
             for (int dy = -reach; dy <= reach; dy++)
             {

@@ -176,4 +176,7 @@ internal enum CommandKind
 
     /// <summary>Name the pet or farm animal whose identifier is the number: the text, or the next name of the host's own when it is empty. Heeded from whoever is at its keeper's counter.</summary>
     Christen,
+
+    /// <summary>Have a villager build the great work in Text.</summary>
+    Commission,
 }

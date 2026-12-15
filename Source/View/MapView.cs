@@ -58,6 +58,8 @@ internal sealed partial class MapView(GameState state, PlayerState self, ScreenS
                 Ground.Sandstone => new Color(0.74f, 0.6f, 0.4f),
                 Ground.Wall or Ground.CaveWall => new Color(0.2f, 0.16f, 0.18f),
                 Ground.SandWall => new Color(0.28f, 0.19f, 0.14f),
+                Ground.Plating => new Color(0.56f, 0.46f, 0.3f),
+                Ground.Bulkhead => new Color(0.17f, 0.13f, 0.16f),
                 Ground.Snow => new Color(0.9f, 0.93f, 0.97f),
                 Ground.Ice => new Color(0.65f, 0.82f, 0.92f),
                 Ground.Spring => new Color(0.3f, 0.75f, 0.75f),
@@ -234,7 +236,7 @@ internal sealed partial class MapView(GameState state, PlayerState self, ScreenS
         foreach (IGrouping<string, Warp> way in map.Warps.GroupBy(warp => warp.Map))
         {
             Cell from = way.First().From;
-            string name = map.Id == "reef" ? "Surface" : way.Key.IsMine ? "Mine" : way.Key.IsBarrow ? "Barrow" : way.Key == "settlement" ? state.World.Name : way.Key == "isle" ? "Gull Isle" : way.Key == "headland" ? "Gannet Head" : way.Key == "seacave" ? "Sea cave" : way.Key == "hollow" ? "Steaming Hollow" : char.ToUpperInvariant(way.Key[0]) + way.Key[1..];
+            string name = map.Id == "reef" ? "Surface" : way.Key.IsMine ? "Mine" : way.Key.IsBarrow ? "Barrow" : way.Key.IsVault ? "Undervault" : way.Key == "settlement" ? state.World.Name : way.Key == "isle" ? "Gull Isle" : way.Key == "headland" ? "Gannet Head" : way.Key == "seacave" ? "Sea cave" : way.Key == "hollow" ? "Steaming Hollow" : char.ToUpperInvariant(way.Key[0]) + way.Key[1..];
             Vector2 spot = Point(map, from.X + 0.5f, from.Y + 0.5f);
             float width = font.GetStringSize(name, HorizontalAlignment.Left, -1, size).X;
             float ascent = font.GetAscent(size);

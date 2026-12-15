@@ -103,6 +103,15 @@ internal sealed class WorldDigest(ISettlement settlement, IErrands errands) : IW
             // Lantern Night is held on the 19th of summer, and its lanterns, fireworks and kites are only for the players to enjoy.
             lanternNight = new { tonight = world.Holiday == "Lantern Night", showHeld = world.Holiday == "Lantern Night" && world.FestivalOpened, firesLaunchedTonight = world.Launches.Count, lanternsFloated = world.Total("lanterns"), showsHeld = world.Total("firework_shows") },
             wind = new { today = world.Wind.ToString(), tomorrow = world.WindTomorrow.ToString(), kitesFlown = world.Total("kites") },
+            // The ruins of the Aurel and what has been made of them, which only the players do.
+            undervault = new
+            {
+                opened = world.Cleared.Contains("vaultdoor"),
+                deepestFloor = world.Total("vault_depth"),
+                machinesSketched = context.Catalog.Studies.Where(study => world.Studies.Contains(study.Id)).Select(study => study.Name),
+                greatWorksBuilt = context.Catalog.Works.Where(work => world.Works.Contains(work.Id)).Select(work => work.Name),
+                beingBuilt = context.Catalog.Works.FirstOrDefault(work => work.Id == world.Underway)?.Name,
+            },
             // Dungeon floors only exist once someone has been down to them that day.
             floorsToday = state.Maps.Keys.Where(id => id.IsUnderground).Order(StringComparer.Ordinal),
             recentEvents = world.Journal.TakeLast(10),

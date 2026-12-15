@@ -399,6 +399,14 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
             Open("barrowdoor", "urn_spirit");
         }
 
+        Open("vaultdoor", "cog_beetle", "boiler_sprite");
+
+        // The sentries only walk from the fourth floor of the Undervault down.
+        if (context.State.World.Total("vault_depth") >= 4)
+        {
+            Open("vaultdoor", "brass_sentry");
+        }
+
         return prey;
     }
 
@@ -439,7 +447,7 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
         switch (kind)
         {
             case "monsters" when map != "settlement" || (context.State.Phase == DayPhase.Evening && context.State.World.Festival.Length == 0):
-                combat.Scatter(context, map.IsBarrow ? "scarab_swarm" : map == "ruins" ? "wisp" : map == "coast" ? "crab" : map == "highlands" ? "ram" : map == "marsh" ? "toad" : map == "dunes" ? "scorpion" : map == "isle" ? "monkey" : map == "frostpeak" ? "frost_wolf" : map == "headland" ? "petrel" : map == "hollow" ? "vapor_wisp" : map == "reef" ? "jellyfish" : map == "volcano" ? "magma_slime" : map == "forest" && amount > 2 ? "boar" : "slime", area, amount);
+                combat.Scatter(context, map.IsBarrow ? "scarab_swarm" : map.IsVault ? "cog_beetle" : map == "ruins" ? "wisp" : map == "coast" ? "crab" : map == "highlands" ? "ram" : map == "marsh" ? "toad" : map == "dunes" ? "scorpion" : map == "isle" ? "monkey" : map == "frostpeak" ? "frost_wolf" : map == "headland" ? "petrel" : map == "hollow" ? "vapor_wisp" : map == "reef" ? "jellyfish" : map == "volcano" ? "magma_slime" : map == "forest" && amount > 2 ? "boar" : "slime", area, amount);
                 break;
             case "monsters":
                 return "Monsters only come to the settlement in the evening, and never on a festival day.";

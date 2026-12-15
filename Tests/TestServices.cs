@@ -62,7 +62,8 @@ internal sealed class TestServices
         Easels = new Easels(Social);
         HideAndSeek = new HideAndSeek(Social);
         Post = new Post(Social);
-        Actions = new Actions(Generator, Combat, Fishing, Settlement, Social, Skills, Ranch, Machines, Orchard, Festivals, Quarry, Bombs, Giants, Pets, Critters, Archery, Family, Pages, Hoards, Bottles, Keepsakes, Dash, Volcano, Displays, Alchemy, Hutch, Library, Arena, Pastimes, Birds, Supper, Weaving, Lighthouse, LanternNight, Bathhouse, Seating, Shoals, Errands, Eating, Picnics, Recital, Roasting, Tabletop, Boating, Wonders, Florist, Easels, HideAndSeek);
+        Inventions = new Inventions(Settlement, Social);
+        Actions = new Actions(Generator, Combat, Fishing, Settlement, Social, Skills, Ranch, Machines, Orchard, Festivals, Quarry, Bombs, Giants, Pets, Critters, Archery, Family, Pages, Hoards, Bottles, Keepsakes, Dash, Volcano, Displays, Alchemy, Hutch, Library, Arena, Pastimes, Birds, Supper, Weaving, Lighthouse, LanternNight, Bathhouse, Seating, Shoals, Errands, Eating, Picnics, Recital, Roasting, Tabletop, Boating, Wonders, Florist, Easels, HideAndSeek, Inventions);
         Waystones = new Waystones(Actions);
         Villagers = new VillagerLife(Pathfinder, Actions);
         Orders = new Orders(Social, Provisions);
@@ -74,13 +75,13 @@ internal sealed class TestServices
         Sky = new Sky(Wonders);
         Songs = new Songs(Actions);
         Diving = new Diving(Combat);
-        Days = new DayCycle(Settlement, Combat, Villagers, Actions, Ranch, Machines, Orchard, Festivals, Giants, Merchant, Pets, Family, Orders, Farmhands, Expeditions, Sky, Companions, Crosses, Keepsakes, Diving, Volcano, Show, Hutch, Arena, Pastimes, Supper, Lighthouse, Wonders, Florist, HideAndSeek, Post);
+        Days = new DayCycle(Settlement, Combat, Villagers, Actions, Ranch, Machines, Orchard, Festivals, Giants, Merchant, Pets, Family, Orders, Farmhands, Expeditions, Sky, Companions, Crosses, Keepsakes, Diving, Volcano, Show, Hutch, Arena, Pastimes, Supper, Lighthouse, Wonders, Florist, HideAndSeek, Post, Inventions);
         Director = new DirectorActions(Settlement, Combat, Festivals, Merchant, Provisions);
         Upgrade = new WorldUpgrade(Catalog, Generator);
         Scripted = new ScriptedStoryteller(Director, Errands, Provisions);
         Digest = new WorldDigest(Settlement, Errands);
         Wire = new Wire(Json);
-        Simulations = new ISimulation.Factory(Catalog, Generator, Movement, Actions, Combat, Fishing, Settlement, Social, Economy, Villagers, Days, Ranch, Museum, Festivals, Upgrade, Bombs, Achievements, Pets, Critters, Archery, Shrine, Skills, Errands, Orders, Expeditions, Waystones, Neighbors, Sunpetals, Sky, Companions, Stand, Songs, Keepsakes, Diving, Dash, Volcano, Displays, Alchemy, Hutch, Arena, Supper, Birds, Weaving, Bathhouse, Seating, Shoals, Recital, Roasting, Tabletop, Boating, Wonders, Easels, HideAndSeek, Post, Pastimes);
+        Simulations = new ISimulation.Factory(Catalog, Generator, Movement, Actions, Combat, Fishing, Settlement, Social, Economy, Villagers, Days, Ranch, Museum, Festivals, Upgrade, Bombs, Achievements, Pets, Critters, Archery, Shrine, Skills, Errands, Orders, Expeditions, Waystones, Neighbors, Sunpetals, Sky, Companions, Stand, Songs, Keepsakes, Diving, Dash, Volcano, Displays, Alchemy, Hutch, Arena, Supper, Birds, Weaving, Bathhouse, Seating, Shoals, Recital, Roasting, Tabletop, Boating, Wonders, Easels, HideAndSeek, Post, Pastimes, Inventions);
     }
 
     /// <summary>Gets hide and seek.</summary>
@@ -292,6 +293,9 @@ internal sealed class TestServices
 
     /// <summary>Gets fighting.</summary>
     public Combat Combat { get; }
+
+    /// <summary>Gets the inventions.</summary>
+    public Inventions Inventions { get; }
 
     /// <summary>Gets progression.</summary>
     public Settlement Settlement { get; }

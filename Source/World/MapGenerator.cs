@@ -103,6 +103,12 @@ internal interface IMapGenerator
     /// <returns>The map.</returns>
     MapState Barrow(int floor, int seed);
 
+    /// <summary>Builds one floor of the Undervault: a great chamber with rooms about it, each floor with its old machine, and the heart of the works on the tenth.</summary>
+    /// <param name="floor">The depth, from 1.</param>
+    /// <param name="seed">The seed for this floor and day.</param>
+    /// <returns>The map.</returns>
+    MapState Vault(int floor, int seed);
+
     /// <summary>Builds the inside of a house.</summary>
     /// <param name="id">The map identifier.</param>
     /// <param name="tier">How grand it is, from 0 to 3.</param>
@@ -225,9 +231,13 @@ internal sealed class MapGenerator(ICatalog catalog) : IMapGenerator
         map.Places["ruins_gate"] = new Cell(59, 24);
         map.Places["ranch"] = new Cell(53, 42);
 
+        // The workshop and the great works built from it, each with the rows below it that a tree's crown would reach up from.
+        (int Left, int Top, int Right, int Bottom)[] works = [(56, 17, 62, 24), (33, 4, 37, 9), (41, 33, 46, 39), (45, 35, 49, 41), (2, 42, 5, 46), (41, 24, 45, 30), (58, 28, 61, 34)];
+
         // Clear ground is kept for the farm, the paths, every house plot and the shared projects.
         bool Reserved(Cell cell)
             => map.GroundAt(cell) != Ground.Grass
+                || works.Any(site => cell.X >= site.Left && cell.X <= site.Right && cell.Y >= site.Top && cell.Y <= site.Bottom)
                 || doors.Values.Any(door => cell.X >= door.X - 4 && cell.X <= door.X + 4 && cell.Y >= door.Y - 4 && cell.Y <= door.Y + 2)
                 || (cell.X is >= 38 and <= 47 && cell.Y is >= 26 and <= 34)
                 || (cell.X is >= 24 and <= 38 && cell.Y is >= 18 and <= 30)
@@ -302,8 +312,32 @@ internal sealed class MapGenerator(ICatalog catalog) : IMapGenerator
         }
 
         Fill(map, 40, 18, 3, 1, Ground.Path);
-        Meadows(map, seed, 16, Reserved);
+        VaultGate(map);
+        Meadows(map, seed, 16, cell => Reserved(cell) || (cell.X is >= 36 and <= 44 && cell.Y is >= 3 and <= 11));
         return map;
+    }
+
+    // The brass hatch of the Undervault, at the end of its own track off the north road, sealed until a tinker works it loose.
+    private void VaultGate(MapState map)
+    {
+        foreach (Cell cell in from y in Enumerable.Range(3, 8) from x in Enumerable.Range(36, 9) select new Cell(x, y))
+        {
+            map.Objects.Remove(map.Index(cell));
+        }
+
+        foreach (Cell cell in from y in Enumerable.Range(9, 2) from x in Enumerable.Range(26, 16) select new Cell(x, y))
+        {
+            map.Objects.Remove(map.Index(cell));
+        }
+
+        Fill(map, 26, 9, 16, 2, Ground.Path);
+        Fill(map, 39, 8, 3, 1, Ground.Path);
+        map.Buildings.Add(new BuildingState { Id = "vault_gate", Sprite = "vault_gate", X = 38, Y = 5, Width = 5, Height = 3 });
+
+        for (int column = 39; column <= 41; column++)
+        {
+            map.Objects[map.Index(new Cell(column, 8))] = new MapObject { Kind = ObjectKind.Obstacle, Item = "vaultdoor", Health = column == 40 ? 1 : 0 };
+        }
     }
 
     /// <inheritdoc />
@@ -1134,6 +1168,162 @@ internal sealed class MapGenerator(ICatalog catalog) : IMapGenerator
     }
 
     /// <inheritdoc />
+    public MapState Vault(int floor, int seed)
+    {
+        Random random = new(seed);
+        MapState map = Blank($"vault{floor}", 36, 28, Ground.Bulkhead);
+
+        if (floor == 10)
+        {
+            Heart(map, random);
+        }
+        else
+        {
+            Chambers(map, floor, random);
+        }
+
+        return map;
+    }
+
+    // A great chamber holds the floor's old machine; six rooms stand about it, each with its own way in.
+    private void Chambers(MapState map, int floor, Random random)
+    {
+        (int X, int Y, int Width, int Height) middle = (13, 10, 10, 8);
+        Fill(map, middle.X, middle.Y, middle.Width, middle.Height, Ground.Plating);
+        List<(int X, int Y, int Width, int Height)> rooms = [];
+
+        foreach ((int left, int top) in (ReadOnlySpan<(int, int)>)[(2, 2), (14, 1), (25, 2), (2, 15), (25, 15)])
+        {
+            int width = random.Next(5, 9);
+            int height = random.Next(4, 7);
+            (int X, int Y, int Width, int Height) room = (left + random.Next(0, 10 - width), top + random.Next(0, 8 - height), width, height);
+            rooms.Add(room);
+            Fill(map, room.X, room.Y, room.Width, room.Height, Ground.Plating);
+            Corridor(map, middle, room, Ground.Plating);
+        }
+
+        // A second way between two neighbouring rooms, often enough that there is another way round.
+        foreach ((int from, int to) in (ReadOnlySpan<(int, int)>)[(0, 3), (2, 4)])
+        {
+            if (random.Next(2) == 0)
+            {
+                Corridor(map, rooms[from], rooms[to], Ground.Plating);
+            }
+        }
+
+        (int X, int Y, int Width, int Height) landing = (15, 20, 6, 4);
+        Fill(map, landing.X, landing.Y, landing.Width, landing.Height, Ground.Plating);
+        Corridor(map, landing, middle, Ground.Plating);
+        Cell spawn = Descend(map, 17, landing.Y + landing.Height);
+        Dictionary<Cell, int> paces = Distances(map, spawn);
+        List<Cell> far = [.. rooms.Select(room => new Cell(room.X + (room.Width / 2), room.Y + (room.Height / 2))).OrderByDescending(cell => paces[cell])];
+        Put(map, far[0], ObjectKind.LadderDown, "vault_stair");
+
+        if (floor is 5 or 9)
+        {
+            Put(map, far[1], ObjectKind.Treasure, "chest");
+        }
+
+        foreach (StudyInfo study in catalog.Studies.Where(study => study.Floor == floor))
+        {
+            Put(map, new Cell(middle.X + (middle.Width / 2), middle.Y + 3), ObjectKind.Scenery, "relic_" + study.Id);
+        }
+
+        Cell[] floors = [.. Enumerable.Range(0, map.Width * map.Height).Select(map.CellAt).Where(cell => map.GroundAt(cell) == Ground.Plating)];
+        bool Within(Cell cell, (int X, int Y, int Width, int Height) room) => cell.X >= room.X && cell.X < room.X + room.Width && cell.Y >= room.Y && cell.Y < room.Y + room.Height;
+        bool Free(Cell cell) => map.GroundAt(cell) == Ground.Plating && map.ObjectAt(cell) is null && Math.Abs(cell.X - spawn.X) + Math.Abs(cell.Y - spawn.Y) >= 6
+            && !map.Warps.Any(warp => Math.Abs(warp.From.X - cell.X) + Math.Abs(warp.From.Y - cell.Y) < 4);
+
+        List<Cell> passages = [.. floors.Where(cell => Free(cell) && !Within(cell, middle) && !Within(cell, landing) && !rooms.Any(room => Within(cell, room)))];
+
+        for (int strip = 2 + (floor / 3); strip > 0 && passages.Count > 0; strip--)
+        {
+            Cell at = passages[random.Next(passages.Count)];
+            string kind = Gadget(floor, random);
+            bool level = map.GroundAt(new Cell(at.X - 1, at.Y)) == Ground.Plating && map.GroundAt(new Cell(at.X + 1, at.Y)) == Ground.Plating;
+
+            foreach (Cell cell in (Cell[])[at, level ? new Cell(at.X, at.Y + 1) : new Cell(at.X + 1, at.Y)])
+            {
+                if (Free(cell))
+                {
+                    Put(map, cell, ObjectKind.Trap, kind);
+                }
+            }
+        }
+
+        List<Cell> inside = [.. floors.Where(cell => Within(cell, middle) || rooms.Any(room => Within(cell, room)))];
+
+        for (int snare = 2 + (floor / 2); snare > 0; snare--)
+        {
+            Cell at = inside[random.Next(inside.Count)];
+
+            if (Free(at))
+            {
+                Put(map, at, ObjectKind.Trap, Gadget(floor, random));
+            }
+        }
+
+        List<Cell> sides = [.. floors.Where(cell => (Within(cell, middle) || rooms.Any(room => Within(cell, room))) && Walled(map, cell, Ground.Bulkhead))];
+        Furnish(map, random, sides, 4, ObjectKind.Scenery, "aether_brazier");
+        Furnish(map, random, sides, 3, ObjectKind.Scenery, "pipe_stack");
+        Furnish(map, random, sides, 2, ObjectKind.Scenery, "gear_pile");
+        Furnish(map, random, sides, 1, ObjectKind.Scenery, "broken_automaton");
+        Furnish(map, random, sides, 7 + (floor / 2), ObjectKind.Urn, "salvage");
+    }
+
+    // The tenth floor: a landing, a gallery and the pillared chamber where the great machine still walks.
+    private void Heart(MapState map, Random random)
+    {
+        Fill(map, 7, 3, 22, 14, Ground.Plating);
+        Fill(map, 9, 2, 18, 1, Ground.Plating);
+
+        foreach ((int x, int y) in (ReadOnlySpan<(int, int)>)[(10, 6), (24, 6), (10, 12), (24, 12)])
+        {
+            Fill(map, x, y, 2, 2, Ground.Bulkhead);
+        }
+
+        Fill(map, 17, 17, 2, 4, Ground.Plating);
+        Fill(map, 14, 20, 8, 4, Ground.Plating);
+        Descend(map, 17, 24);
+        map.Places["core"] = new Cell(18, 6);
+
+        foreach (Cell cell in (Cell[])[new(17, 18), new(18, 18)])
+        {
+            Put(map, cell, ObjectKind.Trap, "saw_trap");
+        }
+
+        foreach (Cell cell in (Cell[])[new(14, 8), new(21, 8), new(13, 13), new(22, 13), new(17, 14), new(18, 14)])
+        {
+            Put(map, cell, ObjectKind.Trap, "steam_trap");
+        }
+
+        foreach (Cell cell in (Cell[])[new(7, 3), new(28, 3), new(7, 16), new(28, 16), new(14, 20), new(21, 20)])
+        {
+            Put(map, cell, ObjectKind.Scenery, "aether_brazier");
+        }
+
+        foreach (Cell cell in (Cell[])[new(11, 2), new(14, 2), new(21, 2), new(24, 2)])
+        {
+            Put(map, cell, ObjectKind.Scenery, "pipe_stack");
+        }
+
+        List<Cell> sides = [.. Enumerable.Range(0, map.Width * map.Height).Select(map.CellAt).Where(cell => cell.Y <= 16 && map.GroundAt(cell) == Ground.Plating && Walled(map, cell, Ground.Bulkhead))];
+        Furnish(map, random, sides, 10, ObjectKind.Urn, "salvage");
+    }
+
+    // The foot of the stair up, below a room, which leads back out to the forest.
+    private Cell Descend(MapState map, int x, int y)
+    {
+        Fill(map, x, y, 2, 1, Ground.Plating);
+        map.Warps.Add(new Warp { From = new Cell(x, y), Map = "forest", To = new Cell(40, 9) });
+        map.Warps.Add(new Warp { From = new Cell(x + 1, y), Map = "forest", To = new Cell(40, 9) });
+        return map.Places["spawn"] = new Cell(x, y - 2);
+    }
+
+    private string Gadget(int floor, Random random)
+        => floor >= 3 && random.Next(2) == 0 ? "steam_trap" : "saw_trap";
+
+    /// <inheritdoc />
     public MapState Interior(string id, int tier, Cell outside)
     {
         (int width, int height) = tier switch
@@ -1311,7 +1501,7 @@ internal sealed class MapGenerator(ICatalog catalog) : IMapGenerator
             }
         }
 
-        List<Cell> sides = [.. floors.Where(cell => rooms.Any(room => Within(cell, room)) && Walled(map, cell))];
+        List<Cell> sides = [.. floors.Where(cell => rooms.Any(room => Within(cell, room)) && Walled(map, cell, Ground.SandWall))];
         Furnish(map, random, sides, 4, ObjectKind.Scenery, "brazier");
         Furnish(map, random, sides, 2, ObjectKind.Scenery, "sarcophagus");
         Furnish(map, random, sides, 6 + (floor / 2), ObjectKind.Urn, "urn");
@@ -1352,7 +1542,7 @@ internal sealed class MapGenerator(ICatalog catalog) : IMapGenerator
             Put(map, cell, ObjectKind.Scenery, "sarcophagus");
         }
 
-        List<Cell> sides = [.. Enumerable.Range(0, map.Width * map.Height).Select(map.CellAt).Where(cell => cell.Y <= 13 && map.GroundAt(cell) == Ground.Sandstone && Walled(map, cell))];
+        List<Cell> sides = [.. Enumerable.Range(0, map.Width * map.Height).Select(map.CellAt).Where(cell => cell.Y <= 13 && map.GroundAt(cell) == Ground.Sandstone && Walled(map, cell, Ground.SandWall))];
         Furnish(map, random, sides, 8, ObjectKind.Urn, "urn");
     }
 
@@ -1366,18 +1556,22 @@ internal sealed class MapGenerator(ICatalog catalog) : IMapGenerator
     }
 
     private void Passage(MapState map, (int X, int Y, int Width, int Height) from, (int X, int Y, int Width, int Height) to)
+        => Corridor(map, from, to, Ground.Sandstone);
+
+    // A passage two wide from the middle of one room to the middle of another, along and then up or down.
+    private void Corridor(MapState map, (int X, int Y, int Width, int Height) from, (int X, int Y, int Width, int Height) to, Ground floor)
     {
         (int x, int y) = (from.X + (from.Width / 2) - 1, from.Y + (from.Height / 2) - 1);
         (int endX, int endY) = (to.X + (to.Width / 2) - 1, to.Y + (to.Height / 2) - 1);
-        Fill(map, Math.Min(x, endX), y, Math.Abs(endX - x) + 2, 2, Ground.Sandstone);
-        Fill(map, endX, Math.Min(y, endY), 2, Math.Abs(endY - y) + 2, Ground.Sandstone);
+        Fill(map, Math.Min(x, endX), y, Math.Abs(endX - x) + 2, 2, floor);
+        Fill(map, endX, Math.Min(y, endY), 2, Math.Abs(endY - y) + 2, floor);
     }
 
     private string Snare(int floor, Random random)
         => floor >= 3 && random.Next(3) == 0 ? "flame_trap" : "spike_trap";
 
-    private bool Walled(MapState map, Cell at)
-        => ((Cell[])[new(at.X - 1, at.Y), new(at.X + 1, at.Y), new(at.X, at.Y - 1), new(at.X, at.Y + 1)]).Any(cell => map.GroundAt(cell) == Ground.SandWall);
+    private bool Walled(MapState map, Cell at, Ground wall)
+        => ((Cell[])[new(at.X - 1, at.Y), new(at.X + 1, at.Y), new(at.X, at.Y - 1), new(at.X, at.Y + 1)]).Any(cell => map.GroundAt(cell) == wall);
 
     // How many steps it is to each tile that can be walked to.
     private Dictionary<Cell, int> Distances(MapState map, Cell from)

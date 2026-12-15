@@ -65,4 +65,7 @@ internal enum SimEventKind
 
     /// <summary>Look closely at a hung painting: Text is which picture it is.</summary>
     OpenPainting,
+
+    /// <summary>Open the building projects and great works.</summary>
+    OpenBuild,
 }

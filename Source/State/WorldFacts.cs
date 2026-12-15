@@ -198,6 +198,22 @@ internal sealed class WorldFacts
     /// <summary>Gets or sets the kinds of bird watched at least once.</summary>
     public HashSet<string> Birds { get; set; } = [];
 
+    /// <summary>Gets or sets the old machines of the Aurel anyone has sketched.</summary>
+    public HashSet<string> Studies { get; set; } = [];
+
+    /// <summary>Gets or sets the great works that stand.</summary>
+    public HashSet<string> Works { get; set; } = [];
+
+    /// <summary>Gets or sets the great work being built, or empty when none is.</summary>
+    public string Underway { get; set; } = "";
+
+    /// <summary>Gets or sets the day the work being built is finished.</summary>
+    public int UnderwayDue { get; set; }
+
+    /// <summary>Gets a value indicating whether the boiler house warms the fields, so that no crop out of doors minds the season.</summary>
+    [JsonIgnore]
+    public bool Heated => Works.Contains("boiler");
+
     /// <summary>Gets or sets the dishes anyone has cooked at least once, by item.</summary>
     public HashSet<string> Dishes { get; set; } = [];
 

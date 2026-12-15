@@ -39,6 +39,12 @@ internal interface ICatalog
     /// <summary>Gets the obstacles.</summary>
     IReadOnlyList<ObstacleInfo> Obstacles { get; }
 
+    /// <summary>Gets the great works that can be built from what the Aurel left, in the order they can first be had.</summary>
+    IReadOnlyList<WorkInfo> Works { get; }
+
+    /// <summary>Gets the old machines that can be sketched in the Undervault, by floor.</summary>
+    IReadOnlyList<StudyInfo> Studies { get; }
+
     /// <summary>Gets every kind of farm animal by identifier.</summary>
     IReadOnlyDictionary<string, AnimalInfo> Animals { get; }
 
@@ -1479,6 +1485,14 @@ internal sealed class Catalog : ICatalog
             new() { Output = "bamboo_hat", NeedsWorkbench = true, Ingredients = Cost(("fiber", 24), ("sap", 2)), Teacher = "yarrow" },
             new() { Output = "steam_cooker", NeedsWorkbench = true, Ingredients = Cost(("iron_bar", 2), ("stone", 25), ("mineral_salts", 4)), Teacher = "yarrow" },
             new() { Output = "yuzu_tea", Ingredients = Cost(("yuzu", 2), ("honey", 1)), Teacher = "yarrow" },
+            new() { Output = "brass_bar", Ingredients = Cost(("scrap_brass", 4), ("coal", 1)), Teacher = "bram" },
+            new() { Output = "clockwork_sprinkler", NeedsWorkbench = true, Ingredients = Cost(("brass_bar", 2), ("brass_cog", 4), ("coil_spring", 2)), Teacher = "tamsin" },
+            new() { Output = "gear_lamp", NeedsWorkbench = true, Ingredients = Cost(("brass_bar", 1), ("brass_cog", 2)), Teacher = "tamsin" },
+            new() { Output = "clockwork_bird", NeedsWorkbench = true, Ingredients = Cost(("brass_cog", 2), ("coil_spring", 1)), Teacher = "tamsin" },
+            new() { Output = "aviator_cap", NeedsWorkbench = true, Ingredients = Cost(("brass_bar", 1), ("brass_cog", 1), ("fiber", 12)), Teacher = "tamsin" },
+            new() { Output = "piston_boots", NeedsWorkbench = true, Ingredients = Cost(("piston_rod", 2), ("coil_spring", 4), ("boar_hide", 2)), Teacher = "bram" },
+            new() { Output = "brass_orrery", NeedsWorkbench = true, Ingredients = Cost(("brass_bar", 3), ("logic_drum", 1)), Teacher = "tamsin" },
+            new() { Output = "steam_fountain", NeedsWorkbench = true, Ingredients = Cost(("brass_bar", 2), ("pressure_valve", 2), ("stone", 20)), Teacher = "orrin" },
         ];
 
         Enemies = new EnemyInfo[]
@@ -1528,6 +1542,11 @@ internal sealed class Catalog : ICatalog
             new() { Id = "gladiator", Name = "Hollow Gladiator", Health = 130, Damage = 18, Speed = 1.9f, Drops = Loot() },
             new() { Id = "pit_brute", Name = "Pit Brute", Health = 220, Damage = 18, Speed = 1.7f, Move = EnemyMove.Charge, Drops = Loot() },
             new() { Id = "iron_champion", Name = "Iron Champion", Health = 420, Damage = 22, Speed = 1.9f, Move = EnemyMove.Slam, Drops = Loot() },
+            // The automatons the Aurel left to tend the Undervault, which still take every visitor for a fault to be mended.
+            new() { Id = "cog_beetle", Name = "Cog Beetle", Health = 34, Damage = 9, Speed = 2.7f, Drops = Loot(("scrap_brass", 0.7f), ("brass_cog", 0.2f)) },
+            new() { Id = "brass_sentry", Name = "Brass Sentry", Health = 95, Damage = 15, Speed = 1.7f, Move = EnemyMove.Charge, Drops = Loot(("scrap_brass", 0.8f), ("coil_spring", 0.35f), ("piston_rod", 0.1f)) },
+            new() { Id = "boiler_sprite", Name = "Boiler Sprite", Health = 70, Damage = 14, Speed = 1.4f, Move = EnemyMove.Spit, Shot = "steam", Drops = Loot(("scrap_brass", 0.5f), ("pressure_valve", 0.3f)) },
+            new() { Id = "brass_colossus", Name = "Brass Colossus", Health = 850, Damage = 28, Speed = 1.3f, Move = EnemyMove.Slam, Drops = Loot(("aurel_heart", 1f), ("aether_cell", 1f), ("logic_drum", 1f)) },
         }.ToDictionary(enemy => enemy.Id);
 
         Projects =
@@ -1543,6 +1562,31 @@ internal sealed class Catalog : ICatalog
             new() { Id = "greenhouse", Name = "Greenhouse", Description = "Grows crops of any season, out of reach of the weather.", Gold = 3000, Materials = Cost(("wood", 120), ("stone", 100)), Needs = "marigold" },
             new() { Id = "stable", Name = "Stable", Description = "A horse for everyone: whistle for it outdoors to ride.", Gold = 4000, Materials = Cost(("wood", 100), ("iron_bar", 5)), Needs = "hazel" },
             new() { Id = "hutch", Name = "Slime Hutch", Description = "A damp little house and pen for eight slimes, caught alive with a slime jar.", Gold = 1500, Materials = Cost(("wood", 100), ("stone", 80), ("slime_gel", 10)), Needs = "hazel" },
+            new() { Id = "workshop", Name = "Tinker's Workshop", Description = "Benches and a crane, where the great works of the Aurel can be built anew.", Gold = 1200, Materials = Cost(("wood", 80), ("stone", 40), ("copper_bar", 3)), Needs = "tamsin" },
+        ];
+
+        Studies =
+        [
+            new() { Id = "filament", Name = "The Ever-Lamp", Floor = 1, Note = "A glass bulb still glows in its bracket, with no oil and no wick. You sketch the wire inside it." },
+            new() { Id = "flywheel", Name = "The Great Flywheel", Floor = 2, Note = "A wheel taller than a farmer, still turning by a hair's breadth. You copy down how its weight is hung." },
+            new() { Id = "crucible", Name = "The Tilting Crucible", Floor = 3, Note = "A crucible on a counterweight that pours itself. You draw the channels the metal ran in." },
+            new() { Id = "bellows", Name = "The Tireless Bellows", Floor = 4, Note = "Two lungs of riveted leather, pumping water that drained away long ago. You trace the valves." },
+            new() { Id = "hearth", Name = "The Banked Hearth", Floor = 5, Note = "A boiler still warm to the touch after all these ages. You note how the pipes are lagged." },
+            new() { Id = "escapement", Name = "The Patient Escapement", Floor = 6, Note = "Teeth let go of one another one at a time, very exactly. You count them twice." },
+            new() { Id = "envelope", Name = "The Folded Sky-Bag", Floor = 7, Note = "Yards of silvered cloth on a frame, made to hold something lighter than air. You copy the seams." },
+            new() { Id = "helm", Name = "The Sky Helm", Floor = 8, Note = "A ship's wheel with dials for height as well as heading. You sketch the linkages beneath it." },
+            new() { Id = "orrery", Name = "The Brass Orrery", Floor = 9, Note = "The sun, the moon and every wanderer on their arms, still keeping time. You chart the sky they steer by." },
+        ];
+
+        Works =
+        [
+            new() { Id = "lamps", Name = "Aether Lamps", Villager = "tamsin", Studies = ["filament"], Gold = 1200, Days = 1, Materials = Cost(("brass_cog", 6), ("brass_bar", 3), ("copper_bar", 5)), Boon = "Tall lamps light the roads, and each part of the day gives back half your energy and health instead of a third.", Thanks = "Every one of them lit at the first try. Well, at the fourth. Come and see the roads tonight!" },
+            new() { Id = "drill", Name = "Steam Drill", Villager = "bram", Studies = ["flywheel"], Gold = 1800, Days = 2, Materials = Cost(("brass_cog", 8), ("coil_spring", 6), ("iron_bar", 5)), Boon = "Clears the rockfall on the third floor of the Undervault, and every ore vein gives one more.", Thanks = "She bites like nothing I ever forged. The way below the third floor is clear." },
+            new() { Id = "foundry", Name = "Steam Foundry", Villager = "bram", Studies = ["crucible"], Gold = 2000, Days = 2, Materials = Cost(("brass_bar", 6), ("coil_spring", 4), ("stone", 80)), Boon = "Every smelting of bars gives one bar more.", Thanks = "The crucible pours itself, and not a drop wasted. I have been doing this wrong for thirty years." },
+            new() { Id = "pump", Name = "Steam Pump", Villager = "finn", Studies = ["bellows"], Gold = 3000, Days = 2, Materials = Cost(("pressure_valve", 4), ("piston_rod", 2), ("brass_bar", 5)), Boon = "Waters every tilled bed on the farm each morning, and drains the sixth floor of the Undervault.", Thanks = "I know water, and this thing knows it better. Your beds will never go thirsty, and the low floors are dry." },
+            new() { Id = "boiler", Name = "Boiler House", Villager = "orrin", Studies = ["hearth"], Gold = 4000, Days = 3, Materials = Cost(("pressure_valve", 5), ("piston_rod", 3), ("brass_bar", 5), ("stone", 150)), Boon = "Warm pipes run under the fields: out of doors, no crop rests for the season, and any seed may be sown.", Thanks = "Stone I have laid all my life, but never stone that was warm underfoot. Plant what you like." },
+            new() { Id = "tower", Name = "Clockwork Tower", Villager = "cassius", Studies = ["escapement"], Gold = 5000, Days = 3, Materials = Cost(("brass_cog", 20), ("coil_spring", 10), ("piston_rod", 4)), Boon = "Every machine on the farm finishes a day sooner, though never in less than one.", Thanks = "It strikes true. The Aurel measured time far more finely than we do, and now so may we." },
+            new() { Id = "airship", Name = "The Skylark", Villager = "rowan", Studies = ["envelope", "helm", "orrery"], Gold = 10000, Days = 4, Materials = Cost(("aurel_heart", 1), ("aether_cell", 4), ("logic_drum", 3), ("cloth", 6), ("wood", 200)), Boon = "The settlement's own airship, which flies home every seventh morning with gold and goods in her hold.", Thanks = "I have built a great many roofs and never one that floated. Look up, neighbor. She is ours." },
         ];
 
         Obstacles =
@@ -1558,6 +1602,7 @@ internal sealed class Catalog : ICatalog
             new() { Id = "craterpath", Name = "Choked Crater Path", Area = "volcano", Helper = "orrin", Gold = 3000, Materials = Cost(("stone", 100), ("iron_bar", 5), ("bomb", 6)), After = "skiff" },
             new() { Id = "seastair", Name = "Washed-out Sea Stair", Area = "headland", Helper = "rowan", Gold = 1800, Materials = Cost(("wood", 100), ("stone", 120), ("iron_bar", 4)), After = "causeway" },
             new() { Id = "hollowfall", Name = "Steaming Rockfall", Area = "hollow", Helper = "orrin", Gold = 900, Materials = Cost(("stone", 100), ("wood", 40), ("iron_bar", 2)), After = "rockfall" },
+            new() { Id = "vaultdoor", Name = "Seized Brass Hatch", Area = "vault1", Helper = "tamsin", Gold = 300, Materials = Cost(("copper_bar", 4), ("stone", 40)), After = "log" },
             new() { Id = "icefall", Name = "Frozen Icefall", Area = "frostpeak", Helper = "bram", Gold = 2500, Materials = Cost(("coal", 40), ("wood", 80), ("gold_bar", 2)), After = "rockfall" },
             new() { Id = "barrowdoor", Name = "Sealed Barrow Door", Area = "barrow1", Helper = "cassius", Gold = 1200, Materials = Cost(("amethyst", 2), ("topaz", 2), ("ancient_coin", 1)), After = "dunegate" },
             new() { Id = "bramble", Name = "Thorn Ward", Area = "ruins", Helper = "cassius", Gold = 1000, Materials = Cost(("crystal", 5), ("gold_bar", 2)) },
@@ -1594,6 +1639,20 @@ internal sealed class Catalog : ICatalog
         Add("kite", "Kite", ItemKind.Special, 12, supply: true);
         Add("star_lantern", "Star Lantern", ItemKind.Placeable, 100, award: true);
         Add("lantern_hat", "Lantern Bearer's Hat", ItemKind.Hat);
+
+        // What the Aurel left in the Undervault, and what a tinker makes of it.
+        foreach ((string id, string name, int price) in (ReadOnlySpan<(string, string, int)>)[("scrap_brass", "Scrap Brass", 12), ("brass_bar", "Brass Bar", 90), ("brass_cog", "Brass Cog", 30), ("coil_spring", "Coil Spring", 35), ("pressure_valve", "Pressure Valve", 70), ("piston_rod", "Piston Rod", 80), ("aether_cell", "Aether Cell", 150), ("logic_drum", "Thinking Drum", 180), ("aurel_heart", "Aurel Heart", 600)])
+        {
+            Add(id, name, ItemKind.Resource, price);
+        }
+
+        Add("clockwork_sprinkler", "Clockwork Sprinkler", ItemKind.Placeable, 200);
+        Add("gear_lamp", "Gear Lamp", ItemKind.Placeable, 90);
+        Add("brass_orrery", "Brass Orrery", ItemKind.Placeable, 500);
+        Add("steam_fountain", "Steam Fountain", ItemKind.Placeable, 350);
+        Add("clockwork_bird", "Clockwork Bird", ItemKind.Placeable, 80);
+        Add("aviator_cap", "Aviator's Cap", ItemKind.Hat);
+        Add("piston_boots", "Piston Boots", ItemKind.Boots, 700);
 
         // What the Sunken Barrow yields, and what is made of it.
         Add("linen_wrap", "Old Linen", ItemKind.Resource, 30);
@@ -1756,6 +1815,9 @@ internal sealed class Catalog : ICatalog
             Goal("arena_big", "Pride of the Pit", "Win wave 12 in the warden's arena", "arena_best", 12, 2000),
             Goal("salamander", "Fire Tamer", "Fell 10 lava salamanders", "slain_salamander", 10, 2000),
             Goal("barrow_king", "Kingbreaker", "Lay the Barrow King to rest", "slain_barrow_king", 1, 2000),
+            Goal("undervault", "Heart of the Works", "Still the Brass Colossus at the heart of the Undervault", "slain_brass_colossus", 1, 2500),
+            Goal("studies", "Draughtsman", "Sketch all nine machines of the Aurel", "studies", 9, 1500),
+            Goal("great_works", "City of Brass", "Build all seven great works", "great_works", 7, 5000),
             Goal("artisan", "Artisan", "Collect 50 goods from machines", "artisan", 50, 800),
             Goal("dishes", "Home Cooking", "Cook 25 different dishes between you", "dishes", 25, 600),
             Goal("cookbook", "The Fernhollow Cookbook", "Cook 70 different dishes between you", "dishes", 70, 2500),
@@ -2330,6 +2392,12 @@ internal sealed class Catalog : ICatalog
     public IReadOnlyList<ObstacleInfo> Obstacles { get; }
 
     /// <inheritdoc />
+    public IReadOnlyList<WorkInfo> Works { get; }
+
+    /// <inheritdoc />
+    public IReadOnlyList<StudyInfo> Studies { get; }
+
+    /// <inheritdoc />
     public IReadOnlyDictionary<string, AnimalInfo> Animals { get; }
 
     /// <inheritdoc />
@@ -2825,7 +2893,7 @@ internal sealed class Catalog : ICatalog
     public IReadOnlyList<string> Pages { get; } =
     [
         "Day the first. Eight of us, two carts and a goat. The river is clean and the soil is black. We have agreed to call it Fernhollow, over the goat's objections.",
-        "The first roof is up. Ours is a poor roof. It rained indoors tonight and we sang about it.",
+        "The first roof is up, and a poor one. Digging for its posts we struck a brass pipe as thick as the goat, warm to the touch. We covered it over and sang about something else.",
         "We have found an old shrine in the forest, older than any of us have names for. We left it bread. In the morning the beans had doubled.",
         "The bridge is finished. The carpenter wept and says it was sawdust.",
         "The stone folk of the eastern ruins had a guardian, and it still walks. We have grown thorns across the way and agreed never to be curious.",
@@ -2833,9 +2901,9 @@ internal sealed class Catalog : ICatalog
         "The mine goes deeper than we meant it to. Something large turns over down there at night, below the fifteenth ladder.",
         "A white fish as long as an oar lives in the ruin pools. Three of us have seen it. None of us has been believed.",
         "The rockfall took the way to the highlands. Old Ness says the hot spring up there cured her knees. Her knees disagree.",
-        "A hard winter. The mill failed. Two families have gone back down the road and taken the goat.",
+        "A hard winter. The mill failed, and none of us knew how the old people had kept theirs turning. Two families have gone back down the road and taken the goat.",
         "There are three of us left. We are too few to hold the paths, and the paths are closing over.",
-        "I am the last, and I am going in spring. Whoever reads this: the soil is good, the river is clean. Please stay.",
+        "I am the last, and I am going in spring. Whoever reads this: the soil is good, the river is clean, and what ticks under the forest has never done us harm. Please stay.",
     ];
 
     /// <inheritdoc />
@@ -2907,15 +2975,15 @@ internal sealed class Catalog : ICatalog
                 Look = new() { Body = BodyType.Masculine, Skin = 3, Hair = 2, HairColor = 3, Eyes = 1, Beard = 3, Outfit = 0, OutfitVariant = 1, OutfitColor = 5, OutfitColor2 = 13, OutfitColor3 = 20, BrowColor = 3 },
                 Umbrella = "4f8f4a",
                 Personality = "Warm, practical, slow-spoken, loves a bad pun, proud of honest joinery. Shy about feelings and fiddles with a pencil when nervous.",
-                Backstory = "Left a big city workshop after it started making flat-pack furniture. Wants to build one town properly before getting old.",
-                Story = "I used to work at a big city workshop, until it turned to flat-pack. I want to build one town properly before I get old.",
-                Offers = "Home upgrades, settlement projects, the broken bridge and the fallen log.",
+                Backstory = "Left a big city workshop after it started stamping out furniture by steam press. Wants to build one town properly before getting old.",
+                Story = "I used to work at a big city workshop, until the steam presses came. I want to build one town properly before I get old.",
+                Offers = "Home upgrades, settlement projects, the broken bridge, the fallen log and, one day, a ship that sails the sky.",
                 ArrivalHint = "Gather 20 wood so there is something to build with.",
                 Loved = ["pumpkin_pie", "iron_bar", "berry_tart"], Liked = ["wood", "bread", "sap", "salad", "ale", "omelet", "apple", "potato_salad"], Disliked = ["slime_gel", "old_boot", "tin_can", "bat_wing"],
                 Stock = [Sells("wood", 10), Sells("stone", 20), Sells("fence", 12), Sells("red_rug", 100), Sells("armchair", 150), Sells("floor_lamp", 180), Sells("dining_table", 220), Sells("bookshelf", 260)],
                 Room = new() { Floor = "floor_birch", Rug = "green" },
                 Furniture = ["workbench", "rocking_chair", "log_stool", "wooden_bucket", "bench", "crate"],
-                Lines = ["Measure twice, cut once. Then measure again, because I never trust myself.", "Your place has character. I have been sketching what it could be.", "Good timber out here. I could live in a place like this.", "If you hear hammering at dawn, that is me. Sorry in advance.", "My mother kept daffodils in a jug by the saw bench. I still look for them."],
+                Lines = ["Measure twice, cut once. Then measure again, because I never trust myself.", "Your place has character. I have been sketching what it could be.", "Good timber out here. I could live in a place like this.", "If you hear hammering at dawn, that is me. Sorry in advance.", "My mother kept daffodils in a jug by the saw bench. I still look for them.", "A ship of the sky is only a boat that has made a bold choice."],
                 Bloom = "daffodil",
                 SeasonLines =
                 [
@@ -2999,7 +3067,7 @@ internal sealed class Catalog : ICatalog
                 Stock = [Sells("coal", 40), Sells("copper_ore", 25), Sells("iron_ore", 60, 3), Sells("gold_pan", 200), Sells("torch", 15), Sells("bomb", 60), Sells("firework", 50), Sells("war_hammer", 1500)],
                 Room = new() { Wall = "wall_brick", Floor = "floor_slate", Rug = "ochre" },
                 Furniture = ["furnace", "anvil", "wooden_bucket", "barrel", "kiln", "crate"],
-                Lines = ["Hm. You again. Good.", "A dull tool is an insult to the arm that swings it.", "The forge is hot. State your business.", "Stone does not lie. People could learn from stone.", "Poppies. Do not make anything of it. They are a good red."],
+                Lines = ["Hm. You again. Good.", "A dull tool is an insult to the arm that swings it.", "The forge is hot. State your business.", "Stone does not lie. People could learn from stone.", "Poppies. Do not make anything of it. They are a good red.", "Those old cogs were cast, not forged. I hate how good they are."],
                 Bloom = "poppy",
                 SeasonLines =
                 [
@@ -3085,7 +3153,7 @@ internal sealed class Catalog : ICatalog
                 Stock = [Sells("spinner", 600), Sells("cork_bobber", 800), Sells("treasure_hook", 1500), Sells("bait", 5), Sells("fish_stew", 300, 3), Sells("crab_pot", 250), Sells("aquarium", 600)],
                 Room = new() { Wall = "wall_stripes", Rug = "blue" },
                 Furniture = ["aquarium", "anchor", "barrel", "buoy", "fish_smoker", "crate"],
-                Lines = ["The river was talking this morning. Mostly about carp.", "I once caught a trout so big it caught me back.", "No rush. The fish are not in one.", "Patience is just napping with a purpose.", "A water lily in a jar is a whole pond you can keep on a table. Imagine."],
+                Lines = ["The river was talking this morning. Mostly about carp.", "I once caught a trout so big it caught me back.", "No rush. The fish are not in one.", "Patience is just napping with a purpose.", "A water lily in a jar is a whole pond you can keep on a table. Imagine.", "Old pumps that ran water uphill. The fish must have been livid."],
                 Bloom = "water_lily",
                 SeasonLines =
                 [
@@ -3207,13 +3275,13 @@ internal sealed class Catalog : ICatalog
                 Personality = "Eloquent, absent-minded, vain about his handwriting, genuinely awed by small wonders, lonely.",
                 Backstory = "Expelled from an academy for insisting the valley's ruins are still awake.",
                 Story = "An academy expelled me for insisting these ruins are still awake. Nobody has proved me wrong yet.",
-                Offers = "Lore of the ruins, the thorn ward, growth blessings and a collection of gems and relics to add to.",
+                Offers = "Lore of the ruins and the Aurel who built in brass, the thorn ward, growth blessings and a collection of gems and relics to add to.",
                 ArrivalHint = "Reach the fifth floor of the mine.",
                 Loved = ["crystal", "golem_core", "legend_fish"], Liked = ["gold_bar", "energy_tonic", "glowcap", "salad", "fossil", "rune_tablet", "diamond", "geode", "star_shard", "stag_beetle", "coffee_cup", "tiki_charm", "atlas_moth", "green_tea", "fire_opal", "garlic_snails"], Disliked = ["fiber", "old_boot", "tin_can", "boar_hide"],
                 Stock = [Sells("crystal", 400, 4), Sells("energy_tonic", 140), Sells("lantern_pendant", 2000), Sells("globe", 500)],
                 Room = new() { Wall = "wall_panels", Floor = "floor_walnut", Rug = "ochre" },
                 Furniture = ["bookshelf", "grandfather_clock", "globe", "armchair", "brass_lamp", "bookshelf"],
-                Lines = ["Extraordinary! A completely ordinary pebble. Look at it.", "The ruins hummed in B flat last night. Troubling.", "I have been rude to the academy in a very long letter.", "Do you ever feel the ground is remembering something?", "I read of an aster that blooms silver where its parents never could. I should dearly like to see one standing in water."],
+                Lines = ["Extraordinary! A completely ordinary pebble. Look at it.", "The ruins hummed in B flat last night. Troubling.", "I have been rude to the academy in a very long letter.", "Do you ever feel the ground is remembering something?", "I read of an aster that blooms silver where its parents never could. I should dearly like to see one standing in water.", "The Aurel left no books. I begin to suspect they wrote in gears."],
                 Bloom = "moon_aster",
                 SeasonLines =
                 [
@@ -3290,15 +3358,15 @@ internal sealed class Catalog : ICatalog
                 Umbrella = "e8883c",
                 Cunning = 85,
                 Personality = "Quick, curious, talks with both hands, forgets to eat, cheerful about explosions, fiercely protective of inventions.",
-                Backstory = "Thrown out of three guilds for improving things that were not broken. The valley has no guild.",
-                Story = "Three guilds threw me out for improving things that were not broken. This valley has no guild. It is wonderful.",
-                Offers = "Kegs, jars, presses, looms and bee houses that turn harvests into fine goods.",
+                Backstory = "Thrown out of three steam guilds for improving things that were not broken. The valley has no guild, and something old and brass underneath it.",
+                Story = "Three steam guilds threw me out for improving things that were not broken. This valley has no guild. It is wonderful.",
+                Offers = "Kegs, jars, presses, looms and bee houses that turn harvests into fine goods, and new machines built from the old makers' designs.",
                 ArrivalHint = "With a blacksmith here, smelt 3 metal bars.",
                 Loved = ["old_compass", "cloth", "iron_bar"], Liked = ["copper_bar", "honey", "topaz", "ale", "fossil", "star_shard", "coal", "angora_cloth", "truffle_oil", "alpaca_cloth", "cheese_souffle", "truffle_fries"], Disliked = ["fiber", "old_boot", "tin_can", "seaweed"],
                 Stock = [Sells("copper_bar", 150), Sells("coal", 45), Sells("preserves_jar", 900), Sells("keg", 1200, 3), Sells("grandfather_clock", 900)],
                 Room = new() { Wall = "wall_brick", Floor = "floor_check", Rug = "teal" },
                 Furniture = ["workbench", "jelly_lamp", "recycling_machine", "lava_lamp", "music_box", "crate"],
-                Lines = ["Do not touch the lever. Any of the levers.", "Fermentation is just machinery that is very small.", "I slept! On a chair, but I slept.", "Everything is a prototype if you are brave enough.", "Have you seen a starburst poppy? It looks like my last experiment, only on purpose."],
+                Lines = ["Do not touch the lever. Any of the levers.", "Fermentation is just machinery that is very small.", "I slept! On a chair, but I slept.", "Everything is a prototype if you are brave enough.", "Have you seen a starburst poppy? It looks like my last experiment, only on purpose.", "Brass that old and not a speck of green on it. The Aurel knew something, and I want it."],
                 Bloom = "star_poppy",
                 SeasonLines =
                 [
@@ -3382,7 +3450,7 @@ internal sealed class Catalog : ICatalog
                 Stock = [Sells("stone", 18), Sells("geode", 180), Sells("iron_ore", 55), Sells("path_stone", 6), Sells("gravel_path", 6), Sells("stone_wall", 12), Sells("bomb", 55), Sells("banner", 150)],
                 Room = new() { Wall = "wall_brick", Floor = "floor_slate", Rug = "teal" },
                 Furniture = ["kiln", "garden_urn", "sundial", "clay_pot", "stone_lantern", "crate"],
-                Lines = ["Stone remembers every boot. Mind yours.", "Weather coming. My knee has opinions.", "Hand me a geode and twenty-five coins, and we shall see what the mountain hid.", "Forty years ago I laid that road. Badly, in places.", "Snow flowers in a jar. My wife used to do that. Said the mountain could come indoors for once."],
+                Lines = ["Stone remembers every boot. Mind yours.", "Weather coming. My knee has opinions.", "Hand me a geode and twenty-five coins, and we shall see what the mountain hid.", "Forty years ago I laid that road. Badly, in places.", "Snow flowers in a jar. My wife used to do that. Said the mountain could come indoors for once.", "The old makers dug straighter than I ever did. Annoying of them."],
                 Bloom = "snow_flower",
                 SeasonLines =
                 [

@@ -147,7 +147,7 @@ internal sealed class Family : IFamily
     {
         List<(MapState Map, int Index)> dry = [.. context.State.Maps.Values
             .Where(map => map.Id is "settlement" or "greenhouse")
-            .SelectMany(map => map.Soil.Where(pair => pair.Value.Thirsts(context.Catalog, context.State.World.Season, map.Id == "greenhouse")).OrderBy(pair => pair.Key).Select(pair => (map, pair.Key)))
+            .SelectMany(map => map.Soil.Where(pair => pair.Value.Thirsts(context.Catalog, context.State.World.Season, map.Id == "greenhouse" || context.State.World.Heated)).OrderBy(pair => pair.Key).Select(pair => (map, pair.Key)))
             .Take(chore.Count)];
 
         foreach ((MapState map, int index) in dry)

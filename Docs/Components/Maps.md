@@ -20,6 +20,10 @@ The settlement reserves the farm plot, the paths, every house plot and the groun
 
 Floors one to nine are six rooms, one to a part of the map, dug and joined in a snake from the bottom, so they are connected by construction; the stair goes in the room farthest to walk to. The tenth is a fixed hall. Urns, braziers and sarcophagi are solid, so each is only stood where the open tiles stay one piece and nothing solid is beside it. Its doorway is a building in the dunes, sealed by an obstacle in front.
 
+## The Undervault
+
+Floors one to nine are a middle chamber ringed by five rooms and a landing, each joined to the middle by a passage (now and then two neighbours to each other as well), so they are connected by construction. The stair goes in the room farthest to walk to, and the floor's old machine (`Catalog.Studies`, a `relic_` fixture) stands in the middle chamber, where nobody can miss it. The tenth is a fixed hall with the colossus at `core`. Its hatch is a building up the forest's north road, sealed by an obstacle in front like the barrow's.
+
 ## Frostpeak ground
 
 Snow, ice and spring water are grounds of their own, all walkable. Ice fishing needs no rule of its own: the holes in the lake are ordinary water tiles. A tile warms (`MapState.Warms`) when it or one of the eight around it is spring water, so the hot spring is only a matter of ground, with no object to keep.

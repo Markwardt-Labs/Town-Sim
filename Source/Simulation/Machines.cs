@@ -96,7 +96,7 @@ internal sealed class Machines(ILibrary library) : IMachines
             // A fish stays in its pond and goes on spawning, as a gem stays in its nursery and goes on growing.
             if (Keeps(machine.Item))
             {
-                Load(machine, context.Catalog.Machines.First(known => known.Machine == machine.Item && known.Output == making));
+                Load(context, machine, context.Catalog.Machines.First(known => known.Machine == machine.Item && known.Output == making));
             }
             else
             {
@@ -158,7 +158,7 @@ internal sealed class Machines(ILibrary library) : IMachines
             return;
         }
 
-        Load(machine, Pick(context, recipe));
+        Load(context, machine, Pick(context, recipe));
         context.Touch(map, target);
         context.Sound("craft", map.Id, target.X, target.Y);
 
@@ -209,7 +209,7 @@ internal sealed class Machines(ILibrary library) : IMachines
 
         if (able && context.Catalog.Machines.FirstOrDefault(known => known.Machine == machine.Item && known.Input is null) is { } recipe)
         {
-            Load(machine, Pick(context, recipe));
+            Load(context, machine, Pick(context, recipe));
 
             // Bees with flowers close by fill the comb twice as fast.
             if (machine.Item == "bee_house" && (Flowery(map, at) || Blossoming(context, map, at)))
@@ -310,10 +310,11 @@ internal sealed class Machines(ILibrary library) : IMachines
     private bool Keeps(string machine)
         => machine is "fish_pond" or "gem_nursery";
 
-    private void Load(MapObject machine, MachineRecipe recipe)
+    private void Load(ISimContext context, MapObject machine, MachineRecipe recipe)
     {
         machine.Making = recipe.Output;
         machine.Yield = recipe.Count;
-        machine.Age = recipe.Days;
+        // The clockwork tower keeps every machine to a brisker time.
+        machine.Age = context.State.World.Works.Contains("tower") ? Math.Max(1, recipe.Days - 1) : recipe.Days;
     }
 }

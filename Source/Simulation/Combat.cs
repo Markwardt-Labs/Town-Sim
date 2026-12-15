@@ -224,6 +224,12 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
             return;
         }
 
+        if (map.Id.IsVault)
+        {
+            Salvage(context, map, target);
+            return;
+        }
+
         map.Objects.Remove(map.Index(target));
         context.Touch(map, target);
         context.Sound("smash", map.Id, target.X, target.Y);
@@ -247,6 +253,42 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
             < 65 => (gems[context.Random.Next(gems.Length)], 1),
             < 67 => ("ancient_coin", 1),
             _ => null,
+        };
+
+        if (find is { } held)
+        {
+            context.Drop(held.Item, held.Count, map.Id, target.X + 0.5f, target.Y + 0.7f);
+        }
+    }
+
+    // What a heap of the old works' scrap gives up, finer the deeper it lies; now and then something in it is still running.
+    private void Salvage(ISimContext context, MapState map, Cell target)
+    {
+        map.Objects.Remove(map.Index(target));
+        context.Touch(map, target);
+        context.Sound("smash", map.Id, target.X, target.Y);
+        context.Effect("chip", map.Id, target.X + 0.5f, target.Y + 0.4f);
+        context.State.World.Count("urns");
+        int roll = context.Random.Next(100);
+
+        if (roll < 5)
+        {
+            Spawn(context, "cog_beetle", map, target);
+            return;
+        }
+
+        int floor = map.Id.FloorNumber;
+        (string Item, int Count)? find = roll switch
+        {
+            < 35 => ("scrap_brass", context.Random.Next(1, 4)),
+            < 55 => ("brass_cog", context.Random.Next(1, 3)),
+            < 70 => ("coil_spring", context.Random.Next(1, 3)),
+            < 80 when floor >= 4 => ("pressure_valve", 1),
+            < 88 when floor >= 4 => ("piston_rod", 1),
+            < 93 when floor >= 7 => ("aether_cell", 1),
+            < 97 when floor >= 7 => ("logic_drum", 1),
+            < 98 => ("ancient_coin", 1),
+            _ => ("coal", 2),
         };
 
         if (find is { } held)
@@ -347,7 +389,7 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
 
         moves.Fly(context, seconds, (player, damage) => Hurt(context, player, damage, Learned(context)));
 
-        foreach (PlayerState player in players.Where(player => player.Map.IsBarrow))
+        foreach (PlayerState player in players.Where(player => player.Map.IsBarrow || player.Map.IsVault))
         {
             Trip(context, player);
         }
@@ -357,10 +399,10 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
     private int Learned(ISimContext context)
         => context.State.World.Books.Contains("bestiary") ? 5 : 0;
 
-    // Spikes and flames hurt whoever stands on them while they are sprung, unless a scarab ring turns them aside.
+    // Spikes, saws, flames and steam hurt whoever stands on them while they are sprung. A scarab ring turns the barrow's aside.
     private void Trip(ISimContext context, PlayerState player)
     {
-        if (player.Activity is PlayerActivity.Downed or PlayerActivity.Sleeping || player.Invulnerable > 0 || player.Ring == "scarab_ring"
+        if (player.Activity is PlayerActivity.Downed or PlayerActivity.Sleeping || player.Invulnerable > 0 || (player.Ring == "scarab_ring" && player.Map.IsBarrow)
             || !context.State.Maps.TryGetValue(player.Map, out MapState? map))
         {
             return;
@@ -370,7 +412,7 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
 
         if (map.ObjectAt(under) is { Kind: ObjectKind.Trap } trap && under.TrapPhaseAt(context.State.TrapSeconds) == TrapPhase.Sprung)
         {
-            Hurt(context, player, trap.Item == "flame_trap" ? 16 : 12);
+            Hurt(context, player, trap.Item is "flame_trap" or "steam_trap" ? 16 : 12);
         }
     }
 
@@ -663,6 +705,11 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
             {
                 context.Give(victor, "barrow_crown");
             }
+        }
+        else if (enemy.Kind == "brass_colossus")
+        {
+            context.State.World.Count("colossus_day", context.State.World.Day - context.State.World.Total("colossus_day"));
+            context.Announce("The Brass Colossus has wound down!");
         }
         else if (enemy.Kind == "wyrm")
         {

@@ -31,6 +31,27 @@ internal interface ISettlement
     /// <param name="project">The project.</param>
     void Build(ISimContext context, PlayerState player, string project);
 
+    /// <summary>Takes money from the purse and materials from whoever is playing, if between them they have enough.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="player">Who asked, whose pack is drawn on first.</param>
+    /// <param name="materials">The items wanted.</param>
+    /// <param name="gold">The money wanted.</param>
+    /// <returns>False, with nothing taken, when something is short.</returns>
+    bool Pay(ISimContext context, PlayerState player, IReadOnlyDictionary<string, int> materials, int gold);
+
+    /// <summary>Puts a cost into words.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="materials">The items.</param>
+    /// <param name="gold">The money.</param>
+    /// <returns>The words.</returns>
+    string Price(ISimContext context, IReadOnlyDictionary<string, int> materials, int gold);
+
+    /// <summary>Stands a building on a map, clearing wild growth from its ground and setting what farmers put there down beside it.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="map">The map.</param>
+    /// <param name="building">The building.</param>
+    void Erect(ISimContext context, MapState map, BuildingState building);
+
     /// <summary>Raises the settlement and the homes to match what has been achieved.</summary>
     /// <param name="context">The game.</param>
     void Grow(ISimContext context);
@@ -236,6 +257,9 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
                 Raise(context, map, new BuildingState { Id = "stable", Sprite = "stable", X = 2, Y = 36, Width = 4, Height = 3 });
                 Sweep(context, map, 1, 35, 8, 6);
                 break;
+            case "workshop":
+                Raise(context, map, new BuildingState { Id = "workshop", Sprite = "workshop", X = 57, Y = 18, Width = 5, Height = 3 });
+                break;
             case "tavern":
                 Raise(context, map, new BuildingState { Id = "tavern", Sprite = "tavern", X = 41, Y = 29, Width = 7, Height = 4 });
                 break;
@@ -252,6 +276,10 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
         context.Announce($"The {info.Name.ToLowerInvariant()} is built!");
         Grow(context);
     }
+
+    /// <inheritdoc />
+    public void Erect(ISimContext context, MapState map, BuildingState building)
+        => Raise(context, map, building);
 
     /// <inheritdoc />
     public void Grow(ISimContext context)
@@ -318,6 +346,15 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
             }
         }
 
+        // The next great work, once the hatch is open and there is somewhere to build it.
+        if (world.Cleared.Contains("vaultdoor") && world.Projects.Contains("workshop") && world.Underway.Length == 0
+            && context.Catalog.Works.FirstOrDefault(work => !world.Works.Contains(work.Id)) is { } wanted)
+        {
+            goals.Add(wanted.Refusal(context.State, context.Catalog) is { } refusal
+                ? $"{wanted.Name}: {refusal}"
+                : $"{wanted.Name} can be built: {Price(context, wanted.Materials, wanted.Gold)}.");
+        }
+
         if (world.Cleared.Contains("skiff") && !context.State.CanDive && context.State.Villagers["finn"].Arrived)
         {
             goals.Add("Make a diving helmet at a workbench and dive off Gull Isle.");
@@ -356,10 +393,12 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
         }
     }
 
-    private string Price(ISimContext context, IReadOnlyDictionary<string, int> materials, int gold)
+    /// <inheritdoc />
+    public string Price(ISimContext context, IReadOnlyDictionary<string, int> materials, int gold)
         => string.Join(", ", materials.Select(cost => $"{context.Catalog.Items[cost.Key].Name.ToLowerInvariant()} x{cost.Value}").Concat(gold > 0 ? [$"{gold}g"] : []));
 
-    private bool Pay(ISimContext context, PlayerState player, IReadOnlyDictionary<string, int> materials, int gold)
+    /// <inheritdoc />
+    public bool Pay(ISimContext context, PlayerState player, IReadOnlyDictionary<string, int> materials, int gold)
     {
         List<PlayerState> givers = [player, .. context.Active.Where(other => other != player)];
 

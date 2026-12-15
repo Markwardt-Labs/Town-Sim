@@ -770,10 +770,10 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
 
         if (map.Id.IsUnderground)
         {
-            // The mine's ladder leans above its hole; the barrow's stair is the way itself.
+            // The mine's ladder leans above its hole; the stairs of the barrow and the Undervault are the way itself.
             foreach (Warp exit in map.Warps)
             {
-                Tile(map.Id.IsMine ? "ladder_up" : "barrow_stair_up", map.Id.IsMine ? new Cell(exit.From.X, exit.From.Y - 1) : exit.From, Colors.White);
+                Tile(map.Id.IsMine ? "ladder_up" : map.Id.IsVault ? "vault_stair_up" : "barrow_stair_up", map.Id.IsMine ? new Cell(exit.From.X, exit.From.Y - 1) : exit.From, Colors.White);
             }
         }
     }
@@ -919,6 +919,9 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
             Ground.Sandstone => "barrow_floor" + (hash < 6 ? 2 : hash < 11 ? 3 : hash < 15 ? 4 : hash < 20 ? 5 : hash < 42 ? 1 : 0),
             // A wall seen from the room below it shows its face.
             Ground.SandWall => map.GroundAt(new Cell(x, y + 1)) == Ground.Sandstone ? "barrow_face" : "barrow_wall",
+            // Riveted plates, mostly sound, with a grate, a glowing conduit or a sprung one here and there.
+            Ground.Plating => "vault_floor" + (hash < 2 ? 2 : hash < 4 ? 3 : hash < 6 ? 4 : hash < 8 ? 5 : hash < 34 ? 1 : 0),
+            Ground.Bulkhead => map.GroundAt(new Cell(x, y + 1)) == Ground.Plating ? "vault_face" : "vault_wall",
             _ => "",
         };
     }
@@ -1478,7 +1481,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
 
     // A tall thing seen from the front, whose top is lit and whose foot throws a shadow on the floor.
     private bool Casts(Ground ground)
-        => ground is Ground.Wall or Ground.CaveWall or Ground.Crag or Ground.Cliff or Ground.Bluff or Ground.SandWall;
+        => ground is Ground.Wall or Ground.CaveWall or Ground.Crag or Ground.Cliff or Ground.Bluff or Ground.SandWall or Ground.Bulkhead;
 
     // Walls and cliffs shade the floor below them and, a little, the floor to their right, since the light comes from the top left.
     private void Shade(Cell cell, Ground ground)

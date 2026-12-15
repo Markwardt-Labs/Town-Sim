@@ -132,6 +132,11 @@ internal sealed class Ambience(IArt art) : IAmbience
             return [new Vector2(23, 4), new Vector2(96, 8)];
         }
 
+        if (sprite == "workshop")
+        {
+            return [new Vector2(14.5f, 5), new Vector2(23.5f, 11), new Vector2(64.5f, 3)];
+        }
+
         string[] parts = sprite.Split('_');
 
         if (parts.Length != 3 || parts[0] != "house" || !int.TryParse(parts[2], out int tier))

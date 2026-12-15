@@ -411,7 +411,7 @@ internal sealed partial class MainMenu(ScreenServices services, IReadOnlyList<st
         right.FlipH = true;
         right.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         title.AddChild(right);
-        Label subtitle = ui.Toast("A tent, a patch of ground, and whoever turns up.");
+        Label subtitle = ui.Toast("A tent, a patch of ground, and old brass under the hill.");
         subtitle.SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
         subtitle.HorizontalAlignment = HorizontalAlignment.Center;
         stack.AddChild(subtitle);

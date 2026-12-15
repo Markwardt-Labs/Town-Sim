@@ -216,8 +216,8 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         weather.Falling = map.Falling(state.World.Weather);
         weather.Overhead = map.IsIndoors ? SkyEvent.None : state.Overhead;
         // The edges of the screen close in down the mine, and more gently out of doors after dark.
-        vignette.Visible = map.Id.IsMine || world.Night > 0;
-        vignette.Modulate = Colors.White with { A = map.Id.IsMine ? 1 : world.Night * 0.8f };
+        vignette.Visible = map.Id.IsMine || map.Id.IsVault || world.Night > 0;
+        vignette.Modulate = Colors.White with { A = map.Id.IsMine ? 1 : map.Id.IsVault ? 0.7f : world.Night * 0.8f };
         services.Sounds.Music(music ? Mood(state, map) : "");
 
         if (fishing.IsPlaying && self.Activity != PlayerActivity.Reeling && self.Activity != PlayerActivity.Casting)
@@ -487,6 +487,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
     private string Mood(GameState state, MapState map)
         => map.Id.IsMine ? "mine"
             : map.Id.IsBarrow ? "barrow"
+            : map.Id.IsVault ? "vault"
             : state.World.Festival.Length > 0 && state.Phase == DayPhase.Evening && map.Id == "settlement" ? "festival"
             : map.Id is "reef" or "volcano" or "arena" ? map.Id
             : map.Id == "seacave" ? "mine"
@@ -963,6 +964,9 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
                 "caravan" => "Trade at the caravan",
                 "shrine" => "Make an offering",
                 "barrow" => state.World.Cleared.Contains("barrowdoor") ? "Enter the barrow" : "Try the door",
+                "vault_gate" => state.World.Cleared.Contains("vaultdoor") ? "Enter the Undervault" : "Try the hatch",
+                "workshop" => "Visit the workshop",
+                _ when building.Id.StartsWith("work_", StringComparison.Ordinal) => "Look over the machine",
                 "hot_spring" => self.Bathed == state.World.Day ? "Soaked enough for today" : "Soak in the spring",
                 "bathhouse" => state.Villagers["yarrow"].Arrived ? "Visit the bathhouse" : "",
                 "lighthouse" => state.World.BeaconLit ? "The beacon is lit" : state.Phase != DayPhase.Evening ? "Light the beacon in the evening" : "Light the beacon",
@@ -993,6 +997,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             { Kind: ObjectKind.Placed, Item: "scarecrow", Text: { } lent } => $"Take back the {services.Catalog.Items[lent].Name.ToLowerInvariant()}",
             { Kind: ObjectKind.Placed, Item: "scarecrow" } => self.Held is { } spare && services.Catalog.Items[spare].Kind == ItemKind.Hat ? "Give it the hat" : "Change its look",
             { Kind: ObjectKind.Scenery, Item: "mailbox" } => "Read mail",
+            { Kind: ObjectKind.Scenery } old when old.Item.StartsWith("relic_", StringComparison.Ordinal) => state.World.Studies.Contains(old.Item["relic_".Length..]) ? "Already sketched" : "Sketch the old machine",
             { Item: "game_table" } => state.Matches.FirstOrDefault(match => match.Map == map.Id && match.Table == cell) switch
             {
                 null => "Play Acorns and Berries",
@@ -1113,6 +1118,9 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
                 break;
             case SimEventKind.OpenShrine:
                 menu.Open(MenuPage.Shrine);
+                break;
+            case SimEventKind.OpenBuild:
+                menu.Open(MenuPage.Build);
                 break;
             case SimEventKind.OpenMail:
                 menu.Open(MenuPage.Mail);

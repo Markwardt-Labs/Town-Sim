@@ -238,7 +238,7 @@ internal sealed class MapState
                 .First();
 
     private bool Impassable(Cell cell)
-        => GroundAt(cell) is Ground.Water or Ground.Wall or Ground.Void or Ground.CaveWall or Ground.SandWall or Ground.Chasm or Ground.Crag or Ground.Lava or Ground.Cliff or Ground.Bluff
+        => GroundAt(cell) is Ground.Water or Ground.Wall or Ground.Void or Ground.CaveWall or Ground.SandWall or Ground.Chasm or Ground.Crag or Ground.Lava or Ground.Cliff or Ground.Bluff or Ground.Bulkhead
             || BuildingAt(cell) is not null
             || BedAt(cell) is not null;
 
@@ -271,11 +271,14 @@ internal static class MapStateExtensions
         /// <summary>Gets a value indicating whether it names a floor of the Sunken Barrow.</summary>
         public bool IsBarrow => map.StartsWith("barrow", StringComparison.Ordinal);
 
+        /// <summary>Gets a value indicating whether it names a floor of the Undervault.</summary>
+        public bool IsVault => map.StartsWith("vault", StringComparison.Ordinal);
+
         /// <summary>Gets a value indicating whether it names a dungeon floor, which is made afresh each day.</summary>
-        public bool IsUnderground => map.IsMine || map.IsBarrow;
+        public bool IsUnderground => map.IsMine || map.IsBarrow || map.IsVault;
 
         /// <summary>Gets how deep a dungeon floor lies, from 1.</summary>
-        public int FloorNumber => int.Parse(map[(map.IsMine ? 4 : 6)..]);
+        public int FloorNumber => int.Parse(map[(map.IsMine ? 4 : map.IsVault ? 5 : 6)..]);
 
         /// <summary>Gets a value indicating whether it names a room with a plain wall to hang things on: the tavern, the home or a villager's house.</summary>
         public bool IsRoom => map is "tavern_room" or "home" || map.StartsWith("house_", StringComparison.Ordinal);
@@ -312,7 +315,7 @@ internal static class MapStateExtensions
         /// <param name="cell">The tile.</param>
         /// <returns>True when nothing passes it.</returns>
         public bool Shields(Cell cell)
-            => map.GroundAt(cell) is Ground.Wall or Ground.CaveWall or Ground.SandWall or Ground.Void or Ground.Crag or Ground.Cliff or Ground.Bluff
+            => map.GroundAt(cell) is Ground.Wall or Ground.CaveWall or Ground.SandWall or Ground.Void or Ground.Crag or Ground.Cliff or Ground.Bluff or Ground.Bulkhead
                 || map.BuildingAt(cell) is not null
                 || map.ObjectAt(cell)?.Kind is ObjectKind.Tree or ObjectKind.Rock or ObjectKind.Ore or ObjectKind.Scenery or ObjectKind.Obstacle or ObjectKind.GiantCrop or ObjectKind.FruitTree;
 

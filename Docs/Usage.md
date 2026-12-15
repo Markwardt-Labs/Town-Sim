@@ -2,6 +2,8 @@
 
 The player guide.
 
+The valley is a place where fantasy meets steam. Spirits, monsters and old shrines share it with brass and clockwork left by the **Aurel**, a people who built here long ago. Settle it, fill it with neighbors, then go down into their ruins, the **Undervault**, sketch what still runs there and have your neighbors build it anew.
+
 ## Starting a campaign
 
 The title screen offers:
@@ -360,6 +362,7 @@ Tamsin teaches three more things to build at a workbench.
 - In a storm the sky flashes now and then and thunder follows a moment later. It is only for show.
 - A **lightning rod** left outdoors is struck by a storm and holds a battery the next morning. It takes one charge at a time, so build several.
 - A **great sprinkler** (1 battery, 2 iron bars, 1 gold bar) waters the five by five square around it.
+- A **clockwork sprinkler** (2 brass bars, 4 cogs, 2 springs) waters the seven by seven square around it.
 - An **auto petter** (3 batteries, 2 iron bars, 1 cloth), set down anywhere, makes every fed animal a little fonder each morning. One is enough, and petting by hand counts for more.
 
 ## Pets
@@ -459,7 +462,7 @@ Fighting is meant to be neither a chore nor a test of nerves: nothing is timed a
   - The reef shark **lunges**, as a boar charges.
   - The Barrow King **calls** scarab swarms to his side, two at a time and three times at most.
 - A blow staggers and pushes back an ordinary monster, so careful swinging keeps most single fights short and cheap. The great beasts (the golem, yeti, reef shark, cave wyrm, Barrow King, and the arena's brutes and champions) are neither pushed far nor staggered, so those fights are won with food in the pack and a little stepping back.
-- Health comes back in plenty: a third of it each time the day moves on, all of it from a night's sleep, 20 to 100 from a meal, soaking in warm water, and a friend's hand when you fall. Health itself grows with combat level, sunpetals, the guardian perk and the heart boon, and boots, rings, brews and companions turn blows aside.
+- Health comes back in plenty: a third of it each time the day moves on (half once the aether lamps are lit), all of it from a night's sleep, 20 to 100 from a meal, soaking in warm water, and a friend's hand when you fall. Health itself grows with combat level, sunpetals, the guardian perk and the heart boon, and boots, rings, brews and companions turn blows aside.
 - Each other player present makes every monster three quarters sturdier but not harder hitting, so a group shares the blows and the fights stay about as long as when alone.
 - Played with scripted fighters against the real rules (the balance tests keep this true), the feel is: with the starting sword a slime, bat or crab costs a little health and a boar a good deal, while three boars at once knock a careless player down but not one who eats or backs away; with an iron sword, combat level 5 and leather boots ordinary monsters cost a few per cent of your health and groups still bite; in the best gear ordinary monsters fall in one to three blows, and only groups of the tougher kinds, deep mine floors and the great bosses still hurt. A boss wants preparation, not just courage: a farmer in iron gear with food beats the golem, yeti, reef shark and lava salamander alone, and the cave wyrm and the Barrow King want better.
 
@@ -511,6 +514,33 @@ The barrow is ten floors of sandstone rooms and passages, laid out afresh each d
 - **The dead**: barrow mummies (old linen), scarab swarms (scarab shells) and, from floor 4, urn spirits (spirit ash).
 - **Chests**: floor 5 holds one, full again a week after it is opened.
 - **The Barrow King** waits on floor 10. Laying that king to rest leaves a king's seal, a gold bar and spirit ash, a chest with 600g to 1000g and diamonds where the throne stood, and a barrow crown for everyone on the floor who has none. The king rises again a week later.
+
+## The Undervault and great works
+
+Once the fallen log is cleared and Tamsin lives here, Tamsin writes of a ticking under the forest and can work loose the **seized brass hatch** up the forest's north road (300g, 4 copper bars, 40 stone). Walk up into it to go down.
+
+The Undervault is ten floors of riveted chambers, laid out afresh each day, all but the last with a stair down in a far room. Entering again starts at floor 4 or 7 once anyone has reached it. The stair up beside where you arrive leads back to the forest.
+
+- **Old machines**: one stands on each of floors 1 to 9. Interact to sketch it, once for the whole settlement.
+- **Barred stairs**: rubble on floor 3 needs the steam drill, and black water on floor 6 the steam pump.
+- **Traps**: saw strips, and from floor 3 steam vents, spring in turn like the barrow's.
+- **Automatons**: cog beetles, from floor 3 brass sentries, and from floor 4 boiler sprites.
+- **Salvage**: the crates break as barrow urns do and hold scrap brass, cogs and springs, from floor 4 valves and piston rods, and from floor 7 aether cells and thinking drums. Floors 5 and 9 hold a chest, full again a week after it is opened.
+- **The Brass Colossus** walks floor 10 and drops an Aurel heart, an aether cell and a thinking drum. It is wound again a week later.
+
+Once Tamsin lives here, build the **tinker's workshop** (1200g, 80 wood, 40 stone, 3 copper bars). Interact with it, or press B, to have a neighbor who lives here build a **great work** from the sketches. Materials come from everyone's packs and money from the shared purse. One is built at a time, over a number of nights.
+
+| Great work | Builder | Sketches (floor) | Cost | Nights | Once built |
+| --- | --- | --- | --- | --- | --- |
+| Aether lamps | Tamsin | Ever-lamp (1) | 1200g, 6 cogs, 3 brass bars, 5 copper bars | 1 | Lamps light the roads, and each part of the day gives back half your energy and health instead of a third |
+| Steam drill | Bram | Flywheel (2) | 1800g, 8 cogs, 6 springs, 5 iron bars | 2 | Opens floors below 3, and every ore vein gives one more |
+| Steam foundry | Bram | Crucible (3) | 2000g, 6 brass bars, 4 springs, 80 stone | 2 | Every smelting gives one bar more |
+| Steam pump | Finn | Bellows (4) | 3000g, 4 valves, 2 piston rods, 5 brass bars | 2 | Waters the farm's tilled beds each morning, and opens floors below 6 |
+| Boiler house | Orrin | Hearth (5) | 4000g, 5 valves, 3 piston rods, 5 brass bars, 150 stone | 3 | Outdoor crops ignore the season, and any seed may be sown |
+| Clockwork tower | Cassius | Escapement (6) | 5000g, 20 cogs, 10 springs, 4 piston rods | 3 | Machines finish a day sooner (never under one) |
+| The Skylark, an airship | Rowan | Sky-bag (7), helm (8), orrery (9) | 10000g, 1 Aurel heart, 4 aether cells, 3 thinking drums, 6 cloth, 200 wood | 4 | Flies home every seventh morning with 900g to 1800g and a gift by mail; comes with an aviator's cap |
+
+With the salvage, Bram smelts brass bars (4 scrap brass, 1 coal) and teaches piston boots. Tamsin teaches the clockwork sprinkler, gear lamp, clockwork bird, brass orrery and aviator's cap, and Orrin the steam fountain.
 
 ## The wardens' tallies
 
@@ -571,7 +601,7 @@ There are 12 pieces of furniture to buy from villagers and place indoors or out:
 
 The aquarium and the terrarium (10 wood, 10 fiber, 1 copper bar, made at a workbench) keep living things on show. Set one down, hold a fish (for the aquarium) or a netted insect (for the terrarium) and interact to let it in, up to three in each, where it swims or flits about for everyone to see. Interact with anything else in hand to take the last one back. A tank must be empty before it can be picked up.
 
-Nothing eats or spoils a planted crop, and an empty bed stays tilled. A scarecrow is a decoration to stand at the end of the rows; interact with it while holding a hat to lend it yours, and empty handed to take the hat back (picking it up leaves the hat lying). A crop outside its season simply rests where it stands, without growing, and carries on when its season returns (indoors every crop is in season).
+Nothing eats or spoils a planted crop, and an empty bed stays tilled. A scarecrow is a decoration to stand at the end of the rows; interact with it while holding a hat to lend it yours, and empty handed to take the hat back (picking it up leaves the hat lying). A crop outside its season simply rests where it stands, without growing, and carries on when its season returns (indoors every crop is in season, and out of doors too once the boiler house is built).
 
 The blacksmith's shop upgrades tools: copper for 5 copper bars and 500g, then iron for 5 iron bars and 2000g, then gold for 5 gold bars and 5000g. Better tools cost less energy, the axe, pickaxe and sword hit harder, the hoe and watering can work a longer row and the rod makes fish easier. Nobody is sold a tool they already carry, upgraded or not.
 
@@ -605,6 +635,7 @@ Boots are made at a workbench, mostly from what monsters leave behind. Wear a pa
 | Gel soles | 2 amber jelly, 2 violet jelly, 1 cloth | Odile | Faster walking, hurt 15% less |
 | Diving flippers | 4 shark teeth, 4 glow jelly | Finn | Faster swimming, hurt 15% less |
 | Sea boots | 8 barnacle clusters, 6 petrel feathers, 1 cloth | Halvard | Faster walking, hurt 20% less |
+| Piston boots | 2 piston rods, 4 coil springs, 2 boar hide | Bram | Much faster walking, hurt 25% less |
 
 ## Gem settings
 
@@ -637,6 +668,7 @@ Wear a hat from the pack and take it off there. It is worn alongside a ring, and
 - Felling a cave wyrm gives a horned helm to everyone on its floor who has none.
 - The Barrow King leaves a barrow crown the same way.
 - A sunken chest can hold a pirate hat.
+- The aviator's cap comes with the airship, and Tamsin teaches how to sew another.
 - Juniper sells a party hat, and the traveling merchant sometimes has a top hat or a bandana.
 - The supper service earns a maitre d's cap once the tavern is a Valley Table.
 - Tamsin teaches the sun veil, sewn at a workbench from 5 serpent scales and 1 cloth.
@@ -813,6 +845,7 @@ Interact with an obstacle once its helper lives in the settlement. Materials com
 | Sunken boardwalk | South of the forest | Elowen | 60 wood, 30 fiber, 200g | The marsh |
 | Buried caravan road | South end of the coast | Orrin | 100 stone, 5 iron bars, 1500g | The Dunes |
 | Sealed barrow door | Northeast of the Dunes | Cassius | 2 amethysts, 2 topazes, 1 ancient coin, 1200g | The Sunken Barrow |
+| Seized brass hatch (after the log) | North road of the forest | Tamsin | 4 copper bars, 40 stone, 300g | The Undervault |
 | Holed sailboat | End of the coast's jetty | Finn | 80 wood, 5 iron bars, 2 cloth, 2000g | Gull Isle |
 | Choked crater path (after the sailboat) | Causeway off the east side of Gull Isle | Orrin | 100 stone, 5 iron bars, 6 bombs, 3000g | The volcano |
 | Washed-out sea stair (after the causeway) | North end of the coast's track | Rowan | 100 wood, 120 stone, 4 iron bars, 1800g | Gannet Head |
@@ -963,6 +996,7 @@ Once Rowan has arrived, press B to build.
 | Market square | 4000g, 100 wood, 100 stone, 5 iron bars | Tavern | Everything you sell is worth 15% more |
 | Greenhouse | 3000g, 120 wood, 100 stone | Marigold | Beds under glass for crops of any season |
 | Stable | 4000g, 100 wood, 5 iron bars | Hazel | A horse for every player |
+| Tinker's workshop | 1200g, 80 wood, 40 stone, 3 copper bars | Tamsin | Great works from the Aurel's designs |
 
 The greenhouse stands at the west side of the settlement. Till and water its beds as outside: rain and spouses do not reach them (sprinklers work), and tilled beds stay tilled.
 
@@ -1020,7 +1054,7 @@ Twelve books of the valley's old library are scattered through its work, and eac
 
 ## Achievements
 
-The settlement has 98 achievements for harvests, fishing, foraging, monsters, mine depth, the cave wyrm, yetis, reef sharks, sea pearls, gem settings, the Barrow King, farm stand sales, machine goods, animal goods, fruit, requests, sales, giant crops, geodes, petting, insects, winning the Anglers' Cup, every message in a bottle, the shrine, errands, sunken chests, secrets heard, the founders' journal, every kind of fish, settlement orders, crawling floors cleared, festivals, skill mastery, cooking, trade runs, wishes, lost property returned, days spent with neighbors, cross-bred flowers, buried treasure, gold medals at starting posts, lava quenched, lava salamanders felled, nights the lighthouse beacon was lit, fish landed at Gannet Head, good brews bottled, filling the brew book, finding every lost book, building snowmen and sandcastles, snow and sand angels, watching every bird, making every dye, filling sewing circle commissions, gold rosettes at the Valley Show, diners fed and a supper that sends nobody away unhappy, colors of slime raised, waves won in the arena, pieces fired on potter's wheels and in kilns, a stone skipped seven times, pans washed at glints, lanterns floated, Lantern Night shows, breezy days spent flying kites, days spent soaking in the Steaming Hollow, fish landed there, every cloud shape, every figure of stars, pressing every flower, crowning neighbors with wreaths, painting views and pictures, finding neighbors at hide and seek, sharing an umbrella, winning at Acorns and Berries, gathering what floats, playing in bands and treats toasted over a fire, tufts of tall grass cut, rainbows followed to their end, dances in fairy rings every named flower arrangement, presents sent by post, a bark boat sailed its farthest and a cairn balanced to its full height. Each pays 300g to 5000g once. The journal lists them with their progress.
+The settlement has 101 achievements for the Brass Colossus, sketching every old machine, building every great work, harvests, fishing, foraging, monsters, mine depth, the cave wyrm, yetis, reef sharks, sea pearls, gem settings, the Barrow King, farm stand sales, machine goods, animal goods, fruit, requests, sales, giant crops, geodes, petting, insects, winning the Anglers' Cup, every message in a bottle, the shrine, errands, sunken chests, secrets heard, the founders' journal, every kind of fish, settlement orders, crawling floors cleared, festivals, skill mastery, cooking, trade runs, wishes, lost property returned, days spent with neighbors, cross-bred flowers, buried treasure, gold medals at starting posts, lava quenched, lava salamanders felled, nights the lighthouse beacon was lit, fish landed at Gannet Head, good brews bottled, filling the brew book, finding every lost book, building snowmen and sandcastles, snow and sand angels, watching every bird, making every dye, filling sewing circle commissions, gold rosettes at the Valley Show, diners fed and a supper that sends nobody away unhappy, colors of slime raised, waves won in the arena, pieces fired on potter's wheels and in kilns, a stone skipped seven times, pans washed at glints, lanterns floated, Lantern Night shows, breezy days spent flying kites, days spent soaking in the Steaming Hollow, fish landed there, every cloud shape, every figure of stars, pressing every flower, crowning neighbors with wreaths, painting views and pictures, finding neighbors at hide and seek, sharing an umbrella, winning at Acorns and Berries, gathering what floats, playing in bands and treats toasted over a fire, tufts of tall grass cut, rainbows followed to their end, dances in fairy rings every named flower arrangement, presents sent by post, a bark boat sailed its farthest and a cairn balanced to its full height. Each pays 300g to 5000g once. The journal lists them with their progress.
 
 ## Festivals
 

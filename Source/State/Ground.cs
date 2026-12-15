@@ -110,4 +110,10 @@ internal enum Ground : byte
 
     /// <summary>The rust-stained rock wall round the steaming hollow, which blocks the way.</summary>
     Bluff,
+
+    /// <summary>The brass plate floor of the Undervault.</summary>
+    Plating,
+
+    /// <summary>The Undervault's riveted iron walls, which block the way.</summary>
+    Bulkhead,
 }

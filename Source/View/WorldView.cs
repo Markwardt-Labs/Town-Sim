@@ -54,8 +54,8 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     // Whether each monster was last seen heading left, and the kinds drawn in profile, which are turned about to face their way.
     private readonly Dictionary<int, bool> leftward = [];
     private readonly HashSet<string> drawnLeftward = ["moray", "shark", "salamander"];
-    private readonly HashSet<string> drawnRightward = ["boar", "wyrm", "ram", "toad", "mosquito", "scorpion", "serpent", "frost_wolf", "pit_hound", "tuskhog"];
-    private readonly HashSet<string> airborne = ["bat", "wisp", "ghost", "shade", "spirit", "hawk", "mosquito", "cinder_bat", "vapor_wisp", "petrel", "jellyfish"];
+    private readonly HashSet<string> drawnRightward = ["boar", "wyrm", "ram", "toad", "mosquito", "scorpion", "serpent", "frost_wolf", "pit_hound", "tuskhog", "brass_sentry"];
+    private readonly HashSet<string> airborne = ["bat", "wisp", "ghost", "shade", "spirit", "hawk", "mosquito", "cinder_bat", "vapor_wisp", "petrel", "jellyfish", "boiler_sprite"];
     private readonly List<(Vector2 At, float When)> defeats = [];
     private readonly List<(Vector2 At, float When, Rect2 Region, Vector2 Offset, bool Flip)> departed = [];
     private readonly Dictionary<int, Sprite2D> drops = [];
@@ -124,6 +124,9 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     private readonly CanvasItemMaterial unshaded = new() { LightMode = CanvasItemMaterial.LightModeEnum.Unshaded };
     private Image? sheetImage;
     private PointLight2D? beacon;
+    private readonly List<Sprite2D> aetherLamps = [];
+    private Sprite2D? airship;
+    private Sprite2D? airshipShadow;
     private Color outdoors = Colors.White;
     private bool shaded;
     private bool crittersShown;
@@ -336,6 +339,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             "splat_bog" => ("shot_bog", new Vector2(0, 14), 0.3f, 4),
             "splat_ember" => ("shot_ember", new Vector2(0, -10), 0.3f, 4),
             "splat_snow" => ("shot_snow", new Vector2(0, 14), 0.3f, 4),
+            "splat_steam" => ("shot_steam", new Vector2(0, -10), 0.3f, 4),
             "high_five" => ("fx_spark", new Vector2(0, -8), 0.55f, 4),
             "rainbow" => ("fx_spark", new Vector2(0, -22), 1.1f, 4),
             "fairy" => ("fx_spark", new Vector2(0, -16), 0.9f, 4),
@@ -642,6 +646,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         RaiseFlag(state, playerId);
         FadeCrowns(self, delta);
         FadeBuildings(map, self, delta);
+        Hover(self, delta);
         DrawHiders(state, map, delta);
         DrawAnimals(state, self);
         PartNames();
@@ -823,6 +828,9 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         crowns.Clear();
         buildings.Clear();
         actors.Clear();
+        airship = null;
+        airshipShadow?.QueueFree();
+        airshipShadow = null;
         cradles.Clear();
         orders.Clear();
         enemies.Clear();
@@ -864,6 +872,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         decorations.Clear();
         penPosts.Clear();
         lamps.Clear();
+        aetherLamps.Clear();
         stirring.Clear();
         windows.Clear();
         Unfurnish();
@@ -1215,14 +1224,21 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                 // Another look of a lamp shines as the lamp does.
                 string lit = name.Split("_look")[0];
 
-                if (lit is "torch" or "campfire" or "fireplace" or "supper_candelabra" or "lantern_post" or "lamp_post" or "floor_lamp" or "brass_lamp" or "waystone" or "jack_o_lantern" or "brazier" or "star_lamp" or "ice_lantern" or "stone_lantern" or "harbor_lamp" or "string_lights" or "lantern_line" or "star_lantern" or "jelly_lamp" or "sea_glass_lamp" or "jelly_lantern" or "prism_lamp" or "lava_lamp" or "tavern_table" or "fumarole" or "item_star_shard")
+                if (lit is "torch" or "campfire" or "fireplace" or "supper_candelabra" or "lantern_post" or "lamp_post" or "floor_lamp" or "brass_lamp" or "waystone" or "jack_o_lantern" or "brazier" or "star_lamp" or "ice_lantern" or "stone_lantern" or "harbor_lamp" or "string_lights" or "lantern_line" or "star_lantern" or "jelly_lamp" or "sea_glass_lamp" or "jelly_lantern" or "prism_lamp" or "lava_lamp" or "tavern_table" or "fumarole" or "item_star_shard" or "aether_brazier" or "gear_lamp" or "aether_lamp")
                 {
                     // A fallen shard only glimmers.
                     bool fire = lit is "campfire" or "fireplace" or "torch" or "brazier";
-                    bool warm = fire || lit is "lantern_post" or "lamp_post" or "floor_lamp" or "brass_lamp" or "stone_lantern" or "harbor_lamp" or "supper_candelabra" or "string_lights" or "lantern_line" or "jack_o_lantern" or "tavern_table";
-                    PointLight2D lamp = new() { Texture = glow, TextureScale = lit == "item_star_shard" ? 0.35f : lit == "tavern_table" ? 0.6f : lit == "campfire" ? 1.3f : 1, Color = fire ? new Color(1, 0.72f, 0.4f) : warm ? new Color(1, 0.88f, 0.6f) : Colors.White, Position = new Vector2(0, -10), Energy = 0 };
+                    bool warm = fire || lit is "lantern_post" or "lamp_post" or "floor_lamp" or "brass_lamp" or "stone_lantern" or "harbor_lamp" or "supper_candelabra" or "string_lights" or "lantern_line" or "jack_o_lantern" or "tavern_table" or "gear_lamp";
+                    // What burns aether shines blue.
+                    bool aether = lit is "aether_brazier" or "aether_lamp";
+                    PointLight2D lamp = new() { Texture = glow, TextureScale = lit == "item_star_shard" ? 0.35f : lit == "tavern_table" ? 0.6f : lit == "campfire" ? 1.3f : 1, Color = aether ? new Color(0.62f, 0.86f, 1) : fire ? new Color(1, 0.72f, 0.4f) : warm ? new Color(1, 0.88f, 0.6f) : Colors.White, Position = new Vector2(0, -10), Energy = 0 };
                     node.AddChild(lamp);
                     lamps.Add(lamp);
+
+                    if (lit == "aether_lamp")
+                    {
+                        aetherLamps.Add(node);
+                    }
                 }
 
                 // A passing sight moves in every one of its shapes; other things only in their first.
@@ -1295,7 +1311,43 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             }
         }
 
+        Moor(map);
         Survey();
+    }
+
+    // The airship lies at her mast, above everything that walks beneath her.
+    private void Moor(MapState map)
+    {
+        airship?.QueueFree();
+        airshipShadow?.QueueFree();
+        airship = null;
+        airshipShadow = null;
+
+        if (map.Buildings.FirstOrDefault(building => building.Id == "work_airship") is not { } mast)
+        {
+            return;
+        }
+
+        float middle = (mast.X + (mast.Width / 2f)) * 16;
+        airshipShadow = new Sprite2D { Texture = art.Get("airship_shadow"), Position = new Vector2(middle, (mast.Y + mast.Height + 1) * 16), Modulate = Colors.White with { A = 0.6f } };
+        water.AddChild(airshipShadow);
+        airship = new Sprite2D { Texture = art.Get("airship"), Position = new Vector2(middle, ((mast.Y + mast.Height) * 16) - art.Region(mast.Sprite).Size.Y - 14), ZIndex = 5 };
+        sorted.AddChild(airship);
+    }
+
+    // She rides the air a little, her screws turning, and thins so that whoever walks behind her can be seen.
+    private void Hover(PlayerState self, float delta)
+    {
+        if (airship is null || airshipShadow is null)
+        {
+            return;
+        }
+
+        airship.Texture = art.Get(((int)(clock * 8) % 4) is int frame and > 0 ? "airship_" + frame : "airship");
+        airship.Offset = new Vector2(0, MathF.Round(MathF.Sin((float)clock * 1.1f) * 3));
+        Vector2 size = art.Region("airship").Size;
+        bool hidden = MathF.Abs((self.X * 16) - airship.Position.X) < size.X / 2 && MathF.Abs((self.Y * 16) - 8 - airship.Position.Y) < size.Y / 2;
+        Fade(airship, hidden ? 0.5f : 1, delta);
     }
 
     // The panes of a house are found on its finished picture by the colors the painter gave the glass, so that every house can light up at dusk without a second sprite for each.
@@ -1308,7 +1360,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
 
         Texture2D? made = null;
 
-        if ((sprite.StartsWith("house_", StringComparison.Ordinal) || sprite == "tavern") && (sheetImage ??= art.Sheet.GetImage()) is { } sheet)
+        if ((sprite.StartsWith("house_", StringComparison.Ordinal) || sprite is "tavern" or "workshop") && (sheetImage ??= art.Sheet.GetImage()) is { } sheet)
         {
             // The picture's bytes are read in one go, since asking the engine for one pixel at a time is slow across a whole village.
             using Image cut = sheet.GetRegion(new Rect2I((Vector2I)art.Region(sprite).Position, (Vector2I)art.Region(sprite).Size));
@@ -1415,6 +1467,9 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             _ when state is "breezy" or "gale" && name.StartsWith("pinwheel", StringComparison.Ordinal) => ([name, name + "_1", name + "_2"], state == "gale" ? 18 : 6),
             "lantern_line" or "lantern_post" => (Swings(name), 2),
             _ when name.StartsWith("lamp_post", StringComparison.Ordinal) => (Swings(name), 3),
+            "gear_lamp" => (Swings(name), 3),
+            "aether_brazier" => ([name, name + "_1", name + "_2"], 6),
+            "work_drill" or "work_foundry" or "work_pump" or "work_boiler" or "work_tower" => ([name, name + "_1", name + "_2", name + "_3"], 6),
             "boat" => ([name, name + "_1", name + "_2", name + "_1"], 5),
             "boat_afloat" => ([name, name + "_1", name + "_2", name + "_3"], 2),
             "obstacle_skiff" => ([name, name + "_1", name, name + "_2"], 4),
@@ -3524,6 +3579,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         if (map.IsIndoors)
         {
             color = map.Id.IsMine ? new Color(0.62f, 0.58f, 0.74f) : map.Id.IsBarrow ? new Color(0.78f, 0.68f, 0.6f)
+                : map.Id.IsVault ? new Color(0.62f, 0.68f, 0.8f)
                 : map.Id == "reef" ? new Color(0.6f, 0.8f, 0.96f)
                 : map.Id.IsRoom || map.Id is "greenhouse" or "coop" or "barn" ? Sheltered()
                 : new Color(1, 0.95f, 0.87f);
@@ -3553,6 +3609,15 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
 
         light.Color = color;
 
+        // The aether lamps light themselves as the day draws in.
+        foreach (Sprite2D post in aetherLamps)
+        {
+            if (IsInstanceValid(post))
+            {
+                post.Texture = art.Get(state.Phase == DayPhase.Evening ? "aether_lamp_lit" : "aether_lamp");
+            }
+        }
+
         // The beacon burns through the evening once it has been lit.
         if (buildings.TryGetValue("lighthouse", out Sprite2D? tower) && IsInstanceValid(tower))
         {
@@ -3568,6 +3633,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         // Lamps only show once the light dims, which it does for the evening.
         float dark = 1 - color.Luminance;
         lamps.RemoveAll(lamp => !IsInstanceValid(lamp));
+        aetherLamps.RemoveAll(post => !IsInstanceValid(post));
 
         // The windows of houses glow once the light has dimmed.
         float glowing = Math.Clamp((dark - 0.25f) * 6.5f, 0, 1);
