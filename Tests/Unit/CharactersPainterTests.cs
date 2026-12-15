@@ -324,28 +324,42 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         }
     }
 
-    /// <summary>A skirt never hides the feet: in every frame of a walk, run and sprint, from every side, a knee skirt leaves some of the shoes showing.</summary>
+    /// <summary>No outfit hides the feet: a skirt, a dress or a long coat leaves some of the shoes showing in every frame of the gaits, bending and crouching work, a jump and a fall, from every side, as hems stay put when the body dips and the feet are painted over cloth.</summary>
     [Test]
-    public void AKneeSkirtLeavesTheFeetShowing()
+    public void NoOutfitHidesTheFeet()
     {
-        int outfit = Wardrobe.Outfits.ToList().FindIndex(item => item.Name == "Blouse and skirt");
-
         foreach (BodyType body in Enum.GetValues<BodyType>())
         {
-            Appearance look = appearance with { Body = body, Hair = 0, Outfit = outfit, OutfitVariant = 0 };
-            Ramp shoe = new Palette(look, null).Shoe;
-
-            foreach (string animation in (string[])["idle", "walk", "run", "sprint", "carry_run"])
+            foreach (bool child in (bool[])[false, true])
             {
-                CharacterStrip strip = painter.Paint(look, animation);
-
-                for (int direction = 0; direction < 4; direction++)
+                for (int outfit = 0; outfit < Wardrobe.Outfits.Count; outfit++)
                 {
-                    for (int frame = 0; frame < strip.Frames; frame++)
+                    for (int variant = 0; variant < Wardrobe.Outfits[outfit].Variants.Count; variant++)
                     {
-                        byte[] cell = Cell(strip, direction, frame);
+                        Appearance look = appearance with { Body = body, Child = child, Hair = 0, Outfit = outfit, OutfitVariant = variant };
 
-                        Enumerable.Range(0, 32).Any(y => Enumerable.Range(0, 16).Any(x => PixelAt(cell, x, y) is { } pixel && (pixel == shoe.Light || pixel == shoe.Mid || pixel == shoe.Dark))).ShouldBeTrue($"{body} {animation} {direction} {frame}");
+                        // Sandals and bare feet are skin, which is not told from the legs by colour.
+                        if (look.Clothes.Shoes is 2 or 4)
+                        {
+                            continue;
+                        }
+
+                        Ramp shoe = new Palette(look, null).Shoe;
+
+                        foreach (string animation in (string[])["run", "carry_run", "pickup", "water", "hoe", "axe", "cheer", "fall"])
+                        {
+                            CharacterStrip strip = painter.Paint(look, animation);
+
+                            for (int direction = 0; direction < 4; direction++)
+                            {
+                                for (int frame = 0; frame < strip.Frames; frame++)
+                                {
+                                    byte[] cell = Cell(strip, direction, frame);
+
+                                    Enumerable.Range(0, 32).Any(y => Enumerable.Range(0, 16).Any(x => PixelAt(cell, x, y) is { } pixel && (pixel == shoe.Light || pixel == shoe.Mid || pixel == shoe.Dark))).ShouldBeTrue($"{body} child {child} {Wardrobe.Outfits[outfit].Name} {variant} {animation} {direction} {frame}");
+                                }
+                            }
+                        }
                     }
                 }
             }

@@ -55,7 +55,11 @@ internal sealed class TopPainter
         // A dress ends at the same height from every side, so it is longer below a profile's higher hips.
         int rise = s.Rig.TorsoRows - rows;
 
-        for (int h = 1; h <= (dress ? hem + rise : hem); h++)
+        // A crouch lowers the hips but not the hem, or the cloth would swallow the feet.
+        int hemRows = dress ? hem + rise : hem;
+        hemRows = s.Pose.Mode == BodyMode.Sitting ? hemRows : Math.Min(hemRows, s.Rig.HipY + hem - s.HipRow);
+
+        for (int h = 1; h <= hemRows; h++)
         {
             (int x, int w) = s.TorsoSpan(rows - 1);
             int flare = dress ? Math.Max(0, h - rise) : 0;
