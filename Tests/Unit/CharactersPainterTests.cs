@@ -294,27 +294,34 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         }
     }
 
-    /// <summary>Seen from behind, the arms of a walk, a run and a sprint swing behind the body, while an arm at rest and every other view's are drawn as they were.</summary>
+    /// <summary>Seen from behind, the arms are behind the body whatever the character is doing, so that below the sleeves no row shows more skin than one pixel each side of the torso (a sprint's pumping elbows and hands a little more), while from the front they hang over it.</summary>
     [Test]
-    public void SprintingAwayPutsTheArmsBehindTheBody()
+    public void FacingAwayPutsTheArmsBehindTheBody()
     {
-        ArmPainter arms = new(new TopPainter());
-        Appearance look = appearance with { Hair = 0 };
+        int Widest(BodyType body, string animation, Direction direction)
+        {
+            Appearance look = appearance with { Body = body, Hair = 0, Outfit = 0, OutfitVariant = 0 };
+            Rig rig = Rig.For(look);
+            Ramp skin = new Palette(look, null).Skin;
+            CharacterStrip strip = painter.Paint(look, animation);
 
-        bool Behind(string animation, Facing view)
-            => new PoseBook().Frames(animation)!.Any(frame =>
+            return Enumerable.Range(0, strip.Frames).Max(frame =>
             {
-                Scene scene = new(look, Rig.For(look), new Palette(look, null), frame, view, new HeadBook());
+                byte[] cell = Cell(strip, (int)direction, frame);
 
-                return arms.SwingsBehind(scene, true) || arms.SwingsBehind(scene, false);
+                return Enumerable.Range(rig.ShoulderY + 5, rig.HipY - rig.ShoulderY - 7).Max(y => Enumerable.Range(0, 16).Count(x => PixelAt(cell, x, y) is { } pixel && (pixel == skin.Light || pixel == skin.Mid || pixel == skin.Dark)));
             });
+        }
 
-        Behind("sprint", Facing.Back).ShouldBeTrue();
-        Behind("sprint", Facing.Front).ShouldBeFalse();
-        Behind("sprint", Facing.Side).ShouldBeFalse();
-        Behind("walk", Facing.Back).ShouldBeTrue();
-        Behind("walk", Facing.Front).ShouldBeFalse();
-        Behind("idle", Facing.Back).ShouldBeFalse();
+        foreach (BodyType body in Enum.GetValues<BodyType>())
+        {
+            foreach (string animation in (string[])["idle", "walk", "run", "sprint"])
+            {
+                Widest(body, animation, Direction.Up).ShouldBeLessThanOrEqualTo(animation == "sprint" ? 4 : 2, $"{body} {animation}");
+            }
+
+            Widest(body, "idle", Direction.Down).ShouldBeGreaterThan(body == BodyType.Masculine ? 2 : 1, body.ToString());
+        }
     }
 
     /// <summary>The arms of a feminine body hang straight down past its waist, front and back, rather than bending in with it.</summary>
@@ -504,7 +511,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         (feminine.FootY - feminine.HipY).ShouldBe(masculine.FootY - masculine.HipY);
     }
 
-    /// <summary>A girl's hanging hands turn out from her arms, standing and seen from the front or behind, while a masculine body's hang straight down and a grown feminine body's are a column slimmer.</summary>
+    /// <summary>A girl's hanging hands turn out from her arms, standing and seen from the front or behind, while a masculine body's hang straight down (from behind with only the outer column of each past the body) and a grown feminine body's are a column slimmer.</summary>
     [Test]
     public void OnlyAGirlsHandsTurnOut()
     {
@@ -524,7 +531,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
             foreach (int from in (int[])[0, 8])
             {
                 string where = $"{animation} {direction} {frame} from {from}";
-                Columns(BodyType.Masculine, false, animation, direction, frame, from).Length.ShouldBe(2, where);
+                Columns(BodyType.Masculine, false, animation, direction, frame, from).Length.ShouldBe(direction == Direction.Down ? 2 : 1, where);
             }
 
             // Children are built alike, so a girl's hand reaches a column further out than a boy's where it hangs at rest.
@@ -536,7 +543,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
 
         foreach (Direction direction in (Direction[])[Direction.Down, Direction.Up])
         {
-            Columns(BodyType.Feminine, false, "idle", direction, 0, 0).Length.ShouldBe(1, direction.ToString());
+            Columns(BodyType.Feminine, false, "idle", direction, 0, 0).Length.ShouldBe(direction == Direction.Down ? 1 : 0, direction.ToString());
         }
     }
 
@@ -643,7 +650,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
             foreach (Direction direction in (Direction[])[Direction.Down, Direction.Up])
             {
                 int rest = Hand(direction, 0, 0).Length;
-                rest.ShouldBeGreaterThan(0, $"{body} {direction}");
+                rest.ShouldBeGreaterThanOrEqualTo(direction == Direction.Down || body == BodyType.Masculine ? 1 : 0, $"{body} {direction}");
 
                 foreach (int frame in (int[])[1, 3])
                 {
