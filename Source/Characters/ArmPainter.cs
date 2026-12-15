@@ -229,7 +229,7 @@ internal sealed class ArmPainter(TopPainter tops)
 
     // Two bones throw the elbow of a fist raised in a sprint out past a masculine body's shoulders, so from the front that arm is drawn tucked in instead.
     private static bool Tucked(Scene s, bool right)
-        => s.View == Facing.Front && !s.Rig.HandsOut && (right ? s.Pose.PumpR : s.Pose.PumpL) is not null && !Hangs(Target(s, right));
+        => s.View == Facing.Front && (!s.Rig.HandsOut || s.Rig.Slim) && (right ? s.Pose.PumpR : s.Pose.PumpL) is not null && !Hangs(Target(s, right));
 
     private static bool Hangs(Vec3 target)
         => target.U <= -4.4f && MathF.Abs(target.S) <= 0.6f && MathF.Abs(target.F) <= 4f;
@@ -338,7 +338,7 @@ internal sealed class ArmPainter(TopPainter tops)
         // Columns count from two outside the torso's edge and run inward, following the side of the body where that widens or narrows below the shoulders.
         void Put(int row, int column, int material, Tone tone = Tone.Mid)
         {
-            int around = Spread(s, row);
+            int around = s.Rig.Slim ? Math.Max(0, Spread(s, row)) : Spread(s, row);
             l.Set(sign < 0 ? Math.Max(1, x - 2 + column - around) : Math.Min(14, x + w + 1 - column + around), top + row, material, tone);
         }
 
@@ -391,7 +391,12 @@ internal sealed class ArmPainter(TopPainter tops)
         {
             int fist = Math.Max(2, hand - (int)MathF.Round((Target(s, right).U + 4.5f) * 2f));
             Sleeve(fist - 1);
-            Put(fist, 0, cover(fist - 1), Tone.Dark);
+
+            if (!s.Rig.Slim)
+            {
+                Put(fist, 0, cover(fist - 1), Tone.Dark);
+            }
+
             Put(fist, 1, cover(fist - 1));
             Put(fist + 1, 1, cover(fist - 1), Tone.Dark);
             Mitten(fist, fist <= 5 ? 2 : 1);
@@ -420,6 +425,14 @@ internal sealed class ArmPainter(TopPainter tops)
         {
             Mitten(hand, resting);
         }
+        else if (toward > 0 && s.Rig.Slim)
+        {
+            Put(hand - 3, 1, cover(hand - 4));
+            Put(hand - 2, 1, cover(hand - 3));
+            Put(hand - 1, 1, cover(hand - 2));
+            Put(hand, 1, skin);
+            Put(hand + 1, 1, skin, Tone.Dark);
+        }
         else if (toward > 0)
         {
             Put(hand - 3, -1, cover(hand - 4));
@@ -439,7 +452,11 @@ internal sealed class ArmPainter(TopPainter tops)
         }
         else if (toward < 0)
         {
-            Put(hand - 1, 0, skin);
+            if (!s.Rig.Slim)
+            {
+                Put(hand - 1, 0, skin);
+            }
+
             Put(hand - 1, 1, skin);
             Put(hand, 1, skin, Tone.Dark);
         }

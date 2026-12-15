@@ -317,6 +317,23 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         Behind("idle", Facing.Back).ShouldBeFalse();
     }
 
+    /// <summary>The arms of a feminine body hang straight down past its waist, front and back, rather than bending in with it.</summary>
+    [Test]
+    public void FeminineArmsHangStraightPastTheWaist()
+    {
+        Appearance look = appearance with { Body = BodyType.Feminine, Hair = 0 };
+        Rig rig = Rig.For(look);
+        CharacterStrip strip = painter.Paint(look, "idle");
+
+        foreach (Direction direction in (Direction[])[Direction.Down, Direction.Up])
+        {
+            byte[] cell = Cell(strip, (int)direction, 0);
+            int[] edges = [.. Enumerable.Range(rig.ShoulderY + 3, rig.HipY - rig.ShoulderY - 4).Select(y => Enumerable.Range(0, 16).First(x => PixelAt(cell, x, y).A > 0))];
+
+            edges.Distinct().Count().ShouldBe(1, $"{direction} {string.Join(',', edges)}");
+        }
+    }
+
     /// <summary>Anchors lie inside the cell and angles are in a sane range.</summary>
     [Test]
     public void AnchorsAreInsideTheCell()
