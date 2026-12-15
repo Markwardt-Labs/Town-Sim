@@ -294,7 +294,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         }
     }
 
-    /// <summary>Seen from behind, the pumping arms of a sprint swing behind the body, while a walk's and every other view's are drawn as they were.</summary>
+    /// <summary>Seen from behind, the arms of a walk, a run and a sprint swing behind the body, while an arm at rest and every other view's are drawn as they were.</summary>
     [Test]
     public void SprintingAwayPutsTheArmsBehindTheBody()
     {
@@ -306,13 +306,14 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
             {
                 Scene scene = new(look, Rig.For(look), new Palette(look, null), frame, view, new HeadBook());
 
-                return arms.PumpsBehind(scene, true) || arms.PumpsBehind(scene, false);
+                return arms.SwingsBehind(scene, true) || arms.SwingsBehind(scene, false);
             });
 
         Behind("sprint", Facing.Back).ShouldBeTrue();
         Behind("sprint", Facing.Front).ShouldBeFalse();
         Behind("sprint", Facing.Side).ShouldBeFalse();
-        Behind("walk", Facing.Back).ShouldBeFalse();
+        Behind("walk", Facing.Back).ShouldBeTrue();
+        Behind("walk", Facing.Front).ShouldBeFalse();
         Behind("idle", Facing.Back).ShouldBeFalse();
     }
 
@@ -501,7 +502,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
             return [.. Enumerable.Range(from, 8).Where(x => Enumerable.Range(top, 30 - top).Select(y => PixelAt(cell, x, y)).Any(pixel => pixel == skin.Light || pixel == skin.Mid || pixel == skin.Dark))];
         }
 
-        foreach ((string animation, Direction direction, int frame) in ((string, Direction, int)[])[("idle", Direction.Down, 0), ("idle", Direction.Up, 0), ("walk", Direction.Up, 1), ("walk", Direction.Up, 3)])
+        foreach ((string animation, Direction direction, int frame) in ((string, Direction, int)[])[("idle", Direction.Down, 0), ("idle", Direction.Up, 0)])
         {
             foreach (int from in (int[])[0, 8])
             {
@@ -604,7 +605,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         }
     }
 
-    /// <summary>A walk swings the arms gently from the front and behind: each hand keeps the size it has at rest, and in each stride one ends two rows below the other.</summary>
+    /// <summary>A walk swings the arms gently from the front, where each hand keeps the size it has at rest and in each stride one ends two rows below the other, and from behind, where the swung arms are behind the body and show no more of their hands than at rest.</summary>
     [Test]
     public void WalkingSwingsTheArmsGently()
     {
@@ -630,6 +631,13 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
                 foreach (int frame in (int[])[1, 3])
                 {
                     (int[] left, int[] right) = (Hand(direction, frame, 0), Hand(direction, frame, 8));
+                    if (direction == Direction.Up)
+                    {
+                        left.Length.ShouldBeLessThanOrEqualTo(rest, $"{body} {direction} {frame}");
+                        right.Length.ShouldBeLessThanOrEqualTo(rest, $"{body} {direction} {frame}");
+                        continue;
+                    }
+
                     left.Length.ShouldBe(rest, $"{body} {direction} {frame}");
                     right.Length.ShouldBe(rest, $"{body} {direction} {frame}");
                     Math.Abs(left.Max() - right.Max()).ShouldBe(2, $"{body} {direction} {frame}");

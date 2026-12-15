@@ -127,12 +127,12 @@ internal sealed class ArmPainter(TopPainter tops)
     public bool Reaches(Scene s, bool right)
         => Pump(s, right) is null && !Hangs(Target(s, right));
 
-    /// <summary>Tells whether an arm is pumping in a sprint seen from behind, where it swings behind the body so that only its elbow and hand past the body's edge show.</summary>
+    /// <summary>Tells whether an arm is pumping or swinging in a stride seen from behind, where it moves behind the body so that only its elbow and hand past the body's edge show.</summary>
     /// <param name="s">The scene.</param>
     /// <param name="right">Whether it is the character's right arm.</param>
-    /// <returns>True for a pumping arm seen from behind.</returns>
-    public bool PumpsBehind(Scene s, bool right)
-        => s.View == Facing.Back && Pump(s, right) is not null && !s.Pose.Carry;
+    /// <returns>True for a pumping or swinging arm seen from behind.</returns>
+    public bool SwingsBehind(Scene s, bool right)
+        => s.View == Facing.Back && !s.Pose.Carry && (Pump(s, right) is not null || (Hangs(Target(s, right)) && Swing(Target(s, right)) != 0));
 
     /// <summary>Gets which way is outward on the screen for an arm: left for the right arm seen from the front, right for it seen from behind.</summary>
     /// <param name="view">The view.</param>
