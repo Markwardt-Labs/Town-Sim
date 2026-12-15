@@ -65,4 +65,7 @@ internal enum MenuPage
 
     /// <summary>A hung painting, looked at closely.</summary>
     Painting,
+
+    /// <summary>The airship's chart, where her course is set.</summary>
+    Voyage,
 }

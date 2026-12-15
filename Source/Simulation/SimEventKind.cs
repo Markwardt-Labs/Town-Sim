@@ -68,4 +68,7 @@ internal enum SimEventKind
 
     /// <summary>Open the building projects and great works.</summary>
     OpenBuild,
+
+    /// <summary>Opens the airship's chart for the player.</summary>
+    OpenVoyage,
 }

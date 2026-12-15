@@ -72,6 +72,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
             }
         }
 
+        inventions.NewDay(context);
         Water(context, farm, true);
 
         if (glass is not null)
@@ -96,7 +97,6 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
         post.Deliver(context);
         orders.NewDay(context);
         expeditions.NewDay(context);
-        inventions.NewDay(context);
         world.StandBuyers.Clear();
         world.StandVisit = 0;
 
@@ -339,7 +339,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
         // Each husband or wife helps with a few of the thirsty plants on the farm.
         int helpers = context.State.Players.Values.Sum(player => player.Relationships.Values.Count(bond => bond.Status == RelationshipStatus.Married));
 
-        foreach (SoilState soil in farm.Soil.Values.Where(soil => soil.Thirsts(context.Catalog, context.State.World.Season, false)).Take(open ? helpers * 8 : 0))
+        foreach (SoilState soil in farm.Soil.Values.Where(soil => soil.Thirsts(context.Catalog, context.State.World.Season, context.State.World.Heated)).Take(open ? helpers * 8 : 0))
         {
             soil.Watered = true;
         }

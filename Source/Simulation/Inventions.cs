@@ -15,6 +15,12 @@ internal interface IInventions
     /// <param name="work">The work.</param>
     void Commission(ISimContext context, PlayerState player, string work);
 
+    /// <summary>Sets the course the airship flies, once there is one.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="player">Who asked.</param>
+    /// <param name="voyage">The course.</param>
+    void Steer(ISimContext context, PlayerState player, string voyage);
+
     /// <summary>Finishes a work that is due, brings the airship home and lets the tinker tell of what was found.</summary>
     /// <param name="context">The game.</param>
     void NewDay(ISimContext context);
@@ -23,8 +29,8 @@ internal interface IInventions
 /// <inheritdoc />
 internal sealed class Inventions(ISettlement settlement, ISocial social) : IInventions
 {
+    private readonly string[] curios = ["aurel_coin", "glass_eye", "tuning_fork", "windup_dancer", "star_plate"];
     private readonly List<Cell> lamps = [new(30, 6), new(30, 10), new(34, 13), new(30, 15), new(12, 22), new(17, 22), new(45, 20), new(56, 22), new(34, 44), new(30, 40), new(6, 22), new(47, 27)];
-    private readonly string[] cargo = ["aether_cell", "logic_drum", "diamond", "silk_rug", "brass_bar", "energy_tonic"];
 
     /// <inheritdoc />
     public void Study(ISimContext context, PlayerState player, string study)
@@ -74,7 +80,22 @@ internal sealed class Inventions(ISettlement settlement, ISocial social) : IInve
         world.Underway = info.Id;
         world.UnderwayDue = world.Day + info.Days;
         context.Sound("build", player.Map, player.X, player.Y);
-        context.Announce($"{context.Catalog.Villager(info.Villager)!.Name} has set to work on the {info.Name.ToLowerInvariant()}. It will be ready in {info.Days} {(info.Days == 1 ? "morning" : "mornings")}.");
+        context.Announce($"{context.Catalog.Villager(info.Villager)!.Name} has set to work on {info.Mention}. It will be ready in {info.Days} {(info.Days == 1 ? "morning" : "mornings")}.");
+    }
+
+    /// <inheritdoc />
+    public void Steer(ISimContext context, PlayerState player, string voyage)
+    {
+        WorldFacts world = context.State.World;
+
+        if (!world.Works.Contains("airship") || world.Voyage == voyage || context.Catalog.Voyages.FirstOrDefault(known => known.Id == voyage) is not { } course)
+        {
+            return;
+        }
+
+        world.Voyage = course.Id;
+        context.Sound("paper", player.Map, player.X, player.Y);
+        context.Announce($"{player.Name} has set the Skylark's course for {course.Name}.");
     }
 
     /// <inheritdoc />
@@ -141,9 +162,9 @@ internal sealed class Inventions(ISettlement settlement, ISocial social) : IInve
         }
 
         Mail(context, work.Villager, work.Thanks, work.Id == "airship" ? "aviator_cap" : null);
-        context.State.Villagers[work.Villager].Remember($"Day {world.Day}: I finished building the {work.Name.ToLowerInvariant()} for {world.Name}, from the old makers' designs.");
+        context.State.Villagers[work.Villager].Remember($"Day {world.Day}: I finished building {work.Mention} for {world.Name}, from the old makers' designs.");
         context.Sound("build", map.Id, context.State.Maps[map.Id].Places["plaza"].X, context.State.Maps[map.Id].Places["plaza"].Y);
-        context.Announce($"The {work.Name.ToLowerInvariant()}: {(work.Id == "lamps" ? "they are lit!" : "it is built!")}");
+        context.Announce($"{char.ToUpperInvariant(work.Mention[0])}{work.Mention[1..]}: {(work.Id == "lamps" ? "they are lit!" : "it is built!")}");
 
         if (context.Catalog.Works.All(known => world.Works.Contains(known.Id)))
         {
@@ -157,7 +178,7 @@ internal sealed class Inventions(ISettlement settlement, ISocial social) : IInve
         foreach (Cell cell in lamps)
         {
             if (map.ObjectAt(cell) is null or { Kind: ObjectKind.Weed or ObjectKind.Tree or ObjectKind.Rock or ObjectKind.Stump or ObjectKind.Bush or ObjectKind.Sapling or ObjectKind.Forage }
-                && map.BuildingAt(cell) is null && map.SoilAt(cell) is null && !context.Occupied(map, cell) && !context.State.IsDoorway(map, cell))
+                && map.BuildingAt(cell) is null && map.SoilAt(cell) is null && !context.State.IsDoorway(map, cell))
             {
                 map.Objects[map.Index(cell)] = new MapObject { Kind = ObjectKind.Scenery, Item = "aether_lamp", Health = 1 };
                 context.Touch(map, cell);
@@ -165,20 +186,37 @@ internal sealed class Inventions(ISettlement settlement, ISocial social) : IInve
         }
     }
 
-    // The airship comes home with money from what she carried out, and something she picked up on the way.
+    // The airship comes home with money from what she carried out, and whatever is to be had where she flew.
     private void Land(ISimContext context)
     {
         WorldFacts world = context.State.World;
         world.Count("airship_day", world.Day - world.Total("airship_day"));
-        int money = context.Random.Next(900, 1800);
+        world.Count("flights");
+        VoyageInfo course = context.Catalog.Voyages.FirstOrDefault(known => known.Id == world.Voyage) ?? context.Catalog.Voyages[0];
+        int money = context.Random.Next(course.LeastGold, course.MostGold);
         world.Money += money;
-        Mail(context, "rowan", $"The Skylark is home, and her cargo fetched {money}g. She picked this up along the way.", cargo[context.Random.Next(cargo.Length)]);
+
+        // Of seed she brings what can be sown now, where any of it can.
+        string[] goods = [.. course.Cargo.Keys];
+        string[] ripe = [.. goods.Where(item => context.Catalog.Crops.TryGetValue(item.Replace("_seeds", ""), out CropInfo? crop) && (world.Heated || crop.Seasons.Contains(world.Season)))];
+        string[] choices = ripe.Length > 0 ? ripe : goods;
+        string? find = choices.Length > 0 ? choices[context.Random.Next(choices.Length)] : null;
+        string text = $"The Skylark is home from {course.Name}, and her cargo fetched {money}g.{(find is null ? "" : " I set this aside for you.")}";
+        Mail(context, "rowan", text, find, find is null ? 1 : course.Cargo[find]);
+
+        // Now and then a relic of the old makers comes home from the cities they left.
+        if (course.Id == "cities" && context.Random.Next(3) == 0)
+        {
+            string curio = curios[context.Random.Next(curios.Length)];
+            Mail(context, "cassius", $"Rowan's crew hauled this out of a drowned library: {context.Catalog.Items[curio].Name}. It belongs with a collection, I think.", curio);
+        }
+
         context.Announce($"The Skylark is home with {money}g in her hold!");
     }
 
     private BuildingState Structure(WorkInfo work, int x, int y, int width, int height)
         => new() { Id = "work_" + work.Id, Sprite = work.Sprite, X = x, Y = y, Width = width, Height = height };
 
-    private void Mail(ISimContext context, string villager, string text, string? gift)
-        => context.State.World.Letters.Add(new Letter { Id = context.State.World.NextId++, From = context.Catalog.Villager(villager)!.Name, Text = text, Gift = gift, Day = context.State.World.Day });
+    private void Mail(ISimContext context, string villager, string text, string? gift, int count = 1)
+        => context.State.World.Letters.Add(new Letter { Id = context.State.World.NextId++, From = context.Catalog.Villager(villager)!.Name, Text = text, Gift = gift, Count = count, Day = context.State.World.Day });
 }

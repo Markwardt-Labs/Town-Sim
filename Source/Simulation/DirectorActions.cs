@@ -199,7 +199,7 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
         }
 
         // A treasure map is cheap to buy back but leads to far more, so it only ever has to be found.
-        bool allowed = gift is { Length: > 0 } && gift != "treasure_map" && context.Catalog.Items.TryGetValue(gift, out ItemInfo? info) && !info.IsAward && !Unbred(context, gift) && info.Kind is not (ItemKind.Tool or ItemKind.Painting) && info.Price is > 0 and <= 160;
+        bool allowed = gift is { Length: > 0 } && gift != "treasure_map" && context.Catalog.Items.TryGetValue(gift, out ItemInfo? info) && !info.IsAward && !Unbred(context, gift) && !Flown(context, gift) && info.Kind is not (ItemKind.Tool or ItemKind.Painting) && info.Price is > 0 and <= 160;
         context.State.World.LettersToday++;
         context.State.World.Letters.Add(new Letter { Id = context.State.World.NextId++, From = Words(from, 30, "A neighbor"), Text = Lines(text, 500), Gift = allowed ? gift : null, Day = context.State.World.Day });
         context.Toast(null, "You have mail.");
@@ -399,12 +399,17 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
             Open("barrowdoor", "urn_spirit");
         }
 
-        Open("vaultdoor", "cog_beetle", "boiler_sprite");
+        Open("vaultdoor", "cog_beetle");
 
-        // The sentries only walk from the fourth floor of the Undervault down.
-        if (context.State.World.Total("vault_depth") >= 4)
+        // Sentries walk from the third floor of the Undervault down and boiler sprites from the fourth.
+        if (context.State.World.Total("vault_depth") >= 3)
         {
             Open("vaultdoor", "brass_sentry");
+        }
+
+        if (context.State.World.Total("vault_depth") >= 4)
+        {
+            Open("vaultdoor", "boiler_sprite");
         }
 
         return prey;
@@ -451,6 +456,8 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
                 break;
             case "monsters":
                 return "Monsters only come to the settlement in the evening, and never on a festival day.";
+            case "forage" when map.IsUnderground:
+                return "Nothing grows down there. Send treasure, or a meteor's ore.";
             // What lies uncollected would otherwise pile up year on year.
             case "forage" or "meteor" when area.Objects.Values.Count(found => found.Kind == (kind == "forage" ? ObjectKind.Forage : ObjectKind.Ore)) >= 40:
                 return "There is already plenty lying about there.";
@@ -600,6 +607,9 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
     private bool Unbred(ISimContext context, string item)
         => context.Catalog.Dyes.FirstOrDefault(dye => dye.Item == item) is { Rare: true } dye && !dye.Sources.Keys.Any(context.State.World.Hybrids.Contains);
 
+    private bool Flown(ISimContext context, string item)
+        => context.Catalog.Items[item].Kind == ItemKind.Seed && context.Catalog.Voyages.Any(voyage => voyage.Cargo.ContainsKey(item));
+
     private int Place(ISimContext context, MapState map, int count, Func<MapObject> make)
     {
         int placed = 0;
@@ -612,7 +622,7 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
 
             Ground ground = map.GroundAt(cell);
             // A beach is where things wash up on the coast and Gull Isle; elsewhere sand is a bank or a path, left clear.
-            bool open = ground is Ground.Grass or Ground.Alpine or Ground.Cave or Ground.Mud or Ground.Dune or Ground.Sandstone or Ground.Snow or Ground.Seabed or Ground.Ash or Ground.Heath or Ground.Shingle or Ground.Tuff
+            bool open = ground is Ground.Grass or Ground.Alpine or Ground.Cave or Ground.Mud or Ground.Dune or Ground.Sandstone or Ground.Plating or Ground.Snow or Ground.Seabed or Ground.Ash or Ground.Heath or Ground.Shingle or Ground.Tuff
                 || (ground == Ground.Sand && map.Id is "coast" or "isle");
 
             if (open && !map.BesidePool(cell) && map.ObjectAt(cell) is null && map.SoilAt(cell) is null && map.BuildingAt(cell) is null

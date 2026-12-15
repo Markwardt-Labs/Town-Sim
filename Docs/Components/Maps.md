@@ -22,7 +22,7 @@ Floors one to nine are six rooms, one to a part of the map, dug and joined in a 
 
 ## The Undervault
 
-Floors one to nine are a middle chamber ringed by five rooms and a landing, each joined to the middle by a passage (now and then two neighbours to each other as well), so they are connected by construction. The stair goes in the room farthest to walk to, and the floor's old machine (`Catalog.Studies`, a `relic_` fixture) stands in the middle chamber, where nobody can miss it. The tenth is a fixed hall with the colossus at `core`. Its hatch is a building up the forest's north road, sealed by an obstacle in front like the barrow's.
+Floors one to nine are a middle chamber ringed by five rooms and a landing, each joined to the middle by a passage (now and then two neighbours to each other as well), so they are connected by construction. The stair goes in the room farthest to walk to, and the floor's old machine (`Catalog.Studies`, a `relic_` fixture) stands in the middle chamber, where nobody can miss it. A two by two cistern is dug last, only where a ring of clear floor is left all round it, so it can cut nothing off. The tenth is a fixed hall with the colossus at `core`. Its hatch is a building up the forest's north road, sealed by an obstacle in front like the barrow's.
 
 ## Frostpeak ground
 

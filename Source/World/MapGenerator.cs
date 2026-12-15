@@ -1269,6 +1269,29 @@ internal sealed class MapGenerator(ICatalog catalog) : IMapGenerator
         Furnish(map, random, sides, 2, ObjectKind.Scenery, "gear_pile");
         Furnish(map, random, sides, 1, ObjectKind.Scenery, "broken_automaton");
         Furnish(map, random, sides, 7 + (floor / 2), ObjectKind.Urn, "salvage");
+        Cistern(map, random, rooms);
+    }
+
+    // A square of black water stands in one of the rooms, with a clear walk all round it, so that nothing is cut off and it can be fished from any side.
+    private void Cistern(MapState map, Random random, List<(int X, int Y, int Width, int Height)> rooms)
+    {
+        bool Clear(Cell corner)
+            => Enumerable.Range(corner.X - 1, 4).All(x => Enumerable.Range(corner.Y - 1, 4).All(y => map.GroundAt(new Cell(x, y)) == Ground.Plating && map.ObjectAt(new Cell(x, y)) is null))
+                && !map.Warps.Any(warp => Math.Abs(warp.From.X - corner.X) + Math.Abs(warp.From.Y - corner.Y) < 4);
+
+        List<Cell> corners = [.. rooms.SelectMany(room => from y in Enumerable.Range(room.Y, room.Height) from x in Enumerable.Range(room.X, room.Width) select new Cell(x, y)).Where(Clear)];
+
+        // Where the side rooms are too full or too small, it stands in the middle chamber.
+        if (corners.Count == 0)
+        {
+            corners = [.. (from y in Enumerable.Range(11, 4) from x in Enumerable.Range(14, 8) select new Cell(x, y)).Where(Clear)];
+        }
+
+        if (corners.Count > 0)
+        {
+            Cell corner = corners[random.Next(corners.Count)];
+            Fill(map, corner.X, corner.Y, 2, 2, Ground.Water);
+        }
     }
 
     // The tenth floor: a landing, a gallery and the pillared chamber where the great machine still walks.

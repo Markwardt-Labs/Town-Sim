@@ -210,6 +210,9 @@ internal sealed class WorldFacts
     /// <summary>Gets or sets the day the work being built is finished.</summary>
     public int UnderwayDue { get; set; }
 
+    /// <summary>Gets or sets the course the airship flies.</summary>
+    public string Voyage { get; set; } = "cities";
+
     /// <summary>Gets a value indicating whether the boiler house warms the fields, so that no crop out of doors minds the season.</summary>
     [JsonIgnore]
     public bool Heated => Works.Contains("boiler");

@@ -89,13 +89,21 @@ internal sealed class Provisions : IProvisions
         ["scarab_shell"] = ["barrow1"],
         ["spirit_ash"] = ["barrow1"],
         ["king_seal"] = [],
+        ["scrap_brass"] = ["vault1"],
+        ["brass_cog"] = ["vault1"],
+        ["coil_spring"] = ["vault1"],
+        ["pressure_valve"] = ["vault4"],
+        ["piston_rod"] = ["vault4"],
+        ["aether_cell"] = ["vault7"],
+        ["logic_drum"] = ["vault7"],
+        ["aurel_heart"] = [],
         ["wyrm_scale"] = [],
         ["star_shard"] = [],
         ["painted_egg"] = [],
     };
 
     // Machines that only turn up a little of what is ordinarily gathered, so they say nothing about how it is come by.
-    private readonly string[] sidelines = ["crab_pot", "recycling_machine", "mushroom_log", "bird_house", "gem_nursery"];
+    private readonly string[] sidelines = ["crab_pot", "recycling_machine", "mushroom_log", "bird_house", "gem_nursery", "salvage_sorter", "aether_condenser"];
 
     // What has to be dug out of the mine, or bought or panned by someone the mine's arrival brings.
     private readonly string[] mined = ["copper_ore", "iron_ore", "gold_ore", "coal", "amethyst", "topaz", "emerald", "ruby", "diamond"];
@@ -176,6 +184,9 @@ internal sealed class Provisions : IProvisions
             "settlement" => true,
             "mine" => context.State.World.Cleared.Contains("rockslide"),
             "reef" => context.State.CanDive,
+            "vault" or "vault1" => context.State.World.Cleared.Contains("vaultdoor"),
+            "vault4" => context.State.World.Total("vault_depth") >= 4,
+            "vault7" => context.State.World.Total("vault_depth") >= 7,
             _ => context.Catalog.Obstacles.Any(obstacle => obstacle.Area == map && context.State.World.Cleared.Contains(obstacle.Id)),
         };
 

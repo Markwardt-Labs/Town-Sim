@@ -39,6 +39,7 @@ internal sealed class Ambience(IArt art) : IAmbience
     private string sownMap = "";
     private float smokeWait;
     private float driftWait;
+    private float aetherWait;
 
     /// <inheritdoc />
     public void Clear()
@@ -96,6 +97,13 @@ internal sealed class Ambience(IArt art) : IAmbience
         Sow(layer, map);
         smokeWait -= delta;
         driftWait -= delta;
+        aetherWait -= delta;
+
+        if (map.Id.IsVault && aetherWait <= 0)
+        {
+            aetherWait = 0.25f;
+            Aether(layer, map, view);
+        }
 
         if (map.IsIndoors)
         {
@@ -424,6 +432,49 @@ internal sealed class Ambience(IArt art) : IAmbience
                     });
                 }
             }
+        }
+    }
+
+    // Motes of spent aether hang in the Undervault, and its old pipes still let off steam.
+    private void Aether(Node2D layer, MapState map, Rect2 view)
+    {
+        Vector2 at = view.Position + new Vector2(random.NextSingle() * view.Size.X, random.NextSingle() * view.Size.Y);
+
+        if (map.GroundAt(new Cell((int)MathF.Floor(at.X / 16), (int)MathF.Floor(at.Y / 16))) is Ground.Plating or Ground.Water)
+        {
+            layer.AddChild(new Effect
+            {
+                Texture = art.Get("fx_sparkle"),
+                Position = at,
+                Drift = new Vector2(0, -3),
+                Wobble = 4,
+                Phase = random.NextSingle() * MathF.Tau,
+                Life = 3.2f,
+                Linger = 1.2f,
+                Scale = new Vector2(0.45f, 0.45f),
+                Modulate = new Color(0.55f, 0.95f, 0.88f, 0.7f),
+                ZIndex = 6,
+            });
+        }
+
+        Vector2[] vents = [.. map.Objects.Where(pair => pair.Value.Item == "pipe_stack").Select(pair => map.CellAt(pair.Key)).Select(cell => new Vector2((cell.X * 16) + 8, (cell.Y * 16) - 4)).Where(view.HasPoint)];
+
+        if (vents.Length > 0 && random.Next(4) == 0)
+        {
+            layer.AddChild(new Effect
+            {
+                Texture = art.Get("fx_puff"),
+                Position = vents[random.Next(vents.Length)],
+                Drift = new Vector2(1, -8),
+                Wobble = 2,
+                Phase = random.NextSingle() * MathF.Tau,
+                Life = 1.8f,
+                Linger = 0.4f,
+                Grow = 0.4f,
+                Scale = new Vector2(0.4f, 0.4f),
+                Modulate = Colors.White with { A = 0.6f },
+                ZIndex = 6,
+            });
         }
     }
 

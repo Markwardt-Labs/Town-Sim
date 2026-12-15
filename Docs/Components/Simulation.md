@@ -80,7 +80,7 @@ A barrow or Undervault trap keeps no state. What it is doing follows from the tr
 
 Progress is three things in `WorldFacts`: the machines sketched (`Studies`), the great works standing (`Works`) and the one under way (`Underway`, `UnderwayDue`). All are the settlement's, not a farmer's. `WorkInfoExtensions.Refusal` is the one rule for why a work cannot be started, cost aside, so the menu and the host agree. Only one is under way at a time, which paces the chain: the lamps and drill come early and cheap, and the drill and pump are also the keys to the floors below 3 and 6, where the later sketches and better salvage lie.
 
-A finished work has no object of its own to consult: whatever it changes asks `Works` (the day's share of healing, ore and bar yields, machine times, the farm's watering, and `WorldFacts.Heated` for everything that asks about seasons). Its structure in the settlement is a building raised on finishing, and the lamps are scenery put only where their places are still clear, so nothing a player made is lost.
+A finished work has no object of its own to consult: whatever it changes asks `Works` (the day's share of healing, ore and bar yields, machine times, the farm's watering, and `WorldFacts.Heated` for everything that asks about seasons). The airship's course is one more fact (`WorldFacts.Voyage`), read when she comes home. Its structure in the settlement is a building raised on finishing, and the lamps are scenery put only where their places are still clear, so nothing a player made is lost.
 
 ## Friendship
 

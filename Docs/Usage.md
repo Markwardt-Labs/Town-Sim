@@ -101,7 +101,7 @@ Star shards sell, count in the collection and make fine presents. With Ione livi
 
 ## Farming, gathering and fishing
 
-- Crops grow only on days they are watered, and rest, without growing or dying, once a season begins that they do not grow in. Seasons last 28 days. Sunfruit, a summer crop of 12 days whose seeds only the caravan stall sells, makes the dearest wine and jam. Strawberries, tomatoes, peppers, blueberries, corn, eggplants, cranberries, grapes, coffee, hops, lavender, cucumbers, zucchini, snow peas, artichokes, asparagus, raspberries and broccoli keep producing, and a plant of these that has borne once can be pulled up with the pickaxe while no ripe fruit is on it. Any crop still growing can be pulled up too, with three swings at it. Leeks (spring, 6 days), lettuces (spring, 4 days) and turnips (fall, 4 days) are pulled once. Asparagus (spring, 9 days, then every 4), raspberries (summer, 9 days, then every 3) and broccoli (fall, 7 days, then every 4) bear again and again. Wheat, corn, rice, oats (spring) and rye (winter) are the grains a mill grinds. Winter and fall have crops of their own, all sold by Marigold: snow peas (winter, 6 days, then every 3), artichokes (fall, 8 days, then every 4) and saffron (fall and winter, 8 days, pulled once), which also presses into yellow dye.
+- Crops grow only on days they are watered, and rest, without growing or dying, once a season begins that they do not grow in. Seasons last 28 days. Sunfruit, a summer crop of 12 days whose seeds only the caravan stall sells, makes the dearest wine and jam. Strawberries, tomatoes, peppers, blueberries, corn, eggplants, cranberries, grapes, coffee, hops, lavender, cucumbers, zucchini, snow peas, artichokes, asparagus, raspberries, broccoli, ember chili and silver beans keep producing, and a plant of these that has borne once can be pulled up with the pickaxe while no ripe fruit is on it. Any crop still growing can be pulled up too, with three swings at it. Leeks (spring, 6 days), lettuces (spring, 4 days) and turnips (fall, 4 days) are pulled once. Asparagus (spring, 9 days, then every 4), raspberries (summer, 9 days, then every 3) and broccoli (fall, 7 days, then every 4) bear again and again. Wheat, corn, rice, oats (spring) and rye (winter) are the grains a mill grinds. Winter and fall have crops of their own, all sold by Marigold: snow peas (winter, 6 days, then every 3), artichokes (fall, 8 days, then every 4) and saffron (fall and winter, 8 days, pulled once), which also presses into yellow dye.
 - A three by three square of ripe, not yet picked cauliflowers, melons or pumpkins, all of one kind, has a one in ten chance each night of growing into one giant crop (one in four if all nine are fertilized), in the greenhouse too. Chop it down with an axe, a better one in fewer swings, for 15 to 21 of the crop. A building going up over one brings the whole of it up, leaving 15.
 - Flowers cross. When two certain kinds are both in bloom on tiles that share a side, there is a one in five chance each night that a rarer flower comes up, ripe, on a bare tilled tile beside either of them, one a night on the farm and one in the greenhouse at most. On the farm it comes up only in a season it grows in. It has no seed, so growing the pair is the only way to get it. The journal lists those raised and the season of the rest.
 
@@ -131,7 +131,7 @@ Star shards sell, count in the collection and make fine presents. With Ione livi
 - Fish by using the rod near water. When something bites, hold the reel button to raise the green bar and release to let it fall, keeping it over the fish until the gauge fills. Bait halves the wait and is used up only when something bites. Now and then what is on the line is junk: an old boot, a tin can or driftwood, which a recycling machine makes something of.
 - In each part of the day some waters begin to bubble, with fish circling under them. A line cast in or beside the patch is taken far sooner and is twice as likely to snag a sunken chest. It settles after three fish, or when the part of the day ends.
 - A bite sometimes snags a sunken chest, shown beside the line a moment into the fight. Hold the green bar over it until it is hooked, then land the fish, and it comes up too, holding bait, ore, a geode, gems, bombs, an old trinket, a treasure map or, rarely, a pirate hat.
-- Three great fish bite very seldom and fight hard, never two at a time: Old Ironjaw (the river in winter), the Emperor Koi (the marsh in summer) and the Tidewarden (the coast in fall), besides the Moonfin of the ruins. The journal lists where and when every fish bites, naming those anyone has landed.
+- Four great fish bite very seldom and fight hard, never two at a time: Old Ironjaw (the river in winter), the Emperor Koi (the marsh in summer), the Tidewarden (the coast in fall) and the Brass Coelacanth (the Undervault's cisterns), besides the Moonfin of the ruins. The journal lists where and when every fish bites, naming those anyone has landed.
 - Now and then a catch brings up a message in a bottle. Hold it and use it to read a short note, sometimes with a present rolled up inside. There are 18, shared by everyone and listed in the journal.
 - Finn sells tackle, one piece fitted to your rod at a time from the pack: a spinner (600g, fish bite sooner), a cork bobber (800g, fish fight less) or a treasure hook (1500g, sunken chests snagged three times as often). It does not wear out.
 
@@ -256,7 +256,7 @@ Fourteen pieces dress a farm, all placed like other decorations (an axe or picka
 
 Orrin also sells gravel paths and stone walls. The stone lantern and string lights glow in the evening. Nothing here sells for more than its materials.
 
-Seventeen things can be given another look once set down, by interacting with them (with nothing in hand that they or a friend beside them would take): a **garden gnome** (4 looks), a **flower pot** (4), a **flower bed** (4), a **scarecrow** (3, its hat still lent and taken back as before), a **hay bale** (3), a **pinwheel** (4 colors), a **lamp post** (3), a **bird bath** (3, each with its own bird), a **jack-o'-lantern** (4 faces), a **stone lantern** (3 shapes), a **garden arch** (roses, wisteria, fall leaves or winter berries) a **pressed flower frame** (4 flowers), a **red rug** (4 colors), a **silk rug** (3), a **topiary** (ball, cone, spiral or heart), a **potted fern** (also in flower, or a snake plant or a little palm) and a **painted buoy** (3 colors). Everyone sees the look, and a piece taken up is plain again.
+Twenty-one things can be given another look once set down, by interacting with them (with nothing in hand that they or a friend beside them would take): a **garden gnome** (4 looks), a **flower pot** (4), a **flower bed** (4), a **scarecrow** (3, its hat still lent and taken back as before), a **hay bale** (3), a **pinwheel** (4 colors), a **lamp post** (3), a **bird bath** (3, each with its own bird), a **jack-o'-lantern** (4 faces), a **stone lantern** (3 shapes), a **garden arch** (roses, wisteria, fall leaves or winter berries) a **pressed flower frame** (4 flowers), a **red rug** (4 colors), a **silk rug** (3), a **topiary** (ball, cone, spiral or heart), a **potted fern** (also in flower, or a snake plant or a little palm) a **painted buoy** (3 colors), and a **gear lamp**, **clockwork bird**, **brass orrery** and **steam fountain** (3 each). Everyone sees the look, and a piece taken up is plain again.
 
 ## Carving pumpkins
 
@@ -526,6 +526,8 @@ The Undervault is ten floors of riveted chambers, laid out afresh each day, all 
 - **Traps**: saw strips, and from floor 3 steam vents, spring in turn like the barrow's.
 - **Automatons**: cog beetles, from floor 3 brass sentries, and from floor 4 boiler sprites.
 - **Salvage**: the crates break as barrow urns do and hold scrap brass, cogs and springs, from floor 4 valves and piston rods, and from floor 7 aether cells and thinking drums. Floors 5 and 9 hold a chest, full again a week after it is opened.
+- **Curios**: now and then a crate holds one for Cassius's collection: an Aurel coin or glass eye on floors 1 to 3, a humming fork or wind-up dancer on 4 to 6, an etched star plate below.
+- **Cisterns**: every floor but the last has a pool of black water to fish, for gearfin, lamp eels and the legendary brass coelacanth.
 - **The Brass Colossus** walks floor 10 and drops an Aurel heart, an aether cell and a thinking drum. It is wound again a week later.
 
 Once Tamsin lives here, build the **tinker's workshop** (1200g, 80 wood, 40 stone, 3 copper bars). Interact with it, or press B, to have a neighbor who lives here build a **great work** from the sketches. Materials come from everyone's packs and money from the shared purse. One is built at a time, over a number of nights.
@@ -538,9 +540,24 @@ Once Tamsin lives here, build the **tinker's workshop** (1200g, 80 wood, 40 ston
 | Steam pump | Finn | Bellows (4) | 3000g, 4 valves, 2 piston rods, 5 brass bars | 2 | Waters the farm's tilled beds each morning, and opens floors below 6 |
 | Boiler house | Orrin | Hearth (5) | 4000g, 5 valves, 3 piston rods, 5 brass bars, 150 stone | 3 | Outdoor crops ignore the season, and any seed may be sown |
 | Clockwork tower | Cassius | Escapement (6) | 5000g, 20 cogs, 10 springs, 4 piston rods | 3 | Machines finish a day sooner (never under one) |
-| The Skylark, an airship | Rowan | Sky-bag (7), helm (8), orrery (9) | 10000g, 1 Aurel heart, 4 aether cells, 3 thinking drums, 6 cloth, 200 wood | 4 | Flies home every seventh morning with 900g to 1800g and a gift by mail; comes with an aviator's cap |
+| The Skylark, an airship | Rowan | Sky-bag (7), helm (8), orrery (9) | 10000g, 1 Aurel heart, 4 aether cells, 3 thinking drums, 6 cloth, 200 wood | 4 | Flies home every seventh morning with gold and goods by mail; comes with an aviator's cap |
 
 With the salvage, Bram smelts brass bars (4 scrap brass, 1 coal) and teaches piston boots. Tamsin teaches the clockwork sprinkler, gear lamp, clockwork bird, brass orrery and aviator's cap, and Orrin the steam fountain.
+
+Tamsin also teaches two machines. A **salvage sorter** turns 3 scrap brass into a cog, a spring or now and then a valve or piston rod overnight, and an **aether condenser** draws an aether cell from 2 crystals in 4 days.
+
+### Where the Skylark flies
+
+Interact with her mast to set her course, any day before she is due home.
+
+| Course | Gold | Also brings |
+| --- | --- | --- |
+| The Drowned Cities (to begin with) | 900g to 1800g | An aether cell, thinking drum, brass bars or tonics, and one time in three a curio |
+| The Spice Isles | 400g to 800g | Five seeds of sky melon, ember chili or silver bean |
+| The Mountain Forges | 600g to 1100g | Gold, iron or brass bars, a diamond or geodes |
+| The Far Markets | 1800g to 2600g | Nothing else |
+
+No shop sells the seed of those three crops, though a seed maker makes more from what is grown: **sky melons** (summer, 9 days), **ember chili** (summer and fall, 7 days, keeps producing) and **silver beans** (spring, 6 days, keeps producing). Juniper teaches sky melon sorbet, ember stew and a silver bean bake.
 
 ## The wardens' tallies
 
@@ -576,6 +593,9 @@ The journal keeps count of monsters seen off, by anyone. A full tally brings a p
 | Wrackling | 15 | Diamond |
 | Vapor wisp | 25 | Topaz ring |
 | Hollow tuskhog | 15 | Gold bar |
+| Cog beetle | 30 | Brass goggles |
+| Brass sentry | 20 | Sentry helm |
+| Boiler sprite | 20 | Aether cell |
 
 ## Waystones
 
@@ -1016,7 +1036,7 @@ The board by the plaza holds up to four notices, one per villager. A notice stay
 
 Opening the mailbox hands you the presents in new letters. Only about the 20 latest letters are kept, but never at the cost of an unread present.
 
-With Cassius here, his shop takes gems and relics for the settlement's collection, one of each of the 14. Every third piece earns a reward, and completing it earns 5000g.
+With Cassius here, his shop takes gems and relics for the settlement's collection, one of each of the 19, five of which are curios found only in the Undervault. Every third piece earns a reward, and completing it earns 5000g.
 
 ## Settlement orders
 
@@ -1054,7 +1074,7 @@ Twelve books of the valley's old library are scattered through its work, and eac
 
 ## Achievements
 
-The settlement has 101 achievements for the Brass Colossus, sketching every old machine, building every great work, harvests, fishing, foraging, monsters, mine depth, the cave wyrm, yetis, reef sharks, sea pearls, gem settings, the Barrow King, farm stand sales, machine goods, animal goods, fruit, requests, sales, giant crops, geodes, petting, insects, winning the Anglers' Cup, every message in a bottle, the shrine, errands, sunken chests, secrets heard, the founders' journal, every kind of fish, settlement orders, crawling floors cleared, festivals, skill mastery, cooking, trade runs, wishes, lost property returned, days spent with neighbors, cross-bred flowers, buried treasure, gold medals at starting posts, lava quenched, lava salamanders felled, nights the lighthouse beacon was lit, fish landed at Gannet Head, good brews bottled, filling the brew book, finding every lost book, building snowmen and sandcastles, snow and sand angels, watching every bird, making every dye, filling sewing circle commissions, gold rosettes at the Valley Show, diners fed and a supper that sends nobody away unhappy, colors of slime raised, waves won in the arena, pieces fired on potter's wheels and in kilns, a stone skipped seven times, pans washed at glints, lanterns floated, Lantern Night shows, breezy days spent flying kites, days spent soaking in the Steaming Hollow, fish landed there, every cloud shape, every figure of stars, pressing every flower, crowning neighbors with wreaths, painting views and pictures, finding neighbors at hide and seek, sharing an umbrella, winning at Acorns and Berries, gathering what floats, playing in bands and treats toasted over a fire, tufts of tall grass cut, rainbows followed to their end, dances in fairy rings every named flower arrangement, presents sent by post, a bark boat sailed its farthest and a cairn balanced to its full height. Each pays 300g to 5000g once. The journal lists them with their progress.
+The settlement has 102 achievements for seeing the airship home, the Brass Colossus, sketching every old machine, building every great work, harvests, fishing, foraging, monsters, mine depth, the cave wyrm, yetis, reef sharks, sea pearls, gem settings, the Barrow King, farm stand sales, machine goods, animal goods, fruit, requests, sales, giant crops, geodes, petting, insects, winning the Anglers' Cup, every message in a bottle, the shrine, errands, sunken chests, secrets heard, the founders' journal, every kind of fish, settlement orders, crawling floors cleared, festivals, skill mastery, cooking, trade runs, wishes, lost property returned, days spent with neighbors, cross-bred flowers, buried treasure, gold medals at starting posts, lava quenched, lava salamanders felled, nights the lighthouse beacon was lit, fish landed at Gannet Head, good brews bottled, filling the brew book, finding every lost book, building snowmen and sandcastles, snow and sand angels, watching every bird, making every dye, filling sewing circle commissions, gold rosettes at the Valley Show, diners fed and a supper that sends nobody away unhappy, colors of slime raised, waves won in the arena, pieces fired on potter's wheels and in kilns, a stone skipped seven times, pans washed at glints, lanterns floated, Lantern Night shows, breezy days spent flying kites, days spent soaking in the Steaming Hollow, fish landed there, every cloud shape, every figure of stars, pressing every flower, crowning neighbors with wreaths, painting views and pictures, finding neighbors at hide and seek, sharing an umbrella, winning at Acorns and Berries, gathering what floats, playing in bands and treats toasted over a fire, tufts of tall grass cut, rainbows followed to their end, dances in fairy rings every named flower arrangement, presents sent by post, a bark boat sailed its farthest and a cairn balanced to its full height. Each pays 300g to 5000g once. The journal lists them with their progress.
 
 ## Festivals
 

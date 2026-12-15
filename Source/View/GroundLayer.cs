@@ -920,11 +920,15 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
             // A wall seen from the room below it shows its face.
             Ground.SandWall => map.GroundAt(new Cell(x, y + 1)) == Ground.Sandstone ? "barrow_face" : "barrow_wall",
             // Riveted plates, mostly sound, with a grate, a glowing conduit or a sprung one here and there.
-            Ground.Plating => "vault_floor" + (hash < 2 ? 2 : hash < 4 ? 3 : hash < 6 ? 4 : hash < 8 ? 5 : hash < 34 ? 1 : 0),
-            Ground.Bulkhead => map.GroundAt(new Cell(x, y + 1)) == Ground.Plating ? "vault_face" : "vault_wall",
+            Ground.Plating => Plates(map) + "floor" + (hash < 2 ? 2 : hash < 4 ? 3 : hash < 6 ? 4 : hash < 8 ? 5 : hash < 34 ? 1 : 0),
+            Ground.Bulkhead => Plates(map) + (map.GroundAt(new Cell(x, y + 1)) == Ground.Plating ? "face" : "wall"),
             _ => "",
         };
     }
+
+    // The upper floors of the Undervault are brass, the middle ones gone to copper and the deep ones cold steel.
+    private string Plates(MapState shown)
+        => shown.Id.FloorNumber switch { <= 3 => "vault_", <= 6 => "vault_mid_", _ => "vault_deep_" };
 
     // Most of a melt is plain; here and there a seam splits it, and more rarely a plate of crust floats on it.
     private int Skin(int x, int y)

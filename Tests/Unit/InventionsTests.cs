@@ -31,6 +31,13 @@ internal sealed class InventionsTests(Node testScene) : TestClass(testScene)
                 map.Objects.Values.Count(found => found.Kind == ObjectKind.LadderDown).ShouldBe(floor == 10 ? 0 : 1, where);
                 map.Objects.Values.Count(found => found.Item.StartsWith("relic_", StringComparison.Ordinal)).ShouldBe(game.Services.Catalog.Studies.Count(study => study.Floor == floor), where);
 
+                if (floor < 10)
+                {
+                    Cell[] cells = [.. Enumerable.Range(0, map.Width * map.Height).Select(map.CellAt)];
+                    cells.Count(cell => map.GroundAt(cell) == Ground.Water).ShouldBe(4, where);
+                    cells.ShouldAllBe(cell => map.IsBlocked(cell) || reached.Contains(cell), where);
+                }
+
                 foreach ((int index, MapObject found) in map.Objects.Where(pair => pair.Value.Kind is ObjectKind.LadderDown or ObjectKind.Treasure || pair.Value.Item.StartsWith("relic_", StringComparison.Ordinal)))
                 {
                     Beside(map.CellAt(index)).ShouldContain(cell => reached.Contains(cell), $"{found.Item} {where}");
@@ -137,6 +144,43 @@ internal sealed class InventionsTests(Node testScene) : TestClass(testScene)
         game.World.Day += 7;
         game.Services.Inventions.NewDay(game.Context);
         game.World.Money.ShouldBeGreaterThan(money);
+    }
+
+    /// <summary>The airship flies the course set for her, and brings home what that place has.</summary>
+    [Test]
+    public void TheAirshipBringsHomeWhatHerCourseHas()
+    {
+        game.Send(player, CommandKind.Steer, text: "isles");
+        game.World.Voyage.ShouldBe("cities");
+
+        game.World.Works.Add("airship");
+        game.Send(player, CommandKind.Steer, text: "nowhere");
+        game.World.Voyage.ShouldBe("cities");
+        game.Send(player, CommandKind.Steer, text: "isles");
+        game.World.Voyage.ShouldBe("isles");
+
+        game.World.Day += 7;
+        int money = game.World.Money;
+        game.Services.Inventions.NewDay(game.Context);
+
+        game.World.Money.ShouldBeGreaterThan(money);
+        game.World.Total("flights").ShouldBe(1);
+        Letter home = game.World.Letters.Last(letter => letter.Gift is not null);
+        game.Services.Catalog.Voyages.First(voyage => voyage.Id == "isles").Cargo.Keys.ShouldContain(home.Gift!);
+        home.Count.ShouldBe(5);
+    }
+
+    /// <summary>Parts of the old makers are not asked for before anyone can get at them.</summary>
+    [Test]
+    public void SalvageIsOnlyAskedForOnceTheHatchIsOpen()
+    {
+        game.Services.Provisions.Requestable(game.Context, "scrap_brass").ShouldBeFalse();
+        game.Services.Provisions.Requestable(game.Context, "aurel_heart").ShouldBeFalse();
+
+        game.World.Cleared.Add("vaultdoor");
+
+        game.Services.Provisions.Requestable(game.Context, "scrap_brass").ShouldBeTrue();
+        game.Services.Provisions.Requestable(game.Context, "aether_cell").ShouldBeFalse();
     }
 
     private IEnumerable<Cell> Beside(Cell cell)

@@ -14,13 +14,13 @@ internal sealed class LegendaryFishTests(Node testScene) : TestClass(testScene)
         player = game.Player;
     }
 
-    /// <summary>There are four great fish, each rare and hard to fight.</summary>
+    /// <summary>There are five great fish, each rare and hard to fight.</summary>
     [Test]
     public void TheGreatFishAreRareAndFierce()
     {
         List<FishInfo> great = [.. game.Services.Catalog.Fish.Where(fish => fish.Legendary)];
 
-        great.Select(fish => fish.Id).ShouldBe(["legend_fish", "ironjaw", "emperor_koi", "tidewarden"], ignoreOrder: true);
+        great.Select(fish => fish.Id).ShouldBe(["legend_fish", "ironjaw", "emperor_koi", "tidewarden", "brass_coelacanth"], ignoreOrder: true);
         great.ShouldAllBe(fish => fish.Weight <= 2 && fish.Difficulty >= 90);
         great.ShouldAllBe(fish => game.Services.Catalog.Items[fish.Id].Kind == ItemKind.Fish);
     }
@@ -43,7 +43,7 @@ internal sealed class LegendaryFishTests(Node testScene) : TestClass(testScene)
     {
         player.Perks.Add("trawler");
 
-        foreach (string fish in (string[])["legend_fish", "ironjaw", "emperor_koi", "tidewarden"])
+        foreach (string fish in (string[])["legend_fish", "ironjaw", "emperor_koi", "tidewarden", "brass_coelacanth"])
         {
             game.Context.Events.Clear();
             Land(fish);

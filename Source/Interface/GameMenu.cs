@@ -375,6 +375,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             MenuPage.Shop => villager == "merchant" ? "Traveling merchant" : villager == "caravan" ? "Caravan stall" : services.Catalog.Villager(villager)!.Name + "'s wares",
             MenuPage.Board => "Requests",
             MenuPage.Expedition => "Trade runs",
+            MenuPage.Voyage => "The Skylark",
             MenuPage.Travel => "Waystones",
             MenuPage.Bottle => "A message in a bottle",
             MenuPage.Songs => "Songs",
@@ -430,6 +431,9 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
                 break;
             case MenuPage.Chest:
                 Chest(page, state, self);
+                break;
+            case MenuPage.Voyage:
+                Voyages(page, state);
                 break;
             case MenuPage.Expedition:
                 Expeditions(page, state);
@@ -592,6 +596,12 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         if (Page is MenuPage.Expedition or MenuPage.Build)
         {
             now.Append('|').AppendJoin(',', state.Players.Values.Where(player => player.Connected).SelectMany(player => player.Inventory).Select(slot => slot is null ? "" : slot.Item + slot.Count));
+        }
+
+        // Sketches, works and the airship's course all change what these two pages offer.
+        if (Page is MenuPage.Build or MenuPage.Voyage)
+        {
+            now.Append('|').Append(world.Studies.Count).Append('|').Append(world.Works.Count).Append(world.Underway).Append(world.Voyage).Append(world.Total("airship_day"));
         }
 
         // The map follows everyone as they walk.
@@ -1898,7 +1908,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         foreach (FishInfo fish in kinds)
         {
             bool caught = state.World.Fish.Contains(fish.Id);
-            string where = string.Join(", ", fish.Waters.Select(place => place switch { "settlement" => "farm", "isle" => "Gull Isle", "frostpeak" => "Frostpeak", "headland" => "Gannet Head", "seacave" => "the sea cave", "hollow" => "the Steaming Hollow", _ => place }));
+            string where = string.Join(", ", fish.Waters.Select(place => place switch { "vault" => "the Undervault", "settlement" => "farm", "isle" => "Gull Isle", "frostpeak" => "Frostpeak", "headland" => "Gannet Head", "seacave" => "the sea cave", "hollow" => "the Steaming Hollow", _ => place }));
             string when = fish.Seasons.Count == 4 ? "any season" : string.Join("/", fish.Seasons);
             string best = state.World.Records.TryGetValue(fish.Id, out FishRecord? record) ? $"; best {record.Length} cm, {record.Angler}" : "";
             Entry(page, caught ? "item_" + fish.Id : "item_rod", $"{(caught ? services.Catalog.Items[fish.Id].Name : "???")}{(fish.Legendary ? " (a great fish)" : "")}: {where}; {when}{best}");
@@ -2491,6 +2501,31 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             load.Disabled = lacking;
             load.SizeFlagsVertical = SizeFlags.ShrinkCenter;
             row.AddChild(load);
+        }
+    }
+
+    // One course is flown at a time, and may be changed any day before she is due home.
+    private void Voyages(VBoxContainer page, GameState state)
+    {
+        WorldFacts world = state.World;
+
+        if (!world.Works.Contains("airship"))
+        {
+            Note(page, "There is no airship to send anywhere yet.");
+            return;
+        }
+
+        int left = Math.Max(1, world.Total("airship_day") + 7 - world.Day);
+        Note(page, $"She is due home in {left} {(left == 1 ? "morning" : "mornings")}, with whatever the place she is bound for has to give.", 8);
+
+        foreach (VoyageInfo voyage in services.Catalog.Voyages)
+        {
+            string picture = voyage.Id switch { "isles" => "item_sky_melon_seeds", "forges" => "item_gold_bar", "markets" => "ui_coin", _ => "item_aether_cell" };
+            HBoxContainer row = Entry(page, picture, $"{char.ToUpperInvariant(voyage.Name[0])}{voyage.Name[1..]}: {voyage.Draw}.\n{voyage.LeastGold}g to {voyage.MostGold}g.");
+            Button choose = services.Ui.Button(world.Voyage == voyage.Id ? "Bound there" : "Set course", () => send(new PlayerCommand { Kind = CommandKind.Steer, Text = voyage.Id }));
+            choose.Disabled = world.Voyage == voyage.Id;
+            choose.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+            row.AddChild(choose);
         }
     }
 

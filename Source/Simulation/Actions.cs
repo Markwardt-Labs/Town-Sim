@@ -990,6 +990,10 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         {
             context.Events.Add(new SimEvent { Kind = SimEventKind.OpenBuild, Player = player.Id });
         }
+        else if (building.Id == "work_airship")
+        {
+            context.Events.Add(new SimEvent { Kind = SimEventKind.OpenVoyage, Player = player.Id });
+        }
         else if (context.Catalog.Works.FirstOrDefault(work => building.Id == "work_" + work.Id) is { } standing)
         {
             context.Toast(player.Id, $"{standing.Name}. {standing.Boon}");

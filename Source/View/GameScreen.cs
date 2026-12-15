@@ -966,6 +966,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
                 "barrow" => state.World.Cleared.Contains("barrowdoor") ? "Enter the barrow" : "Try the door",
                 "vault_gate" => state.World.Cleared.Contains("vaultdoor") ? "Enter the Undervault" : "Try the hatch",
                 "workshop" => "Visit the workshop",
+                "work_airship" => "Set the Skylark's course",
                 _ when building.Id.StartsWith("work_", StringComparison.Ordinal) => "Look over the machine",
                 "hot_spring" => self.Bathed == state.World.Day ? "Soaked enough for today" : "Soak in the spring",
                 "bathhouse" => state.Villagers["yarrow"].Arrived ? "Visit the bathhouse" : "",
@@ -1118,6 +1119,9 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
                 break;
             case SimEventKind.OpenShrine:
                 menu.Open(MenuPage.Shrine);
+                break;
+            case SimEventKind.OpenVoyage:
+                menu.Open(MenuPage.Voyage);
                 break;
             case SimEventKind.OpenBuild:
                 menu.Open(MenuPage.Build);

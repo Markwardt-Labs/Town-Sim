@@ -39,6 +39,9 @@ internal static class WorkInfoExtensions
         /// <summary>Gets the picture of the structure it puts in the settlement.</summary>
         public string Sprite => work.Id switch { "lamps" => "aether_lamp", "airship" => "work_mast", _ => "work_" + work.Id };
 
+        /// <summary>Gets how it is spoken of in the middle of a sentence; the airship goes by her own name.</summary>
+        public string Mention => work.Id == "airship" ? "the Skylark" : "the " + work.Name.ToLowerInvariant();
+
         /// <summary>Tells why it cannot be started just now, cost aside.</summary>
         /// <param name="state">The game.</param>
         /// <param name="catalog">The content.</param>
@@ -75,7 +78,7 @@ internal static class WorkInfoExtensions
                 return $"Sketch first, in the Undervault: {string.Join(", ", missing)}.";
             }
 
-            return world.Underway.Length > 0 ? $"The workshop is busy with the {catalog.Works.First(other => other.Id == world.Underway).Name.ToLowerInvariant()}." : null;
+            return world.Underway.Length > 0 ? $"The workshop is busy with {catalog.Works.First(other => other.Id == world.Underway).Mention}." : null;
         }
     }
 }

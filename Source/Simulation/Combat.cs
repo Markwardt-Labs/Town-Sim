@@ -280,6 +280,8 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
         int floor = map.Id.FloorNumber;
         (string Item, int Count)? find = roll switch
         {
+            // The rarest thing a crate holds is some small thing its makers cherished, a finer one the deeper it lies.
+            < 9 when roll >= 5 => (floor >= 7 ? "star_plate" : floor >= 4 ? (roll < 7 ? "tuning_fork" : "windup_dancer") : (roll < 7 ? "aurel_coin" : "glass_eye"), 1),
             < 35 => ("scrap_brass", context.Random.Next(1, 4)),
             < 55 => ("brass_cog", context.Random.Next(1, 3)),
             < 70 => ("coil_spring", context.Random.Next(1, 3)),
@@ -287,7 +289,10 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
             < 88 when floor >= 4 => ("piston_rod", 1),
             < 93 when floor >= 7 => ("aether_cell", 1),
             < 97 when floor >= 7 => ("logic_drum", 1),
-            < 98 => ("ancient_coin", 1),
+            // What the deeper floors alone hold is made up with common parts above them.
+            < 85 => ("scrap_brass", 2),
+            < 97 => ("brass_cog", 1),
+            97 => ("ancient_coin", 1),
             _ => ("coal", 2),
         };
 

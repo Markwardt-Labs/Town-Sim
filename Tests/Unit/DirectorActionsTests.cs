@@ -117,6 +117,9 @@ internal sealed class DirectorActionsTests(Node testScene) : TestClass(testScene
         sent[2].From.Length.ShouldBe(30);
         sent[2].Text.Length.ShouldBe(500);
         sent.Select(letter => letter.Id).Distinct().Count().ShouldBe(3);
+
+        game.World.LettersToday = 0;
+        actions.SendLetter(game.Context, "A", "hello", "sky_melon_seeds").ShouldStartWith("Sent without the gift");
     }
 
     /// <summary>A prize that is won once is neither sent as a present nor asked for on the board.</summary>

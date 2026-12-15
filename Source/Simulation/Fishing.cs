@@ -272,7 +272,8 @@ internal sealed class Fishing(ISkills skills, IFestivals festivals, IPages pages
 
     private FishInfo Choose(ISimContext context, string map)
     {
-        string water = map.StartsWith("mine", StringComparison.Ordinal) ? "mine" : map;
+        // Every floor of a dungeon shares its waters.
+        string water = map.IsMine ? "mine" : map.IsVault ? "vault" : map;
         List<FishInfo> biting = [.. context.Catalog.Fish.Where(fish => fish.Waters.Contains(water) && fish.Seasons.Contains(context.State.World.Season))];
         int roll = context.Random.Next(biting.Sum(fish => fish.Weight));
 

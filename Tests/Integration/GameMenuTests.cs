@@ -501,7 +501,7 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         game.Arrive("cassius");
         menu.Open(MenuPage.Shop, "cassius");
         Refresh();
-        menu.Words().ShouldContain("The collection: 0/14");
+        menu.Words().ShouldContain("The collection: 0/19");
         menu.Words().ShouldContain("Gems come out of rocks");
 
         player.Inventory[22] = new ItemStack { Item = "ruby", Count = 1 };
@@ -514,11 +514,11 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         game.World.Collection.Add("ruby");
         Refresh();
         menu.Buttons("Donate").ShouldBeEmpty();
-        menu.Words().ShouldContain("The collection: 1/14");
+        menu.Words().ShouldContain("The collection: 1/19");
 
         menu.Open(MenuPage.Journal);
         Refresh();
-        menu.Words().ShouldContain("Collection 1/14: Ruby");
+        menu.Words().ShouldContain("Collection 1/19: Ruby");
     }
 
     /// <summary>A board with nothing pinned is still a board of cork, not a single note on bare parchment.</summary>

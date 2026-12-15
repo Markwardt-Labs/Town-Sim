@@ -563,6 +563,9 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             case CommandKind.Build:
                 settlement.Build(context, actor, command.Text);
                 break;
+            case CommandKind.Steer:
+                inventions.Steer(context, actor, command.Text);
+                break;
             case CommandKind.Commission:
                 inventions.Commission(context, actor, command.Text);
                 break;

@@ -127,6 +127,9 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     private readonly List<Sprite2D> aetherLamps = [];
     private Sprite2D? airship;
     private Sprite2D? airshipShadow;
+    // How much of her way in the airship has still to fly, and the morning she was last seen to come.
+    private float inbound;
+    private int arrivedDay;
     private Color outdoors = Colors.White;
     private bool shaded;
     private bool crittersShown;
@@ -646,7 +649,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         RaiseFlag(state, playerId);
         FadeCrowns(self, delta);
         FadeBuildings(map, self, delta);
-        Hover(self, delta);
+        Hover(state, self, delta);
         DrawHiders(state, map, delta);
         DrawAnimals(state, self);
         PartNames();
@@ -1336,7 +1339,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     }
 
     // She rides the air a little, her screws turning, and thins so that whoever walks behind her can be seen.
-    private void Hover(PlayerState self, float delta)
+    private void Hover(GameState state, PlayerState self, float delta)
     {
         if (airship is null || airshipShadow is null)
         {
@@ -1344,9 +1347,19 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         }
 
         airship.Texture = art.Get(((int)(clock * 8) % 4) is int frame and > 0 ? "airship_" + frame : "airship");
-        airship.Offset = new Vector2(0, MathF.Round(MathF.Sin((float)clock * 1.1f) * 3));
+        // On the morning she comes home she is seen sliding in from the west, bow first, to her mast.
+        if (state.World.Total("airship_day") == state.World.Day && state.Phase == DayPhase.Morning && arrivedDay != state.World.Day)
+        {
+            arrivedDay = state.World.Day;
+            inbound = 1;
+        }
+
+        inbound = Mathf.MoveToward(inbound, 0, delta / 8);
+        float away = inbound * inbound;
+        airship.Offset = new Vector2(MathF.Round(away * -320), MathF.Round((MathF.Sin((float)clock * 1.1f) * 3) - (away * 48)));
+        airshipShadow.Offset = new Vector2(airship.Offset.X, 0);
         Vector2 size = art.Region("airship").Size;
-        bool hidden = MathF.Abs((self.X * 16) - airship.Position.X) < size.X / 2 && MathF.Abs((self.Y * 16) - 8 - airship.Position.Y) < size.Y / 2;
+        bool hidden = MathF.Abs((self.X * 16) - airship.Position.X - airship.Offset.X) < size.X / 2 && MathF.Abs((self.Y * 16) - 8 - airship.Position.Y - airship.Offset.Y) < size.Y / 2;
         Fade(airship, hidden ? 0.5f : 1, delta);
     }
 
@@ -1467,7 +1480,12 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             _ when state is "breezy" or "gale" && name.StartsWith("pinwheel", StringComparison.Ordinal) => ([name, name + "_1", name + "_2"], state == "gale" ? 18 : 6),
             "lantern_line" or "lantern_post" => (Swings(name), 2),
             _ when name.StartsWith("lamp_post", StringComparison.Ordinal) => (Swings(name), 3),
-            "gear_lamp" => (Swings(name), 3),
+            _ when name.StartsWith("gear_lamp", StringComparison.Ordinal) => (Swings(name), 3),
+            _ when name.StartsWith("steam_fountain", StringComparison.Ordinal) => ([name, name + "_1", name + "_2"], 5),
+            _ when name.StartsWith("brass_orrery", StringComparison.Ordinal) => ([name, name + "_1", name + "_2", name + "_3"], 2),
+            // It sits still, then turns its head and lifts its wings.
+            _ when name.StartsWith("clockwork_bird", StringComparison.Ordinal) => ([name, name, name, name, name, name, name + "_1", name, name + "_2", name + "_1"], 3),
+            "broken_automaton" => ([name, name, name, name, name, name, name, name, name, name + "_1", name, name + "_1"], 3),
             "aether_brazier" => ([name, name + "_1", name + "_2"], 6),
             "work_drill" or "work_foundry" or "work_pump" or "work_boiler" or "work_tower" => ([name, name + "_1", name + "_2", name + "_3"], 6),
             "boat" => ([name, name + "_1", name + "_2", name + "_1"], 5),

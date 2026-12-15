@@ -45,6 +45,9 @@ internal interface ICatalog
     /// <summary>Gets the old machines that can be sketched in the Undervault, by floor.</summary>
     IReadOnlyList<StudyInfo> Studies { get; }
 
+    /// <summary>Gets the courses the airship can fly.</summary>
+    IReadOnlyList<VoyageInfo> Voyages { get; }
+
     /// <summary>Gets every kind of farm animal by identifier.</summary>
     IReadOnlyDictionary<string, AnimalInfo> Animals { get; }
 
@@ -282,6 +285,10 @@ internal sealed class Catalog : ICatalog
             new() { Id = "asparagus", Name = "Asparagus", Days = 9, Regrow = 4, Seasons = spring, SeedPrice = 90, Price = 75 },
             new() { Id = "raspberry", Name = "Raspberry", Days = 9, Regrow = 3, Seasons = summer, SeedPrice = 110, Price = 70 },
             new() { Id = "broccoli", Name = "Broccoli", Days = 7, Regrow = 4, Seasons = fall, SeedPrice = 70, Price = 80 },
+            // No shop sells the seed of these three: the airship brings it home from the Spice Isles.
+            new() { Id = "sky_melon", Name = "Sky Melon", Days = 9, Seasons = summer, SeedPrice = 200, Price = 420 },
+            new() { Id = "ember_chili", Name = "Ember Chili", Days = 7, Regrow = 3, Seasons = [Season.Summer, Season.Fall], SeedPrice = 200, Price = 115 },
+            new() { Id = "silver_bean", Name = "Silver Bean", Days = 6, Regrow = 3, Seasons = spring, SeedPrice = 160, Price = 100 },
             // Cross-bred flowers come up ripe where two others bloom side by side, and have no seed.
             new() { Id = "flame_tulip", Name = "Flame Tulip", Days = 5, Seasons = spring, SeedPrice = 0, Price = 220, Parents = ["tulip", "poppy"] },
             new() { Id = "dusk_sunflower", Name = "Dusk Sunflower", Days = 8, Seasons = summer, SeedPrice = 0, Price = 380, Parents = ["sunflower", "lavender"] },
@@ -392,6 +399,16 @@ internal sealed class Catalog : ICatalog
         Add("loom", "Loom", ItemKind.Placeable, 50);
         Add("bee_house", "Bee House", ItemKind.Placeable, 40);
         Add("bug_hotel", "Bug Hotel", ItemKind.Placeable, 40);
+        Add("salvage_sorter", "Salvage Sorter", ItemKind.Placeable, 120);
+        Add("aether_condenser", "Aether Condenser", ItemKind.Placeable, 250);
+        Add("sky_sorbet", "Sky Melon Sorbet", ItemKind.Food, 720, 170, 75, BuffKind.Speed);
+        Add("ember_stew", "Ember Stew", ItemKind.Food, 640, 190, 90, BuffKind.Might);
+        Add("silver_bake", "Silver Bean Bake", ItemKind.Food, 620, 180, 80, BuffKind.Miner);
+        Add("aurel_coin", "Aurel Coin", ItemKind.Artifact, 120);
+        Add("glass_eye", "Automaton's Glass Eye", ItemKind.Artifact, 160);
+        Add("tuning_fork", "Humming Fork", ItemKind.Artifact, 220);
+        Add("windup_dancer", "Wind-up Dancer", ItemKind.Artifact, 280);
+        Add("star_plate", "Etched Star Plate", ItemKind.Artifact, 400);
         Add("hay", "Hay", ItemKind.Special, 3, supply: true);
         Add("fertilizer", "Fertilizer", ItemKind.Special, 5, supply: true);
         Add("snowball", "Snowball", ItemKind.Special, supply: true);
@@ -532,13 +549,13 @@ internal sealed class Catalog : ICatalog
             machines.Add(new MachineRecipe { Machine = machine, Input = input, Output = $"{prefix}_{input}", Days = days });
         }
 
-        foreach (string fruit in (string[])["apple", "cherry", "peach", "orange", "strawberry", "blueberry", "cranberry", "grape", "melon", "blackberry", "apricot", "plum", "pomegranate", "sunfruit", "lemon", "raspberry", "pear", "fig"])
+        foreach (string fruit in (string[])["apple", "cherry", "peach", "orange", "strawberry", "blueberry", "cranberry", "grape", "melon", "blackberry", "apricot", "plum", "pomegranate", "sunfruit", "lemon", "raspberry", "pear", "fig", "sky_melon"])
         {
             Preserve(fruit, "wine", "Wine", "keg", 300, 0, 3, 30);
             Preserve(fruit, "jam", "Jam", "preserves_jar", 200, 50, 2, 40);
         }
 
-        foreach (string vegetable in (string[])["parsnip", "potato", "cauliflower", "tomato", "corn", "pumpkin", "radish", "pepper", "eggplant", "frost_cabbage", "winterroot", "garlic", "carrot", "onion", "beet", "kale", "cucumber", "yam", "leek", "zucchini", "turnip", "snow_pea", "artichoke", "lettuce", "asparagus", "broccoli"])
+        foreach (string vegetable in (string[])["parsnip", "potato", "cauliflower", "tomato", "corn", "pumpkin", "radish", "pepper", "eggplant", "frost_cabbage", "winterroot", "garlic", "carrot", "onion", "beet", "kale", "cucumber", "yam", "leek", "zucchini", "turnip", "snow_pea", "artichoke", "lettuce", "asparagus", "broccoli", "ember_chili", "silver_bean"])
         {
             Preserve(vegetable, "juice", "Juice", "keg", 225, 0, 2, 45);
             Preserve(vegetable, "pickles", "Pickles", "preserves_jar", 200, 50, 2, 30);
@@ -826,10 +843,16 @@ internal sealed class Catalog : ICatalog
             new() { Id = "ironjaw", Waters = ["river"], Seasons = [Season.Winter], Length = 190, Difficulty = 95, Weight = 1, Legendary = true },
             new() { Id = "emperor_koi", Waters = ["marsh"], Seasons = summer, Length = 100, Difficulty = 92, Weight = 1, Legendary = true },
             new() { Id = "tidewarden", Waters = ["coast"], Seasons = fall, Length = 260, Difficulty = 96, Weight = 1, Legendary = true },
-            new() { Id = "old_boot", Waters = ["settlement", "river", "forest", "ruins", "mine", "coast", "highlands", "marsh", "dunes", "isle", "frostpeak", "headland", "hollow"], Seasons = all, Length = 30, Difficulty = 5, Weight = 3 },
+            new() { Id = "gearfin", Waters = ["vault"], Seasons = all, Length = 24, Difficulty = 44, Weight = 18 },
+            new() { Id = "lamp_eel", Waters = ["vault"], Seasons = all, Length = 90, Difficulty = 66, Weight = 9 },
+            new() { Id = "brass_coelacanth", Waters = ["vault"], Seasons = all, Length = 180, Difficulty = 92, Weight = 1, Legendary = true },
+            new() { Id = "old_boot", Waters = ["settlement", "river", "forest", "ruins", "mine", "coast", "highlands", "marsh", "dunes", "isle", "frostpeak", "headland", "hollow", "vault"], Seasons = all, Length = 30, Difficulty = 5, Weight = 3 },
         ];
 
         Add("ironjaw", "Old Ironjaw", ItemKind.Fish, 800, 40, 20);
+        Add("gearfin", "Gearfin", ItemKind.Fish, 130, 15, 8);
+        Add("lamp_eel", "Lamp Eel", ItemKind.Fish, 260, 25, 12);
+        Add("brass_coelacanth", "Brass Coelacanth", ItemKind.Fish, 900, 40, 20);
         Add("emperor_koi", "Emperor Koi", ItemKind.Fish, 850, 40, 20);
         Add("tidewarden", "Tidewarden", ItemKind.Fish, 1000, 40, 20);
         Add("cattail", "Cattail", ItemKind.Forage, 20, 10, 4);
@@ -1130,6 +1153,7 @@ internal sealed class Catalog : ICatalog
             ("bunny_ears", "Bunny Ears"), ("witch_hat", "Witch Hat"), ("party_hat", "Party Hat"), ("top_hat", "Top Hat"), ("bandana", "Bandana"), ("slime_cap", "Slime Cap"), ("bat_hood", "Bat Hood"), ("skull_mask", "Skull Mask"), ("frog_hat", "Frog Hat"), ("sun_veil", "Sun Veil"), ("silk_turban", "Silk Turban"), ("barrow_crown", "Barrow Crown"), ("stargazer_hat", "Stargazer's Hat"), ("minstrel_cap", "Minstrel's Cap"), ("singed_cap", "Singed Cap"), ("champion_helm", "Champion's Helm"), ("maitre_cap", "Maitre d's Cap"), ("feathered_cap", "Feathered Cap"),
             ("beret", "Beret"), ("sprout_cap", "Sprout Cap"), ("earmuffs", "Earmuffs"), ("nightcap", "Nightcap"),
             ("blossom_wreath", "Blossom Wreath"), ("sunflower_wreath", "Sunflower Wreath"), ("rosehip_wreath", "Rosehip Wreath"), ("holly_wreath", "Holly Wreath"),
+            ("brass_goggles", "Brass Goggles"), ("sentry_helm", "Sentry Helm"),
         ];
 
         // A hat is for wearing: it fetches nothing, so one given for a deed is never sold by mistake.
@@ -1162,6 +1186,12 @@ internal sealed class Catalog : ICatalog
             machines.Add(new MachineRecipe { Machine = "crab_pot", Input = "bait", Output = shellfish, Weight = weight, Days = 1 });
         }
 
+        foreach ((string part, int weight) in (ReadOnlySpan<(string, int)>)[("brass_cog", 5), ("coil_spring", 3), ("pressure_valve", 1), ("piston_rod", 1)])
+        {
+            machines.Add(new MachineRecipe { Machine = "salvage_sorter", Input = "scrap_brass", InputCount = 3, Output = part, Weight = weight, Days = 1 });
+        }
+
+        machines.Add(new MachineRecipe { Machine = "aether_condenser", Input = "crystal", InputCount = 2, Output = "aether_cell", Days = 4 });
         machines.Add(new MachineRecipe { Machine = "steam_cooker", Input = "egg", Output = "onsen_egg", Days = 1 });
         machines.Add(new MachineRecipe { Machine = "steam_cooker", Input = "flour", InputCount = 2, Output = "steamed_bun", Days = 1 });
         Machines = machines;
@@ -1492,6 +1522,11 @@ internal sealed class Catalog : ICatalog
             new() { Output = "aviator_cap", NeedsWorkbench = true, Ingredients = Cost(("brass_bar", 1), ("brass_cog", 1), ("fiber", 12)), Teacher = "tamsin" },
             new() { Output = "piston_boots", NeedsWorkbench = true, Ingredients = Cost(("piston_rod", 2), ("coil_spring", 4), ("boar_hide", 2)), Teacher = "bram" },
             new() { Output = "brass_orrery", NeedsWorkbench = true, Ingredients = Cost(("brass_bar", 3), ("logic_drum", 1)), Teacher = "tamsin" },
+            new() { Output = "salvage_sorter", NeedsWorkbench = true, Ingredients = Cost(("brass_bar", 2), ("brass_cog", 2), ("wood", 20)), Teacher = "tamsin" },
+            new() { Output = "aether_condenser", NeedsWorkbench = true, Ingredients = Cost(("brass_bar", 3), ("copper_bar", 3), ("coil_spring", 4)), Teacher = "tamsin" },
+            new() { Output = "sky_sorbet", Ingredients = Cost(("sky_melon", 1), ("honey", 1)), Teacher = "juniper" },
+            new() { Output = "ember_stew", Ingredients = Cost(("ember_chili", 2), ("potato", 1), ("tomato", 1)), Teacher = "juniper" },
+            new() { Output = "silver_bake", Ingredients = Cost(("silver_bean", 3), ("cheese", 1)), Teacher = "juniper" },
             new() { Output = "steam_fountain", NeedsWorkbench = true, Ingredients = Cost(("brass_bar", 2), ("pressure_valve", 2), ("stone", 20)), Teacher = "orrin" },
         ];
 
@@ -1563,6 +1598,14 @@ internal sealed class Catalog : ICatalog
             new() { Id = "stable", Name = "Stable", Description = "A horse for everyone: whistle for it outdoors to ride.", Gold = 4000, Materials = Cost(("wood", 100), ("iron_bar", 5)), Needs = "hazel" },
             new() { Id = "hutch", Name = "Slime Hutch", Description = "A damp little house and pen for eight slimes, caught alive with a slime jar.", Gold = 1500, Materials = Cost(("wood", 100), ("stone", 80), ("slime_gel", 10)), Needs = "hazel" },
             new() { Id = "workshop", Name = "Tinker's Workshop", Description = "Benches and a crane, where the great works of the Aurel can be built anew.", Gold = 1200, Materials = Cost(("wood", 80), ("stone", 40), ("copper_bar", 3)), Needs = "tamsin" },
+        ];
+
+        Voyages =
+        [
+            new() { Id = "cities", Name = "the Drowned Cities", Draw = "Aurel parts and curios, with fair gold", LeastGold = 900, MostGold = 1800, Cargo = Cost(("aether_cell", 1), ("logic_drum", 1), ("brass_bar", 3), ("energy_tonic", 2)) },
+            new() { Id = "isles", Name = "the Spice Isles", Draw = "seed that grows nowhere else, with a little gold", LeastGold = 400, MostGold = 800, Cargo = Cost(("sky_melon_seeds", 5), ("ember_chili_seeds", 5), ("silver_bean_seeds", 5)) },
+            new() { Id = "forges", Name = "the Mountain Forges", Draw = "metals and gems, with fair gold", LeastGold = 600, MostGold = 1100, Cargo = Cost(("gold_bar", 3), ("iron_bar", 6), ("brass_bar", 4), ("diamond", 1), ("geode", 4)) },
+            new() { Id = "markets", Name = "the Far Markets", Draw = "the most gold and nothing else", LeastGold = 1800, MostGold = 2600, Cargo = Cost() },
         ];
 
         Studies =
@@ -1817,6 +1860,7 @@ internal sealed class Catalog : ICatalog
             Goal("barrow_king", "Kingbreaker", "Lay the Barrow King to rest", "slain_barrow_king", 1, 2000),
             Goal("undervault", "Heart of the Works", "Still the Brass Colossus at the heart of the Undervault", "slain_brass_colossus", 1, 2500),
             Goal("studies", "Draughtsman", "Sketch all nine machines of the Aurel", "studies", 9, 1500),
+            Goal("flights", "Skyfarer", "See the airship home eight times", "flights", 8, 3000),
             Goal("great_works", "City of Brass", "Build all seven great works", "great_works", 7, 5000),
             Goal("artisan", "Artisan", "Collect 50 goods from machines", "artisan", 50, 800),
             Goal("dishes", "Home Cooking", "Cook 25 different dishes between you", "dishes", 25, 600),
@@ -2119,7 +2163,7 @@ internal sealed class Catalog : ICatalog
     ];
 
     /// <inheritdoc />
-    public IReadOnlyDictionary<string, int> Looks { get; } = new Dictionary<string, int> { ["gnome"] = 4, ["flower_pot"] = 4, ["flower_bed"] = 4, ["scarecrow"] = 3, ["hay_bale"] = 3, ["pinwheel"] = 4, ["lamp_post"] = 3, ["bird_bath"] = 3, ["jack_o_lantern"] = 4, ["stone_lantern"] = 3, ["garden_arch"] = 4, ["pressed_frame"] = 4, ["red_rug"] = 4, ["silk_rug"] = 3, ["topiary"] = 4, ["potted_fern"] = 4, ["buoy"] = 3 };
+    public IReadOnlyDictionary<string, int> Looks { get; } = new Dictionary<string, int> { ["gnome"] = 4, ["flower_pot"] = 4, ["flower_bed"] = 4, ["scarecrow"] = 3, ["hay_bale"] = 3, ["pinwheel"] = 4, ["lamp_post"] = 3, ["bird_bath"] = 3, ["jack_o_lantern"] = 4, ["stone_lantern"] = 3, ["garden_arch"] = 4, ["pressed_frame"] = 4, ["red_rug"] = 4, ["silk_rug"] = 3, ["topiary"] = 4, ["potted_fern"] = 4, ["buoy"] = 3, ["gear_lamp"] = 3, ["clockwork_bird"] = 3, ["brass_orrery"] = 3, ["steam_fountain"] = 3 };
 
     /// <inheritdoc />
     public IReadOnlyList<HeldLine> HeldLines { get; } =
@@ -2396,6 +2440,9 @@ internal sealed class Catalog : ICatalog
 
     /// <inheritdoc />
     public IReadOnlyList<StudyInfo> Studies { get; }
+
+    /// <inheritdoc />
+    public IReadOnlyList<VoyageInfo> Voyages { get; }
 
     /// <inheritdoc />
     public IReadOnlyDictionary<string, AnimalInfo> Animals { get; }
@@ -2937,6 +2984,9 @@ internal sealed class Catalog : ICatalog
         new() { Enemy = "wrackling", Goal = 15, Gift = "diamond" },
         new() { Enemy = "vapor_wisp", Goal = 25, Gift = "topaz_ring" },
         new() { Enemy = "tuskhog", Goal = 15, Gift = "gold_bar" },
+        new() { Enemy = "cog_beetle", Goal = 30, Gift = "brass_goggles" },
+        new() { Enemy = "brass_sentry", Goal = 20, Gift = "sentry_helm" },
+        new() { Enemy = "boiler_sprite", Goal = 20, Gift = "aether_cell" },
     ];
 
     /// <inheritdoc />
@@ -3063,7 +3113,7 @@ internal sealed class Catalog : ICatalog
                 Story = "I forged weapons once, for a war I stopped believing in. Tools are all I make now, and I mean to keep it that way.",
                 Offers = "Tool upgrades, smelting, and clearing the rockslide to the mine.",
                 ArrivalHint = "After Rowan arrives, gather 40 stone.",
-                Loved = ["gold_bar", "crystal", "fish_stew"], Liked = ["copper_bar", "iron_bar", "coal", "bread", "ale", "amethyst", "topaz", "geode", "onion", "pale_ale", "obsidian", "ploughmans_plate"], Disliked = ["daffodil", "salad"],
+                Loved = ["gold_bar", "crystal", "fish_stew"], Liked = ["copper_bar", "iron_bar", "coal", "bread", "ale", "amethyst", "topaz", "geode", "onion", "pale_ale", "obsidian", "ploughmans_plate", "brass_bar"], Disliked = ["daffodil", "salad"],
                 Stock = [Sells("coal", 40), Sells("copper_ore", 25), Sells("iron_ore", 60, 3), Sells("gold_pan", 200), Sells("torch", 15), Sells("bomb", 60), Sells("firework", 50), Sells("war_hammer", 1500)],
                 Room = new() { Wall = "wall_brick", Floor = "floor_slate", Rug = "ochre" },
                 Furniture = ["furnace", "anvil", "wooden_bucket", "barrel", "kiln", "crate"],
@@ -3149,7 +3199,7 @@ internal sealed class Catalog : ICatalog
                 Story = "My grandmother swore she saw the Moonfin in the black pool at the ruins. I am going to see it too.",
                 Offers = "Bait, fishing lore that makes every catch easier, and a sailboat to Gull Isle once it is mended.",
                 ArrivalHint = "Repair the broken bridge to the river.",
-                Loved = ["legend_fish", "catfish", "mushroom_soup"], Liked = ["sea_glass", "carp", "trout", "salmon", "bass", "shell", "tuna", "coconut", "old_compass", "cricket", "dragonfly", "koi", "water_strider", "clownfish", "parrotfish", "marlin", "salmon_toast"], Disliked = ["iron_bar", "bone"],
+                Loved = ["legend_fish", "catfish", "mushroom_soup"], Liked = ["sea_glass", "carp", "trout", "salmon", "bass", "shell", "tuna", "coconut", "old_compass", "cricket", "dragonfly", "koi", "water_strider", "clownfish", "parrotfish", "marlin", "salmon_toast", "gearfin", "lamp_eel"], Disliked = ["iron_bar", "bone"],
                 Stock = [Sells("spinner", 600), Sells("cork_bobber", 800), Sells("treasure_hook", 1500), Sells("bait", 5), Sells("fish_stew", 300, 3), Sells("crab_pot", 250), Sells("aquarium", 600)],
                 Room = new() { Wall = "wall_stripes", Rug = "blue" },
                 Furniture = ["aquarium", "anchor", "barrel", "buoy", "fish_smoker", "crate"],
@@ -3234,7 +3284,7 @@ internal sealed class Catalog : ICatalog
                 Story = "I ran a roadside inn until the road moved. I have been looking for a crowd ever since.",
                 Offers = "Hot meals, recipes and festivals.",
                 ArrivalHint = "Grow the settlement to a village: four neighbors and the well.",
-                Loved = ["pumpkin_pie", "legend_fish", "cauliflower"], Liked = ["water_chestnut", "blackberry", "tomato", "wild_mushroom", "eel", "wheat", "cheese", "wine_grape", "pizza", "garlic_bread", "cloudberry_jam", "rice_pudding", "truffle_pasta", "pineapple", "banana_bread", "pineapple_smoothie", "nest_noodles", "lemon", "olive_oil", "flour", "yam_pie", "poppy_cake", "cucumber_sandwich", "saffron", "artichoke", "saffron_buns", "goose_egg", "goose_mayonnaise", "frittata", "cheese_souffle", "turkey_egg", "jam_roll"], Disliked = ["slime_gel", "old_boot", "tin_can", "sap"],
+                Loved = ["pumpkin_pie", "legend_fish", "cauliflower"], Liked = ["water_chestnut", "blackberry", "tomato", "wild_mushroom", "eel", "wheat", "cheese", "wine_grape", "pizza", "garlic_bread", "cloudberry_jam", "rice_pudding", "truffle_pasta", "pineapple", "banana_bread", "pineapple_smoothie", "nest_noodles", "lemon", "olive_oil", "flour", "yam_pie", "poppy_cake", "cucumber_sandwich", "saffron", "artichoke", "saffron_buns", "goose_egg", "goose_mayonnaise", "frittata", "cheese_souffle", "turkey_egg", "jam_roll", "ember_chili", "sky_melon"], Disliked = ["slime_gel", "old_boot", "tin_can", "sap"],
                 Stock = [Sells("bread", 50), Sells("mushroom_soup", 220), Sells("berry_tart", 260), Sells("lantern_pendant", 2500), Sells("easel", 400), Sells("canvas", 60), Sells("piano", 1500), Sells("party_hat", 300), Sells("marshmallow", 30)],
                 Room = new() { Wall = "wall_plaster", Floor = "floor_terracotta" },
                 Furniture = ["cask", "keg", "rocking_chair", "preserves_jar", "barrel", "cask"],
@@ -3277,7 +3327,7 @@ internal sealed class Catalog : ICatalog
                 Story = "An academy expelled me for insisting these ruins are still awake. Nobody has proved me wrong yet.",
                 Offers = "Lore of the ruins and the Aurel who built in brass, the thorn ward, growth blessings and a collection of gems and relics to add to.",
                 ArrivalHint = "Reach the fifth floor of the mine.",
-                Loved = ["crystal", "golem_core", "legend_fish"], Liked = ["gold_bar", "energy_tonic", "glowcap", "salad", "fossil", "rune_tablet", "diamond", "geode", "star_shard", "stag_beetle", "coffee_cup", "tiki_charm", "atlas_moth", "green_tea", "fire_opal", "garlic_snails"], Disliked = ["fiber", "old_boot", "tin_can", "boar_hide"],
+                Loved = ["crystal", "golem_core", "legend_fish"], Liked = ["gold_bar", "energy_tonic", "glowcap", "salad", "fossil", "rune_tablet", "diamond", "geode", "star_shard", "stag_beetle", "coffee_cup", "tiki_charm", "atlas_moth", "green_tea", "fire_opal", "garlic_snails", "aurel_coin", "glass_eye", "tuning_fork", "star_plate"], Disliked = ["fiber", "old_boot", "tin_can", "boar_hide"],
                 Stock = [Sells("crystal", 400, 4), Sells("energy_tonic", 140), Sells("lantern_pendant", 2000), Sells("globe", 500)],
                 Room = new() { Wall = "wall_panels", Floor = "floor_walnut", Rug = "ochre" },
                 Furniture = ["bookshelf", "grandfather_clock", "globe", "armchair", "brass_lamp", "bookshelf"],
@@ -3362,7 +3412,7 @@ internal sealed class Catalog : ICatalog
                 Story = "Three steam guilds threw me out for improving things that were not broken. This valley has no guild. It is wonderful.",
                 Offers = "Kegs, jars, presses, looms and bee houses that turn harvests into fine goods, and new machines built from the old makers' designs.",
                 ArrivalHint = "With a blacksmith here, smelt 3 metal bars.",
-                Loved = ["old_compass", "cloth", "iron_bar"], Liked = ["copper_bar", "honey", "topaz", "ale", "fossil", "star_shard", "coal", "angora_cloth", "truffle_oil", "alpaca_cloth", "cheese_souffle", "truffle_fries"], Disliked = ["fiber", "old_boot", "tin_can", "seaweed"],
+                Loved = ["old_compass", "cloth", "iron_bar"], Liked = ["copper_bar", "honey", "topaz", "ale", "fossil", "star_shard", "coal", "angora_cloth", "truffle_oil", "alpaca_cloth", "cheese_souffle", "truffle_fries", "brass_cog", "coil_spring", "aether_cell", "logic_drum", "windup_dancer"], Disliked = ["fiber", "old_boot", "tin_can", "seaweed"],
                 Stock = [Sells("copper_bar", 150), Sells("coal", 45), Sells("preserves_jar", 900), Sells("keg", 1200, 3), Sells("grandfather_clock", 900)],
                 Room = new() { Wall = "wall_brick", Floor = "floor_check", Rug = "teal" },
                 Furniture = ["workbench", "jelly_lamp", "recycling_machine", "lava_lamp", "music_box", "crate"],

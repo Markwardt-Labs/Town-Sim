@@ -179,4 +179,7 @@ internal enum CommandKind
 
     /// <summary>Have a villager build the great work in Text.</summary>
     Commission,
+
+    /// <summary>Sets the airship's course, named by the text.</summary>
+    Steer,
 }
